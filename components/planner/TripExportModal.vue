@@ -197,7 +197,8 @@ const formattedDays = computed(() => {
         time: timeline[idx],
         badge: getMealBadge(place),
         seg,
-        segPass
+        segPass,
+        ticket: day.tickets?.[idx]
       }
     })
 

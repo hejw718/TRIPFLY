@@ -21,6 +21,7 @@ import type {
   HotelStayItem,
   ItineraryPassItem,
   Place,
+  PlaceTicketInfo,
   PlannerState,
 } from "~/types/travel";
 
@@ -1123,6 +1124,138 @@ function getSegmentBetween(index: number) {
     state.value.transportMode,
   );
 }
+
+// ── 已購票 / 預約票券與購買網址管理 ──
+const editingTicketIdx = ref<number | null>(null);
+
+watch(activeDayIndex, () => {
+  editingTicketIdx.value = null;
+});
+
+function normalizeTicketUrl(raw?: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function getStopTicket(index: number): PlaceTicketInfo | undefined {
+  return currentDay.value?.tickets?.[index];
+}
+
+function toggleStopTicketEditor(index: number) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (editingTicketIdx.value === index) {
+    editingTicketIdx.value = null;
+    return;
+  }
+  if (!currentDay.value.tickets) {
+    currentDay.value.tickets = {};
+  }
+  if (!currentDay.value.tickets[index]) {
+    currentDay.value.tickets[index] = {
+      purchased: true,
+      entryTime: "",
+      note: "",
+      ticketUrl: "",
+    };
+  }
+  editingTicketIdx.value = index;
+}
+
+function updateStopTicket(index: number, patch: Partial<PlaceTicketInfo>) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.tickets) {
+    currentDay.value.tickets = {};
+  }
+  const prev = currentDay.value.tickets[index] || { purchased: true };
+  currentDay.value.tickets[index] = {
+    ...prev,
+    ...patch,
+  };
+}
+
+function clearStopTicket(index: number) {
+  if (isReadonly.value || !currentDay.value?.tickets) return;
+  delete currentDay.value.tickets[index];
+  if (editingTicketIdx.value === index) {
+    editingTicketIdx.value = null;
+  }
+}
+
+// ── 交通套票「我已購買」與憑證網址管理 ──
+function isPassOwned(passId: string): boolean {
+  return Boolean(state.value.ownedPassIds?.includes(passId));
+}
+
+function togglePassOwned(passId: string) {
+  if (isReadonly.value) return;
+  const list = state.value.ownedPassIds || [];
+  if (list.includes(passId)) {
+    state.value.ownedPassIds = list.filter((id) => id !== passId);
+  } else {
+    state.value.ownedPassIds = [...list, passId];
+  }
+}
+
+function getOwnedPassLink(passId: string): string {
+  return state.value.ownedPassLinks?.[passId] || "";
+}
+
+function updateOwnedPassLink(passId: string, url: string) {
+  if (isReadonly.value) return;
+  if (!state.value.ownedPassLinks) {
+    state.value.ownedPassLinks = {};
+  }
+  state.value.ownedPassLinks[passId] = url;
+}
+
+// 彙整整趟已購門票與已持有交通套票（顯示於頂部隨身票券夾）
+const ownedTicketsSummary = computed(() => {
+  const items: Array<{
+    key: string;
+    kind: "place" | "pass";
+    dayNumber?: number;
+    title: string;
+    entryTime?: string;
+    note?: string;
+    ticketUrl?: string;
+  }> = [];
+
+  (state.value.ownedPassIds || []).forEach((passId) => {
+    const pass = cityRecommendedPasses.value.find((p) => p.id === passId);
+    if (pass) {
+      items.push({
+        key: `pass-${passId}`,
+        kind: "pass",
+        title: pass.name.split("（")[0],
+        note: pass.useDays,
+        ticketUrl: normalizeTicketUrl(state.value.ownedPassLinks?.[passId]),
+      });
+    }
+  });
+
+  state.value.days.forEach((day) => {
+    if (!day.tickets) return;
+    Object.entries(day.tickets).forEach(([idxStr, ticket]) => {
+      if (!ticket?.purchased) return;
+      const placeId = day.placeIds[Number(idxStr)];
+      const place = placeId ? resolvePlaceById(placeId) : undefined;
+      if (!place) return;
+      items.push({
+        key: `d${day.dayNumber}-${idxStr}`,
+        kind: "place",
+        dayNumber: day.dayNumber,
+        title: place.name,
+        entryTime: ticket.entryTime,
+        note: ticket.note,
+        ticketUrl: normalizeTicketUrl(ticket.ticketUrl),
+      });
+    });
+  });
+
+  return items;
+});
 </script>
 
 <template>
@@ -1957,6 +2090,65 @@ function getSegmentBetween(index: number) {
           </div>
         </div>
 
+        <!-- 隨身票券夾（至少標記 1 張已購門票或套票時自動出現） -->
+        <div
+          v-if="ownedTicketsSummary.length > 0"
+          class="paper-panel border-l-[3px] border-l-[#1E4D40] bg-[#F7FAF9] px-4 py-3.5 space-y-2.5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span
+                class="font-mono-num text-[10px] uppercase tracking-[0.14em] bg-[#1E4D40] text-[#FAF8F5] px-2 py-0.5 font-semibold"
+              >
+                MY TICKETS · {{ ownedTicketsSummary.length }}
+              </span>
+              <span class="text-xs font-semibold text-[#1C1917]">
+                隨身票券夾（已購票／已預約）
+              </span>
+            </div>
+            <span class="text-[11px] text-[#78716C]">
+              點擊即可直達票券頁
+            </span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <div
+              v-for="item in ownedTicketsSummary"
+              :key="item.key"
+              class="inline-flex items-center gap-2 bg-white border border-[#1E4D40]/30 px-2.5 py-1.5 text-xs"
+            >
+              <span
+                v-if="item.dayNumber"
+                class="font-mono-num text-[10px] font-semibold text-[#1E4D40]"
+              >
+                D{{ item.dayNumber }}
+              </span>
+              <span
+                v-else
+                class="font-mono-num text-[10px] font-semibold text-[#B84A27]"
+              >
+                套票
+              </span>
+              <span class="font-medium text-[#1C1917]">{{ item.title }}</span>
+              <span
+                v-if="item.entryTime"
+                class="font-mono-num text-[10px] bg-[#F4F8F6] text-[#1E4D40] px-1.5 py-0.5"
+              >
+                {{ item.entryTime }}
+              </span>
+              <a
+                v-if="item.ticketUrl"
+                :href="item.ticketUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono-num text-[11px] font-semibold text-[#1E4D40] underline underline-offset-2 hover:text-[#163A30]"
+              >
+                開啟票券 ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
         <!-- 順路自動推薦卡片：視覺比例條 ＋ 左右並排直接對照（自動標出回頭路段） -->
         <div
           v-if="!isReadonly && routeSuggestion.hasImprovement"
@@ -2211,6 +2403,12 @@ function getSegmentBetween(index: number) {
                       >
                         住宿
                       </span>
+                      <span
+                        v-if="getStopTicket(idx)?.purchased"
+                        class="font-mono-num text-[10px] bg-[#1E4D40] text-[#FAF8F5] px-2 py-0.5 font-semibold"
+                      >
+                        ✓ {{ getStopTicket(idx)?.entryTime ? `已預約 ${getStopTicket(idx)?.entryTime}` : "已購票" }}
+                      </span>
                       <input
                         v-if="isMealNode(place) && !isReadonly"
                         :value="place.name"
@@ -2270,6 +2468,123 @@ function getSegmentBetween(index: number) {
                     <p class="text-xs text-[#57534E] mt-1.5 leading-relaxed">
                       {{ place.summary }}
                     </p>
+
+                    <!-- 已購票票根列：直接顯示備註與「開啟票券 ↗」直達連結 -->
+                    <div
+                      v-if="getStopTicket(idx)?.purchased || !isReadonly"
+                      class="mt-2.5 flex flex-wrap items-center gap-2"
+                    >
+                      <a
+                        v-if="getStopTicket(idx)?.purchased && normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
+                        :href="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                      >
+                        開啟票券 ↗
+                      </a>
+                      <span
+                        v-if="getStopTicket(idx)?.purchased && getStopTicket(idx)?.note"
+                        class="text-[11px] text-[#1E4D40] bg-[#F4F8F6] border border-[#1E4D40]/25 px-2 py-0.5"
+                      >
+                        {{ getStopTicket(idx)?.note }}
+                      </span>
+                      <span
+                        v-if="getStopTicket(idx)?.purchased && getStopTicket(idx)?.priceLocal"
+                        class="font-mono-num text-[11px] text-[#57534E] bg-[#FAF8F5] border border-[#E7E2D9] px-2 py-0.5"
+                      >
+                        已付 {{ getStopTicket(idx)?.priceLocal?.toLocaleString() }}
+                      </span>
+                      <button
+                        v-if="!isReadonly"
+                        type="button"
+                        class="text-[11px] border px-2 py-0.5 transition-colors"
+                        :class="
+                          getStopTicket(idx)?.purchased
+                            ? 'border-[#1E4D40]/40 text-[#1E4D40] hover:bg-[#F4F8F6]'
+                            : 'border-[#D6D0C4] text-[#78716C] hover:border-[#1E4D40] hover:text-[#1E4D40]'
+                        "
+                        @click="toggleStopTicketEditor(idx)"
+                      >
+                        {{
+                          editingTicketIdx === idx
+                            ? "收合票券設定"
+                            : getStopTicket(idx)?.purchased
+                              ? "編輯票券／網址"
+                              : "＋ 已購票／填票券網址"
+                        }}
+                      </button>
+                    </div>
+
+                    <!-- 票券／購買網址展開編輯表單 -->
+                    <div
+                      v-if="!isReadonly && editingTicketIdx === idx"
+                      class="mt-2.5 bg-[#FAF8F5] border border-[#1E4D40]/30 p-3 space-y-2.5"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-[#1E4D40]">
+                          票券與購買憑證資訊（點擊網址即可直達票券）
+                        </span>
+                        <button
+                          type="button"
+                          class="text-[11px] text-[#B84A27] hover:underline"
+                          @click="clearStopTicket(idx)"
+                        >
+                          取消已購票
+                        </button>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="sm:col-span-2">
+                          <label class="block text-[10px] text-[#78716C] mb-1">
+                            購買／電子憑證網址（支援 Klook / KKday / Trip.com / 官網訂單頁）
+                          </label>
+                          <input
+                            :value="getStopTicket(idx)?.ticketUrl || ''"
+                            type="url"
+                            placeholder="https://..."
+                            class="w-full bg-white border border-[#D6D0C4] px-2.5 py-1.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                            @input="updateStopTicket(idx, { purchased: true, ticketUrl: ($event.target as HTMLInputElement).value })"
+                          />
+                        </div>
+                        <div>
+                          <label class="block text-[10px] text-[#78716C] mb-1">
+                            入場／預約時段（選填）
+                          </label>
+                          <input
+                            :value="getStopTicket(idx)?.entryTime || ''"
+                            type="text"
+                            placeholder="例如 16:30 入場"
+                            class="w-full bg-white border border-[#D6D0C4] px-2.5 py-1.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                            @input="updateStopTicket(idx, { purchased: true, entryTime: ($event.target as HTMLInputElement).value })"
+                          />
+                        </div>
+                        <div>
+                          <label class="block text-[10px] text-[#78716C] mb-1">
+                            已付金額（當地幣別，選填）
+                          </label>
+                          <input
+                            :value="getStopTicket(idx)?.priceLocal ?? ''"
+                            type="number"
+                            min="0"
+                            placeholder="例如 3500（匯出 Excel 自動代入）"
+                            class="w-full bg-white border border-[#D6D0C4] px-2.5 py-1.5 text-xs font-mono-num text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                            @input="updateStopTicket(idx, { purchased: true, priceLocal: ($event.target as HTMLInputElement).value ? Number(($event.target as HTMLInputElement).value) : undefined })"
+                          />
+                        </div>
+                        <div class="sm:col-span-2">
+                          <label class="block text-[10px] text-[#78716C] mb-1">
+                            訂單備註／兌換方式（選填）
+                          </label>
+                          <input
+                            :value="getStopTicket(idx)?.note || ''"
+                            type="text"
+                            placeholder="例如 掃 QR 直接入場、需提前 15 分鐘換實體票"
+                            class="w-full bg-white border border-[#D6D0C4] px-2.5 py-1.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                            @input="updateStopTicket(idx, { purchased: true, note: ($event.target as HTMLInputElement).value })"
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -2669,6 +2984,22 @@ function getSegmentBetween(index: number) {
                   </p>
                 </div>
                 <a
+                  v-if="isPassOwned(pass.id) && normalizeTicketUrl(getOwnedPassLink(pass.id))"
+                  :href="normalizeTicketUrl(getOwnedPassLink(pass.id))"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="shrink-0 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                >
+                  開啟票券 ↗
+                </a>
+                <span
+                  v-else-if="isPassOwned(pass.id)"
+                  class="shrink-0 bg-[#F4F8F6] border border-[#1E4D40]/40 text-[#1E4D40] text-[11px] font-semibold px-2 py-1"
+                >
+                  ✓ 已持有
+                </span>
+                <a
+                  v-else
                   :href="getPlannerPassUrl(pass)"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
@@ -2685,10 +3016,30 @@ function getSegmentBetween(index: number) {
                 </a>
               </div>
 
+              <!-- 已持有此套票時，提供購買／憑證網址輸入欄 -->
+              <div v-if="isPassOwned(pass.id) && !isReadonly" class="pt-0.5">
+                <input
+                  :value="getOwnedPassLink(pass.id)"
+                  type="url"
+                  placeholder="貼上套票購買／電子憑證網址（點右上可直接開啟）"
+                  class="w-full bg-[#FAF8F5] border border-[#D6D0C4] px-2.5 py-1 text-[11px] text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                  @input="updateOwnedPassLink(pass.id, ($event.target as HTMLInputElement).value)"
+                />
+              </div>
+
               <div v-if="!isReadonly" class="flex items-center justify-between gap-2">
-                <span class="text-[11px] text-[#78716C] truncate">
-                  {{ pass.tag }}
-                </span>
+                <button
+                  type="button"
+                  class="text-[11px] underline underline-offset-2 transition-colors"
+                  :class="
+                    isPassOwned(pass.id)
+                      ? 'text-[#1E4D40] font-semibold'
+                      : 'text-[#78716C] hover:text-[#1C1917]'
+                  "
+                  @click="togglePassOwned(pass.id)"
+                >
+                  {{ isPassOwned(pass.id) ? "✓ 我已購買（點此取消）" : "我已購買此套票" }}
+                </button>
                 <button
                   type="button"
                   class="shrink-0 border text-[11px] font-medium px-2.5 py-1 transition-colors"

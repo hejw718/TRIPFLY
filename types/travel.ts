@@ -150,6 +150,14 @@ export interface DayMeals {
   dinner?: string
 }
 
+export interface PlaceTicketInfo {
+  purchased: boolean // 是否已購票／已預約
+  entryTime?: string // 入場／預約時段（例如 "16:30"）
+  note?: string // 訂單編號或兌換備註（例如 "掃 QR 直接入場"）
+  ticketUrl?: string // 購買／電子憑證網址（點擊直接開啟票券頁）
+  priceLocal?: number // 選填：當地幣別已付金額（匯出 Excel 自動代入）
+}
+
 export interface PlannerDayData {
   dayNumber: number
   title: string
@@ -157,6 +165,7 @@ export interface PlannerDayData {
   passIds?: string[]
   segmentPasses?: Record<number, string> // 標記第 idx 段移動（站點 idx → idx+1）使用的套票 ID
   stayOverrides?: Record<number, number> // 覆寫第 idx 站的停留分鐘數
+  tickets?: Record<number, PlaceTicketInfo> // 標記第 idx 站的已購票／預約與票券連結
   meals?: DayMeals // 每日早、午、晚餐規劃
 }
 
@@ -179,6 +188,8 @@ export interface PlannerState {
   hotelNote?: string // 相容舊版飯店備註
   hotels?: HotelStayItem[] // 支援多間飯店與各自入住／退房天數
   carRental?: CarRentalInfo // 租車資訊（選填）
+  ownedPassIds?: string[] // 已購買持有的交通套票 ID
+  ownedPassLinks?: Record<string, string> // 已持有交通套票的購買／憑證網址
   customPlaces?: Place[] // 使用者自行貼上、不在內建資料庫中的自訂景點
   days: PlannerDayData[]
 }

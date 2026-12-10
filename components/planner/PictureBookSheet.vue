@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HotelStayItem, ItineraryPassItem, Place, PlannerState } from '~/types/travel'
+import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
 
 interface FormattedDayItem {
   place: Place
@@ -7,6 +7,14 @@ interface FormattedDayItem {
   badge: string | null
   seg: { distanceKm: number; minutes: number; modeLabel: string } | null
   segPass?: ItineraryPassItem
+  ticket?: PlaceTicketInfo
+}
+
+function normalizeTicketUrl(raw?: string): string {
+  const trimmed = (raw || '').trim()
+  if (!trimmed) return ''
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  return `https://${trimmed}`
 }
 
 interface FormattedDay {
@@ -394,6 +402,12 @@ function getTransportChipColor(label: string): string {
                     {{ item.badge }}
                   </span>
                   <span
+                    v-if="item.ticket?.purchased"
+                    class="rounded-full bg-[#B9DAA5] border-2 border-[#3E3A39] px-2.5 py-0.5 text-[10px] font-bold"
+                  >
+                    ✓ {{ item.ticket.entryTime ? `已預約 ${item.ticket.entryTime}` : '已購票' }}
+                  </span>
+                  <span
                     v-if="isMustVisit(item.place)"
                     class="rounded-full bg-[#F2A497] border-2 border-[#3E3A39] px-2.5 py-0.5 text-[10px] font-bold"
                   >
@@ -408,6 +422,27 @@ function getTransportChipColor(label: string): string {
               <p class="text-xs text-[#3E3A39]/80 leading-relaxed">
                 {{ item.place.summary }}
               </p>
+
+              <div
+                v-if="item.ticket?.purchased && (item.ticket.note || normalizeTicketUrl(item.ticket.ticketUrl))"
+                class="pt-1 flex flex-wrap items-center gap-2"
+              >
+                <a
+                  v-if="normalizeTicketUrl(item.ticket.ticketUrl)"
+                  :href="normalizeTicketUrl(item.ticket.ticketUrl)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 rounded-full bg-[#A8D3E6] hover:bg-[#F6D27A] border-2 border-[#3E3A39] px-3 py-0.5 text-[11px] font-bold text-[#3E3A39] transition-colors"
+                >
+                  開啟票券 ↗
+                </a>
+                <span
+                  v-if="item.ticket.note"
+                  class="text-[11px] font-bold text-[#3E3A39]/85"
+                >
+                  {{ item.ticket.note }}
+                </span>
+              </div>
             </div>
 
             <!-- 彩色交通方式小標籤 -->

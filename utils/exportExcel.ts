@@ -359,8 +359,22 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
           ? `${place.name} ${mealPrefix}`
           : place.name
 
+      const ticket = day.tickets?.[idx]
+      const hasTicket = Boolean(ticket?.purchased)
+      const ticketPrefix = hasTicket
+        ? `【已購票${ticket?.entryTime ? ` ${ticket.entryTime}` : ''}】`
+        : ''
+      const ticketUrl = (ticket?.ticketUrl || '').trim()
+      const normalizedTicketUrl = ticketUrl
+        ? /^https?:\/\//i.test(ticketUrl)
+          ? ticketUrl
+          : `https://${ticketUrl}`
+        : ''
+
       let noteText = ''
-      if (isFood) {
+      if (hasTicket) {
+        noteText = `${ticketPrefix}${ticket?.note || place.shortDesc || '點擊開啟票券'}`
+      } else if (isFood) {
         noteText = place.shortDesc
           ? `${mealPrefix ? `${mealPrefix.replace(/[()]/g, '')}推薦：` : '美食推薦：'}${place.name}（${place.shortDesc}）`
           : `${mealPrefix ? `${mealPrefix.replace(/[()]/g, '')}推薦：` : '推薦吃 '}「${place.name}」`
@@ -375,7 +389,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
       const stopRow = sheet.addRow([
         timeRange,
         placeDisplayName,
-        '',
+        hasTicket && ticket?.priceLocal ? ticket.priceLocal : '',
         '',
         '',
         isHotel ? '' : formatDurationLabel(stayMins),
@@ -383,14 +397,14 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
       ])
 
       styleContentRow(stopRow, {
-        isPinkPlace: isHotel || isMust,
-        isFoodNote: isFood,
-        linkUrl: !isFood && !noteText ? mapUrl : undefined,
-        linkText: mapUrl
+        isPinkPlace: isHotel || isMust || hasTicket,
+        isFoodNote: isFood && !hasTicket,
+        linkUrl: normalizedTicketUrl || (!isFood && !noteText ? mapUrl : undefined),
+        linkText: normalizedTicketUrl ? `${noteText}（開啟票券）` : mapUrl
       })
 
-      // 如果該景點本身既有文字說明又想附地圖連結，非美食列維持清楚文字（避免蓋掉說明）；若文字很短就直接附連結
-      if (!isFood && noteText && noteText.length < 36) {
+      // 若沒有自填票券網址，且該景點本身有簡短文字說明，則附地圖連結
+      if (!normalizedTicketUrl && !isFood && noteText && noteText.length < 36) {
         stopRow.getCell(7).value = {
           text: `${noteText}（點開地圖）`,
           hyperlink: mapUrl
