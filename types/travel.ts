@@ -154,6 +154,7 @@ export interface FlightSchedule {
   returnToCode?: string
   returnToName?: string
   returnToTerminal?: string
+  baggageNote?: string // 托運行李額度備註（例如 "去回程各 15kg"）
 }
 
 export interface CarRentalInfo {

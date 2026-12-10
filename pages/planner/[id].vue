@@ -931,10 +931,14 @@ function startEditFlight() {
   if (isReadonly.value) return;
   if (!state.value.flight) {
     state.value.flight = {
+      outboundAirline: "",
       outboundFlightNo: "",
-      returnFlightNo: "",
+      outboundDepartTime: "",
       arrivalTime: "13:30",
+      returnFlightNo: "",
       departureTime: "16:00",
+      returnArrivalTime: "",
+      baggageNote: "",
     };
   }
   showFlightEditor.value = true;
@@ -2321,45 +2325,85 @@ function handleSelectHandDrawnStop(index: number) {
               </div>
 
               <div v-if="state.flight && !showFlightEditor" class="space-y-0.5 text-[#1E3240]">
+                <p v-if="state.flight.outboundAirline" class="font-semibold text-[#4A6B5D] text-[11px]">
+                  {{ state.flight.outboundAirline }}
+                </p>
                 <p class="font-mono-num font-semibold">
-                  去 {{ state.flight.outboundFlightNo || "已定" }} · {{ state.flight.arrivalTime }} 落地
+                  去 {{ state.flight.outboundFlightNo || "自訂" }} ·
+                  {{ state.flight.outboundDepartTime ? `${state.flight.outboundDepartTime} → ` : "" }}{{ state.flight.arrivalTime }}
                 </p>
                 <p class="font-mono-num text-[#5D7485]">
-                  回 {{ state.flight.returnFlightNo || "已定" }} · {{ state.flight.departureTime }} 起飛
+                  回 {{ state.flight.returnFlightNo || "自訂" }} ·
+                  {{ state.flight.departureTime }}{{ state.flight.returnArrivalTime ? ` → ${state.flight.returnArrivalTime}` : " 起飛" }}
+                </p>
+                <p v-if="state.flight.baggageNote" class="text-[11px] text-[#7B91A1]">
+                  行李：{{ state.flight.baggageNote }}
                 </p>
               </div>
               <p v-else-if="!state.flight" class="text-[11px] text-[#7B91A1] leading-snug">
                 尚未填寫班機，填入後自動檢核首尾日報到緩衝。
               </p>
 
-              <!-- 機票自填表單 -->
+              <!-- 機票自填表單（完整支援自訂航空、實際起降時間與托運行李額度） -->
               <div v-if="showFlightEditor && state.flight && !isReadonly" class="space-y-2 pt-1">
-                <div class="grid grid-cols-2 gap-1.5">
-                  <input
-                    v-model="state.flight.outboundFlightNo"
-                    type="text"
-                    placeholder="去程班號 e.g. BR198"
-                    class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
-                  />
-                  <input
-                    v-model="state.flight.arrivalTime"
-                    type="time"
-                    class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
-                  />
+                <input
+                  v-model="state.flight.outboundAirline"
+                  type="text"
+                  placeholder="航空公司（如 濟州航空；留空依班號推斷）"
+                  class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
+                />
+                <div class="space-y-1">
+                  <p class="text-[10px] text-[#7B91A1]">去程（班號 / 台灣起飛 → 當地抵達）</p>
+                  <div class="grid grid-cols-3 gap-1">
+                    <input
+                      v-model="state.flight.outboundFlightNo"
+                      type="text"
+                      placeholder="7C2654"
+                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1.5 py-1 font-mono-num text-[11px]"
+                    />
+                    <input
+                      v-model="state.flight.outboundDepartTime"
+                      type="time"
+                      title="台灣起飛時間"
+                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1 py-1 font-mono-num text-[11px]"
+                    />
+                    <input
+                      v-model="state.flight.arrivalTime"
+                      type="time"
+                      title="當地抵達時間"
+                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1 py-1 font-mono-num text-[11px]"
+                    />
+                  </div>
                 </div>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <input
-                    v-model="state.flight.returnFlightNo"
-                    type="text"
-                    placeholder="回程班號 e.g. BR197"
-                    class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
-                  />
-                  <input
-                    v-model="state.flight.departureTime"
-                    type="time"
-                    class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
-                  />
+                <div class="space-y-1">
+                  <p class="text-[10px] text-[#7B91A1]">回程（班號 / 當地起飛 → 台灣抵達）</p>
+                  <div class="grid grid-cols-3 gap-1">
+                    <input
+                      v-model="state.flight.returnFlightNo"
+                      type="text"
+                      placeholder="7C2653"
+                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1.5 py-1 font-mono-num text-[11px]"
+                    />
+                    <input
+                      v-model="state.flight.departureTime"
+                      type="time"
+                      title="當地起飛時間"
+                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1 py-1 font-mono-num text-[11px]"
+                    />
+                    <input
+                      v-model="state.flight.returnArrivalTime"
+                      type="time"
+                      title="台灣抵達時間"
+                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1 py-1 font-mono-num text-[11px]"
+                    />
+                  </div>
                 </div>
+                <input
+                  v-model="state.flight.baggageNote"
+                  type="text"
+                  placeholder="行李額度（例如 去回程各 15kg）"
+                  class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
+                />
               </div>
             </div>
 

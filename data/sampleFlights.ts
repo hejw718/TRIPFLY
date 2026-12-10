@@ -18,6 +18,7 @@ export interface ResolvedFlightLeg {
   durationMinutes: number
   durationLabel: string
   tzDiffLabel: string // 例如 "時差 +1h" 或 "時差 -1h"
+  baggageNote?: string // 例如 "各 15kg"
 }
 
 export interface CitySampleFlightPair {
@@ -295,6 +296,7 @@ export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = {
 export function inferAirlineFromFlightNo(flightNo?: string): string | null {
   const code = (flightNo || '').trim().toUpperCase().slice(0, 2)
   const map: Record<string, string> = {
+    '7C': '濟州航空 Jeju Air',
     BR: '長榮航空 EVA Air',
     CI: '中華航空 China Airlines',
     JX: '星宇航空 STARLUX',
@@ -302,13 +304,23 @@ export function inferAirlineFromFlightNo(flightNo?: string): string | null {
     JL: '日本航空 JAL',
     NH: '全日空 ANA',
     MM: '樂桃航空 Peach',
+    GK: '捷星日本 Jetstar',
     KE: '大韓航空 Korean Air',
     OZ: '韓亞航空 Asiana',
     BX: '釜山航空 Air Busan',
     LJ: '真航空 Jin Air',
     TW: '德威航空 T\'way',
     ZE: '易斯達航空 Eastar',
-    CX: '國泰航空 Cathay Pacific'
+    RS: '首爾航空 Air Seoul',
+    YP: '普萊米亞航空 Air Premia',
+    TR: '酷航 Scoot',
+    CX: '國泰航空 Cathay Pacific',
+    SL: '泰獅航 Thai Lion Air',
+    OD: '峇迪航空 Batik Air',
+    VZ: '越捷航空 Vietjet',
+    D7: '全亞洲航空 AirAsia X',
+    FD: '亞洲航空 AirAsia',
+    AK: '亞洲航空 AirAsia'
   }
   return map[code] || null
 }
@@ -372,15 +384,33 @@ export function resolveFlightLegs(
     sample.returnLeg.toTzOffset
   )
 
-  const outFlightNo = flight?.outboundFlightNo?.trim() || sample.outbound.flightNo
-  const retFlightNo = flight?.returnFlightNo?.trim() || sample.returnLeg.flightNo
+  // 若為使用者自填航班，絕不把未填的航空公司或班號偷偷塞成示範的中華航空 CI188
+  const outFlightNo = isSample
+    ? sample.outbound.flightNo
+    : flight?.outboundFlightNo?.trim() || '待補班號'
+  const retFlightNo = isSample
+    ? sample.returnLeg.flightNo
+    : flight?.returnFlightNo?.trim() || '待補班號'
+
+  const resolvedOutAirline = isSample
+    ? sample.outbound.airline
+    : flight?.outboundAirline?.trim() ||
+      (flight?.outboundFlightNo ? inferAirlineFromFlightNo(flight.outboundFlightNo) : null) ||
+      flight?.returnAirline?.trim() ||
+      (flight?.returnFlightNo ? inferAirlineFromFlightNo(flight.returnFlightNo) : null) ||
+      '自訂航班'
+
+  const resolvedRetAirline = isSample
+    ? sample.returnLeg.airline
+    : flight?.returnAirline?.trim() ||
+      (flight?.returnFlightNo ? inferAirlineFromFlightNo(flight.returnFlightNo) : null) ||
+      flight?.outboundAirline?.trim() ||
+      (flight?.outboundFlightNo ? inferAirlineFromFlightNo(flight.outboundFlightNo) : null) ||
+      '自訂航班'
 
   const outbound: ResolvedFlightLeg = {
     ...sample.outbound,
-    airline:
-      flight?.outboundAirline ||
-      (flight?.outboundFlightNo ? inferAirlineFromFlightNo(flight.outboundFlightNo) : null) ||
-      sample.outbound.airline,
+    airline: resolvedOutAirline,
     flightNo: outFlightNo,
     fromCode: flight?.outboundFromCode || sample.outbound.fromCode,
     fromName: flight?.outboundFromName || sample.outbound.fromName,
@@ -392,15 +422,13 @@ export function resolveFlightLegs(
     arriveTime: outArrive,
     durationMinutes: outDuration,
     durationLabel: formatFlightDuration(outDuration),
-    tzDiffLabel: '當地 +1h 時差'
+    tzDiffLabel: '當地 +1h 時差',
+    baggageNote: flight?.baggageNote?.trim() || undefined
   }
 
   const returnLeg: ResolvedFlightLeg = {
     ...sample.returnLeg,
-    airline:
-      flight?.returnAirline ||
-      (flight?.returnFlightNo ? inferAirlineFromFlightNo(flight.returnFlightNo) : null) ||
-      sample.returnLeg.airline,
+    airline: resolvedRetAirline,
     flightNo: retFlightNo,
     fromCode: flight?.returnFromCode || sample.returnLeg.fromCode,
     fromName: flight?.returnFromName || sample.returnLeg.fromName,
@@ -412,7 +440,8 @@ export function resolveFlightLegs(
     arriveTime: retArrive,
     durationMinutes: retDuration,
     durationLabel: formatFlightDuration(retDuration),
-    tzDiffLabel: '台灣 -1h 時差'
+    tzDiffLabel: '台灣 -1h 時差',
+    baggageNote: flight?.baggageNote?.trim() || undefined
   }
 
   return { outbound, returnLeg, isSample }

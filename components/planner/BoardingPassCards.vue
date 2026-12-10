@@ -175,6 +175,13 @@ const legs = computed(() => [
           </p>
         </div>
       </div>
+      <div
+        v-if="leg.baggageNote"
+        class="px-5 py-2 bg-[#F4F7F9]/70 border-t border-[#E6EEF3] text-[11px] text-[#5D7485] flex items-center justify-between"
+      >
+        <span>托運行李額度</span>
+        <span class="font-medium text-[#1E3240]">{{ leg.baggageNote }}</span>
+      </div>
     </article>
   </div>
 </template>
