@@ -187,8 +187,14 @@ function getStopTicket(idx: number): PlaceTicketInfo | undefined {
 function normalizeTicketUrl(raw?: string): string {
   const trimmed = (raw || "").trim();
   if (!trimmed) return "";
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const u = new URL(candidate);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    return u.toString();
+  } catch {
+    return "";
+  }
 }
 
 function buildGoogleMapsUrl(place: Place): string {
@@ -253,7 +259,7 @@ async function fetchFromCloud(silent = false): Promise<boolean> {
 
 function handleReturnToEdit() {
   if (localEditKey.value) {
-    router.push(`/planner/${tripId.value}?key=${encodeURIComponent(localEditKey.value)}`);
+    router.push(`/planner/${tripId.value}#key=${encodeURIComponent(localEditKey.value)}`);
     return;
   }
   router.push(`/planner/${tripId.value}`);

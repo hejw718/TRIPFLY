@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { sanitizeHttpUrl } from '~/server/utils/contentModeration'
 import type { PlannerState } from '~/types/travel'
 
 export interface CloudTripRecord {
@@ -28,13 +29,75 @@ const STORAGE_PREFIX = 'cloud-trip:'
 // 雲端行程保留 180 天，避免過期資料無限累積（每次更新都會刷新 TTL）
 const KV_TTL_SECONDS = 60 * 60 * 24 * 180
 
-function randomToken(length: number): string {
+// 單筆行程 JSON 上限 120 KB，防止惡意大封包灌爆 KV 配額
+const MAX_PLAN_BYTES = 120 * 1024
+const MAX_DAYS_ALLOWED = 21
+
+// 使用 Web Crypto API 密碼學安全亂數，防止 ID 與共編金鑰被預測
+function secureRandomToken(length: number): string {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789'
+  const bytes = new Uint8Array(length)
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256)
+    }
+  }
   let out = ''
   for (let i = 0; i < length; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)]
+    out += chars[bytes[i] % chars.length]
   }
   return out
+}
+
+export function validateAndSanitizePlan(plan: PlannerState): {
+  ok: boolean
+  reason?: string
+  sanitized?: PlannerState
+} {
+  if (!plan || !Array.isArray(plan.days)) {
+    return { ok: false, reason: '行程資料格式不正確。' }
+  }
+  if (plan.days.length > MAX_DAYS_ALLOWED) {
+    return { ok: false, reason: `單趟行程最多支援 ${MAX_DAYS_ALLOWED} 天。` }
+  }
+  const serialized = JSON.stringify(plan)
+  if (serialized.length > MAX_PLAN_BYTES) {
+    return { ok: false, reason: '行程資料過大（超過 120 KB 上限），請精簡後再同步。' }
+  }
+
+  // 清理所有外部票券網址，只允許 http:// 與 https://
+  const sanitizedDays = plan.days.map((day) => {
+    if (!day.stopTickets) return day
+    const cleanedTickets: typeof day.stopTickets = {}
+    for (const [k, ticket] of Object.entries(day.stopTickets)) {
+      if (!ticket) continue
+      cleanedTickets[Number(k)] = {
+        ...ticket,
+        ticketUrl: sanitizeHttpUrl(ticket.ticketUrl),
+      }
+    }
+    return { ...day, stopTickets: cleanedTickets }
+  })
+
+  let cleanedOwnedLinks: Record<string, string> | undefined = plan.ownedPassLinks
+  if (plan.ownedPassLinks) {
+    cleanedOwnedLinks = {}
+    for (const [k, rawUrl] of Object.entries(plan.ownedPassLinks)) {
+      const safe = sanitizeHttpUrl(rawUrl)
+      if (safe) cleanedOwnedLinks[k] = safe
+    }
+  }
+
+  return {
+    ok: true,
+    sanitized: {
+      ...plan,
+      days: sanitizedDays,
+      ownedPassLinks: cleanedOwnedLinks,
+    },
+  }
 }
 
 function getCloudflareKv(event?: H3Event): CloudflareKVNamespaceLike | null {
@@ -87,17 +150,17 @@ export async function createCloudTrip(
   plan: PlannerState,
   event?: H3Event,
 ): Promise<{ record: CloudTripRecord; storageMode: 'cloudflare-kv' | 'memory' }> {
-  let id = randomToken(6)
+  let id = secureRandomToken(10)
   for (let attempt = 0; attempt < 5; attempt++) {
     const existing = await readRawRecord(id, event)
     if (!existing.record) break
-    id = randomToken(6)
+    id = secureRandomToken(10)
   }
 
   const now = new Date().toISOString()
   const record: CloudTripRecord = {
     id,
-    editKey: randomToken(12),
+    editKey: secureRandomToken(20),
     version: 1,
     createdAt: now,
     updatedAt: now,

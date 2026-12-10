@@ -1,5 +1,5 @@
 import type { PlannerState } from '~/types/travel'
-import { updateCloudTrip } from '~/server/utils/tripStore'
+import { updateCloudTrip, validateAndSanitizePlan } from '~/server/utils/tripStore'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -16,10 +16,18 @@ export default defineEventHandler(async (event) => {
     plan?: PlannerState
   }>(event)
 
-  if (!body?.plan || !Array.isArray(body.plan.days)) {
+  if (!body?.plan) {
     throw createError({
       statusCode: 400,
       statusMessage: '行程資料格式不正確。',
+    })
+  }
+
+  const checked = validateAndSanitizePlan(body.plan)
+  if (!checked.ok || !checked.sanitized) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: checked.reason || '行程資料格式不正確。',
     })
   }
 
@@ -27,7 +35,7 @@ export default defineEventHandler(async (event) => {
     id,
     body.editKey || '',
     body.version,
-    body.plan,
+    checked.sanitized,
     event,
   )
 

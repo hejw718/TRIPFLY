@@ -44,6 +44,7 @@ export default defineNuxtConfig({
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'theme-color', content: '#1E3240' },
+        { name: 'referrer', content: 'strict-origin-when-cross-origin' },
         { property: 'og:site_name', content: '旅跡 TripFly' },
         { property: 'og:type', content: 'website' },
         { name: 'twitter:card', content: 'summary_large_image' },

@@ -1085,6 +1085,27 @@ const showAdvancedOptions = ref(false)
           </div>
         </div>
       </div>
+      <!-- 可信度與計算方式透明說明（清楚交代順路標準、預算口徑與即時微調方式） -->
+      <div class="mt-12 rounded-2xl bg-white border border-[#D7E1E8] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+        <div class="space-y-1.5">
+          <p class="font-semibold text-[#1E3240]">怎麼算「不繞路」？</p>
+          <p class="text-[#5D7485] leading-relaxed">
+            每條路線皆以真實經緯度與同側分區排列，將相鄰景點的單程移動控制在 30 分鐘內，避免一天內跨城折返浪費交通時間。
+          </p>
+        </div>
+        <div class="space-y-1.5 md:border-l md:border-[#E6EEF3] md:pl-5">
+          <p class="font-semibold text-[#1E3240]">預算包含哪些項目？</p>
+          <p class="text-[#5D7485] leading-relaxed">
+            卡片與內頁總預算均為「當地交通 ＋ 餐飲 ＋ 門票」之每日實算加總，<strong>不含機票與住宿</strong>，點進內頁可逐日核對明細。
+          </p>
+        </div>
+        <div class="space-y-1.5 md:border-l md:border-[#E6EEF3] md:pl-5">
+          <p class="font-semibold text-[#1E3240]">營業時間與班次會不會過時？</p>
+          <p class="text-[#5D7485] leading-relaxed">
+            每篇皆標示實訪與更新日期；複製到「我的行程」後可填入自己的班機與出發日，系統會即時重算停留時間與最新路線。
+          </p>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== 3. 機場交通與票券筆記 ==================== -->

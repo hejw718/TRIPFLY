@@ -458,8 +458,15 @@ const otherItineraries = computed(() =>
           >
             {{ itinerary.seoDescription }}
           </p>
-          <p class="font-mono-num text-[11px] text-[#7B91A1]">
-            更新於 {{ itinerary.updatedAt }} · 票價與營業時間以官方最新公告為準
+          <p class="font-mono-num text-[11px] text-[#7B91A1] flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>更新於 {{ itinerary.updatedAt }} · 票價與營業時間以官方最新公告為準</span>
+            <a
+              v-if="itinerary.isCommunity"
+              :href="`mailto:hello@tripfly.app?subject=${encodeURIComponent('回報異常旅人分享：' + itinerary.slug)}`"
+              class="text-[#8FA4B3] hover:text-[#B84A27] underline underline-offset-4"
+            >
+              回報不當內容
+            </a>
           </p>
         </div>
 

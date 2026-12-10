@@ -1,6 +1,10 @@
 import { getPlaceById } from '~/data/places'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { saveCommunityItinerary } from '~/server/utils/communityStore'
+import {
+  checkPublicTextModeration,
+  checkSimpleRateLimit,
+} from '~/server/utils/contentModeration'
 import type { CityId, PlannerDayData, PublicItinerary } from '~/types/travel'
 
 interface PublishPayload {
@@ -34,6 +38,35 @@ export default defineEventHandler(async (event) => {
 
   if (!title || !Array.isArray(body?.days)) {
     throw createError({ statusCode: 400, statusMessage: '請填寫行程標題並至少安排 1 個景點' })
+  }
+
+  // 防洗版頻率限制：同來源每 10 分鐘最多公開投稿 3 筆
+  const allowedByRate = await checkSimpleRateLimit(event, 'publish-itinerary', 3, 10 * 60 * 1000)
+  if (!allowedByRate) {
+    throw createError({
+      statusCode: 429,
+      statusMessage: '短時間內投稿次數過多，請稍候 10 分鐘後再試。',
+    })
+  }
+
+  // 不雅字詞、外部廣告網址與字數上限檢查
+  const fieldsToCheck: Array<{ label: string; value: string; maxLength: number }> = [
+    { label: '行程標題', value: title, maxLength: 60 },
+    { label: '作者署名', value: authorName, maxLength: 20 },
+    { label: '旅遊風格', value: travelStyle, maxLength: 30 },
+    { label: '推薦心得', value: summaryNote, maxLength: 180 },
+    ...body.days.slice(0, 14).map((d, idx) => ({
+      label: `第 ${idx + 1} 天標題`,
+      value: String(d?.title || ''),
+      maxLength: 50,
+    })),
+  ]
+  const moderation = checkPublicTextModeration(fieldsToCheck)
+  if (!moderation.ok) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: moderation.reason || '內容包含不適當字詞，請修改後再試。',
+    })
   }
 
   const nonEmptyDays = body.days.filter(

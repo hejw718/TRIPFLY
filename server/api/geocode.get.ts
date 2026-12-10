@@ -229,31 +229,56 @@ async function tryResolveGoogleMapsLink(
 
   if (needsExpand) {
     try {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 4500)
-      const res = await fetch(finalUrl, {
-        method: 'GET',
-        redirect: 'follow',
-        signal: controller.signal,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
-        },
-      })
-      clearTimeout(timer)
-      if (res.url) {
-        finalUrl = res.url
+      let currentUrl = finalUrl
+      let finalResponse: Response | null = null
+      // 手動逐跳檢查轉址（最多 3 跳），每跳皆驗證目標仍在 Google 官方白名單網域內，杜絕 SSRF
+      for (let hop = 0; hop < 3; hop++) {
+        const parsedHop = new URL(currentUrl)
+        if (
+          (parsedHop.protocol !== 'https:' && parsedHop.protocol !== 'http:') ||
+          !ALLOWED_GMAPS_HOSTS.has(parsedHop.hostname.toLowerCase())
+        ) {
+          break
+        }
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 3500)
+        const res = await fetch(currentUrl, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: controller.signal,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
+          },
+        })
+        clearTimeout(timer)
+        const location = res.headers.get('location')
+        if (res.status >= 300 && res.status < 400 && location) {
+          const nextUrl = new URL(location, currentUrl)
+          if (!ALLOWED_GMAPS_HOSTS.has(nextUrl.hostname.toLowerCase())) {
+            break
+          }
+          currentUrl = nextUrl.toString()
+          finalUrl = currentUrl
+          continue
+        }
+        finalResponse = res
+        finalUrl = currentUrl
+        break
       }
-      const html = (await res.text()).slice(0, 24000)
-      const ogTitleMatch = html.match(/property=["']og:title["'][^>]*content=["']([^"']+)["']/i)
-        || html.match(/content=["']([^"']+)["'][^>]*property=["']og:title["']/i)
-      const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
-      const rawTitle = (ogTitleMatch?.[1] || titleMatch?.[1] || '')
-        .replace(/\s*[-–—·]\s*Google\s*(Maps|地圖).*$/i, '')
-        .replace(/^Google\s*(Maps|地圖)\s*$/i, '')
-        .trim()
-      if (rawTitle) {
-        pageTitle = rawTitle
+
+      if (finalResponse) {
+        const html = (await finalResponse.text()).slice(0, 24000)
+        const ogTitleMatch = html.match(/property=["']og:title["'][^>]*content=["']([^"']+)["']/i)
+          || html.match(/content=["']([^"']+)["'][^>]*property=["']og:title["']/i)
+        const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
+        const rawTitle = (ogTitleMatch?.[1] || titleMatch?.[1] || '')
+          .replace(/\s*[-–—·]\s*Google\s*(Maps|地圖).*$/i, '')
+          .replace(/^Google\s*(Maps|地圖)\s*$/i, '')
+          .trim()
+        if (rawTitle) {
+          pageTitle = rawTitle
+        }
       }
     } catch {
       // 展開逾時或失敗時仍嘗試使用原始網址已有的資訊

@@ -230,7 +230,8 @@ const tripGuideShareUrl = computed(() => {
 const collabEditShareUrl = computed(() => {
   const origin = import.meta.client ? window.location.origin : "https://tripfly.pages.dev";
   if (cloudTripId.value && cloudEditKey.value) {
-    return `${origin}/planner/${cloudTripId.value}?key=${encodeURIComponent(cloudEditKey.value)}`;
+    // 共編金鑰放在 URL Hash（#key=），瀏覽器永不傳給伺服器也不會透過 Referer 外洩
+    return `${origin}/planner/${cloudTripId.value}#key=${encodeURIComponent(cloudEditKey.value)}`;
   }
   return "";
 });
@@ -259,11 +260,7 @@ async function ensureCloudTrip(): Promise<boolean> {
       try {
         localStorage.setItem(`tripfly_edit_key_${res.id}`, res.editKey);
         localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(state.value));
-        window.history.replaceState(
-          null,
-          "",
-          `/planner/${res.id}?key=${encodeURIComponent(res.editKey)}`,
-        );
+        window.history.replaceState(null, "", `/planner/${res.id}`);
       } catch {
         // 忽略瀏覽器儲存限制
       }
@@ -321,7 +318,12 @@ function applyConflictLatest() {
 
 onMounted(async () => {
   window.addEventListener("keydown", handleGlobalUndoKeydown);
+  // 優先從 URL Hash（#key=）讀取共編金鑰，同時向下相容舊的 ?key=，讀取後立刻從網址列清除
+  const hashStr = import.meta.client ? window.location.hash : "";
+  const hashKeyMatch = hashStr.match(/(?:^#|&)key=([^&]+)/);
+  const keyFromHash = hashKeyMatch ? decodeURIComponent(hashKeyMatch[1]).trim() : "";
   const keyFromQuery = typeof route.query.key === "string" ? route.query.key.trim() : "";
+  const incomingKey = keyFromHash || keyFromQuery;
   const storedKey =
     plannerId.value !== "new"
       ? (() => {
@@ -332,7 +334,15 @@ onMounted(async () => {
           }
         })()
       : "";
-  const activeKey = keyFromQuery || storedKey;
+  const activeKey = incomingKey || storedKey;
+
+  if (incomingKey && import.meta.client && plannerId.value !== "new") {
+    try {
+      window.history.replaceState(null, "", `/planner/${plannerId.value}`);
+    } catch {
+      // 忽略
+    }
+  }
 
   // 若透過共編連結或既有雲端短碼進入，優先載入雲端最新版
   if (plannerId.value !== "new" && !route.query.data && activeKey) {
@@ -1431,8 +1441,14 @@ watch(activeDayIndex, () => {
 function normalizeTicketUrl(raw?: string): string {
   const trimmed = (raw || "").trim();
   if (!trimmed) return "";
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const u = new URL(candidate);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    return u.toString();
+  } catch {
+    return "";
+  }
 }
 
 function getStopTicket(index: number): PlaceTicketInfo | undefined {
@@ -3234,7 +3250,7 @@ function handleSelectHandDrawnStop(index: number) {
                       >
                         <div class="flex items-center justify-between gap-2">
                           <span class="text-[11px] font-semibold text-[#4A6B5D]">
-                            票券與購買憑證資訊（點擊網址即可直達票券）
+                            票券與購買憑證資訊（請勿填入護照號或信用卡資訊）
                           </span>
                           <button
                             type="button"
