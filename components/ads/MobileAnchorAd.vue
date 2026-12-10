@@ -1,27 +1,42 @@
 <script setup lang="ts">
-// 手機版底部固定錨點廣告（極簡風格，可手動關閉）
+// 手機版底部固定錨點廣告（設定真實 AdSense ID 後自動顯示，未設定時正式環境自動隱藏）
+const runtimeConfig = useRuntimeConfig()
+const clientId = computed(() => String(runtimeConfig.public.adsenseClientId || '').trim())
+const slotId = computed(() => String(runtimeConfig.public.adsenseSlotMobileAnchor || '').trim())
+const hasRealAd = computed(() => Boolean(clientId.value && slotId.value))
 const dismissed = ref(false)
+
+onMounted(() => {
+  if (!hasRealAd.value) return
+  try {
+    const win = window as unknown as { adsbygoogle?: unknown[] }
+    win.adsbygoogle = win.adsbygoogle || []
+    win.adsbygoogle.push({})
+  } catch {
+    // 略過廣告阻擋器錯誤
+  }
+})
 </script>
 
 <template>
   <div
-    v-if="!dismissed"
-    class="fixed inset-x-0 bottom-0 z-40 md:hidden border-t border-[#E7E2D9] bg-[#FAF8F5]/95 backdrop-blur px-4 py-2.5"
+    v-if="hasRealAd && !dismissed"
+    class="fixed inset-x-0 bottom-0 z-40 md:hidden border-t border-[#E7E2D9] bg-[#FAF8F5]/95 backdrop-blur px-3 py-1.5"
     role="region"
     aria-label="行動版底部廣告"
   >
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="font-mono-num shrink-0 border border-[#D6D0C4] px-1.5 py-0.5 text-[10px] tracking-wider text-[#78716C]">
-          AD
-        </span>
-        <p class="text-xs text-[#44403C] truncate">
-          行動版底部錨點 320×50 · 旅遊上網與交通票券優惠
-        </p>
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex-1 min-w-0 min-h-[50px] overflow-hidden">
+        <ins
+          class="adsbygoogle block"
+          style="display: inline-block; width: 320px; height: 50px"
+          :data-ad-client="clientId"
+          :data-ad-slot="slotId"
+        />
       </div>
       <button
         type="button"
-        class="shrink-0 text-xs text-[#78716C] hover:text-[#1C1917] px-1.5 py-0.5"
+        class="shrink-0 text-xs text-[#78716C] hover:text-[#1C1917] px-1.5 py-1"
         aria-label="關閉底部廣告"
         @click="dismissed = true"
       >
