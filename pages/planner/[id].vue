@@ -84,10 +84,40 @@ const shareMessage = ref("");
 const draggingIndex = ref<number | null>(null);
 const highlightedStopIndex = ref<number | null>(null);
 
-// 預設收合「機票・住宿・租車與登機證」抽屜、標頭更多選單與時間軸站點細部控制項，保持主畫面清爽
-const showLogisticsDrawer = ref(false);
+// 4 步驟引導頁籤狀態（1: 基本與班機, 2: 住宿與租車, 3: 排景點與餐廳, 4: 總覽與帶走）
+const plannerStep = ref<1 | 2 | 3 | 4>(1);
 const showMoreActions = ref(false);
 const expandedStopIdx = ref<number | null>(null);
+
+const PLANNER_STEPS = [
+  { step: 1 as const, short: "基本與班機", title: "基本與班機" },
+  { step: 2 as const, short: "住宿租車", title: "住宿與租車" },
+  { step: 3 as const, short: "排景點", title: "排景點與餐廳" },
+  { step: 4 as const, short: "總覽帶走", title: "總覽與帶走" },
+];
+
+const totalStopsCount = computed(() =>
+  state.value.days.reduce((sum, d) => sum + d.placeIds.length, 0),
+);
+
+function goToPlannerStep(step: 1 | 2 | 3 | 4) {
+  plannerStep.value = step;
+  if (step === 4 && !isReadonly.value && !cloudTripId.value) {
+    void ensureCloudTrip();
+  }
+  if (import.meta.client) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+function removeLastDay() {
+  if (isReadonly.value || state.value.days.length <= 1) return;
+  pushUndoSnapshot();
+  state.value.days.pop();
+  if (activeDayIndex.value >= state.value.days.length) {
+    activeDayIndex.value = state.value.days.length - 1;
+  }
+}
 
 function toggleStopExpand(idx: number) {
   expandedStopIdx.value = expandedStopIdx.value === idx ? null : idx;
@@ -449,7 +479,6 @@ onMounted(async () => {
     }
   }
 
-  // 只要是雲端短碼（非 new），不管有沒有帶 #key= 都先嘗試載入雲端行程，避免換裝置或分享網址列時看到空白頁
   if (plannerId.value !== "new" && !route.query.data) {
     try {
       const res = await $fetch<{
@@ -478,6 +507,7 @@ onMounted(async () => {
           // 沒帶共編金鑰時一樣完整載入，但切換為唯讀模式（可一鍵開出門手冊或複製自己改）
           isCloudReadonly.value = true;
         }
+        plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
         return;
       }
     } catch {
@@ -490,6 +520,7 @@ onMounted(async () => {
     const decoded = decodePlannerSharePayload(encoded, plannerId.value);
     if (decoded) {
       state.value = decoded;
+      plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
       return;
     }
   }
@@ -505,6 +536,7 @@ onMounted(async () => {
   } catch {
     // 忽略本機儲存讀取失敗
   }
+  plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
 });
 
 watch(
@@ -2209,308 +2241,309 @@ function handleSelectHandDrawnStop(index: number) {
         {{ shareMessage }}
       </p>
 
-      <!-- 天數頁籤 -->
-      <div
-        class="flex flex-wrap items-center gap-2 pt-4 border-t border-[#D7E1E8]"
+      <!-- 4 步驟引導頁籤列（一次只專注一步，隨時可前後切換） -->
+      <nav
+        aria-label="行程規劃步驟"
+        class="pt-3 border-t border-[#E6EEF3] grid grid-cols-2 sm:grid-cols-4 gap-2"
       >
         <button
-          v-for="(day, idx) in state.days"
-          :key="`day-tab-${day.dayNumber}`"
+          v-for="item in PLANNER_STEPS"
+          :key="`step-tab-${item.step}`"
           type="button"
-          class="font-mono-num px-3.5 py-1.5 text-xs border transition-colors"
+          class="rounded-xl border px-3 py-2.5 text-left transition-all flex items-center justify-between gap-2"
           :class="
-            activeDayIndex === idx
-              ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-              : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+            plannerStep === item.step
+              ? 'bg-[#1E3240] text-white border-[#1E3240] shadow-xs'
+              : 'bg-[#F4F7F9]/70 text-[#5D7485] border-[#D7E1E8] hover:border-[#7B91A1] hover:bg-white'
           "
-          @click="activeDayIndex = idx"
+          @click="goToPlannerStep(item.step)"
         >
-          DAY {{ String(day.dayNumber).padStart(2, "0") }}
-          <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
-            {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
+          <div class="min-w-0">
+            <p
+              class="font-mono-num text-[10px]"
+              :class="plannerStep === item.step ? 'text-[#A8C4D4]' : 'text-[#8FA4B3]'"
+            >
+              STEP 0{{ item.step }}
+            </p>
+            <p class="text-xs font-semibold truncate mt-0.5">
+              {{ item.title }}
+            </p>
+          </div>
+          <span
+            v-if="
+              (item.step === 1 && state.flight) ||
+              (item.step === 2 && allHotels.length > 0) ||
+              (item.step === 3 && totalStopsCount > 0)
+            "
+            class="shrink-0 h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold"
+            :class="
+              plannerStep === item.step
+                ? 'bg-[#4A6B5D] text-white'
+                : 'bg-[#E3ECE6] text-[#4A6B5D]'
+            "
+          >
+            ✓
           </span>
-          <span class="ml-1">({{ day.placeIds.length }}<span
-            v-if="getDayPassCount(day) > 0"
-            class="ml-1 text-[#4A6B5D]"
-            :class="activeDayIndex === idx ? '!text-[#A7F3D0]' : ''"
-          >· {{ getDayPassCount(day) }}券</span>)</span>
         </button>
+      </nav>
+    </section>
 
-        <button
-          v-if="!isReadonly"
-          type="button"
-          class="px-3 py-1.5 text-xs border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
-          @click="addDay"
-        >
-          + 新增一天
-        </button>
+    <!-- ==================== STEP 1：基本設定與去回程航班 ==================== -->
+    <section v-if="plannerStep === 1" class="space-y-5">
+      <div class="paper-panel p-5 sm:p-6 space-y-5">
+        <div>
+          <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 01</p>
+          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">選擇目的地、日期與移動方式</h2>
+          <p class="text-xs text-[#7B91A1] mt-1">
+            先決定要去哪裡玩幾天，系統會自動套用對應的時差與交通計算規則。
+          </p>
+        </div>
 
-        <button
-          v-if="!isReadonly && currentDayPlaces.length > 0"
-          type="button"
-          class="px-3 py-1.5 text-xs border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
-          @click="duplicateCurrentDay"
-        >
-          複製今天
-        </button>
+        <!-- 6 大城市快速切換 -->
+        <div class="space-y-2">
+          <p class="text-xs font-medium text-[#1E3240]">目的地城市</p>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <button
+              v-for="city in [
+                { id: 'busan', label: '釜山' },
+                { id: 'seoul', label: '首爾' },
+                { id: 'kansai', label: '京阪神' },
+                { id: 'tokyo', label: '東京' },
+                { id: 'okinawa', label: '沖繩' },
+                { id: 'shikoku', label: '四國' },
+              ]"
+              :key="`step1-city-${city.id}`"
+              type="button"
+              :disabled="isReadonly"
+              class="rounded-xl border py-2.5 text-xs font-medium transition-colors"
+              :class="
+                state.cityId === city.id
+                  ? 'bg-[#1E3240] text-white border-[#1E3240]'
+                  : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+              "
+              @click="switchCity(city.id as Place['cityId'])"
+            >
+              {{ city.label }}
+            </button>
+          </div>
+        </div>
 
-        <!-- 出發日期與當日出發時間（精準到 1 分鐘） -->
-        <div class="ml-auto flex flex-wrap items-center gap-2 text-xs">
-          <label class="flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]">
-            <span>出發</span>
+        <!-- 出發日期、天數、交通方式 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div class="space-y-1.5">
+            <label class="block font-medium text-[#1E3240]">出發日期</label>
             <input
               v-model="state.startDate"
               :disabled="isReadonly"
               type="date"
-              class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
+              class="w-full rounded-xl border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 font-mono-num text-[#1E3240]"
             />
-          </label>
-          <label
-            v-if="currentDay"
-            class="flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]"
-            title="設定本日第一站開始時間（精準到分鐘）"
-          >
-            <span>D{{ currentDay.dayNumber }} 開跑</span>
-            <input
-              v-model="currentDay.startTime"
-              :disabled="isReadonly"
-              type="time"
-              class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
-            />
-          </label>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block font-medium text-[#1E3240]">旅遊天數</label>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                :disabled="isReadonly || state.days.length <= 1"
+                class="h-9 w-9 rounded-xl border border-[#C9D6DF] bg-white hover:border-[#1E3240] disabled:opacity-30"
+                @click="removeLastDay"
+              >
+                −
+              </button>
+              <span class="flex-1 text-center font-mono-num font-semibold text-sm text-[#1E3240]">
+                {{ state.days.length }} 天
+              </span>
+              <button
+                type="button"
+                :disabled="isReadonly || state.days.length >= 14"
+                class="h-9 w-9 rounded-xl border border-[#C9D6DF] bg-white hover:border-[#1E3240] disabled:opacity-30"
+                @click="addDay"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block font-medium text-[#1E3240]">主要移動方式</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                :disabled="isReadonly"
+                class="rounded-xl border py-2 font-medium transition-colors"
+                :class="
+                  state.transportMode === 'transit'
+                    ? 'bg-[#1E3240] text-white border-[#1E3240]'
+                    : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8]'
+                "
+                @click="state.transportMode = 'transit'"
+              >
+                大眾運輸
+              </button>
+              <button
+                type="button"
+                :disabled="isReadonly"
+                class="rounded-xl border py-2 font-medium transition-colors"
+                :class="
+                  state.transportMode === 'car'
+                    ? 'bg-[#1E3240] text-white border-[#1E3240]'
+                    : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8]'
+                "
+                @click="state.transportMode = 'car'"
+              >
+                自駕 / 計程車
+              </button>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- 去回程航班設定與即時登機證預覽（選填，可略過） -->
+      <div class="paper-panel p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-[#1E3240]">去回程航班（選填，可略過）</h3>
+            <p class="text-xs text-[#7B91A1] mt-0.5">
+              填入後自動產生登機證、換算台日韓時差，並幫你檢核最後一天去機場是否來得及。
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <a
+              v-if="!state.flight"
+              :href="cityFlightAffiliateUrl"
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              class="rounded-full border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-white text-xs font-medium px-3.5 py-1.5 transition-colors"
+              @click="trackEvent('click_affiliate', { offer_id: `flight_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
+            >
+              查詢便宜機票 ↗
+            </a>
+            <button
+              v-if="!state.flight && !isReadonly"
+              type="button"
+              class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs font-medium px-4 py-1.5 transition-colors"
+              @click="startEditFlight"
+            >
+              ＋ 填寫我的班機
+            </button>
+            <button
+              v-else-if="state.flight && !isReadonly"
+              type="button"
+              class="text-xs text-[#7B91A1] hover:text-[#B84A27]"
+              @click="clearFlight"
+            >
+              清除航班
+            </button>
+          </div>
+        </div>
+
+        <div v-if="state.flight && !isReadonly" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2 border-t border-[#E6EEF3]">
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] text-[#5D7485] mb-1">航空公司（留空依班號自動帶出，如 7C 濟州航空）</label>
+              <input
+                v-model="state.flight.outboundAirline"
+                type="text"
+                placeholder="例如 濟州航空"
+                class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 text-xs text-[#1E3240]"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#5D7485] mb-1">去程（班號 / 台灣起飛 → 當地抵達）</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                <input
+                  v-model="state.flight.outboundFlightNo"
+                  type="text"
+                  placeholder="7C6164"
+                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-2 font-mono-num text-xs"
+                />
+                <input
+                  v-model="state.flight.outboundDepartTime"
+                  type="time"
+                  title="台灣起飛"
+                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                />
+                <input
+                  v-model="state.flight.arrivalTime"
+                  type="time"
+                  title="當地抵達"
+                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] text-[#5D7485] mb-1">托運行李額度備註（選填）</label>
+              <input
+                v-model="state.flight.baggageNote"
+                type="text"
+                placeholder="例如 去回程各 15kg"
+                class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 text-xs text-[#1E3240]"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#5D7485] mb-1">回程（班號 / 當地起飛 → 台灣抵達）</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                <input
+                  v-model="state.flight.returnFlightNo"
+                  type="text"
+                  placeholder="7C6163"
+                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-2 font-mono-num text-xs"
+                />
+                <input
+                  v-model="state.flight.departureTime"
+                  type="time"
+                  title="當地起飛"
+                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                />
+                <input
+                  v-model="state.flight.returnArrivalTime"
+                  type="time"
+                  title="台灣抵達"
+                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <BoardingPassCards
+          v-if="state.flight"
+          :city-id="state.cityId"
+          :flight="state.flight"
+          :start-date="state.startDate"
+          :days-count="state.days.length"
+          :show-sample-badge="false"
+        />
+      </div>
+
+      <!-- Step 1 底部步驟導覽 -->
+      <div class="flex items-center justify-end gap-3">
+        <button
+          type="button"
+          class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white px-6 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          @click="goToPlannerStep(2)"
+        >
+          下一步：住宿與租車 →
+        </button>
       </div>
     </section>
 
-    <!-- 預設收合：機票・住宿・租車與去回程登機證抽屜（保持主畫面只專注時間軸與地圖） -->
-    <section
-      class="paper-panel overflow-hidden"
-      aria-label="機票、住宿、租車與登機證"
-    >
-      <button
-        type="button"
-        class="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-[#F4F7F9]/80 transition-colors"
-        :aria-expanded="showLogisticsDrawer"
-        @click="showLogisticsDrawer = !showLogisticsDrawer"
-      >
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="rounded-full bg-[#E6EEF3] px-2 py-0.5 text-[10.5px] text-[#5D7485] font-medium">
-            行前設定
-          </span>
-          <span class="font-semibold text-[#1E3240]">
-            機票・住宿・交通與登機證
-          </span>
-          <span class="text-[#C9D6DF]">·</span>
-          <span
-            class="rounded-full px-2 py-0.5 text-[11px]"
-            :class="
-              state.flight
-                ? 'bg-[#E3ECE6] text-[#4A6B5D]'
-                : 'bg-[#F4F7F9] text-[#7B91A1]'
-            "
-          >
-            {{
-              state.flight
-                ? `航班 ${state.flight.outboundFlightNo || "已填寫"}`
-                : "尚未填班機"
-            }}
-          </span>
-          <span
-            class="rounded-full px-2 py-0.5 text-[11px]"
-            :class="
-              allHotels.length > 0
-                ? 'bg-[#E3ECE6] text-[#4A6B5D]'
-                : 'bg-[#F4F7F9] text-[#7B91A1]'
-            "
-          >
-            {{
-              allHotels.length > 0 ? `住宿 ${allHotels.length} 間` : "尚未填住宿"
-            }}
-          </span>
-          <span
-            v-if="state.carRental"
-            class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[11px]"
-          >
-            已填租車
-          </span>
+    <!-- ==================== STEP 2：住宿與租車（選填，支援多間飯店） ==================== -->
+    <section v-if="plannerStep === 2" class="space-y-5">
+      <div class="paper-panel p-5 sm:p-6 space-y-4">
+        <div>
+          <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 02</p>
+          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">住宿飯店與交通接駁（選填，可略過）</h2>
+          <p class="text-xs text-[#7B91A1] mt-1">
+            支援填入一間或多間飯店（可直接貼 Google Maps 分享連結），也能先略過直接去排景點。
+          </p>
         </div>
-        <span class="text-xs font-medium text-[#4A6B5D] shrink-0">
-          {{ showLogisticsDrawer ? "收合 ▴" : "展開查看與設定 ▾" }}
-        </span>
-      </button>
 
-      <div
-        v-if="showLogisticsDrawer"
-        class="border-t border-[#D7E1E8] bg-[#F4F7F9]/50 p-4 space-y-5"
-      >
-        <!-- 去程與回程登機證卡片（僅在使用者真的填入班機後顯示，避免誤以為已訂票） -->
-        <div v-if="state.flight" class="space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <p class="text-xs font-semibold text-[#5D7485]">
-                去回程登機證
-              </p>
-              <span class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2.5 py-0.5 text-[10.5px]">
-                我的航班
-              </span>
-            </div>
-            <span class="font-mono-num text-[11px] text-[#4A6B5D]">
-              台灣 UTC+8 ⇄ 當地 UTC+9（飛行時數已計入時差）
-            </span>
-          </div>
-          <BoardingPassCards
-            :city-id="state.cityId"
-            :flight="state.flight"
-            :start-date="state.startDate"
-            :days-count="state.days.length"
-            :show-sample-badge="false"
-          />
-        </div>
-        <p v-else class="text-xs text-[#7B91A1]">
-          尚未填寫去回程班機；在下方「機票」卡片填入航班後，會自動產生登機證並換算時差。
-        </p>
-
-        <!-- 行前三大項目（機票 · 住宿 · 租車）：展開抽屜後即可編輯 -->
-        <div
-          v-if="workbenchMode === 'planning'"
-          class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"
-        >
-          <!-- ① 機票 -->
-          <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
-                  FLIGHT · 機票
-                </span>
-                <span
-                  v-if="state.flight"
-                  class="font-mono-num text-[10px] text-[#4A6B5D] font-semibold"
-                >
-                  已填寫
-                </span>
-              </div>
-
-              <div v-if="state.flight && !showFlightEditor" class="space-y-0.5 text-[#1E3240]">
-                <p v-if="state.flight.outboundAirline" class="font-semibold text-[#4A6B5D] text-[11px]">
-                  {{ state.flight.outboundAirline }}
-                </p>
-                <p class="font-mono-num font-semibold">
-                  去 {{ state.flight.outboundFlightNo || "自訂" }} ·
-                  {{ state.flight.outboundDepartTime ? `${state.flight.outboundDepartTime} → ` : "" }}{{ state.flight.arrivalTime }}
-                </p>
-                <p class="font-mono-num text-[#5D7485]">
-                  回 {{ state.flight.returnFlightNo || "自訂" }} ·
-                  {{ state.flight.departureTime }}{{ state.flight.returnArrivalTime ? ` → ${state.flight.returnArrivalTime}` : " 起飛" }}
-                </p>
-                <p v-if="state.flight.baggageNote" class="text-[11px] text-[#7B91A1]">
-                  行李：{{ state.flight.baggageNote }}
-                </p>
-              </div>
-              <p v-else-if="!state.flight" class="text-[11px] text-[#7B91A1] leading-snug">
-                尚未填寫班機，填入後自動檢核首尾日報到緩衝。
-              </p>
-
-              <!-- 機票自填表單（完整支援自訂航空、實際起降時間與托運行李額度） -->
-              <div v-if="showFlightEditor && state.flight && !isReadonly" class="space-y-2 pt-1">
-                <input
-                  v-model="state.flight.outboundAirline"
-                  type="text"
-                  placeholder="航空公司（如 濟州航空；留空依班號推斷）"
-                  class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
-                />
-                <div class="space-y-1">
-                  <p class="text-[10px] text-[#7B91A1]">去程（班號 / 台灣起飛 → 當地抵達）</p>
-                  <div class="grid grid-cols-3 gap-1">
-                    <input
-                      v-model="state.flight.outboundFlightNo"
-                      type="text"
-                      placeholder="7C2654"
-                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1.5 py-1 font-mono-num text-[11px]"
-                    />
-                    <input
-                      v-model="state.flight.outboundDepartTime"
-                      type="time"
-                      title="台灣起飛時間"
-                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1 py-1 font-mono-num text-[11px]"
-                    />
-                    <input
-                      v-model="state.flight.arrivalTime"
-                      type="time"
-                      title="當地抵達時間"
-                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1 py-1 font-mono-num text-[11px]"
-                    />
-                  </div>
-                </div>
-                <div class="space-y-1">
-                  <p class="text-[10px] text-[#7B91A1]">回程（班號 / 當地起飛 → 台灣抵達）</p>
-                  <div class="grid grid-cols-3 gap-1">
-                    <input
-                      v-model="state.flight.returnFlightNo"
-                      type="text"
-                      placeholder="7C2653"
-                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1.5 py-1 font-mono-num text-[11px]"
-                    />
-                    <input
-                      v-model="state.flight.departureTime"
-                      type="time"
-                      title="當地起飛時間"
-                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1 py-1 font-mono-num text-[11px]"
-                    />
-                    <input
-                      v-model="state.flight.returnArrivalTime"
-                      type="time"
-                      title="台灣抵達時間"
-                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-1 py-1 font-mono-num text-[11px]"
-                    />
-                  </div>
-                </div>
-                <input
-                  v-model="state.flight.baggageNote"
-                  type="text"
-                  placeholder="行李額度（例如 去回程各 15kg）"
-                  class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
-                />
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E6EEF3]">
-              <template v-if="!state.flight">
-                <a
-                  :href="cityFlightAffiliateUrl"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
-                  @click="trackEvent('click_affiliate', { offer_id: `flight_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
-                >
-                  查詢便宜機票 ↗
-                </a>
-                <button
-                  v-if="!isReadonly"
-                  type="button"
-                  class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] text-[11px] px-2.5 py-1"
-                  @click="startEditFlight"
-                >
-                  ＋ 填寫班機
-                </button>
-              </template>
-              <template v-else-if="!isReadonly">
-                <button
-                  type="button"
-                  class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] text-[11px] px-2.5 py-1"
-                  @click="showFlightEditor = !showFlightEditor"
-                >
-                  {{ showFlightEditor ? "完成" : "編輯" }}
-                </button>
-                <button
-                  type="button"
-                  class="text-[11px] text-[#7B91A1] hover:text-[#B84A27] px-1.5 py-1"
-                  @click="clearFlight"
-                >
-                  清除
-                </button>
-              </template>
-            </div>
-          </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
 
           <!-- ② 住宿（支援多間飯店與各自入住／退房天數） -->
           <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
@@ -2815,10 +2848,88 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
         </div>
       </div>
+
+      <!-- Step 2 底部步驟導覽 -->
+      <div class="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          @click="goToPlannerStep(1)"
+        >
+          ← 上一步：基本與班機
+        </button>
+        <button
+          type="button"
+          class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white px-6 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          @click="goToPlannerStep(3)"
+        >
+          下一步：排景點與餐廳 →
+        </button>
+      </div>
     </section>
 
-    <!-- 雙欄工作區（主畫面專注於順路評分、時間軸與地圖） -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- ==================== STEP 3：排每日景點與餐廳（主畫面 100% 專注時間軸與地圖） ==================== -->
+    <div v-if="plannerStep === 3" class="space-y-5">
+      <!-- 天數頁籤與當日開跑時間條 -->
+      <div class="paper-panel px-4 py-3 flex flex-wrap items-center gap-2">
+        <button
+          v-for="(day, idx) in state.days"
+          :key="`day-tab-${day.dayNumber}`"
+          type="button"
+          class="font-mono-num px-3.5 py-1.5 text-xs border transition-colors"
+          :class="
+            activeDayIndex === idx
+              ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
+              : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+          "
+          @click="activeDayIndex = idx"
+        >
+          DAY {{ String(day.dayNumber).padStart(2, "0") }}
+          <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
+            {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
+          </span>
+          <span class="ml-1">({{ day.placeIds.length }}<span
+            v-if="getDayPassCount(day) > 0"
+            class="ml-1 text-[#4A6B5D]"
+            :class="activeDayIndex === idx ? '!text-[#A7F3D0]' : ''"
+          >· {{ getDayPassCount(day) }}券</span>)</span>
+        </button>
+
+        <button
+          v-if="!isReadonly"
+          type="button"
+          class="px-3 py-1.5 text-xs border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
+          @click="addDay"
+        >
+          + 新增一天
+        </button>
+
+        <button
+          v-if="!isReadonly && currentDayPlaces.length > 0"
+          type="button"
+          class="px-3 py-1.5 text-xs border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
+          @click="duplicateCurrentDay"
+        >
+          複製今天
+        </button>
+
+        <label
+          v-if="currentDay"
+          class="ml-auto flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]"
+          title="設定本日第一站開始時間（精準到分鐘）"
+        >
+          <span>D{{ currentDay.dayNumber }} 開跑</span>
+          <input
+            v-model="currentDay.startTime"
+            :disabled="isReadonly"
+            type="time"
+            class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
+          />
+        </label>
+      </div>
+
+      <!-- 雙欄工作區（主畫面專注於順路評分、時間軸與地圖） -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <!-- 左側：每日行程排序列表 -->
       <section class="lg:col-span-7 space-y-4">
 
@@ -4122,6 +4233,171 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </aside>
     </div>
+
+      <!-- Step 3 底部步驟導覽 -->
+      <div class="flex items-center justify-between gap-3 pt-2">
+        <button
+          type="button"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          @click="goToPlannerStep(2)"
+        >
+          ← 上一步：住宿與租車
+        </button>
+        <button
+          type="button"
+          class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-6 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          @click="goToPlannerStep(4)"
+        >
+          下一步：總覽與帶走 →
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== STEP 4：總覽、手機出門手冊、Excel 與分享共編 ==================== -->
+    <section v-if="plannerStep === 4" class="space-y-5">
+      <!-- 旅程完成摘要卡 -->
+      <div class="paper-panel p-5 sm:p-6 space-y-4">
+        <div>
+          <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 04</p>
+          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">行程準備完成！選擇你要帶走或分享的方式</h2>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-xl bg-[#F4F7F9] p-3">
+            <p class="text-[11px] text-[#7B91A1]">目的地與天數</p>
+            <p class="font-semibold text-[#1E3240] mt-1">{{ currentCityLabel }} · {{ state.days.length }} 天</p>
+          </div>
+          <div class="rounded-xl bg-[#F4F7F9] p-3">
+            <p class="text-[11px] text-[#7B91A1]">已排景點與餐廳</p>
+            <p class="font-mono-num font-semibold text-[#1E3240] mt-1">共 {{ totalStopsCount }} 站</p>
+          </div>
+          <div class="rounded-xl bg-[#F4F7F9] p-3">
+            <p class="text-[11px] text-[#7B91A1]">航班狀態</p>
+            <p class="font-semibold text-[#1E3240] mt-1 truncate">
+              {{ state.flight ? (state.flight.outboundAirline || state.flight.outboundFlightNo || "已填寫") : "未填寫" }}
+            </p>
+          </div>
+          <div class="rounded-xl bg-[#F4F7F9] p-3">
+            <p class="text-[11px] text-[#7B91A1]">住宿飯店</p>
+            <p class="font-semibold text-[#1E3240] mt-1">
+              {{ allHotels.length > 0 ? `已填 ${allHotels.length} 間` : "未填寫" }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 種帶走與分享方式 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <!-- ① 手機出門手冊 PWA -->
+        <div class="paper-panel p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-semibold text-[#4A6B5D]">出國當天專用</p>
+            <h3 class="text-base font-bold text-[#1E3240]">開啟手機出門手冊（可存成 App）</h3>
+            <p class="text-[#5D7485] leading-relaxed">
+              全螢幕無網站導覽列，內建最晚出發倒數、手繪時間地圖、延誤 15/30 分順延與一鍵 Google 導航，離線也能看。
+            </p>
+          </div>
+          <button
+            type="button"
+            class="w-full rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white py-2.5 font-medium transition-colors"
+            @click="handleOpenTripGuide"
+          >
+            開啟出門手冊 ↗
+          </button>
+        </div>
+
+        <!-- ② 匯出 Excel / 精美手冊 -->
+        <div class="paper-panel p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-semibold text-[#4A6B5D]">檔案備份與列印</p>
+            <h3 class="text-base font-bold text-[#1E3240]">匯出 Excel（.xlsx）或精美旅遊手冊</h3>
+            <p class="text-[#5D7485] leading-relaxed">
+              自動產生含凍結表頭、每日分色、台幣匯率公式與航班分頁的 Excel，或直接列印成 PDF 手冊帶在身上。
+            </p>
+          </div>
+          <button
+            type="button"
+            class="w-full rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white py-2.5 font-medium transition-colors"
+            @click="showExportModal = true"
+          >
+            開啟匯出預覽 ↗
+          </button>
+        </div>
+
+        <!-- ③ 分享給旅伴 / 免登入雲端共編 -->
+        <div class="paper-panel p-5 md:col-span-2 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-semibold text-[#4A6B5D]">LINE 群組分享與多人共編</p>
+              <h3 class="text-base font-bold text-[#1E3240]">免登入雲端同步連結</h3>
+            </div>
+            <span class="text-[11px] text-[#7B91A1]">
+              {{ cloudStorageMode === "cloudflare-kv" ? "☁ Cloudflare KV 雲端永久保存" : "☁ 即時雲端同步" }}
+            </span>
+          </div>
+
+          <div v-if="creatingCloudTrip" class="py-3 text-[#7B91A1]">正在準備雲端同步連結...</div>
+          <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2">
+              <p class="font-semibold text-[#1E3240]">① 給旅伴看（唯讀出門手冊・自動同步最新版）</p>
+              <div class="flex items-center gap-2">
+                <input
+                  :value="tripGuideShareUrl"
+                  type="text"
+                  readonly
+                  class="flex-1 min-w-0 rounded-lg border border-[#C9D6DF] bg-white px-2.5 py-1.5 font-mono-num text-[11px] text-[#3C5464]"
+                />
+                <button
+                  type="button"
+                  class="shrink-0 rounded-full bg-[#1E3240] text-white px-3.5 py-1.5 text-[11px] font-medium"
+                  @click="copyCloudLink('trip')"
+                >
+                  {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製" }}
+                </button>
+              </div>
+            </div>
+
+            <div v-if="collabEditShareUrl" class="rounded-xl bg-[#E3ECE6]/45 border border-[#4A6B5D]/30 p-3.5 space-y-2">
+              <p class="font-semibold text-[#1E3240]">② 邀請旅伴一起排（免登入共編）</p>
+              <div class="flex items-center gap-2">
+                <input
+                  :value="collabEditShareUrl"
+                  type="text"
+                  readonly
+                  class="flex-1 min-w-0 rounded-lg border border-[#C9D6DF] bg-white px-2.5 py-1.5 font-mono-num text-[11px] text-[#3C5464]"
+                />
+                <button
+                  type="button"
+                  class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-3.5 py-1.5 text-[11px] font-medium"
+                  @click="copyCloudLink('collab')"
+                >
+                  {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製共編" }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 底部導覽 -->
+      <div class="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          @click="goToPlannerStep(3)"
+        >
+          ← 回到第 3 步修改景點
+        </button>
+        <button
+          v-if="!isReadonly"
+          type="button"
+          class="text-xs text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
+          @click="showPublishPanel = !showPublishPanel"
+        >
+          {{ showPublishPanel ? "收合公開投稿表單" : "想把這條路線公開分享到首頁範本？點此投稿" }}
+        </button>
+      </div>
+    </section>
 
     <!-- 操作完成即時回饋 Toast（含一鍵復原） -->
     <Teleport to="body">
