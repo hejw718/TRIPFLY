@@ -7,7 +7,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      // Google Analytics 4 評估 ID（例如 G-XXXXXXXXXX，可於 Cloudflare Pages 環境變數設定）
+      // Google Tag Manager 容器 ID
+      gtmId: process.env.NUXT_PUBLIC_GTM_ID || 'GTM-W66NHL7Z',
+      // Google Analytics 4 評估 ID（若已透過 GTM 載入 GA4 可留空）
       gaMeasurementId: process.env.NUXT_PUBLIC_GA_MEASUREMENT_ID || '',
       // Google AdSense 發布商 ID（例如 ca-pub-xxxxxxxxxxxxxxxx）與各版位 Slot ID
       adsenseClientId: process.env.NUXT_PUBLIC_ADSENSE_CLIENT_ID || '',
@@ -54,6 +56,9 @@ export default defineNuxtConfig({
         }
       ],
       script: [
+        {
+          innerHTML: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${process.env.NUXT_PUBLIC_GTM_ID || 'GTM-W66NHL7Z'}');`
+        },
         ...(process.env.NUXT_PUBLIC_ADSENSE_CLIENT_ID
           ? [
               {
@@ -63,6 +68,12 @@ export default defineNuxtConfig({
               }
             ]
           : [])
+      ],
+      noscript: [
+        {
+          tagPosition: 'bodyOpen',
+          innerHTML: `<iframe src="https://www.googletagmanager.com/ns.html?id=${process.env.NUXT_PUBLIC_GTM_ID || 'GTM-W66NHL7Z'}" height="0" width="0" style="display:none;visibility:hidden"></iframe>`
+        }
       ]
     }
   },
