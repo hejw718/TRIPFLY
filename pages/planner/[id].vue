@@ -589,7 +589,7 @@ function getOpenHoursConflict(place: Place, idx: number): string | null {
   return null;
 }
 
-// 即時推算當日每一站的預估抵達與離開時間（納入自訂停留時間，拖曳重排即刻重算）
+// 即時推算當日每一站的預估抵達與離開時間（納入自訂出發時間與停留分鐘，精準到 1 分鐘）
 const currentDayTimeline = computed(() =>
   computeDayTimeline(
     currentDayPlaces.value,
@@ -597,6 +597,7 @@ const currentDayTimeline = computed(() =>
     state.value.transportMode,
     state.value.flight,
     currentDay.value?.stayOverrides,
+    currentDay.value?.startTime,
   ),
 );
 
@@ -616,8 +617,51 @@ function adjustStopStay(index: number, deltaMinutes: number) {
     currentDay.value.stayOverrides = {};
   }
   const current = getStopStayMinutes(index);
-  const next = Math.max(15, Math.min(600, current + deltaMinutes));
+  const next = Math.max(5, Math.min(600, current + deltaMinutes));
   currentDay.value.stayOverrides[index] = next;
+}
+
+function setStopStayExact(index: number, rawMinutes: string) {
+  if (isReadonly.value || !currentDay.value) return;
+  const parsed = Number(rawMinutes);
+  if (Number.isNaN(parsed) || parsed < 1) return;
+  if (!currentDay.value.stayOverrides) {
+    currentDay.value.stayOverrides = {};
+  }
+  currentDay.value.stayOverrides[index] = Math.max(5, Math.min(600, Math.round(parsed)));
+}
+
+function getStopDisplayName(place: Place, index: number): string {
+  return currentDay.value?.stopNameOverrides?.[index]?.trim() || place.name;
+}
+
+function updateStopDisplayName(index: number, value: string) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.stopNameOverrides) {
+    currentDay.value.stopNameOverrides = {};
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    delete currentDay.value.stopNameOverrides[index];
+  } else {
+    currentDay.value.stopNameOverrides[index] = value;
+  }
+}
+
+function getStopNote(index: number): string {
+  return currentDay.value?.stopNotes?.[index]?.trim() || "";
+}
+
+function updateStopNote(index: number, value: string) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.stopNotes) {
+    currentDay.value.stopNotes = {};
+  }
+  if (!value.trim()) {
+    delete currentDay.value.stopNotes[index];
+  } else {
+    currentDay.value.stopNotes[index] = value;
+  }
 }
 
 const efficiency = computed(() =>
@@ -2201,7 +2245,7 @@ function handleSelectHandDrawnStop(index: number) {
           複製今天
         </button>
 
-        <!-- 出發日期快捷設定（班機設定已統一收斂於下方抽屜，不重複按鈕） -->
+        <!-- 出發日期與當日出發時間（精準到 1 分鐘） -->
         <div class="ml-auto flex flex-wrap items-center gap-2 text-xs">
           <label class="flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]">
             <span>出發</span>
@@ -2209,6 +2253,19 @@ function handleSelectHandDrawnStop(index: number) {
               v-model="state.startDate"
               :disabled="isReadonly"
               type="date"
+              class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
+            />
+          </label>
+          <label
+            v-if="currentDay"
+            class="flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]"
+            title="設定本日第一站開始時間（精準到分鐘）"
+          >
+            <span>D{{ currentDay.dayNumber }} 開跑</span>
+            <input
+              v-model="currentDay.startTime"
+              :disabled="isReadonly"
+              type="time"
               class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
             />
           </label>
@@ -3274,7 +3331,7 @@ function handleSelectHandDrawnStop(index: number) {
                         class="text-sm sm:text-base font-bold text-[#1E3240] truncate cursor-pointer"
                         @click="toggleStopExpand(idx)"
                       >
-                        {{ place.name }}
+                        {{ getStopDisplayName(place, idx) }}
                       </h3>
                       <span class="font-mono-num text-[11px] text-[#5D7485]">
                         停留 {{ getStopStayMinutes(idx) }} 分
@@ -3295,6 +3352,14 @@ function handleSelectHandDrawnStop(index: number) {
                         開啟票券 ↗
                       </a>
                     </div>
+
+                    <!-- 地點備註（地址、出口、午休、退稅提醒；有填時即使收合也顯示） -->
+                    <p
+                      v-if="getStopNote(idx)"
+                      class="mt-1.5 text-xs text-[#385347] bg-[#E3ECE6]/55 border-l-2 border-[#4A6B5D] px-2.5 py-1 leading-relaxed"
+                    >
+                      {{ getStopNote(idx) }}
+                    </p>
 
                     <!-- 營業時間衝突提醒（尚未開門或已打烊，即使收合也顯示） -->
                     <div
@@ -3325,6 +3390,34 @@ function handleSelectHandDrawnStop(index: number) {
                       v-if="expandedStopIdx === idx"
                       class="mt-3 pt-3 border-t border-[#E6EEF3] space-y-2.5"
                     >
+                      <!-- 自訂顯示名稱（將韓文／英文改為中文別名）與地點備註（地址、出口、午休、退稅） -->
+                      <div v-if="!isReadonly" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div>
+                          <label class="block text-[10px] text-[#7B91A1] mb-1">
+                            自訂顯示名稱（可把韓文／英文改中文）
+                          </label>
+                          <input
+                            :value="currentDay?.stopNameOverrides?.[idx] ?? ''"
+                            type="text"
+                            :placeholder="place.name"
+                            class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                            @input="updateStopDisplayName(idx, ($event.target as HTMLInputElement).value)"
+                          />
+                        </div>
+                        <div>
+                          <label class="block text-[10px] text-[#7B91A1] mb-1">
+                            地點備註（地址、地鐵出口、午休、退稅）
+                          </label>
+                          <input
+                            :value="currentDay?.stopNotes?.[idx] ?? ''"
+                            type="text"
+                            placeholder="例如 7號出口步行3分・15:00-17:00午休・可退稅"
+                            class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                            @input="updateStopNote(idx, ($event.target as HTMLInputElement).value)"
+                          />
+                        </div>
+                      </div>
+
                       <div class="flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px] text-[#7B91A1]">
                         <div class="flex flex-wrap items-center gap-2">
                           <span>調整停留</span>
@@ -3335,23 +3428,31 @@ function handleSelectHandDrawnStop(index: number) {
                             <button
                               type="button"
                               class="px-1.5 py-0.5 text-[#5D7485] hover:bg-[#1E3240] hover:text-[#F4F7F9] transition-colors disabled:opacity-30"
-                              :disabled="getStopStayMinutes(idx) <= 15"
-                              aria-label="減少停留 15 分鐘"
-                              @click="adjustStopStay(idx, -15)"
+                              :disabled="getStopStayMinutes(idx) <= 5"
+                              aria-label="減少停留 5 分鐘"
+                              @click="adjustStopStay(idx, -5)"
                             >
-                              −15
+                              −5
                             </button>
-                            <span class="px-2 py-0.5 font-semibold text-[#1E3240] bg-white border-x border-[#C9D6DF]">
-                              {{ getStopStayMinutes(idx) }} 分
-                            </span>
+                            <input
+                              :value="getStopStayMinutes(idx)"
+                              type="number"
+                              min="5"
+                              max="600"
+                              step="1"
+                              aria-label="自訂停留分鐘數"
+                              class="w-12 px-1 py-0.5 text-center font-semibold text-[#1E3240] bg-white border-x border-[#C9D6DF] focus:outline-none"
+                              @change="setStopStayExact(idx, ($event.target as HTMLInputElement).value)"
+                            />
+                            <span class="px-1 text-[10px] text-[#7B91A1] bg-white">分</span>
                             <button
                               type="button"
                               class="px-1.5 py-0.5 text-[#5D7485] hover:bg-[#1E3240] hover:text-[#F4F7F9] transition-colors disabled:opacity-30"
                               :disabled="getStopStayMinutes(idx) >= 600"
-                              aria-label="增加停留 15 分鐘"
-                              @click="adjustStopStay(idx, 15)"
+                              aria-label="增加停留 5 分鐘"
+                              @click="adjustStopStay(idx, 5)"
                             >
-                              +15
+                              +5
                             </button>
                           </div>
                           <span>· {{ place.openHours }}</span>

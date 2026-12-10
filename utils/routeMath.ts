@@ -484,13 +484,15 @@ export function computeDayTimeline(
   dayNumber: number,
   mode: 'transit' | 'car',
   flight?: FlightSchedule,
-  stayOverrides?: Record<number, number>
+  stayOverrides?: Record<number, number>,
+  customStartTime?: string
 ): Array<{ arrivalTime: string; departTime: string; stayMinutes: number }> {
   if (places.length === 0) return []
 
-  // Day 1 若有已知班機則從落地時間開始；否則預設上午 09:30 出發
-  let cursorMin =
-    dayNumber === 1 && flight
+  // 若當日有自訂出發時間則優先採用；否則 Day 1 依班機落地時間、其餘預設 09:30
+  let cursorMin = customStartTime
+    ? parseTimeToMinutes(customStartTime, 9 * 60 + 30)
+    : dayNumber === 1 && flight
       ? parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
       : 9 * 60 + 30
 

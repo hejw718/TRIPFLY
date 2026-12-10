@@ -182,10 +182,13 @@ export interface PlaceTicketInfo {
 export interface PlannerDayData {
   dayNumber: number
   title: string
+  startTime?: string // 當日自訂出發時間（HH:MM，精準到 1 分鐘）
   placeIds: string[]
   passIds?: string[]
   segmentPasses?: Record<number, string> // 標記第 idx 段移動（站點 idx → idx+1）使用的套票 ID
   stayOverrides?: Record<number, number> // 覆寫第 idx 站的停留分鐘數
+  stopNameOverrides?: Record<number, string> // 覆寫第 idx 站的顯示名稱（將韓文／英文改為中文別名）
+  stopNotes?: Record<number, string> // 第 idx 站的地點備註（地址、出口、午休、退稅提醒）
   tickets?: Record<number, PlaceTicketInfo> // 標記第 idx 站的已購票／預約與票券連結
   meals?: DayMeals // 每日早、午、晚餐規劃
 }

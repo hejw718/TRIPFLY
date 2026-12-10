@@ -69,16 +69,16 @@ export function validateAndSanitizePlan(plan: PlannerState): {
 
   // 清理所有外部票券網址，只允許 http:// 與 https://
   const sanitizedDays = plan.days.map((day) => {
-    if (!day.stopTickets) return day
-    const cleanedTickets: typeof day.stopTickets = {}
-    for (const [k, ticket] of Object.entries(day.stopTickets)) {
+    if (!day.tickets) return day
+    const cleanedTickets: typeof day.tickets = {}
+    for (const [k, ticket] of Object.entries(day.tickets)) {
       if (!ticket) continue
       cleanedTickets[Number(k)] = {
         ...ticket,
         ticketUrl: sanitizeHttpUrl(ticket.ticketUrl),
       }
     }
-    return { ...day, stopTickets: cleanedTickets }
+    return { ...day, tickets: cleanedTickets }
   })
 
   let cleanedOwnedLinks: Record<string, string> | undefined = plan.ownedPassLinks

@@ -100,32 +100,39 @@ const allHotels = computed<HotelStayItem[]>(() => {
 
 // 計算當日原始時間軸與延誤順延狀態
 const dayTimeline = computed(() => {
-  if (!state.value) return [];
+  if (!state.value || !currentDay.value) return [];
   return computeDayTimeline(
     currentDayPlaces.value,
+    currentDay.value.dayNumber || 1,
     state.value.transportMode,
-    currentDay.value?.stayOverrides,
+    state.value.flight,
+    currentDay.value.stayOverrides,
+    currentDay.value.startTime,
   );
 });
 
-const lockedByIndex = ref<Record<number, boolean>>({});
-const extraDelayByIndex = ref<Record<number, number>>({});
+const lockedIndices = ref<number[]>([]);
+const manualDelays = ref<Record<number, number>>({});
 const highlightedStopIndex = ref<number | null>(null);
 
 const baseStops = computed(() =>
   buildBaseStopsFromTimeline(
-    dayTimeline.value,
     currentDayPlaces.value,
+    dayTimeline.value,
     state.value?.transportMode || "transit",
   ),
 );
 
 const delayedStops = computed(() =>
-  computeDelayedSchedule(baseStops.value, lockedByIndex.value, extraDelayByIndex.value),
+  computeDelayedSchedule(
+    baseStops.value,
+    new Set(lockedIndices.value),
+    manualDelays.value,
+  ),
 );
 
 const hasAnyDelay = computed(() =>
-  Object.values(extraDelayByIndex.value).some((m) => m > 0),
+  Object.values(manualDelays.value).some((m) => m > 0),
 );
 
 const nowTick = ref(Date.now());
@@ -143,45 +150,57 @@ const activeJourneyMinutes = computed(() =>
     : destinationNow.value.minutes,
 );
 
-function loadCurrentDayDelayState() {
+function getDelayStorageKey(): string {
   const dayNum = currentDay.value?.dayNumber || 1;
-  const saved = loadDelayStateFromStorage(tripId.value, dayNum);
-  lockedByIndex.value = { ...saved.lockedByIndex };
-  extraDelayByIndex.value = { ...saved.extraDelayByIndex };
+  return `tripfly_delay_${tripId.value}_d${dayNum}`;
+}
+
+function loadCurrentDayDelayState() {
+  const saved = loadDelayStateFromStorage(getDelayStorageKey());
+  lockedIndices.value = [...saved.lockedIndices];
+  manualDelays.value = { ...saved.manualDelays };
 }
 
 function persistDelayState() {
-  const dayNum = currentDay.value?.dayNumber || 1;
-  saveDelayStateToStorage(tripId.value, dayNum, {
-    lockedByIndex: lockedByIndex.value,
-    extraDelayByIndex: extraDelayByIndex.value,
+  saveDelayStateToStorage(getDelayStorageKey(), {
+    lockedIndices: lockedIndices.value,
+    manualDelays: manualDelays.value,
   });
 }
 
 function toggleStopLock(idx: number) {
-  lockedByIndex.value = {
-    ...lockedByIndex.value,
-    [idx]: !lockedByIndex.value[idx],
-  };
+  if (lockedIndices.value.includes(idx)) {
+    lockedIndices.value = lockedIndices.value.filter((n) => n !== idx);
+  } else {
+    lockedIndices.value = [...lockedIndices.value, idx];
+  }
   persistDelayState();
 }
 
 function addStopDelay(idx: number, deltaMin: number) {
-  if (lockedByIndex.value[idx]) return;
-  extraDelayByIndex.value = {
-    ...extraDelayByIndex.value,
-    [idx]: (extraDelayByIndex.value[idx] || 0) + deltaMin,
+  if (lockedIndices.value.includes(idx)) return;
+  manualDelays.value = {
+    ...manualDelays.value,
+    [idx]: (manualDelays.value[idx] || 0) + deltaMin,
   };
   persistDelayState();
 }
 
 function resetDayDelays() {
-  extraDelayByIndex.value = {};
+  manualDelays.value = {};
   persistDelayState();
 }
 
+function getStopDisplayName(place: Place, idx: number): string {
+  return currentDay.value?.stopNameOverrides?.[idx]?.trim() || place.name;
+}
+
+function getStopNote(idx: number): string {
+  return currentDay.value?.stopNotes?.[idx]?.trim() || "";
+}
+
 function getStopTicket(idx: number): PlaceTicketInfo | undefined {
-  return currentDay.value?.stopTickets?.[idx];
+  return currentDay.value?.tickets?.[idx];
 }
 
 function normalizeTicketUrl(raw?: string): string {
@@ -218,7 +237,7 @@ function handleSelectMapStop(index: number) {
 function formatDayLabel(dayNumber: number): string {
   if (!state.value?.startDate) return `Day ${dayNumber}`;
   const formatted = formatTripDayDate(state.value.startDate, dayNumber);
-  return formatted ? `D${dayNumber} · ${formatted}` : `Day ${dayNumber}`;
+  return formatted ? `D${dayNumber} · ${formatted.shortLabel}` : `Day ${dayNumber}`;
 }
 
 function showToast(msg: string) {
@@ -580,9 +599,17 @@ onBeforeUnmount(() => {
                     ✓ {{ getStopTicket(idx)?.entryTime || "已購票" }}
                   </span>
                 </div>
-                <h3 class="text-base font-bold text-[#1E3240]">{{ place.name }}</h3>
+                <h3 class="text-base font-bold text-[#1E3240]">
+                  {{ getStopDisplayName(place, idx) }}
+                </h3>
                 <p class="text-xs text-[#7B91A1]">
                   停留 {{ delayedStops[idx]?.stayMinutes || place.stayMinutes }} 分 · {{ place.openHours }}
+                </p>
+                <p
+                  v-if="getStopNote(idx)"
+                  class="text-xs text-[#385347] bg-[#E3ECE6]/55 border-l-2 border-[#4A6B5D] px-2.5 py-1.5 rounded-r-lg leading-relaxed"
+                >
+                  {{ getStopNote(idx) }}
                 </p>
               </div>
 
