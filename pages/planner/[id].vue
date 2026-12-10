@@ -151,7 +151,165 @@ function handleSelectMapPlace(_place: Place, index: number) {
   }, 1800);
 }
 
-onMounted(() => {
+// 雲端免登入共編與同步狀態
+const cloudTripId = ref("");
+const cloudEditKey = ref("");
+const cloudVersion = ref<number | null>(null);
+const cloudSyncStatus = ref<"local" | "syncing" | "synced" | "conflict">("local");
+const cloudStorageMode = ref<"cloudflare-kv" | "memory">("memory");
+const cloudConflictLatest = ref<PlannerState | null>(null);
+const cloudConflictVersion = ref<number | null>(null);
+const showShareCollabModal = ref(false);
+const creatingCloudTrip = ref(false);
+const copiedLinkType = ref<"" | "trip" | "collab">("");
+let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let skipNextCloudSync = false;
+
+const tripGuideShareUrl = computed(() => {
+  const origin = import.meta.client ? window.location.origin : "https://tripfly.pages.dev";
+  if (cloudTripId.value) {
+    return `${origin}/trip/${cloudTripId.value}`;
+  }
+  const token = encodePlannerSharePayload(state.value);
+  return `${origin}/trip/${plannerId.value}?data=${token}`;
+});
+
+const collabEditShareUrl = computed(() => {
+  const origin = import.meta.client ? window.location.origin : "https://tripfly.pages.dev";
+  if (cloudTripId.value && cloudEditKey.value) {
+    return `${origin}/planner/${cloudTripId.value}?key=${encodeURIComponent(cloudEditKey.value)}`;
+  }
+  return "";
+});
+
+async function ensureCloudTrip(): Promise<boolean> {
+  if (cloudTripId.value && cloudEditKey.value) return true;
+  creatingCloudTrip.value = true;
+  try {
+    const res = await $fetch<{
+      id: string;
+      editKey: string;
+      version: number;
+      storageMode: "cloudflare-kv" | "memory";
+    }>("/api/trips", {
+      method: "POST",
+      body: { plan: state.value },
+    });
+    cloudTripId.value = res.id;
+    cloudEditKey.value = res.editKey;
+    cloudVersion.value = res.version;
+    cloudStorageMode.value = res.storageMode;
+    cloudSyncStatus.value = "synced";
+    skipNextCloudSync = true;
+    state.value = { ...state.value, id: res.id };
+    if (import.meta.client) {
+      try {
+        localStorage.setItem(`tripfly_edit_key_${res.id}`, res.editKey);
+        localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(state.value));
+        window.history.replaceState(
+          null,
+          "",
+          `/planner/${res.id}?key=${encodeURIComponent(res.editKey)}`,
+        );
+      } catch {
+        // 忽略瀏覽器儲存限制
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  } finally {
+    creatingCloudTrip.value = false;
+  }
+}
+
+async function syncStateToCloud() {
+  if (!cloudTripId.value || !cloudEditKey.value || isReadonly.value) return;
+  cloudSyncStatus.value = "syncing";
+  try {
+    const res = await $fetch<{
+      conflict: boolean;
+      trip?: { version: number; storageMode: "cloudflare-kv" | "memory" };
+      latest?: { version: number; plan: PlannerState };
+    }>(`/api/trips/${encodeURIComponent(cloudTripId.value)}`, {
+      method: "PUT",
+      body: {
+        editKey: cloudEditKey.value,
+        version: cloudVersion.value ?? undefined,
+        plan: state.value,
+      },
+      ignoreResponseError: true,
+    });
+    if (res?.conflict && res.latest) {
+      cloudSyncStatus.value = "conflict";
+      cloudConflictLatest.value = res.latest.plan;
+      cloudConflictVersion.value = res.latest.version;
+      return;
+    }
+    if (res?.trip) {
+      cloudVersion.value = res.trip.version;
+      cloudStorageMode.value = res.trip.storageMode;
+      cloudSyncStatus.value = "synced";
+    }
+  } catch {
+    cloudSyncStatus.value = "local";
+  }
+}
+
+function applyConflictLatest() {
+  if (!cloudConflictLatest.value) return;
+  skipNextCloudSync = true;
+  state.value = cloudConflictLatest.value;
+  cloudVersion.value = cloudConflictVersion.value;
+  cloudConflictLatest.value = null;
+  cloudConflictVersion.value = null;
+  cloudSyncStatus.value = "synced";
+}
+
+onMounted(async () => {
+  const keyFromQuery = typeof route.query.key === "string" ? route.query.key.trim() : "";
+  const storedKey =
+    plannerId.value !== "new"
+      ? (() => {
+          try {
+            return localStorage.getItem(`tripfly_edit_key_${plannerId.value}`) || "";
+          } catch {
+            return "";
+          }
+        })()
+      : "";
+  const activeKey = keyFromQuery || storedKey;
+
+  // 若透過共編連結或既有雲端短碼進入，優先載入雲端最新版
+  if (plannerId.value !== "new" && !route.query.data && activeKey) {
+    try {
+      const res = await $fetch<{
+        id: string;
+        version: number;
+        plan: PlannerState;
+        storageMode: "cloudflare-kv" | "memory";
+      }>(`/api/trips/${encodeURIComponent(plannerId.value)}`);
+      if (res?.plan && Array.isArray(res.plan.days)) {
+        skipNextCloudSync = true;
+        state.value = res.plan;
+        cloudTripId.value = res.id;
+        cloudEditKey.value = activeKey;
+        cloudVersion.value = res.version;
+        cloudStorageMode.value = res.storageMode;
+        cloudSyncStatus.value = "synced";
+        try {
+          localStorage.setItem(`tripfly_edit_key_${res.id}`, activeKey);
+          localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(res.plan));
+        } catch {
+          // 忽略本機儲存限制
+        }
+        return;
+      }
+    } catch {
+      // 雲端找不到時回退本機草稿
+    }
+  }
+
   const encoded = typeof route.query.data === "string" ? route.query.data : "";
   if (encoded) {
     const decoded = decodePlannerSharePayload(encoded, plannerId.value);
@@ -178,13 +336,27 @@ watch(
   state,
   (val) => {
     if (import.meta.client && !isReadonly.value) {
+      const storageId = cloudTripId.value || plannerId.value;
       try {
         localStorage.setItem(
-          `tripfly_planner_v2_${plannerId.value}`,
+          `tripfly_planner_v2_${storageId}`,
           JSON.stringify(val),
         );
       } catch {
         // 忽略容量限制錯誤
+      }
+
+      if (skipNextCloudSync) {
+        skipNextCloudSync = false;
+        return;
+      }
+
+      if (cloudTripId.value && cloudEditKey.value && cloudSyncStatus.value !== "conflict") {
+        if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+        cloudSyncStatus.value = "syncing";
+        cloudSyncTimer = setTimeout(() => {
+          void syncStateToCloud();
+        }, 1200);
       }
     }
   },
@@ -991,41 +1163,43 @@ function switchCity(cityId: Place["cityId"]) {
 }
 
 async function handleShareReadonly() {
-  let sharePath = "";
-  try {
-    const res = await $fetch<{ ok: boolean; shortPath: string }>("/api/shares", {
-      method: "POST",
-      body: { plan: state.value },
-    });
-    sharePath = res.shortPath;
-  } catch {
-    const token = encodePlannerSharePayload(state.value);
-    sharePath = `/planner/${plannerId.value}?data=${token}&readonly=1`;
-  }
-
-  const fullUrl = import.meta.client
-    ? `${window.location.origin}${sharePath}`
-    : sharePath;
-
+  showShareCollabModal.value = true;
+  copiedLinkType.value = "";
   trackEvent("click_share_link", {
     city: state.value.cityId,
     days_count: state.value.days.length,
   });
+  await ensureCloudTrip();
+}
 
+async function copyCloudLink(type: "trip" | "collab") {
+  const url = type === "trip" ? tripGuideShareUrl.value : collabEditShareUrl.value;
+  if (!url) return;
   if (import.meta.client && navigator.clipboard) {
     try {
-      await navigator.clipboard.writeText(fullUrl);
-      shareMessage.value = `已複製分享連結，傳給旅伴就能直接看：${fullUrl}`;
+      await navigator.clipboard.writeText(url);
+      copiedLinkType.value = type;
+      setTimeout(() => {
+        if (copiedLinkType.value === type) copiedLinkType.value = "";
+      }, 3000);
     } catch {
-      shareMessage.value = `分享連結：${fullUrl}`;
+      // 忽略剪貼簿權限錯誤
     }
-  } else {
-    shareMessage.value = `分享連結：${fullUrl}`;
   }
+}
 
-  setTimeout(() => {
-    shareMessage.value = "";
-  }, 6000);
+async function handleOpenTripGuide() {
+  if (import.meta.client) {
+    const storageId = cloudTripId.value || plannerId.value;
+    try {
+      localStorage.setItem(`tripfly_planner_v2_${storageId}`, JSON.stringify(state.value));
+    } catch {
+      // 忽略本機儲存限制
+    }
+  }
+  await ensureCloudTrip();
+  const targetId = cloudTripId.value || plannerId.value;
+  router.push(`/trip/${targetId}`);
 }
 
 function handleForkReadonly() {
@@ -1404,59 +1578,22 @@ function handleSelectHandDrawnStop(index: number) {
 
 <template>
   <div class="max-w-6xl mx-auto px-5 sm:px-8 py-8 space-y-6">
-    <!-- 雙模式切換條：前期規劃 vs. 旅途模式 -->
+    <!-- 多人共編版本衝突提醒條（不靜默覆蓋旅伴修改） -->
     <div
-      class="rounded-2xl bg-[#FFFFFF] border border-[#D7E1E8] p-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-      role="tablist"
-      aria-label="行程模式切換"
+      v-if="cloudSyncStatus === 'conflict'"
+      class="rounded-2xl bg-[#FDF2EC] border border-[#C97355] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
     >
-      <div class="grid grid-cols-2 sm:inline-flex gap-1.5">
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="workbenchMode === 'planning'"
-          class="rounded-xl px-4 py-2 text-xs sm:text-[13px] transition-colors text-center"
-          :class="
-            workbenchMode === 'planning'
-              ? 'bg-[#1E3240] text-[#F4F7F9]'
-              : 'text-[#5D7485] hover:bg-[#F4F7F9]'
-          "
-          @click="workbenchMode = 'planning'"
-        >
-          行前規劃
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="workbenchMode === 'ontrip'"
-          class="rounded-xl px-4 py-2 text-xs sm:text-[13px] transition-colors text-center"
-          :class="
-            workbenchMode === 'ontrip'
-              ? 'bg-[#1E3240] text-[#F4F7F9]'
-              : 'text-[#5D7485] hover:bg-[#F4F7F9]'
-          "
-          @click="workbenchMode = 'ontrip'"
-        >
-          旅途模式
-        </button>
-      </div>
-      <p class="px-2.5 pb-1 sm:pb-0 text-[11px] text-[#7B91A1]">
-        {{
-          workbenchMode === "planning"
-            ? "行前規劃：排景點順序、找餐廳、算順路、填機酒與票券、匯出 Excel／手冊"
-            : "旅途模式：最晚出發倒數、手繪即時地圖、一鍵延誤順延、固定鎖定與開啟票券"
-        }}
+      <p class="text-[#9A3E20] font-medium">
+        ⚠ 另一位旅伴剛剛更新了這份行程（v{{ cloudConflictVersion }}）。為避免覆蓋對方修改，請先載入最新版本。
       </p>
+      <button
+        type="button"
+        class="shrink-0 rounded-full bg-[#B84A27] hover:bg-[#9A3E20] text-white px-4 py-1.5 font-medium"
+        @click="applyConflictLatest"
+      >
+        載入旅伴最新版
+      </button>
     </div>
-
-    <!-- 功能③：旅途模式最上方顯示「行程進度與最晚出發倒數」卡片 -->
-    <TripProgressCard
-      v-if="workbenchMode === 'ontrip'"
-      :stops="delayedStops"
-      :active-minutes="activeJourneyMinutes"
-      :is-preview-mode="previewTimeMinutes !== null"
-      :tz-label="destinationNow.tzLabel"
-    />
 
     <!-- 唯讀分享模式提示條 -->
     <div
@@ -1527,19 +1664,40 @@ function handleSelectHandDrawnStop(index: number) {
 
           <button
             type="button"
-            class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs font-medium px-4 py-2.5 transition-colors shadow-xs"
-            @click="showExportModal = true"
+            class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium px-4 py-2.5 transition-colors shadow-xs"
+            @click="handleOpenTripGuide"
           >
-            匯出行程手冊 / Excel ↗
+            出門手冊 (PWA) ↗
           </button>
 
           <button
             type="button"
-            class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] text-xs font-medium px-3.5 py-2 transition-colors"
+            class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs font-medium px-4 py-2.5 transition-colors shadow-xs"
+            @click="showExportModal = true"
+          >
+            匯出 Excel / 手冊
+          </button>
+
+          <button
+            type="button"
+            class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#1E3240] text-xs font-medium px-3.5 py-2 transition-colors"
             @click="handleShareReadonly"
           >
-            分享給旅伴
+            分享與共編
           </button>
+
+          <span
+            v-if="cloudSyncStatus === 'synced'"
+            class="font-mono-num text-[11px] text-[#4A6B5D]"
+          >
+            ☁ 已同步 v{{ cloudVersion }}
+          </span>
+          <span
+            v-else-if="cloudSyncStatus === 'syncing'"
+            class="font-mono-num text-[11px] text-[#7B91A1]"
+          >
+            ☁ 同步中...
+          </span>
 
           <button
             v-if="!isReadonly"
@@ -3514,5 +3672,117 @@ function handleSelectHandDrawnStop(index: number) {
       :city-label="currentCityLabel"
       @close="showExportModal = false"
     />
+
+    <!-- 分享與免登入雲端共編彈窗（提供兩條連結：出門手冊唯讀同步 vs 邀請共編） -->
+    <Teleport to="body">
+      <div
+        v-if="showShareCollabModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-collab-title"
+        @click.self="showShareCollabModal = false"
+      >
+        <div class="w-full max-w-lg rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-[#E6EEF3] flex items-center justify-between gap-3">
+            <div>
+              <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
+                SHARE & COLLABORATE
+              </p>
+              <h2 id="share-collab-title" class="text-base font-bold text-[#1E3240] mt-0.5">
+                分享給旅伴・邀請一起共編
+              </h2>
+            </div>
+            <button
+              type="button"
+              class="h-8 w-8 rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] flex items-center justify-center text-sm"
+              aria-label="關閉視窗"
+              @click="showShareCollabModal = false"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4 text-xs">
+            <div v-if="creatingCloudTrip" class="py-6 text-center text-[#5D7485]">
+              正在建立雲端同步行程...
+            </div>
+            <template v-else>
+              <!-- 連結 ①：出門手冊（給旅伴看／存成手機 PWA） -->
+              <div class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/70 p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[#1E3240]">① 出門手冊連結（唯讀・即時同步）</span>
+                  <span class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10px]">
+                    適合傳 LINE 群組
+                  </span>
+                </div>
+                <p class="text-[11px] text-[#5D7485] leading-relaxed">
+                  旅伴點開就是無導覽列的手機出門手冊，能看倒數、導航、票券與登機證，也不會誤刪你的行程；你改完後大家重整就是最新版。
+                </p>
+                <div class="flex items-center gap-2 pt-1">
+                  <input
+                    :value="tripGuideShareUrl"
+                    type="text"
+                    readonly
+                    class="flex-1 min-w-0 rounded-lg border border-[#C9D6DF] bg-white px-2.5 py-1.5 font-mono-num text-[11px] text-[#3C5464]"
+                  />
+                  <button
+                    type="button"
+                    class="shrink-0 rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white px-3.5 py-1.5 text-[11px] font-medium transition-colors"
+                    @click="copyCloudLink('trip')"
+                  >
+                    {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製連結" }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- 連結 ②：免登入共編連結 -->
+              <div
+                v-if="collabEditShareUrl"
+                class="rounded-xl border border-[#4A6B5D]/35 bg-[#E3ECE6]/35 p-4 space-y-2"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-[#1E3240]">② 邀請旅伴一起排（免登入共編）</span>
+                  <span class="rounded-full bg-white border border-[#4A6B5D]/30 text-[#4A6B5D] px-2 py-0.5 text-[10px]">
+                    可共同編輯
+                  </span>
+                </div>
+                <p class="text-[11px] text-[#5D7485] leading-relaxed">
+                  拿到這條連結的旅伴免註冊就能一起拖曳景點、填飯店與航班，系統會自動同步回同一份行程並防止互相覆蓋。
+                </p>
+                <div class="flex items-center gap-2 pt-1">
+                  <input
+                    :value="collabEditShareUrl"
+                    type="text"
+                    readonly
+                    class="flex-1 min-w-0 rounded-lg border border-[#C9D6DF] bg-white px-2.5 py-1.5 font-mono-num text-[11px] text-[#3C5464]"
+                  />
+                  <button
+                    type="button"
+                    class="shrink-0 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-3.5 py-1.5 text-[11px] font-medium transition-colors"
+                    @click="copyCloudLink('collab')"
+                  >
+                    {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製共編連結" }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1 text-[11px] text-[#7B91A1]">
+                <span>
+                  目前儲存模式：{{ cloudStorageMode === "cloudflare-kv" ? "Cloudflare KV 雲端永久同步" : "即時雲端暫存（綁定 KV 後永久保存）" }}
+                </span>
+                <button
+                  type="button"
+                  class="text-[#4A6B5D] font-medium hover:underline"
+                  @click="showShareCollabModal = false; handleOpenTripGuide()"
+                >
+                  直接預覽出門手冊 →
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>

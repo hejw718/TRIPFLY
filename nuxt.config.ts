@@ -85,7 +85,8 @@ export default defineNuxtConfig({
     '/': { prerender: true },
     '/itinerary/**': { isr: 3600 },
     '/guides/**': { isr: 3600 },
-    '/planner/**': { ssr: true }
+    '/planner/**': { ssr: true },
+    '/trip/**': { ssr: true }
   },
 
   nitro: {

@@ -1,0 +1,692 @@
+<script setup lang="ts">
+import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
+import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
+import TripProgressCard from "~/components/planner/TripProgressCard.vue";
+import { getPlaceById } from "~/data/places";
+import {
+  buildBaseStopsFromTimeline,
+  computeDelayedSchedule,
+  getDestinationNow,
+  loadDelayStateFromStorage,
+  minutesToHhmm,
+  saveDelayStateToStorage,
+} from "~/utils/scheduleDelay";
+import {
+  computeDayTimeline,
+  decodePlannerSharePayload,
+  encodePlannerSharePayload,
+  formatTripDayDate,
+} from "~/utils/routeMath";
+import type { HotelStayItem, Place, PlaceTicketInfo, PlannerState } from "~/types/travel";
+
+definePageMeta({
+  layout: "app",
+});
+
+const route = useRoute();
+const router = useRouter();
+
+const tripId = computed(() => String(route.params.id || "new"));
+
+const state = ref<PlannerState | null>(null);
+const loading = ref(true);
+const loadError = ref("");
+const activeDayIndex = ref(0);
+const cloudVersion = ref<number | null>(null);
+const syncToast = ref("");
+const localEditKey = ref("");
+const canReturnToEdit = ref(false);
+const showLogisticsSheet = ref(false);
+const showInstallGuide = ref(false);
+const isStandalonePwa = ref(false);
+const deferredPrompt = ref<{ prompt: () => Promise<void> } | null>(null);
+
+useSeoMeta({
+  title: () => (state.value?.title ? `${state.value.title}｜出門手冊` : "出門手冊"),
+  description: "免登入離線隨身旅遊手冊：即時出發倒數、手繪地圖、延誤順延與隨身票券。",
+});
+
+const CITY_LABELS: Record<string, string> = {
+  busan: "釜山",
+  seoul: "首爾",
+  kansai: "京阪神",
+  tokyo: "東京",
+  okinawa: "沖繩",
+  shikoku: "四國",
+};
+
+const cityLabel = computed(() => CITY_LABELS[state.value?.cityId || "busan"] || "自由行");
+
+const customPlacesMap = computed(() => {
+  const map = new Map<string, Place>();
+  for (const p of state.value?.customPlaces || []) {
+    map.set(p.id, p);
+  }
+  return map;
+});
+
+function resolvePlace(placeId: string): Place | undefined {
+  return customPlacesMap.value.get(placeId) || getPlaceById(placeId);
+}
+
+const currentDay = computed(
+  () => state.value?.days[activeDayIndex.value] || state.value?.days[0],
+);
+
+const currentDayPlaces = computed<Place[]>(() => {
+  if (!currentDay.value) return [];
+  return currentDay.value.placeIds
+    .map((pid) => resolvePlace(pid))
+    .filter((p): p is Place => Boolean(p));
+});
+
+const allHotels = computed<HotelStayItem[]>(() => {
+  if (!state.value) return [];
+  if (state.value.hotels && state.value.hotels.length > 0) {
+    return state.value.hotels;
+  }
+  if (state.value.hotel) {
+    return [
+      {
+        id: "legacy-hotel",
+        place: state.value.hotel,
+        checkInDay: 1,
+        checkOutDay: state.value.days.length + 1,
+      },
+    ];
+  }
+  return [];
+});
+
+// 計算當日原始時間軸與延誤順延狀態
+const dayTimeline = computed(() => {
+  if (!state.value) return [];
+  return computeDayTimeline(
+    currentDayPlaces.value,
+    state.value.transportMode,
+    currentDay.value?.stayOverrides,
+  );
+});
+
+const lockedByIndex = ref<Record<number, boolean>>({});
+const extraDelayByIndex = ref<Record<number, number>>({});
+const highlightedStopIndex = ref<number | null>(null);
+
+const baseStops = computed(() =>
+  buildBaseStopsFromTimeline(
+    dayTimeline.value,
+    currentDayPlaces.value,
+    state.value?.transportMode || "transit",
+  ),
+);
+
+const delayedStops = computed(() =>
+  computeDelayedSchedule(baseStops.value, lockedByIndex.value, extraDelayByIndex.value),
+);
+
+const hasAnyDelay = computed(() =>
+  Object.values(extraDelayByIndex.value).some((m) => m > 0),
+);
+
+const nowTick = ref(Date.now());
+const previewTimeMinutes = ref<number | null>(null);
+let clockTimer: ReturnType<typeof setInterval> | null = null;
+
+const destinationNow = computed(() => {
+  void nowTick.value;
+  return getDestinationNow(state.value?.cityId || "busan");
+});
+
+const activeJourneyMinutes = computed(() =>
+  previewTimeMinutes.value !== null
+    ? previewTimeMinutes.value
+    : destinationNow.value.minutes,
+);
+
+function loadCurrentDayDelayState() {
+  const dayNum = currentDay.value?.dayNumber || 1;
+  const saved = loadDelayStateFromStorage(tripId.value, dayNum);
+  lockedByIndex.value = { ...saved.lockedByIndex };
+  extraDelayByIndex.value = { ...saved.extraDelayByIndex };
+}
+
+function persistDelayState() {
+  const dayNum = currentDay.value?.dayNumber || 1;
+  saveDelayStateToStorage(tripId.value, dayNum, {
+    lockedByIndex: lockedByIndex.value,
+    extraDelayByIndex: extraDelayByIndex.value,
+  });
+}
+
+function toggleStopLock(idx: number) {
+  lockedByIndex.value = {
+    ...lockedByIndex.value,
+    [idx]: !lockedByIndex.value[idx],
+  };
+  persistDelayState();
+}
+
+function addStopDelay(idx: number, deltaMin: number) {
+  if (lockedByIndex.value[idx]) return;
+  extraDelayByIndex.value = {
+    ...extraDelayByIndex.value,
+    [idx]: (extraDelayByIndex.value[idx] || 0) + deltaMin,
+  };
+  persistDelayState();
+}
+
+function resetDayDelays() {
+  extraDelayByIndex.value = {};
+  persistDelayState();
+}
+
+function getStopTicket(idx: number): PlaceTicketInfo | undefined {
+  return currentDay.value?.stopTickets?.[idx];
+}
+
+function normalizeTicketUrl(raw?: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function buildGoogleMapsUrl(place: Place): string {
+  const q = encodeURIComponent(place.name);
+  return `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&destination_place_id=&query=${q}`;
+}
+
+function handleSelectMapStop(index: number) {
+  highlightedStopIndex.value = index;
+  if (import.meta.client) {
+    const el = document.getElementById(`trip-stop-${index}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  setTimeout(() => {
+    if (highlightedStopIndex.value === index) {
+      highlightedStopIndex.value = null;
+    }
+  }, 1600);
+}
+
+function formatDayLabel(dayNumber: number): string {
+  if (!state.value?.startDate) return `Day ${dayNumber}`;
+  const formatted = formatTripDayDate(state.value.startDate, dayNumber);
+  return formatted ? `D${dayNumber} · ${formatted}` : `Day ${dayNumber}`;
+}
+
+function showToast(msg: string) {
+  syncToast.value = msg;
+  setTimeout(() => {
+    if (syncToast.value === msg) syncToast.value = "";
+  }, 3500);
+}
+
+async function fetchFromCloud(silent = false): Promise<boolean> {
+  if (!tripId.value || tripId.value === "new") return false;
+  try {
+    const res = await $fetch<{
+      id: string;
+      version: number;
+      updatedAt: string;
+      plan: PlannerState;
+    }>(`/api/trips/${encodeURIComponent(tripId.value)}`);
+    if (res?.plan && Array.isArray(res.plan.days)) {
+      const changed = cloudVersion.value !== null && res.version > cloudVersion.value;
+      state.value = res.plan;
+      cloudVersion.value = res.version;
+      try {
+        localStorage.setItem(`tripfly_planner_v2_${tripId.value}`, JSON.stringify(res.plan));
+      } catch {
+        // 忽略無痕模式儲存限制
+      }
+      if (changed && silent) {
+        showToast("已自動同步旅伴最新修改的行程");
+      }
+      return true;
+    }
+  } catch {
+    // 離線或純本機草稿時靜默回退至 localStorage
+  }
+  return false;
+}
+
+function handleReturnToEdit() {
+  if (localEditKey.value) {
+    router.push(`/planner/${tripId.value}?key=${encodeURIComponent(localEditKey.value)}`);
+    return;
+  }
+  router.push(`/planner/${tripId.value}`);
+}
+
+function handleForkToMyPlanner() {
+  if (!state.value) return;
+  const token = encodePlannerSharePayload(state.value);
+  router.push(`/planner/fork-${Date.now().toString(36)}?data=${token}`);
+}
+
+async function handleInstallPwa() {
+  if (deferredPrompt.value) {
+    await deferredPrompt.value.prompt();
+    deferredPrompt.value = null;
+    return;
+  }
+  showInstallGuide.value = !showInstallGuide.value;
+}
+
+watch(
+  () => activeDayIndex.value,
+  () => {
+    loadCurrentDayDelayState();
+  },
+);
+
+function handleVisibilityChange() {
+  if (document.visibilityState === "visible") {
+    void fetchFromCloud(true);
+  }
+}
+
+onMounted(async () => {
+  clockTimer = setInterval(() => {
+    nowTick.value = Date.now();
+  }, 30_000);
+
+  isStandalonePwa.value =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    Boolean((window.navigator as { standalone?: boolean }).standalone);
+
+  window.addEventListener("beforeinstallprompt", (e: Event) => {
+    e.preventDefault();
+    deferredPrompt.value = e as unknown as { prompt: () => Promise<void> };
+  });
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+
+  // 檢查本機是否有此行程的編輯權限
+  try {
+    const savedKey = localStorage.getItem(`tripfly_edit_key_${tripId.value}`) || "";
+    localEditKey.value = savedKey;
+    const hasLocalDraft = Boolean(localStorage.getItem(`tripfly_planner_v2_${tripId.value}`));
+    canReturnToEdit.value = Boolean(savedKey || (hasLocalDraft && !route.query.data));
+  } catch {
+    canReturnToEdit.value = false;
+  }
+
+  // 1. 先嘗試雲端最新資料
+  const loadedCloud = await fetchFromCloud(false);
+
+  // 2. 若無雲端資料，嘗試網址快照 ?data=
+  if (!loadedCloud) {
+    const encoded = typeof route.query.data === "string" ? route.query.data : "";
+    if (encoded) {
+      const decoded = decodePlannerSharePayload(encoded, tripId.value);
+      if (decoded) {
+        state.value = decoded;
+      }
+    }
+  }
+
+  // 3. 若仍無資料，回退至本機快取（離線模式仍可正常打開）
+  if (!state.value) {
+    try {
+      const saved = localStorage.getItem(`tripfly_planner_v2_${tripId.value}`);
+      if (saved) {
+        const parsed = JSON.parse(saved) as PlannerState;
+        if (parsed && Array.isArray(parsed.days)) {
+          state.value = parsed;
+        }
+      }
+    } catch {
+      // 忽略解析錯誤
+    }
+  }
+
+  if (!state.value) {
+    loadError.value = "找不到這份行程資料，請確認分享連結是否完整，或回首頁重新建立。";
+  } else {
+    loadCurrentDayDelayState();
+  }
+  loading.value = false;
+});
+
+onBeforeUnmount(() => {
+  if (clockTimer) clearInterval(clockTimer);
+  document.removeEventListener("visibilitychange", handleVisibilityChange);
+});
+</script>
+
+<template>
+  <div class="max-w-2xl mx-auto min-h-screen flex flex-col">
+    <!-- 載入中 -->
+    <div v-if="loading" class="flex-1 flex items-center justify-center p-8 text-sm text-[#5D7485]">
+      正在載入出門手冊...
+    </div>
+
+    <!-- 找不到行程 -->
+    <div v-else-if="loadError || !state" class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
+      <p class="text-base font-bold text-[#1E3240]">{{ loadError }}</p>
+      <NuxtLink
+        to="/"
+        class="rounded-full bg-[#1E3240] text-white px-5 py-2.5 text-xs font-medium"
+      >
+        回旅跡首頁
+      </NuxtLink>
+    </div>
+
+    <!-- 獨立 PWA 出門手冊主畫面 -->
+    <template v-else>
+      <!-- 吸頂極簡 App Bar -->
+      <header class="sticky top-0 z-30 bg-[#F4F7F9]/95 backdrop-blur border-b border-[#D7E1E8] px-4 pt-3 pb-2.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 text-[10px] font-mono-num text-[#4A6B5D] uppercase tracking-[0.14em]">
+              <span>{{ cityLabel }} · 出門手冊</span>
+              <span v-if="cloudVersion" class="text-[#7B91A1]">· v{{ cloudVersion }}</span>
+            </div>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E3240] truncate">
+              {{ state.title }}
+            </h1>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              v-if="canReturnToEdit"
+              type="button"
+              class="rounded-full border border-[#1E3240] bg-[#1E3240] text-white px-3 py-1.5 text-[11px] font-medium"
+              @click="handleReturnToEdit"
+            >
+              回編輯
+            </button>
+            <button
+              v-else
+              type="button"
+              class="rounded-full border border-[#C9D6DF] bg-white text-[#1E3240] px-3 py-1.5 text-[11px] font-medium"
+              @click="handleForkToMyPlanner"
+            >
+              複製自己改
+            </button>
+          </div>
+        </div>
+
+        <!-- 日期切換膠囊列 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <button
+            v-for="(day, idx) in state.days"
+            :key="`trip-day-${day.dayNumber}`"
+            type="button"
+            class="shrink-0 rounded-full px-3 py-1 text-xs font-mono-num transition-colors"
+            :class="
+              activeDayIndex === idx
+                ? 'bg-[#1E3240] text-white font-semibold'
+                : 'bg-white border border-[#D7E1E8] text-[#5D7485]'
+            "
+            @click="activeDayIndex = idx"
+          >
+            {{ formatDayLabel(day.dayNumber) }}
+          </button>
+        </div>
+      </header>
+
+      <!-- 雲端同步即時提示 -->
+      <div
+        v-if="syncToast"
+        class="mx-4 mt-3 rounded-xl bg-[#E3ECE6] border border-[#4A6B5D]/30 px-3.5 py-2 text-xs text-[#385347] text-center"
+      >
+        {{ syncToast }}
+      </div>
+
+      <main class="flex-1 px-4 py-4 space-y-4 pb-12">
+        <!-- ① 行程進度倒數卡（最晚幾點出發＋一鍵 Google 導航） -->
+        <TripProgressCard
+          v-if="delayedStops.length > 0"
+          :stops="delayedStops"
+          :active-minutes="activeJourneyMinutes"
+          :is-preview-mode="previewTimeMinutes !== null"
+          :tz-label="destinationNow.tzLabel"
+        />
+
+        <!-- ② 登機證與住宿快捷抽屜（僅有填寫時出現） -->
+        <section
+          v-if="state.flight || allHotels.length > 0"
+          class="rounded-2xl bg-white border border-[#D7E1E8] overflow-hidden"
+        >
+          <button
+            type="button"
+            class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left text-xs"
+            @click="showLogisticsSheet = !showLogisticsSheet"
+          >
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-[#1E3240]">隨身登機證與住宿資訊</span>
+              <span v-if="state.flight" class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10.5px]">
+                {{ state.flight.outboundFlightNo || "已填航班" }}
+              </span>
+              <span v-if="allHotels.length > 0" class="rounded-full bg-[#E6EEF3] text-[#3C5464] px-2 py-0.5 text-[10.5px]">
+                住宿 {{ allHotels.length }} 間
+              </span>
+            </div>
+            <span class="text-[#4A6B5D] shrink-0">{{ showLogisticsSheet ? "收合 ▴" : "展開 ▾" }}</span>
+          </button>
+
+          <div v-if="showLogisticsSheet" class="border-t border-[#E6EEF3] p-4 space-y-4 bg-[#F4F7F9]/60">
+            <BoardingPassCards
+              v-if="state.flight"
+              :city-id="state.cityId"
+              :flight="state.flight"
+              :start-date="state.startDate"
+              :days-count="state.days.length"
+              :show-sample-badge="false"
+            />
+            <div v-if="allHotels.length > 0" class="space-y-2">
+              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">HOTELS</p>
+              <div
+                v-for="stay in allHotels"
+                :key="stay.id"
+                class="rounded-xl bg-white border border-[#D7E1E8] p-3 flex items-center justify-between gap-3 text-xs"
+              >
+                <div class="min-w-0">
+                  <p class="font-semibold text-[#1E3240] truncate">{{ stay.place.name }}</p>
+                  <p class="font-mono-num text-[11px] text-[#5D7485]">
+                    D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
+                  </p>
+                  <p v-if="stay.note" class="text-[11px] text-[#7B91A1] truncate">{{ stay.note }}</p>
+                </div>
+                <a
+                  :href="buildGoogleMapsUrl(stay.place)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 py-1 text-[11px] font-medium"
+                >
+                  導航 ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ③ 手繪互動時間地圖 -->
+        <HandDrawnJourneyMap
+          v-if="delayedStops.length > 0"
+          :stops="delayedStops"
+          :active-minutes="activeJourneyMinutes"
+          :is-preview-mode="previewTimeMinutes !== null"
+          :tz-label="destinationNow.tzLabel"
+          :day-number="currentDay?.dayNumber || 1"
+          @update:preview-minutes="(m) => (previewTimeMinutes = m)"
+          @select-stop="handleSelectMapStop"
+        />
+
+        <!-- ④ 精簡旅途時間軸（延誤順延 ＋ 固定鎖定 ＋ 票券直達 ＋ Google 導航） -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <h2 class="text-sm font-bold text-[#1E3240]">
+              今日時間軸（共 {{ currentDayPlaces.length }} 站）
+            </h2>
+            <button
+              v-if="hasAnyDelay"
+              type="button"
+              class="rounded-full border border-[#C97355] bg-[#FDF2EC] text-[#B85D3B] px-2.5 py-0.5 text-[11px] font-medium"
+              @click="resetDayDelays"
+            >
+              恢復原訂時間
+            </button>
+          </div>
+
+          <div
+            v-if="currentDayPlaces.length === 0"
+            class="rounded-2xl bg-white border border-dashed border-[#C9D6DF] p-8 text-center text-xs text-[#7B91A1]"
+          >
+            這一天尚未安排景點。
+          </div>
+
+          <div
+            v-for="(place, idx) in currentDayPlaces"
+            :id="`trip-stop-${idx}`"
+            :key="`${place.id}-${idx}`"
+            class="rounded-2xl bg-white border p-4 space-y-2.5 transition-colors scroll-mt-32"
+            :class="
+              highlightedStopIndex === idx
+                ? 'border-[#4A6B5D] bg-[#E3ECE6]/40'
+                : 'border-[#D7E1E8]'
+            "
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span
+                    v-if="delayedStops[idx]"
+                    class="font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded-md border"
+                    :class="
+                      delayedStops[idx].delayAddedMin > 0
+                        ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
+                        : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
+                    "
+                  >
+                    {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
+                    {{ minutesToHhmm(delayedStops[idx].actualEndMin) }}
+                    <span v-if="delayedStops[idx].delayAddedMin > 0" class="ml-1">
+                      +{{ delayedStops[idx].delayAddedMin }} 分
+                    </span>
+                  </span>
+                  <span
+                    v-if="getStopTicket(idx)?.purchased"
+                    class="rounded-md bg-[#4A6B5D] text-white px-2 py-0.5 text-[10px] font-semibold"
+                  >
+                    ✓ {{ getStopTicket(idx)?.entryTime || "已購票" }}
+                  </span>
+                </div>
+                <h3 class="text-base font-bold text-[#1E3240]">{{ place.name }}</h3>
+                <p class="text-xs text-[#7B91A1]">
+                  停留 {{ delayedStops[idx]?.stayMinutes || place.stayMinutes }} 分 · {{ place.openHours }}
+                </p>
+              </div>
+
+              <a
+                :href="buildGoogleMapsUrl(place)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#4A6B5D] text-[#1E3240] px-3 py-1.5 text-xs font-medium"
+              >
+                導航 ↗
+              </a>
+            </div>
+
+            <!-- 票券直達與備註 -->
+            <div
+              v-if="getStopTicket(idx)?.purchased"
+              class="flex flex-wrap items-center gap-2 pt-0.5"
+            >
+              <a
+                v-if="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
+                :href="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="rounded-full bg-[#4A6B5D] text-white px-3 py-1 text-[11px] font-medium"
+              >
+                開啟票券憑證 ↗
+              </a>
+              <span v-if="getStopTicket(idx)?.note" class="text-[11px] text-[#4A6B5D]">
+                {{ getStopTicket(idx)?.note }}
+              </span>
+            </div>
+
+            <!-- 延誤順延與鎖定按鈕 -->
+            <div v-if="delayedStops[idx]" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F4F7] text-[11px]">
+              <button
+                type="button"
+                class="rounded-full border px-2.5 py-1 transition-colors"
+                :class="
+                  delayedStops[idx].isLocked
+                    ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
+                    : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485]'
+                "
+                @click="toggleStopLock(idx)"
+              >
+                {{ delayedStops[idx].isLocked ? "🔒 固定行程" : "🔓 可調整" }}
+              </button>
+              <template v-if="!delayedStops[idx].isLocked">
+                <button
+                  type="button"
+                  class="rounded-full border border-[#D7E1E8] bg-white text-[#5C4A3D] px-2.5 py-1 active:bg-[#FDF2EC]"
+                  @click="addStopDelay(idx, 15)"
+                >
+                  延誤 15 分
+                </button>
+                <button
+                  type="button"
+                  class="rounded-full border border-[#D7E1E8] bg-white text-[#5C4A3D] px-2.5 py-1 active:bg-[#FDF2EC]"
+                  @click="addStopDelay(idx, 30)"
+                >
+                  延誤 30 分
+                </button>
+              </template>
+            </div>
+
+            <!-- 固定行程衝突提醒 -->
+            <div
+              v-if="delayedStops[idx]?.conflictWithNextMin > 0"
+              class="rounded-xl bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]"
+            >
+              ⚠ 時間衝突：此站結束加移動時間，會超過下一站固定行程
+              <strong>{{ delayedStops[idx].conflictWithNextMin }} 分鐘</strong>。
+            </div>
+            <div
+              v-else-if="delayedStops[idx]?.conflictFromPrevMin > 0"
+              class="rounded-xl bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]"
+            >
+              ⚠ 前一站順延導致重疊 <strong>{{ delayedStops[idx].conflictFromPrevMin }} 分鐘</strong>，本站維持原訂時間。
+            </div>
+          </div>
+        </section>
+
+        <!-- ⑤ 加入手機主畫面（PWA）輕量引導卡 -->
+        <section
+          v-if="!isStandalonePwa"
+          class="rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-2.5 text-xs"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold text-[#1E3240]">把這份出門手冊存成手機 App</p>
+              <p class="text-[11px] text-[#7B91A1] mt-0.5">
+                加到桌面後全螢幕開啟，出國無網路也能隨時查看行程。
+              </p>
+            </div>
+            <button
+              type="button"
+              class="shrink-0 rounded-full bg-[#1E3240] text-white px-3.5 py-1.5 text-[11px] font-medium"
+              @click="handleInstallPwa"
+            >
+              加入主畫面
+            </button>
+          </div>
+          <div
+            v-if="showInstallGuide"
+            class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5 text-[11px] text-[#3C5464] space-y-1 leading-relaxed"
+          >
+            <p><strong>iPhone (Safari)</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
+            <p><strong>Android (Chrome)</strong>：點右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。</p>
+          </div>
+        </section>
+      </main>
+    </template>
+  </div>
+</template>
