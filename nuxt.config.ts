@@ -9,6 +9,8 @@ export default defineNuxtConfig({
     public: {
       // 正式網站網域（未來綁定獨立網域時只需於環境變數設定 NUXT_PUBLIC_SITE_URL）
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://tripfly.pages.dev',
+      // CARTO Basemaps 正式 API Key（消除地圖圖磚浮水印，建議於 CARTO Dashboard 綁定網域限制）
+      cartoApiKey: process.env.NUXT_PUBLIC_CARTO_API_KEY || 'cb1_5o3j_1_a3c4c446fb1ff91a29867bd7',
       // Google Tag Manager 容器 ID
       gtmId: process.env.NUXT_PUBLIC_GTM_ID || 'GTM-W66NHL7Z',
       // Google Analytics 4 評估 ID（若已透過 GTM 載入 GA4 可留空）

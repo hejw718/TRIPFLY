@@ -219,8 +219,14 @@ onMounted(async () => {
     scrollWheelZoom: false
   })
 
-  // 採用免費免金鑰 CartoDB Voyager 柔和街道底圖，貼合暖紙編輯部視覺
-  LModule.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  // 採用 CARTO Voyager 柔和街道底圖並附加正式 API Key（消除浮水印，保留 OSM 與 CARTO 署名）
+  const runtimeConfig = useRuntimeConfig()
+  const cartoKey = String(runtimeConfig.public.cartoApiKey || '').trim()
+  const tileUrl = cartoKey
+    ? `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`
+    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
+
+  LModule.tileLayer(tileUrl, {
     attribution: '&copy; OpenStreetMap &copy; CARTO',
     subdomains: 'abcd',
     maxZoom: 19
