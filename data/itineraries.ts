@@ -574,6 +574,338 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           '如果不自駕，建議住那霸單軌電車沿線，並報名一日觀光巴士前往美麗海水族館與古宇利島；若有 3 位以上家人同行，自駕仍是最省時彈性的方式。'
       }
     ]
+  },
+  {
+    slug: 'seoul-4-days-girls-shopping',
+    title: '首爾 4 天 3 夜姊妹快閃：聖水洞咖啡街＋江南醫美＋弘大逛到腿軟',
+    seoTitle: '首爾 4 天 3 夜自由行行程分享：聖水洞、江南醫美、景福宮與弘大順路排法',
+    seoDescription:
+      '旅人實戰分享的首爾 4 天 3 夜行程！全程地鐵順路不繞路，結合明洞換錢、聖水洞文創採買、江南輕醫美與廣藏市場必吃美食。',
+    cityId: 'seoul',
+    cityName: '首爾',
+    country: '韓國',
+    daysCount: 4,
+    travelStyle: '姊妹購物・咖啡廳＋醫美',
+    heroGradient: 'from-rose-500 via-pink-500 to-amber-500',
+    highlights: ['聖水洞＋廣藏市場東線一次玩完', '安排一天江南醫美＋周邊咖啡休息', '明洞換錢＋弘大夜生活無縫銜接'],
+    totalBudgetTwd: 'NT$ 12,500 / 人（不含機票住宿）',
+    bestSeason: '3–5 月賞櫻、10–11 月賞楓最推薦',
+    transportMode: '大眾運輸',
+    updatedAt: '2026-12-09',
+    authorName: 'Chloe 姊妹團',
+    isCommunity: true,
+    recommendedPasses: [
+      {
+        id: 'pass-seoul-arex',
+        name: '仁川機場 AREX 直達列車單程票',
+        provider: 'Klook',
+        tag: '43 分鐘直達首爾站',
+        useDays: 'Day 1 / Day 4',
+        priceText: 'NT$ 240 起',
+        reason: '對號入座免扛行李擠普通車，提前買好掃 QR Code 直接進站。',
+        url: 'https://www.klook.com/zh-TW/activity/1163-airport-railroad-express-arex-seoul/'
+      },
+      {
+        id: 'pass-seoul-climate',
+        name: '首爾氣候同行卡（3 日 / 5 日券）',
+        provider: 'KKday',
+        tag: '市區地鐵無限搭',
+        useDays: 'Day 1 – Day 4',
+        priceText: '韓幣 10,000 起',
+        reason: '市區逛街每天搭 4 趟以上地鐵與公車必買，免一直加值。',
+        url: 'https://www.kkday.com/zh-tw/city/seoul'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '仁川機場 → 明洞換錢吃晚餐 → N 首爾塔夜景',
+        summary: '落地搭 AREX 進城放行李，明洞換匯採買美妝後順路上南山看夜景。',
+        estimatedTransportTwd: 320,
+        estimatedFoodTicketTwd: 1500,
+        stops: [
+          { placeId: 'seoul-incheon-airport', startTime: '12:30', note: '領取網卡後搭 AREX 直達列車前往首爾站。' },
+          { placeId: 'seoul-myeongdong', startTime: '15:00', note: '大使館換錢所換匯＋Olive Young 補貨。' },
+          { placeId: 'seoul-namsan-tower', startTime: '19:00', note: '搭纜車上山看首爾市區夜景。' }
+        ]
+      },
+      {
+        dayNumber: 2,
+        title: '景福宮韓服拍照 → 廣藏市場吃午餐 → 聖水洞咖啡街',
+        summary: '上午北區古蹟拍照，下午轉往最夯的聖水洞文創與選物店。',
+        estimatedTransportTwd: 150,
+        estimatedFoodTicketTwd: 2400,
+        stops: [
+          { placeId: 'seoul-gyeongbokgung', startTime: '09:30', note: '穿韓服免費入宮，順逛北村韓屋村。' },
+          { placeId: 'seoul-gwangjang', startTime: '13:00', note: '必吃綠豆煎餅、麻藥紫菜飯捲與生牛肉。' },
+          { placeId: 'seoul-seongsu', startTime: '15:30', note: '逛 Tamburins、Dior 概念店與人氣鹽可頌。' }
+        ]
+      },
+      {
+        dayNumber: 3,
+        title: '江南輕醫美體驗 → 弘大延南洞逛街吃烤肉',
+        summary: '白天江南預約皮膚管理，傍晚回弘大吃韓式烤肉與逛街。',
+        estimatedTransportTwd: 160,
+        estimatedFoodTicketTwd: 2800,
+        stops: [
+          { placeId: 'seoul-gangnam-beauty', startTime: '10:30', note: '提前一週線上預約江南診所，做完就在附近喝咖啡休息。' },
+          { placeId: 'seoul-hongdae', startTime: '17:00', note: '逛延南洞小店與弘大商圈，晚餐吃熟成五花肉。' }
+        ]
+      },
+      {
+        dayNumber: 4,
+        title: '最後補貨 → 仁川機場退稅返程',
+        summary: '預留 3 小時到機場辦理市區退稅與免稅店取貨。',
+        estimatedTransportTwd: 280,
+        estimatedFoodTicketTwd: 900,
+        stops: [
+          { placeId: 'seoul-myeongdong', startTime: '10:00', note: '飯店退房寄放行李，最後採買伴手禮與零食。' },
+          { placeId: 'seoul-incheon-airport', startTime: '13:30', note: '搭 AREX 返回仁川機場辦理退稅與報到。' }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '首爾 4 天住明洞還是弘大比較方便？',
+        answer: '愛逛夜生活、往返機場想直達選弘大；第一次去想換錢方便、跑聖水與江南路線則住明洞或乙支路三街最順。'
+      }
+    ]
+  },
+  {
+    slug: 'busan-3-days-ocean-chill',
+    title: '釜山 3 天 2 夜慢活海景：松島纜車＋天空膠囊＋廣安里無人機秀',
+    seoTitle: '釜山 3 天 2 夜自由行實戰分享：海雲台膠囊列車、松島纜車與新世界汗蒸幕',
+    seoDescription:
+      '旅人二刷釜山的超Chill海景路線！搭配釜山 Pass 48 小時券玩好玩滿，東西區分開排完全不走回頭路。',
+    cityId: 'busan',
+    cityName: '釜山',
+    country: '韓國',
+    daysCount: 3,
+    travelStyle: '海景放空・吃貨＋汗蒸幕',
+    heroGradient: 'from-sky-500 via-blue-500 to-indigo-500',
+    highlights: ['東西區完全拆開不搭長途回頭車', '善用 Visit Busan Pass 省超過 NT$ 2,000', '週六晚上卡位廣安里無人機秀'],
+    totalBudgetTwd: 'NT$ 7,900 / 人（不含機票住宿）',
+    bestSeason: '4–6 月、9–11 月海風最涼爽',
+    transportMode: '大眾運輸',
+    updatedAt: '2026-12-08',
+    authorName: 'Mina 釜山二刷',
+    isCommunity: true,
+    recommendedPasses: [
+      {
+        id: 'pass-busan-vbp',
+        name: 'Visit Busan Pass 釜山通行證（48H）',
+        provider: 'Klook',
+        tag: '本路線現省 2,000 元',
+        useDays: 'Day 1 – Day 2',
+        priceText: 'NT$ 1,780 起',
+        reason: '直接包辦松島纜車、海岸列車與新世界 Spa Land 汗蒸幕，玩 3 個點就大幅回本。',
+        url: 'https://www.klook.com/zh-TW/activity/84003-visit-busan-pass/'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '金海機場 → 南浦洞吃豬肉湯飯 → 松島海上纜車 → 甘川洞',
+        summary: '第一天專攻西釜山南浦與松島，海景纜車配彩色山城一次收集。',
+        estimatedTransportTwd: 260,
+        estimatedFoodTicketTwd: 1400,
+        stops: [
+          { placeId: 'busan-gimhae-airport', startTime: '10:30', note: '輕軌轉地鐵或直接叫 Uber 進西面放行李。' },
+          { placeId: 'busan-nampo', startTime: '12:30', note: '南浦洞吃午餐＋買黑糖餅。' },
+          { placeId: 'busan-songdo-cable', startTime: '14:30', note: '搭水晶透明車廂看松島海灣與龍宮雲橋。' },
+          { placeId: 'busan-gamcheon', startTime: '17:00', note: '傍晚光線柔和拍小王子不背光。' }
+        ]
+      },
+      {
+        dayNumber: 2,
+        title: '海東龍宮寺 → 天空膠囊列車 → 新世界汗蒸幕 → 廣安里夜景',
+        summary: '第二天全天東釜山海線，下午去 Spa Land 躺平恢復體力。',
+        estimatedTransportTwd: 310,
+        estimatedFoodTicketTwd: 1900,
+        stops: [
+          { placeId: 'busan-haedong-temple', startTime: '09:00', note: '早點出發避開團客，海崖寺廟超震撼。' },
+          { placeId: 'busan-blueline-mipo', startTime: '11:30', note: '預約尾浦出發天空膠囊列車，一路看海。' },
+          { placeId: 'busan-shinsegae', startTime: '14:30', note: '新世界百貨 Spa Land 汗蒸幕吃烤蛋喝甜米釀。' },
+          { placeId: 'busan-gwangalli', startTime: '19:00', note: '沙灘海景咖啡廳看廣安大橋點燈。' }
+        ]
+      },
+      {
+        dayNumber: 3,
+        title: '西面商圈最後採買 → 金海機場返程',
+        summary: '早午餐後在西面地下街與田浦咖啡街輕鬆收尾。',
+        estimatedTransportTwd: 150,
+        estimatedFoodTicketTwd: 1000,
+        stops: [
+          { placeId: 'busan-seomyeon', startTime: '10:00', note: '田浦咖啡街吃早午餐＋西面補買伴手禮。' },
+          { placeId: 'busan-gimhae-airport', startTime: '14:00', note: '搭輕軌前往機場辦理退稅與登機。' }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '天空膠囊列車沒搶到尾浦出發怎麼辦？',
+        answer: '可以改訂「青沙浦 → 尾浦」反向時段，一樣是面海風景且比較容易搶到票！'
+      }
+    ]
+  },
+  {
+    slug: 'kansai-4-days-usj-kobe',
+    title: '京阪神 4 天 3 夜精華：環球影城全天＋京都嵐山＋神戶港浪漫夜景',
+    seoTitle: '京阪神 4 天 3 夜旅人分享：USJ 環球影城、京都嵐山與神戶港順路排法',
+    seoDescription:
+      '上班族請兩天假就能出發的京阪神 4 天 3 夜！把大阪環球影城、京都嵐山竹林與神戶港夜景排進同趟旅程。',
+    cityId: 'kansai',
+    cityName: '京阪神',
+    country: '日本',
+    daysCount: 4,
+    travelStyle: '情侶出遊・樂園＋夜景',
+    heroGradient: 'from-amber-600 via-orange-600 to-rose-600',
+    highlights: ['USJ 獨立排整天玩好玩滿', '嵐山清晨避人潮＋下午逛梅田百貨', '神戶港海風配神戶牛排完美收尾'],
+    totalBudgetTwd: 'NT$ 16,800 / 人（含 USJ 門票，不含機酒）',
+    bestSeason: '全年皆宜，11 月中下旬嵐山楓葉最美',
+    transportMode: '大眾運輸',
+    updatedAt: '2026-12-07',
+    authorName: '阿凱在關西',
+    isCommunity: true,
+    recommendedPasses: [
+      {
+        id: 'pass-kansai-usj',
+        name: '日本環球影城 USJ 門票＋快速通關',
+        provider: 'Klook',
+        tag: '任天堂園區必搶',
+        useDays: 'Day 2 全天',
+        priceText: 'NT$ 1,920 起',
+        reason: '提早兩個月鎖定快速通關 4 項，省下 3 小時排隊時間。',
+        url: 'https://www.klook.com/zh-TW/activity/46604-universal-studios-japan-e-ticket-osaka-qr-code/'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '關西機場 → 難波道頓堀吃章魚燒與拉麵',
+        summary: '搭南海電鐵 Rapi:t 38 分鐘直達難波，傍晚逛心齋橋與道頓堀。',
+        estimatedTransportTwd: 320,
+        estimatedFoodTicketTwd: 1600,
+        stops: [
+          { placeId: 'kansai-kix', startTime: '14:00', note: '入境後搭南海電鐵特急直達難波站。' },
+          { placeId: 'kansai-namba', startTime: '16:00', note: 'Check-in 後逛心齋橋筋、拍跑跑人並吃晚餐。' }
+        ]
+      },
+      {
+        dayNumber: 2,
+        title: '日本環球影城 USJ 全天攻略',
+        summary: '獨立整天只玩環球影城，任天堂＋哈利波特＋夜間遊行一次滿足。',
+        estimatedTransportTwd: 120,
+        estimatedFoodTicketTwd: 4500,
+        stops: [
+          { placeId: 'kansai-usj', startTime: '08:00', note: '開園前 45 分鐘排隊入園，晚上在 CityWalk 吃晚餐回飯店。' }
+        ]
+      },
+      {
+        dayNumber: 3,
+        title: '京都嵐山竹林小徑 → 伏見稻荷大社 → 梅田藍天大廈夜景',
+        summary: '早起直奔嵐山感受晨間靜謐竹林，傍晚回大阪梅田逛街看夜景。',
+        estimatedTransportTwd: 420,
+        estimatedFoodTicketTwd: 2100,
+        stops: [
+          { placeId: 'kansai-arashiyama', startTime: '08:30', note: '拍渡月橋、竹林小徑與 % Arabica 咖啡。' },
+          { placeId: 'kansai-fushimi-inari', startTime: '13:30', note: '千本鳥居散步並品嚐稻荷壽司。' },
+          { placeId: 'kansai-umeda', startTime: '17:30', note: '梅田百貨購物＋藍天大廈空中庭園看夕陽夜景。' }
+        ]
+      },
+      {
+        dayNumber: 4,
+        title: '神戶港海濱散步吃神戶牛 → 關西機場返程',
+        summary: '上午搭阪神電車去神戶看海吃鐵板燒，下午從難波直奔機場。',
+        estimatedTransportTwd: 460,
+        estimatedFoodTicketTwd: 2600,
+        stops: [
+          { placeId: 'kansai-kobe-harbor', startTime: '10:00', note: '美利堅公園散步、預約中午神戶牛套餐最划算。' },
+          { placeId: 'kansai-kix', startTime: '15:30', note: '領行李後搭特急返回關西機場。' }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '4 天玩京阪神會太趕嗎？',
+        answer: '只要全程住大阪難波不換飯店，加上一天專心玩 USJ、一天跑嵐山、半天去神戶，其實節奏非常剛好不會累。'
+      }
+    ]
+  },
+  {
+    slug: 'tokyo-3-days-weekend-sprint',
+    title: '東京 3 天 2 夜週末快閃：淺草和服＋澀谷 SKY 夕陽＋築地海鮮吃到飽',
+    seoTitle: '東京 3 天 2 夜週末快閃自由行：淺草、晴空塔、築地與澀谷 SKY 必去懶人包',
+    seoDescription:
+      '請一天假就能飛的東京週末 3 天 2 夜！住在交通最方便的上野，用 Skyliner 41 分鐘進城，把最經典的東京地標一網打盡。',
+    cityId: 'tokyo',
+    cityName: '東京',
+    country: '日本',
+    daysCount: 3,
+    travelStyle: '週末快閃・地標＋美食',
+    heroGradient: 'from-slate-700 via-indigo-700 to-sky-700',
+    highlights: ['住上野搭 Skyliner 進城最省時', '澀谷 SKY 預約日落前 30 分鐘超值', '築地早市＋銀座逛街一條線'],
+    totalBudgetTwd: 'NT$ 10,600 / 人（不含機票住宿）',
+    bestSeason: '全年皆宜，冬季富士山能見度最高',
+    transportMode: '大眾運輸',
+    updatedAt: '2026-12-06',
+    authorName: '小宇週末飛東京',
+    isCommunity: true,
+    recommendedPasses: [
+      {
+        id: 'pass-tokyo-skyliner',
+        name: '京成電鐵 Skyliner 車票＋東京地鐵 48H 券',
+        provider: 'Klook',
+        tag: '快閃族最強套票',
+        useDays: 'Day 1 – Day 3',
+        priceText: 'NT$ 790 起',
+        reason: '成田機場 41 分鐘直達上野，加購地鐵 48 小時券市區幾乎零交通費。',
+        url: 'https://www.klook.com/zh-TW/activity/1410-skyliner-tokyo/'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '成田機場 → 上野放行李 → 淺草雷門 → 晴空塔夜景',
+        summary: '第一天專攻東東京下町線，淺草步行就能走到晴空塔。',
+        estimatedTransportTwd: 580,
+        estimatedFoodTicketTwd: 1600,
+        stops: [
+          { placeId: 'tokyo-narita-airport', startTime: '11:30', note: '搭京成 Skyliner 直奔上野。' },
+          { placeId: 'tokyo-asakusa', startTime: '14:30', note: '雷門拍照、仲見世通吃人形燒與抹茶冰。' },
+          { placeId: 'tokyo-skytree', startTime: '17:30', note: '逛 Solamachi 商場並欣賞晴空塔夜景。' }
+        ]
+      },
+      {
+        dayNumber: 2,
+        title: '築地場外市場 → 明治神宮・原宿 → 澀谷 SKY 夕陽夜景',
+        summary: '早上大吃海鮮玉子燒，下午原宿表參道一路逛到澀谷看日落。',
+        estimatedTransportTwd: 220,
+        estimatedFoodTicketTwd: 2800,
+        stops: [
+          { placeId: 'tokyo-tsukiji', startTime: '08:30', note: '必吃鮪魚丼、狐狸屋牛丼與現烤玉子燒。' },
+          { placeId: 'tokyo-meiji-harajuku', startTime: '13:00', note: '明治神宮森林散步＋表參道喝咖啡逛選物。' },
+          { placeId: 'tokyo-shibuya', startTime: '16:30', note: '提前一個月搶澀谷 SKY 夕陽時段票，一次看日落與百萬夜景。' }
+        ]
+      },
+      {
+        dayNumber: 3,
+        title: '上野阿美橫丁最後採買 → 成田機場返程',
+        summary: '在上野一次買齊藥妝與零食，直接搭 Skyliner 輕鬆去機場。',
+        estimatedTransportTwd: 560,
+        estimatedFoodTicketTwd: 1200,
+        stops: [
+          { placeId: 'tokyo-ueno', startTime: '09:30', note: '阿美橫丁採買藥妝、二木菓子伴手禮。' },
+          { placeId: 'tokyo-narita-airport', startTime: '13:30', note: '從京成上野搭 Skyliner 返回成田機場。' }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '澀谷 SKY 門票什麼時候開放搶票？',
+        answer: '目前為入場日前 4 週日本時間 00:00（台灣時間 23:00）開放預訂，夕陽時段通常 5 分鐘內完售，建議準時開搶。'
+      }
+    ]
   }
 ]
 
