@@ -82,3 +82,29 @@ export function buildAffiliateUrl(
     return baseUrl
   }
 }
+
+/**
+ * 統一產生三大平台（Klook / KKday / Trip.com）的精準票券搜尋頁連結並自動帶入追蹤碼，
+ * 避免硬寫商品 ID 造成下架、404 或對應到錯的商品。
+ */
+export function buildTicketSearchUrl(
+  provider: AffiliateProvider,
+  rawName: string,
+  subId = 'tripfly'
+): string {
+  // 清理括號內備註與斜線，保留最精準的商品關鍵字
+  const cleanKw = rawName
+    .replace(/（.*?）|\(.*?\)/g, ' ')
+    .replace(/[／/].*$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const encoded = encodeURIComponent(cleanKw || rawName.trim())
+
+  let baseUrl = `https://www.klook.com/zh-TW/search/result/?query=${encoded}`
+  if (provider === 'KKday') {
+    baseUrl = `https://www.kkday.com/zh-tw/product/productlist?keyword=${encoded}`
+  } else if (provider === 'Trip.com') {
+    baseUrl = `https://tw.trip.com/things-to-do/search?keyword=${encoded}`
+  }
+  return buildAffiliateUrl(provider, baseUrl, subId)
+}

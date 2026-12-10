@@ -3,7 +3,7 @@ import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
-import { buildAffiliateUrl, type AffiliateProvider } from "~/config/affiliates";
+import { buildAffiliateUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
 import {
   encodePlannerSharePayload,
   estimateTravelMinutes,
@@ -385,56 +385,23 @@ function getNextSegmentHint(stops: { placeId: string }[], index: number) {
   return estimateTravelMinutes(current, next, "transit");
 }
 
-// 同一張交通套票支援同時呈現 Klook / KKday / Trip.com 多平台比價按鈕，各別自動帶入對應追蹤碼
+// 同一張交通套票同時提供 Klook / KKday / Trip.com 精準搜尋直達按鈕，絕不連到無效或過期商品編號
 function getPassProviderLinks(pass: ItineraryPassItem): Array<{
   provider: AffiliateProvider;
   url: string;
 }> {
-  const list: Array<{ provider: AffiliateProvider; url: string }> = [
-    {
-      provider: pass.provider,
-      url: buildAffiliateUrl(pass.provider, pass.url, `itinerary_pass_${slug.value}`),
-    },
-  ];
-  const seen = new Set<AffiliateProvider>([pass.provider]);
-
+  const providers: AffiliateProvider[] = [pass.provider];
   for (const extra of pass.extraProviders || []) {
-    if (seen.has(extra.provider)) continue;
-    seen.add(extra.provider);
-    list.push({
-      provider: extra.provider,
-      url: buildAffiliateUrl(extra.provider, extra.url, `itinerary_pass_${slug.value}`),
-    });
+    if (!providers.includes(extra.provider)) providers.push(extra.provider);
+  }
+  for (const fallback of ["Klook", "KKday", "Trip.com"] as AffiliateProvider[]) {
+    if (!providers.includes(fallback)) providers.push(fallback);
   }
 
-  // 自動補齊其他常見平台（Klook / KKday / Trip.com），讓旅人能依自己慣用平台自由比價選購
-  const searchKeyword = pass.name.replace(/（.*?）|\(.*?\)/g, "").trim();
-  const encodedKw = encodeURIComponent(searchKeyword);
-  const autoCandidates: Array<{ provider: AffiliateProvider; baseUrl: string }> = [
-    {
-      provider: "Klook",
-      baseUrl: `https://www.klook.com/zh-TW/search/result/?query=${encodedKw}`,
-    },
-    {
-      provider: "KKday",
-      baseUrl: `https://www.kkday.com/zh-tw/product/productlist?keyword=${encodedKw}`,
-    },
-    {
-      provider: "Trip.com",
-      baseUrl: `https://tw.trip.com/things-to-do/list?keyword=${encodedKw}`,
-    },
-  ];
-
-  for (const cand of autoCandidates) {
-    if (seen.has(cand.provider)) continue;
-    seen.add(cand.provider);
-    list.push({
-      provider: cand.provider,
-      url: buildAffiliateUrl(cand.provider, cand.baseUrl, `itinerary_pass_${slug.value}`),
-    });
-  }
-
-  return list;
+  return providers.map((provider) => ({
+    provider,
+    url: buildTicketSearchUrl(provider, pass.name, `itinerary_pass_${slug.value}`),
+  }));
 }
 
 function handlePassClick(pass: ItineraryPassItem, provider: AffiliateProvider) {

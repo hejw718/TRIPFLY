@@ -14,7 +14,7 @@ import {
 } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
 import { CITY_PASSES } from "~/data/cityPasses";
-import { buildAffiliateUrl } from "~/config/affiliates";
+import { buildAffiliateUrl, buildTicketSearchUrl } from "~/config/affiliates";
 import {
   buildNaverMapDirectionsUrl,
   buildSmoothDaysFromPlaces,
@@ -1622,9 +1622,9 @@ function togglePassOnCurrentDay(passId: string) {
 }
 
 function getPlannerPassUrl(pass: ItineraryPassItem) {
-  return buildAffiliateUrl(
+  return buildTicketSearchUrl(
     pass.provider,
-    pass.url,
+    pass.name,
     `planner_${state.value.cityId}`,
   );
 }

@@ -2,6 +2,7 @@
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { estimateTravelMinutes } from '~/utils/routeMath'
+import { buildTicketSearchUrl } from '~/config/affiliates'
 
 const route = useRoute()
 const { trackEvent } = useAnalytics()
@@ -404,15 +405,26 @@ onBeforeUnmount(() => {
               </div>
               <p class="text-[#3C5464]"><strong>涵蓋：</strong>{{ pass.coverage }}</p>
               <p class="text-[#5D7485]"><strong>適合：</strong>{{ pass.recommendedIf }}</p>
-              <a
-                :href="pass.affiliateUrl"
-                target="_blank"
-                rel="noopener noreferrer sponsored"
-                class="inline-flex items-center gap-1 rounded-full bg-[#1E3240] text-white px-3.5 py-1.5 text-[11px]"
-                @click="handlePassClick(pass.name)"
-              >
-                查看票券 ↗
-              </a>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <a
+                  :href="buildTicketSearchUrl('Klook', pass.name, `guide_${citySlug}`)"
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  class="inline-flex items-center gap-1 rounded-full bg-[#1E3240] text-white px-3.5 py-1.5 text-[11px]"
+                  @click="handlePassClick(`${pass.name}_Klook`)"
+                >
+                  Klook ↗
+                </a>
+                <a
+                  :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  class="inline-flex items-center gap-1 rounded-full border border-[#C9D6DF] bg-white text-[#1E3240] px-3.5 py-1.5 text-[11px]"
+                  @click="handlePassClick(`${pass.name}_KKday`)"
+                >
+                  KKday ↗
+                </a>
+              </div>
             </div>
           </div>
 
@@ -435,15 +447,26 @@ onBeforeUnmount(() => {
                   <td class="py-4 pr-4 text-[#3C5464]">{{ pass.coverage }}</td>
                   <td class="py-4 pr-4 text-[#5D7485]">{{ pass.recommendedIf }}</td>
                   <td class="py-4 text-right whitespace-nowrap">
-                    <a
-                      :href="pass.affiliateUrl"
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      class="inline-flex border border-[#1E3240] bg-white hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] text-xs font-medium px-3 py-1.5 transition-colors"
-                      @click="handlePassClick(pass.name)"
-                    >
-                      查詢 ↗
-                    </a>
+                    <div class="inline-flex items-center gap-1.5">
+                      <a
+                        :href="buildTicketSearchUrl('Klook', pass.name, `guide_${citySlug}`)"
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
+                        class="inline-flex rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs font-medium px-3 py-1 transition-colors"
+                        @click="handlePassClick(`${pass.name}_Klook`)"
+                      >
+                        Klook ↗
+                      </a>
+                      <a
+                        :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
+                        class="inline-flex rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#3C5464] hover:text-[#1E3240] text-xs font-medium px-3 py-1 transition-colors"
+                        @click="handlePassClick(`${pass.name}_KKday`)"
+                      >
+                        KKday ↗
+                      </a>
+                    </div>
                   </td>
                 </tr>
               </tbody>
