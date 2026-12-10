@@ -482,6 +482,36 @@ const otherItineraries = computed(() =>
       </dl>
     </header>
 
+    <!-- 作者實訪筆記卡片（提升真實旅人經驗與信任感） -->
+    <section
+      v-if="itinerary.authorBio"
+      class="mt-6 rounded-2xl bg-[#E3ECE6]/55 border border-[#C5D8CC] px-5 py-4 flex items-start gap-3.5"
+      aria-label="作者實訪筆記"
+    >
+      <div
+        class="shrink-0 h-10 w-10 rounded-full bg-[#1E3240] text-white flex items-center justify-center text-sm font-semibold"
+        aria-hidden="true"
+      >
+        {{ (itinerary.authorName || "旅").slice(0, 1) }}
+      </div>
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-semibold text-[#1E3240]">
+            {{ itinerary.authorName || "旅跡實訪編輯" }}
+          </span>
+          <span
+            v-if="itinerary.visitedDate"
+            class="font-mono-num rounded-full bg-white/80 border border-[#C5D8CC] px-2.5 py-0.5 text-[10px] text-[#4A6B5D]"
+          >
+            {{ itinerary.visitedDate }}
+          </span>
+        </div>
+        <p class="text-xs sm:text-[13px] text-[#385347] leading-relaxed">
+          「{{ itinerary.authorBio }}」
+        </p>
+      </div>
+    </section>
+
     <!-- 行程實景封面大圖（供讀者視覺預覽與 SEO 圖片索引） -->
     <figure class="mt-8 rounded-2xl overflow-hidden border border-[#D7E1E8] bg-[#E6EEF3]">
       <div class="aspect-[21/9] sm:aspect-[24/9] w-full overflow-hidden">
@@ -688,6 +718,12 @@ const otherItineraries = computed(() =>
                       </p>
                       <p class="text-sm text-[#3C5464] leading-relaxed pt-1">
                         {{ stop.note }}
+                      </p>
+                      <p
+                        v-if="stop.insiderTip"
+                        class="mt-2 rounded-xl bg-[#F4F7F9] border-l-2 border-[#4A6B5D] px-3 py-2 text-xs text-[#385347] leading-relaxed"
+                      >
+                        <span class="font-semibold text-[#4A6B5D] mr-1">實訪提醒：</span>{{ stop.insiderTip }}
                       </p>
                     </div>
                     <img

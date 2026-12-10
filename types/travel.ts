@@ -40,6 +40,7 @@ export interface ItineraryStop {
   placeId: string
   startTime: string
   note: string
+  insiderTip?: string
   transportHint?: string
 }
 
@@ -84,7 +85,9 @@ export interface PublicItinerary {
   bestSeason: string
   transportMode: '大眾運輸' | '自駕為主' | '鐵道＋巴士'
   updatedAt: string
+  visitedDate?: string
   authorName?: string
+  authorBio?: string
   isCommunity?: boolean
   recommendedPasses: ItineraryPassItem[]
   days: ItineraryDay[]
