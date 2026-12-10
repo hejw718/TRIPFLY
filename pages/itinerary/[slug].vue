@@ -33,6 +33,8 @@ if (fetchError.value || !itinerary.value) {
 const selectedMapDay = ref<number | "all">(1);
 const activeQuickTab = ref<string>("passes");
 const highlightedPlaceId = ref<string | null>(null);
+const isProgrammaticScroll = ref(false);
+let scrollLockTimer: ReturnType<typeof setTimeout> | null = null;
 
 // 點擊快速 Tab 平滑跳轉到指定區塊（含頂部導覽高度補償，並同步切換右側地圖天數）
 function jumpToSection(sectionId: string, dayNum?: number) {
@@ -41,12 +43,65 @@ function jumpToSection(sectionId: string, dayNum?: number) {
     selectedMapDay.value = dayNum;
   }
   if (import.meta.client) {
+    isProgrammaticScroll.value = true;
+    if (scrollLockTimer) clearTimeout(scrollLockTimer);
+    scrollLockTimer = setTimeout(() => {
+      isProgrammaticScroll.value = false;
+    }, 650);
+
     const el = document.getElementById(sectionId);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 }
+
+// 捲動頁面時自動追蹤目前所在段落，即時更新 JUMP TO 高亮頁籤
+function updateActiveTabOnScroll() {
+  if (!import.meta.client || isProgrammaticScroll.value || !itinerary.value) return;
+
+  const sectionIds: string[] = [];
+  if (itinerary.value.recommendedPasses.length > 0) {
+    sectionIds.push("passes");
+  }
+  itinerary.value.days.forEach((d) => {
+    sectionIds.push(`day-${d.dayNumber}`);
+  });
+  sectionIds.push("faq");
+
+  // 捲動接近頁面底部時，直接亮起最後一段（常見問題）
+  const nearBottom =
+    window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80;
+  if (nearBottom && sectionIds.length > 0) {
+    activeQuickTab.value = sectionIds[sectionIds.length - 1];
+    return;
+  }
+
+  // 以吸頂導覽列下方 170px 作為閱讀基準線，找出目前正在閱讀的段落
+  const offset = 170;
+  let currentId = sectionIds[0] || "day-1";
+  for (const id of sectionIds) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= offset) {
+      currentId = id;
+    }
+  }
+  activeQuickTab.value = currentId;
+}
+
+onMounted(() => {
+  if (!import.meta.client) return;
+  updateActiveTabOnScroll();
+  window.addEventListener("scroll", updateActiveTabOnScroll, { passive: true });
+});
+
+onBeforeUnmount(() => {
+  if (!import.meta.client) return;
+  window.removeEventListener("scroll", updateActiveTabOnScroll);
+  if (scrollLockTimer) clearTimeout(scrollLockTimer);
+});
 
 // 點擊右側地圖或圖例景點時，直接跳轉並高亮左側該景點節點
 function handleSelectMapPlace(place: Place) {

@@ -74,16 +74,59 @@ function handlePassClick(passName: string) {
 }
 
 const activeGuideTab = ref('estimator')
+const isGuideProgrammaticScroll = ref(false)
+let guideScrollLockTimer: ReturnType<typeof setTimeout> | null = null
 
 function jumpToGuideSection(id: string) {
   activeGuideTab.value = id
   if (import.meta.client) {
+    isGuideProgrammaticScroll.value = true
+    if (guideScrollLockTimer) clearTimeout(guideScrollLockTimer)
+    guideScrollLockTimer = setTimeout(() => {
+      isGuideProgrammaticScroll.value = false
+    }, 650)
+
     const el = document.getElementById(id)
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
 }
+
+function updateActiveGuideTabOnScroll() {
+  if (!import.meta.client || isGuideProgrammaticScroll.value) return
+  const sectionIds = ['estimator', 'airport', 'passes', 'guide-faq']
+
+  const nearBottom =
+    window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80
+  if (nearBottom) {
+    activeGuideTab.value = sectionIds[sectionIds.length - 1]
+    return
+  }
+
+  const offset = 170
+  let currentId = sectionIds[0]
+  for (const id of sectionIds) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    if (el.getBoundingClientRect().top <= offset) {
+      currentId = id
+    }
+  }
+  activeGuideTab.value = currentId
+}
+
+onMounted(() => {
+  if (!import.meta.client) return
+  updateActiveGuideTabOnScroll()
+  window.addEventListener('scroll', updateActiveGuideTabOnScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  if (!import.meta.client) return
+  window.removeEventListener('scroll', updateActiveGuideTabOnScroll)
+  if (guideScrollLockTimer) clearTimeout(guideScrollLockTimer)
+})
 </script>
 
 <template>
