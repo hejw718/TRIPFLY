@@ -28,7 +28,7 @@ interface RemoteCandidate {
   openHours: string
   summary: string
   website?: string
-  source: 'nominatim' | 'google_places'
+  source: 'nominatim' | 'google_places' | 'google_maps_link'
 }
 
 const keyword = ref('')
@@ -87,14 +87,16 @@ const sortedRemoteCandidates = computed(() => {
   return list
 })
 
-// 偵測使用者是否直接貼上經緯度（例如 "35.158, 129.171"）或 Google Maps 網址（含 "@35.158,129.171"）
+// 偵測使用者是否直接貼上純經緯度（例如 "35.158, 129.171"）；Google Maps 網址則交由後端展開解析店名與精準座標
+const isGoogleMapsLinkInput = computed(() =>
+  /https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.com\/maps)/i.test(
+    keyword.value.trim()
+  )
+)
+
 const parsedDirectCoords = computed<{ lat: number; lng: number } | null>(() => {
   const raw = keyword.value.trim()
-  if (!raw) return null
-  const atMatch = raw.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)
-  if (atMatch) {
-    return { lat: Number(atMatch[1]), lng: Number(atMatch[2]) }
-  }
+  if (!raw || isGoogleMapsLinkInput.value) return null
   const plainMatch = raw.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/)
   if (plainMatch) {
     return { lat: Number(plainMatch[1]), lng: Number(plainMatch[2]) }
@@ -220,8 +222,8 @@ onBeforeUnmount(() => {
       <input
         v-model="keyword"
         type="search"
-        :placeholder="placeholder || `搜尋${cityLabel}任何景點、地標或餐廳，點選加入...`"
-        class="w-full border border-[#D6D0C4] bg-white pl-3 pr-20 py-2.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+        :placeholder="placeholder || `搜尋${cityLabel}景點、地址，或直接貼 Google Maps 分享連結...`"
+        class="w-full border border-[#D6D0C4] bg-white pl-3 pr-24 py-2.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
         @focus="isOpen = true"
         @keydown.esc="isOpen = false"
       />
@@ -229,7 +231,7 @@ onBeforeUnmount(() => {
         v-if="loadingRemote"
         class="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono-num text-[10px] text-[#78716C]"
       >
-        搜尋地圖中...
+        {{ isGoogleMapsLinkInput ? '解析連結中...' : '搜尋地圖中...' }}
       </span>
     </div>
 
@@ -299,10 +301,16 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <!-- 免費線上地圖真實候選 -->
+      <!-- 免費線上地圖真實候選（含 Google Maps 分享連結自動解析結果） -->
       <div v-if="sortedRemoteCandidates.length > 0">
         <p class="px-3 py-1.5 bg-[#FAF8F5] font-mono-num text-[10px] uppercase tracking-wider text-[#1E4D40]">
-          {{ hasAnchor ? '地圖搜尋結果（依距離由近到遠）' : '地圖搜尋結果（真實座標）' }}
+          {{
+            sortedRemoteCandidates[0]?.cand.source === 'google_maps_link'
+              ? '✓ 已自動解析 Google Maps 分享連結（精準座標）'
+              : hasAnchor
+                ? '地圖搜尋結果（依距離由近到遠）'
+                : '地圖搜尋結果（真實座標）'
+          }}
         </p>
         <button
           v-for="(item, idx) in sortedRemoteCandidates"

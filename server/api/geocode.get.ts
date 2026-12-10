@@ -10,7 +10,7 @@ export interface GeocodeCandidate {
   openHours: string
   summary: string
   website?: string
-  source: 'nominatim' | 'google_places'
+  source: 'nominatim' | 'google_places' | 'google_maps_link'
 }
 
 interface GeocodeCacheRecord {
@@ -118,7 +118,233 @@ function cleanAddressQuery(raw: string): string {
     .trim()
 }
 
-// 免 Key 免費多筆地點搜尋建議 API（同步支援地標、餐廳、日韓完整地址，抓取座標、營業時間、分類與簡介）
+// 僅允許官方 Google Maps 網域進行短網址展開，避免任意外站請求
+const ALLOWED_GMAPS_HOSTS = new Set([
+  'maps.app.goo.gl',
+  'goo.gl',
+  'www.google.com',
+  'maps.google.com',
+  'google.com',
+])
+
+function extractGoogleMapsUrl(raw: string): { url: string; prefixText: string } | null {
+  const match = raw.match(/https?:\/\/[^\s]+/i)
+  if (!match) return null
+  const candidateUrl = match[0].replace(/[),.。，]+$/, '')
+  try {
+    const parsed = new URL(candidateUrl)
+    if (!ALLOWED_GMAPS_HOSTS.has(parsed.hostname.toLowerCase())) return null
+    if (
+      (parsed.hostname.toLowerCase().includes('google.com') || parsed.hostname.toLowerCase() === 'goo.gl') &&
+      !parsed.pathname.toLowerCase().includes('maps') &&
+      parsed.hostname.toLowerCase() !== 'maps.app.goo.gl' &&
+      parsed.hostname.toLowerCase() !== 'maps.google.com'
+    ) {
+      return null
+    }
+    const prefixText = raw
+      .slice(0, match.index || 0)
+      .replace(/[-–—:：|\s]+$/, '')
+      .trim()
+    return { url: candidateUrl, prefixText }
+  } catch {
+    return null
+  }
+}
+
+function parseCoordsAndNameFromGoogleUrl(urlStr: string): {
+  lat: number | null
+  lng: number | null
+  placeName: string
+} {
+  let lat: number | null = null
+  let lng: number | null = null
+  let placeName = ''
+
+  // 1. 優先取真實地點座標 !3dLAT!4dLNG（比 @視角中心 更精準）
+  const bangMatch = urlStr.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)
+  if (bangMatch) {
+    lat = Number(bangMatch[1])
+    lng = Number(bangMatch[2])
+  }
+
+  // 2. 次選 @LAT,LNG
+  if (lat === null || lng === null) {
+    const atMatch = urlStr.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)
+    if (atMatch) {
+      lat = Number(atMatch[1])
+      lng = Number(atMatch[2])
+    }
+  }
+
+  // 3. 次選 ?q=LAT,LNG 或 ?ll=LAT,LNG
+  if (lat === null || lng === null) {
+    try {
+      const u = new URL(urlStr)
+      const qParam = u.searchParams.get('q') || u.searchParams.get('ll') || ''
+      const qCoord = qParam.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/)
+      if (qCoord) {
+        lat = Number(qCoord[1])
+        lng = Number(qCoord[2])
+      } else if (qParam && !placeName) {
+        placeName = qParam.trim()
+      }
+    } catch {
+      // 忽略
+    }
+  }
+
+  // 4. 從 /maps/place/名稱/ 抽出店名
+  const placePathMatch = urlStr.match(/\/maps\/place\/([^/]+)/i)
+  if (placePathMatch && placePathMatch[1]) {
+    try {
+      const decoded = decodeURIComponent(placePathMatch[1].replace(/\+/g, ' ')).trim()
+      if (decoded && !/^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(decoded)) {
+        placeName = decoded
+      }
+    } catch {
+      // 忽略解碼失敗
+    }
+  }
+
+  return { lat, lng, placeName }
+}
+
+async function tryResolveGoogleMapsLink(
+  raw: string,
+): Promise<GeocodeCandidate | null> {
+  const extracted = extractGoogleMapsUrl(raw)
+  if (!extracted) return null
+
+  let finalUrl = extracted.url
+  let pageTitle = ''
+
+  // 若為短網址或尚未帶精準座標，跟隨轉址拿到最終 Google Maps URL 與標題
+  const initialParsed = parseCoordsAndNameFromGoogleUrl(finalUrl)
+  const needsExpand =
+    finalUrl.includes('maps.app.goo.gl') ||
+    finalUrl.includes('goo.gl/maps') ||
+    initialParsed.lat === null ||
+    !initialParsed.placeName
+
+  if (needsExpand) {
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 4500)
+      const res = await fetch(finalUrl, {
+        method: 'GET',
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
+        },
+      })
+      clearTimeout(timer)
+      if (res.url) {
+        finalUrl = res.url
+      }
+      const html = (await res.text()).slice(0, 24000)
+      const ogTitleMatch = html.match(/property=["']og:title["'][^>]*content=["']([^"']+)["']/i)
+        || html.match(/content=["']([^"']+)["'][^>]*property=["']og:title["']/i)
+      const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
+      const rawTitle = (ogTitleMatch?.[1] || titleMatch?.[1] || '')
+        .replace(/\s*[-–—·]\s*Google\s*(Maps|地圖).*$/i, '')
+        .replace(/^Google\s*(Maps|地圖)\s*$/i, '')
+        .trim()
+      if (rawTitle) {
+        pageTitle = rawTitle
+      }
+    } catch {
+      // 展開逾時或失敗時仍嘗試使用原始網址已有的資訊
+    }
+  }
+
+  const parsed = parseCoordsAndNameFromGoogleUrl(finalUrl)
+  let lat = parsed.lat
+  let lng = parsed.lng
+  let finalName = extracted.prefixText || parsed.placeName || pageTitle
+  let displayName = finalName || 'Google Maps 分享地點'
+  let category: PlaceCategory = '景點'
+  let stayMinutes = 90
+  let openHours = '依現場營業公告'
+
+  // 若有店名但沒座標，用免費 Nominatim 補查座標
+  if ((lat === null || lng === null) && finalName) {
+    try {
+      const u = new URL('https://nominatim.openstreetmap.org/search')
+      u.searchParams.set('format', 'json')
+      u.searchParams.set('limit', '1')
+      u.searchParams.set('extratags', '1')
+      u.searchParams.set('accept-language', 'zh-TW,zh,en')
+      u.searchParams.set('q', finalName)
+      const items = await $fetch<Array<{ lat: string; lon: string; display_name: string; class?: string; type?: string; extratags?: Record<string, string> }>>(
+        u.toString(),
+        { headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0' } },
+      )
+      if (items?.[0]?.lat && items?.[0]?.lon) {
+        lat = Number(items[0].lat)
+        lng = Number(items[0].lon)
+        displayName = items[0].display_name || displayName
+        const inferred = inferCategoryAndStay(items[0].class, items[0].type)
+        category = inferred.category
+        stayMinutes = inferred.stayMinutes
+        if (items[0].extratags?.opening_hours) {
+          openHours = items[0].extratags.opening_hours
+        }
+      }
+    } catch {
+      // 忽略補查失敗
+    }
+  } else if (lat !== null && lng !== null) {
+    // 已有精準座標時，用免費 reverse geocode 補地址與分類
+    try {
+      const u = new URL('https://nominatim.openstreetmap.org/reverse')
+      u.searchParams.set('format', 'json')
+      u.searchParams.set('lat', String(lat))
+      u.searchParams.set('lon', String(lng))
+      u.searchParams.set('extratags', '1')
+      u.searchParams.set('accept-language', 'zh-TW,zh,en')
+      const rev = await $fetch<{ name?: string; display_name?: string; class?: string; type?: string; extratags?: Record<string, string> }>(
+        u.toString(),
+        { headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0' } },
+      )
+      if (rev?.display_name) {
+        displayName = rev.display_name
+      }
+      if (!finalName && rev?.name) {
+        finalName = rev.name
+      }
+      if (rev?.class || rev?.type) {
+        const inferred = inferCategoryAndStay(rev.class, rev.type)
+        category = inferred.category
+        stayMinutes = inferred.stayMinutes
+      }
+      if (rev?.extratags?.opening_hours) {
+        openHours = rev.extratags.opening_hours
+      }
+    } catch {
+      // 忽略反查失敗，保留 Google Maps 精準座標
+    }
+  }
+
+  if (lat === null || lng === null) return null
+
+  return {
+    name: finalName || displayName.split(',')[0]?.trim() || 'Google Maps 地點',
+    displayName,
+    lat: Number(lat.toFixed(5)),
+    lng: Number(lng.toFixed(5)),
+    category,
+    stayMinutes,
+    openHours,
+    summary: `已從 Google Maps 分享連結自動對齊座標：${displayName.split(',').slice(0, 3).join(' ')}`,
+    website: extracted.url,
+    source: 'google_maps_link',
+  }
+}
+
+// 免 Key 免費多筆地點搜尋建議 API（同步支援 Google Maps 分享連結、地標、餐廳與日韓完整地址）
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const q = String(query.q || '').trim()
@@ -129,7 +355,7 @@ export default defineEventHandler(async (event) => {
     return { found: false, candidates: [] }
   }
 
-  const cacheKey = `v2__${cityId}__${q.toLowerCase()}__${limit}`
+  const cacheKey = `v3__${cityId}__${q.toLowerCase()}__${limit}`
   const cached = await readCacheItem(cacheKey)
   if (cached) {
     const first = cached.candidates[0]
@@ -145,8 +371,14 @@ export default defineEventHandler(async (event) => {
   const googleKey = process.env.GOOGLE_MAPS_API_KEY
   let candidates: GeocodeCandidate[] = []
 
+  // 0. 優先辨識 Google Maps 分享連結（短網址 maps.app.goo.gl 或完整網址皆可自動展開對齊）
+  const gmapsResolved = await tryResolveGoogleMapsLink(q)
+  if (gmapsResolved) {
+    candidates = [gmapsResolved]
+  }
+
   // 若已設定 Google Maps API Key，優先用 Google Places Text Search（含營業時間與簡介）
-  if (googleKey) {
+  if (candidates.length === 0 && googleKey) {
     try {
       const res = await $fetch<{
         places?: Array<{
