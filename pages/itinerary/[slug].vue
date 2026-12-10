@@ -2,7 +2,7 @@
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
-import { SAMPLE_CITY_HOTELS, buildSampleHotelStay } from "~/data/sampleHotels";
+import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
 import { buildAffiliateUrl } from "~/config/affiliates";
 import {
   encodePlannerSharePayload,
@@ -304,15 +304,22 @@ function handleCopyToPlanner() {
     cityId: itinerary.value.cityId,
     transportMode:
       itinerary.value.transportMode === "自駕為主" ? "car" : "transit",
-    hotels: [
-      buildSampleHotelStay(itinerary.value.cityId, itinerary.value.daysCount),
-    ],
-    days: itinerary.value.days.map((day) => ({
-      dayNumber: day.dayNumber,
-      title: day.title,
-      placeIds: day.stops.map((s) => s.placeId),
-      passIds: getPassesForDay(day.dayNumber).map((p) => p.id),
-    })),
+    days: itinerary.value.days.map((day) => {
+      const stayOverrides: Record<number, number> = {};
+      day.stops.forEach((s, idx) => {
+        const place = getPlaceById(s.placeId);
+        if (place?.stayMinutes) {
+          stayOverrides[idx] = place.stayMinutes;
+        }
+      });
+      return {
+        dayNumber: day.dayNumber,
+        title: day.title,
+        placeIds: day.stops.map((s) => s.placeId),
+        stayOverrides,
+        passIds: getPassesForDay(day.dayNumber).map((p) => p.id),
+      };
+    }),
   };
 
   trackEvent("copy_itinerary", {

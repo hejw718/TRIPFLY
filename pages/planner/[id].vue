@@ -13,7 +13,6 @@ import {
   saveDelayStateToStorage,
 } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
-import { buildSampleHotelStay } from "~/data/sampleHotels";
 import { CITY_PASSES } from "~/data/cityPasses";
 import { buildAffiliateUrl } from "~/config/affiliates";
 import {
@@ -51,25 +50,21 @@ useSeoMeta({
 });
 
 function createDefaultState(id: string): PlannerState {
-  const defaultPlaces =
-    buildSmoothDaysFromPlaces(getPlacesByCity("busan").slice(0, 4), 1)[0]?.map(
-      (p) => p.id,
-    ) || [];
   const d = new Date();
   d.setDate(d.getDate() + 14);
   const defaultDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   return {
     id,
-    title: id === "new" ? "釜山自由行路線草稿" : `自訂行程 #${id}`,
+    title: id === "new" ? "我的新行程" : `自訂行程 #${id}`,
     cityId: "busan",
     startDate: defaultDate,
     transportMode: "transit",
-    hotels: id === "new" ? [buildSampleHotelStay("busan", 1)] : [],
+    hotels: [],
     days: [
       {
         dayNumber: 1,
-        title: "第 1 天順路路線",
-        placeIds: id === "new" ? defaultPlaces : [],
+        title: "第 1 天",
+        placeIds: [],
       },
     ],
   };
@@ -1787,13 +1782,13 @@ function handleSelectHandDrawnStop(index: number) {
             :class="
               state.flight
                 ? 'bg-[#E3ECE6] text-[#4A6B5D]'
-                : 'bg-[#E6EEF3] text-[#5D7485]'
+                : 'bg-[#F4F7F9] text-[#7B91A1]'
             "
           >
             {{
               state.flight
                 ? `航班 ${state.flight.outboundFlightNo || "已填寫"}`
-                : "示範航班"
+                : "尚未填班機"
             }}
           </span>
           <span
@@ -1824,23 +1819,14 @@ function handleSelectHandDrawnStop(index: number) {
         v-if="showLogisticsDrawer"
         class="border-t border-[#D7E1E8] bg-[#F4F7F9]/50 p-4 space-y-5"
       >
-        <!-- 去程與回程登機證卡片（未填班機時明確標示「示範資料」避免誤會） -->
-        <div class="space-y-2.5">
+        <!-- 去程與回程登機證卡片（僅在使用者真的填入班機後顯示，避免誤以為已訂票） -->
+        <div v-if="state.flight" class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
                 BOARDING PASS
               </p>
-              <span
-                v-if="!state.flight"
-                class="rounded-full bg-[#E6EEF3] border border-[#C9D6DF] text-[#3C5464] px-2.5 py-0.5 text-[10.5px]"
-              >
-                示範資料（尚未填入你的班機）
-              </span>
-              <span
-                v-else
-                class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2.5 py-0.5 text-[10.5px]"
-              >
+              <span class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2.5 py-0.5 text-[10.5px]">
                 我的航班
               </span>
             </div>
@@ -1853,9 +1839,12 @@ function handleSelectHandDrawnStop(index: number) {
             :flight="state.flight"
             :start-date="state.startDate"
             :days-count="state.days.length"
-            :show-sample-badge="true"
+            :show-sample-badge="false"
           />
         </div>
+        <p v-else class="text-xs text-[#7B91A1]">
+          尚未填寫去回程班機；在下方「機票」卡片填入航班後，會自動產生登機證並換算時差。
+        </p>
 
         <!-- 行前三大項目（機票 · 住宿 · 租車）：展開抽屜後即可編輯 -->
         <div
