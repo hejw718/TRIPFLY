@@ -2340,7 +2340,18 @@ function handleSelectHandDrawnStop(index: number) {
             >
               順路評分
             </p>
-            <p class="mt-1 flex items-baseline gap-2 flex-wrap">
+            <p
+              v-if="currentDayPlaces.length < 2"
+              class="mt-1 flex items-baseline gap-2 flex-wrap"
+            >
+              <span class="font-mono-num text-2xl sm:text-[26px] font-semibold leading-none text-[#8FA4B3]">
+                —
+              </span>
+              <span class="text-xs text-[#7B91A1]">
+                {{ currentDayPlaces.length === 0 ? "加入景點後計算" : "再加 1 站計算" }}
+              </span>
+            </p>
+            <p v-else class="mt-1 flex items-baseline gap-2 flex-wrap">
               <span
                 class="font-mono-num text-2xl sm:text-[26px] font-semibold leading-none"
                 :class="{
@@ -2363,6 +2374,13 @@ function handleSelectHandDrawnStop(index: number) {
               移動總計
             </p>
             <p
+              v-if="currentDayPlaces.length < 2"
+              class="font-mono-num text-base sm:text-lg font-semibold text-[#8FA4B3] mt-1 leading-tight"
+            >
+              —
+            </p>
+            <p
+              v-else
               class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
               {{ efficiency.totalKm }} km
@@ -2378,6 +2396,13 @@ function handleSelectHandDrawnStop(index: number) {
               預估停留
             </p>
             <p
+              v-if="currentDayPlaces.length === 0"
+              class="font-mono-num text-base sm:text-lg font-semibold text-[#8FA4B3] mt-1 leading-tight"
+            >
+              —
+            </p>
+            <p
+              v-else
               class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
               {{ dayTimeSummary.stayHours }} 小時
