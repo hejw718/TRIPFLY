@@ -45,7 +45,10 @@ const router = useRouter();
 const { trackEvent } = useAnalytics();
 
 const plannerId = computed(() => String(route.params.id || "new"));
-const isReadonly = computed(() => route.query.readonly === "1");
+const isCloudReadonly = ref(false);
+const isReadonly = computed(
+  () => route.query.readonly === "1" || isCloudReadonly.value,
+);
 
 useSeoMeta({
   title: "我的行程",
@@ -446,8 +449,8 @@ onMounted(async () => {
     }
   }
 
-  // 若透過共編連結或既有雲端短碼進入，優先載入雲端最新版
-  if (plannerId.value !== "new" && !route.query.data && activeKey) {
+  // 只要是雲端短碼（非 new），不管有沒有帶 #key= 都先嘗試載入雲端行程，避免換裝置或分享網址列時看到空白頁
+  if (plannerId.value !== "new" && !route.query.data) {
     try {
       const res = await $fetch<{
         id: string;
@@ -459,15 +462,21 @@ onMounted(async () => {
         skipNextCloudSync = true;
         state.value = res.plan;
         cloudTripId.value = res.id;
-        cloudEditKey.value = activeKey;
         cloudVersion.value = res.version;
         cloudStorageMode.value = res.storageMode;
-        cloudSyncStatus.value = "synced";
-        try {
-          localStorage.setItem(`tripfly_edit_key_${res.id}`, activeKey);
-          localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(res.plan));
-        } catch {
-          // 忽略本機儲存限制
+        if (activeKey) {
+          cloudEditKey.value = activeKey;
+          cloudSyncStatus.value = "synced";
+          isCloudReadonly.value = false;
+          try {
+            localStorage.setItem(`tripfly_edit_key_${res.id}`, activeKey);
+            localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(res.plan));
+          } catch {
+            // 忽略本機儲存限制
+          }
+        } else {
+          // 沒帶共編金鑰時一樣完整載入，但切換為唯讀模式（可一鍵開出門手冊或複製自己改）
+          isCloudReadonly.value = true;
         }
         return;
       }
