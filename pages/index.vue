@@ -369,71 +369,131 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
   }
   return names
 }
+
+// 各城市精選旅遊氛圍封面圖（Unsplash 高畫質實景）
+const CITY_COVER_IMAGES: Record<CityId, string> = {
+  tokyo: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=80',
+  kansai: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80',
+  busan: 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=900&q=80',
+  seoul: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=900&q=80',
+  okinawa: 'https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=900&q=80',
+  shikoku: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=900&q=80'
+}
+
+function getCityCover(cityId: CityId): string {
+  return CITY_COVER_IMAGES[cityId] || CITY_COVER_IMAGES.tokyo
+}
 </script>
 
 <template>
-  <div>
-    <!-- 上半部：編輯部開頭 ＋ 單一主線四步驟引導排程器 -->
-    <section class="border-b border-[#E7E2D9]">
-      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-        <div class="lg:col-span-5 space-y-6 pt-2">
-          <p class="font-mono-num text-[11px] uppercase tracking-[0.2em] text-[#1E4D40] font-semibold">
-            ITINERARY ARCHIVE &amp; ROUTE PLANNER
-          </p>
-          <h1 class="font-editorial text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#1C1917] leading-[1.24] tracking-tight">
-            把想去的景點，<br />
-            排成一條不繞路的動線。
+  <div class="bg-[#F7F8FA] min-h-screen pb-20">
+    <!-- ==================== HERO ＋ 現代清爽四步驟排程精靈 ==================== -->
+    <section class="relative overflow-hidden bg-white border-b border-zinc-200/70">
+      <!-- 極淡柔光氛圍背景，不搶視覺焦點 -->
+      <div
+        class="pointer-events-none absolute -top-32 right-0 h-[420px] w-[520px] rounded-full bg-rose-100/50 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        class="pointer-events-none absolute -bottom-24 -left-24 h-[360px] w-[420px] rounded-full bg-teal-50/70 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <div class="relative max-w-6xl mx-auto px-5 sm:px-8 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <!-- 左欄：清爽大標題 ＋ 實景旅遊氛圍拼貼 -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3.5 py-1.5 text-xs text-zinc-700">
+            <span class="h-2 w-2 rounded-full bg-[#E85D4A]" />
+            <span class="font-mono-num text-[11px] tracking-wider uppercase font-medium text-zinc-600">
+              TRIPFLY PLANNER
+            </span>
+            <span class="text-zinc-300">|</span>
+            <span>免登入免費排行程</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-[42px] text-zinc-900 leading-[1.24] tracking-tight">
+            把想去的風景，<br />
+            排成一趟<span class="text-[#E85D4A]">不趕路</span>的旅行。
           </h1>
-          <p class="text-sm sm:text-[15px] text-[#57534E] leading-relaxed">
-            四個步驟整合家族成員、出發月份、城市天數、班機時間與當季玩法，系統先替你推薦最省力的組合，你也能隨時覆寫微調。
+
+          <p class="text-sm sm:text-[15px] text-zinc-500 leading-relaxed">
+            選好同行旅伴、出發日期與想玩的類型，幾秒鐘自動整理出順路動線與交通時間，還能一鍵輸出成日系繪本手冊或 Excel 行程表。
           </p>
 
-          <div class="pt-2 flex flex-wrap items-center gap-6 border-t border-[#E7E2D9] text-xs">
+          <!-- 精選目的地實景小拼貼（建立強烈旅遊氛圍） -->
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <button
+              v-for="spot in [
+                { cityId: 'kansai' as CityId, label: '京都・大阪', tag: '關西' },
+                { cityId: 'busan' as CityId, label: '釜山海景', tag: '韓國' },
+                { cityId: 'tokyo' as CityId, label: '東京慢遊', tag: '關東' }
+              ]"
+              :key="spot.cityId"
+              type="button"
+              class="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-100 text-left shadow-sm"
+              @click="selectCityManually(spot.cityId); currentStep = 2"
+            >
+              <img
+                :src="getCityCover(spot.cityId)"
+                :alt="spot.label"
+                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                loading="lazy"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+              <div class="absolute bottom-2 left-2.5 right-2">
+                <p class="text-[10px] text-white/80">{{ spot.tag }}</p>
+                <p class="text-xs text-white font-medium truncate">{{ spot.label }}</p>
+              </div>
+            </button>
+          </div>
+
+          <div class="pt-1 flex flex-wrap items-center gap-4 text-xs">
             <NuxtLink
               to="/planner/new"
-              class="font-semibold text-[#1C1917] hover:text-[#1E4D40] underline underline-offset-4"
+              class="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200/80 text-zinc-800 px-4 py-2 transition-colors"
             >
-              直接開啟空白排程表 →
+              <span>從空白行程開始</span>
+              <span aria-hidden="true">→</span>
             </NuxtLink>
             <NuxtLink
               to="/guides/osaka-kyoto"
-              class="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4"
+              class="text-zinc-500 hover:text-zinc-900 underline underline-offset-4 transition-colors"
             >
               機場交通與票券試算
             </NuxtLink>
           </div>
         </div>
 
-        <!-- 右側：步驟式排程精靈 -->
+        <!-- 右欄：懸浮大圓角四步驟排程精靈 -->
         <div class="lg:col-span-7">
-          <div class="paper-panel p-6 sm:p-7 space-y-6">
-            <!-- 頂部四步驟進度列 -->
-            <div class="flex items-center justify-between gap-2 sm:gap-4 border-b border-[#E7E2D9] pb-4 overflow-x-auto">
+          <div class="rounded-[28px] bg-white border border-zinc-200/80 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.14)] p-6 sm:p-8 space-y-6">
+            <!-- 膠囊式四步驟進度列 -->
+            <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1">
               <button
                 v-for="item in wizardSteps"
                 :key="item.step"
                 type="button"
-                class="flex items-center gap-1.5 text-xs whitespace-nowrap transition-colors"
+                class="flex items-center gap-2 rounded-full px-3 py-1.5 text-xs whitespace-nowrap transition-all"
                 :class="
                   currentStep === item.step
-                    ? 'text-[#1C1917] font-semibold'
+                    ? 'bg-zinc-900 text-white shadow-sm'
                     : currentStep > item.step
-                      ? 'text-[#1E4D40]'
-                      : 'text-[#A8A29E] hover:text-[#57534E]'
+                      ? 'bg-teal-50 text-teal-800 hover:bg-teal-100/70'
+                      : 'bg-zinc-100/80 text-zinc-400 hover:text-zinc-700'
                 "
                 @click="currentStep = item.step"
               >
                 <span
-                  class="font-mono-num inline-flex h-5 w-5 items-center justify-center text-[10px] border"
+                  class="font-mono-num inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px]"
                   :class="
                     currentStep === item.step
-                      ? 'bg-[#1C1917] text-[#FAF8F5] border-[#1C1917]'
+                      ? 'bg-white/20 text-white'
                       : currentStep > item.step
-                        ? 'bg-[#F4F8F6] text-[#1E4D40] border-[#1E4D40]/40'
-                        : 'bg-white text-[#A8A29E] border-[#E7E2D9]'
+                        ? 'bg-teal-600 text-white'
+                        : 'bg-white text-zinc-400'
                   "
                 >
-                  {{ item.step }}
+                  {{ currentStep > item.step ? '✓' : item.step }}
                 </span>
                 <span>{{ item.label }}</span>
               </button>
@@ -445,44 +505,44 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               <div v-if="currentStep === 1" class="space-y-5">
                 <div class="flex items-baseline justify-between gap-2">
                   <div>
-                    <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#1E4D40] font-semibold">
+                    <p class="font-mono-num text-[11px] uppercase tracking-wider text-[#E85D4A]">
                       STEP 01 / 04
                     </p>
-                    <h2 class="font-editorial text-lg font-bold text-[#1C1917] mt-0.5">
-                      這趟有誰同行？預計何時出發？
+                    <h2 class="text-xl text-zinc-900 mt-0.5">
+                      這趟有誰同行？預計什麼時候出發？
                     </h2>
                   </div>
-                  <span class="font-mono-num text-xs font-semibold text-[#1E4D40]">
+                  <span class="font-mono-num rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-700">
                     共 {{ familyRec.totalMembers }} 人
                   </span>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
                     v-for="row in familyRows"
                     :key="row.key"
-                    class="border border-[#E7E2D9] bg-[#FAF8F5] px-3 py-2.5 flex items-center justify-between gap-2"
+                    class="rounded-2xl border border-zinc-200/80 bg-[#F9FAFB] px-4 py-3 flex items-center justify-between gap-2 transition-colors hover:border-zinc-300"
                   >
                     <div>
-                      <p class="text-xs font-semibold text-[#1C1917]">{{ row.label }}</p>
-                      <p class="font-mono-num text-[10px] text-[#78716C]">{{ row.ageHint }}</p>
+                      <p class="text-sm text-zinc-900">{{ row.label }}</p>
+                      <p class="font-mono-num text-[11px] text-zinc-400">{{ row.ageHint }}</p>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-2">
                       <button
                         type="button"
-                        class="w-6 h-6 border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-xs font-mono-num text-[#1C1917] disabled:opacity-30"
+                        class="w-7 h-7 rounded-full border border-zinc-200 bg-white hover:border-zinc-900 text-sm font-mono-num text-zinc-700 disabled:opacity-30 transition-colors"
                         :disabled="familyMembers[row.key] === 0 || familyRec.totalMembers <= 1"
                         :aria-label="`減少${row.label}人數`"
                         @click="adjustMember(row.key, -1)"
                       >
-                        -
+                        −
                       </button>
-                      <span class="font-mono-num w-5 text-center text-xs font-semibold text-[#1C1917]">
+                      <span class="font-mono-num w-5 text-center text-sm text-zinc-900">
                         {{ familyMembers[row.key] }}
                       </span>
                       <button
                         type="button"
-                        class="w-6 h-6 border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-xs font-mono-num text-[#1C1917]"
+                        class="w-7 h-7 rounded-full border border-zinc-200 bg-white hover:border-zinc-900 text-sm font-mono-num text-zinc-700 transition-colors"
                         :aria-label="`增加${row.label}人數`"
                         @click="adjustMember(row.key, 1)"
                       >
@@ -492,12 +552,12 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                   </div>
                 </div>
 
-                <div>
-                  <div class="flex items-baseline justify-between mb-2">
-                    <label for="step1-start-date" class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#78716C]">
+                <div class="rounded-2xl border border-zinc-200/80 bg-[#F9FAFB] p-4 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label for="step1-start-date" class="text-xs text-zinc-600">
                       預計出發日期（自動對應賞櫻、賞楓、溫泉等季節）
                     </label>
-                    <span class="font-mono-num text-[11px] font-semibold text-[#1E4D40]">
+                    <span class="font-mono-num rounded-full bg-white border border-zinc-200 px-2.5 py-0.5 text-[11px] text-teal-700">
                       {{ travelMonth }} 月出發
                     </span>
                   </div>
@@ -505,22 +565,22 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                     id="step1-start-date"
                     v-model="startDate"
                     type="date"
-                    class="w-full border border-[#D6D0C4] bg-white px-3.5 py-2.5 font-mono-num text-sm text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                    class="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 font-mono-num text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
                   />
                 </div>
 
-                <!-- 即時家族建議小提示 -->
-                <div class="border border-[#E7E2D9] border-l-[3px] border-l-[#1E4D40] bg-[#FAF8F5] px-4 py-3 text-xs text-[#44403C] space-y-1">
-                  <p class="font-mono-num text-[11px] font-semibold text-[#1E4D40]">
-                    系統建議：{{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天 · 每日上限 {{ familyRec.maxStopsPerDay }} 站（{{ familyRec.paceLabel }}）
+                <!-- 柔和家族節奏建議 -->
+                <div class="rounded-2xl bg-teal-50/70 border border-teal-200/60 px-4 py-3 text-xs text-teal-950 space-y-1">
+                  <p class="font-mono-num text-[11px] text-teal-800">
+                    推薦節奏 · {{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天 · 每日上限 {{ familyRec.maxStopsPerDay }} 站（{{ familyRec.paceLabel }}）
                   </p>
-                  <p>{{ familyRec.summaryReason }}</p>
+                  <p class="text-teal-900/80 leading-relaxed">{{ familyRec.summaryReason }}</p>
                 </div>
 
-                <div class="flex justify-end">
+                <div class="flex justify-end pt-1">
                   <button
                     type="button"
-                    class="bg-[#1C1917] hover:bg-[#1E4D40] text-[#FAF8F5] text-xs sm:text-sm font-medium px-6 py-3 transition-colors"
+                    class="rounded-full bg-zinc-900 hover:bg-[#E85D4A] text-white text-sm px-7 py-3 transition-colors shadow-sm"
                     @click="currentStep = 2"
                   >
                     下一步：選擇城市與天數 →
@@ -531,60 +591,72 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               <!-- STEP 2：城市、天數與選填已知班機 -->
               <div v-else-if="currentStep === 2" class="space-y-5">
                 <div>
-                  <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#1E4D40] font-semibold">
+                  <p class="font-mono-num text-[11px] uppercase tracking-wider text-[#E85D4A]">
                     STEP 02 / 04
                   </p>
-                  <h2 class="font-editorial text-lg font-bold text-[#1C1917] mt-0.5">
-                    確認目的地與天數（已依家族先預設推薦）
+                  <h2 class="text-xl text-zinc-900 mt-0.5">
+                    想去哪座城市？打算玩幾天？
                   </h2>
                 </div>
 
+                <!-- 帶封面氛圍的城市卡片 -->
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   <button
                     v-for="city in cityOptions"
                     :key="city.id"
                     type="button"
-                    class="text-left border p-3 transition-colors relative"
+                    class="group text-left rounded-2xl border overflow-hidden transition-all"
                     :class="
                       selectedCity === city.id
-                        ? 'border-[#1E4D40] bg-[#F4F8F6]'
-                        : 'border-[#E7E2D9] bg-white hover:border-[#C5BEB2]'
+                        ? 'border-zinc-900 ring-2 ring-zinc-900/15 bg-zinc-50'
+                        : 'border-zinc-200/80 bg-white hover:border-zinc-400'
                     "
                     @click="selectCityManually(city.id)"
                   >
-                    <div class="flex items-center justify-between gap-1">
-                      <span class="font-mono-num text-[10px] tracking-widest text-[#78716C]">{{ city.code }}</span>
+                    <div class="relative h-16 w-full overflow-hidden bg-zinc-100">
+                      <img
+                        :src="getCityCover(city.id)"
+                        :alt="city.label"
+                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div class="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
+                      <span class="font-mono-num absolute top-1.5 left-2 rounded-full bg-black/45 backdrop-blur-sm px-2 py-0.5 text-[9px] tracking-widest text-white">
+                        {{ city.code }}
+                      </span>
                       <span
                         v-if="familyRec.recommendedCityId === city.id"
-                        class="font-mono-num text-[10px] text-[#B84A27] font-semibold"
+                        class="absolute top-1.5 right-2 rounded-full bg-[#E85D4A] px-2 py-0.5 text-[9px] text-white"
                       >
                         家族推薦
                       </span>
                     </div>
-                    <p class="text-xs font-semibold text-[#1C1917] mt-0.5">{{ city.label }}</p>
-                    <p class="text-[11px] text-[#78716C] mt-1 leading-snug">{{ city.hint }}</p>
+                    <div class="p-2.5">
+                      <p class="text-xs text-zinc-900">{{ city.label }}</p>
+                      <p class="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">{{ city.hint }}</p>
+                    </div>
                   </button>
                 </div>
 
                 <div>
                   <div class="flex items-baseline justify-between mb-2">
-                    <label class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#78716C]">
+                    <label class="text-xs text-zinc-600">
                       旅遊天數（建議 {{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天）
                     </label>
-                    <span class="font-mono-num text-xs font-semibold text-[#1E4D40]">
+                    <span class="font-mono-num text-xs text-[#E85D4A]">
                       {{ selectedDays }} DAYS
                     </span>
                   </div>
-                  <div class="grid grid-cols-5 border border-[#E7E2D9] divide-x divide-[#E7E2D9]">
+                  <div class="grid grid-cols-5 gap-2">
                     <button
                       v-for="d in [1, 2, 3, 4, 5]"
                       :key="d"
                       type="button"
-                      class="py-2.5 font-mono-num text-xs font-semibold transition-colors"
+                      class="rounded-full py-2 font-mono-num text-xs transition-all border"
                       :class="
                         selectedDays === d
-                          ? 'bg-[#1C1917] text-[#FAF8F5]'
-                          : 'bg-white text-[#57534E] hover:bg-[#FAF8F5]'
+                          ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm'
+                          : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400'
                       "
                       @click="selectDaysManually(d)"
                     >
@@ -593,16 +665,16 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                   </div>
                 </div>
 
-                <!-- 選填：已訂好的下榻飯店（自動設為每日出發與回房據點） -->
-                <div class="border border-[#E7E2D9] bg-[#FAF8F5] px-3.5 py-3 space-y-2">
+                <!-- 選填：已訂好的下榻飯店 -->
+                <div class="rounded-2xl border border-zinc-200/80 bg-[#F9FAFB] px-4 py-3 space-y-2">
                   <div class="flex items-center justify-between gap-2">
-                    <label class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#57534E] font-semibold">
+                    <label class="text-xs text-zinc-600">
                       下榻飯店／住宿區域（選填）
                     </label>
                     <button
                       v-if="selectedHotel"
                       type="button"
-                      class="text-[11px] text-[#78716C] hover:text-[#B84A27] underline underline-offset-4"
+                      class="text-[11px] text-zinc-400 hover:text-[#E85D4A] underline underline-offset-4"
                       @click="selectedHotel = null"
                     >
                       清除飯店
@@ -611,11 +683,11 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
 
                   <div
                     v-if="selectedHotel"
-                    class="bg-[#F4F8F6] border border-[#1E4D40]/35 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                    class="rounded-xl bg-teal-50 border border-teal-200/70 px-3 py-2 flex items-center justify-between gap-2 text-xs"
                   >
                     <div class="min-w-0">
-                      <p class="font-semibold text-[#1E4D40] truncate">{{ selectedHotel.name }}</p>
-                      <p class="text-[11px] text-[#57534E]">將自動設為 Day 1 入住點與後續每日出發據點</p>
+                      <p class="text-teal-900 truncate">{{ selectedHotel.name }}</p>
+                      <p class="text-[11px] text-teal-700/80">將自動設為 Day 1 入住點與後續每日出發據點</p>
                     </div>
                   </div>
 
@@ -623,36 +695,36 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                     v-else
                     :city-id="selectedCity"
                     :city-label="selectedCityMeta.shortName"
-                    :placeholder="`搜尋${selectedCityMeta.shortName}飯店名稱或貼上飯店地址（未訂可留空）...`"
+                    :placeholder="`搜尋${selectedCityMeta.shortName}飯店名稱或貼上地址（未訂可留空）...`"
                     @select="handleSelectHotel"
                   />
                 </div>
 
                 <!-- 選填已知班機時間 -->
-                <div class="border border-[#E7E2D9] bg-[#FAF8F5] px-3.5 py-3 space-y-2.5">
+                <div class="rounded-2xl border border-zinc-200/80 bg-[#F9FAFB] px-4 py-3 space-y-2.5">
                   <label class="flex items-center justify-between gap-2 cursor-pointer text-xs">
-                    <span class="font-medium text-[#1C1917]">我有已知班機時間（自動鎖定首尾日機場與報到緩衝）</span>
+                    <span class="text-zinc-700">已有班機時間（自動鎖定首尾日機場與報到緩衝）</span>
                     <input
                       v-model="hasKnownFlight"
                       type="checkbox"
-                      class="accent-[#1E4D40] h-4 w-4"
+                      class="accent-zinc-900 h-4 w-4 rounded"
                     />
                   </label>
                   <div v-if="hasKnownFlight" class="grid grid-cols-2 gap-3 pt-1">
                     <div>
-                      <label class="block font-mono-num text-[10px] text-[#78716C] mb-1">去程落地時間</label>
+                      <label class="block text-[11px] text-zinc-500 mb-1">去程落地時間</label>
                       <input
                         v-model="flightArrivalTime"
                         type="time"
-                        class="w-full border border-[#D6D0C4] bg-white px-2.5 py-1.5 font-mono-num text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                        class="w-full rounded-xl border border-zinc-200 bg-white px-3 py-1.5 font-mono-num text-xs text-zinc-900 focus:border-zinc-900 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label class="block font-mono-num text-[10px] text-[#78716C] mb-1">回程起飛時間</label>
+                      <label class="block text-[11px] text-zinc-500 mb-1">回程起飛時間</label>
                       <input
                         v-model="flightDepartureTime"
                         type="time"
-                        class="w-full border border-[#D6D0C4] bg-white px-2.5 py-1.5 font-mono-num text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                        class="w-full rounded-xl border border-zinc-200 bg-white px-3 py-1.5 font-mono-num text-xs text-zinc-900 focus:border-zinc-900 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -661,17 +733,17 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 <div class="flex items-center justify-between pt-1">
                   <button
                     type="button"
-                    class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] text-xs px-4 py-2.5 transition-colors"
+                    class="rounded-full border border-zinc-200 bg-white hover:border-zinc-900 text-zinc-600 text-xs px-5 py-2.5 transition-colors"
                     @click="currentStep = 1"
                   >
                     ← 上一步
                   </button>
                   <button
                     type="button"
-                    class="bg-[#1C1917] hover:bg-[#1E4D40] text-[#FAF8F5] text-xs sm:text-sm font-medium px-6 py-3 transition-colors"
+                    class="rounded-full bg-zinc-900 hover:bg-[#E85D4A] text-white text-sm px-7 py-3 transition-colors shadow-sm"
                     @click="currentStep = 3"
                   >
-                    下一步：勾選想玩的類型 →
+                    下一步：挑想玩的類型 →
                   </button>
                 </div>
               </div>
@@ -679,38 +751,44 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               <!-- STEP 3：依城市與月份動態呈現多選玩法 -->
               <div v-else-if="currentStep === 3" class="space-y-5">
                 <div>
-                  <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#1E4D40] font-semibold">
+                  <p class="font-mono-num text-[11px] uppercase tracking-wider text-[#E85D4A]">
                     STEP 03 / 04 · {{ travelMonth }} 月 · {{ selectedCityMeta.shortName }}
                   </p>
-                  <h2 class="font-editorial text-lg font-bold text-[#1C1917] mt-0.5">
-                    勾選這趟最想安排的玩法（可複選）
+                  <h2 class="text-xl text-zinc-900 mt-0.5">
+                    這趟最想怎麼玩？（可複選）
                   </h2>
-                  <p class="text-xs text-[#78716C] mt-1">
-                    選項已依「{{ selectedCityMeta.shortName }}」與「{{ travelMonth }} 月」自動篩選當季與在地特色。
+                  <p class="text-xs text-zinc-500 mt-1">
+                    已依「{{ selectedCityMeta.shortName }}」與「{{ travelMonth }} 月」自動挑選當季亮點。
                   </p>
                 </div>
 
-                <div class="flex flex-wrap gap-2.5">
+                <div class="flex flex-wrap gap-2">
                   <label
                     v-for="tag in cityAvailableTags"
                     :key="`wiz-tag-${tag.id}`"
-                    class="inline-flex items-center gap-2 border px-3 py-2 text-xs cursor-pointer transition-colors select-none"
+                    class="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs cursor-pointer transition-all select-none"
                     :class="
                       selectedInterestIds.includes(tag.id)
-                        ? 'border-[#1E4D40] bg-[#F4F8F6] text-[#1E4D40] font-semibold'
-                        : 'border-[#E7E2D9] bg-white text-[#57534E] hover:border-[#1C1917]'
+                        ? 'border-zinc-900 bg-zinc-900 text-white shadow-sm'
+                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400'
                     "
                   >
                     <input
                       type="checkbox"
                       :checked="selectedInterestIds.includes(tag.id)"
-                      class="accent-[#1E4D40] h-3.5 w-3.5"
+                      class="sr-only"
                       @change="toggleInterestTag(tag.id)"
                     />
+                    <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>
                     <span>{{ tag.label }}</span>
                     <span
                       v-if="tag.seasonalBadge"
-                      class="font-mono-num text-[10px] text-[#B84A27]"
+                      class="rounded-full px-1.5 py-0.5 text-[10px]"
+                      :class="
+                        selectedInterestIds.includes(tag.id)
+                          ? 'bg-white/20 text-white'
+                          : 'bg-rose-50 text-[#E85D4A]'
+                      "
                     >
                       {{ tag.seasonalBadge }}
                     </span>
@@ -718,16 +796,16 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 </div>
 
                 <!-- 選填：Google Maps 風格必去口袋景點搜尋與多選清單 -->
-                <div class="border border-[#E7E2D9] bg-[#FAF8F5] p-3.5 space-y-2.5">
+                <div class="rounded-2xl border border-zinc-200/80 bg-[#F9FAFB] p-4 space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
-                    <label class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#57534E] font-semibold">
+                    <label class="text-xs text-zinc-600">
                       已有必去口袋名單？搜尋並點選加入（選填）
                     </label>
                     <span
                       v-if="selectedWishlist.length > 0"
-                      class="font-mono-num text-[10px] text-[#1E4D40] font-semibold"
+                      class="font-mono-num rounded-full bg-teal-50 text-teal-700 px-2.5 py-0.5 text-[11px]"
                     >
-                      已鎖定 {{ selectedWishlist.length }} 處必去
+                      已鎖定 {{ selectedWishlist.length }} 處
                     </span>
                   </div>
 
@@ -735,24 +813,20 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                     :city-id="selectedCity"
                     :city-label="selectedCityMeta.shortName"
                     :exclude-ids="selectedWishlist.map((item) => item.place.id)"
-                    :placeholder="`輸入${selectedCityMeta.shortName}景點、地標或餐廳，從下拉選單點選加入...`"
+                    :placeholder="`輸入${selectedCityMeta.shortName}景點、地標或餐廳，點選加入...`"
                     @select="addWishlistPlace"
                   />
 
-                  <!-- 已鎖定的必去景點標籤列 -->
                   <div v-if="selectedWishlist.length > 0" class="flex flex-wrap gap-1.5 pt-1">
                     <span
                       v-for="item in selectedWishlist"
                       :key="`wish-sel-${item.place.id}`"
-                      class="inline-flex items-center gap-1.5 bg-[#F4F8F6] border border-[#1E4D40]/40 px-2.5 py-1 text-[11px] text-[#1E4D40] font-medium"
+                      class="inline-flex items-center gap-1.5 rounded-full bg-white border border-teal-300/70 px-3 py-1 text-[11px] text-teal-800 shadow-xs"
                     >
                       <span>{{ item.place.name.replace(/（.*?）/g, '') }}</span>
-                      <span class="font-mono-num text-[9px] opacity-75">
-                        {{ item.isCustom ? '地圖定位' : '精選' }}
-                      </span>
                       <button
                         type="button"
-                        class="text-[#78716C] hover:text-[#B84A27] pl-0.5"
+                        class="text-zinc-400 hover:text-[#E85D4A] pl-0.5"
                         aria-label="移除此必去景點"
                         @click="removeWishlistPlace(item.place.id)"
                       >
@@ -765,17 +839,17 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 <div class="flex items-center justify-between pt-2">
                   <button
                     type="button"
-                    class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] text-xs px-4 py-2.5 transition-colors"
+                    class="rounded-full border border-zinc-200 bg-white hover:border-zinc-900 text-zinc-600 text-xs px-5 py-2.5 transition-colors"
                     @click="currentStep = 2"
                   >
                     ← 上一步
                   </button>
                   <button
                     type="button"
-                    class="bg-[#1C1917] hover:bg-[#1E4D40] text-[#FAF8F5] text-xs sm:text-sm font-medium px-6 py-3 transition-colors"
+                    class="rounded-full bg-zinc-900 hover:bg-[#E85D4A] text-white text-sm px-7 py-3 transition-colors shadow-sm"
                     @click="currentStep = 4"
                   >
-                    下一步：預覽條件並產生 →
+                    下一步：確認並產生 →
                   </button>
                 </div>
               </div>
@@ -783,54 +857,54 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               <!-- STEP 4：條件總覽與一鍵產生 -->
               <div v-else class="space-y-5">
                 <div>
-                  <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#1E4D40] font-semibold">
-                    STEP 04 / 04 · READY TO GENERATE
+                  <p class="font-mono-num text-[11px] uppercase tracking-wider text-[#E85D4A]">
+                    STEP 04 / 04 · READY
                   </p>
-                  <h2 class="font-editorial text-lg font-bold text-[#1C1917] mt-0.5">
-                    確認條件，一鍵產生順路排程表
+                  <h2 class="text-xl text-zinc-900 mt-0.5">
+                    確認條件，立即幫你排好順路行程
                   </h2>
                 </div>
 
-                <dl class="border border-[#E7E2D9] bg-[#FAF8F5] divide-y divide-[#E7E2D9] text-xs">
+                <dl class="rounded-2xl border border-zinc-200/80 bg-[#F9FAFB] divide-y divide-zinc-200/70 text-xs">
                   <div class="px-4 py-3 flex justify-between gap-4">
-                    <dt class="text-[#78716C] shrink-0">同行成員</dt>
-                    <dd class="font-semibold text-[#1C1917] text-right">
+                    <dt class="text-zinc-500 shrink-0">同行成員</dt>
+                    <dd class="text-zinc-900 text-right">
                       {{ memberSummaryText }}（共 {{ familyRec.totalMembers }} 人）
                     </dd>
                   </div>
                   <div class="px-4 py-3 flex justify-between gap-4">
-                    <dt class="text-[#78716C] shrink-0">出發與返程日期</dt>
-                    <dd class="font-mono-num font-semibold text-[#1C1917] text-right">
+                    <dt class="text-zinc-500 shrink-0">出發與返程日期</dt>
+                    <dd class="font-mono-num text-zinc-900 text-right">
                       {{ startDate }} → {{ endDateLabel }}（{{ selectedDays }} 天）
                     </dd>
                   </div>
                   <div class="px-4 py-3 flex justify-between gap-4">
-                    <dt class="text-[#78716C] shrink-0">目的地與節奏</dt>
-                    <dd class="font-semibold text-[#1C1917] text-right">
+                    <dt class="text-zinc-500 shrink-0">目的地與節奏</dt>
+                    <dd class="text-zinc-900 text-right">
                       {{ selectedCityMeta.label }} · 每日上限 {{ familyRec.maxStopsPerDay }} 站
                     </dd>
                   </div>
                   <div class="px-4 py-3 flex justify-between gap-4">
-                    <dt class="text-[#78716C] shrink-0">勾選玩法</dt>
-                    <dd class="font-semibold text-[#1E4D40] text-right">
+                    <dt class="text-zinc-500 shrink-0">勾選玩法</dt>
+                    <dd class="text-teal-700 text-right">
                       {{ selectedInterestLabels.length ? selectedInterestLabels.join('、') : '均衡體驗（未限定）' }}
                     </dd>
                   </div>
                   <div v-if="matchedWishlistPlaces.length > 0" class="px-4 py-3 flex justify-between gap-4">
-                    <dt class="text-[#78716C] shrink-0">鎖定必去景點</dt>
-                    <dd class="font-semibold text-[#B84A27] text-right">
+                    <dt class="text-zinc-500 shrink-0">鎖定必去景點</dt>
+                    <dd class="text-[#E85D4A] text-right">
                       {{ matchedWishlistPlaces.map((p) => p.name.replace(/（.*?）/g, '')).join('、') }}
                     </dd>
                   </div>
                   <div v-if="selectedHotel" class="px-4 py-3 flex justify-between gap-4">
-                    <dt class="text-[#78716C] shrink-0">下榻住宿</dt>
-                    <dd class="font-semibold text-[#1E4D40] text-right">
+                    <dt class="text-zinc-500 shrink-0">下榻住宿</dt>
+                    <dd class="text-teal-700 text-right">
                       {{ selectedHotel.name }}
                     </dd>
                   </div>
                   <div class="px-4 py-3 flex justify-between gap-4">
-                    <dt class="text-[#78716C] shrink-0">班機與進出</dt>
-                    <dd class="font-mono-num text-[#1C1917] text-right">
+                    <dt class="text-zinc-500 shrink-0">班機與進出</dt>
+                    <dd class="font-mono-num text-zinc-900 text-right">
                       {{
                         hasKnownFlight
                           ? `去程 ${flightArrivalTime} 落地 / 回程 ${flightDepartureTime} 起飛`
@@ -838,16 +912,12 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                       }}
                     </dd>
                   </div>
-                  <div class="px-4 py-3 space-y-1">
-                    <dt class="text-[#78716C]">交通建議</dt>
-                    <dd class="text-[#44403C] leading-relaxed">{{ familyRec.transportAdvice }}</dd>
-                  </div>
                 </dl>
 
                 <div class="flex items-center justify-between gap-3 pt-1">
                   <button
                     type="button"
-                    class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] text-xs px-4 py-3 transition-colors"
+                    class="rounded-full border border-zinc-200 bg-white hover:border-zinc-900 text-zinc-600 text-xs px-5 py-3 transition-colors"
                     @click="currentStep = 3"
                   >
                     ← 返回調整
@@ -855,13 +925,13 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                   <button
                     type="button"
                     :disabled="generatingTrip"
-                    class="flex-1 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-sm font-medium py-3.5 transition-colors disabled:opacity-60"
+                    class="flex-1 rounded-full bg-[#E85D4A] hover:bg-[#D64B38] text-white text-sm py-3.5 transition-all shadow-md shadow-rose-500/20 disabled:opacity-60"
                     @click="handleWizardGenerate"
                   >
                     {{
                       generatingTrip
-                        ? '正在定位景點座標並規劃順路動線...'
-                        : `產生 ${selectedCityMeta.shortName} ${selectedDays} 日順路排程表 →`
+                        ? '正在規劃順路動線...'
+                        : `產生 ${selectedCityMeta.shortName} ${selectedDays} 日順路行程 →`
                     }}
                   </button>
                 </div>
@@ -872,28 +942,28 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
       </div>
     </section>
 
-    <!-- 下半部：精選公開行程誌（站方精選 ＋ 旅人公開分享） -->
+    <!-- ==================== 實戰公開行程誌（大圖封面柔圓角卡片） ==================== -->
     <section class="max-w-6xl mx-auto px-5 sm:px-8 pt-14">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E7E2D9]">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
-          <p class="font-mono-num text-[11px] uppercase tracking-[0.18em] text-[#78716C]">
+          <p class="font-mono-num text-[11px] uppercase tracking-[0.18em] text-[#E85D4A]">
             FEATURED ITINERARIES
           </p>
-          <h2 class="font-editorial text-2xl font-bold text-[#1C1917] mt-1">
+          <h2 class="text-2xl sm:text-3xl text-zinc-900 mt-1">
             實戰公開行程誌
           </h2>
         </div>
 
-        <div class="flex items-center gap-4 text-xs flex-wrap">
+        <div class="flex items-center gap-2 text-xs flex-wrap">
           <button
             v-for="tab in (['all', 'community', '韓國', '日本'] as const)"
             :key="tab"
             type="button"
-            class="pb-1 border-b-2 transition-colors"
+            class="rounded-full px-4 py-2 transition-all border"
             :class="
               activeFilter === tab
-                ? 'border-[#1C1917] text-[#1C1917] font-semibold'
-                : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+                ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm'
+                : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400'
             "
             @click="activeFilter = tab"
           >
@@ -908,94 +978,116 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <NuxtLink
-          v-for="(trip, idx) in filteredItineraries"
+          v-for="trip in filteredItineraries"
           :key="trip.slug"
           :to="`/itinerary/${trip.slug}`"
-          class="group paper-panel p-6 flex flex-col justify-between gap-5 hover:border-[#1C1917] transition-colors"
+          class="group rounded-3xl bg-white border border-zinc-200/75 overflow-hidden flex flex-col justify-between shadow-[0_8px_30px_-18px_rgba(15,23,42,0.12)] hover:shadow-[0_20px_44px_-18px_rgba(15,23,42,0.2)] hover:-translate-y-1 transition-all duration-300"
         >
-          <div class="space-y-4">
-            <div class="flex items-center justify-between border-b border-[#F0ECE4] pb-3 font-mono-num text-[11px] text-[#78716C]">
-              <span>NO.{{ String(idx + 1).padStart(2, '0') }} · {{ trip.country }} / {{ trip.cityName }}</span>
+          <div>
+            <!-- 實景封面圖 -->
+            <div class="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
+              <img
+                :src="getCityCover(trip.cityId)"
+                :alt="trip.title"
+                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                loading="lazy"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
+
+              <!-- 左上角地點與天數毛玻璃膠囊 -->
+              <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                <span class="rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-[11px] text-zinc-900 shadow-xs">
+                  {{ trip.country }} · {{ trip.cityName }}
+                </span>
+                <span class="font-mono-num rounded-full bg-black/55 backdrop-blur-md px-2.5 py-1 text-[11px] text-white">
+                  {{ trip.daysCount }}D
+                </span>
+              </div>
+
+              <!-- 右上角家族首選標章 -->
               <span
                 v-if="familyRec.rankedItineraries[0]?.itinerary.slug === trip.slug"
-                class="text-[#B84A27] font-semibold"
+                class="absolute top-3 right-3 rounded-full bg-[#E85D4A] px-2.5 py-1 text-[10px] text-white shadow-sm"
               >
-                家族首選 · {{ trip.daysCount }}D
+                ★ 家族首選
               </span>
-              <span v-else class="text-[#1E4D40] font-semibold">
-                {{ trip.daysCount }} DAY{{ trip.daysCount > 1 ? 'S' : '' }}
-              </span>
-            </div>
 
-            <div class="space-y-2">
+              <!-- 左下角旅人分享署名 -->
               <div
                 v-if="trip.isCommunity"
-                class="font-mono-num text-[10px] uppercase tracking-wider text-[#1E4D40] font-semibold"
+                class="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-2.5 py-1 text-[11px] text-zinc-800"
               >
-                旅人公開分享 · BY {{ trip.authorName || '匿名旅人' }}
+                <span class="h-1.5 w-1.5 rounded-full bg-teal-500" />
+                <span>旅人分享 · {{ trip.authorName || '匿名旅人' }}</span>
               </div>
-              <h3 class="font-editorial text-lg font-bold text-[#1C1917] group-hover:text-[#1E4D40] leading-snug transition-colors">
-                {{ trip.title }}
-              </h3>
-              <p class="text-xs text-[#57534E] leading-relaxed">
-                {{ trip.travelStyle }} · {{ trip.transportMode }}
-              </p>
             </div>
 
-            <div class="bg-[#FAF8F5] border border-[#EFEAE0] px-3.5 py-2.5 text-[11px] text-[#44403C] leading-relaxed">
-              <span class="font-mono-num text-[10px] uppercase tracking-wider text-[#A8A29E] block mb-1">
-                ROUTE PREVIEW
-              </span>
-              {{ getRoutePreviewStops(trip).join(' → ') }}
+            <!-- 卡片內文 -->
+            <div class="p-5 space-y-3">
+              <p class="text-[11px] text-zinc-400">
+                {{ trip.travelStyle }} · {{ trip.transportMode }}
+              </p>
+              <h3 class="text-base text-zinc-900 group-hover:text-[#E85D4A] leading-snug transition-colors line-clamp-2">
+                {{ trip.title }}
+              </h3>
+
+              <!-- 精簡路線動線條 -->
+              <p class="text-xs text-zinc-500 bg-[#F7F8FA] rounded-xl px-3 py-2 leading-relaxed line-clamp-2">
+                {{ getRoutePreviewStops(trip).join(' → ') }}
+              </p>
             </div>
           </div>
 
-          <div class="pt-3 border-t border-[#F0ECE4] flex items-center justify-between text-xs">
-            <span class="font-mono-num text-[#78716C]">
+          <div class="px-5 pb-5 pt-2 flex items-center justify-between text-xs border-t border-zinc-100">
+            <span class="font-mono-num text-zinc-500">
               {{ trip.totalBudgetTwd.split('（')[0] }}
             </span>
-            <span class="font-semibold text-[#1C1917] group-hover:text-[#1E4D40]">
-              閱讀動線 →
+            <span class="inline-flex items-center gap-1 text-zinc-900 group-hover:text-[#E85D4A] transition-colors">
+              查看動線 <span aria-hidden="true">→</span>
             </span>
           </div>
         </NuxtLink>
       </div>
     </section>
 
-    <!-- 城市交通與票券懶人包 -->
+    <!-- ==================== 城市機場交通與票券比較 ==================== -->
     <section class="max-w-6xl mx-auto px-5 sm:px-8 pt-16">
-      <div class="pb-5 border-b border-[#E7E2D9]">
-        <p class="font-mono-num text-[11px] uppercase tracking-[0.18em] text-[#78716C]">
+      <div class="mb-8">
+        <p class="font-mono-num text-[11px] uppercase tracking-[0.18em] text-teal-700">
           TRANSIT &amp; PASS GUIDES
         </p>
-        <h2 class="font-editorial text-2xl font-bold text-[#1C1917] mt-1">
+        <h2 class="text-2xl sm:text-3xl text-zinc-900 mt-1">
           城市機場交通與票券比較
         </h2>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <NuxtLink
           v-for="guide in CITY_GUIDES"
           :key="guide.citySlug"
           :to="`/guides/${guide.citySlug}`"
-          class="group paper-panel p-6 hover:border-[#1C1917] transition-colors flex flex-col justify-between gap-4"
+          class="group rounded-3xl bg-white border border-zinc-200/75 p-6 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.1)] hover:shadow-[0_18px_40px_-18px_rgba(15,23,42,0.18)] hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-4"
         >
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between font-mono-num text-[11px] text-[#78716C]">
-              <span>{{ guide.country }} · {{ guide.cityName }}</span>
-              <span>{{ guide.airportName }}</span>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-full bg-teal-50 text-teal-800 px-3 py-1 text-xs">
+                {{ guide.country }} · {{ guide.cityName }}
+              </span>
+              <span class="font-mono-num text-xs text-zinc-400">
+                {{ guide.airportName }}
+              </span>
             </div>
-            <h3 class="font-editorial text-lg font-bold text-[#1C1917] group-hover:text-[#1E4D40] leading-snug transition-colors">
+            <h3 class="text-lg text-zinc-900 group-hover:text-[#E85D4A] leading-snug transition-colors">
               {{ guide.seoTitle }}
             </h3>
-            <p class="text-xs sm:text-sm text-[#57534E] leading-relaxed">
+            <p class="text-xs sm:text-sm text-zinc-500 leading-relaxed">
               {{ guide.intro }}
             </p>
           </div>
-          <span class="text-xs font-semibold text-[#1E4D40] pt-2">
-            查看比較表與移動時間試算 →
+          <span class="inline-flex items-center gap-1 text-xs text-teal-700 group-hover:text-[#E85D4A] pt-1 transition-colors">
+            查看比較表與移動時間試算 <span aria-hidden="true">→</span>
           </span>
         </NuxtLink>
       </div>

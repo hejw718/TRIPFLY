@@ -19,29 +19,36 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen flex flex-col pb-14 md:pb-0">
-    <!-- 極簡頂部導覽列 -->
-    <header class="sticky top-0 z-30 border-b border-[#E7E2D9] bg-[#FAF8F5]/95 backdrop-blur">
+    <!-- 現代清爽頂部導覽列 -->
+    <header class="sticky top-0 z-30 border-b border-zinc-200/75 bg-white/90 backdrop-blur-md">
       <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
-        <NuxtLink to="/" class="flex items-baseline gap-2.5 group">
-          <span class="font-editorial text-xl font-bold tracking-tight text-[#1C1917]">
-            旅跡
-          </span>
-          <span class="font-mono-num text-[11px] uppercase tracking-[0.18em] text-[#78716C] group-hover:text-[#1E4D40] transition-colors">
-            TRIPFLY
-          </span>
+        <NuxtLink to="/" class="flex items-center gap-2.5 group">
+          <img
+            src="/icons/icon-192.png"
+            alt="旅跡 TripFly"
+            class="h-8 w-8 rounded-xl border border-zinc-200 object-cover shadow-xs"
+          />
+          <div class="flex items-baseline gap-2">
+            <span class="text-lg tracking-tight text-zinc-900">
+              旅跡
+            </span>
+            <span class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-zinc-400 group-hover:text-[#E85D4A] transition-colors">
+              TRIPFLY
+            </span>
+          </div>
         </NuxtLink>
 
-        <nav class="hidden md:flex items-center gap-7" aria-label="主導覽選單">
+        <nav class="hidden md:flex items-center gap-1.5" aria-label="主導覽選單">
           <NuxtLink
             v-for="item in navItems"
             :key="item.to"
             :to="item.to"
-            class="text-[13px] tracking-wide transition-colors py-1 border-b-2"
+            class="rounded-full px-3.5 py-1.5 text-[13px] transition-colors"
             :class="
               route.path === item.to ||
               (item.to !== '/' && route.path.startsWith(item.to.split('/').slice(0, 2).join('/')))
-                ? 'border-[#1E4D40] text-[#1C1917] font-semibold'
-                : 'border-transparent text-[#57534E] hover:text-[#1C1917]'
+                ? 'bg-zinc-900 text-white'
+                : 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100'
             "
           >
             {{ item.label }}
@@ -50,9 +57,9 @@ onMounted(() => {
 
         <NuxtLink
           to="/planner/new"
-          class="inline-flex items-center bg-[#1C1917] hover:bg-[#1E4D40] text-[#FAF8F5] text-xs font-medium tracking-wide px-4 py-2.5 transition-colors"
+          class="inline-flex items-center rounded-full bg-[#E85D4A] hover:bg-[#D64B38] text-white text-xs tracking-wide px-4 py-2 transition-colors shadow-xs"
         >
-          開啟排程表
+          開始排行程
         </NuxtLink>
       </div>
     </header>
