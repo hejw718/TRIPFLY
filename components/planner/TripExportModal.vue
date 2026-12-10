@@ -23,6 +23,8 @@ const emit = defineEmits<{
 
 type ExportThemeId = 'picturebook' | 'editorial' | 'journal' | 'boarding' | 'mono'
 
+const { trackEvent } = useAnalytics()
+
 const selectedTheme = ref<ExportThemeId>('picturebook')
 const copiedText = ref(false)
 const exportingExcel = ref(false)
@@ -209,6 +211,11 @@ const formattedDays = computed(() => {
 })
 
 function handlePrintPdf() {
+  trackEvent('export_pdf', {
+    city: props.state.cityId,
+    days_count: props.state.days.length,
+    theme: selectedTheme.value
+  })
   if (import.meta.client) {
     window.print()
   }
@@ -219,6 +226,10 @@ async function handleExportExcel() {
   exportingExcel.value = true
   try {
     await exportTripToExcel(props.state, props.cityLabel)
+    trackEvent('export_excel', {
+      city: props.state.cityId,
+      days_count: props.state.days.length
+    })
     exportedExcelDone.value = true
     setTimeout(() => {
       exportedExcelDone.value = false
@@ -281,6 +292,11 @@ async function handleCopyLineText() {
   if (import.meta.client && navigator.clipboard) {
     try {
       await navigator.clipboard.writeText(lines.join('\n'))
+      trackEvent('copy_line_text', {
+        city: props.state.cityId,
+        days_count: props.state.days.length,
+        theme: selectedTheme.value
+      })
       copiedText.value = true
       setTimeout(() => {
         copiedText.value = false
