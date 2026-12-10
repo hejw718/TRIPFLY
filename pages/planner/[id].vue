@@ -1,0 +1,2723 @@
+<script setup lang="ts">
+import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
+import TripExportModal from "~/components/planner/TripExportModal.vue";
+import { getPlaceById, getPlacesByCity } from "~/data/places";
+import { CITY_PASSES } from "~/data/cityPasses";
+import { buildAffiliateUrl } from "~/config/affiliates";
+import {
+  buildNaverMapDirectionsUrl,
+  buildSmoothDaysFromPlaces,
+  computeDayTimeline,
+  decodePlannerSharePayload,
+  encodePlannerSharePayload,
+  estimateTravelMinutes,
+  evaluateDayEfficiency,
+  evaluateDayFlightWindow,
+  formatTripDayDate,
+  isAirportPlace,
+  suggestOptimizedDayOrder,
+} from "~/utils/routeMath";
+import type {
+  HotelStayItem,
+  ItineraryPassItem,
+  Place,
+  PlannerState,
+} from "~/types/travel";
+
+const route = useRoute();
+const router = useRouter();
+const { trackEvent } = useAnalytics();
+
+const plannerId = computed(() => String(route.params.id || "new"));
+const isReadonly = computed(() => route.query.readonly === "1");
+
+useSeoMeta({
+  title: "互動式行程排程工作台",
+  description:
+    "免註冊即可拖曳調整每日景點順序、即時估算點對點移動時間與順路度，並一鍵產生連結分享給旅伴。",
+});
+
+function createDefaultState(id: string): PlannerState {
+  const defaultPlaces =
+    buildSmoothDaysFromPlaces(getPlacesByCity("busan").slice(0, 4), 1)[0]?.map(
+      (p) => p.id,
+    ) || [];
+  const d = new Date();
+  d.setDate(d.getDate() + 14);
+  const defaultDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return {
+    id,
+    title: id === "new" ? "釜山自由行路線草稿" : `自訂行程 #${id}`,
+    cityId: "busan",
+    startDate: defaultDate,
+    transportMode: "transit",
+    days: [
+      {
+        dayNumber: 1,
+        title: "第 1 天順路路線",
+        placeIds: id === "new" ? defaultPlaces : [],
+      },
+    ],
+  };
+}
+
+const state = ref<PlannerState>(createDefaultState(plannerId.value));
+const activeDayIndex = ref(0);
+const searchQuery = ref("");
+const shareMessage = ref("");
+const draggingIndex = ref<number | null>(null);
+const highlightedStopIndex = ref<number | null>(null);
+
+// 公開投稿至首頁行程誌與漂亮行程表輸出預覽狀態
+const showPublishPanel = ref(false);
+const showExportModal = ref(false);
+const publishAuthor = ref("");
+const publishStyle = ref("家族慢旅・順路實測");
+const publishSummary = ref("");
+const publishConsent = ref(false);
+const publishing = ref(false);
+const publishError = ref("");
+const publishedSlug = ref("");
+
+async function handlePublishPublic() {
+  if (isReadonly.value || !publishConsent.value) return;
+  publishError.value = "";
+  publishing.value = true;
+  try {
+    const res = await $fetch<{ ok: boolean; itinerary: { slug: string } }>(
+      "/api/itineraries",
+      {
+        method: "POST",
+        body: {
+          title: state.value.title,
+          authorName: publishAuthor.value.trim() || "匿名旅人",
+          summaryNote: publishSummary.value.trim(),
+          travelStyle: publishStyle.value.trim() || "旅人實戰分享",
+          cityId: state.value.cityId,
+          transportMode: state.value.transportMode,
+          days: state.value.days,
+        },
+      },
+    );
+    publishedSlug.value = res.itinerary.slug;
+    showPublishPanel.value = false;
+    trackEvent("publish_community_itinerary", {
+      city: state.value.cityId,
+      slug: res.itinerary.slug,
+    });
+  } catch (err: unknown) {
+    const msg =
+      (err as { data?: { statusMessage?: string } })?.data?.statusMessage ||
+      "公開分享失敗，請確認至少安排 1 個景點與標題。";
+    publishError.value = msg;
+  } finally {
+    publishing.value = false;
+  }
+}
+
+function handleSelectMapPlace(_place: Place, index: number) {
+  highlightedStopIndex.value = index;
+  if (import.meta.client) {
+    const el = document.getElementById(`planner-stop-${index}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+  setTimeout(() => {
+    if (highlightedStopIndex.value === index) {
+      highlightedStopIndex.value = null;
+    }
+  }, 1800);
+}
+
+onMounted(() => {
+  const encoded = typeof route.query.data === "string" ? route.query.data : "";
+  if (encoded) {
+    const decoded = decodePlannerSharePayload(encoded, plannerId.value);
+    if (decoded) {
+      state.value = decoded;
+      return;
+    }
+  }
+
+  try {
+    const saved = localStorage.getItem(`tripfly_planner_v2_${plannerId.value}`);
+    if (saved) {
+      const parsed = JSON.parse(saved) as PlannerState;
+      if (parsed && Array.isArray(parsed.days)) {
+        state.value = parsed;
+      }
+    }
+  } catch {
+    // 忽略本機儲存讀取失敗
+  }
+});
+
+watch(
+  state,
+  (val) => {
+    if (import.meta.client && !isReadonly.value) {
+      try {
+        localStorage.setItem(
+          `tripfly_planner_v2_${plannerId.value}`,
+          JSON.stringify(val),
+        );
+      } catch {
+        // 忽略容量限制錯誤
+      }
+    }
+  },
+  { deep: true },
+);
+
+const currentDay = computed(
+  () => state.value.days[activeDayIndex.value] || state.value.days[0],
+);
+
+// 同時支援查詢內建地點庫、使用者自訂景點與本趟多間下榻飯店
+function resolvePlaceById(id: string): Place | undefined {
+  if (state.value.hotel && state.value.hotel.id === id) {
+    return state.value.hotel;
+  }
+  const matchedStay = state.value.hotels?.find((h) => h.place.id === id);
+  if (matchedStay) return matchedStay.place;
+  return (
+    getPlaceById(id) || state.value.customPlaces?.find((p) => p.id === id)
+  );
+}
+
+const currentDayPlaces = computed<Place[]>(() => {
+  if (!currentDay.value) return [];
+  return currentDay.value.placeIds
+    .map((id) => resolvePlaceById(id))
+    .filter((p): p is Place => Boolean(p));
+});
+
+// 計算當日實際日期與星期，並檢查某景點是否剛好撞上公休日
+const currentDayDateInfo = computed(() =>
+  formatTripDayDate(state.value.startDate, currentDay.value?.dayNumber || 1),
+);
+
+function getClosedDayWarning(place: Place): string | null {
+  const wd = currentDayDateInfo.value?.weekdayChar;
+  if (!wd || !place.openHours) return null;
+  if (place.openHours.includes(`週${wd}公休`) || place.openHours.includes(`星期${wd}公休`)) {
+    return `注意：當日為週${wd}，此景點可能公休`;
+  }
+  return null;
+}
+
+// 即時推算當日每一站的預估抵達與離開時間（納入自訂停留時間，拖曳重排即刻重算）
+const currentDayTimeline = computed(() =>
+  computeDayTimeline(
+    currentDayPlaces.value,
+    currentDay.value?.dayNumber || 1,
+    state.value.transportMode,
+    state.value.flight,
+    currentDay.value?.stayOverrides,
+  ),
+);
+
+function getStopStayMinutes(index: number): number {
+  const override = currentDay.value?.stayOverrides?.[index];
+  if (typeof override === "number" && override > 0) return override;
+  const place = currentDayPlaces.value[index];
+  if (!place) return 60;
+  if (isAirportPlace(place)) return index === 0 ? 60 : 150;
+  return place.stayMinutes;
+}
+
+function adjustStopStay(index: number, deltaMinutes: number) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.stayOverrides) {
+    currentDay.value.stayOverrides = {};
+  }
+  const current = getStopStayMinutes(index);
+  const next = Math.max(15, Math.min(600, current + deltaMinutes));
+  currentDay.value.stayOverrides[index] = next;
+}
+
+const efficiency = computed(() =>
+  evaluateDayEfficiency(currentDayPlaces.value),
+);
+
+// 即時檢核當日是否符合已知班機的入境／報到時間窗
+const flightWindowCheck = computed(() =>
+  evaluateDayFlightWindow(
+    currentDay.value?.dayNumber || 1,
+    state.value.days.length,
+    currentDayPlaces.value,
+    state.value.transportMode,
+    state.value.flight,
+    currentDay.value?.stayOverrides,
+  ),
+);
+
+function togglePlannerFlight() {
+  if (isReadonly.value) return;
+  if (state.value.flight) {
+    state.value.flight = undefined;
+  } else {
+    state.value.flight = { arrivalTime: "13:30", departureTime: "16:00" };
+  }
+}
+
+// 即時計算是否能透過調整順序減少回頭路與移動距離
+const routeSuggestion = computed(() =>
+  suggestOptimizedDayOrder(currentDayPlaces.value, state.value.transportMode),
+);
+
+const previousOrderBackup = ref<string[] | null>(null);
+const previewOptimizedOnMap = ref(true);
+
+// 當偵測到可優化路線時，預設直接開啟右側地圖雙線對比，減少額外點擊步驟
+watch(
+  () => routeSuggestion.value.hasImprovement,
+  (has) => {
+    previewOptimizedOnMap.value = has;
+  },
+  { immediate: true },
+);
+
+// 計算「原本路線」每一站與往下一站的距離，並標出造成回頭折返的那一段
+const originalRouteSegments = computed(() => {
+  const list = currentDayPlaces.value;
+  return list.map((place, idx) => {
+    const next = list[idx + 1];
+    const seg = next
+      ? estimateTravelMinutes(place, next, state.value.transportMode)
+      : null;
+
+    // 判斷往下一站是否出現明顯折返（排除機場進城與最後回機場的必要聯外段）
+    let isBacktrack = false;
+    const isAirportTransition =
+      (idx === 1 && isAirportPlace(list[0])) ||
+      (idx === list.length - 2 && isAirportPlace(next));
+    if (idx > 0 && next && !isAirportTransition) {
+      const prev = list[idx - 1];
+      const v1x = place.lng - prev.lng;
+      const v1y = place.lat - prev.lat;
+      const v2x = next.lng - place.lng;
+      const v2y = next.lat - place.lat;
+      const m1 = Math.hypot(v1x, v1y);
+      const m2 = Math.hypot(v2x, v2y);
+      if (m1 > 0.005 && m2 > 0.005) {
+        isBacktrack = (v1x * v2x + v1y * v2y) / (m1 * m2) < -0.25;
+      }
+    }
+
+    return { place, index: idx + 1, seg, isBacktrack };
+  });
+});
+
+// 計算「建議更順路線」每一站與往下一站的距離，並標出與原本相比有換位置的站點
+const optimizedRouteSegments = computed(() => {
+  const list = routeSuggestion.value.optimizedPlaces;
+  return list.map((place, idx) => {
+    const next = list[idx + 1];
+    const seg = next
+      ? estimateTravelMinutes(place, next, state.value.transportMode)
+      : null;
+    const origIdx = currentDayPlaces.value.findIndex((p) => p.id === place.id);
+    return {
+      place,
+      index: idx + 1,
+      seg,
+      moved: origIdx !== -1 && origIdx !== idx,
+    };
+  });
+});
+
+// 計算距離縮減比例（用於視覺化長條對比）
+const distanceBarPercent = computed(() => {
+  const orig = routeSuggestion.value.originalKm;
+  const opt = routeSuggestion.value.optimizedKm;
+  if (orig <= 0) return { savedPercent: 0, optimizedWidth: 100 };
+  const ratio = Math.max(15, Math.min(100, Math.round((opt / orig) * 100)));
+  return {
+    savedPercent: Math.max(0, 100 - ratio),
+    optimizedWidth: ratio,
+  };
+});
+
+function applyOptimizedOrder() {
+  if (
+    isReadonly.value ||
+    !currentDay.value ||
+    !routeSuggestion.value.hasImprovement
+  )
+    return;
+  previousOrderBackup.value = [...currentDay.value.placeIds];
+  currentDay.value.placeIds = routeSuggestion.value.optimizedPlaces.map(
+    (p) => p.id,
+  );
+  previewOptimizedOnMap.value = false;
+}
+
+function undoOptimizedOrder() {
+  if (isReadonly.value || !currentDay.value || !previousOrderBackup.value)
+    return;
+  currentDay.value.placeIds = [...previousOrderBackup.value];
+  previousOrderBackup.value = null;
+}
+
+function getNaverSegmentUrl(index: number) {
+  if (index >= currentDayPlaces.value.length - 1) return "";
+  const from = currentDayPlaces.value[index];
+  const to = currentDayPlaces.value[index + 1];
+  if (from.country !== "韓國") return "";
+  return buildNaverMapDirectionsUrl(from, to, state.value.transportMode);
+}
+
+const dayTimeSummary = computed(() => {
+  const stayMinutes = currentDayPlaces.value.reduce(
+    (sum, _p, idx) => sum + getStopStayMinutes(idx),
+    0,
+  );
+  let travelMinutes = 0;
+  for (let i = 0; i < currentDayPlaces.value.length - 1; i++) {
+    travelMinutes += estimateTravelMinutes(
+      currentDayPlaces.value[i],
+      currentDayPlaces.value[i + 1],
+      state.value.transportMode,
+    ).minutes;
+  }
+  return {
+    stayHours: (stayMinutes / 60).toFixed(1),
+    travelMinutes,
+  };
+});
+
+const cityNameMap: Record<Place["cityId"], string> = {
+  busan: "釜山",
+  seoul: "首爾",
+  kansai: "京阪神",
+  tokyo: "東京",
+  okinawa: "沖繩",
+  shikoku: "四國",
+};
+
+// 各城市在地早・午・晚餐快速推薦範本（可一鍵填入並自由修改）
+const CITY_MEAL_SUGGESTIONS: Record<
+  Place["cityId"],
+  { breakfast: string; lunch: string; dinner: string }
+> = {
+  busan: {
+    breakfast: "西面豬肉湯飯一條街",
+    lunch: "札嘎其海鮮市場 / BIFF 廣場黑糖餅",
+    dinner: "廣安里海景烤肉或海鮮鍋",
+  },
+  seoul: {
+    breakfast: "明洞 ISAAC 吐司 / 廣藏市場綠豆餅",
+    lunch: "景福宮周邊土俗村蔘雞湯",
+    dinner: "弘大韓式烤肉 / 橋村炸雞",
+  },
+  kansai: {
+    breakfast: "黑門市場海鮮早午餐 / 日式喫茶店",
+    lunch: "京都清水坂湯豆腐或抹茶蕎麥麵",
+    dinner: "道頓堀章魚燒・大阪燒・串炸",
+  },
+  tokyo: {
+    breakfast: "築地場外市場海鮮丼與玉子燒",
+    lunch: "淺草炸牛排 / 銀座拉麵名店",
+    dinner: "新宿燒肉或居酒屋",
+  },
+  okinawa: {
+    breakfast: "牧志市場豬肉蛋飯糰",
+    lunch: "古宇利島蒜香蝦蝦飯",
+    dinner: "國際通石垣牛燒肉 / 阿古豬涮涮鍋",
+  },
+  shikoku: {
+    breakfast: "日式旅館早餐 / 高松早起烏龍麵",
+    lunch: "琴平讚岐手打烏龍麵",
+    dinner: "高松名物骨付鳥或道後溫泉會席",
+  },
+};
+
+function isMealNode(place: Place): boolean {
+  return place.id.startsWith("meal-");
+}
+
+function getMealTypeLabel(place: Place): string | null {
+  if (place.id.startsWith("meal-breakfast-")) return "早餐";
+  if (place.id.startsWith("meal-lunch-")) return "午餐";
+  if (place.id.startsWith("meal-dinner-")) return "晚餐";
+  return null;
+}
+
+function hasMealInCurrentDay(mealType: "breakfast" | "lunch" | "dinner"): boolean {
+  return Boolean(
+    currentDay.value?.placeIds.some((id) => id.startsWith(`meal-${mealType}-`)),
+  );
+}
+
+// Funliday 風格：控制哪一個兩站之間的插入點正展開就地新增面板，以及要插入的節點類型
+const openInsertAtIdx = ref<number | null>(null);
+const inlineInsertKind = ref<"spot" | "breakfast" | "lunch" | "dinner" | "hotel">("spot");
+// 切換編輯哪一項行前預訂資訊（機票 / 住宿 / 租車）
+const showFlightEditor = ref(false);
+const showHotelEditor = ref(false);
+const showCarEditor = ref(false);
+
+// 各城市 Trip.com 高分潤訂房、機票與租車導購連結（僅在「尚未填寫」該項目時才出現推薦）
+const CITY_TRIP_HOTEL_URLS: Record<Place["cityId"], string> = {
+  busan: "https://tw.trip.com/hotels/busan-hotels-list-252/",
+  seoul: "https://tw.trip.com/hotels/seoul-hotels-list-234/",
+  kansai: "https://tw.trip.com/hotels/osaka-hotels-list-219/",
+  tokyo: "https://tw.trip.com/hotels/tokyo-hotels-list-228/",
+  okinawa: "https://tw.trip.com/hotels/naha-hotels-list-240/",
+  shikoku: "https://tw.trip.com/hotels/matsuyama-hotels-list-1071/",
+};
+
+const cityHotelAffiliateUrl = computed(() =>
+  buildAffiliateUrl(
+    "Trip.com",
+    CITY_TRIP_HOTEL_URLS[state.value.cityId] || "https://tw.trip.com/hotels/",
+    `planner_hotel_${state.value.cityId}`,
+  ),
+);
+
+const cityFlightAffiliateUrl = computed(() =>
+  buildAffiliateUrl(
+    "Trip.com",
+    "https://tw.trip.com/flights/",
+    `planner_flight_${state.value.cityId}`,
+  ),
+);
+
+const cityCarAffiliateUrl = computed(() =>
+  buildAffiliateUrl(
+    "Trip.com",
+    "https://tw.trip.com/carhire/",
+    `planner_car_${state.value.cityId}`,
+  ),
+);
+
+// 大眾運輸模式下，自動對應各城市的機場快線／專車接送推薦
+const CITY_AIRPORT_TRANSIT_OFFER: Record<
+  Place["cityId"],
+  { title: string; subtitle: string; url: string }
+> = {
+  busan: {
+    title: "金海機場 ⇄ 市區專車接送 / 輕軌",
+    subtitle: "紅眼班機或多人同行建議預約直達飯店專車",
+    url: "https://tw.trip.com/airport-transfers/",
+  },
+  seoul: {
+    title: "仁川機場 AREX 直達列車 / 機場接送",
+    subtitle: "43 分鐘直達首爾站，或多人同行預約專車",
+    url: "https://tw.trip.com/airport-transfers/",
+  },
+  kansai: {
+    title: "關西機場南海電鐵 Rapi:t / HARUKA",
+    subtitle: "34 分鐘直達難波，免現場排隊購票",
+    url: "https://www.klook.com/zh-TW/activity/599-nankai-line-airport-express-osaka/",
+  },
+  tokyo: {
+    title: "成田機場 Skyliner 特急 / 機場接送",
+    subtitle: "36 分鐘直達上野，大件行李直達最省力",
+    url: "https://www.klook.com/",
+  },
+  okinawa: {
+    title: "那霸機場單軌電車 / 專車接送",
+    subtitle: "不自駕可搭單軌進國際通，或預約觀光包車",
+    url: "https://tw.trip.com/airport-transfers/",
+  },
+  shikoku: {
+    title: "高松機場利木津巴士 / JR 四國周遊券",
+    subtitle: "不自駕暢遊高松、琴平與道後溫泉必備",
+    url: "https://www.kkday.com/zh-tw/product/22003",
+  },
+};
+
+const cityAirportTransitUrl = computed(() => {
+  const offer = CITY_AIRPORT_TRANSIT_OFFER[state.value.cityId];
+  const provider = offer.url.includes("klook")
+    ? "Klook"
+    : offer.url.includes("kkday")
+      ? "KKday"
+      : "Trip.com";
+  return buildAffiliateUrl(
+    provider,
+    offer.url,
+    `planner_airport_transit_${state.value.cityId}`,
+  );
+});
+
+function startEditFlight() {
+  if (isReadonly.value) return;
+  if (!state.value.flight) {
+    state.value.flight = {
+      outboundFlightNo: "",
+      returnFlightNo: "",
+      arrivalTime: "13:30",
+      departureTime: "16:00",
+    };
+  }
+  showFlightEditor.value = true;
+}
+
+function clearFlight() {
+  if (isReadonly.value) return;
+  state.value.flight = undefined;
+  showFlightEditor.value = false;
+}
+
+function startEditCarRental() {
+  if (isReadonly.value) return;
+  if (!state.value.carRental) {
+    state.value.carRental = {
+      company: "",
+      pickupLocation: cityAirportPlace.value?.name || `${currentCityLabel.value}機場`,
+      pickupTime: "11:30",
+      returnTime: "14:00",
+      note: "",
+    };
+    state.value.transportMode = "car";
+  }
+  showCarEditor.value = true;
+}
+
+function clearCarRental() {
+  if (isReadonly.value) return;
+  state.value.carRental = undefined;
+  showCarEditor.value = false;
+}
+
+function clearHotel() {
+  if (isReadonly.value) return;
+  state.value.hotel = undefined;
+  state.value.hotelNote = undefined;
+  showHotelEditor.value = false;
+}
+
+// 整合多間飯店清單（自動相容舊版單一 hotel 欄位）
+const allHotels = computed<HotelStayItem[]>(() => {
+  if (state.value.hotels && state.value.hotels.length > 0) {
+    return state.value.hotels;
+  }
+  if (state.value.hotel) {
+    return [
+      {
+        id: state.value.hotel.id,
+        place: state.value.hotel,
+        checkInDay: 1,
+        checkOutDay: Math.max(2, state.value.days.length),
+        note: state.value.hotelNote,
+      },
+    ];
+  }
+  return [];
+});
+
+// 新增多間飯店時的暫存天數與備註
+const newHotelCheckInDay = ref(1);
+const newHotelCheckOutDay = ref(2);
+const newHotelNote = ref("");
+
+// 依目前切換的天數，找出「今晚下榻」與「今日退房」的飯店
+const tonightHotel = computed<HotelStayItem | undefined>(() => {
+  const d = currentDay.value?.dayNumber || 1;
+  return (
+    allHotels.value.find((h) => d >= h.checkInDay && d < h.checkOutDay) ||
+    allHotels.value.find((h) => d === h.checkInDay) ||
+    allHotels.value[0]
+  );
+});
+
+function setTripHotel(place: Place) {
+  if (isReadonly.value) return;
+  if (!Array.isArray(state.value.hotels)) {
+    state.value.hotels = [...allHotels.value];
+  }
+  const hotelPlace: Place = {
+    ...place,
+    id: `hotel-${state.value.cityId}-${Date.now().toString(36)}`,
+    category: "住宿區域",
+    stayMinutes: 45,
+    openHours: "Check-in 15:00 / Check-out 11:00",
+  };
+  const checkIn = Math.max(1, Math.min(state.value.days.length, newHotelCheckInDay.value));
+  const checkOut = Math.max(checkIn + 1, newHotelCheckOutDay.value);
+  state.value.hotels.push({
+    id: hotelPlace.id,
+    place: hotelPlace,
+    checkInDay: checkIn,
+    checkOutDay: checkOut,
+    note: newHotelNote.value.trim() || undefined,
+  });
+  state.value.hotel = undefined;
+  state.value.hotelNote = undefined;
+  newHotelNote.value = "";
+  newHotelCheckInDay.value = Math.min(state.value.days.length, checkOut);
+  newHotelCheckOutDay.value = Math.min(state.value.days.length + 1, checkOut + 1);
+  showHotelEditor.value = false;
+}
+
+function removeHotelStay(stayId: string) {
+  if (isReadonly.value) return;
+  if (state.value.hotels) {
+    state.value.hotels = state.value.hotels.filter((h) => h.id !== stayId);
+  }
+  if (state.value.hotel?.id === stayId) {
+    state.value.hotel = undefined;
+    state.value.hotelNote = undefined;
+  }
+}
+
+function addHotelToCurrentDay(position: "start" | "end", targetPlace?: Place) {
+  const hotelToUse = targetPlace || tonightHotel.value?.place;
+  if (isReadonly.value || !currentDay.value || !hotelToUse) return;
+  if (position === "start") {
+    currentDay.value.placeIds.unshift(hotelToUse.id);
+  } else {
+    currentDay.value.placeIds.push(hotelToUse.id);
+  }
+}
+
+function isHotelNode(place: Place): boolean {
+  return place.id.startsWith("hotel-") || place.category === "住宿區域";
+}
+
+// 在指定位置 insertIdx 插入早餐／午餐／晚餐節點
+function insertMealAt(
+  insertIdx: number,
+  mealType: "breakfast" | "lunch" | "dinner",
+) {
+  if (isReadonly.value || !currentDay.value) return;
+
+  const defaultStay = mealType === "breakfast" ? 60 : 75;
+  const mealLabel =
+    mealType === "breakfast" ? "早餐" : mealType === "lunch" ? "午餐" : "晚餐";
+  const presetName =
+    CITY_MEAL_SUGGESTIONS[state.value.cityId]?.[mealType] ||
+    `${currentCityLabel.value}${mealLabel}`;
+
+  const places = currentDayPlaces.value;
+  const anchorPlace =
+    places[Math.max(0, Math.min(places.length - 1, insertIdx - 1))] ||
+    places[0] ||
+    getPlacesByCity(state.value.cityId)[0];
+
+  const mealPlace: Place = {
+    id: `meal-${mealType}-${Date.now().toString(36)}`,
+    name: presetName,
+    cityId: state.value.cityId,
+    cityName: currentCityLabel.value,
+    country:
+      state.value.cityId === "busan" || state.value.cityId === "seoul"
+        ? "韓國"
+        : "日本",
+    category: "美食商圈",
+    lat: anchorPlace?.lat || 35.15,
+    lng: anchorPlace?.lng || 129.05,
+    stayMinutes: defaultStay,
+    openHours: `${mealLabel}用餐時段`,
+    summary: "可直接修改餐廳名稱、上下拖曳調整順序或微調用餐時間。",
+    estimatedCostTwd: mealType === "breakfast" ? 250 : 600,
+    tags: ["美食", mealLabel],
+  };
+
+  if (!Array.isArray(state.value.customPlaces)) {
+    state.value.customPlaces = [];
+  }
+  state.value.customPlaces.push(mealPlace);
+  currentDay.value.placeIds.splice(insertIdx, 0, mealPlace.id);
+  openInsertAtIdx.value = null;
+}
+
+// 在指定位置 insertIdx 直接插入從 Google Maps 風格搜尋框選取的景點、餐廳或住宿飯店
+function insertPlaceAt(insertIdx: number, place: Place, isCustom: boolean) {
+  if (isReadonly.value || !currentDay.value) return;
+
+  const kind = inlineInsertKind.value;
+  if (kind === "hotel") {
+    const hotelPlace: Place = {
+      ...place,
+      id: `hotel-${state.value.cityId}-${Date.now().toString(36)}`,
+      category: "住宿區域",
+      stayMinutes: 45,
+      openHours: "Check-in 15:00 / Check-out 11:00",
+      tags: Array.from(new Set([...(place.tags || []), "住宿"])),
+    };
+    if (!state.value.hotel) {
+      state.value.hotel = hotelPlace;
+    }
+    if (!Array.isArray(state.value.customPlaces)) {
+      state.value.customPlaces = [];
+    }
+    state.value.customPlaces.push(hotelPlace);
+    currentDay.value.placeIds.splice(insertIdx, 0, hotelPlace.id);
+    openInsertAtIdx.value = null;
+    inlineInsertKind.value = "spot";
+    return;
+  }
+
+  if (kind !== "spot") {
+    const mealLabel =
+      kind === "breakfast" ? "早餐" : kind === "lunch" ? "午餐" : "晚餐";
+    const mealTaggedPlace: Place = {
+      ...place,
+      id: `meal-${kind}-${Date.now().toString(36)}`,
+      stayMinutes: kind === "breakfast" ? 60 : 75,
+      tags: Array.from(new Set([...(place.tags || []), "美食", mealLabel])),
+    };
+    if (!Array.isArray(state.value.customPlaces)) {
+      state.value.customPlaces = [];
+    }
+    state.value.customPlaces.push(mealTaggedPlace);
+    currentDay.value.placeIds.splice(insertIdx, 0, mealTaggedPlace.id);
+    openInsertAtIdx.value = null;
+    inlineInsertKind.value = "spot";
+    return;
+  }
+
+  if (isCustom) {
+    if (!Array.isArray(state.value.customPlaces)) {
+      state.value.customPlaces = [];
+    }
+    if (!state.value.customPlaces.some((p) => p.id === place.id)) {
+      state.value.customPlaces.push(place);
+    }
+  }
+  currentDay.value.placeIds.splice(insertIdx, 0, place.id);
+  openInsertAtIdx.value = null;
+}
+
+function updateCustomPlaceName(placeId: string, nextName: string) {
+  if (isReadonly.value || !state.value.customPlaces) return;
+  const target = state.value.customPlaces.find((p) => p.id === placeId);
+  if (target) target.name = nextName;
+}
+
+const currentCityLabel = computed(
+  () => cityNameMap[state.value.cityId] || "當地",
+);
+
+const activePlaceCategory = ref<string>("all");
+
+const cityPlaceCategories = computed(() => {
+  const cats = new Set(
+    getPlacesByCity(state.value.cityId).map((p) => p.category),
+  );
+  return ["all", ...Array.from(cats)];
+});
+
+const availablePlaces = computed(() => {
+  let cityPlaces = getPlacesByCity(state.value.cityId);
+  if (activePlaceCategory.value !== "all") {
+    cityPlaces = cityPlaces.filter(
+      (p) => p.category === activePlaceCategory.value,
+    );
+  }
+  const kw = searchQuery.value.trim();
+  if (!kw) return cityPlaces;
+  return cityPlaces.filter(
+    (p) =>
+      p.name.includes(kw) ||
+      p.category.includes(kw) ||
+      p.tags.some((t) => t.includes(kw)),
+  );
+});
+
+function addPlaceToCurrentDay(placeId: string) {
+  if (isReadonly.value || !currentDay.value) return;
+  currentDay.value.placeIds.push(placeId);
+}
+
+function handleAutocompleteSelect(place: Place, isCustom: boolean) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (isCustom) {
+    if (!Array.isArray(state.value.customPlaces)) {
+      state.value.customPlaces = [];
+    }
+    if (!state.value.customPlaces.some((p) => p.id === place.id)) {
+      state.value.customPlaces.push(place);
+    }
+  }
+  currentDay.value.placeIds.push(place.id);
+  geocodeFeedback.value = `已加入「${place.name}」至本日行程！`;
+  setTimeout(() => {
+    geocodeFeedback.value = "";
+  }, 3000);
+}
+
+// 取得當日最後一個非機場景點作為右側地點搜尋的距離參考點
+const sidebarAnchorPlace = computed(() => {
+  const nonAirports = currentDayPlaces.value.filter((p) => !isAirportPlace(p));
+  return (
+    nonAirports[nonAirports.length - 1] || currentDayPlaces.value[0] || null
+  );
+});
+
+// 搜尋不到本地景點時，直接呼叫免費 /api/geocode 抓取真實經緯度並加入當日行程
+const geocodingCustom = ref(false);
+const geocodeFeedback = ref("");
+
+async function searchAndAddCustomPlace() {
+  const kw = searchQuery.value.trim();
+  if (!kw || isReadonly.value || !currentDay.value) return;
+  geocodingCustom.value = true;
+  geocodeFeedback.value = "";
+  try {
+    const geo = await $fetch<{
+      found: boolean;
+      lat?: number;
+      lng?: number;
+      displayName?: string;
+    }>("/api/geocode", {
+      query: { q: kw, city: state.value.cityId },
+    });
+
+    if (geo?.found && typeof geo.lat === "number" && typeof geo.lng === "number") {
+      const newPlace: Place = {
+        id: `custom-${state.value.cityId}-${Date.now().toString(36)}`,
+        name: kw,
+        cityId: state.value.cityId,
+        cityName: currentCityLabel.value,
+        country:
+          state.value.cityId === "busan" || state.value.cityId === "seoul"
+            ? "韓國"
+            : "日本",
+        category: "景點",
+        lat: geo.lat,
+        lng: geo.lng,
+        stayMinutes: 90,
+        openHours: "依現場公告",
+        summary: `已定位：${geo.displayName?.split(",").slice(0, 2).join(" ") || kw}`,
+        estimatedCostTwd: 500,
+        tags: ["自訂", "必去"],
+      };
+      if (!Array.isArray(state.value.customPlaces)) {
+        state.value.customPlaces = [];
+      }
+      state.value.customPlaces.push(newPlace);
+      currentDay.value.placeIds.push(newPlace.id);
+      searchQuery.value = "";
+      geocodeFeedback.value = `已真實定位「${kw}」並加入本日行程！`;
+    } else {
+      geocodeFeedback.value = `找不到「${kw}」的精準座標，建議改輸入完整地標或英文名再試。`;
+    }
+  } catch {
+    geocodeFeedback.value = "定位服務暫時無回應，請稍後再試。";
+  } finally {
+    geocodingCustom.value = false;
+  }
+}
+
+// 取得目前城市機場，方便於最後一天一鍵補回返程機場
+const cityAirportPlace = computed(() =>
+  getPlacesByCity(state.value.cityId).find((p) => isAirportPlace(p)),
+);
+
+const isLastDayMissingAirport = computed(() => {
+  if (!cityAirportPlace.value) return false;
+  const isLastDay = activeDayIndex.value === state.value.days.length - 1;
+  if (!isLastDay) return false;
+  const lastPlace = currentDayPlaces.value[currentDayPlaces.value.length - 1];
+  return !isAirportPlace(lastPlace);
+});
+
+function appendReturnAirport() {
+  if (isReadonly.value || !cityAirportPlace.value || !currentDay.value) return;
+  currentDay.value.placeIds.push(cityAirportPlace.value.id);
+}
+
+function removePlaceAt(index: number) {
+  if (isReadonly.value || !currentDay.value) return;
+  currentDay.value.placeIds.splice(index, 1);
+}
+
+function movePlace(index: number, direction: -1 | 1) {
+  if (isReadonly.value || !currentDay.value) return;
+  const target = index + direction;
+  if (target < 0 || target >= currentDay.value.placeIds.length) return;
+  const list = currentDay.value.placeIds;
+  const [moved] = list.splice(index, 1);
+  list.splice(target, 0, moved);
+}
+
+function onDragStart(index: number) {
+  if (isReadonly.value) return;
+  draggingIndex.value = index;
+}
+
+function onDrop(targetIndex: number) {
+  if (isReadonly.value || draggingIndex.value === null || !currentDay.value)
+    return;
+  if (draggingIndex.value !== targetIndex) {
+    const list = currentDay.value.placeIds;
+    const [moved] = list.splice(draggingIndex.value, 1);
+    list.splice(targetIndex, 0, moved);
+  }
+  draggingIndex.value = null;
+}
+
+function addDay() {
+  if (isReadonly.value) return;
+  const nextNum = state.value.days.length + 1;
+  state.value.days.push({
+    dayNumber: nextNum,
+    title: `第 ${nextNum} 天探索路線`,
+    placeIds: [],
+  });
+  activeDayIndex.value = state.value.days.length - 1;
+}
+
+function switchCity(cityId: Place["cityId"]) {
+  if (isReadonly.value) return;
+  state.value.cityId = cityId;
+}
+
+async function handleShareReadonly() {
+  let sharePath = "";
+  try {
+    const res = await $fetch<{ ok: boolean; shortPath: string }>("/api/shares", {
+      method: "POST",
+      body: { plan: state.value },
+    });
+    sharePath = res.shortPath;
+  } catch {
+    const token = encodePlannerSharePayload(state.value);
+    sharePath = `/planner/${plannerId.value}?data=${token}&readonly=1`;
+  }
+
+  const fullUrl = import.meta.client
+    ? `${window.location.origin}${sharePath}`
+    : sharePath;
+
+  trackEvent("click_share_link", {
+    city: state.value.cityId,
+    days_count: state.value.days.length,
+  });
+
+  if (import.meta.client && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      shareMessage.value = `已複製分享連結，傳給旅伴就能直接看：${fullUrl}`;
+    } catch {
+      shareMessage.value = `分享連結：${fullUrl}`;
+    }
+  } else {
+    shareMessage.value = `分享連結：${fullUrl}`;
+  }
+
+  setTimeout(() => {
+    shareMessage.value = "";
+  }, 6000);
+}
+
+function handleForkReadonly() {
+  const token = encodePlannerSharePayload(state.value);
+  router.push(`/planner/fork-${Date.now().toString(36)}?data=${token}`);
+}
+
+// 依目前工作台所選城市，自動帶出適用的交通套票清單（支援全部 6 大城市）
+const cityRecommendedPasses = computed<ItineraryPassItem[]>(() => {
+  return CITY_PASSES[state.value.cityId] || [];
+});
+
+// 路段級套票直接標記（唯一資料源：左側移動線、上方摘要條、右側套票卡 100% 同步）
+const openSegmentPickerIdx = ref<number | null>(null);
+
+function getSegmentPass(index: number): ItineraryPassItem | undefined {
+  const passId = currentDay.value?.segmentPasses?.[index];
+  if (!passId) return undefined;
+  return cityRecommendedPasses.value.find((p) => p.id === passId);
+}
+
+function setSegmentPass(index: number, passId: string | null) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.segmentPasses) {
+    currentDay.value.segmentPasses = {};
+  }
+  if (!passId) {
+    delete currentDay.value.segmentPasses[index];
+  } else {
+    currentDay.value.segmentPasses[index] = passId;
+  }
+  openSegmentPickerIdx.value = null;
+}
+
+// 計算某張套票在當日已標記的移動段數
+function getPassUsedSegmentCount(passId: string): number {
+  const segMap = currentDay.value?.segmentPasses || {};
+  return Object.values(segMap).filter((id) => id === passId).length;
+}
+
+// 當日所有已標記使用的套票（由各移動段自動彙總去重）
+const currentDayPasses = computed<ItineraryPassItem[]>(() => {
+  const idSet = new Set<string>(
+    Object.values(currentDay.value?.segmentPasses || {}).filter(Boolean),
+  );
+  // 相容舊資料 passIds
+  (currentDay.value?.passIds || []).forEach((id) => idSet.add(id));
+  return cityRecommendedPasses.value.filter((p) => idSet.has(p.id));
+});
+
+function getDayPassCount(day: PlannerState["days"][number]): number {
+  const idSet = new Set<string>(day.passIds || []);
+  Object.values(day.segmentPasses || {}).forEach((id) => {
+    if (id) idSet.add(id);
+  });
+  return idSet.size;
+}
+
+function isPassMarkedOnCurrentDay(passId: string): boolean {
+  return (
+    getPassUsedSegmentCount(passId) > 0 ||
+    Boolean(currentDay.value?.passIds?.includes(passId))
+  );
+}
+
+// 從右側卡片點擊：若尚未套用，直接套用到當日所有移動段；若已套用，則一次移除當日此套票
+function togglePassOnCurrentDay(passId: string) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.segmentPasses) {
+    currentDay.value.segmentPasses = {};
+  }
+
+  if (isPassMarkedOnCurrentDay(passId)) {
+    // 移除當日所有路段與舊 passIds 中的此套票
+    Object.keys(currentDay.value.segmentPasses).forEach((key) => {
+      const idx = Number(key);
+      if (currentDay.value?.segmentPasses?.[idx] === passId) {
+        delete currentDay.value.segmentPasses[idx];
+      }
+    });
+    if (currentDay.value.passIds) {
+      currentDay.value.passIds = currentDay.value.passIds.filter(
+        (id) => id !== passId,
+      );
+    }
+    return;
+  }
+
+  // 套用到當日所有移動段（至少有 2 個景點時）
+  const segCount = Math.max(0, currentDayPlaces.value.length - 1);
+  if (segCount > 0) {
+    for (let i = 0; i < segCount; i++) {
+      currentDay.value.segmentPasses[i] = passId;
+    }
+  } else {
+    if (!Array.isArray(currentDay.value.passIds)) {
+      currentDay.value.passIds = [];
+    }
+    currentDay.value.passIds.push(passId);
+  }
+}
+
+function getPlannerPassUrl(pass: ItineraryPassItem) {
+  return buildAffiliateUrl(
+    pass.provider,
+    pass.url,
+    `planner_${state.value.cityId}`,
+  );
+}
+
+function getSegmentBetween(index: number) {
+  if (index >= currentDayPlaces.value.length - 1) return null;
+  return estimateTravelMinutes(
+    currentDayPlaces.value[index],
+    currentDayPlaces.value[index + 1],
+    state.value.transportMode,
+  );
+}
+</script>
+
+<template>
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 py-8 space-y-6">
+    <!-- 唯讀分享模式提示條 -->
+    <div
+      v-if="isReadonly"
+      class="bg-[#F4F8F6] border border-[#1E4D40]/30 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <p class="text-xs sm:text-sm text-[#1E4D40] font-medium">
+        這是旅伴分享給你的行程表（目前僅供瀏覽）。想調整順序或加景點，點旁邊就能存一份自己改。
+      </p>
+      <button
+        type="button"
+        class="shrink-0 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium px-4 py-2 transition-colors"
+        @click="handleForkReadonly"
+      >
+        複製一份自己改
+      </button>
+    </div>
+
+    <!-- 頂部工作台標頭 -->
+    <section class="paper-panel p-6 space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <label
+            for="trip-title"
+            class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#78716C]"
+          >
+            ROUTE WORKBENCH · NO LOGIN REQUIRED
+          </label>
+          <input
+            id="trip-title"
+            v-model="state.title"
+            :disabled="isReadonly"
+            type="text"
+            class="mt-1.5 w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1C1917] bg-transparent border-b border-transparent hover:border-[#D6D0C4] focus:border-[#1E4D40] focus:outline-none pb-1 disabled:opacity-90"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <div class="inline-flex border border-[#D6D0C4] bg-[#FAF8F5] text-xs">
+            <button
+              type="button"
+              class="px-3.5 py-2 transition-colors"
+              :class="
+                state.transportMode === 'transit'
+                  ? 'bg-[#1C1917] text-[#FAF8F5] font-medium'
+                  : 'text-[#57534E]'
+              "
+              :disabled="isReadonly"
+              @click="state.transportMode = 'transit'"
+            >
+              大眾運輸
+            </button>
+            <button
+              type="button"
+              class="px-3.5 py-2 transition-colors"
+              :class="
+                state.transportMode === 'car'
+                  ? 'bg-[#1C1917] text-[#FAF8F5] font-medium'
+                  : 'text-[#57534E]'
+              "
+              :disabled="isReadonly"
+              @click="state.transportMode = 'car'"
+            >
+              自駕 / 計程車
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] text-xs font-medium px-3.5 py-2.5 transition-colors"
+            @click="showExportModal = true"
+          >
+            輸出漂亮行程表
+          </button>
+
+          <button
+            type="button"
+            class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] hover:text-[#1C1917] text-xs font-medium px-3.5 py-2.5 transition-colors"
+            @click="handleShareReadonly"
+          >
+            分享給旅伴
+          </button>
+
+          <button
+            v-if="!isReadonly"
+            type="button"
+            class="bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium px-4 py-2.5 transition-colors"
+            @click="showPublishPanel = !showPublishPanel"
+          >
+            {{ showPublishPanel ? '收合投稿表單' : '公開分享到首頁行程誌' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 公開分享投稿成功通知 -->
+      <div
+        v-if="publishedSlug"
+        class="bg-[#F4F8F6] border border-[#1E4D40]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+      >
+        <span class="text-[#1E4D40] font-medium">
+          已公開刊登至首頁「實戰公開行程誌」，其他旅人現在可以瀏覽並複製你的路線！
+        </span>
+        <div class="flex items-center gap-3 shrink-0">
+          <NuxtLink
+            :to="`/itinerary/${publishedSlug}`"
+            class="font-semibold text-[#1C1917] underline underline-offset-4 hover:text-[#1E4D40]"
+          >
+            查看公開頁面 →
+          </NuxtLink>
+          <NuxtLink
+            to="/"
+            class="text-[#57534E] underline underline-offset-4 hover:text-[#1C1917]"
+          >
+            回首頁看列表
+          </NuxtLink>
+        </div>
+      </div>
+
+      <!-- 作者自願公開分享表單 -->
+      <div
+        v-if="showPublishPanel && !isReadonly"
+        class="border border-[#E7E2D9] border-l-[3px] border-l-[#1E4D40] bg-[#FAF8F5] p-5 space-y-4"
+      >
+        <div class="flex items-baseline justify-between gap-2">
+          <div>
+            <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#1E4D40] font-semibold">
+              COMMUNITY CONTRIBUTION
+            </p>
+            <h2 class="font-editorial text-base font-bold text-[#1C1917] mt-0.5">
+              公開分享這份行程到首頁行程誌
+            </h2>
+          </div>
+          <span class="text-[11px] text-[#78716C]">免註冊・即刻生成專屬攻略頁</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-mono-num text-[10px] text-[#78716C] mb-1">
+              作者署名（暱稱）
+            </label>
+            <input
+              v-model="publishAuthor"
+              type="text"
+              placeholder="例如：熱愛釜山的阿傑"
+              class="w-full border border-[#D6D0C4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block font-mono-num text-[10px] text-[#78716C] mb-1">
+              旅遊風格標籤
+            </label>
+            <input
+              v-model="publishStyle"
+              type="text"
+              placeholder="例如：親子自駕・購物美食"
+              class="w-full border border-[#D6D0C4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="text-xs">
+          <label class="block font-mono-num text-[10px] text-[#78716C] mb-1">
+            一句話推薦心得或亮點（選填）
+          </label>
+          <input
+            v-model="publishSummary"
+            type="text"
+            placeholder="例如：帶爸媽實測完全不趕路，下午剛好銜接海景夕陽！"
+            class="w-full border border-[#D6D0C4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+          />
+        </div>
+
+        <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#44403C]">
+          <input
+            v-model="publishConsent"
+            type="checkbox"
+            class="mt-0.5 accent-[#1E4D40] h-4 w-4 shrink-0"
+          />
+          <span>我願意公開分享這份行程，並同意刊登於首頁「實戰公開行程誌」供其他旅人瀏覽與一鍵複製修改。</span>
+        </label>
+
+        <p v-if="publishError" class="text-xs text-[#B84A27] font-medium">
+          {{ publishError }}
+        </p>
+
+        <div class="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            class="border border-[#D6D0C4] bg-white px-3.5 py-2 text-xs text-[#57534E] hover:border-[#1C1917]"
+            @click="showPublishPanel = false"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            :disabled="!publishConsent || publishing"
+            class="bg-[#1C1917] hover:bg-[#1E4D40] text-[#FAF8F5] text-xs font-medium px-5 py-2 transition-colors disabled:opacity-40"
+            @click="handlePublishPublic"
+          >
+            {{ publishing ? '刊登中...' : '確認公開刊登' }}
+          </button>
+        </div>
+      </div>
+
+      <p
+        v-if="shareMessage"
+        class="text-xs text-[#1E4D40] bg-[#F4F8F6] border border-[#1E4D40]/25 px-3.5 py-2"
+      >
+        {{ shareMessage }}
+      </p>
+
+      <!-- 天數頁籤 -->
+      <div
+        class="flex flex-wrap items-center gap-2 pt-4 border-t border-[#E7E2D9]"
+      >
+        <button
+          v-for="(day, idx) in state.days"
+          :key="`day-tab-${day.dayNumber}`"
+          type="button"
+          class="font-mono-num px-3.5 py-1.5 text-xs border transition-colors"
+          :class="
+            activeDayIndex === idx
+              ? 'bg-[#1C1917] text-[#FAF8F5] border-[#1C1917]'
+              : 'bg-white text-[#57534E] border-[#E7E2D9] hover:border-[#1C1917]'
+          "
+          @click="activeDayIndex = idx"
+        >
+          DAY {{ String(day.dayNumber).padStart(2, "0") }}
+          <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
+            {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
+          </span>
+          <span class="ml-1">({{ day.placeIds.length }}<span
+            v-if="getDayPassCount(day) > 0"
+            class="ml-1 text-[#1E4D40]"
+            :class="activeDayIndex === idx ? '!text-[#A7F3D0]' : ''"
+          >· {{ getDayPassCount(day) }}券</span>)</span>
+        </button>
+
+        <button
+          v-if="!isReadonly"
+          type="button"
+          class="px-3 py-1.5 text-xs border border-dashed border-[#C5BEB2] text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] transition-colors"
+          @click="addDay"
+        >
+          + 新增一天
+        </button>
+
+        <!-- 出發日期與班機時間快捷設定列 -->
+        <div class="ml-auto flex flex-wrap items-center gap-2 text-xs">
+          <label class="flex items-center gap-1.5 bg-[#FAF8F5] border border-[#E7E2D9] px-2.5 py-1 font-mono-num text-[11px] text-[#57534E]">
+            <span>出發</span>
+            <input
+              v-model="state.startDate"
+              :disabled="isReadonly"
+              type="date"
+              class="bg-white border border-[#D6D0C4] px-1.5 py-0.5 text-[#1C1917]"
+            />
+          </label>
+          <button
+            v-if="!isReadonly"
+            type="button"
+            class="px-3 py-1.5 border transition-colors"
+            :class="
+              state.flight
+                ? 'border-[#1E4D40] bg-[#F4F8F6] text-[#1E4D40] font-medium'
+                : 'border-[#E7E2D9] bg-white text-[#57534E] hover:border-[#1C1917]'
+            "
+            @click="togglePlannerFlight"
+          >
+            {{ state.flight ? '已啟用班機時間' : '+ 設定已知班機' }}
+          </button>
+
+          <div
+            v-if="state.flight"
+            class="flex items-center gap-2 bg-[#FAF8F5] border border-[#E7E2D9] px-2.5 py-1 font-mono-num text-[11px]"
+          >
+            <label class="flex items-center gap-1 text-[#57534E]">
+              <span>落地</span>
+              <input
+                v-model="state.flight.arrivalTime"
+                :disabled="isReadonly"
+                type="time"
+                class="bg-white border border-[#D6D0C4] px-1.5 py-0.5 text-[#1C1917]"
+              />
+            </label>
+            <span class="text-[#D6D0C4]">|</span>
+            <label class="flex items-center gap-1 text-[#57534E]">
+              <span>回程</span>
+              <input
+                v-model="state.flight.departureTime"
+                :disabled="isReadonly"
+                type="time"
+                class="bg-white border border-[#D6D0C4] px-1.5 py-0.5 text-[#1C1917]"
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 雙欄工作區 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- 左側：每日行程排序列表 -->
+      <section class="lg:col-span-7 space-y-4">
+        <!-- 行前三大項目（機票 · 住宿 · 租車）：未訂提供快速查詢，已訂可自由填寫個人資訊 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <!-- ① 機票 -->
+          <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#78716C] font-semibold">
+                  FLIGHT · 機票
+                </span>
+                <span
+                  v-if="state.flight"
+                  class="font-mono-num text-[10px] text-[#1E4D40] font-semibold"
+                >
+                  已填寫
+                </span>
+              </div>
+
+              <div v-if="state.flight && !showFlightEditor" class="space-y-0.5 text-[#1C1917]">
+                <p class="font-mono-num font-semibold">
+                  去 {{ state.flight.outboundFlightNo || "已定" }} · {{ state.flight.arrivalTime }} 落地
+                </p>
+                <p class="font-mono-num text-[#57534E]">
+                  回 {{ state.flight.returnFlightNo || "已定" }} · {{ state.flight.departureTime }} 起飛
+                </p>
+              </div>
+              <p v-else-if="!state.flight" class="text-[11px] text-[#78716C] leading-snug">
+                尚未填寫班機，填入後自動檢核首尾日報到緩衝。
+              </p>
+
+              <!-- 機票自填表單 -->
+              <div v-if="showFlightEditor && state.flight && !isReadonly" class="space-y-2 pt-1">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input
+                    v-model="state.flight.outboundFlightNo"
+                    type="text"
+                    placeholder="去程班號 e.g. BR198"
+                    class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                  />
+                  <input
+                    v-model="state.flight.arrivalTime"
+                    type="time"
+                    class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                  />
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input
+                    v-model="state.flight.returnFlightNo"
+                    type="text"
+                    placeholder="回程班號 e.g. BR197"
+                    class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                  />
+                  <input
+                    v-model="state.flight.departureTime"
+                    type="time"
+                    class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0ECE4]">
+              <template v-if="!state.flight">
+                <a
+                  :href="cityFlightAffiliateUrl"
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  @click="trackEvent('click_affiliate', { offer_id: `flight_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
+                >
+                  查詢便宜機票 ↗
+                </a>
+                <button
+                  v-if="!isReadonly"
+                  type="button"
+                  class="border border-[#D6D0C4] bg-[#FAF8F5] hover:border-[#1C1917] text-[#1C1917] text-[11px] px-2.5 py-1"
+                  @click="startEditFlight"
+                >
+                  ＋ 填寫班機
+                </button>
+              </template>
+              <template v-else-if="!isReadonly">
+                <button
+                  type="button"
+                  class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] text-[11px] px-2.5 py-1"
+                  @click="showFlightEditor = !showFlightEditor"
+                >
+                  {{ showFlightEditor ? "完成" : "編輯" }}
+                </button>
+                <button
+                  type="button"
+                  class="text-[11px] text-[#78716C] hover:text-[#B84A27] px-1.5 py-1"
+                  @click="clearFlight"
+                >
+                  清除
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <!-- ② 住宿（支援多間飯店與各自入住／退房天數） -->
+          <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#78716C] font-semibold">
+                  HOTEL · 住宿
+                </span>
+                <span
+                  v-if="allHotels.length > 0"
+                  class="font-mono-num text-[10px] text-[#1E4D40] font-semibold"
+                >
+                  共 {{ allHotels.length }} 間
+                </span>
+              </div>
+
+              <!-- 多間飯店列表 -->
+              <ul v-if="allHotels.length > 0" class="space-y-2">
+                <li
+                  v-for="stay in allHotels"
+                  :key="stay.id"
+                  class="border px-2.5 py-2 space-y-1 transition-colors"
+                  :class="
+                    tonightHotel?.id === stay.id
+                      ? 'border-[#1E4D40]/40 bg-[#F4F8F6]'
+                      : 'border-[#E7E2D9] bg-[#FAF8F5]'
+                  "
+                >
+                  <div class="flex items-start justify-between gap-1.5">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-[#1C1917] truncate">
+                        {{ stay.place.name }}
+                      </p>
+                      <p class="font-mono-num text-[10px] text-[#57534E]">
+                        D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
+                        <span
+                          v-if="(currentDay?.dayNumber || 1) === stay.checkOutDay"
+                          class="text-[#B84A27] font-semibold ml-1"
+                        >
+                          · 今日退房
+                        </span>
+                        <span
+                          v-else-if="
+                            (currentDay?.dayNumber || 1) >= stay.checkInDay &&
+                            (currentDay?.dayNumber || 1) < stay.checkOutDay
+                          "
+                          class="text-[#1E4D40] font-semibold ml-1"
+                        >
+                          · 今晚下榻
+                        </span>
+                      </p>
+                      <p v-if="stay.note" class="text-[10px] text-[#78716C] truncate">
+                        {{ stay.note }}
+                      </p>
+                    </div>
+                    <button
+                      v-if="!isReadonly"
+                      type="button"
+                      class="text-[11px] text-[#78716C] hover:text-[#B84A27] px-1 shrink-0"
+                      aria-label="移除此飯店"
+                      @click="removeHotelStay(stay.id)"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div v-if="!isReadonly" class="flex gap-1.5 pt-0.5">
+                    <button
+                      type="button"
+                      class="text-[10px] text-[#1E4D40] hover:underline underline-offset-2"
+                      @click="addHotelToCurrentDay('start', stay.place)"
+                    >
+                      + 排本日開頭
+                    </button>
+                    <span class="text-[#D6D0C4]">|</span>
+                    <button
+                      type="button"
+                      class="text-[10px] text-[#1E4D40] hover:underline underline-offset-2"
+                      @click="addHotelToCurrentDay('end', stay.place)"
+                    >
+                      + 排本日結尾
+                    </button>
+                  </div>
+                </li>
+              </ul>
+
+              <p v-else-if="!showHotelEditor" class="text-[11px] text-[#78716C] leading-snug">
+                尚未訂房？先比價高評價飯店，或填入一間／多間已訂住宿。
+              </p>
+
+              <!-- 新增一間飯店表單 -->
+              <div v-if="showHotelEditor && !isReadonly" class="space-y-2 pt-1 border-t border-[#E7E2D9]">
+                <div class="grid grid-cols-2 gap-1.5 font-mono-num text-[10px]">
+                  <label class="flex items-center justify-between border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[#57534E]">
+                    <span>入住</span>
+                    <select v-model.number="newHotelCheckInDay" class="bg-transparent text-[#1C1917] font-semibold focus:outline-none">
+                      <option v-for="d in state.days" :key="`ci-${d.dayNumber}`" :value="d.dayNumber">
+                        D{{ d.dayNumber }}
+                      </option>
+                    </select>
+                  </label>
+                  <label class="flex items-center justify-between border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[#57534E]">
+                    <span>退房</span>
+                    <select v-model.number="newHotelCheckOutDay" class="bg-transparent text-[#1C1917] font-semibold focus:outline-none">
+                      <option v-for="n in state.days.length" :key="`co-${n + 1}`" :value="n + 1">
+                        D{{ n + 1 }}
+                      </option>
+                    </select>
+                  </label>
+                </div>
+                <input
+                  v-model="newHotelNote"
+                  type="text"
+                  placeholder="房型／訂房確認碼備註（選填）"
+                  class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px]"
+                />
+                <PlaceAutocomplete
+                  :city-id="state.cityId"
+                  :city-label="currentCityLabel"
+                  :placeholder="`搜尋${currentCityLabel}飯店或貼上地址加入...`"
+                  @select="(p) => setTripHotel(p)"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0ECE4]">
+              <template v-if="allHotels.length === 0">
+                <a
+                  :href="cityHotelAffiliateUrl"
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  @click="trackEvent('click_affiliate', { offer_id: `hotel_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
+                >
+                  查詢附近飯店 ↗
+                </a>
+                <button
+                  v-if="!isReadonly"
+                  type="button"
+                  class="border border-[#D6D0C4] bg-[#FAF8F5] hover:border-[#1C1917] text-[#1C1917] text-[11px] px-2.5 py-1"
+                  @click="showHotelEditor = !showHotelEditor"
+                >
+                  {{ showHotelEditor ? "收合" : "＋ 填寫飯店" }}
+                </button>
+              </template>
+              <template v-else-if="!isReadonly">
+                <button
+                  type="button"
+                  class="border border-[#D6D0C4] bg-white hover:border-[#1E4D40] hover:text-[#1E4D40] text-[#57534E] text-[11px] px-2.5 py-1"
+                  @click="showHotelEditor = !showHotelEditor"
+                >
+                  {{ showHotelEditor ? "收合表單" : "＋ 再加一間飯店" }}
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <!-- ③ 依移動模式智慧切換：自駕模式顯示「租車」，大眾運輸模式顯示「機場交通／接送」 -->
+          <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
+            <!-- 情境 A：大眾運輸模式且未填租車 → 顯示實用的機場快線／接送 -->
+            <template v-if="state.transportMode === 'transit' && !state.carRental && !showCarEditor">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#78716C] font-semibold">
+                    TRANSIT · 機場進城
+                  </span>
+                  <span class="font-mono-num text-[10px] text-[#1E4D40]">
+                    大眾運輸模式
+                  </span>
+                </div>
+                <p class="font-semibold text-[#1C1917] leading-snug">
+                  {{ CITY_AIRPORT_TRANSIT_OFFER[state.cityId]?.title }}
+                </p>
+                <p class="text-[11px] text-[#78716C] leading-snug">
+                  {{ CITY_AIRPORT_TRANSIT_OFFER[state.cityId]?.subtitle }}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0ECE4]">
+                <a
+                  :href="cityAirportTransitUrl"
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  @click="trackEvent('click_affiliate', { offer_id: `airport_transit_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
+                >
+                  查詢機場交通 ↗
+                </a>
+                <button
+                  v-if="!isReadonly"
+                  type="button"
+                  class="text-[11px] text-[#78716C] hover:text-[#1C1917] underline underline-offset-4 px-1"
+                  @click="startEditCarRental"
+                >
+                  改成填寫租車
+                </button>
+              </div>
+            </template>
+
+            <!-- 情境 B：自駕模式或已填寫租車 → 顯示租車管理／比價 -->
+            <template v-else>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#78716C] font-semibold">
+                    CAR RENTAL · 租車
+                  </span>
+                  <span
+                    v-if="state.carRental"
+                    class="font-mono-num text-[10px] text-[#1E4D40] font-semibold"
+                  >
+                    已填寫
+                  </span>
+                </div>
+
+                <div v-if="state.carRental && !showCarEditor" class="space-y-0.5 text-[#1C1917]">
+                  <p class="font-semibold truncate">
+                    {{ state.carRental.company || "自駕租車" }}
+                  </p>
+                  <p class="font-mono-num text-[11px] text-[#57534E] truncate">
+                    {{ state.carRental.pickupLocation }} · {{ state.carRental.pickupTime }}–{{ state.carRental.returnTime }}
+                  </p>
+                  <p v-if="state.carRental.note" class="text-[11px] text-[#78716C] truncate">
+                    {{ state.carRental.note }}
+                  </p>
+                </div>
+                <p v-else-if="!state.carRental" class="text-[11px] text-[#78716C] leading-snug">
+                  尚未填寫租車資訊，可直接查詢機場取車或填入已預訂資料。
+                </p>
+
+                <!-- 租車自填表單 -->
+                <div v-if="showCarEditor && state.carRental && !isReadonly" class="space-y-1.5 pt-1">
+                  <input
+                    v-model="state.carRental.company"
+                    type="text"
+                    placeholder="租車公司 e.g. Toyota / OTS"
+                    class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px]"
+                  />
+                  <input
+                    v-model="state.carRental.pickupLocation"
+                    type="text"
+                    placeholder="取還車地點"
+                    class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px]"
+                  />
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <input
+                      v-model="state.carRental.pickupTime"
+                      type="time"
+                      class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                    />
+                    <input
+                      v-model="state.carRental.returnTime"
+                      type="time"
+                      class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                    />
+                  </div>
+                  <input
+                    v-model="state.carRental.note"
+                    type="text"
+                    placeholder="車型／預約編號（選填）"
+                    class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px]"
+                  />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0ECE4]">
+                <template v-if="!state.carRental">
+                  <a
+                    :href="cityCarAffiliateUrl"
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                    @click="trackEvent('click_affiliate', { offer_id: `car_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
+                  >
+                    查詢機場租車 ↗
+                  </a>
+                  <button
+                    v-if="!isReadonly"
+                    type="button"
+                    class="border border-[#D6D0C4] bg-[#FAF8F5] hover:border-[#1C1917] text-[#1C1917] text-[11px] px-2.5 py-1"
+                    @click="startEditCarRental"
+                  >
+                    ＋ 填寫租車
+                  </button>
+                </template>
+                <template v-else-if="!isReadonly">
+                  <button
+                    type="button"
+                    class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] text-[11px] px-2.5 py-1"
+                    @click="showCarEditor = !showCarEditor"
+                  >
+                    {{ showCarEditor ? "完成" : "編輯" }}
+                  </button>
+                  <button
+                    type="button"
+                    class="text-[11px] text-[#78716C] hover:text-[#B84A27] px-1.5 py-1"
+                    @click="clearCarRental"
+                  >
+                    清除
+                  </button>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- 班機時間窗與趕機風險檢查條（於 Day 1 與最後一天自動顯示） -->
+        <div
+          v-if="flightWindowCheck.active"
+          class="border px-4 py-3 text-xs space-y-1"
+          :class="
+            flightWindowCheck.status === 'warn'
+              ? 'bg-[#FDF6F3] border-[#B84A27]/40 border-l-[3px] border-l-[#B84A27]'
+              : 'bg-[#F4F8F6] border-[#1E4D40]/30 border-l-[3px] border-l-[#1E4D40]'
+          "
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <span
+              class="font-mono-num font-semibold"
+              :class="flightWindowCheck.status === 'warn' ? 'text-[#B84A27]' : 'text-[#1E4D40]'"
+            >
+              {{ flightWindowCheck.roleLabel }}
+            </span>
+            <span class="font-mono-num text-[11px] text-[#57534E]">
+              {{ flightWindowCheck.timelineText }}
+            </span>
+          </div>
+          <p class="text-[#44403C]">{{ flightWindowCheck.message }}</p>
+        </div>
+
+        <!-- 本日已標記使用的交通套票條 -->
+        <div
+          v-if="currentDayPasses.length > 0"
+          class="bg-[#F4F8F6] border border-[#1E4D40]/30 border-l-[3px] border-l-[#1E4D40] px-4 py-3 space-y-2 text-xs"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#1E4D40] font-semibold">
+              DAY {{ String(currentDay?.dayNumber || 1).padStart(2, "0") }} 啟用套票
+            </span>
+            <span class="text-[11px] text-[#57534E]">
+              共標記 {{ currentDayPasses.length }} 張
+            </span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <div
+              v-for="pass in currentDayPasses"
+              :key="`marked-pass-${pass.id}`"
+              class="inline-flex items-center gap-2 border border-[#1E4D40]/30 bg-white px-2.5 py-1.5 text-[11px]"
+            >
+              <a
+                :href="getPlannerPassUrl(pass)"
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                class="font-semibold text-[#1C1917] hover:text-[#1E4D40] underline-offset-2 hover:underline"
+                @click="
+                  trackEvent('click_affiliate', {
+                    offer_id: pass.id,
+                    provider: pass.provider,
+                    source_page: `planner_marked:${state.cityId}`,
+                  })
+                "
+              >
+                {{ pass.name }} ↗
+              </a>
+              <span class="font-mono-num text-[#B84A27]">{{ pass.priceText }}</span>
+              <button
+                v-if="!isReadonly"
+                type="button"
+                class="text-[#78716C] hover:text-[#B84A27] pl-0.5"
+                aria-label="取消標記此套票"
+                @click="togglePassOnCurrentDay(pass.id)"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 順路指標摘要列 -->
+        <div
+          class="paper-panel px-5 py-4 grid grid-cols-3 divide-x divide-[#E7E2D9] text-xs"
+        >
+          <div class="pr-4">
+            <p
+              class="font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]"
+            >
+              順路評分
+            </p>
+            <p class="mt-1 flex items-baseline gap-2">
+              <span
+                class="font-mono-num text-lg font-semibold"
+                :class="{
+                  'text-[#1E4D40]': efficiency.tone === 'emerald',
+                  'text-[#B45309]': efficiency.tone === 'amber',
+                  'text-[#B84A27]': efficiency.tone === 'rose',
+                }"
+              >
+                {{ efficiency.score }}
+              </span>
+              <span class="text-[11px] text-[#57534E] truncate">{{
+                efficiency.label
+              }}</span>
+            </p>
+          </div>
+          <div class="px-4">
+            <p
+              class="font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]"
+            >
+              移動總計
+            </p>
+            <p
+              class="font-mono-num text-sm font-semibold text-[#1C1917] mt-1.5"
+            >
+              {{ efficiency.totalKm }} km ·
+              {{ dayTimeSummary.travelMinutes }} min
+            </p>
+          </div>
+          <div class="pl-4">
+            <p
+              class="font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]"
+            >
+              預估停留
+            </p>
+            <p
+              class="font-mono-num text-sm font-semibold text-[#1C1917] mt-1.5"
+            >
+              {{ dayTimeSummary.stayHours }} 小時
+            </p>
+          </div>
+        </div>
+
+        <!-- 順路自動推薦卡片：視覺比例條 ＋ 左右並排直接對照（自動標出回頭路段） -->
+        <div
+          v-if="!isReadonly && routeSuggestion.hasImprovement"
+          class="paper-panel border-l-[3px] border-l-[#B84A27] p-5 space-y-4"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
+                可少走 {{ routeSuggestion.savedKm }} 公里（約省 {{ routeSuggestion.savedMinutes }} 分鐘）
+              </p>
+              <p class="text-xs text-[#57534E] mt-0.5">
+                右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                class="border text-xs px-3 py-2 transition-colors"
+                :class="
+                  previewOptimizedOnMap
+                    ? 'border-[#1E4D40] bg-[#F4F8F6] text-[#1E4D40]'
+                    : 'border-[#D6D0C4] bg-white text-[#57534E] hover:border-[#1C1917]'
+                "
+                @click="previewOptimizedOnMap = !previewOptimizedOnMap"
+              >
+                {{ previewOptimizedOnMap ? '隱藏地圖綠線' : '顯示地圖對比' }}
+              </button>
+              <button
+                type="button"
+                class="bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium px-4 py-2 transition-colors"
+                @click="applyOptimizedOrder"
+              >
+                套用更順順序
+              </button>
+            </div>
+          </div>
+
+          <!-- 視覺化距離長條對比（一眼看懂少走多少路） -->
+          <div class="bg-[#FAF8F5] border border-[#E7E2D9] p-3.5 space-y-2.5 text-xs">
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono-num text-[11px]">
+                <span class="text-[#78716C]">原本走法</span>
+                <span class="text-[#B84A27] font-semibold">
+                  {{ routeSuggestion.originalKm }} km · {{ dayTimeSummary.travelMinutes }} 分鐘
+                </span>
+              </div>
+              <div class="h-2 w-full bg-[#E7E2D9]">
+                <div class="h-2 bg-[#B84A27]/75 w-full" />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono-num text-[11px]">
+                <span class="text-[#1E4D40] font-semibold">
+                  更順走法（省 {{ distanceBarPercent.savedPercent }}% 路程）
+                </span>
+                <span class="text-[#1E4D40] font-semibold">
+                  {{ routeSuggestion.optimizedKm }} km ·
+                  {{ Math.max(0, dayTimeSummary.travelMinutes - routeSuggestion.savedMinutes) }} 分鐘
+                </span>
+              </div>
+              <div class="h-2 w-full bg-[#E7E2D9]">
+                <div
+                  class="h-2 bg-[#1E4D40] transition-all duration-300"
+                  :style="{ width: `${distanceBarPercent.optimizedWidth}%` }"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- 左右並排直接對照：左邊原本（標紅折返段），右邊更順 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <!-- 左：原本順序 -->
+            <div class="border border-[#E7E2D9] bg-[#FAF8F5]/60 p-3.5 space-y-1.5">
+              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#B84A27] font-semibold pb-1.5 border-b border-[#E7E2D9]">
+                原本順序（評分 {{ efficiency.score }}）
+              </p>
+              <div
+                v-for="item in originalRouteSegments"
+                :key="`orig-${item.place.id}-${item.index}`"
+                class="space-y-1"
+              >
+                <div class="flex items-center gap-2 text-[#57534E]">
+                  <span class="font-mono-num text-[11px] text-[#A8A29E] w-4">
+                    {{ item.index }}.
+                  </span>
+                  <span class="truncate">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
+                </div>
+                <div
+                  v-if="item.seg"
+                  class="ml-2 pl-3 border-l text-[10px] font-mono-num py-0.5 flex items-center gap-1.5"
+                  :class="
+                    item.isBacktrack
+                      ? 'border-[#B84A27] text-[#B84A27] font-semibold'
+                      : 'border-[#D6D0C4] text-[#A8A29E]'
+                  "
+                >
+                  <span>↓ {{ item.seg.distanceKm }} km</span>
+                  <span
+                    v-if="item.isBacktrack"
+                    class="bg-[#B84A27]/10 px-1.5 py-0.2 text-[#B84A27]"
+                  >
+                    回頭折返
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右：更順順序 -->
+            <div class="border border-[#1E4D40]/40 bg-[#F4F8F6]/60 p-3.5 space-y-1.5">
+              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#1E4D40] font-semibold pb-1.5 border-b border-[#1E4D40]/20">
+                更順順序（評分 {{ routeSuggestion.optimizedScore }}）
+              </p>
+              <div
+                v-for="item in optimizedRouteSegments"
+                :key="`opt-${item.place.id}-${item.index}`"
+                class="space-y-1"
+              >
+                <div class="flex items-center justify-between gap-2 text-[#1C1917]">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-mono-num text-[11px] font-semibold text-[#1E4D40] w-4">
+                      {{ item.index }}.
+                    </span>
+                    <span class="truncate" :class="item.moved ? 'font-semibold' : ''">
+                      {{ item.place.name.replace(/（.*?）/g, '') }}
+                    </span>
+                  </div>
+                  <span
+                    v-if="item.moved"
+                    class="shrink-0 text-[10px] text-[#1E4D40] font-medium"
+                  >
+                    已調順
+                  </span>
+                </div>
+                <div
+                  v-if="item.seg"
+                  class="ml-2 pl-3 border-l border-[#1E4D40]/35 text-[10px] font-mono-num text-[#1E4D40] py-0.5"
+                >
+                  ↓ {{ item.seg.distanceKm }} km
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 套用後的還原提示條 -->
+        <div
+          v-else-if="!isReadonly && previousOrderBackup"
+          class="bg-[#F4F8F6] border border-[#1E4D40]/25 px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+        >
+          <span class="text-[#1E4D40] font-medium">
+            已套用最佳順路順序，地圖與移動時間已同步更新。
+          </span>
+          <button
+            type="button"
+            class="text-[#1C1917] underline underline-offset-4 hover:text-[#B84A27]"
+            @click="undoOptimizedOrder"
+          >
+            還原原本順序
+          </button>
+        </div>
+
+        <!-- 空狀態 -->
+        <div
+          v-if="currentDayPlaces.length === 0"
+          class="paper-panel p-12 text-center space-y-2 border-dashed"
+        >
+          <p class="text-sm font-semibold text-[#1C1917]">
+            此日尚未安排任何景點
+          </p>
+          <p class="text-xs text-[#78716C]">
+            請從右側地點庫點選加入，系統將即時計算點對點移動時間與動線順路度。
+          </p>
+        </div>
+
+        <!-- 可拖曳景點卡片清單 -->
+        <div v-else class="space-y-2">
+          <div
+            v-for="(place, idx) in currentDayPlaces"
+            :key="`${place.id}-${idx}`"
+            class="space-y-2"
+          >
+            <div
+              :id="`planner-stop-${idx}`"
+              :draggable="!isReadonly"
+              class="paper-panel p-4 transition-colors scroll-mt-28"
+              :class="[
+                !isReadonly
+                  ? 'cursor-grab active:cursor-grabbing hover:border-[#1C1917]'
+                  : '',
+                draggingIndex === idx ? 'opacity-50 border-[#1E4D40]' : '',
+                highlightedStopIndex === idx
+                  ? 'border-[#1E4D40] bg-[#F4F8F6]'
+                  : '',
+                isMealNode(place)
+                  ? 'border-l-[3px] border-l-[#B84A27] bg-[#FDFBF8]'
+                  : isHotelNode(place)
+                    ? 'border-l-[3px] border-l-[#1E4D40] bg-[#F7FAF9]'
+                    : '',
+              ]"
+              @dragstart="onDragStart(idx)"
+              @dragover.prevent
+              @drop="onDrop(idx)"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <!-- 六點拖曳把手 SVG -->
+                  <div
+                    v-if="!isReadonly"
+                    class="pt-1 text-[#A8A29E] shrink-0"
+                    aria-hidden="true"
+                  >
+                    <svg
+                      width="12"
+                      height="16"
+                      viewBox="0 0 12 16"
+                      fill="currentColor"
+                    >
+                      <circle cx="3" cy="3" r="1.2" />
+                      <circle cx="9" cy="3" r="1.2" />
+                      <circle cx="3" cy="8" r="1.2" />
+                      <circle cx="9" cy="8" r="1.2" />
+                      <circle cx="3" cy="13" r="1.2" />
+                      <circle cx="9" cy="13" r="1.2" />
+                    </svg>
+                  </div>
+
+                  <span
+                    class="font-mono-num shrink-0 pt-0.5 text-xs font-semibold text-[#1E4D40] w-6"
+                  >
+                    {{ String(idx + 1).padStart(2, "0") }}
+                  </span>
+
+                  <div class="min-w-0">
+                    <div class="flex items-baseline gap-2 flex-wrap">
+                      <span
+                        v-if="currentDayTimeline[idx]"
+                        class="font-mono-num text-[11px] font-semibold bg-[#F4F0E8] border border-[#E7E2D9] px-2 py-0.5 text-[#1C1917]"
+                      >
+                        {{ currentDayTimeline[idx].arrivalTime }} –
+                        {{ currentDayTimeline[idx].departTime }}
+                      </span>
+                      <span
+                        v-if="getMealTypeLabel(place)"
+                        class="font-mono-num text-[10px] bg-[#B84A27] text-[#FAF8F5] px-2 py-0.5 font-semibold"
+                      >
+                        {{ getMealTypeLabel(place) }}
+                      </span>
+                      <span
+                        v-else-if="isHotelNode(place)"
+                        class="font-mono-num text-[10px] bg-[#1E4D40] text-[#FAF8F5] px-2 py-0.5 font-semibold"
+                      >
+                        住宿
+                      </span>
+                      <input
+                        v-if="isMealNode(place) && !isReadonly"
+                        :value="place.name"
+                        type="text"
+                        class="flex-1 min-w-[160px] text-sm sm:text-base font-bold text-[#1C1917] bg-transparent border-b border-dashed border-[#D6D0C4] focus:border-[#B84A27] focus:outline-none pb-0.5"
+                        @input="updateCustomPlaceName(place.id, ($event.target as HTMLInputElement).value)"
+                      />
+                      <h3
+                        v-else
+                        class="text-sm sm:text-base font-bold text-[#1C1917] truncate"
+                      >
+                        {{ place.name }}
+                      </h3>
+                      <span class="text-[11px] text-[#78716C]">{{
+                        place.category
+                      }}</span>
+                    </div>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-[#78716C]">
+                      <span>停留</span>
+                      <div
+                        v-if="!isReadonly"
+                        class="inline-flex items-center border border-[#D6D0C4] bg-[#FAF8F5]"
+                      >
+                        <button
+                          type="button"
+                          class="px-1.5 py-0.5 text-[#57534E] hover:bg-[#1C1917] hover:text-[#FAF8F5] transition-colors disabled:opacity-30"
+                          :disabled="getStopStayMinutes(idx) <= 15"
+                          aria-label="減少停留 15 分鐘"
+                          @click="adjustStopStay(idx, -15)"
+                        >
+                          −15
+                        </button>
+                        <span class="px-2 py-0.5 font-semibold text-[#1C1917] bg-white border-x border-[#D6D0C4]">
+                          {{ getStopStayMinutes(idx) }} 分
+                        </span>
+                        <button
+                          type="button"
+                          class="px-1.5 py-0.5 text-[#57534E] hover:bg-[#1C1917] hover:text-[#FAF8F5] transition-colors disabled:opacity-30"
+                          :disabled="getStopStayMinutes(idx) >= 600"
+                          aria-label="增加停留 15 分鐘"
+                          @click="adjustStopStay(idx, 15)"
+                        >
+                          +15
+                        </button>
+                      </div>
+                      <span v-else class="font-semibold text-[#1C1917]">
+                        {{ getStopStayMinutes(idx) }} 分鐘
+                      </span>
+                      <span>· {{ place.openHours }}</span>
+                      <span
+                        v-if="getClosedDayWarning(place)"
+                        class="bg-[#FDF6F3] border border-[#B84A27]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#B84A27]"
+                      >
+                        {{ getClosedDayWarning(place) }}
+                      </span>
+                    </div>
+                    <p class="text-xs text-[#57534E] mt-1.5 leading-relaxed">
+                      {{ place.summary }}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- 順序微調按鈕 -->
+                <div
+                  v-if="!isReadonly"
+                  class="flex items-center gap-1 shrink-0"
+                >
+                  <button
+                    type="button"
+                    :disabled="idx === 0"
+                    class="border border-[#E7E2D9] px-2 py-1 text-xs text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-30"
+                    aria-label="往上移動"
+                    @click="movePlace(idx, -1)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    :disabled="idx === currentDayPlaces.length - 1"
+                    class="border border-[#E7E2D9] px-2 py-1 text-xs text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-30"
+                    aria-label="往下移動"
+                    @click="movePlace(idx, 1)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    class="border border-[#E7E2D9] px-2 py-1 text-xs text-[#78716C] hover:border-[#B84A27] hover:text-[#B84A27]"
+                    aria-label="移除景點"
+                    @click="removePlaceAt(idx)"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 站點間移動連結（可直接在該段移動線上點選標記使用的交通套票） -->
+            <div
+              v-if="getSegmentBetween(idx)"
+              class="ml-7 pl-4 border-l py-1.5 text-[11px] space-y-2 transition-colors"
+              :class="
+                getSegmentPass(idx)
+                  ? 'border-[#1E4D40] border-l-2'
+                  : 'border-[#D6D0C4]'
+              "
+            >
+              <div class="flex flex-wrap items-center gap-2 text-[#57534E]">
+                <span class="font-mono-num text-[#1E4D40] font-semibold">
+                  {{ getSegmentBetween(idx)?.modeLabel }} ~{{
+                    getSegmentBetween(idx)?.minutes
+                  }}
+                  min
+                </span>
+                <span class="text-[#A8A29E]">·</span>
+                <span class="font-mono-num text-[#78716C]">
+                  直線 {{ getSegmentBetween(idx)?.distanceKm }} km
+                </span>
+
+                <!-- 已標記於此路段的套票徽章 -->
+                <span
+                  v-if="getSegmentPass(idx)"
+                  class="inline-flex items-center gap-1.5 bg-[#F4F8F6] border border-[#1E4D40]/40 px-2 py-0.5 text-[#1E4D40] font-medium"
+                >
+                  <span>套票：{{ getSegmentPass(idx)?.name.split("（")[0] }}</span>
+                  <a
+                    :href="getPlannerPassUrl(getSegmentPass(idx)!)"
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    class="underline underline-offset-2 hover:text-[#1C1917]"
+                  >
+                    購票 ↗
+                  </a>
+                  <button
+                    v-if="!isReadonly"
+                    type="button"
+                    class="text-[#78716C] hover:text-[#B84A27] pl-0.5"
+                    aria-label="移除此段套票標記"
+                    @click="setSegmentPass(idx, null)"
+                  >
+                    ×
+                  </button>
+                </span>
+
+                <!-- 尚未標記時，直接在移動線上提供一鍵標記按鈕 -->
+                <button
+                  v-else-if="!isReadonly && cityRecommendedPasses.length > 0"
+                  type="button"
+                  class="border border-dashed border-[#C5BEB2] bg-white hover:border-[#1E4D40] hover:text-[#1E4D40] text-[#78716C] px-2 py-0.5 text-[10px] transition-colors"
+                  @click="
+                    openSegmentPickerIdx =
+                      openSegmentPickerIdx === idx ? null : idx
+                  "
+                >
+                  {{ openSegmentPickerIdx === idx ? "取消選擇" : "+ 此段使用套票" }}
+                </button>
+
+                <!-- Funliday 風格：直接在兩站之間點「＋」就地插入景點或早／午／晚餐 -->
+                <button
+                  v-if="!isReadonly"
+                  type="button"
+                  class="inline-flex items-center gap-1 border px-2 py-0.5 text-[10px] font-medium transition-colors"
+                  :class="
+                    openInsertAtIdx === idx + 1
+                      ? 'border-[#1C1917] bg-[#1C1917] text-[#FAF8F5]'
+                      : 'border-[#D6D0C4] bg-white text-[#57534E] hover:border-[#B84A27] hover:text-[#B84A27]'
+                  "
+                  @click="
+                    openInsertAtIdx =
+                      openInsertAtIdx === idx + 1 ? null : idx + 1
+                  "
+                >
+                  {{ openInsertAtIdx === idx + 1 ? "收合" : "＋ 在此插入" }}
+                </button>
+
+                <a
+                  v-if="getNaverSegmentUrl(idx)"
+                  :href="getNaverSegmentUrl(idx)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="ml-auto text-[#1E4D40] font-medium hover:underline underline-offset-4"
+                >
+                  Naver Map 導航 ↗
+                </a>
+              </div>
+
+              <!-- 就地展開：先選類型（景點 / 早餐 / 午餐 / 晚餐），再直接用 Google Maps 風格搜尋框搜真實地點或餐廳 -->
+              <div
+                v-if="openInsertAtIdx === idx + 1 && !isReadonly"
+                class="bg-[#FAF8F5] border border-[#D6D0C4] p-3 space-y-2.5"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="inline-flex border border-[#D6D0C4] bg-white">
+                    <button
+                      v-for="opt in [
+                        { key: 'spot', label: '景點' },
+                        { key: 'breakfast', label: '早餐' },
+                        { key: 'lunch', label: '午餐' },
+                        { key: 'dinner', label: '晚餐' },
+                        { key: 'hotel', label: '住宿' },
+                      ] as const"
+                      :key="`kind-${idx}-${opt.key}`"
+                      type="button"
+                      class="px-2.5 py-1 text-[11px] font-medium transition-colors"
+                      :class="
+                        inlineInsertKind === opt.key
+                          ? opt.key === 'spot'
+                            ? 'bg-[#1C1917] text-[#FAF8F5]'
+                            : opt.key === 'hotel'
+                              ? 'bg-[#1E4D40] text-[#FAF8F5]'
+                              : 'bg-[#B84A27] text-[#FAF8F5]'
+                          : 'text-[#57534E] hover:bg-[#FAF8F5]'
+                      "
+                      @click="inlineInsertKind = opt.key"
+                    >
+                      {{ opt.label }}
+                    </button>
+                  </div>
+
+                  <button
+                    v-if="inlineInsertKind !== 'spot' && inlineInsertKind !== 'hotel'"
+                    type="button"
+                    class="text-[11px] text-[#78716C] hover:text-[#1C1917] underline underline-offset-4"
+                    @click="insertMealAt(idx + 1, inlineInsertKind)"
+                  >
+                    還沒決定餐廳？先放空位
+                  </button>
+                </div>
+
+                <PlaceAutocomplete
+                  :city-id="state.cityId"
+                  :city-label="currentCityLabel"
+                  :near-lat="place.lat"
+                  :near-lng="place.lng"
+                  :near-label="place.name"
+                  :exclude-ids="currentDay?.placeIds || []"
+                  :placeholder="
+                    inlineInsertKind === 'spot'
+                      ? `搜尋${currentCityLabel}景點或地標，從下拉選單點選插入...`
+                      : inlineInsertKind === 'hotel'
+                        ? `搜尋${currentCityLabel}飯店名稱或貼上飯店地址...`
+                        : `搜尋${currentCityLabel}${
+                            inlineInsertKind === 'breakfast'
+                              ? '早餐'
+                              : inlineInsertKind === 'lunch'
+                                ? '午餐'
+                                : '晚餐'
+                          }餐廳名稱，從下拉選單點選插入...`
+                  "
+                  @select="(p, isCustom) => insertPlaceAt(idx + 1, p, isCustom)"
+                />
+              </div>
+
+              <!-- 原地展開的套票快速選擇列 -->
+              <div
+                v-if="openSegmentPickerIdx === idx && !isReadonly"
+                class="flex flex-wrap gap-1.5 bg-[#FAF8F5] border border-[#E7E2D9] p-2"
+              >
+                <button
+                  v-for="pass in cityRecommendedPasses"
+                  :key="`pick-${idx}-${pass.id}`"
+                  type="button"
+                  class="border border-[#D6D0C4] bg-white hover:border-[#1E4D40] hover:bg-[#F4F8F6] text-[#1C1917] text-[11px] px-2.5 py-1 transition-colors"
+                  @click="setSegmentPass(idx, pass.id)"
+                >
+                  {{ pass.name.split("（")[0] }}
+                  <span class="font-mono-num text-[10px] text-[#B84A27] ml-1">{{
+                    pass.priceText
+                  }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 最後一天若缺少回程機場，提供一鍵補上返程機場按鈕 -->
+          <div
+            v-if="!isReadonly && isLastDayMissingAirport && cityAirportPlace"
+            class="border border-dashed border-[#C5BEB2] bg-[#FAF8F5] px-4 py-3 flex items-center justify-between gap-3 text-xs"
+          >
+            <span class="text-[#57534E]">
+              最後一天尚未安排前往 <strong>{{ cityAirportPlace.name }}</strong>
+            </span>
+            <button
+              type="button"
+              class="shrink-0 border border-[#1E4D40] bg-white hover:bg-[#1E4D40] text-[#1E4D40] hover:text-[#FAF8F5] font-medium px-3 py-1.5 transition-colors"
+              @click="appendReturnAirport"
+            >
+              + 補上回程機場
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側：即時動線預覽 ＋ 地點庫 -->
+      <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+        <MapRouteMapPreview
+          :places="previewOptimizedOnMap && routeSuggestion.hasImprovement ? routeSuggestion.optimizedPlaces : currentDayPlaces"
+          :compare-places="previewOptimizedOnMap && routeSuggestion.hasImprovement ? currentDayPlaces : undefined"
+          :title="
+            previewOptimizedOnMap && routeSuggestion.hasImprovement
+              ? `DAY ${String(currentDay?.dayNumber || 1).padStart(2, '0')} 動線差異對比`
+              : `DAY ${String(currentDay?.dayNumber || 1).padStart(2, '0')} 即時動線`
+          "
+          :travel-mode="state.transportMode"
+          @select-place="handleSelectMapPlace"
+        />
+
+        <div v-if="!isReadonly" class="paper-panel p-5 space-y-3.5">
+          <div
+            class="flex items-baseline justify-between gap-2 border-b border-[#E7E2D9] pb-3"
+          >
+            <h2 class="text-xs font-semibold tracking-wide text-[#1C1917]">
+              {{ currentCityLabel }} 地點資料庫
+            </h2>
+            <span class="font-mono-num text-[11px] text-[#78716C]">
+              {{ availablePlaces.length }} PLACES
+            </span>
+          </div>
+
+          <!-- Google Maps 風格快速搜尋並點選加入任意真實地點（依距離當日最新景點由近到遠排序） -->
+          <PlaceAutocomplete
+            :city-id="state.cityId"
+            :city-label="currentCityLabel"
+            :near-lat="sidebarAnchorPlace?.lat"
+            :near-lng="sidebarAnchorPlace?.lng"
+            :near-label="sidebarAnchorPlace?.name"
+            :exclude-ids="currentDay?.placeIds || []"
+            :placeholder="`像 Google Maps 搜尋${currentCityLabel}任何新地標並點選加入...`"
+            @select="handleAutocompleteSelect"
+          />
+
+          <p
+            v-if="geocodeFeedback"
+            class="text-[11px] text-[#1E4D40] bg-[#F4F8F6] border border-[#1E4D40]/25 px-2.5 py-1.5"
+          >
+            {{ geocodeFeedback }}
+          </p>
+
+          <!-- 該城市內的分類快速篩選 -->
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="cat in cityPlaceCategories"
+              :key="`cat-${cat}`"
+              type="button"
+              class="px-2 py-1 text-[11px] border transition-colors"
+              :class="
+                activePlaceCategory === cat
+                  ? 'bg-[#1C1917] text-[#FAF8F5] border-[#1C1917]'
+                  : 'bg-white text-[#57534E] border-[#E7E2D9] hover:border-[#1C1917]'
+              "
+              @click="activePlaceCategory = cat"
+            >
+              {{ cat === "all" ? "全部" : cat }}
+            </button>
+          </div>
+
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="篩選或輸入任何新地點名稱..."
+            class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:bg-white focus:outline-none"
+          />
+
+          <p
+            v-if="geocodeFeedback"
+            class="text-[11px] text-[#1E4D40] bg-[#F4F8F6] border border-[#1E4D40]/25 px-2.5 py-1.5"
+          >
+            {{ geocodeFeedback }}
+          </p>
+
+          <!-- 當搜尋關鍵字不在本地庫時，直接提供免 Key 線上真實定位並加入按鈕 -->
+          <div
+            v-if="searchQuery.trim() && availablePlaces.length === 0"
+            class="border border-dashed border-[#C5BEB2] bg-[#FAF8F5] p-3.5 text-center space-y-2.5"
+          >
+            <p class="text-xs text-[#57534E]">
+              本地庫尚無「<strong class="text-[#1C1917]">{{ searchQuery.trim() }}</strong>」
+            </p>
+            <button
+              type="button"
+              :disabled="geocodingCustom"
+              class="w-full bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium py-2 transition-colors disabled:opacity-50"
+              @click="searchAndAddCustomPlace"
+            >
+              {{
+                geocodingCustom
+                  ? "正在透過 OpenStreetMap 抓取真實座標..."
+                  : `免費定位並加入「${searchQuery.trim()}」`
+              }}
+            </button>
+          </div>
+
+          <ul class="divide-y divide-[#F0ECE4] max-h-72 overflow-y-auto pr-1">
+            <li
+              v-for="place in availablePlaces"
+              :key="place.id"
+              class="py-2.5 flex items-center justify-between gap-3"
+            >
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-[#1C1917] truncate">
+                  {{ place.name }}
+                </p>
+                <p class="font-mono-num text-[11px] text-[#78716C] mt-0.5">
+                  {{ place.category }} · {{ place.stayMinutes }}m
+                </p>
+              </div>
+              <button
+                type="button"
+                class="shrink-0 border border-[#D6D0C4] bg-white hover:border-[#1E4D40] hover:bg-[#1E4D40] hover:text-[#FAF8F5] text-[#1C1917] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                @click="addPlaceToCurrentDay(place.id)"
+              >
+                + 加入
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 本城市適用交通套票速查（自動隨切換城市更新） -->
+        <div
+          v-if="cityRecommendedPasses.length > 0"
+          class="paper-panel p-5 space-y-3.5"
+        >
+          <div class="border-b border-[#E7E2D9] pb-2.5 space-y-1">
+            <p
+              class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#1E4D40] font-semibold"
+            >
+              TRANSIT PASSES · {{ currentCityLabel }}
+            </p>
+            <h2 class="text-xs font-semibold text-[#1C1917]">
+              本路線常用交通套票
+            </h2>
+            <p class="text-[11px] text-[#78716C]">
+              可一鍵套用到本日全部路段，或於左側移動線單獨指定。
+            </p>
+          </div>
+
+          <ul class="divide-y divide-[#F0ECE4]">
+            <li
+              v-for="pass in cityRecommendedPasses"
+              :key="`planner-pass-${pass.id}`"
+              class="py-3 first:pt-0 last:pb-0 space-y-2"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-[#1C1917] leading-snug">
+                    {{ pass.name }}
+                  </p>
+                  <p class="font-mono-num text-[10px] text-[#78716C] mt-0.5">
+                    {{ pass.provider }} · {{ pass.priceText }}
+                    <span
+                      v-if="getPassUsedSegmentCount(pass.id) > 0"
+                      class="text-[#1E4D40] font-semibold ml-1"
+                    >
+                      · 已套用 {{ getPassUsedSegmentCount(pass.id) }} 段
+                    </span>
+                  </p>
+                </div>
+                <a
+                  :href="getPlannerPassUrl(pass)"
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  class="shrink-0 border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] text-[11px] font-medium px-2 py-1 transition-colors"
+                  @click="
+                    trackEvent('click_affiliate', {
+                      offer_id: pass.id,
+                      provider: pass.provider,
+                      source_page: `planner:${state.cityId}`,
+                    })
+                  "
+                >
+                  購票 ↗
+                </a>
+              </div>
+
+              <div v-if="!isReadonly" class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-[#78716C] truncate">
+                  {{ pass.tag }}
+                </span>
+                <button
+                  type="button"
+                  class="shrink-0 border text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  :class="
+                    isPassMarkedOnCurrentDay(pass.id)
+                      ? 'border-[#1E4D40] bg-[#F4F8F6] text-[#1E4D40] hover:border-[#B84A27] hover:text-[#B84A27]'
+                      : 'border-[#D6D0C4] bg-white text-[#1C1917] hover:border-[#1E4D40] hover:text-[#1E4D40]'
+                  "
+                  @click="togglePassOnCurrentDay(pass.id)"
+                >
+                  {{
+                    isPassMarkedOnCurrentDay(pass.id)
+                      ? `取消 D${currentDay?.dayNumber || 1} 套用`
+                      : `套用到 D${currentDay?.dayNumber || 1} 全日`
+                  }}
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 雜誌風格精美行程表輸出與 PDF 列印預覽視窗 -->
+    <TripExportModal
+      :open="showExportModal"
+      :state="state"
+      :city-label="currentCityLabel"
+      @close="showExportModal = false"
+    />
+  </div>
+</template>

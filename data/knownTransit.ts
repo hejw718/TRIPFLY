@@ -1,0 +1,88 @@
+// 六大熱門城市核心點對點「實測交通時間」內建快取表（免外部 API 即可取得高準確度分鐘數與路線名）
+export interface KnownTransitEntry {
+  a: string
+  b: string
+  transitMinutes: number
+  transitLine: string
+  carMinutes: number
+}
+
+export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
+  // ==================== 釜山 ====================
+  { a: 'busan-gimhae-airport', b: 'busan-seomyeon', transitMinutes: 35, transitLine: '金海輕軌 → 地鐵 2 號線', carMinutes: 28 },
+  { a: 'busan-gimhae-airport', b: 'busan-nampo', transitMinutes: 42, transitLine: '金海輕軌 → 地鐵 1 號線', carMinutes: 30 },
+  { a: 'busan-gimhae-airport', b: 'busan-blueline-mipo', transitMinutes: 65, transitLine: '機場利木津巴士（海雲台線）', carMinutes: 45 },
+  { a: 'busan-seomyeon', b: 'busan-gamcheon', transitMinutes: 32, transitLine: '地鐵 1 號線 → 社區小巴', carMinutes: 22 },
+  { a: 'busan-gamcheon', b: 'busan-nampo', transitMinutes: 15, transitLine: '社區小巴 / 計程車', carMinutes: 10 },
+  { a: 'busan-nampo', b: 'busan-songdo-cable', transitMinutes: 18, transitLine: '市區公車 / 計程車', carMinutes: 12 },
+  { a: 'busan-nampo', b: 'busan-blueline-mipo', transitMinutes: 52, transitLine: '地鐵 1 號線轉 2 號線', carMinutes: 35 },
+  { a: 'busan-seomyeon', b: 'busan-shinsegae', transitMinutes: 22, transitLine: '地鐵 2 號線直達 Centum City', carMinutes: 18 },
+  { a: 'busan-seomyeon', b: 'busan-blueline-mipo', transitMinutes: 35, transitLine: '地鐵 2 號線至中洞／海雲台', carMinutes: 28 },
+  { a: 'busan-blueline-mipo', b: 'busan-gwangalli', transitMinutes: 18, transitLine: '市區公車 / 地鐵 2 號線', carMinutes: 14 },
+  { a: 'busan-blueline-mipo', b: 'busan-haedong-temple', transitMinutes: 25, transitLine: '181 號公車 / 計程車', carMinutes: 18 },
+
+  // ==================== 首爾 ====================
+  { a: 'seoul-incheon-airport', b: 'seoul-myeongdong', transitMinutes: 55, transitLine: 'AREX 直達列車 → 地鐵 4 號線', carMinutes: 60 },
+  { a: 'seoul-incheon-airport', b: 'seoul-hongdae', transitMinutes: 52, transitLine: 'AREX 機場快線直達弘大入口', carMinutes: 50 },
+  { a: 'seoul-incheon-airport', b: 'seoul-gangnam-beauty', transitMinutes: 70, transitLine: '機場巴士 6009 直達江南', carMinutes: 65 },
+  { a: 'seoul-myeongdong', b: 'seoul-gyeongbokgung', transitMinutes: 15, transitLine: '地鐵 4 號線轉 3 號線', carMinutes: 12 },
+  { a: 'seoul-gyeongbokgung', b: 'seoul-gwangjang', transitMinutes: 18, transitLine: '地鐵 3 號線轉 1 號線', carMinutes: 12 },
+  { a: 'seoul-myeongdong', b: 'seoul-namsan-tower', transitMinutes: 15, transitLine: '步行至南山纜車站', carMinutes: 12 },
+  { a: 'seoul-myeongdong', b: 'seoul-seongsu', transitMinutes: 25, transitLine: '地鐵 2 號線（乙支路入口 → 聖水）', carMinutes: 20 },
+  { a: 'seoul-myeongdong', b: 'seoul-hongdae', transitMinutes: 20, transitLine: '地鐵 2 號線直達弘大入口', carMinutes: 18 },
+  { a: 'seoul-myeongdong', b: 'seoul-gangnam-beauty', transitMinutes: 28, transitLine: '地鐵 3 號線直達狎鷗亭', carMinutes: 24 },
+  { a: 'seoul-seongsu', b: 'seoul-lotte-world', transitMinutes: 22, transitLine: '地鐵 2 號線直達蠶室', carMinutes: 18 },
+
+  // ==================== 京阪神 ====================
+  { a: 'kansai-kix', b: 'kansai-namba', transitMinutes: 34, transitLine: '南海電鐵 Rapi:t 特急', carMinutes: 48 },
+  { a: 'kansai-kix', b: 'kansai-umeda', transitMinutes: 50, transitLine: 'JR HARUKA 關西機場特快', carMinutes: 55 },
+  { a: 'kansai-namba', b: 'kansai-kuromon', transitMinutes: 8, transitLine: '步行可達', carMinutes: 5 },
+  { a: 'kansai-namba', b: 'kansai-umeda', transitMinutes: 12, transitLine: '大阪地鐵御堂筋線', carMinutes: 15 },
+  { a: 'kansai-namba', b: 'kansai-osaka-castle', transitMinutes: 22, transitLine: '地鐵長堀鶴見綠地線', carMinutes: 16 },
+  { a: 'kansai-namba', b: 'kansai-usj', transitMinutes: 25, transitLine: '阪神難波線 → JR 夢咲線', carMinutes: 20 },
+  { a: 'kansai-namba', b: 'kansai-fushimi-inari', transitMinutes: 55, transitLine: '御堂筋線 → 京阪本線', carMinutes: 55 },
+  { a: 'kansai-fushimi-inari', b: 'kansai-kiyomizu', transitMinutes: 22, transitLine: '京阪本線至清水五條站', carMinutes: 15 },
+  { a: 'kansai-kiyomizu', b: 'kansai-arashiyama', transitMinutes: 45, transitLine: '阪急京都線 / JR 嵯峨野線', carMinutes: 35 },
+  { a: 'kansai-namba', b: 'kansai-nara-park', transitMinutes: 42, transitLine: '近鐵奈良線快速急行直達', carMinutes: 45 },
+  { a: 'kansai-namba', b: 'kansai-kobe-harbor', transitMinutes: 50, transitLine: '阪神難波線直通特急', carMinutes: 42 },
+
+  // ==================== 東京 ====================
+  { a: 'tokyo-narita-airport', b: 'tokyo-ueno', transitMinutes: 36, transitLine: '京成電鐵 Skyliner 特急', carMinutes: 65 },
+  { a: 'tokyo-narita-airport', b: 'tokyo-shinjuku', transitMinutes: 75, transitLine: 'JR 成田特快 N’EX 直達', carMinutes: 75 },
+  { a: 'tokyo-ueno', b: 'tokyo-asakusa', transitMinutes: 12, transitLine: '東京 Metro 銀座線直達', carMinutes: 10 },
+  { a: 'tokyo-asakusa', b: 'tokyo-skytree', transitMinutes: 10, transitLine: '東武晴空塔線 / 步行過橋', carMinutes: 8 },
+  { a: 'tokyo-ueno', b: 'tokyo-tsukiji', transitMinutes: 18, transitLine: '東京 Metro 日比谷線直達', carMinutes: 16 },
+  { a: 'tokyo-ueno', b: 'tokyo-disney', transitMinutes: 35, transitLine: 'JR 山手線 → 京葉線直達舞濱', carMinutes: 30 },
+  { a: 'tokyo-meiji-harajuku', b: 'tokyo-shibuya', transitMinutes: 8, transitLine: 'JR 山手線 1 站 / 步行', carMinutes: 8 },
+  { a: 'tokyo-shibuya', b: 'tokyo-shinjuku', transitMinutes: 10, transitLine: 'JR 山手線 / 埼京線', carMinutes: 14 },
+  { a: 'tokyo-ueno', b: 'tokyo-shinjuku', transitMinutes: 25, transitLine: 'JR 山手線 / 中央線', carMinutes: 25 },
+
+  // ==================== 四國 ====================
+  { a: 'shikoku-takamatsu-airport', b: 'shikoku-ritsurin', transitMinutes: 35, transitLine: '高松機場利木津巴士', carMinutes: 25 },
+  { a: 'shikoku-takamatsu-airport', b: 'shikoku-marugamemachi', transitMinutes: 40, transitLine: '高松機場利木津巴士', carMinutes: 28 },
+  { a: 'shikoku-ritsurin', b: 'shikoku-marugamemachi', transitMinutes: 10, transitLine: '琴電琴平線 1 站 / 步行', carMinutes: 8 },
+  { a: 'shikoku-ritsurin', b: 'shikoku-kotohira', transitMinutes: 55, transitLine: '琴電琴平線直達', carMinutes: 45 },
+  { a: 'shikoku-kotohira', b: 'shikoku-dogo-onsen', transitMinutes: 145, transitLine: 'JR 特急潮風號 → 路面電車', carMinutes: 115 },
+  { a: 'shikoku-dogo-onsen', b: 'shikoku-matsuyama-castle', transitMinutes: 18, transitLine: '伊予鐵道市區路面電車', carMinutes: 12 },
+  { a: 'shikoku-dogo-onsen', b: 'shikoku-takamatsu-airport', transitMinutes: 165, transitLine: 'JR 特急 → 高松機場巴士', carMinutes: 135 },
+
+  // ==================== 沖繩 ====================
+  { a: 'okinawa-naha-airport', b: 'okinawa-kokusai-dori', transitMinutes: 15, transitLine: '沖繩單軌電車 Yui Rail', carMinutes: 15 },
+  { a: 'okinawa-naha-airport', b: 'okinawa-senagajima', transitMinutes: 18, transitLine: 'TK02 接駁巴士', carMinutes: 12 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-parco-city', transitMinutes: 25, transitLine: '市區公車', carMinutes: 15 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-american-village', transitMinutes: 45, transitLine: '路線巴士 120 號', carMinutes: 30 },
+  { a: 'okinawa-american-village', b: 'okinawa-churaumi', transitMinutes: 105, transitLine: '高速巴士（建議自駕）', carMinutes: 70 },
+  { a: 'okinawa-churaumi', b: 'okinawa-kouri-island', transitMinutes: 45, transitLine: '路線公車（建議自駕）', carMinutes: 30 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-world', transitMinutes: 45, transitLine: '83 號公車', carMinutes: 28 }
+]
+
+export function findKnownTransitSegment(
+  fromId: string,
+  toId: string
+): KnownTransitEntry | undefined {
+  return KNOWN_TRANSIT_SEGMENTS.find(
+    (entry) =>
+      (entry.a === fromId && entry.b === toId) ||
+      (entry.a === toId && entry.b === fromId)
+  )
+}

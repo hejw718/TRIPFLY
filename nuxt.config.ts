@@ -1,0 +1,58 @@
+// Nuxt 核心設定檔：啟用伺服器端渲染、靜態路由預渲染與字體載入
+export default defineNuxtConfig({
+  compatibilityDate: '2025-01-01',
+  devtools: { enabled: false },
+  modules: ['@nuxtjs/tailwindcss'],
+  css: ['~/assets/css/main.css'],
+
+  app: {
+    head: {
+      htmlAttrs: {
+        lang: 'zh-Hant'
+      },
+      titleTemplate: '%s — 旅跡 TripFly',
+      link: [
+        { rel: 'icon', type: 'image/png', href: '/icons/icon-192.png' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/icons/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/manifest.json' },
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Huninn&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap'
+        }
+      ],
+      meta: [
+        { charset: 'utf-8' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'theme-color', content: '#F2A497' },
+        {
+          name: 'description',
+          content: '免登入快速排行程、順路動線試算與實戰旅遊攻略，打造最省時的自由行規劃體驗。'
+        }
+      ]
+    }
+  },
+
+  // 針對公開行程頁與城市指南頁啟用預渲染或增量靜態策略
+  routeRules: {
+    '/': { prerender: true },
+    '/itinerary/**': { isr: 3600 },
+    '/guides/**': { isr: 3600 },
+    '/planner/**': { ssr: true }
+  },
+
+  nitro: {
+    prerender: {
+      routes: [
+        '/',
+        '/sitemap.xml',
+        '/itinerary/busan-1-day-express',
+        '/itinerary/kansai-5-days-classic',
+        '/itinerary/shikoku-5-days-family',
+        '/guides/busan',
+        '/guides/osaka-kyoto'
+      ]
+    }
+  }
+})

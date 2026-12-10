@@ -1,0 +1,926 @@
+import { findKnownTransitSegment } from '~/data/knownTransit'
+import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
+
+// 使用 Haversine 公式計算兩組經緯度的直線距離（公里）
+export function calculateDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const earthRadiusKm = 6371
+  const dLat = toRad(lat2 - lat1)
+  const dLng = toRad(lng2 - lng1)
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2)
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+  return Number((earthRadiusKm * c).toFixed(2))
+}
+
+// 依據「內建實測快取表 → 修正後長短途公式」估算點對點移動時間（分鐘）
+export function estimateTravelMinutes(
+  from: Place,
+  to: Place,
+  mode: 'transit' | 'car' = 'transit'
+): {
+  distanceKm: number
+  minutes: number
+  modeLabel: string
+  isVerified: boolean
+} {
+  const straightKm = calculateDistanceKm(from.lat, from.lng, to.lat, to.lng)
+
+  // Layer 1：優先命中六大城市實測時間快取表
+  const known = findKnownTransitSegment(from.id, to.id)
+  if (known) {
+    return {
+      distanceKm: straightKm,
+      minutes: mode === 'car' ? known.carMinutes : known.transitMinutes,
+      modeLabel: mode === 'car' ? '自駕 / 計程車' : known.transitLine,
+      isVerified: true
+    }
+  }
+
+  // 實際道路迂迴係數約 1.35
+  const roadKm = straightKm * 1.35
+
+  if (roadKm < 1.1) {
+    return {
+      distanceKm: straightKm,
+      minutes: Math.max(5, Math.round((roadKm / 4.2) * 60)),
+      modeLabel: '步行（估算）',
+      isVerified: false
+    }
+  }
+
+  if (mode === 'car') {
+    const avgCarSpeed = roadKm >= 20 ? 52 : 34
+    const minutes = Math.max(8, Math.round((roadKm / avgCarSpeed) * 60 + 6))
+    return {
+      distanceKm: straightKm,
+      minutes,
+      modeLabel: '自駕 / 計程車（估算）',
+      isVerified: false
+    }
+  }
+
+  // 長距離（>=15km）通常為特急／快速鐵道，改採 48 km/h 估算，避免把機場特快算成 2 小時
+  const avgTransitSpeed = roadKm >= 15 ? 48 : 25
+  const minutes = Math.max(12, Math.round((roadKm / avgTransitSpeed) * 60 + 10))
+  return {
+    distanceKm: straightKm,
+    minutes,
+    modeLabel: '大眾運輸（估算）',
+    isVerified: false
+  }
+}
+
+// 判斷該地點是否為機場／主要出入境交通樞紐
+export function isAirportPlace(place?: Place): boolean {
+  if (!place) return false
+  return place.category === '交通樞紐' || place.tags.includes('機場')
+}
+
+// 計算單日行程的順路程度評分（排除進出機場的必要聯外路段，專注評估市區景點之間是否折返）
+export function evaluateDayEfficiency(places: Place[]): {
+  totalKm: number
+  score: number
+  label: string
+  tone: 'emerald' | 'amber' | 'rose'
+} {
+  if (places.length <= 1) {
+    return { totalKm: 0, score: 100, label: '極順路', tone: 'emerald' }
+  }
+
+  let totalKm = 0
+  let sightseeingKm = 0
+  let backtrackPenalty = 0
+
+  for (let i = 0; i < places.length - 1; i++) {
+    const segKm = calculateDistanceKm(
+      places[i].lat,
+      places[i].lng,
+      places[i + 1].lat,
+      places[i + 1].lng
+    )
+    totalKm += segKm
+
+    // 進出機場屬於必要聯外交通，不計入市區長距離扣分
+    const isAirportLeg =
+      (i === 0 && isAirportPlace(places[0])) ||
+      (i === places.length - 2 && isAirportPlace(places[places.length - 1]))
+    if (!isAirportLeg) {
+      sightseeingKm += segKm
+    }
+  }
+
+  // 檢查相鄰三點夾角是否形成明顯折返，但排除「進城第一段」與「最後回機場」的必要方向轉換
+  for (let i = 0; i < places.length - 2; i++) {
+    const isLeavingAirport = i === 0 && isAirportPlace(places[0])
+    const isReturningToAirport =
+      i === places.length - 3 && isAirportPlace(places[places.length - 1])
+    if (isLeavingAirport || isReturningToAirport) continue
+
+    const v1x = places[i + 1].lng - places[i].lng
+    const v1y = places[i + 1].lat - places[i].lat
+    const v2x = places[i + 2].lng - places[i + 1].lng
+    const v2y = places[i + 2].lat - places[i + 1].lat
+    const mag1 = Math.hypot(v1x, v1y)
+    const mag2 = Math.hypot(v2x, v2y)
+    if (mag1 > 0.005 && mag2 > 0.005) {
+      const cosAngle = (v1x * v2x + v1y * v2y) / (mag1 * mag2)
+      if (cosAngle < -0.25) {
+        backtrackPenalty += 18
+      }
+    }
+  }
+
+  const distancePenalty =
+    sightseeingKm > 45 ? Math.min(25, Math.round((sightseeingKm - 45) * 0.6)) : 0
+  const score = Math.max(40, Math.min(100, 100 - backtrackPenalty - distancePenalty))
+
+  if (score >= 85) {
+    return { totalKm: Number(totalKm.toFixed(1)), score, label: '動線非常順路', tone: 'emerald' }
+  }
+  if (score >= 68) {
+    return { totalKm: Number(totalKm.toFixed(1)), score, label: '順路度良好', tone: 'amber' }
+  }
+  return { totalKm: Number(totalKm.toFixed(1)), score, label: '略有回頭路，建議微調順序', tone: 'rose' }
+}
+
+// 計算路徑總直線距離（公里）
+function sumRouteDistance(list: Place[]): number {
+  let total = 0
+  for (let i = 0; i < list.length - 1; i++) {
+    total += calculateDistanceKm(list[i].lat, list[i].lng, list[i + 1].lat, list[i + 1].lng)
+  }
+  return total
+}
+
+// 單日順路推薦演算法：固定第 1 站為出發點；若最後 1 站為機場則同步鎖定終點，只重排中間景點
+export function suggestOptimizedDayOrder(
+  places: Place[],
+  mode: 'transit' | 'car' = 'transit'
+): {
+  hasImprovement: boolean
+  optimizedPlaces: Place[]
+  originalKm: number
+  optimizedKm: number
+  savedKm: number
+  savedMinutes: number
+  optimizedScore: number
+} {
+  const originalEval = evaluateDayEfficiency(places)
+  const lockEndAirport =
+    places.length >= 3 && isAirportPlace(places[places.length - 1])
+
+  // 若固定起點（及終點機場）後可重排的站點 <= 1 個，直接視為無須調整
+  const movableCount = lockEndAirport ? places.length - 2 : places.length - 1
+  if (movableCount <= 1) {
+    return {
+      hasImprovement: false,
+      optimizedPlaces: places,
+      originalKm: originalEval.totalKm,
+      optimizedKm: originalEval.totalKm,
+      savedKm: 0,
+      savedMinutes: 0,
+      optimizedScore: originalEval.score
+    }
+  }
+
+  const start = places[0]
+  const endAirport = lockEndAirport ? places[places.length - 1] : null
+  const middle = lockEndAirport ? places.slice(1, -1) : places.slice(1)
+
+  let bestOrder: Place[] = [...places]
+  let bestDist = sumRouteDistance(places)
+
+  if (middle.length <= 8) {
+    const used = new Array<boolean>(middle.length).fill(false)
+    const current: Place[] = [start]
+
+    const dfs = (accDist: number) => {
+      if (accDist >= bestDist) return
+      if (current.length === middle.length + 1) {
+        const finalDist = endAirport
+          ? accDist +
+            calculateDistanceKm(
+              current[current.length - 1].lat,
+              current[current.length - 1].lng,
+              endAirport.lat,
+              endAirport.lng
+            )
+          : accDist
+        if (finalDist < bestDist) {
+          bestDist = finalDist
+          bestOrder = endAirport ? [...current, endAirport] : [...current]
+        }
+        return
+      }
+      const last = current[current.length - 1]
+      for (let i = 0; i < middle.length; i++) {
+        if (used[i]) continue
+        used[i] = true
+        const nextDist = accDist + calculateDistanceKm(last.lat, last.lng, middle[i].lat, middle[i].lng)
+        current.push(middle[i])
+        dfs(nextDist)
+        current.pop()
+        used[i] = false
+      }
+    }
+
+    dfs(0)
+  } else {
+    const remaining = [...middle]
+    const greedy: Place[] = [start]
+    while (remaining.length > 0) {
+      const last = greedy[greedy.length - 1]
+      let nearestIdx = 0
+      let nearestDist = Infinity
+      remaining.forEach((candidate, idx) => {
+        const d = calculateDistanceKm(last.lat, last.lng, candidate.lat, candidate.lng)
+        if (d < nearestDist) {
+          nearestDist = d
+          nearestIdx = idx
+        }
+      })
+      greedy.push(remaining.splice(nearestIdx, 1)[0])
+    }
+    if (endAirport) greedy.push(endAirport)
+
+    const upperBound = endAirport ? greedy.length - 1 : greedy.length
+    let improved = true
+    while (improved) {
+      improved = false
+      for (let i = 1; i < upperBound - 1; i++) {
+        for (let k = i + 1; k < upperBound; k++) {
+          const candidate = [
+            ...greedy.slice(0, i),
+            ...greedy.slice(i, k + 1).reverse(),
+            ...greedy.slice(k + 1)
+          ]
+          const candDist = sumRouteDistance(candidate)
+          if (candDist + 0.05 < sumRouteDistance(greedy)) {
+            greedy.splice(0, greedy.length, ...candidate)
+            improved = true
+          }
+        }
+      }
+    }
+
+    bestOrder = greedy
+    bestDist = sumRouteDistance(greedy)
+  }
+
+  const optimizedEval = evaluateDayEfficiency(bestOrder)
+  const originalKm = Number(sumRouteDistance(places).toFixed(1))
+  const optimizedKm = Number(bestDist.toFixed(1))
+  const savedKm = Number(Math.max(0, originalKm - optimizedKm).toFixed(1))
+
+  const calcTotalMinutes = (list: Place[]) => {
+    let mins = 0
+    for (let i = 0; i < list.length - 1; i++) {
+      mins += estimateTravelMinutes(list[i], list[i + 1], mode).minutes
+    }
+    return mins
+  }
+  const savedMinutes = Math.max(0, calcTotalMinutes(places) - calcTotalMinutes(bestOrder))
+
+  const hasImprovement =
+    savedKm >= 0.5 || optimizedEval.score >= originalEval.score + 5
+
+  return {
+    hasImprovement,
+    optimizedPlaces: bestOrder,
+    originalKm,
+    optimizedKm,
+    savedKm,
+    savedMinutes,
+    optimizedScore: optimizedEval.score
+  }
+}
+
+// 產生 Naver Map 網頁版點對點路線連結（韓國境內導航專用，座標順序為 經度,緯度）
+export function buildNaverMapDirectionsUrl(
+  from: Place,
+  to: Place,
+  mode: 'transit' | 'car' = 'transit'
+): string {
+  const naverMode = mode === 'car' ? 'car' : 'transit'
+  const startLabel = encodeURIComponent(from.name)
+  const endLabel = encodeURIComponent(to.name)
+  return `https://map.naver.com/p/directions/${from.lng},${from.lat},${startLabel}/${to.lng},${to.lat},${endLabel}/-/${naverMode}`
+}
+
+// 判斷是否為全日型大型主題樂園（停留時間 >= 360 分鐘，應獨立安排一整天）
+export function isFullDayAttraction(place: Place): boolean {
+  return place.stayMinutes >= 360 || place.tags.includes('全日行程')
+}
+
+// 單日景點時間節奏微調：在不破壞起終點機場的前提下，讓早市靠前、夜景靠後
+function refineDayTimeOrder(dayPlaces: Place[]): Place[] {
+  if (dayPlaces.length <= 2) return dayPlaces
+  const hasStartAirport = isAirportPlace(dayPlaces[0])
+  const hasEndAirport = isAirportPlace(dayPlaces[dayPlaces.length - 1])
+
+  const startFixed = hasStartAirport ? [dayPlaces[0]] : []
+  const endFixed = hasEndAirport ? [dayPlaces[dayPlaces.length - 1]] : []
+  const middle = dayPlaces.slice(
+    hasStartAirport ? 1 : 0,
+    hasEndAirport ? dayPlaces.length - 1 : dayPlaces.length
+  )
+
+  if (middle.length <= 1) return dayPlaces
+
+  // 若整段反轉後能讓「夜景」往後放或「早市」往前放，且總距離幾乎相同，則反轉方向
+  const firstIsNight = middle[0].tags.includes('夜景')
+  const lastIsMorning =
+    middle[middle.length - 1].openHours.startsWith('07:') ||
+    middle[middle.length - 1].name.includes('市場')
+
+  if (firstIsNight || lastIsMorning) {
+    const reversed = [...middle].reverse()
+    const origDist = sumRouteDistance([...startFixed, ...middle, ...endFixed])
+    const revDist = sumRouteDistance([...startFixed, ...reversed, ...endFixed])
+    if (revDist <= origDist + 2.5) {
+      return [...startFixed, ...reversed, ...endFixed]
+    }
+  }
+
+  return dayPlaces
+}
+
+// 將剩餘景點平均分配到指定數量的天數中，避免前面塞滿、後面天數空掉
+function distributeEvenly(sights: Place[], bucketCount: number, capPerDay?: number): Place[][] {
+  if (bucketCount <= 0) return []
+  const buckets: Place[][] = Array.from({ length: bucketCount }, () => [])
+  if (sights.length === 0) return buckets
+
+  // 若有限制每日上限，先裁切總數以符合舒適節奏
+  const usable = capPerDay ? sights.slice(0, bucketCount * capPerDay) : sights
+  const base = Math.floor(usable.length / bucketCount)
+  const extra = usable.length % bucketCount
+
+  let cursor = 0
+  for (let i = 0; i < bucketCount; i++) {
+    const take = base + (i < extra ? 1 : 0)
+    buckets[i] = usable.slice(cursor, cursor + take)
+    cursor += take
+  }
+  return buckets
+}
+
+// 初始路線順路分天演算法：
+// 1. 全日樂園（如 USJ、迪士尼）獨立佔用中間完整一天
+// 2. 其餘景點先地理順路串連，再「均衡分配」到每一天，絕不出現後面空天
+// 3. 若有機場，自動鎖定 Day 1 起點與最後一天終點
+export function buildSmoothDaysFromPlaces(
+  places: Place[],
+  daysCount: number,
+  maxStopsPerDay?: number
+): Place[][] {
+  const safeDays = Math.max(1, daysCount)
+  if (places.length === 0) {
+    return Array.from({ length: safeDays }, () => [])
+  }
+
+  const airport = places.find((p) => isAirportPlace(p))
+  const nonAirportPlaces = places.filter((p) => p.id !== airport?.id)
+
+  // 單日行程直接順路排列並包覆機場
+  if (safeDays === 1) {
+    const picked = nonAirportPlaces.slice(0, maxStopsPerDay || 4)
+    const ordered =
+      airport
+        ? suggestOptimizedDayOrder([airport, ...picked, airport]).optimizedPlaces
+        : picked.length > 2
+          ? suggestOptimizedDayOrder(picked).optimizedPlaces
+          : picked
+    return [refineDayTimeOrder(ordered)]
+  }
+
+  // 多日行程：抽出全日型主題樂園（若天數 >= 3 才安排獨立整日）
+  const fullDayParks =
+    safeDays >= 3 ? nonAirportPlaces.filter((p) => isFullDayAttraction(p)).slice(0, 1) : []
+  const regularSights = nonAirportPlaces.filter(
+    (p) => !fullDayParks.some((park) => park.id === p.id)
+  )
+
+  // 將一般景點依地理順路排成主動線
+  const orderedRegular =
+    regularSights.length > 1
+      ? suggestOptimizedDayOrder(
+          airport ? [airport, ...regularSights] : regularSights
+        ).optimizedPlaces.slice(airport ? 1 : 0)
+      : regularSights
+
+  // 保留給一般景點的天數（扣除獨立的樂園日）
+  const regularDaysCount = Math.max(1, safeDays - fullDayParks.length)
+  const rawBuckets = distributeEvenly(orderedRegular, regularDaysCount, maxStopsPerDay)
+
+  // 把獨立樂園日插在中間天數（例如 Day 3 或 Day 2），不要排在落地日或趕機日
+  const mergedDays: Place[][] = [...rawBuckets]
+  if (fullDayParks.length > 0) {
+    const insertIdx = Math.max(1, Math.floor(mergedDays.length / 2))
+    mergedDays.splice(insertIdx, 0, [fullDayParks[0]])
+  }
+
+  // 為 Day 1 加上入境機場、為最後一天加上返程機場，並做單日順路與日夜節奏微調
+  return mergedDays.map((daySights, idx) => {
+    let dayList = [...daySights]
+    if (airport && idx === 0) {
+      dayList = [airport, ...dayList]
+    }
+    if (airport && idx === mergedDays.length - 1) {
+      dayList = [...dayList, airport]
+    }
+    if (dayList.length >= 3) {
+      dayList = suggestOptimizedDayOrder(dayList).optimizedPlaces
+    }
+    return refineDayTimeOrder(dayList)
+  })
+}
+
+// 時間字串 "HH:MM" 與分鐘數互轉工具
+function parseTimeToMinutes(timeStr: string, fallbackMinutes: number): number {
+  const parts = timeStr.split(':')
+  if (parts.length !== 2) return fallbackMinutes
+  const h = Number(parts[0])
+  const m = Number(parts[1])
+  if (Number.isNaN(h) || Number.isNaN(m)) return fallbackMinutes
+  return h * 60 + m
+}
+
+export function formatMinutesToTime(totalMinutes: number): string {
+  const normalized = ((Math.round(totalMinutes) % 1440) + 1440) % 1440
+  const h = Math.floor(normalized / 60)
+  const m = normalized % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+// 依出發日期 YYYY-MM-DD 與第 N 天計算顯示用的「M/D (週X)」與星期文字
+export function formatTripDayDate(
+  startDate: string | undefined,
+  dayNumber: number
+): { shortLabel: string; weekdayChar: string } | null {
+  if (!startDate) return null
+  const parts = startDate.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+  const date = new Date(parts[0], parts[1] - 1, parts[2])
+  date.setDate(date.getDate() + Math.max(0, dayNumber - 1))
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+  const weekdayChar = weekdays[date.getDay()]
+  return {
+    shortLabel: `${date.getMonth() + 1}/${date.getDate()} (${weekdayChar})`,
+    weekdayChar
+  }
+}
+
+// 依據每日出發時間、各站停留時間（支援自訂覆寫）與實測交通時間，即時計算每一站的預估抵達與離開時刻
+export function computeDayTimeline(
+  places: Place[],
+  dayNumber: number,
+  mode: 'transit' | 'car',
+  flight?: FlightSchedule,
+  stayOverrides?: Record<number, number>
+): Array<{ arrivalTime: string; departTime: string; stayMinutes: number }> {
+  if (places.length === 0) return []
+
+  // Day 1 若有已知班機則從落地時間開始；否則預設上午 09:30 出發
+  let cursorMin =
+    dayNumber === 1 && flight
+      ? parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
+      : 9 * 60 + 30
+
+  return places.map((place, idx) => {
+    const arrivalTime = formatMinutesToTime(cursorMin)
+    const defaultStay = isAirportPlace(place)
+      ? idx === 0
+        ? 60
+        : 150
+      : place.stayMinutes
+    const stayMin =
+      typeof stayOverrides?.[idx] === 'number' && stayOverrides[idx] > 0
+        ? stayOverrides[idx]
+        : defaultStay
+
+    const departMin = cursorMin + stayMin
+    const departTime = formatMinutesToTime(departMin)
+
+    if (idx < places.length - 1) {
+      const seg = estimateTravelMinutes(place, places[idx + 1], mode)
+      cursorMin = departMin + seg.minutes
+    }
+
+    return { arrivalTime, departTime, stayMinutes: stayMin }
+  })
+}
+
+// 依據已知班機時間產生順路分天行程：Day 1 從機場出發且不超時，樂園獨立整日，最後一天預留 2.5 小時報到回到機場
+export function buildFlightAwareDays(
+  places: Place[],
+  daysCount: number,
+  flight?: FlightSchedule,
+  maxStopsPerDay?: number
+): Place[][] {
+  if (!flight) {
+    return buildSmoothDaysFromPlaces(places, daysCount, maxStopsPerDay)
+  }
+
+  const safeDays = Math.max(1, daysCount)
+  const airport = places.find((p) => isAirportPlace(p))
+  if (!airport) {
+    return buildSmoothDaysFromPlaces(places, safeDays, maxStopsPerDay)
+  }
+
+  const nonAirportPlaces = places.filter((p) => p.id !== airport.id)
+
+  // 抽出全日型主題樂園（限 3 天以上行程）
+  const fullDayParks =
+    safeDays >= 3 ? nonAirportPlaces.filter((p) => isFullDayAttraction(p)).slice(0, 1) : []
+  const regularSights = nonAirportPlaces.filter(
+    (p) => !fullDayParks.some((park) => park.id === p.id)
+  )
+
+  const orderedSights =
+    regularSights.length > 1
+      ? suggestOptimizedDayOrder([airport, ...regularSights]).optimizedPlaces.slice(1)
+      : regularSights
+
+  // Day 1：落地後（入境 60 分鐘）到 21:30 之間可排幾站
+  const arrivalMin = parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
+  const day1AvailableMin = Math.max(0, 21 * 60 + 30 - (arrivalMin + 60))
+  const day1Limit = Math.min(
+    maxStopsPerDay || 3,
+    day1AvailableMin >= 360 ? 3 : day1AvailableMin >= 180 ? 2 : day1AvailableMin >= 90 ? 1 : 0
+  )
+
+  // 最後一天：09:30 出發到「起飛前 150 分鐘抵機場」之間可排幾站
+  const departMin = parseTimeToMinutes(flight.departureTime, 16 * 60)
+  const lastDayDeadlineMin = departMin - 150
+  const lastDayAvailableMin = Math.max(0, lastDayDeadlineMin - (9 * 60 + 30))
+  const lastDayLimit =
+    safeDays === 1
+      ? 0
+      : Math.min(
+          maxStopsPerDay || 2,
+          lastDayAvailableMin >= 300 ? 2 : lastDayAvailableMin >= 150 ? 1 : 0
+        )
+
+  const remaining = [...orderedSights]
+  const day1Sights = remaining.splice(0, day1Limit)
+
+  if (safeDays === 1) {
+    return [refineDayTimeOrder([airport, ...day1Sights, airport])]
+  }
+
+  // 最後一天優先挑選離機場最近的景點收尾
+  const lastDaySights: Place[] = []
+  for (let i = 0; i < lastDayLimit && remaining.length > 0; i++) {
+    let closestIdx = 0
+    let minDist = Infinity
+    remaining.forEach((p, idx) => {
+      const d = calculateDistanceKm(p.lat, p.lng, airport.lat, airport.lng)
+      if (d < minDist) {
+        minDist = d
+        closestIdx = idx
+      }
+    })
+    lastDaySights.push(remaining.splice(closestIdx, 1)[0])
+  }
+
+  const middleRegularCount = Math.max(0, safeDays - 2 - fullDayParks.length)
+  const middleRegularDays = distributeEvenly(remaining, middleRegularCount, maxStopsPerDay)
+
+  const middleCombined: Place[][] = [...middleRegularDays]
+  if (fullDayParks.length > 0) {
+    const insertIdx = Math.floor(middleCombined.length / 2)
+    middleCombined.splice(insertIdx, 0, [fullDayParks[0]])
+  }
+
+  const firstDay = refineDayTimeOrder(
+    suggestOptimizedDayOrder([airport, ...day1Sights]).optimizedPlaces
+  )
+  const finalDay = refineDayTimeOrder(
+    suggestOptimizedDayOrder([...lastDaySights, airport]).optimizedPlaces
+  )
+  const polishedMiddle = middleCombined.map((dayList) =>
+    refineDayTimeOrder(
+      dayList.length >= 3 ? suggestOptimizedDayOrder(dayList).optimizedPlaces : dayList
+    )
+  )
+
+  return [firstDay, ...polishedMiddle, finalDay]
+}
+
+// 即時檢核當日行程是否符合班機時間窗（納入自訂停留時間，回傳開始/結束時間與趕機風險提醒）
+export function evaluateDayFlightWindow(
+  dayNumber: number,
+  totalDays: number,
+  places: Place[],
+  mode: 'transit' | 'car',
+  flight?: FlightSchedule,
+  stayOverrides?: Record<number, number>
+): {
+  active: boolean
+  roleLabel: string
+  timelineText: string
+  status: 'ok' | 'warn'
+  message: string
+} {
+  if (!flight || (dayNumber !== 1 && dayNumber !== totalDays)) {
+    return { active: false, roleLabel: '', timelineText: '', status: 'ok', message: '' }
+  }
+
+  const calcSpanMinutes = (list: Place[]) => {
+    let total = 0
+    list.forEach((p, idx) => {
+      // 機場本身不在遊玩停留內重複扣時（已計入入境或報到緩衝）
+      if (p.category !== '交通樞紐') {
+        const override = stayOverrides?.[idx]
+        total += typeof override === 'number' && override > 0 ? override : p.stayMinutes
+      }
+      if (idx < list.length - 1) {
+        total += estimateTravelMinutes(p, list[idx + 1], mode).minutes
+      }
+    })
+    return total
+  }
+
+  const spanMin = calcSpanMinutes(places)
+
+  if (dayNumber === 1) {
+    const arrivalMin = parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
+    const startMin = arrivalMin + 60
+    const endMin = startMin + spanMin
+    const isTooLate = endMin > 22 * 60 + 30
+
+    return {
+      active: true,
+      roleLabel: `去程班機 ${flight.arrivalTime} 落地`,
+      timelineText: `預估 ${formatMinutesToTime(startMin)} 離開機場 → ${formatMinutesToTime(endMin)} 結束本日行程`,
+      status: isTooLate ? 'warn' : 'ok',
+      message: isTooLate
+        ? '第一天落地後行程偏滿（預計超過 22:30），建議將最後 1 站移至隔天。'
+        : '落地入境緩衝與首日節奏充裕，不會太趕。'
+    }
+  }
+
+  // 最後一天：回程班機檢核
+  const departMin = parseTimeToMinutes(flight.departureTime, 16 * 60)
+  const airportDeadlineMin = departMin - 150 // 國際線提前 2.5 小時到機場
+  const startMin = 9 * 60
+  const arriveAirportMin = startMin + spanMin
+  const isRisky = arriveAirportMin > airportDeadlineMin
+
+  return {
+    active: true,
+    roleLabel: `回程班機 ${flight.departureTime} 起飛`,
+    timelineText: `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${formatMinutesToTime(arriveAirportMin)} 抵達）`,
+    status: isRisky ? 'warn' : 'ok',
+    message: isRisky
+      ? `以 09:00 出發估算將超過建議報到時間約 ${arriveAirportMin - airportDeadlineMin} 分鐘，建議減少 1 個景點或提早出發。`
+      : '預留了充足的 2.5 小時國際線報到緩衝，可從容前往機場。'
+  }
+}
+
+// 將排程器狀態編碼成網址安全字串，免後端資料庫即可產生「唯讀分享短網址」
+export function encodePlannerSharePayload(state: PlannerState): string {
+  const compact = {
+    t: state.title,
+    c: state.cityId,
+    sd: state.startDate || undefined,
+    m: state.transportMode,
+    f: state.flight
+      ? [
+          state.flight.arrivalTime,
+          state.flight.departureTime,
+          state.flight.outboundFlightNo || '',
+          state.flight.returnFlightNo || ''
+        ]
+      : undefined,
+    ht: state.hotel
+      ? {
+          i: state.hotel.id,
+          n: state.hotel.name,
+          la: state.hotel.lat,
+          ln: state.hotel.lng,
+          su: state.hotel.summary
+        }
+      : undefined,
+    hn: state.hotelNote || undefined,
+    hs:
+      state.hotels && state.hotels.length > 0
+        ? state.hotels.map((h) => ({
+            id: h.id,
+            ci: h.checkInDay,
+            co: h.checkOutDay,
+            nt: h.note || undefined,
+            p: {
+              i: h.place.id,
+              n: h.place.name,
+              la: h.place.lat,
+              ln: h.place.lng,
+              su: h.place.summary
+            }
+          }))
+        : undefined,
+    cr: state.carRental
+      ? [
+          state.carRental.company,
+          state.carRental.pickupLocation,
+          state.carRental.pickupTime,
+          state.carRental.returnTime,
+          state.carRental.note || ''
+        ]
+      : undefined,
+    cp:
+      state.customPlaces && state.customPlaces.length > 0
+        ? state.customPlaces.map((p) => ({
+            i: p.id,
+            n: p.name,
+            la: p.lat,
+            ln: p.lng,
+            ca: p.category,
+            sm: p.stayMinutes,
+            oh: p.openHours,
+            su: p.summary
+          }))
+        : undefined,
+    d: state.days.map((day) => ({
+      n: day.dayNumber,
+      t: day.title,
+      p: day.placeIds,
+      k: day.passIds && day.passIds.length > 0 ? day.passIds : undefined,
+      sp:
+        day.segmentPasses && Object.keys(day.segmentPasses).length > 0
+          ? day.segmentPasses
+          : undefined,
+      st:
+        day.stayOverrides && Object.keys(day.stayOverrides).length > 0
+          ? day.stayOverrides
+          : undefined,
+      ml:
+        day.meals && (day.meals.breakfast || day.meals.lunch || day.meals.dinner)
+          ? [day.meals.breakfast || '', day.meals.lunch || '', day.meals.dinner || '']
+          : undefined
+    }))
+  }
+  const json = JSON.stringify(compact)
+  const bytes = new TextEncoder().encode(json)
+  let binary = ''
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b)
+  })
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+export function decodePlannerSharePayload(token: string, fallbackId: string): PlannerState | null {
+  try {
+    const padded = token.replace(/-/g, '+').replace(/_/g, '/')
+    const binary = atob(padded)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    const parsed = JSON.parse(new TextDecoder().decode(bytes))
+    if (!parsed || !Array.isArray(parsed.d)) return null
+    return {
+      id: fallbackId,
+      title: String(parsed.t || '我的自由行行程'),
+      cityId: parsed.c || 'busan',
+      startDate: typeof parsed.sd === 'string' ? parsed.sd : undefined,
+      transportMode: parsed.m === 'car' ? 'car' : 'transit',
+      flight:
+        Array.isArray(parsed.f) && parsed.f.length >= 2
+          ? {
+              arrivalTime: String(parsed.f[0]),
+              departureTime: String(parsed.f[1]),
+              outboundFlightNo: parsed.f[2] ? String(parsed.f[2]) : undefined,
+              returnFlightNo: parsed.f[3] ? String(parsed.f[3]) : undefined
+            }
+          : undefined,
+      hotel:
+        parsed.ht && typeof parsed.ht === 'object'
+          ? {
+              id: String(parsed.ht.i),
+              name: String(parsed.ht.n),
+              cityId: parsed.c || 'busan',
+              cityName: '',
+              country: parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本',
+              category: '住宿區域' as const,
+              lat: Number(parsed.ht.la),
+              lng: Number(parsed.ht.ln),
+              stayMinutes: 45,
+              openHours: 'Check-in 15:00 / Check-out 11:00',
+              summary: parsed.ht.su || '本趟行程下榻飯店。',
+              estimatedCostTwd: 0,
+              tags: ['住宿']
+            }
+          : undefined,
+      hotelNote: typeof parsed.hn === 'string' ? parsed.hn : undefined,
+      hotels: Array.isArray(parsed.hs)
+        ? parsed.hs.map(
+            (h: {
+              id: string
+              ci: number
+              co: number
+              nt?: string
+              p: { i: string; n: string; la: number; ln: number; su?: string }
+            }) => ({
+              id: String(h.id),
+              checkInDay: Number(h.ci) || 1,
+              checkOutDay: Number(h.co) || 2,
+              note: h.nt ? String(h.nt) : undefined,
+              place: {
+                id: String(h.p.i),
+                name: String(h.p.n),
+                cityId: parsed.c || 'busan',
+                cityName: '',
+                country: parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本',
+                category: '住宿區域' as const,
+                lat: Number(h.p.la),
+                lng: Number(h.p.ln),
+                stayMinutes: 45,
+                openHours: 'Check-in 15:00 / Check-out 11:00',
+                summary: h.p.su || '本趟行程下榻飯店。',
+                estimatedCostTwd: 0,
+                tags: ['住宿']
+              }
+            })
+          )
+        : undefined,
+      carRental:
+        Array.isArray(parsed.cr) && parsed.cr.length >= 4
+          ? {
+              company: String(parsed.cr[0] || ''),
+              pickupLocation: String(parsed.cr[1] || ''),
+              pickupTime: String(parsed.cr[2] || '11:00'),
+              returnTime: String(parsed.cr[3] || '14:00'),
+              note: parsed.cr[4] ? String(parsed.cr[4]) : undefined
+            }
+          : undefined,
+      customPlaces: Array.isArray(parsed.cp)
+        ? parsed.cp.map(
+            (cp: {
+              i: string
+              n: string
+              la: number
+              ln: number
+              ca?: Place['category']
+              sm?: number
+              oh?: string
+              su?: string
+            }) => ({
+              id: String(cp.i),
+              name: String(cp.n),
+              cityId: parsed.c || 'busan',
+              cityName: '',
+              country: parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本',
+              category: cp.ca || ('景點' as const),
+              lat: Number(cp.la),
+              lng: Number(cp.ln),
+              stayMinutes: Number(cp.sm) || 90,
+              openHours: cp.oh || '依現場營業公告',
+              summary: cp.su || '使用者自訂加入的必去口袋景點。',
+              estimatedCostTwd: 500,
+              tags: ['必去', '自訂']
+            })
+          )
+        : [],
+      days: parsed.d.map(
+        (
+          day: {
+            n: number
+            t: string
+            p: string[]
+            k?: string[]
+            sp?: Record<number, string>
+            st?: Record<number, number>
+            ml?: [string, string, string]
+          },
+          idx: number
+        ) => ({
+          dayNumber: day.n || idx + 1,
+          title: String(day.t || `第 ${idx + 1} 天`),
+          placeIds: Array.isArray(day.p) ? day.p : [],
+          passIds: Array.isArray(day.k) ? day.k : [],
+          segmentPasses: day.sp && typeof day.sp === 'object' ? day.sp : {},
+          stayOverrides: day.st && typeof day.st === 'object' ? day.st : {},
+          meals:
+            Array.isArray(day.ml) && day.ml.length === 3
+              ? {
+                  breakfast: String(day.ml[0] || ''),
+                  lunch: String(day.ml[1] || ''),
+                  dinner: String(day.ml[2] || '')
+                }
+              : {}
+        })
+      )
+    }
+  } catch {
+    return null
+  }
+}

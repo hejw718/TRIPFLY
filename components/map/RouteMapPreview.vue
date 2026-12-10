@@ -1,0 +1,358 @@
+<script setup lang="ts">
+import 'leaflet/dist/leaflet.css'
+import type { Map as LeafletMap, LayerGroup, Marker } from 'leaflet'
+import type { Place } from '~/types/travel'
+import { buildNaverMapDirectionsUrl } from '~/utils/routeMath'
+
+// Leaflet 真實街道地圖動線預覽（免費免金鑰 CartoDB Voyager 底圖）＋ 一鍵匯出 Google Maps 多點路線
+const props = defineProps<{
+  places: Place[]
+  comparePlaces?: Place[]
+  title?: string
+  travelMode?: 'transit' | 'car'
+}>()
+
+const emit = defineEmits<{
+  (e: 'select-place', place: Place, index: number): void
+}>()
+
+const mapContainer = ref<HTMLElement | null>(null)
+const activeIndex = ref<number | null>(null)
+const isRealRoadGeometry = ref(false)
+
+let LModule: typeof import('leaflet') | null = null
+let mapInstance: LeafletMap | null = null
+let routeLayer: LayerGroup | null = null
+let markersList: Marker[] = []
+let renderVersion = 0
+
+// 判斷目前地圖景點是否位於韓國（韓國自動推薦使用 Naver Map）
+const isKoreaRoute = computed(() =>
+  props.places.some((p) => p.country === '韓國')
+)
+
+// 產生 Naver Map 起終點或單點搜尋連結
+const naverMapRouteUrl = computed(() => {
+  if (!props.places.length) return ''
+  if (props.places.length === 1) {
+    return `https://map.naver.com/p/search/${encodeURIComponent(props.places[0].name)}`
+  }
+  const origin = props.places[0]
+  const destination = props.places[props.places.length - 1]
+  return buildNaverMapDirectionsUrl(origin, destination, props.travelMode)
+})
+
+// 產生免費免金鑰的 Google Maps 多點路線導航連結
+const googleMapsRouteUrl = computed(() => {
+  if (!props.places.length) return ''
+
+  if (props.places.length === 1) {
+    const p = props.places[0]
+    return `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
+  }
+
+  const origin = props.places[0]
+  const destination = props.places[props.places.length - 1]
+  // Google Maps 免費網址最多支援約 9 個中途點
+  const waypoints = props.places.slice(1, -1).slice(0, 9)
+
+  const url = new URL('https://www.google.com/maps/dir/')
+  url.searchParams.set('api', '1')
+  url.searchParams.set('origin', `${origin.lat},${origin.lng}`)
+  url.searchParams.set('destination', `${destination.lat},${destination.lng}`)
+  if (waypoints.length > 0) {
+    url.searchParams.set(
+      'waypoints',
+      waypoints.map((p) => `${p.lat},${p.lng}`).join('|')
+    )
+  }
+  url.searchParams.set('travelmode', props.travelMode === 'car' ? 'driving' : 'transit')
+  return url.toString()
+})
+
+// 透過後端 OSRM 快取 API 取得沿著真實馬路彎曲的道路座標（失敗時降級回直線）
+async function fetchRoadGeometry(list: Place[]): Promise<[number, number][] | null> {
+  if (list.length < 2) return null
+  try {
+    const pointsParam = list.map((p) => `${p.lat},${p.lng}`).join('|')
+    const res = await $fetch<{ ok: boolean; coords: [number, number][] }>(
+      '/api/route-geometry',
+      { query: { points: pointsParam } }
+    )
+    if (res?.ok && Array.isArray(res.coords) && res.coords.length > 1) {
+      return res.coords
+    }
+  } catch {
+    // 優雅降級
+  }
+  return null
+}
+
+// 重繪地圖上的標記與真實道路線，並自動縮放到涵蓋當日所有景點
+async function renderMarkersAndRoute() {
+  if (!LModule || !mapInstance || !routeLayer) return
+
+  const currentVersion = ++renderVersion
+  routeLayer.clearLayers()
+  markersList = []
+  isRealRoadGeometry.value = false
+
+  if (!props.places.length) return
+
+  const L = LModule
+  const latLngs: [number, number][] = props.places.map((p) => [p.lat, p.lng])
+
+  // 先快速畫出即時預覽線與標記，避免等待道路查詢時畫面空白
+  let mainPolyline: ReturnType<typeof L.polyline> | null = null
+  let comparePolyline: ReturnType<typeof L.polyline> | null = null
+
+  if (props.comparePlaces && props.comparePlaces.length > 1) {
+    const compareCoords: [number, number][] = props.comparePlaces.map((p) => [p.lat, p.lng])
+    comparePolyline = L.polyline(compareCoords, {
+      color: '#B84A27',
+      weight: 2.5,
+      opacity: 0.55,
+      dashArray: '4, 6'
+    }).addTo(routeLayer)
+  }
+
+  if (latLngs.length > 1) {
+    mainPolyline = L.polyline(latLngs, {
+      color: '#1E4D40',
+      weight: 3,
+      opacity: 0.55,
+      dashArray: '6, 6'
+    }).addTo(routeLayer)
+  }
+
+  props.places.forEach((place, idx) => {
+    const coords: [number, number] = [place.lat, place.lng]
+    const isLast = idx === props.places.length - 1 && props.places.length > 1
+    const bgColor = isLast ? '#B84A27' : '#1E4D40'
+
+    const icon = L.divIcon({
+      className: 'tripfly-map-pin',
+      html: `<div style="width:24px;height:24px;border-radius:9999px;background:${bgColor};color:#FAF8F5;border:2px solid #FAF8F5;box-shadow:0 2px 6px rgba(28,25,23,0.28);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;">${idx + 1}</div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
+      popupAnchor: [0, -14]
+    })
+
+    const marker = L.marker(coords, { icon }).addTo(routeLayer!)
+    marker.bindPopup(
+      `<div style="font-family:'Noto Sans TC',sans-serif;min-width:140px;">
+        <div style="font-size:11px;color:#78716C;margin-bottom:2px;">#${idx + 1} · ${place.category}</div>
+        <div style="font-size:13px;font-weight:700;color:#1C1917;">${place.name}</div>
+        <div style="font-size:11px;color:#57534E;margin-top:3px;">建議停留 ${place.stayMinutes} 分鐘</div>
+      </div>`
+    )
+
+    marker.on('click', () => {
+      activeIndex.value = idx + 1
+      emit('select-place', place, idx)
+    })
+
+    markersList.push(marker)
+  })
+
+  if (latLngs.length === 1) {
+    mapInstance.setView(latLngs[0], 14, { animate: true })
+  } else {
+    mapInstance.fitBounds(L.latLngBounds(latLngs), {
+      padding: [32, 32],
+      maxZoom: 14,
+      animate: true
+    })
+  }
+
+  // 非同步載入免費 OSRM 真實街道幾何路線並無縫替換虛線
+  if (latLngs.length > 1) {
+    const [realMain, realCompare] = await Promise.all([
+      fetchRoadGeometry(props.places),
+      props.comparePlaces && props.comparePlaces.length > 1
+        ? fetchRoadGeometry(props.comparePlaces)
+        : Promise.resolve(null)
+    ])
+
+    // 若期間使用者又切換了路線，丟棄過期結果
+    if (currentVersion !== renderVersion || !routeLayer) return
+
+    if (realMain && mainPolyline) {
+      mainPolyline.setLatLngs(realMain)
+      mainPolyline.setStyle({
+        weight: 3.5,
+        opacity: 0.9,
+        dashArray: undefined
+      })
+      isRealRoadGeometry.value = true
+    }
+
+    if (realCompare && comparePolyline) {
+      comparePolyline.setLatLngs(realCompare)
+    }
+  }
+}
+
+function focusPlaceFromList(place: Place, idx: number) {
+  activeIndex.value = idx + 1
+  if (mapInstance && markersList[idx]) {
+    mapInstance.panTo([place.lat, place.lng], { animate: true })
+    markersList[idx].openPopup()
+  }
+  emit('select-place', place, idx)
+}
+
+onMounted(async () => {
+  if (!import.meta.client || !mapContainer.value) return
+
+  const leaflet = await import('leaflet')
+  LModule = leaflet.default || leaflet
+
+  const initialCenter: [number, number] = props.places[0]
+    ? [props.places[0].lat, props.places[0].lng]
+    : [35.1578, 129.0596]
+
+  mapInstance = LModule.map(mapContainer.value, {
+    center: initialCenter,
+    zoom: 12,
+    zoomControl: true,
+    scrollWheelZoom: false
+  })
+
+  // 採用免費免金鑰 CartoDB Voyager 柔和街道底圖，貼合暖紙編輯部視覺
+  LModule.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(mapInstance)
+
+  routeLayer = LModule.layerGroup().addTo(mapInstance)
+  renderMarkersAndRoute()
+})
+
+watch(
+  () =>
+    `${props.places.map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.comparePlaces || []).map((p) => p.id).join('|')}`,
+  () => {
+    nextTick(() => {
+      renderMarkersAndRoute()
+    })
+  }
+)
+
+onBeforeUnmount(() => {
+  if (mapInstance) {
+    mapInstance.remove()
+    mapInstance = null
+  }
+})
+</script>
+
+<template>
+  <div class="paper-panel p-4 space-y-3">
+    <div class="flex items-baseline justify-between gap-2">
+      <h3 class="text-xs font-semibold tracking-wide text-[#1C1917]">
+        {{ title || '街道動線地圖' }}
+      </h3>
+      <span class="font-mono-num text-[11px] text-[#78716C]">
+        {{ places.length }} STOPS · {{ isRealRoadGeometry ? '真實道路線' : 'LEAFLET' }}
+      </span>
+    </div>
+
+    <!-- 雙線對比圖例 -->
+    <div
+      v-if="comparePlaces && comparePlaces.length > 1"
+      class="flex flex-wrap items-center gap-4 text-[11px] bg-[#FAF8F5] border border-[#E7E2D9] px-3 py-1.5"
+    >
+      <span class="flex items-center gap-1.5 text-[#1E4D40] font-medium">
+        <span class="inline-block w-4 h-0.5 bg-[#1E4D40]" />
+        建議更順動線
+      </span>
+      <span class="flex items-center gap-1.5 text-[#B84A27]">
+        <span class="inline-block w-4 border-t-2 border-dashed border-[#B84A27]" />
+        原本路線
+      </span>
+    </div>
+
+    <!-- 真實街道地圖畫布（固定高度避免畫面位移） -->
+    <div class="relative border border-[#E7E2D9] bg-[#F4F0E8] overflow-hidden">
+      <div
+        v-if="places.length === 0"
+        class="h-[248px] flex items-center justify-center text-xs text-[#78716C]"
+      >
+        加入景點後將即時繪製真實街道動線
+      </div>
+      <div
+        ref="mapContainer"
+        class="w-full h-[248px] z-0"
+        :class="places.length === 0 ? 'hidden' : 'block'"
+      />
+    </div>
+
+    <!-- 站點快速定位清單 -->
+    <ol v-if="places.length > 0" class="divide-y divide-[#F0ECE4] max-h-40 overflow-y-auto">
+      <li
+        v-for="(place, idx) in places"
+        :key="`${place.id}-legend-${idx}`"
+        class="flex items-center justify-between text-xs py-1.5 px-1 cursor-pointer transition-colors"
+        :class="activeIndex === idx + 1 ? 'bg-[#F4F0E8] text-[#1C1917] font-medium' : 'text-[#57534E] hover:bg-[#FAF8F5]'"
+        @mouseenter="activeIndex = idx + 1"
+        @mouseleave="activeIndex = null"
+        @click="focusPlaceFromList(place, idx)"
+      >
+        <span class="truncate">
+          <span class="font-mono-num inline-block w-5 text-[#1E4D40] font-semibold">
+            {{ String(idx + 1).padStart(2, '0') }}
+          </span>
+          {{ place.name }}
+        </span>
+        <span class="font-mono-num text-[11px] text-[#A8A29E] shrink-0 ml-2">
+          {{ place.stayMinutes }}m
+        </span>
+      </li>
+    </ol>
+
+    <!-- 導航匯出按鈕：韓國自動優先顯示 Naver Map，其他國家顯示 Google Maps -->
+    <div v-if="places.length > 0" class="space-y-2">
+      <a
+        v-if="isKoreaRoute && naverMapRouteUrl"
+        :href="naverMapRouteUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-center gap-1.5 w-full bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium py-2.5 transition-colors"
+      >
+        <span>在 Naver Map 開啟韓國路線（推薦）</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+
+      <a
+        v-if="googleMapsRouteUrl"
+        :href="googleMapsRouteUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-center gap-1.5 w-full border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] text-xs font-medium py-2.5 transition-colors"
+      >
+        <span>{{ isKoreaRoute ? '改用 Google Maps 檢視相對位置' : '在 Google Maps 開啟完整多點路線' }}</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+:deep(.tripfly-map-pin) {
+  background: transparent;
+  border: none;
+}
+
+:deep(.leaflet-popup-content-wrapper) {
+  border-radius: 2px;
+  border: 1px solid #e7e2d9;
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.12);
+}
+
+:deep(.leaflet-control-attribution) {
+  font-size: 9px;
+  background: rgba(250, 248, 245, 0.85) !important;
+}
+</style>

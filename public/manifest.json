@@ -1,0 +1,27 @@
+{
+  "name": "旅跡排程 TripFly",
+  "short_name": "旅跡手冊",
+  "description": "免登入旅遊路線排程與日系繪本風隨身旅遊手冊",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFCF6",
+  "theme_color": "#F2A497",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

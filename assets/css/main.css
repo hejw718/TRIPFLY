@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-paper: #faf8f5;
+    --bg-surface: #ffffff;
+    --ink-primary: #1c1917;
+    --ink-secondary: #57534e;
+    --ink-muted: #78716c;
+    --line-subtle: #e7e2d9;
+    --accent-forest: #1e4d40;
+    --accent-clay: #b84a27;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-paper);
+  }
+
+  body {
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-editorial {
+  font-family: 'Noto Serif TC', Georgia, serif;
+}
+
+.font-mono-num {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-huninn {
+  font-family: 'Huninn', 'Noto Sans TC', sans-serif;
+}
+
+/* 日系繪本風輕微晃動與切換彈跳動畫 */
+@keyframes ehon-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1.2deg);
+  }
+}
+
+@keyframes ehon-pop {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.7;
+  }
+  60% {
+    transform: scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-ehon-float {
+  animation: ehon-float 3.6s ease-in-out infinite;
+}
+
+.animate-ehon-pop {
+  animation: ehon-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 完整支援系統「減少動態效果」無障礙設定 */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ehon-float,
+  .animate-ehon-pop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 極簡紙感容器：以細邊框取代浮誇陰影 */
+.paper-panel {
+  background-color: #ffffff;
+  border: 1px solid #e7e2d9;
+}
+
+.paper-rule {
+  border-color: #e7e2d9;
+}
+
+/* 列印與另存 PDF 專屬樣式：隱藏網站導覽列與互動外框，只輸出精美行程手冊並完整保留背景配色 */
+@media print {
+  * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+  }
+
+  #__nuxt {
+    display: none !important;
+  }
+}

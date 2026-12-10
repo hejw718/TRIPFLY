@@ -1,0 +1,582 @@
+import type { PublicItinerary } from '~/types/travel'
+
+// 公開靜態行程詳情頁資料（SEO 長尾流量與廣告變現主力）
+export const PUBLIC_ITINERARIES: PublicItinerary[] = [
+  {
+    slug: 'busan-1-day-express',
+    title: '釜山一日快閃購物＋海景順路路線（免走回頭路）',
+    seoTitle: '釜山一日遊快閃行程：甘川洞、南浦洞到海雲台膠囊列車順路攻略',
+    seoDescription:
+      '只有一天玩釜山怎麼排？完整整理西面出發、甘川洞文化村、南浦洞美食、海雲台天空膠囊列車到廣安里夜景的順路時間軸與交通預算。',
+    cityId: 'busan',
+    cityName: '釜山',
+    country: '韓國',
+    daysCount: 1,
+    travelStyle: '快閃精華・海景＋購物',
+    heroGradient: 'from-sky-600 via-cyan-600 to-teal-500',
+    highlights: ['上午玩西側文化村＋南浦洞', '下午轉戰東側海雲台膠囊列車', '晚上廣安大橋海景收尾不繞路'],
+    totalBudgetTwd: 'NT$ 2,200 / 人（不含機票住宿）',
+    bestSeason: '3–5 月賞櫻、9–11 月涼爽海風',
+    transportMode: '大眾運輸',
+    updatedAt: '2026-12-01',
+    recommendedPasses: [
+      {
+        id: 'pass-busan-vbp',
+        name: 'Visit Busan Pass（24H / 48H）',
+        provider: 'KKday',
+        tag: '景點＋海岸列車回本首選',
+        useDays: 'Day 1 全日',
+        priceText: 'NT$ 1,280 起',
+        reason: '若行程加碼海岸列車、X the SKY 展望台或松島纜車，玩 3 個點即回本。',
+        url: 'https://www.kkday.com/zh-tw/product/138477'
+      },
+      {
+        id: 'pass-busan-wowpass',
+        name: 'WOWPASS / T-money 交通儲值卡',
+        provider: 'Klook',
+        tag: '地鐵公車必備',
+        useDays: 'Day 1 全日',
+        priceText: 'NT$ 110 起',
+        reason: '搭釜山地鐵 1、2 號線與甘川洞社區小巴刷卡免找零，也能於超商消費。',
+        url: 'https://www.klook.com/zh-TW/activity/84049-wowpass-card-korea/'
+      },
+      {
+        id: 'pass-busan-airport-transfer',
+        name: '金海機場 ⇄ 西面／海雲台專車接送',
+        provider: 'Trip.com',
+        tag: '多人同行省時',
+        useDays: '機場往返',
+        priceText: '每車 NT$ 1,150 起',
+        reason: '紅眼班機或 3–4 人同行時直接專車直達市區，免搬行李轉輕軌。',
+        url: 'https://tw.trip.com/airport-transfers/'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '山城彩繪 → 南浦洞美食 → 海雲台膠囊列車 → 廣安里夜景',
+        summary: '由西向東橫跨釜山最精華海岸線，善用地鐵 1 號線與 2 號線節省轉乘時間。',
+        estimatedTransportTwd: 280,
+        estimatedFoodTicketTwd: 1850,
+        stops: [
+          {
+            placeId: 'busan-seomyeon',
+            startTime: '08:30',
+            note: '在西面品嚐豬肉湯飯當早餐，寄放行李或輕裝出發。',
+            transportHint: '搭地鐵 1 號線往土城站約 15 分鐘，轉乘綠色小巴上山'
+          },
+          {
+            placeId: 'busan-gamcheon',
+            startTime: '09:30',
+            note: '早點抵達甘川洞文化村避開排隊人潮，和小王子合照約留 1.5 小時。',
+            transportHint: '搭小巴下山至札嘎其或南浦站約 15 分鐘'
+          },
+          {
+            placeId: 'busan-nampo',
+            startTime: '11:45',
+            note: '午餐吃札嘎其海鮮或南浦洞 BIFF 廣場黑糖餅，順逛光復路。',
+            transportHint: '搭計程車或地鐵 1 號線轉 2 號線至中洞／海雲台約 45 分鐘'
+          },
+          {
+            placeId: 'busan-blueline-mipo',
+            startTime: '15:00',
+            note: '搭乘尾浦往青沙浦天空膠囊列車，建議提前兩週上網預約夕陽前時段。',
+            transportHint: '搭公車或計程車前往廣安里海水浴場約 20 分鐘'
+          },
+          {
+            placeId: 'busan-gwangalli',
+            startTime: '18:00',
+            note: '在廣安里海景餐廳用餐並欣賞廣安大橋夜景，結束充實一日遊。'
+          }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '釜山一日遊需要買 Visit Busan Pass 嗎？',
+        answer:
+          '如果你當天會搭海岸列車、上 X the SKY 展望台又去松島纜車，買 24 小時卡非常划算；如果只搭天空膠囊列車加市區逛街，單買票券即可。'
+      },
+      {
+        question: '甘川洞文化村到海雲台會不會太遠？',
+        answer:
+          '兩地分屬釜山東西兩側，搭地鐵約需 45–55 分鐘；建議先玩完西側（甘川洞＋南浦洞）再一次移動到東側（海雲台＋廣安里），完全不走回頭路。'
+      }
+    ]
+  },
+  {
+    slug: 'kansai-5-days-classic',
+    title: '京阪神 5 天 4 夜新手不迷路經典行程（大阪＋京都＋神戶）',
+    seoTitle: '京阪神 5 天 4 夜自由行攻略：大阪城、環球影城、清水寺與神戶港順路排法',
+    seoDescription:
+      '第一次去關西自由行怎麼排？提供關西機場往返、大阪難波住宿、京都清水寺伏見稻荷、環球影城與神戶港的逐日動線與預算摘要。',
+    cityId: 'kansai',
+    cityName: '京阪神',
+    country: '日本',
+    daysCount: 5,
+    travelStyle: '新手首選・都會＋古都',
+    heroGradient: 'from-rose-600 via-orange-500 to-amber-500',
+    highlights: ['全程住難波免天天換飯店', '京都古蹟一日順路不塞車', '神戶港夜景＋大阪環球影城全收錄'],
+    totalBudgetTwd: 'NT$ 14,500 / 人（不含機票住宿）',
+    bestSeason: '3–4 月櫻花、11 月紅葉季',
+    transportMode: '大眾運輸',
+    updatedAt: '2026-12-03',
+    recommendedPasses: [
+      {
+        id: 'pass-kansai-rapit',
+        name: '南海電鐵 Rapi:t 特急電子車票',
+        provider: 'Klook',
+        tag: '關西機場直達難波',
+        useDays: 'Day 1 · Day 5',
+        priceText: 'NT$ 295 起',
+        reason: '34 分鐘直達南海難波站、全車對號座，預購電子票比現場買更優惠。',
+        url: 'https://www.klook.com/zh-TW/activity/599-nankai-line-airport-express-osaka/'
+      },
+      {
+        id: 'pass-kansai-keihan',
+        name: '京阪電車京都觀光 1 日券',
+        provider: 'KKday',
+        tag: '京都避塞車神器',
+        useDays: 'Day 2',
+        priceText: 'NT$ 180 起',
+        reason: '一天內無限次搭乘京阪本線往返伏見稻荷、清水五條與祇園四條。',
+        url: 'https://www.kkday.com/zh-tw/product/19255'
+      },
+      {
+        id: 'pass-kansai-rail',
+        name: 'JR 關西地區鐵路周遊券（1–4 日）',
+        provider: 'Trip.com',
+        tag: '跨城彈性方案',
+        useDays: 'Day 2 – Day 4',
+        priceText: 'NT$ 620 起',
+        reason: '往返京都、神戶與大阪環球影城時可依搭乘頻率評估，亦支援加購 HARUKA。',
+        url: 'https://tw.trip.com/things-to-do/detail/38315578/'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '關西機場抵達 → 難波放行李 → 道頓堀美食夜遊',
+        summary: '搭乘南海電鐵直達難波，傍晚輕鬆適應環境並開啟心齋橋購物行程。',
+        estimatedTransportTwd: 360,
+        estimatedFoodTicketTwd: 1500,
+        stops: [
+          {
+            placeId: 'kansai-kix',
+            startTime: '13:30',
+            note: '入境領取交通票券與網路確認，前往南海電鐵月台。',
+            transportHint: '南海電鐵 Rapi:t 特急 34 分鐘直達南海難波站'
+          },
+          {
+            placeId: 'kansai-namba',
+            startTime: '15:30',
+            note: '飯店寄放行李後，步行逛心齋橋筋商店街、道頓堀章魚燒與跑跑人看板。'
+          }
+        ]
+      },
+      {
+        dayNumber: 2,
+        title: '京都經典一日：伏見稻荷千本鳥居 → 清水寺與二年坂老街',
+        summary: '利用京阪本線一路向北串連伏見稻荷與清水五條，避開京都公車塞車痛點。',
+        estimatedTransportTwd: 420,
+        estimatedFoodTicketTwd: 1600,
+        stops: [
+          {
+            placeId: 'kansai-fushimi-inari',
+            startTime: '08:30',
+            note: '早上拍千本鳥居光線最柔和，遊客也少很多。',
+            transportHint: '搭京阪本線 10 分鐘至清水五條站，步行或搭計程車上坡'
+          },
+          {
+            placeId: 'kansai-kiyomizu',
+            startTime: '11:00',
+            note: '參拜清水寺本堂舞台，順著三年坂、二年坂一路逛回祇園吃抹茶甜點。'
+          }
+        ]
+      },
+      {
+        dayNumber: 3,
+        title: '日本環球影城（USJ）全日暢玩',
+        summary: '建議提早於開園前 45 分鐘抵達排隊，或善用快速通關輕鬆攻略瑪利歐園區。',
+        estimatedTransportTwd: 180,
+        estimatedFoodTicketTwd: 3800,
+        stops: [
+          {
+            placeId: 'kansai-usj',
+            startTime: '08:00',
+            note: '整日暢玩超級任天堂世界、哈利波特與小小兵樂園，晚上返回難波吃宵夜。'
+          }
+        ]
+      },
+      {
+        dayNumber: 4,
+        title: '大阪城歷史散步 → 神戶港灣夕陽與神戶牛排',
+        summary: '上午看大阪城天守閣，下午搭阪神電鐵輕鬆跨縣到神戶感受海港浪漫。',
+        estimatedTransportTwd: 350,
+        estimatedFoodTicketTwd: 2200,
+        stops: [
+          {
+            placeId: 'kansai-osaka-castle',
+            startTime: '09:30',
+            note: '從大阪城公園步行入城參觀天守閣與西之丸庭園。',
+            transportHint: '搭阪神難波線直通特急約 45 分鐘至神戶三宮'
+          },
+          {
+            placeId: 'kansai-kobe-harbor',
+            startTime: '15:30',
+            note: '逛美利堅公園、神戶港塔與 Mosaic 廣場，品嚐神戶牛排晚餐。'
+          }
+        ]
+      },
+      {
+        dayNumber: 5,
+        title: '難波最後採買 → 前往關西機場返程',
+        summary: '預留充裕時間採購伴手禮並提前 2.5 小時抵達機場報到。',
+        estimatedTransportTwd: 360,
+        estimatedFoodTicketTwd: 1000,
+        stops: [
+          {
+            placeId: 'kansai-namba',
+            startTime: '09:30',
+            note: '最後補貨藥妝、老爺爺起司蛋糕與免稅伴手禮。',
+            transportHint: '南海電鐵 Rapi:t 特急 34 分鐘直達關西機場'
+          },
+          {
+            placeId: 'kansai-kix',
+            startTime: '12:30',
+            note: '辦理登機與免稅店採買，平安返程。'
+          }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '第一次去京阪神建議每天換飯店，還是全程住大阪難波？',
+        answer:
+          '5 天行程強烈建議全程住大阪難波或梅田，往返京都與神戶單程都在 45–55 分鐘內，省去天天收行李與拖行李找寄物櫃的疲勞。'
+      },
+      {
+        question: '關西機場到難波搭南海電鐵好，還是 JR HARUKA？',
+        answer:
+          '飯店在難波、心齋橋一律選南海電鐵 Rapi:t 最直達；若飯店在京都車站、天王寺或新大阪，則選 JR HARUKA 免轉車。'
+      }
+    ]
+  },
+  {
+    slug: 'shikoku-5-days-family',
+    title: '帶長輩去四國 5 天 4 夜慢旅：高松＋道後溫泉不趕路排法',
+    seoTitle: '帶長輩去四國 5 天 4 夜自由行：栗林公園、金刀比羅宮與道後溫泉不自駕／自駕攻略',
+    seoDescription:
+      '專為孝親與慢遊設計的四國行程！每天只排 2 個核心景點、減少爬坡負擔，整合 JR 四國鐵路周遊券與道後溫泉一泊二食建議。',
+    cityId: 'shikoku',
+    cityName: '四國',
+    country: '日本',
+    daysCount: 3,
+    travelStyle: '孝親慢旅・溫泉＋庭園',
+    heroGradient: 'from-emerald-600 via-teal-600 to-cyan-600',
+    highlights: ['每日步數友善、不趕早車', '栗林公園和船＋松山城纜車省腿力', '入住道後溫泉享受一泊二食'],
+    totalBudgetTwd: 'NT$ 11,800 / 人（不含機票住宿）',
+    bestSeason: '全年皆宜，春秋氣候最舒適',
+    transportMode: '鐵道＋巴士',
+    updatedAt: '2026-12-05',
+    recommendedPasses: [
+      {
+        id: 'pass-shikoku-jr',
+        name: 'JR 四國鐵路周遊券（3 / 4 / 5 日）',
+        provider: 'KKday',
+        tag: '不自駕孝親必買',
+        useDays: 'Day 1 – Day 3',
+        priceText: 'NT$ 2,750 起',
+        reason: '涵蓋高松 ⇄ 琴平 ⇄ 松山 JR 特急列車與市區路面電車，來回一趟松山就回本。',
+        url: 'https://www.kkday.com/zh-tw/product/22003'
+      },
+      {
+        id: 'pass-shikoku-car',
+        name: '高松機場自駕租車比價（含中文導航）',
+        provider: 'Trip.com',
+        tag: '4 人以上家族推薦',
+        useDays: '全程彈性',
+        priceText: '每日 NT$ 1,380 起',
+        reason: '三代同堂或攜帶長輩輪椅／大行李時，機場直接取車點對點移動最輕鬆。',
+        url: 'https://tw.trip.com/carhire/'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '高松機場抵達 → 栗林公園悠閒品茶',
+        summary: '第一天保留充裕休息，在平坦的米其林三星日式庭園慢慢散步。',
+        estimatedTransportTwd: 280,
+        estimatedFoodTicketTwd: 1200,
+        stops: [
+          {
+            placeId: 'shikoku-takamatsu-airport',
+            startTime: '11:30',
+            note: '搭利木津巴士進市區或機場直接取車。',
+            transportHint: '機場巴士約 35 分鐘抵達栗林公園前站'
+          },
+          {
+            placeId: 'shikoku-ritsurin',
+            startTime: '14:00',
+            note: '在掬月亭喝抹茶賞景，帶長輩搭南湖和船減少步行負擔。'
+          }
+        ]
+      },
+      {
+        dayNumber: 2,
+        title: '琴平表參道讚岐烏龍麵 → 移動至松山道後溫泉',
+        summary: '上午品嚐香川烏龍麵與表參道逛街，下午搭 JR 特急直奔百年溫泉鄉。',
+        estimatedTransportTwd: 850,
+        estimatedFoodTicketTwd: 2200,
+        stops: [
+          {
+            placeId: 'shikoku-kotohira',
+            startTime: '09:30',
+            note: '在金刀比羅宮表參道逛特色商店與吃手工烏龍麵，依長輩體力決定是否往上走。',
+            transportHint: '搭 JR 特急石鎚／潮風號約 2 小時 15 分抵達松山'
+          },
+          {
+            placeId: 'shikoku-dogo-onsen',
+            startTime: '15:30',
+            note: '入住道後溫泉旅館，散步看少爺機關鐘並享受溫泉與會席料理。'
+          }
+        ]
+      },
+      {
+        dayNumber: 3,
+        title: '松山城纜車看海景 → 悠閒返回高松',
+        summary: '搭乘封閉式纜車輕鬆攻頂松山城，結束零壓力孝親之旅。',
+        estimatedTransportTwd: 850,
+        estimatedFoodTicketTwd: 1100,
+        stops: [
+          {
+            placeId: 'shikoku-matsuyama-castle',
+            startTime: '09:30',
+            note: '搭纜車直達山頂廣場，遠眺瀨戶內海與松山市景。',
+            transportHint: '搭 JR 特急返回高松市區或機場'
+          },
+          {
+            placeId: 'shikoku-takamatsu-airport',
+            startTime: '15:30',
+            note: '機場採購讚岐烏龍麵與骨付鳥伴手禮後搭機。'
+          }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '帶長輩玩四國一定要自駕嗎？不自駕會不會很累？',
+        answer:
+          '高松、琴平、松山與道後溫泉這條核心路線，搭 JR 特急與市區路面電車都非常順暢，搭配 JR 四國周遊券完全可以不自駕；若 4 人同行且想深入祖谷秘境則建議自駕。'
+      },
+      {
+        question: '金刀比羅宮樓梯很多，長輩適合去嗎？',
+        answer:
+          '參道前段有很多伴手禮店、烏龍麵名店與咖啡廳，即使不爬到 785 階本宮，在表參道散步與休息也相當愉快。'
+      }
+    ]
+  },
+  {
+    slug: 'tokyo-5-days-first-time',
+    title: '東京 5 天 4 夜新手順路攻略：淺草、澀谷新宿與迪士尼不繞路',
+    seoTitle: '東京 5 天 4 夜自由行攻略：上野住宿、淺草晴空塔、澀谷 SKY 與迪士尼順路路線',
+    seoDescription:
+      '第一次去東京怎麼排最順路？全程住上野直達成田機場，按東側下町、西側澀谷新宿、築地銀座與迪士尼分區規劃，完全不橫跨東西來回搭車。',
+    cityId: 'tokyo',
+    cityName: '東京',
+    country: '日本',
+    daysCount: 5,
+    travelStyle: '新手首選・都會購物＋主題樂園',
+    heroGradient: 'from-slate-800 to-slate-700',
+    highlights: ['住上野搭 Skyliner 36 分鐘直達機場', '東側與西側分日玩不繞路', '收錄迪士尼與澀谷 SKY 夜景'],
+    totalBudgetTwd: 'NT$ 16,500 / 人（不含機票住宿）',
+    bestSeason: '3–4 月賞櫻、10–12 月乾爽好逛',
+    transportMode: '大眾運輸',
+    updatedAt: '2026-12-08',
+    recommendedPasses: [
+      {
+        id: 'pass-tokyo-skyliner',
+        name: '京成電鐵 Skyliner 特急（成田機場 ⇄ 上野）',
+        provider: 'Klook',
+        tag: '進城最快直達',
+        useDays: 'Day 1 · Day 5',
+        priceText: 'NT$ 490 起',
+        reason: '36 分鐘直達上野，回程拖大行李免擠山手線。',
+        url: 'https://www.klook.com/'
+      },
+      {
+        id: 'pass-tokyo-subway',
+        name: 'Tokyo Subway Ticket（24H / 48H / 72H）',
+        provider: 'KKday',
+        tag: '市區搭地鐵超省',
+        useDays: 'Day 2 – Day 4',
+        priceText: 'NT$ 265 起',
+        reason: '淺草、銀座、澀谷、新宿全由東京 Metro 與都營地鐵串連，一天搭 4 趟即回本。',
+        url: 'https://www.kkday.com/'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '成田機場抵達 → 上野放行李 → 淺草寺與晴空塔夜景',
+        summary: '集中玩東京東側下町生活圈，交通最省力。',
+        estimatedTransportTwd: 580,
+        estimatedFoodTicketTwd: 1500,
+        stops: [
+          { placeId: 'tokyo-narita-airport', startTime: '12:30', note: '搭京成 Skyliner 36 分鐘直達上野。' },
+          { placeId: 'tokyo-ueno', startTime: '14:30', note: '飯店寄放行李，順逛阿美橫丁採買藥妝。' },
+          { placeId: 'tokyo-asakusa', startTime: '16:30', note: '拍雷門燈籠與仲見世通散步。' },
+          { placeId: 'tokyo-skytree', startTime: '18:30', note: '晴空塔夜景與 Solamachi 晚餐。' }
+        ]
+      },
+      {
+        dayNumber: 2,
+        title: '東京西側潮牌日：明治神宮 → 澀谷 SKY → 新宿百貨',
+        summary: '沿山手線西側一路向北玩，購物與展望台一次解鎖。',
+        estimatedTransportTwd: 260,
+        estimatedFoodTicketTwd: 2400,
+        stops: [
+          { placeId: 'tokyo-meiji-harajuku', startTime: '09:30', note: '早晨參拜明治神宮，逛表參道與原宿。' },
+          { placeId: 'tokyo-shibuya', startTime: '14:30', note: '預約夕陽時段上澀谷 SKY 展望台並逛百貨。' },
+          { placeId: 'tokyo-shinjuku', startTime: '19:00', note: '新宿吃燒肉或拉麵，順逛歌舞伎町夜景。' }
+        ]
+      },
+      {
+        dayNumber: 3,
+        title: '東京迪士尼度假區全日暢玩',
+        summary: '從上野轉乘京葉線直達舞濱站，整天沉浸園區。',
+        estimatedTransportTwd: 220,
+        estimatedFoodTicketTwd: 3600,
+        stops: [
+          { placeId: 'tokyo-disney', startTime: '08:30', note: '建議開園前抵達，使用手機 App 領取快速通關。' }
+        ]
+      },
+      {
+        dayNumber: 4,
+        title: '築地海鮮早午餐 → 銀座百貨逛街',
+        summary: '東側精華美食與百貨收尾，保留整理戰利品時間。',
+        estimatedTransportTwd: 180,
+        estimatedFoodTicketTwd: 2200,
+        stops: [
+          { placeId: 'tokyo-tsukiji', startTime: '09:00', note: '品嚐築地場外市場海鮮丼與玉子燒，下午逛銀座。' }
+        ]
+      },
+      {
+        dayNumber: 5,
+        title: '上野最後補貨 → Skyliner 直達成田機場',
+        summary: '免換車直奔機場，從容辦理退稅與報到。',
+        estimatedTransportTwd: 520,
+        estimatedFoodTicketTwd: 800,
+        stops: [
+          { placeId: 'tokyo-ueno', startTime: '09:30', note: '阿美橫丁最後採購零食與伴手禮。' },
+          { placeId: 'tokyo-narita-airport', startTime: '12:30', note: '提前 2.5 小時抵達機場報到返程。' }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '第一次去東京住上野還是新宿比較好？',
+        answer:
+          '從成田機場進出強烈推薦住上野，Skyliner 只要 36 分鐘免轉車，房價也比新宿親民；若規劃去河口湖或箱根則住新宿較順。'
+      }
+    ]
+  },
+  {
+    slug: 'okinawa-4-days-family',
+    title: '沖繩 4 天 3 夜親子與家族海景自駕：水族館、美國村與國際通',
+    seoTitle: '沖繩 4 天 3 夜親子家族自駕行程：那霸機場取車、美麗海水族館與瀨長島順路路線',
+    seoDescription:
+      '帶小孩與長輩去沖繩怎麼排最輕鬆？由南往北再順回那霸，串連美麗海水族館、古宇利島、美國村與國際通，每日車程輕鬆不趕路。',
+    cityId: 'okinawa',
+    cityName: '沖繩',
+    country: '日本',
+    daysCount: 4,
+    travelStyle: '親子三代・海景自駕＋購物',
+    heroGradient: 'from-teal-700 to-cyan-700',
+    highlights: ['機場直接取車免搬推車行李', '美麗海水族館＋古宇利島北上順路', 'PARCO CITY 與國際通購物全包'],
+    totalBudgetTwd: 'NT$ 12,800 / 人（不含機票住宿）',
+    bestSeason: '4–10 月玩水看海、冬季避寒也舒適',
+    transportMode: '自駕為主',
+    updatedAt: '2026-12-09',
+    recommendedPasses: [
+      {
+        id: 'pass-okinawa-car',
+        name: '沖繩那霸機場租車比價（含中文導航）',
+        provider: 'Trip.com',
+        tag: '家族親子首選',
+        useDays: 'Day 1 – Day 4',
+        priceText: '每日 NT$ 1,180 起',
+        reason: '4 人以上同行含小孩或長輩，租車空間大又省去等公車時間。',
+        url: 'https://tw.trip.com/carhire/'
+      },
+      {
+        id: 'pass-okinawa-aquarium',
+        name: '沖繩美麗海水族館電子門票',
+        provider: 'Klook',
+        tag: '免排隊掃碼入場',
+        useDays: 'Day 2',
+        priceText: 'NT$ 465 起',
+        reason: '提前購買比現場便宜，直接掃碼入園觀賞黑潮之海鯨鯊。',
+        url: 'https://www.klook.com/'
+      }
+    ],
+    days: [
+      {
+        dayNumber: 1,
+        title: '那霸機場取車 → 瀨長島海景露台 → 美國村夕陽',
+        summary: '第一天輕鬆適應右駕，沿海岸線一路向北看海景。',
+        estimatedTransportTwd: 450,
+        estimatedFoodTicketTwd: 1500,
+        stops: [
+          { placeId: 'okinawa-naha-airport', startTime: '11:30', note: '搭接駁車至租車中心取車並確認兒童座椅。' },
+          { placeId: 'okinawa-senagajima', startTime: '13:30', note: '吃海景鬆餅看飛機起降，距離機場僅 15 分鐘。' },
+          { placeId: 'okinawa-american-village', startTime: '16:30', note: '逛美國村與日落海灘，晚上住北谷周邊。' }
+        ]
+      },
+      {
+        dayNumber: 2,
+        title: '沖繩北部海景精華：美麗海水族館 → 古宇利大橋蝦蝦飯',
+        summary: '家族最期待的水族館與跨海大橋一日順路行程。',
+        estimatedTransportTwd: 500,
+        estimatedFoodTicketTwd: 1800,
+        stops: [
+          { placeId: 'okinawa-churaumi', startTime: '09:30', note: '看黑潮之海餵食秀與免費戶外海豚劇場。' },
+          { placeId: 'okinawa-kouri-island', startTime: '14:30', note: '開車橫越古宇利大橋，品嚐人氣蒜香蝦蝦飯。' }
+        ]
+      },
+      {
+        dayNumber: 3,
+        title: 'PARCO CITY 海景百貨 → 那霸國際通吃燒肉',
+        summary: '一路南返那霸市區，安排大型商場吹冷氣逛街採買。',
+        estimatedTransportTwd: 400,
+        estimatedFoodTicketTwd: 2200,
+        stops: [
+          { placeId: 'okinawa-parco-city', startTime: '10:30', note: '一次買齊嬰幼兒用品、日系服飾與伴手禮。' },
+          { placeId: 'okinawa-kokusai-dori', startTime: '17:00', note: '入住那霸市區，晚上逛國際通吃石垣牛燒肉。' }
+        ]
+      },
+      {
+        dayNumber: 4,
+        title: '玉泉洞文化體驗 → 那霸機場還車返程',
+        summary: '南部順路收尾後加滿油還車，預留 2.5 小時報到。',
+        estimatedTransportTwd: 450,
+        estimatedFoodTicketTwd: 1000,
+        stops: [
+          { placeId: 'okinawa-world', startTime: '09:30', note: '參觀鐘乳石洞與琉球太鼓秀。' },
+          { placeId: 'okinawa-naha-airport', startTime: '13:30', note: '機場周邊還車並搭接駁車辦理登機。' }
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: '沖繩不自駕可以玩 4 天嗎？',
+        answer:
+          '如果不自駕，建議住那霸單軌電車沿線，並報名一日觀光巴士前往美麗海水族館與古宇利島；若有 3 位以上家人同行，自駕仍是最省時彈性的方式。'
+      }
+    ]
+  }
+]
+
+export function getItineraryBySlug(slug: string): PublicItinerary | undefined {
+  return PUBLIC_ITINERARIES.find((item) => item.slug === slug)
+}

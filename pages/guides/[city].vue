@@ -1,0 +1,356 @@
+<script setup lang="ts">
+import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
+import { getPlaceById, getPlacesByCity } from '~/data/places'
+import { estimateTravelMinutes } from '~/utils/routeMath'
+
+const route = useRoute()
+const { trackEvent } = useAnalytics()
+
+const citySlug = computed(() => String(route.params.city || ''))
+const guide = computed(() => getCityGuideBySlug(citySlug.value))
+
+if (!guide.value) {
+  throw createError({ statusCode: 404, statusMessage: '找不到對應的城市交通指南' })
+}
+
+useSeoMeta({
+  title: () => guide.value?.seoTitle || '城市交通與票券懶人包',
+  description: () => guide.value?.seoDescription || ''
+})
+
+useHead(() => {
+  if (!guide.value) return {}
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: guide.value.faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer
+      }
+    }))
+  }
+
+  return {
+    script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(faqSchema) }]
+  }
+})
+
+const cityPlaces = computed(() => (guide.value ? getPlacesByCity(guide.value.cityId) : []))
+const fromId = ref(cityPlaces.value[0]?.id || '')
+const toId = ref(cityPlaces.value[1]?.id || '')
+
+watch(cityPlaces, (list) => {
+  if (list.length >= 2) {
+    fromId.value = list[0].id
+    toId.value = list[1].id
+  }
+})
+
+const routeCalcResult = computed(() => {
+  const from = getPlaceById(fromId.value)
+  const to = getPlaceById(toId.value)
+  if (!from || !to || from.id === to.id) return null
+
+  const preset = guide.value?.quickPairs.find(
+    (p) =>
+      (p.fromPlaceId === from.id && p.toPlaceId === to.id) ||
+      (p.fromPlaceId === to.id && p.toPlaceId === from.id)
+  )
+
+  const transit = estimateTravelMinutes(from, to, 'transit')
+  const car = estimateTravelMinutes(from, to, 'car')
+
+  return { from, to, preset, transit, car }
+})
+
+function handlePassClick(passName: string) {
+  trackEvent('click_affiliate', {
+    offer_id: passName,
+    source_page: `guide:${citySlug.value}`
+  })
+}
+
+const activeGuideTab = ref('estimator')
+
+function jumpToGuideSection(id: string) {
+  activeGuideTab.value = id
+  if (import.meta.client) {
+    const el = document.getElementById(id)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+}
+</script>
+
+<template>
+  <article v-if="guide" class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-12">
+    <!-- 頂部麵包屑與城市切換 -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <nav aria-label="麵包屑" class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#78716C] flex items-center gap-2">
+        <NuxtLink to="/" class="hover:text-[#1C1917]">HOME</NuxtLink>
+        <span>/</span>
+        <span>GUIDES</span>
+        <span>/</span>
+        <span class="text-[#1C1917]">{{ guide.cityName }}</span>
+      </nav>
+
+      <div class="flex gap-2">
+        <NuxtLink
+          v-for="item in CITY_GUIDES"
+          :key="item.citySlug"
+          :to="`/guides/${item.citySlug}`"
+          class="px-3 py-1 text-xs border transition-colors"
+          :class="
+            item.citySlug === guide.citySlug
+              ? 'bg-[#1C1917] text-[#FAF8F5] border-[#1C1917]'
+              : 'bg-white text-[#57534E] border-[#E7E2D9] hover:border-[#1C1917]'
+          "
+        >
+          {{ item.cityName }}
+        </NuxtLink>
+      </div>
+    </div>
+
+    <!-- 標題區塊 -->
+    <header class="border-b border-[#1C1917] pb-7 space-y-3">
+      <p class="font-mono-num text-xs font-semibold text-[#1E4D40] tracking-wider">
+        {{ guide.country }} · {{ guide.airportName }}
+      </p>
+      <h1 class="font-editorial text-2xl sm:text-4xl font-bold text-[#1C1917] leading-[1.25] max-w-4xl">
+        {{ guide.seoTitle }}
+      </h1>
+      <p class="text-sm sm:text-[15px] text-[#57534E] leading-relaxed max-w-3xl">
+        {{ guide.intro }}
+      </p>
+    </header>
+
+    <!-- 首屏下方廣告 -->
+    <div class="my-8">
+      <AdsAdSlot
+        variant="hero-below"
+        slot-label="指南頁首屏下方橫幅廣告"
+      />
+    </div>
+
+    <!-- 吸頂式快速跳轉頁籤列 -->
+    <nav
+      aria-label="交通指南快速跳轉"
+      class="sticky top-16 z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#FAF8F5]/95 backdrop-blur border-y border-[#E7E2D9]"
+    >
+      <div class="flex items-center gap-5 overflow-x-auto py-3 text-xs">
+        <span class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#A8A29E] shrink-0">
+          JUMP TO
+        </span>
+        <button
+          v-for="tab in [
+            { id: 'estimator', label: '路線時間試算' },
+            { id: 'airport', label: '機場到市區' },
+            { id: 'passes', label: '交通票券比較' },
+            { id: 'guide-faq', label: '常見問題' }
+          ]"
+          :key="tab.id"
+          type="button"
+          class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
+          :class="
+            activeGuideTab === tab.id
+              ? 'border-[#1E4D40] text-[#1C1917] font-semibold'
+              : 'border-transparent text-[#57534E] hover:text-[#1C1917]'
+          "
+          @click="jumpToGuideSection(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div class="lg:col-span-8 space-y-10">
+        <!-- 路線計算小工具 -->
+        <section id="estimator" class="paper-panel p-6 sm:p-7 space-y-5 scroll-mt-32">
+          <div class="border-b border-[#E7E2D9] pb-3.5">
+            <p class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#1E4D40]">
+              TRANSIT ESTIMATOR
+            </p>
+            <h2 class="font-editorial text-xl font-bold text-[#1C1917] mt-1">
+              {{ guide.cityName }} 點對點移動時間試算
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="calc-from" class="block font-mono-num text-[11px] uppercase tracking-wider text-[#78716C] mb-1.5">
+                FROM / 出發點
+              </label>
+              <select
+                id="calc-from"
+                v-model="fromId"
+                class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#1C1917] focus:border-[#1E4D40] focus:bg-white focus:outline-none"
+              >
+                <option v-for="place in cityPlaces" :key="`from-${place.id}`" :value="place.id">
+                  {{ place.name }}
+                </option>
+              </select>
+            </div>
+            <div>
+              <label for="calc-to" class="block font-mono-num text-[11px] uppercase tracking-wider text-[#78716C] mb-1.5">
+                TO / 目的地
+              </label>
+              <select
+                id="calc-to"
+                v-model="toId"
+                class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#1C1917] focus:border-[#1E4D40] focus:bg-white focus:outline-none"
+              >
+                <option v-for="place in cityPlaces" :key="`to-${place.id}`" :value="place.id">
+                  {{ place.name }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div
+            v-if="routeCalcResult"
+            class="border border-[#E7E2D9] bg-[#FAF8F5] p-5 space-y-4"
+          >
+            <div class="grid grid-cols-3 divide-x divide-[#E7E2D9] text-center">
+              <div class="px-2">
+                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]">直線距離</p>
+                <p class="font-mono-num text-lg font-semibold text-[#1C1917] mt-1">
+                  {{ routeCalcResult.transit.distanceKm }} km
+                </p>
+              </div>
+              <div class="px-2">
+                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#1E4D40]">大眾運輸</p>
+                <p class="font-mono-num text-lg font-semibold text-[#1E4D40] mt-1">
+                  ~{{ routeCalcResult.preset ? routeCalcResult.preset.minutes : routeCalcResult.transit.minutes }} min
+                </p>
+              </div>
+              <div class="px-2">
+                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]">計程車 / 自駕</p>
+                <p class="font-mono-num text-lg font-semibold text-[#1C1917] mt-1">
+                  ~{{ routeCalcResult.car.minutes }} min
+                </p>
+              </div>
+            </div>
+
+            <div
+              v-if="routeCalcResult.preset"
+              class="border-t border-[#E7E2D9] pt-3.5 text-xs text-[#44403C] flex flex-wrap items-center justify-between gap-2"
+            >
+              <span><strong>建議路線：</strong>{{ routeCalcResult.preset.recommendedLine }}</span>
+              <span class="font-mono-num font-semibold text-[#B84A27]">
+                {{ routeCalcResult.preset.fareText }}
+              </span>
+            </div>
+          </div>
+
+          <p v-else class="text-xs text-[#78716C]">請選擇兩個不同的地點以試算移動時間。</p>
+        </section>
+
+        <!-- 機場進城方式 -->
+        <section id="airport" class="space-y-5 scroll-mt-32">
+          <h2 class="font-editorial text-2xl font-bold text-[#1C1917]">
+            {{ guide.airportName }} 至市區交通方式
+          </h2>
+
+          <div class="space-y-4">
+            <div
+              v-for="opt in guide.airportRoutes"
+              :key="opt.name"
+              class="paper-panel p-6 space-y-3"
+            >
+              <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#F0ECE4] pb-3">
+                <h3 class="text-base font-bold text-[#1C1917]">{{ opt.name }}</h3>
+                <span class="font-mono-num text-xs font-semibold text-[#1E4D40]">
+                  約 {{ opt.durationMinutes }} 分鐘 · {{ opt.costText }}
+                </span>
+              </div>
+              <p class="text-xs text-[#78716C]">發車頻率：{{ opt.frequency }}</p>
+              <p class="text-sm text-[#44403C] leading-relaxed">
+                <strong class="text-[#1C1917]">適合對象：</strong>{{ opt.bestFor }}
+              </p>
+
+              <AdsAffiliateCard
+                v-if="opt.affiliate"
+                :offer="opt.affiliate"
+                :source-page="`guide:${guide.citySlug}`"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- 交通卡比較表 -->
+        <section id="passes" class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32">
+          <h2 class="font-editorial text-xl font-bold text-[#1C1917]">交通卡與周遊券比較</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-[#1C1917] font-mono-num text-[11px] uppercase tracking-wider text-[#78716C]">
+                  <th class="py-3 pr-4 font-semibold">票券</th>
+                  <th class="py-3 pr-4 font-semibold">參考售價</th>
+                  <th class="py-3 pr-4 font-semibold">涵蓋範圍</th>
+                  <th class="py-3 pr-4 font-semibold">適合對象</th>
+                  <th class="py-3 font-semibold text-right">連結</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#E7E2D9]">
+                <tr v-for="pass in guide.passes" :key="pass.name">
+                  <td class="py-4 pr-4 font-semibold text-[#1C1917] whitespace-nowrap">{{ pass.name }}</td>
+                  <td class="py-4 pr-4 font-mono-num text-[#B84A27] font-semibold whitespace-nowrap">{{ pass.priceText }}</td>
+                  <td class="py-4 pr-4 text-[#44403C]">{{ pass.coverage }}</td>
+                  <td class="py-4 pr-4 text-[#57534E]">{{ pass.recommendedIf }}</td>
+                  <td class="py-4 text-right whitespace-nowrap">
+                    <a
+                      :href="pass.affiliateUrl"
+                      target="_blank"
+                      rel="noopener noreferrer sponsored"
+                      class="inline-flex border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] text-xs font-medium px-3 py-1.5 transition-colors"
+                      @click="handlePassClick(pass.name)"
+                    >
+                      查詢 ↗
+                    </a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 常見問題 -->
+        <section id="guide-faq" class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32">
+          <h2 class="font-editorial text-xl font-bold text-[#1C1917]">交通常見問題</h2>
+          <div v-for="faq in guide.faqs" :key="faq.question" class="space-y-1.5">
+            <h3 class="text-sm font-bold text-[#1C1917]">{{ faq.question }}</h3>
+            <p class="text-sm text-[#57534E] leading-relaxed">{{ faq.answer }}</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右側固定邊欄 -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+        <AdsAdSlot
+          variant="sticky-sidebar"
+          slot-label="指南頁固定側邊欄 300×250"
+        />
+
+        <div class="paper-panel p-5 space-y-3">
+          <h3 class="font-editorial text-base font-bold text-[#1C1917]">
+            把查好的景點排進每日動線
+          </h3>
+          <p class="text-xs text-[#57534E] leading-relaxed">
+            開啟免登入排程工作台，自由拖曳調整順序並檢視是否繞路。
+          </p>
+          <NuxtLink
+            to="/planner/new"
+            class="block text-center bg-[#1C1917] hover:bg-[#1E4D40] text-[#FAF8F5] text-xs font-medium py-2.5 transition-colors"
+          >
+            前往互動排程工作台 →
+          </NuxtLink>
+        </div>
+      </aside>
+    </div>
+  </article>
+</template>

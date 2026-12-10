@@ -1,0 +1,184 @@
+// 旅遊排程與搜尋引擎內容飛輪核心資料型別定義
+
+import type { AffiliateProvider } from '~/config/affiliates'
+
+export type CityId = 'busan' | 'seoul' | 'kansai' | 'tokyo' | 'shikoku' | 'okinawa'
+
+export type PlaceCategory = '景點' | '交通樞紐' | '美食商圈' | '海景散步' | '住宿區域' | '文化古蹟'
+
+export type TravelPreference = 'sightseeing' | 'balanced' | 'shopping'
+
+export interface AffiliateOffer {
+  id: string
+  provider: AffiliateProvider
+  badge: string
+  title: string
+  subtitle: string
+  priceText: string
+  ctaLabel: string
+  url: string
+}
+
+export interface Place {
+  id: string
+  name: string
+  cityId: CityId
+  cityName: string
+  country: string
+  category: PlaceCategory
+  lat: number
+  lng: number
+  stayMinutes: number
+  openHours: string
+  summary: string
+  estimatedCostTwd: number
+  tags: string[]
+  affiliate?: AffiliateOffer
+}
+
+export interface ItineraryStop {
+  placeId: string
+  startTime: string
+  note: string
+  transportHint?: string
+}
+
+export interface ItineraryDay {
+  dayNumber: number
+  title: string
+  summary: string
+  estimatedTransportTwd: number
+  estimatedFoodTicketTwd: number
+  stops: ItineraryStop[]
+}
+
+export interface FaqItem {
+  question: string
+  answer: string
+}
+
+export interface ItineraryPassItem {
+  id: string
+  name: string
+  provider: AffiliateProvider
+  tag: string
+  useDays: string
+  priceText: string
+  reason: string
+  url: string
+}
+
+export interface PublicItinerary {
+  slug: string
+  title: string
+  seoTitle: string
+  seoDescription: string
+  cityId: CityId
+  cityName: string
+  country: string
+  daysCount: number
+  travelStyle: string
+  heroGradient: string
+  highlights: string[]
+  totalBudgetTwd: string
+  bestSeason: string
+  transportMode: '大眾運輸' | '自駕為主' | '鐵道＋巴士'
+  updatedAt: string
+  authorName?: string
+  isCommunity?: boolean
+  recommendedPasses: ItineraryPassItem[]
+  days: ItineraryDay[]
+  faqs: FaqItem[]
+}
+
+export interface TransportOption {
+  name: string
+  durationMinutes: number
+  costText: string
+  frequency: string
+  bestFor: string
+  affiliate?: AffiliateOffer
+}
+
+export interface PassComparison {
+  name: string
+  priceText: string
+  coverage: string
+  recommendedIf: string
+  affiliateUrl: string
+}
+
+export interface CityGuide {
+  citySlug: string
+  cityId: CityId
+  cityName: string
+  country: string
+  seoTitle: string
+  seoDescription: string
+  intro: string
+  airportName: string
+  airportRoutes: TransportOption[]
+  passes: PassComparison[]
+  quickPairs: Array<{
+    fromPlaceId: string
+    toPlaceId: string
+    recommendedLine: string
+    minutes: number
+    fareText: string
+  }>
+  faqs: FaqItem[]
+}
+
+export interface FlightSchedule {
+  outboundFlightNo?: string // 去程航班編號（例如 "BR198"）
+  returnFlightNo?: string // 回程航班編號（例如 "BR197"）
+  arrivalTime: string // 去程落地時間（例如 "13:30"）
+  departureTime: string // 回程起飛時間（例如 "16:00"）
+}
+
+export interface CarRentalInfo {
+  company: string // 租車公司（例如 "Toyota Rent a Car / OTS"）
+  pickupLocation: string // 取車地點（例如 "那霸機場租車中心"）
+  pickupTime: string // 取車時間（例如 "11:30"）
+  returnTime: string // 還車時間（例如 "14:00"）
+  note?: string // 車型或預約編號備註
+}
+
+export interface DayMeals {
+  breakfast?: string
+  lunch?: string
+  dinner?: string
+}
+
+export interface PlannerDayData {
+  dayNumber: number
+  title: string
+  placeIds: string[]
+  passIds?: string[]
+  segmentPasses?: Record<number, string> // 標記第 idx 段移動（站點 idx → idx+1）使用的套票 ID
+  stayOverrides?: Record<number, number> // 覆寫第 idx 站的停留分鐘數
+  meals?: DayMeals // 每日早、午、晚餐規劃
+}
+
+export interface HotelStayItem {
+  id: string
+  place: Place
+  checkInDay: number // 第幾天入住（1-based）
+  checkOutDay: number // 第幾天退房（1-based）
+  note?: string // 房型／訂房確認碼備註
+}
+
+export interface PlannerState {
+  id: string
+  title: string
+  cityId: CityId
+  startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
+  transportMode: 'transit' | 'car'
+  flight?: FlightSchedule
+  hotel?: Place // 相容舊版單一飯店
+  hotelNote?: string // 相容舊版飯店備註
+  hotels?: HotelStayItem[] // 支援多間飯店與各自入住／退房天數
+  carRental?: CarRentalInfo // 租車資訊（選填）
+  customPlaces?: Place[] // 使用者自行貼上、不在內建資料庫中的自訂景點
+  days: PlannerDayData[]
+}

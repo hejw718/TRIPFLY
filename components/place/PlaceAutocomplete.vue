@@ -1,0 +1,367 @@
+<script setup lang="ts">
+import { getPlacesByCity } from '~/data/places'
+import { calculateDistanceKm } from '~/utils/routeMath'
+import type { CityId, Place } from '~/types/travel'
+
+// 類似 Google Maps 的免 Key 地點搜尋下拉選單（支援依距離前一站由近到遠排序並顯示公里數）
+const props = defineProps<{
+  cityId: CityId
+  cityLabel: string
+  placeholder?: string
+  excludeIds?: string[]
+  nearLat?: number
+  nearLng?: number
+  nearLabel?: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'select', place: Place, isCustom: boolean): void
+}>()
+
+interface RemoteCandidate {
+  name: string
+  displayName: string
+  lat: number
+  lng: number
+  category: Place['category']
+  stayMinutes: number
+  openHours: string
+  summary: string
+  website?: string
+  source: 'nominatim' | 'google_places'
+}
+
+const keyword = ref('')
+const isOpen = ref(false)
+const loadingRemote = ref(false)
+const remoteCandidates = ref<RemoteCandidate[]>([])
+const rootEl = ref<HTMLElement | null>(null)
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+const hasAnchor = computed(
+  () => typeof props.nearLat === 'number' && typeof props.nearLng === 'number'
+)
+
+function getDistFromAnchor(lat: number, lng: number): number | null {
+  if (!hasAnchor.value) return null
+  return calculateDistanceKm(props.nearLat!, props.nearLng!, lat, lng)
+}
+
+// 即時過濾本地標準化地點庫（0 毫秒顯示，有參考座標時自動由近到遠排序）
+const localMatches = computed(() => {
+  const kw = keyword.value.trim()
+  let pool = getPlacesByCity(props.cityId).filter(
+    (p) => !props.excludeIds?.includes(p.id) && p.category !== '交通樞紐'
+  )
+
+  if (kw) {
+    pool = pool.filter(
+      (p) =>
+        p.name.includes(kw) ||
+        p.category.includes(kw) ||
+        p.tags.some((t) => t.includes(kw))
+    )
+  }
+
+  const withDist = pool.map((place) => ({
+    place,
+    distanceKm: getDistFromAnchor(place.lat, place.lng)
+  }))
+
+  if (hasAnchor.value) {
+    withDist.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))
+  }
+
+  return withDist.slice(0, kw ? 4 : 6)
+})
+
+// 線上候選同樣依距離由近到遠排序
+const sortedRemoteCandidates = computed(() => {
+  const list = remoteCandidates.value.map((cand) => ({
+    cand,
+    distanceKm: getDistFromAnchor(cand.lat, cand.lng)
+  }))
+  if (hasAnchor.value) {
+    list.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))
+  }
+  return list
+})
+
+// 偵測使用者是否直接貼上經緯度（例如 "35.158, 129.171"）或 Google Maps 網址（含 "@35.158,129.171"）
+const parsedDirectCoords = computed<{ lat: number; lng: number } | null>(() => {
+  const raw = keyword.value.trim()
+  if (!raw) return null
+  const atMatch = raw.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)
+  if (atMatch) {
+    return { lat: Number(atMatch[1]), lng: Number(atMatch[2]) }
+  }
+  const plainMatch = raw.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/)
+  if (plainMatch) {
+    return { lat: Number(plainMatch[1]), lng: Number(plainMatch[2]) }
+  }
+  return null
+})
+
+// 停止輸入 350ms 後自動呼叫免費 /api/geocode 取得真實地圖多筆候選
+watch([keyword, () => props.cityId], () => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  const kw = keyword.value.trim()
+  if (kw.length < 2 || parsedDirectCoords.value) {
+    remoteCandidates.value = []
+    loadingRemote.value = false
+    return
+  }
+
+  loadingRemote.value = true
+  debounceTimer = setTimeout(async () => {
+    try {
+      const res = await $fetch<{
+        found: boolean
+        candidates?: RemoteCandidate[]
+      }>('/api/geocode', {
+        query: { q: kw, city: props.cityId, limit: 5 }
+      })
+      // 過濾掉與本地已出現同名太近的重複項目
+      const localNames = new Set(localMatches.value.map((item) => item.place.name))
+      remoteCandidates.value = (res?.candidates || []).filter(
+        (c) => !localNames.has(c.name)
+      )
+    } catch {
+      remoteCandidates.value = []
+    } finally {
+      loadingRemote.value = false
+    }
+  }, 350)
+})
+
+function pickLocalPlace(place: Place) {
+  emit('select', place, false)
+  keyword.value = ''
+  remoteCandidates.value = []
+  isOpen.value = false
+}
+
+function pickRemoteCandidate(cand: RemoteCandidate) {
+  const customPlace: Place = {
+    id: `geo-${props.cityId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+    name: cand.name,
+    cityId: props.cityId,
+    cityName: props.cityLabel,
+    country: props.cityId === 'busan' || props.cityId === 'seoul' ? '韓國' : '日本',
+    category: cand.category || '景點',
+    lat: cand.lat,
+    lng: cand.lng,
+    stayMinutes: cand.stayMinutes || 90,
+    openHours: cand.openHours || '依現場營業公告',
+    summary: cand.summary || `地圖真實定位：${cand.displayName.split(',').slice(0, 3).join(' ')}`,
+    estimatedCostTwd: 500,
+    tags: ['必去', '地圖搜尋']
+  }
+  emit('select', customPlace, true)
+  keyword.value = ''
+  remoteCandidates.value = []
+  isOpen.value = false
+}
+
+function pickManualFallback() {
+  const raw = keyword.value.trim()
+  if (!raw) return
+  const pool = getPlacesByCity(props.cityId)
+  const fallbackAnchor = pool.find((p) => p.category !== '交通樞紐') || pool[0]
+
+  const coords = parsedDirectCoords.value
+  const lat = coords?.lat ?? props.nearLat ?? fallbackAnchor?.lat ?? 35.15
+  const lng = coords?.lng ?? props.nearLng ?? fallbackAnchor?.lng ?? 129.05
+  const displayTitle = coords
+    ? `自訂座標地點 (${lat.toFixed(4)}, ${lng.toFixed(4)})`
+    : raw
+
+  const customPlace: Place = {
+    id: `manual-${props.cityId}-${Date.now().toString(36)}`,
+    name: displayTitle,
+    cityId: props.cityId,
+    cityName: props.cityLabel,
+    country: props.cityId === 'busan' || props.cityId === 'seoul' ? '韓國' : '日本',
+    category: '景點',
+    lat: Number(lat.toFixed(5)),
+    lng: Number(lng.toFixed(5)),
+    stayMinutes: 90,
+    openHours: '依現場公告',
+    summary: coords
+      ? '透過經緯度／地圖網址精準加入的自訂地點。'
+      : '手動自訂加入的口袋地點（座標暫設於前一站周邊，不影響順路評分）。',
+    estimatedCostTwd: 500,
+    tags: ['自訂', '必去']
+  }
+  emit('select', customPlace, true)
+  keyword.value = ''
+  remoteCandidates.value = []
+  isOpen.value = false
+}
+
+function handleClickOutside(e: MouseEvent) {
+  if (rootEl.value && !rootEl.value.contains(e.target as Node)) {
+    isOpen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
+</script>
+
+<template>
+  <div ref="rootEl" class="relative">
+    <div class="relative">
+      <input
+        v-model="keyword"
+        type="search"
+        :placeholder="placeholder || `搜尋${cityLabel}任何景點、地標或餐廳，點選加入...`"
+        class="w-full border border-[#D6D0C4] bg-white pl-3 pr-20 py-2.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+        @focus="isOpen = true"
+        @keydown.esc="isOpen = false"
+      />
+      <span
+        v-if="loadingRemote"
+        class="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono-num text-[10px] text-[#78716C]"
+      >
+        搜尋地圖中...
+      </span>
+    </div>
+
+    <!-- 下拉候選清單（Google Maps 風格） -->
+    <div
+      v-if="
+        isOpen &&
+        (localMatches.length > 0 ||
+          sortedRemoteCandidates.length > 0 ||
+          loadingRemote ||
+          keyword.trim().length >= 1)
+      "
+      class="absolute left-0 right-0 top-full z-30 mt-1 border border-[#D6D0C4] bg-white shadow-lg max-h-72 overflow-y-auto divide-y divide-[#F0ECE4]"
+    >
+      <!-- 若使用者直接貼上 Google Maps 網址或經緯度，直接提供精準加入 -->
+      <button
+        v-if="parsedDirectCoords"
+        type="button"
+        class="w-full text-left px-3 py-2.5 bg-[#F4F8F6] hover:bg-[#E7F2EE] transition-colors flex items-center justify-between gap-2"
+        @click="pickManualFallback"
+      >
+        <div>
+          <p class="text-xs font-semibold text-[#1E4D40]">
+            已偵測精準經緯度座標，點此直接加入
+          </p>
+          <p class="font-mono-num text-[10px] text-[#57534E] mt-0.5">
+            {{ parsedDirectCoords.lat.toFixed(5) }}, {{ parsedDirectCoords.lng.toFixed(5) }}
+          </p>
+        </div>
+        <span class="font-mono-num text-[10px] text-[#1E4D40] font-semibold">+ 加入</span>
+      </button>
+      <!-- 本地精選地點 -->
+      <div v-if="localMatches.length > 0">
+        <p class="px-3 py-1.5 bg-[#FAF8F5] font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]">
+          {{
+            hasAnchor
+              ? `依距離「${(nearLabel || '前一站').replace(/（.*?）/g, '')}」由近到遠推薦`
+              : keyword.trim()
+                ? `${cityLabel} 精選地點`
+                : `${cityLabel} 熱門推薦（可直接點選或輸入新地標）`
+          }}
+        </p>
+        <button
+          v-for="item in localMatches"
+          :key="`ac-local-${item.place.id}`"
+          type="button"
+          class="w-full text-left px-3 py-2.5 hover:bg-[#F4F8F6] transition-colors flex items-start justify-between gap-2"
+          @click="pickLocalPlace(item.place)"
+        >
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-[#1C1917] truncate">
+              {{ item.place.name }}
+            </p>
+            <p class="text-[11px] text-[#78716C] truncate mt-0.5">
+              {{ item.place.category }} · 建議停留 {{ item.place.stayMinutes }} 分鐘
+            </p>
+          </div>
+          <div class="shrink-0 text-right pt-0.5">
+            <span
+              v-if="item.distanceKm !== null"
+              class="block font-mono-num text-[10px] font-semibold text-[#1E4D40]"
+            >
+              {{ item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)}m` : `${item.distanceKm.toFixed(1)} km` }}
+            </span>
+            <span class="font-mono-num text-[10px] text-[#78716C]">+ 加入</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 免費線上地圖真實候選 -->
+      <div v-if="sortedRemoteCandidates.length > 0">
+        <p class="px-3 py-1.5 bg-[#FAF8F5] font-mono-num text-[10px] uppercase tracking-wider text-[#1E4D40]">
+          {{ hasAnchor ? '地圖搜尋結果（依距離由近到遠）' : '地圖搜尋結果（真實座標）' }}
+        </p>
+        <button
+          v-for="(item, idx) in sortedRemoteCandidates"
+          :key="`ac-remote-${idx}-${item.cand.lat}-${item.cand.lng}`"
+          type="button"
+          class="w-full text-left px-3 py-2.5 hover:bg-[#F4F8F6] transition-colors flex items-start justify-between gap-2"
+          @click="pickRemoteCandidate(item.cand)"
+        >
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-1.5">
+              <p class="text-xs font-semibold text-[#1C1917] truncate">
+                {{ item.cand.name }}
+              </p>
+              <span class="shrink-0 font-mono-num text-[9px] bg-[#FAF8F5] border border-[#E7E2D9] px-1.5 py-0.2 text-[#57534E]">
+                {{ item.cand.category }} · {{ item.cand.stayMinutes }}m
+              </span>
+            </div>
+            <p class="text-[11px] text-[#57534E] line-clamp-2 leading-snug">
+              {{ item.cand.summary }}
+            </p>
+            <p
+              v-if="item.cand.openHours && item.cand.openHours !== '依現場營業公告'"
+              class="font-mono-num text-[10px] text-[#1E4D40] truncate"
+            >
+              營業：{{ item.cand.openHours }}
+            </p>
+          </div>
+          <div class="shrink-0 text-right pt-0.5">
+            <span
+              v-if="item.distanceKm !== null"
+              class="block font-mono-num text-[10px] font-semibold text-[#B84A27]"
+            >
+              {{ item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)}m` : `${item.distanceKm.toFixed(1)} km` }}
+            </span>
+            <span class="font-mono-num text-[10px] text-[#78716C]">+ 選取</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 保底選項：搜不到冷門小店或暱稱時，依然可 1 秒直接手動加入不卡關 -->
+      <div
+        v-if="keyword.trim().length >= 1 && !parsedDirectCoords"
+        class="p-2.5 bg-[#FAF8F5] space-y-1.5"
+      >
+        <p
+          v-if="!loadingRemote && localMatches.length === 0 && sortedRemoteCandidates.length === 0"
+          class="text-[11px] text-[#78716C] px-1"
+        >
+          地圖暫無「{{ keyword.trim() }}」的精準資料，可直接手動加入或貼上 Google Maps 網址定位：
+        </p>
+        <button
+          type="button"
+          class="w-full text-left border border-dashed border-[#C5BEB2] bg-white hover:border-[#1E4D40] hover:text-[#1E4D40] px-3 py-2 text-xs font-medium text-[#1C1917] flex items-center justify-between gap-2 transition-colors"
+          @click="pickManualFallback"
+        >
+          <span class="truncate">＋ 直接以自訂地點加入「{{ keyword.trim() }}」</span>
+          <span class="shrink-0 font-mono-num text-[10px] text-[#78716C]">手動新增</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

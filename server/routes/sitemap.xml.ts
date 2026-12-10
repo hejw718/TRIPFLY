@@ -1,0 +1,42 @@
+import { getAllPublicItineraries } from '~/server/utils/communityStore'
+import { CITY_GUIDES } from '~/data/guides'
+
+// 自動生成標準 sitemap.xml（包含站方精選與旅人公開投稿的所有行程）
+export default defineEventHandler(async (event) => {
+  const siteUrl = 'https://tripfly.example.com'
+  const allItineraries = await getAllPublicItineraries()
+
+  const staticUrls = [
+    { loc: `${siteUrl}/`, lastmod: '2026-12-10', priority: '1.0' }
+  ]
+
+  const itineraryUrls = allItineraries.map((item) => ({
+    loc: `${siteUrl}/itinerary/${item.slug}`,
+    lastmod: item.updatedAt,
+    priority: item.isCommunity ? '0.8' : '0.9'
+  }))
+
+  const guideUrls = CITY_GUIDES.map((guide) => ({
+    loc: `${siteUrl}/guides/${guide.citySlug}`,
+    lastmod: '2026-12-10',
+    priority: '0.85'
+  }))
+
+  const allUrls = [...staticUrls, ...itineraryUrls, ...guideUrls]
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${allUrls
+  .map(
+    (entry) => `  <url>
+    <loc>${entry.loc}</loc>
+    <lastmod>${entry.lastmod}</lastmod>
+    <priority>${entry.priority}</priority>
+  </url>`
+  )
+  .join('\n')}
+</urlset>`
+
+  setResponseHeader(event, 'content-type', 'application/xml; charset=utf-8')
+  return xml
+})
