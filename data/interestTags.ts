@@ -85,7 +85,7 @@ const ALL_INTEREST_TAGS: InterestTagOption[] = [
   },
   {
     id: 'udon-gorge',
-    label: '讚岐烏龍麵與峽谷遊船',
+    label: '讃岐烏龍麵與峽谷遊船',
     seasonalBadge: '四國特色',
     matchTags: ['烏龍麵', '秘境', '長輩友善'],
     boostCities: ['shikoku'],

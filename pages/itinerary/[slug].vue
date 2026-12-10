@@ -488,9 +488,9 @@ const otherItineraries = computed(() =>
       >
         <div>
           <dt
-            class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1]"
+            class="text-[11px] tracking-wider text-[#7B91A1]"
           >
-            EST. BUDGET
+            預估預算
           </dt>
           <dd class="font-semibold text-[#1E3240] mt-1">
             {{ itinerary.totalBudgetTwd }}
@@ -498,9 +498,9 @@ const otherItineraries = computed(() =>
         </div>
         <div>
           <dt
-            class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1]"
+            class="text-[11px] tracking-wider text-[#7B91A1]"
           >
-            TRANSPORT
+            主要交通
           </dt>
           <dd class="font-semibold text-[#1E3240] mt-1">
             {{ itinerary.transportMode }}
@@ -508,9 +508,9 @@ const otherItineraries = computed(() =>
         </div>
         <div>
           <dt
-            class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1]"
+            class="text-[11px] tracking-wider text-[#7B91A1]"
           >
-            BEST SEASON
+            適合季節
           </dt>
           <dd class="font-semibold text-[#1E3240] mt-1">
             {{ itinerary.bestSeason }}
@@ -518,9 +518,9 @@ const otherItineraries = computed(() =>
         </div>
         <div>
           <dt
-            class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1]"
+            class="text-[11px] tracking-wider text-[#7B91A1]"
           >
-            UPDATED
+            最後更新
           </dt>
           <dd class="font-mono-num font-semibold text-[#1E3240] mt-1">
             {{ itinerary.updatedAt }}
@@ -579,10 +579,10 @@ const otherItineraries = computed(() =>
     <details class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
       <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
         <div class="flex items-center gap-2">
-          <span class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
-            SAMPLE FLIGHT
+          <span class="rounded-full bg-[#E6EEF3] px-2 py-0.5 text-[10.5px] text-[#5D7485]">
+            參考航班
           </span>
-          <span>參考去回程航班與時差換算（點擊展開登機證）</span>
+          <span>去回程航班與時差換算（點擊展開登機證）</span>
         </div>
         <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開 ▾</span>
         <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合 ▴</span>
@@ -603,9 +603,9 @@ const otherItineraries = computed(() =>
     >
       <div class="flex items-center gap-5 overflow-x-auto py-3 text-xs">
         <span
-          class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#8FA4B3] shrink-0"
+          class="text-[11px] tracking-wider text-[#8FA4B3] shrink-0"
         >
-          JUMP TO
+          快速跳轉
         </span>
         <button
           v-for="day in itinerary.days"
@@ -684,8 +684,8 @@ const otherItineraries = computed(() =>
               <div
                 class="shrink-0 font-mono-num text-[11px] text-[#7B91A1] sm:text-right space-y-0.5"
               >
-                <p>交通 NT$ {{ day.estimatedTransportTwd }}</p>
-                <p>餐飲門票 NT$ {{ day.estimatedFoodTicketTwd }}</p>
+                <p>交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</p>
+                <p>餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</p>
               </div>
             </div>
 
@@ -772,8 +772,8 @@ const otherItineraries = computed(() =>
             <!-- 當日小結與住宿建議（讓每一天都有清楚收尾） -->
             <div class="mt-6 pt-4 border-t border-dashed border-[#D7E1E8] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">
-                  DAY {{ String(day.dayNumber).padStart(2, "0") }} BUDGET SUMMARY
+                <p class="text-[11px] text-[#7B91A1]">
+                  第 {{ day.dayNumber }} 天預算小計
                 </p>
                 <p class="font-mono-num text-[#1E3240] mt-0.5">
                   交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }} ＋ 餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }} ＝
@@ -781,8 +781,8 @@ const otherItineraries = computed(() =>
                 </p>
               </div>
               <div class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D]">
-                  SAMPLE STAY · 示範下榻飯店
+                <p class="text-[11px] text-[#4A6B5D] font-medium">
+                  示範下榻飯店
                 </p>
                 <p class="font-semibold text-[#1E3240] mt-0.5">
                   {{ SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || "市區車站周邊飯店" }}
@@ -813,9 +813,9 @@ const otherItineraries = computed(() =>
           >
             <div>
               <p
-                class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
+                class="text-xs text-[#4A6B5D] font-semibold"
               >
-                RECOMMENDED TRANSIT PASSES
+                交通票券整理
               </p>
               <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
                 本行程會用到的交通套票
@@ -934,9 +934,9 @@ const otherItineraries = computed(() =>
         <!-- 延伸閱讀 -->
         <section class="space-y-4">
           <h2
-            class="font-mono-num text-xs uppercase tracking-[0.16em] text-[#7B91A1]"
+            class="text-sm font-semibold text-[#5D7485]"
           >
-            MORE ITINERARIES
+            更多範本行程
           </h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <NuxtLink

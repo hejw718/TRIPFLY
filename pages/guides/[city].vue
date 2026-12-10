@@ -209,8 +209,8 @@ onBeforeUnmount(() => {
       class="sticky top-16 z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#F4F7F9]/95 backdrop-blur border-y border-[#D7E1E8]"
     >
       <div class="flex items-center gap-5 overflow-x-auto py-3 text-xs">
-        <span class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#8FA4B3] shrink-0">
-          JUMP TO
+        <span class="text-[11px] tracking-wider text-[#8FA4B3] shrink-0">
+          快速跳轉
         </span>
         <button
           v-for="tab in [

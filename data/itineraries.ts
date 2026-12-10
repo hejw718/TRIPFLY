@@ -141,7 +141,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '新手首選・都會＋古都',
     heroGradient: 'from-rose-600 via-orange-500 to-amber-500',
     highlights: ['全程住難波免天天換飯店', '京都古蹟一日順路不塞車', '神戶港夜景＋大阪環球影城全收錄'],
-    totalBudgetTwd: 'NT$ 14,500 / 人（不含機票住宿）',
+    totalBudgetTwd: 'NT$ 11,770 / 人（交通 NT$ 1,670 ＋ 餐飲門票 NT$ 10,100，不含機票住宿）',
     bestSeason: '3–4 月櫻花、11 月紅葉季',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-03',
@@ -298,10 +298,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
   },
   {
     slug: 'shikoku-5-days-family',
-    title: '帶長輩去四國 5 天 4 夜慢旅：高松＋道後溫泉不趕路排法',
-    seoTitle: '帶長輩去四國 5 天 4 夜自由行：栗林公園、金刀比羅宮與道後溫泉不自駕／自駕攻略',
+    title: '帶長輩去四國 3 天 2 夜慢旅：高松＋道後溫泉不趕路排法',
+    seoTitle: '帶長輩去四國 3 天 2 夜自由行：栗林公園、金刀比羅宮與道後溫泉不自駕／自駕攻略',
     seoDescription:
-      '專為孝親與慢遊設計的四國行程！每天只排 2 個核心景點、減少爬坡負擔，整合 JR 四國鐵路周遊券與道後溫泉一泊二食建議。',
+      '專為孝親與慢遊設計的四國 3 天 2 夜行程！每天只排 2 個核心景點、減少爬坡負擔，整合 JR 四國鐵路周遊券與道後溫泉一泊二食建議。',
     cityId: 'shikoku',
     cityName: '四國',
     country: '日本',
@@ -309,10 +309,14 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '孝親慢旅・溫泉＋庭園',
     heroGradient: 'from-emerald-600 via-teal-600 to-cyan-600',
     highlights: ['每日步數友善、不趕早車', '栗林公園和船＋松山城纜車省腿力', '入住道後溫泉享受一泊二食'],
-    totalBudgetTwd: 'NT$ 11,800 / 人（不含機票住宿）',
+    totalBudgetTwd: 'NT$ 6,480 / 人（交通 NT$ 1,980 ＋ 餐飲門票 NT$ 4,500，不含機票住宿）',
     bestSeason: '全年皆宜，春秋氣候最舒適',
     transportMode: '鐵道＋巴士',
     updatedAt: '2026-12-05',
+    authorName: '佩佩帶爸媽',
+    visitedDate: '2026 年 10 月實訪',
+    authorBio:
+      '2026 年 10 月帶 68 歲爸媽走四國三天兩夜，特意把每天走路壓在 7,000 步以內；金刀比羅宮只逛表參道吃讃岐烏龍麵，不硬爬 785 階，爸媽反而玩得最開心。',
     recommendedPasses: [
       {
         id: 'pass-shikoku-jr',
@@ -358,7 +362,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       },
       {
         dayNumber: 2,
-        title: '琴平表參道讚岐烏龍麵 → 移動至松山道後溫泉',
+        title: '琴平表參道讃岐烏龍麵 → 移動至松山道後溫泉',
         summary: '上午品嚐香川烏龍麵與表參道逛街，下午搭 JR 特急直奔百年溫泉鄉。',
         estimatedTransportTwd: 850,
         estimatedFoodTicketTwd: 2200,
@@ -392,7 +396,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'shikoku-takamatsu-airport',
             startTime: '15:30',
-            note: '機場採購讚岐烏龍麵與骨付鳥伴手禮後搭機。'
+            note: '機場採購讃岐烏龍麵與骨付鳥伴手禮後搭機。'
           }
         ]
       }
@@ -423,10 +427,14 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '新手首選・都會購物＋主題樂園',
     heroGradient: 'from-slate-800 to-slate-700',
     highlights: ['住上野搭 Skyliner 36 分鐘直達機場', '東側與西側分日玩不繞路', '收錄迪士尼與澀谷 SKY 夜景'],
-    totalBudgetTwd: 'NT$ 16,500 / 人（不含機票住宿）',
+    totalBudgetTwd: 'NT$ 12,260 / 人（交通 NT$ 1,760 ＋ 餐飲門票 NT$ 10,500，不含機票住宿）',
     bestSeason: '3–4 月賞櫻、10–12 月乾爽好逛',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-08',
+    authorName: '阿哲東京行',
+    visitedDate: '2026 年 11 月實訪',
+    authorBio:
+      '2026 年 11 月初帶第一次去東京的朋友走這條線，把淺草東側跟澀谷新宿西側分開排才不會轉車轉到暈，全程住上野搭 Skyliner 回成田真的省力很多。',
     recommendedPasses: [
       {
         id: 'pass-tokyo-skyliner',
@@ -528,10 +536,14 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '親子三代・海景自駕＋購物',
     heroGradient: 'from-teal-700 to-cyan-700',
     highlights: ['機場直接取車免搬推車行李', '美麗海水族館＋古宇利島北上順路', 'PARCO CITY 與國際通購物全包'],
-    totalBudgetTwd: 'NT$ 12,800 / 人（不含機票住宿）',
+    totalBudgetTwd: 'NT$ 8,300 / 人（交通 NT$ 1,800 ＋ 餐飲門票 NT$ 6,500，不含機票住宿）',
     bestSeason: '4–10 月玩水看海、冬季避寒也舒適',
     transportMode: '自駕為主',
     updatedAt: '2026-12-09',
+    authorName: '安安家自駕',
+    visitedDate: '2026 年 9 月實訪',
+    authorBio:
+      '2026 年 9 月帶 4 歲小孩自駕四天，第一天刻意只排瀨長島跟美國村先適應右駕，第二天早起衝美麗海水族館剛好避開 11 點後的遊覽車人潮。',
     recommendedPasses: [
       {
         id: 'pass-okinawa-car',
@@ -622,7 +634,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '姊妹購物・咖啡廳＋醫美',
     heroGradient: 'from-rose-500 via-pink-500 to-amber-500',
     highlights: ['聖水洞＋廣藏市場東線一次玩完', '安排一天江南醫美＋周邊咖啡休息', '明洞換錢＋弘大夜生活無縫銜接'],
-    totalBudgetTwd: 'NT$ 12,500 / 人（不含機票住宿）',
+    totalBudgetTwd: 'NT$ 8,510 / 人（交通 NT$ 910 ＋ 餐飲門票 NT$ 7,600，不含機票住宿）',
     bestSeason: '3–5 月賞櫻、10–11 月賞楓最推薦',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-09',
@@ -721,11 +733,14 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '海景放空・吃貨＋汗蒸幕',
     heroGradient: 'from-sky-500 via-blue-500 to-indigo-500',
     highlights: ['東西區完全拆開不搭長途回頭車', '善用 Visit Busan Pass 省超過 NT$ 2,000', '週六晚上卡位廣安里無人機秀'],
-    totalBudgetTwd: 'NT$ 7,900 / 人（不含機票住宿）',
+    totalBudgetTwd: 'NT$ 5,020 / 人（交通 NT$ 720 ＋ 餐飲門票 NT$ 4,300，不含機票住宿）',
     bestSeason: '4–6 月、9–11 月海風最涼爽',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-08',
     authorName: 'Mina 釜山二刷',
+    visitedDate: '2026 年 10 月實訪',
+    authorBio:
+      '2026 年 10 月二刷釜山刻意放慢步調，週六晚上提早一小時去廣安里沙灘佔位看無人機秀，結束直接散步回地鐵站比叫計程車快。',
     isCommunity: true,
     recommendedPasses: [
       {
@@ -798,11 +813,14 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '情侶出遊・樂園＋夜景',
     heroGradient: 'from-amber-600 via-orange-600 to-rose-600',
     highlights: ['USJ 獨立排整天玩好玩滿', '嵐山清晨避人潮＋下午逛梅田百貨', '神戶港海風配神戶牛排完美收尾'],
-    totalBudgetTwd: 'NT$ 16,800 / 人（含 USJ 門票，不含機酒）',
+    totalBudgetTwd: 'NT$ 12,120 / 人（交通 NT$ 1,320 ＋ 餐飲門票 NT$ 10,800，不含機票住宿）',
     bestSeason: '全年皆宜，11 月中下旬嵐山楓葉最美',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-07',
     authorName: '阿凱在關西',
+    visitedDate: '2026 年 10 月實訪',
+    authorBio:
+      '2026 年 10 月實測四天三夜版京阪神，把 USJ 排在第二天體力最好的時候，嵐山早上 8 點半進竹林小徑才拍得到空景。',
     isCommunity: true,
     recommendedPasses: [
       {
@@ -882,11 +900,14 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '週末快閃・地標＋美食',
     heroGradient: 'from-slate-700 via-indigo-700 to-sky-700',
     highlights: ['住上野搭 Skyliner 進城最省時', '澀谷 SKY 預約日落前 30 分鐘超值', '築地早市＋銀座逛街一條線'],
-    totalBudgetTwd: 'NT$ 10,600 / 人（不含機票住宿）',
+    totalBudgetTwd: 'NT$ 6,960 / 人（交通 NT$ 1,360 ＋ 餐飲門票 NT$ 5,600，不含機票住宿）',
     bestSeason: '全年皆宜，冬季富士山能見度最高',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-06',
     authorName: '小宇週末飛東京',
+    visitedDate: '2026 年 11 月實訪',
+    authorBio:
+      '2026 年 11 月請一天特休飛東京三天兩夜，澀谷 SKY 提早兩週搶 16:00 場次一次收下夕陽與夜景，築地早上 8 點到幾乎不用排隊。',
     isCommunity: true,
     recommendedPasses: [
       {

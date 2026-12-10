@@ -742,7 +742,7 @@ export const PLACES: Place[] = [
     lng: 134.0501,
     stayMinutes: 120,
     openHours: '10:00 - 21:00',
-    summary: '日本最長拱廊商店街，下雨天也能悠閒逛藥妝、買讚岐烏龍麵伴手禮與吃骨付鳥。',
+    summary: '日本最長拱廊商店街，下雨天也能悠閒逛藥妝、買讃岐烏龍麵伴手禮與吃骨付鳥。',
     estimatedCostTwd: 650,
     tags: ['購物', '美食', '長輩友善']
   },
@@ -772,7 +772,7 @@ export const PLACES: Place[] = [
     lng: 133.8096,
     stayMinutes: 150,
     openHours: '06:00 - 17:00',
-    summary: '知名海上守護神神社，帶長輩可視體力在表參道逛街品嚐讚岐烏龍麵，不勉強爬完全程石階。',
+    summary: '知名海上守護神神社，帶長輩可視體力在表參道逛街品嚐讃岐烏龍麵，不勉強爬完全程石階。',
     estimatedCostTwd: 400,
     tags: ['神社', '烏龍麵', '美食']
   },

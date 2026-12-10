@@ -623,7 +623,7 @@ const CITY_MEAL_SUGGESTIONS: Record<
   },
   shikoku: {
     breakfast: "日式旅館早餐 / 高松早起烏龍麵",
-    lunch: "琴平讚岐手打烏龍麵",
+    lunch: "琴平讃岐手打烏龍麵",
     dinner: "高松名物骨付鳥或道後溫泉會席",
   },
 };
@@ -1620,9 +1620,9 @@ function handleSelectHandDrawnStop(index: number) {
           <div class="flex items-center gap-2.5">
             <label
               for="trip-title"
-              class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#7B91A1]"
+              class="text-xs font-medium text-[#7B91A1]"
             >
-              MY TRIP · 我的行程
+              我的行程
             </label>
             <span class="rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 text-[10.5px] text-[#5D7485]">
               {{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}
@@ -1892,8 +1892,8 @@ function handleSelectHandDrawnStop(index: number) {
         @click="showLogisticsDrawer = !showLogisticsDrawer"
       >
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1] font-semibold">
-            LOGISTICS
+          <span class="rounded-full bg-[#E6EEF3] px-2 py-0.5 text-[10.5px] text-[#5D7485] font-medium">
+            行前設定
           </span>
           <span class="font-semibold text-[#1E3240]">
             機票・住宿・交通與登機證
@@ -1945,8 +1945,8 @@ function handleSelectHandDrawnStop(index: number) {
         <div v-if="state.flight" class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
-                BOARDING PASS
+              <p class="text-xs font-semibold text-[#5D7485]">
+                去回程登機證
               </p>
               <span class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2.5 py-0.5 text-[10.5px]">
                 我的航班
