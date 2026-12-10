@@ -73,6 +73,19 @@ function handlePassClick(passName: string) {
   })
 }
 
+function swapCalcPoints() {
+  const prevFrom = fromId.value
+  fromId.value = toId.value
+  toId.value = prevFrom
+}
+
+const GUIDE_COVER_IMAGES: Record<string, string> = {
+  busan: 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80',
+  kansai: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80',
+  tokyo: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
+  seoul: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1200&q=80'
+}
+
 const activeGuideTab = ref('estimator')
 const isGuideProgrammaticScroll = ref(false)
 let guideScrollLockTimer: ReturnType<typeof setTimeout> | null = null
@@ -158,17 +171,28 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- 標題區塊 -->
-    <header class="border-b border-[#1E3240] pb-7 space-y-3">
-      <p class="font-mono-num text-xs font-semibold text-[#4A6B5D] tracking-wider">
-        {{ guide.country }} · {{ guide.airportName }}
-      </p>
-      <h1 class="font-editorial text-2xl sm:text-4xl font-bold text-[#1E3240] leading-[1.25] max-w-4xl">
-        {{ guide.seoTitle }}
-      </h1>
-      <p class="text-sm sm:text-[15px] text-[#5D7485] leading-relaxed max-w-3xl">
-        {{ guide.intro }}
-      </p>
+    <!-- 標題區塊 ＋ 實景封面大圖 -->
+    <header class="border-b border-[#D7E1E8] pb-7 space-y-5">
+      <div class="space-y-3">
+        <p class="font-mono-num text-xs font-semibold text-[#4A6B5D] tracking-wider">
+          {{ guide.country }} · {{ guide.airportName }}
+        </p>
+        <h1 class="font-editorial text-2xl sm:text-4xl font-bold text-[#1E3240] leading-[1.25] max-w-4xl">
+          {{ guide.seoTitle }}
+        </h1>
+        <p class="text-sm sm:text-[15px] text-[#5D7485] leading-relaxed max-w-3xl">
+          {{ guide.intro }}
+        </p>
+      </div>
+      <figure class="rounded-2xl overflow-hidden border border-[#D7E1E8] bg-[#E6EEF3]">
+        <div class="aspect-[21/9] w-full overflow-hidden">
+          <img
+            :src="GUIDE_COVER_IMAGES[guide.cityId] || GUIDE_COVER_IMAGES.kansai"
+            :alt="`${guide.cityName}機場交通與票券比較封面`"
+            class="h-full w-full object-cover"
+          />
+        </div>
+      </figure>
     </header>
 
     <!-- 首屏下方廣告 -->
@@ -214,13 +238,22 @@ onBeforeUnmount(() => {
       <div class="lg:col-span-8 space-y-10">
         <!-- 路線計算小工具 -->
         <section id="estimator" class="paper-panel p-6 sm:p-7 space-y-5 scroll-mt-32">
-          <div class="border-b border-[#D7E1E8] pb-3.5">
-            <p class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#4A6B5D]">
-              TRANSIT ESTIMATOR
-            </p>
-            <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
-              {{ guide.cityName }} 點對點移動時間試算
-            </h2>
+          <div class="border-b border-[#D7E1E8] pb-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#4A6B5D]">
+                INTERACTIVE TRANSIT ESTIMATOR
+              </p>
+              <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
+                {{ guide.cityName }} 點對點移動時間試算
+              </h2>
+            </div>
+            <button
+              type="button"
+              class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-xs text-[#1E3240] px-3 py-1.5 transition-colors"
+              @click="swapCalcPoints"
+            >
+              ⇄ 互換起訖
+            </button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -293,11 +326,40 @@ onBeforeUnmount(() => {
           <p v-else class="text-xs text-[#7B91A1]">請選擇兩個不同的地點以試算移動時間。</p>
         </section>
 
-        <!-- 機場進城方式 -->
+        <!-- 機場進城方式 ＋ 路線示意圖 -->
         <section id="airport" class="space-y-5 scroll-mt-32">
           <h2 class="font-editorial text-2xl font-bold text-[#1E3240]">
             {{ guide.airportName }} 至市區交通方式
           </h2>
+
+          <!-- 機場到市區簡化 SVG 路線示意圖 -->
+          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 sm:p-5 space-y-2">
+            <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
+              AIRPORT TO DOWNTOWN ROUTE DIAGRAM
+            </p>
+            <svg viewBox="0 0 600 130" class="w-full h-auto block" role="img" :aria-label="`${guide.airportName}到市區路線示意圖`">
+              <rect width="600" height="130" rx="12" fill="#F4F7F9" />
+              <rect x="20" y="42" width="128" height="46" rx="12" fill="#1E3240" />
+              <text x="84" y="63" text-anchor="middle" fill="#FFFFFF" font-size="11" font-family="ZevHeiTC-N Web, sans-serif">{{ guide.airportName.slice(0, 7) }}</text>
+              <text x="84" y="78" text-anchor="middle" fill="#A8C2D1" font-size="9" font-family="Google Sans Flex, sans-serif">AIRPORT</text>
+              <g v-for="(opt, i) in guide.airportRoutes.slice(0, 3)" :key="`diag-${i}`">
+                <path
+                  :d="`M 148 65 C 210 65, 220 ${26 + i * 39}, 290 ${26 + i * 39}`"
+                  fill="none"
+                  :stroke="i === 0 ? '#4A6B5D' : '#8FA4B3'"
+                  :stroke-width="i === 0 ? 2.4 : 1.6"
+                  :stroke-dasharray="i === 0 ? undefined : '5 4'"
+                />
+                <rect x="290" :y="10 + i * 39" width="290" height="30" rx="8" fill="#FFFFFF" stroke="#D7E1E8" />
+                <text x="304" :y="29 + i * 39" fill="#1E3240" font-size="10.5" font-family="ZevHeiTC-N Web, sans-serif">
+                  {{ opt.name.slice(0, 16) }}
+                </text>
+                <text x="568" :y="29 + i * 39" text-anchor="end" fill="#4A6B5D" font-size="10" font-family="Google Sans Flex, sans-serif">
+                  ~{{ opt.durationMinutes }}m · {{ opt.costText }}
+                </text>
+              </g>
+            </svg>
+          </div>
 
           <div class="space-y-4">
             <div
@@ -325,10 +387,37 @@ onBeforeUnmount(() => {
           </div>
         </section>
 
-        <!-- 交通卡比較表 -->
+        <!-- 交通卡比較（手機版圓角卡片零橫向捲動；電腦版完整比較表） -->
         <section id="passes" class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32">
           <h2 class="font-editorial text-xl font-bold text-[#1E3240]">交通卡與周遊券比較</h2>
-          <div class="overflow-x-auto">
+
+          <!-- 手機版卡片視圖 -->
+          <div class="space-y-3 md:hidden">
+            <div
+              v-for="pass in guide.passes"
+              :key="`m-pass-${pass.name}`"
+              class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-2 text-xs"
+            >
+              <div class="flex items-baseline justify-between gap-2">
+                <h3 class="text-sm font-semibold text-[#1E3240]">{{ pass.name }}</h3>
+                <span class="font-mono-num shrink-0 text-[#4A6B5D] font-semibold">{{ pass.priceText }}</span>
+              </div>
+              <p class="text-[#3C5464]"><strong>涵蓋：</strong>{{ pass.coverage }}</p>
+              <p class="text-[#5D7485]"><strong>適合：</strong>{{ pass.recommendedIf }}</p>
+              <a
+                :href="pass.affiliateUrl"
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                class="inline-flex items-center gap-1 rounded-full bg-[#1E3240] text-white px-3.5 py-1.5 text-[11px]"
+                @click="handlePassClick(pass.name)"
+              >
+                查看票券 ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- 桌面版表格視圖 -->
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr class="border-b border-[#1E3240] font-mono-num text-[11px] uppercase tracking-wider text-[#7B91A1]">

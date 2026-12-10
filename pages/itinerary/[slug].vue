@@ -154,6 +154,40 @@ const CITY_OG_IMAGES: Record<string, string> = {
   shikoku: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=1200&q=80",
 };
 
+// 依景點 ID 或分類對應專屬高質感實景縮圖，讓每站都有視覺氛圍
+function getStopPhoto(place: Place): string {
+  const byId: Record<string, string> = {
+    "busan-seomyeon": "https://images.unsplash.com/photo-1583149577728-9ab503747013?auto=format&fit=crop&w=600&q=75",
+    "busan-gamcheon": "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=75",
+    "busan-nampo": "https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=600&q=75",
+    "busan-blueline-mipo": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=75",
+    "busan-gwangalli": "https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=600&q=75",
+  };
+  if (byId[place.id]) return byId[place.id];
+  if (place.category === "海景散步") {
+    return "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=75";
+  }
+  if (place.category === "美食商圈") {
+    return "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=75";
+  }
+  if (place.category === "文化古蹟") {
+    return "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=75";
+  }
+  if (place.category === "交通樞紐") {
+    return "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=75";
+  }
+  return CITY_OG_IMAGES[place.cityId] || CITY_OG_IMAGES.kansai;
+}
+
+const CITY_STAY_TIPS: Record<string, string> = {
+  busan: "建議住西面站（1・2號線交會，往返東西釜山最省時）或海雲台海景區",
+  seoul: "建議住明洞／乙支路三街（逛街換錢方便）或弘大（機場線直達）",
+  kansai: "建議全程住大阪難波或梅田，免天天換飯店、往返京都神戶都在 50 分內",
+  tokyo: "建議住上野（Skyliner 41分直達）或新宿／銀座地鐵樞紐",
+  okinawa: "建議前段住北谷美國村或恩納海景飯店，最後一晚住那霸國際通",
+  shikoku: "建議搭配高松市區飯店與道後溫泉一泊二食旅館",
+};
+
 const ogImageUrl = computed(
   () => CITY_OG_IMAGES[itinerary.value?.cityId || "kansai"] || CITY_OG_IMAGES.kansai,
 );
@@ -639,23 +673,30 @@ const otherItineraries = computed(() =>
                       : ''
                   "
                 >
-                  <div class="space-y-1">
-                    <div class="flex items-baseline gap-2.5 flex-wrap">
-                      <h3 class="text-base font-bold text-[#1E3240]">
-                        {{ getPlaceById(stop.placeId)?.name }}
-                      </h3>
-                      <span class="text-[11px] text-[#7B91A1]">
-                        {{ getPlaceById(stop.placeId)?.category }}
-                      </span>
+                  <div class="flex items-start justify-between gap-4">
+                    <div class="space-y-1 min-w-0">
+                      <div class="flex items-baseline gap-2.5 flex-wrap">
+                        <h3 class="text-base font-bold text-[#1E3240]">
+                          {{ getPlaceById(stop.placeId)?.name }}
+                        </h3>
+                        <span class="text-[11px] text-[#7B91A1]">
+                          {{ getPlaceById(stop.placeId)?.category }}
+                        </span>
+                      </div>
+                      <p class="text-xs text-[#7B91A1]">
+                        營業時間：{{ getPlaceById(stop.placeId)?.openHours }}
+                      </p>
+                      <p class="text-sm text-[#3C5464] leading-relaxed pt-1">
+                        {{ stop.note }}
+                      </p>
                     </div>
-                    <p class="text-xs text-[#7B91A1]">
-                      營業時間：{{ getPlaceById(stop.placeId)?.openHours }}
-                    </p>
+                    <img
+                      :src="getStopPhoto(getPlaceById(stop.placeId)!)"
+                      :alt="getPlaceById(stop.placeId)?.name || '景點照片'"
+                      loading="lazy"
+                      class="shrink-0 w-24 h-20 sm:w-28 sm:h-20 rounded-xl object-cover border border-[#D7E1E8] bg-[#E6EEF3]"
+                    />
                   </div>
-
-                  <p class="text-sm text-[#3C5464] leading-relaxed">
-                    {{ stop.note }}
-                  </p>
 
                   <!-- 相關旅遊票券與住宿資訊 -->
                   <AdsAffiliateCard
@@ -722,6 +763,27 @@ const otherItineraries = computed(() =>
                 </div>
               </li>
             </ol>
+
+            <!-- 當日小結與住宿建議（讓每一天都有清楚收尾） -->
+            <div class="mt-6 pt-4 border-t border-dashed border-[#D7E1E8] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5">
+                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">
+                  DAY {{ String(day.dayNumber).padStart(2, "0") }} BUDGET SUMMARY
+                </p>
+                <p class="font-mono-num text-[#1E3240] mt-0.5">
+                  交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }} ＋ 餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }} ＝
+                  <strong class="text-[#4A6B5D]">NT$ {{ (day.estimatedTransportTwd + day.estimatedFoodTicketTwd).toLocaleString() }}</strong>
+                </p>
+              </div>
+              <div class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5">
+                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D]">
+                  STAY SUGGESTION
+                </p>
+                <p class="text-[#3C5464] mt-0.5 leading-snug">
+                  {{ CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
+                </p>
+              </div>
+            </div>
           </section>
 
           <!-- 廣告版位 2：每日行程段落間文章內嵌廣告 -->

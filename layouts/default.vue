@@ -9,11 +9,26 @@ const navItems = [
   { label: '交通票券', to: '/guides/busan' }
 ]
 
+const showBackToTop = ref(false)
+
+function handleWindowScroll() {
+  showBackToTop.value = window.scrollY > 420
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 // 上線部署後自動註冊 Service Worker，開發環境跳過以免快取干擾熱重載
 onMounted(() => {
   if (!import.meta.dev && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {})
   }
+  window.addEventListener('scroll', handleWindowScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleWindowScroll)
 })
 </script>
 
@@ -127,6 +142,18 @@ onMounted(() => {
         </div>
       </div>
     </footer>
+
+    <!-- 回到頂部懸浮按鈕（長頁面捲動超過 420px 自動浮現） -->
+    <button
+      v-show="showBackToTop"
+      type="button"
+      class="fixed bottom-16 right-5 md:bottom-8 md:right-8 z-30 h-10 w-10 rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white shadow-md flex items-center justify-center text-sm transition-all print:hidden"
+      aria-label="回到頁面頂部"
+      title="回到頂部"
+      @click="scrollToTop"
+    >
+      ↑
+    </button>
 
     <!-- 手機版底部固定錨點廣告 -->
     <AdsMobileAnchorAd />

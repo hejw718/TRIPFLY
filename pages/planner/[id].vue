@@ -1470,6 +1470,7 @@ function handleSelectHandDrawnStop(index: number) {
     <section class="paper-panel p-6 space-y-5">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="flex-1 min-w-0">
+          <h1 class="sr-only">{{ state.title }} — 行程排程工作台</h1>
           <label
             for="trip-title"
             class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#7B91A1]"
@@ -1485,14 +1486,14 @@ function handleSelectHandDrawnStop(index: number) {
           />
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-          <div class="inline-flex border border-[#C9D6DF] bg-[#F4F7F9] text-xs">
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div class="inline-flex rounded-full border border-[#C9D6DF] bg-[#F4F7F9] p-0.5 text-xs">
             <button
               type="button"
-              class="px-3.5 py-2 transition-colors"
+              class="rounded-full px-3.5 py-1.5 transition-colors"
               :class="
                 state.transportMode === 'transit'
-                  ? 'bg-[#1E3240] text-[#F4F7F9] font-medium'
+                  ? 'bg-[#1E3240] text-white font-medium'
                   : 'text-[#5D7485]'
               "
               :disabled="isReadonly"
@@ -1502,10 +1503,10 @@ function handleSelectHandDrawnStop(index: number) {
             </button>
             <button
               type="button"
-              class="px-3.5 py-2 transition-colors"
+              class="rounded-full px-3.5 py-1.5 transition-colors"
               :class="
                 state.transportMode === 'car'
-                  ? 'bg-[#1E3240] text-[#F4F7F9] font-medium'
+                  ? 'bg-[#1E3240] text-white font-medium'
                   : 'text-[#5D7485]'
               "
               :disabled="isReadonly"
@@ -1517,15 +1518,15 @@ function handleSelectHandDrawnStop(index: number) {
 
           <button
             type="button"
-            class="border border-[#1E3240] bg-white hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] text-xs font-medium px-3.5 py-2.5 transition-colors"
+            class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs font-medium px-4 py-2.5 transition-colors shadow-xs"
             @click="showExportModal = true"
           >
-            輸出漂亮行程表
+            匯出行程手冊 / Excel ↗
           </button>
 
           <button
             type="button"
-            class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] text-xs font-medium px-3.5 py-2.5 transition-colors"
+            class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] text-xs font-medium px-3.5 py-2 transition-colors"
             @click="handleShareReadonly"
           >
             分享給旅伴
@@ -1534,10 +1535,10 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly"
             type="button"
-            class="bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium px-4 py-2.5 transition-colors"
+            class="rounded-full bg-[#E3ECE6] hover:bg-[#4A6B5D] text-[#385347] hover:text-white text-xs font-medium px-4 py-2 transition-colors"
             @click="showPublishPanel = !showPublishPanel"
           >
-            {{ showPublishPanel ? '收合投稿表單' : '公開分享到首頁行程誌' }}
+            {{ showPublishPanel ? '收合投稿表單' : '公開分享到首頁' }}
           </button>
         </div>
       </div>
@@ -1748,12 +1749,26 @@ function handleSelectHandDrawnStop(index: number) {
       </div>
     </section>
 
-    <!-- 去程與回程登機證卡片（已填班機時顯示個人登機證；未填時也提供該城市合理時差示範參考） -->
+    <!-- 去程與回程登機證卡片（未填班機時明確標示「示範資料」避免誤會） -->
     <section class="space-y-2.5" aria-label="去程與回程登機證">
-      <div class="flex items-baseline justify-between gap-2">
-        <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
-          BOARDING PASS · {{ state.flight ? "MY FLIGHT" : "SAMPLE FLIGHT" }}
-        </p>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
+            BOARDING PASS
+          </p>
+          <span
+            v-if="!state.flight"
+            class="rounded-full bg-[#E6EEF3] border border-[#C9D6DF] text-[#3C5464] px-2.5 py-0.5 text-[10.5px]"
+          >
+            示範資料（尚未填入你的班機）
+          </span>
+          <span
+            v-else
+            class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2.5 py-0.5 text-[10.5px]"
+          >
+            我的航班
+          </span>
+        </div>
         <span class="font-mono-num text-[11px] text-[#4A6B5D]">
           台灣 UTC+8 ⇄ 當地 UTC+9（飛行時數已計入時差）
         </span>
@@ -2258,9 +2273,9 @@ function handleSelectHandDrawnStop(index: number) {
             >
               順路評分
             </p>
-            <p class="mt-1 flex items-baseline gap-2">
+            <p class="mt-1 flex items-baseline gap-2 flex-wrap">
               <span
-                class="font-mono-num text-lg font-semibold"
+                class="font-mono-num text-2xl sm:text-[26px] font-semibold leading-none"
                 :class="{
                   'text-[#4A6B5D]': efficiency.tone === 'emerald',
                   'text-[#B45309]': efficiency.tone === 'amber',
@@ -2269,7 +2284,7 @@ function handleSelectHandDrawnStop(index: number) {
               >
                 {{ efficiency.score }}
               </span>
-              <span class="text-[11px] text-[#5D7485] truncate">{{
+              <span class="text-xs text-[#5D7485] truncate">{{
                 efficiency.label
               }}</span>
             </p>
@@ -2281,10 +2296,12 @@ function handleSelectHandDrawnStop(index: number) {
               移動總計
             </p>
             <p
-              class="font-mono-num text-sm font-semibold text-[#1E3240] mt-1.5"
+              class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
-              {{ efficiency.totalKm }} km ·
-              {{ dayTimeSummary.travelMinutes }} min
+              {{ efficiency.totalKm }} km
+              <span class="block sm:inline text-xs text-[#5D7485] font-normal">
+                · {{ dayTimeSummary.travelMinutes }} min
+              </span>
             </p>
           </div>
           <div class="pl-4">
@@ -2294,7 +2311,7 @@ function handleSelectHandDrawnStop(index: number) {
               預估停留
             </p>
             <p
-              class="font-mono-num text-sm font-semibold text-[#1E3240] mt-1.5"
+              class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
               {{ dayTimeSummary.stayHours }} 小時
             </p>

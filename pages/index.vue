@@ -385,12 +385,19 @@ const { data: allItineraries } = await useFetch<PublicItinerary[]>('/api/itinera
 })
 
 const activeFilter = ref<'all' | 'community' | '韓國' | '日本'>('all')
+const activeDaysFilter = ref<'all' | 1 | 3 | 4 | 5>('all')
 
 const filteredItineraries = computed(() => {
-  const list = allItineraries.value || PUBLIC_ITINERARIES
-  if (activeFilter.value === 'all') return list
-  if (activeFilter.value === 'community') return list.filter((item) => item.isCommunity)
-  return list.filter((item) => item.country === activeFilter.value)
+  let list = allItineraries.value || PUBLIC_ITINERARIES
+  if (activeFilter.value === 'community') {
+    list = list.filter((item) => item.isCommunity)
+  } else if (activeFilter.value !== 'all') {
+    list = list.filter((item) => item.country === activeFilter.value)
+  }
+  if (activeDaysFilter.value !== 'all') {
+    list = list.filter((item) => item.daysCount === activeDaysFilter.value)
+  }
+  return list
 })
 
 const communityCount = computed(
@@ -777,27 +784,52 @@ const showAdvancedOptions = ref(false)
           </h2>
         </div>
 
-        <div class="flex items-center gap-2 text-xs flex-wrap">
-          <button
-            v-for="tab in (['all', 'community', '韓國', '日本'] as const)"
-            :key="tab"
-            type="button"
-            class="rounded-full px-4 py-1.5 transition-colors border"
-            :class="
-              activeFilter === tab
-                ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#7B91A1]'
-            "
-            @click="activeFilter = tab"
-          >
-            {{
-              tab === 'all'
-                ? '全部'
-                : tab === 'community'
-                  ? `旅人分享 (${communityCount})`
-                  : tab
-            }}
-          </button>
+        <div class="flex flex-col sm:items-end gap-2">
+          <div class="flex items-center gap-2 text-xs flex-wrap">
+            <button
+              v-for="tab in (['all', 'community', '韓國', '日本'] as const)"
+              :key="tab"
+              type="button"
+              class="rounded-full px-4 py-1.5 transition-colors border"
+              :class="
+                activeFilter === tab
+                  ? 'bg-[#1E3240] text-white border-[#1E3240]'
+                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#7B91A1]'
+              "
+              @click="activeFilter = tab"
+            >
+              {{
+                tab === 'all'
+                  ? '全部地區'
+                  : tab === 'community'
+                    ? `旅人分享 (${communityCount})`
+                    : tab
+              }}
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] flex-wrap">
+            <span class="text-[#7B91A1] mr-1">天數：</span>
+            <button
+              v-for="dOpt in ([
+                { id: 'all', label: '不限' },
+                { id: 1, label: '1日快閃' },
+                { id: 3, label: '3天' },
+                { id: 4, label: '4天' },
+                { id: 5, label: '5天' }
+              ] as const)"
+              :key="`day-f-${dOpt.id}`"
+              type="button"
+              class="rounded-full px-3 py-1 transition-colors border"
+              :class="
+                activeDaysFilter === dOpt.id
+                  ? 'bg-[#E3ECE6] text-[#385347] border-[#B8D0C1]'
+                  : 'bg-white text-[#7B91A1] border-[#E6EEF3] hover:border-[#7B91A1]'
+              "
+              @click="activeDaysFilter = dOpt.id"
+            >
+              {{ dOpt.label }}
+            </button>
+          </div>
         </div>
       </div>
 
