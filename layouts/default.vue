@@ -86,13 +86,25 @@ onBeforeUnmount(() => {
             <span class="font-mono-num text-[11px] tracking-[0.2em] text-[#7B91A1]">TRIPFLY</span>
           </div>
           <p class="text-xs text-[#5D7485] leading-relaxed max-w-sm">
-            專為亞洲自由行設計的順路排程與實戰路線索引。無需註冊帳號，從行前規劃到出發當天一頁搞定。
+            由熱愛日韓自由行的獨立團隊持續維護，專注順路排程與實訪動線整理。免登入即可排行程，資料自動存在本機，並支援雲端共編與 Excel 匯出。
           </p>
+          <div class="pt-1 space-y-1 text-xs text-[#5D7485]">
+            <p class="font-medium text-[#1E3240]">聯絡與問題回報</p>
+            <p>
+              發現景點停業、路線建議或使用問題？歡迎來信
+              <a
+                href="mailto:hello@tripfly.app?subject=TripFly%20使用回饋"
+                class="text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
+              >
+                hello@tripfly.app
+              </a>
+            </p>
+          </div>
         </div>
 
         <div class="md:col-span-4 space-y-2.5">
-          <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
-            TRAVEL JOURNALS
+          <p class="text-xs font-semibold text-[#7B91A1]">
+            精選範本行程
           </p>
           <ul class="space-y-2 text-xs text-[#3C5464]">
             <li>
@@ -107,15 +119,15 @@ onBeforeUnmount(() => {
             </li>
             <li>
               <NuxtLink to="/itinerary/shikoku-5-days-family" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                四國 5 天 4 夜孝親溫泉慢旅
+                四國 3 天 2 夜孝親溫泉慢旅
               </NuxtLink>
             </li>
           </ul>
         </div>
 
         <div class="md:col-span-3 space-y-2.5">
-          <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
-            GUIDES &amp; TOOLS
+          <p class="text-xs font-semibold text-[#7B91A1]">
+            交通與工具
           </p>
           <ul class="space-y-2 text-xs text-[#3C5464]">
             <li>

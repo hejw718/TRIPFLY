@@ -582,7 +582,7 @@ const otherItineraries = computed(() =>
           <span class="rounded-full bg-[#E6EEF3] px-2 py-0.5 text-[10.5px] text-[#5D7485]">
             參考航班
           </span>
-          <span>去回程航班與時差換算（點擊展開登機證）</span>
+          <span>範例參考，非你的航班（點擊展開登機證與時差）</span>
         </div>
         <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開 ▾</span>
         <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合 ▴</span>
@@ -820,6 +820,9 @@ const otherItineraries = computed(() =>
               <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
                 本行程會用到的交通套票
               </h2>
+              <p class="text-xs text-[#7B91A1] mt-1">
+                點選票券連結皆會開啟新分頁，你原本正在看的行程不會不見。
+              </p>
             </div>
             <NuxtLink
               :to="`/guides/${relatedGuideSlug}`"

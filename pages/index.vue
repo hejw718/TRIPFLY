@@ -768,6 +768,17 @@ const showAdvancedOptions = ref(false)
               </div>
             </button>
           </div>
+          <div class="mt-4 pt-3 border-t border-[#EDF2F6] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7B91A1]">
+            <span>
+              免登入即可開始：資料自動儲存在這台裝置，點「分享與共編」可換手機同步看，或一鍵匯出 Excel 帶走。
+            </span>
+            <NuxtLink
+              to="/planner/new"
+              class="text-[#4A6B5D] hover:text-[#1E3240] font-medium underline underline-offset-4"
+            >
+              直接從空白開始排 →
+            </NuxtLink>
+          </div>
         </div>
       </div>
     </section>
@@ -945,6 +956,103 @@ const showAdvancedOptions = ref(false)
           </div>
         </NuxtLink>
       </div>
+      <!-- 排完馬上帶走的 3 種成品預覽（讓第一次來的人 3 秒看懂完成品長什麼樣子） -->
+      <div class="mt-12 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p class="text-xs text-[#4A6B5D] font-medium">完成品預覽</p>
+            <h3 class="text-xl text-[#1E3240] mt-0.5">
+              排完行程後，馬上可以帶走的 3 種成品
+            </h3>
+          </div>
+          <NuxtLink
+            to="/planner/new"
+            class="text-xs font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
+          >
+            免費試排我的行程 →
+          </NuxtLink>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+          <!-- 成品 1：手機 PWA 出門手冊 -->
+          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
+            <div class="rounded-xl bg-[#F4F7F9] border border-[#E6EEF3] p-3 space-y-2">
+              <div class="flex items-center justify-between text-[10px] text-[#4A6B5D]">
+                <span class="font-semibold">釜山 · 出門手冊</span>
+                <span class="rounded-full bg-[#E3ECE6] px-2 py-0.5">離線可看</span>
+              </div>
+              <div class="rounded-lg bg-[#1E3240] text-white p-2.5 space-y-1">
+                <p class="text-[10px] text-[#A8C4D4]">下一站・甘川洞文化村</p>
+                <div class="flex items-baseline justify-between">
+                  <span class="font-mono-num text-sm font-semibold">最晚 09:20 出發</span>
+                  <span class="rounded-full bg-[#4A6B5D] px-2 py-0.5 text-[10px]">導航 ↗</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[10.5px] text-[#5D7485] px-1">
+                <span>08:30 西面豬肉湯飯</span>
+                <span class="text-[#B85D3B]">延誤 +15 分</span>
+              </div>
+            </div>
+            <div>
+              <p class="font-semibold text-[#1E3240]">① 手機出門手冊（可存成 App）</p>
+              <p class="text-[11px] text-[#5D7485] mt-1 leading-relaxed">
+                全螢幕無廣告，自動顯示最晚出發倒數、手繪時間地圖、延誤順延與一鍵 Google 導航。
+              </p>
+            </div>
+          </div>
+
+          <!-- 成品 2：自動換算台幣 Excel -->
+          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
+            <div class="rounded-xl bg-white border border-[#D7E1E8] overflow-hidden text-[10px] font-mono-num">
+              <div class="bg-[#374151] text-white px-2.5 py-1.5 grid grid-cols-12 gap-1">
+                <span class="col-span-3">時間</span>
+                <span class="col-span-5">地點</span>
+                <span class="col-span-4 text-right">費用(NTD)</span>
+              </div>
+              <div class="bg-[#E11D48] text-white px-2.5 py-1 font-semibold">
+                DAY 1 · 釜山海岸順路
+              </div>
+              <div class="px-2.5 py-1.5 grid grid-cols-12 gap-1 border-b border-[#F1F5F9] text-[#1E3240]">
+                <span class="col-span-3">08:30</span>
+                <span class="col-span-5 truncate">西面豬肉湯飯</span>
+                <span class="col-span-4 text-right">NT$ 250</span>
+              </div>
+              <div class="px-2.5 py-1.5 grid grid-cols-12 gap-1 bg-[#FEF9C3]/70 text-[#713F12]">
+                <span class="col-span-3">14:30</span>
+                <span class="col-span-5 truncate">海雲台膠囊列車</span>
+                <span class="col-span-4 text-right">NT$ 780</span>
+              </div>
+            </div>
+            <div>
+              <p class="font-semibold text-[#1E3240]">② 自動換算台幣 Excel 行程表</p>
+              <p class="text-[11px] text-[#5D7485] mt-1 leading-relaxed">
+                匯出 `.xlsx` 檔直接帶凍結表頭、每日分色橫條、匯率換算公式與航班資訊分頁。
+              </p>
+            </div>
+          </div>
+
+          <!-- 成品 3：免登入雲端共編 -->
+          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
+            <div class="rounded-xl bg-[#F4F7F9] border border-[#E6EEF3] p-3 space-y-2">
+              <div class="rounded-lg bg-white border border-[#D7E1E8] px-2.5 py-2 flex items-center justify-between gap-2">
+                <span class="text-[10.5px] text-[#1E3240] truncate">給旅伴看：/trip/k8x9m2</span>
+                <span class="shrink-0 rounded-full bg-[#1E3240] text-white px-2 py-0.5 text-[9.5px]">複製</span>
+              </div>
+              <div class="rounded-lg bg-[#E3ECE6]/60 border border-[#4A6B5D]/30 px-2.5 py-2 flex items-center justify-between gap-2">
+                <span class="text-[10.5px] text-[#385347] truncate">一起共編：/planner/k8x9m2</span>
+                <span class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-2 py-0.5 text-[9.5px]">同步中</span>
+              </div>
+            </div>
+            <div>
+              <p class="font-semibold text-[#1E3240]">③ 傳 LINE 給旅伴或一起共編</p>
+              <p class="text-[11px] text-[#5D7485] mt-1 leading-relaxed">
+                一條唯讀連結給大家看最新版本、一條共編連結讓旅伴免註冊一起改行程，不怕資料弄丟。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 可信度與計算方式透明說明（清楚交代順路標準、預算口徑與即時微調方式） -->
       <div class="mt-12 rounded-2xl bg-white border border-[#D7E1E8] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
         <div class="space-y-1.5">
@@ -964,6 +1072,17 @@ const showAdvancedOptions = ref(false)
           <p class="text-[#5D7485] leading-relaxed">
             每篇皆標示實訪與更新日期；複製到「我的行程」後可填入自己的班機與出發日，系統會即時重算停留時間與最新路線。
           </p>
+          <div class="mt-4 pt-3 border-t border-[#EDF2F6] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7B91A1]">
+            <span>
+              免登入即可開始：資料自動儲存在這台裝置，點「分享與共編」可換手機同步看，或一鍵匯出 Excel 帶走。
+            </span>
+            <NuxtLink
+              to="/planner/new"
+              class="text-[#4A6B5D] hover:text-[#1E3240] font-medium underline underline-offset-4"
+            >
+              直接從空白開始排 →
+            </NuxtLink>
+          </div>
         </div>
       </div>
     </section>

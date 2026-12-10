@@ -1710,6 +1710,9 @@ function handleSelectHandDrawnStop(index: number) {
           type="text"
           class="w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
         />
+        <p class="text-[11px] text-[#7B91A1]">
+          免登入直接排：資料自動存在這台裝置；點「分享與共編」可同步雲端換手機繼續看，或由「更多 → 匯出 Excel」永久帶走。
+        </p>
       </div>
 
       <!-- 公開分享投稿成功通知 -->

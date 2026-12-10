@@ -64,9 +64,9 @@ const legs = computed(() => [
         <div class="flex items-center gap-2 shrink-0">
           <span
             v-if="showSampleBadge && resolved.isSample"
-            class="text-[10px] text-[#7B91A1]"
+            class="rounded-full bg-white border border-[#D7E1E8] px-2 py-0.5 text-[10px] text-[#7B91A1]"
           >
-            示範航班
+            範例，非你的航班
           </span>
           <span class="font-mono-num text-xs tracking-wider text-[#1E3240]">
             {{ leg.flightNo }}
