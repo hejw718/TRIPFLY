@@ -389,17 +389,32 @@ const otherItineraries = computed(() =>
 
 <template>
   <article v-if="itinerary" class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-12">
-    <!-- 麵包屑與分類列 -->
-    <nav
-      aria-label="麵包屑"
-      class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#7B91A1] flex items-center gap-2 mb-5"
-    >
-      <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
-      <span>/</span>
-      <span>{{ itinerary.country }}</span>
-      <span>/</span>
-      <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
-    </nav>
+    <!-- 麵包屑與頁面定位說明（一眼區分「範本行程」與「我的行程」） -->
+    <div class="mb-5 space-y-3">
+      <nav
+        aria-label="麵包屑"
+        class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#7B91A1] flex items-center gap-2"
+      >
+        <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
+        <span>/</span>
+        <span>範本行程</span>
+        <span>/</span>
+        <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
+      </nav>
+      <div class="rounded-xl bg-white border border-[#D7E1E8] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5D7485]">
+        <p>
+          <span class="rounded-full bg-[#E3ECE6] text-[#385347] px-2 py-0.5 text-[10px] mr-2">範本行程</span>
+          這是旅人實際走過的參考路線，可直接照著走；想微調順序或換上自己的班機，點右側複製到「我的行程」修改。
+        </p>
+        <button
+          type="button"
+          class="shrink-0 text-[#1E3240] hover:text-[#4A6B5D] font-semibold underline underline-offset-4"
+          @click="handleCopyToPlanner"
+        >
+          複製到我的行程 →
+        </button>
+      </div>
+    </div>
 
     <!-- 雜誌專欄文章式表頭（無漸層色塊） -->
     <header class="border-b border-[#1E3240] pb-8">
@@ -541,27 +556,26 @@ const otherItineraries = computed(() =>
       <AdsAdSlot variant="hero-below" slot-label="首屏下方橫幅廣告" />
     </div>
 
-    <!-- 去程與回程登機證卡片（考量台灣 UTC+8 與當地 UTC+9 時差之合理示範航班） -->
-    <section class="my-8 space-y-3" aria-label="參考去回程航班登機證">
-      <div class="flex items-baseline justify-between gap-2">
-        <div>
-          <p class="font-mono-num text-[10px] uppercase tracking-[0.2em] text-[#7B91A1]">
-            BOARDING PASS · FLIGHT SCHEDULE
-          </p>
-          <h2 class="text-base sm:text-lg text-[#1E3240] mt-0.5">
-            建議去程與回程航班（含台灣與當地時差換算）
-          </h2>
+    <!-- 參考去回程航班登機證（預設收合，區隔範本頁與我的行程頁，想看再展開） -->
+    <details class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
+      <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
+        <div class="flex items-center gap-2">
+          <span class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
+            SAMPLE FLIGHT
+          </span>
+          <span>參考去回程航班與時差換算（點擊展開登機證）</span>
         </div>
-        <span class="font-mono-num text-[11px] text-[#4A6B5D] shrink-0">
-          台灣 UTC+8 ⇄ 當地 UTC+9
-        </span>
+        <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開 ▾</span>
+        <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合 ▴</span>
+      </summary>
+      <div class="pt-4 mt-3 border-t border-[#E6EEF3]">
+        <BoardingPassCards
+          :city-id="itinerary.cityId"
+          :days-count="itinerary.daysCount"
+          :show-sample-badge="true"
+        />
       </div>
-      <BoardingPassCards
-        :city-id="itinerary.cityId"
-        :days-count="itinerary.daysCount"
-        :show-sample-badge="true"
-      />
-    </section>
+    </details>
 
     <!-- 吸頂式快速跳轉頁籤列（Quick Jump Tabs） -->
     <nav
@@ -656,32 +670,7 @@ const otherItineraries = computed(() =>
               </div>
             </div>
 
-            <!-- 本日標記使用的交通套票 -->
-            <div
-              v-if="getPassesForDay(day.dayNumber).length > 0"
-              class="mb-6 bg-[#F4F7F9] border border-[#D7E1E8] border-l-[3px] border-l-[#4A6B5D] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-            >
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D] font-semibold">
-                  本日使用套票
-                </span>
-                <a
-                  v-for="pass in getPassesForDay(day.dayNumber)"
-                  :key="`day-pass-${day.dayNumber}-${pass.id}`"
-                  :href="getPassTrackedUrl(pass)"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  class="inline-flex items-center gap-1 border border-[#C9D6DF] bg-white hover:border-[#4A6B5D] px-2.5 py-1 text-[11px] font-medium text-[#1E3240] transition-colors"
-                  @click="handlePassClick(pass)"
-                >
-                  <span>{{ pass.name }}</span>
-                  <span class="font-mono-num text-[#B84A27]">{{ pass.priceText }}</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </div>
-
-            <!-- 扁平化時間軸 -->
+            <!-- 扁平化時間軸（不穿插重複票券卡，維持流暢閱讀體驗） -->
             <ol class="space-y-6">
               <li
                 v-for="(stop, stopIdx) in day.stops"
@@ -747,14 +736,7 @@ const otherItineraries = computed(() =>
                     />
                   </div>
 
-                  <!-- 相關旅遊票券與住宿資訊 -->
-                  <AdsAffiliateCard
-                    v-if="getPlaceById(stop.placeId)?.affiliate"
-                    :offer="getPlaceById(stop.placeId)!.affiliate!"
-                    :source-page="`itinerary:${itinerary.slug}`"
-                  />
-
-                  <!-- 往下一站移動資訊（若該段適用套票則直接標註在移動線上） -->
+                  <!-- 往下一站移動資訊（純交通提示，票券統一收斂於文末） -->
                   <div
                     v-if="stopIdx < day.stops.length - 1"
                     class="pt-2 text-xs text-[#4A6B5D] flex flex-wrap items-center gap-2"
@@ -771,43 +753,6 @@ const otherItineraries = computed(() =>
                       }}
                       km）
                     </span>
-                    <a
-                      v-if="
-                        getMatchedPassForSegment(
-                          stop.transportHint,
-                          stop.placeId,
-                        )
-                      "
-                      :href="
-                        getPassTrackedUrl(
-                          getMatchedPassForSegment(
-                            stop.transportHint,
-                            stop.placeId,
-                          )!,
-                        )
-                      "
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      class="inline-flex items-center gap-1 bg-[#E3ECE6] border border-[#4A6B5D]/35 px-2 py-0.5 text-[11px] font-semibold text-[#4A6B5D] hover:bg-[#4A6B5D] hover:text-[#F4F7F9] transition-colors"
-                      @click="
-                        handlePassClick(
-                          getMatchedPassForSegment(
-                            stop.transportHint,
-                            stop.placeId,
-                          )!,
-                        )
-                      "
-                    >
-                      <span>
-                        用套票：{{
-                          getMatchedPassForSegment(
-                            stop.transportHint,
-                            stop.placeId,
-                          )?.name.split("（")[0]
-                        }}
-                      </span>
-                      <span aria-hidden="true">↗</span>
-                    </a>
                   </div>
                 </div>
               </li>

@@ -3,10 +3,10 @@
 const route = useRoute()
 
 const navItems = [
-  { label: '路線工具', to: '/' },
-  { label: '行程誌', to: '/itinerary/busan-1-day-express' },
-  { label: '排程工作台', to: '/planner/new' },
-  { label: '交通票券', to: '/guides/busan' }
+  { label: '首頁', to: '/' },
+  { label: '範本行程', to: '/itinerary/busan-1-day-express' },
+  { label: '我的行程', to: '/planner/new' },
+  { label: '機場與交通', to: '/guides/busan' }
 ]
 
 const showBackToTop = ref(false)
