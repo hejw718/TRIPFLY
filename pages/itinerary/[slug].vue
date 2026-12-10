@@ -148,49 +148,11 @@ const siteUrl = String(
 const CITY_OG_IMAGES: Record<string, string> = {
   tokyo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80",
   kansai: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
-  busan: "https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=1200&q=80",
+  busan: "https://commons.wikimedia.org/wiki/Special:FilePath/Gamcheon_Culture_Village.jpg?width=1200",
   seoul: "https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1200&q=80",
   okinawa: "https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=1200&q=80",
   shikoku: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=1200&q=80",
 };
-
-// 依景點 ID 或分類對應專屬不重複的實景縮圖，避免同頁多站撞圖
-function getStopPhoto(place: Place): string {
-  const byId: Record<string, string> = {
-    // 釜山各站（與首圖廣安里海景完全區隔）
-    "busan-seomyeon": "https://images.unsplash.com/photo-1583149577728-9ab503747013?auto=format&fit=crop&w=600&q=75",
-    "busan-gamcheon": "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=75",
-    "busan-nampo": "https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=600&q=75",
-    "busan-blueline-mipo": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=75",
-    "busan-gwangalli": "https://images.unsplash.com/photo-1506929562872-bb421503ef21?auto=format&fit=crop&w=600&q=75",
-    // 京阪神各站（每站獨立實景，絕不重複）
-    "kansai-kix": "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=75",
-    "kansai-namba": "https://images.unsplash.com/photo-1590253230532-a67f6bc61c9e?auto=format&fit=crop&w=600&q=75",
-    "kansai-fushimi-inari": "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=600&q=75",
-    "kansai-kiyomizu": "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=600&q=75",
-    "kansai-usj": "https://images.unsplash.com/photo-1513889961551-628c1e5e2ee9?auto=format&fit=crop&w=600&q=75",
-    "kansai-osaka-castle": "https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=600&q=75",
-    "kansai-arashiyama": "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=600&q=75",
-    "kansai-nara-park": "https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?auto=format&fit=crop&w=600&q=75",
-    "kansai-kobe-harbor": "https://images.unsplash.com/photo-1542051841857-5f90071e7985?auto=format&fit=crop&w=600&q=75",
-    "kansai-umeda": "https://images.unsplash.com/photo-1480796927426-f609979314bd?auto=format&fit=crop&w=600&q=75",
-    "kansai-kuromon": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=75",
-  };
-  if (byId[place.id]) return byId[place.id];
-  if (place.category === "海景散步") {
-    return "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=75";
-  }
-  if (place.category === "美食商圈") {
-    return "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=75";
-  }
-  if (place.category === "文化古蹟") {
-    return "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=600&q=75";
-  }
-  if (place.category === "交通樞紐") {
-    return "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=75";
-  }
-  return CITY_OG_IMAGES[place.cityId] || CITY_OG_IMAGES.kansai;
-}
 
 const CITY_STAY_TIPS: Record<string, string> = {
   busan: "建議住西面站（1・2號線交會，往返東西釜山最省時）或海雲台海景區",
@@ -705,35 +667,27 @@ const otherItineraries = computed(() =>
                       : ''
                   "
                 >
-                  <div class="flex items-start justify-between gap-4">
-                    <div class="space-y-1 min-w-0">
-                      <div class="flex items-baseline gap-2.5 flex-wrap">
-                        <h3 class="text-base font-bold text-[#1E3240]">
-                          {{ getPlaceById(stop.placeId)?.name }}
-                        </h3>
-                        <span class="text-[11px] text-[#7B91A1]">
-                          {{ getPlaceById(stop.placeId)?.category }}
-                        </span>
-                      </div>
-                      <p class="text-xs text-[#7B91A1]">
-                        營業時間：{{ getPlaceById(stop.placeId)?.openHours }}
-                      </p>
-                      <p class="text-sm text-[#3C5464] leading-relaxed pt-1">
-                        {{ stop.note }}
-                      </p>
-                      <p
-                        v-if="stop.insiderTip"
-                        class="mt-2 rounded-xl bg-[#F4F7F9] border-l-2 border-[#4A6B5D] px-3 py-2 text-xs text-[#385347] leading-relaxed"
-                      >
-                        <span class="font-semibold text-[#4A6B5D] mr-1">實訪提醒：</span>{{ stop.insiderTip }}
-                      </p>
+                  <div class="space-y-1.5">
+                    <div class="flex items-baseline gap-2.5 flex-wrap">
+                      <h3 class="text-base font-bold text-[#1E3240]">
+                        {{ getPlaceById(stop.placeId)?.name }}
+                      </h3>
+                      <span class="text-[11px] text-[#7B91A1]">
+                        {{ getPlaceById(stop.placeId)?.category }}
+                      </span>
+                      <span class="text-[11px] text-[#8FA4B3]">
+                        · {{ getPlaceById(stop.placeId)?.openHours }}
+                      </span>
                     </div>
-                    <img
-                      :src="getStopPhoto(getPlaceById(stop.placeId)!)"
-                      :alt="getPlaceById(stop.placeId)?.name || '景點照片'"
-                      loading="lazy"
-                      class="shrink-0 w-24 h-20 sm:w-28 sm:h-20 rounded-xl object-cover border border-[#D7E1E8] bg-[#E6EEF3]"
-                    />
+                    <p class="text-sm text-[#3C5464] leading-relaxed">
+                      {{ stop.note }}
+                    </p>
+                    <p
+                      v-if="stop.insiderTip"
+                      class="text-xs text-[#5D7485] leading-relaxed pl-3 border-l border-[#C5D8CC]"
+                    >
+                      {{ stop.insiderTip }}
+                    </p>
                   </div>
 
                   <!-- 往下一站移動資訊（純交通提示，票券統一收斂於文末） -->
