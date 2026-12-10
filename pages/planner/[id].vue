@@ -1892,7 +1892,7 @@ function handleSelectHandDrawnStop(index: number) {
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto px-5 sm:px-8 py-8 space-y-6">
+  <div class="max-w-6xl mx-auto px-3.5 sm:px-8 py-6 sm:py-8 space-y-5 sm:space-y-6 overflow-x-clip">
     <!-- 多人共編版本衝突提醒條（不靜默覆蓋旅伴修改） -->
     <div
       v-if="cloudSyncStatus === 'conflict'"
@@ -1951,7 +1951,7 @@ function handleSelectHandDrawnStop(index: number) {
 
               <div
                 v-if="showTripsSwitcher"
-                class="absolute left-0 mt-2 w-72 sm:w-80 rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
+                class="absolute left-0 mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
               >
                 <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
                   <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>
@@ -2041,8 +2041,8 @@ function handleSelectHandDrawnStop(index: number) {
             </span>
           </div>
 
-          <!-- 精簡核心動作：只留復原（有紀錄時）＋ 2 顆主按鈕 ＋ 1 顆「更多」選單 -->
-          <div class="flex items-center gap-2">
+          <!-- 精簡核心動作：手機自動換行不爆框 -->
+          <div class="flex flex-wrap items-center gap-2">
             <button
               v-if="!isReadonly && undoStack.length > 0"
               type="button"
@@ -2451,24 +2451,24 @@ function handleSelectHandDrawnStop(index: number) {
             </div>
             <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">去程（班號 / 台灣起飛 → 當地抵達）</label>
-              <div class="grid grid-cols-3 gap-1.5">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 <input
                   v-model="state.flight.outboundFlightNo"
                   type="text"
                   placeholder="7C6164"
-                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-2 font-mono-num text-xs"
+                  class="col-span-2 sm:col-span-1 min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-2 font-mono-num text-xs"
                 />
                 <input
                   v-model="state.flight.outboundDepartTime"
                   type="time"
                   title="台灣起飛"
-                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                  class="min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
                 />
                 <input
                   v-model="state.flight.arrivalTime"
                   type="time"
                   title="當地抵達"
-                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                  class="min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
                 />
               </div>
             </div>
@@ -2486,24 +2486,24 @@ function handleSelectHandDrawnStop(index: number) {
             </div>
             <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">回程（班號 / 當地起飛 → 台灣抵達）</label>
-              <div class="grid grid-cols-3 gap-1.5">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 <input
                   v-model="state.flight.returnFlightNo"
                   type="text"
                   placeholder="7C6163"
-                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-2 font-mono-num text-xs"
+                  class="col-span-2 sm:col-span-1 min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-2 font-mono-num text-xs"
                 />
                 <input
                   v-model="state.flight.departureTime"
                   type="time"
                   title="當地起飛"
-                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                  class="min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
                 />
                 <input
                   v-model="state.flight.returnArrivalTime"
                   type="time"
                   title="台灣抵達"
-                  class="rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                  class="min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
                 />
               </div>
             </div>
@@ -2573,7 +2573,7 @@ function handleSelectHandDrawnStop(index: number) {
                   "
                 >
                   <div class="flex items-start justify-between gap-1.5">
-                    <div class="min-w-0">
+                    <div class="flex-1 min-w-0">
                       <p class="font-semibold text-[#1E3240] truncate">
                         {{ stay.place.name }}
                       </p>
@@ -3007,9 +3007,9 @@ function handleSelectHandDrawnStop(index: number) {
 
         <!-- 順路指標摘要列 -->
         <div
-          class="paper-panel px-5 py-4 grid grid-cols-3 divide-x divide-[#D7E1E8] text-xs"
+          class="paper-panel px-3.5 sm:px-5 py-3.5 sm:py-4 grid grid-cols-3 divide-x divide-[#D7E1E8] text-xs"
         >
-          <div class="pr-4">
+          <div class="pr-2.5 sm:pr-4 min-w-0">
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
@@ -3017,18 +3017,18 @@ function handleSelectHandDrawnStop(index: number) {
             </p>
             <p
               v-if="currentDayPlaces.length < 2"
-              class="mt-1 flex items-baseline gap-2 flex-wrap"
+              class="mt-1 flex items-baseline gap-1.5 flex-wrap"
             >
-              <span class="font-mono-num text-2xl sm:text-[26px] font-semibold leading-none text-[#8FA4B3]">
+              <span class="font-mono-num text-xl sm:text-[26px] font-semibold leading-none text-[#8FA4B3]">
                 —
               </span>
-              <span class="text-xs text-[#7B91A1]">
-                {{ currentDayPlaces.length === 0 ? "加入景點後計算" : "再加 1 站計算" }}
+              <span class="text-[11px] sm:text-xs text-[#7B91A1]">
+                {{ currentDayPlaces.length === 0 ? "加入景點計算" : "再加 1 站" }}
               </span>
             </p>
-            <p v-else class="mt-1 flex items-baseline gap-2 flex-wrap">
+            <p v-else class="mt-1 flex items-baseline gap-1.5 flex-wrap">
               <span
-                class="font-mono-num text-2xl sm:text-[26px] font-semibold leading-none"
+                class="font-mono-num text-xl sm:text-[26px] font-semibold leading-none"
                 :class="{
                   'text-[#4A6B5D]': efficiency.tone === 'emerald',
                   'text-[#B45309]': efficiency.tone === 'amber',
@@ -3037,12 +3037,12 @@ function handleSelectHandDrawnStop(index: number) {
               >
                 {{ efficiency.score }}
               </span>
-              <span class="text-xs text-[#5D7485] truncate">{{
+              <span class="text-[11px] sm:text-xs text-[#5D7485] truncate">{{
                 efficiency.label
               }}</span>
             </p>
           </div>
-          <div class="px-4">
+          <div class="px-2.5 sm:px-4 min-w-0">
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
@@ -3050,21 +3050,21 @@ function handleSelectHandDrawnStop(index: number) {
             </p>
             <p
               v-if="currentDayPlaces.length < 2"
-              class="font-mono-num text-base sm:text-lg font-semibold text-[#8FA4B3] mt-1 leading-tight"
+              class="font-mono-num text-sm sm:text-lg font-semibold text-[#8FA4B3] mt-1 leading-tight"
             >
               —
             </p>
             <p
               v-else
-              class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
+              class="font-mono-num text-sm sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
               {{ efficiency.totalKm }} km
-              <span class="block sm:inline text-xs text-[#5D7485] font-normal">
+              <span class="block sm:inline text-[11px] sm:text-xs text-[#5D7485] font-normal">
                 · {{ dayTimeSummary.travelMinutes }} min
               </span>
             </p>
           </div>
-          <div class="pl-4">
+          <div class="pl-2.5 sm:pl-4 min-w-0">
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
@@ -3072,13 +3072,13 @@ function handleSelectHandDrawnStop(index: number) {
             </p>
             <p
               v-if="currentDayPlaces.length === 0"
-              class="font-mono-num text-base sm:text-lg font-semibold text-[#8FA4B3] mt-1 leading-tight"
+              class="font-mono-num text-sm sm:text-lg font-semibold text-[#8FA4B3] mt-1 leading-tight"
             >
               —
             </p>
             <p
               v-else
-              class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
+              class="font-mono-num text-sm sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
               {{ dayTimeSummary.stayHours }} 小時
             </p>
@@ -3366,8 +3366,8 @@ function handleSelectHandDrawnStop(index: number) {
               @dragover.prevent
               @drop="onDrop(idx)"
             >
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex items-start gap-3 min-w-0">
+              <div class="flex items-start justify-between gap-2 sm:gap-3">
+                <div class="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
                   <!-- 六點拖曳把手 SVG（僅行前規劃模式顯示） -->
                   <div
                     v-if="workbenchMode === 'planning' && !isReadonly"
@@ -3395,7 +3395,7 @@ function handleSelectHandDrawnStop(index: number) {
                     {{ String(idx + 1).padStart(2, "0") }}
                   </span>
 
-                  <div class="min-w-0">
+                  <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                       <span
                         v-if="delayedStops[idx]"
@@ -3784,7 +3784,7 @@ function handleSelectHandDrawnStop(index: number) {
             <!-- 站點間移動連結（可直接在該段移動線上點選標記使用的交通套票） -->
             <div
               v-if="getSegmentBetween(idx)"
-              class="ml-7 pl-4 border-l py-1.5 text-[11px] space-y-2 transition-colors"
+              class="ml-3 sm:ml-7 pl-3 sm:pl-4 border-l py-1.5 text-[11px] space-y-2 transition-colors"
               :class="
                 getSegmentPass(idx)
                   ? 'border-[#4A6B5D] border-l-2'

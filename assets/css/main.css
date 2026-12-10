@@ -18,6 +18,7 @@
   html {
     scroll-behavior: smooth;
     background-color: var(--bg-cream);
+    overflow-x: clip;
   }
 
   /* 全站含中文與中英混排預設使用 ZevHeiTC-N Web 400 */
@@ -27,6 +28,7 @@
     font-family: 'ZevHeiTC-N Web', 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
     font-weight: 400;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 }
 
