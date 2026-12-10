@@ -205,6 +205,7 @@ export interface PlannerState {
   id: string
   title: string
   cityId: CityId
+  customDestination?: string // 自訂其他國家／城市名稱（例如 "泰國曼谷"、"法國巴黎"），有填時啟用全球搜尋
   startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
   transportMode: 'transit' | 'car'
   flight?: FlightSchedule

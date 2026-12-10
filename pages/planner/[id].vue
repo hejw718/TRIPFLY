@@ -1263,7 +1263,7 @@ function updateCustomPlaceName(placeId: string, nextName: string) {
 }
 
 const currentCityLabel = computed(
-  () => cityNameMap[state.value.cityId] || "當地",
+  () => state.value.customDestination?.trim() || cityNameMap[state.value.cityId] || "當地",
 );
 
 const activePlaceCategory = ref<string>("all");
@@ -1464,6 +1464,21 @@ function duplicateCurrentDay() {
 function switchCity(cityId: Place["cityId"]) {
   if (isReadonly.value) return;
   state.value.cityId = cityId;
+  state.value.customDestination = undefined;
+  showCustomDestinationInput.value = false;
+}
+
+const showCustomDestinationInput = ref(false);
+const isCustomDestination = computed(
+  () => showCustomDestinationInput.value || Boolean(state.value.customDestination?.trim()),
+);
+
+function enableCustomDestination() {
+  if (isReadonly.value) return;
+  showCustomDestinationInput.value = true;
+  if (!state.value.customDestination) {
+    state.value.customDestination = "";
+  }
 }
 
 async function handleShareReadonly() {
@@ -2299,10 +2314,10 @@ function handleSelectHandDrawnStop(index: number) {
           </p>
         </div>
 
-        <!-- 6 大城市快速切換 -->
-        <div class="space-y-2">
-          <p class="text-xs font-medium text-[#1E3240]">目的地城市</p>
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        <!-- 6 大熱門日韓城市 ＋ 自訂全球任何國家／城市 -->
+        <div class="space-y-2.5">
+          <p class="text-xs font-medium text-[#1E3240]">目的地城市（支援全世界任何國家）</p>
+          <div class="grid grid-cols-3 sm:grid-cols-7 gap-2">
             <button
               v-for="city in [
                 { id: 'busan', label: '釜山' },
@@ -2317,7 +2332,7 @@ function handleSelectHandDrawnStop(index: number) {
               :disabled="isReadonly"
               class="rounded-xl border py-2.5 text-xs font-medium transition-colors"
               :class="
-                state.cityId === city.id
+                !isCustomDestination && state.cityId === city.id
                   ? 'bg-[#1E3240] text-white border-[#1E3240]'
                   : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
               "
@@ -2325,6 +2340,36 @@ function handleSelectHandDrawnStop(index: number) {
             >
               {{ city.label }}
             </button>
+            <button
+              type="button"
+              :disabled="isReadonly"
+              class="col-span-3 sm:col-span-1 rounded-xl border py-2.5 px-2 text-xs font-medium transition-colors"
+              :class="
+                isCustomDestination
+                  ? 'bg-[#4A6B5D] text-white border-[#4A6B5D]'
+                  : 'bg-white border-dashed border-[#4A6B5D]/60 text-[#4A6B5D] hover:bg-[#E3ECE6]/50'
+              "
+              @click="enableCustomDestination"
+            >
+              ＋ 其他國家
+            </button>
+          </div>
+
+          <div
+            v-if="isCustomDestination"
+            class="rounded-xl bg-[#E3ECE6]/45 border border-[#4A6B5D]/30 p-3 space-y-1.5 text-xs"
+          >
+            <label for="custom-dest-input" class="block font-medium text-[#385347]">
+              輸入任何想去的國家或城市（全球搜尋與 Google Maps 連結皆支援）
+            </label>
+            <input
+              id="custom-dest-input"
+              v-model="state.customDestination"
+              :disabled="isReadonly"
+              type="text"
+              placeholder="例如：泰國曼谷、越南峴港、法國巴黎、冰島、台南..."
+              class="w-full rounded-lg border border-[#C9D6DF] bg-white px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+            />
           </div>
         </div>
 
@@ -2662,7 +2707,8 @@ function handleSelectHandDrawnStop(index: number) {
                 <PlaceAutocomplete
                   :city-id="state.cityId"
                   :city-label="currentCityLabel"
-                  :placeholder="`搜尋${currentCityLabel}飯店或貼上地址加入...`"
+                  :custom-city="state.customDestination"
+                  :placeholder="`搜尋${currentCityLabel}飯店或貼上 Google Maps 連結...`"
                   @select="(p) => setTripHotel(p)"
                 />
               </div>
@@ -4020,11 +4066,12 @@ function handleSelectHandDrawnStop(index: number) {
           <PlaceAutocomplete
             :city-id="state.cityId"
             :city-label="currentCityLabel"
+            :custom-city="state.customDestination"
             :near-lat="sidebarAnchorPlace?.lat"
             :near-lng="sidebarAnchorPlace?.lng"
             :near-label="sidebarAnchorPlace?.name"
             :exclude-ids="currentDay?.placeIds || []"
-            :placeholder="`像 Google Maps 搜尋${currentCityLabel}任何新地標並點選加入...`"
+            :placeholder="`搜尋${currentCityLabel}任何景點、餐廳，或貼 Google Maps 連結...`"
             @select="handleAutocompleteSelect"
           />
 

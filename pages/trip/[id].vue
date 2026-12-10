@@ -55,7 +55,12 @@ const CITY_LABELS: Record<string, string> = {
   shikoku: "四國",
 };
 
-const cityLabel = computed(() => CITY_LABELS[state.value?.cityId || "busan"] || "自由行");
+const cityLabel = computed(
+  () =>
+    state.value?.customDestination?.trim() ||
+    CITY_LABELS[state.value?.cityId || "busan"] ||
+    "自由行",
+);
 
 const customPlacesMap = computed(() => {
   const map = new Map<string, Place>();

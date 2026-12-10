@@ -7,6 +7,7 @@ import type { CityId, Place } from '~/types/travel'
 const props = defineProps<{
   cityId: CityId
   cityLabel: string
+  customCity?: string
   placeholder?: string
   excludeIds?: string[]
   nearLat?: number
@@ -47,8 +48,9 @@ function getDistFromAnchor(lat: number, lng: number): number | null {
   return calculateDistanceKm(props.nearLat!, props.nearLng!, lat, lng)
 }
 
-// 即時過濾本地標準化地點庫（0 毫秒顯示，有參考座標時自動由近到遠排序）
+// 即時過濾本地標準化地點庫（若為自訂其他國家／城市則略過日韓內建庫，直接走全球搜尋）
 const localMatches = computed(() => {
+  if (props.customCity?.trim()) return []
   const kw = keyword.value.trim()
   let pool = getPlacesByCity(props.cityId).filter(
     (p) => !props.excludeIds?.includes(p.id) && p.category !== '交通樞紐'
@@ -121,7 +123,12 @@ watch([keyword, () => props.cityId], () => {
         found: boolean
         candidates?: RemoteCandidate[]
       }>('/api/geocode', {
-        query: { q: kw, city: props.cityId, limit: 5 }
+        query: {
+          q: kw,
+          city: props.cityId,
+          ...(props.customCity?.trim() ? { customCity: props.customCity.trim() } : {}),
+          limit: 5
+        }
       })
       // 過濾掉與本地已出現同名太近的重複項目
       const localNames = new Set(localMatches.value.map((item) => item.place.name))

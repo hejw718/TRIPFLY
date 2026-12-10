@@ -374,13 +374,14 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const q = String(query.q || '').trim()
   const cityId = String(query.city || 'busan') as CityId
+  const customCity = String(query.customCity || '').trim()
   const limit = Math.min(6, Math.max(1, Number(query.limit || 5)))
 
   if (!q) {
     return { found: false, candidates: [] }
   }
 
-  const cacheKey = `v3__${cityId}__${q.toLowerCase()}__${limit}`
+  const cacheKey = `v4__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
   const cached = await readCacheItem(cacheKey)
   if (cached) {
     const first = cached.candidates[0]
@@ -478,22 +479,27 @@ export default defineEventHandler(async (event) => {
         extratags?: Record<string, string>
       }
 
-      let results = await $fetch<OsmItem[]>(buildNominatimUrl(q, true), {
-        headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0 (local-dev)' }
-      })
+      // 自訂其他國家／城市時不鎖定日韓 viewbox，改以全球搜尋＋城市名稱輔助
+      let results = await $fetch<OsmItem[]>(
+        buildNominatimUrl(customCity ? `${q} ${customCity}` : q, !customCity),
+        {
+          headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0 (local-dev)' }
+        }
+      )
 
-      // 若原字串沒命中，先清掉郵遞區號／樓層（適合完整日韓文地址）再重試
+      // 若原字串沒命中，先清掉郵遞區號／樓層（適合完整地址）再重試
       const cleaned = cleanAddressQuery(q)
-      if ((!results || results.length === 0) && cleaned && cleaned !== q) {
+      if ((!results || results.length === 0) && cleaned) {
         results = await $fetch<OsmItem[]>(buildNominatimUrl(cleaned, false), {
           headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0 (local-dev)' }
         })
       }
 
-      // 若仍未命中，再加上城市英文關鍵字放寬搜尋
+      // 若仍未命中，再加上城市關鍵字放寬搜尋
       if (!results || results.length === 0) {
+        const suffixWord = customCity || ctx.suffix.split(' ')[0]
         results = await $fetch<OsmItem[]>(
-          buildNominatimUrl(`${cleaned || q} ${ctx.suffix.split(' ')[0]}`, false),
+          buildNominatimUrl(`${cleaned || q} ${suffixWord}`, false),
           { headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0 (local-dev)' } }
         )
       }
