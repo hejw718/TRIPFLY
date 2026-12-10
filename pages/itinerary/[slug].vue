@@ -414,7 +414,7 @@ const otherItineraries = computed(() =>
             class="w-full sm:w-auto lg:w-full bg-[#1E3240] hover:bg-[#4A6B5D] text-[#F4F7F9] text-xs sm:text-sm font-medium px-5 py-3 transition-colors"
             @click="handleCopyToPlanner"
           >
-            複製到我的排程工作台修改 →
+            複製到我的行程修改 →
           </button>
           <NuxtLink
             :to="`/guides/${relatedGuideSlug}`"
@@ -859,7 +859,7 @@ const otherItineraries = computed(() =>
               想增減景點或套上自己的班機日期？
             </h2>
             <p class="text-xs text-white/75">
-              一鍵把這條{{ itinerary.cityName }}路線帶進排程工作台，免登入直接拖曳微調、匯出 Excel 或旅行手冊。
+              一鍵把這條{{ itinerary.cityName }}路線帶進我的行程，免登入直接拖曳微調、匯出 Excel 或旅行手冊。
             </p>
           </div>
           <button

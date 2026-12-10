@@ -44,7 +44,7 @@ const plannerId = computed(() => String(route.params.id || "new"));
 const isReadonly = computed(() => route.query.readonly === "1");
 
 useSeoMeta({
-  title: "互動式行程排程工作台",
+  title: "我的行程",
   description:
     "免註冊即可拖曳調整每日景點順序、即時估算點對點移動時間與順路度，並一鍵產生連結分享給旅伴。",
 });
@@ -1482,12 +1482,12 @@ function handleSelectHandDrawnStop(index: number) {
     <section class="paper-panel p-6 space-y-5">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="flex-1 min-w-0">
-          <h1 class="sr-only">{{ state.title }} — 行程排程工作台</h1>
+          <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
           <label
             for="trip-title"
             class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#7B91A1]"
           >
-            ROUTE WORKBENCH · NO LOGIN REQUIRED
+            MY TRIP · 我的行程（免登入）
           </label>
           <input
             id="trip-title"
@@ -1561,7 +1561,7 @@ function handleSelectHandDrawnStop(index: number) {
         class="bg-[#E3ECE6] border border-[#4A6B5D]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
       >
         <span class="text-[#4A6B5D] font-medium">
-          已公開刊登至首頁「實戰公開行程誌」，其他旅人現在可以瀏覽並複製你的路線！
+          已公開刊登至首頁「範本行程」，其他旅人現在可以瀏覽並複製你的路線！
         </span>
         <div class="flex items-center gap-3 shrink-0">
           <NuxtLink
@@ -1590,7 +1590,7 @@ function handleSelectHandDrawnStop(index: number) {
               COMMUNITY CONTRIBUTION
             </p>
             <h2 class="font-editorial text-base font-bold text-[#1E3240] mt-0.5">
-              公開分享這份行程到首頁行程誌
+              公開分享這份行程到首頁範本行程
             </h2>
           </div>
           <span class="text-[11px] text-[#7B91A1]">免註冊・即刻生成專屬攻略頁</span>
@@ -1639,7 +1639,7 @@ function handleSelectHandDrawnStop(index: number) {
             type="checkbox"
             class="mt-0.5 accent-[#4A6B5D] h-4 w-4 shrink-0"
           />
-          <span>我願意公開分享這份行程，並同意刊登於首頁「實戰公開行程誌」供其他旅人瀏覽與一鍵複製修改。</span>
+          <span>我願意公開分享這份行程，並同意刊登於首頁「範本行程」供其他旅人瀏覽與一鍵複製修改。</span>
         </label>
 
         <p v-if="publishError" class="text-xs text-[#B84A27] font-medium">

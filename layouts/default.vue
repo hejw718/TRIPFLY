@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
             </li>
             <li>
               <NuxtLink to="/planner/new" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                空白排程工作台
+                我的行程（從空白開始）
               </NuxtLink>
             </li>
             <li>

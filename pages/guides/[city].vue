@@ -473,13 +473,13 @@ onBeforeUnmount(() => {
             把查好的景點排進每日動線
           </h3>
           <p class="text-xs text-[#5D7485] leading-relaxed">
-            開啟免登入排程工作台，自由拖曳調整順序並檢視是否繞路。
+            免登入直接開啟我的行程，自由拖曳調整順序並檢視是否繞路。
           </p>
           <NuxtLink
             to="/planner/new"
             class="block text-center bg-[#1E3240] hover:bg-[#4A6B5D] text-[#F4F7F9] text-xs font-medium py-2.5 transition-colors"
           >
-            前往互動排程工作台 →
+            前往我的行程 →
           </NuxtLink>
         </div>
       </aside>

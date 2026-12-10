@@ -51,7 +51,7 @@ useHead(() => ({
       innerHTML: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'ItemList',
-        name: '實戰公開行程誌',
+        name: '範本行程',
         itemListElement: PUBLIC_ITINERARIES.map((item, i) => ({
           '@type': 'ListItem',
           position: i + 1,
@@ -780,7 +780,7 @@ const showAdvancedOptions = ref(false)
             FEATURED ROUTES
           </p>
           <h2 class="text-2xl sm:text-[28px] text-[#1E3240]">
-            實戰公開行程誌
+            範本行程
           </h2>
         </div>
 
