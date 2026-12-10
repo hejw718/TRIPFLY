@@ -36,6 +36,10 @@ import type {
   PlannerState,
 } from "~/types/travel";
 
+definePageMeta({
+  key: (r) => String(r.params.id || "new"),
+});
+
 const route = useRoute();
 const router = useRouter();
 const { trackEvent } = useAnalytics();
@@ -55,7 +59,7 @@ function createDefaultState(id: string): PlannerState {
   const defaultDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   return {
     id,
-    title: id === "new" ? "我的新行程" : `自訂行程 #${id}`,
+    title: id === "new" || id.startsWith("trip-") ? "我的新行程" : `自訂行程 #${id}`,
     cityId: "busan",
     startDate: defaultDate,
     transportMode: "transit",
@@ -204,6 +208,103 @@ function handleGlobalUndoKeydown(e: KeyboardEvent) {
   }
 }
 
+// 多行程管理：自動列出這台裝置存過的所有行程、快速切換、刪除與新增全新空白行程
+interface SavedTripSummary {
+  id: string;
+  title: string;
+  cityId: string;
+  daysCount: number;
+  stopsCount: number;
+  startDate?: string;
+  isCloud: boolean;
+}
+const showTripsSwitcher = ref(false);
+const savedTripsList = ref<SavedTripSummary[]>([]);
+
+function refreshSavedTripsList() {
+  if (!import.meta.client) return;
+  const list: SavedTripSummary[] = [];
+  const prefix = "tripfly_planner_v2_";
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      const id = key.slice(prefix.length);
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw) as PlannerState;
+        if (!parsed || !Array.isArray(parsed.days)) continue;
+        const stopsCount = parsed.days.reduce(
+          (sum, d) => sum + (Array.isArray(d.placeIds) ? d.placeIds.length : 0),
+          0,
+        );
+        const isCloud = Boolean(localStorage.getItem(`tripfly_edit_key_${id}`));
+        list.push({
+          id,
+          title: parsed.title || "未命名行程",
+          cityId: parsed.cityId || "busan",
+          daysCount: parsed.days.length,
+          stopsCount,
+          startDate: parsed.startDate,
+          isCloud,
+        });
+      } catch {
+        // 略過損壞的項目
+      }
+    }
+  } catch {
+    // 忽略無痕模式錯誤
+  }
+  const activeId = cloudTripId.value || plannerId.value;
+  list.sort((a, b) => {
+    if (a.id === activeId) return -1;
+    if (b.id === activeId) return 1;
+    return b.stopsCount - a.stopsCount;
+  });
+  savedTripsList.value = list;
+}
+
+function toggleTripsSwitcher() {
+  if (!showTripsSwitcher.value) {
+    refreshSavedTripsList();
+  }
+  showTripsSwitcher.value = !showTripsSwitcher.value;
+}
+
+function createBrandNewTrip() {
+  showTripsSwitcher.value = false;
+  const newId = `trip-${Date.now().toString(36)}`;
+  router.push(`/planner/${newId}`);
+}
+
+function switchToSavedTrip(targetId: string) {
+  showTripsSwitcher.value = false;
+  if (targetId === (cloudTripId.value || plannerId.value)) return;
+  router.push(`/planner/${targetId}`);
+}
+
+function deleteSavedTrip(targetId: string) {
+  if (!import.meta.client) return;
+  try {
+    localStorage.removeItem(`tripfly_planner_v2_${targetId}`);
+    localStorage.removeItem(`tripfly_edit_key_${targetId}`);
+  } catch {
+    // 忽略
+  }
+  refreshSavedTripsList();
+  const activeId = cloudTripId.value || plannerId.value;
+  if (targetId === activeId) {
+    showTripsSwitcher.value = false;
+    const nextTrip = savedTripsList.value[0];
+    if (nextTrip) {
+      router.push(`/planner/${nextTrip.id}`);
+    } else {
+      createBrandNewTrip();
+    }
+  }
+}
+
 // 雲端免登入共編與同步狀態
 const cloudTripId = ref("");
 const cloudEditKey = ref("");
@@ -318,6 +419,7 @@ function applyConflictLatest() {
 
 onMounted(async () => {
   window.addEventListener("keydown", handleGlobalUndoKeydown);
+  refreshSavedTripsList();
   // 優先從 URL Hash（#key=）讀取共編金鑰，同時向下相容舊的 ?key=，讀取後立刻從網址列清除
   const hashStr = import.meta.client ? window.location.hash : "";
   const hashKeyMatch = hashStr.match(/(?:^#|&)key=([^&]+)/);
@@ -407,6 +509,7 @@ watch(
           JSON.stringify(val),
         );
         lastSavedAt.value = formatNowHhmm();
+        refreshSavedTripsList();
       } catch {
         // 忽略容量限制錯誤
       }
@@ -1746,6 +1849,86 @@ function handleSelectHandDrawnStop(index: number) {
             >
               我的行程
             </label>
+            <!-- 多行程切換與新增全新空白行程 -->
+            <div v-if="!isReadonly" class="relative">
+              <button
+                type="button"
+                class="rounded-full bg-[#F4F7F9] hover:bg-[#E6EEF3] border border-[#D7E1E8] px-2.5 py-0.5 text-[11px] font-medium text-[#1E3240] transition-colors"
+                :aria-expanded="showTripsSwitcher"
+                @click="toggleTripsSwitcher"
+              >
+                所有行程 ({{ Math.max(1, savedTripsList.length) }}) ▾
+              </button>
+
+              <div
+                v-if="showTripsSwitcher"
+                class="absolute left-0 mt-2 w-72 sm:w-80 rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
+              >
+                <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
+                  <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>
+                  <button
+                    type="button"
+                    class="text-[#7B91A1] hover:text-[#1E3240]"
+                    @click="showTripsSwitcher = false"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <ul class="max-h-64 overflow-y-auto divide-y divide-[#F0F4F7]">
+                  <li
+                    v-for="trip in savedTripsList"
+                    :key="`saved-trip-${trip.id}`"
+                    class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F4F7F9] transition-colors"
+                    :class="
+                      trip.id === (cloudTripId || plannerId)
+                        ? 'bg-[#E3ECE6]/45'
+                        : ''
+                    "
+                  >
+                    <button
+                      type="button"
+                      class="flex-1 min-w-0 text-left space-y-0.5"
+                      @click="switchToSavedTrip(trip.id)"
+                    >
+                      <p class="font-semibold text-[#1E3240] truncate flex items-center gap-1.5">
+                        <span class="truncate">{{ trip.title }}</span>
+                        <span
+                          v-if="trip.id === (cloudTripId || plannerId)"
+                          class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-1.5 py-0.5 text-[9.5px]"
+                        >
+                          目前
+                        </span>
+                      </p>
+                      <p class="font-mono-num text-[10.5px] text-[#7B91A1]">
+                        {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
+                        <span v-if="trip.startDate"> · {{ trip.startDate }}</span>
+                        <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      class="shrink-0 text-[#8FA4B3] hover:text-[#B84A27] px-1.5 py-1 text-xs"
+                      aria-label="刪除此行程草稿"
+                      title="刪除草稿"
+                      @click.stop="deleteSavedTrip(trip.id)"
+                    >
+                      ×
+                    </button>
+                  </li>
+                </ul>
+
+                <div class="px-3 pt-2 mt-1 border-t border-[#E6EEF3]">
+                  <button
+                    type="button"
+                    class="w-full rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white py-2 text-xs font-medium transition-colors"
+                    @click="createBrandNewTrip"
+                  >
+                    ＋ 新增一份全新空白行程
+                  </button>
+                </div>
+              </div>
+            </div>
             <span class="rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 text-[10.5px] text-[#5D7485]">
               {{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}
             </span>
