@@ -3,7 +3,7 @@ import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
-import { buildAffiliateUrl } from "~/config/affiliates";
+import { buildAffiliateUrl, type AffiliateProvider } from "~/config/affiliates";
 import {
   encodePlannerSharePayload,
   estimateTravelMinutes,
@@ -385,18 +385,62 @@ function getNextSegmentHint(stops: { placeId: string }[], index: number) {
   return estimateTravelMinutes(current, next, "transit");
 }
 
-function getPassTrackedUrl(pass: ItineraryPassItem) {
-  return buildAffiliateUrl(
-    pass.provider,
-    pass.url,
-    `itinerary_pass_${slug.value}`,
-  );
+// 同一張交通套票支援同時呈現 Klook / KKday / Trip.com 多平台比價按鈕，各別自動帶入對應追蹤碼
+function getPassProviderLinks(pass: ItineraryPassItem): Array<{
+  provider: AffiliateProvider;
+  url: string;
+}> {
+  const list: Array<{ provider: AffiliateProvider; url: string }> = [
+    {
+      provider: pass.provider,
+      url: buildAffiliateUrl(pass.provider, pass.url, `itinerary_pass_${slug.value}`),
+    },
+  ];
+  const seen = new Set<AffiliateProvider>([pass.provider]);
+
+  for (const extra of pass.extraProviders || []) {
+    if (seen.has(extra.provider)) continue;
+    seen.add(extra.provider);
+    list.push({
+      provider: extra.provider,
+      url: buildAffiliateUrl(extra.provider, extra.url, `itinerary_pass_${slug.value}`),
+    });
+  }
+
+  // 自動補齊其他常見平台（Klook / KKday / Trip.com），讓旅人能依自己慣用平台自由比價選購
+  const searchKeyword = pass.name.replace(/（.*?）|\(.*?\)/g, "").trim();
+  const encodedKw = encodeURIComponent(searchKeyword);
+  const autoCandidates: Array<{ provider: AffiliateProvider; baseUrl: string }> = [
+    {
+      provider: "Klook",
+      baseUrl: `https://www.klook.com/zh-TW/search/result/?query=${encodedKw}`,
+    },
+    {
+      provider: "KKday",
+      baseUrl: `https://www.kkday.com/zh-tw/product/productlist?keyword=${encodedKw}`,
+    },
+    {
+      provider: "Trip.com",
+      baseUrl: `https://tw.trip.com/things-to-do/list?keyword=${encodedKw}`,
+    },
+  ];
+
+  for (const cand of autoCandidates) {
+    if (seen.has(cand.provider)) continue;
+    seen.add(cand.provider);
+    list.push({
+      provider: cand.provider,
+      url: buildAffiliateUrl(cand.provider, cand.baseUrl, `itinerary_pass_${slug.value}`),
+    });
+  }
+
+  return list;
 }
 
-function handlePassClick(pass: ItineraryPassItem) {
+function handlePassClick(pass: ItineraryPassItem, provider: AffiliateProvider) {
   trackEvent("click_affiliate", {
     offer_id: pass.id,
-    provider: pass.provider,
+    provider,
     source_page: `itinerary_pass:${slug.value}`,
   });
 }
@@ -855,10 +899,6 @@ const otherItineraries = computed(() =>
                   <span class="text-[#B84A27] font-semibold">{{
                     pass.tag
                   }}</span>
-                  <span class="text-[#C9D6DF]">|</span>
-                  <span class="font-mono-num text-[#7B91A1]">{{
-                    pass.provider
-                  }}</span>
                 </div>
                 <h3 class="text-sm sm:text-base font-bold text-[#1E3240]">
                   {{ pass.name }}
@@ -869,23 +909,32 @@ const otherItineraries = computed(() =>
               </div>
 
               <div
-                class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0"
+                class="flex flex-col items-start sm:items-end justify-between gap-2 shrink-0"
               >
                 <span
                   class="font-mono-num text-sm font-semibold text-[#1E3240]"
                 >
                   {{ pass.priceText }}
                 </span>
-                <a
-                  :href="getPassTrackedUrl(pass)"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  class="inline-flex items-center gap-1 border border-[#1E3240] bg-white hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] text-xs font-medium px-3.5 py-1.5 transition-colors"
-                  @click="handlePassClick(pass)"
-                >
-                  <span>查看套票</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
+                <div class="flex flex-wrap items-center sm:justify-end gap-1.5">
+                  <a
+                    v-for="(link, lIdx) in getPassProviderLinks(pass)"
+                    :key="`${pass.id}-${link.provider}`"
+                    :href="link.url"
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    class="inline-flex items-center gap-1 rounded-full border text-xs font-medium px-3 py-1 transition-colors"
+                    :class="
+                      lIdx === 0
+                        ? 'border-[#1E3240] bg-[#1E3240] hover:bg-[#4A6B5D] hover:border-[#4A6B5D] text-white'
+                        : 'border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#3C5464] hover:text-[#1E3240]'
+                    "
+                    @click="handlePassClick(pass, link.provider)"
+                  >
+                    <span>{{ link.provider }}</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>

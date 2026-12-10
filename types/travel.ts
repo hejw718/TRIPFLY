@@ -67,6 +67,10 @@ export interface ItineraryPassItem {
   priceText: string
   reason: string
   url: string
+  extraProviders?: Array<{
+    provider: AffiliateProvider
+    url: string
+  }>
 }
 
 export interface PublicItinerary {
