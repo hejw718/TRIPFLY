@@ -13,6 +13,7 @@ import {
   saveDelayStateToStorage,
 } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
+import { buildSampleHotelStay } from "~/data/sampleHotels";
 import { CITY_PASSES } from "~/data/cityPasses";
 import { buildAffiliateUrl } from "~/config/affiliates";
 import {
@@ -63,6 +64,7 @@ function createDefaultState(id: string): PlannerState {
     cityId: "busan",
     startDate: defaultDate,
     transportMode: "transit",
+    hotels: id === "new" ? [buildSampleHotelStay("busan", 1)] : [],
     days: [
       {
         dayNumber: 1,

@@ -2,6 +2,7 @@
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
+import { SAMPLE_CITY_HOTELS, buildSampleHotelStay } from "~/data/sampleHotels";
 import { buildAffiliateUrl } from "~/config/affiliates";
 import {
   encodePlannerSharePayload,
@@ -303,6 +304,9 @@ function handleCopyToPlanner() {
     cityId: itinerary.value.cityId,
     transportMode:
       itinerary.value.transportMode === "自駕為主" ? "car" : "transit",
+    hotels: [
+      buildSampleHotelStay(itinerary.value.cityId, itinerary.value.daysCount),
+    ],
     days: itinerary.value.days.map((day) => ({
       dayNumber: day.dayNumber,
       title: day.title,
@@ -725,10 +729,13 @@ const otherItineraries = computed(() =>
               </div>
               <div class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5">
                 <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D]">
-                  STAY SUGGESTION
+                  SAMPLE STAY · 示範下榻飯店
                 </p>
-                <p class="text-[#3C5464] mt-0.5 leading-snug">
-                  {{ CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
+                <p class="font-semibold text-[#1E3240] mt-0.5">
+                  {{ SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || "市區車站周邊飯店" }}
+                </p>
+                <p class="text-[#5D7485] text-[11px] mt-0.5 leading-snug">
+                  {{ SAMPLE_CITY_HOTELS[itinerary.cityId]?.areaNote || CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
                 </p>
               </div>
             </div>

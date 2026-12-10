@@ -1,0 +1,110 @@
+import type { HotelStayItem, Place } from "~/types/travel";
+
+export interface SampleCityHotel {
+  place: Place;
+  areaNote: string;
+}
+
+/**
+ * 各城市真實存在的交通樞紐示範飯店（供範本行程展示與新建行程草稿預設代入）
+ */
+export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
+  busan: {
+    place: {
+      id: "hotel-sample-busan-lotte",
+      cityId: "busan",
+      name: "釜山樂天飯店（Lotte Hotel Busan）",
+      category: "住宿飯店",
+      lat: 35.1568,
+      lng: 129.0558,
+      stayMinutes: 30,
+      openHours: "15:00 入住 / 11:00 退房",
+      summary: "西面站 7 號出口步行 3 分鐘，地鐵 1・2 號線交會，往返海雲台與甘川洞都免轉車。",
+    },
+    areaNote: "西面站步行 3 分・1・2 號線交會，往返東西釜山最省時",
+  },
+  seoul: {
+    place: {
+      id: "hotel-sample-seoul-solaria",
+      cityId: "seoul",
+      name: "明洞索拉利亞西鐵飯店（Solaria Nishitetsu Hotel）",
+      category: "住宿飯店",
+      lat: 37.5622,
+      lng: 126.9852,
+      stayMinutes: 30,
+      openHours: "15:00 入住 / 12:00 退房",
+      summary: "明洞站 8 號出口步行 3 分鐘，樓下就是商圈與機場巴士站。",
+    },
+    areaNote: "明洞站步行 3 分・逛街換錢與搭機場巴士都方便",
+  },
+  kansai: {
+    place: {
+      id: "hotel-sample-kansai-namba",
+      cityId: "kansai",
+      name: "難波東方飯店（Namba Oriental Hotel）",
+      category: "住宿飯店",
+      lat: 34.6656,
+      lng: 135.5034,
+      stayMinutes: 30,
+      openHours: "15:00 入住 / 11:00 退房",
+      summary: "南海難波站步行 3 分鐘，關西機場 Rapi:t 直達，去道頓堀、黑門市場與京都都很順。",
+    },
+    areaNote: "南海難波站步行 3 分・免換飯店玩遍京阪神",
+  },
+  tokyo: {
+    place: {
+      id: "hotel-sample-tokyo-ueno",
+      cityId: "tokyo",
+      name: "上野三井花園飯店（Mitsui Garden Hotel Ueno）",
+      category: "住宿飯店",
+      lat: 35.7124,
+      lng: 139.7785,
+      stayMinutes: 30,
+      openHours: "15:00 入住 / 11:00 退房",
+      summary: "JR 上野站淺草口步行 2 分鐘，京成 Skyliner 41 分直達成田機場。",
+    },
+    areaNote: "上野站步行 2 分・Skyliner 直達機場、銀座線去淺草澀谷免轉車",
+  },
+  okinawa: {
+    place: {
+      id: "hotel-sample-okinawa-gracery",
+      cityId: "okinawa",
+      name: "那霸格拉斯麗飯店（Hotel Gracery Naha）",
+      category: "住宿飯店",
+      lat: 26.2148,
+      lng: 127.6808,
+      stayMinutes: 30,
+      openHours: "14:00 入住 / 11:00 退房",
+      summary: "國際通正門口、單軌縣廳前站步行 5 分鐘，搭單軌 15 分就到那霸機場。",
+    },
+    areaNote: "國際通正門口・縣廳前站步行 5 分，逛街與搭機都順路",
+  },
+  shikoku: {
+    place: {
+      id: "hotel-sample-shikoku-clement",
+      cityId: "shikoku",
+      name: "JR 高松克雷緬特飯店（JR Hotel Clement Takamatsu）",
+      category: "住宿飯店",
+      lat: 34.3516,
+      lng: 134.0485,
+      stayMinutes: 30,
+      openHours: "14:00 入住 / 12:00 退房",
+      summary: "JR 高松站步行 1 分鐘、對面就是高松港渡輪碼頭，跳島直島小豆島零銜接。",
+    },
+    areaNote: "JR 高松站步行 1 分・對面即高松港，跳島與搭 JR 最省力",
+  },
+};
+
+export function buildSampleHotelStay(
+  cityId: string,
+  daysCount: number,
+): HotelStayItem {
+  const sample = SAMPLE_CITY_HOTELS[cityId] || SAMPLE_CITY_HOTELS.busan;
+  return {
+    id: `sample-stay-${cityId}`,
+    place: sample.place,
+    checkInDay: 1,
+    checkOutDay: Math.max(2, daysCount + 1),
+    note: "示範飯店（可自行更換或刪除）",
+  };
+}
