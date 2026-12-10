@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 中文字與中英混排專用字型（優先讀取本機或 public/fonts/ZevHeiTC-N-400.woff2） */
+@font-face {
+  font-family: 'ZevHeiTC-N';
+  src:
+    local('ZevHeiTC-N'),
+    local('ZevHeiTC-N Regular'),
+    url('/fonts/ZevHeiTC-N-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     --bg-paper: #faf8f5;
@@ -19,25 +31,31 @@
     background-color: var(--bg-paper);
   }
 
+  /* 全站含中文與中英混排預設使用 ZevHeiTC-N 400 */
   body {
     background-color: var(--bg-paper);
     color: var(--ink-primary);
-    font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
+    font-family: 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
   }
 }
 
-.font-editorial {
-  font-family: 'Noto Serif TC', Georgia, serif;
+.font-editorial,
+.font-zh {
+  font-family: 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
+  font-weight: 400;
 }
 
-.font-mono-num {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+/* 純英文或純數字專用：Google Sans Flex */
+.font-mono-num,
+.font-en-num {
+  font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
 .font-huninn {
-  font-family: 'Huninn', 'Noto Sans TC', sans-serif;
+  font-family: 'Huninn', 'ZevHeiTC-N', 'Noto Sans TC', sans-serif;
 }
 
 /* 日系繪本風輕微晃動與切換彈跳動畫 */
