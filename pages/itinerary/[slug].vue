@@ -296,14 +296,59 @@ function getMatchedPassForSegment(
   });
 }
 
+// 複製到我的行程前的輕量彈窗：讓使用者補填自己的出發日期與航班（皆可略過）
+const showCopyModal = ref(false);
+const copyStartDate = ref("");
+const copyOutboundFlightNo = ref("");
+const copyArrivalTime = ref("");
+const copyReturnFlightNo = ref("");
+const copyDepartureTime = ref("");
+
+function getDefaultFutureDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 14);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function handleCopyToPlanner() {
   if (!itinerary.value) return;
+  copyStartDate.value = getDefaultFutureDate();
+  copyOutboundFlightNo.value = "";
+  copyArrivalTime.value = "";
+  copyReturnFlightNo.value = "";
+  copyDepartureTime.value = "";
+  showCopyModal.value = true;
+}
+
+function confirmCopyToPlanner(skipPersonalInfo = false) {
+  if (!itinerary.value) return;
+  const hasFlightInput =
+    !skipPersonalInfo &&
+    Boolean(
+      copyOutboundFlightNo.value.trim() ||
+        copyArrivalTime.value.trim() ||
+        copyReturnFlightNo.value.trim() ||
+        copyDepartureTime.value.trim(),
+    );
+
   const state: PlannerState = {
     id: `copy-${itinerary.value.slug}`,
     title: `${itinerary.value.cityName} 自訂版：${itinerary.value.title}`,
     cityId: itinerary.value.cityId,
+    startDate:
+      !skipPersonalInfo && copyStartDate.value.trim()
+        ? copyStartDate.value.trim()
+        : undefined,
     transportMode:
       itinerary.value.transportMode === "自駕為主" ? "car" : "transit",
+    flight: hasFlightInput
+      ? {
+          outboundFlightNo: copyOutboundFlightNo.value.trim() || undefined,
+          arrivalTime: copyArrivalTime.value.trim() || "12:00",
+          returnFlightNo: copyReturnFlightNo.value.trim() || undefined,
+          departureTime: copyDepartureTime.value.trim() || "18:00",
+        }
+      : undefined,
     days: itinerary.value.days.map((day) => {
       const stayOverrides: Record<number, number> = {};
       day.stops.forEach((s, idx) => {
@@ -327,6 +372,7 @@ function handleCopyToPlanner() {
     city: itinerary.value.cityId,
   });
 
+  showCopyModal.value = false;
   const token = encodePlannerSharePayload(state);
   router.push(`/planner/${state.id}?data=${token}`);
 }
@@ -967,17 +1013,141 @@ const otherItineraries = computed(() =>
             依你的班機時間微調這份路線
           </p>
           <p class="text-xs text-[#5D7485] leading-relaxed">
-            將這篇公開行程複製到免登入排程器，自由增減景點並產生分享短網址。
+            將這份範本行程複製到「我的行程」，自由增減景點、填入班機與住宿，並產生分享連結。
           </p>
           <button
             type="button"
             class="w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium py-2.5 transition-colors"
             @click="handleCopyToPlanner"
           >
-            複製到編輯器 →
+            複製到我的行程 →
           </button>
         </div>
       </aside>
     </div>
+
+    <!-- 複製到我的行程彈窗：補填自己的出發日與班機（皆可略過） -->
+    <Teleport to="body">
+      <div
+        v-if="showCopyModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="copy-modal-title"
+        @click.self="showCopyModal = false"
+      >
+        <div class="w-full max-w-md rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-[#E6EEF3] flex items-center justify-between gap-3">
+            <div>
+              <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
+                COPY TO MY TRIP
+              </p>
+              <h2 id="copy-modal-title" class="text-base font-bold text-[#1E3240] mt-0.5">
+                複製到我的行程
+              </h2>
+            </div>
+            <button
+              type="button"
+              class="h-8 w-8 rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] hover:border-[#1E3240] flex items-center justify-center text-sm"
+              aria-label="關閉視窗"
+              @click="showCopyModal = false"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4 text-xs">
+            <p class="text-[#5D7485] leading-relaxed">
+              已為你複製這條範本的<strong class="text-[#1E3240]">景點順序、停留時間與交通方式</strong>。出發日期與航班不會沿用作者資料，可以先填入你的資訊，或直接略過進去再填。
+            </p>
+
+            <!-- 出發日期 -->
+            <div class="space-y-1.5">
+              <label for="copy-start-date" class="block font-medium text-[#1E3240]">
+                出發日期（選填）
+              </label>
+              <input
+                id="copy-start-date"
+                v-model="copyStartDate"
+                type="date"
+                class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <!-- 去回程航班（選填） -->
+            <div class="space-y-2 pt-1 border-t border-[#E6EEF3]">
+              <p class="font-medium text-[#1E3240]">
+                去回程航班（選填，不填可留空）
+              </p>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="copy-ob-no" class="block text-[11px] text-[#7B91A1] mb-1">
+                    去程班號
+                  </label>
+                  <input
+                    id="copy-ob-no"
+                    v-model="copyOutboundFlightNo"
+                    type="text"
+                    placeholder="例如 BR198"
+                    class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label for="copy-arr-time" class="block text-[11px] text-[#7B91A1] mb-1">
+                    當地落地時間
+                  </label>
+                  <input
+                    id="copy-arr-time"
+                    v-model="copyArrivalTime"
+                    type="time"
+                    class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label for="copy-ret-no" class="block text-[11px] text-[#7B91A1] mb-1">
+                    回程班號
+                  </label>
+                  <input
+                    id="copy-ret-no"
+                    v-model="copyReturnFlightNo"
+                    type="text"
+                    placeholder="例如 BR197"
+                    class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label for="copy-dep-time" class="block text-[11px] text-[#7B91A1] mb-1">
+                    回程起飛時間
+                  </label>
+                  <input
+                    id="copy-dep-time"
+                    v-model="copyDepartureTime"
+                    type="time"
+                    class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-5 py-3.5 bg-[#F4F7F9] border-t border-[#E6EEF3] flex flex-col sm:flex-row sm:items-center justify-end gap-2">
+            <button
+              type="button"
+              class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-4 py-2 text-xs font-medium transition-colors"
+              @click="confirmCopyToPlanner(true)"
+            >
+              先略過，直接進入
+            </button>
+            <button
+              type="button"
+              class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white px-5 py-2 text-xs font-medium transition-colors"
+              @click="confirmCopyToPlanner(false)"
+            >
+              確認建立我的行程 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </article>
 </template>
