@@ -13,7 +13,7 @@ export const AFFILIATE_CONFIG = {
     affAdid: '1636409'
   },
   kkday: {
-    cid: ''
+    cid: '28687'
   },
   agoda: {
     cid: ''
