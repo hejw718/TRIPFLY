@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getPlacesByCity } from '~/data/places'
 import { calculateDistanceKm } from '~/utils/routeMath'
+import { resolveDestinationCountry } from '~/utils/destination'
 import type { CityId, Place } from '~/types/travel'
 
 // 類似 Google Maps 的免 Key 地點搜尋下拉選單（支援依距離前一站由近到遠排序並顯示公里數）
@@ -156,7 +157,10 @@ function pickRemoteCandidate(cand: RemoteCandidate) {
     name: cand.name,
     cityId: props.cityId,
     cityName: props.cityLabel,
-    country: props.cityId === 'busan' || props.cityId === 'seoul' ? '韓國' : '日本',
+    country:
+      resolveDestinationCountry(props.cityId, props.customCity) ||
+      props.customCity?.trim() ||
+      (props.cityId === 'busan' || props.cityId === 'seoul' ? '韓國' : '日本'),
     category: cand.category || '景點',
     lat: cand.lat,
     lng: cand.lng,
@@ -190,7 +194,10 @@ function pickManualFallback() {
     name: displayTitle,
     cityId: props.cityId,
     cityName: props.cityLabel,
-    country: props.cityId === 'busan' || props.cityId === 'seoul' ? '韓國' : '日本',
+    country:
+      resolveDestinationCountry(props.cityId, props.customCity) ||
+      props.customCity?.trim() ||
+      (props.cityId === 'busan' || props.cityId === 'seoul' ? '韓國' : '日本'),
     category: '景點',
     lat: Number(lat.toFixed(5)),
     lng: Number(lng.toFixed(5)),

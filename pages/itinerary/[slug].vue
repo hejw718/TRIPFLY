@@ -433,7 +433,7 @@ const otherItineraries = computed(() =>
       </nav>
       <div class="rounded-xl bg-white border border-[#D7E1E8] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5D7485]">
         <p>
-          <span class="rounded-full bg-[#E3ECE6] text-[#385347] px-2 py-0.5 text-[10px] mr-2">範本行程</span>
+          <span class="badge badge-success badge-pill badge-sm mr-2">範本行程</span>
           這是旅人實際走過的參考路線，可直接照著走；想微調順序或換上自己的班機，點右側複製到「我的行程」修改。
         </p>
         <button
@@ -486,14 +486,14 @@ const otherItineraries = computed(() =>
         >
           <button
             type="button"
-            class="w-full sm:w-auto lg:w-full bg-[#1E3240] hover:bg-[#4A6B5D] text-[#F4F7F9] text-xs sm:text-sm font-medium px-5 py-3 transition-colors"
+            class="btn btn-brand btn-pill w-full sm:w-auto lg:w-full text-xs sm:text-sm font-medium"
             @click="handleCopyToPlanner"
           >
             複製到我的行程修改 →
           </button>
           <NuxtLink
             :to="`/guides/${relatedGuideSlug}`"
-            class="w-full sm:w-auto lg:w-full text-center border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#3C5464] text-xs font-medium px-4 py-2.5 transition-colors"
+            class="btn btn-pill w-full sm:w-auto lg:w-full text-center text-xs font-medium"
           >
             {{ itinerary.cityName }}機場與交通票券懶人包
           </NuxtLink>
@@ -566,7 +566,7 @@ const otherItineraries = computed(() =>
           </span>
           <span
             v-if="itinerary.visitedDate"
-            class="font-mono-num rounded-full bg-white/80 border border-[#C5D8CC] px-2.5 py-0.5 text-[10px] text-[#4A6B5D]"
+            class="badge badge-success badge-pill badge-sm"
           >
             {{ itinerary.visitedDate }}
           </span>
@@ -597,7 +597,7 @@ const otherItineraries = computed(() =>
     <details class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
       <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
         <div class="flex items-center gap-2">
-          <span class="rounded-full bg-[#E6EEF3] px-2 py-0.5 text-[10.5px] text-[#5D7485]">
+          <span class="badge badge-pill badge-sm">
             參考航班
           </span>
           <span>範例參考，非你的航班（點擊展開登機證與時差）</span>
@@ -1096,7 +1096,7 @@ const otherItineraries = computed(() =>
                 id="copy-start-date"
                 v-model="copyStartDate"
                 type="date"
-                class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                class="input input-sm w-full text-xs"
               />
             </div>
 
@@ -1115,7 +1115,7 @@ const otherItineraries = computed(() =>
                     v-model="copyOutboundFlightNo"
                     type="text"
                     placeholder="例如 BR198"
-                    class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                    class="input input-sm w-full text-xs"
                   />
                 </div>
                 <div>
@@ -1126,7 +1126,7 @@ const otherItineraries = computed(() =>
                     id="copy-arr-time"
                     v-model="copyArrivalTime"
                     type="time"
-                    class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                    class="input input-sm w-full text-xs"
                   />
                 </div>
                 <div>
@@ -1138,7 +1138,7 @@ const otherItineraries = computed(() =>
                     v-model="copyReturnFlightNo"
                     type="text"
                     placeholder="例如 BR197"
-                    class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                    class="input input-sm w-full text-xs"
                   />
                 </div>
                 <div>
@@ -1149,7 +1149,7 @@ const otherItineraries = computed(() =>
                     id="copy-dep-time"
                     v-model="copyDepartureTime"
                     type="time"
-                    class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                    class="input input-sm w-full text-xs"
                   />
                 </div>
               </div>
@@ -1166,7 +1166,7 @@ const otherItineraries = computed(() =>
             </button>
             <button
               type="button"
-              class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white px-5 py-2 text-xs font-medium transition-colors"
+              class="btn btn-brand btn-pill btn-sm text-xs font-medium"
               @click="confirmCopyToPlanner(false)"
             >
               確認建立我的行程 →

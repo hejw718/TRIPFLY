@@ -146,7 +146,11 @@ let clockTimer: ReturnType<typeof setInterval> | null = null;
 
 const destinationNow = computed(() => {
   void nowTick.value;
-  return getDestinationNow(state.value?.cityId || "busan");
+  return getDestinationNow(
+    state.value?.cityId || "busan",
+    undefined,
+    state.value?.customDestination,
+  );
 });
 
 const activeJourneyMinutes = computed(() =>
@@ -397,7 +401,7 @@ onBeforeUnmount(() => {
       <p class="text-base font-bold text-[#1E3240]">{{ loadError }}</p>
       <NuxtLink
         to="/"
-        class="rounded-full bg-[#1E3240] text-white px-5 py-2.5 text-xs font-medium"
+        class="btn btn-brand btn-pill text-xs font-medium"
       >
         回旅跡首頁
       </NuxtLink>
@@ -422,7 +426,7 @@ onBeforeUnmount(() => {
             <button
               v-if="canReturnToEdit"
               type="button"
-              class="rounded-full border border-[#1E3240] bg-[#1E3240] text-white px-3 py-1.5 text-[11px] font-medium"
+              class="btn btn-brand btn-pill btn-sm text-[11px] font-medium"
               @click="handleReturnToEdit"
             >
               回編輯
@@ -430,7 +434,7 @@ onBeforeUnmount(() => {
             <button
               v-else
               type="button"
-              class="rounded-full border border-[#C9D6DF] bg-white text-[#1E3240] px-3 py-1.5 text-[11px] font-medium"
+              class="btn btn-pill btn-sm text-[11px] font-medium"
               @click="handleForkToMyPlanner"
             >
               複製自己改
@@ -487,10 +491,10 @@ onBeforeUnmount(() => {
           >
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-semibold text-[#1E3240]">隨身登機證與住宿資訊</span>
-              <span v-if="state.flight" class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10.5px]">
+              <span v-if="state.flight" class="badge badge-success badge-pill badge-sm">
                 {{ state.flight.outboundFlightNo || "已填航班" }}
               </span>
-              <span v-if="allHotels.length > 0" class="rounded-full bg-[#E6EEF3] text-[#3C5464] px-2 py-0.5 text-[10.5px]">
+              <span v-if="allHotels.length > 0" class="badge badge-pill badge-sm">
                 住宿 {{ allHotels.length }} 間
               </span>
             </div>
@@ -502,6 +506,7 @@ onBeforeUnmount(() => {
               v-if="state.flight"
               :city-id="state.cityId"
               :flight="state.flight"
+              :custom-destination="state.customDestination"
               :start-date="state.startDate"
               :days-count="state.days.length"
               :show-sample-badge="false"
@@ -710,7 +715,7 @@ onBeforeUnmount(() => {
             </div>
             <button
               type="button"
-              class="shrink-0 rounded-full bg-[#1E3240] text-white px-3.5 py-1.5 text-[11px] font-medium"
+              class="btn btn-brand btn-pill btn-sm shrink-0 text-[11px] font-medium"
               @click="handleInstallPwa"
             >
               加入主畫面

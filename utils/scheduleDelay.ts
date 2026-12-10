@@ -1,5 +1,9 @@
 import type { CityId, Place } from '~/types/travel'
 import { estimateTravelMinutes } from '~/utils/routeMath'
+import {
+  BUILTIN_DESTINATION_PROFILES,
+  getDestinationTimezoneInfo
+} from '~/utils/destination'
 
 export interface BaseScheduleStop {
   index: number
@@ -38,27 +42,51 @@ export function minutesToHhmm(totalMinutes: number): string {
 }
 
 // 取得目的地時區資訊（日本與韓國皆為 UTC+9）
+// 注意：自訂目的地請用 getDestinationTimezoneFor，勿直接用此函式，
+// 否則紐西蘭等非日韓目的地會被誤算成 UTC+9。
 export function getDestinationTimezone(cityId: CityId): {
   offsetHours: number
   iana: string
   label: string
 } {
-  if (cityId === 'busan' || cityId === 'seoul') {
-    return { offsetHours: 9, iana: 'Asia/Seoul', label: '韓國當地時間 (UTC+9)' }
+  const builtin = BUILTIN_DESTINATION_PROFILES[cityId]
+  return {
+    offsetHours: 9,
+    iana: builtin.iana,
+    label: builtin.country === '韓國' ? '韓國當地時間 (UTC+9)' : '日本當地時間 (UTC+9)'
   }
-  return { offsetHours: 9, iana: 'Asia/Tokyo', label: '日本當地時間 (UTC+9)' }
+}
+
+/**
+ * 目的地時區（含自訂目的地解析）：自訂已解析 → 該地 IANA 時區
+ * （依日期算日光節約，例如紐西蘭 3 月為 UTC+13）；自訂解析不到 →
+ * 回傳 null，呼叫端顯示「待確認」，絕不退回釜山 UTC+9。
+ */
+export function getDestinationTimezoneFor(
+  cityId: CityId,
+  customDestination?: string | null,
+  date: Date = new Date()
+): { offsetHours: number | null; iana: string | null; label: string } {
+  const info = getDestinationTimezoneInfo(cityId, customDestination, date)
+  return { offsetHours: info.offsetHours, iana: info.iana, label: info.label }
 }
 
 // 依照旅遊當地時區取得「現在時間（當天分鐘數與 HH:MM）」，不受手機所在地時區影響
-export function getDestinationNow(cityId: CityId, now: Date = new Date()): {
+export function getDestinationNow(
+  cityId: CityId,
+  now: Date = new Date(),
+  customDestination?: string | null
+): {
   minutes: number
   hhmm: string
   dateStr: string
   tzLabel: string
 } {
-  const tz = getDestinationTimezone(cityId)
+  const tz = getDestinationTimezoneFor(cityId, customDestination, now)
+  // 時區解析不到（自訂目的地名稱查無）：無法換算當地時間，回傳 UTC 並標示待確認
+  const offsetHours = tz.offsetHours ?? 0
   const utcMs = now.getTime() + now.getTimezoneOffset() * 60000
-  const destDate = new Date(utcMs + tz.offsetHours * 3600000)
+  const destDate = new Date(utcMs + offsetHours * 3600000)
   const hours = destDate.getHours()
   const mins = destDate.getMinutes()
   const yyyy = destDate.getFullYear()

@@ -13,7 +13,13 @@ import {
   saveDelayStateToStorage,
 } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
-import { CITY_PASSES } from "~/data/cityPasses";
+import {
+  getDestinationTimezoneInfo,
+  getRecommendedPassesFor,
+  resolveDestinationAirport,
+  resolveDestinationCountry,
+  resolveDestinationProfile,
+} from "~/utils/destination";
 import { buildAffiliateUrl, buildTicketSearchUrl } from "~/config/affiliates";
 import {
   buildNaverMapDirectionsUrl,
@@ -937,13 +943,21 @@ const CITY_TRIP_HOTEL_URLS: Record<Place["cityId"], string> = {
   shikoku: "https://tw.trip.com/hotels/matsuyama-hotels-list-1071/",
 };
 
-const cityHotelAffiliateUrl = computed(() =>
-  buildAffiliateUrl(
+const cityHotelAffiliateUrl = computed(() => {
+  // 自訂目的地沒有內建釜山飯店清單，改連通用訂房搜尋
+  if (state.value.customDestination?.trim()) {
+    return buildAffiliateUrl(
+      "Trip.com",
+      "https://tw.trip.com/hotels/",
+      "planner_hotel_custom",
+    );
+  }
+  return buildAffiliateUrl(
     "Trip.com",
     CITY_TRIP_HOTEL_URLS[state.value.cityId] || "https://tw.trip.com/hotels/",
     `planner_hotel_${state.value.cityId}`,
-  ),
-);
+  );
+});
 
 const cityFlightAffiliateUrl = computed(() =>
   buildAffiliateUrl(
@@ -1177,9 +1191,10 @@ function insertMealAt(
     cityId: state.value.cityId,
     cityName: currentCityLabel.value,
     country:
-      state.value.cityId === "busan" || state.value.cityId === "seoul"
+      resolveDestinationCountry(state.value.cityId, state.value.customDestination) ||
+      (state.value.cityId === "busan" || state.value.cityId === "seoul"
         ? "韓國"
-        : "日本",
+        : "日本"),
     category: "美食商圈",
     lat: anchorPlace?.lat || 35.15,
     lng: anchorPlace?.lng || 129.05,
@@ -1269,6 +1284,8 @@ const currentCityLabel = computed(
 const activePlaceCategory = ref<string>("all");
 
 const cityPlaceCategories = computed(() => {
+  // 自訂目的地沒有內建地點庫，不顯示釜山分類
+  if (state.value.customDestination?.trim()) return ["all"];
   const cats = new Set(
     getPlacesByCity(state.value.cityId).map((p) => p.category),
   );
@@ -1276,6 +1293,9 @@ const cityPlaceCategories = computed(() => {
 });
 
 const availablePlaces = computed(() => {
+  // 自訂目的地沒有內建地點庫：只顯示使用者自訂／地圖搜尋的地點，
+  // 絕不把釜山景點混進紐西蘭等自訂行程
+  if (state.value.customDestination?.trim()) return [];
   let cityPlaces = getPlacesByCity(state.value.cityId);
   if (activePlaceCategory.value !== "all") {
     cityPlaces = cityPlaces.filter(
@@ -1338,7 +1358,14 @@ async function searchAndAddCustomPlace() {
       lng?: number;
       displayName?: string;
     }>("/api/geocode", {
-      query: { q: kw, city: state.value.cityId },
+      query: {
+        q: kw,
+        city: state.value.cityId,
+        // 自訂目的地要把名稱傳給 geocode，否則搜尋會被鎖在釜山 viewbox 內
+        ...(state.value.customDestination?.trim()
+          ? { customCity: state.value.customDestination.trim() }
+          : {}),
+      },
     });
 
     if (geo?.found && typeof geo.lat === "number" && typeof geo.lng === "number") {
@@ -1348,9 +1375,10 @@ async function searchAndAddCustomPlace() {
         cityId: state.value.cityId,
         cityName: currentCityLabel.value,
         country:
-          state.value.cityId === "busan" || state.value.cityId === "seoul"
+          resolveDestinationCountry(state.value.cityId, state.value.customDestination) ||
+          (state.value.cityId === "busan" || state.value.cityId === "seoul"
             ? "韓國"
-            : "日本",
+            : "日本"),
         category: "景點",
         lat: geo.lat,
         lng: geo.lng,
@@ -1377,10 +1405,12 @@ async function searchAndAddCustomPlace() {
   }
 }
 
-// 取得目前城市機場，方便於最後一天一鍵補回返程機場
-const cityAirportPlace = computed(() =>
-  getPlacesByCity(state.value.cityId).find((p) => isAirportPlace(p)),
-);
+// 取得目前城市機場，方便於最後一天一鍵補回返程機場；
+// 自訂目的地沒有內建機場，回傳 null，絕不補回釜山金海機場
+const cityAirportPlace = computed(() => {
+  if (state.value.customDestination?.trim()) return undefined;
+  return getPlacesByCity(state.value.cityId).find((p) => isAirportPlace(p));
+});
 
 const isLastDayMissingAirport = computed(() => {
   if (!cityAirportPlace.value) return false;
@@ -1526,9 +1556,24 @@ function handleForkReadonly() {
   router.push(`/planner/fork-${Date.now().toString(36)}?data=${token}`);
 }
 
-// 依目前工作台所選城市，自動帶出適用的交通套票清單（支援全部 6 大城市）
+// 依目前工作台所選城市，自動帶出適用的交通套票清單（支援全部 6 大城市）。
+// 自訂目的地沒有內建套票庫，回傳空陣列，絕不顯示釜山套票。
 const cityRecommendedPasses = computed<ItineraryPassItem[]>(() => {
-  return CITY_PASSES[state.value.cityId] || [];
+  return getRecommendedPassesFor(state.value.cityId, state.value.customDestination);
+});
+
+// 自訂目的地解析結果（時區／機場／國家），供 Step 1 顯示與登機證使用
+const customDestinationInfo = computed(() => {
+  const raw = state.value.customDestination?.trim() || "";
+  if (!raw) return null;
+  const profile = resolveDestinationProfile(raw);
+  const tz = getDestinationTimezoneInfo(
+    state.value.cityId,
+    raw,
+    state.value.startDate ? new Date(`${state.value.startDate}T12:00:00`) : new Date(),
+  );
+  const airport = resolveDestinationAirport(state.value.cityId, raw);
+  return { raw, profile, tz, airport };
 });
 
 // 路段級套票直接標記（唯一資料源：左側移動線、上方摘要條、右側套票卡 100% 同步）
@@ -1828,9 +1873,10 @@ watch(delayStorageKey, () => {
 });
 
 const destinationNow = computed(() => {
-  // 依賴 destNowTick 讓當地時間每 30 秒自動刷新
+  // 依賴 destNowTick 讓當地時間每 30 秒自動刷新；
+  // 自訂目的地（例如紐西蘭）用解析出的 IANA 時區，絕不沿用釜山 UTC+9
   void destNowTick.value;
-  return getDestinationNow(state.value.cityId);
+  return getDestinationNow(state.value.cityId, undefined, state.value.customDestination);
 });
 
 const activeJourneyMinutes = computed(() =>
@@ -2025,7 +2071,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <div class="px-3 pt-2 mt-1 border-t border-[#E6EEF3]">
                   <button
                     type="button"
-                    class="w-full rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white py-2 text-xs font-medium transition-colors"
+                    class="btn btn-brand btn-pill btn-sm w-full text-xs font-medium"
                     @click="createBrandNewTrip"
                   >
                     ＋ 新增一份全新空白行程
@@ -2077,7 +2123,7 @@ function handleSelectHandDrawnStop(index: number) {
 
             <button
               type="button"
-              class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#1E3240] text-xs font-medium px-3.5 py-2 transition-colors"
+              class="btn btn-pill btn-sm text-xs font-medium"
               @click="handleShareReadonly"
             >
               分享與共編
@@ -2186,10 +2232,11 @@ function handleSelectHandDrawnStop(index: number) {
               作者署名（暱稱）
             </label>
             <input
+            aria-label="作者署名（暱稱）"
               v-model="publishAuthor"
               type="text"
               placeholder="例如：熱愛釜山的阿傑"
-              class="w-full border border-[#C9D6DF] bg-white px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+              class="input input-sm w-full text-xs"
             />
           </div>
           <div>
@@ -2197,10 +2244,11 @@ function handleSelectHandDrawnStop(index: number) {
               旅遊風格標籤
             </label>
             <input
+            aria-label="旅遊風格標籤"
               v-model="publishStyle"
               type="text"
               placeholder="例如：親子自駕・購物美食"
-              class="w-full border border-[#C9D6DF] bg-white px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+              class="input input-sm w-full text-xs"
             />
           </div>
         </div>
@@ -2210,10 +2258,11 @@ function handleSelectHandDrawnStop(index: number) {
             一句話推薦心得或亮點（選填）
           </label>
           <input
+            aria-label="一句話推薦心得或亮點（選填）"
             v-model="publishSummary"
             type="text"
             placeholder="例如：帶爸媽實測完全不趕路，下午剛好銜接海景夕陽！"
-            class="w-full border border-[#C9D6DF] bg-white px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+            class="input input-sm w-full text-xs"
           />
         </div>
 
@@ -2241,7 +2290,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             type="button"
             :disabled="!publishConsent || publishing"
-            class="bg-[#1E3240] hover:bg-[#4A6B5D] text-[#F4F7F9] text-xs font-medium px-5 py-2 transition-colors disabled:opacity-40"
+            class="btn btn-brand btn-pill btn-sm text-xs font-medium disabled:opacity-40"
             @click="handlePublishPublic"
           >
             {{ publishing ? '刊登中...' : '確認公開刊登' }}
@@ -2368,8 +2417,22 @@ function handleSelectHandDrawnStop(index: number) {
               :disabled="isReadonly"
               type="text"
               placeholder="例如：泰國曼谷、越南峴港、法國巴黎、冰島、台南..."
-              class="w-full rounded-lg border border-[#C9D6DF] bg-white px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+              class="input input-sm w-full text-xs"
             />
+            <p
+              v-if="customDestinationInfo && customDestinationInfo.profile"
+              class="text-[11px] text-[#385347] leading-relaxed"
+            >
+              已解析：{{ customDestinationInfo.profile.label }} ·
+              {{ customDestinationInfo.tz.label }} ·
+              {{ customDestinationInfo.airport?.name }}（{{ customDestinationInfo.airport?.code }}）
+            </p>
+            <p
+              v-else-if="customDestinationInfo"
+              class="text-[11px] text-[#B84A27] leading-relaxed"
+            >
+              查無「{{ customDestinationInfo.raw }}」的時區與機場，時差與登機證將顯示「待確認」，不會沿用釜山設定；可改填國家或主要城市名（例如「紐西蘭」）。
+            </p>
           </div>
         </div>
 
@@ -2378,10 +2441,11 @@ function handleSelectHandDrawnStop(index: number) {
           <div class="space-y-1.5">
             <label class="block font-medium text-[#1E3240]">出發日期</label>
             <input
+            aria-label="出發日期"
               v-model="state.startDate"
               :disabled="isReadonly"
               type="date"
-              class="w-full rounded-xl border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 font-mono-num text-[#1E3240]"
+              class="input input-sm w-full"
             />
           </div>
 
@@ -2467,7 +2531,7 @@ function handleSelectHandDrawnStop(index: number) {
             <button
               v-if="!state.flight && !isReadonly"
               type="button"
-              class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs font-medium px-4 py-1.5 transition-colors"
+              class="btn btn-brand btn-pill btn-sm text-xs font-medium"
               @click="startEditFlight"
             >
               ＋ 填寫我的班機
@@ -2488,32 +2552,34 @@ function handleSelectHandDrawnStop(index: number) {
             <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">航空公司（留空依班號自動帶出，如 7C 濟州航空）</label>
               <input
+            aria-label="航空公司（留空依班號自動帶出，如 7C 濟州航空）"
                 v-model="state.flight.outboundAirline"
                 type="text"
                 placeholder="例如 濟州航空"
-                class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 text-xs text-[#1E3240]"
+                class="input input-sm w-full text-xs"
               />
             </div>
             <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">去程（班號 / 台灣起飛 → 當地抵達）</label>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 <input
+            aria-label="去程（班號 / 台灣起飛 → 當地抵達）"
                   v-model="state.flight.outboundFlightNo"
                   type="text"
                   placeholder="7C6164"
-                  class="col-span-2 sm:col-span-1 min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-2 font-mono-num text-xs"
+                  class="input input-sm col-span-2 sm:col-span-1 min-w-0 w-full text-xs"
                 />
                 <input
                   v-model="state.flight.outboundDepartTime"
                   type="time"
                   title="台灣起飛"
-                  class="min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                  class="input input-sm min-w-0 w-full text-xs"
                 />
                 <input
                   v-model="state.flight.arrivalTime"
                   type="time"
                   title="當地抵達"
-                  class="min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                  class="input input-sm min-w-0 w-full text-xs"
                 />
               </div>
             </div>
@@ -2523,32 +2589,34 @@ function handleSelectHandDrawnStop(index: number) {
             <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">托運行李額度備註（選填）</label>
               <input
+            aria-label="托運行李額度備註（選填）"
                 v-model="state.flight.baggageNote"
                 type="text"
                 placeholder="例如 去回程各 15kg"
-                class="w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 text-xs text-[#1E3240]"
+                class="input input-sm w-full text-xs"
               />
             </div>
             <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">回程（班號 / 當地起飛 → 台灣抵達）</label>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 <input
+            aria-label="回程（班號 / 當地起飛 → 台灣抵達）"
                   v-model="state.flight.returnFlightNo"
                   type="text"
                   placeholder="7C6163"
-                  class="col-span-2 sm:col-span-1 min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2.5 py-2 font-mono-num text-xs"
+                  class="input input-sm col-span-2 sm:col-span-1 min-w-0 w-full text-xs"
                 />
                 <input
                   v-model="state.flight.departureTime"
                   type="time"
                   title="當地起飛"
-                  class="min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                  class="input input-sm min-w-0 w-full text-xs"
                 />
                 <input
                   v-model="state.flight.returnArrivalTime"
                   type="time"
                   title="台灣抵達"
-                  class="min-w-0 w-full rounded-lg border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-2 font-mono-num text-xs"
+                  class="input input-sm min-w-0 w-full text-xs"
                 />
               </div>
             </div>
@@ -2559,6 +2627,7 @@ function handleSelectHandDrawnStop(index: number) {
           v-if="state.flight"
           :city-id="state.cityId"
           :flight="state.flight"
+          :custom-destination="state.customDestination"
           :start-date="state.startDate"
           :days-count="state.days.length"
           :show-sample-badge="false"
@@ -2569,7 +2638,7 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="flex items-center justify-end gap-3">
         <button
           type="button"
-          class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white px-6 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          class="btn btn-brand btn-pill text-xs sm:text-sm font-medium"
           @click="goToPlannerStep(2)"
         >
           下一步：住宿與租車 →
@@ -2699,10 +2768,11 @@ function handleSelectHandDrawnStop(index: number) {
                   </label>
                 </div>
                 <input
+            aria-label="房型／訂房確認碼備註"
                   v-model="newHotelNote"
                   type="text"
                   placeholder="房型／訂房確認碼備註（選填）"
-                  class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
+                  class="input input-sm w-full text-[11px]"
                 />
                 <PlaceAutocomplete
                   :city-id="state.cityId"
@@ -2748,8 +2818,8 @@ function handleSelectHandDrawnStop(index: number) {
 
           <!-- ③ 依移動模式智慧切換：自駕模式顯示「租車」，大眾運輸模式顯示「機場交通／接送」 -->
           <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
-            <!-- 情境 A：大眾運輸模式且未填租車 → 顯示實用的機場快線／接送 -->
-            <template v-if="state.transportMode === 'transit' && !state.carRental && !showCarEditor">
+            <!-- 情境 A：大眾運輸模式且未填租車 → 顯示實用的機場快線／接送（自訂目的地無內建機場交通，不顯示釜山方案） -->
+            <template v-if="state.transportMode === 'transit' && !state.carRental && !showCarEditor && !isCustomDestination">
               <div class="space-y-1">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
@@ -2821,34 +2891,39 @@ function handleSelectHandDrawnStop(index: number) {
                 <!-- 租車自填表單 -->
                 <div v-if="showCarEditor && state.carRental && !isReadonly" class="space-y-1.5 pt-1">
                   <input
+            aria-label="租車公司 e.g. Toyota / OTS"
                     v-model="state.carRental.company"
                     type="text"
                     placeholder="租車公司 e.g. Toyota / OTS"
-                    class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
+                    class="input input-sm w-full text-[11px]"
                   />
                   <input
                     v-model="state.carRental.pickupLocation"
+                    aria-label="取還車地點"
                     type="text"
                     placeholder="取還車地點"
-                    class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
+                    class="input input-sm w-full text-[11px]"
                   />
                   <div class="grid grid-cols-2 gap-1.5">
                     <input
+            aria-label="取車時間"
                       v-model="state.carRental.pickupTime"
                       type="time"
-                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
+                      class="input input-sm text-[11px]"
                     />
                     <input
                       v-model="state.carRental.returnTime"
+                      aria-label="還車時間"
                       type="time"
-                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
+                      class="input input-sm text-[11px]"
                     />
                   </div>
                   <input
+            aria-label="車型／預約編號（選填）"
                     v-model="state.carRental.note"
                     type="text"
                     placeholder="車型／預約編號（選填）"
-                    class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
+                    class="input input-sm w-full text-[11px]"
                   />
                 </div>
               </div>
@@ -2906,7 +2981,7 @@ function handleSelectHandDrawnStop(index: number) {
         </button>
         <button
           type="button"
-          class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white px-6 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          class="btn btn-brand btn-pill text-xs sm:text-sm font-medium"
           @click="goToPlannerStep(3)"
         >
           下一步：排景點與餐廳 →
@@ -2969,7 +3044,7 @@ function handleSelectHandDrawnStop(index: number) {
             v-model="currentDay.startTime"
             :disabled="isReadonly"
             type="time"
-            class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
+            class="input input-sm"
           />
         </label>
       </div>
@@ -3463,7 +3538,7 @@ function handleSelectHandDrawnStop(index: number) {
                       </span>
                       <span
                         v-if="delayedStops[idx]?.isLocked"
-                        class="rounded-full bg-[#E3ECE6] text-[#385347] px-2 py-0.5 text-[10px]"
+                        class="badge badge-success badge-pill badge-sm"
                       >
                         🔒 固定
                       </span>
@@ -3563,10 +3638,11 @@ function handleSelectHandDrawnStop(index: number) {
                             自訂顯示名稱（可把韓文／英文改中文）
                           </label>
                           <input
+            aria-label="自訂顯示名稱（可把韓文／英文改中文）"
                             :value="currentDay?.stopNameOverrides?.[idx] ?? ''"
                             type="text"
                             :placeholder="place.name"
-                            class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                            class="input input-sm w-full text-xs"
                             @input="updateStopDisplayName(idx, ($event.target as HTMLInputElement).value)"
                           />
                         </div>
@@ -3575,10 +3651,11 @@ function handleSelectHandDrawnStop(index: number) {
                             地點備註（地址、地鐵出口、午休、退稅）
                           </label>
                           <input
+            aria-label="地點備註（地址、地鐵出口、午休、退稅）"
                             :value="currentDay?.stopNotes?.[idx] ?? ''"
                             type="text"
                             placeholder="例如 7號出口步行3分・15:00-17:00午休・可退稅"
-                            class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                            class="input input-sm w-full text-xs"
                             @input="updateStopNote(idx, ($event.target as HTMLInputElement).value)"
                           />
                         </div>
@@ -3607,7 +3684,7 @@ function handleSelectHandDrawnStop(index: number) {
                               max="600"
                               step="1"
                               aria-label="自訂停留分鐘數"
-                              class="w-12 px-1 py-0.5 text-center font-semibold text-[#1E3240] bg-white border-x border-[#C9D6DF] focus:outline-none"
+                              class="input input-sm w-12 text-center font-semibold"
                               @change="setStopStayExact(idx, ($event.target as HTMLInputElement).value)"
                             />
                             <span class="px-1 text-[10px] text-[#7B91A1] bg-white">分</span>
@@ -3760,10 +3837,11 @@ function handleSelectHandDrawnStop(index: number) {
                               購買／電子憑證網址（支援 Klook / KKday / Trip.com / 官網訂單頁）
                             </label>
                             <input
+            aria-label="購買／電子憑證網址（支援 Klook / KKday / Trip.com / 官網訂單頁）"
                               :value="getStopTicket(idx)?.ticketUrl || ''"
                               type="url"
                               placeholder="https://..."
-                              class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                              class="input input-sm w-full text-xs"
                               @input="updateStopTicket(idx, { purchased: true, ticketUrl: ($event.target as HTMLInputElement).value })"
                             />
                           </div>
@@ -3772,10 +3850,11 @@ function handleSelectHandDrawnStop(index: number) {
                               入場／預約時段（選填）
                             </label>
                             <input
+            aria-label="入場／預約時段（選填）"
                               :value="getStopTicket(idx)?.entryTime || ''"
                               type="text"
                               placeholder="例如 16:30 入場"
-                              class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                              class="input input-sm w-full text-xs"
                               @input="updateStopTicket(idx, { purchased: true, entryTime: ($event.target as HTMLInputElement).value })"
                             />
                           </div>
@@ -3784,11 +3863,12 @@ function handleSelectHandDrawnStop(index: number) {
                               已付金額（當地幣別，選填）
                             </label>
                             <input
+            aria-label="已付金額（當地幣別，選填）"
                               :value="getStopTicket(idx)?.priceLocal ?? ''"
                               type="number"
                               min="0"
                               placeholder="例如 3500（匯出 Excel 自動代入）"
-                              class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                              class="input input-sm w-full text-xs"
                               @input="updateStopTicket(idx, { purchased: true, priceLocal: ($event.target as HTMLInputElement).value ? Number(($event.target as HTMLInputElement).value) : undefined })"
                             />
                           </div>
@@ -3797,10 +3877,11 @@ function handleSelectHandDrawnStop(index: number) {
                               訂單備註／兌換方式（選填）
                             </label>
                             <input
+            aria-label="訂單備註／兌換方式（選填）"
                               :value="getStopTicket(idx)?.note || ''"
                               type="text"
                               placeholder="例如 掃 QR 直接入場、需提前 15 分鐘換實體票"
-                              class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                              class="input input-sm w-full text-xs"
                               @input="updateStopTicket(idx, { purchased: true, note: ($event.target as HTMLInputElement).value })"
                             />
                           </div>
@@ -3992,7 +4073,7 @@ function handleSelectHandDrawnStop(index: number) {
                   v-for="pass in cityRecommendedPasses"
                   :key="`pick-${idx}-${pass.id}`"
                   type="button"
-                  class="border border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:bg-[#E3ECE6] text-[#1E3240] text-[11px] px-2.5 py-1 transition-colors"
+                  class="btn btn-pill btn-sm text-[11px]"
                   @click="setSegmentPass(idx, pass.id)"
                 >
                   {{ pass.name.split("（")[0] }}
@@ -4101,10 +4182,11 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
 
           <input
+            aria-label="篩選或輸入任何新地點名稱..."
             v-model="searchQuery"
             type="search"
             placeholder="篩選或輸入任何新地點名稱..."
-            class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+            class="input input-sm w-full text-xs"
           />
 
           <p
@@ -4152,7 +4234,7 @@ function handleSelectHandDrawnStop(index: number) {
               </div>
               <button
                 type="button"
-                class="shrink-0 border border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:bg-[#4A6B5D] hover:text-[#F4F7F9] text-[#1E3240] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                class="btn btn-pill btn-sm shrink-0 text-[11px] font-medium"
                 @click="addPlaceToCurrentDay(place.id)"
               >
                 + 加入
@@ -4221,7 +4303,7 @@ function handleSelectHandDrawnStop(index: number) {
                   :href="getPlannerPassUrl(pass)"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="shrink-0 border border-[#1E3240] bg-white hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] text-[11px] font-medium px-2 py-1 transition-colors"
+                  class="btn btn-pill btn-sm shrink-0 text-[11px] font-medium"
                   @click="
                     trackEvent('click_affiliate', {
                       offer_id: pass.id,
@@ -4237,10 +4319,11 @@ function handleSelectHandDrawnStop(index: number) {
               <!-- 已持有此套票時，提供購買／憑證網址輸入欄 -->
               <div v-if="isPassOwned(pass.id) && !isReadonly" class="pt-0.5">
                 <input
+            aria-label="貼上套票購買／電子憑證網址"
                   :value="getOwnedPassLink(pass.id)"
                   type="url"
                   placeholder="貼上套票購買／電子憑證網址（點右上可直接開啟）"
-                  class="w-full bg-[#F4F7F9] border border-[#C9D6DF] px-2.5 py-1 text-[11px] text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                  class="input input-sm w-full text-[11px]"
                   @input="updateOwnedPassLink(pass.id, ($event.target as HTMLInputElement).value)"
                 />
               </div>
@@ -4364,7 +4447,7 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
           <button
             type="button"
-            class="w-full rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white py-2.5 font-medium transition-colors"
+            class="btn btn-brand btn-pill w-full font-medium"
             @click="showExportModal = true"
           >
             開啟匯出預覽 ↗
@@ -4389,14 +4472,15 @@ function handleSelectHandDrawnStop(index: number) {
               <p class="font-semibold text-[#1E3240]">① 給旅伴看（唯讀出門手冊・自動同步最新版）</p>
               <div class="flex items-center gap-2">
                 <input
+            aria-label="給旅伴看的唯讀連結"
                   :value="tripGuideShareUrl"
                   type="text"
                   readonly
-                  class="flex-1 min-w-0 rounded-lg border border-[#C9D6DF] bg-white px-2.5 py-1.5 font-mono-num text-[11px] text-[#3C5464]"
+                  class="input input-sm flex-1 min-w-0 text-[11px]"
                 />
                 <button
                   type="button"
-                  class="shrink-0 rounded-full bg-[#1E3240] text-white px-3.5 py-1.5 text-[11px] font-medium"
+                  class="btn btn-brand btn-pill btn-sm shrink-0 text-[11px] font-medium"
                   @click="copyCloudLink('trip')"
                 >
                   {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製" }}
@@ -4408,10 +4492,11 @@ function handleSelectHandDrawnStop(index: number) {
               <p class="font-semibold text-[#1E3240]">② 邀請旅伴一起排（免登入共編）</p>
               <div class="flex items-center gap-2">
                 <input
+            aria-label="邀請旅伴共編的連結"
                   :value="collabEditShareUrl"
                   type="text"
                   readonly
-                  class="flex-1 min-w-0 rounded-lg border border-[#C9D6DF] bg-white px-2.5 py-1.5 font-mono-num text-[11px] text-[#3C5464]"
+                  class="input input-sm flex-1 min-w-0 text-[11px]"
                 />
                 <button
                   type="button"
@@ -4509,9 +4594,9 @@ function handleSelectHandDrawnStop(index: number) {
             <template v-else>
               <!-- 連結 ①：出門手冊（給旅伴看／存成手機 PWA） -->
               <div class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/70 p-4 space-y-2">
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="font-semibold text-[#1E3240]">① 出門手冊連結（唯讀・即時同步）</span>
-                  <span class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10px]">
+                  <span class="shrink-0 whitespace-nowrap rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10px]">
                     適合傳 LINE 群組
                   </span>
                 </div>
@@ -4523,11 +4608,11 @@ function handleSelectHandDrawnStop(index: number) {
                     :value="tripGuideShareUrl"
                     type="text"
                     readonly
-                    class="flex-1 min-w-0 rounded-lg border border-[#C9D6DF] bg-white px-2.5 py-1.5 font-mono-num text-[11px] text-[#3C5464]"
+                    class="input input-sm flex-1 min-w-0 text-[11px]"
                   />
                   <button
                     type="button"
-                    class="shrink-0 rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white px-3.5 py-1.5 text-[11px] font-medium transition-colors"
+                    class="btn btn-brand btn-pill btn-sm shrink-0 text-[11px] font-medium"
                     @click="copyCloudLink('trip')"
                   >
                     {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製連結" }}
@@ -4540,9 +4625,9 @@ function handleSelectHandDrawnStop(index: number) {
                 v-if="collabEditShareUrl"
                 class="rounded-xl border border-[#4A6B5D]/35 bg-[#E3ECE6]/35 p-4 space-y-2"
               >
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="font-semibold text-[#1E3240]">② 邀請旅伴一起排（免登入共編）</span>
-                  <span class="rounded-full bg-white border border-[#4A6B5D]/30 text-[#4A6B5D] px-2 py-0.5 text-[10px]">
+                  <span class="shrink-0 whitespace-nowrap rounded-full bg-white border border-[#4A6B5D]/30 text-[#4A6B5D] px-2 py-0.5 text-[10px]">
                     可共同編輯
                   </span>
                 </div>
@@ -4554,7 +4639,7 @@ function handleSelectHandDrawnStop(index: number) {
                     :value="collabEditShareUrl"
                     type="text"
                     readonly
-                    class="flex-1 min-w-0 rounded-lg border border-[#C9D6DF] bg-white px-2.5 py-1.5 font-mono-num text-[11px] text-[#3C5464]"
+                    class="input input-sm flex-1 min-w-0 text-[11px]"
                   />
                   <button
                     type="button"
@@ -4566,13 +4651,13 @@ function handleSelectHandDrawnStop(index: number) {
                 </div>
               </div>
 
-              <div class="flex items-center justify-between pt-1 text-[11px] text-[#7B91A1]">
-                <span>
-                  目前儲存模式：{{ cloudStorageMode === "cloudflare-kv" ? "Cloudflare KV 雲端永久同步" : "即時雲端暫存（綁定 KV 後永久保存）" }}
+              <div class="flex flex-col items-start gap-1.5 pt-1 text-[11px] text-[#7B91A1] sm:flex-row sm:items-center sm:justify-between">
+                <span class="leading-relaxed">
+                  {{ cloudStorageMode === "cloudflare-kv" ? "行程已永久保存在雲端，換手機也能繼續看。" : "行程已先存在雲端，換手機也能繼續看。" }}
                 </span>
                 <button
                   type="button"
-                  class="text-[#4A6B5D] font-medium hover:underline"
+                  class="shrink-0 whitespace-nowrap text-[#4A6B5D] font-medium hover:underline"
                   @click="showShareCollabModal = false; handleOpenTripGuide()"
                 >
                   直接預覽出門手冊 →

@@ -111,7 +111,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         :href="buildGoogleNavUrl(progress.nextStop)"
         target="_blank"
         rel="noopener noreferrer"
-        class="shrink-0 self-start sm:self-center rounded-full bg-[#1E3240] hover:bg-[#2E4A5C] text-[#F4F7F9] text-xs px-4 py-2 transition-colors"
+        class="btn btn-brand btn-pill btn-sm shrink-0 self-start sm:self-center text-xs"
       >
         導航至第一站 ↗
       </a>

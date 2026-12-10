@@ -1,6 +1,84 @@
+/* Master UI 2.3.3 — precompiled route (standalone.css).
+ * Chosen over the source route: TripFly has no Master CSS and its layout is
+ * Tailwind-driven (hundreds of Tailwind utilities). The source route would
+ * require setting up the Master CSS compiler alongside Tailwind and risks
+ * breaking existing utilities; standalone supplies every component without
+ * Master CSS, and Tailwind keeps doing layout. base.css is omitted on
+ * purpose: Tailwind's preflight already provides the equivalent reset. */
+@import '@master/ui/standalone.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* TripFly theme tokens on top of Master UI's Moonstone material.
+ * --color-brand drives .btn-brand (the one hued control per view);
+ * --color-surface-base keeps Master UI surfaces on the site's #F4F7F9. */
+@layer theme {
+  :root {
+    --color-brand: #1e3240;
+    --color-brand-ink: #ffffff;
+    --color-brand-text: #1e3240;
+    --color-surface-base: #f4f7f9;
+    --color-surface-raised: #ffffff;
+    --color-surface-raised-low: #ffffff;
+    --font-family-mono: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'ZevHeiTC-N Web', 'ZevHeiTC-N', 'Noto Sans TC', -apple-system,
+      BlinkMacSystemFont, 'PingFang TC', sans-serif;
+  }
+}
+
+/* Brand-button face, re-asserted UNLAYERED (deliberately outside any @layer).
+ * Root cause of the dark-on-dark header button: Master UI's .btn rules live in
+ * @layer components.ui, but this project's Tailwind preflight is served
+ * UNLAYERED, and unlayered author styles beat layered ones whatever their
+ * specificity. Preflight's `a { color: inherit }` and
+ * `button { color: inherit; background: transparent; background-image: none }`
+ * therefore stripped .btn-brand of its white label (and, on <button>, of its
+ * dark face too). These rules use Master UI's own --tone / --tone-ink tokens
+ * and copy its --control-tone / -hover / -pressed faces verbatim, so the
+ * button keeps the exact Master UI look in every state. Scoped to the same
+ * :is(.btn-brand, .btn-primary.btn-danger) selector Master UI uses, so every
+ * brand button (header, hero, back-to-top) is fixed, not just one instance. */
+.btn:is(.btn-brand, .btn-primary.btn-danger):not(:disabled, [aria-disabled="true"]) {
+  color: var(--tone-ink);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--tone), white 15%), var(--tone) 55%, color-mix(in oklab, var(--tone), black 9%)) var(--tone);
+}
+
+@media (hover: hover) {
+  .btn:is(.btn-brand, .btn-primary.btn-danger):hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--tone), white 21%), color-mix(in oklab, var(--tone), white 5%) 55%, color-mix(in oklab, var(--tone), black 5%)) var(--tone);
+  }
+}
+
+.btn:is(.btn-brand, .btn-primary.btn-danger):active:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+  background: color-mix(in oklab, var(--tone), black 12%);
+}
+
+/* Padding, re-asserted UNLAYERED (same root cause as above).
+ * Tailwind's preflight is served unlayered and sets
+ * `button, input, optgroup, select, textarea { padding: 0 }`, which beats
+ * Master UI's layered .btn / .input padding whatever the specificity.
+ * Measured before the fix on /planner/new (390px): the 分享與共編 button was
+ * 60px wide — exactly its 5-char text width, no breathing room — padding 0,
+ * scrollHeight 38 vs clientHeight 32, so the label stuck out of the pill;
+ * the modal's 複製連結 button (44px) and URL inputs (padding 0, text flush
+ * to the edge) were broken the same way. These rules copy Master UI's own
+ * declarations verbatim (tokens included), so every size (.btn-xs/.btn-sm/
+ * .btn-lg, .input-sm/.input-lg) keeps working. :not(.btn-square) and
+ * :not([type="file"], [type="color"]) keep Master UI's own intentional
+ * padding: 0 / 4px variants intact. */
+.btn:not(.btn-square) {
+  padding: .1875rem var(--btn-padding-x);
+}
+
+.btn.btn-pill:not(.btn-square) {
+  padding-inline: calc(var(--btn-padding-x) + 2px);
+}
+
+.input:not([type="file"], [type="color"]) {
+  padding: var(--input-padding-y) var(--input-padding-x);
+}
 
 @layer base {
   :root {

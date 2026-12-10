@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
               <select
                 id="calc-from"
                 v-model="fromId"
-                class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2.5 text-sm text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                class="select w-full"
               >
                 <option v-for="place in cityPlaces" :key="`from-${place.id}`" :value="place.id">
                   {{ place.name }}
@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
               <select
                 id="calc-to"
                 v-model="toId"
-                class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2.5 text-sm text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
+                class="select w-full"
               >
                 <option v-for="place in cityPlaces" :key="`to-${place.id}`" :value="place.id">
                   {{ place.name }}
@@ -410,7 +410,7 @@ onBeforeUnmount(() => {
                   :href="buildTicketSearchUrl('Klook', pass.name, `guide_${citySlug}`)"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="inline-flex items-center gap-1 rounded-full bg-[#1E3240] text-white px-3.5 py-1.5 text-[11px]"
+                  class="btn btn-brand btn-pill btn-sm inline-flex items-center gap-1 text-[11px]"
                   @click="handlePassClick(`${pass.name}_Klook`)"
                 >
                   Klook ↗
@@ -419,7 +419,7 @@ onBeforeUnmount(() => {
                   :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="inline-flex items-center gap-1 rounded-full border border-[#C9D6DF] bg-white text-[#1E3240] px-3.5 py-1.5 text-[11px]"
+                  class="btn btn-pill btn-sm inline-flex items-center gap-1 text-[11px]"
                   @click="handlePassClick(`${pass.name}_KKday`)"
                 >
                   KKday ↗
@@ -452,7 +452,7 @@ onBeforeUnmount(() => {
                         :href="buildTicketSearchUrl('Klook', pass.name, `guide_${citySlug}`)"
                         target="_blank"
                         rel="noopener noreferrer sponsored"
-                        class="inline-flex rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs font-medium px-3 py-1 transition-colors"
+                        class="btn btn-brand btn-pill btn-sm inline-flex text-xs font-medium"
                         @click="handlePassClick(`${pass.name}_Klook`)"
                       >
                         Klook ↗
@@ -461,7 +461,7 @@ onBeforeUnmount(() => {
                         :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
                         target="_blank"
                         rel="noopener noreferrer sponsored"
-                        class="inline-flex rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#3C5464] hover:text-[#1E3240] text-xs font-medium px-3 py-1 transition-colors"
+                        class="btn btn-pill btn-sm inline-flex text-xs font-medium"
                         @click="handlePassClick(`${pass.name}_KKday`)"
                       >
                         KKday ↗
@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
           </p>
           <NuxtLink
             to="/planner/new"
-            class="block text-center bg-[#1E3240] hover:bg-[#4A6B5D] text-[#F4F7F9] text-xs font-medium py-2.5 transition-colors"
+            class="btn btn-brand btn-pill block text-center text-xs font-medium"
           >
             前往我的行程 →
           </NuxtLink>

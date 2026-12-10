@@ -1,0 +1,297 @@
+// 自訂目的地解析：把「+ 其他國家」自由文字對應到時區、機場與國家，
+// 取代過去一律沿用釜山（UTC+9 / PUS / 韓國）預設值的問題。
+// 解析不到時回傳 null，呼叫端必須顯示「待確認」，絕不能退回釜山。
+import type { CityId } from '~/types/travel'
+import { CITY_PASSES } from '~/data/cityPasses'
+import type { ItineraryPassItem } from '~/types/travel'
+
+export interface DestinationProfile {
+  /** 內建城市 id；自訂目的地為 'custom' */
+  cityId: CityId | 'custom'
+  /** 顯示名稱（中文） */
+  label: string
+  country: string
+  /** IANA 時區，例如 Pacific/Auckland */
+  iana: string
+  /** 主要國際機場 IATA 代碼 */
+  airportCode: string
+  airportName: string
+  /** 比對用別名（小寫、去空白後比對） */
+  aliases: string[]
+}
+
+// 六大內建城市的時區／機場（與 data/places.ts、data/sampleFlights.ts 一致）
+export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = {
+  busan: {
+    cityId: 'busan',
+    label: '釜山',
+    country: '韓國',
+    iana: 'Asia/Seoul',
+    airportCode: 'PUS',
+    airportName: '釜山金海',
+    aliases: ['busan', '釜山', 'pus', '金海']
+  },
+  seoul: {
+    cityId: 'seoul',
+    label: '首爾',
+    country: '韓國',
+    iana: 'Asia/Seoul',
+    airportCode: 'ICN',
+    airportName: '首爾仁川',
+    aliases: ['seoul', '首爾', 'icn', '仁川']
+  },
+  kansai: {
+    cityId: 'kansai',
+    label: '京阪神',
+    country: '日本',
+    iana: 'Asia/Tokyo',
+    airportCode: 'KIX',
+    airportName: '大阪關西',
+    aliases: ['kansai', '京阪神', 'osaka', '大阪', 'kyoto', '京都', 'kix', '關西']
+  },
+  tokyo: {
+    cityId: 'tokyo',
+    label: '東京',
+    country: '日本',
+    iana: 'Asia/Tokyo',
+    airportCode: 'NRT',
+    airportName: '東京成田',
+    aliases: ['tokyo', '東京', 'nrt', '成田']
+  },
+  okinawa: {
+    cityId: 'okinawa',
+    label: '沖繩',
+    country: '日本',
+    iana: 'Asia/Tokyo',
+    airportCode: 'OKA',
+    airportName: '沖繩那霸',
+    aliases: ['okinawa', '沖繩', 'oka', '那霸']
+  },
+  shikoku: {
+    cityId: 'shikoku',
+    label: '四國',
+    country: '日本',
+    iana: 'Asia/Tokyo',
+    airportCode: 'TAK',
+    airportName: '四國高松',
+    aliases: ['shikoku', '四國', 'takamatsu', '高松', 'tak', '松山', 'matsuyama']
+  }
+}
+
+// 常見自訂目的地（時區與機場代碼為公開事實；未列出的地名回傳 null，
+// 由呼叫端顯示「待確認」，不得退回釜山預設）
+export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
+  {
+    cityId: 'custom',
+    label: '紐西蘭',
+    country: '紐西蘭',
+    iana: 'Pacific/Auckland',
+    airportCode: 'AKL',
+    airportName: '奧克蘭機場',
+    aliases: [
+      'newzealand', 'new zealand', '紐西蘭', '纽西兰', 'nz',
+      'auckland', '奧克蘭', '奥克兰',
+      'rotorua', '羅托魯瓦', '罗托鲁瓦',
+      'wellington', '威靈頓',
+      'christchurch', '基督城',
+      'queenstown', '皇后鎮',
+      'hobbiton', '哈比村', 'matamata', '瑪塔瑪塔',
+      'waitomo', '懷托摩',
+      'hamilton', '漢密爾頓'
+    ]
+  },
+  {
+    cityId: 'custom',
+    label: '泰國曼谷',
+    country: '泰國',
+    iana: 'Asia/Bangkok',
+    airportCode: 'BKK',
+    airportName: '曼谷素萬那普',
+    aliases: ['bangkok', '曼谷', '泰國', 'thailand', 'bkk']
+  },
+  {
+    cityId: 'custom',
+    label: '越南峴港',
+    country: '越南',
+    iana: 'Asia/Ho_Chi_Minh',
+    airportCode: 'DAD',
+    airportName: '峴港機場',
+    aliases: ['danang', '峴港', '越南', 'vietnam', 'dad', '胡志明', 'hochiminh']
+  },
+  {
+    cityId: 'custom',
+    label: '法國巴黎',
+    country: '法國',
+    iana: 'Europe/Paris',
+    airportCode: 'CDG',
+    airportName: '巴黎戴高樂',
+    aliases: ['paris', '巴黎', '法國', 'france', 'cdg']
+  },
+  {
+    cityId: 'custom',
+    label: '冰島',
+    country: '冰島',
+    iana: 'Atlantic/Reykjavik',
+    airportCode: 'KEF',
+    airportName: '凱夫拉維克',
+    aliases: ['iceland', '冰島', 'reykjavik', '雷克雅維克', 'kef']
+  },
+  {
+    cityId: 'custom',
+    label: '台灣',
+    country: '台灣',
+    iana: 'Asia/Taipei',
+    airportCode: 'TPE',
+    airportName: '台北桃園',
+    aliases: ['taiwan', '台灣', '台北', 'taipei', 'tpe', '台南', 'tainan', '高雄', 'kaohsiung']
+  }
+]
+
+function normalizeDestinationName(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s・·\-_]+/g, '')
+}
+
+/** 依自由文字解析目的地；解析不到回傳 null（呼叫端顯示「待確認」）。 */
+export function resolveDestinationProfile(
+  raw?: string | null
+): DestinationProfile | null {
+  if (!raw || !raw.trim()) return null
+  const name = normalizeDestinationName(raw)
+  const all = [
+    ...Object.values(BUILTIN_DESTINATION_PROFILES),
+    ...CUSTOM_DESTINATION_PROFILES
+  ]
+  for (const profile of all) {
+    if (normalizeDestinationName(profile.label) === name) return profile
+    if (profile.aliases.some((a) => normalizeDestinationName(a) === name)) {
+      return profile
+    }
+  }
+  // 城市名出現在輸入中（例如「紐西蘭北島」「New Zealand North Island」）
+  for (const profile of CUSTOM_DESTINATION_PROFILES) {
+    if (
+      profile.aliases.some(
+        (a) => a.length >= 2 && name.includes(normalizeDestinationName(a))
+      )
+    ) {
+      return profile
+    }
+  }
+  return null
+}
+
+/** 以 Intl 計算某 IANA 時區在指定日期的 UTC 偏移小時數（含日光節約）。 */
+export function getIanaOffsetHours(iana: string, date: Date = new Date()): number {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: iana,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(date)
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value || 0)
+    const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'))
+    return Math.round((asUtc - date.getTime()) / 3600000)
+  } catch {
+    return 9
+  }
+}
+
+export interface DestinationTimezoneInfo {
+  iana: string | null
+  offsetHours: number | null
+  /** 例如「紐西蘭當地時間 (UTC+13)」；解析不到時為待確認文案 */
+  label: string
+  /** true = 自訂目的地已解析；false = 內建城市；null = 解析不到 */
+  resolved: boolean | null
+  profile: DestinationProfile | null
+}
+
+/**
+ * 取得行程目的地的時區資訊。
+ * - 有自訂目的地且解析得到 → 用該地 IANA 時區（依出发日期算日光節約）。
+ * - 有自訂目的地但解析不到 → 回傳 null 時區，label 為「待確認」，絕不退回釜山 UTC+9。
+ * - 無自訂目的地 → 內建城市時區。
+ */
+export function getDestinationTimezoneInfo(
+  cityId: CityId,
+  customDestination?: string | null,
+  date: Date = new Date()
+): DestinationTimezoneInfo {
+  const custom = (customDestination || '').trim()
+  if (custom) {
+    const profile = resolveDestinationProfile(custom)
+    if (profile) {
+      const offset = getIanaOffsetHours(profile.iana, date)
+      return {
+        iana: profile.iana,
+        offsetHours: offset,
+        label: `${profile.label}當地時間 (UTC${offset >= 0 ? '+' : ''}${offset})`,
+        resolved: true,
+        profile
+      }
+    }
+    return {
+      iana: null,
+      offsetHours: null,
+      label: '目的地時區待確認（請確認目的地名稱）',
+      resolved: null,
+      profile: null
+    }
+  }
+  const builtin = BUILTIN_DESTINATION_PROFILES[cityId]
+  const offset = getIanaOffsetHours(builtin.iana, date)
+  return {
+    iana: builtin.iana,
+    offsetHours: offset,
+    label: `${builtin.country}當地時間 (UTC${offset >= 0 ? '+' : ''}${offset})`,
+    resolved: false,
+    profile: builtin
+  }
+}
+
+/** 目的地機場（自訂已解析 → 該地機場；內建 → 該城市機場；解析不到 → null）。 */
+export function resolveDestinationAirport(
+  cityId: CityId,
+  customDestination?: string | null
+): { code: string; name: string } | null {
+  const custom = (customDestination || '').trim()
+  if (custom) {
+    const profile = resolveDestinationProfile(custom)
+    if (!profile) return null
+    return { code: profile.airportCode, name: profile.airportName }
+  }
+  const builtin = BUILTIN_DESTINATION_PROFILES[cityId]
+  return { code: builtin.airportCode, name: builtin.airportName }
+}
+
+/** 自訂目的地解析出的國家；解析不到或無自訂時回傳 null（由呼叫端決定 fallback）。 */
+export function resolveDestinationCountry(
+  cityId: CityId,
+  customDestination?: string | null
+): string | null {
+  const custom = (customDestination || '').trim()
+  if (custom) {
+    return resolveDestinationProfile(custom)?.country || null
+  }
+  return BUILTIN_DESTINATION_PROFILES[cityId].country
+}
+
+/**
+ * 交通套票：自訂目的地沒有內建套票庫，回傳空陣列（不得顯示釜山套票）；
+ * 內建城市回傳該城市套票。
+ */
+export function getRecommendedPassesFor(
+  cityId: CityId,
+  customDestination?: string | null
+): ItineraryPassItem[] {
+  if ((customDestination || '').trim()) return []
+  return CITY_PASSES[cityId] || []
+}

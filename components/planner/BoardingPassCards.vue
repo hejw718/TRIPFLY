@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { resolveFlightLegs } from '~/data/sampleFlights'
 import { formatTripDayDate } from '~/utils/routeMath'
+import { getDestinationTimezoneInfo, resolveDestinationAirport } from '~/utils/destination'
 import type { CityId, FlightSchedule } from '~/types/travel'
 
 // 日系奶油旅行手帳風格：去程與回程獨立登機證卡片（含航空公司、班號、機場代碼、航廈、起降當地時間、時差與飛行時數）
@@ -10,9 +11,25 @@ const props = defineProps<{
   startDate?: string
   daysCount?: number
   showSampleBadge?: boolean
+  /** 自訂目的地自由文字（例如「紐西蘭」）：有填且解析得到時，登機證改用該地機場，絕不顯示釜山 PUS 示範航班 */
+  customDestination?: string
 }>()
 
-const resolved = computed(() => resolveFlightLegs(props.cityId, props.flight))
+// 自訂目的地機場覆寫：解析不到時為 undefined，沿用內建城市示範航班
+const destinationOverride = computed(() => {
+  const airport = resolveDestinationAirport(props.cityId, props.customDestination)
+  if (!airport || !props.customDestination?.trim()) return undefined
+  const tz = getDestinationTimezoneInfo(
+    props.cityId,
+    props.customDestination,
+    props.startDate ? new Date(`${props.startDate}T12:00:00`) : new Date()
+  )
+  return { code: airport.code, name: airport.name, tzOffset: tz.offsetHours ?? 9 }
+})
+
+const resolved = computed(() =>
+  resolveFlightLegs(props.cityId, props.flight, destinationOverride.value)
+)
 
 const outboundDateLabel = computed(() => {
   if (!props.startDate) return 'DAY 01'

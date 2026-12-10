@@ -326,9 +326,14 @@ export function inferAirlineFromFlightNo(flightNo?: string): string | null {
 }
 
 // 將使用者的 FlightSchedule 與該城市示範航班融合，輸出完整且時差精準的去回程登機證資料
+// destinationOverride：自訂目的地已解析出的機場（例如紐西蘭 AKL）。
+// 未填航班時，絕不拿內建城市的示範航班（例如釜山 CI188 / PUS）充當自訂
+// 目的地的航班，改顯示「待補航班」與正確的抵達機場；使用者只填了落地／
+// 起飛時間而沒填機場代碼時，抵達機場也改用該目的地機場而非示範機場。
 export function resolveFlightLegs(
   cityId: CityId,
-  flight?: FlightSchedule
+  flight?: FlightSchedule,
+  destinationOverride?: { code: string; name: string; tzOffset: number }
 ): { outbound: ResolvedFlightLeg; returnLeg: ResolvedFlightLeg; isSample: boolean } {
   const sample = CITY_SAMPLE_FLIGHTS[cityId] || CITY_SAMPLE_FLIGHTS.tokyo
   const sampleOutMins = calcFlightDurationMinutes(
@@ -346,6 +351,66 @@ export function resolveFlightLegs(
 
   const isSample = !flight
 
+  // 自訂目的地且尚未填航班：不顯示任何示範航班，只顯示正確的抵達機場
+  // 與「待補航班」，時間與航程一律為「—」。
+  if (destinationOverride && isSample) {
+    const placeholder = (
+      direction: 'outbound' | 'return',
+      fromCode: string,
+      fromName: string,
+      toCode: string,
+      toName: string,
+      toTzOffset: number,
+      tzDiffLabel: string
+    ): ResolvedFlightLeg => ({
+      direction,
+      directionLabel: direction === 'outbound' ? '去程 OUTBOUND' : '回程 RETURN',
+      airline: '待補航班',
+      flightNo: '待補班號',
+      fromCode,
+      fromName,
+      fromTerminal: '—',
+      fromTzOffset: direction === 'outbound' ? 8 : toTzOffset,
+      departTime: '—',
+      toCode,
+      toName,
+      toTerminal: '—',
+      toTzOffset: direction === 'outbound' ? toTzOffset : 8,
+      arriveTime: '—',
+      durationMinutes: 0,
+      durationLabel: '—',
+      tzDiffLabel
+    })
+    return {
+      outbound: placeholder(
+        'outbound',
+        'TPE',
+        '台北桃園',
+        destinationOverride.code,
+        destinationOverride.name,
+        destinationOverride.tzOffset,
+        `當地 UTC${destinationOverride.tzOffset >= 0 ? '+' : ''}${destinationOverride.tzOffset}`
+      ),
+      returnLeg: placeholder(
+        'return',
+        destinationOverride.code,
+        destinationOverride.name,
+        'TPE',
+        '台北桃園',
+        destinationOverride.tzOffset,
+        '台灣 UTC+8'
+      ),
+      isSample: false
+    }
+  }
+
+  // 使用者填了航班時間但沒填機場代碼時，抵達／出發機場改用自訂目的地機場
+  const destToCode = destinationOverride?.code
+  const destToName = destinationOverride?.name
+  const destToTzOffset = destinationOverride?.tzOffset
+  // 時差推算一律用目的地的實際 UTC 偏移，而非示範航班的 +9
+  const effectiveToTzOffset = destToTzOffset ?? sample.outbound.toTzOffset
+
   const outArrive = flight?.arrivalTime || sample.outbound.arriveTime
   const outDepart =
     flight?.outboundDepartTime ||
@@ -353,7 +418,7 @@ export function resolveFlightLegs(
       ? inferDepartTimeFromArrival(
           flight.arrivalTime,
           sample.outbound.fromTzOffset,
-          sample.outbound.toTzOffset,
+          effectiveToTzOffset,
           sampleOutMins
         )
       : sample.outbound.departTime)
@@ -362,7 +427,7 @@ export function resolveFlightLegs(
     outDepart,
     sample.outbound.fromTzOffset,
     outArrive,
-    sample.outbound.toTzOffset
+    effectiveToTzOffset
   )
 
   const retDepart = flight?.departureTime || sample.returnLeg.departTime
@@ -371,7 +436,7 @@ export function resolveFlightLegs(
     (flight?.departureTime
       ? inferArrivalTimeFromDepart(
           flight.departureTime,
-          sample.returnLeg.fromTzOffset,
+          effectiveToTzOffset,
           sample.returnLeg.toTzOffset,
           sampleRetMins
         )
@@ -379,7 +444,7 @@ export function resolveFlightLegs(
 
   const retDuration = calcFlightDurationMinutes(
     retDepart,
-    sample.returnLeg.fromTzOffset,
+    effectiveToTzOffset,
     retArrive,
     sample.returnLeg.toTzOffset
   )
@@ -415,14 +480,15 @@ export function resolveFlightLegs(
     fromCode: flight?.outboundFromCode || sample.outbound.fromCode,
     fromName: flight?.outboundFromName || sample.outbound.fromName,
     fromTerminal: flight?.outboundFromTerminal || sample.outbound.fromTerminal,
-    toCode: flight?.outboundToCode || sample.outbound.toCode,
-    toName: flight?.outboundToName || sample.outbound.toName,
+    toCode: flight?.outboundToCode || destToCode || sample.outbound.toCode,
+    toName: flight?.outboundToName || destToName || sample.outbound.toName,
     toTerminal: flight?.outboundToTerminal || sample.outbound.toTerminal,
+    toTzOffset: destToTzOffset ?? sample.outbound.toTzOffset,
     departTime: outDepart,
     arriveTime: outArrive,
     durationMinutes: outDuration,
     durationLabel: formatFlightDuration(outDuration),
-    tzDiffLabel: '當地 +1h 時差',
+    tzDiffLabel: `當地 +${effectiveToTzOffset - 8}h 時差`,
     baggageNote: flight?.baggageNote?.trim() || undefined
   }
 
@@ -430,9 +496,10 @@ export function resolveFlightLegs(
     ...sample.returnLeg,
     airline: resolvedRetAirline,
     flightNo: retFlightNo,
-    fromCode: flight?.returnFromCode || sample.returnLeg.fromCode,
-    fromName: flight?.returnFromName || sample.returnLeg.fromName,
+    fromCode: flight?.returnFromCode || destToCode || sample.returnLeg.fromCode,
+    fromName: flight?.returnFromName || destToName || sample.returnLeg.fromName,
     fromTerminal: flight?.returnFromTerminal || sample.returnLeg.fromTerminal,
+    fromTzOffset: destToTzOffset ?? sample.returnLeg.fromTzOffset,
     toCode: flight?.returnToCode || sample.returnLeg.toCode,
     toName: flight?.returnToName || sample.returnLeg.toName,
     toTerminal: flight?.returnToTerminal || sample.returnLeg.toTerminal,
@@ -440,7 +507,7 @@ export function resolveFlightLegs(
     arriveTime: retArrive,
     durationMinutes: retDuration,
     durationLabel: formatFlightDuration(retDuration),
-    tzDiffLabel: '台灣 -1h 時差',
+    tzDiffLabel: `台灣 ${8 - effectiveToTzOffset}h 時差`,
     baggageNote: flight?.baggageNote?.trim() || undefined
   }
 

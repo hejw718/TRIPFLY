@@ -1,4 +1,6 @@
-import { findKnownTransitSegment } from '~/data/knownTransit'
+import { findKnownTransitSegment, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
+import { getPlaceById } from '~/data/places'
+import { resolveDestinationProfile } from '~/utils/destination'
 import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
 
 // 使用 Haversine 公式計算兩組經緯度的直線距離（公里）
@@ -19,7 +21,29 @@ export function calculateDistanceKm(
   return Number((earthRadiusKm * c).toFixed(2))
 }
 
-// 依據「內建實測快取表 → 修正後長短途公式」估算點對點移動時間（分鐘）
+// 單段移動時間超過此值即視為不可信（通常是地點座標錯誤導致），
+// 顯示為上限估算而非假精確時間，避免把行程時間軸推到半夜。
+export const MAX_ESTIMATED_TRANSIT_MINUTES = 300
+export const MAX_ESTIMATED_CAR_MINUTES = 240
+
+function isValidCoords(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180 &&
+    !(lat === 0 && lng === 0)
+  )
+}
+
+// 自訂／地圖搜尋地點沒有內建 id：若它落在某個內建地點 10 公里內，
+// 就用該內建地點的身分去查實測交通表（例如地圖搜尋到的「道後溫泉茶玻瑠」
+// 對應內建的 shikoku-dogo-onsen），而不是因為 id 對不上就掉回直線估算。
+// 依據「內建實測快取表 → 修正後長短途公式」估算點對點移動時間（分鐘）。
+// 誠實原則：沒有真實數據的長途一律標示為估算；座標異常或距離離譜時
+// 回傳上限估算（isCapped）而非假精確數字，避免時間軸被推到半夜。
 export function estimateTravelMinutes(
   from: Place,
   to: Place,
@@ -29,17 +53,60 @@ export function estimateTravelMinutes(
   minutes: number
   modeLabel: string
   isVerified: boolean
+  /** true = 數字已封頂的上限估算，不可當成準確時刻表使用 */
+  isCapped: boolean
 } {
+  // 座標異常（經緯度互換、0,0、超出範圍，常見於地圖搜尋回傳錯誤座標）：
+  // 不做任何距離推算，直接回傳待確認的上限估算。
+  if (!isValidCoords(from.lat, from.lng) || !isValidCoords(to.lat, to.lng)) {
+    return {
+      distanceKm: 0,
+      minutes: 60,
+      modeLabel: '移動時間待確認（座標異常）',
+      isVerified: false,
+      isCapped: true
+    }
+  }
+
   const straightKm = calculateDistanceKm(from.lat, from.lng, to.lat, to.lng)
 
-  // Layer 1：優先命中六大城市實測時間快取表
-  const known = findKnownTransitSegment(from.id, to.id)
+  // 距離離譜（>500 公里，同一趟行程內不可能）：座標一定有問題，封頂處理。
+  if (straightKm > 500) {
+    return {
+      distanceKm: straightKm,
+      minutes: MAX_ESTIMATED_TRANSIT_MINUTES,
+      modeLabel: '移動時間待確認（距離異常，最多 5 小時估算）',
+      isVerified: false,
+      isCapped: true
+    }
+  }
+
+  // Layer 1：優先命中六大城市實測時間快取表。
+  // 自訂地點沒有內建 id 時，用座標鄰近（10 公里內）的內建地點代查。
+  const resolveKnownId = (place: Place): string => {
+    let bestId = place.id
+    let bestDist = 10
+    for (const entry of KNOWN_TRANSIT_SEGMENTS) {
+      for (const knownId of [entry.a, entry.b]) {
+        const known = getPlaceById(knownId)
+        if (!known) continue
+        const d = calculateDistanceKm(place.lat, place.lng, known.lat, known.lng)
+        if (d <= bestDist) {
+          bestDist = d
+          bestId = knownId
+        }
+      }
+    }
+    return bestId
+  }
+  const known = findKnownTransitSegment(resolveKnownId(from), resolveKnownId(to))
   if (known) {
     return {
       distanceKm: straightKm,
       minutes: mode === 'car' ? known.carMinutes : known.transitMinutes,
       modeLabel: mode === 'car' ? '自駕 / 計程車' : known.transitLine,
-      isVerified: true
+      isVerified: true,
+      isCapped: false
     }
   }
 
@@ -51,29 +118,38 @@ export function estimateTravelMinutes(
       distanceKm: straightKm,
       minutes: Math.max(5, Math.round((roadKm / 4.2) * 60)),
       modeLabel: '步行（估算）',
-      isVerified: false
+      isVerified: false,
+      isCapped: false
     }
   }
 
   if (mode === 'car') {
-    const avgCarSpeed = roadKm >= 20 ? 52 : 34
+    const avgCarSpeed = roadKm >= 80 ? 60 : roadKm >= 20 ? 52 : 34
     const minutes = Math.max(8, Math.round((roadKm / avgCarSpeed) * 60 + 6))
+    const cap = MAX_ESTIMATED_CAR_MINUTES
     return {
       distanceKm: straightKm,
-      minutes,
-      modeLabel: '自駕 / 計程車（估算）',
-      isVerified: false
+      minutes: Math.min(minutes, cap),
+      modeLabel:
+        minutes > cap ? '自駕 / 計程車（估算，最多 4 小時）' : '自駕 / 計程車（估算）',
+      isVerified: false,
+      isCapped: minutes > cap
     }
   }
 
-  // 長距離（>=15km）通常為特急／快速鐵道，改採 48 km/h 估算，避免把機場特快算成 2 小時
-  const avgTransitSpeed = roadKm >= 15 ? 48 : 25
+  // 長距離鐵道：80 公里以上為城際特急／快速（平均約 60 km/h，含停站），
+  // 15–80 公里為市區快速鐵道 48 km/h，短程 25 km/h。
+  // 舊版長途一律用 48 km/h，會把高松→松山這類城際特急高估約 40 分鐘。
+  const avgTransitSpeed = roadKm >= 80 ? 60 : roadKm >= 15 ? 48 : 25
   const minutes = Math.max(12, Math.round((roadKm / avgTransitSpeed) * 60 + 10))
+  const cap = MAX_ESTIMATED_TRANSIT_MINUTES
   return {
     distanceKm: straightKm,
-    minutes,
-    modeLabel: '大眾運輸（估算）',
-    isVerified: false
+    minutes: Math.min(minutes, cap),
+    modeLabel:
+      minutes > cap ? '大眾運輸（估算，最多 5 小時）' : '大眾運輸（估算）',
+    isVerified: false,
+    isCapped: minutes > cap
   }
 }
 
@@ -693,6 +769,8 @@ export function encodePlannerSharePayload(state: PlannerState): string {
   const compact = {
     t: state.title,
     c: state.cityId,
+    // 自訂目的地必須一起編碼，否則分享／複製後會掉回 cityId 的釜山預設
+    cd: state.customDestination?.trim() || undefined,
     sd: state.startDate || undefined,
     m: state.transportMode,
     f: state.flight
@@ -789,10 +867,17 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
     }
     const parsed = JSON.parse(new TextDecoder().decode(bytes))
     if (!parsed || !Array.isArray(parsed.d)) return null
+    // 自訂目的地解析出的國家（例如紐西蘭），解析不到才退回內建城市的國家，
+    // 避免分享連結解開後把紐西蘭的飯店／景點標成韓國或日本。
+    const decodedCountry =
+      resolveDestinationProfile(typeof parsed.cd === 'string' ? parsed.cd : undefined)
+        ?.country ||
+      (parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本')
     return {
       id: fallbackId,
       title: String(parsed.t || '我的自由行行程'),
       cityId: parsed.c || 'busan',
+      customDestination: typeof parsed.cd === 'string' ? parsed.cd : undefined,
       startDate: typeof parsed.sd === 'string' ? parsed.sd : undefined,
       transportMode: parsed.m === 'car' ? 'car' : 'transit',
       flight:
@@ -811,7 +896,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               name: String(parsed.ht.n),
               cityId: parsed.c || 'busan',
               cityName: '',
-              country: parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本',
+              country: decodedCountry,
               category: '住宿區域' as const,
               lat: Number(parsed.ht.la),
               lng: Number(parsed.ht.ln),
@@ -841,7 +926,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
                 name: String(h.p.n),
                 cityId: parsed.c || 'busan',
                 cityName: '',
-                country: parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本',
+                country: decodedCountry,
                 category: '住宿區域' as const,
                 lat: Number(h.p.la),
                 lng: Number(h.p.ln),
@@ -880,7 +965,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               name: String(cp.n),
               cityId: parsed.c || 'busan',
               cityName: '',
-              country: parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本',
+              country: decodedCountry,
               category: cp.ca || ('景點' as const),
               lat: Number(cp.la),
               lng: Number(cp.ln),

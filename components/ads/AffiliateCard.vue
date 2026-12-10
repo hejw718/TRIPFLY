@@ -52,7 +52,7 @@ function handleClick() {
           :href="trackedUrl"
           target="_blank"
           rel="noopener noreferrer sponsored"
-          class="inline-flex items-center gap-1 border border-[#1E3240] bg-white hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] text-xs font-medium px-3 py-1.5 transition-colors"
+          class="btn btn-pill btn-sm inline-flex items-center gap-1 text-xs font-medium"
           @click="handleClick"
         >
           <span>{{ offer.ctaLabel }}</span>

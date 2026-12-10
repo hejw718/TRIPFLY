@@ -525,7 +525,7 @@ const showAdvancedOptions = ref(false)
                 <button
                   type="button"
                   :disabled="generatingTrip"
-                  class="w-full rounded-xl sm:rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs sm:text-[13px] tracking-wide py-3.5 px-4 transition-colors disabled:opacity-60"
+                  class="btn btn-brand btn-pill w-full"
                   @click="handleWizardGenerate"
                 >
                   {{ generatingTrip ? '規劃中...' : '產生行程 →' }}
@@ -544,7 +544,7 @@ const showAdvancedOptions = ref(false)
               <span>{{ showAdvancedOptions ? '− 收合細項設定' : '+ 自訂旅伴、當季玩法、必去口袋、飯店與班機' }}</span>
               <span
                 v-if="selectedWishlist.length > 0 || selectedHotel || hasKnownFlight"
-                class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10px]"
+                class="badge badge-success badge-pill badge-sm"
               >
                 已自訂
               </span>
@@ -625,25 +625,19 @@ const showAdvancedOptions = ref(false)
                 <label
                   v-for="tag in cityAvailableTags"
                   :key="`adv-tag-${tag.id}`"
-                  class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 cursor-pointer transition-colors select-none"
-                  :class="
-                    selectedInterestIds.includes(tag.id)
-                      ? 'border-[#1E3240] bg-[#1E3240] text-white'
-                      : 'border-[#D7E1E8] bg-white text-[#3C5464] hover:border-[#7B91A1]'
-                  "
+                  class="chip"
                 >
                   <input
                     type="checkbox"
                     :checked="selectedInterestIds.includes(tag.id)"
-                    class="sr-only"
+                    class="chip-input"
                     @change="toggleInterestTag(tag.id)"
                   />
                   <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>
-                  <span>{{ tag.label }}</span>
+                  <span class="chip-label">{{ tag.label }}</span>
                   <span
                     v-if="tag.seasonalBadge"
-                    class="rounded-full px-1.5 py-0.5 text-[10px]"
-                    :class="selectedInterestIds.includes(tag.id) ? 'bg-white/15 text-white' : 'bg-[#E3ECE6] text-[#4A6B5D]'"
+                    class="badge badge-success badge-pill badge-sm"
                   >
                     {{ tag.seasonalBadge }}
                   </span>
@@ -672,10 +666,10 @@ const showAdvancedOptions = ref(false)
                   <span
                     v-for="item in selectedWishlist"
                     :key="`adv-wish-${item.place.id}`"
-                    class="inline-flex items-center gap-1 rounded-full bg-white border border-[#C5D8CC] px-2.5 py-0.5 text-[11px] text-[#385347]"
+                    class="chip chip-sm"
                   >
-                    <span>{{ item.place.name.replace(/（.*?）/g, '') }}</span>
-                    <button type="button" class="text-[#7B91A1] hover:text-[#1E3240]" @click="removeWishlistPlace(item.place.id)">×</button>
+                    <span class="chip-label">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
+                    <button type="button" class="chip-remove" :aria-label="`移除${item.place.name}`" @click="removeWishlistPlace(item.place.id)">×</button>
                   </span>
                 </div>
               </div>
@@ -718,13 +712,13 @@ const showAdvancedOptions = ref(false)
                   <input
                     v-model="flightArrivalTime"
                     type="time"
-                    class="w-full rounded-lg border border-[#D7E1E8] bg-white px-2.5 py-1.5 font-mono-num text-xs text-[#1E3240]"
+                    class="input input-sm w-full"
                     aria-label="去程落地時間"
                   />
                   <input
                     v-model="flightDepartureTime"
                     type="time"
-                    class="w-full rounded-lg border border-[#D7E1E8] bg-white px-2.5 py-1.5 font-mono-num text-xs text-[#1E3240]"
+                    class="input input-sm w-full"
                     aria-label="回程起飛時間"
                   />
                 </div>
@@ -796,17 +790,13 @@ const showAdvancedOptions = ref(false)
         </div>
 
         <div class="flex flex-col sm:items-end gap-2">
-          <div class="flex items-center gap-2 text-xs flex-wrap">
+          <div class="segmented segmented-sm" role="radiogroup" aria-label="地區篩選">
             <button
               v-for="tab in (['all', 'community', '韓國', '日本'] as const)"
               :key="tab"
               type="button"
-              class="rounded-full px-4 py-1.5 transition-colors border"
-              :class="
-                activeFilter === tab
-                  ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#7B91A1]'
-              "
+              class="segmented-item"
+              :aria-pressed="activeFilter === tab"
               @click="activeFilter = tab"
             >
               {{
@@ -820,6 +810,7 @@ const showAdvancedOptions = ref(false)
           </div>
           <div class="flex items-center gap-1.5 text-[11px] flex-wrap">
             <span class="text-[#7B91A1] mr-1">天數：</span>
+            <div class="segmented segmented-sm" role="radiogroup" aria-label="天數篩選">
             <button
               v-for="dOpt in ([
                 { id: 'all', label: '不限' },
@@ -830,16 +821,13 @@ const showAdvancedOptions = ref(false)
               ] as const)"
               :key="`day-f-${dOpt.id}`"
               type="button"
-              class="rounded-full px-3 py-1 transition-colors border"
-              :class="
-                activeDaysFilter === dOpt.id
-                  ? 'bg-[#E3ECE6] text-[#385347] border-[#B8D0C1]'
-                  : 'bg-white text-[#7B91A1] border-[#E6EEF3] hover:border-[#7B91A1]'
-              "
+              class="segmented-item"
+              :aria-pressed="activeDaysFilter === dOpt.id"
               @click="activeDaysFilter = dOpt.id"
             >
               {{ dOpt.label }}
             </button>
+            </div>
           </div>
         </div>
       </div>
@@ -848,7 +836,7 @@ const showAdvancedOptions = ref(false)
       <NuxtLink
         v-if="filteredItineraries[0]"
         :to="`/itinerary/${filteredItineraries[0].slug}`"
-        class="group mb-8 grid grid-cols-1 lg:grid-cols-12 rounded-3xl bg-white border border-[#D7E1E8] overflow-hidden hover:border-[#7B91A1] transition-colors"
+        class="card card-interactive group mb-8 grid grid-cols-1 lg:grid-cols-12 rounded-3xl bg-white border border-[#D7E1E8] overflow-hidden hover:border-[#7B91A1] transition-colors"
       >
         <div class="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-[#E6EEF3]">
           <img
@@ -860,7 +848,7 @@ const showAdvancedOptions = ref(false)
         <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div class="space-y-3.5">
             <div class="flex items-center justify-between gap-2 text-[11px]">
-              <span class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-3 py-0.5">
+              <span class="badge badge-success badge-pill">
                 {{ filteredItineraries[0].isCommunity ? `旅人分享 · ${filteredItineraries[0].authorName}` : '精選主打路線' }}
               </span>
               <span class="font-mono-num text-[#5D7485]">
@@ -903,7 +891,7 @@ const showAdvancedOptions = ref(false)
           v-for="(trip, idx) in filteredItineraries.slice(1)"
           :key="trip.slug"
           :to="`/itinerary/${trip.slug}`"
-          class="group rounded-2xl bg-white border border-[#D7E1E8] p-3 flex flex-col justify-between gap-4 hover:border-[#7B91A1] transition-colors"
+          class="card card-interactive group rounded-2xl bg-white border border-[#D7E1E8] p-3 flex flex-col justify-between gap-4 hover:border-[#7B91A1] transition-colors"
         >
           <div class="space-y-3.5">
             <div class="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E6EEF3]">
@@ -926,7 +914,7 @@ const showAdvancedOptions = ref(false)
               </div>
 
               <div v-if="trip.isCommunity" class="flex flex-wrap gap-1.5">
-                <span class="rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2.5 py-0.5 text-[10px]">
+                <span class="badge badge-success badge-pill badge-sm">
                   旅人分享 · {{ trip.authorName || '匿名旅人' }}
                 </span>
               </div>
@@ -975,7 +963,7 @@ const showAdvancedOptions = ref(false)
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
           <!-- 成品 1：手機 PWA 出門手冊 -->
-          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
+          <div class="card rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
             <div class="rounded-xl bg-[#F4F7F9] border border-[#E6EEF3] p-3 space-y-2">
               <div class="flex items-center justify-between text-[10px] text-[#4A6B5D]">
                 <span class="font-semibold">釜山 · 出門手冊</span>
@@ -1002,7 +990,7 @@ const showAdvancedOptions = ref(false)
           </div>
 
           <!-- 成品 2：自動換算台幣 Excel -->
-          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
+          <div class="card rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
             <div class="rounded-xl bg-white border border-[#D7E1E8] overflow-hidden text-[10px] font-mono-num">
               <div class="bg-[#374151] text-white px-2.5 py-1.5 grid grid-cols-12 gap-1">
                 <span class="col-span-3">時間</span>
@@ -1032,15 +1020,15 @@ const showAdvancedOptions = ref(false)
           </div>
 
           <!-- 成品 3：免登入雲端共編 -->
-          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
+          <div class="card rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-3">
             <div class="rounded-xl bg-[#F4F7F9] border border-[#E6EEF3] p-3 space-y-2">
               <div class="rounded-lg bg-white border border-[#D7E1E8] px-2.5 py-2 flex items-center justify-between gap-2">
                 <span class="text-[10.5px] text-[#1E3240] truncate">給旅伴看：/trip/k8x9m2</span>
-                <span class="shrink-0 rounded-full bg-[#1E3240] text-white px-2 py-0.5 text-[9.5px]">複製</span>
+                <span class="shrink-0 badge badge-ink badge-pill badge-sm">複製</span>
               </div>
               <div class="rounded-lg bg-[#E3ECE6]/60 border border-[#4A6B5D]/30 px-2.5 py-2 flex items-center justify-between gap-2">
                 <span class="text-[10.5px] text-[#385347] truncate">一起共編：/planner/k8x9m2</span>
-                <span class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-2 py-0.5 text-[9.5px]">同步中</span>
+                <span class="shrink-0 badge badge-success badge-pill badge-sm">同步中</span>
               </div>
             </div>
             <div>
@@ -1054,7 +1042,7 @@ const showAdvancedOptions = ref(false)
       </div>
 
       <!-- 可信度與計算方式透明說明（清楚交代順路標準、預算口徑與即時微調方式） -->
-      <div class="mt-12 rounded-2xl bg-white border border-[#D7E1E8] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+      <div class="card mt-12 rounded-2xl bg-white border border-[#D7E1E8] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
         <div class="space-y-1.5">
           <p class="font-semibold text-[#1E3240]">怎麼算「不繞路」？</p>
           <p class="text-[#5D7485] leading-relaxed">
@@ -1086,7 +1074,7 @@ const showAdvancedOptions = ref(false)
         </div>
       </div>
       <!-- 可信度與計算方式透明說明（清楚交代順路標準、預算口徑與即時微調方式） -->
-      <div class="mt-12 rounded-2xl bg-white border border-[#D7E1E8] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+      <div class="card mt-12 rounded-2xl bg-white border border-[#D7E1E8] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
         <div class="space-y-1.5">
           <p class="font-semibold text-[#1E3240]">怎麼算「不繞路」？</p>
           <p class="text-[#5D7485] leading-relaxed">
@@ -1126,12 +1114,12 @@ const showAdvancedOptions = ref(false)
           v-for="guide in CITY_GUIDES"
           :key="guide.citySlug"
           :to="`/guides/${guide.citySlug}`"
-          class="group rounded-2xl bg-white border border-[#D7E1E8] p-6 hover:border-[#7B91A1] transition-colors flex flex-col justify-between gap-5"
+          class="card card-interactive group rounded-2xl bg-white border border-[#D7E1E8] p-6 hover:border-[#7B91A1] transition-colors flex flex-col justify-between gap-5"
         >
           <div class="flex items-start justify-between gap-4">
             <div class="space-y-2 min-w-0">
               <div class="flex items-center gap-2 text-[11px] flex-wrap">
-                <span class="rounded-full bg-[#E6EEF3] text-[#3C5464] px-3 py-0.5">
+                <span class="badge badge-pill">
                   {{ guide.country }} · {{ guide.cityName }}
                 </span>
                 <span class="font-mono-num text-[#7B91A1]">

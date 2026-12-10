@@ -191,7 +191,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         <button
           v-if="isPreviewMode"
           type="button"
-          class="rounded-full border border-[#1E3240] bg-[#1E3240] text-[#F4F7F9] px-2.5 py-1 text-[10px] hover:bg-[#2E4A5C] transition-colors"
+          class="btn btn-brand btn-pill btn-sm text-[10px]"
           @click="resetToLiveTime"
         >
           回到當地時間
@@ -380,7 +380,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
           </span>
           <span
             v-if="selectedStop.isLocked"
-            class="rounded-full bg-[#E3ECE6] text-[#385347] px-2 py-0.5 text-[10px]"
+            class="badge badge-success badge-pill badge-sm"
           >
             🔒 固定行程
           </span>

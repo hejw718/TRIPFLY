@@ -65,7 +65,7 @@ onBeforeUnmount(() => {
 
         <NuxtLink
           to="/planner/new"
-          class="inline-flex items-center rounded-full border border-[#1E3240] bg-[#1E3240] hover:bg-[#2E4A5C] text-white text-xs tracking-wider px-4 py-2 transition-colors"
+          class="btn btn-brand btn-pill btn-sm"
         >
           開始排行程
         </NuxtLink>
@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
     <button
       v-show="showBackToTop"
       type="button"
-      class="fixed bottom-16 right-5 md:bottom-8 md:right-8 z-30 h-10 w-10 rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white shadow-md flex items-center justify-center text-sm transition-all print:hidden"
+      class="btn btn-brand btn-pill btn-square fixed bottom-16 right-5 md:bottom-8 md:right-8 z-30 print:hidden"
       aria-label="回到頁面頂部"
       title="回到頂部"
       @click="scrollToTop"

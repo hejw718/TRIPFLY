@@ -58,6 +58,11 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'tokyo-ueno', b: 'tokyo-shinjuku', transitMinutes: 25, transitLine: 'JR 山手線 / 中央線', carMinutes: 25 },
 
   // ==================== 四國 ====================
+  // 高松 ⇄ 松山城際段：依 JR 四國特急時刻表推算（高松→松山約 2.5 小時，
+  // 含松山市區路面電車），非實地量測；琴平→道後同理。
+  { a: 'shikoku-marugamemachi', b: 'shikoku-dogo-onsen', transitMinutes: 155, transitLine: 'JR 特急石鎚／潮風號 → 路面電車', carMinutes: 120 },
+  { a: 'shikoku-ritsurin', b: 'shikoku-dogo-onsen', transitMinutes: 160, transitLine: 'JR 特急石鎚／潮風號 → 路面電車', carMinutes: 125 },
+  { a: 'shikoku-takamatsu-airport', b: 'shikoku-dogo-onsen', transitMinutes: 185, transitLine: '機場巴士 → JR 特急 → 路面電車', carMinutes: 140 },
   { a: 'shikoku-takamatsu-airport', b: 'shikoku-ritsurin', transitMinutes: 35, transitLine: '高松機場利木津巴士', carMinutes: 25 },
   { a: 'shikoku-takamatsu-airport', b: 'shikoku-marugamemachi', transitMinutes: 40, transitLine: '高松機場利木津巴士', carMinutes: 28 },
   { a: 'shikoku-ritsurin', b: 'shikoku-marugamemachi', transitMinutes: 10, transitLine: '琴電琴平線 1 站 / 步行', carMinutes: 8 },
