@@ -5,6 +5,13 @@ export default defineNuxtConfig({
   modules: ['@nuxtjs/tailwindcss'],
   css: ['~/assets/css/main.css'],
 
+  runtimeConfig: {
+    public: {
+      // Google Analytics 4 評估 ID（例如 G-XXXXXXXXXX，可於 Cloudflare Pages 環境變數設定）
+      gaMeasurementId: process.env.NUXT_PUBLIC_GA_MEASUREMENT_ID || ''
+    }
+  },
+
   app: {
     head: {
       htmlAttrs: {
