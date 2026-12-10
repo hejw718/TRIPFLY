@@ -77,8 +77,9 @@ const shareMessage = ref("");
 const draggingIndex = ref<number | null>(null);
 const highlightedStopIndex = ref<number | null>(null);
 
-// 預設收合「機票・住宿・租車與登機證」抽屜與時間軸站點細部控制項，保持主畫面清爽
+// 預設收合「機票・住宿・租車與登機證」抽屜、標頭更多選單與時間軸站點細部控制項，保持主畫面清爽
 const showLogisticsDrawer = ref(false);
+const showMoreActions = ref(false);
 const expandedStopIdx = ref<number | null>(null);
 
 function toggleStopExpand(idx: number) {
@@ -1612,102 +1613,103 @@ function handleSelectHandDrawnStop(index: number) {
       </button>
     </div>
 
-    <!-- 頂部工作台標頭 -->
-    <section class="paper-panel p-6 space-y-5">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div class="flex-1 min-w-0">
-          <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
-          <label
-            for="trip-title"
-            class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#7B91A1]"
-          >
-            MY TRIP · 我的行程（免登入）
-          </label>
-          <input
-            id="trip-title"
-            v-model="state.title"
-            :disabled="isReadonly"
-            type="text"
-            class="mt-1.5 w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
-          />
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-          <div class="inline-flex rounded-full border border-[#C9D6DF] bg-[#F4F7F9] p-0.5 text-xs">
-            <button
-              type="button"
-              class="rounded-full px-3.5 py-1.5 transition-colors"
-              :class="
-                state.transportMode === 'transit'
-                  ? 'bg-[#1E3240] text-white font-medium'
-                  : 'text-[#5D7485]'
-              "
-              :disabled="isReadonly"
-              @click="state.transportMode = 'transit'"
+    <!-- 頂部精簡標頭（標題獨立整行絕不被擠壓，次要動作收進「更多」選單） -->
+    <section class="paper-panel p-5 sm:p-6 space-y-4">
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <label
+              for="trip-title"
+              class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#7B91A1]"
             >
-              大眾運輸
-            </button>
-            <button
-              type="button"
-              class="rounded-full px-3.5 py-1.5 transition-colors"
-              :class="
-                state.transportMode === 'car'
-                  ? 'bg-[#1E3240] text-white font-medium'
-                  : 'text-[#5D7485]'
-              "
-              :disabled="isReadonly"
-              @click="state.transportMode = 'car'"
+              MY TRIP · 我的行程
+            </label>
+            <span class="rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 text-[10.5px] text-[#5D7485]">
+              {{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}
+            </span>
+            <span
+              v-if="cloudSyncStatus === 'synced'"
+              class="font-mono-num text-[11px] text-[#4A6B5D]"
             >
-              自駕 / 計程車
-            </button>
+              ☁ 已同步 v{{ cloudVersion }}
+            </span>
+            <span
+              v-else-if="cloudSyncStatus === 'syncing'"
+              class="font-mono-num text-[11px] text-[#7B91A1]"
+            >
+              ☁ 同步中...
+            </span>
           </div>
 
-          <button
-            type="button"
-            class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium px-4 py-2.5 transition-colors shadow-xs"
-            @click="handleOpenTripGuide"
-          >
-            出門手冊 (PWA) ↗
-          </button>
+          <!-- 精簡核心動作：只留 2 顆主按鈕 ＋ 1 顆「更多」選單 -->
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium px-4 py-2 transition-colors"
+              @click="handleOpenTripGuide"
+            >
+              出門手冊 ↗
+            </button>
 
-          <button
-            type="button"
-            class="rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] text-white text-xs font-medium px-4 py-2.5 transition-colors shadow-xs"
-            @click="showExportModal = true"
-          >
-            匯出 Excel / 手冊
-          </button>
+            <button
+              type="button"
+              class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#1E3240] text-xs font-medium px-3.5 py-2 transition-colors"
+              @click="handleShareReadonly"
+            >
+              分享與共編
+            </button>
 
-          <button
-            type="button"
-            class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#1E3240] text-xs font-medium px-3.5 py-2 transition-colors"
-            @click="handleShareReadonly"
-          >
-            分享與共編
-          </button>
+            <div class="relative">
+              <button
+                type="button"
+                class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] text-xs font-medium px-3 py-2 transition-colors"
+                :aria-expanded="showMoreActions"
+                @click="showMoreActions = !showMoreActions"
+              >
+                更多 ▾
+              </button>
 
-          <span
-            v-if="cloudSyncStatus === 'synced'"
-            class="font-mono-num text-[11px] text-[#4A6B5D]"
-          >
-            ☁ 已同步 v{{ cloudVersion }}
-          </span>
-          <span
-            v-else-if="cloudSyncStatus === 'syncing'"
-            class="font-mono-num text-[11px] text-[#7B91A1]"
-          >
-            ☁ 同步中...
-          </span>
-
-          <button
-            v-if="!isReadonly"
-            type="button"
-            class="rounded-full bg-[#E3ECE6] hover:bg-[#4A6B5D] text-[#385347] hover:text-white text-xs font-medium px-4 py-2 transition-colors"
-            @click="showPublishPanel = !showPublishPanel"
-          >
-            {{ showPublishPanel ? '收合投稿表單' : '公開分享到首頁' }}
-          </button>
+              <div
+                v-if="showMoreActions"
+                class="absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#D7E1E8] shadow-lg py-1.5 z-30 text-xs"
+              >
+                <button
+                  type="button"
+                  class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
+                  @click="showMoreActions = false; showExportModal = true"
+                >
+                  <span>匯出 Excel / 手冊</span>
+                  <span class="text-[#7B91A1]">↗</span>
+                </button>
+                <button
+                  v-if="!isReadonly"
+                  type="button"
+                  class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
+                  @click="state.transportMode = state.transportMode === 'transit' ? 'car' : 'transit'; showMoreActions = false"
+                >
+                  <span>改為{{ state.transportMode === 'transit' ? '自駕 / 計程車' : '大眾運輸' }}</span>
+                </button>
+                <button
+                  v-if="!isReadonly"
+                  type="button"
+                  class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#E3ECE6]/50 border-t border-[#E6EEF3] mt-1 pt-2"
+                  @click="showMoreActions = false; showPublishPanel = !showPublishPanel"
+                >
+                  {{ showPublishPanel ? '收合投稿表單' : '公開投稿到範本行程' }}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
+
+        <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
+        <input
+          id="trip-title"
+          v-model="state.title"
+          :disabled="isReadonly"
+          type="text"
+          class="w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
+        />
       </div>
 
       <!-- 公開分享投稿成功通知 -->
@@ -1863,7 +1865,7 @@ function handleSelectHandDrawnStop(index: number) {
           + 新增一天
         </button>
 
-        <!-- 出發日期與班機時間快捷設定列 -->
+        <!-- 出發日期快捷設定（班機設定已統一收斂於下方抽屜，不重複按鈕） -->
         <div class="ml-auto flex flex-wrap items-center gap-2 text-xs">
           <label class="flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]">
             <span>出發</span>
@@ -1874,44 +1876,6 @@ function handleSelectHandDrawnStop(index: number) {
               class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
             />
           </label>
-          <button
-            v-if="!isReadonly"
-            type="button"
-            class="px-3 py-1.5 border transition-colors"
-            :class="
-              state.flight
-                ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D] font-medium'
-                : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240]'
-            "
-            @click="togglePlannerFlight"
-          >
-            {{ state.flight ? '已啟用班機時間' : '+ 設定已知班機' }}
-          </button>
-
-          <div
-            v-if="state.flight"
-            class="flex items-center gap-2 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px]"
-          >
-            <label class="flex items-center gap-1 text-[#5D7485]">
-              <span>落地</span>
-              <input
-                v-model="state.flight.arrivalTime"
-                :disabled="isReadonly"
-                type="time"
-                class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
-              />
-            </label>
-            <span class="text-[#C9D6DF]">|</span>
-            <label class="flex items-center gap-1 text-[#5D7485]">
-              <span>回程</span>
-              <input
-                v-model="state.flight.departureTime"
-                :disabled="isReadonly"
-                type="time"
-                class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
-              />
-            </label>
-          </div>
         </div>
       </div>
     </section>
