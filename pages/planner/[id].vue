@@ -152,6 +152,58 @@ function handleSelectMapPlace(_place: Place, index: number) {
   }, 1800);
 }
 
+// 自動儲存時間、操作復原堆疊（Ctrl+Z / Cmd+Z）與拖曳即時回饋 Toast
+const lastSavedAt = ref("");
+const undoStack = ref<PlannerState[]>([]);
+const actionToast = ref<{ message: string; canUndo: boolean } | null>(null);
+let actionToastTimer: ReturnType<typeof setTimeout> | null = null;
+
+function formatNowHhmm(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
+function showActionToast(message: string, canUndo = false) {
+  actionToast.value = { message, canUndo };
+  if (actionToastTimer) clearTimeout(actionToastTimer);
+  actionToastTimer = setTimeout(() => {
+    actionToast.value = null;
+  }, 4200);
+}
+
+function pushUndoSnapshot() {
+  if (isReadonly.value) return;
+  try {
+    const cloned = JSON.parse(JSON.stringify(state.value)) as PlannerState;
+    undoStack.value = [...undoStack.value.slice(-24), cloned];
+  } catch {
+    // 忽略序列化錯誤
+  }
+}
+
+function handleUndo() {
+  if (isReadonly.value || undoStack.value.length === 0) return;
+  const previous = undoStack.value[undoStack.value.length - 1];
+  undoStack.value = undoStack.value.slice(0, -1);
+  state.value = previous;
+  if (activeDayIndex.value >= state.value.days.length) {
+    activeDayIndex.value = Math.max(0, state.value.days.length - 1);
+  }
+  showActionToast("已復原上一步操作", undoStack.value.length > 0);
+}
+
+function handleGlobalUndoKeydown(e: KeyboardEvent) {
+  if (isReadonly.value) return;
+  const isUndoKey = (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z";
+  if (!isUndoKey) return;
+  const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return;
+  if (undoStack.value.length > 0) {
+    e.preventDefault();
+    handleUndo();
+  }
+}
+
 // 雲端免登入共編與同步狀態
 const cloudTripId = ref("");
 const cloudEditKey = ref("");
@@ -268,6 +320,7 @@ function applyConflictLatest() {
 }
 
 onMounted(async () => {
+  window.addEventListener("keydown", handleGlobalUndoKeydown);
   const keyFromQuery = typeof route.query.key === "string" ? route.query.key.trim() : "";
   const storedKey =
     plannerId.value !== "new"
@@ -343,6 +396,7 @@ watch(
           `tripfly_planner_v2_${storageId}`,
           JSON.stringify(val),
         );
+        lastSavedAt.value = formatNowHhmm();
       } catch {
         // 忽略容量限制錯誤
       }
@@ -401,6 +455,27 @@ function getClosedDayWarning(place: Place): string | null {
   return null;
 }
 
+// 檢核排到的抵達／離開時間是否與景點營業時間衝突（尚未開門或已打烊）
+function getOpenHoursConflict(place: Place, idx: number): string | null {
+  const stop = delayedStops.value[idx];
+  const rawHours = (place.openHours || "").trim();
+  if (!stop || !rawHours) return null;
+  if (/24\s*小時|全天|全日|outdoor/i.test(rawHours)) return null;
+  const match = rawHours.match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  const openMin = Number(match[1]) * 60 + Number(match[2]);
+  const closeMin = Number(match[3]) * 60 + Number(match[4]);
+  // 跨午夜營業（例如 18:00 - 02:00）不誤報
+  if (closeMin <= openMin) return null;
+  if (stop.actualStartMin < openMin) {
+    return `尚未開門：此處 ${minutesToHhmm(openMin)} 才營業（目前排 ${minutesToHhmm(stop.actualStartMin)} 抵達）`;
+  }
+  if (stop.actualEndMin > closeMin) {
+    return `超過營業時間：此處 ${minutesToHhmm(closeMin)} 打烊（目前排到 ${minutesToHhmm(stop.actualEndMin)}）`;
+  }
+  return null;
+}
+
 // 即時推算當日每一站的預估抵達與離開時間（納入自訂停留時間，拖曳重排即刻重算）
 const currentDayTimeline = computed(() =>
   computeDayTimeline(
@@ -423,6 +498,7 @@ function getStopStayMinutes(index: number): number {
 
 function adjustStopStay(index: number, deltaMinutes: number) {
   if (isReadonly.value || !currentDay.value) return;
+  pushUndoSnapshot();
   if (!currentDay.value.stayOverrides) {
     currentDay.value.stayOverrides = {};
   }
@@ -1119,16 +1195,21 @@ function appendReturnAirport() {
 
 function removePlaceAt(index: number) {
   if (isReadonly.value || !currentDay.value) return;
+  const removedName = currentDayPlaces.value[index]?.name || "景點";
+  pushUndoSnapshot();
   currentDay.value.placeIds.splice(index, 1);
+  showActionToast(`已移除「${removedName}」`, true);
 }
 
 function movePlace(index: number, direction: -1 | 1) {
   if (isReadonly.value || !currentDay.value) return;
   const target = index + direction;
   if (target < 0 || target >= currentDay.value.placeIds.length) return;
+  pushUndoSnapshot();
   const list = currentDay.value.placeIds;
   const [moved] = list.splice(index, 1);
   list.splice(target, 0, moved);
+  showActionToast(`已調整順序 · 順路評分 ${efficiency.value.score} 分`, true);
 }
 
 function onDragStart(index: number) {
@@ -1140,15 +1221,18 @@ function onDrop(targetIndex: number) {
   if (isReadonly.value || draggingIndex.value === null || !currentDay.value)
     return;
   if (draggingIndex.value !== targetIndex) {
+    pushUndoSnapshot();
     const list = currentDay.value.placeIds;
     const [moved] = list.splice(draggingIndex.value, 1);
     list.splice(targetIndex, 0, moved);
+    showActionToast(`已拖曳重排 · 順路評分 ${efficiency.value.score} 分`, true);
   }
   draggingIndex.value = null;
 }
 
 function addDay() {
   if (isReadonly.value) return;
+  pushUndoSnapshot();
   const nextNum = state.value.days.length + 1;
   state.value.days.push({
     dayNumber: nextNum,
@@ -1156,6 +1240,23 @@ function addDay() {
     placeIds: [],
   });
   activeDayIndex.value = state.value.days.length - 1;
+}
+
+function duplicateCurrentDay() {
+  if (isReadonly.value || !currentDay.value) return;
+  pushUndoSnapshot();
+  const src = currentDay.value;
+  const nextNum = state.value.days.length + 1;
+  state.value.days.push({
+    dayNumber: nextNum,
+    title: `第 ${nextNum} 天（複製自 D${src.dayNumber}）`,
+    placeIds: [...src.placeIds],
+    stayOverrides: src.stayOverrides ? { ...src.stayOverrides } : undefined,
+    passIds: src.passIds ? [...src.passIds] : undefined,
+    segmentPasses: src.segmentPasses ? { ...src.segmentPasses } : undefined,
+  });
+  activeDayIndex.value = state.value.days.length - 1;
+  showActionToast(`已複製 D${src.dayNumber} 到 D${nextNum}`, true);
 }
 
 function switchCity(cityId: Place["cityId"]) {
@@ -1491,6 +1592,11 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (destNowTimer) clearInterval(destNowTimer);
+  if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  if (actionToastTimer) clearTimeout(actionToastTimer);
+  if (import.meta.client) {
+    window.removeEventListener("keydown", handleGlobalUndoKeydown);
+  }
 });
 
 watch(delayStorageKey, () => {
@@ -1639,10 +1745,25 @@ function handleSelectHandDrawnStop(index: number) {
             >
               ☁ 同步中...
             </span>
+            <span
+              v-else-if="lastSavedAt"
+              class="font-mono-num text-[11px] text-[#7B91A1]"
+            >
+              ✓ 已自動儲存 {{ lastSavedAt }}
+            </span>
           </div>
 
-          <!-- 精簡核心動作：只留 2 顆主按鈕 ＋ 1 顆「更多」選單 -->
+          <!-- 精簡核心動作：只留復原（有紀錄時）＋ 2 顆主按鈕 ＋ 1 顆「更多」選單 -->
           <div class="flex items-center gap-2">
+            <button
+              v-if="!isReadonly && undoStack.length > 0"
+              type="button"
+              title="復原上一步（Ctrl+Z）"
+              class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] text-xs px-3 py-2 transition-colors"
+              @click="handleUndo"
+            >
+              ↶ 復原
+            </button>
             <button
               type="button"
               class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium px-4 py-2 transition-colors"
@@ -1866,6 +1987,15 @@ function handleSelectHandDrawnStop(index: number) {
           @click="addDay"
         >
           + 新增一天
+        </button>
+
+        <button
+          v-if="!isReadonly && currentDayPlaces.length > 0"
+          type="button"
+          class="px-3 py-1.5 text-xs border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
+          @click="duplicateCurrentDay"
+        >
+          複製今天
         </button>
 
         <!-- 出發日期快捷設定（班機設定已統一收斂於下方抽屜，不重複按鈕） -->
@@ -2923,6 +3053,14 @@ function handleSelectHandDrawnStop(index: number) {
                       </a>
                     </div>
 
+                    <!-- 營業時間衝突提醒（尚未開門或已打烊，即使收合也顯示） -->
+                    <div
+                      v-if="getOpenHoursConflict(place, idx)"
+                      class="mt-2 rounded-lg bg-[#FFF7ED] border border-[#EA580C]/40 px-3 py-1.5 text-[11px] text-[#9A3412]"
+                    >
+                      ⚠ {{ getOpenHoursConflict(place, idx) }}
+                    </div>
+
                     <!-- 時間衝突提醒（即使站點收合也保留顯示，避免錯過提醒） -->
                     <div
                       v-if="delayedStops[idx]?.conflictWithNextMin > 0"
@@ -3631,6 +3769,24 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </aside>
     </div>
+
+    <!-- 操作完成即時回饋 Toast（含一鍵復原） -->
+    <Teleport to="body">
+      <div
+        v-if="actionToast"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#1E3240] text-white px-4 py-2.5 shadow-lg flex items-center gap-3 text-xs"
+      >
+        <span>{{ actionToast.message }}</span>
+        <button
+          v-if="actionToast.canUndo"
+          type="button"
+          class="rounded-full bg-white/15 hover:bg-white/25 px-2.5 py-0.5 font-medium"
+          @click="handleUndo"
+        >
+          復原
+        </button>
+      </div>
+    </Teleport>
 
     <!-- 雜誌風格精美行程表輸出與 PDF 列印預覽視窗 -->
     <TripExportModal
