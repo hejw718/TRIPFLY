@@ -2,18 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 中文字與中英混排專用字型（優先讀取本機或 public/fonts/ZevHeiTC-N-400.woff2） */
-@font-face {
-  font-family: 'ZevHeiTC-N';
-  src:
-    local('ZevHeiTC-N'),
-    local('ZevHeiTC-N Regular'),
-    url('/fonts/ZevHeiTC-N-400.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 @layer base {
   :root {
     --bg-paper: #faf8f5;
@@ -31,11 +19,11 @@
     background-color: var(--bg-paper);
   }
 
-  /* 全站含中文與中英混排預設使用 ZevHeiTC-N 400 */
+  /* 全站含中文與中英混排預設使用 ZevHeiTC-N Web 400 */
   body {
     background-color: var(--bg-paper);
     color: var(--ink-primary);
-    font-family: 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
+    font-family: 'ZevHeiTC-N Web', 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
     font-weight: 400;
     -webkit-font-smoothing: antialiased;
   }
@@ -43,7 +31,7 @@
 
 .font-editorial,
 .font-zh {
-  font-family: 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
+  font-family: 'ZevHeiTC-N Web', 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
   font-weight: 400;
 }
 
@@ -55,7 +43,7 @@
 }
 
 .font-huninn {
-  font-family: 'Huninn', 'ZevHeiTC-N', 'Noto Sans TC', sans-serif;
+  font-family: 'Huninn', 'ZevHeiTC-N Web', 'Noto Sans TC', sans-serif;
 }
 
 /* 日系繪本風輕微晃動與切換彈跳動畫 */
