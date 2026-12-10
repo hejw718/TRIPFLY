@@ -1,28 +1,32 @@
-// 全站聯盟行銷夥伴統一設定檔
-// 上線核准各平台帳號後，只需替換以下對應 ID，全站所有導購連結即會自動帶入分潤追蹤參數
+// 全站合作平台連結統一設定檔
+// 填入真實平台 ID 後即會自動附加對應參數；未填寫時自動輸出乾淨原網址，絕不露出假佔位符
 
 export type AffiliateProvider = 'Trip.com' | 'Klook' | 'KKday' | 'Agoda' | 'Booking'
 
 export const AFFILIATE_CONFIG = {
   tripCom: {
-    allianceId: 'YOUR_TRIP_ALLIANCE_ID',
-    sid: 'YOUR_TRIP_SID'
+    allianceId: '',
+    sid: ''
   },
   klook: {
-    aid: 'YOUR_KLOOK_AID'
+    aid: ''
   },
   kkday: {
-    cid: 'YOUR_KKDAY_CID'
+    cid: ''
   },
   agoda: {
-    cid: 'YOUR_AGODA_CID'
+    cid: ''
   },
   booking: {
-    aid: 'YOUR_BOOKING_AID'
+    aid: ''
   }
 } as const
 
-// 自動將聯盟追蹤參數與來源頁面標記（Sub-ID）附加至目標網址
+function isConfiguredId(value: string): boolean {
+  const trimmed = value.trim()
+  return Boolean(trimmed) && !trimmed.startsWith('YOUR_')
+}
+
 export function buildAffiliateUrl(
   provider: AffiliateProvider,
   baseUrl: string,
@@ -34,25 +38,35 @@ export function buildAffiliateUrl(
 
     switch (provider) {
       case 'Trip.com':
-        url.searchParams.set('Allianceid', AFFILIATE_CONFIG.tripCom.allianceId)
-        url.searchParams.set('SID', AFFILIATE_CONFIG.tripCom.sid)
-        url.searchParams.set('trip_sub1', cleanSub)
+        if (isConfiguredId(AFFILIATE_CONFIG.tripCom.allianceId) && isConfiguredId(AFFILIATE_CONFIG.tripCom.sid)) {
+          url.searchParams.set('Allianceid', AFFILIATE_CONFIG.tripCom.allianceId)
+          url.searchParams.set('SID', AFFILIATE_CONFIG.tripCom.sid)
+          url.searchParams.set('trip_sub1', cleanSub)
+        }
         break
       case 'Klook':
-        url.searchParams.set('aid', AFFILIATE_CONFIG.klook.aid)
-        url.searchParams.set('utm_campaign', cleanSub)
+        if (isConfiguredId(AFFILIATE_CONFIG.klook.aid)) {
+          url.searchParams.set('aid', AFFILIATE_CONFIG.klook.aid)
+          url.searchParams.set('utm_campaign', cleanSub)
+        }
         break
       case 'KKday':
-        url.searchParams.set('cid', AFFILIATE_CONFIG.kkday.cid)
-        url.searchParams.set('ud1', cleanSub)
+        if (isConfiguredId(AFFILIATE_CONFIG.kkday.cid)) {
+          url.searchParams.set('cid', AFFILIATE_CONFIG.kkday.cid)
+          url.searchParams.set('ud1', cleanSub)
+        }
         break
       case 'Agoda':
-        url.searchParams.set('cid', AFFILIATE_CONFIG.agoda.cid)
-        url.searchParams.set('tag', cleanSub)
+        if (isConfiguredId(AFFILIATE_CONFIG.agoda.cid)) {
+          url.searchParams.set('cid', AFFILIATE_CONFIG.agoda.cid)
+          url.searchParams.set('tag', cleanSub)
+        }
         break
       case 'Booking':
-        url.searchParams.set('aid', AFFILIATE_CONFIG.booking.aid)
-        url.searchParams.set('label', cleanSub)
+        if (isConfiguredId(AFFILIATE_CONFIG.booking.aid)) {
+          url.searchParams.set('aid', AFFILIATE_CONFIG.booking.aid)
+          url.searchParams.set('label', cleanSub)
+        }
         break
     }
 

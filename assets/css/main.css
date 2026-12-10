@@ -4,25 +4,26 @@
 
 @layer base {
   :root {
-    --bg-paper: #faf8f5;
-    --bg-surface: #ffffff;
-    --ink-primary: #1c1917;
-    --ink-secondary: #57534e;
-    --ink-muted: #78716c;
-    --line-subtle: #e7e2d9;
-    --accent-forest: #1e4d40;
-    --accent-clay: #b84a27;
+    --bg-cream: #f4f7f9;
+    --bg-paper: #ffffff;
+    --bg-beige: #e6eef3;
+    --line-oat: #d7e1e8;
+    --cream-blue: #e3ece6;
+    --cream-blue-ink: #4a6b5d;
+    --coffee-light: #7b91a1;
+    --coffee-mid: #5d7485;
+    --coffee-deep: #1e3240;
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: var(--bg-paper);
+    background-color: var(--bg-cream);
   }
 
   /* 全站含中文與中英混排預設使用 ZevHeiTC-N Web 400 */
   body {
-    background-color: var(--bg-paper);
-    color: var(--ink-primary);
+    background-color: var(--bg-cream);
+    color: var(--coffee-deep);
     font-family: 'ZevHeiTC-N Web', 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
     font-weight: 400;
     -webkit-font-smoothing: antialiased;
@@ -88,14 +89,15 @@
   }
 }
 
-/* 極簡紙感容器：以細邊框取代浮誇陰影 */
+/* 北歐霧藍清爽卡片容器：純白圓角與細緻冷灰邊框 */
 .paper-panel {
   background-color: #ffffff;
-  border: 1px solid #e7e2d9;
+  border: 1px solid #d7e1e8;
+  border-radius: 1rem;
 }
 
 .paper-rule {
-  border-color: #e7e2d9;
+  border-color: #d7e1e8;
 }
 
 /* 列印與另存 PDF 專屬樣式：隱藏網站導覽列與互動外框，只輸出精美行程手冊並完整保留背景配色 */

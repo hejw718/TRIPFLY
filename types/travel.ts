@@ -130,10 +130,27 @@ export interface CityGuide {
 }
 
 export interface FlightSchedule {
-  outboundFlightNo?: string // 去程航班編號（例如 "BR198"）
-  returnFlightNo?: string // 回程航班編號（例如 "BR197"）
-  arrivalTime: string // 去程落地時間（例如 "13:30"）
-  departureTime: string // 回程起飛時間（例如 "16:00"）
+  outboundFlightNo?: string // 去程航班編號（例如 "BR132"）
+  returnFlightNo?: string // 回程航班編號（例如 "BR131"）
+  arrivalTime: string // 去程當地落地時間（例如 "12:10"，當地時間）
+  departureTime: string // 回程當地起飛時間（例如 "13:20"，當地時間）
+  // 完整登機證細項（選填，未填時依城市自動帶入合理預設與時差）
+  outboundAirline?: string
+  outboundDepartTime?: string // 台灣出發時間（UTC+8）
+  outboundFromCode?: string // 例如 "TPE"
+  outboundFromName?: string // 例如 "台北桃園"
+  outboundFromTerminal?: string // 例如 "T2"
+  outboundToCode?: string // 例如 "KIX"
+  outboundToName?: string // 例如 "大阪關西"
+  outboundToTerminal?: string // 例如 "T1"
+  returnAirline?: string
+  returnArrivalTime?: string // 台灣抵達時間（UTC+8）
+  returnFromCode?: string
+  returnFromName?: string
+  returnFromTerminal?: string
+  returnToCode?: string
+  returnToName?: string
+  returnToTerminal?: string
 }
 
 export interface CarRentalInfo {

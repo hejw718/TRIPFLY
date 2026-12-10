@@ -19,36 +19,29 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen flex flex-col pb-14 md:pb-0">
-    <!-- 現代清爽頂部導覽列 -->
-    <header class="sticky top-0 z-30 border-b border-zinc-200/75 bg-white/90 backdrop-blur-md">
-      <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
-        <NuxtLink to="/" class="flex items-center gap-2.5 group">
-          <img
-            src="/icons/icon-192.png"
-            alt="旅跡 TripFly"
-            class="h-8 w-8 rounded-xl border border-zinc-200 object-cover shadow-xs"
-          />
-          <div class="flex items-baseline gap-2">
-            <span class="text-lg tracking-tight text-zinc-900">
-              旅跡
-            </span>
-            <span class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-zinc-400 group-hover:text-[#E85D4A] transition-colors">
-              TRIPFLY
-            </span>
-          </div>
+    <!-- 北歐霧藍清爽導覽列 -->
+    <header class="sticky top-0 z-30 border-b border-[#D7E1E8]/90 bg-white/92 backdrop-blur-md">
+      <div class="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <NuxtLink to="/" class="flex items-baseline gap-2.5 group">
+          <span class="text-lg tracking-[0.06em] text-[#1E3240]">
+            旅跡
+          </span>
+          <span class="font-mono-num text-[11px] uppercase tracking-[0.2em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors">
+            TRIPFLY
+          </span>
         </NuxtLink>
 
-        <nav class="hidden md:flex items-center gap-1.5" aria-label="主導覽選單">
+        <nav class="hidden md:flex items-center gap-7" aria-label="主導覽選單">
           <NuxtLink
             v-for="item in navItems"
             :key="item.to"
             :to="item.to"
-            class="rounded-full px-3.5 py-1.5 text-[13px] transition-colors"
+            class="text-[13px] tracking-wide transition-colors py-1 border-b"
             :class="
               route.path === item.to ||
               (item.to !== '/' && route.path.startsWith(item.to.split('/').slice(0, 2).join('/')))
-                ? 'bg-zinc-900 text-white'
-                : 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100'
+                ? 'border-[#1E3240] text-[#1E3240]'
+                : 'border-transparent text-[#5D7485] hover:text-[#1E3240]'
             "
           >
             {{ item.label }}
@@ -57,7 +50,7 @@ onMounted(() => {
 
         <NuxtLink
           to="/planner/new"
-          class="inline-flex items-center rounded-full bg-[#E85D4A] hover:bg-[#D64B38] text-white text-xs tracking-wide px-4 py-2 transition-colors shadow-xs"
+          class="inline-flex items-center rounded-full border border-[#1E3240] bg-[#1E3240] hover:bg-[#2E4A5C] text-white text-xs tracking-wider px-4 py-2 transition-colors"
         >
           開始排行程
         </NuxtLink>
@@ -69,36 +62,36 @@ onMounted(() => {
       <slot />
     </main>
 
-    <!-- 編輯部風格頁尾 -->
-    <footer class="mt-20 border-t border-[#E7E2D9] bg-[#F4F0E8]">
-      <div class="max-w-6xl mx-auto px-5 sm:px-8 py-12 grid grid-cols-1 md:grid-cols-12 gap-8 text-sm">
-        <div class="md:col-span-5 space-y-2.5">
+    <!-- 北歐霧藍清爽頁尾 -->
+    <footer class="mt-24 border-t border-[#D7E1E8] bg-white">
+      <div class="max-w-5xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 md:grid-cols-12 gap-8 text-sm">
+        <div class="md:col-span-5 space-y-3">
           <div class="flex items-baseline gap-2">
-            <span class="font-editorial text-lg font-bold text-[#1C1917]">旅跡</span>
-            <span class="font-mono-num text-[11px] tracking-[0.18em] text-[#78716C]">TRIPFLY</span>
+            <span class="text-lg tracking-[0.06em] text-[#1E3240]">旅跡</span>
+            <span class="font-mono-num text-[11px] tracking-[0.2em] text-[#7B91A1]">TRIPFLY</span>
           </div>
-          <p class="text-xs text-[#57534E] leading-relaxed max-w-sm">
-            專為亞洲自由行設計的順路排程與實戰路線索引。無需註冊帳號，從攻略閱讀到拖曳微調一次完成。
+          <p class="text-xs text-[#5D7485] leading-relaxed max-w-sm">
+            專為亞洲自由行設計的順路排程與實戰路線索引。無需註冊帳號，從行前規劃到出發當天一頁搞定。
           </p>
         </div>
 
         <div class="md:col-span-4 space-y-2.5">
-          <p class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#78716C]">
-            公開行程索引
+          <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
+            TRAVEL JOURNALS
           </p>
-          <ul class="space-y-2 text-xs text-[#44403C]">
+          <ul class="space-y-2 text-xs text-[#3C5464]">
             <li>
-              <NuxtLink to="/itinerary/busan-1-day-express" class="hover:text-[#1E4D40] underline-offset-4 hover:underline">
+              <NuxtLink to="/itinerary/busan-1-day-express" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 釜山一日快閃購物與海景路線
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/itinerary/kansai-5-days-classic" class="hover:text-[#1E4D40] underline-offset-4 hover:underline">
+              <NuxtLink to="/itinerary/kansai-5-days-classic" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 京阪神 5 天 4 夜新手經典路線
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/itinerary/shikoku-5-days-family" class="hover:text-[#1E4D40] underline-offset-4 hover:underline">
+              <NuxtLink to="/itinerary/shikoku-5-days-family" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 四國 5 天 4 夜孝親溫泉慢旅
               </NuxtLink>
             </li>
@@ -106,27 +99,27 @@ onMounted(() => {
         </div>
 
         <div class="md:col-span-3 space-y-2.5">
-          <p class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#78716C]">
-            交通指南與工具
+          <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
+            GUIDES &amp; TOOLS
           </p>
-          <ul class="space-y-2 text-xs text-[#44403C]">
+          <ul class="space-y-2 text-xs text-[#3C5464]">
             <li>
-              <NuxtLink to="/guides/busan" class="hover:text-[#1E4D40] underline-offset-4 hover:underline">
+              <NuxtLink to="/guides/busan" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 釜山機場與交通票券比較
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/guides/osaka-kyoto" class="hover:text-[#1E4D40] underline-offset-4 hover:underline">
+              <NuxtLink to="/guides/osaka-kyoto" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 關西機場至大阪／京都交通比較
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/planner/new" class="hover:text-[#1E4D40] underline-offset-4 hover:underline">
-                互動式排程工作台
+              <NuxtLink to="/planner/new" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
+                空白排程工作台
               </NuxtLink>
             </li>
             <li>
-              <a href="/sitemap.xml" class="hover:text-[#1E4D40] underline-offset-4 hover:underline">
+              <a href="/sitemap.xml" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 Sitemap XML
               </a>
             </li>

@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
+import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
+import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
+import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
+import {
+  buildBaseStopsFromTimeline,
+  computeDelayedSchedule,
+  getDestinationNow,
+  loadDelayStateFromStorage,
+  minutesToHhmm,
+  saveDelayStateToStorage,
+} from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
 import { CITY_PASSES } from "~/data/cityPasses";
 import { buildAffiliateUrl } from "~/config/affiliates";
@@ -1256,21 +1267,199 @@ const ownedTicketsSummary = computed(() => {
 
   return items;
 });
+
+// ── 雙模式切換：行前規劃（planning）vs. 出發後旅途模式（ontrip） ──
+const workbenchMode = ref<"planning" | "ontrip">("planning");
+
+// ── 功能①②③ 連動核心：當地即時時間、時間滑桿預覽、延誤順延與固定行程鎖定（存入 localStorage） ──
+const destNowTick = ref(Date.now());
+let destNowTimer: ReturnType<typeof setInterval> | null = null;
+
+const previewTimeMinutes = ref<number | null>(null);
+const lockedStopIndices = ref<number[]>([]);
+const manualStopDelays = ref<Record<number, number>>({});
+
+const delayStorageKey = computed(
+  () => `tripfly_delay_${state.value.id}_d${currentDay.value?.dayNumber || 1}`,
+);
+
+function syncDelayStateFromStorage() {
+  const saved = loadDelayStateFromStorage(delayStorageKey.value);
+  lockedStopIndices.value = saved.lockedIndices;
+  manualStopDelays.value = saved.manualDelays;
+}
+
+function persistDelayState() {
+  saveDelayStateToStorage(delayStorageKey.value, {
+    lockedIndices: lockedStopIndices.value,
+    manualDelays: manualStopDelays.value,
+  });
+}
+
+onMounted(() => {
+  syncDelayStateFromStorage();
+  if (import.meta.client) {
+    destNowTimer = setInterval(() => {
+      destNowTick.value = Date.now();
+    }, 30000);
+  }
+});
+
+onBeforeUnmount(() => {
+  if (destNowTimer) clearInterval(destNowTimer);
+});
+
+watch(delayStorageKey, () => {
+  previewTimeMinutes.value = null;
+  syncDelayStateFromStorage();
+});
+
+const destinationNow = computed(() => {
+  // 依賴 destNowTick 讓當地時間每 30 秒自動刷新
+  void destNowTick.value;
+  return getDestinationNow(state.value.cityId);
+});
+
+const activeJourneyMinutes = computed(() =>
+  previewTimeMinutes.value !== null
+    ? previewTimeMinutes.value
+    : destinationNow.value.minutes,
+);
+
+const delayedStops = computed(() => {
+  const baseStops = buildBaseStopsFromTimeline(
+    currentDayPlaces.value,
+    currentDayTimeline.value,
+    state.value.transportMode,
+  );
+  return computeDelayedSchedule(
+    baseStops,
+    new Set(lockedStopIndices.value),
+    manualStopDelays.value,
+  );
+});
+
+const hasAnyDayDelay = computed(() =>
+  delayedStops.value.some((s) => s.delayAddedMin > 0 || s.manualDelayMin > 0),
+);
+
+function toggleStopLock(index: number) {
+  if (isReadonly.value) return;
+  if (lockedStopIndices.value.includes(index)) {
+    lockedStopIndices.value = lockedStopIndices.value.filter((i) => i !== index);
+  } else {
+    lockedStopIndices.value = [...lockedStopIndices.value, index];
+    // 鎖定後移除該站的手動延誤，維持原訂時間
+    if (manualStopDelays.value[index]) {
+      const next = { ...manualStopDelays.value };
+      delete next[index];
+      manualStopDelays.value = next;
+    }
+  }
+  persistDelayState();
+}
+
+function addStopDelay(index: number, deltaMinutes: number) {
+  if (isReadonly.value) return;
+  if (lockedStopIndices.value.includes(index)) return;
+  const current = manualStopDelays.value[index] || 0;
+  manualStopDelays.value = {
+    ...manualStopDelays.value,
+    [index]: current + deltaMinutes,
+  };
+  persistDelayState();
+}
+
+// 恢復原訂時間：僅清空延誤，保留所有固定行程鎖定設定
+function resetDayDelays() {
+  if (isReadonly.value) return;
+  manualStopDelays.value = {};
+  persistDelayState();
+}
+
+function handleSelectHandDrawnStop(index: number) {
+  highlightedStopIndex.value = index;
+  if (import.meta.client) {
+    const el = document.getElementById(`planner-stop-${index}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+  setTimeout(() => {
+    if (highlightedStopIndex.value === index) {
+      highlightedStopIndex.value = null;
+    }
+  }, 1800);
+}
 </script>
 
 <template>
   <div class="max-w-6xl mx-auto px-5 sm:px-8 py-8 space-y-6">
+    <!-- 雙模式切換條：前期規劃 vs. 旅途模式 -->
+    <div
+      class="rounded-2xl bg-[#FFFFFF] border border-[#D7E1E8] p-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+      role="tablist"
+      aria-label="行程模式切換"
+    >
+      <div class="grid grid-cols-2 sm:inline-flex gap-1.5">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="workbenchMode === 'planning'"
+          class="rounded-xl px-4 py-2 text-xs sm:text-[13px] transition-colors text-center"
+          :class="
+            workbenchMode === 'planning'
+              ? 'bg-[#1E3240] text-[#F4F7F9]'
+              : 'text-[#5D7485] hover:bg-[#F4F7F9]'
+          "
+          @click="workbenchMode = 'planning'"
+        >
+          行前規劃
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="workbenchMode === 'ontrip'"
+          class="rounded-xl px-4 py-2 text-xs sm:text-[13px] transition-colors text-center"
+          :class="
+            workbenchMode === 'ontrip'
+              ? 'bg-[#1E3240] text-[#F4F7F9]'
+              : 'text-[#5D7485] hover:bg-[#F4F7F9]'
+          "
+          @click="workbenchMode = 'ontrip'"
+        >
+          旅途模式
+        </button>
+      </div>
+      <p class="px-2.5 pb-1 sm:pb-0 text-[11px] text-[#7B91A1]">
+        {{
+          workbenchMode === "planning"
+            ? "行前規劃：排景點順序、找餐廳、算順路、填機酒與票券、匯出 Excel／手冊"
+            : "旅途模式：最晚出發倒數、手繪即時地圖、一鍵延誤順延、固定鎖定與開啟票券"
+        }}
+      </p>
+    </div>
+
+    <!-- 功能③：旅途模式最上方顯示「行程進度與最晚出發倒數」卡片 -->
+    <TripProgressCard
+      v-if="workbenchMode === 'ontrip'"
+      :stops="delayedStops"
+      :active-minutes="activeJourneyMinutes"
+      :is-preview-mode="previewTimeMinutes !== null"
+      :tz-label="destinationNow.tzLabel"
+    />
+
     <!-- 唯讀分享模式提示條 -->
     <div
       v-if="isReadonly"
-      class="bg-[#F4F8F6] border border-[#1E4D40]/30 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      class="bg-[#E3ECE6] border border-[#4A6B5D]/30 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
-      <p class="text-xs sm:text-sm text-[#1E4D40] font-medium">
+      <p class="text-xs sm:text-sm text-[#4A6B5D] font-medium">
         這是旅伴分享給你的行程表（目前僅供瀏覽）。想調整順序或加景點，點旁邊就能存一份自己改。
       </p>
       <button
         type="button"
-        class="shrink-0 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium px-4 py-2 transition-colors"
+        class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium px-4 py-2 transition-colors"
         @click="handleForkReadonly"
       >
         複製一份自己改
@@ -1283,7 +1472,7 @@ const ownedTicketsSummary = computed(() => {
         <div class="flex-1 min-w-0">
           <label
             for="trip-title"
-            class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#78716C]"
+            class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#7B91A1]"
           >
             ROUTE WORKBENCH · NO LOGIN REQUIRED
           </label>
@@ -1292,19 +1481,19 @@ const ownedTicketsSummary = computed(() => {
             v-model="state.title"
             :disabled="isReadonly"
             type="text"
-            class="mt-1.5 w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1C1917] bg-transparent border-b border-transparent hover:border-[#D6D0C4] focus:border-[#1E4D40] focus:outline-none pb-1 disabled:opacity-90"
+            class="mt-1.5 w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
           />
         </div>
 
         <div class="flex flex-wrap items-center gap-3 shrink-0">
-          <div class="inline-flex border border-[#D6D0C4] bg-[#FAF8F5] text-xs">
+          <div class="inline-flex border border-[#C9D6DF] bg-[#F4F7F9] text-xs">
             <button
               type="button"
               class="px-3.5 py-2 transition-colors"
               :class="
                 state.transportMode === 'transit'
-                  ? 'bg-[#1C1917] text-[#FAF8F5] font-medium'
-                  : 'text-[#57534E]'
+                  ? 'bg-[#1E3240] text-[#F4F7F9] font-medium'
+                  : 'text-[#5D7485]'
               "
               :disabled="isReadonly"
               @click="state.transportMode = 'transit'"
@@ -1316,8 +1505,8 @@ const ownedTicketsSummary = computed(() => {
               class="px-3.5 py-2 transition-colors"
               :class="
                 state.transportMode === 'car'
-                  ? 'bg-[#1C1917] text-[#FAF8F5] font-medium'
-                  : 'text-[#57534E]'
+                  ? 'bg-[#1E3240] text-[#F4F7F9] font-medium'
+                  : 'text-[#5D7485]'
               "
               :disabled="isReadonly"
               @click="state.transportMode = 'car'"
@@ -1328,7 +1517,7 @@ const ownedTicketsSummary = computed(() => {
 
           <button
             type="button"
-            class="border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] text-xs font-medium px-3.5 py-2.5 transition-colors"
+            class="border border-[#1E3240] bg-white hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] text-xs font-medium px-3.5 py-2.5 transition-colors"
             @click="showExportModal = true"
           >
             輸出漂亮行程表
@@ -1336,7 +1525,7 @@ const ownedTicketsSummary = computed(() => {
 
           <button
             type="button"
-            class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] hover:text-[#1C1917] text-xs font-medium px-3.5 py-2.5 transition-colors"
+            class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] text-xs font-medium px-3.5 py-2.5 transition-colors"
             @click="handleShareReadonly"
           >
             分享給旅伴
@@ -1345,7 +1534,7 @@ const ownedTicketsSummary = computed(() => {
           <button
             v-if="!isReadonly"
             type="button"
-            class="bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium px-4 py-2.5 transition-colors"
+            class="bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium px-4 py-2.5 transition-colors"
             @click="showPublishPanel = !showPublishPanel"
           >
             {{ showPublishPanel ? '收合投稿表單' : '公開分享到首頁行程誌' }}
@@ -1356,21 +1545,21 @@ const ownedTicketsSummary = computed(() => {
       <!-- 公開分享投稿成功通知 -->
       <div
         v-if="publishedSlug"
-        class="bg-[#F4F8F6] border border-[#1E4D40]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+        class="bg-[#E3ECE6] border border-[#4A6B5D]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
       >
-        <span class="text-[#1E4D40] font-medium">
+        <span class="text-[#4A6B5D] font-medium">
           已公開刊登至首頁「實戰公開行程誌」，其他旅人現在可以瀏覽並複製你的路線！
         </span>
         <div class="flex items-center gap-3 shrink-0">
           <NuxtLink
             :to="`/itinerary/${publishedSlug}`"
-            class="font-semibold text-[#1C1917] underline underline-offset-4 hover:text-[#1E4D40]"
+            class="font-semibold text-[#1E3240] underline underline-offset-4 hover:text-[#4A6B5D]"
           >
             查看公開頁面 →
           </NuxtLink>
           <NuxtLink
             to="/"
-            class="text-[#57534E] underline underline-offset-4 hover:text-[#1C1917]"
+            class="text-[#5D7485] underline underline-offset-4 hover:text-[#1E3240]"
           >
             回首頁看列表
           </NuxtLink>
@@ -1380,62 +1569,62 @@ const ownedTicketsSummary = computed(() => {
       <!-- 作者自願公開分享表單 -->
       <div
         v-if="showPublishPanel && !isReadonly"
-        class="border border-[#E7E2D9] border-l-[3px] border-l-[#1E4D40] bg-[#FAF8F5] p-5 space-y-4"
+        class="border border-[#D7E1E8] border-l-[3px] border-l-[#4A6B5D] bg-[#F4F7F9] p-5 space-y-4"
       >
         <div class="flex items-baseline justify-between gap-2">
           <div>
-            <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#1E4D40] font-semibold">
+            <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
               COMMUNITY CONTRIBUTION
             </p>
-            <h2 class="font-editorial text-base font-bold text-[#1C1917] mt-0.5">
+            <h2 class="font-editorial text-base font-bold text-[#1E3240] mt-0.5">
               公開分享這份行程到首頁行程誌
             </h2>
           </div>
-          <span class="text-[11px] text-[#78716C]">免註冊・即刻生成專屬攻略頁</span>
+          <span class="text-[11px] text-[#7B91A1]">免註冊・即刻生成專屬攻略頁</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
-            <label class="block font-mono-num text-[10px] text-[#78716C] mb-1">
+            <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
               作者署名（暱稱）
             </label>
             <input
               v-model="publishAuthor"
               type="text"
               placeholder="例如：熱愛釜山的阿傑"
-              class="w-full border border-[#D6D0C4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+              class="w-full border border-[#C9D6DF] bg-white px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
             />
           </div>
           <div>
-            <label class="block font-mono-num text-[10px] text-[#78716C] mb-1">
+            <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
               旅遊風格標籤
             </label>
             <input
               v-model="publishStyle"
               type="text"
               placeholder="例如：親子自駕・購物美食"
-              class="w-full border border-[#D6D0C4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+              class="w-full border border-[#C9D6DF] bg-white px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
             />
           </div>
         </div>
 
         <div class="text-xs">
-          <label class="block font-mono-num text-[10px] text-[#78716C] mb-1">
+          <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
             一句話推薦心得或亮點（選填）
           </label>
           <input
             v-model="publishSummary"
             type="text"
             placeholder="例如：帶爸媽實測完全不趕路，下午剛好銜接海景夕陽！"
-            class="w-full border border-[#D6D0C4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+            class="w-full border border-[#C9D6DF] bg-white px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
           />
         </div>
 
-        <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#44403C]">
+        <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#3C5464]">
           <input
             v-model="publishConsent"
             type="checkbox"
-            class="mt-0.5 accent-[#1E4D40] h-4 w-4 shrink-0"
+            class="mt-0.5 accent-[#4A6B5D] h-4 w-4 shrink-0"
           />
           <span>我願意公開分享這份行程，並同意刊登於首頁「實戰公開行程誌」供其他旅人瀏覽與一鍵複製修改。</span>
         </label>
@@ -1447,7 +1636,7 @@ const ownedTicketsSummary = computed(() => {
         <div class="flex items-center justify-end gap-2">
           <button
             type="button"
-            class="border border-[#D6D0C4] bg-white px-3.5 py-2 text-xs text-[#57534E] hover:border-[#1C1917]"
+            class="border border-[#C9D6DF] bg-white px-3.5 py-2 text-xs text-[#5D7485] hover:border-[#1E3240]"
             @click="showPublishPanel = false"
           >
             取消
@@ -1455,7 +1644,7 @@ const ownedTicketsSummary = computed(() => {
           <button
             type="button"
             :disabled="!publishConsent || publishing"
-            class="bg-[#1C1917] hover:bg-[#1E4D40] text-[#FAF8F5] text-xs font-medium px-5 py-2 transition-colors disabled:opacity-40"
+            class="bg-[#1E3240] hover:bg-[#4A6B5D] text-[#F4F7F9] text-xs font-medium px-5 py-2 transition-colors disabled:opacity-40"
             @click="handlePublishPublic"
           >
             {{ publishing ? '刊登中...' : '確認公開刊登' }}
@@ -1465,14 +1654,14 @@ const ownedTicketsSummary = computed(() => {
 
       <p
         v-if="shareMessage"
-        class="text-xs text-[#1E4D40] bg-[#F4F8F6] border border-[#1E4D40]/25 px-3.5 py-2"
+        class="text-xs text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-3.5 py-2"
       >
         {{ shareMessage }}
       </p>
 
       <!-- 天數頁籤 -->
       <div
-        class="flex flex-wrap items-center gap-2 pt-4 border-t border-[#E7E2D9]"
+        class="flex flex-wrap items-center gap-2 pt-4 border-t border-[#D7E1E8]"
       >
         <button
           v-for="(day, idx) in state.days"
@@ -1481,8 +1670,8 @@ const ownedTicketsSummary = computed(() => {
           class="font-mono-num px-3.5 py-1.5 text-xs border transition-colors"
           :class="
             activeDayIndex === idx
-              ? 'bg-[#1C1917] text-[#FAF8F5] border-[#1C1917]'
-              : 'bg-white text-[#57534E] border-[#E7E2D9] hover:border-[#1C1917]'
+              ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
+              : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
           "
           @click="activeDayIndex = idx"
         >
@@ -1492,7 +1681,7 @@ const ownedTicketsSummary = computed(() => {
           </span>
           <span class="ml-1">({{ day.placeIds.length }}<span
             v-if="getDayPassCount(day) > 0"
-            class="ml-1 text-[#1E4D40]"
+            class="ml-1 text-[#4A6B5D]"
             :class="activeDayIndex === idx ? '!text-[#A7F3D0]' : ''"
           >· {{ getDayPassCount(day) }}券</span>)</span>
         </button>
@@ -1500,7 +1689,7 @@ const ownedTicketsSummary = computed(() => {
         <button
           v-if="!isReadonly"
           type="button"
-          class="px-3 py-1.5 text-xs border border-dashed border-[#C5BEB2] text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] transition-colors"
+          class="px-3 py-1.5 text-xs border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
           @click="addDay"
         >
           + 新增一天
@@ -1508,13 +1697,13 @@ const ownedTicketsSummary = computed(() => {
 
         <!-- 出發日期與班機時間快捷設定列 -->
         <div class="ml-auto flex flex-wrap items-center gap-2 text-xs">
-          <label class="flex items-center gap-1.5 bg-[#FAF8F5] border border-[#E7E2D9] px-2.5 py-1 font-mono-num text-[11px] text-[#57534E]">
+          <label class="flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]">
             <span>出發</span>
             <input
               v-model="state.startDate"
               :disabled="isReadonly"
               type="date"
-              class="bg-white border border-[#D6D0C4] px-1.5 py-0.5 text-[#1C1917]"
+              class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
             />
           </label>
           <button
@@ -1523,8 +1712,8 @@ const ownedTicketsSummary = computed(() => {
             class="px-3 py-1.5 border transition-colors"
             :class="
               state.flight
-                ? 'border-[#1E4D40] bg-[#F4F8F6] text-[#1E4D40] font-medium'
-                : 'border-[#E7E2D9] bg-white text-[#57534E] hover:border-[#1C1917]'
+                ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D] font-medium'
+                : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240]'
             "
             @click="togglePlannerFlight"
           >
@@ -1533,25 +1722,25 @@ const ownedTicketsSummary = computed(() => {
 
           <div
             v-if="state.flight"
-            class="flex items-center gap-2 bg-[#FAF8F5] border border-[#E7E2D9] px-2.5 py-1 font-mono-num text-[11px]"
+            class="flex items-center gap-2 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px]"
           >
-            <label class="flex items-center gap-1 text-[#57534E]">
+            <label class="flex items-center gap-1 text-[#5D7485]">
               <span>落地</span>
               <input
                 v-model="state.flight.arrivalTime"
                 :disabled="isReadonly"
                 type="time"
-                class="bg-white border border-[#D6D0C4] px-1.5 py-0.5 text-[#1C1917]"
+                class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
               />
             </label>
-            <span class="text-[#D6D0C4]">|</span>
-            <label class="flex items-center gap-1 text-[#57534E]">
+            <span class="text-[#C9D6DF]">|</span>
+            <label class="flex items-center gap-1 text-[#5D7485]">
               <span>回程</span>
               <input
                 v-model="state.flight.departureTime"
                 :disabled="isReadonly"
                 type="time"
-                class="bg-white border border-[#D6D0C4] px-1.5 py-0.5 text-[#1C1917]"
+                class="bg-white border border-[#C9D6DF] px-1.5 py-0.5 text-[#1E3240]"
               />
             </label>
           </div>
@@ -1559,36 +1748,58 @@ const ownedTicketsSummary = computed(() => {
       </div>
     </section>
 
+    <!-- 去程與回程登機證卡片（已填班機時顯示個人登機證；未填時也提供該城市合理時差示範參考） -->
+    <section class="space-y-2.5" aria-label="去程與回程登機證">
+      <div class="flex items-baseline justify-between gap-2">
+        <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#7B91A1]">
+          BOARDING PASS · {{ state.flight ? "MY FLIGHT" : "SAMPLE FLIGHT" }}
+        </p>
+        <span class="font-mono-num text-[11px] text-[#4A6B5D]">
+          台灣 UTC+8 ⇄ 當地 UTC+9（飛行時數已計入時差）
+        </span>
+      </div>
+      <BoardingPassCards
+        :city-id="state.cityId"
+        :flight="state.flight"
+        :start-date="state.startDate"
+        :days-count="state.days.length"
+        :show-sample-badge="true"
+      />
+    </section>
+
     <!-- 雙欄工作區 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <!-- 左側：每日行程排序列表 -->
       <section class="lg:col-span-7 space-y-4">
-        <!-- 行前三大項目（機票 · 住宿 · 租車）：未訂提供快速查詢，已訂可自由填寫個人資訊 -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <!-- 行前三大項目（機票 · 住宿 · 租車）：僅行前規劃模式顯示 -->
+        <div
+          v-if="workbenchMode === 'planning'"
+          class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"
+        >
           <!-- ① 機票 -->
           <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#78716C] font-semibold">
+                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
                   FLIGHT · 機票
                 </span>
                 <span
                   v-if="state.flight"
-                  class="font-mono-num text-[10px] text-[#1E4D40] font-semibold"
+                  class="font-mono-num text-[10px] text-[#4A6B5D] font-semibold"
                 >
                   已填寫
                 </span>
               </div>
 
-              <div v-if="state.flight && !showFlightEditor" class="space-y-0.5 text-[#1C1917]">
+              <div v-if="state.flight && !showFlightEditor" class="space-y-0.5 text-[#1E3240]">
                 <p class="font-mono-num font-semibold">
                   去 {{ state.flight.outboundFlightNo || "已定" }} · {{ state.flight.arrivalTime }} 落地
                 </p>
-                <p class="font-mono-num text-[#57534E]">
+                <p class="font-mono-num text-[#5D7485]">
                   回 {{ state.flight.returnFlightNo || "已定" }} · {{ state.flight.departureTime }} 起飛
                 </p>
               </div>
-              <p v-else-if="!state.flight" class="text-[11px] text-[#78716C] leading-snug">
+              <p v-else-if="!state.flight" class="text-[11px] text-[#7B91A1] leading-snug">
                 尚未填寫班機，填入後自動檢核首尾日報到緩衝。
               </p>
 
@@ -1599,12 +1810,12 @@ const ownedTicketsSummary = computed(() => {
                     v-model="state.flight.outboundFlightNo"
                     type="text"
                     placeholder="去程班號 e.g. BR198"
-                    class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                    class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
                   />
                   <input
                     v-model="state.flight.arrivalTime"
                     type="time"
-                    class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                    class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
                   />
                 </div>
                 <div class="grid grid-cols-2 gap-1.5">
@@ -1612,24 +1823,24 @@ const ownedTicketsSummary = computed(() => {
                     v-model="state.flight.returnFlightNo"
                     type="text"
                     placeholder="回程班號 e.g. BR197"
-                    class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                    class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
                   />
                   <input
                     v-model="state.flight.departureTime"
                     type="time"
-                    class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                    class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
                   />
                 </div>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0ECE4]">
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E6EEF3]">
               <template v-if="!state.flight">
                 <a
                   :href="cityFlightAffiliateUrl"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
                   @click="trackEvent('click_affiliate', { offer_id: `flight_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                 >
                   查詢便宜機票 ↗
@@ -1637,7 +1848,7 @@ const ownedTicketsSummary = computed(() => {
                 <button
                   v-if="!isReadonly"
                   type="button"
-                  class="border border-[#D6D0C4] bg-[#FAF8F5] hover:border-[#1C1917] text-[#1C1917] text-[11px] px-2.5 py-1"
+                  class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] text-[11px] px-2.5 py-1"
                   @click="startEditFlight"
                 >
                   ＋ 填寫班機
@@ -1646,14 +1857,14 @@ const ownedTicketsSummary = computed(() => {
               <template v-else-if="!isReadonly">
                 <button
                   type="button"
-                  class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] text-[11px] px-2.5 py-1"
+                  class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] text-[11px] px-2.5 py-1"
                   @click="showFlightEditor = !showFlightEditor"
                 >
                   {{ showFlightEditor ? "完成" : "編輯" }}
                 </button>
                 <button
                   type="button"
-                  class="text-[11px] text-[#78716C] hover:text-[#B84A27] px-1.5 py-1"
+                  class="text-[11px] text-[#7B91A1] hover:text-[#B84A27] px-1.5 py-1"
                   @click="clearFlight"
                 >
                   清除
@@ -1666,12 +1877,12 @@ const ownedTicketsSummary = computed(() => {
           <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
             <div class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#78716C] font-semibold">
+                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
                   HOTEL · 住宿
                 </span>
                 <span
                   v-if="allHotels.length > 0"
-                  class="font-mono-num text-[10px] text-[#1E4D40] font-semibold"
+                  class="font-mono-num text-[10px] text-[#4A6B5D] font-semibold"
                 >
                   共 {{ allHotels.length }} 間
                 </span>
@@ -1685,16 +1896,16 @@ const ownedTicketsSummary = computed(() => {
                   class="border px-2.5 py-2 space-y-1 transition-colors"
                   :class="
                     tonightHotel?.id === stay.id
-                      ? 'border-[#1E4D40]/40 bg-[#F4F8F6]'
-                      : 'border-[#E7E2D9] bg-[#FAF8F5]'
+                      ? 'border-[#4A6B5D]/40 bg-[#E3ECE6]'
+                      : 'border-[#D7E1E8] bg-[#F4F7F9]'
                   "
                 >
                   <div class="flex items-start justify-between gap-1.5">
                     <div class="min-w-0">
-                      <p class="font-semibold text-[#1C1917] truncate">
+                      <p class="font-semibold text-[#1E3240] truncate">
                         {{ stay.place.name }}
                       </p>
-                      <p class="font-mono-num text-[10px] text-[#57534E]">
+                      <p class="font-mono-num text-[10px] text-[#5D7485]">
                         D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
                         <span
                           v-if="(currentDay?.dayNumber || 1) === stay.checkOutDay"
@@ -1707,19 +1918,19 @@ const ownedTicketsSummary = computed(() => {
                             (currentDay?.dayNumber || 1) >= stay.checkInDay &&
                             (currentDay?.dayNumber || 1) < stay.checkOutDay
                           "
-                          class="text-[#1E4D40] font-semibold ml-1"
+                          class="text-[#4A6B5D] font-semibold ml-1"
                         >
                           · 今晚下榻
                         </span>
                       </p>
-                      <p v-if="stay.note" class="text-[10px] text-[#78716C] truncate">
+                      <p v-if="stay.note" class="text-[10px] text-[#7B91A1] truncate">
                         {{ stay.note }}
                       </p>
                     </div>
                     <button
                       v-if="!isReadonly"
                       type="button"
-                      class="text-[11px] text-[#78716C] hover:text-[#B84A27] px-1 shrink-0"
+                      class="text-[11px] text-[#7B91A1] hover:text-[#B84A27] px-1 shrink-0"
                       aria-label="移除此飯店"
                       @click="removeHotelStay(stay.id)"
                     >
@@ -1729,15 +1940,15 @@ const ownedTicketsSummary = computed(() => {
                   <div v-if="!isReadonly" class="flex gap-1.5 pt-0.5">
                     <button
                       type="button"
-                      class="text-[10px] text-[#1E4D40] hover:underline underline-offset-2"
+                      class="text-[10px] text-[#4A6B5D] hover:underline underline-offset-2"
                       @click="addHotelToCurrentDay('start', stay.place)"
                     >
                       + 排本日開頭
                     </button>
-                    <span class="text-[#D6D0C4]">|</span>
+                    <span class="text-[#C9D6DF]">|</span>
                     <button
                       type="button"
-                      class="text-[10px] text-[#1E4D40] hover:underline underline-offset-2"
+                      class="text-[10px] text-[#4A6B5D] hover:underline underline-offset-2"
                       @click="addHotelToCurrentDay('end', stay.place)"
                     >
                       + 排本日結尾
@@ -1746,24 +1957,24 @@ const ownedTicketsSummary = computed(() => {
                 </li>
               </ul>
 
-              <p v-else-if="!showHotelEditor" class="text-[11px] text-[#78716C] leading-snug">
+              <p v-else-if="!showHotelEditor" class="text-[11px] text-[#7B91A1] leading-snug">
                 尚未訂房？先比價高評價飯店，或填入一間／多間已訂住宿。
               </p>
 
               <!-- 新增一間飯店表單 -->
-              <div v-if="showHotelEditor && !isReadonly" class="space-y-2 pt-1 border-t border-[#E7E2D9]">
+              <div v-if="showHotelEditor && !isReadonly" class="space-y-2 pt-1 border-t border-[#D7E1E8]">
                 <div class="grid grid-cols-2 gap-1.5 font-mono-num text-[10px]">
-                  <label class="flex items-center justify-between border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[#57534E]">
+                  <label class="flex items-center justify-between border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[#5D7485]">
                     <span>入住</span>
-                    <select v-model.number="newHotelCheckInDay" class="bg-transparent text-[#1C1917] font-semibold focus:outline-none">
+                    <select v-model.number="newHotelCheckInDay" class="bg-transparent text-[#1E3240] font-semibold focus:outline-none">
                       <option v-for="d in state.days" :key="`ci-${d.dayNumber}`" :value="d.dayNumber">
                         D{{ d.dayNumber }}
                       </option>
                     </select>
                   </label>
-                  <label class="flex items-center justify-between border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[#57534E]">
+                  <label class="flex items-center justify-between border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[#5D7485]">
                     <span>退房</span>
-                    <select v-model.number="newHotelCheckOutDay" class="bg-transparent text-[#1C1917] font-semibold focus:outline-none">
+                    <select v-model.number="newHotelCheckOutDay" class="bg-transparent text-[#1E3240] font-semibold focus:outline-none">
                       <option v-for="n in state.days.length" :key="`co-${n + 1}`" :value="n + 1">
                         D{{ n + 1 }}
                       </option>
@@ -1774,7 +1985,7 @@ const ownedTicketsSummary = computed(() => {
                   v-model="newHotelNote"
                   type="text"
                   placeholder="房型／訂房確認碼備註（選填）"
-                  class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px]"
+                  class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
                 />
                 <PlaceAutocomplete
                   :city-id="state.cityId"
@@ -1785,13 +1996,13 @@ const ownedTicketsSummary = computed(() => {
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0ECE4]">
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E6EEF3]">
               <template v-if="allHotels.length === 0">
                 <a
                   :href="cityHotelAffiliateUrl"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
                   @click="trackEvent('click_affiliate', { offer_id: `hotel_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                 >
                   查詢附近飯店 ↗
@@ -1799,7 +2010,7 @@ const ownedTicketsSummary = computed(() => {
                 <button
                   v-if="!isReadonly"
                   type="button"
-                  class="border border-[#D6D0C4] bg-[#FAF8F5] hover:border-[#1C1917] text-[#1C1917] text-[11px] px-2.5 py-1"
+                  class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] text-[11px] px-2.5 py-1"
                   @click="showHotelEditor = !showHotelEditor"
                 >
                   {{ showHotelEditor ? "收合" : "＋ 填寫飯店" }}
@@ -1808,7 +2019,7 @@ const ownedTicketsSummary = computed(() => {
               <template v-else-if="!isReadonly">
                 <button
                   type="button"
-                  class="border border-[#D6D0C4] bg-white hover:border-[#1E4D40] hover:text-[#1E4D40] text-[#57534E] text-[11px] px-2.5 py-1"
+                  class="border border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#5D7485] text-[11px] px-2.5 py-1"
                   @click="showHotelEditor = !showHotelEditor"
                 >
                   {{ showHotelEditor ? "收合表單" : "＋ 再加一間飯店" }}
@@ -1823,27 +2034,27 @@ const ownedTicketsSummary = computed(() => {
             <template v-if="state.transportMode === 'transit' && !state.carRental && !showCarEditor">
               <div class="space-y-1">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#78716C] font-semibold">
+                  <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
                     TRANSIT · 機場進城
                   </span>
-                  <span class="font-mono-num text-[10px] text-[#1E4D40]">
+                  <span class="font-mono-num text-[10px] text-[#4A6B5D]">
                     大眾運輸模式
                   </span>
                 </div>
-                <p class="font-semibold text-[#1C1917] leading-snug">
+                <p class="font-semibold text-[#1E3240] leading-snug">
                   {{ CITY_AIRPORT_TRANSIT_OFFER[state.cityId]?.title }}
                 </p>
-                <p class="text-[11px] text-[#78716C] leading-snug">
+                <p class="text-[11px] text-[#7B91A1] leading-snug">
                   {{ CITY_AIRPORT_TRANSIT_OFFER[state.cityId]?.subtitle }}
                 </p>
               </div>
 
-              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0ECE4]">
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E6EEF3]">
                 <a
                   :href="cityAirportTransitUrl"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
                   @click="trackEvent('click_affiliate', { offer_id: `airport_transit_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                 >
                   查詢機場交通 ↗
@@ -1851,7 +2062,7 @@ const ownedTicketsSummary = computed(() => {
                 <button
                   v-if="!isReadonly"
                   type="button"
-                  class="text-[11px] text-[#78716C] hover:text-[#1C1917] underline underline-offset-4 px-1"
+                  class="text-[11px] text-[#7B91A1] hover:text-[#1E3240] underline underline-offset-4 px-1"
                   @click="startEditCarRental"
                 >
                   改成填寫租車
@@ -1863,29 +2074,29 @@ const ownedTicketsSummary = computed(() => {
             <template v-else>
               <div class="space-y-1">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#78716C] font-semibold">
+                  <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
                     CAR RENTAL · 租車
                   </span>
                   <span
                     v-if="state.carRental"
-                    class="font-mono-num text-[10px] text-[#1E4D40] font-semibold"
+                    class="font-mono-num text-[10px] text-[#4A6B5D] font-semibold"
                   >
                     已填寫
                   </span>
                 </div>
 
-                <div v-if="state.carRental && !showCarEditor" class="space-y-0.5 text-[#1C1917]">
+                <div v-if="state.carRental && !showCarEditor" class="space-y-0.5 text-[#1E3240]">
                   <p class="font-semibold truncate">
                     {{ state.carRental.company || "自駕租車" }}
                   </p>
-                  <p class="font-mono-num text-[11px] text-[#57534E] truncate">
+                  <p class="font-mono-num text-[11px] text-[#5D7485] truncate">
                     {{ state.carRental.pickupLocation }} · {{ state.carRental.pickupTime }}–{{ state.carRental.returnTime }}
                   </p>
-                  <p v-if="state.carRental.note" class="text-[11px] text-[#78716C] truncate">
+                  <p v-if="state.carRental.note" class="text-[11px] text-[#7B91A1] truncate">
                     {{ state.carRental.note }}
                   </p>
                 </div>
-                <p v-else-if="!state.carRental" class="text-[11px] text-[#78716C] leading-snug">
+                <p v-else-if="!state.carRental" class="text-[11px] text-[#7B91A1] leading-snug">
                   尚未填寫租車資訊，可直接查詢機場取車或填入已預訂資料。
                 </p>
 
@@ -1895,42 +2106,42 @@ const ownedTicketsSummary = computed(() => {
                     v-model="state.carRental.company"
                     type="text"
                     placeholder="租車公司 e.g. Toyota / OTS"
-                    class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px]"
+                    class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
                   />
                   <input
                     v-model="state.carRental.pickupLocation"
                     type="text"
                     placeholder="取還車地點"
-                    class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px]"
+                    class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
                   />
                   <div class="grid grid-cols-2 gap-1.5">
                     <input
                       v-model="state.carRental.pickupTime"
                       type="time"
-                      class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
                     />
                     <input
                       v-model="state.carRental.returnTime"
                       type="time"
-                      class="border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 font-mono-num text-[11px]"
+                      class="border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 font-mono-num text-[11px]"
                     />
                   </div>
                   <input
                     v-model="state.carRental.note"
                     type="text"
                     placeholder="車型／預約編號（選填）"
-                    class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-2 py-1 text-[11px]"
+                    class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[11px]"
                   />
                 </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0ECE4]">
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E6EEF3]">
                 <template v-if="!state.carRental">
                   <a
                     :href="cityCarAffiliateUrl"
                     target="_blank"
                     rel="noopener noreferrer sponsored"
-                    class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                    class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
                     @click="trackEvent('click_affiliate', { offer_id: `car_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                   >
                     查詢機場租車 ↗
@@ -1938,7 +2149,7 @@ const ownedTicketsSummary = computed(() => {
                   <button
                     v-if="!isReadonly"
                     type="button"
-                    class="border border-[#D6D0C4] bg-[#FAF8F5] hover:border-[#1C1917] text-[#1C1917] text-[11px] px-2.5 py-1"
+                    class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] text-[11px] px-2.5 py-1"
                     @click="startEditCarRental"
                   >
                     ＋ 填寫租車
@@ -1947,14 +2158,14 @@ const ownedTicketsSummary = computed(() => {
                 <template v-else-if="!isReadonly">
                   <button
                     type="button"
-                    class="border border-[#D6D0C4] bg-white hover:border-[#1C1917] text-[#57534E] text-[11px] px-2.5 py-1"
+                    class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] text-[11px] px-2.5 py-1"
                     @click="showCarEditor = !showCarEditor"
                   >
                     {{ showCarEditor ? "完成" : "編輯" }}
                   </button>
                   <button
                     type="button"
-                    class="text-[11px] text-[#78716C] hover:text-[#B84A27] px-1.5 py-1"
+                    class="text-[11px] text-[#7B91A1] hover:text-[#B84A27] px-1.5 py-1"
                     @click="clearCarRental"
                   >
                     清除
@@ -1972,33 +2183,33 @@ const ownedTicketsSummary = computed(() => {
           :class="
             flightWindowCheck.status === 'warn'
               ? 'bg-[#FDF6F3] border-[#B84A27]/40 border-l-[3px] border-l-[#B84A27]'
-              : 'bg-[#F4F8F6] border-[#1E4D40]/30 border-l-[3px] border-l-[#1E4D40]'
+              : 'bg-[#E3ECE6] border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D]'
           "
         >
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <span
               class="font-mono-num font-semibold"
-              :class="flightWindowCheck.status === 'warn' ? 'text-[#B84A27]' : 'text-[#1E4D40]'"
+              :class="flightWindowCheck.status === 'warn' ? 'text-[#B84A27]' : 'text-[#4A6B5D]'"
             >
               {{ flightWindowCheck.roleLabel }}
             </span>
-            <span class="font-mono-num text-[11px] text-[#57534E]">
+            <span class="font-mono-num text-[11px] text-[#5D7485]">
               {{ flightWindowCheck.timelineText }}
             </span>
           </div>
-          <p class="text-[#44403C]">{{ flightWindowCheck.message }}</p>
+          <p class="text-[#3C5464]">{{ flightWindowCheck.message }}</p>
         </div>
 
         <!-- 本日已標記使用的交通套票條 -->
         <div
           v-if="currentDayPasses.length > 0"
-          class="bg-[#F4F8F6] border border-[#1E4D40]/30 border-l-[3px] border-l-[#1E4D40] px-4 py-3 space-y-2 text-xs"
+          class="bg-[#E3ECE6] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-4 py-3 space-y-2 text-xs"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#1E4D40] font-semibold">
+            <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">
               DAY {{ String(currentDay?.dayNumber || 1).padStart(2, "0") }} 啟用套票
             </span>
-            <span class="text-[11px] text-[#57534E]">
+            <span class="text-[11px] text-[#5D7485]">
               共標記 {{ currentDayPasses.length }} 張
             </span>
           </div>
@@ -2006,13 +2217,13 @@ const ownedTicketsSummary = computed(() => {
             <div
               v-for="pass in currentDayPasses"
               :key="`marked-pass-${pass.id}`"
-              class="inline-flex items-center gap-2 border border-[#1E4D40]/30 bg-white px-2.5 py-1.5 text-[11px]"
+              class="inline-flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-1.5 text-[11px]"
             >
               <a
                 :href="getPlannerPassUrl(pass)"
                 target="_blank"
                 rel="noopener noreferrer sponsored"
-                class="font-semibold text-[#1C1917] hover:text-[#1E4D40] underline-offset-2 hover:underline"
+                class="font-semibold text-[#1E3240] hover:text-[#4A6B5D] underline-offset-2 hover:underline"
                 @click="
                   trackEvent('click_affiliate', {
                     offer_id: pass.id,
@@ -2027,7 +2238,7 @@ const ownedTicketsSummary = computed(() => {
               <button
                 v-if="!isReadonly"
                 type="button"
-                class="text-[#78716C] hover:text-[#B84A27] pl-0.5"
+                class="text-[#7B91A1] hover:text-[#B84A27] pl-0.5"
                 aria-label="取消標記此套票"
                 @click="togglePassOnCurrentDay(pass.id)"
               >
@@ -2039,11 +2250,11 @@ const ownedTicketsSummary = computed(() => {
 
         <!-- 順路指標摘要列 -->
         <div
-          class="paper-panel px-5 py-4 grid grid-cols-3 divide-x divide-[#E7E2D9] text-xs"
+          class="paper-panel px-5 py-4 grid grid-cols-3 divide-x divide-[#D7E1E8] text-xs"
         >
           <div class="pr-4">
             <p
-              class="font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]"
+              class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
               順路評分
             </p>
@@ -2051,26 +2262,26 @@ const ownedTicketsSummary = computed(() => {
               <span
                 class="font-mono-num text-lg font-semibold"
                 :class="{
-                  'text-[#1E4D40]': efficiency.tone === 'emerald',
+                  'text-[#4A6B5D]': efficiency.tone === 'emerald',
                   'text-[#B45309]': efficiency.tone === 'amber',
                   'text-[#B84A27]': efficiency.tone === 'rose',
                 }"
               >
                 {{ efficiency.score }}
               </span>
-              <span class="text-[11px] text-[#57534E] truncate">{{
+              <span class="text-[11px] text-[#5D7485] truncate">{{
                 efficiency.label
               }}</span>
             </p>
           </div>
           <div class="px-4">
             <p
-              class="font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]"
+              class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
               移動總計
             </p>
             <p
-              class="font-mono-num text-sm font-semibold text-[#1C1917] mt-1.5"
+              class="font-mono-num text-sm font-semibold text-[#1E3240] mt-1.5"
             >
               {{ efficiency.totalKm }} km ·
               {{ dayTimeSummary.travelMinutes }} min
@@ -2078,12 +2289,12 @@ const ownedTicketsSummary = computed(() => {
           </div>
           <div class="pl-4">
             <p
-              class="font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]"
+              class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
               預估停留
             </p>
             <p
-              class="font-mono-num text-sm font-semibold text-[#1C1917] mt-1.5"
+              class="font-mono-num text-sm font-semibold text-[#1E3240] mt-1.5"
             >
               {{ dayTimeSummary.stayHours }} 小時
             </p>
@@ -2093,20 +2304,20 @@ const ownedTicketsSummary = computed(() => {
         <!-- 隨身票券夾（至少標記 1 張已購門票或套票時自動出現） -->
         <div
           v-if="ownedTicketsSummary.length > 0"
-          class="paper-panel border-l-[3px] border-l-[#1E4D40] bg-[#F7FAF9] px-4 py-3.5 space-y-2.5"
+          class="paper-panel border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6] px-4 py-3.5 space-y-2.5"
         >
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span
-                class="font-mono-num text-[10px] uppercase tracking-[0.14em] bg-[#1E4D40] text-[#FAF8F5] px-2 py-0.5 font-semibold"
+                class="font-mono-num text-[10px] uppercase tracking-[0.14em] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
               >
                 MY TICKETS · {{ ownedTicketsSummary.length }}
               </span>
-              <span class="text-xs font-semibold text-[#1C1917]">
+              <span class="text-xs font-semibold text-[#1E3240]">
                 隨身票券夾（已購票／已預約）
               </span>
             </div>
-            <span class="text-[11px] text-[#78716C]">
+            <span class="text-[11px] text-[#7B91A1]">
               點擊即可直達票券頁
             </span>
           </div>
@@ -2115,11 +2326,11 @@ const ownedTicketsSummary = computed(() => {
             <div
               v-for="item in ownedTicketsSummary"
               :key="item.key"
-              class="inline-flex items-center gap-2 bg-white border border-[#1E4D40]/30 px-2.5 py-1.5 text-xs"
+              class="inline-flex items-center gap-2 bg-white border border-[#4A6B5D]/30 px-2.5 py-1.5 text-xs"
             >
               <span
                 v-if="item.dayNumber"
-                class="font-mono-num text-[10px] font-semibold text-[#1E4D40]"
+                class="font-mono-num text-[10px] font-semibold text-[#4A6B5D]"
               >
                 D{{ item.dayNumber }}
               </span>
@@ -2129,10 +2340,10 @@ const ownedTicketsSummary = computed(() => {
               >
                 套票
               </span>
-              <span class="font-medium text-[#1C1917]">{{ item.title }}</span>
+              <span class="font-medium text-[#1E3240]">{{ item.title }}</span>
               <span
                 v-if="item.entryTime"
-                class="font-mono-num text-[10px] bg-[#F4F8F6] text-[#1E4D40] px-1.5 py-0.5"
+                class="font-mono-num text-[10px] bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5"
               >
                 {{ item.entryTime }}
               </span>
@@ -2141,7 +2352,7 @@ const ownedTicketsSummary = computed(() => {
                 :href="item.ticketUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="font-mono-num text-[11px] font-semibold text-[#1E4D40] underline underline-offset-2 hover:text-[#163A30]"
+                class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] underline underline-offset-2 hover:text-[#3A574B]"
               >
                 開啟票券 ↗
               </a>
@@ -2149,9 +2360,9 @@ const ownedTicketsSummary = computed(() => {
           </div>
         </div>
 
-        <!-- 順路自動推薦卡片：視覺比例條 ＋ 左右並排直接對照（自動標出回頭路段） -->
+        <!-- 順路自動推薦卡片：僅行前規劃模式顯示 -->
         <div
-          v-if="!isReadonly && routeSuggestion.hasImprovement"
+          v-if="workbenchMode === 'planning' && !isReadonly && routeSuggestion.hasImprovement"
           class="paper-panel border-l-[3px] border-l-[#B84A27] p-5 space-y-4"
         >
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2159,7 +2370,7 @@ const ownedTicketsSummary = computed(() => {
               <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
                 可少走 {{ routeSuggestion.savedKm }} 公里（約省 {{ routeSuggestion.savedMinutes }} 分鐘）
               </p>
-              <p class="text-xs text-[#57534E] mt-0.5">
+              <p class="text-xs text-[#5D7485] mt-0.5">
                 右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。
               </p>
             </div>
@@ -2169,8 +2380,8 @@ const ownedTicketsSummary = computed(() => {
                 class="border text-xs px-3 py-2 transition-colors"
                 :class="
                   previewOptimizedOnMap
-                    ? 'border-[#1E4D40] bg-[#F4F8F6] text-[#1E4D40]'
-                    : 'border-[#D6D0C4] bg-white text-[#57534E] hover:border-[#1C1917]'
+                    ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D]'
+                    : 'border-[#C9D6DF] bg-white text-[#5D7485] hover:border-[#1E3240]'
                 "
                 @click="previewOptimizedOnMap = !previewOptimizedOnMap"
               >
@@ -2178,7 +2389,7 @@ const ownedTicketsSummary = computed(() => {
               </button>
               <button
                 type="button"
-                class="bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium px-4 py-2 transition-colors"
+                class="bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium px-4 py-2 transition-colors"
                 @click="applyOptimizedOrder"
               >
                 套用更順順序
@@ -2187,32 +2398,32 @@ const ownedTicketsSummary = computed(() => {
           </div>
 
           <!-- 視覺化距離長條對比（一眼看懂少走多少路） -->
-          <div class="bg-[#FAF8F5] border border-[#E7E2D9] p-3.5 space-y-2.5 text-xs">
+          <div class="bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2.5 text-xs">
             <div class="space-y-1">
               <div class="flex justify-between font-mono-num text-[11px]">
-                <span class="text-[#78716C]">原本走法</span>
+                <span class="text-[#7B91A1]">原本走法</span>
                 <span class="text-[#B84A27] font-semibold">
                   {{ routeSuggestion.originalKm }} km · {{ dayTimeSummary.travelMinutes }} 分鐘
                 </span>
               </div>
-              <div class="h-2 w-full bg-[#E7E2D9]">
+              <div class="h-2 w-full bg-[#D7E1E8]">
                 <div class="h-2 bg-[#B84A27]/75 w-full" />
               </div>
             </div>
 
             <div class="space-y-1">
               <div class="flex justify-between font-mono-num text-[11px]">
-                <span class="text-[#1E4D40] font-semibold">
+                <span class="text-[#4A6B5D] font-semibold">
                   更順走法（省 {{ distanceBarPercent.savedPercent }}% 路程）
                 </span>
-                <span class="text-[#1E4D40] font-semibold">
+                <span class="text-[#4A6B5D] font-semibold">
                   {{ routeSuggestion.optimizedKm }} km ·
                   {{ Math.max(0, dayTimeSummary.travelMinutes - routeSuggestion.savedMinutes) }} 分鐘
                 </span>
               </div>
-              <div class="h-2 w-full bg-[#E7E2D9]">
+              <div class="h-2 w-full bg-[#D7E1E8]">
                 <div
-                  class="h-2 bg-[#1E4D40] transition-all duration-300"
+                  class="h-2 bg-[#4A6B5D] transition-all duration-300"
                   :style="{ width: `${distanceBarPercent.optimizedWidth}%` }"
                 />
               </div>
@@ -2222,8 +2433,8 @@ const ownedTicketsSummary = computed(() => {
           <!-- 左右並排直接對照：左邊原本（標紅折返段），右邊更順 -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <!-- 左：原本順序 -->
-            <div class="border border-[#E7E2D9] bg-[#FAF8F5]/60 p-3.5 space-y-1.5">
-              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#B84A27] font-semibold pb-1.5 border-b border-[#E7E2D9]">
+            <div class="border border-[#D7E1E8] bg-[#F4F7F9]/60 p-3.5 space-y-1.5">
+              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#B84A27] font-semibold pb-1.5 border-b border-[#D7E1E8]">
                 原本順序（評分 {{ efficiency.score }}）
               </p>
               <div
@@ -2231,8 +2442,8 @@ const ownedTicketsSummary = computed(() => {
                 :key="`orig-${item.place.id}-${item.index}`"
                 class="space-y-1"
               >
-                <div class="flex items-center gap-2 text-[#57534E]">
-                  <span class="font-mono-num text-[11px] text-[#A8A29E] w-4">
+                <div class="flex items-center gap-2 text-[#5D7485]">
+                  <span class="font-mono-num text-[11px] text-[#8FA4B3] w-4">
                     {{ item.index }}.
                   </span>
                   <span class="truncate">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
@@ -2243,7 +2454,7 @@ const ownedTicketsSummary = computed(() => {
                   :class="
                     item.isBacktrack
                       ? 'border-[#B84A27] text-[#B84A27] font-semibold'
-                      : 'border-[#D6D0C4] text-[#A8A29E]'
+                      : 'border-[#C9D6DF] text-[#8FA4B3]'
                   "
                 >
                   <span>↓ {{ item.seg.distanceKm }} km</span>
@@ -2258,8 +2469,8 @@ const ownedTicketsSummary = computed(() => {
             </div>
 
             <!-- 右：更順順序 -->
-            <div class="border border-[#1E4D40]/40 bg-[#F4F8F6]/60 p-3.5 space-y-1.5">
-              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#1E4D40] font-semibold pb-1.5 border-b border-[#1E4D40]/20">
+            <div class="border border-[#4A6B5D]/40 bg-[#E3ECE6]/60 p-3.5 space-y-1.5">
+              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D] font-semibold pb-1.5 border-b border-[#4A6B5D]/20">
                 更順順序（評分 {{ routeSuggestion.optimizedScore }}）
               </p>
               <div
@@ -2267,9 +2478,9 @@ const ownedTicketsSummary = computed(() => {
                 :key="`opt-${item.place.id}-${item.index}`"
                 class="space-y-1"
               >
-                <div class="flex items-center justify-between gap-2 text-[#1C1917]">
+                <div class="flex items-center justify-between gap-2 text-[#1E3240]">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-mono-num text-[11px] font-semibold text-[#1E4D40] w-4">
+                    <span class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] w-4">
                       {{ item.index }}.
                     </span>
                     <span class="truncate" :class="item.moved ? 'font-semibold' : ''">
@@ -2278,14 +2489,14 @@ const ownedTicketsSummary = computed(() => {
                   </div>
                   <span
                     v-if="item.moved"
-                    class="shrink-0 text-[10px] text-[#1E4D40] font-medium"
+                    class="shrink-0 text-[10px] text-[#4A6B5D] font-medium"
                   >
                     已調順
                   </span>
                 </div>
                 <div
                   v-if="item.seg"
-                  class="ml-2 pl-3 border-l border-[#1E4D40]/35 text-[10px] font-mono-num text-[#1E4D40] py-0.5"
+                  class="ml-2 pl-3 border-l border-[#4A6B5D]/35 text-[10px] font-mono-num text-[#4A6B5D] py-0.5"
                 >
                   ↓ {{ item.seg.distanceKm }} km
                 </div>
@@ -2297,14 +2508,14 @@ const ownedTicketsSummary = computed(() => {
         <!-- 套用後的還原提示條 -->
         <div
           v-else-if="!isReadonly && previousOrderBackup"
-          class="bg-[#F4F8F6] border border-[#1E4D40]/25 px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+          class="bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
         >
-          <span class="text-[#1E4D40] font-medium">
+          <span class="text-[#4A6B5D] font-medium">
             已套用最佳順路順序，地圖與移動時間已同步更新。
           </span>
           <button
             type="button"
-            class="text-[#1C1917] underline underline-offset-4 hover:text-[#B84A27]"
+            class="text-[#1E3240] underline underline-offset-4 hover:text-[#B84A27]"
             @click="undoOptimizedOrder"
           >
             還原原本順序
@@ -2316,16 +2527,34 @@ const ownedTicketsSummary = computed(() => {
           v-if="currentDayPlaces.length === 0"
           class="paper-panel p-12 text-center space-y-2 border-dashed"
         >
-          <p class="text-sm font-semibold text-[#1C1917]">
+          <p class="text-sm font-semibold text-[#1E3240]">
             此日尚未安排任何景點
           </p>
-          <p class="text-xs text-[#78716C]">
+          <p class="text-xs text-[#7B91A1]">
             請從右側地點庫點選加入，系統將即時計算點對點移動時間與動線順路度。
           </p>
         </div>
 
         <!-- 可拖曳景點卡片清單 -->
         <div v-else class="space-y-2">
+          <!-- 延誤順延總覽提示條（旅途模式下有延誤時出現，一鍵恢復原訂並保留鎖定設定） -->
+          <div
+            v-if="workbenchMode === 'ontrip' && hasAnyDayDelay"
+            class="rounded-xl bg-[#FDF2EC] border border-[#C97355]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+          >
+            <span class="text-[#8C3D22]">
+              已套用行程延誤順延（固定鎖定行程維持原訂時間，地圖與出發倒數已同步更新）
+            </span>
+            <button
+              v-if="!isReadonly"
+              type="button"
+              class="rounded-full border border-[#C97355] bg-white hover:bg-[#C97355] text-[#B85D3B] hover:text-white px-3 py-1 text-[11px] transition-colors"
+              @click="resetDayDelays"
+            >
+              恢復原訂（保留鎖定）
+            </button>
+          </div>
+
           <div
             v-for="(place, idx) in currentDayPlaces"
             :key="`${place.id}-${idx}`"
@@ -2337,16 +2566,16 @@ const ownedTicketsSummary = computed(() => {
               class="paper-panel p-4 transition-colors scroll-mt-28"
               :class="[
                 !isReadonly
-                  ? 'cursor-grab active:cursor-grabbing hover:border-[#1C1917]'
+                  ? 'cursor-grab active:cursor-grabbing hover:border-[#1E3240]'
                   : '',
-                draggingIndex === idx ? 'opacity-50 border-[#1E4D40]' : '',
+                draggingIndex === idx ? 'opacity-50 border-[#4A6B5D]' : '',
                 highlightedStopIndex === idx
-                  ? 'border-[#1E4D40] bg-[#F4F8F6]'
+                  ? 'border-[#4A6B5D] bg-[#E3ECE6]'
                   : '',
                 isMealNode(place)
-                  ? 'border-l-[3px] border-l-[#B84A27] bg-[#FDFBF8]'
+                  ? 'border-l-[3px] border-l-[#B84A27] bg-[#F4F7F9]'
                   : isHotelNode(place)
-                    ? 'border-l-[3px] border-l-[#1E4D40] bg-[#F7FAF9]'
+                    ? 'border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6]'
                     : '',
               ]"
               @dragstart="onDragStart(idx)"
@@ -2355,10 +2584,10 @@ const ownedTicketsSummary = computed(() => {
             >
               <div class="flex items-start justify-between gap-3">
                 <div class="flex items-start gap-3 min-w-0">
-                  <!-- 六點拖曳把手 SVG -->
+                  <!-- 六點拖曳把手 SVG（僅行前規劃模式顯示） -->
                   <div
-                    v-if="!isReadonly"
-                    class="pt-1 text-[#A8A29E] shrink-0"
+                    v-if="workbenchMode === 'planning' && !isReadonly"
+                    class="pt-1 text-[#8FA4B3] shrink-0"
                     aria-hidden="true"
                   >
                     <svg
@@ -2377,7 +2606,7 @@ const ownedTicketsSummary = computed(() => {
                   </div>
 
                   <span
-                    class="font-mono-num shrink-0 pt-0.5 text-xs font-semibold text-[#1E4D40] w-6"
+                    class="font-mono-num shrink-0 pt-0.5 text-xs font-semibold text-[#4A6B5D] w-6"
                   >
                     {{ String(idx + 1).padStart(2, "0") }}
                   </span>
@@ -2385,27 +2614,44 @@ const ownedTicketsSummary = computed(() => {
                   <div class="min-w-0">
                     <div class="flex items-baseline gap-2 flex-wrap">
                       <span
-                        v-if="currentDayTimeline[idx]"
-                        class="font-mono-num text-[11px] font-semibold bg-[#F4F0E8] border border-[#E7E2D9] px-2 py-0.5 text-[#1C1917]"
+                        v-if="delayedStops[idx]"
+                        class="font-mono-num text-[11px] font-semibold px-2 py-0.5 border"
+                        :class="
+                          delayedStops[idx].delayAddedMin > 0
+                            ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
+                            : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
+                        "
                       >
-                        {{ currentDayTimeline[idx].arrivalTime }} –
-                        {{ currentDayTimeline[idx].departTime }}
+                        {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
+                        {{ minutesToHhmm(delayedStops[idx].actualEndMin) }}
+                        <span
+                          v-if="delayedStops[idx].delayAddedMin > 0"
+                          class="ml-1 text-[#B85D3B]"
+                        >
+                          +{{ delayedStops[idx].delayAddedMin }} 分
+                        </span>
+                      </span>
+                      <span
+                        v-if="delayedStops[idx]?.isLocked"
+                        class="rounded-full bg-[#E3ECE6] text-[#385347] px-2 py-0.5 text-[10px]"
+                      >
+                        🔒 固定行程
                       </span>
                       <span
                         v-if="getMealTypeLabel(place)"
-                        class="font-mono-num text-[10px] bg-[#B84A27] text-[#FAF8F5] px-2 py-0.5 font-semibold"
+                        class="font-mono-num text-[10px] bg-[#B84A27] text-[#F4F7F9] px-2 py-0.5 font-semibold"
                       >
                         {{ getMealTypeLabel(place) }}
                       </span>
                       <span
                         v-else-if="isHotelNode(place)"
-                        class="font-mono-num text-[10px] bg-[#1E4D40] text-[#FAF8F5] px-2 py-0.5 font-semibold"
+                        class="font-mono-num text-[10px] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
                       >
                         住宿
                       </span>
                       <span
                         v-if="getStopTicket(idx)?.purchased"
-                        class="font-mono-num text-[10px] bg-[#1E4D40] text-[#FAF8F5] px-2 py-0.5 font-semibold"
+                        class="font-mono-num text-[10px] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
                       >
                         ✓ {{ getStopTicket(idx)?.entryTime ? `已預約 ${getStopTicket(idx)?.entryTime}` : "已購票" }}
                       </span>
@@ -2413,40 +2659,40 @@ const ownedTicketsSummary = computed(() => {
                         v-if="isMealNode(place) && !isReadonly"
                         :value="place.name"
                         type="text"
-                        class="flex-1 min-w-[160px] text-sm sm:text-base font-bold text-[#1C1917] bg-transparent border-b border-dashed border-[#D6D0C4] focus:border-[#B84A27] focus:outline-none pb-0.5"
+                        class="flex-1 min-w-[160px] text-sm sm:text-base font-bold text-[#1E3240] bg-transparent border-b border-dashed border-[#C9D6DF] focus:border-[#B84A27] focus:outline-none pb-0.5"
                         @input="updateCustomPlaceName(place.id, ($event.target as HTMLInputElement).value)"
                       />
                       <h3
                         v-else
-                        class="text-sm sm:text-base font-bold text-[#1C1917] truncate"
+                        class="text-sm sm:text-base font-bold text-[#1E3240] truncate"
                       >
                         {{ place.name }}
                       </h3>
-                      <span class="text-[11px] text-[#78716C]">{{
+                      <span class="text-[11px] text-[#7B91A1]">{{
                         place.category
                       }}</span>
                     </div>
-                    <div class="mt-1.5 flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-[#78716C]">
+                    <div class="mt-1.5 flex flex-wrap items-center gap-2 font-mono-num text-[11px] text-[#7B91A1]">
                       <span>停留</span>
                       <div
                         v-if="!isReadonly"
-                        class="inline-flex items-center border border-[#D6D0C4] bg-[#FAF8F5]"
+                        class="inline-flex items-center border border-[#C9D6DF] bg-[#F4F7F9]"
                       >
                         <button
                           type="button"
-                          class="px-1.5 py-0.5 text-[#57534E] hover:bg-[#1C1917] hover:text-[#FAF8F5] transition-colors disabled:opacity-30"
+                          class="px-1.5 py-0.5 text-[#5D7485] hover:bg-[#1E3240] hover:text-[#F4F7F9] transition-colors disabled:opacity-30"
                           :disabled="getStopStayMinutes(idx) <= 15"
                           aria-label="減少停留 15 分鐘"
                           @click="adjustStopStay(idx, -15)"
                         >
                           −15
                         </button>
-                        <span class="px-2 py-0.5 font-semibold text-[#1C1917] bg-white border-x border-[#D6D0C4]">
+                        <span class="px-2 py-0.5 font-semibold text-[#1E3240] bg-white border-x border-[#C9D6DF]">
                           {{ getStopStayMinutes(idx) }} 分
                         </span>
                         <button
                           type="button"
-                          class="px-1.5 py-0.5 text-[#57534E] hover:bg-[#1C1917] hover:text-[#FAF8F5] transition-colors disabled:opacity-30"
+                          class="px-1.5 py-0.5 text-[#5D7485] hover:bg-[#1E3240] hover:text-[#F4F7F9] transition-colors disabled:opacity-30"
                           :disabled="getStopStayMinutes(idx) >= 600"
                           aria-label="增加停留 15 分鐘"
                           @click="adjustStopStay(idx, 15)"
@@ -2454,7 +2700,7 @@ const ownedTicketsSummary = computed(() => {
                           +15
                         </button>
                       </div>
-                      <span v-else class="font-semibold text-[#1C1917]">
+                      <span v-else class="font-semibold text-[#1E3240]">
                         {{ getStopStayMinutes(idx) }} 分鐘
                       </span>
                       <span>· {{ place.openHours }}</span>
@@ -2465,9 +2711,61 @@ const ownedTicketsSummary = computed(() => {
                         {{ getClosedDayWarning(place) }}
                       </span>
                     </div>
-                    <p class="text-xs text-[#57534E] mt-1.5 leading-relaxed">
+                    <p class="text-xs text-[#5D7485] mt-1.5 leading-relaxed">
                       {{ place.summary }}
                     </p>
+
+                    <!-- 功能②：固定行程鎖定 ＋ 延誤 15 分 / 30 分順延控制列（旅途模式顯示） -->
+                    <div
+                      v-if="workbenchMode === 'ontrip' && !isReadonly && delayedStops[idx]"
+                      class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]"
+                    >
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition-colors"
+                        :class="
+                          delayedStops[idx].isLocked
+                            ? 'border-[#4A6B5D] bg-[#E3ECE6]/80 text-[#385347]'
+                            : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#1E3240]'
+                        "
+                        @click="toggleStopLock(idx)"
+                      >
+                        <span>{{ delayedStops[idx].isLocked ? "🔒 固定行程" : "🔓 可調整" }}</span>
+                      </button>
+
+                      <template v-if="!delayedStops[idx].isLocked">
+                        <button
+                          type="button"
+                          class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-0.5 transition-colors"
+                          @click="addStopDelay(idx, 15)"
+                        >
+                          延誤 15 分
+                        </button>
+                        <button
+                          type="button"
+                          class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-0.5 transition-colors"
+                          @click="addStopDelay(idx, 30)"
+                        >
+                          延誤 30 分
+                        </button>
+                      </template>
+                    </div>
+
+                    <!-- 時間衝突提醒（絕不自動刪除或縮短固定行程，明確告知重疊分鐘讓旅人決定） -->
+                    <div
+                      v-if="delayedStops[idx]?.conflictWithNextMin > 0"
+                      class="mt-2 rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]"
+                    >
+                      ⚠ 時間衝突：此站結束加上移動時間，將超過下一站固定行程
+                      <span class="font-mono-num font-semibold">{{ delayedStops[idx].conflictWithNextMin }} 分鐘</span>（固定行程已維持原訂時間，請自行決定是否縮短停留或調整順序）。
+                    </div>
+                    <div
+                      v-else-if="delayedStops[idx]?.conflictFromPrevMin > 0"
+                      class="mt-2 rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]"
+                    >
+                      ⚠ 固定行程衝突提醒：前一站順延導致抵達時間重疊
+                      <span class="font-mono-num font-semibold">{{ delayedStops[idx].conflictFromPrevMin }} 分鐘</span>，本站維持原訂時間 {{ minutesToHhmm(delayedStops[idx].actualStartMin) }}。
+                    </div>
 
                     <!-- 已購票票根列：直接顯示備註與「開啟票券 ↗」直達連結 -->
                     <div
@@ -2479,19 +2777,19 @@ const ownedTicketsSummary = computed(() => {
                         :href="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                        class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
                       >
                         開啟票券 ↗
                       </a>
                       <span
                         v-if="getStopTicket(idx)?.purchased && getStopTicket(idx)?.note"
-                        class="text-[11px] text-[#1E4D40] bg-[#F4F8F6] border border-[#1E4D40]/25 px-2 py-0.5"
+                        class="text-[11px] text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2 py-0.5"
                       >
                         {{ getStopTicket(idx)?.note }}
                       </span>
                       <span
                         v-if="getStopTicket(idx)?.purchased && getStopTicket(idx)?.priceLocal"
-                        class="font-mono-num text-[11px] text-[#57534E] bg-[#FAF8F5] border border-[#E7E2D9] px-2 py-0.5"
+                        class="font-mono-num text-[11px] text-[#5D7485] bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5"
                       >
                         已付 {{ getStopTicket(idx)?.priceLocal?.toLocaleString() }}
                       </span>
@@ -2501,8 +2799,8 @@ const ownedTicketsSummary = computed(() => {
                         class="text-[11px] border px-2 py-0.5 transition-colors"
                         :class="
                           getStopTicket(idx)?.purchased
-                            ? 'border-[#1E4D40]/40 text-[#1E4D40] hover:bg-[#F4F8F6]'
-                            : 'border-[#D6D0C4] text-[#78716C] hover:border-[#1E4D40] hover:text-[#1E4D40]'
+                            ? 'border-[#4A6B5D]/40 text-[#4A6B5D] hover:bg-[#E3ECE6]'
+                            : 'border-[#C9D6DF] text-[#7B91A1] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
                         "
                         @click="toggleStopTicketEditor(idx)"
                       >
@@ -2519,10 +2817,10 @@ const ownedTicketsSummary = computed(() => {
                     <!-- 票券／購買網址展開編輯表單 -->
                     <div
                       v-if="!isReadonly && editingTicketIdx === idx"
-                      class="mt-2.5 bg-[#FAF8F5] border border-[#1E4D40]/30 p-3 space-y-2.5"
+                      class="mt-2.5 bg-[#F4F7F9] border border-[#4A6B5D]/30 p-3 space-y-2.5"
                     >
                       <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-semibold text-[#1E4D40]">
+                        <span class="text-[11px] font-semibold text-[#4A6B5D]">
                           票券與購買憑證資訊（點擊網址即可直達票券）
                         </span>
                         <button
@@ -2535,31 +2833,31 @@ const ownedTicketsSummary = computed(() => {
                       </div>
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div class="sm:col-span-2">
-                          <label class="block text-[10px] text-[#78716C] mb-1">
+                          <label class="block text-[10px] text-[#7B91A1] mb-1">
                             購買／電子憑證網址（支援 Klook / KKday / Trip.com / 官網訂單頁）
                           </label>
                           <input
                             :value="getStopTicket(idx)?.ticketUrl || ''"
                             type="url"
                             placeholder="https://..."
-                            class="w-full bg-white border border-[#D6D0C4] px-2.5 py-1.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                            class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
                             @input="updateStopTicket(idx, { purchased: true, ticketUrl: ($event.target as HTMLInputElement).value })"
                           />
                         </div>
                         <div>
-                          <label class="block text-[10px] text-[#78716C] mb-1">
+                          <label class="block text-[10px] text-[#7B91A1] mb-1">
                             入場／預約時段（選填）
                           </label>
                           <input
                             :value="getStopTicket(idx)?.entryTime || ''"
                             type="text"
                             placeholder="例如 16:30 入場"
-                            class="w-full bg-white border border-[#D6D0C4] px-2.5 py-1.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                            class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
                             @input="updateStopTicket(idx, { purchased: true, entryTime: ($event.target as HTMLInputElement).value })"
                           />
                         </div>
                         <div>
-                          <label class="block text-[10px] text-[#78716C] mb-1">
+                          <label class="block text-[10px] text-[#7B91A1] mb-1">
                             已付金額（當地幣別，選填）
                           </label>
                           <input
@@ -2567,19 +2865,19 @@ const ownedTicketsSummary = computed(() => {
                             type="number"
                             min="0"
                             placeholder="例如 3500（匯出 Excel 自動代入）"
-                            class="w-full bg-white border border-[#D6D0C4] px-2.5 py-1.5 text-xs font-mono-num text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                            class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs font-mono-num text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
                             @input="updateStopTicket(idx, { purchased: true, priceLocal: ($event.target as HTMLInputElement).value ? Number(($event.target as HTMLInputElement).value) : undefined })"
                           />
                         </div>
                         <div class="sm:col-span-2">
-                          <label class="block text-[10px] text-[#78716C] mb-1">
+                          <label class="block text-[10px] text-[#7B91A1] mb-1">
                             訂單備註／兌換方式（選填）
                           </label>
                           <input
                             :value="getStopTicket(idx)?.note || ''"
                             type="text"
                             placeholder="例如 掃 QR 直接入場、需提前 15 分鐘換實體票"
-                            class="w-full bg-white border border-[#D6D0C4] px-2.5 py-1.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                            class="w-full bg-white border border-[#C9D6DF] px-2.5 py-1.5 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
                             @input="updateStopTicket(idx, { purchased: true, note: ($event.target as HTMLInputElement).value })"
                           />
                         </div>
@@ -2588,15 +2886,15 @@ const ownedTicketsSummary = computed(() => {
                   </div>
                 </div>
 
-                <!-- 順序微調按鈕 -->
+                <!-- 順序微調按鈕（僅行前規劃模式顯示） -->
                 <div
-                  v-if="!isReadonly"
+                  v-if="workbenchMode === 'planning' && !isReadonly"
                   class="flex items-center gap-1 shrink-0"
                 >
                   <button
                     type="button"
                     :disabled="idx === 0"
-                    class="border border-[#E7E2D9] px-2 py-1 text-xs text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-30"
+                    class="border border-[#D7E1E8] px-2 py-1 text-xs text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] disabled:opacity-30"
                     aria-label="往上移動"
                     @click="movePlace(idx, -1)"
                   >
@@ -2605,7 +2903,7 @@ const ownedTicketsSummary = computed(() => {
                   <button
                     type="button"
                     :disabled="idx === currentDayPlaces.length - 1"
-                    class="border border-[#E7E2D9] px-2 py-1 text-xs text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-30"
+                    class="border border-[#D7E1E8] px-2 py-1 text-xs text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] disabled:opacity-30"
                     aria-label="往下移動"
                     @click="movePlace(idx, 1)"
                   >
@@ -2613,7 +2911,7 @@ const ownedTicketsSummary = computed(() => {
                   </button>
                   <button
                     type="button"
-                    class="border border-[#E7E2D9] px-2 py-1 text-xs text-[#78716C] hover:border-[#B84A27] hover:text-[#B84A27]"
+                    class="border border-[#D7E1E8] px-2 py-1 text-xs text-[#7B91A1] hover:border-[#B84A27] hover:text-[#B84A27]"
                     aria-label="移除景點"
                     @click="removePlaceAt(idx)"
                   >
@@ -2629,40 +2927,40 @@ const ownedTicketsSummary = computed(() => {
               class="ml-7 pl-4 border-l py-1.5 text-[11px] space-y-2 transition-colors"
               :class="
                 getSegmentPass(idx)
-                  ? 'border-[#1E4D40] border-l-2'
-                  : 'border-[#D6D0C4]'
+                  ? 'border-[#4A6B5D] border-l-2'
+                  : 'border-[#C9D6DF]'
               "
             >
-              <div class="flex flex-wrap items-center gap-2 text-[#57534E]">
-                <span class="font-mono-num text-[#1E4D40] font-semibold">
+              <div class="flex flex-wrap items-center gap-2 text-[#5D7485]">
+                <span class="font-mono-num text-[#4A6B5D] font-semibold">
                   {{ getSegmentBetween(idx)?.modeLabel }} ~{{
                     getSegmentBetween(idx)?.minutes
                   }}
                   min
                 </span>
-                <span class="text-[#A8A29E]">·</span>
-                <span class="font-mono-num text-[#78716C]">
+                <span class="text-[#8FA4B3]">·</span>
+                <span class="font-mono-num text-[#7B91A1]">
                   直線 {{ getSegmentBetween(idx)?.distanceKm }} km
                 </span>
 
                 <!-- 已標記於此路段的套票徽章 -->
                 <span
                   v-if="getSegmentPass(idx)"
-                  class="inline-flex items-center gap-1.5 bg-[#F4F8F6] border border-[#1E4D40]/40 px-2 py-0.5 text-[#1E4D40] font-medium"
+                  class="inline-flex items-center gap-1.5 bg-[#E3ECE6] border border-[#4A6B5D]/40 px-2 py-0.5 text-[#4A6B5D] font-medium"
                 >
                   <span>套票：{{ getSegmentPass(idx)?.name.split("（")[0] }}</span>
                   <a
                     :href="getPlannerPassUrl(getSegmentPass(idx)!)"
                     target="_blank"
                     rel="noopener noreferrer sponsored"
-                    class="underline underline-offset-2 hover:text-[#1C1917]"
+                    class="underline underline-offset-2 hover:text-[#1E3240]"
                   >
                     購票 ↗
                   </a>
                   <button
                     v-if="!isReadonly"
                     type="button"
-                    class="text-[#78716C] hover:text-[#B84A27] pl-0.5"
+                    class="text-[#7B91A1] hover:text-[#B84A27] pl-0.5"
                     aria-label="移除此段套票標記"
                     @click="setSegmentPass(idx, null)"
                   >
@@ -2674,7 +2972,7 @@ const ownedTicketsSummary = computed(() => {
                 <button
                   v-else-if="!isReadonly && cityRecommendedPasses.length > 0"
                   type="button"
-                  class="border border-dashed border-[#C5BEB2] bg-white hover:border-[#1E4D40] hover:text-[#1E4D40] text-[#78716C] px-2 py-0.5 text-[10px] transition-colors"
+                  class="border border-dashed border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#7B91A1] px-2 py-0.5 text-[10px] transition-colors"
                   @click="
                     openSegmentPickerIdx =
                       openSegmentPickerIdx === idx ? null : idx
@@ -2690,8 +2988,8 @@ const ownedTicketsSummary = computed(() => {
                   class="inline-flex items-center gap-1 border px-2 py-0.5 text-[10px] font-medium transition-colors"
                   :class="
                     openInsertAtIdx === idx + 1
-                      ? 'border-[#1C1917] bg-[#1C1917] text-[#FAF8F5]'
-                      : 'border-[#D6D0C4] bg-white text-[#57534E] hover:border-[#B84A27] hover:text-[#B84A27]'
+                      ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
+                      : 'border-[#C9D6DF] bg-white text-[#5D7485] hover:border-[#B84A27] hover:text-[#B84A27]'
                   "
                   @click="
                     openInsertAtIdx =
@@ -2706,7 +3004,7 @@ const ownedTicketsSummary = computed(() => {
                   :href="getNaverSegmentUrl(idx)"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="ml-auto text-[#1E4D40] font-medium hover:underline underline-offset-4"
+                  class="ml-auto text-[#4A6B5D] font-medium hover:underline underline-offset-4"
                 >
                   Naver Map 導航 ↗
                 </a>
@@ -2715,10 +3013,10 @@ const ownedTicketsSummary = computed(() => {
               <!-- 就地展開：先選類型（景點 / 早餐 / 午餐 / 晚餐），再直接用 Google Maps 風格搜尋框搜真實地點或餐廳 -->
               <div
                 v-if="openInsertAtIdx === idx + 1 && !isReadonly"
-                class="bg-[#FAF8F5] border border-[#D6D0C4] p-3 space-y-2.5"
+                class="bg-[#F4F7F9] border border-[#C9D6DF] p-3 space-y-2.5"
               >
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="inline-flex border border-[#D6D0C4] bg-white">
+                  <div class="inline-flex border border-[#C9D6DF] bg-white">
                     <button
                       v-for="opt in [
                         { key: 'spot', label: '景點' },
@@ -2733,11 +3031,11 @@ const ownedTicketsSummary = computed(() => {
                       :class="
                         inlineInsertKind === opt.key
                           ? opt.key === 'spot'
-                            ? 'bg-[#1C1917] text-[#FAF8F5]'
+                            ? 'bg-[#1E3240] text-[#F4F7F9]'
                             : opt.key === 'hotel'
-                              ? 'bg-[#1E4D40] text-[#FAF8F5]'
-                              : 'bg-[#B84A27] text-[#FAF8F5]'
-                          : 'text-[#57534E] hover:bg-[#FAF8F5]'
+                              ? 'bg-[#4A6B5D] text-[#F4F7F9]'
+                              : 'bg-[#B84A27] text-[#F4F7F9]'
+                          : 'text-[#5D7485] hover:bg-[#F4F7F9]'
                       "
                       @click="inlineInsertKind = opt.key"
                     >
@@ -2748,7 +3046,7 @@ const ownedTicketsSummary = computed(() => {
                   <button
                     v-if="inlineInsertKind !== 'spot' && inlineInsertKind !== 'hotel'"
                     type="button"
-                    class="text-[11px] text-[#78716C] hover:text-[#1C1917] underline underline-offset-4"
+                    class="text-[11px] text-[#7B91A1] hover:text-[#1E3240] underline underline-offset-4"
                     @click="insertMealAt(idx + 1, inlineInsertKind)"
                   >
                     還沒決定餐廳？先放空位
@@ -2782,13 +3080,13 @@ const ownedTicketsSummary = computed(() => {
               <!-- 原地展開的套票快速選擇列 -->
               <div
                 v-if="openSegmentPickerIdx === idx && !isReadonly"
-                class="flex flex-wrap gap-1.5 bg-[#FAF8F5] border border-[#E7E2D9] p-2"
+                class="flex flex-wrap gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] p-2"
               >
                 <button
                   v-for="pass in cityRecommendedPasses"
                   :key="`pick-${idx}-${pass.id}`"
                   type="button"
-                  class="border border-[#D6D0C4] bg-white hover:border-[#1E4D40] hover:bg-[#F4F8F6] text-[#1C1917] text-[11px] px-2.5 py-1 transition-colors"
+                  class="border border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:bg-[#E3ECE6] text-[#1E3240] text-[11px] px-2.5 py-1 transition-colors"
                   @click="setSegmentPass(idx, pass.id)"
                 >
                   {{ pass.name.split("（")[0] }}
@@ -2803,14 +3101,14 @@ const ownedTicketsSummary = computed(() => {
           <!-- 最後一天若缺少回程機場，提供一鍵補上返程機場按鈕 -->
           <div
             v-if="!isReadonly && isLastDayMissingAirport && cityAirportPlace"
-            class="border border-dashed border-[#C5BEB2] bg-[#FAF8F5] px-4 py-3 flex items-center justify-between gap-3 text-xs"
+            class="border border-dashed border-[#C9D6DF] bg-[#F4F7F9] px-4 py-3 flex items-center justify-between gap-3 text-xs"
           >
-            <span class="text-[#57534E]">
+            <span class="text-[#5D7485]">
               最後一天尚未安排前往 <strong>{{ cityAirportPlace.name }}</strong>
             </span>
             <button
               type="button"
-              class="shrink-0 border border-[#1E4D40] bg-white hover:bg-[#1E4D40] text-[#1E4D40] hover:text-[#FAF8F5] font-medium px-3 py-1.5 transition-colors"
+              class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-[#F4F7F9] font-medium px-3 py-1.5 transition-colors"
               @click="appendReturnAirport"
             >
               + 補上回程機場
@@ -2819,9 +3117,22 @@ const ownedTicketsSummary = computed(() => {
         </div>
       </section>
 
-      <!-- 右側：即時動線預覽 ＋ 地點庫 -->
+      <!-- 右側：旅途模式顯示手繪風互動時間地圖；行前規劃顯示真實街道地圖與地點資料庫 -->
       <aside class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+        <!-- 功能①：旅途模式顯示手繪風 SVG 互動時間地圖（依當地時間與滑桿移動小頭像） -->
+        <HandDrawnJourneyMap
+          v-if="workbenchMode === 'ontrip'"
+          :stops="delayedStops"
+          :active-minutes="activeJourneyMinutes"
+          :is-preview-mode="previewTimeMinutes !== null"
+          :tz-label="destinationNow.tzLabel"
+          :day-number="currentDay?.dayNumber || 1"
+          @update:preview-minutes="previewTimeMinutes = $event"
+          @select-stop="handleSelectHandDrawnStop"
+        />
+
         <MapRouteMapPreview
+          v-if="workbenchMode === 'planning'"
           :places="previewOptimizedOnMap && routeSuggestion.hasImprovement ? routeSuggestion.optimizedPlaces : currentDayPlaces"
           :compare-places="previewOptimizedOnMap && routeSuggestion.hasImprovement ? currentDayPlaces : undefined"
           :title="
@@ -2833,14 +3144,14 @@ const ownedTicketsSummary = computed(() => {
           @select-place="handleSelectMapPlace"
         />
 
-        <div v-if="!isReadonly" class="paper-panel p-5 space-y-3.5">
+        <div v-if="workbenchMode === 'planning' && !isReadonly" class="paper-panel p-5 space-y-3.5">
           <div
-            class="flex items-baseline justify-between gap-2 border-b border-[#E7E2D9] pb-3"
+            class="flex items-baseline justify-between gap-2 border-b border-[#D7E1E8] pb-3"
           >
-            <h2 class="text-xs font-semibold tracking-wide text-[#1C1917]">
+            <h2 class="text-xs font-semibold tracking-wide text-[#1E3240]">
               {{ currentCityLabel }} 地點資料庫
             </h2>
-            <span class="font-mono-num text-[11px] text-[#78716C]">
+            <span class="font-mono-num text-[11px] text-[#7B91A1]">
               {{ availablePlaces.length }} PLACES
             </span>
           </div>
@@ -2859,7 +3170,7 @@ const ownedTicketsSummary = computed(() => {
 
           <p
             v-if="geocodeFeedback"
-            class="text-[11px] text-[#1E4D40] bg-[#F4F8F6] border border-[#1E4D40]/25 px-2.5 py-1.5"
+            class="text-[11px] text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2.5 py-1.5"
           >
             {{ geocodeFeedback }}
           </p>
@@ -2873,8 +3184,8 @@ const ownedTicketsSummary = computed(() => {
               class="px-2 py-1 text-[11px] border transition-colors"
               :class="
                 activePlaceCategory === cat
-                  ? 'bg-[#1C1917] text-[#FAF8F5] border-[#1C1917]'
-                  : 'bg-white text-[#57534E] border-[#E7E2D9] hover:border-[#1C1917]'
+                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
+                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
               "
               @click="activePlaceCategory = cat"
             >
@@ -2886,12 +3197,12 @@ const ownedTicketsSummary = computed(() => {
             v-model="searchQuery"
             type="search"
             placeholder="篩選或輸入任何新地點名稱..."
-            class="w-full border border-[#D6D0C4] bg-[#FAF8F5] px-3 py-2 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:bg-white focus:outline-none"
+            class="w-full border border-[#C9D6DF] bg-[#F4F7F9] px-3 py-2 text-xs text-[#1E3240] focus:border-[#4A6B5D] focus:bg-white focus:outline-none"
           />
 
           <p
             v-if="geocodeFeedback"
-            class="text-[11px] text-[#1E4D40] bg-[#F4F8F6] border border-[#1E4D40]/25 px-2.5 py-1.5"
+            class="text-[11px] text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2.5 py-1.5"
           >
             {{ geocodeFeedback }}
           </p>
@@ -2899,15 +3210,15 @@ const ownedTicketsSummary = computed(() => {
           <!-- 當搜尋關鍵字不在本地庫時，直接提供免 Key 線上真實定位並加入按鈕 -->
           <div
             v-if="searchQuery.trim() && availablePlaces.length === 0"
-            class="border border-dashed border-[#C5BEB2] bg-[#FAF8F5] p-3.5 text-center space-y-2.5"
+            class="border border-dashed border-[#C9D6DF] bg-[#F4F7F9] p-3.5 text-center space-y-2.5"
           >
-            <p class="text-xs text-[#57534E]">
-              本地庫尚無「<strong class="text-[#1C1917]">{{ searchQuery.trim() }}</strong>」
+            <p class="text-xs text-[#5D7485]">
+              本地庫尚無「<strong class="text-[#1E3240]">{{ searchQuery.trim() }}</strong>」
             </p>
             <button
               type="button"
               :disabled="geocodingCustom"
-              class="w-full bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium py-2 transition-colors disabled:opacity-50"
+              class="w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium py-2 transition-colors disabled:opacity-50"
               @click="searchAndAddCustomPlace"
             >
               {{
@@ -2918,23 +3229,23 @@ const ownedTicketsSummary = computed(() => {
             </button>
           </div>
 
-          <ul class="divide-y divide-[#F0ECE4] max-h-72 overflow-y-auto pr-1">
+          <ul class="divide-y divide-[#E6EEF3] max-h-72 overflow-y-auto pr-1">
             <li
               v-for="place in availablePlaces"
               :key="place.id"
               class="py-2.5 flex items-center justify-between gap-3"
             >
               <div class="min-w-0">
-                <p class="text-xs font-semibold text-[#1C1917] truncate">
+                <p class="text-xs font-semibold text-[#1E3240] truncate">
                   {{ place.name }}
                 </p>
-                <p class="font-mono-num text-[11px] text-[#78716C] mt-0.5">
+                <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
                   {{ place.category }} · {{ place.stayMinutes }}m
                 </p>
               </div>
               <button
                 type="button"
-                class="shrink-0 border border-[#D6D0C4] bg-white hover:border-[#1E4D40] hover:bg-[#1E4D40] hover:text-[#FAF8F5] text-[#1C1917] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                class="shrink-0 border border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:bg-[#4A6B5D] hover:text-[#F4F7F9] text-[#1E3240] text-[11px] font-medium px-2.5 py-1 transition-colors"
                 @click="addPlaceToCurrentDay(place.id)"
               >
                 + 加入
@@ -2948,21 +3259,21 @@ const ownedTicketsSummary = computed(() => {
           v-if="cityRecommendedPasses.length > 0"
           class="paper-panel p-5 space-y-3.5"
         >
-          <div class="border-b border-[#E7E2D9] pb-2.5 space-y-1">
+          <div class="border-b border-[#D7E1E8] pb-2.5 space-y-1">
             <p
-              class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#1E4D40] font-semibold"
+              class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
             >
               TRANSIT PASSES · {{ currentCityLabel }}
             </p>
-            <h2 class="text-xs font-semibold text-[#1C1917]">
+            <h2 class="text-xs font-semibold text-[#1E3240]">
               本路線常用交通套票
             </h2>
-            <p class="text-[11px] text-[#78716C]">
+            <p class="text-[11px] text-[#7B91A1]">
               可一鍵套用到本日全部路段，或於左側移動線單獨指定。
             </p>
           </div>
 
-          <ul class="divide-y divide-[#F0ECE4]">
+          <ul class="divide-y divide-[#E6EEF3]">
             <li
               v-for="pass in cityRecommendedPasses"
               :key="`planner-pass-${pass.id}`"
@@ -2970,14 +3281,14 @@ const ownedTicketsSummary = computed(() => {
             >
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold text-[#1C1917] leading-snug">
+                  <p class="text-xs font-semibold text-[#1E3240] leading-snug">
                     {{ pass.name }}
                   </p>
-                  <p class="font-mono-num text-[10px] text-[#78716C] mt-0.5">
+                  <p class="font-mono-num text-[10px] text-[#7B91A1] mt-0.5">
                     {{ pass.provider }} · {{ pass.priceText }}
                     <span
                       v-if="getPassUsedSegmentCount(pass.id) > 0"
-                      class="text-[#1E4D40] font-semibold ml-1"
+                      class="text-[#4A6B5D] font-semibold ml-1"
                     >
                       · 已套用 {{ getPassUsedSegmentCount(pass.id) }} 段
                     </span>
@@ -2988,13 +3299,13 @@ const ownedTicketsSummary = computed(() => {
                   :href="normalizeTicketUrl(getOwnedPassLink(pass.id))"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="shrink-0 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
                 >
                   開啟票券 ↗
                 </a>
                 <span
                   v-else-if="isPassOwned(pass.id)"
-                  class="shrink-0 bg-[#F4F8F6] border border-[#1E4D40]/40 text-[#1E4D40] text-[11px] font-semibold px-2 py-1"
+                  class="shrink-0 bg-[#E3ECE6] border border-[#4A6B5D]/40 text-[#4A6B5D] text-[11px] font-semibold px-2 py-1"
                 >
                   ✓ 已持有
                 </span>
@@ -3003,7 +3314,7 @@ const ownedTicketsSummary = computed(() => {
                   :href="getPlannerPassUrl(pass)"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="shrink-0 border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] text-[11px] font-medium px-2 py-1 transition-colors"
+                  class="shrink-0 border border-[#1E3240] bg-white hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] text-[11px] font-medium px-2 py-1 transition-colors"
                   @click="
                     trackEvent('click_affiliate', {
                       offer_id: pass.id,
@@ -3022,7 +3333,7 @@ const ownedTicketsSummary = computed(() => {
                   :value="getOwnedPassLink(pass.id)"
                   type="url"
                   placeholder="貼上套票購買／電子憑證網址（點右上可直接開啟）"
-                  class="w-full bg-[#FAF8F5] border border-[#D6D0C4] px-2.5 py-1 text-[11px] text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+                  class="w-full bg-[#F4F7F9] border border-[#C9D6DF] px-2.5 py-1 text-[11px] text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
                   @input="updateOwnedPassLink(pass.id, ($event.target as HTMLInputElement).value)"
                 />
               </div>
@@ -3033,8 +3344,8 @@ const ownedTicketsSummary = computed(() => {
                   class="text-[11px] underline underline-offset-2 transition-colors"
                   :class="
                     isPassOwned(pass.id)
-                      ? 'text-[#1E4D40] font-semibold'
-                      : 'text-[#78716C] hover:text-[#1C1917]'
+                      ? 'text-[#4A6B5D] font-semibold'
+                      : 'text-[#7B91A1] hover:text-[#1E3240]'
                   "
                   @click="togglePassOwned(pass.id)"
                 >
@@ -3045,8 +3356,8 @@ const ownedTicketsSummary = computed(() => {
                   class="shrink-0 border text-[11px] font-medium px-2.5 py-1 transition-colors"
                   :class="
                     isPassMarkedOnCurrentDay(pass.id)
-                      ? 'border-[#1E4D40] bg-[#F4F8F6] text-[#1E4D40] hover:border-[#B84A27] hover:text-[#B84A27]'
-                      : 'border-[#D6D0C4] bg-white text-[#1C1917] hover:border-[#1E4D40] hover:text-[#1E4D40]'
+                      ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D] hover:border-[#B84A27] hover:text-[#B84A27]'
+                      : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
                   "
                   @click="togglePassOnCurrentDay(pass.id)"
                 >

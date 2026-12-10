@@ -1,0 +1,419 @@
+import type { CityId, FlightSchedule } from '~/types/travel'
+
+export interface ResolvedFlightLeg {
+  direction: 'outbound' | 'return'
+  directionLabel: string
+  airline: string
+  flightNo: string
+  fromCode: string
+  fromName: string
+  fromTerminal: string
+  fromTzOffset: number // UTC 偏移小時數（台灣 +8、日韓 +9）
+  departTime: string // 出發地當地時間 HH:MM
+  toCode: string
+  toName: string
+  toTerminal: string
+  toTzOffset: number
+  arriveTime: string // 抵達地當地時間 HH:MM
+  durationMinutes: number
+  durationLabel: string
+  tzDiffLabel: string // 例如 "時差 +1h" 或 "時差 -1h"
+}
+
+export interface CitySampleFlightPair {
+  outbound: Omit<ResolvedFlightLeg, 'durationMinutes' | 'durationLabel' | 'tzDiffLabel'>
+  returnLeg: Omit<ResolvedFlightLeg, 'durationMinutes' | 'durationLabel' | 'tzDiffLabel'>
+}
+
+function parseHhmmToMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map((n) => Number(n) || 0)
+  return h * 60 + m
+}
+
+function formatMinutesToHhmm(totalMinutes: number): string {
+  const normalized = ((totalMinutes % 1440) + 1440) % 1440
+  const h = Math.floor(normalized / 60)
+  const m = normalized % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+// 精準計算跨時區實際飛行時數（扣除／加回兩地 UTC 時差）
+export function calcFlightDurationMinutes(
+  departLocal: string,
+  fromTzOffset: number,
+  arriveLocal: string,
+  toTzOffset: number
+): number {
+  const depUtc = parseHhmmToMinutes(departLocal) - fromTzOffset * 60
+  let arrUtc = parseHhmmToMinutes(arriveLocal) - toTzOffset * 60
+  if (arrUtc <= depUtc) {
+    arrUtc += 1440 // 跨午夜航班
+  }
+  return arrUtc - depUtc
+}
+
+export function formatFlightDuration(minutes: number): string {
+  if (!minutes || minutes <= 0) return '—'
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return m > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${h}h 00m`
+}
+
+// 依「已知當地抵達時間」與「合理飛行分鐘數」反推出發地當地時間（已考慮時差）
+export function inferDepartTimeFromArrival(
+  arriveLocal: string,
+  fromTzOffset: number,
+  toTzOffset: number,
+  typicalFlightMinutes: number
+): string {
+  const arrUtc = parseHhmmToMinutes(arriveLocal) - toTzOffset * 60
+  const depUtc = arrUtc - typicalFlightMinutes
+  return formatMinutesToHhmm(depUtc + fromTzOffset * 60)
+}
+
+// 依「已知當地起飛時間」與「合理飛行分鐘數」推算抵達地當地時間（已考慮時差）
+export function inferArrivalTimeFromDepart(
+  departLocal: string,
+  fromTzOffset: number,
+  toTzOffset: number,
+  typicalFlightMinutes: number
+): string {
+  const depUtc = parseHhmmToMinutes(departLocal) - fromTzOffset * 60
+  const arrUtc = depUtc + typicalFlightMinutes
+  return formatMinutesToHhmm(arrUtc + toTzOffset * 60)
+}
+
+// 六大城市真實合理航班示範（台灣 UTC+8 ⇄ 日韓 UTC+9，去程順風／回程逆風皆符合實際航程）
+export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = {
+  tokyo: {
+    outbound: {
+      direction: 'outbound',
+      directionLabel: '去程 OUTBOUND',
+      airline: '星宇航空 STARLUX',
+      flightNo: 'JX800',
+      fromCode: 'TPE',
+      fromName: '台北桃園',
+      fromTerminal: 'T1',
+      fromTzOffset: 8,
+      departTime: '08:30',
+      toCode: 'NRT',
+      toName: '東京成田',
+      toTerminal: 'T2',
+      toTzOffset: 9,
+      arriveTime: '12:30' // 實際飛行 3h 00m（+1h 時差）
+    },
+    returnLeg: {
+      direction: 'return',
+      directionLabel: '回程 RETURN',
+      airline: '星宇航空 STARLUX',
+      flightNo: 'JX803',
+      fromCode: 'NRT',
+      fromName: '東京成田',
+      fromTerminal: 'T2',
+      fromTzOffset: 9,
+      departTime: '15:40',
+      toCode: 'TPE',
+      toName: '台北桃園',
+      toTerminal: 'T1',
+      toTzOffset: 8,
+      arriveTime: '18:45' // 實際飛行 4h 05m（-1h 時差）
+    }
+  },
+  kansai: {
+    outbound: {
+      direction: 'outbound',
+      directionLabel: '去程 OUTBOUND',
+      airline: '長榮航空 EVA Air',
+      flightNo: 'BR132',
+      fromCode: 'TPE',
+      fromName: '台北桃園',
+      fromTerminal: 'T2',
+      fromTzOffset: 8,
+      departTime: '08:30',
+      toCode: 'KIX',
+      toName: '大阪關西',
+      toTerminal: 'T1',
+      toTzOffset: 9,
+      arriveTime: '12:10' // 實際飛行 2h 40m（+1h 時差）
+    },
+    returnLeg: {
+      direction: 'return',
+      directionLabel: '回程 RETURN',
+      airline: '長榮航空 EVA Air',
+      flightNo: 'BR131',
+      fromCode: 'KIX',
+      fromName: '大阪關西',
+      fromTerminal: 'T1',
+      fromTzOffset: 9,
+      departTime: '13:20',
+      toCode: 'TPE',
+      toName: '台北桃園',
+      toTerminal: 'T2',
+      toTzOffset: 8,
+      arriveTime: '15:25' // 實際飛行 3h 05m（-1h 時差）
+    }
+  },
+  busan: {
+    outbound: {
+      direction: 'outbound',
+      directionLabel: '去程 OUTBOUND',
+      airline: '中華航空 China Airlines',
+      flightNo: 'CI188',
+      fromCode: 'TPE',
+      fromName: '台北桃園',
+      fromTerminal: 'T1',
+      fromTzOffset: 8,
+      departTime: '07:35',
+      toCode: 'PUS',
+      toName: '釜山金海',
+      toTerminal: '國際航廈',
+      toTzOffset: 9,
+      arriveTime: '11:00' // 實際飛行 2h 25m（+1h 時差）
+    },
+    returnLeg: {
+      direction: 'return',
+      directionLabel: '回程 RETURN',
+      airline: '中華航空 China Airlines',
+      flightNo: 'CI189',
+      fromCode: 'PUS',
+      fromName: '釜山金海',
+      fromTerminal: '國際航廈',
+      fromTzOffset: 9,
+      departTime: '12:00',
+      toCode: 'TPE',
+      toName: '台北桃園',
+      toTerminal: 'T1',
+      toTzOffset: 8,
+      arriveTime: '13:40' // 實際飛行 2h 40m（-1h 時差）
+    }
+  },
+  seoul: {
+    outbound: {
+      direction: 'outbound',
+      directionLabel: '去程 OUTBOUND',
+      airline: '長榮航空 EVA Air',
+      flightNo: 'BR160',
+      fromCode: 'TPE',
+      fromName: '台北桃園',
+      fromTerminal: 'T2',
+      fromTzOffset: 8,
+      departTime: '15:15',
+      toCode: 'ICN',
+      toName: '首爾仁川',
+      toTerminal: 'T1',
+      toTzOffset: 9,
+      arriveTime: '18:45' // 實際飛行 2h 30m（+1h 時差）
+    },
+    returnLeg: {
+      direction: 'return',
+      directionLabel: '回程 RETURN',
+      airline: '長榮航空 EVA Air',
+      flightNo: 'BR159',
+      fromCode: 'ICN',
+      fromName: '首爾仁川',
+      fromTerminal: 'T1',
+      fromTzOffset: 9,
+      departTime: '19:45',
+      toCode: 'TPE',
+      toName: '台北桃園',
+      toTerminal: 'T2',
+      toTzOffset: 8,
+      arriveTime: '21:25' // 實際飛行 2h 40m（-1h 時差）
+    }
+  },
+  okinawa: {
+    outbound: {
+      direction: 'outbound',
+      directionLabel: '去程 OUTBOUND',
+      airline: '星宇航空 STARLUX',
+      flightNo: 'JX870',
+      fromCode: 'TPE',
+      fromName: '台北桃園',
+      fromTerminal: 'T1',
+      fromTzOffset: 8,
+      departTime: '09:20',
+      toCode: 'OKA',
+      toName: '沖繩那霸',
+      toTerminal: '國際航廈',
+      toTzOffset: 9,
+      arriveTime: '11:50' // 實際飛行 1h 30m（+1h 時差）
+    },
+    returnLeg: {
+      direction: 'return',
+      directionLabel: '回程 RETURN',
+      airline: '星宇航空 STARLUX',
+      flightNo: 'JX871',
+      fromCode: 'OKA',
+      fromName: '沖繩那霸',
+      fromTerminal: '國際航廈',
+      fromTzOffset: 9,
+      departTime: '13:10',
+      toCode: 'TPE',
+      toName: '台北桃園',
+      toTerminal: 'T1',
+      toTzOffset: 8,
+      arriveTime: '13:50' // 實際飛行 1h 40m（-1h 時差）
+    }
+  },
+  shikoku: {
+    outbound: {
+      direction: 'outbound',
+      directionLabel: '去程 OUTBOUND',
+      airline: '中華航空 China Airlines',
+      flightNo: 'CI178',
+      fromCode: 'TPE',
+      fromName: '台北桃園',
+      fromTerminal: 'T2',
+      fromTzOffset: 8,
+      departTime: '14:30',
+      toCode: 'TAK',
+      toName: '四國高松',
+      toTerminal: '國際航廈',
+      toTzOffset: 9,
+      arriveTime: '18:05' // 實際飛行 2h 35m（+1h 時差）
+    },
+    returnLeg: {
+      direction: 'return',
+      directionLabel: '回程 RETURN',
+      airline: '中華航空 China Airlines',
+      flightNo: 'CI179',
+      fromCode: 'TAK',
+      fromName: '四國高松',
+      fromTerminal: '國際航廈',
+      fromTzOffset: 9,
+      departTime: '19:05',
+      toCode: 'TPE',
+      toName: '台北桃園',
+      toTerminal: 'T2',
+      toTzOffset: 8,
+      arriveTime: '21:05' // 實際飛行 3h 00m（-1h 時差）
+    }
+  }
+}
+
+// 依據航班編號前兩碼自動辨識航空公司名稱
+export function inferAirlineFromFlightNo(flightNo?: string): string | null {
+  const code = (flightNo || '').trim().toUpperCase().slice(0, 2)
+  const map: Record<string, string> = {
+    BR: '長榮航空 EVA Air',
+    CI: '中華航空 China Airlines',
+    JX: '星宇航空 STARLUX',
+    IT: '台灣虎航 Tigerair',
+    JL: '日本航空 JAL',
+    NH: '全日空 ANA',
+    MM: '樂桃航空 Peach',
+    KE: '大韓航空 Korean Air',
+    OZ: '韓亞航空 Asiana',
+    BX: '釜山航空 Air Busan',
+    LJ: '真航空 Jin Air',
+    TW: '德威航空 T\'way',
+    ZE: '易斯達航空 Eastar',
+    CX: '國泰航空 Cathay Pacific'
+  }
+  return map[code] || null
+}
+
+// 將使用者的 FlightSchedule 與該城市示範航班融合，輸出完整且時差精準的去回程登機證資料
+export function resolveFlightLegs(
+  cityId: CityId,
+  flight?: FlightSchedule
+): { outbound: ResolvedFlightLeg; returnLeg: ResolvedFlightLeg; isSample: boolean } {
+  const sample = CITY_SAMPLE_FLIGHTS[cityId] || CITY_SAMPLE_FLIGHTS.tokyo
+  const sampleOutMins = calcFlightDurationMinutes(
+    sample.outbound.departTime,
+    sample.outbound.fromTzOffset,
+    sample.outbound.arriveTime,
+    sample.outbound.toTzOffset
+  )
+  const sampleRetMins = calcFlightDurationMinutes(
+    sample.returnLeg.departTime,
+    sample.returnLeg.fromTzOffset,
+    sample.returnLeg.arriveTime,
+    sample.returnLeg.toTzOffset
+  )
+
+  const isSample = !flight
+
+  const outArrive = flight?.arrivalTime || sample.outbound.arriveTime
+  const outDepart =
+    flight?.outboundDepartTime ||
+    (flight?.arrivalTime
+      ? inferDepartTimeFromArrival(
+          flight.arrivalTime,
+          sample.outbound.fromTzOffset,
+          sample.outbound.toTzOffset,
+          sampleOutMins
+        )
+      : sample.outbound.departTime)
+
+  const outDuration = calcFlightDurationMinutes(
+    outDepart,
+    sample.outbound.fromTzOffset,
+    outArrive,
+    sample.outbound.toTzOffset
+  )
+
+  const retDepart = flight?.departureTime || sample.returnLeg.departTime
+  const retArrive =
+    flight?.returnArrivalTime ||
+    (flight?.departureTime
+      ? inferArrivalTimeFromDepart(
+          flight.departureTime,
+          sample.returnLeg.fromTzOffset,
+          sample.returnLeg.toTzOffset,
+          sampleRetMins
+        )
+      : sample.returnLeg.arriveTime)
+
+  const retDuration = calcFlightDurationMinutes(
+    retDepart,
+    sample.returnLeg.fromTzOffset,
+    retArrive,
+    sample.returnLeg.toTzOffset
+  )
+
+  const outFlightNo = flight?.outboundFlightNo?.trim() || sample.outbound.flightNo
+  const retFlightNo = flight?.returnFlightNo?.trim() || sample.returnLeg.flightNo
+
+  const outbound: ResolvedFlightLeg = {
+    ...sample.outbound,
+    airline:
+      flight?.outboundAirline ||
+      (flight?.outboundFlightNo ? inferAirlineFromFlightNo(flight.outboundFlightNo) : null) ||
+      sample.outbound.airline,
+    flightNo: outFlightNo,
+    fromCode: flight?.outboundFromCode || sample.outbound.fromCode,
+    fromName: flight?.outboundFromName || sample.outbound.fromName,
+    fromTerminal: flight?.outboundFromTerminal || sample.outbound.fromTerminal,
+    toCode: flight?.outboundToCode || sample.outbound.toCode,
+    toName: flight?.outboundToName || sample.outbound.toName,
+    toTerminal: flight?.outboundToTerminal || sample.outbound.toTerminal,
+    departTime: outDepart,
+    arriveTime: outArrive,
+    durationMinutes: outDuration,
+    durationLabel: formatFlightDuration(outDuration),
+    tzDiffLabel: '當地 +1h 時差'
+  }
+
+  const returnLeg: ResolvedFlightLeg = {
+    ...sample.returnLeg,
+    airline:
+      flight?.returnAirline ||
+      (flight?.returnFlightNo ? inferAirlineFromFlightNo(flight.returnFlightNo) : null) ||
+      sample.returnLeg.airline,
+    flightNo: retFlightNo,
+    fromCode: flight?.returnFromCode || sample.returnLeg.fromCode,
+    fromName: flight?.returnFromName || sample.returnLeg.fromName,
+    fromTerminal: flight?.returnFromTerminal || sample.returnLeg.fromTerminal,
+    toCode: flight?.returnToCode || sample.returnLeg.toCode,
+    toName: flight?.returnToName || sample.returnLeg.toName,
+    toTerminal: flight?.returnToTerminal || sample.returnLeg.toTerminal,
+    departTime: retDepart,
+    arriveTime: retArrive,
+    durationMinutes: retDuration,
+    durationLabel: formatFlightDuration(retDuration),
+    tzDiffLabel: '台灣 -1h 時差'
+  }
+
+  return { outbound, returnLeg, isSample }
+}

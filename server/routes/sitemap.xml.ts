@@ -1,9 +1,10 @@
 import { getAllPublicItineraries } from '~/server/utils/communityStore'
 import { CITY_GUIDES } from '~/data/guides'
 
-// 自動生成標準 sitemap.xml（包含站方精選與旅人公開投稿的所有行程）
+// 自動生成標準 sitemap.xml（使用正式網域，包含站方精選、旅人公開投稿與城市交通指南）
 export default defineEventHandler(async (event) => {
-  const siteUrl = 'https://tripfly.example.com'
+  const config = useRuntimeConfig()
+  const siteUrl = String(config.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
   const allItineraries = await getAllPublicItineraries()
 
   const staticUrls = [

@@ -7,6 +7,8 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
+      // 正式網站網域（未來綁定獨立網域時只需於環境變數設定 NUXT_PUBLIC_SITE_URL）
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://tripfly.pages.dev',
       // Google Tag Manager 容器 ID
       gtmId: process.env.NUXT_PUBLIC_GTM_ID || 'GTM-W66NHL7Z',
       // Google Analytics 4 評估 ID（若已透過 GTM 載入 GA4 可留空）
@@ -35,13 +37,16 @@ export default defineNuxtConfig({
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&family=Huninn&family=Noto+Sans+TC:wght@400;500;600;700&display=swap'
+          href: 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..600&family=Huninn&display=swap'
         }
       ],
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#F2A497' },
+        { name: 'theme-color', content: '#1E3240' },
+        { property: 'og:site_name', content: '旅跡 TripFly' },
+        { property: 'og:type', content: 'website' },
+        { name: 'twitter:card', content: 'summary_large_image' },
         ...(process.env.NUXT_PUBLIC_ADSENSE_CLIENT_ID
           ? [
               {
@@ -56,9 +61,6 @@ export default defineNuxtConfig({
         }
       ],
       script: [
-        {
-          innerHTML: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${process.env.NUXT_PUBLIC_GTM_ID || 'GTM-W66NHL7Z'}');`
-        },
         ...(process.env.NUXT_PUBLIC_ADSENSE_CLIENT_ID
           ? [
               {

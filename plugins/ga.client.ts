@@ -1,4 +1,4 @@
-// Google Tag Manager (GTM) & GA4 用戶端 SPA 路由換頁追蹤
+// Google Tag Manager (GTM) & GA4 用戶端延後載入與 SPA 路由換頁追蹤（不阻塞首屏渲染）
 export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig()
   const measurementId = String(config.public.gaMeasurementId || '').trim()
@@ -7,28 +7,41 @@ export default defineNuxtPlugin(() => {
   const win = window as unknown as {
     dataLayer?: unknown[]
     gtag?: (...args: unknown[]) => void
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
   }
 
   win.dataLayer = win.dataLayer || []
 
-  // 若另行設定了獨立 GA4 ID（未由 GTM 代管），才額外載入 gtag.js
-  if (measurementId) {
-    win.gtag = function gtag(...args: unknown[]) {
-      win.dataLayer?.push(args)
+  function loadTrackingScripts() {
+    if (gtmId) {
+      win.dataLayer?.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' })
+      const gtmScript = document.createElement('script')
+      gtmScript.async = true
+      gtmScript.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`
+      document.head.appendChild(gtmScript)
     }
 
-    const script = document.createElement('script')
-    script.async = true
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
-    document.head.appendChild(script)
-
-    win.gtag('js', new Date())
-    win.gtag('config', measurementId, {
-      send_page_view: true
-    })
+    if (measurementId) {
+      win.gtag = function gtag(...args: unknown[]) {
+        win.dataLayer?.push(args)
+      }
+      const gaScript = document.createElement('script')
+      gaScript.async = true
+      gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
+      document.head.appendChild(gaScript)
+      win.gtag('js', new Date())
+      win.gtag('config', measurementId, { send_page_view: true })
+    }
   }
 
-  // Nuxt SPA 換頁時同步推入 GTM dataLayer 與 GA4，確保每次切換頁面都有完整紀錄
+  // 延後至瀏覽器空閒或首屏渲染後載入追蹤腳本，大幅改善首屏速度
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(loadTrackingScripts, { timeout: 2000 })
+  } else {
+    setTimeout(loadTrackingScripts, 1200)
+  }
+
+  // Nuxt SPA 換頁時同步推入 GTM dataLayer 與 GA4
   const router = useRouter()
   router.afterEach((to) => {
     if (gtmId) {

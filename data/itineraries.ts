@@ -15,7 +15,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '快閃精華・海景＋購物',
     heroGradient: 'from-sky-600 via-cyan-600 to-teal-500',
     highlights: ['上午玩西側文化村＋南浦洞', '下午轉戰東側海雲台膠囊列車', '晚上廣安大橋海景收尾不繞路'],
-    totalBudgetTwd: 'NT$ 2,200 / 人（不含機票住宿）',
+    totalBudgetTwd: 'NT$ 2,130 / 人（交通 NT$ 280 ＋ 餐飲門票 NT$ 1,850，不含機票住宿）',
     bestSeason: '3–5 月賞櫻、9–11 月涼爽海風',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-01',
@@ -27,7 +27,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         tag: '景點＋海岸列車回本首選',
         useDays: 'Day 1 全日',
         priceText: 'NT$ 1,280 起',
-        reason: '若行程加碼海岸列車、X the SKY 展望台或松島纜車，玩 3 個點即回本。',
+        reason: '若行程加碼海岸列車、X the SKY 展望台或松島纜車，玩 3 個點即回本；純走本頁基本動線單買即可。',
         url: 'https://www.kkday.com/zh-tw/product/138477'
       },
       {
@@ -54,39 +54,39 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     days: [
       {
         dayNumber: 1,
-        title: '山城彩繪 → 南浦洞美食 → 海雲台膠囊列車 → 廣安里夜景',
-        summary: '由西向東橫跨釜山最精華海岸線，善用地鐵 1 號線與 2 號線節省轉乘時間。',
+        title: '西面湯飯早餐 → 甘川洞山城 → 南浦洞美食 → 海雲台膠囊列車 → 廣安里夜景',
+        summary: '由西向東橫跨釜山最精華海岸線，善用地鐵 1 號線與 2 號線節省轉乘時間，完全不走回頭路。',
         estimatedTransportTwd: 280,
         estimatedFoodTicketTwd: 1850,
         stops: [
           {
             placeId: 'busan-seomyeon',
             startTime: '08:30',
-            note: '在西面品嚐豬肉湯飯當早餐，寄放行李或輕裝出發。',
-            transportHint: '搭地鐵 1 號線往土城站約 15 分鐘，轉乘綠色小巴上山'
+            note: '08:30–09:20 先在西面豬肉湯飯一條街吃熱呼呼早餐（地下街 10:30 才開，早上先吃湯飯並寄放行李最省時）。',
+            transportHint: '09:20 搭地鐵 1 號線往土城站約 15 分鐘，轉乘綠色小巴上山共約 30 分鐘'
           },
           {
             placeId: 'busan-gamcheon',
-            startTime: '09:30',
-            note: '早點抵達甘川洞文化村避開排隊人潮，和小王子合照約留 1.5 小時。',
-            transportHint: '搭小巴下山至札嘎其或南浦站約 15 分鐘'
+            startTime: '09:50',
+            note: '09:50–11:20 趁上午光線好且團客較少時逛甘川洞文化村，和小王子合照約留 90 分鐘。',
+            transportHint: '11:20 搭社區小巴下山至札嘎其或南浦站約 20 分鐘'
           },
           {
             placeId: 'busan-nampo',
             startTime: '11:45',
-            note: '午餐吃札嘎其海鮮或南浦洞 BIFF 廣場黑糖餅，順逛光復路。',
-            transportHint: '搭計程車或地鐵 1 號線轉 2 號線至中洞／海雲台約 45 分鐘'
+            note: '11:45–13:45 午餐吃札嘎其海鮮或南浦洞 BIFF 廣場黑糖餅，順逛光復路與樂天百貨。',
+            transportHint: '13:45 搭計程車或地鐵 1 號線轉 2 號線至中洞／海雲台約 55 分鐘'
           },
           {
             placeId: 'busan-blueline-mipo',
             startTime: '15:00',
-            note: '搭乘尾浦往青沙浦天空膠囊列車，建議提前兩週上網預約夕陽前時段。',
-            transportHint: '搭公車或計程車前往廣安里海水浴場約 20 分鐘'
+            note: '15:00–17:00 搭乘尾浦往青沙浦天空膠囊列車，下午順光拍海景超美，可順喝青沙浦海景咖啡。',
+            transportHint: '17:00 搭公車或計程車前往廣安里海水浴場約 25 分鐘'
           },
           {
             placeId: 'busan-gwangalli',
-            startTime: '18:00',
-            note: '在廣安里海景餐廳用餐並欣賞廣安大橋夜景，結束充實一日遊。'
+            startTime: '17:45',
+            note: '17:45–20:00 在廣安里海景餐廳看日落與廣安大橋點燈夜景，週六還可卡位免費無人機秀。'
           }
         ]
       }
@@ -95,12 +95,22 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       {
         question: '釜山一日遊需要買 Visit Busan Pass 嗎？',
         answer:
-          '如果你當天會搭海岸列車、上 X the SKY 展望台又去松島纜車，買 24 小時卡非常划算；如果只搭天空膠囊列車加市區逛街，單買票券即可。'
+          '如果你當天會搭海岸列車、上 X the SKY 展望台又去松島纜車，買 24 小時卡（約 NT$ 1,280）非常划算；如果只走本頁基本動線（交通 NT$ 280 ＋ 餐飲與天空膠囊等約 NT$ 1,850 ＝ NT$ 2,130），單買票券即可。'
       },
       {
         question: '甘川洞文化村到海雲台會不會太遠？',
         answer:
-          '兩地分屬釜山東西兩側，搭地鐵約需 45–55 分鐘；建議先玩完西側（甘川洞＋南浦洞）再一次移動到東側（海雲台＋廣安里），完全不走回頭路。'
+          '兩地分屬釜山東西兩側，搭地鐵約需 50–55 分鐘；建議先玩完西側（甘川洞＋南浦洞）再一次移動到東側（海雲台＋廣安里），完全不走回頭路。'
+      },
+      {
+        question: '海雲台天空膠囊列車需要提前幾天預約？',
+        answer:
+          '天空膠囊列車於搭乘日前 2 週的週二韓國時間 14:00（台灣時間 13:00）於官網開放預訂；下午 15:00–17:30 熱門夕陽時段非常搶手，建議開賣當天就先訂好。'
+      },
+      {
+        question: '廣安里海灘無人機秀是每週幾點開始？',
+        answer:
+          '每週六晚間於廣安里海水浴場免費演出兩場：夏令（3–9 月）為 20:00 與 22:00；冬令（10–2 月）為 19:00 與 21:00，每場約 10–12 分鐘（遇強風大雨可能臨時取消）。'
       }
     ]
   },
