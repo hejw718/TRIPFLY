@@ -213,12 +213,16 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             placeId: 'kansai-fushimi-inari',
             startTime: '08:30',
             note: '早上拍千本鳥居光線最柔和，遊客也少很多。',
+            insiderTip:
+              '我那次 08:30 到入口還是不少人，但只要順著鳥居往上走約 10 分鐘過了奧社奉拜所，人潮立刻少一半，可以拍到完全沒路人的空景。',
             transportHint: '搭京阪本線 10 分鐘至清水五條站，步行或搭計程車上坡'
           },
           {
             placeId: 'kansai-kiyomizu',
             startTime: '11:00',
-            note: '參拜清水寺本堂舞台，順著三年坂、二年坂一路逛回祇園吃抹茶甜點。'
+            note: '參拜清水寺本堂舞台，順著三年坂、二年坂一路逛回祇園吃抹茶甜點。',
+            insiderTip:
+              '從清水五條站走到清水寺全是上坡，我跟朋友 3 個人直接從車站跳計程車到茶碗坂口，車資平分下來一人不到台幣 60 元，省超多腿力！'
           }
         ]
       },
@@ -232,7 +236,9 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'kansai-usj',
             startTime: '08:00',
-            note: '整日暢玩超級任天堂世界、哈利波特與小小兵樂園，晚上返回難波吃宵夜。'
+            note: '整日暢玩超級任天堂世界、哈利波特與小小兵樂園，晚上返回難波吃宵夜。',
+            insiderTip:
+              '我週四去表定 09:00 開園，但實際 08:15 就提早放人進場了！建議最晚 07:45 到大門排安檢，進門後立刻用官方 App 抽任天堂整理券最保險。'
           }
         ]
       },

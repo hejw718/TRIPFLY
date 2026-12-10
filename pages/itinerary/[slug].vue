@@ -148,20 +148,33 @@ const siteUrl = String(
 const CITY_OG_IMAGES: Record<string, string> = {
   tokyo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80",
   kansai: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
-  busan: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80",
+  busan: "https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=1200&q=80",
   seoul: "https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1200&q=80",
   okinawa: "https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=1200&q=80",
   shikoku: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=1200&q=80",
 };
 
-// 依景點 ID 或分類對應專屬高質感實景縮圖，讓每站都有視覺氛圍
+// 依景點 ID 或分類對應專屬不重複的實景縮圖，避免同頁多站撞圖
 function getStopPhoto(place: Place): string {
   const byId: Record<string, string> = {
+    // 釜山各站（與首圖廣安里海景完全區隔）
     "busan-seomyeon": "https://images.unsplash.com/photo-1583149577728-9ab503747013?auto=format&fit=crop&w=600&q=75",
     "busan-gamcheon": "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=75",
     "busan-nampo": "https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=600&q=75",
     "busan-blueline-mipo": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=75",
-    "busan-gwangalli": "https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=600&q=75",
+    "busan-gwangalli": "https://images.unsplash.com/photo-1506929562872-bb421503ef21?auto=format&fit=crop&w=600&q=75",
+    // 京阪神各站（每站獨立實景，絕不重複）
+    "kansai-kix": "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=75",
+    "kansai-namba": "https://images.unsplash.com/photo-1590253230532-a67f6bc61c9e?auto=format&fit=crop&w=600&q=75",
+    "kansai-fushimi-inari": "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=600&q=75",
+    "kansai-kiyomizu": "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=600&q=75",
+    "kansai-usj": "https://images.unsplash.com/photo-1513889961551-628c1e5e2ee9?auto=format&fit=crop&w=600&q=75",
+    "kansai-osaka-castle": "https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=600&q=75",
+    "kansai-arashiyama": "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=600&q=75",
+    "kansai-nara-park": "https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?auto=format&fit=crop&w=600&q=75",
+    "kansai-kobe-harbor": "https://images.unsplash.com/photo-1542051841857-5f90071e7985?auto=format&fit=crop&w=600&q=75",
+    "kansai-umeda": "https://images.unsplash.com/photo-1480796927426-f609979314bd?auto=format&fit=crop&w=600&q=75",
+    "kansai-kuromon": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=75",
   };
   if (byId[place.id]) return byId[place.id];
   if (place.category === "海景散步") {
@@ -171,7 +184,7 @@ function getStopPhoto(place: Place): string {
     return "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=75";
   }
   if (place.category === "文化古蹟") {
-    return "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=75";
+    return "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=600&q=75";
   }
   if (place.category === "交通樞紐") {
     return "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=75";
