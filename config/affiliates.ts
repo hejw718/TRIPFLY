@@ -9,7 +9,8 @@ export const AFFILIATE_CONFIG = {
     sid: ''
   },
   klook: {
-    aid: ''
+    aid: '147447',
+    affAdid: '1636409'
   },
   kkday: {
     cid: ''
@@ -46,8 +47,14 @@ export function buildAffiliateUrl(
         break
       case 'Klook':
         if (isConfiguredId(AFFILIATE_CONFIG.klook.aid)) {
-          url.searchParams.set('aid', AFFILIATE_CONFIG.klook.aid)
-          url.searchParams.set('utm_campaign', cleanSub)
+          const redirectUrl = new URL('https://affiliate.klook.com/redirect')
+          redirectUrl.searchParams.set('aid', AFFILIATE_CONFIG.klook.aid)
+          if (isConfiguredId(AFFILIATE_CONFIG.klook.affAdid)) {
+            redirectUrl.searchParams.set('aff_adid', AFFILIATE_CONFIG.klook.affAdid)
+          }
+          redirectUrl.searchParams.set('k_site', baseUrl)
+          redirectUrl.searchParams.set('utm_campaign', cleanSub)
+          return redirectUrl.toString()
         }
         break
       case 'KKday':
