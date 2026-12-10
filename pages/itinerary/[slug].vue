@@ -359,7 +359,7 @@ const otherItineraries = computed(() =>
       >
         <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
         <span>/</span>
-        <span>範本行程</span>
+        <NuxtLink to="/#itineraries" class="hover:text-[#1E3240] transition-colors">範本行程</NuxtLink>
         <span>/</span>
         <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
       </nav>
