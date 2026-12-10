@@ -171,7 +171,7 @@ const cityOptions: Array<{
   hint: string
 }> = [
   { id: 'busan', code: 'PUS', label: '韓國・釜山', shortName: '釜山', hint: '海景膠囊列車、山城與夜市' },
-  { id: 'seoul', code: 'ICN', label: '韓國・首爾', shortName: '首爾', hint: '明洞聖水洞購物、醫美與韓屋' },
+  { id: 'seoul', code: 'ICN', label: '韓國・首爾', shortName: '首爾', hint: '明洞聖水洞咖啡、選物與韓屋' },
   { id: 'kansai', code: 'KIX', label: '日本・京阪神', shortName: '京阪神', hint: '大阪難波、京都古蹟與神戶港' },
   { id: 'tokyo', code: 'NRT', label: '日本・東京', shortName: '東京', hint: '淺草晴空塔、澀谷新宿與迪士尼' },
   { id: 'okinawa', code: 'OKA', label: '日本・沖繩', shortName: '沖繩', hint: '美麗海水族館、美國村與自駕' },
@@ -776,8 +776,8 @@ const showAdvancedOptions = ref(false)
     <section class="max-w-5xl mx-auto px-5 sm:px-8 py-16">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
         <div class="space-y-1">
-          <p class="font-mono-num text-[10px] uppercase tracking-[0.22em] text-[#4A6B5D]">
-            FEATURED ROUTES
+          <p class="text-xs text-[#4A6B5D] font-medium">
+            真實走過・可直接複製
           </p>
           <h2 class="text-2xl sm:text-[28px] text-[#1E3240]">
             範本行程
@@ -936,7 +936,7 @@ const showAdvancedOptions = ref(false)
                 {{ trip.totalBudgetTwd.split('（')[0] }}
               </p>
               <p class="text-[10px] text-[#7B91A1] truncate">
-                不含機票住宿 · {{ trip.updatedAt }}
+                含當地交通餐飲門票・不含機酒 · {{ trip.updatedAt }}
               </p>
             </div>
             <span class="shrink-0 text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
@@ -945,14 +945,35 @@ const showAdvancedOptions = ref(false)
           </div>
         </NuxtLink>
       </div>
+      <!-- 可信度與計算方式透明說明（清楚交代順路標準、預算口徑與即時微調方式） -->
+      <div class="mt-12 rounded-2xl bg-white border border-[#D7E1E8] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+        <div class="space-y-1.5">
+          <p class="font-semibold text-[#1E3240]">怎麼算「不繞路」？</p>
+          <p class="text-[#5D7485] leading-relaxed">
+            每條路線皆以真實經緯度與同側分區排列，將相鄰景點的單程移動控制在 30 分鐘內，避免一天內跨城折返浪費交通時間。
+          </p>
+        </div>
+        <div class="space-y-1.5 md:border-l md:border-[#E6EEF3] md:pl-5">
+          <p class="font-semibold text-[#1E3240]">預算包含哪些項目？</p>
+          <p class="text-[#5D7485] leading-relaxed">
+            卡片與內頁總預算均為「當地交通 ＋ 餐飲 ＋ 門票」之每日實算加總，<strong>不含機票與住宿</strong>，點進內頁可逐日核對明細。
+          </p>
+        </div>
+        <div class="space-y-1.5 md:border-l md:border-[#E6EEF3] md:pl-5">
+          <p class="font-semibold text-[#1E3240]">營業時間與班次會不會過時？</p>
+          <p class="text-[#5D7485] leading-relaxed">
+            每篇皆標示實訪與更新日期；複製到「我的行程」後可填入自己的班機與出發日，系統會即時重算停留時間與最新路線。
+          </p>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== 3. 機場交通與票券筆記 ==================== -->
     <section class="max-w-5xl mx-auto px-5 sm:px-8 pb-20">
       <div class="border-t border-[#D7E1E8] pt-14 mb-8 flex items-end justify-between gap-4">
         <div class="space-y-1">
-          <p class="font-mono-num text-[10px] uppercase tracking-[0.22em] text-[#4A6B5D]">
-            TRANSIT &amp; PASS GUIDES
+          <p class="text-xs text-[#4A6B5D] font-medium">
+            交通與票券整理
           </p>
           <h2 class="text-2xl text-[#1E3240]">
             機場交通與票券比較

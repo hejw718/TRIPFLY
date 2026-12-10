@@ -53,9 +53,9 @@ const ALL_INTEREST_TAGS: InterestTagOption[] = [
   // 在地特色標籤（依國家／城市動態出現）
   {
     id: 'k-beauty',
-    label: '醫美保養',
+    label: '設計選物與美妝',
     seasonalBadge: '韓國熱門',
-    matchTags: ['醫美', '購物', '美妝'],
+    matchTags: ['選物', '購物', '美妝'],
     boostCities: ['seoul', 'busan'],
     cities: ['seoul', 'busan']
   },

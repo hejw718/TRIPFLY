@@ -41,7 +41,7 @@ export const PLACES: Place[] = [
     openHours: '10:30 - 22:00',
     summary: '地鐵 1、2 號線交會核心，集結豬肉湯飯一條街、平價服飾與美妝旗艦店。',
     estimatedCostTwd: 650,
-    tags: ['購物', '美食', '住宿首選', '醫美', '美妝'],
+    tags: ['購物', '美食', '住宿首選', '選物', '美妝'],
     affiliate: {
       id: 'aff-busan-hotel-seomyeon',
       provider: 'Trip.com',
@@ -208,7 +208,7 @@ export const PLACES: Place[] = [
     openHours: '10:30 - 22:30',
     summary: '美妝旗艦店、樂天免稅店與夜間小吃攤匯聚，住宿與換匯最便利核心區。',
     estimatedCostTwd: 1200,
-    tags: ['購物', '美食', '住宿首選', '醫美', '美妝'],
+    tags: ['購物', '美食', '住宿首選', '選物', '美妝'],
     affiliate: {
       id: 'aff-seoul-hotel-myeongdong',
       provider: 'Trip.com',
@@ -222,7 +222,7 @@ export const PLACES: Place[] = [
   },
   {
     id: 'seoul-gangnam-beauty',
-    name: '江南・狎鷗亭醫美與精品商圈',
+    name: '江南・林蔭道與狎鷗亭選物商圈',
     cityId: 'seoul',
     cityName: '首爾',
     country: '韓國',
@@ -231,9 +231,9 @@ export const PLACES: Place[] = [
     lng: 127.0285,
     stayMinutes: 150,
     openHours: '10:00 - 20:30',
-    summary: '首爾最密集的皮膚科醫美診所、林蔭道選物店與精品百貨聚落，建議事先預約時段。',
-    estimatedCostTwd: 3500,
-    tags: ['醫美', '購物', '美妝', '咖啡廳']
+    summary: '首爾最具代表性的林蔭道選物店、韓系香氛品牌與風格咖啡聚落，適合午後悠閒散步。',
+    estimatedCostTwd: 800,
+    tags: ['選物', '購物', '美妝', '咖啡廳']
   },
   {
     id: 'seoul-gyeongbokgung',

@@ -623,17 +623,17 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
   },
   {
     slug: 'seoul-4-days-girls-shopping',
-    title: '首爾 4 天 3 夜姊妹快閃：聖水洞咖啡街＋江南醫美＋弘大逛到腿軟',
-    seoTitle: '首爾 4 天 3 夜自由行行程分享：聖水洞、江南醫美、景福宮與弘大順路排法',
+    title: '首爾 4 天 3 夜城市漫步：聖水洞咖啡街＋江南林蔭道選物＋弘大美食',
+    seoTitle: '首爾 4 天 3 夜自由行行程分享：聖水洞、江南林蔭道、景福宮與弘大順路排法',
     seoDescription:
-      '旅人實戰分享的首爾 4 天 3 夜行程！全程地鐵順路不繞路，結合明洞換錢、聖水洞文創採買、江南輕醫美與廣藏市場必吃美食。',
+      '旅人實戰分享的首爾 4 天 3 夜行程！全程地鐵順路不繞路，結合明洞換錢、聖水洞文創咖啡、江南林蔭道選物與廣藏市場必吃美食。',
     cityId: 'seoul',
     cityName: '首爾',
     country: '韓國',
     daysCount: 4,
-    travelStyle: '姊妹購物・咖啡廳＋醫美',
+    travelStyle: '城市漫步・咖啡廳＋設計選物',
     heroGradient: 'from-rose-500 via-pink-500 to-amber-500',
-    highlights: ['聖水洞＋廣藏市場東線一次玩完', '安排一天江南醫美＋周邊咖啡休息', '明洞換錢＋弘大夜生活無縫銜接'],
+    highlights: ['聖水洞＋廣藏市場東線一次玩完', '江南林蔭道選物與風格咖啡悠閒逛', '明洞換錢＋弘大夜生活無縫銜接'],
     totalBudgetTwd: 'NT$ 8,510 / 人（交通 NT$ 910 ＋ 餐飲門票 NT$ 7,600，不含機票住宿）',
     bestSeason: '3–5 月賞櫻、10–11 月賞楓最推薦',
     transportMode: '大眾運輸',
@@ -641,7 +641,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     visitedDate: '2026 年 11 月實訪',
     authorName: 'Chloe 姊妹團',
     authorBio:
-      '跟閨蜜請兩天假衝首爾 4 天，把聖水洞跟廣藏市場排同一天超順，江南醫美做完臉稍微紅紅的直接戴口罩去旁邊喝咖啡休息，晚上去弘大吃烤肉剛好退紅！',
+      '跟朋友請兩天假飛首爾 4 天，把聖水洞跟廣藏市場排同一天超順；第三天上午在江南林蔭道慢慢逛選物店喝咖啡，傍晚再搭地鐵去弘大吃烤肉，全程幾乎不走回頭路。',
     isCommunity: true,
     recommendedPasses: [
       {
@@ -692,7 +692,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       },
       {
         dayNumber: 3,
-        title: '江南輕醫美體驗 → 弘大延南洞逛街吃烤肉',
+        title: '江南林蔭道選物咖啡 → 弘大延南洞逛街吃烤肉',
         summary: '白天江南預約皮膚管理，傍晚回弘大吃韓式烤肉與逛街。',
         estimatedTransportTwd: 160,
         estimatedFoodTicketTwd: 2800,
