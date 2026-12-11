@@ -147,6 +147,22 @@ const totalStopsCount = computed(() =>
 
 // 手機版 Step 3 專屬分頁切換（時間軸｜地圖｜加地點），避免手機排程時上下狂滑才能看地圖或加站
 const mobileStep3Tab = ref<"timeline" | "map" | "places">("timeline");
+const mobileStep3TabsRef = ref<HTMLElement | null>(null);
+// 切分頁後捲回分頁列：不然人在時間軸深處點「地圖預覽」，地圖換到內容最上方、
+// 人還停在舊捲動位置，只看到頁面最下面的套票與步驟按鈕，像地圖被擺在最下面。
+function setMobileStep3Tab(tab: "timeline" | "map" | "places") {
+  mobileStep3Tab.value = tab;
+  if (!import.meta.client) return;
+  nextTick(() => {
+    const el = mobileStep3TabsRef.value;
+    if (!el) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  });
+}
 
 function goToPlannerStep(step: 1 | 2 | 3 | 4) {
   plannerStep.value = step;
@@ -4572,7 +4588,8 @@ function handleSelectHandDrawnStop(index: number) {
 
       <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加地點，一指秒切免狂滑） -->
       <div
-        class="lg:hidden sticky top-14 z-20 -mx-1 px-1 py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm"
+        ref="mobileStep3TabsRef"
+        class="lg:hidden sticky top-14 z-20 -mx-1 px-1 py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-14"
       >
         <div
           class="grid gap-1 rounded-xl border border-[#D7E1E8] bg-white p-1 text-xs font-medium shadow-sm"
@@ -4586,7 +4603,7 @@ function handleSelectHandDrawnStop(index: number) {
                 ? 'bg-[#1E3240] text-white'
                 : 'text-[#5D7485] hover:text-[#1E3240]'
             "
-            @click="mobileStep3Tab = 'timeline'"
+            @click="setMobileStep3Tab('timeline')"
           >
             時間軸 ({{ currentDayPlaces.length }})
           </button>
@@ -4598,7 +4615,7 @@ function handleSelectHandDrawnStop(index: number) {
                 ? 'bg-[#1E3240] text-white'
                 : 'text-[#5D7485] hover:text-[#1E3240]'
             "
-            @click="mobileStep3Tab = 'map'"
+            @click="setMobileStep3Tab('map')"
           >
             地圖預覽
           </button>
@@ -4611,7 +4628,7 @@ function handleSelectHandDrawnStop(index: number) {
                 ? 'bg-[#4A6B5D] text-white'
                 : 'text-[#5D7485] hover:text-[#1E3240]'
             "
-            @click="mobileStep3Tab = 'places'"
+            @click="setMobileStep3Tab('places')"
           >
             ＋ 加地點
           </button>
