@@ -72,9 +72,9 @@ function isFoodOrMealPlace(place: Place): boolean {
   }
   if (['美食夜市', '餐廳', '美食', '咖啡廳'].includes(place.category)) return true
   const nonFoodCategory = ['商圈', '百貨', '景點', '文化', '購物', '住宿', '交通', '溫泉', '自然']
-  if (nonFoodCategory.some((k) => place.category.includes(k))) return false
+  if (nonFoodCategory.some((k) => (place.category || '').includes(k))) return false
   if (/百貨|商場|購物中心|outlet/i.test(place.name)) return false
-  return place.tags.some((t) =>
+  return (place.tags || []).some((t) =>
     ['燒肉', '拉麵', '海鮮', '早午餐'].includes(t)
   )
 }
@@ -96,11 +96,18 @@ function estimatedLocalCost(
   return Math.max(step, Math.round(raw / step) * step)
 }
 
-function getMealPrefix(place: Place): string {
+function getMealPrefix(place: Place, override?: string): string {
+  if (override === 'none') return ''
+  if (override === 'breakfast') return '(早餐)'
+  if (override === 'lunch') return '(午餐)'
+  if (override === 'tea') return '(下午茶)'
+  if (override === 'dinner') return '(晚餐)'
+  if (override === 'supper') return '(宵夜)'
   if (place.id.startsWith('meal-breakfast-')) return '(早餐)'
   if (place.id.startsWith('meal-lunch-')) return '(午餐)'
   if (place.id.startsWith('meal-dinner-')) return '(晚餐)'
-  return ''
+  const mealTag = (place.tags || []).find((t) => ['早餐', '午餐', '下午茶', '晚餐', '宵夜'].includes(t))
+  return mealTag ? `(${mealTag})` : ''
 }
 
 function isHotelPlace(place: Place): boolean {
@@ -111,7 +118,27 @@ function resolvePlaceFromState(state: PlannerState, id: string): Place | undefin
   if (state.hotel?.id === id) return state.hotel
   const stay = state.hotels?.find((h) => h.place.id === id)
   if (stay) return stay.place
-  return getPlaceById(id) || state.customPlaces?.find((p) => p.id === id)
+  // 與規劃器一致：自訂站優先（同 id 時自訂資料才是使用者改過的版本）
+  return state.customPlaces?.find((p) => p.id === id) || getPlaceById(id)
+}
+
+// 解析不到地點資料的站也不能從匯出消失：用站名覆寫或佔位名照樣出一列
+function placeholderPlace(state: PlannerState, id: string, nameOverride?: string): Place {
+  return {
+    id,
+    name: nameOverride?.trim() || '未命名站點（請回規劃器補站名）',
+    cityId: state.cityId,
+    cityName: '',
+    country: '',
+    category: '景點',
+    lat: 0,
+    lng: 0,
+    stayMinutes: 60,
+    openHours: '',
+    summary: '',
+    estimatedCostTwd: 0,
+    tags: []
+  }
 }
 
 function getAllHotels(state: PlannerState): HotelStayItem[] {
@@ -158,7 +185,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
   const currency = getCurrencyConfig(state.cityId)
   const allHotels = getAllHotels(state)
   const cityPasses: ItineraryPassItem[] = CITY_PASSES[state.cityId] || []
-  const mustVisitSet = new Set(state.mustVisitPlaceIds || [])
+  const mustVisitSet = new Set((state as PlannerState & { mustVisitPlaceIds?: string[] }).mustVisitPlaceIds || [])
 
   // ─────────────────────────────────────────────
   // 工作表 1：每日行程表（比照 Google Sheets 經典粉灰配色）
@@ -297,16 +324,21 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
 
   // 逐日寫入資料
   state.days.forEach((day, dayIndex) => {
-    const places = day.placeIds
-      .map((id) => resolvePlaceFromState(state, id))
-      .filter((p): p is Place => Boolean(p))
+    const places = (day.placeIds || []).map((id, idx) => {
+      const base = resolvePlaceFromState(state, id) || placeholderPlace(state, id, day.stopNameOverrides?.[idx])
+      const customName = day.stopNameOverrides?.[idx]?.trim()
+      return customName ? { ...base, name: customName } : base
+    })
 
     const timeline = computeDayTimeline(
       places,
       day.dayNumber,
       state.transportMode,
       state.flight,
-      day.stayOverrides
+      day.stayOverrides,
+      day.startTime,
+      day.stopStartOverrides,
+      day.segmentOverrides
     )
     const dateInfo = formatTripDayDate(state.startDate, day.dayNumber)
 
@@ -365,11 +397,11 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
     places.forEach((place, idx) => {
       const slot = timeline[idx]
       const next = places[idx + 1]
-      const mealPrefix = getMealPrefix(place)
+      const mealPrefix = getMealPrefix(place, day.stopMealOverrides?.[idx])
       const isFood = isFoodOrMealPlace(place)
       const isHotel = isHotelPlace(place)
       const isMust = mustVisitSet.has(place.id)
-      const stayMins = slot?.stayMinutes || day.stayOverrides?.[idx] || place.recommendedStayMinutes || 60
+      const stayMins = slot?.stayMinutes || day.stayOverrides?.[idx] || place.stayMinutes || 60
 
       // 景點／餐廳／住宿列
       const timeRange = isHotel
@@ -398,16 +430,16 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
 
       let noteText = ''
       if (hasTicket) {
-        noteText = `${ticketPrefix}${ticket?.note || place.shortDesc || '點擊開啟票券'}`
+        noteText = `${ticketPrefix}${ticket?.note || place.summary || '點擊開啟票券'}`
       } else if (isFood) {
-        noteText = place.shortDesc
-          ? `${mealPrefix ? `${mealPrefix.replace(/[()]/g, '')}推薦：` : '美食推薦：'}${place.shortDesc}`
+        noteText = place.summary
+          ? `${mealPrefix ? `${mealPrefix.replace(/[()]/g, '')}推薦：` : '美食推薦：'}${place.summary}`
           : `推薦吃「${place.name}」`
-      } else if (place.openingNote) {
-        noteText = `${place.shortDesc || ''}｜${place.openingNote}`.replace(/^｜/, '')
       } else {
-        noteText = place.shortDesc || ''
+        noteText = [place.summary, place.openHours].filter(Boolean).join('｜')
       }
+      const stopNote = day.stopNotes?.[idx]?.trim()
+      if (stopNote) noteText = noteText ? `${stopNote}｜${noteText}` : stopNote
 
       const mapUrl = buildPlaceMapUrl(place, state.cityId)
 
@@ -452,9 +484,11 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
           segMode === 'car' ? 'car' : 'transit'
         )
         const segMinutes =
-          segMode === 'walk'
-            ? Math.max(3, Math.round((Math.max(0.2, seg.distanceKm) / 4.2) * 60))
-            : seg.minutes
+          typeof segOverride?.minutes === 'number'
+            ? segOverride.minutes
+            : segMode === 'walk'
+              ? Math.max(3, Math.round((Math.max(0.2, seg.distanceKm) / 4.2) * 60))
+              : seg.minutes
         const segModeLabel =
           segMode === 'walk'
             ? '步行'

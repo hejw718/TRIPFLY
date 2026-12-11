@@ -30,6 +30,10 @@ const selectedTheme = ref<ExportThemeId>('picturebook')
 const copiedText = ref(false)
 const exportingExcel = ref(false)
 const exportedExcelDone = ref(false)
+const exportError = ref('')
+const totalStops = computed(() =>
+  props.state.days.reduce((sum, d) => sum + (d.placeIds?.length || 0), 0)
+)
 
 const themeOptions: Array<{ id: ExportThemeId; label: string; dotColor: string }> = [
   { id: 'picturebook', label: '日系繪本風', dotColor: '#F2A497' },
@@ -127,7 +131,8 @@ function resolvePlace(id: string): Place | undefined {
   if (props.state.hotel?.id === id) return props.state.hotel
   const stay = props.state.hotels?.find((h) => h.place.id === id)
   if (stay) return stay.place
-  return getPlaceById(id) || props.state.customPlaces?.find((p) => p.id === id)
+  // 與規劃器一致：自訂站優先
+  return props.state.customPlaces?.find((p) => p.id === id) || getPlaceById(id)
 }
 
 const allHotels = computed<HotelStayItem[]>(() => {
@@ -161,10 +166,18 @@ const usedPassesSummary = computed<ItineraryPassItem[]>(() => {
   return cityPasses.value.filter((p) => idSet.has(p.id))
 })
 
-function getMealBadge(place: Place): string | null {
+function getMealBadge(place: Place, override?: string): string | null {
+  if (override === 'none') return null
+  if (override === 'breakfast') return '早餐'
+  if (override === 'lunch') return '午餐'
+  if (override === 'tea') return '下午茶'
+  if (override === 'dinner') return '晚餐'
+  if (override === 'supper') return '宵夜'
   if (place.id.startsWith('meal-breakfast-')) return '早餐'
   if (place.id.startsWith('meal-lunch-')) return '午餐'
   if (place.id.startsWith('meal-dinner-')) return '晚餐'
+  const mealTag = (place.tags || []).find((t) => ['早餐', '午餐', '下午茶', '晚餐', '宵夜'].includes(t))
+  if (mealTag) return mealTag
   if (place.id.startsWith('hotel-') || place.category === '住宿區域') return '住宿'
   if (isAirportPlace(place)) return '機場'
   return null
@@ -172,22 +185,62 @@ function getMealBadge(place: Place): string | null {
 
 const formattedDays = computed(() => {
   return props.state.days.map((day) => {
-    const places = day.placeIds
-      .map((id) => resolvePlace(id))
-      .filter((p): p is Place => Boolean(p))
+    // 解析不到地點資料的站也不能消失：用站名覆寫或佔位名照樣顯示
+    const places = (day.placeIds || []).map((id, idx) => {
+      const base =
+        resolvePlace(id) ||
+        ({
+          id,
+          name: day.stopNameOverrides?.[idx]?.trim() || '未命名站點（請回規劃器補站名）',
+          cityId: props.state.cityId,
+          cityName: '',
+          country: '',
+          category: '景點',
+          lat: 0,
+          lng: 0,
+          stayMinutes: 60,
+          openHours: '',
+          summary: '',
+          estimatedCostTwd: 0,
+          tags: []
+        } as Place)
+      const customName = day.stopNameOverrides?.[idx]?.trim()
+      return customName ? { ...base, name: customName } : base
+    })
     const timeline = computeDayTimeline(
       places,
       day.dayNumber,
       props.state.transportMode,
       props.state.flight,
-      day.stayOverrides
+      day.stayOverrides,
+      day.startTime,
+      day.stopStartOverrides,
+      day.segmentOverrides
     )
     const dateInfo = formatTripDayDate(props.state.startDate, day.dayNumber)
 
     const items = places.map((place, idx) => {
       const next = places[idx + 1]
-      const seg = next
-        ? estimateTravelMinutes(place, next, props.state.transportMode)
+      const segOverride = day.segmentOverrides?.[idx]
+      const segBase = next
+        ? estimateTravelMinutes(
+            place,
+            next,
+            segOverride?.mode === 'car' ? 'car' : segOverride?.mode ? 'transit' : props.state.transportMode
+          )
+        : null
+      const seg = segBase
+        ? {
+            ...segBase,
+            minutes:
+              typeof segOverride?.minutes === 'number' ? segOverride.minutes : segBase.minutes,
+            modeLabel:
+              segOverride?.mode === 'walk'
+                ? '步行'
+                : segOverride?.mode === 'car'
+                  ? '計程車'
+                  : segBase.modeLabel
+          }
         : null
       const segPassId = day.segmentPasses?.[idx]
       const segPass = segPassId
@@ -196,7 +249,7 @@ const formattedDays = computed(() => {
       return {
         place,
         time: timeline[idx],
-        badge: getMealBadge(place),
+        badge: getMealBadge(place, day.stopMealOverrides?.[idx]),
         seg,
         segPass,
         ticket: day.tickets?.[idx]
@@ -226,6 +279,7 @@ function handlePrintPdf() {
 async function handleExportExcel() {
   if (exportingExcel.value) return
   exportingExcel.value = true
+  exportError.value = ''
   try {
     await exportTripToExcel(props.state, props.cityLabel)
     trackEvent('export_excel', {
@@ -236,6 +290,8 @@ async function handleExportExcel() {
     setTimeout(() => {
       exportedExcelDone.value = false
     }, 3000)
+  } catch {
+    exportError.value = '匯出失敗，請重新整理頁面再試一次。'
   } finally {
     exportingExcel.value = false
   }
@@ -360,6 +416,10 @@ async function handleCopyLineText() {
           <p class="text-[11px] text-[#A8A29E]">
             即時切換手冊風格，支援另存 PDF、複製 LINE 文字或匯出含公式的 Excel 試算表
           </p>
+          <p v-if="totalStops === 0" class="text-[11px] font-semibold text-[#F2A497]">
+            這份行程還沒有站點，匯出會是空的。先回規劃器加站，或從「我的行程」切換到有站點的那份。
+          </p>
+          <p v-if="exportError" class="text-[11px] font-semibold text-[#F2A497]">{{ exportError }}</p>
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"

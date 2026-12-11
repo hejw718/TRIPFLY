@@ -237,7 +237,7 @@ export function estimateTravelMinutes(
 // 判斷該地點是否為機場／主要出入境交通樞紐
 export function isAirportPlace(place?: Place): boolean {
   if (!place) return false
-  return place.category === '交通樞紐' || place.tags.includes('機場')
+  return place.category === '交通樞紐' || (place.tags || []).includes('機場')
 }
 
 // 判斷是否為舊資料中把「交通移動」誤建成景點的假站點（例如「西面前往南浦」、「機場前往西面」）
@@ -604,7 +604,7 @@ export function buildNaverMapDirectionsUrl(
 
 // 判斷是否為全日型大型主題樂園（停留時間 >= 360 分鐘，應獨立安排一整天）
 export function isFullDayAttraction(place: Place): boolean {
-  return place.stayMinutes >= 360 || place.tags.includes('全日行程')
+  return place.stayMinutes >= 360 || (place.tags || []).includes('全日行程')
 }
 
 // 單日景點時間節奏微調：在不破壞起終點機場的前提下，讓早市靠前、夜景靠後
@@ -623,7 +623,7 @@ function refineDayTimeOrder(dayPlaces: Place[]): Place[] {
   if (middle.length <= 1) return dayPlaces
 
   // 若整段反轉後能讓「夜景」往後放或「早市」往前放，且總距離幾乎相同，則反轉方向
-  const firstIsNight = middle[0].tags.includes('夜景')
+  const firstIsNight = (middle[0].tags || []).includes('夜景')
   const lastIsMorning =
     middle[middle.length - 1].openHours.startsWith('07:') ||
     middle[middle.length - 1].name.includes('市場')
