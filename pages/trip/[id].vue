@@ -80,8 +80,14 @@ const currentDay = computed(
 
 const currentDayPlaces = computed<Place[]>(() => {
   if (!currentDay.value) return [];
+  const nameOverrides = currentDay.value.stopNameOverrides || {};
   return currentDay.value.placeIds
-    .map((pid) => resolvePlace(pid))
+    .map((pid, idx) => {
+      const base = resolvePlace(pid);
+      if (!base) return undefined;
+      const customName = nameOverrides[idx]?.trim();
+      return customName ? { ...base, name: customName } : base;
+    })
     .filter((p): p is Place => Boolean(p));
 });
 

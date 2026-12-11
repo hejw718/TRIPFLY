@@ -596,8 +596,14 @@ function resolvePlaceById(id: string): Place | undefined {
 
 const currentDayPlaces = computed<Place[]>(() => {
   if (!currentDay.value) return [];
+  const nameOverrides = currentDay.value.stopNameOverrides || {};
   return currentDay.value.placeIds
-    .map((id) => resolvePlaceById(id))
+    .map((id, idx) => {
+      const base = resolvePlaceById(id);
+      if (!base) return undefined;
+      const customName = nameOverrides[idx]?.trim();
+      return customName ? { ...base, name: customName } : base;
+    })
     .filter((p): p is Place => Boolean(p));
 });
 
@@ -1129,10 +1135,35 @@ function applyOptimizedOrder() {
     !routeSuggestion.value.hasImprovement
   )
     return;
-  previousOrderBackup.value = [...currentDay.value.placeIds];
-  currentDay.value.placeIds = routeSuggestion.value.optimizedPlaces.map(
-    (p) => p.id,
-  );
+  const oldIds = [...currentDay.value.placeIds];
+  const newIds = routeSuggestion.value.optimizedPlaces.map((p) => p.id);
+  previousOrderBackup.value = oldIds;
+
+  // 依站點原本位置同步搬移「自訂顯示名稱」、「地點備註」與「自訂停留」，避免重排後中文名稱錯位
+  const usedOldIndices = new Set<number>();
+  const oldToNewIndex: Array<number> = newIds.map((id) => {
+    const foundIdx = oldIds.findIndex(
+      (oldId, i) => oldId === id && !usedOldIndices.has(i),
+    );
+    if (foundIdx >= 0) usedOldIndices.add(foundIdx);
+    return foundIdx;
+  });
+
+  const remapRecord = <T>(rec?: Record<number, T>): Record<number, T> | undefined => {
+    if (!rec) return undefined;
+    const next: Record<number, T> = {};
+    oldToNewIndex.forEach((oldIdx, newIdx) => {
+      if (oldIdx >= 0 && rec[oldIdx] !== undefined) {
+        next[newIdx] = rec[oldIdx];
+      }
+    });
+    return Object.keys(next).length > 0 ? next : undefined;
+  };
+
+  currentDay.value.placeIds = newIds;
+  currentDay.value.stopNameOverrides = remapRecord(currentDay.value.stopNameOverrides);
+  currentDay.value.stopNotes = remapRecord(currentDay.value.stopNotes);
+  currentDay.value.stayOverrides = remapRecord(currentDay.value.stayOverrides);
   previewOptimizedOnMap.value = false;
 }
 
@@ -3749,6 +3780,9 @@ function handleSelectHandDrawnStop(index: number) {
               </p>
               <p class="text-xs text-[#5D7485] mt-0.5">
                 右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。
+              </p>
+              <p class="text-[11px] text-[#7B91A1] mt-1">
+                提醒：此排序僅依距離最短計算，不會考量用餐時段或預約時間；套用前請確認吃飯與預約順序。
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
