@@ -14,14 +14,15 @@ import {
   stopStayLabel,
 } from "~/utils/scheduleDelay";
 import {
+  airportWaitSummary,
   computeDayTimeline,
-  computeWaitingGap,
   decodePlannerSharePayload,
   encodePlannerSharePayload,
   estimateTravelMinutes,
   formatTripDayDate,
   inferStopMealLabel,
   isAirportPlace,
+  segmentTimeAccounting,
 } from "~/utils/routeMath";
 import type { HotelStayItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
 
@@ -154,14 +155,20 @@ const hasAnyDelay = computed(() =>
   Object.values(manualDelays.value).some((m) => m > 0),
 );
 
-// 站點停留標籤：首站機場是入境＋前往市區，不寫「停留」（與編輯頁同一寫法）
+// 站點停留標籤：首站機場是入境、末站機場是在機場等飛機（與編輯頁同一寫法）
 // 分鐘數以時間軸（delayedStops）為準，與上方區間同一來源
 function getStopStayLabel(idx: number): string {
   const place = currentDayPlaces.value[idx];
   if (!place) return "";
   const mins =
     delayedStops.value[idx]?.stayMinutes || place.stayMinutes;
-  return stopStayLabel(place, idx, mins);
+  return stopStayLabel(
+    place,
+    idx,
+    mins,
+    currentDayPlaces.value.length,
+    Boolean(lastAirportWait.value),
+  );
 }
 
 // 站間移動（與編輯頁同一支 estimateTravelMinutes 計算，手冊與編輯頁不再各算各的；
@@ -196,17 +203,46 @@ function getSegmentBetween(idx: number) {
   if (typeof segOv?.minutes === "number" && segOv.minutes >= 0) {
     minutes = segOv.minutes;
   }
-  return { ...base, minutes, modeLabel };
+  const displayMode: "walk" | "transit" | "car" =
+    segOv?.mode || effectiveMode;
+  return { ...base, minutes, modeLabel, displayMode };
 }
 
-// 末站機場結束到回程班機起飛之間的等待空檔（僅最後一天、末站是機場時顯示）
-const lastStopWaitingGap = computed(() => {
+// 站間時間帳（與編輯頁同一口徑）：出發→到達每一分鐘 = 移動 + 空檔，不留白
+function getSegmentAccountingText(idx: number): string {
+  const seg = getSegmentBetween(idx);
+  const depart = delayedStops.value[idx]?.actualEndMin;
+  const arrive = delayedStops.value[idx + 1]?.actualStartMin;
+  if (!seg || typeof depart !== "number" || typeof arrive !== "number") return "";
+  const { gapMinutes, overlapMinutes } = segmentTimeAccounting(
+    depart,
+    arrive,
+    seg.minutes,
+  );
+  const verb =
+    seg.displayMode === "walk"
+      ? "走路約"
+      : seg.displayMode === "car"
+        ? "坐車約"
+        : "搭車約";
+  if (overlapMinutes > 0) {
+    return `${verb} ${seg.minutes} 分鐘，照這樣排會晚到 ${overlapMinutes} 分鐘`;
+  }
+  if (gapMinutes > 0) {
+    return `${verb} ${seg.minutes} 分鐘，中間留 ${gapMinutes} 分鐘空檔`;
+  }
+  return `${verb} ${seg.minutes} 分鐘`;
+}
+
+// 回程機場等待只在最後一站講一次（僅最後一天、末站是機場時）：
+// 以抵達機場到起飛的總時長為準，不切成停留＋等待兩段
+const lastAirportWait = computed(() => {
   if (!state.value?.flight?.departureTime) return null;
   const dayNum = currentDay.value?.dayNumber || 1;
   if (dayNum !== state.value.days.length) return null;
   const last = delayedStops.value[delayedStops.value.length - 1];
   if (!last || !isAirportPlace(last.place)) return null;
-  return computeWaitingGap(last.actualEndMin, state.value.flight.departureTime);
+  return airportWaitSummary(last.actualStartMin, state.value.flight.departureTime);
 });
 
 const nowTick = ref(Date.now());
@@ -674,7 +710,7 @@ onBeforeUnmount(() => {
                     "
                   >
                     {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
-                    {{ minutesToHhmm(delayedStops[idx].actualEndMin) }}
+                    {{ idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin) }}
                     <span v-if="delayedStops[idx].delayAddedMin > 0" class="ml-1">
                       +{{ delayedStops[idx].delayAddedMin }} 分
                     </span>
@@ -790,16 +826,15 @@ onBeforeUnmount(() => {
 
             <!-- 站間移動時間已移到卡片之間的左側時間線上（見下方），卡片內不再重複顯示 -->
 
-            <!-- 末站機場結束到回程班機起飛之間的等待空檔 -->
+            <!-- 回程機場等待只在這裡講一次：幾點到、幾點飛、中間等多久 -->
             <div
-              v-if="idx === currentDayPlaces.length - 1 && lastStopWaitingGap"
-              class="pt-2 border-t border-dashed border-[#E6EEF3] font-mono-num text-[11px] leading-relaxed"
+              v-if="idx === currentDayPlaces.length - 1 && lastAirportWait"
+              class="pt-2 border-t border-dashed border-[#E6EEF3] text-[12px] leading-relaxed"
             >
-              <span class="text-[#4A6B5D] font-semibold">
-                ✈ 等待登機 {{ lastStopWaitingGap.startHhmm }}–{{ lastStopWaitingGap.endHhmm }}
-                · {{ lastStopWaitingGap.gapMin }} 分
-              </span>
-              <span class="text-[#7B91A1]">（末站結束後在機場等回程班機）</span>
+              <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
+              <p v-if="lastAirportWait.suggestionText" class="text-[#7B91A1]">
+                {{ lastAirportWait.suggestionText }}
+              </p>
             </div>
           </div>
 
@@ -832,6 +867,7 @@ onBeforeUnmount(() => {
                 <strong class="whitespace-nowrap text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }} 抵達</strong>
                 <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
               </div>
+              <p class="mt-0.5 text-[#7B91A1]">{{ getSegmentAccountingText(idx) }}</p>
             </div>
           </div>
           </template>

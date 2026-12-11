@@ -31,10 +31,10 @@ import {
 } from "~/utils/destination";
 import { buildAffiliateUrl, buildTicketSearchUrl } from "~/config/affiliates";
 import {
+  airportWaitSummary,
   buildNaverMapDirectionsUrl,
   buildSmoothDaysFromPlaces,
   computeDayTimeline,
-  computeWaitingGap,
   decodePlannerSharePayload,
   encodePlannerSharePayload,
   estimateTravelMinutes,
@@ -44,7 +44,9 @@ import {
   inferStopMealLabel,
   isAirportPlace,
   isTransitPlaceholderPlace,
+  segmentTimeAccounting,
   suggestOptimizedDayOrder,
+  tripDayDateString,
 } from "~/utils/routeMath";
 import type {
   HotelStayItem,
@@ -881,14 +883,20 @@ function getStopStayMinutes(index: number): number {
   return place.stayMinutes;
 }
 
-// 站點停留標籤：首站機場是入境＋前往市區，不寫「停留」
+// 站點停留標籤：首站機場是入境＋前往市區，不寫「停留」；末站機場寫「在機場等飛機」
 // 分鐘數以時間軸（delayedStops，含順延與返程機場封頂）為準，與上方區間同一來源
 function getStopStayLabel(index: number): string {
   const place = currentDayPlaces.value[index];
   if (!place) return "";
   const mins =
     delayedStops.value[index]?.stayMinutes ?? getStopStayMinutes(index);
-  return stopStayLabel(place, index, mins);
+  return stopStayLabel(
+    place,
+    index,
+    mins,
+    currentDayPlaces.value.length,
+    Boolean(lastAirportWait.value),
+  );
 }
 
 function adjustStopStay(index: number, deltaMinutes: number) {
@@ -1457,23 +1465,37 @@ function getNaverSegmentUrl(index: number) {
 }
 
 const dayTimeSummary = computed(() => {
-  // 停留總時數僅計算真實站點，排除舊資料中的純交通移動假站；
-  // 首站機場是入境＋前往市區，不算「停留」——與班機時間窗、
-  // 行程檢查「塞太滿」同一口徑，否則預估停留時數會把入境時間也算進去。
-  const stayMinutes = currentDayPlaces.value.reduce(
-    (sum, p, idx) =>
-      isTransitPlaceholderPlace(p) || (idx === 0 && isAirportPlace(p))
-        ? sum
-        : sum + getStopStayMinutes(idx),
-    0,
-  );
+  // 頁首總計必須跟時間軸上看到的數字加得起來，同一份來源、同一口徑：
+  // - 移動距離／分鐘：逐段加總 getSegmentBetween 顯示的 distanceKm／minutes
+  //   （含即時路況實測路程），不再用另一套直線估算，否則總計永遠對不上各段。
+  // - 空檔分鐘：逐段「到達 − 出發 − 移動」的差額加總，與段上寫的空檔同一筆帳。
+  // - 景點停留：逐站加總卡片上的停留分鐘（delayedStops），排除純交通假站、
+  //   首站機場入境與末站機場等飛機——標籤也明寫「景點停留」，不讓人自己猜。
+  const places = currentDayPlaces.value;
+  const stayMinutes = places.reduce((sum, p, idx) => {
+    if (isTransitPlaceholderPlace(p)) return sum;
+    if (isAirportPlace(p) && (idx === 0 || idx === places.length - 1)) return sum;
+    return sum + (delayedStops.value[idx]?.stayMinutes ?? getStopStayMinutes(idx));
+  }, 0);
   let travelMinutes = 0;
-  for (let i = 0; i < currentDayPlaces.value.length - 1; i++) {
-    travelMinutes += getSegmentBetween(i)?.minutes || 0;
+  let totalKm = 0;
+  let gapMinutes = 0;
+  for (let i = 0; i < places.length - 1; i++) {
+    const seg = getSegmentBetween(i);
+    if (!seg) continue;
+    travelMinutes += seg.minutes || 0;
+    totalKm += seg.distanceKm || 0;
+    const depart = delayedStops.value[i]?.actualEndMin;
+    const arrive = delayedStops.value[i + 1]?.actualStartMin;
+    if (typeof depart === "number" && typeof arrive === "number") {
+      gapMinutes += segmentTimeAccounting(depart, arrive, seg.minutes).gapMinutes;
+    }
   }
   return {
     stayHours: (stayMinutes / 60).toFixed(1),
     travelMinutes,
+    totalKm: Number(totalKm.toFixed(1)),
+    gapMinutes,
   };
 });
 
@@ -2581,7 +2603,10 @@ function getSegmentBetween(index: number) {
   // 即時路況比原本排的多／少幾分鐘（正數＝要更久，負數＝更快，0＝一樣）
   const liveDiffMinutes =
     typeof liveMinutes === "number" ? liveMinutes - minutes : undefined;
+  // 今天的路況對未來日期（例如 12/17 早上出發）沒有意義：不是行程當天就
+  // 不跳警告、不提供套用，只保留車資當參考。沒填出發日期時也視為非當天。
   const showLiveDiff =
+    isCurrentDayToday.value &&
     typeof liveDiffMinutes === "number" &&
     liveDiffMinutes !== 0 &&
     typeof segOv?.minutes !== "number" &&
@@ -2591,7 +2616,13 @@ function getSegmentBetween(index: number) {
   // 拆到 liveDetail，放第二行小字，主線才不會被車資塞爆看不清出發→到達時間
   const parenMatch = modeLabel.match(/（([^）]*)）/);
   const modeShort = parenMatch ? modeLabel.slice(0, parenMatch.index).trim() : modeLabel;
-  const liveDetail = live && parenMatch ? parenMatch[1] : undefined;
+  const rawLiveDetail = live && parenMatch ? parenMatch[1] : undefined;
+  const liveDetail =
+    rawLiveDetail && !isCurrentDayToday.value
+      ? rawLiveDetail === "即時路況"
+        ? undefined
+        : rawLiveDetail.replace("即時路況・", "車資參考：")
+      : rawLiveDetail;
 
   const gapMinutes = currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0;
   // 目前實際顯示的方式（給段上選擇器標示用）：覆寫優先，其次看顯示標籤，最後跟隨全天
@@ -2825,6 +2856,48 @@ const activeJourneyMinutes = computed(() =>
     : destinationNow.value.minutes,
 );
 
+// 這一天是不是目的地當地的今天：即時路況警告只在當天成立。
+// 沒填出發日期 → 無法證明是今天，一律不跳即時路況警告。
+const isCurrentDayToday = computed(() => {
+  const dayDate = tripDayDateString(
+    state.value.startDate,
+    currentDay.value?.dayNumber || 1,
+  );
+  return Boolean(dayDate) && dayDate === destinationNow.value.dateStr;
+});
+
+// 站間時間帳（預設畫面就要交代清楚，不藏在調整面板裡）：
+// 出發→到達的每一分鐘 = 移動 + 空檔；移動比可用時間長就明寫會晚到。
+function getSegmentAccounting(index: number) {
+  const seg = getSegmentBetween(index);
+  const depart = delayedStops.value[index]?.actualEndMin;
+  const arrive = delayedStops.value[index + 1]?.actualStartMin;
+  if (!seg || typeof depart !== "number" || typeof arrive !== "number") {
+    return null;
+  }
+  const { gapMinutes, overlapMinutes } = segmentTimeAccounting(
+    depart,
+    arrive,
+    seg.minutes,
+  );
+  const verb =
+    seg.displayMode === "walk"
+      ? "走路約"
+      : seg.displayMode === "car"
+        ? "坐車約"
+        : "搭車約";
+  const distanceText = `${seg.liveProvider ? "路程（實測）" : "路程（估算）"} ${seg.distanceKm} km`;
+  let text: string;
+  if (overlapMinutes > 0) {
+    text = `${verb} ${seg.minutes} 分鐘，照這樣排會晚到 ${overlapMinutes} 分鐘 · ${distanceText}`;
+  } else if (gapMinutes > 0) {
+    text = `${verb} ${seg.minutes} 分鐘，中間留 ${gapMinutes} 分鐘空檔 · ${distanceText}`;
+  } else {
+    text = `${verb} ${seg.minutes} 分鐘 · ${distanceText}`;
+  }
+  return { gapMinutes, overlapMinutes, text };
+}
+
 const delayedStops = computed(() => {
   const baseStops = buildBaseStopsFromTimeline(
     currentDayPlaces.value,
@@ -2842,15 +2915,15 @@ const hasAnyDayDelay = computed(() =>
   delayedStops.value.some((s) => s.delayAddedMin > 0 || s.manualDelayMin > 0),
 );
 
-// 末站機場結束到回程班機起飛之間的等待空檔（僅最後一天、末站是機場時顯示；
-// 以 delayedStops 為準，與時間軸顯示同一份順延後時間）
-const lastStopWaitingGap = computed(() => {
+// 回程機場等待只在最後一站講一次（僅最後一天、末站是機場時）：
+// 以「抵達機場」（末站開始）到起飛的總時長為準，不再切成停留 90 分＋等待 152 分兩段。
+const lastAirportWait = computed(() => {
   if (!state.value.flight?.departureTime) return null;
   const dayNum = currentDay.value?.dayNumber || 1;
   if (dayNum !== state.value.days.length) return null;
   const last = delayedStops.value[delayedStops.value.length - 1];
   if (!last || !isAirportPlace(last.place)) return null;
-  return computeWaitingGap(last.actualEndMin, state.value.flight.departureTime);
+  return airportWaitSummary(last.actualStartMin, state.value.flight.departureTime);
 });
 
 function toggleStopLock(index: number) {
@@ -4126,7 +4199,7 @@ function handleSelectHandDrawnStop(index: number) {
               {{ flightWindowCheck.timelineText }}
             </span>
           </div>
-          <p class="text-[#3C5464]">{{ flightWindowCheck.message }}</p>
+          <p v-if="flightWindowCheck.message" class="text-[#3C5464]">{{ flightWindowCheck.message }}</p>
         </div>
 
         <!-- 本日已標記使用的交通套票條 -->
@@ -4237,9 +4310,9 @@ function handleSelectHandDrawnStop(index: number) {
               v-else
               class="font-mono-num text-sm sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
-              {{ efficiency.totalKm }} km
+              {{ dayTimeSummary.totalKm }} km
               <span class="block sm:inline text-[11px] sm:text-xs text-[#5D7485] font-normal">
-                · {{ dayTimeSummary.travelMinutes }} min
+                · 移動 {{ dayTimeSummary.travelMinutes }} 分鐘<template v-if="dayTimeSummary.gapMinutes > 0">，另有空檔 {{ dayTimeSummary.gapMinutes }} 分鐘</template>
               </span>
             </p>
           </div>
@@ -4247,7 +4320,7 @@ function handleSelectHandDrawnStop(index: number) {
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
-              預估停留
+              景點停留
             </p>
             <p
               v-if="currentDayPlaces.length === 0"
@@ -4260,6 +4333,7 @@ function handleSelectHandDrawnStop(index: number) {
               class="font-mono-num text-sm sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
               {{ dayTimeSummary.stayHours }} 小時
+              <span class="block text-[11px] text-[#7B91A1] font-normal">不含機場入境／等飛機</span>
             </p>
           </div>
         </div>
@@ -4471,7 +4545,7 @@ function handleSelectHandDrawnStop(index: number) {
                         "
                       >
                         {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
-                        {{ minutesToHhmm(delayedStops[idx].actualEndMin) }}
+                        {{ idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin) }}
                         <span
                           v-if="delayedStops[idx].delayAddedMin > 0"
                           class="ml-1 text-[#B85D3B]"
@@ -5116,10 +5190,10 @@ function handleSelectHandDrawnStop(index: number) {
                 </span>
               </div>
 
-              <!-- 副行：分鐘 · 路程（安靜小字）＋右側唯一的「調整」開關（唯讀時改放導航連結） -->
+              <!-- 副行：時間帳（移動＋空檔＝出發到到達，每一分鐘都交代）＋右側唯一的「調整」開關 -->
               <div class="mt-1 flex items-center justify-between gap-2">
                 <p class="min-w-0 font-mono-num text-[11px] leading-relaxed text-[#7B91A1]">
-                  {{ getSegmentBetween(idx)?.minutes }} 分鐘 · {{ getSegmentBetween(idx)?.liveProvider ? "路程（實測）" : "路程（估算）" }} {{ getSegmentBetween(idx)?.distanceKm }} km
+                  {{ getSegmentAccounting(idx)?.text || `${getSegmentBetween(idx)?.minutes} 分鐘` }}
                 </p>
                 <button
                   v-if="!isReadonly"
@@ -5161,6 +5235,9 @@ function handleSelectHandDrawnStop(index: number) {
                   <span v-if="getSegmentBetween(idx)?.liveDetail" class="text-[11px] text-[#9A7B3F]">
                     · {{ getSegmentBetween(idx)?.liveDetail }}
                   </span>
+                </p>
+                <p v-if="!isReadonly" class="mt-0.5 text-[11px] text-[#9A7B3F]">
+                  改了之後，後面的時間會跟著往後推；不改就照原本排的走。
                 </p>
                 <div v-if="!isReadonly" class="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <button
@@ -5246,20 +5323,12 @@ function handleSelectHandDrawnStop(index: number) {
                     </div>
                   </div>
 
-                  <!-- 車資／空檔狀態是這段時間的補充說明，固定排在時間組下方，不跟按鈕混排 -->
+                  <!-- 車資是補充說明，排在時間組下方；空檔已在段上副行交代，不在面板重複 -->
                   <div
-                    v-if="(getSegmentBetween(idx)?.liveDetail && !(getSegmentBetween(idx)?.showLiveDiff && !isLiveWarningDismissed(idx))) || (getSegmentBetween(idx)?.gapMinutes || 0) > 0"
-                    class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:pl-[88px] text-[11px] leading-relaxed text-[#7B91A1]"
+                    v-if="getSegmentBetween(idx)?.liveDetail && !(getSegmentBetween(idx)?.showLiveDiff && !isLiveWarningDismissed(idx))"
+                    class="mt-2.5 sm:pl-[88px] text-[11px] leading-relaxed text-[#7B91A1]"
                   >
-                    <span v-if="getSegmentBetween(idx)?.liveDetail && !(getSegmentBetween(idx)?.showLiveDiff && !isLiveWarningDismissed(idx))">
-                      {{ getSegmentBetween(idx)?.liveDetail }}
-                    </span>
-                    <span
-                      v-if="(getSegmentBetween(idx)?.gapMinutes || 0) > 0"
-                      class="rounded-full border border-[#D7E1E8] bg-white px-2 py-0.5 font-mono-num text-[10.5px] text-[#5D7485]"
-                    >
-                      {{ getSegmentBetween(idx)?.bufferLabel || "空檔緩衝" }} +{{ getSegmentBetween(idx)?.gapMinutes }} 分
-                    </span>
+                    {{ getSegmentBetween(idx)?.liveDetail }}
                   </div>
                 </section>
 
@@ -5455,18 +5524,15 @@ function handleSelectHandDrawnStop(index: number) {
             </div>
           </div>
 
-          <!-- 末站機場結束到回程班機起飛之間的等待空檔（不要讓 2 個半小時憑空消失） -->
+          <!-- 回程機場等待只在這裡講一次：幾點到、幾點飛、中間等多久；等太久就建議晚出發 -->
           <div
-            v-if="lastStopWaitingGap"
-            class="ml-[34px] sm:ml-[38px] pl-3 border-l-2 border-[#4A6B5D] py-1.5 text-[11px]"
+            v-if="lastAirportWait"
+            class="ml-[34px] sm:ml-[38px] pl-3 border-l-2 border-[#4A6B5D] py-1.5 text-[12px] leading-relaxed"
           >
-            <span class="font-mono-num text-[#4A6B5D] font-semibold">
-              ✈ 等待登機 {{ lastStopWaitingGap.startHhmm }}–{{
-                lastStopWaitingGap.endHhmm
-              }}
-              · {{ lastStopWaitingGap.gapMin }} 分
-            </span>
-            <span class="text-[#7B91A1]">（末站結束後在機場等回程班機）</span>
+            <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
+            <p v-if="lastAirportWait.suggestionText" class="text-[#7B91A1]">
+              {{ lastAirportWait.suggestionText }}
+            </p>
           </div>
 
           <!-- 最後一天若缺少回程機場，提供一鍵補上返程機場按鈕 -->

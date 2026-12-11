@@ -976,6 +976,104 @@ export function computeWaitingGap(
   }
 }
 
+// 行程某一天的實際日期字串（YYYY-MM-DD）：出發日 + (dayNumber - 1) 天。
+// 用來判斷「這一天是不是目的地當地的今天」——即時路況只對今天有意義，
+// 未來日期跳出「現在路況比較塞」只會製造假焦慮。
+export function tripDayDateString(
+  startDate: string | undefined,
+  dayNumber: number
+): string | null {
+  if (!startDate) return null
+  const parts = startDate.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+  const date = new Date(parts[0], parts[1] - 1, parts[2])
+  date.setDate(date.getDate() + Math.max(0, dayNumber - 1))
+  const yyyy = date.getFullYear()
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  return `${yyyy}-${mm}-${dd}`
+}
+
+// 分鐘數轉白話時長：68 →「68 分鐘」、90 →「1 小時 30 分鐘」、240 →「4 小時」
+export function formatDurationZh(totalMinutes: number): string {
+  const m = Math.max(0, Math.round(totalMinutes))
+  if (m < 60) return `${m} 分鐘`
+  const h = Math.floor(m / 60)
+  const r = m % 60
+  return r === 0 ? `${h} 小時` : `${h} 小時 ${r} 分鐘`
+}
+
+// 約略時長（給「中間約 4 小時都在機場等」這種句子）：90 分鐘以上四捨五入到半小時，
+// 不要寫出「4 小時 2 分鐘」這種假精確、又讓人要自己換算的數字。
+export function formatApproxDurationZh(totalMinutes: number): string {
+  const m = Math.max(0, Math.round(totalMinutes))
+  if (m < 90) return formatDurationZh(m)
+  return formatDurationZh(Math.round(m / 30) * 30)
+}
+
+// 站間時間帳：出發到到達之間每一分鐘都要交代。
+// span = 到達 - 出發；gap = 移動以外的空檔（等下一站固定時間、自己留的緩衝）；
+// overlap = 移動時間比可用時間還長（照排會晚到）。三者必居其一，顯示端不准留白。
+export function segmentTimeAccounting(
+  departMin: number,
+  arriveMin: number,
+  travelMinutes: number
+): { spanMinutes: number; gapMinutes: number; overlapMinutes: number } {
+  const spanMinutes = arriveMin - departMin
+  return {
+    spanMinutes,
+    gapMinutes: Math.max(0, spanMinutes - travelMinutes),
+    overlapMinutes: Math.max(0, travelMinutes - spanMinutes)
+  }
+}
+
+export interface AirportWaitSummary {
+  arriveMin: number
+  flightMin: number
+  totalWaitMinutes: number
+  /** 比「起飛前 2.5 小時到機場」還早到的分鐘數（>0 代表可以晚一點出發） */
+  extraPlayMinutes: number
+  excessive: boolean
+  risky: boolean
+  text: string
+  suggestionText: string | null
+}
+
+// 回程機場等待只講一次、講白話：幾點到機場、幾點起飛、中間多久都在等；
+// 等太久（起飛前超過 3 小時就到）主動建議晚一點出發、多玩多久。
+// arriveMin 是「抵達機場」的分鐘數（末站開始），不是任意切出來的停留結束時間。
+export function airportWaitSummary(
+  arriveMin: number,
+  departureTime?: string
+): AirportWaitSummary | null {
+  if (!departureTime) return null
+  const flightMin = parseTimeToMinutes(departureTime, -1)
+  if (flightMin < 0) return null
+  const totalWaitMinutes = flightMin - arriveMin
+  if (totalWaitMinutes <= 0) return null
+  // 國際線建議起飛前 2.5 小時抵達機場（與班機時間窗檢核同一口徑）
+  const deadlineMin = flightMin - 150
+  const extraPlayMinutes = Math.max(0, deadlineMin - arriveMin)
+  const excessive = totalWaitMinutes > 180 && extraPlayMinutes >= 30
+  const risky = arriveMin > deadlineMin
+  // 建議多玩的時間往下取整到半小時，不誇大
+  const suggestedExtra = Math.floor(extraPlayMinutes / 30) * 30
+  return {
+    arriveMin,
+    flightMin,
+    totalWaitMinutes,
+    extraPlayMinutes,
+    excessive,
+    risky,
+    text: `${formatMinutesToTime(arriveMin)} 到機場，${departureTime} 起飛，中間約 ${formatApproxDurationZh(totalWaitMinutes)}都在機場等飛機。`,
+    suggestionText: excessive
+      ? `其實可以晚一點出發，多玩約 ${formatDurationZh(suggestedExtra)}，${formatMinutesToTime(deadlineMin)} 前到機場就夠了。`
+      : risky
+        ? `比建議的報到時間（${formatMinutesToTime(deadlineMin)} 前到機場）還晚，建議提早出發。`
+        : null
+  }
+}
+
 // 即時檢核當日行程是否符合班機時間窗（直接採用 computeDayTimeline 唯一資料源，與時間軸 100% 同步）
 export function evaluateDayFlightWindow(
   dayNumber: number,
@@ -1032,26 +1130,19 @@ export function evaluateDayFlightWindow(
     const deadlineMin = depMin - 150
     const arriveMin = parseTimeToMinutes(arriveAirportStr, 0)
     const isRisky = arriveMin > deadlineMin
-    // 末站機場結束到起飛之間的等待空檔（抵達機場 ≠ 離開機場，別讓 2 個半小時憑空消失）
-    const waitGap =
-      isEndAirport && lastItem
-        ? computeWaitingGap(parseTimeToMinutes(endStr, 0), flight.departureTime)
-        : null
 
+    // 頁首只留一行摘要；機場要等多久在時間軸最後一站講一次就好，不在這裡重複，
+    // 也不再寫「時間充裕」這種會跟路況警告互相矛盾的保證。沒風險就不多話。
     return {
       active: true,
       roleLabel: `當日往返 · ${flight.arrivalTime} 落地 / ${flight.departureTime} 起飛`,
       timelineText: isEndAirport
-        ? waitGap
-          ? `${leaveAirportText} 離開機場 → ${arriveAirportStr} 抵機場報到（${endStr} 結束）· 等待登機 ${waitGap.gapMin} 分（${waitGap.startHhmm}–${waitGap.endHhmm}）`
-          : `${leaveAirportText} 離開機場 → ${arriveAirportStr} 抵機場報到（${endStr} 結束）`
+        ? `${leaveAirportText} 離開機場 → ${arriveAirportStr} 回到機場`
         : `${leaveAirportText} 離開機場 → ${endStr} 結束本日行程`,
       status: isRisky ? 'warn' : 'ok',
       message: isRisky
         ? `預計 ${arriveAirportStr} 抵達機場，距 ${flight.departureTime} 起飛不足 2.5 小時，建議縮短停留或刪減站點。`
-        : waitGap
-          ? `落地緩衝與回程報到時間充裕（${flight.departureTime} 起飛前已保留足夠報到時間）；末站 ${endStr} 結束後等待登機 ${waitGap.gapMin} 分鐘（${waitGap.startHhmm}–${waitGap.endHhmm}）。`
-          : `落地緩衝與回程報到時間充裕（${flight.departureTime} 起飛前已保留足夠報到時間）。`
+        : ''
     }
   }
 
@@ -1071,7 +1162,7 @@ export function evaluateDayFlightWindow(
       status: isTooLate ? 'warn' : 'ok',
       message: isTooLate
         ? '第一天落地後行程偏滿（預計超過 22:30），建議將最後 1 站移至隔天。'
-        : '落地入境緩衝與首日節奏充裕，不會太趕。'
+        : ''
     }
   }
 
@@ -1086,25 +1177,16 @@ export function evaluateDayFlightWindow(
     : '09:30'
   const arriveAirportMin = parseTimeToMinutes(arriveAirportStr, 9 * 60 + 30)
   const isRisky = arriveAirportMin > airportDeadlineMin
-  // 末站機場結束到起飛之間的等待空檔（抵達機場 ≠ 離開機場）
-  const endStr = lastItem ? lastItem.departTime : arriveAirportStr
-  const waitGap =
-    isEndAirport && lastItem
-      ? computeWaitingGap(parseTimeToMinutes(endStr, 0), flight.departureTime)
-      : null
 
+  // 同單日往返：頁首一行摘要，等待多久在最後一站講一次；沒風險不多話。
   return {
     active: true,
     roleLabel: `回程班機 ${flight.departureTime} 起飛`,
-    timelineText: waitGap
-      ? `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${arriveAirportStr} 抵達）· 抵達後等待登機 ${waitGap.gapMin} 分（${waitGap.startHhmm}–${waitGap.endHhmm}）`
-      : `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${arriveAirportStr} 抵達）`,
+    timelineText: `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${arriveAirportStr} 抵達）`,
     status: isRisky ? 'warn' : 'ok',
     message: isRisky
       ? `目前預估將超過建議報到時間約 ${arriveAirportMin - airportDeadlineMin} 分鐘，建議減少 1 個景點或提早出發。`
-      : waitGap
-        ? `預留了充足的 2.5 小時國際線報到緩衝，可從容前往機場；末站 ${endStr} 結束後等待登機 ${waitGap.gapMin} 分鐘。`
-        : '預留了充足的 2.5 小時國際線報到緩衝，可從容前往機場。'
+      : ''
   }
 }
 

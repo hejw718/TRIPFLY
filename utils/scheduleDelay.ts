@@ -42,13 +42,28 @@ export function minutesToHhmm(totalMinutes: number): string {
 }
 
 // 站點停留標籤：首站機場那段時間是入境＋前往市區，不是「待在機場玩」,
-// 所以不寫「停留」，改寫「入境」；其他站維持「停留」。
+// 所以不寫「停留」，改寫「入境」；末站機場是等回程飛機，寫「在機場等飛機」，
+// 而且不寫分鐘——那段任意切出來的停留分鐘（例如 90 分）對旅客沒有意義，
+// 真正的等待總時長由 airportWaitSummary 在該站下方講一次。
+// 其他站維持「停留」。
 export function stopStayLabel(
   place: Place,
   index: number,
-  stayMinutes: number
+  stayMinutes: number,
+  totalStops?: number,
+  hasReturnFlightSummary?: boolean
 ): string {
   if (index === 0 && isAirportPlace(place)) return `入境 ${stayMinutes} 分`
+  if (
+    typeof totalStops === 'number' &&
+    totalStops > 1 &&
+    index === totalStops - 1 &&
+    isAirportPlace(place)
+  ) {
+    return hasReturnFlightSummary
+      ? '在機場等飛機'
+      : `在機場等飛機 ${stayMinutes} 分`
+  }
   return `停留 ${stayMinutes} 分`
 }
 
