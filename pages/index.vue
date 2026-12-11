@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
 import ItineraryFilters from '~/components/itinerary/ItineraryFilters.vue'
@@ -252,6 +253,20 @@ function selectCityManually(cityId: CityId) {
   selectedCity.value = cityId
 }
 
+// 唯一的目的地選擇入口：點城市卡／按鈕就選好，並把規劃列帶進畫面、亮一下
+const plannerFormRef = ref<HTMLElement | null>(null)
+const plannerFormHighlight = ref(false)
+let plannerHighlightTimer: ReturnType<typeof setTimeout> | undefined
+function selectDestination(cityId: CityId) {
+  selectCityManually(cityId)
+  plannerFormHighlight.value = true
+  clearTimeout(plannerHighlightTimer)
+  plannerHighlightTimer = setTimeout(() => (plannerFormHighlight.value = false), 1400)
+  nextTick(() => {
+    plannerFormRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  })
+}
+
 function selectDaysManually(days: number) {
   userTouchedDays.value = true
   selectedDays.value = days
@@ -426,67 +441,97 @@ const showAdvancedOptions = ref(false)
   <div class="bg-[#F4F7F9] text-[#1E3240]">
     <!-- ==================== 1. 居中大氣首屏 ＋ 單行膠囊規劃列（徹底告別左文右表單） ==================== -->
     <section class="bg-white border-b border-[#D7E1E8]">
-      <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-14 pb-12 md:pt-20 md:pb-16">
+      <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-7 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16">
         <!-- 居中大器標題區 -->
-        <div class="max-w-2xl mx-auto text-center space-y-4">
-          <p class="font-mono-num text-[11px] uppercase tracking-[0.24em] text-[#4A6B5D]">
-            SMOOTHWAY · FREE ROUTE PLANNER
-          </p>
-          <h1 class="text-3xl sm:text-5xl text-[#1E3240] leading-[1.24] tracking-[-0.01em]">
+        <div class="max-w-2xl mx-auto text-center space-y-2.5 sm:space-y-4">
+          <h1 class="text-[26px] sm:text-5xl text-[#1E3240] leading-[1.3] sm:leading-[1.24] tracking-[-0.01em]">
             走順路 SmoothWay 免費旅遊行程規劃<br />
             順路排，不走回頭路。
           </h1>
           <p class="text-sm sm:text-[15px] text-[#5D7485] leading-[1.8]">
-            免登入，幾秒排好順路行程與交通套票；出發當天切換旅途模式，隨時掌握最晚出發倒數，延誤時後面站點自動往後排。
+            免登入，幾秒排好順路行程。<span class="hidden sm:inline">出發當天切換旅途模式，隨時掌握最晚出發倒數，延誤時後面站點自動往後排。</span>
           </p>
         </div>
 
         <!-- 路線線條動畫：自己畫一遍順路動線 -->
-        <RouteLineAnimation class="mx-auto mt-5 max-w-xl px-2" />
+        <RouteLineAnimation :city-id="selectedCity" class="mx-auto mt-2 max-w-[260px] px-2 sm:mt-5 sm:max-w-xl" />
 
-        <!-- 核心互動：像頂級旅遊產品一樣的「單行橫向規劃列」 -->
-        <div class="mt-4 max-w-4xl mx-auto">
-          <div class="rounded-2xl sm:rounded-full bg-white border border-[#C9D6DF] p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]">
-            <div class="grid grid-cols-1 sm:grid-cols-12 items-center divide-y sm:divide-y-0 sm:divide-x divide-[#E6EEF3]">
-              <!-- 欄位 1：目的地 -->
-              <div class="sm:col-span-3 px-4 py-2.5">
-                <label for="bar-city" class="block font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1]">
-                  DESTINATION
-                </label>
-                <select
-                  id="bar-city"
-                  :value="selectedCity"
-                  class="mt-0.5 w-full bg-transparent text-sm text-[#1E3240] focus:outline-none cursor-pointer"
-                  @change="selectCityManually(($event.target as HTMLSelectElement).value as CityId)"
-                >
-                  <option v-for="city in cityOptions" :key="city.id" :value="city.id">
-                    {{ city.label }}
-                  </option>
-                </select>
+        <!-- 唯一的目的地選擇：點城市就選好，下方規劃列跟著換 -->
+        <div class="mt-4 sm:mt-6 max-w-4xl mx-auto text-left">
+          <h2 class="text-sm font-bold text-[#1E3240]">選目的地</h2>
+          <!-- 手機：大顆城市按鈕 -->
+          <div class="mt-2 grid grid-cols-3 gap-1.5 sm:hidden" role="group" aria-label="選擇目的地">
+            <button
+              v-for="city in cityOptions"
+              :key="`chip-${city.id}`"
+              type="button"
+              class="h-11 rounded-xl border text-sm transition-colors"
+              :class="
+                selectedCity === city.id
+                  ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]'
+                  : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#5D7485]'
+              "
+              :aria-pressed="selectedCity === city.id"
+              @click="selectDestination(city.id)"
+            >
+              {{ city.shortName }}
+            </button>
+          </div>
+          <!-- 桌機：城市插畫卡 -->
+          <div class="mt-2.5 hidden grid-cols-6 gap-2.5 sm:grid" role="group" aria-label="選擇目的地">
+            <button
+              v-for="city in cityOptions"
+              :key="`card-${city.id}`"
+              type="button"
+              class="group rounded-xl border p-1.5 text-left transition-all"
+              :class="
+                selectedCity === city.id
+                  ? 'border-[#4A6B5D] bg-[#E3ECE6]/70 ring-1 ring-[#4A6B5D]/40'
+                  : 'border-[#DCE5EC] bg-[#F4F7F9]/50 hover:border-[#7B91A1] hover:bg-white'
+              "
+              :aria-pressed="selectedCity === city.id"
+              @click="selectDestination(city.id)"
+            >
+              <div class="aspect-[16/10] w-full overflow-hidden rounded-lg border border-[#E6EEF3] bg-white">
+                <CityEditorialIllustration :city-id="city.id" variant="mini" />
               </div>
+              <div class="flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
+                <span class="truncate text-xs text-[#1E3240]">{{ city.shortName }}</span>
+                <span class="font-mono-num text-[9px] text-[#7B91A1]">{{ city.code }}</span>
+              </div>
+            </button>
+          </div>
+        </div>
 
+        <!-- 規劃列：日期 → 天數 → 開始 -->
+        <div ref="plannerFormRef" class="mt-3 sm:mt-4 max-w-4xl mx-auto scroll-mt-32">
+          <div
+            class="rounded-2xl sm:rounded-full bg-white border p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)] transition-shadow duration-300"
+            :class="plannerFormHighlight ? 'border-[#4A6B5D] ring-2 ring-[#4A6B5D]/35' : 'border-[#C9D6DF]'"
+          >
+            <div class="grid grid-cols-2 sm:grid-cols-12 items-center sm:divide-x divide-[#E6EEF3]">
               <!-- 欄位 2：出發日期 -->
-              <div class="sm:col-span-3 px-4 py-2.5">
-                <label for="bar-date" class="block font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1]">
-                  DEPARTURE
+              <div class="sm:col-span-4 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label for="bar-date" class="block text-[11px] text-[#7B91A1]">
+                  出發日期
                 </label>
                 <input
                   id="bar-date"
                   v-model="startDate"
                   type="date"
-                  class="mt-0.5 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer"
+                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
                 />
               </div>
 
               <!-- 欄位 3：天數 -->
-              <div class="sm:col-span-2 px-4 py-2.5">
-                <label for="bar-days" class="block font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1]">
-                  DURATION
+              <div class="sm:col-span-2 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label for="bar-days" class="block text-[11px] text-[#7B91A1]">
+                  天數
                 </label>
                 <select
                   id="bar-days"
                   :value="selectedDays"
-                  class="mt-0.5 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer"
+                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
                   @change="selectDaysManually(Number(($event.target as HTMLSelectElement).value))"
                 >
                   <option v-for="d in [1, 2, 3, 4, 5]" :key="d" :value="d">
@@ -498,11 +543,11 @@ const showAdvancedOptions = ref(false)
               <!-- 欄位 4：旅伴人數（點擊直接展開設定） -->
               <button
                 type="button"
-                class="sm:col-span-2 px-4 py-2.5 text-left hover:bg-[#F4F7F9]/70 transition-colors"
+                class="hidden sm:block sm:col-span-3 px-4 py-2.5 text-left hover:bg-[#F4F7F9]/70 transition-colors"
                 @click="showAdvancedOptions = !showAdvancedOptions"
               >
-                <span class="block font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1]">
-                  TRAVELERS
+                <span class="block text-[11px] text-[#7B91A1]">
+                  同行成員
                 </span>
                 <span class="mt-0.5 block text-sm text-[#1E3240] truncate">
                   {{ familyRec.totalMembers }} 人 · {{ selectedInterestIds.length ? `${selectedInterestIds.length}項玩法` : '自訂' }}
@@ -510,38 +555,41 @@ const showAdvancedOptions = ref(false)
               </button>
 
               <!-- 欄位 5：主行動按鈕 -->
-              <div class="sm:col-span-2 p-1.5 sm:pl-2">
+              <div class="col-span-2 sm:col-span-3 p-1.5 sm:pl-2">
                 <button
                   type="button"
                   :disabled="generatingTrip"
                   class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
                   @click="handleWizardGenerate"
                 >
-                  {{ generatingTrip ? '規劃中...' : '產生行程 →' }}
+                  {{ generatingTrip ? '規劃中...' : `開始排${selectedCityMeta.shortName}行程` }}
                 </button>
               </div>
             </div>
           </div>
 
           <!-- 規劃列下方：輕巧功能列（展開細項 ／ 空白排程 ／ 交通試算） -->
-          <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3 px-2 text-xs text-[#5D7485]">
+          <div class="mt-3 flex flex-col gap-1 text-xs text-[#5D7485] sm:mt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-2">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 text-[#1E3240] hover:text-[#4A6B5D] transition-colors"
+              class="flex h-11 w-full items-center justify-between gap-1.5 rounded-xl bg-[#F4F7F9] px-3.5 text-[13px] text-[#1E3240] transition-colors hover:text-[#4A6B5D] sm:h-auto sm:w-auto sm:justify-start sm:rounded-none sm:bg-transparent sm:px-0 sm:text-xs"
+              :aria-expanded="showAdvancedOptions"
               @click="showAdvancedOptions = !showAdvancedOptions"
             >
-              <span>{{ showAdvancedOptions ? '− 收合細項設定' : '+ 自訂旅伴、當季玩法、必去口袋、飯店與班機' }}</span>
+              <span>{{ showAdvancedOptions ? '收合' : '同行成員・玩法（選填）' }}</span>
               <span
                 v-if="selectedWishlist.length > 0 || selectedHotel || hasKnownFlight"
                 class="badge badge-success badge-pill badge-sm"
               >
                 已自訂
               </span>
+              <ChevronIcon :open="showAdvancedOptions" />
             </button>
 
-            <div class="flex items-center gap-5">
-              <NuxtLink to="/planner/new" class="hover:text-[#1E3240] transition-colors">
-                從空白開始排 →
+            <div class="flex items-center justify-center gap-6 py-1.5 sm:justify-start sm:py-0">
+              <NuxtLink to="/planner/new" class="inline-flex items-center gap-1 hover:text-[#1E3240] transition-colors">
+                從空白開始排
+                <ArrowRightIcon />
               </NuxtLink>
               <NuxtLink to="/guides" class="hover:text-[#1E3240] transition-colors">
                 機場交通試算
@@ -556,7 +604,7 @@ const showAdvancedOptions = ref(false)
           >
             <!-- 區塊 A：同行旅伴 ＋ 系統節奏建議（單卡四列，不佔整屏） -->
             <div class="space-y-2.5">
-              <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
+              <p class="text-[11px] text-[#7B91A1]">
                 01 · 同行成員（自動調整每日步調）
               </p>
               <div class="rounded-xl border border-[#DCE5EC] bg-white divide-y divide-[#EDF2F5] overflow-hidden lg:max-w-xl">
@@ -598,7 +646,7 @@ const showAdvancedOptions = ref(false)
 
             <!-- 區塊 B：當季玩法複選 -->
             <div class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
-              <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
+              <p class="text-[11px] text-[#7B91A1]">
                 02 · {{ selectedCityMeta.shortName }} {{ travelMonth }} 月想玩的類型（可複選）
               </p>
               <div class="flex flex-wrap gap-2">
@@ -710,75 +758,33 @@ const showAdvancedOptions = ref(false)
           </div>
         </div>
 
-        <!-- 6 座目的地原創插畫郵票帶（點選即切換規劃目的地，視覺輕盈又有特色） -->
-        <div class="mt-12">
-          <div class="flex items-center justify-between mb-3.5">
-            <span class="font-mono-num text-[10px] uppercase tracking-[0.2em] text-[#7B91A1]">
-              EXPLORE DESTINATIONS
-            </span>
-            <span class="text-[11px] text-[#7B91A1]">
-              點選城市快速切換規劃目的地
-            </span>
-          </div>
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-            <button
-              v-for="city in cityOptions"
-              :key="`strip-${city.id}`"
-              type="button"
-              class="group text-left rounded-xl border p-1.5 transition-all"
-              :class="
-                selectedCity === city.id
-                  ? 'border-[#1E3240] bg-[#E6EEF3]/70'
-                  : 'border-[#DCE5EC] bg-[#F4F7F9]/50 hover:border-[#7B91A1] hover:bg-white'
-              "
-              @click="selectCityManually(city.id)"
-            >
-              <div class="aspect-[16/10] w-full overflow-hidden rounded-lg border border-[#E6EEF3] bg-white">
-                <CityEditorialIllustration :city-id="city.id" variant="mini" />
-              </div>
-              <div class="px-1 pt-1.5 pb-0.5 flex items-baseline justify-between gap-1">
-                <span class="text-xs text-[#1E3240] truncate">{{ city.shortName }}</span>
-                <span class="font-mono-num text-[9px] text-[#7B91A1]">{{ city.code }}</span>
-              </div>
-            </button>
-          </div>
-          <div class="mt-4 pt-3 border-t border-[#EDF2F6] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7B91A1]">
-            <span>資料自動儲存在這台裝置，點「分享與共編」可換手機同步看，或一鍵匯出 Excel 帶走。</span>
-            <NuxtLink
-              to="/planner/new"
-              class="text-[#4A6B5D] hover:text-[#1E3240] font-medium underline underline-offset-4"
-            >
-              直接從空白開始排 →
-            </NuxtLink>
-          </div>
-        </div>
       </div>
     </section>
 
     <!-- 我的行程入口：有存過行程才出現，一眼看到全部 -->
-    <section v-if="myTrips.length > 0" class="max-w-5xl mx-auto px-5 sm:px-8 pt-8">
+    <section v-if="myTrips.length > 0" class="max-w-5xl mx-auto px-5 sm:px-8 pt-5 sm:pt-8">
       <div
-        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-[#C5D8CC] bg-[#E3ECE6]/55 px-4 py-3 sm:px-5"
+        class="flex items-center justify-between gap-x-3 rounded-2xl border border-[#C5D8CC] bg-[#E3ECE6]/55 px-4 py-2.5 sm:flex-wrap sm:gap-y-2 sm:px-5 sm:py-3"
       >
-        <p class="min-w-0 text-sm text-[#1E3240]">
-          <span class="font-bold">我的行程（{{ myTrips.length }} 份）</span>
-          <span class="text-[#5D7485]">
-            · 最近編輯：{{ myTrips[0].title }}
+        <p class="flex min-w-0 items-baseline gap-1 text-sm text-[#1E3240]">
+          <span class="shrink-0 font-bold">我的行程（{{ myTrips.length }} 份）</span>
+          <span class="truncate text-[#5D7485]">
+            <span class="hidden sm:inline">· 最近編輯：</span><span class="sm:hidden">· </span>{{ myTrips[0].title }}
           </span>
         </p>
         <NuxtLink
           to="/my-trips"
           class="inline-flex h-9 shrink-0 items-center gap-1 text-sm font-medium text-[#4A6B5D] transition-colors hover:text-[#1E3240]"
         >
-          查看全部我的行程
+          <span class="sm:hidden">查看全部</span><span class="hidden sm:inline">查看全部我的行程</span>
           <ArrowRightIcon />
         </NuxtLink>
       </div>
     </section>
 
     <!-- ==================== 2. 非對稱雜誌感精選行程誌（一大兩小＋舒展網格） ==================== -->
-    <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 py-16">
-      <div class="mb-8 space-y-5">
+    <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-16">
+      <div class="mb-5 space-y-4 sm:mb-8 sm:space-y-5">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
             精選與旅人分享・可直接複製

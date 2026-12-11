@@ -380,7 +380,7 @@ async function handleCopyLineText() {
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#A8A29E] mr-1">
-              STYLE
+              風格
             </span>
             <button
               v-for="opt in themeOptions"
@@ -510,7 +510,7 @@ async function handleCopyLineText() {
 
           <div v-if="allHotels.length > 0" class="space-y-1">
             <p class="font-mono-num text-[10px] uppercase tracking-wider opacity-70 font-semibold">
-              HOTELS · 下榻住宿
+              下榻住宿
             </p>
             <p v-for="h in allHotels" :key="`exp-h-${h.id}`">
               <span class="font-mono-num font-semibold" :class="themeStyles.kicker">D{{ h.checkInDay }}–D{{ h.checkOutDay }}</span>
@@ -521,7 +521,7 @@ async function handleCopyLineText() {
 
           <div v-if="state.carRental" class="space-y-1">
             <p class="font-mono-num text-[10px] uppercase tracking-wider opacity-70 font-semibold">
-              CAR RENTAL · 租車資訊
+              租車資訊
             </p>
             <p class="font-medium">
               {{ state.carRental.company || '自駕租車' }} · {{ state.carRental.pickupLocation }}
@@ -534,7 +534,7 @@ async function handleCopyLineText() {
 
           <div v-if="usedPassesSummary.length > 0" class="space-y-1">
             <p class="font-mono-num text-[10px] uppercase tracking-wider opacity-70 font-semibold">
-              TRANSIT PASSES · 預計使用套票
+              預計使用套票
             </p>
             <p class="font-medium" :class="themeStyles.kicker">
               {{ usedPassesSummary.map((p) => p.name).join('、') }}

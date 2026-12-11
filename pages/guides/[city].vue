@@ -259,9 +259,6 @@ onBeforeUnmount(() => {
         <section id="estimator" class="paper-panel p-6 sm:p-7 space-y-5 scroll-mt-32">
           <div class="border-b border-[#D7E1E8] pb-3.5 flex items-center justify-between gap-3">
             <div>
-              <p class="font-mono-num text-[11px] uppercase tracking-[0.16em] text-[#4A6B5D]">
-                INTERACTIVE TRANSIT ESTIMATOR
-              </p>
               <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
                 {{ guide.cityName }} 點對點移動時間試算
               </h2>
@@ -353,12 +350,9 @@ onBeforeUnmount(() => {
 
           <!-- 機場到市區方式一覽：一般排版列，不用絕對定位圖，文字不重疊不截斷 -->
           <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 sm:p-5 space-y-3">
-            <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
-              AIRPORT TO DOWNTOWN
-            </p>
             <div class="rounded-xl bg-[#1E3240] px-4 py-3 text-white">
               <p class="text-sm font-bold leading-snug">{{ guide.airportName }}</p>
-              <p class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#A8C2D1]">AIRPORT</p>
+              <p class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#A8C2D1]">機場</p>
             </div>
             <ul class="space-y-2">
               <li

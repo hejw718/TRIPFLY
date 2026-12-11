@@ -3686,9 +3686,6 @@ function handleSelectHandDrawnStop(index: number) {
       >
         <div class="flex items-baseline justify-between gap-2">
           <div>
-            <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
-              COMMUNITY CONTRIBUTION
-            </p>
             <h2 class="font-editorial text-base font-bold text-[#1E3240] mt-0.5">
               公開分享這份行程到首頁行程攻略
             </h2>
@@ -4165,7 +4162,7 @@ function handleSelectHandDrawnStop(index: number) {
             <div class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
-                  HOTEL · 住宿
+                  住宿
                 </span>
                 <span
                   v-if="allHotels.length > 0"
@@ -4324,7 +4321,7 @@ function handleSelectHandDrawnStop(index: number) {
               <div class="space-y-1">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
-                    TRANSIT · 機場進城
+                    機場進城
                   </span>
                   <span class="font-mono-num text-[10px] text-[#4A6B5D]">
                     大眾運輸模式
@@ -4364,7 +4361,7 @@ function handleSelectHandDrawnStop(index: number) {
               <div class="space-y-1">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
-                    CAR RENTAL · 租車
+                    租車
                   </span>
                   <span
                     v-if="state.carRental"
@@ -4782,7 +4779,7 @@ function handleSelectHandDrawnStop(index: number) {
               <span
                 class="shrink-0 font-mono-num text-[10px] uppercase tracking-[0.14em] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
               >
-                MY TICKETS · {{ ownedTicketsSummary.length }}
+                我的票券 · {{ ownedTicketsSummary.length }}
               </span>
               <span class="text-xs font-semibold text-[#1E3240]">
                 隨身票券夾（已購票／已預約）
@@ -6111,7 +6108,7 @@ function handleSelectHandDrawnStop(index: number) {
             <p
               class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
             >
-              TRANSIT PASSES · {{ currentCityLabel }}
+              交通套票 · {{ currentCityLabel }}
             </p>
             <h2 class="text-xs font-semibold text-[#1E3240]">
               本路線常用交通套票

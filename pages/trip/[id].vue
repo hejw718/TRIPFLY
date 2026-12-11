@@ -797,7 +797,7 @@ onBeforeUnmount(() => {
               :show-sample-badge="false"
             />
             <div v-if="allHotels.length > 0" class="space-y-2">
-              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">HOTELS</p>
+              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">住宿</p>
               <div
                 v-for="stay in allHotels"
                 :key="stay.id"

@@ -169,7 +169,7 @@ const legs = computed(() => [
       <div class="px-5 py-3 grid grid-cols-3 gap-2 text-xs">
         <div>
           <p class="font-mono-num text-[9px] uppercase tracking-[0.14em] text-[#7B91A1]">
-            DATE
+            日期
           </p>
           <p class="font-mono-num text-xs text-[#1E3240] mt-0.5">
             {{ leg.dateLabel }}
@@ -177,7 +177,7 @@ const legs = computed(() => [
         </div>
         <div class="text-center">
           <p class="font-mono-num text-[9px] uppercase tracking-[0.14em] text-[#7B91A1]">
-            DEPART
+            出發
           </p>
           <p class="font-mono-num text-sm text-[#1E3240] mt-0.5">
             {{ leg.departTime }}
@@ -185,7 +185,7 @@ const legs = computed(() => [
         </div>
         <div class="text-right">
           <p class="font-mono-num text-[9px] uppercase tracking-[0.14em] text-[#7B91A1]">
-            ARRIVE
+            抵達
           </p>
           <p class="font-mono-num text-sm text-[#1E3240] mt-0.5">
             {{ leg.arriveTime }}

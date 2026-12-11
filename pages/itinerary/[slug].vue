@@ -612,7 +612,7 @@ const otherItineraries = computed(() =>
           <p
             class="font-mono-num text-xs text-[#4A6B5D] font-semibold tracking-wider"
           >
-            {{ itinerary.daysCount }} DAYS ITINERARY ·
+            {{ itinerary.daysCount }} 天行程 ·
             {{ itinerary.travelStyle }}
             <span v-if="itinerary.isCommunity" class="text-[#B84A27] ml-2">
               · 由 {{ itinerary.authorName || "匿名旅人" }} 公開分享
@@ -1299,9 +1299,6 @@ const otherItineraries = computed(() =>
         <div class="w-full max-w-md rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
           <div class="px-5 py-4 border-b border-[#E6EEF3] flex items-center justify-between gap-3">
             <div>
-              <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
-                COPY TO MY TRIP
-              </p>
               <h2 id="copy-modal-title" class="text-base font-bold text-[#1E3240] mt-0.5">
                 複製到我的行程
               </h2>
