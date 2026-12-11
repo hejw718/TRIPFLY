@@ -824,6 +824,19 @@ async function relocateStopFromQuery(
         state.value.customPlaces.push(updatedPlace);
       }
       lastRelocatedUrlByStop.set(`${currentDay.value.dayNumber}:${index}:${place.id}`, queryValue);
+      // 若備註裡只是為了補定位而貼的 Google Maps 連結，定位成功後自動清掉該網址，保持卡片乾淨
+      const currentNote = currentDay.value.stopNotes?.[index];
+      if (currentNote && extractGoogleMapsUrlFromText(currentNote)) {
+        const cleanedNote = currentNote
+          .replace(GOOGLE_MAPS_URL_RE, "")
+          .replace(/^[\s·・,，-]+|[\s·・,，-]+$/g, "")
+          .trim();
+        if (!cleanedNote) {
+          delete currentDay.value.stopNotes![index];
+        } else {
+          currentDay.value.stopNotes![index] = cleanedNote;
+        }
+      }
       // 定位成功後關閉補定位面板與地址備援欄
       if (relocatePanelIdx.value === index) {
         relocatePanelIdx.value = null;
@@ -4200,7 +4213,7 @@ function handleSelectHandDrawnStop(index: number) {
                     >
                       <span class="min-w-0 break-all">{{ getStopNote(idx) }}</span>
                       <button
-                        v-if="!isReadonly && extractGoogleMapsUrlFromText(getStopNote(idx))"
+                        v-if="!isReadonly && isStopUnlocated(idx) && extractGoogleMapsUrlFromText(getStopNote(idx))"
                         type="button"
                         :disabled="relocatingStopIdx === idx"
                         class="shrink-0 text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4 disabled:opacity-50"
