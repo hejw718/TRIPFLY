@@ -6,10 +6,13 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {
-    // 伺服器端專用密鑰（絕不暴露到前端）：供精準即時交通路線與地點搜尋 API 使用
+    // 伺服器端專用密鑰（絕不暴露到前端）：供精準即時交通路線、地點搜尋與 Google OAuth 登入使用
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '',
     odsayApiKey: process.env.ODSAY_API_KEY || '',
     kakaoRestApiKey: process.env.KAKAO_REST_API_KEY || '',
+    googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    authSessionSecret: process.env.AUTH_SESSION_SECRET || '',
     public: {
       // 正式網站網域（未來綁定獨立網域時只需於環境變數設定 NUXT_PUBLIC_SITE_URL）
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://tripfly.pages.dev',

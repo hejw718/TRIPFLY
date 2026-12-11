@@ -72,6 +72,13 @@ definePageMeta({
 const route = useRoute();
 const router = useRouter();
 const { trackEvent } = useAnalytics();
+const {
+  user: authUser,
+  accountTrips,
+  fetchMe: fetchAuthMe,
+  syncTripToAccount,
+  removeTripFromAccount,
+} = useAuth();
 
 const plannerId = computed(() => String(route.params.id || "new"));
 const isCloudReadonly = ref(false);
@@ -309,35 +316,84 @@ function handleGlobalUndoKeydown(e: KeyboardEvent) {
 // 多行程管理：自動列出這台裝置存過的所有行程、快速切換、刪除與新增全新空白行程
 interface SavedTripSummary {
   id: string;
+  editKey?: string;
   title: string;
   cityId: string;
   daysCount: number;
   stopsCount: number;
   startDate?: string;
   isCloud: boolean;
+  fromAccount?: boolean;
 }
 const showTripsSwitcher = ref(false);
 const savedTripsList = ref<SavedTripSummary[]>([]);
 
 function refreshSavedTripsList() {
   if (!import.meta.client) return;
-  // 與 /my-trips 列表共用同一份掃描（最近編輯排最前），目前這份釘在最上面
-  const list = listMyTrips().map((trip) => ({
-    id: trip.id,
-    title: trip.title,
-    cityId: trip.cityId,
-    daysCount: trip.daysCount,
-    stopsCount: trip.stopsCount,
-    startDate: trip.startDate,
-    isCloud: trip.isCloud,
-  }));
+  const byId = new Map<string, SavedTripSummary>();
+  // 與 /my-trips 列表共用同一份掃描（最近編輯排最前），並合併已登入 Google 帳號的跨裝置行程
+  for (const trip of listMyTrips()) {
+    let savedKey: string | undefined;
+    try {
+      savedKey = localStorage.getItem(`tripfly_edit_key_${trip.id}`) || undefined;
+    } catch {
+      // 忽略無痕模式錯誤
+    }
+    byId.set(trip.id, {
+      id: trip.id,
+      editKey: savedKey,
+      title: trip.title,
+      cityId: trip.cityId,
+      daysCount: trip.daysCount,
+      stopsCount: trip.stopsCount,
+      startDate: trip.startDate,
+      isCloud: trip.isCloud,
+    });
+  }
+
+  for (const acc of accountTrips.value) {
+    const existing = byId.get(acc.id);
+    byId.set(acc.id, {
+      id: acc.id,
+      editKey: acc.editKey || existing?.editKey,
+      title: acc.title || existing?.title || "未命名行程",
+      cityId: acc.cityId || existing?.cityId || "busan",
+      daysCount: acc.daysCount || existing?.daysCount || 1,
+      stopsCount: acc.stopsCount ?? existing?.stopsCount ?? 0,
+      startDate: acc.startDate || existing?.startDate,
+      isCloud: true,
+      fromAccount: true,
+    });
+  }
+
   const activeId = cloudTripId.value || plannerId.value;
+  const list = Array.from(byId.values());
   list.sort((a, b) => {
     if (a.id === activeId) return -1;
     if (b.id === activeId) return 1;
+    if (Boolean(a.fromAccount) !== Boolean(b.fromAccount)) {
+      return a.fromAccount ? -1 : 1;
+    }
     return 0;
   });
   savedTripsList.value = list;
+}
+
+watch(accountTrips, () => {
+  refreshSavedTripsList();
+});
+
+function syncCurrentTripToGoogleAccount() {
+  if (!authUser.value || !cloudTripId.value || isReadonly.value) return;
+  void syncTripToAccount({
+    id: cloudTripId.value,
+    editKey: cloudEditKey.value || undefined,
+    title: state.value.title || "未命名行程",
+    cityId: state.value.cityId,
+    daysCount: state.value.days.length,
+    stopsCount: totalStopsCount.value,
+    startDate: state.value.startDate,
+  });
 }
 
 function toggleTripsSwitcher() {
@@ -356,6 +412,16 @@ function createBrandNewTrip() {
 function switchToSavedTrip(targetId: string) {
   showTripsSwitcher.value = false;
   if (targetId === (cloudTripId.value || plannerId.value)) return;
+  const matched = savedTripsList.value.find((t) => t.id === targetId);
+  if (matched?.editKey) {
+    try {
+      localStorage.setItem(`tripfly_edit_key_${targetId}`, matched.editKey);
+    } catch {
+      // 忽略
+    }
+    router.push(`/planner/${targetId}#key=${encodeURIComponent(matched.editKey)}`);
+    return;
+  }
   router.push(`/planner/${targetId}`);
 }
 
@@ -367,6 +433,7 @@ function deleteSavedTrip(targetId: string) {
   } catch {
     // 忽略
   }
+  void removeTripFromAccount(targetId);
   refreshSavedTripsList();
   const activeId = cloudTripId.value || plannerId.value;
   if (targetId === activeId) {
@@ -443,6 +510,7 @@ async function ensureCloudTrip(): Promise<boolean> {
         // 忽略瀏覽器儲存限制
       }
     }
+    syncCurrentTripToGoogleAccount();
     return true;
   } catch {
     return false;
@@ -478,6 +546,7 @@ async function syncStateToCloud() {
       cloudVersion.value = res.trip.version;
       cloudStorageMode.value = res.trip.storageMode;
       cloudSyncStatus.value = "synced";
+      syncCurrentTripToGoogleAccount();
     }
   } catch {
     cloudSyncStatus.value = "local";
@@ -551,6 +620,9 @@ onMounted(async () => {
           } catch {
             // 忽略本機儲存限制
           }
+          void fetchAuthMe().then(() => {
+            syncCurrentTripToGoogleAccount();
+          });
         } else {
           // 沒帶共編金鑰時一樣完整載入，但切換為唯讀模式（可一鍵開出門手冊或複製自己改）
           isCloudReadonly.value = true;

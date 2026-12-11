@@ -61,8 +61,17 @@ watch(() => route.fullPath, () => {
 })
 
 // 上線部署後自動註冊 Service Worker，開發環境跳過以免快取干擾熱重載
+const { user: authUser, accountTrips, fetchMe, loginWithGoogle, logout: logoutAuth } = useAuth()
+const showAccountMenu = ref(false)
+
+async function handleLogout() {
+  showAccountMenu.value = false
+  await logoutAuth()
+}
+
 onMounted(() => {
   scanLocalSavedTrips()
+  void fetchMe()
   if (!import.meta.dev && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {})
   }
@@ -110,12 +119,75 @@ onBeforeUnmount(() => {
           </NuxtLink>
         </nav>
 
-        <NuxtLink
-          to="/planner/new"
-          class="btn btn-brand btn-pill shrink-0 btn-sm btn-h-sm"
-        >
-          ＋ 新增行程
-        </NuxtLink>
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Google 登入（選用，登入後跨裝置同步所有行程） -->
+          <div v-if="authUser" class="relative">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] pl-1 pr-2.5 py-1 text-xs text-[#1E3240] transition-colors"
+              :aria-expanded="showAccountMenu"
+              @click="showAccountMenu = !showAccountMenu"
+            >
+              <img
+                v-if="authUser.picture"
+                :src="authUser.picture"
+                :alt="authUser.name"
+                referrerpolicy="no-referrer"
+                class="w-6 h-6 rounded-full object-cover"
+              />
+              <span
+                v-else
+                class="w-6 h-6 rounded-full bg-[#4A6B5D] text-white text-[11px] font-semibold inline-flex items-center justify-center"
+              >
+                {{ authUser.name.slice(0, 1).toUpperCase() }}
+              </span>
+              <span class="hidden sm:inline max-w-[84px] truncate font-medium">{{ authUser.name }}</span>
+            </button>
+
+            <div
+              v-if="showAccountMenu"
+              class="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#D7E1E8] shadow-xl p-3 z-40 text-xs space-y-2.5"
+            >
+              <div class="pb-2 border-b border-[#E6EEF3] space-y-0.5">
+                <p class="font-semibold text-[#1E3240] truncate">{{ authUser.name }}</p>
+                <p class="text-[11px] text-[#7B91A1] truncate">{{ authUser.email }}</p>
+                <p class="text-[10.5px] text-[#4A6B5D] pt-0.5">
+                  已登入 · 雲端同步 {{ accountTrips.length }} 份行程
+                </p>
+              </div>
+              <button
+                type="button"
+                class="w-full text-left px-2 py-1.5 rounded-lg text-[#B84A27] hover:bg-[#FDF6F3] transition-colors"
+                @click="handleLogout"
+              >
+                登出帳號
+              </button>
+            </div>
+          </div>
+
+          <button
+            v-else
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 py-1.5 text-xs font-medium text-[#1E3240] transition-colors"
+            title="使用 Google 帳號登入，換手機也能同步所有行程"
+            @click="loginWithGoogle()"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.29A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
+            </svg>
+            <span>登入</span>
+          </button>
+
+          <NuxtLink
+            to="/planner/new"
+            class="btn btn-brand btn-pill shrink-0 btn-sm btn-h-sm"
+          >
+            ＋ 新增行程
+          </NuxtLink>
+        </div>
       </div>
 
       <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 範本 / 我的行程 / 交通） -->

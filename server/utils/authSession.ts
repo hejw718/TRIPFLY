@@ -1,0 +1,280 @@
+import type { H3Event } from 'h3'
+import { getCookie, setCookie, deleteCookie, getRequestURL } from 'h3'
+
+export interface SessionUser {
+  sub: string
+  email: string
+  name: string
+  picture?: string
+}
+
+export interface UserTripRecord {
+  id: string
+  editKey?: string
+  title: string
+  cityId: string
+  daysCount: number
+  stopsCount: number
+  startDate?: string
+  updatedAt: string
+}
+
+export const SESSION_COOKIE_NAME = 'tripfly_session'
+export const OAUTH_STATE_COOKIE_NAME = 'tripfly_oauth_state'
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30 // 30 天
+
+const memoryUserTrips = new Map<string, UserTripRecord[]>()
+
+export function getGoogleAuthEnv(event: H3Event): {
+  clientId: string
+  clientSecret: string
+  sessionSecret: string
+  configured: boolean
+} {
+  const config = useRuntimeConfig(event)
+  const cfEnv = (event?.context as any)?.cloudflare?.env || {}
+
+  const clientId = String(
+    cfEnv.GOOGLE_CLIENT_ID ||
+      cfEnv.NUXT_GOOGLE_CLIENT_ID ||
+      config.googleClientId ||
+      process.env.GOOGLE_CLIENT_ID ||
+      '',
+  ).trim()
+
+  const clientSecret = String(
+    cfEnv.GOOGLE_CLIENT_SECRET ||
+      cfEnv.NUXT_GOOGLE_CLIENT_SECRET ||
+      config.googleClientSecret ||
+      process.env.GOOGLE_CLIENT_SECRET ||
+      '',
+  ).trim()
+
+  const sessionSecret = String(
+    cfEnv.AUTH_SESSION_SECRET ||
+      cfEnv.NUXT_AUTH_SESSION_SECRET ||
+      config.authSessionSecret ||
+      process.env.AUTH_SESSION_SECRET ||
+      (clientSecret ? `tripfly-session:${clientSecret}` : ''),
+  ).trim()
+
+  return {
+    clientId,
+    clientSecret,
+    sessionSecret,
+    configured: Boolean(clientId && clientSecret && sessionSecret),
+  }
+}
+
+export function getAuthOrigin(event: H3Event): string {
+  const url = getRequestURL(event)
+  // Cloudflare Pages / 本機開發自動使用當前請求 origin（例如 https://tripfly.pages.dev 或 http://localhost:3000）
+  return `${url.protocol}//${url.host}`
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = ''
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i])
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function fromBase64Url(input: string): Uint8Array | null {
+  try {
+    const normalized = input.replace(/-/g, '+').replace(/_/g, '/')
+    const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4))
+    const binary = atob(normalized + pad)
+    const out = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) {
+      out[i] = binary.charCodeAt(i)
+    }
+    return out
+  } catch {
+    return null
+  }
+}
+
+async function importHmacKey(secret: string): Promise<CryptoKey> {
+  const enc = new TextEncoder()
+  return crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  )
+}
+
+export async function signSessionToken(
+  user: SessionUser,
+  secret: string,
+): Promise<string> {
+  const enc = new TextEncoder()
+  const payload = {
+    ...user,
+    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
+  }
+  const payloadB64 = toBase64Url(enc.encode(JSON.stringify(payload)))
+  const key = await importHmacKey(secret)
+  const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(payloadB64))
+  const sigB64 = toBase64Url(new Uint8Array(sigBuf))
+  return `${payloadB64}.${sigB64}`
+}
+
+export async function verifySessionToken(
+  token: string,
+  secret: string,
+): Promise<SessionUser | null> {
+  if (!token || !secret || !token.includes('.')) return null
+  const [payloadB64, sigB64] = token.split('.')
+  if (!payloadB64 || !sigB64) return null
+
+  const sigBytes = fromBase64Url(sigB64)
+  if (!sigBytes) return null
+
+  try {
+    const enc = new TextEncoder()
+    const key = await importHmacKey(secret)
+    const ok = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes as BufferSource,
+      enc.encode(payloadB64),
+    )
+    if (!ok) return null
+
+    const payloadBytes = fromBase64Url(payloadB64)
+    if (!payloadBytes) return null
+    const parsed = JSON.parse(new TextDecoder().decode(payloadBytes)) as SessionUser & {
+      exp?: number
+    }
+    if (!parsed?.sub || !parsed?.email) return null
+    if (typeof parsed.exp === 'number' && parsed.exp < Math.floor(Date.now() / 1000)) {
+      return null
+    }
+    return {
+      sub: parsed.sub,
+      email: parsed.email,
+      name: parsed.name || parsed.email.split('@')[0],
+      picture: parsed.picture,
+    }
+  } catch {
+    return null
+  }
+}
+
+export async function getSessionUser(event: H3Event): Promise<SessionUser | null> {
+  const { sessionSecret } = getGoogleAuthEnv(event)
+  if (!sessionSecret) return null
+  const token = getCookie(event, SESSION_COOKIE_NAME)
+  if (!token) return null
+  return verifySessionToken(token, sessionSecret)
+}
+
+export function setSessionCookie(event: H3Event, token: string): void {
+  const isHttps = getRequestURL(event).protocol === 'https:'
+  setCookie(event, SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  })
+}
+
+export function clearSessionCookie(event: H3Event): void {
+  const isHttps = getRequestURL(event).protocol === 'https:'
+  deleteCookie(event, SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: 'lax',
+    path: '/',
+  })
+}
+
+export function generateRandomState(length = 24): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
+  const bytes = new Uint8Array(length)
+  crypto.getRandomValues(bytes)
+  let out = ''
+  for (let i = 0; i < length; i++) {
+    out += chars[bytes[i] % chars.length]
+  }
+  return out
+}
+
+// 僅允許站內相對路徑作為登入後跳轉目標，防止 Open Redirect 漏洞
+export function sanitizeReturnTo(raw?: string): string {
+  if (!raw || typeof raw !== 'string') return '/'
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
+    return '/'
+  }
+  return trimmed.slice(0, 300)
+}
+
+// ── 帳號雲端行程清單（直接存入現有 TRIPS_KV，免額外資料庫） ──
+function getUserTripsKvKey(sub: string): string {
+  return `user_trips:v1:${sub}`
+}
+
+export async function getUserTripRecords(
+  event: H3Event,
+  userSub: string,
+): Promise<UserTripRecord[]> {
+  const kvKey = getUserTripsKvKey(userSub)
+  try {
+    const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+    if (kv && typeof kv.get === 'function') {
+      const data = await kv.get(kvKey, 'json')
+      if (Array.isArray(data)) return data as UserTripRecord[]
+      return []
+    }
+  } catch {
+    // 略過 KV 讀取失敗
+  }
+  return memoryUserTrips.get(kvKey) || []
+}
+
+async function saveUserTripRecords(
+  event: H3Event,
+  userSub: string,
+  records: UserTripRecord[],
+): Promise<void> {
+  const kvKey = getUserTripsKvKey(userSub)
+  const trimmed = records.slice(0, 50)
+  try {
+    const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+    if (kv && typeof kv.put === 'function') {
+      await kv.put(kvKey, JSON.stringify(trimmed))
+      return
+    }
+  } catch {
+    // 略過 KV 寫入失敗
+  }
+  memoryUserTrips.set(kvKey, trimmed)
+}
+
+export async function upsertUserTripRecord(
+  event: H3Event,
+  userSub: string,
+  record: UserTripRecord,
+): Promise<UserTripRecord[]> {
+  const list = await getUserTripRecords(event, userSub)
+  const filtered = list.filter((item) => item.id !== record.id)
+  const next = [record, ...filtered].slice(0, 50)
+  await saveUserTripRecords(event, userSub, next)
+  return next
+}
+
+export async function removeUserTripRecord(
+  event: H3Event,
+  userSub: string,
+  tripId: string,
+): Promise<UserTripRecord[]> {
+  const list = await getUserTripRecords(event, userSub)
+  const next = list.filter((item) => item.id !== tripId)
+  await saveUserTripRecords(event, userSub, next)
+  return next
+}
