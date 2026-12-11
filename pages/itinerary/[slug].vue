@@ -273,29 +273,6 @@ function getPassesForDay(dayNumber: number): ItineraryPassItem[] {
   });
 }
 
-// 針對時間軸上的某一段移動，自動比對是否對應到本行程的交通套票
-function getMatchedPassForSegment(
-  transportHint?: string,
-  placeId?: string,
-): ItineraryPassItem | undefined {
-  if (!itinerary.value) return undefined;
-  const hint = transportHint || "";
-  return itinerary.value.recommendedPasses.find((pass) => {
-    if (hint.includes("南海") && pass.name.includes("南海")) return true;
-    if (hint.includes("京阪") && pass.name.includes("京阪")) return true;
-    if (hint.includes("JR") && pass.name.includes("JR")) return true;
-    if (hint.includes("Skyliner") && pass.name.includes("Skyliner")) return true;
-    if (
-      hint.includes("地鐵") &&
-      (pass.name.includes("Subway") || pass.name.includes("WOWPASS"))
-    )
-      return true;
-    if (placeId?.includes("blueline") && pass.name.includes("Busan Pass"))
-      return true;
-    return false;
-  });
-}
-
 // 複製到我的行程前的輕量彈窗：讓使用者補填自己的出發日期與航班（皆可略過）
 const showCopyModal = ref(false);
 const copyStartDate = ref("");

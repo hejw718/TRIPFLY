@@ -66,8 +66,6 @@ useHead(() => ({
 const router = useRouter()
 const { trackEvent } = useAnalytics()
 
-// 單一主線四步驟引導排程精靈
-const currentStep = ref<1 | 2 | 3 | 4>(1)
 const userTouchedCity = ref(false)
 const userTouchedDays = ref(false)
 
@@ -93,14 +91,6 @@ const startDate = ref<string>(getDefaultStartDate())
 const travelMonth = computed<number>(() => {
   const m = Number(startDate.value.split('-')[1])
   return Number.isNaN(m) || m < 1 || m > 12 ? 4 : m
-})
-
-const endDateLabel = computed(() => {
-  const parts = startDate.value.split('-').map(Number)
-  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return ''
-  const d = new Date(parts[0], parts[1] - 1, parts[2])
-  d.setDate(d.getDate() + Math.max(0, selectedDays.value - 1))
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 })
 
 const familyRows: Array<{
@@ -158,10 +148,6 @@ function removeWishlistPlace(placeId: string) {
     (item) => item.place.id !== placeId
   )
 }
-
-const matchedWishlistPlaces = computed<Place[]>(() =>
-  selectedWishlist.value.map((item) => item.place)
-)
 
 const cityOptions: Array<{
   id: CityId
@@ -223,21 +209,6 @@ const currentFlightPayload = computed(() =>
 const selectedCityMeta = computed(
   () => cityOptions.find((c) => c.id === selectedCity.value) || cityOptions[0]
 )
-
-const selectedInterestLabels = computed(() =>
-  selectedInterestIds.value
-    .map((id) => getInterestTagById(id)?.label)
-    .filter((label): label is string => Boolean(label))
-)
-
-const memberSummaryText = computed(() => {
-  const parts: string[] = []
-  if (familyMembers.adults > 0) parts.push(`${familyMembers.adults} 位成人`)
-  if (familyMembers.seniors > 0) parts.push(`${familyMembers.seniors} 位長輩`)
-  if (familyMembers.kids > 0) parts.push(`${familyMembers.kids} 位學齡兒童`)
-  if (familyMembers.toddlers > 0) parts.push(`${familyMembers.toddlers} 位幼童`)
-  return parts.join('、')
-})
 
 function adjustMember(key: keyof FamilyComposition, delta: -1 | 1) {
   const next = familyMembers[key] + delta

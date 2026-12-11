@@ -1056,15 +1056,6 @@ const flightWindowCheck = computed(() =>
   ),
 );
 
-function togglePlannerFlight() {
-  if (isReadonly.value) return;
-  if (state.value.flight) {
-    state.value.flight = undefined;
-  } else {
-    state.value.flight = { arrivalTime: "13:30", departureTime: "16:00" };
-  }
-}
-
 // 即時計算是否能透過調整順序減少回頭路與移動距離
 const routeSuggestion = computed(() =>
   suggestOptimizedDayOrder(currentDayPlaces.value, state.value.transportMode),
@@ -1299,12 +1290,6 @@ function setStopMealOverride(idx: number, val: StopMealTag | "auto") {
   }
 }
 
-function hasMealInCurrentDay(mealType: "breakfast" | "lunch" | "dinner"): boolean {
-  return Boolean(
-    currentDay.value?.placeIds.some((id) => id.startsWith(`meal-${mealType}-`)),
-  );
-}
-
 // Funliday 風格：控制哪一個兩站之間的插入點正展開就地新增面板，以及要插入的節點類型
 const openInsertAtIdx = ref<number | null>(null);
 const inlineInsertKind = ref<"spot" | "breakfast" | "lunch" | "dinner" | "hotel">("spot");
@@ -1448,13 +1433,6 @@ function clearCarRental() {
   if (isReadonly.value) return;
   state.value.carRental = undefined;
   showCarEditor.value = false;
-}
-
-function clearHotel() {
-  if (isReadonly.value) return;
-  state.value.hotel = undefined;
-  state.value.hotelNote = undefined;
-  showHotelEditor.value = false;
 }
 
 // 整合多間飯店清單（自動相容舊版單一 hotel 欄位）
@@ -5244,13 +5222,6 @@ function handleSelectHandDrawnStop(index: number) {
             placeholder="篩選或輸入任何新地點名稱..."
             class="input input-sm w-full text-xs"
           />
-
-          <p
-            v-if="geocodeFeedback"
-            class="text-[11px] text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2.5 py-1.5"
-          >
-            {{ geocodeFeedback }}
-          </p>
 
           <!-- 當搜尋關鍵字不在本地庫時，直接提供免 Key 線上真實定位並加入按鈕 -->
           <div
