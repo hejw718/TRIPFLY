@@ -184,6 +184,46 @@
   border-color: #d7e1e8;
 }
 
+/* 全站細捲軸：預設粗捲軸在排程器／清單面板裡很搶眼，改成 6px 細條、
+ * 透明軌道、霧藍圓角滑塊。未分層（unlayered）跟上面的 Master UI
+ * 覆寫同級，不進 @layer，避免被 Tailwind preflight 蓋掉；
+ * .no-scrollbar 權重較高，仍可完全隱藏。 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(93, 116, 133, 0.45) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(93, 116, 133, 0.45);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(93, 116, 133, 0.7);
+}
+
+/* 手機上捲軸不佔可見寬度（系統本來就是浮動式，這裡確保不擠版面） */
+@media (max-width: 640px) {
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+}
+
 /* 手機橫向滑動頁籤隱藏捲軸，保持乾淨無多餘線條 */
 .no-scrollbar {
   -ms-overflow-style: none;

@@ -2539,10 +2539,14 @@ function getSegmentBetween(index: number) {
   }
 
   const liveMinutes = live?.minutes;
+  // 即時路況比原本排的多／少幾分鐘（正數＝要更久，負數＝更快，0＝一樣）
+  const liveDiffMinutes =
+    typeof liveMinutes === "number" ? liveMinutes - minutes : undefined;
   const showLiveDiff =
-    typeof liveMinutes === "number" &&
+    typeof liveDiffMinutes === "number" &&
+    liveDiffMinutes !== 0 &&
     typeof segOv?.minutes !== "number" &&
-    Math.abs(liveMinutes - minutes) >= 5;
+    Math.abs(liveDiffMinutes) >= 5;
 
   // 主線只放短方式名（例如「計程車 / 自駕」）；即時路況括號裡的車資等細節
   // 拆到 liveDetail，放第二行小字，主線才不會被車資塞爆看不清出發→到達時間
@@ -2557,6 +2561,7 @@ function getSegmentBetween(index: number) {
     distanceKm,
     minutes,
     liveMinutes,
+    liveDiffMinutes,
     showLiveDiff,
     modeLabel,
     modeShort,
@@ -5036,16 +5041,17 @@ function handleSelectHandDrawnStop(index: number) {
                   </span>
                   <span
                     v-if="getSegmentBetween(idx)?.showLiveDiff"
-                    class="inline-flex items-center gap-1 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 text-[10.5px] text-[#5D7485]"
+                    class="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 text-[11px] leading-relaxed text-[#5D7485]"
                   >
-                    <span>即時約 {{ getSegmentBetween(idx)?.liveMinutes }} 分</span>
+                    <span class="whitespace-nowrap">現在路況要 {{ getSegmentBetween(idx)?.liveMinutes }} 分鐘，</span>
+                    <span class="whitespace-nowrap">比你排的{{ (getSegmentBetween(idx)?.liveDiffMinutes || 0) > 0 ? "多" : "少" }} {{ Math.abs(getSegmentBetween(idx)?.liveDiffMinutes || 0) }} 分鐘<template v-if="!isReadonly">，要改嗎？</template></span>
                     <button
                       v-if="!isReadonly"
                       type="button"
-                      class="font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-2"
+                      class="inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center whitespace-nowrap rounded-full border border-[#4A6B5D]/40 bg-white px-2.5 py-1 font-medium text-[#4A6B5D] hover:border-[#4A6B5D] hover:text-[#1E3240]"
                       @click="updateSegmentOverride(idx, { minutes: getSegmentBetween(idx)?.liveMinutes })"
                     >
-                      套用
+                      改成 {{ getSegmentBetween(idx)?.liveMinutes }} 分鐘
                     </button>
                   </span>
                   <span
