@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/itinerary/shikoku-5-days-family" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
+              <NuxtLink to="/itinerary/shikoku-3-days-family" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 四國 3 天 2 夜孝親溫泉慢旅
               </NuxtLink>
             </li>

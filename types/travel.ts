@@ -50,6 +50,10 @@ export interface ItineraryDay {
   summary: string
   estimatedTransportTwd: number
   estimatedFoodTicketTwd: number
+  stayHotel?: {
+    name: string
+    areaNote: string
+  }
   stops: ItineraryStop[]
 }
 

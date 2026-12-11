@@ -297,7 +297,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     ]
   },
   {
-    slug: 'shikoku-5-days-family',
+    slug: 'shikoku-3-days-family',
     title: '帶長輩去四國 3 天 2 夜慢旅：高松＋道後溫泉不趕路排法',
     seoTitle: '帶長輩去四國 3 天 2 夜自由行：栗林公園、金刀比羅宮與道後溫泉不自駕／自駕攻略',
     seoDescription:
@@ -346,6 +346,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '第一天保留充裕休息，在平坦的米其林三星日式庭園慢慢散步。',
         estimatedTransportTwd: 280,
         estimatedFoodTicketTwd: 1200,
+        stayHotel: {
+          name: 'JR 高松克雷緬特飯店（JR Hotel Clement Takamatsu）',
+          areaNote: 'JR 高松站步行 1 分鐘、直通高松港，帶長輩第一晚最省力'
+        },
         stops: [
           {
             placeId: 'shikoku-takamatsu-airport',
@@ -366,6 +370,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '上午品嚐香川烏龍麵與表參道逛街，下午搭 JR 特急直奔百年溫泉鄉。',
         estimatedTransportTwd: 850,
         estimatedFoodTicketTwd: 2200,
+        stayHotel: {
+          name: '道後溫泉 茶玻瑠旅館（Chaharu）',
+          areaNote: '道後溫泉本館步行 1 分鐘，露天風呂配會席料理一泊二食最受長輩喜愛'
+        },
         stops: [
           {
             placeId: 'shikoku-kotohira',
