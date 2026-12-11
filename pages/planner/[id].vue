@@ -1866,28 +1866,70 @@ function movePlace(index: number, direction: -1 | 1) {
   showActionToast(`已調整順序 · 順路評分 ${efficiency.value.score} 分`, true);
 }
 
-function onDragStart(index: number) {
-  if (isReadonly.value || expandedStopIdx.value === index || relocatePanelIdx.value === index) return;
+const dragOverIndex = ref<number | null>(null);
+const dragOverPosition = ref<"before" | "after">("before");
+
+function onDragStart(index: number, e?: DragEvent) {
+  if (isReadonly.value || expandedStopIdx.value === index || relocatePanelIdx.value === index) {
+    e?.preventDefault();
+    return;
+  }
   draggingIndex.value = index;
+  if (e?.dataTransfer) {
+    e.dataTransfer.effectAllowed = "move";
+    try {
+      e.dataTransfer.setData("text/plain", String(index));
+    } catch {
+      // 忽略部分瀏覽器限制
+    }
+  }
+}
+
+function onDragOver(index: number, e: DragEvent) {
+  if (isReadonly.value || draggingIndex.value === null) return;
+  if (draggingIndex.value === index) {
+    dragOverIndex.value = null;
+    return;
+  }
+  const el = e.currentTarget as HTMLElement | null;
+  if (el) {
+    const rect = el.getBoundingClientRect();
+    dragOverPosition.value = e.clientY - rect.top < rect.height / 2 ? "before" : "after";
+  }
+  dragOverIndex.value = index;
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = "move";
+  }
+}
+
+function onDragEnd() {
+  draggingIndex.value = null;
+  dragOverIndex.value = null;
 }
 
 function onDrop(targetIndex: number) {
-  if (isReadonly.value || draggingIndex.value === null || !currentDay.value)
+  if (isReadonly.value || draggingIndex.value === null || !currentDay.value) {
+    onDragEnd();
     return;
-  if (draggingIndex.value !== targetIndex) {
+  }
+  const fromIndex = draggingIndex.value;
+  let insertIndex = dragOverPosition.value === "after" ? targetIndex + 1 : targetIndex;
+  if (fromIndex < insertIndex) {
+    insertIndex -= 1;
+  }
+  if (fromIndex !== insertIndex) {
     const oldLen = currentDay.value.placeIds.length;
-    const fromIndex = draggingIndex.value;
     pushUndoSnapshot();
     const list = currentDay.value.placeIds;
     const [moved] = list.splice(fromIndex, 1);
-    list.splice(targetIndex, 0, moved);
+    list.splice(insertIndex, 0, moved);
     const oldIndices = Array.from({ length: oldLen }, (_, i) => i);
     const [movedIdx] = oldIndices.splice(fromIndex, 1);
-    oldIndices.splice(targetIndex, 0, movedIdx);
+    oldIndices.splice(insertIndex, 0, movedIdx);
     remapDayIndexMaps(currentDay.value, oldIndices);
-    showActionToast(`已拖曳重排 · 順路評分 ${efficiency.value.score} 分`, true);
+    showActionToast(`已調整順序 · 順路評分 ${efficiency.value.score} 分`, true);
   }
-  draggingIndex.value = null;
+  onDragEnd();
 }
 
 function addDay() {
@@ -4058,17 +4100,27 @@ function handleSelectHandDrawnStop(index: number) {
           <div
             v-for="(place, idx) in currentDayPlaces"
             :key="`${place.id}-${idx}`"
-            class="space-y-2"
+            class="space-y-2 relative"
           >
+            <!-- 拖曳上方落點指示線 -->
+            <div
+              v-if="dragOverIndex === idx && dragOverPosition === 'before'"
+              class="flex items-center gap-1.5 -mb-1 pointer-events-none"
+              aria-hidden="true"
+            >
+              <span class="h-2 w-2 rounded-full bg-[#4A6B5D] shrink-0" />
+              <span class="h-0.5 flex-1 bg-[#4A6B5D]" />
+            </div>
+
             <div
               :id="`planner-stop-${idx}`"
               :draggable="!isReadonly && expandedStopIdx !== idx && relocatePanelIdx !== idx"
-              class="paper-panel p-4 transition-colors scroll-mt-28"
+              class="paper-panel p-4 transition-all duration-150 scroll-mt-28"
               :class="[
                 !isReadonly && expandedStopIdx !== idx && relocatePanelIdx !== idx
                   ? 'cursor-grab active:cursor-grabbing hover:border-[#1E3240]'
                   : '',
-                draggingIndex === idx ? 'opacity-50 border-[#4A6B5D]' : '',
+                draggingIndex === idx ? 'opacity-40 scale-[0.99] border-dashed border-[#4A6B5D]' : '',
                 highlightedStopIndex === idx
                   ? 'border-[#4A6B5D] bg-[#E3ECE6]'
                   : '',
@@ -4078,9 +4130,10 @@ function handleSelectHandDrawnStop(index: number) {
                     ? 'border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6]'
                     : '',
               ]"
-              @dragstart="onDragStart(idx)"
-              @dragover.prevent
-              @drop="onDrop(idx)"
+              @dragstart="onDragStart(idx, $event)"
+              @dragover.prevent="onDragOver(idx, $event)"
+              @drop.prevent="onDrop(idx)"
+              @dragend="onDragEnd"
             >
               <div class="flex items-start justify-between gap-2 sm:gap-3">
                 <div class="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
@@ -4581,8 +4634,35 @@ function handleSelectHandDrawnStop(index: number) {
                   </div>
                 </div>
 
-                <!-- 右側操作鈕：未定位站點直接顯示「補 Google Maps 連結」＋「調整 ▾」 -->
+                <!-- 右側操作鈕：快捷上下排 ＋ 未定位補連結 ＋「調整 ▾」 -->
                 <div class="shrink-0 flex items-center gap-1.5">
+                  <div
+                    v-if="workbenchMode === 'planning' && !isReadonly && currentDayPlaces.length > 1"
+                    class="inline-flex items-center border border-[#D7E1E8] bg-white rounded-full overflow-hidden"
+                    @mousedown.stop
+                  >
+                    <button
+                      type="button"
+                      :disabled="idx === 0"
+                      title="上移一站"
+                      aria-label="上移一站"
+                      class="px-1.5 py-1 text-[11px] leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors"
+                      @click.stop="movePlace(idx, -1)"
+                    >
+                      ↑
+                    </button>
+                    <span class="w-px h-3 bg-[#E6EEF3]" aria-hidden="true" />
+                    <button
+                      type="button"
+                      :disabled="idx === currentDayPlaces.length - 1"
+                      title="下移一站"
+                      aria-label="下移一站"
+                      class="px-1.5 py-1 text-[11px] leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors"
+                      @click.stop="movePlace(idx, 1)"
+                    >
+                      ↓
+                    </button>
+                  </div>
                   <button
                     v-if="!isReadonly && isStopUnlocated(idx)"
                     type="button"
@@ -4611,6 +4691,16 @@ function handleSelectHandDrawnStop(index: number) {
                   </button>
                 </div>
               </div>
+            </div>
+
+            <!-- 拖曳下方落點指示線 -->
+            <div
+              v-if="dragOverIndex === idx && dragOverPosition === 'after'"
+              class="flex items-center gap-1.5 -mt-1 pointer-events-none"
+              aria-hidden="true"
+            >
+              <span class="h-2 w-2 rounded-full bg-[#4A6B5D] shrink-0" />
+              <span class="h-0.5 flex-1 bg-[#4A6B5D]" />
             </div>
 
             <!-- 站點間移動連結（可直接在該段移動線上點選標記使用的交通套票） -->
