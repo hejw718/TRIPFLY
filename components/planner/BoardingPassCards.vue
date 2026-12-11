@@ -194,10 +194,10 @@ const legs = computed(() => [
       </div>
       <div
         v-if="leg.baggageNote"
-        class="px-5 py-2 bg-[#F4F7F9]/70 border-t border-[#E6EEF3] text-[11px] text-[#5D7485] flex items-center justify-between"
+        class="px-5 py-2 bg-[#F4F7F9]/70 border-t border-[#E6EEF3] text-[11px] text-[#5D7485] flex items-start justify-between gap-3"
       >
-        <span>托運行李額度</span>
-        <span class="font-medium text-[#1E3240]">{{ leg.baggageNote }}</span>
+        <span class="shrink-0">托運行李額度</span>
+        <span class="font-medium text-[#1E3240] text-right whitespace-pre-line">{{ leg.baggageNote }}</span>
       </div>
     </article>
   </div>

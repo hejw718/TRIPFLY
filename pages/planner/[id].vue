@@ -164,14 +164,28 @@ function setMobileStep3Tab(tab: "timeline" | "map" | "places") {
   });
 }
 
+const plannerStepsRef = ref<HTMLElement | null>(null);
 function goToPlannerStep(step: 1 | 2 | 3 | 4) {
   plannerStep.value = step;
   if (step === 4 && !isReadonly.value && !cloudTripId.value) {
     void ensureCloudTrip();
   }
-  if (import.meta.client) {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  if (!import.meta.client) return;
+  // 等新步驟內容渲染完再捲：同步 scrollTo 會被內容高度變化／捲動錨定打斷，
+  // 手機上看起來像按了下一步卻停在原地。捲到步驟頁籤列（scroll-mt 預留 sticky header）。
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = plannerStepsRef.value;
+        if (!el) return;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    });
+  });
 }
 
 // 破壞性刪除一律先跳確認對話框（白話寫明刪的是什麼），確認後才真的刪
@@ -3839,8 +3853,9 @@ function handleSelectHandDrawnStop(index: number) {
 
       <!-- 4 步驟引導頁籤列（一次只專注一步，隨時可前後切換） -->
       <nav
+        ref="plannerStepsRef"
         aria-label="行程規劃步驟"
-        class="pt-3 border-t border-[#E6EEF3] grid grid-cols-2 sm:grid-cols-4 gap-2"
+        class="pt-3 border-t border-[#E6EEF3] grid grid-cols-2 sm:grid-cols-4 gap-2 scroll-mt-32"
       >
         <button
           v-for="item in PLANNER_STEPS"
@@ -4120,12 +4135,12 @@ function handleSelectHandDrawnStop(index: number) {
           <div class="space-y-2.5">
             <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">托運行李額度備註（選填）</label>
-              <input
-            aria-label="托運行李額度備註（選填）"
+              <textarea
+                aria-label="托運行李額度備註（選填）"
                 v-model="state.flight.baggageNote"
-                type="text"
-                placeholder="例如 去回程各 15kg"
-                class="input input-sm w-full text-xs"
+                rows="3"
+                placeholder="例如：托運行李 20 公斤&#10;訂位代號：ABC123"
+                class="input input-sm w-full text-xs leading-relaxed resize-y"
               />
             </div>
             <div>
