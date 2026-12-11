@@ -1,13 +1,61 @@
 <script setup lang="ts">
-// 全站共用外框：編輯部極簡導覽列、紙感主內容區、頁尾與行動版底部錨點廣告
+// 全站共用外框：編輯部極簡導覽列（支援手機版常駐次導覽）、本機已存行程智慧直達與頁尾
 const route = useRoute()
 
-const navItems = [
-  { label: '首頁', to: '/' },
-  { label: '範本行程', to: '/itinerary/busan-1-day-express' },
-  { label: '我的行程', to: '/planner/new' },
-  { label: '機場與交通', to: '/guides/busan' }
-]
+const savedTripsCount = ref(0)
+const latestSavedTripId = ref('')
+
+function scanLocalSavedTrips() {
+  if (!import.meta.client) return
+  const prefix = 'tripfly_planner_v2_'
+  let count = 0
+  let bestId = ''
+  let bestStops = -1
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (!key || !key.startsWith(prefix)) continue
+      const id = key.slice(prefix.length)
+      const raw = localStorage.getItem(key)
+      if (!raw) continue
+      try {
+        const parsed = JSON.parse(raw) as { days?: Array<{ placeIds?: string[] }> }
+        if (!parsed || !Array.isArray(parsed.days)) continue
+        const stops = parsed.days.reduce(
+          (sum, d) => sum + (Array.isArray(d.placeIds) ? d.placeIds.length : 0),
+          0
+        )
+        count += 1
+        if (stops > bestStops || (stops === bestStops && id !== 'new')) {
+          bestStops = stops
+          bestId = id
+        }
+      } catch {
+        // 略過異常資料
+      }
+    }
+  } catch {
+    // 忽略無痕模式錯誤
+  }
+  savedTripsCount.value = count
+  latestSavedTripId.value = bestId
+}
+
+const myTripsLink = computed(() =>
+  latestSavedTripId.value ? `/planner/${latestSavedTripId.value}` : '/planner/new'
+)
+
+const navItems = computed(() => [
+  { label: '首頁', to: '/', matchPrefix: '' },
+  { label: '範本行程', to: '/itinerary/busan-1-day-express', matchPrefix: '/itinerary' },
+  { label: '我的行程', to: myTripsLink.value, matchPrefix: '/planner', badge: savedTripsCount.value },
+  { label: '機場與交通', to: '/guides/busan', matchPrefix: '/guides' }
+])
+
+function isNavActive(item: { to: string; matchPrefix: string }): boolean {
+  if (!item.matchPrefix) return route.path === '/'
+  return route.path.startsWith(item.matchPrefix)
+}
 
 const showBackToTop = ref(false)
 
@@ -19,8 +67,13 @@ function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+watch(() => route.fullPath, () => {
+  scanLocalSavedTrips()
+})
+
 // 上線部署後自動註冊 Service Worker，開發環境跳過以免快取干擾熱重載
 onMounted(() => {
+  scanLocalSavedTrips()
   if (!import.meta.dev && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {})
   }
@@ -49,27 +102,58 @@ onBeforeUnmount(() => {
         <nav class="hidden md:flex items-center gap-7" aria-label="主導覽選單">
           <NuxtLink
             v-for="item in navItems"
-            :key="item.to"
+            :key="item.label"
             :to="item.to"
-            class="text-[13px] tracking-wide transition-colors py-1 border-b"
+            class="inline-flex items-center gap-1.5 text-[13px] tracking-wide transition-colors py-1 border-b"
             :class="
-              route.path === item.to ||
-              (item.to !== '/' && route.path.startsWith(item.to.split('/').slice(0, 2).join('/')))
-                ? 'border-[#1E3240] text-[#1E3240]'
+              isNavActive(item)
+                ? 'border-[#1E3240] text-[#1E3240] font-medium'
                 : 'border-transparent text-[#5D7485] hover:text-[#1E3240]'
             "
           >
-            {{ item.label }}
+            <span>{{ item.label }}</span>
+            <span
+              v-if="item.badge && item.badge > 0"
+              class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-[10px] leading-none font-semibold"
+            >
+              {{ item.badge }}
+            </span>
           </NuxtLink>
         </nav>
 
         <NuxtLink
           to="/planner/new"
-          class="btn btn-brand btn-pill btn-sm"
+          class="btn btn-brand btn-pill btn-sm shrink-0"
         >
-          開始排行程
+          ＋ 新增行程
         </NuxtLink>
       </div>
+
+      <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 範本 / 我的行程 / 交通） -->
+      <nav
+        class="md:hidden border-t border-[#E6EEF3] bg-white/95 grid grid-cols-4 text-center"
+        aria-label="行動版主導覽"
+      >
+        <NuxtLink
+          v-for="item in navItems"
+          :key="`mobile-${item.label}`"
+          :to="item.to"
+          class="py-2.5 text-xs transition-colors flex items-center justify-center gap-1 border-b-2"
+          :class="
+            isNavActive(item)
+              ? 'border-[#1E3240] text-[#1E3240] font-semibold bg-[#F4F7F9]/60'
+              : 'border-transparent text-[#5D7485]'
+          "
+        >
+          <span>{{ item.label }}</span>
+          <span
+            v-if="item.badge && item.badge > 0"
+            class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-[9.5px] leading-none font-semibold"
+          >
+            {{ item.badge }}
+          </span>
+        </NuxtLink>
+      </nav>
     </header>
 
     <!-- 主內容區 -->
