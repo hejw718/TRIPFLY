@@ -1692,13 +1692,40 @@ const availablePlaces = computed(() => {
   );
 });
 
+// 清除指定索引位置上可能殘留的孤兒覆寫資料（防止新加入的站點意外吃到先前刪站殘留的名稱／備註／停留時間）
+function clearStopMetadataAt(day: PlannerState["days"][number], idx: number) {
+  if (day.stopNameOverrides && idx in day.stopNameOverrides) {
+    delete day.stopNameOverrides[idx];
+  }
+  if (day.stopNotes && idx in day.stopNotes) {
+    delete day.stopNotes[idx];
+  }
+  if (day.stayOverrides && idx in day.stayOverrides) {
+    delete day.stayOverrides[idx];
+  }
+  if (day.stopMealOverrides && idx in day.stopMealOverrides) {
+    delete day.stopMealOverrides[idx];
+  }
+  if (day.tickets && idx in day.tickets) {
+    delete day.tickets[idx];
+  }
+}
+
 function addPlaceToCurrentDay(placeId: string) {
   if (isReadonly.value || !currentDay.value) return;
+  pushUndoSnapshot();
+  const newIdx = currentDay.value.placeIds.length;
+  clearStopMetadataAt(currentDay.value, newIdx);
   currentDay.value.placeIds.push(placeId);
+  const added = resolvePlaceById(placeId);
+  if (added) {
+    showActionToast(`已加入「${added.name}」至本日行程`, true);
+  }
 }
 
 function handleAutocompleteSelect(place: Place, isCustom: boolean) {
   if (isReadonly.value || !currentDay.value) return;
+  pushUndoSnapshot();
   if (isCustom) {
     if (!Array.isArray(state.value.customPlaces)) {
       state.value.customPlaces = [];
@@ -1707,11 +1734,113 @@ function handleAutocompleteSelect(place: Place, isCustom: boolean) {
       state.value.customPlaces.push(place);
     }
   }
+  const newIdx = currentDay.value.placeIds.length;
+  clearStopMetadataAt(currentDay.value, newIdx);
   currentDay.value.placeIds.push(place.id);
   geocodeFeedback.value = `已加入「${place.name}」至本日行程！`;
   setTimeout(() => {
     geocodeFeedback.value = "";
   }, 3000);
+}
+
+// ── 從 IG 連結／攻略文字複製匯入口袋站點 ──
+interface IgParsedCandidate {
+  name: string;
+  note?: string;
+  sourceUrl?: string;
+  lat?: number;
+  lng?: number;
+  located: boolean;
+  displayAddress?: string;
+  selected: boolean;
+}
+
+const showIgImportPanel = ref(false);
+const igImportRawText = ref("");
+const igImportLoading = ref(false);
+const igImportMessage = ref("");
+const igImportCandidates = ref<IgParsedCandidate[]>([]);
+
+async function parseIgImportText() {
+  if (isReadonly.value || !igImportRawText.value.trim()) return;
+  igImportLoading.value = true;
+  igImportMessage.value = "";
+  igImportCandidates.value = [];
+  try {
+    const res = await $fetch<{
+      items?: Array<Omit<IgParsedCandidate, "selected">>;
+      igFetchBlocked?: boolean;
+    }>("/api/parse-ig", {
+      method: "POST",
+      body: {
+        text: igImportRawText.value,
+        cityId: state.value.cityId,
+        customCity: state.value.customDestination?.trim() || "",
+      },
+    });
+    const list = (res?.items || []).map((item) => ({ ...item, selected: true }));
+    igImportCandidates.value = list;
+    if (list.length === 0) {
+      igImportMessage.value = res?.igFetchBlocked
+        ? "這篇 IG 連結因權限限制無法直接讀取內文，請直接複製該篇貼文文字或店名清單貼上再解析。"
+        : "沒有解析出地點名稱，請每行貼一個店名（例如：1. 濟州家 西面店）再試一次。";
+    }
+  } catch {
+    igImportMessage.value = "解析連線逾時，請稍後再試一次。";
+  } finally {
+    igImportLoading.value = false;
+  }
+}
+
+function addSelectedIgCandidates() {
+  if (isReadonly.value || !currentDay.value) return;
+  const chosen = igImportCandidates.value.filter((c) => c.selected && c.name.trim());
+  if (chosen.length === 0) return;
+
+  pushUndoSnapshot();
+  if (!Array.isArray(state.value.customPlaces)) {
+    state.value.customPlaces = [];
+  }
+  const anchor = sidebarAnchorPlace.value;
+  const cityLabel = currentCityLabel.value;
+  const countryLabel = resolveDestinationCountry(state.value.cityId, state.value.customDestination);
+
+  chosen.forEach((item, i) => {
+    const placeId = `ig-${state.value.cityId}-${Date.now().toString(36)}-${i}`;
+    const newPlace: Place = {
+      id: placeId,
+      name: item.name.trim(),
+      cityId: state.value.cityId,
+      cityName: cityLabel,
+      country: countryLabel,
+      category: "景點",
+      lat: item.located && typeof item.lat === "number" ? item.lat : anchor?.lat || 35.1795,
+      lng: item.located && typeof item.lng === "number" ? item.lng : anchor?.lng || 128.9382,
+      stayMinutes: 75,
+      openHours: "依現場公告",
+      summary: item.located
+        ? `從 IG 靈感匯入：${item.displayAddress || item.name}`
+        : "從 IG 靈感匯入（尚未定位，可補貼 Google Maps 連結取得精準路線）。",
+      estimatedCostTwd: 500,
+      tags: ["IG 匯入"],
+    };
+    state.value.customPlaces!.push(newPlace);
+    const newIdx = currentDay.value!.placeIds.length;
+    clearStopMetadataAt(currentDay.value!, newIdx);
+    currentDay.value!.placeIds.push(placeId);
+
+    const noteParts = [item.note?.trim(), item.sourceUrl?.trim()].filter(Boolean);
+    if (noteParts.length > 0) {
+      if (!currentDay.value!.stopNotes) currentDay.value!.stopNotes = {};
+      currentDay.value!.stopNotes[newIdx] = noteParts.join(" · ");
+    }
+  });
+
+  showActionToast(`已從 IG 靈感匯入 ${chosen.length} 個站點`, true);
+  igImportRawText.value = "";
+  igImportCandidates.value = [];
+  igImportMessage.value = "";
+  showIgImportPanel.value = false;
 }
 
 // 取得當日最後一個非機場景點作為右側地點搜尋的距離參考點
@@ -4996,6 +5125,81 @@ function handleSelectHandDrawnStop(index: number) {
             :placeholder="`搜尋${currentCityLabel}任何景點、餐廳，或貼 Google Maps 連結...`"
             @select="handleAutocompleteSelect"
           />
+
+          <!-- 從 IG 連結或複製攻略文案批次匯入 -->
+          <div class="border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-[#1E3240]">
+                從 IG 貼文／攻略文字匯入
+              </span>
+              <button
+                type="button"
+                class="text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
+                @click="showIgImportPanel = !showIgImportPanel"
+              >
+                {{ showIgImportPanel ? "收合" : "展開貼上" }}
+              </button>
+            </div>
+            <div v-if="showIgImportPanel" class="space-y-2.5">
+              <textarea
+                v-model="igImportRawText"
+                rows="4"
+                aria-label="貼上 IG 貼文連結或複製的攻略文字"
+                placeholder="直接貼上 IG 貼文／Reels 連結，或複製貼文裡的多行店名清單，例如：&#10;1. 濟州家 西面店（鮑魚粥）&#10;2. 松亭三代豬肉湯飯&#10;3. 朝鮮的韓牛 本店"
+                class="input w-full text-xs leading-relaxed resize-y"
+              />
+              <button
+                type="button"
+                :disabled="igImportLoading || !igImportRawText.trim()"
+                class="w-full bg-[#1E3240] hover:bg-[#314A5C] text-white text-xs font-medium py-2 transition-colors disabled:opacity-40"
+                @click="parseIgImportText"
+              >
+                {{ igImportLoading ? "正在解析並比對座標…" : "解析成口袋站點" }}
+              </button>
+              <p v-if="igImportMessage" class="text-[11px] text-[#9A3E20] leading-relaxed">
+                {{ igImportMessage }}
+              </p>
+              <div v-if="igImportCandidates.length > 0" class="space-y-2 pt-1 border-t border-[#E6EEF3]">
+                <ul class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                  <li
+                    v-for="(cand, cIdx) in igImportCandidates"
+                    :key="`ig-cand-${cIdx}`"
+                    class="flex items-start gap-2 bg-white border border-[#E6EEF3] p-2"
+                  >
+                    <input
+                      v-model="cand.selected"
+                      type="checkbox"
+                      class="mt-1 accent-[#4A6B5D]"
+                    />
+                    <div class="flex-1 min-w-0 space-y-0.5">
+                      <input
+                        v-model="cand.name"
+                        type="text"
+                        class="w-full text-xs font-medium text-[#1E3240] bg-transparent border-b border-transparent focus:border-[#4A6B5D] focus:outline-none"
+                      />
+                      <p v-if="cand.note" class="text-[10.5px] text-[#5D7485] truncate">
+                        {{ cand.note }}
+                      </p>
+                      <p
+                        class="text-[10px]"
+                        :class="cand.located ? 'text-[#4A6B5D]' : 'text-[#8FA4B3]'"
+                      >
+                        {{ cand.located ? "已取得座標" : "加入後可補 Google Maps 連結" }}
+                      </p>
+                    </div>
+                  </li>
+                </ul>
+                <button
+                  type="button"
+                  :disabled="!igImportCandidates.some((c) => c.selected)"
+                  class="w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium py-2 transition-colors disabled:opacity-40"
+                  @click="addSelectedIgCandidates"
+                >
+                  加入本日行程（{{ igImportCandidates.filter((c) => c.selected).length }} 站）
+                </button>
+              </div>
+            </div>
+          </div>
 
           <p
             v-if="geocodeFeedback"
