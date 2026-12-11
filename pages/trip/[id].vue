@@ -16,6 +16,7 @@ import {
   decodePlannerSharePayload,
   encodePlannerSharePayload,
   formatTripDayDate,
+  inferStopMealLabel,
 } from "~/utils/routeMath";
 import type { HotelStayItem, Place, PlaceTicketInfo, PlannerState } from "~/types/travel";
 
@@ -212,6 +213,14 @@ function getStopDisplayName(place: Place, idx: number): string {
 
 function getStopNote(idx: number): string {
   return currentDay.value?.stopNotes?.[idx]?.trim() || "";
+}
+
+function getStopMealLabel(place: Place, idx: number): string | null {
+  return inferStopMealLabel(
+    place,
+    delayedStops.value[idx]?.actualStartMin,
+    currentDay.value?.stopMealOverrides?.[idx],
+  );
 }
 
 function getStopTicket(idx: number): PlaceTicketInfo | undefined {
@@ -607,6 +616,12 @@ onBeforeUnmount(() => {
                     <span v-if="delayedStops[idx].delayAddedMin > 0" class="ml-1">
                       +{{ delayedStops[idx].delayAddedMin }} 分
                     </span>
+                  </span>
+                  <span
+                    v-if="getStopMealLabel(place, idx)"
+                    class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
+                  >
+                    {{ getStopMealLabel(place, idx) }}
                   </span>
                   <span
                     v-if="getStopTicket(idx)?.purchased"

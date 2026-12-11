@@ -1,7 +1,55 @@
 import { findKnownTransitSegment, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
 import { getPlaceById } from '~/data/places'
 import { resolveDestinationProfile } from '~/utils/destination'
-import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
+import type { FlightSchedule, Place, PlannerState, StopMealTag } from '~/types/travel'
+
+const MEAL_TAG_LABELS: Record<Exclude<StopMealTag, 'none'>, string> = {
+  breakfast: '早餐',
+  lunch: '午餐',
+  tea: '下午茶',
+  dinner: '晚餐',
+  supper: '宵夜',
+}
+
+// 排除明顯非餐飲站點（避免把超市、商店街、機場、飯店、診所誤標為用餐）
+const NON_FOOD_NAME_RE =
+  /超市|樂天|百貨|地下街|商圈|光復路|商店街|免稅|outlet|機場|車站|地鐵|港口|飯店|酒店|旅館|民宿|醫院|診所|皮膚科|醫美|藥局|公園|海水浴場|文化村|纜車|塔|神社|寺|城|博物館|美術館|影城|樂園|前往/i
+
+// 餐飲關鍵字（涵蓋常見台／日／韓餐廳、咖啡廳、烤肉、湯飯、麵食、甜點等）
+const FOOD_NAME_RE =
+  /餐廳|食堂|餐酒|料理|屋|亭|軒|家|麵|飯|肉|韓牛|烤肉|燒肉|海鮮|鍋|湯|粥|餃|壽司|拉麵|烏龍|蕎麥|丼|牛舌|豬排|炸雞|咖啡|cafe|coffee|茶|甜點|蛋糕|鬆餅|冰|早午餐|brunch|早餐|午餐|晚餐|宵夜|黑糖餅|豬肉湯飯|冷麵|本家|本店|分店|市場|屋台|夜市|居酒屋|串燒|餐|restaurant|bistro|bakery|patisserie|한우|식당|국밥|갈비|삼겹살|카페/i
+
+// 依手動覆寫、預設餐飲節點或站點類型＋實際抵達時間，推算「早餐／午餐／下午茶／晚餐／宵夜」標籤
+export function inferStopMealLabel(
+  place: Place,
+  actualStartMin?: number,
+  override?: StopMealTag,
+): string | null {
+  if (override === 'none') return null
+  if (override && override in MEAL_TAG_LABELS) {
+    return MEAL_TAG_LABELS[override]
+  }
+  if (place.id.startsWith('meal-breakfast-')) return '早餐'
+  if (place.id.startsWith('meal-lunch-')) return '午餐'
+  if (place.id.startsWith('meal-dinner-')) return '晚餐'
+
+  const name = place.name || ''
+  if (NON_FOOD_NAME_RE.test(name)) return null
+
+  const isFoodStop =
+    FOOD_NAME_RE.test(name) ||
+    (place.category === '美食商圈' &&
+      (place.tags || []).some((t) => /餐|食|吃|咖啡|甜點|美食|早餐|午餐|晚餐/.test(t)))
+
+  if (!isFoodStop) return null
+
+  const min = typeof actualStartMin === 'number' ? actualStartMin % (24 * 60) : 12 * 60
+  if (min >= 5 * 60 && min < 10 * 60 + 30) return '早餐'
+  if (min >= 10 * 60 + 30 && min < 14 * 60 + 30) return '午餐'
+  if (min >= 14 * 60 + 30 && min < 17 * 60) return '下午茶'
+  if (min >= 17 * 60 && min < 21 * 60) return '晚餐'
+  return '宵夜'
+}
 
 // 使用 Haversine 公式計算兩組經緯度的直線距離（公里）
 export function calculateDistanceKm(

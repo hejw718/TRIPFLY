@@ -31,6 +31,7 @@ import {
   evaluateDayEfficiency,
   evaluateDayFlightWindow,
   formatTripDayDate,
+  inferStopMealLabel,
   isAirportPlace,
   suggestOptimizedDayOrder,
 } from "~/utils/routeMath";
@@ -40,6 +41,7 @@ import type {
   Place,
   PlaceTicketInfo,
   PlannerState,
+  StopMealTag,
 } from "~/types/travel";
 
 definePageMeta({
@@ -1164,6 +1166,7 @@ function applyOptimizedOrder() {
   currentDay.value.stopNameOverrides = remapRecord(currentDay.value.stopNameOverrides);
   currentDay.value.stopNotes = remapRecord(currentDay.value.stopNotes);
   currentDay.value.stayOverrides = remapRecord(currentDay.value.stayOverrides);
+  currentDay.value.stopMealOverrides = remapRecord(currentDay.value.stopMealOverrides);
   previewOptimizedOnMap.value = false;
 }
 
@@ -1251,11 +1254,36 @@ function isMealNode(place: Place): boolean {
   return place.id.startsWith("meal-");
 }
 
-function getMealTypeLabel(place: Place): string | null {
-  if (place.id.startsWith("meal-breakfast-")) return "早餐";
-  if (place.id.startsWith("meal-lunch-")) return "午餐";
-  if (place.id.startsWith("meal-dinner-")) return "晚餐";
-  return null;
+const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> = [
+  { value: "auto", label: "自動" },
+  { value: "breakfast", label: "早餐" },
+  { value: "lunch", label: "午餐" },
+  { value: "tea", label: "下午茶" },
+  { value: "dinner", label: "晚餐" },
+  { value: "supper", label: "宵夜" },
+  { value: "none", label: "不標示" },
+];
+
+function getMealTypeLabel(place: Place, idx?: number): string | null {
+  const startMin = typeof idx === "number" ? delayedStops.value[idx]?.actualStartMin : undefined;
+  const override = typeof idx === "number" ? currentDay.value?.stopMealOverrides?.[idx] : undefined;
+  return inferStopMealLabel(place, startMin, override);
+}
+
+function getStopMealOverride(idx: number): StopMealTag | "auto" {
+  return currentDay.value?.stopMealOverrides?.[idx] || "auto";
+}
+
+function setStopMealOverride(idx: number, val: StopMealTag | "auto") {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.stopMealOverrides) {
+    currentDay.value.stopMealOverrides = {};
+  }
+  if (val === "auto") {
+    delete currentDay.value.stopMealOverrides[idx];
+  } else {
+    currentDay.value.stopMealOverrides[idx] = val;
+  }
 }
 
 function hasMealInCurrentDay(mealType: "breakfast" | "lunch" | "dinner"): boolean {
@@ -4049,10 +4077,10 @@ function handleSelectHandDrawnStop(index: number) {
                         🔒 固定
                       </span>
                       <span
-                        v-if="getMealTypeLabel(place)"
-                        class="font-mono-num text-[10px] bg-[#B84A27] text-[#F4F7F9] px-2 py-0.5 font-semibold"
+                        v-if="getMealTypeLabel(place, idx)"
+                        class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
                       >
-                        {{ getMealTypeLabel(place) }}
+                        {{ getMealTypeLabel(place, idx) }}
                       </span>
                       <span
                         v-else-if="isHotelNode(place)"
@@ -4239,6 +4267,25 @@ function handleSelectHandDrawnStop(index: number) {
                             @input="updateStopNote(idx, ($event.target as HTMLInputElement).value)"
                           />
                         </div>
+                      </div>
+
+                      <!-- 手動指定或取消餐別標籤（早餐／午餐／下午茶／晚餐／宵夜） -->
+                      <div v-if="!isReadonly" class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="text-[#7B91A1] mr-0.5">餐別標籤</span>
+                        <button
+                          v-for="opt in STOP_MEAL_OPTIONS"
+                          :key="`meal-opt-${idx}-${opt.value}`"
+                          type="button"
+                          class="rounded-full border px-2 py-0.5 transition-colors"
+                          :class="
+                            getStopMealOverride(idx) === opt.value
+                              ? 'border-[#9A3E20] bg-[#FDF6F3] text-[#9A3E20] font-medium'
+                              : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240]'
+                          "
+                          @click="setStopMealOverride(idx, opt.value)"
+                        >
+                          {{ opt.label }}
+                        </button>
                       </div>
 
                       <div class="flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px] text-[#7B91A1]">

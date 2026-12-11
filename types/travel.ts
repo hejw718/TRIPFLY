@@ -187,6 +187,8 @@ export interface PlaceTicketInfo {
   priceLocal?: number // 選填：當地幣別已付金額（匯出 Excel 自動代入）
 }
 
+export type StopMealTag = 'breakfast' | 'lunch' | 'tea' | 'dinner' | 'supper' | 'none'
+
 export interface PlannerDayData {
   dayNumber: number
   title: string
@@ -197,6 +199,7 @@ export interface PlannerDayData {
   stayOverrides?: Record<number, number> // 覆寫第 idx 站的停留分鐘數
   stopNameOverrides?: Record<number, string> // 覆寫第 idx 站的顯示名稱（將韓文／英文改為中文別名）
   stopNotes?: Record<number, string> // 第 idx 站的地點備註（地址、出口、午休、退稅提醒）
+  stopMealOverrides?: Record<number, StopMealTag> // 手動覆寫或隱藏第 idx 站的餐別標籤
   tickets?: Record<number, PlaceTicketInfo> // 標記第 idx 站的已購票／預約與票券連結
   meals?: DayMeals // 每日早、午、晚餐規劃
 }
