@@ -117,6 +117,12 @@ onBeforeUnmount(() => {
         </nav>
 
         <div class="flex items-center gap-2 shrink-0">
+          <NuxtLink
+            to="/planner/new"
+            class="btn btn-brand btn-pill shrink-0 btn-sm btn-h-sm"
+          >
+            ＋ 新增行程
+          </NuxtLink>
           <!-- Google 登入（選用，登入後跨裝置同步所有行程） -->
           <div v-if="authUser" class="relative">
             <button
@@ -177,13 +183,6 @@ onBeforeUnmount(() => {
             </svg>
             <span>登入</span>
           </button>
-
-          <NuxtLink
-            to="/planner/new"
-            class="btn btn-brand btn-pill shrink-0 btn-sm btn-h-sm"
-          >
-            ＋ 新增行程
-          </NuxtLink>
         </div>
       </div>
 
@@ -235,10 +234,10 @@ onBeforeUnmount(() => {
             <p>
               發現景點停業、路線建議或使用問題？歡迎來信
               <a
-                href="mailto:hello@tripfly.app?subject=走順路%20使用回饋"
+                href="mailto:smoothwaytw@gmail.com?subject=走順路%20使用回饋"
                 class="text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
               >
-                hello@tripfly.app
+                smoothwaytw@gmail.com
               </a>
             </p>
           </div>

@@ -605,7 +605,7 @@ const otherItineraries = computed(() =>
             <span><template v-if="publishDateLabel">{{ publishDateLabel }} 公開 · </template>更新於 {{ itinerary.updatedAt }} · 票價與營業時間以官方最新公告為準</span>
             <a
               v-if="itinerary.isCommunity"
-              :href="`mailto:hello@tripfly.app?subject=${encodeURIComponent('回報異常旅人分享：' + itinerary.slug)}`"
+              :href="`mailto:smoothwaytw@gmail.com?subject=${encodeURIComponent('回報異常旅人分享：' + itinerary.slug)}`"
               class="text-[#8FA4B3] hover:text-[#B84A27] underline underline-offset-4"
             >
               回報不當內容
