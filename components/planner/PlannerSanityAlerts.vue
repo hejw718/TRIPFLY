@@ -5,6 +5,7 @@ export interface SanityAlertItem {
   title: string;
   detail: string;
   stopIdx?: number;
+  removeStopIdx?: number;
 }
 
 defineProps<{
@@ -13,6 +14,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: "jump-stop", stopIdx: number): void;
+  (e: "remove-stop", stopIdx: number): void;
 }>();
 </script>
 
@@ -52,14 +54,24 @@ const emit = defineEmits<{
             </p>
           </div>
         </div>
-        <button
-          v-if="typeof alert.stopIdx === 'number'"
-          type="button"
-          class="shrink-0 text-[11px] text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4 pt-0.5"
-          @click="emit('jump-stop', alert.stopIdx)"
-        >
-          查看
-        </button>
+        <div class="shrink-0 flex items-center gap-2 pt-0.5">
+          <button
+            v-if="typeof alert.removeStopIdx === 'number'"
+            type="button"
+            class="text-[11px] font-medium text-[#B84A27] hover:text-[#9A3E20] underline underline-offset-4"
+            @click="emit('remove-stop', alert.removeStopIdx)"
+          >
+            移除此站
+          </button>
+          <button
+            v-else-if="typeof alert.stopIdx === 'number'"
+            type="button"
+            class="text-[11px] text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
+            @click="emit('jump-stop', alert.stopIdx)"
+          >
+            查看
+          </button>
+        </div>
       </li>
     </ul>
   </div>

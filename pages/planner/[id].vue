@@ -764,19 +764,10 @@ function buildLiveSegmentKey(from: Place, to: Place, mode: "transit" | "car"): s
   return `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
 }
 
-// 即時推算當日每一站的預估抵達與離開時間（納入自訂出發時間、各站指定開始時間、停留分鐘與站間獨立交通／空檔覆寫）
-const currentDayTimeline = computed(() => {
-  const liveMins: Record<number, number> = {};
-  const list = currentDayPlaces.value;
-  for (let i = 0; i < list.length - 1; i++) {
-    const key = buildLiveSegmentKey(list[i], list[i + 1], state.value.transportMode);
-    const live = liveTransitMap.value[key];
-    if (live && typeof live.minutes === "number") {
-      liveMins[i] = live.minutes;
-    }
-  }
-  return computeDayTimeline(
-    list,
+// 即時推算當日每一站的預估抵達與離開時間（穩定錨定基準與手動覆寫，不隨背景即時路況 API 自動飄移推歪行程）
+const currentDayTimeline = computed(() =>
+  computeDayTimeline(
+    currentDayPlaces.value,
     currentDay.value?.dayNumber || 1,
     state.value.transportMode,
     state.value.flight,
@@ -784,9 +775,8 @@ const currentDayTimeline = computed(() => {
     currentDay.value?.startTime,
     currentDay.value?.stopStartOverrides,
     currentDay.value?.segmentOverrides,
-    liveMins,
-  );
-});
+  ),
+);
 
 function setStopStartOverride(index: number, rawTime: string) {
   if (isReadonly.value || !currentDay.value) return;
@@ -1099,6 +1089,7 @@ interface SanityAlert {
   title: string;
   detail: string;
   stopIdx?: number;
+  removeStopIdx?: number;
 }
 
 const daySanityAlerts = computed<SanityAlert[]>(() => {
@@ -1194,8 +1185,9 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
       id: "transit-as-stop",
       level: "warn",
       title: `「${fakeName}」屬於交通移動，不需當成景點站點`,
-      detail: "建議直接按右邊 × 移除此站，改用站間「調整交通／插空檔」或在下一站設定「指定開始時間」，才不會誤算進停留時數。",
+      detail: "點右側「移除此站」即可刪掉，改用站間「調整交通／插空檔」或在下一站指定開始時間。",
       stopIdx: transitFakeIdx,
+      removeStopIdx: isReadonly.value ? undefined : transitFakeIdx,
     });
   }
 
@@ -2504,8 +2496,9 @@ function getSegmentBetween(index: number) {
   const segKey = buildLiveSegmentKey(from, to, effectiveMode);
   const live = segOv?.mode === "walk" ? undefined : liveTransitMap.value[segKey];
 
+  // 時間軸採用穩定基準分鐘（或使用者手動覆寫），即時路況分鐘另外顯示並提供一鍵套用，避免背景 API 回來把整天時間推跑
   let modeLabel = live ? live.summaryLabel : base.modeLabel;
-  let minutes = live ? live.minutes : base.minutes;
+  let minutes = base.minutes;
   const distanceKm = live && live.distanceKm > 0 ? live.distanceKm : base.distanceKm;
 
   if (segOv?.mode === "walk") {
@@ -2521,12 +2514,20 @@ function getSegmentBetween(index: number) {
     minutes = segOv.minutes;
   }
 
+  const liveMinutes = live?.minutes;
+  const showLiveDiff =
+    typeof liveMinutes === "number" &&
+    typeof segOv?.minutes !== "number" &&
+    Math.abs(liveMinutes - minutes) >= 5;
+
   const gapMinutes = currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0;
 
   return {
     ...base,
     distanceKm,
     minutes,
+    liveMinutes,
+    showLiveDiff,
     modeLabel,
     isVerified: Boolean(live) || typeof segOv?.minutes === "number" || base.isVerified,
     isCapped: false,
@@ -4017,6 +4018,7 @@ function handleSelectHandDrawnStop(index: number) {
         <PlannerSanityAlerts
           :alerts="daySanityAlerts"
           @jump-stop="jumpToAlertStop"
+          @remove-stop="removePlaceAt"
         />
 
         <!-- 順路指標摘要列 -->
@@ -4885,6 +4887,20 @@ function handleSelectHandDrawnStop(index: number) {
                     getSegmentBetween(idx)?.minutes
                   }}
                   分鐘
+                </span>
+                <span
+                  v-if="getSegmentBetween(idx)?.showLiveDiff"
+                  class="inline-flex items-center gap-1 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 text-[10.5px] text-[#5D7485]"
+                >
+                  <span>即時約 {{ getSegmentBetween(idx)?.liveMinutes }} 分</span>
+                  <button
+                    v-if="!isReadonly"
+                    type="button"
+                    class="font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-2"
+                    @click="updateSegmentOverride(idx, { minutes: getSegmentBetween(idx)?.liveMinutes })"
+                  >
+                    套用
+                  </button>
                 </span>
                 <span
                   v-if="(getSegmentBetween(idx)?.gapMinutes || 0) > 0"
