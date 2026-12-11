@@ -1805,27 +1805,69 @@ function appendReturnAirport() {
   currentDay.value.placeIds.push(cityAirportPlace.value.id);
 }
 
+// 刪除、上移／下移或拖曳站點時，同步重映所有以站點索引為鍵的附屬欄位，避免自訂名稱／備註／停留時間錯位
+function remapDayIndexMaps(
+  day: PlannerState["days"][number],
+  newOrderOldIndices: number[],
+) {
+  const remap = <T>(rec?: Record<number, T>): Record<number, T> | undefined => {
+    if (!rec) return undefined;
+    const next: Record<number, T> = {};
+    newOrderOldIndices.forEach((oldIdx, newIdx) => {
+      if (oldIdx >= 0 && rec[oldIdx] !== undefined) {
+        next[newIdx] = rec[oldIdx];
+      }
+    });
+    return Object.keys(next).length > 0 ? next : undefined;
+  };
+  day.stopNameOverrides = remap(day.stopNameOverrides);
+  day.stopNotes = remap(day.stopNotes);
+  day.stayOverrides = remap(day.stayOverrides);
+  day.stopMealOverrides = remap(day.stopMealOverrides);
+  day.tickets = remap(day.tickets);
+}
+
 function removePlaceAt(index: number) {
   if (isReadonly.value || !currentDay.value) return;
   const removedName = currentDayPlaces.value[index]?.name || "景點";
+  const oldLen = currentDay.value.placeIds.length;
   pushUndoSnapshot();
   currentDay.value.placeIds.splice(index, 1);
+  const remainingOldIndices = Array.from({ length: oldLen }, (_, i) => i).filter(
+    (i) => i !== index,
+  );
+  remapDayIndexMaps(currentDay.value, remainingOldIndices);
+  if (expandedStopIdx.value === index) {
+    expandedStopIdx.value = null;
+  } else if (expandedStopIdx.value !== null && expandedStopIdx.value > index) {
+    expandedStopIdx.value -= 1;
+  }
   showActionToast(`已移除「${removedName}」`, true);
 }
 
 function movePlace(index: number, direction: -1 | 1) {
   if (isReadonly.value || !currentDay.value) return;
   const target = index + direction;
-  if (target < 0 || target >= currentDay.value.placeIds.length) return;
+  const oldLen = currentDay.value.placeIds.length;
+  if (target < 0 || target >= oldLen) return;
   pushUndoSnapshot();
   const list = currentDay.value.placeIds;
   const [moved] = list.splice(index, 1);
   list.splice(target, 0, moved);
+  const oldIndices = Array.from({ length: oldLen }, (_, i) => i);
+  const [movedIdx] = oldIndices.splice(index, 1);
+  oldIndices.splice(target, 0, movedIdx);
+  remapDayIndexMaps(currentDay.value, oldIndices);
+  if (expandedStopIdx.value === index) {
+    expandedStopIdx.value = target;
+  } else if (expandedStopIdx.value === target) {
+    expandedStopIdx.value = index;
+  }
   showActionToast(`已調整順序 · 順路評分 ${efficiency.value.score} 分`, true);
 }
 
 function onDragStart(index: number) {
-  if (isReadonly.value) return;
+  if (isReadonly.value || expandedStopIdx.value === index || relocatePanelIdx.value === index) return;
   draggingIndex.value = index;
 }
 
@@ -1833,10 +1875,16 @@ function onDrop(targetIndex: number) {
   if (isReadonly.value || draggingIndex.value === null || !currentDay.value)
     return;
   if (draggingIndex.value !== targetIndex) {
+    const oldLen = currentDay.value.placeIds.length;
+    const fromIndex = draggingIndex.value;
     pushUndoSnapshot();
     const list = currentDay.value.placeIds;
-    const [moved] = list.splice(draggingIndex.value, 1);
+    const [moved] = list.splice(fromIndex, 1);
     list.splice(targetIndex, 0, moved);
+    const oldIndices = Array.from({ length: oldLen }, (_, i) => i);
+    const [movedIdx] = oldIndices.splice(fromIndex, 1);
+    oldIndices.splice(targetIndex, 0, movedIdx);
+    remapDayIndexMaps(currentDay.value, oldIndices);
     showActionToast(`已拖曳重排 · 順路評分 ${efficiency.value.score} 分`, true);
   }
   draggingIndex.value = null;
@@ -4014,10 +4062,10 @@ function handleSelectHandDrawnStop(index: number) {
           >
             <div
               :id="`planner-stop-${idx}`"
-              :draggable="!isReadonly"
+              :draggable="!isReadonly && expandedStopIdx !== idx && relocatePanelIdx !== idx"
               class="paper-panel p-4 transition-colors scroll-mt-28"
               :class="[
-                !isReadonly
+                !isReadonly && expandedStopIdx !== idx && relocatePanelIdx !== idx
                   ? 'cursor-grab active:cursor-grabbing hover:border-[#1E3240]'
                   : '',
                 draggingIndex === idx ? 'opacity-50 border-[#4A6B5D]' : '',
@@ -4264,6 +4312,8 @@ function handleSelectHandDrawnStop(index: number) {
                             type="text"
                             :placeholder="place.name"
                             class="input input-sm w-full text-xs"
+                            @mousedown.stop
+                            @click.stop
                             @input="updateStopDisplayName(idx, ($event.target as HTMLInputElement).value)"
                           />
                         </div>
