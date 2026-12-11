@@ -4429,9 +4429,9 @@ function handleSelectHandDrawnStop(index: number) {
                         </div>
                       </div>
 
-                      <!-- 功能②：固定行程鎖定 ＋ 延誤 15 分 / 30 分順延控制列（旅途模式顯示） -->
+                      <!-- 固定行程鎖定（行前規劃與旅途模式皆可一鍵鎖定）＋ 延誤 15/30 分控制（旅途模式顯示） -->
                       <div
-                        v-if="workbenchMode === 'ontrip' && !isReadonly && delayedStops[idx]"
+                        v-if="!isReadonly && delayedStops[idx]"
                         class="flex flex-wrap items-center gap-1.5 text-[11px]"
                       >
                         <button
@@ -4439,15 +4439,15 @@ function handleSelectHandDrawnStop(index: number) {
                           class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition-colors"
                           :class="
                             delayedStops[idx].isLocked
-                              ? 'border-[#4A6B5D] bg-[#E3ECE6]/80 text-[#385347]'
-                              : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#1E3240]'
+                              ? 'border-[#4A6B5D] bg-[#E3ECE6]/80 text-[#385347] font-medium'
+                              : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240]'
                           "
                           @click="toggleStopLock(idx)"
                         >
-                          <span>{{ delayedStops[idx].isLocked ? "🔒 固定行程" : "🔓 可調整" }}</span>
+                          <span>{{ delayedStops[idx].isLocked ? "已鎖定（順路重排不動・點此解除）" : "鎖定此站（預約／重排不動）" }}</span>
                         </button>
 
-                        <template v-if="!delayedStops[idx].isLocked">
+                        <template v-if="workbenchMode === 'ontrip' && !delayedStops[idx].isLocked">
                           <button
                             type="button"
                             class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-0.5 transition-colors"
