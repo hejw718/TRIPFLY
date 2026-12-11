@@ -1,6 +1,10 @@
-// 輕量 PWA Service Worker（v2）：自動清除舊快取、跳過變動式 /_nuxt/ 與 /api/ 避免部署後新舊模組衝突
-const CACHE_NAME = 'tripfly-v2'
-const CORE_ASSETS = ['/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png']
+// 輕量 PWA Service Worker（v3）：出門手冊離線可開
+// - 頁面導覽（含 /trip/* 手冊）：網路優先，成功就更新快取，離線回快取
+// - /_nuxt/ 雜湊資產、字體、圖示：快取優先（檔名含雜湊，部署後新檔名自然換新）
+// - GET /api/trips/<id>：網路優先並快取，離線時手冊還拿得到行程資料
+// - 永不快取：非 GET、跨網域、其他 API、網址帶 key/token 的請求
+const CACHE_NAME = 'tripfly-v3'
+const CORE_ASSETS = ['/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -18,29 +22,60 @@ self.addEventListener('activate', (event) => {
   self.clients.claim()
 })
 
+function hasSecretParam(url) {
+  return ['key', 'token', 'editKey'].some((p) => url.searchParams.has(p))
+}
+
+function putInCache(request, response) {
+  if (response && response.ok && response.status === 200) {
+    const clone = response.clone()
+    caches.open(CACHE_NAME).then((cache) => cache.put(request, clone))
+  }
+  return response
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
 
   const url = new URL(event.request.url)
-  // 跳過跨網域請求、API 與 Nuxt 雜湊編譯檔（/_nuxt/），確保每次部署永遠取得最新 JS 模組
+  if (url.origin !== self.location.origin || hasSecretParam(url)) return
+
+  // 行程資料 API：只快取單一行程讀取，離線手冊靠它＋localStorage
+  if (/^\/api\/trips\/[^/]+$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => putInCache(event.request, res))
+        .catch(() => caches.match(event.request))
+    )
+    return
+  }
+  if (url.pathname.startsWith('/api/')) return
+
+  // 雜湊資產與靜態檔：快取優先，背景更新（stale-while-revalidate）
   if (
-    url.origin !== self.location.origin ||
     url.pathname.startsWith('/_nuxt/') ||
-    url.pathname.startsWith('/api/')
+    url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/fonts/') ||
+    /\.(?:js|css|woff2?|png|jpe?g|webp|svg|ico)$/.test(url.pathname)
   ) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        const network = fetch(event.request)
+          .then((res) => putInCache(event.request, res))
+          .catch(() => cached)
+        return cached || network
+      })
+    )
     return
   }
 
-  // 頁面導覽與靜態圖檔採網路優先（Network-First），且只快取成功的 200 回應
+  // 頁面導覽：網路優先，離線回快取（忽略查詢字串找同一頁）
   event.respondWith(
     fetch(event.request)
-      .then((res) => {
-        if (res && res.ok && res.status === 200) {
-          const clone = res.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone))
-        }
-        return res
-      })
-      .catch(() => caches.match(event.request))
+      .then((res) => putInCache(event.request, res))
+      .catch(async () =>
+        (await caches.match(event.request)) ||
+        (await caches.match(event.request, { ignoreSearch: true }))
+      )
   )
 })

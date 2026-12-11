@@ -40,7 +40,7 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', type: 'image/png', href: '/icons/icon-192.png' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/icons/apple-touch-icon.png' },
-        { rel: 'manifest', href: '/manifest.json' },
+        { rel: 'manifest', href: '/manifest.json', key: 'manifest' },
         { rel: 'stylesheet', href: '/fonts/zev-hei-tc/css/zevheitc_n.css' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },

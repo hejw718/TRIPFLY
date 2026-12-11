@@ -11,6 +11,7 @@ import {
   airportWaitSummary,
   encodePlannerSharePayload,
   estimateTravelMinutes,
+  inferStopMealLabel,
   isAirportPlace,
 } from "~/utils/routeMath";
 import { formatPublishDate, itineraryPublishDate } from "~/utils/publishDate";
@@ -457,6 +458,20 @@ function dayTimelineItems(day: PublicItinerary["days"][number]): DayTimelineItem
   return items.sort((a, b) => a.sortMin - b.sortMin);
 }
 
+// 餐別標籤：新快照直接存 mealLabel；舊快照沒有就用站名／分類＋開始時間推導，不必重發
+function stopMealLabelPublic(stop: PublicItinerary["days"][number]["stops"][number]): string | null {
+  if (stop.mealLabel) return stop.mealLabel;
+  const resolved = resolveStopPlace(stop.placeId);
+  const place = {
+    ...(resolved || ({} as Place)),
+    id: stop.placeId,
+    name: stop.name || resolved?.name || "",
+    category: (stop.category || resolved?.category || "景點") as Place["category"],
+    tags: resolved?.tags || [],
+  } as Place;
+  return inferStopMealLabel(place, stop.startTime ? hhmmToMin(stop.startTime) : undefined);
+}
+
 function isAirportStop(day: PublicItinerary["days"][number], stopIdx: number): boolean {
   const stop = day.stops[stopIdx];
   if (!stop) return false;
@@ -868,6 +883,12 @@ const otherItineraries = computed(() =>
                       <h3 class="text-base font-bold text-[#1E3240]">
                         {{ item.stop.name || resolveStopPlace(item.stop.placeId)?.name || "自訂站點" }}
                       </h3>
+                      <span
+                        v-if="stopMealLabelPublic(item.stop)"
+                        class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
+                      >
+                        {{ stopMealLabelPublic(item.stop) }}
+                      </span>
                       <span v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)" class="text-[11px] text-[#7B91A1]">
                         {{ displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) }}
                       </span>

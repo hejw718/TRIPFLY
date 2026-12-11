@@ -60,7 +60,7 @@ watch(() => route.fullPath, () => {
   scanLocalSavedTrips()
 })
 
-// 上線部署後自動註冊 Service Worker，開發環境跳過以免快取干擾熱重載
+// Service Worker 由 plugins/sw.client.ts 全站註冊（含手冊版型）
 const { user: authUser, accountTrips, fetchMe, loginWithGoogle, logout: logoutAuth } = useAuth()
 const showAccountMenu = ref(false)
 
@@ -72,9 +72,6 @@ async function handleLogout() {
 onMounted(() => {
   scanLocalSavedTrips()
   void fetchMe()
-  if (!import.meta.dev && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
-  }
   window.addEventListener('scroll', handleWindowScroll, { passive: true })
 })
 

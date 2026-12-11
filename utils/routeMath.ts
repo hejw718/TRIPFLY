@@ -20,7 +20,7 @@ const NON_FOOD_NAME_RE =
 
 // 餐飲關鍵字（涵蓋常見台／日／韓餐廳、咖啡廳、烤肉、湯飯、麵食、甜點等）
 const FOOD_NAME_RE =
-  /餐廳|食堂|餐酒|料理|屋|亭|軒|家|麵|飯|肉|韓牛|烤肉|燒肉|海鮮|鍋|湯|粥|餃|壽司|拉麵|烏龍|蕎麥|丼|牛舌|豬排|炸雞|咖啡|cafe|coffee|茶|甜點|蛋糕|鬆餅|冰|早午餐|brunch|早餐|午餐|晚餐|宵夜|黑糖餅|豬肉湯飯|冷麵|本家|本店|分店|市場|屋台|夜市|居酒屋|串燒|餐|restaurant|bistro|bakery|patisserie|한우|식당|국밥|갈비|삼겹살|카페/i
+  /餐廳|食堂|餐酒|料理|屋|亭|軒|家|麵|飯|肉|韓牛|烤肉|燒肉|海鮮|鍋|湯|粥|餃|壽司|拉麵|烏龍|蕎麥|丼|牛舌|豬排|炸雞|咖啡|cafe|coffee|茶|甜點|蛋糕|鬆餅|冰|早午餐|brunch|早餐|午餐|晚餐|宵夜|黑糖餅|豬肉湯飯|冷麵|本家|本店|分店|市場|屋台|夜市|居酒屋|串燒|餐|restaurant|bistro|bakery|patisserie|egg\s*drop|toast|sandwich|burger|pizza|한우|식당|국밥|갈비|삼겹살|카페/i
 
 // 依手動覆寫、預設餐飲節點或站點類型＋實際抵達時間，推算「早餐／午餐／下午茶／晚餐／宵夜」標籤
 export function inferStopMealLabel(

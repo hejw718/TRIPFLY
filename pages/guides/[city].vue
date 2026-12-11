@@ -341,33 +341,30 @@ onBeforeUnmount(() => {
             {{ guide.airportName }} 至市區交通方式
           </h2>
 
-          <!-- 機場到市區簡化 SVG 路線示意圖 -->
-          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 sm:p-5 space-y-2">
+          <!-- 機場到市區方式一覽：一般排版列，不用絕對定位圖，文字不重疊不截斷 -->
+          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 sm:p-5 space-y-3">
             <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
-              AIRPORT TO DOWNTOWN ROUTE DIAGRAM
+              AIRPORT TO DOWNTOWN
             </p>
-            <svg viewBox="0 0 600 130" class="w-full h-auto block" role="img" :aria-label="`${guide.airportName}到市區路線示意圖`">
-              <rect width="600" height="130" rx="12" fill="#F4F7F9" />
-              <rect x="20" y="42" width="128" height="46" rx="12" fill="#1E3240" />
-              <text x="84" y="63" text-anchor="middle" fill="#FFFFFF" font-size="11" font-family="ZevHeiTC-N Web, sans-serif">{{ guide.airportName.slice(0, 7) }}</text>
-              <text x="84" y="78" text-anchor="middle" fill="#A8C2D1" font-size="9" font-family="Google Sans Flex, sans-serif">AIRPORT</text>
-              <g v-for="(opt, i) in guide.airportRoutes.slice(0, 3)" :key="`diag-${i}`">
-                <path
-                  :d="`M 148 65 C 210 65, 220 ${26 + i * 39}, 290 ${26 + i * 39}`"
-                  fill="none"
-                  :stroke="i === 0 ? '#4A6B5D' : '#8FA4B3'"
-                  :stroke-width="i === 0 ? 2.4 : 1.6"
-                  :stroke-dasharray="i === 0 ? undefined : '5 4'"
-                />
-                <rect x="290" :y="10 + i * 39" width="290" height="30" rx="8" fill="#FFFFFF" stroke="#D7E1E8" />
-                <text x="304" :y="29 + i * 39" fill="#1E3240" font-size="10.5" font-family="ZevHeiTC-N Web, sans-serif">
-                  {{ opt.name.slice(0, 16) }}
-                </text>
-                <text x="568" :y="29 + i * 39" text-anchor="end" fill="#4A6B5D" font-size="10" font-family="Google Sans Flex, sans-serif">
-                  ~{{ opt.durationMinutes }} 分 · {{ opt.costText }}
-                </text>
-              </g>
-            </svg>
+            <div class="rounded-xl bg-[#1E3240] px-4 py-3 text-white">
+              <p class="text-sm font-bold leading-snug">{{ guide.airportName }}</p>
+              <p class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#A8C2D1]">AIRPORT</p>
+            </div>
+            <ul class="space-y-2">
+              <li
+                v-for="(opt, i) in guide.airportRoutes.slice(0, 3)"
+                :key="`diag-${i}`"
+                class="rounded-xl border bg-[#F4F7F9]/70 px-4 py-3"
+                :class="i === 0 ? 'border-[#4A6B5D]/50' : 'border-[#D7E1E8]'"
+              >
+                <p class="text-sm font-semibold leading-snug text-[#1E3240]">
+                  <span class="mr-1.5 text-[#4A6B5D]" aria-hidden="true">↓</span>{{ opt.name }}
+                </p>
+                <p class="mt-1 pl-5 font-mono-num text-xs leading-relaxed text-[#4A6B5D]">
+                  約 {{ opt.durationMinutes }} 分鐘 · {{ opt.costText }}
+                </p>
+              </li>
+            </ul>
           </div>
 
           <div class="space-y-4">

@@ -12,7 +12,7 @@
 //    實際填的、主要交通由實際路段推導、不宣稱「實際走過」。
 import { getPlaceById } from '~/data/places'
 import { CITY_PASSES } from '~/data/cityPasses'
-import { computeDayTimeline, isAirportPlace } from '~/utils/routeMath'
+import { computeDayTimeline, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
 import { cleanOpenHours } from '~/utils/openHours'
 import type {
   CityId,
@@ -294,6 +294,13 @@ export function buildCommunityItinerary(
           : slot?.stayMinutes ?? place.stayMinutes,
         category: place.category,
         openHours: cleanOpenHours(place.openHours) || undefined,
+        // 餐別標籤照規劃器同一推導（含作者手動覆寫），公開頁直接顯示
+        mealLabel:
+          inferStopMealLabel(
+            { ...place, name: day.stopNameOverrides?.[sIdx]?.trim() || place.name },
+            slot?.arrivalTime ? toMin(slot.arrivalTime) : undefined,
+            day.stopMealOverrides?.[sIdx],
+          ) || undefined,
         // 只放作者自己的備註，不拿地點庫的介紹文充當作者筆記
         note: cleanMultiline(day.stopNotes?.[sIdx], 500),
         transportToNext

@@ -51,7 +51,26 @@ const canReturnToEdit = ref(false);
 const showLogisticsSheet = ref(false);
 const showInstallGuide = ref(false);
 const isStandalonePwa = ref(false);
+const installDismissed = ref(false);
+const isIosDevice = ref(false);
 const deferredPrompt = ref<{ prompt: () => Promise<void> } | null>(null);
+
+// 從手冊頁加入主畫面時開啟這份手冊（專屬 manifest），不是首頁
+useHead({
+  link: [
+    {
+      rel: "manifest",
+      href: () => `/trip-manifest/${encodeURIComponent(tripId.value)}`,
+      key: "manifest",
+    },
+  ],
+  meta: [
+    { name: "apple-mobile-web-app-capable", content: "yes" },
+    { name: "mobile-web-app-capable", content: "yes" },
+    { name: "apple-mobile-web-app-title", content: "走順路" },
+    { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+  ],
+});
 
 useSeoMeta({
   title: () => (state.value?.title ? `${state.value.title}｜出門手冊` : "出門手冊"),
@@ -450,6 +469,47 @@ async function handleInstallPwa() {
   showInstallGuide.value = !showInstallGuide.value;
 }
 
+function dismissInstallCard() {
+  installDismissed.value = true;
+  try {
+    localStorage.setItem(`tripfly_install_dismissed_${tripId.value}`, "1");
+  } catch {
+    // 無痕模式忽略
+  }
+}
+
+// 第一次打開就把手冊頁面、行程資料與已載入的資產放進快取，
+// 不等 Service Worker 接管下一次造訪，離線也打得開（快取名與 public/sw.js 一致）
+async function cacheHandbookForOffline() {
+  if (!("caches" in window)) return;
+  try {
+    const cache = await caches.open("tripfly-v3");
+    const urls = new Set<string>([
+      `/trip/${encodeURIComponent(tripId.value)}`,
+      `/api/trips/${encodeURIComponent(tripId.value)}`,
+      "/manifest.json",
+      "/icons/icon-192.png",
+      "/icons/icon-512.png",
+    ]);
+    for (const entry of performance.getEntriesByType("resource")) {
+      try {
+        const u = new URL(entry.name);
+        if (
+          u.origin === window.location.origin &&
+          (u.pathname.startsWith("/_nuxt/") || u.pathname.startsWith("/fonts/"))
+        ) {
+          urls.add(u.pathname + u.search);
+        }
+      } catch {
+        // 忽略無法解析的資源網址
+      }
+    }
+    await Promise.allSettled([...urls].map((u) => cache.add(u)));
+  } catch {
+    // 快取失敗不影響使用，行程資料仍在 localStorage
+  }
+}
+
 watch(
   () => activeDayIndex.value,
   () => {
@@ -471,10 +531,24 @@ onMounted(async () => {
   isStandalonePwa.value =
     window.matchMedia("(display-mode: standalone)").matches ||
     Boolean((window.navigator as { standalone?: boolean }).standalone);
+  isIosDevice.value =
+    /iPad|iPhone|iPod/.test(window.navigator.userAgent) ||
+    (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+  try {
+    installDismissed.value = Boolean(
+      localStorage.getItem(`tripfly_install_dismissed_${tripId.value}`),
+    );
+  } catch {
+    installDismissed.value = false;
+  }
 
   window.addEventListener("beforeinstallprompt", (e: Event) => {
     e.preventDefault();
     deferredPrompt.value = e as unknown as { prompt: () => Promise<void> };
+  });
+  window.addEventListener("appinstalled", () => {
+    isStandalonePwa.value = true;
+    deferredPrompt.value = null;
   });
   document.addEventListener("visibilitychange", handleVisibilityChange);
 
@@ -521,6 +595,7 @@ onMounted(async () => {
     loadError.value = "找不到這份行程資料，請確認分享連結是否完整，或回首頁重新建立。";
   } else {
     loadCurrentDayDelayState();
+    void cacheHandbookForOffline();
   }
   loading.value = false;
 });
@@ -610,6 +685,46 @@ onBeforeUnmount(() => {
       </div>
 
       <main class="flex-1 px-4 py-4 space-y-4 pb-12">
+        <!-- ⓪ 加入手機主畫面（PWA）引導卡：放最上面，已安裝或關閉過就不再顯示 -->
+        <section
+          v-if="!isStandalonePwa && !installDismissed"
+          class="relative rounded-2xl bg-[#1E3240] text-white p-4 space-y-2.5 text-xs"
+        >
+          <button
+            type="button"
+            aria-label="關閉加入主畫面提示"
+            class="absolute right-2 top-2 btn-icon-sm text-white/70 hover:text-white"
+            @click="dismissInstallCard"
+          >
+            ×
+          </button>
+          <div class="flex items-center justify-between gap-3 pr-8">
+            <div>
+              <p class="text-sm font-semibold">把這份出門手冊存成手機 App</p>
+              <p class="text-[11px] text-white/75 mt-0.5 leading-relaxed">
+                加到桌面後全螢幕開啟，出國無網路也能隨時查看行程。
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-pill shrink-0 bg-white font-medium text-[#1E3240] btn-h-md"
+              @click="handleInstallPwa"
+            >
+              加入主畫面
+            </button>
+          </div>
+          <div
+            v-if="showInstallGuide"
+            class="rounded-xl bg-white/10 px-3.5 py-2.5 text-[11px] text-white/90 space-y-1 leading-relaxed"
+          >
+            <p v-if="isIosDevice"><strong>iPhone</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
+            <template v-else>
+              <p><strong>Android (Chrome)</strong>：點右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。</p>
+              <p><strong>iPhone (Safari)</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
+            </template>
+          </div>
+        </section>
+
         <!-- ① 行程進度倒數卡（最晚幾點出發＋一鍵 Google 導航） -->
         <TripProgressCard
           v-if="delayedStops.length > 0"
@@ -895,34 +1010,6 @@ onBeforeUnmount(() => {
           <FlightTimelineEvent v-if="returnFlightEvent" :event="returnFlightEvent" class="mt-3" />
         </section>
 
-        <!-- ⑤ 加入手機主畫面（PWA）輕量引導卡 -->
-        <section
-          v-if="!isStandalonePwa"
-          class="rounded-2xl bg-white border border-[#D7E1E8] p-4 space-y-2.5 text-xs"
-        >
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="font-semibold text-[#1E3240]">把這份出門手冊存成手機 App</p>
-              <p class="text-[11px] text-[#7B91A1] mt-0.5">
-                加到桌面後全螢幕開啟，出國無網路也能隨時查看行程。
-              </p>
-            </div>
-            <button
-              type="button"
-              class="btn btn-brand btn-pill shrink-0 font-medium btn-sm btn-h-sm"
-              @click="handleInstallPwa"
-            >
-              加入主畫面
-            </button>
-          </div>
-          <div
-            v-if="showInstallGuide"
-            class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5 text-[11px] text-[#3C5464] space-y-1 leading-relaxed"
-          >
-            <p><strong>iPhone (Safari)</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
-            <p><strong>Android (Chrome)</strong>：點右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。</p>
-          </div>
-        </section>
       </main>
     </template>
   </div>
