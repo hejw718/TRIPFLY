@@ -33,9 +33,9 @@ const visibleOptions = computed(() => ({
   days: visible(options.value.days, props.filters.days)
 }))
 
-// 桌機緊湊（約 34px 高）、手機保留 42px 觸控高度；文字不截斷、數量照顯示
+// 篩選 chip 統一 small 36px（.btn-h-sm，桌機手機一致）；文字不截斷、數量照顯示
 const chipClass =
-  'inline-flex min-h-[42px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D] focus-visible:ring-offset-1 sm:min-h-[34px] sm:px-2.5 sm:py-1 sm:text-xs'
+  'btn-h-sm shrink-0 gap-1 border px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D] focus-visible:ring-offset-1'
 const selectedClass = 'border-[#1E3240] bg-[#1E3240] font-medium text-white'
 const unselectedClass =
   'border-[#C9D6E0] bg-[#E6EEF3] text-[#3C5464] hover:border-[#7B91A1] hover:bg-[#DCE8F0]'

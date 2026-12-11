@@ -508,7 +508,7 @@ const showAdvancedOptions = ref(false)
                 <button
                   type="button"
                   :disabled="generatingTrip"
-                  class="btn btn-brand btn-pill w-full"
+                  class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
                   @click="handleWizardGenerate"
                 >
                   {{ generatingTrip ? '規劃中...' : '產生行程 →' }}
@@ -567,7 +567,7 @@ const showAdvancedOptions = ref(false)
                     <div class="flex items-center gap-1.5">
                       <button
                         type="button"
-                        class="w-6 h-6 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num disabled:opacity-30"
+                        class="w-6 h-6 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num disabled:opacity-30 btn-h-sm btn-icon-sm"
                         :disabled="familyMembers[row.key] === 0 || familyRec.totalMembers <= 1"
                         @click="adjustMember(row.key, -1)"
                       >
@@ -576,7 +576,7 @@ const showAdvancedOptions = ref(false)
                       <span class="font-mono-num w-4 text-center text-[#1E3240]">{{ familyMembers[row.key] }}</span>
                       <button
                         type="button"
-                        class="w-6 h-6 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num"
+                        class="w-6 h-6 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num btn-h-sm btn-icon-sm"
                         @click="adjustMember(row.key, 1)"
                       >
                         +
@@ -771,7 +771,7 @@ const showAdvancedOptions = ref(false)
         </p>
         <NuxtLink
           to="/my-trips"
-          class="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-[#1E3240] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#4A6B5D]"
+          class="inline-flex shrink-0 items-center rounded-full bg-[#1E3240] px-5 font-medium text-white transition-colors hover:bg-[#4A6B5D] btn-h-md"
         >
           查看全部我的行程 →
         </NuxtLink>
@@ -804,7 +804,7 @@ const showAdvancedOptions = ref(false)
         <button
           v-if="hasActiveItineraryFilters(filters)"
           type="button"
-          class="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-[#1E3240] px-6 py-2.5 text-sm font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white"
+          class="mt-4 inline-flex items-center rounded-full border border-[#1E3240] px-6 font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
           @click="clearFilters"
         >
           清除全部篩選
@@ -883,7 +883,7 @@ const showAdvancedOptions = ref(false)
       <div class="mt-8 text-center">
         <NuxtLink
           to="/itinerary"
-          class="inline-flex min-h-[44px] items-center rounded-full border border-[#1E3240] px-6 py-2.5 text-sm font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white"
+          class="inline-flex items-center rounded-full border border-[#1E3240] px-6 font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
         >
           看全部行程 →
         </NuxtLink>

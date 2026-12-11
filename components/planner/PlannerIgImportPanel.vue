@@ -97,7 +97,7 @@ function submitSelected() {
       <button
         type="button"
         :disabled="loading || !rawText.trim()"
-        class="w-full bg-[#1E3240] hover:bg-[#314A5C] text-white text-xs font-medium py-2 transition-colors disabled:opacity-40"
+        class="btn-h-md btn-h-rect w-full bg-[#1E3240] hover:bg-[#314A5C] text-white font-medium transition-colors disabled:opacity-40"
         @click="parseText"
       >
         {{ loading ? "正在解析並比對座標…" : "解析成口袋站點" }}
@@ -139,7 +139,7 @@ function submitSelected() {
         <button
           type="button"
           :disabled="!candidates.some((c) => c.selected)"
-          class="w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium py-2 transition-colors disabled:opacity-40"
+          class="btn-h-md btn-h-rect w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors disabled:opacity-40"
           @click="submitSelected"
         >
           加入本日行程（{{ candidates.filter((c) => c.selected).length }} 站）

@@ -330,7 +330,7 @@ async function handleCopyLineText() {
               v-for="opt in themeOptions"
               :key="opt.id"
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border transition-colors"
+              class="inline-flex items-center gap-1.5 px-3 border transition-colors btn-h-sm"
               :class="
                 selectedTheme === opt.id
                   ? 'border-white bg-white text-[#1C1917] font-semibold'
@@ -348,7 +348,7 @@ async function handleCopyLineText() {
 
           <button
             type="button"
-            class="text-xs text-[#A8A29E] hover:text-white px-2 py-1"
+            class="text-[#A8A29E] hover:text-white px-2 btn-h-sm"
             aria-label="關閉預覽"
             @click="emit('close')"
           >
@@ -363,14 +363,14 @@ async function handleCopyLineText() {
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="border border-white/30 hover:bg-white/10 text-xs font-medium px-3.5 py-2 transition-colors"
+              class="border border-white/30 hover:bg-white/10 font-medium px-3.5 transition-colors btn-h-sm"
               @click="handleCopyLineText"
             >
               {{ copiedText ? '✓ 已複製 LINE 文字版' : '複製 LINE 文字版' }}
             </button>
             <button
               type="button"
-              class="bg-[#E82E6B] hover:bg-[#C92259] text-white text-xs font-semibold px-3.5 py-2 transition-colors disabled:opacity-60"
+              class="bg-[#E82E6B] hover:bg-[#C92259] text-white font-semibold px-3.5 transition-colors disabled:opacity-60 btn-h-sm"
               :disabled="exportingExcel"
               @click="handleExportExcel"
             >
@@ -384,7 +384,7 @@ async function handleCopyLineText() {
             </button>
             <button
               type="button"
-              class="bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-semibold px-4 py-2 transition-colors"
+              class="bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] font-semibold px-4 transition-colors btn-h-sm"
               @click="handlePrintPdf"
             >
               列印 / 另存 PDF

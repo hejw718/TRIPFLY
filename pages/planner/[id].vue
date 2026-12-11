@@ -3110,7 +3110,7 @@ function handleSelectHandDrawnStop(index: number) {
       </p>
       <button
         type="button"
-        class="shrink-0 rounded-full bg-[#B84A27] hover:bg-[#9A3E20] text-white px-4 py-1.5 font-medium"
+        class="shrink-0 rounded-full bg-[#B84A27] hover:bg-[#9A3E20] text-white px-4 font-medium btn-h-sm"
         @click="applyConflictLatest"
       >
         載入旅伴最新版
@@ -3127,7 +3127,7 @@ function handleSelectHandDrawnStop(index: number) {
       </p>
       <button
         type="button"
-        class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium px-4 py-2 transition-colors"
+        class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-4 transition-colors btn-h-sm"
         @click="handleForkReadonly"
       >
         複製一份自己改
@@ -3178,7 +3178,7 @@ function handleSelectHandDrawnStop(index: number) {
             <div v-if="!isReadonly" class="relative">
               <button
                 type="button"
-                class="inline-flex min-h-[44px] items-center rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] px-4 py-2 text-xs font-semibold text-white transition-colors"
+                class="inline-flex items-center rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] px-4 font-semibold text-white transition-colors btn-h-md"
                 :aria-expanded="showTripsSwitcher"
                 @click="toggleTripsSwitcher"
               >
@@ -3233,7 +3233,7 @@ function handleSelectHandDrawnStop(index: number) {
                     </button>
                     <button
                       type="button"
-                      class="shrink-0 text-[#8FA4B3] hover:text-[#B84A27] px-1.5 py-1 text-xs"
+                      class="shrink-0 text-[#8FA4B3] hover:text-[#B84A27] px-1.5 btn-h-sm"
                       aria-label="刪除此行程草稿"
                       title="刪除草稿"
                       @click.stop="deleteSavedTrip(trip.id)"
@@ -3246,14 +3246,14 @@ function handleSelectHandDrawnStop(index: number) {
                 <div class="px-3 pt-2 mt-1 border-t border-[#E6EEF3] space-y-2">
                   <NuxtLink
                     to="/my-trips"
-                    class="flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#1E3240] text-xs font-semibold text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white"
+                    class="flex w-full items-center justify-center rounded-full border border-[#1E3240] font-semibold text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
                     @click="showTripsSwitcher = false"
                   >
                     查看全部我的行程 →
                   </NuxtLink>
                   <button
                     type="button"
-                    class="btn btn-brand btn-pill btn-sm w-full min-h-[44px] text-xs font-medium"
+                    class="btn btn-brand btn-pill w-full font-medium btn-sm btn-h-sm"
                     @click="createBrandNewTrip"
                   >
                     ＋ 新增一份全新空白行程
@@ -3290,14 +3290,14 @@ function handleSelectHandDrawnStop(index: number) {
               v-if="!isReadonly && undoStack.length > 0"
               type="button"
               title="復原上一步（Ctrl+Z）"
-              class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] text-xs px-3 py-2 transition-colors"
+              class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3 transition-colors btn-h-sm"
               @click="handleUndo"
             >
               ↶ 復原
             </button>
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white text-xs font-medium px-4 py-2 transition-colors"
+              class="inline-flex items-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-4 transition-colors btn-h-sm"
               :disabled="creatingCloudTrip"
               :aria-busy="creatingCloudTrip"
               @click="handleOpenTripGuide"
@@ -3308,7 +3308,7 @@ function handleSelectHandDrawnStop(index: number) {
 
             <button
               type="button"
-              class="btn btn-pill btn-sm inline-flex items-center gap-1.5 text-xs font-medium"
+              class="btn btn-pill inline-flex items-center gap-1.5 font-medium btn-sm btn-h-sm"
               :disabled="creatingCloudTrip"
               :aria-busy="creatingCloudTrip"
               @click="handleShareReadonly"
@@ -3320,7 +3320,7 @@ function handleSelectHandDrawnStop(index: number) {
             <div class="relative">
               <button
                 type="button"
-                class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] text-xs font-medium px-3 py-2 transition-colors"
+                class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium px-3 transition-colors btn-h-sm"
                 :aria-expanded="showMoreActions"
                 @click="showMoreActions = !showMoreActions"
               >
@@ -3471,7 +3471,7 @@ function handleSelectHandDrawnStop(index: number) {
         <div class="flex items-center justify-end gap-2">
           <button
             type="button"
-            class="border border-[#C9D6DF] bg-white px-3.5 py-2 text-xs text-[#5D7485] hover:border-[#1E3240]"
+            class="border border-[#C9D6DF] bg-white px-3.5 text-[#5D7485] hover:border-[#1E3240] btn-h-sm"
             @click="showPublishPanel = false"
           >
             取消
@@ -3479,7 +3479,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             type="button"
             :disabled="!publishConsent || !publishAuthor.trim() || publishing"
-            class="btn btn-brand btn-pill btn-sm inline-flex items-center gap-1.5 text-xs font-medium disabled:opacity-60"
+            class="btn btn-brand btn-pill inline-flex items-center gap-1.5 font-medium disabled:opacity-60 btn-sm btn-h-sm"
             :aria-busy="publishing"
             @click="handlePublishPublic"
           >
@@ -3570,7 +3570,7 @@ function handleSelectHandDrawnStop(index: number) {
               :key="`step1-city-${city.id}`"
               type="button"
               :disabled="isReadonly"
-              class="rounded-xl border py-2.5 text-xs font-medium transition-colors"
+              class="btn-h-md btn-h-rect border font-medium transition-colors"
               :class="
                 !isCustomDestination && state.cityId === city.id
                   ? 'bg-[#1E3240] text-white border-[#1E3240]'
@@ -3583,7 +3583,7 @@ function handleSelectHandDrawnStop(index: number) {
             <button
               type="button"
               :disabled="isReadonly"
-              class="col-span-3 sm:col-span-1 rounded-xl border py-2.5 px-2 text-xs font-medium transition-colors"
+              class="col-span-3 sm:col-span-1 border px-2 font-medium transition-colors btn-h-md"
               :class="
                 isCustomDestination
                   ? 'bg-[#4A6B5D] text-white border-[#4A6B5D]'
@@ -3646,7 +3646,7 @@ function handleSelectHandDrawnStop(index: number) {
               <button
                 type="button"
                 :disabled="isReadonly || state.days.length <= 1"
-                class="h-9 w-9 rounded-xl border border-[#C9D6DF] bg-white hover:border-[#1E3240] disabled:opacity-30"
+                class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] disabled:opacity-30 btn-h-sm btn-icon-sm"
                 @click="removeLastDay"
               >
                 −
@@ -3657,7 +3657,7 @@ function handleSelectHandDrawnStop(index: number) {
               <button
                 type="button"
                 :disabled="isReadonly || state.days.length >= 14"
-                class="h-9 w-9 rounded-xl border border-[#C9D6DF] bg-white hover:border-[#1E3240] disabled:opacity-30"
+                class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] disabled:opacity-30 btn-h-sm btn-icon-sm"
                 @click="addDay"
               >
                 +
@@ -3671,7 +3671,7 @@ function handleSelectHandDrawnStop(index: number) {
               <button
                 type="button"
                 :disabled="isReadonly"
-                class="rounded-xl border py-2 font-medium transition-colors"
+                class="btn-h-md btn-h-rect border font-medium transition-colors"
                 :class="
                   state.transportMode === 'transit'
                     ? 'bg-[#1E3240] text-white border-[#1E3240]'
@@ -3684,7 +3684,7 @@ function handleSelectHandDrawnStop(index: number) {
               <button
                 type="button"
                 :disabled="isReadonly"
-                class="rounded-xl border py-2 font-medium transition-colors"
+                class="btn-h-md btn-h-rect border font-medium transition-colors"
                 :class="
                   state.transportMode === 'car'
                     ? 'bg-[#1E3240] text-white border-[#1E3240]'
@@ -3714,7 +3714,7 @@ function handleSelectHandDrawnStop(index: number) {
               :href="cityFlightAffiliateUrl"
               target="_blank"
               rel="noopener noreferrer sponsored"
-              class="rounded-full border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-white text-xs font-medium px-3.5 py-1.5 transition-colors"
+              class="rounded-full border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-white font-medium px-3.5 transition-colors btn-h-sm"
               @click="trackEvent('click_affiliate', { offer_id: `flight_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
             >
               查詢便宜機票 ↗
@@ -3722,7 +3722,7 @@ function handleSelectHandDrawnStop(index: number) {
             <button
               v-if="!state.flight && !isReadonly"
               type="button"
-              class="btn btn-brand btn-pill btn-sm text-xs font-medium"
+              class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm"
               @click="startEditFlight"
             >
               ＋ 填寫我的班機
@@ -3829,7 +3829,7 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="flex items-center justify-end gap-3">
         <button
           type="button"
-          class="btn btn-brand btn-pill text-xs sm:text-sm font-medium"
+          class="btn btn-brand btn-pill font-medium btn-h-md"
           @click="goToPlannerStep(2)"
         >
           下一步：住宿與租車 →
@@ -3981,7 +3981,7 @@ function handleSelectHandDrawnStop(index: number) {
                   :href="cityHotelAffiliateUrl"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
                   @click="trackEvent('click_affiliate', { offer_id: `hotel_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                 >
                   查詢附近飯店 ↗
@@ -3989,7 +3989,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <button
                   v-if="!isReadonly"
                   type="button"
-                  class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] text-[11px] px-2.5 py-1"
+                  class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] px-2.5 btn-h-sm"
                   @click="showHotelEditor = !showHotelEditor"
                 >
                   {{ showHotelEditor ? "收合" : "＋ 填寫飯店" }}
@@ -3998,7 +3998,7 @@ function handleSelectHandDrawnStop(index: number) {
               <template v-else-if="!isReadonly">
                 <button
                   type="button"
-                  class="border border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#5D7485] text-[11px] px-2.5 py-1"
+                  class="border border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#5D7485] px-2.5 btn-h-sm"
                   @click="showHotelEditor = !showHotelEditor"
                 >
                   {{ showHotelEditor ? "收合表單" : "＋ 再加一間飯店" }}
@@ -4033,7 +4033,7 @@ function handleSelectHandDrawnStop(index: number) {
                   :href="cityAirportTransitUrl"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
                   @click="trackEvent('click_affiliate', { offer_id: `airport_transit_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                 >
                   查詢機場交通 ↗
@@ -4125,7 +4125,7 @@ function handleSelectHandDrawnStop(index: number) {
                     :href="cityCarAffiliateUrl"
                     target="_blank"
                     rel="noopener noreferrer sponsored"
-                    class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                    class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
                     @click="trackEvent('click_affiliate', { offer_id: `car_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                   >
                     查詢機場租車 ↗
@@ -4133,7 +4133,7 @@ function handleSelectHandDrawnStop(index: number) {
                   <button
                     v-if="!isReadonly"
                     type="button"
-                    class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] text-[11px] px-2.5 py-1"
+                    class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] px-2.5 btn-h-sm"
                     @click="startEditCarRental"
                   >
                     ＋ 填寫租車
@@ -4142,14 +4142,14 @@ function handleSelectHandDrawnStop(index: number) {
                 <template v-else-if="!isReadonly">
                   <button
                     type="button"
-                    class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] text-[11px] px-2.5 py-1"
+                    class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] px-2.5 btn-h-sm"
                     @click="showCarEditor = !showCarEditor"
                   >
                     {{ showCarEditor ? "完成" : "編輯" }}
                   </button>
                   <button
                     type="button"
-                    class="text-[11px] text-[#7B91A1] hover:text-[#B84A27] px-1.5 py-1"
+                    class="text-[#7B91A1] hover:text-[#B84A27] px-1.5 btn-h-sm"
                     @click="clearCarRental"
                   >
                     清除
@@ -4165,14 +4165,14 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="flex items-center justify-between gap-3">
         <button
           type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 font-medium transition-colors btn-h-md"
           @click="goToPlannerStep(1)"
         >
           ← 上一步：基本與班機
         </button>
         <button
           type="button"
-          class="btn btn-brand btn-pill text-xs sm:text-sm font-medium"
+          class="btn btn-brand btn-pill font-medium btn-h-md"
           @click="goToPlannerStep(3)"
         >
           下一步：排景點與餐廳 →
@@ -4189,7 +4189,7 @@ function handleSelectHandDrawnStop(index: number) {
             v-for="(day, idx) in state.days"
             :key="`day-tab-${day.dayNumber}`"
             type="button"
-            class="shrink-0 whitespace-nowrap font-mono-num px-3.5 min-h-[44px] sm:min-h-0 py-1.5 text-xs border transition-colors"
+            class="shrink-0 whitespace-nowrap font-mono-num px-3.5 border transition-colors btn-h-md"
             :class="
               activeDayIndex === idx
                 ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
@@ -4211,7 +4211,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly"
             type="button"
-            class="shrink-0 whitespace-nowrap px-3 min-h-[44px] sm:min-h-0 py-1.5 text-xs border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
+            class="shrink-0 whitespace-nowrap px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors btn-h-md"
             @click="addDay"
           >
             + 新增一天
@@ -4220,7 +4220,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly && currentDayPlaces.length > 0"
             type="button"
-            class="shrink-0 whitespace-nowrap px-3 min-h-[44px] sm:min-h-0 py-1.5 text-xs border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
+            class="shrink-0 whitespace-nowrap px-3 border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors btn-h-md"
             @click="duplicateCurrentDay"
           >
             複製今天
@@ -4252,7 +4252,7 @@ function handleSelectHandDrawnStop(index: number) {
         >
           <button
             type="button"
-            class="py-2 rounded-lg transition-colors"
+            class="btn-h-sm btn-h-rect transition-colors"
             :class="
               mobileStep3Tab === 'timeline'
                 ? 'bg-[#1E3240] text-white'
@@ -4264,7 +4264,7 @@ function handleSelectHandDrawnStop(index: number) {
           </button>
           <button
             type="button"
-            class="py-2 rounded-lg transition-colors"
+            class="btn-h-sm btn-h-rect transition-colors"
             :class="
               mobileStep3Tab === 'map'
                 ? 'bg-[#1E3240] text-white'
@@ -4277,7 +4277,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly && workbenchMode === 'planning'"
             type="button"
-            class="py-2 rounded-lg transition-colors"
+            class="btn-h-sm btn-h-rect transition-colors"
             :class="
               mobileStep3Tab === 'places'
                 ? 'bg-[#4A6B5D] text-white'
@@ -4579,7 +4579,7 @@ function handleSelectHandDrawnStop(index: number) {
             <button
               v-if="!isReadonly"
               type="button"
-              class="rounded-full border border-[#C97355] bg-white hover:bg-[#C97355] text-[#B85D3B] hover:text-white px-3 py-1 text-[11px] transition-colors"
+              class="rounded-full border border-[#C97355] bg-white hover:bg-[#C97355] text-[#B85D3B] hover:text-white px-3 transition-colors btn-h-sm"
               @click="resetDayDelays"
             >
               恢復原訂（保留鎖定）
@@ -4718,7 +4718,7 @@ function handleSelectHandDrawnStop(index: number) {
                         :href="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-[10.5px] font-medium px-2 py-0.5 transition-colors"
+                        class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2 transition-colors btn-h-sm"
                       >
                         開啟票券 ↗
                       </a>
@@ -4782,7 +4782,7 @@ function handleSelectHandDrawnStop(index: number) {
                         <button
                           type="button"
                           :disabled="relocatingStopIdx === idx || !relocateInputText.trim()"
-                          class="shrink-0 bg-[#1E3240] hover:bg-[#314A5C] text-white px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
+                          class="shrink-0 bg-[#1E3240] hover:bg-[#314A5C] text-white px-3.5 font-medium transition-colors disabled:opacity-40 btn-h-sm"
                           @click="relocateStopFromQuery(idx, relocateInputText, 'auto')"
                         >
                           {{ relocatingStopIdx === idx ? "定位中…" : "套用定位" }}
@@ -4809,7 +4809,7 @@ function handleSelectHandDrawnStop(index: number) {
                           <button
                             type="button"
                             :disabled="relocatingStopIdx === idx || !relocateAddressInput.trim()"
-                            class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-white px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
+                            class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-white px-3.5 font-medium transition-colors disabled:opacity-40 btn-h-sm"
                             @click="relocateStopFromQuery(idx, relocateAddressInput, 'address')"
                           >
                             {{ relocatingStopIdx === idx ? "查詢中…" : "用地址查座標" }}
@@ -4917,7 +4917,7 @@ function handleSelectHandDrawnStop(index: number) {
                                 v-if="currentDay?.stopStartOverrides?.[idx]"
                                 type="button"
                                 title="清除指定開始時間，改回自動接續"
-                                class="px-1.5 py-0.5 text-[#8FA4B3] hover:text-[#B84A27] border-l border-[#E6EEF3]"
+                                class="px-1.5 text-[#8FA4B3] hover:text-[#B84A27] border-l border-[#E6EEF3] btn-h-sm"
                                 @click="setStopStartOverride(idx, '')"
                               >
                                 ×
@@ -4931,7 +4931,7 @@ function handleSelectHandDrawnStop(index: number) {
                             <div class="inline-flex items-center rounded-lg border border-[#D7E1E8] bg-[#F8FAFB] overflow-hidden font-mono-num">
                               <button
                                 type="button"
-                                class="px-2 py-1 text-[#5D7485] hover:bg-[#1E3240] hover:text-white transition-colors disabled:opacity-30"
+                                class="px-2 text-[#5D7485] hover:bg-[#1E3240] hover:text-white transition-colors disabled:opacity-30 btn-h-sm"
                                 :disabled="getStopStayMinutes(idx) <= 5"
                                 aria-label="減少停留 5 分鐘"
                                 @click="adjustStopStay(idx, -5)"
@@ -4951,7 +4951,7 @@ function handleSelectHandDrawnStop(index: number) {
                               <span class="pr-1.5 text-[10px] text-[#7B91A1] bg-white">分</span>
                               <button
                                 type="button"
-                                class="px-2 py-1 text-[#5D7485] hover:bg-[#1E3240] hover:text-white transition-colors disabled:opacity-30"
+                                class="px-2 text-[#5D7485] hover:bg-[#1E3240] hover:text-white transition-colors disabled:opacity-30 btn-h-sm"
                                 :disabled="getStopStayMinutes(idx) >= 600"
                                 aria-label="增加停留 5 分鐘"
                                 @click="adjustStopStay(idx, 5)"
@@ -4984,14 +4984,14 @@ function handleSelectHandDrawnStop(index: number) {
                           <template v-if="workbenchMode === 'ontrip' && !isReadonly && delayedStops[idx] && !delayedStops[idx].isLocked">
                             <button
                               type="button"
-                              class="rounded-lg border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-1 transition-colors"
+                              class="border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 transition-colors btn-h-sm"
                               @click="addStopDelay(idx, 15)"
                             >
                               延誤 +15 分
                             </button>
                             <button
                               type="button"
-                              class="rounded-lg border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-1 transition-colors"
+                              class="border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 transition-colors btn-h-sm"
                               @click="addStopDelay(idx, 30)"
                             >
                               延誤 +30 分
@@ -5016,7 +5016,7 @@ function handleSelectHandDrawnStop(index: number) {
                           <button
                             v-if="!isReadonly"
                             type="button"
-                            class="rounded-lg border px-2.5 py-1 text-[11px] transition-colors"
+                            class="border px-2.5 transition-colors btn-h-sm"
                             :class="
                               getStopTicket(idx)?.purchased
                                 ? 'border-[#4A6B5D]/40 bg-[#E3ECE6]/40 text-[#385347] hover:bg-[#E3ECE6]'
@@ -5124,7 +5124,7 @@ function handleSelectHandDrawnStop(index: number) {
                     "
                     :aria-label="delayedStops[idx].isLocked ? '解除鎖定此站' : '鎖定此站'"
                     :aria-pressed="delayedStops[idx].isLocked"
-                    class="rounded-full border w-11 h-11 sm:w-6 sm:h-6 inline-flex items-center justify-center transition-colors"
+                    class="rounded-full border sm:w-6 sm:h-6 inline-flex items-center justify-center transition-colors btn-h-md btn-icon-md"
                     :class="
                       delayedStops[idx].isLocked
                         ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
@@ -5174,7 +5174,7 @@ function handleSelectHandDrawnStop(index: number) {
                       :disabled="idx === 0"
                       title="上移一站"
                       aria-label="上移一站"
-                      class="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 sm:px-1.5 sm:py-1 text-sm sm:text-[11px] leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors inline-flex items-center justify-center"
+                      class="min-w-[44px] px-2.5 sm:px-1.5 leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors inline-flex items-center justify-center btn-h-md"
                       @click.stop="movePlace(idx, -1)"
                     >
                       ↑
@@ -5185,7 +5185,7 @@ function handleSelectHandDrawnStop(index: number) {
                       :disabled="idx === currentDayPlaces.length - 1"
                       title="下移一站"
                       aria-label="下移一站"
-                      class="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 sm:px-1.5 sm:py-1 text-sm sm:text-[11px] leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors inline-flex items-center justify-center"
+                      class="min-w-[44px] px-2.5 sm:px-1.5 leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors inline-flex items-center justify-center btn-h-md"
                       @click.stop="movePlace(idx, 1)"
                     >
                       ↓
@@ -5194,7 +5194,7 @@ function handleSelectHandDrawnStop(index: number) {
                   <button
                     v-if="!isReadonly && isStopUnlocated(idx)"
                     type="button"
-                    class="rounded-full border min-h-[44px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium transition-colors"
+                    class="rounded-full border px-3 sm:px-2.5 font-medium transition-colors btn-h-md"
                     :class="
                       relocatePanelIdx === idx
                         ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
@@ -5206,7 +5206,7 @@ function handleSelectHandDrawnStop(index: number) {
                   </button>
                   <button
                     type="button"
-                    class="rounded-full border min-h-[44px] sm:min-h-0 px-3.5 sm:px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium transition-colors"
+                    class="rounded-full border px-3.5 sm:px-2.5 font-medium transition-colors btn-h-md"
                     :class="
                       expandedStopIdx === idx
                         ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
@@ -5222,7 +5222,7 @@ function handleSelectHandDrawnStop(index: number) {
                     type="button"
                     title="移除此站（可復原）"
                     aria-label="移除此站"
-                    class="rounded-full border border-[#D7E1E8] bg-white w-11 h-11 sm:w-6 sm:h-6 inline-flex items-center justify-center text-base sm:text-xs leading-none text-[#8FA4B3] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors"
+                    class="rounded-full border border-[#D7E1E8] bg-white sm:w-6 sm:h-6 inline-flex items-center justify-center leading-none text-[#8FA4B3] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors btn-h-md btn-icon-md"
                     @mousedown.stop
                     @click.stop="removePlaceAt(idx)"
                   >
@@ -5296,7 +5296,7 @@ function handleSelectHandDrawnStop(index: number) {
                   <button
                     v-if="!isReadonly"
                     type="button"
-                    class="ml-auto inline-flex min-h-[44px] shrink-0 items-center rounded-md px-2 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
+                    class="ml-auto inline-flex shrink-0 items-center px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
                     :class="
                       editingSegmentIdx === idx || getSegmentBetween(idx)?.hasOverride
                         ? 'font-semibold text-[#4A6B5D]'
@@ -5313,7 +5313,7 @@ function handleSelectHandDrawnStop(index: number) {
                     :href="getNaverSegmentUrl(idx)"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="ml-auto inline-flex min-h-[44px] shrink-0 items-center px-1 text-[11.5px] font-medium text-[#4A6B5D] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
+                    class="ml-auto inline-flex shrink-0 items-center px-1 font-medium text-[#4A6B5D] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
                   >
                     Naver Map 導航 ↗
                   </a>
@@ -5331,14 +5331,14 @@ function handleSelectHandDrawnStop(index: number) {
                   <template v-if="!isReadonly">
                     <button
                       type="button"
-                      class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-md px-1.5 font-semibold text-[#7A5A1F] underline underline-offset-4 transition-colors hover:text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
+                      class="inline-flex items-center whitespace-nowrap px-1.5 font-semibold text-[#7A5A1F] underline underline-offset-4 transition-colors hover:text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
                       @click="updateSegmentOverride(idx, { minutes: getSegmentBetween(idx)?.liveMinutes })"
                     >
                       改成 {{ getSegmentBetween(idx)?.liveMinutes }} 分鐘
                     </button>
                     <button
                       type="button"
-                      class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-md px-1.5 text-[#9A7B3F] underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
+                      class="inline-flex items-center whitespace-nowrap px-1.5 text-[#9A7B3F] underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
                       @click="dismissLiveWarning(idx)"
                     >
                       先不用
@@ -5406,7 +5406,7 @@ function handleSelectHandDrawnStop(index: number) {
                           v-for="preset in [15, 30, 60]"
                           :key="`buf-${idx}-${preset}`"
                           type="button"
-                          class="inline-flex h-11 sm:h-9 min-w-[52px] items-center justify-center rounded-lg border border-[#D7E1E8] bg-white px-2 font-mono-num text-[12px] text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D]"
+                          class="inline-flex min-w-[52px] items-center justify-center border border-[#D7E1E8] bg-white px-2 font-mono-num text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D] btn-h-md"
                           @click="updateSegmentOverride(idx, { bufferMinutes: (getSegmentOverride(idx).bufferMinutes || 0) + preset })"
                         >
                           +{{ preset }}
@@ -5431,7 +5431,7 @@ function handleSelectHandDrawnStop(index: number) {
                       :href="getNaverSegmentUrl(idx)"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border border-[#4A6B5D]/40 bg-white px-3 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
+                      class="inline-flex items-center justify-center border border-[#4A6B5D]/40 bg-white px-3 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240] btn-h-md"
                     >
                       Naver Map 導航 ↗
                     </a>
@@ -5439,7 +5439,7 @@ function handleSelectHandDrawnStop(index: number) {
                     <!-- 直接在兩站之間就地插入景點或早／午／晚餐 -->
                     <button
                       type="button"
-                      class="inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border px-3 font-medium transition-colors"
+                      class="inline-flex items-center justify-center border px-3 font-medium transition-colors btn-h-md"
                       :class="
                         openInsertAtIdx === idx + 1
                           ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
@@ -5469,7 +5469,7 @@ function handleSelectHandDrawnStop(index: number) {
                       </a>
                       <button
                         type="button"
-                        class="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center text-[#7B91A1] hover:text-[#B84A27]"
+                        class="btn-h-md btn-icon-md shrink-0 text-[#7B91A1] hover:text-[#B84A27]"
                         aria-label="移除此段套票標記"
                         @click="setSegmentPass(idx, null)"
                       >
@@ -5481,7 +5481,7 @@ function handleSelectHandDrawnStop(index: number) {
                     <button
                       v-else-if="cityRecommendedPasses.length > 0"
                       type="button"
-                      class="inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border border-dashed border-[#C9D6DF] bg-white px-3 text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D]"
+                      class="inline-flex items-center justify-center border border-dashed border-[#C9D6DF] bg-white px-3 text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D] btn-h-md"
                       @click="
                         openSegmentPickerIdx =
                           openSegmentPickerIdx === idx ? null : idx
@@ -5496,7 +5496,7 @@ function handleSelectHandDrawnStop(index: number) {
                         getSegmentBetween(idx)?.minutes === 0
                       "
                       type="button"
-                      class="col-span-2 inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border border-[#D7E1E8] bg-white px-3 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
+                      class="col-span-2 inline-flex items-center justify-center border border-[#D7E1E8] bg-white px-3 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240] btn-h-md"
                       @click="openRelocatePanel(idx + 1)"
                     >
                       補 Google Maps 連結
@@ -5511,7 +5511,7 @@ function handleSelectHandDrawnStop(index: number) {
                 >
                   <button
                     type="button"
-                    class="inline-flex min-h-[44px] sm:min-h-[36px] items-center px-2 text-[11px] text-[#B84A27] underline-offset-4 hover:underline"
+                    class="inline-flex items-center px-2 text-[#B84A27] underline-offset-4 hover:underline btn-h-md"
                     @click="updateSegmentOverride(idx, { mode: undefined, minutes: undefined, bufferMinutes: undefined, bufferLabel: undefined })"
                   >
                     恢復自動
@@ -5536,7 +5536,7 @@ function handleSelectHandDrawnStop(index: number) {
                       ] as const"
                       :key="`kind-${idx}-${opt.key}`"
                       type="button"
-                      class="inline-flex min-h-[44px] items-center rounded-full px-3 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[32px]"
+                      class="inline-flex items-center rounded-full px-3 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
                       :class="
                         inlineInsertKind === opt.key
                           ? opt.key === 'spot'
@@ -5595,7 +5595,7 @@ function handleSelectHandDrawnStop(index: number) {
                   v-for="pass in cityRecommendedPasses"
                   :key="`pick-${idx}-${pass.id}`"
                   type="button"
-                  class="inline-flex min-h-[44px] items-center rounded-full border border-[#D7E1E8] bg-white px-3 text-[12px] font-medium text-[#1E3240] transition-colors hover:border-[#4A6B5D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
+                  class="inline-flex items-center rounded-full border border-[#D7E1E8] bg-white px-3 font-medium text-[#1E3240] transition-colors hover:border-[#4A6B5D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
                   @click="setSegmentPass(idx, pass.id)"
                 >
                   {{ pass.name.split("（")[0] }}
@@ -5631,7 +5631,7 @@ function handleSelectHandDrawnStop(index: number) {
             </span>
             <button
               type="button"
-              class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-[#F4F7F9] font-medium px-3 py-1.5 transition-colors"
+              class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-[#F4F7F9] font-medium px-3 transition-colors btn-h-sm"
               @click="appendReturnAirport"
             >
               + 補上回程機場
@@ -5728,7 +5728,7 @@ function handleSelectHandDrawnStop(index: number) {
               v-for="cat in cityPlaceCategories"
               :key="`cat-${cat}`"
               type="button"
-              class="px-2 py-1 text-[11px] border transition-colors"
+              class="px-2 border transition-colors btn-h-sm"
               :class="
                 activePlaceCategory === cat
                   ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
@@ -5759,7 +5759,7 @@ function handleSelectHandDrawnStop(index: number) {
             <button
               type="button"
               :disabled="geocodingCustom"
-              class="w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium py-2 transition-colors disabled:opacity-50"
+              class="btn-h-md btn-h-rect w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium transition-colors disabled:opacity-50"
               @click="searchAndAddCustomPlace"
             >
               {{
@@ -5786,7 +5786,7 @@ function handleSelectHandDrawnStop(index: number) {
               </div>
               <button
                 type="button"
-                class="btn btn-pill btn-sm shrink-0 text-[11px] font-medium"
+                class="btn btn-pill shrink-0 font-medium btn-sm btn-h-sm"
                 @click="addPlaceToCurrentDay(place.id)"
               >
                 + 加入
@@ -5840,7 +5840,7 @@ function handleSelectHandDrawnStop(index: number) {
                   :href="normalizeTicketUrl(getOwnedPassLink(pass.id))"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
                 >
                   開啟票券 ↗
                 </a>
@@ -5855,7 +5855,7 @@ function handleSelectHandDrawnStop(index: number) {
                   :href="getPlannerPassUrl(pass)"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="btn btn-pill btn-sm shrink-0 text-[11px] font-medium"
+                  class="btn btn-pill shrink-0 font-medium btn-sm btn-h-sm"
                   @click="
                     trackEvent('click_affiliate', {
                       offer_id: pass.id,
@@ -5895,7 +5895,7 @@ function handleSelectHandDrawnStop(index: number) {
                 </button>
                 <button
                   type="button"
-                  class="shrink-0 border text-[11px] font-medium px-2.5 py-1 transition-colors"
+                  class="shrink-0 border font-medium px-2.5 transition-colors btn-h-sm"
                   :class="
                     isPassMarkedOnCurrentDay(pass.id)
                       ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D] hover:border-[#B84A27] hover:text-[#B84A27]'
@@ -5920,14 +5920,14 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="flex items-center justify-between gap-3 pt-2">
         <button
           type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 font-medium transition-colors btn-h-md"
           @click="goToPlannerStep(2)"
         >
           ← 上一步：住宿與租車
         </button>
         <button
           type="button"
-          class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-6 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-6 font-medium transition-colors btn-h-md"
           @click="goToPlannerStep(4)"
         >
           下一步：總覽與帶走 →
@@ -5981,7 +5981,7 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
           <button
             type="button"
-            class="w-full rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white py-2.5 font-medium transition-colors"
+            class="btn-h-md w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors"
             @click="handleOpenTripGuide"
           >
             開啟出門手冊 ↗
@@ -5999,7 +5999,7 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
           <button
             type="button"
-            class="btn btn-brand btn-pill w-full font-medium"
+            class="btn btn-brand btn-pill w-full font-medium btn-h-md"
             @click="showExportModal = true"
           >
             開啟匯出預覽 ↗
@@ -6034,7 +6034,7 @@ function handleSelectHandDrawnStop(index: number) {
                 />
                 <button
                   type="button"
-                  class="btn btn-brand btn-pill btn-sm shrink-0 text-[11px] font-medium"
+                  class="btn btn-brand btn-pill shrink-0 font-medium btn-sm btn-h-sm"
                   @click="copyCloudLink('trip')"
                 >
                   {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製" }}
@@ -6054,7 +6054,7 @@ function handleSelectHandDrawnStop(index: number) {
                 />
                 <button
                   type="button"
-                  class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-3.5 py-1.5 text-[11px] font-medium"
+                  class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-3.5 font-medium btn-h-sm"
                   @click="copyCloudLink('collab')"
                 >
                   {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製共編" }}
@@ -6069,7 +6069,7 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="flex items-center justify-between gap-3">
         <button
           type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 py-2.5 text-xs sm:text-sm font-medium transition-colors"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 font-medium transition-colors btn-h-md"
           @click="goToPlannerStep(3)"
         >
           ← 回到第 3 步修改景點
@@ -6095,7 +6095,7 @@ function handleSelectHandDrawnStop(index: number) {
         <button
           v-if="actionToast.canUndo"
           type="button"
-          class="rounded-full bg-white/15 hover:bg-white/25 px-2.5 py-0.5 font-medium"
+          class="rounded-full bg-white/15 hover:bg-white/25 px-2.5 font-medium btn-h-sm"
           @click="handleUndo"
         >
           復原

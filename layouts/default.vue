@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
 
         <NuxtLink
           to="/planner/new"
-          class="btn btn-brand btn-pill btn-sm shrink-0"
+          class="btn btn-brand btn-pill shrink-0 btn-sm btn-h-sm"
         >
           ＋ 新增行程
         </NuxtLink>
@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
     <button
       v-show="showBackToTop"
       type="button"
-      class="btn btn-brand btn-pill btn-square fixed bottom-6 left-4 md:bottom-8 md:left-auto md:right-8 z-30 min-w-[44px] min-h-[44px] print:hidden"
+      class="btn btn-brand btn-pill btn-square fixed bottom-6 left-4 md:bottom-8 md:left-auto md:right-8 z-30 min-w-[44px] print:hidden btn-h-md"
       aria-label="回到頁面頂部"
       title="回到頂部"
       @click="scrollToTop"

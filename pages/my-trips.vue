@@ -70,7 +70,7 @@ async function copyCollabLink(trip: MyTripSummary) {
       </div>
       <NuxtLink
         to="/planner/new"
-        class="btn btn-brand btn-pill shrink-0 min-h-[44px] inline-flex items-center text-sm font-medium"
+        class="btn btn-brand btn-pill shrink-0 inline-flex items-center font-medium btn-h-md"
       >
         ＋ 新增行程
       </NuxtLink>
@@ -101,13 +101,13 @@ async function copyCollabLink(trip: MyTripSummary) {
       <div class="flex flex-wrap justify-center gap-2.5 pt-1">
         <NuxtLink
           to="/planner/new"
-          class="btn btn-brand btn-pill min-h-[44px] inline-flex items-center text-sm font-medium"
+          class="btn btn-brand btn-pill inline-flex items-center font-medium btn-h-md"
         >
           ＋ 新增行程
         </NuxtLink>
         <NuxtLink
           to="/itinerary"
-          class="inline-flex min-h-[44px] items-center rounded-full border border-[#1E3240] px-6 py-2.5 text-sm font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white"
+          class="inline-flex items-center rounded-full border border-[#1E3240] px-6 font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
         >
           看行程攻略 →
         </NuxtLink>
@@ -178,13 +178,13 @@ async function copyCollabLink(trip: MyTripSummary) {
           <div class="mt-auto grid grid-cols-2 gap-2 pt-2">
             <NuxtLink
               :to="`/planner/${trip.id}`"
-              class="col-span-2 inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-4 text-sm font-medium text-white transition-colors hover:bg-[#4A6B5D] sm:h-[38px]"
+              class="col-span-2 inline-flex w-full items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-4 font-medium text-white transition-colors hover:bg-[#4A6B5D] btn-h-md"
             >
               開啟行程
             </NuxtLink>
             <NuxtLink
               :to="`/trip/${trip.id}`"
-              class="inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] sm:h-[38px]"
+              class="inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
               :class="trip.isCloud ? '' : 'col-span-2'"
             >
               旅行手冊
@@ -192,7 +192,7 @@ async function copyCollabLink(trip: MyTripSummary) {
             <button
               v-if="trip.isCloud"
               type="button"
-              class="inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] sm:h-[38px]"
+              class="inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
               @click="copyCollabLink(trip)"
             >
               {{ copiedTripId === trip.id ? '共編連結已複製 ✓' : '複製共編連結' }}

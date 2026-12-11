@@ -335,7 +335,7 @@ onBeforeUnmount(() => {
         :href="naverMapRouteUrl"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex items-center justify-center gap-1.5 w-full bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] text-xs font-medium py-2.5 transition-colors"
+        class="btn-h-md btn-h-rect w-full bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] font-medium transition-colors"
       >
         <span>在 Naver Map 開啟韓國路線（推薦）</span>
         <span aria-hidden="true">↗</span>
@@ -346,7 +346,7 @@ onBeforeUnmount(() => {
         :href="googleMapsRouteUrl"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex items-center justify-center gap-1.5 w-full border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] text-xs font-medium py-2.5 transition-colors"
+        class="btn-h-md btn-h-rect w-full border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] font-medium transition-colors"
       >
         <span>{{ isKoreaRoute ? '改用 Google Maps 檢視相對位置' : '在 Google Maps 開啟完整多點路線' }}</span>
         <span aria-hidden="true">↗</span>

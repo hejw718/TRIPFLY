@@ -156,7 +156,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         :href="buildGoogleNavUrl(progress.nextStop)"
         target="_blank"
         rel="noopener noreferrer"
-        class="btn btn-brand btn-pill btn-sm shrink-0 self-start sm:self-center text-xs"
+        class="btn btn-brand btn-pill shrink-0 self-start sm:self-center btn-sm btn-h-sm"
       >
         導航至第一站 ↗
       </a>
@@ -237,7 +237,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
           :href="buildGoogleNavUrl(progress.nextStop)"
           target="_blank"
           rel="noopener noreferrer"
-          class="shrink-0 rounded-full px-3.5 py-2 text-xs transition-colors"
+          class="shrink-0 rounded-full px-3.5 transition-colors btn-h-sm"
           :class="
             isUrgent
               ? 'bg-[#C97355] hover:bg-[#B25E42] text-white'

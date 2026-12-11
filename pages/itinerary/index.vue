@@ -121,7 +121,7 @@ useHead(() => ({
       <button
         v-if="hasActiveItineraryFilters(filters)"
         type="button"
-        class="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-[#1E3240] px-6 py-2.5 text-sm font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white"
+        class="mt-4 inline-flex items-center rounded-full border border-[#1E3240] px-6 font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
         @click="clearFilters"
       >
         清除全部篩選

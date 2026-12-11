@@ -31,14 +31,14 @@ function goHome() {
         }}
       </p>
       <div class="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm">
-        <button type="button" class="btn btn-brand btn-pill" @click="goHome">回首頁</button>
-        <NuxtLink to="/itinerary" class="btn btn-pill border border-[#D7E1E8] bg-white hover:border-[#7B91A1]">
+        <button type="button" class="btn btn-brand btn-pill btn-h-md" @click="goHome">回首頁</button>
+        <NuxtLink to="/itinerary" class="btn btn-pill border border-[#D7E1E8] bg-white hover:border-[#7B91A1] btn-h-md">
           看行程攻略
         </NuxtLink>
-        <NuxtLink to="/guides" class="btn btn-pill border border-[#D7E1E8] bg-white hover:border-[#7B91A1]">
+        <NuxtLink to="/guides" class="btn btn-pill border border-[#D7E1E8] bg-white hover:border-[#7B91A1] btn-h-md">
           機場與交通懶人包
         </NuxtLink>
-        <NuxtLink to="/my-trips" class="btn btn-pill border border-[#D7E1E8] bg-white hover:border-[#7B91A1]">
+        <NuxtLink to="/my-trips" class="btn btn-pill border border-[#D7E1E8] bg-white hover:border-[#7B91A1] btn-h-md">
           我的行程
         </NuxtLink>
       </div>

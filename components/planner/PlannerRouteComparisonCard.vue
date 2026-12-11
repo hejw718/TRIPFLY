@@ -58,7 +58,7 @@ const emit = defineEmits<{
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          class="border text-xs px-3 py-2 transition-colors"
+          class="border px-3 transition-colors btn-h-sm"
           :class="
             previewOnMap
               ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D]'
@@ -70,7 +70,7 @@ const emit = defineEmits<{
         </button>
         <button
           type="button"
-          class="bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium px-4 py-2 transition-colors"
+          class="bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-4 transition-colors btn-h-sm"
           @click="emit('apply')"
         >
           套用更順順序

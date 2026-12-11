@@ -32,7 +32,7 @@ if (data.value?.plan) {
     <div v-if="error" class="pt-2">
       <NuxtLink
         to="/"
-        class="inline-block bg-[#1C1917] text-[#FAF8F5] text-xs font-medium px-5 py-2.5"
+        class="inline-block bg-[#1C1917] text-[#FAF8F5] font-medium px-5 btn-h-md"
       >
         回到首頁
       </NuxtLink>

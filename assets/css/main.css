@@ -83,6 +83,43 @@
   padding-inline: calc(var(--btn-padding-x) + 2px);
 }
 
+/* ── 全站按鈕系統（2026-12-11 統一）────────────────────────────
+ * 高度只有三種，桌機手機一致，不再用 py-* / min-h-[xxpx] 湊高度：
+ *   small  36px  .btn-h-sm / .btn.btn-sm   篩選 chip、行內小操作
+ *   normal 44px  .btn-h-md / .btn（預設）  一般操作（手機觸控高度）
+ *   large  52px  .btn-h-lg / .btn.btn-lg   首頁主 CTA
+ * 圓角只有一種：pill（999px）；方形 icon 按鈕 12px。
+ * 字級跟著尺寸：13 / 14 / 16px。變體只有 primary（.btn-brand 或
+ * 深色底）、secondary（白底描邊）、ghost（無底色），顏色由各處
+ * 既有 class 決定，這裡只管尺寸。icon-only 方形：.btn-icon-sm
+ * 36×36、.btn-icon-md 44×44。
+ * 例外（刻意不套）：選項卡片/清單列（高度由內容決定）、
+ * segmented/chip（下方同為 36px）、輸入框（非按鈕）。 */
+.btn-h-sm, .btn-h-md, .btn-h-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  padding-block: 0;
+  border-radius: 999px;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-h-sm { height: 36px; min-height: 36px; font-size: 13px; }
+.btn-h-md { height: 44px; min-height: 44px; font-size: 14px; }
+.btn-h-lg { height: 52px; min-height: 52px; font-size: 16px; }
+.btn-h-rect { border-radius: 12px; } /* 軌道內頁籤/整寬條狀按鈕的方形變體 */
+.btn-icon-sm { width: 36px; padding-inline: 0; }
+.btn-icon-md { width: 44px; padding-inline: 0; }
+
+/* Master UI .btn 對齊同一套尺寸（btn-h-* 已覆蓋高度，這裡補
+ * 沒帶 btn-h-* 的 .btn 與字級/圓角）。 */
+.btn { border-radius: 999px; font-size: 14px; }
+.btn.btn-sm { font-size: 13px; }
+.btn.btn-lg { font-size: 16px; }
+.btn.btn-square { border-radius: 12px; }
+
 .input:not([type="file"], [type="color"]) {
   padding: var(--input-padding-y) var(--input-padding-x);
   background-color: #ffffff;
@@ -118,7 +155,10 @@
 }
 
 .segmented-item {
+  height: 36px;
+  min-height: 36px;
   padding: 0 .75rem;
+  font-size: 13px;
   color: #3c5464;
 }
 
@@ -149,18 +189,16 @@
   cursor: not-allowed;
 }
 
-/* 44px touch targets on mobile (segmented-sm items are only 26px tall). */
-@media (max-width: 640px) {
-  .segmented-item {
-    min-height: 2.75rem;
-  }
-}
+/* segmented 與篩選 chip 統一 small 36px（桌機手機一致）。 */
 
 /* Homepage interest / wishlist chips: same light-dark() token bug class —
  * unselected chips could go near-black (or near-white text on the light
  * page). Pin them to the same soft palette, unlayered like the above. */
 .chip {
+  height: 36px;
+  min-height: 36px;
   padding: 0 .625rem;
+  font-size: 13px;
   background: #e6eef3;
   color: #1e3240;
   box-shadow: inset 0 0 0 1px #d7e1e8;

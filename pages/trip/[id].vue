@@ -541,7 +541,7 @@ onBeforeUnmount(() => {
       <p class="text-base font-bold text-[#1E3240]">{{ loadError }}</p>
       <NuxtLink
         to="/"
-        class="btn btn-brand btn-pill text-xs font-medium"
+        class="btn btn-brand btn-pill font-medium btn-h-md"
       >
         回走順路首頁
       </NuxtLink>
@@ -566,7 +566,7 @@ onBeforeUnmount(() => {
             <button
               v-if="canReturnToEdit"
               type="button"
-              class="btn btn-brand btn-pill btn-sm text-[11px] font-medium"
+              class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm"
               @click="handleReturnToEdit"
             >
               回編輯
@@ -574,7 +574,7 @@ onBeforeUnmount(() => {
             <button
               v-else
               type="button"
-              class="btn btn-pill btn-sm text-[11px] font-medium"
+              class="btn btn-pill font-medium btn-sm btn-h-sm"
               @click="handleForkToMyPlanner"
             >
               複製自己改
@@ -588,7 +588,7 @@ onBeforeUnmount(() => {
             v-for="(day, idx) in state.days"
             :key="`trip-day-${day.dayNumber}`"
             type="button"
-            class="shrink-0 rounded-full px-3 py-1 text-xs font-mono-num transition-colors"
+            class="shrink-0 rounded-full px-3 font-mono-num transition-colors btn-h-sm"
             :class="
               activeDayIndex === idx
                 ? 'bg-[#1E3240] text-white font-semibold'
@@ -670,7 +670,7 @@ onBeforeUnmount(() => {
                   :href="buildGoogleMapsUrl(stay.place)"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 py-1 text-[11px] font-medium"
+                  class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 font-medium btn-h-sm"
                 >
                   導航 ↗
                 </a>
@@ -701,7 +701,7 @@ onBeforeUnmount(() => {
             <button
               v-if="hasAnyDelay"
               type="button"
-              class="rounded-full border border-[#C97355] bg-[#FDF2EC] text-[#B85D3B] px-2.5 py-0.5 text-[11px] font-medium"
+              class="rounded-full border border-[#C97355] bg-[#FDF2EC] text-[#B85D3B] px-2.5 font-medium btn-h-sm"
               @click="resetDayDelays"
             >
               恢復原訂時間
@@ -782,7 +782,7 @@ onBeforeUnmount(() => {
                 :href="buildGoogleMapsUrl(place)"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#4A6B5D] text-[#1E3240] px-3 py-1.5 text-xs font-medium"
+                class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#4A6B5D] text-[#1E3240] px-3 font-medium btn-h-sm"
               >
                 導航 ↗
               </a>
@@ -798,7 +798,7 @@ onBeforeUnmount(() => {
                 :href="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="rounded-full bg-[#4A6B5D] text-white px-3 py-1 text-[11px] font-medium"
+                class="rounded-full bg-[#4A6B5D] text-white px-3 font-medium btn-h-sm"
               >
                 開啟票券憑證 ↗
               </a>
@@ -811,7 +811,7 @@ onBeforeUnmount(() => {
             <div v-if="delayedStops[idx]" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F4F7] text-[11px]">
               <button
                 type="button"
-                class="rounded-full border px-2.5 py-1 transition-colors"
+                class="rounded-full border px-2.5 transition-colors btn-h-sm"
                 :class="
                   delayedStops[idx].isLocked
                     ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
@@ -824,14 +824,14 @@ onBeforeUnmount(() => {
               <template v-if="!delayedStops[idx].isLocked">
                 <button
                   type="button"
-                  class="rounded-full border border-[#D7E1E8] bg-white text-[#5C4A3D] px-2.5 py-1 active:bg-[#FDF2EC]"
+                  class="rounded-full border border-[#D7E1E8] bg-white text-[#5C4A3D] px-2.5 active:bg-[#FDF2EC] btn-h-sm"
                   @click="addStopDelay(idx, 15)"
                 >
                   延誤 15 分
                 </button>
                 <button
                   type="button"
-                  class="rounded-full border border-[#D7E1E8] bg-white text-[#5C4A3D] px-2.5 py-1 active:bg-[#FDF2EC]"
+                  class="rounded-full border border-[#D7E1E8] bg-white text-[#5C4A3D] px-2.5 active:bg-[#FDF2EC] btn-h-sm"
                   @click="addStopDelay(idx, 30)"
                 >
                   延誤 30 分
@@ -909,7 +909,7 @@ onBeforeUnmount(() => {
             </div>
             <button
               type="button"
-              class="btn btn-brand btn-pill btn-sm shrink-0 text-[11px] font-medium"
+              class="btn btn-brand btn-pill shrink-0 font-medium btn-sm btn-h-sm"
               @click="handleInstallPwa"
             >
               加入主畫面

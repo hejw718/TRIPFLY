@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
           v-for="item in CITY_GUIDES"
           :key="item.citySlug"
           :to="`/guides/${item.citySlug}`"
-          class="px-3 py-1 text-xs border transition-colors"
+          class="px-3 border transition-colors btn-h-sm"
           :class="
             item.citySlug === guide.citySlug
               ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
             </div>
             <button
               type="button"
-              class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-xs text-[#1E3240] px-3 py-1.5 transition-colors"
+              class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] px-3 transition-colors btn-h-sm"
               @click="swapCalcPoints"
             >
               ⇄ 互換起訖
@@ -418,7 +418,7 @@ onBeforeUnmount(() => {
                   :href="buildTicketSearchUrl('Klook', pass.name, `guide_${citySlug}`)"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="btn btn-brand btn-pill btn-sm inline-flex items-center gap-1 text-[11px]"
+                  class="btn btn-brand btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
                   @click="handlePassClick(`${pass.name}_Klook`)"
                 >
                   Klook ↗
@@ -427,7 +427,7 @@ onBeforeUnmount(() => {
                   :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  class="btn btn-pill btn-sm inline-flex items-center gap-1 text-[11px]"
+                  class="btn btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
                   @click="handlePassClick(`${pass.name}_KKday`)"
                 >
                   KKday ↗
@@ -460,7 +460,7 @@ onBeforeUnmount(() => {
                         :href="buildTicketSearchUrl('Klook', pass.name, `guide_${citySlug}`)"
                         target="_blank"
                         rel="noopener noreferrer sponsored"
-                        class="btn btn-brand btn-pill btn-sm inline-flex text-xs font-medium"
+                        class="btn btn-brand btn-pill inline-flex font-medium btn-sm btn-h-sm"
                         @click="handlePassClick(`${pass.name}_Klook`)"
                       >
                         Klook ↗
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
                         :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
                         target="_blank"
                         rel="noopener noreferrer sponsored"
-                        class="btn btn-pill btn-sm inline-flex text-xs font-medium"
+                        class="btn btn-pill inline-flex font-medium btn-sm btn-h-sm"
                         @click="handlePassClick(`${pass.name}_KKday`)"
                       >
                         KKday ↗
@@ -527,7 +527,7 @@ onBeforeUnmount(() => {
           </p>
           <NuxtLink
             to="/planner/new"
-            class="btn btn-brand btn-pill block text-center text-xs font-medium"
+            class="btn btn-brand btn-pill block text-center font-medium btn-h-md"
           >
             前往我的行程 →
           </NuxtLink>

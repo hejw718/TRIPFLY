@@ -185,7 +185,7 @@ function getTransportChipColor(label: string): string {
           ] as const"
           :key="tab.id"
           type="button"
-          class="px-3 py-1.5 rounded-full text-xs font-bold border-[2.5px] border-[#3E3A39] transition-transform active:scale-95"
+          class="px-3 rounded-full font-bold border-[2.5px] border-[#3E3A39] transition-transform active:scale-95 btn-h-sm"
           :class="activeSection === tab.id ? `${tab.bg} shadow-[2px_2px_0_#3E3A39]` : 'bg-white'"
           @click="activeSection = tab.id"
         >
@@ -197,7 +197,7 @@ function getTransportChipColor(label: string): string {
       <div class="flex items-center gap-1.5">
         <button
           type="button"
-          class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-[#F2A497] border-[2.5px] border-[#3E3A39] shadow-[2px_2px_0_#3E3A39] active:scale-95"
+          class="px-2.5 rounded-full font-bold bg-[#F2A497] border-[2.5px] border-[#3E3A39] shadow-[2px_2px_0_#3E3A39] active:scale-95 btn-h-sm"
           title="開啟登機證 QR Code"
           @click="activeQrModal = 'boarding'"
         >
@@ -205,7 +205,7 @@ function getTransportChipColor(label: string): string {
         </button>
         <button
           type="button"
-          class="px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-[#F6D27A] border-[2.5px] border-[#3E3A39] shadow-[2px_2px_0_#3E3A39] active:scale-95"
+          class="px-2.5 rounded-full font-bold bg-[#F6D27A] border-[2.5px] border-[#3E3A39] shadow-[2px_2px_0_#3E3A39] active:scale-95 btn-h-sm"
           :title="isJapan ? '開啟 Visit Japan Web QR Code' : '開啟入境 QR Code'"
           @click="activeQrModal = 'vjw'"
         >
@@ -365,7 +365,7 @@ function getTransportChipColor(label: string): string {
             v-for="day in formattedDays"
             :key="`ehon-day-btn-${day.dayNumber}`"
             type="button"
-            class="px-3.5 py-2 rounded-2xl text-xs font-bold border-[2.5px] border-[#3E3A39] transition-transform active:scale-95"
+            class="px-3.5 font-bold border-[2.5px] border-[#3E3A39] transition-transform active:scale-95 btn-h-sm"
             :class="
               activeDayNum === day.dayNumber
                 ? 'bg-[#F2A497] shadow-[3px_3px_0_#3E3A39] -translate-y-0.5'
@@ -432,7 +432,7 @@ function getTransportChipColor(label: string): string {
                   :href="normalizeTicketUrl(item.ticket.ticketUrl)"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 rounded-full bg-[#A8D3E6] hover:bg-[#F6D27A] border-2 border-[#3E3A39] px-3 py-0.5 text-[11px] font-bold text-[#3E3A39] transition-colors"
+                  class="inline-flex items-center gap-1 rounded-full bg-[#A8D3E6] hover:bg-[#F6D27A] border-2 border-[#3E3A39] px-3 font-bold text-[#3E3A39] transition-colors btn-h-sm"
                 >
                   開啟票券 ↗
                 </a>
@@ -523,7 +523,7 @@ function getTransportChipColor(label: string): string {
           </span>
           <button
             type="button"
-            class="text-xs font-bold px-2 py-1"
+            class="font-bold px-2 btn-h-sm"
             @click="activeQrModal = null"
           >
             關閉 ×

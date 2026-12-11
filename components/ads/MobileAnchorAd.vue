@@ -36,7 +36,7 @@ onMounted(() => {
       </div>
       <button
         type="button"
-        class="shrink-0 text-xs text-[#78716C] hover:text-[#1C1917] px-1.5 py-1"
+        class="shrink-0 text-[#78716C] hover:text-[#1C1917] px-1.5 btn-h-sm"
         aria-label="關閉底部廣告"
         @click="dismissed = true"
       >

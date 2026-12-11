@@ -603,14 +603,14 @@ const otherItineraries = computed(() =>
         >
           <button
             type="button"
-            class="btn btn-brand btn-pill w-full sm:w-auto lg:w-full text-xs sm:text-sm font-medium"
+            class="btn btn-brand btn-pill w-full sm:w-auto lg:w-full font-medium btn-h-md"
             @click="handleCopyToPlanner"
           >
             複製到我的行程 →
           </button>
           <NuxtLink
             :to="relatedGuideHref"
-            class="btn btn-pill w-full sm:w-auto lg:w-full text-center text-xs font-medium"
+            class="btn btn-pill w-full sm:w-auto lg:w-full text-center font-medium btn-h-md"
           >
             {{ relatedGuide ? `${itinerary.cityName}機場與交通票券懶人包` : "機場與交通懶人包列表" }}
           </NuxtLink>
@@ -1049,7 +1049,7 @@ const otherItineraries = computed(() =>
                     :href="link.url"
                     target="_blank"
                     rel="noopener noreferrer sponsored"
-                    class="inline-flex items-center gap-1 rounded-full border text-xs font-medium px-3 py-1 transition-colors"
+                    class="inline-flex items-center gap-1 rounded-full border font-medium px-3 transition-colors btn-h-sm"
                     :class="
                       lIdx === 0
                         ? 'border-[#1E3240] bg-[#1E3240] hover:bg-[#4A6B5D] hover:border-[#4A6B5D] text-white'
@@ -1131,7 +1131,7 @@ const otherItineraries = computed(() =>
           <div class="flex flex-wrap gap-1.5">
             <button
               type="button"
-              class="font-mono-num px-2.5 py-1 text-[11px] border transition-colors"
+              class="font-mono-num px-2.5 border transition-colors btn-h-sm"
               :class="
                 selectedMapDay === 'all'
                   ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
@@ -1145,7 +1145,7 @@ const otherItineraries = computed(() =>
               v-for="day in itinerary.days"
               :key="`map-tab-${day.dayNumber}`"
               type="button"
-              class="font-mono-num px-2.5 py-1 text-[11px] border transition-colors"
+              class="font-mono-num px-2.5 border transition-colors btn-h-sm"
               :class="
                 selectedMapDay === day.dayNumber
                   ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
@@ -1199,7 +1199,7 @@ const otherItineraries = computed(() =>
             </div>
             <button
               type="button"
-              class="h-8 w-8 rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] hover:border-[#1E3240] flex items-center justify-center text-sm"
+              class="rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] hover:border-[#1E3240] flex items-center justify-center btn-h-sm btn-icon-sm"
               aria-label="關閉視窗"
               @click="showCopyModal = false"
             >
@@ -1284,14 +1284,14 @@ const otherItineraries = computed(() =>
           <div class="px-5 py-3.5 bg-[#F4F7F9] border-t border-[#E6EEF3] flex flex-col sm:flex-row sm:items-center justify-end gap-2">
             <button
               type="button"
-              class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-4 py-2 text-xs font-medium transition-colors"
+              class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-4 font-medium transition-colors btn-h-sm"
               @click="confirmCopyToPlanner(true)"
             >
               先略過，直接進入
             </button>
             <button
               type="button"
-              class="btn btn-brand btn-pill btn-sm text-xs font-medium"
+              class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm"
               @click="confirmCopyToPlanner(false)"
             >
               確認建立我的行程 →

@@ -54,7 +54,7 @@ onBeforeUnmount(() => {
   <span ref="root" class="relative inline-flex shrink-0">
     <button
       type="button"
-      class="-ml-1 inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-md px-1 py-1 text-[13px] font-semibold whitespace-nowrap text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
+      class="-ml-1 inline-flex shrink-0 items-center gap-0.5 px-1 font-semibold whitespace-nowrap text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-label="`更改交通方式，目前是${props.label}`"

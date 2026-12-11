@@ -205,7 +205,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         <button
           v-if="isPreviewMode"
           type="button"
-          class="btn btn-brand btn-pill btn-sm text-[10px]"
+          class="btn btn-brand btn-pill btn-sm btn-h-sm"
           @click="resetToLiveTime"
         >
           回到當地時間
@@ -414,7 +414,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         :href="buildGoogleNavUrl(selectedStop)"
         target="_blank"
         rel="noopener noreferrer"
-        class="shrink-0 self-start sm:self-center rounded-full border border-[#1E3240] bg-[#FFFFFF] hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] px-3.5 py-1.5 text-[11px] transition-colors"
+        class="shrink-0 self-start sm:self-center rounded-full border border-[#1E3240] bg-[#FFFFFF] hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] px-3.5 transition-colors btn-h-sm"
       >
         Google 導航 ↗
       </a>

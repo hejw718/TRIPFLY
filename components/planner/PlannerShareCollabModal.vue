@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
           <button
             ref="closeButtonRef"
             type="button"
-            class="h-8 w-8 rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] flex items-center justify-center text-sm"
+            class="rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] flex items-center justify-center btn-h-sm btn-icon-sm"
             aria-label="關閉視窗"
             @click="emit('close')"
           >
@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
                 />
                 <button
                   type="button"
-                  class="btn btn-brand btn-pill btn-sm shrink-0 text-[11px] font-medium"
+                  class="btn btn-brand btn-pill shrink-0 font-medium btn-sm btn-h-sm"
                   @click="emit('copy', 'trip')"
                 >
                   {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製連結" }}
@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
                 />
                 <button
                   type="button"
-                  class="shrink-0 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-3.5 py-1.5 text-[11px] font-medium transition-colors"
+                  class="shrink-0 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-3.5 font-medium transition-colors btn-h-sm"
                   @click="emit('copy', 'collab')"
                 >
                   {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製共編連結" }}
