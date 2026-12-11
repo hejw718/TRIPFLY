@@ -76,7 +76,7 @@ const routeCalcResult = computed(() => {
   return { from, to, preset, transit, car }
 })
 
-// 韓國購物優惠券（目前只有釜山指南；首爾指南上線後資料已備好，過期的自動隱藏）
+// 韓國購物優惠券（釜山／首爾指南共用資料，過期的自動隱藏）
 const cityCoupons = computed(() =>
   activeCoupons().filter((coupon) => coupon.cities.includes(citySlug.value))
 )
@@ -123,7 +123,7 @@ function jumpToGuideSection(id: string) {
 
 function updateActiveGuideTabOnScroll() {
   if (!import.meta.client || isGuideProgrammaticScroll.value) return
-  const sectionIds = ['estimator', 'airport', 'passes', 'guide-faq']
+  const sectionIds = ['estimator', 'airport', 'areas', 'passes', 'coupons', 'guide-faq']
 
   const nearBottom =
     window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80
@@ -231,7 +231,9 @@ onBeforeUnmount(() => {
           v-for="tab in [
             { id: 'estimator', label: '路線時間試算' },
             { id: 'airport', label: '機場到市區' },
+            ...(guide.areas?.length ? [{ id: 'areas', label: '住哪一區' }] : []),
             { id: 'passes', label: '交通票券比較' },
+            ...(cityCoupons.length ? [{ id: 'coupons', label: '購物優惠券' }] : []),
             { id: 'guide-faq', label: '常見問題' }
           ]"
           :key="tab.id"
@@ -395,6 +397,25 @@ onBeforeUnmount(() => {
                 :offer="opt.affiliate"
                 :source-page="`guide:${guide.citySlug}`"
               />
+            </div>
+          </div>
+        </section>
+
+        <!-- 住哪一區：區域簡介（有資料才顯示） -->
+        <section
+          v-if="guide.areas?.length"
+          id="areas"
+          class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32"
+        >
+          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">住哪一區比較順路</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div
+              v-for="area in guide.areas"
+              :key="area.name"
+              class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-1.5"
+            >
+              <h3 class="text-sm font-semibold text-[#1E3240]">{{ area.name }}</h3>
+              <p class="text-xs text-[#5D7485] leading-relaxed">{{ area.note }}</p>
             </div>
           </div>
         </section>

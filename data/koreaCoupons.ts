@@ -1,9 +1,11 @@
 // 韓國購物觀光客優惠券（2026-12-11 查證；只寫查證到的內容，過期自動隱藏）
 // 來源備註：
-// - 樂天：官方頁面未被搜尋索引，連結先指向整理報導；優惠內容經多篇引用樂天指南的報導查證
-//   （Tourist Membership Card 效期 2026-01-02 至 2026-12-31；樂天超市最高折 ₩10,000，
-//   媒體報導為 7%）。找到官方頁後請換掉 url。
-// - 新世界：VISITKOREA 官方活動頁（GLOBAL SHOPPING FESTA 優惠券冊），至 2026-12-31。
+// 連結優先中文頁（2026-12-11 實查可開、內容相同）：
+// - 樂天：官方中文頁未被搜尋索引，連結指向繁中整理頁 hantabi.org/korea/coupons
+//   （含樂天百貨觀光客會員卡與 LOTTE MART 立減，效期至 2026-12-31）。
+//   找到樂天官方中文頁後請換掉 url。
+// - 新世界：VISITKOREA 繁體中文官方活動頁（GLOBAL SHOPPING FESTA 優惠券冊），至 2026-12-31。
+// - Olive Young：明洞店官方中文 FAQ（/zh/，簡體中文，官方無繁中版）。
 // - Olive Young：只寫韓國實體店即時退稅（官方明洞店 FAQ：護照正本、單筆 ₩15,000 以上、
 //   參加店家結帳時直接退，退稅率約 5–8%）。Olive Young Global 是全球線上商城，
 //   其社群追蹤折扣不列入韓國當地優惠。退稅是長期制度、無到期日，expiresAt 用 null。
@@ -36,7 +38,7 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     howToUse:
       '帶護照到退稅櫃台辦卡（明洞本店 1F、蠶室、釜山本店 1F），填同意書和 email 就可以。',
     expiresAt: '2026-12-31',
-    url: 'https://thesmartlocal.com/read/lotte-tourist-membership-card-korea/',
+    url: 'https://hantabi.org/korea/coupons',
     cities: ['busan', 'seoul']
   },
   {
@@ -46,7 +48,7 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     benefit: '同一張 LOTTE Tourist Membership Card，在樂天超市最高可折 ₩10,000。',
     howToUse: '先帶護照到樂天百貨的退稅櫃台辦卡，再到樂天超市結帳時使用。',
     expiresAt: '2026-12-31',
-    url: 'https://thesmartlocal.com/read/lotte-tourist-membership-card-korea/',
+    url: 'https://hantabi.org/korea/coupons',
     cities: ['busan', 'seoul']
   },
   {
@@ -58,7 +60,7 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     howToUse:
       '先註冊 VISITKOREA 會員、把優惠券存下來，到店出示 My Page 裡的券給外國顧客服務中心（本店、江南、Centum City、Times Square）。',
     expiresAt: '2026-12-31',
-    url: 'https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1593302',
+    url: 'https://big5chinese.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=654&vcontsId=1593305',
     cities: ['busan', 'seoul']
   },
   {
@@ -74,7 +76,7 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
       '帶護照正本，單筆買滿 ₩15,000，結帳前先把護照給店員。不是每家分店都有即時退稅，結帳前先問店員。',
     note: '沒帶護照正本的話，拿退稅單到機場退稅櫃台退。衛生用品、購物袋、果乾類不能退稅。',
     expiresAt: null,
-    url: 'https://myeongdongtown.oliveyoung.com/',
+    url: 'https://myeongdongtown.oliveyoung.com/zh/',
     cities: ['busan', 'seoul']
   }
 ]

@@ -1,6 +1,11 @@
 import type { CityGuide } from '~/types/travel'
 
 // 城市交通與票券懶人包（承接高轉換導購搜尋詞）
+// 首爾資料 2026-12-11 查證：AREX 直達 ₩13,000／43 分（T1）、普通車 ₩4,750 起、
+// 機場巴士 ₩17,000–18,000、氣候同行卡短期 1–7 日 ₩5,000–20,000（另加卡片 ₩3,000，
+// 仁川機場站只能下車不能上車、新盆唐線不含）、Discover Seoul Pass 官方現行
+// Pick 3 ₩49,000 起／72 小時 ₩90,000／120 小時 ₩130,000（24／48 小時官方已停售）。
+// 價格會變，文案一律標「約」，出發前以官方公告為準。
 export const CITY_GUIDES: CityGuide[] = [
   {
     citySlug: 'busan',
@@ -90,6 +95,142 @@ export const CITY_GUIDES: CityGuide[] = [
         question: '釜山搭計程車貴嗎？適合短程代步嗎？',
         answer:
           '釜山計程車起跳價相當親民，3 人同行時從甘川洞到南浦洞或海雲台到廣安里搭計程車，平均每人不到 NT$ 80，非常推薦用來節省轉乘時間。'
+      }
+    ]
+  },
+  {
+    citySlug: 'seoul',
+    cityId: 'seoul',
+    cityName: '首爾',
+    country: '韓國',
+    seoTitle: '首爾交通與票券懶人包：仁川／金浦機場到市區、氣候同行卡與購物優惠券',
+    seoDescription:
+      '整理仁川機場 AREX 直達與普通車、機場巴士到明洞弘大、氣候同行卡與 Discover Seoul Pass 比較，附樂天／新世界／Olive Young 購物優惠與退稅整理。',
+    intro:
+      '首爾有兩個機場：仁川（ICN）班機最多、離市區約一小時；金浦（GMP）就在市區西邊，搭地鐵半小時左右。先看住哪一區，再決定搭快線、普通車還是機場巴士，不用搬行李轉車最重要。',
+    airportName: '仁川國際機場（ICN）・金浦國際機場（GMP）',
+    airportRoutes: [
+      {
+        name: 'AREX 直達列車（仁川 → 首爾站）',
+        durationMinutes: 43,
+        costText: '約 ₩13,000（第 2 航廈約 51 分鐘）',
+        frequency: '約每 30–40 分鐘一班，全車對號座',
+        bestFor: '住首爾站、明洞一帶，想最快又不用擠普通車；只停首爾站，到站再轉地鐵或計程車',
+        affiliate: {
+          id: 'aff-guide-seoul-arex',
+          provider: 'Klook',
+          badge: '最快進市區',
+          title: '仁川機場 AREX 直達列車電子票',
+          subtitle: '43 分鐘直達首爾站，全車對號座、行李架不用搶',
+          priceText: '約 ₩13,000',
+          ctaLabel: '查詢 AREX 票價',
+          url: 'https://www.klook.com/'
+        }
+      },
+      {
+        name: 'AREX 普通車（仁川 → 弘大／首爾站）',
+        durationMinutes: 59,
+        costText: '約 ₩4,750 起（刷 T-money／WOWPASS，第 2 航廈約 ₩5,350）',
+        frequency: '約每 5–10 分鐘一班',
+        bestFor: '住弘大最方便，弘益大學站直接下車不用轉；預算優先也選這個，是最便宜的進城方式'
+      },
+      {
+        name: '機場巴士（仁川 → 明洞／江南／蠶室）',
+        durationMinutes: 70,
+        costText: '約 ₩17,000–18,000',
+        frequency: '熱門路線約每 15–30 分鐘一班，塞車會更久',
+        bestFor: '行李多、住明洞或江南飯店附近，巴士停飯店門口或街口，不用搬行李上下地鐵'
+      },
+      {
+        name: '計程車（仁川 → 市區）',
+        durationMinutes: 60,
+        costText: '約 ₩70,000–90,000（含高速公路費，依目的地）',
+        frequency: '入境大廳外排班，隨到隨搭',
+        bestFor: '3–4 人同行、紅眼班機或深夜抵達，平分後不貴又直達飯店'
+      },
+      {
+        name: '金浦機場地鐵（5／9 號線、機場快線）',
+        durationMinutes: 35,
+        costText: '約 ₩1,550–2,050（刷 T-money／WOWPASS）',
+        frequency: '約每 5–10 分鐘一班',
+        bestFor: '從金浦進出最輕鬆：到弘大約 15 分鐘、明洞約 35 分鐘、江南約 50 分鐘（9 號線急行）'
+      }
+    ],
+    areas: [
+      {
+        name: '明洞',
+        note: '第一次來首選。美妝、樂天百貨、換錢所都在這，機場巴士直達，晚上小吃攤熱鬧。'
+      },
+      {
+        name: '弘大',
+        note: '年輕服飾、烤肉、咖啡廳，AREX 普通車直達機場，拖行李最方便，夜生活也最晚。'
+      },
+      {
+        name: '景福宮・北村・益善洞',
+        note: '古宮韓屋和老巷咖啡，適合白天慢慢逛；住宿選擇比明洞少，晚上比較安靜。'
+      },
+      {
+        name: '江南・聖水',
+        note: '江南是選物、醫美和百貨；聖水是潮牌快閃店和工廠風咖啡。兩區都要搭地鐵跨漢江，排同一天順路。'
+      }
+    ],
+    passes: [
+      {
+        name: '氣候同行卡（短期 1／2／3／5／7 日）',
+        priceText: '約 ₩5,000／8,000／10,000／15,000／20,000（卡片另約 ₩3,000）',
+        coverage:
+          '首爾市區地鐵＋首爾市公車無限搭。注意：仁川機場站只能下車、不能上車（進城那段要另外付），新盆唐線、機場巴士也不含',
+        recommendedIf: '每天搭 3 趟以上地鐵或公車，3 日券約搭 7 趟就回本；主要在首爾市區移動的人',
+        affiliateUrl: 'https://www.kkday.com/'
+      },
+      {
+        name: 'T-money / WOWPASS 儲值卡',
+        priceText: '空卡約 ₩3,000 起（隨儲隨用）',
+        coverage: '全韓國地鐵、公車、計程車都能刷，WOWPASS 還能當韓元消費卡和換匯',
+        recommendedIf: '每天只搭 1–2 趟、會去首爾以外的地方，或想一張卡走全韓國',
+        affiliateUrl: 'https://www.klook.com/'
+      },
+      {
+        name: 'Discover Seoul Pass 首爾轉轉卡',
+        priceText: 'Pick 3 約 ₩49,000 起／72 小時約 ₩90,000／120 小時約 ₩130,000',
+        coverage: '景福宮、N 首爾塔、樂天世界等熱門景點免費或折扣（依官方清單，24／48 小時官方已停售）',
+        recommendedIf: '兩三天內要跑樂天世界、展望台這類門票貴的景點，先把想去的門票加總再決定',
+        affiliateUrl: 'https://www.klook.com/'
+      }
+    ],
+    quickPairs: [
+      {
+        fromPlaceId: 'seoul-incheon-airport',
+        toPlaceId: 'seoul-hongdae',
+        recommendedLine: 'AREX 普通車直達弘益大學站，不用轉車',
+        minutes: 52,
+        fareText: '約 ₩4,650'
+      },
+      {
+        fromPlaceId: 'seoul-incheon-airport',
+        toPlaceId: 'seoul-myeongdong',
+        recommendedLine: '機場巴士直達明洞，或 AREX 直達首爾站再轉地鐵 4 號線',
+        minutes: 70,
+        fareText: '巴士約 ₩17,000 起'
+      },
+      {
+        fromPlaceId: 'seoul-myeongdong',
+        toPlaceId: 'seoul-gyeongbokgung',
+        recommendedLine: '地鐵 4 號線（忠武路轉乘）→ 3 號線景福宮站',
+        minutes: 20,
+        fareText: '約 ₩1,550'
+      }
+    ],
+    faqs: [
+      {
+        question: '氣候同行卡可以從仁川機場搭進市區嗎？',
+        answer:
+          '不行。氣候同行卡在仁川機場站只能下車、不能上車，所以抵達那天進城要另外買 AREX 或機場巴士；回程從市區搭 AREX 普通車去機場可以用。金浦機場站可以正常上下車。'
+      },
+      {
+        question: '住明洞，仁川機場搭巴士還是 AREX 好？',
+        answer:
+          '行李多選機場巴士，約 70 分鐘、約 ₩17,000 起，停明洞街口不用搬行李轉地鐵。想快一點選 AREX 直達列車到首爾站（約 43 分鐘），再轉一站地鐵或短程計程車到明洞。'
       }
     ]
   },
