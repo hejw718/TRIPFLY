@@ -110,6 +110,17 @@ export function estimateTravelMinutes(
     }
   }
 
+  // 兩站座標幾乎重疊（多半是手動自訂地點尚未定位，暫套了前一站座標）：不假裝步行 5 分鐘，也不多扣移動時間
+  if (straightKm < 0.01 && from.id !== to.id) {
+    return {
+      distanceKm: 0,
+      minutes: 0,
+      modeLabel: '尚未定位（可補貼 Google Maps 連結）',
+      isVerified: false,
+      isCapped: false
+    }
+  }
+
   // 實際道路迂迴係數約 1.35
   const roadKm = straightKm * 1.35
 
@@ -574,11 +585,22 @@ export function computeDayTimeline(
 
   return places.map((place, idx) => {
     const arrivalTime = formatMinutesToTime(cursorMin)
-    const defaultStay = isAirportPlace(place)
+    const isReturnAirportStop =
+      isAirportPlace(place) && idx > 0 && idx === places.length - 1
+    let defaultStay = isAirportPlace(place)
       ? idx === 0
         ? 60
         : 150
       : place.stayMinutes
+
+    // 返程機場站若已知回程起飛時間，結束時間封頂在起飛時刻，絕不超過班機起飛時間
+    if (isReturnAirportStop && flight?.departureTime) {
+      const flightDepMin = parseTimeToMinutes(flight.departureTime, -1)
+      if (flightDepMin > cursorMin) {
+        defaultStay = Math.min(defaultStay, flightDepMin - cursorMin)
+      }
+    }
+
     const stayMin =
       typeof stayOverrides?.[idx] === 'number' && stayOverrides[idx] > 0
         ? stayOverrides[idx]
