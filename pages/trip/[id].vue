@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto min-h-screen flex flex-col">
+  <div class="max-w-2xl mx-auto min-h-screen flex flex-col pb-safe">
     <!-- 載入中 -->
     <div v-if="loading" class="flex-1 flex items-center justify-center p-8 text-sm text-[#5D7485]">
       正在載入出門手冊...

@@ -184,6 +184,29 @@
   border-color: #d7e1e8;
 }
 
+/* 手機橫向滑動頁籤隱藏捲軸，保持乾淨無多餘線條 */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* iPhone 底部 Home 條安全距 */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* 防止 iOS Safari 在點擊小字體表單欄位時強制自動放大整個畫面 */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* 列印與另存 PDF 專屬樣式：隱藏網站導覽列與互動外框，只輸出精美行程手冊並完整保留背景配色 */
 @media print {
   * {
