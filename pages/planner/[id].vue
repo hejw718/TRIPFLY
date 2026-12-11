@@ -4271,6 +4271,14 @@ function handleSelectHandDrawnStop(index: number) {
                       </a>
                     </div>
 
+                    <!-- 景點／店家簡述（收合與展開狀態皆常駐保留） -->
+                    <p
+                      v-if="place.summary"
+                      class="mt-1 text-xs text-[#5D7485] leading-relaxed"
+                    >
+                      {{ place.summary }}
+                    </p>
+
                     <!-- 單站專屬「補 Google Maps 連結／店名／地址」定位面板 -->
                     <div
                       v-if="!isReadonly && relocatePanelIdx === idx"
@@ -4507,10 +4515,6 @@ function handleSelectHandDrawnStop(index: number) {
                           </button>
                         </div>
                       </div>
-
-                      <p class="text-xs text-[#5D7485] leading-relaxed">
-                        {{ place.summary }}
-                      </p>
 
                       <!-- 功能②：固定行程鎖定 ＋ 延誤 15 分 / 30 分順延控制列（旅途模式顯示） -->
                       <div
