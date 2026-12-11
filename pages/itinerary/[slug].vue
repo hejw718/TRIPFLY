@@ -122,6 +122,14 @@ function handleSelectMapPlace(place: Place) {
   }, 1800);
 }
 
+// 旅人投稿的地點快照優先（自訂站不在內建庫），其次內建地點庫
+function resolveStopPlace(placeId: string): Place | undefined {
+  return (
+    itinerary.value?.customPlaces?.find((place) => place.id === placeId) ||
+    getPlaceById(placeId)
+  );
+}
+
 const mapPlaces = computed<Place[]>(() => {
   if (!itinerary.value) return [];
   const targetDays =
@@ -132,7 +140,7 @@ const mapPlaces = computed<Place[]>(() => {
         );
 
   return targetDays
-    .flatMap((day) => day.stops.map((stop) => getPlaceById(stop.placeId)))
+    .flatMap((day) => day.stops.map((stop) => resolveStopPlace(stop.placeId)))
     .filter((p): p is Place => Boolean(p));
 });
 
@@ -334,12 +342,26 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
           departureTime: copyDepartureTime.value.trim() || "18:00",
         }
       : undefined,
+    customPlaces: itinerary.value.customPlaces,
+    ownedPassIds: itinerary.value.isCommunity
+      ? itinerary.value.recommendedPasses.map((p) => p.id)
+      : undefined,
     days: itinerary.value.days.map((day) => {
       const stayOverrides: Record<number, number> = {};
+      const stopStartOverrides: Record<number, string> = {};
+      const stopNotes: Record<number, string> = {};
+      const segmentOverrides: PlannerState["days"][number]["segmentOverrides"] = {};
       day.stops.forEach((s, idx) => {
-        const place = getPlaceById(s.placeId);
-        if (place?.stayMinutes) {
-          stayOverrides[idx] = place.stayMinutes;
+        const stay = s.stayMinutes ?? resolveStopPlace(s.placeId)?.stayMinutes;
+        if (stay) stayOverrides[idx] = stay;
+        if (s.startTime) stopStartOverrides[idx] = s.startTime;
+        if (s.note) stopNotes[idx] = s.note;
+        if (s.transportToNext) {
+          segmentOverrides[idx] = {
+            mode: s.transportToNext.mode,
+            minutes: s.transportToNext.minutes,
+            bufferMinutes: s.transportToNext.gapMinutes || undefined,
+          };
         }
       });
       return {
@@ -347,6 +369,9 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
         title: day.title,
         placeIds: day.stops.map((s) => s.placeId),
         stayOverrides,
+        stopStartOverrides,
+        stopNotes,
+        segmentOverrides,
         passIds: getPassesForDay(day.dayNumber).map((p) => p.id),
       };
     }),
@@ -362,12 +387,25 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
   router.push(`/planner/${state.id}?data=${token}`);
 }
 
-function getNextSegmentHint(stops: { placeId: string }[], index: number) {
+function getNextSegmentHint(
+  stops: { placeId: string; transportToNext?: { modeLabel: string; minutes: number; gapMinutes: number } }[],
+  index: number,
+) {
   if (index >= stops.length - 1) return null;
-  const current = getPlaceById(stops[index].placeId);
-  const next = getPlaceById(stops[index + 1].placeId);
-  if (!current || !next) return null;
-  return estimateTravelMinutes(current, next, "transit");
+  const actual = stops[index].transportToNext;
+  if (actual) {
+    return {
+      modeLabel: actual.modeLabel,
+      minutes: actual.minutes,
+      gapMinutes: actual.gapMinutes,
+      distanceKm: null as number | null,
+    };
+  }
+  const current = resolveStopPlace(stops[index].placeId);
+  const next = resolveStopPlace(stops[index + 1].placeId);
+  if (!current || !next || (!current.lat && !current.lng) || (!next.lat && !next.lng)) return null;
+  const est = estimateTravelMinutes(current, next, "transit");
+  return { ...est, gapMinutes: 0 };
 }
 
 // 同一張交通套票同時提供 Klook / KKday / Trip.com 精準搜尋直達按鈕，絕不連到無效或過期商品編號
@@ -419,7 +457,12 @@ const otherItineraries = computed(() =>
       <div class="rounded-xl bg-white border border-[#D7E1E8] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5D7485]">
         <p>
           <span class="badge badge-success badge-pill badge-sm mr-2">行程攻略</span>
-          這是旅人實際走過的參考路線，可直接照著走；想微調順序或換上自己的班機，點「複製到我的行程」即可自由修改。
+          <template v-if="itinerary.isCommunity">
+            這是 {{ itinerary.authorName || "旅人" }} 公開分享的行程安排<template v-if="itinerary.startDate">（出發日 {{ itinerary.startDate }}）</template>，站點與時間照作者排的顯示；想微調順序或換上自己的班機，點「複製到我的行程」即可自由修改。
+          </template>
+          <template v-else>
+            這是參考路線，可直接照著走；想微調順序或換上自己的班機，點「複製到我的行程」即可自由修改。
+          </template>
         </p>
         <button
           type="button"
@@ -489,7 +532,7 @@ const otherItineraries = computed(() =>
       <dl
         class="mt-8 pt-5 border-t border-[#D7E1E8] grid grid-cols-2 md:grid-cols-4 gap-5 text-xs"
       >
-        <div>
+        <div v-if="itinerary.totalBudgetTwd">
           <dt
             class="text-[11px] tracking-wider text-[#7B91A1]"
           >
@@ -509,7 +552,7 @@ const otherItineraries = computed(() =>
             {{ itinerary.transportMode }}
           </dd>
         </div>
-        <div>
+        <div v-if="itinerary.bestSeason">
           <dt
             class="text-[11px] tracking-wider text-[#7B91A1]"
           >
@@ -579,7 +622,27 @@ const otherItineraries = computed(() =>
     </div>
 
     <!-- 參考去回程航班登機證（預設收合，區隔範本頁與我的行程頁，想看再展開） -->
-    <details class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
+    <section
+      v-if="itinerary.isCommunity && itinerary.flight"
+      class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-4 text-xs sm:text-sm text-[#1E3240] space-y-1.5"
+      aria-label="作者航班"
+    >
+      <p class="flex items-center gap-2">
+        <span class="badge badge-pill badge-sm">作者航班</span>
+        <span class="text-[#5D7485]">照作者填的顯示</span>
+      </p>
+      <p v-if="itinerary.flight.outboundFlightNo || itinerary.flight.arrivalTime">
+        去程 {{ itinerary.flight.outboundAirline || "" }} {{ itinerary.flight.outboundFlightNo || "" }}
+        <template v-if="itinerary.flight.outboundDepartTime">{{ itinerary.flight.outboundFromCode || "" }} {{ itinerary.flight.outboundDepartTime }} 出發</template>
+        <template v-if="itinerary.flight.arrivalTime">→ {{ itinerary.flight.outboundToCode || "" }} {{ itinerary.flight.arrivalTime }} 抵達</template>
+      </p>
+      <p v-if="itinerary.flight.returnFlightNo || itinerary.flight.departureTime">
+        回程 {{ itinerary.flight.returnAirline || "" }} {{ itinerary.flight.returnFlightNo || "" }}
+        <template v-if="itinerary.flight.departureTime">{{ itinerary.flight.returnFromCode || "" }} {{ itinerary.flight.departureTime }} 出發</template>
+        <template v-if="itinerary.flight.returnArrivalTime">→ {{ itinerary.flight.returnToCode || "" }} {{ itinerary.flight.returnArrivalTime }} 抵達</template>
+      </p>
+    </section>
+    <details v-else-if="!itinerary.isCommunity" class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
       <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
         <div class="flex items-center gap-2">
           <span class="badge badge-pill badge-sm">
@@ -685,10 +748,11 @@ const otherItineraries = computed(() =>
                 </p>
               </div>
               <div
+                v-if="day.estimatedTransportTwd !== undefined || day.estimatedFoodTicketTwd !== undefined"
                 class="shrink-0 font-mono-num text-[11px] text-[#7B91A1] sm:text-right space-y-0.5"
               >
-                <p>交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</p>
-                <p>餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</p>
+                <p v-if="day.estimatedTransportTwd !== undefined">交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</p>
+                <p v-if="day.estimatedFoodTicketTwd !== undefined">餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</p>
               </div>
             </div>
 
@@ -709,17 +773,16 @@ const otherItineraries = computed(() =>
                   class="sm:col-span-2 flex sm:flex-col items-baseline gap-2 pt-0.5"
                 >
                   <span
-                    class="font-mono-num text-sm font-semibold text-[#1E3240]"
+                    class="font-mono-num text-sm font-semibold text-[#1E3240] whitespace-nowrap"
                   >
-                    {{ stop.startTime }}
+                    {{ stop.startTime }}<template v-if="stop.endTime">–{{ stop.endTime }}</template>
                   </span>
-                  <span class="font-mono-num text-[11px] text-[#8FA4B3]">
-                    {{ getPlaceById(stop.placeId)?.stayMinutes }}m
+                  <span class="font-mono-num text-[11px] text-[#8FA4B3] whitespace-nowrap">
+                    停留 {{ stop.stayMinutes ?? resolveStopPlace(stop.placeId)?.stayMinutes }} 分
                   </span>
                 </div>
 
                 <div
-                  v-if="getPlaceById(stop.placeId)"
                   class="sm:col-span-10 pb-6 border-l border-[#D7E1E8] pl-5 space-y-3"
                   :class="
                     stopIdx === day.stops.length - 1
@@ -730,16 +793,16 @@ const otherItineraries = computed(() =>
                   <div class="space-y-1.5">
                     <div class="flex items-baseline gap-2.5 flex-wrap">
                       <h3 class="text-base font-bold text-[#1E3240]">
-                        {{ getPlaceById(stop.placeId)?.name }}
+                        {{ stop.name || resolveStopPlace(stop.placeId)?.name || "自訂站點" }}
                       </h3>
-                      <span class="text-[11px] text-[#7B91A1]">
-                        {{ getPlaceById(stop.placeId)?.category }}
+                      <span v-if="stop.category || resolveStopPlace(stop.placeId)?.category" class="text-[11px] text-[#7B91A1]">
+                        {{ stop.category || resolveStopPlace(stop.placeId)?.category }}
                       </span>
-                      <span class="text-[11px] text-[#8FA4B3]">
-                        · {{ getPlaceById(stop.placeId)?.openHours }}
+                      <span v-if="stop.openHours || resolveStopPlace(stop.placeId)?.openHours" class="text-[11px] text-[#8FA4B3]">
+                        · {{ stop.openHours || resolveStopPlace(stop.placeId)?.openHours }}
                       </span>
                     </div>
-                    <p class="text-sm text-[#3C5464] leading-relaxed">
+                    <p v-if="stop.note" class="text-sm text-[#3C5464] leading-relaxed whitespace-pre-line">
                       {{ stop.note }}
                     </p>
                     <p
@@ -760,12 +823,8 @@ const otherItineraries = computed(() =>
                       stop.transportHint
                     }}</span>
                     <span v-else-if="getNextSegmentHint(day.stops, stopIdx)">
-                      {{ getNextSegmentHint(day.stops, stopIdx)?.modeLabel }}約
-                      {{ getNextSegmentHint(day.stops, stopIdx)?.minutes }}
-                      分鐘（{{
-                        getNextSegmentHint(day.stops, stopIdx)?.distanceKm
-                      }}
-                      km）
+                      {{ getNextSegmentHint(day.stops, stopIdx)?.modeLabel }}
+                      {{ getNextSegmentHint(day.stops, stopIdx)?.minutes }} 分鐘<template v-if="getNextSegmentHint(day.stops, stopIdx)?.gapMinutes">，空檔 {{ getNextSegmentHint(day.stops, stopIdx)?.gapMinutes }} 分鐘</template><template v-if="getNextSegmentHint(day.stops, stopIdx)?.distanceKm">（{{ getNextSegmentHint(day.stops, stopIdx)?.distanceKm }} km）</template>
                     </span>
                   </div>
                 </div>
@@ -773,8 +832,14 @@ const otherItineraries = computed(() =>
             </ol>
 
             <!-- 當日小結與住宿建議（讓每一天都有清楚收尾） -->
-            <div class="mt-6 pt-4 border-t border-dashed border-[#D7E1E8] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5">
+            <div
+              v-if="(day.estimatedTransportTwd !== undefined && day.estimatedFoodTicketTwd !== undefined) || day.stayHotel || !itinerary.isCommunity"
+              class="mt-6 pt-4 border-t border-dashed border-[#D7E1E8] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"
+            >
+              <div
+                v-if="day.estimatedTransportTwd !== undefined && day.estimatedFoodTicketTwd !== undefined"
+                class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5"
+              >
                 <p class="text-[11px] text-[#7B91A1]">
                   第 {{ day.dayNumber }} 天預算小計
                 </p>
@@ -797,14 +862,20 @@ const otherItineraries = computed(() =>
                   國際線建議提早 2.5 小時抵達機場辦理退稅與報到。
                 </p>
               </div>
-              <div v-else class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5">
+              <div
+                v-else-if="day.stayHotel || !itinerary.isCommunity"
+                class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5"
+              >
                 <p class="text-[11px] text-[#4A6B5D] font-medium">
-                  示範下榻飯店
+                  {{ itinerary.isCommunity ? "作者下榻飯店" : "示範下榻飯店" }}
                 </p>
                 <p class="font-semibold text-[#1E3240] mt-0.5">
                   {{ day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || "市區車站周邊飯店" }}
                 </p>
-                <p class="text-[#5D7485] text-[11px] mt-0.5 leading-snug">
+                <p
+                  v-if="day.stayHotel?.areaNote || !itinerary.isCommunity"
+                  class="text-[#5D7485] text-[11px] mt-0.5 leading-snug"
+                >
                   {{ day.stayHotel?.areaNote || SAMPLE_CITY_HOTELS[itinerary.cityId]?.areaNote || CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
                 </p>
               </div>
@@ -835,10 +906,11 @@ const otherItineraries = computed(() =>
                 交通票券整理
               </p>
               <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
-                本行程會用到的交通套票
+                {{ itinerary.isCommunity ? "作者用到的交通套票" : "本行程會用到的交通套票" }}
               </h2>
               <p class="text-xs text-[#7B91A1] mt-1">
-                點選票券連結皆會開啟新分頁，你原本正在看的行程不會不見。
+                <template v-if="itinerary.isCommunity">只列作者持有或在路段標記用到的票券，沒有自動加入的推薦商品。</template>
+                <template v-else>點選票券連結皆會開啟新分頁，你原本正在看的行程不會不見。</template>
               </p>
             </div>
             <NuxtLink

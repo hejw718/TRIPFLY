@@ -139,13 +139,14 @@ useHead(() => ({
 
     <div
       v-if="filteredItineraries.length"
-      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+      class="grid min-w-0 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
     >
       <ItineraryCard
         v-for="(trip, idx) in filteredItineraries"
         :key="trip.slug"
         :trip="trip"
         :index="idx"
+        class="min-w-0"
       />
     </div>
     <p v-else class="py-16 text-center text-sm text-[#5D7485]">

@@ -194,8 +194,25 @@ async function handlePublishPublic() {
           summaryNote: publishSummary.value.trim(),
           travelStyle: publishStyle.value.trim() || defaultPublishStyle(),
           cityId: state.value.cityId,
+          customDestination: state.value.customDestination,
+          startDate: state.value.startDate,
           transportMode: state.value.transportMode,
-          days: state.value.days,
+          // 重新投稿同一份行程時原地更新同一公開頁，不產生重複篇
+          plannerId: cloudTripId.value || plannerId.value,
+          // 完整快照：自訂站、實際航班、飯店、已持有票券都要一起送，
+          // 公開頁才會跟這裡排的一模一樣（票券憑證連結不公開）
+          flight: state.value.flight,
+          hotel: state.value.hotel,
+          hotels: (state.value.hotels || []).map((h) => ({
+            id: h.id,
+            place: h.place,
+            checkInDay: h.checkInDay,
+            checkOutDay: h.checkOutDay,
+          })),
+          ownedPassIds: state.value.ownedPassIds,
+          customPlaces: state.value.customPlaces,
+          // 票券憑證連結／訂單備註不公開
+          days: state.value.days.map(({ tickets: _tickets, ...day }) => day),
         },
       },
     );

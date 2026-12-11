@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
+import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
 import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { CITY_GUIDES } from '~/data/guides'
@@ -390,9 +391,12 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
   const names: string[] = []
   for (const day of trip.days) {
     for (const stop of day.stops) {
-      const place = getPlaceById(stop.placeId)
-      if (place && !names.includes(place.name)) {
-        names.push(place.name.replace(/（.*?）/g, ''))
+      const name =
+        stop.name ||
+        trip.customPlaces?.find((place) => place.id === stop.placeId)?.name ||
+        getPlaceById(stop.placeId)?.name
+      if (name && !names.includes(name)) {
+        names.push(name.replace(/（.*?）/g, ''))
       }
       if (names.length >= 4) return names
     }
@@ -804,23 +808,28 @@ const showAdvancedOptions = ref(false)
       <NuxtLink
         v-if="filteredItineraries[0]"
         :to="`/itinerary/${filteredItineraries[0].slug}`"
-        class="card card-interactive group mb-8 grid grid-cols-1 lg:grid-cols-12 rounded-3xl bg-white border border-[#D7E1E8] overflow-hidden hover:border-[#7B91A1] transition-colors"
+        class="card card-interactive group mb-8 grid w-full min-w-0 max-w-full grid-cols-1 lg:grid-cols-12 rounded-3xl bg-white border border-[#D7E1E8] overflow-hidden hover:border-[#7B91A1] transition-colors"
       >
-        <div class="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-[#E6EEF3]">
+        <div class="min-w-0 lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-[#E6EEF3]">
           <img
             :src="getCityCover(filteredItineraries[0].cityId)"
             :alt="filteredItineraries[0].title"
             class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
         </div>
-        <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div class="min-w-0 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div class="space-y-3.5">
             <div class="flex items-center justify-between gap-2 text-[11px]">
               <span class="badge badge-success badge-pill">
                 {{ filteredItineraries[0].isCommunity ? `旅人分享 · ${filteredItineraries[0].authorName}` : '精選主打路線' }}
               </span>
-              <span class="font-mono-num text-[#5D7485]">
-                {{ filteredItineraries[0].country }} · {{ filteredItineraries[0].daysCount }}D
+              <span class="shrink-0 text-right">
+                <span class="block font-mono-num text-[#5D7485]">
+                  {{ filteredItineraries[0].country }} · {{ filteredItineraries[0].daysCount }}D
+                </span>
+                <span class="mt-1 block whitespace-nowrap text-[#7B91A1]">
+                  {{ formatPublishDate(filteredItineraries[0]) ? `${formatPublishDate(filteredItineraries[0])} 公開` : `更新於 ${filteredItineraries[0].updatedAt}` }}
+                </span>
               </span>
             </div>
 
@@ -837,80 +846,32 @@ const showAdvancedOptions = ref(false)
             </p>
           </div>
 
-          <div class="flex items-end justify-between gap-2 pt-3 border-t border-[#EDF2F6] text-xs">
-            <div class="space-y-0.5">
-              <p class="font-mono-num text-[#1E3240]">
+          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pt-3 border-t border-[#EDF2F6] text-xs">
+            <div v-if="filteredItineraries[0].totalBudgetTwd" class="min-w-0 space-y-0.5">
+              <p class="font-mono-num text-[#1E3240] whitespace-nowrap">
                 {{ filteredItineraries[0].totalBudgetTwd.split('（')[0] }}
               </p>
               <p class="text-[10.5px] text-[#7B91A1]">
-                不含機票住宿 · {{ formatPublishDate(filteredItineraries[0]) ? `${formatPublishDate(filteredItineraries[0])} 公開` : `更新於 ${filteredItineraries[0].updatedAt}` }}
+                不含機票住宿
               </p>
             </div>
-            <span class="shrink-0 text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
+            <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>
+            <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
               閱讀完整動線 →
             </span>
           </div>
         </div>
       </NuxtLink>
 
-      <!-- 其餘行程：俐落雙欄／三欄卡片 -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <NuxtLink
+      <!-- 其餘行程：與 /itinerary 共用同一張卡，價錢與公開日期分開 -->
+      <div class="grid min-w-0 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <ItineraryCard
           v-for="(trip, idx) in filteredItineraries.slice(1)"
           :key="trip.slug"
-          :to="`/itinerary/${trip.slug}`"
-          class="card card-interactive group rounded-2xl bg-white border border-[#D7E1E8] p-3 flex flex-col justify-between gap-4 hover:border-[#7B91A1] transition-colors"
-        >
-          <div class="space-y-3.5">
-            <div class="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E6EEF3]">
-              <img
-                :src="getCityCover(trip.cityId)"
-                :alt="trip.title"
-                class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                loading="lazy"
-              />
-            </div>
-
-            <div class="px-1.5 space-y-2">
-              <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span class="text-[#7B91A1]">
-                  {{ trip.country }} · {{ trip.cityName }}
-                </span>
-                <span class="font-mono-num text-[#5D7485]">
-                  NO.{{ String(idx + 2).padStart(2, '0') }} · {{ trip.daysCount }}D
-                </span>
-              </div>
-
-              <div v-if="trip.isCommunity" class="flex flex-wrap gap-1.5">
-                <span class="badge badge-success badge-pill badge-sm">
-                  旅人分享 · {{ trip.authorName || '匿名旅人' }}
-                </span>
-              </div>
-
-              <h3 class="text-[15.5px] text-[#1E3240] group-hover:text-[#4A6B5D] leading-[1.5] transition-colors line-clamp-2">
-                {{ trip.title }}
-              </h3>
-
-              <p class="text-[11.5px] text-[#5D7485] line-clamp-2 leading-relaxed">
-                {{ getRoutePreviewStops(trip).join(' → ') }}
-              </p>
-            </div>
-          </div>
-
-          <div class="px-1.5 pt-3 border-t border-[#EDF2F6] flex items-end justify-between gap-2 text-xs">
-            <div class="space-y-0.5 min-w-0">
-              <p class="font-mono-num text-[#1E3240] truncate">
-                {{ trip.totalBudgetTwd.split('（')[0] }}
-              </p>
-              <p class="text-[10px] text-[#7B91A1] truncate">
-                含當地交通餐飲門票・不含機酒 · {{ formatPublishDate(trip) ? `${formatPublishDate(trip)} 公開` : trip.updatedAt }}
-              </p>
-            </div>
-            <span class="shrink-0 text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
-              查看動線 →
-            </span>
-          </div>
-        </NuxtLink>
+          :trip="trip"
+          :index="idx + 1"
+          class="min-w-0"
+        />
       </div>
       <div class="mt-8 text-center">
         <NuxtLink

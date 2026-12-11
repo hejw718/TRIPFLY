@@ -42,14 +42,28 @@ export interface ItineraryStop {
   note: string
   insiderTip?: string
   transportHint?: string
+  /** 旅人投稿快照：實際站名（自訂站不在內建地點庫也要原樣保留） */
+  name?: string
+  endTime?: string
+  stayMinutes?: number
+  category?: string
+  openHours?: string
+  /** 到下一站的實際交通段（方式／分鐘／空檔），照作者排程 */
+  transportToNext?: {
+    mode: 'transit' | 'walk' | 'car'
+    modeLabel: string
+    minutes: number
+    gapMinutes: number
+  }
 }
 
 export interface ItineraryDay {
   dayNumber: number
   title: string
   summary: string
-  estimatedTransportTwd: number
-  estimatedFoodTicketTwd: number
+  /** 作者沒填預算就不顯示，絕不自動編數字 */
+  estimatedTransportTwd?: number
+  estimatedFoodTicketTwd?: number
   stayHotel?: {
     name: string
     areaNote: string
@@ -89,9 +103,9 @@ export interface PublicItinerary {
   travelStyle: string
   heroGradient: string
   highlights: string[]
-  totalBudgetTwd: string
-  bestSeason: string
-  transportMode: '大眾運輸' | '自駕為主' | '鐵道＋巴士'
+  totalBudgetTwd?: string
+  bestSeason?: string
+  transportMode: string
   updatedAt: string
   /** 旅人投稿公開刊登時間（ISO），刊登當下由 server 寫入；站方精選不填。 */
   publishedAt?: string
@@ -99,6 +113,14 @@ export interface PublicItinerary {
   authorName?: string
   authorBio?: string
   isCommunity?: boolean
+  /** 投稿來源規劃器 id：重新投稿同一份行程時更新同一 slug，不產生重複篇 */
+  sourcePlannerId?: string
+  startDate?: string
+  customDestination?: string
+  /** 作者實際航班（有填才顯示，不拿示範航班充當） */
+  flight?: FlightSchedule
+  /** 投稿當下的地點快照（含自訂站），公開頁／地圖／複製都靠它解析 */
+  customPlaces?: Place[]
   recommendedPasses: ItineraryPassItem[]
   days: ItineraryDay[]
   faqs: FaqItem[]

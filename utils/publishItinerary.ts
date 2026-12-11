@@ -1,0 +1,413 @@
+// 公開投稿轉換：把規劃器行程原樣快照成公開行程。
+//
+// 鐵則（2026-12-11 事故後訂定）：
+// 1. 所有站點都要保留，包含不在內建地點庫的自訂站（Google Maps 貼上、
+//    診所、餐廳、超市…）。以前只送 placeIds 再用 getPlaceById 過濾，
+//    7 站只剩機場 1 站。
+// 2. 時間／停留／交通段照作者排程（computeDayTimeline 與規劃器同一套），
+//    不用 09:00 起每 2 小時編時間。
+// 3. 票券只列作者真的持有或在路段標記用到的，不繼承同城市精選行程的
+//    推薦套票充當「會用到」。
+// 4. 不編內容：沒飯店就不顯示飯店、沒預算就不顯示預算、航班只顯示作者
+//    實際填的、主要交通由實際路段推導、不宣稱「實際走過」。
+import { getPlaceById } from '~/data/places'
+import { CITY_PASSES } from '~/data/cityPasses'
+import { computeDayTimeline } from '~/utils/routeMath'
+import type {
+  CityId,
+  FlightSchedule,
+  HotelStayItem,
+  ItineraryDay,
+  ItineraryPassItem,
+  Place,
+  PlannerDayData,
+  PublicItinerary
+} from '~/types/travel'
+
+export interface PublishPayload {
+  title: string
+  authorName: string
+  summaryNote?: string
+  travelStyle?: string
+  cityId: CityId
+  cityName?: string
+  country?: string
+  customDestination?: string
+  startDate?: string
+  transportMode: 'transit' | 'car'
+  plannerId?: string
+  flight?: FlightSchedule
+  hotel?: Place
+  hotels?: HotelStayItem[]
+  ownedPassIds?: string[]
+  customPlaces?: Place[]
+  /** 作者有填總預算（NT$）才顯示；規劃器目前沒有此欄位，通常不傳 */
+  budgetTwd?: number
+  days: PlannerDayData[]
+}
+
+const CITY_META: Record<CityId, { cityName: string; country: string }> = {
+  busan: { cityName: '釜山', country: '韓國' },
+  seoul: { cityName: '首爾', country: '韓國' },
+  kansai: { cityName: '京阪神', country: '日本' },
+  tokyo: { cityName: '東京', country: '日本' },
+  okinawa: { cityName: '沖繩', country: '日本' },
+  shikoku: { cityName: '四國', country: '日本' }
+}
+
+const MODE_LABELS = {
+  walk: '步行',
+  car: '計程車／自駕',
+  transit: '地鐵／大眾運輸'
+} as const
+
+function cleanText(value: unknown, maxLength: number): string {
+  return String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength)
+}
+
+function cleanMultiline(value: unknown, maxLength: number): string {
+  return String(value ?? '').trim().slice(0, maxLength)
+}
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, n))
+}
+
+function isHhmm(value: unknown): value is string {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+}
+
+function sanitizePlace(raw: Place, cityId: CityId, meta: { cityName: string; country: string }): Place {
+  return {
+    id: cleanText(raw.id, 120),
+    name: cleanText(raw.name, 80) || '自訂站點',
+    cityId,
+    cityName: cleanText(raw.cityName, 40) || meta.cityName,
+    country: cleanText(raw.country, 40) || meta.country,
+    category: (cleanText(raw.category, 20) || '景點') as Place['category'],
+    lat: clampNumber(raw.lat, -90, 90, 0),
+    lng: clampNumber(raw.lng, -180, 180, 0),
+    stayMinutes: Math.round(clampNumber(raw.stayMinutes, 0, 24 * 60, 60)),
+    openHours: cleanText(raw.openHours, 80),
+    summary: cleanMultiline(raw.summary, 300),
+    estimatedCostTwd: Math.round(clampNumber(raw.estimatedCostTwd, 0, 100000, 0)),
+    tags: Array.isArray(raw.tags) ? raw.tags.map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 8) : []
+    // affiliate 一律不帶進公開快照，避免把廣告商品說成作者用到的
+  }
+}
+
+function sanitizeFlight(raw?: FlightSchedule): FlightSchedule | undefined {
+  if (!raw) return undefined
+  const flight: FlightSchedule = {
+    arrivalTime: isHhmm(raw.arrivalTime) ? raw.arrivalTime : '',
+    departureTime: isHhmm(raw.departureTime) ? raw.departureTime : ''
+  }
+  const textFields = [
+    'outboundFlightNo',
+    'returnFlightNo',
+    'outboundAirline',
+    'returnAirline',
+    'outboundFromCode',
+    'outboundFromName',
+    'outboundToCode',
+    'outboundToName',
+    'returnFromCode',
+    'returnFromName',
+    'returnToCode',
+    'returnToName',
+    'baggageNote'
+  ] as const
+  for (const field of textFields) {
+    const value = cleanText(raw[field], 40)
+    if (value) flight[field] = value
+  }
+  const timeFields = ['outboundDepartTime', 'returnArrivalTime'] as const
+  for (const field of timeFields) {
+    if (isHhmm(raw[field])) flight[field] = raw[field]
+  }
+  // 完全沒填班號也沒填時間就不公開航班區塊，不拿示範航班充當
+  const hasAny =
+    flight.outboundFlightNo || flight.returnFlightNo || flight.arrivalTime || flight.departureTime
+  return hasAny ? flight : undefined
+}
+
+function taipeiToday(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(now)
+}
+
+export function parsePublishTags(raw?: string): string[] {
+  return [
+    ...new Set(
+      String(raw || '')
+        .split(/[、，,・/]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    )
+  ].slice(0, 6)
+}
+
+/**
+ * 把投稿 payload 轉成公開行程。existing 存在時（重新投稿同一份行程）
+ * 沿用原 slug 與 publishedAt，原地更新，不產生重複篇。
+ */
+export function buildCommunityItinerary(
+  body: PublishPayload,
+  now: Date,
+  existing?: PublicItinerary
+): PublicItinerary {
+  const cityId: CityId = body.cityId && CITY_META[body.cityId] ? body.cityId : 'busan'
+  const meta = {
+    cityName: cleanText(body.cityName, 40) || cleanText(body.customDestination, 40) || CITY_META[cityId].cityName,
+    country: cleanText(body.country, 40) || CITY_META[cityId].country
+  }
+  const title = cleanText(body.title, 60)
+  const authorName = cleanText(body.authorName, 20)
+  const summaryNote = cleanMultiline(body.summaryNote, 180)
+  const transportMode = body.transportMode === 'car' ? 'car' : 'transit'
+  const flight = sanitizeFlight(body.flight)
+  const startDate =
+    typeof body.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate)
+      ? body.startDate
+      : undefined
+
+  const nonEmptyDays = (Array.isArray(body.days) ? body.days : [])
+    .filter((d) => Array.isArray(d?.placeIds) && d.placeIds.length > 0)
+    .slice(0, 14)
+  if (nonEmptyDays.length === 0) {
+    throw new Error('請至少安排 1 個景點再公開分享')
+  }
+
+  const tags = parsePublishTags(body.travelStyle)
+  const travelStyle =
+    tags.join('、') ||
+    (nonEmptyDays.length === 1 ? '一日快閃' : nonEmptyDays.length === 2 ? '週末小旅行' : '順路分享')
+
+  // 地點解析：自訂站／飯店優先，其次內建庫；解析不到也保留站點（用作者改的名）
+  const customById = new Map<string, Place>()
+  for (const raw of Array.isArray(body.customPlaces) ? body.customPlaces.slice(0, 300) : []) {
+    if (raw?.id) customById.set(String(raw.id), sanitizePlace(raw, cityId, meta))
+  }
+  const hotelPlaces: Place[] = []
+  if (body.hotel?.id) hotelPlaces.push(sanitizePlace(body.hotel, cityId, meta))
+  for (const stay of Array.isArray(body.hotels) ? body.hotels.slice(0, 20) : []) {
+    if (stay?.place?.id) hotelPlaces.push(sanitizePlace(stay.place, cityId, meta))
+  }
+  const resolvePlace = (id: string, fallbackName: string): Place => {
+    const found =
+      customById.get(id) ||
+      hotelPlaces.find((p) => p.id === id) ||
+      (() => {
+        const builtin = getPlaceById(id)
+        return builtin ? sanitizePlace(builtin, cityId, meta) : undefined
+      })()
+    if (found) return fallbackName && fallbackName !== found.name ? { ...found, name: fallbackName } : found
+    // 解析不到的地點也原樣保留這一站，絕不默默丟掉
+    return {
+      id,
+      name: fallbackName || '自訂站點',
+      cityId,
+      cityName: meta.cityName,
+      country: meta.country,
+      category: '景點',
+      lat: 0,
+      lng: 0,
+      stayMinutes: 60,
+      openHours: '',
+      summary: '',
+      estimatedCostTwd: 0,
+      tags: []
+    }
+  }
+
+  const snapshotPlaces = new Map<string, Place>()
+  const segmentModeCounts = { walk: 0, car: 0, transit: 0 }
+
+  const formattedDays: ItineraryDay[] = nonEmptyDays.map((day, dIdx) => {
+    const dayNumber = dIdx + 1
+    const places = day.placeIds.slice(0, 40).map((placeId, sIdx) => {
+      const nameOverride = cleanText(day.stopNameOverrides?.[sIdx], 80)
+      const place = resolvePlace(String(placeId), nameOverride)
+      if (!snapshotPlaces.has(place.id)) snapshotPlaces.set(place.id, place)
+      return place
+    })
+
+    // 與規劃器同一套時間計算：實際抵達／離開／停留／空檔
+    const timeline = computeDayTimeline(
+      places,
+      dayNumber,
+      transportMode,
+      flight,
+      day.stayOverrides,
+      day.startTime,
+      day.stopStartOverrides,
+      day.segmentOverrides
+    )
+
+    const stops = places.map((place, sIdx) => {
+      const slot = timeline[sIdx]
+      let transportToNext: ItineraryDay['stops'][number]['transportToNext']
+      if (sIdx < places.length - 1 && slot && timeline[sIdx + 1]) {
+        const mode = day.segmentOverrides?.[sIdx]?.mode || transportMode
+        segmentModeCounts[mode] += 1
+        const toMinutes = (hhmm: string) => {
+          const [h, m] = hhmm.split(':').map(Number)
+          return h * 60 + m
+        }
+        const gapMinutes = Math.max(0, timeline[sIdx + 1].gapMinutesBefore || 0)
+        const minutes = Math.max(
+          0,
+          toMinutes(timeline[sIdx + 1].arrivalTime) - toMinutes(slot.departTime) - gapMinutes
+        )
+        transportToNext = { mode, modeLabel: MODE_LABELS[mode], minutes, gapMinutes }
+      }
+      return {
+        placeId: place.id,
+        name: place.name,
+        startTime: slot?.arrivalTime || '',
+        endTime: slot?.departTime || '',
+        stayMinutes: slot?.stayMinutes ?? place.stayMinutes,
+        category: place.category,
+        openHours: place.openHours || undefined,
+        // 只放作者自己的備註，不拿地點庫的介紹文充當作者筆記
+        note: cleanMultiline(day.stopNotes?.[sIdx], 500),
+        transportToNext
+      }
+    })
+
+    // 住宿：只顯示作者真的排的飯店；一日快閃／沒排飯店就不顯示
+    const stay = (Array.isArray(body.hotels) ? body.hotels : []).find(
+      (h) => h && h.checkInDay <= dayNumber && dayNumber < h.checkOutDay
+    )
+    const stayHotelName = stay?.place?.name
+      ? cleanText(stay.place.name, 80)
+      : body.hotel?.name && nonEmptyDays.length > 1
+        ? cleanText(body.hotel.name, 80)
+        : ''
+
+    return {
+      dayNumber,
+      title: cleanText(day.title, 50) || `第 ${dayNumber} 天`,
+      summary: `共 ${stops.length} 站，照作者排的時間與順序。`,
+      ...(stayHotelName ? { stayHotel: { name: stayHotelName, areaNote: '' } } : {}),
+      stops
+    }
+  })
+
+  // 票券：只列作者持有（ownedPassIds）或在路段／當日標記用到的
+  const usedPassIds = new Set<string>()
+  const passUseDays = new Map<string, Set<number>>()
+  for (const id of Array.isArray(body.ownedPassIds) ? body.ownedPassIds : []) {
+    if (id) usedPassIds.add(String(id))
+  }
+  nonEmptyDays.forEach((day, dIdx) => {
+    const ids = [
+      ...(Array.isArray(day.passIds) ? day.passIds : []),
+      ...Object.values(day.segmentPasses || {})
+    ]
+    for (const id of ids) {
+      if (!id) continue
+      usedPassIds.add(String(id))
+      if (!passUseDays.has(String(id))) passUseDays.set(String(id), new Set())
+      passUseDays.get(String(id))!.add(dIdx + 1)
+    }
+  })
+  const recommendedPasses: ItineraryPassItem[] = (CITY_PASSES[cityId] || [])
+    .filter((pass) => usedPassIds.has(pass.id))
+    .map((pass) => {
+      const days = [...(passUseDays.get(pass.id) || [])].sort((a, b) => a - b)
+      return {
+        ...pass,
+        useDays: days.length ? days.map((d) => `Day ${d}`).join(' · ') : '全程通用',
+        reason: `${authorName} 在這趟行程有用到這張票券。`
+      }
+    })
+
+  // 主要交通由實際路段推導，不用全域設定猜（例如計程車＋步行）
+  const modeOrder = (['car', 'transit', 'walk'] as const).filter((m) => segmentModeCounts[m] > 0)
+  const transportLabel = modeOrder.length
+    ? modeOrder.map((m) => (m === 'car' ? '計程車' : m === 'transit' ? '大眾運輸' : '步行')).join('＋')
+    : transportMode === 'car'
+      ? '自駕為主'
+      : '大眾運輸'
+
+  const totalStops = formattedDays.reduce((acc, d) => acc + d.stops.length, 0)
+  const budgetTwd = Number(body.budgetTwd)
+  const today = taipeiToday(now)
+
+  return {
+    slug:
+      existing?.slug ||
+      `community-${cityId}-${nonEmptyDays.length}d-${now.getTime().toString(36)}`,
+    title,
+    seoTitle: `${title}｜${authorName} 分享的 ${meta.cityName} ${nonEmptyDays.length} 日行程`,
+    seoDescription:
+      summaryNote ||
+      `由旅人 ${authorName} 公開分享的 ${meta.cityName} ${nonEmptyDays.length} 日行程安排，附完整逐日動線與時間。`,
+    cityId,
+    cityName: meta.cityName,
+    country: meta.country,
+    daysCount: nonEmptyDays.length,
+    travelStyle,
+    heroGradient: 'from-stone-800 to-stone-700',
+    highlights: [
+      summaryNote || `${authorName} 分享的行程安排`,
+      `共 ${nonEmptyDays.length} 天・${totalStops} 站`,
+      '可一鍵複製到你的排程工作台微調'
+    ],
+    ...(Number.isFinite(budgetTwd) && budgetTwd > 0
+      ? { totalBudgetTwd: `約 NT$ ${Math.round(budgetTwd).toLocaleString()} / 人（不含機票住宿）` }
+      : {}),
+    transportMode: transportLabel,
+    updatedAt: today,
+    publishedAt: existing?.publishedAt || now.toISOString(),
+    authorName,
+    isCommunity: true,
+    sourcePlannerId: cleanText(body.plannerId, 80) || existing?.sourcePlannerId,
+    startDate,
+    customDestination: cleanText(body.customDestination, 60) || undefined,
+    flight,
+    customPlaces: [...snapshotPlaces.values()],
+    recommendedPasses,
+    days: formattedDays,
+    faqs: [
+      {
+        question: '這份旅人分享的行程可以直接修改成我的版本嗎？',
+        answer:
+          '可以！點擊頁面上方的「複製到我的排程工作台修改」，免登入即可自由增減景點、調整順序並重新計算移動時間。'
+      }
+    ]
+  }
+}
+
+/**
+ * 找可原地更新的既有投稿：先認來源規劃器 id；
+ * 舊投稿還沒綁 plannerId 時，用同作者＋同標題＋同城市認領一次並綁定，
+ * 讓錯誤的舊篇（例如只剩 1 站那篇）重新投稿後直接被修正、不留重複。
+ */
+export function findUpdatableCommunityItinerary(
+  existing: PublicItinerary[],
+  body: PublishPayload
+): PublicItinerary | undefined {
+  const plannerId = cleanText(body.plannerId, 80)
+  if (plannerId) {
+    const byPlanner = existing.find((item) => item.sourcePlannerId === plannerId)
+    if (byPlanner) return byPlanner
+  }
+  return existing.find(
+    (item) =>
+      !item.sourcePlannerId &&
+      item.authorName === cleanText(body.authorName, 20) &&
+      item.title === cleanText(body.title, 60) &&
+      item.cityId === body.cityId
+  )
+}

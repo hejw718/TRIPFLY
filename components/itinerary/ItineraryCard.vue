@@ -15,9 +15,12 @@ const routePreview = computed(() => {
   const names: string[] = []
   for (const day of props.trip.days) {
     for (const stop of day.stops) {
-      const place = getPlaceById(stop.placeId)
-      if (place && !names.includes(place.name)) {
-        names.push(place.name.replace(/（.*?）/g, ''))
+      const name =
+        stop.name ||
+        props.trip.customPlaces?.find((place) => place.id === stop.placeId)?.name ||
+        getPlaceById(stop.placeId)?.name
+      if (name && !names.includes(name)) {
+        names.push(name.replace(/（.*?）/g, ''))
       }
       if (names.length >= 4) return names
     }
@@ -29,7 +32,7 @@ const routePreview = computed(() => {
 <template>
   <NuxtLink
     :to="`/itinerary/${trip.slug}`"
-    class="card card-interactive group rounded-2xl bg-white border border-[#D7E1E8] p-3 flex flex-col justify-between gap-4 hover:border-[#7B91A1] transition-colors"
+    class="card card-interactive group w-full min-w-0 max-w-full rounded-2xl bg-white border border-[#D7E1E8] p-3 flex flex-col justify-between gap-4 hover:border-[#7B91A1] transition-colors"
   >
     <div class="space-y-3.5">
       <div class="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E6EEF3]">
@@ -51,9 +54,13 @@ const routePreview = computed(() => {
           </span>
         </div>
 
-        <div v-if="trip.isCommunity" class="flex flex-wrap gap-1.5">
-          <span class="badge badge-success badge-pill badge-sm">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <span v-if="trip.isCommunity" class="badge badge-success badge-pill badge-sm">
             旅人分享 · {{ trip.authorName || '匿名旅人' }}
+          </span>
+          <span v-else aria-hidden="true" />
+          <span class="ml-auto whitespace-nowrap text-[11px] text-[#7B91A1]">
+            {{ publishDate ? `${publishDate} 公開` : `更新於 ${trip.updatedAt}` }}
           </span>
         </div>
 
@@ -67,16 +74,17 @@ const routePreview = computed(() => {
       </div>
     </div>
 
-    <div class="px-1.5 pt-3 border-t border-[#EDF2F6] flex items-end justify-between gap-2 text-xs">
-      <div class="space-y-0.5 min-w-0">
-        <p class="font-mono-num text-[#1E3240] truncate">
+    <div class="px-1.5 pt-3 border-t border-[#EDF2F6] flex flex-wrap items-end justify-between gap-x-4 gap-y-2 text-xs">
+      <div v-if="trip.totalBudgetTwd" class="space-y-0.5 min-w-0">
+        <p class="font-mono-num text-[#1E3240] whitespace-nowrap">
           {{ trip.totalBudgetTwd.split('（')[0] }}
         </p>
-        <p class="text-[10px] text-[#7B91A1] truncate">
-          含當地交通餐飲門票・不含機酒 · {{ publishDate ? `${publishDate} 公開` : trip.updatedAt }}
+        <p class="text-[10px] text-[#7B91A1]">
+          含當地交通餐飲門票・不含機酒
         </p>
       </div>
-      <span class="shrink-0 text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
+      <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>
+      <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
         查看動線 →
       </span>
     </div>
