@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 defineProps<{
   open: boolean;
   creating: boolean;
@@ -46,8 +47,8 @@ const emit = defineEmits<{
         </div>
 
         <div class="p-5 space-y-4 text-xs">
-          <div v-if="creating" class="py-6 text-center text-[#5D7485]">
-            正在建立雲端同步行程...
+          <div v-if="creating" class="flex justify-center py-6">
+            <LoadingSpinner size="md" label="正在建立雲端同步行程…" />
           </div>
           <template v-else>
             <!-- 連結 ①：出門手冊（給旅伴看／存成手機 PWA） -->

@@ -2,6 +2,7 @@
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
+import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import { getPlaceById } from "~/data/places";
 import {
   buildBaseStopsFromTimeline,
@@ -468,9 +469,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="max-w-2xl mx-auto min-h-screen flex flex-col pb-safe">
     <!-- 載入中 -->
-    <div v-if="loading" class="flex-1 flex items-center justify-center p-8 text-sm text-[#5D7485]">
-      正在載入出門手冊...
-    </div>
+    <LoadingSpinner v-if="loading" overlay size="lg" label="正在載入出門手冊…" />
 
     <!-- 找不到行程 -->
     <div v-else-if="loadError || !state" class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">

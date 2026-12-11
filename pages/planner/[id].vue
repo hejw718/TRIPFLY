@@ -10,6 +10,8 @@ import PlannerIgImportPanel, {
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
+import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
+import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import {
   buildBaseStopsFromTimeline,
   computeDelayedSchedule,
@@ -369,6 +371,8 @@ const cloudConflictLatest = ref<PlannerState | null>(null);
 const cloudConflictVersion = ref<number | null>(null);
 const showShareCollabModal = ref(false);
 const creatingCloudTrip = ref(false);
+// 開既有行程時先蓋住半成品時間軸，等雲端／本機資料載完才顯示；全新空白行程不用等
+const isInitialLoading = ref(plannerId.value !== "new");
 const copiedLinkType = ref<"" | "trip" | "collab">("");
 let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let skipNextCloudSync = false;
@@ -530,6 +534,7 @@ onMounted(async () => {
           isCloudReadonly.value = true;
         }
         plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
+        isInitialLoading.value = false;
         return;
       }
     } catch {
@@ -544,6 +549,7 @@ onMounted(async () => {
       deduplicateSharedPlaceIds(decoded);
       state.value = decoded;
       plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
+      isInitialLoading.value = false;
       return;
     }
   }
@@ -561,6 +567,7 @@ onMounted(async () => {
     // 忽略本機儲存讀取失敗
   }
   plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
+  isInitialLoading.value = false;
 });
 
 watch(
@@ -826,6 +833,14 @@ function updateSegmentOverride(index: number, patch: Partial<SegmentOverride>) {
   } else {
     currentDay.value.segmentOverrides[index] = next;
   }
+}
+
+// 直接在交通段主線改方式：存成單段覆寫（跟「調整交通／插空檔」同一份資料），
+// 並清掉舊的自訂分鐘，讓分鐘／pill／後面站點時間依新方式立刻重算。
+// 覆寫存在 state 裡，會跟著本機儲存與雲端同步走，重新整理後還在。
+function setSegmentMode(index: number, mode: SegmentOverride["mode"] | undefined) {
+  if (isReadonly.value) return;
+  updateSegmentOverride(index, { mode, minutes: undefined });
 }
 
 function getStopStayMinutes(index: number): number {
@@ -2436,55 +2451,49 @@ async function fetchLiveTransitForCurrentDay() {
   if (!import.meta.client || !transitApiConfigured.value) return;
   const list = currentDayPlaces.value;
   if (list.length < 2) return;
-  const mode = state.value.transportMode;
 
-  const pending: Array<{
-    key: string;
-    fromLat: number;
-    fromLng: number;
-    toLat: number;
-    toLng: number;
-  }> = [];
+  // 每段用它實際生效的方式查即時路況：使用者單段覆寫優先，沒覆寫才跟隨全天；
+  // 步行段不查。API 一次只吃一種 mode，所以依 mode 分組送。
+  const pendingByMode: Record<
+    "transit" | "car",
+    Array<{ key: string; fromLat: number; fromLng: number; toLat: number; toLng: number }>
+  > = { transit: [], car: [] };
 
   for (let i = 0; i < list.length - 1; i++) {
     const a = list[i];
     const b = list[i + 1];
     if (!a || !b) continue;
-    // 略過座標重疊（未定位）或異常座標
     if (Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001) continue;
+    const segOv = currentDay.value?.segmentOverrides?.[i];
+    if (segOv?.mode === "walk") continue;
+    const mode: "transit" | "car" =
+      segOv?.mode === "car" ? "car" : segOv?.mode === "transit" ? "transit" : state.value.transportMode;
     const key = buildLiveSegmentKey(a, b, mode);
     if (liveTransitMap.value[key]) continue;
-    pending.push({
-      key,
-      fromLat: a.lat,
-      fromLng: a.lng,
-      toLat: b.lat,
-      toLng: b.lng,
-    });
+    pendingByMode[mode].push({ key, fromLat: a.lat, fromLng: a.lng, toLat: b.lat, toLng: b.lng });
   }
 
-  if (pending.length === 0) return;
-
-  try {
-    const res = await $fetch<{
-      configured: boolean;
-      results?: Record<string, LiveTransitResult>;
-    }>("/api/transit-route", {
-      method: "POST",
-      body: { mode, segments: pending },
-    });
-    if (res && res.configured === false) {
-      transitApiConfigured.value = false;
-      return;
+  for (const mode of ["transit", "car"] as const) {
+    const pending = pendingByMode[mode];
+    if (pending.length === 0) continue;
+    try {
+      const res = await $fetch<{
+        configured: boolean;
+        results?: Record<string, LiveTransitResult>;
+      }>("/api/transit-route", {
+        method: "POST",
+        body: { mode, segments: pending },
+      });
+      if (res && res.configured === false) {
+        transitApiConfigured.value = false;
+        return;
+      }
+      if (res?.results) {
+        liveTransitMap.value = { ...liveTransitMap.value, ...res.results };
+      }
+    } catch {
+      // 靜默降級回內建實測表與估算
     }
-    if (res?.results) {
-      liveTransitMap.value = {
-        ...liveTransitMap.value,
-        ...res.results,
-      };
-    }
-  } catch {
-    // 靜默降級回內建實測表與估算
   }
 }
 
@@ -2492,6 +2501,7 @@ watch(
   [
     () => currentDayPlaces.value.map((p) => `${p.id}:${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join("|"),
     () => state.value.transportMode,
+    () => JSON.stringify(currentDay.value?.segmentOverrides || {}),
   ],
   () => {
     if (!import.meta.client || !transitApiConfigured.value) return;
@@ -2555,6 +2565,14 @@ function getSegmentBetween(index: number) {
   const liveDetail = live && parenMatch ? parenMatch[1] : undefined;
 
   const gapMinutes = currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0;
+  // 目前實際顯示的方式（給段上選擇器標示用）：覆寫優先，其次看顯示標籤，最後跟隨全天
+  const displayMode: "walk" | "transit" | "car" =
+    segOv?.mode ||
+    (modeShort.startsWith("步行")
+      ? "walk"
+      : modeShort.includes("計程車") || modeShort.includes("自駕")
+        ? "car"
+        : effectiveMode);
 
   return {
     ...base,
@@ -2565,6 +2583,8 @@ function getSegmentBetween(index: number) {
     showLiveDiff,
     modeLabel,
     modeShort,
+    displayMode,
+    overrideMode: segOv?.mode,
     liveDetail,
     isVerified: Boolean(live) || typeof segOv?.minutes === "number" || base.isVerified,
     isCapped: false,
@@ -2860,7 +2880,12 @@ function handleSelectHandDrawnStop(index: number) {
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto px-3.5 sm:px-8 py-6 sm:py-8 space-y-5 sm:space-y-6 overflow-x-clip">
+  <div
+    class="max-w-6xl mx-auto px-3.5 sm:px-8 py-6 sm:py-8 space-y-5 sm:space-y-6 overflow-x-clip"
+    :aria-busy="isInitialLoading"
+  >
+    <!-- 初始載入：雲端行程還沒回來前不要露出預設的半成品時間軸 -->
+    <LoadingSpinner v-if="isInitialLoading" overlay size="lg" label="正在載入行程…" />
     <!-- 多人共編版本衝突提醒條（不靜默覆蓋旅伴修改） -->
     <div
       v-if="cloudSyncStatus === 'conflict'"
@@ -3028,7 +3053,7 @@ function handleSelectHandDrawnStop(index: number) {
               v-else-if="cloudSyncStatus === 'syncing'"
               class="font-mono-num text-[11px] text-[#7B91A1]"
             >
-              ☁ 同步中...
+              <LoadingSpinner size="sm" label="同步中…" />
             </span>
             <span
               v-else-if="lastSavedAt"
@@ -3051,18 +3076,24 @@ function handleSelectHandDrawnStop(index: number) {
             </button>
             <button
               type="button"
-              class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium px-4 py-2 transition-colors"
+              class="inline-flex items-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white text-xs font-medium px-4 py-2 transition-colors"
+              :disabled="creatingCloudTrip"
+              :aria-busy="creatingCloudTrip"
               @click="handleOpenTripGuide"
             >
-              出門手冊 ↗
+              <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
+              {{ creatingCloudTrip ? "準備中…" : "出門手冊 ↗" }}
             </button>
 
             <button
               type="button"
-              class="btn btn-pill btn-sm text-xs font-medium"
+              class="btn btn-pill btn-sm inline-flex items-center gap-1.5 text-xs font-medium"
+              :disabled="creatingCloudTrip"
+              :aria-busy="creatingCloudTrip"
               @click="handleShareReadonly"
             >
-              分享與共編
+              <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
+              {{ creatingCloudTrip ? "準備中…" : "分享與共編" }}
             </button>
 
             <div class="relative">
@@ -3226,10 +3257,12 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             type="button"
             :disabled="!publishConsent || publishing"
-            class="btn btn-brand btn-pill btn-sm text-xs font-medium disabled:opacity-40"
+            class="btn btn-brand btn-pill btn-sm inline-flex items-center gap-1.5 text-xs font-medium disabled:opacity-60"
+            :aria-busy="publishing"
             @click="handlePublishPublic"
           >
-            {{ publishing ? '刊登中...' : '確認公開刊登' }}
+            <LoadingSpinner v-if="publishing" size="sm" label="" />
+            {{ publishing ? "刊登中…" : "確認公開刊登" }}
           </button>
         </div>
       </div>
@@ -5016,13 +5049,27 @@ function handleSelectHandDrawnStop(index: number) {
                   <template v-if="delayedStops[idx] && delayedStops[idx + 1] && currentDayPlaces[idx + 1]">
                     <strong class="whitespace-nowrap text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
                     <span class="text-[#8FA4B3]">→</span>
-                    <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeShort }}</span>
+                    <SegmentModePicker
+                      v-if="!isReadonly"
+                      :label="getSegmentBetween(idx)?.modeShort || ''"
+                      :override-mode="getSegmentBetween(idx)?.overrideMode"
+                      :effective-mode="getSegmentBetween(idx)?.displayMode || 'transit'"
+                      @select="setSegmentMode(idx, $event)"
+                    />
+                    <span v-else class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeShort }}</span>
                     <span class="text-[#8FA4B3]">→</span>
                     <strong class="whitespace-nowrap text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }} 抵達</strong>
                     <span class="whitespace-nowrap text-[#7B91A1]">· {{ getSegmentBetween(idx)?.liveProvider ? "路程（實測）" : "路程（估算）" }} {{ getSegmentBetween(idx)?.distanceKm }} km</span>
                   </template>
                   <template v-else>
-                    <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">
+                    <SegmentModePicker
+                      v-if="!isReadonly"
+                      :label="`${getSegmentBetween(idx)?.modeShort || ''} · 移動`"
+                      :override-mode="getSegmentBetween(idx)?.overrideMode"
+                      :effective-mode="getSegmentBetween(idx)?.displayMode || 'transit'"
+                      @select="setSegmentMode(idx, $event)"
+                    />
+                    <span v-else class="whitespace-nowrap text-[#4A6B5D] font-semibold">
                       {{ getSegmentBetween(idx)?.modeShort }} · 移動
                     </span>
                     <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
@@ -5171,7 +5218,7 @@ function handleSelectHandDrawnStop(index: number) {
                     aria-label="此段交通方式"
                     :value="getSegmentOverride(idx).mode || ''"
                     class="rounded border border-[#D7E1E8] bg-white px-1.5 py-0.5 text-[11px] text-[#1E3240]"
-                    @change="updateSegmentOverride(idx, { mode: (($event.target as HTMLSelectElement).value || undefined) as any })"
+                    @change="setSegmentMode(idx, (($event.target as HTMLSelectElement).value || undefined) as any)"
                   >
                     <option value="">跟隨全天</option>
                     <option value="transit">地鐵 / 大眾運輸</option>
@@ -5736,7 +5783,9 @@ function handleSelectHandDrawnStop(index: number) {
             </span>
           </div>
 
-          <div v-if="creatingCloudTrip" class="py-3 text-[#7B91A1]">正在準備雲端同步連結...</div>
+          <div v-if="creatingCloudTrip" class="py-3">
+            <LoadingSpinner size="md" label="正在準備雲端同步連結…" />
+          </div>
           <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div class="rounded-xl bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2">
               <p class="font-semibold text-[#1E3240]">① 給旅伴看（唯讀出門手冊・自動同步最新版）</p>
