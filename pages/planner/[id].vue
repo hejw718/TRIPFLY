@@ -711,6 +711,143 @@ function updateStopNote(index: number, value: string) {
   }
 }
 
+// 行程合理性即時健檢：有不合理處直接在時間軸上方醒目飆出警告（沒有問題時完全隱藏）
+interface SanityAlert {
+  id: string;
+  level: "error" | "warn";
+  title: string;
+  detail: string;
+  stopIdx?: number;
+}
+
+const daySanityAlerts = computed<SanityAlert[]>(() => {
+  const alerts: SanityAlert[] = [];
+  const places = currentDayPlaces.value;
+  const stops = delayedStops.value;
+  if (places.length === 0 || stops.length === 0) return alerts;
+
+  const isLastDay =
+    (currentDay.value?.dayNumber || 1) === state.value.days.length;
+  const lastStop = stops[stops.length - 1];
+  const lastPlace = places[places.length - 1];
+
+  // 1. 趕不上回程班機或報到時間不足
+  if (isLastDay && state.value.flight?.departureTime) {
+    const [dh, dm] = state.value.flight.departureTime.split(":").map(Number);
+    if (!Number.isNaN(dh) && !Number.isNaN(dm)) {
+      const depMin = dh * 60 + dm;
+      const arriveAirportMin = isAirportPlace(lastPlace)
+        ? lastStop.actualStartMin
+        : lastStop.actualEndMin;
+      const bufferMin = depMin - arriveAirportMin;
+      if (bufferMin <= 0) {
+        alerts.push({
+          id: "flight-missed",
+          level: "error",
+          title: "趕不上回程班機！",
+          detail: `行程排到 ${minutesToHhmm(arriveAirportMin)}，已經超過或撞上 ${state.value.flight.departureTime} 起飛時間，請立刻刪減站點或縮短停留。`,
+          stopIdx: stops.length - 1,
+        });
+      } else if (bufferMin < 120) {
+        alerts.push({
+          id: "flight-tight",
+          level: "error",
+          title: `機場報到緩衝不足（僅剩 ${bufferMin} 分鐘）`,
+          detail: `預計 ${minutesToHhmm(arriveAirportMin)} 才結束／抵達機場，距離 ${state.value.flight.departureTime} 起飛不到 2 小時，國際線有極高趕機風險。`,
+          stopIdx: stops.length - 1,
+        });
+      }
+    }
+  }
+
+  // 2. 行程排到深夜（23:30 後）或跨午夜
+  if (lastStop.actualEndMin >= 23 * 60 + 30) {
+    const overMidnight = lastStop.actualEndMin >= 24 * 60;
+    alerts.push({
+      id: "too-late",
+      level: "error",
+      title: overMidnight ? "行程已爆到隔天凌晨！" : "行程排到深夜（超過 23:30）",
+      detail: `最後一站「${getStopDisplayName(lastPlace, places.length - 1)}」結束時間為 ${minutesToHhmm(lastStop.actualEndMin)}，建議減少 1–2 站或提早出發。`,
+      stopIdx: stops.length - 1,
+    });
+  }
+
+  // 3. 營業時間衝突或當日公休（彙總直接點名）
+  const hoursConflictNames: string[] = [];
+  let firstConflictIdx: number | undefined;
+  places.forEach((p, idx) => {
+    const conflict = getOpenHoursConflict(p, idx) || getClosedDayWarning(p);
+    if (conflict) {
+      hoursConflictNames.push(getStopDisplayName(p, idx));
+      if (firstConflictIdx === undefined) firstConflictIdx = idx;
+    }
+  });
+  if (hoursConflictNames.length > 0) {
+    alerts.push({
+      id: "open-hours",
+      level: "warn",
+      title: `有 ${hoursConflictNames.length} 站時間與營業時間／公休衝突`,
+      detail: `「${hoursConflictNames.slice(0, 3).join("、")}${hoursConflictNames.length > 3 ? "…" : ""}」排到的時段可能尚未開門、已打烊或公休，請調整順序。`,
+      stopIdx: firstConflictIdx,
+    });
+  }
+
+  // 4. 單日景點塞太滿（扣掉機場／飯店超過 7 站，或總停留超過 12 小時）
+  const sightCount = places.filter(
+    (p) => !isAirportPlace(p) && !isHotelNode(p),
+  ).length;
+  if (sightCount >= 8 || Number(dayTimeSummary.value.stayHours) >= 12) {
+    alerts.push({
+      id: "overpacked",
+      level: "warn",
+      title: `本日行程塞太滿（${sightCount} 站・停留 ${dayTimeSummary.value.stayHours} 小時）`,
+      detail: "單日超過 7 個行程或總停留超過 12 小時，實走時排隊與找路很容易一路延誤，建議拆成兩天。",
+    });
+  }
+
+  // 5. 拉車太久或明顯繞路
+  if (places.length >= 2 && (dayTimeSummary.value.travelMinutes >= 180 || efficiency.value.score < 65)) {
+    alerts.push({
+      id: "detour",
+      level: "warn",
+      title: `本日拉車過久或明顯繞路（移動 ${dayTimeSummary.value.travelMinutes} 分・順路 ${efficiency.value.score} 分）`,
+      detail: "建議點下方「一鍵順路重排」或把遠距離景點移到不同天。",
+    });
+  }
+
+  // 6. 有未定位的手動站點（座標與前一站重疊 0 km）
+  let unlocatedCount = 0;
+  let firstUnlocatedIdx: number | undefined;
+  for (let i = 0; i < places.length - 1; i++) {
+    const seg = getSegmentBetween(i);
+    if (seg && seg.distanceKm === 0 && seg.minutes === 0 && places[i].id !== places[i + 1].id) {
+      unlocatedCount += 1;
+      if (firstUnlocatedIdx === undefined) firstUnlocatedIdx = i + 1;
+    }
+  }
+  if (unlocatedCount > 0) {
+    alerts.push({
+      id: "unlocated",
+      level: "warn",
+      title: `有 ${unlocatedCount} 段站點尚未取得真實座標`,
+      detail: "手動自訂地點目前暫套前一站座標，導致移動時間顯示 0 分鐘；建議重新貼該地點的 Google Maps 分享連結以取得精準路線。",
+      stopIdx: firstUnlocatedIdx,
+    });
+  }
+
+  return alerts;
+});
+
+function jumpToAlertStop(idx?: number) {
+  if (typeof idx !== "number") return;
+  expandedStopIdx.value = idx;
+  highlightedStopIndex.value = idx;
+  if (import.meta.client) {
+    const el = document.getElementById(`planner-stop-${idx}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
 const efficiency = computed(() =>
   evaluateDayEfficiency(currentDayPlaces.value),
 );
@@ -3123,6 +3260,45 @@ function handleSelectHandDrawnStop(index: number) {
                 ×
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- 行程合理性自動健檢警示區（有不合理處立刻飆出，沒問題時完全隱藏） -->
+        <div
+          v-if="daySanityAlerts.length > 0"
+          class="space-y-2"
+          role="alert"
+          aria-live="polite"
+        >
+          <div
+            v-for="alert in daySanityAlerts"
+            :key="alert.id"
+            class="rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3"
+            :class="
+              alert.level === 'error'
+                ? 'bg-[#FEF2F2] border-[#DC2626]/50 border-l-4 border-l-[#DC2626] text-[#991B1B]'
+                : 'bg-[#FFF7ED] border-[#EA580C]/45 border-l-4 border-l-[#EA580C] text-[#9A3412]'
+            "
+          >
+            <div class="space-y-0.5 min-w-0">
+              <p class="font-bold">
+                {{ alert.level === "error" ? "🚨" : "⚠️" }} {{ alert.title }}
+              </p>
+              <p class="leading-relaxed opacity-90">{{ alert.detail }}</p>
+            </div>
+            <button
+              v-if="typeof alert.stopIdx === 'number'"
+              type="button"
+              class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium bg-white/80 hover:bg-white transition-colors"
+              :class="
+                alert.level === 'error'
+                  ? 'border-[#DC2626]/40 text-[#991B1B]'
+                  : 'border-[#EA580C]/40 text-[#9A3412]'
+              "
+              @click="jumpToAlertStop(alert.stopIdx)"
+            >
+              定位該站 →
+            </button>
           </div>
         </div>
 
