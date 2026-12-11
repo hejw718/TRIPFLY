@@ -17,6 +17,7 @@ import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
 import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
+import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { cleanOpenHours, formatOpenHoursLabel } from "~/utils/openHours";
@@ -5570,24 +5571,9 @@ function handleSelectHandDrawnStop(index: number) {
               v-if="getSegmentBetween(idx)"
               class="flex items-stretch"
             >
-              <div
-                class="relative w-9 sm:w-10 shrink-0"
-                aria-hidden="true"
-              >
-                <span
-                  class="absolute left-1/2 top-0 bottom-0 -translate-x-1/2"
-                  :class="
-                    getSegmentPass(idx)
-                      ? 'w-0.5 bg-[#4A6B5D]'
-                      : 'w-px bg-[#C9D6DF]'
-                  "
-                />
-                <span
-                  class="absolute left-1/2 top-[22px] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#4A6B5D]/35 bg-white text-[#4A6B5D]"
-                >
-                  <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
-                </span>
-              </div>
+              <TimelineConnector :strong="!!getSegmentPass(idx)">
+                <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
+              </TimelineConnector>
               <div class="min-w-0 flex-1">
                 <!-- 主線：一行看完——方式 · 分鐘 · 空檔（有才寫）· 路程 · 車資（有才寫） -->
                 <div class="flex flex-wrap items-center gap-x-1.5">

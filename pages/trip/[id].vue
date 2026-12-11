@@ -7,6 +7,7 @@ import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
+import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { formatOpenHoursLabel } from "~/utils/openHours";
@@ -1020,16 +1021,9 @@ onBeforeUnmount(() => {
             v-if="idx < currentDayPlaces.length - 1 && delayedStops[idx] && delayedStops[idx + 1]"
             class="flex items-stretch"
           >
-            <div class="relative w-9 sm:w-10 shrink-0" aria-hidden="true">
-              <span
-                class="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-[#C9D6DF]"
-              />
-              <span
-                class="absolute left-1/2 top-[22px] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#4A6B5D]/35 bg-white text-[#4A6B5D]"
-              >
-                <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
-              </span>
-            </div>
+            <TimelineConnector>
+              <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
+            </TimelineConnector>
             <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-[12.5px] leading-relaxed text-[#5D7485]">
               <span class="whitespace-nowrap font-sans text-[13px] font-semibold text-[#385347]">{{ getSegmentBetween(idx)?.modeLabel }}</span>
               <span class="whitespace-nowrap">· {{ getSegmentBetween(idx)?.minutes }} 分鐘{{ getSegmentAccountingText(idx) }}</span>

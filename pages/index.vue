@@ -10,6 +10,7 @@ import {
   type ItineraryFilters as ItineraryFilterState
 } from '~/utils/itineraryFilters'
 import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
+import RouteLineAnimation from '~/components/visual/RouteLineAnimation.vue'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { CITY_GUIDES } from '~/data/guides'
 import { PLACES, getPlaceById, getPlacesByCity } from '~/data/places'
@@ -439,8 +440,11 @@ const showAdvancedOptions = ref(false)
           </p>
         </div>
 
+        <!-- 路線線條動畫：自己畫一遍順路動線 -->
+        <RouteLineAnimation class="mx-auto mt-5 max-w-xl px-2" />
+
         <!-- 核心互動：像頂級旅遊產品一樣的「單行橫向規劃列」 -->
-        <div class="mt-9 max-w-4xl mx-auto">
+        <div class="mt-4 max-w-4xl mx-auto">
           <div class="rounded-2xl sm:rounded-full bg-white border border-[#C9D6DF] p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]">
             <div class="grid grid-cols-1 sm:grid-cols-12 items-center divide-y sm:divide-y-0 sm:divide-x divide-[#E6EEF3]">
               <!-- 欄位 1：目的地 -->
