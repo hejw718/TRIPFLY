@@ -3263,43 +3263,52 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
         </div>
 
-        <!-- 行程合理性自動健檢警示區（有不合理處立刻飆出，沒問題時完全隱藏） -->
+        <!-- 行程合理性檢查（克制白底細線卡片＋小色點，無 Emoji／無高飽和警示橫幅） -->
         <div
           v-if="daySanityAlerts.length > 0"
-          class="space-y-2"
+          class="paper-panel px-4 py-3 text-xs space-y-2"
           role="alert"
           aria-live="polite"
         >
-          <div
-            v-for="alert in daySanityAlerts"
-            :key="alert.id"
-            class="rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3"
-            :class="
-              alert.level === 'error'
-                ? 'bg-[#FEF2F2] border-[#DC2626]/50 border-l-4 border-l-[#DC2626] text-[#991B1B]'
-                : 'bg-[#FFF7ED] border-[#EA580C]/45 border-l-4 border-l-[#EA580C] text-[#9A3412]'
-            "
-          >
-            <div class="space-y-0.5 min-w-0">
-              <p class="font-bold">
-                {{ alert.level === "error" ? "🚨" : "⚠️" }} {{ alert.title }}
-              </p>
-              <p class="leading-relaxed opacity-90">{{ alert.detail }}</p>
-            </div>
-            <button
-              v-if="typeof alert.stopIdx === 'number'"
-              type="button"
-              class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium bg-white/80 hover:bg-white transition-colors"
-              :class="
-                alert.level === 'error'
-                  ? 'border-[#DC2626]/40 text-[#991B1B]'
-                  : 'border-[#EA580C]/40 text-[#9A3412]'
-              "
-              @click="jumpToAlertStop(alert.stopIdx)"
-            >
-              定位該站 →
-            </button>
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EDF2F6]">
+            <span class="text-[11px] font-semibold text-[#1E3240]">
+              行程檢查 · {{ daySanityAlerts.length }} 項待確認
+            </span>
           </div>
+          <ul class="divide-y divide-[#F0F4F7]">
+            <li
+              v-for="alert in daySanityAlerts"
+              :key="alert.id"
+              class="py-2 first:pt-0.5 last:pb-0 flex items-start justify-between gap-3"
+            >
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span
+                  class="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0"
+                  :class="alert.level === 'error' ? 'bg-[#B84A27]' : 'bg-[#B45309]'"
+                  aria-hidden="true"
+                />
+                <div class="min-w-0 space-y-0.5">
+                  <p
+                    class="font-medium"
+                    :class="alert.level === 'error' ? 'text-[#9A3E20]' : 'text-[#1E3240]'"
+                  >
+                    {{ alert.title }}
+                  </p>
+                  <p class="text-[11px] text-[#5D7485] leading-relaxed">
+                    {{ alert.detail }}
+                  </p>
+                </div>
+              </div>
+              <button
+                v-if="typeof alert.stopIdx === 'number'"
+                type="button"
+                class="shrink-0 text-[11px] text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4 pt-0.5"
+                @click="jumpToAlertStop(alert.stopIdx)"
+              >
+                查看
+              </button>
+            </li>
+          </ul>
         </div>
 
         <!-- 順路指標摘要列 -->
