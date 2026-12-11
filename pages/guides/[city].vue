@@ -491,14 +491,19 @@ onBeforeUnmount(() => {
           id="coupons"
           class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32"
         >
-          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">購物優惠券</h2>
+          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">購物優惠券與退稅</h2>
           <div class="space-y-3">
             <div
               v-for="coupon in cityCoupons"
               :key="coupon.id"
               class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-2 text-xs"
             >
-              <h3 class="text-sm font-semibold text-[#1E3240]">{{ coupon.store }}</h3>
+              <h3 class="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#1E3240]">
+                {{ coupon.store }}
+                <span class="rounded-full bg-[#E6EEF3] px-2 py-0.5 text-[11px] font-medium text-[#3C5464]">
+                  {{ coupon.label || '優惠券' }}
+                </span>
+              </h3>
               <p class="text-sm text-[#3C5464] leading-relaxed">{{ coupon.benefit }}</p>
               <p class="text-[#5D7485] leading-relaxed"><strong>怎麼用：</strong>{{ coupon.howToUse }}</p>
               <p v-if="coupon.note" class="text-[#5D7485] leading-relaxed">{{ coupon.note }}</p>
@@ -507,7 +512,7 @@ onBeforeUnmount(() => {
                   <template v-if="coupon.expiresAt">
                     有效期限至 {{ coupon.expiresAt.replaceAll('-', '/') }}
                   </template>
-                  <template v-else>有效期限以官方頁面為準</template>
+                  <template v-else>長期制度，以官方頁面為準</template>
                 </span>
                 <a
                   :href="coupon.url"
@@ -515,7 +520,7 @@ onBeforeUnmount(() => {
                   rel="noopener noreferrer"
                   class="btn btn-brand btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
                 >
-                  看優惠券 ↗
+                  {{ coupon.ctaText || '看優惠券 ↗' }}
                 </a>
               </div>
             </div>

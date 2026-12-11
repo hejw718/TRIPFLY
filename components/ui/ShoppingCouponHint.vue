@@ -17,7 +17,7 @@ const coupon = computed(() => matchCouponForStop(props.name))
       rel="noopener noreferrer"
       class="font-medium text-[#4A6B5D] underline decoration-[#4A6B5D]/40 underline-offset-2 hover:text-[#385347]"
     >
-      這家有觀光客優惠券 →
+      {{ coupon.hintText || '這家有觀光客優惠券 →' }}
     </a>
   </p>
 </template>

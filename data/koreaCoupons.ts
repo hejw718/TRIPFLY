@@ -4,8 +4,9 @@
 //   （Tourist Membership Card 效期 2026-01-02 至 2026-12-31；樂天超市最高折 ₩10,000，
 //   媒體報導為 7%）。找到官方頁後請換掉 url。
 // - 新世界：VISITKOREA 官方活動頁（GLOBAL SHOPPING FESTA 優惠券冊），至 2026-12-31。
-// - Olive Young：官方活動頁未寫到期日與門檻／上限，expiresAt 用 null，畫面顯示「以官方頁面為準」；
-//   退稅門檻（單張收據 ₩15,000、即時退稅）經多個來源查證。
+// - Olive Young：只寫韓國實體店即時退稅（官方明洞店 FAQ：護照正本、單筆 ₩15,000 以上、
+//   參加店家結帳時直接退，退稅率約 5–8%）。Olive Young Global 是全球線上商城，
+//   其社群追蹤折扣不列入韓國當地優惠。退稅是長期制度、無到期日，expiresAt 用 null。
 export interface KoreaCoupon {
   id: string
   store: string
@@ -13,7 +14,13 @@ export interface KoreaCoupon {
   benefit: string
   howToUse: string
   note?: string
-  /** YYYY-MM-DD；null = 官方未寫到期日 */
+  /** 卡片小標籤；預設「優惠券」，退稅類寫「即時退稅」 */
+  label?: string
+  /** 站點提示文字；預設「這家有觀光客優惠券 →」 */
+  hintText?: string
+  /** 指南卡按鈕文字；預設「看優惠券 ↗」 */
+  ctaText?: string
+  /** YYYY-MM-DD；null = 官方未寫到期日／長期制度 */
   expiresAt: string | null
   url: string
   cities: string[]
@@ -55,15 +62,19 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     cities: ['busan', 'seoul']
   },
   {
-    id: 'olive-young-global-follow',
+    id: 'olive-young-instant-tax-refund',
     store: 'Olive Young',
     keywords: ['olive young', 'oliveyoung', '올리브영'],
+    label: '即時退稅',
+    hintText: '這家可即時退稅，記得帶護照 →',
+    ctaText: '看退稅說明 ↗',
     benefit:
-      '追蹤 Olive Young Global 社群帳號，出示追蹤畫面給店員，享 5% 折扣（限參加的分店，每人一次，不能和其他優惠一起用）。',
-    howToUse: '結帳前把追蹤畫面給店員看就可以。',
-    note: '退稅：帶護照，單張收據買滿 ₩15,000，參加的店家可以即時退稅。',
+      '不是折扣券，是退稅：參加即時退稅的店家，結帳時直接把稅退掉，退稅率約 5–8%。',
+    howToUse:
+      '帶護照正本，單筆買滿 ₩15,000，結帳前先把護照給店員。不是每家分店都有即時退稅，結帳前先問店員。',
+    note: '沒帶護照正本的話，拿退稅單到機場退稅櫃台退。衛生用品、購物袋、果乾類不能退稅。',
     expiresAt: null,
-    url: 'https://global.oliveyoung.com/event/detail?eventNo=EV250400330',
+    url: 'https://myeongdongtown.oliveyoung.com/',
     cities: ['busan', 'seoul']
   }
 ]
