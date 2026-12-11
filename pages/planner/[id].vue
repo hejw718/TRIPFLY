@@ -582,7 +582,7 @@ const currentDay = computed(
   () => state.value.days[activeDayIndex.value] || state.value.days[0],
 );
 
-// 同時支援查詢內建地點庫、使用者自訂景點與本趟多間下榻飯店
+// 同時支援查詢內建地點庫、使用者自訂景點與本趟多間下榻飯店（自訂覆寫優先，支援原地補定位）
 function resolvePlaceById(id: string): Place | undefined {
   if (state.value.hotel && state.value.hotel.id === id) {
     return state.value.hotel;
@@ -590,7 +590,7 @@ function resolvePlaceById(id: string): Place | undefined {
   const matchedStay = state.value.hotels?.find((h) => h.place.id === id);
   if (matchedStay) return matchedStay.place;
   return (
-    getPlaceById(id) || state.value.customPlaces?.find((p) => p.id === id)
+    state.value.customPlaces?.find((p) => p.id === id) || getPlaceById(id)
   );
 }
 
@@ -699,6 +699,80 @@ function getStopNote(index: number): string {
   return currentDay.value?.stopNotes?.[index]?.trim() || "";
 }
 
+const GOOGLE_MAPS_URL_RE =
+  /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.|maps\.)?google\.[a-z.]+\/maps)[^\s]*/i;
+
+function extractGoogleMapsUrlFromText(text: string): string | null {
+  const match = text.match(GOOGLE_MAPS_URL_RE);
+  return match ? match[0].replace(/[),.。，]+$/, "") : null;
+}
+
+const relocatingStopIdx = ref<number | null>(null);
+const stopNoteRelocateTimers = new Map<number, ReturnType<typeof setTimeout>>();
+const lastRelocatedUrlByStop = new Map<string, string>();
+
+// 原地補定位：從地點備註或貼上的 Google Maps 分享連結解析真實經緯度並更新該站座標
+async function relocateStopFromGoogleMaps(index: number, rawText: string) {
+  if (isReadonly.value || !currentDay.value) return;
+  const url = extractGoogleMapsUrlFromText(rawText);
+  const place = currentDayPlaces.value[index];
+  if (!url || !place) return;
+
+  relocatingStopIdx.value = index;
+  try {
+    const res = await $fetch<{
+      found: boolean;
+      name?: string;
+      displayName?: string;
+      lat?: number;
+      lng?: number;
+      summary?: string;
+      category?: Place["category"];
+    }>("/api/geocode", {
+      query: {
+        q: url,
+        city: state.value.cityId,
+        customCity: state.value.customDestination?.trim() || "",
+        limit: 1,
+      },
+    });
+
+    if (res?.found && typeof res.lat === "number" && typeof res.lng === "number") {
+      if (!state.value.customPlaces) {
+        state.value.customPlaces = [];
+      }
+      const existingIdx = state.value.customPlaces.findIndex((p) => p.id === place.id);
+      const updatedPlace: Place = {
+        ...place,
+        lat: res.lat,
+        lng: res.lng,
+        summary:
+          place.summary.includes("座標暫設") || place.summary.includes("尚未定位")
+            ? res.summary || `已依 Google Maps 連結對齊座標（${res.displayName || place.name}）`
+            : place.summary,
+      };
+      if (existingIdx >= 0) {
+        state.value.customPlaces.splice(existingIdx, 1, updatedPlace);
+      } else {
+        state.value.customPlaces.push(updatedPlace);
+      }
+      lastRelocatedUrlByStop.set(`${currentDay.value.dayNumber}:${index}:${place.id}`, url);
+      showActionToast(
+        `已定位「${getStopDisplayName(place, index)}」，移動時間與地圖已重算`,
+        false,
+      );
+    } else {
+      showActionToast("此連結暫無法解析座標，請確認為 Google Maps 地點連結", false);
+    }
+  } catch {
+    showActionToast("定位連線逾時，請稍後再試一次", false);
+  } finally {
+    if (relocatingStopIdx.value === index) {
+      relocatingStopIdx.value = null;
+    }
+  }
+}
+
 function updateStopNote(index: number, value: string) {
   if (isReadonly.value || !currentDay.value) return;
   if (!currentDay.value.stopNotes) {
@@ -708,6 +782,21 @@ function updateStopNote(index: number, value: string) {
     delete currentDay.value.stopNotes[index];
   } else {
     currentDay.value.stopNotes[index] = value;
+  }
+
+  // 若使用者在備註貼入 Google Maps 連結，防抖 350ms 後自動原地解析真實座標
+  const detectedUrl = extractGoogleMapsUrlFromText(value);
+  const place = currentDayPlaces.value[index];
+  const prevTimer = stopNoteRelocateTimers.get(index);
+  if (prevTimer) clearTimeout(prevTimer);
+  if (detectedUrl && place) {
+    const cacheKey = `${currentDay.value.dayNumber}:${index}:${place.id}`;
+    if (lastRelocatedUrlByStop.get(cacheKey) !== detectedUrl) {
+      const timer = setTimeout(() => {
+        void relocateStopFromGoogleMaps(index, detectedUrl);
+      }, 350);
+      stopNoteRelocateTimers.set(index, timer);
+    }
   }
 }
 
@@ -3779,13 +3868,22 @@ function handleSelectHandDrawnStop(index: number) {
                       </a>
                     </div>
 
-                    <!-- 地點備註（地址、出口、午休、退稅提醒；有填時即使收合也顯示） -->
-                    <p
+                    <!-- 地點備註（地址、出口、午休、退稅提醒；有填時即使收合也顯示；若含 Google Maps 連結可一鍵套用定位） -->
+                    <div
                       v-if="getStopNote(idx)"
-                      class="mt-1.5 text-xs text-[#385347] bg-[#E3ECE6]/55 border-l-2 border-[#4A6B5D] px-2.5 py-1 leading-relaxed"
+                      class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#385347] bg-[#E3ECE6]/55 border-l-2 border-[#4A6B5D] px-2.5 py-1 leading-relaxed"
                     >
-                      {{ getStopNote(idx) }}
-                    </p>
+                      <span class="min-w-0 break-all">{{ getStopNote(idx) }}</span>
+                      <button
+                        v-if="!isReadonly && extractGoogleMapsUrlFromText(getStopNote(idx))"
+                        type="button"
+                        :disabled="relocatingStopIdx === idx"
+                        class="shrink-0 text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4 disabled:opacity-50"
+                        @click="relocateStopFromGoogleMaps(idx, getStopNote(idx))"
+                      >
+                        {{ relocatingStopIdx === idx ? "定位中…" : "依此連結補定位" }}
+                      </button>
+                    </div>
 
                     <!-- 營業時間衝突提醒（尚未開門或已打烊，即使收合也顯示） -->
                     <div
@@ -3833,13 +3931,13 @@ function handleSelectHandDrawnStop(index: number) {
                         </div>
                         <div>
                           <label class="block text-[10px] text-[#7B91A1] mb-1">
-                            地點備註（地址、地鐵出口、午休、退稅）
+                            地點備註（地址、出口、午休，或貼 Google Maps 連結自動定位）
                           </label>
                           <input
-            aria-label="地點備註（地址、地鐵出口、午休、退稅）"
+            aria-label="地點備註（地址、出口、午休，或貼 Google Maps 連結自動定位）"
                             :value="currentDay?.stopNotes?.[idx] ?? ''"
                             type="text"
-                            placeholder="例如 7號出口步行3分・15:00-17:00午休・可退稅"
+                            placeholder="例如 7號出口步行3分，或直接貼 maps.app.goo.gl 連結補定位"
                             class="input input-sm w-full text-xs"
                             @input="updateStopNote(idx, ($event.target as HTMLInputElement).value)"
                           />
@@ -4110,6 +4208,18 @@ function handleSelectHandDrawnStop(index: number) {
                   }}
                   min
                 </span>
+                <button
+                  v-if="
+                    !isReadonly &&
+                    getSegmentBetween(idx)?.distanceKm === 0 &&
+                    getSegmentBetween(idx)?.minutes === 0
+                  "
+                  type="button"
+                  class="text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
+                  @click="jumpToAlertStop(idx + 1)"
+                >
+                  去補連結
+                </button>
                 <span class="text-[#8FA4B3]">·</span>
                 <span class="font-mono-num text-[#7B91A1]">
                   直線 {{ getSegmentBetween(idx)?.distanceKm }} km

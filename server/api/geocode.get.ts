@@ -152,6 +152,49 @@ function extractGoogleMapsUrl(raw: string): { url: string; prefixText: string } 
   }
 }
 
+// 標準 Open Location Code (Google Plus Code) 離線解碼器（例如 8Q7F5344+8M8 → 精準經緯度）
+const OLC_ALPHABET = '23456789CFGHJMPQRVWX'
+function decodePlusCode(rawCode: string): { lat: number; lng: number } | null {
+  const cleaned = rawCode.trim().toUpperCase().replace(/\+/g, '')
+  if (cleaned.length < 8 || cleaned.length > 15) return null
+  for (const ch of cleaned) {
+    if (!OLC_ALPHABET.includes(ch)) return null
+  }
+  const pairLen = Math.min(10, cleaned.length - (cleaned.length % 2))
+  let lat = 0
+  let lng = 0
+  let latRes = 20
+  let lngRes = 20
+  for (let i = 0; i < pairLen; i += 2) {
+    const latDigit = OLC_ALPHABET.indexOf(cleaned[i])
+    const lngDigit = OLC_ALPHABET.indexOf(cleaned[i + 1])
+    if (latDigit < 0 || lngDigit < 0) return null
+    lat += latDigit * latRes
+    lng += lngDigit * lngRes
+    if (i + 2 < pairLen) {
+      latRes /= 20
+      lngRes /= 20
+    }
+  }
+  let latHeight = latRes
+  let lngWidth = lngRes
+  // 處理 10 碼後的 4x5 精細格點
+  for (let i = 10; i < cleaned.length; i++) {
+    const digit = OLC_ALPHABET.indexOf(cleaned[i])
+    if (digit < 0) return null
+    const row = Math.floor(digit / 4)
+    const col = digit % 4
+    latHeight /= 5
+    lngWidth /= 4
+    lat += row * latHeight
+    lng += col * lngWidth
+  }
+  const centerLat = lat + latHeight / 2 - 90
+  const centerLng = lng + lngWidth / 2 - 180
+  if (centerLat < -90 || centerLat > 90 || centerLng < -180 || centerLng > 180) return null
+  return { lat: centerLat, lng: centerLng }
+}
+
 function parseCoordsAndNameFromGoogleUrl(urlStr: string): {
   lat: number | null
   lng: number | null
@@ -177,7 +220,24 @@ function parseCoordsAndNameFromGoogleUrl(urlStr: string): {
     }
   }
 
-  // 3. 次選 ?q=LAT,LNG 或 ?ll=LAT,LNG
+  // 3. 新版 Google Maps App 短網址展開常夾帶 !20s<PlusCode>（例如 !20s8Q7F5344%2B8M8）
+  if (lat === null || lng === null) {
+    const plusMatch = urlStr.match(/!20s([23456789CFGHJMPQRVWX]+(?:%2B|\+)[23456789CFGHJMPQRVWX]*)/i)
+    if (plusMatch?.[1]) {
+      try {
+        const decodedCode = decodeURIComponent(plusMatch[1])
+        const coords = decodePlusCode(decodedCode)
+        if (coords) {
+          lat = coords.lat
+          lng = coords.lng
+        }
+      } catch {
+        // 忽略解碼失敗
+      }
+    }
+  }
+
+  // 4. 次選 ?q=LAT,LNG 或 ?ll=LAT,LNG
   if (lat === null || lng === null) {
     try {
       const u = new URL(urlStr)
@@ -194,7 +254,7 @@ function parseCoordsAndNameFromGoogleUrl(urlStr: string): {
     }
   }
 
-  // 4. 從 /maps/place/名稱/ 抽出店名
+  // 5. 從 /maps/place/名稱/ 抽出店名
   const placePathMatch = urlStr.match(/\/maps\/place\/([^/]+)/i)
   if (placePathMatch && placePathMatch[1]) {
     try {
@@ -212,6 +272,7 @@ function parseCoordsAndNameFromGoogleUrl(urlStr: string): {
 
 async function tryResolveGoogleMapsLink(
   raw: string,
+  citySuffix = '',
 ): Promise<GeocodeCandidate | null> {
   const extracted = extractGoogleMapsUrl(raw)
   if (!extracted) return null
@@ -258,12 +319,19 @@ async function tryResolveGoogleMapsLink(
         }
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), 4500)
+        // maps.app.goo.gl / goo.gl 看到瀏覽器 UA 會回傳 200 DurableDeepLinkUi 前端跳轉頁；
+        // 使用一般 HTTP Client UA 才會直接回傳 302 Location（內含真實地點名稱與 Plus Code / 座標）。
+        const isShortLinkHost =
+          parsedHop.hostname.toLowerCase() === 'maps.app.goo.gl' ||
+          parsedHop.hostname.toLowerCase() === 'goo.gl'
         const res = await fetch(currentUrl, {
           method: 'GET',
           redirect: 'manual',
           signal: controller.signal,
           headers: {
-            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'User-Agent': isShortLinkHost
+              ? 'TripFly-LinkResolver/1.0'
+              : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
             'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
           },
         })
@@ -276,6 +344,11 @@ async function tryResolveGoogleMapsLink(
           }
           currentUrl = nextUrl.toString()
           finalUrl = currentUrl
+          // 若轉址後的 URL 本身已含精準座標與地點名稱，就不必再多發一次慢速 HTML 請求
+          const midParsed = parseCoordsAndNameFromGoogleUrl(finalUrl)
+          if (midParsed.lat !== null && midParsed.lng !== null && (extracted.prefixText || midParsed.placeName)) {
+            break
+          }
           continue
         }
         finalResponse = res
@@ -320,32 +393,36 @@ async function tryResolveGoogleMapsLink(
   let stayMinutes = 90
   let openHours = '依現場營業公告'
 
-  // 若有店名但沒座標，用免費 Nominatim 補查座標
+  // 若有店名但沒座標，用免費 Nominatim 補查座標（優先帶城市語境，查不到再查原名）
   if ((lat === null || lng === null) && finalName) {
-    try {
-      const u = new URL('https://nominatim.openstreetmap.org/search')
-      u.searchParams.set('format', 'json')
-      u.searchParams.set('limit', '1')
-      u.searchParams.set('extratags', '1')
-      u.searchParams.set('accept-language', 'zh-TW,zh,en')
-      u.searchParams.set('q', finalName)
-      const items = await $fetch<Array<{ lat: string; lon: string; display_name: string; class?: string; type?: string; extratags?: Record<string, string> }>>(
-        u.toString(),
-        { headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0' } },
-      )
-      if (items?.[0]?.lat && items?.[0]?.lon) {
-        lat = Number(items[0].lat)
-        lng = Number(items[0].lon)
-        displayName = items[0].display_name || displayName
-        const inferred = inferCategoryAndStay(items[0].class, items[0].type)
-        category = inferred.category
-        stayMinutes = inferred.stayMinutes
-        if (items[0].extratags?.opening_hours) {
-          openHours = items[0].extratags.opening_hours
+    const queriesToTry = citySuffix ? [`${finalName} ${citySuffix}`, finalName] : [finalName]
+    for (const qText of queriesToTry) {
+      try {
+        const u = new URL('https://nominatim.openstreetmap.org/search')
+        u.searchParams.set('format', 'json')
+        u.searchParams.set('limit', '1')
+        u.searchParams.set('extratags', '1')
+        u.searchParams.set('accept-language', 'zh-TW,zh,en')
+        u.searchParams.set('q', qText)
+        const items = await $fetch<Array<{ lat: string; lon: string; display_name: string; class?: string; type?: string; extratags?: Record<string, string> }>>(
+          u.toString(),
+          { headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0' } },
+        )
+        if (items?.[0]?.lat && items?.[0]?.lon) {
+          lat = Number(items[0].lat)
+          lng = Number(items[0].lon)
+          displayName = items[0].display_name || displayName
+          const inferred = inferCategoryAndStay(items[0].class, items[0].type)
+          category = inferred.category
+          stayMinutes = inferred.stayMinutes
+          if (items[0].extratags?.opening_hours) {
+            openHours = items[0].extratags.opening_hours
+          }
+          break
         }
+      } catch {
+        // 忽略補查失敗
       }
-    } catch {
-      // 忽略補查失敗
     }
   } else if (lat !== null && lng !== null) {
     // 已有精準座標時，用免費 reverse geocode 補地址與分類
@@ -407,7 +484,7 @@ export default defineEventHandler(async (event) => {
     return { found: false, candidates: [] }
   }
 
-  const cacheKey = `v4__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
+  const cacheKey = `v5__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
   const cached = await readCacheItem(cacheKey)
   if (cached) {
     const first = cached.candidates[0]
@@ -424,7 +501,7 @@ export default defineEventHandler(async (event) => {
   let candidates: GeocodeCandidate[] = []
 
   // 0. 優先辨識 Google Maps 分享連結（短網址 maps.app.goo.gl 或完整網址皆可自動展開對齊）
-  const gmapsResolved = await tryResolveGoogleMapsLink(q)
+  const gmapsResolved = await tryResolveGoogleMapsLink(q, customCity || ctx.suffix)
   if (gmapsResolved) {
     candidates = [gmapsResolved]
   }
