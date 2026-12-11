@@ -13,7 +13,7 @@ export interface GeocodeCandidate {
   website?: string
   mapsUrl?: string
   googlePlaceId?: string
-  source: 'nominatim' | 'google_places' | 'google_maps_link'
+  source: 'nominatim' | 'photon' | 'google_places' | 'google_maps_link'
 }
 
 interface GeocodeCacheRecord {
@@ -119,6 +119,102 @@ function cleanAddressQuery(raw: string): string {
     .replace(/(B?\d+F|\d+階|\d+층|\d+樓)/gi, '') // 去除樓層字眼
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+const COUNTRY_NAME_TRANSLATIONS: Array<[RegExp, string]> = [
+  [/紐西蘭|新西蘭|新西兰/g, ' New Zealand '],
+  [/澳大利亞|澳洲/g, ' Australia '],
+  [/南韓|韓國|韩国/g, ' South Korea '],
+  [/日本/g, ' Japan '],
+  [/台灣|臺灣|台湾/g, ' Taiwan '],
+  [/泰國|泰国/g, ' Thailand '],
+  [/越南/g, ' Vietnam '],
+  [/新加坡/g, ' Singapore '],
+  [/馬來西亞|马来西亚/g, ' Malaysia '],
+  [/菲律賓|菲律宾/g, ' Philippines '],
+  [/印尼/g, ' Indonesia '],
+  [/美國|美国/g, ' United States '],
+  [/加拿大/g, ' Canada '],
+  [/英國|英国/g, ' United Kingdom '],
+  [/法國|法国/g, ' France '],
+  [/德國|德国/g, ' Germany '],
+  [/義大利|意大利/g, ' Italy '],
+  [/西班牙/g, ' Spain '],
+]
+
+function stripDiacritics(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+function normalizeGeocodeQuery(raw: string): string {
+  let value = raw.normalize('NFKC')
+  for (const [pattern, replacement] of COUNTRY_NAME_TRANSLATIONS) {
+    value = value.replace(pattern, replacement)
+  }
+  return cleanAddressQuery(
+    value
+      .replace(/[，。；、]/g, ', ')
+      .replace(/\s*,\s*/g, ', ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[,\s]+|[,\s]+$/g, ''),
+  )
+}
+
+function removePostcode(value: string): string {
+  return value
+    .replace(/\b\d{3,6}\b(?=\s*(?:,|$|New Zealand|Australia|South Korea|Japan|Taiwan|Thailand|Vietnam|Singapore|Malaysia|Philippines|Indonesia|United States|Canada|United Kingdom|France|Germany|Italy|Spain)\b)/gi, '')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*,/g, ',')
+    .replace(/\s+/g, ' ')
+    .replace(/^[,\s]+|[,\s]+$/g, '')
+    .trim()
+}
+
+// 地址常從 Google Maps 複製成「141 Western Road, Ngongotahā, Rotorua 3010紐西蘭」：
+// 中文國名黏住郵遞區號、毛利語變音符號、郵遞區號都可能讓 Nominatim 查不到。
+// 依序產生由精確到寬鬆的查詢變體，任一命中即停。
+export function buildGeocodeQueryVariants(raw: string, context = ''): string[] {
+  const normalized = normalizeGeocodeQuery(raw)
+  const withoutPostcode = removePostcode(normalized)
+  const plain = stripDiacritics(withoutPostcode)
+  const segments = plain.split(',').map((part) => part.trim()).filter(Boolean)
+  const variants: string[] = []
+  const push = (value?: string) => {
+    const cleaned = (value || '').replace(/\s+/g, ' ').replace(/^[,\s]+|[,\s]+$/g, '').trim()
+    if (cleaned && !variants.some((item) => item.toLowerCase() === cleaned.toLowerCase())) {
+      variants.push(cleaned)
+    }
+  }
+
+  push(plain)
+  push(withoutPostcode)
+  push(normalized)
+
+  if (segments.length >= 2) {
+    // 街道＋最後的城市／國家（略過 suburb），例如 141 Western Road, Rotorua New Zealand
+    push(`${segments[0]}, ${segments[segments.length - 1]}`)
+    // 街道＋suburb＋國家，例如 141 Western Road, Ngongotaha, New Zealand
+    const country = segments[segments.length - 1].match(
+      /(New Zealand|Australia|South Korea|Japan|Taiwan|Thailand|Vietnam|Singapore|Malaysia|Philippines|Indonesia|United States|Canada|United Kingdom|France|Germany|Italy|Spain)$/i,
+    )?.[1]
+    if (country) push(`${segments[0]}, ${segments[1]}, ${country}`)
+    // 去掉門牌號的路名＋城市，地址門牌未收錄時至少定位到該路段
+    const streetWithoutNumber = segments[0].replace(/^\d+[A-Za-z]?\s+/, '')
+    if (streetWithoutNumber !== segments[0]) {
+      push(`${streetWithoutNumber}, ${segments[segments.length - 1]}`)
+    }
+  }
+
+  const normalizedContext = normalizeGeocodeQuery(context)
+  if (
+    normalizedContext &&
+    !plain.toLowerCase().includes(normalizedContext.toLowerCase())
+  ) {
+    push(`${plain} ${normalizedContext}`)
+    push(`${stripDiacritics(normalized)} ${stripDiacritics(normalizedContext)}`)
+  }
+
+  return variants.slice(0, 8)
 }
 
 // 允許 Google Maps 各地區官方網域（含 .com.tw / .co.jp / .co.kr 與 maps.app.goo.gl），同時杜絕任意外站 SSRF
@@ -566,6 +662,56 @@ async function tryResolveGoogleMapsLink(
   }
 }
 
+const GENERIC_GEOCODE_TOKENS = new Set([
+  'road', 'rd', 'street', 'st', 'avenue', 'ave', 'drive', 'dr', 'lane', 'ln',
+  'new', 'zealand', 'australia', 'south', 'korea', 'japan', 'taiwan',
+  'thailand', 'vietnam', 'singapore', 'malaysia', 'philippines', 'indonesia',
+  'united', 'states', 'canada', 'kingdom', 'france', 'germany', 'italy', 'spain',
+])
+
+function geocodeTokens(value: string): string[] {
+  return stripDiacritics(normalizeGeocodeQuery(value).toLowerCase())
+    .split(/[^a-z0-9\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]+/)
+    .filter((token) => token.length >= 2 && !GENERIC_GEOCODE_TOKENS.has(token))
+}
+
+// 避免只對到城市就誤判成功（例如不存在的店名只回 Rotorua 市中心），
+// 也讓帶門牌號／建築物的結果排在整條路前面。
+function scoreGeocodeMatch(
+  query: string,
+  context: string,
+  candidateText: string,
+  candidateClass = '',
+  candidateType = '',
+  houseNumber = '',
+): number {
+  const contextTokens = new Set(geocodeTokens(context))
+  const specificTokens = [...new Set(geocodeTokens(query))].filter(
+    (token) => !contextTokens.has(token) && !/^\d+$/.test(token),
+  )
+  const haystack = stripDiacritics(candidateText.toLowerCase())
+  const matched = specificTokens.filter((token) => haystack.includes(token))
+  const queryHouseNumber = normalizeGeocodeQuery(query).match(/^\s*(\d+[A-Za-z]?)\b/)?.[1]
+  const houseMatched = Boolean(
+    queryHouseNumber &&
+      (houseNumber.toLowerCase() === queryHouseNumber.toLowerCase() ||
+        new RegExp(`(^|[^0-9])${queryHouseNumber}([^0-9]|$)`).test(candidateText)),
+  )
+  if (specificTokens.length >= 2 && matched.length < 2 && !houseMatched) return -1
+  if (specificTokens.length === 1 && matched.length < 1 && !houseMatched) return -1
+
+  let score = matched.length * 10
+  if (houseMatched) score += 50
+  const cls = candidateClass.toLowerCase()
+  const type = candidateType.toLowerCase()
+  if (['building', 'amenity', 'tourism', 'leisure', 'shop', 'historic'].includes(cls)) score += 12
+  if (cls === 'highway') score -= 15
+  if (cls === 'place' && ['city', 'town', 'village', 'suburb', 'hamlet'].includes(type) && queryHouseNumber) {
+    score -= 20
+  }
+  return score
+}
+
 // 免 Key 免費多筆地點搜尋建議 API（同步支援 Google Maps 分享連結、地標、餐廳與日韓完整地址）
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -578,7 +724,7 @@ export default defineEventHandler(async (event) => {
     return { found: false, candidates: [] }
   }
 
-  const cacheKey = `v6__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
+  const cacheKey = `v9__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
   const cached = await readCacheItem(cacheKey)
   if (cached) {
     const first = cached.candidates[0]
@@ -629,7 +775,7 @@ export default defineEventHandler(async (event) => {
             'places.id,places.displayName,places.formattedAddress,places.editorialSummary,places.websiteUri,places.regularOpeningHours,places.location'
         },
         body: {
-          textQuery: `${q} ${ctx.suffix}`,
+          textQuery: buildGeocodeQueryVariants(q, customCity || ctx.suffix)[0] || q,
           languageCode: 'zh-TW',
           maxResultCount: limit
         }
@@ -664,8 +810,9 @@ export default defineEventHandler(async (event) => {
       const buildNominatimUrl = (searchQuery: string, bounded: boolean) => {
         const u = new URL('https://nominatim.openstreetmap.org/search')
         u.searchParams.set('format', 'json')
-        u.searchParams.set('limit', String(limit))
+        u.searchParams.set('limit', String(Math.max(limit, 5)))
         u.searchParams.set('extratags', '1')
+        u.searchParams.set('addressdetails', '1')
         u.searchParams.set('accept-language', 'zh-TW,zh,en')
         if (bounded) {
           u.searchParams.set('viewbox', ctx.viewbox)
@@ -683,34 +830,59 @@ export default defineEventHandler(async (event) => {
         lon: string
         display_name: string
         extratags?: Record<string, string>
+        address?: Record<string, string | undefined>
       }
 
-      // 自訂其他國家／城市時不鎖定日韓 viewbox，改以全球搜尋＋城市名稱輔助
-      let results = await $fetch<OsmItem[]>(
-        buildNominatimUrl(customCity ? `${q} ${customCity}` : q, !customCity),
-        {
-          headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
-        }
+      // 自訂其他國家／城市時不鎖定日韓 viewbox，改以全球搜尋＋城市名稱輔助。
+      // 地址依序試完整地址、去郵遞區號、去變音符號、街道＋城市等變體。
+      const queryVariants = buildGeocodeQueryVariants(
+        q,
+        customCity || ctx.suffix.split(' ')[0],
       )
-
-      // 若原字串沒命中，先清掉郵遞區號／樓層（適合完整地址）再重試
-      const cleaned = cleanAddressQuery(q)
-      if ((!results || results.length === 0) && cleaned) {
-        results = await $fetch<OsmItem[]>(buildNominatimUrl(cleaned, false), {
-          headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
-        })
+      const contextForScoring = customCity || ctx.suffix
+      let scoredResults: Array<{ item: OsmItem; score: number }> = []
+      for (const [variantIndex, variant] of queryVariants.entries()) {
+        let results: OsmItem[] = []
+        try {
+          results = await $fetch<OsmItem[]>(
+            buildNominatimUrl(variant, !customCity && variantIndex === 0),
+            {
+              headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
+            }
+          )
+        } catch {
+          results = []
+        }
+        const scored = (results || [])
+          .filter((item) => item.lat && item.lon)
+          .map((item) => ({
+            item,
+            score: scoreGeocodeMatch(
+              q,
+              contextForScoring,
+              `${item.name || ''} ${item.display_name}`,
+              item.class,
+              item.type,
+              item.address?.house_number || '',
+            ),
+          }))
+          .filter((entry) => entry.score >= 0)
+        if (scored.length > 0) {
+          const bestScore = Math.max(...scored.map((entry) => entry.score))
+          const previousBest = scoredResults.length
+            ? Math.max(...scoredResults.map((entry) => entry.score))
+            : -1
+          if (bestScore > previousBest) scoredResults = scored
+          // 門牌號命中或多個關鍵字＋建築物命中就夠準，不再多查
+          if (bestScore >= 40) break
+        }
+        if (variantIndex >= 3 && scoredResults.length > 0) break
       }
 
-      // 若仍未命中，再加上城市關鍵字放寬搜尋
-      if (!results || results.length === 0) {
-        const suffixWord = customCity || ctx.suffix.split(' ')[0]
-        results = await $fetch<OsmItem[]>(
-          buildNominatimUrl(`${cleaned || q} ${suffixWord}`, false),
-          { headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' } }
-        )
-      }
-
-      const validResults = (results || []).filter((r) => r.lat && r.lon)
+      const validResults = scoredResults
+        .sort((a, b) => b.score - a.score)
+        .slice(0, limit)
+        .map((entry) => entry.item)
 
       // 僅對第 1 筆最相關結果額外嘗試抓維基百科簡介，兼顧速度與豐富度
       candidates = await Promise.all(
@@ -749,6 +921,118 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  // Nominatim 查不到時改試 Photon（同為 OpenStreetMap 資料，對地址與變音符號較寬容）。
+  // 門牌地址若 Nominatim 只回整條路（座標是路段中心，可能偏近 1 公里），
+  // 也試 Photon，命中門牌號／建築物才取代。
+  const addressLikeWeak =
+    /^\s*\d+[A-Za-z]?\s+/.test(q) &&
+    candidates.length > 0 &&
+    candidates.every((candidate) => candidate.source === 'nominatim') &&
+    !candidates.some((candidate) =>
+      new RegExp(`(^|[^0-9])${q.trim().match(/^\d+[A-Za-z]?/)?.[0]}([^0-9]|$)`).test(
+        candidate.displayName,
+      ),
+    )
+  if (candidates.length === 0 || addressLikeWeak) {
+    const photonVariants = buildGeocodeQueryVariants(
+      q,
+      customCity || ctx.suffix.split(' ')[0],
+    ).slice(0, 4)
+    for (const variant of photonVariants) {
+      try {
+        const u = new URL('https://photon.komoot.io/api/')
+        u.searchParams.set('q', variant)
+        u.searchParams.set('limit', String(Math.max(limit, 5)))
+        u.searchParams.set('lang', 'en')
+        const res = await $fetch<{
+          features?: Array<{
+            geometry?: { coordinates?: [number, number] }
+            properties?: Record<string, string | undefined>
+          }>
+        }>(u.toString(), {
+          headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
+        })
+        const features = (res?.features || [])
+          .filter(
+            (feature) =>
+              Array.isArray(feature.geometry?.coordinates) &&
+              feature.geometry.coordinates.length >= 2,
+          )
+          .map((feature) => {
+            const props = feature.properties || {}
+            return {
+              feature,
+              score: scoreGeocodeMatch(
+                q,
+                customCity || ctx.suffix,
+                [props.name, props.housenumber, props.street, props.city, props.county, props.state, props.country]
+                  .filter(Boolean)
+                  .join(' '),
+                props.osm_key,
+                props.osm_value,
+                props.housenumber || '',
+              ),
+            }
+          })
+          .filter((entry) => entry.score >= 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, limit)
+          .map((entry) => entry.feature)
+        const bestPhotonScore = features.length
+          ? Math.max(
+              ...features.map((feature) => {
+                const props = feature.properties || {}
+                return scoreGeocodeMatch(
+                  q,
+                  customCity || ctx.suffix,
+                  [props.name, props.housenumber, props.street, props.city, props.county, props.state, props.country]
+                    .filter(Boolean)
+                    .join(' '),
+                  props.osm_key,
+                  props.osm_value,
+                  props.housenumber || '',
+                )
+              }),
+            )
+          : -1
+        if (features.length > 0 && (candidates.length === 0 || bestPhotonScore >= 40)) {
+          candidates = features.map((feature) => {
+            const [lng, lat] = feature.geometry!.coordinates!
+            const props = feature.properties || {}
+            const displayName = [
+              props.name,
+              [props.housenumber, props.street].filter(Boolean).join(' '),
+              props.city || props.county,
+              props.state,
+              props.country,
+            ]
+              .filter(Boolean)
+              .filter((part, index, parts) => parts.indexOf(part) === index)
+              .join(', ')
+            const { category, stayMinutes } = inferCategoryAndStay(
+              props.osm_key,
+              props.osm_value,
+            )
+            return {
+              name: props.name || displayName.split(',')[0]?.trim() || q,
+              displayName: displayName || q,
+              lat: Number(Number(lat).toFixed(5)),
+              lng: Number(Number(lng).toFixed(5)),
+              category,
+              stayMinutes,
+              openHours: '',
+              summary: `位於 ${displayName.split(',').slice(0, 3).join(' ')}`,
+              source: 'photon' as const,
+            }
+          })
+          break
+        }
+      } catch {
+        // 單一變體失敗就試下一個，全部失敗才回報查不到
+      }
+    }
+  }
+
   if (candidates.length > 0) {
     await saveCache(cacheKey, {
       query: q,
@@ -763,6 +1047,12 @@ export default defineEventHandler(async (event) => {
     found: Boolean(first),
     cached: false,
     ...(first || {}),
-    candidates
+    candidates,
+    ...(first
+      ? {}
+      : {
+          message:
+            '查不到這個地址。建議改貼 Google Maps 分享連結，或簡化成「店名＋城市」（例如 Agrodome Rotorua）再試一次。',
+        }),
   }
 })

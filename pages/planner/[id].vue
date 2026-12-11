@@ -1281,6 +1281,7 @@ async function relocateStopFromQuery(
       openHours?: string;
       mapsUrl?: string;
       googlePlaceId?: string;
+      message?: string;
     }>("/api/geocode", {
       query: {
         q: queryValue,
@@ -1312,7 +1313,7 @@ async function relocateStopFromQuery(
         lat: res.lat,
         lng: res.lng,
         summary:
-          place.summary.includes("座標暫設") || place.summary.includes("尚未定位") || res.summary
+          place.summary.includes("座標暫設") || place.summary.includes("尚未定位") || place.summary.includes("還沒定位") || res.summary
             ? res.summary || `已對齊座標：${res.displayName || place.name}`
             : place.summary,
         // 營業時間：查得到就寫回站點，查不到就留空（不塞占位字眼）
@@ -1358,9 +1359,10 @@ async function relocateStopFromQuery(
       relocatePanelIdx.value = index;
       relocateAddressFallbackIdx.value = index;
       relocateErrorMsg.value =
-        mode === "address"
-          ? "這組地址仍查不到座標，建議改貼 Google Maps 分享連結或簡化為「路名＋區名」。"
-          : "連結與店名目前查不到座標，請在下方補貼這家店的地址（韓／日／英文皆可）再試一次。";
+        res?.message ||
+        (mode === "address"
+          ? "查不到這個地址。建議改貼 Google Maps 分享連結，或簡化成「店名＋城市」再試一次。"
+          : "查不到這個地點。請在下方補上地址，或改貼 Google Maps 分享連結再試一次。");
     }
   } catch {
     relocatePanelIdx.value = index;
@@ -5061,7 +5063,12 @@ function handleSelectHandDrawnStop(index: number) {
                       v-if="place.summary"
                       class="mt-1 text-xs text-[#5D7485] leading-relaxed"
                     >
-                      {{ place.summary }}
+                      {{
+                        place.summary.includes("座標暫設") ||
+                        place.summary.includes("手動自訂加入的口袋地點")
+                          ? "還沒定位，先用前一站附近估算。補上定位後交通時間會準一點。"
+                          : place.summary
+                      }}
                     </p>
 
                     <!-- 單站專屬「補 Google Maps 連結／店名／地址」定位面板 -->
@@ -5069,13 +5076,13 @@ function handleSelectHandDrawnStop(index: number) {
                       v-if="!isReadonly && relocatePanelIdx === idx"
                       class="mt-2.5 border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5 text-xs"
                     >
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="font-medium text-[#1E3240]">
+                      <div class="flex items-start justify-between gap-3">
+                        <span class="min-w-0 font-medium leading-relaxed text-[#1E3240]">
                           補定位：貼上 Google Maps 連結或輸入「店名＋城市」
                         </span>
                         <button
                           type="button"
-                          class="text-[11px] text-[#7B91A1] hover:text-[#1E3240]"
+                          class="shrink-0 whitespace-nowrap text-[11px] leading-relaxed text-[#7B91A1] hover:text-[#1E3240]"
                           @click="relocatePanelIdx = null"
                         >
                           關閉
@@ -5086,7 +5093,7 @@ function handleSelectHandDrawnStop(index: number) {
                           v-model="relocateInputText"
                           type="text"
                           aria-label="Google Maps 連結或店名加城市"
-                          placeholder="貼上 maps.app.goo.gl/...、完整 Maps 網址，或輸入「金陽濟皮膚科醫院 釜山」"
+                          placeholder="貼上 Google Maps 連結，或輸入店名＋城市"
                           class="input input-sm flex-1 text-xs"
                           @keydown.enter.prevent="relocateStopFromQuery(idx, relocateInputText, 'auto')"
                         />
@@ -5113,7 +5120,7 @@ function handleSelectHandDrawnStop(index: number) {
                             v-model="relocateAddressInput"
                             type="text"
                             aria-label="補填店家地址查詢座標"
-                            placeholder="貼上完整地址（例如 부산 부산진구 서면로... 或日／英文地址）"
+                            placeholder="貼上完整地址，或輸入店名＋城市"
                             class="input input-sm flex-1 text-xs"
                             @keydown.enter.prevent="relocateStopFromQuery(idx, relocateAddressInput, 'address')"
                           />
@@ -5506,8 +5513,8 @@ function handleSelectHandDrawnStop(index: number) {
                     class="rounded-full border px-3 font-medium transition-colors btn-h-sm"
                     :class="
                       relocatePanelIdx === idx
-                        ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
-                        : 'border-[#4A6B5D]/30 bg-transparent text-[#4A6B5D]/80 hover:border-[#4A6B5D] hover:text-[#4A6B5D] hover:bg-[#E3ECE6]/60'
+                        ? 'border-[#4A6B5D]/50 bg-[#E3ECE6]/70 text-[#385347]'
+                        : 'border-[#E6EEF3] bg-transparent text-[#8FA4B3] hover:border-[#4A6B5D] hover:text-[#4A6B5D] hover:bg-white'
                     "
                     @click="openRelocatePanel(idx)"
                   >

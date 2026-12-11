@@ -212,7 +212,7 @@ function pickManualFallback() {
     openHours: '',
     summary: coords
       ? '透過經緯度／地圖網址精準加入的自訂地點。'
-      : '手動自訂加入的口袋地點（座標暫設於前一站周邊，不影響順路評分）。',
+      : '還沒定位，先用前一站附近估算。補上定位後交通時間會準一點。',
     estimatedCostTwd: 500,
     tags: ['自訂', '必去']
   }
