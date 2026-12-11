@@ -3,6 +3,7 @@ import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
+import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import { getPlaceById } from "~/data/places";
 import {
   buildBaseStopsFromTimeline,
@@ -208,7 +209,8 @@ function getSegmentBetween(idx: number) {
   return { ...base, minutes, modeLabel, displayMode };
 }
 
-// 站間時間帳（與編輯頁同一口徑）：出發→到達每一分鐘 = 移動 + 空檔，不留白
+// 站間時間帳（與編輯頁同一口徑）：上下卡片已寫離開／抵達，連接線不重複時間；
+// 這裡只補差額——有空檔明寫空檔，移動比可用時間長明寫會晚到。
 function getSegmentAccountingText(idx: number): string {
   const seg = getSegmentBetween(idx);
   const depart = delayedStops.value[idx]?.actualEndMin;
@@ -219,19 +221,13 @@ function getSegmentAccountingText(idx: number): string {
     arrive,
     seg.minutes,
   );
-  const verb =
-    seg.displayMode === "walk"
-      ? "走路約"
-      : seg.displayMode === "car"
-        ? "坐車約"
-        : "搭車約";
   if (overlapMinutes > 0) {
-    return `${verb} ${seg.minutes} 分鐘，照這樣排會晚到 ${overlapMinutes} 分鐘`;
+    return `，照這樣排會晚到 ${overlapMinutes} 分鐘`;
   }
   if (gapMinutes > 0) {
-    return `${verb} ${seg.minutes} 分鐘，中間留 ${gapMinutes} 分鐘空檔`;
+    return `，空檔 ${gapMinutes} 分鐘`;
   }
-  return `${verb} ${seg.minutes} 分鐘`;
+  return "";
 }
 
 // 回程機場等待只在最後一站講一次（僅最後一天、末站是機場時）：
@@ -832,42 +828,32 @@ onBeforeUnmount(() => {
               class="pt-2 border-t border-dashed border-[#E6EEF3] text-[12px] leading-relaxed"
             >
               <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
-              <p v-if="lastAirportWait.suggestionText" class="text-[#7B91A1]">
+              <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#7B91A1]'">
                 {{ lastAirportWait.suggestionText }}
               </p>
             </div>
           </div>
 
-          <!-- 站間移動時間寫在左側時間線的水溝裡（與編輯頁同一支 estimateTravelMinutes）：
-               分鐘是貼在線上的小 pill，主行只寫出發 → 方式 → 到達 · 路程 -->
+          <!-- 站間連接線（與編輯頁同一設計）：左側時間軸線上一顆方式圖示圓圈，
+               右邊一行「方式 · 分鐘 · 空檔 · 路程」；上下卡片已寫離開／抵達，不重複時間 -->
           <div
             v-if="idx < currentDayPlaces.length - 1 && delayedStops[idx] && delayedStops[idx + 1]"
-            class="flex items-stretch py-1 font-mono-num text-[11px] text-[#5D7485] leading-relaxed"
+            class="flex items-stretch"
           >
-            <div
-              class="relative w-[68px] sm:w-[76px] shrink-0"
-              aria-label="移動時間"
-            >
+            <div class="relative w-9 sm:w-10 shrink-0" aria-hidden="true">
               <span
-                aria-hidden="true"
                 class="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-[#C9D6DF]"
               />
               <span
-                class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-[#4A6B5D]/40 bg-white px-1.5 py-0.5 font-mono-num text-[10.5px] font-semibold text-[#4A6B5D]"
+                class="absolute left-1/2 top-[22px] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#4A6B5D]/35 bg-white text-[#4A6B5D]"
               >
-                {{ getSegmentBetween(idx)?.minutes }} 分鐘
+                <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
               </span>
             </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                <strong class="whitespace-nowrap text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
-                <span class="text-[#8FA4B3]">→</span>
-                <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeLabel }}</span>
-                <span class="text-[#8FA4B3]">→</span>
-                <strong class="whitespace-nowrap text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }} 抵達</strong>
-                <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
-              </div>
-              <p class="mt-0.5 text-[#7B91A1]">{{ getSegmentAccountingText(idx) }}</p>
+            <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-[12.5px] leading-relaxed text-[#5D7485]">
+              <span class="whitespace-nowrap font-sans text-[13px] font-semibold text-[#385347]">{{ getSegmentBetween(idx)?.modeLabel }}</span>
+              <span class="whitespace-nowrap">· {{ getSegmentBetween(idx)?.minutes }} 分鐘{{ getSegmentAccountingText(idx) }}</span>
+              <span class="whitespace-nowrap text-[11.5px] text-[#8FA4B3]">· 路程（估算） {{ getSegmentBetween(idx)?.distanceKm }} km</span>
             </div>
           </div>
           </template>

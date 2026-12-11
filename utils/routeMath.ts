@@ -3,6 +3,9 @@ import { getPlaceById } from '~/data/places'
 import { resolveDestinationProfile } from '~/utils/destination'
 import type { FlightSchedule, Place, PlannerState, SegmentOverride, StopMealTag } from '~/types/travel'
 
+/** 預設規則：回程務必在起飛前 2.5 小時抵達機場（最晚到機場時間 = 起飛時間 − 150 分鐘） */
+export const AIRPORT_ARRIVAL_BUFFER_MINUTES = 150
+
 const MEAL_TAG_LABELS: Record<Exclude<StopMealTag, 'none'>, string> = {
   breakfast: '早餐',
   lunch: '午餐',
@@ -903,7 +906,7 @@ export function buildFlightAwareDays(
 
   // 最後一天：09:30 出發到「起飛前 150 分鐘抵機場」之間可排幾站
   const departMin = parseTimeToMinutes(flight.departureTime, 16 * 60)
-  const lastDayDeadlineMin = departMin - 150
+  const lastDayDeadlineMin = departMin - AIRPORT_ARRIVAL_BUFFER_MINUTES
   const lastDayAvailableMin = Math.max(0, lastDayDeadlineMin - (9 * 60 + 30))
   const lastDayLimit =
     safeDays === 1
@@ -1030,8 +1033,10 @@ export function segmentTimeAccounting(
 export interface AirportWaitSummary {
   arriveMin: number
   flightMin: number
+  /** 最晚要到機場的時間（起飛前 2.5 小時），例如 22:00 起飛 → 19:30 */
+  deadlineMin: number
   totalWaitMinutes: number
-  /** 比「起飛前 2.5 小時到機場」還早到的分鐘數（>0 代表可以晚一點出發） */
+  /** 比最晚到機場時間還早到的分鐘數（>0 代表有空檔、可以晚一點出發） */
   extraPlayMinutes: number
   excessive: boolean
   risky: boolean
@@ -1039,9 +1044,10 @@ export interface AirportWaitSummary {
   suggestionText: string | null
 }
 
-// 回程機場等待只講一次、講白話：幾點到機場、幾點起飛、中間多久都在等；
-// 等太久（起飛前超過 3 小時就到）主動建議晚一點出發、多玩多久。
-// arriveMin 是「抵達機場」的分鐘數（末站開始），不是任意切出來的停留結束時間。
+// 回程機場等待只講一次、講白話，並永遠明寫預設規則：
+// 「22:00 起飛，最晚 19:30 要到機場（起飛前 2.5 小時）」。
+// 早到就說比最晚時間早多久（晚出發建議絕不晚於最晚時間）；
+// 晚到就明說太晚了。arriveMin 是「抵達機場」的分鐘數（末站開始）。
 export function airportWaitSummary(
   arriveMin: number,
   departureTime?: string
@@ -1050,27 +1056,33 @@ export function airportWaitSummary(
   const flightMin = parseTimeToMinutes(departureTime, -1)
   if (flightMin < 0) return null
   const totalWaitMinutes = flightMin - arriveMin
-  if (totalWaitMinutes <= 0) return null
-  // 國際線建議起飛前 2.5 小時抵達機場（與班機時間窗檢核同一口徑）
-  const deadlineMin = flightMin - 150
+  const deadlineMin = flightMin - AIRPORT_ARRIVAL_BUFFER_MINUTES
+  const deadlineText = formatMinutesToTime(deadlineMin)
   const extraPlayMinutes = Math.max(0, deadlineMin - arriveMin)
   const excessive = totalWaitMinutes > 180 && extraPlayMinutes >= 30
   const risky = arriveMin > deadlineMin
-  // 建議多玩的時間往下取整到半小時，不誇大
+  // 建議多玩的時間往下取整到半小時，不誇大，且絕不建議晚於最晚到機場時間
   const suggestedExtra = Math.floor(extraPlayMinutes / 30) * 30
+  const waitText =
+    totalWaitMinutes > 0
+      ? `，中間約 ${formatApproxDurationZh(totalWaitMinutes)}都在機場等飛機`
+      : ''
   return {
     arriveMin,
     flightMin,
+    deadlineMin,
     totalWaitMinutes,
     extraPlayMinutes,
     excessive,
     risky,
-    text: `${formatMinutesToTime(arriveMin)} 到機場，${departureTime} 起飛，中間約 ${formatApproxDurationZh(totalWaitMinutes)}都在機場等飛機。`,
-    suggestionText: excessive
-      ? `其實可以晚一點出發，多玩約 ${formatDurationZh(suggestedExtra)}，${formatMinutesToTime(deadlineMin)} 前到機場就夠了。`
-      : risky
-        ? `比建議的報到時間（${formatMinutesToTime(deadlineMin)} 前到機場）還晚，建議提早出發。`
-        : null
+    text: `${formatMinutesToTime(arriveMin)} 到機場，${departureTime} 起飛，最晚 ${deadlineText} 要到機場（起飛前 2.5 小時）${waitText}。`,
+    suggestionText: risky
+      ? `這樣太晚了，最晚 ${deadlineText} 要到機場（起飛前 2.5 小時），請提早出發。`
+      : excessive
+        ? `比最晚時間早 ${formatDurationZh(extraPlayMinutes)}，其實可以晚一點出發，多玩約 ${formatDurationZh(suggestedExtra)}，最晚 ${deadlineText} 到機場就好，不要再晚。`
+        : extraPlayMinutes > 0
+          ? `比最晚時間早 ${formatDurationZh(extraPlayMinutes)}，時間夠。`
+          : `剛好是最晚到機場的時間，不要再晚。`
   }
 }
 
@@ -1127,7 +1139,7 @@ export function evaluateDayFlightWindow(
     const endStr = lastItem ? lastItem.departTime : leaveAirportText
 
     const depMin = parseTimeToMinutes(flight.departureTime, 22 * 60)
-    const deadlineMin = depMin - 150
+    const deadlineMin = depMin - AIRPORT_ARRIVAL_BUFFER_MINUTES
     const arriveMin = parseTimeToMinutes(arriveAirportStr, 0)
     const isRisky = arriveMin > deadlineMin
 
@@ -1141,7 +1153,7 @@ export function evaluateDayFlightWindow(
         : `${leaveAirportText} 離開機場 → ${endStr} 結束本日行程`,
       status: isRisky ? 'warn' : 'ok',
       message: isRisky
-        ? `預計 ${arriveAirportStr} 抵達機場，距 ${flight.departureTime} 起飛不足 2.5 小時，建議縮短停留或刪減站點。`
+        ? `這樣太晚了，預計 ${arriveAirportStr} 才到機場，最晚 ${formatMinutesToTime(deadlineMin)} 要到機場（${flight.departureTime} 起飛前 2.5 小時），請提早出發。`
         : ''
     }
   }
@@ -1168,7 +1180,7 @@ export function evaluateDayFlightWindow(
 
   // 最後一天：回程班機檢核
   const departMin = parseTimeToMinutes(flight.departureTime, 16 * 60)
-  const airportDeadlineMin = departMin - 150 // 國際線提前 2.5 小時到機場
+  const airportDeadlineMin = departMin - AIRPORT_ARRIVAL_BUFFER_MINUTES // 預設規則：起飛前 2.5 小時務必要到機場
   const isEndAirport = lastPlace && isAirportPlace(lastPlace)
   const arriveAirportStr = lastItem
     ? isEndAirport
@@ -1182,10 +1194,10 @@ export function evaluateDayFlightWindow(
   return {
     active: true,
     roleLabel: `回程班機 ${flight.departureTime} 起飛`,
-    timelineText: `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${arriveAirportStr} 抵達）`,
+    timelineText: `${flight.departureTime} 起飛，最晚 ${formatMinutesToTime(airportDeadlineMin)} 要到機場（起飛前 2.5 小時），目前預估 ${arriveAirportStr} 抵達`,
     status: isRisky ? 'warn' : 'ok',
     message: isRisky
-      ? `目前預估將超過建議報到時間約 ${arriveAirportMin - airportDeadlineMin} 分鐘，建議減少 1 個景點或提早出發。`
+      ? `這樣太晚了，最晚 ${formatMinutesToTime(airportDeadlineMin)} 要到機場（起飛前 2.5 小時），目前預估晚 ${arriveAirportMin - airportDeadlineMin} 分鐘，請提早出發。`
       : ''
   }
 }
