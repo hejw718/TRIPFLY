@@ -4410,9 +4410,6 @@ function handleSelectHandDrawnStop(index: number) {
                       >
                         {{ getStopDisplayName(place, idx) }}
                       </h3>
-                      <span class="font-mono-num text-[11px] text-[#5D7485]">
-                        停留 {{ getStopStayMinutes(idx) }} 分
-                      </span>
                       <span
                         v-if="getClosedDayWarning(place)"
                         class="bg-[#FDF6F3] border border-[#B84A27]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#B84A27]"
@@ -4429,6 +4426,18 @@ function handleSelectHandDrawnStop(index: number) {
                         開啟票券 ↗
                       </a>
                     </div>
+
+                    <!-- 每站明確拆解：開始時間 · 停留時間 · 離開時間 -->
+                    <p
+                      v-if="delayedStops[idx]"
+                      class="mt-1 font-mono-num text-[11px] text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+                    >
+                      <span>開始 <strong class="text-[#1E3240] font-semibold">{{ minutesToHhmm(delayedStops[idx].actualStartMin) }}</strong></span>
+                      <span class="text-[#C9D6DF]">·</span>
+                      <span>停留 {{ getStopStayMinutes(idx) }} 分</span>
+                      <span class="text-[#C9D6DF]">·</span>
+                      <span>離開 <strong class="text-[#1E3240] font-semibold">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }}</strong></span>
+                    </p>
 
                     <!-- 景點／店家簡述（收合與展開狀態皆常駐保留） -->
                     <p
@@ -4937,14 +4946,24 @@ function handleSelectHandDrawnStop(index: number) {
                   : 'border-[#C9D6DF]'
               "
             >
-              <!-- 資訊行（路線＋移動分鐘＋路程＋導航） -->
+              <!-- 資訊行：上一站幾點離開 → 移動方式與分鐘 → 下一站幾點到 -->
               <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[#5D7485]">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                  <span class="font-mono-num text-[#4A6B5D] font-semibold">
-                    {{ getSegmentBetween(idx)?.modeLabel }} · 移動約 {{
-                      getSegmentBetween(idx)?.minutes
-                    }}
-                    分鐘
+                  <span class="font-mono-num text-[#1E3240] font-medium leading-relaxed">
+                    <template v-if="delayedStops[idx] && delayedStops[idx + 1] && currentDayPlaces[idx + 1]">
+                      <span>{{ getStopDisplayName(place, idx) }}</span>
+                      <strong class="mx-1 text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
+                      <span class="text-[#8FA4B3] mx-0.5">→</span>
+                      <span class="text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeLabel }} {{ getSegmentBetween(idx)?.minutes }} 分鐘</span>
+                      <span class="text-[#8FA4B3] mx-0.5">→</span>
+                      <strong class="text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }}</strong>
+                      <span class="ml-0.5">到{{ getStopDisplayName(currentDayPlaces[idx + 1], idx + 1) }}</span>
+                    </template>
+                    <template v-else>
+                      <span class="text-[#4A6B5D] font-semibold">
+                        {{ getSegmentBetween(idx)?.modeLabel }} · 移動約 {{ getSegmentBetween(idx)?.minutes }} 分鐘
+                      </span>
+                    </template>
                   </span>
                   <span
                     v-if="getSegmentBetween(idx)?.showLiveDiff"

@@ -635,8 +635,16 @@ onBeforeUnmount(() => {
                 <h3 class="text-base font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
                 </h3>
-                <p class="text-xs text-[#7B91A1]">
-                  停留 {{ delayedStops[idx]?.stayMinutes || place.stayMinutes }} 分 · {{ place.openHours }}
+                <p
+                  v-if="delayedStops[idx]"
+                  class="font-mono-num text-xs text-[#5D7485] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+                >
+                  <span>開始 <strong class="text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx].actualStartMin) }}</strong></span>
+                  <span class="text-[#C9D6DF]">·</span>
+                  <span>停留 {{ delayedStops[idx].stayMinutes || place.stayMinutes }} 分</span>
+                  <span class="text-[#C9D6DF]">·</span>
+                  <span>離開 <strong class="text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }}</strong></span>
+                  <span v-if="place.openHours" class="text-[#8FA4B3]">· {{ place.openHours }}</span>
                 </p>
                 <p
                   v-if="getStopNote(idx)"
@@ -720,6 +728,23 @@ onBeforeUnmount(() => {
               class="rounded-xl bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]"
             >
               ⚠ 前一站順延導致重疊 <strong>{{ delayedStops[idx].conflictFromPrevMin }} 分鐘</strong>，本站維持原訂時間。
+            </div>
+
+            <!-- 站間移動明細（上一站幾點離開 → 移動分鐘 → 下一站幾點到） -->
+            <div
+              v-if="idx < currentDayPlaces.length - 1 && delayedStops[idx] && delayedStops[idx + 1]"
+              class="pt-2 border-t border-dashed border-[#E6EEF3] font-mono-num text-[11px] text-[#5D7485] leading-relaxed"
+            >
+              <span>{{ getStopDisplayName(place, idx) }}</span>
+              <strong class="mx-1 text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
+              <span class="text-[#8FA4B3]">→</span>
+              <span class="mx-1 text-[#4A6B5D] font-medium">
+                {{ state.transportMode === "car" ? "計程車 / 自駕" : "大眾運輸 / 步行" }}
+                {{ Math.max(0, delayedStops[idx + 1].actualStartMin - delayedStops[idx].actualEndMin) }} 分鐘
+              </span>
+              <span class="text-[#8FA4B3]">→</span>
+              <strong class="ml-1 text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }}</strong>
+              <span class="ml-0.5">到{{ getStopDisplayName(currentDayPlaces[idx + 1], idx + 1) }}</span>
             </div>
           </div>
         </section>
