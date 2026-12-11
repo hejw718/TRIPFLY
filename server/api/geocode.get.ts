@@ -538,7 +538,15 @@ export default defineEventHandler(async (event) => {
   }
 
   const ctx = CITY_SEARCH_CONTEXT[cityId] || CITY_SEARCH_CONTEXT.busan
-  const googleKey = process.env.GOOGLE_MAPS_API_KEY
+  const cfEnv = (event?.context as any)?.cloudflare?.env || {}
+  const config = useRuntimeConfig(event)
+  const googleKey = String(
+    cfEnv.GOOGLE_MAPS_API_KEY ||
+      cfEnv.NUXT_GOOGLE_MAPS_API_KEY ||
+      config.googleMapsApiKey ||
+      process.env.GOOGLE_MAPS_API_KEY ||
+      '',
+  ).trim()
   let candidates: GeocodeCandidate[] = []
 
   // 0. 優先辨識 Google Maps 分享連結（短網址 maps.app.goo.gl 或完整網址皆可自動展開對齊）

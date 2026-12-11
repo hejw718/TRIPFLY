@@ -313,8 +313,22 @@ async function fetchGoogleRoutes(
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
-  const googleKey = String(config.googleMapsApiKey || process.env.GOOGLE_MAPS_API_KEY || '').trim()
-  const odsayKey = String(config.odsayApiKey || process.env.ODSAY_API_KEY || '').trim()
+  // Cloudflare Pages Functions 執行期環境變數掛載於 event.context.cloudflare.env
+  const cfEnv = (event?.context as any)?.cloudflare?.env || {}
+  const googleKey = String(
+    cfEnv.GOOGLE_MAPS_API_KEY ||
+      cfEnv.NUXT_GOOGLE_MAPS_API_KEY ||
+      config.googleMapsApiKey ||
+      process.env.GOOGLE_MAPS_API_KEY ||
+      '',
+  ).trim()
+  const odsayKey = String(
+    cfEnv.ODSAY_API_KEY ||
+      cfEnv.NUXT_ODSAY_API_KEY ||
+      config.odsayApiKey ||
+      process.env.ODSAY_API_KEY ||
+      '',
+  ).trim()
 
   const body = (await readBody<TransitRouteRequestBody>(event).catch(() => ({}))) || {}
   const mode: 'transit' | 'car' = body.mode === 'car' ? 'car' : 'transit'
