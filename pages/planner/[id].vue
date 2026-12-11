@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
+import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
@@ -3538,7 +3539,7 @@ function handleSelectHandDrawnStop(index: number) {
                 class="flex w-full items-center justify-center rounded-full border border-[#1E3240] font-semibold text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
                 @click="showTripsSwitcher = false"
               >
-                查看全部我的行程 →
+                查看全部我的行程 <ArrowRightIcon />
               </NuxtLink>
               <button
                 type="button"

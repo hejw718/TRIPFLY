@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
 import ItineraryFilters from '~/components/itinerary/ItineraryFilters.vue'
@@ -776,9 +777,10 @@ const showAdvancedOptions = ref(false)
         </p>
         <NuxtLink
           to="/my-trips"
-          class="inline-flex shrink-0 items-center rounded-full bg-[#1E3240] px-5 font-medium text-white transition-colors hover:bg-[#4A6B5D] btn-h-md"
+          class="inline-flex h-9 shrink-0 items-center gap-1 text-sm font-medium text-[#4A6B5D] transition-colors hover:text-[#1E3240]"
         >
-          查看全部我的行程 →
+          查看全部我的行程
+          <ArrowRightIcon />
         </NuxtLink>
       </div>
     </section>
