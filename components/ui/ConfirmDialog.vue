@@ -1,0 +1,117 @@
+<script setup lang="ts">
+// 破壞性操作（刪除／下架等）共用確認對話框：
+// 白話說明刪的是什麼、取消／刪除兩顆按鈕、刪除為危險色。
+// 開啟時先聚焦「取消」，避免誤按 Enter 直接刪掉；Esc 或點背景等同取消。
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
+  }>(),
+  { confirmLabel: "刪除", cancelLabel: "取消" },
+);
+
+const emit = defineEmits<{
+  (e: "confirm"): void;
+  (e: "cancel"): void;
+}>();
+
+const dialogRef = ref<HTMLElement | null>(null);
+const cancelButtonRef = ref<HTMLButtonElement | null>(null);
+let previouslyFocused: HTMLElement | null = null;
+
+function onKeydown(event: KeyboardEvent) {
+  if (!props.open) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    emit("cancel");
+    return;
+  }
+  if (event.key === "Tab" && dialogRef.value) {
+    const focusable = dialogRef.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+}
+
+watch(
+  () => props.open,
+  async (open) => {
+    if (!import.meta.client) return;
+    if (open) {
+      previouslyFocused = document.activeElement as HTMLElement | null;
+      document.addEventListener("keydown", onKeydown);
+      await nextTick();
+      cancelButtonRef.value?.focus();
+    } else {
+      document.removeEventListener("keydown", onKeydown);
+      previouslyFocused?.focus?.();
+      previouslyFocused = null;
+    }
+  },
+);
+
+onBeforeUnmount(() => {
+  if (import.meta.client) document.removeEventListener("keydown", onKeydown);
+});
+</script>
+
+<template>
+  <Teleport to="body">
+    <div
+      v-if="open"
+      class="fixed inset-0 z-[70] flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+      @click.self="emit('cancel')"
+    >
+      <div
+        ref="dialogRef"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-dialog-title"
+        aria-describedby="confirm-dialog-message"
+        class="w-full max-w-sm rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden"
+      >
+        <div class="px-5 pt-5 pb-4 space-y-2">
+          <h2
+            id="confirm-dialog-title"
+            class="font-editorial text-base font-bold text-[#1E3240]"
+          >
+            {{ title }}
+          </h2>
+          <p id="confirm-dialog-message" class="text-sm leading-relaxed text-[#5D7485]">
+            {{ message }}
+          </p>
+        </div>
+        <div class="flex gap-2 px-5 pb-5">
+          <button
+            ref="cancelButtonRef"
+            type="button"
+            class="flex-1 rounded-full border border-[#C9D6DF] bg-white font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
+            @click="emit('cancel')"
+          >
+            {{ cancelLabel }}
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-full bg-[#B84A27] font-medium text-white transition-colors hover:bg-[#9C3D20] btn-h-md"
+            @click="emit('confirm')"
+          >
+            {{ confirmLabel }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+</template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatLastEdited, listMyTrips, refreshMyTripsFromCloud, type MyTripSummary } from '~/utils/myTrips'
 import { getCityCover } from '~/utils/cityCover'
+import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 
 // 我的行程列表：這台裝置存過的全部行程（本機草稿＋雲端共編），最近編輯排最前
 useSeoMeta({
@@ -23,6 +24,7 @@ const {
   fetchPublished,
   unpublish,
   loginWithGoogle,
+  removeTripFromAccount,
 } = useAuth()
 
 // 合併這台裝置的行程＋帳號裡的行程（換手機登入也看得到）
@@ -67,12 +69,60 @@ onMounted(async () => {
   }
 })
 
+// 破壞性刪除／下架一律先跳確認對話框（白話寫明刪的是什麼），確認後才真的刪
+interface PendingConfirm {
+  title: string
+  message: string
+  confirmLabel: string
+  action: () => void | Promise<void>
+}
+const pendingConfirm = ref<PendingConfirm | null>(null)
+
+function askConfirm(
+  title: string,
+  message: string,
+  confirmLabel: string,
+  action: () => void | Promise<void>,
+) {
+  pendingConfirm.value = { title, message, confirmLabel, action }
+}
+
+async function handlePendingConfirm() {
+  const pending = pendingConfirm.value
+  pendingConfirm.value = null
+  if (pending) await pending.action()
+}
+
 const unpublishingSlug = ref('')
-async function handleUnpublish(slug: string, title: string) {
-  if (!window.confirm(`確定要下架「${title}」嗎？下架後其他人就看不到了，你的行程本身不會被刪。`)) return
-  unpublishingSlug.value = slug
-  await unpublish(slug)
-  unpublishingSlug.value = ''
+function handleUnpublish(slug: string, title: string) {
+  askConfirm(
+    '下架這篇公開行程？',
+    `「${title}」下架後其他人就看不到了，你的行程本身不會被刪。`,
+    '下架',
+    async () => {
+      unpublishingSlug.value = slug
+      await unpublish(slug)
+      unpublishingSlug.value = ''
+    },
+  )
+}
+
+function handleDeleteTrip(trip: MyTripSummary) {
+  askConfirm(
+    '刪除這份行程？',
+    `「${trip.title}」（${trip.daysCount} 天・${trip.stopsCount} 站）會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
+    '刪除',
+    async () => {
+      try {
+        localStorage.removeItem(`tripfly_planner_v2_${trip.id}`)
+        localStorage.removeItem(`tripfly_edit_key_${trip.id}`)
+      } catch {
+        // 忽略無痕模式錯誤
+      }
+      await removeTripFromAccount(trip.id)
+      trips.value = trips.value.filter((item) => item.id !== trip.id)
+    },
+  )
 }
 
 const filteredTrips = computed(() => {
@@ -297,9 +347,27 @@ async function copyCollabLink(trip: MyTripSummary) {
             >
               {{ copiedTripId === trip.id ? '共編連結已複製 ✓' : '複製共編連結' }}
             </button>
+            <button
+              type="button"
+              class="col-span-2 inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[#E3C4B8] bg-white px-3 font-medium text-[#B84A27] transition-colors hover:border-[#B84A27] btn-h-sm"
+              :aria-label="`刪除行程「${trip.title}」`"
+              @click="handleDeleteTrip(trip)"
+            >
+              刪除這份行程
+            </button>
           </div>
         </div>
       </article>
     </div>
+
+    <!-- 刪除／下架等破壞性操作確認 -->
+    <ConfirmDialog
+      :open="pendingConfirm !== null"
+      :title="pendingConfirm?.title || ''"
+      :message="pendingConfirm?.message || ''"
+      :confirm-label="pendingConfirm?.confirmLabel || '刪除'"
+      @confirm="handlePendingConfirm"
+      @cancel="pendingConfirm = null"
+    />
   </div>
 </template>

@@ -11,6 +11,7 @@ import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
+import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
@@ -156,13 +157,51 @@ function goToPlannerStep(step: 1 | 2 | 3 | 4) {
   }
 }
 
+// 破壞性刪除一律先跳確認對話框（白話寫明刪的是什麼），確認後才真的刪
+interface PendingConfirm {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  action: () => void | Promise<void>;
+}
+const pendingConfirm = ref<PendingConfirm | null>(null);
+
+function askConfirm(
+  title: string,
+  message: string,
+  confirmLabel: string,
+  action: () => void | Promise<void>,
+) {
+  pendingConfirm.value = { title, message, confirmLabel, action };
+}
+
+async function handlePendingConfirm() {
+  const pending = pendingConfirm.value;
+  pendingConfirm.value = null;
+  if (pending) await pending.action();
+}
+
 function removeLastDay() {
   if (isReadonly.value || state.value.days.length <= 1) return;
-  pushUndoSnapshot();
-  state.value.days.pop();
-  if (activeDayIndex.value >= state.value.days.length) {
-    activeDayIndex.value = state.value.days.length - 1;
+  const lastDay = state.value.days[state.value.days.length - 1];
+  const doRemove = () => {
+    pushUndoSnapshot();
+    state.value.days.pop();
+    if (activeDayIndex.value >= state.value.days.length) {
+      activeDayIndex.value = state.value.days.length - 1;
+    }
+  };
+  // 最後一天還有站點時，減天數等於刪掉那天的行程，要先確認；空天直接減
+  if (lastDay && lastDay.placeIds.length > 0) {
+    askConfirm(
+      `刪除第 ${state.value.days.length} 天？`,
+      `第 ${state.value.days.length} 天還有 ${lastDay.placeIds.length} 個站點，刪除後這些站點會一起不見。`,
+      "刪除",
+      doRemove,
+    );
+    return;
   }
+  doRemove();
 }
 
 function toggleStopExpand(idx: number) {
@@ -215,12 +254,18 @@ const ownPublishedSlug = computed(() => {
 });
 const unpublishing = ref(false);
 
-async function handleUnpublish() {
+function handleUnpublish() {
   const slug = ownPublishedSlug.value;
   if (!slug || unpublishing.value) return;
-  if (!window.confirm("確定要下架這篇公開行程嗎？下架後其他人就看不到了，你的行程本身不會被刪。")) {
-    return;
-  }
+  askConfirm(
+    "下架這篇公開行程？",
+    `「${state.value.title || "未命名行程"}」下架後其他人就看不到了，你的行程本身不會被刪。`,
+    "下架",
+    () => doUnpublish(slug),
+  );
+}
+
+async function doUnpublish(slug: string) {
   unpublishing.value = true;
   const ok = await unpublishItinerary(slug);
   unpublishing.value = false;
@@ -497,6 +542,18 @@ function switchToSavedTrip(targetId: string) {
 }
 
 function deleteSavedTrip(targetId: string) {
+  if (!import.meta.client) return;
+  const target = savedTripsList.value.find((t) => t.id === targetId);
+  const title = target?.title || "未命名行程";
+  askConfirm(
+    "刪除這份行程？",
+    `「${title}」${target ? `（${target.daysCount} 天・${target.stopsCount} 站）` : ""}會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
+    "刪除",
+    () => doDeleteSavedTrip(targetId),
+  );
+}
+
+function doDeleteSavedTrip(targetId: string) {
   if (!import.meta.client) return;
   try {
     localStorage.removeItem(`tripfly_planner_v2_${targetId}`);
@@ -1949,8 +2006,15 @@ function startEditFlight() {
 
 function clearFlight() {
   if (isReadonly.value) return;
-  state.value.flight = undefined;
-  showFlightEditor.value = false;
+  askConfirm(
+    "清除航班資訊？",
+    "你填的去程和回程航班會被清掉，時間軸上的航班也會消失。",
+    "清除",
+    () => {
+      state.value.flight = undefined;
+      showFlightEditor.value = false;
+    },
+  );
 }
 
 function startEditCarRental() {
@@ -1970,8 +2034,15 @@ function startEditCarRental() {
 
 function clearCarRental() {
   if (isReadonly.value) return;
-  state.value.carRental = undefined;
-  showCarEditor.value = false;
+  askConfirm(
+    "清除租車資訊？",
+    "你填的租車公司、取車和還車資訊會被清掉。",
+    "清除",
+    () => {
+      state.value.carRental = undefined;
+      showCarEditor.value = false;
+    },
+  );
 }
 
 // 整合多間飯店清單（自動相容舊版單一 hotel 欄位）
@@ -2038,6 +2109,18 @@ function setTripHotel(place: Place) {
 }
 
 function removeHotelStay(stayId: string) {
+  if (isReadonly.value) return;
+  const stayName =
+    allHotels.value.find((h) => h.id === stayId)?.place.name || "這間飯店";
+  askConfirm(
+    "移除這間飯店？",
+    `「${stayName}」的住宿安排會從行程裡移除。`,
+    "移除",
+    () => doRemoveHotelStay(stayId),
+  );
+}
+
+function doRemoveHotelStay(stayId: string) {
   if (isReadonly.value) return;
   if (state.value.hotels) {
     state.value.hotels = state.value.hotels.filter((h) => h.id !== stayId);
@@ -2422,6 +2505,17 @@ function remapDayIndexMaps(
 }
 
 function removePlaceAt(index: number) {
+  if (isReadonly.value || !currentDay.value) return;
+  const removedName = currentDayPlaces.value[index]?.name || "景點";
+  askConfirm(
+    "移除這一站？",
+    `「${removedName}」會從這天的行程移除，後面的時間會自動往前接。`,
+    "移除",
+    () => doRemovePlaceAt(index),
+  );
+}
+
+function doRemovePlaceAt(index: number) {
   if (isReadonly.value || !currentDay.value) return;
   const removedName = currentDayPlaces.value[index]?.name || "景點";
   const oldLen = currentDay.value.placeIds.length;
@@ -5430,7 +5524,7 @@ function handleSelectHandDrawnStop(index: number) {
                   <button
                     v-if="workbenchMode === 'planning' && !isReadonly"
                     type="button"
-                    title="移除此站（可復原）"
+                    title="移除此站"
                     aria-label="移除此站"
                     class="rounded-full border border-[#E6EEF3] bg-transparent text-[#A9BCC8] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors btn-h-sm btn-icon-sm"
                     @mousedown.stop
@@ -6321,6 +6415,16 @@ function handleSelectHandDrawnStop(index: number) {
       :state="state"
       :city-label="currentCityLabel"
       @close="showExportModal = false"
+    />
+
+    <!-- 刪除／下架等破壞性操作確認 -->
+    <ConfirmDialog
+      :open="pendingConfirm !== null"
+      :title="pendingConfirm?.title || ''"
+      :message="pendingConfirm?.message || ''"
+      :confirm-label="pendingConfirm?.confirmLabel || '刪除'"
+      @confirm="handlePendingConfirm"
+      @cancel="pendingConfirm = null"
     />
 
     <!-- 分享與免登入雲端共編彈窗（抽離至 PlannerShareCollabModal.vue） -->
