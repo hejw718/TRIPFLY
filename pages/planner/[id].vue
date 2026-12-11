@@ -5137,154 +5137,190 @@ function handleSelectHandDrawnStop(index: number) {
                 </button>
               </div>
 
-              <!-- 「調整」面板：導航／套票／插入／移動分鐘／插空檔／恢復自動都在這裡。
+              <!-- 「調整」面板：依用途分兩組排版——「這段要多久」管時間、「其他」放導航／套票／插入，
+                   標籤固定左欄、控制項同一起點對齊，手機單欄全寬、觸控目標 >=44px。
                    方式不在面板重複——主線上的方式選擇器（步行 ▾）就是唯一的方式控制 -->
               <div
                 v-if="!isReadonly && editingSegmentIdx === idx"
-                class="rounded-lg border border-[#D7E1E8] bg-[#F8FAFB] p-2.5 flex flex-wrap items-center gap-2.5 text-[11px] text-[#5D7485]"
+                class="rounded-xl border border-[#D7E1E8] bg-[#F8FAFB] p-3 sm:p-4 text-[12px] text-[#5D7485]"
               >
-                <span
-                  v-if="getSegmentBetween(idx)?.liveDetail"
-                  class="text-[10.5px] text-[#7B91A1]"
-                >
-                  {{ getSegmentBetween(idx)?.liveDetail }}
-                </span>
-                <span
-                  v-if="(getSegmentBetween(idx)?.gapMinutes || 0) > 0"
-                  class="rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 font-mono-num text-[10.5px] text-[#5D7485]"
-                >
-                  {{ getSegmentBetween(idx)?.bufferLabel || "空檔緩衝" }} +{{ getSegmentBetween(idx)?.gapMinutes }} 分
-                </span>
-                <button
-                  v-if="
-                    getSegmentBetween(idx)?.distanceKm === 0 &&
-                    getSegmentBetween(idx)?.minutes === 0
-                  "
-                  type="button"
-                  class="inline-flex items-center min-h-[44px] sm:min-h-0 text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
-                  @click="openRelocatePanel(idx + 1)"
-                >
-                  補 Google Maps 連結
-                </button>
-                <a
-                  v-if="getNaverSegmentUrl(idx)"
-                  :href="getNaverSegmentUrl(idx)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center min-h-[44px] sm:min-h-0 shrink-0 text-[#4A6B5D] font-medium hover:underline underline-offset-4"
-                >
-                  Naver Map 導航 ↗
-                </a>
+                <!-- 第一組：這段要多久（移動分鐘＋插空檔，都是在改時間，放一起） -->
+                <section aria-label="這段要多久">
+                  <h4 class="text-[11px] font-semibold tracking-wide text-[#7B91A1]">
+                    這段要多久
+                  </h4>
 
-                <!-- 已標記於此路段的套票徽章 -->
-                <span
-                  v-if="getSegmentPass(idx)"
-                  class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 bg-[#E3ECE6] border border-[#4A6B5D]/40 px-2.5 sm:px-2 py-1 sm:py-0.5 text-[#4A6B5D] font-medium"
-                >
-                  <span>套票：{{ getSegmentPass(idx)?.name.split("（")[0] }}</span>
-                  <a
-                    :href="getPlannerPassUrl(getSegmentPass(idx)!)"
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
-                    class="underline underline-offset-2 hover:text-[#1E3240]"
+                  <div class="mt-2.5 space-y-2.5">
+                    <label class="grid grid-cols-[76px_1fr] items-center gap-3">
+                      <span class="text-[#5D7485]">移動時間</span>
+                      <span class="flex items-center gap-1.5">
+                        <input
+                          :value="getSegmentOverride(idx).minutes ?? ''"
+                          type="number"
+                          min="0"
+                          max="300"
+                          placeholder="自動"
+                          aria-label="自訂此段移動分鐘數"
+                          class="h-11 sm:h-9 w-20 rounded-lg border border-[#D7E1E8] bg-white px-2 text-center font-mono-num text-[16px] sm:text-[12px] text-[#1E3240]"
+                          @change="
+                            updateSegmentOverride(idx, {
+                              minutes: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value),
+                            })
+                          "
+                        />
+                        <span class="text-[#7B91A1]">分鐘</span>
+                      </span>
+                    </label>
+
+                    <div class="grid grid-cols-[76px_1fr] items-center gap-3">
+                      <span class="text-[#5D7485]">中間留空檔</span>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <input
+                          :value="getSegmentOverride(idx).bufferMinutes ?? ''"
+                          type="number"
+                          min="0"
+                          max="360"
+                          placeholder="0"
+                          aria-label="插入空檔分鐘數"
+                          class="h-11 sm:h-9 w-20 rounded-lg border border-[#D7E1E8] bg-white px-2 text-center font-mono-num text-[16px] sm:text-[12px] text-[#1E3240]"
+                          @change="
+                            updateSegmentOverride(idx, {
+                              bufferMinutes: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value),
+                            })
+                          "
+                        />
+                        <span class="text-[#7B91A1]">分鐘</span>
+                        <button
+                          v-for="preset in [15, 30, 60]"
+                          :key="`buf-${idx}-${preset}`"
+                          type="button"
+                          class="inline-flex h-11 sm:h-9 min-w-[52px] items-center justify-center rounded-lg border border-[#D7E1E8] bg-white px-2 font-mono-num text-[12px] text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D]"
+                          @click="updateSegmentOverride(idx, { bufferMinutes: (getSegmentOverride(idx).bufferMinutes || 0) + preset })"
+                        >
+                          +{{ preset }}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 車資／空檔狀態是這段時間的補充說明，固定排在時間組下方，不跟按鈕混排 -->
+                  <div
+                    v-if="getSegmentBetween(idx)?.liveDetail || (getSegmentBetween(idx)?.gapMinutes || 0) > 0"
+                    class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:pl-[88px] text-[11px] leading-relaxed text-[#7B91A1]"
                   >
-                    購票 ↗
-                  </a>
+                    <span v-if="getSegmentBetween(idx)?.liveDetail">
+                      {{ getSegmentBetween(idx)?.liveDetail }}
+                    </span>
+                    <span
+                      v-if="(getSegmentBetween(idx)?.gapMinutes || 0) > 0"
+                      class="rounded-full border border-[#D7E1E8] bg-white px-2 py-0.5 font-mono-num text-[10.5px] text-[#5D7485]"
+                    >
+                      {{ getSegmentBetween(idx)?.bufferLabel || "空檔緩衝" }} +{{ getSegmentBetween(idx)?.gapMinutes }} 分
+                    </span>
+                  </div>
+                </section>
+
+                <!-- 第二組：其他（導航／套票／插入／補連結，跟時間無關的動作） -->
+                <section
+                  aria-label="其他"
+                  class="mt-4 border-t border-[#E1EAF0] pt-3.5"
+                >
+                  <h4 class="text-[11px] font-semibold tracking-wide text-[#7B91A1]">
+                    其他
+                  </h4>
+
+                  <div class="mt-2.5 grid grid-cols-2 gap-2">
+                    <a
+                      v-if="getNaverSegmentUrl(idx)"
+                      :href="getNaverSegmentUrl(idx)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border border-[#4A6B5D]/40 bg-white px-3 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
+                    >
+                      Naver Map 導航 ↗
+                    </a>
+
+                    <!-- 直接在兩站之間就地插入景點或早／午／晚餐 -->
+                    <button
+                      type="button"
+                      class="inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border px-3 font-medium transition-colors"
+                      :class="
+                        openInsertAtIdx === idx + 1
+                          ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
+                          : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#B84A27] hover:text-[#B84A27]'
+                      "
+                      @click="
+                        openInsertAtIdx =
+                          openInsertAtIdx === idx + 1 ? null : idx + 1
+                      "
+                    >
+                      {{ openInsertAtIdx === idx + 1 ? "取消插入" : "＋ 在此插入" }}
+                    </button>
+
+                    <!-- 已標記於此路段的套票：整列顯示，名稱靠左、購票與移除靠右 -->
+                    <span
+                      v-if="getSegmentPass(idx)"
+                      class="col-span-2 flex min-h-[44px] sm:min-h-[36px] items-center gap-2 rounded-lg border border-[#4A6B5D]/40 bg-[#E3ECE6] px-3 font-medium text-[#4A6B5D]"
+                    >
+                      <span class="min-w-0 flex-1 truncate">套票：{{ getSegmentPass(idx)?.name.split("（")[0] }}</span>
+                      <a
+                        :href="getPlannerPassUrl(getSegmentPass(idx)!)"
+                        target="_blank"
+                        rel="noopener noreferrer sponsored"
+                        class="shrink-0 underline underline-offset-2 hover:text-[#1E3240]"
+                      >
+                        購票 ↗
+                      </a>
+                      <button
+                        type="button"
+                        class="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center text-[#7B91A1] hover:text-[#B84A27]"
+                        aria-label="移除此段套票標記"
+                        @click="setSegmentPass(idx, null)"
+                      >
+                        ×
+                      </button>
+                    </span>
+
+                    <!-- 尚未標記時，在調整面板裡一鍵標記套票 -->
+                    <button
+                      v-else-if="cityRecommendedPasses.length > 0"
+                      type="button"
+                      class="inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border border-dashed border-[#C9D6DF] bg-white px-3 text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D]"
+                      @click="
+                        openSegmentPickerIdx =
+                          openSegmentPickerIdx === idx ? null : idx
+                      "
+                    >
+                      {{ openSegmentPickerIdx === idx ? "取消選擇" : "+ 此段使用套票" }}
+                    </button>
+
+                    <button
+                      v-if="
+                        getSegmentBetween(idx)?.distanceKm === 0 &&
+                        getSegmentBetween(idx)?.minutes === 0
+                      "
+                      type="button"
+                      class="col-span-2 inline-flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border border-[#D7E1E8] bg-white px-3 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
+                      @click="openRelocatePanel(idx + 1)"
+                    >
+                      補 Google Maps 連結
+                    </button>
+                  </div>
+                </section>
+
+                <!-- 恢復自動是次要動作：面板底部靠右的安靜文字按鈕，不跟主要控制搶版面 -->
+                <div
+                  v-if="getSegmentBetween(idx)?.hasOverride"
+                  class="mt-3 flex justify-end border-t border-[#E1EAF0] pt-2"
+                >
                   <button
                     type="button"
-                    class="text-[#7B91A1] hover:text-[#B84A27] px-1"
-                    aria-label="移除此段套票標記"
-                    @click="setSegmentPass(idx, null)"
+                    class="inline-flex min-h-[44px] sm:min-h-[36px] items-center px-2 text-[11px] text-[#B84A27] underline-offset-4 hover:underline"
+                    @click="updateSegmentOverride(idx, { mode: undefined, minutes: undefined, bufferMinutes: undefined, bufferLabel: undefined })"
                   >
-                    ×
-                  </button>
-                </span>
-
-                <!-- 尚未標記時，在調整面板裡一鍵標記套票 -->
-                <button
-                  v-else-if="cityRecommendedPasses.length > 0"
-                  type="button"
-                  class="inline-flex items-center min-h-[44px] sm:min-h-0 border border-dashed border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#7B91A1] px-2.5 sm:px-2 py-1 sm:py-0.5 text-xs sm:text-[10px] transition-colors"
-                  @click="
-                    openSegmentPickerIdx =
-                      openSegmentPickerIdx === idx ? null : idx
-                  "
-                >
-                  {{ openSegmentPickerIdx === idx ? "取消選擇" : "+ 此段使用套票" }}
-                </button>
-
-                <!-- 直接在兩站之間就地插入景點或早／午／晚餐 -->
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 border px-2.5 sm:px-2 py-1 sm:py-0.5 text-xs sm:text-[10px] font-medium transition-colors"
-                  :class="
-                    openInsertAtIdx === idx + 1
-                      ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
-                      : 'border-[#C9D6DF] bg-white text-[#5D7485] hover:border-[#B84A27] hover:text-[#B84A27]'
-                  "
-                  @click="
-                    openInsertAtIdx =
-                      openInsertAtIdx === idx + 1 ? null : idx + 1
-                  "
-                >
-                  {{ openInsertAtIdx === idx + 1 ? "取消插入" : "＋ 在此插入" }}
-                </button>
-
-                <label class="flex items-center gap-1">
-                  <span class="text-[#7B91A1]">移動</span>
-                  <input
-                    :value="getSegmentOverride(idx).minutes ?? ''"
-                    type="number"
-                    min="0"
-                    max="300"
-                    placeholder="自動"
-                    aria-label="自訂此段移動分鐘數"
-                    class="w-14 rounded border border-[#D7E1E8] bg-white px-1.5 py-0.5 text-center font-mono-num text-[#1E3240]"
-                    @change="
-                      updateSegmentOverride(idx, {
-                        minutes: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value),
-                      })
-                    "
-                  />
-                  <span>分</span>
-                </label>
-
-                <div class="flex items-center gap-1">
-                  <span class="text-[#7B91A1]">插空檔</span>
-                  <input
-                    :value="getSegmentOverride(idx).bufferMinutes ?? ''"
-                    type="number"
-                    min="0"
-                    max="360"
-                    placeholder="0"
-                    aria-label="插入空檔分鐘數"
-                    class="w-14 rounded border border-[#D7E1E8] bg-white px-1.5 py-0.5 text-center font-mono-num text-[#1E3240]"
-                    @change="
-                      updateSegmentOverride(idx, {
-                        bufferMinutes: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value),
-                      })
-                    "
-                  />
-                  <span>分</span>
-                  <button
-                    v-for="preset in [15, 30, 60]"
-                    :key="`buf-${idx}-${preset}`"
-                    type="button"
-                    class="rounded border border-[#D7E1E8] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 text-xs sm:text-[10px] inline-flex items-center justify-center"
-                    @click="updateSegmentOverride(idx, { bufferMinutes: (getSegmentOverride(idx).bufferMinutes || 0) + preset })"
-                  >
-                    +{{ preset }}
+                    恢復自動
                   </button>
                 </div>
-
-                <button
-                  v-if="getSegmentBetween(idx)?.hasOverride"
-                  type="button"
-                  class="ml-auto inline-flex items-center min-h-[44px] sm:min-h-0 text-[10.5px] text-[#B84A27] hover:underline"
-                  @click="updateSegmentOverride(idx, { mode: undefined, minutes: undefined, bufferMinutes: undefined, bufferLabel: undefined })"
-                >
-                  恢復自動
-                </button>
               </div>
 
               <!-- 就地展開：先選類型（景點 / 早餐 / 午餐 / 晚餐），再直接用 Google Maps 風格搜尋框搜真實地點或餐廳 -->
