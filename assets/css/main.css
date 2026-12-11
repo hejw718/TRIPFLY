@@ -88,10 +88,10 @@
  *   small  36px  .btn-h-sm / .btn.btn-sm   篩選 chip、行內小操作
  *   normal 44px  .btn-h-md / .btn（預設）  一般操作（手機觸控高度）
  *   large  52px  .btn-h-lg / .btn.btn-lg   首頁主 CTA
- * 圓角只有一種：pill（999px）；方形 icon 按鈕 12px。
+ * 圓角只有一種：pill（999px）；icon-only 按鈕正圓（50%）。
  * 字級跟著尺寸：13 / 14 / 16px。變體只有 primary（.btn-brand 或
  * 深色底）、secondary（白底描邊）、ghost（無底色），顏色由各處
- * 既有 class 決定，這裡只管尺寸。icon-only 方形：.btn-icon-sm
+ * 既有 class 決定，這裡只管尺寸。icon-only 正圓：.btn-icon-sm
  * 36×36、.btn-icon-md 44×44。
  * 例外（刻意不套）：選項卡片/清單列（高度由內容決定）、
  * segmented/chip（下方同為 36px）、輸入框（非按鈕）。 */
@@ -110,8 +110,38 @@
 .btn-h-md { height: 44px; min-height: 44px; font-size: 14px; }
 .btn-h-lg { height: 52px; min-height: 52px; font-size: 16px; }
 .btn-h-rect { border-radius: 12px; } /* 軌道內頁籤/整寬條狀按鈕的方形變體 */
-.btn-icon-sm { width: 36px; padding-inline: 0; }
-.btn-icon-md { width: 44px; padding-inline: 0; }
+
+/* icon-only 按鈕一律正圓（2026-12-11：圓形就該是圓的）。
+ * 寬高鎖死相等 + aspect-ratio + flex:none，flex 容器再怎麼擠
+ * 也不能把它拉成橢圓。注意不要再疊 w-6/h-6/sm:w-6 這類
+ * Tailwind 寬高 utility——之前站點卡的鎖定/× 就是 sm:w-6
+ * 把寬壓成 24px、高度留 44px，變成直橢圓。 */
+.btn-icon-sm, .btn-icon-md {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  padding: 0;
+  line-height: 1;
+}
+.btn-icon-sm { width: 36px; height: 36px; min-width: 36px; max-width: 36px; min-height: 36px; max-height: 36px; }
+.btn-icon-md { width: 44px; height: 44px; min-width: 44px; max-width: 44px; min-height: 44px; max-height: 44px; }
+
+/* chip 內的移除 ×：巢狀在 36px chip 裡，用小正圓（例外尺寸） */
+.chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  padding: 0;
+  line-height: 1;
+}
 
 /* Master UI .btn 對齊同一套尺寸（btn-h-* 已覆蓋高度，這裡補
  * 沒帶 btn-h-* 的 .btn 與字級/圓角）。 */

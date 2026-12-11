@@ -3193,7 +3193,8 @@ function handleSelectHandDrawnStop(index: number) {
                   <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>
                   <button
                     type="button"
-                    class="text-[#7B91A1] hover:text-[#1E3240]"
+                    class="text-[#7B91A1] hover:text-[#1E3240] btn-h-sm btn-icon-sm"
+                    aria-label="關閉行程切換"
                     @click="showTripsSwitcher = false"
                   >
                     ×
@@ -3233,7 +3234,7 @@ function handleSelectHandDrawnStop(index: number) {
                     </button>
                     <button
                       type="button"
-                      class="shrink-0 text-[#8FA4B3] hover:text-[#B84A27] px-1.5 btn-h-sm"
+                      class="text-[#8FA4B3] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
                       aria-label="刪除此行程草稿"
                       title="刪除草稿"
                       @click.stop="deleteSavedTrip(trip.id)"
@@ -3907,7 +3908,7 @@ function handleSelectHandDrawnStop(index: number) {
                     <button
                       v-if="!isReadonly"
                       type="button"
-                      class="text-[11px] text-[#7B91A1] hover:text-[#B84A27] px-1 shrink-0"
+                      class="text-[#7B91A1] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
                       aria-label="移除此飯店"
                       @click="removeHotelStay(stay.id)"
                     >
@@ -4360,7 +4361,7 @@ function handleSelectHandDrawnStop(index: number) {
               <button
                 v-if="!isReadonly"
                 type="button"
-                class="text-[#7B91A1] hover:text-[#B84A27] pl-0.5"
+                class="text-[#7B91A1] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
                 aria-label="取消標記此套票"
                 @click="togglePassOnCurrentDay(pass.id)"
               >
@@ -4917,7 +4918,7 @@ function handleSelectHandDrawnStop(index: number) {
                                 v-if="currentDay?.stopStartOverrides?.[idx]"
                                 type="button"
                                 title="清除指定開始時間，改回自動接續"
-                                class="px-1.5 text-[#8FA4B3] hover:text-[#B84A27] border-l border-[#E6EEF3] btn-h-sm"
+                                class="text-[#8FA4B3] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
                                 @click="setStopStartOverride(idx, '')"
                               >
                                 ×
@@ -5124,7 +5125,7 @@ function handleSelectHandDrawnStop(index: number) {
                     "
                     :aria-label="delayedStops[idx].isLocked ? '解除鎖定此站' : '鎖定此站'"
                     :aria-pressed="delayedStops[idx].isLocked"
-                    class="rounded-full border sm:w-6 sm:h-6 inline-flex items-center justify-center transition-colors btn-h-md btn-icon-md"
+                    class="rounded-full border transition-colors btn-h-md btn-icon-md"
                     :class="
                       delayedStops[idx].isLocked
                         ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
@@ -5164,33 +5165,31 @@ function handleSelectHandDrawnStop(index: number) {
                       <path d="M8 11V7a4 4 0 0 1 7.4-2" />
                     </svg>
                   </button>
-                  <div
-                    v-if="workbenchMode === 'planning' && !isReadonly && currentDayPlaces.length > 1"
-                    class="inline-flex items-center border border-[#D7E1E8] bg-white rounded-full overflow-hidden"
-                    @mousedown.stop
-                  >
+                  <!-- 上移/下移：兩顆獨立正圓，跟鎖定/× 同一排同一尺寸 -->
+                  <template v-if="workbenchMode === 'planning' && !isReadonly && currentDayPlaces.length > 1">
                     <button
                       type="button"
                       :disabled="idx === 0"
                       title="上移一站"
                       aria-label="上移一站"
-                      class="min-w-[44px] px-2.5 sm:px-1.5 leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors inline-flex items-center justify-center btn-h-md"
+                      class="rounded-full border border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] disabled:opacity-25 transition-colors btn-h-md btn-icon-md"
+                      @mousedown.stop
                       @click.stop="movePlace(idx, -1)"
                     >
                       ↑
                     </button>
-                    <span class="w-px h-5 sm:h-3 bg-[#E6EEF3]" aria-hidden="true" />
                     <button
                       type="button"
                       :disabled="idx === currentDayPlaces.length - 1"
                       title="下移一站"
                       aria-label="下移一站"
-                      class="min-w-[44px] px-2.5 sm:px-1.5 leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors inline-flex items-center justify-center btn-h-md"
+                      class="rounded-full border border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] disabled:opacity-25 transition-colors btn-h-md btn-icon-md"
+                      @mousedown.stop
                       @click.stop="movePlace(idx, 1)"
                     >
                       ↓
                     </button>
-                  </div>
+                  </template>
                   <button
                     v-if="!isReadonly && isStopUnlocated(idx)"
                     type="button"
@@ -5222,7 +5221,7 @@ function handleSelectHandDrawnStop(index: number) {
                     type="button"
                     title="移除此站（可復原）"
                     aria-label="移除此站"
-                    class="rounded-full border border-[#D7E1E8] bg-white sm:w-6 sm:h-6 inline-flex items-center justify-center leading-none text-[#8FA4B3] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors btn-h-md btn-icon-md"
+                    class="rounded-full border border-[#D7E1E8] bg-white text-[#8FA4B3] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors btn-h-md btn-icon-md"
                     @mousedown.stop
                     @click.stop="removePlaceAt(idx)"
                   >
@@ -5469,7 +5468,7 @@ function handleSelectHandDrawnStop(index: number) {
                       </a>
                       <button
                         type="button"
-                        class="btn-h-md btn-icon-md shrink-0 text-[#7B91A1] hover:text-[#B84A27]"
+                        class="btn-h-sm btn-icon-sm text-[#7B91A1] hover:text-[#B84A27]"
                         aria-label="移除此段套票標記"
                         @click="setSegmentPass(idx, null)"
                       >

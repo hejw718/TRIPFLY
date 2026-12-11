@@ -567,7 +567,7 @@ const showAdvancedOptions = ref(false)
                     <div class="flex items-center gap-1.5">
                       <button
                         type="button"
-                        class="w-6 h-6 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num disabled:opacity-30 btn-h-sm btn-icon-sm"
+                        class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num disabled:opacity-30 btn-h-sm btn-icon-sm"
                         :disabled="familyMembers[row.key] === 0 || familyRec.totalMembers <= 1"
                         @click="adjustMember(row.key, -1)"
                       >
@@ -576,7 +576,7 @@ const showAdvancedOptions = ref(false)
                       <span class="font-mono-num w-4 text-center text-[#1E3240]">{{ familyMembers[row.key] }}</span>
                       <button
                         type="button"
-                        class="w-6 h-6 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num btn-h-sm btn-icon-sm"
+                        class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num btn-h-sm btn-icon-sm"
                         @click="adjustMember(row.key, 1)"
                       >
                         +
