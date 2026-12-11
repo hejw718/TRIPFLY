@@ -4303,19 +4303,19 @@ function handleSelectHandDrawnStop(index: number) {
                       <span class="font-mono-num font-semibold">{{ delayedStops[idx].conflictFromPrevMin }} 分鐘</span>，本站維持原訂時間 {{ minutesToHhmm(delayedStops[idx].actualStartMin) }}。
                     </div>
 
-                    <!-- 展開後才顯示的細部控制與簡介（預設收合） -->
+                    <!-- 展開後顯示的極簡 2 排編輯區（名稱與備註等高對齊；停留、餐別、票券收成單一工具列） -->
                     <div
                       v-if="expandedStopIdx === idx"
-                      class="mt-3 pt-3 border-t border-[#E6EEF3] space-y-2.5"
+                      class="mt-3 pt-3 border-t border-[#E6EEF3] space-y-3"
                     >
-                      <!-- 自訂顯示名稱（將韓文／英文改為中文別名）與地點備註（地址、出口、午休、退稅） -->
-                      <div v-if="!isReadonly" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <!-- 第 1 排：顯示名稱 ＋ 地點備註（標籤固定單行，兩欄完全等高對齊） -->
+                      <div v-if="!isReadonly" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                          <label class="block text-[10px] text-[#7B91A1] mb-1">
-                            自訂顯示名稱（可把韓文／英文改中文）
+                          <label class="block text-[11px] font-medium text-[#5D7485] mb-1">
+                            顯示名稱
                           </label>
                           <input
-            aria-label="自訂顯示名稱（可把韓文／英文改中文）"
+                            aria-label="顯示名稱"
                             :value="currentDay?.stopNameOverrides?.[idx] ?? ''"
                             type="text"
                             :placeholder="place.name"
@@ -4326,186 +4326,133 @@ function handleSelectHandDrawnStop(index: number) {
                           />
                         </div>
                         <div>
-                          <label class="block text-[10px] text-[#7B91A1] mb-1">
-                            地點備註（地址、出口、午休，或貼 Google Maps 連結自動定位）
+                          <label class="block text-[11px] font-medium text-[#5D7485] mb-1">
+                            地點備註
                           </label>
                           <input
-            aria-label="地點備註（地址、出口、午休，或貼 Google Maps 連結自動定位）"
+                            aria-label="地點備註"
                             :value="currentDay?.stopNotes?.[idx] ?? ''"
                             type="text"
-                            placeholder="例如 7號出口步行3分，或直接貼 maps.app.goo.gl 連結補定位"
+                            placeholder="出口、午休、退稅，或貼 Google Maps 連結"
                             class="input input-sm w-full text-xs"
+                            @mousedown.stop
+                            @click.stop
                             @input="updateStopNote(idx, ($event.target as HTMLInputElement).value)"
                           />
                         </div>
                       </div>
 
-                      <!-- 手動指定或取消餐別標籤（早餐／午餐／下午茶／晚餐／宵夜） -->
-                      <div v-if="!isReadonly" class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span class="text-[#7B91A1] mr-0.5">餐別標籤</span>
-                        <button
-                          v-for="opt in STOP_MEAL_OPTIONS"
-                          :key="`meal-opt-${idx}-${opt.value}`"
-                          type="button"
-                          class="rounded-full border px-2 py-0.5 transition-colors"
-                          :class="
-                            getStopMealOverride(idx) === opt.value
-                              ? 'border-[#9A3E20] bg-[#FDF6F3] text-[#9A3E20] font-medium'
-                              : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240]'
-                          "
-                          @click="setStopMealOverride(idx, opt.value)"
-                        >
-                          {{ opt.label }}
-                        </button>
-                      </div>
-
-                      <div class="flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px] text-[#7B91A1]">
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span>調整停留</span>
-                          <div
-                            v-if="!isReadonly"
-                            class="inline-flex items-center border border-[#C9D6DF] bg-[#F4F7F9]"
-                          >
-                            <button
-                              type="button"
-                              class="px-1.5 py-0.5 text-[#5D7485] hover:bg-[#1E3240] hover:text-[#F4F7F9] transition-colors disabled:opacity-30"
-                              :disabled="getStopStayMinutes(idx) <= 5"
-                              aria-label="減少停留 5 分鐘"
-                              @click="adjustStopStay(idx, -5)"
-                            >
-                              −5
-                            </button>
-                            <input
-                              :value="getStopStayMinutes(idx)"
-                              type="number"
-                              min="5"
-                              max="600"
-                              step="1"
-                              aria-label="自訂停留分鐘數"
-                              class="w-16 px-1.5 py-0.5 text-center font-semibold text-[#1E3240] bg-white border-x border-[#C9D6DF] focus:outline-none"
-                              @change="setStopStayExact(idx, ($event.target as HTMLInputElement).value)"
-                            />
-                            <span class="px-1 text-[10px] text-[#7B91A1] bg-white">分</span>
-                            <button
-                              type="button"
-                              class="px-1.5 py-0.5 text-[#5D7485] hover:bg-[#1E3240] hover:text-[#F4F7F9] transition-colors disabled:opacity-30"
-                              :disabled="getStopStayMinutes(idx) >= 600"
-                              aria-label="增加停留 5 分鐘"
-                              @click="adjustStopStay(idx, 5)"
-                            >
-                              +5
-                            </button>
+                      <!-- 第 2 排：停留時間 ＋ 餐別選單 ＋ 票券設定（單行收斂、統一高度） -->
+                      <div class="flex flex-wrap items-center justify-between gap-2.5 text-[11px] text-[#5D7485]">
+                        <div class="flex flex-wrap items-center gap-3">
+                          <!-- 停留分鐘 -->
+                          <div v-if="!isReadonly" class="flex items-center gap-1.5">
+                            <span class="text-[#7B91A1]">停留</span>
+                            <div class="inline-flex items-center rounded-lg border border-[#D7E1E8] bg-[#F8FAFB] overflow-hidden font-mono-num">
+                              <button
+                                type="button"
+                                class="px-2 py-1 text-[#5D7485] hover:bg-[#1E3240] hover:text-white transition-colors disabled:opacity-30"
+                                :disabled="getStopStayMinutes(idx) <= 5"
+                                aria-label="減少停留 5 分鐘"
+                                @click="adjustStopStay(idx, -5)"
+                              >
+                                −5
+                              </button>
+                              <input
+                                :value="getStopStayMinutes(idx)"
+                                type="number"
+                                min="5"
+                                max="600"
+                                step="1"
+                                aria-label="自訂停留分鐘數"
+                                class="w-12 py-1 text-center font-semibold text-[#1E3240] bg-white border-x border-[#D7E1E8] focus:outline-none"
+                                @change="setStopStayExact(idx, ($event.target as HTMLInputElement).value)"
+                              />
+                              <span class="pr-1.5 text-[10px] text-[#7B91A1] bg-white">分</span>
+                              <button
+                                type="button"
+                                class="px-2 py-1 text-[#5D7485] hover:bg-[#1E3240] hover:text-white transition-colors disabled:opacity-30"
+                                :disabled="getStopStayMinutes(idx) >= 600"
+                                aria-label="增加停留 5 分鐘"
+                                @click="adjustStopStay(idx, 5)"
+                              >
+                                +5
+                              </button>
+                            </div>
                           </div>
-                          <span>· {{ place.openHours }}</span>
-                          <span>· {{ place.category }}</span>
+
+                          <!-- 餐別標籤下拉（取代 7 顆零散按鈕） -->
+                          <label v-if="!isReadonly" class="flex items-center gap-1.5">
+                            <span class="text-[#7B91A1]">餐別</span>
+                            <select
+                              aria-label="餐別標籤"
+                              :value="getStopMealOverride(idx)"
+                              class="rounded-lg border border-[#D7E1E8] bg-white px-2 py-1 text-[11px] text-[#1E3240] focus:border-[#4A6B5D] focus:outline-none"
+                              @change="setStopMealOverride(idx, ($event.target as HTMLSelectElement).value as any)"
+                            >
+                              <option
+                                v-for="opt in STOP_MEAL_OPTIONS"
+                                :key="`meal-opt-${idx}-${opt.value}`"
+                                :value="opt.value"
+                              >
+                                {{ opt.label }}
+                              </option>
+                            </select>
+                          </label>
+
+                          <!-- 旅途模式專屬延誤順延鈕 -->
+                          <template v-if="workbenchMode === 'ontrip' && !isReadonly && delayedStops[idx] && !delayedStops[idx].isLocked">
+                            <button
+                              type="button"
+                              class="rounded-lg border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-1 transition-colors"
+                              @click="addStopDelay(idx, 15)"
+                            >
+                              延誤 +15 分
+                            </button>
+                            <button
+                              type="button"
+                              class="rounded-lg border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-1 transition-colors"
+                              @click="addStopDelay(idx, 30)"
+                            >
+                              延誤 +30 分
+                            </button>
+                          </template>
                         </div>
 
-                        <!-- 順序微調與移除（僅行前規劃模式顯示） -->
-                        <div
-                          v-if="workbenchMode === 'planning' && !isReadonly"
-                          class="flex items-center gap-1"
-                        >
-                          <button
-                            type="button"
-                            :disabled="idx === 0"
-                            class="border border-[#D7E1E8] bg-white px-2 py-0.5 text-xs text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] disabled:opacity-30"
-                            aria-label="往上移動"
-                            @click="movePlace(idx, -1)"
+                        <!-- 右側：票券／預約憑證入口與已付金額摘要 -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span
+                            v-if="getStopTicket(idx)?.purchased && getStopTicket(idx)?.note"
+                            class="rounded-lg text-[10.5px] text-[#4A6B5D] bg-[#E3ECE6]/70 px-2 py-1"
                           >
-                            ↑ 上移
-                          </button>
-                          <button
-                            type="button"
-                            :disabled="idx === currentDayPlaces.length - 1"
-                            class="border border-[#D7E1E8] bg-white px-2 py-0.5 text-xs text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] disabled:opacity-30"
-                            aria-label="往下移動"
-                            @click="movePlace(idx, 1)"
+                            {{ getStopTicket(idx)?.note }}
+                          </span>
+                          <span
+                            v-if="getStopTicket(idx)?.purchased && getStopTicket(idx)?.priceLocal"
+                            class="font-mono-num rounded-lg text-[10.5px] text-[#5D7485] bg-[#F4F7F9] border border-[#E6EEF3] px-2 py-1"
                           >
-                            ↓ 下移
-                          </button>
+                            已付 {{ getStopTicket(idx)?.priceLocal?.toLocaleString() }}
+                          </span>
                           <button
+                            v-if="!isReadonly"
                             type="button"
-                            class="border border-[#D7E1E8] bg-white px-2 py-0.5 text-xs text-[#7B91A1] hover:border-[#B84A27] hover:text-[#B84A27]"
-                            aria-label="移除景點"
-                            @click="removePlaceAt(idx)"
+                            class="rounded-lg border px-2.5 py-1 text-[11px] transition-colors"
+                            :class="
+                              getStopTicket(idx)?.purchased
+                                ? 'border-[#4A6B5D]/40 bg-[#E3ECE6]/40 text-[#385347] hover:bg-[#E3ECE6]'
+                                : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240]'
+                            "
+                            @click="toggleStopTicketEditor(idx)"
                           >
-                            刪除
+                            {{
+                              editingTicketIdx === idx
+                                ? "收合票券"
+                                : getStopTicket(idx)?.purchased
+                                  ? "票券／預約"
+                                  : "＋ 票券／預約"
+                            }}
                           </button>
                         </div>
-                      </div>
-
-                      <!-- 固定行程鎖定（行前規劃與旅途模式皆可一鍵鎖定）＋ 延誤 15/30 分控制（旅途模式顯示） -->
-                      <div
-                        v-if="!isReadonly && delayedStops[idx]"
-                        class="flex flex-wrap items-center gap-1.5 text-[11px]"
-                      >
-                        <button
-                          type="button"
-                          class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition-colors"
-                          :class="
-                            delayedStops[idx].isLocked
-                              ? 'border-[#4A6B5D] bg-[#E3ECE6]/80 text-[#385347] font-medium'
-                              : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240]'
-                          "
-                          @click="toggleStopLock(idx)"
-                        >
-                          <span>{{ delayedStops[idx].isLocked ? "已鎖定（順路重排不動・點此解除）" : "鎖定此站（預約／重排不動）" }}</span>
-                        </button>
-
-                        <template v-if="workbenchMode === 'ontrip' && !delayedStops[idx].isLocked">
-                          <button
-                            type="button"
-                            class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-0.5 transition-colors"
-                            @click="addStopDelay(idx, 15)"
-                          >
-                            延誤 15 分
-                          </button>
-                          <button
-                            type="button"
-                            class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#B85D3B] hover:text-[#B85D3B] text-[#5C4A3D] px-2.5 py-0.5 transition-colors"
-                            @click="addStopDelay(idx, 30)"
-                          >
-                            延誤 30 分
-                          </button>
-                        </template>
-                      </div>
-
-                      <!-- 已購票票根備註與編輯觸發鈕 -->
-                      <div
-                        v-if="getStopTicket(idx)?.purchased || !isReadonly"
-                        class="flex flex-wrap items-center gap-2"
-                      >
-                        <span
-                          v-if="getStopTicket(idx)?.purchased && getStopTicket(idx)?.note"
-                          class="text-[11px] text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2 py-0.5"
-                        >
-                          {{ getStopTicket(idx)?.note }}
-                        </span>
-                        <span
-                          v-if="getStopTicket(idx)?.purchased && getStopTicket(idx)?.priceLocal"
-                          class="font-mono-num text-[11px] text-[#5D7485] bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5"
-                        >
-                          已付 {{ getStopTicket(idx)?.priceLocal?.toLocaleString() }}
-                        </span>
-                        <button
-                          v-if="!isReadonly"
-                          type="button"
-                          class="text-[11px] border px-2 py-0.5 transition-colors"
-                          :class="
-                            getStopTicket(idx)?.purchased
-                              ? 'border-[#4A6B5D]/40 text-[#4A6B5D] hover:bg-[#E3ECE6]'
-                              : 'border-[#C9D6DF] text-[#7B91A1] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
-                          "
-                          @click="toggleStopTicketEditor(idx)"
-                        >
-                          {{
-                            editingTicketIdx === idx
-                              ? "收合票券設定"
-                              : getStopTicket(idx)?.purchased
-                                ? "編輯票券／網址"
-                                : "＋ 已購票／填票券網址"
-                          }}
-                        </button>
                       </div>
 
                       <!-- 票券／購買網址展開編輯表單 -->
