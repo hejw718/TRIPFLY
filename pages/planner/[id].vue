@@ -1078,6 +1078,10 @@ const flightWindowCheck = computed(() =>
   ),
 );
 
+// 固定行程鎖定與延誤順延狀態（提前宣告，供順路推薦演算法與時間軸共用，避免初始化順序錯誤）
+const lockedStopIndices = ref<number[]>([]);
+const manualStopDelays = ref<Record<number, number>>({});
+
 // 即時計算是否能透過調整順序減少回頭路與移動距離（納入營業時間窗、餐別時段與固定鎖定站點）
 const routeSuggestion = computed(() =>
   suggestOptimizedDayOrder(currentDayPlaces.value, state.value.transportMode, {
@@ -2497,8 +2501,6 @@ const destNowTick = ref(Date.now());
 let destNowTimer: ReturnType<typeof setInterval> | null = null;
 
 const previewTimeMinutes = ref<number | null>(null);
-const lockedStopIndices = ref<number[]>([]);
-const manualStopDelays = ref<Record<number, number>>({});
 
 const delayStorageKey = computed(
   () => `tripfly_delay_${state.value.id}_d${currentDay.value?.dayNumber || 1}`,
