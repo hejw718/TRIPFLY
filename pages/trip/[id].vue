@@ -704,37 +704,46 @@ onBeforeUnmount(() => {
       </div>
 
       <main class="flex-1 px-4 py-4 space-y-4 pb-12">
-        <!-- ⓪ 加入手機主畫面（PWA）引導卡：放最上面，已安裝或關閉過就不再顯示 -->
+        <!-- ⓪ 加入手機主畫面（PWA）一行橫幅：已安裝或關閉過就不再顯示，說明點安裝才展開 -->
         <section
           v-if="!isStandalonePwa && !installDismissed"
-          class="relative rounded-2xl bg-[#1E3240] text-white p-4 space-y-2.5 text-xs"
+          class="rounded-full bg-[#E3ECE6] border border-[#4A6B5D]/25 pl-3 pr-1.5 py-1.5 text-xs"
+          :class="showInstallGuide ? 'rounded-2xl' : ''"
         >
-          <button
-            type="button"
-            aria-label="關閉加入主畫面提示"
-            class="absolute right-2 top-2 btn-icon-sm text-white/70 hover:text-white"
-            @click="dismissInstallCard"
-          >
-            ×
-          </button>
-          <div class="flex items-center justify-between gap-3 pr-8">
-            <div>
-              <p class="text-sm font-semibold">把這份出門手冊存成手機 App</p>
-              <p class="text-[11px] text-white/75 mt-0.5 leading-relaxed">
-                加到桌面後全螢幕開啟，出國無網路也能隨時查看行程。
-              </p>
-            </div>
+          <div class="flex items-center gap-2">
+            <svg
+              class="h-4 w-4 shrink-0 text-[#4A6B5D]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="7" y="2.5" width="10" height="19" rx="2" />
+              <path d="M12 7v6m0 0-2.2-2.2M12 13l2.2-2.2" />
+            </svg>
+            <p class="min-w-0 flex-1 truncate font-medium text-[#1E3240]">存成手機 App，離線也能看</p>
             <button
               type="button"
-              class="btn btn-pill shrink-0 bg-white font-medium text-[#1E3240] btn-h-md"
+              class="btn btn-pill shrink-0 bg-[#1E3240] font-medium text-white btn-h-sm px-3.5"
               @click="handleInstallPwa"
             >
-              加入主畫面
+              安裝
+            </button>
+            <button
+              type="button"
+              aria-label="關閉加入主畫面提示"
+              class="btn-icon-sm shrink-0 text-[#5D7485] hover:text-[#1E3240]"
+              @click="dismissInstallCard"
+            >
+              ×
             </button>
           </div>
           <div
             v-if="showInstallGuide"
-            class="rounded-xl bg-white/10 px-3.5 py-2.5 text-[11px] text-white/90 space-y-1 leading-relaxed"
+            class="mt-2 rounded-xl bg-white/70 px-3.5 py-2.5 text-[11px] text-[#385347] space-y-1 leading-relaxed"
           >
             <p v-if="isIosDevice"><strong>iPhone</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
             <template v-else>
