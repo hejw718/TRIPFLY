@@ -804,18 +804,35 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <!-- 站間移動時間寫在左側時間線上（與編輯頁同一支 estimateTravelMinutes）：出發 → 方式分鐘 → 到達 · 路程 -->
+          <!-- 站間移動時間寫在左側時間線的水溝裡（與編輯頁同一支 estimateTravelMinutes）：
+               分鐘是貼在線上的小 pill，主行只寫出發 → 方式 → 到達 · 路程 -->
           <div
             v-if="idx < currentDayPlaces.length - 1 && delayedStops[idx] && delayedStops[idx + 1]"
-            class="ml-3 sm:ml-7 pl-3 border-l border-[#C9D6DF] py-1 font-mono-num text-[11px] text-[#5D7485] leading-relaxed"
+            class="flex items-stretch py-1 font-mono-num text-[11px] text-[#5D7485] leading-relaxed"
           >
-            <div class="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-              <strong class="whitespace-nowrap text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
-              <span class="text-[#8FA4B3]">→</span>
-              <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeLabel }} {{ getSegmentBetween(idx)?.minutes }} 分鐘</span>
-              <span class="text-[#8FA4B3]">→</span>
-              <strong class="whitespace-nowrap text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }} 抵達</strong>
-              <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
+            <div
+              class="relative w-[68px] sm:w-[76px] shrink-0"
+              aria-label="移動時間"
+            >
+              <span
+                aria-hidden="true"
+                class="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-[#C9D6DF]"
+              />
+              <span
+                class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-[#4A6B5D]/40 bg-white px-1.5 py-0.5 font-mono-num text-[10.5px] font-semibold text-[#4A6B5D]"
+              >
+                {{ getSegmentBetween(idx)?.minutes }} 分鐘
+              </span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                <strong class="whitespace-nowrap text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
+                <span class="text-[#8FA4B3]">→</span>
+                <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeLabel }}</span>
+                <span class="text-[#8FA4B3]">→</span>
+                <strong class="whitespace-nowrap text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }} 抵達</strong>
+                <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
+              </div>
             </div>
           </div>
           </template>

@@ -4979,29 +4979,46 @@ function handleSelectHandDrawnStop(index: number) {
             </div>
 
             <!-- 站點間移動連結（可直接在該段移動線上點選標記使用的交通套票） -->
+            <!-- 交通分鐘寫在左側水溝（gutter）裡：直線穿過水溝中央，分鐘是貼在線上的小 pill；
+                 水溝寬 68px（手機）／76px（桌機），pill 不超出水溝，不會在左緣被裁切 -->
             <div
               v-if="getSegmentBetween(idx)"
-              class="ml-3 sm:ml-7 pl-3 sm:pl-4 border-l py-1.5 text-[11px] space-y-2 transition-colors"
-              :class="
-                getSegmentPass(idx)
-                  ? 'border-[#4A6B5D] border-l-2'
-                  : 'border-[#C9D6DF]'
-              "
+              class="flex items-stretch py-1.5 text-[11px]"
             >
-              <!-- 移動時間一行，直接寫在左側時間線上：出發 → 方式分鐘 → 到達 · 路程（不另開區塊；站名在上下卡片已寫，不重複） -->
+              <div
+                class="relative w-[68px] sm:w-[76px] shrink-0"
+                aria-label="移動時間"
+              >
+                <span
+                  aria-hidden="true"
+                  class="absolute left-1/2 top-0 bottom-0 -translate-x-1/2"
+                  :class="
+                    getSegmentPass(idx)
+                      ? 'w-0.5 bg-[#4A6B5D]'
+                      : 'w-px bg-[#C9D6DF]'
+                  "
+                />
+                <span
+                  class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-[#4A6B5D]/40 bg-white px-1.5 py-0.5 font-mono-num text-[10.5px] font-semibold text-[#4A6B5D]"
+                >
+                  {{ getSegmentBetween(idx)?.minutes }} 分鐘
+                </span>
+              </div>
+              <div class="min-w-0 flex-1 space-y-2">
+              <!-- 移動時間一行，直接寫在左側時間線上：出發 → 方式 → 到達 · 路程（分鐘只在水溝，不在主行重複） -->
               <div class="font-mono-num text-[11px] text-[#5D7485] leading-relaxed">
                 <div class="flex flex-wrap items-center gap-x-1 gap-y-0.5">
                   <template v-if="delayedStops[idx] && delayedStops[idx + 1] && currentDayPlaces[idx + 1]">
                     <strong class="whitespace-nowrap text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
                     <span class="text-[#8FA4B3]">→</span>
-                    <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeShort }} {{ getSegmentBetween(idx)?.minutes }} 分鐘</span>
+                    <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeShort }}</span>
                     <span class="text-[#8FA4B3]">→</span>
                     <strong class="whitespace-nowrap text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }} 抵達</strong>
                     <span class="whitespace-nowrap text-[#7B91A1]">· {{ getSegmentBetween(idx)?.liveProvider ? "路程（實測）" : "路程（估算）" }} {{ getSegmentBetween(idx)?.distanceKm }} km</span>
                   </template>
                   <template v-else>
                     <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">
-                      {{ getSegmentBetween(idx)?.modeShort }} · 移動約 {{ getSegmentBetween(idx)?.minutes }} 分鐘
+                      {{ getSegmentBetween(idx)?.modeShort }} · 移動
                     </span>
                     <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
                   </template>
@@ -5299,13 +5316,14 @@ function handleSelectHandDrawnStop(index: number) {
                   }}</span>
                 </button>
               </div>
+              </div>
             </div>
           </div>
 
           <!-- 末站機場結束到回程班機起飛之間的等待空檔（不要讓 2 個半小時憑空消失） -->
           <div
             v-if="lastStopWaitingGap"
-            class="ml-3 sm:ml-7 pl-3 sm:pl-4 border-l-2 border-[#4A6B5D] py-1.5 text-[11px]"
+            class="ml-[34px] sm:ml-[38px] pl-3 border-l-2 border-[#4A6B5D] py-1.5 text-[11px]"
           >
             <span class="font-mono-num text-[#4A6B5D] font-semibold">
               ✈ 等待登機 {{ lastStopWaitingGap.startHhmm }}–{{
