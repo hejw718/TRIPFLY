@@ -4038,7 +4038,7 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="flex items-center justify-end gap-3">
         <button
           type="button"
-          class="btn btn-brand btn-pill font-medium btn-h-md"
+          class="btn btn-brand btn-pill font-medium btn-h-md flex-1 sm:flex-none min-w-0 px-3 whitespace-nowrap"
           @click="goToPlannerStep(2)"
         >
           下一步：住宿與租車 →
@@ -4374,17 +4374,19 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="flex items-center justify-between gap-3">
         <button
           type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 font-medium transition-colors btn-h-md"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-2 sm:px-5 font-medium transition-colors btn-h-md flex-1 sm:flex-none min-w-0 whitespace-nowrap"
           @click="goToPlannerStep(1)"
         >
-          ← 上一步：基本與班機
+          <span class="sm:hidden">← 上一步</span>
+          <span class="hidden sm:inline">← 上一步：基本與班機</span>
         </button>
         <button
           type="button"
-          class="btn btn-brand btn-pill font-medium btn-h-md"
+          class="btn btn-brand btn-pill font-medium btn-h-md flex-1 sm:flex-none min-w-0 px-2 sm:px-5 whitespace-nowrap"
           @click="goToPlannerStep(3)"
         >
-          下一步：排景點與餐廳 →
+          <span class="sm:hidden">下一步 →</span>
+          <span class="hidden sm:inline">下一步：排景點與餐廳 →</span>
         </button>
       </div>
     </section>
@@ -4765,13 +4767,14 @@ function handleSelectHandDrawnStop(index: number) {
         <!-- 空狀態 -->
         <div
           v-if="currentDayPlaces.length === 0"
-          class="paper-panel p-12 text-center space-y-2 border-dashed"
+          class="paper-panel p-8 sm:p-12 text-center space-y-2 border-dashed"
         >
           <p class="text-sm font-semibold text-[#1E3240]">
-            此日尚未安排任何景點
+            這天還沒安排景點
           </p>
-          <p class="text-xs text-[#7B91A1]">
-            請從右側地點庫點選加入，系統將即時計算點對點移動時間與動線順路度。
+          <p v-if="!isReadonly && workbenchMode === 'planning'" class="text-xs text-[#7B91A1]">
+            <span class="lg:hidden">點上方「＋ 加地點」加入景點，移動時間會自動算好。</span>
+            <span class="hidden lg:inline">從右側地點庫點選加入，移動時間會自動算好。</span>
           </p>
         </div>
 
@@ -6127,17 +6130,19 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="flex items-center justify-between gap-3 pt-2">
         <button
           type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 font-medium transition-colors btn-h-md"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-2 sm:px-5 font-medium transition-colors btn-h-md flex-1 sm:flex-none min-w-0 whitespace-nowrap"
           @click="goToPlannerStep(2)"
         >
-          ← 上一步：住宿與租車
+          <span class="sm:hidden">← 上一步</span>
+          <span class="hidden sm:inline">← 上一步：住宿與租車</span>
         </button>
         <button
           type="button"
-          class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-6 font-medium transition-colors btn-h-md"
+          class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-2 sm:px-6 font-medium transition-colors btn-h-md flex-1 sm:flex-none min-w-0 whitespace-nowrap"
           @click="goToPlannerStep(4)"
         >
-          下一步：總覽與帶走 →
+          <span class="sm:hidden">下一步 →</span>
+          <span class="hidden sm:inline">下一步：總覽與帶走 →</span>
         </button>
       </div>
     </div>
@@ -6273,10 +6278,10 @@ function handleSelectHandDrawnStop(index: number) {
       </div>
 
       <!-- Step 4 底部導覽 -->
-      <div class="flex items-center justify-between gap-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <button
           type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 font-medium transition-colors btn-h-md"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3 sm:px-5 font-medium transition-colors btn-h-md w-full sm:w-auto min-w-0 whitespace-nowrap"
           @click="goToPlannerStep(3)"
         >
           ← 回到第 3 步修改景點
@@ -6284,7 +6289,7 @@ function handleSelectHandDrawnStop(index: number) {
         <button
           v-if="!isReadonly"
           type="button"
-          class="text-xs text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
+          class="text-xs text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4 text-center sm:text-left"
           @click="showPublishPanel = !showPublishPanel"
         >
           {{ showPublishPanel ? "收合公開投稿表單" : "想把這條路線公開分享到首頁行程攻略？點此投稿" }}
