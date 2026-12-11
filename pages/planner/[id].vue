@@ -590,6 +590,22 @@ const currentDay = computed(
   () => state.value.days[activeDayIndex.value] || state.value.days[0],
 );
 
+// 當日開跑時間預設值：D1 有填去程抵達時間時自動帶入落地時間（如 06:10），其餘天數預設 09:30
+const effectiveCurrentDayStartTime = computed<string>({
+  get() {
+    if (!currentDay.value) return "09:30";
+    if (currentDay.value.startTime) return currentDay.value.startTime;
+    if (currentDay.value.dayNumber === 1 && state.value.flight?.arrivalTime) {
+      return state.value.flight.arrivalTime;
+    }
+    return "09:30";
+  },
+  set(val: string) {
+    if (isReadonly.value || !currentDay.value) return;
+    currentDay.value.startTime = val || undefined;
+  },
+});
+
 // 同時支援查詢內建地點庫、使用者自訂景點與本趟多間下榻飯店（自訂覆寫優先，支援原地補定位）
 function resolvePlaceById(id: string): Place | undefined {
   if (state.value.hotel && state.value.hotel.id === id) {
@@ -3711,11 +3727,11 @@ function handleSelectHandDrawnStop(index: number) {
         <label
           v-if="currentDay"
           class="ml-auto flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]"
-          title="設定本日第一站開始時間（精準到分鐘）"
+          title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
         >
           <span>D{{ currentDay.dayNumber }} 開跑</span>
           <input
-            v-model="currentDay.startTime"
+            v-model="effectiveCurrentDayStartTime"
             :disabled="isReadonly"
             type="time"
             class="input input-sm"
