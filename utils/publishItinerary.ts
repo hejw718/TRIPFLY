@@ -12,7 +12,8 @@
 //    實際填的、主要交通由實際路段推導、不宣稱「實際走過」。
 import { getPlaceById } from '~/data/places'
 import { CITY_PASSES } from '~/data/cityPasses'
-import { computeDayTimeline } from '~/utils/routeMath'
+import { computeDayTimeline, isAirportPlace } from '~/utils/routeMath'
+import { cleanOpenHours } from '~/utils/openHours'
 import type {
   CityId,
   FlightSchedule,
@@ -93,7 +94,7 @@ function sanitizePlace(raw: Place, cityId: CityId, meta: { cityName: string; cou
     lat: clampNumber(raw.lat, -90, 90, 0),
     lng: clampNumber(raw.lng, -180, 180, 0),
     stayMinutes: Math.round(clampNumber(raw.stayMinutes, 0, 24 * 60, 60)),
-    openHours: cleanText(raw.openHours, 80),
+    openHours: cleanOpenHours(cleanText(raw.openHours, 200)),
     summary: cleanMultiline(raw.summary, 300),
     estimatedCostTwd: Math.round(clampNumber(raw.estimatedCostTwd, 0, 100000, 0)),
     tags: Array.isArray(raw.tags) ? raw.tags.map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 8) : []
@@ -270,14 +271,29 @@ export function buildCommunityItinerary(
         )
         transportToNext = { mode, modeLabel: MODE_LABELS[mode], minutes, gapMinutes }
       }
+      // 最後一天末站機場：結束時間是回程起飛時刻，不是任意切的停留分鐘
+      // （例如 17:58 到機場、22:00 起飛，不能寫成 17:58–19:28 停留 90 分，
+      // 會讓人以為 19:28 就離開機場；最晚到機場時間由公開頁另行標示）
+      const isFinalAirportStop =
+        dIdx === nonEmptyDays.length - 1 &&
+        sIdx === places.length - 1 &&
+        places.length > 1 &&
+        (isAirportPlace(place) || place.name.includes('機場')) &&
+        Boolean(flight?.departureTime)
+      const toMin = (hhmm: string) => {
+        const [h, m] = hhmm.split(':').map(Number)
+        return h * 60 + m
+      }
       return {
         placeId: place.id,
         name: place.name,
         startTime: slot?.arrivalTime || '',
-        endTime: slot?.departTime || '',
-        stayMinutes: slot?.stayMinutes ?? place.stayMinutes,
+        endTime: isFinalAirportStop ? flight!.departureTime : slot?.departTime || '',
+        stayMinutes: isFinalAirportStop
+          ? Math.max(0, toMin(flight!.departureTime) - toMin(slot?.arrivalTime || flight!.departureTime))
+          : slot?.stayMinutes ?? place.stayMinutes,
         category: place.category,
-        openHours: place.openHours || undefined,
+        openHours: cleanOpenHours(place.openHours) || undefined,
         // 只放作者自己的備註，不拿地點庫的介紹文充當作者筆記
         note: cleanMultiline(day.stopNotes?.[sIdx], 500),
         transportToNext

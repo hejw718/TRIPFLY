@@ -1,11 +1,11 @@
 {
-  "name": "旅跡排程 TripFly",
-  "short_name": "旅跡手冊",
-  "description": "免登入旅遊路線排程與日系繪本風隨身旅遊手冊",
+  "name": "走順路 SmoothWay",
+  "short_name": "走順路",
+  "description": "走順路 SmoothWay 免費旅遊行程規劃：免登入順路排程與隨身旅行手冊",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFCF6",
-  "theme_color": "#F2A497",
+  "background_color": "#F4F7F9",
+  "theme_color": "#1E3240",
   "lang": "zh-Hant",
   "icons": [
     {

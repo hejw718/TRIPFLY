@@ -116,7 +116,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         v-if="progress.nextStop && progress.nextStop.delayAddedMin > 0"
         class="font-mono-num text-[11px] text-[#B85D3B]"
       >
-        已依順延更新 (+{{ progress.nextStop.delayAddedMin }} 分)
+        下一站比原訂晚 {{ progress.nextStop.delayAddedMin }} 分鐘
       </span>
     </div>
 

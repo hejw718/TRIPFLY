@@ -3,9 +3,20 @@ import { CITY_GUIDES } from '~/data/guides'
 import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import type { CityId } from '~/types/travel'
 
+const runtimeConfig = useRuntimeConfig()
+const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
+
 useSeoMeta({
   title: '機場與交通票券懶人包',
-  description: '釜山、京阪神機場到市區交通與交通票券比較；其他城市懶人包整理中，不會連到錯誤城市。'
+  description: '走順路 SmoothWay 機場與交通票券懶人包：釜山、京阪神機場到市區交通與交通票券比較；其他城市懶人包整理中，不會連到錯誤城市。',
+  ogTitle: '機場與交通票券懶人包 — 走順路 SmoothWay',
+  ogDescription: '釜山、京阪神機場到市區交通與交通票券比較，整理中城市不會連到錯誤城市。',
+  ogUrl: `${siteUrl}/guides`,
+  ogType: 'website'
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: `${siteUrl}/guides` }]
 })
 
 const comingSoon: Array<{ cityId: CityId; label: string; note: string }> = [

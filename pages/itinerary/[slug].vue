@@ -1,15 +1,21 @@
 <script setup lang="ts">
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
+import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
+import { flightEventsForDay, type FlightTimelineEvent as FlightEvent } from "~/utils/flightTimeline";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
 import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
 import { buildAffiliateUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
 import {
+  airportWaitSummary,
   encodePlannerSharePayload,
   estimateTravelMinutes,
+  isAirportPlace,
 } from "~/utils/routeMath";
 import { formatPublishDate, itineraryPublishDate } from "~/utils/publishDate";
+import { formatOpenHoursLabel } from "~/utils/openHours";
+import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { getItineraryCover } from "~/utils/itineraryCover";
 import type {
   ItineraryPassItem,
@@ -244,7 +250,7 @@ useHead(() => {
       {
         "@type": "ListItem",
         position: 1,
-        name: "旅跡 TripFly 首頁",
+        name: "走順路 SmoothWay 首頁",
         item: `${siteUrl}/`,
       },
       {
@@ -412,6 +418,90 @@ function getNextSegmentHint(
   if (!current || !next || (!current.lat && !current.lng) || (!next.lat && !next.lng)) return null;
   const est = estimateTravelMinutes(current, next, "transit");
   return { ...est, gapMinutes: 0 };
+}
+
+
+// ── 航班併入時間序 ──────────────────────────────────────────────
+// 作者航班不再只放在獨立區塊：去程插在第 1 天站點之前、回程插在
+// 最後一天站點之後，照時間排序；航班不編號、不算站數。
+// 資料來自已存的公開快照（flight 欄位），渲染修正即可，不需重新投稿；
+// 只有作者當初沒填的出發／抵達時間（例如台灣起飛時間）才需要補填後重新公開。
+type DayTimelineItem =
+  | { kind: "flight"; key: string; sortMin: number; event: FlightEvent }
+  | { kind: "stop"; key: string; sortMin: number; stop: PublicItinerary["days"][number]["stops"][number]; stopIdx: number };
+
+function hhmmToMin(hhmm?: string): number {
+  if (!hhmm) return 0;
+  const [h, m] = hhmm.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function dayTimelineItems(day: PublicItinerary["days"][number]): DayTimelineItem[] {
+  const items: DayTimelineItem[] = day.stops.map((stop, stopIdx) => ({
+    kind: "stop" as const,
+    key: `stop-${day.dayNumber}-${stop.placeId}-${stopIdx}`,
+    sortMin: hhmmToMin(stop.startTime),
+    stop,
+    stopIdx,
+  }));
+  if (itinerary.value?.isCommunity && itinerary.value.flight) {
+    for (const event of flightEventsForDay(
+      itinerary.value.flight,
+      day.dayNumber,
+      itinerary.value.days.length,
+      itinerary.value.cityName,
+    )) {
+      items.push({ kind: "flight", key: event.id, sortMin: event.sortMin, event });
+    }
+  }
+  return items.sort((a, b) => a.sortMin - b.sortMin);
+}
+
+function isAirportStop(day: PublicItinerary["days"][number], stopIdx: number): boolean {
+  const stop = day.stops[stopIdx];
+  if (!stop) return false;
+  const place = resolveStopPlace(stop.placeId);
+  return Boolean(
+    (place && isAirportPlace(place)) ||
+      (stop.name || place?.name || "").includes("機場") ||
+      stop.category === "交通樞紐",
+  );
+}
+
+// 末站機場：結束時間是回程起飛時刻，不是任意切的停留分鐘
+// （舊快照寫 17:58–19:28 停留 90 分，會讓人以為 19:28 就離開機場）。
+function stopEndTimeLabel(day: PublicItinerary["days"][number], stopIdx: number): string {
+  const stop = day.stops[stopIdx];
+  if (
+    stopIdx === day.stops.length - 1 &&
+    day.dayNumber === itinerary.value?.days.length &&
+    isAirportStop(day, stopIdx) &&
+    itinerary.value?.flight?.departureTime
+  ) {
+    return itinerary.value.flight.departureTime;
+  }
+  return stop.endTime || "";
+}
+
+function stopStayLabelPublic(day: PublicItinerary["days"][number], stopIdx: number): string {
+  const stop = day.stops[stopIdx];
+  const stay = stop.stayMinutes ?? resolveStopPlace(stop.placeId)?.stayMinutes;
+  if (stopIdx === 0 && isAirportStop(day, stopIdx)) return `入境約 ${stay} 分鐘`;
+  if (stopIdx === day.stops.length - 1 && day.stops.length > 1 && isAirportStop(day, stopIdx)) {
+    return "在機場等飛機";
+  }
+  return `待 ${stay} 分鐘`;
+}
+
+// 末站機場下方講一次：幾點到、幾點飛、最晚幾點要到（起飛前 2.5 小時）
+function lastAirportWaitPublic(day: PublicItinerary["days"][number]) {
+  if (day.dayNumber !== itinerary.value?.days.length) return null;
+  const lastIdx = day.stops.length - 1;
+  if (lastIdx < 0 || !isAirportStop(day, lastIdx)) return null;
+  return airportWaitSummary(
+    hhmmToMin(day.stops[lastIdx].startTime),
+    itinerary.value?.flight?.departureTime,
+  );
 }
 
 // 同一張交通套票同時提供 Klook / KKday / Trip.com 精準搜尋直達按鈕，絕不連到無效或過期商品編號
@@ -589,7 +679,7 @@ const otherItineraries = computed(() =>
       <div class="space-y-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="font-semibold text-[#1E3240]">
-            {{ itinerary.authorName || "旅跡編輯" }}
+            {{ itinerary.authorName || "走順路編輯" }}
           </span>
           <span
             v-if="itinerary.isCommunity && itinerary.visitedDate"
@@ -621,28 +711,8 @@ const otherItineraries = computed(() =>
       <AdsAdSlot variant="hero-below" slot-label="首屏下方橫幅廣告" />
     </div>
 
-    <!-- 參考去回程航班登機證（預設收合，區隔範本頁與我的行程頁，想看再展開） -->
-    <section
-      v-if="itinerary.isCommunity && itinerary.flight"
-      class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-4 text-xs sm:text-sm text-[#1E3240] space-y-1.5"
-      aria-label="作者航班"
-    >
-      <p class="flex items-center gap-2">
-        <span class="badge badge-pill badge-sm">作者航班</span>
-        <span class="text-[#5D7485]">照作者填的顯示</span>
-      </p>
-      <p v-if="itinerary.flight.outboundFlightNo || itinerary.flight.arrivalTime">
-        去程 {{ itinerary.flight.outboundAirline || "" }} {{ itinerary.flight.outboundFlightNo || "" }}
-        <template v-if="itinerary.flight.outboundDepartTime">{{ itinerary.flight.outboundFromCode || "" }} {{ itinerary.flight.outboundDepartTime }} 出發</template>
-        <template v-if="itinerary.flight.arrivalTime">→ {{ itinerary.flight.outboundToCode || "" }} {{ itinerary.flight.arrivalTime }} 抵達</template>
-      </p>
-      <p v-if="itinerary.flight.returnFlightNo || itinerary.flight.departureTime">
-        回程 {{ itinerary.flight.returnAirline || "" }} {{ itinerary.flight.returnFlightNo || "" }}
-        <template v-if="itinerary.flight.departureTime">{{ itinerary.flight.returnFromCode || "" }} {{ itinerary.flight.departureTime }} 出發</template>
-        <template v-if="itinerary.flight.returnArrivalTime">→ {{ itinerary.flight.returnToCode || "" }} {{ itinerary.flight.returnArrivalTime }} 抵達</template>
-      </p>
-    </section>
-    <details v-else-if="!itinerary.isCommunity" class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
+    <!-- 作者航班已併入下方逐日時間序，不再另外放一個區塊 -->
+    <details v-if="!itinerary.isCommunity" class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
       <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
         <div class="flex items-center gap-2">
           <span class="badge badge-pill badge-sm">
@@ -758,13 +828,16 @@ const otherItineraries = computed(() =>
 
             <!-- 扁平化時間軸（不穿插重複票券卡，維持流暢閱讀體驗） -->
             <ol class="space-y-6">
+              <template v-for="item in dayTimelineItems(day)" :key="item.key">
+              <li v-if="item.kind === 'flight'">
+                <FlightTimelineEvent :event="item.event" />
+              </li>
               <li
-                v-for="(stop, stopIdx) in day.stops"
-                :id="`stop-${stop.placeId}`"
-                :key="`${day.dayNumber}-${stop.placeId}-${stopIdx}`"
+                v-else
+                :id="`stop-${item.stop.placeId}`"
                 class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-5 scroll-mt-36 transition-colors"
                 :class="
-                  highlightedPlaceId === stop.placeId
+                  highlightedPlaceId === item.stop.placeId
                     ? 'bg-[#E3ECE6] -mx-3 px-3 py-2'
                     : ''
                 "
@@ -775,17 +848,17 @@ const otherItineraries = computed(() =>
                   <span
                     class="font-mono-num text-sm font-semibold text-[#1E3240] whitespace-nowrap"
                   >
-                    {{ stop.startTime }}<template v-if="stop.endTime">–{{ stop.endTime }}</template>
+                    {{ item.stop.startTime }}<template v-if="stopEndTimeLabel(day, item.stopIdx)">–{{ stopEndTimeLabel(day, item.stopIdx) }}</template>
                   </span>
                   <span class="font-mono-num text-[11px] text-[#8FA4B3] whitespace-nowrap">
-                    停留 {{ stop.stayMinutes ?? resolveStopPlace(stop.placeId)?.stayMinutes }} 分
+                    {{ stopStayLabelPublic(day, item.stopIdx) }}
                   </span>
                 </div>
 
                 <div
                   class="sm:col-span-10 pb-6 border-l border-[#D7E1E8] pl-5 space-y-3"
                   :class="
-                    stopIdx === day.stops.length - 1
+                    item.stopIdx === day.stops.length - 1
                       ? 'border-l-transparent pb-0'
                       : ''
                   "
@@ -793,42 +866,57 @@ const otherItineraries = computed(() =>
                   <div class="space-y-1.5">
                     <div class="flex items-baseline gap-2.5 flex-wrap">
                       <h3 class="text-base font-bold text-[#1E3240]">
-                        {{ stop.name || resolveStopPlace(stop.placeId)?.name || "自訂站點" }}
+                        {{ item.stop.name || resolveStopPlace(item.stop.placeId)?.name || "自訂站點" }}
                       </h3>
-                      <span v-if="stop.category || resolveStopPlace(stop.placeId)?.category" class="text-[11px] text-[#7B91A1]">
-                        {{ stop.category || resolveStopPlace(stop.placeId)?.category }}
+                      <span v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)" class="text-[11px] text-[#7B91A1]">
+                        {{ displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) }}
                       </span>
-                      <span v-if="stop.openHours || resolveStopPlace(stop.placeId)?.openHours" class="text-[11px] text-[#8FA4B3]">
-                        · {{ stop.openHours || resolveStopPlace(stop.placeId)?.openHours }}
+                      <span v-if="formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours)" class="text-[11px] text-[#8FA4B3]">
+                        · {{ formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours) }}
                       </span>
                     </div>
-                    <p v-if="stop.note" class="text-sm text-[#3C5464] leading-relaxed whitespace-pre-line">
-                      {{ stop.note }}
+                    <p v-if="item.stop.note" class="text-sm text-[#3C5464] leading-relaxed whitespace-pre-line">
+                      {{ item.stop.note }}
                     </p>
                     <p
-                      v-if="stop.insiderTip"
+                      v-if="item.stop.insiderTip"
                       class="text-xs text-[#5D7485] leading-relaxed pl-3 border-l border-[#C5D8CC]"
                     >
-                      {{ stop.insiderTip }}
+                      {{ item.stop.insiderTip }}
+                    </p>
+                  </div>
+
+
+                  <div
+                    v-if="item.stopIdx === day.stops.length - 1 && lastAirportWaitPublic(day)"
+                    class="pt-2 border-t border-dashed border-[#E6EEF3] text-[12px] leading-relaxed"
+                  >
+                    <p class="text-[#385347]">✈ {{ lastAirportWaitPublic(day)?.text }}</p>
+                    <p
+                      v-if="lastAirportWaitPublic(day)?.suggestionText"
+                      :class="lastAirportWaitPublic(day)?.risky ? 'font-semibold text-[#B84A27]' : 'text-[#7B91A1]'"
+                    >
+                      {{ lastAirportWaitPublic(day)?.suggestionText }}
                     </p>
                   </div>
 
                   <!-- 往下一站移動資訊（純交通提示，票券統一收斂於文末） -->
                   <div
-                    v-if="stopIdx < day.stops.length - 1"
+                    v-if="item.stopIdx < day.stops.length - 1"
                     class="pt-2 text-xs text-[#4A6B5D] flex flex-wrap items-center gap-2"
                   >
                     <span class="font-mono-num text-[11px]">↓</span>
-                    <span v-if="stop.transportHint">{{
-                      stop.transportHint
+                    <span v-if="item.stop.transportHint">{{
+                      item.stop.transportHint
                     }}</span>
-                    <span v-else-if="getNextSegmentHint(day.stops, stopIdx)">
-                      {{ getNextSegmentHint(day.stops, stopIdx)?.modeLabel }}
-                      {{ getNextSegmentHint(day.stops, stopIdx)?.minutes }} 分鐘<template v-if="getNextSegmentHint(day.stops, stopIdx)?.gapMinutes">，空檔 {{ getNextSegmentHint(day.stops, stopIdx)?.gapMinutes }} 分鐘</template><template v-if="getNextSegmentHint(day.stops, stopIdx)?.distanceKm">（{{ getNextSegmentHint(day.stops, stopIdx)?.distanceKm }} km）</template>
+                    <span v-else-if="getNextSegmentHint(day.stops, item.stopIdx)">
+                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.modeLabel }}
+                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.minutes }} 分鐘<template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes">，中間空出 {{ getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes }} 分鐘</template><template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm">（{{ getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm }} km）</template>
                     </span>
                   </div>
                 </div>
               </li>
+              </template>
             </ol>
 
             <!-- 當日小結與住宿建議（讓每一天都有清楚收尾） -->

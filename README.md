@@ -1,4 +1,4 @@
-# 旅跡排程 TripFly — SEO 內容飛輪 ＋ 輕量互動排程器 MVP
+# 走順路 SmoothWay — SEO 內容飛輪 ＋ 輕量互動排程器 MVP
 
 本專案以 **Nuxt 3 + Tailwind CSS + TypeScript** 建置，對應「搜尋引擎內容飛輪 ＋ 免登入輕量互動排程器」架構與五大廣告／導購版位配置。
 

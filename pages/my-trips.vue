@@ -155,7 +155,7 @@ async function copyCollabLink(trip: MyTripSummary) {
                   : 'bg-[#F4F7F9] text-[#5D7485]'
               "
             >
-              {{ trip.isCloud ? '☁ 雲端共編' : '本機草稿' }}
+              {{ trip.isCloud ? '☁ 可共編' : '只在這台裝置' }}
             </span>
           </div>
 
@@ -174,23 +174,25 @@ async function copyCollabLink(trip: MyTripSummary) {
             {{ formatLastEdited(trip.updatedAt) }}
           </p>
 
-          <div class="mt-auto flex flex-wrap gap-2 pt-2">
+          <!-- 卡片動作：開啟行程整排主按鈕，旅行手冊／複製共編連結等寬第二排，不孤行換行 -->
+          <div class="mt-auto grid grid-cols-2 gap-2 pt-2">
             <NuxtLink
               :to="`/planner/${trip.id}`"
-              class="inline-flex h-11 min-w-fit flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-4 text-sm font-medium text-white transition-colors hover:bg-[#4A6B5D] sm:h-[38px]"
+              class="col-span-2 inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-4 text-sm font-medium text-white transition-colors hover:bg-[#4A6B5D] sm:h-[38px]"
             >
               開啟行程
             </NuxtLink>
             <NuxtLink
               :to="`/trip/${trip.id}`"
-              class="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-4 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] sm:h-[38px]"
+              class="inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] sm:h-[38px]"
+              :class="trip.isCloud ? '' : 'col-span-2'"
             >
               旅行手冊
             </NuxtLink>
             <button
               v-if="trip.isCloud"
               type="button"
-              class="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-4 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] sm:h-[38px]"
+              class="inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] sm:h-[38px]"
               @click="copyCollabLink(trip)"
             >
               {{ copiedTripId === trip.id ? '共編連結已複製 ✓' : '複製共編連結' }}

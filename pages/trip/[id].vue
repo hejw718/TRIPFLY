@@ -4,6 +4,9 @@ import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
+import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
+import { flightEventsForDay } from "~/utils/flightTimeline";
+import { formatOpenHoursLabel } from "~/utils/openHours";
 import { getPlaceById } from "~/data/places";
 import {
   buildBaseStopsFromTimeline,
@@ -52,7 +55,8 @@ const deferredPrompt = ref<{ prompt: () => Promise<void> } | null>(null);
 
 useSeoMeta({
   title: () => (state.value?.title ? `${state.value.title}｜出門手冊` : "出門手冊"),
-  description: "免登入離線隨身旅遊手冊：即時出發倒數、手繪地圖、延誤順延與隨身票券。",
+  robots: "noindex, nofollow",
+  description: "免登入離線隨身旅遊手冊：即時出發倒數、手繪地圖、延誤時自動往後排與隨身票券。",
 });
 
 const CITY_LABELS: Record<string, string> = {
@@ -157,6 +161,24 @@ const hasAnyDelay = computed(() =>
   Object.values(manualDelays.value).some((m) => m > 0),
 );
 
+// 航班併入當日時間序（與編輯頁／公開頁同一寫法，不算站數）
+const currentFlightEvents = computed(() =>
+  state.value
+    ? flightEventsForDay(
+        state.value.flight,
+        currentDay.value?.dayNumber || 1,
+        state.value.days.length,
+        cityLabel.value,
+      )
+    : [],
+);
+const outboundFlightEvent = computed(() =>
+  currentFlightEvents.value.find((e) => e.kind === "outbound"),
+);
+const returnFlightEvent = computed(() =>
+  currentFlightEvents.value.find((e) => e.kind === "return"),
+);
+
 // 站點停留標籤：首站機場是入境、末站機場是在機場等飛機（與編輯頁同一寫法）
 // 分鐘數以時間軸（delayedStops）為準，與上方區間同一來源
 function getStopStayLabel(idx: number): string {
@@ -226,7 +248,7 @@ function getSegmentAccountingText(idx: number): string {
     return `，照這樣排會晚到 ${overlapMinutes} 分鐘`;
   }
   if (gapMinutes > 0) {
-    return `，空檔 ${gapMinutes} 分鐘`;
+    return `，中間空出 ${gapMinutes} 分鐘`;
   }
   return "";
 }
@@ -521,7 +543,7 @@ onBeforeUnmount(() => {
         to="/"
         class="btn btn-brand btn-pill text-xs font-medium"
       >
-        回旅跡首頁
+        回走順路首頁
       </NuxtLink>
     </div>
 
@@ -693,6 +715,8 @@ onBeforeUnmount(() => {
             這一天尚未安排景點。
           </div>
 
+          <FlightTimelineEvent v-if="outboundFlightEvent" :event="outboundFlightEvent" class="mb-3" />
+
           <template
             v-for="(place, idx) in currentDayPlaces"
             :key="`${place.id}-${idx}`"
@@ -720,9 +744,6 @@ onBeforeUnmount(() => {
                   >
                     {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
                     {{ idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin) }}
-                    <span v-if="delayedStops[idx].delayAddedMin > 0" class="ml-1">
-                      +{{ delayedStops[idx].delayAddedMin }} 分
-                    </span>
                   </span>
                   <span
                     v-if="getStopMealLabel(place, idx)"
@@ -746,8 +767,8 @@ onBeforeUnmount(() => {
                   class="font-mono-num text-xs text-[#5D7485] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
                 >
                   <span>{{ getStopStayLabel(idx) }}</span>
-                  <span v-if="delayedStops[idx].delayAddedMin > 0" class="text-[#B85D3B] font-semibold">+{{ delayedStops[idx].delayAddedMin }} 分順延</span>
-                  <span v-if="place.openHours" class="text-[#8FA4B3]">· {{ place.openHours }}</span>
+                  <span v-if="delayedStops[idx].delayAddedMin > 0" class="text-[#B85D3B] font-semibold">比原訂晚 {{ delayedStops[idx].delayAddedMin }} 分鐘</span>
+                  <span v-if="formatOpenHoursLabel(place.openHours)" class="text-[#8FA4B3]">· {{ formatOpenHoursLabel(place.openHours) }}</span>
                 </p>
                 <p
                   v-if="getStopNote(idx)"
@@ -830,7 +851,7 @@ onBeforeUnmount(() => {
               v-else-if="delayedStops[idx]?.conflictFromPrevMin > 0"
               class="rounded-xl bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]"
             >
-              ⚠ 前一站順延導致重疊 <strong>{{ delayedStops[idx].conflictFromPrevMin }} 分鐘</strong>，本站維持原訂時間。
+              ⚠ 前一站往後移，會跟本站重疊 <strong>{{ delayedStops[idx].conflictFromPrevMin }} 分鐘</strong>，本站維持原訂時間。
             </div>
 
             <!-- 站間移動時間已移到卡片之間的左側時間線上（見下方），卡片內不再重複顯示 -->
@@ -866,10 +887,12 @@ onBeforeUnmount(() => {
             <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-[12.5px] leading-relaxed text-[#5D7485]">
               <span class="whitespace-nowrap font-sans text-[13px] font-semibold text-[#385347]">{{ getSegmentBetween(idx)?.modeLabel }}</span>
               <span class="whitespace-nowrap">· {{ getSegmentBetween(idx)?.minutes }} 分鐘{{ getSegmentAccountingText(idx) }}</span>
-              <span class="whitespace-nowrap text-[11.5px] text-[#8FA4B3]">· 路程（估算） {{ getSegmentBetween(idx)?.distanceKm }} km</span>
+              <span class="whitespace-nowrap text-[11.5px] text-[#8FA4B3]">· 路程約 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
             </div>
           </div>
           </template>
+
+          <FlightTimelineEvent v-if="returnFlightEvent" :event="returnFlightEvent" class="mt-3" />
         </section>
 
         <!-- ⑤ 加入手機主畫面（PWA）輕量引導卡 -->

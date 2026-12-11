@@ -34,12 +34,12 @@ const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.de
 const defaultOgImage = 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80'
 
 useSeoMeta({
-  title: '免費旅遊排程工具與順路行程攻略',
+  title: '免費旅遊行程規劃，順路排不繞路',
   description:
-    '免登入，4 步驟排好順路自由行行程、交通套票與已購票券，精選釜山、首爾、京阪神、東京、沖繩、四國實戰攻略，一鍵輸出 Excel 或旅行手冊。',
-  ogTitle: '旅跡 TripFly — 免費旅遊排程工具與順路行程攻略',
+    '走順路 SmoothWay 免費旅遊行程規劃：免登入，4 步驟排好順路自由行行程、交通套票與已購票券，精選釜山、首爾、京阪神、東京、沖繩、四國實戰攻略，一鍵輸出 Excel 或旅行手冊。',
+  ogTitle: '走順路 SmoothWay — 免費旅遊行程規劃，順路排不繞路',
   ogDescription:
-    '免登入，把想去的景點排成不繞路的動線。支援即時交通試算、旅途延誤順延與 Excel／日系手冊輸出。',
+    '免登入，把想去的景點排成不繞路的動線。支援即時交通試算、延誤時後面站點自動往後排與 Excel／日系手冊輸出。',
   ogUrl: `${siteUrl}/`,
   ogImage: defaultOgImage,
   twitterImage: defaultOgImage
@@ -53,9 +53,18 @@ useHead(() => ({
       innerHTML: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: '旅跡 TripFly',
+        name: '走順路',
+        alternateName: 'SmoothWay',
         url: `${siteUrl}/`,
-        description: '免登入自由行順路排程工具與日本、韓國實戰行程攻略。'
+        inLanguage: 'zh-Hant',
+        description: '走順路 SmoothWay 免費旅遊行程規劃：免登入自由行順路排程工具與日本、韓國實戰行程攻略。',
+        publisher: {
+          '@type': 'Organization',
+          name: '走順路',
+          alternateName: 'SmoothWay',
+          url: `${siteUrl}/`,
+          logo: `${siteUrl}/icons/icon-512.png`
+        }
       })
     },
     {
@@ -418,14 +427,14 @@ const showAdvancedOptions = ref(false)
         <!-- 居中大器標題區 -->
         <div class="max-w-2xl mx-auto text-center space-y-4">
           <p class="font-mono-num text-[11px] uppercase tracking-[0.24em] text-[#4A6B5D]">
-            TRIPFLY · FREE ROUTE PLANNER
+            SMOOTHWAY · FREE ROUTE PLANNER
           </p>
           <h1 class="text-3xl sm:text-5xl text-[#1E3240] leading-[1.24] tracking-[-0.01em]">
-            把想去的景點，<br />
-            排成一條不繞路的動線。
+            走順路 SmoothWay 免費旅遊行程規劃<br />
+            順路排，不走回頭路。
           </h1>
           <p class="text-sm sm:text-[15px] text-[#5D7485] leading-[1.8]">
-            免登入，幾秒排好順路行程與交通套票；出發當天切換旅途模式，隨時掌握最晚出發倒數與延誤順延。
+            免登入，幾秒排好順路行程與交通套票；出發當天切換旅途模式，隨時掌握最晚出發倒數，延誤時後面站點自動往後排。
           </p>
         </div>
 
@@ -920,7 +929,7 @@ const showAdvancedOptions = ref(false)
             <div>
               <p class="font-semibold text-[#1E3240]">① 手機出門手冊（可存成 App）</p>
               <p class="text-[11px] text-[#5D7485] mt-1 leading-relaxed">
-                全螢幕無廣告，自動顯示最晚出發倒數、手繪時間地圖、延誤順延與一鍵 Google 導航。
+                全螢幕無廣告，自動顯示最晚出發倒數、手繪時間地圖、延誤時自動往後排與一鍵 Google 導航。
               </p>
             </div>
           </div>
@@ -970,7 +979,7 @@ const showAdvancedOptions = ref(false)
             <div>
               <p class="font-semibold text-[#1E3240]">③ 傳 LINE 給旅伴或一起共編</p>
               <p class="text-[11px] text-[#5D7485] mt-1 leading-relaxed">
-                一條唯讀連結給大家看最新版本、一條共編連結讓旅伴免註冊一起改行程，不怕資料弄丟。
+                一條連結給大家看最新版本（只能看）、一條共編連結讓旅伴免註冊一起改行程，不怕資料弄丟。
               </p>
             </div>
           </div>

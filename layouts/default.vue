@@ -81,10 +81,10 @@ onBeforeUnmount(() => {
       <div class="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         <NuxtLink to="/" class="flex items-baseline gap-2.5 group">
           <span class="text-lg tracking-[0.06em] text-[#1E3240]">
-            旅跡
+            走順路
           </span>
           <span class="font-mono-num text-[11px] uppercase tracking-[0.2em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors">
-            TRIPFLY
+            SMOOTHWAY
           </span>
         </NuxtLink>
 
@@ -155,18 +155,18 @@ onBeforeUnmount(() => {
       <div class="max-w-5xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 md:grid-cols-12 gap-8 text-sm">
         <div class="md:col-span-5 space-y-3">
           <div class="flex items-baseline gap-2">
-            <span class="text-lg tracking-[0.06em] text-[#1E3240]">旅跡</span>
-            <span class="font-mono-num text-[11px] tracking-[0.2em] text-[#7B91A1]">TRIPFLY</span>
+            <span class="text-lg tracking-[0.06em] text-[#1E3240]">走順路</span>
+            <span class="font-mono-num text-[11px] tracking-[0.2em] text-[#7B91A1]">SMOOTHWAY</span>
           </div>
           <p class="text-xs text-[#5D7485] leading-relaxed max-w-sm">
-            由熱愛日韓自由行的獨立團隊持續維護，專注順路排程與精選、旅人分享動線整理。免登入即可排行程，資料自動存在本機，並支援雲端共編與 Excel 匯出。
+            由熱愛日韓自由行的獨立團隊持續維護，專注順路排程、不走回頭路，與精選、旅人分享動線整理。免登入即可排行程，資料自動存在本機，並可邀旅伴一起共編、匯出 Excel。
           </p>
           <div class="pt-1 space-y-1 text-xs text-[#5D7485]">
             <p class="font-medium text-[#1E3240]">聯絡與問題回報</p>
             <p>
               發現景點停業、路線建議或使用問題？歡迎來信
               <a
-                href="mailto:hello@tripfly.app?subject=TripFly%20使用回饋"
+                href="mailto:hello@tripfly.app?subject=走順路%20使用回饋"
                 class="text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
               >
                 hello@tripfly.app

@@ -7,7 +7,7 @@ const is404 = computed(() => props.error?.statusCode === 404)
 
 useSeoMeta({
   title: () => (is404.value ? '找不到這個頁面' : '頁面出了點問題'),
-  description: '這個連結可能已失效或打錯了。回到旅跡 TripFly 首頁，或看看行程攻略與機場交通懶人包。'
+  description: '這個連結可能已失效或打錯了。回到走順路 SmoothWay 首頁，或看看行程攻略與機場交通懶人包。'
 })
 
 function goHome() {
@@ -18,7 +18,7 @@ function goHome() {
 <template>
   <div class="min-h-screen bg-[#F4F7F9] text-[#1E3240]">
     <main class="mx-auto flex min-h-screen w-full max-w-2xl flex-col items-center justify-center px-5 py-16 text-center">
-      <p class="font-mono-num text-xs uppercase tracking-[0.2em] text-[#4A6B5D]">旅跡 TripFly</p>
+      <p class="font-mono-num text-xs uppercase tracking-[0.2em] text-[#4A6B5D]">走順路 SmoothWay</p>
       <p class="mt-4 text-6xl font-bold">{{ error?.statusCode || 404 }}</p>
       <h1 class="mt-4 text-2xl font-bold">
         {{ is404 ? '找不到這個頁面' : '頁面出了點問題' }}

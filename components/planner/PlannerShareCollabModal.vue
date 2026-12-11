@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
             <!-- 連結 ①：出門手冊（給旅伴看／存成手機 PWA） -->
             <div class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/70 p-4 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-semibold text-[#1E3240]">① 出門手冊連結（唯讀・即時同步）</span>
+                <span class="font-semibold text-[#1E3240]">① 出門手冊連結（只能看、會自動更新）</span>
                 <span class="shrink-0 whitespace-nowrap rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10px]">
                   適合傳 LINE 群組
                 </span>

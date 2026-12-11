@@ -152,7 +152,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
   const ExcelJSModule = await import('exceljs')
   const ExcelJS = ExcelJSModule.default || ExcelJSModule
   const workbook = new ExcelJS.Workbook()
-  workbook.creator = '旅跡排程 TripFly'
+  workbook.creator = '走順路 SmoothWay'
   workbook.created = new Date()
 
   const currency = getCurrencyConfig(state.cityId)

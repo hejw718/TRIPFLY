@@ -12,6 +12,7 @@ import {
   parsePublishTags,
   type PublishPayload
 } from '~/utils/publishItinerary'
+import { pingIndexNow } from '~/server/utils/indexNow'
 
 // 接收作者公開分享的行程：原樣快照所有站點／時間／交通段後刊登。
 // 不補編預算、飯店、航班或票券——作者沒排的東西公開頁就不出現。
@@ -86,5 +87,20 @@ export default defineEventHandler(async (event) => {
   }
 
   const { storageMode } = await saveCommunityItinerary(entry, event)
+
+  // 主動通知 IndexNow（Bing 等）來抓新／更新的公開頁，不擋投稿回應
+  const siteUrl = String(useRuntimeConfig().public.siteUrl || 'https://tripfly.pages.dev')
+  const ping = pingIndexNow(siteUrl, [
+    `${siteUrl.replace(/\/+$/, '')}/itinerary/${entry.slug}`,
+    `${siteUrl.replace(/\/+$/, '')}/itinerary`,
+    `${siteUrl.replace(/\/+$/, '')}/`
+  ])
+  const waitUntil = (event.context as any)?.cloudflare?.ctx?.waitUntil
+  if (typeof waitUntil === 'function') {
+    waitUntil.call((event.context as any).cloudflare.ctx, ping)
+  } else {
+    void ping
+  }
+
   return { ok: true, itinerary: entry, storageMode, updatedExisting: Boolean(existing) }
 })

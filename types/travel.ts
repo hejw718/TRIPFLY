@@ -33,6 +33,9 @@ export interface Place {
   summary: string
   estimatedCostTwd: number
   tags: string[]
+  /** 使用者貼的 Google Maps 連結（補營業時間／重新定位用） */
+  mapsUrl?: string
+  googlePlaceId?: string
   affiliate?: AffiliateOffer
 }
 

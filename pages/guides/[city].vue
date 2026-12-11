@@ -14,9 +14,16 @@ if (!guide.value) {
   throw createError({ statusCode: 404, statusMessage: '找不到對應的城市交通指南' })
 }
 
+const runtimeConfig = useRuntimeConfig()
+const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
+
 useSeoMeta({
   title: () => guide.value?.seoTitle || '城市交通與票券懶人包',
-  description: () => guide.value?.seoDescription || ''
+  description: () => guide.value?.seoDescription || '',
+  ogTitle: () => `${guide.value?.seoTitle || '城市交通與票券懶人包'} — 走順路 SmoothWay`,
+  ogDescription: () => guide.value?.seoDescription || '',
+  ogUrl: () => `${siteUrl}/guides/${citySlug.value}`,
+  ogType: 'article'
 })
 
 useHead(() => {
@@ -35,6 +42,7 @@ useHead(() => {
   }
 
   return {
+    link: [{ rel: 'canonical', href: `${siteUrl}/guides/${guide.value.citySlug}` }],
     script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(faqSchema) }]
   }
 })

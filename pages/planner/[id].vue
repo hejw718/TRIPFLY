@@ -13,6 +13,10 @@ import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModa
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
+import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
+import { flightEventsForDay } from "~/utils/flightTimeline";
+import { cleanOpenHours, formatOpenHoursLabel } from "~/utils/openHours";
+import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { listMyTrips } from "~/utils/myTrips";
 import {
   buildBaseStopsFromTimeline,
@@ -77,6 +81,7 @@ const isReadonly = computed(
 
 useSeoMeta({
   title: "我的行程",
+  robots: "noindex, nofollow",
   description:
     "免註冊即可拖曳調整每日景點順序、即時估算點對點移動時間與順路度，並一鍵產生連結分享給旅伴。",
 });
@@ -1055,6 +1060,9 @@ async function relocateStopFromQuery(
       lng?: number;
       summary?: string;
       category?: Place["category"];
+      openHours?: string;
+      mapsUrl?: string;
+      googlePlaceId?: string;
     }>("/api/geocode", {
       query: {
         q: queryValue,
@@ -1089,6 +1097,10 @@ async function relocateStopFromQuery(
           place.summary.includes("座標暫設") || place.summary.includes("尚未定位") || res.summary
             ? res.summary || `已對齊座標：${res.displayName || place.name}`
             : place.summary,
+        // 營業時間：查得到就寫回站點，查不到就留空（不塞占位字眼）
+        openHours: cleanOpenHours(res.openHours) || cleanOpenHours(place.openHours),
+        mapsUrl: res.mapsUrl || extractGoogleMapsUrlFromText(queryValue) || place.mapsUrl,
+        googlePlaceId: res.googlePlaceId || place.googlePlaceId,
       };
       if (existingIdx >= 0) {
         state.value.customPlaces.splice(existingIdx, 1, updatedPlace);
@@ -1142,6 +1154,56 @@ async function relocateStopFromQuery(
     }
   }
 }
+
+// 既有站點補營業時間：以前貼 Maps 連結只對齊座標、沒抓營業時間，
+// 載入後對「有連結但沒營業時間」的自訂站自動補查一次（查不到就維持空白，不編時間）
+let openHoursRefreshDone = false;
+async function refreshMissingOpenHours() {
+  if (openHoursRefreshDone || isReadonly.value) return;
+  openHoursRefreshDone = true;
+  const targets = (state.value.customPlaces || [])
+    .filter((place) => !cleanOpenHours(place.openHours))
+    .slice(0, 10);
+  for (const place of targets) {
+    // 找這站備註裡的 Maps 連結（舊資料連結只存在備註）
+    let noteUrl = "";
+    for (const day of state.value.days) {
+      const idx = day.placeIds.indexOf(place.id);
+      if (idx >= 0 && day.stopNotes?.[idx]) {
+        noteUrl = extractGoogleMapsUrlFromText(day.stopNotes[idx]) || "";
+        if (noteUrl) break;
+      }
+    }
+    const queryValue = place.mapsUrl || noteUrl;
+    if (!queryValue) continue;
+    try {
+      const res = await $fetch<{
+        found: boolean;
+        openHours?: string;
+        mapsUrl?: string;
+        googlePlaceId?: string;
+      }>("/api/geocode", {
+        query: {
+          q: queryValue,
+          city: state.value.cityId,
+          customCity: state.value.customDestination?.trim() || "",
+          limit: 1,
+        },
+      });
+      const hours = cleanOpenHours(res?.openHours);
+      if (res?.found && hours) {
+        place.openHours = hours;
+        place.mapsUrl = res.mapsUrl || queryValue;
+        if (res.googlePlaceId) place.googlePlaceId = res.googlePlaceId;
+      }
+    } catch {
+      // 補查失敗就維持空白，不影響行程
+    }
+  }
+}
+watch(isInitialLoading, (loading) => {
+  if (!loading) void refreshMissingOpenHours();
+});
 
 // 向下相容舊呼叫名稱（備註欄貼連結自動觸發）
 async function relocateStopFromGoogleMaps(index: number, rawText: string) {
@@ -2059,7 +2121,7 @@ function handleImportIgCandidates(chosen: IgImportCandidate[]) {
       lat: item.located && typeof item.lat === "number" ? item.lat : anchor?.lat || 35.1795,
       lng: item.located && typeof item.lng === "number" ? item.lng : anchor?.lng || 128.9382,
       stayMinutes: 75,
-      openHours: "依現場公告",
+      openHours: "",
       summary: item.located
         ? `從 IG 靈感匯入：${item.displayAddress || item.name}`
         : "從 IG 靈感匯入（尚未定位，可補貼 Google Maps 連結取得精準路線）。",
@@ -2130,7 +2192,7 @@ async function searchAndAddCustomPlace() {
         lat: geo.lat,
         lng: geo.lng,
         stayMinutes: 90,
-        openHours: "依現場公告",
+        openHours: "",
         summary: `已定位：${geo.displayName?.split(",").slice(0, 2).join(" ") || kw}`,
         estimatedCostTwd: 500,
         tags: ["自訂", "必去"],
@@ -2235,7 +2297,7 @@ function movePlace(index: number, direction: -1 | 1) {
   } else if (expandedStopIdx.value === target) {
     expandedStopIdx.value = index;
   }
-  showActionToast(`已調整順序 · 順路評分 ${efficiency.value.score} 分`, true);
+  showActionToast(`已調整順序 · 順路程度 ${efficiency.value.score} 分`, true);
 }
 
 const dragOverIndex = ref<number | null>(null);
@@ -2299,7 +2361,7 @@ function onDrop(targetIndex: number) {
     const [movedIdx] = oldIndices.splice(fromIndex, 1);
     oldIndices.splice(insertIndex, 0, movedIdx);
     remapDayIndexMaps(currentDay.value, oldIndices);
-    showActionToast(`已調整順序 · 順路評分 ${efficiency.value.score} 分`, true);
+    showActionToast(`已調整順序 · 順路程度 ${efficiency.value.score} 分`, true);
   }
   onDragEnd();
 }
@@ -2921,12 +2983,12 @@ function getSegmentAccounting(index: number) {
     arrive,
     seg.minutes,
   );
-  const distanceText = `${seg.liveProvider ? "路程（實測）" : "路程（估算）"} ${seg.distanceKm} km`;
+  const distanceText = seg.liveProvider ? `路程 ${seg.distanceKm} km（即時路況）` : `路程約 ${seg.distanceKm} km`;
   let suffix = "";
   if (overlapMinutes > 0) {
     suffix = `，照這樣排會晚到 ${overlapMinutes} 分鐘`;
   } else if (gapMinutes > 0) {
-    suffix = `，空檔 ${gapMinutes} 分鐘`;
+    suffix = `，中間空出 ${gapMinutes} 分鐘`;
   }
   return { gapMinutes, overlapMinutes, suffix, distanceText };
 }
@@ -2958,6 +3020,23 @@ const lastAirportWait = computed(() => {
   if (!last || !isAirportPlace(last.place)) return null;
   return airportWaitSummary(last.actualStartMin, state.value.flight.departureTime);
 });
+
+// 航班併入當日時間序：第 1 天去程在站點之前、最後一天回程在站點之後，
+// 不編號、不算站數，也不跟機場站重複（機場站是入境／等飛機，航班是飛行本身）
+const currentFlightEvents = computed(() =>
+  flightEventsForDay(
+    state.value.flight,
+    currentDay.value?.dayNumber || 1,
+    state.value.days.length,
+    currentCityLabel.value,
+  ),
+);
+const outboundFlightEvent = computed(() =>
+  currentFlightEvents.value.find((e) => e.kind === "outbound"),
+);
+const returnFlightEvent = computed(() =>
+  currentFlightEvents.value.find((e) => e.kind === "return"),
+);
 
 function toggleStopLock(index: number) {
   if (isReadonly.value) return;
@@ -3076,10 +3155,10 @@ function handleSelectHandDrawnStop(index: number) {
               "
               :title="
                 isReadonly
-                  ? '目前為唯讀瀏覽模式，無法修改內容'
+                  ? '你只能看，不能改這份行程'
                   : cloudTripId && cloudEditKey
-                    ? '目前為編輯模式，修改會自動同步至雲端共編連結'
-                    : '目前為編輯模式，修改會自動儲存在這台裝置'
+                    ? '你正在編輯，修改會自動同步給共編的旅伴'
+                    : '你正在編輯，修改會自動存在這台裝置'
               "
             >
               <span
@@ -3087,7 +3166,7 @@ function handleSelectHandDrawnStop(index: number) {
                 :class="isReadonly ? 'bg-[#B45309]' : 'bg-[#4A6B5D]'"
                 aria-hidden="true"
               />
-              <span>{{ isReadonly ? "唯讀瀏覽" : "編輯模式" }}</span>
+              <span>{{ isReadonly ? "只能看" : "可編輯" }}</span>
               <span
                 v-if="!isReadonly && cloudTripId && cloudEditKey"
                 class="text-[10px] font-normal text-[#4A6B5D]/85"
@@ -4306,7 +4385,7 @@ function handleSelectHandDrawnStop(index: number) {
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
-              順路評分
+              順路程度（滿分 100）
             </p>
             <p
               v-if="currentDayPlaces.length < 2"
@@ -4353,7 +4432,7 @@ function handleSelectHandDrawnStop(index: number) {
             >
               {{ dayTimeSummary.totalKm }} km
               <span class="block sm:inline text-[11px] sm:text-xs text-[#5D7485] font-normal">
-                · 移動 {{ dayTimeSummary.travelMinutes }} 分鐘<template v-if="dayTimeSummary.gapMinutes > 0">，另有空檔 {{ dayTimeSummary.gapMinutes }} 分鐘</template>
+                · 移動 {{ dayTimeSummary.travelMinutes }} 分鐘<template v-if="dayTimeSummary.gapMinutes > 0">，中間空出 {{ dayTimeSummary.gapMinutes }} 分鐘</template>
               </span>
             </p>
           </div>
@@ -4495,7 +4574,7 @@ function handleSelectHandDrawnStop(index: number) {
             class="rounded-xl bg-[#FDF2EC] border border-[#C97355]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
           >
             <span class="text-[#8C3D22]">
-              已套用行程延誤順延（固定鎖定行程維持原訂時間，地圖與出發倒數已同步更新）
+              後面的站點已依延誤時間往後排（固定行程維持原訂時間，地圖與出發倒數已同步更新）
             </span>
             <button
               v-if="!isReadonly"
@@ -4506,6 +4585,8 @@ function handleSelectHandDrawnStop(index: number) {
               恢復原訂（保留鎖定）
             </button>
           </div>
+
+          <FlightTimelineEvent v-if="outboundFlightEvent" :event="outboundFlightEvent" />
 
           <div
             v-for="(place, idx) in currentDayPlaces"
@@ -4587,12 +4668,6 @@ function handleSelectHandDrawnStop(index: number) {
                       >
                         {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
                         {{ idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin) }}
-                        <span
-                          v-if="delayedStops[idx].delayAddedMin > 0"
-                          class="ml-1 text-[#B85D3B]"
-                        >
-                          +{{ delayedStops[idx].delayAddedMin }} 分
-                        </span>
                       </span>
                       <span
                         v-if="delayedStops[idx]?.isLocked"
@@ -4659,8 +4734,15 @@ function handleSelectHandDrawnStop(index: number) {
                         v-if="delayedStops[idx].delayAddedMin > 0"
                         class="text-[#B85D3B] font-semibold"
                       >
-                        +{{ delayedStops[idx].delayAddedMin }} 分順延
+                        比原訂晚 {{ delayedStops[idx].delayAddedMin }} 分鐘
                       </span>
+                    </p>
+
+                    <p
+                      v-if="formatOpenHoursLabel(place.openHours) && !getStopNote(idx).includes(cleanOpenHours(place.openHours))"
+                      class="mt-1 text-[11px] text-[#7B91A1]"
+                    >
+                      {{ formatOpenHoursLabel(place.openHours) }}
                     </p>
 
                     <!-- 景點／店家簡述（收合與展開狀態皆常駐保留） -->
@@ -4773,7 +4855,7 @@ function handleSelectHandDrawnStop(index: number) {
                       v-else-if="delayedStops[idx]?.conflictFromPrevMin > 0"
                       class="mt-2 rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]"
                     >
-                      ⚠ 固定行程衝突提醒：前一站順延導致抵達時間重疊
+                      ⚠ 時間衝突：前一站往後移，會跟本站時間重疊
                       <span class="font-mono-num font-semibold">{{ delayedStops[idx].conflictFromPrevMin }} 分鐘</span>，本站維持原訂時間 {{ minutesToHhmm(delayedStops[idx].actualStartMin) }}。
                     </div>
 
@@ -5203,7 +5285,7 @@ function handleSelectHandDrawnStop(index: number) {
                     · {{ getSegmentBetween(idx)?.minutes }} 分鐘<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template>
                   </span>
                   <span class="whitespace-nowrap font-mono-num text-[11.5px] text-[#8FA4B3]">
-                    · {{ getSegmentAccounting(idx)?.distanceText || `路程（估算） ${getSegmentBetween(idx)?.distanceKm} km` }}
+                    · {{ getSegmentAccounting(idx)?.distanceText || `路程約 ${getSegmentBetween(idx)?.distanceKm} km` }}
                   </span>
                   <span
                     v-if="getSegmentBetween(idx)?.fareText"
@@ -5537,6 +5619,8 @@ function handleSelectHandDrawnStop(index: number) {
             </p>
           </div>
 
+          <FlightTimelineEvent v-if="returnFlightEvent" :event="returnFlightEvent" />
+
           <!-- 最後一天若缺少回程機場，提供一鍵補上返程機場按鈕 -->
           <div
             v-if="!isReadonly && isLastDayMissingAirport && cityAirportPlace"
@@ -5697,7 +5781,7 @@ function handleSelectHandDrawnStop(index: number) {
                   {{ place.name }}
                 </p>
                 <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
-                  {{ place.category }} · {{ place.stayMinutes }} 分
+                  {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ place.stayMinutes }} 分鐘
                 </p>
               </div>
               <button
@@ -5892,7 +5976,7 @@ function handleSelectHandDrawnStop(index: number) {
             <p class="text-[11px] font-semibold text-[#4A6B5D]">出國當天專用</p>
             <h3 class="text-base font-bold text-[#1E3240]">開啟手機出門手冊（可存成 App）</h3>
             <p class="text-[#5D7485] leading-relaxed">
-              全螢幕無網站導覽列，內建最晚出發倒數、手繪時間地圖、延誤 15/30 分順延與一鍵 Google 導航，離線也能看。
+              全螢幕無網站導覽列，內建最晚出發倒數、手繪時間地圖、延誤時後面站點自動往後排與一鍵 Google 導航，離線也能看。
             </p>
           </div>
           <button
@@ -5939,7 +6023,7 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
           <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div class="rounded-xl bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2">
-              <p class="font-semibold text-[#1E3240]">① 給旅伴看（唯讀出門手冊・自動同步最新版）</p>
+              <p class="font-semibold text-[#1E3240]">① 給旅伴看（只能看、會自動更新）</p>
               <div class="flex items-center gap-2">
                 <input
             aria-label="給旅伴看的唯讀連結"

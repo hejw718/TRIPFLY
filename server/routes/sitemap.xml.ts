@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
       .at(-1) || '2026-12-10'
 
   const staticUrls = [
-    { loc: `${siteUrl}/`, lastmod: '2026-12-10', priority: '1.0' },
+    { loc: `${siteUrl}/`, lastmod: latestItineraryDate.slice(0, 10), priority: '1.0' },
     { loc: `${siteUrl}/guides`, lastmod: '2026-12-11', priority: '0.9' },
     {
       loc: `${siteUrl}/itinerary`,

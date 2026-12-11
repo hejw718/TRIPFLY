@@ -1,4 +1,5 @@
 import type { CityId, PlaceCategory } from '~/types/travel'
+import { summarizeWeekdayDescriptions } from '~/utils/openHours'
 
 export interface GeocodeCandidate {
   name: string
@@ -10,6 +11,8 @@ export interface GeocodeCandidate {
   openHours: string
   summary: string
   website?: string
+  mapsUrl?: string
+  googlePlaceId?: string
   source: 'nominatim' | 'google_places' | 'google_maps_link'
 }
 
@@ -78,7 +81,7 @@ async function fetchWikiSummary(wikiTag?: string): Promise<string | null> {
       `https://${targetLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
       {
         timeout: 2200,
-        headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0' }
+        headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0' }
       }
     )
     if (res?.extract) {
@@ -331,7 +334,7 @@ async function tryResolveGoogleMapsLink(
           signal: controller.signal,
           headers: {
             'User-Agent': isShortLinkHost
-              ? 'TripFly-LinkResolver/1.0'
+              ? 'SmoothWay-LinkResolver/1.0'
               : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
             'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
           },
@@ -392,41 +395,89 @@ async function tryResolveGoogleMapsLink(
   let displayName = finalName || 'Google Maps 分享地點'
   let category: PlaceCategory = '景點'
   let stayMinutes = 90
-  let openHours = '依現場營業公告'
+  let openHours = ''
+  let googlePlaceId = ''
 
-  // 第 2 層：若連結裡抓不到座標但抓到 place/ 店名，先用 Google Places 搜尋「店名＋城市」取第一筆有座標的結果
-  if ((lat === null || lng === null) && finalName && googleKey) {
+  // 第 2 層：Google Places 查營業時間（有 key 才查）。
+  // 以前只有「連結抓不到座標」才查 Places，連結本身帶座標時只做
+  // Nominatim 反查（幾乎沒有營業時間），所以貼了 Maps 連結還是沒營業時間。
+  // 現在不管有沒有座標都查：連結帶 query_place_id 就直接查該地點，
+  // 否則用店名＋城市搜尋，並以連結座標做 locationBias 挑最近的一筆。
+  if (googleKey && (finalName || lat === null)) {
     try {
-      const gpRes = await $fetch<{
-        places?: Array<{
-          displayName?: { text?: string }
-          formattedAddress?: string
-          location?: { latitude?: number; longitude?: number }
-          regularOpeningHours?: { weekdayDescriptions?: string[] }
-        }>
-      }>('https://places.googleapis.com/v1/places:searchText', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': googleKey,
-          'X-Goog-FieldMask':
-            'places.displayName,places.formattedAddress,places.regularOpeningHours,places.location',
-        },
-        body: {
-          textQuery: citySuffix ? `${finalName} ${citySuffix}` : finalName,
-          languageCode: 'zh-TW',
-          maxResultCount: 1,
-        },
-      })
-      const firstPlace = gpRes?.places?.find(
-        (p) => typeof p.location?.latitude === 'number' && typeof p.location?.longitude === 'number',
-      )
-      if (firstPlace?.location) {
-        lat = firstPlace.location.latitude!
-        lng = firstPlace.location.longitude!
-        displayName = firstPlace.formattedAddress || firstPlace.displayName?.text || displayName
-        if (firstPlace.regularOpeningHours?.weekdayDescriptions?.[0]) {
-          openHours = firstPlace.regularOpeningHours.weekdayDescriptions[0]
+      const placeIdMatch = finalUrl.match(/[?&]query_place_id=([^&]+)/)
+      const urlPlaceId = placeIdMatch ? decodeURIComponent(placeIdMatch[1]) : ''
+      type GPlace = {
+        id?: string
+        displayName?: { text?: string }
+        formattedAddress?: string
+        location?: { latitude?: number; longitude?: number }
+        regularOpeningHours?: { weekdayDescriptions?: string[] }
+      }
+      let gp: GPlace | undefined
+      if (urlPlaceId) {
+        gp = await $fetch<GPlace>(
+          `https://places.googleapis.com/v1/places/${encodeURIComponent(urlPlaceId)}`,
+          {
+            headers: {
+              'X-Goog-Api-Key': googleKey,
+              'X-Goog-FieldMask':
+                'id,displayName,formattedAddress,regularOpeningHours,location'
+            }
+          }
+        )
+      } else if (finalName) {
+        const gpRes = await $fetch<{ places?: GPlace[] }>(
+          'https://places.googleapis.com/v1/places:searchText',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': googleKey,
+              'X-Goog-FieldMask':
+                'places.id,places.displayName,places.formattedAddress,places.regularOpeningHours,places.location'
+            },
+            body: {
+              textQuery: citySuffix ? `${finalName} ${citySuffix}` : finalName,
+              languageCode: 'zh-TW',
+              maxResultCount: 5,
+              ...(lat !== null && lng !== null
+                ? {
+                    locationBias: {
+                      circle: {
+                        center: { latitude: lat, longitude: lng },
+                        radius: 1000
+                      }
+                    }
+                  }
+                : {})
+            }
+          }
+        )
+        const withLoc = (gpRes?.places || []).filter(
+          (pl) =>
+            typeof pl.location?.latitude === 'number' &&
+            typeof pl.location?.longitude === 'number'
+        )
+        gp =
+          lat !== null && lng !== null
+            ? withLoc.sort(
+                (a, b) =>
+                  Math.hypot(a.location!.latitude! - lat!, a.location!.longitude! - lng!) -
+                  Math.hypot(b.location!.latitude! - lat!, b.location!.longitude! - lng!)
+              )[0]
+            : withLoc[0] || gpRes?.places?.[0]
+      }
+      if (gp) {
+        googlePlaceId = gp.id || urlPlaceId
+        const hours = summarizeWeekdayDescriptions(
+          gp.regularOpeningHours?.weekdayDescriptions
+        )
+        if (hours) openHours = hours
+        if (lat === null && gp.location?.latitude && gp.location?.longitude) {
+          lat = gp.location.latitude
+          lng = gp.location.longitude
+          displayName = gp.formattedAddress || gp.displayName?.text || displayName
         }
       }
     } catch {
@@ -447,7 +498,7 @@ async function tryResolveGoogleMapsLink(
         u.searchParams.set('q', qText)
         const items = await $fetch<Array<{ lat: string; lon: string; display_name: string; class?: string; type?: string; extratags?: Record<string, string> }>>(
           u.toString(),
-          { headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0' } },
+          { headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0' } },
         )
         if (items?.[0]?.lat && items?.[0]?.lon) {
           lat = Number(items[0].lat)
@@ -476,7 +527,7 @@ async function tryResolveGoogleMapsLink(
       u.searchParams.set('accept-language', 'zh-TW,zh,en')
       const rev = await $fetch<{ name?: string; display_name?: string; class?: string; type?: string; extratags?: Record<string, string> }>(
         u.toString(),
-        { headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0' } },
+        { headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0' } },
       )
       if (rev?.display_name) {
         displayName = rev.display_name
@@ -509,6 +560,8 @@ async function tryResolveGoogleMapsLink(
     openHours,
     summary: `已從 Google Maps 分享連結自動對齊座標：${displayName.split(',').slice(0, 3).join(' ')}`,
     website: extracted.url,
+    mapsUrl: extracted.url,
+    googlePlaceId: googlePlaceId || undefined,
     source: 'google_maps_link',
   }
 }
@@ -525,7 +578,7 @@ export default defineEventHandler(async (event) => {
     return { found: false, candidates: [] }
   }
 
-  const cacheKey = `v5__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
+  const cacheKey = `v6__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
   const cached = await readCacheItem(cacheKey)
   if (cached) {
     const first = cached.candidates[0]
@@ -573,7 +626,7 @@ export default defineEventHandler(async (event) => {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': googleKey,
           'X-Goog-FieldMask':
-            'places.displayName,places.formattedAddress,places.editorialSummary,places.websiteUri,places.regularOpeningHours,places.location'
+            'places.id,places.displayName,places.formattedAddress,places.editorialSummary,places.websiteUri,places.regularOpeningHours,places.location'
         },
         body: {
           textQuery: `${q} ${ctx.suffix}`,
@@ -592,11 +645,12 @@ export default defineEventHandler(async (event) => {
           category: '景點' as const,
           stayMinutes: 90,
           openHours:
-            p.regularOpeningHours?.weekdayDescriptions?.[0] || '依現場營業公告',
+            summarizeWeekdayDescriptions(p.regularOpeningHours?.weekdayDescriptions),
           summary:
             p.editorialSummary?.text ||
             `地址：${p.formattedAddress || q}`,
           website: p.websiteUri,
+          googlePlaceId: (p as { id?: string }).id,
           source: 'google_places' as const
         }))
     } catch {
@@ -635,7 +689,7 @@ export default defineEventHandler(async (event) => {
       let results = await $fetch<OsmItem[]>(
         buildNominatimUrl(customCity ? `${q} ${customCity}` : q, !customCity),
         {
-          headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0 (local-dev)' }
+          headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
         }
       )
 
@@ -643,7 +697,7 @@ export default defineEventHandler(async (event) => {
       const cleaned = cleanAddressQuery(q)
       if ((!results || results.length === 0) && cleaned) {
         results = await $fetch<OsmItem[]>(buildNominatimUrl(cleaned, false), {
-          headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0 (local-dev)' }
+          headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
         })
       }
 
@@ -652,7 +706,7 @@ export default defineEventHandler(async (event) => {
         const suffixWord = customCity || ctx.suffix.split(' ')[0]
         results = await $fetch<OsmItem[]>(
           buildNominatimUrl(`${cleaned || q} ${suffixWord}`, false),
-          { headers: { 'User-Agent': 'TripFly-SEO-Planner/1.0 (local-dev)' } }
+          { headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' } }
         )
       }
 
@@ -665,7 +719,7 @@ export default defineEventHandler(async (event) => {
           const { category, stayMinutes } = inferCategoryAndStay(r.class, r.type)
           const shortTitle =
             r.name?.trim() || r.display_name.split(',')[0]?.trim() || q
-          const openHours = tags.opening_hours || '依現場營業公告'
+          const openHours = tags.opening_hours || ''
           const website = tags.website || tags.url || tags['contact:website']
 
           let summary = `位於 ${r.display_name.split(',').slice(0, 3).join(' ')}`

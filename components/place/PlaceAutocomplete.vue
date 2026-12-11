@@ -2,6 +2,8 @@
 import { getPlacesByCity } from '~/data/places'
 import { calculateDistanceKm } from '~/utils/routeMath'
 import { resolveDestinationCountry } from '~/utils/destination'
+import { formatOpenHoursLabel } from '~/utils/openHours'
+import { displayCategoryLabel } from '~/utils/categoryLabel'
 import type { CityId, Place } from '~/types/travel'
 
 // 類似 Google Maps 的免 Key 地點搜尋下拉選單（支援依距離前一站由近到遠排序並顯示公里數）
@@ -30,6 +32,8 @@ interface RemoteCandidate {
   openHours: string
   summary: string
   website?: string
+  mapsUrl?: string
+  googlePlaceId?: string
   source: 'nominatim' | 'google_places' | 'google_maps_link'
 }
 
@@ -166,10 +170,12 @@ function pickRemoteCandidate(cand: RemoteCandidate) {
     lat: cand.lat,
     lng: cand.lng,
     stayMinutes: cand.stayMinutes || 90,
-    openHours: cand.openHours || '依現場營業公告',
+    openHours: cand.openHours || '',
     summary: cand.summary || `地圖真實定位：${cand.displayName.split(',').slice(0, 3).join(' ')}`,
     estimatedCostTwd: 500,
-    tags: ['必去', '地圖搜尋']
+    tags: ['必去', '地圖搜尋'],
+    mapsUrl: cand.mapsUrl || (cand.source === 'google_maps_link' ? cand.website : undefined),
+    googlePlaceId: cand.googlePlaceId
   }
   emit('select', customPlace, true)
   keyword.value = ''
@@ -203,7 +209,7 @@ function pickManualFallback() {
     lat: Number(lat.toFixed(5)),
     lng: Number(lng.toFixed(5)),
     stayMinutes: 90,
-    openHours: '依現場公告',
+    openHours: '',
     summary: coords
       ? '透過經緯度／地圖網址精準加入的自訂地點。'
       : '手動自訂加入的口袋地點（座標暫設於前一站周邊，不影響順路評分）。',
@@ -301,7 +307,7 @@ onBeforeUnmount(() => {
               {{ item.place.name }}
             </p>
             <p class="text-[11px] text-[#78716C] truncate mt-0.5">
-              {{ item.place.category }} · 建議停留 {{ item.place.stayMinutes }} 分鐘
+              {{ displayCategoryLabel(item.place.category) ? `${displayCategoryLabel(item.place.category)} · ` : '' }}建議待 {{ item.place.stayMinutes }} 分鐘
             </p>
           </div>
           <div class="shrink-0 text-right pt-0.5">
@@ -340,17 +346,17 @@ onBeforeUnmount(() => {
                 {{ item.cand.name }}
               </p>
               <span class="shrink-0 font-mono-num text-[9px] bg-[#FAF8F5] border border-[#E7E2D9] px-1.5 py-0.2 text-[#57534E]">
-                {{ item.cand.category }} · {{ item.cand.stayMinutes }} 分
+                {{ displayCategoryLabel(item.cand.category) ? `${displayCategoryLabel(item.cand.category)} · ` : '' }}建議待 {{ item.cand.stayMinutes }} 分鐘
               </span>
             </div>
             <p class="text-[11px] text-[#57534E] line-clamp-2 leading-snug">
               {{ item.cand.summary }}
             </p>
             <p
-              v-if="item.cand.openHours && item.cand.openHours !== '依現場營業公告'"
+              v-if="formatOpenHoursLabel(item.cand.openHours)"
               class="font-mono-num text-[10px] text-[#1E4D40] truncate"
             >
-              營業：{{ item.cand.openHours }}
+              {{ formatOpenHoursLabel(item.cand.openHours) }}
             </p>
           </div>
           <div class="shrink-0 text-right pt-0.5">
