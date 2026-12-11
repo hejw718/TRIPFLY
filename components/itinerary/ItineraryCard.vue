@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getPlaceById } from '~/data/places'
-import { getCityCover } from '~/utils/cityCover'
+import { getItineraryCover } from '~/utils/itineraryCover'
 import { formatPublishDate } from '~/utils/publishDate'
 import type { PublicItinerary } from '~/types/travel'
 
@@ -37,7 +37,7 @@ const routePreview = computed(() => {
     <div class="space-y-3.5">
       <div class="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E6EEF3]">
         <img
-          :src="getCityCover(trip.cityId)"
+          :src="getItineraryCover(trip)"
           :alt="trip.title"
           class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
           loading="lazy"

@@ -37,6 +37,28 @@ export interface FamilyRecommendation {
   rankedItineraries: RecommendedTripItem[]
 }
 
+/**
+ * 產生行程的初始交通預設：釜山／首爾／東京／京阪神等城市型目的地
+ * 一律先用大眾運輸（地鐵密集、停車貴），不因人多或有長輩就預設自駕；
+ * 沖繩／四國這類景點分散、班次少的才在長輩／幼童同行時預設自駕。
+ * 這只是初始預設，每一段仍可由使用者自己改。
+ */
+export function defaultTransportModeForCity(
+  cityId: Place['cityId'],
+  members: FamilyComposition
+): 'transit' | 'car' {
+  const drivingCities: Array<Place['cityId']> = ['okinawa', 'shikoku']
+  const total = members.toddlers + members.kids + members.adults + members.seniors
+  if (
+    drivingCities.includes(cityId) &&
+    total >= 4 &&
+    (members.seniors > 0 || members.toddlers > 0)
+  ) {
+    return 'car'
+  }
+  return 'transit'
+}
+
 // 依據家族年齡結構與勾選的多選玩法標籤，計算最適合的天數、每日節奏與公開行程排序
 export function recommendByFamily(
   members: FamilyComposition,
@@ -196,15 +218,15 @@ export function recommendByFamily(
   const topTrip = rankedItineraries[0]?.itinerary || PUBLIC_ITINERARIES[0]
 
   // 4. 統整一句話推薦理由
-  let summaryReason = `共 ${totalMembers} 位同行，建議安排 ${recommendedDaysMin}–${recommendedDaysMax} 天、每日最多 ${maxStopsPerDay} 個核心景點。`
+  let summaryReason = `共 ${totalMembers} 位同行，建議安排 ${recommendedDaysMin}–${recommendedDaysMax} 天、每日最多 ${maxStopsPerDay} 個景點（不含機場與飯店）。`
   if (isThreeGen) {
-    summaryReason = `三代同堂共 ${totalMembers} 人，建議安排 ${recommendedDaysMin}–${recommendedDaysMax} 天慢旅，每日控制在 ${maxStopsPerDay} 站以內兼顧長輩與孩童體力。`
+    summaryReason = `三代同堂共 ${totalMembers} 人，建議安排 ${recommendedDaysMin}–${recommendedDaysMax} 天慢旅，每日景點控制在 ${maxStopsPerDay} 站以內（不含機場與飯店）兼顧長輩與孩童體力。`
   } else if (hasSeniors) {
-    summaryReason = `包含 ${seniors} 位長輩同行，建議 ${recommendedDaysMin}–${recommendedDaysMax} 天、每日最多 ${maxStopsPerDay} 站，優先安排溫泉、平坦庭園或纜車景點。`
+    summaryReason = `包含 ${seniors} 位長輩同行，建議 ${recommendedDaysMin}–${recommendedDaysMax} 天、每日最多 ${maxStopsPerDay} 個景點（不含機場與飯店），優先安排溫泉、平坦庭園或纜車景點。`
   } else if (hasToddlers) {
-    summaryReason = `攜帶 ${toddlers} 位幼童同行，建議 ${recommendedDaysMin}–${recommendedDaysMax} 天並固定住宿點，每日 ${maxStopsPerDay} 站預留午休與用餐彈性。`
+    summaryReason = `攜帶 ${toddlers} 位幼童同行，建議 ${recommendedDaysMin}–${recommendedDaysMax} 天並固定住宿點，每日 ${maxStopsPerDay} 個景點（不含機場與飯店）預留午休與用餐彈性。`
   } else if (hasKids) {
-    summaryReason = `親子同行共 ${totalMembers} 人，建議 ${recommendedDaysMin}–${recommendedDaysMax} 天，每日 ${maxStopsPerDay} 站穿插主題樂園或海景列車體驗。`
+    summaryReason = `親子同行共 ${totalMembers} 人，建議 ${recommendedDaysMin}–${recommendedDaysMax} 天，每日 ${maxStopsPerDay} 個景點（不含機場與飯店）穿插主題樂園或海景列車體驗。`
   }
 
   return {
@@ -277,7 +299,13 @@ export function buildFamilyPlannerState(
   })
 
   const daysCount = rec.idealDays
-  const selectedForTrip = sortedPlaces.slice(0, daysCount * rec.maxStopsPerDay + 1)
+  // 上限是「景點」數，不含機場；總量先裁到 天數×上限，產生結果才不會跟建議矛盾
+  const airportPlace = sortedPlaces.find((p) => p.category === '交通樞紐')
+  const sightPlaces = sortedPlaces.filter((p) => p.id !== airportPlace?.id)
+  const selectedForTrip = [
+    ...(airportPlace ? [airportPlace] : []),
+    ...sightPlaces.slice(0, daysCount * rec.maxStopsPerDay)
+  ]
   const smoothDays = buildFlightAwareDays(
     selectedForTrip,
     daysCount,
@@ -305,7 +333,7 @@ export function buildFamilyPlannerState(
     id: `family-${Date.now().toString(36)}`,
     title: `${rec.recommendedCityName} ${daysCount} 日家族行程（${memberParts.join('')}）`,
     cityId: rec.recommendedCityId,
-    transportMode: rec.totalMembers >= 4 && (members.seniors > 0 || members.toddlers > 0) ? 'car' : 'transit',
+    transportMode: defaultTransportModeForCity(rec.recommendedCityId, members),
     flight,
     days
   }

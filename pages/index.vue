@@ -19,11 +19,12 @@ import {
   encodePlannerSharePayload
 } from '~/utils/routeMath'
 import {
+  defaultTransportModeForCity,
   rankPlacesByInterestTags,
   recommendByFamily,
   type FamilyComposition
 } from '~/utils/familyRecommender'
-import { getCityCover } from '~/utils/cityCover'
+import { getItineraryCover } from '~/utils/itineraryCover'
 import { formatPublishDate, itinerarySortTime } from '~/utils/publishDate'
 import { listMyTrips, type MyTripSummary } from '~/utils/myTrips'
 import type { CityId, Place, PlannerState, PublicItinerary } from '~/types/travel'
@@ -283,30 +284,26 @@ async function handleWizardGenerate() {
     const wishlistAll = selectedWishlist.value.map((item) => item.place)
     const wishlistIds = new Set(wishlistAll.map((p) => p.id))
 
-    const targetSightCount = Math.max(
-      wishlistAll.length,
-      daysCount * familyRec.value.maxStopsPerDay
-    )
+    // 每日上限是「景點」數（不含機場與飯店），產生結果必須遵守，
+    // 不能為了塞完口袋名單就把上限偷偷調高、跟上面建議矛盾。
+    // 口袋名單超過 天數×上限 時只排前面的，其餘不硬塞（畫面有提示）。
+    const sightCapacity = daysCount * familyRec.value.maxStopsPerDay
+    const wishlistForTrip = wishlistAll.slice(0, sightCapacity)
     const fillerSights = recommendedPool
       .filter((p) => !wishlistIds.has(p.id))
-      .slice(0, Math.max(0, targetSightCount - wishlistAll.length))
+      .slice(0, Math.max(0, sightCapacity - wishlistForTrip.length))
 
     const selectedPlacesForTrip: Place[] = [
       ...(airport ? [airport] : []),
-      ...wishlistAll,
+      ...wishlistForTrip,
       ...fillerSights
     ]
-
-    const effectiveMaxPerDay = Math.max(
-      familyRec.value.maxStopsPerDay,
-      Math.ceil(selectedPlacesForTrip.length / daysCount)
-    )
 
     const smoothDays = buildFlightAwareDays(
       selectedPlacesForTrip,
       daysCount,
       currentFlightPayload.value,
-      effectiveMaxPerDay
+      familyRec.value.maxStopsPerDay
     )
 
     const hotelPlace = selectedHotel.value
@@ -337,11 +334,8 @@ async function handleWizardGenerate() {
       title: `${travelMonth.value} 月${selectedCityMeta.value.shortName} ${daysCount} 日客製路線`,
       cityId: selectedCity.value,
       startDate: startDate.value,
-      transportMode:
-        familyRec.value.totalMembers >= 4 &&
-        (familyMembers.seniors > 0 || familyMembers.toddlers > 0)
-          ? 'car'
-          : 'transit',
+      // 城市型目的地預設大眾運輸；沖繩／四國才可能預設自駕（每段仍可自己改）
+      transportMode: defaultTransportModeForCity(selectedCity.value, familyMembers),
       flight: currentFlightPayload.value,
       hotel: hotelPlace || undefined,
       customPlaces: hotelPlace
@@ -534,7 +528,7 @@ const showAdvancedOptions = ref(false)
               <NuxtLink to="/planner/new" class="hover:text-[#1E3240] transition-colors">
                 從空白開始排 →
               </NuxtLink>
-              <NuxtLink to="/guides/osaka-kyoto" class="hover:text-[#1E3240] transition-colors">
+              <NuxtLink to="/guides" class="hover:text-[#1E3240] transition-colors">
                 機場交通試算
               </NuxtLink>
             </div>
@@ -588,7 +582,7 @@ const showAdvancedOptions = ref(false)
                   RECOMMENDED PACE
                 </p>
                 <p class="text-xs">
-                  建議 {{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天 · 每日上限 {{ familyRec.maxStopsPerDay }} 站（{{ familyRec.paceLabel }}）
+                  建議 {{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天 · 每日景點上限 {{ familyRec.maxStopsPerDay }} 站（不含機場與飯店，{{ familyRec.paceLabel }}）
                 </p>
                 <p class="text-[11px] text-[#4A6B5D] leading-relaxed">
                   {{ familyRec.summaryReason }}
@@ -743,9 +737,7 @@ const showAdvancedOptions = ref(false)
             </button>
           </div>
           <div class="mt-4 pt-3 border-t border-[#EDF2F6] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7B91A1]">
-            <span>
-              免登入即可開始：資料自動儲存在這台裝置，點「分享與共編」可換手機同步看，或一鍵匯出 Excel 帶走。
-            </span>
+            <span>資料自動儲存在這台裝置，點「分享與共編」可換手機同步看，或一鍵匯出 Excel 帶走。</span>
             <NuxtLink
               to="/planner/new"
               class="text-[#4A6B5D] hover:text-[#1E3240] font-medium underline underline-offset-4"
@@ -782,7 +774,7 @@ const showAdvancedOptions = ref(false)
       <div class="mb-8 space-y-5">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
-            真實走過・可直接複製
+            精選與旅人分享・可直接複製
           </p>
           <h2 class="text-2xl sm:text-[28px] text-[#1E3240]">
             行程攻略
@@ -818,7 +810,7 @@ const showAdvancedOptions = ref(false)
       >
         <div class="min-w-0 lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-[#E6EEF3]">
           <img
-            :src="getCityCover(filteredItineraries[0].cityId)"
+            :src="getItineraryCover(filteredItineraries[0])"
             :alt="filteredItineraries[0].title"
             class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
@@ -1002,12 +994,10 @@ const showAdvancedOptions = ref(false)
         <div class="space-y-1.5 md:border-l md:border-[#E6EEF3] md:pl-5">
           <p class="font-semibold text-[#1E3240]">營業時間與班次會不會過時？</p>
           <p class="text-[#5D7485] leading-relaxed">
-            每篇皆標示實訪與更新日期；複製到「我的行程」後可填入自己的班機與出發日，系統會即時重算停留時間與最新路線。
+            旅人分享標示實訪與公開日期，精選路線標示更新日期；複製到「我的行程」後可填入自己的班機與出發日，系統會即時重算停留時間與最新路線。
           </p>
           <div class="mt-4 pt-3 border-t border-[#EDF2F6] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7B91A1]">
-            <span>
-              免登入即可開始：資料自動儲存在這台裝置，點「分享與共編」可換手機同步看，或一鍵匯出 Excel 帶走。
-            </span>
+            <span>資料自動儲存在這台裝置，點「分享與共編」可換手機同步看，或一鍵匯出 Excel 帶走。</span>
             <NuxtLink
               to="/planner/new"
               class="text-[#4A6B5D] hover:text-[#1E3240] font-medium underline underline-offset-4"
@@ -1015,27 +1005,6 @@ const showAdvancedOptions = ref(false)
               直接從空白開始排 →
             </NuxtLink>
           </div>
-        </div>
-      </div>
-      <!-- 可信度與計算方式透明說明（清楚交代順路標準、預算口徑與即時微調方式） -->
-      <div class="card mt-12 rounded-2xl bg-white border border-[#D7E1E8] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
-        <div class="space-y-1.5">
-          <p class="font-semibold text-[#1E3240]">怎麼算「不繞路」？</p>
-          <p class="text-[#5D7485] leading-relaxed">
-            每條路線皆以真實經緯度與同側分區排列，將相鄰景點的單程移動控制在 30 分鐘內，避免一天內跨城折返浪費交通時間。
-          </p>
-        </div>
-        <div class="space-y-1.5 md:border-l md:border-[#E6EEF3] md:pl-5">
-          <p class="font-semibold text-[#1E3240]">預算包含哪些項目？</p>
-          <p class="text-[#5D7485] leading-relaxed">
-            卡片與內頁總預算均為「當地交通 ＋ 餐飲 ＋ 門票」之每日實算加總，<strong>不含機票與住宿</strong>，點進內頁可逐日核對明細。
-          </p>
-        </div>
-        <div class="space-y-1.5 md:border-l md:border-[#E6EEF3] md:pl-5">
-          <p class="font-semibold text-[#1E3240]">營業時間與班次會不會過時？</p>
-          <p class="text-[#5D7485] leading-relaxed">
-            每篇皆標示實訪與更新日期；複製到「我的行程」後可填入自己的班機與出發日，系統會即時重算停留時間與最新路線。
-          </p>
         </div>
       </div>
     </section>

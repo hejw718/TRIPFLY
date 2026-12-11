@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
-defineProps<{
+const props = defineProps<{
   open: boolean;
   creating: boolean;
   tripGuideShareUrl: string;
@@ -14,6 +14,55 @@ const emit = defineEmits<{
   (e: "copy", type: "trip" | "collab"): void;
   (e: "open-guide"): void;
 }>();
+
+const dialogRef = ref<HTMLElement | null>(null);
+const closeButtonRef = ref<HTMLButtonElement | null>(null);
+let previouslyFocused: HTMLElement | null = null;
+
+function onKeydown(event: KeyboardEvent) {
+  if (!props.open) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    emit("close");
+    return;
+  }
+  if (event.key === "Tab" && dialogRef.value) {
+    const focusable = dialogRef.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+}
+
+watch(
+  () => props.open,
+  async (open) => {
+    if (!import.meta.client) return;
+    if (open) {
+      previouslyFocused = document.activeElement as HTMLElement | null;
+      document.addEventListener("keydown", onKeydown);
+      await nextTick();
+      closeButtonRef.value?.focus();
+    } else {
+      document.removeEventListener("keydown", onKeydown);
+      previouslyFocused?.focus?.();
+      previouslyFocused = null;
+    }
+  },
+);
+
+onBeforeUnmount(() => {
+  if (import.meta.client) document.removeEventListener("keydown", onKeydown);
+});
 </script>
 
 <template>
@@ -26,7 +75,7 @@ const emit = defineEmits<{
       aria-labelledby="share-collab-title"
       @click.self="emit('close')"
     >
-      <div class="w-full max-w-lg rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
+      <div ref="dialogRef" class="w-full max-w-lg rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
         <div class="px-5 py-4 border-b border-[#E6EEF3] flex items-center justify-between gap-3">
           <div>
             <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
@@ -37,6 +86,7 @@ const emit = defineEmits<{
             </h2>
           </div>
           <button
+            ref="closeButtonRef"
             type="button"
             class="h-8 w-8 rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] flex items-center justify-center text-sm"
             aria-label="關閉視窗"

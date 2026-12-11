@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
       <nav aria-label="麵包屑" class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#7B91A1] flex items-center gap-2">
         <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
         <span>/</span>
-        <span>GUIDES</span>
+        <NuxtLink to="/guides" class="hover:text-[#1E3240] transition-colors">GUIDES</NuxtLink>
         <span>/</span>
         <span class="text-[#1E3240]">{{ guide.cityName }}</span>
       </nav>
@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
                   {{ opt.name.slice(0, 16) }}
                 </text>
                 <text x="568" :y="29 + i * 39" text-anchor="end" fill="#4A6B5D" font-size="10" font-family="Google Sans Flex, sans-serif">
-                  ~{{ opt.durationMinutes }}m · {{ opt.costText }}
+                  ~{{ opt.durationMinutes }} 分 · {{ opt.costText }}
                 </text>
               </g>
             </svg>

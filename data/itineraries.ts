@@ -19,10 +19,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     bestSeason: '3–5 月賞櫻、9–11 月涼爽海風',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-01',
-    visitedDate: '2026 年 11 月實訪',
+    visitedDate: '2026 年 10 月實訪',
     authorName: 'Mina 釜山筆記',
     authorBio:
-      '2026 年 11 月初實際走過這條路線，那天早起去西面吃熱湯飯超醒腦；甘川洞小王子前排了快 35 分鐘，好在下午搭尾浦膠囊列車時海面放晴，從西玩到東完全沒走回頭路。',
+      '2026 年 10 月初實際走過這條路線，那天早起去西面吃熱湯飯超醒腦；甘川洞小王子前排了快 35 分鐘，好在下午搭尾浦膠囊列車時海面放晴，從西玩到東完全沒走回頭路。',
     recommendedPasses: [
       {
         id: 'pass-busan-vbp',
@@ -66,6 +66,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'busan-seomyeon',
             startTime: '08:30',
+            endTime: '09:20',
+            stayMinutes: 50,
             note: '08:30–09:20 先在西面豬肉湯飯一條街吃熱呼呼早餐（地下街 10:30 才開，早上先吃湯飯並寄放行李最省時）。',
             insiderTip:
               '松亭三代豬肉湯飯 08:30 去幾乎免排隊，記得把桌上的蝦醬加一小匙提鮮、韭菜整把拌進熱湯裡；大件行李可以直接鎖在西面站地下連通道寄物櫃。',
@@ -74,6 +76,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'busan-gamcheon',
             startTime: '09:50',
+            endTime: '11:20',
+            stayMinutes: 90,
             note: '09:50–11:20 趁上午光線好且團客較少時逛甘川洞文化村，和小王子合照約留 90 分鐘。',
             insiderTip:
               '小王子雕像 10:30 後很容易排 30–40 分鐘，如果不想等，往前多走 30 公尺的觀景平台側拍整片彩色屋海景幾乎免排隊；記得穿好走防滑的鞋，下坡樓梯偏陡。',
@@ -82,6 +86,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'busan-nampo',
             startTime: '11:45',
+            endTime: '13:45',
+            stayMinutes: 120,
             note: '11:45–13:45 午餐吃札嘎其海鮮或南浦洞 BIFF 廣場黑糖餅，順逛光復路與樂天百貨。',
             insiderTip:
               'BIFF 廣場元祖種子黑糖餅剛起鍋非常燙口，記得跟老闆要紙杯裝；如果這段想省體力，3 人以上從南浦洞直接叫 Uber 去海雲台比轉地鐵快 20 分鐘。',
@@ -90,6 +96,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'busan-blueline-mipo',
             startTime: '15:00',
+            endTime: '17:00',
+            stayMinutes: 120,
             note: '15:00–17:00 搭乘尾浦往青沙浦天空膠囊列車，下午順光拍海景超美，可順喝青沙浦海景咖啡。',
             insiderTip:
               '夕陽前 15:30–17:00 時段一定要提前 2 週的週二 13:00 上網搶，現場幾乎買不到；車廂內沒有冷氣只有小氣窗，天氣熱記得帶手持電扇。',
@@ -98,6 +106,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'busan-gwangalli',
             startTime: '17:45',
+            endTime: '20:00',
+            stayMinutes: 135,
             note: '17:45–20:00 在廣安里海景餐廳看日落與廣安大橋點燈夜景，週六還可卡位免費無人機秀。',
             insiderTip:
               '週六無人機秀前半小時沙灘就會站滿人，想坐著吹冷氣看，推薦提早 45 分鐘找二樓面海咖啡廳點杯飲料卡窗邊位，視野比擠在沙灘上好很多。'
@@ -148,7 +158,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     visitedDate: '2026 年 11 月實訪',
     authorName: '阿凱在關西',
     authorBio:
-      '這趟是帶第一次去日本的朋友走 5 天，全程住難波完全沒換飯店省超多力氣；唯一提醒是清水寺一定要 08:30 前到，9 點半以後二年坂幾乎只拍得到人頭。',
+      '這趟是帶第一次去日本的朋友走 5 天，全程住難波完全沒換飯店省超多力氣；京都那天先 08:30 到伏見稻荷拍千本鳥居，再搭京阪電車去清水寺；11:00 到清水寺時二年坂人已經不少，先參拜本堂舞台、再順著下坡逛老街會比較順。',
     recommendedPasses: [
       {
         id: 'pass-kansai-rapit',
@@ -745,10 +755,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     bestSeason: '4–6 月、9–11 月海風最涼爽',
     transportMode: '大眾運輸',
     updatedAt: '2026-12-08',
-    authorName: 'Mina 釜山二刷',
-    visitedDate: '2026 年 10 月實訪',
+    authorName: 'Mina 釜山筆記',
+    visitedDate: '2026 年 11 月實訪',
     authorBio:
-      '2026 年 10 月二刷釜山刻意放慢步調，週六晚上提早一小時去廣安里沙灘佔位看無人機秀，結束直接散步回地鐵站比叫計程車快。',
+      '2026 年 11 月二刷釜山刻意放慢步調，週六晚上提早一小時去廣安里沙灘佔位看無人機秀，結束直接散步回地鐵站比叫計程車快。',
     isCommunity: true,
     recommendedPasses: [
       {

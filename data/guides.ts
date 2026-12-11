@@ -199,3 +199,9 @@ export const CITY_GUIDES: CityGuide[] = [
 export function getCityGuideBySlug(slug: string): CityGuide | undefined {
   return CITY_GUIDES.find((guide) => guide.citySlug === slug)
 }
+
+// 只有真的有該城市懶人包才回傳；沒有就回 undefined，呼叫端改連列表頁，
+// 絕不把首爾／東京／沖繩／四國連到釜山懶人包。
+export function getCityGuideByCityId(cityId: string): CityGuide | undefined {
+  return CITY_GUIDES.find((guide) => guide.cityId === cityId)
+}

@@ -59,7 +59,7 @@ function buildCacheKey(mode: 'transit' | 'car', seg: SegmentRequest): string {
   const fLng = seg.fromLng.toFixed(4)
   const tLat = seg.toLat.toFixed(4)
   const tLng = seg.toLng.toFixed(4)
-  return `route:v2:${mode}:${fLat},${fLng}->${tLat},${tLng}`
+  return `route:v3:${mode}:${fLat},${fLng}->${tLat},${tLng}`
 }
 
 async function readRouteCache(
@@ -242,7 +242,52 @@ const KR_STATION_NAME_MAP: Record<string, string> = {
   김포공항: '金浦機場',
   인천공항1터미널: '仁川機場一航廈',
   인천공항2터미널: '仁川機場二航廈',
+  // 機場航廈與常見公車站（ODsay 公車站名不在地鐵站對照裡，要另外補）
+  국제선청사: '國際線航廈',
+  국내선청사: '國內線航廈',
+  김해국제공항: '金海國際機場',
+  김해공항: '金海機場',
+  인천국제공항: '仁川國際機場',
+  인천공항: '仁川機場',
+  감천문화마을: '甘川洞文化村',
+  해운대해수욕장: '海雲台海水浴場',
+  광안리해수욕장: '廣安里海水浴場',
+  송도해수욕장: '松島海水浴場',
+  자갈치시장: '札嘎其市場',
+  국제시장: '國際市場',
+  부평깡통시장: '富平罐頭市場',
+  해동용궁사: '海東龍宮寺',
+  태종대: '太宗台',
+  용두산공원: '龍頭山公園',
+  부산타워: '釜山塔',
+  신세계백화점: '新世界百貨',
+  롯데백화점: '樂天百貨',
+  롯데마트: '樂天超市',
+  경복궁역: '景福宮站',
+  명동역: '明洞站',
+  홍대입구역: '弘大入口站',
+  강남역: '江南站',
+  잠실역: '蠶室站',
+  성수역: '聖水站',
 }
+
+// 公車站名常帶方向／設施後綴，先翻已知地名再翻後綴，
+// 例如 국제선청사 → 國際線航廈、자갈치역 → 札嘎其站。
+const KR_STOP_SUFFIX_MAP: Array<[string, string]> = [
+  ['국제선청사', '國際線航廈'],
+  ['국내선청사', '國內線航廈'],
+  ['해수욕장', '海水浴場'],
+  ['문화마을', '文化村'],
+  ['백화점', '百貨'],
+  ['터미널', '客運站'],
+  ['대학교', '大學'],
+  ['시장', '市場'],
+  ['공항', '機場'],
+  ['청사', '航廈'],
+  ['공원', '公園'],
+  ['입구', '入口'],
+  ['역', '站']
+]
 
 function formatKrLineName(raw?: string): string {
   if (!raw) return '地鐵'
@@ -260,8 +305,25 @@ function formatKrLineName(raw?: string): string {
 function formatKrStationName(raw?: string): string | undefined {
   if (!raw) return undefined
   const trimmed = raw.trim()
-  const zh = KR_STATION_NAME_MAP[trimmed]
-  return zh ? `${zh}(${trimmed})` : trimmed
+  const exact = KR_STATION_NAME_MAP[trimmed]
+  if (exact) return `${exact}(${trimmed})`
+  // 站名帶「역」後綴：用站名本體查表再補「站」
+  if (trimmed.endsWith('역')) {
+    const base = KR_STATION_NAME_MAP[trimmed.slice(0, -1)]
+    if (base) return `${base}站(${trimmed})`
+  }
+  // 已知地名＋後綴（市場／海水浴場／航廈…）逐段翻譯
+  let translated = trimmed
+  for (const [ko, zh] of Object.entries(KR_STATION_NAME_MAP)) {
+    if (ko.length >= 2 && translated.includes(ko)) {
+      translated = translated.split(ko).join(zh)
+    }
+  }
+  for (const [ko, zh] of KR_STOP_SUFFIX_MAP) {
+    translated = translated.split(ko).join(zh)
+  }
+  // 翻譯後仍全是韓文就保留原名（現場核對站牌用），有中文就中文在前、韓文在括號
+  return /[\u4e00-\u9fff]/.test(translated) ? `${translated}(${trimmed})` : trimmed
 }
 
 // 韓國境內大眾運輸即時查詢：ODsay API（提供地鐵、公車、轉乘站與下車出口編號）

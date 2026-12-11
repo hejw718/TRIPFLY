@@ -63,7 +63,7 @@ export const PLACES: Place[] = [
     lat: 35.0975,
     lng: 129.0106,
     stayMinutes: 110,
-    openHours: '09:00 - 18:00（戶外全天開放）',
+    openHours: '村落街道全天開放；店家與設施多為 09:00–18:00',
     summary: '階梯式彩色山城聚落，必拍小王子與狐狸雕像，建議由上往下順路漫步。',
     estimatedCostTwd: 200,
     tags: ['打卡', '文創', '山城']
@@ -559,7 +559,7 @@ export const PLACES: Place[] = [
     lat: 35.7148,
     lng: 139.7967,
     stayMinutes: 120,
-    openHours: '06:00 - 17:00（戶外全天）',
+    openHours: '境內全天開放；本堂 06:00–17:00',
     summary: '東京最經典下町古寺與傳統伴手禮商店街，步行即可遠眺晴空塔。',
     estimatedCostTwd: 400,
     tags: ['必訪', '小吃', '長輩友善', '寺廟', '賞櫻']

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLastEdited, listMyTrips, type MyTripSummary } from '~/utils/myTrips'
+import { formatLastEdited, listMyTrips, refreshMyTripsFromCloud, type MyTripSummary } from '~/utils/myTrips'
 import { getCityCover } from '~/utils/cityCover'
 
 // 我的行程列表：這台裝置存過的全部行程（本機草稿＋雲端共編），最近編輯排最前
@@ -14,9 +14,13 @@ const loaded = ref(false)
 const searchQuery = ref('')
 const copiedTripId = ref('')
 
-onMounted(() => {
+onMounted(async () => {
   trips.value = listMyTrips()
   loaded.value = true
+  // 雲端行程可能在別台裝置／共編被改過：向伺服器刷新站數與更新時間，
+  // 不要只看這台裝置的舊副本（會出現站數少一站、尚無編輯紀錄）
+  const refreshed = await refreshMyTripsFromCloud(trips.value)
+  if (refreshed) trips.value = listMyTrips()
 })
 
 const filteredTrips = computed(() => {
@@ -173,20 +177,20 @@ async function copyCollabLink(trip: MyTripSummary) {
           <div class="mt-auto flex flex-wrap gap-2 pt-2">
             <NuxtLink
               :to="`/planner/${trip.id}`"
-              class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-[#1E3240] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#4A6B5D]"
+              class="inline-flex h-11 min-w-fit flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-4 text-sm font-medium text-white transition-colors hover:bg-[#4A6B5D] sm:h-[38px]"
             >
               開啟行程
             </NuxtLink>
             <NuxtLink
               :to="`/trip/${trip.id}`"
-              class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#C9D6DF] px-4 py-2 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240]"
+              class="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-4 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] sm:h-[38px]"
             >
               旅行手冊
             </NuxtLink>
             <button
               v-if="trip.isCloud"
               type="button"
-              class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#C9D6DF] px-4 py-2 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240]"
+              class="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-4 text-sm font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] sm:h-[38px]"
               @click="copyCollabLink(trip)"
             >
               {{ copiedTripId === trip.id ? '共編連結已複製 ✓' : '複製共編連結' }}

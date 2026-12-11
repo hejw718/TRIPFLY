@@ -20,6 +20,7 @@ import {
   getDestinationNow,
   loadDelayStateFromStorage,
   minutesToHhmm,
+  resolveJourneyDateContext,
   saveDelayStateToStorage,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
@@ -522,10 +523,13 @@ onMounted(async () => {
       const res = await $fetch<{
         id: string;
         version: number;
+        updatedAt?: string;
         plan: PlannerState;
         storageMode: "cloudflare-kv" | "memory";
       }>(`/api/trips/${encodeURIComponent(plannerId.value)}`);
       if (res?.plan && Array.isArray(res.plan.days)) {
+        // 最後編輯時間以伺服器紀錄為準，本機副本才不會顯示舊站數／尚無編輯紀錄
+        if (res.updatedAt) res.plan.updatedAt = res.updatedAt;
         skipNextCloudSync = true;
         deduplicateSharedPlaceIds(res.plan);
         state.value = res.plan;
@@ -2880,6 +2884,15 @@ const activeJourneyMinutes = computed(() =>
   previewTimeMinutes.value !== null
     ? previewTimeMinutes.value
     : destinationNow.value.minutes,
+);
+
+const journeyContext = computed(() =>
+  resolveJourneyDateContext({
+    startDate: state.value.startDate,
+    dayNumber: currentDay.value?.dayNumber || 1,
+    totalDays: state.value.days.length || 1,
+    todayDateStr: destinationNow.value.dateStr,
+  }),
 );
 
 // 這一天是不是目的地當地的今天：即時路況警告只在當天成立。
@@ -5557,6 +5570,7 @@ function handleSelectHandDrawnStop(index: number) {
             :is-preview-mode="previewTimeMinutes !== null"
             :tz-label="destinationNow.tzLabel"
             :day-number="currentDay?.dayNumber || 1"
+            :journey-context="journeyContext"
             @update:preview-minutes="previewTimeMinutes = $event"
             @select-stop="handleSelectHandDrawnStop"
           />
@@ -5683,7 +5697,7 @@ function handleSelectHandDrawnStop(index: number) {
                   {{ place.name }}
                 </p>
                 <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
-                  {{ place.category }} · {{ place.stayMinutes }}m
+                  {{ place.category }} · {{ place.stayMinutes }} 分
                 </p>
               </div>
               <button

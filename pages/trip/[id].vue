@@ -11,6 +11,7 @@ import {
   getDestinationNow,
   loadDelayStateFromStorage,
   minutesToHhmm,
+  resolveJourneyDateContext,
   saveDelayStateToStorage,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
@@ -253,6 +254,16 @@ const destinationNow = computed(() => {
     state.value?.customDestination,
   );
 });
+
+// 先比日期再比時刻：12/25 才出發的行程，12/11 打開手冊不能顯示旅程完成
+const journeyContext = computed(() =>
+  resolveJourneyDateContext({
+    startDate: state.value?.startDate,
+    dayNumber: currentDay.value?.dayNumber || 1,
+    totalDays: state.value?.days.length || 1,
+    todayDateStr: destinationNow.value.dateStr,
+  }),
+);
 
 const activeJourneyMinutes = computed(() =>
   previewTimeMinutes.value !== null
@@ -584,6 +595,7 @@ onBeforeUnmount(() => {
           :active-minutes="activeJourneyMinutes"
           :is-preview-mode="previewTimeMinutes !== null"
           :tz-label="destinationNow.tzLabel"
+          :journey-context="journeyContext"
         />
 
         <!-- ② 登機證與住宿快捷抽屜（僅有填寫時出現） -->
@@ -653,6 +665,7 @@ onBeforeUnmount(() => {
           :is-preview-mode="previewTimeMinutes !== null"
           :tz-label="destinationNow.tzLabel"
           :day-number="currentDay?.dayNumber || 1"
+          :journey-context="journeyContext"
           @update:preview-minutes="(m) => (previewTimeMinutes = m)"
           @select-stop="handleSelectMapStop"
         />

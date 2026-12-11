@@ -28,18 +28,19 @@ function isDisabled(count: number, selected: boolean): boolean {
   return count === 0 && !selected
 }
 
+// 桌機緊湊（約 34px 高）、手機保留 42px 觸控高度；文字不截斷、數量照顯示
 const chipClass =
-  'inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex min-h-[42px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[34px] sm:px-2.5 sm:py-1 sm:text-xs'
 const selectedClass = 'border-[#1E3240] bg-[#1E3240] font-medium text-white'
 const unselectedClass =
   'border-[#C9D6E0] bg-[#E6EEF3] text-[#3C5464] hover:border-[#7B91A1] hover:bg-[#DCE8F0]'
 </script>
 
 <template>
-  <div class="min-w-0 space-y-1.5">
-    <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-      <span class="w-10 shrink-0 text-xs font-medium text-[#5D7485]">來源</span>
-      <div class="flex min-w-0 flex-wrap gap-1.5" role="radiogroup" aria-label="來源篩選">
+  <div class="min-w-0 space-y-1">
+    <div class="flex min-w-0 flex-wrap items-center gap-1">
+      <span class="w-9 shrink-0 text-[11px] font-medium text-[#5D7485]">來源</span>
+      <div class="flex min-w-0 flex-wrap gap-1" role="radiogroup" aria-label="來源篩選">
         <button
           v-for="opt in options.source"
           :key="`src-${opt.id}`"
@@ -57,9 +58,9 @@ const unselectedClass =
       </div>
     </div>
 
-    <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-      <span class="w-10 shrink-0 text-xs font-medium text-[#5D7485]">地區</span>
-      <div class="flex min-w-0 flex-wrap gap-1.5" role="radiogroup" aria-label="地區篩選">
+    <div class="flex min-w-0 flex-wrap items-center gap-1">
+      <span class="w-9 shrink-0 text-[11px] font-medium text-[#5D7485]">地區</span>
+      <div class="flex min-w-0 flex-wrap gap-1" role="radiogroup" aria-label="地區篩選">
         <button
           v-for="opt in options.region"
           :key="`region-${opt.id}`"
@@ -77,9 +78,9 @@ const unselectedClass =
       </div>
     </div>
 
-    <div class="flex min-w-0 flex-wrap items-center gap-1.5">
-      <span class="w-10 shrink-0 text-xs font-medium text-[#5D7485]">天數</span>
-      <div class="flex min-w-0 flex-wrap gap-1.5" role="radiogroup" aria-label="天數篩選">
+    <div class="flex min-w-0 flex-wrap items-center gap-1">
+      <span class="w-9 shrink-0 text-[11px] font-medium text-[#5D7485]">天數</span>
+      <div class="flex min-w-0 flex-wrap gap-1" role="radiogroup" aria-label="天數篩選">
         <button
           v-for="opt in options.days"
           :key="`days-${opt.id}`"

@@ -340,7 +340,7 @@ onBeforeUnmount(() => {
                 {{ item.cand.name }}
               </p>
               <span class="shrink-0 font-mono-num text-[9px] bg-[#FAF8F5] border border-[#E7E2D9] px-1.5 py-0.2 text-[#57534E]">
-                {{ item.cand.category }} · {{ item.cand.stayMinutes }}m
+                {{ item.cand.category }} · {{ item.cand.stayMinutes }} 分
               </span>
             </div>
             <p class="text-[11px] text-[#57534E] line-clamp-2 leading-snug">

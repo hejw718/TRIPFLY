@@ -348,3 +348,126 @@ export function saveDelayStateToStorage(
     // 略過儲存配額例外
   }
 }
+
+export type JourneyPhase = 'before_trip' | 'during_trip' | 'after_trip' | 'unknown'
+
+export interface JourneyDateContext {
+  phase: JourneyPhase
+  /** 正在看的這一天日期 YYYY-MM-DD（沒填出發日為 null） */
+  dayDateStr: string | null
+  /** 距出發還有幾天（出發前 >0，今天出發 0，之後為負） */
+  daysUntilStart: number | null
+  /** 正在看的這一天是否就是目的地今天 */
+  isDayToday: boolean
+  /** 正在看的這一天是否已過去（整趟可能還在進行） */
+  isDayPast: boolean
+  /** 正在看的這一天是否還沒到 */
+  isDayFuture: boolean
+}
+
+function dateStrToUtcDay(dateStr: string): number | null {
+  const parts = dateStr.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+  return Math.round(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000)
+}
+
+export function addDaysToDateStr(dateStr: string, days: number): string | null {
+  const parts = dateStr.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days))
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
+  const dd = String(d.getUTCDate()).padStart(2, '0')
+  return `${d.getUTCFullYear()}-${mm}-${dd}`
+}
+
+/**
+ * 先比日期、再比時刻：未來出發的行程不能因為「現在幾點已過最後一站」
+ * 就被顯示成旅程完成。startDate 未填時 phase=unknown，呼叫端維持舊的時刻判斷。
+ */
+export function resolveJourneyDateContext(input: {
+  startDate?: string | null
+  dayNumber: number
+  totalDays: number
+  todayDateStr: string
+}): JourneyDateContext {
+  const { startDate, dayNumber, totalDays, todayDateStr } = input
+  if (!startDate) {
+    return {
+      phase: 'unknown',
+      dayDateStr: null,
+      daysUntilStart: null,
+      isDayToday: false,
+      isDayPast: false,
+      isDayFuture: false
+    }
+  }
+  const dayDateStr = addDaysToDateStr(startDate, Math.max(0, dayNumber - 1))
+  const endDateStr = addDaysToDateStr(startDate, Math.max(0, totalDays - 1))
+  const startDay = dateStrToUtcDay(startDate)
+  const todayDay = dateStrToUtcDay(todayDateStr)
+  const viewedDay = dayDateStr ? dateStrToUtcDay(dayDateStr) : null
+  const endDay = endDateStr ? dateStrToUtcDay(endDateStr) : null
+  if (startDay === null || todayDay === null || viewedDay === null || endDay === null) {
+    return {
+      phase: 'unknown',
+      dayDateStr,
+      daysUntilStart: null,
+      isDayToday: false,
+      isDayPast: false,
+      isDayFuture: false
+    }
+  }
+  const phase: JourneyPhase =
+    todayDay < startDay ? 'before_trip' : todayDay > endDay ? 'after_trip' : 'during_trip'
+  return {
+    phase,
+    dayDateStr,
+    daysUntilStart: startDay - todayDay,
+    isDayToday: viewedDay === todayDay,
+    isDayPast: viewedDay < todayDay,
+    isDayFuture: viewedDay > todayDay
+  }
+}
+
+/**
+ * 依日期階段修正時刻進度：
+ * - 還沒出發／看的是未來某天 → before_trip（第一站、進度 0）
+ * - 整趟已結束／看的是過去某天 → after_trip（最後一站、進度 1）
+ * - 今天 → 照時刻判斷
+ * 預覽模式（使用者拉時間滑桿）不受日期限制，照滑桿時刻顯示。
+ */
+export function evaluateJourneyProgressForDate(
+  stops: ComputedDelayStop[],
+  currentMinutes: number,
+  context: JourneyDateContext,
+  isPreviewMode = false
+): LiveProgressSnapshot {
+  if (isPreviewMode || context.phase === 'unknown' || stops.length === 0) {
+    return evaluateLiveJourneyProgress(stops, currentMinutes)
+  }
+  if (context.phase === 'before_trip' || context.isDayFuture) {
+    const first = stops[0]
+    return {
+      status: 'before_trip',
+      currentStop: null,
+      nextStop: first,
+      latestDepartMin: first.actualStartMin,
+      minutesUntilLatestDepart: null,
+      progressRatio: 0,
+      avatarStopIndex: 0
+    }
+  }
+  if (context.phase === 'after_trip' || context.isDayPast) {
+    const last = stops[stops.length - 1]
+    return {
+      status: 'after_trip',
+      currentStop: last,
+      nextStop: null,
+      latestDepartMin: null,
+      minutesUntilLatestDepart: null,
+      progressRatio: 1,
+      avatarStopIndex: stops.length - 1
+    }
+  }
+  return evaluateLiveJourneyProgress(stops, currentMinutes)
+}

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {
-  evaluateLiveJourneyProgress,
+  evaluateJourneyProgressForDate,
   minutesToHhmm,
-  type ComputedDelayStop
+  type ComputedDelayStop,
+  type JourneyDateContext
 } from '~/utils/scheduleDelay'
 
 // 功能③：「還剩多少時間可以出發」行程進度卡片（依當地時間計算最晚出發時間，剩不到 10 分鐘轉提醒色，延誤即時同步）
@@ -11,11 +12,45 @@ const props = defineProps<{
   activeMinutes: number
   isPreviewMode: boolean
   tzLabel: string
+  journeyContext?: JourneyDateContext
 }>()
 
 const progress = computed(() =>
-  evaluateLiveJourneyProgress(props.stops, props.activeMinutes)
+  props.journeyContext
+    ? evaluateJourneyProgressForDate(
+        props.stops,
+        props.activeMinutes,
+        props.journeyContext,
+        props.isPreviewMode
+      )
+    : evaluateJourneyProgressForDate(
+        props.stops,
+        props.activeMinutes,
+        {
+          phase: 'unknown',
+          dayDateStr: null,
+          daysUntilStart: null,
+          isDayToday: false,
+          isDayPast: false,
+          isDayFuture: false
+        },
+        props.isPreviewMode
+      )
 )
+
+const isBeforeTrip = computed(
+  () => !props.isPreviewMode && props.journeyContext?.phase === 'before_trip'
+)
+const isAfterWholeTrip = computed(
+  () => !props.isPreviewMode && props.journeyContext?.phase === 'after_trip'
+)
+const countdownLabel = computed(() => {
+  const days = props.journeyContext?.daysUntilStart
+  if (days === null || days === undefined) return ''
+  if (days > 1) return `距離出發還有 ${days} 天`
+  if (days === 1) return '明天出發'
+  return ''
+})
 
 // 剩不到 10 分鐘（且有下一站）時切換為提醒色
 const isUrgent = computed(() => {
@@ -59,10 +94,14 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
           "
         >
           {{
-            progress.status === 'after_trip'
-              ? '旅程完成'
-              : progress.status === 'before_trip'
-                ? '出發前'
+            isBeforeTrip
+              ? '還沒出發'
+              : progress.status === 'after_trip'
+                ? isAfterWholeTrip
+                  ? '旅程完成'
+                  : '這一天已走完'
+                : progress.status === 'before_trip'
+                  ? '出發前'
                 : isUrgent
                   ? '準備出發提醒'
                   : '行程進度'
@@ -85,7 +124,11 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
     <div v-if="progress.status === 'after_trip'" class="pt-3.5 flex items-center justify-between gap-4">
       <div class="space-y-1">
         <p class="text-base text-[#1E3240]">
-          歡迎回家，今天的所有行程已順利走完！
+          {{
+            isAfterWholeTrip
+              ? '歡迎回家，這趟旅程已順利走完！'
+              : '這一天的行程已走完，後面的日子照原訂時間進行。'
+          }}
         </p>
         <p class="text-xs text-[#5D7485]">
           最後一站：{{ progress.currentStop?.place.name }}（已於 {{ progress.currentStop ? minutesToHhmm(progress.currentStop.actualEndMin) : '' }} 結束）
@@ -99,12 +142,14 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
     <!-- 狀態 2：還沒出發 → 顯示第一站 -->
     <div v-else-if="progress.status === 'before_trip' && progress.nextStop" class="pt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
-        <p class="text-[11px] text-[#7B91A1]">即將展開今天的第一站</p>
+        <p class="text-[11px] text-[#7B91A1]">
+            {{ isBeforeTrip ? (countdownLabel || '行程還沒開始') + ' · 第一天第一站' : '即將展開今天的第一站' }}
+          </p>
         <p class="text-base text-[#1E3240]">
           {{ progress.nextStop.place.name }}
         </p>
         <p class="font-mono-num text-xs text-[#4A6B5D]">
-          預計 {{ minutesToHhmm(progress.nextStop.actualStartMin) }} 開始 · 距離出發還有 {{ progress.minutesUntilLatestDepart }} 分鐘
+          預計 {{ minutesToHhmm(progress.nextStop.actualStartMin) }} 開始<template v-if="progress.minutesUntilLatestDepart !== null"> · 距離出發還有 {{ progress.minutesUntilLatestDepart }} 分鐘</template>
         </p>
       </div>
       <a

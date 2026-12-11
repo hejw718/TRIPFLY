@@ -2,6 +2,7 @@
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
+import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
 import { buildAffiliateUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
 import {
@@ -9,6 +10,7 @@ import {
   estimateTravelMinutes,
 } from "~/utils/routeMath";
 import { formatPublishDate, itineraryPublishDate } from "~/utils/publishDate";
+import { getItineraryCover } from "~/utils/itineraryCover";
 import type {
   ItineraryPassItem,
   Place,
@@ -144,11 +146,13 @@ const mapPlaces = computed<Place[]>(() => {
     .filter((p): p is Place => Boolean(p));
 });
 
-const relatedGuideSlug = computed(() => {
-  if (!itinerary.value) return "busan";
-  if (itinerary.value.cityId === "kansai") return "osaka-kyoto";
-  return "busan";
-});
+// 只有真的有該城市懶人包才連過去；沒有就連列表頁，絕不連錯城市
+const relatedGuide = computed(() =>
+  itinerary.value ? getCityGuideByCityId(itinerary.value.cityId) : undefined,
+);
+const relatedGuideHref = computed(() =>
+  relatedGuide.value ? `/guides/${relatedGuide.value.citySlug}` : "/guides",
+);
 
 const runtimeConfig = useRuntimeConfig();
 const siteUrl = String(
@@ -173,8 +177,10 @@ const CITY_STAY_TIPS: Record<string, string> = {
   shikoku: "建議搭配高松市區飯店與道後溫泉一泊二食旅館",
 };
 
-const ogImageUrl = computed(
-  () => CITY_OG_IMAGES[itinerary.value?.cityId || "kansai"] || CITY_OG_IMAGES.kansai,
+const ogImageUrl = computed(() =>
+  itinerary.value
+    ? getItineraryCover(itinerary.value)
+    : CITY_OG_IMAGES.kansai,
 );
 
 const publishDateLabel = computed(() =>
@@ -513,10 +519,10 @@ const otherItineraries = computed(() =>
             複製到我的行程 →
           </button>
           <NuxtLink
-            :to="`/guides/${relatedGuideSlug}`"
+            :to="relatedGuideHref"
             class="btn btn-pill w-full sm:w-auto lg:w-full text-center text-xs font-medium"
           >
-            {{ itinerary.cityName }}機場與交通票券懶人包
+            {{ relatedGuide ? `${itinerary.cityName}機場與交通票券懶人包` : "機場與交通懶人包列表" }}
           </NuxtLink>
         </div>
       </div>
@@ -568,11 +574,11 @@ const otherItineraries = computed(() =>
       </dl>
     </header>
 
-    <!-- 作者實訪筆記卡片（提升真實旅人經驗與信任感） -->
+    <!-- 作者筆記卡片：旅人分享才標實訪，精選路線標編輯筆記 -->
     <section
       v-if="itinerary.authorBio"
       class="mt-6 rounded-2xl bg-[#E3ECE6]/55 border border-[#C5D8CC] px-5 py-4 flex items-start gap-3.5"
-      aria-label="作者實訪筆記"
+      :aria-label="itinerary.isCommunity ? '作者實訪筆記' : '編輯筆記'"
     >
       <div
         class="shrink-0 h-10 w-10 rounded-full bg-[#1E3240] text-white flex items-center justify-center text-sm font-semibold"
@@ -583,14 +589,15 @@ const otherItineraries = computed(() =>
       <div class="space-y-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="font-semibold text-[#1E3240]">
-            {{ itinerary.authorName || "旅跡實訪編輯" }}
+            {{ itinerary.authorName || "旅跡編輯" }}
           </span>
           <span
-            v-if="itinerary.visitedDate"
+            v-if="itinerary.isCommunity && itinerary.visitedDate"
             class="badge badge-success badge-pill badge-sm"
           >
             {{ itinerary.visitedDate }}
           </span>
+          <span v-else class="badge badge-pill badge-sm">精選路線 · 編輯筆記</span>
         </div>
         <p class="text-xs sm:text-[13px] text-[#385347] leading-relaxed">
           「{{ itinerary.authorBio }}」
@@ -907,10 +914,10 @@ const otherItineraries = computed(() =>
               </p>
             </div>
             <NuxtLink
-              :to="`/guides/${relatedGuideSlug}`"
+              :to="relatedGuideHref"
               class="text-xs font-medium text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
             >
-              完整票券比較表 →
+              {{ relatedGuide ? "完整票券比較表 →" : "交通懶人包列表 →" }}
             </NuxtLink>
           </div>
 

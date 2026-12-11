@@ -85,7 +85,7 @@ useHead(() => ({
     <div class="mb-8 space-y-5">
       <div class="space-y-1">
         <p class="text-xs text-[#4A6B5D] font-medium">
-          真實走過・可直接複製
+          精選與旅人分享・可直接複製
         </p>
         <h1 class="text-2xl sm:text-[28px] text-[#1E3240]">
           行程攻略

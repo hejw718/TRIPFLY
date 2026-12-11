@@ -72,6 +72,13 @@
   padding: .1875rem var(--btn-padding-x);
 }
 
+/* 按鈕文字永遠橫排一行、不被 flex 容器壓成直排橢圓（/my-trips 卡片事故）：
+ * 窄容器時讓按鈕換行到下一列，而不是把自己壓窄。 */
+.btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .btn.btn-pill:not(.btn-square) {
   padding-inline: calc(var(--btn-padding-x) + 2px);
 }

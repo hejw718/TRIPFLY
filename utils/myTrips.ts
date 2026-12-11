@@ -104,3 +104,43 @@ export function formatLastEdited(updatedAt?: string): string {
   const d = String(then.getDate()).padStart(2, '0')
   return `${y}/${m}/${d} 編輯`
 }
+
+
+/**
+ * 向伺服器刷新雲端行程的本機副本：站數、標題、日期與最後編輯時間
+ * 以伺服器紀錄為準。回傳是否有任何一筆被更新。
+ */
+export async function refreshMyTripsFromCloud(
+  trips: MyTripSummary[]
+): Promise<boolean> {
+  if (!import.meta.client) return false
+  const cloudTrips = trips.filter((t) => t.isCloud)
+  if (cloudTrips.length === 0) return false
+  let changed = false
+  await Promise.all(
+    cloudTrips.map(async (trip) => {
+      try {
+        const res = await fetch(`/api/trips/${encodeURIComponent(trip.id)}`)
+        if (!res.ok) return
+        const payload = (await res.json()) as {
+          updatedAt?: string
+          plan?: PlannerState
+        }
+        if (!payload.plan || !Array.isArray(payload.plan.days)) return
+        const plan: PlannerState = {
+          ...payload.plan,
+          updatedAt: payload.updatedAt || payload.plan.updatedAt
+        }
+        const raw = localStorage.getItem(`${PLANNER_PREFIX}${trip.id}`)
+        const nextRaw = JSON.stringify(plan)
+        if (raw !== nextRaw) {
+          localStorage.setItem(`${PLANNER_PREFIX}${trip.id}`, nextRaw)
+          changed = true
+        }
+      } catch {
+        // 離線或伺服器暫時不穩就維持本機副本
+      }
+    })
+  )
+  return changed
+}

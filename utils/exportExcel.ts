@@ -39,7 +39,7 @@ function simplifyTransportLabel(modeLabel: string): string {
   if (modeLabel.includes('飛機')) return '飛機'
   if (modeLabel.includes('步行')) return '步行'
   if (modeLabel.includes('自駕') || modeLabel.includes('開車')) return '自駕'
-  if (modeLabel.includes('計程車')) return 'taxi'
+  if (modeLabel.includes('計程車')) return '計程車'
   if (modeLabel.includes('巴士') || modeLabel.includes('公車')) return '巴士'
   if (modeLabel.includes('地鐵')) return '地鐵'
   if (modeLabel.includes('鐵路') || modeLabel.includes('電車') || modeLabel.includes('特急') || modeLabel.includes('JR')) {
@@ -60,15 +60,40 @@ function buildPlaceMapUrl(place: Place, cityId: PlannerState['cityId']): string 
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name)}`
 }
 
-// 判斷是否為餐飲／美食類型（用來在備註欄標上暖鵝黃底色）
+// 判斷是否為餐飲／美食類型（用來在備註欄標上暖鵝黃底色與「推薦吃」文案）
+// 商圈／百貨就算有美食標籤也不是一間餐廳，不能寫「推薦吃『○○百貨』」。
 function isFoodOrMealPlace(place: Place): boolean {
-  return (
+  if (
     place.id.startsWith('meal-breakfast-') ||
     place.id.startsWith('meal-lunch-') ||
-    place.id.startsWith('meal-dinner-') ||
-    place.category === '美食夜市' ||
-    place.tags.some((t) => ['美食', '早午餐', '咖啡廳', '夜市', '燒肉', '拉麵', '海鮮'].includes(t))
+    place.id.startsWith('meal-dinner-')
+  ) {
+    return true
+  }
+  if (['美食夜市', '餐廳', '美食', '咖啡廳'].includes(place.category)) return true
+  const nonFoodCategory = ['商圈', '百貨', '景點', '文化', '購物', '住宿', '交通', '溫泉', '自然']
+  if (nonFoodCategory.some((k) => place.category.includes(k))) return false
+  if (/百貨|商場|購物中心|outlet/i.test(place.name)) return false
+  return place.tags.some((t) =>
+    ['燒肉', '拉麵', '海鮮', '早午餐'].includes(t)
   )
+}
+
+function transportModeLabelZh(mode: PlannerState['transportMode']): string {
+  return mode === 'car' ? '自駕／計程車' : '大眾運輸'
+}
+
+// 沒有已購票價時，用景點的台幣預估反推當地幣別估算，費用欄才不會整片空白；
+// 已購票價優先，估算值在總計與說明列都有標示可自行修改。
+function estimatedLocalCost(
+  place: Place,
+  currency: ReturnType<typeof getCurrencyConfig>
+): number | '' {
+  const twd = place.estimatedCostTwd
+  if (!twd || twd <= 0 || isAirportPlace(place)) return ''
+  const raw = twd / currency.rateToTwd
+  const step = currency.code === 'KRW' ? 1000 : 100
+  return Math.max(step, Math.round(raw / step) * step)
 }
 
 function getMealPrefix(place: Place): string {
@@ -376,8 +401,8 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
         noteText = `${ticketPrefix}${ticket?.note || place.shortDesc || '點擊開啟票券'}`
       } else if (isFood) {
         noteText = place.shortDesc
-          ? `${mealPrefix ? `${mealPrefix.replace(/[()]/g, '')}推薦：` : '美食推薦：'}${place.name}（${place.shortDesc}）`
-          : `${mealPrefix ? `${mealPrefix.replace(/[()]/g, '')}推薦：` : '推薦吃 '}「${place.name}」`
+          ? `${mealPrefix ? `${mealPrefix.replace(/[()]/g, '')}推薦：` : '美食推薦：'}${place.shortDesc}`
+          : `推薦吃「${place.name}」`
       } else if (place.openingNote) {
         noteText = `${place.shortDesc || ''}｜${place.openingNote}`.replace(/^｜/, '')
       } else {
@@ -389,7 +414,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
       const stopRow = sheet.addRow([
         timeRange,
         placeDisplayName,
-        hasTicket && ticket?.priceLocal ? ticket.priceLocal : '',
+        hasTicket && ticket?.priceLocal ? ticket.priceLocal : estimatedLocalCost(place, currency),
         '',
         '',
         isHotel ? '' : formatDurationLabel(stayMins),
@@ -419,11 +444,29 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
 
       // 若有下一站，加入兩站間的交通移動列（比照截圖「A站 > B站」）
       if (next) {
-        const seg = estimateTravelMinutes(place, next, state.transportMode)
-        if (seg.minutes >= 5) {
+        const segOverride = day.segmentOverrides?.[idx]
+        const segMode = segOverride?.mode || state.transportMode
+        const seg = estimateTravelMinutes(
+          place,
+          next,
+          segMode === 'car' ? 'car' : 'transit'
+        )
+        const segMinutes =
+          segMode === 'walk'
+            ? Math.max(3, Math.round((Math.max(0.2, seg.distanceKm) / 4.2) * 60))
+            : seg.minutes
+        const segModeLabel =
+          segMode === 'walk'
+            ? '步行'
+            : segMode === 'car'
+              ? state.carRental
+                ? '自駕'
+                : '計程車'
+              : simplifyTransportLabel(seg.modeLabel)
+        if (segMinutes >= 5) {
           const nextSlot = timeline[idx + 1]
           const segStart = slot?.departTime || ''
-          const segEnd = nextSlot?.arrivalTime || (segStart ? addMinutesToTime(segStart, seg.minutes) : '')
+          const segEnd = nextSlot?.arrivalTime || (segStart ? addMinutesToTime(segStart, segMinutes) : '')
           const segPassId = day.segmentPasses?.[idx]
           const segPass = segPassId ? cityPasses.find((p) => p.id === segPassId) : undefined
 
@@ -436,15 +479,15 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
           const isKorea = state.cityId === 'busan' || state.cityId === 'seoul'
           const navUrl = isKorea
             ? `https://map.naver.com/p/search/${encodeURIComponent(next.name)}`
-            : `https://www.google.com/maps/dir/?api=1&origin=${place.lat},${place.lng}&destination=${next.lat},${next.lng}&travelmode=${state.transportMode === '自駕為主' ? 'driving' : 'transit'}`
+            : `https://www.google.com/maps/dir/?api=1&origin=${place.lat},${place.lng}&destination=${next.lat},${next.lng}&travelmode=${segMode === 'car' ? 'driving' : segMode === 'walk' ? 'walking' : 'transit'}`
 
           const segRow = sheet.addRow([
             segStart && segEnd ? `${segStart} > ${segEnd}` : '',
             `${segFrom} > ${segTo}`,
             '',
             '',
-            simplifyTransportLabel(seg.modeLabel),
-            formatDurationLabel(seg.minutes),
+            segModeLabel,
+            formatDurationLabel(segMinutes),
             segNote || navUrl
           ])
 
@@ -503,7 +546,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
   const lastDataRowIndex = sheet.rowCount
   const totalRow = sheet.addRow([
     'TOTAL',
-    '整趟預估花費總計（於 C 欄填入金額即可自動換算台幣）',
+    '整趟預估花費總計（費用為預估值，可直接修改 C 欄，台幣會自動換算）',
     { formula: `SUM(C${firstDataRowIndex}:C${lastDataRowIndex})` },
     { formula: `SUM(D${firstDataRowIndex}:D${lastDataRowIndex})` },
     '',
@@ -569,7 +612,8 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
 
   infoSheet.addRow(['行程標題', state.title, ''])
   infoSheet.addRow(['目的地 / 天數', `${cityLabel} · ${state.days.length} 天`, state.startDate ? `出發日：${state.startDate}` : '未設定出發日'])
-  infoSheet.addRow(['交通方式', state.transportMode, ''])
+  infoSheet.addRow(['交通方式', transportModeLabelZh(state.transportMode), '每一段的實際方式以行程表交通欄為準'])
+  infoSheet.addRow(['費用說明', '預估值（非即時票價）', '已購票券用你填的票價；其他景點用站內台幣預估反推當地幣別，下載後可直接修改 C 欄金額'])
 
   if (state.flight) {
     infoSheet.addRow([

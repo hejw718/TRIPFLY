@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
           {{ place.name }}
         </span>
         <span class="font-mono-num text-[11px] text-[#A8A29E] shrink-0 ml-2">
-          {{ getDisplayStayMinutes(place, idx) }}m
+          {{ getDisplayStayMinutes(place, idx) }} 分
         </span>
       </li>
     </ol>

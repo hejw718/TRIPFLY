@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {
-  evaluateLiveJourneyProgress,
+  evaluateJourneyProgressForDate,
   minutesToHhmm,
-  type ComputedDelayStop
+  type ComputedDelayStop,
+  type JourneyDateContext
 } from '~/utils/scheduleDelay'
 
 // 功能①：日系奶油手帳手繪風 SVG 互動時間地圖（不需 GPS，依當地時間或時間滑桿移動小頭像）
@@ -12,6 +13,7 @@ const props = defineProps<{
   isPreviewMode: boolean
   tzLabel: string
   dayNumber: number
+  journeyContext?: JourneyDateContext
 }>()
 
 const emit = defineEmits<{
@@ -45,7 +47,19 @@ const clampedMinutes = computed(() =>
 )
 
 const progress = computed(() =>
-  evaluateLiveJourneyProgress(props.stops, props.activeMinutes)
+  evaluateJourneyProgressForDate(
+    props.stops,
+    props.activeMinutes,
+    props.journeyContext || {
+      phase: 'unknown',
+      dayDateStr: null,
+      daysUntilStart: null,
+      isDayToday: false,
+      isDayPast: false,
+      isDayFuture: false
+    },
+    props.isPreviewMode
+  )
 )
 
 // 依站點相對經緯度座標投影至 600x260 手繪畫布（若過於集中則混入順序橫向展開，避免重疊）
@@ -326,13 +340,16 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
       <!-- 圖例說明 -->
       <div class="px-4 py-2 bg-[#E6EEF3]/60 border-t border-[#D7E1E8] flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#5D7485]">
         <div class="flex items-center gap-4">
-          <span class="inline-flex items-center gap-1.5">
+          <span
+            v-if="isPreviewMode || progress.status !== 'before_trip'"
+            class="inline-flex items-center gap-1.5"
+          >
             <span class="w-5 border-t-2 border-[#1E3240]" />
             <span>已經過路段</span>
           </span>
           <span class="inline-flex items-center gap-1.5">
             <span class="w-5 border-t-2 border-dashed border-[#7B91A1]" />
-            <span>待前往路段</span>
+            <span>{{ !isPreviewMode && progress.status === 'before_trip' ? '預定路線（還沒出發）' : '待前往路段' }}</span>
           </span>
         </div>
         <span class="font-mono-num text-[#7B91A1]">{{ tzLabel }}</span>
