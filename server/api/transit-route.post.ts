@@ -161,7 +161,13 @@ async function fetchOdsayTransitRoute(
           }>
         }>
       }
-    }>(url.toString(), { timeout: 6000 })
+    }>(url.toString(), {
+      timeout: 6000,
+      headers: {
+        // ODsay Web 類型金鑰會檢查 Referer 網域，補上正式站台 Referer 避免 401
+        Referer: 'https://tripfly.pages.dev/',
+      },
+    })
 
     const bestPath = res?.result?.path?.[0]
     if (!bestPath?.info?.totalTime) return null
