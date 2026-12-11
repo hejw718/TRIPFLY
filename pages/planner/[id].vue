@@ -2544,6 +2544,12 @@ function getSegmentBetween(index: number) {
     typeof segOv?.minutes !== "number" &&
     Math.abs(liveMinutes - minutes) >= 5;
 
+  // 主線只放短方式名（例如「計程車 / 自駕」）；即時路況括號裡的車資等細節
+  // 拆到 liveDetail，放第二行小字，主線才不會被車資塞爆看不清出發→到達時間
+  const parenMatch = modeLabel.match(/（([^）]*)）/);
+  const modeShort = parenMatch ? modeLabel.slice(0, parenMatch.index).trim() : modeLabel;
+  const liveDetail = live && parenMatch ? parenMatch[1] : undefined;
+
   const gapMinutes = currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0;
 
   return {
@@ -2553,6 +2559,8 @@ function getSegmentBetween(index: number) {
     liveMinutes,
     showLiveDiff,
     modeLabel,
+    modeShort,
+    liveDetail,
     isVerified: Boolean(live) || typeof segOv?.minutes === "number" || base.isVerified,
     isCapped: false,
     liveSteps: live?.steps || ([] as LiveTransitStep[]),
@@ -4387,6 +4395,24 @@ function handleSelectHandDrawnStop(index: number) {
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                       <span
+                        v-if="delayedStops[idx]"
+                        class="font-mono-num text-[11px] font-semibold px-2 py-0.5 border"
+                        :class="
+                          delayedStops[idx].delayAddedMin > 0
+                            ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
+                            : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
+                        "
+                      >
+                        {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
+                        {{ minutesToHhmm(delayedStops[idx].actualEndMin) }}
+                        <span
+                          v-if="delayedStops[idx].delayAddedMin > 0"
+                          class="ml-1 text-[#B85D3B]"
+                        >
+                          +{{ delayedStops[idx].delayAddedMin }} 分
+                        </span>
+                      </span>
+                      <span
                         v-if="delayedStops[idx]?.isLocked"
                         class="badge badge-success badge-pill badge-sm"
                       >
@@ -4441,16 +4467,12 @@ function handleSelectHandDrawnStop(index: number) {
                       </a>
                     </div>
 
-                    <!-- 每站一條時間：開始 · 停留／入境 · 離開（上方區間已併入此行，不重複顯示） -->
+                    <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
                     <p
                       v-if="delayedStops[idx]"
                       class="mt-1 font-mono-num text-[11px] text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
                     >
-                      <span>開始 <strong class="text-[#1E3240] font-semibold">{{ minutesToHhmm(delayedStops[idx].actualStartMin) }}</strong></span>
-                      <span class="text-[#C9D6DF]">·</span>
                       <span>{{ getStopStayLabel(idx) }}</span>
-                      <span class="text-[#C9D6DF]">·</span>
-                      <span>離開 <strong class="text-[#1E3240] font-semibold">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }}</strong></span>
                       <span
                         v-if="delayedStops[idx].delayAddedMin > 0"
                         class="text-[#B85D3B] font-semibold"
@@ -4972,23 +4994,29 @@ function handleSelectHandDrawnStop(index: number) {
                   <template v-if="delayedStops[idx] && delayedStops[idx + 1] && currentDayPlaces[idx + 1]">
                     <strong class="whitespace-nowrap text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
                     <span class="text-[#8FA4B3]">→</span>
-                    <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeLabel }} {{ getSegmentBetween(idx)?.minutes }} 分鐘</span>
+                    <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeShort }} {{ getSegmentBetween(idx)?.minutes }} 分鐘</span>
                     <span class="text-[#8FA4B3]">→</span>
                     <strong class="whitespace-nowrap text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }} 抵達</strong>
                     <span class="whitespace-nowrap text-[#7B91A1]">· {{ getSegmentBetween(idx)?.liveProvider ? "路程（實測）" : "路程（估算）" }} {{ getSegmentBetween(idx)?.distanceKm }} km</span>
                   </template>
                   <template v-else>
                     <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">
-                      {{ getSegmentBetween(idx)?.modeLabel }} · 移動約 {{ getSegmentBetween(idx)?.minutes }} 分鐘
+                      {{ getSegmentBetween(idx)?.modeShort }} · 移動約 {{ getSegmentBetween(idx)?.minutes }} 分鐘
                     </span>
                     <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
                   </template>
                 </div>
                 <!-- 次要資訊（即時路況／空檔／補連結／導航）收在第二行，不擠主線 -->
                 <div
-                  v-if="getSegmentBetween(idx)?.showLiveDiff || (getSegmentBetween(idx)?.gapMinutes || 0) > 0 || (!isReadonly && getSegmentBetween(idx)?.distanceKm === 0 && getSegmentBetween(idx)?.minutes === 0) || getNaverSegmentUrl(idx)"
+                  v-if="getSegmentBetween(idx)?.liveDetail || getSegmentBetween(idx)?.showLiveDiff || (getSegmentBetween(idx)?.gapMinutes || 0) > 0 || (!isReadonly && getSegmentBetween(idx)?.distanceKm === 0 && getSegmentBetween(idx)?.minutes === 0) || getNaverSegmentUrl(idx)"
                   class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1"
                 >
+                  <span
+                    v-if="getSegmentBetween(idx)?.liveDetail"
+                    class="text-[10.5px] text-[#7B91A1]"
+                  >
+                    {{ getSegmentBetween(idx)?.liveDetail }}
+                  </span>
                   <span
                     v-if="getSegmentBetween(idx)?.showLiveDiff"
                     class="inline-flex items-center gap-1 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 text-[10.5px] text-[#5D7485]"

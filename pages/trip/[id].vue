@@ -666,6 +666,21 @@ onBeforeUnmount(() => {
               <div class="min-w-0 space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span
+                    v-if="delayedStops[idx]"
+                    class="font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded-md border"
+                    :class="
+                      delayedStops[idx].delayAddedMin > 0
+                        ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
+                        : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
+                    "
+                  >
+                    {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
+                    {{ minutesToHhmm(delayedStops[idx].actualEndMin) }}
+                    <span v-if="delayedStops[idx].delayAddedMin > 0" class="ml-1">
+                      +{{ delayedStops[idx].delayAddedMin }} 分
+                    </span>
+                  </span>
+                  <span
                     v-if="getStopMealLabel(place, idx)"
                     class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
                   >
@@ -681,16 +696,12 @@ onBeforeUnmount(() => {
                 <h3 class="text-base font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
                 </h3>
-                <!-- 每站一條時間：開始 · 停留／入境 · 離開（上方區間已併入此行，不重複顯示） -->
+                <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
                 <p
                   v-if="delayedStops[idx]"
                   class="font-mono-num text-xs text-[#5D7485] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
                 >
-                  <span>開始 <strong class="text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx].actualStartMin) }}</strong></span>
-                  <span class="text-[#C9D6DF]">·</span>
                   <span>{{ getStopStayLabel(idx) }}</span>
-                  <span class="text-[#C9D6DF]">·</span>
-                  <span>離開 <strong class="text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }}</strong></span>
                   <span v-if="delayedStops[idx].delayAddedMin > 0" class="text-[#B85D3B] font-semibold">+{{ delayedStops[idx].delayAddedMin }} 分順延</span>
                   <span v-if="place.openHours" class="text-[#8FA4B3]">· {{ place.openHours }}</span>
                 </p>
