@@ -56,7 +56,7 @@ function buildCacheKey(mode: 'transit' | 'car', seg: SegmentRequest): string {
   const fLng = seg.fromLng.toFixed(4)
   const tLat = seg.toLat.toFixed(4)
   const tLng = seg.toLng.toFixed(4)
-  return `route:v1:${mode}:${fLat},${fLng}->${tLat},${tLng}`
+  return `route:v2:${mode}:${fLat},${fLng}->${tLat},${tLng}`
 }
 
 async function readRouteCache(
@@ -126,6 +126,140 @@ function formatSummaryFromSteps(steps: LiveTransitStep[], fallbackMode: 'transit
     .join(' 轉 ')
 }
 
+// 韓國常見地鐵路線名中文化對照
+const KR_LINE_NAME_MAP: Record<string, string> = {
+  '부산-김해경전철': '釜山金海輕軌',
+  '부산 1호선': '釜山地鐵 1 號線',
+  '부산 2호선': '釜山地鐵 2 號線',
+  '부산 3호선': '釜山地鐵 3 號線',
+  '부산 4호선': '釜山地鐵 4 號線',
+  '동해선': '釜山東海線',
+  '수도권 1호선': '首爾地鐵 1 號線',
+  '수도권 2호선': '首爾地鐵 2 號線',
+  '수도권 3호선': '首爾地鐵 3 號線',
+  '수도권 4호선': '首爾地鐵 4 號線',
+  '수도권 5호선': '首爾地鐵 5 號線',
+  '수도권 6호선': '首爾地鐵 6 號線',
+  '수도권 7호선': '首爾地鐵 7 號線',
+  '수도권 8호선': '首爾地鐵 8 號線',
+  '수도권 9호선': '首爾地鐵 9 號線',
+  '공항철도': 'AREX 機場快線',
+  '신분당선': '新盆唐線',
+  '경의중앙선': '京義中央線',
+  '수인분당선': '水仁盆唐線',
+}
+
+// 釜山與首爾常見地鐵站名中文對照（保留括號韓文方便現場核對站牌）
+const KR_STATION_NAME_MAP: Record<string, string> = {
+  // 釜山
+  공항: '金海機場',
+  사상: '沙上',
+  서면: '西面',
+  남포: '南浦',
+  자갈치: '札嘎其',
+  토성: '土城',
+  부산역: '釜山站',
+  중앙: '中央',
+  초량: '草梁',
+  부산진: '釜山鎮',
+  좌천: '佐川',
+  범일: '凡一',
+  범내골: '凡內谷',
+  부전: '釜田',
+  양정: '楊亭',
+  시청: '市廳',
+  연산: '蓮山',
+  교대: '教大',
+  동래: '東萊',
+  명륜: '明倫',
+  온천장: '溫泉場',
+  부산대: '釜山大',
+  전포: '田浦',
+  국제금융센터: '國際金融中心',
+  경성대부경대: '慶星大・釜慶大',
+  남천: '南川',
+  금련산: '金蓮山',
+  광안: '廣安',
+  수영: '水營',
+  민락: '民樂',
+  센텀시티: 'Centum City',
+  벡스코: 'BEXCO',
+  동백: '冬柏',
+  해운대: '海雲台',
+  중동: '中洞',
+  장산: '萇山',
+  송정: '松亭',
+  오시리아: '奧西利亞',
+  기장: '機張',
+  하단: '下端',
+  다대포해수욕장: '多大浦海水浴場',
+  덕천: '德川',
+  미남: '美南',
+  대저: '大渚',
+  // 首爾
+  서울역: '首爾站',
+  명동: '明洞',
+  회현: '會賢',
+  충무로: '忠武路',
+  을지로입구: '乙支路入口',
+  을지로3가: '乙支路3街',
+  을지로4가: '乙支路4街',
+  동대문: '東大門',
+  동대문역사문화공원: '東大門歷史文化公園',
+  홍대입구: '弘大入口',
+  합정: '合井',
+  신촌: '新村',
+  이대: '梨大',
+  성수: '聖水',
+  뚝섬: '纛島',
+  서울숲: '首爾林',
+  건대입구: '建大入口',
+  잠실: '蠶室',
+  강남: '江南',
+  신논현: '新論峴',
+  신사: '新沙',
+  압구정: '狎鷗亭',
+  압구정로데오: '狎鷗亭羅德奧',
+  청담: '清潭',
+  삼성: '三成',
+  고속터미널: '高速巴士客運站',
+  경복궁: '景福宮',
+  안국: '安國',
+  광화문: '光化門',
+  종각: '鐘閣',
+  종로3가: '鐘路3街',
+  종로5가: '鐘路5街',
+  혜화: '惠化',
+  여의도: '汝矣島',
+  여의나루: '汝矣渡口',
+  이태원: '梨泰院',
+  한강진: '漢江鎮',
+  용산: '龍山',
+  김포공항: '金浦機場',
+  인천공항1터미널: '仁川機場一航廈',
+  인천공항2터미널: '仁川機場二航廈',
+}
+
+function formatKrLineName(raw?: string): string {
+  if (!raw) return '地鐵'
+  const trimmed = raw.trim()
+  if (KR_LINE_NAME_MAP[trimmed]) return KR_LINE_NAME_MAP[trimmed]
+  const lineNumMatch = trimmed.match(/(\d+)\s*호선/)
+  if (lineNumMatch) {
+    if (trimmed.includes('부산')) return `釜山地鐵 ${lineNumMatch[1]} 號線`
+    if (trimmed.includes('수도권') || trimmed.includes('서울')) return `首爾地鐵 ${lineNumMatch[1]} 號線`
+    return `地鐵 ${lineNumMatch[1]} 號線`
+  }
+  return trimmed
+}
+
+function formatKrStationName(raw?: string): string | undefined {
+  if (!raw) return undefined
+  const trimmed = raw.trim()
+  const zh = KR_STATION_NAME_MAP[trimmed]
+  return zh ? `${zh}(${trimmed})` : trimmed
+}
+
 // 韓國境內大眾運輸即時查詢：ODsay API（提供地鐵、公車、轉乘站與下車出口編號）
 async function fetchOdsayTransitRoute(
   seg: SegmentRequest,
@@ -137,7 +271,7 @@ async function fetchOdsayTransitRoute(
     url.searchParams.set('SY', String(seg.fromLat))
     url.searchParams.set('EX', String(seg.toLng))
     url.searchParams.set('EY', String(seg.toLat))
-    url.searchParams.set('lang', '0') // 韓文原名精準對照站牌（也可切 lang=2 英文）
+    url.searchParams.set('lang', '0')
     url.searchParams.set('apiKey', apiKey)
 
     const res = await $fetch<{
@@ -178,15 +312,15 @@ async function fetchOdsayTransitRoute(
         const lane = sp.lane?.[0]
         const lineName =
           sp.trafficType === 1
-            ? lane?.name || '地鐵'
+            ? formatKrLineName(lane?.name)
             : lane?.busNo
               ? `${lane.busNo} 號公車`
               : '市區公車'
         steps.push({
           type: sp.trafficType === 1 ? 'subway' : 'bus',
           lineName,
-          fromStop: sp.startName || undefined,
-          toStop: sp.endName || undefined,
+          fromStop: formatKrStationName(sp.startName),
+          toStop: formatKrStationName(sp.endName),
           stopCount: sp.stationCount || undefined,
           exitNo: sp.endExitNo ? String(sp.endExitNo) : undefined,
           minutes: sp.sectionTime || undefined,
