@@ -2578,13 +2578,42 @@ function handleSelectHandDrawnStop(index: number) {
     <section class="paper-panel p-5 sm:p-6 space-y-4">
       <div class="space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
             <label
               for="trip-title"
               class="text-xs font-medium text-[#7B91A1]"
             >
               我的行程
             </label>
+            <!-- 一眼辨識目前為「編輯模式」或「唯讀瀏覽」 -->
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+              :class="
+                isReadonly
+                  ? 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485]'
+                  : 'border-[#4A6B5D]/35 bg-[#E3ECE6]/70 text-[#385347]'
+              "
+              :title="
+                isReadonly
+                  ? '目前為唯讀瀏覽模式，無法修改內容'
+                  : cloudTripId && cloudEditKey
+                    ? '目前為編輯模式，修改會自動同步至雲端共編連結'
+                    : '目前為編輯模式，修改會自動儲存在這台裝置'
+              "
+            >
+              <span
+                class="h-1.5 w-1.5 rounded-full shrink-0"
+                :class="isReadonly ? 'bg-[#B45309]' : 'bg-[#4A6B5D]'"
+                aria-hidden="true"
+              />
+              <span>{{ isReadonly ? "唯讀瀏覽" : "編輯模式" }}</span>
+              <span
+                v-if="!isReadonly && cloudTripId && cloudEditKey"
+                class="text-[10px] font-normal text-[#4A6B5D]/85"
+              >
+                · 可共編
+              </span>
+            </span>
             <!-- 多行程切換與新增全新空白行程 -->
             <div v-if="!isReadonly" class="relative">
               <button
