@@ -1982,13 +1982,129 @@ function getPlannerPassUrl(pass: ItineraryPassItem) {
   );
 }
 
+interface LiveTransitStep {
+  type: "subway" | "bus" | "rail" | "walk";
+  lineName: string;
+  fromStop?: string;
+  toStop?: string;
+  stopCount?: number;
+  exitNo?: string;
+  headsign?: string;
+  minutes?: number;
+}
+
+interface LiveTransitResult {
+  minutes: number;
+  distanceKm: number;
+  summaryLabel: string;
+  steps: LiveTransitStep[];
+  provider: "google_routes" | "odsay";
+  cached?: boolean;
+}
+
+const liveTransitMap = ref<Record<string, LiveTransitResult>>({});
+const transitApiConfigured = ref(true);
+let transitFetchTimer: ReturnType<typeof setTimeout> | null = null;
+
+function buildLiveSegmentKey(from: Place, to: Place, mode: "transit" | "car"): string {
+  return `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
+}
+
+async function fetchLiveTransitForCurrentDay() {
+  if (!import.meta.client || !transitApiConfigured.value) return;
+  const list = currentDayPlaces.value;
+  if (list.length < 2) return;
+  const mode = state.value.transportMode;
+
+  const pending: Array<{
+    key: string;
+    fromLat: number;
+    fromLng: number;
+    toLat: number;
+    toLng: number;
+  }> = [];
+
+  for (let i = 0; i < list.length - 1; i++) {
+    const a = list[i];
+    const b = list[i + 1];
+    if (!a || !b) continue;
+    // 略過座標重疊（未定位）或異常座標
+    if (Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001) continue;
+    const key = buildLiveSegmentKey(a, b, mode);
+    if (liveTransitMap.value[key]) continue;
+    pending.push({
+      key,
+      fromLat: a.lat,
+      fromLng: a.lng,
+      toLat: b.lat,
+      toLng: b.lng,
+    });
+  }
+
+  if (pending.length === 0) return;
+
+  try {
+    const res = await $fetch<{
+      configured: boolean;
+      results?: Record<string, LiveTransitResult>;
+    }>("/api/transit-route", {
+      method: "POST",
+      body: { mode, segments: pending },
+    });
+    if (res && res.configured === false) {
+      transitApiConfigured.value = false;
+      return;
+    }
+    if (res?.results) {
+      liveTransitMap.value = {
+        ...liveTransitMap.value,
+        ...res.results,
+      };
+    }
+  } catch {
+    // 靜默降級回內建實測表與估算
+  }
+}
+
+watch(
+  [
+    () => currentDayPlaces.value.map((p) => `${p.id}:${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join("|"),
+    () => state.value.transportMode,
+  ],
+  () => {
+    if (!import.meta.client || !transitApiConfigured.value) return;
+    if (transitFetchTimer) clearTimeout(transitFetchTimer);
+    transitFetchTimer = setTimeout(() => {
+      void fetchLiveTransitForCurrentDay();
+    }, 500);
+  },
+  { immediate: true },
+);
+
 function getSegmentBetween(index: number) {
   if (index >= currentDayPlaces.value.length - 1) return null;
-  return estimateTravelMinutes(
-    currentDayPlaces.value[index],
-    currentDayPlaces.value[index + 1],
-    state.value.transportMode,
-  );
+  const from = currentDayPlaces.value[index];
+  const to = currentDayPlaces.value[index + 1];
+  const base = estimateTravelMinutes(from, to, state.value.transportMode);
+  const segKey = buildLiveSegmentKey(from, to, state.value.transportMode);
+  const live = liveTransitMap.value[segKey];
+  if (live) {
+    return {
+      ...base,
+      distanceKm: live.distanceKm > 0 ? live.distanceKm : base.distanceKm,
+      minutes: live.minutes,
+      modeLabel: live.summaryLabel,
+      isVerified: true,
+      isCapped: false,
+      liveSteps: live.steps,
+      liveProvider: live.provider,
+    };
+  }
+  return {
+    ...base,
+    liveSteps: [] as LiveTransitStep[],
+    liveProvider: undefined as LiveTransitResult["provider"] | undefined,
+  };
 }
 
 // ── 已購票 / 預約票券與購買網址管理 ──
@@ -4384,7 +4500,8 @@ function handleSelectHandDrawnStop(index: number) {
                 </button>
                 <span class="text-[#8FA4B3]">·</span>
                 <span class="font-mono-num text-[#7B91A1]">
-                  直線 {{ getSegmentBetween(idx)?.distanceKm }} km
+                  {{ getSegmentBetween(idx)?.liveProvider ? "路程" : "直線" }}
+                  {{ getSegmentBetween(idx)?.distanceKm }} km
                 </span>
 
                 <!-- 已標記於此路段的套票徽章 -->
