@@ -629,6 +629,22 @@ onBeforeUnmount(() => {
     <template v-else>
       <!-- 吸頂極簡 App Bar -->
       <header class="sticky top-0 z-30 bg-[#F4F7F9]/95 backdrop-blur border-b border-[#D7E1E8] px-4 pt-3 pb-2.5 space-y-2.5">
+        <!-- 回首頁入口：手冊是獨立版型沒有網站導覽列，logo 與「回首頁」都連回 / -->
+        <div class="flex items-center justify-between gap-2">
+          <NuxtLink to="/" class="flex items-baseline gap-2 group shrink-0" aria-label="走順路 SmoothWay 首頁">
+            <span class="text-base tracking-[0.06em] text-[#1E3240]">走順路</span>
+            <span class="font-mono-num text-[10px] uppercase tracking-[0.2em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors">
+              SMOOTHWAY
+            </span>
+          </NuxtLink>
+          <NuxtLink
+            to="/"
+            class="btn btn-pill font-medium btn-sm h-9 shrink-0 whitespace-nowrap"
+          >
+            回首頁
+          </NuxtLink>
+        </div>
+
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 text-[10px] font-mono-num text-[#4A6B5D] uppercase tracking-[0.14em]">
