@@ -93,6 +93,8 @@ export interface PublicItinerary {
   bestSeason: string
   transportMode: '大眾運輸' | '自駕為主' | '鐵道＋巴士'
   updatedAt: string
+  /** 旅人投稿公開刊登時間（ISO），刊登當下由 server 寫入；站方精選不填。 */
+  publishedAt?: string
   visitedDate?: string
   authorName?: string
   authorBio?: string

@@ -89,9 +89,11 @@ export default defineNuxtConfig({
 
   // 針對公開行程頁與城市指南頁啟用預渲染或增量靜態策略
   routeRules: {
-    '/': { prerender: true },
+    // 首頁與行程攻略列表要即時反映旅人新投稿，不預渲染、不長快取
+    '/': { ssr: true },
+    '/itinerary': { ssr: true },
     '/itinerary/shikoku-5-days-family': { redirect: { to: '/itinerary/shikoku-3-days-family', statusCode: 301 } },
-    '/itinerary/**': { isr: 3600 },
+    '/itinerary/**': { isr: 60 },
     '/guides/**': { isr: 3600 },
     '/planner/**': { ssr: true },
     '/trip/**': { ssr: true }
@@ -100,8 +102,6 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       routes: [
-        '/',
-        '/sitemap.xml',
         '/itinerary/busan-1-day-express',
         '/itinerary/kansai-5-days-classic',
         '/itinerary/shikoku-3-days-family',

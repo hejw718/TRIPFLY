@@ -5,10 +5,22 @@ import { CITY_GUIDES } from '~/data/guides'
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const siteUrl = String(config.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
-  const allItineraries = await getAllPublicItineraries()
+  const allItineraries = await getAllPublicItineraries(event)
+
+  const latestItineraryDate =
+    allItineraries
+      .map((item) => item.publishedAt || item.updatedAt)
+      .filter(Boolean)
+      .sort()
+      .at(-1) || '2026-12-10'
 
   const staticUrls = [
-    { loc: `${siteUrl}/`, lastmod: '2026-12-10', priority: '1.0' }
+    { loc: `${siteUrl}/`, lastmod: '2026-12-10', priority: '1.0' },
+    {
+      loc: `${siteUrl}/itinerary`,
+      lastmod: latestItineraryDate.slice(0, 10),
+      priority: '0.9'
+    }
   ]
 
   const itineraryUrls = allItineraries.map((item) => ({

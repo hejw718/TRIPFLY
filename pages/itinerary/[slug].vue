@@ -8,6 +8,7 @@ import {
   encodePlannerSharePayload,
   estimateTravelMinutes,
 } from "~/utils/routeMath";
+import { formatPublishDate, itineraryPublishDate } from "~/utils/publishDate";
 import type {
   ItineraryPassItem,
   Place,
@@ -168,6 +169,10 @@ const ogImageUrl = computed(
   () => CITY_OG_IMAGES[itinerary.value?.cityId || "kansai"] || CITY_OG_IMAGES.kansai,
 );
 
+const publishDateLabel = computed(() =>
+  itinerary.value ? formatPublishDate(itinerary.value) : "",
+);
+
 useSeoMeta({
   title: () => itinerary.value?.seoTitle || "公開行程攻略",
   description: () => itinerary.value?.seoDescription || "",
@@ -188,6 +193,9 @@ useHead(() => {
     name: itinerary.value.title,
     description: itinerary.value.seoDescription,
     touristType: itinerary.value.travelStyle,
+    ...(itineraryPublishDate(itinerary.value)
+      ? { datePublished: itineraryPublishDate(itinerary.value) }
+      : {}),
     image: ogImageUrl.value,
     url: pageUrl,
     itinerary: {
@@ -228,8 +236,8 @@ useHead(() => {
       {
         "@type": "ListItem",
         position: 2,
-        name: `${itinerary.value.country}・${itinerary.value.cityName}`,
-        item: `${siteUrl}/guides/${relatedGuideSlug.value}`,
+        name: "行程攻略",
+        item: `${siteUrl}/itinerary`,
       },
       {
         "@type": "ListItem",
@@ -404,7 +412,7 @@ const otherItineraries = computed(() =>
       >
         <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
         <span>/</span>
-        <NuxtLink to="/#itineraries" class="hover:text-[#1E3240] transition-colors">行程攻略</NuxtLink>
+        <NuxtLink to="/itinerary" class="hover:text-[#1E3240] transition-colors">行程攻略</NuxtLink>
         <span>/</span>
         <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
       </nav>
@@ -447,7 +455,7 @@ const otherItineraries = computed(() =>
             {{ itinerary.seoDescription }}
           </p>
           <p class="font-mono-num text-[11px] text-[#7B91A1] flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>更新於 {{ itinerary.updatedAt }} · 票價與營業時間以官方最新公告為準</span>
+            <span><template v-if="publishDateLabel">{{ publishDateLabel }} 公開 · </template>更新於 {{ itinerary.updatedAt }} · 票價與營業時間以官方最新公告為準</span>
             <a
               v-if="itinerary.isCommunity"
               :href="`mailto:hello@tripfly.app?subject=${encodeURIComponent('回報異常旅人分享：' + itinerary.slug)}`"

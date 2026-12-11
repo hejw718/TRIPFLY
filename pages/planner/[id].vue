@@ -157,15 +157,30 @@ watch(activeDayIndex, () => {
 const showPublishPanel = ref(false);
 const showExportModal = ref(false);
 const publishAuthor = ref("");
-const publishStyle = ref("家族慢旅・順路實測");
+const publishStyle = ref("");
 const publishSummary = ref("");
 const publishConsent = ref(false);
 const publishing = ref(false);
 const publishError = ref("");
 const publishedSlug = ref("");
 
+function defaultPublishStyle(): string {
+  const days = state.value.days.filter((d) => d.placeIds.length > 0).length;
+  return days <= 1 ? "一日快閃" : days === 2 ? "週末小旅行" : "順路實測";
+}
+
+watch(showPublishPanel, (open) => {
+  if (open && !publishStyle.value.trim()) {
+    publishStyle.value = defaultPublishStyle();
+  }
+});
+
 async function handlePublishPublic() {
   if (isReadonly.value || !publishConsent.value) return;
+  if (!publishAuthor.value.trim()) {
+    publishError.value = "請填寫作者署名（暱稱），公開頁會顯示這個名字。";
+    return;
+  }
   publishError.value = "";
   publishing.value = true;
   try {
@@ -175,9 +190,9 @@ async function handlePublishPublic() {
         method: "POST",
         body: {
           title: state.value.title,
-          authorName: publishAuthor.value.trim() || "匿名旅人",
+          authorName: publishAuthor.value.trim(),
           summaryNote: publishSummary.value.trim(),
-          travelStyle: publishStyle.value.trim() || "旅人實戰分享",
+          travelStyle: publishStyle.value.trim() || defaultPublishStyle(),
           cityId: state.value.cityId,
           transportMode: state.value.transportMode,
           days: state.value.days,
@@ -3259,7 +3274,7 @@ function handleSelectHandDrawnStop(index: number) {
         class="bg-[#E3ECE6] border border-[#4A6B5D]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
       >
         <span class="text-[#4A6B5D] font-medium">
-          已公開刊登至首頁「行程攻略」，其他旅人現在可以瀏覽並複製你的路線！
+          已公開刊登至「行程攻略」，其他旅人現在可以瀏覽並複製你的路線！
         </span>
         <div class="flex items-center gap-3 shrink-0">
           <NuxtLink
@@ -3269,10 +3284,10 @@ function handleSelectHandDrawnStop(index: number) {
             查看公開頁面 →
           </NuxtLink>
           <NuxtLink
-            to="/"
+            to="/itinerary"
             class="text-[#5D7485] underline underline-offset-4 hover:text-[#1E3240]"
           >
-            回首頁看列表
+            看全部行程
           </NuxtLink>
         </div>
       </div>
@@ -3297,25 +3312,26 @@ function handleSelectHandDrawnStop(index: number) {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
             <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
-              作者署名（暱稱）
+              作者署名（暱稱）<span class="text-[#B84A27]">＊必填</span>
             </label>
             <input
             aria-label="作者署名（暱稱）"
               v-model="publishAuthor"
               type="text"
-              placeholder="例如：熱愛釜山的阿傑"
+              required
+              placeholder="例如：JJJ（公開頁會顯示這個名字）"
               class="input input-sm w-full text-xs"
             />
           </div>
           <div>
             <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
-              旅遊風格標籤
+              旅遊風格標籤（可多個，用、分隔）
             </label>
             <input
             aria-label="旅遊風格標籤"
               v-model="publishStyle"
               type="text"
-              placeholder="例如：親子自駕・購物美食"
+              placeholder="例如：一日快閃、醫美、購物、西面南浦"
               class="input input-sm w-full text-xs"
             />
           </div>
@@ -3357,7 +3373,7 @@ function handleSelectHandDrawnStop(index: number) {
           </button>
           <button
             type="button"
-            :disabled="!publishConsent || publishing"
+            :disabled="!publishConsent || !publishAuthor.trim() || publishing"
             class="btn btn-brand btn-pill btn-sm inline-flex items-center gap-1.5 text-xs font-medium disabled:opacity-60"
             :aria-busy="publishing"
             @click="handlePublishPublic"

@@ -31,11 +31,25 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<PublishPayload>(event)
 
   const title = String(body?.title || '').trim()
-  const authorName = String(body?.authorName || '').trim() || '匿名旅人'
+  const authorName = String(body?.authorName || '').trim()
   const summaryNote = String(body?.summaryNote || '').trim()
-  const travelStyle = String(body?.travelStyle || '').trim() || '旅人實戰分享'
+  // 標籤可多個（、，,・分隔），去重後以「、」串接，如 一日快閃、醫美、購物、西面南浦
+  const travelStyleTags = [
+    ...new Set(
+      String(body?.travelStyle || '')
+        .split(/[、，,・/]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    )
+  ].slice(0, 6)
   const cityId: CityId = body?.cityId && CITY_META[body.cityId] ? body.cityId : 'busan'
 
+  if (!authorName) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: '請填寫作者署名（暱稱），公開頁會顯示這個名字。'
+    })
+  }
   if (!title || !Array.isArray(body?.days)) {
     throw createError({ statusCode: 400, statusMessage: '請填寫行程標題並至少安排 1 個景點' })
   }
@@ -53,7 +67,7 @@ export default defineEventHandler(async (event) => {
   const fieldsToCheck: Array<{ label: string; value: string; maxLength: number }> = [
     { label: '行程標題', value: title, maxLength: 60 },
     { label: '作者署名', value: authorName, maxLength: 20 },
-    { label: '旅遊風格', value: travelStyle, maxLength: 30 },
+    { label: '旅遊風格標籤', value: travelStyleTags.join('、'), maxLength: 60 },
     { label: '推薦心得', value: summaryNote, maxLength: 180 },
     ...body.days.slice(0, 14).map((d, idx) => ({
       label: `第 ${idx + 1} 天標題`,
@@ -76,9 +90,25 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: '請至少安排 1 個景點再公開分享' })
   }
 
+  // 沒填標籤時依天數給預設，不要把一日快閃標成家族慢旅
+  const travelStyle =
+    travelStyleTags.join('、') ||
+    (nonEmptyDays.length === 1
+      ? '一日快閃'
+      : nonEmptyDays.length === 2
+        ? '週末小旅行'
+        : '順路實測')
+
   const meta = CITY_META[cityId]
-  const slug = `community-${cityId}-${nonEmptyDays.length}d-${Date.now().toString(36)}`
-  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const slug = `community-${cityId}-${nonEmptyDays.length}d-${now.getTime().toString(36)}`
+  // 公開日期以台灣日期為準，避免凌晨投稿被 UTC 算成前一天
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(now)
 
   let totalCostTwd = 0
 
@@ -137,6 +167,7 @@ export default defineEventHandler(async (event) => {
     bestSeason: '全年皆宜',
     transportMode: body.transportMode === 'car' ? '自駕為主' : '大眾運輸',
     updatedAt: today,
+    publishedAt: now.toISOString(),
     authorName,
     isCommunity: true,
     recommendedPasses,
@@ -150,6 +181,6 @@ export default defineEventHandler(async (event) => {
     ]
   }
 
-  await saveCommunityItinerary(entry)
-  return { ok: true, itinerary: entry }
+  const { storageMode } = await saveCommunityItinerary(entry, event)
+  return { ok: true, itinerary: entry, storageMode }
 })

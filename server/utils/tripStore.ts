@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { getCloudflareKv } from '~/server/utils/cloudflareKv'
 import { sanitizeHttpUrl } from '~/server/utils/contentModeration'
 import type { PlannerState } from '~/types/travel'
 
@@ -18,11 +19,6 @@ export interface PublicCloudTripPayload {
   updatedAt: string
   plan: PlannerState
   storageMode: 'cloudflare-kv' | 'memory'
-}
-
-interface CloudflareKVNamespaceLike {
-  get: (key: string, type?: 'text' | 'json') => Promise<unknown>
-  put: (key: string, value: string, options?: { expirationTtl?: number }) => Promise<void>
 }
 
 const STORAGE_PREFIX = 'cloud-trip:'
@@ -98,16 +94,6 @@ export function validateAndSanitizePlan(plan: PlannerState): {
       ownedPassLinks: cleanedOwnedLinks,
     },
   }
-}
-
-function getCloudflareKv(event?: H3Event): CloudflareKVNamespaceLike | null {
-  const env = (event?.context as { cloudflare?: { env?: Record<string, unknown> } } | undefined)
-    ?.cloudflare?.env
-  const kv = env?.TRIPS_KV as CloudflareKVNamespaceLike | undefined
-  if (kv && typeof kv.get === 'function' && typeof kv.put === 'function') {
-    return kv
-  }
-  return null
 }
 
 async function readRawRecord(

@@ -51,17 +51,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span ref="root" class="relative inline-flex max-w-full">
+  <span ref="root" class="relative inline-flex shrink-0">
     <button
       type="button"
-      class="-ml-1 inline-flex min-h-[44px] max-w-full items-center gap-0.5 rounded-md px-1 py-1 text-[13px] font-semibold whitespace-nowrap text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
+      class="-ml-1 inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-md px-1 py-1 text-[13px] font-semibold whitespace-nowrap text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-label="`更改交通方式，目前是${props.label}`"
       title="點一下改交通方式"
       @click.stop="open = !open"
     >
-      <span class="truncate">{{ props.label }}</span>
+      <span class="whitespace-nowrap">{{ props.label }}</span>
       <span aria-hidden="true" class="text-[10px] text-[#4A6B5D]">▾</span>
     </button>
 

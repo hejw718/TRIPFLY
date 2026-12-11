@@ -15,6 +15,8 @@ import {
   recommendByFamily,
   type FamilyComposition
 } from '~/utils/familyRecommender'
+import { getCityCover } from '~/utils/cityCover'
+import { formatPublishDate, itinerarySortTime } from '~/utils/publishDate'
 import type { CityId, Place, PlannerState, PublicItinerary } from '~/types/travel'
 
 const runtimeConfig = useRuntimeConfig()
@@ -358,6 +360,8 @@ const { data: allItineraries } = await useFetch<PublicItinerary[]>('/api/itinera
 const activeFilter = ref<'all' | 'community' | '韓國' | '日本'>('all')
 const activeDaysFilter = ref<'all' | 1 | 3 | 4 | 5>('all')
 
+// 首頁推薦只出現最新六個：先依篩選過濾，再依公開日期（無公開日的用更新日）
+// 新到舊排序取前 6，完整清單在 /itinerary 行程攻略列表頁。
 const filteredItineraries = computed(() => {
   let list = allItineraries.value || PUBLIC_ITINERARIES
   if (activeFilter.value === 'community') {
@@ -369,6 +373,13 @@ const filteredItineraries = computed(() => {
     list = list.filter((item) => item.daysCount === activeDaysFilter.value)
   }
   return list
+    .map((item, index) => ({ item, index }))
+    .sort(
+      (a, b) =>
+        itinerarySortTime(b.item) - itinerarySortTime(a.item) || a.index - b.index
+    )
+    .slice(0, 6)
+    .map(({ item }) => item)
 })
 
 const communityCount = computed(
@@ -387,20 +398,6 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
     }
   }
   return names
-}
-
-// 各城市精選旅遊氛圍封面圖（Unsplash 高畫質實景）
-const CITY_COVER_IMAGES: Record<CityId, string> = {
-  tokyo: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=80',
-  kansai: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80',
-  busan: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gamcheon_Culture_Village.jpg?width=1200',
-  seoul: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=900&q=80',
-  okinawa: 'https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=900&q=80',
-  shikoku: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=900&q=80'
-}
-
-function getCityCover(cityId: CityId): string {
-  return CITY_COVER_IMAGES[cityId] || CITY_COVER_IMAGES.tokyo
 }
 
 // 控制首屏單行規劃列下方的「進階條件（玩法／必去景點／住宿／班機）」展開收合
@@ -749,7 +746,7 @@ const showAdvancedOptions = ref(false)
     </section>
 
     <!-- ==================== 2. 非對稱雜誌感精選行程誌（一大兩小＋舒展網格） ==================== -->
-    <section class="max-w-5xl mx-auto px-5 sm:px-8 py-16">
+    <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 py-16">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
@@ -846,7 +843,7 @@ const showAdvancedOptions = ref(false)
                 {{ filteredItineraries[0].totalBudgetTwd.split('（')[0] }}
               </p>
               <p class="text-[10.5px] text-[#7B91A1]">
-                不含機票住宿 · 更新於 {{ filteredItineraries[0].updatedAt }}
+                不含機票住宿 · {{ formatPublishDate(filteredItineraries[0]) ? `${formatPublishDate(filteredItineraries[0])} 公開` : `更新於 ${filteredItineraries[0].updatedAt}` }}
               </p>
             </div>
             <span class="shrink-0 text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
@@ -906,7 +903,7 @@ const showAdvancedOptions = ref(false)
                 {{ trip.totalBudgetTwd.split('（')[0] }}
               </p>
               <p class="text-[10px] text-[#7B91A1] truncate">
-                含當地交通餐飲門票・不含機酒 · {{ trip.updatedAt }}
+                含當地交通餐飲門票・不含機酒 · {{ formatPublishDate(trip) ? `${formatPublishDate(trip)} 公開` : trip.updatedAt }}
               </p>
             </div>
             <span class="shrink-0 text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
@@ -915,6 +912,15 @@ const showAdvancedOptions = ref(false)
           </div>
         </NuxtLink>
       </div>
+      <div class="mt-8 text-center">
+        <NuxtLink
+          to="/itinerary"
+          class="inline-flex min-h-[44px] items-center rounded-full border border-[#1E3240] px-6 py-2.5 text-sm font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white"
+        >
+          看全部行程 →
+        </NuxtLink>
+      </div>
+
       <!-- 排完馬上帶走的 3 種成品預覽（讓第一次來的人 3 秒看懂完成品長什麼樣子） -->
       <div class="mt-12 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
