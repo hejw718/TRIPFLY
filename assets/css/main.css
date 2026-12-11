@@ -229,6 +229,7 @@
   min-height: 36px;
   padding: 0 .625rem;
   font-size: 13px;
+  white-space: nowrap;
   background: #e6eef3;
   color: #1e3240;
   box-shadow: inset 0 0 0 1px #d7e1e8;

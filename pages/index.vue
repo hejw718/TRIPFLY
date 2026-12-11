@@ -554,55 +554,46 @@ const showAdvancedOptions = ref(false)
             v-if="showAdvancedOptions"
             class="mt-4 rounded-2xl bg-[#F4F7F9] border border-[#D7E1E8] p-5 sm:p-6 space-y-6 text-xs"
           >
-            <!-- 區塊 A：同行旅伴 ＋ 系統節奏建議 -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              <div class="lg:col-span-7 space-y-2.5">
-                <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
-                  01 · 同行成員（自動調整每日步調）
-                </p>
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div
-                    v-for="row in familyRows"
-                    :key="row.key"
-                    class="rounded-xl border border-[#DCE5EC] bg-white px-3.5 py-2.5 flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <p class="text-xs text-[#1E3240]">{{ row.label }}</p>
-                      <p class="font-mono-num text-[10px] text-[#7B91A1]">{{ row.ageHint }}</p>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num disabled:opacity-30 btn-h-sm btn-icon-sm"
-                        :disabled="familyMembers[row.key] === 0 || familyRec.totalMembers <= 1"
-                        @click="adjustMember(row.key, -1)"
-                      >
-                        −
-                      </button>
-                      <span class="font-mono-num w-4 text-center text-[#1E3240]">{{ familyMembers[row.key] }}</span>
-                      <button
-                        type="button"
-                        class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num btn-h-sm btn-icon-sm"
-                        @click="adjustMember(row.key, 1)"
-                      >
-                        +
-                      </button>
-                    </div>
+            <!-- 區塊 A：同行旅伴 ＋ 系統節奏建議（單卡四列，不佔整屏） -->
+            <div class="space-y-2.5">
+              <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#7B91A1]">
+                01 · 同行成員（自動調整每日步調）
+              </p>
+              <div class="rounded-xl border border-[#DCE5EC] bg-white divide-y divide-[#EDF2F5] overflow-hidden lg:max-w-xl">
+                <div
+                  v-for="row in familyRows"
+                  :key="row.key"
+                  class="flex h-12 items-center justify-between gap-3 px-3.5"
+                >
+                  <p class="whitespace-nowrap text-[13px] text-[#1E3240]">
+                    {{ row.label }}
+                    <span class="font-mono-num ml-1.5 text-[11px] text-[#7B91A1]">{{ row.ageHint }}</span>
+                  </p>
+                  <div class="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num disabled:opacity-30 btn-h-sm btn-icon-sm"
+                      :disabled="familyMembers[row.key] === 0 || familyRec.totalMembers <= 1"
+                      :aria-label="`減少${row.label}`"
+                      @click="adjustMember(row.key, -1)"
+                    >
+                      −
+                    </button>
+                    <span class="font-mono-num w-5 text-center text-[13px] text-[#1E3240]">{{ familyMembers[row.key] }}</span>
+                    <button
+                      type="button"
+                      class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] font-mono-num btn-h-sm btn-icon-sm"
+                      :aria-label="`增加${row.label}`"
+                      @click="adjustMember(row.key, 1)"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
               </div>
-
-              <div class="lg:col-span-5 rounded-xl bg-[#E3ECE6]/75 border border-[#C5D8CC] p-4 space-y-1.5 text-[#385347]">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider">
-                  RECOMMENDED PACE
-                </p>
-                <p class="text-xs">
-                  建議 {{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天 · 每日景點上限 {{ familyRec.maxStopsPerDay }} 站（不含機場與飯店，{{ familyRec.paceLabel }}）
-                </p>
-                <p class="text-[11px] text-[#4A6B5D] leading-relaxed">
-                  {{ familyRec.summaryReason }}
-                </p>
-              </div>
+              <p class="text-xs leading-relaxed text-[#385347] lg:max-w-xl rounded-lg bg-[#E3ECE6]/75 border border-[#C5D8CC] px-3 py-2">
+                建議步調：{{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天，每日最多 {{ familyRec.maxStopsPerDay }} 站，{{ familyRec.paceLabel }}
+              </p>
             </div>
 
             <!-- 區塊 B：當季玩法複選 -->
