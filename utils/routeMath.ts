@@ -932,14 +932,17 @@ export function buildFlightAwareDays(
   return [firstDay, ...polishedMiddle, finalDay]
 }
 
-// 即時檢核當日行程是否符合班機時間窗（納入自訂停留時間，回傳開始/結束時間與趕機風險提醒）
+// 即時檢核當日行程是否符合班機時間窗（直接採用 computeDayTimeline 唯一資料源，與時間軸 100% 同步）
 export function evaluateDayFlightWindow(
   dayNumber: number,
   totalDays: number,
   places: Place[],
   mode: 'transit' | 'car',
   flight?: FlightSchedule,
-  stayOverrides?: Record<number, number>
+  stayOverrides?: Record<number, number>,
+  customStartTime?: string,
+  stopStartOverrides?: Record<number, string>,
+  segmentOverrides?: Record<number, SegmentOverride>
 ): {
   active: boolean
   roleLabel: string
@@ -951,33 +954,67 @@ export function evaluateDayFlightWindow(
     return { active: false, roleLabel: '', timelineText: '', status: 'ok', message: '' }
   }
 
-  const calcSpanMinutes = (list: Place[]) => {
-    let total = 0
-    list.forEach((p, idx) => {
-      // 機場本身不在遊玩停留內重複扣時（已計入入境或報到緩衝）
-      if (p.category !== '交通樞紐') {
-        const override = stayOverrides?.[idx]
-        total += typeof override === 'number' && override > 0 ? override : p.stayMinutes
-      }
-      if (idx < list.length - 1) {
-        total += estimateTravelMinutes(p, list[idx + 1], mode).minutes
-      }
-    })
-    return total
+  const timeline = computeDayTimeline(
+    places,
+    dayNumber,
+    mode,
+    flight,
+    stayOverrides,
+    customStartTime,
+    stopStartOverrides,
+    segmentOverrides,
+  )
+
+  const firstPlace = places[0]
+  const lastPlace = places[places.length - 1]
+  const firstItem = timeline[0]
+  const lastItem = timeline[timeline.length - 1]
+
+  // 單日快閃（同一天入境又出境）：以真實時間軸同時呈現離開機場、抵達返程機場與回程報到檢核
+  if (dayNumber === 1 && totalDays === 1 && flight.departureTime) {
+    const leaveAirportText =
+      firstItem && isAirportPlace(firstPlace)
+        ? firstItem.departTime
+        : formatMinutesToTime(parseTimeToMinutes(flight.arrivalTime, 9 * 60) + 60)
+    const isEndAirport = lastPlace && places.length > 1 && isAirportPlace(lastPlace)
+    const arriveAirportStr = lastItem
+      ? isEndAirport
+        ? lastItem.arrivalTime
+        : lastItem.departTime
+      : leaveAirportText
+    const endStr = lastItem ? lastItem.departTime : leaveAirportText
+
+    const depMin = parseTimeToMinutes(flight.departureTime, 22 * 60)
+    const deadlineMin = depMin - 150
+    const arriveMin = parseTimeToMinutes(arriveAirportStr, 0)
+    const isRisky = arriveMin > deadlineMin
+
+    return {
+      active: true,
+      roleLabel: `當日往返 · ${flight.arrivalTime} 落地 / ${flight.departureTime} 起飛`,
+      timelineText: isEndAirport
+        ? `${leaveAirportText} 離開機場 → ${arriveAirportStr} 抵機場報到（${endStr} 結束）`
+        : `${leaveAirportText} 離開機場 → ${endStr} 結束本日行程`,
+      status: isRisky ? 'warn' : 'ok',
+      message: isRisky
+        ? `預計 ${arriveAirportStr} 抵達機場，距 ${flight.departureTime} 起飛不足 2.5 小時，建議縮短停留或刪減站點。`
+        : `落地緩衝與回程報到時間充裕（${flight.departureTime} 起飛前已保留足夠報到時間）。`
+    }
   }
 
-  const spanMin = calcSpanMinutes(places)
-
   if (dayNumber === 1) {
-    const arrivalMin = parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
-    const startMin = arrivalMin + 60
-    const endMin = startMin + spanMin
+    const leaveAirportText =
+      firstItem && isAirportPlace(firstPlace)
+        ? firstItem.departTime
+        : formatMinutesToTime(parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30) + 60)
+    const endStr = lastItem ? lastItem.departTime : leaveAirportText
+    const endMin = parseTimeToMinutes(endStr, 0)
     const isTooLate = endMin > 22 * 60 + 30
 
     return {
       active: true,
       roleLabel: `去程班機 ${flight.arrivalTime} 落地`,
-      timelineText: `預估 ${formatMinutesToTime(startMin)} 離開機場 → ${formatMinutesToTime(endMin)} 結束本日行程`,
+      timelineText: `預估 ${leaveAirportText} 離開機場 → ${endStr} 結束本日行程`,
       status: isTooLate ? 'warn' : 'ok',
       message: isTooLate
         ? '第一天落地後行程偏滿（預計超過 22:30），建議將最後 1 站移至隔天。'
@@ -988,17 +1025,22 @@ export function evaluateDayFlightWindow(
   // 最後一天：回程班機檢核
   const departMin = parseTimeToMinutes(flight.departureTime, 16 * 60)
   const airportDeadlineMin = departMin - 150 // 國際線提前 2.5 小時到機場
-  const startMin = 9 * 60
-  const arriveAirportMin = startMin + spanMin
+  const isEndAirport = lastPlace && isAirportPlace(lastPlace)
+  const arriveAirportStr = lastItem
+    ? isEndAirport
+      ? lastItem.arrivalTime
+      : lastItem.departTime
+    : '09:30'
+  const arriveAirportMin = parseTimeToMinutes(arriveAirportStr, 9 * 60 + 30)
   const isRisky = arriveAirportMin > airportDeadlineMin
 
   return {
     active: true,
     roleLabel: `回程班機 ${flight.departureTime} 起飛`,
-    timelineText: `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${formatMinutesToTime(arriveAirportMin)} 抵達）`,
+    timelineText: `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${arriveAirportStr} 抵達）`,
     status: isRisky ? 'warn' : 'ok',
     message: isRisky
-      ? `以 09:00 出發估算將超過建議報到時間約 ${arriveAirportMin - airportDeadlineMin} 分鐘，建議減少 1 個景點或提早出發。`
+      ? `目前預估將超過建議報到時間約 ${arriveAirportMin - airportDeadlineMin} 分鐘，建議減少 1 個景點或提早出發。`
       : '預留了充足的 2.5 小時國際線報到緩衝，可從容前往機場。'
   }
 }

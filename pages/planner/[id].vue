@@ -1241,7 +1241,7 @@ const efficiency = computed(() =>
   evaluateDayEfficiency(currentDayPlaces.value),
 );
 
-// 即時檢核當日是否符合已知班機的入境／報到時間窗
+// 即時檢核當日是否符合已知班機的入境／報到時間窗（與時間軸同一份計算基準，100% 同步）
 const flightWindowCheck = computed(() =>
   evaluateDayFlightWindow(
     currentDay.value?.dayNumber || 1,
@@ -1250,6 +1250,9 @@ const flightWindowCheck = computed(() =>
     state.value.transportMode,
     state.value.flight,
     currentDay.value?.stayOverrides,
+    currentDay.value?.startTime,
+    currentDay.value?.stopStartOverrides,
+    currentDay.value?.segmentOverrides,
   ),
 );
 
