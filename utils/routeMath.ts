@@ -294,10 +294,58 @@ function sumRouteDistance(list: Place[]): number {
   return total
 }
 
-// 單日順路推薦演算法：固定第 1 站為出發點；若最後 1 站為機場則同步鎖定終點，只重排中間景點
+export interface OptimizeDayOrderOptions {
+  dayNumber?: number
+  flight?: FlightSchedule
+  stayOverrides?: Record<number, number>
+  startTime?: string
+  lockedIndices?: Set<number>
+  mealOverrides?: Record<number, StopMealTag>
+}
+
+// 解析景點營業時間窗（例如 "10:30 - 22:00"）；24 小時或無法解析時回傳 null
+function parseOpenHoursWindow(openHours?: string): { openMin: number; closeMin: number } | null {
+  const raw = (openHours || '').trim()
+  if (!raw || /24\s*小時|全天|全日|outdoor/i.test(raw)) return null
+  const match = raw.match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
+  if (!match) return null
+  const openMin = Number(match[1]) * 60 + Number(match[2])
+  const closeMin = Number(match[3]) * 60 + Number(match[4])
+  if (closeMin <= openMin) return null
+  return { openMin, closeMin }
+}
+
+const MEAL_TIME_WINDOWS: Record<string, { minStart: number; maxStart: number }> = {
+  早餐: { minStart: 5 * 60 + 30, maxStart: 10 * 60 + 30 },
+  午餐: { minStart: 11 * 60, maxStart: 14 * 60 + 30 },
+  下午茶: { minStart: 14 * 60, maxStart: 17 * 60 + 30 },
+  晚餐: { minStart: 17 * 60, maxStart: 21 * 60 + 30 },
+  宵夜: { minStart: 20 * 60 + 30, maxStart: 24 * 60 },
+}
+
+function parseStartTimeMinutes(
+  dayNumber: number,
+  flight?: FlightSchedule,
+  startTime?: string,
+): number {
+  if (startTime) {
+    const [h, m] = startTime.split(':').map(Number)
+    if (!Number.isNaN(h) && !Number.isNaN(m)) return h * 60 + m
+  }
+  if (dayNumber === 1 && flight?.arrivalTime) {
+    const [h, m] = flight.arrivalTime.split(':').map(Number)
+    if (!Number.isNaN(h) && !Number.isNaN(m)) return h * 60 + m
+  }
+  return 9 * 60 + 30
+}
+
+// 單日智慧順路推薦演算法：
+// 1. 固定第 1 站、返程機場末站，以及使用者手動鎖定的固定行程（原地不動）
+// 2. 評估每種排法的「總距離 + 營業時間衝突罰分 + 餐別時段偏離罰分」，避免把超市排到早起或把午餐排到晚上
 export function suggestOptimizedDayOrder(
   places: Place[],
-  mode: 'transit' | 'car' = 'transit'
+  mode: 'transit' | 'car' = 'transit',
+  options?: OptimizeDayOrderOptions
 ): {
   hasImprovement: boolean
   optimizedPlaces: Place[]
@@ -311,9 +359,20 @@ export function suggestOptimizedDayOrder(
   const lockEndAirport =
     places.length >= 3 && isAirportPlace(places[places.length - 1])
 
-  // 若固定起點（及終點機場）後可重排的站點 <= 1 個，直接視為無須調整
-  const movableCount = lockEndAirport ? places.length - 2 : places.length - 1
-  if (movableCount <= 1) {
+  // 建立固定槽位集合（第 0 站、末站機場、以及使用者鎖定的站點）
+  const fixedSlots = new Set<number>([0])
+  if (lockEndAirport) fixedSlots.add(places.length - 1)
+  options?.lockedIndices?.forEach((idx) => {
+    if (idx >= 0 && idx < places.length) fixedSlots.add(idx)
+  })
+
+  const movableSlots: number[] = []
+  for (let i = 0; i < places.length; i++) {
+    if (!fixedSlots.has(i)) movableSlots.push(i)
+  }
+
+  // 若可重排的彈性站點 <= 1 個，無須調整
+  if (movableSlots.length <= 1) {
     return {
       hasImprovement: false,
       optimizedPlaces: places,
@@ -325,92 +384,151 @@ export function suggestOptimizedDayOrder(
     }
   }
 
-  const start = places[0]
-  const endAirport = lockEndAirport ? places[places.length - 1] : null
-  const middle = lockEndAirport ? places.slice(1, -1) : places.slice(1)
+  // 預先取得原始順序各站的停留時間、營業時間窗與目標餐別
+  const dayNumber = options?.dayNumber || 1
+  const baseStartMin = parseStartTimeMinutes(dayNumber, options?.flight, options?.startTime)
+  const origTimeline = computeDayTimeline(
+    places,
+    dayNumber,
+    mode,
+    options?.flight,
+    options?.stayOverrides,
+    options?.startTime,
+  )
 
-  let bestOrder: Place[] = [...places]
-  let bestDist = sumRouteDistance(places)
+  const stayByOrigIdx = places.map((p, idx) => {
+    const ov = options?.stayOverrides?.[idx]
+    if (typeof ov === 'number' && ov > 0) return ov
+    if (isAirportPlace(p)) return idx === 0 ? 60 : 150
+    return p.stayMinutes
+  })
+  const openWinByOrigIdx = places.map((p) => parseOpenHoursWindow(p.openHours))
+  const mealLabelByOrigIdx = places.map((p, idx) => {
+    const startStr = origTimeline[idx]?.startTime
+    const startMin = startStr
+      ? Number(startStr.split(':')[0]) * 60 + Number(startStr.split(':')[1])
+      : undefined
+    return inferStopMealLabel(p, startMin, options?.mealOverrides?.[idx])
+  })
 
-  if (middle.length <= 8) {
-    const used = new Array<boolean>(middle.length).fill(false)
-    const current: Place[] = [start]
+  // 預先建立任兩站之間的直線距離與預估移動分鐘矩陣，加速搜尋
+  const n = places.length
+  const distMat: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+  const minMat: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0))
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (i === j) continue
+      distMat[i][j] = calculateDistanceKm(places[i].lat, places[i].lng, places[j].lat, places[j].lng)
+      minMat[i][j] = estimateTravelMinutes(places[i], places[j], mode).minutes
+    }
+  }
 
-    const dfs = (accDist: number) => {
-      if (accDist >= bestDist) return
-      if (current.length === middle.length + 1) {
-        const finalDist = endAirport
-          ? accDist +
-            calculateDistanceKm(
-              current[current.length - 1].lat,
-              current[current.length - 1].lng,
-              endAirport.lat,
-              endAirport.lng
-            )
-          : accDist
-        if (finalDist < bestDist) {
-          bestDist = finalDist
-          bestOrder = endAirport ? [...current, endAirport] : [...current]
+  // 評估一組站點原索引排列的綜合成本（總公里數 + 營業時間衝突罰分 + 餐別時段偏離罰分）
+  const evaluateOrderCost = (orderIdx: number[]): { cost: number; dist: number } => {
+    let dist = 0
+    let penalty = 0
+    let cursorMin = baseStartMin
+
+    for (let pos = 0; pos < orderIdx.length; pos++) {
+      const origIdx = orderIdx[pos]
+      if (pos > 0) {
+        const prevOrig = orderIdx[pos - 1]
+        dist += distMat[prevOrig][origIdx]
+        cursorMin += minMat[prevOrig][origIdx]
+      }
+      const arrMin = cursorMin
+      const depMin = arrMin + stayByOrigIdx[origIdx]
+
+      // 營業時間窗檢查
+      const win = openWinByOrigIdx[origIdx]
+      if (win) {
+        if (arrMin < win.openMin) {
+          penalty += 25 + (win.openMin - arrMin) * 0.15
+        }
+        if (depMin > win.closeMin) {
+          penalty += 25 + (depMin - win.closeMin) * 0.15
+        }
+      }
+
+      // 餐別時段檢查（保持早／午／晚餐在合理時段內）
+      const mealLabel = mealLabelByOrigIdx[origIdx]
+      if (mealLabel && MEAL_TIME_WINDOWS[mealLabel]) {
+        const mw = MEAL_TIME_WINDOWS[mealLabel]
+        if (arrMin < mw.minStart) {
+          penalty += 20 + (mw.minStart - arrMin) * 0.1
+        } else if (arrMin > mw.maxStart) {
+          penalty += 20 + (arrMin - mw.maxStart) * 0.1
+        }
+      }
+
+      cursorMin = depMin
+    }
+
+    return { cost: dist + penalty, dist }
+  }
+
+  const origOrderIdx = Array.from({ length: n }, (_, i) => i)
+  const origEvalCost = evaluateOrderCost(origOrderIdx)
+  let bestOrderIdx = [...origOrderIdx]
+  let bestCost = origEvalCost.cost
+  let bestDist = origEvalCost.dist
+
+  if (movableSlots.length <= 7) {
+    // 精確回溯搜尋（固定槽位不動，僅重排彈性槽位）
+    const used = new Array<boolean>(movableSlots.length).fill(false)
+    const currentOrder = [...origOrderIdx]
+
+    const dfs = (slotPos: number) => {
+      if (slotPos === movableSlots.length) {
+        const res = evaluateOrderCost(currentOrder)
+        if (res.cost + 0.05 < bestCost) {
+          bestCost = res.cost
+          bestDist = res.dist
+          bestOrderIdx = [...currentOrder]
         }
         return
       }
-      const last = current[current.length - 1]
-      for (let i = 0; i < middle.length; i++) {
+      const targetSlot = movableSlots[slotPos]
+      for (let i = 0; i < movableSlots.length; i++) {
         if (used[i]) continue
         used[i] = true
-        const nextDist = accDist + calculateDistanceKm(last.lat, last.lng, middle[i].lat, middle[i].lng)
-        current.push(middle[i])
-        dfs(nextDist)
-        current.pop()
+        currentOrder[targetSlot] = movableSlots[i]
+        dfs(slotPos + 1)
         used[i] = false
       }
     }
 
     dfs(0)
   } else {
-    const remaining = [...middle]
-    const greedy: Place[] = [start]
-    while (remaining.length > 0) {
-      const last = greedy[greedy.length - 1]
-      let nearestIdx = 0
-      let nearestDist = Infinity
-      remaining.forEach((candidate, idx) => {
-        const d = calculateDistanceKm(last.lat, last.lng, candidate.lat, candidate.lng)
-        if (d < nearestDist) {
-          nearestDist = d
-          nearestIdx = idx
-        }
-      })
-      greedy.push(remaining.splice(nearestIdx, 1)[0])
-    }
-    if (endAirport) greedy.push(endAirport)
-
-    const upperBound = endAirport ? greedy.length - 1 : greedy.length
+    // 超過 7 個彈性站點時使用 2-opt 局部優化（僅交換彈性槽位）
+    const working = [...origOrderIdx]
     let improved = true
     while (improved) {
       improved = false
-      for (let i = 1; i < upperBound - 1; i++) {
-        for (let k = i + 1; k < upperBound; k++) {
-          const candidate = [
-            ...greedy.slice(0, i),
-            ...greedy.slice(i, k + 1).reverse(),
-            ...greedy.slice(k + 1)
-          ]
-          const candDist = sumRouteDistance(candidate)
-          if (candDist + 0.05 < sumRouteDistance(greedy)) {
-            greedy.splice(0, greedy.length, ...candidate)
+      for (let a = 0; a < movableSlots.length - 1; a++) {
+        for (let b = a + 1; b < movableSlots.length; b++) {
+          const cand = [...working]
+          const slotA = movableSlots[a]
+          const slotB = movableSlots[b]
+          const tmp = cand[slotA]
+          cand[slotA] = cand[slotB]
+          cand[slotB] = tmp
+          const res = evaluateOrderCost(cand)
+          if (res.cost + 0.05 < bestCost) {
+            bestCost = res.cost
+            bestDist = res.dist
+            bestOrderIdx = cand
+            working.splice(0, working.length, ...cand)
             improved = true
           }
         }
       }
     }
-
-    bestOrder = greedy
-    bestDist = sumRouteDistance(greedy)
   }
 
+  const bestOrder = bestOrderIdx.map((i) => places[i])
   const optimizedEval = evaluateDayEfficiency(bestOrder)
-  const originalKm = Number(sumRouteDistance(places).toFixed(1))
+  const originalKm = Number(origEvalCost.dist.toFixed(1))
   const optimizedKm = Number(bestDist.toFixed(1))
   const savedKm = Number(Math.max(0, originalKm - optimizedKm).toFixed(1))
 

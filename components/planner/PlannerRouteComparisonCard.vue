@@ -52,7 +52,7 @@ const emit = defineEmits<{
           右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。
         </p>
         <p class="text-[11px] text-[#7B91A1] mt-1">
-          提醒：此排序僅依距離最短計算，不會考量用餐時段或預約時間；套用前請確認吃飯與預約順序。
+          已納入營業時間窗、餐別時段與固定鎖定站點；自訂地點若未填寫營業時間，套用前仍請確認現場公告。
         </p>
       </div>
       <div class="flex items-center gap-2 shrink-0">

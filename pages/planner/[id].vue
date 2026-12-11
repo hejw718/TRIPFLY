@@ -1078,9 +1078,16 @@ const flightWindowCheck = computed(() =>
   ),
 );
 
-// 即時計算是否能透過調整順序減少回頭路與移動距離
+// 即時計算是否能透過調整順序減少回頭路與移動距離（納入營業時間窗、餐別時段與固定鎖定站點）
 const routeSuggestion = computed(() =>
-  suggestOptimizedDayOrder(currentDayPlaces.value, state.value.transportMode),
+  suggestOptimizedDayOrder(currentDayPlaces.value, state.value.transportMode, {
+    dayNumber: currentDay.value?.dayNumber || 1,
+    flight: state.value.flight,
+    stayOverrides: currentDay.value?.stayOverrides,
+    startTime: currentDay.value?.startTime,
+    lockedIndices: new Set(lockedStopIndices.value),
+    mealOverrides: currentDay.value?.stopMealOverrides,
+  }),
 );
 
 const previousOrderBackup = ref<string[] | null>(null);
