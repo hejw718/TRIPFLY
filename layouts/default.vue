@@ -47,7 +47,7 @@ const myTripsLink = computed(() =>
 
 const navItems = computed(() => [
   { label: '首頁', to: '/', matchPrefix: '' },
-  { label: '範本行程', to: '/itinerary/busan-1-day-express', matchPrefix: '/itinerary' },
+  { label: '行程攻略', to: '/itinerary/busan-1-day-express', matchPrefix: '/itinerary' },
   { label: '我的行程', to: myTripsLink.value, matchPrefix: '/planner', badge: savedTripsCount.value },
   { label: '機場與交通', to: '/guides/busan', matchPrefix: '/guides' }
 ])
@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
 
         <div class="md:col-span-4 space-y-2.5">
           <p class="text-xs font-semibold text-[#7B91A1]">
-            精選範本行程
+            精選行程攻略
           </p>
           <ul class="space-y-2 text-xs text-[#3C5464]">
             <li>

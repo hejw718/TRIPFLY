@@ -427,13 +427,13 @@ const otherItineraries = computed(() =>
       >
         <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
         <span>/</span>
-        <NuxtLink to="/#itineraries" class="hover:text-[#1E3240] transition-colors">範本行程</NuxtLink>
+        <NuxtLink to="/#itineraries" class="hover:text-[#1E3240] transition-colors">行程攻略</NuxtLink>
         <span>/</span>
         <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
       </nav>
       <div class="rounded-xl bg-white border border-[#D7E1E8] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5D7485]">
         <p>
-          <span class="badge badge-success badge-pill badge-sm mr-2">範本行程</span>
+          <span class="badge badge-success badge-pill badge-sm mr-2">行程攻略</span>
           這是旅人實際走過的參考路線，可直接照著走；想微調順序或換上自己的班機，點右側複製到「我的行程」修改。
         </p>
         <button
@@ -976,7 +976,7 @@ const otherItineraries = computed(() =>
           <h2
             class="text-sm font-semibold text-[#5D7485]"
           >
-            更多範本行程
+            更多行程攻略
           </h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <NuxtLink
@@ -1053,7 +1053,7 @@ const otherItineraries = computed(() =>
             依你的班機時間微調這份路線
           </p>
           <p class="text-xs text-[#5D7485] leading-relaxed">
-            將這份範本行程複製到「我的行程」，自由增減景點、填入班機與住宿，並產生分享連結。
+            將這篇行程攻略複製到「我的行程」，自由增減景點、填入班機與住宿，並產生分享連結。
           </p>
           <button
             type="button"
@@ -1098,7 +1098,7 @@ const otherItineraries = computed(() =>
 
           <div class="p-5 space-y-4 text-xs">
             <p class="text-[#5D7485] leading-relaxed">
-              已為你複製這條範本的<strong class="text-[#1E3240]">景點順序、停留時間與交通方式</strong>。出發日期與航班不會沿用作者資料，可以先填入你的資訊，或直接略過進去再填。
+              已為你複製這篇攻略的<strong class="text-[#1E3240]">景點順序、停留時間與交通方式</strong>。出發日期與航班不會沿用作者資料，可以先填入你的資訊，或直接略過進去再填。
             </p>
 
             <!-- 出發日期 -->

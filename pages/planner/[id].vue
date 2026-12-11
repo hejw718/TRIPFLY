@@ -2165,7 +2165,7 @@ function handleSelectHandDrawnStop(index: number) {
                   class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#E3ECE6]/50 border-t border-[#E6EEF3] mt-1 pt-2"
                   @click="showMoreActions = false; showPublishPanel = !showPublishPanel"
                 >
-                  {{ showPublishPanel ? '收合投稿表單' : '公開投稿到範本行程' }}
+                  {{ showPublishPanel ? '收合投稿表單' : '公開投稿到行程攻略' }}
                 </button>
               </div>
             </div>
@@ -2191,7 +2191,7 @@ function handleSelectHandDrawnStop(index: number) {
         class="bg-[#E3ECE6] border border-[#4A6B5D]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
       >
         <span class="text-[#4A6B5D] font-medium">
-          已公開刊登至首頁「範本行程」，其他旅人現在可以瀏覽並複製你的路線！
+          已公開刊登至首頁「行程攻略」，其他旅人現在可以瀏覽並複製你的路線！
         </span>
         <div class="flex items-center gap-3 shrink-0">
           <NuxtLink
@@ -2220,7 +2220,7 @@ function handleSelectHandDrawnStop(index: number) {
               COMMUNITY CONTRIBUTION
             </p>
             <h2 class="font-editorial text-base font-bold text-[#1E3240] mt-0.5">
-              公開分享這份行程到首頁範本行程
+              公開分享這份行程到首頁行程攻略
             </h2>
           </div>
           <span class="text-[11px] text-[#7B91A1]">免註冊・即刻生成專屬攻略頁</span>
@@ -2272,7 +2272,7 @@ function handleSelectHandDrawnStop(index: number) {
             type="checkbox"
             class="mt-0.5 accent-[#4A6B5D] h-4 w-4 shrink-0"
           />
-          <span>我願意公開分享這份行程，並同意刊登於首頁「範本行程」供其他旅人瀏覽與一鍵複製修改。</span>
+          <span>我願意公開分享這份行程，並同意刊登於首頁「行程攻略」供其他旅人瀏覽與一鍵複製修改。</span>
         </label>
 
         <p v-if="publishError" class="text-xs text-[#B84A27] font-medium">
@@ -4526,7 +4526,7 @@ function handleSelectHandDrawnStop(index: number) {
           class="text-xs text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
           @click="showPublishPanel = !showPublishPanel"
         >
-          {{ showPublishPanel ? "收合公開投稿表單" : "想把這條路線公開分享到首頁範本？點此投稿" }}
+          {{ showPublishPanel ? "收合公開投稿表單" : "想把這條路線公開分享到首頁行程攻略？點此投稿" }}
         </button>
       </div>
     </section>

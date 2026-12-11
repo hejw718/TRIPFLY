@@ -22,10 +22,10 @@ const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.de
 const defaultOgImage = 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80'
 
 useSeoMeta({
-  title: '免費旅遊排程工具與順路範本行程',
+  title: '免費旅遊排程工具與順路行程攻略',
   description:
     '免登入，4 步驟排好順路自由行行程、交通套票與已購票券，精選釜山、首爾、京阪神、東京、沖繩、四國實戰攻略，一鍵輸出 Excel 或旅行手冊。',
-  ogTitle: '旅跡 TripFly — 免費旅遊排程工具與順路範本行程',
+  ogTitle: '旅跡 TripFly — 免費旅遊排程工具與順路行程攻略',
   ogDescription:
     '免登入，把想去的景點排成不繞路的動線。支援即時交通試算、旅途延誤順延與 Excel／日系手冊輸出。',
   ogUrl: `${siteUrl}/`,
@@ -43,7 +43,7 @@ useHead(() => ({
         '@type': 'WebSite',
         name: '旅跡 TripFly',
         url: `${siteUrl}/`,
-        description: '免登入自由行順路排程工具與日本、韓國實戰範本行程。'
+        description: '免登入自由行順路排程工具與日本、韓國實戰行程攻略。'
       })
     },
     {
@@ -51,7 +51,7 @@ useHead(() => ({
       innerHTML: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'ItemList',
-        name: '範本行程',
+        name: '行程攻略',
         itemListElement: PUBLIC_ITINERARIES.map((item, i) => ({
           '@type': 'ListItem',
           position: i + 1,
@@ -785,7 +785,7 @@ const showAdvancedOptions = ref(false)
             真實走過・可直接複製
           </p>
           <h2 class="text-2xl sm:text-[28px] text-[#1E3240]">
-            範本行程
+            行程攻略
           </h2>
         </div>
 
