@@ -755,7 +755,7 @@ onBeforeUnmount(() => {
                 住宿 {{ allHotels.length }} 間
               </span>
             </div>
-            <span class="text-[#4A6B5D] shrink-0">{{ showLogisticsSheet ? "收合 ▴" : "展開 ▾" }}</span>
+            <span class="text-[#4A6B5D] shrink-0">{{ showLogisticsSheet ? "收合" : "展開" }}</span>
           </button>
 
           <div v-if="showLogisticsSheet" class="border-t border-[#E6EEF3] p-4 space-y-4 bg-[#F4F7F9]/60">

@@ -3488,7 +3488,7 @@ function handleSelectHandDrawnStop(index: number) {
                 :aria-expanded="showTripsSwitcher"
                 @click="toggleTripsSwitcher"
               >
-                我的行程（{{ Math.max(1, savedTripsList.length) }} 份）切換 ▾
+                我的行程（{{ Math.max(1, savedTripsList.length) }} 份）切換
               </button>
 
               <div
@@ -3631,7 +3631,7 @@ function handleSelectHandDrawnStop(index: number) {
                 :aria-expanded="showMoreActions"
                 @click="showMoreActions = !showMoreActions"
               >
-                更多 ▾
+                更多
               </button>
 
               <div
@@ -5583,7 +5583,7 @@ function handleSelectHandDrawnStop(index: number) {
                     :aria-expanded="expandedStopIdx === idx"
                     @click="toggleStopExpand(idx)"
                   >
-                    {{ expandedStopIdx === idx ? "收合 ▴" : "調整 ▾" }}
+                    {{ expandedStopIdx === idx ? "收合" : "調整" }}
                   </button>
                   <button
                     v-if="workbenchMode === 'planning' && !isReadonly"
@@ -5674,7 +5674,7 @@ function handleSelectHandDrawnStop(index: number) {
                     :aria-label="editingSegmentIdx === idx ? '收合此段調整' : '調整此段交通'"
                     @click="toggleSegmentAdjust(idx)"
                   >
-                    {{ editingSegmentIdx === idx ? "收合 ▴" : "調整 ▾" }}
+                    {{ editingSegmentIdx === idx ? "收合" : "調整" }}
                   </button>
                   <a
                     v-else-if="getNaverSegmentUrl(idx)"
@@ -5719,7 +5719,7 @@ function handleSelectHandDrawnStop(index: number) {
 
               <!-- 「調整」面板：依用途分兩組排版——「這段要多久」管時間、「其他」放導航／套票／插入，
                    標籤固定左欄、控制項同一起點對齊，手機單欄全寬、觸控目標 >=44px。
-                   方式不在面板重複——主線上的方式選擇器（步行 ▾）就是唯一的方式控制 -->
+                   方式不在面板重複——主線上的方式選擇器（步行）就是唯一的方式控制 -->
               <div
                 v-if="!isReadonly && editingSegmentIdx === idx"
                 class="mb-2 rounded-xl bg-[#F4F7F9] px-3 py-3 text-[12px] text-[#5D7485]"

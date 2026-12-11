@@ -62,7 +62,19 @@ onBeforeUnmount(() => {
       @click.stop="open = !open"
     >
       <span class="whitespace-nowrap">{{ props.label }}</span>
-      <span aria-hidden="true" class="text-[10px] text-[#4A6B5D]">▾</span>
+      <svg
+        aria-hidden="true"
+        class="h-3 w-3 shrink-0 text-[#4A6B5D]/70 transition-transform duration-200"
+        :class="open ? 'rotate-180' : ''"
+        viewBox="0 0 12 12"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+      </svg>
     </button>
 
     <span

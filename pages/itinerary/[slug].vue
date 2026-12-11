@@ -736,8 +736,8 @@ const otherItineraries = computed(() =>
           </span>
           <span>範例參考，非你的航班（點擊展開登機證與時差）</span>
         </div>
-        <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開 ▾</span>
-        <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合 ▴</span>
+        <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開</span>
+        <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合</span>
       </summary>
       <div class="pt-4 mt-3 border-t border-[#E6EEF3]">
         <BoardingPassCards
