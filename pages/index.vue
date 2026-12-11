@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
+import ItineraryFilters from '~/components/itinerary/ItineraryFilters.vue'
+import {
+  DEFAULT_ITINERARY_FILTERS,
+  filterItineraries,
+  hasActiveItineraryFilters,
+  type ItineraryFilters as ItineraryFilterState
+} from '~/utils/itineraryFilters'
 import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { CITY_GUIDES } from '~/data/guides'
@@ -365,21 +372,15 @@ const { data: allItineraries } = await useFetch<PublicItinerary[]>('/api/itinera
   default: () => PUBLIC_ITINERARIES
 })
 
-const activeFilter = ref<'all' | 'community' | '韓國' | '日本'>('all')
-const activeDaysFilter = ref<'all' | 1 | 3 | 4 | 5>('all')
+const filters = ref<ItineraryFilterState>({ ...DEFAULT_ITINERARY_FILTERS })
 
 // 首頁推薦只出現最新六個：先依篩選過濾，再依公開日期（無公開日的用更新日）
 // 新到舊排序取前 6，完整清單在 /itinerary 行程攻略列表頁。
 const filteredItineraries = computed(() => {
-  let list = allItineraries.value || PUBLIC_ITINERARIES
-  if (activeFilter.value === 'community') {
-    list = list.filter((item) => item.isCommunity)
-  } else if (activeFilter.value !== 'all') {
-    list = list.filter((item) => item.country === activeFilter.value)
-  }
-  if (activeDaysFilter.value !== 'all') {
-    list = list.filter((item) => item.daysCount === activeDaysFilter.value)
-  }
+  const list = filterItineraries(
+    allItineraries.value || PUBLIC_ITINERARIES,
+    filters.value
+  )
   return list
     .map((item, index) => ({ item, index }))
     .sort(
@@ -390,9 +391,9 @@ const filteredItineraries = computed(() => {
     .map(({ item }) => item)
 })
 
-const communityCount = computed(
-  () => (allItineraries.value || []).filter((item) => item.isCommunity).length
-)
+function clearFilters() {
+  filters.value = { ...DEFAULT_ITINERARY_FILTERS }
+}
 
 function getRoutePreviewStops(trip: PublicItinerary): string[] {
   const names: string[] = []
@@ -778,7 +779,7 @@ const showAdvancedOptions = ref(false)
 
     <!-- ==================== 2. 非對稱雜誌感精選行程誌（一大兩小＋舒展網格） ==================== -->
     <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 py-16">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+      <div class="mb-8 space-y-5">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
             真實走過・可直接複製
@@ -788,47 +789,25 @@ const showAdvancedOptions = ref(false)
           </h2>
         </div>
 
-        <div class="flex flex-col sm:items-end gap-2">
-          <div class="segmented segmented-sm" role="radiogroup" aria-label="地區篩選">
-            <button
-              v-for="tab in (['all', 'community', '韓國', '日本'] as const)"
-              :key="tab"
-              type="button"
-              class="segmented-item"
-              :aria-pressed="activeFilter === tab"
-              @click="activeFilter = tab"
-            >
-              {{
-                tab === 'all'
-                  ? '全部地區'
-                  : tab === 'community'
-                    ? `旅人分享 (${communityCount})`
-                    : tab
-              }}
-            </button>
-          </div>
-          <div class="flex items-center gap-1.5 text-[11px] flex-wrap">
-            <span class="text-[#7B91A1] mr-1">天數：</span>
-            <div class="segmented segmented-sm" role="radiogroup" aria-label="天數篩選">
-            <button
-              v-for="dOpt in ([
-                { id: 'all', label: '不限' },
-                { id: 1, label: '1日快閃' },
-                { id: 3, label: '3天' },
-                { id: 4, label: '4天' },
-                { id: 5, label: '5天' }
-              ] as const)"
-              :key="`day-f-${dOpt.id}`"
-              type="button"
-              class="segmented-item"
-              :aria-pressed="activeDaysFilter === dOpt.id"
-              @click="activeDaysFilter = dOpt.id"
-            >
-              {{ dOpt.label }}
-            </button>
-            </div>
-          </div>
-        </div>
+        <ItineraryFilters
+          :itineraries="allItineraries || PUBLIC_ITINERARIES"
+          :filters="filters"
+          @update:filters="filters = $event"
+        />
+      </div>
+
+      <div v-if="!filteredItineraries.length" class="py-14 text-center">
+        <p class="text-sm text-[#5D7485]">
+          目前沒有符合這個篩選組合的行程，換個來源、地區或天數看看。
+        </p>
+        <button
+          v-if="hasActiveItineraryFilters(filters)"
+          type="button"
+          class="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-[#1E3240] px-6 py-2.5 text-sm font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white"
+          @click="clearFilters"
+        >
+          清除全部篩選
+        </button>
       </div>
 
       <!-- 主打第一篇：寬幅橫式雜誌封面卡（打破千篇一律三欄豆腐塊！） -->
