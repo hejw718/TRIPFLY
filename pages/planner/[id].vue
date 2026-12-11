@@ -4851,6 +4851,17 @@ function handleSelectHandDrawnStop(index: number) {
                   >
                     {{ expandedStopIdx === idx ? "收合 ▴" : "調整 ▾" }}
                   </button>
+                  <button
+                    v-if="workbenchMode === 'planning' && !isReadonly"
+                    type="button"
+                    title="移除此站（可復原）"
+                    aria-label="移除此站"
+                    class="rounded-full border border-[#D7E1E8] bg-white w-6 h-6 inline-flex items-center justify-center text-xs leading-none text-[#8FA4B3] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors"
+                    @mousedown.stop
+                    @click.stop="removePlaceAt(idx)"
+                  >
+                    ×
+                  </button>
                 </div>
               </div>
             </div>
