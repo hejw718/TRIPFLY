@@ -695,8 +695,22 @@ onMounted(async () => {
             syncCurrentTripToGoogleAccount();
           });
         } else {
-          // 沒帶共編金鑰時一樣完整載入，但切換為唯讀模式（可一鍵開出門手冊或複製自己改）
+          // 沒帶共編金鑰時先切換為唯讀；若登入者帳號裡存有這份行程的編輯金鑰，自動還原編輯權限
           isCloudReadonly.value = true;
+          void fetchAuthMe().then(() => {
+            const owned = accountTrips.value.find((t) => t.id === res.id && t.editKey);
+            if (owned?.editKey) {
+              cloudEditKey.value = owned.editKey;
+              cloudSyncStatus.value = "synced";
+              isCloudReadonly.value = false;
+              try {
+                localStorage.setItem(`tripfly_edit_key_${res.id}`, owned.editKey);
+                localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(res.plan));
+              } catch {
+                // 忽略本機儲存限制
+              }
+            }
+          });
         }
         plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
         isInitialLoading.value = false;
