@@ -13,6 +13,7 @@ import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModa
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
+import { listMyTrips } from "~/utils/myTrips";
 import {
   buildBaseStopsFromTimeline,
   computeDelayedSchedule,
@@ -314,44 +315,21 @@ const savedTripsList = ref<SavedTripSummary[]>([]);
 
 function refreshSavedTripsList() {
   if (!import.meta.client) return;
-  const list: SavedTripSummary[] = [];
-  const prefix = "tripfly_planner_v2_";
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key || !key.startsWith(prefix)) continue;
-      const id = key.slice(prefix.length);
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-      try {
-        const parsed = JSON.parse(raw) as PlannerState;
-        if (!parsed || !Array.isArray(parsed.days)) continue;
-        const stopsCount = parsed.days.reduce(
-          (sum, d) => sum + (Array.isArray(d.placeIds) ? d.placeIds.length : 0),
-          0,
-        );
-        const isCloud = Boolean(localStorage.getItem(`tripfly_edit_key_${id}`));
-        list.push({
-          id,
-          title: parsed.title || "未命名行程",
-          cityId: parsed.cityId || "busan",
-          daysCount: parsed.days.length,
-          stopsCount,
-          startDate: parsed.startDate,
-          isCloud,
-        });
-      } catch {
-        // 略過損壞的項目
-      }
-    }
-  } catch {
-    // 忽略無痕模式錯誤
-  }
+  // 與 /my-trips 列表共用同一份掃描（最近編輯排最前），目前這份釘在最上面
+  const list = listMyTrips().map((trip) => ({
+    id: trip.id,
+    title: trip.title,
+    cityId: trip.cityId,
+    daysCount: trip.daysCount,
+    stopsCount: trip.stopsCount,
+    startDate: trip.startDate,
+    isCloud: trip.isCloud,
+  }));
   const activeId = cloudTripId.value || plannerId.value;
   list.sort((a, b) => {
     if (a.id === activeId) return -1;
     if (b.id === activeId) return 1;
-    return b.stopsCount - a.stopsCount;
+    return 0;
   });
   savedTripsList.value = list;
 }
@@ -581,6 +559,7 @@ onMounted(async () => {
   if (encoded) {
     const decoded = decodePlannerSharePayload(encoded, plannerId.value);
     if (decoded) {
+      skipNextCloudSync = true;
       deduplicateSharedPlaceIds(decoded);
       state.value = decoded;
       plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
@@ -594,6 +573,7 @@ onMounted(async () => {
     if (saved) {
       const parsed = JSON.parse(saved) as PlannerState;
       if (parsed && Array.isArray(parsed.days)) {
+        skipNextCloudSync = true;
         deduplicateSharedPlaceIds(parsed);
         state.value = parsed;
       }
@@ -609,6 +589,15 @@ watch(
   state,
   (val) => {
     if (import.meta.client && !isReadonly.value) {
+      // 蓋最後編輯時間供「我的行程」列表排序；載入既有資料（skipNextCloudSync）不算編輯，
+      // 5 秒內不重複蓋，避免 deep watch 迴圈
+      const nowMs = Date.now();
+      if (
+        !skipNextCloudSync &&
+        (!val.updatedAt || nowMs - Date.parse(val.updatedAt) > 5000)
+      ) {
+        val.updatedAt = new Date(nowMs).toISOString();
+      }
       const storageId = cloudTripId.value || plannerId.value;
       try {
         localStorage.setItem(
@@ -3097,11 +3086,11 @@ function handleSelectHandDrawnStop(index: number) {
             <div v-if="!isReadonly" class="relative">
               <button
                 type="button"
-                class="rounded-full bg-[#F4F7F9] hover:bg-[#E6EEF3] border border-[#D7E1E8] px-2.5 py-0.5 text-[11px] font-medium text-[#1E3240] transition-colors"
+                class="inline-flex min-h-[44px] items-center rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] px-4 py-2 text-xs font-semibold text-white transition-colors"
                 :aria-expanded="showTripsSwitcher"
                 @click="toggleTripsSwitcher"
               >
-                所有行程 ({{ Math.max(1, savedTripsList.length) }}) ▾
+                我的行程（{{ Math.max(1, savedTripsList.length) }} 份）切換 ▾
               </button>
 
               <div
@@ -3162,10 +3151,17 @@ function handleSelectHandDrawnStop(index: number) {
                   </li>
                 </ul>
 
-                <div class="px-3 pt-2 mt-1 border-t border-[#E6EEF3]">
+                <div class="px-3 pt-2 mt-1 border-t border-[#E6EEF3] space-y-2">
+                  <NuxtLink
+                    to="/my-trips"
+                    class="flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#1E3240] text-xs font-semibold text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white"
+                    @click="showTripsSwitcher = false"
+                  >
+                    查看全部我的行程 →
+                  </NuxtLink>
                   <button
                     type="button"
-                    class="btn btn-brand btn-pill btn-sm w-full text-xs font-medium"
+                    class="btn btn-brand btn-pill btn-sm w-full min-h-[44px] text-xs font-medium"
                     @click="createBrandNewTrip"
                   >
                     ＋ 新增一份全新空白行程

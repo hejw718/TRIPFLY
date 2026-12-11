@@ -18,6 +18,7 @@ import {
 } from '~/utils/familyRecommender'
 import { getCityCover } from '~/utils/cityCover'
 import { formatPublishDate, itinerarySortTime } from '~/utils/publishDate'
+import { listMyTrips, type MyTripSummary } from '~/utils/myTrips'
 import type { CityId, Place, PlannerState, PublicItinerary } from '~/types/travel'
 
 const runtimeConfig = useRuntimeConfig()
@@ -68,6 +69,12 @@ useHead(() => ({
 
 const router = useRouter()
 const { trackEvent } = useAnalytics()
+
+// 這台裝置存過的行程：首頁直接給入口，不用自己找
+const myTrips = ref<MyTripSummary[]>([])
+onMounted(() => {
+  myTrips.value = listMyTrips()
+})
 
 const userTouchedCity = ref(false)
 const userTouchedDays = ref(false)
@@ -746,6 +753,26 @@ const showAdvancedOptions = ref(false)
             </NuxtLink>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- 我的行程入口：有存過行程才出現，一眼看到全部 -->
+    <section v-if="myTrips.length > 0" class="max-w-5xl mx-auto px-5 sm:px-8 pt-8">
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-[#C5D8CC] bg-[#E3ECE6]/55 px-4 py-3 sm:px-5"
+      >
+        <p class="min-w-0 text-sm text-[#1E3240]">
+          <span class="font-bold">我的行程（{{ myTrips.length }} 份）</span>
+          <span class="text-[#5D7485]">
+            · 最近編輯：{{ myTrips[0].title }}
+          </span>
+        </p>
+        <NuxtLink
+          to="/my-trips"
+          class="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-[#1E3240] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#4A6B5D]"
+        >
+          查看全部我的行程 →
+        </NuxtLink>
       </div>
     </section>
 

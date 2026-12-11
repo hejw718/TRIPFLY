@@ -3,33 +3,21 @@
 const route = useRoute()
 
 const savedTripsCount = ref(0)
-const latestSavedTripId = ref('')
 
 function scanLocalSavedTrips() {
   if (!import.meta.client) return
   const prefix = 'tripfly_planner_v2_'
   let count = 0
-  let bestId = ''
-  let bestStops = -1
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i)
       if (!key || !key.startsWith(prefix)) continue
-      const id = key.slice(prefix.length)
       const raw = localStorage.getItem(key)
       if (!raw) continue
       try {
-        const parsed = JSON.parse(raw) as { days?: Array<{ placeIds?: string[] }> }
+        const parsed = JSON.parse(raw) as { days?: unknown[] }
         if (!parsed || !Array.isArray(parsed.days)) continue
-        const stops = parsed.days.reduce(
-          (sum, d) => sum + (Array.isArray(d.placeIds) ? d.placeIds.length : 0),
-          0
-        )
         count += 1
-        if (stops > bestStops || (stops === bestStops && id !== 'new')) {
-          bestStops = stops
-          bestId = id
-        }
       } catch {
         // 略過異常資料
       }
@@ -38,23 +26,24 @@ function scanLocalSavedTrips() {
     // 忽略無痕模式錯誤
   }
   savedTripsCount.value = count
-  latestSavedTripId.value = bestId
 }
 
-const myTripsLink = computed(() =>
-  latestSavedTripId.value ? `/planner/${latestSavedTripId.value}` : '/planner/new'
-)
-
+// 「我的行程」一律進列表頁，不要直跳某一篇，否則其他行程找不到入口
 const navItems = computed(() => [
-  { label: '首頁', to: '/', matchPrefix: '' },
-  { label: '行程攻略', to: '/itinerary', matchPrefix: '/itinerary' },
-  { label: '我的行程', to: myTripsLink.value, matchPrefix: '/planner', badge: savedTripsCount.value },
-  { label: '機場與交通', to: '/guides/busan', matchPrefix: '/guides' }
+  { label: '首頁', to: '/', matchPrefixes: [] as string[] },
+  { label: '行程攻略', to: '/itinerary', matchPrefixes: ['/itinerary'] },
+  {
+    label: '我的行程',
+    to: '/my-trips',
+    matchPrefixes: ['/my-trips', '/planner'],
+    badge: savedTripsCount.value
+  },
+  { label: '機場與交通', to: '/guides/busan', matchPrefixes: ['/guides'] }
 ])
 
-function isNavActive(item: { to: string; matchPrefix: string }): boolean {
-  if (!item.matchPrefix) return route.path === '/'
-  return route.path.startsWith(item.matchPrefix)
+function isNavActive(item: { to: string; matchPrefixes: string[] }): boolean {
+  if (item.matchPrefixes.length === 0) return route.path === '/'
+  return item.matchPrefixes.some((prefix) => route.path.startsWith(prefix))
 }
 
 const showBackToTop = ref(false)
@@ -225,8 +214,8 @@ onBeforeUnmount(() => {
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/planner/new" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                我的行程（從空白開始）
+              <NuxtLink to="/my-trips" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
+                我的行程（全部列表）
               </NuxtLink>
             </li>
             <li>

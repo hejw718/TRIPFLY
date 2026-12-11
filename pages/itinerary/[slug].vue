@@ -464,13 +464,6 @@ const otherItineraries = computed(() =>
             這是參考路線，可直接照著走；想微調順序或換上自己的班機，點「複製到我的行程」即可自由修改。
           </template>
         </p>
-        <button
-          type="button"
-          class="shrink-0 text-[#1E3240] hover:text-[#4A6B5D] font-semibold underline underline-offset-4"
-          @click="handleCopyToPlanner"
-        >
-          複製到我的行程 →
-        </button>
       </div>
     </div>
 
@@ -517,7 +510,7 @@ const otherItineraries = computed(() =>
             class="btn btn-brand btn-pill w-full sm:w-auto lg:w-full text-xs sm:text-sm font-medium"
             @click="handleCopyToPlanner"
           >
-            複製到我的行程修改 →
+            複製到我的行程 →
           </button>
           <NuxtLink
             :to="`/guides/${relatedGuideSlug}`"
@@ -978,54 +971,35 @@ const otherItineraries = computed(() =>
           </div>
         </section>
 
-        <!-- 常見問題 -->
-        <section id="faq" class="paper-panel p-6 sm:p-8 space-y-4 scroll-mt-32">
-          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">
-            常見問題
-          </h2>
-          <div class="divide-y divide-[#D7E1E8]">
-            <details
-              v-for="(faq, idx) in itinerary.faqs"
-              :key="faq.question"
-              :open="idx === 0"
-              class="py-4 group"
-            >
-              <summary
-                class="cursor-pointer font-semibold text-sm text-[#1E3240] flex items-center justify-between list-none"
-              >
-                <span>{{ faq.question }}</span>
-                <span
-                  class="font-mono-num text-xs text-[#7B91A1] group-open:rotate-45 transition-transform"
-                  >+</span
-                >
-              </summary>
-              <p class="mt-2.5 text-sm text-[#5D7485] leading-relaxed">
-                {{ faq.answer }}
-              </p>
-            </details>
-          </div>
-        </section>
-
-        <!-- 文末轉換 CTA：一鍵把這條路線帶進排程工作台 -->
-        <section class="rounded-2xl bg-[#1E3240] text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <p class="font-mono-num text-[10px] uppercase tracking-[0.18em] text-[#A8C2D1]">
-              CUSTOMIZE THIS ROUTE
-            </p>
-            <h2 class="text-lg">
-              想增減景點或套上自己的班機日期？
+        <!-- 常見問題：預設收合。複製 CTA 全頁只有標題旁那一顆，這裡不重複 -->
+        <section id="faq" class="paper-panel overflow-hidden scroll-mt-32">
+          <!-- FAQ：預設收合，只佔一行，點了才展開答案 -->
+          <div class="px-4 sm:px-5">
+            <h2 class="pt-3 text-xs font-bold tracking-wide text-[#5D7485]">
+              常見問題
             </h2>
-            <p class="text-xs text-white/75">
-              一鍵把這條{{ itinerary.cityName }}路線帶進我的行程，免登入直接拖曳微調、匯出 Excel 或旅行手冊。
-            </p>
+            <div class="divide-y divide-[#D7E1E8]">
+              <details
+                v-for="faq in itinerary.faqs"
+                :key="faq.question"
+                class="group"
+              >
+                <summary
+                  class="cursor-pointer min-h-[44px] py-2 font-semibold text-sm text-[#1E3240] flex items-center justify-between gap-3 list-none"
+                >
+                  <span>{{ faq.question }}</span>
+                  <span
+                    aria-hidden="true"
+                    class="shrink-0 font-mono-num text-sm text-[#7B91A1] group-open:rotate-45 transition-transform"
+                    >+</span
+                  >
+                </summary>
+                <p class="pb-3 text-sm text-[#5D7485] leading-relaxed">
+                  {{ faq.answer }}
+                </p>
+              </details>
+            </div>
           </div>
-          <button
-            type="button"
-            class="shrink-0 rounded-full bg-white hover:bg-[#E3ECE6] text-[#1E3240] text-xs sm:text-sm px-6 py-3 transition-colors"
-            @click="handleCopyToPlanner"
-          >
-            用這條路線開始排我的行程 →
-          </button>
         </section>
 
         <!-- 延伸閱讀 -->
@@ -1105,21 +1079,6 @@ const otherItineraries = computed(() =>
           slot-label="固定側邊欄 300×250 廣告"
         />
 
-        <div class="paper-panel p-5 space-y-3">
-          <p class="font-editorial text-base font-bold text-[#1E3240]">
-            依你的班機時間微調這份路線
-          </p>
-          <p class="text-xs text-[#5D7485] leading-relaxed">
-            將這篇行程攻略複製到「我的行程」，自由增減景點、填入班機與住宿，並產生分享連結。
-          </p>
-          <button
-            type="button"
-            class="w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium py-2.5 transition-colors"
-            @click="handleCopyToPlanner"
-          >
-            複製到我的行程 →
-          </button>
-        </div>
       </aside>
     </div>
 

@@ -474,12 +474,31 @@ onBeforeUnmount(() => {
           </div>
         </section>
 
-        <!-- 常見問題 -->
-        <section id="guide-faq" class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32">
-          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">交通常見問題</h2>
-          <div v-for="faq in guide.faqs" :key="faq.question" class="space-y-1.5">
-            <h3 class="text-sm font-bold text-[#1E3240]">{{ faq.question }}</h3>
-            <p class="text-sm text-[#5D7485] leading-relaxed">{{ faq.answer }}</p>
+        <!-- 常見問題：預設收合，只佔一行，點了才展開答案 -->
+        <section id="guide-faq" class="paper-panel px-4 sm:px-5 scroll-mt-32">
+          <h2 class="pt-3 text-xs font-bold tracking-wide text-[#5D7485]">
+            交通常見問題
+          </h2>
+          <div class="divide-y divide-[#D7E1E8]">
+            <details
+              v-for="faq in guide.faqs"
+              :key="faq.question"
+              class="group"
+            >
+              <summary
+                class="cursor-pointer min-h-[44px] py-2 font-semibold text-sm text-[#1E3240] flex items-center justify-between gap-3 list-none"
+              >
+                <span>{{ faq.question }}</span>
+                <span
+                  aria-hidden="true"
+                  class="shrink-0 font-mono-num text-sm text-[#7B91A1] group-open:rotate-45 transition-transform"
+                  >+</span
+                >
+              </summary>
+              <p class="pb-3 text-sm text-[#5D7485] leading-relaxed">
+                {{ faq.answer }}
+              </p>
+            </details>
           </div>
         </section>
       </div>
