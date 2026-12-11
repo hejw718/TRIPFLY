@@ -5,8 +5,8 @@ export type AffiliateProvider = 'Trip.com' | 'Klook' | 'KKday' | 'Agoda' | 'Book
 
 export const AFFILIATE_CONFIG = {
   tripCom: {
-    allianceId: '',
-    sid: ''
+    allianceId: '11682231',
+    sid: '338170939'
   },
   klook: {
     aid: '147447',
@@ -104,7 +104,7 @@ export function buildTicketSearchUrl(
   if (provider === 'KKday') {
     baseUrl = `https://www.kkday.com/zh-tw/product/productlist?keyword=${encoded}`
   } else if (provider === 'Trip.com') {
-    baseUrl = `https://tw.trip.com/things-to-do/search?keyword=${encoded}`
+    baseUrl = `https://tw.trip.com/things-to-do/list?keyword=${encoded}`
   }
   return buildAffiliateUrl(provider, baseUrl, subId)
 }

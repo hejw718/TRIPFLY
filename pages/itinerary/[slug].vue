@@ -10,6 +10,8 @@ import { getPlaceById } from "~/data/places";
 import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
 import { buildAffiliateUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
+import { buildEsimOfferGroups } from "~/utils/esimOffers";
+import { resolveDestinationProfile } from "~/utils/destination";
 import {
   airportWaitSummary,
   encodePlannerSharePayload,
@@ -546,6 +548,28 @@ function handlePassClick(pass: ItineraryPassItem, provider: AffiliateProvider) {
     offer_id: pass.id,
     provider,
     source_page: `itinerary_pass:${slug.value}`,
+  });
+}
+
+// eSIM：依行程國家自動出現（行程 country + 各站點 country，去重、排除台灣）。
+// 自訂目的地解析不到國家時整組不顯示，不拿內建城市的國家亂猜。
+const esimGroups = computed(() => {
+  const item = itinerary.value;
+  if (!item) return [];
+  if (item.customDestination?.trim() && !resolveDestinationProfile(item.customDestination)) {
+    return [];
+  }
+  const stopCountries = item.days.flatMap((day) =>
+    day.stops.map((stop) => resolveStopPlace(stop.placeId)?.country),
+  );
+  return buildEsimOfferGroups([item.country, ...stopCountries], slug.value);
+});
+
+function handleEsimClick(country: string, provider: AffiliateProvider) {
+  trackEvent("click_affiliate", {
+    offer_id: `esim_${country}`,
+    provider,
+    source_page: `itinerary_esim:${slug.value}`,
   });
 }
 
@@ -1088,6 +1112,68 @@ const otherItineraries = computed(() =>
                     <ExternalIcon />
                   </a>
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 出發前準備：依目的地國家自動出現 eSIM 連結（不是作者的票券，獨立一區講清楚） -->
+        <section
+          v-if="esimGroups.length > 0"
+          id="esim"
+          class="paper-panel p-6 sm:p-8 space-y-5 scroll-mt-32"
+        >
+          <div class="border-b border-[#D7E1E8] pb-4">
+            <p class="text-xs text-[#4A6B5D] font-semibold">出發前準備</p>
+            <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
+              網路先買好，落地就能上網
+            </h2>
+            <p class="text-xs text-[#7B91A1] mt-1">
+              依這趟去的國家自動列出，點了會開啟新分頁；透過連結購買，我們可能拿到一點分潤。
+            </p>
+          </div>
+
+          <div class="divide-y divide-[#D7E1E8]">
+            <div
+              v-for="group in esimGroups"
+              :key="group.country"
+              class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span
+                    class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold"
+                  >
+                    eSIM
+                  </span>
+                  <span class="text-[#B84A27] font-semibold">出發前先買</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-[#1E3240]">
+                  {{ group.country }} eSIM 先買好
+                </h3>
+                <p class="text-xs text-[#5D7485] leading-relaxed">
+                  手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center sm:justify-end gap-1.5 shrink-0">
+                <a
+                  v-for="(link, lIdx) in group.links"
+                  :key="`${group.country}-${link.provider}`"
+                  :href="link.url"
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  class="inline-flex items-center gap-1 rounded-full border font-medium px-3 transition-colors btn-h-sm"
+                  :class="
+                    lIdx === 0
+                      ? 'border-[#1E3240] bg-[#1E3240] hover:bg-[#4A6B5D] hover:border-[#4A6B5D] text-white'
+                      : 'border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#3C5464] hover:text-[#1E3240]'
+                  "
+                  @click="handleEsimClick(group.country, link.provider)"
+                >
+                  <span>{{ link.provider }}</span>
+                  <ExternalIcon />
+                </a>
               </div>
             </div>
           </div>

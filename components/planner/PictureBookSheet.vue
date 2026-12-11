@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import { buildEsimOfferGroups } from '~/utils/esimOffers'
+import { resolveDestinationCountry, resolveDestinationProfile } from '~/utils/destination'
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
 
 interface FormattedDayItem {
@@ -82,6 +84,21 @@ const preTripList = ref<CheckItem[]>([
   { id: 'pre-4', label: '換匯日幣／韓幣並開通海外刷卡', done: false },
   { id: 'pre-5', label: '投保海外旅平險與不便險', done: false }
 ])
+
+// 「購買網卡 / 開通 eSIM」待辦直接接上依國家產生的購買連結；
+// 自訂目的地解析不到國家就不顯示，不亂猜。
+const esimGroups = computed(() => {
+  if (props.state.customDestination?.trim() && !resolveDestinationProfile(props.state.customDestination)) {
+    return []
+  }
+  const stopCountries = props.formattedDays.flatMap((day) =>
+    day.items.map((item) => item.place.country)
+  )
+  return buildEsimOfferGroups(
+    [resolveDestinationCountry(props.state.cityId, props.state.customDestination), ...stopCountries],
+    'picturebook'
+  )
+})
 
 const packingList = ref<CheckItem[]>([
   { id: 'pack-1', label: '護照、登機證、信用卡與現金', done: false },
@@ -484,6 +501,32 @@ function getTransportChipColor(label: string): string {
                   {{ item.label }}
                 </span>
               </label>
+              <!-- eSIM 待辦下方直接給依國家產生的購買連結 -->
+              <div
+                v-if="item.id === 'pre-3' && esimGroups.length > 0"
+                class="mt-1.5 ml-2 space-y-1.5"
+              >
+                <div
+                  v-for="group in esimGroups"
+                  :key="group.country"
+                  class="flex flex-wrap items-center gap-1.5"
+                >
+                  <span class="text-[11px] font-bold text-[#3E3A39]/70">
+                    {{ group.country }} eSIM：
+                  </span>
+                  <a
+                    v-for="link in group.links"
+                    :key="`${group.country}-${link.provider}`"
+                    :href="link.url"
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    class="inline-flex items-center gap-1 rounded-full bg-white border-2 border-[#3E3A39] px-2.5 py-0.5 text-[11px] font-bold btn-h-sm"
+                  >
+                    <span>{{ link.provider }}</span>
+                    <ExternalIcon />
+                  </a>
+                </div>
+              </div>
             </li>
           </ul>
         </div>
