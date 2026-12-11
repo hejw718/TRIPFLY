@@ -1,5 +1,5 @@
 import type { CityId, Place } from '~/types/travel'
-import { estimateTravelMinutes } from '~/utils/routeMath'
+import { estimateTravelMinutes, isAirportPlace } from '~/utils/routeMath'
 import {
   BUILTIN_DESTINATION_PROFILES,
   getDestinationTimezoneInfo
@@ -39,6 +39,17 @@ export function minutesToHhmm(totalMinutes: number): string {
   const h = Math.floor(normalized / 60)
   const m = normalized % 60
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+// 站點停留標籤：首站機場那段時間是入境＋前往市區，不是「待在機場玩」,
+// 所以不寫「停留」，改寫「入境」；其他站維持「停留」。
+export function stopStayLabel(
+  place: Place,
+  index: number,
+  stayMinutes: number
+): string {
+  if (index === 0 && isAirportPlace(place)) return `入境 ${stayMinutes} 分`
+  return `停留 ${stayMinutes} 分`
 }
 
 // 取得目的地時區資訊（日本與韓國皆為 UTC+9）

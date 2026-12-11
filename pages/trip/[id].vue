@@ -10,15 +10,19 @@ import {
   loadDelayStateFromStorage,
   minutesToHhmm,
   saveDelayStateToStorage,
+  stopStayLabel,
 } from "~/utils/scheduleDelay";
 import {
   computeDayTimeline,
+  computeWaitingGap,
   decodePlannerSharePayload,
   encodePlannerSharePayload,
+  estimateTravelMinutes,
   formatTripDayDate,
   inferStopMealLabel,
+  isAirportPlace,
 } from "~/utils/routeMath";
-import type { HotelStayItem, Place, PlaceTicketInfo, PlannerState } from "~/types/travel";
+import type { HotelStayItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
 
 definePageMeta({
   layout: "app",
@@ -148,6 +152,61 @@ const delayedStops = computed(() =>
 const hasAnyDelay = computed(() =>
   Object.values(manualDelays.value).some((m) => m > 0),
 );
+
+// 站點停留標籤：首站機場是入境＋前往市區，不寫「停留」（與編輯頁同一寫法）
+// 分鐘數以時間軸（delayedStops）為準，與上方區間同一來源
+function getStopStayLabel(idx: number): string {
+  const place = currentDayPlaces.value[idx];
+  if (!place) return "";
+  const mins =
+    delayedStops.value[idx]?.stayMinutes || place.stayMinutes;
+  return stopStayLabel(place, idx, mins);
+}
+
+// 站間移動（與編輯頁同一支 estimateTravelMinutes 計算，手冊與編輯頁不再各算各的；
+// 含使用者在編輯頁設的站間覆寫；手冊無即時路況資料，故不含 live 分鐘）
+function getSegmentBetween(idx: number) {
+  if (idx >= currentDayPlaces.value.length - 1) return null;
+  const from = currentDayPlaces.value[idx];
+  const to = currentDayPlaces.value[idx + 1];
+  const segOv: SegmentOverride | undefined =
+    currentDay.value?.segmentOverrides?.[idx];
+  const effectiveMode: "transit" | "car" =
+    segOv?.mode === "car"
+      ? "car"
+      : segOv?.mode === "transit"
+        ? "transit"
+        : state.value?.transportMode || "transit";
+  const base = estimateTravelMinutes(from, to, effectiveMode);
+  let modeLabel = base.modeLabel;
+  let minutes = base.minutes;
+  if (segOv?.mode === "walk") {
+    modeLabel = "步行";
+    // base.distanceKm 已是路程（直線 × 1.35），不再另乘迂迴係數
+    minutes = Math.max(
+      3,
+      Math.round((Math.max(0.2, base.distanceKm) / 4.2) * 60),
+    );
+  } else if (segOv?.mode === "car") {
+    modeLabel = "計程車 / 自駕";
+  } else if (segOv?.mode === "transit" && !base.isVerified) {
+    modeLabel = "地鐵 / 大眾運輸";
+  }
+  if (typeof segOv?.minutes === "number" && segOv.minutes >= 0) {
+    minutes = segOv.minutes;
+  }
+  return { ...base, minutes, modeLabel };
+}
+
+// 末站機場結束到回程班機起飛之間的等待空檔（僅最後一天、末站是機場時顯示）
+const lastStopWaitingGap = computed(() => {
+  if (!state.value?.flight?.departureTime) return null;
+  const dayNum = currentDay.value?.dayNumber || 1;
+  if (dayNum !== state.value.days.length) return null;
+  const last = delayedStops.value[delayedStops.value.length - 1];
+  if (!last || !isAirportPlace(last.place)) return null;
+  return computeWaitingGap(last.actualEndMin, state.value.flight.departureTime);
+});
 
 const nowTick = ref(Date.now());
 const previewTimeMinutes = ref<number | null>(null);
@@ -590,10 +649,12 @@ onBeforeUnmount(() => {
             這一天尚未安排景點。
           </div>
 
-          <div
+          <template
             v-for="(place, idx) in currentDayPlaces"
-            :id="`trip-stop-${idx}`"
             :key="`${place.id}-${idx}`"
+          >
+          <div
+            :id="`trip-stop-${idx}`"
             class="rounded-2xl bg-white border p-4 space-y-2.5 transition-colors scroll-mt-32"
             :class="
               highlightedStopIndex === idx
@@ -604,21 +665,6 @@ onBeforeUnmount(() => {
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0 space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span
-                    v-if="delayedStops[idx]"
-                    class="font-mono-num text-[11px] font-semibold px-2 py-0.5 rounded-md border"
-                    :class="
-                      delayedStops[idx].delayAddedMin > 0
-                        ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
-                        : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
-                    "
-                  >
-                    {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
-                    {{ minutesToHhmm(delayedStops[idx].actualEndMin) }}
-                    <span v-if="delayedStops[idx].delayAddedMin > 0" class="ml-1">
-                      +{{ delayedStops[idx].delayAddedMin }} 分
-                    </span>
-                  </span>
                   <span
                     v-if="getStopMealLabel(place, idx)"
                     class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
@@ -635,15 +681,17 @@ onBeforeUnmount(() => {
                 <h3 class="text-base font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
                 </h3>
+                <!-- 每站一條時間：開始 · 停留／入境 · 離開（上方區間已併入此行，不重複顯示） -->
                 <p
                   v-if="delayedStops[idx]"
                   class="font-mono-num text-xs text-[#5D7485] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
                 >
                   <span>開始 <strong class="text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx].actualStartMin) }}</strong></span>
                   <span class="text-[#C9D6DF]">·</span>
-                  <span>停留 {{ delayedStops[idx].stayMinutes || place.stayMinutes }} 分</span>
+                  <span>{{ getStopStayLabel(idx) }}</span>
                   <span class="text-[#C9D6DF]">·</span>
                   <span>離開 <strong class="text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }}</strong></span>
+                  <span v-if="delayedStops[idx].delayAddedMin > 0" class="text-[#B85D3B] font-semibold">+{{ delayedStops[idx].delayAddedMin }} 分順延</span>
                   <span v-if="place.openHours" class="text-[#8FA4B3]">· {{ place.openHours }}</span>
                 </p>
                 <p
@@ -730,23 +778,36 @@ onBeforeUnmount(() => {
               ⚠ 前一站順延導致重疊 <strong>{{ delayedStops[idx].conflictFromPrevMin }} 分鐘</strong>，本站維持原訂時間。
             </div>
 
-            <!-- 站間移動明細（上一站幾點離開 → 移動分鐘 → 下一站幾點到） -->
+            <!-- 站間移動時間已移到卡片之間的左側時間線上（見下方），卡片內不再重複顯示 -->
+
+            <!-- 末站機場結束到回程班機起飛之間的等待空檔 -->
             <div
-              v-if="idx < currentDayPlaces.length - 1 && delayedStops[idx] && delayedStops[idx + 1]"
-              class="pt-2 border-t border-dashed border-[#E6EEF3] font-mono-num text-[11px] text-[#5D7485] leading-relaxed"
+              v-if="idx === currentDayPlaces.length - 1 && lastStopWaitingGap"
+              class="pt-2 border-t border-dashed border-[#E6EEF3] font-mono-num text-[11px] leading-relaxed"
             >
-              <span>{{ getStopDisplayName(place, idx) }}</span>
-              <strong class="mx-1 text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
-              <span class="text-[#8FA4B3]">→</span>
-              <span class="mx-1 text-[#4A6B5D] font-medium">
-                {{ state.transportMode === "car" ? "計程車 / 自駕" : "大眾運輸 / 步行" }}
-                {{ Math.max(0, delayedStops[idx + 1].actualStartMin - delayedStops[idx].actualEndMin) }} 分鐘
+              <span class="text-[#4A6B5D] font-semibold">
+                ✈ 等待登機 {{ lastStopWaitingGap.startHhmm }}–{{ lastStopWaitingGap.endHhmm }}
+                · {{ lastStopWaitingGap.gapMin }} 分
               </span>
-              <span class="text-[#8FA4B3]">→</span>
-              <strong class="ml-1 text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }}</strong>
-              <span class="ml-0.5">到{{ getStopDisplayName(currentDayPlaces[idx + 1], idx + 1) }}</span>
+              <span class="text-[#7B91A1]">（末站結束後在機場等回程班機）</span>
             </div>
           </div>
+
+          <!-- 站間移動時間寫在左側時間線上（與編輯頁同一支 estimateTravelMinutes）：出發 → 方式分鐘 → 到達 · 路程 -->
+          <div
+            v-if="idx < currentDayPlaces.length - 1 && delayedStops[idx] && delayedStops[idx + 1]"
+            class="ml-3 sm:ml-7 pl-3 border-l border-[#C9D6DF] py-1 font-mono-num text-[11px] text-[#5D7485] leading-relaxed"
+          >
+            <div class="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+              <strong class="whitespace-nowrap text-[#4A6B5D]">{{ minutesToHhmm(delayedStops[idx].actualEndMin) }} 離開</strong>
+              <span class="text-[#8FA4B3]">→</span>
+              <span class="whitespace-nowrap text-[#4A6B5D] font-semibold">{{ getSegmentBetween(idx)?.modeLabel }} {{ getSegmentBetween(idx)?.minutes }} 分鐘</span>
+              <span class="text-[#8FA4B3]">→</span>
+              <strong class="whitespace-nowrap text-[#1E3240]">{{ minutesToHhmm(delayedStops[idx + 1].actualStartMin) }} 抵達</strong>
+              <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
+            </div>
+          </div>
+          </template>
         </section>
 
         <!-- ⑤ 加入手機主畫面（PWA）輕量引導卡 -->

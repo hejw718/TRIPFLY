@@ -10,7 +10,17 @@ const props = defineProps<{
   comparePlaces?: Place[]
   title?: string
   travelMode?: 'transit' | 'car'
+  // 當日各站「實際排定的停留分鐘」（含自訂覆寫與機場入境／報到規則）：
+  // 沒傳時退回地點預設停留分鐘。沒有它，地圖清單會拿地點預設值，
+  // 跟時間軸（自訂覆寫後）的分鐘數對不上。
+  stayMinutesByIndex?: number[]
 }>()
+
+// 地圖上顯示的停留分鐘：優先用當日實際排定的，否則用地點預設值
+function getDisplayStayMinutes(place: Place, idx: number): number {
+  const actual = props.stayMinutesByIndex?.[idx]
+  return typeof actual === 'number' && actual > 0 ? actual : place.stayMinutes
+}
 
 const emit = defineEmits<{
   (e: 'select-place', place: Place, index: number): void
@@ -143,7 +153,7 @@ async function renderMarkersAndRoute() {
       `<div style="font-family:'Noto Sans TC',sans-serif;min-width:140px;">
         <div style="font-size:11px;color:#78716C;margin-bottom:2px;">#${idx + 1} · ${place.category}</div>
         <div style="font-size:13px;font-weight:700;color:#1C1917;">${place.name}</div>
-        <div style="font-size:11px;color:#57534E;margin-top:3px;">建議停留 ${place.stayMinutes} 分鐘</div>
+        <div style="font-size:11px;color:#57534E;margin-top:3px;">建議停留 ${getDisplayStayMinutes(place, idx)} 分鐘</div>
       </div>`
     )
 
@@ -313,7 +323,7 @@ onBeforeUnmount(() => {
           {{ place.name }}
         </span>
         <span class="font-mono-num text-[11px] text-[#A8A29E] shrink-0 ml-2">
-          {{ place.stayMinutes }}m
+          {{ getDisplayStayMinutes(place, idx) }}m
         </span>
       </li>
     </ol>

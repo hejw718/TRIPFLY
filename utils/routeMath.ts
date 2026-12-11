@@ -69,6 +69,23 @@ export function calculateDistanceKm(
   return Number((earthRadiusKm * c).toFixed(2))
 }
 
+// 實際道路比直線長：全站統一用「路程（直線 × 1.35 迂迴係數）」顯示距離，
+// 不再混用直線距離與路程——否則同一段路會出現兩種數字，頁首總計也會對不上各段加總。
+// 注意：即時路況 API（Kakao / Google / ODsay）與 OSRM 地圖幾何雖有真實路程，
+// 但都是非同步、按段回傳，且路況分鐘預設僅供參考不自動套用；沒有任何一處能同步
+// 提供全日所有段的真實路程，所以同步計算（時間軸／頁首總計／順路對照）仍用此估算值；
+// 單段若有即時路況回傳，planner 的 getSegmentBetween 會優先採用其實測 distanceKm。
+export const ROAD_CIRCUITRY_FACTOR = 1.35
+
+export function roadDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  return Number((calculateDistanceKm(lat1, lng1, lat2, lng2) * ROAD_CIRCUITRY_FACTOR).toFixed(2))
+}
+
 // 單段移動時間超過此值即視為不可信（通常是地點座標錯誤導致），
 // 顯示為上限估算而非假精確時間，避免把行程時間軸推到半夜。
 export const MAX_ESTIMATED_TRANSIT_MINUTES = 300
@@ -117,11 +134,14 @@ export function estimateTravelMinutes(
   }
 
   const straightKm = calculateDistanceKm(from.lat, from.lng, to.lat, to.lng)
+  // 對外一律回傳路程（直線 × 迂迴係數），不再回傳直線距離：
+  // 時間軸、順路對照、頁首總計、匯出表單共用同一個數字才對得起來。
+  const roadKm = Number((straightKm * ROAD_CIRCUITRY_FACTOR).toFixed(2))
 
   // 距離離譜（>500 公里，同一趟行程內不可能）：座標一定有問題，封頂處理。
   if (straightKm > 500) {
     return {
-      distanceKm: straightKm,
+      distanceKm: roadKm,
       minutes: MAX_ESTIMATED_TRANSIT_MINUTES,
       modeLabel: '移動時間待確認（距離異常，最多 5 小時估算）',
       isVerified: false,
@@ -150,7 +170,7 @@ export function estimateTravelMinutes(
   const known = findKnownTransitSegment(resolveKnownId(from), resolveKnownId(to))
   if (known) {
     return {
-      distanceKm: straightKm,
+      distanceKm: roadKm,
       minutes: mode === 'car' ? known.carMinutes : known.transitMinutes,
       modeLabel: mode === 'car' ? '自駕 / 計程車' : known.transitLine,
       isVerified: true,
@@ -169,12 +189,11 @@ export function estimateTravelMinutes(
     }
   }
 
-  // 實際道路迂迴係數約 1.35
-  const roadKm = straightKm * 1.35
-
+  // 實際道路迂迴已含在 roadKm（直線 × 1.35），以下分鐘估算沿用 roadKm；
+  // distanceKm 對外也一律回傳 roadKm，不再回傳直線。
   if (roadKm < 1.1) {
     return {
-      distanceKm: straightKm,
+      distanceKm: roadKm,
       minutes: Math.max(5, Math.round((roadKm / 4.2) * 60)),
       modeLabel: '步行（估算）',
       isVerified: false,
@@ -187,7 +206,7 @@ export function estimateTravelMinutes(
     const minutes = Math.max(8, Math.round((roadKm / avgCarSpeed) * 60 + 6))
     const cap = MAX_ESTIMATED_CAR_MINUTES
     return {
-      distanceKm: straightKm,
+      distanceKm: roadKm,
       minutes: Math.min(minutes, cap),
       modeLabel:
         minutes > cap ? '自駕 / 計程車（估算，最多 4 小時）' : '自駕 / 計程車（估算）',
@@ -203,7 +222,7 @@ export function estimateTravelMinutes(
   const minutes = Math.max(12, Math.round((roadKm / avgTransitSpeed) * 60 + 10))
   const cap = MAX_ESTIMATED_TRANSIT_MINUTES
   return {
-    distanceKm: straightKm,
+    distanceKm: roadKm,
     minutes: Math.min(minutes, cap),
     modeLabel:
       minutes > cap ? '大眾運輸（估算，最多 5 小時）' : '大眾運輸（估算）',
@@ -240,13 +259,19 @@ export function evaluateDayEfficiency(places: Place[]): {
   let backtrackPenalty = 0
 
   for (let i = 0; i < places.length - 1; i++) {
+    // 頁首「移動總計」與各段顯示一律用路程，否則總計（直線加總）會對不上各段（路程）
+    totalKm += roadDistanceKm(
+      places[i].lat,
+      places[i].lng,
+      places[i + 1].lat,
+      places[i + 1].lng
+    )
     const segKm = calculateDistanceKm(
       places[i].lat,
       places[i].lng,
       places[i + 1].lat,
       places[i + 1].lng
     )
-    totalKm += segKm
 
     // 進出機場屬於必要聯外交通，不計入市區長距離扣分
     const isAirportLeg =
@@ -291,11 +316,12 @@ export function evaluateDayEfficiency(places: Place[]): {
   return { totalKm: Number(totalKm.toFixed(1)), score, label: '略有回頭路，建議微調順序', tone: 'rose' }
 }
 
-// 計算路徑總直線距離（公里）
+// 單日順路推薦與原本／更順對照共用的總距離：與各段顯示一致，一律用路程
+//（直線 × 迂迴係數），避免對照面板的公里數與時間軸各段對不上。
 function sumRouteDistance(list: Place[]): number {
   let total = 0
   for (let i = 0; i < list.length - 1; i++) {
-    total += calculateDistanceKm(list[i].lat, list[i].lng, list[i + 1].lat, list[i + 1].lng)
+    total += roadDistanceKm(list[i].lat, list[i].lng, list[i + 1].lat, list[i + 1].lng)
   }
   return total
 }
@@ -820,7 +846,8 @@ export function computeDayTimeline(
         const baseSeg = estimateTravelMinutes(place, places[idx + 1], segOv?.mode ? segMode : mode)
         travelMin =
           segOv?.mode === 'walk'
-            ? Math.max(3, Math.round((Math.max(0.2, baseSeg.distanceKm * 1.3) / 4.2) * 60))
+            // baseSeg.distanceKm 已是路程（直線 × 1.35），不再另乘迂迴係數
+            ? Math.max(3, Math.round((Math.max(0.2, baseSeg.distanceKm) / 4.2) * 60))
             : baseSeg.minutes
       }
       const extraBuffer =
@@ -932,6 +959,23 @@ export function buildFlightAwareDays(
   return [firstDay, ...polishedMiddle, finalDay]
 }
 
+// 末站結束到回程班機起飛之間的等待空檔（例如機場站 19:28 結束、22:00 起飛 → 152 分）。
+// 沒有班機、或空檔 <= 0（已超過起飛時間）時回傳 null，呼叫端不顯示。
+export function computeWaitingGap(
+  lastStopEndMin: number,
+  departureTime?: string
+): { gapMin: number; startHhmm: string; endHhmm: string } | null {
+  if (!departureTime) return null
+  const departMin = parseTimeToMinutes(departureTime, 0)
+  const gapMin = departMin - lastStopEndMin
+  if (gapMin <= 0) return null
+  return {
+    gapMin,
+    startHhmm: formatMinutesToTime(lastStopEndMin),
+    endHhmm: formatMinutesToTime(departMin)
+  }
+}
+
 // 即時檢核當日行程是否符合班機時間窗（直接採用 computeDayTimeline 唯一資料源，與時間軸 100% 同步）
 export function evaluateDayFlightWindow(
   dayNumber: number,
@@ -988,17 +1032,26 @@ export function evaluateDayFlightWindow(
     const deadlineMin = depMin - 150
     const arriveMin = parseTimeToMinutes(arriveAirportStr, 0)
     const isRisky = arriveMin > deadlineMin
+    // 末站機場結束到起飛之間的等待空檔（抵達機場 ≠ 離開機場，別讓 2 個半小時憑空消失）
+    const waitGap =
+      isEndAirport && lastItem
+        ? computeWaitingGap(parseTimeToMinutes(endStr, 0), flight.departureTime)
+        : null
 
     return {
       active: true,
       roleLabel: `當日往返 · ${flight.arrivalTime} 落地 / ${flight.departureTime} 起飛`,
       timelineText: isEndAirport
-        ? `${leaveAirportText} 離開機場 → ${arriveAirportStr} 抵機場報到（${endStr} 結束）`
+        ? waitGap
+          ? `${leaveAirportText} 離開機場 → ${arriveAirportStr} 抵機場報到（${endStr} 結束）· 等待登機 ${waitGap.gapMin} 分（${waitGap.startHhmm}–${waitGap.endHhmm}）`
+          : `${leaveAirportText} 離開機場 → ${arriveAirportStr} 抵機場報到（${endStr} 結束）`
         : `${leaveAirportText} 離開機場 → ${endStr} 結束本日行程`,
       status: isRisky ? 'warn' : 'ok',
       message: isRisky
         ? `預計 ${arriveAirportStr} 抵達機場，距 ${flight.departureTime} 起飛不足 2.5 小時，建議縮短停留或刪減站點。`
-        : `落地緩衝與回程報到時間充裕（${flight.departureTime} 起飛前已保留足夠報到時間）。`
+        : waitGap
+          ? `落地緩衝與回程報到時間充裕（${flight.departureTime} 起飛前已保留足夠報到時間）；末站 ${endStr} 結束後等待登機 ${waitGap.gapMin} 分鐘（${waitGap.startHhmm}–${waitGap.endHhmm}）。`
+          : `落地緩衝與回程報到時間充裕（${flight.departureTime} 起飛前已保留足夠報到時間）。`
     }
   }
 
@@ -1033,15 +1086,25 @@ export function evaluateDayFlightWindow(
     : '09:30'
   const arriveAirportMin = parseTimeToMinutes(arriveAirportStr, 9 * 60 + 30)
   const isRisky = arriveAirportMin > airportDeadlineMin
+  // 末站機場結束到起飛之間的等待空檔（抵達機場 ≠ 離開機場）
+  const endStr = lastItem ? lastItem.departTime : arriveAirportStr
+  const waitGap =
+    isEndAirport && lastItem
+      ? computeWaitingGap(parseTimeToMinutes(endStr, 0), flight.departureTime)
+      : null
 
   return {
     active: true,
     roleLabel: `回程班機 ${flight.departureTime} 起飛`,
-    timelineText: `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${arriveAirportStr} 抵達）`,
+    timelineText: waitGap
+      ? `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${arriveAirportStr} 抵達）· 抵達後等待登機 ${waitGap.gapMin} 分（${waitGap.startHhmm}–${waitGap.endHhmm}）`
+      : `需於 ${formatMinutesToTime(airportDeadlineMin)} 前抵機場報到（目前預估 ${arriveAirportStr} 抵達）`,
     status: isRisky ? 'warn' : 'ok',
     message: isRisky
       ? `目前預估將超過建議報到時間約 ${arriveAirportMin - airportDeadlineMin} 分鐘，建議減少 1 個景點或提早出發。`
-      : '預留了充足的 2.5 小時國際線報到緩衝，可從容前往機場。'
+      : waitGap
+        ? `預留了充足的 2.5 小時國際線報到緩衝，可從容前往機場；末站 ${endStr} 結束後等待登機 ${waitGap.gapMin} 分鐘。`
+        : '預留了充足的 2.5 小時國際線報到緩衝，可從容前往機場。'
   }
 }
 
