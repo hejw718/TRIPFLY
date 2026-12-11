@@ -503,6 +503,7 @@ onMounted(async () => {
       }>(`/api/trips/${encodeURIComponent(plannerId.value)}`);
       if (res?.plan && Array.isArray(res.plan.days)) {
         skipNextCloudSync = true;
+        deduplicateSharedPlaceIds(res.plan);
         state.value = res.plan;
         cloudTripId.value = res.id;
         cloudVersion.value = res.version;
@@ -533,6 +534,7 @@ onMounted(async () => {
   if (encoded) {
     const decoded = decodePlannerSharePayload(encoded, plannerId.value);
     if (decoded) {
+      deduplicateSharedPlaceIds(decoded);
       state.value = decoded;
       plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
       return;
@@ -544,6 +546,7 @@ onMounted(async () => {
     if (saved) {
       const parsed = JSON.parse(saved) as PlannerState;
       if (parsed && Array.isArray(parsed.days)) {
+        deduplicateSharedPlaceIds(parsed);
         state.value = parsed;
       }
     }
@@ -605,6 +608,71 @@ const effectiveCurrentDayStartTime = computed<string>({
     currentDay.value.startTime = val || undefined;
   },
 });
+
+// 產生單站專屬獨立 ID 並複製一份地點資料存入 customPlaces，徹底杜絕多站共用同一物件互相覆蓋
+let stopCloneSeq = 0;
+function clonePlaceAsIndependentStop(
+  basePlace: Place,
+  targetPlan: PlannerState = state.value,
+): Place {
+  if (!Array.isArray(targetPlan.customPlaces)) {
+    targetPlan.customPlaces = [];
+  }
+  stopCloneSeq += 1;
+  const uniqueId = `stop-${basePlace.cityId}-${Date.now().toString(36)}-${stopCloneSeq.toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+  const cloned: Place = {
+    ...basePlace,
+    id: uniqueId,
+    tags: [...(basePlace.tags || [])],
+  };
+  targetPlan.customPlaces.push(cloned);
+  return cloned;
+}
+
+// 載入舊行程時自動去重：同一個地點 ID 出現第二次（含以上）就複製成獨立自訂地點，避免舊資料繼續互相覆蓋
+function deduplicateSharedPlaceIds(plan: PlannerState): boolean {
+  if (!plan || !Array.isArray(plan.days)) return false;
+  const seenIds = new Set<string>();
+  let mutated = false;
+
+  const lookupInPlan = (id: string): Place | undefined => {
+    if (plan.hotel && plan.hotel.id === id) return plan.hotel;
+    const matchedStay = plan.hotels?.find((h) => h.place.id === id);
+    if (matchedStay) return matchedStay.place;
+    return plan.customPlaces?.find((p) => p.id === id) || getPlaceById(id);
+  };
+
+  for (const day of plan.days) {
+    if (!Array.isArray(day.placeIds)) continue;
+    for (let i = 0; i < day.placeIds.length; i++) {
+      const pid = day.placeIds[i];
+      if (!pid) continue;
+      if (seenIds.has(pid)) {
+        const src = lookupInPlan(pid);
+        if (src) {
+          const cloned = clonePlaceAsIndependentStop(src, plan);
+          day.placeIds[i] = cloned.id;
+          seenIds.add(cloned.id);
+          mutated = true;
+        }
+      } else {
+        seenIds.add(pid);
+      }
+    }
+  }
+  return mutated;
+}
+
+// 計算某地點 ID 在整趟行程所有天中出現幾次
+function countPlaceIdUsages(placeId: string): number {
+  let count = 0;
+  for (const d of state.value.days) {
+    for (const id of d.placeIds) {
+      if (id === placeId) count += 1;
+    }
+  }
+  return count;
+}
 
 // 同時支援查詢內建地點庫、使用者自訂景點與本趟多間下榻飯店（自訂覆寫優先，支援原地補定位）
 function resolvePlaceById(id: string): Place | undefined {
@@ -830,13 +898,25 @@ async function relocateStopFromQuery(
       if (!state.value.customPlaces) {
         state.value.customPlaces = [];
       }
-      const existingIdx = state.value.customPlaces.findIndex((p) => p.id === place.id);
+      // 若該站是內建共用 ID，或在整趟行程出現超過 1 次，先拆成這一站專屬的獨立複本再改座標，絕不影響其他站
+      const isSharedOrBuiltin =
+        Boolean(getPlaceById(place.id)) || countPlaceIdUsages(place.id) > 1;
+      let targetId = place.id;
+      if (isSharedOrBuiltin) {
+        const isolated = clonePlaceAsIndependentStop(place);
+        currentDay.value.placeIds.splice(index, 1, isolated.id);
+        targetId = isolated.id;
+      }
+
+      const existingIdx = state.value.customPlaces.findIndex((p) => p.id === targetId);
       const updatedPlace: Place = {
         ...place,
+        id: targetId,
+        tags: [...(place.tags || [])],
         lat: res.lat,
         lng: res.lng,
         summary:
-          place.summary.includes("座標暫設") || place.summary.includes("尚未定位")
+          place.summary.includes("座標暫設") || place.summary.includes("尚未定位") || res.summary
             ? res.summary || `已對齊座標：${res.displayName || place.name}`
             : place.summary,
       };
@@ -845,7 +925,7 @@ async function relocateStopFromQuery(
       } else {
         state.value.customPlaces.push(updatedPlace);
       }
-      lastRelocatedUrlByStop.set(`${currentDay.value.dayNumber}:${index}:${place.id}`, queryValue);
+      lastRelocatedUrlByStop.set(`${currentDay.value.dayNumber}:${index}:${targetId}`, queryValue);
       // 若備註裡只是為了補定位而貼的 Google Maps 連結，定位成功後自動清掉該網址，保持卡片乾淨
       const currentNote = currentDay.value.stopNotes?.[index];
       if (currentNote && extractGoogleMapsUrlFromText(currentNote)) {
@@ -1650,15 +1730,16 @@ function insertPlaceAt(insertIdx: number, place: Place, isCustom: boolean) {
     return;
   }
 
-  if (isCustom) {
-    if (!Array.isArray(state.value.customPlaces)) {
-      state.value.customPlaces = [];
-    }
-    if (!state.value.customPlaces.some((p) => p.id === place.id)) {
-      state.value.customPlaces.push(place);
-    }
+  const cloned = clonePlaceAsIndependentStop(place);
+  const oldLen = currentDay.value.placeIds.length;
+  currentDay.value.placeIds.splice(insertIdx, 0, cloned.id);
+  const newOrderOldIndices: number[] = [];
+  for (let i = 0; i < oldLen; i++) {
+    if (i === insertIdx) newOrderOldIndices.push(-1);
+    newOrderOldIndices.push(i);
   }
-  currentDay.value.placeIds.splice(insertIdx, 0, place.id);
+  if (insertIdx >= oldLen) newOrderOldIndices.push(-1);
+  remapDayIndexMaps(currentDay.value, newOrderOldIndices);
   openInsertAtIdx.value = null;
 }
 
@@ -1724,31 +1805,24 @@ function clearStopMetadataAt(day: PlannerState["days"][number], idx: number) {
 
 function addPlaceToCurrentDay(placeId: string) {
   if (isReadonly.value || !currentDay.value) return;
+  const base = resolvePlaceById(placeId);
+  if (!base) return;
   pushUndoSnapshot();
+  const cloned = clonePlaceAsIndependentStop(base);
   const newIdx = currentDay.value.placeIds.length;
   clearStopMetadataAt(currentDay.value, newIdx);
-  currentDay.value.placeIds.push(placeId);
-  const added = resolvePlaceById(placeId);
-  if (added) {
-    showActionToast(`已加入「${added.name}」至本日行程`, true);
-  }
+  currentDay.value.placeIds.push(cloned.id);
+  showActionToast(`已加入「${cloned.name}」至本日行程`, true);
 }
 
-function handleAutocompleteSelect(place: Place, isCustom: boolean) {
+function handleAutocompleteSelect(place: Place, _isCustom: boolean) {
   if (isReadonly.value || !currentDay.value) return;
   pushUndoSnapshot();
-  if (isCustom) {
-    if (!Array.isArray(state.value.customPlaces)) {
-      state.value.customPlaces = [];
-    }
-    if (!state.value.customPlaces.some((p) => p.id === place.id)) {
-      state.value.customPlaces.push(place);
-    }
-  }
+  const cloned = clonePlaceAsIndependentStop(place);
   const newIdx = currentDay.value.placeIds.length;
   clearStopMetadataAt(currentDay.value, newIdx);
-  currentDay.value.placeIds.push(place.id);
-  geocodeFeedback.value = `已加入「${place.name}」至本日行程！`;
+  currentDay.value.placeIds.push(cloned.id);
+  geocodeFeedback.value = `已加入「${cloned.name}」至本日行程！`;
   setTimeout(() => {
     geocodeFeedback.value = "";
   }, 3000);
@@ -1888,7 +1962,11 @@ const isLastDayMissingAirport = computed(() => {
 
 function appendReturnAirport() {
   if (isReadonly.value || !cityAirportPlace.value || !currentDay.value) return;
-  currentDay.value.placeIds.push(cityAirportPlace.value.id);
+  pushUndoSnapshot();
+  const cloned = clonePlaceAsIndependentStop(cityAirportPlace.value);
+  const newIdx = currentDay.value.placeIds.length;
+  clearStopMetadataAt(currentDay.value, newIdx);
+  currentDay.value.placeIds.push(cloned.id);
 }
 
 // 刪除、上移／下移或拖曳站點時，同步重映所有以站點索引為鍵的附屬欄位，避免自訂名稱／備註／停留時間錯位
@@ -2035,10 +2113,15 @@ function duplicateCurrentDay() {
   pushUndoSnapshot();
   const src = currentDay.value;
   const nextNum = state.value.days.length + 1;
+  // 複製整天時每站皆建立獨立複本，避免日後修改其中一天影響另一天
+  const clonedIds = src.placeIds.map((pid) => {
+    const base = resolvePlaceById(pid);
+    return base ? clonePlaceAsIndependentStop(base).id : pid;
+  });
   state.value.days.push({
     dayNumber: nextNum,
     title: `第 ${nextNum} 天（複製自 D${src.dayNumber}）`,
-    placeIds: [...src.placeIds],
+    placeIds: clonedIds,
     stayOverrides: src.stayOverrides ? { ...src.stayOverrides } : undefined,
     passIds: src.passIds ? [...src.passIds] : undefined,
     segmentPasses: src.segmentPasses ? { ...src.segmentPasses } : undefined,
