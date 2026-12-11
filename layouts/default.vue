@@ -239,11 +239,11 @@ onBeforeUnmount(() => {
       </div>
     </footer>
 
-    <!-- 回到頂部懸浮按鈕（長頁面捲動超過 420px 自動浮現） -->
+    <!-- 回到頂部懸浮按鈕（手機移至左下角避開站點卡片右側按鈕，桌機維持右下角） -->
     <button
       v-show="showBackToTop"
       type="button"
-      class="btn btn-brand btn-pill btn-square fixed bottom-16 right-5 md:bottom-8 md:right-8 z-30 print:hidden"
+      class="btn btn-brand btn-pill btn-square fixed bottom-6 left-4 md:bottom-8 md:left-auto md:right-8 z-30 min-w-[44px] min-h-[44px] print:hidden"
       aria-label="回到頁面頂部"
       title="回到頂部"
       @click="scrollToTop"

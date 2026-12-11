@@ -3892,7 +3892,7 @@ function handleSelectHandDrawnStop(index: number) {
             v-for="(day, idx) in state.days"
             :key="`day-tab-${day.dayNumber}`"
             type="button"
-            class="shrink-0 whitespace-nowrap font-mono-num px-3.5 py-1.5 text-xs border transition-colors"
+            class="shrink-0 whitespace-nowrap font-mono-num px-3.5 min-h-[44px] sm:min-h-0 py-1.5 text-xs border transition-colors"
             :class="
               activeDayIndex === idx
                 ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
@@ -3914,7 +3914,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly"
             type="button"
-            class="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
+            class="shrink-0 whitespace-nowrap px-3 min-h-[44px] sm:min-h-0 py-1.5 text-xs border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
             @click="addDay"
           >
             + 新增一天
@@ -3923,7 +3923,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly && currentDayPlaces.length > 0"
             type="button"
-            class="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
+            class="shrink-0 whitespace-nowrap px-3 min-h-[44px] sm:min-h-0 py-1.5 text-xs border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
             @click="duplicateCurrentDay"
           >
             複製今天
@@ -3932,10 +3932,10 @@ function handleSelectHandDrawnStop(index: number) {
 
         <label
           v-if="currentDay"
-          class="shrink-0 self-start sm:self-auto flex items-center gap-1.5 bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 font-mono-num text-[11px] text-[#5D7485]"
+          class="shrink-0 self-start sm:self-auto flex items-center gap-2 bg-[#F4F7F9] border border-[#D7E1E8] px-3 min-h-[44px] sm:min-h-0 py-1 font-mono-num text-[11px] text-[#5D7485]"
           title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
         >
-          <span>D{{ currentDay.dayNumber }} 開跑</span>
+          <span class="whitespace-nowrap shrink-0">D{{ currentDay.dayNumber }} 開跑</span>
           <input
             v-model="effectiveCurrentDayStartTime"
             :disabled="isReadonly"
@@ -4080,11 +4080,11 @@ function handleSelectHandDrawnStop(index: number) {
           @remove-stop="removePlaceAt"
         />
 
-        <!-- 順路指標摘要列 -->
+        <!-- 順路指標摘要列（手機改為上 1 欄順路評分＋下 2 欄移動與停留，不再擠成三窄欄） -->
         <div
-          class="paper-panel px-3.5 sm:px-5 py-3.5 sm:py-4 grid grid-cols-3 divide-x divide-[#D7E1E8] text-xs"
+          class="paper-panel px-4 sm:px-5 py-3.5 sm:py-4 grid grid-cols-2 sm:grid-cols-3 gap-y-3 sm:gap-y-0 sm:divide-x divide-[#D7E1E8] text-xs"
         >
-          <div class="pr-2.5 sm:pr-4 min-w-0">
+          <div class="col-span-2 sm:col-span-1 pb-2.5 sm:pb-0 border-b sm:border-b-0 border-[#E6EEF3] sm:pr-4 min-w-0">
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
@@ -4117,7 +4117,7 @@ function handleSelectHandDrawnStop(index: number) {
               }}</span>
             </p>
           </div>
-          <div class="px-2.5 sm:px-4 min-w-0">
+          <div class="pr-3 sm:px-4 min-w-0">
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
@@ -4139,7 +4139,7 @@ function handleSelectHandDrawnStop(index: number) {
               </span>
             </p>
           </div>
-          <div class="pl-2.5 sm:pl-4 min-w-0">
+          <div class="pl-3 border-l sm:border-l-0 border-[#E6EEF3] sm:pl-4 min-w-0">
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
@@ -4165,10 +4165,10 @@ function handleSelectHandDrawnStop(index: number) {
           v-if="ownedTicketsSummary.length > 0"
           class="paper-panel border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6] px-4 py-3.5 space-y-2.5"
         >
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span
-                class="font-mono-num text-[10px] uppercase tracking-[0.14em] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
+                class="shrink-0 font-mono-num text-[10px] uppercase tracking-[0.14em] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
               >
                 MY TICKETS · {{ ownedTicketsSummary.length }}
               </span>
@@ -4176,7 +4176,7 @@ function handleSelectHandDrawnStop(index: number) {
                 隨身票券夾（已購票／已預約）
               </span>
             </div>
-            <span class="text-[11px] text-[#7B91A1]">
+            <span class="text-[11px] text-[#5D7485] whitespace-nowrap">
               點擊即可直達票券頁
             </span>
           </div>
@@ -4185,7 +4185,7 @@ function handleSelectHandDrawnStop(index: number) {
             <div
               v-for="item in ownedTicketsSummary"
               :key="item.key"
-              class="inline-flex items-center gap-2 bg-white border border-[#4A6B5D]/30 px-2.5 py-1.5 text-xs"
+              class="inline-flex flex-wrap items-center gap-2 max-w-full bg-white border border-[#4A6B5D]/30 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs"
             >
               <span
                 v-if="item.dayNumber"
@@ -4809,8 +4809,8 @@ function handleSelectHandDrawnStop(index: number) {
                   </div>
                 </div>
 
-                <!-- 右側操作鈕（手機改為卡片底部右對齊並加大觸控熱區，不擠壓站名） -->
-                <div class="shrink-0 flex items-center justify-end gap-1.5 pt-2 sm:pt-0 border-t border-[#F0F4F7] sm:border-t-0 w-full sm:w-auto">
+                <!-- 右側操作鈕（手機改為卡片底部右對齊並符合 >=44px 觸控目標，不擠壓站名） -->
+                <div class="shrink-0 flex flex-wrap items-center justify-end gap-1.5 pt-2 sm:pt-0 border-t border-[#F0F4F7] sm:border-t-0 w-full sm:w-auto">
                   <button
                     v-if="!isReadonly && delayedStops[idx]"
                     type="button"
@@ -4821,7 +4821,7 @@ function handleSelectHandDrawnStop(index: number) {
                     "
                     :aria-label="delayedStops[idx].isLocked ? '解除鎖定此站' : '鎖定此站'"
                     :aria-pressed="delayedStops[idx].isLocked"
-                    class="rounded-full border w-8 h-8 sm:w-6 sm:h-6 inline-flex items-center justify-center transition-colors"
+                    class="rounded-full border w-11 h-11 sm:w-6 sm:h-6 inline-flex items-center justify-center transition-colors"
                     :class="
                       delayedStops[idx].isLocked
                         ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
@@ -4871,18 +4871,18 @@ function handleSelectHandDrawnStop(index: number) {
                       :disabled="idx === 0"
                       title="上移一站"
                       aria-label="上移一站"
-                      class="px-2.5 py-1.5 sm:px-1.5 sm:py-1 text-xs sm:text-[11px] leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors"
+                      class="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 sm:px-1.5 sm:py-1 text-sm sm:text-[11px] leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors inline-flex items-center justify-center"
                       @click.stop="movePlace(idx, -1)"
                     >
                       ↑
                     </button>
-                    <span class="w-px h-3.5 sm:h-3 bg-[#E6EEF3]" aria-hidden="true" />
+                    <span class="w-px h-5 sm:h-3 bg-[#E6EEF3]" aria-hidden="true" />
                     <button
                       type="button"
                       :disabled="idx === currentDayPlaces.length - 1"
                       title="下移一站"
                       aria-label="下移一站"
-                      class="px-2.5 py-1.5 sm:px-1.5 sm:py-1 text-xs sm:text-[11px] leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors"
+                      class="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 sm:px-1.5 sm:py-1 text-sm sm:text-[11px] leading-none text-[#5D7485] hover:bg-[#F4F7F9] hover:text-[#1E3240] disabled:opacity-25 transition-colors inline-flex items-center justify-center"
                       @click.stop="movePlace(idx, 1)"
                     >
                       ↓
@@ -4891,7 +4891,7 @@ function handleSelectHandDrawnStop(index: number) {
                   <button
                     v-if="!isReadonly && isStopUnlocated(idx)"
                     type="button"
-                    class="rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+                    class="rounded-full border min-h-[44px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium transition-colors"
                     :class="
                       relocatePanelIdx === idx
                         ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
@@ -4903,7 +4903,7 @@ function handleSelectHandDrawnStop(index: number) {
                   </button>
                   <button
                     type="button"
-                    class="rounded-full border px-3 py-1.5 sm:px-2.5 sm:py-1 text-xs sm:text-[11px] font-medium transition-colors"
+                    class="rounded-full border min-h-[44px] sm:min-h-0 px-3.5 sm:px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium transition-colors"
                     :class="
                       expandedStopIdx === idx
                         ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
@@ -4919,7 +4919,7 @@ function handleSelectHandDrawnStop(index: number) {
                     type="button"
                     title="移除此站（可復原）"
                     aria-label="移除此站"
-                    class="rounded-full border border-[#D7E1E8] bg-white w-8 h-8 sm:w-6 sm:h-6 inline-flex items-center justify-center text-sm sm:text-xs leading-none text-[#8FA4B3] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors"
+                    class="rounded-full border border-[#D7E1E8] bg-white w-11 h-11 sm:w-6 sm:h-6 inline-flex items-center justify-center text-base sm:text-xs leading-none text-[#8FA4B3] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors"
                     @mousedown.stop
                     @click.stop="removePlaceAt(idx)"
                   >
@@ -5018,15 +5018,15 @@ function handleSelectHandDrawnStop(index: number) {
                 </a>
               </div>
 
-              <!-- 操作行（手機獨立成清爽第二行，不再跟路線文字擠成一團） -->
+              <!-- 操作行（保留左側安全內距防止首字裁切，手機按鈕拉足 >=44px 觸控高度） -->
               <div
                 v-if="!isReadonly || getSegmentPass(idx)"
-                class="flex flex-wrap items-center gap-2 text-[#5D7485]"
+                class="flex flex-wrap items-center gap-2 pl-0.5 text-[#5D7485]"
               >
                 <button
                   v-if="!isReadonly"
                   type="button"
-                  class="text-[10.5px] underline underline-offset-4 transition-colors"
+                  class="inline-flex items-center min-h-[44px] sm:min-h-0 px-2 sm:px-0.5 text-xs sm:text-[10.5px] underline underline-offset-4 transition-colors"
                   :class="
                     editingSegmentIdx === idx || getSegmentBetween(idx)?.hasOverride
                       ? 'text-[#4A6B5D] font-medium'
@@ -5040,7 +5040,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <!-- 已標記於此路段的套票徽章 -->
                 <span
                   v-if="getSegmentPass(idx)"
-                  class="inline-flex items-center gap-1.5 bg-[#E3ECE6] border border-[#4A6B5D]/40 px-2 py-0.5 text-[#4A6B5D] font-medium"
+                  class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 bg-[#E3ECE6] border border-[#4A6B5D]/40 px-2.5 sm:px-2 py-1 sm:py-0.5 text-[#4A6B5D] font-medium"
                 >
                   <span>套票：{{ getSegmentPass(idx)?.name.split("（")[0] }}</span>
                   <a
@@ -5054,7 +5054,7 @@ function handleSelectHandDrawnStop(index: number) {
                   <button
                     v-if="!isReadonly"
                     type="button"
-                    class="text-[#7B91A1] hover:text-[#B84A27] pl-0.5"
+                    class="text-[#7B91A1] hover:text-[#B84A27] px-1"
                     aria-label="移除此段套票標記"
                     @click="setSegmentPass(idx, null)"
                   >
@@ -5066,7 +5066,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <button
                   v-else-if="!isReadonly && cityRecommendedPasses.length > 0"
                   type="button"
-                  class="border border-dashed border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#7B91A1] px-2 py-0.5 text-[10px] transition-colors"
+                  class="inline-flex items-center min-h-[44px] sm:min-h-0 border border-dashed border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#7B91A1] px-2.5 sm:px-2 py-1 sm:py-0.5 text-xs sm:text-[10px] transition-colors"
                   @click="
                     openSegmentPickerIdx =
                       openSegmentPickerIdx === idx ? null : idx
@@ -5079,7 +5079,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <button
                   v-if="!isReadonly"
                   type="button"
-                  class="inline-flex items-center gap-1 border px-2 py-0.5 text-[10px] font-medium transition-colors"
+                  class="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 border px-2.5 sm:px-2 py-1 sm:py-0.5 text-xs sm:text-[10px] font-medium transition-colors"
                   :class="
                     openInsertAtIdx === idx + 1
                       ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
@@ -5154,7 +5154,7 @@ function handleSelectHandDrawnStop(index: number) {
                     v-for="preset in [15, 30, 60]"
                     :key="`buf-${idx}-${preset}`"
                     type="button"
-                    class="rounded border border-[#D7E1E8] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] px-1.5 py-0.5 text-[10px]"
+                    class="rounded border border-[#D7E1E8] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 text-xs sm:text-[10px] inline-flex items-center justify-center"
                     @click="updateSegmentOverride(idx, { bufferMinutes: (getSegmentOverride(idx).bufferMinutes || 0) + preset })"
                   >
                     +{{ preset }}

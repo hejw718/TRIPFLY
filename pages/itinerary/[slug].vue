@@ -411,7 +411,7 @@ const otherItineraries = computed(() =>
       <div class="rounded-xl bg-white border border-[#D7E1E8] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5D7485]">
         <p>
           <span class="badge badge-success badge-pill badge-sm mr-2">行程攻略</span>
-          這是旅人實際走過的參考路線，可直接照著走；想微調順序或換上自己的班機，點右側複製到「我的行程」修改。
+          這是旅人實際走過的參考路線，可直接照著走；想微調順序或換上自己的班機，點「複製到我的行程」即可自由修改。
         </p>
         <button
           type="button"
