@@ -57,12 +57,12 @@ onBeforeUnmount(() => {
       class="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-[#4A6B5D]/45 bg-[#E3ECE6]/70 px-2.5 py-1 font-semibold whitespace-nowrap text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6] sm:min-h-[32px]"
       aria-haspopup="listbox"
       :aria-expanded="open"
-      :aria-label="`更改此段交通方式，目前是${props.label}`"
+      :aria-label="`更改交通方式，目前是${props.label}`"
       title="點一下改交通方式"
       @click.stop="open = !open"
     >
       <span>{{ props.label }}</span>
-      <span aria-hidden="true" class="text-[10px] text-[#4A6B5D]">▾ 改</span>
+      <span aria-hidden="true" class="text-[10px] text-[#4A6B5D]">▾</span>
     </button>
 
     <span
