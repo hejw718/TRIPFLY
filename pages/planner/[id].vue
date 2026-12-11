@@ -5113,7 +5113,7 @@ function handleSelectHandDrawnStop(index: number) {
                   </div>
                 </div>
 
-                <!-- 右側操作鈕（手機改為卡片底部右對齊並符合 >=44px 觸控目標，不擠壓站名） -->
+                <!-- 右側操作鈕（五顆都留但變小變淡：36px、淡邊框、淡字色，hover 才恢復對比；手機改為卡片底部右對齊，不擠壓站名） -->
                 <div class="shrink-0 flex flex-wrap items-center justify-end gap-1.5 pt-2 sm:pt-0 border-t border-[#F0F4F7] sm:border-t-0 w-full sm:w-auto">
                   <button
                     v-if="!isReadonly && delayedStops[idx]"
@@ -5125,11 +5125,11 @@ function handleSelectHandDrawnStop(index: number) {
                     "
                     :aria-label="delayedStops[idx].isLocked ? '解除鎖定此站' : '鎖定此站'"
                     :aria-pressed="delayedStops[idx].isLocked"
-                    class="rounded-full border transition-colors btn-h-md btn-icon-md"
+                    class="rounded-full border transition-colors btn-h-sm btn-icon-sm"
                     :class="
                       delayedStops[idx].isLocked
                         ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
-                        : 'border-[#D7E1E8] bg-white text-[#8FA4B3] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
+                        : 'border-[#E6EEF3] bg-transparent text-[#A9BCC8] hover:border-[#4A6B5D] hover:text-[#4A6B5D] hover:bg-white'
                     "
                     @mousedown.stop
                     @click.stop="toggleStopLock(idx)"
@@ -5172,7 +5172,7 @@ function handleSelectHandDrawnStop(index: number) {
                       :disabled="idx === 0"
                       title="上移一站"
                       aria-label="上移一站"
-                      class="rounded-full border border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] disabled:opacity-25 transition-colors btn-h-md btn-icon-md"
+                      class="rounded-full border border-[#E6EEF3] bg-transparent text-[#8FA4B3] hover:border-[#1E3240] hover:text-[#1E3240] hover:bg-white disabled:opacity-25 transition-colors btn-h-sm btn-icon-sm"
                       @mousedown.stop
                       @click.stop="movePlace(idx, -1)"
                     >
@@ -5183,7 +5183,7 @@ function handleSelectHandDrawnStop(index: number) {
                       :disabled="idx === currentDayPlaces.length - 1"
                       title="下移一站"
                       aria-label="下移一站"
-                      class="rounded-full border border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] disabled:opacity-25 transition-colors btn-h-md btn-icon-md"
+                      class="rounded-full border border-[#E6EEF3] bg-transparent text-[#8FA4B3] hover:border-[#1E3240] hover:text-[#1E3240] hover:bg-white disabled:opacity-25 transition-colors btn-h-sm btn-icon-sm"
                       @mousedown.stop
                       @click.stop="movePlace(idx, 1)"
                     >
@@ -5193,11 +5193,11 @@ function handleSelectHandDrawnStop(index: number) {
                   <button
                     v-if="!isReadonly && isStopUnlocated(idx)"
                     type="button"
-                    class="rounded-full border px-3 sm:px-2.5 font-medium transition-colors btn-h-md"
+                    class="rounded-full border px-3 font-medium transition-colors btn-h-sm"
                     :class="
                       relocatePanelIdx === idx
                         ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
-                        : 'border-[#4A6B5D]/50 bg-white text-[#4A6B5D] hover:border-[#4A6B5D] hover:bg-[#E3ECE6]/60'
+                        : 'border-[#4A6B5D]/30 bg-transparent text-[#4A6B5D]/80 hover:border-[#4A6B5D] hover:text-[#4A6B5D] hover:bg-[#E3ECE6]/60'
                     "
                     @click="openRelocatePanel(idx)"
                   >
@@ -5205,11 +5205,11 @@ function handleSelectHandDrawnStop(index: number) {
                   </button>
                   <button
                     type="button"
-                    class="rounded-full border px-3.5 sm:px-2.5 font-medium transition-colors btn-h-md"
+                    class="rounded-full border px-3 font-medium transition-colors btn-h-sm"
                     :class="
                       expandedStopIdx === idx
                         ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
-                        : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240]'
+                        : 'border-[#E6EEF3] bg-transparent text-[#8FA4B3] hover:border-[#1E3240] hover:text-[#1E3240] hover:bg-white'
                     "
                     :aria-expanded="expandedStopIdx === idx"
                     @click="toggleStopExpand(idx)"
@@ -5221,7 +5221,7 @@ function handleSelectHandDrawnStop(index: number) {
                     type="button"
                     title="移除此站（可復原）"
                     aria-label="移除此站"
-                    class="rounded-full border border-[#D7E1E8] bg-white text-[#8FA4B3] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors btn-h-md btn-icon-md"
+                    class="rounded-full border border-[#E6EEF3] bg-transparent text-[#A9BCC8] hover:border-[#B84A27] hover:text-[#B84A27] hover:bg-[#FDF6F3] transition-colors btn-h-sm btn-icon-sm"
                     @mousedown.stop
                     @click.stop="removePlaceAt(idx)"
                   >
