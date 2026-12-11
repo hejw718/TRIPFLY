@@ -39,6 +39,7 @@ import {
   formatTripDayDate,
   inferStopMealLabel,
   isAirportPlace,
+  isTransitPlaceholderPlace,
   suggestOptimizedDayOrder,
 } from "~/utils/routeMath";
 import type {
@@ -47,6 +48,7 @@ import type {
   Place,
   PlaceTicketInfo,
   PlannerState,
+  SegmentOverride,
   StopMealTag,
 } from "~/types/travel";
 
@@ -734,17 +736,102 @@ function getOpenHoursConflict(place: Place, idx: number): string | null {
   return null;
 }
 
-// 即時推算當日每一站的預估抵達與離開時間（納入自訂出發時間與停留分鐘，精準到 1 分鐘）
-const currentDayTimeline = computed(() =>
-  computeDayTimeline(
-    currentDayPlaces.value,
+interface LiveTransitStep {
+  type: "subway" | "bus" | "rail" | "walk";
+  lineName: string;
+  fromStop?: string;
+  toStop?: string;
+  stopCount?: number;
+  exitNo?: string;
+  headsign?: string;
+  minutes?: number;
+}
+
+interface LiveTransitResult {
+  minutes: number;
+  distanceKm: number;
+  summaryLabel: string;
+  steps: LiveTransitStep[];
+  provider: "google_routes" | "odsay" | "kakao_navi";
+  taxiFareKrw?: number;
+  tollFareKrw?: number;
+  cached?: boolean;
+}
+
+const liveTransitMap = ref<Record<string, LiveTransitResult>>({});
+
+function buildLiveSegmentKey(from: Place, to: Place, mode: "transit" | "car"): string {
+  return `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
+}
+
+// 即時推算當日每一站的預估抵達與離開時間（納入自訂出發時間、各站指定開始時間、停留分鐘與站間獨立交通／空檔覆寫）
+const currentDayTimeline = computed(() => {
+  const liveMins: Record<number, number> = {};
+  const list = currentDayPlaces.value;
+  for (let i = 0; i < list.length - 1; i++) {
+    const key = buildLiveSegmentKey(list[i], list[i + 1], state.value.transportMode);
+    const live = liveTransitMap.value[key];
+    if (live && typeof live.minutes === "number") {
+      liveMins[i] = live.minutes;
+    }
+  }
+  return computeDayTimeline(
+    list,
     currentDay.value?.dayNumber || 1,
     state.value.transportMode,
     state.value.flight,
     currentDay.value?.stayOverrides,
     currentDay.value?.startTime,
-  ),
-);
+    currentDay.value?.stopStartOverrides,
+    currentDay.value?.segmentOverrides,
+    liveMins,
+  );
+});
+
+function setStopStartOverride(index: number, rawTime: string) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.stopStartOverrides) {
+    currentDay.value.stopStartOverrides = {};
+  }
+  const trimmed = rawTime.trim();
+  if (!trimmed) {
+    delete currentDay.value.stopStartOverrides[index];
+  } else {
+    currentDay.value.stopStartOverrides[index] = trimmed;
+  }
+}
+
+// 單段站間交通方式／移動時間／空檔緩衝微調面板狀態
+const editingSegmentIdx = ref<number | null>(null);
+
+function getSegmentOverride(index: number): SegmentOverride {
+  return currentDay.value?.segmentOverrides?.[index] || {};
+}
+
+function updateSegmentOverride(index: number, patch: Partial<SegmentOverride>) {
+  if (isReadonly.value || !currentDay.value) return;
+  if (!currentDay.value.segmentOverrides) {
+    currentDay.value.segmentOverrides = {};
+  }
+  const next: SegmentOverride = {
+    ...(currentDay.value.segmentOverrides[index] || {}),
+    ...patch,
+  };
+  if (next.minutes !== undefined && (Number.isNaN(next.minutes) || next.minutes < 0)) {
+    delete next.minutes;
+  }
+  if (next.bufferMinutes !== undefined && (Number.isNaN(next.bufferMinutes) || next.bufferMinutes <= 0)) {
+    delete next.bufferMinutes;
+  }
+  if (!next.mode) delete next.mode;
+  if (!next.bufferLabel?.trim()) delete next.bufferLabel;
+
+  if (Object.keys(next).length === 0) {
+    delete currentDay.value.segmentOverrides[index];
+  } else {
+    currentDay.value.segmentOverrides[index] = next;
+  }
+}
 
 function getStopStayMinutes(index: number): number {
   const override = currentDay.value?.stayOverrides?.[index];
@@ -1086,9 +1173,9 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
     });
   }
 
-  // 4. 單日景點塞太滿（扣掉機場／飯店超過 7 站，或總停留超過 12 小時）
+  // 4. 單日景點塞太滿（扣掉機場／飯店／純交通假站超過 7 站，或總停留超過 12 小時）
   const sightCount = places.filter(
-    (p) => !isAirportPlace(p) && !isHotelNode(p),
+    (p) => !isAirportPlace(p) && !isHotelNode(p) && !isTransitPlaceholderPlace(p),
   ).length;
   if (sightCount >= 8 || Number(dayTimeSummary.value.stayHours) >= 12) {
     alerts.push({
@@ -1096,6 +1183,19 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
       level: "warn",
       title: `本日行程塞太滿（${sightCount} 站・停留 ${dayTimeSummary.value.stayHours} 小時）`,
       detail: "單日超過 7 個行程或總停留超過 12 小時，實走時排隊與找路很容易一路延誤，建議拆成兩天。",
+    });
+  }
+
+  // 4b. 偵測舊資料裡把「交通移動」誤建成景點站點（例如「西面前往南浦」）
+  const transitFakeIdx = places.findIndex((p) => isTransitPlaceholderPlace(p));
+  if (transitFakeIdx >= 0) {
+    const fakeName = getStopDisplayName(places[transitFakeIdx], transitFakeIdx);
+    alerts.push({
+      id: "transit-as-stop",
+      level: "warn",
+      title: `「${fakeName}」屬於交通移動，不需當成景點站點`,
+      detail: "建議直接按右邊 × 移除此站，改用站間「調整交通／插空檔」或在下一站設定「指定開始時間」，才不會誤算進停留時數。",
+      stopIdx: transitFakeIdx,
     });
   }
 
@@ -1303,17 +1403,14 @@ function getNaverSegmentUrl(index: number) {
 }
 
 const dayTimeSummary = computed(() => {
+  // 停留總時數僅計算真實站點，排除舊資料中的純交通移動假站
   const stayMinutes = currentDayPlaces.value.reduce(
-    (sum, _p, idx) => sum + getStopStayMinutes(idx),
+    (sum, p, idx) => sum + (isTransitPlaceholderPlace(p) ? 0 : getStopStayMinutes(idx)),
     0,
   );
   let travelMinutes = 0;
   for (let i = 0; i < currentDayPlaces.value.length - 1; i++) {
-    travelMinutes += estimateTravelMinutes(
-      currentDayPlaces.value[i],
-      currentDayPlaces.value[i + 1],
-      state.value.transportMode,
-    ).minutes;
+    travelMinutes += getSegmentBetween(i)?.minutes || 0;
   }
   return {
     stayHours: (stayMinutes / 60).toFixed(1),
@@ -1795,6 +1892,9 @@ function clearStopMetadataAt(day: PlannerState["days"][number], idx: number) {
   if (day.stayOverrides && idx in day.stayOverrides) {
     delete day.stayOverrides[idx];
   }
+  if (day.stopStartOverrides && idx in day.stopStartOverrides) {
+    delete day.stopStartOverrides[idx];
+  }
   if (day.stopMealOverrides && idx in day.stopMealOverrides) {
     delete day.stopMealOverrides[idx];
   }
@@ -1987,6 +2087,7 @@ function remapDayIndexMaps(
   day.stopNameOverrides = remap(day.stopNameOverrides);
   day.stopNotes = remap(day.stopNotes);
   day.stayOverrides = remap(day.stayOverrides);
+  day.stopStartOverrides = remap(day.stopStartOverrides);
   day.stopMealOverrides = remap(day.stopMealOverrides);
   day.tickets = remap(day.tickets);
 }
@@ -2313,35 +2414,8 @@ function getPlannerPassUrl(pass: ItineraryPassItem) {
   );
 }
 
-interface LiveTransitStep {
-  type: "subway" | "bus" | "rail" | "walk";
-  lineName: string;
-  fromStop?: string;
-  toStop?: string;
-  stopCount?: number;
-  exitNo?: string;
-  headsign?: string;
-  minutes?: number;
-}
-
-interface LiveTransitResult {
-  minutes: number;
-  distanceKm: number;
-  summaryLabel: string;
-  steps: LiveTransitStep[];
-  provider: "google_routes" | "odsay" | "kakao_navi";
-  taxiFareKrw?: number;
-  tollFareKrw?: number;
-  cached?: boolean;
-}
-
-const liveTransitMap = ref<Record<string, LiveTransitResult>>({});
 const transitApiConfigured = ref(true);
 let transitFetchTimer: ReturnType<typeof setTimeout> | null = null;
-
-function buildLiveSegmentKey(from: Place, to: Place, mode: "transit" | "car"): string {
-  return `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
-}
 
 async function fetchLiveTransitForCurrentDay() {
   if (!import.meta.client || !transitApiConfigured.value) return;
@@ -2418,25 +2492,49 @@ function getSegmentBetween(index: number) {
   if (index >= currentDayPlaces.value.length - 1) return null;
   const from = currentDayPlaces.value[index];
   const to = currentDayPlaces.value[index + 1];
-  const base = estimateTravelMinutes(from, to, state.value.transportMode);
-  const segKey = buildLiveSegmentKey(from, to, state.value.transportMode);
-  const live = liveTransitMap.value[segKey];
-  if (live) {
-    return {
-      ...base,
-      distanceKm: live.distanceKm > 0 ? live.distanceKm : base.distanceKm,
-      minutes: live.minutes,
-      modeLabel: live.summaryLabel,
-      isVerified: true,
-      isCapped: false,
-      liveSteps: live.steps,
-      liveProvider: live.provider,
-    };
+  const segOv = currentDay.value?.segmentOverrides?.[index];
+  const effectiveMode: "transit" | "car" =
+    segOv?.mode === "car"
+      ? "car"
+      : segOv?.mode === "transit"
+        ? "transit"
+        : state.value.transportMode;
+
+  const base = estimateTravelMinutes(from, to, effectiveMode);
+  const segKey = buildLiveSegmentKey(from, to, effectiveMode);
+  const live = segOv?.mode === "walk" ? undefined : liveTransitMap.value[segKey];
+
+  let modeLabel = live ? live.summaryLabel : base.modeLabel;
+  let minutes = live ? live.minutes : base.minutes;
+  const distanceKm = live && live.distanceKm > 0 ? live.distanceKm : base.distanceKm;
+
+  if (segOv?.mode === "walk") {
+    modeLabel = "步行";
+    minutes = Math.max(3, Math.round((Math.max(0.2, distanceKm * 1.3) / 4.2) * 60));
+  } else if (segOv?.mode === "car" && !live) {
+    modeLabel = "計程車 / 自駕";
+  } else if (segOv?.mode === "transit" && !live) {
+    modeLabel = base.isVerified ? base.modeLabel : "地鐵 / 大眾運輸";
   }
+
+  if (typeof segOv?.minutes === "number" && segOv.minutes >= 0) {
+    minutes = segOv.minutes;
+  }
+
+  const gapMinutes = currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0;
+
   return {
     ...base,
-    liveSteps: [] as LiveTransitStep[],
-    liveProvider: undefined as LiveTransitResult["provider"] | undefined,
+    distanceKm,
+    minutes,
+    modeLabel,
+    isVerified: Boolean(live) || typeof segOv?.minutes === "number" || base.isVerified,
+    isCapped: false,
+    liveSteps: live?.steps || ([] as LiveTransitStep[]),
+    liveProvider: live?.provider as LiveTransitResult["provider"] | undefined,
+    gapMinutes,
+    bufferLabel: segOv?.bufferLabel,
+    hasOverride: Boolean(segOv && Object.keys(segOv).length > 0),
   };
 }
 
@@ -4427,9 +4525,33 @@ function handleSelectHandDrawnStop(index: number) {
                         </div>
                       </div>
 
-                      <!-- 第 2 排：停留時間 ＋ 餐別選單 ＋ 票券設定（單行收斂、統一高度） -->
+                      <!-- 第 2 排：指定開始時間 ＋ 停留時間 ＋ 餐別選單 ＋ 票券設定（單行收斂、統一高度） -->
                       <div class="flex flex-wrap items-center justify-between gap-2.5 text-[11px] text-[#5D7485]">
                         <div class="flex flex-wrap items-center gap-3">
+                          <!-- 指定此站開始時間（例如預約 13:30，自動於前段留空檔，不用靠假交通站硬湊） -->
+                          <div v-if="!isReadonly" class="flex items-center gap-1.5">
+                            <span class="text-[#7B91A1]">開始</span>
+                            <div class="inline-flex items-center rounded-lg border border-[#D7E1E8] bg-white overflow-hidden font-mono-num">
+                              <input
+                                :value="currentDay?.stopStartOverrides?.[idx] || ''"
+                                type="time"
+                                aria-label="指定此站開始時間"
+                                title="指定此站開始時間（留空則自動接續上一站）"
+                                class="px-1.5 py-0.5 text-[11px] text-[#1E3240] bg-white focus:outline-none"
+                                @change="setStopStartOverride(idx, ($event.target as HTMLInputElement).value)"
+                              />
+                              <button
+                                v-if="currentDay?.stopStartOverrides?.[idx]"
+                                type="button"
+                                title="清除指定開始時間，改回自動接續"
+                                class="px-1.5 py-0.5 text-[#8FA4B3] hover:text-[#B84A27] border-l border-[#E6EEF3]"
+                                @click="setStopStartOverride(idx, '')"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          </div>
+
                           <!-- 停留分鐘 -->
                           <div v-if="!isReadonly" class="flex items-center gap-1.5">
                             <span class="text-[#7B91A1]">停留</span>
@@ -4759,10 +4881,16 @@ function handleSelectHandDrawnStop(index: number) {
             >
               <div class="flex flex-wrap items-center gap-2 text-[#5D7485]">
                 <span class="font-mono-num text-[#4A6B5D] font-semibold">
-                  {{ getSegmentBetween(idx)?.modeLabel }} ~{{
+                  {{ getSegmentBetween(idx)?.modeLabel }} · 移動約 {{
                     getSegmentBetween(idx)?.minutes
                   }}
-                  min
+                  分鐘
+                </span>
+                <span
+                  v-if="(getSegmentBetween(idx)?.gapMinutes || 0) > 0"
+                  class="rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 font-mono-num text-[10.5px] text-[#5D7485]"
+                >
+                  {{ getSegmentBetween(idx)?.bufferLabel || "空檔緩衝" }} +{{ getSegmentBetween(idx)?.gapMinutes }} 分
                 </span>
                 <button
                   v-if="
@@ -4781,6 +4909,19 @@ function handleSelectHandDrawnStop(index: number) {
                   {{ getSegmentBetween(idx)?.liveProvider ? "路程" : "直線" }}
                   {{ getSegmentBetween(idx)?.distanceKm }} km
                 </span>
+                <button
+                  v-if="!isReadonly"
+                  type="button"
+                  class="text-[10.5px] underline underline-offset-4 transition-colors"
+                  :class="
+                    editingSegmentIdx === idx || getSegmentBetween(idx)?.hasOverride
+                      ? 'text-[#4A6B5D] font-medium'
+                      : 'text-[#7B91A1] hover:text-[#1E3240]'
+                  "
+                  @click="editingSegmentIdx = editingSegmentIdx === idx ? null : idx"
+                >
+                  {{ editingSegmentIdx === idx ? "收合交通" : "調整交通／插空檔" }}
+                </button>
 
                 <!-- 已標記於此路段的套票徽章 -->
                 <span
@@ -4847,6 +4988,83 @@ function handleSelectHandDrawnStop(index: number) {
                 >
                   Naver Map 導航 ↗
                 </a>
+              </div>
+
+              <!-- 單段站間交通方式、移動分鐘與自由空檔微調條（不計入停留總時數） -->
+              <div
+                v-if="!isReadonly && editingSegmentIdx === idx"
+                class="rounded-lg border border-[#D7E1E8] bg-[#F8FAFB] p-2.5 flex flex-wrap items-center gap-2.5 text-[11px] text-[#5D7485]"
+              >
+                <label class="flex items-center gap-1">
+                  <span class="text-[#7B91A1]">方式</span>
+                  <select
+                    aria-label="此段交通方式"
+                    :value="getSegmentOverride(idx).mode || ''"
+                    class="rounded border border-[#D7E1E8] bg-white px-1.5 py-0.5 text-[11px] text-[#1E3240]"
+                    @change="updateSegmentOverride(idx, { mode: (($event.target as HTMLSelectElement).value || undefined) as any })"
+                  >
+                    <option value="">跟隨全天</option>
+                    <option value="transit">地鐵 / 大眾運輸</option>
+                    <option value="walk">步行</option>
+                    <option value="car">計程車 / 自駕</option>
+                  </select>
+                </label>
+
+                <label class="flex items-center gap-1">
+                  <span class="text-[#7B91A1]">移動</span>
+                  <input
+                    :value="getSegmentOverride(idx).minutes ?? ''"
+                    type="number"
+                    min="0"
+                    max="300"
+                    placeholder="自動"
+                    aria-label="自訂此段移動分鐘數"
+                    class="w-14 rounded border border-[#D7E1E8] bg-white px-1.5 py-0.5 text-center font-mono-num text-[#1E3240]"
+                    @change="
+                      updateSegmentOverride(idx, {
+                        minutes: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value),
+                      })
+                    "
+                  />
+                  <span>分</span>
+                </label>
+
+                <div class="flex items-center gap-1">
+                  <span class="text-[#7B91A1]">插空檔</span>
+                  <input
+                    :value="getSegmentOverride(idx).bufferMinutes ?? ''"
+                    type="number"
+                    min="0"
+                    max="360"
+                    placeholder="0"
+                    aria-label="插入空檔分鐘數"
+                    class="w-14 rounded border border-[#D7E1E8] bg-white px-1.5 py-0.5 text-center font-mono-num text-[#1E3240]"
+                    @change="
+                      updateSegmentOverride(idx, {
+                        bufferMinutes: ($event.target as HTMLInputElement).value === '' ? undefined : Number(($event.target as HTMLInputElement).value),
+                      })
+                    "
+                  />
+                  <span>分</span>
+                  <button
+                    v-for="preset in [15, 30, 60]"
+                    :key="`buf-${idx}-${preset}`"
+                    type="button"
+                    class="rounded border border-[#D7E1E8] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] px-1.5 py-0.5 text-[10px]"
+                    @click="updateSegmentOverride(idx, { bufferMinutes: (getSegmentOverride(idx).bufferMinutes || 0) + preset })"
+                  >
+                    +{{ preset }}
+                  </button>
+                </div>
+
+                <button
+                  v-if="getSegmentBetween(idx)?.hasOverride"
+                  type="button"
+                  class="ml-auto text-[10.5px] text-[#B84A27] hover:underline"
+                  @click="updateSegmentOverride(idx, { mode: undefined, minutes: undefined, bufferMinutes: undefined, bufferLabel: undefined })"
+                >
+                  恢復自動
+                </button>
               </div>
 
               <!-- 就地展開：先選類型（景點 / 早餐 / 午餐 / 晚餐），再直接用 Google Maps 風格搜尋框搜真實地點或餐廳 -->

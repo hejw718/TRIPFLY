@@ -1,7 +1,7 @@
 import { findKnownTransitSegment, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
 import { getPlaceById } from '~/data/places'
 import { resolveDestinationProfile } from '~/utils/destination'
-import type { FlightSchedule, Place, PlannerState, StopMealTag } from '~/types/travel'
+import type { FlightSchedule, Place, PlannerState, SegmentOverride, StopMealTag } from '~/types/travel'
 
 const MEAL_TAG_LABELS: Record<Exclude<StopMealTag, 'none'>, string> = {
   breakfast: '早餐',
@@ -216,6 +216,12 @@ export function estimateTravelMinutes(
 export function isAirportPlace(place?: Place): boolean {
   if (!place) return false
   return place.category === '交通樞紐' || place.tags.includes('機場')
+}
+
+// 判斷是否為舊資料中把「交通移動」誤建成景點的假站點（例如「西面前往南浦」、「機場前往西面」）
+export function isTransitPlaceholderPlace(place?: Place): boolean {
+  if (!place) return false
+  return /(前往|移動至|搭車至|坐車去|搭地鐵去)/.test(place.name || '')
 }
 
 // 計算單日行程的順路程度評分（排除進出機場的必要聯外路段，專注評估市區景點之間是否折返）
@@ -731,15 +737,23 @@ export function formatTripDayDate(
   }
 }
 
-// 依據每日出發時間、各站停留時間（支援自訂覆寫）與實測交通時間，即時計算每一站的預估抵達與離開時刻
+// 依據每日出發時間、各站停留時間（支援自訂覆寫）、各站指定開始時間與站間交通／空檔覆寫，即時計算每一站的預估抵達與離開時刻
 export function computeDayTimeline(
   places: Place[],
   dayNumber: number,
   mode: 'transit' | 'car',
   flight?: FlightSchedule,
   stayOverrides?: Record<number, number>,
-  customStartTime?: string
-): Array<{ arrivalTime: string; departTime: string; stayMinutes: number }> {
+  customStartTime?: string,
+  stopStartOverrides?: Record<number, string>,
+  segmentOverrides?: Record<number, SegmentOverride>,
+  liveSegmentMinutes?: Record<number, number>
+): Array<{
+  arrivalTime: string
+  departTime: string
+  stayMinutes: number
+  gapMinutesBefore: number
+}> {
   if (places.length === 0) return []
 
   // 若當日有自訂出發時間則優先採用；否則 Day 1 依班機落地時間、其餘預設 09:30
@@ -749,7 +763,26 @@ export function computeDayTimeline(
       ? parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
       : 9 * 60 + 30
 
+  let pendingBufferFromPrev = 0
+
   return places.map((place, idx) => {
+    let gapMinutesBefore = pendingBufferFromPrev
+    pendingBufferFromPrev = 0
+
+    // 若使用者針對此站明確指定開始時間（例如訂位 13:30），且晚於前一站結束＋移動時間，自動跳到指定時刻並把差額記為空檔
+    const explicitStart = stopStartOverrides?.[idx]
+    if (explicitStart) {
+      const explicitMin = parseTimeToMinutes(explicitStart, -1)
+      if (explicitMin >= 0) {
+        if (idx === 0) {
+          cursorMin = explicitMin
+        } else if (explicitMin > cursorMin) {
+          gapMinutesBefore += explicitMin - cursorMin
+          cursorMin = explicitMin
+        }
+      }
+    }
+
     const arrivalTime = formatMinutesToTime(cursorMin)
     const isReturnAirportStop =
       isAirportPlace(place) && idx > 0 && idx === places.length - 1
@@ -776,11 +809,29 @@ export function computeDayTimeline(
     const departTime = formatMinutesToTime(departMin)
 
     if (idx < places.length - 1) {
-      const seg = estimateTravelMinutes(place, places[idx + 1], mode)
-      cursorMin = departMin + seg.minutes
+      const segOv = segmentOverrides?.[idx]
+      let travelMin: number
+      if (typeof segOv?.minutes === 'number' && segOv.minutes >= 0) {
+        travelMin = segOv.minutes
+      } else if (typeof liveSegmentMinutes?.[idx] === 'number' && liveSegmentMinutes[idx] >= 0) {
+        travelMin = liveSegmentMinutes[idx]
+      } else {
+        const segMode = segOv?.mode === 'car' ? 'car' : 'transit'
+        const baseSeg = estimateTravelMinutes(place, places[idx + 1], segOv?.mode ? segMode : mode)
+        travelMin =
+          segOv?.mode === 'walk'
+            ? Math.max(3, Math.round((Math.max(0.2, baseSeg.distanceKm * 1.3) / 4.2) * 60))
+            : baseSeg.minutes
+      }
+      const extraBuffer =
+        typeof segOv?.bufferMinutes === 'number' && segOv.bufferMinutes > 0
+          ? segOv.bufferMinutes
+          : 0
+      pendingBufferFromPrev = extraBuffer
+      cursorMin = departMin + travelMin + extraBuffer
     }
 
-    return { arrivalTime, departTime, stayMinutes: stayMin }
+    return { arrivalTime, departTime, stayMinutes: stayMin, gapMinutesBefore }
   })
 }
 

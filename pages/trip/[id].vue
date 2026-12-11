@@ -120,6 +120,8 @@ const dayTimeline = computed(() => {
     state.value.flight,
     currentDay.value.stayOverrides,
     currentDay.value.startTime,
+    currentDay.value.stopStartOverrides,
+    currentDay.value.segmentOverrides,
   );
 });
 

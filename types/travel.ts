@@ -189,6 +189,13 @@ export interface PlaceTicketInfo {
 
 export type StopMealTag = 'breakfast' | 'lunch' | 'tea' | 'dinner' | 'supper' | 'none'
 
+export interface SegmentOverride {
+  minutes?: number // 單獨覆寫此段移動分鐘數
+  mode?: 'transit' | 'walk' | 'car' // 單獨覆寫此段交通方式（地鐵大眾運輸 / 步行 / 計程車）
+  bufferMinutes?: number // 此段移動後、下一站前的自由空檔／緩衝分鐘數（不計入停留時數）
+  bufferLabel?: string // 空檔說明（選填，例如「自由空檔／等訂位」）
+}
+
 export interface PlannerDayData {
   dayNumber: number
   title: string
@@ -196,7 +203,9 @@ export interface PlannerDayData {
   placeIds: string[]
   passIds?: string[]
   segmentPasses?: Record<number, string> // 標記第 idx 段移動（站點 idx → idx+1）使用的套票 ID
+  segmentOverrides?: Record<number, SegmentOverride> // 覆寫第 idx → idx+1 段的交通方式、移動分鐘或空檔緩衝
   stayOverrides?: Record<number, number> // 覆寫第 idx 站的停留分鐘數
+  stopStartOverrides?: Record<number, string> // 指定第 idx 站的開始時間（HH:MM），自動在站間產生留白空檔
   stopNameOverrides?: Record<number, string> // 覆寫第 idx 站的顯示名稱（將韓文／英文改為中文別名）
   stopNotes?: Record<number, string> // 第 idx 站的地點備註（地址、出口、午休、退稅提醒）
   stopMealOverrides?: Record<number, StopMealTag> // 手動覆寫或隱藏第 idx 站的餐別標籤
