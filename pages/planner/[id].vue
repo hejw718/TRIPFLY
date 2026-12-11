@@ -2574,8 +2574,12 @@ const hasAnyDayDelay = computed(() =>
 
 function toggleStopLock(index: number) {
   if (isReadonly.value) return;
+  const stopName = currentDayPlaces.value[index]
+    ? getStopDisplayName(currentDayPlaces.value[index], index)
+    : "此站";
   if (lockedStopIndices.value.includes(index)) {
     lockedStopIndices.value = lockedStopIndices.value.filter((i) => i !== index);
+    showActionToast(`已解除鎖定「${stopName}」`, false);
   } else {
     lockedStopIndices.value = [...lockedStopIndices.value, index];
     // 鎖定後移除該站的手動延誤，維持原訂時間
@@ -2584,6 +2588,7 @@ function toggleStopLock(index: number) {
       delete next[index];
       manualStopDelays.value = next;
     }
+    showActionToast(`已鎖定「${stopName}」，順路重排與延誤時會固定不動`, false);
   }
   persistDelayState();
 }
@@ -4580,8 +4585,58 @@ function handleSelectHandDrawnStop(index: number) {
                   </div>
                 </div>
 
-                <!-- 右側操作鈕：快捷上下排 ＋ 未定位補連結 ＋「調整 ▾」 -->
+                <!-- 右側操作鈕：一鍵鎖定 ＋ 快捷上下排 ＋ 未定位補連結 ＋「調整 ▾」＋ 一鍵刪除 -->
                 <div class="shrink-0 flex items-center gap-1.5">
+                  <button
+                    v-if="!isReadonly && delayedStops[idx]"
+                    type="button"
+                    :title="
+                      delayedStops[idx].isLocked
+                        ? '已鎖定此站（重排與延誤不動，點一下解鎖）'
+                        : '鎖定此站（預約／固定行程，重排不動）'
+                    "
+                    :aria-label="delayedStops[idx].isLocked ? '解除鎖定此站' : '鎖定此站'"
+                    :aria-pressed="delayedStops[idx].isLocked"
+                    class="rounded-full border w-6 h-6 inline-flex items-center justify-center transition-colors"
+                    :class="
+                      delayedStops[idx].isLocked
+                        ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
+                        : 'border-[#D7E1E8] bg-white text-[#8FA4B3] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
+                    "
+                    @mousedown.stop
+                    @click.stop="toggleStopLock(idx)"
+                  >
+                    <svg
+                      v-if="delayedStops[idx].isLocked"
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="4" y="11" width="16" height="10" rx="2" />
+                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                    <svg
+                      v-else
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="4" y="11" width="16" height="10" rx="2" />
+                      <path d="M8 11V7a4 4 0 0 1 7.4-2" />
+                    </svg>
+                  </button>
                   <div
                     v-if="workbenchMode === 'planning' && !isReadonly && currentDayPlaces.length > 1"
                     class="inline-flex items-center border border-[#D7E1E8] bg-white rounded-full overflow-hidden"
