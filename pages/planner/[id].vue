@@ -213,6 +213,25 @@ watch(activeDayIndex, () => {
   expandedStopIdx.value = null;
 });
 
+// DAY 頁籤橫向捲動：選中的那天自動捲到完整可見（置中），不要被右邊切掉
+const dayTabsRef = ref<HTMLElement | null>(null);
+function scrollActiveDayTabIntoView() {
+  if (plannerStep.value !== 3) return;
+  nextTick(() => {
+    const tab = dayTabsRef.value?.querySelector<HTMLElement>(
+      `[data-day-tab-idx="${activeDayIndex.value}"]`,
+    );
+    if (!tab) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tab.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  });
+}
+watch([activeDayIndex, plannerStep], scrollActiveDayTabIntoView);
+
 // 公開投稿至首頁行程誌與漂亮行程表輸出預覽狀態
 const showPublishPanel = ref(false);
 const showExportModal = ref(false);
@@ -4492,10 +4511,11 @@ function handleSelectHandDrawnStop(index: number) {
     <div v-if="plannerStep === 3" class="space-y-5">
       <!-- 天數頁籤與當日開跑時間條（手機支援單行橫向滑動，不折成多排） -->
       <div class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 flex-1 min-w-0">
+        <div ref="dayTabsRef" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 flex-1 min-w-0">
           <button
             v-for="(day, idx) in state.days"
             :key="`day-tab-${day.dayNumber}`"
+            :data-day-tab-idx="idx"
             type="button"
             class="shrink-0 whitespace-nowrap font-mono-num px-3.5 border transition-colors btn-h-md"
             :class="
