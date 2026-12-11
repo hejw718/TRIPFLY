@@ -4,6 +4,12 @@ import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
+import PlannerIgImportPanel, {
+  type IgImportCandidate,
+} from "~/components/planner/PlannerIgImportPanel.vue";
+import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
+import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
+import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import {
   buildBaseStopsFromTimeline,
   computeDelayedSchedule,
@@ -1721,59 +1727,9 @@ function handleAutocompleteSelect(place: Place, isCustom: boolean) {
   }, 3000);
 }
 
-// ── 從 IG 連結／攻略文字複製匯入口袋站點 ──
-interface IgParsedCandidate {
-  name: string;
-  note?: string;
-  sourceUrl?: string;
-  lat?: number;
-  lng?: number;
-  located: boolean;
-  displayAddress?: string;
-  selected: boolean;
-}
-
-const showIgImportPanel = ref(false);
-const igImportRawText = ref("");
-const igImportLoading = ref(false);
-const igImportMessage = ref("");
-const igImportCandidates = ref<IgParsedCandidate[]>([]);
-
-async function parseIgImportText() {
-  if (isReadonly.value || !igImportRawText.value.trim()) return;
-  igImportLoading.value = true;
-  igImportMessage.value = "";
-  igImportCandidates.value = [];
-  try {
-    const res = await $fetch<{
-      items?: Array<Omit<IgParsedCandidate, "selected">>;
-      igFetchBlocked?: boolean;
-    }>("/api/parse-ig", {
-      method: "POST",
-      body: {
-        text: igImportRawText.value,
-        cityId: state.value.cityId,
-        customCity: state.value.customDestination?.trim() || "",
-      },
-    });
-    const list = (res?.items || []).map((item) => ({ ...item, selected: true }));
-    igImportCandidates.value = list;
-    if (list.length === 0) {
-      igImportMessage.value = res?.igFetchBlocked
-        ? "這篇 IG 連結因權限限制無法直接讀取內文，請直接複製該篇貼文文字或店名清單貼上再解析。"
-        : "沒有解析出地點名稱，請每行貼一個店名（例如：1. 濟州家 西面店）再試一次。";
-    }
-  } catch {
-    igImportMessage.value = "解析連線逾時，請稍後再試一次。";
-  } finally {
-    igImportLoading.value = false;
-  }
-}
-
-function addSelectedIgCandidates() {
-  if (isReadonly.value || !currentDay.value) return;
-  const chosen = igImportCandidates.value.filter((c) => c.selected && c.name.trim());
-  if (chosen.length === 0) return;
+// ── 從 IG 連結／攻略文字複製匯入口袋站點（UI 已抽離至 PlannerIgImportPanel.vue） ──
+function handleImportIgCandidates(chosen: IgImportCandidate[]) {
+  if (isReadonly.value || !currentDay.value || chosen.length === 0) return;
 
   pushUndoSnapshot();
   if (!Array.isArray(state.value.customPlaces)) {
@@ -1815,10 +1771,6 @@ function addSelectedIgCandidates() {
   });
 
   showActionToast(`已從 IG 靈感匯入 ${chosen.length} 個站點`, true);
-  igImportRawText.value = "";
-  igImportCandidates.value = [];
-  igImportMessage.value = "";
-  showIgImportPanel.value = false;
 }
 
 // 取得當日最後一個非機場景點作為右側地點搜尋的距離參考點
@@ -3848,53 +3800,11 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
         </div>
 
-        <!-- 行程合理性檢查（克制白底細線卡片＋小色點，無 Emoji／無高飽和警示橫幅） -->
-        <div
-          v-if="daySanityAlerts.length > 0"
-          class="paper-panel px-4 py-3 text-xs space-y-2"
-          role="alert"
-          aria-live="polite"
-        >
-          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EDF2F6]">
-            <span class="text-[11px] font-semibold text-[#1E3240]">
-              行程檢查 · {{ daySanityAlerts.length }} 項待確認
-            </span>
-          </div>
-          <ul class="divide-y divide-[#F0F4F7]">
-            <li
-              v-for="alert in daySanityAlerts"
-              :key="alert.id"
-              class="py-2 first:pt-0.5 last:pb-0 flex items-start justify-between gap-3"
-            >
-              <div class="flex items-start gap-2.5 min-w-0">
-                <span
-                  class="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0"
-                  :class="alert.level === 'error' ? 'bg-[#B84A27]' : 'bg-[#B45309]'"
-                  aria-hidden="true"
-                />
-                <div class="min-w-0 space-y-0.5">
-                  <p
-                    class="font-medium"
-                    :class="alert.level === 'error' ? 'text-[#9A3E20]' : 'text-[#1E3240]'"
-                  >
-                    {{ alert.title }}
-                  </p>
-                  <p class="text-[11px] text-[#5D7485] leading-relaxed">
-                    {{ alert.detail }}
-                  </p>
-                </div>
-              </div>
-              <button
-                v-if="typeof alert.stopIdx === 'number'"
-                type="button"
-                class="shrink-0 text-[11px] text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4 pt-0.5"
-                @click="jumpToAlertStop(alert.stopIdx)"
-              >
-                查看
-              </button>
-            </li>
-          </ul>
-        </div>
+        <!-- 行程合理性檢查（抽離至 PlannerSanityAlerts.vue） -->
+        <PlannerSanityAlerts
+          :alerts="daySanityAlerts"
+          @jump-stop="jumpToAlertStop"
+        />
 
         <!-- 順路指標摘要列 -->
         <div
@@ -4035,153 +3945,24 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
         </div>
 
-        <!-- 順路自動推薦卡片：僅行前規劃模式顯示 -->
-        <div
+        <!-- 順路自動推薦卡片（抽離至 PlannerRouteComparisonCard.vue） -->
+        <PlannerRouteComparisonCard
           v-if="workbenchMode === 'planning' && !isReadonly && routeSuggestion.hasImprovement"
-          class="paper-panel border-l-[3px] border-l-[#B84A27] p-5 space-y-4"
-        >
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
-                可少走 {{ routeSuggestion.savedKm }} 公里（約省 {{ routeSuggestion.savedMinutes }} 分鐘）
-              </p>
-              <p class="text-xs text-[#5D7485] mt-0.5">
-                右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。
-              </p>
-              <p class="text-[11px] text-[#7B91A1] mt-1">
-                提醒：此排序僅依距離最短計算，不會考量用餐時段或預約時間；套用前請確認吃飯與預約順序。
-              </p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                class="border text-xs px-3 py-2 transition-colors"
-                :class="
-                  previewOptimizedOnMap
-                    ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D]'
-                    : 'border-[#C9D6DF] bg-white text-[#5D7485] hover:border-[#1E3240]'
-                "
-                @click="previewOptimizedOnMap = !previewOptimizedOnMap"
-              >
-                {{ previewOptimizedOnMap ? '隱藏地圖綠線' : '顯示地圖對比' }}
-              </button>
-              <button
-                type="button"
-                class="bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium px-4 py-2 transition-colors"
-                @click="applyOptimizedOrder"
-              >
-                套用更順順序
-              </button>
-            </div>
-          </div>
-
-          <!-- 視覺化距離長條對比（一眼看懂少走多少路） -->
-          <div class="bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2.5 text-xs">
-            <div class="space-y-1">
-              <div class="flex justify-between font-mono-num text-[11px]">
-                <span class="text-[#7B91A1]">原本走法</span>
-                <span class="text-[#B84A27] font-semibold">
-                  {{ routeSuggestion.originalKm }} km · {{ dayTimeSummary.travelMinutes }} 分鐘
-                </span>
-              </div>
-              <div class="h-2 w-full bg-[#D7E1E8]">
-                <div class="h-2 bg-[#B84A27]/75 w-full" />
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <div class="flex justify-between font-mono-num text-[11px]">
-                <span class="text-[#4A6B5D] font-semibold">
-                  更順走法（省 {{ distanceBarPercent.savedPercent }}% 路程）
-                </span>
-                <span class="text-[#4A6B5D] font-semibold">
-                  {{ routeSuggestion.optimizedKm }} km ·
-                  {{ Math.max(0, dayTimeSummary.travelMinutes - routeSuggestion.savedMinutes) }} 分鐘
-                </span>
-              </div>
-              <div class="h-2 w-full bg-[#D7E1E8]">
-                <div
-                  class="h-2 bg-[#4A6B5D] transition-all duration-300"
-                  :style="{ width: `${distanceBarPercent.optimizedWidth}%` }"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- 左右並排直接對照：左邊原本（標紅折返段），右邊更順 -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <!-- 左：原本順序 -->
-            <div class="border border-[#D7E1E8] bg-[#F4F7F9]/60 p-3.5 space-y-1.5">
-              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#B84A27] font-semibold pb-1.5 border-b border-[#D7E1E8]">
-                原本順序（評分 {{ efficiency.score }}）
-              </p>
-              <div
-                v-for="item in originalRouteSegments"
-                :key="`orig-${item.place.id}-${item.index}`"
-                class="space-y-1"
-              >
-                <div class="flex items-center gap-2 text-[#5D7485]">
-                  <span class="font-mono-num text-[11px] text-[#8FA4B3] w-4">
-                    {{ item.index }}.
-                  </span>
-                  <span class="truncate">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
-                </div>
-                <div
-                  v-if="item.seg"
-                  class="ml-2 pl-3 border-l text-[10px] font-mono-num py-0.5 flex items-center gap-1.5"
-                  :class="
-                    item.isBacktrack
-                      ? 'border-[#B84A27] text-[#B84A27] font-semibold'
-                      : 'border-[#C9D6DF] text-[#8FA4B3]'
-                  "
-                >
-                  <span>↓ {{ item.seg.distanceKm }} km</span>
-                  <span
-                    v-if="item.isBacktrack"
-                    class="bg-[#B84A27]/10 px-1.5 py-0.2 text-[#B84A27]"
-                  >
-                    回頭折返
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 右：更順順序 -->
-            <div class="border border-[#4A6B5D]/40 bg-[#E3ECE6]/60 p-3.5 space-y-1.5">
-              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D] font-semibold pb-1.5 border-b border-[#4A6B5D]/20">
-                更順順序（評分 {{ routeSuggestion.optimizedScore }}）
-              </p>
-              <div
-                v-for="item in optimizedRouteSegments"
-                :key="`opt-${item.place.id}-${item.index}`"
-                class="space-y-1"
-              >
-                <div class="flex items-center justify-between gap-2 text-[#1E3240]">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] w-4">
-                      {{ item.index }}.
-                    </span>
-                    <span class="truncate" :class="item.moved ? 'font-semibold' : ''">
-                      {{ item.place.name.replace(/（.*?）/g, '') }}
-                    </span>
-                  </div>
-                  <span
-                    v-if="item.moved"
-                    class="shrink-0 text-[10px] text-[#4A6B5D] font-medium"
-                  >
-                    已調順
-                  </span>
-                </div>
-                <div
-                  v-if="item.seg"
-                  class="ml-2 pl-3 border-l border-[#4A6B5D]/35 text-[10px] font-mono-num text-[#4A6B5D] py-0.5"
-                >
-                  ↓ {{ item.seg.distanceKm }} km
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+          :saved-km="routeSuggestion.savedKm"
+          :saved-minutes="routeSuggestion.savedMinutes"
+          :original-km="routeSuggestion.originalKm"
+          :optimized-km="routeSuggestion.optimizedKm"
+          :travel-minutes="dayTimeSummary.travelMinutes"
+          :original-score="efficiency.score"
+          :optimized-score="routeSuggestion.optimizedScore"
+          :saved-percent="distanceBarPercent.savedPercent"
+          :optimized-width="distanceBarPercent.optimizedWidth"
+          :preview-on-map="previewOptimizedOnMap"
+          :original-segments="originalRouteSegments"
+          :optimized-segments="optimizedRouteSegments"
+          @toggle-preview="previewOptimizedOnMap = !previewOptimizedOnMap"
+          @apply="applyOptimizedOrder"
+        />
 
         <!-- 套用後的還原提示條 -->
         <div
@@ -5115,80 +4896,13 @@ function handleSelectHandDrawnStop(index: number) {
             @select="handleAutocompleteSelect"
           />
 
-          <!-- 從 IG 連結或複製攻略文案批次匯入 -->
-          <div class="border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5 text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-medium text-[#1E3240]">
-                從 IG 貼文／攻略文字匯入
-              </span>
-              <button
-                type="button"
-                class="text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
-                @click="showIgImportPanel = !showIgImportPanel"
-              >
-                {{ showIgImportPanel ? "收合" : "展開貼上" }}
-              </button>
-            </div>
-            <div v-if="showIgImportPanel" class="space-y-2.5">
-              <textarea
-                v-model="igImportRawText"
-                rows="4"
-                aria-label="貼上 IG 貼文連結或複製的攻略文字"
-                placeholder="直接貼上 IG 貼文／Reels 連結，或複製貼文裡的多行店名清單，例如：&#10;1. 濟州家 西面店（鮑魚粥）&#10;2. 松亭三代豬肉湯飯&#10;3. 朝鮮的韓牛 本店"
-                class="input w-full text-xs leading-relaxed resize-y"
-              />
-              <button
-                type="button"
-                :disabled="igImportLoading || !igImportRawText.trim()"
-                class="w-full bg-[#1E3240] hover:bg-[#314A5C] text-white text-xs font-medium py-2 transition-colors disabled:opacity-40"
-                @click="parseIgImportText"
-              >
-                {{ igImportLoading ? "正在解析並比對座標…" : "解析成口袋站點" }}
-              </button>
-              <p v-if="igImportMessage" class="text-[11px] text-[#9A3E20] leading-relaxed">
-                {{ igImportMessage }}
-              </p>
-              <div v-if="igImportCandidates.length > 0" class="space-y-2 pt-1 border-t border-[#E6EEF3]">
-                <ul class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-                  <li
-                    v-for="(cand, cIdx) in igImportCandidates"
-                    :key="`ig-cand-${cIdx}`"
-                    class="flex items-start gap-2 bg-white border border-[#E6EEF3] p-2"
-                  >
-                    <input
-                      v-model="cand.selected"
-                      type="checkbox"
-                      class="mt-1 accent-[#4A6B5D]"
-                    />
-                    <div class="flex-1 min-w-0 space-y-0.5">
-                      <input
-                        v-model="cand.name"
-                        type="text"
-                        class="w-full text-xs font-medium text-[#1E3240] bg-transparent border-b border-transparent focus:border-[#4A6B5D] focus:outline-none"
-                      />
-                      <p v-if="cand.note" class="text-[10.5px] text-[#5D7485] truncate">
-                        {{ cand.note }}
-                      </p>
-                      <p
-                        class="text-[10px]"
-                        :class="cand.located ? 'text-[#4A6B5D]' : 'text-[#8FA4B3]'"
-                      >
-                        {{ cand.located ? "已取得座標" : "加入後可補 Google Maps 連結" }}
-                      </p>
-                    </div>
-                  </li>
-                </ul>
-                <button
-                  type="button"
-                  :disabled="!igImportCandidates.some((c) => c.selected)"
-                  class="w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium py-2 transition-colors disabled:opacity-40"
-                  @click="addSelectedIgCandidates"
-                >
-                  加入本日行程（{{ igImportCandidates.filter((c) => c.selected).length }} 站）
-                </button>
-              </div>
-            </div>
-          </div>
+          <!-- 從 IG 連結或複製攻略文案批次匯入（抽離至 PlannerIgImportPanel.vue） -->
+          <PlannerIgImportPanel
+            :city-id="state.cityId"
+            :custom-destination="state.customDestination"
+            :readonly="isReadonly"
+            @import-candidates="handleImportIgCandidates"
+          />
 
           <p
             v-if="geocodeFeedback"
@@ -5584,116 +5298,17 @@ function handleSelectHandDrawnStop(index: number) {
       @close="showExportModal = false"
     />
 
-    <!-- 分享與免登入雲端共編彈窗（提供兩條連結：出門手冊唯讀同步 vs 邀請共編） -->
-    <Teleport to="body">
-      <div
-        v-if="showShareCollabModal"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="share-collab-title"
-        @click.self="showShareCollabModal = false"
-      >
-        <div class="w-full max-w-lg rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-[#E6EEF3] flex items-center justify-between gap-3">
-            <div>
-              <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
-                SHARE & COLLABORATE
-              </p>
-              <h2 id="share-collab-title" class="text-base font-bold text-[#1E3240] mt-0.5">
-                分享給旅伴・邀請一起共編
-              </h2>
-            </div>
-            <button
-              type="button"
-              class="h-8 w-8 rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] flex items-center justify-center text-sm"
-              aria-label="關閉視窗"
-              @click="showShareCollabModal = false"
-            >
-              ×
-            </button>
-          </div>
-
-          <div class="p-5 space-y-4 text-xs">
-            <div v-if="creatingCloudTrip" class="py-6 text-center text-[#5D7485]">
-              正在建立雲端同步行程...
-            </div>
-            <template v-else>
-              <!-- 連結 ①：出門手冊（給旅伴看／存成手機 PWA） -->
-              <div class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/70 p-4 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-semibold text-[#1E3240]">① 出門手冊連結（唯讀・即時同步）</span>
-                  <span class="shrink-0 whitespace-nowrap rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10px]">
-                    適合傳 LINE 群組
-                  </span>
-                </div>
-                <p class="text-[11px] text-[#5D7485] leading-relaxed">
-                  旅伴點開就是無導覽列的手機出門手冊，能看倒數、導航、票券與登機證，也不會誤刪你的行程；你改完後大家重整就是最新版。
-                </p>
-                <div class="flex items-center gap-2 pt-1">
-                  <input
-                    :value="tripGuideShareUrl"
-                    type="text"
-                    readonly
-                    class="input input-sm flex-1 min-w-0 text-[11px]"
-                  />
-                  <button
-                    type="button"
-                    class="btn btn-brand btn-pill btn-sm shrink-0 text-[11px] font-medium"
-                    @click="copyCloudLink('trip')"
-                  >
-                    {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製連結" }}
-                  </button>
-                </div>
-              </div>
-
-              <!-- 連結 ②：免登入共編連結 -->
-              <div
-                v-if="collabEditShareUrl"
-                class="rounded-xl border border-[#4A6B5D]/35 bg-[#E3ECE6]/35 p-4 space-y-2"
-              >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-semibold text-[#1E3240]">② 邀請旅伴一起排（免登入共編）</span>
-                  <span class="shrink-0 whitespace-nowrap rounded-full bg-white border border-[#4A6B5D]/30 text-[#4A6B5D] px-2 py-0.5 text-[10px]">
-                    可共同編輯
-                  </span>
-                </div>
-                <p class="text-[11px] text-[#5D7485] leading-relaxed">
-                  拿到這條連結的旅伴免註冊就能一起拖曳景點、填飯店與航班，系統會自動同步回同一份行程並防止互相覆蓋。
-                </p>
-                <div class="flex items-center gap-2 pt-1">
-                  <input
-                    :value="collabEditShareUrl"
-                    type="text"
-                    readonly
-                    class="input input-sm flex-1 min-w-0 text-[11px]"
-                  />
-                  <button
-                    type="button"
-                    class="shrink-0 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-3.5 py-1.5 text-[11px] font-medium transition-colors"
-                    @click="copyCloudLink('collab')"
-                  >
-                    {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製共編連結" }}
-                  </button>
-                </div>
-              </div>
-
-              <div class="flex flex-col items-start gap-1.5 pt-1 text-[11px] text-[#7B91A1] sm:flex-row sm:items-center sm:justify-between">
-                <span class="leading-relaxed">
-                  {{ cloudStorageMode === "cloudflare-kv" ? "行程已永久保存在雲端，換手機也能繼續看。" : "行程已先存在雲端，換手機也能繼續看。" }}
-                </span>
-                <button
-                  type="button"
-                  class="shrink-0 whitespace-nowrap text-[#4A6B5D] font-medium hover:underline"
-                  @click="showShareCollabModal = false; handleOpenTripGuide()"
-                >
-                  直接預覽出門手冊 →
-                </button>
-              </div>
-            </template>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <!-- 分享與免登入雲端共編彈窗（抽離至 PlannerShareCollabModal.vue） -->
+    <PlannerShareCollabModal
+      :open="showShareCollabModal"
+      :creating="creatingCloudTrip"
+      :trip-guide-share-url="tripGuideShareUrl"
+      :collab-edit-share-url="collabEditShareUrl"
+      :copied-link-type="copiedLinkType"
+      :cloud-storage-mode="cloudStorageMode"
+      @close="showShareCollabModal = false"
+      @copy="copyCloudLink"
+      @open-guide="handleOpenTripGuide"
+    />
   </div>
 </template>

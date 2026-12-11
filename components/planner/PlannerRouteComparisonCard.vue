@@ -1,0 +1,185 @@
+<script setup lang="ts">
+import type { Place } from "~/types/travel";
+
+interface SegmentSummary {
+  distanceKm: number;
+  minutes: number;
+}
+
+interface OriginalSegmentItem {
+  place: Place;
+  index: number;
+  seg: SegmentSummary | null;
+  isBacktrack: boolean;
+}
+
+interface OptimizedSegmentItem {
+  place: Place;
+  index: number;
+  seg: SegmentSummary | null;
+  moved: boolean;
+}
+
+defineProps<{
+  savedKm: number;
+  savedMinutes: number;
+  originalKm: number;
+  optimizedKm: number;
+  travelMinutes: number;
+  originalScore: number;
+  optimizedScore: number;
+  savedPercent: number;
+  optimizedWidth: number;
+  previewOnMap: boolean;
+  originalSegments: OriginalSegmentItem[];
+  optimizedSegments: OptimizedSegmentItem[];
+}>();
+
+const emit = defineEmits<{
+  (e: "toggle-preview"): void;
+  (e: "apply"): void;
+}>();
+</script>
+
+<template>
+  <div class="paper-panel border-l-[3px] border-l-[#B84A27] p-5 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
+          可少走 {{ savedKm }} 公里（約省 {{ savedMinutes }} 分鐘）
+        </p>
+        <p class="text-xs text-[#5D7485] mt-0.5">
+          右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。
+        </p>
+        <p class="text-[11px] text-[#7B91A1] mt-1">
+          提醒：此排序僅依距離最短計算，不會考量用餐時段或預約時間；套用前請確認吃飯與預約順序。
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          class="border text-xs px-3 py-2 transition-colors"
+          :class="
+            previewOnMap
+              ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D]'
+              : 'border-[#C9D6DF] bg-white text-[#5D7485] hover:border-[#1E3240]'
+          "
+          @click="emit('toggle-preview')"
+        >
+          {{ previewOnMap ? "隱藏地圖綠線" : "顯示地圖對比" }}
+        </button>
+        <button
+          type="button"
+          class="bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] text-xs font-medium px-4 py-2 transition-colors"
+          @click="emit('apply')"
+        >
+          套用更順順序
+        </button>
+      </div>
+    </div>
+
+    <!-- 視覺化距離長條對比 -->
+    <div class="bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2.5 text-xs">
+      <div class="space-y-1">
+        <div class="flex justify-between font-mono-num text-[11px]">
+          <span class="text-[#7B91A1]">原本走法</span>
+          <span class="text-[#B84A27] font-semibold">
+            {{ originalKm }} km · {{ travelMinutes }} 分鐘
+          </span>
+        </div>
+        <div class="h-2 w-full bg-[#D7E1E8]">
+          <div class="h-2 bg-[#B84A27]/75 w-full" />
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <div class="flex justify-between font-mono-num text-[11px]">
+          <span class="text-[#4A6B5D] font-semibold">
+            更順走法（省 {{ savedPercent }}% 路程）
+          </span>
+          <span class="text-[#4A6B5D] font-semibold">
+            {{ optimizedKm }} km · {{ Math.max(0, travelMinutes - savedMinutes) }} 分鐘
+          </span>
+        </div>
+        <div class="h-2 w-full bg-[#D7E1E8]">
+          <div
+            class="h-2 bg-[#4A6B5D] transition-all duration-300"
+            :style="{ width: `${optimizedWidth}%` }"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- 左右並排對照：原本 vs 更順 -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="border border-[#D7E1E8] bg-[#F4F7F9]/60 p-3.5 space-y-1.5">
+        <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#B84A27] font-semibold pb-1.5 border-b border-[#D7E1E8]">
+          原本順序（評分 {{ originalScore }}）
+        </p>
+        <div
+          v-for="item in originalSegments"
+          :key="`orig-${item.place.id}-${item.index}`"
+          class="space-y-1"
+        >
+          <div class="flex items-center gap-2 text-[#5D7485]">
+            <span class="font-mono-num text-[11px] text-[#8FA4B3] w-4">
+              {{ item.index }}.
+            </span>
+            <span class="truncate">{{ item.place.name.replace(/（.*?）/g, "") }}</span>
+          </div>
+          <div
+            v-if="item.seg"
+            class="ml-2 pl-3 border-l text-[10px] font-mono-num py-0.5 flex items-center gap-1.5"
+            :class="
+              item.isBacktrack
+                ? 'border-[#B84A27] text-[#B84A27] font-semibold'
+                : 'border-[#C9D6DF] text-[#8FA4B3]'
+            "
+          >
+            <span>↓ {{ item.seg.distanceKm }} km</span>
+            <span
+              v-if="item.isBacktrack"
+              class="bg-[#B84A27]/10 px-1.5 py-0.2 text-[#B84A27]"
+            >
+              回頭折返
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="border border-[#4A6B5D]/40 bg-[#E3ECE6]/60 p-3.5 space-y-1.5">
+        <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D] font-semibold pb-1.5 border-b border-[#4A6B5D]/20">
+          更順順序（評分 {{ optimizedScore }}）
+        </p>
+        <div
+          v-for="item in optimizedSegments"
+          :key="`opt-${item.place.id}-${item.index}`"
+          class="space-y-1"
+        >
+          <div class="flex items-center justify-between gap-2 text-[#1E3240]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] w-4">
+                {{ item.index }}.
+              </span>
+              <span class="truncate" :class="item.moved ? 'font-semibold' : ''">
+                {{ item.place.name.replace(/（.*?）/g, "") }}
+              </span>
+            </div>
+            <span
+              v-if="item.moved"
+              class="shrink-0 text-[10px] text-[#4A6B5D] font-medium"
+            >
+              已調順
+            </span>
+          </div>
+          <div
+            v-if="item.seg"
+            class="ml-2 pl-3 border-l border-[#4A6B5D]/35 text-[10px] font-mono-num text-[#4A6B5D] py-0.5"
+          >
+            ↓ {{ item.seg.distanceKm }} km
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

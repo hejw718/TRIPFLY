@@ -1,0 +1,150 @@
+<script setup lang="ts">
+import type { CityId } from "~/types/travel";
+
+export interface IgImportCandidate {
+  name: string;
+  note?: string;
+  sourceUrl?: string;
+  lat?: number;
+  lng?: number;
+  located: boolean;
+  displayAddress?: string;
+  selected: boolean;
+}
+
+const props = defineProps<{
+  cityId: CityId;
+  customDestination?: string;
+  readonly?: boolean;
+}>();
+
+const emit = defineEmits<{
+  (e: "import-candidates", items: IgImportCandidate[]): void;
+}>();
+
+const showPanel = ref(false);
+const rawText = ref("");
+const loading = ref(false);
+const message = ref("");
+const candidates = ref<IgImportCandidate[]>([]);
+
+async function parseText() {
+  if (props.readonly || !rawText.value.trim()) return;
+  loading.value = true;
+  message.value = "";
+  candidates.value = [];
+  try {
+    const res = await $fetch<{
+      items?: Array<Omit<IgImportCandidate, "selected">>;
+      igFetchBlocked?: boolean;
+    }>("/api/parse-ig", {
+      method: "POST",
+      body: {
+        text: rawText.value,
+        cityId: props.cityId,
+        customCity: props.customDestination?.trim() || "",
+      },
+    });
+    const list = (res?.items || []).map((item) => ({ ...item, selected: true }));
+    candidates.value = list;
+    if (list.length === 0) {
+      message.value = res?.igFetchBlocked
+        ? "這篇 IG 連結因權限限制無法直接讀取內文，請直接複製該篇貼文文字或店名清單貼上再解析。"
+        : "沒有解析出地點名稱，請每行貼一個店名（例如：1. 濟州家 西面店）再試一次。";
+    }
+  } catch {
+    message.value = "解析連線逾時，請稍後再試一次。";
+  } finally {
+    loading.value = false;
+  }
+}
+
+function submitSelected() {
+  if (props.readonly) return;
+  const chosen = candidates.value.filter((c) => c.selected && c.name.trim());
+  if (chosen.length === 0) return;
+  emit("import-candidates", chosen);
+  rawText.value = "";
+  candidates.value = [];
+  message.value = "";
+  showPanel.value = false;
+}
+</script>
+
+<template>
+  <div class="border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5 text-xs">
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-medium text-[#1E3240]">
+        從 IG 貼文／攻略文字匯入
+      </span>
+      <button
+        type="button"
+        class="text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
+        @click="showPanel = !showPanel"
+      >
+        {{ showPanel ? "收合" : "展開貼上" }}
+      </button>
+    </div>
+
+    <div v-if="showPanel" class="space-y-2.5">
+      <textarea
+        v-model="rawText"
+        rows="4"
+        aria-label="貼上 IG 貼文連結或複製的攻略文字"
+        placeholder="直接貼上 IG 貼文／Reels 連結，或複製貼文裡的多行店名清單，例如：&#10;1. 濟州家 西面店（鮑魚粥）&#10;2. 松亭三代豬肉湯飯&#10;3. 朝鮮的韓牛 本店"
+        class="input w-full text-xs leading-relaxed resize-y"
+      />
+      <button
+        type="button"
+        :disabled="loading || !rawText.trim()"
+        class="w-full bg-[#1E3240] hover:bg-[#314A5C] text-white text-xs font-medium py-2 transition-colors disabled:opacity-40"
+        @click="parseText"
+      >
+        {{ loading ? "正在解析並比對座標…" : "解析成口袋站點" }}
+      </button>
+      <p v-if="message" class="text-[11px] text-[#9A3E20] leading-relaxed">
+        {{ message }}
+      </p>
+
+      <div v-if="candidates.length > 0" class="space-y-2 pt-1 border-t border-[#E6EEF3]">
+        <ul class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+          <li
+            v-for="(cand, cIdx) in candidates"
+            :key="`ig-cand-${cIdx}`"
+            class="flex items-start gap-2 bg-white border border-[#E6EEF3] p-2"
+          >
+            <input
+              v-model="cand.selected"
+              type="checkbox"
+              class="mt-1 accent-[#4A6B5D]"
+            />
+            <div class="flex-1 min-w-0 space-y-0.5">
+              <input
+                v-model="cand.name"
+                type="text"
+                class="w-full text-xs font-medium text-[#1E3240] bg-transparent border-b border-transparent focus:border-[#4A6B5D] focus:outline-none"
+              />
+              <p v-if="cand.note" class="text-[10.5px] text-[#5D7485] truncate">
+                {{ cand.note }}
+              </p>
+              <p
+                class="text-[10px]"
+                :class="cand.located ? 'text-[#4A6B5D]' : 'text-[#8FA4B3]'"
+              >
+                {{ cand.located ? "已取得座標" : "加入後可補 Google Maps 連結" }}
+              </p>
+            </div>
+          </li>
+        </ul>
+        <button
+          type="button"
+          :disabled="!candidates.some((c) => c.selected)"
+          class="w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white text-xs font-medium py-2 transition-colors disabled:opacity-40"
+          @click="submitSelected"
+        >
+          加入本日行程（{{ candidates.filter((c) => c.selected).length }} 站）
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

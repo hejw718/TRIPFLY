@@ -1,0 +1,136 @@
+<script setup lang="ts">
+defineProps<{
+  open: boolean;
+  creating: boolean;
+  tripGuideShareUrl: string;
+  collabEditShareUrl: string;
+  copiedLinkType: "" | "trip" | "collab";
+  cloudStorageMode: string;
+}>();
+
+const emit = defineEmits<{
+  (e: "close"): void;
+  (e: "copy", type: "trip" | "collab"): void;
+  (e: "open-guide"): void;
+}>();
+</script>
+
+<template>
+  <Teleport to="body">
+    <div
+      v-if="open"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-collab-title"
+      @click.self="emit('close')"
+    >
+      <div class="w-full max-w-lg rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-[#E6EEF3] flex items-center justify-between gap-3">
+          <div>
+            <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
+              SHARE &amp; COLLABORATE
+            </p>
+            <h2 id="share-collab-title" class="text-base font-bold text-[#1E3240] mt-0.5">
+              分享給旅伴・邀請一起共編
+            </h2>
+          </div>
+          <button
+            type="button"
+            class="h-8 w-8 rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] flex items-center justify-center text-sm"
+            aria-label="關閉視窗"
+            @click="emit('close')"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4 text-xs">
+          <div v-if="creating" class="py-6 text-center text-[#5D7485]">
+            正在建立雲端同步行程...
+          </div>
+          <template v-else>
+            <!-- 連結 ①：出門手冊（給旅伴看／存成手機 PWA） -->
+            <div class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/70 p-4 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-semibold text-[#1E3240]">① 出門手冊連結（唯讀・即時同步）</span>
+                <span class="shrink-0 whitespace-nowrap rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10px]">
+                  適合傳 LINE 群組
+                </span>
+              </div>
+              <p class="text-[11px] text-[#5D7485] leading-relaxed">
+                旅伴點開就是無導覽列的手機出門手冊，能看倒數、導航、票券與登機證，也不會誤刪你的行程；你改完後大家重整就是最新版。
+              </p>
+              <div class="flex items-center gap-2 pt-1">
+                <input
+                  :value="tripGuideShareUrl"
+                  type="text"
+                  readonly
+                  class="input input-sm flex-1 min-w-0 text-[11px]"
+                />
+                <button
+                  type="button"
+                  class="btn btn-brand btn-pill btn-sm shrink-0 text-[11px] font-medium"
+                  @click="emit('copy', 'trip')"
+                >
+                  {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製連結" }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 連結 ②：免登入共編連結 -->
+            <div
+              v-if="collabEditShareUrl"
+              class="rounded-xl border border-[#4A6B5D]/35 bg-[#E3ECE6]/35 p-4 space-y-2"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-semibold text-[#1E3240]">② 邀請旅伴一起排（免登入共編）</span>
+                <span class="shrink-0 whitespace-nowrap rounded-full bg-white border border-[#4A6B5D]/30 text-[#4A6B5D] px-2 py-0.5 text-[10px]">
+                  可共同編輯
+                </span>
+              </div>
+              <p class="text-[11px] text-[#5D7485] leading-relaxed">
+                拿到這條連結的旅伴免註冊就能一起拖曳景點、填飯店與航班，系統會自動同步回同一份行程並防止互相覆蓋。
+              </p>
+              <div class="flex items-center gap-2 pt-1">
+                <input
+                  :value="collabEditShareUrl"
+                  type="text"
+                  readonly
+                  class="input input-sm flex-1 min-w-0 text-[11px]"
+                />
+                <button
+                  type="button"
+                  class="shrink-0 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-3.5 py-1.5 text-[11px] font-medium transition-colors"
+                  @click="emit('copy', 'collab')"
+                >
+                  {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製共編連結" }}
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-start gap-1.5 pt-1 text-[11px] text-[#7B91A1] sm:flex-row sm:items-center sm:justify-between">
+              <span class="leading-relaxed">
+                {{
+                  cloudStorageMode === "cloudflare-kv"
+                    ? "行程已永久保存在雲端，換手機也能繼續看。"
+                    : "行程已先存在雲端，換手機也能繼續看。"
+                }}
+              </span>
+              <button
+                type="button"
+                class="shrink-0 whitespace-nowrap text-[#4A6B5D] font-medium hover:underline"
+                @click="
+                  emit('close');
+                  emit('open-guide');
+                "
+              >
+                直接預覽出門手冊 →
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+</template>
