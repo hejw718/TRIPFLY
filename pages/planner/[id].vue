@@ -3684,7 +3684,7 @@ function handleSelectHandDrawnStop(index: number) {
                               max="600"
                               step="1"
                               aria-label="自訂停留分鐘數"
-                              class="input input-sm w-12 text-center font-semibold"
+                              class="w-16 px-1.5 py-0.5 text-center font-semibold text-[#1E3240] bg-white border-x border-[#C9D6DF] focus:outline-none"
                               @change="setStopStayExact(idx, ($event.target as HTMLInputElement).value)"
                             />
                             <span class="px-1 text-[10px] text-[#7B91A1] bg-white">分</span>

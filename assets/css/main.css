@@ -78,6 +78,9 @@
 
 .input:not([type="file"], [type="color"]) {
   padding: var(--input-padding-y) var(--input-padding-x);
+  background-color: #ffffff;
+  color: #1e3240;
+  border-color: #c9d6df;
 }
 
 @layer base {
@@ -94,6 +97,7 @@
   }
 
   html {
+    color-scheme: light;
     scroll-behavior: smooth;
     background-color: var(--bg-cream);
     overflow-x: clip;
