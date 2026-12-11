@@ -803,8 +803,20 @@ function setStopStartOverride(index: number, rawTime: string) {
   }
 }
 
-// 單段站間交通方式／移動時間／空檔緩衝微調面板狀態
+// 單段交通「調整」面板狀態：預設收合，只留主線與一個「調整」按鈕，
+// 導航／套票／插入／移動分鐘／插空檔／恢復自動都收在面板裡，資訊不一次全攤開。
 const editingSegmentIdx = ref<number | null>(null);
+
+function toggleSegmentAdjust(index: number) {
+  if (editingSegmentIdx.value === index) {
+    editingSegmentIdx.value = null;
+    // 收合時一併收起面板裡開的套票選擇與插入區，回到乾淨的預設畫面
+    if (openSegmentPickerIdx.value === index) openSegmentPickerIdx.value = null;
+    if (openInsertAtIdx.value === index + 1) openInsertAtIdx.value = null;
+  } else {
+    editingSegmentIdx.value = index;
+  }
+}
 
 function getSegmentOverride(index: number): SegmentOverride {
   return currentDay.value?.segmentOverrides?.[index] || {};
@@ -835,7 +847,7 @@ function updateSegmentOverride(index: number, patch: Partial<SegmentOverride>) {
   }
 }
 
-// 直接在交通段主線改方式：存成單段覆寫（跟「調整交通／插空檔」同一份資料），
+// 直接在交通段主線改方式：存成單段覆寫（跟「調整」面板同一份資料），
 // 並清掉舊的自訂分鐘，讓分鐘／pill／後面站點時間依新方式立刻重算。
 // 覆寫存在 state 裡，會跟著本機儲存與雲端同步走，重新整理後還在。
 function setSegmentMode(index: number, mode: SegmentOverride["mode"] | undefined) {
@@ -1215,7 +1227,7 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
       id: "transit-as-stop",
       level: "warn",
       title: `「${fakeName}」屬於交通移動，不需當成景點站點`,
-      detail: "點右側「移除此站」即可刪掉，改用站間「調整交通／插空檔」或在下一站指定開始時間。",
+      detail: "點右側「移除此站」即可刪掉，改用站間「調整」或在下一站指定開始時間。",
       stopIdx: transitFakeIdx,
       removeStopIdx: isReadonly.value ? undefined : transitFakeIdx,
     });
@@ -5075,17 +5087,12 @@ function handleSelectHandDrawnStop(index: number) {
                     <span class="whitespace-nowrap text-[#7B91A1]">· 路程 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
                   </template>
                 </div>
-                <!-- 次要資訊（即時路況／空檔／補連結／導航）收在第二行，不擠主線 -->
+                <!-- 預設只留即時路況提示（有差異才出現）；唯讀時另留小字導航連結。
+                     車資細節／空檔／補連結／導航／套票／插入都收進下方「調整」面板，不一次全攤開 -->
                 <div
-                  v-if="getSegmentBetween(idx)?.liveDetail || getSegmentBetween(idx)?.showLiveDiff || (getSegmentBetween(idx)?.gapMinutes || 0) > 0 || (!isReadonly && getSegmentBetween(idx)?.distanceKm === 0 && getSegmentBetween(idx)?.minutes === 0) || getNaverSegmentUrl(idx)"
+                  v-if="getSegmentBetween(idx)?.showLiveDiff || (isReadonly && getNaverSegmentUrl(idx))"
                   class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1"
                 >
-                  <span
-                    v-if="getSegmentBetween(idx)?.liveDetail"
-                    class="text-[10.5px] text-[#7B91A1]"
-                  >
-                    {{ getSegmentBetween(idx)?.liveDetail }}
-                  </span>
                   <span
                     v-if="getSegmentBetween(idx)?.showLiveDiff"
                     class="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1 text-[11px] leading-relaxed text-[#5D7485]"
@@ -5101,43 +5108,21 @@ function handleSelectHandDrawnStop(index: number) {
                       改成 {{ getSegmentBetween(idx)?.liveMinutes }} 分鐘
                     </button>
                   </span>
-                  <span
-                    v-if="(getSegmentBetween(idx)?.gapMinutes || 0) > 0"
-                    class="rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 font-mono-num text-[10.5px] text-[#5D7485]"
-                  >
-                    {{ getSegmentBetween(idx)?.bufferLabel || "空檔緩衝" }} +{{ getSegmentBetween(idx)?.gapMinutes }} 分
-                  </span>
-                  <button
-                    v-if="
-                      !isReadonly &&
-                      getSegmentBetween(idx)?.distanceKm === 0 &&
-                      getSegmentBetween(idx)?.minutes === 0
-                    "
-                    type="button"
-                    class="text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
-                    @click="openRelocatePanel(idx + 1)"
-                  >
-                    補 Google Maps 連結
-                  </button>
                   <a
-                    v-if="getNaverSegmentUrl(idx)"
+                    v-if="isReadonly && getNaverSegmentUrl(idx)"
                     :href="getNaverSegmentUrl(idx)"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="shrink-0 text-[#4A6B5D] font-medium hover:underline underline-offset-4"
+                    class="shrink-0 text-[10.5px] text-[#4A6B5D] font-medium hover:underline underline-offset-4"
                   >
                     Naver Map 導航 ↗
                   </a>
                 </div>
               </div>
 
-              <!-- 操作行（保留左側安全內距防止首字裁切，手機按鈕拉足 >=44px 觸控高度） -->
-              <div
-                v-if="!isReadonly || getSegmentPass(idx)"
-                class="flex flex-wrap items-center gap-2 pl-0.5 text-[#5D7485]"
-              >
+              <!-- 預設操作行只留一個「調整」開關（手機 >=44px 觸控高度） -->
+              <div v-if="!isReadonly" class="flex items-center pl-0.5">
                 <button
-                  v-if="!isReadonly"
                   type="button"
                   class="inline-flex items-center min-h-[44px] sm:min-h-0 px-2 sm:px-0.5 text-xs sm:text-[10.5px] underline underline-offset-4 transition-colors"
                   :class="
@@ -5145,10 +5130,51 @@ function handleSelectHandDrawnStop(index: number) {
                       ? 'text-[#4A6B5D] font-medium'
                       : 'text-[#7B91A1] hover:text-[#1E3240]'
                   "
-                  @click="editingSegmentIdx = editingSegmentIdx === idx ? null : idx"
+                  :aria-expanded="editingSegmentIdx === idx"
+                  @click="toggleSegmentAdjust(idx)"
                 >
-                  {{ editingSegmentIdx === idx ? "收合交通" : "調整交通／插空檔" }}
+                  {{ editingSegmentIdx === idx ? "收合" : "調整" }}
                 </button>
+              </div>
+
+              <!-- 「調整」面板：導航／套票／插入／移動分鐘／插空檔／恢復自動都在這裡。
+                   方式不在面板重複——主線上的方式選擇器（步行 ▾）就是唯一的方式控制 -->
+              <div
+                v-if="!isReadonly && editingSegmentIdx === idx"
+                class="rounded-lg border border-[#D7E1E8] bg-[#F8FAFB] p-2.5 flex flex-wrap items-center gap-2.5 text-[11px] text-[#5D7485]"
+              >
+                <span
+                  v-if="getSegmentBetween(idx)?.liveDetail"
+                  class="text-[10.5px] text-[#7B91A1]"
+                >
+                  {{ getSegmentBetween(idx)?.liveDetail }}
+                </span>
+                <span
+                  v-if="(getSegmentBetween(idx)?.gapMinutes || 0) > 0"
+                  class="rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 font-mono-num text-[10.5px] text-[#5D7485]"
+                >
+                  {{ getSegmentBetween(idx)?.bufferLabel || "空檔緩衝" }} +{{ getSegmentBetween(idx)?.gapMinutes }} 分
+                </span>
+                <button
+                  v-if="
+                    getSegmentBetween(idx)?.distanceKm === 0 &&
+                    getSegmentBetween(idx)?.minutes === 0
+                  "
+                  type="button"
+                  class="inline-flex items-center min-h-[44px] sm:min-h-0 text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
+                  @click="openRelocatePanel(idx + 1)"
+                >
+                  補 Google Maps 連結
+                </button>
+                <a
+                  v-if="getNaverSegmentUrl(idx)"
+                  :href="getNaverSegmentUrl(idx)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center min-h-[44px] sm:min-h-0 shrink-0 text-[#4A6B5D] font-medium hover:underline underline-offset-4"
+                >
+                  Naver Map 導航 ↗
+                </a>
 
                 <!-- 已標記於此路段的套票徽章 -->
                 <span
@@ -5165,7 +5191,6 @@ function handleSelectHandDrawnStop(index: number) {
                     購票 ↗
                   </a>
                   <button
-                    v-if="!isReadonly"
                     type="button"
                     class="text-[#7B91A1] hover:text-[#B84A27] px-1"
                     aria-label="移除此段套票標記"
@@ -5175,9 +5200,9 @@ function handleSelectHandDrawnStop(index: number) {
                   </button>
                 </span>
 
-                <!-- 尚未標記時，直接在移動線上提供一鍵標記按鈕 -->
+                <!-- 尚未標記時，在調整面板裡一鍵標記套票 -->
                 <button
-                  v-else-if="!isReadonly && cityRecommendedPasses.length > 0"
+                  v-else-if="cityRecommendedPasses.length > 0"
                   type="button"
                   class="inline-flex items-center min-h-[44px] sm:min-h-0 border border-dashed border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#7B91A1] px-2.5 sm:px-2 py-1 sm:py-0.5 text-xs sm:text-[10px] transition-colors"
                   @click="
@@ -5188,9 +5213,8 @@ function handleSelectHandDrawnStop(index: number) {
                   {{ openSegmentPickerIdx === idx ? "取消選擇" : "+ 此段使用套票" }}
                 </button>
 
-                <!-- Funliday 風格：直接在兩站之間點「＋」就地插入景點或早／午／晚餐 -->
+                <!-- 直接在兩站之間就地插入景點或早／午／晚餐 -->
                 <button
-                  v-if="!isReadonly"
                   type="button"
                   class="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 border px-2.5 sm:px-2 py-1 sm:py-0.5 text-xs sm:text-[10px] font-medium transition-colors"
                   :class="
@@ -5203,29 +5227,8 @@ function handleSelectHandDrawnStop(index: number) {
                       openInsertAtIdx === idx + 1 ? null : idx + 1
                   "
                 >
-                  {{ openInsertAtIdx === idx + 1 ? "收合" : "＋ 在此插入" }}
+                  {{ openInsertAtIdx === idx + 1 ? "取消插入" : "＋ 在此插入" }}
                 </button>
-              </div>
-
-              <!-- 單段站間交通方式、移動分鐘與自由空檔微調條（不計入停留總時數） -->
-              <div
-                v-if="!isReadonly && editingSegmentIdx === idx"
-                class="rounded-lg border border-[#D7E1E8] bg-[#F8FAFB] p-2.5 flex flex-wrap items-center gap-2.5 text-[11px] text-[#5D7485]"
-              >
-                <label class="flex items-center gap-1">
-                  <span class="text-[#7B91A1]">方式</span>
-                  <select
-                    aria-label="此段交通方式"
-                    :value="getSegmentOverride(idx).mode || ''"
-                    class="rounded border border-[#D7E1E8] bg-white px-1.5 py-0.5 text-[11px] text-[#1E3240]"
-                    @change="setSegmentMode(idx, (($event.target as HTMLSelectElement).value || undefined) as any)"
-                  >
-                    <option value="">跟隨全天</option>
-                    <option value="transit">地鐵 / 大眾運輸</option>
-                    <option value="walk">步行</option>
-                    <option value="car">計程車 / 自駕</option>
-                  </select>
-                </label>
 
                 <label class="flex items-center gap-1">
                   <span class="text-[#7B91A1]">移動</span>
@@ -5277,7 +5280,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <button
                   v-if="getSegmentBetween(idx)?.hasOverride"
                   type="button"
-                  class="ml-auto text-[10.5px] text-[#B84A27] hover:underline"
+                  class="ml-auto inline-flex items-center min-h-[44px] sm:min-h-0 text-[10.5px] text-[#B84A27] hover:underline"
                   @click="updateSegmentOverride(idx, { mode: undefined, minutes: undefined, bufferMinutes: undefined, bufferLabel: undefined })"
                 >
                   恢復自動
