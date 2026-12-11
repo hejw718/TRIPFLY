@@ -127,8 +127,9 @@ onBeforeUnmount(() => {
           <div v-if="authUser" class="relative">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] pl-1 pr-2.5 py-1 text-xs text-[#1E3240] transition-colors"
+              class="w-11 h-11 shrink-0 inline-flex items-center justify-center bg-transparent border-0 p-0"
               :aria-expanded="showAccountMenu"
+              :aria-label="`${authUser.name} 的帳號選單`"
               @click="showAccountMenu = !showAccountMenu"
             >
               <img
@@ -136,15 +137,14 @@ onBeforeUnmount(() => {
                 :src="authUser.picture"
                 :alt="authUser.name"
                 referrerpolicy="no-referrer"
-                class="w-6 h-6 rounded-full object-cover"
+                class="w-9 h-9 aspect-square shrink-0 rounded-full object-cover"
               />
               <span
                 v-else
-                class="w-6 h-6 rounded-full bg-[#4A6B5D] text-white text-[11px] font-semibold inline-flex items-center justify-center"
+                class="w-9 h-9 aspect-square shrink-0 rounded-full bg-[#4A6B5D] text-white text-sm font-semibold inline-flex items-center justify-center"
               >
                 {{ authUser.name.slice(0, 1).toUpperCase() }}
               </span>
-              <span class="hidden sm:inline max-w-[84px] truncate font-medium">{{ authUser.name }}</span>
             </button>
 
             <div
