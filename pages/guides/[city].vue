@@ -3,6 +3,7 @@ import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { estimateTravelMinutes } from '~/utils/routeMath'
 import { buildTicketSearchUrl } from '~/config/affiliates'
+import { activeCoupons } from '~/data/koreaCoupons'
 
 const route = useRoute()
 const { trackEvent } = useAnalytics()
@@ -74,6 +75,11 @@ const routeCalcResult = computed(() => {
 
   return { from, to, preset, transit, car }
 })
+
+// 韓國購物優惠券（目前只有釜山指南；首爾指南上線後資料已備好，過期的自動隱藏）
+const cityCoupons = computed(() =>
+  activeCoupons().filter((coupon) => coupon.cities.includes(citySlug.value))
+)
 
 function handlePassClick(passName: string) {
   trackEvent('click_affiliate', {
@@ -476,6 +482,43 @@ onBeforeUnmount(() => {
                 </tr>
               </tbody>
             </table>
+          </div>
+        </section>
+
+        <!-- 購物優惠券：韓國觀光客優惠，過期自動隱藏 -->
+        <section
+          v-if="cityCoupons.length > 0"
+          id="coupons"
+          class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32"
+        >
+          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">購物優惠券</h2>
+          <div class="space-y-3">
+            <div
+              v-for="coupon in cityCoupons"
+              :key="coupon.id"
+              class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-2 text-xs"
+            >
+              <h3 class="text-sm font-semibold text-[#1E3240]">{{ coupon.store }}</h3>
+              <p class="text-sm text-[#3C5464] leading-relaxed">{{ coupon.benefit }}</p>
+              <p class="text-[#5D7485] leading-relaxed"><strong>怎麼用：</strong>{{ coupon.howToUse }}</p>
+              <p v-if="coupon.note" class="text-[#5D7485] leading-relaxed">{{ coupon.note }}</p>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="font-mono-num text-[11px] text-[#7B91A1]">
+                  <template v-if="coupon.expiresAt">
+                    有效期限至 {{ coupon.expiresAt.replaceAll('-', '/') }}
+                  </template>
+                  <template v-else>有效期限以官方頁面為準</template>
+                </span>
+                <a
+                  :href="coupon.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-brand btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
+                >
+                  看優惠券 ↗
+                </a>
+              </div>
+            </div>
           </div>
         </section>
 

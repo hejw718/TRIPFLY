@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
+import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import { flightEventsForDay, type FlightTimelineEvent as FlightEvent } from "~/utils/flightTimeline";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
@@ -896,6 +897,9 @@ const otherItineraries = computed(() =>
                         · {{ formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours) }}
                       </span>
                     </div>
+                    <ShoppingCouponHint
+                      :name="`${item.stop.name || ''} ${resolveStopPlace(item.stop.placeId)?.name || ''}`"
+                    />
                     <p v-if="item.stop.note" class="text-sm text-[#3C5464] leading-relaxed whitespace-pre-line">
                       {{ item.stop.note }}
                     </p>

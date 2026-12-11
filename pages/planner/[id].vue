@@ -12,6 +12,7 @@ import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteCompari
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
+import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
@@ -5029,6 +5030,10 @@ function handleSelectHandDrawnStop(index: number) {
                         開啟票券 ↗
                       </a>
                     </div>
+
+                    <ShoppingCouponHint
+                      :name="`${getStopDisplayName(place, idx)} ${place.name}`"
+                    />
 
                     <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
                     <p

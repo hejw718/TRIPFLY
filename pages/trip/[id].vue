@@ -3,6 +3,7 @@ import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
+import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
@@ -876,6 +877,9 @@ onBeforeUnmount(() => {
                 <h3 class="text-base font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
                 </h3>
+                <ShoppingCouponHint
+                  :name="`${getStopDisplayName(place, idx)} ${place.name}`"
+                />
                 <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
                 <p
                   v-if="delayedStops[idx]"
