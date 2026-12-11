@@ -16,7 +16,9 @@ export interface LiveTransitResult {
   distanceKm: number
   summaryLabel: string
   steps: LiveTransitStep[]
-  provider: 'google_routes' | 'odsay'
+  provider: 'google_routes' | 'odsay' | 'kakao_navi'
+  taxiFareKrw?: number
+  tollFareKrw?: number
   cached?: boolean
 }
 
@@ -33,7 +35,8 @@ interface TransitRouteRequestBody {
   segments?: SegmentRequest[]
 }
 
-const ROUTE_CACHE_TTL_SECONDS = 60 * 60 * 24 * 7 // 7 天快取，大幅節省 API 配額
+const ROUTE_CACHE_TTL_SECONDS = 60 * 60 * 24 * 7 // 地鐵／大眾運輸 7 天快取
+const CAR_ROUTE_CACHE_TTL_SECONDS = 60 * 30 // 計程車／自駕即時路況 30 分鐘快取
 
 function isKoreaCoords(lat: number, lng: number): boolean {
   return lat >= 33.0 && lat <= 38.7 && lng >= 124.5 && lng <= 131.0
@@ -86,12 +89,13 @@ async function writeRouteCache(
   event: any,
   cacheKey: string,
   value: LiveTransitResult,
+  ttlSeconds = ROUTE_CACHE_TTL_SECONDS,
 ): Promise<void> {
   try {
     const kv = event?.context?.cloudflare?.env?.TRIPS_KV
     if (kv && typeof kv.put === 'function') {
       await kv.put(cacheKey, JSON.stringify(value), {
-        expirationTtl: ROUTE_CACHE_TTL_SECONDS,
+        expirationTtl: ttlSeconds,
       })
       return
     }
@@ -342,6 +346,67 @@ async function fetchOdsayTransitRoute(
   }
 }
 
+// 韓國境內計程車／自駕即時路況查詢：Kakao Mobility Directions API（含即時車程、實際路程與預估計程車車資）
+async function fetchKakaoCarRoute(
+  seg: SegmentRequest,
+  restApiKey: string,
+): Promise<LiveTransitResult | null> {
+  try {
+    const url = new URL('https://apis-navi.kakaomobility.com/v1/directions')
+    url.searchParams.set('origin', `${seg.fromLng},${seg.fromLat}`)
+    url.searchParams.set('destination', `${seg.toLng},${seg.toLat}`)
+    url.searchParams.set('priority', 'RECOMMEND')
+
+    const res = await $fetch<{
+      routes?: Array<{
+        result_code?: number
+        summary?: {
+          distance?: number
+          duration?: number
+          fare?: {
+            taxi?: number
+            toll?: number
+          }
+        }
+      }>
+    }>(url.toString(), {
+      timeout: 6000,
+      headers: {
+        Authorization: `KakaoAK ${restApiKey}`,
+      },
+    })
+
+    const route = res?.routes?.find((r) => r.result_code === 0) || res?.routes?.[0]
+    const summary = route?.summary
+    if (!summary?.duration || summary.duration <= 0) return null
+
+    const minutes = Math.max(1, Math.round(summary.duration / 60))
+    const distanceKm = Number(((summary.distance || 0) / 1000).toFixed(2))
+    const taxiFare = typeof summary.fare?.taxi === 'number' && summary.fare.taxi > 0 ? summary.fare.taxi : undefined
+    const tollFare = typeof summary.fare?.toll === 'number' && summary.fare.toll > 0 ? summary.fare.toll : undefined
+
+    const fareParts: string[] = []
+    if (taxiFare) fareParts.push(`計程車約 ₩${taxiFare.toLocaleString()}`)
+    if (tollFare) fareParts.push(`過路費 ₩${tollFare.toLocaleString()}`)
+    const summaryLabel =
+      fareParts.length > 0
+        ? `計程車 / 自駕（即時路況・${fareParts.join(' + ')}）`
+        : '計程車 / 自駕（即時路況）'
+
+    return {
+      minutes,
+      distanceKm,
+      summaryLabel,
+      steps: [],
+      provider: 'kakao_navi',
+      taxiFareKrw: taxiFare,
+      tollFareKrw: tollFare,
+    }
+  } catch {
+    return null
+  }
+}
+
 // 日本與全球即時查詢：Google Routes API v2（支援大眾運輸轉乘站、搭幾站、方向與開車時間）
 async function fetchGoogleRoutes(
   seg: SegmentRequest,
@@ -463,15 +528,22 @@ export default defineEventHandler(async (event) => {
       process.env.ODSAY_API_KEY ||
       '',
   ).trim()
+  const kakaoKey = String(
+    cfEnv.KAKAO_REST_API_KEY ||
+      cfEnv.NUXT_KAKAO_REST_API_KEY ||
+      config.kakaoRestApiKey ||
+      process.env.KAKAO_REST_API_KEY ||
+      '',
+  ).trim()
 
   const body = (await readBody<TransitRouteRequestBody>(event).catch(() => ({}))) || {}
   const mode: 'transit' | 'car' = body.mode === 'car' ? 'car' : 'transit'
   const rawSegments = Array.isArray(body.segments) ? body.segments.slice(0, 12) : []
 
-  if (!googleKey && !odsayKey) {
+  if (!googleKey && !odsayKey && !kakaoKey) {
     return {
       configured: false,
-      providers: { google: false, odsay: false },
+      providers: { google: false, odsay: false, kakao: false },
       results: {} as Record<string, LiveTransitResult>,
     }
   }
@@ -507,9 +579,11 @@ export default defineEventHandler(async (event) => {
 
       let resolved: LiveTransitResult | null = null
       if (inKorea) {
-        // 韓國境內 Google Routes 不支援大眾運輸，優先走 ODsay API
+        // 韓國境內：大眾運輸走 ODsay API；計程車／自駕走 Kakao Mobility Directions API
         if (mode === 'transit' && odsayKey) {
           resolved = await fetchOdsayTransitRoute(seg, odsayKey)
+        } else if (mode === 'car' && kakaoKey) {
+          resolved = await fetchKakaoCarRoute(seg, kakaoKey)
         }
       } else if (googleKey) {
         resolved = await fetchGoogleRoutes(seg, mode, googleKey)
@@ -517,14 +591,15 @@ export default defineEventHandler(async (event) => {
 
       if (resolved) {
         results[seg.key] = resolved
-        await writeRouteCache(event, cacheKey, resolved)
+        const ttl = mode === 'car' ? CAR_ROUTE_CACHE_TTL_SECONDS : ROUTE_CACHE_TTL_SECONDS
+        await writeRouteCache(event, cacheKey, resolved, ttl)
       }
     }),
   )
 
   return {
     configured: true,
-    providers: { google: Boolean(googleKey), odsay: Boolean(odsayKey) },
+    providers: { google: Boolean(googleKey), odsay: Boolean(odsayKey), kakao: Boolean(kakaoKey) },
     results,
   }
 })

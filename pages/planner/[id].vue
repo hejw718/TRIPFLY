@@ -2246,7 +2246,9 @@ interface LiveTransitResult {
   distanceKm: number;
   summaryLabel: string;
   steps: LiveTransitStep[];
-  provider: "google_routes" | "odsay";
+  provider: "google_routes" | "odsay" | "kakao_navi";
+  taxiFareKrw?: number;
+  tollFareKrw?: number;
   cached?: boolean;
 }
 
