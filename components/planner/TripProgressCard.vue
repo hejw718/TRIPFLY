@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import {
   evaluateJourneyProgressForDate,
   minutesToHhmm,
@@ -158,7 +159,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         rel="noopener noreferrer"
         class="btn btn-brand btn-pill shrink-0 self-start sm:self-center btn-sm btn-h-sm"
       >
-        導航至第一站 ↗
+        導航至第一站 <ExternalIcon />
       </a>
     </div>
 
@@ -244,7 +245,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
               : 'bg-[#1E3240] hover:bg-[#2E4A5C] text-[#F4F7F9]'
           "
         >
-          導航 ↗
+          導航 <ExternalIcon />
         </a>
       </div>
     </div>

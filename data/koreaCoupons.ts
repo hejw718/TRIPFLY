@@ -20,7 +20,7 @@ export interface KoreaCoupon {
   label?: string
   /** 站點提示文字；預設「這家有觀光客優惠券 →」 */
   hintText?: string
-  /** 指南卡按鈕文字；預設「看優惠券 ↗」 */
+  /** 指南卡按鈕文字；預設「看優惠券」 */
   ctaText?: string
   /** YYYY-MM-DD；null = 官方未寫到期日／長期制度 */
   expiresAt: string | null
@@ -69,7 +69,7 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     keywords: ['olive young', 'oliveyoung', '올리브영'],
     label: '即時退稅',
     hintText: '這家可即時退稅，記得帶護照 →',
-    ctaText: '看退稅說明 ↗',
+    ctaText: '看退稅說明',
     benefit:
       '不是折扣券，是退稅：參加即時退稅的店家，結帳時直接把稅退掉，退稅率約 5–8%。',
     howToUse:

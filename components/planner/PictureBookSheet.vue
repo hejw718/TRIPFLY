@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
 
 interface FormattedDayItem {
@@ -434,7 +435,7 @@ function getTransportChipColor(label: string): string {
                   rel="noopener noreferrer"
                   class="inline-flex items-center gap-1 rounded-full bg-[#A8D3E6] hover:bg-[#F6D27A] border-2 border-[#3E3A39] px-3 font-bold text-[#3E3A39] transition-colors btn-h-sm"
                 >
-                  開啟票券 ↗
+                  開啟票券 <ExternalIcon />
                 </a>
                 <span
                   v-if="item.ticket.note"

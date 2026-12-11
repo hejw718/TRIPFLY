@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import {
   evaluateJourneyProgressForDate,
   minutesToHhmm,
@@ -416,7 +417,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         rel="noopener noreferrer"
         class="shrink-0 self-start sm:self-center rounded-full border border-[#1E3240] bg-[#FFFFFF] hover:bg-[#1E3240] text-[#1E3240] hover:text-[#F4F7F9] px-3.5 transition-colors btn-h-sm"
       >
-        Google 導航 ↗
+        Google 導航 <ExternalIcon />
       </a>
     </div>
   </section>

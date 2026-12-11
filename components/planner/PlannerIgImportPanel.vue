@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import type { CityId } from "~/types/travel";
 
 export interface IgImportCandidate {
@@ -82,7 +83,7 @@ function submitSelected() {
         class="text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
         @click="showPanel = !showPanel"
       >
-        {{ showPanel ? "收合" : "展開貼上" }}
+        {{ showPanel ? "收合" : "展開貼上" }} <ChevronIcon :open="showPanel" />
       </button>
     </div>
 

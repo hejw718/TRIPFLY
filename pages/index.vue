@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
 import ItineraryFilters from '~/components/itinerary/ItineraryFilters.vue'
@@ -918,7 +919,7 @@ const showAdvancedOptions = ref(false)
                 <p class="text-[10px] text-[#A8C4D4]">下一站・甘川洞文化村</p>
                 <div class="flex items-baseline justify-between">
                   <span class="font-mono-num text-sm font-semibold">最晚 09:20 出發</span>
-                  <span class="rounded-full bg-[#4A6B5D] px-2 py-0.5 text-[10px]">導航 ↗</span>
+                  <span class="rounded-full bg-[#4A6B5D] px-2 py-0.5 text-[10px]">導航 <ExternalIcon /></span>
                 </div>
               </div>
               <div class="flex items-center justify-between text-[10.5px] text-[#5D7485] px-1">

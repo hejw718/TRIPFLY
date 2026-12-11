@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
@@ -3440,265 +3442,215 @@ function handleSelectHandDrawnStop(index: number) {
       </button>
     </div>
 
-    <!-- 頂部精簡標頭（標題獨立整行絕不被擠壓，次要動作收進「更多」選單） -->
+    <!-- 頂部標頭：標題第一、安靜 meta 一行、動作列等高 -->
     <section class="paper-panel p-5 sm:p-6 space-y-4">
-      <div class="space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <label
-              for="trip-title"
-              class="text-xs font-medium text-[#7B91A1]"
-            >
-              我的行程
-            </label>
-            <!-- 一眼辨識目前為「編輯模式」或「唯讀瀏覽」 -->
-            <span
-              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
-              :class="
-                isReadonly
-                  ? 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485]'
-                  : 'border-[#4A6B5D]/35 bg-[#E3ECE6]/70 text-[#385347]'
-              "
-              :title="
-                isReadonly
-                  ? '你只能看，不能改這份行程'
-                  : cloudTripId && cloudEditKey
-                    ? '你正在編輯，修改會自動同步給共編的旅伴'
-                    : '你正在編輯，修改會自動存在這台裝置'
-              "
-            >
-              <span
-                class="h-1.5 w-1.5 rounded-full shrink-0"
-                :class="isReadonly ? 'bg-[#B45309]' : 'bg-[#4A6B5D]'"
-                aria-hidden="true"
-              />
-              <span>{{ isReadonly ? "只能看" : "可編輯" }}</span>
-              <span
-                v-if="!isReadonly && cloudTripId && cloudEditKey"
-                class="text-[10px] font-normal text-[#4A6B5D]/85"
-              >
-                · 可共編
-              </span>
-            </span>
-            <!-- 多行程切換與新增全新空白行程 -->
-            <div v-if="!isReadonly" class="relative">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
+          <label for="trip-title" class="sr-only">行程名稱</label>
+          <input
+            id="trip-title"
+            v-model="state.title"
+            :disabled="isReadonly"
+            type="text"
+            class="w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
+          />
+          <p class="text-xs text-[#7B91A1] leading-relaxed">
+            {{ currentCityLabel }}・{{ state.days.length }} 天・{{ totalStopsCount }} 站・{{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}・{{ isReadonly ? '只能看' : '可編輯' }}<template v-if="!isReadonly && cloudTripId && cloudEditKey">・可共編</template><template v-if="cloudSyncStatus === 'synced'">・已同步</template><template v-else-if="cloudSyncStatus === 'syncing'">・同步中…</template><template v-else-if="lastSavedAt">・已自動儲存 {{ lastSavedAt }}</template>
+          </p>
+        </div>
+
+        <!-- 多行程切換：安靜小按鈕，不搶標題 -->
+        <div v-if="!isReadonly" class="relative shrink-0 pt-1">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3.5 text-[13px] font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
+            :aria-expanded="showTripsSwitcher"
+            @click="toggleTripsSwitcher"
+          >
+            我的行程（{{ Math.max(1, savedTripsList.length) }} 份）
+            <ChevronIcon :open="showTripsSwitcher" />
+          </button>
+
+          <div
+            v-if="showTripsSwitcher"
+            class="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
+          >
+            <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
+              <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>
               <button
                 type="button"
-                class="inline-flex items-center rounded-full bg-[#1E3240] hover:bg-[#4A6B5D] px-4 font-semibold text-white transition-colors btn-h-md"
-                :aria-expanded="showTripsSwitcher"
-                @click="toggleTripsSwitcher"
+                class="text-[#7B91A1] hover:text-[#1E3240] btn-h-sm btn-icon-sm"
+                aria-label="關閉行程切換"
+                @click="showTripsSwitcher = false"
               >
-                我的行程（{{ Math.max(1, savedTripsList.length) }} 份）切換
+                ×
               </button>
-
-              <div
-                v-if="showTripsSwitcher"
-                class="absolute left-0 mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
-              >
-                <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
-                  <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>
-                  <button
-                    type="button"
-                    class="text-[#7B91A1] hover:text-[#1E3240] btn-h-sm btn-icon-sm"
-                    aria-label="關閉行程切換"
-                    @click="showTripsSwitcher = false"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <ul class="max-h-64 overflow-y-auto divide-y divide-[#F0F4F7]">
-                  <li
-                    v-for="trip in savedTripsList"
-                    :key="`saved-trip-${trip.id}`"
-                    class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F4F7F9] transition-colors"
-                    :class="
-                      trip.id === (cloudTripId || plannerId)
-                        ? 'bg-[#E3ECE6]/45'
-                        : ''
-                    "
-                  >
-                    <button
-                      type="button"
-                      class="flex-1 min-w-0 text-left space-y-0.5"
-                      @click="switchToSavedTrip(trip.id)"
-                    >
-                      <p class="font-semibold text-[#1E3240] truncate flex items-center gap-1.5">
-                        <span class="truncate">{{ trip.title }}</span>
-                        <span
-                          v-if="trip.id === (cloudTripId || plannerId)"
-                          class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-1.5 py-0.5 text-[9.5px]"
-                        >
-                          目前
-                        </span>
-                      </p>
-                      <p class="font-mono-num text-[10.5px] text-[#7B91A1]">
-                        {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
-                        <span v-if="trip.startDate"> · {{ trip.startDate }}</span>
-                        <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      class="text-[#8FA4B3] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
-                      aria-label="刪除此行程草稿"
-                      title="刪除草稿"
-                      @click.stop="deleteSavedTrip(trip.id)"
-                    >
-                      ×
-                    </button>
-                  </li>
-                </ul>
-
-                <div class="px-3 pt-2 mt-1 border-t border-[#E6EEF3] space-y-2">
-                  <NuxtLink
-                    to="/my-trips"
-                    class="flex w-full items-center justify-center rounded-full border border-[#1E3240] font-semibold text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
-                    @click="showTripsSwitcher = false"
-                  >
-                    查看全部我的行程 →
-                  </NuxtLink>
-                  <button
-                    type="button"
-                    class="btn btn-brand btn-pill w-full font-medium btn-sm btn-h-sm"
-                    @click="createBrandNewTrip"
-                  >
-                    ＋ 新增一份全新空白行程
-                  </button>
-                </div>
-              </div>
             </div>
-            <span class="rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-2 py-0.5 text-[10.5px] text-[#5D7485]">
-              {{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}
-            </span>
-            <span
-              v-if="cloudSyncStatus === 'synced'"
-              class="font-mono-num text-[11px] text-[#4A6B5D]"
-            >
-              ☁ 已同步 v{{ cloudVersion }}
-            </span>
-            <span
-              v-else-if="cloudSyncStatus === 'syncing'"
-              class="font-mono-num text-[11px] text-[#7B91A1]"
-            >
-              <LoadingSpinner size="sm" label="同步中…" />
-            </span>
-            <span
-              v-else-if="lastSavedAt"
-              class="font-mono-num text-[11px] text-[#7B91A1]"
-            >
-              ✓ 已自動儲存 {{ lastSavedAt }}
-            </span>
-          </div>
 
-          <!-- 精簡核心動作：手機自動換行不爆框 -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              v-if="!isReadonly && undoStack.length > 0"
-              type="button"
-              title="復原上一步（Ctrl+Z）"
-              class="rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3 transition-colors btn-h-sm"
-              @click="handleUndo"
-            >
-              ↶ 復原
-            </button>
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-4 transition-colors btn-h-sm"
-              :disabled="creatingCloudTrip"
-              :aria-busy="creatingCloudTrip"
-              @click="handleOpenTripGuide"
-            >
-              <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
-              {{ creatingCloudTrip ? "準備中…" : "出門手冊 ↗" }}
-            </button>
+            <ul class="max-h-64 overflow-y-auto divide-y divide-[#F0F4F7]">
+              <li
+                v-for="trip in savedTripsList"
+                :key="`saved-trip-${trip.id}`"
+                class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F4F7F9] transition-colors"
+                :class="
+                  trip.id === (cloudTripId || plannerId)
+                    ? 'bg-[#E3ECE6]/45'
+                    : ''
+                "
+              >
+                <button
+                  type="button"
+                  class="flex-1 min-w-0 text-left space-y-0.5"
+                  @click="switchToSavedTrip(trip.id)"
+                >
+                  <p class="font-semibold text-[#1E3240] truncate flex items-center gap-1.5">
+                    <span class="truncate">{{ trip.title }}</span>
+                    <span
+                      v-if="trip.id === (cloudTripId || plannerId)"
+                      class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-1.5 py-0.5 text-[9.5px]"
+                    >
+                      目前
+                    </span>
+                  </p>
+                  <p class="font-mono-num text-[10.5px] text-[#7B91A1]">
+                    {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
+                    <span v-if="trip.startDate"> · {{ trip.startDate }}</span>
+                    <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  class="text-[#8FA4B3] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
+                  aria-label="刪除此行程草稿"
+                  title="刪除草稿"
+                  @click.stop="deleteSavedTrip(trip.id)"
+                >
+                  ×
+                </button>
+              </li>
+            </ul>
 
-            <button
-              type="button"
-              class="btn btn-pill inline-flex items-center gap-1.5 font-medium btn-sm btn-h-sm"
-              :disabled="creatingCloudTrip"
-              :aria-busy="creatingCloudTrip"
-              @click="handleShareReadonly"
-            >
-              <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
-              {{ creatingCloudTrip ? "準備中…" : "分享與共編" }}
-            </button>
-
-            <div class="relative">
+            <div class="px-3 pt-2 mt-1 border-t border-[#E6EEF3] space-y-2">
+              <NuxtLink
+                to="/my-trips"
+                class="flex w-full items-center justify-center rounded-full border border-[#1E3240] font-semibold text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
+                @click="showTripsSwitcher = false"
+              >
+                查看全部我的行程 →
+              </NuxtLink>
               <button
                 type="button"
-                class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium px-3 transition-colors btn-h-sm"
-                :aria-expanded="showMoreActions"
-                @click="showMoreActions = !showMoreActions"
+                class="btn btn-brand btn-pill w-full font-medium btn-sm btn-h-sm"
+                @click="createBrandNewTrip"
               >
-                更多
+                ＋ 新增一份全新空白行程
               </button>
-
-              <div
-                v-if="showMoreActions"
-                class="absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#D7E1E8] shadow-lg py-1.5 z-30 text-xs"
-              >
-                <button
-                  type="button"
-                  class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
-                  @click="showMoreActions = false; showExportModal = true"
-                >
-                  <span>匯出 Excel / 手冊</span>
-                  <span class="text-[#7B91A1]">↗</span>
-                </button>
-                <button
-                  v-if="!isReadonly"
-                  type="button"
-                  class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
-                  @click="state.transportMode = state.transportMode === 'transit' ? 'car' : 'transit'; showMoreActions = false"
-                >
-                  <span>改為{{ state.transportMode === 'transit' ? '自駕 / 計程車' : '大眾運輸' }}</span>
-                </button>
-                <button
-                  v-if="!isReadonly"
-                  type="button"
-                  class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#E3ECE6]/50 border-t border-[#E6EEF3] mt-1 pt-2"
-                  @click="showMoreActions = false; showPublishPanel = !showPublishPanel"
-                >
-                  {{ showPublishPanel ? '收合投稿表單' : '公開投稿到行程攻略' }}
-                </button>
-              </div>
             </div>
           </div>
         </div>
+      </div>
 
-        <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
-        <input
-          id="trip-title"
-          v-model="state.title"
-          :disabled="isReadonly"
-          type="text"
-          class="w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
-        />
-        <p class="text-[11px] text-[#7B91A1]">
-          免登入直接排：資料自動存在這台裝置；點「分享與共編」可同步雲端換手機繼續看，或由「更多 → 匯出 Excel」永久帶走。
-        </p>
-        <div
-          v-if="authLoaded && !authUser && !isReadonly && totalStopsCount > 0 && !guestSavePromptDismissed"
-          class="mt-2 flex flex-wrap items-center gap-2 bg-[#F4F7F9] border border-[#D7E1E8] px-3.5 py-2 text-xs text-[#3C5464]"
+      <!-- 動作列：等高 44px，手冊主、分享次、更多安靜 -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-5 transition-colors btn-h-md whitespace-nowrap"
+          :disabled="creatingCloudTrip"
+          :aria-busy="creatingCloudTrip"
+          @click="handleOpenTripGuide"
         >
-          <span class="flex-1 min-w-[200px]">登入後這份行程會存進你的帳號，換手機也找得到。</span>
+          <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
+          {{ creatingCloudTrip ? "準備中…" : "出門手冊" }} <ExternalIcon v-if="!creatingCloudTrip" />
+        </button>
+
+        <button
+          type="button"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-5 transition-colors btn-h-md whitespace-nowrap"
+          :disabled="creatingCloudTrip"
+          :aria-busy="creatingCloudTrip"
+          @click="handleShareReadonly"
+        >
+          <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
+          {{ creatingCloudTrip ? "準備中…" : "分享與共編" }}
+        </button>
+
+        <button
+          v-if="!isReadonly && undoStack.length > 0"
+          type="button"
+          title="復原上一步（Ctrl+Z）"
+          class="shrink-0 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3.5 transition-colors btn-h-md whitespace-nowrap"
+          @click="handleUndo"
+        >
+          ↶ 復原
+        </button>
+
+        <div class="relative shrink-0">
           <button
             type="button"
-            class="shrink-0 rounded-full bg-[#1E3240] px-4 font-medium text-white hover:bg-[#4A6B5D] btn-h-sm"
-            @click="loginWithGoogle()"
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium px-3.5 transition-colors btn-h-md whitespace-nowrap"
+            :aria-expanded="showMoreActions"
+            @click="showMoreActions = !showMoreActions"
           >
-            用 Google 登入保存
+            更多
+            <ChevronIcon :open="showMoreActions" />
           </button>
-          <button
-            type="button"
-            aria-label="關閉提示"
-            class="shrink-0 text-[#7B91A1] hover:text-[#1E3240] px-1 btn-h-sm"
-            @click="guestSavePromptDismissed = true"
+
+          <div
+            v-if="showMoreActions"
+            class="absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#D7E1E8] shadow-lg py-1.5 z-30 text-xs"
           >
-            ✕
-          </button>
+            <button
+              type="button"
+              class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
+              @click="showMoreActions = false; showExportModal = true"
+            >
+              <span>匯出 Excel / 手冊</span>
+              <ExternalIcon />
+            </button>
+            <button
+              v-if="!isReadonly"
+              type="button"
+              class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
+              @click="state.transportMode = state.transportMode === 'transit' ? 'car' : 'transit'; showMoreActions = false"
+            >
+              <span>改為{{ state.transportMode === 'transit' ? '自駕 / 計程車' : '大眾運輸' }}</span>
+            </button>
+            <button
+              v-if="!isReadonly"
+              type="button"
+              class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#E3ECE6]/50 border-t border-[#E6EEF3] mt-1 pt-2"
+              @click="showMoreActions = false; showPublishPanel = !showPublishPanel"
+            >
+              {{ showPublishPanel ? '收合投稿表單' : '公開投稿到行程攻略' }}
+            </button>
+          </div>
         </div>
+      </div>
+
+      <p v-if="authLoaded && !authUser && !isReadonly" class="text-[11px] text-[#7B91A1]">
+        免登入也能排，資料存在這台裝置；點「分享與共編」可同步雲端，換手機繼續看。
+      </p>
+      <div
+        v-if="authLoaded && !authUser && !isReadonly && totalStopsCount > 0 && !guestSavePromptDismissed"
+        class="flex flex-wrap items-center gap-2 bg-[#F4F7F9] border border-[#D7E1E8] px-3.5 py-2 text-xs text-[#3C5464]"
+      >
+        <span class="flex-1 min-w-[200px]">登入後這份行程會存進你的帳號，換手機也找得到。</span>
+        <button
+          type="button"
+          class="shrink-0 rounded-full bg-[#1E3240] px-4 font-medium text-white hover:bg-[#4A6B5D] btn-h-sm"
+          @click="loginWithGoogle()"
+        >
+          用 Google 登入保存
+        </button>
+        <button
+          type="button"
+          aria-label="關閉提示"
+          class="shrink-0 text-[#7B91A1] hover:text-[#1E3240] px-1 btn-h-sm"
+          @click="guestSavePromptDismissed = true"
+        >
+          ✕
+        </button>
       </div>
 
       <!-- 公開分享投稿成功通知 -->
@@ -4073,7 +4025,7 @@ function handleSelectHandDrawnStop(index: number) {
               class="rounded-full border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-white font-medium px-3.5 transition-colors btn-h-sm"
               @click="trackEvent('click_affiliate', { offer_id: `flight_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
             >
-              查詢便宜機票 ↗
+              查詢便宜機票 <ExternalIcon />
             </a>
             <button
               v-if="!state.flight && !isReadonly"
@@ -4340,7 +4292,7 @@ function handleSelectHandDrawnStop(index: number) {
                   class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
                   @click="trackEvent('click_affiliate', { offer_id: `hotel_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                 >
-                  查詢附近飯店 ↗
+                  查詢附近飯店 <ExternalIcon />
                 </a>
                 <button
                   v-if="!isReadonly"
@@ -4348,7 +4300,7 @@ function handleSelectHandDrawnStop(index: number) {
                   class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] px-2.5 btn-h-sm"
                   @click="showHotelEditor = !showHotelEditor"
                 >
-                  {{ showHotelEditor ? "收合" : "＋ 填寫飯店" }}
+                  {{ showHotelEditor ? "收合" : "＋ 填寫飯店" }} <ChevronIcon v-if="showHotelEditor" :open="true" />
                 </button>
               </template>
               <template v-else-if="!isReadonly">
@@ -4392,7 +4344,7 @@ function handleSelectHandDrawnStop(index: number) {
                   class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
                   @click="trackEvent('click_affiliate', { offer_id: `airport_transit_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                 >
-                  查詢機場交通 ↗
+                  查詢機場交通 <ExternalIcon />
                 </a>
                 <button
                   v-if="!isReadonly"
@@ -4484,7 +4436,7 @@ function handleSelectHandDrawnStop(index: number) {
                     class="border border-[#B84A27] bg-white hover:bg-[#B84A27] text-[#B84A27] hover:text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
                     @click="trackEvent('click_affiliate', { offer_id: `car_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
                   >
-                    查詢機場租車 ↗
+                    查詢機場租車 <ExternalIcon />
                   </a>
                   <button
                     v-if="!isReadonly"
@@ -4714,7 +4666,7 @@ function handleSelectHandDrawnStop(index: number) {
                   })
                 "
               >
-                {{ pass.name }} ↗
+                {{ pass.name }} <ExternalIcon />
               </a>
               <span class="font-mono-num text-[#B84A27]">{{ pass.priceText }}</span>
               <button
@@ -4871,7 +4823,7 @@ function handleSelectHandDrawnStop(index: number) {
                 rel="noopener noreferrer"
                 class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] underline underline-offset-2 hover:text-[#3A574B]"
               >
-                開啟票券 ↗
+                開啟票券 <ExternalIcon />
               </a>
             </div>
           </div>
@@ -5081,7 +5033,7 @@ function handleSelectHandDrawnStop(index: number) {
                         rel="noopener noreferrer"
                         class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2 transition-colors btn-h-sm"
                       >
-                        開啟票券 ↗
+                        開啟票券 <ExternalIcon />
                       </a>
                     </div>
 
@@ -5583,7 +5535,7 @@ function handleSelectHandDrawnStop(index: number) {
                     :aria-expanded="expandedStopIdx === idx"
                     @click="toggleStopExpand(idx)"
                   >
-                    {{ expandedStopIdx === idx ? "收合" : "調整" }}
+                    {{ expandedStopIdx === idx ? "收合" : "調整" }} <ChevronIcon :open="expandedStopIdx === idx" />
                   </button>
                   <button
                     v-if="workbenchMode === 'planning' && !isReadonly"
@@ -5674,7 +5626,7 @@ function handleSelectHandDrawnStop(index: number) {
                     :aria-label="editingSegmentIdx === idx ? '收合此段調整' : '調整此段交通'"
                     @click="toggleSegmentAdjust(idx)"
                   >
-                    {{ editingSegmentIdx === idx ? "收合" : "調整" }}
+                    {{ editingSegmentIdx === idx ? "收合" : "調整" }} <ChevronIcon :open="editingSegmentIdx === idx" />
                   </button>
                   <a
                     v-else-if="getNaverSegmentUrl(idx)"
@@ -5683,7 +5635,7 @@ function handleSelectHandDrawnStop(index: number) {
                     rel="noopener noreferrer"
                     class="ml-auto inline-flex shrink-0 items-center px-1 font-medium text-[#4A6B5D] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
                   >
-                    Naver Map 導航 ↗
+                    Naver Map 導航 <ExternalIcon />
                   </a>
                 </div>
 
@@ -5801,7 +5753,7 @@ function handleSelectHandDrawnStop(index: number) {
                       rel="noopener noreferrer"
                       class="inline-flex items-center justify-center border border-[#4A6B5D]/40 bg-white px-3 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240] btn-h-md"
                     >
-                      Naver Map 導航 ↗
+                      Naver Map 導航 <ExternalIcon />
                     </a>
 
                     <!-- 直接在兩站之間就地插入景點或早／午／晚餐 -->
@@ -5833,7 +5785,7 @@ function handleSelectHandDrawnStop(index: number) {
                         rel="noopener noreferrer sponsored"
                         class="shrink-0 underline underline-offset-2 hover:text-[#1E3240]"
                       >
-                        購票 ↗
+                        購票 <ExternalIcon />
                       </a>
                       <button
                         type="button"
@@ -6210,7 +6162,7 @@ function handleSelectHandDrawnStop(index: number) {
                   rel="noopener noreferrer"
                   class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
                 >
-                  開啟票券 ↗
+                  開啟票券 <ExternalIcon />
                 </a>
                 <span
                   v-else-if="isPassOwned(pass.id)"
@@ -6232,7 +6184,7 @@ function handleSelectHandDrawnStop(index: number) {
                     })
                   "
                 >
-                  購票 ↗
+                  購票 <ExternalIcon />
                 </a>
               </div>
 
@@ -6354,7 +6306,7 @@ function handleSelectHandDrawnStop(index: number) {
             class="btn-h-md w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors"
             @click="handleOpenTripGuide"
           >
-            開啟出門手冊 ↗
+            開啟出門手冊 <ExternalIcon />
           </button>
         </div>
 
@@ -6372,7 +6324,7 @@ function handleSelectHandDrawnStop(index: number) {
             class="btn btn-brand btn-pill w-full font-medium btn-h-md"
             @click="showExportModal = true"
           >
-            開啟匯出預覽 ↗
+            開啟匯出預覽 <ExternalIcon />
           </button>
         </div>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import 'leaflet/dist/leaflet.css'
 import type { Map as LeafletMap, LayerGroup, Marker } from 'leaflet'
 import type { Place } from '~/types/travel'
@@ -338,7 +339,7 @@ onBeforeUnmount(() => {
         class="btn-h-md btn-h-rect w-full bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] font-medium transition-colors"
       >
         <span>在 Naver Map 開啟韓國路線（推薦）</span>
-        <span aria-hidden="true">↗</span>
+        <ExternalIcon />
       </a>
 
       <a
@@ -349,7 +350,7 @@ onBeforeUnmount(() => {
         class="btn-h-md btn-h-rect w-full border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] font-medium transition-colors"
       >
         <span>{{ isKoreaRoute ? '改用 Google Maps 檢視相對位置' : '在 Google Maps 開啟完整多點路線' }}</span>
-        <span aria-hidden="true">↗</span>
+        <ExternalIcon />
       </a>
     </div>
   </div>

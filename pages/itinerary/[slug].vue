@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
@@ -736,8 +738,8 @@ const otherItineraries = computed(() =>
           </span>
           <span>範例參考，非你的航班（點擊展開登機證與時差）</span>
         </div>
-        <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開</span>
-        <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合</span>
+        <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開 <ChevronIcon /></span>
+        <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合 <ChevronIcon :open="true" /></span>
       </summary>
       <div class="pt-4 mt-3 border-t border-[#E6EEF3]">
         <BoardingPassCards
@@ -1083,7 +1085,7 @@ const otherItineraries = computed(() =>
                     @click="handlePassClick(pass, link.provider)"
                   >
                     <span>{{ link.provider }}</span>
-                    <span aria-hidden="true">↗</span>
+                    <ExternalIcon />
                   </a>
                 </div>
               </div>
@@ -1108,11 +1110,7 @@ const otherItineraries = computed(() =>
                   class="cursor-pointer min-h-[44px] py-2 font-semibold text-sm text-[#1E3240] flex items-center justify-between gap-3 list-none"
                 >
                   <span>{{ faq.question }}</span>
-                  <span
-                    aria-hidden="true"
-                    class="shrink-0 font-mono-num text-sm text-[#7B91A1] group-open:rotate-45 transition-transform"
-                    >+</span
-                  >
+                  <ChevronIcon class="shrink-0 text-[#7B91A1] group-open:rotate-180" />
                 </summary>
                 <p class="pb-3 text-sm text-[#5D7485] leading-relaxed">
                   {{ faq.answer }}

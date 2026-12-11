@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
@@ -755,7 +757,7 @@ onBeforeUnmount(() => {
                 住宿 {{ allHotels.length }} 間
               </span>
             </div>
-            <span class="text-[#4A6B5D] shrink-0">{{ showLogisticsSheet ? "收合" : "展開" }}</span>
+            <span class="text-[#4A6B5D] shrink-0">{{ showLogisticsSheet ? "收合" : "展開" }} <ChevronIcon :open="showLogisticsSheet" /></span>
           </button>
 
           <div v-if="showLogisticsSheet" class="border-t border-[#E6EEF3] p-4 space-y-4 bg-[#F4F7F9]/60">
@@ -788,7 +790,7 @@ onBeforeUnmount(() => {
                   rel="noopener noreferrer"
                   class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 font-medium btn-h-sm"
                 >
-                  導航 ↗
+                  導航 <ExternalIcon />
                 </a>
               </div>
             </div>
@@ -903,7 +905,7 @@ onBeforeUnmount(() => {
                 rel="noopener noreferrer"
                 class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#4A6B5D] text-[#1E3240] px-3 font-medium btn-h-sm"
               >
-                導航 ↗
+                導航 <ExternalIcon />
               </a>
             </div>
 
@@ -919,7 +921,7 @@ onBeforeUnmount(() => {
                 rel="noopener noreferrer"
                 class="rounded-full bg-[#4A6B5D] text-white px-3 font-medium btn-h-sm"
               >
-                開啟票券憑證 ↗
+                開啟票券憑證 <ExternalIcon />
               </a>
               <span v-if="getStopTicket(idx)?.note" class="text-[11px] text-[#4A6B5D]">
                 {{ getStopTicket(idx)?.note }}

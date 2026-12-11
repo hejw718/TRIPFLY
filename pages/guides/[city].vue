@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { estimateTravelMinutes } from '~/utils/routeMath'
@@ -445,7 +447,7 @@ onBeforeUnmount(() => {
                   class="btn btn-brand btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
                   @click="handlePassClick(`${pass.name}_Klook`)"
                 >
-                  Klook ↗
+                  Klook <ExternalIcon />
                 </a>
                 <a
                   :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
@@ -454,7 +456,7 @@ onBeforeUnmount(() => {
                   class="btn btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
                   @click="handlePassClick(`${pass.name}_KKday`)"
                 >
-                  KKday ↗
+                  KKday <ExternalIcon />
                 </a>
               </div>
             </div>
@@ -487,7 +489,7 @@ onBeforeUnmount(() => {
                         class="btn btn-brand btn-pill inline-flex font-medium btn-sm btn-h-sm"
                         @click="handlePassClick(`${pass.name}_Klook`)"
                       >
-                        Klook ↗
+                        Klook <ExternalIcon />
                       </a>
                       <a
                         :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
@@ -496,7 +498,7 @@ onBeforeUnmount(() => {
                         class="btn btn-pill inline-flex font-medium btn-sm btn-h-sm"
                         @click="handlePassClick(`${pass.name}_KKday`)"
                       >
-                        KKday ↗
+                        KKday <ExternalIcon />
                       </a>
                     </div>
                   </td>
@@ -541,7 +543,7 @@ onBeforeUnmount(() => {
                   rel="noopener noreferrer"
                   class="btn btn-brand btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
                 >
-                  {{ coupon.ctaText || '看優惠券 ↗' }}
+                  {{ coupon.ctaText || '看優惠券' }} <ExternalIcon />
                 </a>
               </div>
             </div>
@@ -563,11 +565,7 @@ onBeforeUnmount(() => {
                 class="cursor-pointer min-h-[44px] py-2 font-semibold text-sm text-[#1E3240] flex items-center justify-between gap-3 list-none"
               >
                 <span>{{ faq.question }}</span>
-                <span
-                  aria-hidden="true"
-                  class="shrink-0 font-mono-num text-sm text-[#7B91A1] group-open:rotate-45 transition-transform"
-                  >+</span
-                >
+                <ChevronIcon class="shrink-0 text-[#7B91A1] group-open:rotate-180" />
               </summary>
               <p class="pb-3 text-sm text-[#5D7485] leading-relaxed">
                 {{ faq.answer }}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import type { AffiliateOffer } from '~/types/travel'
 import { buildAffiliateUrl } from '~/config/affiliates'
 
@@ -56,7 +57,7 @@ function handleClick() {
           @click="handleClick"
         >
           <span>{{ offer.ctaLabel }}</span>
-          <span aria-hidden="true">↗</span>
+          <ExternalIcon />
         </a>
       </div>
     </div>
