@@ -711,14 +711,73 @@ const relocatingStopIdx = ref<number | null>(null);
 const stopNoteRelocateTimers = new Map<number, ReturnType<typeof setTimeout>>();
 const lastRelocatedUrlByStop = new Map<string, string>();
 
-// 原地補定位：從地點備註或貼上的 Google Maps 分享連結解析真實經緯度並更新該站座標
-async function relocateStopFromGoogleMaps(index: number, rawText: string) {
+// 單站專屬「補 Google Maps 連結／店名／地址」定位面板狀態
+const relocatePanelIdx = ref<number | null>(null);
+const relocateInputText = ref("");
+const relocateAddressFallbackIdx = ref<number | null>(null);
+const relocateAddressInput = ref("");
+const relocateErrorMsg = ref("");
+
+// 判斷該站是否尚未取得真實座標（與前一站座標重疊 0 km，或 summary 標記為暫設座標）
+function isStopUnlocated(index: number): boolean {
+  const places = currentDayPlaces.value;
+  const place = places[index];
+  if (!place) return false;
+  if (place.summary.includes("座標暫設") || place.summary.includes("尚未定位")) {
+    return true;
+  }
+  if (index > 0) {
+    const prev = places[index - 1];
+    if (prev && prev.id !== place.id) {
+      const seg = getSegmentBetween(index - 1);
+      if (seg && seg.distanceKm === 0 && seg.minutes === 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function openRelocatePanel(index: number) {
+  if (isReadonly.value) return;
+  if (relocatePanelIdx.value === index) {
+    relocatePanelIdx.value = null;
+    relocateAddressFallbackIdx.value = null;
+    relocateErrorMsg.value = "";
+    return;
+  }
+  relocatePanelIdx.value = index;
+  relocateAddressFallbackIdx.value = null;
+  relocateAddressInput.value = "";
+  relocateErrorMsg.value = "";
+  // 若該站備註裡已經貼了 Google Maps 連結，直接幫使用者帶入輸入框
+  const existingNoteUrl = extractGoogleMapsUrlFromText(getStopNote(index));
+  relocateInputText.value = existingNoteUrl || "";
+  if (import.meta.client) {
+    const el = document.getElementById(`planner-stop-${index}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+// 原地補定位：支援三種格式（Google Maps 短連結／完整連結／店名＋城市），查不到時自動展開地址欄位備援
+async function relocateStopFromQuery(
+  index: number,
+  rawText: string,
+  mode: "auto" | "address" = "auto",
+) {
   if (isReadonly.value || !currentDay.value) return;
-  const url = extractGoogleMapsUrlFromText(rawText);
+  const trimmed = rawText.trim();
   const place = currentDayPlaces.value[index];
-  if (!url || !place) return;
+  if (!trimmed || !place) return;
+
+  // 若輸入含 Google Maps 連結就抽出網址，否則整段視為「店名＋城市」或「地址」交給 /api/geocode
+  const queryValue =
+    mode === "address"
+      ? trimmed
+      : extractGoogleMapsUrlFromText(trimmed) || trimmed;
 
   relocatingStopIdx.value = index;
+  relocateErrorMsg.value = "";
   try {
     const res = await $fetch<{
       found: boolean;
@@ -730,7 +789,7 @@ async function relocateStopFromGoogleMaps(index: number, rawText: string) {
       category?: Place["category"];
     }>("/api/geocode", {
       query: {
-        q: url,
+        q: queryValue,
         city: state.value.cityId,
         customCity: state.value.customDestination?.trim() || "",
         limit: 1,
@@ -748,7 +807,7 @@ async function relocateStopFromGoogleMaps(index: number, rawText: string) {
         lng: res.lng,
         summary:
           place.summary.includes("座標暫設") || place.summary.includes("尚未定位")
-            ? res.summary || `已依 Google Maps 連結對齊座標（${res.displayName || place.name}）`
+            ? res.summary || `已對齊座標：${res.displayName || place.name}`
             : place.summary,
       };
       if (existingIdx >= 0) {
@@ -756,21 +815,44 @@ async function relocateStopFromGoogleMaps(index: number, rawText: string) {
       } else {
         state.value.customPlaces.push(updatedPlace);
       }
-      lastRelocatedUrlByStop.set(`${currentDay.value.dayNumber}:${index}:${place.id}`, url);
+      lastRelocatedUrlByStop.set(`${currentDay.value.dayNumber}:${index}:${place.id}`, queryValue);
+      // 定位成功後關閉補定位面板與地址備援欄
+      if (relocatePanelIdx.value === index) {
+        relocatePanelIdx.value = null;
+      }
+      if (relocateAddressFallbackIdx.value === index) {
+        relocateAddressFallbackIdx.value = null;
+      }
+      relocateInputText.value = "";
+      relocateAddressInput.value = "";
+      relocateErrorMsg.value = "";
       showActionToast(
-        `已定位「${getStopDisplayName(place, index)}」，移動時間與地圖已重算`,
+        `已定位「${getStopDisplayName(place, index)}」，交通時間與距離已重算`,
         false,
       );
     } else {
-      showActionToast("此連結暫無法解析座標，請確認為 Google Maps 地點連結", false);
+      // 第 3 層備援：連結與店名皆查不到座標時，自動顯示該站的地址欄位讓使用者補地址再查
+      relocatePanelIdx.value = index;
+      relocateAddressFallbackIdx.value = index;
+      relocateErrorMsg.value =
+        mode === "address"
+          ? "這組地址仍查不到座標，建議改貼 Google Maps 分享連結或簡化為「路名＋區名」。"
+          : "連結與店名目前查不到座標，請在下方補貼這家店的地址（韓／日／英文皆可）再試一次。";
     }
   } catch {
-    showActionToast("定位連線逾時，請稍後再試一次", false);
+    relocatePanelIdx.value = index;
+    relocateAddressFallbackIdx.value = index;
+    relocateErrorMsg.value = "定位連線逾時，請稍後重試或補填地址查詢。";
   } finally {
     if (relocatingStopIdx.value === index) {
       relocatingStopIdx.value = null;
     }
   }
+}
+
+// 向下相容舊呼叫名稱（備註欄貼連結自動觸發）
+async function relocateStopFromGoogleMaps(index: number, rawText: string) {
+  await relocateStopFromQuery(index, rawText, "auto");
 }
 
 function updateStopNote(index: number, value: string) {
@@ -3868,6 +3950,71 @@ function handleSelectHandDrawnStop(index: number) {
                       </a>
                     </div>
 
+                    <!-- 單站專屬「補 Google Maps 連結／店名／地址」定位面板 -->
+                    <div
+                      v-if="!isReadonly && relocatePanelIdx === idx"
+                      class="mt-2.5 border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5 text-xs"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-medium text-[#1E3240]">
+                          補定位：貼上 Google Maps 連結或輸入「店名＋城市」
+                        </span>
+                        <button
+                          type="button"
+                          class="text-[11px] text-[#7B91A1] hover:text-[#1E3240]"
+                          @click="relocatePanelIdx = null"
+                        >
+                          關閉
+                        </button>
+                      </div>
+                      <div class="flex flex-col sm:flex-row gap-2">
+                        <input
+                          v-model="relocateInputText"
+                          type="text"
+                          aria-label="Google Maps 連結或店名加城市"
+                          placeholder="貼上 maps.app.goo.gl/...、完整 Maps 網址，或輸入「金陽濟皮膚科醫院 釜山」"
+                          class="input input-sm flex-1 text-xs"
+                          @keydown.enter.prevent="relocateStopFromQuery(idx, relocateInputText, 'auto')"
+                        />
+                        <button
+                          type="button"
+                          :disabled="relocatingStopIdx === idx || !relocateInputText.trim()"
+                          class="shrink-0 bg-[#1E3240] hover:bg-[#314A5C] text-white px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
+                          @click="relocateStopFromQuery(idx, relocateInputText, 'auto')"
+                        >
+                          {{ relocatingStopIdx === idx ? "定位中…" : "套用定位" }}
+                        </button>
+                      </div>
+
+                      <!-- 第 3 層備援：連結與店名都抓不到座標時，自動展開地址欄位再用 Geocoding 查座標 -->
+                      <div
+                        v-if="relocateAddressFallbackIdx === idx"
+                        class="pt-2 border-t border-[#E6EEF3] space-y-2"
+                      >
+                        <p class="text-[11px] text-[#9A3E20] leading-relaxed">
+                          {{ relocateErrorMsg }}
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                          <input
+                            v-model="relocateAddressInput"
+                            type="text"
+                            aria-label="補填店家地址查詢座標"
+                            placeholder="貼上完整地址（例如 부산 부산진구 서면로... 或日／英文地址）"
+                            class="input input-sm flex-1 text-xs"
+                            @keydown.enter.prevent="relocateStopFromQuery(idx, relocateAddressInput, 'address')"
+                          />
+                          <button
+                            type="button"
+                            :disabled="relocatingStopIdx === idx || !relocateAddressInput.trim()"
+                            class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-white px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-40"
+                            @click="relocateStopFromQuery(idx, relocateAddressInput, 'address')"
+                          >
+                            {{ relocatingStopIdx === idx ? "查詢中…" : "用地址查座標" }}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
                     <!-- 地點備註（地址、出口、午休、退稅提醒；有填時即使收合也顯示；若含 Google Maps 連結可一鍵套用定位） -->
                     <div
                       v-if="getStopNote(idx)"
@@ -4174,20 +4321,35 @@ function handleSelectHandDrawnStop(index: number) {
                   </div>
                 </div>
 
-                <!-- 單一展開／收合切換鈕（取代原本每站攤開的 3 顆順序按鈕） -->
-                <button
-                  type="button"
-                  class="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
-                  :class="
-                    expandedStopIdx === idx
-                      ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
-                      : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240]'
-                  "
-                  :aria-expanded="expandedStopIdx === idx"
-                  @click="toggleStopExpand(idx)"
-                >
-                  {{ expandedStopIdx === idx ? "收合 ▴" : "調整 ▾" }}
-                </button>
+                <!-- 右側操作鈕：未定位站點直接顯示「補 Google Maps 連結」＋「調整 ▾」 -->
+                <div class="shrink-0 flex items-center gap-1.5">
+                  <button
+                    v-if="!isReadonly && isStopUnlocated(idx)"
+                    type="button"
+                    class="rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+                    :class="
+                      relocatePanelIdx === idx
+                        ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
+                        : 'border-[#4A6B5D]/50 bg-white text-[#4A6B5D] hover:border-[#4A6B5D] hover:bg-[#E3ECE6]/60'
+                    "
+                    @click="openRelocatePanel(idx)"
+                  >
+                    {{ relocatePanelIdx === idx ? "收合定位" : "補 Google Maps 連結" }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+                    :class="
+                      expandedStopIdx === idx
+                        ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
+                        : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240]'
+                    "
+                    :aria-expanded="expandedStopIdx === idx"
+                    @click="toggleStopExpand(idx)"
+                  >
+                    {{ expandedStopIdx === idx ? "收合 ▴" : "調整 ▾" }}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -4216,9 +4378,9 @@ function handleSelectHandDrawnStop(index: number) {
                   "
                   type="button"
                   class="text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
-                  @click="jumpToAlertStop(idx + 1)"
+                  @click="openRelocatePanel(idx + 1)"
                 >
-                  去補連結
+                  補 Google Maps 連結
                 </button>
                 <span class="text-[#8FA4B3]">·</span>
                 <span class="font-mono-num text-[#7B91A1]">

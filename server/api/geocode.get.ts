@@ -273,6 +273,7 @@ function parseCoordsAndNameFromGoogleUrl(urlStr: string): {
 async function tryResolveGoogleMapsLink(
   raw: string,
   citySuffix = '',
+  googleKey?: string,
 ): Promise<GeocodeCandidate | null> {
   const extracted = extractGoogleMapsUrl(raw)
   if (!extracted) return null
@@ -393,7 +394,47 @@ async function tryResolveGoogleMapsLink(
   let stayMinutes = 90
   let openHours = '依現場營業公告'
 
-  // 若有店名但沒座標，用免費 Nominatim 補查座標（優先帶城市語境，查不到再查原名）
+  // 第 2 層：若連結裡抓不到座標但抓到 place/ 店名，先用 Google Places 搜尋「店名＋城市」取第一筆有座標的結果
+  if ((lat === null || lng === null) && finalName && googleKey) {
+    try {
+      const gpRes = await $fetch<{
+        places?: Array<{
+          displayName?: { text?: string }
+          formattedAddress?: string
+          location?: { latitude?: number; longitude?: number }
+          regularOpeningHours?: { weekdayDescriptions?: string[] }
+        }>
+      }>('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': googleKey,
+          'X-Goog-FieldMask':
+            'places.displayName,places.formattedAddress,places.regularOpeningHours,places.location',
+        },
+        body: {
+          textQuery: citySuffix ? `${finalName} ${citySuffix}` : finalName,
+          languageCode: 'zh-TW',
+          maxResultCount: 1,
+        },
+      })
+      const firstPlace = gpRes?.places?.find(
+        (p) => typeof p.location?.latitude === 'number' && typeof p.location?.longitude === 'number',
+      )
+      if (firstPlace?.location) {
+        lat = firstPlace.location.latitude!
+        lng = firstPlace.location.longitude!
+        displayName = firstPlace.formattedAddress || firstPlace.displayName?.text || displayName
+        if (firstPlace.regularOpeningHours?.weekdayDescriptions?.[0]) {
+          openHours = firstPlace.regularOpeningHours.weekdayDescriptions[0]
+        }
+      }
+    } catch {
+      // 忽略 Google Places 查詢失敗，繼續退回免費 Nominatim
+    }
+  }
+
+  // 第 2b 層：若仍沒座標（未設 Google Key 或查無結果），用免費 Nominatim 補查座標（優先帶城市語境，查不到再查原名）
   if ((lat === null || lng === null) && finalName) {
     const queriesToTry = citySuffix ? [`${finalName} ${citySuffix}`, finalName] : [finalName]
     for (const qText of queriesToTry) {
@@ -501,7 +542,7 @@ export default defineEventHandler(async (event) => {
   let candidates: GeocodeCandidate[] = []
 
   // 0. 優先辨識 Google Maps 分享連結（短網址 maps.app.goo.gl 或完整網址皆可自動展開對齊）
-  const gmapsResolved = await tryResolveGoogleMapsLink(q, customCity || ctx.suffix)
+  const gmapsResolved = await tryResolveGoogleMapsLink(q, customCity || ctx.suffix, googleKey)
   if (gmapsResolved) {
     candidates = [gmapsResolved]
   }
