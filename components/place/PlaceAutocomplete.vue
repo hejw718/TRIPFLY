@@ -92,7 +92,7 @@ const sortedRemoteCandidates = computed(() => {
 
 // 偵測使用者是否直接貼上純經緯度（例如 "35.158, 129.171"）；Google Maps 網址則交由後端展開解析店名與精準座標
 const isGoogleMapsLinkInput = computed(() =>
-  /https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.com\/maps)/i.test(
+  /https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.[a-z.]+\/maps)/i.test(
     keyword.value.trim()
   )
 )
@@ -117,6 +117,7 @@ watch([keyword, () => props.cityId], () => {
     return
   }
 
+  isOpen.value = true
   loadingRemote.value = true
   debounceTimer = setTimeout(async () => {
     try {

@@ -118,14 +118,13 @@ function cleanAddressQuery(raw: string): string {
     .trim()
 }
 
-// 僅允許官方 Google Maps 網域進行短網址展開，避免任意外站請求
-const ALLOWED_GMAPS_HOSTS = new Set([
-  'maps.app.goo.gl',
-  'goo.gl',
-  'www.google.com',
-  'maps.google.com',
-  'google.com',
-])
+// 允許 Google Maps 各地區官方網域（含 .com.tw / .co.jp / .co.kr 與 maps.app.goo.gl），同時杜絕任意外站 SSRF
+const ALLOWED_GMAPS_HOST_RE =
+  /^(maps\.app\.goo\.gl|goo\.gl|consent\.google\.com|(www\.|maps\.)?google\.(com|com\.tw|co\.jp|co\.kr|com\.hk|co\.uk|com\.au|ca|de|fr|es|it|sg|my|th))$/i
+
+function isAllowedGoogleMapsHost(hostname: string): boolean {
+  return ALLOWED_GMAPS_HOST_RE.test(hostname.toLowerCase())
+}
 
 function extractGoogleMapsUrl(raw: string): { url: string; prefixText: string } | null {
   const match = raw.match(/https?:\/\/[^\s]+/i)
@@ -133,12 +132,13 @@ function extractGoogleMapsUrl(raw: string): { url: string; prefixText: string } 
   const candidateUrl = match[0].replace(/[),.。，]+$/, '')
   try {
     const parsed = new URL(candidateUrl)
-    if (!ALLOWED_GMAPS_HOSTS.has(parsed.hostname.toLowerCase())) return null
+    const host = parsed.hostname.toLowerCase()
+    if (!isAllowedGoogleMapsHost(host)) return null
     if (
-      (parsed.hostname.toLowerCase().includes('google.com') || parsed.hostname.toLowerCase() === 'goo.gl') &&
+      host !== 'maps.app.goo.gl' &&
+      !host.startsWith('maps.') &&
       !parsed.pathname.toLowerCase().includes('maps') &&
-      parsed.hostname.toLowerCase() !== 'maps.app.goo.gl' &&
-      parsed.hostname.toLowerCase() !== 'maps.google.com'
+      host !== 'goo.gl'
     ) {
       return null
     }
@@ -227,21 +227,37 @@ async function tryResolveGoogleMapsLink(
     initialParsed.lat === null ||
     !initialParsed.placeName
 
+  let htmlLat: number | null = null
+  let htmlLng: number | null = null
+
   if (needsExpand) {
     try {
       let currentUrl = finalUrl
       let finalResponse: Response | null = null
-      // 手動逐跳檢查轉址（最多 3 跳），每跳皆驗證目標仍在 Google 官方白名單網域內，杜絕 SSRF
-      for (let hop = 0; hop < 3; hop++) {
+      // 手動逐跳檢查轉址（最多 5 跳），每跳皆驗證目標仍在 Google 官方白名單網域內
+      for (let hop = 0; hop < 5; hop++) {
         const parsedHop = new URL(currentUrl)
         if (
           (parsedHop.protocol !== 'https:' && parsedHop.protocol !== 'http:') ||
-          !ALLOWED_GMAPS_HOSTS.has(parsedHop.hostname.toLowerCase())
+          !isAllowedGoogleMapsHost(parsedHop.hostname)
         ) {
           break
         }
+        // 若被導到 consent.google.com，直接從 continue 參數取出真正的 Google Maps 目標網址
+        if (parsedHop.hostname.toLowerCase() === 'consent.google.com') {
+          const cont = parsedHop.searchParams.get('continue')
+          if (cont) {
+            const contUrl = new URL(cont)
+            if (isAllowedGoogleMapsHost(contUrl.hostname)) {
+              currentUrl = contUrl.toString()
+              finalUrl = currentUrl
+              continue
+            }
+          }
+          break
+        }
         const controller = new AbortController()
-        const timer = setTimeout(() => controller.abort(), 3500)
+        const timer = setTimeout(() => controller.abort(), 4500)
         const res = await fetch(currentUrl, {
           method: 'GET',
           redirect: 'manual',
@@ -255,7 +271,7 @@ async function tryResolveGoogleMapsLink(
         const location = res.headers.get('location')
         if (res.status >= 300 && res.status < 400 && location) {
           const nextUrl = new URL(location, currentUrl)
-          if (!ALLOWED_GMAPS_HOSTS.has(nextUrl.hostname.toLowerCase())) {
+          if (!isAllowedGoogleMapsHost(nextUrl.hostname)) {
             break
           }
           currentUrl = nextUrl.toString()
@@ -268,7 +284,7 @@ async function tryResolveGoogleMapsLink(
       }
 
       if (finalResponse) {
-        const html = (await finalResponse.text()).slice(0, 24000)
+        const html = (await finalResponse.text()).slice(0, 80000)
         const ogTitleMatch = html.match(/property=["']og:title["'][^>]*content=["']([^"']+)["']/i)
           || html.match(/content=["']([^"']+)["'][^>]*property=["']og:title["']/i)
         const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
@@ -279,6 +295,16 @@ async function tryResolveGoogleMapsLink(
         if (rawTitle) {
           pageTitle = rawTitle
         }
+        // 從 Google Maps 靜態縮圖 meta (center=LAT%2CLNG) 或內嵌連結抽座標
+        const centerMatch = html.match(/center=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i)
+        const htmlBangMatch = html.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)
+        if (htmlBangMatch) {
+          htmlLat = Number(htmlBangMatch[1])
+          htmlLng = Number(htmlBangMatch[2])
+        } else if (centerMatch) {
+          htmlLat = Number(centerMatch[1])
+          htmlLng = Number(centerMatch[2])
+        }
       }
     } catch {
       // 展開逾時或失敗時仍嘗試使用原始網址已有的資訊
@@ -286,8 +312,8 @@ async function tryResolveGoogleMapsLink(
   }
 
   const parsed = parseCoordsAndNameFromGoogleUrl(finalUrl)
-  let lat = parsed.lat
-  let lng = parsed.lng
+  let lat = parsed.lat ?? htmlLat
+  let lng = parsed.lng ?? htmlLng
   let finalName = extracted.prefixText || parsed.placeName || pageTitle
   let displayName = finalName || 'Google Maps 分享地點'
   let category: PlaceCategory = '景點'
