@@ -16,11 +16,23 @@ export interface AccountTripRecord {
   updatedAt: string
 }
 
+export interface PublishedRecord {
+  slug: string
+  title: string
+  authorName: string
+  sourcePlannerId: string
+  publishedAt: string
+  updatedAt: string
+}
+
 export function useAuth() {
   const user = useState<AuthUser | null>('tripfly_auth_user', () => null)
   const configured = useState<boolean>('tripfly_auth_configured', () => false)
   const loaded = useState<boolean>('tripfly_auth_loaded', () => false)
   const accountTrips = useState<AccountTripRecord[]>('tripfly_account_trips', () => [])
+  // 公開分享署名暱稱（存帳號，不用 Google 名字）；我發布過的行程清單
+  const nickname = useState<string>('tripfly_auth_nickname', () => '')
+  const published = useState<PublishedRecord[]>('tripfly_auth_published', () => [])
 
   async function fetchMe(force = false) {
     if (loaded.value && !force) return
@@ -28,13 +40,16 @@ export function useAuth() {
       const res = await $fetch<{
         configured?: boolean
         user?: AuthUser | null
+        nickname?: string
         trips?: AccountTripRecord[]
       }>('/api/auth/me')
       configured.value = Boolean(res?.configured)
       user.value = res?.user || null
+      nickname.value = typeof res?.nickname === 'string' ? res.nickname : ''
       accountTrips.value = Array.isArray(res?.trips) ? res.trips : []
     } catch {
       user.value = null
+      nickname.value = ''
       accountTrips.value = []
     } finally {
       loaded.value = true
@@ -54,7 +69,32 @@ export function useAuth() {
       // 略過網路失敗
     } finally {
       user.value = null
+      nickname.value = ''
       accountTrips.value = []
+      published.value = []
+    }
+  }
+
+  async function fetchPublished() {
+    if (!user.value) {
+      published.value = []
+      return
+    }
+    try {
+      const res = await $fetch<{ published?: PublishedRecord[] }>('/api/auth/published')
+      published.value = Array.isArray(res?.published) ? res.published : []
+    } catch {
+      // 略過，保留舊清單
+    }
+  }
+
+  async function unpublish(slug: string): Promise<boolean> {
+    try {
+      await $fetch(`/api/itineraries/${encodeURIComponent(slug)}`, { method: 'DELETE' })
+      published.value = published.value.filter((item) => item.slug !== slug)
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -93,7 +133,11 @@ export function useAuth() {
     configured,
     loaded,
     accountTrips,
+    nickname,
+    published,
     fetchMe,
+    fetchPublished,
+    unpublish,
     loginWithGoogle,
     logout,
     syncTripToAccount,

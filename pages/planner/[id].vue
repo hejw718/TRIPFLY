@@ -74,8 +74,14 @@ const router = useRouter();
 const { trackEvent } = useAnalytics();
 const {
   user: authUser,
+  loaded: authLoaded,
   accountTrips,
+  nickname: accountNickname,
+  published: myPublished,
   fetchMe: fetchAuthMe,
+  fetchPublished,
+  unpublish: unpublishItinerary,
+  loginWithGoogle,
   syncTripToAccount,
   removeTripFromAccount,
 } = useAuth();
@@ -183,11 +189,54 @@ function defaultPublishStyle(): string {
   return days <= 1 ? "一日快閃" : days === 2 ? "週末小旅行" : "順路實測";
 }
 
-watch(showPublishPanel, (open) => {
-  if (open && !publishStyle.value.trim()) {
+watch(showPublishPanel, async (open) => {
+  if (!open) return;
+  if (!publishStyle.value.trim()) {
     publishStyle.value = defaultPublishStyle();
   }
+  // 有登入：暱稱自動帶入（上次發布存的），並查這份行程是否已公開過
+  await fetchAuthMe();
+  if (authUser.value) {
+    if (!publishAuthor.value.trim() && accountNickname.value) {
+      publishAuthor.value = accountNickname.value;
+    }
+    await fetchPublished();
+  }
 });
+
+// 這份行程已公開、且發布者是自己時，可在這裡下架
+const ownPublishedSlug = computed(() => {
+  const pid = cloudTripId.value || plannerId.value;
+  return (
+    myPublished.value.find((item) => item.sourcePlannerId === pid)?.slug ||
+    publishedSlug.value ||
+    ""
+  );
+});
+const unpublishing = ref(false);
+
+async function handleUnpublish() {
+  const slug = ownPublishedSlug.value;
+  if (!slug || unpublishing.value) return;
+  if (!window.confirm("確定要下架這篇公開行程嗎？下架後其他人就看不到了，你的行程本身不會被刪。")) {
+    return;
+  }
+  unpublishing.value = true;
+  const ok = await unpublishItinerary(slug);
+  unpublishing.value = false;
+  if (ok) {
+    publishedSlug.value = "";
+    showActionToast("已下架公開行程");
+  } else {
+    publishError.value = "下架失敗，請確認你是用發布時的帳號登入，再試一次。";
+  }
+}
+
+function loginForPublish() {
+  // 登入後回到這份行程並自動打開公開分享表單
+  const pid = cloudTripId.value || plannerId.value;
+  loginWithGoogle(`/planner/${pid}?publish=1`);
+}
 
 async function handlePublishPublic() {
   if (isReadonly.value || !publishConsent.value) return;
@@ -231,6 +280,10 @@ async function handlePublishPublic() {
       },
     );
     publishedSlug.value = res.itinerary.slug;
+    if (authUser.value) {
+      accountNickname.value = publishAuthor.value.trim();
+      void fetchPublished();
+    }
     showPublishPanel.value = false;
     trackEvent("publish_community_itinerary", {
       city: state.value.cityId,
@@ -395,6 +448,24 @@ function syncCurrentTripToGoogleAccount() {
     startDate: state.value.startDate,
   });
 }
+
+// 登入後自動把這份行程存進帳號（新增／複製來的都算）：
+// 還沒建雲端行程就先建，之後換手機登入就找得到。訪客不擋，只提示。
+let autoAccountSaveTried = false;
+watch(
+  [authUser, totalStopsCount],
+  () => {
+    if (autoAccountSaveTried || isReadonly.value) return;
+    if (!authUser.value || totalStopsCount.value === 0) return;
+    autoAccountSaveTried = true;
+    if (cloudTripId.value && cloudEditKey.value) {
+      syncCurrentTripToGoogleAccount();
+    } else if (!cloudTripId.value) {
+      void ensureCloudTrip();
+    }
+  },
+);
+const guestSavePromptDismissed = ref(false);
 
 function toggleTripsSwitcher() {
   if (!showTripsSwitcher.value) {
@@ -664,6 +735,9 @@ onMounted(async () => {
   }
   plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
   isInitialLoading.value = false;
+  if (route.query.publish === "1" && !isReadonly.value) {
+    showPublishPanel.value = true;
+  }
 });
 
 watch(
@@ -3444,6 +3518,27 @@ function handleSelectHandDrawnStop(index: number) {
         <p class="text-[11px] text-[#7B91A1]">
           免登入直接排：資料自動存在這台裝置；點「分享與共編」可同步雲端換手機繼續看，或由「更多 → 匯出 Excel」永久帶走。
         </p>
+        <div
+          v-if="authLoaded && !authUser && !isReadonly && totalStopsCount > 0 && !guestSavePromptDismissed"
+          class="mt-2 flex flex-wrap items-center gap-2 bg-[#F4F7F9] border border-[#D7E1E8] px-3.5 py-2 text-xs text-[#3C5464]"
+        >
+          <span class="flex-1 min-w-[200px]">登入後這份行程會存進你的帳號，換手機也找得到。</span>
+          <button
+            type="button"
+            class="shrink-0 rounded-full bg-[#1E3240] px-4 font-medium text-white hover:bg-[#4A6B5D] btn-h-sm"
+            @click="loginWithGoogle()"
+          >
+            用 Google 登入保存
+          </button>
+          <button
+            type="button"
+            aria-label="關閉提示"
+            class="shrink-0 text-[#7B91A1] hover:text-[#1E3240] px-1 btn-h-sm"
+            @click="guestSavePromptDismissed = true"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       <!-- 公開分享投稿成功通知 -->
@@ -3484,13 +3579,31 @@ function handleSelectHandDrawnStop(index: number) {
               公開分享這份行程到首頁行程攻略
             </h2>
           </div>
-          <span class="text-[11px] text-[#7B91A1]">免註冊・即刻生成專屬攻略頁</span>
+          <span class="text-[11px] text-[#7B91A1]">不用登入也能發布</span>
+        </div>
+
+        <!-- 軟提示：不登入也能發布，登入只是之後能更新／下架、暱稱會記住 -->
+        <div
+          v-if="authLoaded && !authUser"
+          class="flex flex-wrap items-center gap-2 bg-white border border-[#D7E1E8] px-3.5 py-2.5 text-xs text-[#3C5464]"
+        >
+          <span class="flex-1 min-w-[200px]">
+            登入後可以之後更新或下架這篇，暱稱也會記住。不登入也可以直接發布。
+          </span>
+          <button
+            type="button"
+            class="shrink-0 rounded-full border border-[#1E3240] bg-white px-4 font-medium text-[#1E3240] hover:bg-[#1E3240] hover:text-white btn-h-sm"
+            @click="loginForPublish"
+          >
+            用 Google 登入
+          </button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
             <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
               作者署名（暱稱）<span class="text-[#B84A27]">＊必填</span>
+              <span v-if="authUser" class="normal-case">・已記住，下次自動帶入</span>
             </label>
             <input
             aria-label="作者署名（暱稱）"
@@ -3541,7 +3654,16 @@ function handleSelectHandDrawnStop(index: number) {
           {{ publishError }}
         </p>
 
-        <div class="flex items-center justify-end gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button
+            v-if="authUser && ownPublishedSlug"
+            type="button"
+            :disabled="unpublishing"
+            class="mr-auto rounded-full border border-[#E3C4B8] bg-white px-4 font-medium text-[#B84A27] hover:border-[#B84A27] disabled:opacity-60 btn-h-sm"
+            @click="handleUnpublish"
+          >
+            {{ unpublishing ? "下架中…" : "下架這篇公開行程" }}
+          </button>
           <button
             type="button"
             class="border border-[#C9D6DF] bg-white px-3.5 text-[#5D7485] hover:border-[#1E3240] btn-h-sm"

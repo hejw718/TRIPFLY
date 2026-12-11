@@ -24,6 +24,7 @@ export const OAUTH_STATE_COOKIE_NAME = 'tripfly_oauth_state'
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30 // 30 天
 
 const memoryUserTrips = new Map<string, UserTripRecord[]>()
+const memoryUserNicknames = new Map<string, string>()
 
 export function getGoogleAuthEnv(event: H3Event): {
   clientId: string
@@ -277,4 +278,44 @@ export async function removeUserTripRecord(
   const next = list.filter((item) => item.id !== tripId)
   await saveUserTripRecords(event, userSub, next)
   return next
+}
+
+
+// ── 帳號暱稱（公開分享署名用，不用 Google 帳號名字） ──
+function getUserProfileKvKey(sub: string): string {
+  return `user_profile:v1:${sub}`
+}
+
+export async function getUserNickname(event: H3Event, userSub: string): Promise<string> {
+  const kvKey = getUserProfileKvKey(userSub)
+  try {
+    const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+    if (kv && typeof kv.get === 'function') {
+      const data = await kv.get(kvKey, 'json')
+      return typeof data?.nickname === 'string' ? data.nickname : ''
+    }
+  } catch {
+    // 略過 KV 讀取失敗
+  }
+  return memoryUserNicknames.get(kvKey) || ''
+}
+
+export async function setUserNickname(
+  event: H3Event,
+  userSub: string,
+  nickname: string,
+): Promise<string> {
+  const clean = nickname.replace(/\s+/g, ' ').trim().slice(0, 20)
+  const kvKey = getUserProfileKvKey(userSub)
+  try {
+    const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+    if (kv && typeof kv.put === 'function') {
+      await kv.put(kvKey, JSON.stringify({ nickname: clean, updatedAt: new Date().toISOString() }))
+      return clean
+    }
+  } catch {
+    // 略過 KV 寫入失敗
+  }
+  memoryUserNicknames.set(kvKey, clean)
+  return clean
 }

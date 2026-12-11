@@ -13,15 +13,67 @@ const trips = ref<MyTripSummary[]>([])
 const loaded = ref(false)
 const searchQuery = ref('')
 const copiedTripId = ref('')
+const {
+  user: authUser,
+  loaded: authLoaded,
+  accountTrips,
+  nickname,
+  published: myPublished,
+  fetchMe,
+  fetchPublished,
+  unpublish,
+  loginWithGoogle,
+} = useAuth()
+
+// 合併這台裝置的行程＋帳號裡的行程（換手機登入也看得到）
+function mergeAccountTrips() {
+  const local = listMyTrips()
+  const byId = new Map(local.map((trip) => [trip.id, trip]))
+  for (const acc of accountTrips.value) {
+    const existing = byId.get(acc.id)
+    byId.set(acc.id, {
+      id: acc.id,
+      title: acc.title || existing?.title || '未命名行程',
+      cityId: (acc.cityId || existing?.cityId || 'busan') as MyTripSummary['cityId'],
+      destination: existing?.destination || acc.cityId || '自訂目的地',
+      daysCount: acc.daysCount || existing?.daysCount || 1,
+      stopsCount: acc.stopsCount ?? existing?.stopsCount ?? 0,
+      startDate: acc.startDate || existing?.startDate,
+      endDate: existing?.endDate,
+      updatedAt: acc.updatedAt || existing?.updatedAt,
+      isCloud: true,
+      editKey: acc.editKey || existing?.editKey,
+    })
+  }
+  trips.value = [...byId.values()].sort((a, b) =>
+    (b.updatedAt || '').localeCompare(a.updatedAt || ''),
+  )
+}
 
 onMounted(async () => {
   trips.value = listMyTrips()
   loaded.value = true
+  await fetchMe()
+  if (authUser.value) {
+    mergeAccountTrips()
+    void fetchPublished()
+  }
   // 雲端行程可能在別台裝置／共編被改過：向伺服器刷新站數與更新時間，
   // 不要只看這台裝置的舊副本（會出現站數少一站、尚無編輯紀錄）
   const refreshed = await refreshMyTripsFromCloud(trips.value)
-  if (refreshed) trips.value = listMyTrips()
+  if (refreshed) {
+    if (authUser.value) mergeAccountTrips()
+    else trips.value = listMyTrips()
+  }
 })
+
+const unpublishingSlug = ref('')
+async function handleUnpublish(slug: string, title: string) {
+  if (!window.confirm(`確定要下架「${title}」嗎？下架後其他人就看不到了，你的行程本身不會被刪。`)) return
+  unpublishingSlug.value = slug
+  await unpublish(slug)
+  unpublishingSlug.value = ''
+}
 
 const filteredTrips = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
@@ -75,6 +127,54 @@ async function copyCollabLink(trip: MyTripSummary) {
         ＋ 新增行程
       </NuxtLink>
     </div>
+
+    <!-- 訪客軟提示：不登入也能排，登入後換手機也找得到 -->
+    <div
+      v-if="authLoaded && !authUser"
+      class="mt-5 flex flex-wrap items-center gap-2 border border-[#D7E1E8] bg-[#F4F7F9] px-4 py-3 text-sm text-[#3C5464]"
+    >
+      <span class="flex-1 min-w-[220px]">
+        現在只看得到這台裝置存的行程。登入後行程會存進你的帳號，換手機也找得到。
+      </span>
+      <button
+        type="button"
+        class="shrink-0 rounded-full bg-[#1E3240] px-5 font-medium text-white hover:bg-[#4A6B5D] btn-h-md"
+        @click="loginWithGoogle('/my-trips')"
+      >
+        用 Google 登入
+      </button>
+    </div>
+    <p v-else-if="authUser" class="mt-3 text-xs text-[#5D7485]">
+      已登入{{ nickname ? `・公開分享署名「${nickname}」` : '' }}，帳號裡的行程都在下面。
+    </p>
+
+    <!-- 我公開分享過的行程：可下架 -->
+    <section v-if="authUser && myPublished.length > 0" class="mt-6">
+      <h2 class="font-editorial text-base font-bold text-[#1E3240]">我公開分享的行程</h2>
+      <ul class="mt-2 divide-y divide-[#E6EEF3] border border-[#D7E1E8] bg-white">
+        <li
+          v-for="item in myPublished"
+          :key="item.slug"
+          class="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm"
+        >
+          <NuxtLink
+            :to="`/itinerary/${item.slug}`"
+            class="flex-1 min-w-[180px] font-medium text-[#1E3240] hover:text-[#4A6B5D]"
+          >
+            {{ item.title }}
+          </NuxtLink>
+          <span class="text-xs text-[#7B91A1]">署名 {{ item.authorName }}</span>
+          <button
+            type="button"
+            :disabled="unpublishingSlug === item.slug"
+            class="shrink-0 rounded-full border border-[#E3C4B8] bg-white px-4 font-medium text-[#B84A27] hover:border-[#B84A27] disabled:opacity-60 btn-h-sm"
+            @click="handleUnpublish(item.slug, item.title)"
+          >
+            {{ unpublishingSlug === item.slug ? '下架中…' : '下架' }}
+          </button>
+        </li>
+      </ul>
+    </section>
 
     <div v-if="loaded && trips.length > 0" class="mt-5">
       <label class="sr-only" for="my-trips-search">搜尋我的行程</label>

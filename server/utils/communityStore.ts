@@ -88,3 +88,35 @@ export async function findPublicItineraryBySlug(
   const all = await getAllPublicItineraries(event)
   return all.find((item) => item.slug === slug)
 }
+
+
+/** 下架一篇旅人投稿（權限檢查在 API 層做，這裡只刪資料並寫後驗證） */
+export async function deleteCommunityItinerary(
+  slug: string,
+  event?: H3Event
+): Promise<boolean> {
+  const existing = await readCommunityItineraries(event)
+  if (!existing.some((item) => item.slug === slug)) return false
+  const updated = existing.filter((item) => item.slug !== slug)
+  const kv = getCloudflareKv(event)
+  if (!kv && isCloudflareRuntime(event)) {
+    throw createError({
+      statusCode: 503,
+      statusMessage: '下架暫時無法儲存：伺服器尚未綁定 TRIPS_KV，請聯絡站方。'
+    })
+  }
+  if (kv) {
+    await kv.put(STORAGE_KEY, JSON.stringify(updated))
+  } else {
+    await useStorage('data').setItem(STORAGE_KEY, updated)
+  }
+  const readBack = await readCommunityItineraries(event)
+  return !readBack.some((item) => item.slug === slug)
+}
+
+/** 公開 API 回傳前拿掉發布者帳號 id，只留暱稱 */
+export function stripOwnerUserId<T extends PublicItinerary>(item: T): T {
+  if (!item.ownerUserId) return item
+  const { ownerUserId: _owner, ...rest } = item
+  return rest as T
+}

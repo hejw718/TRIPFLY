@@ -1,7 +1,9 @@
 import {
   readCommunityItineraries,
-  saveCommunityItinerary
+  saveCommunityItinerary,
+  stripOwnerUserId
 } from '~/server/utils/communityStore'
+import { getSessionUser, setUserNickname } from '~/server/utils/authSession'
 import {
   checkPublicTextModeration,
   checkSimpleRateLimit
@@ -18,6 +20,10 @@ import { pingIndexNow } from '~/server/utils/indexNow'
 // 不補編預算、飯店、航班或票券——作者沒排的東西公開頁就不出現。
 // 重新投稿同一份行程會原地更新同一 slug，不產生重複篇。
 export default defineEventHandler(async (event) => {
+  // 公開分享不用登入（怕擋住使用）；有登入才綁帳號：
+  // 暱稱記住、之後能自己更新／下架。訪客照樣打暱稱發布。
+  const user = await getSessionUser(event)
+
   const body = await readBody<PublishPayload>(event)
 
   const title = String(body?.title || '').trim()
@@ -76,6 +82,15 @@ export default defineEventHandler(async (event) => {
   const existingList = await readCommunityItineraries(event)
   const existing = findUpdatableCommunityItinerary(existingList, body)
 
+  // 已綁帳號的公開頁只有發布者本人能更新（訪客也不能覆蓋）；
+  // 還沒綁帳號的舊投稿，登入者重新投稿時認領綁定，之後就受保護
+  if (existing?.ownerUserId && existing.ownerUserId !== user?.sub) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: '這篇公開行程已綁定發布者帳號，請用發布時登入的帳號登入後再更新。'
+    })
+  }
+
   let entry
   try {
     entry = buildCommunityItinerary(body, new Date(), existing)
@@ -86,7 +101,12 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  if (user) entry.ownerUserId = user.sub
+  else if (existing?.ownerUserId) entry.ownerUserId = existing.ownerUserId
   const { storageMode } = await saveCommunityItinerary(entry, event)
+
+  // 有登入才把暱稱存進帳號，下次發布自動帶入（不用 Google 帳號名字）
+  if (user) await setUserNickname(event, user.sub, authorName)
 
   // 主動通知 IndexNow（Bing 等）來抓新／更新的公開頁，不擋投稿回應
   const siteUrl = String(useRuntimeConfig().public.siteUrl || 'https://tripfly.pages.dev')
@@ -102,5 +122,11 @@ export default defineEventHandler(async (event) => {
     void ping
   }
 
-  return { ok: true, itinerary: entry, storageMode, updatedExisting: Boolean(existing) }
+  return {
+    ok: true,
+    itinerary: stripOwnerUserId(entry),
+    nickname: authorName,
+    storageMode,
+    updatedExisting: Boolean(existing)
+  }
 })
