@@ -59,7 +59,8 @@ function buildCacheKey(mode: 'transit' | 'car', seg: SegmentRequest): string {
   const fLng = seg.fromLng.toFixed(4)
   const tLat = seg.toLat.toFixed(4)
   const tLng = seg.toLng.toFixed(4)
-  return `route:v4:${mode}:${fLat},${fLng}->${tLat},${tLng}`
+  // v5：補厚岩藥水泉站名翻譯，舊快取裡的未翻譯韓文站名要失效
+  return `route:v5:${mode}:${fLat},${fLng}->${tLat},${tLng}`
 }
 
 async function readRouteCache(
@@ -272,6 +273,8 @@ const KR_STATION_NAME_MAP: Record<string, string> = {
   감천: '甘川',
   송도: '松島',
   비프광장: 'BIFF 廣場',
+  후암약수터: '厚岩藥水泉',
+  후암: '厚岩',
   부산교육역사관: '釜山教育歷史館',
   교육역사관: '教育歷史館',
   역사관: '歷史館',
@@ -290,6 +293,7 @@ const KR_STOP_SUFFIX_MAP: Array<[string, string]> = [
   ['국내선청사', '國內線航廈'],
   ['해수욕장', '海水浴場'],
   ['문화마을', '文化村'],
+  ['약수터', '藥水泉'],
   ['백화점', '百貨'],
   ['터미널', '客運站'],
   ['대학교', '大學'],
