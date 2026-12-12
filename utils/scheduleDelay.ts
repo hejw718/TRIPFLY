@@ -1,5 +1,5 @@
 import type { CityId, Place } from '~/types/travel'
-import { estimateTravelMinutes, isAirportPlace } from '~/utils/routeMath'
+import { estimateTravelMinutes, formatDurationZh, isAirportPlace } from '~/utils/routeMath'
 import {
   BUILTIN_DESTINATION_PROFILES,
   getDestinationTimezoneInfo
@@ -53,7 +53,7 @@ export function stopStayLabel(
   totalStops?: number,
   hasReturnFlightSummary?: boolean
 ): string {
-  if (index === 0 && isAirportPlace(place)) return `入境約 ${stayMinutes} 分鐘`
+  if (index === 0 && isAirportPlace(place)) return `入境約 ${formatDurationZh(stayMinutes)}`
   if (
     typeof totalStops === 'number' &&
     totalStops > 1 &&
@@ -62,9 +62,9 @@ export function stopStayLabel(
   ) {
     return hasReturnFlightSummary
       ? '在機場等飛機'
-      : `在機場等飛機 ${stayMinutes} 分鐘`
+      : `在機場等飛機 ${formatDurationZh(stayMinutes)}`
   }
-  return `待 ${stayMinutes} 分鐘`
+  return `待 ${formatDurationZh(stayMinutes)}`
 }
 
 // 取得目的地時區資訊（日本與韓國皆為 UTC+9）

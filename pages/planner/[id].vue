@@ -52,6 +52,7 @@ import {
   decodePlannerSharePayload,
   encodePlannerSharePayload,
   estimateTravelMinutes,
+  formatDurationZh,
   evaluateDayEfficiency,
   evaluateDayFlightWindow,
   formatTripDayDate,
@@ -3360,7 +3361,7 @@ function getSegmentAccounting(index: number) {
     arrive,
     seg.minutes,
   );
-  const distanceText = seg.liveProvider ? `路程 ${seg.distanceKm} km（即時路況）` : `路程約 ${seg.distanceKm} km`;
+  const distanceText = seg.liveProvider ? `路程 ${seg.distanceKm.toFixed(1)} 公里（即時路況）` : `路程約 ${seg.distanceKm.toFixed(1)} 公里`;
   let suffix = "";
   if (overlapMinutes > 0) {
     suffix = `，照這樣排會晚到 ${overlapMinutes} 分鐘`;
@@ -5666,10 +5667,10 @@ function handleSelectHandDrawnStop(index: number) {
                     {{ getSegmentBetween(idx)?.modeShort }}
                   </span>
                   <span class="whitespace-nowrap font-mono-num text-[12.5px] text-[#5D7485]">
-                    · {{ getSegmentBetween(idx)?.minutes }} 分鐘<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template>
+                    · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ getSegmentBetween(idx)?.minutes }} 分鐘<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template>
                   </span>
                   <span class="whitespace-nowrap font-mono-num text-[11.5px] text-[#8FA4B3]">
-                    · {{ getSegmentAccounting(idx)?.distanceText || `路程約 ${getSegmentBetween(idx)?.distanceKm} km` }}
+                    · {{ getSegmentAccounting(idx)?.distanceText || `路程約 ${getSegmentBetween(idx)?.distanceKm.toFixed(1)} 公里` }}
                   </span>
                   <span
                     v-if="getSegmentBetween(idx)?.fareText"
@@ -6165,7 +6166,7 @@ function handleSelectHandDrawnStop(index: number) {
                   {{ place.name }}
                 </p>
                 <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
-                  {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ place.stayMinutes }} 分鐘
+                  {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}
                 </p>
               </div>
               <button

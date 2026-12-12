@@ -78,7 +78,36 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'okinawa-kokusai-dori', b: 'okinawa-american-village', transitMinutes: 45, transitLine: '路線巴士 120 號', carMinutes: 30 },
   { a: 'okinawa-american-village', b: 'okinawa-churaumi', transitMinutes: 105, transitLine: '高速巴士（建議自駕）', carMinutes: 70 },
   { a: 'okinawa-churaumi', b: 'okinawa-kouri-island', transitMinutes: 45, transitLine: '路線公車（建議自駕）', carMinutes: 30 },
-  { a: 'okinawa-kokusai-dori', b: 'okinawa-world', transitMinutes: 45, transitLine: '83 號公車', carMinutes: 28 }
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-world', transitMinutes: 45, transitLine: '83 號公車', carMinutes: 28 },
+  // 範本行程補齊路段
+  { a: 'kansai-kiyomizu', b: 'kansai-usj', transitMinutes: 65, transitLine: '京阪本線 → JR 環狀線／夢咲線', carMinutes: 55 },
+  { a: 'kansai-usj', b: 'kansai-osaka-castle', transitMinutes: 35, transitLine: 'JR 夢咲線 → 環狀線至大阪城公園', carMinutes: 25 },
+  { a: 'kansai-osaka-castle', b: 'kansai-kobe-harbor', transitMinutes: 55, transitLine: 'JR 環狀線 → 阪神本線至神戶三宮', carMinutes: 45 },
+  { a: 'kansai-usj', b: 'kansai-arashiyama', transitMinutes: 75, transitLine: 'JR 夢咲線 → 京都線／嵯峨野線', carMinutes: 60 },
+  { a: 'kansai-arashiyama', b: 'kansai-fushimi-inari', transitMinutes: 50, transitLine: 'JR 嵯峨野線 → 奈良線', carMinutes: 40 },
+  { a: 'kansai-fushimi-inari', b: 'kansai-umeda', transitMinutes: 60, transitLine: '京阪本線 → 御堂筋線至梅田', carMinutes: 55 },
+  { a: 'kansai-umeda', b: 'kansai-kobe-harbor', transitMinutes: 40, transitLine: '阪神本線特急至神戶三宮', carMinutes: 40 },
+  { a: 'kansai-kobe-harbor', b: 'kansai-kix', transitMinutes: 75, transitLine: '阪神／南海電鐵至關西機場', carMinutes: 65 },
+  { a: 'tokyo-skytree', b: 'tokyo-meiji-harajuku', transitMinutes: 40, transitLine: '半藏門線 → 千代田線至明治神宮前', carMinutes: 35 },
+  { a: 'tokyo-shinjuku', b: 'tokyo-disney', transitMinutes: 50, transitLine: 'JR 中央線 → 京葉線至舞濱', carMinutes: 45 },
+  { a: 'tokyo-disney', b: 'tokyo-tsukiji', transitMinutes: 35, transitLine: '京葉線 → 日比谷線至築地', carMinutes: 30 },
+  { a: 'tokyo-narita-airport', b: 'tokyo-asakusa', transitMinutes: 55, transitLine: '京成 Access 特急直達淺草', carMinutes: 60 },
+  { a: 'tokyo-skytree', b: 'tokyo-tsukiji', transitMinutes: 25, transitLine: '淺草線至東銀座步行築地', carMinutes: 20 },
+  { a: 'tokyo-tsukiji', b: 'tokyo-meiji-harajuku', transitMinutes: 30, transitLine: '日比谷線 → 千代田線至明治神宮前', carMinutes: 25 },
+  { a: 'tokyo-shibuya', b: 'tokyo-ueno', transitMinutes: 30, transitLine: 'JR 山手線直達上野', carMinutes: 30 },
+  { a: 'seoul-namsan-tower', b: 'seoul-gyeongbokgung', transitMinutes: 25, transitLine: '南山纜車下山 → 地鐵 3 號線', carMinutes: 18 },
+  { a: 'seoul-gwangjang', b: 'seoul-seongsu', transitMinutes: 20, transitLine: '地鐵 1 號線轉 2 號線至聖水', carMinutes: 18 },
+  { a: 'seoul-seongsu', b: 'seoul-gangnam-beauty', transitMinutes: 35, transitLine: '地鐵 2 號線轉盆唐線至狎鷗亭羅德奧', carMinutes: 28 },
+  { a: 'seoul-gangnam-beauty', b: 'seoul-hongdae', transitMinutes: 45, transitLine: '地鐵 3 號線轉 2 號線至弘大入口', carMinutes: 40 },
+  { a: 'busan-songdo-cable', b: 'busan-gamcheon', transitMinutes: 20, transitLine: '市區公車至甘川洞入口', carMinutes: 15 },
+  { a: 'busan-gamcheon', b: 'busan-haedong-temple', transitMinutes: 75, transitLine: '社區小巴 → 地鐵 1 轉 2 號線 → 181 號公車', carMinutes: 55 },
+  { a: 'busan-blueline-mipo', b: 'busan-shinsegae', transitMinutes: 25, transitLine: '地鐵 2 號線至 Centum City', carMinutes: 18 },
+  { a: 'busan-shinsegae', b: 'busan-gwangalli', transitMinutes: 20, transitLine: '地鐵 2 號線至廣安站', carMinutes: 15 },
+  { a: 'busan-gwangalli', b: 'busan-seomyeon', transitMinutes: 25, transitLine: '地鐵 2 號線直達西面', carMinutes: 20 },
+  { a: 'okinawa-senagajima', b: 'okinawa-american-village', transitMinutes: 60, transitLine: 'TK02 → 單軌 → 路線巴士 120 號', carMinutes: 40 },
+  { a: 'okinawa-kouri-island', b: 'okinawa-parco-city', transitMinutes: 80, transitLine: '路線巴士南下至浦添（建議自駕）', carMinutes: 55 },
+  { a: 'okinawa-world', b: 'okinawa-naha-airport', transitMinutes: 50, transitLine: '83 號公車 → 單軌至那霸機場', carMinutes: 35 },
+  { a: 'shikoku-matsuyama-castle', b: 'shikoku-takamatsu-airport', transitMinutes: 170, transitLine: '路面電車 → JR 特急 → 高松機場巴士', carMinutes: 135 }
 ]
 
 export function findKnownTransitSegment(

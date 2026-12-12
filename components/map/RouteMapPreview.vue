@@ -3,7 +3,7 @@ import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import 'leaflet/dist/leaflet.css'
 import type { Map as LeafletMap, LayerGroup, Marker } from 'leaflet'
 import type { Place } from '~/types/travel'
-import { buildNaverMapDirectionsUrl } from '~/utils/routeMath'
+import { buildNaverMapDirectionsUrl, formatDurationZh } from '~/utils/routeMath'
 
 // Leaflet 真實街道地圖動線預覽（免費免金鑰 CartoDB Voyager 底圖）＋ 一鍵匯出 Google Maps 多點路線
 const props = defineProps<{
@@ -154,7 +154,7 @@ async function renderMarkersAndRoute() {
       `<div style="font-family:'Noto Sans TC',sans-serif;min-width:140px;">
         <div style="font-size:11px;color:#78716C;margin-bottom:2px;">#${idx + 1} · ${place.category}</div>
         <div style="font-size:13px;font-weight:700;color:#1C1917;">${place.name}</div>
-        <div style="font-size:11px;color:#57534E;margin-top:3px;">建議停留 ${getDisplayStayMinutes(place, idx)} 分鐘</div>
+        <div style="font-size:11px;color:#57534E;margin-top:3px;">建議停留 ${formatDurationZh(getDisplayStayMinutes(place, idx))}</div>
       </div>`
     )
 
@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
           {{ place.name }}
         </span>
         <span class="font-mono-num text-[11px] text-[#A8A29E] shrink-0 ml-2">
-          {{ getDisplayStayMinutes(place, idx) }} 分
+          {{ formatDurationZh(getDisplayStayMinutes(place, idx)) }}
         </span>
       </li>
     </ol>

@@ -9,13 +9,14 @@ import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
 import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
-import { buildAffiliateUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
+import { buildAffiliateUrl, buildHotelSearchUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { resolveDestinationProfile } from "~/utils/destination";
 import {
   airportWaitSummary,
   encodePlannerSharePayload,
   estimateTravelMinutes,
+  formatDurationZh,
   inferStopMealLabel,
   isAirportPlace,
 } from "~/utils/routeMath";
@@ -325,6 +326,28 @@ function getPassesForDay(dayNumber: number): ItineraryPassItem[] {
 
 // 複製到我的行程前的輕量彈窗：讓使用者補填自己的出發日期與航班（皆可略過）
 const showCopyModal = ref(false);
+const topCopyBtn = ref<HTMLElement | null>(null);
+const showFloatingCopy = ref(false);
+let copyObserver: IntersectionObserver | null = null;
+onMounted(() => {
+  if (!import.meta.client || !topCopyBtn.value) return;
+  copyObserver = new IntersectionObserver(
+    ([entry]) => {
+      showFloatingCopy.value = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+    },
+    { threshold: 0 },
+  );
+  copyObserver.observe(topCopyBtn.value);
+});
+watch(showFloatingCopy, (v) => {
+  if (!import.meta.client) return;
+  if (v) document.documentElement.style.setProperty("--floating-copy-h", "56px");
+  else document.documentElement.style.removeProperty("--floating-copy-h");
+});
+onBeforeUnmount(() => {
+  copyObserver?.disconnect();
+  if (import.meta.client) document.documentElement.style.removeProperty("--floating-copy-h");
+});
 const copyStartDate = ref("");
 const copyOutboundFlightNo = ref("");
 const copyArrivalTime = ref("");
@@ -395,6 +418,7 @@ function getNextSegmentHint(
       minutes: actual.minutes,
       gapMinutes: actual.gapMinutes,
       distanceKm: null as number | null,
+      isVerified: true,
     };
   }
   const current = resolveStopPlace(stops[index].placeId);
@@ -484,11 +508,11 @@ function stopEndTimeLabel(day: PublicItinerary["days"][number], stopIdx: number)
 function stopStayLabelPublic(day: PublicItinerary["days"][number], stopIdx: number): string {
   const stop = day.stops[stopIdx];
   const stay = actualStayMinutes(day, stopIdx);
-  if (stopIdx === 0 && isAirportStop(day, stopIdx)) return `入境約 ${stay} 分鐘`;
+  if (stopIdx === 0 && isAirportStop(day, stopIdx)) return `入境約 ${formatDurationZh(stay || 0)}`;
   if (stopIdx === day.stops.length - 1 && day.stops.length > 1 && isAirportStop(day, stopIdx)) {
     return "在機場等飛機";
   }
-  return `待 ${stay} 分鐘`;
+  return `待 ${formatDurationZh(stay || 0)}`;
 }
 
 // 公開唯讀頁只講中性資訊（幾點到機場、幾點飛、最晚幾點前到），
@@ -517,6 +541,59 @@ function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
     ...pass,
     tag: "換匯與刷卡消費",
     reason: `這趟主要交通是${mode || "計程車＋步行"}，WOWPASS 在這裡主要用來換匯、刷卡消費與超商付款，不必為了搭車儲值太多。`,
+  };
+}
+
+// 套票卡講清楚用在哪：依 useDays 找出涵蓋天數，再列出那些天的移動段，
+// 機場票只列機場段、地鐵／交通卡列市區段、門票列當天站點，不讓使用者猜。
+function shortStopName(name: string): string {
+  const clean = name.replace(/[（(].*?[）)]/g, "").trim();
+  return clean.length > 14 ? `${clean.slice(0, 14)}…` : clean;
+}
+function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]; note: string } | null {
+  if (!itinerary.value) return null;
+  const days = itinerary.value.days.filter((d) =>
+    passesForDay(itinerary.value!, d.dayNumber).some((x) => x.id === pass.id),
+  );
+  if (!days.length) return null;
+  const dayLabel =
+    days.length === 1
+      ? `Day ${days[0].dayNumber}`
+      : `Day ${days[0].dayNumber}–${days[days.length - 1].dayNumber}`;
+  const nameOf = (stop: { placeId: string; name?: string }) =>
+    shortStopName(stop.name || resolveStopPlace(stop.placeId)?.name || stop.placeId);
+  const isAirport = (n: string) => /機場|airport/i.test(n);
+  const segments = days.flatMap((day) =>
+    day.stops.slice(0, -1).map((stop, i) => ({
+      day: day.dayNumber,
+      from: nameOf(stop),
+      to: nameOf(day.stops[i + 1]),
+    })),
+  );
+  const text = `${pass.name} ${pass.tag}`;
+  const isAttraction = /門票|快速通關|通行證|Visit Busan Pass/i.test(text);
+  const isAirportPass = /機場|Skyliner|Rapi:t|AREX|接送/i.test(text) && !/地鐵|Subway/i.test(text);
+  if (isAttraction) {
+    const stops = days.flatMap((d) => d.stops.map((st) => nameOf(st)));
+    return {
+      label: `用在 ${dayLabel}・當天 ${stops.length} 個站點`,
+      items: stops.slice(0, 6),
+      note: "玩的點越多越划算；只去一兩個點，單買門票可能更便宜。",
+    };
+  }
+  let covered = segments;
+  if (isAirportPass) {
+    covered = segments.filter((sg) => isAirport(sg.from) || isAirport(sg.to));
+    if (!covered.length && segments.length) covered = [segments[0], segments[segments.length - 1]].filter((v, i, a) => a.indexOf(v) === i);
+  } else if (/地鐵|Subway|交通卡|同行卡|周遊券|觀光.*券|WOWPASS|T-money/i.test(text)) {
+    covered = segments.filter((sg) => !isAirport(sg.from) && !isAirport(sg.to));
+    if (!covered.length) covered = segments;
+  }
+  if (!covered.length) return null;
+  return {
+    label: `用在 ${dayLabel}・共 ${covered.length} 段移動`,
+    items: covered.slice(0, 6).map((sg) => `Day ${sg.day} ${sg.from} → ${sg.to}`),
+    note: `票價 ${pass.priceText}，涵蓋期間這些移動不用再逐段買票；搭的段數越少，單買越可能更便宜。`,
   };
 }
 
@@ -634,6 +711,7 @@ const otherItineraries = computed(() =>
           class="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-2.5 lg:items-end"
         >
           <button
+            ref="topCopyBtn"
             type="button"
             class="btn btn-brand btn-pill w-full sm:w-auto lg:w-full font-medium btn-h-md"
             @click="handleCopyToPlanner"
@@ -651,7 +729,7 @@ const otherItineraries = computed(() =>
 
       <!-- 關鍵資訊橫列 -->
       <dl
-        class="mt-8 pt-5 border-t border-[#D7E1E8] grid grid-cols-2 md:grid-cols-4 gap-5 text-xs"
+        class="mt-8 pt-5 border-t border-[#D7E1E8] grid grid-cols-2 md:grid-cols-3 gap-5 text-xs"
       >
         <div v-if="itinerary.totalBudgetTwd">
           <dt
@@ -671,16 +749,6 @@ const otherItineraries = computed(() =>
           </dt>
           <dd class="font-semibold text-[#1E3240] mt-1">
             {{ itinerary.transportMode }}
-          </dd>
-        </div>
-        <div v-if="itinerary.bestSeason">
-          <dt
-            class="text-[11px] tracking-wider text-[#7B91A1]"
-          >
-            適合季節
-          </dt>
-          <dd class="font-semibold text-[#1E3240] mt-1">
-            {{ itinerary.bestSeason }}
           </dd>
         </div>
         <div>
@@ -750,7 +818,7 @@ const otherItineraries = computed(() =>
           <span class="badge badge-pill badge-sm">
             參考航班
           </span>
-          <span>範例參考，非你的航班（點擊展開登機證與時差）</span>
+          <span>登機證與時差（點擊展開）</span>
         </div>
         <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開 <ChevronIcon /></span>
         <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合 <ChevronIcon :open="true" /></span>
@@ -948,8 +1016,8 @@ const otherItineraries = computed(() =>
                       item.stop.transportHint
                     }}</span>
                     <span v-else-if="getNextSegmentHint(day.stops, item.stopIdx)" class="min-w-0 break-words [overflow-wrap:anywhere]">
-                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.modeLabel }}
-                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.minutes }} 分鐘<template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes">，中間空出 {{ getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes }} 分鐘</template><template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm">（{{ getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm }} km）</template>
+                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.modeLabel.replace(/（估算[^）]*）/g, "") }}
+                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.isVerified ? "" : "約" }}{{ getNextSegmentHint(day.stops, item.stopIdx)?.minutes }} 分鐘<template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes">，中間空出 {{ getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes }} 分鐘</template><template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm">・{{ getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm?.toFixed(1) }} 公里</template>
                     </span>
                   </div>
                 </div>
@@ -993,7 +1061,7 @@ const otherItineraries = computed(() =>
                 class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5"
               >
                 <p class="text-[11px] text-[#4A6B5D] font-medium">
-                  {{ itinerary.isCommunity ? "作者下榻飯店" : "示範下榻飯店" }}
+                  {{ itinerary.isCommunity ? "作者下榻飯店" : "推薦住宿" }}
                 </p>
                 <p class="font-semibold text-[#1E3240] mt-0.5">
                   {{ day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || "市區車站周邊飯店" }}
@@ -1003,6 +1071,18 @@ const otherItineraries = computed(() =>
                   class="text-[#5D7485] text-[11px] mt-0.5 leading-snug"
                 >
                   {{ day.stayHotel?.areaNote || SAMPLE_CITY_HOTELS[itinerary.cityId]?.areaNote || CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
+                </p>
+                <p class="text-[11px] text-[#7B91A1] mt-1.5">
+                  查房價：
+                  <template v-for="(provider, pIdx) in (['Trip.com', 'Klook'] as AffiliateProvider[])" :key="provider">
+                    <span v-if="pIdx > 0">・</span>
+                    <a
+                      :href="buildHotelSearchUrl(provider, day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || itinerary.cityName + '飯店', itinerary.cityName, `itinerary_hotel_${slug}`)"
+                      target="_blank"
+                      rel="noopener noreferrer sponsored"
+                      class="inline-flex items-center gap-0.5 underline underline-offset-4 hover:text-[#1E3240]"
+                    >{{ provider }}<ExternalIcon /></a>
+                  </template>
                 </p>
               </div>
             </div>
@@ -1069,6 +1149,16 @@ const otherItineraries = computed(() =>
                 <p class="text-xs text-[#5D7485] leading-relaxed">
                   {{ displayPass(rawPass).reason }}
                 </p>
+                <div
+                  v-if="passCoverage(rawPass)"
+                  class="rounded-xl bg-[#F4F7F9] px-3 py-2 text-[11px] leading-relaxed text-[#5D7485]"
+                >
+                  <p class="font-semibold text-[#4A6B5D]">
+                    {{ passCoverage(rawPass)!.label }}
+                  </p>
+                  <p>{{ passCoverage(rawPass)!.items.join("・") }}</p>
+                  <p>{{ passCoverage(rawPass)!.note }}</p>
+                </div>
               </div>
 
               <div
@@ -1079,25 +1169,19 @@ const otherItineraries = computed(() =>
                 >
                   {{ displayPass(rawPass).priceText }}
                 </span>
-                <div class="flex flex-wrap items-center sm:justify-end gap-1.5">
-                  <a
-                    v-for="(link, lIdx) in getPassProviderLinks(rawPass)"
-                    :key="`${rawPass.id}-${link.provider}`"
-                    :href="link.url"
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
-                    class="inline-flex items-center gap-1 rounded-full border font-medium px-3 transition-colors btn-h-sm"
-                    :class="
-                      lIdx === 0
-                        ? 'border-[#1E3240] bg-[#1E3240] hover:bg-[#4A6B5D] hover:border-[#4A6B5D] text-white'
-                        : 'border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#3C5464] hover:text-[#1E3240]'
-                    "
-                    @click="handlePassClick(rawPass, link.provider)"
-                  >
-                    <span>{{ link.provider }}</span>
-                    <ExternalIcon />
-                  </a>
-                </div>
+                <p class="text-[11px] text-[#7B91A1]">
+                  查看票價：
+                  <template v-for="(link, lIdx) in getPassProviderLinks(rawPass)" :key="`${rawPass.id}-${link.provider}`">
+                    <span v-if="lIdx > 0">・</span>
+                    <a
+                      :href="link.url"
+                      target="_blank"
+                      rel="noopener noreferrer sponsored"
+                      class="inline-flex items-center gap-0.5 underline underline-offset-4 hover:text-[#1E3240]"
+                      @click="handlePassClick(rawPass, link.provider)"
+                    >{{ link.provider }}<ExternalIcon /></a>
+                  </template>
+                </p>
               </div>
             </div>
           </div>
@@ -1272,10 +1356,9 @@ const otherItineraries = computed(() =>
 
     <!-- 底部浮動複製按鈕：滑完整份行程才決定要拿來改，不用捲回最上方 -->
     <button
-      v-if="!showCopyModal"
+      v-if="!showCopyModal && showFloatingCopy"
       type="button"
-      class="fixed bottom-5 right-5 z-30 btn btn-brand btn-pill font-medium btn-h-md shadow-lg"
-      style="margin-bottom: env(safe-area-inset-bottom)"
+      class="fixed right-5 z-30 btn btn-brand btn-pill text-sm font-medium h-11 px-4 shadow-md bottom-[calc(1.25rem+env(safe-area-inset-bottom))]"
       @click="handleCopyToPlanner"
     >
       複製到我的行程 →

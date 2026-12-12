@@ -139,14 +139,14 @@ export function estimateTravelMinutes(
   const straightKm = calculateDistanceKm(from.lat, from.lng, to.lat, to.lng)
   // 對外一律回傳路程（直線 × 迂迴係數），不再回傳直線距離：
   // 時間軸、順路對照、頁首總計、匯出表單共用同一個數字才對得起來。
-  const roadKm = Number((straightKm * ROAD_CIRCUITRY_FACTOR).toFixed(2))
+  const roadKm = Number((straightKm * ROAD_CIRCUITRY_FACTOR).toFixed(1))
 
   // 距離離譜（>500 公里，同一趟行程內不可能）：座標一定有問題，封頂處理。
   if (straightKm > 500) {
     return {
       distanceKm: roadKm,
       minutes: MAX_ESTIMATED_TRANSIT_MINUTES,
-      modeLabel: '移動時間待確認（距離異常，最多 5 小時估算）',
+      modeLabel: '移動時間待確認（距離異常）',
       isVerified: false,
       isCapped: true
     }
@@ -198,7 +198,7 @@ export function estimateTravelMinutes(
     return {
       distanceKm: roadKm,
       minutes: Math.max(5, Math.round((roadKm / 4.2) * 60)),
-      modeLabel: '步行（估算）',
+      modeLabel: '步行',
       isVerified: false,
       isCapped: false
     }
@@ -212,7 +212,7 @@ export function estimateTravelMinutes(
       distanceKm: roadKm,
       minutes: Math.min(minutes, cap),
       modeLabel:
-        minutes > cap ? '自駕 / 計程車（估算，最多 4 小時）' : '自駕 / 計程車（估算）',
+        minutes > cap ? '自駕 / 計程車（最多 4 小時）' : '自駕 / 計程車',
       isVerified: false,
       isCapped: minutes > cap
     }
@@ -228,7 +228,7 @@ export function estimateTravelMinutes(
     distanceKm: roadKm,
     minutes: Math.min(minutes, cap),
     modeLabel:
-      minutes > cap ? '大眾運輸（估算，最多 5 小時）' : '大眾運輸（估算）',
+      minutes > cap ? '大眾運輸（最多 5 小時）' : '大眾運輸',
     isVerified: false,
     isCapped: minutes > cap
   }
@@ -1005,13 +1005,13 @@ export function tripDayDateString(
   return `${yyyy}-${mm}-${dd}`
 }
 
-// 分鐘數轉白話時長：68 →「68 分鐘」、90 →「1 小時 30 分鐘」、240 →「4 小時」
+// 分鐘數轉白話時長：45 →「45 分鐘」、90 →「1小時30分」、120 →「2小時」、150 →「2小時30分」
 export function formatDurationZh(totalMinutes: number): string {
   const m = Math.max(0, Math.round(totalMinutes))
   if (m < 60) return `${m} 分鐘`
   const h = Math.floor(m / 60)
   const r = m % 60
-  return r === 0 ? `${h} 小時` : `${h} 小時 ${r} 分鐘`
+  return r === 0 ? `${h}小時` : `${h}小時${r}分`
 }
 
 // 約略時長（給「中間約 4 小時都在機場等」這種句子）：90 分鐘以上四捨五入到半小時，

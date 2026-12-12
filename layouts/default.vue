@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
   <div class="min-h-screen flex flex-col pb-14 md:pb-0">
     <!-- 北歐霧藍清爽導覽列 -->
     <header class="sticky top-0 z-30 border-b border-[#E6EEF3]/70 bg-white/85 backdrop-blur-md">
-      <div class="max-w-5xl mx-auto px-6 sm:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-4">
+      <div class="max-w-5xl mx-auto px-4 sm:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-4">
         <NuxtLink to="/" class="flex shrink-0 flex-col items-start justify-center gap-1 group whitespace-nowrap leading-none" aria-label="走順路 SmoothWay 首頁">
           <span class="text-[20px] sm:text-[21px] font-medium leading-none tracking-[0.08em] text-[#1E3240] whitespace-nowrap">
             走順路
@@ -124,13 +124,13 @@ onBeforeUnmount(() => {
 
         <!-- 新增行程／登入等寬等高（首頁藏新增行程、登入後換頭像則維持自然寬） -->
         <div
-          class="items-center gap-2 shrink-0"
-          :class="authUser || isHomePage ? 'flex' : 'grid grid-cols-2 w-[164px] sm:w-[200px]'"
+          class="items-center gap-1.5 sm:gap-2 shrink-0"
+          :class="authUser || isHomePage ? 'flex' : 'grid grid-cols-2 w-[186px] sm:w-[212px]'"
         >
           <button
             v-if="!isHomePage"
             type="button"
-            class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#C9DDD2] bg-[#EAF2EE] text-[13px] sm:text-sm font-medium text-[#2F5546] transition-colors hover:bg-[#DDEBE3]"
+            class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#C9DDD2] bg-[#EAF2EE] text-[12.5px] sm:text-sm font-medium text-[#2F5546] transition-colors hover:bg-[#DDEBE3]"
             :class="authUser ? 'px-4' : 'w-full px-2'"
             @click="showCreateTrip = true"
           >
@@ -318,11 +318,11 @@ onBeforeUnmount(() => {
       </p>
     </footer>
 
-    <!-- 回到頂部懸浮按鈕（手機移至左下角避開站點卡片右側按鈕，桌機維持右下角） -->
+    <!-- 回到頂部：右下小圓，浮在複製鈕／規劃器底列上方堆疊，不重疊不擋字 -->
     <button
       v-show="showBackToTop"
       type="button"
-      class="btn btn-brand fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] left-4 md:bottom-[calc(2rem+var(--planner-bottom-bar-h,0px))] md:left-auto md:right-8 z-30 print:hidden btn-h-md btn-icon-md"
+      class="fixed right-5 z-30 print:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D7E1E8] bg-white/90 text-[#3C5464] shadow-sm backdrop-blur transition-colors hover:bg-white bottom-[calc(1.25rem+env(safe-area-inset-bottom)+var(--planner-bottom-bar-h,0px)+var(--floating-copy-h,0px))]"
       aria-label="回到頁面頂部"
       title="回到頂部"
       @click="scrollToTop"

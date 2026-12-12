@@ -136,7 +136,7 @@ const emit = defineEmits<{
                 : 'border-[#C9D6DF] text-[#8FA4B3]'
             "
           >
-            <span>↓ {{ item.seg.distanceKm }} km</span>
+            <span>↓ {{ item.seg.distanceKm.toFixed(1) }} 公里</span>
             <span
               v-if="item.isBacktrack"
               class="bg-[#B84A27]/10 px-1.5 py-0.2 text-[#B84A27]"
@@ -176,7 +176,7 @@ const emit = defineEmits<{
             v-if="item.seg"
             class="ml-2 pl-3 border-l border-[#4A6B5D]/35 text-[10px] font-mono-num text-[#4A6B5D] py-0.5"
           >
-            ↓ {{ item.seg.distanceKm }} km
+            ↓ {{ item.seg.distanceKm.toFixed(1) }} 公里
           </div>
         </div>
       </div>

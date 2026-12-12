@@ -105,6 +105,6 @@ export function buildSampleHotelStay(
     place: sample.place,
     checkInDay: 1,
     checkOutDay: Math.max(2, daysCount + 1),
-    note: "示範飯店（可自行更換或刪除）",
+    note: "推薦住宿（可自行更換或刪除）",
   };
 }

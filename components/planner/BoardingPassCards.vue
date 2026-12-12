@@ -83,7 +83,7 @@ const legs = computed(() => [
             v-if="showSampleBadge && resolved.isSample"
             class="rounded-full bg-white border border-[#D7E1E8] px-2 py-0.5 text-[10px] text-[#7B91A1]"
           >
-            範例，非你的航班
+            參考時刻
           </span>
           <span class="font-mono-num text-xs tracking-wider text-[#1E3240]">
             {{ leg.flightNo }}

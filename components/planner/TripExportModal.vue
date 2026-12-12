@@ -606,7 +606,7 @@ async function handleCopyLineText() {
                   class="col-span-9 sm:col-span-10 pl-3 border-l py-0.5 font-mono-num"
                   :class="themeStyles.segmentLine"
                 >
-                  ↓ {{ item.seg.modeLabel }} 約 {{ item.seg.minutes }} 分鐘（{{ item.seg.distanceKm }} km）
+                  ↓ {{ item.seg.modeLabel }} 約 {{ item.seg.minutes }} 分鐘（{{ item.seg.distanceKm.toFixed(1) }} 公里）
                   <span v-if="item.segPass" class="font-semibold ml-1" :class="themeStyles.passHighlight">
                     · 使用套票：{{ item.segPass.name.split('（')[0] }}
                   </span>

@@ -109,7 +109,6 @@ export interface PublicItinerary {
   heroGradient: string
   highlights: string[]
   totalBudgetTwd?: string
-  bestSeason?: string
   transportMode: string
   updatedAt: string
   /** 旅人投稿公開刊登時間（ISO），刊登當下由 server 寫入；站方精選不填。 */

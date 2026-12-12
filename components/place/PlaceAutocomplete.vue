@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getPlacesByCity } from '~/data/places'
-import { calculateDistanceKm } from '~/utils/routeMath'
+import { calculateDistanceKm, formatDurationZh } from '~/utils/routeMath'
 import { resolveDestinationCountry } from '~/utils/destination'
 import { formatOpenHoursLabel } from '~/utils/openHours'
 import { displayCategoryLabel } from '~/utils/categoryLabel'
@@ -307,7 +307,7 @@ onBeforeUnmount(() => {
               {{ item.place.name }}
             </p>
             <p class="text-[11px] text-[#78716C] truncate mt-0.5">
-              {{ displayCategoryLabel(item.place.category) ? `${displayCategoryLabel(item.place.category)} · ` : '' }}建議待 {{ item.place.stayMinutes }} 分鐘
+              {{ displayCategoryLabel(item.place.category) ? `${displayCategoryLabel(item.place.category)} · ` : '' }}建議待 {{ formatDurationZh(item.place.stayMinutes) }}
             </p>
           </div>
           <div class="shrink-0 text-right pt-0.5">
@@ -346,7 +346,7 @@ onBeforeUnmount(() => {
                 {{ item.cand.name }}
               </p>
               <span class="shrink-0 font-mono-num text-[9px] bg-[#FAF8F5] border border-[#E7E2D9] px-1.5 py-0.2 text-[#57534E]">
-                {{ displayCategoryLabel(item.cand.category) ? `${displayCategoryLabel(item.cand.category)} · ` : '' }}建議待 {{ item.cand.stayMinutes }} 分鐘
+                {{ displayCategoryLabel(item.cand.category) ? `${displayCategoryLabel(item.cand.category)} · ` : '' }}建議待 {{ formatDurationZh(item.cand.stayMinutes) }}
               </span>
             </div>
             <p class="text-[11px] text-[#57534E] line-clamp-2 leading-snug">

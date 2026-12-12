@@ -358,9 +358,9 @@ onBeforeUnmount(() => {
           >
             <div class="grid grid-cols-3 divide-x divide-[#D7E1E8] text-center">
               <div class="px-2">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">路程（估算）</p>
+                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">路程</p>
                 <p class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 whitespace-nowrap">
-                  約 {{ liveCar?.distanceKm || routeCalcResult.transit.distanceKm }} 公里
+                  約 {{ (liveCar?.distanceKm || routeCalcResult.transit.distanceKm).toFixed(1) }} 公里
                 </p>
               </div>
               <div class="px-2">

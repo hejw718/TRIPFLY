@@ -108,3 +108,19 @@ export function buildTicketSearchUrl(
   }
   return buildAffiliateUrl(provider, baseUrl, subId)
 }
+
+/** 推薦住宿訂房搜尋連結：飯店名＋城市關鍵字，帶分潤參數。 */
+export function buildHotelSearchUrl(
+  provider: AffiliateProvider,
+  hotelName: string,
+  cityName: string,
+  subId = 'tripfly'
+): string {
+  const keyword = `${hotelName.replace(/（.*?）|\(.*?\)/g, ' ').trim()} ${cityName}`.trim()
+  const encoded = encodeURIComponent(keyword)
+  const baseUrl =
+    provider === 'Klook'
+      ? `https://www.klook.com/zh-TW/search/result/?query=${encoded}`
+      : `https://tw.trip.com/hotels/list?keyword=${encoded}`
+  return buildAffiliateUrl(provider, baseUrl, subId)
+}
