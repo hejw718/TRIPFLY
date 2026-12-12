@@ -106,36 +106,61 @@ const nodePoints = computed(() => {
 // 標籤避讓：站點密集（例如佐世保市區）時逐站試上下左右多個位置，
 // 選不與已放標籤重疊且不超出畫布者；放不下就縮短站名。
 const labelPlacements = computed(() => {
+  // 站點圓點先當障礙物，標籤不壓到別站的圓點
+  const obstacles: Array<{ x1: number; y1: number; x2: number; y2: number }> =
+    nodePoints.value.map((pt) => ({ x1: pt.x - 13, x2: pt.x + 13, y1: pt.y - 13, y2: pt.y + 13 }))
   const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
+  const overlapArea = (
+    a: { x1: number; y1: number; x2: number; y2: number },
+    b: { x1: number; y1: number; x2: number; y2: number },
+  ) =>
+    Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) *
+    Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
   return nodePoints.value.map((pt, idx) => {
     const full = pt.stop.place.name.replace(/（.*?）/g, '')
-    const dense = nodePoints.value.some((o, j) => j !== idx && Math.abs(o.x - pt.x) < 78)
-    const name = full.slice(0, dense ? 5 : 7)
-    const w = Math.max(44, name.length * 11 + 8)
+    const dense = nodePoints.value.some(
+      (o, j) => j !== idx && Math.hypot(o.x - pt.x, o.y - pt.y) < 110,
+    )
+    const name = full.slice(0, dense ? 4 : 7)
+    const fontSize = dense ? 9 : 10.5
+    const w = Math.max(40, name.length * (fontSize + 1) + 10)
+    // 標籤含站名＋時間兩行，整塊一起避讓
     const candidates = [
-      { dx: 0, dy: idx % 2 === 0 ? -24 : 30 },
-      { dx: 0, dy: idx % 2 === 0 ? 30 : -24 },
-      { dx: 0, dy: -46 }, { dx: 0, dy: 52 },
-      { dx: -52, dy: -24 }, { dx: 52, dy: 30 },
-      { dx: -52, dy: 30 }, { dx: 52, dy: -24 },
-      { dx: 0, dy: -68 }, { dx: 0, dy: 74 }
+      { dx: 0, dy: idx % 2 === 0 ? -30 : 34 },
+      { dx: 0, dy: idx % 2 === 0 ? 34 : -30 },
+      { dx: -58, dy: -30 }, { dx: 58, dy: 34 },
+      { dx: -58, dy: 34 }, { dx: 58, dy: -30 },
+      { dx: 0, dy: -58 }, { dx: 0, dy: 62 },
+      { dx: -84, dy: 2 }, { dx: 84, dy: 2 },
+      { dx: -84, dy: -44 }, { dx: 84, dy: 48 },
+      { dx: -84, dy: 48 }, { dx: 84, dy: -44 },
+      { dx: 0, dy: -84 }, { dx: 0, dy: 88 },
     ]
-    let chosen = candidates[0]
+    let best: { cx: number; dy: number; score: number } | null = null
     for (const c of candidates) {
       const cx = Math.min(600 - w / 2 - 4, Math.max(w / 2 + 4, pt.x + c.dx))
-      const box = { x1: cx - w / 2, x2: cx + w / 2, y1: pt.y + c.dy - 14, y2: pt.y + c.dy + 14 }
-      if (box.y1 < 4 || box.y2 > 256) continue
-      if (placed.some((b) => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)) continue
-      chosen = { dx: cx - pt.x, dy: c.dy }
-      placed.push(box)
-      break
+      const nameY = pt.y + c.dy
+      const timeY = nameY + (c.dy < 0 ? -13 : 13)
+      const box = {
+        x1: cx - w / 2, x2: cx + w / 2,
+        y1: Math.min(nameY, timeY) - 11, y2: Math.max(nameY, timeY) + 5,
+      }
+      if (box.y1 < 2 || box.y2 > 258) continue
+      let score = 0
+      for (const b of placed) score += overlapArea(box, b) * 4
+      obstacles.forEach((b, j) => { if (j !== idx) score += overlapArea(box, b) })
+      score += Math.abs(c.dx) * 0.02 + Math.abs(c.dy) * 0.02
+      if (!best || score < best.score) best = { cx, dy: c.dy, score }
+      if (score < 3) break
     }
-    if (!placed.length || placed[placed.length - 1].x1 !== pt.x + chosen.dx - w / 2) {
-      const cx = Math.min(600 - w / 2 - 4, Math.max(w / 2 + 4, pt.x + chosen.dx))
-      placed.push({ x1: cx - w / 2, x2: cx + w / 2, y1: pt.y + chosen.dy - 14, y2: pt.y + chosen.dy + 14 })
-      chosen = { dx: cx - pt.x, dy: chosen.dy }
-    }
-    return { name, x: pt.x + chosen.dx, nameY: pt.y + chosen.dy, timeY: pt.y + chosen.dy + (chosen.dy < 0 ? -13 : 13), fontSize: dense ? 9.5 : 10.5 }
+    const chosen = best || { cx: pt.x, dy: -30, score: 0 }
+    const nameY = pt.y + chosen.dy
+    const timeY = nameY + (chosen.dy < 0 ? -13 : 13)
+    placed.push({
+      x1: chosen.cx - w / 2, x2: chosen.cx + w / 2,
+      y1: Math.min(nameY, timeY) - 11, y2: Math.max(nameY, timeY) + 5,
+    })
+    return { name, x: chosen.cx, nameY, timeY, fontSize }
   })
 })
 

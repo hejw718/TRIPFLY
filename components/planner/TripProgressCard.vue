@@ -55,6 +55,7 @@ const countdownLabel = computed(() => {
 
 // 剩不到 10 分鐘（且有下一站）時切換為提醒色
 const isUrgent = computed(() => {
+  if (progress.value.status === 'in_transit') return false
   if (!progress.value.nextStop) return false
   if (progress.value.status === 'before_trip' || progress.value.status === 'after_trip') {
     return false
@@ -187,7 +188,13 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
             : 'bg-[#F4F7F9] border-[#D7E1E8]'
         "
       >
-        <template v-if="progress.nextStop && progress.latestDepartMin !== null">
+        <template v-if="progress.status === 'in_transit' && progress.nextStop">
+          <p class="text-[10.5px] text-[#7B91A1]">已出發，前往下一站</p>
+          <p class="mt-0.5 font-mono-num text-lg text-[#1E3240]">
+            預計 {{ minutesToHhmm(progress.nextStop.actualStartMin) }} 抵達
+          </p>
+        </template>
+        <template v-else-if="progress.nextStop && progress.latestDepartMin !== null">
           <p class="text-[10.5px]" :class="isUrgent ? 'text-[#B85D3B]' : 'text-[#7B91A1]'">
             最晚幾點要出發（移動約 {{ progress.currentStop?.travelToNextMinutes }} 分）
           </p>

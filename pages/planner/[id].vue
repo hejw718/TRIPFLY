@@ -233,7 +233,7 @@ const sheetSegmentIdx = ref<number | null>(null);
 function openStopSheet(idx: number) { if (!isReadonly.value) { sheetSegmentIdx.value = null; sheetStopIdx.value = idx; } }
 function openSegmentSheet(idx: number) { if (!isReadonly.value) { sheetStopIdx.value = null; sheetSegmentIdx.value = idx; } }
 function closeEditSheet() { sheetStopIdx.value = null; sheetSegmentIdx.value = null; }
-// 加景點搜尋抽屜：站間「＋加一站」與天末大按鈕共用，記住要插入的位置
+// 加景點搜尋抽屜：站間小膠囊「＋插入景點」與天末大虛線按鈕共用，記住要插入的位置
 const addSheetInsertIdx = ref<number | null>(null);
 function openAddSheet(insertIdx: number) { if (!isReadonly.value) { inlineInsertKind.value = "spot"; addSheetInsertIdx.value = insertIdx; } }
 function closeAddSheet() { addSheetInsertIdx.value = null; }
@@ -4423,7 +4423,7 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 1：基本設定與去回程航班 ==================== -->
-    <section v-if="plannerStep === 1" class="space-y-5 pb-24">
+    <section v-if="plannerStep === 1" class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-5">
         <div>
           <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 01</p>
@@ -4718,7 +4718,7 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 2：住宿與租車（選填，支援多間飯店） ==================== -->
-    <section v-if="plannerStep === 2" class="space-y-5 pb-24">
+    <section v-if="plannerStep === 2" class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>
           <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 02</p>
@@ -5077,7 +5077,7 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 3：排每日景點與餐廳（主畫面 100% 專注時間軸與地圖） ==================== -->
-    <div v-if="plannerStep === 3" class="space-y-4 pb-24">
+    <div v-if="plannerStep === 3" class="space-y-4 pb-6">
       <!-- 天數頁籤與當日開跑時間條（手機支援單行橫向滑動，不折成多排） -->
       <div ref="step3TopRef" class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 scroll-mt-32">
         <div class="flex flex-1 min-w-0 items-center gap-2">
@@ -5504,11 +5504,11 @@ function handleSelectHandDrawnStop(index: number) {
             <button
               v-if="idx > 0 && !isReadonly && workbenchMode === 'planning'"
               type="button"
-              class="mx-auto flex items-center gap-1 rounded-full border border-dashed border-[#B9CBD7] bg-white/70 px-3 py-1 text-[11px] font-medium text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
+              class="mx-auto flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2.5 py-0.5 text-[11px] font-medium leading-5 text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
               :aria-label="`在第 ${idx} 站和第 ${idx + 1} 站之間加一站`"
               @click="openAddSheet(idx)"
             >
-              ＋ 加一站
+              ＋ 插入景點
             </button>
 
             <div
@@ -6367,7 +6367,7 @@ function handleSelectHandDrawnStop(index: number) {
       </Teleport>
 
     <!-- ==================== STEP 4：總覽、手機出門手冊、Excel 與分享共編 ==================== -->
-    <section v-if="plannerStep === 4" class="space-y-5 pb-24">
+    <section v-if="plannerStep === 4" class="space-y-5 pb-6">
       <!-- 旅程完成摘要卡 -->
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>
@@ -6576,7 +6576,7 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </div>
       <!-- 固定列 spacer：頁尾不被底部列蓋住 -->
-      <div aria-hidden="true" class="h-[76px] print:hidden"></div>
+      <div aria-hidden="true" class="h-[calc(64px+env(safe-area-inset-bottom))] print:hidden"></div>
 
     <!-- 操作完成即時回饋 Toast（含一鍵復原） -->
     <Teleport to="body">

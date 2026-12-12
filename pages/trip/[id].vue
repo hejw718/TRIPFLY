@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
-import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
@@ -24,6 +23,7 @@ import { getPlaceById } from "~/data/places";
 import {
   buildBaseStopsFromTimeline,
   computeDelayedSchedule,
+  evaluateJourneyProgressForDate,
   getDestinationNow,
   loadDelayStateFromStorage,
   minutesToHhmm,
@@ -64,6 +64,8 @@ const syncToast = ref("");
 const localEditKey = ref("");
 const canReturnToEdit = ref(false);
 const showLogisticsSheet = ref(false);
+const activeTab = ref<"timeline" | "map">("timeline");
+const stopSheetIdx = ref<number | null>(null);
 const showInstallGuide = ref(false);
 const isStandalonePwa = ref(false);
 const installDismissed = ref(false);
@@ -318,12 +320,14 @@ const ticketSheet = ref<{
   note?: string;
   url?: string;
 } | null>(null);
-watch(ticketSheet, (sheet, previous) => {
-  if (sheet && !previous) lockBodyScroll();
-  if (!sheet && previous) unlockBodyScroll();
+watch([ticketSheet, showLogisticsSheet, stopSheetIdx], ([ticket, logistics, stopIdx], [prevTicket, prevLogistics, prevStopIdx]) => {
+  const open = Boolean(ticket || logistics || stopIdx !== null);
+  const wasOpen = Boolean(prevTicket || prevLogistics || prevStopIdx !== null);
+  if (open && !wasOpen) lockBodyScroll();
+  if (!open && wasOpen) unlockBodyScroll();
 });
 onBeforeUnmount(() => {
-  if (ticketSheet.value) unlockBodyScroll();
+  if (ticketSheet.value || showLogisticsSheet.value || stopSheetIdx.value !== null) unlockBodyScroll();
 });
 
 function getStopTicketTag(place: Place, idx: number): string | null {
@@ -453,6 +457,22 @@ const activeJourneyMinutes = computed(() =>
     : destinationNow.value.minutes,
 );
 
+const journeyProgress = computed(() =>
+  evaluateJourneyProgressForDate(
+    delayedStops.value,
+    activeJourneyMinutes.value,
+    journeyContext.value,
+    previewTimeMinutes.value !== null,
+  ),
+);
+// 只有目前進行中／下一站露出延後快捷鍵，其餘收進調整抽屜
+function isFocusStop(idx: number): boolean {
+  return (
+    journeyProgress.value.currentStop?.index === idx ||
+    journeyProgress.value.nextStop?.index === idx
+  );
+}
+
 function getDelayStorageKey(): string {
   const dayNum = currentDay.value?.dayNumber || 1;
   return `tripfly_delay_${tripId.value}_d${dayNum}`;
@@ -537,9 +557,13 @@ function placeMapLink(place: Place) {
 
 function handleSelectMapStop(index: number) {
   highlightedStopIndex.value = index;
+  activeTab.value = "timeline";
   if (import.meta.client) {
-    const el = document.getElementById(`trip-stop-${index}`);
-    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    nextTick(() => {
+      document
+        .getElementById(`trip-stop-${index}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   }
   setTimeout(() => {
     if (highlightedStopIndex.value === index) {
@@ -768,8 +792,8 @@ onBeforeUnmount(() => {
 
     <!-- 獨立 PWA 出門手冊主畫面 -->
     <template v-else>
-      <!-- 吸頂極簡 App Bar -->
-      <header class="sticky top-0 z-30 bg-[#F4F7F9]/95 backdrop-blur border-b border-[#D7E1E8] px-4 pt-3 pb-2.5 space-y-2.5">
+      <!-- 標題列不吸頂，往下滑只留天數切換條 -->
+      <header class="px-4 pt-3 pb-2.5 space-y-2.5">
         <!-- 回首頁入口：手冊是獨立版型沒有網站導覽列，logo 與「回首頁」都連回 / -->
         <div class="flex items-center justify-between gap-2">
           <NuxtLink to="/" class="flex items-baseline gap-2 group shrink-0" aria-label="走順路 SmoothWay 首頁">
@@ -817,8 +841,11 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- 日期切換膠囊列 -->
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+      </header>
+
+      <!-- 吸頂條：只留天數切換＋登機證住宿膠囊 -->
+      <div class="sticky top-0 z-30 bg-[#F4F7F9]/95 backdrop-blur border-b border-[#D7E1E8] px-4 py-2 flex items-center gap-2">
+        <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
             v-for="(day, idx) in state.days"
             :key="`trip-day-${day.dayNumber}`"
@@ -834,7 +861,15 @@ onBeforeUnmount(() => {
             {{ formatDayLabel(day.dayNumber) }}
           </button>
         </div>
-      </header>
+        <button
+          v-if="state.flight || allHotels.length > 0"
+          type="button"
+          class="shrink-0 rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] px-3 text-xs font-medium h-9 whitespace-nowrap"
+          @click="showLogisticsSheet = true"
+        >
+          登機證 · 住宿
+        </button>
+      </div>
 
       <!-- 雲端同步即時提示 -->
       <div
@@ -845,55 +880,6 @@ onBeforeUnmount(() => {
       </div>
 
       <main class="flex-1 px-4 py-4 space-y-4 pb-12">
-        <!-- ⓪ 加入手機主畫面（PWA）一行橫幅：已安裝或關閉過就不再顯示，說明點安裝才展開 -->
-        <section
-          v-if="!isStandalonePwa && !installDismissed"
-          class="rounded-full bg-[#E3ECE6] border border-[#4A6B5D]/25 pl-3 pr-1.5 py-1.5 text-xs"
-          :class="showInstallGuide ? 'rounded-2xl' : ''"
-        >
-          <div class="flex items-center gap-2">
-            <svg
-              class="h-4 w-4 shrink-0 text-[#4A6B5D]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="7" y="2.5" width="10" height="19" rx="2" />
-              <path d="M12 7v6m0 0-2.2-2.2M12 13l2.2-2.2" />
-            </svg>
-            <p class="min-w-0 flex-1 break-words font-medium text-[#1E3240]">存成手機 App，離線也能看</p>
-            <button
-              type="button"
-              class="btn btn-pill shrink-0 bg-[#1E3240] font-medium text-white btn-h-sm px-3.5"
-              @click="handleInstallPwa"
-            >
-              安裝
-            </button>
-            <button
-              type="button"
-              aria-label="關閉加入主畫面提示"
-              class="btn-icon-sm shrink-0 text-[#5D7485] hover:text-[#1E3240]"
-              @click="dismissInstallCard"
-            >
-              ×
-            </button>
-          </div>
-          <div
-            v-if="showInstallGuide"
-            class="mt-2 rounded-xl bg-white/70 px-3.5 py-2.5 text-[11px] text-[#385347] space-y-1 leading-relaxed"
-          >
-            <p v-if="isIosDevice"><strong>iPhone</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
-            <template v-else>
-              <p><strong>Android (Chrome)</strong>：點右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。</p>
-              <p><strong>iPhone (Safari)</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
-            </template>
-          </div>
-        </section>
-
         <!-- ① 行程進度倒數卡（最晚幾點出發＋一鍵 Google 導航） -->
         <TripProgressCard
           v-if="delayedStops.length > 0"
@@ -904,70 +890,15 @@ onBeforeUnmount(() => {
           :journey-context="journeyContext"
         />
 
-        <!-- ② 登機證與住宿快捷抽屜（僅有填寫時出現） -->
-        <section
-          v-if="state.flight || allHotels.length > 0"
-          class="rounded-2xl bg-white border border-[#D7E1E8] overflow-hidden"
-        >
-          <button
-            type="button"
-            class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left text-xs"
-            @click="showLogisticsSheet = !showLogisticsSheet"
-          >
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-semibold text-[#1E3240]">隨身登機證與住宿資訊</span>
-              <span v-if="state.flight" class="badge badge-success badge-pill badge-sm">
-                {{ state.flight.outboundFlightNo || "已填航班" }}
-              </span>
-              <span v-if="allHotels.length > 0" class="badge badge-pill badge-sm">
-                住宿 {{ allHotels.length }} 間
-              </span>
-            </div>
-            <span class="text-[#4A6B5D] shrink-0">{{ showLogisticsSheet ? "收合" : "展開" }} <ChevronIcon :open="showLogisticsSheet" /></span>
-          </button>
-
-          <div v-if="showLogisticsSheet" class="border-t border-[#E6EEF3] p-4 space-y-4 bg-[#F4F7F9]/60">
-            <BoardingPassCards
-              v-if="state.flight"
-              :city-id="state.cityId"
-              :flight="state.flight"
-              :custom-destination="state.customDestination"
-              :start-date="state.startDate"
-              :days-count="state.days.length"
-              :outbound-airport-name="outboundAirportName"
-              :return-airport-name="returnAirportName"
-            />
-            <div v-if="allHotels.length > 0" class="space-y-2">
-              <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">住宿</p>
-              <div
-                v-for="stay in allHotels"
-                :key="stay.id"
-                class="rounded-xl bg-white border border-[#D7E1E8] p-3 flex items-center justify-between gap-3 text-xs"
-              >
-                <div class="min-w-0">
-                  <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ stay.place.name }}</p>
-                  <p class="font-mono-num text-[11px] text-[#5D7485]">
-                    D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
-                  </p>
-                  <p v-if="stay.note" class="text-[11px] text-[#7B91A1] min-w-0 break-words">{{ stay.note }}</p>
-                </div>
-                <a
-                  v-if="placeMapLink(stay.place)"
-                  :href="placeMapLink(stay.place)?.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 font-medium btn-h-sm"
-                >
-                  {{ placeMapLink(stay.place)?.label || "地圖" }} <ExternalIcon />
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
+        <!-- 時間軸｜手繪地圖 分頁 -->
+        <div class="flex rounded-full border border-[#D7E1E8] bg-white p-1" role="tablist" aria-label="手冊檢視">
+          <button type="button" role="tab" :aria-selected="activeTab === 'timeline'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'timeline' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'timeline'">時間軸</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'map'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'map' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'map'">手繪地圖</button>
+        </div>
 
         <!-- ③ 手繪互動時間地圖 -->
         <HandDrawnJourneyMap
-          v-if="delayedStops.length > 0"
+          v-if="activeTab === 'map' && delayedStops.length > 0"
           :stops="delayedStops"
           :active-minutes="activeJourneyMinutes"
           :is-preview-mode="previewTimeMinutes !== null"
@@ -979,7 +910,7 @@ onBeforeUnmount(() => {
         />
 
         <!-- ④ 精簡旅途時間軸（延誤順延 ＋ 固定鎖定 ＋ 票券直達 ＋ Google 導航） -->
-        <section class="space-y-2.5">
+        <section v-if="activeTab === 'timeline'" class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-1">
             <h2 class="text-sm font-bold text-[#1E3240]">
               今日時間軸（共 {{ currentDayPlaces.length }} 站）
@@ -1009,7 +940,7 @@ onBeforeUnmount(() => {
           >
           <div
             :id="`trip-stop-${idx}`"
-            class="rounded-2xl bg-white border p-4 space-y-2.5 transition-colors scroll-mt-32"
+            class="rounded-2xl bg-white border p-4 space-y-2.5 transition-colors scroll-mt-20"
             :class="
               highlightedStopIndex === idx
                 ? 'border-[#4A6B5D] bg-[#E3ECE6]/40'
@@ -1077,7 +1008,7 @@ onBeforeUnmount(() => {
               </div>
 
               <a
-                v-if="placeMapLink(place)"
+                v-if="isFocusStop(idx) && placeMapLink(place)"
                 :href="placeMapLink(place)?.url"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1106,8 +1037,12 @@ onBeforeUnmount(() => {
               </span>
             </div>
 
-            <!-- 延誤順延與鎖定按鈕 -->
-            <div v-if="delayedStops[idx]" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F4F7] text-[11px]">
+            <!-- 非目前／下一站只留一顆調整鈕，其餘收進抽屜 -->
+            <div v-if="delayedStops[idx] && !isFocusStop(idx)" class="flex justify-end pt-1 border-t border-[#F0F4F7]">
+              <button type="button" class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-[11px] text-[#5D7485] h-9" @click="stopSheetIdx = idx">調整</button>
+            </div>
+            <!-- 目前／下一站：延誤順延與鎖定快捷鍵 -->
+            <div v-if="delayedStops[idx] && isFocusStop(idx)" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F4F7] text-[11px]">
               <button
                 type="button"
                 class="rounded-full border px-2.5 transition-colors btn-h-sm"
@@ -1118,7 +1053,7 @@ onBeforeUnmount(() => {
                 "
                 @click="toggleStopLock(idx)"
               >
-                {{ delayedStops[idx].isLocked ? "🔒 固定行程" : "🔓 可調整" }}
+                {{ delayedStops[idx].isLocked ? "固定行程" : "可調整" }}
               </button>
               <template v-if="!delayedStops[idx].isLocked">
                 <button
@@ -1192,8 +1127,134 @@ onBeforeUnmount(() => {
           <FlightTimelineEvent v-if="returnFlightEvent" :event="returnFlightEvent" class="mt-3" />
         </section>
 
+        <!-- 存成手機 App 橫幅移到頁尾 -->
+        <section
+          v-if="!isStandalonePwa && !installDismissed"
+          class="rounded-full bg-[#E3ECE6] border border-[#4A6B5D]/25 pl-3 pr-1.5 py-1.5 text-xs"
+          :class="showInstallGuide ? 'rounded-2xl' : ''"
+        >
+          <div class="flex items-center gap-2">
+            <svg
+              class="h-4 w-4 shrink-0 text-[#4A6B5D]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="7" y="2.5" width="10" height="19" rx="2" />
+              <path d="M12 7v6m0 0-2.2-2.2M12 13l2.2-2.2" />
+            </svg>
+            <p class="min-w-0 flex-1 break-words font-medium text-[#1E3240]">存成手機 App，離線也能看</p>
+            <button
+              type="button"
+              class="btn btn-pill shrink-0 bg-[#1E3240] font-medium text-white btn-h-sm px-3.5"
+              @click="handleInstallPwa"
+            >
+              安裝
+            </button>
+            <button
+              type="button"
+              aria-label="關閉加入主畫面提示"
+              class="btn-icon-sm shrink-0 text-[#5D7485] hover:text-[#1E3240]"
+              @click="dismissInstallCard"
+            >
+              ×
+            </button>
+          </div>
+          <div
+            v-if="showInstallGuide"
+            class="mt-2 rounded-xl bg-white/70 px-3.5 py-2.5 text-[11px] text-[#385347] space-y-1 leading-relaxed"
+          >
+            <p v-if="isIosDevice"><strong>iPhone</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
+            <template v-else>
+              <p><strong>Android (Chrome)</strong>：點右上角「⋮」選單 → 選擇「安裝應用程式」或「加到主畫面」。</p>
+              <p><strong>iPhone (Safari)</strong>：點下方「分享」圖示 → 選擇「加入主畫面」。</p>
+            </template>
+          </div>
+        </section>
+
       </main>
     </template>
+
+        <!-- 登機證與住宿 Bottom Sheet -->
+        <!-- 站點調整 Bottom Sheet -->
+    <Teleport to="body">
+      <Transition name="sheet">
+        <div v-if="stopSheetIdx !== null && currentDayPlaces[stopSheetIdx]" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="stopSheetIdx = null">
+          <div role="dialog" aria-modal="true" aria-label="站點調整" class="w-full rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl">
+            <div class="flex items-start gap-3">
+              <h2 class="flex-1 min-w-0 break-words text-base font-bold text-[#1E3240]">{{ getStopDisplayName(currentDayPlaces[stopSheetIdx], stopSheetIdx) }}</h2>
+              <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="stopSheetIdx = null">×</button>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+              <button type="button" class="rounded-full border px-3 h-9" :class="delayedStops[stopSheetIdx]?.isLocked ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485]'" @click="toggleStopLock(stopSheetIdx)">{{ delayedStops[stopSheetIdx]?.isLocked ? "固定行程" : "可調整" }}</button>
+              <template v-if="!delayedStops[stopSheetIdx]?.isLocked">
+                <button type="button" class="rounded-full border border-[#D7E1E8] bg-white px-3 h-9" @click="addStopDelay(stopSheetIdx, 15)">延誤 15 分</button>
+                <button type="button" class="rounded-full border border-[#D7E1E8] bg-white px-3 h-9" @click="addStopDelay(stopSheetIdx, 30)">延誤 30 分</button>
+              </template>
+              <a v-if="placeMapLink(currentDayPlaces[stopSheetIdx])" :href="placeMapLink(currentDayPlaces[stopSheetIdx])?.url" target="_blank" rel="noopener noreferrer" class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 font-medium text-[#1E3240] h-9">{{ placeMapLink(currentDayPlaces[stopSheetIdx])?.label || "地圖" }} <ExternalIcon /></a>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <Teleport to="body">
+          <Transition name="sheet">
+            <div
+              v-if="showLogisticsSheet"
+              class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+              @click.self="showLogisticsSheet = false"
+            >
+              <div role="dialog" aria-modal="true" aria-label="登機證與住宿" class="max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl" data-scroll-lock-allow>
+                <div class="mb-4 flex items-start gap-3">
+                  <h2 class="flex-1 text-base font-bold text-[#1E3240]">登機證與住宿</h2>
+                  <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="showLogisticsSheet = false">×</button>
+                </div>
+<div class="space-y-4">
+          <BoardingPassCards
+            v-if="state.flight"
+            :city-id="state.cityId"
+            :flight="state.flight"
+            :custom-destination="state.customDestination"
+            :start-date="state.startDate"
+            :days-count="state.days.length"
+            :outbound-airport-name="outboundAirportName"
+            :return-airport-name="returnAirportName"
+          />
+          <div v-if="allHotels.length > 0" class="space-y-2">
+            <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">住宿</p>
+            <div
+              v-for="stay in allHotels"
+              :key="stay.id"
+              class="rounded-xl bg-white border border-[#D7E1E8] p-3 flex items-center justify-between gap-3 text-xs"
+            >
+              <div class="min-w-0">
+                <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ stay.place.name }}</p>
+                <p class="font-mono-num text-[11px] text-[#5D7485]">
+                  D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
+                </p>
+                <p v-if="stay.note" class="text-[11px] text-[#7B91A1] min-w-0 break-words">{{ stay.note }}</p>
+              </div>
+              <a
+                v-if="placeMapLink(stay.place)"
+                :href="placeMapLink(stay.place)?.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 font-medium btn-h-sm"
+              >
+                {{ placeMapLink(stay.place)?.label || "地圖" }} <ExternalIcon />
+              </a>
+            </div>
+          </div>
+        </div>
+              </div>
+            </div>
+          </Transition>
+        </Teleport>
 
     <Teleport to="body">
       <Transition name="sheet">
