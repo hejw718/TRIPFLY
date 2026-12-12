@@ -62,6 +62,7 @@ import {
   stopTicketPillLabel,
 } from "~/utils/ticketBinding";
 import { buildTicketTrial } from "~/utils/ticketTrial";
+import { resolvePassRule } from "~/utils/passRules";
 import { passBuyWhere } from "~/utils/passBuyWhere";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
@@ -3797,6 +3798,78 @@ function togglePassOnCurrentDay(passId: string) {
   }
 }
 
+// 多日券區間顯示與一鍵排入／取消：掃描整趟已標記天數
+function passMarkedDayNumbers(passId: string): number[] {
+  return state.value.days
+    .filter(
+      (day) =>
+        day.passIds?.includes(passId) ||
+        Object.values(day.segmentPasses || {}).includes(passId),
+    )
+    .map((day) => day.dayNumber)
+    .sort((a, b) => a - b);
+}
+
+function formatDayNumbers(days: number[]): string {
+  if (days.length === 0) return "";
+  const consecutive = days.every((d, i) => i === 0 || d === days[i - 1] + 1);
+  if (days.length > 1 && consecutive) return `D${days[0]}–D${days[days.length - 1]}`;
+  return days.map((d) => `D${d}`).join("、");
+}
+
+function passRangeButtonLabel(row: { pass: ItineraryPassItem; suggestedDayNumbers: number[] }): string {
+  const marked = passMarkedDayNumbers(row.pass.id);
+  if (marked.length > 0) return `✓ ${formatDayNumbers(marked)} 使用中 ×`;
+  const validDays = resolvePassRule(row.pass).validDays;
+  if (validDays > 1) {
+    const start = currentDay.value?.dayNumber || 1;
+    const days = row.suggestedDayNumbers.length > 0
+      ? row.suggestedDayNumbers
+      : Array.from({ length: validDays }, (_, i) => start + i).filter(
+          (d) => d <= state.value.days.length,
+        );
+    return `＋ 排入 ${formatDayNumbers(days)} 使用`;
+  }
+  return `＋ 排入 D${currentDay.value?.dayNumber || 1} 使用`;
+}
+
+function togglePassRange(row: { pass: ItineraryPassItem; suggestedDayNumbers: number[] }) {
+  if (isReadonly.value) return;
+  const passId = row.pass.id;
+  const marked = passMarkedDayNumbers(passId);
+  if (marked.length > 0) {
+    // 一次取消所有已標記天數
+    for (const day of state.value.days) {
+      if (day.passIds) day.passIds = day.passIds.filter((id) => id !== passId);
+      if (day.segmentPasses) {
+        for (const key of Object.keys(day.segmentPasses)) {
+          if (day.segmentPasses[Number(key)] === passId) {
+            delete day.segmentPasses[Number(key)];
+          }
+        }
+      }
+    }
+    return;
+  }
+  const validDays = resolvePassRule(row.pass).validDays;
+  if (validDays <= 1) {
+    togglePassOnCurrentDay(passId);
+    return;
+  }
+  const start = currentDay.value?.dayNumber || 1;
+  const days = row.suggestedDayNumbers.length > 0
+    ? row.suggestedDayNumbers
+    : Array.from({ length: validDays }, (_, i) => start + i).filter(
+        (d) => d <= state.value.days.length,
+      );
+  for (const dayNumber of days) {
+    const day = state.value.days.find((d) => d.dayNumber === dayNumber);
+    if (!day) continue;
+    if (!Array.isArray(day.passIds)) day.passIds = [];
+    if (!day.passIds.includes(passId)) day.passIds.push(passId);
+  }
+}
+
 // 票券只連直達商品頁；沒有已確認商品頁回傳 null，購票連結整顆隱藏
 function getPlannerPassUrl(pass: ItineraryPassItem): string | null {
   return (
@@ -6887,9 +6960,9 @@ function handleSelectHandDrawnStop(index: number) {
                   <button
                     type="button"
                     class="rounded-full border px-3 text-xs font-medium transition-colors btn-h-sm"
-                    :class="isPassMarkedOnCurrentDay(row.pass.id) ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
-                    @click="togglePassOnCurrentDay(row.pass.id)"
-                  >{{ isPassMarkedOnCurrentDay(row.pass.id) ? `✓ D${currentDay?.dayNumber || 1} 使用中 ×` : `＋ 排入 D${currentDay?.dayNumber || 1} 使用` }}</button>
+                    :class="passMarkedDayNumbers(row.pass.id).length > 0 ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
+                    @click="togglePassRange(row)"
+                  >{{ passRangeButtonLabel(row) }}</button>
                   <button
                     type="button"
                     class="rounded-full border px-3 text-xs font-medium transition-colors btn-h-sm"

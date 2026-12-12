@@ -83,6 +83,8 @@ export interface TicketTrialRow {
   savingsTwd: number | null
   /** 建議啟用區間，例如「建議 D2–D4 使用」；無涵蓋時 null */
   suggestedDaysLabel: string | null
+  /** 建議啟用天數（1 起算），多日券一鍵排入用 */
+  suggestedDayNumbers: number[]
   status: TicketTrialStatus
   isRecommended: boolean
   verdict: string
@@ -238,6 +240,7 @@ interface RowDraft {
   passPriceTwd: number | null
   savingsTwd: number | null
   suggestedDaysLabel: string | null
+  suggestedDayNumbers: number[]
   verdictTone: TicketTrialRow['verdictTone']
   verdict: string
   status: TicketTrialStatus
@@ -391,6 +394,7 @@ export function buildTicketTrial(input: {
     let coveredSegments: EnrichedSegment[] = []
     let singleBuyEstimateTwd: number | null = null
     let label: string | null = null
+    let suggestedDayNumbers: number[] = []
 
     if (kind === 'attraction-pass' || kind === 'single-ticket') {
       const eligibleStops = stops.filter(
@@ -406,6 +410,7 @@ export function buildTicketTrial(input: {
       )
       coveredStops = window?.items || []
       label = suggestedLabel(window)
+      if (window) suggestedDayNumbers = Array.from({ length: window.endDay - window.startDay + 1 }, (_, i) => window.startDay + i)
       const estimates = coveredStops
         .map(stopTicketEstimate)
         .filter((value): value is number => value !== null)
@@ -426,6 +431,7 @@ export function buildTicketTrial(input: {
       const window = bestWindow(eligible, (segment) => segment.fareTwd, rule.validDays, maxTripDay)
       coveredSegments = window?.items || []
       label = suggestedLabel(window)
+      if (window) suggestedDayNumbers = Array.from({ length: window.endDay - window.startDay + 1 }, (_, i) => window.startDay + i)
       singleBuyEstimateTwd = window ? window.totalTwd : null
     }
 
@@ -460,6 +466,7 @@ export function buildTicketTrial(input: {
       passPriceTwd: effectivePriceTwd,
       savingsTwd,
       suggestedDaysLabel: label,
+      suggestedDayNumbers,
       verdictTone,
       verdict,
       status: 'unused',
@@ -509,6 +516,8 @@ export function buildTicketTrial(input: {
         draft.coveredSegments = []
         draft.coveredStops = []
         draft.suggestedDaysLabel = null
+      draft.suggestedDayNumbers = []
+        draft.suggestedDayNumbers = []
         draft.verdict = '與已購票券重疊，無須重複購買。'
         draft.verdictTone = 'single'
       })
@@ -603,6 +612,7 @@ export function buildTicketTrial(input: {
       passPriceTwd: draft.passPriceTwd,
       savingsTwd: draft.savingsTwd,
       suggestedDaysLabel: draft.suggestedDaysLabel,
+      suggestedDayNumbers: draft.suggestedDayNumbers,
       status: draft.status,
       isRecommended:
         (draft.status === 'primary' || draft.status === 'supplement') &&
