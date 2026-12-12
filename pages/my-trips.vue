@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatLastEdited, listMyTrips, refreshMyTripsFromCloud, type MyTripSummary } from '~/utils/myTrips'
-import { getCityCover } from '~/utils/cityCover'
+import { coverPlaceholder, getDestinationCover } from '~/utils/cityCover'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
 
@@ -15,6 +15,7 @@ const trips = ref<MyTripSummary[]>([])
 const loaded = ref(false)
 const searchQuery = ref('')
 const copiedTripId = ref('')
+const openMenuTripId = ref('')
 // 「＋ 新增行程」先選建立方式：依喜好自動排或空白開始
 const showCreateTrip = ref(false)
 const {
@@ -116,6 +117,7 @@ function handleUnpublish(slug: string, title: string) {
 }
 
 function handleDeleteTrip(trip: MyTripSummary) {
+  openMenuTripId.value = ''
   askConfirm(
     '刪除這份行程？',
     `「${trip.title}」（${trip.daysCount} 天・${trip.stopsCount} 站）會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
@@ -149,6 +151,18 @@ function dateRangeLabel(trip: MyTripSummary): string {
   return `${trip.startDate} ～ ${trip.endDate}`
 }
 
+function tripCover(trip: MyTripSummary): string {
+  // 自訂目的地優先看目的地／標題，不能只看可能仍是預設值的 cityId，
+  // 否則紐西蘭行程會被套上釜山封面。
+  return getDestinationCover(`${trip.destination} ${trip.title}`, trip.cityId)
+}
+
+function handleCoverError(event: Event, trip: MyTripSummary) {
+  const img = event.target as HTMLImageElement
+  const fallback = coverPlaceholder(trip.destination)
+  if (img.src !== fallback) img.src = fallback
+}
+
 async function copyCollabLink(trip: MyTripSummary) {
   if (!trip.editKey || !import.meta.client) return
   const url = `${window.location.origin}/planner/${trip.id}#key=${encodeURIComponent(trip.editKey)}`
@@ -165,7 +179,7 @@ async function copyCollabLink(trip: MyTripSummary) {
 </script>
 
 <template>
-  <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-8 pb-16">
+  <div class="mx-auto w-full min-w-0 max-w-5xl px-4 pb-16 pt-8 sm:px-8">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240]">
@@ -194,7 +208,7 @@ async function copyCollabLink(trip: MyTripSummary) {
       v-if="authLoaded && !authUser && loaded && trips.length > 0"
       class="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 py-3 text-sm text-[#3C5464]"
     >
-      <span class="flex-1 min-w-[220px]">
+      <span class="min-w-0 flex-1 basis-56">
         現在只看得到這台裝置存的行程。登入後行程會存進你的帳號，換手機也找得到。
       </span>
       <button
@@ -220,7 +234,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         >
           <NuxtLink
             :to="`/itinerary/${item.slug}`"
-            class="flex-1 min-w-[180px] font-medium text-[#1E3240] hover:text-[#4A6B5D]"
+            class="min-w-0 flex-1 basis-44 font-medium text-[#1E3240] hover:text-[#4A6B5D]"
           >
             {{ item.title }}
           </NuxtLink>
@@ -281,7 +295,7 @@ async function copyCollabLink(trip: MyTripSummary) {
       v-if="authLoaded && !authUser && loaded && trips.length === 0"
       class="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 py-3 text-sm text-[#3C5464]"
     >
-      <span class="flex-1 min-w-[220px]">
+      <span class="min-w-0 flex-1 basis-56">
         免登入就能先排。登入後行程會存進你的帳號，換手機也找得到。
       </span>
       <button
@@ -304,22 +318,23 @@ async function copyCollabLink(trip: MyTripSummary) {
     <!-- 行程卡片 -->
     <div
       v-else
-      class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+      class="mt-6 grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
     >
       <article
         v-for="trip in filteredTrips"
         :key="trip.id"
-        class="paper-panel overflow-hidden flex flex-col"
+        class="paper-panel flex min-w-0 flex-col overflow-hidden"
       >
         <NuxtLink :to="`/planner/${trip.id}`" class="block">
           <img
-            :src="getCityCover(trip.cityId)"
+            :src="tripCover(trip)"
             :alt="`${trip.destination}行程封面`"
             class="h-32 w-full object-cover"
             loading="lazy"
+            @error="handleCoverError($event, trip)"
           />
         </NuxtLink>
-        <div class="flex flex-1 flex-col gap-2 p-4">
+        <div class="flex min-w-0 flex-1 flex-col gap-2 p-4">
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span
               class="rounded-full bg-[#E6EEF3] px-2 py-0.5 font-medium text-[#3C5464]"
@@ -338,12 +353,42 @@ async function copyCollabLink(trip: MyTripSummary) {
             </span>
           </div>
 
-          <NuxtLink
-            :to="`/planner/${trip.id}`"
-            class="font-editorial text-base font-bold leading-snug text-[#1E3240] hover:text-[#4A6B5D]"
-          >
-            {{ trip.title }}
-          </NuxtLink>
+          <div class="relative flex items-start gap-2">
+            <NuxtLink
+              :to="`/planner/${trip.id}`"
+              class="min-w-0 flex-1 font-editorial text-base font-bold leading-snug text-[#1E3240] hover:text-[#4A6B5D]"
+            >
+              {{ trip.title }}
+            </NuxtLink>
+            <!-- 刪除收進 ⋯ 選單，避免滿版紅字按鈕佔高度又容易誤觸 -->
+            <button
+              type="button"
+              class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg leading-none text-[#5D7485] transition-colors hover:bg-[#F4F7F9] hover:text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+              :aria-label="`「${trip.title}」的更多操作`"
+              aria-haspopup="menu"
+              :aria-expanded="openMenuTripId === trip.id"
+              @click="openMenuTripId = openMenuTripId === trip.id ? '' : trip.id"
+              @keydown.escape="openMenuTripId = ''"
+            >
+              ⋯
+            </button>
+            <div
+              v-if="openMenuTripId === trip.id"
+              role="menu"
+              class="absolute right-0 top-9 z-20 min-w-[168px] overflow-hidden rounded-2xl border border-[#D7E1E8] bg-white py-1 shadow-lg"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                class="flex min-h-[44px] w-full items-center px-4 text-left text-sm font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
+                :aria-label="`刪除行程「${trip.title}」`"
+                @click="handleDeleteTrip(trip)"
+                @keydown.escape="openMenuTripId = ''"
+              >
+                刪除這份行程
+              </button>
+            </div>
+          </div>
 
           <p class="font-mono-num text-xs text-[#5D7485]">
             {{ dateRangeLabel(trip) }} · {{ trip.daysCount }} 天 ·
@@ -353,41 +398,41 @@ async function copyCollabLink(trip: MyTripSummary) {
             {{ formatLastEdited(trip.updatedAt) }}
           </p>
 
-          <!-- 卡片動作：開啟行程整排主按鈕，旅行手冊／複製共編連結等寬第二排，不孤行換行 -->
-          <div class="mt-auto grid grid-cols-2 gap-2 pt-2">
+          <!-- 卡片動作壓成一列：開啟／手冊／複製共編，刪除在標題旁 ⋯ 選單 -->
+          <div class="mt-auto flex gap-2 pt-2">
             <NuxtLink
               :to="`/planner/${trip.id}`"
-              class="col-span-2 inline-flex w-full items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-4 font-medium text-white transition-colors hover:bg-[#4A6B5D] btn-h-md"
+              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-3 font-medium text-white transition-colors hover:bg-[#4A6B5D] btn-h-md"
             >
               開啟行程
             </NuxtLink>
             <NuxtLink
               :to="`/trip/${trip.id}`"
-              class="inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
-              :class="trip.isCloud ? '' : 'col-span-2'"
+              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
             >
               旅行手冊
             </NuxtLink>
             <button
               v-if="trip.isCloud"
               type="button"
-              class="inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
+              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
               @click="copyCollabLink(trip)"
             >
-              {{ copiedTripId === trip.id ? '共編連結已複製 ✓' : '複製共編連結' }}
-            </button>
-            <button
-              type="button"
-              class="col-span-2 inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[#E3C4B8] bg-white px-3 font-medium text-[#B84A27] transition-colors hover:border-[#B84A27] btn-h-sm"
-              :aria-label="`刪除行程「${trip.title}」`"
-              @click="handleDeleteTrip(trip)"
-            >
-              刪除這份行程
+              {{ copiedTripId === trip.id ? '已複製 ✓' : '複製共編連結' }}
             </button>
           </div>
         </div>
       </article>
     </div>
+
+    <!-- 點卡片外任意處關閉 ⋯ 選單 -->
+    <button
+      v-if="openMenuTripId"
+      type="button"
+      class="fixed inset-0 z-10 cursor-default bg-transparent"
+      aria-label="關閉更多操作選單"
+      @click="openMenuTripId = ''"
+    />
 
     <!-- 建立新行程：依喜好自動排或空白開始 -->
     <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />

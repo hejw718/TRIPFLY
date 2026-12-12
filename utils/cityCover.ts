@@ -13,3 +13,41 @@ export const CITY_COVER_IMAGES: Record<CityId, string> = {
 export function getCityCover(cityId: CityId): string {
   return CITY_COVER_IMAGES[cityId] || CITY_COVER_IMAGES.tokyo
 }
+
+// 自訂目的地不能只看 cityId：舊資料常把 cityId 留在預設值（例如紐西蘭
+// 行程仍是 busan），只用 cityId 會把紐西蘭卡片套成釜山甘川洞。
+// 先依目的地／標題文字找封面；找不到就用品牌色佔位圖，不拿別的城市充數。
+const DESTINATION_COVERS: [RegExp, string][] = [
+  [/紐西蘭|纽西兰|new\s*zealand|auckland|奧克蘭|奥克兰|rotorua|羅托魯瓦|罗托鲁瓦|hobbiton|哈比村|waitomo|懷托摩|queenstown|皇后鎮|christchurch|基督城|wellington|威靈頓|tekapo|蒂卡波/i,
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Lake_Tekapo_2020.jpg?width=1200'],
+  [/釜山|busan/i, CITY_COVER_IMAGES.busan],
+  [/首爾|seoul/i, CITY_COVER_IMAGES.seoul],
+  [/沖繩|okinawa/i, CITY_COVER_IMAGES.okinawa],
+  [/四國|高松|松山|道後|shikoku/i, CITY_COVER_IMAGES.shikoku],
+  [/九州|福岡|博多|熊本|長崎|佐世保|小倉|fukuoka|hakata|kumamoto|nagasaki|sasebo|kokura|kyushu/i,
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Fukuoka_Tower_and_Momochi_Seaside_Park.jpg?width=1200'],
+  [/京都|大阪|神戶|京阪神|關西|kyoto|osaka|kobe|kansai/i, CITY_COVER_IMAGES.kansai],
+  [/東京|tokyo/i, CITY_COVER_IMAGES.tokyo],
+  [/台灣|台北|台中|台南|高雄|澎湖|宜蘭|台東|花蓮|墾丁|taiwan|taipei/i,
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Taipei_101_from_Xiangshan.jpg?width=1200']
+]
+
+// 圖片載入失敗或目的地沒有對應封面時的最後備援：
+// 品牌色漸層＋目的地字，不留破圖，也不誤用其他城市的照片。
+export function coverPlaceholder(label: string): string {
+  const text = (label || '走順路').slice(0, 8)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1E3240'/><stop offset='1' stop-color='#4A6B5D'/></linearGradient></defs><rect width='800' height='500' fill='url(#g)'/><text x='50%' y='52%' font-size='56' fill='#F4F7F9' text-anchor='middle' font-family='sans-serif' font-weight='700'>${text}</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+export function getDestinationCover(label: string, cityId?: CityId): string {
+  const text = (label || '').trim()
+  const hit = DESTINATION_COVERS.find(([re]) => re.test(text))
+  if (hit) return hit[1]
+  if (!text && cityId) return getCityCover(cityId)
+  return coverPlaceholder(text || '走順路')
+}

@@ -29,7 +29,8 @@ import {
   recommendByFamily,
   type FamilyComposition
 } from '~/utils/familyRecommender'
-import { coverPlaceholder, getItineraryCover } from '~/utils/itineraryCover'
+import { coverPlaceholder } from '~/utils/cityCover'
+import { getItineraryCover } from '~/utils/itineraryCover'
 import { itinerarySortTime } from '~/utils/publishDate'
 import { findReusableBlankDraftId, listMyTrips, type MyTripSummary } from '~/utils/myTrips'
 import type { CityId, Place, PublicItinerary } from '~/types/travel'

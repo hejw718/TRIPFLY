@@ -286,8 +286,16 @@
     --coffee-deep: #1e3240;
   }
 
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   html {
     color-scheme: light;
+    width: 100%;
+    max-width: 100%;
     /* 不設全域 smooth／overflow：iOS Safari 會把 html 變成第二層捲動容器，
        與網址列縮放、程式化 scrollIntoView 打架，捲動中被拉到頁底。
        平滑捲動只在需要的呼叫點明確指定 behavior。 */
@@ -301,9 +309,26 @@
     font-family: 'ZevHeiTC-N Web', 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
     font-weight: 400;
     -webkit-font-smoothing: antialiased;
-    /* 單一捲動層：只有 body 裁水平溢出，html 維持預設捲動 */
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    /* 單一捲動層：只有 body 裁水平溢出，html 維持預設捲動。
+       用 clip 而非 hidden，避免 body 變成第二層捲動容器、
+       破壞 sticky 與 iOS Safari 捲動；效果同樣是不橫向溢出。 */
     overflow-x: clip;
     overflow-anchor: none;
+  }
+  #__nuxt {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
   }
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getPlaceById } from '~/data/places'
-import { coverPlaceholder, getItineraryCover } from '~/utils/itineraryCover'
+import { coverPlaceholder } from '~/utils/cityCover'
+import { getItineraryCover } from '~/utils/itineraryCover'
 import { formatPublishDate } from '~/utils/publishDate'
 import { partyLabelForItinerary } from '~/utils/partyLabel'
 import type { PublicItinerary } from '~/types/travel'

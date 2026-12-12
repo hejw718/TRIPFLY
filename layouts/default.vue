@@ -6,9 +6,13 @@ import { listMyTrips } from '~/utils/myTrips'
 const route = useRoute()
 
 // 「＋ 新增行程」先選建立方式：依喜好自動排或空白開始
-// 首頁本身就是建立表單，藏起這顆避免重複入口；其他頁保留當捷徑
+// 首頁本身就是建立表單、我的行程頁面內也有一顆，藏起全站這顆避免重複入口；
+// 其他頁保留當捷徑
 const showCreateTrip = ref(false)
 const isHomePage = computed(() => route.path === '/')
+const hideHeaderCreateTrip = computed(
+  () => isHomePage.value || route.path === '/my-trips'
+)
 
 // 份數與規劃器切換下拉同一算法：本機行程 ∪ 登入帳號行程（以 id 去重），
 // 登入後導覽徽章與下拉份數才會一致，不會一邊 1 份一邊 6 份
@@ -78,10 +82,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col pb-14 md:pb-0">
+  <div class="flex min-h-screen w-full min-w-0 max-w-full flex-col pb-14 md:pb-0">
     <!-- 北歐霧藍清爽導覽列 -->
-    <header class="sticky top-0 z-30 border-b border-[#E6EEF3]/70 bg-white/85 backdrop-blur-md">
-      <div class="max-w-5xl mx-auto px-4 sm:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-4">
+    <header class="sticky top-0 z-30 w-full min-w-0 max-w-full border-b border-[#E6EEF3]/70 bg-white/85 backdrop-blur-md">
+      <div class="mx-auto flex h-16 w-full min-w-0 max-w-5xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
         <NuxtLink to="/" class="flex shrink-0 flex-col items-start justify-center gap-1 group whitespace-nowrap leading-none" aria-label="走順路 SmoothWay 首頁">
           <span class="text-[20px] sm:text-[21px] font-medium leading-none tracking-[0.08em] text-[#1E3240] whitespace-nowrap">
             走順路
@@ -113,13 +117,13 @@ onBeforeUnmount(() => {
           </NuxtLink>
         </nav>
 
-        <!-- 新增行程／登入等寬等高（首頁藏新增行程、登入後換頭像則維持自然寬） -->
+        <!-- 新增行程／登入等寬等高（首頁／我的行程藏新增行程、登入後換頭像則維持自然寬） -->
         <div
           class="items-center gap-1.5 sm:gap-2 shrink-0"
-          :class="authUser || isHomePage ? 'flex' : 'grid grid-cols-2 w-[186px] sm:w-[212px]'"
+          :class="authUser || hideHeaderCreateTrip ? 'flex' : 'grid grid-cols-2 w-[186px] sm:w-[212px]'"
         >
           <button
-            v-if="!isHomePage"
+            v-if="!hideHeaderCreateTrip"
             type="button"
             class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#C9DDD2] bg-[#EAF2EE] text-[12.5px] sm:text-sm font-medium text-[#2F5546] transition-colors hover:bg-[#DDEBE3]"
             :class="authUser ? 'px-4' : 'w-full px-2'"
@@ -219,13 +223,13 @@ onBeforeUnmount(() => {
     </header>
 
     <!-- 主內容區 -->
-    <main class="flex-1">
+    <main class="w-full min-w-0 max-w-full flex-1">
       <slot />
     </main>
 
     <!-- 北歐霧藍清爽頁尾 -->
-    <footer class="mt-10 border-t border-[#D7E1E8] bg-white">
-      <div class="max-w-5xl mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-12 gap-8 text-sm" :class="isPlannerRoute ? 'py-8' : 'py-14'">
+    <footer class="mt-10 w-full min-w-0 max-w-full border-t border-[#D7E1E8] bg-white">
+      <div class="mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-8 px-4 text-sm sm:px-8 md:grid-cols-12" :class="isPlannerRoute ? 'py-8' : 'py-14'">
         <div class="md:col-span-5 space-y-3">
           <div class="flex items-baseline gap-2">
             <span class="text-lg tracking-[0.06em] text-[#1E3240]">走順路</span>
@@ -304,7 +308,7 @@ onBeforeUnmount(() => {
           </ul>
         </div>
       </div>
-      <p class="max-w-5xl mx-auto px-5 sm:px-8 pb-8 text-[11px] text-[#9DB2C0]">
+      <p class="mx-auto w-full min-w-0 max-w-5xl px-4 pb-8 text-[11px] text-[#9DB2C0] sm:px-8">
         本站部分連結為分潤連結，透過連結購買我們可能獲得一點分潤，不影響你的價格。
       </p>
     </footer>

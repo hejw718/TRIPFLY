@@ -5672,7 +5672,7 @@ function handleSelectHandDrawnStop(index: number) {
             class="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#E3ECE6]/50 px-4 py-3.5 text-sm font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]"
             @click="openAddSheet(currentDayPlaces.length)"
           >
-            ＋ 加景點到這天最後
+            ＋ 加景點
           </button>
 
           <!-- 回程機場等待只在這裡講一次：幾點到、幾點飛、中間等多久；等太久就建議晚出發 -->
@@ -6309,7 +6309,7 @@ function handleSelectHandDrawnStop(index: number) {
           <!-- 接近滿版高度：搜尋欄固定在上、結果列表佔滿剩餘高度獨立捲動，鍵盤彈出也看得到多筆 -->
           <div role="dialog" aria-modal="true" aria-label="加景點" class="flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:h-[min(88dvh,46rem)] sm:max-w-lg sm:rounded-3xl">
             <div class="flex shrink-0 items-center justify-between px-5 py-4">
-              <h3 class="text-base font-bold text-[#1E3240]">加景點{{ addSheetInsertIdx >= currentDayPlaces.length ? '到這天最後' : `到第 ${addSheetInsertIdx} 站之後` }}</h3>
+              <h3 class="text-base font-bold text-[#1E3240]">加景點{{ addSheetInsertIdx > 0 && addSheetInsertIdx < currentDayPlaces.length ? `（第 ${addSheetInsertIdx} 站之後）` : '' }}</h3>
               <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] text-[#5D7485]" @click="closeAddSheet">×</button>
             </div>
             <div class="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-6">
