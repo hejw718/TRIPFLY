@@ -319,3 +319,56 @@ export async function setUserNickname(
   memoryUserNicknames.set(kvKey, clean)
   return clean
 }
+
+// ── 待領取行程：持有編輯金鑰者可指定 email，該帳號下次登入（/api/auth/me）自動綁入 ──
+const memoryPendingClaims = new Map<string, UserTripRecord[]>()
+
+function getPendingClaimsKvKey(email: string): string {
+  return `pending_trip_claims:v1:${email.trim().toLowerCase()}`
+}
+
+export async function addPendingTripClaim(
+  event: H3Event,
+  email: string,
+  record: UserTripRecord,
+): Promise<void> {
+  const kvKey = getPendingClaimsKvKey(email)
+  const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+  let list: UserTripRecord[] = []
+  if (kv && typeof kv.get === 'function') {
+    const data = await kv.get(kvKey, 'json').catch(() => null)
+    if (Array.isArray(data)) list = data as UserTripRecord[]
+  } else {
+    list = memoryPendingClaims.get(kvKey) || []
+  }
+  const next = [record, ...list.filter((item) => item.id !== record.id)].slice(0, 50)
+  if (kv && typeof kv.put === 'function') {
+    await kv.put(kvKey, JSON.stringify(next), { expirationTtl: 60 * 60 * 24 * 30 })
+    return
+  }
+  memoryPendingClaims.set(kvKey, next)
+}
+
+export async function applyPendingTripClaims(
+  event: H3Event,
+  user: SessionUser,
+): Promise<void> {
+  const kvKey = getPendingClaimsKvKey(user.email)
+  const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+  let list: UserTripRecord[] = []
+  if (kv && typeof kv.get === 'function') {
+    const data = await kv.get(kvKey, 'json').catch(() => null)
+    if (Array.isArray(data)) list = data as UserTripRecord[]
+  } else {
+    list = memoryPendingClaims.get(kvKey) || []
+  }
+  if (!list.length) return
+  for (const record of list) {
+    await upsertUserTripRecord(event, user.sub, record)
+  }
+  if (kv && typeof kv.delete === 'function') {
+    await kv.delete(kvKey).catch(() => {})
+  } else {
+    memoryPendingClaims.delete(kvKey)
+  }
+}

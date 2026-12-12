@@ -245,3 +245,22 @@ export async function updateCloudTrip(
     },
   }
 }
+
+export async function verifyCloudTripEditKey(
+  id: string,
+  editKey: string,
+  event?: H3Event,
+): Promise<PublicCloudTripPayload | null> {
+  const cleanId = id.trim().toLowerCase()
+  if (!cleanId || !editKey) return null
+  const { record, storageMode } = await readRawRecord(cleanId, event)
+  if (!record || record.editKey !== editKey.trim()) return null
+  return {
+    id: record.id,
+    version: record.version,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+    plan: record.plan,
+    storageMode,
+  }
+}

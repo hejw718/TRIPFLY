@@ -4,6 +4,7 @@ import {
   getSessionUser,
   getUserNickname,
   getUserTripRecords,
+  applyPendingTripClaims,
 } from '~/server/utils/authSession'
 
 export default defineEventHandler(async (event) => {
@@ -17,6 +18,7 @@ export default defineEventHandler(async (event) => {
       trips: [],
     }
   }
+  await applyPendingTripClaims(event, user).catch(() => {})
   const [trips, nickname] = await Promise.all([
     getUserTripRecords(event, user.sub),
     getUserNickname(event, user.sub),
