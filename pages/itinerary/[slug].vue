@@ -1721,23 +1721,25 @@ const otherItineraries = computed(() =>
         </section>
 
         <!-- 延伸閱讀：跟本文做出區隔，避免讀者以為還在同一篇 -->
-        <section class="mt-14 space-y-4 border-t-2 border-[#D7E1E8] pt-8">
+        <section class="mt-16 -mx-5 space-y-4 border-t border-[#D7E1E8] bg-[#E9EEF1] px-5 py-8 sm:-mx-8 sm:px-8">
           <div>
             <h2 class="font-editorial text-lg font-bold text-[#1E3240]">更多行程攻略</h2>
             <p class="mt-1 text-xs text-[#7B91A1]">這篇看完了，下面是其他旅人的行程，可以直接複製修改。</p>
           </div>
-          <div class="divide-y divide-[#E6EEF3] rounded-2xl border border-[#D7E1E8] bg-[#EEF3F6]/60">
+          <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8">
             <NuxtLink
               v-for="other in otherItineraries"
               :key="other.slug"
               :to="`/itinerary/${other.slug}`"
-              class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white"
+              class="w-[72%] shrink-0 snap-start rounded-2xl bg-white p-4 shadow-sm transition-colors hover:bg-[#F4F7F9] sm:w-[46%]"
             >
-              <span class="font-mono-num shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4A6B5D]">
-                {{ other.cityName }} {{ other.daysCount }}D
+              <span class="font-mono-num rounded-full bg-[#E3ECE6] px-2 py-0.5 text-[11px] font-semibold text-[#385347]">
+                {{ other.country }} · {{ other.cityName }} {{ other.daysCount }}D
               </span>
-              <span class="min-w-0 flex-1 truncate text-sm font-medium text-[#1E3240]">{{ other.title }}</span>
-              <span aria-hidden="true" class="shrink-0 text-[#7B91A1]">→</span>
+              <span class="mt-2.5 flex items-start gap-2">
+                <span class="min-w-0 flex-1 text-sm font-semibold leading-snug text-[#1E3240]">{{ other.title }}</span>
+                <span aria-hidden="true" class="shrink-0 text-[#7B91A1]">→</span>
+              </span>
             </NuxtLink>
           </div>
         </section>
@@ -1795,6 +1797,9 @@ const otherItineraries = computed(() =>
 
       </aside>
     </div>
+
+    <!-- 頁尾留白：懸浮按鈕不遮住最後的延伸閱讀 -->
+    <div class="h-24" aria-hidden="true" />
 
     <!-- 底部浮動複製按鈕：滑完整份行程才決定要拿來改，不用捲回最上方 -->
     <button
