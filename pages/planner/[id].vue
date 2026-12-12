@@ -1115,6 +1115,15 @@ const effectiveCurrentDayStartTime = computed<string>({
   },
 });
 
+function onDayStartTimeChange(e: Event) {
+  const v = (e.target as HTMLInputElement).value.trim();
+  const m = v.match(/^(\d{1,2}):?(\d{2})$/);
+  if (m && Number(m[1]) < 24 && Number(m[2]) < 60) {
+    effectiveCurrentDayStartTime.value = `${m[1].padStart(2, "0")}:${m[2]}`;
+  }
+  (e.target as HTMLInputElement).value = effectiveCurrentDayStartTime.value;
+}
+
 // 產生單站專屬獨立 ID 並複製一份地點資料存入 customPlaces，徹底杜絕多站共用同一物件互相覆蓋
 let stopCloneSeq = 0;
 function clonePlaceAsIndependentStop(
@@ -4780,15 +4789,20 @@ function handleSelectHandDrawnStop(index: number) {
 
         <label
           v-if="currentDay"
-          class="shrink-0 self-start sm:self-auto flex items-center gap-2 bg-[#F4F7F9] border border-[#D7E1E8] px-3 min-h-[44px] sm:min-h-0 py-1 font-mono-num text-[11px] text-[#5D7485]"
+          class="shrink-0 self-start sm:self-auto flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 min-h-[44px] sm:min-h-0 py-1 font-mono-num text-[11px] text-[#5D7485]"
           title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
         >
           <span class="whitespace-nowrap shrink-0">D{{ currentDay.dayNumber }} 開跑</span>
           <input
-            v-model="effectiveCurrentDayStartTime"
+            :value="effectiveCurrentDayStartTime"
             :disabled="isReadonly"
-            type="time"
-            class="input input-sm"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-2][0-9]:[0-5][0-9]"
+            placeholder="17:40"
+            aria-label="開跑時間（24 小時制）"
+            class="w-[52px] rounded-full bg-transparent text-center text-[13px] font-semibold text-[#1E3240] outline-none"
+            @change="onDayStartTimeChange"
           />
         </label>
       </div>
@@ -4931,6 +4945,16 @@ function handleSelectHandDrawnStop(index: number) {
 
         <!-- 順路指標摘要列（手機改為上 1 欄順路評分＋下 2 欄移動與停留，不再擠成三窄欄） -->
         <div
+          v-if="currentDayPlaces.length >= 2 && efficiency.score >= 100"
+          class="paper-panel px-4 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5D7485]"
+        >
+          <span class="font-semibold text-[#4A6B5D]">順路 {{ efficiency.score }}</span>
+          <span aria-hidden="true">·</span><span>移動 {{ dayTimeSummary.travelMinutes }} 分</span>
+          <span aria-hidden="true">·</span><span>停留 {{ dayTimeSummary.stayHours }} 小時</span>
+          <span aria-hidden="true">·</span><span>{{ dayTimeSummary.totalKm }} km</span>
+        </div>
+        <div
+          v-else
           class="paper-panel px-4 sm:px-5 py-3.5 sm:py-4 grid grid-cols-2 sm:grid-cols-3 gap-y-3 sm:gap-y-0 sm:divide-x divide-[#D7E1E8] text-xs"
         >
           <div class="col-span-2 sm:col-span-1 pb-2.5 sm:pb-0 border-b sm:border-b-0 border-[#E6EEF3] sm:pr-4 min-w-0">
@@ -5829,7 +5853,15 @@ function handleSelectHandDrawnStop(index: number) {
               </TimelineConnector>
               <div class="min-w-0 flex-1 overflow-x-clip">
                 <!-- 主線：一行看完——方式 · 分鐘 · 空檔（有才寫）· 路程 · 車資（有才寫） -->
-                <div class="flex min-w-0 max-w-full flex-nowrap items-center gap-x-1.5">
+                <div
+                  class="flex min-w-0 max-w-full flex-nowrap items-center gap-x-1.5 rounded-lg"
+                  :class="!isReadonly ? 'cursor-pointer' : ''"
+                  :role="!isReadonly ? 'button' : undefined"
+                  :tabindex="!isReadonly ? 0 : undefined"
+                  :aria-label="!isReadonly ? '調整此段交通' : undefined"
+                  @click="!isReadonly && openSegmentSheet(idx)"
+                  @keydown.enter="!isReadonly && openSegmentSheet(idx)"
+                >
                   <SegmentModePicker
                     v-if="!isReadonly"
                     :label="getSegmentBetween(idx)?.modeShort || ''"
@@ -5843,21 +5875,7 @@ function handleSelectHandDrawnStop(index: number) {
                   <span class="min-w-0 flex-1 truncate whitespace-nowrap font-mono-num text-[12.5px] text-[#5D7485]">
                     · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ getSegmentBetween(idx)?.minutes }}分・{{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText">・{{ getSegmentBetween(idx)?.fareText }}</template>
                   </span>
-                  <button
-                    v-if="!isReadonly"
-                    type="button"
-                    class="ml-auto inline-flex shrink-0 items-center px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
-                    :class="
-                      editingSegmentIdx === idx || getSegmentBetween(idx)?.hasOverride
-                        ? 'font-semibold text-[#4A6B5D]'
-                        : 'text-[#8FA4B3] hover:text-[#1E3240]'
-                    "
-                    :aria-expanded="editingSegmentIdx === idx"
-                    :aria-label="editingSegmentIdx === idx ? '收合此段調整' : '調整此段交通'"
-                    @click="editingSegmentIdx === idx ? toggleSegmentAdjust(idx) : openSegmentSheet(idx)"
-                  >
-                    {{ editingSegmentIdx === idx ? "收合" : "調整" }} <ChevronIcon :open="editingSegmentIdx === idx" />
-                  </button>
+                  <span v-if="!isReadonly" aria-hidden="true" class="ml-auto shrink-0 px-1 text-[#8FA4B3]">✎</span>
                   <a
                     v-else-if="getNaverSegmentUrl(idx)"
                     :href="getNaverSegmentUrl(idx)"
