@@ -245,22 +245,13 @@ function selectCustomDestination() {
   isCustomDestination.value = true
   selectedWishlist.value = []
   selectedHotel.value = null
-  flashAnimation()
   nextTick(() => customDestinationInputRef.value?.focus({ preventScroll: true }))
 }
 
-// 唯一的目的地選擇入口：點城市卡／按鈕就選好，不捲動——
-// 地標動畫就在上方，捲走就看不到新目的地的動畫了；只讓動畫短暫亮一下確認切換
-const animationHighlight = ref(false)
-let animationHighlightTimer: ReturnType<typeof setTimeout> | undefined
-function flashAnimation() {
-  animationHighlight.value = true
-  clearTimeout(animationHighlightTimer)
-  animationHighlightTimer = setTimeout(() => (animationHighlight.value = false), 1400)
-}
+// 唯一的目的地選擇入口：點城市卡／按鈕就選好，不捲動、不加框線，
+// 地標動畫就在上方直接換場景，捲走就看不到了
 function selectDestination(cityId: CityId) {
   selectCityManually(cityId)
-  flashAnimation()
 }
 
 function selectDaysManually(days: number) {
@@ -385,11 +376,8 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
           </p>
         </div>
 
-        <!-- 路線線條動畫：自己畫一遍順路動線；選目的地時短暫亮一下，不捲動 -->
-        <div
-          class="mx-auto mt-3 w-full max-w-[320px] rounded-2xl transition-shadow duration-300 sm:mt-5 sm:max-w-xl"
-          :class="animationHighlight ? 'ring-2 ring-[#4A6B5D]/35' : 'ring-0 ring-transparent'"
-        >
+        <!-- 路線線條動畫：每個目的地專屬場景；切換不捲動、不加框線 -->
+        <div class="mx-auto mt-3 w-full max-w-[400px] sm:mt-5 sm:max-w-lg">
           <RouteLineAnimation :city-id="isCustomDestination ? 'other' : selectedCity" :members="familyMembers" class="w-full" />
         </div>
 
