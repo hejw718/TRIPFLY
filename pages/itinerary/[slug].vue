@@ -511,7 +511,7 @@ function dayTimelineItems(day: PublicItinerary["days"][number]): DayTimelineItem
 
 // 餐別標籤：新快照直接存 mealLabel；舊快照沒有就用站名／分類＋開始時間推導，不必重發
 function stopMealLabelPublic(stop: PublicItinerary["days"][number]["stops"][number]): string | null {
-  if (stop.mealLabel) return stop.mealLabel;
+  if (stop.mealLabel !== undefined) return stop.mealLabel; // null = 作者選「無」，不推導
   const resolved = resolveStopPlace(stop.placeId);
   const place = {
     ...(resolved || ({} as Place)),

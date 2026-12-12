@@ -2103,7 +2103,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
   { value: "tea", label: "下午茶" },
   { value: "dinner", label: "晚餐" },
   { value: "supper", label: "宵夜" },
-  { value: "none", label: "不標示" },
+  { value: "none", label: "無" },
 ];
 
 function getMealTypeLabel(place: Place, idx?: number): string | null {
@@ -2116,7 +2116,11 @@ function getStopMealOverride(idx: number): StopMealTag | "auto" {
   return currentDay.value?.stopMealOverrides?.[idx] || "auto";
 }
 
+const openMealMenuIdx = ref<number | null>(null);
+watch(activeDayIndex, () => { openMealMenuIdx.value = null; });
+
 function setStopMealOverride(idx: number, val: StopMealTag | "auto") {
+  openMealMenuIdx.value = null;
   if (isReadonly.value || !currentDay.value) return;
   if (!currentDay.value.stopMealOverrides) {
     currentDay.value.stopMealOverrides = {};
@@ -5212,11 +5216,40 @@ function handleSelectHandDrawnStop(index: number) {
                       >
                         🔒 固定
                       </span>
-                      <span
-                        v-if="getMealTypeLabel(place, idx)"
-                        class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
-                      >
-                        {{ getMealTypeLabel(place, idx) }}
+                      <!-- 餐別標籤可點改：手動選的固定不被時間覆蓋 -->
+                      <span v-if="getMealTypeLabel(place, idx) || (!isReadonly && getStopMealOverride(idx) === 'none')" class="relative inline-flex">
+                        <button
+                          v-if="!isReadonly"
+                          type="button"
+                          class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
+                          :class="getMealTypeLabel(place, idx) ? 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]' : 'border-dashed border-[#C9D6DF] text-[#8FA4B3] hover:text-[#5D7485]'"
+                          :aria-label="`餐別標籤：${getMealTypeLabel(place, idx) || '無'}，點按修改`"
+                          :aria-expanded="openMealMenuIdx === idx"
+                          @click.stop="openMealMenuIdx = openMealMenuIdx === idx ? null : idx"
+                        >
+                          {{ getMealTypeLabel(place, idx) || "＋餐別" }}
+                        </button>
+                        <span
+                          v-else
+                          class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
+                        >
+                          {{ getMealTypeLabel(place, idx) }}
+                        </span>
+                        <template v-if="!isReadonly && openMealMenuIdx === idx">
+                          <span class="fixed inset-0 z-30" @click.stop="openMealMenuIdx = null" />
+                          <span class="absolute left-0 top-full z-40 mt-1 flex min-w-[132px] flex-col rounded-xl border border-[#D7E1E8] bg-white p-1 shadow-lg">
+                            <button
+                              v-for="opt in STOP_MEAL_OPTIONS"
+                              :key="`meal-menu-${idx}-${opt.value}`"
+                              type="button"
+                              class="flex items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#1E3240] hover:bg-[#F4F7F9]"
+                              @click.stop="setStopMealOverride(idx, opt.value)"
+                            >
+                              {{ opt.value === "auto" ? "自動（依時間）" : opt.label }}
+                              <span v-if="getStopMealOverride(idx) === opt.value" class="text-[#4A6B5D]">✓</span>
+                            </button>
+                          </span>
+                        </template>
                       </span>
                       <span
                         v-else-if="isHotelNode(place)"

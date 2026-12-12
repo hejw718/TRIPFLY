@@ -298,12 +298,14 @@ export function buildCommunityItinerary(
         category: place.category,
         openHours: cleanOpenHours(place.openHours) || undefined,
         // 餐別標籤照規劃器同一推導（含作者手動覆寫），公開頁直接顯示
-        mealLabel:
-          inferStopMealLabel(
-            { ...place, name: day.stopNameOverrides?.[sIdx]?.trim() || place.name },
-            slot?.arrivalTime ? toMin(slot.arrivalTime) : undefined,
-            day.stopMealOverrides?.[sIdx],
-          ) || undefined,
+        // null 也要存：作者手動選「無」時公開頁不可再依時間推導回來
+        mealLabel: inferStopMealLabel(
+          { ...place, name: day.stopNameOverrides?.[sIdx]?.trim() || place.name },
+          slot?.arrivalTime ? toMin(slot.arrivalTime) : undefined,
+          ['breakfast', 'lunch', 'tea', 'dinner', 'supper', 'none'].includes(day.stopMealOverrides?.[sIdx] as string)
+            ? day.stopMealOverrides?.[sIdx]
+            : undefined,
+        ),
         // 只放作者自己的備註，不拿地點庫的介紹文充當作者筆記
         note: cleanMultiline(day.stopNotes?.[sIdx], 500),
         transportToNext
