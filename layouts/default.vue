@@ -89,11 +89,11 @@ onBeforeUnmount(() => {
     <!-- 北歐霧藍清爽導覽列 -->
     <header class="sticky top-0 z-30 border-b border-[#D7E1E8]/90 bg-white/92 backdrop-blur-md">
       <div class="max-w-5xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
-        <NuxtLink to="/" class="flex min-w-0 items-baseline gap-2.5 group">
-          <span class="text-lg tracking-[0.06em] text-[#1E3240]">
+        <NuxtLink to="/" class="flex shrink-0 items-baseline gap-1.5 sm:gap-2.5 group whitespace-nowrap">
+          <span class="text-lg tracking-[0.06em] text-[#1E3240] whitespace-nowrap">
             走順路
           </span>
-          <span class="font-mono-num text-[11px] uppercase tracking-[0.2em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors">
+          <span class="font-mono-num text-[9px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors whitespace-nowrap">
             SMOOTHWAY
           </span>
         </NuxtLink>
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
         <!-- 新增行程／登入等寬等高（登入後換頭像則維持自然寬） -->
         <div
           class="items-center gap-2 shrink-0"
-          :class="authUser ? 'flex' : 'grid grid-cols-2 w-[200px] sm:w-[232px]'"
+          :class="authUser ? 'flex' : 'grid grid-cols-2 w-[184px] sm:w-[232px]'"
         >
           <button
             type="button"
