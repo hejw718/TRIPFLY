@@ -12,7 +12,7 @@ import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
 import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
-import { buildHotelSearchUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
+import { buildHotelSearchUrl, directTicketLinksFor, type AffiliateProvider } from "~/config/affiliates";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { stopAffiliateHintsForDay, type StopAffiliateHint } from "~/utils/stopAffiliateHints";
 import { resolveDestinationProfile } from "~/utils/destination";
@@ -882,18 +882,9 @@ function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]
   };
 }
 
-// 同一張交通套票同時提供 Klook / KKday / Trip.com 精準搜尋直達按鈕，絕不連到無效或過期商品編號
-function getPassProviderLinks(pass: ItineraryPassItem): Array<{
-  provider: AffiliateProvider;
-  url: string;
-}> {
-  // 三家比價固定順序 Klook／KKday／Trip.com，極簡比價列呈現
-  const providers: AffiliateProvider[] = ["Klook", "KKday", "Trip.com"];
-
-  return providers.map((provider) => ({
-    provider,
-    url: buildTicketSearchUrl(provider, pass.name, `itinerary_pass_${slug.value}`),
-  }));
+// 票券只給直達商品頁連結；平台沒賣或沒有已確認商品頁就不顯示，不連搜尋／分類頁
+function getPassProviderLinks(pass: ItineraryPassItem) {
+  return directTicketLinksFor(pass.name, `itinerary_pass_${slug.value}`, pass);
 }
 
 function handlePassClick(pass: ItineraryPassItem, provider: AffiliateProvider) {
@@ -973,10 +964,7 @@ function handleStopHintClick(hint: StopAffiliateHint, provider: AffiliateProvide
 const COMPARE_PROVIDERS: AffiliateProvider[] = ["Klook", "KKday", "Trip.com"];
 
 function ticketCompareLinks(keyword: string) {
-  return COMPARE_PROVIDERS.map((provider) => ({
-    provider,
-    url: buildTicketSearchUrl(provider, keyword, `itinerary_stop_hint_${slug.value}`),
-  }));
+  return directTicketLinksFor(keyword, `itinerary_stop_hint_${slug.value}`);
 }
 
 function hotelCompareLinks(hotelOrArea: string) {

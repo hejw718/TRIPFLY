@@ -50,7 +50,7 @@ import {
   resolveDestinationCountry,
   resolveDestinationProfile,
 } from "~/utils/destination";
-import { buildAffiliateUrl, buildTicketSearchUrl } from "~/config/affiliates";
+import { buildAffiliateUrl, directTicketLinksFor, isDirectAffiliateProductUrl } from "~/config/affiliates";
 import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
@@ -2641,9 +2641,9 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
     url: "https://tw.trip.com/airport-transfers/",
   },
   seoul: {
-    title: "仁川機場 AREX 直達列車 / 機場接送",
-    subtitle: "43 分鐘直達首爾站，或多人同行預約專車",
-    url: "https://tw.trip.com/airport-transfers/",
+    title: "仁川機場 AREX 直達列車",
+    subtitle: "43 分鐘直達首爾站，全車對號座免擠普通車",
+    url: "https://www.klook.com/zh-TW/activity/1163-airport-railroad-express-arex-seoul/",
   },
   kansai: {
     title: "關西機場南海電鐵 Rapi:t / HARUKA",
@@ -2651,9 +2651,9 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
     url: "https://www.klook.com/zh-TW/activity/599-nankai-line-airport-express-osaka/",
   },
   tokyo: {
-    title: "成田機場 Skyliner 特急 / 機場接送",
+    title: "成田機場 Skyliner 特急",
     subtitle: "41 分鐘直達上野，大件行李直達最省力",
-    url: "https://www.klook.com/",
+    url: "https://www.klook.com/zh-TW/activity/1410-skyliner-tokyo/",
   },
   okinawa: {
     title: "那霸機場單軌電車 / 專車接送",
@@ -2669,6 +2669,8 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
 
 const cityAirportTransitUrl = computed(() => {
   const offer = CITY_AIRPORT_TRANSIT_OFFER[state.value.cityId];
+  // 只連直達商品頁；分類頁（機場接送列表等）不給連結
+  if (!offer || !isDirectAffiliateProductUrl(offer.url)) return null;
   const provider = offer.url.includes("klook")
     ? "Klook"
     : offer.url.includes("kkday")
@@ -3756,11 +3758,11 @@ function togglePassOnCurrentDay(passId: string) {
   }
 }
 
-function getPlannerPassUrl(pass: ItineraryPassItem) {
-  return buildTicketSearchUrl(
-    pass.provider,
-    pass.name,
-    `planner_${state.value.cityId}`,
+// 票券只連直達商品頁；沒有已確認商品頁回傳 null，購票連結整顆隱藏
+function getPlannerPassUrl(pass: ItineraryPassItem): string | null {
+  return (
+    directTicketLinksFor(pass.name, `planner_${state.value.cityId}`, pass)[0]
+      ?.url || null
   );
 }
 
@@ -3852,10 +3854,7 @@ const plannerEsimGroups = computed(() =>
 );
 
 function ticketCompareLinks(name: string) {
-  return (["Klook", "KKday", "Trip.com"] as const).map((provider) => ({
-    provider,
-    url: buildTicketSearchUrl(provider, name, `planner_ticket_${state.value.cityId}`),
-  }));
+  return directTicketLinksFor(name, `planner_ticket_${state.value.cityId}`);
 }
 
 function openTicketSheet(passId?: string | null) {
@@ -5253,6 +5252,7 @@ function handleSelectHandDrawnStop(index: number) {
 
               <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E6EEF3]">
                 <a
+                  v-if="cityAirportTransitUrl"
                   :href="cityAirportTransitUrl"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
@@ -5542,7 +5542,8 @@ function handleSelectHandDrawnStop(index: number) {
               class="inline-flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-1.5 text-[11px]"
             >
               <a
-                :href="getPlannerPassUrl(pass)"
+                v-if="getPlannerPassUrl(pass)"
+                :href="getPlannerPassUrl(pass)!"
                 target="_blank"
                 rel="noopener noreferrer sponsored"
                 class="font-semibold text-[#1E3240] hover:text-[#4A6B5D] underline-offset-2 hover:underline"
@@ -5556,6 +5557,7 @@ function handleSelectHandDrawnStop(index: number) {
               >
                 {{ pass.name }} <ExternalIcon />
               </a>
+              <span v-else class="font-semibold text-[#1E3240]">{{ pass.name }}</span>
               <span class="font-mono-num text-[#B84A27]">{{ pass.priceText }}</span>
               <button
                 v-if="!isReadonly"
@@ -6331,8 +6333,8 @@ function handleSelectHandDrawnStop(index: number) {
                   ✓ 已持有
                 </span>
                 <a
-                  v-else
-                  :href="getPlannerPassUrl(pass)"
+                  v-else-if="getPlannerPassUrl(pass)"
+                  :href="getPlannerPassUrl(pass)!"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                   class="btn btn-pill shrink-0 font-medium btn-sm btn-h-sm"
@@ -6655,7 +6657,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <button type="button" class="inline-flex items-center justify-center border border-[#D7E1E8] bg-white px-3 py-2.5 text-sm font-medium text-[#5D7485]" @click="insertAfterSheetSegment">＋ 在此插入</button>
                 <span v-if="getSegmentPass(sheetSegmentIdx)" class="col-span-2 flex min-h-[44px] items-center gap-2 rounded-lg border border-[#4A6B5D]/40 bg-[#E3ECE6] px-3 text-sm font-medium text-[#4A6B5D]">
                   <span class="min-w-0 flex-1 break-words">套票：{{ getSegmentPass(sheetSegmentIdx)?.name.split("（")[0] }}</span>
-                  <a :href="getPlannerPassUrl(getSegmentPass(sheetSegmentIdx)!)" target="_blank" rel="noopener noreferrer sponsored" class="shrink-0 underline underline-offset-2">購票 <ExternalIcon /></a>
+                  <a v-if="getPlannerPassUrl(getSegmentPass(sheetSegmentIdx)!)" :href="getPlannerPassUrl(getSegmentPass(sheetSegmentIdx)!)!" target="_blank" rel="noopener noreferrer sponsored" class="shrink-0 underline underline-offset-2">購票 <ExternalIcon /></a>
                   <button type="button" class="btn-h-sm btn-icon-sm text-[#7B91A1]" aria-label="移除此段套票標記" @click="setSegmentPass(sheetSegmentIdx, null)">×</button>
                 </span>
                 <button v-else-if="cityRecommendedPasses.length > 0" type="button" class="col-span-2 inline-flex items-center justify-center border border-dashed border-[#C9D6DF] bg-white px-3 py-2.5 text-sm text-[#7B91A1]" @click="openSegmentPickerIdx = openSegmentPickerIdx === sheetSegmentIdx ? null : sheetSegmentIdx">{{ openSegmentPickerIdx === sheetSegmentIdx ? "取消選擇" : "+ 此段使用套票" }}</button>

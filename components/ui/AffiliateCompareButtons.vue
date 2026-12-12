@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 
-defineProps<{
-  /** 三家比價連結（Klook／KKday／Trip.com） */
+const props = defineProps<{
+  /** 比價連結（Klook／KKday／Trip.com）；票券只放直達商品頁，空陣列整列隱藏 */
   links: Array<{ provider: string; url: string }>;
   /** 比價列第一列小字，預設「三家比價看看」 */
   label?: string;
 }>();
+
+const displayLabel = computed(() => {
+  const label = props.label || "三家比價看看";
+  // 不滿三家就不要寫三家比價
+  return props.links.length >= 3 ? label : label.replace("三家比價看看", "查看票價");
+});
 
 defineEmits<{
   click: [provider: string];
@@ -17,8 +23,8 @@ defineEmits<{
   <!-- 極簡比價列：整段收進一條淺灰底小色塊，純文字連結＋外連圖示，
        不畫個別膠囊外框，像行程附註的實用小工具，不搶時間軸閱讀感 -->
   <!-- 兩列版式：標籤自己一列完整顯示，三家連結第二列，不與標籤同行擠壓 -->
-  <div class="rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed">
-    <div class="break-words text-[#7B91A1]">{{ label || "三家比價看看" }}</div>
+  <div v-if="links.length > 0" class="rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed">
+    <div class="break-words text-[#7B91A1]">{{ displayLabel }}</div>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span
         v-for="(link, idx) in links"

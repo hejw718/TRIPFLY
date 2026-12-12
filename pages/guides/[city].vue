@@ -4,7 +4,7 @@ import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { estimateTravelMinutes } from '~/utils/routeMath'
-import { buildTicketSearchUrl } from '~/config/affiliates'
+import { directTicketLinksFor } from '~/config/affiliates'
 import { activeCoupons, couponHref } from '~/data/koreaCoupons'
 
 const route = useRoute()
@@ -487,24 +487,20 @@ onBeforeUnmount(() => {
               </div>
               <p class="text-[#3C5464]"><strong>涵蓋：</strong>{{ pass.coverage }}</p>
               <p class="text-[#5D7485]"><strong>適合：</strong>{{ pass.recommendedIf }}</p>
-              <div class="flex flex-wrap items-center gap-2 pt-1">
+              <div
+                v-if="directTicketLinksFor(pass.name, `guide_${citySlug}`).length > 0"
+                class="flex flex-wrap items-center gap-2 pt-1"
+              >
                 <a
-                  :href="buildTicketSearchUrl('Klook', pass.name, `guide_${citySlug}`)"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  class="btn btn-brand btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
-                  @click="handlePassClick(`${pass.name}_Klook`)"
-                >
-                  Klook <ExternalIcon />
-                </a>
-                <a
-                  :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
+                  v-for="link in directTicketLinksFor(pass.name, `guide_${citySlug}`)"
+                  :key="link.provider"
+                  :href="link.url"
                   target="_blank"
                   rel="noopener noreferrer sponsored"
                   class="btn btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
-                  @click="handlePassClick(`${pass.name}_KKday`)"
+                  @click="handlePassClick(`${pass.name}_${link.provider}`)"
                 >
-                  KKday <ExternalIcon />
+                  {{ link.provider }} <ExternalIcon />
                 </a>
               </div>
             </div>
@@ -529,26 +525,23 @@ onBeforeUnmount(() => {
                   <td class="py-4 pr-4 text-[#3C5464]">{{ pass.coverage }}</td>
                   <td class="py-4 pr-4 text-[#5D7485]">{{ pass.recommendedIf }}</td>
                   <td class="py-4 text-right whitespace-nowrap">
-                    <div class="inline-flex items-center gap-1.5">
+                    <div
+                      v-if="directTicketLinksFor(pass.name, `guide_${citySlug}`).length > 0"
+                      class="inline-flex items-center gap-1.5"
+                    >
                       <a
-                        :href="buildTicketSearchUrl('Klook', pass.name, `guide_${citySlug}`)"
-                        target="_blank"
-                        rel="noopener noreferrer sponsored"
-                        class="btn btn-brand btn-pill inline-flex font-medium btn-sm btn-h-sm"
-                        @click="handlePassClick(`${pass.name}_Klook`)"
-                      >
-                        Klook <ExternalIcon />
-                      </a>
-                      <a
-                        :href="buildTicketSearchUrl('KKday', pass.name, `guide_${citySlug}`)"
+                        v-for="link in directTicketLinksFor(pass.name, `guide_${citySlug}`)"
+                        :key="link.provider"
+                        :href="link.url"
                         target="_blank"
                         rel="noopener noreferrer sponsored"
                         class="btn btn-pill inline-flex font-medium btn-sm btn-h-sm"
-                        @click="handlePassClick(`${pass.name}_KKday`)"
+                        @click="handlePassClick(`${pass.name}_${link.provider}`)"
                       >
-                        KKday <ExternalIcon />
+                        {{ link.provider }} <ExternalIcon />
                       </a>
                     </div>
+                    <span v-else class="text-[#7B91A1]">—</span>
                   </td>
                 </tr>
               </tbody>

@@ -1,7 +1,7 @@
-// 依目的地國家自動產生 eSIM 購買連結（三家平台搜尋頁，帶各自的分潤參數）。
+// 依目的地國家自動產生 eSIM 直達商品連結（帶分潤參數）；無直達商品不顯示。
 // 國家只用行程既有資料判斷（itinerary.country、站點 place.country、
 // destination 解析結果）；判斷不出或國內（台灣）一律不顯示，絕不亂猜。
-import { buildTicketSearchUrl, type AffiliateProvider } from '~/config/affiliates'
+import { directTicketLinksFor, type AffiliateProvider } from '~/config/affiliates'
 
 export interface EsimOfferGroup {
   country: string
@@ -54,23 +54,18 @@ export function normalizeEsimCountries(
 }
 
 /**
- * 每個國家一組 Klook / KKday / Trip.com eSIM 搜尋連結。
- * subPrefix 註明來源頁（例如 itinerary slug），subId 會是 esim_國家_來源。
+ * 每個國家一組 eSIM 直達商品連結；沒有已確認直達商品的國家整組不顯示，
+ * 不給搜尋頁連結。subPrefix 註明來源頁，subId 會是 esim_國家_來源。
  */
 export function buildEsimOfferGroups(
   rawCountries: Array<string | null | undefined>,
   subPrefix: string
 ): EsimOfferGroup[] {
-  const providers: AffiliateProvider[] = ['Klook', 'KKday', 'Trip.com']
-  return normalizeEsimCountries(rawCountries).map((country, idx) => {
-    const countrySlug = COUNTRY_SUB_SLUGS[country] || `c${idx + 1}`
-    const subId = `esim_${countrySlug}_${subPrefix}`
-    return {
-      country,
-      links: providers.map((provider) => ({
-        provider,
-        url: buildTicketSearchUrl(provider, `${country} eSIM`, subId)
-      }))
-    }
-  })
+  return normalizeEsimCountries(rawCountries)
+    .map((country, idx) => {
+      const countrySlug = COUNTRY_SUB_SLUGS[country] || `c${idx + 1}`
+      const subId = `esim_${countrySlug}_${subPrefix}`
+      return { country, links: directTicketLinksFor(`${country} eSIM`, subId) }
+    })
+    .filter((group) => group.links.length > 0)
 }

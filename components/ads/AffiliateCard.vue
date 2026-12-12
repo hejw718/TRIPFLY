@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import type { AffiliateOffer } from '~/types/travel'
-import { buildAffiliateUrl } from '~/config/affiliates'
+import { buildAffiliateUrl, isDirectAffiliateProductUrl } from '~/config/affiliates'
 
 // 編輯部風格聯盟行銷原生導購條：去漸層、高信任感排版，並自動注入分潤追蹤參數
 const props = defineProps<{
@@ -11,6 +11,8 @@ const props = defineProps<{
 
 const { trackEvent } = useAnalytics()
 
+// 只連直達商品頁；搜尋／分類／首頁連結不顯示整張卡
+const isDirect = computed(() => isDirectAffiliateProductUrl(props.offer.url))
 const trackedUrl = computed(() =>
   buildAffiliateUrl(props.offer.provider, props.offer.url, props.sourcePage || props.offer.id)
 )
@@ -25,7 +27,7 @@ function handleClick() {
 </script>
 
 <template>
-  <div class="bg-[#F4F7F9] border border-[#D7E1E8] border-l-[3px] border-l-[#B84A27] px-4 py-3.5">
+  <div v-if="isDirect" class="bg-[#F4F7F9] border border-[#D7E1E8] border-l-[3px] border-l-[#B84A27] px-4 py-3.5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
         <div class="flex items-center gap-2 text-[11px]">

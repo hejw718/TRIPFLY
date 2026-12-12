@@ -84,29 +84,99 @@ export function buildAffiliateUrl(
 }
 
 /**
- * 統一產生三大平台（Klook / KKday / Trip.com）的精準票券搜尋頁連結並自動帶入追蹤碼，
- * 避免硬寫商品 ID 造成下架、404 或對應到錯的商品。
+ * 票券連結只給「直達商品頁」：平台搜尋頁、分類頁、城市頁與首頁
+ * 一律不算（點進去還要自己找，等於沒賣）。沒有已確認的直達商品
+ * 就不顯示連結，不用搜尋頁充數。
  */
-export function buildTicketSearchUrl(
-  provider: AffiliateProvider,
-  rawName: string,
-  subId = 'tripfly'
-): string {
-  // 清理括號內備註與斜線，保留最精準的商品關鍵字
-  const cleanKw = rawName
-    .replace(/（.*?）|\(.*?\)/g, ' ')
-    .replace(/[／/].*$/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  const encoded = encodeURIComponent(cleanKw || rawName.trim())
-
-  let baseUrl = `https://www.klook.com/zh-TW/search/result/?query=${encoded}`
-  if (provider === 'KKday') {
-    baseUrl = `https://www.kkday.com/zh-tw/product/productlist?keyword=${encoded}`
-  } else if (provider === 'Trip.com') {
-    baseUrl = `https://tw.trip.com/things-to-do/list?keyword=${encoded}`
+export function isDirectAffiliateProductUrl(rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl)
+    const path = url.pathname
+    if (url.hostname.endsWith('klook.com')) return /\/activity\/\d+-/.test(path)
+    if (url.hostname.endsWith('kkday.com')) return /\/product\/\d+\/?$/.test(path)
+    if (url.hostname.endsWith('trip.com')) return /\/things-to-do\/detail\/\d+/.test(path)
+    return false
+  } catch {
+    return false
   }
-  return buildAffiliateUrl(provider, baseUrl, subId)
+}
+
+export interface DirectTicketLink {
+  provider: AffiliateProvider
+  url: string
+}
+
+// 已確認的直達商品頁（沿用站內既有資料的商品網址，不猜新商品）。
+// 之後要新增票券連結，先確認平台真的有賣並把商品頁加進這裡。
+const DIRECT_TICKET_PRODUCTS: Array<{
+  pattern: RegExp
+  links: Array<{ provider: AffiliateProvider; url: string }>
+}> = [
+  {
+    pattern: /visit busan pass/i,
+    links: [
+      { provider: 'Klook', url: 'https://www.klook.com/zh-TW/activity/84003-visit-busan-pass/' },
+      { provider: 'KKday', url: 'https://www.kkday.com/zh-tw/product/138477' }
+    ]
+  },
+  {
+    pattern: /wowpass/i,
+    links: [{ provider: 'Klook', url: 'https://www.klook.com/zh-TW/activity/84049-wowpass-card-korea/' }]
+  },
+  {
+    pattern: /rapi:t|南海電鐵/i,
+    links: [{ provider: 'Klook', url: 'https://www.klook.com/zh-TW/activity/599-nankai-line-airport-express-osaka/' }]
+  },
+  {
+    pattern: /京阪電車.*(1\s*日|一日|觀光)/,
+    links: [{ provider: 'KKday', url: 'https://www.kkday.com/zh-tw/product/19255' }]
+  },
+  {
+    pattern: /jr\s*四國|四國鐵路周遊/i,
+    links: [{ provider: 'KKday', url: 'https://www.kkday.com/zh-tw/product/22003' }]
+  },
+  {
+    pattern: /\barex\b/i,
+    links: [{ provider: 'Klook', url: 'https://www.klook.com/zh-TW/activity/1163-airport-railroad-express-arex-seoul/' }]
+  },
+  {
+    pattern: /skyliner/i,
+    links: [{ provider: 'Klook', url: 'https://www.klook.com/zh-TW/activity/1410-skyliner-tokyo/' }]
+  },
+  {
+    pattern: /環球影城|universal studios|\busj\b/i,
+    links: [{ provider: 'Klook', url: 'https://www.klook.com/zh-TW/activity/46604-universal-studios-japan-e-ticket-osaka-qr-code/' }]
+  }
+]
+
+const COMPARE_PROVIDER_ORDER: AffiliateProvider[] = ['Klook', 'KKday', 'Trip.com']
+
+/**
+ * 依票券名稱回傳直達商品連結（帶分潤參數）。
+ * own 是資料本身帶的連結，只有直達商品頁才採用；
+ * 找不到任何直達商品時回傳空陣列，呼叫端不顯示連結。
+ */
+export function directTicketLinksFor(
+  name: string,
+  subId = 'tripfly',
+  own?: { provider: AffiliateProvider; url?: string } | null
+): DirectTicketLink[] {
+  const byProvider = new Map<AffiliateProvider, string>()
+  if (own?.url && isDirectAffiliateProductUrl(own.url)) {
+    byProvider.set(own.provider, own.url)
+  }
+  for (const product of DIRECT_TICKET_PRODUCTS) {
+    if (!product.pattern.test(name)) continue
+    for (const link of product.links) {
+      if (!byProvider.has(link.provider)) byProvider.set(link.provider, link.url)
+    }
+  }
+  return COMPARE_PROVIDER_ORDER.filter((provider) => byProvider.has(provider)).map(
+    (provider) => ({
+      provider,
+      url: buildAffiliateUrl(provider, byProvider.get(provider)!, subId)
+    })
+  )
 }
 
 /** 推薦住宿訂房搜尋連結：飯店名＋城市關鍵字，帶分潤參數。 */
