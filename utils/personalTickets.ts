@@ -44,3 +44,46 @@ export function personalStorageAvailable(): boolean {
     return false
   }
 }
+
+/** 登入帳號存的個人票券；未登入回 null */
+export async function fetchAccountTickets(
+  tripId: string,
+): Promise<Record<string, PersonalTicket> | null> {
+  if (!import.meta.client || !tripId) return null
+  try {
+    const res = await $fetch<{ tickets: Record<string, PersonalTicket> }>(
+      '/api/auth/tickets',
+      { query: { tripId } },
+    )
+    return res.tickets || {}
+  } catch {
+    return null
+  }
+}
+
+/** 把個人票券同步到登入帳號；未登入靜默略過（只存本機） */
+export function pushAccountTickets(
+  tripId: string,
+  tickets: Record<string, PersonalTicket>,
+): void {
+  if (!import.meta.client || !tripId) return
+  void $fetch('/api/auth/tickets', {
+    method: 'POST',
+    body: { tripId, tickets },
+  }).catch(() => {})
+}
+
+/** 本機與帳號合併：兩邊都有時以本機最新編輯為準，缺的互相補齊 */
+export function mergePersonalTickets(
+  local: Record<string, PersonalTicket>,
+  account: Record<string, PersonalTicket>,
+): Record<string, PersonalTicket> {
+  const merged: Record<string, PersonalTicket> = { ...account }
+  for (const [passId, item] of Object.entries(local)) {
+    merged[passId] = {
+      source: item.source || merged[passId]?.source,
+      link: item.link || merged[passId]?.link,
+    }
+  }
+  return merged
+}

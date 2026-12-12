@@ -63,7 +63,7 @@ import {
 } from "~/utils/ticketBinding";
 import { buildTicketTrial } from "~/utils/ticketTrial";
 import { passBuyWhere } from "~/utils/passBuyWhere";
-import { loadPersonalTickets, savePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
+import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import {
   airportWaitSummary,
@@ -4276,6 +4276,14 @@ function initPersonalTickets() {
   }
   personalTickets.value = loaded;
   if (migrated) savePersonalTickets(personalTripKey(), loaded);
+  // 登入帳號有存的話合併進來（換裝置／無痕登入也還在），再把合併結果同步回去
+  void fetchAccountTickets(personalTripKey()).then((account) => {
+    if (!account) return;
+    const merged = mergePersonalTickets(personalTickets.value, account);
+    personalTickets.value = merged;
+    savePersonalTickets(personalTripKey(), merged);
+    pushAccountTickets(personalTripKey(), merged);
+  });
 }
 onMounted(initPersonalTickets);
 watch(cloudTripId, (id) => {
@@ -4292,6 +4300,7 @@ function updateOwnedPassLink(passId: string, url: string) {
     [passId]: { ...personalTickets.value[passId], link: url },
   };
   savePersonalTickets(personalTripKey(), personalTickets.value);
+  pushAccountTickets(personalTripKey(), personalTickets.value);
 }
 
 function getOwnedPassSource(passId: string): string {
@@ -4304,6 +4313,7 @@ function updateOwnedPassSource(passId: string, source: string) {
     [passId]: { ...personalTickets.value[passId], source },
   };
   savePersonalTickets(personalTripKey(), personalTickets.value);
+  pushAccountTickets(personalTripKey(), personalTickets.value);
 }
 
 // 彙整整趟已購門票與已持有交通套票（顯示於頂部隨身票券夾）

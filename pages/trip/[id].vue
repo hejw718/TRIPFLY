@@ -9,7 +9,7 @@ import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
-import { loadPersonalTickets, savePersonalTickets } from "~/utils/personalTickets";
+import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, resolveDestinationCountry } from "~/utils/destination";
 import { buildPlaceMapLink } from "~/utils/placeMapLink";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
@@ -414,11 +414,21 @@ function openSegmentTicketSheet(idx: number) {
   };
 }
 
+// 登入帳號有存個人票券就合併到本機（無痕登入也看得到自己的憑證）
+onMounted(() => {
+  void fetchAccountTickets(tripId.value).then((account) => {
+    if (!account) return;
+    const merged = mergePersonalTickets(loadPersonalTickets(tripId.value), account);
+    savePersonalTickets(tripId.value, merged);
+  });
+});
+
 // 憑證連結存這台裝置：同行的人貼自己的，不會看到作者的票
 function saveMyTicketLink(passId: string, url: string) {
   const tickets = loadPersonalTickets(tripId.value);
   tickets[passId] = { ...tickets[passId], link: url };
   savePersonalTickets(tripId.value, tickets);
+  pushAccountTickets(tripId.value, tickets);
   if (ticketSheet.value) {
     ticketSheet.value = { ...ticketSheet.value, url: normalizeTicketUrl(url) || undefined };
   }

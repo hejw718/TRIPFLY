@@ -372,3 +372,55 @@ export async function applyPendingTripClaims(
     memoryPendingClaims.delete(kvKey)
   }
 }
+
+// ── 個人票券（購買來源／憑證連結）：存帳號，不進共享行程 ──
+// 登入後換裝置、無痕登入都還在；同行的人登入自己的帳號貼自己的。
+const memoryUserTickets = new Map<string, Record<string, { source?: string; link?: string }>>()
+
+function getUserTicketsKvKey(sub: string, tripId: string): string {
+  return `user_tickets:v1:${sub}:${tripId}`
+}
+
+export async function getUserTickets(
+  event: H3Event,
+  userSub: string,
+  tripId: string,
+): Promise<Record<string, { source?: string; link?: string }>> {
+  const kvKey = getUserTicketsKvKey(userSub, tripId)
+  try {
+    const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+    if (kv && typeof kv.get === 'function') {
+      const data = await kv.get(kvKey, 'json')
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : {}
+    }
+  } catch {
+    // 略過 KV 讀取失敗
+  }
+  return memoryUserTickets.get(kvKey) || {}
+}
+
+export async function setUserTickets(
+  event: H3Event,
+  userSub: string,
+  tripId: string,
+  tickets: Record<string, { source?: string; link?: string }>,
+): Promise<void> {
+  const kvKey = getUserTicketsKvKey(userSub, tripId)
+  const clean: Record<string, { source?: string; link?: string }> = {}
+  for (const [passId, item] of Object.entries(tickets || {}).slice(0, 50)) {
+    const source = typeof item?.source === 'string' ? item.source.trim().slice(0, 40) : ''
+    const rawLink = typeof item?.link === 'string' ? item.link.trim().slice(0, 500) : ''
+    const link = /^https?:\/\//i.test(rawLink) ? rawLink : ''
+    if (source || link) clean[String(passId).slice(0, 80)] = { source, link }
+  }
+  try {
+    const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+    if (kv && typeof kv.put === 'function') {
+      await kv.put(kvKey, JSON.stringify(clean))
+      return
+    }
+  } catch {
+    // 略過 KV 寫入失敗
+  }
+  memoryUserTickets.set(kvKey, clean)
+}
