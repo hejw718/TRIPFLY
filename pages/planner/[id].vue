@@ -65,6 +65,7 @@ import {
   isStairsHeavyPlace,
   isTransitPlaceholderPlace,
   segmentTimeAccounting,
+  sanitizeSegmentMinutes,
   suggestOptimizedDayOrder,
   tripDayDateString,
 } from "~/utils/routeMath";
@@ -1443,6 +1444,7 @@ function getStopStayLabel(index: number): string {
     mins,
     currentDayPlaces.value.length,
     Boolean(lastAirportWait.value),
+    currentDay.value?.dayNumber || 1,
   );
 }
 
@@ -2493,12 +2495,11 @@ function insertMealAt(
     cityName: currentCityLabel.value,
     country:
       resolveDestinationCountry(state.value.cityId, state.value.customDestination) ||
-      (state.value.cityId === "busan" || state.value.cityId === "seoul"
-        ? "韓國"
-        : "日本"),
+      state.value.customDestination?.trim() ||
+      "", 
     category: "美食商圈",
-    lat: anchorPlace?.lat || 35.15,
-    lng: anchorPlace?.lng || 129.05,
+    lat: anchorPlace?.lat || 0,
+    lng: anchorPlace?.lng || 0,
     stayMinutes: defaultStay,
     openHours: `${mealLabel}用餐時段`,
     summary: "可直接修改餐廳名稱、上下拖曳調整順序或微調用餐時間。",
@@ -2749,9 +2750,8 @@ async function searchAndAddCustomPlace() {
         cityName: currentCityLabel.value,
         country:
           resolveDestinationCountry(state.value.cityId, state.value.customDestination) ||
-          (state.value.cityId === "busan" || state.value.cityId === "seoul"
-            ? "韓國"
-            : "日本"),
+          state.value.customDestination?.trim() ||
+          "", 
         category: "景點",
         lat: geo.lat,
         lng: geo.lng,
@@ -3262,7 +3262,9 @@ function getSegmentBetween(index: number) {
   }
 
   if (typeof segOv?.minutes === "number" && segOv.minutes >= 0) {
-    minutes = segOv.minutes;
+    const sane = sanitizeSegmentMinutes(segOv.minutes, distanceKm, segOv.mode || effectiveMode);
+    minutes = sane.minutes;
+    if (sane.corrected) modeLabel = `${modeLabel}（距離異常，時間待確認）`;
   }
 
   const liveMinutes = live?.minutes;

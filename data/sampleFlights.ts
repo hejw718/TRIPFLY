@@ -333,7 +333,7 @@ export function inferAirlineFromFlightNo(flightNo?: string): string | null {
 export function resolveFlightLegs(
   cityId: CityId,
   flight?: FlightSchedule,
-  destinationOverride?: { code: string; name: string; tzOffset: number }
+  destinationOverride?: { code: string; name: string; tzOffset: number; outboundCode?: string; outboundName?: string; returnCode?: string; returnName?: string }
 ): { outbound: ResolvedFlightLeg; returnLeg: ResolvedFlightLeg; isSample: boolean } {
   const sample = CITY_SAMPLE_FLIGHTS[cityId] || CITY_SAMPLE_FLIGHTS.tokyo
   const sampleOutMins = calcFlightDurationMinutes(
@@ -405,8 +405,10 @@ export function resolveFlightLegs(
   }
 
   // 使用者填了航班時間但沒填機場代碼時，抵達／出發機場改用自訂目的地機場
-  const destToCode = destinationOverride?.code
-  const destToName = destinationOverride?.name
+  const destToCode = destinationOverride?.outboundCode || destinationOverride?.code
+  const destToName = destinationOverride?.outboundName || destinationOverride?.name
+  const destFromCode = destinationOverride?.returnCode || destinationOverride?.code
+  const destFromName = destinationOverride?.returnName || destinationOverride?.name
   const destToTzOffset = destinationOverride?.tzOffset
   // 時差推算一律用目的地的實際 UTC 偏移，而非示範航班的 +9
   const effectiveToTzOffset = destToTzOffset ?? sample.outbound.toTzOffset
@@ -496,8 +498,8 @@ export function resolveFlightLegs(
     ...sample.returnLeg,
     airline: resolvedRetAirline,
     flightNo: retFlightNo,
-    fromCode: flight?.returnFromCode || destToCode || sample.returnLeg.fromCode,
-    fromName: flight?.returnFromName || destToName || sample.returnLeg.fromName,
+    fromCode: flight?.returnFromCode || destFromCode || sample.returnLeg.fromCode,
+    fromName: flight?.returnFromName || destFromName || sample.returnLeg.fromName,
     fromTerminal: flight?.returnFromTerminal || sample.returnLeg.fromTerminal,
     fromTzOffset: destToTzOffset ?? sample.returnLeg.fromTzOffset,
     toCode: flight?.returnToCode || sample.returnLeg.toCode,

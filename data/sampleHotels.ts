@@ -98,8 +98,9 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
 export function buildSampleHotelStay(
   cityId: string,
   daysCount: number,
-): HotelStayItem {
-  const sample = SAMPLE_CITY_HOTELS[cityId] || SAMPLE_CITY_HOTELS.busan;
+): HotelStayItem | null {
+  const sample = SAMPLE_CITY_HOTELS[cityId];
+  if (!sample) return null;
   return {
     id: `sample-stay-${cityId}`,
     place: sample.place,

@@ -33,6 +33,7 @@ import {
   inferStopMealLabel,
   isAirportPlace,
   segmentTimeAccounting,
+  sanitizeSegmentMinutes,
 } from "~/utils/routeMath";
 import type { HotelStayItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
 
@@ -196,6 +197,18 @@ const currentFlightEvents = computed(() =>
       )
     : [],
 );
+const airportNameOf = (place?: Place) =>
+  place && isAirportPlace(place) ? place.name.replace(/（.*?）/g, "").trim() : undefined;
+const outboundAirportName = computed(() => {
+  const firstDay = state.value?.days[0];
+  const first = firstDay?.placeIds.map(resolvePlace).find((pl) => pl && isAirportPlace(pl));
+  return airportNameOf(first || undefined);
+});
+const returnAirportName = computed(() => {
+  const lastDay = state.value?.days[state.value.days.length - 1];
+  const places = (lastDay?.placeIds || []).map(resolvePlace).filter(Boolean) as Place[];
+  return airportNameOf([...places].reverse().find((pl) => isAirportPlace(pl)));
+});
 const outboundFlightEvent = computed(() =>
   currentFlightEvents.value.find((e) => e.kind === "outbound"),
 );
@@ -216,6 +229,7 @@ function getStopStayLabel(idx: number): string {
     mins,
     currentDayPlaces.value.length,
     Boolean(lastAirportWait.value),
+    currentDay.value?.dayNumber || 1,
   );
 }
 
@@ -249,7 +263,9 @@ function getSegmentBetween(idx: number) {
     modeLabel = "地鐵 / 大眾運輸";
   }
   if (typeof segOv?.minutes === "number" && segOv.minutes >= 0) {
-    minutes = segOv.minutes;
+    const sane = sanitizeSegmentMinutes(segOv.minutes, base.distanceKm, (segOv.mode || effectiveMode));
+    minutes = sane.minutes;
+    if (sane.corrected) modeLabel = `${modeLabel}（距離異常，時間待確認）`;
   }
   const displayMode: "walk" | "transit" | "car" =
     segOv?.mode || effectiveMode;
@@ -803,6 +819,8 @@ onBeforeUnmount(() => {
               :custom-destination="state.customDestination"
               :start-date="state.startDate"
               :days-count="state.days.length"
+              :outbound-airport-name="outboundAirportName"
+              :return-airport-name="returnAirportName"
             />
             <div v-if="allHotels.length > 0" class="space-y-2">
               <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">住宿</p>

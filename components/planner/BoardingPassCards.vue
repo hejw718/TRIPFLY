@@ -12,18 +12,41 @@ const props = defineProps<{
   daysCount?: number
   /** 自訂目的地自由文字（例如「紐西蘭」）：有填且解析得到時，登機證改用該地機場，絕不顯示釜山 PUS 示範航班 */
   customDestination?: string
+  outboundAirportName?: string
+  returnAirportName?: string
 }>()
 
 // 自訂目的地機場覆寫：解析不到時為 undefined，沿用內建城市示範航班
+const AIRPORT_CODES: Record<string, string> = {
+  熊本機場: 'KMJ', 福岡機場: 'FUK', 長崎機場: 'NGS', 鹿兒島機場: 'KOJ',
+  那霸機場: 'OKA', 沖繩那霸機場: 'OKA', 成田機場: 'NRT', 羽田機場: 'HND',
+  關西機場: 'KIX', 大阪關西機場: 'KIX', 高松機場: 'TAK', 松山機場: 'MYJ',
+  金海機場: 'PUS', 釜山金海機場: 'PUS', 仁川機場: 'ICN', 首爾仁川機場: 'ICN'
+}
+function airportFromName(name?: string) {
+  if (!name) return undefined
+  const code = name.match(/\(([A-Z]{3})\)|（([A-Z]{3})）/)?.slice(1).find(Boolean) || AIRPORT_CODES[name]
+  return { code: code || '—', name: name.replace(/（.*?）|\(.*?\)/g, '').trim() }
+}
 const destinationOverride = computed(() => {
   const airport = resolveDestinationAirport(props.cityId, props.customDestination)
-  if (!airport || !props.customDestination?.trim()) return undefined
+  const out = airportFromName(props.outboundAirportName)
+  const ret = airportFromName(props.returnAirportName)
+  if (!props.customDestination?.trim()) {
+    return out || ret
+      ? { code: ret?.code || out?.code || '—', name: ret?.name || out?.name || '', tzOffset: 9, outboundCode: out?.code, outboundName: out?.name, returnCode: ret?.code, returnName: ret?.name }
+      : undefined
+  }
+  if (!airport) {
+    // 自訂目的地解析不到：顯示目的地名稱待確認，絕不套內建城市機場（例如 KIX）
+    return { code: ret?.code || '—', name: ret?.name || props.customDestination.trim(), tzOffset: 9, outboundCode: out?.code || '—', outboundName: out?.name || props.customDestination.trim(), returnCode: ret?.code || '—', returnName: ret?.name || props.customDestination.trim() }
+  }
   const tz = getDestinationTimezoneInfo(
     props.cityId,
     props.customDestination,
     props.startDate ? new Date(`${props.startDate}T12:00:00`) : new Date()
   )
-  return { code: airport.code, name: airport.name, tzOffset: tz.offsetHours ?? 9 }
+  return { code: airport.code, name: airport.name, tzOffset: tz.offsetHours ?? 9, outboundCode: out?.code, outboundName: out?.name, returnCode: ret?.code, returnName: ret?.name }
 })
 
 const resolved = computed(() =>

@@ -529,8 +529,7 @@ function isAirportStop(day: PublicItinerary["days"][number], stopIdx: number): b
   const place = resolveStopPlace(stop.placeId);
   return Boolean(
     (place && isAirportPlace(place)) ||
-      (stop.name || place?.name || "").includes("機場") ||
-      stop.category === "交通樞紐",
+      (stop.name || place?.name || "").includes("機場"),
   );
 }
 
@@ -552,7 +551,7 @@ function stopEndTimeLabel(day: PublicItinerary["days"][number], stopIdx: number)
 function stopStayLabelPublic(day: PublicItinerary["days"][number], stopIdx: number): string {
   const stop = day.stops[stopIdx];
   const stay = actualStayMinutes(day, stopIdx);
-  if (stopIdx === 0 && isAirportStop(day, stopIdx)) return `入境約 ${formatDurationZh(stay || 0)}`;
+  if (stopIdx === 0 && day.dayNumber === 1 && isAirportStop(day, stopIdx)) return `入境約 ${formatDurationZh(stay || 0)}`;
   if (stopIdx === day.stops.length - 1 && day.stops.length > 1 && isAirportStop(day, stopIdx)) {
     return "在機場等飛機";
   }
@@ -1264,7 +1263,7 @@ const otherItineraries = computed(() =>
                 </p>
               </div>
               <div
-                v-else-if="day.stayHotel || !itinerary.isCommunity"
+                v-else-if="day.stayHotel || (!itinerary.isCommunity && !itinerary.customDestination)"
                 class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5"
               >
                 <p class="text-[11px] text-[#4A6B5D] font-medium">
@@ -1274,7 +1273,7 @@ const otherItineraries = computed(() =>
                   {{ day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || "市區車站周邊飯店" }}
                 </p>
                 <p
-                  v-if="day.stayHotel?.areaNote || !itinerary.isCommunity"
+                  v-if="day.stayHotel?.areaNote || (!itinerary.isCommunity && !itinerary.customDestination)"
                   class="text-[#5D7485] text-[11px] mt-0.5 leading-snug"
                 >
                   {{ day.stayHotel?.areaNote || SAMPLE_CITY_HOTELS[itinerary.cityId]?.areaNote || CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}

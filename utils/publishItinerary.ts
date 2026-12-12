@@ -13,6 +13,7 @@
 import { getPlaceById } from '~/data/places'
 import { CITY_PASSES } from '~/data/cityPasses'
 import { computeDayTimeline, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
+import { resolveDestinationCountry } from '~/utils/destination'
 import { cleanOpenHours } from '~/utils/openHours'
 import { sanitizePartyMembers } from '~/utils/partyLabel'
 import type {
@@ -172,7 +173,7 @@ export function buildCommunityItinerary(
   const cityId: CityId = body.cityId && CITY_META[body.cityId] ? body.cityId : 'busan'
   const meta = {
     cityName: cleanText(body.cityName, 40) || cleanText(body.customDestination, 40) || CITY_META[cityId].cityName,
-    country: cleanText(body.country, 40) || CITY_META[cityId].country
+    country: cleanText(body.country, 40) || resolveDestinationCountry(cityId, body.customDestination) || (body.customDestination?.trim() ? '' : CITY_META[cityId].country)
   }
   const title = cleanText(body.title, 60)
   const authorName = cleanText(body.authorName, 20)

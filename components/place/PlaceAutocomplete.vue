@@ -192,8 +192,8 @@ function pickManualFallback() {
   const fallbackAnchor = pool.find((p) => p.category !== '交通樞紐') || pool[0]
 
   const coords = parsedDirectCoords.value
-  const lat = coords?.lat ?? props.nearLat ?? fallbackAnchor?.lat ?? 35.15
-  const lng = coords?.lng ?? props.nearLng ?? fallbackAnchor?.lng ?? 129.05
+  const lat = coords?.lat ?? props.nearLat ?? (props.customCity?.trim() ? 0 : fallbackAnchor?.lat ?? 0)
+  const lng = coords?.lng ?? props.nearLng ?? (props.customCity?.trim() ? 0 : fallbackAnchor?.lng ?? 0)
   const displayTitle = coords
     ? `自訂座標地點 (${lat.toFixed(4)}, ${lng.toFixed(4)})`
     : raw

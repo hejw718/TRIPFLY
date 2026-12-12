@@ -32,6 +32,11 @@ export function inferStopMealLabel(
   if (override && override in MEAL_TAG_LABELS) {
     return MEAL_TAG_LABELS[override]
   }
+  // 被推到隔天凌晨的餐站不再叫晚餐（手動覆寫除外，上面已處理）
+  if (typeof actualStartMin === 'number' && actualStartMin >= 24 * 60) {
+    const name0 = place.name || ''
+    if (!NON_FOOD_NAME_RE.test(name0) && (FOOD_NAME_RE.test(name0) || place.id.startsWith('meal-'))) return '宵夜'
+  }
   if (place.id.startsWith('meal-breakfast-')) return '早餐'
   if (place.id.startsWith('meal-lunch-')) return '午餐'
   if (place.id.startsWith('meal-dinner-')) return '晚餐'
@@ -234,6 +239,22 @@ export function estimateTravelMinutes(
   }
 }
 
+// 交通分鐘合理性下限：手動覆寫／即時路況若快到物理上不可能
+// （例如 626 公里寫自駕 60 分、步行 10 分，多半是座標或站點放錯），
+// 顯示與時間軸改用依最高合理速度推的下限，不假裝到得了。
+export function sanitizeSegmentMinutes(
+  minutes: number,
+  distanceKm: number,
+  mode: 'walk' | 'transit' | 'car'
+): { minutes: number; corrected: boolean } {
+  if (!Number.isFinite(minutes) || minutes < 0) return { minutes: 0, corrected: false }
+  if (!Number.isFinite(distanceKm) || distanceKm <= 0) return { minutes, corrected: false }
+  const maxSpeedKmh = mode === 'walk' ? 6 : mode === 'car' ? 90 : 160
+  const floor = Math.ceil((distanceKm / maxSpeedKmh) * 60)
+  if (minutes >= floor) return { minutes, corrected: false }
+  return { minutes: Math.min(floor, 600), corrected: true }
+}
+
 export interface SegmentPlainInput {
   fromName: string
   toName: string
@@ -320,7 +341,8 @@ export function describeSegmentPlain(input: SegmentPlainInput): string {
 // 判斷該地點是否為機場／主要出入境交通樞紐
 export function isAirportPlace(place?: Place): boolean {
   if (!place) return false
-  return place.category === '交通樞紐' || (place.tags || []).includes('機場')
+  // 只認機場本身：一般車站同樣是「交通樞紐」分類，不能套入境／等飛機文案
+  return (place.tags || []).includes('機場') || /機場|airport/i.test(place.name || '')
 }
 
 // 判斷是否為舊資料中把「交通移動」誤建成景點的假站點（例如「西面前往南浦」、「機場前往西面」）
@@ -968,9 +990,11 @@ export function computeDayTimeline(
       const segOv = segmentOverrides?.[idx]
       let travelMin: number
       if (typeof segOv?.minutes === 'number' && segOv.minutes >= 0) {
-        travelMin = segOv.minutes
+        const dist = estimateTravelMinutes(place, places[idx + 1], segOv?.mode === 'car' ? 'car' : 'transit').distanceKm
+        travelMin = sanitizeSegmentMinutes(segOv.minutes, dist, segOv?.mode || mode).minutes
       } else if (typeof liveSegmentMinutes?.[idx] === 'number' && liveSegmentMinutes[idx] >= 0) {
-        travelMin = liveSegmentMinutes[idx]
+        const dist = estimateTravelMinutes(place, places[idx + 1], mode).distanceKm
+        travelMin = sanitizeSegmentMinutes(liveSegmentMinutes[idx], dist, mode).minutes
       } else {
         const segMode = segOv?.mode === 'car' ? 'car' : 'transit'
         const baseSeg = estimateTravelMinutes(place, places[idx + 1], segOv?.mode ? segMode : mode)
@@ -1437,7 +1461,9 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
     const decodedCountry =
       resolveDestinationProfile(typeof parsed.cd === 'string' ? parsed.cd : undefined)
         ?.country ||
-      (parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本')
+      (typeof parsed.cd === 'string' && parsed.cd.trim()
+        ? parsed.cd.trim()
+        : parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本')
     return {
       id: fallbackId,
       title: String(parsed.t || '我的自由行行程'),

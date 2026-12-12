@@ -7,21 +7,14 @@ import {
   isAirportPlace
 } from '~/utils/routeMath'
 import type { HotelStayItem, ItineraryPassItem, Place, PlannerState } from '~/types/travel'
+import { getDestinationCurrency, resolveDestinationCountry } from '~/utils/destination'
 
 // 依城市判斷當地幣別與預設匯率（使用者下載後可在「航班與匯率」工作表自由修改）
-function getCurrencyConfig(cityId: PlannerState['cityId']) {
-  if (cityId === 'busan' || cityId === 'seoul') {
-    return {
-      code: 'KRW',
-      label: '韓幣',
-      rateToTwd: 0.0235
-    }
-  }
-  return {
-    code: 'JPY',
-    label: '日幣',
-    rateToTwd: 0.21
-  }
+function getCurrencyConfig(state: PlannerState) {
+  const countryHint = state.customPlaces?.find((p) => p.country)?.country
+  // 解析不到國家就不假裝日幣，費用欄直接用台幣
+  return getDestinationCurrency(state.cityId, state.customDestination, countryHint)
+    || { code: 'TWD', label: '台幣', rateToTwd: 1 }
 }
 
 // 格式化耗時（比照試算表習慣：40min、1hr、1.5hr）
@@ -50,7 +43,7 @@ function simplifyTransportLabel(modeLabel: string): string {
 
 // 取得地點地圖連結（韓國用 Naver Map，其餘用 Google Maps）
 function buildPlaceMapUrl(place: Place, cityId: PlannerState['cityId']): string {
-  const isKorea = cityId === 'busan' || cityId === 'seoul'
+  const isKorea = place.country === '韓國' || (!place.country && (cityId === 'busan' || cityId === 'seoul'))
   if (isKorea) {
     return `https://map.naver.com/p/search/${encodeURIComponent(place.name)}`
   }
@@ -92,7 +85,7 @@ function estimatedLocalCost(
   const twd = place.estimatedCostTwd
   if (!twd || twd <= 0 || isAirportPlace(place)) return ''
   const raw = twd / currency.rateToTwd
-  const step = currency.code === 'KRW' ? 1000 : 100
+  const step = currency.code === 'KRW' || currency.code === 'VND' ? 1000 : currency.code === 'TWD' ? 10 : 100
   return Math.max(step, Math.round(raw / step) * step)
 }
 
@@ -182,7 +175,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
   workbook.creator = '走順路 SmoothWay'
   workbook.created = new Date()
 
-  const currency = getCurrencyConfig(state.cityId)
+  const currency = getCurrencyConfig(state)
   const allHotels = getAllHotels(state)
   const cityPasses: ItineraryPassItem[] = CITY_PASSES[state.cityId] || []
   const mustVisitSet = new Set((state as PlannerState & { mustVisitPlaceIds?: string[] }).mustVisitPlaceIds || [])
@@ -510,7 +503,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
             ? `可使用套票：${segPass.name.split('（')[0]}`
             : ''
 
-          const isKorea = state.cityId === 'busan' || state.cityId === 'seoul'
+          const isKorea = resolveDestinationCountry(state.cityId, state.customDestination) === '韓國'
           const navUrl = isKorea
             ? `https://map.naver.com/p/search/${encodeURIComponent(next.name)}`
             : `https://www.google.com/maps/dir/?api=1&origin=${place.lat},${place.lng}&destination=${next.lat},${next.lng}&travelmode=${segMode === 'car' ? 'driving' : segMode === 'walk' ? 'walking' : 'transit'}`

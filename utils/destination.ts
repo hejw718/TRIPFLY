@@ -83,6 +83,33 @@ export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = 
 export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
   {
     cityId: 'custom',
+    label: '日本北九州',
+    country: '日本',
+    iana: 'Asia/Tokyo',
+    airportCode: 'FUK',
+    airportName: '福岡機場',
+    aliases: ['北九州', '九州', 'kyushu', '福岡', 'fukuoka', '博多', 'hakata', '熊本', 'kumamoto', '長崎', 'nagasaki', '佐世保', 'sasebo', '小倉', 'kokura', '門司港', 'fuk', 'kmj']
+  },
+  {
+    cityId: 'custom',
+    label: '日本',
+    country: '日本',
+    iana: 'Asia/Tokyo',
+    airportCode: 'HND',
+    airportName: '東京羽田',
+    aliases: ['日本', 'japan', '北海道', 'hokkaido', '札幌', '名古屋', 'nagoya', '廣島', 'hiroshima', '岡山', '仙台', 'sendai']
+  },
+  {
+    cityId: 'custom',
+    label: '韓國',
+    country: '韓國',
+    iana: 'Asia/Seoul',
+    airportCode: 'ICN',
+    airportName: '首爾仁川',
+    aliases: ['韓國', 'korea', '大邱', 'daegu', '濟州', 'jeju', '慶州', '全州']
+  },
+  {
+    cityId: 'custom',
     label: '紐西蘭',
     country: '紐西蘭',
     iana: 'Pacific/Auckland',
@@ -294,4 +321,21 @@ export function getRecommendedPassesFor(
 ): ItineraryPassItem[] {
   if ((customDestination || '').trim()) return []
   return CITY_PASSES[cityId] || []
+}
+
+const COUNTRY_CURRENCIES: Record<string, { code: string; label: string; rateToTwd: number }> = {
+  日本: { code: 'JPY', label: '日幣', rateToTwd: 0.21 },
+  韓國: { code: 'KRW', label: '韓幣', rateToTwd: 0.0235 },
+  台灣: { code: 'TWD', label: '台幣', rateToTwd: 1 },
+  泰國: { code: 'THB', label: '泰銖', rateToTwd: 0.92 },
+  越南: { code: 'VND', label: '越南盾', rateToTwd: 0.0013 },
+  法國: { code: 'EUR', label: '歐元', rateToTwd: 34 },
+  冰島: { code: 'ISK', label: '冰島克朗', rateToTwd: 0.24 },
+  紐西蘭: { code: 'NZD', label: '紐西蘭幣', rateToTwd: 19 }
+}
+/** 依行程實際國家取幣別；自訂目的地解析不到回傳 null，不套日幣／韓幣。 */
+export function getDestinationCurrency(cityId: CityId, customDestination?: string | null, countryHint?: string | null) {
+  const country = countryHint?.trim() || resolveDestinationCountry(cityId, customDestination)
+  if ((customDestination || '').trim() && !resolveDestinationProfile(customDestination) && !countryHint) return null
+  return country ? COUNTRY_CURRENCIES[country] || null : null
 }

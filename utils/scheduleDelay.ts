@@ -51,9 +51,11 @@ export function stopStayLabel(
   index: number,
   stayMinutes: number,
   totalStops?: number,
-  hasReturnFlightSummary?: boolean
+  hasReturnFlightSummary?: boolean,
+  dayNumber?: number
 ): string {
-  if (index === 0 && isAirportPlace(place)) return `入境約 ${formatDurationZh(stayMinutes)}`
+  // 入境只在抵達日（第 1 天）首站機場；其他天的首站車站／機場只是停留
+  if (index === 0 && (dayNumber === undefined || dayNumber === 1) && isAirportPlace(place)) return `入境約 ${formatDurationZh(stayMinutes)}`
   if (
     typeof totalStops === 'number' &&
     totalStops > 1 &&

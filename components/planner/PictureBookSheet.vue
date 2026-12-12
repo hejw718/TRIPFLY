@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { buildEsimOfferGroups } from '~/utils/esimOffers'
-import { resolveDestinationCountry, resolveDestinationProfile } from '~/utils/destination'
+import { getDestinationCurrency, resolveDestinationCountry, resolveDestinationProfile } from '~/utils/destination'
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
 
 interface FormattedDayItem {
@@ -62,8 +62,13 @@ const countdownDays = computed(() => {
   return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
 })
 
-const isJapan = computed(() =>
-  ['kansai', 'tokyo', 'okinawa', 'shikoku'].includes(props.state.cityId)
+const destinationCountry = computed(() =>
+  resolveDestinationCountry(props.state.cityId, props.state.customDestination)
+)
+const isJapan = computed(() => destinationCountry.value === '日本')
+const isKorea = computed(() => destinationCountry.value === '韓國')
+const currencyLabel = computed(() =>
+  getDestinationCurrency(props.state.cityId, props.state.customDestination)?.label || '當地貨幣'
 )
 
 // 可打勾的出發前清單與行李清單（自動儲存於 localStorage）
@@ -77,11 +82,11 @@ const preTripList = ref<CheckItem[]>([
   { id: 'pre-1', label: '護照效期確認（6 個月以上）', done: false },
   {
     id: 'pre-2',
-    label: isJapan.value ? '填寫 Visit Japan Web 並截圖 QR Code' : '確認韓國入境卡 / Q-CODE 資訊',
+    label: isJapan.value ? '填寫 Visit Japan Web 並截圖 QR Code' : isKorea.value ? '確認韓國入境卡 / Q-CODE 資訊' : '確認入境規定與所需文件',
     done: false
   },
   { id: 'pre-3', label: '購買網卡 / 開通 eSIM 與漫遊', done: false },
-  { id: 'pre-4', label: '換匯日幣／韓幣並開通海外刷卡', done: false },
+  { id: 'pre-4', label: `換匯${currencyLabel.value}並開通海外刷卡`, done: false },
   { id: 'pre-5', label: '投保海外旅平險與不便險', done: false }
 ])
 
@@ -227,7 +232,7 @@ function getTransportChipColor(label: string): string {
           :title="isJapan ? '開啟 Visit Japan Web QR Code' : '開啟入境 QR Code'"
           @click="activeQrModal = 'vjw'"
         >
-          {{ isJapan ? 'VJW QR' : '入境QR' }}
+          {{ isJapan ? 'VJW QR' : isKorea ? '入境QR' : '入境文件' }}
         </button>
       </div>
     </nav>
@@ -563,7 +568,7 @@ function getTransportChipColor(label: string): string {
       <div class="w-full max-w-sm rounded-3xl bg-[#FFFCF6] border-[3px] border-[#3E3A39] shadow-[6px_6px_0_#3E3A39] p-5 space-y-4 text-center">
         <div class="flex items-center justify-between">
           <span class="rounded-full bg-[#F6D27A] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
-            {{ activeQrModal === 'boarding' ? '✈ 登機證 QR Code' : isJapan ? '🇯🇵 Visit Japan Web QR' : '🇰🇷 入境檢疫 QR Code' }}
+            {{ activeQrModal === 'boarding' ? '✈ 登機證 QR Code' : isJapan ? '🇯🇵 Visit Japan Web QR' : isKorea ? '🇰🇷 入境檢疫 QR Code' : '入境文件 QR Code' }}
           </span>
           <button
             type="button"

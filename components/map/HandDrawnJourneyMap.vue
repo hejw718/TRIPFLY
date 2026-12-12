@@ -40,7 +40,7 @@ const sliderMin = computed(() => {
 const sliderMax = computed(() => {
   if (props.stops.length === 0) return 21 * 60
   const last = props.stops[props.stops.length - 1]
-  return Math.min(24 * 60 - 1, last.actualEndMin + 30)
+  return last.actualEndMin + 30
 })
 
 const clampedMinutes = computed(() =>
@@ -103,6 +103,42 @@ const nodePoints = computed(() => {
   })
 })
 
+// 標籤避讓：站點密集（例如佐世保市區）時逐站試上下左右多個位置，
+// 選不與已放標籤重疊且不超出畫布者；放不下就縮短站名。
+const labelPlacements = computed(() => {
+  const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
+  return nodePoints.value.map((pt, idx) => {
+    const full = pt.stop.place.name.replace(/（.*?）/g, '')
+    const dense = nodePoints.value.some((o, j) => j !== idx && Math.abs(o.x - pt.x) < 78)
+    const name = full.slice(0, dense ? 5 : 7)
+    const w = Math.max(44, name.length * 11 + 8)
+    const candidates = [
+      { dx: 0, dy: idx % 2 === 0 ? -24 : 30 },
+      { dx: 0, dy: idx % 2 === 0 ? 30 : -24 },
+      { dx: 0, dy: -46 }, { dx: 0, dy: 52 },
+      { dx: -52, dy: -24 }, { dx: 52, dy: 30 },
+      { dx: -52, dy: 30 }, { dx: 52, dy: -24 },
+      { dx: 0, dy: -68 }, { dx: 0, dy: 74 }
+    ]
+    let chosen = candidates[0]
+    for (const c of candidates) {
+      const cx = Math.min(600 - w / 2 - 4, Math.max(w / 2 + 4, pt.x + c.dx))
+      const box = { x1: cx - w / 2, x2: cx + w / 2, y1: pt.y + c.dy - 14, y2: pt.y + c.dy + 14 }
+      if (box.y1 < 4 || box.y2 > 256) continue
+      if (placed.some((b) => box.x1 < b.x2 && box.x2 > b.x1 && box.y1 < b.y2 && box.y2 > b.y1)) continue
+      chosen = { dx: cx - pt.x, dy: c.dy }
+      placed.push(box)
+      break
+    }
+    if (!placed.length || placed[placed.length - 1].x1 !== pt.x + chosen.dx - w / 2) {
+      const cx = Math.min(600 - w / 2 - 4, Math.max(w / 2 + 4, pt.x + chosen.dx))
+      placed.push({ x1: cx - w / 2, x2: cx + w / 2, y1: pt.y + chosen.dy - 14, y2: pt.y + chosen.dy + 14 })
+      chosen = { dx: cx - pt.x, dy: chosen.dy }
+    }
+    return { name, x: pt.x + chosen.dx, nameY: pt.y + chosen.dy, timeY: pt.y + chosen.dy + (chosen.dy < 0 ? -13 : 13), fontSize: dense ? 9.5 : 10.5 }
+  })
+})
+
 // 產生兩站之間帶輕微手繪弧度的貝茲曲線
 function makeCurvePath(a: { x: number; y: number }, b: { x: number; y: number }, idx: number): string {
   const mx = (a.x + b.x) / 2
@@ -150,6 +186,7 @@ const avatarCoord = computed(() => {
   return { x: Math.round(x), y: Math.round(y) }
 })
 
+const isMoving = computed(() => selectedStopIdx.value === null && progress.value.status === 'in_transit' && progress.value.currentStop && progress.value.nextStop)
 const selectedStop = computed(() => {
   if (selectedStopIdx.value !== null && props.stops[selectedStopIdx.value]) {
     return props.stops[selectedStopIdx.value]
@@ -300,24 +337,30 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
 
           <!-- 站點名稱與實際時間 -->
           <text
-            :x="pt.x"
-            :y="idx % 2 === 0 ? pt.y - 18 : pt.y + 24"
+            :x="labelPlacements[idx].x"
+            :y="labelPlacements[idx].nameY"
             text-anchor="middle"
             fill="#1E3240"
-            font-size="10.5"
+            :font-size="labelPlacements[idx].fontSize"
             font-family="ZevHeiTC-N Web, Noto Sans TC, sans-serif"
+            paint-order="stroke"
+            stroke="#F4F7F9"
+            stroke-width="3"
           >
-            {{ pt.stop.place.name.replace(/（.*?）/g, '').slice(0, 7) }}
+            {{ labelPlacements[idx].name }}
           </text>
           <text
-            :x="pt.x"
-            :y="idx % 2 === 0 ? pt.y - 31 : pt.y + 36"
+            :x="labelPlacements[idx].x"
+            :y="labelPlacements[idx].timeY"
             text-anchor="middle"
             :fill="pt.stop.delayAddedMin > 0 ? '#B85D3B' : '#7B91A1'"
             font-size="9"
             font-family="Google Sans Flex, sans-serif"
+            paint-order="stroke"
+            stroke="#F4F7F9"
+            stroke-width="3"
           >
-            {{ minutesToHhmm(pt.stop.actualStartMin) }}
+            {{ pt.stop.actualStartMin >= 1440 ? '隔天 ' : '' }}{{ minutesToHhmm(pt.stop.actualStartMin) }}
           </text>
         </g>
 
@@ -362,7 +405,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
       <div class="flex items-center justify-between text-[11px] text-[#5D7485]">
         <span>拖動時間軸，提前預覽小頭像所在站點</span>
         <span class="font-mono-num text-[#1E3240]">
-          {{ minutesToHhmm(sliderMin) }} — {{ minutesToHhmm(sliderMax) }}
+          {{ minutesToHhmm(sliderMin) }} — {{ sliderMax >= 1440 ? '隔天 ' : '' }}{{ minutesToHhmm(sliderMax) }}
         </span>
       </div>
       <input
@@ -385,7 +428,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
       <div class="space-y-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-mono-num rounded-full bg-[#1E3240] text-[#F4F7F9] px-2 py-0.5 text-[10px]">
-            第 {{ selectedStop.index + 1 }} 站
+            {{ isMoving ? '移動中' : `第 ${selectedStop.index + 1} 站` }}
           </span>
           <span
             class="font-mono-num text-[11px]"
@@ -404,8 +447,9 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
           </span>
         </div>
         <p class="text-sm text-[#1E3240]">
-          {{ selectedStop.place.name }}
+          {{ isMoving ? `${progress.currentStop?.place.name} → ${progress.nextStop?.place.name}` : selectedStop.place.name }}
         </p>
+        <p v-if="isMoving" class="text-[11.5px] text-[#5D7485]">移動中，預計 {{ progress.nextStop ? minutesToHhmm(progress.nextStop.actualStartMin) : '' }} 抵達下一站</p>
         <p class="text-[11.5px] text-[#5D7485] leading-relaxed">
           {{ selectedStop.place.summary }}
         </p>
