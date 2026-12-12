@@ -39,6 +39,7 @@ export interface PublishPayload {
   customDestination?: string
   startDate?: string
   transportMode: 'transit' | 'car'
+  carRental?: { company?: string }
   plannerId?: string
   flight?: FlightSchedule
   members?: PartyMembers
@@ -276,7 +277,7 @@ export function buildCommunityItinerary(
         transportToNext = {
           mode,
           // 車段標籤照作者實際搭法：整趟自駕才寫自駕，其餘車段是計程車
-          modeLabel: mode === 'car' ? (transportMode === 'car' && !day.segmentOverrides?.[sIdx]?.mode ? '自駕' : '計程車') : MODE_LABELS[mode],
+          modeLabel: mode === 'car' ? (body.carRental?.company ? '自駕' : '計程車') : MODE_LABELS[mode],
           minutes,
           gapMinutes,
           ...(day.segmentPasses?.[sIdx]

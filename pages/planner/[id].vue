@@ -666,6 +666,7 @@ async function handlePublishPublic() {
           customDestination: state.value.customDestination,
           startDate: state.value.startDate,
           transportMode: state.value.transportMode,
+          carRental: state.value.carRental?.company ? { company: state.value.carRental.company } : undefined,
           // 重新投稿同一份行程時原地更新同一公開頁，不產生重複篇
           plannerId: cloudTripId.value || plannerId.value,
           // 完整快照：自訂站、實際航班、飯店、已持有票券都要一起送，

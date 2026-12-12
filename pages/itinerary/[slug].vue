@@ -1098,9 +1098,9 @@ const otherItineraries = computed(() =>
           </button>
           <NuxtLink
             :to="relatedGuideHref"
-            class="btn btn-pill w-full sm:w-auto lg:w-full text-center font-medium btn-h-md"
+            class="btn btn-pill w-full min-w-0 truncate sm:w-auto lg:w-full text-center font-medium btn-h-md"
           >
-            {{ relatedGuide ? `${itinerary.cityName}機場與交通票券懶人包` : "機場與交通懶人包列表" }}
+            {{ relatedGuide ? (itinerary.cityName.length <= 6 ? `${itinerary.cityName}機場與交通票券懶人包` : "機場與交通票券懶人包") : "機場與交通懶人包列表" }}
           </NuxtLink>
         </div>
       </div>
