@@ -237,9 +237,17 @@ const currentFlightPayload = computed(() =>
     : undefined
 )
 
-const selectedCityMeta = computed(
-  () => cityOptions.find((c) => c.id === selectedCity.value) || cityOptions[0]
-)
+const isCustomDestination = ref(false)
+const customDestination = ref('')
+const customDestinationInputRef = ref<HTMLInputElement | null>(null)
+
+const selectedCityMeta = computed(() => {
+  if (isCustomDestination.value) {
+    const name = customDestination.value.trim()
+    return { id: selectedCity.value, code: '＋', label: name || '其他國家', shortName: name || '其他國家', hint: '' }
+  }
+  return cityOptions.find((c) => c.id === selectedCity.value) || cityOptions[0]
+})
 
 function adjustMember(key: keyof FamilyComposition, delta: -1 | 1) {
   const next = familyMembers[key] + delta
@@ -250,7 +258,16 @@ function adjustMember(key: keyof FamilyComposition, delta: -1 | 1) {
 
 function selectCityManually(cityId: CityId) {
   userTouchedCity.value = true
+  isCustomDestination.value = false
   selectedCity.value = cityId
+}
+
+function selectCustomDestination() {
+  userTouchedCity.value = true
+  isCustomDestination.value = true
+  selectedWishlist.value = []
+  selectedHotel.value = null
+  nextTick(() => customDestinationInputRef.value?.focus())
 }
 
 // 唯一的目的地選擇入口：點城市卡／按鈕就選好，並把規劃列帶進畫面、亮一下
@@ -284,8 +301,35 @@ const generatingTrip = ref(false)
 
 // 整合四步驟所有條件：若含自訂必去景點先透過免費 /api/geocode 抓真實經緯度，再 100% 鎖定排入並順路分天
 async function handleWizardGenerate() {
+  if (isCustomDestination.value && !customDestination.value.trim()) {
+    customDestinationInputRef.value?.focus()
+    customDestinationInputRef.value?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    return
+  }
   generatingTrip.value = true
   try {
+    if (isCustomDestination.value) {
+      const daysCount = Math.max(1, Math.min(5, selectedDays.value))
+      const name = customDestination.value.trim()
+      const state: PlannerState = {
+        id: `trip-${Date.now().toString(36)}`,
+        title: `${travelMonth.value} 月${name} ${daysCount} 日行程`,
+        cityId: selectedCity.value,
+        customDestination: name,
+        startDate: startDate.value,
+        transportMode: 'transit',
+        flight: currentFlightPayload.value,
+        customPlaces: [],
+        days: Array.from({ length: daysCount }, (_, idx) => ({
+          dayNumber: idx + 1,
+          title: `第 ${idx + 1} 天`,
+          placeIds: []
+        }))
+      }
+      trackEvent('quick_generate_trip', { mode: 'custom', city: 'custom', days: daysCount, month: travelMonth.value })
+      router.push(`/planner/${state.id}?data=${encodePlannerSharePayload(state)}`)
+      return
+    }
     const rawCityPlaces = getPlacesByCity(selectedCity.value)
     const airport = rawCityPlaces.find((p) => p.category === '交通樞紐' || p.tags.includes('機場'))
     const nonAirportPool = rawCityPlaces.filter((p) => p.id !== airport?.id)
@@ -454,42 +498,51 @@ const showAdvancedOptions = ref(false)
         </div>
 
         <!-- 路線線條動畫：自己畫一遍順路動線 -->
-        <RouteLineAnimation :city-id="selectedCity" class="mx-auto mt-2 max-w-[260px] px-2 sm:mt-5 sm:max-w-xl" />
+        <RouteLineAnimation :city-id="isCustomDestination ? 'other' : selectedCity" class="mx-auto mt-3 w-full max-w-[320px] sm:mt-5 sm:max-w-xl" />
 
         <!-- 唯一的目的地選擇：點城市就選好，下方規劃列跟著換 -->
         <div class="mt-4 sm:mt-6 max-w-4xl mx-auto text-left">
           <h2 class="text-sm font-bold text-[#1E3240]">選目的地</h2>
           <!-- 手機：大顆城市按鈕 -->
-          <div class="mt-2 grid grid-cols-3 gap-1.5 sm:hidden" role="group" aria-label="選擇目的地">
+          <div class="mt-2 grid grid-cols-4 gap-1.5 sm:hidden" role="group" aria-label="選擇目的地">
             <button
               v-for="city in cityOptions"
               :key="`chip-${city.id}`"
               type="button"
               class="h-11 rounded-xl border text-sm transition-colors"
               :class="
-                selectedCity === city.id
+                !isCustomDestination && selectedCity === city.id
                   ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]'
                   : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#5D7485]'
               "
-              :aria-pressed="selectedCity === city.id"
+              :aria-pressed="!isCustomDestination && selectedCity === city.id"
               @click="selectDestination(city.id)"
             >
               {{ city.shortName }}
             </button>
+            <button
+              type="button"
+              class="col-span-2 h-11 rounded-xl border border-dashed text-sm transition-colors"
+              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#4A6B5D]/60 bg-white text-[#4A6B5D]'"
+              :aria-pressed="isCustomDestination"
+              @click="selectCustomDestination"
+            >
+              ＋ 其他國家
+            </button>
           </div>
           <!-- 桌機：城市插畫卡 -->
-          <div class="mt-2.5 hidden grid-cols-6 gap-2.5 sm:grid" role="group" aria-label="選擇目的地">
+          <div class="mt-2.5 hidden grid-cols-7 gap-2.5 sm:grid" role="group" aria-label="選擇目的地">
             <button
               v-for="city in cityOptions"
               :key="`card-${city.id}`"
               type="button"
               class="group rounded-xl border p-1.5 text-left transition-all"
               :class="
-                selectedCity === city.id
+                !isCustomDestination && selectedCity === city.id
                   ? 'border-[#4A6B5D] bg-[#E3ECE6]/70 ring-1 ring-[#4A6B5D]/40'
                   : 'border-[#DCE5EC] bg-[#F4F7F9]/50 hover:border-[#7B91A1] hover:bg-white'
               "
-              :aria-pressed="selectedCity === city.id"
+              :aria-pressed="!isCustomDestination && selectedCity === city.id"
               @click="selectDestination(city.id)"
             >
               <div class="aspect-[16/10] w-full overflow-hidden rounded-lg border border-[#E6EEF3] bg-white">
@@ -500,6 +553,38 @@ const showAdvancedOptions = ref(false)
                 <span class="font-mono-num text-[9px] text-[#7B91A1]">{{ city.code }}</span>
               </div>
             </button>
+            <button
+              type="button"
+              class="group rounded-xl border border-dashed p-1.5 text-left transition-all"
+              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6]/70 ring-1 ring-[#4A6B5D]/40' : 'border-[#4A6B5D]/60 bg-white hover:bg-[#E3ECE6]/40'"
+              :aria-pressed="isCustomDestination"
+              @click="selectCustomDestination"
+            >
+              <div class="flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-lg border border-[#E6EEF3] bg-white">
+                <svg viewBox="0 0 120 60" class="w-4/5" fill="none" aria-hidden="true">
+                  <path d="M8 44 C30 44 36 18 58 18 C80 18 86 36 112 30" stroke="#4A6B5D" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6" />
+                  <circle cx="8" cy="44" r="3.5" fill="#4A6B5D" />
+                  <path d="M104 22v16M96 30h16" stroke="#1E3240" stroke-width="2.5" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div class="flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
+                <span class="truncate text-xs text-[#1E3240]">其他國家</span>
+                <span class="text-[9px] text-[#7B91A1]">＋</span>
+              </div>
+            </button>
+          </div>
+          <!-- 其他國家：輸入想去的國家或城市 -->
+          <div v-if="isCustomDestination" class="mt-2.5">
+            <label for="home-custom-destination" class="sr-only">輸入想去的國家或城市</label>
+            <input
+              id="home-custom-destination"
+              ref="customDestinationInputRef"
+              v-model="customDestination"
+              type="text"
+              placeholder="輸入國家或城市，例如：泰國曼谷、法國巴黎、紐西蘭"
+              class="input input-md w-full text-sm"
+              @keydown.enter="handleWizardGenerate"
+            />
           </div>
         </div>
 
@@ -645,7 +730,7 @@ const showAdvancedOptions = ref(false)
             </div>
 
             <!-- 區塊 B：當季玩法複選 -->
-            <div class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
+            <div v-if="!isCustomDestination" class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
               <p class="text-[11px] text-[#7B91A1]">
                 02 · {{ selectedCityMeta.shortName }} {{ travelMonth }} 月想玩的類型（可複選）
               </p>
@@ -674,7 +759,7 @@ const showAdvancedOptions = ref(false)
             </div>
 
             <!-- 區塊 C：必去口袋、住宿與已知班機（三欄俐落收整） -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[#DCE5EC]">
+            <div v-if="!isCustomDestination" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[#DCE5EC]">
               <!-- 必去口袋 -->
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
