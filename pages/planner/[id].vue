@@ -155,7 +155,8 @@ function createDefaultState(id: string): PlannerState {
 }
 
 const state = ref<PlannerState>(createDefaultState(plannerId.value));
-const activeDayIndex = ref(0);
+// 目前第幾天同步進網址 ?day=（1 起算）：重新整理／分享連結停在同一天
+const activeDayIndex = ref(Math.max(0, (Number(Array.isArray(route.query.day) ? route.query.day[0] : route.query.day) || 1) - 1));
 const searchQuery = ref("");
 const shareMessage = ref("");
 const draggingIndex = ref<number | null>(null);
@@ -186,6 +187,7 @@ function syncPlannerStepQuery(
   if (!import.meta.client) return;
   const url = new URL(window.location.href);
   url.searchParams.set("step", String(step));
+  url.searchParams.set("day", String(activeDayIndex.value + 1));
   url.searchParams.delete("key");
   if (options?.stripData) url.searchParams.delete("data");
   url.hash = "";
@@ -306,7 +308,14 @@ function handleAddSheetMeal() {
   insertMealAt(i, kind);
   scrollToNewStop(i);
 }
-watch(activeDayIndex, closeEditSheet);
+watch(activeDayIndex, () => {
+  closeEditSheet();
+  if (!import.meta.client) return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("day") === String(activeDayIndex.value + 1)) return;
+  url.searchParams.set("day", String(activeDayIndex.value + 1));
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+});
 // 抽屜開啟鎖背景捲動（iOS touchmove 一併擋），關閉還原位置
 watch(() => sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null || showTicketSheet.value, (open) => {
   if (open) lockBodyScroll(); else unlockBodyScroll();
@@ -389,9 +398,12 @@ function handlePlannerStepPopState() {
     path === `/planner/${initialPlannerId}` ||
     (cloudTripId.value !== "" && path === `/planner/${cloudTripId.value}`);
   if (!onThisTrip) return;
-  restorePlannerStepFromUrl(
-    new URLSearchParams(window.location.search).get("step"),
-  );
+  const params = new URLSearchParams(window.location.search);
+  const dayParam = Number(params.get("day"));
+  if (dayParam >= 1 && dayParam <= state.value.days.length) {
+    activeDayIndex.value = dayParam - 1;
+  }
+  restorePlannerStepFromUrl(params.get("step"));
 }
 onMounted(() => {
   window.addEventListener("popstate", handlePlannerStepPopState);
