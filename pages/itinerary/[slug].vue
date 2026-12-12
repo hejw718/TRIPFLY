@@ -16,6 +16,7 @@ import { stopAffiliateHintsForDay, type StopAffiliateHint } from "~/utils/stopAf
 import { resolveDestinationProfile } from "~/utils/destination";
 import {
   airportWaitSummary,
+  describeSegmentPlain,
   encodePlannerSharePayload,
   estimateTravelMinutes,
   formatDurationZh,
@@ -28,6 +29,7 @@ import { formatOpenHoursLabel } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { getItineraryCover } from "~/utils/itineraryCover";
 import { partyLabelForItinerary } from "~/utils/partyLabel";
+import { dayBudgetBreakdown } from "~/utils/dayBudget";
 import type {
   ItineraryPassItem,
   Place,
@@ -416,21 +418,60 @@ function getNextSegmentHint(
   if (index >= stops.length - 1) return null;
   const actual = stops[index].transportToNext;
   if (actual) {
+    const fromPlace = resolveStopPlace(stops[index].placeId);
+    const toPlace = resolveStopPlace(stops[index + 1].placeId);
     return {
       modeLabel: actual.modeLabel,
       minutes: actual.minutes,
       gapMinutes: actual.gapMinutes,
       distanceKm: null as number | null,
       isVerified: true,
+      plainText: describeSegmentPlain({
+        fromName: (stops[index] as { name?: string }).name || fromPlace?.name || "",
+        toName: (stops[index + 1] as { name?: string }).name || toPlace?.name || "",
+        modeLabel: actual.modeLabel,
+        minutes: actual.minutes,
+        isVerified: true,
+      }),
     };
   }
   const current = resolveStopPlace(stops[index].placeId);
   const next = resolveStopPlace(stops[index + 1].placeId);
   if (!current || !next || (!current.lat && !current.lng) || (!next.lat && !next.lng)) return null;
   const est = estimateTravelMinutes(current, next, "transit");
-  return { ...est, gapMinutes: 0 };
+  return {
+    ...est,
+    gapMinutes: 0,
+    plainText: describeSegmentPlain({
+      fromName: (stops[index] as { name?: string }).name || current.name,
+      toName: (stops[index + 1] as { name?: string }).name || next.name,
+      modeLabel: est.modeLabel,
+      minutes: est.minutes,
+      distanceKm: est.distanceKm,
+      isVerified: est.isVerified,
+    }),
+  };
 }
 
+
+// 每日餐飲門票拆項（每人估算）：依當天站點與用餐時段拆，總額對齊每日預算
+function dayBudgetItems(day: PublicItinerary["days"][number]) {
+  if (!day.estimatedFoodTicketTwd) return [];
+  return dayBudgetBreakdown(
+    day.stops.map((stop) => {
+      const place = resolveStopPlace(stop.placeId);
+      return {
+        name: stop.name || place?.name || stop.placeId,
+        category: stop.category || place?.category,
+        tags: place?.tags,
+        startTime: stop.startTime,
+        note: stop.note,
+        estimatedCostTwd: place?.estimatedCostTwd,
+      };
+    }),
+    day.estimatedFoodTicketTwd,
+  );
+}
 
 // ── 航班併入時間序 ──────────────────────────────────────────────
 // 作者航班不再只放在獨立區塊：去程插在第 1 天站點之前、回程插在
@@ -1042,6 +1083,7 @@ const otherItineraries = computed(() =>
                 v-if="day.estimatedTransportTwd !== undefined || day.estimatedFoodTicketTwd !== undefined"
                 class="shrink-0 font-mono-num text-[11px] text-[#7B91A1] sm:text-right space-y-0.5"
               >
+                <p class="text-[10px]">每人估算・不含機票住宿</p>
                 <p v-if="day.estimatedTransportTwd !== undefined">交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</p>
                 <p v-if="day.estimatedFoodTicketTwd !== undefined">餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</p>
               </div>
@@ -1164,8 +1206,7 @@ const otherItineraries = computed(() =>
                       item.stop.transportHint
                     }}</span>
                     <span v-else-if="getNextSegmentHint(day.stops, item.stopIdx)" class="min-w-0 break-words [overflow-wrap:anywhere]">
-                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.modeLabel.replace(/（估算[^）]*）/g, "") }}
-                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.isVerified ? "" : "約" }}{{ getNextSegmentHint(day.stops, item.stopIdx)?.minutes }} 分鐘<template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes">，中間空出 {{ getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes }} 分鐘</template><template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm">・{{ getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm?.toFixed(1) }} 公里</template>
+                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.plainText }}<template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes">，中間空出 {{ getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes }} 分鐘</template>
                     </span>
                   </div>
                 </div>
@@ -1183,12 +1224,32 @@ const otherItineraries = computed(() =>
                 class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5"
               >
                 <p class="text-[11px] text-[#7B91A1]">
-                  第 {{ day.dayNumber }} 天預算小計
+                  第 {{ day.dayNumber }} 天預算小計（每人估算）
                 </p>
                 <p class="font-mono-num text-[#1E3240] mt-0.5">
                   交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }} ＋ 餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }} ＝
                   <strong class="text-[#4A6B5D]">NT$ {{ (day.estimatedTransportTwd + day.estimatedFoodTicketTwd).toLocaleString() }}</strong>
                 </p>
+                <details v-if="dayBudgetItems(day).length" class="mt-1.5">
+                  <summary class="cursor-pointer text-[11px] font-medium text-[#4A6B5D] underline-offset-4 hover:underline">
+                    餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }} 怎麼估的？
+                  </summary>
+                  <ul class="mt-1.5 space-y-1 text-[11.5px] leading-relaxed text-[#5D7485]">
+                    <li
+                      v-for="budgetItem in dayBudgetItems(day)"
+                      :key="budgetItem.label"
+                      class="flex items-baseline justify-between gap-3"
+                    >
+                      <span class="min-w-0">
+                        {{ budgetItem.label }}<span v-if="budgetItem.detail" class="text-[#8FA4B3]">（{{ budgetItem.detail }}）</span>
+                      </span>
+                      <span class="font-mono-num shrink-0">約 NT$ {{ budgetItem.amountTwd.toLocaleString() }}</span>
+                    </li>
+                  </ul>
+                  <p class="mt-1.5 text-[10.5px] leading-relaxed text-[#8FA4B3]">
+                    每人估算，依當天站點與用餐時段粗估拆分，不含機票住宿，實際依消費為準。
+                  </p>
+                </details>
               </div>
               <div
                 v-if="itinerary.days.length > 1 && dayIndex === itinerary.days.length - 1"

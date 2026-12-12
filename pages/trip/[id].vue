@@ -26,6 +26,7 @@ import {
   airportWaitSummary,
   computeDayTimeline,
   decodePlannerSharePayload,
+  describeSegmentPlain,
   encodePlannerSharePayload,
   estimateTravelMinutes,
   formatTripDayDate,
@@ -252,7 +253,15 @@ function getSegmentBetween(idx: number) {
   }
   const displayMode: "walk" | "transit" | "car" =
     segOv?.mode || effectiveMode;
-  return { ...base, minutes, modeLabel, displayMode };
+  const plainText = describeSegmentPlain({
+    fromName: from.name,
+    toName: to.name,
+    modeLabel,
+    minutes,
+    distanceKm: base.distanceKm,
+    isVerified: base.isVerified,
+  });
+  return { ...base, minutes, modeLabel, displayMode, plainText };
 }
 
 // 站間時間帳（與編輯頁同一口徑）：上下卡片已寫離開／抵達，連接線不重複時間；
@@ -1025,9 +1034,7 @@ onBeforeUnmount(() => {
               <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
             </TimelineConnector>
             <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-[12.5px] leading-relaxed text-[#5D7485]">
-              <span class="min-w-0 max-w-full break-words font-sans text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentBetween(idx)?.modeLabel }}</span>
-              <span class="whitespace-nowrap">· {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ getSegmentBetween(idx)?.minutes }} 分鐘{{ getSegmentAccountingText(idx) }}</span>
-              <span class="whitespace-nowrap text-[11.5px] text-[#8FA4B3]">· 路程約 {{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }} 公里</span>
+              <span class="min-w-0 max-w-full break-words font-sans text-[13px] leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentBetween(idx)?.plainText }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
             </div>
           </div>
           </template>

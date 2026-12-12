@@ -234,6 +234,89 @@ export function estimateTravelMinutes(
   }
 }
 
+export interface SegmentPlainInput {
+  fromName: string
+  toName: string
+  modeLabel: string
+  minutes?: number
+  distanceKm?: number | null
+  isVerified?: boolean
+  /** false = 只講怎麼走（分鐘／公里已在主線顯示，不重複） */
+  includeTotals?: boolean
+}
+
+// 站間交通白話句：把「JR 山手線 1 站 / 步行 8 分鐘・2.8 公里」這種縮寫標籤
+// 講成完整句子——從哪站出發、搭什麼、到哪站、步行是替代方案還是下車後要走、
+// 分鐘是整段總時間。沒有步行分鐘的拆分資料時絕不假裝「下車步行 X 分鐘」。
+export function describeSegmentPlain(input: SegmentPlainInput): string {
+  const from = (input.fromName || '').trim()
+  const to = (input.toName || '').trim()
+  // 去掉（估算）（即時路況）這類括號註記；出口編號（3 號出口）保留
+  const label = (input.modeLabel || '')
+    .replace(/（(?:估算|即時路況|最多[^）]*)[^）]*）/g, '')
+    .trim()
+
+  const totals: string[] = []
+  if (input.includeTotals !== false) {
+    if (typeof input.minutes === 'number' && input.minutes > 0) {
+      totals.push(`共${input.isVerified ? '' : '約'}${formatDurationZh(input.minutes)}`)
+    }
+    if (typeof input.distanceKm === 'number' && input.distanceKm > 0) {
+      totals.push(`${input.distanceKm.toFixed(1)} 公里`)
+    }
+  }
+  const suffix = totals.length ? `，${totals.join('・')}` : ''
+
+  if (!from || !to || !label) return label ? `${label}${suffix}` : ''
+  // 座標異常／尚未定位：原樣講清楚，不編路線
+  if (/待確認|尚未定位/.test(label)) return `從「${from}」到「${to}」：${label}${suffix}`
+  if (label === '步行' || label === '步行可達') return `從「${from}」步行到「${to}」${suffix}`
+  if (label === '自駕 / 計程車' || label === '計程車 / 自駕') {
+    return `從「${from}」搭計程車或自駕到「${to}」${suffix}`
+  }
+  if (label === '大眾運輸' || label === '地鐵 / 大眾運輸' || label === '地鐵') {
+    return `從「${from}」搭大眾運輸到「${to}」${suffix}`
+  }
+  // 即時路線已寫明上車站 → 下車站（例如「地鐵 2 號線 西面 → 南浦下車（3 號出口）」），
+  // 只補出發站點與總時間，不再套一層從／到造成重複
+  if (/→/.test(label) && /下車/.test(label)) {
+    return `從「${from}」出發：${label.replace(/\s*轉\s*/g, '，轉乘')}${suffix}`
+  }
+
+  // 轉乘鏈逐段拆：每段再拆「A / B」替代方案；步行是替代走法，不是下車後步行
+  let walkAlternative = ''
+  const parts = label.split(/\s*→\s*/).map((part) => {
+    const alternatives = part.split(/\s*[/／]\s*/).filter(Boolean)
+    const rides: string[] = []
+    for (const alt of alternatives) {
+      if (/^步行/.test(alt)) walkAlternative = alt
+      else rides.push(alt)
+    }
+    return rides.join(' 或 ')
+  }).filter(Boolean)
+
+  if (parts.length === 0) {
+    // 整段只有步行（例如「步行過橋」）
+    return `從「${from}」${walkAlternative || '步行'}到「${to}」${suffix}`
+  }
+
+  const ridePhrase = parts
+    .map((part, i) => {
+      if (/^步行/.test(part)) return i === 0 ? part : `再${part}`
+      return i === 0 ? `搭${part}` : `轉乘${part}`
+    })
+    .join('，')
+  // 路線名已寫到站名（至 X／直達 X／步行至 X）時，下車後再前往目的地站點；
+  // 沒寫到站名就直接講到目的地，不讓人猜從哪坐到哪
+  const lastPart = parts[parts.length - 1]
+  const endsAtStation = /(?:至|直達|到)[^，。]*$/.test(lastPart) || /^步行/.test(lastPart)
+  const arrival = endsAtStation ? `，再前往「${to}」` : `到「${to}」`
+  const walkText = walkAlternative
+    ? `，也可以${walkAlternative === '步行' ? '直接步行' : walkAlternative}`
+    : ''
+  return `從「${from}」${ridePhrase}${arrival}${walkText}${suffix}`
+}
+
 // 判斷該地點是否為機場／主要出入境交通樞紐
 export function isAirportPlace(place?: Place): boolean {
   if (!place) return false

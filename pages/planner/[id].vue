@@ -49,6 +49,7 @@ import {
   buildNaverMapDirectionsUrl,
   computeDayTimeline,
   decodePlannerSharePayload,
+  describeSegmentPlain,
   encodePlannerSharePayload,
   estimateTravelMinutes,
   formatDurationZh,
@@ -3164,6 +3165,17 @@ function getSegmentBetween(index: number) {
     liveSteps: live?.steps || ([] as LiveTransitStep[]),
     liveProvider: live?.provider as LiveTransitResult["provider"] | undefined,
     gapMinutes,
+    // 白話句：從哪站搭什麼到哪站（分鐘／公里主線已顯示，不重複）；
+    // 即時路線已寫明上車站→下車站時不另外加一行，避免重複
+    plainText:
+      live && /下車/.test(modeLabel)
+        ? ""
+        : describeSegmentPlain({
+            fromName: from.name,
+            toName: to.name,
+            modeLabel: modeShort,
+            includeTotals: false,
+          }),
     bufferLabel: segOv?.bufferLabel,
     hasOverride: Boolean(segOv && Object.keys(segOv).length > 0),
   };
@@ -5748,6 +5760,14 @@ function handleSelectHandDrawnStop(index: number) {
                     Naver Map 導航 <ExternalIcon />
                   </a>
                 </div>
+
+                <!-- 白話說明：從哪站搭什麼到哪站，步行是替代方案還是下車後要走講清楚 -->
+                <p
+                  v-if="getSegmentBetween(idx)?.plainText"
+                  class="pb-1 text-[12px] leading-relaxed text-[#7B91A1]"
+                >
+                  {{ getSegmentBetween(idx)?.plainText }}
+                </p>
 
                 <!-- 即時路況（只有行程當天）：主線下方一小行琥珀色文字＋小文字按鈕，不做大色塊 -->
                 <div
