@@ -181,7 +181,16 @@ const sheetSegmentIdx = ref<number | null>(null);
 function openStopSheet(idx: number) { if (!isReadonly.value) { sheetSegmentIdx.value = null; sheetStopIdx.value = idx; } }
 function openSegmentSheet(idx: number) { if (!isReadonly.value) { sheetStopIdx.value = null; sheetSegmentIdx.value = idx; } }
 function closeEditSheet() { sheetStopIdx.value = null; sheetSegmentIdx.value = null; }
+// 加景點搜尋抽屜：站間「＋加一站」與天末大按鈕共用，記住要插入的位置
+const addSheetInsertIdx = ref<number | null>(null);
+function openAddSheet(insertIdx: number) { if (!isReadonly.value) { inlineInsertKind.value = "spot"; addSheetInsertIdx.value = insertIdx; } }
+function closeAddSheet() { addSheetInsertIdx.value = null; }
 watch(activeDayIndex, closeEditSheet);
+// 抽屜開啟鎖背景捲動（iOS touchmove 一併擋），關閉還原位置
+watch(() => sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null, (open) => {
+  if (open) lockBodyScroll(); else unlockBodyScroll();
+});
+onBeforeUnmount(() => { if (sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null) unlockBodyScroll(); });
 
 const PLANNER_STEPS = [
   { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
@@ -4744,7 +4753,7 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 3：排每日景點與餐廳（主畫面 100% 專注時間軸與地圖） ==================== -->
-    <div v-if="plannerStep === 3" class="space-y-5 pb-20 sm:pb-16">
+    <div v-if="plannerStep === 3" class="space-y-4 pb-16 sm:pb-10">
       <!-- 天數頁籤與當日開跑時間條（手機支援單行橫向滑動，不折成多排） -->
       <div ref="step3TopRef" class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 scroll-mt-32">
         <div class="flex flex-1 min-w-0 items-center gap-2">
@@ -5112,7 +5121,7 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
 
         <!-- 可拖曳景點卡片清單 -->
-        <div v-else class="space-y-2">
+        <div v-else class="space-y-1.5">
           <!-- 延誤順延總覽提示條（旅途模式下有延誤時出現，一鍵恢復原訂並保留鎖定設定） -->
           <div
             v-if="workbenchMode === 'ontrip' && hasAnyDayDelay"
@@ -5136,7 +5145,7 @@ function handleSelectHandDrawnStop(index: number) {
           <div
             v-for="(place, idx) in currentDayPlaces"
             :key="`${place.id}-${idx}`"
-            class="space-y-2 relative"
+            class="space-y-1 relative"
           >
             <!-- 拖曳上方落點指示線 -->
             <div
@@ -5148,10 +5157,20 @@ function handleSelectHandDrawnStop(index: number) {
               <span class="h-0.5 flex-1 bg-[#4A6B5D]" />
             </div>
 
+            <button
+              v-if="idx > 0 && !isReadonly && workbenchMode === 'planning'"
+              type="button"
+              class="mx-auto flex items-center gap-1 rounded-full border border-dashed border-[#B9CBD7] bg-white/70 px-3 py-1 text-[11px] font-medium text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
+              :aria-label="`在第 ${idx} 站和第 ${idx + 1} 站之間加一站`"
+              @click="openAddSheet(idx)"
+            >
+              ＋ 加一站
+            </button>
+
             <div
               :id="`planner-stop-${idx}`"
               :draggable="!isReadonly && expandedStopIdx !== idx && relocatePanelIdx !== idx"
-              class="paper-panel px-3 py-2.5 sm:px-4 transition-all duration-150 scroll-mt-28"
+              class="paper-panel relative px-3 py-2 sm:px-4 transition-all duration-150 scroll-mt-28"
               :class="[
                 !isReadonly && expandedStopIdx !== idx && relocatePanelIdx !== idx
                   ? 'cursor-grab active:cursor-grabbing hover:border-[#1E3240]'
@@ -5171,7 +5190,7 @@ function handleSelectHandDrawnStop(index: number) {
               @drop.prevent="onDrop(idx)"
               @dragend="onDragEnd"
             >
-              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3" :class="expandedStopIdx !== idx ? 'pr-16' : ''">
                 <div class="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
                   <!-- 六點拖曳把手 SVG（僅桌機行前規劃模式顯示，手機由 ↑↓ 快捷排序更順手） -->
                   <div
@@ -5290,7 +5309,7 @@ function handleSelectHandDrawnStop(index: number) {
                     <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
                     <p
                       v-if="delayedStops[idx]"
-                      class="mt-1 font-mono-num text-[11px] text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+                      class="mt-0.5 font-mono-num text-[11px] text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
                     >
                       <span>{{ getStopStayLabel(idx) }}</span>
                       <span
@@ -5670,7 +5689,7 @@ function handleSelectHandDrawnStop(index: number) {
                 </div>
 
                 <!-- 右側操作鈕（五顆都留但變小變淡：36px、淡邊框、淡字色，hover 才恢復對比；手機改為卡片底部右對齊，不擠壓站名） -->
-                <div class="shrink-0 flex flex-wrap items-center justify-end gap-1.5 pt-2 sm:pt-0 border-t border-[#F0F4F7] sm:border-t-0 w-full sm:w-auto">
+                <div class="shrink-0 flex flex-wrap items-center justify-end gap-1.5" :class="expandedStopIdx === idx ? 'pt-2 sm:pt-0 border-t border-[#F0F4F7] sm:border-t-0 w-full sm:w-auto' : 'absolute right-2.5 top-1/2 -translate-y-1/2'">
                   <button
                     v-if="expandedStopIdx === idx && !isReadonly && delayedStops[idx]"
                     type="button"
@@ -6150,6 +6169,15 @@ function handleSelectHandDrawnStop(index: number) {
             </div>
           </div>
 
+          <button
+            v-if="!isReadonly && workbenchMode === 'planning'"
+            type="button"
+            class="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#E3ECE6]/50 px-4 py-3.5 text-sm font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]"
+            @click="openAddSheet(currentDayPlaces.length)"
+          >
+            ＋ 加景點到這天最後
+          </button>
+
           <!-- 回程機場等待只在這裡講一次：幾點到、幾點飛、中間等多久；等太久就建議晚出發 -->
           <div
             v-if="lastAirportWait"
@@ -6522,7 +6550,7 @@ function handleSelectHandDrawnStop(index: number) {
               <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="closeEditSheet">×</button>
             </div>
 
-            <div v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]" class="flex-1 space-y-5 overflow-y-auto px-5 pb-6">
+            <div v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]" data-scroll-lock-allow class="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-6">
               <p v-if="delayedStops[sheetStopIdx]" class="font-mono-num text-sm text-[#5D7485]">{{ minutesToHhmm(delayedStops[sheetStopIdx].actualStartMin) }} – {{ minutesToHhmm(delayedStops[sheetStopIdx].actualEndMin) }}・{{ getStopStayLabel(sheetStopIdx) }}</p>
               <div class="grid grid-cols-2 gap-3">
                 <label class="block">
@@ -6565,7 +6593,7 @@ function handleSelectHandDrawnStop(index: number) {
               </div>
             </div>
 
-            <div v-else-if="sheetSegmentIdx !== null" class="flex-1 space-y-5 overflow-y-auto px-5 pb-6">
+            <div v-else-if="sheetSegmentIdx !== null" data-scroll-lock-allow class="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-6">
               <p class="text-sm text-[#5D7485]">{{ getSegmentBetween(sheetSegmentIdx)?.plainText || `約 ${getSegmentBetween(sheetSegmentIdx)?.minutes} 分鐘・${getSegmentBetween(sheetSegmentIdx)?.distanceKm.toFixed(1)} 公里` }}</p>
               <div>
                 <p class="mb-2 text-sm font-bold text-[#1E3240]">交通方式</p>
@@ -6587,6 +6615,33 @@ function handleSelectHandDrawnStop(index: number) {
                 <button type="button" class="rounded-full border border-[#D7E1E8] px-3.5 py-2 text-sm text-[#5D7485]" @click="editingSegmentIdx = sheetSegmentIdx; closeEditSheet()">更多編輯（套票／插入／導航）</button>
                 <button v-if="getSegmentBetween(sheetSegmentIdx)?.hasOverride" type="button" class="rounded-full border border-[#E8CFC4] px-3.5 py-2 text-sm text-[#B84A27]" @click="updateSegmentOverride(sheetSegmentIdx, { mode: undefined, minutes: undefined, bufferMinutes: undefined, bufferLabel: undefined })">恢復自動</button>
               </div>
+            </div>
+          </div>
+        </div>
+        <div v-if="addSheetInsertIdx !== null" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeAddSheet">
+          <div role="dialog" aria-modal="true" aria-label="加景點" class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
+            <div class="flex items-center justify-between px-5 py-4">
+              <h3 class="text-base font-bold text-[#1E3240]">加景點{{ addSheetInsertIdx >= currentDayPlaces.length ? '到這天最後' : `到第 ${addSheetInsertIdx} 站之後` }}</h3>
+              <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] text-[#5D7485]" @click="closeAddSheet">×</button>
+            </div>
+            <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-6">
+              <div class="flex flex-wrap gap-2">
+                <button v-for="opt in [{key:'spot',label:'景點'},{key:'breakfast',label:'早餐'},{key:'lunch',label:'午餐'},{key:'dinner',label:'晚餐'},{key:'hotel',label:'住宿'}] as const" :key="opt.key" type="button"
+                  class="rounded-full border px-3.5 py-2 text-sm transition-colors"
+                  :class="inlineInsertKind === opt.key ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
+                  @click="inlineInsertKind = opt.key">{{ opt.label }}</button>
+              </div>
+              <PlaceAutocomplete
+                :city-id="state.cityId"
+                :city-label="currentCityLabel"
+                :near-lat="currentDayPlaces[Math.max(0, Math.min(addSheetInsertIdx, currentDayPlaces.length) - 1)]?.lat"
+                :near-lng="currentDayPlaces[Math.max(0, Math.min(addSheetInsertIdx, currentDayPlaces.length) - 1)]?.lng"
+                :near-label="currentDayPlaces[Math.max(0, Math.min(addSheetInsertIdx, currentDayPlaces.length) - 1)]?.name"
+                :exclude-ids="currentDay?.placeIds || []"
+                :placeholder="`搜尋${currentCityLabel}景點、餐廳或地標…`"
+                @select="(place, isCustom) => { const i = addSheetInsertIdx ?? currentDayPlaces.length; closeAddSheet(); insertPlaceAt(i, place, isCustom); }"
+              />
+              <button v-if="inlineInsertKind !== 'spot' && inlineInsertKind !== 'hotel'" type="button" class="text-xs text-[#7B91A1] underline underline-offset-4" @click="const i = addSheetInsertIdx ?? currentDayPlaces.length; const k = inlineInsertKind; closeAddSheet(); insertMealAt(i, k)">還沒決定餐廳？先放空位</button>
             </div>
           </div>
         </div>

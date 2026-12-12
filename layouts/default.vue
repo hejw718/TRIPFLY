@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
     </main>
 
     <!-- 北歐霧藍清爽頁尾 -->
-    <footer class="mt-24 border-t border-[#D7E1E8] bg-white">
+    <footer class="mt-10 border-t border-[#D7E1E8] bg-white">
       <div class="max-w-5xl mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-12 gap-8 text-sm" :class="isPlannerRoute ? 'py-8' : 'py-14'">
         <div class="md:col-span-5 space-y-3">
           <div class="flex items-baseline gap-2">

@@ -127,12 +127,12 @@ watch(
       resetAutoForm()
       previouslyFocused = document.activeElement as HTMLElement | null
       document.addEventListener('keydown', onKeydown)
-      document.body.style.overflow = 'hidden'
+      lockBodyScroll()
       await nextTick()
       closeButtonRef.value?.focus()
     } else {
       document.removeEventListener('keydown', onKeydown)
-      document.body.style.overflow = ''
+      unlockBodyScroll()
       previouslyFocused?.focus?.()
       previouslyFocused = null
     }
@@ -142,7 +142,7 @@ watch(
 onBeforeUnmount(() => {
   if (!import.meta.client) return
   document.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
+  if (props.open) unlockBodyScroll()
 })
 
 function selectCity(cityId: CityId) {
@@ -321,7 +321,7 @@ async function generateAutoTrip() {
 
         <!-- 第二步：依喜好自動排的條件 -->
         <template v-else>
-          <div class="flex-1 space-y-5 overflow-y-auto px-5 pb-5">
+          <div data-scroll-lock-allow class="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5">
             <p class="rounded-lg bg-[#E3ECE6]/75 px-3 py-2 text-xs leading-relaxed text-[#385347]">
               先往下滑選旅遊風格和想玩的類型，選好再按最下方產生，排出來會更合喜好。
             </p>
