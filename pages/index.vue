@@ -830,7 +830,7 @@ const showAdvancedOptions = ref(false)
               </span>
             </div>
 
-            <h3 class="text-xl sm:text-2xl text-[#1E3240] group-hover:text-[#4A6B5D] leading-[1.4] transition-colors">
+            <h3 class="itinerary-card-title line-clamp-2">
               {{ filteredItineraries[0].title }}
             </h3>
 

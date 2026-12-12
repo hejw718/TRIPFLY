@@ -64,7 +64,7 @@ const routePreview = computed(() => {
           </span>
         </div>
 
-        <h3 class="text-[15.5px] text-[#1E3240] group-hover:text-[#4A6B5D] leading-[1.5] transition-colors line-clamp-2">
+        <h3 class="itinerary-card-title line-clamp-2">
           {{ trip.title }}
         </h3>
 

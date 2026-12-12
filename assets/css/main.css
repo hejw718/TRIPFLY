@@ -111,6 +111,18 @@
 .btn-h-lg { height: 52px; min-height: 52px; font-size: 16px; }
 .btn-h-rect { border-radius: 12px; } /* 軌道內頁籤/整寬條狀按鈕的方形變體 */
 
+/* 行程卡標題全站一種（2026-12-12）：首頁主打卡、一般卡、/itinerary
+ * 列表共用，不再各寫字級，社群分享與精選攻略看起來一致。 */
+.itinerary-card-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: normal;
+  color: #1E3240;
+  transition: color .2s ease;
+}
+.group:hover .itinerary-card-title { color: #4A6B5D; }
+
 /* icon-only 按鈕一律正圓（2026-12-11：圓形就該是圓的）。
  * 寬高鎖死相等 + aspect-ratio + flex:none，flex 容器再怎麼擠
  * 也不能把它拉成橢圓。注意不要再疊 w-6/h-6/sm:w-6 這類
