@@ -338,32 +338,6 @@ export function describeSegmentPlain(input: SegmentPlainInput): string {
   return `從「${from}」${ridePhrase}${arrival}${walkText}${suffix}`
 }
 
-// 站間交通短句（公開行程頁用）：上一站、下一站就在時間軸上下，不重複站名，
-// 只留方式＋分鐘＋空檔，例如「步行 4 分鐘 · 空檔 13 分鐘」。
-// 路線標籤本身已寫明線路／上下車站時原樣保留（那是方式的一部分）。
-export function describeSegmentShort(input: {
-  modeLabel: string
-  minutes?: number
-  gapMinutes?: number
-  isVerified?: boolean
-}): string {
-  const label = (input.modeLabel || '')
-    .replace(/（(?:估算|即時路況|最多[^）]*)[^）]*）/g, '')
-    .replace(/\s*[/／]\s*/g, '／')
-    .trim()
-  const mode = label === '步行可達' ? '步行' : label
-  const parts: string[] = []
-  if (mode) parts.push(mode)
-  if (typeof input.minutes === 'number' && input.minutes > 0) {
-    parts.push(`${input.isVerified ? '' : '約'}${formatDurationZh(input.minutes)}`)
-  }
-  let text = parts.join(' ')
-  if (typeof input.gapMinutes === 'number' && input.gapMinutes > 0) {
-    text += `${text ? ' · ' : ''}空檔 ${formatDurationZh(input.gapMinutes)}`
-  }
-  return text
-}
-
 // 判斷該地點是否為機場／主要出入境交通樞紐
 export function isAirportPlace(place?: Place): boolean {
   if (!place) return false
