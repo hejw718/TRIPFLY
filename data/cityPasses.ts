@@ -320,12 +320,12 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
         excludedRouteKeys: ['HAKATA_KOKURA_SHINKANSEN'],
         mutualExclusionGroup: 'KYUSHU_INTERCITY',
         category: 'PRIMARY_PASS',
-        name: 'JR 九州鐵路周遊券（北九州／全九州版）',
+        name: 'JR 九州鐵路周遊券（北九州 3 日版）',
         provider: 'KKday',
         tag: '九州跨城必買',
         useDays: '跨城移動日',
         priceText: 'NT$ 3,100 起',
-        reason: '涵蓋福岡、熊本、長崎、佐世保、小倉等 JR 特急與新幹線（指定範圍），跨兩座城市以上通常回本，版本與範圍以官方為準。',
+        reason: '北九州版連續 3 天，涵蓋福岡、熊本、長崎、佐世保、小倉等 JR 特急與新幹線（指定範圍，博多↔小倉山陽新幹線不含），跨兩座城市以上通常回本。',
         url: 'https://www.kkday.com/'
       },
       {
