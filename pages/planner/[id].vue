@@ -144,7 +144,50 @@ const draggingIndex = ref<number | null>(null);
 const highlightedStopIndex = ref<number | null>(null);
 
 // 4 步驟引導頁籤狀態（1: 基本與班機, 2: 住宿與租車, 3: 排景點與餐廳, 4: 總覽與帶走）
-const plannerStep = ref<1 | 2 | 3 | 4>(1);
+// 步驟同步進網址 ?step=：重新整理、分享連結、瀏覽器上一頁／下一頁都回到同一步
+type PlannerStep = 1 | 2 | 3 | 4;
+// 本元件對應的行程 id（切換行程會 remount）：watcher／popstate 還原前先確認還在這份行程，
+// 避免離開規劃器或切到別份行程時，舊元件把 step 寫進新頁面的網址
+const initialPlannerId = plannerId.value;
+function parsePlannerStepQuery(value: unknown): PlannerStep | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const n = Number(raw);
+  return n === 1 || n === 2 || n === 3 || n === 4 ? (n as PlannerStep) : null;
+}
+const plannerStep = ref<PlannerStep>(parsePlannerStepQuery(route.query.step) ?? 1);
+
+// 用 history API 同步而非 router.push：建雲端行程後網址列 id 已用 replaceState 換成雲端 id，
+// router 的 route 還停在舊 id，走 router 會把網址打回舊 id；history 寫法保留目前路徑與其他參數。
+// 共編金鑰（?key=／#key=）一律不留在同步後的網址；data 帶入參數在已存檔後也可移除，
+// 重新整理改讀本機／雲端最新版，不會被舊 data 蓋掉編輯。
+function syncPlannerStepQuery(
+  step: PlannerStep,
+  mode: "push" | "replace",
+  options?: { stripData?: boolean },
+) {
+  if (!import.meta.client) return;
+  const url = new URL(window.location.href);
+  url.searchParams.set("step", String(step));
+  url.searchParams.delete("key");
+  if (options?.stripData) url.searchParams.delete("data");
+  url.hash = "";
+  const target = `${url.pathname}${url.search}`;
+  const current = `${window.location.pathname}${window.location.search}`;
+  if (target === current && !window.location.hash) return;
+  if (mode === "push") window.history.pushState(window.history.state, "", target);
+  else window.history.replaceState(window.history.state, "", target);
+}
+
+// 載入完成決定初始步驟：網址有 ?step= 以網址為準（重新整理／分享連結），
+// 沒有才用預設（有站點進時間軸、空白從 STEP1），並把步驟補進網址（replace，不多一筆歷史）
+function setInitialPlannerStep(fallback: PlannerStep, options?: { stripData?: boolean }) {
+  const step = parsePlannerStepQuery(route.query.step) ?? fallback;
+  plannerStep.value = step;
+  syncPlannerStepQuery(step, "replace", options);
+  if (step === 4 && !isReadonly.value && !cloudTripId.value) {
+    void ensureCloudTrip(false);
+  }
+}
 const travelStyleLabels = computed(() =>
   TRAVEL_STYLES.filter((st) => state.value.travelStyles?.includes(st.id)).map((st) => st.label),
 );
@@ -259,10 +302,16 @@ function setMobileStep3Tab(tab: "timeline" | "map" | "places") {
 }
 
 const plannerStepsRef = ref<HTMLElement | null>(null);
-function goToPlannerStep(step: 1 | 2 | 3 | 4) {
+function goToPlannerStep(step: PlannerStep, options?: { sync?: "push" | "none" }) {
+  const changed = plannerStep.value !== step;
   plannerStep.value = step;
   if (step === 4 && !isReadonly.value && !cloudTripId.value) {
     void ensureCloudTrip(false);
+  }
+  // 切步驟 push 一筆歷史，上一頁回上一步；點目前步驟只補齊網址不重複 push。
+  // 上一頁／下一頁還原時 sync:'none'，不要再寫歷史蓋掉瀏覽器紀錄。
+  if (options?.sync !== "none") {
+    syncPlannerStepQuery(step, changed ? "push" : "replace");
   }
   if (!import.meta.client) return;
   // 等新步驟內容渲染完再捲：同步 scrollTo 會被內容高度變化／捲動錨定打斷，
@@ -281,6 +330,40 @@ function goToPlannerStep(step: 1 | 2 | 3 | 4) {
     });
   });
 }
+
+// 上一頁／下一頁還原步驟：history pushState 的紀錄 router 不一定會觸發 route 變化，
+// 自己聽 popstate 讀網址 step；router 驅動的同頁導航（query 變化）則靠 watch 補上。
+// 兩邊都只在步驟真的不同時動作，不會重複捲動。
+function restorePlannerStepFromUrl(rawStep: unknown) {
+  const step =
+    parsePlannerStepQuery(rawStep) ?? (totalStopsCount.value > 0 ? 3 : 1);
+  if (step !== plannerStep.value) goToPlannerStep(step, { sync: "none" });
+  // 網址缺 step 或寫了無效值時補正，讓重新整理也停在同一步
+  syncPlannerStepQuery(step, "replace");
+}
+function handlePlannerStepPopState() {
+  const path = window.location.pathname;
+  const onThisTrip =
+    path === `/planner/${initialPlannerId}` ||
+    (cloudTripId.value !== "" && path === `/planner/${cloudTripId.value}`);
+  if (!onThisTrip) return;
+  restorePlannerStepFromUrl(
+    new URLSearchParams(window.location.search).get("step"),
+  );
+}
+onMounted(() => {
+  window.addEventListener("popstate", handlePlannerStepPopState);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("popstate", handlePlannerStepPopState);
+});
+watch(
+  () => route.query.step,
+  (value) => {
+    if (route.path !== `/planner/${initialPlannerId}`) return;
+    restorePlannerStepFromUrl(value);
+  },
+);
 
 // 破壞性刪除一律先跳確認對話框（白話寫明刪的是什麼），確認後才真的刪
 interface PendingConfirm {
@@ -406,7 +489,7 @@ watch(
     if (!import.meta.client) return;
     document.documentElement.style.setProperty(
       "--planner-bottom-bar-h",
-      step === 3 ? "72px" : "0px",
+      "72px",
     );
   },
   { immediate: true },
@@ -421,12 +504,12 @@ onBeforeUnmount(() => {
 const showPublishPanel = ref(false);
 async function togglePublishPanel() {
   showPublishPanel.value = !showPublishPanel.value;
+  if (!showPublishPanel.value) return;
   await nextTick();
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const target = showPublishPanel.value
-    ? document.getElementById("publish-panel")
-    : document.getElementById("publish-toggle");
-  target?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  document
+    .getElementById("publish-panel")
+    ?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
 }
 const showExportModal = ref(false);
 const publishAuthor = ref("");
@@ -915,7 +998,14 @@ async function ensureCloudTrip(explicit = true): Promise<boolean> {
       try {
         localStorage.setItem(`tripfly_edit_key_${res.id}`, res.editKey);
         localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(state.value));
-        window.history.replaceState(null, "", `/planner/${res.id}`);
+        // 網址換成雲端 id 時保留目前步驟，重新整理還停在同一步；data／key 已由雲端接手，一併清掉
+        const url = new URL(window.location.href);
+        url.pathname = `/planner/${res.id}`;
+        url.searchParams.set("step", String(plannerStep.value));
+        url.searchParams.delete("data");
+        url.searchParams.delete("key");
+        url.hash = "";
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
       } catch {
         // 忽略瀏覽器儲存限制
       }
@@ -996,7 +1086,11 @@ onMounted(async () => {
 
   if (incomingKey && import.meta.client && plannerId.value !== "new") {
     try {
-      window.history.replaceState(null, "", `/planner/${plannerId.value}`);
+      // 只清金鑰，保留 step 等其他參數，重新整理還停在同一步
+      const url = new URL(window.location.href);
+      url.searchParams.delete("key");
+      url.hash = "";
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
     } catch {
       // 忽略
     }
@@ -1051,8 +1145,8 @@ onMounted(async () => {
             }
           });
         }
-        plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
         initDraftSaveGate();
+        setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1);
         isInitialLoading.value = false;
         return;
       }
@@ -1068,11 +1162,14 @@ onMounted(async () => {
       skipNextCloudSync = true;
       deduplicateSharedPlaceIds(decoded);
       state.value = decoded;
-      // 首頁／建立彈窗帶入：從 STEP1 開始走，不跳步；既有行程直接進時間軸
-      plannerStep.value =
-        route.query.step === "1" ? 1 : totalStopsCount.value > 0 ? 3 : 1;
       initDraftSaveGate();
       persistLocalNow();
+      // 首頁／建立彈窗帶入 step=1 從 STEP1 開始走，不跳步；既有行程直接進時間軸。
+      // 已存進本機後把 data 參數拿掉，重新整理讀最新版不被舊 data 蓋掉；
+      // 唯讀分享或空白草稿還沒存檔時保留 data，重新整理才不會遺失內容。
+      setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1, {
+        stripData: draftSaveActivated.value && !isReadonly.value,
+      });
       isInitialLoading.value = false;
       return;
     }
@@ -1091,8 +1188,8 @@ onMounted(async () => {
   } catch {
     // 忽略本機儲存讀取失敗
   }
-  plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
   initDraftSaveGate();
+  setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1);
   isInitialLoading.value = false;
   if (route.query.publish === "1" && !isReadonly.value) {
     showPublishPanel.value = true;
@@ -4362,7 +4459,7 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 1：基本設定與去回程航班 ==================== -->
-    <section v-if="plannerStep === 1" class="space-y-5">
+    <section v-if="plannerStep === 1" class="space-y-5 pb-24">
       <div class="paper-panel p-5 sm:p-6 space-y-5">
         <div>
           <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 01</p>
@@ -4654,20 +4751,10 @@ function handleSelectHandDrawnStop(index: number) {
         />
       </div>
 
-      <!-- Step 1 底部步驟導覽 -->
-      <div class="flex items-center justify-end gap-3">
-        <button
-          type="button"
-          class="btn btn-brand btn-pill font-medium btn-h-md flex-1 sm:flex-none min-w-0 px-3 whitespace-nowrap"
-          @click="goToPlannerStep(2)"
-        >
-          下一步：喜好・班機・住宿 →
-        </button>
-      </div>
     </section>
 
     <!-- ==================== STEP 2：住宿與租車（選填，支援多間飯店） ==================== -->
-    <section v-if="plannerStep === 2" class="space-y-5">
+    <section v-if="plannerStep === 2" class="space-y-5 pb-24">
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>
           <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 02</p>
@@ -5023,29 +5110,10 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </div>
 
-      <!-- Step 2 底部步驟導覽 -->
-      <div class="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-2 sm:px-5 font-medium transition-colors btn-h-md flex-1 sm:flex-none min-w-0 whitespace-nowrap"
-          @click="goToPlannerStep(1)"
-        >
-          <span class="sm:hidden">← 上一步</span>
-          <span class="hidden sm:inline">← 上一步：目的地與日期</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-brand btn-pill font-medium btn-h-md flex-1 sm:flex-none min-w-0 px-2 sm:px-5 whitespace-nowrap"
-          @click="goToPlannerStep(3)"
-        >
-          <span class="sm:hidden">下一步 →</span>
-          <span class="hidden sm:inline">下一步：時間軸 →</span>
-        </button>
-      </div>
     </section>
 
     <!-- ==================== STEP 3：排每日景點與餐廳（主畫面 100% 專注時間軸與地圖） ==================== -->
-    <div v-if="plannerStep === 3" class="space-y-4 pb-16 sm:pb-10">
+    <div v-if="plannerStep === 3" class="space-y-4 pb-24">
       <!-- 天數頁籤與當日開跑時間條（手機支援單行橫向滑動，不折成多排） -->
       <div ref="step3TopRef" class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 scroll-mt-32">
         <div class="flex flex-1 min-w-0 items-center gap-2">
@@ -6004,55 +6072,6 @@ function handleSelectHandDrawnStop(index: number) {
     </div>
 
 
-      <!-- STEP03 底部固定列：DAY 切換＋下一步，滑到哪都看得到，不用捲回最上面換天 -->
-      <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#D7E1E8] bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
-        <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
-          <div class="relative flex-1 min-w-0">
-          <nav
-            ref="bottomDayTabsRef"
-            aria-label="切換天數"
-            class="flex w-full min-w-0 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pr-10 [-webkit-overflow-scrolling:touch]"
-          >
-            <button
-              v-for="(day, idx) in state.days"
-              :key="`bottom-day-tab-${day.dayNumber}`"
-              :data-day-tab-idx="idx"
-              type="button"
-              class="shrink-0 whitespace-nowrap font-mono-num px-3 border transition-colors btn-h-md"
-              :class="
-                activeDayIndex === idx
-                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
-              "
-              :aria-current="activeDayIndex === idx ? 'true' : undefined"
-              @click="switchDay(idx)"
-            >
-              D{{ day.dayNumber }}
-              <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
-                {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
-              </span>
-            </button>
-            <button
-              v-if="!isReadonly"
-              type="button"
-              class="shrink-0 whitespace-nowrap px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors btn-h-md"
-              @click="addDay"
-            >
-              + 一天
-            </button>
-          </nav>
-          <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"></div>
-          </div>
-          <button
-            type="button"
-            class="shrink-0 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-5 sm:px-6 font-medium transition-colors btn-h-md whitespace-nowrap"
-            title="下一步：手冊與帶走"
-            @click="goToPlannerStep(4)"
-          >
-            下一步 →
-          </button>
-        </div>
-      </div>
     </div>
 
       <!-- 編輯底部抽屜：點概覽站點／交通段開啟，風格同新增行程 sheet -->
@@ -6357,7 +6376,7 @@ function handleSelectHandDrawnStop(index: number) {
       </Teleport>
 
     <!-- ==================== STEP 4：總覽、手機出門手冊、Excel 與分享共編 ==================== -->
-    <section v-if="plannerStep === 4" class="space-y-5">
+    <section v-if="plannerStep === 4" class="space-y-5 pb-24">
       <!-- 旅程完成摘要卡 -->
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>
@@ -6486,28 +6505,82 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </div>
 
-      <!-- Step 4 底部導覽 -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <button
-          type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3 sm:px-5 font-medium transition-colors btn-h-md w-full sm:w-auto min-w-0 whitespace-nowrap"
-          @click="goToPlannerStep(3)"
-        >
-          ← 回到第 3 步修改景點
-        </button>
-        <button
-          v-if="!isReadonly"
-          id="publish-toggle"
-          type="button"
-          class="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] px-4 text-xs font-medium text-[#3C5464] btn-h-md scroll-mt-32"
-          :aria-expanded="showPublishPanel"
-          @click="togglePublishPanel"
-        >
-          公開分享這份行程
-          <ChevronIcon :open="showPublishPanel" />
-        </button>
-      </div>
     </section>
+
+      <!-- 四步共用底部固定列：下一步永遠在右下同位置同尺寸；左邊 STEP3 放天數切換、其他步放上一步 -->
+      <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#D7E1E8] bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
+        <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
+          <button
+            v-if="plannerStep > 1 && plannerStep !== 3"
+            type="button"
+            class="shrink-0 w-[132px] sm:w-[176px] rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium transition-colors btn-h-md whitespace-nowrap"
+            :title="plannerStep === 4 ? '回到第 3 步修改景點' : '上一步：目的地與日期'"
+            @click="goToPlannerStep((plannerStep - 1) as PlannerStep)"
+          >
+            {{ plannerStep === 4 ? '← 回時間軸' : '← 上一步' }}
+          </button>
+          <div v-if="plannerStep !== 3" class="flex-1 min-w-0"></div>
+          <div v-if="plannerStep === 3" class="relative flex-1 min-w-0">
+          <nav
+            ref="bottomDayTabsRef"
+            aria-label="切換天數"
+            class="flex w-full min-w-0 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pr-10 [-webkit-overflow-scrolling:touch]"
+          >
+            <button
+              v-for="(day, idx) in state.days"
+              :key="`bottom-day-tab-${day.dayNumber}`"
+              :data-day-tab-idx="idx"
+              type="button"
+              class="shrink-0 whitespace-nowrap font-mono-num px-3 border transition-colors btn-h-md"
+              :class="
+                activeDayIndex === idx
+                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
+                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+              "
+              :aria-current="activeDayIndex === idx ? 'true' : undefined"
+              @click="switchDay(idx)"
+            >
+              D{{ day.dayNumber }}
+              <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
+                {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
+              </span>
+            </button>
+            <button
+              v-if="!isReadonly"
+              type="button"
+              class="shrink-0 whitespace-nowrap px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors btn-h-md"
+              @click="addDay"
+            >
+              + 一天
+            </button>
+          </nav>
+          <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"></div>
+          </div>
+          <button
+            v-if="plannerStep < 4"
+            type="button"
+            class="shrink-0 w-[132px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors btn-h-md whitespace-nowrap"
+            :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：手冊與帶走'"
+            @click="goToPlannerStep((plannerStep + 1) as PlannerStep)"
+          >
+            下一步 →
+          </button>
+          <button
+            v-else-if="!isReadonly"
+            id="publish-toggle"
+            type="button"
+            class="shrink-0 w-[132px] sm:w-[176px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-sm font-medium text-[#3C5464] btn-h-md whitespace-nowrap scroll-mt-32"
+            :aria-expanded="showPublishPanel"
+            @click="togglePublishPanel"
+          >
+            公開分享
+            <ChevronIcon :open="showPublishPanel" />
+          </button>
+          <div v-else class="shrink-0 w-[132px] sm:w-[176px]"></div>
+        </div>
+      </div>
+      <!-- 固定列 spacer：頁尾不被底部列蓋住 -->
+      <div aria-hidden="true" class="h-[76px] print:hidden"></div>
 
     <!-- 操作完成即時回饋 Toast（含一鍵復原） -->
     <Teleport to="body">
