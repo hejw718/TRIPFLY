@@ -29,6 +29,11 @@ function pick(preset: string) {
 }
 
 const editing = ref(!props.source && !props.link);
+const storageOk = ref(true);
+onMounted(async () => {
+  const { personalStorageAvailable } = await import("~/utils/personalTickets");
+  storageOk.value = personalStorageAvailable();
+});
 
 function onCustomInput(value: string) {
   customText.value = value;
@@ -76,6 +81,7 @@ function onCustomInput(value: string) {
       class="input input-sm w-full text-[11px]"
       @input="emit('update-link', ($event.target as HTMLInputElement).value)"
     />
+    <p v-if="!storageOk" class="text-[11px] leading-relaxed text-[#9A3E20]">目前是無痕／私密瀏覽，連結關閉視窗後會消失，建議改用一般視窗貼上。</p>
     <button type="button" class="text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline" @click="editing = false">完成</button>
   </div>
 </template>

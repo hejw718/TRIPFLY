@@ -31,3 +31,16 @@ export function savePersonalTickets(
     // 私密瀏覽等情況存不進去就略過，不擋編輯
   }
 }
+
+/** 本機儲存是否可用（無痕模式常存不進去或關閉即清除） */
+export function personalStorageAvailable(): boolean {
+  if (!import.meta.client) return false
+  try {
+    const probe = 'smoothway:storage-probe'
+    window.localStorage.setItem(probe, '1')
+    window.localStorage.removeItem(probe)
+    return true
+  } catch {
+    return false
+  }
+}
