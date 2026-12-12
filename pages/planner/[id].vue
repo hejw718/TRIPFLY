@@ -5606,14 +5606,14 @@ function handleSelectHandDrawnStop(index: number) {
                  「調整」是行尾安靜小字，面板點了才在下方展開。預設高度約一行（44px 觸控）。 -->
             <div
               v-if="getSegmentBetween(idx)"
-              class="flex items-stretch"
+              class="flex min-w-0 max-w-full items-stretch overflow-x-clip"
             >
               <TimelineConnector :strong="!!getSegmentPass(idx)">
                 <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
               </TimelineConnector>
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 overflow-x-clip">
                 <!-- 主線：一行看完——方式 · 分鐘 · 空檔（有才寫）· 路程 · 車資（有才寫） -->
-                <div class="flex flex-wrap items-center gap-x-1.5">
+                <div class="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5">
                   <SegmentModePicker
                     v-if="!isReadonly"
                     :label="getSegmentBetween(idx)?.modeShort || ''"
