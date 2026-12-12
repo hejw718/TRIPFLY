@@ -615,7 +615,7 @@ function segmentConnectorLabel(
   mode = mode
     .replace(/（(?:估算|即時路況|最多[^）]*)[^）]*）/g, "")
     .replace(/\s*\/\s*/g, "／")
-    .replace(/計程車／自駕|自駕／計程車/g, "計程車")
+    .replace(/計程車／自駕|自駕／計程車/g, "計程車").replace("地鐵／大眾運輸", "大眾運輸")
     .trim();
   const duration =
     minutes > 0
@@ -1443,7 +1443,7 @@ const otherItineraries = computed(() =>
                       class="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-[#C5D8CC] bg-white px-2 py-0.5 text-[11px] font-medium leading-relaxed text-[#385347]"
                       :title="segmentConnectorLabel(day, item.stopIdx)?.title"
                     >
-                      <span aria-hidden="true" class="font-mono-num text-[10px] text-[#4A6B5D]">↓</span>{{ segmentConnectorLabel(day, item.stopIdx)?.label }}
+                      <span aria-hidden="true" class="font-mono-num text-[10px] text-[#4A6B5D]">↓</span>{{ segmentConnectorLabel(day, item.stopIdx)?.label }}<template v-if="segmentConnectorLabel(day, item.stopIdx)?.gapMinutes"> · 空檔 {{ formatDurationZh(segmentConnectorLabel(day, item.stopIdx)?.gapMinutes || 0) }}</template>
                     </span>
                     <button
                       v-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel && segmentConnectorLabel(day, item.stopIdx)?.passId"
@@ -1455,12 +1455,6 @@ const otherItineraries = computed(() =>
                       v-else-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel"
                       class="shrink-0 whitespace-nowrap rounded-full bg-[#EEF3F6] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[#7B91A1]"
                     >{{ segmentConnectorLabel(day, item.stopIdx)?.ticketLabel }}</span>
-                    <span
-                      v-if="segmentConnectorLabel(day, item.stopIdx)?.gapMinutes"
-                      class="whitespace-nowrap text-[11px] text-[#8FA4B3]"
-                    >
-                      空檔 {{ formatDurationZh(segmentConnectorLabel(day, item.stopIdx)?.gapMinutes || 0) }}
-                    </span>
                   </div>
                 </div>
               </div>
@@ -1726,13 +1720,12 @@ const otherItineraries = computed(() =>
           </div>
         </section>
 
-        <!-- 延伸閱讀 -->
-        <section class="space-y-4">
-          <h2
-            class="text-sm font-semibold text-[#5D7485]"
-          >
-            更多行程攻略
-          </h2>
+        <!-- 延伸閱讀：跟本文做出區隔，避免讀者以為還在同一篇 -->
+        <section class="mt-14 space-y-4 border-t-2 border-[#D7E1E8] pt-8">
+          <div>
+            <h2 class="font-editorial text-lg font-bold text-[#1E3240]">更多行程攻略</h2>
+            <p class="mt-1 text-xs text-[#7B91A1]">這篇看完了，下面是其他旅人的行程，可以直接複製修改。</p>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <NuxtLink
               v-for="other in otherItineraries"

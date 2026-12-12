@@ -63,7 +63,7 @@ const CITY_META: Record<CityId, { cityName: string; country: string }> = {
 const MODE_LABELS = {
   walk: '步行',
   car: '計程車／自駕',
-  transit: '地鐵／大眾運輸'
+  transit: '大眾運輸'
 } as const
 
 function cleanText(value: unknown, maxLength: number): string {
