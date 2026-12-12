@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
 import type { Place } from "~/types/travel";
 
 interface SegmentSummary {
@@ -49,7 +50,7 @@ const emit = defineEmits<{
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
-          可少走 {{ savedKm }} 公里（約省 {{ savedMinutes }} 分鐘）
+          可少走 {{ savedKm }} 公里（約省 {{ formatDurationZh(savedMinutes) }}）
         </p>
         <p class="text-xs text-[#5D7485] mt-0.5">
           <span class="hidden lg:inline">右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。</span>
@@ -95,7 +96,7 @@ const emit = defineEmits<{
         <div class="flex justify-between font-mono-num text-[11px]">
           <span class="text-[#7B91A1]">原本走法</span>
           <span class="text-[#B84A27] font-semibold">
-            {{ originalKm }} km · {{ travelMinutes }} 分鐘
+            {{ originalKm }} km · {{ formatDurationZh(travelMinutes) }}
           </span>
         </div>
         <div class="h-2 w-full bg-[#D7E1E8]">
@@ -109,7 +110,7 @@ const emit = defineEmits<{
             更順走法（省 {{ savedPercent }}% 路程）
           </span>
           <span class="text-[#4A6B5D] font-semibold">
-            {{ optimizedKm }} km · {{ Math.max(0, travelMinutes - savedMinutes) }} 分鐘
+            {{ optimizedKm }} km · {{ formatDurationZh(Math.max(0, travelMinutes - savedMinutes)) }}
           </span>
         </div>
         <div class="h-2 w-full bg-[#D7E1E8]">

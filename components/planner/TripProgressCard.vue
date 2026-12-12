@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import {
   evaluateJourneyProgressForDate,
@@ -151,7 +152,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
           {{ progress.nextStop.place.name }}
         </p>
         <p class="font-mono-num text-xs text-[#4A6B5D]">
-          預計 {{ minutesToHhmm(progress.nextStop.actualStartMin) }} 開始<template v-if="progress.minutesUntilLatestDepart !== null"> · 距離出發還有 {{ progress.minutesUntilLatestDepart }} 分鐘</template>
+          預計 {{ minutesToHhmm(progress.nextStop.actualStartMin) }} 開始<template v-if="progress.minutesUntilLatestDepart !== null"> · 距離出發還有 {{ formatDurationZh(progress.minutesUntilLatestDepart) }}</template>
         </p>
       </div>
       <a
@@ -196,7 +197,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         </template>
         <template v-else-if="progress.nextStop && progress.latestDepartMin !== null">
           <p class="text-[10.5px]" :class="isUrgent ? 'text-[#B85D3B]' : 'text-[#7B91A1]'">
-            最晚幾點要出發（移動約 {{ progress.currentStop?.travelToNextMinutes }} 分）
+            最晚幾點要出發（移動約 {{ formatDurationShortZh(progress.currentStop?.travelToNextMinutes || 0) }}）
           </p>
           <div class="mt-0.5 flex items-baseline gap-2 flex-wrap">
             <span
@@ -210,13 +211,13 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
               :class="isUrgent ? 'text-[#B85D3B] font-semibold' : 'text-[#4A6B5D]'"
             >
               <template v-if="(progress.minutesUntilLatestDepart ?? 0) > 0">
-                · 還剩 {{ progress.minutesUntilLatestDepart }} 分鐘
+                · 還剩 {{ formatDurationZh(progress.minutesUntilLatestDepart) }}
               </template>
               <template v-else-if="(progress.minutesUntilLatestDepart ?? 0) === 0">
                 · 就是現在出發！
               </template>
               <template v-else>
-                · 已超過 {{ Math.abs(progress.minutesUntilLatestDepart ?? 0) }} 分鐘
+                · 已超過 {{ formatDurationZh(Math.abs(progress.minutesUntilLatestDepart ?? 0)) }}
               </template>
             </span>
           </div>

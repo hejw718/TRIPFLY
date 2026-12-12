@@ -1242,6 +1242,13 @@ export function formatDurationZh(totalMinutes: number): string {
   return r === 0 ? `${h}小時` : `${h}小時${r}分`
 }
 
+// 緊湊版時長（時間軸連接線用）：45 →「45分」、122 →「2小時2分」，
+// 超過一小時一律換算成小時，不讓使用者自己心算。
+export function formatDurationShortZh(totalMinutes: number): string {
+  const m = Math.max(0, Math.round(totalMinutes))
+  return m < 60 ? `${m}分` : formatDurationZh(m)
+}
+
 // 約略時長（給「中間約 4 小時都在機場等」這種句子）：90 分鐘以上四捨五入到半小時，
 // 不要寫出「4 小時 2 分鐘」這種假精確、又讓人要自己換算的數字。
 export function formatApproxDurationZh(totalMinutes: number): string {

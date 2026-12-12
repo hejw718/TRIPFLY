@@ -72,6 +72,7 @@ import {
   encodePlannerSharePayload,
   estimateTravelMinutes,
   formatDurationZh,
+  formatDurationShortZh,
   evaluateDayEfficiency,
   evaluateDayFlightWindow,
   formatTripDayDate,
@@ -4185,6 +4186,14 @@ function isPassOwned(passId: string): boolean {
   return Boolean(state.value.ownedPassIds?.includes(passId));
 }
 
+// 已購票券的開啟連結：使用者存的憑證網址優先，沒有就用票券商品頁
+function ownedPassTicketUrl(pass: ItineraryPassItem): string {
+  return normalizeTicketUrl(state.value.ownedPassLinks?.[pass.id]) || getPlannerPassUrl(pass) || "";
+}
+
+// DAY XX 使用票券卡右上角「全部票券夾」折疊，預設收合
+const showAllOwnedTickets = ref(false);
+
 function togglePassOwned(passId: string) {
   if (isReadonly.value) return;
   const list = state.value.ownedPassIds || [];
@@ -4354,9 +4363,9 @@ function getSegmentAccounting(index: number) {
   const distanceText = seg.liveProvider ? `路程 ${seg.distanceKm.toFixed(1)} 公里（即時路況）` : `路程約 ${seg.distanceKm.toFixed(1)} 公里`;
   let suffix = "";
   if (overlapMinutes > 0) {
-    suffix = `，照這樣排會晚到 ${overlapMinutes} 分鐘`;
+    suffix = `，照這樣排會晚到 ${formatDurationZh(overlapMinutes)}`;
   } else if (gapMinutes > 0) {
-    suffix = `，中間空出 ${gapMinutes} 分鐘`;
+    suffix = `，中間空出 ${formatDurationZh(gapMinutes)}`;
   }
   return { gapMinutes, overlapMinutes, suffix, distanceText };
 }
@@ -5583,52 +5592,108 @@ function handleSelectHandDrawnStop(index: number) {
           <p v-if="flightWindowCheck.message" class="text-[#3C5464]">{{ flightWindowCheck.message }}</p>
         </div>
 
-        <!-- 本日已標記使用的交通套票條 -->
+        <!-- DAY XX 使用票券：當日標記票券與隨身票券夾合併成一張卡，
+             已購顯示已購票標籤並可整列點開，未購維持票價與外部連結；
+             整趟已購票券收在右上角折疊入口，預設收合 -->
         <div
-          v-if="currentDayPasses.length > 0"
+          v-if="currentDayPasses.length > 0 || ownedTicketsSummary.length > 0"
           class="bg-[#E3ECE6] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-4 py-3 space-y-2 text-xs"
         >
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">
-              DAY {{ String(currentDay?.dayNumber || 1).padStart(2, "0") }} 啟用套票
+              DAY {{ String(currentDay?.dayNumber || 1).padStart(2, "0") }} 使用票券
             </span>
-            <span class="text-[11px] text-[#5D7485]">
-              共標記 {{ currentDayPasses.length }} 張
-            </span>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <div
-              v-for="pass in currentDayPasses"
-              :key="`marked-pass-${pass.id}`"
-              class="inline-flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-1.5 text-[11px]"
+            <button
+              v-if="ownedTicketsSummary.length > 0"
+              type="button"
+              class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+              :aria-expanded="showAllOwnedTickets"
+              @click="showAllOwnedTickets = !showAllOwnedTickets"
             >
+              全部票券夾 ({{ state.ownedPassIds?.length || 0 }}) {{ showAllOwnedTickets ? "▴" : "▾" }}
+            </button>
+          </div>
+
+          <p v-if="currentDayPasses.length === 0" class="text-[11px] text-[#5D7485]">
+            今天還沒有標記使用票券。
+          </p>
+          <div v-else class="space-y-1.5">
+            <template v-for="pass in currentDayPasses" :key="`marked-pass-${pass.id}`">
+              <!-- 已購買：整列可點，直達票券頁，不顯示票價 -->
+              <component
+                :is="isPassOwned(pass.id) && ownedPassTicketUrl(pass) ? 'a' : 'div'"
+                :href="isPassOwned(pass.id) && ownedPassTicketUrl(pass) ? ownedPassTicketUrl(pass) : undefined"
+                :target="isPassOwned(pass.id) && ownedPassTicketUrl(pass) ? '_blank' : undefined"
+                rel="noopener noreferrer"
+                class="flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2 text-[11px]"
+                :class="isPassOwned(pass.id) && ownedPassTicketUrl(pass) ? 'transition-colors hover:border-[#4A6B5D]' : ''"
+              >
+                <span class="min-w-0 flex-1 font-semibold text-[#1E3240]">{{ pass.name }}</span>
+                <span
+                  v-if="isPassOwned(pass.id)"
+                  class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white"
+                >
+                  已購票
+                </span>
+                <template v-else>
+                  <span class="font-mono-num shrink-0 text-[#B84A27]">{{ pass.priceText }}</span>
+                  <a
+                    v-if="getPlannerPassUrl(pass)"
+                    :href="getPlannerPassUrl(pass)!"
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    class="shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+                    @click="
+                      trackEvent('click_affiliate', {
+                        offer_id: pass.id,
+                        provider: pass.provider,
+                        source_page: `planner_marked:${state.cityId}`,
+                      })
+                    "
+                  >
+                    查看票價 <ExternalIcon />
+                  </a>
+                </template>
+                <button
+                  v-if="!isReadonly"
+                  type="button"
+                  class="shrink-0 text-[#7B91A1] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
+                  aria-label="取消標記此套票"
+                  @click.prevent="togglePassOnCurrentDay(pass.id)"
+                >
+                  ×
+                </button>
+              </component>
+            </template>
+          </div>
+
+          <!-- 全部票券夾：整趟已購票券（含非當日使用），預設收合 -->
+          <div v-if="showAllOwnedTickets && ownedTicketsSummary.length > 0" class="space-y-1.5 border-t border-[#4A6B5D]/20 pt-2">
+            <div
+              v-for="item in ownedTicketsSummary"
+              :key="item.key"
+              class="flex flex-wrap items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2 text-[11px]"
+            >
+              <span v-if="item.dayNumber" class="font-mono-num shrink-0 text-[10px] font-semibold text-[#4A6B5D]">
+                D{{ item.dayNumber }}
+              </span>
+              <span v-else class="font-mono-num shrink-0 text-[10px] font-semibold text-[#B84A27]">
+                套票
+              </span>
+              <span class="min-w-0 flex-1 font-medium text-[#1E3240]">{{ item.title }}</span>
+              <span v-if="item.entryTime" class="font-mono-num shrink-0 bg-[#E3ECE6] px-1.5 py-0.5 text-[10px] text-[#4A6B5D]">
+                {{ item.entryTime }}
+              </span>
+              <span class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
               <a
-                v-if="getPlannerPassUrl(pass)"
-                :href="getPlannerPassUrl(pass)!"
+                v-if="item.ticketUrl"
+                :href="item.ticketUrl"
                 target="_blank"
-                rel="noopener noreferrer sponsored"
-                class="font-semibold text-[#1E3240] hover:text-[#4A6B5D] underline-offset-2 hover:underline"
-                @click="
-                  trackEvent('click_affiliate', {
-                    offer_id: pass.id,
-                    provider: pass.provider,
-                    source_page: `planner_marked:${state.cityId}`,
-                  })
-                "
+                rel="noopener noreferrer"
+                class="shrink-0 font-semibold text-[#4A6B5D] underline underline-offset-2 hover:text-[#3A574B]"
               >
-                {{ pass.name }} <ExternalIcon />
+                開啟票券 <ExternalIcon />
               </a>
-              <span v-else class="font-semibold text-[#1E3240]">{{ pass.name }}</span>
-              <span class="font-mono-num text-[#B84A27]">{{ pass.priceText }}</span>
-              <button
-                v-if="!isReadonly"
-                type="button"
-                class="text-[#7B91A1] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
-                aria-label="取消標記此套票"
-                @click="togglePassOnCurrentDay(pass.id)"
-              >
-                ×
-              </button>
             </div>
           </div>
         </div>
@@ -5646,7 +5711,7 @@ function handleSelectHandDrawnStop(index: number) {
           class="paper-panel px-4 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5D7485]"
         >
           <span class="font-semibold text-[#4A6B5D]">順路 {{ efficiency.score }}</span>
-          <span aria-hidden="true">·</span><span>移動 {{ dayTimeSummary.travelMinutes }} 分</span>
+          <span aria-hidden="true">·</span><span>移動 {{ formatDurationShortZh(dayTimeSummary.travelMinutes) }}</span>
           <span aria-hidden="true">·</span><span>停留 {{ dayTimeSummary.stayHours }} 小時</span>
           <span aria-hidden="true">·</span><span>{{ dayTimeSummary.totalKm }} km</span>
         </div>
@@ -5705,7 +5770,7 @@ function handleSelectHandDrawnStop(index: number) {
             >
               {{ dayTimeSummary.totalKm }} km
               <span class="block sm:inline text-[11px] sm:text-xs text-[#5D7485] font-normal">
-                · 移動 {{ dayTimeSummary.travelMinutes }} 分鐘<template v-if="dayTimeSummary.gapMinutes > 0">，中間空出 {{ dayTimeSummary.gapMinutes }} 分鐘</template>
+                · 移動 {{ formatDurationZh(dayTimeSummary.travelMinutes) }}<template v-if="dayTimeSummary.gapMinutes > 0">，中間空出 {{ formatDurationZh(dayTimeSummary.gapMinutes) }}</template>
               </span>
             </p>
           </div>
@@ -5728,65 +5793,6 @@ function handleSelectHandDrawnStop(index: number) {
               {{ dayTimeSummary.stayHours }} 小時
               <span class="block text-[11px] text-[#7B91A1] font-normal">不含住宿過夜／等飛機</span>
             </p>
-          </div>
-        </div>
-
-        <!-- 隨身票券夾（至少標記 1 張已購門票或套票時自動出現） -->
-        <div
-          v-if="ownedTicketsSummary.length > 0"
-          class="paper-panel border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6] px-4 py-3.5 space-y-2.5"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <div class="flex flex-wrap items-center gap-2 min-w-0">
-              <span
-                class="shrink-0 font-mono-num text-[10px] uppercase tracking-[0.14em] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
-              >
-                我的票券 · {{ ownedTicketsSummary.length }}
-              </span>
-              <span class="text-xs font-semibold text-[#1E3240]">
-                隨身票券夾（已購票／已預約）
-              </span>
-            </div>
-            <span class="text-[11px] text-[#5D7485] whitespace-nowrap">
-              點擊即可直達票券頁
-            </span>
-          </div>
-
-          <div class="flex flex-wrap gap-2">
-            <div
-              v-for="item in ownedTicketsSummary"
-              :key="item.key"
-              class="inline-flex flex-wrap items-center gap-2 max-w-full bg-white border border-[#4A6B5D]/30 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs"
-            >
-              <span
-                v-if="item.dayNumber"
-                class="font-mono-num text-[10px] font-semibold text-[#4A6B5D]"
-              >
-                D{{ item.dayNumber }}
-              </span>
-              <span
-                v-else
-                class="font-mono-num text-[10px] font-semibold text-[#B84A27]"
-              >
-                套票
-              </span>
-              <span class="font-medium text-[#1E3240]">{{ item.title }}</span>
-              <span
-                v-if="item.entryTime"
-                class="font-mono-num text-[10px] bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5"
-              >
-                {{ item.entryTime }}
-              </span>
-              <a
-                v-if="item.ticketUrl"
-                :href="item.ticketUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] underline underline-offset-2 hover:text-[#3A574B]"
-              >
-                開啟票券 <ExternalIcon />
-              </a>
-            </div>
           </div>
         </div>
 
@@ -6100,7 +6106,7 @@ function handleSelectHandDrawnStop(index: number) {
                     <span class="whitespace-nowrap">{{ getSegmentBetween(idx)?.modeShort }}</span>
                   </span>
                   <span class="min-w-0 flex-1 break-words leading-snug font-mono-num text-[12.5px] text-[#5D7485]">
-                    · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ getSegmentBetween(idx)?.minutes }}分・{{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText">・{{ getSegmentBetween(idx)?.fareText }}</template>
+                    · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ formatDurationShortZh(getSegmentBetween(idx)?.minutes || 0) }}・{{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText">・{{ getSegmentBetween(idx)?.fareText }}</template>
                   </span>
                   <span
                     v-if="getSegmentTicketLabel(idx)"
@@ -6691,7 +6697,7 @@ function handleSelectHandDrawnStop(index: number) {
             </div>
 
             <div v-else-if="sheetSegmentIdx !== null" data-scroll-lock-allow class="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-6">
-              <p class="text-sm text-[#5D7485]">{{ getSegmentBetween(sheetSegmentIdx)?.plainText || `約 ${getSegmentBetween(sheetSegmentIdx)?.minutes} 分鐘・${getSegmentBetween(sheetSegmentIdx)?.distanceKm.toFixed(1)} 公里` }}</p>
+              <p class="text-sm text-[#5D7485]">{{ getSegmentBetween(sheetSegmentIdx)?.plainText || `約 ${formatDurationZh(getSegmentBetween(sheetSegmentIdx)?.minutes || 0)}・${getSegmentBetween(sheetSegmentIdx)?.distanceKm.toFixed(1)} 公里` }}</p>
               <div>
                 <p class="mb-2 text-sm font-bold text-[#1E3240]">交通方式</p>
                 <div class="flex flex-wrap gap-2">

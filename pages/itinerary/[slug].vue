@@ -1423,7 +1423,7 @@ const otherItineraries = computed(() =>
                       v-if="segmentConnectorLabel(day, item.stopIdx)?.gapMinutes"
                       class="whitespace-nowrap text-[11px] text-[#8FA4B3]"
                     >
-                      空檔 {{ segmentConnectorLabel(day, item.stopIdx)?.gapMinutes }} 分鐘
+                      空檔 {{ formatDurationZh(segmentConnectorLabel(day, item.stopIdx)?.gapMinutes || 0) }}
                     </span>
                   </div>
                 </div>

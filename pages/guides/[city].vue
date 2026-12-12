@@ -3,7 +3,7 @@ import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
-import { estimateTravelMinutes } from '~/utils/routeMath'
+import { estimateTravelMinutes, formatDurationZh } from '~/utils/routeMath'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { activeCoupons, couponHref } from '~/data/koreaCoupons'
 
@@ -366,13 +366,13 @@ onBeforeUnmount(() => {
               <div class="px-2">
                 <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D]">大眾運輸</p>
                 <p class="font-mono-num text-base sm:text-lg font-semibold text-[#4A6B5D] mt-1 whitespace-nowrap">
-                  約 {{ liveTransit?.minutes || routeCalcResult.preset?.minutes || routeCalcResult.transit.minutes }} 分鐘
+                  約 {{ formatDurationZh(liveTransit?.minutes || routeCalcResult.preset?.minutes || routeCalcResult.transit.minutes) }}
                 </p>
               </div>
               <div class="px-2">
                 <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">計程車 / 自駕</p>
                 <p class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 whitespace-nowrap">
-                  約 {{ liveCar?.minutes || routeCalcResult.car.minutes }} 分鐘
+                  約 {{ formatDurationZh(liveCar?.minutes || routeCalcResult.car.minutes) }}
                 </p>
               </div>
             </div>
@@ -419,7 +419,7 @@ onBeforeUnmount(() => {
                   <span class="mr-1.5 text-[#4A6B5D]" aria-hidden="true">↓</span>{{ opt.name }}
                 </p>
                 <p class="mt-1 pl-5 font-mono-num text-xs leading-relaxed text-[#4A6B5D]">
-                  約 {{ opt.durationMinutes }} 分鐘 · {{ opt.costText }}
+                  約 {{ formatDurationZh(opt.durationMinutes) }} · {{ opt.costText }}
                 </p>
               </li>
             </ul>
@@ -434,7 +434,7 @@ onBeforeUnmount(() => {
               <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6EEF3] pb-3">
                 <h3 class="text-base font-bold text-[#1E3240]">{{ opt.name }}</h3>
                 <span class="font-mono-num text-xs font-semibold text-[#4A6B5D]">
-                  約 {{ opt.durationMinutes }} 分鐘 · {{ opt.costText }}
+                  約 {{ formatDurationZh(opt.durationMinutes) }} · {{ opt.costText }}
                 </span>
               </div>
               <p class="text-xs text-[#7B91A1]">發車頻率：{{ opt.frequency }}</p>

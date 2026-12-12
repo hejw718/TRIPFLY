@@ -7,6 +7,8 @@ import { exportTripToExcel } from '~/utils/exportExcel'
 import {
   computeDayTimeline,
   estimateTravelMinutes,
+  formatDurationShortZh,
+  formatDurationZh,
   formatTripDayDate,
   isAirportPlace
 } from '~/utils/routeMath'
@@ -339,7 +341,7 @@ async function handleCopyLineText() {
         const passText = item.segPass
           ? `（套票：${item.segPass.name.split('（')[0]}）`
           : ''
-        lines.push(`   ↓ ${item.seg.modeLabel} 約 ${item.seg.minutes} 分${passText}`)
+        lines.push(`   ↓ ${item.seg.modeLabel} 約 ${formatDurationShortZh(item.seg.minutes)}${passText}`)
       }
     })
     lines.push('')
@@ -587,7 +589,7 @@ async function handleCopyLineText() {
                       {{ item.place.name }}
                     </span>
                     <span class="font-mono-num text-[10px] opacity-60">
-                      ({{ item.time?.stayMinutes || item.place.stayMinutes }} 分)
+                      ({{ formatDurationShortZh(item.time?.stayMinutes || item.place.stayMinutes) }})
                     </span>
                   </div>
                   <p class="text-[11px] leading-relaxed" :class="themeStyles.placeDesc">
@@ -606,7 +608,7 @@ async function handleCopyLineText() {
                   class="col-span-9 sm:col-span-10 pl-3 border-l py-0.5 font-mono-num"
                   :class="themeStyles.segmentLine"
                 >
-                  ↓ {{ item.seg.modeLabel }} 約 {{ item.seg.minutes }} 分鐘（{{ item.seg.distanceKm.toFixed(1) }} 公里）
+                  ↓ {{ item.seg.modeLabel }} 約 {{ formatDurationZh(item.seg.minutes) }}（{{ item.seg.distanceKm.toFixed(1) }} 公里）
                   <span v-if="item.segPass" class="font-semibold ml-1" :class="themeStyles.passHighlight">
                     · 使用套票：{{ item.segPass.name.split('（')[0] }}
                   </span>

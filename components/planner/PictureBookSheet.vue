@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { buildEsimOfferGroups } from '~/utils/esimOffers'
 import { getDestinationCurrency, resolveDestinationCountry, resolveDestinationProfile } from '~/utils/destination'
@@ -474,7 +475,7 @@ function getTransportChipColor(label: string): string {
                 class="inline-flex max-w-full items-center gap-1 break-words rounded-2xl border-2 border-[#3E3A39] px-3 py-0.5 font-bold leading-snug [overflow-wrap:anywhere]"
                 :class="getTransportChipColor(item.seg.modeLabel)"
               >
-                ↓ {{ item.seg.modeLabel }} · 約 {{ item.seg.minutes }} 分
+                ↓ {{ item.seg.modeLabel }} · 約 {{ formatDurationShortZh(item.seg.minutes) }}
               </span>
               <span
                 v-if="item.segPass"
