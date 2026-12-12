@@ -5653,22 +5653,13 @@ function handleSelectHandDrawnStop(index: number) {
                 </span>
                 <template v-else>
                   <span class="font-mono-num shrink-0 text-[#B84A27]">{{ pass.priceText }}</span>
-                  <a
-                    v-if="getPlannerPassUrl(pass)"
-                    :href="getPlannerPassUrl(pass)!"
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
+                  <button
+                    type="button"
                     class="shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-                    @click="
-                      trackEvent('click_affiliate', {
-                        offer_id: pass.id,
-                        provider: pass.provider,
-                        source_page: `planner_marked:${state.cityId}`,
-                      })
-                    "
+                    @click.prevent="openTicketSheet(pass.id)"
                   >
-                    查看票價 <ExternalIcon />
-                  </a>
+                    查看票價
+                  </button>
                 </template>
                 <button
                   v-if="!isReadonly"
