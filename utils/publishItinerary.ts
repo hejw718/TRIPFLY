@@ -11,7 +11,8 @@
 // 4. 不編內容：沒飯店就不顯示飯店、沒預算就不顯示預算、航班只顯示作者
 //    實際填的、主要交通由實際路段推導、不宣稱「實際走過」。
 import { getPlaceById } from '~/data/places'
-import { computeDayTimeline, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
+import { computeDayTimeline, estimateTravelMinutes, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
+import { buildTicketTrial } from '~/utils/ticketTrial'
 import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { cleanOpenHours } from '~/utils/openHours'
 import { sanitizePartyMembers } from '~/utils/partyLabel'
@@ -357,14 +358,75 @@ export function buildCommunityItinerary(
       passUseDays.get(String(id))!.add(dIdx + 1)
     }
   })
-  const recommendedPasses: ItineraryPassItem[] = getRecommendedPassesFor(cityId, body.customDestination)
+  // 試算數字跟著公開快照走：票券卡顯示「單買約 NT$X → 買這張省 NT$Y」，
+  // 用與規劃器同一套 buildTicketTrial，不編數字。
+  const trialStops = nonEmptyDays.flatMap((day, dIdx) =>
+    (day.placeIds || []).map((placeId, index) => {
+      const place = resolvePlace(String(placeId), day.stopNameOverrides?.[index]?.trim() || '')
+      return {
+        dayNumber: dIdx + 1,
+        index,
+        placeId: place.id,
+        name: place.name,
+        category: place.category,
+        tags: place.tags,
+        note: day.stopNotes?.[index] || '',
+        estimatedCostTwd: place.estimatedCostTwd,
+        purchased: Boolean(day.tickets?.[index]?.purchased)
+      }
+    })
+  )
+  const trialSegments = nonEmptyDays.flatMap((day, dIdx) => {
+    const places = (day.placeIds || []).map((placeId, index) =>
+      resolvePlace(String(placeId), day.stopNameOverrides?.[index]?.trim() || '')
+    )
+    return places.slice(0, -1).map((from, index) => {
+      const to = places[index + 1]
+      const segOv = day.segmentOverrides?.[index]
+      const mode: 'transit' | 'car' =
+        segOv?.mode === 'car' ? 'car' : segOv?.mode === 'transit' ? 'transit' : transportMode
+      const estimate = estimateTravelMinutes(from, to, mode)
+      return {
+        dayNumber: dIdx + 1,
+        index,
+        fromName: from.name,
+        toName: to.name,
+        modeLabel: segOv?.mode === 'walk' ? '步行' : mode === 'car' ? '計程車' : estimate.modeLabel,
+        distanceKm: estimate.distanceKm,
+        fromCity: from.cityName,
+        toCity: to.cityName,
+        fromLat: from.lat,
+        fromLng: from.lng,
+        toLat: to.lat,
+        toLng: to.lng,
+        markedPassId: day.segmentPasses?.[index]
+      }
+    })
+  })
+  const allPasses = getRecommendedPassesFor(cityId, body.customDestination)
+  const trial = buildTicketTrial({
+    passes: allPasses,
+    stops: trialStops,
+    segments: trialSegments,
+    ownedPassIds: Array.isArray(body.ownedPassIds) ? body.ownedPassIds : []
+  })
+  const trialByPassId = new Map(trial.rows.map((row) => [row.pass.id, row]))
+
+  const recommendedPasses: ItineraryPassItem[] = allPasses
     .filter((pass) => usedPassIds.has(pass.id))
     .map((pass) => {
       const days = [...(passUseDays.get(pass.id) || [])].sort((a, b) => a - b)
+      const row = trialByPassId.get(pass.id)
+      const verdict =
+        row && (row.verdictTone === 'worth' || row.verdictTone === 'close') && row.coveredCount > 0
+          ? row.verdict
+          : null
       return {
         ...pass,
         useDays: days.length ? days.map((d) => `Day ${d}`).join(' · ') : '全程通用',
-        reason: `${authorName} 在這趟行程有用到這張票券。`
+        reason: verdict
+          ? `${authorName} 這趟用這張：${verdict}（粗估）`
+          : `${authorName} 在這趟行程有用到這張票券。`
       }
     })
 
