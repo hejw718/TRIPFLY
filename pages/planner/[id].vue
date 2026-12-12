@@ -2220,16 +2220,6 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
     });
   }
 
-  // 5. 拉車太久或明顯繞路
-  if (places.length >= 2 && (dayTimeSummary.value.travelMinutes >= 180 || efficiency.value.score < 65)) {
-    alerts.push({
-      id: "detour",
-      level: "warn",
-      title: `本日拉車過久或明顯繞路（移動 ${dayTimeSummary.value.travelMinutes} 分・順路 ${efficiency.value.score} 分）`,
-      detail: "建議點下方「一鍵順路重排」或把遠距離景點移到不同天。",
-    });
-  }
-
   // 6. 有未定位的手動站點（座標與前一站重疊 0 km）
   let unlocatedCount = 0;
   let firstUnlocatedIdx: number | undefined;
@@ -4210,6 +4200,16 @@ function ownedPassTicketUrl(pass: ItineraryPassItem): string {
 // DAY XX 使用票券卡右上角「全部票券夾」折疊，預設收合
 const showAllOwnedTickets = ref(false);
 
+// 順路／移動摘要條詳情折疊，預設收合
+const showDaySummaryDetail = ref(false);
+// 拉車提醒併入摘要條：順路分數高就只說拉車偏久，不說繞路，避免文案矛盾
+const dayTravelWarning = computed(() => {
+  if (currentDayPlaces.value.length < 2) return "";
+  if (dayTimeSummary.value.travelMinutes >= 180) return "拉車偏久";
+  if (efficiency.value.score < 65) return "可能繞路";
+  return "";
+});
+
 function togglePassOwned(passId: string) {
   if (isReadonly.value) return;
   const list = state.value.ownedPassIds || [];
@@ -4546,21 +4546,21 @@ function handleSelectHandDrawnStop(index: number) {
           </p>
         </div>
 
-        <!-- 我的行程下拉：回列表＋切換行程合併成單一入口，標題上方靠左像麵包屑 -->
-        <div v-if="!isReadonly" class="relative order-1 self-start">
+        <!-- 多行程切換：標題上方靠右的安靜小按鈕，不擠壓標題 -->
+        <div v-if="!isReadonly" class="relative order-1 self-end">
           <button
             type="button"
             class="inline-flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 text-xs font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showTripsSwitcher"
             @click="toggleTripsSwitcher"
           >
-            我的行程（{{ savedTripsList.length }} 份）
+            切換行程（{{ savedTripsList.length }} 份）
             <ChevronIcon :open="showTripsSwitcher" />
           </button>
 
           <div
             v-if="showTripsSwitcher"
-            class="absolute left-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
+            class="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
           >
             <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
               <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>
@@ -5518,7 +5518,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly"
             type="button"
-            class="shrink-0 whitespace-nowrap px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors btn-h-md"
+            class="h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
             @click="addDay"
           >
             + 新增一天
@@ -5533,12 +5533,12 @@ function handleSelectHandDrawnStop(index: number) {
         class="lg:hidden sticky top-[65px] sm:top-[73px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[73px] sm:scroll-mt-[81px]"
       >
         <div
-          class="grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-1 text-xs font-medium shadow-sm"
+          class="grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-[3px] text-xs font-medium shadow-sm"
           :class="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length > 0 ? 'grid-cols-3' : 'grid-cols-2'"
         >
           <button
             type="button"
-            class="btn-h-sm transition-colors"
+            class="h-8 rounded-full transition-colors"
             :class="
               mobileStep3Tab === 'timeline'
                 ? 'bg-[#1E3240] text-white'
@@ -5550,7 +5550,7 @@ function handleSelectHandDrawnStop(index: number) {
           </button>
           <button
             type="button"
-            class="btn-h-sm transition-colors"
+            class="h-8 rounded-full transition-colors"
             :class="
               mobileStep3Tab === 'map'
                 ? 'bg-[#1E3240] text-white'
@@ -5563,7 +5563,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length > 0"
             type="button"
-            class="btn-h-sm transition-colors"
+            class="h-8 rounded-full transition-colors"
             :class="
               mobileStep3Tab === 'places'
                 ? 'bg-[#4A6B5D] text-white'
@@ -5613,7 +5613,7 @@ function handleSelectHandDrawnStop(index: number) {
              整趟已購票券收在右上角折疊入口，預設收合 -->
         <div
           v-if="currentDayPasses.length > 0 || ownedTicketsSummary.length > 0"
-          class="bg-[#E3ECE6] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-4 py-3 space-y-2 text-xs"
+          class="bg-[#E3ECE6] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-3.5 py-2.5 space-y-1.5 text-xs"
         >
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">
@@ -5721,93 +5721,33 @@ function handleSelectHandDrawnStop(index: number) {
           @remove-stop="removePlaceAt"
         />
 
-        <!-- 順路指標摘要列（手機改為上 1 欄順路評分＋下 2 欄移動與停留，不再擠成三窄欄） -->
-        <div
-          v-if="currentDayPlaces.length >= 2 && efficiency.score >= 100"
-          class="paper-panel px-4 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5D7485]"
-        >
-          <span class="font-semibold text-[#4A6B5D]">順路 {{ efficiency.score }}</span>
-          <span aria-hidden="true">·</span><span>移動 {{ formatDurationShortZh(dayTimeSummary.travelMinutes) }}</span>
-          <span aria-hidden="true">·</span><span>停留 {{ dayTimeSummary.stayHours }} 小時</span>
-          <span aria-hidden="true">·</span><span>{{ dayTimeSummary.totalKm }} km</span>
-        </div>
-        <div
-          v-else-if="currentDayPlaces.length > 0"
-          class="paper-panel px-4 sm:px-5 py-3.5 sm:py-4 grid grid-cols-2 sm:grid-cols-3 gap-y-3 sm:gap-y-0 sm:divide-x divide-[#D7E1E8] text-xs"
-        >
-          <div class="col-span-2 sm:col-span-1 pb-2.5 sm:pb-0 border-b sm:border-b-0 border-[#E6EEF3] sm:pr-4 min-w-0">
-            <p
-              class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
+        <!-- 順路／移動單行摘要條：拉車提醒併入同一條，預設收合，詳情點開才看 -->
+        <div v-if="currentDayPlaces.length > 0" class="paper-panel px-3.5 py-2 text-xs">
+          <div class="flex items-center gap-2">
+            <p class="min-w-0 flex-1 truncate text-[#5D7485]">
+              <template v-if="currentDayPlaces.length >= 2">
+                <span class="font-semibold" :class="efficiency.score >= 85 ? 'text-[#4A6B5D]' : efficiency.score >= 65 ? 'text-[#B45309]' : 'text-[#B84A27]'">順路 {{ efficiency.score }} 分</span>
+                <span aria-hidden="true">・</span>移動 {{ formatDurationZh(dayTimeSummary.travelMinutes) }} ({{ dayTimeSummary.totalKm }}km)<template v-if="dayTravelWarning"><span aria-hidden="true">・</span><span class="font-medium text-[#B45309]">⚠️ {{ dayTravelWarning }}</span></template>
+              </template>
+              <template v-else>再加 1 站就能計算順路程度</template>
+            </p>
+            <button
+              type="button"
+              class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+              :aria-expanded="showDaySummaryDetail"
+              @click="showDaySummaryDetail = !showDaySummaryDetail"
             >
-              順路程度（滿分 100）
-            </p>
-            <p
-              v-if="currentDayPlaces.length < 2"
-              class="mt-1 flex items-baseline gap-1.5 flex-wrap"
-            >
-              <span class="font-mono-num text-xl sm:text-[26px] font-semibold leading-none text-[#8FA4B3]">
-                —
-              </span>
-              <span class="text-[11px] sm:text-xs text-[#7B91A1]">
-                {{ currentDayPlaces.length === 0 ? "加入景點計算" : "再加 1 站" }}
-              </span>
-            </p>
-            <p v-else class="mt-1 flex items-baseline gap-1.5 flex-wrap">
-              <span
-                class="font-mono-num text-xl sm:text-[26px] font-semibold leading-none"
-                :class="{
-                  'text-[#4A6B5D]': efficiency.tone === 'emerald',
-                  'text-[#B45309]': efficiency.tone === 'amber',
-                  'text-[#B84A27]': efficiency.tone === 'rose',
-                }"
-              >
-                {{ efficiency.score }}
-              </span>
-              <span class="text-[11px] sm:text-xs text-[#5D7485] min-w-0 break-words">{{
-                efficiency.label
-              }}</span>
-            </p>
+              詳情 {{ showDaySummaryDetail ? "▴" : "▾" }}
+            </button>
           </div>
-          <div class="pr-3 sm:px-4 min-w-0">
-            <p
-              class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
-            >
-              移動總計
+          <div v-if="showDaySummaryDetail" class="mt-2 space-y-1 border-t border-[#E6EEF3] pt-2 text-[11px] leading-relaxed text-[#5D7485]">
+            <p>移動總計 {{ formatDurationZh(dayTimeSummary.travelMinutes) }}（{{ dayTimeSummary.totalKm }} km）<template v-if="dayTimeSummary.gapMinutes > 0">，中間空出 {{ formatDurationZh(dayTimeSummary.gapMinutes) }}</template></p>
+            <p>當日停留 {{ dayTimeSummary.stayHours }} 小時（不含住宿過夜／等飛機）</p>
+            <p v-if="routeSuggestion.hasImprovement && workbenchMode === 'planning' && !isReadonly">
+              下方有更順的順序建議，可點「套用更順順序」一鍵調整。
             </p>
-            <p
-              v-if="currentDayPlaces.length < 2"
-              class="font-mono-num text-sm sm:text-lg font-semibold text-[#8FA4B3] mt-1 leading-tight"
-            >
-              —
-            </p>
-            <p
-              v-else
-              class="font-mono-num text-sm sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
-            >
-              {{ dayTimeSummary.totalKm }} km
-              <span class="block sm:inline text-[11px] sm:text-xs text-[#5D7485] font-normal">
-                · 移動 {{ formatDurationZh(dayTimeSummary.travelMinutes) }}<template v-if="dayTimeSummary.gapMinutes > 0">，中間空出 {{ formatDurationZh(dayTimeSummary.gapMinutes) }}</template>
-              </span>
-            </p>
-          </div>
-          <div class="pl-3 border-l sm:border-l-0 border-[#E6EEF3] sm:pl-4 min-w-0">
-            <p
-              class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
-            >
-              當日停留
-            </p>
-            <p
-              v-if="currentDayPlaces.length === 0"
-              class="font-mono-num text-sm sm:text-lg font-semibold text-[#8FA4B3] mt-1 leading-tight"
-            >
-              —
-            </p>
-            <p
-              v-else
-              class="font-mono-num text-sm sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
-            >
-              {{ dayTimeSummary.stayHours }} 小時
-              <span class="block text-[11px] text-[#7B91A1] font-normal">不含住宿過夜／等飛機</span>
+            <p v-else-if="dayTimeSummary.travelMinutes >= 180">
+              本日拉車時間較長，可考慮把遠距離景點移到不同天。
             </p>
           </div>
         </div>
@@ -7188,7 +7128,7 @@ function handleSelectHandDrawnStop(index: number) {
 
       <!-- 四步共用底部固定列：下一步永遠在右下同位置同尺寸；左邊 STEP3 放天數切換、其他步放上一步 -->
       <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#D7E1E8] bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
-        <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
+        <div class="max-w-6xl mx-auto px-3 sm:px-8 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
           <button
             v-if="plannerStep > 1 && plannerStep !== 3"
             type="button"
@@ -7203,14 +7143,14 @@ function handleSelectHandDrawnStop(index: number) {
           <nav
             ref="bottomDayTabsRef"
             aria-label="切換天數"
-            class="flex w-full min-w-0 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pr-10 [-webkit-overflow-scrolling:touch]"
+            class="flex w-full min-w-0 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pl-1 pr-10 scroll-pl-1 [-webkit-overflow-scrolling:touch]"
           >
             <button
               v-for="(day, idx) in state.days"
               :key="`bottom-day-tab-${day.dayNumber}`"
               :data-day-tab-idx="idx"
               type="button"
-              class="shrink-0 whitespace-nowrap font-mono-num px-3 border transition-colors btn-h-md"
+              class="h-[38px] min-w-[38px] shrink-0 whitespace-nowrap font-mono-num px-2.5 border transition-colors"
               :class="
                 activeDayIndex === idx
                   ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
@@ -7237,7 +7177,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="plannerStep < 4"
             type="button"
-            class="shrink-0 w-[132px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors btn-h-md whitespace-nowrap"
+            class="h-[42px] shrink-0 w-[132px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
             :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：手冊與帶走'"
             @click="goToPlannerStep((plannerStep + 1) as PlannerStep)"
           >
@@ -7247,7 +7187,7 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </div>
       <!-- 固定列 spacer：頁尾不被底部列蓋住 -->
-      <div aria-hidden="true" class="h-[calc(64px+env(safe-area-inset-bottom))] print:hidden"></div>
+      <div aria-hidden="true" class="h-[calc(56px+env(safe-area-inset-bottom))] print:hidden"></div>
 
     <!-- 操作完成即時回饋 Toast（含一鍵復原） -->
     <Teleport to="body">
