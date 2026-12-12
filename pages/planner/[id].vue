@@ -63,6 +63,7 @@ import {
 } from "~/utils/ticketBinding";
 import { buildTicketTrial } from "~/utils/ticketTrial";
 import { passBuyWhere } from "~/utils/passBuyWhere";
+import { loadPersonalTickets, savePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import {
   airportWaitSummary,
@@ -4225,7 +4226,7 @@ function isPassOwned(passId: string): boolean {
 // 已購票券的開啟連結：使用者存的憑證網址優先，沒有就用票券商品頁
 function ownedPassTicketUrl(pass: ItineraryPassItem): string {
   // 只連使用者自己貼的憑證連結；沒貼就不要跳聯盟比價頁
-  return normalizeTicketUrl(state.value.ownedPassLinks?.[pass.id]);
+  return normalizeTicketUrl(getOwnedPassLink(pass.id));
 }
 
 // DAY XX 使用票券卡右上角「全部票券夾」折疊，預設收合
@@ -4251,32 +4252,58 @@ function togglePassOwned(passId: string) {
   }
 }
 
+// 購買來源與憑證連結是個人資訊，只存這台裝置，不進雲端行程，
+// 同行的人在自己手機貼自己的，手冊傳出去不會帶到作者的票。
+const personalTickets = ref<Record<string, PersonalTicket>>({});
+function personalTripKey(): string {
+  return cloudTripId.value || plannerId.value;
+}
+function initPersonalTickets() {
+  const loaded = loadPersonalTickets(personalTripKey());
+  // 舊版存在行程裡的連結先搬到本機，之後雲端存檔會清掉行程內那份
+  let migrated = false;
+  for (const [passId, link] of Object.entries(state.value.ownedPassLinks || {})) {
+    if (link && !loaded[passId]?.link) {
+      loaded[passId] = { ...loaded[passId], link };
+      migrated = true;
+    }
+  }
+  for (const [passId, source] of Object.entries(state.value.ownedPassSources || {})) {
+    if (source && !loaded[passId]?.source) {
+      loaded[passId] = { ...loaded[passId], source };
+      migrated = true;
+    }
+  }
+  personalTickets.value = loaded;
+  if (migrated) savePersonalTickets(personalTripKey(), loaded);
+}
+onMounted(initPersonalTickets);
+watch(cloudTripId, (id) => {
+  if (id) initPersonalTickets();
+});
+
 function getOwnedPassLink(passId: string): string {
-  return state.value.ownedPassLinks?.[passId] || "";
+  return personalTickets.value[passId]?.link || "";
 }
 
 function updateOwnedPassLink(passId: string, url: string) {
-  if (isReadonly.value) return;
-  if (!state.value.ownedPassLinks) {
-    state.value.ownedPassLinks = {};
-  }
-  state.value.ownedPassLinks[passId] = url;
+  personalTickets.value = {
+    ...personalTickets.value,
+    [passId]: { ...personalTickets.value[passId], link: url },
+  };
+  savePersonalTickets(personalTripKey(), personalTickets.value);
 }
 
 function getOwnedPassSource(passId: string): string {
-  return state.value.ownedPassSources?.[passId] || "";
+  return personalTickets.value[passId]?.source || "";
 }
 
 function updateOwnedPassSource(passId: string, source: string) {
-  if (isReadonly.value) return;
-  if (!state.value.ownedPassSources) {
-    state.value.ownedPassSources = {};
-  }
-  if (source) {
-    state.value.ownedPassSources[passId] = source;
-  } else {
-    delete state.value.ownedPassSources[passId];
-  }
+  personalTickets.value = {
+    ...personalTickets.value,
+    [passId]: { ...personalTickets.value[passId], source },
+  };
+  savePersonalTickets(personalTripKey(), personalTickets.value);
 }
 
 // 彙整整趟已購門票與已持有交通套票（顯示於頂部隨身票券夾）
@@ -4301,7 +4328,7 @@ const ownedTicketsSummary = computed(() => {
         kind: "pass",
         title: pass.name.split("（")[0],
         note: pass.useDays,
-        ticketUrl: normalizeTicketUrl(state.value.ownedPassLinks?.[passId]),
+        ticketUrl: normalizeTicketUrl(getOwnedPassLink(passId)),
         passId,
         source: getOwnedPassSource(passId),
       });

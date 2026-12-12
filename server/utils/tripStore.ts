@@ -77,21 +77,15 @@ export function validateAndSanitizePlan(plan: PlannerState): {
     return { ...day, tickets: cleanedTickets }
   })
 
-  let cleanedOwnedLinks: Record<string, string> | undefined = plan.ownedPassLinks
-  if (plan.ownedPassLinks) {
-    cleanedOwnedLinks = {}
-    for (const [k, rawUrl] of Object.entries(plan.ownedPassLinks)) {
-      const safe = sanitizeHttpUrl(rawUrl)
-      if (safe) cleanedOwnedLinks[k] = safe
-    }
-  }
+  // 購買來源與憑證連結是個人資訊，只存使用者裝置；雲端行程一律不保存，
+  // 避免手冊／共編連結把作者的票券憑證傳給同行的人。
+  const { ownedPassLinks: _links, ownedPassSources: _sources, ...restPlan } = plan
 
   return {
     ok: true,
     sanitized: {
-      ...plan,
+      ...restPlan,
       days: sanitizedDays,
-      ownedPassLinks: cleanedOwnedLinks,
     },
   }
 }

@@ -9,6 +9,7 @@ import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
+import { loadPersonalTickets, savePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, resolveDestinationCountry } from "~/utils/destination";
 import { buildPlaceMapLink } from "~/utils/placeMapLink";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
@@ -334,6 +335,7 @@ const ticketSheet = ref<{
   status: string;
   note?: string;
   url?: string;
+  passId?: string;
 } | null>(null);
 watch([ticketSheet, showLogisticsSheet, stopSheetIdx], ([ticket, logistics, stopIdx], [prevTicket, prevLogistics, prevStopIdx]) => {
   const open = Boolean(ticket || logistics || stopIdx !== null);
@@ -407,8 +409,19 @@ function openSegmentTicketSheet(idx: number) {
         : `已標記使用 ${pass.name}，尚未標記持有`
       : "這段單程買票",
     note: pass ? passCoverageNote(pass) : seg.plainText,
-    url: pass ? normalizeTicketUrl(state.value?.ownedPassLinks?.[pass.id]) || undefined : undefined,
+    passId: pass?.id,
+    url: pass ? normalizeTicketUrl(loadPersonalTickets(route.params.id as string)[pass.id]?.link) || undefined : undefined,
   };
+}
+
+// 憑證連結存這台裝置：同行的人貼自己的，不會看到作者的票
+function saveMyTicketLink(passId: string, url: string) {
+  const tickets = loadPersonalTickets(tripId.value);
+  tickets[passId] = { ...tickets[passId], link: url };
+  savePersonalTickets(tripId.value, tickets);
+  if (ticketSheet.value) {
+    ticketSheet.value = { ...ticketSheet.value, url: normalizeTicketUrl(url) || undefined };
+  }
 }
 
 // 站間時間帳（與編輯頁同一口徑）：上下卡片已寫離開／抵達，連接線不重複時間；
@@ -1304,6 +1317,16 @@ onBeforeUnmount(() => {
               </p>
               <p><span class="font-semibold text-[#1E3240]">狀態：</span>{{ ticketSheet.status }}</p>
               <p v-if="ticketSheet.note">{{ ticketSheet.note }}</p>
+              <label v-if="ticketSheet.passId" class="block">
+                <span class="mb-1 block text-[11px] text-[#7B91A1]">我的憑證連結（只存在這台手機）</span>
+                <input
+                  :value="ticketSheet.url || ''"
+                  type="url"
+                  placeholder="貼上訂單或憑證連結（選填）"
+                  class="input input-sm w-full text-[11px]"
+                  @change="saveMyTicketLink(ticketSheet.passId, ($event.target as HTMLInputElement).value)"
+                />
+              </label>
               <a
                 v-if="ticketSheet.url"
                 :href="ticketSheet.url"
