@@ -5,6 +5,7 @@ import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
+import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import { flightEventsForDay, type FlightTimelineEvent as FlightEvent } from "~/utils/flightTimeline";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
@@ -1305,6 +1306,13 @@ const otherItineraries = computed(() =>
                       <h3 class="text-base font-bold text-[#1E3240]">
                         {{ item.stop.name || resolveStopPlace(item.stop.placeId)?.name || "自訂站點" }}
                       </h3>
+                      <PlaceMapLink
+                        :name="item.stop.name || resolveStopPlace(item.stop.placeId)?.name"
+                        :country="resolveStopPlace(item.stop.placeId)?.country"
+                        :lat="resolveStopPlace(item.stop.placeId)?.lat"
+                        :lng="resolveStopPlace(item.stop.placeId)?.lng"
+                        :country-hint="itinerary.country"
+                      />
                       <span
                         v-if="stopMealLabelPublic(item.stop)"
                         class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"

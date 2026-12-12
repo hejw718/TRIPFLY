@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
+import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
@@ -5630,6 +5631,13 @@ function handleSelectHandDrawnStop(index: number) {
                       >
                         {{ getStopDisplayName(place, idx) }}
                       </h3>
+                      <PlaceMapLink
+                        :name="place.name"
+                        :country="place.country"
+                        :lat="place.lat"
+                        :lng="place.lng"
+                        :country-hint="resolveDestinationCountry(state.cityId, state.customDestination)"
+                      />
                       <span
                         v-if="getClosedDayWarning(place)"
                         class="bg-[#FDF6F3] border border-[#B84A27]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#B84A27]"

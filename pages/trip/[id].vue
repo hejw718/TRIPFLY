@@ -10,7 +10,8 @@ import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
-import { getRecommendedPassesFor } from "~/utils/destination";
+import { getRecommendedPassesFor, resolveDestinationCountry } from "~/utils/destination";
+import { buildPlaceMapLink } from "~/utils/placeMapLink";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   classifyPass,
@@ -526,9 +527,12 @@ function normalizeTicketUrl(raw?: string): string {
   }
 }
 
-function buildGoogleMapsUrl(place: Place): string {
-  const q = encodeURIComponent(place.name);
-  return `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&destination_place_id=&query=${q}`;
+// 站點地圖外連：韓國 Naver Map，其他 Google Maps
+function placeMapLink(place: Place) {
+  return buildPlaceMapLink(
+    place,
+    state.value ? resolveDestinationCountry(state.value.cityId, state.value.customDestination) : null,
+  );
 }
 
 function handleSelectMapStop(index: number) {
@@ -948,12 +952,13 @@ onBeforeUnmount(() => {
                   <p v-if="stay.note" class="text-[11px] text-[#7B91A1] truncate">{{ stay.note }}</p>
                 </div>
                 <a
-                  :href="buildGoogleMapsUrl(stay.place)"
+                  v-if="placeMapLink(stay.place)"
+                  :href="placeMapLink(stay.place)?.url"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 font-medium btn-h-sm"
                 >
-                  導航 <ExternalIcon />
+                  {{ placeMapLink(stay.place)?.label || "地圖" }} <ExternalIcon />
                 </a>
               </div>
             </div>
@@ -1072,12 +1077,13 @@ onBeforeUnmount(() => {
               </div>
 
               <a
-                :href="buildGoogleMapsUrl(place)"
+                v-if="placeMapLink(place)"
+                :href="placeMapLink(place)?.url"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#4A6B5D] text-[#1E3240] px-3 font-medium btn-h-sm"
               >
-                導航 <ExternalIcon />
+                {{ placeMapLink(place)?.label || "地圖" }} <ExternalIcon />
               </a>
             </div>
 
