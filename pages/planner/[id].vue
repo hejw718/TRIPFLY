@@ -3567,42 +3567,40 @@ function handleSelectHandDrawnStop(index: number) {
       </button>
     </div>
 
-    <!-- 頂部標頭：標題第一、安靜 meta 一行、動作列等高 -->
+    <!-- 頂部標頭：切換器在標題上方靠右、標題全寬可換行、副標全寬不碎行 -->
     <section class="paper-panel p-5 sm:p-6 space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex-1 min-w-0 space-y-1.5">
+      <div class="flex flex-col gap-1.5">
+        <div class="order-2 w-full min-w-0 space-y-1.5">
           <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
           <label for="trip-title" class="sr-only">行程名稱</label>
-          <input
+          <textarea
             id="trip-title"
             v-model="state.title"
             :disabled="isReadonly"
-            type="text"
-            class="w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
+            rows="1"
+            class="w-full resize-none overflow-hidden [field-sizing:content] font-editorial text-2xl sm:text-3xl font-bold leading-snug text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
+            @keydown.enter.prevent
           />
-          <p class="text-xs leading-relaxed text-[#7B91A1]">
-            {{ currentCityLabel }}・{{ state.days.length }} 天・{{ totalStopsCount }} 站<template v-if="travelStyleLabels.length">・{{ travelStyleLabels.join('、') }}</template>
-          </p>
-          <p class="text-xs leading-relaxed text-[#7B91A1]">
-            <span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}</span>・{{ isReadonly ? '只能看' : '可編輯' }}<template v-if="!isReadonly && cloudTripId && cloudEditKey">・可共編</template><template v-if="cloudSyncStatus === 'synced'">・已同步</template><template v-else-if="cloudSyncStatus === 'syncing'">・同步中…</template><template v-else-if="lastSavedAt">・已自動儲存 {{ lastSavedAt }}</template>
+          <p class="flex w-full flex-wrap items-center gap-x-1 text-xs leading-relaxed text-[#7B91A1]">
+            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ travelStyleLabels.join('、') }}</span></template><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已自動儲存 {{ lastSavedAt }}</span></template>
           </p>
         </div>
 
-        <!-- 多行程切換：安靜小按鈕，不搶標題 -->
-        <div v-if="!isReadonly" class="relative shrink-0 pt-1">
+        <!-- 多行程切換：標題上方靠右的安靜小按鈕，不擠壓標題 -->
+        <div v-if="!isReadonly" class="relative order-1 self-end">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3.5 text-[13px] font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
+            class="inline-flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 text-xs font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showTripsSwitcher"
             @click="toggleTripsSwitcher"
           >
-            我的行程（{{ Math.max(1, savedTripsList.length) }} 份）
+            切換行程（{{ Math.max(1, savedTripsList.length) }} 份）
             <ChevronIcon :open="showTripsSwitcher" />
           </button>
 
           <div
             v-if="showTripsSwitcher"
-            class="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
+            class="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
           >
             <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
               <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>

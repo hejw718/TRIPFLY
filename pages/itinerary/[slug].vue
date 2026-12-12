@@ -694,7 +694,7 @@ function getPassProviderLinks(pass: ItineraryPassItem): Array<{
   provider: AffiliateProvider;
   url: string;
 }> {
-  // 三家比價固定順序 Klook／KKday／Trip.com，等寬膠囊按鈕呈現
+  // 三家比價固定順序 Klook／KKday／Trip.com，極簡比價列呈現
   const providers: AffiliateProvider[] = ["Klook", "KKday", "Trip.com"];
 
   return providers.map((provider) => ({
@@ -1160,17 +1160,14 @@ const otherItineraries = computed(() =>
                     >
                       {{ item.stop.insiderTip }}
                     </p>
-                    <div v-if="item.stop.officialBookingUrl" class="max-w-md space-y-1.5 pt-0.5">
-                      <p class="text-[11px] text-[#7B91A1]">需提前預約</p>
-                      <a
+                    <p v-if="item.stop.officialBookingUrl" class="pt-0.5 text-[11.5px] leading-relaxed">
+                      <span class="text-[#7B91A1]">需提前預約：</span><a
                         :href="item.stop.officialBookingUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="flex h-10 items-center justify-center gap-1 rounded-full border border-[#4A6B5D]/50 bg-white px-3 text-xs font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
-                      >
-                        {{ item.stop.officialBookingLabel || "官方預約" }}<ExternalIcon />
-                      </a>
-                    </div>
+                        class="inline-flex items-center gap-0.5 py-0.5 font-medium text-[#385347] underline decoration-[#C5D8CC] underline-offset-2 transition-colors hover:text-[#1E3240] hover:decoration-[#4A6B5D]"
+                      >{{ item.stop.officialBookingLabel || "官方預約" }}<ExternalIcon /></a>
+                    </p>
                     <div
                       v-if="stopAffiliateHint(day.dayNumber, item.stopIdx)"
                       class="max-w-md space-y-2 pt-0.5"

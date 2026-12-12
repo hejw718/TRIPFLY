@@ -9,12 +9,20 @@ const route = useRoute()
 const showCreateTrip = ref(false)
 const isHomePage = computed(() => route.path === '/')
 
-const savedTripsCount = ref(0)
+// 份數與規劃器切換下拉同一算法：本機行程 ∪ 登入帳號行程（以 id 去重），
+// 登入後導覽徽章與下拉份數才會一致，不會一邊 1 份一邊 6 份
+const { user: authUser, accountTrips, fetchMe, loginWithGoogle, logout: logoutAuth } = useAuth()
+const localTripIds = ref<string[]>([])
+const savedTripsCount = computed(() => {
+  const ids = new Set(localTripIds.value)
+  for (const trip of accountTrips.value) ids.add(trip.id)
+  return ids.size
+})
 
 function scanLocalSavedTrips() {
   if (!import.meta.client) return
   const prefix = 'tripfly_planner_v2_'
-  let count = 0
+  const ids: string[] = []
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i)
@@ -24,7 +32,7 @@ function scanLocalSavedTrips() {
       try {
         const parsed = JSON.parse(raw) as { days?: unknown[] }
         if (!parsed || !Array.isArray(parsed.days)) continue
-        count += 1
+        ids.push(key.slice(prefix.length))
       } catch {
         // 略過異常資料
       }
@@ -32,7 +40,7 @@ function scanLocalSavedTrips() {
   } catch {
     // 忽略無痕模式錯誤
   }
-  savedTripsCount.value = count
+  localTripIds.value = ids
 }
 
 // 「我的行程」一律進列表頁，不要直跳某一篇，否則其他行程找不到入口
@@ -68,7 +76,6 @@ watch(() => route.fullPath, () => {
 })
 
 // Service Worker 由 plugins/sw.client.ts 全站註冊（含手冊版型）
-const { user: authUser, accountTrips, fetchMe, loginWithGoogle, logout: logoutAuth } = useAuth()
 const showAccountMenu = ref(false)
 
 async function handleLogout() {
