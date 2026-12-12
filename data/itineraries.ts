@@ -606,8 +606,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         estimatedTransportTwd: 450,
         estimatedFoodTicketTwd: 1500,
         stayHotel: {
-          name: '北谷美國村周邊飯店',
-          areaNote: '住美國村附近，晚上逛完直接休息，隔天北上美麗海水族館不繞路'
+          name: '沖繩坎帕納船舶飯店（Vessel Hotel Campana Okinawa）',
+          areaNote: '就在美國村裡，晚上逛完直接休息，隔天北上美麗海水族館不繞路'
         },
         stops: [
           { placeId: 'okinawa-naha-airport', startTime: '11:50', note: '11:50 抵達那霸，領行李後搭接駁車至租車中心取車並確認兒童座椅。' },
@@ -622,8 +622,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         estimatedTransportTwd: 500,
         estimatedFoodTicketTwd: 1800,
         stayHotel: {
-          name: '北谷美國村周邊飯店',
-          areaNote: '續住北谷，北部玩完回來休息，隔天再南下那霸'
+          name: '沖繩坎帕納船舶飯店（Vessel Hotel Campana Okinawa）',
+          areaNote: '續住美國村，北部玩完回來休息，隔天再南下那霸'
         },
         stops: [
           { placeId: 'okinawa-churaumi', startTime: '09:30', note: '看黑潮之海餵食秀與免費戶外海豚劇場。' },
