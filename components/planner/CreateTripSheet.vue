@@ -424,9 +424,6 @@ async function generateAutoTrip() {
                   </div>
                 </div>
               </div>
-              <p class="rounded-lg border border-[#C5D8CC] bg-[#E3ECE6]/75 px-3 py-2 text-xs leading-relaxed text-[#385347]">
-                建議步調：{{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天，每日最多 {{ familyRec.maxStopsPerDay }} 站，{{ familyRec.paceLabel }}
-              </p>
             </div>
 
             <!-- 旅遊風格 -->

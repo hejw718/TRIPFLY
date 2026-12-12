@@ -558,9 +558,6 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                   </div>
                 </div>
               </div>
-              <p class="text-xs leading-relaxed text-[#385347] rounded-lg bg-[#E3ECE6]/75 border border-[#C5D8CC] px-3 py-2">
-                建議步調：{{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天，每日最多 {{ familyRec.maxStopsPerDay }} 站，{{ familyRec.paceLabel }}
-              </p>
             </div>
 
             <!-- 選填細項：必去口袋、住宿、已知班機 -->
