@@ -264,24 +264,64 @@ watch(activeDayIndex, () => {
   expandedStopIdx.value = null;
 });
 
-// DAY 頁籤橫向捲動：選中的那天自動捲到完整可見（置中），不要被右邊切掉
+// DAY 頁籤橫向捲動：選中的那天自動捲到完整可見（置中），不要被右邊切掉。
+// 只捲頁籤容器本身，不用 scrollIntoView，避免連帶把整頁垂直捲動一起拉走。
 const dayTabsRef = ref<HTMLElement | null>(null);
+const bottomDayTabsRef = ref<HTMLElement | null>(null);
+const step3TopRef = ref<HTMLElement | null>(null);
 function scrollActiveDayTabIntoView() {
   if (plannerStep.value !== 3) return;
   nextTick(() => {
-    const tab = dayTabsRef.value?.querySelector<HTMLElement>(
-      `[data-day-tab-idx="${activeDayIndex.value}"]`,
-    );
-    if (!tab) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    tab.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
-      inline: "center",
-      block: "nearest",
-    });
+    for (const container of [dayTabsRef.value, bottomDayTabsRef.value]) {
+      const tab = container?.querySelector<HTMLElement>(
+        `[data-day-tab-idx="${activeDayIndex.value}"]`,
+      );
+      if (!container || !tab) continue;
+      container.scrollTo({
+        left: tab.offsetLeft - (container.clientWidth - tab.clientWidth) / 2,
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+    }
   });
 }
 watch([activeDayIndex, plannerStep], scrollActiveDayTabIntoView);
+
+// 切換天數（上方頁籤與底部固定列共用）：換天後捲回時間軸頂部，從第一站開始看
+function scrollStep3Top() {
+  if (!import.meta.client) return;
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      step3TopRef.value?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+  });
+}
+function switchDay(idx: number) {
+  activeDayIndex.value = idx;
+  scrollStep3Top();
+}
+
+// STEP03 底部固定列高度：讓回到頂部按鈕與 Toast 往上讓位，不被列蓋住
+watch(
+  plannerStep,
+  (step) => {
+    if (!import.meta.client) return;
+    document.documentElement.style.setProperty(
+      "--planner-bottom-bar-h",
+      step === 3 ? "72px" : "0px",
+    );
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => {
+  if (import.meta.client) {
+    document.documentElement.style.removeProperty("--planner-bottom-bar-h");
+  }
+});
 
 // 公開投稿至首頁行程誌與漂亮行程表輸出預覽狀態
 const showPublishPanel = ref(false);
@@ -2712,6 +2752,7 @@ function addDay() {
     placeIds: [],
   });
   activeDayIndex.value = state.value.days.length - 1;
+  scrollStep3Top();
 }
 
 function duplicateCurrentDay() {
@@ -4529,9 +4570,9 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 3：排每日景點與餐廳（主畫面 100% 專注時間軸與地圖） ==================== -->
-    <div v-if="plannerStep === 3" class="space-y-5">
+    <div v-if="plannerStep === 3" class="space-y-5 pb-24 sm:pb-20">
       <!-- 天數頁籤與當日開跑時間條（手機支援單行橫向滑動，不折成多排） -->
-      <div class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+      <div ref="step3TopRef" class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 scroll-mt-32">
         <div ref="dayTabsRef" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 flex-1 min-w-0">
           <button
             v-for="(day, idx) in state.days"
@@ -4544,7 +4585,7 @@ function handleSelectHandDrawnStop(index: number) {
                 ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
                 : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
             "
-            @click="activeDayIndex = idx"
+            @click="switchDay(idx)"
           >
             DAY {{ String(day.dayNumber).padStart(2, "0") }}
             <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
@@ -6259,24 +6300,63 @@ function handleSelectHandDrawnStop(index: number) {
       </aside>
     </div>
 
-      <!-- Step 3 底部步驟導覽 -->
-      <div class="flex items-center justify-between gap-3 pt-2">
+      <!-- Step 3 底部步驟導覽（下一步在下方固定列，隨時按得到） -->
+      <div class="flex items-center gap-3 pt-2">
         <button
           type="button"
-          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-2 sm:px-5 font-medium transition-colors btn-h-md flex-1 sm:flex-none min-w-0 whitespace-nowrap"
+          class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-5 font-medium transition-colors btn-h-md whitespace-nowrap"
           @click="goToPlannerStep(2)"
         >
           <span class="sm:hidden">← 上一步</span>
           <span class="hidden sm:inline">← 上一步：住宿與租車</span>
         </button>
-        <button
-          type="button"
-          class="rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-2 sm:px-6 font-medium transition-colors btn-h-md flex-1 sm:flex-none min-w-0 whitespace-nowrap"
-          @click="goToPlannerStep(4)"
-        >
-          <span class="sm:hidden">下一步 →</span>
-          <span class="hidden sm:inline">下一步：總覽與帶走 →</span>
-        </button>
+      </div>
+
+      <!-- STEP03 底部固定列：DAY 切換＋下一步，滑到哪都看得到，不用捲回最上面換天 -->
+      <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#D7E1E8] bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
+        <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
+          <nav
+            ref="bottomDayTabsRef"
+            aria-label="切換天數"
+            class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0"
+          >
+            <button
+              v-for="(day, idx) in state.days"
+              :key="`bottom-day-tab-${day.dayNumber}`"
+              :data-day-tab-idx="idx"
+              type="button"
+              class="shrink-0 whitespace-nowrap font-mono-num px-3 border transition-colors btn-h-md"
+              :class="
+                activeDayIndex === idx
+                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
+                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+              "
+              :aria-current="activeDayIndex === idx ? 'true' : undefined"
+              @click="switchDay(idx)"
+            >
+              DAY {{ String(day.dayNumber).padStart(2, "0") }}
+              <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
+                {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
+              </span>
+            </button>
+            <button
+              v-if="!isReadonly"
+              type="button"
+              class="shrink-0 whitespace-nowrap px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors btn-h-md"
+              @click="addDay"
+            >
+              + 一天
+            </button>
+          </nav>
+          <button
+            type="button"
+            class="shrink-0 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-5 sm:px-6 font-medium transition-colors btn-h-md whitespace-nowrap"
+            title="下一步：總覽與帶走"
+            @click="goToPlannerStep(4)"
+          >
+            下一步 →
+          </button>
+        </div>
       </div>
     </div>
 
@@ -6437,7 +6517,7 @@ function handleSelectHandDrawnStop(index: number) {
     <Teleport to="body">
       <div
         v-if="actionToast"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#1E3240] text-white px-4 py-2.5 shadow-lg flex items-center gap-3 text-xs"
+        class="fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#1E3240] text-white px-4 py-2.5 shadow-lg flex items-center gap-3 text-xs"
       >
         <span>{{ actionToast.message }}</span>
         <button

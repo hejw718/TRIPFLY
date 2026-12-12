@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
     <button
       v-show="showBackToTop"
       type="button"
-      class="btn btn-brand fixed bottom-6 left-4 md:bottom-8 md:left-auto md:right-8 z-30 print:hidden btn-h-md btn-icon-md"
+      class="btn btn-brand fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] left-4 md:bottom-[calc(2rem+var(--planner-bottom-bar-h,0px))] md:left-auto md:right-8 z-30 print:hidden btn-h-md btn-icon-md"
       aria-label="回到頁面頂部"
       title="回到頂部"
       @click="scrollToTop"
