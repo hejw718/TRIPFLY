@@ -87,10 +87,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="min-h-screen flex flex-col pb-14 md:pb-0">
     <!-- 北歐霧藍清爽導覽列 -->
-    <header class="sticky top-0 z-30 border-b border-[#D7E1E8]/90 bg-white/92 backdrop-blur-md">
-      <div class="max-w-5xl mx-auto px-5 sm:px-8 h-[60px] sm:h-16 flex items-center justify-between gap-3 sm:gap-4">
-        <NuxtLink to="/" class="flex shrink-0 flex-col items-start justify-center gap-0.5 group whitespace-nowrap leading-none" aria-label="走順路 SmoothWay 首頁">
-          <span class="text-[21px] sm:text-[22px] font-semibold leading-none tracking-[0.08em] text-[#1E3240] whitespace-nowrap">
+    <header class="sticky top-0 z-30 border-b border-[#E6EEF3]/70 bg-white/85 backdrop-blur-md">
+      <div class="max-w-5xl mx-auto px-6 sm:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-4">
+        <NuxtLink to="/" class="flex shrink-0 flex-col items-start justify-center gap-1 group whitespace-nowrap leading-none" aria-label="走順路 SmoothWay 首頁">
+          <span class="text-[20px] sm:text-[21px] font-medium leading-none tracking-[0.08em] text-[#1E3240] whitespace-nowrap">
             走順路
           </span>
           <span class="font-mono-num text-[9px] sm:text-[10px] leading-none uppercase tracking-[0.34em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors whitespace-nowrap">
@@ -123,11 +123,11 @@ onBeforeUnmount(() => {
         <!-- 新增行程／登入等寬等高（登入後換頭像則維持自然寬） -->
         <div
           class="items-center gap-2 shrink-0"
-          :class="authUser ? 'flex' : 'grid grid-cols-2 w-[168px] sm:w-[208px]'"
+          :class="authUser ? 'flex' : 'grid grid-cols-2 w-[164px] sm:w-[200px]'"
         >
           <button
             type="button"
-            class="btn btn-brand btn-pill h-10 justify-center whitespace-nowrap text-[13px] sm:text-sm"
+            class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#C9DDD2] bg-[#EAF2EE] text-[13px] sm:text-sm font-medium text-[#2F5546] transition-colors hover:bg-[#DDEBE3]"
             :class="authUser ? 'px-4' : 'w-full px-2'"
             @click="showCreateTrip = true"
           >
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
           <button
             v-else
             type="button"
-            class="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-2 text-[13px] sm:text-sm font-medium text-[#1E3240] transition-colors"
+            class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-transparent hover:bg-[#F4F7F9] px-2 text-[13px] sm:text-sm text-[#5D7485] transition-colors"
             title="使用 Google 帳號登入，換手機也能同步所有行程"
             @click="loginWithGoogle()"
           >
@@ -198,17 +198,17 @@ onBeforeUnmount(() => {
 
       <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 行程攻略 / 我的行程） -->
       <nav
-        class="md:hidden border-t border-[#E6EEF3] bg-white/95 grid grid-cols-3 text-center"
+        class="md:hidden border-t border-[#EEF3F6] bg-white/80 grid grid-cols-3 text-center"
         aria-label="行動版主導覽"
       >
         <NuxtLink
           v-for="item in navItems"
           :key="`mobile-${item.label}`"
           :to="item.to"
-          class="py-2.5 text-xs transition-colors flex items-center justify-center gap-1 border-b-2"
+          class="py-2 text-xs transition-colors flex items-center justify-center gap-1 border-b"
           :class="
             isNavActive(item)
-              ? 'border-[#1E3240] text-[#1E3240] font-semibold bg-[#F4F7F9]/60'
+              ? 'border-[#4A6B5D] text-[#1E3240] font-medium'
               : 'border-transparent text-[#5D7485]'
           "
         >
