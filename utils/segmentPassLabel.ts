@@ -107,7 +107,13 @@ export function inferSegmentPass(
     const isKeihanPass = /京阪/.test(text)
     const isMonorailPass = /單軌|yui rail|monorail/i.test(text)
 
-    if (isAirportPass && isCityPass) {
+    if (pass.id === 'pass-sanyo-shinkansen-hakata-kokura') {
+      // 山陽新幹線單段車票只綁博多↔小倉，不套其他 JR 段（JR 九州券不涵蓋這段）。
+      const names = `${segment.fromName} ${segment.toName}`
+      if (/博多/.test(names) && /小倉/.test(names)) {
+        scored.push({ pass, priority: 0 })
+      }
+    } else if (isAirportPass && isCityPass) {
       // Skyliner＋地鐵券這類組合票：機場段與市區段都精準綁定。
       scored.push({ pass, priority: isAirportSegment ? 0 : 2 })
     } else if (isAirportPass) {

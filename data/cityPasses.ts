@@ -333,6 +333,17 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
         reason: '九州高速巴士與市區巴士搭到飽，不搭 JR、靠巴士跨城時考慮。',
         url: 'https://www.klook.com/'
       },
+      {
+        id: 'pass-sanyo-shinkansen-hakata-kokura',
+        kind: 'transport-pass',
+        name: '山陽新幹線博多↔小倉車票（JR 西日本）',
+        provider: 'Klook',
+        tag: '博多往返小倉',
+        useDays: '小倉日',
+        priceText: '約 NT$ 470 起',
+        reason: '博多↔小倉是 JR 西日本的山陽新幹線，JR 九州鐵路周遊券不涵蓋，去小倉當天需另外買這段車票。',
+        url: 'https://www.klook.com/'
+      },
       rentalCar('pass-kyushu-car', '九州', '每日 NT$ 1,380 起', '阿蘇、由布院、別府等郊區景點自駕最順，機場與車站周邊都能取車。')
     ]
   },

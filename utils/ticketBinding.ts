@@ -40,6 +40,7 @@ export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): str
     [/沖繩世界|玉泉洞|okinawa-world/i, '沖繩世界門票'],
     [/環球影城|\busj\b/i, '環球影城門票'],
     [/沖繩.*周遊|樂享周遊/i, '沖繩周遊券'],
+    [/山陽新幹線/, '山陽新幹線'],
     [/jr\s*九州/i, 'JR九州券'],
     [/jr\s*北海道/i, 'JR北海道券'],
     [/jr\s*西日本/i, 'JR西日本券'],
