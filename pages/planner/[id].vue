@@ -5444,7 +5444,7 @@ function handleSelectHandDrawnStop(index: number) {
            當天還沒排站時不顯示「＋加景點」分頁，避免與空狀態卡內的按鈕重複） -->
       <div
         ref="mobileStep3TabsRef"
-        class="lg:hidden sticky top-[97px] sm:top-[105px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[105px] sm:scroll-mt-[113px]"
+        class="lg:hidden sticky top-[65px] sm:top-[73px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[73px] sm:scroll-mt-[81px]"
       >
         <div
           class="grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-1 text-xs font-medium shadow-sm"
