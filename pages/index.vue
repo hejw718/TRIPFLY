@@ -413,7 +413,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         <!-- 居中大器標題區 -->
         <div class="max-w-2xl mx-auto text-center space-y-2.5 sm:space-y-4">
           <h1 class="text-[#1E3240]">
-            <span class="block text-[30px] sm:text-5xl font-semibold leading-[1.25] tracking-[0.01em] text-balance">順路排，不走回頭路</span>
+            <span class="block text-[30px] sm:text-5xl font-semibold leading-[1.25] tracking-[0.01em] text-balance">直直走，不回頭</span>
             <span class="mt-2.5 block text-[13px] sm:text-sm font-normal leading-relaxed text-[#5D7485]">走順路 SmoothWay・免費旅遊行程規劃，免登入幾秒排好</span>
           </h1>
         </div>
