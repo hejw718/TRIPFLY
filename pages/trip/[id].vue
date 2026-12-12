@@ -130,14 +130,29 @@ const currentDay = computed(
 const currentDayPlaces = computed<Place[]>(() => {
   if (!currentDay.value) return [];
   const nameOverrides = currentDay.value.stopNameOverrides || {};
-  return currentDay.value.placeIds
-    .map((pid, idx) => {
-      const base = resolvePlace(pid);
-      if (!base) return undefined;
-      const customName = nameOverrides[idx]?.trim();
-      return customName ? { ...base, name: customName } : base;
-    })
-    .filter((p): p is Place => Boolean(p));
+  // 不濾掉解析不到的站，保留佔位站維持 idx 與覆寫表 1:1 對齊（同規劃器）。
+  return currentDay.value.placeIds.map((pid, idx) => {
+    const customName = nameOverrides[idx]?.trim();
+    const base = resolvePlace(pid);
+    if (!base) {
+      return {
+        id: pid,
+        name: customName || "未命名站點",
+        cityId: state.value?.cityId,
+        cityName: "",
+        country: "",
+        category: "景點",
+        lat: 0,
+        lng: 0,
+        stayMinutes: 60,
+        openHours: "",
+        summary: "尚未定位",
+        estimatedCostTwd: 0,
+        tags: [],
+      } as Place;
+    }
+    return customName ? { ...base, name: customName } : base;
+  });
 });
 
 const allHotels = computed<HotelStayItem[]>(() => {

@@ -26,6 +26,16 @@ function normalize(raw: string): string | null {
   return `${String(h).padStart(2, "0")}:${m[2]}`;
 }
 
+function onInput(event: Event) {
+  // 打滿完整時間（1740 / 17:40）就即時送出，不等失焦，
+  // 避免填完直接點移除／下一步時值還沒進資料。
+  const input = event.target as HTMLInputElement;
+  const normalized = normalize(input.value);
+  if (normalized && normalized !== props.modelValue) {
+    emit("update:modelValue", normalized);
+  }
+}
+
 function onChange(event: Event) {
   const input = event.target as HTMLInputElement;
   const normalized = normalize(input.value);
@@ -48,6 +58,7 @@ function onChange(event: Event) {
     maxlength="5"
     :placeholder="placeholder"
     autocomplete="off"
+    @input="onInput"
     @change="onChange"
   />
 </template>

@@ -1362,14 +1362,41 @@ function resolvePlaceById(id: string): Place | undefined {
 const currentDayPlaces = computed<Place[]>(() => {
   if (!currentDay.value) return [];
   const nameOverrides = currentDay.value.stopNameOverrides || {};
-  return currentDay.value.placeIds
-    .map((id, idx) => {
-      const base = resolvePlaceById(id);
-      if (!base) return undefined;
-      const customName = nameOverrides[idx]?.trim();
-      return customName ? { ...base, name: customName } : base;
-    })
-    .filter((p): p is Place => Boolean(p));
+  // 絕不濾掉解析不到的站：濾掉會讓畫面 idx 與 placeIds／各覆寫表 idx 錯位，
+  // 刪站刪到前一站、指定時間與站名套到別站。改保留佔位站維持 1:1 對齊。
+  return currentDay.value.placeIds.map((id, idx) => {
+    const customName = nameOverrides[idx]?.trim();
+    const base = resolvePlaceById(id);
+    if (!base) {
+      return {
+        id,
+        name: customName || "未命名站點",
+        cityId: state.value.cityId,
+        cityName: "",
+        country: "",
+        category: "景點",
+        lat: 0,
+        lng: 0,
+        stayMinutes: 60,
+        openHours: "",
+        summary: "尚未定位，請補上地點資料",
+        estimatedCostTwd: 0,
+        tags: [],
+      } as Place;
+    }
+    return customName ? { ...base, name: customName } : base;
+  });
+});
+
+// 時間軸渲染 key：以站點 id 為主（同 id 重複出現時加出現次序），
+// 不用陣列 index，刪站後 Vue 不會把舊卡片狀態套到下一站。
+const currentDayStopKeys = computed<string[]>(() => {
+  const seen = new Map<string, number>();
+  return (currentDay.value?.placeIds || []).map((id) => {
+    const n = seen.get(id) || 0;
+    seen.set(id, n + 1);
+    return n === 0 ? id : `${id}#${n}`;
+  });
 });
 
 // 當天沒站時手機分頁列不顯示「＋加景點」（空狀態卡已有按鈕）；
@@ -2815,7 +2842,7 @@ function insertMealAt(
     state.value.customPlaces = [];
   }
   state.value.customPlaces.push(mealPlace);
-  currentDay.value.placeIds.splice(insertIdx, 0, mealPlace.id);
+  insertPlaceIdAt(insertIdx, mealPlace.id);
 }
 
 // 在指定位置 insertIdx 直接插入從 Google Maps 風格搜尋框選取的景點、餐廳或住宿飯店
@@ -2853,7 +2880,7 @@ function insertPlaceAt(
       state.value.customPlaces = [];
     }
     state.value.customPlaces.push(hotelPlace);
-    currentDay.value.placeIds.splice(insertIdx, 0, hotelPlace.id);
+    insertPlaceIdAt(insertIdx, hotelPlace.id);
     inlineInsertKind.value = "spot";
     options?.onAdded?.();
     return;
@@ -2872,22 +2899,14 @@ function insertPlaceAt(
       state.value.customPlaces = [];
     }
     state.value.customPlaces.push(mealTaggedPlace);
-    currentDay.value.placeIds.splice(insertIdx, 0, mealTaggedPlace.id);
+    insertPlaceIdAt(insertIdx, mealTaggedPlace.id);
     inlineInsertKind.value = "spot";
     options?.onAdded?.();
     return;
   }
 
   const cloned = clonePlaceAsIndependentStop(place);
-  const oldLen = currentDay.value.placeIds.length;
-  currentDay.value.placeIds.splice(insertIdx, 0, cloned.id);
-  const newOrderOldIndices: number[] = [];
-  for (let i = 0; i < oldLen; i++) {
-    if (i === insertIdx) newOrderOldIndices.push(-1);
-    newOrderOldIndices.push(i);
-  }
-  if (insertIdx >= oldLen) newOrderOldIndices.push(-1);
-  remapDayIndexMaps(currentDay.value, newOrderOldIndices);
+  insertPlaceIdAt(insertIdx, cloned.id);
   options?.onAdded?.();
 }
 
@@ -3171,6 +3190,22 @@ function appendReturnAirport() {
   currentDay.value.placeIds.push(cloned.id);
 }
 
+// 在 insertIdx 插入站點並同步重映所有 index 附屬欄位，避免後面站點的
+// 名稱／停留／指定時間／票券整排錯位一格。
+function insertPlaceIdAt(insertIdx: number, placeId: string) {
+  if (!currentDay.value) return;
+  const oldLen = currentDay.value.placeIds.length;
+  const at = Math.max(0, Math.min(insertIdx, oldLen));
+  currentDay.value.placeIds.splice(at, 0, placeId);
+  const newOrderOldIndices: number[] = [];
+  for (let i = 0; i < oldLen; i++) {
+    if (i === at) newOrderOldIndices.push(-1);
+    newOrderOldIndices.push(i);
+  }
+  if (at >= oldLen) newOrderOldIndices.push(-1);
+  remapDayIndexMaps(currentDay.value, newOrderOldIndices);
+}
+
 // 刪除、上移／下移或拖曳站點時，同步重映所有以站點索引為鍵的附屬欄位，避免自訂名稱／備註／停留時間錯位
 function remapDayIndexMaps(
   day: PlannerState["days"][number],
@@ -3192,24 +3227,61 @@ function remapDayIndexMaps(
   day.stopStartOverrides = remap(day.stopStartOverrides);
   day.stopMealOverrides = remap(day.stopMealOverrides);
   day.tickets = remap(day.tickets);
+  // 交通段覆寫／套票以「段」為鍵：只有新順序中仍相鄰且同向的舊段才保留，
+  // 刪站合併掉的兩段、重排後不再相鄰的段直接丟棄，不套到新鄰居身上。
+  const remapSegments = <T>(rec?: Record<number, T>): Record<number, T> | undefined => {
+    if (!rec) return undefined;
+    const next: Record<number, T> = {};
+    for (let i = 0; i + 1 < newOrderOldIndices.length; i++) {
+      const a = newOrderOldIndices[i];
+      const b = newOrderOldIndices[i + 1];
+      if (b === a + 1 && rec[a] !== undefined) next[i] = rec[a];
+    }
+    return Object.keys(next).length > 0 ? next : undefined;
+  };
+  day.segmentOverrides = remapSegments(day.segmentOverrides);
+  day.segmentPasses = remapSegments(day.segmentPasses);
+  // 鎖定／手動延誤也是以站點 index 為鍵，同步重映並存回。
+  const oldToNew = new Map(newOrderOldIndices.map((oldIdx, newIdx) => [oldIdx, newIdx]));
+  lockedStopIndices.value = lockedStopIndices.value
+    .map((i) => oldToNew.get(i))
+    .filter((i): i is number => i !== undefined);
+  const nextDelays: Record<number, number> = {};
+  for (const [k, v] of Object.entries(manualStopDelays.value)) {
+    const ni = oldToNew.get(Number(k));
+    if (ni !== undefined) nextDelays[ni] = v;
+  }
+  manualStopDelays.value = nextDelays;
+  persistDelayState();
 }
 
 function removePlaceAt(index: number) {
-  if (isReadonly.value || !currentDay.value) return;
+  if (isReadonly.value || !currentDay.value || typeof index !== "number") return;
+  // 開確認窗當下就鎖定站點 id 與實際站名，確認後以 id 精準移除，
+  // 不靠可能已變動的 index，也不用「這一站」這種沒資訊的文案。
+  const placeId = currentDay.value.placeIds[index];
+  if (!placeId) return;
   const place = currentDayPlaces.value[index];
-  const removedName = place ? getStopDisplayName(place, index) : "這一站";
+  const removedName =
+    currentDay.value.stopNameOverrides?.[index]?.trim() || place?.name || "未命名站點";
   askConfirm(
     `移除「${removedName}」？`,
     `「${removedName}」會從這天的行程移除，後面的時間會自動往前接。`,
     "移除",
-    () => doRemovePlaceAt(index),
+    () => doRemovePlaceAt(index, placeId, removedName),
   );
 }
 
-function doRemovePlaceAt(index: number) {
+function doRemovePlaceAt(index: number, placeId?: string, removedName = "未命名站點") {
   if (isReadonly.value || !currentDay.value) return;
-  const place = currentDayPlaces.value[index];
-  const removedName = place ? getStopDisplayName(place, index) : "這一站";
+  // 以 id 核對要刪的位置：index 對不上時找該 id 的位置，找不到就不刪，
+  // 絕不誤刪別站。同 id 重複時優先刪原本那個位置。
+  let targetIndex = index;
+  if (placeId && currentDay.value.placeIds[targetIndex] !== placeId) {
+    targetIndex = currentDay.value.placeIds.indexOf(placeId);
+    if (targetIndex < 0) return;
+  }
+  index = targetIndex;
   const oldLen = currentDay.value.placeIds.length;
   pushUndoSnapshot();
   currentDay.value.placeIds.splice(index, 1);
@@ -5516,7 +5588,7 @@ function handleSelectHandDrawnStop(index: number) {
 
           <div
             v-for="(place, idx) in currentDayPlaces"
-            :key="`${place.id}-${idx}`"
+            :key="currentDayStopKeys[idx] || place.id"
             class="space-y-1 relative"
           >
             <!-- 拖曳上方落點指示線 -->

@@ -922,17 +922,14 @@ export function computeDayTimeline(
     let gapMinutesBefore = pendingBufferFromPrev
     pendingBufferFromPrev = 0
 
-    // 若使用者針對此站明確指定開始時間（例如訂位 13:30），且晚於前一站結束＋移動時間，自動跳到指定時刻並把差額記為空檔
+    // 使用者明確指定開始時間（例如訂位 17:40）一律覆蓋自動推算，
+    // 不管比推算早或晚；差額記為空檔（負值代表與前段重疊，顯示端自行夾取）。
     const explicitStart = stopStartOverrides?.[idx]
     if (explicitStart) {
       const explicitMin = parseTimeToMinutes(explicitStart, -1)
       if (explicitMin >= 0) {
-        if (idx === 0) {
-          cursorMin = explicitMin
-        } else if (explicitMin > cursorMin) {
-          gapMinutesBefore += explicitMin - cursorMin
-          cursorMin = explicitMin
-        }
+        if (idx > 0) gapMinutesBefore += explicitMin - cursorMin
+        cursorMin = explicitMin
       }
     }
 
