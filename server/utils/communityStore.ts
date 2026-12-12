@@ -78,7 +78,8 @@ export async function getAllPublicItineraries(
   event?: H3Event
 ): Promise<PublicItinerary[]> {
   const community = await readCommunityItineraries(event)
-  return [...community, ...PUBLIC_ITINERARIES]
+  // 管理員隱藏的投稿不進公開列表（資料保留，可再顯示回來）
+  return [...community.filter((item) => !item.hidden), ...PUBLIC_ITINERARIES]
 }
 
 export async function findPublicItineraryBySlug(
@@ -86,7 +87,7 @@ export async function findPublicItineraryBySlug(
   event?: H3Event
 ): Promise<PublicItinerary | undefined> {
   const all = await getAllPublicItineraries(event)
-  return all.find((item) => item.slug === slug)
+  return all.find((item) => item.slug === slug && !item.hidden)
 }
 
 
@@ -119,4 +120,48 @@ export function stripOwnerUserId<T extends PublicItinerary>(item: T): T {
   if (!item.ownerUserId) return item
   const { ownerUserId: _owner, ...rest } = item
   return rest as T
+}
+
+async function writeCommunityList(list: PublicItinerary[], event?: H3Event): Promise<void> {
+  const kv = getCloudflareKv(event)
+  if (!kv && isCloudflareRuntime(event)) {
+    throw createError({
+      statusCode: 503,
+      statusMessage: '暫時無法儲存：伺服器尚未綁定 TRIPS_KV，請聯絡站方。'
+    })
+  }
+  if (kv) await kv.put(STORAGE_KEY, JSON.stringify(list))
+  else await useStorage('data').setItem(STORAGE_KEY, list)
+}
+
+/** 管理員改暱稱／隱藏／顯示一篇投稿（權限檢查在 API 層） */
+export async function updateCommunityItinerary(
+  slug: string,
+  patch: Partial<Pick<PublicItinerary, 'authorName' | 'hidden'>>,
+  event?: H3Event
+): Promise<PublicItinerary | null> {
+  const existing = await readCommunityItineraries(event)
+  const idx = existing.findIndex((item) => item.slug === slug)
+  if (idx < 0) return null
+  const updated = { ...existing[idx], ...patch }
+  const next = [...existing]
+  next[idx] = updated
+  await writeCommunityList(next, event)
+  const readBack = await readCommunityItineraries(event)
+  return readBack.find((item) => item.slug === slug) || null
+}
+
+/** 封鎖暱稱時一併下架該暱稱的全部投稿，回傳下架篇數 */
+export async function deleteCommunityByNickname(
+  normalizedNickname: string,
+  normalize: (name: string) => string,
+  event?: H3Event
+): Promise<number> {
+  const existing = await readCommunityItineraries(event)
+  const kept = existing.filter(
+    (item) => normalize(item.authorName || '') !== normalizedNickname
+  )
+  const removed = existing.length - kept.length
+  if (removed > 0) await writeCommunityList(kept, event)
+  return removed
 }

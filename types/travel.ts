@@ -150,6 +150,8 @@ export interface PublicItinerary {
   sourcePlannerId?: string
   /** 發布者帳號 id（Google sub）：只有本人能更新／下架；公開 API 不外露此欄位 */
   ownerUserId?: string
+  /** 管理員隱藏：不進公開列表與公開頁，資料保留可再顯示 */
+  hidden?: boolean
   startDate?: string
   customDestination?: string
   /** 作者實際航班（有填才顯示，不拿示範航班充當） */

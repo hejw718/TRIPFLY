@@ -15,10 +15,18 @@ const BLOCKED_KEYWORDS: string[] = [
   // 英文不雅與垃圾關鍵字
   'fuck', 'shit', 'bitch', 'asshole', 'cunt', 'motherfucker', 'porn', 'xxx',
   'casino', 'gambling', 'viagra', 'cialis', 'escort', 'onlyfans', 'crypto scam',
+  // 廣告／詐騙導流（發布內容與暱稱共用）
+  '加賴', '加line', 'lineid', '賴id', 'telegram', 'whatsapp', '微信號', '加微信',
+  '保證獲利', '保證賺錢', '穩賺', '被動收入', '月入十萬', '日入過萬', '兼職賺錢',
+  '刷單', '代購加賴', '私訊我', '私我領', '免費領取', '限時優惠加', '點擊連結',
+  '投資老師', '帶單', '跟單', '虛擬貨幣投資', 'usdt', '博彩', '賭場', '下注',
+  '貸款免審', '快速放款', '借錢找我', '徵人加賴', '工作加賴', '色情網站',
 ]
 
 // 偵測網址或刻意偽裝的聯絡導流（避免垃圾廣告灌進公開標題或心得）
-const URL_LIKE_PATTERN = /(https?:\/\/|www\.|\.[a-z]{2,4}\/\S+|line\.me\/|t\.me\/|bit\.ly\/)/i
+const URL_LIKE_PATTERN = /(https?:\/\/|www\.|\.[a-z]{2,4}\/\S+|line\.me\/|t\.me\/|bit\.ly\/|wa\.me\/|discord\.gg\/|instagram\.com\/|facebook\.com\/|threads\.net\/@)/i
+// 台灣手機號碼與明顯聯絡方式導流
+const CONTACT_PATTERN = /(09\d{2}[-\s]?\d{3}[-\s]?\d{3}|\+886\s?9\d{2})/
 
 function normalizeForModeration(text: string): string {
   return text
@@ -46,10 +54,10 @@ export function checkPublicTextModeration(
       }
     }
 
-    if (URL_LIKE_PATTERN.test(raw)) {
+    if (URL_LIKE_PATTERN.test(raw) || CONTACT_PATTERN.test(raw)) {
       return {
         ok: false,
-        reason: `「${field.label}」不可包含外部網址或社群導流連結，請移除後再公開分享。`,
+        reason: `「${field.label}」不可包含外部網址、社群導流連結或聯絡方式，請移除後再公開分享。`,
       }
     }
 
@@ -119,4 +127,56 @@ export async function checkSimpleRateLimit(
     // 儲存不可用時放行，避免誤傷正常使用者
     return true
   }
+}
+
+// 冒充站方／管理員的暱稱
+const RESERVED_NICKNAMES = ['走順路', 'smoothway', '官方', '管理員', '站方', '客服', 'admin', 'official']
+
+/** 暱稱專用檢查：髒話、廣告、導流、冒充站方都擋下，不給發布 */
+export function checkNicknameModeration(nickname: string): ModerationCheckResult {
+  const base = checkPublicTextModeration([
+    { label: '作者署名', value: nickname, maxLength: 20 },
+  ])
+  if (!base.ok) return base
+  const normalized = normalizeForModeration(nickname)
+  for (const reserved of RESERVED_NICKNAMES) {
+    if (normalized.includes(normalizeForModeration(reserved))) {
+      return { ok: false, reason: '這個暱稱容易讓人誤認是站方，請換一個暱稱再公開分享。' }
+    }
+  }
+  return { ok: true }
+}
+
+const SKIP_TEXT_KEYS = new Set([
+  'url', 'href', 'link', 'googleMapsUrl', 'image', 'imageUrl', 'heroImage',
+  'affiliateUrl', 'bookingUrl', 'id', 'slug', 'cityId', 'placeIds', 'editKey',
+  'sourcePlannerId', 'ownerUserId', 'heroGradient', 'color', 'icon',
+])
+
+/**
+ * 遞迴收集發布 payload 裡所有使用者文字（標題、暱稱、心得、站名、備註、
+ * 自訂地點、標籤…），跳過網址／id 類欄位，避免廣告藏在沒檢查到的欄位。
+ */
+export function collectPublishTextFields(
+  value: unknown,
+  label = '行程內容',
+  depth = 0,
+  out: Array<{ label: string; value: string; maxLength: number }> = [],
+): Array<{ label: string; value: string; maxLength: number }> {
+  if (out.length >= 400 || depth > 6) return out
+  if (typeof value === 'string') {
+    if (value.trim()) out.push({ label, value, maxLength: 500 })
+    return out
+  }
+  if (Array.isArray(value)) {
+    for (const item of value.slice(0, 60)) collectPublishTextFields(item, label, depth + 1, out)
+    return out
+  }
+  if (value && typeof value === 'object') {
+    for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
+      if (SKIP_TEXT_KEYS.has(key)) continue
+      collectPublishTextFields(v, label, depth + 1, out)
+    }
+  }
+  return out
 }

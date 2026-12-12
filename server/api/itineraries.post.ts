@@ -5,13 +5,15 @@ import {
 } from '~/server/utils/communityStore'
 import { getSessionUser, setUserNickname } from '~/server/utils/authSession'
 import {
+  checkNicknameModeration,
   checkPublicTextModeration,
-  checkSimpleRateLimit
+  checkSimpleRateLimit,
+  collectPublishTextFields
 } from '~/server/utils/contentModeration'
+import { isNicknameBlocked } from '~/server/utils/adminModeration'
 import {
   buildCommunityItinerary,
   findUpdatableCommunityItinerary,
-  parsePublishTags,
   type PublishPayload
 } from '~/utils/publishItinerary'
 import { pingIndexNow } from '~/server/utils/indexNow'
@@ -48,30 +50,24 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // 不雅字詞、外部廣告網址與字數上限檢查（含站名與作者備註）
-  const customNameById = new Map(
-    (Array.isArray(body.customPlaces) ? body.customPlaces : [])
-      .filter((p) => p?.id)
-      .map((p) => [String(p.id), String(p.name || '')])
-  )
-  const fieldsToCheck: Array<{ label: string; value: string; maxLength: number }> = [
-    { label: '行程標題', value: title, maxLength: 60 },
-    { label: '作者署名', value: authorName, maxLength: 20 },
-    { label: '旅遊風格標籤', value: parsePublishTags(body.travelStyle).join('、'), maxLength: 60 },
-    { label: '推薦心得', value: String(body.summaryNote || ''), maxLength: 180 },
-    ...body.days.slice(0, 14).flatMap((d, idx) => [
-      { label: `第 ${idx + 1} 天標題`, value: String(d?.title || ''), maxLength: 50 },
-      ...(Array.isArray(d?.placeIds) ? d.placeIds.slice(0, 40) : []).map((placeId, sIdx) => ({
-        label: `第 ${idx + 1} 天第 ${sIdx + 1} 站`,
-        value: String(d.stopNameOverrides?.[sIdx] || customNameById.get(String(placeId)) || ''),
-        maxLength: 80
-      })),
-      ...Object.values(d?.stopNotes || {})
-        .slice(0, 40)
-        .map((note) => ({ label: '站點備註', value: String(note || ''), maxLength: 500 }))
-    ])
-  ]
-  const moderation = checkPublicTextModeration(fieldsToCheck)
+  // 暱稱檢查：髒話、廣告導流、冒充站方都擋下；被站方封鎖的暱稱不能再發布
+  const nicknameCheck = checkNicknameModeration(authorName)
+  if (!nicknameCheck.ok) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: nicknameCheck.reason || '請換一個暱稱再公開分享。'
+    })
+  }
+  if (await isNicknameBlocked(event, authorName)) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: '這個暱稱已被站方封鎖，無法公開分享。請換一個暱稱，或聯絡站方。'
+    })
+  }
+
+  // 內容檢查：遞迴掃全部使用者文字（標題、心得、站名、備註、自訂地點…），
+  // 擋不雅字詞、廣告／詐騙關鍵字、外部網址與聯絡方式導流
+  const moderation = checkPublicTextModeration(collectPublishTextFields(body))
   if (!moderation.ok) {
     throw createError({
       statusCode: 400,

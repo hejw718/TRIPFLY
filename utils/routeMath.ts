@@ -516,7 +516,10 @@ function parseStartTimeMinutes(
 
 // 單日智慧順路推薦演算法：
 // 1. 固定第 1 站、返程機場末站，以及使用者手動鎖定的固定行程（原地不動）
-// 2. 評估每種排法的「總距離 + 營業時間衝突罰分 + 餐別時段偏離罰分」，避免把超市排到早起或把午餐排到晚上
+// 2. Day 1 抵達日先去飯店放行李是合理順序、不是繞路：機場後那間飯店鎖定原位，
+//    原本排在飯店後的站（例如晚餐）不可被「更順」搬到飯店前，拖著行李先吃飯。
+//    只鎖使用者原本的相對順序，不強迫把原本排後面的飯店硬拉到最前面。
+// 3. 評估每種排法的「總距離 + 營業時間衝突罰分 + 餐別時段偏離罰分」，避免把超市排到早起或把午餐排到晚上
 export function suggestOptimizedDayOrder(
   places: Place[],
   mode: 'transit' | 'car' = 'transit',
@@ -537,9 +540,20 @@ export function suggestOptimizedDayOrder(
   const lockEndBase =
     places.length >= 3 && isBasePlace(places[places.length - 1])
 
+  // Day 1 抵達飯店（放行李）：首站機場之後的第一間飯店。
+  // 未傳 dayNumber 的內部自動排呼叫也套用——機場後接飯店本來就是抵達動線；
+  // 規劃器會明確傳 dayNumber，非第 1 天不套用。
+  const arrivalHotelIdx =
+    (options?.dayNumber === undefined || options.dayNumber === 1) &&
+    places.length >= 3 &&
+    isAirportPlace(places[0])
+      ? places.findIndex((p, i) => i > 0 && isHotelPlace(p))
+      : -1
+
   // 建立固定槽位集合（第 0 站、末站回飯店／回機場、以及使用者鎖定的站點）；
   // 末站住宿不能被「更順順序」搬到中間，否則會建議先回飯店再出門玩
   const fixedSlots = new Set<number>([0])
+  if (arrivalHotelIdx > 0) fixedSlots.add(arrivalHotelIdx)
   if (lockEndBase) fixedSlots.add(places.length - 1)
   options?.lockedIndices?.forEach((idx) => {
     if (idx >= 0 && idx < places.length) fixedSlots.add(idx)
@@ -648,6 +662,12 @@ export function suggestOptimizedDayOrder(
     return { cost: dist + penalty, dist }
   }
 
+  // 抵達飯店是分界：原本在飯店前的站只能留在飯店前、飯店後的站只能留在飯店後。
+  // 光鎖飯店槽位不夠——飯店排第 3 站時，晚餐仍可能被搬進飯店前的空槽。
+  const crossesArrivalHotel = (origIdx: number, targetSlot: number): boolean =>
+    arrivalHotelIdx > 0 &&
+    (origIdx < arrivalHotelIdx) !== (targetSlot < arrivalHotelIdx)
+
   const origOrderIdx = Array.from({ length: n }, (_, i) => i)
   const origEvalCost = evaluateOrderCost(origOrderIdx)
   let bestOrderIdx = [...origOrderIdx]
@@ -672,6 +692,7 @@ export function suggestOptimizedDayOrder(
       const targetSlot = movableSlots[slotPos]
       for (let i = 0; i < movableSlots.length; i++) {
         if (used[i]) continue
+        if (crossesArrivalHotel(movableSlots[i], targetSlot)) continue
         used[i] = true
         currentOrder[targetSlot] = movableSlots[i]
         dfs(slotPos + 1)
@@ -688,9 +709,14 @@ export function suggestOptimizedDayOrder(
       improved = false
       for (let a = 0; a < movableSlots.length - 1; a++) {
         for (let b = a + 1; b < movableSlots.length; b++) {
-          const cand = [...working]
           const slotA = movableSlots[a]
           const slotB = movableSlots[b]
+          // 不跨抵達飯店交換（飯店前／後各自優化）
+          if (
+            arrivalHotelIdx > 0 &&
+            (slotA < arrivalHotelIdx) !== (slotB < arrivalHotelIdx)
+          ) continue
+          const cand = [...working]
           const tmp = cand[slotA]
           cand[slotA] = cand[slotB]
           cand[slotB] = tmp
@@ -791,10 +817,17 @@ function refineDayTimeOrder(dayPlaces: Place[]): Place[] {
   const hasStartAirport = isAirportPlace(dayPlaces[0])
   const hasEndAirport = isAirportPlace(dayPlaces[dayPlaces.length - 1])
 
-  const startFixed = hasStartAirport ? [dayPlaces[0]] : []
+  // 抵達日機場後先去飯店放行李：飯店跟機場一起固定，反轉微調不可把飯店甩到晚餐後
+  const hasArrivalHotel =
+    hasStartAirport && dayPlaces.length >= 3 && isHotelPlace(dayPlaces[1])
+  const startFixed = hasStartAirport
+    ? hasArrivalHotel
+      ? [dayPlaces[0], dayPlaces[1]]
+      : [dayPlaces[0]]
+    : []
   const endFixed = hasEndAirport ? [dayPlaces[dayPlaces.length - 1]] : []
   const middle = dayPlaces.slice(
-    hasStartAirport ? 1 : 0,
+    startFixed.length,
     hasEndAirport ? dayPlaces.length - 1 : dayPlaces.length
   )
 

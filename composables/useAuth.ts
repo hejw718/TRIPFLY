@@ -33,6 +33,7 @@ export function useAuth() {
   // 公開分享署名暱稱（存帳號，不用 Google 名字）；我發布過的行程清單
   const nickname = useState<string>('tripfly_auth_nickname', () => '')
   const published = useState<PublishedRecord[]>('tripfly_auth_published', () => [])
+  const isAdmin = useState<boolean>('tripfly_auth_is_admin', () => false)
 
   async function fetchMe(force = false) {
     if (loaded.value && !force) return
@@ -42,15 +43,18 @@ export function useAuth() {
         user?: AuthUser | null
         nickname?: string
         trips?: AccountTripRecord[]
+        isAdmin?: boolean
       }>('/api/auth/me')
       configured.value = Boolean(res?.configured)
       user.value = res?.user || null
       nickname.value = typeof res?.nickname === 'string' ? res.nickname : ''
       accountTrips.value = Array.isArray(res?.trips) ? res.trips : []
+      isAdmin.value = Boolean(res?.isAdmin)
     } catch {
       user.value = null
       nickname.value = ''
       accountTrips.value = []
+      isAdmin.value = false
     } finally {
       loaded.value = true
     }
@@ -72,6 +76,7 @@ export function useAuth() {
       nickname.value = ''
       accountTrips.value = []
       published.value = []
+      isAdmin.value = false
     }
   }
 
@@ -135,6 +140,7 @@ export function useAuth() {
     accountTrips,
     nickname,
     published,
+    isAdmin,
     fetchMe,
     fetchPublished,
     unpublish,

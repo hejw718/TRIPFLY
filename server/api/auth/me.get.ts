@@ -6,6 +6,7 @@ import {
   getUserTripRecords,
   applyPendingTripClaims,
 } from '~/server/utils/authSession'
+import { isAdminUser } from '~/server/utils/adminModeration'
 
 export default defineEventHandler(async (event) => {
   const { configured } = getGoogleAuthEnv(event)
@@ -16,6 +17,7 @@ export default defineEventHandler(async (event) => {
       user: null,
       nickname: '',
       trips: [],
+      isAdmin: false,
     }
   }
   await applyPendingTripClaims(event, user).catch(() => {})
@@ -28,5 +30,6 @@ export default defineEventHandler(async (event) => {
     user,
     nickname,
     trips,
+    isAdmin: isAdminUser(event, user),
   }
 })

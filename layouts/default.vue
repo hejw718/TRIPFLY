@@ -16,7 +16,7 @@ const hideHeaderCreateTrip = computed(
 
 // 份數與規劃器切換下拉同一算法：本機行程 ∪ 登入帳號行程（以 id 去重），
 // 登入後導覽徽章與下拉份數才會一致，不會一邊 1 份一邊 6 份
-const { user: authUser, accountTrips, fetchMe, loginWithGoogle, logout: logoutAuth } = useAuth()
+const { user: authUser, accountTrips, isAdmin, fetchMe, loginWithGoogle, logout: logoutAuth } = useAuth()
 const localTripIds = ref<string[]>([])
 const savedTripsCount = computed(() => {
   const ids = new Set(localTripIds.value)
@@ -330,6 +330,9 @@ onBeforeUnmount(() => {
         </NuxtLink>
         <NuxtLink to="/terms" class="text-[11px] text-[#7B91A1] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
           服務條款
+        </NuxtLink>
+        <NuxtLink v-if="isAdmin" to="/admin" class="text-[11px] font-semibold text-[#4A6B5D] underline-offset-4 hover:underline">
+          管理後台
         </NuxtLink>
       </div>
     </footer>

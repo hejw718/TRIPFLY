@@ -1,11 +1,12 @@
 import { createError, defineEventHandler, getRouterParam } from 'h3'
 import { getSessionUser } from '~/server/utils/authSession'
+import { isAdminUser } from '~/server/utils/adminModeration'
 import {
   deleteCommunityItinerary,
   readCommunityItineraries,
 } from '~/server/utils/communityStore'
 
-// 下架自己公開分享的行程：只有發布者本人（登入帳號相符）可以
+// 下架公開分享的行程：發布者本人，或站方管理員（最高權限，任何一篇都可以）
 export default defineEventHandler(async (event) => {
   const user = await getSessionUser(event)
   if (!user) {
@@ -17,7 +18,7 @@ export default defineEventHandler(async (event) => {
   if (!item) {
     throw createError({ statusCode: 404, statusMessage: '找不到這篇公開行程，可能已經下架了。' })
   }
-  if (!item.ownerUserId || item.ownerUserId !== user.sub) {
+  if (!isAdminUser(event, user) && (!item.ownerUserId || item.ownerUserId !== user.sub)) {
     throw createError({ statusCode: 403, statusMessage: '這篇不是你發布的，不能下架。' })
   }
   const deleted = await deleteCommunityItinerary(slug, event)
