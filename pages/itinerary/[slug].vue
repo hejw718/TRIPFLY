@@ -1214,7 +1214,7 @@ const otherItineraries = computed(() =>
           DAY {{ String(day.dayNumber).padStart(2, "0") }}
         </button>
         <button
-          v-if="itinerary.recommendedPasses.length > 0"
+          v-if="itinerary.recommendedPasses.length > 0 || esimGroups.length > 0"
           type="button"
           class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
           :class="
@@ -1224,7 +1224,7 @@ const otherItineraries = computed(() =>
           "
           @click="jumpToSection('passes')"
         >
-          票券
+          票券網卡
         </button>
         <button
           type="button"
@@ -1542,9 +1542,9 @@ const otherItineraries = computed(() =>
           />
         </template>
 
-        <!-- 本行程建議交通套票與票券清單（移至時間軸之後，先看動線再挑套票） -->
+        <!-- 行前票券與網卡：交通／門票卡在前，eSIM 網卡接最後，同一區同一種卡片樣式 -->
         <section
-          v-if="itinerary.recommendedPasses.length > 0"
+          v-if="itinerary.recommendedPasses.length > 0 || esimGroups.length > 0"
           id="passes"
           class="paper-panel p-6 sm:p-8 space-y-5 scroll-mt-32"
         >
@@ -1552,19 +1552,15 @@ const otherItineraries = computed(() =>
             class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#D7E1E8] pb-4"
           >
             <div>
-              <p
-                class="text-xs text-[#4A6B5D] font-semibold"
-              >
-                票券整理
-              </p>
-              <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
-                這趟用到的票券
+              <h2 class="font-editorial text-xl font-bold text-[#1E3240]">
+                行前票券與網卡
               </h2>
               <p class="text-xs text-[#7B91A1] mt-1">
-                只列這趟實際會用到的票券與交通，對照上方行程即可。
+                只列這趟實際會用到的交通、門票與上網
               </p>
             </div>
             <NuxtLink
+              v-if="itinerary.recommendedPasses.length > 0"
               :to="relatedGuideHref"
               class="text-xs font-medium text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
             >
@@ -1625,27 +1621,13 @@ const otherItineraries = computed(() =>
                 />
               </div>
             </div>
-          </div>
-        </section>
 
-        <!-- 出發前準備：依目的地國家自動出現 eSIM 連結（不是作者的票券，獨立一區講清楚） -->
-        <section
-          v-if="esimGroups.length > 0"
-          id="esim"
-          class="paper-panel p-6 sm:p-8 space-y-5 scroll-mt-32"
-        >
-          <div class="border-b border-[#D7E1E8] pb-4">
-            <p class="text-xs text-[#4A6B5D] font-semibold">出發前準備</p>
-            <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
-              網路先買好，落地就能上網
-            </h2>
-          </div>
-
-          <div class="divide-y divide-[#D7E1E8]">
+            <!-- eSIM 網卡：接在交通／門票卡之後，樣式與票券卡一致 -->
             <div
-              v-for="group in esimGroups"
-              :key="group.country"
-              class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              v-for="(group, groupIdx) in esimGroups"
+              :id="groupIdx === 0 ? 'esim' : undefined"
+              :key="`esim-${group.country}`"
+              class="scroll-mt-44 -mx-2 rounded-xl px-2 py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
@@ -1664,24 +1646,15 @@ const otherItineraries = computed(() =>
                 </p>
               </div>
 
-              <div class="flex flex-wrap items-center sm:justify-end gap-1.5 shrink-0">
-                <a
-                  v-for="(link, lIdx) in group.links"
-                  :key="`${group.country}-${link.provider}`"
-                  :href="link.url"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  class="inline-flex items-center gap-1 rounded-full border font-medium px-3 transition-colors btn-h-sm"
-                  :class="
-                    lIdx === 0
-                      ? 'border-[#1E3240] bg-[#1E3240] hover:bg-[#4A6B5D] hover:border-[#4A6B5D] text-white'
-                      : 'border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#3C5464] hover:text-[#1E3240]'
-                  "
-                  @click="handleEsimClick(group.country, link.provider)"
-                >
-                  <span>{{ link.provider }}</span>
-                  <ExternalIcon />
-                </a>
+              <div
+                class="flex flex-col items-start sm:items-end justify-between gap-2 shrink-0"
+              >
+                <AffiliateCompareButtons
+                  class="w-full sm:w-64"
+                  label="三家比價看看"
+                  :links="group.links"
+                  @click="handleEsimClick(group.country, $event as AffiliateProvider)"
+                />
               </div>
             </div>
           </div>
