@@ -913,7 +913,7 @@ function stopAffiliateHint(dayNumber: number, stopIdx: number): StopAffiliateHin
 }
 
 // 住宿區域導購：這天住哪最順（區域查房價）＋ FAQ 提到住哪就給該區查房價小字。
-const STAY_AREAS = ["明洞", "弘大", "西面", "海雲台", "南浦", "難波", "心齋橋", "上野", "新宿", "淺草", "國際通", "高松", "道後", "松山", "聖水", "江南"];
+const STAY_AREAS = ["明洞", "弘大", "西面", "海雲台", "南浦", "難波", "心齋橋", "上野", "新宿", "淺草", "北谷", "美國村", "國際通", "高松", "道後", "松山", "聖水", "江南"];
 const CITY_STAY_AREA: Record<string, string> = {
   seoul: "明洞",
   busan: "西面",
@@ -1517,7 +1517,7 @@ const otherItineraries = computed(() =>
                 這趟用到的票券
               </h2>
               <p class="text-xs text-[#7B91A1] mt-1">
-                只列精準綁定的站點與路段，不把整天行程打包。
+                只列這趟實際會用到的票券與交通，對照上方行程即可。
               </p>
             </div>
             <NuxtLink

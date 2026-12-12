@@ -605,8 +605,12 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '第一天輕鬆適應右駕，沿海岸線一路向北看海景。',
         estimatedTransportTwd: 450,
         estimatedFoodTicketTwd: 1500,
+        stayHotel: {
+          name: '北谷美國村周邊飯店',
+          areaNote: '住美國村附近，晚上逛完直接休息，隔天北上美麗海水族館不繞路'
+        },
         stops: [
-          { placeId: 'okinawa-naha-airport', startTime: '11:30', note: '搭接駁車至租車中心取車並確認兒童座椅。' },
+          { placeId: 'okinawa-naha-airport', startTime: '11:50', note: '11:50 抵達那霸，領行李後搭接駁車至租車中心取車並確認兒童座椅。' },
           { placeId: 'okinawa-senagajima', startTime: '13:30', note: '吃海景鬆餅看飛機起降，距離機場僅 15 分鐘。' },
           { placeId: 'okinawa-american-village', startTime: '16:30', note: '逛美國村與日落海灘，晚上住北谷周邊。' }
         ]
@@ -617,6 +621,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '家族最期待的水族館與跨海大橋一日順路行程。',
         estimatedTransportTwd: 500,
         estimatedFoodTicketTwd: 1800,
+        stayHotel: {
+          name: '北谷美國村周邊飯店',
+          areaNote: '續住北谷，北部玩完回來休息，隔天再南下那霸'
+        },
         stops: [
           { placeId: 'okinawa-churaumi', startTime: '09:30', note: '看黑潮之海餵食秀與免費戶外海豚劇場。' },
           { placeId: 'okinawa-kouri-island', startTime: '14:30', note: '開車橫越古宇利大橋，品嚐人氣蒜香蝦蝦飯。' }
@@ -628,6 +636,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '一路南返那霸市區，安排大型商場吹冷氣逛街採買。',
         estimatedTransportTwd: 400,
         estimatedFoodTicketTwd: 2200,
+        stayHotel: {
+          name: '那霸格拉斯麗飯店（Hotel Gracery Naha）',
+          areaNote: '國際通正門口、縣廳前站步行 5 分，逛街與隔天搭機都順路'
+        },
         stops: [
           { placeId: 'okinawa-parco-city', startTime: '10:30', note: '一次買齊嬰幼兒用品、日系服飾與伴手禮。' },
           { placeId: 'okinawa-kokusai-dori', startTime: '17:00', note: '入住那霸市區，晚上逛國際通吃石垣牛燒肉。' }
@@ -635,13 +647,13 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       },
       {
         dayNumber: 4,
-        title: '玉泉洞精華 → 10:40 抵達那霸機場還車返程',
-        summary: '09:00 入園看玉泉洞精華，09:50 出發還車，13:10 起飛前 2.5 小時抵達機場。',
+        title: '玉泉洞精華 → 11:00 左右抵達那霸機場還車返程',
+        summary: '09:00 入園慢慢看玉泉洞精華，10:10 出發，預留加油、還車與接駁時間，11:00 左右抵達機場。',
         estimatedTransportTwd: 450,
         estimatedFoodTicketTwd: 1000,
         stops: [
-          { placeId: 'okinawa-world', startTime: '09:00', endTime: '09:50', stayMinutes: 50, note: '開園先看玉泉洞精華，太鼓秀依場次取捨；09:50 出發還車。' },
-          { placeId: 'okinawa-naha-airport', startTime: '10:40', note: '還車後搭接駁車抵達機場，辦理登機與機場早餐；13:10 起飛。' }
+          { placeId: 'okinawa-world', startTime: '09:00', endTime: '10:10', stayMinutes: 70, note: '開園先看玉泉洞精華，帶長輩與小孩放慢腳步；太鼓秀依場次取捨，10:10 出發還車。' },
+          { placeId: 'okinawa-naha-airport', startTime: '11:00', note: '預留加油、還車與接駁緩衝，11:00 左右抵達機場辦理登機；13:10 起飛。' }
         ]
       }
     ],
