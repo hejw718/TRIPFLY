@@ -315,6 +315,11 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
     passes: [
       {
         id: 'pass-kyushu-jr',
+        validDays: 3,
+        validOperators: ['JR_KYUSHU'],
+        excludedRouteKeys: ['HAKATA_KOKURA_SHINKANSEN'],
+        mutualExclusionGroup: 'KYUSHU_INTERCITY',
+        category: 'PRIMARY_PASS',
         name: 'JR 九州鐵路周遊券（北九州／全九州版）',
         provider: 'KKday',
         tag: '九州跨城必買',
@@ -325,6 +330,10 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
       },
       {
         id: 'pass-kyushu-sunq',
+        validDays: 2,
+        validOperators: ['HIGHWAY_BUS', 'CITY_BUS'],
+        mutualExclusionGroup: 'KYUSHU_INTERCITY',
+        category: 'PRIMARY_PASS',
         name: 'SUNQ PASS 九州巴士周遊券',
         provider: 'Klook',
         tag: '高速巴士跨城',
@@ -335,6 +344,9 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
       },
       {
         id: 'pass-sanyo-shinkansen-hakata-kokura',
+        validDays: 1,
+        validOperators: ['JR_WEST_SHINKANSEN'],
+        category: 'SUPPLEMENT_PASS',
         kind: 'transport-pass',
         name: '山陽新幹線博多↔小倉車票（JR 西日本）',
         provider: 'Klook',
@@ -352,6 +364,9 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
     passes: [
       {
         id: 'pass-fukuoka-subway',
+        validDays: 1,
+        validOperators: ['FUKUOKA_SUBWAY'],
+        category: 'SUPPLEMENT_PASS',
         name: '福岡地鐵一日券',
         provider: 'Klook',
         tag: '福岡市區含機場站搭到飽',
@@ -362,6 +377,9 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
       },
       {
         id: 'pass-dazaifu-nishitetsu',
+        validDays: 1,
+        validOperators: ['NISHITETSU'],
+        category: 'SUPPLEMENT_PASS',
         name: '西鐵電車太宰府觀光套票',
         provider: 'KKday',
         tag: '太宰府來回',
@@ -378,6 +396,9 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
     passes: [
       {
         id: 'pass-kumamoto-tram',
+        validDays: 1,
+        validOperators: ['KUMAMOTO_TRAM'],
+        category: 'SUPPLEMENT_PASS',
         name: '熊本市電一日券',
         provider: 'Klook',
         tag: '熊本市區移動',
@@ -394,6 +415,9 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
     passes: [
       {
         id: 'pass-nagasaki-tram',
+        validDays: 1,
+        validOperators: ['NAGASAKI_TRAM'],
+        category: 'SUPPLEMENT_PASS',
         name: '長崎路面電車一日券',
         provider: 'Klook',
         tag: '長崎市區移動',

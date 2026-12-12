@@ -93,6 +93,33 @@ export type ItineraryPassKind =
   | 'rental-car'
   | 'airport-transfer'
 
+/** 路段實際搭乘的營運商；票券試算只認白名單內的營運商，不跨公司混算 */
+export type TransportOperator =
+  | 'JR_KYUSHU'
+  | 'JR_WEST_SHINKANSEN'
+  | 'JR_WEST'
+  | 'JR_EAST'
+  | 'JR_HOKKAIDO'
+  | 'JR_SHIKOKU'
+  | 'JR'
+  | 'FUKUOKA_SUBWAY'
+  | 'NISHITETSU'
+  | 'NAGASAKI_TRAM'
+  | 'KUMAMOTO_TRAM'
+  | 'HIGHWAY_BUS'
+  | 'CITY_BUS'
+  | 'SUBWAY'
+  | 'PRIVATE_RAIL'
+  | 'MONORAIL'
+  | 'AIRPORT_RAIL'
+  | 'RENTAL_CAR'
+  | 'TAXI'
+  | 'WALK'
+  | 'UNKNOWN'
+
+/** Step 4 分區：主力跨城（擇一）／單日補漏／必備行前工具 */
+export type PassCategory = 'PRIMARY_PASS' | 'SUPPLEMENT_PASS' | 'ESSENTIAL'
+
 export interface ItineraryPassItem {
   id: string
   name: string
@@ -108,6 +135,16 @@ export interface ItineraryPassItem {
   coveredPlaceIds?: string[]
   /** 交通票／租車精準涵蓋的路段，格式 Day:fromPlaceId->toPlaceId */
   coveredSegmentKeys?: string[]
+  /** 試算用有效連續天數，對齊 priceText 起價對應的版本（例如 3 日券） */
+  validDays?: number
+  /** 試算用營運商白名單：只有這些營運商的路段能算進這張券 */
+  validOperators?: TransportOperator[]
+  /** 明確排除的路段 routeKey（例如 JR 九州券排除博多↔小倉山陽新幹線） */
+  excludedRouteKeys?: string[]
+  /** 互斥群組：同群組擇一購買（例如 KYUSHU_INTERCITY 的 JR 券 vs SUNQ） */
+  mutualExclusionGroup?: string
+  /** Step 4 分區分類；未填時依規則表推導 */
+  category?: PassCategory
   extraProviders?: Array<{
     provider: AffiliateProvider
     url: string

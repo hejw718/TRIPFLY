@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
+import type { TicketTrialRow } from "~/utils/ticketTrial";
+
+// Step 4 票券卡：建議天數與版本標籤在上方，涵蓋明細預設收合，
+// 保留三家比價與「我已購買此券」勾選（與隨身票券夾連動）。
+const props = defineProps<{
+  row: TicketTrialRow;
+  owned: boolean;
+  readonly?: boolean;
+  expanded: boolean;
+  compareLinks: Array<{ provider: string; url: string }>;
+  /** 緊湊清單樣式（必備行前工具區） */
+  compact?: boolean;
+}>();
+
+defineEmits<{
+  "toggle-owned": [];
+  "toggle-detail": [];
+  "compare-click": [provider: string];
+}>();
+
+const statusBadge = computed(() => {
+  if (props.owned) return "已持有";
+  switch (props.row.status) {
+    case "primary":
+      return "主力推薦";
+    case "alternative":
+      return "替代方案（擇一購買）";
+    case "overlap":
+      return "與已購票券重疊";
+    case "not-worth":
+      return "單買就好";
+    default:
+      return props.row.verdictTone === "worth"
+        ? "建議買"
+        : props.row.verdictTone === "close"
+          ? "接近回本"
+          : null;
+  }
+});
+</script>
+
+<template>
+  <div
+    class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-4"
+    :class="[compact ? 'py-3' : 'py-4', row.status === 'overlap' ? 'opacity-70' : '']"
+  >
+    <div class="min-w-0 space-y-1.5">
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span
+          v-if="row.suggestedDaysLabel"
+          class="bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white"
+        >{{ row.suggestedDaysLabel }}</span>
+        <span
+          v-if="row.versionLabel"
+          class="border border-[#D7E1E8] bg-[#E6EEF3] px-2 py-0.5 font-medium text-[#4A6B5D]"
+        >{{ row.versionLabel }}</span>
+        <span v-if="statusBadge" class="font-semibold text-[#B84A27]">{{ statusBadge }}</span>
+      </div>
+      <h4 class="break-words text-sm font-bold text-[#1E3240] sm:text-base">{{ row.pass.name }}</h4>
+      <p class="text-xs leading-relaxed text-[#5D7485]">{{ row.verdict }}</p>
+
+      <template v-if="row.coveredCount > 0">
+        <button
+          type="button"
+          class="text-xs font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+          :aria-expanded="expanded"
+          @click="$emit('toggle-detail')"
+        >
+          涵蓋 {{ row.coveredCount }} {{ row.coveredStops.length > 0 ? "站" : "段移動" }}・{{ expanded ? "收合明細 ▴" : "點擊查看明細 ▾" }}
+        </button>
+        <div
+          v-if="expanded"
+          class="rounded-xl bg-[#F4F7F9] px-3 py-2 text-[11px] leading-relaxed text-[#5D7485]"
+        >
+          <p v-if="row.coveredStops.length > 0">
+            {{ row.coveredStops.map((stop) => `D${stop.dayNumber} ${stop.name}`).join("・") }}
+          </p>
+          <p v-else>
+            {{ row.coveredSegments.map((segment) => `D${segment.dayNumber} ${segment.fromName} → ${segment.toName}`).join("；") }}
+          </p>
+          <p>{{ row.coverageNote }}</p>
+        </div>
+      </template>
+
+      <button
+        v-if="!readonly"
+        type="button"
+        class="block text-xs underline underline-offset-2 transition-colors"
+        :class="owned ? 'font-semibold text-[#4A6B5D]' : 'text-[#7B91A1] hover:text-[#1E3240]'"
+        @click="$emit('toggle-owned')"
+      >
+        {{ owned ? "✓ 我已購買（點此取消）" : "我已購買此券" }}
+      </button>
+    </div>
+    <div class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+      <span class="font-mono-num text-sm font-semibold text-[#1E3240]">{{ row.pass.priceText }}</span>
+      <AffiliateCompareButtons
+        v-if="row.status !== 'overlap'"
+        class="w-full sm:w-64"
+        label="三家比價看看"
+        :links="compareLinks"
+        @click="$emit('compare-click', $event)"
+      />
+    </div>
+  </div>
+</template>
