@@ -5476,7 +5476,7 @@ function handleSelectHandDrawnStop(index: number) {
     <div v-if="plannerStep === 3" class="w-full min-w-0 max-w-full space-y-4 pb-6">
       <!-- 天數頁籤與當日開跑時間條：手機分兩列（日期＋票券試算／開跑＋複製＋新增），
            按鈕可換行，絕不把整頁撐出水平捲動；桌機維持單列 -->
-      <div ref="step3TopRef" class="paper-panel w-full min-w-0 max-w-full px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 scroll-mt-32">
+      <div ref="step3TopRef" class="paper-panel w-full min-w-0 max-w-full px-3.5 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 scroll-mt-32">
         <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
           <span class="whitespace-nowrap text-sm font-bold text-[#1E3240]">D{{ currentDay?.dayNumber || 1 }}</span>
           <span v-if="currentDayDateInfo" class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayDateInfo.shortLabel }}</span>
@@ -5485,7 +5485,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="totalStopsCount > 0"
             type="button"
-            class="shrink-0 whitespace-nowrap rounded-full px-3 border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] font-medium hover:bg-[#D5E4DA] transition-colors btn-h-md"
+            class="h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[13px] text-[#385347] font-medium hover:bg-[#D5E4DA] transition-colors"
             @click="openTicketSheet()"
           >
             票券試算<template v-if="ticketTrialCount > 0">（{{ ticketTrialCount }}）</template>
@@ -5495,7 +5495,7 @@ function handleSelectHandDrawnStop(index: number) {
         <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto">
           <label
             v-if="currentDay"
-            class="shrink-0 flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 min-h-[44px] sm:min-h-0 py-1 font-mono-num text-[11px] text-[#5D7485]"
+            class="h-[38px] shrink-0 flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 font-mono-num text-[11px] text-[#5D7485]"
             title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
           >
             <span class="whitespace-nowrap shrink-0">D{{ currentDay.dayNumber }} 開跑</span>
@@ -5510,7 +5510,7 @@ function handleSelectHandDrawnStop(index: number) {
           <button
             v-if="!isReadonly && currentDayPlaces.length > 0"
             type="button"
-            class="shrink-0 whitespace-nowrap px-3 border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors btn-h-md"
+            class="h-[38px] shrink-0 whitespace-nowrap px-3 border border-[#D7E1E8] bg-[#F4F7F9] text-[13px] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
             @click="duplicateCurrentDay"
           >
             複製今天
@@ -7166,7 +7166,7 @@ function handleSelectHandDrawnStop(index: number) {
             <button
               v-if="!isReadonly"
               type="button"
-              class="shrink-0 whitespace-nowrap px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors btn-h-md"
+              class="h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#C9D6DF] text-[13px] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
               @click="addDay"
             >
               + 一天
