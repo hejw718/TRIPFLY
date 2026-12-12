@@ -43,6 +43,10 @@ function toggleStyle(id: string) {
     : [...selectedStyleIds.value, id]
 }
 const generating = ref(false)
+// 班機時間選填：不預填假時間；還沒訂勾跳過，之後在 STEP2 補
+const flightSkipped = ref(false)
+const flightArrivalTime = ref('')
+const flightDepartureTime = ref('')
 
 const travelMonth = computed<number>(() => {
   const m = Number(startDate.value.split('-')[1])
@@ -65,15 +69,16 @@ const selectedCityMeta = computed(() => {
   return AUTO_TRIP_CITIES.find((c) => c.id === selectedCity.value) || AUTO_TRIP_CITIES[0]
 })
 
+// 成員用家人稱呼，不寫年齡區間
 const familyRows: Array<{
   key: keyof FamilyComposition
   label: string
-  ageHint: string
 }> = [
-  { key: 'adults', label: '成人', ageHint: '13–64 歲' },
-  { key: 'seniors', label: '長輩', ageHint: '65 歲以上' },
-  { key: 'kids', label: '學齡兒童', ageHint: '6–12 歲' },
-  { key: 'toddlers', label: '幼童', ageHint: '0–5 歲' }
+  { key: 'adults', label: '爸爸媽媽' },
+  { key: 'seniors', label: '阿公阿嬤' },
+  { key: 'teens', label: '青少年' },
+  { key: 'kids', label: '小朋友' },
+  { key: 'toddlers', label: '小小孩' }
 ]
 
 // 成員變了、使用者還沒自己選天數時，天數跟著建議步調走
@@ -200,7 +205,11 @@ async function generateAutoTrip() {
     days: selectedDays.value,
     members: { ...familyMembers },
     interestIds: [...selectedInterestIds.value],
-    travelStyleIds: [...selectedStyleIds.value]
+    travelStyleIds: [...selectedStyleIds.value],
+    flight:
+      !flightSkipped.value && (flightArrivalTime.value || flightDepartureTime.value)
+        ? { arrivalTime: flightArrivalTime.value, departureTime: flightDepartureTime.value }
+        : undefined
   })
   trackEvent('quick_generate_trip', {
     mode: isCustomDestination.value ? 'custom' : 'auto_sheet',
@@ -212,7 +221,7 @@ async function generateAutoTrip() {
   })
   const token = encodePlannerSharePayload(state)
   close()
-  router.push(`/planner/${state.id}?data=${token}`)
+  router.push(`/planner/${state.id}?data=${token}&step=1`)
 }
 </script>
 
@@ -362,24 +371,24 @@ async function generateAutoTrip() {
 
             <!-- 日期與天數 -->
             <div class="grid grid-cols-2 gap-3">
-              <div>
+              <div class="min-w-0">
                 <label for="sheet-date" class="block text-[11px] text-[#7B91A1]">出發日期</label>
                 <input
                   id="sheet-date"
                   v-model="startDate"
                   type="date"
-                  class="input input-md mt-1 w-full font-mono-num text-sm"
+                  class="input input-md mt-1 w-full min-w-0 px-3 font-mono-num text-sm"
                 />
               </div>
-              <div>
+              <div class="min-w-0">
                 <label for="sheet-days" class="block text-[11px] text-[#7B91A1]">天數</label>
                 <select
                   id="sheet-days"
                   :value="selectedDays"
-                  class="select mt-1 w-full font-mono-num text-sm"
+                  class="select mt-1 w-full min-w-0 px-3 pr-8 font-mono-num text-sm"
                   @change="selectDays(Number(($event.target as HTMLSelectElement).value))"
                 >
-                  <option v-for="d in [1, 2, 3, 4, 5]" :key="d" :value="d">
+                  <option v-for="d in 14" :key="d" :value="d">
                     {{ d }} 天 {{ Math.max(0, d - 1) }} 夜
                   </option>
                 </select>
@@ -400,7 +409,6 @@ async function generateAutoTrip() {
                 >
                   <p class="whitespace-nowrap text-[13px] text-[#1E3240]">
                     {{ row.label }}
-                    <span class="font-mono-num ml-1.5 text-[11px] text-[#7B91A1]">{{ row.ageHint }}</span>
                   </p>
                   <div class="flex shrink-0 items-center gap-1.5">
                     <button
@@ -424,6 +432,33 @@ async function generateAutoTrip() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            <!-- 班機時間（選填） -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <p class="text-sm font-bold text-[#1E3240]">
+                  班機時間
+                  <span class="ml-1 text-xs font-normal text-[#7B91A1]">選填，排首尾日用</span>
+                </p>
+                <label class="flex cursor-pointer items-center gap-1.5 text-xs text-[#5D7485]">
+                  <input v-model="flightSkipped" type="checkbox" class="accent-[#1E3240] h-4 w-4 rounded" />
+                  還沒訂，跳過
+                </label>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="block">
+                  <span class="mb-1 block text-[11px] text-[#7B91A1]">去程抵達</span>
+                  <input v-model="flightArrivalTime" type="time" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="去程抵達時間" />
+                </label>
+                <label class="block">
+                  <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
+                  <input v-model="flightDepartureTime" type="time" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="回程起飛時間" />
+                </label>
+              </div>
+              <p class="text-[11px] leading-relaxed text-[#7B91A1]">
+                {{ flightSkipped ? '時間待填，訂好後在下一步補上。' : '沒填顯示「時間待填」，不會亂猜時間。' }}
+              </p>
             </div>
 
             <!-- 旅遊風格 -->

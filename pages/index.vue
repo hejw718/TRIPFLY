@@ -3,6 +3,7 @@ import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
+import { partyLabelForItinerary } from '~/utils/partyLabel'
 import ItineraryFilters from '~/components/itinerary/ItineraryFilters.vue'
 import {
   DEFAULT_ITINERARY_FILTERS,
@@ -109,23 +110,28 @@ const travelMonth = computed<number>(() => {
   return Number.isNaN(m) || m < 1 || m > 12 ? 4 : m
 })
 
+// 成員用家人稱呼，不寫年齡區間
 const familyRows: Array<{
   key: keyof FamilyComposition
   label: string
-  ageHint: string
 }> = [
-  { key: 'adults', label: '成人', ageHint: '13–64 歲' },
-  { key: 'seniors', label: '長輩', ageHint: '65 歲以上' },
-  { key: 'kids', label: '學齡兒童', ageHint: '6–12 歲' },
-  { key: 'toddlers', label: '幼童', ageHint: '0–5 歲' }
+  { key: 'adults', label: '爸爸媽媽' },
+  { key: 'seniors', label: '阿公阿嬤' },
+  { key: 'teens', label: '青少年' },
+  { key: 'kids', label: '小朋友' },
+  { key: 'toddlers', label: '小小孩' }
 ]
 
 // Step 2：目的地城市、天數、選填已知班機與下榻飯店
 const selectedCity = ref<CityId>('shikoku')
 const selectedDays = ref<number>(5)
-const hasKnownFlight = ref(false)
-const flightArrivalTime = ref('13:30')
-const flightDepartureTime = ref('16:00')
+// 班機時間選填：不預填假時間；還沒訂就勾跳過，之後在 STEP2 補
+const flightSkipped = ref(false)
+const flightArrivalTime = ref('')
+const flightDepartureTime = ref('')
+const hasKnownFlight = computed(
+  () => !flightSkipped.value && Boolean(flightArrivalTime.value || flightDepartureTime.value)
+)
 const selectedHotel = ref<Place | null>(null)
 
 function handleSelectHotel(place: Place) {
@@ -288,10 +294,11 @@ const preferenceTags = computed<string[]>(() => {
     if (t) tags.push(t.label)
   }
   const m = familyMembers
-  const parts = [`成人 ${m.adults}`]
-  if (m.seniors) parts.push(`長輩 ${m.seniors}`)
-  if (m.kids) parts.push(`兒童 ${m.kids}`)
-  if (m.toddlers) parts.push(`幼童 ${m.toddlers}`)
+  const parts = [`爸爸媽媽 ${m.adults}`]
+  if (m.seniors) parts.push(`阿公阿嬤 ${m.seniors}`)
+  if (m.teens) parts.push(`青少年 ${m.teens}`)
+  if (m.kids) parts.push(`小朋友 ${m.kids}`)
+  if (m.toddlers) parts.push(`小小孩 ${m.toddlers}`)
   tags.push(parts.join('・'))
   if (selectedWishlist.value.length) tags.push(`必去 ${selectedWishlist.value.length} 處`)
   if (selectedHotel.value) tags.push('已選飯店')
@@ -329,7 +336,7 @@ async function handleWizardGenerate() {
     trackEvent('quick_generate_trip', {
       mode: isCustomDestination.value ? 'custom' : 'wizard',
       city: isCustomDestination.value ? 'custom' : selectedCity.value,
-      days: Math.max(1, Math.min(5, selectedDays.value)),
+      days: Math.max(1, Math.min(14, selectedDays.value)),
       month: travelMonth.value,
       total_members: familyRec.value.totalMembers,
       tags_count: selectedInterestIds.value.length,
@@ -337,7 +344,7 @@ async function handleWizardGenerate() {
     })
 
     const token = encodePlannerSharePayload(state)
-    router.push(`/planner/${state.id}?data=${token}`)
+    router.push(`/planner/${state.id}?data=${token}&step=1`)
   } finally {
     generatingTrip.value = false
   }
@@ -404,7 +411,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         </div>
 
         <!-- 路線線條動畫：每個目的地專屬場景；切換不捲動、不加框線 -->
-        <div class="mx-auto mt-3 w-full max-w-[400px] sm:mt-5 sm:max-w-lg">
+        <div class="mx-auto mt-3 aspect-[640/204] w-full max-w-[400px] sm:mt-5 sm:max-w-lg">
           <RouteLineAnimation :city-id="isCustomDestination ? 'other' : selectedCity" :members="familyMembers" class="w-full" />
         </div>
 
@@ -444,7 +451,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               v-for="city in cityOptions"
               :key="`card-${city.id}`"
               type="button"
-              class="group rounded-xl border p-1.5 text-left transition-all"
+              class="group flex h-full flex-col rounded-xl border p-1.5 text-left transition-all"
               :class="
                 !isCustomDestination && selectedCity === city.id
                   ? 'border-[#4A6B5D] bg-[#E3ECE6]/70 ring-1 ring-[#4A6B5D]/40'
@@ -456,14 +463,14 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               <div class="aspect-[16/10] w-full overflow-hidden rounded-lg border border-[#E6EEF3] bg-white">
                 <CityEditorialIllustration :city-id="city.id" variant="mini" />
               </div>
-              <div class="flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
+              <div class="mt-auto flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
                 <span class="truncate text-xs text-[#1E3240]">{{ city.shortName }}</span>
                 <span class="font-mono-num text-[9px] text-[#7B91A1]">{{ city.code }}</span>
               </div>
             </button>
             <button
               type="button"
-              class="group rounded-xl border border-dashed p-1.5 text-left transition-all"
+              class="group flex h-full flex-col rounded-xl border border-dashed p-1.5 text-left transition-all"
               :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6]/70 ring-1 ring-[#4A6B5D]/40' : 'border-[#4A6B5D]/60 bg-white hover:bg-[#E3ECE6]/40'"
               :aria-pressed="isCustomDestination"
               @click="selectCustomDestination"
@@ -475,7 +482,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                   <path d="M104 22v16M96 30h16" stroke="#1E3240" stroke-width="2.5" stroke-linecap="round" />
                 </svg>
               </div>
-              <div class="flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
+              <div class="mt-auto flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
                 <span class="truncate text-xs text-[#1E3240]">其他國家</span>
                 <span class="text-[9px] text-[#7B91A1]">＋</span>
               </div>
@@ -521,16 +528,19 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 <label for="bar-days" class="block text-[11px] text-[#7B91A1]">
                   天數
                 </label>
+                <div class="relative">
                 <select
                   id="bar-days"
                   :value="selectedDays"
-                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
+                  class="mt-0.5 h-9 w-full min-w-0 appearance-none bg-transparent pl-0.5 pr-6 font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
                   @change="selectDaysManually(Number(($event.target as HTMLSelectElement).value))"
                 >
-                  <option v-for="d in [1, 2, 3, 4, 5]" :key="d" :value="d">
+                  <option v-for="d in 14" :key="d" :value="d">
                     {{ d }} 天 {{ Math.max(0, d - 1) }} 夜
                   </option>
                 </select>
+                <ChevronIcon class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#7B91A1]" />
+                </div>
               </div>
 
             </div>
@@ -553,7 +563,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                   <span class="rounded-full bg-white/80 px-2 py-px text-[10px] font-medium text-[#4A6B5D] ring-1 ring-[#CFE0D6]">選填</span>
                 </span>
                 <span class="mt-0.5 block text-xs text-[#6B8577]">風格・類型・同行成員，選了排得更準</span>
-                <span v-if="!showPreferences && preferenceTags.length" class="mt-2 flex flex-wrap gap-1">
+                <span v-if="!showPreferences && preferenceTags.length" class="mt-2 flex max-h-[52px] flex-wrap gap-1 overflow-hidden">
                   <span v-for="tag in preferenceTags" :key="tag" class="rounded-full bg-white px-2 py-0.5 text-[11px] text-[#4A6B5D] ring-1 ring-[#D9E7DE]">{{ tag }}</span>
                 </span>
               </span>
@@ -575,7 +585,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               <p class="text-[11px] text-[#7B91A1]">
                 想玩的類型（可複選）
               </p>
-              <div class="flex flex-wrap gap-2">
+              <div class="flex min-h-[76px] flex-wrap content-start gap-2 sm:min-h-[40px]">
                 <label
                   v-for="tag in cityAvailableTags"
                   :key="`adv-tag-${tag.id}`"
@@ -612,7 +622,6 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 >
                   <p class="whitespace-nowrap text-[13px] text-[#1E3240]">
                     {{ row.label }}
-                    <span class="font-mono-num ml-1.5 text-[11px] text-[#7B91A1]">{{ row.ageHint }}</span>
                   </p>
                   <div class="flex shrink-0 items-center gap-1.5">
                     <button
@@ -695,28 +704,39 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 />
               </div>
 
-              <!-- 已知班機 -->
+              <!-- 班機時間（選填）：問了才排得準首尾日；還沒訂可跳過 -->
               <div class="space-y-2">
-                <label class="flex items-center justify-between cursor-pointer text-[#5D7485]">
-                  <span>已有班機時間</span>
-                  <input v-model="hasKnownFlight" type="checkbox" class="accent-[#1E3240] h-4 w-4 rounded" />
-                </label>
-                <div v-if="hasKnownFlight" class="grid grid-cols-2 gap-2">
-                  <input
-                    v-model="flightArrivalTime"
-                    type="time"
-                    class="input input-sm w-full"
-                    aria-label="去程落地時間"
-                  />
-                  <input
-                    v-model="flightDepartureTime"
-                    type="time"
-                    class="input input-sm w-full"
-                    aria-label="回程起飛時間"
-                  />
+                <div class="flex items-center justify-between">
+                  <span class="text-[#5D7485]">班機時間（選填）</span>
+                  <label class="flex cursor-pointer items-center gap-1.5 text-xs text-[#5D7485]">
+                    <input v-model="flightSkipped" type="checkbox" class="accent-[#1E3240] h-4 w-4 rounded" />
+                    還沒訂，跳過
+                  </label>
                 </div>
-                <p v-else class="text-[11px] text-[#7B91A1] leading-relaxed">
-                  未勾選時，系統會自動銜接首尾日機場。
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="block">
+                    <span class="mb-1 block text-[11px] text-[#7B91A1]">去程抵達</span>
+                    <input
+                      v-model="flightArrivalTime"
+                      type="time"
+                      :disabled="flightSkipped"
+                      class="input input-sm w-full disabled:opacity-40"
+                      aria-label="去程抵達時間"
+                    />
+                  </label>
+                  <label class="block">
+                    <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
+                    <input
+                      v-model="flightDepartureTime"
+                      type="time"
+                      :disabled="flightSkipped"
+                      class="input input-sm w-full disabled:opacity-40"
+                      aria-label="回程起飛時間"
+                    />
+                  </label>
+                </div>
+                <p class="text-[11px] text-[#7B91A1] leading-relaxed">
+                  {{ flightSkipped ? '時間待填，訂好後在下一步補上，首尾日會自動重排。' : '填了會依落地／起飛時間排首尾日；沒填顯示「時間待填」，不會亂猜。' }}
                 </p>
               </div>
             </div>
@@ -771,7 +791,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
       <div class="mb-5 space-y-4 sm:mb-8 sm:space-y-5">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
-            精選與旅人分享的行程攻略
+            編輯與旅人分享的行程攻略
           </p>
           <h2 class="text-2xl sm:text-[28px] text-[#1E3240]">
             沒想法？直接複製別人的
@@ -815,7 +835,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         <div class="min-w-0 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div class="space-y-3.5">
             <p class="font-mono-num text-[11px] text-[#5D7485]">
-              {{ filteredItineraries[0].daysCount }} 天
+              {{ filteredItineraries[0].daysCount }} 天<template v-if="partyLabelForItinerary(filteredItineraries[0])"> · {{ partyLabelForItinerary(filteredItineraries[0]) }}</template>
             </p>
 
             <h3 class="itinerary-card-title line-clamp-2">

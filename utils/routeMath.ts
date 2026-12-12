@@ -607,6 +607,24 @@ export function isFullDayAttraction(place: Place): boolean {
   return place.stayMinutes >= 360 || (place.tags || []).includes('全日行程')
 }
 
+// 用餐站：午餐錨定與抵達日先吃飯再逛都用這個判斷
+export function isMealPlace(place: Place): boolean {
+  const text = `${place.name} ${place.category} ${(place.tags || []).join(' ')}`
+  return /餐廳|美食|小吃|食堂|市場|夜市|午餐|晚餐|早餐|咖啡/.test(text)
+}
+
+// 階梯／爬坡重的站：有阿公阿嬤同行時自動排要避開，硬排也要跳警告
+export function isStairsHeavyPlace(place: Place): boolean {
+  const text = `${place.name} ${place.summary || ''} ${(place.tags || []).join(' ')}`
+  return /金刀比羅|785\s*階|石階|階梯|爬坡|登山步道|陡坡/.test(text)
+}
+
+// 樂園／水族館／展望台這類「一進去就半天」的站：抵達日不要落地就衝
+export function isParkLikePlace(place: Place): boolean {
+  const text = `${place.name} ${place.category} ${(place.tags || []).join(' ')}`
+  return isFullDayAttraction(place) || /樂園|迪士尼|環球影城|水族館|展望台|SKY/i.test(text)
+}
+
 // 單日景點時間節奏微調：在不破壞起終點機場的前提下，讓早市靠前、夜景靠後
 function refineDayTimeOrder(dayPlaces: Place[]): Place[] {
   if (dayPlaces.length <= 2) return dayPlaces
@@ -793,6 +811,7 @@ export function computeDayTimeline(
       : 9 * 60 + 30
 
   let pendingBufferFromPrev = 0
+  let lunchAnchored = false
 
   return places.map((place, idx) => {
     let gapMinutesBefore = pendingBufferFromPrev
@@ -810,6 +829,23 @@ export function computeDayTimeline(
           cursorMin = explicitMin
         }
       }
+    }
+
+    // 午餐錨定 11:30–13:00：用餐站若會在 10:00–11:30 之間開始，
+    // 先空檔等到 11:30 再吃，不要 10 點多就吃午餐；使用者指定時間優先。
+    if (
+      !lunchAnchored &&
+      idx > 0 &&
+      !explicitStart &&
+      isMealPlace(place) &&
+      cursorMin >= 10 * 60 &&
+      cursorMin < 11 * 60 + 30
+    ) {
+      gapMinutesBefore += 11 * 60 + 30 - cursorMin
+      cursorMin = 11 * 60 + 30
+      lunchAnchored = true
+    } else if (isMealPlace(place) && cursorMin >= 11 * 60 + 30) {
+      lunchAnchored = true
     }
 
     const arrivalTime = formatMinutesToTime(cursorMin)

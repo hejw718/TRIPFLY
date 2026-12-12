@@ -14,6 +14,7 @@ import { getPlaceById } from '~/data/places'
 import { CITY_PASSES } from '~/data/cityPasses'
 import { computeDayTimeline, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
 import { cleanOpenHours } from '~/utils/openHours'
+import { sanitizePartyMembers } from '~/utils/partyLabel'
 import type {
   CityId,
   FlightSchedule,
@@ -21,6 +22,7 @@ import type {
   ItineraryDay,
   ItineraryPassItem,
   Place,
+  PartyMembers,
   PlannerDayData,
   PublicItinerary
 } from '~/types/travel'
@@ -38,6 +40,7 @@ export interface PublishPayload {
   transportMode: 'transit' | 'car'
   plannerId?: string
   flight?: FlightSchedule
+  members?: PartyMembers
   hotel?: Place
   hotels?: HotelStayItem[]
   ownedPassIds?: string[]
@@ -404,6 +407,7 @@ export function buildCommunityItinerary(
     updatedAt: today,
     publishedAt: existing?.publishedAt || now.toISOString(),
     authorName,
+    members: sanitizePartyMembers(body.members),
     isCommunity: true,
     sourcePlannerId: cleanText(body.plannerId, 80) || existing?.sourcePlannerId,
     startDate,

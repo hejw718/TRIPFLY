@@ -53,6 +53,7 @@ function isNavActive(item: { to: string; matchPrefixes: string[] }): boolean {
 }
 
 const showBackToTop = ref(false)
+const isPlannerRoute = computed(() => route.path.startsWith('/planner'))
 
 function handleWindowScroll() {
   showBackToTop.value = window.scrollY > 420
@@ -234,7 +235,7 @@ onBeforeUnmount(() => {
 
     <!-- 北歐霧藍清爽頁尾 -->
     <footer class="mt-24 border-t border-[#D7E1E8] bg-white">
-      <div class="max-w-5xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 md:grid-cols-12 gap-8 text-sm">
+      <div class="max-w-5xl mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-12 gap-8 text-sm" :class="isPlannerRoute ? 'py-8' : 'py-14'">
         <div class="md:col-span-5 space-y-3">
           <div class="flex items-baseline gap-2">
             <span class="text-lg tracking-[0.06em] text-[#1E3240]">走順路</span>
@@ -322,7 +323,8 @@ onBeforeUnmount(() => {
     <button
       v-show="showBackToTop"
       type="button"
-      class="fixed right-5 z-30 print:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D7E1E8] bg-white/90 text-[#3C5464] shadow-sm backdrop-blur transition-colors hover:bg-white bottom-[calc(1.25rem+env(safe-area-inset-bottom)+var(--planner-bottom-bar-h,0px)+var(--floating-copy-h,0px))]"
+      :class="isPlannerRoute ? 'hidden sm:inline-flex' : 'inline-flex'"
+      class="fixed right-5 z-30 print:hidden h-10 w-10 items-center justify-center rounded-full border border-[#D7E1E8] bg-white/90 text-[#3C5464] shadow-sm backdrop-blur transition-colors hover:bg-white bottom-[calc(1.25rem+env(safe-area-inset-bottom)+var(--planner-bottom-bar-h,0px)+var(--floating-copy-h,0px))]"
       aria-label="回到頁面頂部"
       title="回到頂部"
       @click="scrollToTop"

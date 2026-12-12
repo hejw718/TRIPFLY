@@ -86,7 +86,7 @@ export function itineraryFilterOptions(
   return {
     source: [
       { id: 'all', label: '全部', count: countWith({ source: 'all' }) },
-      { id: 'featured', label: '精選攻略', count: countWith({ source: 'featured' }) },
+      { id: 'featured', label: '編輯分享', count: countWith({ source: 'featured' }) },
       { id: 'community', label: '旅人分享', count: countWith({ source: 'community' }) }
     ],
     region: [

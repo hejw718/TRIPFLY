@@ -44,6 +44,9 @@ export interface ItineraryStop {
   startTime: string
   note: string
   insiderTip?: string
+  /** 需提前預約站點的官方預約連結（已知官網才填，不放整理文章） */
+  officialBookingUrl?: string
+  officialBookingLabel?: string
   transportHint?: string
   /** 旅人投稿快照：實際站名（自訂站不在內建地點庫也要原樣保留） */
   name?: string
@@ -96,6 +99,15 @@ export interface ItineraryPassItem {
   }>
 }
 
+// 同行成員（家庭角色）
+export interface PartyMembers {
+  adults: number
+  seniors: number
+  teens: number
+  kids: number
+  toddlers: number
+}
+
 export interface PublicItinerary {
   slug: string
   title: string
@@ -115,6 +127,8 @@ export interface PublicItinerary {
   publishedAt?: string
   visitedDate?: string
   authorName?: string
+  /** 同行成員：旅人發布時存入；編輯行程未存時依標題推測顯示 */
+  members?: PartyMembers
   authorBio?: string
   isCommunity?: boolean
   /** 投稿來源規劃器 id：重新投稿同一份行程時更新同一 slug，不產生重複篇 */
@@ -261,6 +275,8 @@ export interface PlannerState {
   startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
   travelStyles?: string[] // 旅遊風格（慢旅放鬆/美食吃貨…），建立時選、之後可改
   transportMode: 'transit' | 'car'
+  // 同行成員（爸爸媽媽／阿公阿嬤／青少年／小朋友／小小孩），建立時帶入、STEP2 可改
+  members?: PartyMembers
   flight?: FlightSchedule
   hotel?: Place // 相容舊版單一飯店
   hotelNote?: string // 相容舊版飯店備註

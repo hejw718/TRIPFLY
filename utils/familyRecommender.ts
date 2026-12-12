@@ -11,10 +11,11 @@ import type {
 
 // 家族成員結構定義
 export interface FamilyComposition {
-  toddlers: number // 0-5 歲幼童
-  kids: number // 6-12 歲學齡兒童
-  adults: number // 13-64 歲一般成人
-  seniors: number // 65 歲以上長輩
+  adults: number // 爸爸媽媽
+  seniors: number // 阿公阿嬤
+  teens: number // 青少年
+  kids: number // 小朋友
+  toddlers: number // 小小孩
 }
 
 export interface RecommendedTripItem {
@@ -48,7 +49,7 @@ export function defaultTransportModeForCity(
   members: FamilyComposition
 ): 'transit' | 'car' {
   const drivingCities: Array<Place['cityId']> = ['okinawa', 'shikoku']
-  const total = members.toddlers + members.kids + members.adults + members.seniors
+  const total = members.toddlers + members.kids + (members.teens || 0) + members.adults + members.seniors
   if (
     drivingCities.includes(cityId) &&
     total >= 4 &&
@@ -66,14 +67,16 @@ export function recommendByFamily(
 ): FamilyRecommendation {
   const toddlers = Math.max(0, members.toddlers)
   const kids = Math.max(0, members.kids)
+  const teens = Math.max(0, members.teens || 0)
   const adults = Math.max(0, members.adults)
   const seniors = Math.max(0, members.seniors)
-  const totalMembers = toddlers + kids + adults + seniors
+  const totalMembers = toddlers + kids + teens + adults + seniors
 
   const hasSeniors = seniors > 0
   const hasToddlers = toddlers > 0
   const hasKids = kids > 0
-  const isThreeGen = hasSeniors && (hasToddlers || hasKids)
+  const hasTeens = teens > 0
+  const isThreeGen = hasSeniors && (hasToddlers || hasKids || hasTeens)
 
   // 1. 計算建議天數與每日景點上限
   let recommendedDaysMin = 3
@@ -145,9 +148,9 @@ export function recommendByFamily(
     }
 
     if (itinerary.cityId === 'kansai') {
-      if (hasKids) {
+      if (hasKids || hasTeens) {
         score += 24
-        reasons.push('含日本環球影城全日行程，學齡兒童最愛')
+        reasons.push('含日本環球影城全日行程，小朋友與青少年最愛')
       }
       if (hasToddlers) {
         score += 12
@@ -178,7 +181,7 @@ export function recommendByFamily(
     }
 
     if (itinerary.cityId === 'tokyo') {
-      if (hasKids) {
+      if (hasKids || hasTeens) {
         score += 24
         reasons.push('收錄東京迪士尼全日行程，上野住宿進出機場最省時')
       }

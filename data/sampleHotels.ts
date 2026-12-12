@@ -6,7 +6,7 @@ export interface SampleCityHotel {
 }
 
 /**
- * 各城市真實存在的交通樞紐示範飯店（供範本行程展示與新建行程草稿預設代入）
+ * 各城市真實存在的交通樞紐飯店（供公開行程展示與新建行程草稿預設代入）
  */
 export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
   busan: {
@@ -105,6 +105,6 @@ export function buildSampleHotelStay(
     place: sample.place,
     checkInDay: 1,
     checkOutDay: Math.max(2, daysCount + 1),
-    note: "推薦住宿（可自行更換或刪除）",
+    note: "今晚住這裡（可自行更換或刪除）",
   };
 }

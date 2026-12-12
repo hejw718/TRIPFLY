@@ -55,14 +55,14 @@ onBeforeUnmount(() => {
   <span ref="root" class="relative inline-flex min-w-0 max-w-full shrink">
     <button
       type="button"
-      class="-ml-1 inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-0.5 px-1 py-1 text-left text-sm font-semibold leading-snug text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+      class="-ml-1 inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap gap-0.5 px-1 py-1 text-left text-sm font-semibold leading-snug text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-label="`更改交通方式，目前是${props.label}`"
       title="點一下改交通方式"
       @click.stop="open = !open"
     >
-      <span class="min-w-0 break-words [overflow-wrap:anywhere]">{{ props.label }}</span>
+      <span class="whitespace-nowrap">{{ props.label }}</span>
       <ChevronIcon :open="open" />
     </button>
 
@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
       v-if="open"
       role="listbox"
       aria-label="選擇此段交通方式"
-      class="absolute top-full left-0 z-40 mt-1 block min-w-[190px] rounded-xl border border-[#D7E1E8] bg-white p-1 shadow-xl"
+      class="absolute top-full left-0 z-40 mt-1 block min-w-[190px] whitespace-nowrap rounded-xl border border-[#D7E1E8] bg-white p-1 shadow-xl"
     >
       <button
         v-for="opt in OPTIONS"

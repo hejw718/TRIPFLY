@@ -4,13 +4,15 @@ import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
+import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import { flightEventsForDay, type FlightTimelineEvent as FlightEvent } from "~/utils/flightTimeline";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { getPlaceById } from "~/data/places";
 import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
-import { buildAffiliateUrl, buildHotelSearchUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
+import { buildHotelSearchUrl, buildTicketSearchUrl, type AffiliateProvider } from "~/config/affiliates";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
+import { stopAffiliateHintsForDay, type StopAffiliateHint } from "~/utils/stopAffiliateHints";
 import { resolveDestinationProfile } from "~/utils/destination";
 import {
   airportWaitSummary,
@@ -25,6 +27,7 @@ import { buildPlannerStateFromItinerary, passesForDay } from "~/utils/copyItiner
 import { formatOpenHoursLabel } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { getItineraryCover } from "~/utils/itineraryCover";
+import { partyLabelForItinerary } from "~/utils/partyLabel";
 import type {
   ItineraryPassItem,
   Place,
@@ -531,9 +534,69 @@ function lastAirportWaitPublic(day: PublicItinerary["days"][number]): string | n
   return `${fmt(summary.arriveMin)} 抵達機場・${fmt(summary.flightMin)} 起飛（最晚 ${fmt(summary.deadlineMin)} 前到機場）`;
 }
 
-// WOWPASS 文案跟著這趟主要交通走：計程車／自駕為主就講換匯與刷卡消費，
-// 不寫「地鐵公車必備」跟實際動線打架（舊快照存的 tag/reason 也在這裡校正）。
+// 套票卡講清楚用在哪、划不划算：依 useDays 找出涵蓋天數與移動段，
+// 步行與計程車段不算進大眾運輸套票，機場票只列機場段、門票列當天站點。
+function shortStopName(name: string): string {
+  const clean = name.replace(/[（(].*?[）)]/g, "").trim();
+  return clean.length > 14 ? `${clean.slice(0, 14)}…` : clean;
+}
+
+interface PassSegment { day: number; from: string; to: string; modeLabel: string }
+
+function passSegments(pass: ItineraryPassItem): { days: PublicItinerary["days"]; segments: PassSegment[] } {
+  if (!itinerary.value) return { days: [], segments: [] };
+  const days = itinerary.value.days.filter((d) =>
+    passesForDay(itinerary.value!, d.dayNumber).some((x) => x.id === pass.id),
+  );
+  const nameOf = (stop: { placeId: string; name?: string }) =>
+    shortStopName(stop.name || resolveStopPlace(stop.placeId)?.name || stop.placeId);
+  const segments = days.flatMap((day) =>
+    day.stops.slice(0, -1).map((stop, i) => ({
+      day: day.dayNumber,
+      from: nameOf(stop),
+      to: nameOf(day.stops[i + 1]),
+      modeLabel: getNextSegmentHint(day.stops, i)?.modeLabel || stop.transportHint || "",
+    })),
+  );
+  return { days, segments };
+}
+
+const isAirportName = (n: string) => /機場|airport/i.test(n);
+const isWalkOrTaxi = (modeLabel: string) =>
+  (/步行/.test(modeLabel) && !/地鐵|公車|線/.test(modeLabel)) || /計程車|自駕/.test(modeLabel);
+
+/** 市區大眾運輸段：排除機場段、步行段、計程車段，才是交通卡真正涵蓋的段數。 */
+function transitSegmentsForPass(pass: ItineraryPassItem): PassSegment[] {
+  return passSegments(pass).segments.filter(
+    (sg) => !isAirportName(sg.from) && !isAirportName(sg.to) && !isWalkOrTaxi(sg.modeLabel),
+  );
+}
+
+// 首爾地鐵單程約韓幣 1,550（交通卡價），用來跟氣候同行卡比價。
+const SEOUL_SINGLE_FARE_KRW = 1550;
+
+function climateCardMath(pass: ItineraryPassItem): { rides: number; singleTotal: number; cardPrice: number } | null {
+  if (!/氣候同行卡/.test(pass.name)) return null;
+  const priceMatch = pass.priceText.replace(/,/g, "").match(/(\d{4,})/);
+  const cardPrice = priceMatch ? Number(priceMatch[1]) : 10000;
+  const rides = transitSegmentsForPass(pass).length;
+  return { rides, singleTotal: rides * SEOUL_SINGLE_FARE_KRW, cardPrice };
+}
+
+// 套票文案跟著實際動線走（舊快照存的 tag/reason 也在這裡校正）：
+// - WOWPASS 在計程車／自駕為主的行程講換匯刷卡，不寫「地鐵公車必備」
+// - 氣候同行卡段數太少不划算時，改推 WOWPASS／T-money 逐段扣款並把帳算給使用者看
 function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
+  const math = climateCardMath(pass);
+  if (math && math.singleTotal < math.cardPrice) {
+    return {
+      ...pass,
+      name: "WOWPASS 交通卡（或 T-money）",
+      tag: "這趟單買比較划算",
+      priceText: "依儲值金額",
+      reason: `這趟市區搭乘約 ${math.rides} 段，單買約韓幣 ${math.singleTotal.toLocaleString()}，氣候同行卡韓幣 ${math.cardPrice.toLocaleString()} 起不划算；用 WOWPASS 或 T-money 逐段扣款就好，還能換匯刷卡。`,
+    };
+  }
   const mode = itinerary.value?.transportMode || "";
   const transitMain = mode.includes("大眾運輸") || mode.includes("地鐵") || mode.includes("公車");
   if (!/WOWPASS/i.test(pass.name) || transitMain) return pass;
@@ -544,17 +607,8 @@ function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
   };
 }
 
-// 套票卡講清楚用在哪：依 useDays 找出涵蓋天數，再列出那些天的移動段，
-// 機場票只列機場段、地鐵／交通卡列市區段、門票列當天站點，不讓使用者猜。
-function shortStopName(name: string): string {
-  const clean = name.replace(/[（(].*?[）)]/g, "").trim();
-  return clean.length > 14 ? `${clean.slice(0, 14)}…` : clean;
-}
 function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]; note: string } | null {
-  if (!itinerary.value) return null;
-  const days = itinerary.value.days.filter((d) =>
-    passesForDay(itinerary.value!, d.dayNumber).some((x) => x.id === pass.id),
-  );
+  const { days, segments } = passSegments(pass);
   if (!days.length) return null;
   const dayLabel =
     days.length === 1
@@ -562,14 +616,6 @@ function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]
       : `Day ${days[0].dayNumber}–${days[days.length - 1].dayNumber}`;
   const nameOf = (stop: { placeId: string; name?: string }) =>
     shortStopName(stop.name || resolveStopPlace(stop.placeId)?.name || stop.placeId);
-  const isAirport = (n: string) => /機場|airport/i.test(n);
-  const segments = days.flatMap((day) =>
-    day.stops.slice(0, -1).map((stop, i) => ({
-      day: day.dayNumber,
-      from: nameOf(stop),
-      to: nameOf(day.stops[i + 1]),
-    })),
-  );
   const text = `${pass.name} ${pass.tag}`;
   const isAttraction = /門票|快速通關|通行證|Visit Busan Pass/i.test(text);
   const isAirportPass = /機場|Skyliner|Rapi:t|AREX|接送/i.test(text) && !/地鐵|Subway/i.test(text);
@@ -578,22 +624,27 @@ function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]
     return {
       label: `用在 ${dayLabel}・當天 ${stops.length} 個站點`,
       items: stops.slice(0, 6),
-      note: "玩的點越多越划算；只去一兩個點，單買門票可能更便宜。",
+      note: "一張票玩遍當天這些點，不用逐點排隊買票。",
     };
   }
   let covered = segments;
   if (isAirportPass) {
-    covered = segments.filter((sg) => isAirport(sg.from) || isAirport(sg.to));
+    covered = segments.filter((sg) => isAirportName(sg.from) || isAirportName(sg.to));
     if (!covered.length && segments.length) covered = [segments[0], segments[segments.length - 1]].filter((v, i, a) => a.indexOf(v) === i);
   } else if (/地鐵|Subway|交通卡|同行卡|周遊券|觀光.*券|WOWPASS|T-money/i.test(text)) {
-    covered = segments.filter((sg) => !isAirport(sg.from) && !isAirport(sg.to));
-    if (!covered.length) covered = segments;
+    covered = transitSegmentsForPass(pass);
+    if (!covered.length) covered = segments.filter((sg) => !isWalkOrTaxi(sg.modeLabel));
   }
   if (!covered.length) return null;
+  const math = climateCardMath(pass);
+  const note =
+    math && math.singleTotal >= math.cardPrice
+      ? `市區搭乘約 ${math.rides} 段，單買約韓幣 ${math.singleTotal.toLocaleString()}，氣候同行卡韓幣 ${math.cardPrice.toLocaleString()} 起，省約韓幣 ${(math.singleTotal - math.cardPrice).toLocaleString()}。`
+      : `票價 ${pass.priceText}，涵蓋期間這些移動不用再逐段買票。`;
   return {
     label: `用在 ${dayLabel}・共 ${covered.length} 段移動`,
     items: covered.slice(0, 6).map((sg) => `Day ${sg.day} ${sg.from} → ${sg.to}`),
-    note: `票價 ${pass.priceText}，涵蓋期間這些移動不用再逐段買票；搭的段數越少，單買越可能更便宜。`,
+    note,
   };
 }
 
@@ -602,13 +653,8 @@ function getPassProviderLinks(pass: ItineraryPassItem): Array<{
   provider: AffiliateProvider;
   url: string;
 }> {
-  const providers: AffiliateProvider[] = [pass.provider];
-  for (const extra of pass.extraProviders || []) {
-    if (!providers.includes(extra.provider)) providers.push(extra.provider);
-  }
-  for (const fallback of ["Klook", "KKday", "Trip.com"] as AffiliateProvider[]) {
-    if (!providers.includes(fallback)) providers.push(fallback);
-  }
+  // 三家比價固定順序 Klook／KKday／Trip.com，等寬膠囊按鈕呈現
+  const providers: AffiliateProvider[] = ["Klook", "KKday", "Trip.com"];
 
   return providers.map((provider) => ({
     provider,
@@ -622,6 +668,86 @@ function handlePassClick(pass: ItineraryPassItem, provider: AffiliateProvider) {
     provider,
     source_page: `itinerary_pass:${slug.value}`,
   });
+}
+
+// 站點導購小字：韓服／門票／療程／美妝等關鍵字命中才出現，每天同類一次、最多兩條。
+const stopHintsByDay = computed(() => {
+  const item = itinerary.value;
+  const byDay = new Map<number, Map<number, StopAffiliateHint>>();
+  if (!item) return byDay;
+  for (const day of item.days) {
+    byDay.set(
+      day.dayNumber,
+      stopAffiliateHintsForDay(
+        day.stops.map((stop) => {
+          const place = resolveStopPlace(stop.placeId);
+          return {
+            text: [stop.name, place?.name, stop.note, stop.insiderTip, ...(place?.tags || [])]
+              .filter(Boolean)
+              .join(" "),
+            stopName: stop.name || place?.name || "",
+          };
+        }),
+        item.cityName,
+      ),
+    );
+  }
+  return byDay;
+});
+
+function stopAffiliateHint(dayNumber: number, stopIdx: number): StopAffiliateHint | null {
+  return stopHintsByDay.value.get(dayNumber)?.get(stopIdx) || null;
+}
+
+// 住宿區域導購：這天住哪最順（區域查房價）＋ FAQ 提到住哪就給該區查房價小字。
+const STAY_AREAS = ["明洞", "弘大", "西面", "海雲台", "南浦", "難波", "心齋橋", "上野", "新宿", "淺草", "國際通", "高松", "道後", "松山", "聖水", "江南"];
+const CITY_STAY_AREA: Record<string, string> = {
+  seoul: "明洞",
+  busan: "西面",
+  kansai: "難波",
+  tokyo: "上野",
+  okinawa: "國際通",
+  shikoku: "高松",
+};
+
+function stayAreaForDay(day: PublicItinerary["days"][number]): string {
+  const hotelName = day.stayHotel?.name || "";
+  return (
+    STAY_AREAS.find((area) => hotelName.includes(area)) ||
+    CITY_STAY_AREA[itinerary.value?.cityId || ""] ||
+    itinerary.value?.cityName ||
+    ""
+  );
+}
+
+function faqHotelAreas(faq: { question: string; answer: string }): string[] {
+  const text = `${faq.question} ${faq.answer}`;
+  if (!/住|飯店|住宿/.test(text)) return [];
+  return STAY_AREAS.filter((area) => text.includes(area)).slice(0, 2);
+}
+
+function handleStopHintClick(hint: StopAffiliateHint, provider: AffiliateProvider) {
+  trackEvent("click_affiliate", {
+    offer_id: `stop_hint_${hint.ruleId}`,
+    provider,
+    source_page: `itinerary_stop_hint:${slug.value}`,
+  });
+}
+
+const COMPARE_PROVIDERS: AffiliateProvider[] = ["Klook", "KKday", "Trip.com"];
+
+function ticketCompareLinks(keyword: string) {
+  return COMPARE_PROVIDERS.map((provider) => ({
+    provider,
+    url: buildTicketSearchUrl(provider, keyword, `itinerary_stop_hint_${slug.value}`),
+  }));
+}
+
+function hotelCompareLinks(hotelOrArea: string) {
+  return COMPARE_PROVIDERS.map((provider) => ({
+    provider,
+    url: buildHotelSearchUrl(provider, hotelOrArea, itinerary.value?.cityName || "", `itinerary_hotel_${slug.value}`),
+  }));
 }
 
 // eSIM：依行程國家自動出現（行程 country + 各站點 country，去重、排除台灣）。
@@ -666,12 +792,7 @@ const otherItineraries = computed(() =>
         <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
       </nav>
       <p class="text-xs text-[#5D7485]">
-        <template v-if="itinerary.isCommunity">
-          {{ itinerary.authorName || "旅人" }} 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>
-        </template>
-        <template v-else>
-          精選攻略・可直接複製
-        </template>
+        {{ itinerary.authorName || "走順路" }} 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
       </p>
     </div>
 
@@ -683,7 +804,7 @@ const otherItineraries = computed(() =>
             class="font-mono-num text-xs text-[#4A6B5D] font-semibold tracking-wider"
           >
             {{ itinerary.daysCount }} 天行程 ·
-            {{ itinerary.travelStyle }}
+            {{ itinerary.travelStyle }}<template v-if="partyLabelForItinerary(itinerary)"> · {{ partyLabelForItinerary(itinerary) }}</template>
           </p>
           <h1
             class="font-editorial text-2xl sm:text-4xl font-bold text-[#1E3240] leading-[1.25]"
@@ -768,7 +889,7 @@ const otherItineraries = computed(() =>
     <section
       v-if="itinerary.authorBio"
       class="mt-6 rounded-2xl bg-[#E3ECE6]/55 border border-[#C5D8CC] px-5 py-4 flex items-start gap-3.5"
-      :aria-label="itinerary.isCommunity ? '作者實訪筆記' : '編輯筆記'"
+      aria-label="作者筆記"
     >
       <div
         class="shrink-0 h-10 w-10 rounded-full bg-[#1E3240] text-white flex items-center justify-center text-sm font-semibold"
@@ -787,7 +908,7 @@ const otherItineraries = computed(() =>
           >
             {{ itinerary.visitedDate }}
           </span>
-          <span v-else class="badge badge-pill badge-sm">精選路線 · 編輯筆記</span>
+          <span v-else class="badge badge-pill badge-sm">作者筆記</span>
         </div>
         <p class="text-xs sm:text-[13px] text-[#385347] leading-relaxed">
           「{{ itinerary.authorBio }}」
@@ -996,6 +1117,33 @@ const otherItineraries = computed(() =>
                     >
                       {{ item.stop.insiderTip }}
                     </p>
+                    <div v-if="item.stop.officialBookingUrl" class="max-w-md space-y-1.5 pt-0.5">
+                      <p class="text-[11px] text-[#7B91A1]">需提前預約</p>
+                      <a
+                        :href="item.stop.officialBookingUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="flex h-10 items-center justify-center gap-1 rounded-full border border-[#4A6B5D]/50 bg-white px-3 text-xs font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
+                      >
+                        {{ item.stop.officialBookingLabel || "官方預約" }}<ExternalIcon />
+                      </a>
+                    </div>
+                    <div
+                      v-if="stopAffiliateHint(day.dayNumber, item.stopIdx)"
+                      class="max-w-md space-y-2 pt-0.5"
+                    >
+                      <AffiliateCompareButtons
+                        :label="`${stopAffiliateHint(day.dayNumber, item.stopIdx)!.label}・三家比價看看`"
+                        :links="ticketCompareLinks(stopAffiliateHint(day.dayNumber, item.stopIdx)!.searchKeyword)"
+                        @click="handleStopHintClick(stopAffiliateHint(day.dayNumber, item.stopIdx)!, $event as AffiliateProvider)"
+                      />
+                      <AffiliateCompareButtons
+                        v-if="stopAffiliateHint(day.dayNumber, item.stopIdx)!.extra"
+                        :label="`${stopAffiliateHint(day.dayNumber, item.stopIdx)!.extra!.label}・三家比價看看`"
+                        :links="ticketCompareLinks(stopAffiliateHint(day.dayNumber, item.stopIdx)!.extra!.searchKeyword)"
+                        @click="handleStopHintClick(stopAffiliateHint(day.dayNumber, item.stopIdx)!, $event as AffiliateProvider)"
+                      />
+                    </div>
                   </div>
 
 
@@ -1061,7 +1209,7 @@ const otherItineraries = computed(() =>
                 class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5"
               >
                 <p class="text-[11px] text-[#4A6B5D] font-medium">
-                  {{ itinerary.isCommunity ? "作者下榻飯店" : "推薦住宿" }}
+                  今晚住這裡
                 </p>
                 <p class="font-semibold text-[#1E3240] mt-0.5">
                   {{ day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || "市區車站周邊飯店" }}
@@ -1073,17 +1221,13 @@ const otherItineraries = computed(() =>
                   {{ day.stayHotel?.areaNote || SAMPLE_CITY_HOTELS[itinerary.cityId]?.areaNote || CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
                 </p>
                 <p class="text-[11px] text-[#7B91A1] mt-1.5">
-                  查房價：
-                  <template v-for="(provider, pIdx) in (['Trip.com', 'Klook'] as AffiliateProvider[])" :key="provider">
-                    <span v-if="pIdx > 0">・</span>
-                    <a
-                      :href="buildHotelSearchUrl(provider, day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || itinerary.cityName + '飯店', itinerary.cityName, `itinerary_hotel_${slug}`)"
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      class="inline-flex items-center gap-0.5 underline underline-offset-4 hover:text-[#1E3240]"
-                    >{{ provider }}<ExternalIcon /></a>
-                  </template>
+                  這天住哪最順：{{ stayAreaForDay(day) }}一帶，隔天出發不繞路。
                 </p>
+                <AffiliateCompareButtons
+                  class="mt-2"
+                  label="三家比價看看"
+                  :links="hotelCompareLinks(day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || `${stayAreaForDay(day)}飯店`)"
+                />
               </div>
             </div>
           </section>
@@ -1112,10 +1256,10 @@ const otherItineraries = computed(() =>
                 交通票券整理
               </p>
               <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
-                {{ itinerary.isCommunity ? "作者用到的交通套票" : "本行程會用到的交通套票" }}
+                這趟用到的交通套票
               </h2>
-              <p v-if="itinerary.isCommunity" class="text-xs text-[#7B91A1] mt-1">
-                只列作者持有或在路段標記用到的票券。
+              <p class="text-xs text-[#7B91A1] mt-1">
+                只列這趟會用到的票券。
               </p>
             </div>
             <NuxtLink
@@ -1128,7 +1272,7 @@ const otherItineraries = computed(() =>
 
           <div class="divide-y divide-[#D7E1E8]">
             <div
-              v-for="rawPass in itinerary.recommendedPasses"
+              v-for="rawPass in itinerary.recommendedPasses.map(displayPass)"
               :key="rawPass.id"
               class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
@@ -1137,17 +1281,17 @@ const otherItineraries = computed(() =>
                   <span
                     class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold"
                   >
-                    {{ displayPass(rawPass).useDays }}
+                    {{ rawPass.useDays }}
                   </span>
                   <span class="text-[#B84A27] font-semibold">{{
-                    displayPass(rawPass).tag
+                    rawPass.tag
                   }}</span>
                 </div>
                 <h3 class="text-sm sm:text-base font-bold text-[#1E3240]">
-                  {{ displayPass(rawPass).name }}
+                  {{ rawPass.name }}
                 </h3>
                 <p class="text-xs text-[#5D7485] leading-relaxed">
-                  {{ displayPass(rawPass).reason }}
+                  {{ rawPass.reason }}
                 </p>
                 <div
                   v-if="passCoverage(rawPass)"
@@ -1167,21 +1311,14 @@ const otherItineraries = computed(() =>
                 <span
                   class="font-mono-num text-sm font-semibold text-[#1E3240]"
                 >
-                  {{ displayPass(rawPass).priceText }}
+                  {{ rawPass.priceText }}
                 </span>
-                <p class="text-[11px] text-[#7B91A1]">
-                  查看票價：
-                  <template v-for="(link, lIdx) in getPassProviderLinks(rawPass)" :key="`${rawPass.id}-${link.provider}`">
-                    <span v-if="lIdx > 0">・</span>
-                    <a
-                      :href="link.url"
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      class="inline-flex items-center gap-0.5 underline underline-offset-4 hover:text-[#1E3240]"
-                      @click="handlePassClick(rawPass, link.provider)"
-                    >{{ link.provider }}<ExternalIcon /></a>
-                  </template>
-                </p>
+                <AffiliateCompareButtons
+                  class="w-full sm:w-64"
+                  label="三家比價看看"
+                  :links="getPassProviderLinks(rawPass)"
+                  @click="handlePassClick(rawPass, $event as AffiliateProvider)"
+                />
               </div>
             </div>
           </div>
@@ -1265,9 +1402,18 @@ const otherItineraries = computed(() =>
                   <span>{{ faq.question }}</span>
                   <ChevronIcon class="shrink-0 text-[#7B91A1] group-open:rotate-180" />
                 </summary>
-                <p class="pb-3 text-sm text-[#5D7485] leading-relaxed">
-                  {{ faq.answer }}
-                </p>
+                <div class="pb-3 space-y-2">
+                  <p class="text-sm text-[#5D7485] leading-relaxed">
+                    {{ faq.answer }}
+                  </p>
+                  <AffiliateCompareButtons
+                    v-for="area in faqHotelAreas(faq)"
+                    :key="area"
+                    class="max-w-md"
+                    :label="`查${area}房價・三家比價看看`"
+                    :links="hotelCompareLinks(`${area}飯店`)"
+                  />
+                </div>
               </details>
             </div>
           </div>

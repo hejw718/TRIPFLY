@@ -121,6 +121,8 @@ export function buildHotelSearchUrl(
   const baseUrl =
     provider === 'Klook'
       ? `https://www.klook.com/zh-TW/search/result/?query=${encoded}`
-      : `https://tw.trip.com/hotels/list?keyword=${encoded}`
+      : provider === 'KKday'
+        ? `https://www.kkday.com/zh-tw/product/productlist?keyword=${encoded}`
+        : `https://tw.trip.com/hotels/list?keyword=${encoded}`
   return buildAffiliateUrl(provider, baseUrl, subId)
 }

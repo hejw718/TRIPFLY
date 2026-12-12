@@ -2,6 +2,7 @@
 import { getPlaceById } from '~/data/places'
 import { getItineraryCover } from '~/utils/itineraryCover'
 import { formatPublishDate } from '~/utils/publishDate'
+import { partyLabelForItinerary } from '~/utils/partyLabel'
 import type { PublicItinerary } from '~/types/travel'
 
 const props = withDefaults(defineProps<{
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<{
 }>(), { compact: false })
 
 const publishDate = computed(() => formatPublishDate(props.trip))
+const partyLabel = computed(() => partyLabelForItinerary(props.trip))
 
 const routePreview = computed(() => {
   const names: string[] = []
@@ -52,7 +54,7 @@ const routePreview = computed(() => {
             {{ trip.country }} · {{ trip.cityName }}
           </span>
           <span class="font-mono-num text-[#5D7485]">
-            <template v-if="!compact && index !== undefined">NO.{{ String(index + 1).padStart(2, '0') }} · </template>{{ trip.daysCount }} 天
+            <template v-if="!compact && index !== undefined">NO.{{ String(index + 1).padStart(2, '0') }} · </template>{{ trip.daysCount }} 天<template v-if="partyLabel"> · {{ partyLabel }}</template>
           </span>
         </div>
 

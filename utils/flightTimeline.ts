@@ -61,7 +61,7 @@ export function flightEventsForDay(
   if (dayNumber === 1) {
     const departTime = isHhmm(flight.outboundDepartTime) ? flight.outboundDepartTime : undefined
     const arriveTime = isHhmm(flight.arrivalTime) ? flight.arrivalTime : undefined
-    if (flight.outboundFlightNo || departTime || arriveTime) {
+    if (true) {
       const fromLabel = label(flight.outboundFromName, flight.outboundFromCode, '桃園')
       const toLabel = label(flight.outboundToName, flight.outboundToCode, dest || '目的地')
       const parts: string[] = []
@@ -78,7 +78,7 @@ export function flightEventsForDay(
         fromLabel,
         toLabel,
         title: '去程航班',
-        detail: parts.join(' → ')
+        detail: parts.length ? parts.join(' → ') : '時間待填（訂好班機後補上）'
       })
     }
   }
@@ -86,7 +86,7 @@ export function flightEventsForDay(
   if (dayNumber === totalDays) {
     const departTime = isHhmm(flight.departureTime) ? flight.departureTime : undefined
     const arriveTime = isHhmm(flight.returnArrivalTime) ? flight.returnArrivalTime : undefined
-    if (flight.returnFlightNo || departTime || arriveTime) {
+    if (true) {
       const fromLabel = label(flight.returnFromName, flight.returnFromCode, dest || '目的地')
       const toLabel = label(flight.returnToName, flight.returnToCode, '桃園')
       const parts: string[] = []
@@ -103,7 +103,7 @@ export function flightEventsForDay(
         fromLabel,
         toLabel,
         title: '回程航班',
-        detail: parts.join(' → '),
+        detail: parts.length ? parts.join(' → ') : '時間待填（訂好班機後補上）',
         deadlineText: departTime
           ? `${formatMin(toMin(departTime) - AIRPORT_ARRIVAL_BUFFER_MINUTES)} 前要到機場`
           : undefined

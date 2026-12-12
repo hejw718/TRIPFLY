@@ -493,7 +493,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         estimatedFoodTicketTwd: 2400,
         stops: [
           { placeId: 'tokyo-meiji-harajuku', startTime: '09:30', note: '早晨參拜明治神宮，逛表參道與原宿。' },
-          { placeId: 'tokyo-shibuya', startTime: '14:30', note: '預約夕陽時段上澀谷 SKY 展望台並逛百貨。' },
+          { placeId: 'tokyo-shibuya', startTime: '14:30', note: '預約夕陽時段上澀谷 SKY 展望台並逛百貨。', officialBookingUrl: 'https://www.shibuya-scramble-square.com/sky/ticket/', officialBookingLabel: 'SHIBUYA SKY 官方預約' },
           { placeId: 'tokyo-shinjuku', startTime: '19:00', note: '新宿吃燒肉或拉麵，順逛歌舞伎町夜景。' }
         ]
       },
@@ -787,7 +787,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         estimatedFoodTicketTwd: 1900,
         stops: [
           { placeId: 'busan-haedong-temple', startTime: '09:00', note: '早點出發避開團客，海崖寺廟超震撼。' },
-          { placeId: 'busan-blueline-mipo', startTime: '11:30', note: '預約尾浦出發天空膠囊列車，一路看海。' },
+          { placeId: 'busan-blueline-mipo', startTime: '11:30', note: '預約尾浦出發天空膠囊列車，一路看海。', officialBookingUrl: 'https://www.bluelinepark.com/eng/booking.do', officialBookingLabel: '天空膠囊官方預約' },
           { placeId: 'busan-shinsegae', startTime: '14:30', note: '新世界百貨 Spa Land 汗蒸幕吃烤蛋喝甜米釀。' },
           { placeId: 'busan-gwangalli', startTime: '19:00', note: '沙灘海景咖啡廳看廣安大橋點燈。' }
         ]

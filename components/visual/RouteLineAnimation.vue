@@ -11,13 +11,14 @@ import { computed } from 'vue'
 export interface RouteMembers {
   adults: number
   seniors: number
+  teens?: number
   kids: number
   toddlers: number
 }
 
 const props = withDefaults(
   defineProps<{ cityId?: string; members?: RouteMembers }>(),
-  { cityId: '', members: () => ({ adults: 2, seniors: 0, kids: 0, toddlers: 0 }) }
+  { cityId: '', members: () => ({ adults: 2, seniors: 0, teens: 0, kids: 0, toddlers: 0 }) }
 )
 
 const scene = computed(() =>
@@ -129,7 +130,7 @@ const WINDOWS = [
   { x: 560, y: 136 }, { x: 590, y: 142 }, { x: 118, y: 142 }, { x: 48, y: 144 }
 ]
 
-type FigureKind = 'adult' | 'senior' | 'kid' | 'toddler'
+type FigureKind = 'adult' | 'senior' | 'teen' | 'kid' | 'toddler'
 const SKIN = ['#F6CFA8', '#E8B48C', '#C98A5E', '#F2D8B8', '#D89A6B']
 const HAIR = ['#2E2A26', '#5E4632', '#8A6B44', '#3A3A3A', '#B87A4A']
 const figures = computed(() => {
@@ -137,6 +138,7 @@ const figures = computed(() => {
   const kinds: FigureKind[] = [
     ...Array<FigureKind>(Math.max(0, m.adults)).fill('adult'),
     ...Array<FigureKind>(Math.max(0, m.seniors)).fill('senior'),
+    ...Array<FigureKind>(Math.max(0, m.teens || 0)).fill('teen'),
     ...Array<FigureKind>(Math.max(0, m.kids)).fill('kid'),
     ...Array<FigureKind>(Math.max(0, m.toddlers)).fill('toddler')
   ]
@@ -144,7 +146,7 @@ const figures = computed(() => {
   return kinds.slice(0, 8).map((kind, i) => ({
     kind,
     x: i * 19,
-    scale: kind === 'kid' ? 0.72 : kind === 'toddler' ? 0.55 : 1,
+    scale: kind === 'teen' ? 0.88 : kind === 'kid' ? 0.72 : kind === 'toddler' ? 0.55 : 1,
     delay: (i % 4) * 0.12,
     outfit: t.outfits[i % t.outfits.length],
     pants: t.pants[i % t.pants.length],
@@ -153,7 +155,7 @@ const figures = computed(() => {
   }))
 })
 const totalMembers = computed(
-  () => props.members.adults + props.members.seniors + props.members.kids + props.members.toddlers
+  () => props.members.adults + props.members.seniors + (props.members.teens || 0) + props.members.kids + props.members.toddlers
 )
 const overflowCount = computed(() => Math.max(0, totalMembers.value - 8))
 </script>
@@ -375,7 +377,7 @@ const overflowCount = computed(() => Math.max(0, totalMembers.value - 8))
         <g v-for="(fig, i) in figures" :key="`${fig.kind}-${i}`" :transform="`translate(${fig.x} 158) scale(${fig.scale})`">
           <g class="route-line__walker" :style="{ animationDelay: `${fig.delay}s` }">
             <!-- 背包（四國登山／小孩） -->
-            <rect v-if="theme.accessory === 'backpack' || fig.kind === 'kid' || fig.kind === 'toddler'" x="-8" y="-17" width="5.5" height="8" rx="2" :fill="fig.kind === 'kid' || fig.kind === 'toddler' ? '#F2C879' : fig.outfit" stroke="#1E3240" stroke-width="1.1" opacity="0.92" />
+            <rect v-if="theme.accessory === 'backpack' || fig.kind === 'teen' || fig.kind === 'kid' || fig.kind === 'toddler'" x="-8" y="-17" width="5.5" height="8" rx="2" :fill="fig.kind === 'teen' ? '#5B6ABF' : fig.kind === 'kid' || fig.kind === 'toddler' ? '#F2C879' : fig.outfit" stroke="#1E3240" stroke-width="1.1" opacity="0.92" />
             <!-- 腿 -->
             <path class="route-line__leg route-line__leg--a" :style="{ animationDelay: `${fig.delay}s` }" d="M0 -8 L-3.5 0" :stroke="fig.pants" stroke-width="2.6" stroke-linecap="round" />
             <path class="route-line__leg route-line__leg--b" :style="{ animationDelay: `${fig.delay}s` }" d="M0 -8 L3.5 0" :stroke="fig.pants" stroke-width="2.6" stroke-linecap="round" />
@@ -408,6 +410,12 @@ const overflowCount = computed(() => Math.max(0, totalMembers.value - 8))
             <g v-else-if="theme.accessory === 'explorer'">
               <ellipse cx="0" cy="-23.8" rx="5.6" ry="1.7" fill="#C9A44A" stroke="#8A6B2E" stroke-width="1" />
               <path d="M-3.2 -23.8 v-2.6 h6.4 v2.6 Z" fill="#D98E4A" stroke="#8A6B2E" stroke-width="1" />
+            </g>
+            <!-- 青少年耳機 -->
+            <g v-if="fig.kind === 'teen' && theme.accessory !== 'headphones'" stroke="#2C3550" stroke-width="1.8" stroke-linecap="round">
+              <path d="M-4 -21.5 a4.2 4.2 0 0 1 8 0" fill="none" />
+              <rect x="-5.2" y="-22.5" width="2.6" height="4" rx="1.2" fill="#5B6ABF" stroke="none" />
+              <rect x="2.6" y="-22.5" width="2.6" height="4" rx="1.2" fill="#5B6ABF" stroke="none" />
             </g>
             <!-- 長輩拐杖 -->
             <path v-if="fig.kind === 'senior'" d="M6.5 -11 V0 M6.5 -11 q3.2 -1 3.2 2" stroke="#8A6B44" stroke-width="1.8" stroke-linecap="round" />

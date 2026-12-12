@@ -19,10 +19,10 @@ const siteUrl = String(
 useSeoMeta({
   title: '行程攻略｜日韓自由行順路路線與旅人分享',
   description:
-    '全部公開行程攻略：站方精選與旅人公開分享的釜山、首爾、京阪神、東京、沖繩、四國順路路線，依公開日期最新排序，可依地區與天數篩選，一鍵複製到自己的行程修改。',
+    '全部公開行程攻略：編輯與旅人公開分享的釜山、首爾、京阪神、東京、沖繩、四國順路路線，依公開日期最新排序，可依地區與天數篩選，一鍵複製到自己的行程修改。',
   ogTitle: '行程攻略 — 走順路 SmoothWay',
   ogDescription:
-    '站方精選與旅人公開分享的日韓自由行順路攻略，最新公開排最前面，可直接複製修改。',
+    '編輯與旅人公開分享的日韓自由行順路攻略，最新公開排最前面，可直接複製修改。',
   ogUrl: `${siteUrl}/itinerary`,
   ogType: 'website'
 })
@@ -85,7 +85,7 @@ useHead(() => ({
     <div class="mb-8 space-y-5">
       <div class="space-y-1">
         <p class="text-xs text-[#4A6B5D] font-medium">
-          精選與旅人分享・可直接複製
+          編輯與旅人分享・可直接複製
         </p>
         <h1 class="text-2xl sm:text-[28px] text-[#1E3240]">
           行程攻略

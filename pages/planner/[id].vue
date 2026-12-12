@@ -47,7 +47,6 @@ import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
 import {
   airportWaitSummary,
   buildNaverMapDirectionsUrl,
-  buildSmoothDaysFromPlaces,
   computeDayTimeline,
   decodePlannerSharePayload,
   encodePlannerSharePayload,
@@ -58,6 +57,7 @@ import {
   formatTripDayDate,
   inferStopMealLabel,
   isAirportPlace,
+  isStairsHeavyPlace,
   isTransitPlaceholderPlace,
   segmentTimeAccounting,
   suggestOptimizedDayOrder,
@@ -147,14 +147,35 @@ function toggleTravelStyle(id: string) {
     ? current.filter((x) => x !== id)
     : [...current, id];
 }
+// STEP2 同行成員（家庭角色）：建立時帶入，這裡可改；影響步調與長輩階梯警告
+const MEMBER_ROWS = [
+  { key: "adults", label: "爸爸媽媽" },
+  { key: "seniors", label: "阿公阿嬤" },
+  { key: "teens", label: "青少年" },
+  { key: "kids", label: "小朋友" },
+  { key: "toddlers", label: "小小孩" },
+] as const;
+function ensureMembers() {
+  if (!state.value.members) {
+    state.value.members = { adults: 2, seniors: 0, teens: 0, kids: 0, toddlers: 0 };
+  }
+  return state.value.members;
+}
+function adjustMember(key: (typeof MEMBER_ROWS)[number]["key"], delta: number) {
+  if (isReadonly.value) return;
+  const m = ensureMembers();
+  const total = m.adults + m.seniors + m.teens + m.kids + m.toddlers;
+  if (delta < 0 && (m[key] <= 0 || total <= 1)) return;
+  m[key] = Math.max(0, Math.min(12, m[key] + delta));
+}
 const showMoreActions = ref(false);
 const expandedStopIdx = ref<number | null>(null);
 
 const PLANNER_STEPS = [
-  { step: 1 as const, short: "基本與班機", title: "基本與班機" },
-  { step: 2 as const, short: "住宿租車", title: "住宿與租車" },
-  { step: 3 as const, short: "排景點", title: "排景點與餐廳" },
-  { step: 4 as const, short: "總覽帶走", title: "總覽與帶走" },
+  { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
+  { step: 2 as const, short: "喜好班機住宿", title: "喜好・班機・住宿" },
+  { step: 3 as const, short: "時間軸", title: "時間軸排程" },
+  { step: 4 as const, short: "手冊帶走", title: "手冊與帶走" },
 ];
 
 const totalStopsCount = computed(() =>
@@ -267,14 +288,13 @@ watch(activeDayIndex, () => {
 
 // DAY 頁籤橫向捲動：選中的那天自動捲到完整可見（置中），不要被右邊切掉。
 // 只捲頁籤容器本身，不用 scrollIntoView，避免連帶把整頁垂直捲動一起拉走。
-const dayTabsRef = ref<HTMLElement | null>(null);
 const bottomDayTabsRef = ref<HTMLElement | null>(null);
 const step3TopRef = ref<HTMLElement | null>(null);
 function scrollActiveDayTabIntoView() {
   if (plannerStep.value !== 3) return;
   nextTick(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    for (const container of [dayTabsRef.value, bottomDayTabsRef.value]) {
+    for (const container of [bottomDayTabsRef.value]) {
       const tab = container?.querySelector<HTMLElement>(
         `[data-day-tab-idx="${activeDayIndex.value}"]`,
       );
@@ -431,6 +451,7 @@ async function handlePublishPublic() {
           // 完整快照：自訂站、實際航班、飯店、已持有票券都要一起送，
           // 公開頁才會跟這裡排的一模一樣（票券憑證連結不公開）
           flight: state.value.flight,
+          members: state.value.members,
           hotel: state.value.hotel,
           hotels: (state.value.hotels || []).map((h) => ({
             id: h.id,
@@ -906,7 +927,9 @@ onMounted(async () => {
       skipNextCloudSync = true;
       deduplicateSharedPlaceIds(decoded);
       state.value = decoded;
-      plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
+      // 首頁／建立彈窗帶入：從 STEP1 開始走，不跳步；既有行程直接進時間軸
+      plannerStep.value =
+        route.query.step === "1" ? 1 : totalStopsCount.value > 0 ? 3 : 1;
       isInitialLoading.value = false;
       return;
     }
@@ -1639,6 +1662,20 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
     });
   }
 
+  // 2b. 有阿公阿嬤同行卻排了階梯／爬坡重的站（金刀比羅宮 785 階這類）
+  if ((state.value.members?.seniors || 0) > 0) {
+    const stairsIdx = places.findIndex((p) => isStairsHeavyPlace(p));
+    if (stairsIdx >= 0) {
+      alerts.push({
+        id: "stairs-seniors",
+        level: "warn",
+        title: `階梯多，長輩量力：「${getStopDisplayName(places[stairsIdx], stairsIdx)}」`,
+        detail: "這站階梯／爬坡較多，有阿公阿嬤同行建議改走平坦路線、只逛表參道，或換一站。",
+        stopIdx: stairsIdx,
+      });
+    }
+  }
+
   // 3. 營業時間衝突或當日公休（彙總直接點名）
   const hoursConflictNames: string[] = [];
   let firstConflictIdx: number | undefined;
@@ -2110,6 +2147,12 @@ const cityAirportTransitUrl = computed(() => {
   );
 });
 
+function ensureFlightTime(field: "arrivalTime" | "departureTime", value: string) {
+  if (isReadonly.value) return;
+  if (!state.value.flight) state.value.flight = { arrivalTime: "", departureTime: "" };
+  state.value.flight[field] = value;
+}
+
 function startEditFlight() {
   if (isReadonly.value) return;
   if (!state.value.flight) {
@@ -2117,9 +2160,9 @@ function startEditFlight() {
       outboundAirline: "",
       outboundFlightNo: "",
       outboundDepartTime: "",
-      arrivalTime: "13:30",
+      arrivalTime: "",
       returnFlightNo: "",
-      departureTime: "16:00",
+      departureTime: "",
       returnArrivalTime: "",
       baggageNote: "",
     };
@@ -3473,7 +3516,7 @@ function handleSelectHandDrawnStop(index: number) {
 
 <template>
   <div
-    class="max-w-6xl mx-auto px-3.5 sm:px-8 py-6 sm:py-8 space-y-5 sm:space-y-6 overflow-x-clip"
+    class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-6 sm:pt-8 pb-3 sm:pb-4 space-y-5 sm:space-y-6 overflow-x-clip"
     :aria-busy="isInitialLoading"
   >
     <!-- 初始載入：雲端行程還沒回來前不要露出預設的半成品時間軸 -->
@@ -3525,8 +3568,11 @@ function handleSelectHandDrawnStop(index: number) {
             type="text"
             class="w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
           />
-          <p class="text-xs text-[#7B91A1] leading-relaxed">
-            {{ currentCityLabel }}・{{ state.days.length }} 天・{{ totalStopsCount }} 站<template v-if="travelStyleLabels.length">・{{ travelStyleLabels.join('、') }}</template>・{{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}・{{ isReadonly ? '只能看' : '可編輯' }}<template v-if="!isReadonly && cloudTripId && cloudEditKey">・可共編</template><template v-if="cloudSyncStatus === 'synced'">・已同步</template><template v-else-if="cloudSyncStatus === 'syncing'">・同步中…</template><template v-else-if="lastSavedAt">・已自動儲存 {{ lastSavedAt }}</template>
+          <p class="text-xs leading-relaxed text-[#7B91A1]">
+            {{ currentCityLabel }}・{{ state.days.length }} 天・{{ totalStopsCount }} 站<template v-if="travelStyleLabels.length">・{{ travelStyleLabels.join('、') }}</template>
+          </p>
+          <p class="text-xs leading-relaxed text-[#7B91A1]">
+            <span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}</span>・{{ isReadonly ? '只能看' : '可編輯' }}<template v-if="!isReadonly && cloudTripId && cloudEditKey">・可共編</template><template v-if="cloudSyncStatus === 'synced'">・已同步</template><template v-else-if="cloudSyncStatus === 'syncing'">・同步中…</template><template v-else-if="lastSavedAt">・已自動儲存 {{ lastSavedAt }}</template>
           </p>
         </div>
 
@@ -3698,17 +3744,14 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </div>
 
-      <p v-if="authLoaded && !authUser && !isReadonly" class="text-[11px] text-[#7B91A1]">
-        免登入也能排，資料存在這台裝置；點「分享與共編」可同步雲端，換手機繼續看。
-      </p>
       <div
         v-if="authLoaded && !authUser && !isReadonly && totalStopsCount > 0 && !guestSavePromptDismissed"
-        class="flex flex-wrap items-center gap-2 bg-[#F4F7F9] border border-[#D7E1E8] px-3.5 py-2 text-xs text-[#3C5464]"
+        class="relative flex flex-wrap items-center gap-2 rounded-2xl border border-[#E1EAF0] bg-[#F8FAFB] px-3.5 py-2.5 pr-10 text-xs text-[#5D7485]"
       >
         <span class="flex-1 min-w-[200px]">登入後這份行程會存進你的帳號，換手機也找得到。</span>
         <button
           type="button"
-          class="shrink-0 rounded-full bg-[#1E3240] px-4 font-medium text-white hover:bg-[#4A6B5D] btn-h-sm"
+          class="shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-medium text-[#5D7485] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-sm"
           @click="loginWithGoogle()"
         >
           用 Google 登入保存
@@ -3716,7 +3759,7 @@ function handleSelectHandDrawnStop(index: number) {
         <button
           type="button"
           aria-label="關閉提示"
-          class="shrink-0 text-[#7B91A1] hover:text-[#1E3240] px-1 btn-h-sm"
+          class="absolute right-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#A9BCC8] transition-colors hover:text-[#1E3240]"
           @click="guestSavePromptDismissed = true"
         >
           ✕
@@ -3772,7 +3815,7 @@ function handleSelectHandDrawnStop(index: number) {
           </span>
           <button
             type="button"
-            class="shrink-0 rounded-full border border-[#1E3240] bg-white px-4 font-medium text-[#1E3240] hover:bg-[#1E3240] hover:text-white btn-h-sm"
+            class="shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-medium text-[#5D7485] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-sm"
             @click="loginForPublish"
           >
             用 Google 登入
@@ -3958,7 +4001,7 @@ function handleSelectHandDrawnStop(index: number) {
               :key="`step1-city-${city.id}`"
               type="button"
               :disabled="isReadonly"
-              class="btn-h-md btn-h-rect border font-medium transition-colors"
+              class="btn-h-md btn-h-rect whitespace-nowrap border font-medium transition-colors"
               :class="
                 !isCustomDestination && state.cityId === city.id
                   ? 'bg-[#1E3240] text-white border-[#1E3240]'
@@ -4059,7 +4102,7 @@ function handleSelectHandDrawnStop(index: number) {
               <button
                 type="button"
                 :disabled="isReadonly"
-                class="btn-h-md btn-h-rect border font-medium transition-colors"
+                class="btn-h-md btn-h-rect whitespace-nowrap border font-medium transition-colors"
                 :class="
                   state.transportMode === 'transit'
                     ? 'bg-[#1E3240] text-white border-[#1E3240]'
@@ -4220,7 +4263,7 @@ function handleSelectHandDrawnStop(index: number) {
           class="btn btn-brand btn-pill font-medium btn-h-md flex-1 sm:flex-none min-w-0 px-3 whitespace-nowrap"
           @click="goToPlannerStep(2)"
         >
-          下一步：住宿與租車 →
+          下一步：喜好・班機・住宿 →
         </button>
       </div>
     </section>
@@ -4230,10 +4273,43 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>
           <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 02</p>
-          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">住宿飯店與交通接駁（選填，可略過）</h2>
+          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">喜好・班機・住宿（選填，可略過）</h2>
           <p class="text-xs text-[#7B91A1] mt-1">
             支援填入一間或多間飯店（可直接貼 Google Maps 分享連結），也能先略過直接去排景點。
           </p>
+        </div>
+
+        <!-- 同行成員＋班機時間：建立時帶入，這裡確認／補填 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="paper-panel p-3.5 space-y-2.5">
+            <p class="text-sm font-bold text-[#1E3240]">同行成員 <span class="ml-1 text-xs font-normal text-[#7B91A1]">影響步調；有阿公阿嬤會避開階梯多的站</span></p>
+            <div class="divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
+              <div v-for="row in MEMBER_ROWS" :key="row.key" class="flex h-11 items-center justify-between gap-3 px-3.5">
+                <p class="whitespace-nowrap text-[13px] text-[#1E3240]">{{ row.label }}</p>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  <button type="button" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num disabled:opacity-30" :disabled="isReadonly || (state.members?.[row.key] ?? (row.key === 'adults' ? 2 : 0)) === 0" :aria-label="`減少${row.label}`" @click="adjustMember(row.key, -1)">−</button>
+                  <span class="font-mono-num w-5 text-center text-[13px] text-[#1E3240]">{{ state.members?.[row.key] ?? (row.key === 'adults' ? 2 : 0) }}</span>
+                  <button type="button" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num disabled:opacity-30" :disabled="isReadonly" :aria-label="`增加${row.label}`" @click="adjustMember(row.key, 1)">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="paper-panel p-3.5 space-y-2.5">
+            <p class="text-sm font-bold text-[#1E3240]">班機時間 <span class="ml-1 text-xs font-normal text-[#7B91A1]">選填，排首尾日用</span></p>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block">
+                <span class="mb-1 block text-[11px] text-[#7B91A1]">去程抵達</span>
+                <input type="time" class="input input-sm w-full" :disabled="isReadonly" :value="state.flight?.arrivalTime || ''" aria-label="去程抵達時間" @input="ensureFlightTime('arrivalTime', ($event.target as HTMLInputElement).value)" />
+              </label>
+              <label class="block">
+                <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
+                <input type="time" class="input input-sm w-full" :disabled="isReadonly" :value="state.flight?.departureTime || ''" aria-label="回程起飛時間" @input="ensureFlightTime('departureTime', ($event.target as HTMLInputElement).value)" />
+              </label>
+            </div>
+            <p class="text-[11px] leading-relaxed text-[#7B91A1]">
+              {{ state.flight?.arrivalTime || state.flight?.departureTime ? '已帶入時間軸首尾日；班號等細節在 STEP1 班機區補。' : '還沒訂沒關係，時間待填，不會亂猜；訂好再回來補。' }}
+            </p>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -4557,7 +4633,7 @@ function handleSelectHandDrawnStop(index: number) {
           @click="goToPlannerStep(1)"
         >
           <span class="sm:hidden">← 上一步</span>
-          <span class="hidden sm:inline">← 上一步：基本與班機</span>
+          <span class="hidden sm:inline">← 上一步：目的地與日期</span>
         </button>
         <button
           type="button"
@@ -4565,49 +4641,19 @@ function handleSelectHandDrawnStop(index: number) {
           @click="goToPlannerStep(3)"
         >
           <span class="sm:hidden">下一步 →</span>
-          <span class="hidden sm:inline">下一步：排景點與餐廳 →</span>
+          <span class="hidden sm:inline">下一步：時間軸 →</span>
         </button>
       </div>
     </section>
 
     <!-- ==================== STEP 3：排每日景點與餐廳（主畫面 100% 專注時間軸與地圖） ==================== -->
-    <div v-if="plannerStep === 3" class="space-y-5 pb-24 sm:pb-20">
+    <div v-if="plannerStep === 3" class="space-y-5 pb-20 sm:pb-16">
       <!-- 天數頁籤與當日開跑時間條（手機支援單行橫向滑動，不折成多排） -->
       <div ref="step3TopRef" class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 scroll-mt-32">
-        <div ref="dayTabsRef" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 flex-1 min-w-0">
-          <button
-            v-for="(day, idx) in state.days"
-            :key="`day-tab-${day.dayNumber}`"
-            :data-day-tab-idx="idx"
-            type="button"
-            class="shrink-0 whitespace-nowrap font-mono-num px-3.5 border transition-colors btn-h-md"
-            :class="
-              activeDayIndex === idx
-                ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-                : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
-            "
-            @click="switchDay(idx)"
-          >
-            DAY {{ String(day.dayNumber).padStart(2, "0") }}
-            <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
-              {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
-            </span>
-            <span class="ml-1">({{ day.placeIds.length }}<span
-              v-if="getDayPassCount(day) > 0"
-              class="ml-1 text-[#4A6B5D]"
-              :class="activeDayIndex === idx ? '!text-[#A7F3D0]' : ''"
-            >· {{ getDayPassCount(day) }}券</span>)</span>
-          </button>
-
-          <button
-            v-if="!isReadonly"
-            type="button"
-            class="shrink-0 whitespace-nowrap px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors btn-h-md"
-            @click="addDay"
-          >
-            + 新增一天
-          </button>
-
+        <div class="flex flex-1 min-w-0 items-center gap-2">
+          <span class="whitespace-nowrap text-sm font-bold text-[#1E3240]">D{{ currentDay?.dayNumber || 1 }}</span>
+          <span class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayPlaces.length }} 站</span>
+          <span class="flex-1"></span>
           <button
             v-if="!isReadonly && currentDayPlaces.length > 0"
             type="button"
@@ -4615,6 +4661,14 @@ function handleSelectHandDrawnStop(index: number) {
             @click="duplicateCurrentDay"
           >
             複製今天
+          </button>
+          <button
+            v-if="!isReadonly"
+            type="button"
+            class="shrink-0 whitespace-nowrap px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors btn-h-md"
+            @click="addDay"
+          >
+            + 新增一天
           </button>
         </div>
 
@@ -5655,7 +5709,7 @@ function handleSelectHandDrawnStop(index: number) {
               </TimelineConnector>
               <div class="min-w-0 flex-1 overflow-x-clip">
                 <!-- 主線：一行看完——方式 · 分鐘 · 空檔（有才寫）· 路程 · 車資（有才寫） -->
-                <div class="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5">
+                <div class="flex min-w-0 max-w-full flex-nowrap items-center gap-x-1.5">
                   <SegmentModePicker
                     v-if="!isReadonly"
                     :label="getSegmentBetween(idx)?.modeShort || ''"
@@ -5663,20 +5717,11 @@ function handleSelectHandDrawnStop(index: number) {
                     :effective-mode="getSegmentBetween(idx)?.displayMode || 'transit'"
                     @select="setSegmentMode(idx, $event)"
                   />
-                  <span v-else class="inline-flex min-h-[44px] min-w-0 max-w-full items-center break-words text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
-                    {{ getSegmentBetween(idx)?.modeShort }}
+                  <span v-else class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
+                    <span class="whitespace-nowrap">{{ getSegmentBetween(idx)?.modeShort }}</span>
                   </span>
-                  <span class="whitespace-nowrap font-mono-num text-[12.5px] text-[#5D7485]">
-                    · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ getSegmentBetween(idx)?.minutes }} 分鐘<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template>
-                  </span>
-                  <span class="whitespace-nowrap font-mono-num text-[11.5px] text-[#8FA4B3]">
-                    · {{ getSegmentAccounting(idx)?.distanceText || `路程約 ${getSegmentBetween(idx)?.distanceKm.toFixed(1)} 公里` }}
-                  </span>
-                  <span
-                    v-if="getSegmentBetween(idx)?.fareText"
-                    class="whitespace-nowrap font-mono-num text-[11.5px] text-[#8FA4B3]"
-                  >
-                    · {{ getSegmentBetween(idx)?.fareText }}
+                  <span class="min-w-0 flex-1 truncate whitespace-nowrap font-mono-num text-[12.5px] text-[#5D7485]">
+                    · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ getSegmentBetween(idx)?.minutes }}分・{{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText">・{{ getSegmentBetween(idx)?.fareText }}</template>
                   </span>
                   <button
                     v-if="!isReadonly"
@@ -5771,7 +5816,7 @@ function handleSelectHandDrawnStop(index: number) {
 
                     <div class="grid grid-cols-[76px_1fr] items-center gap-3">
                       <span class="text-[#5D7485]">中間留空檔</span>
-                      <div class="flex flex-wrap items-center gap-1.5">
+                      <div class="flex items-center gap-1.5">
                         <input
                           :value="getSegmentOverride(idx).bufferMinutes ?? ''"
                           type="number"
@@ -5787,6 +5832,9 @@ function handleSelectHandDrawnStop(index: number) {
                           "
                         />
                         <span class="text-[#7B91A1]">分鐘</span>
+                      </div>
+                      <span aria-hidden="true"></span>
+                      <div class="flex items-center gap-1.5">
                         <button
                           v-for="preset in [15, 30, 60]"
                           :key="`buf-${idx}-${preset}`"
@@ -6309,17 +6357,18 @@ function handleSelectHandDrawnStop(index: number) {
           @click="goToPlannerStep(2)"
         >
           <span class="sm:hidden">← 上一步</span>
-          <span class="hidden sm:inline">← 上一步：住宿與租車</span>
+          <span class="hidden sm:inline">← 上一步：喜好・班機・住宿</span>
         </button>
       </div>
 
       <!-- STEP03 底部固定列：DAY 切換＋下一步，滑到哪都看得到，不用捲回最上面換天 -->
       <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#D7E1E8] bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
         <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
+          <div class="relative flex-1 min-w-0">
           <nav
             ref="bottomDayTabsRef"
             aria-label="切換天數"
-            class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0"
+            class="flex w-full min-w-0 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pr-10 [-webkit-overflow-scrolling:touch]"
           >
             <button
               v-for="(day, idx) in state.days"
@@ -6335,7 +6384,7 @@ function handleSelectHandDrawnStop(index: number) {
               :aria-current="activeDayIndex === idx ? 'true' : undefined"
               @click="switchDay(idx)"
             >
-              DAY {{ String(day.dayNumber).padStart(2, "0") }}
+              D{{ day.dayNumber }}
               <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
                 {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
               </span>
@@ -6349,10 +6398,12 @@ function handleSelectHandDrawnStop(index: number) {
               + 一天
             </button>
           </nav>
+          <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"></div>
+          </div>
           <button
             type="button"
             class="shrink-0 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white px-5 sm:px-6 font-medium transition-colors btn-h-md whitespace-nowrap"
-            title="下一步：總覽與帶走"
+            title="下一步：手冊與帶走"
             @click="goToPlannerStep(4)"
           >
             下一步 →
