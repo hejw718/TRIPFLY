@@ -4373,7 +4373,7 @@ function handleSelectHandDrawnStop(index: number) {
 
 <template>
   <div
-    class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-6 sm:pt-8 pb-3 sm:pb-4 space-y-5 sm:space-y-6 [overflow-anchor:none]"
+    class="w-full min-w-0 max-w-6xl mx-auto px-3.5 sm:px-8 pt-6 sm:pt-8 pb-3 sm:pb-4 space-y-5 sm:space-y-6 [overflow-anchor:none]"
     :aria-busy="isInitialLoading"
   >
     <!-- 初始載入：雲端行程還沒回來前不要露出預設的半成品時間軸 -->
@@ -4522,11 +4522,11 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </div>
 
-      <!-- 動作列：等高 44px，手冊主、分享次、更多安靜 -->
-      <div class="flex items-center gap-2">
+      <!-- 動作列：等高 44px，手冊主、分享次、更多安靜；手機寬度不夠時換行，絕不撐寬整頁 -->
+      <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-5 transition-colors btn-h-md whitespace-nowrap"
+          class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-3 sm:px-5 transition-colors btn-h-md whitespace-nowrap"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
           @click="handleOpenTripGuide"
@@ -4537,7 +4537,7 @@ function handleSelectHandDrawnStop(index: number) {
 
         <button
           type="button"
-          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-5 transition-colors btn-h-md whitespace-nowrap"
+          class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-3 sm:px-5 transition-colors btn-h-md whitespace-nowrap"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
           @click="handleShareReadonly"

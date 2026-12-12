@@ -300,6 +300,8 @@
        與網址列縮放、程式化 scrollIntoView 打架，捲動中被拉到頁底。
        平滑捲動只在需要的呼叫點明確指定 behavior。 */
     background-color: var(--bg-cream);
+    /* clip 不建立捲動容器、不破壞 sticky；iOS 只裁 body 仍會被寬內容撐開版面，html 一併裁 */
+    overflow-x: clip;
   }
 
   /* 全站含中文與中英混排預設使用 ZevHeiTC-N Web 400 */
@@ -322,6 +324,7 @@
     width: 100%;
     max-width: 100%;
     min-width: 0;
+    overflow-x: clip;
   }
 
   img,

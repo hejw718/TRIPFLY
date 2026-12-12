@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-screen w-full min-w-0 max-w-full flex-col pb-14 md:pb-0">
+  <div class="flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-clip pb-14 md:pb-0">
     <!-- 北歐霧藍清爽導覽列 -->
     <header class="sticky top-0 z-30 w-full min-w-0 max-w-full border-b border-[#E6EEF3]/70 bg-white/85 backdrop-blur-md">
       <div class="mx-auto flex h-16 w-full min-w-0 max-w-5xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
             <span aria-hidden="true">‹</span>
             <span>我的行程</span>
           </NuxtLink>
-          <span class="whitespace-nowrap text-[11px] text-[#7B91A1] sm:text-[11.5px]">編輯會自動儲存</span>
+          <span class="hidden whitespace-nowrap text-[11px] text-[#7B91A1] min-[440px]:inline sm:text-[11.5px]">編輯會自動儲存</span>
         </div>
 
         <!-- 新增行程／登入等寬等高（首頁／我的行程藏新增行程、登入後換頭像則維持自然寬） -->
