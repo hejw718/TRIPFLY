@@ -37,6 +37,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: "toggle-preview"): void;
+  (e: "show-map"): void;
   (e: "apply"): void;
 }>();
 </script>
@@ -49,7 +50,8 @@ const emit = defineEmits<{
           可少走 {{ savedKm }} 公里（約省 {{ savedMinutes }} 分鐘）
         </p>
         <p class="text-xs text-[#5D7485] mt-0.5">
-          右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。
+          <span class="hidden lg:inline">右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。</span>
+          <span class="lg:hidden">切換到地圖預覽，可看原本與更順路線對照。</span>
         </p>
         <p class="text-[11px] text-[#7B91A1] mt-1">
           已納入營業時間窗、餐別時段與固定鎖定站點；自訂地點若沒有營業時間資料，套用前請先確認營業時間。
@@ -58,7 +60,7 @@ const emit = defineEmits<{
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          class="border px-3 transition-colors btn-h-sm"
+          class="hidden border px-3 transition-colors btn-h-sm lg:inline-flex"
           :class="
             previewOnMap
               ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D]'
@@ -67,6 +69,13 @@ const emit = defineEmits<{
           @click="emit('toggle-preview')"
         >
           {{ previewOnMap ? "隱藏地圖綠線" : "顯示地圖對比" }}
+        </button>
+        <button
+          type="button"
+          class="border border-[#C9D6DF] bg-white px-3 text-[#5D7485] transition-colors btn-h-sm lg:hidden"
+          @click="emit('show-map')"
+        >
+          看地圖預覽
         </button>
         <button
           type="button"

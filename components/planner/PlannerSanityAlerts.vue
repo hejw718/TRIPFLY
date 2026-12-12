@@ -12,6 +12,8 @@ defineProps<{
   alerts: SanityAlertItem[];
 }>();
 
+import { ref } from "vue";
+const expanded = ref(false);
 const emit = defineEmits<{
   (e: "jump-stop", stopIdx: number): void;
   (e: "remove-stop", stopIdx: number): void;
@@ -25,12 +27,13 @@ const emit = defineEmits<{
     role="alert"
     aria-live="polite"
   >
-    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EDF2F6]">
-      <span class="text-[11px] font-semibold text-[#1E3240]">
-        行程檢查 · {{ alerts.length }} 項待確認
+    <button type="button" class="flex w-full items-center justify-between gap-2 text-left" :aria-expanded="expanded" @click="expanded = !expanded">
+      <span class="min-w-0 truncate text-[11px] font-semibold text-[#1E3240]">
+        ⚠ {{ alerts[0].title }}<span v-if="alerts.length > 1" class="font-normal text-[#7B91A1]">・共 {{ alerts.length }} 項待確認</span>
       </span>
-    </div>
-    <ul class="divide-y divide-[#F0F4F7]">
+      <span class="shrink-0 text-[11px] text-[#7B91A1]">{{ expanded ? "收合" : "查看" }}</span>
+    </button>
+    <ul v-if="expanded" class="divide-y divide-[#F0F4F7] border-t border-[#EDF2F6] pt-1">
       <li
         v-for="alert in alerts"
         :key="alert.id"
