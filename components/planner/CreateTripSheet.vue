@@ -130,11 +130,11 @@ watch(
       document.addEventListener('keydown', onKeydown)
       lockBodyScroll()
       await nextTick()
-      closeButtonRef.value?.focus()
+      closeButtonRef.value?.focus({ preventScroll: true })
     } else {
       document.removeEventListener('keydown', onKeydown)
       unlockBodyScroll()
-      previouslyFocused?.focus?.()
+      previouslyFocused?.focus?.({ preventScroll: true })
       previouslyFocused = null
     }
   }
@@ -193,7 +193,7 @@ function startBlank() {
 
 async function generateAutoTrip() {
   if (isCustomDestination.value && !customDestination.value.trim()) {
-    customDestinationInputRef.value?.focus()
+    customDestinationInputRef.value?.focus({ preventScroll: true })
     customDestinationInputRef.value?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     return
   }

@@ -288,9 +288,10 @@
 
   html {
     color-scheme: light;
-    scroll-behavior: smooth;
+    /* 不設全域 smooth／overflow：iOS Safari 會把 html 變成第二層捲動容器，
+       與網址列縮放、程式化 scrollIntoView 打架，捲動中被拉到頁底。
+       平滑捲動只在需要的呼叫點明確指定 behavior。 */
     background-color: var(--bg-cream);
-    overflow-x: clip;
   }
 
   /* 全站含中文與中英混排預設使用 ZevHeiTC-N Web 400 */
@@ -300,7 +301,9 @@
     font-family: 'ZevHeiTC-N Web', 'ZevHeiTC-N', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
     font-weight: 400;
     -webkit-font-smoothing: antialiased;
+    /* 單一捲動層：只有 body 裁水平溢出，html 維持預設捲動 */
     overflow-x: clip;
+    overflow-anchor: none;
   }
 }
 

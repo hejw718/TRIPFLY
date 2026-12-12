@@ -35,10 +35,10 @@ function onKeydown(event: KeyboardEvent) {
     const last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
-      last.focus();
+      last.focus({ preventScroll: true });
     } else if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
-      first.focus();
+      first.focus({ preventScroll: true });
     }
   }
 }
@@ -51,10 +51,10 @@ watch(
       previouslyFocused = document.activeElement as HTMLElement | null;
       document.addEventListener("keydown", onKeydown);
       await nextTick();
-      closeButtonRef.value?.focus();
+      closeButtonRef.value?.focus({ preventScroll: true });
     } else {
       document.removeEventListener("keydown", onKeydown);
-      previouslyFocused?.focus?.();
+      previouslyFocused?.focus?.({ preventScroll: true });
       previouslyFocused = null;
     }
   },

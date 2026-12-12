@@ -329,7 +329,7 @@ async function handlePendingConfirm() {
   // 等內容高度變化（站點移除／建議卡收合）落定後，精準還原原本位置，不噴回頁頂
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      window.scrollTo(0, restoreY);
+      window.scrollTo({ top: restoreY, behavior: "auto" });
     });
   });
 }
@@ -3906,7 +3906,7 @@ function handleSelectHandDrawnStop(index: number) {
 
 <template>
   <div
-    class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-6 sm:pt-8 pb-3 sm:pb-4 space-y-5 sm:space-y-6 overflow-x-clip"
+    class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-6 sm:pt-8 pb-3 sm:pb-4 space-y-5 sm:space-y-6 [overflow-anchor:none]"
     :aria-busy="isInitialLoading"
   >
     <!-- 初始載入：雲端行程還沒回來前不要露出預設的半成品時間軸 -->

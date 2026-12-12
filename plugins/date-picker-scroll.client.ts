@@ -47,10 +47,4 @@ export default defineNuxtPlugin(() => {
     },
     true,
   )
-
-  // 鍵盤 Tab 聚焦時也捲進畫面（不主動開日曆）
-  document.addEventListener('focusin', (event) => {
-    const el = event.target
-    if (isDateInput(el) && !inSafeZone(el)) scrollIntoView(el)
-  })
 })

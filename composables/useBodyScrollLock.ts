@@ -1,6 +1,6 @@
 // Bottom Sheet 開啟時鎖定背景捲動。
 // 不用 body position:fixed（開／關瞬間背景會閃一下、還原時捲動位置跳動）：
-// 改以 html/body overflow hidden + overscroll-behavior + 擋 touchmove，
+// 改以 body overflow hidden + overscroll-behavior + 擋 touchmove（html 不動，避免 iOS 第二層捲動容器），
 // 背景位置完全不動，關閉時也不需要 scrollTo 還原，不閃、不跳。
 // 桌機捲軸消失會讓版面橫移，補上等寬 padding-right 抵銷。
 // 抽屜內可捲區標 data-scroll-lock-allow 放行。
@@ -26,7 +26,6 @@ export function lockBodyScroll() {
     bodyOverflow: body.style.overflow,
     bodyPaddingRight: body.style.paddingRight,
     bodyOverscroll: body.style.overscrollBehavior,
-    htmlOverflow: html.style.overflow,
     htmlOverscroll: html.style.overscrollBehavior,
   };
   if (scrollbarWidth > 0) {
@@ -35,7 +34,6 @@ export function lockBodyScroll() {
   }
   body.style.overflow = "hidden";
   body.style.overscrollBehavior = "none";
-  html.style.overflow = "hidden";
   html.style.overscrollBehavior = "none";
   document.addEventListener("touchmove", onTouchMove, { passive: false });
 }
@@ -54,8 +52,11 @@ export function unlockBodyScroll() {
   body.style.overflow = savedStyles.bodyOverflow || "";
   body.style.paddingRight = savedStyles.bodyPaddingRight || "";
   body.style.overscrollBehavior = savedStyles.bodyOverscroll || "";
-  html.style.overflow = savedStyles.htmlOverflow || "";
   html.style.overscrollBehavior = savedStyles.htmlOverscroll || "";
   document.removeEventListener("touchmove", onTouchMove);
-  // 背景位置從未被移動，不 scrollTo，避免關閉瞬間跳動
+  // iOS Safari 切換 overflow 時偶爾把 scrollY 漂移／重置；只在真的漂移時
+  // 瞬間校正回鎖定前位置（behavior auto，不觸發平滑捲動動畫）。
+  if (Math.abs(window.scrollY - savedScrollY) > 2) {
+    window.scrollTo({ top: savedScrollY, behavior: "auto" });
+  }
 }
