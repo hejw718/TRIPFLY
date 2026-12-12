@@ -1,6 +1,7 @@
 interface RouteGeometryCacheEntry {
   coords: [number, number][] // [lat, lng] 陣列供 Leaflet 直接繪製真實道路線
   distanceKm: number
+  durationMinutes?: number
   source: 'osrm'
   updatedAt: string
 }
@@ -57,6 +58,7 @@ export default defineEventHandler(async (event) => {
       code?: string
       routes?: Array<{
         distance?: number
+        duration?: number
         geometry?: { coordinates?: [number, number][] }
       }>
     }>(osrmUrl, {
@@ -74,6 +76,7 @@ export default defineEventHandler(async (event) => {
       const entry: RouteGeometryCacheEntry = {
         coords: leafletCoords,
         distanceKm: Number(((route?.distance || 0) / 1000).toFixed(1)),
+        durationMinutes: route?.duration ? Math.round(route.duration / 60) : undefined,
         source: 'osrm',
         updatedAt: new Date().toISOString()
       }

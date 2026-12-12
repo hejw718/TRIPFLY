@@ -93,7 +93,12 @@ function askConfirm(
 async function handlePendingConfirm() {
   const pending = pendingConfirm.value
   pendingConfirm.value = null
-  if (pending) await pending.action()
+  if (pending) {
+    await pending.action()
+    await nextTick()
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+  }
 }
 
 const unpublishingSlug = ref('')

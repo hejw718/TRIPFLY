@@ -293,13 +293,16 @@ onBeforeUnmount(() => {
               </NuxtLink>
             </li>
             <li>
-              <a href="/sitemap.xml" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
+              <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 Sitemap XML
               </a>
             </li>
           </ul>
         </div>
       </div>
+      <p class="max-w-5xl mx-auto px-5 sm:px-8 pb-8 text-[11px] text-[#9DB2C0]">
+        本站部分連結為分潤連結，透過連結購買我們可能獲得一點分潤，不影響你的價格。
+      </p>
     </footer>
 
     <!-- 回到頂部懸浮按鈕（手機移至左下角避開站點卡片右側按鈕，桌機維持右下角） -->

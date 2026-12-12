@@ -1,14 +1,15 @@
 // 韓國購物觀光客優惠券（2026-12-11 查證；只寫查證到的內容，過期自動隱藏）
 // 來源備註：
-// 連結優先中文頁（2026-12-11 實查可開、內容相同）：
-// - 樂天：官方中文頁未被搜尋索引，連結指向繁中整理頁 hantabi.org/korea/coupons
-//   （含樂天百貨觀光客會員卡與 LOTTE MART 立減，效期至 2026-12-31）。
-//   找到樂天官方中文頁後請換掉 url。
+// 連結一律直連官方／產品頁，不連整理文章（2026-12-12 使用者要求）：
+// - 樂天百貨／樂天超市／樂天百貨釜山總店獨家：KKday 產品頁，經分潤 wrapper
+//   帶使用者自己的 cid（config/affiliates.ts），不帶任何人的追蹤碼。
 // - 新世界：VISITKOREA 繁體中文官方活動頁（GLOBAL SHOPPING FESTA 優惠券冊），至 2026-12-31。
 // - Olive Young：明洞店官方中文 FAQ（/zh/，簡體中文，官方無繁中版）。
 // - Olive Young：只寫韓國實體店即時退稅（官方明洞店 FAQ：護照正本、單筆 ₩15,000 以上、
 //   參加店家結帳時直接退，退稅率約 5–8%）。Olive Young Global 是全球線上商城，
 //   其社群追蹤折扣不列入韓國當地優惠。退稅是長期制度、無到期日，expiresAt 用 null。
+import { buildAffiliateUrl, type AffiliateProvider } from '~/config/affiliates'
+
 export interface KoreaCoupon {
   id: string
   store: string
@@ -18,13 +19,16 @@ export interface KoreaCoupon {
   note?: string
   /** 卡片小標籤；預設「優惠券」，退稅類寫「即時退稅」 */
   label?: string
-  /** 站點提示文字；預設「這家有觀光客優惠券 →」 */
+  /** 站點提示文字；預設「這家有觀光客優惠券」 */
   hintText?: string
   /** 指南卡按鈕文字；預設「看優惠券」 */
   ctaText?: string
   /** YYYY-MM-DD；null = 官方未寫到期日／長期制度 */
   expiresAt: string | null
+  /** 直連官方／產品頁的乾淨網址（不含任何人的分潤參數） */
   url: string
+  /** 有值時經分潤 wrapper 產生連結（帶使用者自己的 ID） */
+  affiliateProvider?: AffiliateProvider
   cities: string[]
 }
 
@@ -34,22 +38,37 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     store: '樂天百貨 Lotte Department Store',
     keywords: ['樂天百貨', 'lotte department', '롯데백화점'],
     benefit:
-      '外國觀光客辦 LOTTE Tourist Membership Card，買滿 ₩100,000 可用 5% 優惠券（數量有限，辦卡送的券 30 天內有效）。',
+      'KKday 免費電子券：買滿 ₩100,000 結帳現折 5%（最高折 ₩100,000），買滿 ₩300,000 再到贈品櫃台領 ₩20,000 禮券。另可帶護照到退稅櫃台辦 LOTTE Tourist Membership Card。',
     howToUse:
-      '帶護照到退稅櫃台辦卡（明洞本店 1F、蠶室、釜山本店 1F），填同意書和 email 就可以。',
+      '先在 KKday 領券，結帳前出示憑證條碼；禮券帶憑證、收據、退稅單和護照到贈品櫃台領。適用明洞總店、蠶室、釜山總店、光復店。',
     expiresAt: '2026-12-31',
-    url: 'https://hantabi.org/korea/coupons',
+    url: 'https://www.kkday.com/zh-tw/product/809078',
+    affiliateProvider: 'KKday',
     cities: ['busan', 'seoul']
   },
   {
     id: 'lotte-mart-tourist-card',
     store: '樂天超市 Lotte Mart',
     keywords: ['樂天超市', 'lotte mart', '롯데마트'],
-    benefit: '同一張 LOTTE Tourist Membership Card，在樂天超市最高可折 ₩10,000。',
-    howToUse: '先帶護照到樂天百貨的退稅櫃台辦卡，再到樂天超市結帳時使用。',
+    benefit: 'KKday 行動版優惠券：買滿 ₩100,000 折 ₩6,000，韓國所有樂天超市可用（MAXX 除外）。',
+    howToUse: '先在 KKday 領券，結帳時出示條碼掃描。酒類、香菸等部分商品不適用。',
     expiresAt: '2026-12-31',
-    url: 'https://hantabi.org/korea/coupons',
+    url: 'https://www.kkday.com/zh-tw/product/531429',
+    affiliateProvider: 'KKday',
     cities: ['busan', 'seoul']
+  },
+  {
+    id: 'lotte-busan-kkday-exclusive',
+    store: '樂天百貨釜山總店（KKday 獨家）',
+    keywords: ['樂天百貨釜山', 'lotte department store busan', '롯데백화점 부산본점'],
+    benefit:
+      '辦退稅送冰淇淋券（每人一次）；購物滿 ₩600,000 起享 5% 禮券回饋。',
+    howToUse:
+      '先在 KKday 領券，帶電子憑證、護照和退稅收據到釜山總店 7 樓活動廳兌換。只限釜山總店。',
+    expiresAt: '2026-12-31',
+    url: 'https://www.kkday.com/zh-tw/product/547572',
+    affiliateProvider: 'KKday',
+    cities: ['busan']
   },
   {
     id: 'shinsegae-visitkorea-festa',
@@ -68,7 +87,7 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     store: 'Olive Young',
     keywords: ['olive young', 'oliveyoung', '올리브영'],
     label: '即時退稅',
-    hintText: '這家可即時退稅，記得帶護照 →',
+    hintText: '這家可即時退稅，記得帶護照',
     ctaText: '看退稅說明',
     benefit:
       '不是折扣券，是退稅：參加即時退稅的店家，結帳時直接把稅退掉，退稅率約 5–8%。',
@@ -80,6 +99,13 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     cities: ['busan', 'seoul']
   }
 ]
+
+/** 優惠券連結：KKday 等經分潤 wrapper（帶使用者自己的 cid），其餘直連官方頁 */
+export function couponHref(coupon: KoreaCoupon, source = 'korea_coupon'): string {
+  return coupon.affiliateProvider
+    ? buildAffiliateUrl(coupon.affiliateProvider, coupon.url, `${source}_${coupon.id}`)
+    : coupon.url
+}
 
 function todayKey(now: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')

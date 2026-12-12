@@ -11,7 +11,7 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   // ==================== 釜山 ====================
   { a: 'busan-gimhae-airport', b: 'busan-seomyeon', transitMinutes: 35, transitLine: '金海輕軌 → 地鐵 2 號線', carMinutes: 28 },
   { a: 'busan-gimhae-airport', b: 'busan-nampo', transitMinutes: 42, transitLine: '金海輕軌 → 地鐵 1 號線', carMinutes: 30 },
-  { a: 'busan-gimhae-airport', b: 'busan-blueline-mipo', transitMinutes: 65, transitLine: '機場利木津巴士（海雲台線）', carMinutes: 45 },
+  { a: 'busan-gimhae-airport', b: 'busan-blueline-mipo', transitMinutes: 80, transitLine: '機場利木津巴士（海雲台線）或輕軌轉地鐵', carMinutes: 55 },
   { a: 'busan-seomyeon', b: 'busan-gamcheon', transitMinutes: 32, transitLine: '地鐵 1 號線 → 社區小巴', carMinutes: 22 },
   { a: 'busan-gamcheon', b: 'busan-nampo', transitMinutes: 15, transitLine: '社區小巴 / 計程車', carMinutes: 10 },
   { a: 'busan-nampo', b: 'busan-songdo-cable', transitMinutes: 18, transitLine: '市區公車 / 計程車', carMinutes: 12 },

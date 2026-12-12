@@ -205,8 +205,8 @@ export function estimateTravelMinutes(
   }
 
   if (mode === 'car') {
-    const avgCarSpeed = roadKm >= 80 ? 60 : roadKm >= 20 ? 52 : 34
-    const minutes = Math.max(8, Math.round((roadKm / avgCarSpeed) * 60 + 6))
+    const avgCarSpeed = roadKm >= 80 ? 55 : roadKm >= 20 ? 42 : 30
+    const minutes = Math.max(8, Math.round((roadKm / avgCarSpeed) * 60 + 8))
     const cap = MAX_ESTIMATED_CAR_MINUTES
     return {
       distanceKm: roadKm,
@@ -218,11 +218,11 @@ export function estimateTravelMinutes(
     }
   }
 
-  // 長距離鐵道：80 公里以上為城際特急／快速（平均約 60 km/h，含停站），
-  // 15–80 公里為市區快速鐵道 48 km/h，短程 25 km/h。
-  // 舊版長途一律用 48 km/h，會把高松→松山這類城際特急高估約 40 分鐘。
-  const avgTransitSpeed = roadKm >= 80 ? 60 : roadKm >= 15 ? 48 : 25
-  const minutes = Math.max(12, Math.round((roadKm / avgTransitSpeed) * 60 + 10))
+  // 長距離鐵道：80 公里以上為城際特急／快速（平均約 60 km/h，含停站）；
+  // 15–80 公里市區大眾運輸含停站、轉乘與等車，門到門平均約 35 km/h；
+  // 短程 22 km/h。另加 15 分鐘等車／轉乘緩衝，避免低估。
+  const avgTransitSpeed = roadKm >= 80 ? 60 : roadKm >= 15 ? 35 : 22
+  const minutes = Math.max(12, Math.round((roadKm / avgTransitSpeed) * 60 + 15))
   const cap = MAX_ESTIMATED_TRANSIT_MINUTES
   return {
     distanceKm: roadKm,

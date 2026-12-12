@@ -1,17 +1,17 @@
 <template>
-  <!-- 全站唯一外連圖示：12px、stroke 1.5、currentColor，與 ChevronIcon 同規格 -->
+  <!-- 全站唯一外連圖示：標準 arrow-out-of-box，14px、currentColor -->
   <svg
     aria-hidden="true"
-    class="inline-block h-3 w-3 shrink-0 align-[-0.1em] opacity-70"
-    viewBox="0 0 12 12"
+    class="inline-block h-3.5 w-3.5 shrink-0 align-[-0.15em] opacity-70"
+    viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.5"
+    stroke-width="2.2"
     stroke-linecap="round"
     stroke-linejoin="round"
   >
-    <path d="M4.5 2.5h5v5" />
-    <path d="M9.5 2.5 3 9" />
-    <path d="M9.5 7v2.5h-7v-7H5" />
+    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    <path d="M15 3h6v6" />
+    <path d="M10 14 21 3" />
   </svg>
 </template>

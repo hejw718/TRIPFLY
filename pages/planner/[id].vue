@@ -43,6 +43,7 @@ import {
   resolveDestinationProfile,
 } from "~/utils/destination";
 import { buildAffiliateUrl, buildTicketSearchUrl } from "~/config/affiliates";
+import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
 import {
   airportWaitSummary,
   buildNaverMapDirectionsUrl,
@@ -135,6 +136,16 @@ const highlightedStopIndex = ref<number | null>(null);
 
 // 4 步驟引導頁籤狀態（1: 基本與班機, 2: 住宿與租車, 3: 排景點與餐廳, 4: 總覽與帶走）
 const plannerStep = ref<1 | 2 | 3 | 4>(1);
+const travelStyleLabels = computed(() =>
+  TRAVEL_STYLES.filter((st) => state.value.travelStyles?.includes(st.id)).map((st) => st.label),
+);
+function toggleTravelStyle(id: string) {
+  if (isReadonly.value) return;
+  const current = state.value.travelStyles || [];
+  state.value.travelStyles = current.includes(id)
+    ? current.filter((x) => x !== id)
+    : [...current, id];
+}
 const showMoreActions = ref(false);
 const expandedStopIdx = ref<number | null>(null);
 
@@ -213,7 +224,13 @@ function askConfirm(
 async function handlePendingConfirm() {
   const pending = pendingConfirm.value;
   pendingConfirm.value = null;
-  if (pending) await pending.action();
+  if (pending) {
+    await pending.action();
+    // 刪除後捲回頂部，避免停在已消失內容的位置
+    await nextTick();
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  }
 }
 
 function removeLastDay() {
@@ -268,6 +285,15 @@ watch([activeDayIndex, plannerStep], scrollActiveDayTabIntoView);
 
 // 公開投稿至首頁行程誌與漂亮行程表輸出預覽狀態
 const showPublishPanel = ref(false);
+async function togglePublishPanel() {
+  showPublishPanel.value = !showPublishPanel.value;
+  await nextTick();
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const target = showPublishPanel.value
+    ? document.getElementById("publish-panel")
+    : document.getElementById("publish-toggle");
+  target?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+}
 const showExportModal = ref(false);
 const publishAuthor = ref("");
 const publishStyle = ref("");
@@ -3458,7 +3484,7 @@ function handleSelectHandDrawnStop(index: number) {
             class="w-full font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
           />
           <p class="text-xs text-[#7B91A1] leading-relaxed">
-            {{ currentCityLabel }}・{{ state.days.length }} 天・{{ totalStopsCount }} 站・{{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}・{{ isReadonly ? '只能看' : '可編輯' }}<template v-if="!isReadonly && cloudTripId && cloudEditKey">・可共編</template><template v-if="cloudSyncStatus === 'synced'">・已同步</template><template v-else-if="cloudSyncStatus === 'syncing'">・同步中…</template><template v-else-if="lastSavedAt">・已自動儲存 {{ lastSavedAt }}</template>
+            {{ currentCityLabel }}・{{ state.days.length }} 天・{{ totalStopsCount }} 站<template v-if="travelStyleLabels.length">・{{ travelStyleLabels.join('、') }}</template>・{{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}・{{ isReadonly ? '只能看' : '可編輯' }}<template v-if="!isReadonly && cloudTripId && cloudEditKey">・可共編</template><template v-if="cloudSyncStatus === 'synced'">・已同步</template><template v-else-if="cloudSyncStatus === 'syncing'">・同步中…</template><template v-else-if="lastSavedAt">・已自動儲存 {{ lastSavedAt }}</template>
           </p>
         </div>
 
@@ -3622,9 +3648,9 @@ function handleSelectHandDrawnStop(index: number) {
               v-if="!isReadonly"
               type="button"
               class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#E3ECE6]/50 border-t border-[#E6EEF3] mt-1 pt-2"
-              @click="showMoreActions = false; showPublishPanel = !showPublishPanel"
+              @click="showMoreActions = false; togglePublishPanel()"
             >
-              {{ showPublishPanel ? '收合投稿表單' : '公開投稿到行程攻略' }}
+              {{ showPublishPanel ? '收合公開分享' : '公開分享這份行程' }}
             </button>
           </div>
         </div>
@@ -3682,7 +3708,8 @@ function handleSelectHandDrawnStop(index: number) {
       <!-- 作者自願公開分享表單 -->
       <div
         v-if="showPublishPanel && !isReadonly"
-        class="border border-[#D7E1E8] border-l-[3px] border-l-[#4A6B5D] bg-[#F4F7F9] p-5 space-y-4"
+        id="publish-panel"
+        class="border border-[#D7E1E8] border-l-[3px] border-l-[#4A6B5D] bg-[#F4F7F9] p-5 space-y-4 scroll-mt-32"
       >
         <div class="flex items-baseline justify-between gap-2">
           <div>
@@ -3859,6 +3886,18 @@ function handleSelectHandDrawnStop(index: number) {
           <p class="text-xs text-[#7B91A1] mt-1">
             先決定要去哪裡玩幾天，系統會自動套用對應的時差與交通計算規則。
           </p>
+        </div>
+
+        <!-- 旅遊風格：建立時選的帶進來，這裡可改，不用重選 -->
+        <div class="space-y-2.5">
+          <p class="text-xs font-medium text-[#1E3240]">旅遊風格（可複選）</p>
+          <div class="flex flex-wrap gap-2">
+            <label v-for="style in TRAVEL_STYLES" :key="style.id" class="chip">
+              <input type="checkbox" :checked="state.travelStyles?.includes(style.id)" :disabled="isReadonly" class="chip-input" @change="toggleTravelStyle(style.id)" />
+              <span>{{ state.travelStyles?.includes(style.id) ? '✓' : '+' }}</span>
+              <span class="chip-label">{{ style.label }}</span>
+            </label>
+          </div>
         </div>
 
         <!-- 6 大熱門日韓城市 ＋ 自訂全球任何國家／城市 -->
@@ -6247,7 +6286,7 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>
           <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 04</p>
-          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">行程準備完成！選擇你要帶走或分享的方式</h2>
+          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">行程準備完成</h2>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -6282,7 +6321,7 @@ function handleSelectHandDrawnStop(index: number) {
             <p class="text-[11px] font-semibold text-[#4A6B5D]">出國當天專用</p>
             <h3 class="text-base font-bold text-[#1E3240]">開啟手機出門手冊（可存成 App）</h3>
             <p class="text-[#5D7485] leading-relaxed">
-              全螢幕無網站導覽列，內建最晚出發倒數、手繪時間地圖、延誤時後面站點自動往後排與一鍵 Google 導航，離線也能看。
+              出發倒數、導航，離線也能看。
             </p>
           </div>
           <button
@@ -6300,7 +6339,7 @@ function handleSelectHandDrawnStop(index: number) {
             <p class="text-[11px] font-semibold text-[#4A6B5D]">檔案備份與列印</p>
             <h3 class="text-base font-bold text-[#1E3240]">匯出 Excel（.xlsx）或精美旅遊手冊</h3>
             <p class="text-[#5D7485] leading-relaxed">
-              自動產生含凍結表頭、每日分色、台幣匯率公式與航班分頁的 Excel，或直接列印成 PDF 手冊帶在身上。
+              Excel 或 PDF，備份列印都方便。
             </p>
           </div>
           <button
@@ -6316,11 +6355,11 @@ function handleSelectHandDrawnStop(index: number) {
         <div class="paper-panel p-5 md:col-span-2 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p class="text-[11px] font-semibold text-[#4A6B5D]">LINE 群組分享與多人共編</p>
-              <h3 class="text-base font-bold text-[#1E3240]">免登入雲端同步連結</h3>
+              <p class="text-[11px] font-semibold text-[#4A6B5D]">分享與共編</p>
+              <h3 class="text-base font-bold text-[#1E3240]">傳給旅伴一起看、一起排</h3>
             </div>
             <span class="text-[11px] text-[#7B91A1]">
-              {{ cloudStorageMode === "cloudflare-kv" ? "☁ Cloudflare KV 雲端永久保存" : "☁ 即時雲端同步" }}
+              ☁ 雲端同步
             </span>
           </div>
 
@@ -6382,11 +6421,14 @@ function handleSelectHandDrawnStop(index: number) {
         </button>
         <button
           v-if="!isReadonly"
+          id="publish-toggle"
           type="button"
-          class="text-xs text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4 text-center sm:text-left"
-          @click="showPublishPanel = !showPublishPanel"
+          class="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] px-4 text-xs font-medium text-[#3C5464] btn-h-md scroll-mt-32"
+          :aria-expanded="showPublishPanel"
+          @click="togglePublishPanel"
         >
-          {{ showPublishPanel ? "收合公開投稿表單" : "想把這條路線公開分享到首頁行程攻略？點此投稿" }}
+          公開分享這份行程
+          <ChevronIcon :open="showPublishPanel" />
         </button>
       </div>
     </section>

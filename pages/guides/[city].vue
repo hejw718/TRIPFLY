@@ -5,7 +5,7 @@ import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { estimateTravelMinutes } from '~/utils/routeMath'
 import { buildTicketSearchUrl } from '~/config/affiliates'
-import { activeCoupons } from '~/data/koreaCoupons'
+import { activeCoupons, couponHref } from '~/data/koreaCoupons'
 
 const route = useRoute()
 const { trackEvent } = useAnalytics()
@@ -77,6 +77,55 @@ const routeCalcResult = computed(() => {
 
   return { from, to, preset, transit, car }
 })
+
+// 即時路線 API：韓國大眾運輸 ODsay、計程車 Kakao，其他地區 Google Routes；
+// 都沒設定/失敗時退回 OSRM 真實道路距離＋估算，並標示估算。結果快取在本頁。
+interface LiveRoute { minutes: number; distanceKm: number; summaryLabel?: string; provider?: string }
+const liveTransit = ref<LiveRoute | null>(null)
+const liveCar = ref<LiveRoute | null>(null)
+const liveLoading = ref(false)
+const liveCache = new Map<string, { transit: LiveRoute | null; car: LiveRoute | null }>()
+
+watch([fromId, toId], async ([f, t]) => {
+  liveTransit.value = null
+  liveCar.value = null
+  const from = getPlaceById(f)
+  const to = getPlaceById(t)
+  if (!from || !to || from.id === to.id || !import.meta.client) return
+  const cacheKey = `${from.id}->${to.id}`
+  const cached = liveCache.get(cacheKey)
+  if (cached) {
+    liveTransit.value = cached.transit
+    liveCar.value = cached.car
+    return
+  }
+  liveLoading.value = true
+  const segment = { key: 'calc', fromLat: from.lat, fromLng: from.lng, toLat: to.lat, toLng: to.lng }
+  try {
+    const [transitRes, carRes] = await Promise.all([
+      $fetch<any>('/api/transit-route', { method: 'POST', body: { mode: 'transit', segments: [segment] } }).catch(() => null),
+      $fetch<any>('/api/transit-route', { method: 'POST', body: { mode: 'car', segments: [segment] } }).catch(() => null),
+    ])
+    let transit: LiveRoute | null = transitRes?.results?.calc || null
+    let car: LiveRoute | null = carRes?.results?.calc || null
+    if (!car) {
+      // OSRM 免金鑰真實道路：距離與車程（無即時路況）
+      const osrm = await $fetch<any>('/api/route-geometry', {
+        query: { points: `${from.lat},${from.lng}|${to.lat},${to.lng}` },
+      }).catch(() => null)
+      if (osrm?.ok && osrm.durationMinutes) {
+        car = { minutes: osrm.durationMinutes, distanceKm: osrm.distanceKm, provider: 'osrm' }
+      }
+    }
+    if (fromId.value === f && toId.value === t) {
+      liveTransit.value = transit
+      liveCar.value = car
+      liveCache.set(cacheKey, { transit, car })
+    }
+  } finally {
+    liveLoading.value = false
+  }
+}, { immediate: true })
 
 // 韓國購物優惠券（釜山／首爾指南共用資料，過期的自動隱藏）
 const cityCoupons = computed(() =>
@@ -259,8 +308,8 @@ onBeforeUnmount(() => {
         <section id="estimator" class="paper-panel p-6 sm:p-7 space-y-5 scroll-mt-32">
           <div class="border-b border-[#D7E1E8] pb-3.5 flex items-center justify-between gap-3">
             <div>
-              <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
-                {{ guide.cityName }} 點對點移動時間試算
+              <h2 class="font-editorial text-lg sm:text-xl font-bold text-[#1E3240] mt-1 whitespace-nowrap">
+                {{ guide.cityName }}移動時間試算
               </h2>
             </div>
             <button
@@ -275,7 +324,7 @@ onBeforeUnmount(() => {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="calc-from" class="block font-mono-num text-[11px] uppercase tracking-wider text-[#7B91A1] mb-1.5">
-                FROM / 出發點
+                出發點
               </label>
               <select
                 id="calc-from"
@@ -289,7 +338,7 @@ onBeforeUnmount(() => {
             </div>
             <div>
               <label for="calc-to" class="block font-mono-num text-[11px] uppercase tracking-wider text-[#7B91A1] mb-1.5">
-                TO / 目的地
+                目的地
               </label>
               <select
                 id="calc-to"
@@ -309,25 +358,30 @@ onBeforeUnmount(() => {
           >
             <div class="grid grid-cols-3 divide-x divide-[#D7E1E8] text-center">
               <div class="px-2">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">直線距離</p>
-                <p class="font-mono-num text-lg font-semibold text-[#1E3240] mt-1">
-                  {{ routeCalcResult.transit.distanceKm }} km
+                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">路程（估算）</p>
+                <p class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 whitespace-nowrap">
+                  約 {{ liveCar?.distanceKm || routeCalcResult.transit.distanceKm }} 公里
                 </p>
               </div>
               <div class="px-2">
                 <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D]">大眾運輸</p>
-                <p class="font-mono-num text-lg font-semibold text-[#4A6B5D] mt-1">
-                  ~{{ routeCalcResult.preset ? routeCalcResult.preset.minutes : routeCalcResult.transit.minutes }} min
+                <p class="font-mono-num text-base sm:text-lg font-semibold text-[#4A6B5D] mt-1 whitespace-nowrap">
+                  約 {{ liveTransit?.minutes || routeCalcResult.preset?.minutes || routeCalcResult.transit.minutes }} 分鐘
                 </p>
               </div>
               <div class="px-2">
                 <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">計程車 / 自駕</p>
-                <p class="font-mono-num text-lg font-semibold text-[#1E3240] mt-1">
-                  ~{{ routeCalcResult.car.minutes }} min
+                <p class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 whitespace-nowrap">
+                  約 {{ liveCar?.minutes || routeCalcResult.car.minutes }} 分鐘
                 </p>
               </div>
             </div>
 
+            <p class="text-[11px] text-[#7B91A1]">
+              <template v-if="liveLoading">查詢即時路線中…</template>
+              <template v-else-if="liveTransit || liveCar">時間為即時路線查詢結果，實際依路況與班次。</template>
+              <template v-else>路程以直線距離 × 1.35 估算，時間含等車與轉乘，實際依路況與班次。</template>
+            </p>
             <div
               v-if="routeCalcResult.preset"
               class="border-t border-[#D7E1E8] pt-3.5 text-xs text-[#3C5464] flex flex-wrap items-center justify-between gap-2"
@@ -532,7 +586,7 @@ onBeforeUnmount(() => {
                   <template v-else>長期制度，以官方頁面為準</template>
                 </span>
                 <a
-                  :href="coupon.url"
+                  :href="couponHref(coupon, 'guide_coupon')"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="btn btn-brand btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"

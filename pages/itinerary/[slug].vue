@@ -538,17 +538,14 @@ const otherItineraries = computed(() =>
         <span>/</span>
         <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
       </nav>
-      <div class="rounded-xl bg-white border border-[#D7E1E8] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5D7485]">
-        <p>
-          <span class="badge badge-success badge-pill badge-sm mr-2">行程攻略</span>
-          <template v-if="itinerary.isCommunity">
-            這是 {{ itinerary.authorName || "旅人" }} 公開分享的行程安排<template v-if="itinerary.startDate">（出發日 {{ itinerary.startDate }}）</template>，站點與時間照作者排的顯示；想微調順序或換上自己的班機，點「複製到我的行程」即可自由修改。
-          </template>
-          <template v-else>
-            這是參考路線，可直接照著走；想微調順序或換上自己的班機，點「複製到我的行程」即可自由修改。
-          </template>
-        </p>
-      </div>
+      <p class="text-xs text-[#5D7485]">
+        <template v-if="itinerary.isCommunity">
+          {{ itinerary.authorName || "旅人" }} 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>
+        </template>
+        <template v-else>
+          精選攻略・可直接複製
+        </template>
+      </p>
     </div>
 
     <!-- 雜誌專欄文章式表頭（無漸層色塊） -->
@@ -560,9 +557,6 @@ const otherItineraries = computed(() =>
           >
             {{ itinerary.daysCount }} 天行程 ·
             {{ itinerary.travelStyle }}
-            <span v-if="itinerary.isCommunity" class="text-[#B84A27] ml-2">
-              · 由 {{ itinerary.authorName || "匿名旅人" }} 公開分享
-            </span>
           </p>
           <h1
             class="font-editorial text-2xl sm:text-4xl font-bold text-[#1E3240] leading-[1.25]"
@@ -993,9 +987,8 @@ const otherItineraries = computed(() =>
               <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
                 {{ itinerary.isCommunity ? "作者用到的交通套票" : "本行程會用到的交通套票" }}
               </h2>
-              <p class="text-xs text-[#7B91A1] mt-1">
-                <template v-if="itinerary.isCommunity">只列作者持有或在路段標記用到的票券，沒有自動加入的推薦商品。</template>
-                <template v-else>點選票券連結皆會開啟新分頁，你原本正在看的行程不會不見。</template>
+              <p v-if="itinerary.isCommunity" class="text-xs text-[#7B91A1] mt-1">
+                只列作者持有或在路段標記用到的票券。
               </p>
             </div>
             <NuxtLink
@@ -1074,9 +1067,6 @@ const otherItineraries = computed(() =>
             <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
               網路先買好，落地就能上網
             </h2>
-            <p class="text-xs text-[#7B91A1] mt-1">
-              依這趟去的國家自動列出，點了會開啟新分頁；透過連結購買，我們可能拿到一點分潤。
-            </p>
           </div>
 
           <div class="divide-y divide-[#D7E1E8]">
