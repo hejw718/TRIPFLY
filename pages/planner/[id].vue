@@ -49,6 +49,7 @@ import {
 } from "~/utils/destination";
 import { buildAffiliateUrl, buildTicketSearchUrl } from "~/config/affiliates";
 import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
+import { segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   airportWaitSummary,
   calculateDistanceKm,
@@ -3398,6 +3399,13 @@ function getSegmentPass(index: number): ItineraryPassItem | undefined {
   return cityRecommendedPasses.value.find((p) => p.id === passId);
 }
 
+// 交通段票券小標籤：用氣候同行卡／用JR PASS／單程票（步行不標）
+function getSegmentTicketLabel(index: number): string | null {
+  const seg = getSegmentBetween(index);
+  if (!seg) return null;
+  return segmentTicketLabel(seg.displayMode, getSegmentPass(index));
+}
+
 function setSegmentPass(index: number, passId: string | null) {
   if (isReadonly.value || !currentDay.value) return;
   if (!currentDay.value.segmentPasses) {
@@ -5628,6 +5636,11 @@ function handleSelectHandDrawnStop(index: number) {
                   <span class="min-w-0 flex-1 truncate whitespace-nowrap font-mono-num text-[12.5px] text-[#5D7485]">
                     · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ getSegmentBetween(idx)?.minutes }}分・{{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText">・{{ getSegmentBetween(idx)?.fareText }}</template>
                   </span>
+                  <span
+                    v-if="getSegmentTicketLabel(idx)"
+                    class="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none"
+                    :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
+                  >{{ getSegmentTicketLabel(idx) }}</span>
                   <span v-if="!isReadonly" aria-hidden="true" class="ml-auto shrink-0 px-1 text-[#8FA4B3]">✎</span>
                   <a
                     v-else-if="getNaverSegmentUrl(idx)"

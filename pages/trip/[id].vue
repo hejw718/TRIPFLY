@@ -10,6 +10,8 @@ import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
+import { getRecommendedPassesFor } from "~/utils/destination";
+import { segmentTicketLabel } from "~/utils/segmentPassLabel";
 import { formatOpenHoursLabel } from "~/utils/openHours";
 import { getPlaceById } from "~/data/places";
 import {
@@ -278,6 +280,19 @@ function getSegmentBetween(idx: number) {
     isVerified: base.isVerified,
   });
   return { ...base, minutes, modeLabel, displayMode, plainText };
+}
+
+// 交通段票券小標籤：規劃器標記的套票寫「用X」，大眾運輸沒標就是單程票
+function getSegmentTicketLabel(idx: number): string | null {
+  const seg = getSegmentBetween(idx);
+  if (!seg || !state.value) return null;
+  const passId = currentDay.value?.segmentPasses?.[idx];
+  const pass = passId
+    ? getRecommendedPassesFor(state.value.cityId, state.value.customDestination).find(
+        (p) => p.id === passId,
+      )
+    : undefined;
+  return segmentTicketLabel(seg.displayMode, pass);
 }
 
 // 站間時間帳（與編輯頁同一口徑）：上下卡片已寫離開／抵達，連接線不重複時間；
@@ -1052,6 +1067,11 @@ onBeforeUnmount(() => {
             </TimelineConnector>
             <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-[12.5px] leading-relaxed text-[#5D7485]">
               <span class="min-w-0 max-w-full break-words font-sans text-[13px] leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentBetween(idx)?.plainText }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
+              <span
+                v-if="getSegmentTicketLabel(idx)"
+                class="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-sans text-[11px] font-medium leading-none"
+                :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
+              >{{ getSegmentTicketLabel(idx) }}</span>
             </div>
           </div>
           </template>

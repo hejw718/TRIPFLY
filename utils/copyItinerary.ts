@@ -63,6 +63,7 @@ export function buildPlannerStateFromItinerary(
       const stopStartOverrides: Record<number, string> = {}
       const stopNotes: Record<number, string> = {}
       const segmentOverrides: PlannerState['days'][number]['segmentOverrides'] = {}
+      const segmentPasses: Record<number, string> = {}
       day.stops.forEach((s, idx) => {
         const stay = s.stayMinutes ?? resolveStopPlace(s.placeId)?.stayMinutes
         if (stay) stayOverrides[idx] = stay
@@ -74,6 +75,7 @@ export function buildPlannerStateFromItinerary(
             minutes: s.transportToNext.minutes,
             bufferMinutes: s.transportToNext.gapMinutes || undefined
           }
+          if (s.transportToNext.passId) segmentPasses[idx] = s.transportToNext.passId
         }
       })
       return {
@@ -84,6 +86,7 @@ export function buildPlannerStateFromItinerary(
         stopStartOverrides,
         stopNotes,
         segmentOverrides,
+        ...(Object.keys(segmentPasses).length ? { segmentPasses } : {}),
         passIds: passesForDay(itinerary, day.dayNumber).map((p) => p.id)
       }
     })

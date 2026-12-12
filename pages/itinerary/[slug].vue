@@ -31,6 +31,7 @@ import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { getItineraryCover } from "~/utils/itineraryCover";
 import { partyLabelForItinerary } from "~/utils/partyLabel";
 import { dayBudgetBreakdown } from "~/utils/dayBudget";
+import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import type {
   ItineraryPassItem,
   Place,
@@ -454,6 +455,111 @@ function getNextSegmentHint(
   };
 }
 
+
+// 連接線小標籤：只留方式＋分鐘（完整白話句收進 title），空檔另小字標示，
+// 旁邊再標這段用什麼票（用氣候同行卡／用JR PASS／單程票）
+function segmentConnectorLabel(
+  day: PublicItinerary["days"][number],
+  index: number,
+): { label: string; gapMinutes: number; title: string; ticketLabel: string | null } | null {
+  const stops = day.stops;
+  if (index >= stops.length - 1) return null;
+  const hint = getNextSegmentHint(stops, index);
+  const transportHint = stops[index].transportHint?.trim();
+  if (!hint && !transportHint) return null;
+
+  let mode = hint?.modeLabel || "";
+  let minutes = hint?.minutes || 0;
+  let approx = hint ? !hint.isVerified : false;
+
+  // 編輯行程的 transportHint 寫了實際搭法與總分鐘，優先擷取方式與最後一個時長
+  if (transportHint && !stops[index].transportToNext) {
+    const modeKeywords: Array<[string, string]> = [
+      ["計程車", "計程車"],
+      ["地鐵", "地鐵"],
+      ["社區小巴", "小巴"],
+      ["機場巴士", "機場巴士"],
+      ["巴士", "巴士"],
+      ["公車", "公車"],
+      ["JR", "JR"],
+      ["電鐵", "電鐵"],
+      ["纜車", "纜車"],
+      ["步行", "步行"],
+      ["自駕", "自駕"],
+      ["特急", "特急"],
+    ];
+    const found = modeKeywords
+      .map(([keyword, label]) => ({ label, at: transportHint.indexOf(keyword) }))
+      .filter((entry) => entry.at >= 0)
+      .sort((a, b) => a.at - b.at)
+      .map((entry) => entry.label)
+      .filter((label, i, all) => all.indexOf(label) === i)
+      .filter((label, _i, all) => !(label === "巴士" && all.includes("機場巴士")));
+    if (found.includes("特急") && (found.includes("JR") || found.includes("電鐵"))) {
+      const base = found.includes("JR") ? "JR" : "電鐵";
+      found.splice(found.indexOf(base), 1, `${base}特急`);
+      found.splice(found.indexOf("特急"), 1);
+    }
+    if (found.length) mode = found.slice(0, 2).join("／");
+    const durations = [
+      ...transportHint.matchAll(/(\d+)\s*小時(?:\s*(\d+)\s*分)?|(\d+)\s*分鐘/g),
+    ];
+    const last = durations[durations.length - 1];
+    if (last) {
+      minutes = last[3]
+        ? Number(last[3])
+        : Number(last[1]) * 60 + Number(last[2] || 0);
+      approx = transportHint.includes("約");
+    }
+  }
+
+  const gapMinutes = hint?.gapMinutes || 0;
+  const title =
+    transportHint ||
+    `${hint?.plainText || ""}${gapMinutes ? `，中間空出 ${gapMinutes} 分鐘` : ""}`;
+  if (/待確認|尚未定位/.test(mode)) {
+    return { label: "移動待確認", gapMinutes, title, ticketLabel: null };
+  }
+  mode = mode
+    .replace(/（(?:估算|即時路況|最多[^）]*)[^）]*）/g, "")
+    .replace(/\s*\/\s*/g, "／")
+    .replace("自駕／計程車", "計程車／自駕")
+    .trim();
+  const duration =
+    minutes > 0
+      ? `${approx ? "約" : ""}${formatDurationZh(minutes).replace(/\s/g, "")}`
+      : "";
+  const label = [mode, duration].filter(Boolean).join(" ");
+  if (!label) return null;
+
+  // 票券標籤：作者逐段標記優先；編輯行程依當天適用套票推；沒標的大眾運輸段是單程票
+  const actual = stops[index].transportToNext;
+  const modeText = `${mode} ${transportHint || ""}`;
+  const hasTransitKeyword = /地鐵|公車|巴士|線|JR|電車|特急|纜車/.test(modeText);
+  const ticketMode = actual?.mode
+    || (/步行/.test(modeText) && !hasTransitKeyword
+      ? "walk"
+      : /計程車|自駕/.test(modeText) && !hasTransitKeyword
+        ? "car"
+        : "transit");
+  let pass: ItineraryPassItem | { id: string; name: string } | undefined;
+  if (actual?.passId) {
+    pass =
+      itinerary.value?.recommendedPasses.find((p) => p.id === actual.passId)
+      || { id: actual.passId, name: actual.passId };
+  } else if (!actual && itinerary.value) {
+    pass = inferSegmentPass(
+      passesForDay(itinerary.value, day.dayNumber).map(displayPass),
+      {
+        modeLabel: `${hint?.modeLabel || ""} ${transportHint || ""}`,
+        fromName: stops[index].name || resolveStopPlace(stops[index].placeId)?.name || "",
+        toName: stops[index + 1].name || resolveStopPlace(stops[index + 1].placeId)?.name || "",
+        distanceKm: hint?.distanceKm,
+      },
+    );
+  }
+  return { label, gapMinutes, title, ticketLabel: segmentTicketLabel(ticketMode, pass) };
+}
 
 // 每日餐飲門票拆項（每人估算）：依當天站點與用餐時段拆，總額對齊每日預算
 function dayBudgetItems(day: PublicItinerary["days"][number]) {
@@ -1194,17 +1300,27 @@ const otherItineraries = computed(() =>
                     <p class="text-[#385347]">✈ {{ lastAirportWaitPublic(day) }}</p>
                   </div>
 
-                  <!-- 往下一站移動資訊（純交通提示，票券統一收斂於文末） -->
+                  <!-- 往下一站移動：左側連接線上的小標籤（方式＋分鐘），不占整段文字 -->
                   <div
-                    v-if="item.stopIdx < day.stops.length - 1"
-                    class="flex min-w-0 flex-wrap items-center gap-2 pt-2 text-xs leading-relaxed text-[#4A6B5D]"
+                    v-if="segmentConnectorLabel(day, item.stopIdx)"
+                    class="-ml-[26px] flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-1"
                   >
-                    <span class="font-mono-num text-[11px]">↓</span>
-                    <span v-if="item.stop.transportHint" class="min-w-0 break-words [overflow-wrap:anywhere]">{{
-                      item.stop.transportHint
-                    }}</span>
-                    <span v-else-if="getNextSegmentHint(day.stops, item.stopIdx)" class="min-w-0 break-words [overflow-wrap:anywhere]">
-                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.plainText }}<template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes">，中間空出 {{ getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes }} 分鐘</template>
+                    <span
+                      class="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-[#C5D8CC] bg-white px-2 py-0.5 text-[11px] font-medium leading-relaxed text-[#385347]"
+                      :title="segmentConnectorLabel(day, item.stopIdx)?.title"
+                    >
+                      <span aria-hidden="true" class="font-mono-num text-[10px] text-[#4A6B5D]">↓</span>{{ segmentConnectorLabel(day, item.stopIdx)?.label }}
+                    </span>
+                    <span
+                      v-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel"
+                      class="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none"
+                      :class="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
+                    >{{ segmentConnectorLabel(day, item.stopIdx)?.ticketLabel }}</span>
+                    <span
+                      v-if="segmentConnectorLabel(day, item.stopIdx)?.gapMinutes"
+                      class="whitespace-nowrap text-[11px] text-[#8FA4B3]"
+                    >
+                      空檔 {{ segmentConnectorLabel(day, item.stopIdx)?.gapMinutes }} 分鐘
                     </span>
                   </div>
                 </div>

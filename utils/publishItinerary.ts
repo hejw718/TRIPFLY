@@ -273,7 +273,15 @@ export function buildCommunityItinerary(
           0,
           toMinutes(timeline[sIdx + 1].arrivalTime) - toMinutes(slot.departTime) - gapMinutes
         )
-        transportToNext = { mode, modeLabel: MODE_LABELS[mode], minutes, gapMinutes }
+        transportToNext = {
+          mode,
+          modeLabel: MODE_LABELS[mode],
+          minutes,
+          gapMinutes,
+          ...(day.segmentPasses?.[sIdx]
+            ? { passId: String(day.segmentPasses[sIdx]).slice(0, 80) }
+            : {})
+        }
       }
       // 最後一天末站機場：結束時間是回程起飛時刻，不是任意切的停留分鐘
       // （例如 17:58 到機場、22:00 起飛，不能寫成 17:58–19:28 停留 90 分，
