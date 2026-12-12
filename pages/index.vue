@@ -275,6 +275,29 @@ function toggleInterestTag(tagId: string) {
 }
 
 const generatingTrip = ref(false)
+const showPreferences = ref(false)
+// 收合列小標籤：不用展開也看得到選了什麼
+const preferenceTags = computed<string[]>(() => {
+  const tags: string[] = []
+  for (const id of selectedStyleIds.value) {
+    const st = TRAVEL_STYLES.find((x) => x.id === id)
+    if (st) tags.push(st.label)
+  }
+  for (const id of selectedInterestIds.value) {
+    const t = getInterestTagById(id)
+    if (t) tags.push(t.label)
+  }
+  const m = familyMembers
+  const parts = [`成人 ${m.adults}`]
+  if (m.seniors) parts.push(`長輩 ${m.seniors}`)
+  if (m.kids) parts.push(`兒童 ${m.kids}`)
+  if (m.toddlers) parts.push(`幼童 ${m.toddlers}`)
+  tags.push(parts.join('・'))
+  if (selectedWishlist.value.length) tags.push(`必去 ${selectedWishlist.value.length} 處`)
+  if (selectedHotel.value) tags.push('已選飯店')
+  if (hasKnownFlight.value) tags.push('已有班機')
+  return tags
+})
 
 // 整合四步驟所有條件：若含自訂必去景點先透過免費 /api/geocode 抓真實經緯度，再 100% 鎖定排入並順路分天
 async function handleWizardGenerate() {
@@ -477,12 +500,76 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
           </div>
         </div>
 
-          <!-- 喜好（唯一區塊）：風格＋想玩類型＋同行成員＋選填細項，產生前全部看得到 -->
+        <!-- 規劃列：日期 → 天數 → 開始 -->
+        <div class="mt-3 sm:mt-4 max-w-4xl mx-auto">
           <div
-            class="mx-auto mt-4 max-w-4xl rounded-2xl bg-[#F4F7F9] border border-[#D7E1E8] p-4 sm:p-5 space-y-5 text-xs text-left"
+            class="rounded-2xl sm:rounded-full bg-white border border-[#C9D6DF] p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]"
           >
+            <div class="grid grid-cols-2 sm:grid-cols-12 items-center sm:divide-x divide-[#E6EEF3]">
+              <!-- 欄位 2：出發日期 -->
+              <div class="sm:col-span-5 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label for="bar-date" class="block text-[11px] text-[#7B91A1]">
+                  出發日期
+                </label>
+                <input
+                  id="bar-date"
+                  v-model="startDate"
+                  type="date"
+                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
+                />
+              </div>
+
+              <!-- 欄位 3：天數 -->
+              <div class="sm:col-span-3 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label for="bar-days" class="block text-[11px] text-[#7B91A1]">
+                  天數
+                </label>
+                <select
+                  id="bar-days"
+                  :value="selectedDays"
+                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
+                  @change="selectDaysManually(Number(($event.target as HTMLSelectElement).value))"
+                >
+                  <option v-for="d in [1, 2, 3, 4, 5]" :key="d" :value="d">
+                    {{ d }} 天 {{ Math.max(0, d - 1) }} 夜
+                  </option>
+                </select>
+              </div>
+
+              <!-- 欄位 5：主行動按鈕＋空白排程（同一個動作的替代入口） -->
+              <div class="col-span-2 sm:col-span-4 p-1.5 sm:pl-2">
+                <button
+                  type="button"
+                  :disabled="generatingTrip"
+                  class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
+                  @click="handleWizardGenerate"
+                >
+                  {{ generatingTrip ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
+                </button>
+                <NuxtLink
+                  to="/planner/new"
+                  class="mt-0.5 flex h-8 items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
+                >
+                  或從空白開始排
+                  <ArrowRightIcon />
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+          <!-- 喜好（第二層）：預設收合一行，點開才是風格＋類型＋成員＋選填細項 -->
+          <div class="mx-auto mt-3 max-w-4xl rounded-2xl bg-[#F4F7F9] border border-[#D7E1E8] text-xs text-left">
+            <button type="button" class="flex w-full items-center gap-2 px-4 py-3 text-left" :aria-expanded="showPreferences" @click="showPreferences = !showPreferences">
+              <span class="shrink-0 text-[13px] font-semibold text-[#1E3240]">加點喜好，排得更準（選填）</span>
+              <span v-if="!showPreferences" class="flex min-w-0 flex-wrap gap-1">
+                <span v-for="tag in preferenceTags" :key="tag" class="rounded-full bg-white border border-[#DCE5EC] px-2 py-0.5 text-[11px] text-[#5D7485]">{{ tag }}</span>
+              </span>
+              <span class="ml-auto shrink-0"><ChevronIcon :open="showPreferences" /></span>
+            </button>
+            <div v-if="showPreferences" class="space-y-5 px-4 pb-4 sm:px-5 sm:pb-5">
             <div class="space-y-2.5">
-              <p class="text-[13px] font-semibold text-[#1E3240]">先選喜好 <span class="ml-1 text-xs font-normal text-[#7B91A1]">選了排得更準，全部選填</span></p>
               <p class="text-[11px] text-[#7B91A1]">旅遊風格（可複選）</p>
               <div class="flex flex-wrap gap-2">
                 <label v-for="style in TRAVEL_STYLES" :key="`home-style-${style.id}`" class="chip">
@@ -642,66 +729,8 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 </p>
               </div>
             </div>
-          </div>
-
-        <!-- 規劃列：日期 → 天數 → 開始 -->
-        <div class="mt-3 sm:mt-4 max-w-4xl mx-auto">
-          <div
-            class="rounded-2xl sm:rounded-full bg-white border border-[#C9D6DF] p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]"
-          >
-            <div class="grid grid-cols-2 sm:grid-cols-12 items-center sm:divide-x divide-[#E6EEF3]">
-              <!-- 欄位 2：出發日期 -->
-              <div class="sm:col-span-5 px-3 py-2 sm:px-4 sm:py-2.5">
-                <label for="bar-date" class="block text-[11px] text-[#7B91A1]">
-                  出發日期
-                </label>
-                <input
-                  id="bar-date"
-                  v-model="startDate"
-                  type="date"
-                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
-                />
-              </div>
-
-              <!-- 欄位 3：天數 -->
-              <div class="sm:col-span-3 px-3 py-2 sm:px-4 sm:py-2.5">
-                <label for="bar-days" class="block text-[11px] text-[#7B91A1]">
-                  天數
-                </label>
-                <select
-                  id="bar-days"
-                  :value="selectedDays"
-                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
-                  @change="selectDaysManually(Number(($event.target as HTMLSelectElement).value))"
-                >
-                  <option v-for="d in [1, 2, 3, 4, 5]" :key="d" :value="d">
-                    {{ d }} 天 {{ Math.max(0, d - 1) }} 夜
-                  </option>
-                </select>
-              </div>
-
-              <!-- 欄位 5：主行動按鈕＋空白排程（同一個動作的替代入口） -->
-              <div class="col-span-2 sm:col-span-4 p-1.5 sm:pl-2">
-                <button
-                  type="button"
-                  :disabled="generatingTrip"
-                  class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
-                  @click="handleWizardGenerate"
-                >
-                  {{ generatingTrip ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
-                </button>
-                <NuxtLink
-                  to="/planner/new"
-                  class="mt-0.5 flex h-8 items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
-                >
-                  或從空白開始排
-                  <ArrowRightIcon />
-                </NuxtLink>
-              </div>
             </div>
           </div>
-
-        </div>
 
       </div>
     </section>
