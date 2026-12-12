@@ -502,15 +502,19 @@ onBeforeUnmount(() => {
 
 // 公開投稿至首頁行程誌與漂亮行程表輸出預覽狀態
 const showPublishPanel = ref(false);
-async function togglePublishPanel() {
+function togglePublishPanel() {
+  // 0 站空白行程不能公開分享（已公開過的仍可打開下架）
+  if (!showPublishPanel.value && totalStopsCount.value === 0 && !ownPublishedSlug.value) {
+    showActionToast("先加入至少 1 個景點，再公開分享");
+    return;
+  }
   showPublishPanel.value = !showPublishPanel.value;
-  if (!showPublishPanel.value) return;
-  await nextTick();
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document
-    .getElementById("publish-panel")
-    ?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
 }
+// 公開分享抽屜開啟鎖背景捲動（同編輯抽屜）
+watch(showPublishPanel, (open) => {
+  if (open) lockBodyScroll(); else unlockBodyScroll();
+});
+onBeforeUnmount(() => { if (showPublishPanel.value) unlockBodyScroll(); });
 const showExportModal = ref(false);
 const publishAuthor = ref("");
 const publishStyle = ref("");
@@ -582,6 +586,10 @@ function loginForPublish() {
 
 async function handlePublishPublic() {
   if (isReadonly.value || !publishConsent.value) return;
+  if (totalStopsCount.value === 0) {
+    publishError.value = "先加入至少 1 個景點，再公開分享。";
+    return;
+  }
   if (!publishAuthor.value.trim()) {
     publishError.value = "請填寫作者署名（暱稱），公開頁會顯示這個名字。";
     return;
@@ -4286,123 +4294,6 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </div>
 
-      <!-- 作者自願公開分享表單 -->
-      <div
-        v-if="showPublishPanel && !isReadonly"
-        id="publish-panel"
-        class="border border-[#D7E1E8] border-l-[3px] border-l-[#4A6B5D] bg-[#F4F7F9] p-5 space-y-4 scroll-mt-32"
-      >
-        <div class="flex items-baseline justify-between gap-2">
-          <div>
-            <h2 class="font-editorial text-base font-bold text-[#1E3240] mt-0.5">
-              公開分享這份行程到首頁行程攻略
-            </h2>
-          </div>
-          <span class="text-[11px] text-[#7B91A1]">不用登入也能發布</span>
-        </div>
-
-        <!-- 軟提示：不登入也能發布，登入只是之後能更新／下架、暱稱會記住 -->
-        <div
-          v-if="authLoaded && !authUser"
-          class="flex flex-wrap items-center gap-2 bg-white border border-[#D7E1E8] px-3.5 py-2.5 text-xs text-[#3C5464]"
-        >
-          <span class="flex-1 min-w-[200px]">
-            登入後可以之後更新或下架這篇，暱稱也會記住。不登入也可以直接發布。
-          </span>
-          <button
-            type="button"
-            class="shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-medium text-[#5D7485] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-sm"
-            @click="loginForPublish"
-          >
-            用 Google 登入
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div>
-            <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
-              作者署名（暱稱）<span class="text-[#B84A27]">＊必填</span>
-              <span v-if="authUser" class="normal-case">・已記住，下次自動帶入</span>
-            </label>
-            <input
-            aria-label="作者署名（暱稱）"
-              v-model="publishAuthor"
-              type="text"
-              required
-              placeholder="例如：JJJ（公開頁會顯示這個名字）"
-              class="input input-sm w-full text-xs"
-            />
-          </div>
-          <div>
-            <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
-              旅遊風格標籤（可多個，用、分隔）
-            </label>
-            <input
-            aria-label="旅遊風格標籤"
-              v-model="publishStyle"
-              type="text"
-              placeholder="例如：一日快閃、醫美、購物、西面南浦"
-              class="input input-sm w-full text-xs"
-            />
-          </div>
-        </div>
-
-        <div class="text-xs">
-          <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
-            一句話推薦心得或亮點（選填）
-          </label>
-          <input
-            aria-label="一句話推薦心得或亮點（選填）"
-            v-model="publishSummary"
-            type="text"
-            placeholder="例如：帶爸媽實測完全不趕路，下午剛好銜接海景夕陽！"
-            class="input input-sm w-full text-xs"
-          />
-        </div>
-
-        <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#3C5464]">
-          <input
-            v-model="publishConsent"
-            type="checkbox"
-            class="mt-0.5 accent-[#4A6B5D] h-4 w-4 shrink-0"
-          />
-          <span>我願意公開分享這份行程，並同意刊登於首頁「行程攻略」供其他旅人瀏覽與一鍵複製修改。</span>
-        </label>
-
-        <p v-if="publishError" class="text-xs text-[#B84A27] font-medium">
-          {{ publishError }}
-        </p>
-
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          <button
-            v-if="authUser && ownPublishedSlug"
-            type="button"
-            :disabled="unpublishing"
-            class="mr-auto rounded-full border border-[#E3C4B8] bg-white px-4 font-medium text-[#B84A27] hover:border-[#B84A27] disabled:opacity-60 btn-h-sm"
-            @click="handleUnpublish"
-          >
-            {{ unpublishing ? "下架中…" : "下架這篇公開行程" }}
-          </button>
-          <button
-            type="button"
-            class="border border-[#C9D6DF] bg-white px-3.5 text-[#5D7485] hover:border-[#1E3240] btn-h-sm"
-            @click="showPublishPanel = false"
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            :disabled="!publishConsent || !publishAuthor.trim() || publishing"
-            class="btn btn-brand btn-pill inline-flex items-center gap-1.5 font-medium disabled:opacity-60 btn-sm btn-h-sm"
-            :aria-busy="publishing"
-            @click="handlePublishPublic"
-          >
-            <LoadingSpinner v-if="publishing" size="sm" label="" />
-            {{ publishing ? "刊登中…" : "確認公開刊登" }}
-          </button>
-        </div>
-      </div>
-
       <p
         v-if="shareMessage"
         class="text-xs text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-3.5 py-2"
@@ -6381,7 +6272,11 @@ function handleSelectHandDrawnStop(index: number) {
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>
           <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 04</p>
-          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">行程準備完成</h2>
+          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">{{ totalStopsCount > 0 ? "行程準備完成" : "還沒排景點" }}</h2>
+          <p v-if="totalStopsCount === 0" class="text-xs text-[#5D7485] mt-1">
+            這份行程目前 0 站，先回時間軸加入至少 1 個景點，才能公開分享。
+            <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="goToPlannerStep(3)">去加景點 →</button>
+          </p>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -6569,7 +6464,9 @@ function handleSelectHandDrawnStop(index: number) {
             v-else-if="!isReadonly"
             id="publish-toggle"
             type="button"
-            class="shrink-0 w-[132px] sm:w-[176px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-sm font-medium text-[#3C5464] btn-h-md whitespace-nowrap scroll-mt-32"
+            class="shrink-0 w-[132px] sm:w-[176px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-sm font-medium text-[#3C5464] btn-h-md whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#C9D6DF]"
+            :disabled="totalStopsCount === 0 && !ownPublishedSlug"
+            :title="totalStopsCount === 0 && !ownPublishedSlug ? '先加入至少 1 個景點，再公開分享' : undefined"
             :aria-expanded="showPublishPanel"
             @click="togglePublishPanel"
           >
@@ -6599,6 +6496,126 @@ function handleSelectHandDrawnStop(index: number) {
         </button>
       </div>
     </Teleport>
+
+      <!-- 作者自願公開分享表單 -->
+      <Teleport to="body">
+       <Transition name="sheet">
+        <div v-if="showPublishPanel && !isReadonly" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showPublishPanel = false">
+          <div id="publish-panel" role="dialog" aria-modal="true" aria-label="公開分享這份行程" class="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
+            <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
+              <div class="min-w-0">
+                <h2 class="font-editorial text-base font-bold text-[#1E3240]">公開分享這份行程到行程攻略</h2>
+                <p v-if="authLoaded && !authUser" class="mt-0.5 text-[11px] text-[#7B91A1]">不用登入也能發布</p>
+              </div>
+              <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#D7E1E8] text-[#5D7485]" @click="showPublishPanel = false">×</button>
+            </div>
+            <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pt-3 pb-6">
+
+        <!-- 軟提示：不登入也能發布，登入只是之後能更新／下架、暱稱會記住 -->
+        <div
+          v-if="authLoaded && !authUser"
+          class="flex flex-wrap items-center gap-2 bg-white border border-[#D7E1E8] px-3.5 py-2.5 text-xs text-[#3C5464]"
+        >
+          <span class="flex-1 min-w-[200px]">
+            登入後可以之後更新或下架這篇，暱稱也會記住。不登入也可以直接發布。
+          </span>
+          <button
+            type="button"
+            class="shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-medium text-[#5D7485] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-sm"
+            @click="loginForPublish"
+          >
+            用 Google 登入
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
+              作者署名（暱稱）<span class="text-[#B84A27]">＊必填</span>
+              <span v-if="authUser" class="normal-case">・已記住，下次自動帶入</span>
+            </label>
+            <input
+            aria-label="作者署名（暱稱）"
+              v-model="publishAuthor"
+              type="text"
+              required
+              placeholder="例如：JJJ（公開頁會顯示這個名字）"
+              class="input input-sm w-full text-xs"
+            />
+          </div>
+          <div>
+            <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
+              旅遊風格標籤（可多個，用、分隔）
+            </label>
+            <input
+            aria-label="旅遊風格標籤"
+              v-model="publishStyle"
+              type="text"
+              placeholder="例如：一日快閃、醫美、購物、西面南浦"
+              class="input input-sm w-full text-xs"
+            />
+          </div>
+        </div>
+
+        <div class="text-xs">
+          <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
+            一句話推薦心得或亮點（選填）
+          </label>
+          <input
+            aria-label="一句話推薦心得或亮點（選填）"
+            v-model="publishSummary"
+            type="text"
+            placeholder="例如：帶爸媽實測完全不趕路，下午剛好銜接海景夕陽！"
+            class="input input-sm w-full text-xs"
+          />
+        </div>
+
+        <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#3C5464]">
+          <input
+            v-model="publishConsent"
+            type="checkbox"
+            class="mt-0.5 accent-[#4A6B5D] h-4 w-4 shrink-0"
+          />
+          <span>我願意公開分享這份行程，並同意刊登於首頁「行程攻略」供其他旅人瀏覽與一鍵複製修改。</span>
+        </label>
+
+        <p v-if="publishError" class="text-xs text-[#B84A27] font-medium">
+          {{ publishError }}
+        </p>
+
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button
+            v-if="authUser && ownPublishedSlug"
+            type="button"
+            :disabled="unpublishing"
+            class="mr-auto rounded-full border border-[#E3C4B8] bg-white px-4 font-medium text-[#B84A27] hover:border-[#B84A27] disabled:opacity-60 btn-h-sm"
+            @click="handleUnpublish"
+          >
+            {{ unpublishing ? "下架中…" : "下架這篇公開行程" }}
+          </button>
+          <button
+            type="button"
+            class="border border-[#C9D6DF] bg-white px-3.5 text-[#5D7485] hover:border-[#1E3240] btn-h-sm"
+            @click="showPublishPanel = false"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            :disabled="totalStopsCount === 0 || !publishConsent || !publishAuthor.trim() || publishing"
+            class="btn btn-brand btn-pill inline-flex items-center gap-1.5 font-medium disabled:opacity-60 btn-sm btn-h-sm"
+            :aria-busy="publishing"
+            @click="handlePublishPublic"
+          >
+            <LoadingSpinner v-if="publishing" size="sm" label="" />
+            {{ publishing ? "刊登中…" : "確認公開刊登" }}
+          </button>
+        </div>
+            </div>
+          </div>
+        </div>
+       </Transition>
+      </Teleport>
 
     <!-- 雜誌風格精美行程表輸出與 PDF 列印預覽視窗 -->
     <TripExportModal
