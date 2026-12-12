@@ -93,6 +93,10 @@ useHead(() => ({
         <p class="text-xs sm:text-[13px] text-[#5D7485] leading-relaxed">
           全部 {{ filteredItineraries.length }} 份公開行程，最新公開的排最前面。
         </p>
+        <p class="text-xs text-[#5D7485]">
+          機場交通、票券與購物優惠券整理在
+          <NuxtLink to="/guides" class="text-[#4A6B5D] font-medium underline underline-offset-4 hover:text-[#1E3240]">城市攻略</NuxtLink>。
+        </p>
       </div>
 
       <ItineraryFilters

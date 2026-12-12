@@ -42,8 +42,7 @@ const navItems = computed(() => [
     to: '/my-trips',
     matchPrefixes: ['/my-trips', '/planner'],
     badge: savedTripsCount.value
-  },
-  { label: '機場與交通', to: '/guides', matchPrefixes: ['/guides'] }
+  }
 ])
 
 function isNavActive(item: { to: string; matchPrefixes: string[] }): boolean {
@@ -192,9 +191,9 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 範本 / 我的行程 / 交通） -->
+      <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 行程攻略 / 我的行程） -->
       <nav
-        class="md:hidden border-t border-[#E6EEF3] bg-white/95 grid grid-cols-4 text-center"
+        class="md:hidden border-t border-[#E6EEF3] bg-white/95 grid grid-cols-3 text-center"
         aria-label="行動版主導覽"
       >
         <NuxtLink
@@ -277,6 +276,11 @@ onBeforeUnmount(() => {
             交通與工具
           </p>
           <ul class="space-y-2 text-xs text-[#3C5464]">
+            <li>
+              <NuxtLink to="/guides" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
+                機場與交通・城市攻略
+              </NuxtLink>
+            </li>
             <li>
               <NuxtLink to="/guides/busan" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 釜山機場與交通票券比較
