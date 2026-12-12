@@ -5009,6 +5009,7 @@ function handleSelectHandDrawnStop(index: number) {
       <div ref="step3TopRef" class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 scroll-mt-32">
         <div class="flex flex-1 min-w-0 items-center gap-2">
           <span class="whitespace-nowrap text-sm font-bold text-[#1E3240]">D{{ currentDay?.dayNumber || 1 }}</span>
+          <span v-if="currentDayDateInfo" class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayDateInfo.shortLabel }}</span>
           <span class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayPlaces.length }} 站</span>
           <span class="flex-1"></span>
           <button
@@ -6433,12 +6434,11 @@ function handleSelectHandDrawnStop(index: number) {
                   : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
               "
               :aria-current="activeDayIndex === idx ? 'true' : undefined"
+              :aria-label="formatTripDayDate(state.startDate, day.dayNumber) ? `D${day.dayNumber} ${formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel}` : `D${day.dayNumber}`"
+              :title="formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel"
               @click="switchDay(idx)"
             >
               D{{ day.dayNumber }}
-              <span v-if="formatTripDayDate(state.startDate, day.dayNumber)" class="ml-1 opacity-80">
-                {{ formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel }}
-              </span>
             </button>
             <button
               v-if="!isReadonly"

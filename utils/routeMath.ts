@@ -871,7 +871,7 @@ export function formatMinutesToTime(totalMinutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
-// 依出發日期 YYYY-MM-DD 與第 N 天計算顯示用的「M/D (週X)」與星期文字
+// 依出發日期 YYYY-MM-DD 與第 N 天計算顯示用的「M月D日 X」與星期文字
 export function formatTripDayDate(
   startDate: string | undefined,
   dayNumber: number
@@ -884,7 +884,7 @@ export function formatTripDayDate(
   const weekdays = ['日', '一', '二', '三', '四', '五', '六']
   const weekdayChar = weekdays[date.getDay()]
   return {
-    shortLabel: `${date.getMonth() + 1}/${date.getDate()} (${weekdayChar})`,
+    shortLabel: `${date.getMonth() + 1}月${date.getDate()}日 ${weekdayChar}`,
     weekdayChar
   }
 }
