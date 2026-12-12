@@ -245,21 +245,22 @@ function selectCustomDestination() {
   isCustomDestination.value = true
   selectedWishlist.value = []
   selectedHotel.value = null
-  nextTick(() => customDestinationInputRef.value?.focus())
+  flashAnimation()
+  nextTick(() => customDestinationInputRef.value?.focus({ preventScroll: true }))
 }
 
-// 唯一的目的地選擇入口：點城市卡／按鈕就選好，並把規劃列帶進畫面、亮一下
-const plannerFormRef = ref<HTMLElement | null>(null)
-const plannerFormHighlight = ref(false)
-let plannerHighlightTimer: ReturnType<typeof setTimeout> | undefined
+// 唯一的目的地選擇入口：點城市卡／按鈕就選好，不捲動——
+// 地標動畫就在上方，捲走就看不到新目的地的動畫了；只讓動畫短暫亮一下確認切換
+const animationHighlight = ref(false)
+let animationHighlightTimer: ReturnType<typeof setTimeout> | undefined
+function flashAnimation() {
+  animationHighlight.value = true
+  clearTimeout(animationHighlightTimer)
+  animationHighlightTimer = setTimeout(() => (animationHighlight.value = false), 1400)
+}
 function selectDestination(cityId: CityId) {
   selectCityManually(cityId)
-  plannerFormHighlight.value = true
-  clearTimeout(plannerHighlightTimer)
-  plannerHighlightTimer = setTimeout(() => (plannerFormHighlight.value = false), 1400)
-  nextTick(() => {
-    plannerFormRef.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  })
+  flashAnimation()
 }
 
 function selectDaysManually(days: number) {
@@ -384,8 +385,13 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
           </p>
         </div>
 
-        <!-- 路線線條動畫：自己畫一遍順路動線 -->
-        <RouteLineAnimation :city-id="isCustomDestination ? 'other' : selectedCity" :members="familyMembers" class="mx-auto mt-3 w-full max-w-[320px] sm:mt-5 sm:max-w-xl" />
+        <!-- 路線線條動畫：自己畫一遍順路動線；選目的地時短暫亮一下，不捲動 -->
+        <div
+          class="mx-auto mt-3 w-full max-w-[320px] rounded-2xl transition-shadow duration-300 sm:mt-5 sm:max-w-xl"
+          :class="animationHighlight ? 'ring-2 ring-[#4A6B5D]/35' : 'ring-0 ring-transparent'"
+        >
+          <RouteLineAnimation :city-id="isCustomDestination ? 'other' : selectedCity" :members="familyMembers" class="w-full" />
+        </div>
 
         <!-- 唯一的目的地選擇：點城市就選好，下方規劃列跟著換 -->
         <div class="mt-4 sm:mt-6 max-w-4xl mx-auto text-left">
@@ -646,10 +652,9 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
           </div>
 
         <!-- 規劃列：日期 → 天數 → 開始 -->
-        <div ref="plannerFormRef" class="mt-3 sm:mt-4 max-w-4xl mx-auto scroll-mt-32">
+        <div class="mt-3 sm:mt-4 max-w-4xl mx-auto">
           <div
-            class="rounded-2xl sm:rounded-full bg-white border p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)] transition-shadow duration-300"
-            :class="plannerFormHighlight ? 'border-[#4A6B5D] ring-2 ring-[#4A6B5D]/35' : 'border-[#C9D6DF]'"
+            class="rounded-2xl sm:rounded-full bg-white border border-[#C9D6DF] p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]"
           >
             <div class="grid grid-cols-2 sm:grid-cols-12 items-center sm:divide-x divide-[#E6EEF3]">
               <!-- 欄位 2：出發日期 -->

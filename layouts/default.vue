@@ -88,8 +88,8 @@ onBeforeUnmount(() => {
   <div class="min-h-screen flex flex-col pb-14 md:pb-0">
     <!-- 北歐霧藍清爽導覽列 -->
     <header class="sticky top-0 z-30 border-b border-[#D7E1E8]/90 bg-white/92 backdrop-blur-md">
-      <div class="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <NuxtLink to="/" class="flex items-baseline gap-2.5 group">
+      <div class="max-w-5xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <NuxtLink to="/" class="flex min-w-0 items-baseline gap-2.5 group">
           <span class="text-lg tracking-[0.06em] text-[#1E3240]">
             走順路
           </span>
@@ -120,10 +120,15 @@ onBeforeUnmount(() => {
           </NuxtLink>
         </nav>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <!-- 新增行程／登入等寬等高（登入後換頭像則維持自然寬） -->
+        <div
+          class="items-center gap-2 shrink-0"
+          :class="authUser ? 'flex' : 'grid grid-cols-2 w-[200px] sm:w-[232px]'"
+        >
           <button
             type="button"
-            class="btn btn-brand btn-pill shrink-0 btn-sm btn-h-sm"
+            class="btn btn-brand btn-pill h-11 justify-center whitespace-nowrap text-[13px] sm:text-sm"
+            :class="authUser ? 'px-4' : 'w-full px-2'"
             @click="showCreateTrip = true"
           >
             ＋ 新增行程
@@ -176,7 +181,7 @@ onBeforeUnmount(() => {
           <button
             v-else
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 py-1.5 text-xs font-medium text-[#1E3240] transition-colors"
+            class="inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-2 text-[13px] sm:text-sm font-medium text-[#1E3240] transition-colors"
             title="使用 Google 帳號登入，換手機也能同步所有行程"
             @click="loginWithGoogle()"
           >
