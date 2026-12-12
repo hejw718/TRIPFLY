@@ -397,13 +397,10 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
       <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-7 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16">
         <!-- 居中大器標題區 -->
         <div class="max-w-2xl mx-auto text-center space-y-2.5 sm:space-y-4">
-          <h1 class="text-[26px] sm:text-5xl text-[#1E3240] leading-[1.3] sm:leading-[1.24] tracking-[-0.01em]">
-            走順路 SmoothWay 免費旅遊行程規劃<br />
-            順路排，不走回頭路。
+          <h1 class="text-[#1E3240]">
+            <span class="block text-[30px] sm:text-5xl font-semibold leading-[1.25] tracking-[0.01em] text-balance">順路排，不走回頭路</span>
+            <span class="mt-2.5 block text-[13px] sm:text-sm font-normal leading-relaxed text-[#5D7485]">走順路 SmoothWay・免費旅遊行程規劃，免登入幾秒排好</span>
           </h1>
-          <p class="text-sm sm:text-[15px] text-[#5D7485] leading-[1.8]">
-            免登入，幾秒排好順路行程。<span class="hidden sm:inline">出發當天切換旅途模式，隨時掌握最晚出發倒數，延誤時後面站點自動往後排。</span>
-          </p>
         </div>
 
         <!-- 路線線條動畫：每個目的地專屬場景；切換不捲動、不加框線 -->
