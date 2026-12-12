@@ -370,7 +370,7 @@ function getTransportChipColor(label: string): string {
           class="rounded-3xl bg-[#F2A497]/35 border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2"
         >
           <span class="inline-block rounded-full bg-[#F2A497] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
-            🎟 本趟交通套票
+            本趟票券
           </span>
           <ul class="space-y-1 text-xs">
             <li v-for="p in usedPassesSummary" :key="`ehon-pass-${p.id}`" class="font-bold">

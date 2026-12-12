@@ -25,6 +25,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     recommendedPasses: [
       {
         id: 'pass-busan-vbp',
+        kind: 'attraction-pass',
+        coveredPlaceIds: ['busan-songdo-cable', 'busan-blueline-mipo', 'busan-shinsegae'],
         name: 'Visit Busan Pass（24H / 48H）',
         provider: 'KKday',
         tag: '景點＋海岸列車回本首選',
@@ -45,6 +47,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       },
       {
         id: 'pass-busan-airport-transfer',
+        kind: 'airport-transfer',
         name: '金海機場 ⇄ 西面／海雲台專車接送',
         provider: 'Trip.com',
         tag: '多人同行省時',
@@ -337,6 +340,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       },
       {
         id: 'pass-shikoku-car',
+        kind: 'rental-car',
         name: '高松機場自駕租車比價（含中文導航）',
         provider: 'Trip.com',
         tag: '4 人以上家族推薦',
@@ -560,6 +564,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     recommendedPasses: [
       {
         id: 'pass-okinawa-car',
+        kind: 'rental-car',
         name: '沖繩那霸機場租車比價（含中文導航）',
         provider: 'Trip.com',
         tag: '家族親子首選',
@@ -570,12 +575,26 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       },
       {
         id: 'pass-okinawa-aquarium',
+        kind: 'single-ticket',
+        coveredPlaceIds: ['okinawa-churaumi'],
         name: '沖繩美麗海水族館電子門票',
         provider: 'Klook',
         tag: '免排隊掃碼入場',
         useDays: 'Day 2',
         priceText: 'NT$ 465 起',
         reason: '提前購買比現場便宜，直接掃碼入園觀賞黑潮之海鯨鯊。',
+        url: 'https://www.klook.com/'
+      },
+      {
+        id: 'pass-okinawa-world',
+        kind: 'single-ticket',
+        coveredPlaceIds: ['okinawa-world'],
+        name: '沖繩世界文化王國（玉泉洞）門票',
+        provider: 'Klook',
+        tag: '玉泉洞入場',
+        useDays: 'Day 4',
+        priceText: 'NT$ 480 起',
+        reason: '只限沖繩世界文化王國入場，返程日先買好可直接入園看玉泉洞精華。',
         url: 'https://www.klook.com/'
       }
     ],
@@ -616,13 +635,13 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       },
       {
         dayNumber: 4,
-        title: '玉泉洞文化體驗 → 那霸機場還車返程',
-        summary: '南部順路收尾後加滿油還車，預留 2.5 小時報到。',
+        title: '玉泉洞精華 → 10:40 抵達那霸機場還車返程',
+        summary: '09:00 入園看玉泉洞精華，09:50 出發還車，13:10 起飛前 2.5 小時抵達機場。',
         estimatedTransportTwd: 450,
         estimatedFoodTicketTwd: 1000,
         stops: [
-          { placeId: 'okinawa-world', startTime: '09:30', note: '參觀鐘乳石洞與琉球太鼓秀。' },
-          { placeId: 'okinawa-naha-airport', startTime: '13:30', note: '機場周邊還車並搭接駁車辦理登機。' }
+          { placeId: 'okinawa-world', startTime: '09:00', endTime: '09:50', stayMinutes: 50, note: '開園先看玉泉洞精華，太鼓秀依場次取捨；09:50 出發還車。' },
+          { placeId: 'okinawa-naha-airport', startTime: '10:40', note: '還車後搭接駁車抵達機場，辦理登機與機場早餐；13:10 起飛。' }
         ]
       }
     ],
@@ -756,6 +775,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     recommendedPasses: [
       {
         id: 'pass-busan-vbp',
+        kind: 'attraction-pass',
+        coveredPlaceIds: ['busan-songdo-cable', 'busan-blueline-mipo', 'busan-shinsegae'],
         name: 'Visit Busan Pass 釜山通行證（48H）',
         provider: 'Klook',
         tag: '本路線現省 2,000 元',
@@ -835,6 +856,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     recommendedPasses: [
       {
         id: 'pass-kansai-usj',
+        kind: 'single-ticket',
+        coveredPlaceIds: ['kansai-usj'],
         name: '日本環球影城 USJ 門票＋快速通關',
         provider: 'Klook',
         tag: '任天堂園區必搶',

@@ -12,6 +12,12 @@ import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { getRecommendedPassesFor } from "~/utils/destination";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
+import {
+  classifyPass,
+  passCoverageNote,
+  passCoversStop,
+  stopTicketPillLabel,
+} from "~/utils/ticketBinding";
 import { formatOpenHoursLabel } from "~/utils/openHours";
 import { getPlaceById } from "~/data/places";
 import {
@@ -37,7 +43,7 @@ import {
   segmentTimeAccounting,
   sanitizeSegmentMinutes,
 } from "~/utils/routeMath";
-import type { HotelStayItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
+import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
 
 definePageMeta({
   layout: "app",
@@ -282,17 +288,107 @@ function getSegmentBetween(idx: number) {
   return { ...base, minutes, modeLabel, displayMode, plainText };
 }
 
-// 交通段票券小標籤：規劃器標記的套票寫「用X」，大眾運輸沒標就是單程票
-function getSegmentTicketLabel(idx: number): string | null {
-  const seg = getSegmentBetween(idx);
-  if (!seg || !state.value) return null;
+function getSegmentPass(idx: number): ItineraryPassItem | undefined {
+  if (!state.value) return undefined;
   const passId = currentDay.value?.segmentPasses?.[idx];
-  const pass = passId
+  return passId
     ? getRecommendedPassesFor(state.value.cityId, state.value.customDestination).find(
         (p) => p.id === passId,
       )
     : undefined;
-  return segmentTicketLabel(seg.displayMode, pass);
+}
+
+// 交通段票券膠囊（不用 emoji）：適用：X／自駕／單程票，點按開底部抽屜看狀態。
+function getSegmentTicketLabel(idx: number): string | null {
+  const seg = getSegmentBetween(idx);
+  if (!seg || !state.value) return null;
+  const pass = getSegmentPass(idx);
+  const modeLabel =
+    pass && classifyPass(pass) === "rental-car" && seg.displayMode === "car"
+      ? "自駕"
+      : seg.modeLabel;
+  return segmentTicketLabel(seg.displayMode, pass, modeLabel);
+}
+
+const ticketSheet = ref<{
+  title: string;
+  label: string;
+  status: string;
+  note?: string;
+  url?: string;
+} | null>(null);
+watch(ticketSheet, (sheet, previous) => {
+  if (sheet && !previous) lockBodyScroll();
+  if (!sheet && previous) unlockBodyScroll();
+});
+onBeforeUnmount(() => {
+  if (ticketSheet.value) unlockBodyScroll();
+});
+
+function getStopTicketTag(place: Place, idx: number): string | null {
+  if (!state.value || getStopTicket(idx)?.purchased) return null;
+  const stopInfo = {
+    placeId: place.id,
+    name: getStopDisplayName(place, idx),
+    category: place.category,
+    tags: place.tags,
+    note: getStopNote(idx),
+  };
+  const pass = getRecommendedPassesFor(state.value.cityId, state.value.customDestination).find(
+    (candidate) =>
+      passCoversStop(candidate, stopInfo) &&
+      (state.value?.ownedPassIds?.includes(candidate.id) ||
+        currentDay.value?.passIds?.includes(candidate.id)),
+  );
+  return stopTicketPillLabel(pass, stopInfo);
+}
+
+function openStopTicketSheet(place: Place, idx: number) {
+  if (!state.value) return;
+  const ticket = getStopTicket(idx);
+  const stopInfo = {
+    placeId: place.id,
+    name: getStopDisplayName(place, idx),
+    category: place.category,
+    tags: place.tags,
+    note: getStopNote(idx),
+  };
+  const pass = getRecommendedPassesFor(state.value.cityId, state.value.customDestination).find(
+    (candidate) => passCoversStop(candidate, stopInfo),
+  );
+  ticketSheet.value = {
+    title: getStopDisplayName(place, idx),
+    label: ticket?.purchased
+      ? ticket.entryTime
+        ? `已預約 ${ticket.entryTime}`
+        : "已購票"
+      : getStopTicketTag(place, idx) || "票券",
+    status: ticket?.purchased
+      ? "已購票／已預約"
+      : pass && (state.value.ownedPassIds?.includes(pass.id) || currentDay.value?.passIds?.includes(pass.id))
+        ? `已標記使用 ${pass.name}`
+        : "尚未標記購票",
+    note: ticket?.note || (pass ? passCoverageNote(pass) : "這個景點需要另外買票。"),
+    url: normalizeTicketUrl(ticket?.ticketUrl) || undefined,
+  };
+}
+
+function openSegmentTicketSheet(idx: number) {
+  const seg = getSegmentBetween(idx);
+  const pass = getSegmentPass(idx);
+  const label = getSegmentTicketLabel(idx);
+  if (!seg || !label) return;
+  ticketSheet.value = {
+    title: `${currentDayPlaces.value[idx] ? getStopDisplayName(currentDayPlaces.value[idx], idx) : ""} → ${currentDayPlaces.value[idx + 1] ? getStopDisplayName(currentDayPlaces.value[idx + 1], idx + 1) : ""}`,
+    label,
+    status: pass
+      ? state.value?.ownedPassIds?.includes(pass.id)
+        ? `已持有 ${pass.name}`
+        : `已標記使用 ${pass.name}，尚未標記持有`
+      : "這段單程買票",
+    note: pass ? passCoverageNote(pass) : seg.plainText,
+    url: pass ? normalizeTicketUrl(state.value?.ownedPassLinks?.[pass.id]) || undefined : undefined,
+  };
 }
 
 // 站間時間帳（與編輯頁同一口徑）：上下卡片已寫離開／抵達，連接線不重複時間；
@@ -942,6 +1038,15 @@ onBeforeUnmount(() => {
                   >
                     ✓ {{ getStopTicket(idx)?.entryTime || "已購票" }}
                   </span>
+                  <button
+                    v-if="getStopTicketTag(place, idx)"
+                    type="button"
+                    class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
+                    :class="getStopTicketTag(place, idx)?.startsWith('適用') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20]'"
+                    @click="openStopTicketSheet(place, idx)"
+                  >
+                    {{ getStopTicketTag(place, idx) }}
+                  </button>
                 </div>
                 <h3 class="text-base font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
@@ -1067,11 +1172,13 @@ onBeforeUnmount(() => {
             </TimelineConnector>
             <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-[12.5px] leading-relaxed text-[#5D7485]">
               <span class="min-w-0 max-w-full break-words font-sans text-[13px] leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentBetween(idx)?.plainText }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
-              <span
+              <button
                 v-if="getSegmentTicketLabel(idx)"
-                class="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-sans text-[11px] font-medium leading-none"
-                :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
-              >{{ getSegmentTicketLabel(idx) }}</span>
+                type="button"
+                class="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-sans text-[11px] font-medium leading-none transition-colors"
+                :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]'"
+                @click="openSegmentTicketSheet(idx)"
+              >{{ getSegmentTicketLabel(idx) }}</button>
             </div>
           </div>
           </template>
@@ -1081,5 +1188,53 @@ onBeforeUnmount(() => {
 
       </main>
     </template>
+
+    <Teleport to="body">
+      <Transition name="sheet">
+        <div
+          v-if="ticketSheet"
+          class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+          @click.self="ticketSheet = null"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="票券詳情"
+            class="w-full rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl"
+          >
+            <div class="flex items-start gap-3">
+              <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold text-[#4A6B5D]">票券詳情</p>
+                <h2 class="mt-1 text-lg font-bold text-[#1E3240]">{{ ticketSheet.title }}</h2>
+              </div>
+              <button
+                type="button"
+                aria-label="關閉"
+                class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]"
+                @click="ticketSheet = null"
+              >
+                ×
+              </button>
+            </div>
+            <div class="mt-4 space-y-3 text-sm leading-relaxed text-[#3C5464]">
+              <p>
+                <span class="rounded-full bg-[#E3ECE6] px-2.5 py-1 text-[12px] font-medium text-[#385347]">{{ ticketSheet.label }}</span>
+              </p>
+              <p><span class="font-semibold text-[#1E3240]">狀態：</span>{{ ticketSheet.status }}</p>
+              <p v-if="ticketSheet.note">{{ ticketSheet.note }}</p>
+              <a
+                v-if="ticketSheet.url"
+                :href="ticketSheet.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 rounded-full bg-[#4A6B5D] px-4 py-2 font-medium text-white"
+              >
+                開啟票券憑證 <ExternalIcon />
+              </a>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>

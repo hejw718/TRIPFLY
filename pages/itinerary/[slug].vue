@@ -32,6 +32,12 @@ import { getItineraryCover } from "~/utils/itineraryCover";
 import { partyLabelForItinerary } from "~/utils/partyLabel";
 import { dayBudgetBreakdown } from "~/utils/dayBudget";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
+import {
+  classifyPass,
+  passCoverageNote,
+  passCoversStop,
+  stopTicketPillLabel,
+} from "~/utils/ticketBinding";
 import type {
   ItineraryPassItem,
   Place,
@@ -414,7 +420,7 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
 }
 
 function getNextSegmentHint(
-  stops: { placeId: string; transportToNext?: { modeLabel: string; minutes: number; gapMinutes: number } }[],
+  stops: { placeId: string; transportHint?: string; transportToNext?: { modeLabel: string; minutes: number; gapMinutes: number } }[],
   index: number,
 ) {
   if (index >= stops.length - 1) return null;
@@ -440,7 +446,13 @@ function getNextSegmentHint(
   const current = resolveStopPlace(stops[index].placeId);
   const next = resolveStopPlace(stops[index + 1].placeId);
   if (!current || !next || (!current.lat && !current.lng) || (!next.lat && !next.lng)) return null;
-  const est = estimateTravelMinutes(current, next, "transit");
+  const hintText = stops[index].transportHint || "";
+  const selfDrive =
+    /自駕|開車/.test(hintText) ||
+    (/自駕/.test(itinerary.value?.transportMode || "") &&
+      !/地鐵|公車|巴士|JR|電車|單軌/.test(hintText));
+  const estimated = estimateTravelMinutes(current, next, selfDrive ? "car" : "transit");
+  const est = selfDrive ? { ...estimated, modeLabel: "自駕" } : estimated;
   return {
     ...est,
     gapMinutes: 0,
@@ -456,12 +468,57 @@ function getNextSegmentHint(
 }
 
 
+// 路段精準綁票：作者逐段標記優先；編輯行程只推真正適用的路段，
+// 景點票不綁路段、租車只綁自駕段、市區卡不綁機場段。
+function segmentPassFor(
+  day: PublicItinerary["days"][number],
+  index: number,
+  resolveDisplay = true,
+): ItineraryPassItem | undefined {
+  if (!itinerary.value || index >= day.stops.length - 1) return undefined;
+  const actual = day.stops[index].transportToNext;
+  if (actual?.passId) {
+    return itinerary.value.recommendedPasses.find((p) => p.id === actual.passId);
+  }
+  if (actual) return undefined;
+  const hint = getNextSegmentHint(day.stops, index);
+  const pass = inferSegmentPass(passesForDay(itinerary.value, day.dayNumber), {
+    modeLabel: `${hint?.modeLabel || ""} ${day.stops[index].transportHint || ""}`,
+    fromName: day.stops[index].name || resolveStopPlace(day.stops[index].placeId)?.name || "",
+    toName: day.stops[index + 1].name || resolveStopPlace(day.stops[index + 1].placeId)?.name || "",
+    distanceKm: hint?.distanceKm,
+  });
+  return pass && resolveDisplay ? displayPass(pass) : pass;
+}
+
+// 站點票券膠囊（不用 emoji）：周遊券寫「適用：…」，單點門票與付費景點寫「需購票…」。
+function stopTicketTag(
+  day: PublicItinerary["days"][number],
+  index: number,
+): { label: string; passId?: string } | null {
+  const stop = day.stops[index];
+  if (!stop || !itinerary.value) return null;
+  const place = resolveStopPlace(stop.placeId);
+  const stopInfo = {
+    placeId: stop.placeId,
+    name: stop.name || place?.name || stop.placeId,
+    category: stop.category || place?.category,
+    tags: place?.tags,
+    note: stop.note,
+  };
+  const pass = itinerary.value.recommendedPasses
+    .map(displayPass)
+    .find((candidate) => passCoversStop(candidate, stopInfo));
+  const label = stopTicketPillLabel(pass, stopInfo);
+  return label ? { label, passId: pass?.id } : null;
+}
+
 // 連接線小標籤：只留方式＋分鐘（完整白話句收進 title），空檔另小字標示，
 // 旁邊再標這段用什麼票（用氣候同行卡／用JR PASS／單程票）
 function segmentConnectorLabel(
   day: PublicItinerary["days"][number],
   index: number,
-): { label: string; gapMinutes: number; title: string; ticketLabel: string | null } | null {
+): { label: string; gapMinutes: number; title: string; ticketLabel: string | null; passId?: string } | null {
   const stops = day.stops;
   if (index >= stops.length - 1) return null;
   const hint = getNextSegmentHint(stops, index);
@@ -532,33 +589,21 @@ function segmentConnectorLabel(
   const label = [mode, duration].filter(Boolean).join(" ");
   if (!label) return null;
 
-  // 票券標籤：作者逐段標記優先；編輯行程依當天適用套票推；沒標的大眾運輸段是單程票
+  // 票券標籤：只綁精準路段；自駕連接線本身已寫「自駕」，不重複一顆膠囊。
   const actual = stops[index].transportToNext;
   const modeText = `${mode} ${transportHint || ""}`;
-  const hasTransitKeyword = /地鐵|公車|巴士|線|JR|電車|特急|纜車/.test(modeText);
+  const hasTransitKeyword = /地鐵|公車|巴士|線|JR|電車|特急|纜車|單軌/.test(modeText);
   const ticketMode = actual?.mode
     || (/步行/.test(modeText) && !hasTransitKeyword
       ? "walk"
       : /計程車|自駕/.test(modeText) && !hasTransitKeyword
         ? "car"
         : "transit");
-  let pass: ItineraryPassItem | { id: string; name: string } | undefined;
-  if (actual?.passId) {
-    pass =
-      itinerary.value?.recommendedPasses.find((p) => p.id === actual.passId)
-      || { id: actual.passId, name: actual.passId };
-  } else if (!actual && itinerary.value) {
-    pass = inferSegmentPass(
-      passesForDay(itinerary.value, day.dayNumber).map(displayPass),
-      {
-        modeLabel: `${hint?.modeLabel || ""} ${transportHint || ""}`,
-        fromName: stops[index].name || resolveStopPlace(stops[index].placeId)?.name || "",
-        toName: stops[index + 1].name || resolveStopPlace(stops[index + 1].placeId)?.name || "",
-        distanceKm: hint?.distanceKm,
-      },
-    );
-  }
-  return { label, gapMinutes, title, ticketLabel: segmentTicketLabel(ticketMode, pass) };
+  const pass = segmentPassFor(day, index);
+  const rawTicketLabel = segmentTicketLabel(ticketMode, pass, modeText);
+  const ticketLabel =
+    rawTicketLabel === "自駕" && label.startsWith("自駕") ? null : rawTicketLabel;
+  return { label, gapMinutes, title, ticketLabel, passId: pass?.id };
 }
 
 // 每日餐飲門票拆項（每人估算）：依當天站點與用餐時段拆，總額對齊每日預算
@@ -681,38 +726,53 @@ function lastAirportWaitPublic(day: PublicItinerary["days"][number]): string | n
   return `${fmt(summary.arriveMin)} 抵達機場・${fmt(summary.flightMin)} 起飛（最晚 ${fmt(summary.deadlineMin)} 前到機場）`;
 }
 
-// 套票卡講清楚用在哪、划不划算：依 useDays 找出涵蓋天數與移動段，
-// 步行與計程車段不算進大眾運輸套票，機場票只列機場段、門票列當天站點。
+// 套票卡講清楚用在哪、划不划算：只列精準綁定的站點／路段，
+// 不把整天免費景點、餐廳或不適用移動打包進來。
 function shortStopName(name: string): string {
   const clean = name.replace(/[（(].*?[）)]/g, "").trim();
   return clean.length > 14 ? `${clean.slice(0, 14)}…` : clean;
 }
 
-interface PassSegment { day: number; from: string; to: string; modeLabel: string }
+interface PassSegment {
+  day: number;
+  from: string;
+  to: string;
+  modeLabel: string;
+  passId?: string;
+}
 
 function passSegments(pass: ItineraryPassItem): { days: PublicItinerary["days"]; segments: PassSegment[] } {
   if (!itinerary.value) return { days: [], segments: [] };
-  const days = itinerary.value.days.filter((d) =>
-    passesForDay(itinerary.value!, d.dayNumber).some((x) => x.id === pass.id),
-  );
   const nameOf = (stop: { placeId: string; name?: string }) =>
     shortStopName(stop.name || resolveStopPlace(stop.placeId)?.name || stop.placeId);
-  const segments = days.flatMap((day) =>
-    day.stops.slice(0, -1).map((stop, i) => ({
-      day: day.dayNumber,
-      from: nameOf(stop),
-      to: nameOf(day.stops[i + 1]),
-      modeLabel: getNextSegmentHint(day.stops, i)?.modeLabel || stop.transportHint || "",
-    })),
+  const segments = itinerary.value.days.flatMap((day) =>
+    day.stops.slice(0, -1).flatMap((stop, i) => {
+      const segmentKey = `${day.dayNumber}:${stop.placeId}->${day.stops[i + 1].placeId}`;
+      const boundPassId =
+        segmentPassFor(day, i, false)?.id ||
+        (pass.coveredSegmentKeys?.includes(segmentKey) ? pass.id : undefined);
+      if (boundPassId !== pass.id) return [];
+      return [{
+        day: day.dayNumber,
+        from: nameOf(stop),
+        to: nameOf(day.stops[i + 1]),
+        modeLabel: getNextSegmentHint(day.stops, i)?.modeLabel || stop.transportHint || "",
+        passId: boundPassId,
+      }];
+    }),
   );
-  return { days, segments };
+  const coveredDayNumbers = new Set(segments.map((segment) => segment.day));
+  return {
+    days: itinerary.value.days.filter((day) => coveredDayNumbers.has(day.dayNumber)),
+    segments,
+  };
 }
 
 const isAirportName = (n: string) => /機場|airport/i.test(n);
 const isWalkOrTaxi = (modeLabel: string) =>
   (/步行/.test(modeLabel) && !/地鐵|公車|線/.test(modeLabel)) || /計程車|自駕/.test(modeLabel);
 
-/** 市區大眾運輸段：排除機場段、步行段、計程車段，才是交通卡真正涵蓋的段數。 */
+/** 已精準綁到這張市區交通卡的段數（機場段、步行與計程車段本來就不會綁進來）。 */
 function transitSegmentsForPass(pass: ItineraryPassItem): PassSegment[] {
   return passSegments(pass).segments.filter(
     (sg) => !isAirportName(sg.from) && !isAirportName(sg.to) && !isWalkOrTaxi(sg.modeLabel),
@@ -755,42 +815,46 @@ function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
 }
 
 function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]; note: string } | null {
-  const { days, segments } = passSegments(pass);
-  if (!days.length) return null;
-  const dayLabel =
-    days.length === 1
-      ? `Day ${days[0].dayNumber}`
-      : `Day ${days[0].dayNumber}–${days[days.length - 1].dayNumber}`;
-  const nameOf = (stop: { placeId: string; name?: string }) =>
-    shortStopName(stop.name || resolveStopPlace(stop.placeId)?.name || stop.placeId);
-  const text = `${pass.name} ${pass.tag}`;
-  const isAttraction = /門票|快速通關|通行證|Visit Busan Pass/i.test(text);
-  const isAirportPass = /機場|Skyliner|Rapi:t|AREX|接送/i.test(text) && !/地鐵|Subway/i.test(text);
-  if (isAttraction) {
-    const stops = days.flatMap((d) => d.stops.map((st) => nameOf(st)));
+  if (!itinerary.value) return null;
+  const kind = classifyPass(pass);
+  const dayLabelOf = (dayNumbers: number[]) =>
+    [...new Set(dayNumbers)].sort((a, b) => a - b).map((day) => `Day ${day}`).join("、");
+
+  if (kind === "attraction-pass" || kind === "single-ticket") {
+    const coveredStops = itinerary.value.days.flatMap((day) =>
+      day.stops.flatMap((stop) => {
+        const place = resolveStopPlace(stop.placeId);
+        const stopInfo = {
+          placeId: stop.placeId,
+          name: stop.name || place?.name || stop.placeId,
+          category: stop.category || place?.category,
+          tags: place?.tags,
+          note: stop.note,
+        };
+        return passCoversStop(pass, stopInfo)
+          ? [{ day: day.dayNumber, name: shortStopName(stopInfo.name) }]
+          : [];
+      }),
+    );
+    if (!coveredStops.length) return null;
     return {
-      label: `用在 ${dayLabel}・當天 ${stops.length} 個站點`,
-      items: stops.slice(0, 6),
-      note: "一張票玩遍當天這些點，不用逐點排隊買票。",
+      label: `用在 ${dayLabelOf(coveredStops.map((stop) => stop.day))}・共 ${coveredStops.length} 個站點`,
+      items: coveredStops.map((stop) => `Day ${stop.day} ${stop.name}`),
+      note: passCoverageNote(pass),
     };
   }
-  let covered = segments;
-  if (isAirportPass) {
-    covered = segments.filter((sg) => isAirportName(sg.from) || isAirportName(sg.to));
-    if (!covered.length && segments.length) covered = [segments[0], segments[segments.length - 1]].filter((v, i, a) => a.indexOf(v) === i);
-  } else if (/地鐵|Subway|交通卡|同行卡|周遊券|觀光.*券|WOWPASS|T-money/i.test(text)) {
-    covered = transitSegmentsForPass(pass);
-    if (!covered.length) covered = segments.filter((sg) => !isWalkOrTaxi(sg.modeLabel));
-  }
-  if (!covered.length) return null;
+
+  const { segments } = passSegments(pass);
+  if (!segments.length) return null;
   const math = climateCardMath(pass);
   const note =
     math && math.singleTotal >= math.cardPrice
-      ? `市區搭乘約 ${math.rides} 段，單買約韓幣 ${math.singleTotal.toLocaleString()}，氣候同行卡韓幣 ${math.cardPrice.toLocaleString()} 起，省約韓幣 ${(math.singleTotal - math.cardPrice).toLocaleString()}。`
-      : `票價 ${pass.priceText}，涵蓋期間這些移動不用再逐段買票。`;
+      ? `涵蓋上面這些市區移動，不用再逐段買票。市區搭乘約 ${math.rides} 段，單買約韓幣 ${math.singleTotal.toLocaleString()}，氣候同行卡韓幣 ${math.cardPrice.toLocaleString()} 起，省約韓幣 ${(math.singleTotal - math.cardPrice).toLocaleString()}。`
+      : passCoverageNote(pass);
   return {
-    label: `用在 ${dayLabel}・共 ${covered.length} 段移動`,
-    items: covered.slice(0, 6).map((sg) => `Day ${sg.day} ${sg.from} → ${sg.to}`),
+    label: `用在 ${dayLabelOf(segments.map((segment) => segment.day))}・共 ${segments.length} 段移動`,
+    // 全部列出精準路段，不只列頭尾兩段；租車行程尤其需要看完整自駕範圍。
+    items: segments.map((sg) => `Day ${sg.day} ${sg.from} → ${sg.to}`),
     note,
   };
 }
@@ -1137,7 +1201,7 @@ const otherItineraries = computed(() =>
           "
           @click="jumpToSection('passes')"
         >
-          交通套票
+          票券
         </button>
         <button
           type="button"
@@ -1247,6 +1311,20 @@ const otherItineraries = computed(() =>
                       >
                         {{ stopMealLabelPublic(item.stop) }}
                       </span>
+                      <button
+                        v-if="stopTicketTag(day, item.stopIdx)?.passId"
+                        type="button"
+                        class="rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-2 py-0.5 text-[10.5px] font-medium text-[#385347] transition-colors hover:bg-[#D5E4DA]"
+                        @click="jumpToSection(`pass-${stopTicketTag(day, item.stopIdx)!.passId}`)"
+                      >
+                        {{ stopTicketTag(day, item.stopIdx)?.label }}
+                      </button>
+                      <span
+                        v-else-if="stopTicketTag(day, item.stopIdx)"
+                        class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] px-2 py-0.5 text-[10.5px] font-medium text-[#9A3E20]"
+                      >
+                        {{ stopTicketTag(day, item.stopIdx)?.label }}
+                      </span>
                       <span v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)" class="text-[11px] text-[#7B91A1]">
                         {{ displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) }}
                       </span>
@@ -1311,10 +1389,15 @@ const otherItineraries = computed(() =>
                     >
                       <span aria-hidden="true" class="font-mono-num text-[10px] text-[#4A6B5D]">↓</span>{{ segmentConnectorLabel(day, item.stopIdx)?.label }}
                     </span>
+                    <button
+                      v-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel && segmentConnectorLabel(day, item.stopIdx)?.passId"
+                      type="button"
+                      class="shrink-0 whitespace-nowrap rounded-full bg-[#E3ECE6] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[#385347] transition-colors hover:bg-[#D5E4DA]"
+                      @click="jumpToSection(`pass-${segmentConnectorLabel(day, item.stopIdx)!.passId}`)"
+                    >{{ segmentConnectorLabel(day, item.stopIdx)?.ticketLabel }}</button>
                     <span
-                      v-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel"
-                      class="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none"
-                      :class="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
+                      v-else-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel"
+                      class="shrink-0 whitespace-nowrap rounded-full bg-[#EEF3F6] px-1.5 py-0.5 text-[11px] font-medium leading-none text-[#7B91A1]"
                     >{{ segmentConnectorLabel(day, item.stopIdx)?.ticketLabel }}</span>
                     <span
                       v-if="segmentConnectorLabel(day, item.stopIdx)?.gapMinutes"
@@ -1428,13 +1511,13 @@ const otherItineraries = computed(() =>
               <p
                 class="text-xs text-[#4A6B5D] font-semibold"
               >
-                交通票券整理
+                票券整理
               </p>
               <h2 class="font-editorial text-xl font-bold text-[#1E3240] mt-1">
-                這趟用到的交通套票
+                這趟用到的票券
               </h2>
               <p class="text-xs text-[#7B91A1] mt-1">
-                只列這趟會用到的票券。
+                只列精準綁定的站點與路段，不把整天行程打包。
               </p>
             </div>
             <NuxtLink
@@ -1448,8 +1531,9 @@ const otherItineraries = computed(() =>
           <div class="divide-y divide-[#D7E1E8]">
             <div
               v-for="rawPass in itinerary.recommendedPasses.map(displayPass)"
+              :id="`pass-${rawPass.id}`"
               :key="rawPass.id"
-              class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              class="scroll-mt-36 py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">

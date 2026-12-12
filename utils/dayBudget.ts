@@ -19,7 +19,7 @@ export interface DayBudgetItem {
 }
 
 const TICKET_RE =
-  /樂園|迪士尼|環球影城|水族館|展望台|SKY|纜車|天空膠囊|海岸列車|汗蒸幕|韓服|皮膚管理|醫美|診所|溫泉|博物館|美術館|城堡|登塔|首爾塔|晴空塔/i
+  /樂園|迪士尼|環球影城|水族館|展望台|SKY|纜車|天空膠囊|海岸列車|汗蒸幕|韓服|皮膚管理|醫美|診所|溫泉|博物館|美術館|玉泉洞|沖繩世界|文化王國|鐘乳石|城堡|登塔|首爾塔|晴空塔/i
 
 function startHour(startTime?: string): number | null {
   if (!startTime) return null

@@ -86,6 +86,13 @@ export interface FaqItem {
   answer: string
 }
 
+export type ItineraryPassKind =
+  | 'transport-pass'
+  | 'attraction-pass'
+  | 'single-ticket'
+  | 'rental-car'
+  | 'airport-transfer'
+
 export interface ItineraryPassItem {
   id: string
   name: string
@@ -95,6 +102,12 @@ export interface ItineraryPassItem {
   priceText: string
   reason: string
   url: string
+  /** 票券類型；未填時依名稱推斷，文案與綁定方式依類型分流 */
+  kind?: ItineraryPassKind
+  /** 景點周遊券／單點門票精準涵蓋的站點，不以整天站點打包 */
+  coveredPlaceIds?: string[]
+  /** 交通票／租車精準涵蓋的路段，格式 Day:fromPlaceId->toPlaceId */
+  coveredSegmentKeys?: string[]
   extraProviders?: Array<{
     provider: AffiliateProvider
     url: string

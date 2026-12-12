@@ -49,7 +49,12 @@ import {
 } from "~/utils/destination";
 import { buildAffiliateUrl, buildTicketSearchUrl } from "~/config/affiliates";
 import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
-import { segmentTicketLabel } from "~/utils/segmentPassLabel";
+import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
+import {
+  classifyPass,
+  passCoversStop,
+  stopTicketPillLabel,
+} from "~/utils/ticketBinding";
 import {
   airportWaitSummary,
   calculateDistanceKm,
@@ -3403,7 +3408,67 @@ function getSegmentPass(index: number): ItineraryPassItem | undefined {
 function getSegmentTicketLabel(index: number): string | null {
   const seg = getSegmentBetween(index);
   if (!seg) return null;
-  return segmentTicketLabel(seg.displayMode, getSegmentPass(index));
+  const pass = getSegmentPass(index);
+  const modeLabel =
+    pass && classifyPass(pass) === "rental-car" && seg.displayMode === "car"
+      ? "自駕"
+      : seg.modeLabel;
+  return segmentTicketLabel(seg.displayMode, pass, modeLabel);
+}
+
+// 站點票券膠囊（不用 emoji）：已持有／當日標記的周遊券寫「適用：…」，
+// 單點門票與付費景點寫「需購票…」；點膠囊開站點抽屜看票券狀態。
+function getStopTicketTag(place: Place, index: number): string | null {
+  if (getStopTicket(index)?.purchased) return null;
+  const stopInfo = {
+    placeId: place.id,
+    name: getStopDisplayName(place, index),
+    category: place.category,
+    tags: place.tags,
+    note: getStopNote(index),
+  };
+  const pass = cityRecommendedPasses.value.find(
+    (candidate) =>
+      passCoversStop(candidate, stopInfo) &&
+      (isPassOwned(candidate.id) || currentDay.value?.passIds?.includes(candidate.id)),
+  );
+  return stopTicketPillLabel(pass, stopInfo);
+}
+
+// 只找這張票真正適用的路段：景點票不綁路段、租車只綁自駕、
+// 機場接送只綁機場段、市區卡不綁機場段，不再整天無腦打包。
+function eligibleSegmentIndicesForPass(pass: ItineraryPassItem): number[] {
+  const kind = classifyPass(pass);
+  if (kind === "attraction-pass" || kind === "single-ticket") return [];
+  const indices: number[] = [];
+  for (let i = 0; i < currentDayPlaces.value.length - 1; i++) {
+    const seg = getSegmentBetween(i);
+    const from = currentDayPlaces.value[i];
+    const to = currentDayPlaces.value[i + 1];
+    if (!seg || !from || !to) continue;
+    const modeLabel =
+      seg.displayMode === "walk"
+        ? "步行"
+        : seg.displayMode === "car"
+          ? state.value.transportMode === "car" && !seg.overrideMode
+            ? "自駕"
+            : "計程車"
+          : seg.modeLabel;
+    const inferred = inferSegmentPass([pass], {
+      modeLabel,
+      fromName: getStopDisplayName(from, i),
+      toName: getStopDisplayName(to, i + 1),
+      distanceKm: seg.distanceKm,
+    });
+    if (inferred?.id === pass.id) indices.push(i);
+  }
+  return indices;
+}
+
+function eligiblePassesForSegment(index: number): ItineraryPassItem[] {
+  return cityRecommendedPasses.value.filter((pass) =>
+    eligibleSegmentIndicesForPass(pass).includes(index),
+  );
 }
 
 function setSegmentPass(index: number, passId: string | null) {
@@ -3473,10 +3538,11 @@ function togglePassOnCurrentDay(passId: string) {
     return;
   }
 
-  // 套用到當日所有移動段（至少有 2 個景點時）
-  const segCount = Math.max(0, currentDayPlaces.value.length - 1);
-  if (segCount > 0) {
-    for (let i = 0; i < segCount; i++) {
+  // 只套用到精準適用的路段；景點票改記當日標記，站點膠囊再逐站判斷。
+  const pass = cityRecommendedPasses.value.find((candidate) => candidate.id === passId);
+  const eligibleIndices = pass ? eligibleSegmentIndicesForPass(pass) : [];
+  if (eligibleIndices.length > 0) {
+    for (const i of eligibleIndices) {
       currentDay.value.segmentPasses[i] = passId;
     }
   } else {
@@ -5549,6 +5615,15 @@ function handleSelectHandDrawnStop(index: number) {
                       >
                         ✓ {{ getStopTicket(idx)?.entryTime ? `已預約 ${getStopTicket(idx)?.entryTime}` : "已購票" }}
                       </span>
+                      <button
+                        v-if="getStopTicketTag(place, idx)"
+                        type="button"
+                        class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
+                        :class="getStopTicketTag(place, idx)?.startsWith('適用') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
+                        @click.stop="openStopSheet(idx)"
+                      >
+                        {{ getStopTicketTag(place, idx) }}
+                      </button>
                       <h3
                         class="min-w-0 max-w-full truncate text-sm sm:text-base font-bold text-[#1E3240] cursor-pointer"
                         @click="openStopSheet(idx)"
@@ -5864,13 +5939,13 @@ function handleSelectHandDrawnStop(index: number) {
             <p
               class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
             >
-              交通套票 · {{ currentCityLabel }}
+              票券整理 · {{ currentCityLabel }}
             </p>
             <h2 class="text-xs font-semibold text-[#1E3240]">
-              本路線常用交通套票
+              本路線常用票券
             </h2>
             <p class="text-[11px] text-[#7B91A1]">
-              可一鍵套用到本日全部路段，或於左側移動線單獨指定。
+              依站點／路段精準標記：景點票只綁付費站點，交通票只綁適用路段。
             </p>
           </div>
 
@@ -5965,8 +6040,12 @@ function handleSelectHandDrawnStop(index: number) {
                 >
                   {{
                     isPassMarkedOnCurrentDay(pass.id)
-                      ? `取消 D${currentDay?.dayNumber || 1} 套用`
-                      : `套用到 D${currentDay?.dayNumber || 1} 全日`
+                      ? `取消 D${currentDay?.dayNumber || 1} 標記`
+                      : classifyPass(pass) === "attraction-pass" || classifyPass(pass) === "single-ticket"
+                        ? `標記 D${currentDay?.dayNumber || 1} 適用站點`
+                        : classifyPass(pass) === "rental-car"
+                          ? `套用到 D${currentDay?.dayNumber || 1} 自駕路段`
+                          : `套用到 D${currentDay?.dayNumber || 1} 適用路段`
                   }}
                 </button>
               </div>
@@ -6238,7 +6317,8 @@ function handleSelectHandDrawnStop(index: number) {
                 <button v-if="getSegmentBetween(sheetSegmentIdx)?.distanceKm === 0 && getSegmentBetween(sheetSegmentIdx)?.minutes === 0" type="button" class="col-span-2 inline-flex items-center justify-center border border-[#D7E1E8] bg-white px-3 py-2.5 text-sm font-medium text-[#4A6B5D]" @click="const i = sheetSegmentIdx; openStopSheet(i + 1); openRelocatePanel(i + 1)">補 Google Maps 連結</button>
               </div>
               <div v-if="openSegmentPickerIdx === sheetSegmentIdx" class="flex flex-wrap gap-1.5 rounded-xl bg-[#F4F7F9] px-3 py-3">
-                <button v-for="pass in cityRecommendedPasses" :key="`sheet-pick-${pass.id}`" type="button" class="inline-flex items-center rounded-full border border-[#D7E1E8] bg-white px-3 text-sm text-[#1E3240] btn-h-md" @click="setSegmentPass(sheetSegmentIdx, pass.id)">{{ pass.name.split("（")[0] }}<span class="font-mono-num text-[10px] text-[#B84A27] ml-1">{{ pass.priceText }}</span></button>
+                <span v-if="eligiblePassesForSegment(sheetSegmentIdx).length === 0" class="text-sm text-[#7B91A1]">這段沒有適用的票券，單程買票就好。</span>
+                <button v-for="pass in eligiblePassesForSegment(sheetSegmentIdx)" :key="`sheet-pick-${pass.id}`" type="button" class="inline-flex items-center rounded-full border border-[#D7E1E8] bg-white px-3 text-sm text-[#1E3240] btn-h-md" @click="setSegmentPass(sheetSegmentIdx, pass.id)">{{ pass.name.split("（")[0] }}<span class="font-mono-num text-[10px] text-[#B84A27] ml-1">{{ pass.priceText }}</span></button>
               </div>
               <div class="flex flex-wrap gap-2 border-t border-[#E6EEF3] pt-4">
                 <button v-if="getSegmentBetween(sheetSegmentIdx)?.hasOverride" type="button" class="rounded-full border border-[#E8CFC4] px-3.5 py-2 text-sm text-[#B84A27]" @click="updateSegmentOverride(sheetSegmentIdx, { mode: undefined, minutes: undefined, bufferMinutes: undefined, bufferLabel: undefined })">恢復自動</button>

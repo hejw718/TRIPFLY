@@ -5,6 +5,8 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
   busan: [
     {
       id: 'pass-busan-vbp',
+      kind: 'attraction-pass',
+      coveredPlaceIds: ['busan-songdo-cable', 'busan-blueline-mipo', 'busan-shinsegae'],
       name: 'Visit Busan Pass（24H / 48H）',
       provider: 'KKday',
       tag: '景點＋海岸列車回本',
@@ -25,6 +27,7 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
     },
     {
       id: 'pass-busan-airport-transfer',
+      kind: 'airport-transfer',
       name: '金海機場 ⇄ 市區專車接送',
       provider: 'Trip.com',
       tag: '多人同行省時',
@@ -57,6 +60,8 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
     },
     {
       id: 'pass-seoul-discover',
+      kind: 'attraction-pass',
+      coveredPlaceIds: ['seoul-gyeongbokgung', 'seoul-namsan-tower'],
       name: 'Discover Seoul Pass 首爾轉轉卡',
       provider: 'Trip.com',
       tag: '景點＋交通合一',
@@ -123,6 +128,7 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
   okinawa: [
     {
       id: 'pass-okinawa-car',
+      kind: 'rental-car',
       name: '沖繩那霸機場租車比價（含中文導航）',
       provider: 'Trip.com',
       tag: '家族親子首選',
@@ -155,6 +161,7 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
     },
     {
       id: 'pass-shikoku-car',
+      kind: 'rental-car',
       name: '高松機場自駕租車比價（含中文導航）',
       provider: 'Trip.com',
       tag: '4 人以上家族推薦',
