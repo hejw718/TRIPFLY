@@ -46,6 +46,10 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+// 開啟時鎖背景捲動（與 Bottom Sheet 共用 refcount 鎖）：
+// 從抽屜切換到確認窗時鎖不中斷，關閉後精準還原原本 scrollY，不閃、不噴回頁頂。
+let scrollLocked = false;
+
 watch(
   () => props.open,
   async (open) => {
@@ -53,18 +57,34 @@ watch(
     if (open) {
       previouslyFocused = document.activeElement as HTMLElement | null;
       document.addEventListener("keydown", onKeydown);
+      if (!scrollLocked) {
+        lockBodyScroll();
+        scrollLocked = true;
+      }
       await nextTick();
-      cancelButtonRef.value?.focus();
+      cancelButtonRef.value?.focus({ preventScroll: true });
     } else {
       document.removeEventListener("keydown", onKeydown);
-      previouslyFocused?.focus?.();
+      if (scrollLocked) {
+        unlockBodyScroll();
+        scrollLocked = false;
+      }
+      // 原觸發元素可能已隨抽屜卸載，focus 已卸載節點會造成捲動跳動
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
       previouslyFocused = null;
     }
   },
 );
 
 onBeforeUnmount(() => {
-  if (import.meta.client) document.removeEventListener("keydown", onKeydown);
+  if (!import.meta.client) return;
+  document.removeEventListener("keydown", onKeydown);
+  if (scrollLocked) {
+    unlockBodyScroll();
+    scrollLocked = false;
+  }
 });
 </script>
 

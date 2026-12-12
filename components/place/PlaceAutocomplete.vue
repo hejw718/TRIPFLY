@@ -16,6 +16,8 @@ const props = defineProps<{
   nearLat?: number
   nearLng?: number
   nearLabel?: string
+  // fill：用在接近滿版的加景點抽屜裡，搜尋欄固定、結果列表佔滿剩餘高度獨立捲動
+  fill?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -79,7 +81,7 @@ const localMatches = computed(() => {
     withDist.sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999))
   }
 
-  return withDist.slice(0, kw ? 4 : 6)
+  return withDist.slice(0, props.fill ? (kw ? 10 : 12) : kw ? 4 : 6)
 })
 
 // 線上候選同樣依距離由近到遠排序
@@ -238,8 +240,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="rootEl" class="relative">
-    <div class="relative">
+  <div ref="rootEl" :class="fill ? 'flex min-h-0 flex-1 flex-col' : 'relative'">
+    <div class="relative shrink-0">
       <input
         v-model="keyword"
         type="search"
@@ -259,13 +261,18 @@ onBeforeUnmount(() => {
     <!-- 下拉候選清單（Google Maps 風格） -->
     <div
       v-if="
-        isOpen &&
+        (fill || isOpen) &&
         (localMatches.length > 0 ||
           sortedRemoteCandidates.length > 0 ||
           loadingRemote ||
           keyword.trim().length >= 1)
       "
-      class="absolute left-0 right-0 top-full z-30 mt-1 border border-[#D6D0C4] bg-white shadow-lg max-h-72 overflow-y-auto divide-y divide-[#F0ECE4]"
+      :data-scroll-lock-allow="fill ? '' : undefined"
+      :class="
+        fill
+          ? 'mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain border border-[#D6D0C4] bg-white divide-y divide-[#F0ECE4]'
+          : 'absolute left-0 right-0 top-full z-30 mt-1 border border-[#D6D0C4] bg-white shadow-lg max-h-72 overflow-y-auto divide-y divide-[#F0ECE4]'
+      "
     >
       <!-- 若使用者直接貼上 Google Maps 網址或經緯度，直接提供精準加入 -->
       <button

@@ -34,6 +34,11 @@ export function lockBodyScroll() {
   document.addEventListener("touchmove", onTouchMove, { passive: false });
 }
 
+// 鎖定中 window.scrollY 會是 0（body fixed），需要原本位置時用這個
+export function getLockedScrollY(): number | null {
+  return lockCount > 0 ? savedScrollY : null;
+}
+
 export function unlockBodyScroll() {
   if (!import.meta.client || lockCount === 0) return;
   lockCount -= 1;

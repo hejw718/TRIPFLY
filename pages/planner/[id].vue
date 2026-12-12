@@ -185,6 +185,40 @@ function closeEditSheet() { sheetStopIdx.value = null; sheetSegmentIdx.value = n
 const addSheetInsertIdx = ref<number | null>(null);
 function openAddSheet(insertIdx: number) { if (!isReadonly.value) { inlineInsertKind.value = "spot"; addSheetInsertIdx.value = insertIdx; } }
 function closeAddSheet() { addSheetInsertIdx.value = null; }
+// 加完景點後平滑捲到新站：上方「順路建議」卡可能因新站展開把內容擠走，
+// 若只還原舊 scrollY 畫面會跳去建議卡；改以新站為錨點並短暫高亮。
+function scrollToNewStop(insertIdx: number) {
+  if (!import.meta.client) return;
+  const idx = Math.max(0, Math.min(insertIdx, currentDayPlaces.value.length - 1));
+  highlightedStopIndex.value = idx;
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`planner-stop-${idx}`);
+        if (!el) return;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+      });
+    });
+  });
+  setTimeout(() => {
+    if (highlightedStopIndex.value === idx) highlightedStopIndex.value = null;
+  }, 1800);
+}
+function handleAddSheetSelect(place: Place, isCustom: boolean) {
+  const i = addSheetInsertIdx.value ?? currentDayPlaces.value.length;
+  closeAddSheet();
+  insertPlaceAt(i, place, isCustom);
+  scrollToNewStop(i);
+}
+function handleAddSheetMeal() {
+  const i = addSheetInsertIdx.value ?? currentDayPlaces.value.length;
+  const kind = inlineInsertKind.value;
+  if (kind === "spot" || kind === "hotel") return;
+  closeAddSheet();
+  insertMealAt(i, kind);
+  scrollToNewStop(i);
+}
 watch(activeDayIndex, closeEditSheet);
 // 抽屜開啟鎖背景捲動（iOS touchmove 一併擋），關閉還原位置
 watch(() => sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null, (open) => {
@@ -252,6 +286,8 @@ interface PendingConfirm {
   message: string;
   confirmLabel: string;
   action: () => void | Promise<void>;
+  // 只有刪整份行程／刪天這種畫面大改才捲回頂部；移除站點等留在原位置
+  scrollTopAfter?: boolean;
 }
 const pendingConfirm = ref<PendingConfirm | null>(null);
 
@@ -260,20 +296,30 @@ function askConfirm(
   message: string,
   confirmLabel: string,
   action: () => void | Promise<void>,
+  options?: { scrollTopAfter?: boolean },
 ) {
-  pendingConfirm.value = { title, message, confirmLabel, action };
+  pendingConfirm.value = { title, message, confirmLabel, action, ...options };
 }
 
 async function handlePendingConfirm() {
   const pending = pendingConfirm.value;
+  if (!pending) return;
+  // 關窗前先記住原本捲動位置（抽屜／確認窗鎖定中 scrollY 是 0，要拿鎖存的值）
+  const restoreY = getLockedScrollY() ?? window.scrollY;
   pendingConfirm.value = null;
-  if (pending) {
-    await pending.action();
-    // 刪除後捲回頂部，避免停在已消失內容的位置
-    await nextTick();
+  await pending.action();
+  await nextTick();
+  if (pending.scrollTopAfter) {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    return;
   }
+  // 等內容高度變化（站點移除／建議卡收合）落定後，精準還原原本位置，不噴回頁頂
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      window.scrollTo(0, restoreY);
+    });
+  });
 }
 
 function removeLastDay() {
@@ -293,6 +339,7 @@ function removeLastDay() {
       `第 ${state.value.days.length} 天還有 ${lastDay.placeIds.length} 個站點，刪除後這些站點會一起不見。`,
       "刪除",
       doRemove,
+      { scrollTopAfter: true },
     );
     return;
   }
@@ -714,6 +761,7 @@ function deleteSavedTrip(targetId: string) {
     `「${title}」${target ? `（${target.daysCount} 天・${target.stopsCount} 站）` : ""}會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
     "刪除",
     () => doDeleteSavedTrip(targetId),
+    { scrollTopAfter: true },
   );
 }
 
@@ -2779,9 +2827,10 @@ function remapDayIndexMaps(
 
 function removePlaceAt(index: number) {
   if (isReadonly.value || !currentDay.value) return;
-  const removedName = currentDayPlaces.value[index]?.name || "景點";
+  const place = currentDayPlaces.value[index];
+  const removedName = place ? getStopDisplayName(place, index) : "這一站";
   askConfirm(
-    "移除這一站？",
+    `移除「${removedName}」？`,
     `「${removedName}」會從這天的行程移除，後面的時間會自動往前接。`,
     "移除",
     () => doRemovePlaceAt(index),
@@ -2790,7 +2839,8 @@ function removePlaceAt(index: number) {
 
 function doRemovePlaceAt(index: number) {
   if (isReadonly.value || !currentDay.value) return;
-  const removedName = currentDayPlaces.value[index]?.name || "景點";
+  const place = currentDayPlaces.value[index];
+  const removedName = place ? getStopDisplayName(place, index) : "這一站";
   const oldLen = currentDay.value.placeIds.length;
   pushUndoSnapshot();
   currentDay.value.placeIds.splice(index, 1);
@@ -6637,19 +6687,21 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
         </div>
         <div v-if="addSheetInsertIdx !== null" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeAddSheet">
-          <div role="dialog" aria-modal="true" aria-label="加景點" class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
-            <div class="flex items-center justify-between px-5 py-4">
+          <!-- 接近滿版高度：搜尋欄固定在上、結果列表佔滿剩餘高度獨立捲動，鍵盤彈出也看得到多筆 -->
+          <div role="dialog" aria-modal="true" aria-label="加景點" class="flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:h-[min(88dvh,46rem)] sm:max-w-lg sm:rounded-3xl">
+            <div class="flex shrink-0 items-center justify-between px-5 py-4">
               <h3 class="text-base font-bold text-[#1E3240]">加景點{{ addSheetInsertIdx >= currentDayPlaces.length ? '到這天最後' : `到第 ${addSheetInsertIdx} 站之後` }}</h3>
               <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] text-[#5D7485]" @click="closeAddSheet">×</button>
             </div>
-            <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-6">
-              <div class="flex flex-wrap gap-2">
+            <div class="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-6">
+              <div class="flex shrink-0 flex-wrap gap-2">
                 <button v-for="opt in [{key:'spot',label:'景點'},{key:'breakfast',label:'早餐'},{key:'lunch',label:'午餐'},{key:'dinner',label:'晚餐'},{key:'hotel',label:'住宿'}] as const" :key="opt.key" type="button"
                   class="rounded-full border px-3.5 py-2 text-sm transition-colors"
                   :class="inlineInsertKind === opt.key ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
                   @click="inlineInsertKind = opt.key">{{ opt.label }}</button>
               </div>
               <PlaceAutocomplete
+                fill
                 :city-id="state.cityId"
                 :city-label="currentCityLabel"
                 :near-lat="currentDayPlaces[Math.max(0, Math.min(addSheetInsertIdx, currentDayPlaces.length) - 1)]?.lat"
@@ -6657,9 +6709,9 @@ function handleSelectHandDrawnStop(index: number) {
                 :near-label="currentDayPlaces[Math.max(0, Math.min(addSheetInsertIdx, currentDayPlaces.length) - 1)]?.name"
                 :exclude-ids="currentDay?.placeIds || []"
                 :placeholder="`搜尋${currentCityLabel}景點、餐廳或地標…`"
-                @select="(place, isCustom) => { const i = addSheetInsertIdx ?? currentDayPlaces.length; closeAddSheet(); insertPlaceAt(i, place, isCustom); }"
+                @select="handleAddSheetSelect"
               />
-              <button v-if="inlineInsertKind !== 'spot' && inlineInsertKind !== 'hotel'" type="button" class="text-xs text-[#7B91A1] underline underline-offset-4" @click="const i = addSheetInsertIdx ?? currentDayPlaces.length; const k = inlineInsertKind; closeAddSheet(); insertMealAt(i, k)">還沒決定餐廳？先放空位</button>
+              <button v-if="inlineInsertKind !== 'spot' && inlineInsertKind !== 'hotel'" type="button" class="shrink-0 self-start text-xs text-[#7B91A1] underline underline-offset-4" @click="handleAddSheetMeal">還沒決定餐廳？先放空位</button>
             </div>
           </div>
         </div>
