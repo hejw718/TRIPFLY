@@ -11,7 +11,7 @@ const route = useRoute()
 const showCreateTrip = ref(false)
 const isHomePage = computed(() => route.path === '/')
 const hideHeaderCreateTrip = computed(
-  () => isHomePage.value || route.path === '/my-trips'
+  () => isHomePage.value || route.path === '/my-trips' || route.path.startsWith('/planner')
 )
 
 // 份數與規劃器切換下拉同一算法：本機行程 ∪ 登入帳號行程（以 id 去重），
@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
     <!-- 北歐霧藍清爽導覽列 -->
     <header class="sticky top-0 z-30 w-full min-w-0 max-w-full border-b border-[#E6EEF3]/70 bg-white/85 backdrop-blur-md">
       <div class="mx-auto flex h-16 w-full min-w-0 max-w-5xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
-        <NuxtLink to="/" class="flex shrink-0 flex-col items-start justify-center gap-1 group whitespace-nowrap leading-none" aria-label="走順路 SmoothWay 首頁">
+        <NuxtLink :to="isPlannerRoute ? '/my-trips' : '/'" class="flex shrink-0 flex-col items-start justify-center gap-1 group whitespace-nowrap leading-none" aria-label="走順路 SmoothWay 首頁">
           <span class="text-[20px] sm:text-[21px] font-medium leading-none tracking-[0.08em] text-[#1E3240] whitespace-nowrap">
             走順路
           </span>
@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
           </span>
         </NuxtLink>
 
-        <nav class="hidden md:flex items-center gap-7" aria-label="主導覽選單">
+        <nav v-if="!isPlannerRoute" class="hidden md:flex items-center gap-7" aria-label="主導覽選單">
           <NuxtLink
             v-for="item in navItems"
             :key="item.label"
@@ -116,6 +116,18 @@ onBeforeUnmount(() => {
             </span>
           </NuxtLink>
         </nav>
+
+        <!-- 編輯中收起主導覽防誤觸：只留回我的行程＋自動儲存提示 -->
+        <div v-if="isPlannerRoute" class="flex min-w-0 items-center gap-2 sm:gap-3">
+          <NuxtLink
+            to="/my-trips"
+            class="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-3.5 text-[13px] font-medium text-[#3C5464] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
+          >
+            <span aria-hidden="true">‹</span>
+            <span>我的行程</span>
+          </NuxtLink>
+          <span class="whitespace-nowrap text-[11px] text-[#7B91A1] sm:text-[11.5px]">編輯會自動儲存</span>
+        </div>
 
         <!-- 新增行程／登入等寬等高（首頁／我的行程藏新增行程、登入後換頭像則維持自然寬） -->
         <div
@@ -197,6 +209,7 @@ onBeforeUnmount(() => {
 
       <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 行程攻略 / 我的行程） -->
       <nav
+        v-if="!isPlannerRoute"
         class="md:hidden border-t border-[#EEF3F6] bg-white/80 grid grid-cols-3 text-center"
         aria-label="行動版主導覽"
       >
