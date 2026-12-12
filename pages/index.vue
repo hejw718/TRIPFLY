@@ -115,7 +115,7 @@ const familyRows: Array<{
   key: keyof FamilyComposition
   label: string
 }> = [
-  { key: 'adults', label: '爸爸媽媽' },
+  { key: 'adults', label: '大人' },
   { key: 'seniors', label: '阿公阿嬤' },
   { key: 'teens', label: '青少年' },
   { key: 'kids', label: '小朋友' },
@@ -294,7 +294,7 @@ const preferenceTags = computed<string[]>(() => {
     if (t) tags.push(t.label)
   }
   const m = familyMembers
-  const parts = [`爸爸媽媽 ${m.adults}`]
+  const parts = [`大人 ${m.adults}`]
   if (m.seniors) parts.push(`阿公阿嬤 ${m.seniors}`)
   if (m.teens) parts.push(`青少年 ${m.teens}`)
   if (m.kids) parts.push(`小朋友 ${m.kids}`)

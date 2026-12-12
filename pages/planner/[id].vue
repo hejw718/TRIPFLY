@@ -150,7 +150,7 @@ function toggleTravelStyle(id: string) {
 }
 // STEP2 同行成員（家庭角色）：建立時帶入，這裡可改；影響步調與長輩階梯警告
 const MEMBER_ROWS = [
-  { key: "adults", label: "爸爸媽媽" },
+  { key: "adults", label: "大人" },
   { key: "seniors", label: "阿公阿嬤" },
   { key: "teens", label: "青少年" },
   { key: "kids", label: "小朋友" },
@@ -4264,7 +4264,6 @@ function handleSelectHandDrawnStop(index: number) {
           :custom-destination="state.customDestination"
           :start-date="state.startDate"
           :days-count="state.days.length"
-          :show-sample-badge="false"
         />
       </div>
 

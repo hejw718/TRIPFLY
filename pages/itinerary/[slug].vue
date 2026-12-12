@@ -980,7 +980,7 @@ const otherItineraries = computed(() =>
       <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
         <div class="flex items-center gap-2">
           <span class="badge badge-pill badge-sm">
-            參考航班
+            航班
           </span>
           <span>登機證與時差（點擊展開）</span>
         </div>
@@ -991,7 +991,6 @@ const otherItineraries = computed(() =>
         <BoardingPassCards
           :city-id="itinerary.cityId"
           :days-count="itinerary.daysCount"
-          :show-sample-badge="true"
         />
       </div>
     </details>

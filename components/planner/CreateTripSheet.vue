@@ -74,7 +74,7 @@ const familyRows: Array<{
   key: keyof FamilyComposition
   label: string
 }> = [
-  { key: 'adults', label: '爸爸媽媽' },
+  { key: 'adults', label: '大人' },
   { key: 'seniors', label: '阿公阿嬤' },
   { key: 'teens', label: '青少年' },
   { key: 'kids', label: '小朋友' },

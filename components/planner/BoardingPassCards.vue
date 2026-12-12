@@ -10,7 +10,6 @@ const props = defineProps<{
   flight?: FlightSchedule
   startDate?: string
   daysCount?: number
-  showSampleBadge?: boolean
   /** 自訂目的地自由文字（例如「紐西蘭」）：有填且解析得到時，登機證改用該地機場，絕不顯示釜山 PUS 示範航班 */
   customDestination?: string
 }>()
@@ -79,12 +78,6 @@ const legs = computed(() => [
           </span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span
-            v-if="showSampleBadge && resolved.isSample"
-            class="rounded-full bg-white border border-[#D7E1E8] px-2 py-0.5 text-[10px] text-[#7B91A1]"
-          >
-            參考時刻
-          </span>
           <span class="font-mono-num text-xs tracking-wider text-[#1E3240]">
             {{ leg.flightNo }}
           </span>

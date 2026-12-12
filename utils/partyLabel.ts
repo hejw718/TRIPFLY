@@ -1,11 +1,14 @@
 import type { PartyMembers, PublicItinerary } from '~/types/travel'
 
-// 同行成員白話標籤：爸爸媽媽2人・帶阿公阿嬤2人・帶小朋友1人
+// 同行成員白話標籤：只有大人寫「2位大人」；有長輩才寫帶爸爸媽媽（三代同堂寫帶阿公阿嬤）、有小孩寫帶小朋友
 export function formatPartyLabel(members?: PartyMembers | null): string | null {
   if (!members) return null
+  const hasKids = members.kids > 0 || members.toddlers > 0
   const parts: string[] = []
-  if (members.adults > 0) parts.push(`爸爸媽媽${members.adults}人`)
-  if (members.seniors > 0) parts.push(`帶阿公阿嬤${members.seniors}人`)
+  if (members.adults > 0) parts.push(`${members.adults}位大人`)
+  if (members.seniors > 0) {
+    parts.push(hasKids ? `帶阿公阿嬤${members.seniors}人` : `帶爸爸媽媽${members.seniors > 2 ? `${members.seniors}人` : ''}`)
+  }
   if (members.teens > 0) parts.push(`帶青少年${members.teens}人`)
   if (members.kids > 0) parts.push(`帶小朋友${members.kids}人`)
   if (members.toddlers > 0) parts.push(`帶小小孩${members.toddlers}人`)
@@ -18,10 +21,10 @@ export function partyLabelForItinerary(itinerary: PublicItinerary): string | nul
   if (explicit) return explicit
   if (itinerary.isCommunity && itinerary.slug.startsWith('community-')) return null
   const text = `${itinerary.title} ${itinerary.travelStyle} ${itinerary.highlights.join(' ')}`
-  if (/親子三代|三代/.test(text)) return '爸爸媽媽2人・帶阿公阿嬤・小朋友'
-  if (/孝親|帶長輩|長輩/.test(text)) return '爸爸媽媽2人・帶阿公阿嬤'
-  if (/親子|帶小孩|小朋友/.test(text)) return '爸爸媽媽2人・帶小朋友'
-  return '爸爸媽媽2人'
+  if (/親子三代|三代/.test(text)) return '帶阿公阿嬤・帶小朋友'
+  if (/孝親|帶長輩|長輩/.test(text)) return '帶爸爸媽媽'
+  if (/親子|帶小孩|小朋友/.test(text)) return '帶小朋友'
+  return '2位大人'
 }
 
 export function sanitizePartyMembers(value: unknown): PartyMembers | undefined {
