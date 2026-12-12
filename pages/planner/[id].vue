@@ -16,6 +16,7 @@ import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import Step4PassCard from "~/components/planner/Step4PassCard.vue";
+import OwnedPassSourceForm from "~/components/planner/OwnedPassSourceForm.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
@@ -4211,7 +4212,11 @@ function isPassOwned(passId: string): boolean {
 
 // 已購票券的開啟連結：使用者存的憑證網址優先，沒有就用票券商品頁
 function ownedPassTicketUrl(pass: ItineraryPassItem): string {
-  return normalizeTicketUrl(state.value.ownedPassLinks?.[pass.id]) || getPlannerPassUrl(pass) || "";
+  const own = normalizeTicketUrl(state.value.ownedPassLinks?.[pass.id]);
+  if (own) return own;
+  const source = getOwnedPassSource(pass.id);
+  const links = ticketCompareLinks(pass.name);
+  return links.find((link) => link.provider === source)?.url || links[0]?.url || "";
 }
 
 // DAY XX 使用票券卡右上角「全部票券夾」折疊，預設收合
@@ -4247,6 +4252,22 @@ function updateOwnedPassLink(passId: string, url: string) {
     state.value.ownedPassLinks = {};
   }
   state.value.ownedPassLinks[passId] = url;
+}
+
+function getOwnedPassSource(passId: string): string {
+  return state.value.ownedPassSources?.[passId] || "";
+}
+
+function updateOwnedPassSource(passId: string, source: string) {
+  if (isReadonly.value) return;
+  if (!state.value.ownedPassSources) {
+    state.value.ownedPassSources = {};
+  }
+  if (source) {
+    state.value.ownedPassSources[passId] = source;
+  } else {
+    delete state.value.ownedPassSources[passId];
+  }
 }
 
 // 彙整整趟已購門票與已持有交通套票（顯示於頂部隨身票券夾）
@@ -4396,9 +4417,9 @@ function getSegmentAccounting(index: number) {
   const distanceText = seg.liveProvider ? `路程 ${seg.distanceKm.toFixed(1)} 公里（即時路況）` : `路程約 ${seg.distanceKm.toFixed(1)} 公里`;
   let suffix = "";
   if (overlapMinutes > 0) {
-    suffix = `，照這樣排會晚到 ${formatDurationZh(overlapMinutes)}`;
+    suffix = ` · 會晚到 ${formatDurationZh(overlapMinutes)}`;
   } else if (gapMinutes > 0) {
-    suffix = `，中間空出 ${formatDurationZh(gapMinutes)}`;
+    suffix = ` · 空出 ${formatDurationZh(gapMinutes)}`;
   }
   return { gapMinutes, overlapMinutes, suffix, distanceText };
 }
@@ -5661,7 +5682,7 @@ function handleSelectHandDrawnStop(index: number) {
                   v-if="isPassOwned(pass.id)"
                   class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white"
                 >
-                  已購票
+                  已購票<template v-if="getOwnedPassSource(pass.id)"> · {{ getOwnedPassSource(pass.id) }}</template>
                 </span>
                 <a
                   v-if="isPassOwned(pass.id) && ownedPassTicketUrl(pass)"
@@ -6074,8 +6095,8 @@ function handleSelectHandDrawnStop(index: number) {
                   <span v-else class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
                     <span class="whitespace-nowrap">{{ getSegmentBetween(idx)?.modeShort }}</span>
                   </span>
-                  <span class="order-3 w-full min-w-0 break-words leading-snug font-mono-num text-[12.5px] text-[#5D7485] sm:order-none sm:w-auto sm:flex-1">
-                    · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ formatDurationShortZh(getSegmentBetween(idx)?.minutes || 0) }}・{{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText">・{{ getSegmentBetween(idx)?.fareText }}</template>
+                  <span class="order-3 w-full min-w-0 break-words leading-snug font-mono-num text-xs text-[#7B91A1] sm:order-none sm:w-auto sm:flex-1">
+                    {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ formatDurationShortZh(getSegmentBetween(idx)?.minutes || 0) }} · {{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText"> · {{ getSegmentBetween(idx)?.fareText }}</template>
                   </span>
                   <span
                     v-if="getSegmentTicketLabel(idx)"
@@ -6811,6 +6832,13 @@ function handleSelectHandDrawnStop(index: number) {
                     @click="togglePassOwned(row.pass.id)"
                   >{{ isPassOwned(row.pass.id) ? '✓ 我已購買（點此取消）' : '我已購買此券' }}</button>
                 </div>
+                <OwnedPassSourceForm
+                  v-if="isPassOwned(row.pass.id) && !isReadonly"
+                  :source="getOwnedPassSource(row.pass.id)"
+                  :link="getOwnedPassLink(row.pass.id)"
+                  @update-source="updateOwnedPassSource(row.pass.id, $event)"
+                  @update-link="updateOwnedPassLink(row.pass.id, $event)"
+                />
                 <AffiliateCompareButtons
                   v-if="ticketCompareLinks(row.pass.name).length > 0"
                   label="三家比價看看"
@@ -6887,7 +6915,11 @@ function handleSelectHandDrawnStop(index: number) {
             :readonly="isReadonly"
             :expanded="expandedPassDetailIds.has(row.pass.id)"
             :compare-links="ticketCompareLinks(row.pass.name)"
+            :owned-source="getOwnedPassSource(row.pass.id)"
+            :owned-link="getOwnedPassLink(row.pass.id)"
             @toggle-owned="togglePassOwned(row.pass.id)"
+            @update-source="updateOwnedPassSource(row.pass.id, $event)"
+            @update-link="updateOwnedPassLink(row.pass.id, $event)"
             @toggle-detail="togglePassDetail(row.pass.id)"
             @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
           />
@@ -6910,7 +6942,11 @@ function handleSelectHandDrawnStop(index: number) {
               :readonly="isReadonly"
               :expanded="expandedPassDetailIds.has(row.pass.id)"
               :compare-links="ticketCompareLinks(row.pass.name)"
+            :owned-source="getOwnedPassSource(row.pass.id)"
+            :owned-link="getOwnedPassLink(row.pass.id)"
               @toggle-owned="togglePassOwned(row.pass.id)"
+            @update-source="updateOwnedPassSource(row.pass.id, $event)"
+            @update-link="updateOwnedPassLink(row.pass.id, $event)"
               @toggle-detail="togglePassDetail(row.pass.id)"
               @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
             />
@@ -6936,7 +6972,11 @@ function handleSelectHandDrawnStop(index: number) {
             :readonly="isReadonly"
             :expanded="expandedPassDetailIds.has(row.pass.id)"
             :compare-links="ticketCompareLinks(row.pass.name)"
+            :owned-source="getOwnedPassSource(row.pass.id)"
+            :owned-link="getOwnedPassLink(row.pass.id)"
             @toggle-owned="togglePassOwned(row.pass.id)"
+            @update-source="updateOwnedPassSource(row.pass.id, $event)"
+            @update-link="updateOwnedPassLink(row.pass.id, $event)"
             @toggle-detail="togglePassDetail(row.pass.id)"
             @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
           />
@@ -6984,7 +7024,11 @@ function handleSelectHandDrawnStop(index: number) {
               :readonly="isReadonly"
               :expanded="expandedPassDetailIds.has(row.pass.id)"
               :compare-links="ticketCompareLinks(row.pass.name)"
+            :owned-source="getOwnedPassSource(row.pass.id)"
+            :owned-link="getOwnedPassLink(row.pass.id)"
               @toggle-owned="togglePassOwned(row.pass.id)"
+            @update-source="updateOwnedPassSource(row.pass.id, $event)"
+            @update-link="updateOwnedPassLink(row.pass.id, $event)"
               @toggle-detail="togglePassDetail(row.pass.id)"
               @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
             />
@@ -7031,7 +7075,11 @@ function handleSelectHandDrawnStop(index: number) {
             :readonly="isReadonly"
             :expanded="expandedPassDetailIds.has(row.pass.id)"
             :compare-links="ticketCompareLinks(row.pass.name)"
+            :owned-source="getOwnedPassSource(row.pass.id)"
+            :owned-link="getOwnedPassLink(row.pass.id)"
             @toggle-owned="togglePassOwned(row.pass.id)"
+            @update-source="updateOwnedPassSource(row.pass.id, $event)"
+            @update-link="updateOwnedPassLink(row.pass.id, $event)"
             @toggle-detail="togglePassDetail(row.pass.id)"
             @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
           />

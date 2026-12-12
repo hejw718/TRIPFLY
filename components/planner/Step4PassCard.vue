@@ -2,6 +2,7 @@
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import type { TicketTrialRow } from "~/utils/ticketTrial";
 import { passBuyWhere } from "~/utils/passBuyWhere";
+import OwnedPassSourceForm from "~/components/planner/OwnedPassSourceForm.vue";
 
 // Step 4 票券卡：建議天數與版本標籤在上方，涵蓋明細預設收合，
 // 保留三家比價與「我已購買此券」勾選（與隨身票券夾連動）。
@@ -11,6 +12,8 @@ const props = defineProps<{
   readonly?: boolean;
   expanded: boolean;
   compareLinks: Array<{ provider: string; url: string }>;
+  ownedSource?: string;
+  ownedLink?: string;
   /** 緊湊清單樣式（必備行前工具區） */
   compact?: boolean;
 }>();
@@ -19,6 +22,8 @@ defineEmits<{
   "toggle-owned": [];
   "toggle-detail": [];
   "compare-click": [provider: string];
+  "update-source": [value: string];
+  "update-link": [value: string];
 }>();
 
 const statusBadge = computed(() => {
@@ -94,6 +99,13 @@ const statusBadge = computed(() => {
       >
         {{ owned ? "✓ 我已購買（點此取消）" : "我已購買此券" }}
       </button>
+      <OwnedPassSourceForm
+        v-if="owned && !readonly"
+        :source="ownedSource"
+        :link="ownedLink"
+        @update-source="$emit('update-source', $event)"
+        @update-link="$emit('update-link', $event)"
+      />
     </div>
     <div class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
       <span class="font-mono-num text-sm font-semibold text-[#1E3240]">{{ row.pass.priceText }}</span>

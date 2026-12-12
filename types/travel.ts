@@ -338,6 +338,7 @@ export interface PlannerState {
   carRental?: CarRentalInfo // 租車資訊（選填）
   ownedPassIds?: string[] // 已購買持有的交通套票 ID
   ownedPassLinks?: Record<string, string> // 已持有交通套票的購買／憑證網址
+  ownedPassSources?: Record<string, string> // 已購買票券的購買來源（Klook／KKday／Trip.com／官網／車站／自填）
   dismissedRouteDays?: string[] // 已確認「就照這樣排」的順路建議（天數＋站序簽名），順序改了才重新提醒
   customPlaces?: Place[] // 使用者自行貼上、不在內建資料庫中的自訂景點
   updatedAt?: string // 最後編輯時間（ISO），我的行程列表排序用；舊資料可能沒有
