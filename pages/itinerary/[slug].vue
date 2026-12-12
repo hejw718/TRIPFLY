@@ -108,7 +108,7 @@ function jumpToSection(sectionId: string, dayNum?: number) {
 function updateActiveTabOnScroll() {
   if (!import.meta.client || isProgrammaticScroll.value || !itinerary.value) return;
 
-  const sectionIds: string[] = [];
+  const sectionIds: string[] = ["route-overview"];
   itinerary.value.days.forEach((d) => {
     sectionIds.push(`day-${d.dayNumber}`);
   });
@@ -1218,6 +1218,19 @@ const otherItineraries = computed(() =>
     >
       <div class="flex items-center gap-5 overflow-x-auto py-3 text-xs">
         <button
+          type="button"
+          data-quick-tab="route-overview"
+          class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
+          :class="
+            activeQuickTab === 'route-overview'
+              ? 'border-[#4A6B5D] text-[#1E3240] font-semibold'
+              : 'border-transparent text-[#5D7485] hover:text-[#1E3240]'
+          "
+          @click="jumpToSection('route-overview')"
+        >
+          路線總覽
+        </button>
+        <button
           v-for="day in itinerary.days"
           :key="`quick-day-${day.dayNumber}`"
           :data-quick-tab="`day-${day.dayNumber}`"
@@ -1265,6 +1278,49 @@ const otherItineraries = computed(() =>
     <!-- 主內容雙欄 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
       <div class="lg:col-span-8 space-y-10">
+        <section id="route-overview" class="scroll-mt-32 space-y-2.5">
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              class="font-mono-num px-2.5 border transition-colors btn-h-sm"
+              :class="
+                selectedMapDay === 'all'
+                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
+                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+              "
+              @click="selectedMapDay = 'all'"
+            >
+              ALL
+            </button>
+            <button
+              v-for="day in itinerary.days"
+              :key="`map-tab-${day.dayNumber}`"
+              type="button"
+              class="font-mono-num px-2.5 border transition-colors btn-h-sm"
+              :class="
+                selectedMapDay === day.dayNumber
+                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
+                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+              "
+              @click="selectedMapDay = day.dayNumber"
+            >
+              D{{ day.dayNumber }}
+            </button>
+          </div>
+
+          <MapRouteMapPreview
+            :places="mapPlaces"
+            :stay-minutes-by-index="mapStayMinutes"
+            hide-list
+            :title="
+              selectedMapDay === 'all'
+                ? '行程路線總覽'
+                : `DAY ${String(selectedMapDay).padStart(2, '0')} 路線`
+            "
+            @select-place="handleSelectMapPlace"
+          />
+        </section>
+
         <!-- 逐日行程（行程優先，讀完動線再看下方套票） -->
         <template
           v-for="(day, dayIndex) in itinerary.days"
@@ -1719,7 +1775,7 @@ const otherItineraries = computed(() =>
         <section class="mt-16 -mx-5 space-y-4 border-t border-[#D7E1E8] bg-[#E9EEF1] px-5 py-8 sm:-mx-8 sm:px-8">
           <div>
             <h2 class="font-editorial text-lg font-bold text-[#1E3240]">更多行程攻略</h2>
-            <p class="mt-1 text-xs text-[#7B91A1]">這篇看完了，下面是其他旅人的行程，可以直接複製修改。</p>
+            <p class="mt-1 text-xs text-[#7B91A1]">這篇看完了，下面是其他熱門行程，可以直接複製修改。</p>
           </div>
           <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8">
             <NuxtLink
@@ -1742,48 +1798,6 @@ const otherItineraries = computed(() =>
 
       <!-- 桌面版右側固定邊欄 -->
       <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-        <div class="space-y-2.5">
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              class="font-mono-num px-2.5 border transition-colors btn-h-sm"
-              :class="
-                selectedMapDay === 'all'
-                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
-              "
-              @click="selectedMapDay = 'all'"
-            >
-              ALL
-            </button>
-            <button
-              v-for="day in itinerary.days"
-              :key="`map-tab-${day.dayNumber}`"
-              type="button"
-              class="font-mono-num px-2.5 border transition-colors btn-h-sm"
-              :class="
-                selectedMapDay === day.dayNumber
-                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
-              "
-              @click="selectedMapDay = day.dayNumber"
-            >
-              D{{ day.dayNumber }}
-            </button>
-          </div>
-
-          <MapRouteMapPreview
-            :places="mapPlaces"
-            :stay-minutes-by-index="mapStayMinutes"
-            :title="
-              selectedMapDay === 'all'
-                ? '全行程座標動線'
-                : `DAY ${String(selectedMapDay).padStart(2, '0')} 座標動線`
-            "
-            @select-place="handleSelectMapPlace"
-          />
-        </div>
-
         <!-- 廣告版位 4：桌面版固定側邊欄 300x250 -->
         <AdsAdSlot
           variant="sticky-sidebar"

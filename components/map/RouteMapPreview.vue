@@ -15,6 +15,8 @@ const props = defineProps<{
   // 沒傳時退回地點預設停留分鐘。沒有它，地圖清單會拿地點預設值，
   // 跟時間軸（自訂覆寫後）的分鐘數對不上。
   stayMinutesByIndex?: (number | undefined)[]
+  /** 精簡模式：隱藏站點清單（下方已有完整行程時不重複） */
+  hideList?: boolean
 }>()
 
 // 地圖上顯示的停留分鐘：優先用當日實際排定的，否則用地點預設值
@@ -381,7 +383,7 @@ onBeforeUnmount(() => {
         {{ title || '街道動線地圖' }}
       </h3>
       <span class="font-mono-num text-[11px] text-[#78716C]">
-        {{ places.length }} STOPS · {{ isRealRoadGeometry ? '真實道路線' : 'LEAFLET' }}
+        {{ places.length }} 個景點
       </span>
     </div>
 
@@ -416,7 +418,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 站點快速定位清單 -->
-    <ol v-if="mapPlaces.length > 0" class="divide-y divide-[#F0ECE4] max-h-40 overflow-y-auto">
+    <ol v-if="mapPlaces.length > 0 && !hideList" class="divide-y divide-[#F0ECE4] max-h-40 overflow-y-auto">
       <li
         v-for="{ place, index: idx } in mapPlaces"
         :key="`${place.id}-legend-${idx}`"
