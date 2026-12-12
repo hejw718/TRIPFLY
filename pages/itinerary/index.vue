@@ -17,7 +17,7 @@ const siteUrl = String(
 ).replace(/\/+$/, '')
 
 useSeoMeta({
-  title: '行程攻略｜日韓自由行順路路線與旅人分享',
+  title: '行程攻略｜日韓自由行順路路線',
   description:
     '全部公開行程攻略：編輯與旅人公開分享的釜山、首爾、京阪神、東京、沖繩、四國順路路線，依公開日期最新排序，可依地區與天數篩選，一鍵複製到自己的行程修改。',
   ogTitle: '行程攻略 — 走順路 SmoothWay',
@@ -85,7 +85,7 @@ useHead(() => ({
     <div class="mb-8 space-y-5">
       <div class="space-y-1">
         <p class="text-xs text-[#4A6B5D] font-medium">
-          編輯與旅人分享・可直接複製
+          可直接複製的行程攻略
         </p>
         <h1 class="text-2xl sm:text-[28px] text-[#1E3240]">
           行程攻略
@@ -120,7 +120,7 @@ useHead(() => ({
     </div>
     <div v-else class="py-16 text-center">
       <p class="text-sm text-[#5D7485]">
-        目前沒有符合這個篩選組合的行程，換個來源、地區或天數看看。
+        目前沒有符合這個篩選組合的行程，換個地區或天數看看。
       </p>
       <button
         v-if="hasActiveItineraryFilters(filters)"

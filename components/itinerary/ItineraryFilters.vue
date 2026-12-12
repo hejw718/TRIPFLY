@@ -2,8 +2,7 @@
 import {
   itineraryFilterOptions,
   type ItineraryDaysFilter,
-  type ItineraryFilters,
-  type ItinerarySourceFilter
+  type ItineraryFilters
 } from '~/utils/itineraryFilters'
 import type { PublicItinerary } from '~/types/travel'
 
@@ -28,18 +27,11 @@ function visible<T extends { id: string | number; count: number }>(opts: T[], se
   return opts.filter((opt) => opt.count > 0 || opt.id === selectedId)
 }
 const visibleOptions = computed(() => ({
-  source: visible(options.value.source, props.filters.source),
   region: visible(options.value.region, props.filters.region),
   days: visible(options.value.days, props.filters.days)
 }))
 
-// 來源＝安靜的底線頁籤；地區＋天數＝一排可橫捲的小 chip（36px .btn-h-sm）。
-// 不顯示數量（畫面太吵），數量只用來隱藏 0 的選項；選中用柔和品牌綠，不用深色大藥丸。
-const tabClass =
-  'inline-flex h-9 shrink-0 items-center border-b-2 px-0.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D] focus-visible:ring-offset-1'
-const tabSelectedClass = 'border-[#4A6B5D] font-semibold text-[#1E3240]'
-const tabUnselectedClass =
-  'border-transparent text-[#7B91A1] hover:border-[#C5D8CC] hover:text-[#3C5464]'
+// 地區＋天數＝一排可橫捲的小 chip（36px .btn-h-sm）。
 const chipClass =
   'btn-h-sm shrink-0 border px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D] focus-visible:ring-offset-1'
 const selectedClass = 'border-[#4A6B5D]/60 bg-[#E3ECE6] font-medium text-[#385347]'
@@ -49,24 +41,6 @@ const unselectedClass =
 
 <template>
   <div class="min-w-0 space-y-3">
-    <!-- 來源：底線頁籤 -->
-    <div
-      class="flex min-w-0 items-center gap-5 border-b border-[#E6EEF3]"
-      role="radiogroup"
-      aria-label="來源篩選"
-    >
-      <button
-        v-for="opt in visibleOptions.source"
-        :key="`src-${opt.id}`"
-        type="button"
-        :class="[tabClass, filters.source === opt.id ? tabSelectedClass : tabUnselectedClass]"
-        :aria-pressed="filters.source === opt.id"
-        @click="select({ source: opt.id as ItinerarySourceFilter })"
-      >
-        {{ opt.label }}
-      </button>
-    </div>
-
     <!-- 地區＋天數：一排橫捲小 chip，中間細線分隔 -->
     <div class="-mx-5 flex min-w-0 items-center gap-1.5 overflow-x-auto px-5 pb-0.5 no-scrollbar sm:mx-0 sm:px-0">
       <div class="flex shrink-0 items-center gap-1.5" role="radiogroup" aria-label="地區篩選">

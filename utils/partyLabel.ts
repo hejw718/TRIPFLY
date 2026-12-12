@@ -15,7 +15,7 @@ export function formatPartyLabel(members?: PartyMembers | null): string | null {
   return parts.length ? parts.join('・') : null
 }
 
-// 編輯行程沒存成員資料：依標題／風格推測適合誰去；旅人分享沒資料就不亂猜
+// 沒存成員資料的行程依標題／風格推測適合誰去；公開投稿沒資料就不亂猜
 export function partyLabelForItinerary(itinerary: PublicItinerary): string | null {
   const explicit = formatPartyLabel(itinerary.members)
   if (explicit) return explicit

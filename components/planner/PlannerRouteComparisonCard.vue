@@ -60,7 +60,7 @@ const emit = defineEmits<{
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          class="hidden border px-3 transition-colors btn-h-sm lg:inline-flex"
+          class="max-lg:!hidden border px-3 transition-colors btn-h-sm lg:inline-flex"
           :class="
             previewOnMap
               ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D]'
@@ -72,7 +72,7 @@ const emit = defineEmits<{
         </button>
         <button
           type="button"
-          class="border border-[#C9D6DF] bg-white px-3 text-[#5D7485] transition-colors btn-h-sm lg:hidden"
+          class="border border-[#C9D6DF] bg-white px-3 text-[#5D7485] transition-colors btn-h-sm lg:!hidden"
           @click="emit('show-map')"
         >
           看地圖預覽

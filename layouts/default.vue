@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
             <span class="font-mono-num text-[11px] tracking-[0.2em] text-[#7B91A1]">SMOOTHWAY</span>
           </div>
           <p class="text-xs text-[#5D7485] leading-relaxed max-w-sm">
-            走順路由熱愛自由行的小團隊維護，幫你順路排程、不走回頭路。精選攻略和旅人分享都在這裡，免登入就能排行程，還能邀旅伴共編、匯出 Excel。
+            走順路由熱愛自由行的小團隊維護，幫你順路排程、不走回頭路。行程攻略都在這裡，免登入就能排行程，還能邀旅伴共編、匯出 Excel。
           </p>
           <div class="pt-1 space-y-1 text-xs text-[#5D7485]">
             <p class="font-medium text-[#1E3240]">聯絡與問題回報</p>

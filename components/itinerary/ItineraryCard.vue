@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getPlaceById } from '~/data/places'
-import { getItineraryCover } from '~/utils/itineraryCover'
+import { coverPlaceholder, getItineraryCover } from '~/utils/itineraryCover'
 import { formatPublishDate } from '~/utils/publishDate'
 import { partyLabelForItinerary } from '~/utils/partyLabel'
 import type { PublicItinerary } from '~/types/travel'
@@ -8,11 +8,16 @@ import type { PublicItinerary } from '~/types/travel'
 const props = withDefaults(defineProps<{
   trip: PublicItinerary
   index?: number
-  /** 首頁用：只露天數、價格、第一站；作者/日期等細節在詳情頁看 */
+  /** 首頁用精簡版：資訊列與完整版一致（作者／天數／價格），只少日期與預算說明 */
   compact?: boolean
 }>(), { compact: false })
 
 const publishDate = computed(() => formatPublishDate(props.trip))
+const coverSrc = ref(getItineraryCover(props.trip))
+function onCoverError() {
+  const fallback = coverPlaceholder(props.trip.customDestination || props.trip.cityName)
+  if (coverSrc.value !== fallback) coverSrc.value = fallback
+}
 const partyLabel = computed(() => partyLabelForItinerary(props.trip))
 
 const routePreview = computed(() => {
@@ -41,7 +46,7 @@ const routePreview = computed(() => {
     <div class="space-y-3.5">
       <div class="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E6EEF3]">
         <img
-          :src="getItineraryCover(trip)"
+          :src="coverSrc" @error="onCoverError"
           :alt="trip.title"
           class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
           loading="lazy"
@@ -58,21 +63,20 @@ const routePreview = computed(() => {
           </span>
         </div>
 
-        <div v-if="!compact" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          <span v-if="trip.isCommunity" class="badge badge-success badge-pill badge-sm">
-            旅人分享 · {{ trip.authorName || '匿名旅人' }}
+        <div class="flex min-h-[24px] flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <span class="badge badge-success badge-pill badge-sm">
+            {{ trip.authorName || '走順路' }}
           </span>
-          <span v-else aria-hidden="true" />
-          <span class="ml-auto whitespace-nowrap text-[11px] text-[#7B91A1]">
+          <span v-if="!compact" class="ml-auto whitespace-nowrap text-[11px] text-[#7B91A1]">
             {{ publishDate ? `${publishDate} 公開` : `更新於 ${trip.updatedAt}` }}
           </span>
         </div>
 
-        <h3 class="itinerary-card-title line-clamp-2">
+        <h3 class="itinerary-card-title line-clamp-2 min-h-[2.6em]">
           {{ trip.title }}
         </h3>
 
-        <p class="text-[11.5px] text-[#5D7485] line-clamp-2 leading-relaxed">
+        <p class="min-h-[2.8em] text-[11.5px] text-[#5D7485] line-clamp-2 leading-relaxed">
           {{ compact ? `從 ${routePreview[0]} 開始` : routePreview.join(' → ') }}
         </p>
       </div>
@@ -87,8 +91,7 @@ const routePreview = computed(() => {
           含當地交通餐飲門票・不含機酒
         </p>
       </div>
-      <p v-else-if="!compact" class="text-[11px] text-[#7B91A1]">預算未公開</p>
-      <span v-else aria-hidden="true" />
+      <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>
       <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
         查看動線 →
       </span>

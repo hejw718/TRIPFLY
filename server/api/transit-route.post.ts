@@ -59,8 +59,40 @@ function buildCacheKey(mode: 'transit' | 'car', seg: SegmentRequest): string {
   const fLng = seg.fromLng.toFixed(4)
   const tLat = seg.toLat.toFixed(4)
   const tLng = seg.toLng.toFixed(4)
-  // v5：補厚岩藥水泉站名翻譯，舊快取裡的未翻譯韓文站名要失效
-  return `route:v5:${mode}:${fLat},${fLng}->${tLat},${tLng}`
+  // v6：舊快取可能存了物理上不可能的結果（例如 626 公里 60 分鐘），整批失效重算
+  return `route:v6:${mode}:${fLat},${fLng}->${tLat},${tLng}`
+}
+
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLng = toRad(lng2 - lng1)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+// 快取／API 結果合理性：分鐘與距離必須物理上可能，否則視為壞資料重算，
+// 不讓 stale 的錯誤結果一直被沿用（例如跨縣市 626 公里顯示自駕 1 小時）。
+function isSaneRouteResult(
+  mode: 'transit' | 'car',
+  seg: SegmentRequest,
+  result: LiveTransitResult | null | undefined,
+): result is LiveTransitResult {
+  if (!result) return false
+  if (!Number.isFinite(result.minutes) || result.minutes <= 0) return false
+  if (!Number.isFinite(result.distanceKm) || result.distanceKm <= 0) return false
+  const straightKm = haversineKm(seg.fromLat, seg.fromLng, seg.toLat, seg.toLng)
+  if (straightKm < 0.05) return true
+  // 路程不該比直線短很多，也不該繞到 3 倍以上
+  if (result.distanceKm < straightKm * 0.5 || result.distanceKm > straightKm * 3 + 5) {
+    return false
+  }
+  const impliedSpeedKmh = straightKm / (result.minutes / 60)
+  const maxSpeedKmh = mode === 'car' ? 130 : 320 // 大眾運輸含新幹線，給寬一點
+  return impliedSpeedKmh <= maxSpeedKmh
 }
 
 async function readRouteCache(
@@ -652,10 +684,11 @@ export default defineEventHandler(async (event) => {
 
       const cacheKey = buildCacheKey(mode, seg)
       const cached = await readRouteCache(event, cacheKey)
-      if (cached) {
+      if (isSaneRouteResult(mode, seg, cached)) {
         results[seg.key] = cached
         return
       }
+      // 快取是壞資料（stale wrong）：不沿用，往下重新向 API 計算並覆寫
 
       const inKorea =
         isKoreaCoords(seg.fromLat, seg.fromLng) && isKoreaCoords(seg.toLat, seg.toLng)
@@ -672,11 +705,12 @@ export default defineEventHandler(async (event) => {
         resolved = await fetchGoogleRoutes(seg, mode, googleKey)
       }
 
-      if (resolved) {
+      if (isSaneRouteResult(mode, seg, resolved)) {
         results[seg.key] = resolved
         const ttl = mode === 'car' ? CAR_ROUTE_CACHE_TTL_SECONDS : ROUTE_CACHE_TTL_SECONDS
         await writeRouteCache(event, cacheKey, resolved, ttl)
       }
+      // 不合理的新結果不回傳也不寫快取，讓前端退回估算，下次再重算
     }),
   )
 

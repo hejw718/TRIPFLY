@@ -3,6 +3,7 @@
 // 自動產出順路行程，不是複製範本）或空白開始。
 // 手機底部彈窗、桌機置中視窗；首頁選目的地＋日期的流程不經過這裡，不多一道手續。
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
+import Time24Input from '~/components/ui/Time24Input.vue'
 import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
 import { getAvailableInterestTags } from '~/data/interestTags'
 import {
@@ -230,6 +231,7 @@ async function generateAutoTrip() {
 
 <template>
   <Teleport to="body">
+   <Transition name="sheet">
     <div
       v-if="open"
       class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
@@ -452,11 +454,11 @@ async function generateAutoTrip() {
               <div class="grid grid-cols-2 gap-2">
                 <label class="block">
                   <span class="mb-1 block text-[11px] text-[#7B91A1]">去程抵達</span>
-                  <input v-model="flightArrivalTime" type="time" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="去程抵達時間" />
+                  <Time24Input v-model="flightArrivalTime" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="去程抵達時間" />
                 </label>
                 <label class="block">
                   <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
-                  <input v-model="flightDepartureTime" type="time" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="回程起飛時間" />
+                  <Time24Input v-model="flightDepartureTime" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="回程起飛時間" />
                 </label>
               </div>
               <p class="text-[11px] leading-relaxed text-[#7B91A1]">
@@ -524,5 +526,6 @@ async function generateAutoTrip() {
         </template>
       </div>
     </div>
+   </Transition>
   </Teleport>
 </template>

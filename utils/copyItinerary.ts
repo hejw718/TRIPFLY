@@ -35,7 +35,7 @@ export function passesForDay(
   })
 }
 
-// 把公開行程（精選範本或旅人分享）複製成一份可編輯的規劃器草稿：
+// 把公開行程複製成一份可編輯的規劃器草稿：
 // 站點、順序、停留時間、交通段照抄，作者、旅遊日期、航班、住宿不帶過來
 // （航班與出發日可由呼叫端補填自己的）。
 export function buildPlannerStateFromItinerary(

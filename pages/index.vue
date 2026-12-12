@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
+import Time24Input from "~/components/ui/Time24Input.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
@@ -28,7 +29,7 @@ import {
   recommendByFamily,
   type FamilyComposition
 } from '~/utils/familyRecommender'
-import { getItineraryCover } from '~/utils/itineraryCover'
+import { coverPlaceholder, getItineraryCover } from '~/utils/itineraryCover'
 import { itinerarySortTime } from '~/utils/publishDate'
 import { findReusableBlankDraftId, listMyTrips, type MyTripSummary } from '~/utils/myTrips'
 import type { CityId, Place, PublicItinerary } from '~/types/travel'
@@ -722,9 +723,9 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 <div class="grid grid-cols-2 gap-2">
                   <label class="block">
                     <span class="mb-1 block text-[11px] text-[#7B91A1]">去程抵達</span>
-                    <input
+                    <Time24Input
                       v-model="flightArrivalTime"
-                      type="time"
+                     
                       :disabled="flightSkipped"
                       class="input input-sm w-full disabled:opacity-40"
                       aria-label="去程抵達時間"
@@ -732,9 +733,9 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                   </label>
                   <label class="block">
                     <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
-                    <input
+                    <Time24Input
                       v-model="flightDepartureTime"
-                      type="time"
+                     
                       :disabled="flightSkipped"
                       class="input input-sm w-full disabled:opacity-40"
                       aria-label="回程起飛時間"
@@ -798,7 +799,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
       <div class="mb-5 space-y-4 sm:mb-8 sm:space-y-5">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
-            編輯與旅人分享的行程攻略
+            可直接複製的行程攻略
           </p>
           <h2 class="text-2xl sm:text-[28px] text-[#1E3240]">
             沒想法？直接複製別人的
@@ -814,7 +815,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
 
       <div v-if="!filteredItineraries.length" class="py-14 text-center">
         <p class="text-sm text-[#5D7485]">
-          目前沒有符合這個篩選組合的行程，換個來源、地區或天數看看。
+          目前沒有符合這個篩選組合的行程，換個地區或天數看看。
         </p>
         <button
           v-if="hasActiveItineraryFilters(filters)"
@@ -835,6 +836,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         <div class="min-w-0 lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-[#E6EEF3]">
           <img
             :src="getItineraryCover(filteredItineraries[0])"
+            @error="($event.target as HTMLImageElement).src = coverPlaceholder(filteredItineraries[0].customDestination || filteredItineraries[0].cityName)"
             :alt="filteredItineraries[0].title"
             class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
           />
@@ -842,7 +844,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         <div class="min-w-0 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div class="space-y-3.5">
             <p class="font-mono-num text-[11px] text-[#5D7485]">
-              {{ filteredItineraries[0].daysCount }} 天<template v-if="partyLabelForItinerary(filteredItineraries[0])"> · {{ partyLabelForItinerary(filteredItineraries[0]) }}</template>
+              {{ filteredItineraries[0].daysCount }} 天<template v-if="partyLabelForItinerary(filteredItineraries[0])"> · {{ partyLabelForItinerary(filteredItineraries[0]) }}</template> · {{ filteredItineraries[0].authorName || '走順路' }}
             </p>
 
             <h3 class="itinerary-card-title line-clamp-2">
@@ -860,9 +862,9 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 {{ filteredItineraries[0].totalBudgetTwd.split('（')[0] }}
               </p>
             </div>
-            <span v-else aria-hidden="true" />
+            <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>
             <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
-              閱讀完整動線 →
+              查看動線 →
             </span>
           </div>
         </div>

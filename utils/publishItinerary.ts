@@ -391,7 +391,7 @@ export function buildCommunityItinerary(
     seoTitle: `${title}｜${authorName} 分享的 ${meta.cityName} ${nonEmptyDays.length} 日行程`,
     seoDescription:
       summaryNote ||
-      `由旅人 ${authorName} 公開分享的 ${meta.cityName} ${nonEmptyDays.length} 日行程安排，附完整逐日動線與時間。`,
+      `${authorName} 分享的 ${meta.cityName} ${nonEmptyDays.length} 日行程安排，附完整逐日動線與時間。`,
     cityId,
     cityName: meta.cityName,
     country: meta.country,
@@ -421,7 +421,7 @@ export function buildCommunityItinerary(
     days: formattedDays,
     faqs: [
       {
-        question: '這份旅人分享的行程可以直接修改成我的版本嗎？',
+        question: '這份行程可以直接修改成我的版本嗎？',
         answer:
           '可以！點擊頁面上方標題旁的「複製到我的行程」，免登入即可自由增減景點、調整順序並重新計算移動時間。'
       }

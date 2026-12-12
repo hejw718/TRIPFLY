@@ -639,7 +639,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     title: '首爾 4 天 3 夜城市漫步：聖水洞咖啡街＋江南林蔭道選物＋弘大美食',
     seoTitle: '首爾 4 天 3 夜自由行行程分享：聖水洞、江南林蔭道、景福宮與弘大順路排法',
     seoDescription:
-      '旅人實戰分享的首爾 4 天 3 夜行程！全程地鐵順路不繞路，結合明洞換錢、聖水洞文創咖啡、江南林蔭道選物與廣藏市場必吃美食。',
+      '首爾 4 天 3 夜行程！全程地鐵順路不繞路，結合明洞換錢、聖水洞文創咖啡、江南林蔭道選物與廣藏市場必吃美食。',
     cityId: 'seoul',
     cityName: '首爾',
     country: '韓國',
@@ -814,7 +814,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
   {
     slug: 'kansai-4-days-usj-kobe',
     title: '京阪神 4 天 3 夜精華：環球影城全天＋京都嵐山＋神戶港浪漫夜景',
-    seoTitle: '京阪神 4 天 3 夜旅人分享：USJ 環球影城、京都嵐山與神戶港順路排法',
+    seoTitle: '京阪神 4 天 3 夜攻略：USJ 環球影城、京都嵐山與神戶港順路排法',
     seoDescription:
       '上班族請兩天假就能出發的京阪神 4 天 3 夜！把大阪環球影城、京都嵐山竹林與神戶港夜景排進同趟旅程。',
     cityId: 'kansai',

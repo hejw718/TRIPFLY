@@ -1,24 +1,18 @@
 import type { PublicItinerary } from '~/types/travel'
 
 /**
- * 行程攻略篩選的三個獨立維度（首頁與 /itinerary 共用）：
- * - 來源：全部 / 精選攻略（站方）/ 旅人分享（社群投稿）
- * - 地區：全部地區 / 資料裡實際出現的國家
- * - 天數：不限 / 1天 / 2天 / 3天 / 4天 / 5天以上
- * 三者以 AND 組合，不再把「旅人分享」混進地區裡。
+ * 行程攻略篩選（首頁與 /itinerary 共用）：地區＋天數兩個維度，以 AND 組合。
+ * 不分編輯／旅人來源，每份攻略一律只顯示作者名。
  */
-export type ItinerarySourceFilter = 'all' | 'featured' | 'community'
 export type ItineraryDaysFilter = 'all' | 1 | 2 | 3 | 4 | '5+'
 
 export interface ItineraryFilters {
-  source: ItinerarySourceFilter
   /** 'all' 或國家名（如「韓國」） */
   region: string
   days: ItineraryDaysFilter
 }
 
 export const DEFAULT_ITINERARY_FILTERS: ItineraryFilters = {
-  source: 'all',
   region: 'all',
   days: 'all'
 }
@@ -28,12 +22,6 @@ export interface FilterOption<T extends string | number> {
   label: string
   /** 套用其他維度篩選後，選這個選項會剩幾份 */
   count: number
-}
-
-function matchesSource(item: PublicItinerary, source: ItinerarySourceFilter): boolean {
-  if (source === 'community') return Boolean(item.isCommunity)
-  if (source === 'featured') return !item.isCommunity
-  return true
 }
 
 function matchesRegion(item: PublicItinerary, region: string): boolean {
@@ -51,10 +39,7 @@ export function filterItineraries(
   filters: ItineraryFilters
 ): PublicItinerary[] {
   return list.filter(
-    (item) =>
-      matchesSource(item, filters.source) &&
-      matchesRegion(item, filters.region) &&
-      matchesDays(item, filters.days)
+    (item) => matchesRegion(item, filters.region) && matchesDays(item, filters.days)
   )
 }
 
@@ -67,7 +52,6 @@ export function itineraryFilterOptions(
   list: PublicItinerary[],
   filters: ItineraryFilters
 ): {
-  source: FilterOption<ItinerarySourceFilter>[]
   region: FilterOption<string>[]
   days: FilterOption<ItineraryDaysFilter>[]
 } {
@@ -84,11 +68,6 @@ export function itineraryFilterOptions(
   )
 
   return {
-    source: [
-      { id: 'all', label: '全部', count: countWith({ source: 'all' }) },
-      { id: 'featured', label: '編輯分享', count: countWith({ source: 'featured' }) },
-      { id: 'community', label: '旅人分享', count: countWith({ source: 'community' }) }
-    ],
     region: [
       { id: 'all', label: '全部地區', count: countWith({ region: 'all' }) },
       ...regions.map((region) => ({
@@ -109,5 +88,5 @@ export function itineraryFilterOptions(
 }
 
 export function hasActiveItineraryFilters(filters: ItineraryFilters): boolean {
-  return filters.source !== 'all' || filters.region !== 'all' || filters.days !== 'all'
+  return filters.region !== 'all' || filters.days !== 'all'
 }

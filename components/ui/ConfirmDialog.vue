@@ -9,8 +9,10 @@ const props = withDefaults(
     message: string;
     confirmLabel?: string;
     cancelLabel?: string;
+    /** danger＝刪除類紅色；primary＝非破壞性確認（如遠距離站點）用品牌綠 */
+    tone?: "danger" | "primary";
   }>(),
-  { confirmLabel: "刪除", cancelLabel: "取消" },
+  { confirmLabel: "刪除", cancelLabel: "取消", tone: "danger" },
 );
 
 const emit = defineEmits<{
@@ -125,7 +127,8 @@ onBeforeUnmount(() => {
           </button>
           <button
             type="button"
-            class="flex-1 rounded-full bg-[#B84A27] font-medium text-white transition-colors hover:bg-[#9C3D20] btn-h-md"
+            class="flex-1 rounded-full font-medium text-white transition-colors btn-h-md"
+            :class="tone === 'primary' ? 'bg-[#4A6B5D] hover:bg-[#3E5C4F]' : 'bg-[#B84A27] hover:bg-[#9C3D20]'"
             @click="emit('confirm')"
           >
             {{ confirmLabel }}

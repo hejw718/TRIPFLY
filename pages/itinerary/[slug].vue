@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import Time24Input from "~/components/ui/Time24Input.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
@@ -862,7 +863,7 @@ const otherItineraries = computed(() =>
             <span><template v-if="publishDateLabel">{{ publishDateLabel }} 公開 · </template>更新於 {{ itinerary.updatedAt }} · 票價與營業時間以官方最新公告為準</span>
             <a
               v-if="itinerary.isCommunity"
-              :href="`mailto:smoothwaytw@gmail.com?subject=${encodeURIComponent('回報異常旅人分享：' + itinerary.slug)}`"
+              :href="`mailto:smoothwaytw@gmail.com?subject=${encodeURIComponent('回報異常行程：' + itinerary.slug)}`"
               class="text-[#8FA4B3] hover:text-[#B84A27] underline underline-offset-4"
             >
               回報不當內容
@@ -927,7 +928,7 @@ const otherItineraries = computed(() =>
       </dl>
     </header>
 
-    <!-- 作者筆記卡片：旅人分享才標實訪，精選路線標編輯筆記 -->
+    <!-- 作者筆記卡片 -->
     <section
       v-if="itinerary.authorBio"
       class="mt-6 rounded-2xl bg-[#E3ECE6]/55 border border-[#C5D8CC] px-5 py-4 flex items-start gap-3.5"
@@ -937,12 +938,12 @@ const otherItineraries = computed(() =>
         class="shrink-0 h-10 w-10 rounded-full bg-[#1E3240] text-white flex items-center justify-center text-sm font-semibold"
         aria-hidden="true"
       >
-        {{ (itinerary.authorName || "旅").slice(0, 1) }}
+        {{ (itinerary.authorName || "走").slice(0, 1) }}
       </div>
       <div class="space-y-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="font-semibold text-[#1E3240]">
-            {{ itinerary.authorName || "走順路編輯" }}
+            {{ itinerary.authorName || "走順路" }}
           </span>
           <span
             v-if="itinerary.isCommunity && itinerary.visitedDate"
@@ -1635,10 +1636,10 @@ const otherItineraries = computed(() =>
                   <label for="copy-arr-time" class="block text-[11px] text-[#7B91A1] mb-1">
                     當地落地時間
                   </label>
-                  <input
+                  <Time24Input
                     id="copy-arr-time"
                     v-model="copyArrivalTime"
-                    type="time"
+                   
                     class="input input-sm w-full text-xs"
                   />
                 </div>
@@ -1658,10 +1659,10 @@ const otherItineraries = computed(() =>
                   <label for="copy-dep-time" class="block text-[11px] text-[#7B91A1] mb-1">
                     回程起飛時間
                   </label>
-                  <input
+                  <Time24Input
                     id="copy-dep-time"
                     v-model="copyDepartureTime"
-                    type="time"
+                   
                     class="input input-sm w-full text-xs"
                   />
                 </div>
