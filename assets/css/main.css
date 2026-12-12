@@ -465,6 +465,17 @@
   }
 }
 
+/* 錨點／scrollIntoView 避開 sticky header（手機含次導覽約 97px） */
+html {
+  scroll-padding-top: 105px;
+}
+@media (min-width: 640px) {
+  html { scroll-padding-top: 113px; }
+}
+@media (min-width: 768px) {
+  html { scroll-padding-top: 80px; }
+}
+
 /* 日期欄位捲進畫面時避開 sticky header */
 input[type="date"] {
   scroll-margin-top: 128px;

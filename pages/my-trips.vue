@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatLastEdited, listMyTrips, refreshMyTripsFromCloud, type MyTripSummary } from '~/utils/myTrips'
-import { coverPlaceholder, getDestinationCover } from '~/utils/cityCover'
+import { coverPlaceholder, getDestinationCover, inferDestinationLabel } from '~/utils/cityCover'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
 
@@ -154,7 +154,7 @@ function dateRangeLabel(trip: MyTripSummary): string {
 function tripCover(trip: MyTripSummary): string {
   // 自訂目的地優先看目的地／標題，不能只看可能仍是預設值的 cityId，
   // 否則紐西蘭行程會被套上釜山封面。
-  return getDestinationCover(`${trip.destination} ${trip.title}`, trip.cityId)
+  return getDestinationCover(`${trip.title} ${trip.destination}`, trip.cityId)
 }
 
 function handleCoverError(event: Event, trip: MyTripSummary) {
@@ -339,7 +339,7 @@ async function copyCollabLink(trip: MyTripSummary) {
             <span
               class="rounded-full bg-[#E6EEF3] px-2 py-0.5 font-medium text-[#3C5464]"
             >
-              {{ trip.destination }}
+              {{ inferDestinationLabel(trip.title) || trip.destination }}
             </span>
             <span
               class="rounded-full px-2 py-0.5 font-medium"

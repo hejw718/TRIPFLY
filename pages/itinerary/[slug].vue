@@ -998,7 +998,7 @@ const otherItineraries = computed(() =>
     <!-- 吸頂式快速跳轉頁籤列（Quick Jump Tabs） -->
     <nav
       aria-label="行程段落快速跳轉"
-      class="sticky top-16 z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#F4F7F9]/95 backdrop-blur border-y border-[#D7E1E8]"
+      class="sticky top-[97px] sm:top-[105px] md:top-[72px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#F4F7F9]/95 backdrop-blur border-y border-[#D7E1E8]"
     >
       <div class="flex items-center gap-5 overflow-x-auto py-3 text-xs">
         <span

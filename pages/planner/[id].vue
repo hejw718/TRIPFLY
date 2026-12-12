@@ -5078,7 +5078,7 @@ function handleSelectHandDrawnStop(index: number) {
       <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加地點，一指秒切免狂滑） -->
       <div
         ref="mobileStep3TabsRef"
-        class="lg:hidden sticky top-14 z-20 -mx-1 px-1 py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-14"
+        class="lg:hidden sticky top-[97px] sm:top-[105px] z-20 -mx-1 px-1 py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[105px] sm:scroll-mt-[113px]"
       >
         <div
           class="grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-1 text-xs font-medium shadow-sm"
@@ -5407,9 +5407,16 @@ function handleSelectHandDrawnStop(index: number) {
             這天還沒安排景點
           </p>
           <p v-if="!isReadonly && workbenchMode === 'planning'" class="text-xs text-[#7B91A1]">
-            <span class="lg:hidden">點上方「＋ 加景點」加入景點，移動時間會自動算好。</span>
-            <span class="hidden lg:inline">從右側景點庫點選加入，移動時間會自動算好。</span>
+            加入景點後，移動時間會自動算好。
           </p>
+          <button
+            v-if="!isReadonly && workbenchMode === 'planning'"
+            type="button"
+            class="btn btn-brand btn-pill mx-auto mt-3 inline-flex items-center font-medium btn-h-md"
+            @click="openAddSheet(0)"
+          >
+            ＋ 加景點
+          </button>
         </div>
 
         <!-- 可拖曳景點卡片清單 -->
