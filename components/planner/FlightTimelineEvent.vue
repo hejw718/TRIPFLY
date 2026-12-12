@@ -30,12 +30,12 @@ defineProps<{ event: FlightTimelineEvent }>()
             {{ [event.airline, event.flightNo].filter(Boolean).join(' ') }}
           </span>
         </p>
+        <!-- 只有一個時間時 detail 已寫「12:30 抵達 首爾」，右上角不再重複同一時間 -->
         <p
-          v-if="event.departTime || event.arriveTime"
+          v-if="event.departTime && event.arriveTime"
           class="font-mono-num whitespace-nowrap text-right text-sm font-bold leading-6 text-[#1E3240]"
         >
-          <template v-if="event.departTime && event.arriveTime">{{ event.departTime }}–{{ event.arriveTime }}</template>
-          <template v-else>{{ event.departTime || event.arriveTime }}</template>
+          {{ event.departTime }}–{{ event.arriveTime }}
         </p>
       </div>
 

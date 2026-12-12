@@ -66,6 +66,8 @@ if (fetchError.value || !itinerary.value) {
 const selectedMapDay = ref<number | "all">(1);
 const activeQuickTab = ref<string>("passes");
 const highlightedPlaceId = ref<string | null>(null);
+const highlightedPassId = ref<string | null>(null);
+let passHighlightTimer: ReturnType<typeof setTimeout> | null = null;
 const isProgrammaticScroll = ref(false);
 let scrollLockTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -84,7 +86,18 @@ function jumpToSection(sectionId: string, dayNum?: number) {
 
     const el = document.getElementById(sectionId);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      // 扣除吸頂主導覽＋快速跳轉列的實際高度，票券卡才不會被蓋住或跳過頭
+      const headerH = document.querySelector("header")?.getBoundingClientRect().height || 0;
+      const quickNavH = document.getElementById("itinerary-quick-nav")?.getBoundingClientRect().height || 0;
+      const top = el.getBoundingClientRect().top + window.scrollY - headerH - quickNavH - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      if (sectionId.startsWith("pass-")) {
+        highlightedPassId.value = sectionId.slice("pass-".length);
+        if (passHighlightTimer) clearTimeout(passHighlightTimer);
+        passHighlightTimer = setTimeout(() => {
+          highlightedPassId.value = null;
+        }, 2400);
+      }
     }
   }
 }
@@ -134,6 +147,7 @@ onBeforeUnmount(() => {
   if (!import.meta.client) return;
   window.removeEventListener("scroll", updateActiveTabOnScroll);
   if (scrollLockTimer) clearTimeout(scrollLockTimer);
+  if (passHighlightTimer) clearTimeout(passHighlightTimer);
 });
 
 // 點擊右側地圖或圖例景點時，直接跳轉並高亮左側該景點節點
@@ -332,6 +346,11 @@ useHead(() => {
   };
 });
 
+// 時間軸標籤與底部票券卡共用同一份顯示資料（名稱、DOM id 一致，不上下矛盾）
+const displayPasses = computed<ItineraryPassItem[]>(() =>
+  (itinerary.value?.recommendedPasses || []).map(displayPass),
+);
+
 // 套票適用天數判斷與範本複製邏輯共用 utils/copyItinerary
 function getPassesForDay(dayNumber: number): ItineraryPassItem[] {
   if (!itinerary.value) return [];
@@ -479,7 +498,8 @@ function segmentPassFor(
   if (!itinerary.value || index >= day.stops.length - 1) return undefined;
   const actual = day.stops[index].transportToNext;
   if (actual?.passId) {
-    return itinerary.value.recommendedPasses.find((p) => p.id === actual.passId);
+    const raw = itinerary.value.recommendedPasses.find((p) => p.id === actual.passId);
+    return raw && resolveDisplay ? displayPass(raw) : raw;
   }
   if (actual) return undefined;
   const hint = getNextSegmentHint(day.stops, index);
@@ -507,9 +527,9 @@ function stopTicketTag(
     tags: place?.tags,
     note: stop.note,
   };
-  const pass = itinerary.value.recommendedPasses
-    .map(displayPass)
-    .find((candidate) => passCoversStop(candidate, stopInfo));
+  const pass = displayPasses.value.find((candidate) =>
+    passCoversStop(candidate, stopInfo),
+  );
   const label = stopTicketPillLabel(pass, stopInfo);
   return label ? { label, passId: pass?.id } : null;
 }
@@ -1169,6 +1189,7 @@ const otherItineraries = computed(() =>
 
     <!-- 吸頂式快速跳轉頁籤列（Quick Jump Tabs） -->
     <nav
+      id="itinerary-quick-nav"
       aria-label="行程段落快速跳轉"
       class="sticky top-[97px] sm:top-[105px] md:top-[72px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#F4F7F9]/95 backdrop-blur border-y border-[#D7E1E8]"
     >
@@ -1553,10 +1574,11 @@ const otherItineraries = computed(() =>
 
           <div class="divide-y divide-[#D7E1E8]">
             <div
-              v-for="rawPass in itinerary.recommendedPasses.map(displayPass)"
+              v-for="rawPass in displayPasses"
               :id="`pass-${rawPass.id}`"
               :key="rawPass.id"
-              class="scroll-mt-36 py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              class="scroll-mt-44 -mx-2 rounded-xl px-2 py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-500"
+              :class="highlightedPassId === rawPass.id ? 'bg-[#E3ECE6] ring-2 ring-[#4A6B5D]/50' : ''"
             >
               <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">

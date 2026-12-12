@@ -30,25 +30,33 @@ export function classifyPass(
 }
 
 export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): string {
-  const text = `${pass.id} ${pass.name}`
-  if (/climate|氣候同行卡/i.test(text)) return '氣候同行卡'
-  if (/wowpass/i.test(text)) return 'WOWPASS'
-  if (/t-money/i.test(text)) return 'T-money'
-  if (/美麗海水族館|churaumi|aquarium/i.test(text)) return '美麗海水族館門票'
-  if (/沖繩世界|玉泉洞|okinawa-world/i.test(text)) return '沖繩世界門票'
-  if (/環球影城|\busj\b/i.test(text)) return '環球影城門票'
-  if (/沖繩.*周遊|樂享周遊/i.test(text)) return '沖繩周遊券'
-  if (/\bjr\b|-jr|鐵路周遊券|rail/i.test(text)) return 'JR PASS'
-  if (/arex/i.test(text)) return 'AREX'
-  if (/rapi:t/i.test(text)) return 'Rapi:t'
-  if (/skyliner/i.test(text)) return 'Skyliner'
-  if (/subway/i.test(text)) return 'Tokyo Subway'
-  if (/京阪/.test(text)) return '京阪電車券'
-  if (/單軌|yui rail|monorail/i.test(text)) return '單軌電車券'
-  if (/visit busan/i.test(text)) return 'Visit Busan Pass'
-  if (/discover seoul/i.test(text)) return 'Discover Seoul Pass'
-  if (/接送|transfer/i.test(text)) return '專車接送'
-  if (/租車|carhire|-car\b/i.test(text)) return '租車'
+  // 先看實際顯示名稱再看 id：底部改推 WOWPASS 時 id 仍是舊的 climate，
+  // 若先比 id，時間軸會寫氣候同行卡、跟底部票券卡互相矛盾。
+  const patterns: Array<[RegExp, string]> = [
+    [/climate|氣候同行卡/i, '氣候同行卡'],
+    [/wowpass/i, 'WOWPASS'],
+    [/t-money/i, 'T-money'],
+    [/美麗海水族館|churaumi|aquarium/i, '美麗海水族館門票'],
+    [/沖繩世界|玉泉洞|okinawa-world/i, '沖繩世界門票'],
+    [/環球影城|\busj\b/i, '環球影城門票'],
+    [/沖繩.*周遊|樂享周遊/i, '沖繩周遊券'],
+    [/\bjr\b|-jr|鐵路周遊券|rail/i, 'JR PASS'],
+    [/arex/i, 'AREX'],
+    [/rapi:t/i, 'Rapi:t'],
+    [/skyliner/i, 'Skyliner'],
+    [/subway/i, 'Tokyo Subway'],
+    [/京阪/, '京阪電車券'],
+    [/單軌|yui rail|monorail/i, '單軌電車券'],
+    [/visit busan/i, 'Visit Busan Pass'],
+    [/discover seoul/i, 'Discover Seoul Pass'],
+    [/接送|transfer/i, '專車接送'],
+    [/租車|carhire|-car\b/i, '租車'],
+  ]
+  for (const text of [pass.name, pass.id]) {
+    for (const [pattern, label] of patterns) {
+      if (pattern.test(text)) return label
+    }
+  }
   return pass.name.split(/[（(/]/)[0].trim() || pass.name
 }
 
@@ -149,6 +157,10 @@ export function passCoverageNote(pass: ItineraryPassItem): string {
     case 'airport-transfer':
       return '只涵蓋上面這些機場往返接送，其他移動不包含。'
     default:
+      // 儲值卡不是周遊券：逐段扣款，不能套「期間不用再逐段買票」。
+      if (/wowpass|t-money|儲值卡/i.test(pass.name)) {
+        return '先儲值再逐段扣款，搭幾段扣幾段；餘額不足再儲值就好，不用先買周遊券。'
+      }
       return `涵蓋上面這些移動，期間不用再逐段買票。票價 ${pass.priceText}。`
   }
 }
