@@ -22,6 +22,40 @@ export interface MyTripSummary {
 
 const PLANNER_PREFIX = 'tripfly_planner_v2_'
 
+const DEFAULT_TITLES = new Set(['', '我的新行程', '未命名行程'])
+
+/**
+ * 0 站且未實質編輯過的空白草稿：只是點進來看一眼留下的，不算一份行程。
+ * 改過標題／目的地、加了飯店班機風格、或延遲存檔已啟用（draftTouched）都不算空白。
+ */
+export function isPristineBlankTrip(state: PlannerState): boolean {
+  if (!state || !Array.isArray(state.days)) return false
+  if (state.draftTouched) return false
+  const stops = state.days.reduce(
+    (sum, d) => sum + (Array.isArray(d.placeIds) ? d.placeIds.length : 0),
+    0
+  )
+  if (stops > 0) return false
+  const title = (state.title || '').trim()
+  if (!DEFAULT_TITLES.has(title) && !title.startsWith('自訂行程 #')) return false
+  if (state.customDestination?.trim()) return false
+  if (state.hotels?.length || state.hotel) return false
+  if (state.flight?.arrivalTime || state.flight?.departureTime) return false
+  if (state.travelStyles?.length || state.customPlaces?.length) return false
+  const m = state.members
+  if (m && (m.seniors || m.teens || m.kids || m.toddlers || m.adults !== 2)) return false
+  return true
+}
+
+/**
+ * 空白開始時重用既有的 0 站草稿（已實質編輯過、存下來的那份），
+ * 不要每按一次新增就多一份。沒有可重用的回傳 null，呼叫端走 /planner/new。
+ */
+export function findReusableBlankDraftId(): string | null {
+  const draft = listMyTrips().find((t) => t.stopsCount === 0 && !t.isCloud)
+  return draft ? draft.id : null
+}
+
 function addDays(dateStr: string, days: number): string | undefined {
   const d = new Date(`${dateStr}T00:00:00`)
   if (Number.isNaN(d.getTime())) return undefined
@@ -51,6 +85,16 @@ export function listMyTrips(): MyTripSummary[] {
         )
         const editKey =
           localStorage.getItem(`tripfly_edit_key_${id}`) || undefined
+        // 自動清理：0 站未編輯的本機空白草稿直接刪，不進列表也不計份數；
+        // 已建雲端共編的不動（可能是別人分享來的）
+        if (!editKey && isPristineBlankTrip(parsed)) {
+          try {
+            localStorage.removeItem(key)
+          } catch {
+            // 忽略無痕模式錯誤
+          }
+          continue
+        }
         list.push({
           id,
           title: parsed.title || '未命名行程',

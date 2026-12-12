@@ -30,7 +30,7 @@ import {
 } from '~/utils/familyRecommender'
 import { getItineraryCover } from '~/utils/itineraryCover'
 import { itinerarySortTime } from '~/utils/publishDate'
-import { listMyTrips, type MyTripSummary } from '~/utils/myTrips'
+import { findReusableBlankDraftId, listMyTrips, type MyTripSummary } from '~/utils/myTrips'
 import type { CityId, Place, PublicItinerary } from '~/types/travel'
 
 const runtimeConfig = useRuntimeConfig()
@@ -96,6 +96,12 @@ const myTrips = ref<MyTripSummary[]>([])
 onMounted(() => {
   myTrips.value = listMyTrips()
 })
+
+// 空白開始重用既有的 0 站草稿，不要每按一次就多一份空白
+function startBlankTrip() {
+  const reusableId = findReusableBlankDraftId()
+  router.push(reusableId ? `/planner/${reusableId}` : '/planner/new')
+}
 
 const userTouchedCity = ref(false)
 const userTouchedDays = ref(false)
@@ -753,13 +759,14 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
             >
               {{ generatingTrip ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
             </button>
-            <NuxtLink
-              to="/planner/new"
-              class="mt-0.5 flex h-8 items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
+            <button
+              type="button"
+              class="mt-0.5 flex h-8 w-full items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
+              @click="startBlankTrip"
             >
               或從空白開始排
               <ArrowRightIcon />
-            </NuxtLink>
+            </button>
           </div>
 
       </div>

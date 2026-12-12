@@ -23,7 +23,11 @@ import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { cleanOpenHours, formatOpenHoursLabel } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
-import { listMyTrips } from "~/utils/myTrips";
+import {
+  findReusableBlankDraftId,
+  isPristineBlankTrip,
+  listMyTrips,
+} from "~/utils/myTrips";
 import {
   buildBaseStopsFromTimeline,
   computeDelayedSchedule,
@@ -206,7 +210,7 @@ const plannerStepsRef = ref<HTMLElement | null>(null);
 function goToPlannerStep(step: 1 | 2 | 3 | 4) {
   plannerStep.value = step;
   if (step === 4 && !isReadonly.value && !cloudTripId.value) {
-    void ensureCloudTrip();
+    void ensureCloudTrip(false);
   }
   if (!import.meta.client) return;
   // 等新步驟內容渲染完再捲：同步 scrollTo 會被內容高度變化／捲動錨定打斷，
@@ -664,8 +668,9 @@ function toggleTripsSwitcher() {
 
 function createBrandNewTrip() {
   showTripsSwitcher.value = false;
-  const newId = `trip-${Date.now().toString(36)}`;
-  router.push(`/planner/${newId}`);
+  // 已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白
+  const reusableId = findReusableBlankDraftId();
+  router.push(reusableId ? `/planner/${reusableId}` : "/planner/new");
 }
 
 function switchToSavedTrip(targetId: string) {
@@ -734,6 +739,67 @@ const copiedLinkType = ref<"" | "trip" | "collab">("");
 let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let skipNextCloudSync = false;
 
+// 延遲存檔：空白開始先不寫本機、不計入「我的行程」份數；
+// 第一個實質編輯（加第 1 站／改標題／改日期／選目的地等）才正式存檔。
+// 自動排產生的行程內容已實質，載入時直接啟用，照常存。
+const draftSaveActivated = ref(false);
+let draftBaseline: string | null = null;
+
+function draftFingerprint(s: PlannerState): string {
+  return JSON.stringify({
+    title: s.title,
+    startDate: s.startDate,
+    cityId: s.cityId,
+    customDestination: s.customDestination || "",
+    days: s.days.length,
+    transportMode: s.transportMode,
+    hotels: s.hotels?.length || 0,
+    flight: s.flight?.arrivalTime || s.flight?.departureTime || "",
+    styles: s.travelStyles?.length || 0,
+    // 預設成員（2 位大人）被畫面補上不算實質編輯，與未填等同
+    members:
+      s.members &&
+      (s.members.adults !== 2 ||
+        s.members.seniors ||
+        s.members.teens ||
+        s.members.kids ||
+        s.members.toddlers)
+        ? s.members
+        : null,
+  });
+}
+
+// 載入完成後呼叫：已有內容的行程直接啟用存檔；空白草稿記下 baseline 等實質編輯
+function initDraftSaveGate() {
+  if (cloudTripId.value || !isPristineBlankTrip(state.value)) {
+    draftSaveActivated.value = true;
+    draftBaseline = null;
+    return;
+  }
+  draftSaveActivated.value = false;
+  draftBaseline = draftFingerprint(state.value);
+}
+
+// 自動排／複製帶入的行程內容已實質，載入就存進我的行程，不等使用者再編輯
+function persistLocalNow() {
+  if (!draftSaveActivated.value || isReadonly.value) return;
+  try {
+    localStorage.setItem(
+      `tripfly_planner_v2_${cloudTripId.value || plannerId.value}`,
+      JSON.stringify(state.value),
+    );
+    refreshSavedTripsList();
+  } catch {
+    // 忽略容量限制錯誤
+  }
+}
+
+function hasMeaningfulEdit(s: PlannerState): boolean {
+  if (totalStopsCount.value > 0) return true;
+  if (draftBaseline === null) return false;
+  return draftFingerprint(s) !== draftBaseline;
+}
+
 const tripGuideShareUrl = computed(() => {
   const origin = import.meta.client ? window.location.origin : "https://tripfly.pages.dev";
   if (cloudTripId.value) {
@@ -752,8 +818,12 @@ const collabEditShareUrl = computed(() => {
   return "";
 });
 
-async function ensureCloudTrip(): Promise<boolean> {
+async function ensureCloudTrip(explicit = true): Promise<boolean> {
   if (cloudTripId.value && cloudEditKey.value) return true;
+  // 只是滑到 STEP4 看一眼的空白草稿不建雲端；分享／開手冊等明確動作才算實質使用
+  if (!explicit && !draftSaveActivated.value) return false;
+  draftSaveActivated.value = true;
+  state.value.draftTouched = true;
   creatingCloudTrip.value = true;
   try {
     const res = await $fetch<{
@@ -913,6 +983,7 @@ onMounted(async () => {
           });
         }
         plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
+        initDraftSaveGate();
         isInitialLoading.value = false;
         return;
       }
@@ -931,6 +1002,8 @@ onMounted(async () => {
       // 首頁／建立彈窗帶入：從 STEP1 開始走，不跳步；既有行程直接進時間軸
       plannerStep.value =
         route.query.step === "1" ? 1 : totalStopsCount.value > 0 ? 3 : 1;
+      initDraftSaveGate();
+      persistLocalNow();
       isInitialLoading.value = false;
       return;
     }
@@ -950,6 +1023,7 @@ onMounted(async () => {
     // 忽略本機儲存讀取失敗
   }
   plannerStep.value = totalStopsCount.value > 0 ? 3 : 1;
+  initDraftSaveGate();
   isInitialLoading.value = false;
   if (route.query.publish === "1" && !isReadonly.value) {
     showPublishPanel.value = true;
@@ -960,6 +1034,13 @@ watch(
   state,
   (val) => {
     if (import.meta.client && !isReadonly.value) {
+      // 延遲存檔閘門：空白草稿還沒實質編輯前不寫本機、不計份數，
+      // 只是點進來看一眼就離開，什麼都不會留下
+      if (!draftSaveActivated.value) {
+        if (!hasMeaningfulEdit(val)) return;
+        draftSaveActivated.value = true;
+        val.draftTouched = true;
+      }
       // 蓋最後編輯時間供「我的行程」列表排序；載入既有資料（skipNextCloudSync）不算編輯，
       // 5 秒內不重複蓋，避免 deep watch 迴圈
       const nowMs = Date.now();
@@ -3594,7 +3675,7 @@ function handleSelectHandDrawnStop(index: number) {
             :aria-expanded="showTripsSwitcher"
             @click="toggleTripsSwitcher"
           >
-            切換行程（{{ Math.max(1, savedTripsList.length) }} 份）
+            切換行程（{{ savedTripsList.length }} 份）
             <ChevronIcon :open="showTripsSwitcher" />
           </button>
 

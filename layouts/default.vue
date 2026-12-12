@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
+import { listMyTrips } from '~/utils/myTrips'
 
 // 全站共用外框：編輯部極簡導覽列（支援手機版常駐次導覽）、本機已存行程智慧直達與頁尾
 const route = useRoute()
@@ -21,26 +22,8 @@ const savedTripsCount = computed(() => {
 
 function scanLocalSavedTrips() {
   if (!import.meta.client) return
-  const prefix = 'tripfly_planner_v2_'
-  const ids: string[] = []
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (!key || !key.startsWith(prefix)) continue
-      const raw = localStorage.getItem(key)
-      if (!raw) continue
-      try {
-        const parsed = JSON.parse(raw) as { days?: unknown[] }
-        if (!parsed || !Array.isArray(parsed.days)) continue
-        ids.push(key.slice(prefix.length))
-      } catch {
-        // 略過異常資料
-      }
-    }
-  } catch {
-    // 忽略無痕模式錯誤
-  }
-  localTripIds.value = ids
+  // 與列表共用同一份掃描：0 站未編輯的空白草稿會被自動清理、不計份數
+  localTripIds.value = listMyTrips().map((trip) => trip.id)
 }
 
 // 「我的行程」一律進列表頁，不要直跳某一篇，否則其他行程找不到入口

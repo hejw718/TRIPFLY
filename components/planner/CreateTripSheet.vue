@@ -14,6 +14,7 @@ import {
 } from '~/utils/autoGenerateTrip'
 import { recommendByFamily, type FamilyComposition } from '~/utils/familyRecommender'
 import { encodePlannerSharePayload } from '~/utils/routeMath'
+import { findReusableBlankDraftId } from '~/utils/myTrips'
 import type { CityId } from '~/types/travel'
 
 const props = defineProps<{ open: boolean }>()
@@ -184,7 +185,9 @@ function toggleInterestTag(tagId: string) {
 function startBlank() {
   trackEvent('create_trip_blank', {})
   close()
-  router.push('/planner/new')
+  // 已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白
+  const reusableId = findReusableBlankDraftId()
+  router.push(reusableId ? `/planner/${reusableId}` : '/planner/new')
 }
 
 async function generateAutoTrip() {

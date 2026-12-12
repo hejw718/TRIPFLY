@@ -286,5 +286,6 @@ export interface PlannerState {
   ownedPassLinks?: Record<string, string> // 已持有交通套票的購買／憑證網址
   customPlaces?: Place[] // 使用者自行貼上、不在內建資料庫中的自訂景點
   updatedAt?: string // 最後編輯時間（ISO），我的行程列表排序用；舊資料可能沒有
+  draftTouched?: boolean // 空白草稿已有實質編輯（加站／改標題／改日期等），延遲存檔啟用後才寫入
   days: PlannerDayData[]
 }
