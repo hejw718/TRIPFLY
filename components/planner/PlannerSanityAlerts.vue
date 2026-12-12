@@ -28,7 +28,7 @@ const emit = defineEmits<{
     aria-live="polite"
   >
     <button type="button" class="flex w-full items-center justify-between gap-2 text-left" :aria-expanded="expanded" @click="expanded = !expanded">
-      <span class="min-w-0 truncate text-[11px] font-semibold text-[#1E3240]">
+      <span class="min-w-0 break-words text-[11px] font-semibold text-[#1E3240]">
         ⚠ {{ alerts[0].title }}<span v-if="alerts.length > 1" class="font-normal text-[#7B91A1]">・共 {{ alerts.length }} 項待確認</span>
       </span>
       <span class="shrink-0 text-[11px] text-[#7B91A1]">{{ expanded ? "收合" : "查看" }}</span>

@@ -472,7 +472,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 <CityEditorialIllustration :city-id="city.id" variant="mini" />
               </div>
               <div class="mt-auto flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
-                <span class="truncate text-xs text-[#1E3240]">{{ city.shortName }}</span>
+                <span class="min-w-0 break-words text-xs text-[#1E3240]">{{ city.shortName }}</span>
                 <span class="font-mono-num text-[9px] text-[#7B91A1]">{{ city.code }}</span>
               </div>
             </button>
@@ -491,7 +491,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 </svg>
               </div>
               <div class="mt-auto flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
-                <span class="truncate text-xs text-[#1E3240]">其他國家</span>
+                <span class="min-w-0 break-words text-xs text-[#1E3240]">其他國家</span>
                 <span class="text-[9px] text-[#7B91A1]">＋</span>
               </div>
             </button>
@@ -699,7 +699,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 </div>
                 <div
                   v-if="selectedHotel"
-                  class="rounded-xl bg-[#E3ECE6]/70 border border-[#C5D8CC] px-3 py-2 text-[#1E3240] truncate"
+                  class="rounded-xl bg-[#E3ECE6]/70 border border-[#C5D8CC] px-3 py-2 text-[#1E3240] min-w-0 break-words"
                 >
                   {{ selectedHotel.name }}
                 </div>
@@ -781,7 +781,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
       >
         <p class="flex min-w-0 items-baseline gap-1 text-sm text-[#1E3240]">
           <span class="shrink-0 font-bold">我的行程（{{ myTrips.length }} 份）</span>
-          <span class="truncate text-[#5D7485]">
+          <span class="min-w-0 break-words text-[#5D7485]">
             <span class="hidden sm:inline">· 最近編輯：</span><span class="sm:hidden">· </span>{{ myTrips[0].title }}
           </span>
         </p>
@@ -848,7 +848,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               {{ filteredItineraries[0].daysCount }} 天<template v-if="partyLabelForItinerary(filteredItineraries[0])"> · {{ partyLabelForItinerary(filteredItineraries[0]) }}</template> · {{ filteredItineraries[0].authorName || '走順路' }}
             </p>
 
-            <h3 class="itinerary-card-title line-clamp-2">
+            <h3 class="itinerary-card-title break-words">
               {{ filteredItineraries[0].title }}
             </h3>
 

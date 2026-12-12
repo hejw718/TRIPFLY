@@ -160,8 +160,8 @@ onBeforeUnmount(() => {
               class="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#D7E1E8] shadow-xl p-3 z-40 text-xs space-y-2.5"
             >
               <div class="pb-2 border-b border-[#E6EEF3] space-y-0.5">
-                <p class="font-semibold text-[#1E3240] truncate">{{ authUser.name }}</p>
-                <p class="text-[11px] text-[#7B91A1] truncate">{{ authUser.email }}</p>
+                <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ authUser.name }}</p>
+                <p class="text-[11px] text-[#7B91A1] min-w-0 break-words">{{ authUser.email }}</p>
                 <p class="text-[10.5px] text-[#4A6B5D] pt-0.5">
                   已登入 · 雲端同步 {{ accountTrips.length }} 份行程
                 </p>

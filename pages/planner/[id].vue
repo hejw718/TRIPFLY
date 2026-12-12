@@ -2105,9 +2105,8 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
           ? `「${farStops[0].name}」離今天其他站點很遠（約 ${Math.round(farStops[0].km)} 公里）`
           : `有 ${farStops.length} 站離今天其他站點很遠（超過 ${FAR_STOP_THRESHOLD_KM} 公里）`,
       detail: `${farStops
-        .slice(0, 3)
         .map((f) => `「${f.name}」約 ${Math.round(f.km)} 公里`)
-        .join("、")}${farStops.length > 3 ? "…" : ""}，可能選錯同名地點或城市；確認不是誤加再保留，不需要就移除此站。`,
+        .join("、")}，可能選錯同名地點或城市；確認不是誤加再保留，不需要就移除此站。`,
       stopIdx: farStops[0].idx,
       removeStopIdx:
         farStops.length === 1 && !isReadonly.value ? farStops[0].idx : undefined,
@@ -2129,7 +2128,7 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
       id: "open-hours",
       level: "warn",
       title: `有 ${hoursConflictNames.length} 站時間與營業時間／公休衝突`,
-      detail: `「${hoursConflictNames.slice(0, 3).join("、")}${hoursConflictNames.length > 3 ? "…" : ""}」排到的時段可能尚未開門、已打烊或公休，請調整順序。`,
+      detail: `「${hoursConflictNames.join("、")}」排到的時段可能尚未開門、已打烊或公休，請調整順序。`,
       stopIdx: firstConflictIdx,
     });
   }
@@ -2988,9 +2987,8 @@ function handleImportIgCandidates(chosen: IgImportCandidate[]) {
     askConfirm(
       `有 ${farChosen.length} 個站點離今天其他站點很遠，確定加入？`,
       `${farChosen
-        .slice(0, 3)
         .map((item) => `「${item.name.trim()}」`)
-        .join("、")}${farChosen.length > 3 ? "…" : ""} 離今天最近的站超過 ${FAR_STOP_THRESHOLD_KM} 公里，可能定位到同名地點或別的城市。確定整批加入這天嗎？`,
+        .join("、")} 離今天最近的站超過 ${FAR_STOP_THRESHOLD_KM} 公里，可能定位到同名地點或別的城市。確定整批加入這天嗎？`,
       "確定加入",
       () => doImportIgCandidates(chosen),
       { tone: "primary", cancelLabel: "先不要" },
@@ -4199,8 +4197,8 @@ function handleSelectHandDrawnStop(index: number) {
                   class="flex-1 min-w-0 text-left space-y-0.5"
                   @click="switchToSavedTrip(trip.id)"
                 >
-                  <p class="font-semibold text-[#1E3240] truncate flex items-center gap-1.5">
-                    <span class="truncate">{{ trip.title }}</span>
+                  <p class="font-semibold text-[#1E3240] min-w-0 break-words flex items-center gap-1.5">
+                    <span class="min-w-0 break-words">{{ trip.title }}</span>
                     <span
                       v-if="trip.id === (cloudTripId || plannerId)"
                       class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-1.5 py-0.5 text-[9.5px]"
@@ -4401,7 +4399,7 @@ function handleSelectHandDrawnStop(index: number) {
             >
               STEP 0{{ item.step }}
             </p>
-            <p class="text-xs font-semibold truncate mt-0.5">
+            <p class="text-xs font-semibold min-w-0 break-words mt-0.5">
               {{ item.title }}
             </p>
           </div>
@@ -4794,7 +4792,7 @@ function handleSelectHandDrawnStop(index: number) {
                 >
                   <div class="flex items-start justify-between gap-1.5">
                     <div class="flex-1 min-w-0">
-                      <p class="font-semibold text-[#1E3240] truncate">
+                      <p class="font-semibold text-[#1E3240] min-w-0 break-words">
                         {{ stay.place.name }}
                       </p>
                       <p class="font-mono-num text-[10px] text-[#5D7485]">
@@ -4815,7 +4813,7 @@ function handleSelectHandDrawnStop(index: number) {
                           · 今晚下榻
                         </span>
                       </p>
-                      <p v-if="stay.note" class="text-[10px] text-[#7B91A1] truncate">
+                      <p v-if="stay.note" class="text-[10px] text-[#7B91A1] min-w-0 break-words">
                         {{ stay.note }}
                       </p>
                     </div>
@@ -4980,13 +4978,13 @@ function handleSelectHandDrawnStop(index: number) {
                 </div>
 
                 <div v-if="state.carRental && !showCarEditor" class="space-y-0.5 text-[#1E3240]">
-                  <p class="font-semibold truncate">
+                  <p class="font-semibold min-w-0 break-words">
                     {{ state.carRental.company || "自駕租車" }}
                   </p>
-                  <p class="font-mono-num text-[11px] text-[#5D7485] truncate">
+                  <p class="font-mono-num text-[11px] text-[#5D7485] min-w-0 break-words">
                     {{ state.carRental.pickupLocation }} · {{ state.carRental.pickupTime }}–{{ state.carRental.returnTime }}
                   </p>
-                  <p v-if="state.carRental.note" class="text-[11px] text-[#7B91A1] truncate">
+                  <p v-if="state.carRental.note" class="text-[11px] text-[#7B91A1] min-w-0 break-words">
                     {{ state.carRental.note }}
                   </p>
                 </div>
@@ -5300,7 +5298,7 @@ function handleSelectHandDrawnStop(index: number) {
               >
                 {{ efficiency.score }}
               </span>
-              <span class="text-[11px] sm:text-xs text-[#5D7485] truncate">{{
+              <span class="text-[11px] sm:text-xs text-[#5D7485] min-w-0 break-words">{{
                 efficiency.label
               }}</span>
             </p>
@@ -5626,7 +5624,7 @@ function handleSelectHandDrawnStop(index: number) {
                         {{ getStopTicketTag(place, idx) }}
                       </button>
                       <h3
-                        class="min-w-0 max-w-full truncate text-sm sm:text-base font-bold text-[#1E3240] cursor-pointer"
+                        class="w-full min-w-0 max-w-full break-words leading-snug text-sm sm:text-base font-bold text-[#1E3240] cursor-pointer"
                         @click="openStopSheet(idx)"
                       >
                         {{ getStopDisplayName(place, idx) }}
@@ -5716,7 +5714,7 @@ function handleSelectHandDrawnStop(index: number) {
                   <span v-else class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
                     <span class="whitespace-nowrap">{{ getSegmentBetween(idx)?.modeShort }}</span>
                   </span>
-                  <span class="min-w-0 flex-1 truncate whitespace-nowrap font-mono-num text-[12.5px] text-[#5D7485]">
+                  <span class="min-w-0 flex-1 break-words leading-snug font-mono-num text-[12.5px] text-[#5D7485]">
                     · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ getSegmentBetween(idx)?.minutes }}分・{{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText">・{{ getSegmentBetween(idx)?.fareText }}</template>
                   </span>
                   <span
@@ -5920,7 +5918,7 @@ function handleSelectHandDrawnStop(index: number) {
               class="py-2.5 flex items-center justify-between gap-3"
             >
               <div class="min-w-0">
-                <p class="text-xs font-semibold text-[#1E3240] truncate">
+                <p class="text-xs font-semibold text-[#1E3240] min-w-0 break-words">
                   {{ place.name }}
                 </p>
                 <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
@@ -6072,7 +6070,7 @@ function handleSelectHandDrawnStop(index: number) {
         <div v-if="sheetStopIdx !== null || sheetSegmentIdx !== null" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeEditSheet">
           <div role="dialog" aria-modal="true" :aria-label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
             <div class="flex items-center gap-2 px-5 pt-5 pb-3">
-              <h2 class="font-editorial flex-1 min-w-0 truncate text-lg font-bold text-[#1E3240]">
+              <h2 class="font-editorial flex-1 min-w-0 break-words text-lg font-bold text-[#1E3240]">
                 <template v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]">{{ getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx) }}</template>
                 <template v-else-if="sheetSegmentIdx !== null">交通：{{ currentDayPlaces[sheetSegmentIdx] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx], sheetSegmentIdx) : '' }} → {{ currentDayPlaces[sheetSegmentIdx + 1] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx + 1], sheetSegmentIdx + 1) : '' }}</template>
               </h2>
@@ -6317,7 +6315,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <a v-if="getNaverSegmentUrl(sheetSegmentIdx)" :href="getNaverSegmentUrl(sheetSegmentIdx)" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center border border-[#4A6B5D]/40 bg-white px-3 py-2.5 text-sm font-medium text-[#4A6B5D]">Naver Map 導航 <ExternalIcon /></a>
                 <button type="button" class="inline-flex items-center justify-center border border-[#D7E1E8] bg-white px-3 py-2.5 text-sm font-medium text-[#5D7485]" @click="const i = sheetSegmentIdx; closeEditSheet(); openAddSheet(i + 1)">＋ 在此插入</button>
                 <span v-if="getSegmentPass(sheetSegmentIdx)" class="col-span-2 flex min-h-[44px] items-center gap-2 rounded-lg border border-[#4A6B5D]/40 bg-[#E3ECE6] px-3 text-sm font-medium text-[#4A6B5D]">
-                  <span class="min-w-0 flex-1 truncate">套票：{{ getSegmentPass(sheetSegmentIdx)?.name.split("（")[0] }}</span>
+                  <span class="min-w-0 flex-1 break-words">套票：{{ getSegmentPass(sheetSegmentIdx)?.name.split("（")[0] }}</span>
                   <a :href="getPlannerPassUrl(getSegmentPass(sheetSegmentIdx)!)" target="_blank" rel="noopener noreferrer sponsored" class="shrink-0 underline underline-offset-2">購票 <ExternalIcon /></a>
                   <button type="button" class="btn-h-sm btn-icon-sm text-[#7B91A1]" aria-label="移除此段套票標記" @click="setSegmentPass(sheetSegmentIdx, null)">×</button>
                 </span>
@@ -6392,7 +6390,7 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
           <div class="rounded-xl bg-[#F4F7F9] p-3">
             <p class="text-[11px] text-[#7B91A1]">航班狀態</p>
-            <p class="font-semibold text-[#1E3240] mt-1 truncate">
+            <p class="font-semibold text-[#1E3240] mt-1 min-w-0 break-words">
               {{ state.flight ? (state.flight.outboundAirline || state.flight.outboundFlightNo || "已填寫") : "未填寫" }}
             </p>
           </div>

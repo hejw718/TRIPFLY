@@ -134,7 +134,7 @@ const emit = defineEmits<{
             <span class="font-mono-num text-[11px] text-[#8FA4B3] w-4">
               {{ item.index }}.
             </span>
-            <span class="truncate">{{ item.place.name.replace(/（.*?）/g, "") }}</span>
+            <span class="min-w-0 break-words">{{ item.place.name.replace(/（.*?）/g, "") }}</span>
           </div>
           <div
             v-if="item.seg"
@@ -170,7 +170,7 @@ const emit = defineEmits<{
               <span class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] w-4">
                 {{ item.index }}.
               </span>
-              <span class="truncate" :class="item.moved ? 'font-semibold' : ''">
+              <span class="min-w-0 break-words" :class="item.moved ? 'font-semibold' : ''">
                 {{ item.place.name.replace(/（.*?）/g, "") }}
               </span>
             </div>

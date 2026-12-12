@@ -96,7 +96,7 @@ const legs = computed(() => [
           >
             {{ leg.direction === 'outbound' ? '去程' : '回程' }}
           </span>
-          <span class="text-xs text-[#1E3240] truncate">
+          <span class="text-xs text-[#1E3240] min-w-0 break-words">
             {{ leg.airline }}
           </span>
         </div>
@@ -115,7 +115,7 @@ const legs = computed(() => [
             <p class="font-mono-num text-2xl sm:text-[26px] tracking-tight text-[#1E3240] leading-none">
               {{ leg.fromCode }}
             </p>
-            <p class="text-[11px] text-[#5D7485] truncate">
+            <p class="text-[11px] text-[#5D7485] min-w-0 break-words">
               {{ leg.fromName }}
             </p>
             <p class="font-mono-num text-[10px] text-[#7B91A1]">
@@ -158,7 +158,7 @@ const legs = computed(() => [
             <p class="font-mono-num text-2xl sm:text-[26px] tracking-tight text-[#1E3240] leading-none">
               {{ leg.toCode }}
             </p>
-            <p class="text-[11px] text-[#5D7485] truncate">
+            <p class="text-[11px] text-[#5D7485] min-w-0 break-words">
               {{ leg.toName }}
             </p>
             <p class="font-mono-num text-[10px] text-[#7B91A1]">

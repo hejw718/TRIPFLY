@@ -125,7 +125,7 @@ function submitSelected() {
                 type="text"
                 class="w-full text-xs font-medium text-[#1E3240] bg-transparent border-b border-transparent focus:border-[#4A6B5D] focus:outline-none"
               />
-              <p v-if="cand.note" class="text-[10.5px] text-[#5D7485] truncate">
+              <p v-if="cand.note" class="text-[10.5px] text-[#5D7485] min-w-0 break-words">
                 {{ cand.note }}
               </p>
               <p

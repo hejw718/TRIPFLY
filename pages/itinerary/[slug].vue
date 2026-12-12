@@ -731,7 +731,7 @@ function lastAirportWaitPublic(day: PublicItinerary["days"][number]): string | n
 // 不把整天免費景點、餐廳或不適用移動打包進來。
 function shortStopName(name: string): string {
   const clean = name.replace(/[（(].*?[）)]/g, "").trim();
-  return clean.length > 14 ? `${clean.slice(0, 14)}…` : clean;
+  return clean;
 }
 
 interface PassSegment {
@@ -1304,7 +1304,7 @@ const otherItineraries = computed(() =>
                 >
                   <div class="space-y-1.5">
                     <div class="flex items-baseline gap-2.5 flex-wrap">
-                      <h3 class="text-base font-bold text-[#1E3240]">
+                      <h3 class="min-w-0 max-w-full break-words leading-snug text-base font-bold text-[#1E3240]">
                         {{ item.stop.name || resolveStopPlace(item.stop.placeId)?.name || "自訂站點" }}
                       </h3>
                       <PlaceMapLink

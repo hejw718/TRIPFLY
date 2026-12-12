@@ -310,10 +310,10 @@ onBeforeUnmount(() => {
           @click="pickLocalPlace(item.place)"
         >
           <div class="min-w-0">
-            <p class="text-xs font-semibold text-[#1C1917] truncate">
+            <p class="text-xs font-semibold text-[#1C1917] min-w-0 break-words">
               {{ item.place.name }}
             </p>
-            <p class="text-[11px] text-[#78716C] truncate mt-0.5">
+            <p class="text-[11px] text-[#78716C] min-w-0 break-words mt-0.5">
               {{ displayCategoryLabel(item.place.category) ? `${displayCategoryLabel(item.place.category)} · ` : '' }}建議待 {{ formatDurationZh(item.place.stayMinutes) }}
             </p>
           </div>
@@ -348,20 +348,20 @@ onBeforeUnmount(() => {
           @click="pickRemoteCandidate(item.cand)"
         >
           <div class="min-w-0 space-y-0.5">
-            <div class="flex items-center gap-1.5">
-              <p class="text-xs font-semibold text-[#1C1917] truncate">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <p class="text-xs font-semibold text-[#1C1917] min-w-0 break-words">
                 {{ item.cand.name }}
               </p>
               <span class="shrink-0 font-mono-num text-[9px] bg-[#FAF8F5] border border-[#E7E2D9] px-1.5 py-0.2 text-[#57534E]">
                 {{ displayCategoryLabel(item.cand.category) ? `${displayCategoryLabel(item.cand.category)} · ` : '' }}建議待 {{ formatDurationZh(item.cand.stayMinutes) }}
               </span>
             </div>
-            <p class="text-[11px] text-[#57534E] line-clamp-2 leading-snug">
+            <p class="text-[11px] text-[#57534E] break-words leading-snug">
               {{ item.cand.summary }}
             </p>
             <p
               v-if="formatOpenHoursLabel(item.cand.openHours)"
-              class="font-mono-num text-[10px] text-[#1E4D40] truncate"
+              class="font-mono-num text-[10px] text-[#1E4D40] min-w-0 break-words"
             >
               {{ formatOpenHoursLabel(item.cand.openHours) }}
             </p>
@@ -394,7 +394,7 @@ onBeforeUnmount(() => {
           class="w-full text-left border border-dashed border-[#C5BEB2] bg-white hover:border-[#1E4D40] hover:text-[#1E4D40] px-3 py-2 text-xs font-medium text-[#1C1917] flex items-center justify-between gap-2 transition-colors"
           @click="pickManualFallback"
         >
-          <span class="truncate">＋ 直接以自訂地點加入「{{ keyword.trim() }}」</span>
+          <span class="min-w-0 break-words">＋ 直接以自訂地點加入「{{ keyword.trim() }}」</span>
           <span class="shrink-0 font-mono-num text-[10px] text-[#78716C]">手動新增</span>
         </button>
       </div>

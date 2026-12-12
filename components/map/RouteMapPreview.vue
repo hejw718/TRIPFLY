@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
         @mouseleave="activeIndex = null"
         @click="focusPlaceFromList(place, idx)"
       >
-        <span class="truncate">
+        <span class="min-w-0 break-words">
           <span class="font-mono-num inline-block w-5 text-[#1E4D40] font-semibold">
             {{ String(idx + 1).padStart(2, '0') }}
           </span>

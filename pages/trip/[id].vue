@@ -792,7 +792,7 @@ onBeforeUnmount(() => {
               <span>{{ cityLabel }} · 出門手冊</span>
               <span v-if="cloudVersion" class="text-[#7B91A1]">· v{{ cloudVersion }}</span>
             </div>
-            <h1 class="text-base sm:text-lg font-bold text-[#1E3240] truncate">
+            <h1 class="text-base sm:text-lg font-bold text-[#1E3240] min-w-0 break-words">
               {{ state.title }}
             </h1>
           </div>
@@ -865,7 +865,7 @@ onBeforeUnmount(() => {
               <rect x="7" y="2.5" width="10" height="19" rx="2" />
               <path d="M12 7v6m0 0-2.2-2.2M12 13l2.2-2.2" />
             </svg>
-            <p class="min-w-0 flex-1 truncate font-medium text-[#1E3240]">存成手機 App，離線也能看</p>
+            <p class="min-w-0 flex-1 break-words font-medium text-[#1E3240]">存成手機 App，離線也能看</p>
             <button
               type="button"
               class="btn btn-pill shrink-0 bg-[#1E3240] font-medium text-white btn-h-sm px-3.5"
@@ -945,11 +945,11 @@ onBeforeUnmount(() => {
                 class="rounded-xl bg-white border border-[#D7E1E8] p-3 flex items-center justify-between gap-3 text-xs"
               >
                 <div class="min-w-0">
-                  <p class="font-semibold text-[#1E3240] truncate">{{ stay.place.name }}</p>
+                  <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ stay.place.name }}</p>
                   <p class="font-mono-num text-[11px] text-[#5D7485]">
                     D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
                   </p>
-                  <p v-if="stay.note" class="text-[11px] text-[#7B91A1] truncate">{{ stay.note }}</p>
+                  <p v-if="stay.note" class="text-[11px] text-[#7B91A1] min-w-0 break-words">{{ stay.note }}</p>
                 </div>
                 <a
                   v-if="placeMapLink(stay.place)"
@@ -1053,7 +1053,7 @@ onBeforeUnmount(() => {
                     {{ getStopTicketTag(place, idx) }}
                   </button>
                 </div>
-                <h3 class="text-base font-bold text-[#1E3240]">
+                <h3 class="min-w-0 max-w-full break-words leading-snug text-base font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
                 </h3>
                 <ShoppingCouponHint

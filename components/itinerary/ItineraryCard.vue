@@ -73,11 +73,11 @@ const routePreview = computed(() => {
           </span>
         </div>
 
-        <h3 class="itinerary-card-title line-clamp-2 min-h-[2.6em]">
+        <h3 class="itinerary-card-title break-words min-h-[2.6em]">
           {{ trip.title }}
         </h3>
 
-        <p class="min-h-[2.8em] text-[11.5px] text-[#5D7485] line-clamp-2 leading-relaxed">
+        <p class="min-h-[2.8em] text-[11.5px] text-[#5D7485] break-words leading-relaxed">
           {{ compact ? `從 ${routePreview[0]} 開始` : routePreview.join(' → ') }}
         </p>
       </div>

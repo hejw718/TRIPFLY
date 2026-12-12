@@ -170,7 +170,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         <p class="text-[11px] text-[#7B91A1]">
           {{ progress.status === 'in_transit' ? '正在前往下一站途中（剛離開）' : '目前預計所在站點' }}
         </p>
-        <p class="text-sm sm:text-base text-[#1E3240] truncate">
+        <p class="text-sm sm:text-base text-[#1E3240] min-w-0 break-words">
           {{ progress.currentStop?.place.name }}
         </p>
         <p v-if="progress.currentStop" class="font-mono-num text-[11px] text-[#5D7485]">
@@ -226,7 +226,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
       <div class="md:col-span-4 flex items-center justify-between gap-3">
         <div v-if="progress.nextStop" class="min-w-0 space-y-0.5">
           <p class="text-[11px] text-[#7B91A1]">下一站</p>
-          <p class="text-sm text-[#1E3240] truncate">
+          <p class="text-sm text-[#1E3240] min-w-0 break-words">
             {{ progress.nextStop.place.name }}
           </p>
           <p class="font-mono-num text-[11px] text-[#4A6B5D]">
