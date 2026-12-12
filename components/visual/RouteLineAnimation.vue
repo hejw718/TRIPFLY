@@ -1,8 +1,21 @@
 <script setup lang="ts">
-// 首頁主視覺：依選到的目的地，線條自己畫出該城市的地標天際線。
-// 純 SVG + CSS（stroke-dashoffset），切換目的地以 key 重播；
-// prefers-reduced-motion 時直接顯示完整靜態線條。未知目的地用通用路線。
-const props = withDefaults(defineProps<{ cityId?: string }>(), { cityId: '' })
+// 首頁主視覺：依選到的目的地，線條自己畫出該城市的地標天際線，
+// 之後輕輕循環：太陽/雲漂移、海浪流動、飛機飛過、小火車跑過、
+// 地標呼吸脈動，同行成員小人沿路線走（人數即時連動，最多畫 8 個＋N）。
+// 純 SVG + CSS；prefers-reduced-motion 時全部靜止、顯示完整線條。
+import { computed } from 'vue'
+
+export interface RouteMembers {
+  adults: number
+  seniors: number
+  kids: number
+  toddlers: number
+}
+
+const props = withDefaults(
+  defineProps<{ cityId?: string; members?: RouteMembers }>(),
+  { cityId: '', members: () => ({ adults: 2, seniors: 0, kids: 0, toddlers: 0 }) }
+)
 
 const SKYLINES: Record<string, string> = {
   // 釜山：釜山塔＋廣安大橋＋海浪
@@ -27,20 +40,65 @@ const SKYLINES: Record<string, string> = {
 
 const GENERIC_ROUTE =
   'M24 86 C90 86 110 40 170 40 C230 40 260 78 320 78 C380 78 410 36 470 36 C530 36 560 64 598 64'
+
+type FigureKind = 'adult' | 'senior' | 'kid' | 'toddler'
+const figures = computed<Array<{ kind: FigureKind; x: number; scale: number; delay: number }>>(() => {
+  const m = props.members
+  const kinds: FigureKind[] = [
+    ...Array<FigureKind>(Math.max(0, m.adults)).fill('adult'),
+    ...Array<FigureKind>(Math.max(0, m.seniors)).fill('senior'),
+    ...Array<FigureKind>(Math.max(0, m.kids)).fill('kid'),
+    ...Array<FigureKind>(Math.max(0, m.toddlers)).fill('toddler')
+  ]
+  return kinds.slice(0, 8).map((kind, i) => ({
+    kind,
+    x: i * 17,
+    scale: kind === 'kid' ? 0.72 : kind === 'toddler' ? 0.55 : 1,
+    delay: (i % 4) * 0.12
+  }))
+})
+const totalMembers = computed(
+  () => props.members.adults + props.members.seniors + props.members.kids + props.members.toddlers
+)
+const overflowCount = computed(() => Math.max(0, totalMembers.value - 8))
 </script>
 
 <template>
   <div class="route-line" aria-hidden="true">
     <svg :key="props.cityId || 'generic'" viewBox="0 0 640 116" fill="none" class="block h-auto w-full">
-      <!-- 地面淡淡虛線 -->
+      <!-- 太陽：慢慢漂移＋光暈呼吸 -->
+      <g class="route-line__sun">
+        <circle cx="588" cy="24" r="13" fill="#F2C879" opacity="0.35" />
+        <circle cx="588" cy="24" r="8" fill="#F2C879" />
+      </g>
+      <!-- 雲：兩朵不同速度漂過 -->
+      <g class="route-line__cloud route-line__cloud--a" stroke="#B9CBD6" stroke-width="2" stroke-linecap="round">
+        <path d="M70 26 q10 -10 22 -4 q12 -8 22 2 q10 0 10 6 H66 q-4 -2 4 -4 Z" fill="#EDF3F7" />
+      </g>
+      <g class="route-line__cloud route-line__cloud--b" stroke="#B9CBD6" stroke-width="2" stroke-linecap="round">
+        <path d="M380 16 q8 -8 18 -3 q10 -6 18 2 q8 0 8 5 h-48 q-3 -2 4 -4 Z" fill="#EDF3F7" />
+      </g>
+
+      <!-- 地面淡淡虛線，虛線往前流動像路線在走 -->
       <path
+        class="route-line__ground"
         d="M16 96 H624"
-        stroke="#D7E1E8"
+        stroke="#C9D6DF"
         stroke-width="2"
         stroke-linecap="round"
         stroke-dasharray="1 7"
       />
-      <!-- 自己畫出來的地標線條（切換目的地重播） -->
+      <!-- 海浪：底部波浪線左右輕晃 -->
+      <path
+        class="route-line__waves"
+        d="M24 109 q14 -7 28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0"
+        stroke="#9FC3D8"
+        stroke-width="2"
+        stroke-linecap="round"
+        opacity="0.7"
+      />
+
+      <!-- 自己畫出來的地標線條（切換目的地重播，畫完輕輕呼吸） -->
       <path
         class="route-line__draw"
         :d="SKYLINES[props.cityId] || GENERIC_ROUTE"
@@ -50,25 +108,199 @@ const GENERIC_ROUTE =
         stroke-linecap="round"
         stroke-linejoin="round"
       />
+
+      <!-- 小飛機：沿弧線飛過天空，留一條淡淡尾跡 -->
+      <g class="route-line__plane">
+        <path d="M-34 6 q17 4 34 0" stroke="#B9CBD6" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round" />
+        <path
+          d="M0 0 l14 3 l-14 3 l3 -3 Z M6 1 l-3 -6 M6 5 l-3 6"
+          stroke="#1E3240"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+          fill="#FFFFFF"
+        />
+      </g>
+
+      <!-- 小火車：沿地面路線跑，車輪轉 -->
+      <g class="route-line__train">
+        <rect x="0" y="-14" width="30" height="11" rx="3" fill="#FFFFFF" stroke="#1E3240" stroke-width="1.8" />
+        <path d="M6 -14 v11 M14 -14 v11 M22 -14 v11" stroke="#C9D6DF" stroke-width="1.5" />
+        <circle class="route-line__wheel" cx="7" cy="-1" r="2.6" fill="#1E3240" />
+        <circle class="route-line__wheel" cx="23" cy="-1" r="2.6" fill="#1E3240" />
+      </g>
+
+      <!-- 同行成員小人：人數即時連動，沿路線走走停停 -->
+      <g class="route-line__party">
+        <g
+          v-for="(fig, i) in figures"
+          :key="`${fig.kind}-${i}`"
+          :transform="`translate(${fig.x} 96) scale(${fig.scale})`"
+        >
+          <g class="route-line__walker" :style="{ animationDelay: `${fig.delay}s` }">
+            <circle cx="0" cy="-21" r="3.6" fill="#FFFFFF" :stroke="fig.kind === 'senior' ? '#8A9BA6' : '#1E3240'" stroke-width="1.8" />
+            <path v-if="fig.kind === 'senior'" d="M-3.6 -23 q3.6 -3 7.2 0" stroke="#8A9BA6" stroke-width="2" stroke-linecap="round" />
+            <path d="M0 -17.5 V-8" :stroke="fig.kind === 'senior' ? '#8A9BA6' : '#1E3240'" stroke-width="2.2" stroke-linecap="round" />
+            <path class="route-line__leg route-line__leg--a" :style="{ animationDelay: `${fig.delay}s` }" d="M0 -8 L-3.5 0" stroke="#1E3240" stroke-width="2" stroke-linecap="round" />
+            <path class="route-line__leg route-line__leg--b" :style="{ animationDelay: `${fig.delay}s` }" d="M0 -8 L3.5 0" stroke="#1E3240" stroke-width="2" stroke-linecap="round" />
+            <path class="route-line__arm" :style="{ animationDelay: `${fig.delay}s` }" d="M0 -15 L4 -10" stroke="#1E3240" stroke-width="1.8" stroke-linecap="round" />
+            <!-- 長輩拐杖 -->
+            <path v-if="fig.kind === 'senior'" d="M5 -11 V0 M5 -11 q3 -1 3 2" stroke="#8A9BA6" stroke-width="1.8" stroke-linecap="round" />
+            <!-- 小孩小背包 -->
+            <rect v-if="fig.kind === 'kid' || fig.kind === 'toddler'" x="-6" y="-16" width="4.5" height="6" rx="1.5" fill="#F2C879" stroke="#1E3240" stroke-width="1.2" />
+          </g>
+        </g>
+        <text
+          v-if="overflowCount > 0"
+          :x="figures.length * 17 + 2"
+          y="90"
+          font-size="11"
+          fill="#5D7485"
+        >+{{ overflowCount }}</text>
+      </g>
     </svg>
   </div>
 </template>
 
 <style scoped>
-/* 選到目的地後約 2.8 秒畫完，停留完整線條，不循環搶注意力 */
+/* 地標：2.8 秒畫完，之後透明度輕輕呼吸循環 */
 .route-line__draw {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
-  animation: route-draw 2.8s ease-in-out forwards;
+  animation:
+    route-draw 2.8s ease-in-out forwards,
+    route-breathe 5s ease-in-out 2.8s infinite;
 }
 @keyframes route-draw {
   to { stroke-dashoffset: 0; }
 }
+@keyframes route-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+/* 地面虛線往前流 */
+.route-line__ground {
+  animation: route-flow 1.6s linear infinite;
+}
+@keyframes route-flow {
+  to { stroke-dashoffset: -8; }
+}
+
+/* 海浪左右輕晃 */
+.route-line__waves {
+  animation: route-waves 4s ease-in-out infinite alternate;
+}
+@keyframes route-waves {
+  from { transform: translateX(-7px); }
+  to { transform: translateX(7px); }
+}
+
+/* 太陽漂移＋雲漂過 */
+.route-line__sun {
+  animation: route-sun 9s ease-in-out infinite alternate;
+}
+@keyframes route-sun {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-26px, 7px); }
+}
+.route-line__cloud--a {
+  animation: route-cloud 26s linear infinite;
+}
+.route-line__cloud--b {
+  animation: route-cloud 38s linear infinite;
+  animation-delay: -14s;
+}
+@keyframes route-cloud {
+  from { transform: translateX(-30px); }
+  to { transform: translateX(560px); }
+}
+
+/* 飛機飛過天空（弧線起伏），飛完停一會再來 */
+.route-line__plane {
+  animation: route-plane 14s ease-in-out infinite;
+}
+@keyframes route-plane {
+  0% { transform: translate(-50px, 44px) rotate(-6deg); opacity: 0; }
+  6% { opacity: 1; }
+  38% { transform: translate(300px, 14px) rotate(2deg); opacity: 1; }
+  62% { transform: translate(660px, 34px) rotate(7deg); opacity: 1; }
+  68%, 100% { transform: translate(700px, 38px) rotate(7deg); opacity: 0; }
+}
+
+/* 小火車沿地面跑來回 */
+.route-line__train {
+  animation: route-train 18s ease-in-out infinite;
+}
+@keyframes route-train {
+  0%, 8% { transform: translate(596px, 96px) scaleX(-1); }
+  44%, 56% { transform: translate(30px, 96px) scaleX(-1); }
+  58% { transform: translate(30px, 96px) scaleX(1); }
+  94%, 100% { transform: translate(596px, 96px) scaleX(1); }
+}
+
+/* 小人隊伍沿路線走走停停（來回） */
+.route-line__party {
+  animation: route-party 22s ease-in-out infinite;
+}
+@keyframes route-party {
+  0%, 10% { transform: translateX(46px); }
+  45%, 60% { transform: translateX(430px); }
+  95%, 100% { transform: translateX(46px); }
+}
+.route-line__walker {
+  animation: route-bob 0.55s ease-in-out infinite alternate;
+}
+@keyframes route-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.6px); }
+}
+.route-line__leg {
+  transform-origin: 0 -8px;
+}
+.route-line__leg--a {
+  animation: route-leg-a 0.55s ease-in-out infinite alternate;
+}
+.route-line__leg--b {
+  animation: route-leg-b 0.55s ease-in-out infinite alternate;
+}
+@keyframes route-leg-a {
+  from { transform: rotate(16deg); }
+  to { transform: rotate(-16deg); }
+}
+@keyframes route-leg-b {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+.route-line__arm {
+  transform-origin: 0 -15px;
+  animation: route-leg-b 0.55s ease-in-out infinite alternate;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .route-line__draw {
+  .route-line__draw,
+  .route-line__ground,
+  .route-line__waves,
+  .route-line__sun,
+  .route-line__cloud,
+  .route-line__plane,
+  .route-line__train,
+  .route-line__party,
+  .route-line__walker,
+  .route-line__leg,
+  .route-line__arm {
     animation: none;
+  }
+  .route-line__draw {
     stroke-dashoffset: 0;
+  }
+  .route-line__party {
+    transform: translateX(46px);
+  }
+  .route-line__train {
+    transform: translate(596px, 96px) scaleX(-1);
+  }
+  .route-line__plane {
+    opacity: 0;
   }
 }
 </style>

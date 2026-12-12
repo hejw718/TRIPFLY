@@ -366,8 +366,6 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
   return names
 }
 
-// 控制首屏單行規劃列下方的「進階條件（玩法／必去景點／住宿／班機）」展開收合
-const showAdvancedOptions = ref(false)
 </script>
 
 <template>
@@ -387,7 +385,7 @@ const showAdvancedOptions = ref(false)
         </div>
 
         <!-- 路線線條動畫：自己畫一遍順路動線 -->
-        <RouteLineAnimation :city-id="isCustomDestination ? 'other' : selectedCity" class="mx-auto mt-3 w-full max-w-[320px] sm:mt-5 sm:max-w-xl" />
+        <RouteLineAnimation :city-id="isCustomDestination ? 'other' : selectedCity" :members="familyMembers" class="mx-auto mt-3 w-full max-w-[320px] sm:mt-5 sm:max-w-xl" />
 
         <!-- 唯一的目的地選擇：點城市就選好，下方規劃列跟著換 -->
         <div class="mt-4 sm:mt-6 max-w-4xl mx-auto text-left">
@@ -477,127 +475,60 @@ const showAdvancedOptions = ref(false)
           </div>
         </div>
 
-        <!-- 喜好先選：旅遊風格直接露在產生按鈕之前，不用展開才看得到 -->
-        <div class="mx-auto mt-4 max-w-4xl text-left">
-          <p class="text-[13px] font-semibold text-[#1E3240]">
-            先選喜好
-            <span class="ml-1 text-xs font-normal text-[#7B91A1]">旅遊風格可複選，選了排得更準</span>
-          </p>
-          <div class="mt-2 flex flex-wrap gap-2">
-            <label v-for="style in TRAVEL_STYLES" :key="`home-style-${style.id}`" class="chip">
-              <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
-              <span>{{ selectedStyleIds.includes(style.id) ? '✓' : '+' }}</span>
-              <span class="chip-label">{{ style.label }}</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- 規劃列：日期 → 天數 → 開始 -->
-        <div ref="plannerFormRef" class="mt-3 sm:mt-4 max-w-4xl mx-auto scroll-mt-32">
+          <!-- 喜好（唯一區塊）：風格＋想玩類型＋同行成員＋選填細項，產生前全部看得到 -->
           <div
-            class="rounded-2xl sm:rounded-full bg-white border p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)] transition-shadow duration-300"
-            :class="plannerFormHighlight ? 'border-[#4A6B5D] ring-2 ring-[#4A6B5D]/35' : 'border-[#C9D6DF]'"
+            class="mx-auto mt-4 max-w-4xl rounded-2xl bg-[#F4F7F9] border border-[#D7E1E8] p-4 sm:p-5 space-y-5 text-xs text-left"
           >
-            <div class="grid grid-cols-2 sm:grid-cols-12 items-center sm:divide-x divide-[#E6EEF3]">
-              <!-- 欄位 2：出發日期 -->
-              <div class="sm:col-span-4 px-3 py-2 sm:px-4 sm:py-2.5">
-                <label for="bar-date" class="block text-[11px] text-[#7B91A1]">
-                  出發日期
+            <div class="space-y-2.5">
+              <p class="text-[13px] font-semibold text-[#1E3240]">先選喜好 <span class="ml-1 text-xs font-normal text-[#7B91A1]">選了排得更準，全部選填</span></p>
+              <p class="text-[11px] text-[#7B91A1]">旅遊風格（可複選）</p>
+              <div class="flex flex-wrap gap-2">
+                <label v-for="style in TRAVEL_STYLES" :key="`home-style-${style.id}`" class="chip">
+                  <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
+                  <span>{{ selectedStyleIds.includes(style.id) ? '✓' : '+' }}</span>
+                  <span class="chip-label">{{ style.label }}</span>
                 </label>
-                <input
-                  id="bar-date"
-                  v-model="startDate"
-                  type="date"
-                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
-                />
-              </div>
-
-              <!-- 欄位 3：天數 -->
-              <div class="sm:col-span-2 px-3 py-2 sm:px-4 sm:py-2.5">
-                <label for="bar-days" class="block text-[11px] text-[#7B91A1]">
-                  天數
-                </label>
-                <select
-                  id="bar-days"
-                  :value="selectedDays"
-                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
-                  @change="selectDaysManually(Number(($event.target as HTMLSelectElement).value))"
-                >
-                  <option v-for="d in [1, 2, 3, 4, 5]" :key="d" :value="d">
-                    {{ d }} 天 {{ Math.max(0, d - 1) }} 夜
-                  </option>
-                </select>
-              </div>
-
-              <!-- 欄位 4：旅伴人數（點擊直接展開設定） -->
-              <button
-                type="button"
-                class="hidden sm:block sm:col-span-3 px-4 py-2.5 text-left hover:bg-[#F4F7F9]/70 transition-colors"
-                @click="showAdvancedOptions = !showAdvancedOptions"
-              >
-                <span class="block text-[11px] text-[#7B91A1]">
-                  同行成員
-                </span>
-                <span class="mt-0.5 block text-sm text-[#1E3240] truncate">
-                  {{ familyRec.totalMembers }} 人 · {{ selectedInterestIds.length ? `${selectedInterestIds.length}項玩法` : '自訂' }}
-                </span>
-              </button>
-
-              <!-- 欄位 5：主行動按鈕＋空白排程（同一個動作的替代入口） -->
-              <div class="col-span-2 sm:col-span-3 p-1.5 sm:pl-2">
-                <button
-                  type="button"
-                  :disabled="generatingTrip"
-                  class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
-                  @click="handleWizardGenerate"
-                >
-                  {{ generatingTrip ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
-                </button>
-                <NuxtLink
-                  to="/planner/new"
-                  class="mt-0.5 flex h-8 items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
-                >
-                  或從空白開始排
-                  <ArrowRightIcon />
-                </NuxtLink>
               </div>
             </div>
-          </div>
-
-          <!-- 規劃列下方：只留展開細項，不跟主行動搶位置 -->
-          <div class="mt-3 flex text-xs text-[#5D7485] sm:mt-3.5 sm:px-2">
-            <button
-              type="button"
-              class="flex h-11 w-full items-center justify-between gap-1.5 rounded-xl bg-[#F4F7F9] px-3.5 text-[13px] text-[#1E3240] transition-colors hover:text-[#4A6B5D] sm:h-auto sm:w-auto sm:justify-start sm:rounded-none sm:bg-transparent sm:px-0 sm:text-xs"
-              :aria-expanded="showAdvancedOptions"
-              @click="showAdvancedOptions = !showAdvancedOptions"
-            >
-              <span>{{ showAdvancedOptions ? '收合' : '同行成員・想玩的類型（選填）' }}</span>
-              <span
-                v-if="selectedWishlist.length > 0 || selectedHotel || hasKnownFlight"
-                class="badge badge-success badge-pill badge-sm"
-              >
-                已自訂
-              </span>
-              <ChevronIcon :open="showAdvancedOptions" />
-            </button>
-          </div>
-
-          <!-- 優雅展開的進階細項抽屜（預設收合，不佔首屏版面！） -->
-          <div
-            v-if="showAdvancedOptions"
-            class="mt-4 rounded-2xl bg-[#F4F7F9] border border-[#D7E1E8] p-5 sm:p-6 space-y-6 text-xs"
-          >
-            <!-- 區塊 A：同行旅伴 ＋ 系統節奏建議（單卡四列，不佔整屏） -->
-            <div class="space-y-2.5">
+            <!-- 想玩的類型 -->
+            <div v-if="!isCustomDestination" class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
               <p class="text-[11px] text-[#7B91A1]">
-                01 · 同行成員（自動調整每日步調）
+                想玩的類型（可複選）
               </p>
-              <div class="rounded-xl border border-[#DCE5EC] bg-white divide-y divide-[#EDF2F5] overflow-hidden lg:max-w-xl">
+              <div class="flex flex-wrap gap-2">
+                <label
+                  v-for="tag in cityAvailableTags"
+                  :key="`adv-tag-${tag.id}`"
+                  class="chip"
+                >
+                  <input
+                    type="checkbox"
+                    :checked="selectedInterestIds.includes(tag.id)"
+                    class="chip-input"
+                    @change="toggleInterestTag(tag.id)"
+                  />
+                  <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>
+                  <span class="chip-label">{{ tag.label }}</span>
+                  <span
+                    v-if="tag.seasonalBadge"
+                    class="badge badge-success badge-pill badge-sm"
+                  >
+                    {{ tag.seasonalBadge }}
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 同行成員 -->
+            <div class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
+              <p class="text-[11px] text-[#7B91A1]">
+                同行成員（自動調整每日步調）
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 rounded-xl border border-[#DCE5EC] bg-white overflow-hidden">
                 <div
                   v-for="row in familyRows"
                   :key="row.key"
-                  class="flex h-12 items-center justify-between gap-3 px-3.5"
+                  class="flex h-11 items-center justify-between gap-3 px-3.5 border-b border-[#EDF2F5] sm:odd:border-r"
                 >
                   <p class="whitespace-nowrap text-[13px] text-[#1E3240]">
                     {{ row.label }}
@@ -625,41 +556,12 @@ const showAdvancedOptions = ref(false)
                   </div>
                 </div>
               </div>
-              <p class="text-xs leading-relaxed text-[#385347] lg:max-w-xl rounded-lg bg-[#E3ECE6]/75 border border-[#C5D8CC] px-3 py-2">
+              <p class="text-xs leading-relaxed text-[#385347] rounded-lg bg-[#E3ECE6]/75 border border-[#C5D8CC] px-3 py-2">
                 建議步調：{{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天，每日最多 {{ familyRec.maxStopsPerDay }} 站，{{ familyRec.paceLabel }}
               </p>
             </div>
 
-            <!-- 區塊 B：當季玩法複選 -->
-            <div v-if="!isCustomDestination" class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
-              <p class="text-[11px] text-[#7B91A1]">
-                02 · {{ selectedCityMeta.shortName }} {{ travelMonth }} 月想玩的類型（可複選）
-              </p>
-              <div class="flex flex-wrap gap-2">
-                <label
-                  v-for="tag in cityAvailableTags"
-                  :key="`adv-tag-${tag.id}`"
-                  class="chip"
-                >
-                  <input
-                    type="checkbox"
-                    :checked="selectedInterestIds.includes(tag.id)"
-                    class="chip-input"
-                    @change="toggleInterestTag(tag.id)"
-                  />
-                  <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>
-                  <span class="chip-label">{{ tag.label }}</span>
-                  <span
-                    v-if="tag.seasonalBadge"
-                    class="badge badge-success badge-pill badge-sm"
-                  >
-                    {{ tag.seasonalBadge }}
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <!-- 區塊 C：必去口袋、住宿與已知班機（三欄俐落收整） -->
+            <!-- 選填細項：必去口袋、住宿、已知班機 -->
             <div v-if="!isCustomDestination" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[#DCE5EC]">
               <!-- 必去口袋 -->
               <div class="space-y-2">
@@ -742,6 +644,65 @@ const showAdvancedOptions = ref(false)
               </div>
             </div>
           </div>
+
+        <!-- 規劃列：日期 → 天數 → 開始 -->
+        <div ref="plannerFormRef" class="mt-3 sm:mt-4 max-w-4xl mx-auto scroll-mt-32">
+          <div
+            class="rounded-2xl sm:rounded-full bg-white border p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)] transition-shadow duration-300"
+            :class="plannerFormHighlight ? 'border-[#4A6B5D] ring-2 ring-[#4A6B5D]/35' : 'border-[#C9D6DF]'"
+          >
+            <div class="grid grid-cols-2 sm:grid-cols-12 items-center sm:divide-x divide-[#E6EEF3]">
+              <!-- 欄位 2：出發日期 -->
+              <div class="sm:col-span-5 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label for="bar-date" class="block text-[11px] text-[#7B91A1]">
+                  出發日期
+                </label>
+                <input
+                  id="bar-date"
+                  v-model="startDate"
+                  type="date"
+                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
+                />
+              </div>
+
+              <!-- 欄位 3：天數 -->
+              <div class="sm:col-span-3 px-3 py-2 sm:px-4 sm:py-2.5">
+                <label for="bar-days" class="block text-[11px] text-[#7B91A1]">
+                  天數
+                </label>
+                <select
+                  id="bar-days"
+                  :value="selectedDays"
+                  class="mt-0.5 h-9 w-full bg-transparent font-mono-num text-sm text-[#1E3240] focus:outline-none cursor-pointer sm:h-auto"
+                  @change="selectDaysManually(Number(($event.target as HTMLSelectElement).value))"
+                >
+                  <option v-for="d in [1, 2, 3, 4, 5]" :key="d" :value="d">
+                    {{ d }} 天 {{ Math.max(0, d - 1) }} 夜
+                  </option>
+                </select>
+              </div>
+
+              <!-- 欄位 5：主行動按鈕＋空白排程（同一個動作的替代入口） -->
+              <div class="col-span-2 sm:col-span-4 p-1.5 sm:pl-2">
+                <button
+                  type="button"
+                  :disabled="generatingTrip"
+                  class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
+                  @click="handleWizardGenerate"
+                >
+                  {{ generatingTrip ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
+                </button>
+                <NuxtLink
+                  to="/planner/new"
+                  class="mt-0.5 flex h-8 items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
+                >
+                  或從空白開始排
+                  <ArrowRightIcon />
+                </NuxtLink>
+              </div>
+            </div>
+          </div>
+
         </div>
 
       </div>
