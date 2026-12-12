@@ -1259,6 +1259,17 @@ const currentDayPlaces = computed<Place[]>(() => {
     .filter((p): p is Place => Boolean(p));
 });
 
+// 當天沒站時手機分頁列不顯示「＋加景點」（空狀態卡已有按鈕）；
+// 若正停在加景點分頁切到空天（或刪到沒站），回到時間軸才看得到空狀態卡。
+watch(
+  () => currentDayPlaces.value.length,
+  (count) => {
+    if (count === 0 && mobileStep3Tab.value === "places") {
+      mobileStep3Tab.value = "timeline";
+    }
+  },
+);
+
 // 計算當日實際日期與星期，並檢查某景點是否剛好撞上公休日
 const currentDayDateInfo = computed(() =>
   formatTripDayDate(state.value.startDate, currentDay.value?.dayNumber || 1),
@@ -5075,14 +5086,15 @@ function handleSelectHandDrawnStop(index: number) {
         </label>
       </div>
 
-      <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加地點，一指秒切免狂滑） -->
+      <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加景點，一指秒切免狂滑；
+           當天還沒排站時不顯示「＋加景點」分頁，避免與空狀態卡內的按鈕重複） -->
       <div
         ref="mobileStep3TabsRef"
         class="lg:hidden sticky top-[97px] sm:top-[105px] z-20 -mx-1 px-1 py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[105px] sm:scroll-mt-[113px]"
       >
         <div
           class="grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-1 text-xs font-medium shadow-sm"
-          :class="!isReadonly && workbenchMode === 'planning' ? 'grid-cols-3' : 'grid-cols-2'"
+          :class="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length > 0 ? 'grid-cols-3' : 'grid-cols-2'"
         >
           <button
             type="button"
@@ -5109,7 +5121,7 @@ function handleSelectHandDrawnStop(index: number) {
             地圖預覽
           </button>
           <button
-            v-if="!isReadonly && workbenchMode === 'planning'"
+            v-if="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length > 0"
             type="button"
             class="btn-h-sm transition-colors"
             :class="
