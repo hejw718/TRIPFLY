@@ -1726,22 +1726,18 @@ const otherItineraries = computed(() =>
             <h2 class="font-editorial text-lg font-bold text-[#1E3240]">更多行程攻略</h2>
             <p class="mt-1 text-xs text-[#7B91A1]">這篇看完了，下面是其他旅人的行程，可以直接複製修改。</p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="divide-y divide-[#E6EEF3] rounded-2xl border border-[#D7E1E8] bg-[#EEF3F6]/60">
             <NuxtLink
               v-for="other in otherItineraries"
               :key="other.slug"
               :to="`/itinerary/${other.slug}`"
-              class="paper-panel p-5 hover:border-[#1E3240] transition-colors"
+              class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white"
             >
-              <span class="font-mono-num text-[11px] text-[#7B91A1]">
-                {{ other.country }} · {{ other.cityName }} ·
-                {{ other.daysCount }}D
+              <span class="font-mono-num shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4A6B5D]">
+                {{ other.cityName }} {{ other.daysCount }}D
               </span>
-              <h3
-                class="font-editorial text-base font-bold text-[#1E3240] mt-1.5 leading-snug"
-              >
-                {{ other.title }}
-              </h3>
+              <span class="min-w-0 flex-1 truncate text-sm font-medium text-[#1E3240]">{{ other.title }}</span>
+              <span aria-hidden="true" class="shrink-0 text-[#7B91A1]">→</span>
             </NuxtLink>
           </div>
         </section>
