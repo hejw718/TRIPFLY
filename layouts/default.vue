@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
+
 // 全站共用外框：編輯部極簡導覽列（支援手機版常駐次導覽）、本機已存行程智慧直達與頁尾
 const route = useRoute()
+
+// 「＋ 新增行程」先選建立方式：套用範本或空白開始
+const showCreateTrip = ref(false)
 
 const savedTripsCount = ref(0)
 
@@ -117,12 +122,13 @@ onBeforeUnmount(() => {
         </nav>
 
         <div class="flex items-center gap-2 shrink-0">
-          <NuxtLink
-            to="/planner/new"
+          <button
+            type="button"
             class="btn btn-brand btn-pill shrink-0 btn-sm btn-h-sm"
+            @click="showCreateTrip = true"
           >
             ＋ 新增行程
-          </NuxtLink>
+          </button>
           <!-- Google 登入（選用，登入後跨裝置同步所有行程） -->
           <div v-if="authUser" class="relative">
             <button
@@ -307,6 +313,9 @@ onBeforeUnmount(() => {
     >
       ↑
     </button>
+
+    <!-- 建立新行程：套用範本或空白開始 -->
+    <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
 
     <!-- 手機版底部固定錨點廣告 -->
     <AdsMobileAnchorAd />

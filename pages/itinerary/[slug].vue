@@ -20,6 +20,7 @@ import {
   isAirportPlace,
 } from "~/utils/routeMath";
 import { formatPublishDate, itineraryPublishDate } from "~/utils/publishDate";
+import { buildPlannerStateFromItinerary, passesForDay } from "~/utils/copyItinerary";
 import { formatOpenHoursLabel } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { getItineraryCover } from "~/utils/itineraryCover";
@@ -284,27 +285,10 @@ useHead(() => {
   };
 });
 
-// 依套票的 useDays 文字（例如 "Day 1 · Day 5"、"Day 2 – Day 4"、"全日"）判斷該套票是否適用於指定天數
+// 套票適用天數判斷與範本複製邏輯共用 utils/copyItinerary
 function getPassesForDay(dayNumber: number): ItineraryPassItem[] {
   if (!itinerary.value) return [];
-  return itinerary.value.recommendedPasses.filter((pass) => {
-    const text = pass.useDays;
-    if (text.includes("全程") || text.includes("全日")) return true;
-    const rangeMatch = text.match(/Day\s*(\d+)\s*[–-]\s*Day\s*(\d+)/i);
-    if (rangeMatch) {
-      const start = Number(rangeMatch[1]);
-      const end = Number(rangeMatch[2]);
-      return dayNumber >= start && dayNumber <= end;
-    }
-    const dayMatches = Array.from(text.matchAll(/Day\s*(\d+)/gi)).map((m) =>
-      Number(m[1]),
-    );
-    if (dayMatches.includes(dayNumber)) return true;
-    if (text.includes("機場") && (dayNumber === 1 || dayNumber === itinerary.value!.days.length)) {
-      return true;
-    }
-    return false;
-  });
+  return passesForDay(itinerary.value, dayNumber);
 }
 
 // 複製到我的行程前的輕量彈窗：讓使用者補填自己的出發日期與航班（皆可略過）
@@ -342,16 +326,11 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
         copyDepartureTime.value.trim(),
     );
 
-  const state: PlannerState = {
-    id: `copy-${itinerary.value.slug}`,
-    title: `${itinerary.value.cityName} 自訂版：${itinerary.value.title}`,
-    cityId: itinerary.value.cityId,
+  const state: PlannerState = buildPlannerStateFromItinerary(itinerary.value, {
     startDate:
       !skipPersonalInfo && copyStartDate.value.trim()
         ? copyStartDate.value.trim()
         : undefined,
-    transportMode:
-      itinerary.value.transportMode === "自駕為主" ? "car" : "transit",
     flight: hasFlightInput
       ? {
           outboundFlightNo: copyOutboundFlightNo.value.trim() || undefined,
@@ -360,40 +339,7 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
           departureTime: copyDepartureTime.value.trim() || "18:00",
         }
       : undefined,
-    customPlaces: itinerary.value.customPlaces,
-    ownedPassIds: itinerary.value.isCommunity
-      ? itinerary.value.recommendedPasses.map((p) => p.id)
-      : undefined,
-    days: itinerary.value.days.map((day) => {
-      const stayOverrides: Record<number, number> = {};
-      const stopStartOverrides: Record<number, string> = {};
-      const stopNotes: Record<number, string> = {};
-      const segmentOverrides: PlannerState["days"][number]["segmentOverrides"] = {};
-      day.stops.forEach((s, idx) => {
-        const stay = s.stayMinutes ?? resolveStopPlace(s.placeId)?.stayMinutes;
-        if (stay) stayOverrides[idx] = stay;
-        if (s.startTime) stopStartOverrides[idx] = s.startTime;
-        if (s.note) stopNotes[idx] = s.note;
-        if (s.transportToNext) {
-          segmentOverrides[idx] = {
-            mode: s.transportToNext.mode,
-            minutes: s.transportToNext.minutes,
-            bufferMinutes: s.transportToNext.gapMinutes || undefined,
-          };
-        }
-      });
-      return {
-        dayNumber: day.dayNumber,
-        title: day.title,
-        placeIds: day.stops.map((s) => s.placeId),
-        stayOverrides,
-        stopStartOverrides,
-        stopNotes,
-        segmentOverrides,
-        passIds: getPassesForDay(day.dayNumber).map((p) => p.id),
-      };
-    }),
-  };
+  });
 
   trackEvent("copy_itinerary", {
     slug: itinerary.value.slug,

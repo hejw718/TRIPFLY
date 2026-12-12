@@ -2,6 +2,7 @@
 import { formatLastEdited, listMyTrips, refreshMyTripsFromCloud, type MyTripSummary } from '~/utils/myTrips'
 import { getCityCover } from '~/utils/cityCover'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
+import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
 
 // 我的行程列表：這台裝置存過的全部行程（本機草稿＋雲端共編），最近編輯排最前
 useSeoMeta({
@@ -14,6 +15,8 @@ const trips = ref<MyTripSummary[]>([])
 const loaded = ref(false)
 const searchQuery = ref('')
 const copiedTripId = ref('')
+// 「＋ 新增行程」先選建立方式：套用範本或空白開始
+const showCreateTrip = ref(false)
 const {
   user: authUser,
   loaded: authLoaded,
@@ -170,12 +173,13 @@ async function copyCollabLink(trip: MyTripSummary) {
           你存過的全部行程都在這裡，最近編輯的排最前面，一點就打開繼續排。
         </p>
       </div>
-      <NuxtLink
-        to="/planner/new"
+      <button
+        type="button"
         class="btn btn-brand btn-pill shrink-0 inline-flex items-center font-medium btn-h-md"
+        @click="showCreateTrip = true"
       >
         ＋ 新增行程
-      </NuxtLink>
+      </button>
     </div>
 
     <!-- 訪客軟提示：不登入也能排，登入後換手機也找得到 -->
@@ -246,15 +250,16 @@ async function copyCollabLink(trip: MyTripSummary) {
         還沒有存過的行程
       </p>
       <p class="text-sm text-[#5D7485]">
-        從空白開始排，或到行程攻略複製一份現成的來改。
+        套用一份現成範本來改，或從空白開始排都可以。
       </p>
       <div class="flex flex-wrap justify-center gap-2.5 pt-1">
-        <NuxtLink
-          to="/planner/new"
+        <button
+          type="button"
           class="btn btn-brand btn-pill inline-flex items-center font-medium btn-h-md"
+          @click="showCreateTrip = true"
         >
           ＋ 新增行程
-        </NuxtLink>
+        </button>
         <NuxtLink
           to="/itinerary"
           class="inline-flex items-center rounded-full border border-[#1E3240] px-6 font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
@@ -359,6 +364,9 @@ async function copyCollabLink(trip: MyTripSummary) {
         </div>
       </article>
     </div>
+
+    <!-- 建立新行程：套用範本或空白開始 -->
+    <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
 
     <!-- 刪除／下架等破壞性操作確認 -->
     <ConfirmDialog

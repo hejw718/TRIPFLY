@@ -100,10 +100,11 @@ onMounted(() => {
 const userTouchedCity = ref(false)
 const userTouchedDays = ref(false)
 
-// Step 1：同行家族成員與出發日期（自動推算出發月份與季節）
+// Step 1：同行成員與出發日期（自動推算出發月份與季節）
+// 預設 2 位成人，長輩與小孩都是 0，有需要再自己加
 const familyMembers = reactive<FamilyComposition>({
   adults: 2,
-  seniors: 2,
+  seniors: 0,
   kids: 0,
   toddlers: 0
 })
