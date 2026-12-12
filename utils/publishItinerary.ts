@@ -363,6 +363,16 @@ export function buildCommunityItinerary(
       ? '自駕為主'
       : '大眾運輸'
 
+  // WOWPASS 文案跟著主要交通走：沒搭大眾運輸就講換匯與刷卡消費，不寫地鐵公車必備
+  if (!modeOrder.includes('transit')) {
+    for (const pass of recommendedPasses) {
+      if (/WOWPASS/i.test(pass.name)) {
+        pass.tag = '換匯與刷卡消費'
+        pass.reason = `這趟主要交通是${transportLabel}，WOWPASS 在這裡主要用來換匯、刷卡消費與超商付款，不必為了搭車儲值太多。`
+      }
+    }
+  }
+
   const totalStops = formattedDays.reduce((acc, d) => acc + d.stops.length, 0)
   const budgetTwd = Number(body.budgetTwd)
   const today = taipeiToday(now)

@@ -145,7 +145,26 @@ function resolveStopPlace(placeId: string): Place | undefined {
   );
 }
 
-const mapPlaces = computed<Place[]>(() => {
+// 地圖清單停留分鐘用作者實際排的 stayMinutes（快照值），不用地點庫預設值；
+// 舊快照沒存 stayMinutes 時用起訖時間差推，兩者都沒有才退回地點預設。
+function actualStayMinutes(
+  day: PublicItinerary["days"][number],
+  stopIdx: number,
+): number | undefined {
+  const stop = day.stops[stopIdx];
+  if (!stop) return undefined;
+  if (typeof stop.stayMinutes === "number" && stop.stayMinutes > 0) {
+    return stop.stayMinutes;
+  }
+  const start = stop.startTime ? hhmmToMin(stop.startTime) : NaN;
+  const end = stop.endTime ? hhmmToMin(stop.endTime) : NaN;
+  if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
+    return end - start;
+  }
+  return resolveStopPlace(stop.placeId)?.stayMinutes;
+}
+
+const mapEntries = computed(() => {
   if (!itinerary.value) return [];
   const targetDays =
     selectedMapDay.value === "all"
@@ -153,11 +172,24 @@ const mapPlaces = computed<Place[]>(() => {
       : itinerary.value.days.filter(
           (d) => d.dayNumber === selectedMapDay.value,
         );
-
-  return targetDays
-    .flatMap((day) => day.stops.map((stop) => resolveStopPlace(stop.placeId)))
-    .filter((p): p is Place => Boolean(p));
+  return targetDays.flatMap((day) =>
+    day.stops.flatMap((stop, stopIdx) => {
+      const place = resolveStopPlace(stop.placeId);
+      if (!place) return [];
+      return [
+        {
+          place: stop.name ? { ...place, name: stop.name } : place,
+          stayMinutes: actualStayMinutes(day, stopIdx),
+        },
+      ];
+    }),
+  );
 });
+
+const mapPlaces = computed<Place[]>(() => mapEntries.value.map((e) => e.place));
+const mapStayMinutes = computed<(number | undefined)[]>(() =>
+  mapEntries.value.map((e) => e.stayMinutes),
+);
 
 // 只有真的有該城市懶人包才連過去；沒有就連列表頁，絕不連錯城市
 const relatedGuide = computed(() =>
@@ -451,7 +483,7 @@ function stopEndTimeLabel(day: PublicItinerary["days"][number], stopIdx: number)
 
 function stopStayLabelPublic(day: PublicItinerary["days"][number], stopIdx: number): string {
   const stop = day.stops[stopIdx];
-  const stay = stop.stayMinutes ?? resolveStopPlace(stop.placeId)?.stayMinutes;
+  const stay = actualStayMinutes(day, stopIdx);
   if (stopIdx === 0 && isAirportStop(day, stopIdx)) return `入境約 ${stay} 分鐘`;
   if (stopIdx === day.stops.length - 1 && day.stops.length > 1 && isAirportStop(day, stopIdx)) {
     return "在機場等飛機";
@@ -459,15 +491,33 @@ function stopStayLabelPublic(day: PublicItinerary["days"][number], stopIdx: numb
   return `待 ${stay} 分鐘`;
 }
 
-// 末站機場下方講一次：幾點到、幾點飛、最晚幾點要到（起飛前 2.5 小時）
-function lastAirportWaitPublic(day: PublicItinerary["days"][number]) {
+// 公開唯讀頁只講中性資訊（幾點到機場、幾點飛、最晚幾點前到），
+// 不出現編輯器警告（「你太早了、可以多玩」是給正在排行程的作者看的）。
+function lastAirportWaitPublic(day: PublicItinerary["days"][number]): string | null {
   if (day.dayNumber !== itinerary.value?.days.length) return null;
   const lastIdx = day.stops.length - 1;
   if (lastIdx < 0 || !isAirportStop(day, lastIdx)) return null;
-  return airportWaitSummary(
+  const summary = airportWaitSummary(
     hhmmToMin(day.stops[lastIdx].startTime),
     itinerary.value?.flight?.departureTime,
   );
+  if (!summary) return null;
+  const fmt = (min: number) =>
+    `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  return `${fmt(summary.arriveMin)} 抵達機場・${fmt(summary.flightMin)} 起飛（最晚 ${fmt(summary.deadlineMin)} 前到機場）`;
+}
+
+// WOWPASS 文案跟著這趟主要交通走：計程車／自駕為主就講換匯與刷卡消費，
+// 不寫「地鐵公車必備」跟實際動線打架（舊快照存的 tag/reason 也在這裡校正）。
+function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
+  const mode = itinerary.value?.transportMode || "";
+  const transitMain = mode.includes("大眾運輸") || mode.includes("地鐵") || mode.includes("公車");
+  if (!/WOWPASS/i.test(pass.name) || transitMain) return pass;
+  return {
+    ...pass,
+    tag: "換匯與刷卡消費",
+    reason: `這趟主要交通是${mode || "計程車＋步行"}，WOWPASS 在這裡主要用來換匯、刷卡消費與超商付款，不必為了搭車儲值太多。`,
+  };
 }
 
 // 同一張交通套票同時提供 Klook / KKday / Trip.com 精準搜尋直達按鈕，絕不連到無效或過期商品編號
@@ -525,7 +575,7 @@ const otherItineraries = computed(() =>
 </script>
 
 <template>
-  <article v-if="itinerary" class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-12">
+  <article v-if="itinerary" class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-28">
     <!-- 麵包屑與頁面定位說明（一眼區分「範本行程」與「我的行程」） -->
     <div class="mb-5 space-y-3">
       <nav
@@ -809,12 +859,12 @@ const otherItineraries = computed(() =>
             </div>
 
             <!-- 扁平化時間軸（不穿插重複票券卡，維持流暢閱讀體驗） -->
-            <ol class="space-y-6">
+            <div class="space-y-6">
               <template v-for="item in dayTimelineItems(day)" :key="item.key">
-              <li v-if="item.kind === 'flight'">
+              <div v-if="item.kind === 'flight'">
                 <FlightTimelineEvent :event="item.event" />
-              </li>
-              <li
+              </div>
+              <div
                 v-else
                 :id="`stop-${item.stop.placeId}`"
                 class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-5 scroll-mt-36 transition-colors"
@@ -827,6 +877,9 @@ const otherItineraries = computed(() =>
                 <div
                   class="sm:col-span-2 flex sm:flex-col items-baseline gap-2 pt-0.5"
                 >
+                  <span class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] whitespace-nowrap">
+                    {{ String(item.stopIdx + 1).padStart(2, "0") }}
+                  </span>
                   <span
                     class="font-mono-num text-sm font-semibold text-[#1E3240] whitespace-nowrap"
                   >
@@ -882,13 +935,7 @@ const otherItineraries = computed(() =>
                     v-if="item.stopIdx === day.stops.length - 1 && lastAirportWaitPublic(day)"
                     class="pt-2 border-t border-dashed border-[#E6EEF3] text-[12px] leading-relaxed"
                   >
-                    <p class="text-[#385347]">✈ {{ lastAirportWaitPublic(day)?.text }}</p>
-                    <p
-                      v-if="lastAirportWaitPublic(day)?.suggestionText"
-                      :class="lastAirportWaitPublic(day)?.risky ? 'font-semibold text-[#B84A27]' : 'text-[#7B91A1]'"
-                    >
-                      {{ lastAirportWaitPublic(day)?.suggestionText }}
-                    </p>
+                    <p class="text-[#385347]">✈ {{ lastAirportWaitPublic(day) }}</p>
                   </div>
 
                   <!-- 往下一站移動資訊（純交通提示，票券統一收斂於文末） -->
@@ -906,9 +953,9 @@ const otherItineraries = computed(() =>
                     </span>
                   </div>
                 </div>
-              </li>
+              </div>
               </template>
-            </ol>
+            </div>
 
             <!-- 當日小結與住宿建議（讓每一天都有清楚收尾） -->
             <div
@@ -1001,8 +1048,8 @@ const otherItineraries = computed(() =>
 
           <div class="divide-y divide-[#D7E1E8]">
             <div
-              v-for="pass in itinerary.recommendedPasses"
-              :key="pass.id"
+              v-for="rawPass in itinerary.recommendedPasses"
+              :key="rawPass.id"
               class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div class="space-y-1.5">
@@ -1010,17 +1057,17 @@ const otherItineraries = computed(() =>
                   <span
                     class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold"
                   >
-                    {{ pass.useDays }}
+                    {{ displayPass(rawPass).useDays }}
                   </span>
                   <span class="text-[#B84A27] font-semibold">{{
-                    pass.tag
+                    displayPass(rawPass).tag
                   }}</span>
                 </div>
                 <h3 class="text-sm sm:text-base font-bold text-[#1E3240]">
-                  {{ pass.name }}
+                  {{ displayPass(rawPass).name }}
                 </h3>
                 <p class="text-xs text-[#5D7485] leading-relaxed">
-                  {{ pass.reason }}
+                  {{ displayPass(rawPass).reason }}
                 </p>
               </div>
 
@@ -1030,12 +1077,12 @@ const otherItineraries = computed(() =>
                 <span
                   class="font-mono-num text-sm font-semibold text-[#1E3240]"
                 >
-                  {{ pass.priceText }}
+                  {{ displayPass(rawPass).priceText }}
                 </span>
                 <div class="flex flex-wrap items-center sm:justify-end gap-1.5">
                   <a
-                    v-for="(link, lIdx) in getPassProviderLinks(pass)"
-                    :key="`${pass.id}-${link.provider}`"
+                    v-for="(link, lIdx) in getPassProviderLinks(rawPass)"
+                    :key="`${rawPass.id}-${link.provider}`"
                     :href="link.url"
                     target="_blank"
                     rel="noopener noreferrer sponsored"
@@ -1045,7 +1092,7 @@ const otherItineraries = computed(() =>
                         ? 'border-[#1E3240] bg-[#1E3240] hover:bg-[#4A6B5D] hover:border-[#4A6B5D] text-white'
                         : 'border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#3C5464] hover:text-[#1E3240]'
                     "
-                    @click="handlePassClick(pass, link.provider)"
+                    @click="handlePassClick(rawPass, link.provider)"
                   >
                     <span>{{ link.provider }}</span>
                     <ExternalIcon />
@@ -1204,6 +1251,7 @@ const otherItineraries = computed(() =>
 
           <MapRouteMapPreview
             :places="mapPlaces"
+            :stay-minutes-by-index="mapStayMinutes"
             :title="
               selectedMapDay === 'all'
                 ? '全行程座標動線'
@@ -1221,6 +1269,17 @@ const otherItineraries = computed(() =>
 
       </aside>
     </div>
+
+    <!-- 底部浮動複製按鈕：滑完整份行程才決定要拿來改，不用捲回最上方 -->
+    <button
+      v-if="!showCopyModal"
+      type="button"
+      class="fixed bottom-5 right-5 z-30 btn btn-brand btn-pill font-medium btn-h-md shadow-lg"
+      style="margin-bottom: env(safe-area-inset-bottom)"
+      @click="handleCopyToPlanner"
+    >
+      複製到我的行程 →
+    </button>
 
     <!-- 複製到我的行程彈窗：補填自己的出發日與班機（皆可略過） -->
     <Teleport to="body">

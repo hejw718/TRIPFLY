@@ -14,7 +14,7 @@ const props = defineProps<{
   // 當日各站「實際排定的停留分鐘」（含自訂覆寫與機場入境／報到規則）：
   // 沒傳時退回地點預設停留分鐘。沒有它，地圖清單會拿地點預設值，
   // 跟時間軸（自訂覆寫後）的分鐘數對不上。
-  stayMinutesByIndex?: number[]
+  stayMinutesByIndex?: (number | undefined)[]
 }>()
 
 // 地圖上顯示的停留分鐘：優先用當日實際排定的，否則用地點預設值
@@ -249,7 +249,7 @@ onMounted(async () => {
 
 watch(
   () =>
-    `${props.places.map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.comparePlaces || []).map((p) => p.id).join('|')}`,
+    `${props.places.map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.comparePlaces || []).map((p) => p.id).join('|')}__${(props.stayMinutesByIndex || []).join(',')}`,
   () => {
     nextTick(() => {
       renderMarkersAndRoute()
