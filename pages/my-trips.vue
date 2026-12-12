@@ -178,7 +178,9 @@ async function copyCollabLink(trip: MyTripSummary) {
           你存過的全部行程都在這裡，最近編輯的排最前面，一點就打開繼續排。
         </p>
       </div>
+      <!-- 空狀態時標題旁不放新增行程，避免跟空狀態卡的主按鈕重複 -->
       <button
+        v-if="loaded && trips.length > 0"
         type="button"
         class="btn btn-brand btn-pill shrink-0 inline-flex items-center font-medium btn-h-md"
         @click="showCreateTrip = true"
@@ -187,17 +189,17 @@ async function copyCollabLink(trip: MyTripSummary) {
       </button>
     </div>
 
-    <!-- 訪客軟提示：不登入也能排，登入後換手機也找得到 -->
+    <!-- 訪客軟提示（有行程時）：不登入也能排，登入後換手機也找得到 -->
     <div
-      v-if="authLoaded && !authUser"
-      class="mt-5 flex flex-wrap items-center gap-2 border border-[#D7E1E8] bg-[#F4F7F9] px-4 py-3 text-sm text-[#3C5464]"
+      v-if="authLoaded && !authUser && loaded && trips.length > 0"
+      class="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 py-3 text-sm text-[#3C5464]"
     >
       <span class="flex-1 min-w-[220px]">
         現在只看得到這台裝置存的行程。登入後行程會存進你的帳號，換手機也找得到。
       </span>
       <button
         type="button"
-        class="shrink-0 rounded-full bg-[#1E3240] px-5 font-medium text-white hover:bg-[#4A6B5D] btn-h-md"
+        class="shrink-0 rounded-full border border-[#C9D6DF] bg-white px-5 font-medium text-[#1E3240] transition-colors hover:border-[#1E3240] btn-h-md"
         @click="loginWithGoogle('/my-trips')"
       >
         用 Google 登入
@@ -272,6 +274,23 @@ async function copyCollabLink(trip: MyTripSummary) {
           看行程攻略 →
         </NuxtLink>
       </div>
+    </div>
+
+    <!-- 訪客軟提示（空狀態）：輕量化放卡片下方，畫面只留一顆深色主按鈕 -->
+    <div
+      v-if="authLoaded && !authUser && loaded && trips.length === 0"
+      class="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 py-3 text-sm text-[#3C5464]"
+    >
+      <span class="flex-1 min-w-[220px]">
+        免登入就能先排。登入後行程會存進你的帳號，換手機也找得到。
+      </span>
+      <button
+        type="button"
+        class="shrink-0 rounded-full border border-[#C9D6DF] bg-white px-5 font-medium text-[#1E3240] transition-colors hover:border-[#1E3240] btn-h-md"
+        @click="loginWithGoogle('/my-trips')"
+      >
+        用 Google 登入
+      </button>
     </div>
 
     <!-- 搜尋無結果 -->
