@@ -4,10 +4,12 @@ import { getItineraryCover } from '~/utils/itineraryCover'
 import { formatPublishDate } from '~/utils/publishDate'
 import type { PublicItinerary } from '~/types/travel'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   trip: PublicItinerary
   index?: number
-}>()
+  /** 首頁用：只露天數、價格、第一站；作者/日期等細節在詳情頁看 */
+  compact?: boolean
+}>(), { compact: false })
 
 const publishDate = computed(() => formatPublishDate(props.trip))
 
@@ -46,15 +48,15 @@ const routePreview = computed(() => {
 
       <div class="px-1.5 space-y-2">
         <div class="flex items-center justify-between gap-2 text-[11px]">
-          <span class="text-[#7B91A1]">
+          <span v-if="!compact" class="text-[#7B91A1]">
             {{ trip.country }} · {{ trip.cityName }}
           </span>
           <span class="font-mono-num text-[#5D7485]">
-            <template v-if="index !== undefined">NO.{{ String(index + 1).padStart(2, '0') }} · </template>{{ trip.daysCount }} 天
+            <template v-if="!compact && index !== undefined">NO.{{ String(index + 1).padStart(2, '0') }} · </template>{{ trip.daysCount }} 天
           </span>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div v-if="!compact" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <span v-if="trip.isCommunity" class="badge badge-success badge-pill badge-sm">
             旅人分享 · {{ trip.authorName || '匿名旅人' }}
           </span>
@@ -69,7 +71,7 @@ const routePreview = computed(() => {
         </h3>
 
         <p class="text-[11.5px] text-[#5D7485] line-clamp-2 leading-relaxed">
-          {{ routePreview.join(' → ') }}
+          {{ compact ? `從 ${routePreview[0]} 開始` : routePreview.join(' → ') }}
         </p>
       </div>
     </div>
@@ -79,11 +81,12 @@ const routePreview = computed(() => {
         <p class="font-mono-num text-[#1E3240] whitespace-nowrap">
           {{ trip.totalBudgetTwd.split('（')[0] }}
         </p>
-        <p class="text-[10px] text-[#7B91A1]">
+        <p v-if="!compact" class="text-[10px] text-[#7B91A1]">
           含當地交通餐飲門票・不含機酒
         </p>
       </div>
-      <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>
+      <p v-else-if="!compact" class="text-[11px] text-[#7B91A1]">預算未公開</p>
+      <span v-else aria-hidden="true" />
       <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
         查看動線 →
       </span>

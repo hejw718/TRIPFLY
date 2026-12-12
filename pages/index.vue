@@ -28,7 +28,7 @@ import {
   type FamilyComposition
 } from '~/utils/familyRecommender'
 import { getItineraryCover } from '~/utils/itineraryCover'
-import { formatPublishDate, itinerarySortTime } from '~/utils/publishDate'
+import { itinerarySortTime } from '~/utils/publishDate'
 import { listMyTrips, type MyTripSummary } from '~/utils/myTrips'
 import type { CityId, Place, PublicItinerary } from '~/types/travel'
 
@@ -497,14 +497,14 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
           </div>
         </div>
 
-        <!-- 規劃列：日期 → 天數 → 開始 -->
+        <!-- 規劃列：日期 → 天數（喜好卡在下方，產生按鈕在喜好之後） -->
         <div class="mt-3 sm:mt-4 max-w-4xl mx-auto">
           <div
-            class="rounded-2xl sm:rounded-full bg-white border border-[#C9D6DF] p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]"
+            class="rounded-2xl bg-white border border-[#C9D6DF] p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]"
           >
-            <div class="grid grid-cols-2 sm:grid-cols-12 items-center sm:divide-x divide-[#E6EEF3]">
+            <div class="grid grid-cols-2 items-center divide-x divide-[#E6EEF3]">
               <!-- 欄位 2：出發日期 -->
-              <div class="sm:col-span-5 px-3 py-2 sm:px-4 sm:py-2.5">
+              <div class="px-3 py-2 sm:px-5 sm:py-2.5">
                 <label for="bar-date" class="block text-[11px] text-[#7B91A1]">
                   出發日期
                 </label>
@@ -517,7 +517,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               </div>
 
               <!-- 欄位 3：天數 -->
-              <div class="sm:col-span-3 px-3 py-2 sm:px-4 sm:py-2.5">
+              <div class="px-3 py-2 sm:px-5 sm:py-2.5">
                 <label for="bar-days" class="block text-[11px] text-[#7B91A1]">
                   天數
                 </label>
@@ -533,24 +533,6 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                 </select>
               </div>
 
-              <!-- 欄位 5：主行動按鈕＋空白排程（同一個動作的替代入口） -->
-              <div class="col-span-2 sm:col-span-4 p-1.5 sm:pl-2">
-                <button
-                  type="button"
-                  :disabled="generatingTrip"
-                  class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
-                  @click="handleWizardGenerate"
-                >
-                  {{ generatingTrip ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
-                </button>
-                <NuxtLink
-                  to="/planner/new"
-                  class="mt-0.5 flex h-8 items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
-                >
-                  或從空白開始排
-                  <ArrowRightIcon />
-                </NuxtLink>
-              </div>
             </div>
           </div>
 
@@ -741,6 +723,25 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
             </div>
           </div>
 
+          <!-- 主行動：選完目的地、日期、喜好，一路往下按產生 -->
+          <div class="mx-auto mt-3 max-w-4xl">
+            <button
+              type="button"
+              :disabled="generatingTrip"
+              class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
+              @click="handleWizardGenerate"
+            >
+              {{ generatingTrip ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
+            </button>
+            <NuxtLink
+              to="/planner/new"
+              class="mt-0.5 flex h-8 items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
+            >
+              或從空白開始排
+              <ArrowRightIcon />
+            </NuxtLink>
+          </div>
+
       </div>
     </section>
 
@@ -770,10 +771,10 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
       <div class="mb-5 space-y-4 sm:mb-8 sm:space-y-5">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
-            精選與旅人分享・可直接複製
+            精選與旅人分享的行程攻略
           </p>
           <h2 class="text-2xl sm:text-[28px] text-[#1E3240]">
-            行程攻略
+            沒想法？直接複製別人的
           </h2>
         </div>
 
@@ -813,30 +814,16 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         </div>
         <div class="min-w-0 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div class="space-y-3.5">
-            <div class="flex items-center justify-between gap-2 text-[11px]">
-              <span class="badge badge-success badge-pill">
-                {{ filteredItineraries[0].isCommunity ? `旅人分享 · ${filteredItineraries[0].authorName}` : '精選主打路線' }}
-              </span>
-              <span class="shrink-0 text-right">
-                <span class="block font-mono-num text-[#5D7485]">
-                  {{ filteredItineraries[0].country }} · {{ filteredItineraries[0].daysCount }}D
-                </span>
-                <span class="mt-1 block whitespace-nowrap text-[#7B91A1]">
-                  {{ formatPublishDate(filteredItineraries[0]) ? `${formatPublishDate(filteredItineraries[0])} 公開` : `更新於 ${filteredItineraries[0].updatedAt}` }}
-                </span>
-              </span>
-            </div>
+            <p class="font-mono-num text-[11px] text-[#5D7485]">
+              {{ filteredItineraries[0].daysCount }} 天
+            </p>
 
             <h3 class="itinerary-card-title line-clamp-2">
               {{ filteredItineraries[0].title }}
             </h3>
 
-            <p class="text-xs sm:text-[13px] text-[#5D7485] leading-[1.8]">
-              {{ filteredItineraries[0].seoDescription }}
-            </p>
-
             <p class="pt-3 border-t border-dashed border-[#D7E1E8] text-xs text-[#3C5464] leading-relaxed">
-              {{ getRoutePreviewStops(filteredItineraries[0]).join(' → ') }}
+              從 {{ getRoutePreviewStops(filteredItineraries[0])[0] }} 開始
             </p>
           </div>
 
@@ -845,11 +832,8 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               <p class="font-mono-num text-[#1E3240] whitespace-nowrap">
                 {{ filteredItineraries[0].totalBudgetTwd.split('（')[0] }}
               </p>
-              <p class="text-[10.5px] text-[#7B91A1]">
-                不含機票住宿
-              </p>
             </div>
-            <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>
+            <span v-else aria-hidden="true" />
             <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
               閱讀完整動線 →
             </span>
@@ -864,6 +848,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
           :key="trip.slug"
           :trip="trip"
           :index="idx + 1"
+          compact
           class="min-w-0"
         />
       </div>
