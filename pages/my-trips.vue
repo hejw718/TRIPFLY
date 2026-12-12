@@ -15,7 +15,7 @@ const trips = ref<MyTripSummary[]>([])
 const loaded = ref(false)
 const searchQuery = ref('')
 const copiedTripId = ref('')
-// 「＋ 新增行程」先選建立方式：套用範本或空白開始
+// 「＋ 新增行程」先選建立方式：依喜好自動排或空白開始
 const showCreateTrip = ref(false)
 const {
   user: authUser,
@@ -250,7 +250,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         還沒有存過的行程
       </p>
       <p class="text-sm text-[#5D7485]">
-        套用一份現成範本來改，或從空白開始排都可以。
+        依同行成員和想玩的類型自動排，或從空白開始排都可以。
       </p>
       <div class="flex flex-wrap justify-center gap-2.5 pt-1">
         <button
@@ -365,7 +365,7 @@ async function copyCollabLink(trip: MyTripSummary) {
       </article>
     </div>
 
-    <!-- 建立新行程：套用範本或空白開始 -->
+    <!-- 建立新行程：依喜好自動排或空白開始 -->
     <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
 
     <!-- 刪除／下架等破壞性操作確認 -->

@@ -4,7 +4,7 @@ import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
 // 全站共用外框：編輯部極簡導覽列（支援手機版常駐次導覽）、本機已存行程智慧直達與頁尾
 const route = useRoute()
 
-// 「＋ 新增行程」先選建立方式：套用範本或空白開始
+// 「＋ 新增行程」先選建立方式：依喜好自動排或空白開始
 const showCreateTrip = ref(false)
 
 const savedTripsCount = ref(0)
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
       ↑
     </button>
 
-    <!-- 建立新行程：套用範本或空白開始 -->
+    <!-- 建立新行程：依喜好自動排或空白開始 -->
     <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
 
     <!-- 手機版底部固定錨點廣告 -->
