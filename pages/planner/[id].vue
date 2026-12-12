@@ -2,6 +2,7 @@
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
+import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
@@ -55,8 +56,11 @@ import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   classifyPass,
   passCoversStop,
+  shortPassName,
   stopTicketPillLabel,
 } from "~/utils/ticketBinding";
+import { buildTicketTrial } from "~/utils/ticketTrial";
+import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import {
   airportWaitSummary,
   calculateDistanceKm,
@@ -236,6 +240,9 @@ function openSegmentSheet(idx: number) { if (!isReadonly.value) { sheetStopIdx.v
 function closeEditSheet() { sheetStopIdx.value = null; sheetSegmentIdx.value = null; }
 // 加景點搜尋抽屜：站間小膠囊「＋插入景點」與天末大虛線按鈕共用，記住要插入的位置
 const addSheetInsertIdx = ref<number | null>(null);
+// 票券試算抽屜（Step 3 膠囊／站點票券標籤共用入口）
+const showTicketSheet = ref(false);
+const ticketSheetFocusPassId = ref<string | null>(null);
 function openAddSheet(insertIdx: number) { if (!isReadonly.value) { inlineInsertKind.value = "spot"; addSheetInsertIdx.value = insertIdx; } }
 function closeAddSheet() { addSheetInsertIdx.value = null; }
 // 加完景點後平滑捲到新站：上方「順路建議」卡可能因新站展開把內容擠走，
@@ -274,10 +281,10 @@ function handleAddSheetMeal() {
 }
 watch(activeDayIndex, closeEditSheet);
 // 抽屜開啟鎖背景捲動（iOS touchmove 一併擋），關閉還原位置
-watch(() => sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null, (open) => {
+watch(() => sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null || showTicketSheet.value, (open) => {
   if (open) lockBodyScroll(); else unlockBodyScroll();
 });
-onBeforeUnmount(() => { if (sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null) unlockBodyScroll(); });
+onBeforeUnmount(() => { if (sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null || showTicketSheet.value) unlockBodyScroll(); });
 
 const PLANNER_STEPS = [
   { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
@@ -2934,11 +2941,39 @@ const cityPlaceCategories = computed(() => {
   return ["all", ...Array.from(cats)];
 });
 
+// 代表性景點周遊券篩選（釜山 Pass、大阪周遊卡…）：只列真的涵蓋
+// 推薦池景點的券，想刷回本的人直接挑涵蓋站點進時間軸。
+const attractionPassFilters = computed(() =>
+  cityRecommendedPasses.value.filter(
+    (pass) =>
+      classifyPass(pass) === "attraction-pass" &&
+      recommendedPlaces.value.some((place) =>
+        passCoversStop(pass, { placeId: place.id, name: place.name, category: place.category, tags: place.tags }),
+      ),
+  ),
+);
+
+function placeCoveringPassLabel(place: Place): string | null {
+  const pass = attractionPassFilters.value.find((candidate) =>
+    passCoversStop(candidate, { placeId: place.id, name: place.name, category: place.category, tags: place.tags }),
+  );
+  return pass ? `${shortPassName(pass)} 適用` : null;
+}
+
 const availablePlaces = computed(() => {
   // 複合目的地（例如北九州含熊本・長崎・佐世保・福岡）依各城市
   // 合併推薦池；未知自訂目的地回傳空陣列，不混入錯誤城市景點。
   let cityPlaces = recommendedPlaces.value;
-  if (activePlaceCategory.value !== "all") {
+  if (activePlaceCategory.value.startsWith("pass:")) {
+    const pass = cityRecommendedPasses.value.find(
+      (candidate) => candidate.id === activePlaceCategory.value.slice(5),
+    );
+    cityPlaces = pass
+      ? cityPlaces.filter((place) =>
+          passCoversStop(pass, { placeId: place.id, name: place.name, category: place.category, tags: place.tags }),
+        )
+      : [];
+  } else if (activePlaceCategory.value !== "all") {
     cityPlaces = cityPlaces.filter(
       (p) => p.category === activePlaceCategory.value,
     );
@@ -3515,8 +3550,27 @@ function getSegmentTicketLabel(index: number): string | null {
   return segmentTicketLabel(seg.displayMode, pass, modeLabel);
 }
 
-// 站點票券膠囊（不用 emoji）：已持有／當日標記的周遊券寫「適用：…」，
-// 單點門票與付費景點寫「需購票…」；點膠囊開站點抽屜看票券狀態。
+// 站點票券膠囊（不用 emoji）：周遊券涵蓋寫「適用：…」，單點門票與
+// 付費景點寫「需購票…」；點膠囊開票券試算抽屜（先排再算）。
+function getStopTicketPass(place: Place, index: number): ItineraryPassItem | undefined {
+  const stopInfo = {
+    placeId: place.id,
+    name: getStopDisplayName(place, index),
+    category: place.category,
+    tags: place.tags,
+    note: getStopNote(index),
+  };
+  const covering = cityRecommendedPasses.value.filter((candidate) =>
+    passCoversStop(candidate, stopInfo),
+  );
+  return (
+    covering.find(
+      (candidate) =>
+        isPassOwned(candidate.id) || currentDay.value?.passIds?.includes(candidate.id),
+    ) || covering[0]
+  );
+}
+
 function getStopTicketTag(place: Place, index: number): string | null {
   if (getStopTicket(index)?.purchased) return null;
   const stopInfo = {
@@ -3526,12 +3580,7 @@ function getStopTicketTag(place: Place, index: number): string | null {
     tags: place.tags,
     note: getStopNote(index),
   };
-  const pass = cityRecommendedPasses.value.find(
-    (candidate) =>
-      passCoversStop(candidate, stopInfo) &&
-      (isPassOwned(candidate.id) || currentDay.value?.passIds?.includes(candidate.id)),
-  );
-  return stopTicketPillLabel(pass, stopInfo);
+  return stopTicketPillLabel(getStopTicketPass(place, index), stopInfo);
 }
 
 // 只找這張票真正適用的路段：景點票不綁路段、租車只綁自駕、
@@ -3658,6 +3707,110 @@ function getPlannerPassUrl(pass: ItineraryPassItem) {
     pass.name,
     `planner_${state.value.cityId}`,
   );
+}
+
+// ── 票券試算（先排再算）：整趟站點／路段精準綁定，Step 3 抽屜與
+// Step 4 採買清單共用同一份結果 ──
+function placesForDay(day: PlannerState["days"][number]): Place[] {
+  return day.placeIds.map((id, idx) => {
+    const customName = day.stopNameOverrides?.[idx]?.trim();
+    const base = resolvePlaceById(id);
+    if (!base) {
+      return {
+        id, name: customName || "未命名站點", cityId: state.value.cityId,
+        cityName: "", country: "", category: "景點", lat: 0, lng: 0,
+        stayMinutes: 60, openHours: "", summary: "", estimatedCostTwd: 0, tags: [],
+      } as Place;
+    }
+    return customName ? { ...base, name: customName } : base;
+  });
+}
+
+const ticketTrial = computed(() => {
+  const stops = state.value.days.flatMap((day) =>
+    placesForDay(day).map((place, index) => ({
+      dayNumber: day.dayNumber,
+      index,
+      placeId: place.id,
+      name: place.name,
+      category: place.category,
+      tags: place.tags,
+      note: day.stopNotes?.[index] || "",
+      estimatedCostTwd: place.estimatedCostTwd,
+      purchased: Boolean(day.tickets?.[index]?.purchased),
+    })),
+  );
+  const segments = state.value.days.flatMap((day) => {
+    const places = placesForDay(day);
+    return places.slice(0, -1).map((from, index) => {
+      const to = places[index + 1];
+      const segOv = day.segmentOverrides?.[index];
+      const mode: "transit" | "car" =
+        segOv?.mode === "car" ? "car" : segOv?.mode === "transit" ? "transit" : state.value.transportMode;
+      const estimate = estimateTravelMinutes(from, to, mode);
+      const modeLabel =
+        segOv?.mode === "walk"
+          ? "步行"
+          : mode === "car"
+            ? state.value.transportMode === "car" && !segOv?.mode
+              ? "自駕"
+              : "計程車"
+            : estimate.modeLabel;
+      return {
+        dayNumber: day.dayNumber,
+        index,
+        fromName: from.name,
+        toName: to.name,
+        modeLabel,
+        distanceKm: estimate.distanceKm,
+        markedPassId: day.segmentPasses?.[index],
+      };
+    });
+  });
+  return buildTicketTrial({ passes: cityRecommendedPasses.value, stops, segments });
+});
+
+// Step 3 膠囊數字：建議買的券＋單買門票（已購票不算待買）
+const ticketTrialCount = computed(
+  () =>
+    ticketTrial.value.recommended.length +
+    ticketTrial.value.singleTickets.filter((item) => !item.purchased).length,
+);
+
+// Step 4 採買清單：有涵蓋或已持有的券，依試算排序
+const step4PassRows = computed(() =>
+  ticketTrial.value.rows.filter(
+    (row) => row.coveredCount > 0 || isPassOwned(row.pass.id),
+  ),
+);
+
+const plannerEsimGroups = computed(() =>
+  buildEsimOfferGroups(
+    [
+      resolveDestinationCountry(state.value.cityId, state.value.customDestination),
+      ...state.value.days.flatMap((day) => placesForDay(day).map((place) => place.country)),
+    ],
+    `planner_${state.value.cityId}`,
+  ),
+);
+
+function ticketCompareLinks(name: string) {
+  return (["Klook", "KKday", "Trip.com"] as const).map((provider) => ({
+    provider,
+    url: buildTicketSearchUrl(provider, name, `planner_ticket_${state.value.cityId}`),
+  }));
+}
+
+function openTicketSheet(passId?: string | null) {
+  ticketSheetFocusPassId.value = passId || null;
+  showTicketSheet.value = true;
+  if (passId && import.meta.client) {
+    nextTick(() => {
+      document
+        .getElementById(`ticket-trial-${passId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
 }
 
 const transitApiConfigured = ref(true);
@@ -5186,6 +5339,14 @@ function handleSelectHandDrawnStop(index: number) {
           <span class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayPlaces.length }} 站</span>
           <span class="flex-1"></span>
           <button
+            v-if="totalStopsCount > 0"
+            type="button"
+            class="shrink-0 whitespace-nowrap rounded-full px-3 border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] font-medium hover:bg-[#D5E4DA] transition-colors btn-h-md"
+            @click="openTicketSheet()"
+          >
+            票券試算<template v-if="ticketTrialCount > 0">（{{ ticketTrialCount }}）</template>
+          </button>
+          <button
             v-if="!isReadonly && currentDayPlaces.length > 0"
             type="button"
             class="shrink-0 whitespace-nowrap px-3 border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors btn-h-md"
@@ -5719,7 +5880,7 @@ function handleSelectHandDrawnStop(index: number) {
                         type="button"
                         class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
                         :class="getStopTicketTag(place, idx)?.startsWith('適用') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
-                        @click.stop="openStopSheet(idx)"
+                        @click.stop="openTicketSheet(getStopTicketPass(place, idx)?.id)"
                       >
                         {{ getStopTicketTag(place, idx) }}
                       </button>
@@ -5979,6 +6140,20 @@ function handleSelectHandDrawnStop(index: number) {
             >
               {{ cat === "all" ? "全部" : cat }}
             </button>
+            <button
+              v-for="pass in attractionPassFilters"
+              :key="`pass-filter-${pass.id}`"
+              type="button"
+              class="px-2 border transition-colors btn-h-sm"
+              :class="
+                activePlaceCategory === `pass:${pass.id}`
+                  ? 'bg-[#4A6B5D] text-[#F4F7F9] border-[#4A6B5D]'
+                  : 'bg-[#E3ECE6]/60 text-[#385347] border-[#4A6B5D]/40 hover:border-[#4A6B5D]'
+              "
+              @click="activePlaceCategory = activePlaceCategory === `pass:${pass.id}` ? 'all' : `pass:${pass.id}`"
+            >
+              {{ shortPassName(pass) }}適用
+            </button>
           </div>
 
           <input
@@ -6020,6 +6195,10 @@ function handleSelectHandDrawnStop(index: number) {
               <div class="min-w-0">
                 <p class="text-xs font-semibold text-[#1E3240] min-w-0 break-words">
                   {{ place.name }}
+                  <span
+                    v-if="placeCoveringPassLabel(place)"
+                    class="ml-1 inline-block rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-1.5 py-px align-middle text-[10px] font-medium text-[#385347]"
+                  >{{ placeCoveringPassLabel(place) }}</span>
                 </p>
                 <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
                   {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}
@@ -6466,6 +6645,99 @@ function handleSelectHandDrawnStop(index: number) {
              </Transition>
       </Teleport>
 
+      <!-- 票券試算抽屜：Step 3 膠囊／站點票券標籤共用，先排再算 -->
+      <Teleport to="body">
+       <Transition name="sheet">
+        <div v-if="showTicketSheet" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showTicketSheet = false">
+          <div role="dialog" aria-modal="true" aria-label="票券試算" class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
+            <div class="flex items-center gap-2 px-5 pt-5 pb-3">
+              <div class="flex-1 min-w-0">
+                <h2 class="font-editorial text-lg font-bold text-[#1E3240]">票券試算</h2>
+                <p class="text-xs text-[#7B91A1] mt-0.5">依你排好的站點與移動段算，哪張券用得到、回不回本。</p>
+              </div>
+              <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="showTicketSheet = false">×</button>
+            </div>
+            <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-6">
+              <p v-if="ticketTrial.rows.length === 0" class="text-sm text-[#5D7485] leading-relaxed">
+                這個目的地還沒有周遊券資料，付費景點單買門票就好。
+              </p>
+              <div
+                v-for="row in ticketTrial.rows"
+                :id="`ticket-trial-${row.pass.id}`"
+                :key="`trial-${row.pass.id}`"
+                class="rounded-2xl border p-4 space-y-2.5 transition-colors"
+                :class="ticketSheetFocusPassId === row.pass.id ? 'border-[#4A6B5D] bg-[#E3ECE6]/50 ring-2 ring-[#4A6B5D]/40' : 'border-[#D7E1E8] bg-white'"
+              >
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-[#1E3240] break-words">{{ row.pass.name }}</p>
+                    <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">{{ row.pass.useDays }} · {{ row.pass.priceText }}</p>
+                  </div>
+                  <span
+                    class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    :class="row.verdictTone === 'worth' ? 'bg-[#4A6B5D] text-white' : row.verdictTone === 'close' ? 'bg-[#FDF6F3] border border-[#C97355]/50 text-[#9A3E20]' : 'bg-[#EEF3F6] text-[#7B91A1]'"
+                  >{{ row.verdictTone === 'worth' ? '建議買' : row.verdictTone === 'close' ? '接近回本' : row.verdictTone === 'single' ? '單買就好' : '這趟用不到' }}</span>
+                </div>
+                <p class="text-xs leading-relaxed text-[#3C5464]">{{ row.verdict }}</p>
+                <div v-if="row.coveredStops.length > 0" class="rounded-xl bg-[#F4F7F9] px-3 py-2 text-[11px] leading-relaxed text-[#5D7485]">
+                  <p class="font-semibold text-[#4A6B5D]">涵蓋 {{ row.coveredStops.length }} 站</p>
+                  <p>{{ row.coveredStops.map((stop) => `D${stop.dayNumber} ${stop.name}`).join('・') }}</p>
+                </div>
+                <div v-if="row.coveredSegments.length > 0" class="rounded-xl bg-[#F4F7F9] px-3 py-2 text-[11px] leading-relaxed text-[#5D7485]">
+                  <p class="font-semibold text-[#4A6B5D]">涵蓋 {{ row.coveredSegments.length }} 段移動</p>
+                  <p>{{ row.coveredSegments.map((segment) => `D${segment.dayNumber} ${segment.fromName} → ${segment.toName}`).join('；') }}</p>
+                </div>
+                <p class="text-[11px] text-[#7B91A1]">{{ row.coverageNote }}</p>
+                <div v-if="!isReadonly" class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    class="rounded-full border px-3 text-xs font-medium transition-colors btn-h-sm"
+                    :class="isPassMarkedOnCurrentDay(row.pass.id) ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
+                    @click="togglePassOnCurrentDay(row.pass.id)"
+                  >{{ isPassMarkedOnCurrentDay(row.pass.id) ? `取消 D${currentDay?.dayNumber || 1} 標記` : `標記 D${currentDay?.dayNumber || 1} 使用` }}</button>
+                  <button
+                    type="button"
+                    class="text-xs underline underline-offset-2 transition-colors"
+                    :class="isPassOwned(row.pass.id) ? 'text-[#4A6B5D] font-semibold' : 'text-[#7B91A1] hover:text-[#1E3240]'"
+                    @click="togglePassOwned(row.pass.id)"
+                  >{{ isPassOwned(row.pass.id) ? '✓ 我已購買（點此取消）' : '我已購買此券' }}</button>
+                </div>
+                <AffiliateCompareButtons
+                  label="三家比價看看"
+                  :links="ticketCompareLinks(row.pass.name)"
+                  @click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_ticket_trial:${state.cityId}` })"
+                />
+              </div>
+
+              <div v-if="ticketTrial.singleTickets.length > 0" class="space-y-2">
+                <h3 class="text-sm font-bold text-[#1E3240]">單買門票</h3>
+                <p class="text-xs text-[#7B91A1]">沒被周遊券涵蓋的付費景點，逐站買就好。</p>
+                <div
+                  v-for="item in ticketTrial.singleTickets"
+                  :key="`trial-single-${item.key}`"
+                  class="rounded-2xl border border-[#D7E1E8] bg-white p-4 space-y-2"
+                >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <p class="min-w-0 text-sm font-bold text-[#1E3240] break-words">{{ item.name }}門票</p>
+                    <span v-if="item.purchased" class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 text-[11px] font-semibold text-white">已購票</span>
+                    <span v-else-if="item.estimateTwd" class="shrink-0 font-mono-num text-xs text-[#5D7485]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
+                  </div>
+                  <p class="text-[11px] text-[#7B91A1]">{{ item.dayNumbers.map((d) => `D${d}`).join('、') }} 會用到</p>
+                  <AffiliateCompareButtons
+                    v-if="!item.purchased"
+                    label="三家比價看看"
+                    :links="ticketCompareLinks(`${item.name}門票`)"
+                    @click="trackEvent('click_affiliate', { offer_id: `single-${item.key}`, provider: $event, source_page: `planner_ticket_trial:${state.cityId}` })"
+                  />
+                </div>
+              </div>
+              <p class="text-[11px] leading-relaxed text-[#7B91A1]">單買金額為粗估，實際票價與涵蓋範圍以官方與售票頁為準。</p>
+            </div>
+          </div>
+        </div>
+       </Transition>
+      </Teleport>
+
     <!-- ==================== STEP 4：總覽、手機出門手冊、Excel 與分享共編 ==================== -->
     <section v-if="plannerStep === 4" class="space-y-5 pb-6">
       <!-- 旅程完成摘要卡 -->
@@ -6502,6 +6774,104 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
         </div>
       </div>
+
+      <!-- 行前票券與網卡採買清單：eSIM 固定最上，交通／門票接後，
+           卡片樣式與攻略頁一致，確認行程後一次買齊 -->
+      <section
+        v-if="totalStopsCount > 0 && (plannerEsimGroups.length > 0 || step4PassRows.length > 0 || ticketTrial.singleTickets.length > 0)"
+        class="paper-panel p-5 sm:p-6 space-y-4"
+      >
+        <div class="border-b border-[#D7E1E8] pb-3">
+          <h3 class="font-editorial text-lg font-bold text-[#1E3240]">行前票券與網卡</h3>
+          <p class="text-xs text-[#7B91A1] mt-1">只列這趟實際會用到的交通、門票與上網</p>
+        </div>
+        <div class="divide-y divide-[#D7E1E8]">
+          <div
+            v-for="group in plannerEsimGroups"
+            :key="`step4-esim-${group.country}`"
+            class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold">eSIM</span>
+                <span class="text-[#B84A27] font-semibold">出發前先買</span>
+              </div>
+              <h4 class="text-sm sm:text-base font-bold text-[#1E3240]">{{ group.country }} eSIM 先買好</h4>
+              <p class="text-xs text-[#5D7485] leading-relaxed">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
+            </div>
+            <AffiliateCompareButtons
+              class="w-full sm:w-64 shrink-0"
+              label="三家比價看看"
+              :links="group.links"
+              @click="trackEvent('click_affiliate', { offer_id: `esim-${group.country}`, provider: $event, source_page: `planner_step4:${state.cityId}` })"
+            />
+          </div>
+
+          <div
+            v-for="row in step4PassRows"
+            :key="`step4-pass-${row.pass.id}`"
+            class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold">{{ row.pass.useDays }}</span>
+                <span class="text-[#B84A27] font-semibold">{{ row.pass.tag }}</span>
+                <span v-if="isPassOwned(row.pass.id)" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已持有</span>
+              </div>
+              <h4 class="text-sm sm:text-base font-bold text-[#1E3240] break-words">{{ row.pass.name }}</h4>
+              <p class="text-xs text-[#5D7485] leading-relaxed">{{ row.verdict }}</p>
+              <div v-if="row.coveredStops.length > 0 || row.coveredSegments.length > 0" class="rounded-xl bg-[#F4F7F9] px-3 py-2 text-[11px] leading-relaxed text-[#5D7485]">
+                <p class="font-semibold text-[#4A6B5D]">{{ row.coveredStops.length > 0 ? `涵蓋 ${row.coveredStops.length} 站` : `涵蓋 ${row.coveredSegments.length} 段移動` }}</p>
+                <p v-if="row.coveredStops.length > 0">{{ row.coveredStops.map((stop) => `D${stop.dayNumber} ${stop.name}`).join('・') }}</p>
+                <p v-else>{{ row.coveredSegments.map((segment) => `D${segment.dayNumber} ${segment.fromName} → ${segment.toName}`).join('；') }}</p>
+                <p>{{ row.coverageNote }}</p>
+              </div>
+              <button
+                v-if="!isReadonly"
+                type="button"
+                class="text-xs underline underline-offset-2 transition-colors"
+                :class="isPassOwned(row.pass.id) ? 'text-[#4A6B5D] font-semibold' : 'text-[#7B91A1] hover:text-[#1E3240]'"
+                @click="togglePassOwned(row.pass.id)"
+              >{{ isPassOwned(row.pass.id) ? '✓ 我已購買（點此取消）' : '我已購買此券' }}</button>
+            </div>
+            <div class="flex flex-col items-start sm:items-end gap-2 shrink-0">
+              <span class="font-mono-num text-sm font-semibold text-[#1E3240]">{{ row.pass.priceText }}</span>
+              <AffiliateCompareButtons
+                class="w-full sm:w-64"
+                label="三家比價看看"
+                :links="ticketCompareLinks(row.pass.name)"
+                @click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
+              />
+            </div>
+          </div>
+
+          <div
+            v-for="item in ticketTrial.singleTickets"
+            :key="`step4-single-${item.key}`"
+            class="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold">{{ item.dayNumbers.map((d) => `D${d}`).join('、') }}</span>
+                <span class="text-[#B84A27] font-semibold">單點門票</span>
+                <span v-if="item.purchased" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
+              </div>
+              <h4 class="text-sm sm:text-base font-bold text-[#1E3240] break-words">{{ item.name }}門票</h4>
+              <p class="text-xs text-[#5D7485] leading-relaxed">只限這個景點入場，其他站點不包含。</p>
+            </div>
+            <div class="flex flex-col items-start sm:items-end gap-2 shrink-0">
+              <span v-if="item.estimateTwd" class="font-mono-num text-sm font-semibold text-[#1E3240]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
+              <AffiliateCompareButtons
+                v-if="!item.purchased"
+                class="w-full sm:w-64"
+                label="三家比價看看"
+                :links="ticketCompareLinks(`${item.name}門票`)"
+                @click="trackEvent('click_affiliate', { offer_id: `single-${item.key}`, provider: $event, source_page: `planner_step4:${state.cityId}` })"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- 4 種帶走與分享方式 -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">

@@ -61,7 +61,7 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
     {
       id: 'pass-seoul-discover',
       kind: 'attraction-pass',
-      coveredPlaceIds: ['seoul-gyeongbokgung', 'seoul-namsan-tower'],
+      coveredPlaceIds: ['seoul-gyeongbokgung', 'seoul-namsan-tower', 'seoul-lotte-world'],
       name: 'Discover Seoul Pass 首爾轉轉卡',
       provider: 'Trip.com',
       tag: '景點＋交通合一',
@@ -72,6 +72,18 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
     }
   ],
   kansai: [
+    {
+      id: 'pass-kansai-osaka-amazing',
+      kind: 'attraction-pass',
+      coveredPlaceIds: ['kansai-osaka-castle', 'kansai-umeda'],
+      name: '大阪周遊卡（Osaka Amazing Pass）',
+      provider: 'Klook',
+      tag: '大阪景點＋地鐵回本',
+      useDays: '大阪市區日',
+      priceText: 'NT$ 760 起',
+      reason: '含大阪城天守閣、梅田藍天大廈空中庭園等景點與大阪市區交通，同一天跑兩個付費景點比較容易回本。',
+      url: 'https://www.klook.com/'
+    },
     {
       id: 'pass-kansai-rapit',
       name: '南海電鐵 Rapi:t 特急電子車票',

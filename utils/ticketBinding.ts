@@ -19,7 +19,7 @@ export function classifyPass(
   if (/租車|carhire|car hire/i.test(text)) return 'rental-car'
   if (/專車接送|機場.*接送|airport transfer/i.test(text)) return 'airport-transfer'
   if (
-    /visit busan|discover seoul|景點.*周遊|樂享周遊|attraction pass/i.test(text)
+    /visit busan|discover seoul|大阪周遊|amazing pass|景點.*周遊|樂享周遊|attraction pass/i.test(text)
   ) {
     return 'attraction-pass'
   }
@@ -49,6 +49,7 @@ export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): str
     [/單軌|yui rail|monorail/i, '單軌電車券'],
     [/visit busan/i, 'Visit Busan Pass'],
     [/discover seoul/i, 'Discover Seoul Pass'],
+    [/大阪周遊|amazing pass/i, '大阪周遊卡'],
     [/接送|transfer/i, '專車接送'],
     [/租車|carhire|-car\b/i, '租車'],
   ]
@@ -79,6 +80,11 @@ const ATTRACTION_COVERAGE: Array<{
     passPattern: /discover seoul/i,
     placeIds: ['seoul-gyeongbokgung', 'seoul-namsan-tower'],
     namePattern: /景福宮|N\s*首爾塔|南山塔|樂天世界/i,
+  },
+  {
+    passPattern: /大阪周遊|amazing pass/i,
+    placeIds: ['kansai-osaka-castle', 'kansai-umeda'],
+    namePattern: /大阪城|梅田藍天|空中庭園|通天閣/i,
   },
   {
     passPattern: /沖繩.*周遊|樂享周遊|okinawa.*pass/i,
