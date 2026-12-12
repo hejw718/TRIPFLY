@@ -894,13 +894,13 @@ const otherItineraries = computed(() =>
                   <!-- 往下一站移動資訊（純交通提示，票券統一收斂於文末） -->
                   <div
                     v-if="item.stopIdx < day.stops.length - 1"
-                    class="pt-2 text-xs text-[#4A6B5D] flex flex-wrap items-center gap-2"
+                    class="flex min-w-0 flex-wrap items-center gap-2 pt-2 text-xs leading-relaxed text-[#4A6B5D]"
                   >
                     <span class="font-mono-num text-[11px]">↓</span>
-                    <span v-if="item.stop.transportHint">{{
+                    <span v-if="item.stop.transportHint" class="min-w-0 break-words [overflow-wrap:anywhere]">{{
                       item.stop.transportHint
                     }}</span>
-                    <span v-else-if="getNextSegmentHint(day.stops, item.stopIdx)">
+                    <span v-else-if="getNextSegmentHint(day.stops, item.stopIdx)" class="min-w-0 break-words [overflow-wrap:anywhere]">
                       {{ getNextSegmentHint(day.stops, item.stopIdx)?.modeLabel }}
                       {{ getNextSegmentHint(day.stops, item.stopIdx)?.minutes }} 分鐘<template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes">，中間空出 {{ getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes }} 分鐘</template><template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm">（{{ getNextSegmentHint(day.stops, item.stopIdx)?.distanceKm }} km）</template>
                     </span>

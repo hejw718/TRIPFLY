@@ -1025,7 +1025,7 @@ onBeforeUnmount(() => {
               <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
             </TimelineConnector>
             <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-[12.5px] leading-relaxed text-[#5D7485]">
-              <span class="whitespace-nowrap font-sans text-[13px] font-semibold text-[#385347]">{{ getSegmentBetween(idx)?.modeLabel }}</span>
+              <span class="min-w-0 max-w-full break-words font-sans text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentBetween(idx)?.modeLabel }}</span>
               <span class="whitespace-nowrap">· {{ getSegmentBetween(idx)?.minutes }} 分鐘{{ getSegmentAccountingText(idx) }}</span>
               <span class="whitespace-nowrap text-[11.5px] text-[#8FA4B3]">· 路程約 {{ getSegmentBetween(idx)?.distanceKm }} km</span>
             </div>

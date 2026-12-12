@@ -52,17 +52,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span ref="root" class="relative inline-flex shrink-0">
+  <span ref="root" class="relative inline-flex min-w-0 max-w-full">
     <button
       type="button"
-      class="-ml-1 inline-flex shrink-0 items-center gap-0.5 px-1 font-semibold whitespace-nowrap text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
+      class="-ml-1 inline-flex min-w-0 max-w-full items-center gap-0.5 px-1 text-left font-semibold leading-snug text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-label="`更改交通方式，目前是${props.label}`"
       title="點一下改交通方式"
       @click.stop="open = !open"
     >
-      <span class="whitespace-nowrap">{{ props.label }}</span>
+      <span class="min-w-0 break-words [overflow-wrap:anywhere]">{{ props.label }}</span>
       <ChevronIcon :open="open" />
     </button>
 

@@ -5621,7 +5621,7 @@ function handleSelectHandDrawnStop(index: number) {
                     :effective-mode="getSegmentBetween(idx)?.displayMode || 'transit'"
                     @select="setSegmentMode(idx, $event)"
                   />
-                  <span v-else class="inline-flex min-h-[44px] items-center whitespace-nowrap text-[13px] font-semibold text-[#385347] sm:min-h-[36px]">
+                  <span v-else class="inline-flex min-h-[44px] min-w-0 max-w-full items-center break-words text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
                     {{ getSegmentBetween(idx)?.modeShort }}
                   </span>
                   <span class="whitespace-nowrap font-mono-num text-[12.5px] text-[#5D7485]">

@@ -466,7 +466,7 @@ function getTransportChipColor(label: string): string {
             <!-- 彩色交通方式小標籤 -->
             <div v-if="item.seg" class="pl-5 flex flex-wrap items-center gap-2 text-[11px]">
               <span
-                class="inline-flex items-center gap-1 rounded-full border-2 border-[#3E3A39] px-3 py-0.5 font-bold"
+                class="inline-flex max-w-full items-center gap-1 break-words rounded-2xl border-2 border-[#3E3A39] px-3 py-0.5 font-bold leading-snug [overflow-wrap:anywhere]"
                 :class="getTransportChipColor(item.seg.modeLabel)"
               >
                 ↓ {{ item.seg.modeLabel }} · 約 {{ item.seg.minutes }} 分

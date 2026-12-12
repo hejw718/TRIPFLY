@@ -479,6 +479,21 @@ const showAdvancedOptions = ref(false)
           </div>
         </div>
 
+        <!-- 喜好先選：旅遊風格直接露在產生按鈕之前，不用展開才看得到 -->
+        <div class="mx-auto mt-4 max-w-4xl text-left">
+          <p class="text-[13px] font-semibold text-[#1E3240]">
+            先選喜好
+            <span class="ml-1 text-xs font-normal text-[#7B91A1]">旅遊風格可複選，選了排得更準</span>
+          </p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <label v-for="style in TRAVEL_STYLES" :key="`home-style-${style.id}`" class="chip">
+              <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
+              <span>{{ selectedStyleIds.includes(style.id) ? '✓' : '+' }}</span>
+              <span class="chip-label">{{ style.label }}</span>
+            </label>
+          </div>
+        </div>
+
         <!-- 規劃列：日期 → 天數 → 開始 -->
         <div ref="plannerFormRef" class="mt-3 sm:mt-4 max-w-4xl mx-auto scroll-mt-32">
           <div
@@ -559,7 +574,7 @@ const showAdvancedOptions = ref(false)
               :aria-expanded="showAdvancedOptions"
               @click="showAdvancedOptions = !showAdvancedOptions"
             >
-              <span>{{ showAdvancedOptions ? '收合' : '同行成員・玩法（選填）' }}</span>
+              <span>{{ showAdvancedOptions ? '收合' : '同行成員・想玩的類型（選填）' }}</span>
               <span
                 v-if="selectedWishlist.length > 0 || selectedHotel || hasKnownFlight"
                 class="badge badge-success badge-pill badge-sm"
@@ -615,18 +630,6 @@ const showAdvancedOptions = ref(false)
               <p class="text-xs leading-relaxed text-[#385347] lg:max-w-xl rounded-lg bg-[#E3ECE6]/75 border border-[#C5D8CC] px-3 py-2">
                 建議步調：{{ familyRec.recommendedDaysMin }}–{{ familyRec.recommendedDaysMax }} 天，每日最多 {{ familyRec.maxStopsPerDay }} 站，{{ familyRec.paceLabel }}
               </p>
-            </div>
-
-            <!-- 旅遊風格 -->
-            <div class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
-              <p class="text-[11px] text-[#7B91A1]">旅遊風格（可複選，影響步調與景點）</p>
-              <div class="flex flex-wrap gap-2">
-                <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip">
-                  <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
-                  <span>{{ selectedStyleIds.includes(style.id) ? '✓' : '+' }}</span>
-                  <span class="chip-label">{{ style.label }}</span>
-                </label>
-              </div>
             </div>
 
             <!-- 區塊 B：當季玩法複選 -->

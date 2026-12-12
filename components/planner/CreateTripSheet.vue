@@ -303,6 +303,9 @@ async function generateAutoTrip() {
         <!-- 第二步：依喜好自動排的條件 -->
         <template v-else>
           <div class="flex-1 space-y-5 overflow-y-auto px-5 pb-5">
+            <p class="rounded-lg bg-[#E3ECE6]/75 px-3 py-2 text-xs leading-relaxed text-[#385347]">
+              先往下滑選旅遊風格和想玩的類型，選好再按最下方產生，排出來會更合喜好。
+            </p>
             <!-- 目的地 -->
             <div class="space-y-2">
               <p class="text-sm font-bold text-[#1E3240]">選目的地</p>
