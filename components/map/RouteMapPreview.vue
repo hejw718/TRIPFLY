@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import 'leaflet/dist/leaflet.css'
-import type { Map as LeafletMap, LayerGroup, Marker } from 'leaflet'
+import type { Map as LeafletMap, LayerGroup, Marker, TileLayer } from 'leaflet'
 import type { Place } from '~/types/travel'
 import { buildNaverMapDirectionsUrl, formatDurationZh } from '~/utils/routeMath'
 
@@ -34,38 +34,67 @@ const isRealRoadGeometry = ref(false)
 let LModule: typeof import('leaflet') | null = null
 let mapInstance: LeafletMap | null = null
 let routeLayer: LayerGroup | null = null
-let markersList: Marker[] = []
+let tileLayer: TileLayer | null = null
+let markersByIndex = new Map<number, Marker>()
 let renderVersion = 0
+let resizeObserver: ResizeObserver | null = null
+let initializingMap = false
+let tileErrorCount = 0
+let usingOsmFallback = false
+const refreshTimers: ReturnType<typeof setTimeout>[] = []
+
+// 未定位站點常以 0,0 佔位；直接畫會把地圖拉到幾內亞灣，
+// 也可能讓 fitBounds 變成全球範圍而看起來整片空白。
+function hasValidCoords(place: Place): boolean {
+  return (
+    Number.isFinite(place.lat) &&
+    Number.isFinite(place.lng) &&
+    Math.abs(place.lat) <= 90 &&
+    Math.abs(place.lng) <= 180 &&
+    !(place.lat === 0 && place.lng === 0)
+  )
+}
+
+const mapPlaces = computed(() =>
+  props.places
+    .map((place, index) => ({ place, index }))
+    .filter(({ place }) => hasValidCoords(place))
+)
+const compareMapPlaces = computed(() =>
+  (props.comparePlaces || []).filter(hasValidCoords)
+)
 
 // 判斷目前地圖景點是否位於韓國（韓國自動推薦使用 Naver Map）
 const isKoreaRoute = computed(() =>
-  props.places.some((p) => p.country === '韓國')
+  mapPlaces.value.some(({ place }) => place.country === '韓國')
 )
 
 // 產生 Naver Map 起終點或單點搜尋連結
 const naverMapRouteUrl = computed(() => {
-  if (!props.places.length) return ''
-  if (props.places.length === 1) {
-    return `https://map.naver.com/p/search/${encodeURIComponent(props.places[0].name)}`
+  const places = mapPlaces.value.map(({ place }) => place)
+  if (!places.length) return ''
+  if (places.length === 1) {
+    return `https://map.naver.com/p/search/${encodeURIComponent(places[0].name)}`
   }
-  const origin = props.places[0]
-  const destination = props.places[props.places.length - 1]
+  const origin = places[0]
+  const destination = places[places.length - 1]
   return buildNaverMapDirectionsUrl(origin, destination, props.travelMode)
 })
 
 // 產生免費免金鑰的 Google Maps 多點路線導航連結
 const googleMapsRouteUrl = computed(() => {
-  if (!props.places.length) return ''
+  const places = mapPlaces.value.map(({ place }) => place)
+  if (!places.length) return ''
 
-  if (props.places.length === 1) {
-    const p = props.places[0]
+  if (places.length === 1) {
+    const p = places[0]
     return `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`
   }
 
-  const origin = props.places[0]
-  const destination = props.places[props.places.length - 1]
+  const origin = places[0]
+  const destination = places[places.length - 1]
   // Google Maps 免費網址最多支援約 9 個中途點
-  const waypoints = props.places.slice(1, -1).slice(0, 9)
+  const waypoints = places.slice(1, -1).slice(0, 9)
 
   const url = new URL('https://www.google.com/maps/dir/')
   url.searchParams.set('api', '1')
@@ -105,20 +134,20 @@ async function renderMarkersAndRoute() {
 
   const currentVersion = ++renderVersion
   routeLayer.clearLayers()
-  markersList = []
+  markersByIndex = new Map()
   isRealRoadGeometry.value = false
 
-  if (!props.places.length) return
+  if (!mapPlaces.value.length) return
 
   const L = LModule
-  const latLngs: [number, number][] = props.places.map((p) => [p.lat, p.lng])
+  const latLngs: [number, number][] = mapPlaces.value.map(({ place }) => [place.lat, place.lng])
 
   // 先快速畫出即時預覽線與標記，避免等待道路查詢時畫面空白
   let mainPolyline: ReturnType<typeof L.polyline> | null = null
   let comparePolyline: ReturnType<typeof L.polyline> | null = null
 
-  if (props.comparePlaces && props.comparePlaces.length > 1) {
-    const compareCoords: [number, number][] = props.comparePlaces.map((p) => [p.lat, p.lng])
+  if (compareMapPlaces.value.length > 1) {
+    const compareCoords: [number, number][] = compareMapPlaces.value.map((p) => [p.lat, p.lng])
     comparePolyline = L.polyline(compareCoords, {
       color: '#B84A27',
       weight: 2.5,
@@ -136,7 +165,7 @@ async function renderMarkersAndRoute() {
     }).addTo(routeLayer)
   }
 
-  props.places.forEach((place, idx) => {
+  mapPlaces.value.forEach(({ place, index: idx }) => {
     const coords: [number, number] = [place.lat, place.lng]
     const isLast = idx === props.places.length - 1 && props.places.length > 1
     const bgColor = isLast ? '#B84A27' : '#1E4D40'
@@ -163,7 +192,7 @@ async function renderMarkersAndRoute() {
       emit('select-place', place, idx)
     })
 
-    markersList.push(marker)
+    markersByIndex.set(idx, marker)
   })
 
   if (latLngs.length === 1) {
@@ -179,9 +208,9 @@ async function renderMarkersAndRoute() {
   // 非同步載入免費 OSRM 真實街道幾何路線並無縫替換虛線
   if (latLngs.length > 1) {
     const [realMain, realCompare] = await Promise.all([
-      fetchRoadGeometry(props.places),
-      props.comparePlaces && props.comparePlaces.length > 1
-        ? fetchRoadGeometry(props.comparePlaces)
+      fetchRoadGeometry(mapPlaces.value.map(({ place }) => place)),
+      compareMapPlaces.value.length > 1
+        ? fetchRoadGeometry(compareMapPlaces.value)
         : Promise.resolve(null)
     ])
 
@@ -206,62 +235,142 @@ async function renderMarkersAndRoute() {
 
 function focusPlaceFromList(place: Place, idx: number) {
   activeIndex.value = idx + 1
-  if (mapInstance && markersList[idx]) {
+  const marker = markersByIndex.get(idx)
+  if (mapInstance && marker && hasValidCoords(place)) {
+    mapInstance.invalidateSize(false)
     mapInstance.panTo([place.lat, place.lng], { animate: true })
-    markersList[idx].openPopup()
+    marker.openPopup()
   }
   emit('select-place', place, idx)
 }
 
-onMounted(async () => {
-  if (!import.meta.client || !mapContainer.value) return
+function containerHasSize(): boolean {
+  const el = mapContainer.value
+  return Boolean(el && el.clientWidth > 0 && el.clientHeight > 0)
+}
 
-  const leaflet = await import('leaflet')
-  LModule = leaflet.default || leaflet
-
-  const initialCenter: [number, number] = props.places[0]
-    ? [props.places[0].lat, props.places[0].lng]
-    : [35.1578, 129.0596]
-
-  mapInstance = LModule.map(mapContainer.value, {
-    center: initialCenter,
-    zoom: 12,
-    zoomControl: true,
-    scrollWheelZoom: false
-  })
-
-  // 採用 CARTO Voyager 柔和街道底圖並附加正式 API Key（消除浮水印，保留 OSM 與 CARTO 署名）
+function addTileLayerWithFallback() {
+  if (!LModule || !mapInstance) return
   const runtimeConfig = useRuntimeConfig()
   const cartoKey = String(runtimeConfig.public.cartoApiKey || '').trim()
-  const tileUrl = cartoKey
+  const cartoUrl = cartoKey
     ? `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`
     : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
 
-  LModule.tileLayer(tileUrl, {
+  tileLayer = LModule.tileLayer(cartoUrl, {
     attribution: '&copy; OpenStreetMap &copy; CARTO',
     subdomains: 'abcd',
     maxZoom: 19
   }).addTo(mapInstance)
 
-  routeLayer = LModule.layerGroup().addTo(mapInstance)
-  renderMarkersAndRoute()
+  // CARTO key 失效、CSP 或網路阻擋時，連續圖磚錯誤就切標準 OSM，
+  // 不讓使用者只看到米色底與縮放鈕。
+  tileLayer.on('tileerror', () => {
+    if (usingOsmFallback || !LModule || !mapInstance || !containerHasSize()) return
+    tileErrorCount += 1
+    if (tileErrorCount < 3) return
+    usingOsmFallback = true
+    if (tileLayer) mapInstance.removeLayer(tileLayer)
+    tileLayer = LModule.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(mapInstance)
+    refreshMapSize()
+  })
+  tileLayer.on('tileload', () => {
+    tileErrorCount = 0
+  })
+}
+
+function refreshMapSize() {
+  if (!mapInstance || !containerHasSize()) return
+  mapInstance.invalidateSize(false)
+  void renderMarkersAndRoute()
+}
+
+function scheduleMapRefresh() {
+  if (!import.meta.client) return
+  nextTick(() => {
+    requestAnimationFrame(() => refreshMapSize())
+  })
+  for (const delay of [80, 300]) {
+    const timer = setTimeout(() => refreshMapSize(), delay)
+    refreshTimers.push(timer)
+  }
+}
+
+async function initializeMap() {
+  if (!import.meta.client || initializingMap || mapInstance) {
+    if (mapInstance) scheduleMapRefresh()
+    return
+  }
+  // 手機分頁切換前父層是 display:none；此時 Leaflet 會以 0×0 初始化，
+  // 之後只剩米色底與 +/-。等 ResizeObserver 回報實際寬高再建圖。
+  if (!mapContainer.value || !containerHasSize()) return
+
+  initializingMap = true
+  try {
+    const leaflet = await import('leaflet')
+    LModule = leaflet.default || leaflet
+    await nextTick()
+    if (!mapContainer.value || !containerHasSize() || mapInstance) return
+
+    const first = mapPlaces.value[0]?.place
+    const initialCenter: [number, number] = first
+      ? [first.lat, first.lng]
+      : [35.1578, 129.0596]
+
+    mapInstance = LModule.map(mapContainer.value, {
+      center: initialCenter,
+      zoom: 12,
+      zoomControl: true,
+      scrollWheelZoom: false
+    })
+    addTileLayerWithFallback()
+    routeLayer = LModule.layerGroup().addTo(mapInstance)
+    scheduleMapRefresh()
+  } finally {
+    initializingMap = false
+  }
+}
+
+onMounted(() => {
+  if (!import.meta.client || !mapContainer.value) return
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      if (!containerHasSize()) return
+      if (mapInstance) scheduleMapRefresh()
+      else void initializeMap()
+    })
+    resizeObserver.observe(mapContainer.value)
+  }
+  void initializeMap()
+  scheduleMapRefresh()
 })
 
 watch(
   () =>
-    `${props.places.map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.comparePlaces || []).map((p) => p.id).join('|')}__${(props.stayMinutesByIndex || []).join(',')}`,
+    `${props.places.map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.comparePlaces || []).map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.stayMinutesByIndex || []).join(',')}`,
   () => {
     nextTick(() => {
-      renderMarkersAndRoute()
+      if (mapInstance) scheduleMapRefresh()
+      else void initializeMap()
     })
   }
 )
 
 onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  for (const timer of refreshTimers) clearTimeout(timer)
+  refreshTimers.length = 0
   if (mapInstance) {
     mapInstance.remove()
     mapInstance = null
   }
+  routeLayer = null
+  tileLayer = null
+  markersByIndex.clear()
 })
 </script>
 
@@ -278,7 +387,7 @@ onBeforeUnmount(() => {
 
     <!-- 雙線對比圖例 -->
     <div
-      v-if="comparePlaces && comparePlaces.length > 1"
+      v-if="compareMapPlaces.length > 1"
       class="flex flex-wrap items-center gap-4 text-[11px] bg-[#FAF8F5] border border-[#E7E2D9] px-3 py-1.5"
     >
       <span class="flex items-center gap-1.5 text-[#1E4D40] font-medium">
@@ -294,22 +403,22 @@ onBeforeUnmount(() => {
     <!-- 真實街道地圖畫布（固定高度避免畫面位移） -->
     <div class="relative border border-[#E7E2D9] bg-[#F4F0E8] overflow-hidden">
       <div
-        v-if="places.length === 0"
-        class="h-[248px] flex items-center justify-center text-xs text-[#78716C]"
+        v-if="mapPlaces.length === 0"
+        class="h-[248px] flex items-center justify-center px-4 text-center text-xs text-[#78716C]"
       >
-        加入景點後將即時繪製真實街道動線
+        {{ places.length === 0 ? '加入景點後將即時繪製真實街道動線' : '站點尚未定位，補上座標後將即時繪製真實街道動線' }}
       </div>
       <div
         ref="mapContainer"
         class="w-full h-[248px] z-0"
-        :class="places.length === 0 ? 'hidden' : 'block'"
+        :class="mapPlaces.length === 0 ? 'hidden' : 'block'"
       />
     </div>
 
     <!-- 站點快速定位清單 -->
-    <ol v-if="places.length > 0" class="divide-y divide-[#F0ECE4] max-h-40 overflow-y-auto">
+    <ol v-if="mapPlaces.length > 0" class="divide-y divide-[#F0ECE4] max-h-40 overflow-y-auto">
       <li
-        v-for="(place, idx) in places"
+        v-for="{ place, index: idx } in mapPlaces"
         :key="`${place.id}-legend-${idx}`"
         class="flex items-center justify-between text-xs py-1.5 px-1 cursor-pointer transition-colors"
         :class="activeIndex === idx + 1 ? 'bg-[#F4F0E8] text-[#1C1917] font-medium' : 'text-[#57534E] hover:bg-[#FAF8F5]'"
@@ -330,7 +439,7 @@ onBeforeUnmount(() => {
     </ol>
 
     <!-- 導航匯出按鈕：韓國自動優先顯示 Naver Map，其他國家顯示 Google Maps -->
-    <div v-if="places.length > 0" class="space-y-2">
+    <div v-if="mapPlaces.length > 0" class="space-y-2">
       <a
         v-if="isKoreaRoute && naverMapRouteUrl"
         :href="naverMapRouteUrl"
@@ -357,6 +466,17 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+:deep(.leaflet-container) {
+  width: 100%;
+  height: 100%;
+  background: #f4f0e8;
+  font-family: inherit;
+}
+
+:deep(.leaflet-container img.leaflet-tile) {
+  max-width: none !important;
+}
+
 :deep(.tripfly-map-pin) {
   background: transparent;
   border: none;

@@ -41,6 +41,7 @@ import {
   stopStayLabel,
 } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
+import { getRecommendedPlacesForDestination } from "~/data/recommendedPlaces";
 import {
   getDestinationTimezoneInfo,
   getRecommendedPassesFor,
@@ -2371,13 +2372,23 @@ const dayTimeSummary = computed(() => {
   // - 移動距離／分鐘：逐段加總 getSegmentBetween 顯示的 distanceKm／minutes
   //   （含即時路況實測路程），不再用另一套直線估算，否則總計永遠對不上各段。
   // - 空檔分鐘：逐段「到達 − 出發 − 移動」的差額加總，與段上寫的空檔同一筆帳。
-  // - 景點停留：逐站加總卡片上的停留分鐘（delayedStops），排除純交通假站、
-  //   首站機場入境與末站機場等飛機——標籤也明寫「景點停留」，不讓人自己猜。
+  // - 當日停留：逐站加總卡片上的停留分鐘（delayedStops），排除純交通假站
+  //   與末站機場等飛機。住宿只計入住／放行李的短停留，絕不把過夜
+  //   小時算進來（舊資料飯店 stayMinutes 可能是 750 分鐘，會灌成 15 小時）。
   const places = currentDayPlaces.value;
   const stayMinutes = places.reduce((sum, p, idx) => {
     if (isTransitPlaceholderPlace(p)) return sum;
-    if (isAirportPlace(p) && (idx === 0 || idx === places.length - 1)) return sum;
-    return sum + (delayedStops.value[idx]?.stayMinutes ?? getStopStayMinutes(idx));
+    if (isAirportPlace(p) && idx > 0 && idx === places.length - 1) return sum;
+    const rawStay = delayedStops.value[idx]?.stayMinutes ?? getStopStayMinutes(idx);
+    if (isHotelNode(p)) {
+      const override = currentDay.value?.stayOverrides?.[idx];
+      const checkInStay =
+        typeof override === "number" && override > 0
+          ? Math.min(override, 120)
+          : Math.min(rawStay, 45);
+      return sum + checkInStay;
+    }
+    return sum + rawStay;
   }, 0);
   let travelMinutes = 0;
   let totalKm = 0;
@@ -2744,7 +2755,21 @@ function addHotelToCurrentDay(position: "start" | "end", targetPlace?: Place) {
 }
 
 function isHotelNode(place: Place): boolean {
-  return place.id.startsWith("hotel-") || place.category === "住宿區域";
+  if (
+    place.id.startsWith("hotel-") ||
+    place.category.includes("住宿") ||
+    (place.tags || []).includes("住宿")
+  ) {
+    return true;
+  }
+  if (state.value.hotel?.id === place.id) return true;
+  if (state.value.hotels?.some((h) => h.place.id === place.id)) return true;
+  // PDF／API 匯入的飯店常是自訂 id、一般分類，只剩名稱可辨識；
+  // 停留被寫成過夜長度時更要認出來，避免統計灌水。
+  return (
+    /(飯店|酒店|旅館|民宿|hotel|airbnb)/i.test(place.name) &&
+    (place.stayMinutes >= 360 || /(check-?in|入住|住宿)/i.test(place.openHours || ""))
+  );
 }
 
 // 在指定位置 insertIdx 插入早餐／午餐／晚餐節點
@@ -2878,20 +2903,22 @@ const currentCityLabel = computed(
 
 const activePlaceCategory = ref<string>("all");
 
+const recommendedPlaces = computed(() =>
+  getRecommendedPlacesForDestination(
+    state.value.cityId,
+    state.value.customDestination,
+  ),
+);
+
 const cityPlaceCategories = computed(() => {
-  // 自訂目的地沒有內建地點庫，不顯示釜山分類
-  if (state.value.customDestination?.trim()) return ["all"];
-  const cats = new Set(
-    getPlacesByCity(state.value.cityId).map((p) => p.category),
-  );
+  const cats = new Set(recommendedPlaces.value.map((p) => p.category));
   return ["all", ...Array.from(cats)];
 });
 
 const availablePlaces = computed(() => {
-  // 自訂目的地沒有內建地點庫：只顯示使用者自訂／地圖搜尋的地點，
-  // 絕不把釜山景點混進紐西蘭等自訂行程
-  if (state.value.customDestination?.trim()) return [];
-  let cityPlaces = getPlacesByCity(state.value.cityId);
+  // 複合目的地（例如北九州含熊本・長崎・佐世保・福岡）依各城市
+  // 合併推薦池；未知自訂目的地回傳空陣列，不混入錯誤城市景點。
+  let cityPlaces = recommendedPlaces.value;
   if (activePlaceCategory.value !== "all") {
     cityPlaces = cityPlaces.filter(
       (p) => p.category === activePlaceCategory.value,
@@ -2902,6 +2929,7 @@ const availablePlaces = computed(() => {
   return cityPlaces.filter(
     (p) =>
       p.name.includes(kw) ||
+      p.cityName.includes(kw) ||
       p.category.includes(kw) ||
       p.tags.some((t) => t.includes(kw)),
   );
@@ -5329,7 +5357,7 @@ function handleSelectHandDrawnStop(index: number) {
             <p
               class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]"
             >
-              景點停留
+              當日停留
             </p>
             <p
               v-if="currentDayPlaces.length === 0"
@@ -5342,7 +5370,7 @@ function handleSelectHandDrawnStop(index: number) {
               class="font-mono-num text-sm sm:text-lg font-semibold text-[#1E3240] mt-1 leading-tight"
             >
               {{ dayTimeSummary.stayHours }} 小時
-              <span class="block text-[11px] text-[#7B91A1] font-normal">不含機場入境／等飛機</span>
+              <span class="block text-[11px] text-[#7B91A1] font-normal">不含住宿過夜／等飛機</span>
             </p>
           </div>
         </div>
@@ -5671,6 +5699,7 @@ function handleSelectHandDrawnStop(index: number) {
                 </div>
                 <button v-if="!isReadonly" type="button" class="shrink-0 rounded-full border border-[#E6EEF3] bg-transparent px-3 font-medium text-[#8FA4B3] transition-colors hover:border-[#1E3240] hover:bg-white hover:text-[#1E3240] btn-h-sm" @click="openStopSheet(idx)">調整 <ChevronIcon /></button>
               </div>
+            </div>
 
             <!-- 拖曳下方落點指示線 -->
             <div
@@ -5777,7 +5806,6 @@ function handleSelectHandDrawnStop(index: number) {
               + 補上回程機場
             </button>
           </div>
-        </div>
         </div>
       </section>
 
@@ -5922,7 +5950,7 @@ function handleSelectHandDrawnStop(index: number) {
                   {{ place.name }}
                 </p>
                 <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
-                  {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}
+                  {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}
                 </p>
               </div>
               <button

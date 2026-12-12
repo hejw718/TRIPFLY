@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getPlacesByCity } from '~/data/places'
+import { getRecommendedPlacesForDestination } from '~/data/recommendedPlaces'
 import { calculateDistanceKm, formatDurationZh } from '~/utils/routeMath'
 import { resolveDestinationCountry } from '~/utils/destination'
 import { formatOpenHoursLabel } from '~/utils/openHours'
@@ -55,11 +55,10 @@ function getDistFromAnchor(lat: number, lng: number): number | null {
   return calculateDistanceKm(props.nearLat!, props.nearLng!, lat, lng)
 }
 
-// 即時過濾本地標準化地點庫（若為自訂其他國家／城市則略過日韓內建庫，直接走全球搜尋）
+// 即時過濾本地推薦池；複合目的地拆城市合併，未知自訂目的地才走全球搜尋
 const localMatches = computed(() => {
-  if (props.customCity?.trim()) return []
   const kw = keyword.value.trim()
-  let pool = getPlacesByCity(props.cityId).filter(
+  let pool = getRecommendedPlacesForDestination(props.cityId, props.customCity).filter(
     (p) => !props.excludeIds?.includes(p.id) && p.category !== '交通樞紐'
   )
 
@@ -67,6 +66,7 @@ const localMatches = computed(() => {
     pool = pool.filter(
       (p) =>
         p.name.includes(kw) ||
+        p.cityName.includes(kw) ||
         p.category.includes(kw) ||
         p.tags.some((t) => t.includes(kw))
     )
@@ -188,7 +188,7 @@ function pickRemoteCandidate(cand: RemoteCandidate) {
 function pickManualFallback() {
   const raw = keyword.value.trim()
   if (!raw) return
-  const pool = getPlacesByCity(props.cityId)
+  const pool = getRecommendedPlacesForDestination(props.cityId, props.customCity)
   const fallbackAnchor = pool.find((p) => p.category !== '交通樞紐') || pool[0]
 
   const coords = parsedDirectCoords.value
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
               {{ item.place.name }}
             </p>
             <p class="text-[11px] text-[#78716C] min-w-0 break-words mt-0.5">
-              {{ displayCategoryLabel(item.place.category) ? `${displayCategoryLabel(item.place.category)} · ` : '' }}建議待 {{ formatDurationZh(item.place.stayMinutes) }}
+              {{ item.place.cityName }} · {{ displayCategoryLabel(item.place.category) ? `${displayCategoryLabel(item.place.category)} · ` : '' }}建議待 {{ formatDurationZh(item.place.stayMinutes) }}
             </p>
           </div>
           <div class="shrink-0 text-right pt-0.5">
