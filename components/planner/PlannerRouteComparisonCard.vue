@@ -11,6 +11,7 @@ interface OriginalSegmentItem {
   index: number;
   seg: SegmentSummary | null;
   isBacktrack: boolean;
+  returnLabel?: string | null;
 }
 
 interface OptimizedSegmentItem {
@@ -18,6 +19,7 @@ interface OptimizedSegmentItem {
   index: number;
   seg: SegmentSummary | null;
   moved: boolean;
+  returnLabel?: string | null;
 }
 
 defineProps<{
@@ -43,7 +45,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="paper-panel border-l-[3px] border-l-[#B84A27] p-5 space-y-4">
+  <div class="paper-panel scroll-mt-20 border-l-[3px] border-l-[#B84A27] p-4 space-y-3 sm:p-5 sm:space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
@@ -147,8 +149,14 @@ const emit = defineEmits<{
           >
             <span>↓ {{ item.seg.distanceKm.toFixed(1) }} 公里</span>
             <span
-              v-if="item.isBacktrack"
-              class="bg-[#B84A27]/10 px-1.5 py-0.2 text-[#B84A27]"
+              v-if="item.returnLabel"
+              class="bg-[#E3ECE6] px-1.5 py-0.5 text-[#4A6B5D]"
+            >
+              {{ item.returnLabel }}
+            </span>
+            <span
+              v-else-if="item.isBacktrack"
+              class="bg-[#B84A27]/10 px-1.5 py-0.5 text-[#B84A27]"
             >
               回頭折返
             </span>
@@ -183,9 +191,15 @@ const emit = defineEmits<{
           </div>
           <div
             v-if="item.seg"
-            class="ml-2 pl-3 border-l border-[#4A6B5D]/35 text-[10px] font-mono-num text-[#4A6B5D] py-0.5"
+            class="ml-2 flex items-center gap-1.5 border-l border-[#4A6B5D]/35 py-0.5 pl-3 font-mono-num text-[10px] text-[#4A6B5D]"
           >
-            ↓ {{ item.seg.distanceKm.toFixed(1) }} 公里
+            <span>↓ {{ item.seg.distanceKm.toFixed(1) }} 公里</span>
+            <span
+              v-if="item.returnLabel"
+              class="bg-[#E3ECE6] px-1.5 py-0.5"
+            >
+              {{ item.returnLabel }}
+            </span>
           </div>
         </div>
       </div>

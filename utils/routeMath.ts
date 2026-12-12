@@ -345,13 +345,41 @@ export function isAirportPlace(place?: Place): boolean {
   return (place.tags || []).includes('機場') || /機場|airport/i.test(place.name || '')
 }
 
+// 判斷是否為住宿站點（飯店／民宿）：與規劃器 isHotelNode 同一套辨識，
+// 匯入的自訂飯店常只剩名稱＋過夜停留可認。
+export function isHotelPlace(place?: Place): boolean {
+  if (!place) return false
+  if (
+    place.id.startsWith('hotel-') ||
+    (place.category || '').includes('住宿') ||
+    (place.tags || []).includes('住宿')
+  ) return true
+  return (
+    /(飯店|酒店|旅館|民宿|hotel|airbnb)/i.test(place.name || '') &&
+    (place.stayMinutes >= 360 || /(check-?in|入住|住宿)/i.test(place.openHours || ''))
+  )
+}
+
+// 當天最後一站是飯店／機場時，往那裡的那一段是「回飯店／回機場」的必要聯外段，
+// 不是回頭折返；回傳標籤文字，否則 null。
+export function returnBaseLegLabel(place?: Place): string | null {
+  if (isHotelPlace(place)) return '回飯店'
+  if (isAirportPlace(place)) return '回機場'
+  return null
+}
+
+function isBasePlace(place?: Place): boolean {
+  return isAirportPlace(place) || isHotelPlace(place)
+}
+
 // 判斷是否為舊資料中把「交通移動」誤建成景點的假站點（例如「西面前往南浦」、「機場前往西面」）
 export function isTransitPlaceholderPlace(place?: Place): boolean {
   if (!place) return false
   return /(前往|移動至|搭車至|坐車去|搭地鐵去)/.test(place.name || '')
 }
 
-// 計算單日行程的順路程度評分（排除進出機場的必要聯外路段，專注評估市區景點之間是否折返）
+// 計算單日行程的順路程度評分（排除出發／回飯店／回機場的必要聯外路段，
+// 專注評估市區景點之間是否折返；跨城市玩一天再回飯店睡覺不是走回頭路）
 export function evaluateDayEfficiency(places: Place[]): {
   totalKm: number
   score: number
@@ -381,21 +409,28 @@ export function evaluateDayEfficiency(places: Place[]): {
       places[i + 1].lng
     )
 
-    // 進出機場屬於必要聯外交通，不計入市區長距離扣分
-    const isAirportLeg =
-      (i === 0 && isAirportPlace(places[0])) ||
-      (i === places.length - 2 && isAirportPlace(places[places.length - 1]))
-    if (!isAirportLeg) {
+    // 從機場／飯店出發、最後回飯店／回機場都屬於必要聯外交通，
+    // 不計入市區長距離扣分（例如博多住宿、去小倉玩一天再回來）
+    const isBaseLeg =
+      (i === 0 && isBasePlace(places[0])) ||
+      (i === places.length - 2 && isBasePlace(places[places.length - 1]))
+    if (!isBaseLeg) {
       sightseeingKm += segKm
     }
   }
 
-  // 檢查相鄰三點夾角是否形成明顯折返，但排除「進城第一段」與「最後回機場」的必要方向轉換
+  // 檢查相鄰三點夾角是否形成明顯折返，但排除「從機場／飯店出發」與
+  // 「最後回飯店／回機場」的必要方向轉換——回住宿本來就會往回走，不扣分
   for (let i = 0; i < places.length - 2; i++) {
-    const isLeavingAirport = i === 0 && isAirportPlace(places[0])
-    const isReturningToAirport =
-      i === places.length - 3 && isAirportPlace(places[places.length - 1])
-    if (isLeavingAirport || isReturningToAirport) continue
+    const isLeavingBase = i === 0 && isBasePlace(places[0])
+    const isReturningToBase =
+      i === places.length - 3 && isBasePlace(places[places.length - 1])
+    if (isLeavingBase || isReturningToBase) continue
+    // 任一段是跨城市長途（>30 公里）時，方向轉換是抵達／離開樞紐的必然結果，
+    // 不算市區折返（例如博多搭車到小倉站，再往西南走去旦過市場）
+    const leg1Km = calculateDistanceKm(places[i].lat, places[i].lng, places[i + 1].lat, places[i + 1].lng)
+    const leg2Km = calculateDistanceKm(places[i + 1].lat, places[i + 1].lng, places[i + 2].lat, places[i + 2].lng)
+    if (leg1Km > 30 || leg2Km > 30) continue
 
     const v1x = places[i + 1].lng - places[i].lng
     const v1y = places[i + 1].lat - places[i].lat
@@ -494,14 +529,18 @@ export function suggestOptimizedDayOrder(
   savedKm: number
   savedMinutes: number
   optimizedScore: number
+  /** 與更順走法同一把尺的原本評分：能省 14% 路程就不會顯示 100 分 */
+  originalScore: number
+  savedPercent: number
 } {
   const originalEval = evaluateDayEfficiency(places)
-  const lockEndAirport =
-    places.length >= 3 && isAirportPlace(places[places.length - 1])
+  const lockEndBase =
+    places.length >= 3 && isBasePlace(places[places.length - 1])
 
-  // 建立固定槽位集合（第 0 站、末站機場、以及使用者鎖定的站點）
+  // 建立固定槽位集合（第 0 站、末站回飯店／回機場、以及使用者鎖定的站點）；
+  // 末站住宿不能被「更順順序」搬到中間，否則會建議先回飯店再出門玩
   const fixedSlots = new Set<number>([0])
-  if (lockEndAirport) fixedSlots.add(places.length - 1)
+  if (lockEndBase) fixedSlots.add(places.length - 1)
   options?.lockedIndices?.forEach((idx) => {
     if (idx >= 0 && idx < places.length) fixedSlots.add(idx)
   })
@@ -520,7 +559,9 @@ export function suggestOptimizedDayOrder(
       optimizedKm: originalEval.totalKm,
       savedKm: 0,
       savedMinutes: 0,
-      optimizedScore: originalEval.score
+      optimizedScore: originalEval.score,
+      originalScore: originalEval.score,
+      savedPercent: 0
     }
   }
 
@@ -558,7 +599,7 @@ export function suggestOptimizedDayOrder(
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       if (i === j) continue
-      distMat[i][j] = calculateDistanceKm(places[i].lat, places[i].lng, places[j].lat, places[j].lng)
+      distMat[i][j] = roadDistanceKm(places[i].lat, places[i].lng, places[j].lat, places[j].lng)
       minMat[i][j] = estimateTravelMinutes(places[i], places[j], mode).minutes
     }
   }
@@ -681,8 +722,20 @@ export function suggestOptimizedDayOrder(
   }
   const savedMinutes = Math.max(0, calcTotalMinutes(places) - calcTotalMinutes(bestOrder))
 
+  const savedPercent =
+    originalKm > 0 ? Math.round((savedKm / originalKm) * 100) : 0
+  // 評分與「更順走法省 X%」必須同一把尺：原本評分只看折返角度與總距離門檻，
+  // 短程市區繞路可能拿 100 分、同時又被算出可省 14%，看起來自相矛盾。
+  // 只要有實質可省路程，原本評分就以 100 − 省下百分比封頂（省 14% → 最高 86 分）。
+  const originalScore =
+    savedKm >= 0.5
+      ? Math.min(originalEval.score, 100 - Math.max(1, savedPercent))
+      : originalEval.score
   const hasImprovement =
-    savedKm >= 0.5 || optimizedEval.score >= originalEval.score + 5
+    (savedKm >= 0.5 && savedPercent >= 2) ||
+    optimizedEval.score >= originalScore + 5
+  // 更順走法的評分不可比原本還低，否則對照卡又自相矛盾
+  const optimizedScore = Math.max(optimizedEval.score, originalScore)
 
   return {
     hasImprovement,
@@ -691,7 +744,9 @@ export function suggestOptimizedDayOrder(
     optimizedKm,
     savedKm,
     savedMinutes,
-    optimizedScore: optimizedEval.score
+    optimizedScore,
+    originalScore,
+    savedPercent
   }
 }
 

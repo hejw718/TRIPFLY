@@ -76,6 +76,8 @@ import {
   formatTripDayDate,
   inferStopMealLabel,
   isAirportPlace,
+  isHotelPlace,
+  returnBaseLegLabel,
   isStairsHeavyPlace,
   isTransitPlaceholderPlace,
   segmentTimeAccounting,
@@ -2259,10 +2261,6 @@ function jumpToAlertStop(idx?: number) {
   }
 }
 
-const efficiency = computed(() =>
-  evaluateDayEfficiency(currentDayPlaces.value),
-);
-
 // 即時檢核當日是否符合已知班機的入境／報到時間窗（與時間軸同一份計算基準，100% 同步）
 const flightWindowCheck = computed(() =>
   evaluateDayFlightWindow(
@@ -2294,6 +2292,29 @@ const routeSuggestion = computed(() =>
   }),
 );
 
+// 順路評分與更順建議同一把尺：有實質可省路程時用 routeSuggestion 校正後分數，
+// 不會出現「順路 100」同時又跳出「更順走法省 14%」的矛盾畫面
+const efficiency = computed(() => {
+  const base = evaluateDayEfficiency(currentDayPlaces.value);
+  if (!routeSuggestion.value.hasImprovement) return base;
+  const score = Math.min(base.score, routeSuggestion.value.originalScore);
+  if (score === base.score) return base;
+  return {
+    ...base,
+    score,
+    label:
+      score >= 85
+        ? "動線非常順路"
+        : score >= 68
+          ? "順路度良好"
+          : "略有回頭路，建議微調順序",
+    tone: (score >= 85 ? "emerald" : score >= 68 ? "amber" : "rose") as
+      | "emerald"
+      | "amber"
+      | "rose",
+  };
+});
+
 const previousOrderBackup = ref<string[] | null>(null);
 const previewOptimizedOnMap = ref(true);
 
@@ -2315,12 +2336,21 @@ const originalRouteSegments = computed(() => {
       ? estimateTravelMinutes(place, next, state.value.transportMode)
       : null;
 
-    // 判斷往下一站是否出現明顯折返（排除機場進城與最後回機場的必要聯外段）
+    // 最後一段回飯店／回機場是必要聯外段，標「回飯店」不標回頭折返
+    const returnLabel =
+      idx === list.length - 2 ? returnBaseLegLabel(next) : null;
+    // 判斷往下一站是否出現明顯折返（排除從機場／飯店出發與最後回飯店／回機場）
     let isBacktrack = false;
-    const isAirportTransition =
-      (idx === 1 && isAirportPlace(list[0])) ||
-      (idx === list.length - 2 && isAirportPlace(next));
-    if (idx > 0 && next && !isAirportTransition) {
+    const isBaseTransition =
+      (idx === 1 && (isAirportPlace(list[0]) || isHotelPlace(list[0]))) ||
+      !!returnLabel;
+    const prevForLeg = idx > 0 ? list[idx - 1] : null;
+    const isLongHaulTransition =
+      !!prevForLeg &&
+      !!next &&
+      (calculateDistanceKm(prevForLeg.lat, prevForLeg.lng, place.lat, place.lng) > 30 ||
+        calculateDistanceKm(place.lat, place.lng, next.lat, next.lng) > 30);
+    if (idx > 0 && next && !isBaseTransition && !isLongHaulTransition) {
       const prev = list[idx - 1];
       const v1x = place.lng - prev.lng;
       const v1y = place.lat - prev.lat;
@@ -2333,7 +2363,7 @@ const originalRouteSegments = computed(() => {
       }
     }
 
-    return { place, index: idx + 1, seg, isBacktrack };
+    return { place, index: idx + 1, seg, isBacktrack, returnLabel };
   });
 });
 
@@ -2350,6 +2380,8 @@ const optimizedRouteSegments = computed(() => {
       place,
       index: idx + 1,
       seg,
+      returnLabel:
+        idx === list.length - 2 ? returnBaseLegLabel(next) : null,
       moved: origIdx !== -1 && origIdx !== idx,
     };
   });
@@ -2362,7 +2394,7 @@ const distanceBarPercent = computed(() => {
   if (orig <= 0) return { savedPercent: 0, optimizedWidth: 100 };
   const ratio = Math.max(15, Math.min(100, Math.round((opt / orig) * 100)));
   return {
-    savedPercent: Math.max(0, 100 - ratio),
+    savedPercent: routeSuggestion.value.savedPercent,
     optimizedWidth: ratio,
   };
 });

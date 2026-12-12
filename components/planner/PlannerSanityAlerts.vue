@@ -23,17 +23,17 @@ const emit = defineEmits<{
 <template>
   <div
     v-if="alerts.length > 0"
-    class="paper-panel px-4 py-3 text-xs space-y-2"
+    class="paper-panel scroll-mt-20 px-4 py-2 text-xs"
     role="alert"
     aria-live="polite"
   >
-    <button type="button" class="flex w-full items-center justify-between gap-2 text-left" :aria-expanded="expanded" @click="expanded = !expanded">
+    <button type="button" class="flex min-h-9 w-full items-center justify-between gap-2 py-1 text-left leading-snug" :aria-expanded="expanded" @click="expanded = !expanded">
       <span class="min-w-0 break-words text-[11px] font-semibold text-[#1E3240]">
         ⚠ {{ alerts[0].title }}<span v-if="alerts.length > 1" class="font-normal text-[#7B91A1]">・共 {{ alerts.length }} 項待確認</span>
       </span>
       <span class="shrink-0 text-[11px] text-[#7B91A1]">{{ expanded ? "收合" : "查看" }}</span>
     </button>
-    <ul v-if="expanded" class="divide-y divide-[#F0F4F7] border-t border-[#EDF2F6] pt-1">
+    <ul v-if="expanded" class="mt-1 divide-y divide-[#F0F4F7] border-t border-[#EDF2F6] pt-1">
       <li
         v-for="alert in alerts"
         :key="alert.id"
