@@ -321,9 +321,17 @@ onBeforeUnmount(() => {
           </ul>
         </div>
       </div>
-      <p class="mx-auto w-full min-w-0 max-w-5xl px-4 pb-8 text-[11px] text-[#9DB2C0] sm:px-8">
-        本站部分連結為分潤連結，透過連結購買我們可能獲得一點分潤，不影響你的價格。
-      </p>
+      <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-8 sm:px-8">
+        <p class="text-[11px] text-[#9DB2C0]">
+          本站部分連結為分潤連結，透過連結購買我們可能獲得一點分潤，不影響你的價格。
+        </p>
+        <NuxtLink to="/privacy" class="text-[11px] text-[#7B91A1] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
+          隱私權政策
+        </NuxtLink>
+        <NuxtLink to="/terms" class="text-[11px] text-[#7B91A1] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
+          服務條款
+        </NuxtLink>
+      </div>
     </footer>
 
     <!-- 回到頂部：右下小圓，浮在複製鈕／規劃器底列上方堆疊，不重疊不擋字 -->

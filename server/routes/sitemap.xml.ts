@@ -21,7 +21,9 @@ export default defineEventHandler(async (event) => {
       loc: `${siteUrl}/itinerary`,
       lastmod: latestItineraryDate.slice(0, 10),
       priority: '0.9'
-    }
+    },
+    { loc: `${siteUrl}/privacy`, lastmod: '2026-12-12', priority: '0.3' },
+    { loc: `${siteUrl}/terms`, lastmod: '2026-12-12', priority: '0.3' }
   ]
 
   const itineraryUrls = allItineraries.map((item) => ({
