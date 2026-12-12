@@ -61,6 +61,7 @@ import {
   stopTicketPillLabel,
 } from "~/utils/ticketBinding";
 import { buildTicketTrial } from "~/utils/ticketTrial";
+import { passBuyWhere } from "~/utils/passBuyWhere";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import {
   airportWaitSummary,
@@ -5651,14 +5652,9 @@ function handleSelectHandDrawnStop(index: number) {
           </p>
           <div v-else class="space-y-1.5">
             <template v-for="pass in currentDayPasses" :key="`marked-pass-${pass.id}`">
-              <!-- 已購買：整列可點，直達票券頁，不顯示票價 -->
-              <component
-                :is="isPassOwned(pass.id) && ownedPassTicketUrl(pass) ? 'a' : 'div'"
-                :href="isPassOwned(pass.id) && ownedPassTicketUrl(pass) ? ownedPassTicketUrl(pass) : undefined"
-                :target="isPassOwned(pass.id) && ownedPassTicketUrl(pass) ? '_blank' : undefined"
-                rel="noopener noreferrer"
+              <!-- 已購買：顯示已購票標籤，不顯示票價；只有「開啟票券」會連出去 -->
+              <div
                 class="flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2 text-[11px]"
-                :class="isPassOwned(pass.id) && ownedPassTicketUrl(pass) ? 'transition-colors hover:border-[#4A6B5D]' : ''"
               >
                 <span class="min-w-0 flex-1 font-semibold text-[#1E3240]">{{ pass.name }}</span>
                 <span
@@ -5667,6 +5663,15 @@ function handleSelectHandDrawnStop(index: number) {
                 >
                   已購票
                 </span>
+                <a
+                  v-if="isPassOwned(pass.id) && ownedPassTicketUrl(pass)"
+                  :href="ownedPassTicketUrl(pass)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+                >
+                  開啟票券 <ExternalIcon />
+                </a>
                 <template v-else>
                   <span class="font-mono-num shrink-0 text-[#B84A27]">{{ pass.priceText }}</span>
                   <button
@@ -5686,7 +5691,7 @@ function handleSelectHandDrawnStop(index: number) {
                 >
                   ×
                 </button>
-              </component>
+              </div>
             </template>
           </div>
 
@@ -6807,10 +6812,14 @@ function handleSelectHandDrawnStop(index: number) {
                   >{{ isPassOwned(row.pass.id) ? '✓ 我已購買（點此取消）' : '我已購買此券' }}</button>
                 </div>
                 <AffiliateCompareButtons
+                  v-if="ticketCompareLinks(row.pass.name).length > 0"
                   label="三家比價看看"
                   :links="ticketCompareLinks(row.pass.name)"
                   @click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_ticket_trial:${state.cityId}` })"
                 />
+                <p v-else-if="!isPassOwned(row.pass.id)" class="rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485]">
+                  <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
+                </p>
               </div>
 
               <div v-if="ticketTrial.singleTickets.length > 0" class="space-y-2">

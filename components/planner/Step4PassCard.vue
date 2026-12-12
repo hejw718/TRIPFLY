@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import type { TicketTrialRow } from "~/utils/ticketTrial";
+import { passBuyWhere } from "~/utils/passBuyWhere";
 
 // Step 4 票券卡：建議天數與版本標籤在上方，涵蓋明細預設收合，
 // 保留三家比價與「我已購買此券」勾選（與隨身票券夾連動）。
@@ -97,12 +98,18 @@ const statusBadge = computed(() => {
     <div class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
       <span class="font-mono-num text-sm font-semibold text-[#1E3240]">{{ row.pass.priceText }}</span>
       <AffiliateCompareButtons
-        v-if="row.status !== 'overlap'"
+        v-if="row.status !== 'overlap' && compareLinks.length > 0"
         class="w-full sm:w-64"
         label="三家比價看看"
         :links="compareLinks"
         @click="$emit('compare-click', $event)"
       />
+      <p
+        v-else-if="row.status !== 'overlap' && !owned"
+        class="w-full rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485] sm:w-64"
+      >
+        <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
+      </p>
     </div>
   </div>
 </template>
