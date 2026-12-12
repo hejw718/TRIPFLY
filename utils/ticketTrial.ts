@@ -285,18 +285,18 @@ function buildVerdict(draft: {
   if (singleBuyEstimateTwd !== null && passPriceTwd !== null && savingsTwd !== null) {
     if (savingsTwd >= 0) {
       return {
-        verdict: `${windowText}單買粗估約 NT$${singleBuyEstimateTwd.toLocaleString()}，${priceText}，約省 NT$${savingsTwd.toLocaleString()}。`,
+        verdict: `單買約 NT$${singleBuyEstimateTwd.toLocaleString()} → 買這張省 NT$${savingsTwd.toLocaleString()}`,
         verdictTone: 'worth',
       }
     }
     if (singleBuyEstimateTwd >= passPriceTwd * 0.7) {
       return {
-        verdict: `${windowText}單買粗估約 NT$${singleBuyEstimateTwd.toLocaleString()}，接近${priceText}；再多用一站／一段就回本。`,
+        verdict: `單買約 NT$${singleBuyEstimateTwd.toLocaleString()}，接近回本，再多用一段就划算`,
         verdictTone: 'close',
       }
     }
     return {
-      verdict: `${windowText}單買粗估約 NT$${singleBuyEstimateTwd.toLocaleString()}，比${priceText}便宜，單買就好。`,
+      verdict: `單買約 NT$${singleBuyEstimateTwd.toLocaleString()}，單買就好`,
       verdictTone: 'single',
     }
   }

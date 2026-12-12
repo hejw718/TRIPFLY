@@ -71,7 +71,7 @@ function onCustomInput(value: string) {
     <input
       :value="link || ''"
       type="url"
-      placeholder="貼上訂單頁、Google Drive PDF 或憑證連結（選填）"
+      placeholder="貼上訂單或憑證連結（選填）"
       aria-label="貼上票券連結"
       class="input input-sm w-full text-[11px]"
       @input="emit('update-link', ($event.target as HTMLInputElement).value)"

@@ -6803,7 +6803,7 @@ function handleSelectHandDrawnStop(index: number) {
             <div class="flex items-center gap-2 px-5 pt-5 pb-3">
               <div class="flex-1 min-w-0">
                 <h2 class="font-editorial text-lg font-bold text-[#1E3240]">票券試算</h2>
-                <p class="text-xs text-[#7B91A1] mt-0.5">依你排好的站點與移動段算，哪張券用得到、回不回本。</p>
+                <p class="text-xs text-[#7B91A1] mt-0.5">依你排好的行程交通試算，看看哪張券划算。</p>
               </div>
               <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="showTicketSheet = false">×</button>
             </div>
@@ -6821,12 +6821,12 @@ function handleSelectHandDrawnStop(index: number) {
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div class="min-w-0">
                     <p class="text-sm font-bold text-[#1E3240] break-words">{{ row.pass.name }}</p>
-                    <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">{{ row.pass.useDays }} · {{ row.pass.priceText }}</p>
+                    <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">{{ row.suggestedDaysLabel ? row.pass.priceText : `${row.pass.useDays} · ${row.pass.priceText}` }}</p>
                   </div>
                   <span
                     class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                     :class="row.verdictTone === 'worth' && row.status !== 'overlap' ? 'bg-[#4A6B5D] text-white' : row.verdictTone === 'close' ? 'bg-[#FDF6F3] border border-[#C97355]/50 text-[#9A3E20]' : 'bg-[#EEF3F6] text-[#7B91A1]'"
-                  >{{ isPassOwned(row.pass.id) ? '已持有' : row.status === 'overlap' ? '與已購重疊' : row.status === 'alternative' ? '替代方案' : row.verdictTone === 'worth' ? '建議買' : row.verdictTone === 'close' ? '接近回本' : row.verdictTone === 'single' ? '單買就好' : '這趟用不到' }}</span>
+                  >{{ isPassOwned(row.pass.id) ? '已購買' : row.status === 'overlap' ? '與已購重疊' : row.status === 'alternative' ? '替代方案' : row.verdictTone === 'worth' ? '建議買' : row.verdictTone === 'close' ? '接近回本' : row.verdictTone === 'single' ? '單買就好' : '這趟用不到' }}</span>
                 </div>
                 <div v-if="row.suggestedDaysLabel || row.versionLabel" class="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span v-if="row.suggestedDaysLabel" class="bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">{{ row.suggestedDaysLabel }}</span>
@@ -6846,20 +6846,19 @@ function handleSelectHandDrawnStop(index: number) {
                 <div v-if="expandedPassDetailIds.has(row.pass.id) && row.coveredSegments.length > 0" class="rounded-xl bg-[#F4F7F9] px-3 py-2 text-[11px] leading-relaxed text-[#5D7485]">
                   <p>{{ row.coveredSegments.map((segment) => `D${segment.dayNumber} ${segment.fromName} → ${segment.toName}`).join('；') }}</p>
                 </div>
-                <p class="text-[11px] text-[#7B91A1]">{{ row.coverageNote }}</p>
                 <div v-if="!isReadonly" class="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     class="rounded-full border px-3 text-xs font-medium transition-colors btn-h-sm"
                     :class="isPassMarkedOnCurrentDay(row.pass.id) ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
                     @click="togglePassOnCurrentDay(row.pass.id)"
-                  >{{ isPassMarkedOnCurrentDay(row.pass.id) ? `取消 D${currentDay?.dayNumber || 1} 標記` : `標記 D${currentDay?.dayNumber || 1} 使用` }}</button>
+                  >{{ isPassMarkedOnCurrentDay(row.pass.id) ? `✓ D${currentDay?.dayNumber || 1} 使用中 ×` : `＋ 排入 D${currentDay?.dayNumber || 1} 使用` }}</button>
                   <button
                     type="button"
-                    class="text-xs underline underline-offset-2 transition-colors"
-                    :class="isPassOwned(row.pass.id) ? 'text-[#4A6B5D] font-semibold' : 'text-[#7B91A1] hover:text-[#1E3240]'"
+                    class="rounded-full border px-3 text-xs font-medium transition-colors btn-h-sm"
+                    :class="isPassOwned(row.pass.id) ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
                     @click="togglePassOwned(row.pass.id)"
-                  >{{ isPassOwned(row.pass.id) ? '✓ 我已購買（點此取消）' : '我已購買此券' }}</button>
+                  >{{ isPassOwned(row.pass.id) ? '✓ 已購買' : '我已購買' }}</button>
                 </div>
                 <OwnedPassSourceForm
                   v-if="isPassOwned(row.pass.id) && !isReadonly"
@@ -6869,7 +6868,7 @@ function handleSelectHandDrawnStop(index: number) {
                   @update-link="updateOwnedPassLink(row.pass.id, $event)"
                 />
                 <AffiliateCompareButtons
-                  v-if="ticketCompareLinks(row.pass.name).length > 0"
+                  v-if="!isPassOwned(row.pass.id) && ticketCompareLinks(row.pass.name).length > 0"
                   label="三家比價看看"
                   :links="ticketCompareLinks(row.pass.name)"
                   @click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_ticket_trial:${state.cityId}` })"

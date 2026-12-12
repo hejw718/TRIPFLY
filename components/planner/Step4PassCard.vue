@@ -27,7 +27,7 @@ defineEmits<{
 }>();
 
 const statusBadge = computed(() => {
-  if (props.owned) return "已持有";
+  if (props.owned) return "已購買";
   switch (props.row.status) {
     case "primary":
       return "主力推薦";
@@ -86,18 +86,17 @@ const statusBadge = computed(() => {
           <p v-else>
             {{ row.coveredSegments.map((segment) => `D${segment.dayNumber} ${segment.fromName} → ${segment.toName}`).join("；") }}
           </p>
-          <p>{{ row.coverageNote }}</p>
         </div>
       </template>
 
       <button
         v-if="!readonly"
         type="button"
-        class="block text-xs underline underline-offset-2 transition-colors"
-        :class="owned ? 'font-semibold text-[#4A6B5D]' : 'text-[#7B91A1] hover:text-[#1E3240]'"
+        class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+        :class="owned ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
         @click="$emit('toggle-owned')"
       >
-        {{ owned ? "✓ 我已購買（點此取消）" : "我已購買此券" }}
+        {{ owned ? "✓ 已購買" : "我已購買" }}
       </button>
       <OwnedPassSourceForm
         v-if="owned && !readonly"
@@ -110,7 +109,7 @@ const statusBadge = computed(() => {
     <div class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
       <span class="font-mono-num text-sm font-semibold text-[#1E3240]">{{ row.pass.priceText }}</span>
       <AffiliateCompareButtons
-        v-if="row.status !== 'overlap' && compareLinks.length > 0"
+        v-if="row.status !== 'overlap' && !owned && compareLinks.length > 0"
         class="w-full sm:w-64"
         label="三家比價看看"
         :links="compareLinks"
