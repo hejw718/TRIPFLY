@@ -34,6 +34,7 @@ import { partyLabelForItinerary } from "~/utils/partyLabel";
 import { dayBudgetBreakdown } from "~/utils/dayBudget";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import { passBuyWhere } from "~/utils/passBuyWhere";
+import { resolvePassRule } from "~/utils/passRules";
 import {
   classifyPass,
   passCoverageNote,
@@ -877,8 +878,20 @@ function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]
     };
   }
 
-  const { segments } = passSegments(pass);
-  if (!segments.length) return null;
+  const { segments: allSegments } = passSegments(pass);
+  if (!allSegments.length) return null;
+  // 多日券只算有效天數內的連續區間，避免把區間外的路段也寫成涵蓋
+  const validDays = resolvePassRule(pass).validDays;
+  let segments = allSegments;
+  if (validDays > 1) {
+    const starts = [...new Set(allSegments.map((sg) => sg.day))].sort((a, b) => a - b);
+    let best: typeof allSegments = [];
+    for (const start of starts) {
+      const inWindow = allSegments.filter((sg) => sg.day >= start && sg.day < start + validDays);
+      if (inWindow.length > best.length) best = inWindow;
+    }
+    segments = best;
+  }
   const math = climateCardMath(pass);
   const note =
     math && math.singleTotal >= math.cardPrice

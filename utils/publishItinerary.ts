@@ -452,10 +452,22 @@ export function buildCommunityItinerary(
   const budgetTwd = Number(body.budgetTwd)
   const today = taipeiToday(now)
 
+  // 自訂目的地用地區 slug（北九州→kyushu），不要拿預設城市充數；
+  // 既有 slug 地區不符時換掉地區段、保留後綴，避免網址誤導。
+  const regionSlug = /九州|kyushu/i.test(`${body.customDestination || ''} ${title}`)
+    ? 'kyushu'
+    : /北海道|hokkaido/i.test(`${body.customDestination || ''} ${title}`)
+      ? 'hokkaido'
+      : /四國|shikoku/i.test(`${body.customDestination || ''} ${title}`)
+        ? 'shikoku'
+        : cityId
+  const existingSlug = existing?.slug
+  const slug = existingSlug
+    ? existingSlug.replace(/^community-[a-z]+-/, `community-${regionSlug}-`)
+    : `community-${regionSlug}-${nonEmptyDays.length}d-${now.getTime().toString(36)}`
+
   return {
-    slug:
-      existing?.slug ||
-      `community-${cityId}-${nonEmptyDays.length}d-${now.getTime().toString(36)}`,
+    slug,
     title,
     seoTitle: `${title}｜${authorName} 分享的 ${meta.cityName} ${nonEmptyDays.length} 日行程`,
     seoDescription:
