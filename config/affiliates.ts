@@ -559,7 +559,11 @@ export function buildHotelSearchUrl(
   cityName: string,
   subId = 'tripfly'
 ): string {
-  const keyword = `${hotelName.replace(/（.*?）|\(.*?\)/g, ' ').trim()} ${cityName}`.trim()
+  const cleanHotel = hotelName.replace(/（.*?）|\(.*?\)/g, ' ').trim()
+  // 城市名太長（自訂目的地）會稀釋搜尋，飯店名本身已含地名就不加
+  const keyword = cityName && cityName.length <= 6 && !cleanHotel.includes(cityName)
+    ? `${cleanHotel} ${cityName}`
+    : cleanHotel
   const encoded = encodeURIComponent(keyword)
   const baseUrl =
     provider === 'Agoda'
