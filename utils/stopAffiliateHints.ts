@@ -35,22 +35,6 @@ function cleanStopName(name: string): string {
 
 const RULES: HintRule[] = [
   {
-    // 機場站當下最需要的兩件事：進城車票＋落地網路，一行講完
-    id: "airport-incheon",
-    keywords: ["仁川機場", "仁川國際機場"],
-    label: "機場快線 AREX",
-    actionLabel: "查看票價",
-    keyword: () => "仁川機場 AREX 直達列車",
-    extra: () => ({ label: "eSIM", actionLabel: "查看方案", searchKeyword: "韓國 eSIM" }),
-  },
-  {
-    id: "airport-esim",
-    keywords: ["機場"],
-    label: "eSIM 先買好",
-    actionLabel: "查看方案",
-    keyword: ({ cityName }) => `${cityName} eSIM`.trim(),
-  },
-  {
     id: "hanbok",
     keywords: ["韓服"],
     label: "韓服租借",
@@ -120,18 +104,91 @@ const RULES: HintRule[] = [
   },
 ];
 
+
+export interface StopHintDayContext {
+  /** 第幾天（1 起算） */
+  dayNumber?: number;
+  /** 行程總天數 */
+  totalDays?: number;
+  /** 這站是當天第幾站（0 起算） */
+  stopIndex?: number;
+  /** 當天總站數 */
+  stopCount?: number;
+}
+
+// 返程機場能辨識的進城／去機場交通：有寫明才推車票，沒寫就整組隱藏，不推 eSIM。
+const AIRPORT_TRANSPORT: Array<{ pattern: RegExp; label: string; keyword: (cityName: string) => string }> = [
+  { pattern: /skyliner/i, label: "京成電鐵 Skyliner 車票", keyword: () => "京成電鐵 Skyliner 車票" },
+  { pattern: /arex|機場快線/i, label: "機場快線 AREX 車票", keyword: () => "仁川機場 AREX 直達列車" },
+  { pattern: /rapi:t|南海/i, label: "南海電鐵 Rapi:t 車票", keyword: () => "南海電鐵 Rapi:t 車票" },
+  { pattern: /haruka|はるか/i, label: "JR Haruka 車票", keyword: () => "JR Haruka 車票" },
+  { pattern: /n'ex|成田特快/i, label: "成田特快 N'EX 車票", keyword: () => "成田特快 N'EX 車票" },
+  { pattern: /利木津|機場巴士|機場大巴/, label: "機場巴士車票", keyword: (cityName) => `${cityName} 機場巴士`.trim() },
+  { pattern: /機場接送/, label: "機場接送", keyword: (cityName) => `${cityName} 機場接送`.trim() },
+];
+
+function airportHint(input: {
+  text: string;
+  stopName: string;
+  cityName: string;
+  context?: StopHintDayContext;
+}): StopAffiliateHint | null {
+  const dayNumber = input.context?.dayNumber ?? 1;
+  const totalDays = input.context?.totalDays ?? dayNumber;
+  const stopIndex = input.context?.stopIndex ?? 0;
+  const stopCount = input.context?.stopCount ?? 1;
+  const isLastStop = stopIndex >= stopCount - 1;
+  const returnWording = /返程|回台|返回|搭機|報到|起飛|出境|等飛機/.test(input.text);
+  // 返程：最後一天的機場站、單日來回的末站機場，或中途天數末站寫明返程。
+  const isReturn =
+    (totalDays > 1 && dayNumber >= totalDays) ||
+    (totalDays === 1 && isLastStop && stopCount > 1) ||
+    (dayNumber > 1 && isLastStop && returnWording);
+  // eSIM 只給 Day 1 抵達機場；返程／中途機場不出現。
+  if (dayNumber === 1 && !isReturn) {
+    if (/仁川/.test(input.stopName)) {
+      return {
+        ruleId: "airport-arrival",
+        label: "機場快線 AREX",
+        actionLabel: "查看票價",
+        searchKeyword: "仁川機場 AREX 直達列車",
+        extra: { label: "eSIM", actionLabel: "查看方案", searchKeyword: "韓國 eSIM" },
+      };
+    }
+    return {
+      ruleId: "airport-arrival",
+      label: "eSIM 先買好",
+      actionLabel: "查看方案",
+      searchKeyword: `${input.cityName} eSIM`.trim(),
+    };
+  }
+  const transport =
+    AIRPORT_TRANSPORT.find((t) => t.pattern.test(input.text)) ||
+    // 返程站沒寫交通時，已知機場補主要進城車票；其他機場直接隱藏，不亂推。
+    (isReturn && /成田/.test(input.stopName) ? AIRPORT_TRANSPORT[0] : undefined) ||
+    (isReturn && /仁川/.test(input.stopName) ? AIRPORT_TRANSPORT[1] : undefined);
+  if (!transport) return null;
+  return {
+    ruleId: "airport-return",
+    label: transport.label,
+    actionLabel: "查看票價",
+    searchKeyword: transport.keyword(input.cityName),
+  };
+}
+
 /** 單站比對：回傳第一條命中的規則（規則順序即優先序，例如首爾塔先於纜車）。 */
 export function matchStopAffiliateHint(input: {
   /** 站名＋地點名＋備註等可比對文字 */
   text: string;
   stopName: string;
   cityName: string;
+  context?: StopHintDayContext;
 }): StopAffiliateHint | null {
   const text = input.text || "";
   if (!text) return null;
+  // 機場站依抵達／返程分流（eSIM 只在 Day 1 抵達），不走一般關鍵字規則。
+  if (input.stopName.includes("機場")) return airportHint({ ...input, text });
   for (const rule of RULES) {
-    // 機場提示只認站名本身是機場，避免備註提到機場的一般站點誤觸
-    if (rule.id.startsWith("airport") && !input.stopName.includes("機場")) continue;
     const hit = rule.keywords.some((kw) =>
       kw === "SKY" ? /\bSKY\b/.test(text) : text.toLowerCase().includes(kw.toLowerCase()),
     );
@@ -157,12 +214,17 @@ export function stopAffiliateHintsForDay(
   stops: Array<{ text: string; stopName: string }>,
   cityName: string,
   maxPerDay = 2,
+  dayContext?: { dayNumber?: number; totalDays?: number },
 ): Map<number, StopAffiliateHint> {
   const result = new Map<number, StopAffiliateHint>();
   const usedRuleIds = new Set<string>();
   let counted = 0;
   stops.forEach((stop, stopIdx) => {
-    const hint = matchStopAffiliateHint({ ...stop, cityName });
+    const hint = matchStopAffiliateHint({
+      ...stop,
+      cityName,
+      context: { ...dayContext, stopIndex: stopIdx, stopCount: stops.length },
+    });
     if (!hint || usedRuleIds.has(hint.ruleId)) return;
     // 機場提示是當下必需品，不佔每天兩條的額度（但同天只出現一次）
     const isAirport = hint.ruleId.startsWith("airport");

@@ -730,6 +730,8 @@ const stopHintsByDay = computed(() => {
           };
         }),
         item.cityName,
+        2,
+        { dayNumber: day.dayNumber, totalDays: item.days.length },
       ),
     );
   }
@@ -1084,8 +1086,8 @@ const otherItineraries = computed(() =>
                 class="shrink-0 font-mono-num text-[11px] text-[#7B91A1] sm:text-right space-y-0.5"
               >
                 <p class="text-[10px]">每人估算・不含機票住宿</p>
-                <p v-if="day.estimatedTransportTwd !== undefined">交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</p>
-                <p v-if="day.estimatedFoodTicketTwd !== undefined">餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</p>
+                <p v-if="day.estimatedTransportTwd !== undefined">交通 <span class="whitespace-nowrap">NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</span></p>
+                <p v-if="day.estimatedFoodTicketTwd !== undefined">餐飲門票 <span class="whitespace-nowrap">NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</span></p>
               </div>
             </div>
 
@@ -1227,12 +1229,12 @@ const otherItineraries = computed(() =>
                   第 {{ day.dayNumber }} 天預算小計（每人估算）
                 </p>
                 <p class="font-mono-num text-[#1E3240] mt-0.5">
-                  交通 NT$ {{ day.estimatedTransportTwd.toLocaleString() }} ＋ 餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }} ＝
-                  <strong class="text-[#4A6B5D]">NT$ {{ (day.estimatedTransportTwd + day.estimatedFoodTicketTwd).toLocaleString() }}</strong>
+                  交通 <span class="whitespace-nowrap">NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</span> ＋ 餐飲門票 <span class="whitespace-nowrap">NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</span> ＝
+                  <strong class="whitespace-nowrap text-[#4A6B5D]">NT$ {{ (day.estimatedTransportTwd + day.estimatedFoodTicketTwd).toLocaleString() }}</strong>
                 </p>
                 <details v-if="dayBudgetItems(day).length" class="mt-1.5">
                   <summary class="cursor-pointer text-[11px] font-medium text-[#4A6B5D] underline-offset-4 hover:underline">
-                    餐飲門票 NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }} 怎麼估的？
+                    餐飲門票 <span class="whitespace-nowrap">NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</span> 怎麼估的？
                   </summary>
                   <ul class="mt-1.5 space-y-1 text-[11.5px] leading-relaxed text-[#5D7485]">
                     <li
@@ -1243,7 +1245,7 @@ const otherItineraries = computed(() =>
                       <span class="min-w-0">
                         {{ budgetItem.label }}<span v-if="budgetItem.detail" class="text-[#8FA4B3]">（{{ budgetItem.detail }}）</span>
                       </span>
-                      <span class="font-mono-num shrink-0">約 NT$ {{ budgetItem.amountTwd.toLocaleString() }}</span>
+                      <span class="font-mono-num shrink-0 whitespace-nowrap">約 NT$ {{ budgetItem.amountTwd.toLocaleString() }}</span>
                     </li>
                   </ul>
                   <p class="mt-1.5 text-[10.5px] leading-relaxed text-[#8FA4B3]">
