@@ -111,7 +111,7 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
       tag: '進城最快直達',
       useDays: 'Day 1 · Day 5',
       priceText: 'NT$ 490 起',
-      reason: '36 分鐘直達上野與日暮里，回程拖行李免擠山手線。',
+      reason: '41 分鐘直達上野與日暮里，回程拖行李免擠山手線。',
       url: 'https://www.klook.com/'
     },
     {

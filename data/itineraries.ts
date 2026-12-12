@@ -17,6 +17,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     highlights: ['上午玩西側文化村＋南浦洞', '下午轉戰東側海雲台膠囊列車', '晚上廣安大橋海景收尾不繞路'],
     totalBudgetTwd: 'NT$ 2,130 / 人（交通 NT$ 280 ＋ 餐飲門票 NT$ 1,850，不含機票住宿）',
     transportMode: '大眾運輸',
+    flight: { outboundAirline: '中華航空 China Airlines', returnAirline: '中華航空 China Airlines', outboundFlightNo: 'CI188', returnFlightNo: 'CI189', arrivalTime: '06:10', departureTime: '22:30' },
     updatedAt: '2026-12-01',
     visitedDate: '2026 年 10 月實訪',
     authorName: 'Mina 釜山筆記',
@@ -26,13 +27,13 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       {
         id: 'pass-busan-vbp',
         kind: 'attraction-pass',
-        coveredPlaceIds: ['busan-songdo-cable', 'busan-blueline-mipo', 'busan-shinsegae'],
+        coveredPlaceIds: ['busan-blueline-mipo'],
         name: 'Visit Busan Pass（24H / 48H）',
         provider: 'KKday',
         tag: '景點＋海岸列車回本首選',
         useDays: 'Day 1 全日',
         priceText: 'NT$ 1,280 起',
-        reason: '若行程加碼海岸列車、X the SKY 展望台或松島纜車，玩 3 個點即回本；純走本頁基本動線單買即可。',
+        reason: '本頁只有天空膠囊列車用得到，單買即可；若加碼松島纜車、X the SKY 等景點再評估買卡。',
         url: 'https://www.kkday.com/zh-tw/product/138477'
       },
       {
@@ -108,9 +109,9 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'busan-gwangalli',
             startTime: '17:45',
-            endTime: '20:00',
-            stayMinutes: 135,
-            note: '17:45–20:00 在廣安里海景餐廳看日落與廣安大橋點燈夜景，週六還可卡位免費無人機秀。',
+            endTime: '19:30',
+            stayMinutes: 105,
+            note: '17:45–19:30 在廣安里海景餐廳看日落與廣安大橋點燈夜景，週六還可卡位免費無人機秀。',
             insiderTip:
               '週六無人機秀前半小時沙灘就會站滿人，想坐著吹冷氣看，推薦提早 45 分鐘找二樓面海咖啡廳點杯飲料卡窗邊位，視野比擠在沙灘上好很多。'
           }
@@ -155,6 +156,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     highlights: ['全程住難波免天天換飯店', '京都古蹟一日順路不塞車', '神戶港夜景＋大阪環球影城全收錄'],
     totalBudgetTwd: 'NT$ 11,770 / 人（交通 NT$ 1,670 ＋ 餐飲門票 NT$ 10,100，不含機票住宿）',
     transportMode: '大眾運輸',
+    flight: { outboundAirline: '長榮航空 EVA Air', returnAirline: '長榮航空 EVA Air', outboundFlightNo: 'BR132', returnFlightNo: 'BR131', arrivalTime: '13:30', departureTime: '15:00' },
     updatedAt: '2026-12-03',
     visitedDate: '2026 年 11 月實訪',
     authorName: '阿凱在關西',
@@ -178,17 +180,17 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         tag: '京都避塞車神器',
         useDays: 'Day 2',
         priceText: 'NT$ 180 起',
-        reason: '一天內無限次搭乘京阪本線往返伏見稻荷、清水五條與祇園四條。',
+        reason: '只涵蓋京阪電車（難波到淀屋橋需另搭大阪地鐵）；這天京阪只搭 2 趟，先比單程票價再決定買不買。',
         url: 'https://www.kkday.com/zh-tw/product/19255'
       },
       {
         id: 'pass-kansai-rail',
-        name: 'JR 關西地區鐵路周遊券（1–4 日）',
+        name: 'ICOCA 交通卡（關西通用）',
         provider: 'Trip.com',
-        tag: '跨城彈性方案',
+        tag: '跨公司免買票',
         useDays: 'Day 2 – Day 4',
-        priceText: 'NT$ 620 起',
-        reason: '往返京都、神戶與大阪環球影城時可依搭乘頻率評估，亦支援加購 HARUKA。',
+        priceText: '儲值使用',
+        reason: '這趟會搭京阪、阪神與 JR 不同公司，刷 ICOCA 最方便；JR 周遊券涵蓋不到京阪與阪神，不建議買。',
         url: 'https://tw.trip.com/things-to-do/detail/38315578/'
       }
     ],
@@ -199,6 +201,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '搭乘南海電鐵直達難波，傍晚輕鬆適應環境並開啟心齋橋購物行程。',
         estimatedTransportTwd: 360,
         estimatedFoodTicketTwd: 1500,
+        stayHotel: {
+          name: '難波東方飯店（Namba Oriental Hotel）',
+          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，京都、神戶、環球影城都順路'
+        },
         stops: [
           {
             placeId: 'kansai-kix',
@@ -219,6 +225,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '利用京阪本線一路向北串連伏見稻荷與清水五條，避開京都公車塞車痛點。',
         estimatedTransportTwd: 420,
         estimatedFoodTicketTwd: 1600,
+        stayHotel: {
+          name: '難波東方飯店（Namba Oriental Hotel）',
+          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，京都、神戶、環球影城都順路'
+        },
         stops: [
           {
             placeId: 'kansai-fushimi-inari',
@@ -243,6 +253,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '建議提早於開園前 45 分鐘抵達排隊，或善用快速通關輕鬆攻略瑪利歐園區。',
         estimatedTransportTwd: 180,
         estimatedFoodTicketTwd: 3800,
+        stayHotel: {
+          name: '難波東方飯店（Namba Oriental Hotel）',
+          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，京都、神戶、環球影城都順路'
+        },
         stops: [
           {
             placeId: 'kansai-usj',
@@ -259,6 +273,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '上午看大阪城天守閣，下午搭阪神電鐵輕鬆跨縣到神戶感受海港浪漫。',
         estimatedTransportTwd: 350,
         estimatedFoodTicketTwd: 2200,
+        stayHotel: {
+          name: '難波東方飯店（Namba Oriental Hotel）',
+          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，京都、神戶、環球影城都順路'
+        },
         stops: [
           {
             placeId: 'kansai-osaka-castle',
@@ -322,6 +340,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     highlights: ['每日步數友善、不趕早車', '栗林公園和船＋松山城纜車省腿力', '入住道後溫泉享受一泊二食'],
     totalBudgetTwd: 'NT$ 6,480 / 人（交通 NT$ 1,980 ＋ 餐飲門票 NT$ 4,500，不含機票住宿）',
     transportMode: '鐵道＋巴士',
+    flight: { outboundAirline: '中華航空 China Airlines', returnAirline: '中華航空 China Airlines', outboundFlightNo: 'CI178', returnFlightNo: 'CI179', arrivalTime: '11:30', departureTime: '18:00' },
     updatedAt: '2026-12-05',
     authorName: '佩佩帶爸媽',
     visitedDate: '2026 年 10 月實訪',
@@ -445,9 +464,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     daysCount: 5,
     travelStyle: '新手首選・都會購物＋主題樂園',
     heroGradient: 'from-slate-800 to-slate-700',
-    highlights: ['住上野搭 Skyliner 36 分鐘直達機場', '東側與西側分日玩不繞路', '收錄迪士尼與澀谷 SKY 夜景'],
+    highlights: ['住上野搭 Skyliner 41 分鐘直達機場', '東側與西側分日玩不繞路', '收錄迪士尼與澀谷 SKY 夜景'],
     totalBudgetTwd: 'NT$ 12,260 / 人（交通 NT$ 1,760 ＋ 餐飲門票 NT$ 10,500，不含機票住宿）',
     transportMode: '大眾運輸',
+    flight: { outboundAirline: '星宇航空 STARLUX', returnAirline: '星宇航空 STARLUX', outboundFlightNo: 'JX800', returnFlightNo: 'JX803', arrivalTime: '12:30', departureTime: '15:40' },
     updatedAt: '2026-12-08',
     authorName: '阿哲東京行',
     visitedDate: '2026 年 11 月實訪',
@@ -461,7 +481,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         tag: '進城最快直達',
         useDays: 'Day 1 · Day 5',
         priceText: 'NT$ 490 起',
-        reason: '36 分鐘直達上野，回程拖大行李免擠山手線。',
+        reason: '41 分鐘直達上野，回程拖大行李免擠山手線。',
         url: 'https://www.klook.com/'
       },
       {
@@ -469,9 +489,9 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         name: 'Tokyo Subway Ticket（24H / 48H / 72H）',
         provider: 'KKday',
         tag: '市區搭地鐵超省',
-        useDays: 'Day 2 – Day 4',
+        useDays: 'Day 2 為主',
         priceText: 'NT$ 265 起',
-        reason: '淺草、銀座、澀谷、新宿全由東京 Metro 與都營地鐵串連，一天搭 4 趟即回本。',
+        reason: 'Day 2 西側移動趟數多最划算；Day 3 迪士尼搭 JR 京葉線不涵蓋，別為了那天買長天數。',
         url: 'https://www.kkday.com/'
       }
     ],
@@ -482,8 +502,12 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '集中玩東京東側下町生活圈，交通最省力。',
         estimatedTransportTwd: 580,
         estimatedFoodTicketTwd: 1500,
+        stayHotel: {
+          name: '上野三井花園飯店（Mitsui Garden Hotel Ueno）',
+          areaNote: 'JR 上野站淺草口步行 2 分・Skyliner 直達機場，去淺草、澀谷、迪士尼都順'
+        },
         stops: [
-          { placeId: 'tokyo-narita-airport', startTime: '12:30', note: '搭京成 Skyliner 36 分鐘直達上野。' },
+          { placeId: 'tokyo-narita-airport', startTime: '12:30', note: '搭京成 Skyliner 41 分鐘直達上野。' },
           { placeId: 'tokyo-ueno', startTime: '14:30', note: '飯店寄放行李，順逛阿美橫丁採買藥妝。' },
           { placeId: 'tokyo-asakusa', startTime: '16:30', note: '拍雷門燈籠與仲見世通散步。' },
           { placeId: 'tokyo-skytree', startTime: '18:30', note: '晴空塔夜景與 Solamachi 晚餐。' }
@@ -495,6 +519,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '沿山手線西側一路向北玩，購物與展望台一次解鎖。',
         estimatedTransportTwd: 260,
         estimatedFoodTicketTwd: 2400,
+        stayHotel: {
+          name: '上野三井花園飯店（Mitsui Garden Hotel Ueno）',
+          areaNote: 'JR 上野站淺草口步行 2 分・Skyliner 直達機場，去淺草、澀谷、迪士尼都順'
+        },
         stops: [
           { placeId: 'tokyo-meiji-harajuku', startTime: '09:30', note: '早晨參拜明治神宮，逛表參道與原宿。' },
           { placeId: 'tokyo-shibuya', startTime: '14:30', note: '預約夕陽時段上澀谷 SKY 展望台並逛百貨。', officialBookingUrl: 'https://www.shibuya-scramble-square.com/sky/ticket/', officialBookingLabel: 'SHIBUYA SKY 官方預約' },
@@ -507,6 +535,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '從上野轉乘京葉線直達舞濱站，整天沉浸園區。',
         estimatedTransportTwd: 220,
         estimatedFoodTicketTwd: 3600,
+        stayHotel: {
+          name: '上野三井花園飯店（Mitsui Garden Hotel Ueno）',
+          areaNote: 'JR 上野站淺草口步行 2 分・Skyliner 直達機場，去淺草、澀谷、迪士尼都順'
+        },
         stops: [
           { placeId: 'tokyo-disney', startTime: '08:30', note: '建議開園前抵達，使用手機 App 領取快速通關。' }
         ]
@@ -517,6 +549,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '東側精華美食與百貨收尾，保留整理戰利品時間。',
         estimatedTransportTwd: 180,
         estimatedFoodTicketTwd: 2200,
+        stayHotel: {
+          name: '上野三井花園飯店（Mitsui Garden Hotel Ueno）',
+          areaNote: 'JR 上野站淺草口步行 2 分・Skyliner 直達機場，去淺草、澀谷、迪士尼都順'
+        },
         stops: [
           { placeId: 'tokyo-tsukiji', startTime: '09:00', note: '品嚐築地場外市場海鮮丼與玉子燒，下午逛銀座。' }
         ]
@@ -556,6 +592,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     highlights: ['機場直接取車免搬推車行李', '美麗海水族館＋古宇利島北上順路', 'PARCO CITY 與國際通購物全包'],
     totalBudgetTwd: 'NT$ 8,300 / 人（交通 NT$ 1,800 ＋ 餐飲門票 NT$ 6,500，不含機票住宿）',
     transportMode: '自駕為主',
+    flight: { outboundAirline: '星宇航空 STARLUX', returnAirline: '星宇航空 STARLUX', outboundFlightNo: 'JX870', returnFlightNo: 'JX871', arrivalTime: '11:50', departureTime: '13:10' },
     updatedAt: '2026-12-09',
     authorName: '安安家自駕',
     visitedDate: '2026 年 9 月實訪',
@@ -612,7 +649,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         stops: [
           { placeId: 'okinawa-naha-airport', startTime: '11:50', note: '11:50 抵達那霸，領行李後搭接駁車至租車中心取車並確認兒童座椅。' },
           { placeId: 'okinawa-senagajima', startTime: '13:30', note: '吃海景鬆餅看飛機起降，距離機場僅 15 分鐘。' },
-          { placeId: 'okinawa-american-village', startTime: '16:30', note: '逛美國村與日落海灘，晚上住北谷周邊。' }
+          { placeId: 'okinawa-american-village', startTime: '16:30', note: '逛美國村與日落海灘，晚上住美國村裡的坎帕納船舶飯店。' }
         ]
       },
       {
@@ -647,13 +684,13 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       },
       {
         dayNumber: 4,
-        title: '玉泉洞精華 → 11:00 左右抵達那霸機場還車返程',
-        summary: '09:00 入園慢慢看玉泉洞精華，10:10 出發，預留加油、還車與接駁時間，11:00 左右抵達機場。',
+        title: '玉泉洞精華 → 10:40 抵達那霸機場還車返程',
+        summary: '09:00 入園看玉泉洞精華，10:00 出發，預留加油、還車與接駁時間，10:40 抵達機場（13:10 起飛前 2.5 小時）。',
         estimatedTransportTwd: 450,
         estimatedFoodTicketTwd: 1000,
         stops: [
-          { placeId: 'okinawa-world', startTime: '09:00', endTime: '10:10', stayMinutes: 70, note: '開園先看玉泉洞精華，帶長輩與小孩放慢腳步；太鼓秀依場次取捨，10:10 出發還車。' },
-          { placeId: 'okinawa-naha-airport', startTime: '11:00', note: '預留加油、還車與接駁緩衝，11:00 左右抵達機場辦理登機；13:10 起飛。' }
+          { placeId: 'okinawa-world', startTime: '09:00', endTime: '10:00', stayMinutes: 60, note: '開園先看玉泉洞精華，帶長輩與小孩放慢腳步；太鼓秀依場次取捨，10:00 出發還車。' },
+          { placeId: 'okinawa-naha-airport', startTime: '10:40', note: '預留加油、還車與接駁緩衝，10:40 抵達機場辦理登機；13:10 起飛，提早 2.5 小時到。' }
         ]
       }
     ],
@@ -680,6 +717,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     highlights: ['聖水洞＋廣藏市場東線一次玩完', '江南林蔭道選物與風格咖啡悠閒逛', '明洞換錢＋弘大夜生活無縫銜接'],
     totalBudgetTwd: 'NT$ 8,510 / 人（交通 NT$ 910 ＋ 餐飲門票 NT$ 7,600，不含機票住宿）',
     transportMode: '大眾運輸',
+    flight: { outboundAirline: '長榮航空 EVA Air', returnAirline: '長榮航空 EVA Air', outboundFlightNo: 'BR160', returnFlightNo: 'BR159', arrivalTime: '12:30', departureTime: '16:00' },
     updatedAt: '2026-12-09',
     visitedDate: '2026 年 11 月實訪',
     authorName: 'Chloe 姊妹團',
@@ -702,9 +740,9 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         name: '首爾氣候同行卡（3 日 / 5 日券）',
         provider: 'KKday',
         tag: '市區地鐵無限搭',
-        useDays: 'Day 1 – Day 4',
-        priceText: '韓幣 10,000 起',
-        reason: '市區逛街每天搭 4 趟以上地鐵與公車必買，免一直加值。',
+        useDays: 'Day 2 – Day 3',
+        priceText: '韓幣 10,000 起（3 日券）',
+        reason: '機場 AREX 不涵蓋；這趟市區每天約搭 2–3 趟，買 3 日券前先算單程總額，不一定比 WOWPASS 刷卡便宜。',
         url: 'https://www.kkday.com/zh-tw/city/seoul'
       }
     ],
@@ -715,6 +753,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '落地搭 AREX 進城放行李，明洞換匯採買美妝後順路上南山看夜景。',
         estimatedTransportTwd: 320,
         estimatedFoodTicketTwd: 1500,
+        stayHotel: {
+          name: '明洞索拉利亞西鐵飯店（Solaria Nishitetsu Hotel）',
+          areaNote: '明洞站步行 3 分・逛街換錢與搭機場巴士都方便'
+        },
         stops: [
           { placeId: 'seoul-incheon-airport', startTime: '12:30', note: '領取網卡後搭 AREX 直達列車前往首爾站。' },
           { placeId: 'seoul-myeongdong', startTime: '15:00', note: '大使館換錢所換匯＋Olive Young 補貨。' },
@@ -727,6 +769,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '上午北區古蹟拍照，下午轉往最夯的聖水洞文創與選物店。',
         estimatedTransportTwd: 150,
         estimatedFoodTicketTwd: 2400,
+        stayHotel: {
+          name: '明洞索拉利亞西鐵飯店（Solaria Nishitetsu Hotel）',
+          areaNote: '明洞站步行 3 分・逛街換錢與搭機場巴士都方便'
+        },
         stops: [
           { placeId: 'seoul-gyeongbokgung', startTime: '09:30', note: '穿韓服免費入宮，順逛北村韓屋村。' },
           { placeId: 'seoul-gwangjang', startTime: '13:00', note: '必吃綠豆煎餅、麻藥紫菜飯捲與生牛肉。' },
@@ -739,6 +785,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '白天江南預約皮膚管理，傍晚回弘大吃韓式烤肉與逛街。',
         estimatedTransportTwd: 160,
         estimatedFoodTicketTwd: 2800,
+        stayHotel: {
+          name: '明洞索拉利亞西鐵飯店（Solaria Nishitetsu Hotel）',
+          areaNote: '明洞站步行 3 分・逛街換錢與搭機場巴士都方便'
+        },
         stops: [
           { placeId: 'seoul-gangnam-beauty', startTime: '10:30', note: '提前一週線上預約江南診所，做完就在附近喝咖啡休息。' },
           { placeId: 'seoul-hongdae', startTime: '17:00', note: '逛延南洞小店與弘大商圈，晚餐吃熟成五花肉。' }
@@ -778,6 +828,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     highlights: ['東西區完全拆開不搭長途回頭車', '善用 Visit Busan Pass 省超過 NT$ 2,000', '週六晚上卡位廣安里無人機秀'],
     totalBudgetTwd: 'NT$ 5,020 / 人（交通 NT$ 720 ＋ 餐飲門票 NT$ 4,300，不含機票住宿）',
     transportMode: '大眾運輸',
+    flight: { outboundAirline: '中華航空 China Airlines', returnAirline: '中華航空 China Airlines', outboundFlightNo: 'CI188', returnFlightNo: 'CI189', arrivalTime: '10:30', departureTime: '16:30' },
     updatedAt: '2026-12-08',
     authorName: 'Mina 釜山筆記',
     visitedDate: '2026 年 11 月實訪',
@@ -805,6 +856,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '第一天專攻西釜山南浦與松島，海景纜車配彩色山城一次收集。',
         estimatedTransportTwd: 260,
         estimatedFoodTicketTwd: 1400,
+        stayHotel: {
+          name: '釜山樂天飯店（Lotte Hotel Busan）',
+          areaNote: '西面站步行 3 分・1・2 號線交會，往返南浦與海雲台都免轉車'
+        },
         stops: [
           { placeId: 'busan-gimhae-airport', startTime: '10:30', note: '輕軌轉地鐵或直接叫 Uber 進西面放行李。' },
           { placeId: 'busan-nampo', startTime: '12:30', note: '南浦洞吃午餐＋買黑糖餅。' },
@@ -818,6 +873,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '第二天全天東釜山海線，下午去 Spa Land 躺平恢復體力。',
         estimatedTransportTwd: 310,
         estimatedFoodTicketTwd: 1900,
+        stayHotel: {
+          name: '釜山樂天飯店（Lotte Hotel Busan）',
+          areaNote: '西面站步行 3 分・1・2 號線交會，往返南浦與海雲台都免轉車'
+        },
         stops: [
           { placeId: 'busan-haedong-temple', startTime: '09:00', note: '早點出發避開團客，海崖寺廟超震撼。' },
           { placeId: 'busan-blueline-mipo', startTime: '11:30', note: '預約尾浦出發天空膠囊列車，一路看海。', officialBookingUrl: 'https://www.bluelinepark.com/eng/booking.do', officialBookingLabel: '天空膠囊官方預約' },
@@ -859,6 +918,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     highlights: ['USJ 獨立排整天玩好玩滿', '嵐山清晨避人潮＋下午逛梅田百貨', '神戶港海風配神戶牛排完美收尾'],
     totalBudgetTwd: 'NT$ 12,120 / 人（交通 NT$ 1,320 ＋ 餐飲門票 NT$ 10,800，不含機票住宿）',
     transportMode: '大眾運輸',
+    flight: { outboundAirline: '長榮航空 EVA Air', returnAirline: '長榮航空 EVA Air', outboundFlightNo: 'BR132', returnFlightNo: 'BR131', arrivalTime: '14:00', departureTime: '18:00' },
     updatedAt: '2026-12-07',
     authorName: '阿凱在關西',
     visitedDate: '2026 年 10 月實訪',
@@ -886,6 +946,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '搭南海電鐵 Rapi:t 38 分鐘直達難波，傍晚逛心齋橋與道頓堀。',
         estimatedTransportTwd: 320,
         estimatedFoodTicketTwd: 1600,
+        stayHotel: {
+          name: '難波東方飯店（Namba Oriental Hotel）',
+          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，環球影城、京都、神戶都順路'
+        },
         stops: [
           { placeId: 'kansai-kix', startTime: '14:00', note: '入境後搭南海電鐵特急直達難波站。' },
           { placeId: 'kansai-namba', startTime: '16:00', note: 'Check-in 後逛心齋橋筋、拍跑跑人並吃晚餐。' }
@@ -897,6 +961,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '獨立整天只玩環球影城，任天堂＋哈利波特＋夜間遊行一次滿足。',
         estimatedTransportTwd: 120,
         estimatedFoodTicketTwd: 4500,
+        stayHotel: {
+          name: '難波東方飯店（Namba Oriental Hotel）',
+          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，環球影城、京都、神戶都順路'
+        },
         stops: [
           { placeId: 'kansai-usj', startTime: '08:00', note: '開園前 45 分鐘排隊入園，晚上在 CityWalk 吃晚餐回飯店。' }
         ]
@@ -907,6 +975,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '早起直奔嵐山感受晨間靜謐竹林，傍晚回大阪梅田逛街看夜景。',
         estimatedTransportTwd: 420,
         estimatedFoodTicketTwd: 2100,
+        stayHotel: {
+          name: '難波東方飯店（Namba Oriental Hotel）',
+          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，環球影城、京都、神戶都順路'
+        },
         stops: [
           { placeId: 'kansai-arashiyama', startTime: '08:30', note: '拍渡月橋、竹林小徑與 % Arabica 咖啡。' },
           { placeId: 'kansai-fushimi-inari', startTime: '13:30', note: '千本鳥居散步並品嚐稻荷壽司。' },
@@ -947,6 +1019,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     highlights: ['住上野搭 Skyliner 進城最省時', '澀谷 SKY 預約日落前 30 分鐘超值', '築地早市＋銀座逛街一條線'],
     totalBudgetTwd: 'NT$ 6,960 / 人（交通 NT$ 1,360 ＋ 餐飲門票 NT$ 5,600，不含機票住宿）',
     transportMode: '大眾運輸',
+    flight: { outboundAirline: '星宇航空 STARLUX', returnAirline: '星宇航空 STARLUX', outboundFlightNo: 'JX800', returnFlightNo: 'JX803', arrivalTime: '11:30', departureTime: '16:00' },
     updatedAt: '2026-12-06',
     authorName: '小宇週末飛東京',
     visitedDate: '2026 年 11 月實訪',
@@ -972,6 +1045,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '第一天專攻東東京下町線，淺草步行就能走到晴空塔。',
         estimatedTransportTwd: 580,
         estimatedFoodTicketTwd: 1600,
+        stayHotel: {
+          name: '上野三井花園飯店（Mitsui Garden Hotel Ueno）',
+          areaNote: 'JR 上野站淺草口步行 2 分・Skyliner 直達機場，淺草、澀谷、築地都順'
+        },
         stops: [
           { placeId: 'tokyo-narita-airport', startTime: '11:30', note: '搭京成 Skyliner 直奔上野。' },
           { placeId: 'tokyo-asakusa', startTime: '14:30', note: '雷門拍照、仲見世通吃人形燒與抹茶冰。' },
@@ -984,6 +1061,10 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         summary: '早上大吃海鮮玉子燒，下午原宿表參道一路逛到澀谷看日落。',
         estimatedTransportTwd: 220,
         estimatedFoodTicketTwd: 2800,
+        stayHotel: {
+          name: '上野三井花園飯店（Mitsui Garden Hotel Ueno）',
+          areaNote: 'JR 上野站淺草口步行 2 分・Skyliner 直達機場，淺草、澀谷、築地都順'
+        },
         stops: [
           { placeId: 'tokyo-tsukiji', startTime: '08:30', note: '必吃鮪魚丼、狐狸屋牛丼與現烤玉子燒。' },
           { placeId: 'tokyo-meiji-harajuku', startTime: '13:00', note: '明治神宮森林散步＋表參道喝咖啡逛選物。' },

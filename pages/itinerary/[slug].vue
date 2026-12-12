@@ -1161,6 +1161,7 @@ const otherItineraries = computed(() =>
       <div class="pt-4 mt-3 border-t border-[#E6EEF3]">
         <BoardingPassCards
           :city-id="itinerary.cityId"
+          :flight="itinerary.flight"
           :days-count="itinerary.daysCount"
         />
       </div>
@@ -1457,7 +1458,21 @@ const otherItineraries = computed(() =>
                 </details>
               </div>
               <div
-                v-if="itinerary.days.length > 1 && dayIndex === itinerary.days.length - 1"
+                v-if="itinerary.days.length === 1 && !day.stayHotel"
+                class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5"
+              >
+                <p class="text-[11px] text-[#7B91A1] font-medium">
+                  一日來回・無須住宿
+                </p>
+                <p class="font-semibold text-[#1E3240] mt-0.5">
+                  當天往返，不用訂飯店
+                </p>
+                <p class="text-[#5D7485] text-[11px] mt-0.5 leading-snug">
+                  回程航班建議提早 2.5 小時抵達機場辦理退稅與報到。
+                </p>
+              </div>
+              <div
+                v-else-if="itinerary.days.length > 1 && dayIndex === itinerary.days.length - 1"
                 class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5"
               >
                 <p class="text-[11px] text-[#7B91A1] font-medium">
@@ -1471,14 +1486,14 @@ const otherItineraries = computed(() =>
                 </p>
               </div>
               <div
-                v-else-if="day.stayHotel || (!itinerary.isCommunity && !itinerary.customDestination)"
+                v-else-if="day.stayHotel || (!itinerary.isCommunity && !itinerary.customDestination && SAMPLE_CITY_HOTELS[itinerary.cityId])"
                 class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5"
               >
                 <p class="text-[11px] text-[#4A6B5D] font-medium">
                   今晚住這裡
                 </p>
                 <p class="font-semibold text-[#1E3240] mt-0.5">
-                  {{ day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || "市區車站周邊飯店" }}
+                  {{ day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name }}
                 </p>
                 <p
                   v-if="day.stayHotel?.areaNote || (!itinerary.isCommunity && !itinerary.customDestination)"

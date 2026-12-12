@@ -598,7 +598,7 @@ export const PLACES: Place[] = [
       provider: 'Trip.com',
       badge: '機場直達最方便',
       title: '東京上野・淺草周邊高評價家庭飯店比價',
-      subtitle: '搭 Skyliner 36 分鐘直達機場，免提重物轉乘山手線',
+      subtitle: '搭 Skyliner 41 分鐘直達機場，免提重物轉乘山手線',
       priceText: '每晚 NT$ 2,900 起',
       ctaLabel: '查詢上野房價',
       url: 'https://tw.trip.com/hotels/tokyo-hotels-list-228/'

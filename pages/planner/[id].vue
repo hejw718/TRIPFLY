@@ -2555,7 +2555,7 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
   },
   tokyo: {
     title: "成田機場 Skyliner 特急 / 機場接送",
-    subtitle: "36 分鐘直達上野，大件行李直達最省力",
+    subtitle: "41 分鐘直達上野，大件行李直達最省力",
     url: "https://www.klook.com/",
   },
   okinawa: {
