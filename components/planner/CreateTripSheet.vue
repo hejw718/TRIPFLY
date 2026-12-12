@@ -146,7 +146,14 @@ function selectCity(cityId: CityId) {
 
 function selectCustomDestination() {
   isCustomDestination.value = true
-  nextTick(() => customDestinationInputRef.value?.focus())
+  // 不自動聚焦：鍵盤會立刻彈出蓋住表單，等使用者自己點輸入框再打字
+}
+
+// 使用者點了輸入框、鍵盤彈出後，把輸入框捲到鍵盤上方看得見的位置
+function scrollCustomInputIntoView() {
+  setTimeout(() => {
+    customDestinationInputRef.value?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, 300)
 }
 
 function selectDays(days: number) {
@@ -344,6 +351,7 @@ async function generateAutoTrip() {
                   type="text"
                   placeholder="輸入國家或城市，例如：泰國曼谷、法國巴黎、紐西蘭"
                   class="input input-md w-full text-sm"
+                  @focus="scrollCustomInputIntoView"
                   @keydown.enter="generateAutoTrip"
                 />
                 <p class="mt-1.5 text-xs leading-relaxed text-[#7B91A1]">

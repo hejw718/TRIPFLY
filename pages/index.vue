@@ -245,7 +245,14 @@ function selectCustomDestination() {
   isCustomDestination.value = true
   selectedWishlist.value = []
   selectedHotel.value = null
-  nextTick(() => customDestinationInputRef.value?.focus({ preventScroll: true }))
+  // 不自動聚焦：鍵盤會立刻彈出蓋住表單，等使用者自己點輸入框再打字
+}
+
+// 使用者點了輸入框、鍵盤彈出後，把輸入框捲到鍵盤上方看得見的位置
+function scrollCustomInputIntoView() {
+  setTimeout(() => {
+    customDestinationInputRef.value?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, 300)
 }
 
 // 唯一的目的地選擇入口：點城市卡／按鈕就選好，不捲動、不加框線，
@@ -464,6 +471,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               type="text"
               placeholder="輸入國家或城市，例如：泰國曼谷、法國巴黎、紐西蘭"
               class="input input-md w-full text-sm"
+              @focus="scrollCustomInputIntoView"
               @keydown.enter="handleWizardGenerate"
             />
           </div>

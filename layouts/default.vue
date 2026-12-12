@@ -89,11 +89,11 @@ onBeforeUnmount(() => {
     <!-- 北歐霧藍清爽導覽列 -->
     <header class="sticky top-0 z-30 border-b border-[#D7E1E8]/90 bg-white/92 backdrop-blur-md">
       <div class="max-w-5xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
-        <NuxtLink to="/" class="flex shrink-0 items-baseline gap-1.5 sm:gap-2.5 group whitespace-nowrap">
-          <span class="text-lg tracking-[0.06em] text-[#1E3240] whitespace-nowrap">
+        <NuxtLink to="/" class="flex shrink-0 flex-col items-start justify-center gap-0.5 group whitespace-nowrap leading-none" aria-label="走順路 SmoothWay 首頁">
+          <span class="text-lg leading-none tracking-[0.06em] text-[#1E3240] whitespace-nowrap">
             走順路
           </span>
-          <span class="font-mono-num text-[9px] sm:text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors whitespace-nowrap">
+          <span class="font-mono-num text-[8px] sm:text-[9px] leading-none uppercase tracking-[0.32em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors whitespace-nowrap">
             SMOOTHWAY
           </span>
         </NuxtLink>
