@@ -144,7 +144,7 @@ function airportHint(input: {
     (totalDays > 1 && dayNumber >= totalDays) ||
     (totalDays === 1 && isLastStop && stopCount > 1) ||
     (dayNumber > 1 && isLastStop && returnWording);
-  // eSIM 只給 Day 1 抵達機場；返程／中途機場不出現。
+  // eSIM 只在下方票券區出現一次，機場站不重複推；抵達機場只推進城車票。
   if (dayNumber === 1 && !isReturn) {
     if (/仁川/.test(input.stopName)) {
       return {
@@ -152,15 +152,9 @@ function airportHint(input: {
         label: "機場快線 AREX",
         actionLabel: "查看票價",
         searchKeyword: "仁川機場 AREX 直達列車",
-        extra: { label: "eSIM", actionLabel: "查看方案", searchKeyword: "韓國 eSIM" },
       };
     }
-    return {
-      ruleId: "airport-arrival",
-      label: "eSIM 先買好",
-      actionLabel: "查看方案",
-      searchKeyword: `${input.cityName} eSIM`.trim(),
-    };
+    return null;
   }
   const transport =
     AIRPORT_TRANSPORT.find((t) => t.pattern.test(input.text)) ||

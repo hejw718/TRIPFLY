@@ -605,7 +605,7 @@ function segmentConnectorLabel(
   mode = mode
     .replace(/（(?:估算|即時路況|最多[^）]*)[^）]*）/g, "")
     .replace(/\s*\/\s*/g, "／")
-    .replace("自駕／計程車", "計程車／自駕")
+    .replace(/計程車／自駕|自駕／計程車/g, "計程車")
     .trim();
   const duration =
     minutes > 0

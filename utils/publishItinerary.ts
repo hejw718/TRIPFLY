@@ -275,7 +275,8 @@ export function buildCommunityItinerary(
         )
         transportToNext = {
           mode,
-          modeLabel: MODE_LABELS[mode],
+          // 車段標籤照作者實際搭法：整趟自駕才寫自駕，其餘車段是計程車
+          modeLabel: mode === 'car' ? (transportMode === 'car' ? '自駕' : '計程車') : MODE_LABELS[mode],
           minutes,
           gapMinutes,
           ...(day.segmentPasses?.[sIdx]
