@@ -3989,7 +3989,7 @@ const step4NotWorthRows = computed(() =>
 const step4SummaryText = computed(() => {
   const { recommendedCount, estimatedSavingsTwd, ownedCount } = ticketTrial.value.summary;
   const parts: string[] = [];
-  if (ownedCount > 0) parts.push(`已持有 ${ownedCount} 張票券`);
+  if (ownedCount > 0) parts.push(`已購買 ${ownedCount} 張票券`);
   if (recommendedCount > 0) {
     parts.push(
       estimatedSavingsTwd > 0
@@ -7042,7 +7042,7 @@ function handleSelectHandDrawnStop(index: number) {
       >
         <div class="border-b border-[#D7E1E8] pb-3">
           <h3 class="font-editorial text-lg font-bold text-[#1E3240]">主力跨城交通（擇一）</h3>
-          <p class="text-xs text-[#7B91A1] mt-1">跨城移動靠這一張就夠，另一種搭法不用重複買</p>
+          <p class="text-xs text-[#7B91A1] mt-1">{{ step4AlternativeRows.length > 0 ? "跨城移動靠這一張就夠，另一種搭法不用重複買" : "跨城移動靠這一張就夠" }}</p>
         </div>
         <div class="divide-y divide-[#D7E1E8]">
           <Step4PassCard

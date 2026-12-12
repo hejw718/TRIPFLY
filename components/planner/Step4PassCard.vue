@@ -65,12 +65,13 @@ const statusBadge = computed(() => {
         <span v-if="statusBadge" class="font-semibold text-[#B84A27]">{{ statusBadge }}</span>
       </div>
       <h4 class="break-words text-sm font-bold text-[#1E3240] sm:text-base">{{ row.pass.name }}</h4>
+      <p class="font-mono-num text-xs font-semibold text-[#1E3240]">{{ row.pass.priceText }}</p>
       <p class="text-xs leading-relaxed text-[#5D7485]">{{ row.verdict }}</p>
 
       <template v-if="row.coveredCount > 0">
         <button
           type="button"
-          class="text-xs font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+          class="block text-left text-xs font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
           :aria-expanded="expanded"
           @click="$emit('toggle-detail')"
         >
@@ -89,8 +90,8 @@ const statusBadge = computed(() => {
         </div>
       </template>
 
+      <div v-if="!readonly" class="pt-1">
       <button
-        v-if="!readonly"
         type="button"
         class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors"
         :class="owned ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
@@ -98,6 +99,7 @@ const statusBadge = computed(() => {
       >
         {{ owned ? "✓ 已購買" : "我已購買" }}
       </button>
+      </div>
       <OwnedPassSourceForm
         v-if="owned && !readonly"
         :source="ownedSource"
@@ -106,8 +108,7 @@ const statusBadge = computed(() => {
         @update-link="$emit('update-link', $event)"
       />
     </div>
-    <div class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-      <span class="font-mono-num text-sm font-semibold text-[#1E3240]">{{ row.pass.priceText }}</span>
+    <div v-if="row.status !== 'overlap' && !owned" class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
       <AffiliateCompareButtons
         v-if="row.status !== 'overlap' && !owned && compareLinks.length > 0"
         class="w-full sm:w-64"
