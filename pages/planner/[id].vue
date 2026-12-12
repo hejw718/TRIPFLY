@@ -4224,11 +4224,8 @@ function isPassOwned(passId: string): boolean {
 
 // 已購票券的開啟連結：使用者存的憑證網址優先，沒有就用票券商品頁
 function ownedPassTicketUrl(pass: ItineraryPassItem): string {
-  const own = normalizeTicketUrl(state.value.ownedPassLinks?.[pass.id]);
-  if (own) return own;
-  const source = getOwnedPassSource(pass.id);
-  const links = ticketCompareLinks(pass.name);
-  return links.find((link) => link.provider === source)?.url || links[0]?.url || "";
+  // 只連使用者自己貼的憑證連結；沒貼就不要跳聯盟比價頁
+  return normalizeTicketUrl(state.value.ownedPassLinks?.[pass.id]);
 }
 
 // DAY XX 使用票券卡右上角「全部票券夾」折疊，預設收合
@@ -4292,6 +4289,8 @@ const ownedTicketsSummary = computed(() => {
     entryTime?: string;
     note?: string;
     ticketUrl?: string;
+    passId?: string;
+    source?: string;
   }> = [];
 
   (state.value.ownedPassIds || []).forEach((passId) => {
@@ -4303,6 +4302,8 @@ const ownedTicketsSummary = computed(() => {
         title: pass.name.split("（")[0],
         note: pass.useDays,
         ticketUrl: normalizeTicketUrl(state.value.ownedPassLinks?.[passId]),
+        passId,
+        source: getOwnedPassSource(passId),
       });
     }
   });
@@ -5703,9 +5704,17 @@ function handleSelectHandDrawnStop(index: number) {
                   rel="noopener noreferrer"
                   class="shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
                 >
-                  開啟票券 <ExternalIcon />
+                  開啟憑證 <ExternalIcon />
                 </a>
-                <template v-else>
+                <button
+                  v-else-if="isPassOwned(pass.id) && !isReadonly"
+                  type="button"
+                  class="shrink-0 text-[#7B91A1] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
+                  @click.prevent="openTicketSheet(pass.id)"
+                >
+                  補貼連結
+                </button>
+                <template v-else-if="!isPassOwned(pass.id)">
                   <span class="font-mono-num shrink-0 text-[#B84A27]">{{ pass.priceText }}</span>
                   <button
                     type="button"
@@ -5745,7 +5754,7 @@ function handleSelectHandDrawnStop(index: number) {
               <span v-if="item.entryTime" class="font-mono-num shrink-0 bg-[#E3ECE6] px-1.5 py-0.5 text-[10px] text-[#4A6B5D]">
                 {{ item.entryTime }}
               </span>
-              <span class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
+              <span class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購<template v-if="item.source">・{{ item.source }}</template></span>
               <a
                 v-if="item.ticketUrl"
                 :href="item.ticketUrl"
@@ -5753,8 +5762,16 @@ function handleSelectHandDrawnStop(index: number) {
                 rel="noopener noreferrer"
                 class="shrink-0 font-semibold text-[#4A6B5D] underline underline-offset-2 hover:text-[#3A574B]"
               >
-                開啟票券 <ExternalIcon />
+                開啟憑證 <ExternalIcon />
               </a>
+              <button
+                v-else-if="item.passId && !isReadonly"
+                type="button"
+                class="shrink-0 text-[#7B91A1] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
+                @click.prevent="openTicketSheet(item.passId)"
+              >
+                補貼連結
+              </button>
             </div>
           </div>
         </div>

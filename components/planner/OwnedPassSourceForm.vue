@@ -28,6 +28,8 @@ function pick(preset: string) {
   emit("update-source", props.source === preset ? "" : preset);
 }
 
+const editing = ref(!props.source && !props.link);
+
 function onCustomInput(value: string) {
   customText.value = value;
   emit("update-source", value.trim());
@@ -35,7 +37,11 @@ function onCustomInput(value: string) {
 </script>
 
 <template>
-  <div class="space-y-1.5 rounded-lg bg-[#F4F7F9] px-3 py-2">
+  <div v-if="!editing" class="flex items-center gap-2 text-[11px] text-[#5D7485]">
+    <span>已購<template v-if="source">・{{ source }}</template><template v-if="link">・已貼憑證連結</template></span>
+    <button type="button" class="font-medium text-[#4A6B5D] underline-offset-2 hover:underline" @click="editing = true">編輯</button>
+  </div>
+  <div v-else class="space-y-1.5 rounded-lg bg-[#F4F7F9] px-3 py-2">
     <p class="text-[11px] text-[#7B91A1]">在哪買的？</p>
     <div class="flex flex-wrap gap-1.5">
       <button
@@ -65,10 +71,11 @@ function onCustomInput(value: string) {
     <input
       :value="link || ''"
       type="url"
-      placeholder="貼上票券／憑證連結（之後點「開啟票券」直達）"
+      placeholder="貼上訂單頁、Google Drive PDF 或憑證連結（選填）"
       aria-label="貼上票券連結"
       class="input input-sm w-full text-[11px]"
       @input="emit('update-link', ($event.target as HTMLInputElement).value)"
     />
+    <button type="button" class="text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline" @click="editing = false">完成</button>
   </div>
 </template>
