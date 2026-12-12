@@ -17,7 +17,7 @@ import { stopAffiliateHintsForDay, type StopAffiliateHint } from "~/utils/stopAf
 import { resolveDestinationProfile } from "~/utils/destination";
 import {
   airportWaitSummary,
-  describeSegmentPlain,
+  describeSegmentShort,
   encodePlannerSharePayload,
   estimateTravelMinutes,
   formatDurationZh,
@@ -419,19 +419,16 @@ function getNextSegmentHint(
   if (index >= stops.length - 1) return null;
   const actual = stops[index].transportToNext;
   if (actual) {
-    const fromPlace = resolveStopPlace(stops[index].placeId);
-    const toPlace = resolveStopPlace(stops[index + 1].placeId);
     return {
       modeLabel: actual.modeLabel,
       minutes: actual.minutes,
       gapMinutes: actual.gapMinutes,
       distanceKm: null as number | null,
       isVerified: true,
-      plainText: describeSegmentPlain({
-        fromName: (stops[index] as { name?: string }).name || fromPlace?.name || "",
-        toName: (stops[index + 1] as { name?: string }).name || toPlace?.name || "",
+      shortText: describeSegmentShort({
         modeLabel: actual.modeLabel,
         minutes: actual.minutes,
+        gapMinutes: actual.gapMinutes,
         isVerified: true,
       }),
     };
@@ -443,12 +440,9 @@ function getNextSegmentHint(
   return {
     ...est,
     gapMinutes: 0,
-    plainText: describeSegmentPlain({
-      fromName: (stops[index] as { name?: string }).name || current.name,
-      toName: (stops[index + 1] as { name?: string }).name || next.name,
+    shortText: describeSegmentShort({
       modeLabel: est.modeLabel,
       minutes: est.minutes,
-      distanceKm: est.distanceKm,
       isVerified: est.isVerified,
     }),
   };
@@ -1204,7 +1198,7 @@ const otherItineraries = computed(() =>
                       item.stop.transportHint
                     }}</span>
                     <span v-else-if="getNextSegmentHint(day.stops, item.stopIdx)" class="min-w-0 break-words [overflow-wrap:anywhere]">
-                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.plainText }}<template v-if="getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes">，中間空出 {{ getNextSegmentHint(day.stops, item.stopIdx)?.gapMinutes }} 分鐘</template>
+                      {{ getNextSegmentHint(day.stops, item.stopIdx)?.shortText }}
                     </span>
                   </div>
                 </div>
