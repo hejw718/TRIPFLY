@@ -3085,6 +3085,22 @@ function doAddPlaceToCurrentDay(base: Place) {
   showActionToast(`已加入「${cloned.name}」至本日行程`, true);
 }
 
+// 這趟行程既有地點（自訂站點＋住宿），給加景點搜尋用
+const tripExistingPlaces = computed<Place[]>(() => {
+  const seen = new Set<string>();
+  const list: Place[] = [];
+  for (const place of [
+    ...(state.value.customPlaces || []),
+    ...(state.value.hotels || []).map((h) => h.place),
+  ]) {
+    if (place && !seen.has(place.id)) {
+      seen.add(place.id);
+      list.push(place);
+    }
+  }
+  return list;
+});
+
 function handleAutocompleteSelect(place: Place, _isCustom: boolean) {
   if (isReadonly.value || !currentDay.value) return;
   confirmFarStopIfNeeded(place, () => doHandleAutocompleteSelect(place));
@@ -4530,21 +4546,21 @@ function handleSelectHandDrawnStop(index: number) {
           </p>
         </div>
 
-        <!-- 多行程切換：標題上方靠右的安靜小按鈕，不擠壓標題 -->
-        <div v-if="!isReadonly" class="relative order-1 self-end">
+        <!-- 我的行程下拉：回列表＋切換行程合併成單一入口，標題上方靠左像麵包屑 -->
+        <div v-if="!isReadonly" class="relative order-1 self-start">
           <button
             type="button"
             class="inline-flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 text-xs font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showTripsSwitcher"
             @click="toggleTripsSwitcher"
           >
-            切換行程（{{ savedTripsList.length }} 份）
+            我的行程（{{ savedTripsList.length }} 份）
             <ChevronIcon :open="showTripsSwitcher" />
           </button>
 
           <div
             v-if="showTripsSwitcher"
-            class="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
+            class="absolute left-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
           >
             <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
               <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>
@@ -6234,6 +6250,7 @@ function handleSelectHandDrawnStop(index: number) {
             :near-lng="sidebarAnchorPlace?.lng"
             :near-label="sidebarAnchorPlace?.name"
             :exclude-ids="currentDay?.placeIds || []"
+            :extra-places="tripExistingPlaces"
             :placeholder="`搜尋${currentCityLabel}任何景點、餐廳，或貼 Google Maps 連結...`"
             @select="handleAutocompleteSelect"
           />
@@ -6764,6 +6781,7 @@ function handleSelectHandDrawnStop(index: number) {
                 :near-lng="currentDayPlaces[Math.max(0, Math.min(addSheetInsertIdx, currentDayPlaces.length) - 1)]?.lng"
                 :near-label="currentDayPlaces[Math.max(0, Math.min(addSheetInsertIdx, currentDayPlaces.length) - 1)]?.name"
                 :exclude-ids="currentDay?.placeIds || []"
+                :extra-places="tripExistingPlaces"
                 :placeholder="`搜尋${currentCityLabel}景點、餐廳或地標…`"
                 @select="handleAddSheetSelect"
               />

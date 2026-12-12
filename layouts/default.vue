@@ -117,17 +117,9 @@ onBeforeUnmount(() => {
           </NuxtLink>
         </nav>
 
-        <!-- 編輯中收起主導覽防誤觸：只留回我的行程＋自動儲存提示，靠右跟頭像成一組 -->
-        <div v-if="isPlannerRoute" class="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-          <NuxtLink
-            to="/my-trips"
-            class="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-3.5 text-[13px] font-medium text-[#3C5464] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
-          >
-            <span aria-hidden="true">‹</span>
-            <span>我的行程</span>
-          </NuxtLink>
-          <span class="hidden whitespace-nowrap text-[11px] text-[#7B91A1] min-[440px]:inline sm:text-[11.5px]">編輯會自動儲存</span>
-        </div>
+        <!-- 編輯中 header 保持乾淨：回列表／切換行程合併在行程卡的「我的行程」下拉，
+             header 只留自動儲存提示＋頭像，logo 本身也連回我的行程 -->
+        <span v-if="isPlannerRoute" class="ml-auto hidden whitespace-nowrap text-[11px] text-[#7B91A1] min-[440px]:inline sm:text-[11.5px]">編輯會自動儲存</span>
 
         <!-- 新增行程／登入等寬等高（首頁／我的行程藏新增行程、登入後換頭像則維持自然寬） -->
         <div

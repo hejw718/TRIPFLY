@@ -18,6 +18,9 @@ const props = defineProps<{
   nearLabel?: string
   // fill：用在接近滿版的加景點抽屜裡，搜尋欄固定、結果列表佔滿剩餘高度獨立捲動
   fill?: boolean
+  // 這趟行程既有的地點（自訂站點＋住宿）：搜尋要找得到，
+  // 例如把昨晚住的飯店加成今早早餐站，不必手動新增無座標的自訂地點
+  extraPlaces?: Place[]
 }>()
 
 const emit = defineEmits<{
@@ -58,9 +61,15 @@ function getDistFromAnchor(lat: number, lng: number): number | null {
 // 即時過濾本地推薦池；複合目的地拆城市合併，未知自訂目的地才走全球搜尋
 const localMatches = computed(() => {
   const kw = keyword.value.trim()
-  let pool = getRecommendedPlacesForDestination(props.cityId, props.customCity).filter(
-    (p) => !props.excludeIds?.includes(p.id) && p.category !== '交通樞紐'
-  )
+  const seen = new Set<string>()
+  let pool = [
+    ...(props.extraPlaces || []),
+    ...getRecommendedPlacesForDestination(props.cityId, props.customCity)
+  ].filter((p) => {
+    if (seen.has(p.id) || props.excludeIds?.includes(p.id) || p.category === '交通樞紐') return false
+    seen.add(p.id)
+    return true
+  })
 
   if (kw) {
     pool = pool.filter(
