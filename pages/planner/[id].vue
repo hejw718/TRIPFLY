@@ -238,6 +238,27 @@ const sheetSegmentIdx = ref<number | null>(null);
 function openStopSheet(idx: number) { if (!isReadonly.value) { sheetSegmentIdx.value = null; sheetStopIdx.value = idx; } }
 function openSegmentSheet(idx: number) { if (!isReadonly.value) { sheetStopIdx.value = null; sheetSegmentIdx.value = idx; } }
 function closeEditSheet() { sheetStopIdx.value = null; sheetSegmentIdx.value = null; }
+// 抽屜按鈕不可在模板 inline handler 裡宣告 const 再引用：Vue 模板編譯器
+// 不認得該區域變數，會把 i 編譯成元件屬性（undefined），刪站就靜默失敗。
+// 一律先在這裡把 index 取出來再呼叫。
+function removeSheetStop() {
+  const idx = sheetStopIdx.value;
+  if (idx === null) return;
+  closeEditSheet();
+  removePlaceAt(idx);
+}
+function insertAfterSheetSegment() {
+  const idx = sheetSegmentIdx.value;
+  if (idx === null) return;
+  closeEditSheet();
+  openAddSheet(idx + 1);
+}
+function relocateNextStopFromSegment() {
+  const idx = sheetSegmentIdx.value;
+  if (idx === null) return;
+  openStopSheet(idx + 1);
+  openRelocatePanel(idx + 1);
+}
 // 加景點搜尋抽屜：站間小膠囊「＋插入景點」與天末大虛線按鈕共用，記住要插入的位置
 const addSheetInsertIdx = ref<number | null>(null);
 // 票券試算抽屜（Step 3 膠囊／站點票券標籤共用入口）
@@ -5330,14 +5351,15 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 3：排每日景點與餐廳（主畫面 100% 專注時間軸與地圖） ==================== -->
-    <div v-if="plannerStep === 3" class="space-y-4 pb-6">
-      <!-- 天數頁籤與當日開跑時間條（手機支援單行橫向滑動，不折成多排） -->
-      <div ref="step3TopRef" class="paper-panel px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 scroll-mt-32">
-        <div class="flex flex-1 min-w-0 items-center gap-2">
+    <div v-if="plannerStep === 3" class="w-full min-w-0 max-w-full space-y-4 pb-6">
+      <!-- 天數頁籤與當日開跑時間條：手機分兩列（日期＋票券試算／開跑＋複製＋新增），
+           按鈕可換行，絕不把整頁撐出水平捲動；桌機維持單列 -->
+      <div ref="step3TopRef" class="paper-panel w-full min-w-0 max-w-full px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 scroll-mt-32">
+        <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
           <span class="whitespace-nowrap text-sm font-bold text-[#1E3240]">D{{ currentDay?.dayNumber || 1 }}</span>
           <span v-if="currentDayDateInfo" class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayDateInfo.shortLabel }}</span>
           <span class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayPlaces.length }} 站</span>
-          <span class="flex-1"></span>
+          <span class="min-w-0 flex-1"></span>
           <button
             v-if="totalStopsCount > 0"
             type="button"
@@ -5346,6 +5368,23 @@ function handleSelectHandDrawnStop(index: number) {
           >
             票券試算<template v-if="ticketTrialCount > 0">（{{ ticketTrialCount }}）</template>
           </button>
+        </div>
+
+        <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto">
+          <label
+            v-if="currentDay"
+            class="shrink-0 flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 min-h-[44px] sm:min-h-0 py-1 font-mono-num text-[11px] text-[#5D7485]"
+            title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
+          >
+            <span class="whitespace-nowrap shrink-0">D{{ currentDay.dayNumber }} 開跑</span>
+            <Time24Input
+              :model-value="effectiveCurrentDayStartTime"
+              :disabled="isReadonly"
+              aria-label="開跑時間（24 小時制）"
+              class="w-[52px] rounded-full bg-transparent text-center text-[13px] font-semibold text-[#1E3240] outline-none"
+              @update:model-value="effectiveCurrentDayStartTime = $event"
+            />
+          </label>
           <button
             v-if="!isReadonly && currentDayPlaces.length > 0"
             type="button"
@@ -5363,28 +5402,13 @@ function handleSelectHandDrawnStop(index: number) {
             + 新增一天
           </button>
         </div>
-
-        <label
-          v-if="currentDay"
-          class="shrink-0 self-start sm:self-auto flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 min-h-[44px] sm:min-h-0 py-1 font-mono-num text-[11px] text-[#5D7485]"
-          title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
-        >
-          <span class="whitespace-nowrap shrink-0">D{{ currentDay.dayNumber }} 開跑</span>
-          <Time24Input
-            :model-value="effectiveCurrentDayStartTime"
-            :disabled="isReadonly"
-            aria-label="開跑時間（24 小時制）"
-            class="w-[52px] rounded-full bg-transparent text-center text-[13px] font-semibold text-[#1E3240] outline-none"
-            @update:model-value="effectiveCurrentDayStartTime = $event"
-          />
-        </label>
       </div>
 
       <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加景點，一指秒切免狂滑；
            當天還沒排站時不顯示「＋加景點」分頁，避免與空狀態卡內的按鈕重複） -->
       <div
         ref="mobileStep3TabsRef"
-        class="lg:hidden sticky top-[97px] sm:top-[105px] z-20 -mx-1 px-1 py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[105px] sm:scroll-mt-[113px]"
+        class="lg:hidden sticky top-[97px] sm:top-[105px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[105px] sm:scroll-mt-[113px]"
       >
         <div
           class="grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-1 text-xs font-medium shadow-sm"
@@ -5431,10 +5455,10 @@ function handleSelectHandDrawnStop(index: number) {
       </div>
 
       <!-- 雙欄工作區（主畫面專注於順路評分、時間軸與地圖） -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <div class="grid w-full min-w-0 max-w-full grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
       <!-- 左側：每日行程排序列表 -->
       <section
-        class="lg:col-span-7 space-y-4"
+        class="min-w-0 max-w-full lg:col-span-7 space-y-4"
         :class="mobileStep3Tab === 'timeline' ? 'block' : 'hidden lg:block'"
       >
 
@@ -6044,7 +6068,7 @@ function handleSelectHandDrawnStop(index: number) {
 
       <!-- 右側：旅途模式顯示手繪風互動時間地圖；行前規劃顯示真實街道地圖與景點資料庫 -->
       <aside
-        class="lg:col-span-5 space-y-6 lg:sticky lg:top-24"
+        class="min-w-0 max-w-full lg:col-span-5 space-y-6 lg:sticky lg:top-24"
         :class="mobileStep3Tab !== 'timeline' ? 'block' : 'hidden lg:block'"
       >
         <!-- 功能①：旅途模式顯示手繪風 SVG 互動時間地圖（依當地時間與滑桿移動小頭像） -->
@@ -6563,7 +6587,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <button type="button" class="rounded-full border border-[#D7E1E8] px-3.5 py-2 text-sm text-[#5D7485]" @click="toggleStopLock(sheetStopIdx)">{{ delayedStops[sheetStopIdx]?.isLocked ? '解除鎖定' : '鎖定此站' }}</button>
                 <button type="button" :disabled="sheetStopIdx === 0" class="rounded-full border border-[#D7E1E8] px-3.5 py-2 text-sm text-[#5D7485] disabled:opacity-30" @click="movePlace(sheetStopIdx, -1); sheetStopIdx--">↑ 上移</button>
                 <button type="button" :disabled="sheetStopIdx >= currentDayPlaces.length - 1" class="rounded-full border border-[#D7E1E8] px-3.5 py-2 text-sm text-[#5D7485] disabled:opacity-30" @click="movePlace(sheetStopIdx, 1); sheetStopIdx++">↓ 下移</button>
-                <button type="button" class="rounded-full border border-[#E8CFC4] px-3.5 py-2 text-sm text-[#B84A27]" @click="const i = sheetStopIdx; closeEditSheet(); removePlaceAt(i)">移除此站</button>
+                <button type="button" class="rounded-full border border-[#E8CFC4] px-3.5 py-2 text-sm text-[#B84A27]" @click="removeSheetStop">移除此站</button>
               </div>
             </div>
 
@@ -6592,14 +6616,14 @@ function handleSelectHandDrawnStop(index: number) {
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <a v-if="getNaverSegmentUrl(sheetSegmentIdx)" :href="getNaverSegmentUrl(sheetSegmentIdx)" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center border border-[#4A6B5D]/40 bg-white px-3 py-2.5 text-sm font-medium text-[#4A6B5D]">Naver Map 導航 <ExternalIcon /></a>
-                <button type="button" class="inline-flex items-center justify-center border border-[#D7E1E8] bg-white px-3 py-2.5 text-sm font-medium text-[#5D7485]" @click="const i = sheetSegmentIdx; closeEditSheet(); openAddSheet(i + 1)">＋ 在此插入</button>
+                <button type="button" class="inline-flex items-center justify-center border border-[#D7E1E8] bg-white px-3 py-2.5 text-sm font-medium text-[#5D7485]" @click="insertAfterSheetSegment">＋ 在此插入</button>
                 <span v-if="getSegmentPass(sheetSegmentIdx)" class="col-span-2 flex min-h-[44px] items-center gap-2 rounded-lg border border-[#4A6B5D]/40 bg-[#E3ECE6] px-3 text-sm font-medium text-[#4A6B5D]">
                   <span class="min-w-0 flex-1 break-words">套票：{{ getSegmentPass(sheetSegmentIdx)?.name.split("（")[0] }}</span>
                   <a :href="getPlannerPassUrl(getSegmentPass(sheetSegmentIdx)!)" target="_blank" rel="noopener noreferrer sponsored" class="shrink-0 underline underline-offset-2">購票 <ExternalIcon /></a>
                   <button type="button" class="btn-h-sm btn-icon-sm text-[#7B91A1]" aria-label="移除此段套票標記" @click="setSegmentPass(sheetSegmentIdx, null)">×</button>
                 </span>
                 <button v-else-if="cityRecommendedPasses.length > 0" type="button" class="col-span-2 inline-flex items-center justify-center border border-dashed border-[#C9D6DF] bg-white px-3 py-2.5 text-sm text-[#7B91A1]" @click="openSegmentPickerIdx = openSegmentPickerIdx === sheetSegmentIdx ? null : sheetSegmentIdx">{{ openSegmentPickerIdx === sheetSegmentIdx ? "取消選擇" : "+ 此段使用套票" }}</button>
-                <button v-if="getSegmentBetween(sheetSegmentIdx)?.distanceKm === 0 && getSegmentBetween(sheetSegmentIdx)?.minutes === 0" type="button" class="col-span-2 inline-flex items-center justify-center border border-[#D7E1E8] bg-white px-3 py-2.5 text-sm font-medium text-[#4A6B5D]" @click="const i = sheetSegmentIdx; openStopSheet(i + 1); openRelocatePanel(i + 1)">補 Google Maps 連結</button>
+                <button v-if="getSegmentBetween(sheetSegmentIdx)?.distanceKm === 0 && getSegmentBetween(sheetSegmentIdx)?.minutes === 0" type="button" class="col-span-2 inline-flex items-center justify-center border border-[#D7E1E8] bg-white px-3 py-2.5 text-sm font-medium text-[#4A6B5D]" @click="relocateNextStopFromSegment">補 Google Maps 連結</button>
               </div>
               <div v-if="openSegmentPickerIdx === sheetSegmentIdx" class="flex flex-wrap gap-1.5 rounded-xl bg-[#F4F7F9] px-3 py-3">
                 <span v-if="eligiblePassesForSegment(sheetSegmentIdx).length === 0" class="text-sm text-[#7B91A1]">這段沒有適用的票券，單程買票就好。</span>
