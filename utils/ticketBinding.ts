@@ -19,7 +19,7 @@ export function classifyPass(
   if (/租車|carhire|car hire/i.test(text)) return 'rental-car'
   if (/專車接送|機場.*接送|airport transfer/i.test(text)) return 'airport-transfer'
   if (
-    /visit busan|discover seoul|大阪周遊|amazing pass|景點.*周遊|樂享周遊|attraction pass/i.test(text)
+    /visit busan|discover seoul|大阪周遊|amazing pass|景點.*周遊|樂享周遊|attraction pass|museum pass|城市卡|city card/i.test(text)
   ) {
     return 'attraction-pass'
   }
@@ -40,6 +40,11 @@ export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): str
     [/沖繩世界|玉泉洞|okinawa-world/i, '沖繩世界門票'],
     [/環球影城|\busj\b/i, '環球影城門票'],
     [/沖繩.*周遊|樂享周遊/i, '沖繩周遊券'],
+    [/jr\s*九州/i, 'JR九州券'],
+    [/jr\s*北海道/i, 'JR北海道券'],
+    [/jr\s*西日本/i, 'JR西日本券'],
+    [/jr\s*東日本/i, 'JR東日本券'],
+    [/jr\s*全國/i, 'JR全國券'],
     [/\bjr\b|-jr|鐵路周遊券|rail/i, 'JR PASS'],
     [/arex/i, 'AREX'],
     [/rapi:t/i, 'Rapi:t'],
@@ -50,6 +55,45 @@ export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): str
     [/visit busan/i, 'Visit Busan Pass'],
     [/discover seoul/i, 'Discover Seoul Pass'],
     [/大阪周遊|amazing pass/i, '大阪周遊卡'],
+    [/sunq/i, 'SUNQ巴士券'],
+    [/korail/i, 'KORAIL PASS'],
+    [/福岡地鐵/, '福岡地鐵券'],
+    [/太宰府/, '太宰府套票'],
+    [/熊本市電/, '熊本市電券'],
+    [/長崎路面電車/, '長崎電車券'],
+    [/豪斯登堡/, '豪斯登堡門票'],
+    [/札幌地鐵/, '札幌地鐵券'],
+    [/函館市電/, '函館市電券'],
+    [/名古屋地鐵/, '名古屋地鐵券'],
+    [/名鐵特急/, '名鐵特急'],
+    [/廣島電鐵/, '廣島電車券'],
+    [/岡山路面電車/, '岡山電車券'],
+    [/仙台地鐵/, '仙台地鐵券'],
+    [/江之電/, '江之電券'],
+    [/橫濱地鐵/, '橫濱地鐵券'],
+    [/icoca/i, 'ICOCA'],
+    [/suica/i, 'Suica'],
+    [/at hop/i, 'AT HOP'],
+    [/snapper/i, 'Snapper'],
+    [/metrocard/i, 'Metrocard'],
+    [/bee card/i, 'Bee Card'],
+    [/intercity/i, 'InterCity通票'],
+    [/哈比人村.*懷托摩|懷托摩.*哈比人村/, '哈比村懷托摩套票'],
+    [/\bbts\b/i, 'BTS一日券'],
+    [/rabbit/i, 'Rabbit卡'],
+    [/機場快線|arl/i, '機場快線'],
+    [/巴拿山/, '巴拿山門票'],
+    [/胡志明地鐵/, '胡志明地鐵卡'],
+    [/museum pass/i, 'Museum Pass'],
+    [/navigo/i, 'Navigo'],
+    [/rer/i, 'RER機場票'],
+    [/flybus/i, 'Flybus'],
+    [/city card|城市卡/i, 'City Card'],
+    [/台灣高鐵|高鐵周遊/, '高鐵周遊券'],
+    [/台北捷運/, '台北捷運券'],
+    [/高雄捷運/, '高雄捷運券'],
+    [/台南公車/, '台南公車券'],
+    [/悠遊卡/, '悠遊卡'],
     [/接送|transfer/i, '專車接送'],
     [/租車|carhire|-car\b/i, '租車'],
   ]
@@ -91,6 +135,31 @@ const ATTRACTION_COVERAGE: Array<{
     placeIds: ['okinawa-churaumi', 'okinawa-world'],
     namePattern: /美麗海水族館|沖繩世界|玉泉洞|古宇利海洋塔/i,
   },
+  {
+    passPattern: /豪斯登堡|huis-ten-bosch/i,
+    placeIds: ['kyushu-huis-ten-bosch'],
+    namePattern: /豪斯登堡|huis ten bosch/i,
+  },
+  {
+    passPattern: /哈比人村.*懷托摩|hobbiton-waitomo/i,
+    placeIds: ['nz-hobbiton', 'nz-waitomo'],
+    namePattern: /哈比人村|哈比村|hobbiton|懷托摩|waitomo/i,
+  },
+  {
+    passPattern: /巴拿山|banahills/i,
+    placeIds: [],
+    namePattern: /巴拿山|ba na hills|黃金橋/i,
+  },
+  {
+    passPattern: /museum pass|paris-museum/i,
+    placeIds: [],
+    namePattern: /羅浮宮|louvre|奧賽|orsay|凡爾賽|versailles|橘園|orangerie|凱旋門|arc de triomphe|先賢祠|panthéon|pantheon/i,
+  },
+  {
+    passPattern: /city card|reykjavik-citycard/i,
+    placeIds: [],
+    namePattern: /雷克雅維克.*博物館|冰島國家博物館|national museum of iceland|哈爾格林姆|hallgrímskirkja|hallgrimskirkja|harpa|laugardalslaug/i,
+  },
 ]
 
 function normalizeTicketName(value: string): string {
@@ -111,14 +180,16 @@ export function passCoversStop(
   if (kind !== 'attraction-pass' && kind !== 'single-ticket') return false
   const placeId = stop.placeId || stop.id || ''
   if (placeId && pass.coveredPlaceIds?.includes(placeId)) return true
-  // 有明確清單時以清單為準，不再用名稱猜測擴大涵蓋範圍。
-  if (pass.coveredPlaceIds?.length) return false
 
   const stopText = `${stop.name} ${(stop.tags || []).join(' ')}`
   for (const rule of ATTRACTION_COVERAGE) {
     if (!rule.passPattern.test(`${pass.id} ${pass.name}`)) continue
+    // 自訂站（PDF／試算表匯入）id 不在地點庫時，用精準景點名比對；
+    // 名單以外的站點不擴大涵蓋，免費景點與餐廳不會被打包。
     return rule.placeIds.includes(placeId) || rule.namePattern.test(stopText)
   }
+  // 有明確清單且無名稱規則時以清單為準，不用名稱猜測擴大涵蓋範圍。
+  if (pass.coveredPlaceIds?.length) return false
 
   const passCore = normalizeTicketName(pass.name)
   const stopCore = normalizeTicketName(stop.name)
@@ -127,7 +198,7 @@ export function passCoversStop(
 }
 
 const PAID_ATTRACTION_RE =
-  /樂園|迪士尼|環球影城|\bUSJ\b|水族館|展望台|澀谷\s*SKY|SHIBUYA SKY|晴空塔|纜車|天空膠囊|海岸列車|汗蒸幕|Spa Land|溫泉|博物館|美術館|玉泉洞|沖繩世界|文化王國|鐘乳石|大阪城|松山城|首爾塔|南山塔|海洋塔/i
+  /樂園|迪士尼|環球影城|\bUSJ\b|水族館|展望台|澀谷\s*SKY|SHIBUYA SKY|晴空塔|纜車|天空膠囊|海岸列車|汗蒸幕|Spa Land|溫泉|博物館|美術館|玉泉洞|沖繩世界|文化王國|鐘乳石|大阪城|松山城|首爾塔|南山塔|海洋塔|熊本城|小倉城|名古屋城|豪斯登堡|哈比人村|哈比村|螢火蟲洞|蒂普亞|Te Puia|巴拿山|大皇宮|羅浮宮|凡爾賽宮|奧賽|天空塔|Sky Tower|哥拉巴園|地獄巡禮|仙巖園/i
 
 export function isPaidAttractionStop(stop: TicketStopLike): boolean {
   const text = `${stop.name} ${stop.category || ''} ${(stop.tags || []).join(' ')} ${stop.note || ''}`

@@ -1,4 +1,3 @@
-import { CITY_PASSES } from '~/data/cityPasses'
 import { getPlaceById } from '~/data/places'
 import {
   computeDayTimeline,
@@ -7,7 +6,7 @@ import {
   isAirportPlace
 } from '~/utils/routeMath'
 import type { HotelStayItem, ItineraryPassItem, Place, PlannerState } from '~/types/travel'
-import { getDestinationCurrency, resolveDestinationCountry } from '~/utils/destination'
+import { getDestinationCurrency, getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 
 // 依城市判斷當地幣別與預設匯率（使用者下載後可在「航班與匯率」工作表自由修改）
 function getCurrencyConfig(state: PlannerState) {
@@ -177,7 +176,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
 
   const currency = getCurrencyConfig(state)
   const allHotels = getAllHotels(state)
-  const cityPasses: ItineraryPassItem[] = CITY_PASSES[state.cityId] || []
+  const cityPasses: ItineraryPassItem[] = getRecommendedPassesFor(state.cityId, state.customDestination)
   const mustVisitSet = new Set((state as PlannerState & { mustVisitPlaceIds?: string[] }).mustVisitPlaceIds || [])
 
   // ─────────────────────────────────────────────

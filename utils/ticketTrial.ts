@@ -31,6 +31,8 @@ export interface TrialSegment {
   toName: string
   modeLabel: string
   distanceKm?: number
+  fromCity?: string
+  toCity?: string
   markedPassId?: string
 }
 
@@ -75,6 +77,23 @@ const TICKET_ESTIMATE_TWD: Record<string, number> = {
   'okinawa-world': 560,
   'shikoku-ritsurin': 90,
   'shikoku-matsuyama-castle': 110,
+  'kyushu-kumamoto-castle': 160,
+  'kyushu-glover-garden': 130,
+  'kyushu-mount-inasa': 260,
+  'kyushu-huis-ten-bosch': 1650,
+  'kyushu-fukuoka-tower': 170,
+  'kyushu-kokura-castle': 80,
+  'kyushu-beppu-jigoku': 480,
+  'kyushu-senganen': 210,
+  'nz-sky-tower': 800,
+  'nz-auckland-museum': 600,
+  'nz-te-puia': 1700,
+  'nz-redwoods': 700,
+  'nz-polynesian-spa': 900,
+  'nz-hobbiton': 2300,
+  'nz-waitomo': 1500,
+  'nz-hamilton-gardens': 400,
+  'hokkaido-mount-hakodate': 400,
 }
 
 export function parsePassPriceTwd(priceText: string): number | null {

@@ -508,6 +508,8 @@ function segmentPassFor(
     fromName: day.stops[index].name || resolveStopPlace(day.stops[index].placeId)?.name || "",
     toName: day.stops[index + 1].name || resolveStopPlace(day.stops[index + 1].placeId)?.name || "",
     distanceKm: hint?.distanceKm,
+    fromCity: resolveStopPlace(day.stops[index].placeId)?.cityName,
+    toCity: resolveStopPlace(day.stops[index + 1].placeId)?.cityName,
   });
   return pass && resolveDisplay ? displayPass(pass) : pass;
 }

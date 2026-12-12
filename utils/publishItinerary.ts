@@ -11,9 +11,8 @@
 // 4. 不編內容：沒飯店就不顯示飯店、沒預算就不顯示預算、航班只顯示作者
 //    實際填的、主要交通由實際路段推導、不宣稱「實際走過」。
 import { getPlaceById } from '~/data/places'
-import { CITY_PASSES } from '~/data/cityPasses'
 import { computeDayTimeline, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
-import { resolveDestinationCountry } from '~/utils/destination'
+import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { cleanOpenHours } from '~/utils/openHours'
 import { sanitizePartyMembers } from '~/utils/partyLabel'
 import type {
@@ -358,7 +357,7 @@ export function buildCommunityItinerary(
       passUseDays.get(String(id))!.add(dIdx + 1)
     }
   })
-  const recommendedPasses: ItineraryPassItem[] = (CITY_PASSES[cityId] || [])
+  const recommendedPasses: ItineraryPassItem[] = getRecommendedPassesFor(cityId, body.customDestination)
     .filter((pass) => usedPassIds.has(pass.id))
     .map((pass) => {
       const days = [...(passUseDays.get(pass.id) || [])].sort((a, b) => a - b)

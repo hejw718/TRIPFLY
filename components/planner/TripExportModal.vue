@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import PictureBookSheet from '~/components/planner/PictureBookSheet.vue'
 import { formatOpenHoursLabel } from '~/utils/openHours'
-import { CITY_PASSES } from '~/data/cityPasses'
+import { getRecommendedPassesFor } from '~/utils/destination'
 import { getPlaceById } from '~/data/places'
 import { exportTripToExcel } from '~/utils/exportExcel'
 import {
@@ -152,7 +152,7 @@ const allHotels = computed<HotelStayItem[]>(() => {
 })
 
 const cityPasses = computed<ItineraryPassItem[]>(
-  () => CITY_PASSES[props.state.cityId] || []
+  () => getRecommendedPassesFor(props.state.cityId, props.state.customDestination)
 )
 
 const usedPassesSummary = computed<ItineraryPassItem[]>(() => {

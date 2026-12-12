@@ -2,7 +2,7 @@
 // 取代過去一律沿用釜山（UTC+9 / PUS / 韓國）預設值的問題。
 // 解析不到時回傳 null，呼叫端必須顯示「待確認」，絕不能退回釜山。
 import type { CityId } from '~/types/travel'
-import { CITY_PASSES } from '~/data/cityPasses'
+import { CITY_PASSES, CUSTOM_DESTINATION_PASSES } from '~/data/cityPasses'
 import type { ItineraryPassItem } from '~/types/travel'
 
 export interface DestinationProfile {
@@ -312,15 +312,46 @@ export function resolveDestinationCountry(
 }
 
 /**
- * 交通套票：自訂目的地沒有內建套票庫，回傳空陣列（不得顯示釜山套票）；
- * 內建城市回傳該城市套票。
+ * 交通套票：
+ * - 內建城市回傳該城市套票。
+ * - 自訂目的地依文字拆出城市／地區，合併對應票券庫（複合目的地如
+ *   「日本北九州（熊本・長崎・佐世保・福岡）」各城市票券都帶出來）；
+ *   只寫國家名時用該國通用券；完全未知才回傳空陣列，
+ *   絕不退回顯示釜山套票。
  */
 export function getRecommendedPassesFor(
   cityId: CityId,
   customDestination?: string | null
 ): ItineraryPassItem[] {
-  if ((customDestination || '').trim()) return []
-  return CITY_PASSES[cityId] || []
+  const custom = (customDestination || '').trim()
+  if (!custom) return CITY_PASSES[cityId] || []
+
+  const text = normalizeDestinationName(custom)
+  const matched: Array<{ index: number; generic: boolean; passes: ItineraryPassItem[] }> = []
+  for (const group of CUSTOM_DESTINATION_PASSES) {
+    const indexes = group.aliases
+      .map((alias) => text.indexOf(normalizeDestinationName(alias)))
+      .filter((index) => index >= 0)
+    if (!indexes.length) continue
+    matched.push({
+      index: Math.min(...indexes),
+      generic: Boolean(group.generic),
+      passes: group.passes
+    })
+  }
+  // 有精準城市群組時丟掉國家通用券，避免 JR 全國券與 JR 九州券矛盾。
+  const specific = matched.filter((item) => !item.generic)
+  const groups = specific.length ? specific : matched
+
+  const seen = new Set<string>()
+  return groups
+    .sort((a, b) => a.index - b.index)
+    .flatMap((item) => item.passes)
+    .filter((pass) => {
+      if (seen.has(pass.id)) return false
+      seen.add(pass.id)
+      return true
+    })
 }
 
 const COUNTRY_CURRENCIES: Record<string, { code: string; label: string; rateToTwd: number }> = {

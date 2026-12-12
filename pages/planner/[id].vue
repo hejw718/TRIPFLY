@@ -3628,6 +3628,8 @@ function eligibleSegmentIndicesForPass(pass: ItineraryPassItem): number[] {
       fromName: getStopDisplayName(from, i),
       toName: getStopDisplayName(to, i + 1),
       distanceKm: seg.distanceKm,
+      fromCity: from.cityName,
+      toCity: to.cityName,
     });
     if (inferred?.id === pass.id) indices.push(i);
   }
@@ -3784,6 +3786,8 @@ const ticketTrial = computed(() => {
         toName: to.name,
         modeLabel,
         distanceKm: estimate.distanceKm,
+        fromCity: from.cityName,
+        toCity: to.cityName,
         markedPassId: day.segmentPasses?.[index],
       };
     });
