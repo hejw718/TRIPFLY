@@ -33,6 +33,7 @@ import { getItineraryCover } from "~/utils/itineraryCover";
 import { partyLabelForItinerary } from "~/utils/partyLabel";
 import { dayBudgetBreakdown } from "~/utils/dayBudget";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
+import { passBuyWhere } from "~/utils/passBuyWhere";
 import {
   classifyPass,
   passCoverageNote,
@@ -837,6 +838,15 @@ function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
   };
 }
 
+// 使用天數區間格式：Day 2 · Day 3 · Day 4 → D2–D4 使用，與規劃器一致
+function formatUseDays(useDays: string): string {
+  const days = [...useDays.matchAll(/Day\s*(\d+)/g)].map((m) => Number(m[1]));
+  if (days.length === 0) return useDays;
+  const consecutive = days.every((d, i) => i === 0 || d === days[i - 1] + 1);
+  if (days.length > 1 && consecutive) return `D${days[0]}–D${days[days.length - 1]} 使用`;
+  return `${days.map((d) => `D${d}`).join("、")} 使用`;
+}
+
 function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]; note: string } | null {
   if (!itinerary.value) return null;
   const kind = classifyPass(pass);
@@ -1607,7 +1617,7 @@ const otherItineraries = computed(() =>
                   <span
                     class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold"
                   >
-                    {{ rawPass.useDays }}
+                    {{ formatUseDays(rawPass.useDays) }}
                   </span>
                   <span class="text-[#B84A27] font-semibold">{{
                     rawPass.tag
@@ -1627,7 +1637,6 @@ const otherItineraries = computed(() =>
                     {{ passCoverage(rawPass)!.label }}
                   </p>
                   <p>{{ passCoverage(rawPass)!.items.join("・") }}</p>
-                  <p>{{ passCoverage(rawPass)!.note }}</p>
                 </div>
               </div>
 
@@ -1640,11 +1649,15 @@ const otherItineraries = computed(() =>
                   {{ rawPass.priceText }}
                 </span>
                 <AffiliateCompareButtons
+                  v-if="getPassProviderLinks(rawPass).length > 0"
                   class="w-full sm:w-64"
                   label="三家比價看看"
                   :links="getPassProviderLinks(rawPass)"
                   @click="handlePassClick(rawPass, $event as AffiliateProvider)"
                 />
+                <p v-else class="w-full rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485] sm:w-64">
+                  <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(rawPass.name) }}
+                </p>
               </div>
             </div>
 
