@@ -6479,8 +6479,8 @@ function handleSelectHandDrawnStop(index: number) {
       <Teleport to="body">
        <Transition name="sheet">
         <div v-if="sheetStopIdx !== null || sheetSegmentIdx !== null" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeEditSheet">
-          <div role="dialog" aria-modal="true" :aria-label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
-            <div class="flex items-center gap-2 px-5 pt-5 pb-3">
+          <div role="dialog" aria-modal="true" :aria-label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" class="flex max-h-[92dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
+            <div class="flex items-center gap-2 px-5 pt-4 pb-2">
               <h2 class="font-editorial flex-1 min-w-0 break-words text-lg font-bold text-[#1E3240]">
                 <template v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]">{{ getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx) }}</template>
                 <template v-else-if="sheetSegmentIdx !== null">交通：{{ currentDayPlaces[sheetSegmentIdx] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx], sheetSegmentIdx) : '' }} → {{ currentDayPlaces[sheetSegmentIdx + 1] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx + 1], sheetSegmentIdx + 1) : '' }}</template>
@@ -6488,13 +6488,13 @@ function handleSelectHandDrawnStop(index: number) {
               <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="closeEditSheet">×</button>
             </div>
 
-            <div v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]" data-scroll-lock-allow class="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-6">
+            <div v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]" data-scroll-lock-allow class="flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-5 pb-4">
               <p v-if="delayedStops[sheetStopIdx]" class="font-mono-num text-sm text-[#5D7485]">{{ minutesToHhmm(delayedStops[sheetStopIdx].actualStartMin) }} – {{ minutesToHhmm(delayedStops[sheetStopIdx].actualEndMin) }}・{{ getStopStayLabel(sheetStopIdx) }}</p>
               <div class="grid grid-cols-2 gap-3">
                 <label class="block">
                   <span class="mb-1 block text-[11px] text-[#7B91A1]">指定開始時間（留空自動）</span>
                   <span class="flex items-center gap-1">
-                    <Time24Input :model-value="currentDay?.stopStartOverrides?.[sheetStopIdx] || ''" class="input input-sm w-full" aria-label="指定開始時間" @update:model-value="setStopStartOverride(sheetStopIdx, $event)" />
+                    <Time24Input :model-value="currentDay?.stopStartOverrides?.[sheetStopIdx] || ''" placeholder="自動計算" class="input input-sm w-full" aria-label="指定開始時間" @update:model-value="setStopStartOverride(sheetStopIdx, $event)" />
                     <button v-if="currentDay?.stopStartOverrides?.[sheetStopIdx]" type="button" class="shrink-0 text-[#8FA4B3]" aria-label="清除指定開始時間" @click="setStopStartOverride(sheetStopIdx, '')">×</button>
                   </span>
                 </label>
@@ -6511,7 +6511,7 @@ function handleSelectHandDrawnStop(index: number) {
                 <p class="mb-2 text-sm font-bold text-[#1E3240]">餐別</p>
                 <div class="flex flex-wrap gap-2">
                   <button v-for="opt in STOP_MEAL_OPTIONS" :key="`sheet-meal-${opt.value}`" type="button"
-                    class="rounded-full border px-3.5 py-2 text-sm transition-colors"
+                    class="rounded-full border px-3 py-1.5 text-[13px] transition-colors"
                     :class="getStopMealOverride(sheetStopIdx) === opt.value ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
                     @click="setStopMealOverride(sheetStopIdx, opt.value)">{{ opt.value === 'auto' ? '自動（依時間）' : opt.label }}</button>
                 </div>
