@@ -42,6 +42,7 @@ const emit = defineEmits<{
   (e: "toggle-preview"): void;
   (e: "show-map"): void;
   (e: "apply"): void;
+  (e: "dismiss"): void;
 }>();
 </script>
 
@@ -86,6 +87,14 @@ const emit = defineEmits<{
           @click="emit('apply')"
         >
           套用更順順序
+        </button>
+        <button
+          type="button"
+          class="px-2 text-[#7B91A1] underline-offset-4 transition-colors hover:text-[#1E3240] hover:underline btn-h-sm"
+          title="確認就照目前順序走，不再顯示這天的順路建議"
+          @click="emit('dismiss')"
+        >
+          就照這樣排
         </button>
       </div>
     </div>

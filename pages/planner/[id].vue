@@ -2273,6 +2273,22 @@ const lockedStopIndices = ref<number[]>([]);
 const manualStopDelays = ref<Record<number, number>>({});
 
 // 即時計算是否能透過調整順序減少回頭路與移動距離（納入營業時間窗、餐別時段與固定鎖定站點）
+// 順路建議的確認簽名：天數＋目前站序；使用者點「就照這樣排」後這天不再顯示，順序改了才重新提醒
+const routeSuggestionKey = computed(
+  () => `d${currentDay.value?.dayNumber || 1}:${(currentDay.value?.placeIds || []).join(">")}`,
+);
+const routeSuggestionDismissed = computed(() =>
+  Boolean(state.value.dismissedRouteDays?.includes(routeSuggestionKey.value)),
+);
+function dismissRouteSuggestion() {
+  if (isReadonly.value) return;
+  const list = state.value.dismissedRouteDays || [];
+  if (!list.includes(routeSuggestionKey.value)) {
+    state.value.dismissedRouteDays = [...list, routeSuggestionKey.value];
+  }
+  previewOptimizedOnMap.value = false;
+}
+
 const routeSuggestion = computed(() =>
   suggestOptimizedDayOrder(currentDayPlaces.value, state.value.transportMode, {
     dayNumber: currentDay.value?.dayNumber || 1,
@@ -5734,7 +5750,7 @@ function handleSelectHandDrawnStop(index: number) {
           <div v-if="showDaySummaryDetail" class="mt-2 space-y-1 border-t border-[#E6EEF3] pt-2 text-[11px] leading-relaxed text-[#5D7485]">
             <p>移動總計 {{ formatDurationZh(dayTimeSummary.travelMinutes) }}（{{ dayTimeSummary.totalKm }} km）<template v-if="dayTimeSummary.gapMinutes > 0">，中間空出 {{ formatDurationZh(dayTimeSummary.gapMinutes) }}</template></p>
             <p>當日停留 {{ dayTimeSummary.stayHours }} 小時（不含住宿過夜／等飛機）</p>
-            <p v-if="routeSuggestion.hasImprovement && workbenchMode === 'planning' && !isReadonly">
+            <p v-if="routeSuggestion.hasImprovement && !routeSuggestionDismissed && workbenchMode === 'planning' && !isReadonly">
               下方有更順的順序建議，可點「套用更順順序」一鍵調整。
             </p>
             <p v-else-if="dayTimeSummary.travelMinutes >= 180">
@@ -5745,7 +5761,7 @@ function handleSelectHandDrawnStop(index: number) {
 
         <!-- 順路自動推薦卡片（抽離至 PlannerRouteComparisonCard.vue） -->
         <PlannerRouteComparisonCard
-          v-if="workbenchMode === 'planning' && !isReadonly && routeSuggestion.hasImprovement"
+          v-if="workbenchMode === 'planning' && !isReadonly && routeSuggestion.hasImprovement && !routeSuggestionDismissed"
           :saved-km="routeSuggestion.savedKm"
           :saved-minutes="routeSuggestion.savedMinutes"
           :original-km="routeSuggestion.originalKm"
@@ -5761,6 +5777,7 @@ function handleSelectHandDrawnStop(index: number) {
           @toggle-preview="previewOptimizedOnMap = !previewOptimizedOnMap"
           @show-map="previewOptimizedOnMap = true; setMobileStep3Tab('map')"
           @apply="applyOptimizedOrder"
+          @dismiss="dismissRouteSuggestion"
         />
 
         <!-- 套用後的還原提示條 -->
