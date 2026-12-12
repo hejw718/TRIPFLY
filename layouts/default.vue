@@ -117,8 +117,8 @@ onBeforeUnmount(() => {
           </NuxtLink>
         </nav>
 
-        <!-- 編輯中收起主導覽防誤觸：只留回我的行程＋自動儲存提示 -->
-        <div v-if="isPlannerRoute" class="flex min-w-0 items-center gap-2 sm:gap-3">
+        <!-- 編輯中收起主導覽防誤觸：只留回我的行程＋自動儲存提示，靠右跟頭像成一組 -->
+        <div v-if="isPlannerRoute" class="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
           <NuxtLink
             to="/my-trips"
             class="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-3.5 text-[13px] font-medium text-[#3C5464] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
