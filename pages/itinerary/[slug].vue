@@ -139,6 +139,16 @@ function updateActiveTabOnScroll() {
   activeQuickTab.value = currentId;
 }
 
+// 目前段落的標籤自動捲進標籤列可視範圍（D7 這種在畫面外的也要跟上）
+watch(activeQuickTab, (tab) => {
+  if (!import.meta.client) return;
+  nextTick(() => {
+    document
+      .querySelector(`[data-quick-tab="${tab}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  });
+});
+
 onMounted(() => {
   if (!import.meta.client) return;
   updateActiveTabOnScroll();
@@ -1215,6 +1225,7 @@ const otherItineraries = computed(() =>
         <button
           v-for="day in itinerary.days"
           :key="`quick-day-${day.dayNumber}`"
+          :data-quick-tab="`day-${day.dayNumber}`"
           type="button"
           class="font-mono-num whitespace-nowrap pb-0.5 border-b-2 transition-colors"
           :class="
@@ -1235,6 +1246,7 @@ const otherItineraries = computed(() =>
               ? 'border-[#4A6B5D] text-[#1E3240] font-semibold'
               : 'border-transparent text-[#5D7485] hover:text-[#1E3240]'
           "
+          data-quick-tab="passes"
           @click="jumpToSection('passes')"
         >
           票券網卡
@@ -1247,6 +1259,7 @@ const otherItineraries = computed(() =>
               ? 'border-[#4A6B5D] text-[#1E3240] font-semibold'
               : 'border-transparent text-[#5D7485] hover:text-[#1E3240]'
           "
+          data-quick-tab="faq"
           @click="jumpToSection('faq')"
         >
           常見問題
