@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-8 sm:px-8">
         <p class="text-[11px] text-[#9DB2C0]">
-          透過本站連結訂購，就是支持走順路繼續免費做下去，你的價格不會變。
+          喜歡這份行程的話，透過連結訂購就是支持走順路繼續免費做下去，價格跟自己去買一樣。
         </p>
         <NuxtLink to="/privacy" class="text-[11px] text-[#7B91A1] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
           隱私權政策
