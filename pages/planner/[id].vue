@@ -4058,7 +4058,7 @@ function getSegmentBetween(index: number) {
   } else if (segOv?.mode === "car" && !live) {
     modeLabel = "計程車 / 自駕";
   } else if (segOv?.mode === "transit" && !live) {
-    modeLabel = base.isVerified ? base.modeLabel : "地鐵 / 大眾運輸";
+    modeLabel = base.isVerified ? base.modeLabel : "大眾運輸";
   }
 
   if (typeof segOv?.minutes === "number" && segOv.minutes >= 0) {
@@ -6051,7 +6051,7 @@ function handleSelectHandDrawnStop(index: number) {
               <div class="min-w-0 flex-1 overflow-x-clip">
                 <!-- 主線：一行看完——方式 · 分鐘 · 空檔（有才寫）· 路程 · 車資（有才寫） -->
                 <div
-                  class="flex min-w-0 max-w-full flex-nowrap items-center gap-x-1.5 rounded-lg"
+                  class="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg py-1"
                   :class="!isReadonly ? 'cursor-pointer' : ''"
                   :role="!isReadonly ? 'button' : undefined"
                   :tabindex="!isReadonly ? 0 : undefined"
@@ -6069,15 +6069,15 @@ function handleSelectHandDrawnStop(index: number) {
                   <span v-else class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
                     <span class="whitespace-nowrap">{{ getSegmentBetween(idx)?.modeShort }}</span>
                   </span>
-                  <span class="min-w-0 flex-1 break-words leading-snug font-mono-num text-[12.5px] text-[#5D7485]">
+                  <span class="order-3 w-full min-w-0 break-words leading-snug font-mono-num text-[12.5px] text-[#5D7485] sm:order-none sm:w-auto sm:flex-1">
                     · {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ formatDurationShortZh(getSegmentBetween(idx)?.minutes || 0) }}・{{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText">・{{ getSegmentBetween(idx)?.fareText }}</template>
                   </span>
                   <span
                     v-if="getSegmentTicketLabel(idx)"
-                    class="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none"
+                    class="order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none sm:order-none"
                     :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
                   >{{ getSegmentTicketLabel(idx) }}</span>
-                  <span v-if="!isReadonly" aria-hidden="true" class="ml-auto shrink-0 px-1 text-[#8FA4B3]">✎</span>
+                  <span v-if="!isReadonly" aria-hidden="true" class="order-2 ml-auto shrink-0 px-1 text-[#8FA4B3] sm:order-none">✎</span>
                   <a
                     v-else-if="getNaverSegmentUrl(idx)"
                     :href="getNaverSegmentUrl(idx)"
@@ -6666,7 +6666,7 @@ function handleSelectHandDrawnStop(index: number) {
               <div>
                 <p class="mb-2 text-sm font-bold text-[#1E3240]">交通方式</p>
                 <div class="flex flex-wrap gap-2">
-                  <button v-for="opt in [{value:'walk',label:'步行'},{value:'transit',label:'地鐵 / 大眾運輸'},{value:'car',label:'計程車 / 自駕'}] as const" :key="opt.value" type="button"
+                  <button v-for="opt in [{value:'walk',label:'步行'},{value:'transit',label:'大眾運輸'},{value:'car',label:'計程車 / 自駕'}] as const" :key="opt.value" type="button"
                     class="rounded-full border px-3.5 py-2 text-sm transition-colors"
                     :class="getSegmentBetween(sheetSegmentIdx)?.displayMode === opt.value ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
                     @click="setSegmentMode(sheetSegmentIdx, opt.value)">{{ opt.label }}</button>
