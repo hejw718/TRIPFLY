@@ -989,8 +989,9 @@ function ticketCompareLinks(keyword: string) {
   return directTicketLinksFor(keyword, `itinerary_stop_hint_${slug.value}`);
 }
 
+const HOTEL_PROVIDERS = ["Agoda", "Booking", "Trip.com"] as const;
 function hotelCompareLinks(hotelOrArea: string) {
-  return COMPARE_PROVIDERS.map((provider) => ({
+  return HOTEL_PROVIDERS.map((provider) => ({
     provider,
     url: buildHotelSearchUrl(provider, hotelOrArea, itinerary.value?.cityName || "", `itinerary_hotel_${slug.value}`),
   }));

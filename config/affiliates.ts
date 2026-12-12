@@ -562,10 +562,14 @@ export function buildHotelSearchUrl(
   const keyword = `${hotelName.replace(/（.*?）|\(.*?\)/g, ' ').trim()} ${cityName}`.trim()
   const encoded = encodeURIComponent(keyword)
   const baseUrl =
-    provider === 'Klook'
-      ? `https://www.klook.com/zh-TW/search/result/?query=${encoded}`
-      : provider === 'KKday'
-        ? `https://www.kkday.com/zh-tw/product/productlist?keyword=${encoded}`
-        : `https://tw.trip.com/hotels/list?keyword=${encoded}`
+    provider === 'Agoda'
+      ? `https://www.agoda.com/zh-tw/search?textToSearch=${encoded}`
+      : provider === 'Booking'
+        ? `https://www.booking.com/searchresults.zh-tw.html?ss=${encoded}`
+        : provider === 'Klook'
+          ? `https://www.klook.com/zh-TW/search/result/?query=${encoded}`
+          : provider === 'KKday'
+            ? `https://www.kkday.com/zh-tw/product/productlist?keyword=${encoded}`
+            : `https://tw.trip.com/hotels/list?keyword=${encoded}`
   return buildAffiliateUrl(provider, baseUrl, subId)
 }
