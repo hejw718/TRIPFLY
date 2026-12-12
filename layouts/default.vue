@@ -5,7 +5,9 @@ import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
 const route = useRoute()
 
 // 「＋ 新增行程」先選建立方式：依喜好自動排或空白開始
+// 首頁本身就是建立表單，藏起這顆避免重複入口；其他頁保留當捷徑
 const showCreateTrip = ref(false)
+const isHomePage = computed(() => route.path === '/')
 
 const savedTripsCount = ref(0)
 
@@ -120,12 +122,13 @@ onBeforeUnmount(() => {
           </NuxtLink>
         </nav>
 
-        <!-- 新增行程／登入等寬等高（登入後換頭像則維持自然寬） -->
+        <!-- 新增行程／登入等寬等高（首頁藏新增行程、登入後換頭像則維持自然寬） -->
         <div
           class="items-center gap-2 shrink-0"
-          :class="authUser ? 'flex' : 'grid grid-cols-2 w-[164px] sm:w-[200px]'"
+          :class="authUser || isHomePage ? 'flex' : 'grid grid-cols-2 w-[164px] sm:w-[200px]'"
         >
           <button
+            v-if="!isHomePage"
             type="button"
             class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#C9DDD2] bg-[#EAF2EE] text-[13px] sm:text-sm font-medium text-[#2F5546] transition-colors hover:bg-[#DDEBE3]"
             :class="authUser ? 'px-4' : 'w-full px-2'"
@@ -181,7 +184,8 @@ onBeforeUnmount(() => {
           <button
             v-else
             type="button"
-            class="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-transparent hover:bg-[#F4F7F9] px-2 text-[13px] sm:text-sm text-[#5D7485] transition-colors"
+            class="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-transparent hover:bg-[#F4F7F9] px-2 text-[13px] sm:text-sm text-[#5D7485] transition-colors"
+            :class="isHomePage ? 'px-4' : 'w-full'"
             title="使用 Google 帳號登入，換手機也能同步所有行程"
             @click="loginWithGoogle()"
           >
