@@ -639,7 +639,7 @@ const showAdvancedOptions = ref(false)
                 </span>
               </button>
 
-              <!-- 欄位 5：主行動按鈕 -->
+              <!-- 欄位 5：主行動按鈕＋空白排程（同一個動作的替代入口） -->
               <div class="col-span-2 sm:col-span-3 p-1.5 sm:pl-2">
                 <button
                   type="button"
@@ -649,12 +649,19 @@ const showAdvancedOptions = ref(false)
                 >
                   {{ generatingTrip ? '規劃中...' : `開始排${selectedCityMeta.shortName}行程` }}
                 </button>
+                <NuxtLink
+                  to="/planner/new"
+                  class="mt-0.5 flex h-8 items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
+                >
+                  或從空白開始排
+                  <ArrowRightIcon />
+                </NuxtLink>
               </div>
             </div>
           </div>
 
-          <!-- 規劃列下方：輕巧功能列（展開細項 ／ 空白排程 ／ 交通試算） -->
-          <div class="mt-3 flex flex-col gap-1 text-xs text-[#5D7485] sm:mt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-2">
+          <!-- 規劃列下方：只留展開細項，不跟主行動搶位置 -->
+          <div class="mt-3 flex text-xs text-[#5D7485] sm:mt-3.5 sm:px-2">
             <button
               type="button"
               class="flex h-11 w-full items-center justify-between gap-1.5 rounded-xl bg-[#F4F7F9] px-3.5 text-[13px] text-[#1E3240] transition-colors hover:text-[#4A6B5D] sm:h-auto sm:w-auto sm:justify-start sm:rounded-none sm:bg-transparent sm:px-0 sm:text-xs"
@@ -670,16 +677,6 @@ const showAdvancedOptions = ref(false)
               </span>
               <ChevronIcon :open="showAdvancedOptions" />
             </button>
-
-            <div class="flex items-center justify-center gap-6 py-1.5 sm:justify-start sm:py-0">
-              <NuxtLink to="/planner/new" class="inline-flex items-center gap-1 hover:text-[#1E3240] transition-colors">
-                從空白開始排
-                <ArrowRightIcon />
-              </NuxtLink>
-              <NuxtLink to="/guides" class="hover:text-[#1E3240] transition-colors">
-                機場交通試算
-              </NuxtLink>
-            </div>
           </div>
 
           <!-- 優雅展開的進階細項抽屜（預設收合，不佔首屏版面！） -->
@@ -866,6 +863,19 @@ const showAdvancedOptions = ref(false)
         </NuxtLink>
       </div>
     </section>
+
+    <!-- 小工具列：機場交通試算不在 hero 跟主行動搶位置 -->
+    <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-3">
+      <div class="flex justify-end">
+        <NuxtLink
+          to="/guides"
+          class="inline-flex h-9 items-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
+        >
+          機場交通試算
+          <ArrowRightIcon />
+        </NuxtLink>
+      </div>
+    </div>
 
     <!-- ==================== 2. 非對稱雜誌感精選行程誌（一大兩小＋舒展網格） ==================== -->
     <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-16">
@@ -1098,9 +1108,10 @@ const showAdvancedOptions = ref(false)
             <span>資料自動儲存在這台裝置，點「分享與共編」可換手機同步看，或一鍵匯出 Excel 帶走。</span>
             <NuxtLink
               to="/planner/new"
-              class="text-[#4A6B5D] hover:text-[#1E3240] font-medium underline underline-offset-4"
+              class="inline-flex items-center gap-1 text-[#4A6B5D] hover:text-[#1E3240] font-medium underline underline-offset-4"
             >
-              直接從空白開始排 →
+              直接從空白開始排
+              <ArrowRightIcon />
             </NuxtLink>
           </div>
         </div>
