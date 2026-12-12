@@ -556,16 +556,28 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
 
         </div>
 
-          <!-- 喜好（第二層）：預設收合一行，點開才是風格＋類型＋成員＋選填細項 -->
-          <div class="mx-auto mt-3 max-w-4xl rounded-2xl bg-[#F4F7F9] border border-[#D7E1E8] text-xs text-left">
-            <button type="button" class="flex w-full items-center gap-2 px-4 py-3 text-left" :aria-expanded="showPreferences" @click="showPreferences = !showPreferences">
-              <span class="shrink-0 text-[13px] font-semibold text-[#1E3240]">加點喜好，排得更準（選填）</span>
-              <span v-if="!showPreferences" class="flex min-w-0 flex-wrap gap-1">
-                <span v-for="tag in preferenceTags" :key="tag" class="rounded-full bg-white border border-[#DCE5EC] px-2 py-0.5 text-[11px] text-[#5D7485]">{{ tag }}</span>
+          <!-- 喜好（第二層）：柔和淺綠卡片，預設收合，點開才是風格＋類型＋成員＋選填細項 -->
+          <div class="mx-auto mt-3 max-w-4xl overflow-hidden rounded-[20px] border border-[#CFE0D6] bg-gradient-to-br from-[#EFF6F1] via-[#F5FAF6] to-white text-left shadow-[0_2px_14px_rgba(74,107,93,0.07)]">
+            <button type="button" class="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white/50 sm:px-5" :aria-expanded="showPreferences" @click="showPreferences = !showPreferences">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#4A6B5D]/10 text-[#4A6B5D]" aria-hidden="true">
+                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3.5 13.8 9l5.7 2-5.7 2L12 18.5 10.2 13l-5.7-2 5.7-2L12 3.5Z" />
+                  <path d="M19 3v3M17.5 4.5h3M5 17v3M3.5 18.5h3" />
+                </svg>
               </span>
-              <span class="ml-auto shrink-0"><ChevronIcon :open="showPreferences" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-2">
+                  <span class="text-[15px] font-semibold tracking-wide text-[#1E3240]">喜好設定</span>
+                  <span class="rounded-full bg-white/80 px-2 py-px text-[10px] font-medium text-[#4A6B5D] ring-1 ring-[#CFE0D6]">選填</span>
+                </span>
+                <span class="mt-0.5 block text-xs text-[#6B8577]">風格・類型・同行成員，選了排得更準</span>
+                <span v-if="!showPreferences && preferenceTags.length" class="mt-2 flex flex-wrap gap-1">
+                  <span v-for="tag in preferenceTags" :key="tag" class="rounded-full bg-white px-2 py-0.5 text-[11px] text-[#4A6B5D] ring-1 ring-[#D9E7DE]">{{ tag }}</span>
+                </span>
+              </span>
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#4A6B5D] shadow-sm ring-1 ring-[#D9E7DE]"><ChevronIcon :open="showPreferences" /></span>
             </button>
-            <div v-if="showPreferences" class="space-y-5 px-4 pb-4 sm:px-5 sm:pb-5">
+            <div v-if="showPreferences" class="space-y-5 border-t border-[#DCE9E0] bg-white/60 px-4 pb-4 pt-4 text-xs sm:px-5 sm:pb-5">
             <div class="space-y-2.5">
               <p class="text-[11px] text-[#7B91A1]">旅遊風格（可複選）</p>
               <div class="flex flex-wrap gap-2">
