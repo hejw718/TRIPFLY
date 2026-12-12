@@ -950,7 +950,7 @@ function stopAffiliateHint(dayNumber: number, stopIdx: number): StopAffiliateHin
 }
 
 // 住宿區域導購：這天住哪最順（區域查房價）＋ FAQ 提到住哪就給該區查房價小字。
-const STAY_AREAS = ["明洞", "弘大", "西面", "海雲台", "南浦", "難波", "心齋橋", "上野", "新宿", "淺草", "北谷", "美國村", "國際通", "高松", "道後", "松山", "聖水", "江南"];
+const STAY_AREAS = ["明洞", "弘大", "西面", "海雲台", "南浦", "難波", "心齋橋", "上野", "新宿", "淺草", "北谷", "美國村", "國際通", "高松", "道後", "松山", "聖水", "江南", "熊本", "長崎", "博多", "福岡", "天神", "佐世保", "小倉", "別府", "由布院", "鹿兒島"];
 const CITY_STAY_AREA: Record<string, string> = {
   seoul: "明洞",
   busan: "西面",
@@ -962,12 +962,11 @@ const CITY_STAY_AREA: Record<string, string> = {
 
 function stayAreaForDay(day: PublicItinerary["days"][number]): string {
   const hotelName = day.stayHotel?.name || "";
-  return (
-    STAY_AREAS.find((area) => hotelName.includes(area)) ||
-    CITY_STAY_AREA[itinerary.value?.cityId || ""] ||
-    itinerary.value?.cityName ||
-    ""
-  );
+  const matched = STAY_AREAS.find((area) => hotelName.includes(area));
+  if (matched) return matched;
+  // 自訂目的地（例如北九州）不能拿預設城市的區域充數，猜不到就不顯示
+  if (itinerary.value?.customDestination || itinerary.value?.isCommunity) return "";
+  return CITY_STAY_AREA[itinerary.value?.cityId || ""] || itinerary.value?.cityName || "";
 }
 
 function faqHotelAreas(faq: { question: string; answer: string }): string[] {
@@ -1535,7 +1534,7 @@ const otherItineraries = computed(() =>
                 >
                   {{ day.stayHotel?.areaNote || SAMPLE_CITY_HOTELS[itinerary.cityId]?.areaNote || CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
                 </p>
-                <p class="text-[11px] text-[#7B91A1] mt-1.5">
+                <p v-if="stayAreaForDay(day)" class="text-[11px] text-[#7B91A1] mt-1.5">
                   這天住哪最順：{{ stayAreaForDay(day) }}一帶，隔天出發不繞路。
                 </p>
                 <AffiliateCompareButtons

@@ -414,6 +414,17 @@ function openSegmentTicketSheet(idx: number) {
   };
 }
 
+// 住宿日期補實際日期：9/27 (D1) 入住，櫃檯核對不用換算
+function stayDateLabel(dayNumber: number): string {
+  const start = state.value?.startDate;
+  if (!start) return `D${dayNumber}`;
+  const parts = start.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return `D${dayNumber}`;
+  const date = new Date(parts[0], parts[1] - 1, parts[2]);
+  date.setDate(date.getDate() + Math.max(0, dayNumber - 1));
+  return `${date.getMonth() + 1}/${date.getDate()} (D${dayNumber})`;
+}
+
 // 登入帳號有存個人票券就合併到本機（無痕登入也看得到自己的憑證）
 onMounted(() => {
   void fetchAccountTickets(tripId.value).then((account) => {
@@ -1247,12 +1258,12 @@ onBeforeUnmount(() => {
               class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
               @click.self="showLogisticsSheet = false"
             >
-              <div role="dialog" aria-modal="true" aria-label="登機證與住宿" class="max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl" data-scroll-lock-allow>
-                <div class="mb-4 flex items-start gap-3">
+              <div role="dialog" aria-modal="true" aria-label="登機證與住宿" class="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
+                <div class="flex shrink-0 items-start gap-3 px-5 pt-5 pb-3">
                   <h2 class="flex-1 text-base font-bold text-[#1E3240]">登機證與住宿</h2>
                   <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="showLogisticsSheet = false">×</button>
                 </div>
-<div class="space-y-4">
+<div class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-5" data-scroll-lock-allow>
           <BoardingPassCards
             v-if="state.flight"
             :city-id="state.cityId"
@@ -1273,7 +1284,7 @@ onBeforeUnmount(() => {
               <div class="min-w-0">
                 <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ stay.place.name }}</p>
                 <p class="font-mono-num text-[11px] text-[#5D7485]">
-                  D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
+                  {{ stayDateLabel(stay.checkInDay) }} 入住 → {{ stayDateLabel(stay.checkOutDay) }} 退房
                 </p>
                 <p v-if="stay.note" class="text-[11px] text-[#7B91A1] min-w-0 break-words">{{ stay.note }}</p>
               </div>

@@ -972,7 +972,7 @@ export function formatTripDayDate(
   const weekdays = ['日', '一', '二', '三', '四', '五', '六']
   const weekdayChar = weekdays[date.getDay()]
   return {
-    shortLabel: `${date.getMonth() + 1}月${date.getDate()}日 ${weekdayChar}`,
+    shortLabel: `${date.getMonth() + 1}月${date.getDate()}日 (${weekdayChar})`,
     weekdayChar
   }
 }

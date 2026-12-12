@@ -276,7 +276,7 @@ export function buildCommunityItinerary(
         transportToNext = {
           mode,
           // 車段標籤照作者實際搭法：整趟自駕才寫自駕，其餘車段是計程車
-          modeLabel: mode === 'car' ? (transportMode === 'car' ? '自駕' : '計程車') : MODE_LABELS[mode],
+          modeLabel: mode === 'car' ? (transportMode === 'car' && !day.segmentOverrides?.[sIdx]?.mode ? '自駕' : '計程車') : MODE_LABELS[mode],
           minutes,
           gapMinutes,
           ...(day.segmentPasses?.[sIdx]
@@ -416,8 +416,12 @@ export function buildCommunityItinerary(
   const recommendedPasses: ItineraryPassItem[] = allPasses
     .filter((pass) => usedPassIds.has(pass.id))
     .map((pass) => {
-      const days = [...(passUseDays.get(pass.id) || [])].sort((a, b) => a - b)
       const row = trialByPassId.get(pass.id)
+      const markedDays = [...(passUseDays.get(pass.id) || [])].sort((a, b) => a - b)
+      const days =
+        row && row.suggestedDayNumbers.length > 1
+          ? row.suggestedDayNumbers
+          : markedDays
       const verdict =
         row && (row.verdictTone === 'worth' || row.verdictTone === 'close') && row.coveredCount > 0
           ? row.verdict
