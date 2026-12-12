@@ -1542,7 +1542,7 @@ const otherItineraries = computed(() =>
           />
         </template>
 
-        <!-- 行前票券與網卡：交通／門票卡在前，eSIM 網卡接最後，同一區同一種卡片樣式 -->
+        <!-- 行前票券與網卡：eSIM 網卡固定最上，交通／門票卡接後，同一區同一種卡片樣式 -->
         <section
           v-if="itinerary.recommendedPasses.length > 0 || esimGroups.length > 0"
           id="passes"
@@ -1569,6 +1569,42 @@ const otherItineraries = computed(() =>
           </div>
 
           <div class="divide-y divide-[#D7E1E8]">
+            <!-- eSIM 網卡：固定放最上，樣式與票券卡一致 -->
+            <div
+              v-for="(group, groupIdx) in esimGroups"
+              :id="groupIdx === 0 ? 'esim' : undefined"
+              :key="`esim-${group.country}`"
+              class="scroll-mt-44 -mx-2 rounded-xl px-2 py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span
+                    class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold"
+                  >
+                    eSIM
+                  </span>
+                  <span class="text-[#B84A27] font-semibold">出發前先買</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-[#1E3240]">
+                  {{ group.country }} eSIM 先買好
+                </h3>
+                <p class="text-xs text-[#5D7485] leading-relaxed">
+                  手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。
+                </p>
+              </div>
+
+              <div
+                class="flex flex-col items-start sm:items-end justify-between gap-2 shrink-0"
+              >
+                <AffiliateCompareButtons
+                  class="w-full sm:w-64"
+                  label="三家比價看看"
+                  :links="group.links"
+                  @click="handleEsimClick(group.country, $event as AffiliateProvider)"
+                />
+              </div>
+            </div>
+
             <div
               v-for="rawPass in displayPasses"
               :id="`pass-${rawPass.id}`"
@@ -1622,41 +1658,6 @@ const otherItineraries = computed(() =>
               </div>
             </div>
 
-            <!-- eSIM 網卡：接在交通／門票卡之後，樣式與票券卡一致 -->
-            <div
-              v-for="(group, groupIdx) in esimGroups"
-              :id="groupIdx === 0 ? 'esim' : undefined"
-              :key="`esim-${group.country}`"
-              class="scroll-mt-44 -mx-2 rounded-xl px-2 py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span
-                    class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold"
-                  >
-                    eSIM
-                  </span>
-                  <span class="text-[#B84A27] font-semibold">出發前先買</span>
-                </div>
-                <h3 class="text-sm sm:text-base font-bold text-[#1E3240]">
-                  {{ group.country }} eSIM 先買好
-                </h3>
-                <p class="text-xs text-[#5D7485] leading-relaxed">
-                  手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。
-                </p>
-              </div>
-
-              <div
-                class="flex flex-col items-start sm:items-end justify-between gap-2 shrink-0"
-              >
-                <AffiliateCompareButtons
-                  class="w-full sm:w-64"
-                  label="三家比價看看"
-                  :links="group.links"
-                  @click="handleEsimClick(group.country, $event as AffiliateProvider)"
-                />
-              </div>
-            </div>
           </div>
         </section>
 
