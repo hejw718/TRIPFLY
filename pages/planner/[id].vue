@@ -1486,6 +1486,7 @@ const currentDayDateInfo = computed(() =>
 );
 
 function getClosedDayWarning(place: Place): string | null {
+  if ((place.openHours || "").includes("已歇業")) return "注意：此地點已歇業";
   const wd = currentDayDateInfo.value?.weekdayChar;
   if (!wd || !place.openHours) return null;
   if (place.openHours.includes(`週${wd}公休`) || place.openHours.includes(`星期${wd}公休`)) {
@@ -1909,6 +1910,53 @@ async function relocateStopFromQuery(
 
 // 既有站點補營業時間：以前貼 Maps 連結只對齊座標、沒抓營業時間，
 // 載入後對「有連結但沒營業時間」的自訂站自動補查一次（查不到就維持空白，不編時間）
+const showHoursCorrection = ref(false);
+const hoursForm = ref({ open: "09:00", close: "18:00", closedDays: [] as string[], is24h: false, closedPermanently: false });
+const hoursCorrectionMsg = ref("");
+function openHoursCorrection(place: Place) {
+  const m = (place.openHours || "").match(/(\d{1,2}:\d{2})\s*[–-]\s*(\d{1,2}:\d{2})/);
+  hoursForm.value = {
+    open: m?.[1]?.padStart(5, "0") || "09:00",
+    close: m?.[2]?.padStart(5, "0") || "18:00",
+    closedDays: ["一", "二", "三", "四", "五", "六", "日"].filter((d) => (place.openHours || "").includes(`週${d}公休`)),
+    is24h: (place.openHours || "").includes("24 小時"),
+    closedPermanently: (place.openHours || "").includes("已歇業"),
+  };
+  hoursCorrectionMsg.value = "";
+  showHoursCorrection.value = true;
+}
+async function submitHoursCorrection(place: Place) {
+  const f = hoursForm.value;
+  const text = f.closedPermanently
+    ? "已歇業"
+    : f.is24h
+      ? "24 小時營業"
+      : `${f.open}–${f.close}${f.closedDays.length ? `，週${f.closedDays.join("、週")}公休` : ""}`;
+  // 立刻套用到這份行程（自訂站改 customPlaces，內建站也存一份覆寫）
+  const target = (state.value.customPlaces || []).find((cp) => cp.id === place.id);
+  if (target) target.openHours = text;
+  else {
+    if (!state.value.customPlaces) state.value.customPlaces = [];
+    state.value.customPlaces.push({ ...place, openHours: text });
+  }
+  place.openHours = text;
+  try {
+    const res = await $fetch<{ ok: boolean; status: string }>("/api/place-hours-correction", {
+      method: "POST",
+      body: { name: place.name, lat: place.lat, lng: place.lng, ...f },
+    });
+    hoursCorrectionMsg.value =
+      res.status === "verified"
+        ? "已更新這份行程，並已通過社群驗證，全站同步。"
+        : res.status === "rate-limited"
+          ? "已更新這份行程。回報太頻繁，請稍後再送出全站修正。"
+          : "已更新這份行程。全站修正待確認，另一位旅客回報相同時間後自動生效。";
+  } catch {
+    hoursCorrectionMsg.value = "已更新這份行程。";
+  }
+  showHoursCorrection.value = false;
+}
+
 let openHoursRefreshDone = false;
 async function refreshMissingOpenHours() {
   if (openHoursRefreshDone || isReadonly.value) return;
@@ -1927,7 +1975,18 @@ async function refreshMissingOpenHours() {
       }
     }
     const queryValue = place.mapsUrl || noteUrl;
-    if (!queryValue) continue;
+    if (!queryValue) {
+      // 自訂／AI 城市地點沒 Maps 連結：Gemini 查營業時間（後端快取，查過不再查）
+      try {
+        const res = await $fetch<{ openHours?: string }>("/api/place-hours", {
+          method: "POST",
+          body: { name: place.name, cityName: place.cityName, country: place.country, lat: place.lat, lng: place.lng },
+        });
+        const hours = cleanOpenHours(res?.openHours);
+        if (hours) place.openHours = hours;
+      } catch { /* 查不到維持空白 */ }
+      continue;
+    }
     try {
       const res = await $fetch<{
         found: boolean;
@@ -7068,7 +7127,32 @@ function handleSelectHandDrawnStop(index: number) {
               <!-- 站點資訊與衝突提醒（原卡片展開區，統一收進抽屜） -->
               <div class="space-y-2 text-xs">
                 <ShoppingCouponHint :name="`${getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx)} ${currentDayPlaces[sheetStopIdx].name}`" />
-                <p v-if="formatOpenHoursLabel(currentDayPlaces[sheetStopIdx].openHours)" class="text-[11px] text-[#7B91A1]">{{ formatOpenHoursLabel(currentDayPlaces[sheetStopIdx].openHours) }}</p>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p v-if="formatOpenHoursLabel(currentDayPlaces[sheetStopIdx].openHours)" class="text-[11px] text-[#7B91A1]">{{ formatOpenHoursLabel(currentDayPlaces[sheetStopIdx].openHours) }}<span class="text-[#A9BCC8]">（參考，出發前建議確認）</span></p>
+                  <p v-else class="text-[11px] text-[#A9BCC8]">營業時間未確認</p>
+                  <button v-if="!isReadonly" type="button" class="text-[11px] text-[#8FA4B3] underline underline-offset-2" @click="openHoursCorrection(currentDayPlaces[sheetStopIdx])">✎ 修正</button>
+                </div>
+                <p v-if="hoursCorrectionMsg" class="text-[11px] text-[#4A6B5D]">{{ hoursCorrectionMsg }}</p>
+                <div v-if="showHoursCorrection && !isReadonly" class="space-y-2 rounded-lg border border-[#D7E1E8] bg-[#F4F7F9] p-3">
+                  <div class="flex items-center gap-2 text-xs text-[#1E3240]">
+                    <label>開門 <input v-model="hoursForm.open" type="time" class="input input-sm" :disabled="hoursForm.is24h || hoursForm.closedPermanently" /></label>
+                    <label>關門 <input v-model="hoursForm.close" type="time" class="input input-sm" :disabled="hoursForm.is24h || hoursForm.closedPermanently" /></label>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 text-xs text-[#1E3240]">
+                    <span class="text-[#7B91A1]">每週公休</span>
+                    <label v-for="d in ['一','二','三','四','五','六','日']" :key="d" class="flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2 py-0.5">
+                      <input v-model="hoursForm.closedDays" type="checkbox" :value="d" class="accent-[#4A6B5D]" />週{{ d }}
+                    </label>
+                  </div>
+                  <div class="flex flex-wrap gap-4 text-xs text-[#1E3240]">
+                    <label class="flex items-center gap-1.5"><input v-model="hoursForm.is24h" type="checkbox" class="accent-[#4A6B5D]" />24 小時營業</label>
+                    <label class="flex items-center gap-1.5"><input v-model="hoursForm.closedPermanently" type="checkbox" class="accent-[#B84A27]" />已歇業</label>
+                  </div>
+                  <div class="flex gap-2">
+                    <button type="button" class="rounded-full bg-[#1E3240] px-4 py-1.5 text-xs font-semibold text-white" @click="submitHoursCorrection(currentDayPlaces[sheetStopIdx])">送出修正</button>
+                    <button type="button" class="rounded-full border border-[#D7E1E8] px-4 py-1.5 text-xs text-[#5D7485]" @click="showHoursCorrection = false">取消</button>
+                  </div>
+                </div>
                 <p v-if="currentDayPlaces[sheetStopIdx].summary" class="text-xs text-[#5D7485] leading-relaxed">{{ currentDayPlaces[sheetStopIdx].summary.includes("座標暫設") || currentDayPlaces[sheetStopIdx].summary.includes("手動自訂加入的口袋地點") ? "還沒定位，先用前一站附近估算。補上定位後交通時間會準一點。" : currentDayPlaces[sheetStopIdx].summary }}</p>
                 <p v-if="currentDayPlaces[sheetStopIdx].tips" class="rounded-lg bg-[#FDF3E7] px-2.5 py-2 text-xs leading-relaxed text-[#7A4A12]">⚠️ {{ currentDayPlaces[sheetStopIdx].tips }}</p>
                 <div v-if="getOpenHoursConflict(currentDayPlaces[sheetStopIdx], sheetStopIdx)" class="rounded-lg bg-[#FFF7ED] border border-[#EA580C]/40 px-3 py-1.5 text-[11px] text-[#9A3412]">⚠ {{ getOpenHoursConflict(currentDayPlaces[sheetStopIdx], sheetStopIdx) }}</div>
