@@ -223,34 +223,6 @@ async function copyCollabLink(trip: MyTripSummary) {
       已登入{{ nickname ? `・公開分享署名「${nickname}」` : '' }}，帳號裡的行程都在下面。
     </p>
 
-    <!-- 我公開分享過的行程：可下架 -->
-    <section v-if="authUser && myPublished.length > 0" class="mt-6">
-      <h2 class="font-editorial text-base font-bold text-[#1E3240]">我公開分享的行程</h2>
-      <ul class="mt-2 divide-y divide-[#E6EEF3] border border-[#D7E1E8] bg-white">
-        <li
-          v-for="item in myPublished"
-          :key="item.slug"
-          class="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm"
-        >
-          <NuxtLink
-            :to="`/itinerary/${item.slug}`"
-            class="min-w-0 flex-1 basis-44 font-medium text-[#1E3240] hover:text-[#4A6B5D]"
-          >
-            {{ item.title }}
-          </NuxtLink>
-          <span class="text-xs text-[#7B91A1]">署名 {{ item.authorName }}</span>
-          <button
-            type="button"
-            :disabled="unpublishingSlug === item.slug"
-            class="shrink-0 rounded-full border border-[#E3C4B8] bg-white px-4 font-medium text-[#B84A27] hover:border-[#B84A27] disabled:opacity-60 btn-h-sm"
-            @click="handleUnpublish(item.slug, item.title)"
-          >
-            {{ unpublishingSlug === item.slug ? '下架中…' : '下架' }}
-          </button>
-        </li>
-      </ul>
-    </section>
-
     <div v-if="loaded && trips.length > 0" class="mt-5">
       <label class="sr-only" for="my-trips-search">搜尋我的行程</label>
       <input
@@ -424,6 +396,35 @@ async function copyCollabLink(trip: MyTripSummary) {
         </div>
       </article>
     </div>
+
+    <!-- 我公開分享過的行程：可下架 -->
+    <section v-if="authUser && myPublished.length > 0" class="mt-6">
+      <h2 class="font-editorial text-base font-bold text-[#1E3240]">我公開分享的行程</h2>
+      <ul class="mt-2 divide-y divide-[#E6EEF3] border border-[#D7E1E8] bg-white">
+        <li
+          v-for="item in myPublished"
+          :key="item.slug"
+          class="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm"
+        >
+          <NuxtLink
+            :to="`/itinerary/${item.slug}`"
+            class="min-w-0 flex-1 basis-44 font-medium text-[#1E3240] hover:text-[#4A6B5D]"
+          >
+            {{ item.title }}
+          </NuxtLink>
+          <span class="text-xs text-[#7B91A1]">署名 {{ item.authorName }}</span>
+          <button
+            type="button"
+            :disabled="unpublishingSlug === item.slug"
+            class="shrink-0 rounded-full border border-[#E3C4B8] bg-white px-4 font-medium text-[#B84A27] hover:border-[#B84A27] disabled:opacity-60 btn-h-sm"
+            @click="handleUnpublish(item.slug, item.title)"
+          >
+            {{ unpublishingSlug === item.slug ? '下架中…' : '下架' }}
+          </button>
+        </li>
+      </ul>
+    </section>
+
 
     <!-- 點卡片外任意處關閉 ⋯ 選單 -->
     <button

@@ -37,12 +37,13 @@ const DESTINATION_COVERS: [RegExp, string, string][] = [
 // 圖片載入失敗或目的地沒有對應封面時的最後備援：
 // 品牌色漸層＋目的地字，不留破圖，也不誤用其他城市的照片。
 export function coverPlaceholder(label: string): string {
-  const text = (label || '走順路').slice(0, 8)
+  const short = inferDestinationLabel(label || '') || (label || '走順路').split(/[（(・、,，\s]/)[0]
+  const text = short.slice(0, 10)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1E3240'/><stop offset='1' stop-color='#4A6B5D'/></linearGradient></defs><rect width='800' height='500' fill='url(#g)'/><text x='50%' y='52%' font-size='56' fill='#F4F7F9' text-anchor='middle' font-family='sans-serif' font-weight='700'>${text}</text></svg>`
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1E3240'/><stop offset='1' stop-color='#4A6B5D'/></linearGradient></defs><rect width='800' height='500' fill='url(#g)'/><text x='50%' y='52%' font-size='${Math.max(34, Math.min(64, Math.floor(620 / Math.max(4, text.length))))}' fill='#F4F7F9' text-anchor='middle' font-family='sans-serif' font-weight='700'>${text}</text></svg>`
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
