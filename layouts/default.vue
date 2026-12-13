@@ -86,9 +86,9 @@ onBeforeUnmount(() => {
     <!-- 北歐霧藍清爽導覽列 -->
     <header class="sticky top-0 z-30 w-full min-w-0 max-w-full border-b border-[#E6EEF3]/70 bg-white/85 backdrop-blur-md">
       <div class="mx-auto flex h-16 w-full min-w-0 max-w-5xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
-        <NuxtLink :to="isPlannerRoute ? '/my-trips' : '/'" class="flex shrink-0 flex-col items-start justify-center gap-1 group whitespace-nowrap leading-none" aria-label="走順路 SmoothWay 首頁">
+        <NuxtLink :to="isPlannerRoute ? '/my-trips' : '/'" class="flex shrink-0 flex-col items-start justify-center gap-1 group whitespace-nowrap leading-none" aria-label="直直走 SmoothWay 首頁">
           <span class="text-[20px] sm:text-[21px] font-medium leading-none tracking-[0.08em] text-[#1E3240] whitespace-nowrap">
-            走順路
+            直直走
           </span>
           <span class="font-mono-num text-[9px] sm:text-[10px] leading-none uppercase tracking-[0.34em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors whitespace-nowrap">
             SMOOTHWAY
@@ -245,18 +245,18 @@ onBeforeUnmount(() => {
       <div class="mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-8 px-4 text-sm sm:px-8 md:grid-cols-12" :class="isPlannerRoute ? 'py-8' : 'py-14'">
         <div class="md:col-span-5 space-y-3">
           <div class="flex items-baseline gap-2">
-            <span class="text-lg tracking-[0.06em] text-[#1E3240]">走順路</span>
+            <span class="text-lg tracking-[0.06em] text-[#1E3240]">直直走</span>
             <span class="font-mono-num text-[11px] tracking-[0.2em] text-[#7B91A1]">SMOOTHWAY</span>
           </div>
           <p class="text-xs text-[#5D7485] leading-relaxed max-w-sm">
-            走順路由熱愛自由行的小團隊維護，幫你順路排程、不走回頭路。行程攻略都在這裡，免登入就能排行程，還能邀旅伴共編、匯出 Excel。
+            直直走由熱愛自由行的小團隊維護，幫你順路排程、不走回頭路。行程攻略都在這裡，免登入就能排行程，還能邀旅伴共編、匯出 Excel。
           </p>
           <div class="pt-1 space-y-1 text-xs text-[#5D7485]">
             <p class="font-medium text-[#1E3240]">聯絡與問題回報</p>
             <p>
               發現景點停業、路線建議或使用問題？歡迎來信
               <a
-                href="mailto:smoothwaytw@gmail.com?subject=走順路%20使用回饋"
+                href="mailto:smoothwaytw@gmail.com?subject=直直走%20使用回饋"
                 class="text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
               >
                 smoothwaytw@gmail.com
@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-8 sm:px-8">
         <p class="text-[11px] text-[#9DB2C0]">
-          喜歡這份行程的話，透過連結訂購就是支持走順路繼續免費做下去，價格跟自己去買一樣。
+          喜歡這份行程的話，透過連結訂購就是支持直直走繼續免費做下去，價格跟自己去買一樣。
         </p>
         <NuxtLink to="/privacy" class="text-[11px] text-[#7B91A1] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
           隱私權政策

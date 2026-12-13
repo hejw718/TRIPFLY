@@ -66,7 +66,7 @@ const routePreview = computed(() => {
 
         <div class="flex min-h-[24px] flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <span class="badge badge-success badge-pill badge-sm">
-            {{ trip.authorName || '走順路' }}
+            {{ trip.authorName || '直直走' }}
           </span>
           <span v-if="!compact" class="ml-auto whitespace-nowrap text-[11px] text-[#7B91A1]">
             {{ publishDate ? `${publishDate} 公開` : `更新於 ${trip.updatedAt}` }}

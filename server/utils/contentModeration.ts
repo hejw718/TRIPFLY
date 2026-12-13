@@ -130,7 +130,7 @@ export async function checkSimpleRateLimit(
 }
 
 // 冒充站方／管理員的暱稱
-const RESERVED_NICKNAMES = ['走順路', 'smoothway', '官方', '管理員', '站方', '客服', 'admin', 'official']
+const RESERVED_NICKNAMES = ['直直走', '走順路', 'smoothway', '官方', '管理員', '站方', '客服', 'admin', 'official']
 
 /** 暱稱專用檢查：髒話、廣告、導流、冒充站方都擋下，不給發布 */
 export function checkNicknameModeration(nickname: string): ModerationCheckResult {

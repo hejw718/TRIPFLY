@@ -7,9 +7,9 @@ export default defineEventHandler((event) => {
   setResponseHeader(event, 'content-type', 'application/manifest+json; charset=utf-8')
   setResponseHeader(event, 'cache-control', 'public, max-age=86400')
   return {
-    name: '走順路出門手冊',
-    short_name: '走順路',
-    description: '走順路 SmoothWay 出門手冊：加到桌面後全螢幕開啟，離線也能查看行程',
+    name: '直直走出門手冊',
+    short_name: '直直走',
+    description: '直直走 SmoothWay 出門手冊：加到桌面後全螢幕開啟，離線也能查看行程',
     start_url: `/trip/${id}`,
     scope: '/trip/',
     display: 'standalone',

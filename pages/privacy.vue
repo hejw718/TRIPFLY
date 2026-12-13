@@ -3,9 +3,9 @@ const runtimeConfig = useRuntimeConfig()
 const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
 
 useSeoMeta({
-  title: '隱私權政策 — 走順路 SmoothWay',
-  description: '走順路 SmoothWay 隱私權政策：我們會用到哪些資料、Google 登入拿了什麼，以及你怎麼把資料刪掉。',
-  ogTitle: '隱私權政策 — 走順路 SmoothWay',
+  title: '隱私權政策 — 直直走 SmoothWay',
+  description: '直直走 SmoothWay 隱私權政策：我們會用到哪些資料、Google 登入拿了什麼，以及你怎麼把資料刪掉。',
+  ogTitle: '隱私權政策 — 直直走 SmoothWay',
   ogDescription: '我們會用到哪些資料、Google 登入拿了什麼，以及你怎麼把資料刪掉。',
   ogUrl: `${siteUrl}/privacy`,
   ogType: 'website'
@@ -18,10 +18,10 @@ useHead({
 
 <template>
   <div class="mx-auto w-full min-w-0 max-w-3xl px-5 py-12 sm:px-8">
-    <p class="text-xs font-medium text-[#4A6B5D]">走順路 SmoothWay</p>
+    <p class="text-xs font-medium text-[#4A6B5D]">直直走 SmoothWay</p>
     <h1 class="mt-1 break-words text-2xl font-bold text-[#1E3240] sm:text-3xl">隱私權政策</h1>
     <p class="mt-3 text-sm leading-relaxed text-[#5D7485]">
-      最後更新：2026 年 12 月 12 日。我們是做走順路的小團隊，這一頁把話講清楚：你用這個網站時，我們會碰到哪些資料、拿來做什麼，還有你想刪掉的時候要怎麼做。沒有藏起來的條文，看完大概兩分鐘。
+      最後更新：2026 年 12 月 12 日。我們是做直直走的小團隊，這一頁把話講清楚：你用這個網站時，我們會碰到哪些資料、拿來做什麼，還有你想刪掉的時候要怎麼做。沒有藏起來的條文，看完大概兩分鐘。
     </p>
 
     <div class="mt-8 space-y-8 text-sm leading-[1.9] text-[#3C5464]">
@@ -71,7 +71,7 @@ useHead({
           我們只看加總的整體數字（例如哪個城市最受歡迎），不追蹤個人。搜尋景點時，地點名稱會送去地圖服務查詢，只為了算出位置和車程。
         </p>
         <p>
-          喜歡這份行程的話，透過連結訂購就是支持走順路繼續免費做下去，價格跟自己去買一樣；點過去之後，就適用那個網站自己的規矩。
+          喜歡這份行程的話，透過連結訂購就是支持直直走繼續免費做下去，價格跟自己去買一樣；點過去之後，就適用那個網站自己的規矩。
         </p>
       </section>
 
@@ -80,8 +80,8 @@ useHead({
         <ul class="list-disc space-y-1 pl-5">
           <li>行程：在「我的行程」裡刪掉就好；取消公開發布，別人就看不到了。</li>
           <li>登入狀態：登出就清乾淨了。</li>
-          <li>帳號資料：想把我們這邊存的信箱、暱稱和綁定的行程全部刪掉，寫信到 <a href="mailto:smoothwaytw@gmail.com?subject=走順路%20刪除帳號資料" class="break-words text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]">smoothwaytw@gmail.com</a> 跟我們說一聲，我們會幫你刪。</li>
-          <li>你也可以去 Google 帳號設定裡，把走順路的登入授權收回來，之後我們就連不上了。</li>
+          <li>帳號資料：想把我們這邊存的信箱、暱稱和綁定的行程全部刪掉，寫信到 <a href="mailto:smoothwaytw@gmail.com?subject=直直走%20刪除帳號資料" class="break-words text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]">smoothwaytw@gmail.com</a> 跟我們說一聲，我們會幫你刪。</li>
+          <li>你也可以去 Google 帳號設定裡，把直直走的登入授權收回來，之後我們就連不上了。</li>
         </ul>
       </section>
 
@@ -89,7 +89,7 @@ useHead({
         <h2 class="text-base font-semibold text-[#1E3240]">有問題，寫信給我們</h2>
         <p>
           這一頁如果之後有重要的改動，我們會更新上面的日期，不會偷偷改。任何跟隱私有關的疑問，或是覺得哪裡怪怪的，都歡迎寫信到
-          <a href="mailto:smoothwaytw@gmail.com?subject=走順路%20隱私權問題" class="break-words text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]">smoothwaytw@gmail.com</a>，我們會回你。
+          <a href="mailto:smoothwaytw@gmail.com?subject=直直走%20隱私權問題" class="break-words text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]">smoothwaytw@gmail.com</a>，我們會回你。
         </p>
       </section>
     </div>

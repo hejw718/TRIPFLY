@@ -20,7 +20,7 @@ useSeoMeta({
   title: '行程攻略｜日韓自由行順路路線',
   description:
     '全部公開行程攻略：編輯與旅人公開分享的釜山、首爾、京阪神、東京、沖繩、四國順路路線，依公開日期最新排序，可依地區與天數篩選，一鍵複製到自己的行程修改。',
-  ogTitle: '行程攻略 — 走順路 SmoothWay',
+  ogTitle: '行程攻略 — 直直走 SmoothWay',
   ogDescription:
     '編輯與旅人公開分享的日韓自由行順路攻略，最新公開排最前面，可直接複製修改。',
   ogUrl: `${siteUrl}/itinerary`,

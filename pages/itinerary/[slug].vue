@@ -331,7 +331,7 @@ useHead(() => {
       {
         "@type": "ListItem",
         position: 1,
-        name: "走順路 SmoothWay 首頁",
+        name: "直直走 SmoothWay 首頁",
         item: `${siteUrl}/`,
       },
       {
@@ -1054,7 +1054,7 @@ const otherItineraries = computed(() =>
         <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
       </nav>
       <p class="text-xs text-[#5D7485]">
-        {{ itinerary.authorName || "走順路" }} 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
+        {{ itinerary.authorName || "直直走" }} 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
       </p>
     </div>
 
@@ -1162,7 +1162,7 @@ const otherItineraries = computed(() =>
       <div class="space-y-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="font-semibold text-[#1E3240]">
-            {{ itinerary.authorName || "走順路" }}
+            {{ itinerary.authorName || "直直走" }}
           </span>
           <span
             v-if="itinerary.isCommunity && itinerary.visitedDate"

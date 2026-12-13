@@ -45,8 +45,8 @@ const defaultOgImage = 'https://images.unsplash.com/photo-1493976040374-85c8e12f
 useSeoMeta({
   title: '免費旅遊行程規劃，順路排不繞路',
   description:
-    '走順路 SmoothWay 免費旅遊行程規劃：免登入，4 步驟排好順路自由行行程、交通套票與已購票券，精選釜山、首爾、京阪神、東京、沖繩、四國實戰攻略，一鍵輸出 Excel 或旅行手冊。',
-  ogTitle: '走順路 SmoothWay — 免費旅遊行程規劃，順路排不繞路',
+    '直直走 SmoothWay 免費旅遊行程規劃：免登入，4 步驟排好順路自由行行程、交通套票與已購票券，精選釜山、首爾、京阪神、東京、沖繩、四國實戰攻略，一鍵輸出 Excel 或旅行手冊。',
+  ogTitle: '直直走 SmoothWay — 免費旅遊行程規劃，順路排不繞路',
   ogDescription:
     '免登入，把想去的景點排成不繞路的動線。支援即時交通試算、延誤時後面站點自動往後排與 Excel／日系手冊輸出。',
   ogUrl: `${siteUrl}/`,
@@ -62,14 +62,14 @@ useHead(() => ({
       innerHTML: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: '走順路',
+        name: '直直走',
         alternateName: 'SmoothWay',
         url: `${siteUrl}/`,
         inLanguage: 'zh-Hant',
-        description: '走順路 SmoothWay 免費旅遊行程規劃：免登入自由行順路排程工具與日本、韓國實戰行程攻略。',
+        description: '直直走 SmoothWay 免費旅遊行程規劃：免登入自由行順路排程工具與日本、韓國實戰行程攻略。',
         publisher: {
           '@type': 'Organization',
-          name: '走順路',
+          name: '直直走',
           alternateName: 'SmoothWay',
           url: `${siteUrl}/`,
           logo: `${siteUrl}/icons/icon-512.png`
@@ -424,7 +424,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         <div class="max-w-2xl mx-auto text-center space-y-2.5 sm:space-y-4">
           <h1 class="text-[#1E3240]">
             <span class="block text-[30px] sm:text-5xl font-semibold leading-[1.25] tracking-[0.01em] text-balance">直直走，不回頭</span>
-            <span class="mt-2.5 block text-[13px] sm:text-sm font-normal leading-relaxed text-[#5D7485]">走順路 SmoothWay・免費旅遊行程規劃，免登入幾秒排好</span>
+            <span class="mt-2.5 block text-[13px] sm:text-sm font-normal leading-relaxed text-[#5D7485]">直直走 SmoothWay・免費旅遊行程規劃，免登入幾秒排好</span>
           </h1>
         </div>
 
@@ -842,7 +842,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         <div class="min-w-0 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div class="space-y-3.5">
             <p class="font-mono-num text-[11px] text-[#5D7485]">
-              {{ filteredItineraries[0].daysCount }} 天<template v-if="partyLabelForItinerary(filteredItineraries[0])"> · {{ partyLabelForItinerary(filteredItineraries[0]) }}</template> · {{ filteredItineraries[0].authorName || '走順路' }}
+              {{ filteredItineraries[0].daysCount }} 天<template v-if="partyLabelForItinerary(filteredItineraries[0])"> · {{ partyLabelForItinerary(filteredItineraries[0]) }}</template> · {{ filteredItineraries[0].authorName || '直直走' }}
             </p>
 
             <h3 class="itinerary-card-title break-words">

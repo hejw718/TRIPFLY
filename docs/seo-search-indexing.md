@@ -1,8 +1,8 @@
-# 讓 Google／Bing 找得到走順路 SmoothWay（tripfly.pages.dev）
+# 讓 Google／Bing 找得到直直走 SmoothWay（tripfly.pages.dev）
 
-舊名 TripFly 與既有 iOS App 撞名、搜不到本站，現已改名「走順路 SmoothWay」。
+舊名 TripFly 與既有 iOS App 撞名、搜不到本站，現已改名「直直走 SmoothWay」。
 程式面已處理：robots.txt 允許爬取、sitemap.xml 列出首頁／行程攻略／
-懶人包、canonical 與「走順路 SmoothWay」品牌標題、IndexNow 主動通知（Bing）。
+懶人包、canonical 與「直直走 SmoothWay」品牌標題、IndexNow 主動通知（Bing）。
 剩下的是帳號驗證，
 只能由網站擁有者本人做：
 
@@ -35,7 +35,7 @@
   自有網域；綁一個自己的網域（例如 smoothway.tw 類）對「搜品牌名找得到」
   幫助最大，綁定後記得把環境變數 `NUXT_PUBLIC_SITE_URL` 改成新網域，
   並在 Search Console 重新驗證＋提交 sitemap。
-- 舊名 TripFly 與既有 iOS App 撞名，已改名「走順路 SmoothWay」；
+- 舊名 TripFly 與既有 iOS App 撞名，已改名「直直走 SmoothWay」；
   對外宣傳請一律用新名，網站標題／H1／結構化資料都已這樣寫，
-  搜「走順路」「走順路 SmoothWay」「走順路 免費旅遊行程規劃」會先找得到。
+  搜「直直走」「直直走 SmoothWay」「直直走 免費旅遊行程規劃」會先找得到。
   網域暫時還是 tripfly.pages.dev（舊連結不失效），之後綁自有網域再換。

@@ -8,8 +8,8 @@ const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.de
 
 useSeoMeta({
   title: '機場與交通票券懶人包',
-  description: '走順路 SmoothWay 機場與交通票券懶人包：釜山、首爾、京阪神機場到市區交通與交通票券比較；其他城市懶人包整理中，不會連到錯誤城市。',
-  ogTitle: '機場與交通票券懶人包 — 走順路 SmoothWay',
+  description: '直直走 SmoothWay 機場與交通票券懶人包：釜山、首爾、京阪神機場到市區交通與交通票券比較；其他城市懶人包整理中，不會連到錯誤城市。',
+  ogTitle: '機場與交通票券懶人包 — 直直走 SmoothWay',
   ogDescription: '釜山、首爾、京阪神機場到市區交通與交通票券比較，整理中城市不會連到錯誤城市。',
   ogUrl: `${siteUrl}/guides`,
   ogType: 'website'

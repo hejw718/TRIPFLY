@@ -3,9 +3,9 @@ const runtimeConfig = useRuntimeConfig()
 const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
 
 useSeoMeta({
-  title: '服務條款 — 走順路 SmoothWay',
-  description: '走順路 SmoothWay 服務條款：用這個網站排行程、公開分享和共編之前，先看一下這幾件事。',
-  ogTitle: '服務條款 — 走順路 SmoothWay',
+  title: '服務條款 — 直直走 SmoothWay',
+  description: '直直走 SmoothWay 服務條款：用這個網站排行程、公開分享和共編之前，先看一下這幾件事。',
+  ogTitle: '服務條款 — 直直走 SmoothWay',
   ogDescription: '用這個網站排行程、公開分享和共編之前，先看一下這幾件事。',
   ogUrl: `${siteUrl}/terms`,
   ogType: 'website'
@@ -18,17 +18,17 @@ useHead({
 
 <template>
   <div class="mx-auto w-full min-w-0 max-w-3xl px-5 py-12 sm:px-8">
-    <p class="text-xs font-medium text-[#4A6B5D]">走順路 SmoothWay</p>
+    <p class="text-xs font-medium text-[#4A6B5D]">直直走 SmoothWay</p>
     <h1 class="mt-1 break-words text-2xl font-bold text-[#1E3240] sm:text-3xl">服務條款</h1>
     <p class="mt-3 text-sm leading-relaxed text-[#5D7485]">
-      最後更新：2026 年 12 月 12 日。這一頁是我們跟你之間的小約定，講人話，不繞圈子。你開始用走順路排行程，就表示你看過也同意下面這幾件事。
+      最後更新：2026 年 12 月 12 日。這一頁是我們跟你之間的小約定，講人話，不繞圈子。你開始用直直走排行程，就表示你看過也同意下面這幾件事。
     </p>
 
     <div class="mt-8 space-y-8 text-sm leading-[1.9] text-[#3C5464]">
       <section class="space-y-2">
-        <h2 class="text-base font-semibold text-[#1E3240]">走順路是做什麼的</h2>
+        <h2 class="text-base font-semibold text-[#1E3240]">直直走是做什麼的</h2>
         <p>
-          走順路是一個免費排行程的工具，幫你把景點排順路、算交通時間，最後做成一本出門帶著走的手冊。不登入就能用；用 Google 登入的話，行程會綁在你的帳號上，換手機也找得回來。
+          直直走是一個免費排行程的工具，幫你把景點排順路、算交通時間，最後做成一本出門帶著走的手冊。不登入就能用；用 Google 登入的話，行程會綁在你的帳號上，換手機也找得回來。
         </p>
       </section>
 
@@ -58,7 +58,7 @@ useHead({
       <section class="space-y-2">
         <h2 class="text-base font-semibold text-[#1E3240]">網站會一直改</h2>
         <p>
-          我們還在把走順路做得更好，功能可能會調整，偶爾也可能暫停一下。重要的行程，建議你順手匯出或截圖留一份，不要只存在我們這裡，這樣最安心。
+          我們還在把直直走做得更好，功能可能會調整，偶爾也可能暫停一下。重要的行程，建議你順手匯出或截圖留一份，不要只存在我們這裡，這樣最安心。
         </p>
       </section>
 
@@ -67,7 +67,7 @@ useHead({
         <p>
           我們會用到哪些資料、怎麼刪掉，都寫在
           <NuxtLink to="/privacy" class="text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]">隱私權政策</NuxtLink>裡，一樣是白話。有任何問題，寫信到
-          <a href="mailto:smoothwaytw@gmail.com?subject=走順路%20服務條款問題" class="break-words text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]">smoothwaytw@gmail.com</a>，我們會回你。
+          <a href="mailto:smoothwaytw@gmail.com?subject=直直走%20服務條款問題" class="break-words text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]">smoothwaytw@gmail.com</a>，我們會回你。
         </p>
       </section>
     </div>

@@ -89,7 +89,7 @@ useHead({
   meta: [
     { name: "apple-mobile-web-app-capable", content: "yes" },
     { name: "mobile-web-app-capable", content: "yes" },
-    { name: "apple-mobile-web-app-title", content: "走順路" },
+    { name: "apple-mobile-web-app-title", content: "直直走" },
     { name: "apple-mobile-web-app-status-bar-style", content: "default" },
   ],
 });
@@ -829,7 +829,7 @@ onBeforeUnmount(() => {
         to="/"
         class="btn btn-brand btn-pill font-medium btn-h-md"
       >
-        回走順路首頁
+        回直直走首頁
       </NuxtLink>
     </div>
 
@@ -839,8 +839,8 @@ onBeforeUnmount(() => {
       <header class="px-4 pt-3 pb-2.5 space-y-2.5">
         <!-- 回首頁入口：手冊是獨立版型沒有網站導覽列，logo 與「回首頁」都連回 / -->
         <div class="flex items-center justify-between gap-2">
-          <NuxtLink to="/" class="flex items-baseline gap-2 group shrink-0" aria-label="走順路 SmoothWay 首頁">
-            <span class="text-base tracking-[0.06em] text-[#1E3240]">走順路</span>
+          <NuxtLink to="/" class="flex items-baseline gap-2 group shrink-0" aria-label="直直走 SmoothWay 首頁">
+            <span class="text-base tracking-[0.06em] text-[#1E3240]">直直走</span>
             <span class="font-mono-num text-[10px] uppercase tracking-[0.2em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors">
               SMOOTHWAY
             </span>

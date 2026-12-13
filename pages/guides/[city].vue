@@ -23,7 +23,7 @@ const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.de
 useSeoMeta({
   title: () => guide.value?.seoTitle || '城市交通與票券懶人包',
   description: () => guide.value?.seoDescription || '',
-  ogTitle: () => `${guide.value?.seoTitle || '城市交通與票券懶人包'} — 走順路 SmoothWay`,
+  ogTitle: () => `${guide.value?.seoTitle || '城市交通與票券懶人包'} — 直直走 SmoothWay`,
   ogDescription: () => guide.value?.seoDescription || '',
   ogUrl: () => `${siteUrl}/guides/${citySlug.value}`,
   ogType: 'article'
