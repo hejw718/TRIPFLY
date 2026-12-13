@@ -214,6 +214,29 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
       reason: '三代同堂或攜帶長輩大行李，機場直接取車點對點移動最輕鬆。',
       url: 'https://tw.trip.com/carhire/'
     }
+  ],
+  jeju: [
+    {
+      id: 'pass-jeju-car',
+      kind: 'rental-car',
+      name: '濟州島自駕租車比價',
+      provider: 'Trip.com',
+      tag: '環島推薦',
+      useDays: '全程彈性',
+      priceText: '每日 NT$ 1,180 起',
+      reason: '濟州景點分散，自駕繞島最順，國際駕照與租車規定出發前確認。',
+      url: 'https://tw.trip.com/carhire/'
+    },
+    {
+      id: 'pass-korea-tmoney',
+      name: 'T-money 交通儲值卡',
+      provider: 'Klook',
+      tag: '韓國交通必備',
+      useDays: '全程通用',
+      priceText: 'NT$ 110 起',
+      reason: '全韓國地鐵與公車都能刷，先儲值逐段扣款，超商也能付款。',
+      url: 'https://www.klook.com/'
+    }
   ]
 }
 

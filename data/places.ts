@@ -982,6 +982,86 @@ export const PLACES: Place[] = [
     summary: '沖繩最大面海購物中心，集結 UNIQLO、無印良品、阿卡將本舖與海景美食街。',
     estimatedCostTwd: 1100,
     tags: ['購物', '親子', '美食']
+  },
+  // ==================== 韓國・濟州島 ====================
+  // 座標於 2026-12-13 以 OpenStreetMap 查證
+  {
+    id: 'jeju-airport', name: '濟州國際機場', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '交通樞紐', lat: 33.5071, lng: 126.4916, stayMinutes: 45,
+    openHours: '24 小時營運', summary: '濟州島唯一航空門戶，租車櫃檯在航廈外接駁區。',
+    estimatedCostTwd: 0, tags: ['機場', '交通起點']
+  },
+  {
+    id: 'jeju-dongmun', name: '東門市場', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '美食商圈', lat: 33.5122, lng: 126.5276, stayMinutes: 90,
+    openHours: '08:00 - 21:00', summary: '濟州市中心最大傳統市場，黑豬肉、橘子與伴手禮集中地，夜市小吃有名。',
+    estimatedCostTwd: 500, tags: ['美食', '購物', '在地']
+  },
+  {
+    id: 'jeju-yongduam', name: '龍頭岩', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.5160, lng: 126.5120, stayMinutes: 45,
+    openHours: '全天開放', summary: '機場附近的熔岩海岸，形似龍頭，適合抵達日順路看海。',
+    estimatedCostTwd: 0, tags: ['海景', '順路']
+  },
+  {
+    id: 'jeju-seongsan', name: '城山日出峰', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.4584, lng: 126.9414, stayMinutes: 120,
+    openHours: '07:00 - 20:00（每月第一個週一休）', summary: '世界自然遺產火山口，登頂約 20 分鐘看海上日出與牛島。',
+    estimatedCostTwd: 120, tags: ['必訪', '海景', '世界遺產']
+  },
+  {
+    id: 'jeju-udo', name: '牛島', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.5073, lng: 126.9550, stayMinutes: 240,
+    openHours: '渡輪約 08:00 - 18:00（天候影響）', summary: '搭渡輪 15 分鐘的小島，騎電動車環島、花生冰淇淋與珊瑚沙灘。',
+    estimatedCostTwd: 600, tags: ['必訪', '海景', '親子']
+  },
+  {
+    id: 'jeju-seopjikoji', name: '涉地可支', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.4241, lng: 126.9306, stayMinutes: 90,
+    openHours: '全天開放', summary: '東海岸草原岬角與燈塔，遠眺城山日出峰，韓劇取景地。',
+    estimatedCostTwd: 0, tags: ['海景', '拍照']
+  },
+  {
+    id: 'jeju-woljeong', name: '月汀里海邊', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.5560, lng: 126.7960, stayMinutes: 90,
+    openHours: '全天開放', summary: '東北海岸白沙與彩色椅子咖啡街，適合放空看海。',
+    estimatedCostTwd: 300, tags: ['海景', '咖啡']
+  },
+  {
+    id: 'jeju-hallasan', name: '漢拏山', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.3614, lng: 126.5294, stayMinutes: 300,
+    openHours: '步道入山時間依季節（攻頂需預約）', summary: '韓國最高峰，攻頂需事先預約；不攻頂可走御里牧等輕鬆步道。',
+    estimatedCostTwd: 0, tags: ['登山', '世界遺產']
+  },
+  {
+    id: 'jeju-hyeopjae', name: '挾才海水浴場', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.3942, lng: 126.2408, stayMinutes: 120,
+    openHours: '全天開放', summary: '西海岸碧綠海水與白沙，遠望飛揚島，夕陽有名。',
+    estimatedCostTwd: 0, tags: ['海景', '親子']
+  },
+  {
+    id: 'jeju-osulloc', name: '雪綠茶博物館', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '文化體驗', lat: 33.3054, lng: 126.2880, stayMinutes: 90,
+    openHours: '09:00 - 18:00', summary: '綠茶田與茶文化博物館，抹茶甜點與伴手禮。',
+    estimatedCostTwd: 350, tags: ['美食', '購物', '親子']
+  },
+  {
+    id: 'jeju-jusangjeolli', name: '大浦柱狀節理帶', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.2370, lng: 126.4241, stayMinutes: 60,
+    openHours: '09:00 - 18:00', summary: '熔岩冷卻形成的六角石柱海岸，浪大時水柱壯觀。',
+    estimatedCostTwd: 60, tags: ['海景', '地質']
+  },
+  {
+    id: 'jeju-cheonjiyeon', name: '天帝淵瀑布', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '自然景觀', lat: 33.2469, lng: 126.5545, stayMinutes: 60,
+    openHours: '09:00 - 22:00', summary: '西歸浦市區旁的三段瀑布，夜間有燈光，散步輕鬆。',
+    estimatedCostTwd: 60, tags: ['瀑布', '長輩友善']
+  },
+  {
+    id: 'jeju-olle-market', name: '西歸浦每日偶來市場', cityId: 'jeju', cityName: '濟州島', country: '韓國',
+    category: '美食商圈', lat: 33.2493, lng: 126.5634, stayMinutes: 90,
+    openHours: '07:00 - 21:00', summary: '南部最大傳統市場，黑豬肉串、橘子麻糬等小吃集中。',
+    estimatedCostTwd: 450, tags: ['美食', '在地']
   }
 ]
 

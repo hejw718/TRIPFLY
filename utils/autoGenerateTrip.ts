@@ -22,7 +22,8 @@ export const AUTO_TRIP_CITIES: Array<{
   { id: 'kansai', code: 'KIX', label: '日本・京阪神', shortName: '京阪神', hint: '大阪難波、京都古蹟與神戶港' },
   { id: 'tokyo', code: 'NRT', label: '日本・東京', shortName: '東京', hint: '淺草晴空塔、澀谷新宿與迪士尼' },
   { id: 'okinawa', code: 'OKA', label: '日本・沖繩', shortName: '沖繩', hint: '美麗海水族館、美國村與自駕' },
-  { id: 'shikoku', code: 'TAK', label: '日本・四國', shortName: '四國', hint: '高松庭園、烏龍麵與道後溫泉' }
+  { id: 'shikoku', code: 'TAK', label: '日本・四國', shortName: '四國', hint: '高松庭園、烏龍麵與道後溫泉' },
+  { id: 'jeju', code: 'CJU', label: '韓國・濟州島', shortName: '濟州島', hint: '城山日出峰、牛島與自駕環島' }
 ]
 
 // 預設同行成員：2 位成人，長輩與小孩都是 0

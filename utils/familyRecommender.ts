@@ -48,7 +48,7 @@ export function defaultTransportModeForCity(
   cityId: Place['cityId'],
   members: FamilyComposition
 ): 'transit' | 'car' {
-  const drivingCities: Array<Place['cityId']> = ['okinawa', 'shikoku']
+  const drivingCities: Array<Place['cityId']> = ['okinawa', 'shikoku', 'jeju']
   const total = members.toddlers + members.kids + (members.teens || 0) + members.adults + members.seniors
   if (
     drivingCities.includes(cityId) &&

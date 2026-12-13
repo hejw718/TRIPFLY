@@ -289,6 +289,40 @@ export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = {
       toTzOffset: 8,
       arriveTime: '21:05' // 實際飛行 3h 00m（-1h 時差）
     }
+  },
+  jeju: {
+    outbound: {
+      direction: 'outbound',
+      directionLabel: '去程 OUTBOUND',
+      airline: '台灣虎航 Tigerair Taiwan',
+      flightNo: 'IT654',
+      fromCode: 'TPE',
+      fromName: '台北桃園',
+      fromTerminal: 'T1',
+      fromTzOffset: 8,
+      departTime: '14:00',
+      toCode: 'CJU',
+      toName: '濟州國際機場',
+      toTerminal: '國際航廈',
+      toTzOffset: 9,
+      arriveTime: '17:00' // 範例時間，實際以訂票為準
+    },
+    returnLeg: {
+      direction: 'return',
+      directionLabel: '回程 RETURN',
+      airline: '台灣虎航 Tigerair Taiwan',
+      flightNo: 'IT655',
+      fromCode: 'CJU',
+      fromName: '濟州國際機場',
+      fromTerminal: '國際航廈',
+      fromTzOffset: 9,
+      departTime: '14:00',
+      toCode: 'TPE',
+      toName: '台北桃園',
+      toTerminal: 'T1',
+      toTzOffset: 8,
+      arriveTime: '14:00' // 範例時間，實際以訂票為準
+    }
   }
 }
 

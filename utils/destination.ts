@@ -75,6 +75,15 @@ export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = 
     airportCode: 'TAK',
     airportName: '四國高松',
     aliases: ['shikoku', '四國', 'takamatsu', '高松', 'tak', '松山', 'matsuyama']
+  },
+  jeju: {
+    cityId: 'jeju',
+    label: '濟州島',
+    country: '韓國',
+    iana: 'Asia/Seoul',
+    airportCode: 'CJU',
+    airportName: '濟州國際機場',
+    aliases: ['jeju', '濟州', '濟州島', 'cju']
   }
 }
 

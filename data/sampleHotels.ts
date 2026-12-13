@@ -93,6 +93,20 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
     },
     areaNote: "JR 高松站步行 1 分・對面即高松港，跳島與搭 JR 最省力",
   },
+  jeju: {
+    place: {
+      id: "hotel-sample-jeju-maison-glad",
+      cityId: "jeju",
+      name: "濟州梅生格萊德飯店（Maison Glad Jeju）",
+      category: "住宿飯店",
+      lat: 33.4858,
+      lng: 126.4874,
+      stayMinutes: 30,
+      openHours: "15:00 入住 / 11:00 退房",
+      summary: "濟州市蓮洞商圈，離機場開車約 10 分鐘，周邊餐廳與免稅店集中。",
+    },
+    areaNote: "蓮洞商圈・離機場近，第一晚與最後一晚最方便",
+  },
 };
 
 export function buildSampleHotelStay(

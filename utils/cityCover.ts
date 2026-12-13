@@ -7,7 +7,8 @@ export const CITY_COVER_IMAGES: Record<CityId, string> = {
   busan: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gamcheon_Culture_Village.jpg?width=1200',
   seoul: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=900&q=80',
   okinawa: 'https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=900&q=80',
-  shikoku: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=900&q=80'
+  shikoku: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=900&q=80',
+  jeju: 'https://commons.wikimedia.org/wiki/Special:FilePath/Seongsan_Ilchulbong_01.jpg?width=1200'
 }
 
 export function getCityCover(cityId: CityId): string {
@@ -20,6 +21,7 @@ export function getCityCover(cityId: CityId): string {
 const DESTINATION_COVERS: [RegExp, string, string][] = [
   [/紐西蘭|纽西兰|new\s*zealand|auckland|奧克蘭|奥克兰|rotorua|羅托魯瓦|罗托鲁瓦|hobbiton|哈比村|waitomo|懷托摩|queenstown|皇后鎮|christchurch|基督城|wellington|威靈頓|tekapo|蒂卡波/i,
     'https://commons.wikimedia.org/wiki/Special:FilePath/Lake_Tekapo_2020.jpg?width=1200', '紐西蘭'],
+  [/濟州|jeju/i, CITY_COVER_IMAGES.jeju, '濟州島'],
   [/釜山|busan/i, CITY_COVER_IMAGES.busan, '釜山'],
   [/首爾|seoul/i, CITY_COVER_IMAGES.seoul, '首爾'],
   [/沖繩|okinawa/i, CITY_COVER_IMAGES.okinawa, '沖繩'],
