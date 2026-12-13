@@ -748,6 +748,18 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                     />
                   </label>
                 </div>
+                <div v-if="!flightSkipped" class="flex flex-wrap gap-1.5">
+                  <button
+                    v-for="preset in FLIGHT_TIME_PRESETS"
+                    :key="preset.id"
+                    type="button"
+                    class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
+                    :class="flightArrivalTime === preset.arrival && flightDepartureTime === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
+                    @click="flightArrivalTime = preset.arrival; flightDepartureTime = preset.departure"
+                  >
+                    {{ preset.label }} {{ preset.arrival }}／{{ preset.departure }}
+                  </button>
+                </div>
                 <p class="text-[11px] text-[#7B91A1] leading-relaxed">
                   {{ flightSkipped ? '時間待填，訂好後在下一步補上，首尾日會自動重排。' : '填了會依落地／起飛時間排首尾日；沒填顯示「時間待填」，不會亂猜。' }}
                 </p>
