@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import { googleNavUrl } from '~/utils/sharedLinks'
 import {
   evaluateJourneyProgressForDate,
   minutesToHhmm,
@@ -233,12 +234,7 @@ function resetToLiveTime() {
   emit('update:previewMinutes', null)
 }
 
-function buildGoogleNavUrl(stop: ComputedDelayStop): string {
-  const q = stop.place.lat && stop.place.lng
-    ? `${stop.place.lat},${stop.place.lng}`
-    : encodeURIComponent(stop.place.name)
-  return `https://www.google.com/maps/dir/?api=1&destination=${q}`
-}
+const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
 </script>
 
 <template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import { normalizeTicketUrl } from '~/utils/sharedLinks'
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
@@ -586,18 +587,6 @@ function getStopTicket(idx: number): PlaceTicketInfo | undefined {
   return currentDay.value?.tickets?.[idx];
 }
 
-function normalizeTicketUrl(raw?: string): string {
-  const trimmed = (raw || "").trim();
-  if (!trimmed) return "";
-  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const u = new URL(candidate);
-    if (u.protocol !== "http:" && u.protocol !== "https:") return "";
-    return u.toString();
-  } catch {
-    return "";
-  }
-}
 
 // 站點地圖外連：韓國 Naver Map，其他 Google Maps
 function placeMapLink(place: Place) {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
+import { normalizeTicketUrl } from '~/utils/sharedLinks'
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { buildEsimOfferGroups } from '~/utils/esimOffers'
 import { getDestinationCurrency, resolveDestinationCountry, resolveDestinationProfile } from '~/utils/destination'
@@ -14,12 +15,6 @@ interface FormattedDayItem {
   ticket?: PlaceTicketInfo
 }
 
-function normalizeTicketUrl(raw?: string): string {
-  const trimmed = (raw || '').trim()
-  if (!trimmed) return ''
-  if (/^https?:\/\//i.test(trimmed)) return trimmed
-  return `https://${trimmed}`
-}
 
 interface FormattedDay {
   dayNumber: number

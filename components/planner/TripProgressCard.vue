@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
+import { googleNavUrl } from '~/utils/sharedLinks'
 import { isPlaceholderHotelId } from '~/data/sampleHotels'
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import {
@@ -68,13 +69,7 @@ const isUrgent = computed(() => {
   return mins !== null && mins < 10
 })
 
-function buildGoogleNavUrl(stop: ComputedDelayStop): string {
-  const dest =
-    stop.place.lat && stop.place.lng
-      ? `${stop.place.lat},${stop.place.lng}`
-      : encodeURIComponent(stop.place.name)
-  return `https://www.google.com/maps/dir/?api=1&destination=${dest}`
-}
+const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
 </script>
 
 <template>
