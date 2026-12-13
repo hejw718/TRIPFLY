@@ -16,6 +16,7 @@ import {
 import { recommendByFamily, type FamilyComposition } from '~/utils/familyRecommender'
 import { encodePlannerSharePayload } from '~/utils/routeMath'
 import { findReusableBlankDraftId } from '~/utils/myTrips'
+import { FLIGHT_TIME_PRESETS } from '~/utils/flightPresets'
 import type { CityId } from '~/types/travel'
 
 const props = defineProps<{ open: boolean }>()
@@ -460,6 +461,21 @@ async function generateAutoTrip() {
                   <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
                   <Time24Input v-model="flightDepartureTime" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="回程起飛時間" />
                 </label>
+              </div>
+              <div v-if="!flightSkipped" class="space-y-1.5">
+                <p class="text-[11px] text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    v-for="preset in FLIGHT_TIME_PRESETS"
+                    :key="preset.id"
+                    type="button"
+                    class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
+                    :class="flightArrivalTime === preset.arrival && flightDepartureTime === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#4A6B5D]/50'"
+                    @click="flightArrivalTime = preset.arrival; flightDepartureTime = preset.departure"
+                  >
+                    {{ preset.label }} {{ preset.arrival }}／{{ preset.departure }}
+                  </button>
+                </div>
               </div>
               <p class="text-[11px] leading-relaxed text-[#7B91A1]">
                 {{ flightSkipped ? '時間待填，訂好後在下一步補上。' : '沒填顯示「時間待填」，不會亂猜時間。' }}

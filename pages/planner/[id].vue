@@ -26,6 +26,7 @@ import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
+import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
 import { cleanOpenHours, formatOpenHoursLabel } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import {
@@ -5376,6 +5377,21 @@ function handleSelectHandDrawnStop(index: number) {
                 <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
                 <Time24Input class="input input-sm w-full" :disabled="isReadonly" :model-value="state.flight?.departureTime || ''" aria-label="回程起飛時間" @update:model-value="ensureFlightTime('departureTime', $event)" />
               </label>
+            </div>
+            <div v-if="!isReadonly" class="space-y-1.5">
+              <p class="text-[11px] text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="preset in FLIGHT_TIME_PRESETS"
+                  :key="preset.id"
+                  type="button"
+                  class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
+                  :class="state.flight?.arrivalTime === preset.arrival && state.flight?.departureTime === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#4A6B5D]/50'"
+                  @click="ensureFlightTime('arrivalTime', preset.arrival); ensureFlightTime('departureTime', preset.departure)"
+                >
+                  {{ preset.label }} {{ preset.arrival }}／{{ preset.departure }}
+                </button>
+              </div>
             </div>
             <p class="text-[11px] leading-relaxed text-[#7B91A1]">
               {{ state.flight?.arrivalTime || state.flight?.departureTime ? '已帶入時間軸首尾日；班號等細節在 STEP1 班機區補。' : '還沒訂沒關係，時間待填，不會亂猜；訂好再回來補。' }}
