@@ -4,6 +4,7 @@
 // 手機底部彈窗、桌機置中視窗；首頁選目的地＋日期的流程不經過這裡，不多一道手續。
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import Time24Input from '~/components/ui/Time24Input.vue'
+import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
 import { getAvailableInterestTags } from '~/data/interestTags'
 import {

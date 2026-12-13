@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
+import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
