@@ -47,6 +47,7 @@ const emit = defineEmits<{
           />
           <div class="min-w-0 space-y-0.5">
             <p
+              v-if="alerts.length > 1"
               class="font-medium"
               :class="alert.level === 'error' ? 'text-[#9A3E20]' : 'text-[#1E3240]'"
             >

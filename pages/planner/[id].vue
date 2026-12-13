@@ -2537,6 +2537,117 @@ function confirmReorderDay() {
   applyOptimizedOrder();
 }
 
+// ── 調整今日選單：瘦身／換一批／只重排 ──
+const showAdjustDaySheet = ref(false);
+const dayEndMin = computed(() => {
+  const stops = delayedStops.value;
+  return stops.length ? stops[stops.length - 1].actualEndMin : 0;
+});
+const dayOverfull = computed(() => dayEndMin.value >= 23 * 60 + 30);
+function isBaseStop(place: Place) {
+  return isAirportPlace(place) || isHotelNode(place) || isTransportHubPlace(place);
+}
+// 瘦身候選：非起終點、沒指定時間，依「拿掉可省多少時間」排序取前 2
+const slimCandidates = computed(() => {
+  const places = currentDayPlaces.value;
+  const fixed = currentDay.value?.stopStartOverrides || {};
+  return places
+    .map((place, idx) => {
+      if (isBaseStop(place) || fixed[idx]) return null;
+      const prev = places[idx - 1];
+      const next = places[idx + 1];
+      const stay = getStopStayMinutes(idx);
+      const travelIn = prev ? estimateTravelMinutes(prev, place, state.value.transportMode).minutes : 0;
+      const travelOut = next ? estimateTravelMinutes(place, next, state.value.transportMode).minutes : 0;
+      const bypass = prev && next ? estimateTravelMinutes(prev, next, state.value.transportMode).minutes : 0;
+      const saved = Math.max(0, stay + travelIn + travelOut - bypass);
+      return { idx, place, saved, endAfter: dayEndMin.value - saved };
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    .sort((a, b) => b.saved - a.saved)
+    .slice(0, 2);
+});
+// 其他天裡最空的一天（以站數計，避開今天）
+const emptiestOtherDay = computed(() => {
+  let best: { dayNumber: number; count: number } | null = null;
+  for (const day of state.value.days) {
+    if (day.dayNumber === currentDay.value?.dayNumber) continue;
+    const count = day.placeIds.length;
+    if (!best || count < best.count) best = { dayNumber: day.dayNumber, count };
+  }
+  return best;
+});
+function applySlimRemove(idx: number) {
+  if (isReadonly.value || !currentDay.value) return;
+  pushUndoSnapshot();
+  const oldLen = currentDay.value.placeIds.length;
+  currentDay.value.placeIds.splice(idx, 1);
+  remapDayIndexMaps(
+    currentDay.value,
+    Array.from({ length: oldLen }, (_, i) => i).filter((i) => i !== idx),
+  );
+  showAdjustDaySheet.value = false;
+  showActionToast("已更新今日行程", true);
+}
+function applySlimMove(idx: number) {
+  if (isReadonly.value || !currentDay.value || !emptiestOtherDay.value) return;
+  const target = state.value.days.find((d) => d.dayNumber === emptiestOtherDay.value!.dayNumber);
+  if (!target) return;
+  pushUndoSnapshot();
+  const [placeId] = currentDay.value.placeIds.splice(idx, 1);
+  const oldLen = currentDay.value.placeIds.length + 1;
+  remapDayIndexMaps(
+    currentDay.value,
+    Array.from({ length: oldLen }, (_, i) => i).filter((i) => i !== idx),
+  );
+  // 插在目標天最後的飯店／機場之前，沒有就放最後
+  const targetPlaces = target.placeIds.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
+  let insertAt = target.placeIds.length;
+  const last = targetPlaces[targetPlaces.length - 1];
+  if (last && isBaseStop(last) && targetPlaces.length > 1) insertAt -= 1;
+  target.placeIds.splice(insertAt, 0, placeId);
+  showAdjustDaySheet.value = false;
+  showActionToast(`已更新今日行程，移到 D${target.dayNumber}`, true);
+}
+// 換一批：保留起終點與指定時間的站，其餘換成同城市還沒排、離今天中心近的景點
+const swapBatchCount = computed(() => {
+  const fixed = currentDay.value?.stopStartOverrides || {};
+  return currentDayPlaces.value.filter((p, idx) => !isBaseStop(p) && !fixed[idx]).length;
+});
+function applySwapBatch() {
+  if (isReadonly.value || !currentDay.value || swapBatchCount.value === 0) return;
+  const places = currentDayPlaces.value;
+  const fixed = currentDay.value.stopStartOverrides || {};
+  const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
+  const located = places.filter((p) => isLocatedPlace(p));
+  const center = located.length
+    ? {
+        lat: located.reduce((s, p) => s + p.lat, 0) / located.length,
+        lng: located.reduce((s, p) => s + p.lng, 0) / located.length,
+      }
+    : null;
+  const pool = getPlacesByCity(state.value.cityId)
+    .filter((p) => !usedIds.has(p.id) && !isBaseStop(p))
+    .sort((a, b) =>
+      center
+        ? calculateDistanceKm(center.lat, center.lng, a.lat, a.lng) -
+          calculateDistanceKm(center.lat, center.lng, b.lat, b.lng)
+        : 0,
+    );
+  if (!pool.length) {
+    showActionToast("這個城市沒有其他還沒排過的景點可以換了");
+    return;
+  }
+  pushUndoSnapshot();
+  let cursor = 0;
+  currentDay.value.placeIds = currentDay.value.placeIds.map((id, idx) => {
+    if (isBaseStop(places[idx]) || fixed[idx] || cursor >= pool.length) return id;
+    return pool[cursor++].id;
+  });
+  showAdjustDaySheet.value = false;
+  showActionToast("已更新今日行程", true);
+}
+
 function getNaverSegmentUrl(index: number) {
   if (index >= currentDayPlaces.value.length - 1) return "";
   const from = currentDayPlaces.value[index];
@@ -5980,8 +6091,14 @@ function handleSelectHandDrawnStop(index: number) {
           <div class="flex items-center gap-2">
             <p class="min-w-0 flex-1 truncate text-[#5D7485]">
               <template v-if="currentDayPlaces.length >= 2">
-                <span class="font-semibold" :class="efficiency.score >= 85 ? 'text-[#4A6B5D]' : efficiency.score >= 65 ? 'text-[#B45309]' : 'text-[#B84A27]'">順路 {{ efficiency.score }} 分</span>
-                <span aria-hidden="true">・</span>移動 {{ formatDurationZh(dayTimeSummary.travelMinutes) }} ({{ dayTimeSummary.totalKm }}km)<template v-if="dayTravelWarning"><span aria-hidden="true">・</span><span class="font-medium text-[#B45309]">⚠️ {{ dayTravelWarning }}</span></template>
+                <template v-if="dayOverfull">
+                  <span class="font-semibold text-[#B84A27]">⚠️ 排太滿（至 {{ minutesToHhmm(dayEndMin) }}）</span>
+                  <span aria-hidden="true">・</span>移動 {{ formatDurationZh(dayTimeSummary.travelMinutes) }} ({{ dayTimeSummary.totalKm }}km)
+                </template>
+                <template v-else>
+                  <span class="font-semibold" :class="efficiency.score >= 85 ? 'text-[#4A6B5D]' : efficiency.score >= 65 ? 'text-[#B45309]' : 'text-[#B84A27]'">順路 {{ efficiency.score }} 分</span>
+                  <span aria-hidden="true">・</span>移動 {{ formatDurationZh(dayTimeSummary.travelMinutes) }} ({{ dayTimeSummary.totalKm }}km)<template v-if="dayTravelWarning"><span aria-hidden="true">・</span><span class="font-medium text-[#B45309]">⚠️ {{ dayTravelWarning }}</span></template>
+                </template>
               </template>
               <template v-else>再加 1 站就能計算順路程度</template>
             </p>
@@ -5989,9 +6106,9 @@ function handleSelectHandDrawnStop(index: number) {
               v-if="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length >= 3"
               type="button"
               class="shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-1 text-[11px] font-medium text-[#4A6B5D] hover:bg-[#E3ECE6]"
-              @click="requestReorderDay"
+              @click="showAdjustDaySheet = true"
             >
-              一鍵重排
+              調整今日
             </button>
             <button
               type="button"
@@ -6714,6 +6831,51 @@ function handleSelectHandDrawnStop(index: number) {
       <!-- 編輯底部抽屜：點概覽站點／交通段開啟，風格同新增行程 sheet -->
       <Teleport to="body">
        <Transition name="sheet">
+        <!-- 調整今日選單 -->
+        <div v-if="showAdjustDaySheet" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showAdjustDaySheet = false">
+          <div role="dialog" aria-modal="true" aria-label="調整今日" class="w-full rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl">
+            <div class="flex items-center justify-between">
+              <p class="text-base font-bold text-[#1E3240]">調整今日</p>
+              <button type="button" class="text-[#8FA4B3]" aria-label="關閉" @click="showAdjustDaySheet = false">×</button>
+            </div>
+            <div class="mt-3 space-y-2">
+              <template v-if="dayOverfull && slimCandidates.length">
+                <p class="text-xs font-semibold text-[#B84A27]">幫我瘦身（今天排到 {{ minutesToHhmm(dayEndMin) }}）</p>
+                <div v-for="c in slimCandidates" :key="c.idx" class="rounded-xl border border-[#E6EEF3] p-3 space-y-2">
+                  <p class="text-sm font-medium text-[#1E3240]">{{ getStopDisplayName(c.place, c.idx) }}</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button v-if="emptiestOtherDay" type="button" class="rounded-full border border-[#4A6B5D]/40 px-3 py-1.5 text-xs font-medium text-[#385347]" @click="applySlimMove(c.idx)">
+                      移到 D{{ emptiestOtherDay.dayNumber }}・預計結束縮短至 {{ minutesToHhmm(c.endAfter) }}
+                    </button>
+                    <button type="button" class="rounded-full border border-[#D7E1E8] px-3 py-1.5 text-xs font-medium text-[#B84A27]" @click="applySlimRemove(c.idx)">
+                      直接移除・預計結束縮短至 {{ minutesToHhmm(c.endAfter) }}
+                    </button>
+                  </div>
+                </div>
+              </template>
+              <button
+                v-if="swapBatchCount > 0"
+                type="button"
+                class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
+                @click="applySwapBatch"
+              >
+                <span class="block text-sm font-medium text-[#1E3240]">換一批今天的景點</span>
+                <span class="mt-0.5 block text-[11px] text-[#7B91A1]">保留住宿／機場和已指定時間的站，其餘 {{ swapBatchCount }} 站換成附近還沒排過的</span>
+              </button>
+              <button
+                v-if="routeSuggestion.hasImprovement"
+                type="button"
+                class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
+                @click="showAdjustDaySheet = false; requestReorderDay()"
+              >
+                <span class="block text-sm font-medium text-[#1E3240]">只重排順路順序</span>
+                <span class="mt-0.5 block text-[11px] text-[#7B91A1]">景點不變，換順序少走一點路</span>
+              </button>
+              <p v-if="!dayOverfull && !routeSuggestion.hasImprovement" class="text-[11px] text-[#7B91A1]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
+            </div>
+          </div>
+        </div>
+
         <div v-if="sheetStopIdx !== null || sheetSegmentIdx !== null" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeEditSheet">
           <div role="dialog" aria-modal="true" :aria-label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" class="flex max-h-[92dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
             <div class="flex items-center gap-2 px-5 pt-4 pb-2">
