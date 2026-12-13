@@ -2950,6 +2950,15 @@ function startEditFlight() {
   showFlightEditor.value = true;
 }
 
+const hasFlightData = computed(() => {
+  const f = state.value.flight;
+  if (!f) return false;
+  return Boolean(
+    f.outboundAirline || f.outboundFlightNo || f.outboundDepartTime ||
+    f.arrivalTime || f.returnFlightNo || f.departureTime ||
+    f.returnArrivalTime || f.baggageNote,
+  );
+});
 function clearFlight() {
   if (isReadonly.value) return;
   askConfirm(
@@ -5395,7 +5404,7 @@ function handleSelectHandDrawnStop(index: number) {
               ＋ 填寫我的班機
             </button>
             <button
-              v-else-if="state.flight && !isReadonly"
+              v-else-if="state.flight && hasFlightData && !isReadonly"
               type="button"
               class="text-xs text-[#7B91A1] hover:text-[#B84A27]"
               @click="clearFlight"
@@ -5419,22 +5428,25 @@ function handleSelectHandDrawnStop(index: number) {
             </div>
             <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">去程（班號 / 台灣起飛 → 當地抵達）</label>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              <div class="grid grid-cols-[1fr_auto_1fr] sm:grid-cols-[1fr_1fr_auto_1fr] items-center gap-1.5">
                 <input
             aria-label="去程（班號 / 台灣起飛 → 當地抵達）"
                   v-model="state.flight.outboundFlightNo"
                   type="text"
                   placeholder="7C6164"
-                  class="input input-sm col-span-2 sm:col-span-1 min-w-0 w-full text-xs"
+                  class="input input-sm col-span-3 sm:col-span-1 min-w-0 w-full text-xs"
                 />
                 <Time24Input
                   v-model="state.flight.outboundDepartTime"
+                  placeholder="起飛時間"
                  
                   title="台灣起飛"
                   class="input input-sm min-w-0 w-full text-xs"
                 />
+                <span aria-hidden="true" class="text-[#8FA4B3]">→</span>
                 <Time24Input
                   v-model="state.flight.arrivalTime"
+                  placeholder="抵達時間"
                  
                   title="當地抵達"
                   class="input input-sm min-w-0 w-full text-xs"
@@ -5445,6 +5457,33 @@ function handleSelectHandDrawnStop(index: number) {
 
           <div class="space-y-2.5">
             <div>
+              <label class="block text-[11px] text-[#5D7485] mb-1">回程（班號 / 當地起飛 → 台灣抵達）</label>
+              <div class="grid grid-cols-[1fr_auto_1fr] sm:grid-cols-[1fr_1fr_auto_1fr] items-center gap-1.5">
+                <input
+            aria-label="回程（班號 / 當地起飛 → 台灣抵達）"
+                  v-model="state.flight.returnFlightNo"
+                  type="text"
+                  placeholder="7C6163"
+                  class="input input-sm col-span-3 sm:col-span-1 min-w-0 w-full text-xs"
+                />
+                <Time24Input
+                  v-model="state.flight.departureTime"
+                  placeholder="起飛時間"
+                 
+                  title="當地起飛"
+                  class="input input-sm min-w-0 w-full text-xs"
+                />
+                <span aria-hidden="true" class="text-[#8FA4B3]">→</span>
+                <Time24Input
+                  v-model="state.flight.returnArrivalTime"
+                  placeholder="抵達時間"
+                 
+                  title="台灣抵達"
+                  class="input input-sm min-w-0 w-full text-xs"
+                />
+              </div>
+            </div>
+            <div>
               <label class="block text-[11px] text-[#5D7485] mb-1">托運行李額度備註（選填）</label>
               <textarea
                 aria-label="托運行李額度備註（選填）"
@@ -5453,30 +5492,6 @@ function handleSelectHandDrawnStop(index: number) {
                 placeholder="例如：托運行李 20 公斤&#10;訂位代號：ABC123"
                 class="input input-sm w-full text-xs leading-relaxed resize-y"
               />
-            </div>
-            <div>
-              <label class="block text-[11px] text-[#5D7485] mb-1">回程（班號 / 當地起飛 → 台灣抵達）</label>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                <input
-            aria-label="回程（班號 / 當地起飛 → 台灣抵達）"
-                  v-model="state.flight.returnFlightNo"
-                  type="text"
-                  placeholder="7C6163"
-                  class="input input-sm col-span-2 sm:col-span-1 min-w-0 w-full text-xs"
-                />
-                <Time24Input
-                  v-model="state.flight.departureTime"
-                 
-                  title="當地起飛"
-                  class="input input-sm min-w-0 w-full text-xs"
-                />
-                <Time24Input
-                  v-model="state.flight.returnArrivalTime"
-                 
-                  title="台灣抵達"
-                  class="input input-sm min-w-0 w-full text-xs"
-                />
-              </div>
             </div>
           </div>
         </div>
