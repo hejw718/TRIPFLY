@@ -2485,7 +2485,12 @@ function requestReorderDay() {
   if (isReadonly.value || !currentDay.value) return;
   reorderNotice.value = "";
   if (!routeSuggestion.value.hasImprovement) {
-    reorderNotice.value = "這天已經是最順的順序了，不用重排。";
+    const totalMin =
+      Number(dayTimeSummary.value.stayHours || 0) * 60 + (dayTimeSummary.value.travelMinutes || 0);
+    reorderNotice.value =
+      totalMin > 600
+        ? "順序已經是最順的了，但這天排太滿，重排也走不完。建議刪掉一站、移到別天，或點某一站換一個近一點的。"
+        : "這天已經是最順的順序了，不用重排。";
     return;
   }
   if (fixedStartCount.value > 0) {
@@ -2494,6 +2499,38 @@ function requestReorderDay() {
   }
   applyOptimizedOrder();
 }
+// 不喜歡這一站想換掉：給同城市、這趟還沒排、離這一站近的替代選擇
+const replaceAlternatives = computed(() => {
+  const idx = sheetStopIdx.value;
+  if (idx === null || !currentDay.value) return [];
+  const current = currentDayPlaces.value[idx];
+  if (!current || isAirportPlace(current) || isHotelNode(current)) return [];
+  const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
+  return getPlacesByCity(state.value.cityId)
+    .filter((p) => !usedIds.has(p.id) && !isAirportPlace(p) && !isHotelNode(p))
+    .map((p) => ({ place: p, km: calculateDistanceKm(current.lat, current.lng, p.lat, p.lng) }))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 3);
+});
+function replaceStopWith(placeId: string) {
+  const idx = sheetStopIdx.value;
+  if (idx === null || isReadonly.value || !currentDay.value) return;
+  pushUndoSnapshot();
+  currentDay.value.placeIds.splice(idx, 1, placeId);
+  // 舊站的指定時間／停留／備註是給舊景點的，換站後清掉，避免掛錯
+  for (const rec of [
+    currentDay.value.stopStartOverrides,
+    currentDay.value.stayOverrides,
+    currentDay.value.stopNameOverrides,
+    currentDay.value.stopNotes,
+    currentDay.value.stopMealOverrides,
+  ]) {
+    if (rec) delete rec[idx];
+  }
+  closeEditSheet();
+  showActionToast("已換成新的景點，時間重新計算好了", true);
+}
+
 function confirmReorderDay() {
   reorderConfirm.value = false;
   applyOptimizedOrder();
@@ -6238,7 +6275,7 @@ function handleSelectHandDrawnStop(index: number) {
                         v-if="delayedStops[idx].delayAddedMin > 0"
                         class="text-[#B85D3B] font-semibold"
                       >
-                        比原訂晚 {{ delayedStops[idx].delayAddedMin }} 分鐘
+                        比原訂晚 {{ formatDurationZh(delayedStops[idx].delayAddedMin) }}
                       </span>
                     </p>
 
@@ -6724,6 +6761,22 @@ function handleSelectHandDrawnStop(index: number) {
                 <div v-if="workbenchMode === 'ontrip' && delayedStops[sheetStopIdx] && !delayedStops[sheetStopIdx].isLocked" class="flex gap-2">
                   <button type="button" class="border border-[#D7E1E8] bg-white px-3 py-2 text-sm text-[#5C4A3D]" @click="addStopDelay(sheetStopIdx, 15)">延誤 +15 分</button>
                   <button type="button" class="border border-[#D7E1E8] bg-white px-3 py-2 text-sm text-[#5C4A3D]" @click="addStopDelay(sheetStopIdx, 30)">延誤 +30 分</button>
+                </div>
+              </div>
+
+              <!-- 不喜歡這一站：換附近還沒排過的景點 -->
+              <div v-if="replaceAlternatives.length" class="space-y-2">
+                <p class="text-[11px] text-[#7B91A1]">不喜歡這一站？換附近的：</p>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    v-for="alt in replaceAlternatives"
+                    :key="alt.place.id"
+                    type="button"
+                    class="rounded-full border border-[#D7E1E8] bg-white px-3.5 py-2 text-sm text-[#385347] hover:border-[#4A6B5D]/50"
+                    @click="replaceStopWith(alt.place.id)"
+                  >
+                    換成{{ alt.place.name }}（{{ alt.km.toFixed(1) }}km）
+                  </button>
                 </div>
               </div>
 

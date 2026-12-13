@@ -39,6 +39,7 @@ import {
   describeSegmentPlain,
   encodePlannerSharePayload,
   estimateTravelMinutes,
+  formatDurationZh,
   formatTripDayDate,
   inferStopMealLabel,
   isAirportPlace,
@@ -1045,7 +1046,7 @@ onBeforeUnmount(() => {
                   class="font-mono-num text-xs text-[#5D7485] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
                 >
                   <span>{{ getStopStayLabel(idx) }}</span>
-                  <span v-if="delayedStops[idx].delayAddedMin > 0" class="text-[#B85D3B] font-semibold">比原訂晚 {{ delayedStops[idx].delayAddedMin }} 分鐘</span>
+                  <span v-if="delayedStops[idx].delayAddedMin > 0" class="text-[#B85D3B] font-semibold">比原訂晚 {{ formatDurationZh(delayedStops[idx].delayAddedMin) }}</span>
                   <span v-if="formatOpenHoursLabel(place.openHours)" class="text-[#8FA4B3]">· {{ formatOpenHoursLabel(place.openHours) }}</span>
                 </p>
                 <p
