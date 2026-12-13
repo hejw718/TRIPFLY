@@ -456,7 +456,11 @@ export function evaluateDayEfficiency(places: Place[]): {
     if (mag1 > 0.005 && mag2 > 0.005) {
       const cosAngle = (v1x * v2x + v1y * v2y) / (mag1 * mag2)
       if (cosAngle < -0.25) {
-        backtrackPenalty += 18
+        // 扣分依實際折返距離：較短那段 × 折返程度（-cos）。
+        // 市區 1–2 公里轉個方向（海灘回市區吃午餐）不是走回頭路，
+        // 跟郊區來回 10 公里同扣 18 分會把排得好好的市區日打成「可能繞路」。
+        const retracedKm = Math.min(leg1Km, leg2Km) * -cosAngle
+        backtrackPenalty += Math.min(18, Math.round(retracedKm * 4))
       }
     }
   }
