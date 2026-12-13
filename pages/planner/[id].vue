@@ -67,6 +67,7 @@ import { resolvePassRule } from "~/utils/passRules";
 import { passBuyWhere } from "~/utils/passBuyWhere";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
+import { buildPlaceholderHotel, isPlaceholderHotelId } from "~/data/sampleHotels";
 import {
   airportWaitSummary,
   calculateDistanceKm,
@@ -1168,6 +1169,7 @@ onMounted(async () => {
         if (res.updatedAt) res.plan.updatedAt = res.updatedAt;
         skipNextCloudSync = true;
         deduplicateSharedPlaceIds(res.plan);
+        convertSampleHotelsToPlaceholder(res.plan);
         state.value = res.plan;
         cloudTripId.value = res.id;
         cloudVersion.value = res.version;
@@ -1219,6 +1221,7 @@ onMounted(async () => {
     if (decoded) {
       skipNextCloudSync = true;
       deduplicateSharedPlaceIds(decoded);
+      convertSampleHotelsToPlaceholder(decoded);
       state.value = decoded;
       initDraftSaveGate();
       persistLocalNow();
@@ -1240,6 +1243,7 @@ onMounted(async () => {
       if (parsed && Array.isArray(parsed.days)) {
         skipNextCloudSync = true;
         deduplicateSharedPlaceIds(parsed);
+        convertSampleHotelsToPlaceholder(parsed);
         state.value = parsed;
       }
     }
@@ -1345,6 +1349,29 @@ function clonePlaceAsIndependentStop(
 }
 
 // 載入舊行程時自動去重：同一個地點 ID 出現第二次（含以上）就複製成獨立自訂地點，避免舊資料繼續互相覆蓋
+// 舊行程自動帶入的範例飯店轉虛線佔位卡：座標不變，不再顯示真實飯店名
+function convertSampleHotelsToPlaceholder(plan: PlannerState) {
+  const isSample = (id?: string) => !!id && id.startsWith("hotel-sample-");
+  const placeholder = buildPlaceholderHotel(plan.cityId);
+  if (!placeholder) return;
+  let touched = false;
+  for (const day of plan.days || []) {
+    day.placeIds = day.placeIds.map((id) => {
+      if (isSample(id)) { touched = true; return placeholder.id; }
+      return id;
+    });
+  }
+  if (isSample(plan.hotel?.id)) { plan.hotel = placeholder; touched = true; }
+  if (plan.hotels?.some((h) => isSample(h.place.id))) {
+    plan.hotels = plan.hotels.filter((h) => !isSample(h.place.id));
+    touched = true;
+  }
+  if (touched && plan.customPlaces) {
+    plan.customPlaces = plan.customPlaces.filter((cp) => !isSample(cp.id));
+    if (!plan.customPlaces.some((cp) => cp.id === placeholder.id)) plan.customPlaces.push(placeholder);
+  }
+}
+
 function deduplicateSharedPlaceIds(plan: PlannerState): boolean {
   if (!plan || !Array.isArray(plan.days)) return false;
   const seenIds = new Set<string>();
@@ -2988,10 +3015,11 @@ function clearCarRental() {
 
 // 整合多間飯店清單（自動相容舊版單一 hotel 欄位）
 const allHotels = computed<HotelStayItem[]>(() => {
+  // 佔位住宿不算已填飯店，總覽顯示「尚未填寫住宿」
   if (state.value.hotels && state.value.hotels.length > 0) {
-    return state.value.hotels;
+    return state.value.hotels.filter((h) => !isPlaceholderHotelId(h.place.id));
   }
-  if (state.value.hotel) {
+  if (state.value.hotel && !isPlaceholderHotelId(state.value.hotel.id)) {
     return [
       {
         id: state.value.hotel.id,
@@ -3020,6 +3048,22 @@ const tonightHotel = computed<HotelStayItem | undefined>(() => {
   );
 });
 
+const showPlaceholderHotelSheet = ref(false);
+const applyHotelAllDays = ref(true);
+const hasPlaceholderHotel = computed(() =>
+  state.value.days.some((d) => d.placeIds.some((id) => isPlaceholderHotelId(id))),
+);
+function openPlaceholderHotelSheet() {
+  if (isReadonly.value) return;
+  applyHotelAllDays.value = true;
+  showPlaceholderHotelSheet.value = true;
+}
+function removePlaceholderFromCurrentDay() {
+  if (isReadonly.value || !currentDay.value) return;
+  currentDay.value.placeIds = currentDay.value.placeIds.filter((id) => !isPlaceholderHotelId(id));
+  showPlaceholderHotelSheet.value = false;
+}
+
 function setTripHotel(place: Place) {
   if (isReadonly.value) return;
   if (!Array.isArray(state.value.hotels)) {
@@ -3041,6 +3085,18 @@ function setTripHotel(place: Place) {
     checkOutDay: checkOut,
     note: newHotelNote.value.trim() || undefined,
   });
+  // 填了真飯店就替換佔位卡：套用全部天數（預設）或只換目前這天
+  const daysToReplace = applyHotelAllDays.value ? state.value.days : currentDay.value ? [currentDay.value] : [];
+  for (const day of daysToReplace) {
+    day.placeIds = day.placeIds.map((id) => (isPlaceholderHotelId(id) ? hotelPlace.id : id));
+  }
+  if (state.value.customPlaces) {
+    state.value.customPlaces = state.value.customPlaces.filter((cp) => !isPlaceholderHotelId(cp.id));
+    if (!state.value.customPlaces.some((cp) => cp.id === hotelPlace.id)) {
+      state.value.customPlaces.push(hotelPlace);
+    }
+  }
+  showPlaceholderHotelSheet.value = false;
   state.value.hotel = undefined;
   state.value.hotelNote = undefined;
   newHotelNote.value = "";
@@ -5646,7 +5702,7 @@ function handleSelectHandDrawnStop(index: number) {
               </ul>
 
               <p v-else-if="!showHotelEditor" class="text-[11px] text-[#7B91A1] leading-snug">
-                尚未訂房？先比價高評價飯店，或填入一間／多間已訂住宿。
+                尚未填寫住宿。先比價高評價飯店，或填入一間／多間已訂住宿。
               </p>
 
               <!-- 新增一間飯店表單 -->
@@ -5703,7 +5759,7 @@ function handleSelectHandDrawnStop(index: number) {
                   class="border border-[#C9D6DF] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] px-2.5 btn-h-sm"
                   @click="showHotelEditor = !showHotelEditor"
                 >
-                  {{ showHotelEditor ? "收合" : "＋ 填寫飯店" }} <ChevronIcon v-if="showHotelEditor" :open="true" />
+                  {{ showHotelEditor ? "收合" : "＋ 新增住宿" }} <ChevronIcon v-if="showHotelEditor" :open="true" />
                 </button>
               </template>
               <template v-else-if="!isReadonly">
@@ -6317,7 +6373,9 @@ function handleSelectHandDrawnStop(index: number) {
                 highlightedStopIndex === idx
                   ? 'border-[#4A6B5D] bg-[#E3ECE6]'
                   : '',
-                isMealNode(place)
+                isPlaceholderHotelId(place.id)
+                  ? 'border-dashed border-[#8FA4B3] bg-[#F4F7F9]/70'
+                  : isMealNode(place)
                   ? 'border-l-[3px] border-l-[#B84A27] bg-[#F4F7F9]'
                   : isHotelNode(place)
                     ? 'border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6]'
@@ -6419,11 +6477,13 @@ function handleSelectHandDrawnStop(index: number) {
                       </button>
                       <h3
                         class="w-full min-w-0 max-w-full break-words leading-snug text-sm sm:text-base font-bold text-[#1E3240] cursor-pointer"
-                        @click="openStopSheet(idx)"
+                        @click="isPlaceholderHotelId(place.id) ? openPlaceholderHotelSheet() : openStopSheet(idx)"
                       >
                         {{ getStopDisplayName(place, idx) }}
                       </h3>
+                      <p v-if="isPlaceholderHotelId(place.id)" class="w-full text-[11px] text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
                       <PlaceMapLink
+                        v-if="!isPlaceholderHotelId(place.id)"
                         :name="place.name"
                         :country="place.country"
                         :lat="place.lat"
@@ -6921,6 +6981,30 @@ function handleSelectHandDrawnStop(index: number) {
               </button>
               <p v-if="!dayOverfull && !routeSuggestion.hasImprovement" class="text-[11px] text-[#7B91A1]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
             </div>
+        </BottomSheet>
+
+        <BottomSheet :open="showPlaceholderHotelSheet" label="填入你的飯店" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="showPlaceholderHotelSheet = false">
+          <div class="space-y-3" data-scroll-lock-allow>
+            <div>
+              <h3 class="text-base font-bold text-[#1E3240]">填入你的飯店</h3>
+              <p class="mt-0.5 text-xs text-[#5D7485]">現在暫以市中心車站估算出發點，填入飯店後路線與交通時間會自動重算。</p>
+            </div>
+            <PlaceAutocomplete
+              :city-id="state.cityId"
+              :city-label="currentCityLabel"
+              :custom-city="state.customDestination"
+              :placeholder="`搜尋${currentCityLabel}飯店或貼上 Google Maps 連結...`"
+              @select="(p) => setTripHotel(p)"
+            />
+            <label class="flex items-center gap-2 text-sm text-[#1E3240]">
+              <input v-model="applyHotelAllDays" type="checkbox" class="h-4 w-4 accent-[#4A6B5D]" />
+              套用到全部天數
+            </label>
+            <div class="flex flex-wrap gap-2 border-t border-[#E6EEF3] pt-3">
+              <button type="button" class="rounded-full border border-[#D7E1E8] px-3 py-1.5 text-xs text-[#5D7485]" @click="showPlaceholderHotelSheet = false">先用車站出發就好</button>
+              <button type="button" class="rounded-full border border-[#D7E1E8] px-3 py-1.5 text-xs text-[#5D7485]" @click="removePlaceholderFromCurrentDay">這天不需要起終點</button>
+            </div>
+          </div>
         </BottomSheet>
 
         <BottomSheet :open="sheetStopIdx !== null || sheetSegmentIdx !== null" :label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" panel-class="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-lg" @close="closeEditSheet">

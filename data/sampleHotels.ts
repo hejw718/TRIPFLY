@@ -123,3 +123,45 @@ export function buildSampleHotelStay(
     note: "今晚住這裡（可自行更換或刪除）",
   };
 }
+
+/** 各城市主要交通樞紐（佔位住宿的出發錨點名稱） */
+export const CITY_HUB_NAMES: Record<string, string> = {
+  busan: "西面站",
+  seoul: "明洞站",
+  kansai: "難波站",
+  tokyo: "上野站",
+  okinawa: "縣廳前站",
+  shikoku: "高松站",
+  jeju: "濟州市中心",
+};
+
+export function isPlaceholderHotelId(id: string | undefined | null): boolean {
+  return !!id && id.startsWith("hotel-placeholder-");
+}
+
+/**
+ * 未填住宿時的佔位卡：座標用交通樞紐（順路計算正常），
+ * 但不顯示真實飯店名稱，避免誤以為已訂房。
+ */
+export function buildPlaceholderHotel(cityId: string, fallback?: { lat: number; lng: number }): Place | null {
+  const sample = SAMPLE_CITY_HOTELS[cityId]?.place;
+  const lat = sample?.lat ?? fallback?.lat;
+  const lng = sample?.lng ?? fallback?.lng;
+  if (lat == null || lng == null) return null;
+  const hub = CITY_HUB_NAMES[cityId];
+  return {
+    id: `hotel-placeholder-${cityId}`,
+    cityId: (sample?.cityId || cityId) as Place["cityId"],
+    cityName: sample?.cityName || "",
+    country: sample?.country || "",
+    name: hub ? `住宿（暫以${hub}出發）` : "住宿（暫以市中心出發）",
+    category: "住宿區域",
+    lat,
+    lng,
+    stayMinutes: 30,
+    openHours: "",
+    summary: "點此填入你的飯店，路線與時間會更準",
+    estimatedCostTwd: 0,
+    tags: ["住宿"],
+  };
+}

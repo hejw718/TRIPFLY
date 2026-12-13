@@ -1590,7 +1590,7 @@ const otherItineraries = computed(() =>
                   今晚住這裡
                 </p>
                 <p class="font-semibold text-[#1E3240] mt-0.5">
-                  {{ day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name }}
+                  {{ day.stayHotel?.name || `${stayAreaForDay(day) || '市中心'}一帶住宿` }}
                 </p>
                 <p
                   v-if="day.stayHotel?.areaNote || (!itinerary.isCommunity && !itinerary.customDestination)"
@@ -1604,7 +1604,7 @@ const otherItineraries = computed(() =>
                 <AffiliateCompareButtons
                   class="mt-2"
                   label="三家比價看看"
-                  :links="hotelCompareLinks(day.stayHotel?.name || SAMPLE_CITY_HOTELS[itinerary.cityId]?.place.name || `${stayAreaForDay(day)}飯店`)"
+                  :links="hotelCompareLinks(day.stayHotel?.name || `${stayAreaForDay(day) || '市中心'}飯店`)"
                 />
               </div>
             </div>
