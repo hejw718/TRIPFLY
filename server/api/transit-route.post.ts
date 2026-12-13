@@ -147,18 +147,28 @@ async function writeRouteCache(
 function formatSummaryFromSteps(steps: LiveTransitStep[], fallbackMode: 'transit' | 'car'): string {
   const transitSteps = steps.filter((s) => s.type !== 'walk')
   if (transitSteps.length === 0) {
-    return fallbackMode === 'car' ? '自駕 / 計程車（即時路況）' : '步行可達'
+    return fallbackMode === 'car' ? '自駕（即時路況）' : '步行可達'
+  }
+  // 外文長站名（韓文／日文未翻譯）精簡：只留路線編號，不暴露亂碼站名
+  const hasForeign = (t?: string) => !!t && /[\uac00-\ud7a3\u3040-\u30ff]/.test(t)
+  const cleanLine = (step: LiveTransitStep) => {
+    if (!hasForeign(step.lineName)) return step.lineName
+    const num = step.lineName.match(/\d+/)?.[0]
+    if (step.type === 'bus') return num ? `${num} 號公車` : '公車'
+    return num ? `${num} 號線` : '大眾運輸'
   }
   return transitSteps
     .map((step) => {
       const exitPart = step.exitNo ? `（${step.exitNo} 號出口）` : ''
+      const from = hasForeign(step.fromStop) ? '' : step.fromStop
+      const to = hasForeign(step.toStop) ? '' : step.toStop
       const stopPart =
-        step.fromStop && step.toStop
-          ? ` ${step.fromStop} → ${step.toStop}下車${exitPart}`
-          : step.toStop
-            ? ` 至 ${step.toStop}下車${exitPart}`
+        from && to
+          ? ` ${from} → ${to}下車${exitPart}`
+          : to
+            ? ` 至 ${to}下車${exitPart}`
             : ''
-      return `${step.lineName}${stopPart}`
+      return `${cleanLine(step)}${stopPart}`
     })
     .join(' 轉 ')
 }
