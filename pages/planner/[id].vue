@@ -11,6 +11,7 @@ import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
 import PlannerMembersPanel from "~/components/planner/PlannerMembersPanel.vue";
+import FlightPresetPicker from "~/components/ui/FlightPresetPicker.vue";
 import PlannerIgImportPanel, {
   type IgImportCandidate,
 } from "~/components/planner/PlannerIgImportPanel.vue";
@@ -5565,18 +5566,7 @@ function handleSelectHandDrawnStop(index: number) {
 
         <div v-if="!isReadonly" class="space-y-1.5">
           <p class="text-[11px] text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              v-for="preset in FLIGHT_TIME_PRESETS"
-              :key="preset.id"
-              type="button"
-              class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
-              :class="state.flight?.arrivalTime === preset.arrival && state.flight?.departureTime === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#4A6B5D]/50'"
-              @click="ensureFlightTime('arrivalTime', preset.arrival); ensureFlightTime('departureTime', preset.departure)"
-            >
-              {{ preset.label }} {{ preset.arrival }}／{{ preset.departure }}
-            </button>
-          </div>
+          <FlightPresetPicker :arrival="state.flight?.arrivalTime" :departure="state.flight?.departureTime" @pick="(a, d) => { ensureFlightTime('arrivalTime', a); ensureFlightTime('departureTime', d) }" />
         </div>
 
         <div v-if="state.flight && !isReadonly" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2 border-t border-[#E6EEF3]">

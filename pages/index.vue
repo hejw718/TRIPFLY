@@ -2,6 +2,7 @@
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
+import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
@@ -736,18 +737,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                   </label>
                 </div>
                 <p class="text-[11px] text-[#7B91A1]">還沒訂機票？先選大概時段估算（訂好再改）：</p>
-                <div class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="preset in FLIGHT_TIME_PRESETS"
-                    :key="preset.id"
-                    type="button"
-                    class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
-                    :class="flightArrivalTime === preset.arrival && flightDepartureTime === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
-                    @click="flightArrivalTime = preset.arrival; flightDepartureTime = preset.departure"
-                  >
-                    {{ preset.label }} {{ preset.arrival }}／{{ preset.departure }}
-                  </button>
-                </div>
+                <FlightPresetPicker :arrival="flightArrivalTime" :departure="flightDepartureTime" @pick="(a, d) => { flightArrivalTime = a; flightDepartureTime = d }" />
               </div>
             </div>
             </div>
