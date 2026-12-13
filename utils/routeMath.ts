@@ -112,9 +112,9 @@ function isValidCoords(lat: number, lng: number): boolean {
 }
 
 // 自訂／地圖搜尋地點沒有內建 id：若它落在某個內建地點 10 公里內，
-// 就用該內建地點的身分去查實測交通表（例如地圖搜尋到的「道後溫泉茶玻瑠」
+// 就用該內建地點的身分去查常見路段參考表（例如地圖搜尋到的「道後溫泉茶玻瑠」
 // 對應內建的 shikoku-dogo-onsen），而不是因為 id 對不上就掉回直線估算。
-// 依據「內建實測快取表 → 修正後長短途公式」估算點對點移動時間（分鐘）。
+// 依據「常見路段參考表 → 修正後長短途公式」估算點對點移動時間（分鐘）。
 // 誠實原則：沒有真實數據的長途一律標示為估算；座標異常或距離離譜時
 // 回傳上限估算（isCapped）而非假精確數字，避免時間軸被推到半夜。
 export function estimateTravelMinutes(
@@ -157,25 +157,33 @@ export function estimateTravelMinutes(
     }
   }
 
-  // Layer 1：優先命中六大城市實測時間快取表。
+  // Layer 1：優先命中六大城市常見路段參考表。
   // 自訂地點沒有內建 id 時，用座標鄰近（10 公里內）的內建地點代查。
-  const resolveKnownId = (place: Place): string => {
-    let bestId = place.id
-    let bestDist = 10
+  // 候選身分：自己的 id 優先，其次是 3 公里內的內建地點（近到遠）。
+  // 只認最近的一個會認錯（例如難波飯店離黑門市場比難波站近），
+  // 認錯就整段查不到表、掉回公式估出誇張時間，所以逐一試配對。
+  const candidateIds = (place: Place): string[] => {
+    const seen = new Map<string, number>()
     for (const entry of KNOWN_TRANSIT_SEGMENTS) {
       for (const knownId of [entry.a, entry.b]) {
+        if (seen.has(knownId)) continue
         const known = getPlaceById(knownId)
         if (!known) continue
         const d = calculateDistanceKm(place.lat, place.lng, known.lat, known.lng)
-        if (d <= bestDist) {
-          bestDist = d
-          bestId = knownId
-        }
+        if (d <= 3) seen.set(knownId, d)
       }
     }
-    return bestId
+    const sorted = [...seen.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id)
+    return [place.id, ...sorted.filter((id) => id !== place.id)]
   }
-  const known = findKnownTransitSegment(resolveKnownId(from), resolveKnownId(to))
+  let known: ReturnType<typeof findKnownTransitSegment> = undefined
+  outer: for (const fromId of candidateIds(from)) {
+    for (const toId of candidateIds(to)) {
+      if (fromId === toId) continue
+      known = findKnownTransitSegment(fromId, toId)
+      if (known) break outer
+    }
+  }
   if (known) {
     return {
       distanceKm: roadKm,

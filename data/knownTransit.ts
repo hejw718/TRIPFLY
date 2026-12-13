@@ -1,4 +1,6 @@
-// 六大熱門城市核心點對點「實測交通時間」內建快取表（免外部 API 即可取得高準確度分鐘數與路線名）
+// 六大熱門城市核心點對點「常見路段參考時間」內建表（免外部 API）
+// 注意：多數數字為開發時依常識填入、未逐條查證，只能當參考；
+// 有查證的路段會在該行上方註明來源與日期。不要對使用者宣稱是實測。
 export interface KnownTransitEntry {
   a: string
   b: string
@@ -44,6 +46,16 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kansai-fushimi-inari', b: 'kansai-kiyomizu', transitMinutes: 22, transitLine: '京阪本線至清水五條站', carMinutes: 15 },
   { a: 'kansai-kiyomizu', b: 'kansai-arashiyama', transitMinutes: 45, transitLine: '阪急京都線 / JR 嵯峨野線', carMinutes: 35 },
   { a: 'kansai-namba', b: 'kansai-nara-park', transitMinutes: 42, transitLine: '近鐵奈良線快速急行直達', carMinutes: 45 },
+  // 以下京阪神路段 2026-12-13 上網查證（近鐵／JR 時刻表與路線查詢）：
+  // 難波→近鐵奈良快速急行 35–40 分；京都→近鐵奈良急行 46–47 分；
+  // 嵐山→關西機場 JR 嵯峨野線＋はるか 約 1 小時 45 分–2 小時（含轉乘步行）。
+  { a: 'kansai-nara-park', b: 'kansai-kiyomizu', transitMinutes: 70, transitLine: '近鐵急行至京都 → 公車／步行至清水寺', carMinutes: 60 },
+  { a: 'kansai-nara-park', b: 'kansai-fushimi-inari', transitMinutes: 55, transitLine: 'JR 奈良線みやこ路快速至稻荷', carMinutes: 50 },
+  { a: 'kansai-nara-park', b: 'kansai-arashiyama', transitMinutes: 85, transitLine: '近鐵急行至京都 → JR 嵯峨野線', carMinutes: 70 },
+  { a: 'kansai-arashiyama', b: 'kansai-kix', transitMinutes: 115, transitLine: 'JR 嵯峨野線至京都 → はるか特急', carMinutes: 100 },
+  { a: 'kansai-kiyomizu', b: 'kansai-kix', transitMinutes: 105, transitLine: '公車至京都站 → はるか特急', carMinutes: 95 },
+  { a: 'kansai-fushimi-inari', b: 'kansai-kix', transitMinutes: 95, transitLine: 'JR 奈良線至京都 → はるか特急', carMinutes: 90 },
+  { a: 'kansai-nara-park', b: 'kansai-kix', transitMinutes: 90, transitLine: '近鐵至大阪難波 → 南海 Rapi:t', carMinutes: 85 },
   { a: 'kansai-namba', b: 'kansai-kobe-harbor', transitMinutes: 50, transitLine: '阪神難波線直通特急', carMinutes: 42 },
 
   // ==================== 東京 ====================
