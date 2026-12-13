@@ -101,6 +101,10 @@ const myTrips = ref<MyTripSummary[]>([])
 onMounted(() => {
   myTrips.value = listMyTrips()
 })
+// 回到首頁時刷新份數（刪掉行程後數字要跟著變）
+onActivated(() => {
+  myTrips.value = listMyTrips()
+})
 
 // 空白開始重用既有的 0 站草稿，不要每按一次就多一份空白
 function startBlankTrip() {
