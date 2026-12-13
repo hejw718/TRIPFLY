@@ -159,7 +159,7 @@ while (places.length > 1 && (endMinOf(places) > endCap || conflictIdxOf(places) 
   {
     const tl = timelineOf(places)
     const mealIdx = places.map((p, i) => (isMealPlace(p) ? i : -1)).filter((i) => i >= 0)
-    const lunchIdx = mealIdx.filter((i) => toMin(tl[i].arrivalTime) >= 10 * 60 && toMin(tl[i].arrivalTime) < 15 * 60)
+    const lunchIdx = mealIdx.filter((i) => toMin(tl[i].arrivalTime) >= 10 * 60 && toMin(tl[i].arrivalTime) < 17 * 60)
     if (lunchIdx.length > 1) places.splice(lunchIdx[1], 1)
   }
   return places
