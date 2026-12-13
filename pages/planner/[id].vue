@@ -2272,21 +2272,21 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
   }
 
   // 3. 營業時間衝突或當日公休（彙總直接點名）
-  const hoursConflictNames: string[] = [];
+  const hoursConflicts: string[] = [];
   let firstConflictIdx: number | undefined;
   places.forEach((p, idx) => {
     const conflict = getOpenHoursConflict(p, idx) || getClosedDayWarning(p);
     if (conflict) {
-      hoursConflictNames.push(getStopDisplayName(p, idx));
+      hoursConflicts.push(`「${getStopDisplayName(p, idx)}」${conflict}`);
       if (firstConflictIdx === undefined) firstConflictIdx = idx;
     }
   });
-  if (hoursConflictNames.length > 0) {
+  if (hoursConflicts.length > 0) {
     alerts.push({
       id: "open-hours",
       level: "warn",
-      title: `有 ${hoursConflictNames.length} 站時間與營業時間／公休衝突`,
-      detail: `「${hoursConflictNames.join("、")}」排到的時段可能尚未開門、已打烊或公休，請調整順序。`,
+      title: `有 ${hoursConflicts.length} 站時間與營業時間／公休衝突`,
+      detail: `${hoursConflicts.join("；")}。請調整順序或縮短停留。`,
       stopIdx: firstConflictIdx,
     });
   }
