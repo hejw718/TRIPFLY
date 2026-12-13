@@ -665,9 +665,9 @@ export function suggestOptimizedDayOrder(
       if (mealLabel && MEAL_TIME_WINDOWS[mealLabel]) {
         const mw = MEAL_TIME_WINDOWS[mealLabel]
         if (arrMin < mw.minStart) {
-          penalty += 20 + (mw.minStart - arrMin) * 0.1
+          penalty += 60 + (mw.minStart - arrMin) * 0.5
         } else if (arrMin > mw.maxStart) {
-          penalty += 20 + (arrMin - mw.maxStart) * 0.1
+          penalty += 60 + (arrMin - mw.maxStart) * 0.5
         }
       }
 
@@ -1096,13 +1096,14 @@ export function computeDayTimeline(
     // 先空檔等到 11:30 再吃，不要 10 點多就吃午餐；使用者指定時間優先。
     // 市場這類景點不錨定（是去逛的），不然會白白空等到 11:30。
     const isLunchAnchorPlace =
-      place.category === '知名餐廳' || place.id.startsWith('meal-')
+      place.id.startsWith('meal-lunch-') ||
+      (place.category === '知名餐廳' && (place.tags || []).includes('午餐'))
     if (
       !lunchAnchored &&
       idx > 0 &&
       !explicitStart &&
       isLunchAnchorPlace &&
-      cursorMin >= 10 * 60 &&
+      cursorMin >= 10 * 60 + 30 &&
       cursorMin < 11 * 60 + 30
     ) {
       gapMinutesBefore += 11 * 60 + 30 - cursorMin
