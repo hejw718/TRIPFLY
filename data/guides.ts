@@ -22,16 +22,23 @@ export const CITY_GUIDES: CityGuide[] = [
       {
         name: '金海輕軌 ＋ 地鐵 2 號線',
         durationMinutes: 35,
-        costText: '約 NT$ 55（刷 T-money / WOWPASS）',
+        costText: '交通卡約 ₩1,600–1,800（30 分鐘內轉乘不加價）',
         frequency: '每 5–8 分鐘一班',
-        bestFor: '住宿在西面、沙上，行李輕便且預算優先的旅客'
+        bestFor: '預算優先。機場站認「사상행」（往沙上），往가야대是反方向；約 7 分鐘到沙上轉 2 號線，西面、海雲台都到'
       },
       {
-        name: '機場利木津巴士（海雲台線）',
+        name: '機場巴士 1 號（海雲台・機張）',
         durationMinutes: 60,
-        costText: '約 NT$ 220',
-        frequency: '每 30–40 分鐘一班',
-        bestFor: '直接住海雲台或廣安里，不想搬行李轉地鐵'
+        costText: '約 ₩9,500，自由座、不收現金',
+        frequency: '末班約 21:30，之後只剩輕軌與計程車',
+        bestFor: '住海雲台、機張不想轉車。分「장산행」與「기장행」，去 OSIRIA、Ananti 只有機張行會到；先在「버스타고」App 買 QR 票或 1 樓櫃檯買'
+      },
+      {
+        name: '機場巴士 2 號（西面・釜田）',
+        durationMinutes: 50,
+        costText: '約 ₩6,000，自由座、不收現金',
+        frequency: '末班約 21:30，之後只剩輕軌與計程車',
+        bestFor: '住西面一帶。注意 2 號沒有停釜山站，別照舊時刻表在釜山站等'
       },
       {
         name: '預約機場專車接送',
@@ -91,6 +98,11 @@ export const CITY_GUIDES: CityGuide[] = [
       }
     ],
     faqs: [
+      {
+        question: '金海機場進市區，最容易搭錯的是什麼？',
+        answer:
+          '機場巴士只有 2 條：1 號走海雲台・機張（約 ₩9,500）、2 號走西面・釜田（約 ₩6,000），2 號不停釜山站。1 號還分長山行與機張行，去 OSIRIA、Ananti 只有機張行會到。巴士自由座、不收現金，先在「버스타고」App 買 QR 票或到 1 樓櫃檯買，末班約 21:30。搭輕軌則認「사상행」往沙上，約 7 分鐘轉地鐵 2 號線。'
+      },
       {
         question: '釜山搭計程車貴嗎？適合短程代步嗎？',
         answer:
