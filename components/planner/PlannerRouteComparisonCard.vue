@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
+const expanded = ref(false)
 import type { Place } from "~/types/travel";
 
 interface SegmentSummary {
@@ -47,19 +49,13 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="paper-panel scroll-mt-20 border-l-[3px] border-l-[#B84A27] p-4 space-y-3 sm:p-5 sm:space-y-4">
+  <div class="paper-panel scroll-mt-20 border-l-[3px] border-l-[#B84A27] p-3 space-y-3 sm:p-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
           可少走 {{ savedKm }} 公里<template v-if="savedMinutes > 0">（約省 {{ formatDurationZh(savedMinutes) }}）</template>
         </p>
-        <p class="text-xs text-[#5D7485] mt-0.5">
-          <span class="hidden lg:inline">右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。</span>
-          <span class="lg:hidden">切換到地圖預覽，可看原本與更順路線對照。</span>
-        </p>
-        <p class="text-[11px] text-[#7B91A1] mt-1">
-          已納入營業時間窗、餐別時段與固定鎖定站點；自訂地點若沒有營業時間資料，套用前請先確認營業時間。
-        </p>
+        <button type="button" class="mt-0.5 text-[11px] text-[#7B91A1] underline underline-offset-2" @click="expanded = !expanded">{{ expanded ? "收合對照" : "看順序對照" }}</button>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button
@@ -99,6 +95,7 @@ const emit = defineEmits<{
       </div>
     </div>
 
+    <template v-if="expanded">
     <!-- 視覺化距離長條對比 -->
     <div class="bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2.5 text-xs">
       <div class="space-y-1">
@@ -214,5 +211,6 @@ const emit = defineEmits<{
         </div>
       </div>
     </div>
+    </template>
   </div>
 </template>
