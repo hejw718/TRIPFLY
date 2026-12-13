@@ -155,6 +155,13 @@ while (places.length > 1 && (endMinOf(places) > endCap || conflictIdxOf(places) 
   }
   places.splice(dropIdx, 1)
 }
+  // 同餐別只留一家：兩家都排在午餐時段就移除第二家，避免兩家午餐
+  {
+    const tl = timelineOf(places)
+    const mealIdx = places.map((p, i) => (isMealPlace(p) ? i : -1)).filter((i) => i >= 0)
+    const lunchIdx = mealIdx.filter((i) => toMin(tl[i].arrivalTime) >= 10 * 60 && toMin(tl[i].arrivalTime) < 15 * 60)
+    if (lunchIdx.length > 1) places.splice(lunchIdx[1], 1)
+  }
   return places
 }
 
