@@ -40,23 +40,16 @@ export interface FamilyRecommendation {
 
 /**
  * 產生行程的初始交通預設：釜山／首爾／東京／京阪神等城市型目的地
- * 一律先用大眾運輸（地鐵密集、停車貴），不因人多或有長輩就預設自駕；
- * 沖繩／四國這類景點分散、班次少的才在長輩／幼童同行時預設自駕。
- * 這只是初始預設，每一段仍可由使用者自己改。
+ * 一律先用大眾運輸（地鐵密集、停車貴）；
+ * 沖繩／四國／濟州景點分散、公車班次少，預設計程車（沒假設已租車，
+ * 租了車的使用者自己切自駕）。這只是初始預設，每一段仍可自己改。
  */
 export function defaultTransportModeForCity(
   cityId: Place['cityId'],
   members: FamilyComposition
-): 'transit' | 'car' {
+): 'transit' | 'car' | 'taxi' {
   const drivingCities: Array<Place['cityId']> = ['okinawa', 'shikoku', 'jeju']
-  const total = members.toddlers + members.kids + (members.teens || 0) + members.adults + members.seniors
-  if (
-    drivingCities.includes(cityId) &&
-    total >= 4 &&
-    (members.seniors > 0 || members.toddlers > 0)
-  ) {
-    return 'car'
-  }
+  if (drivingCities.includes(cityId)) return 'taxi'
   return 'transit'
 }
 
