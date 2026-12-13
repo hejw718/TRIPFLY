@@ -2583,13 +2583,19 @@ function requestReorderDay() {
   applyOptimizedOrder();
 }
 // 不喜歡這一站想換掉：給同城市、這趟還沒排、離這一站近的替代選擇
+// 景點池：自訂城市只用自己的 AI 景點，絕不撈借用 cityId 的內建城市景點
+function placePool() {
+  return state.value.customDestination
+    ? (state.value.customPlaces || [])
+    : getPlacesByCity(state.value.cityId);
+}
 const replaceAlternatives = computed(() => {
   const idx = sheetStopIdx.value;
   if (idx === null || !currentDay.value) return [];
   const current = currentDayPlaces.value[idx];
   if (!current || isAirportPlace(current) || isHotelNode(current)) return [];
   const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
-  return getPlacesByCity(state.value.cityId)
+  return placePool()
     .filter((p) => !usedIds.has(p.id) && !isAirportPlace(p) && !isHotelNode(p))
     .map((p) => ({ place: p, km: calculateDistanceKm(current.lat, current.lng, p.lat, p.lng) }))
     .sort((a, b) => a.km - b.km)
@@ -2708,7 +2714,7 @@ function applySwapBatch() {
         lng: located.reduce((s, p) => s + p.lng, 0) / located.length,
       }
     : null;
-  const pool = getPlacesByCity(state.value.cityId)
+  const pool = placePool()
     .filter((p) => !usedIds.has(p.id) && !isBaseStop(p))
     .sort((a, b) =>
       center
