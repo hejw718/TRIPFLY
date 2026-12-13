@@ -72,7 +72,7 @@ function isFoodOrMealPlace(place: Place): boolean {
 }
 
 function transportModeLabelZh(mode: PlannerState['transportMode']): string {
-  return mode === 'car' ? '自駕／計程車' : '大眾運輸'
+  return mode === 'car' ? '自駕' : mode === 'taxi' ? '計程車' : '大眾運輸'
 }
 
 // 沒有已購票價時，用景點的台幣預估反推當地幣別估算，費用欄才不會整片空白；

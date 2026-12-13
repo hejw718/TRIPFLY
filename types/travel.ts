@@ -293,7 +293,7 @@ export type StopMealTag = 'breakfast' | 'lunch' | 'tea' | 'dinner' | 'supper' | 
 
 export interface SegmentOverride {
   minutes?: number // 單獨覆寫此段移動分鐘數
-  mode?: 'transit' | 'walk' | 'car' // 單獨覆寫此段交通方式（地鐵大眾運輸 / 步行 / 計程車）
+  mode?: 'transit' | 'walk' | 'car' | 'taxi' // 單獨覆寫此段交通方式（地鐵大眾運輸 / 步行 / 計程車）
   bufferMinutes?: number // 此段移動後、下一站前的自由空檔／緩衝分鐘數（不計入停留時數）
   bufferLabel?: string // 空檔說明（選填，例如「自由空檔／等訂位」）
 }
@@ -330,7 +330,7 @@ export interface PlannerState {
   customDestination?: string // 自訂其他國家／城市名稱（例如 "泰國曼谷"、"法國巴黎"），有填時啟用全球搜尋
   startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
   travelStyles?: string[] // 旅遊風格（慢旅放鬆/美食吃貨…），建立時選、之後可改
-  transportMode: 'transit' | 'car'
+  transportMode: 'transit' | 'car' | 'taxi'
   // 同行成員（爸爸媽媽／阿公阿嬤／青少年／小朋友／小小孩），建立時帶入、STEP2 可改
   members?: PartyMembers
   flight?: FlightSchedule

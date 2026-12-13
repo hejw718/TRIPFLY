@@ -38,7 +38,7 @@ export interface PublishPayload {
   country?: string
   customDestination?: string
   startDate?: string
-  transportMode: 'transit' | 'car'
+  transportMode: 'transit' | 'car' | 'taxi'
   carRental?: { company?: string }
   plannerId?: string
   /** 共編金鑰：證明是這份規劃器的編輯者，可原地更新已綁帳號的公開頁（不公開） */
@@ -182,7 +182,7 @@ export function buildCommunityItinerary(
   const title = cleanText(body.title, 60)
   const authorName = cleanText(body.authorName, 20)
   const summaryNote = cleanMultiline(body.summaryNote, 180)
-  const transportMode = body.transportMode === 'car' ? 'car' : 'transit'
+  const transportMode = body.transportMode === 'car' ? 'car' : body.transportMode === 'taxi' ? 'taxi' : 'transit'
   const flight = sanitizeFlight(body.flight)
   const startDate =
     typeof body.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate)
@@ -389,7 +389,7 @@ export function buildCommunityItinerary(
       const to = places[index + 1]
       const segOv = day.segmentOverrides?.[index]
       const mode: 'transit' | 'car' =
-        segOv?.mode === 'car' ? 'car' : segOv?.mode === 'transit' ? 'transit' : transportMode
+        segOv?.mode === 'car' ? 'car' : segOv?.mode === 'taxi' ? 'taxi' : segOv?.mode === 'transit' ? 'transit' : transportMode
       const estimate = estimateTravelMinutes(from, to, mode)
       return {
         dayNumber: dIdx + 1,
@@ -440,12 +440,14 @@ export function buildCommunityItinerary(
     })
 
   // 主要交通由實際路段推導，不用全域設定猜（例如計程車＋步行）
-  const modeOrder = (['car', 'transit', 'walk'] as const).filter((m) => segmentModeCounts[m] > 0)
+  const modeOrder = (['taxi', 'car', 'transit', 'walk'] as const).filter((m) => segmentModeCounts[m] > 0)
   const transportLabel = modeOrder.length
-    ? modeOrder.map((m) => (m === 'car' ? '計程車' : m === 'transit' ? '大眾運輸' : '步行')).join('＋')
+    ? modeOrder.map((m) => (m === 'taxi' ? '計程車' : m === 'car' ? '自駕' : m === 'transit' ? '大眾運輸' : '步行')).join('＋')
     : transportMode === 'car'
       ? '自駕為主'
-      : '大眾運輸'
+      : transportMode === 'taxi'
+        ? '計程車'
+        : '大眾運輸'
 
   // WOWPASS 文案跟著主要交通走：沒搭大眾運輸就講換匯與刷卡消費，不寫地鐵公車必備
   if (!modeOrder.includes('transit')) {

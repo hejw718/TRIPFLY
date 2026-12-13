@@ -120,7 +120,7 @@ function isValidCoords(lat: number, lng: number): boolean {
 export function estimateTravelMinutes(
   from: Place,
   to: Place,
-  mode: 'transit' | 'car' = 'transit'
+  mode: 'transit' | 'car' | 'taxi' = 'transit'
 ): {
   distanceKm: number
   minutes: number
@@ -187,8 +187,8 @@ export function estimateTravelMinutes(
   if (known) {
     return {
       distanceKm: roadKm,
-      minutes: mode === 'car' ? known.carMinutes : known.transitMinutes,
-      modeLabel: mode === 'car' ? '自駕 / 計程車' : known.transitLine,
+      minutes: mode !== 'transit' ? known.carMinutes : known.transitMinutes,
+      modeLabel: mode === 'car' ? '自駕' : mode === 'taxi' ? '計程車' : known.transitLine,
       isVerified: true,
       isCapped: false
     }
@@ -217,7 +217,7 @@ export function estimateTravelMinutes(
     }
   }
 
-  if (mode === 'car') {
+  if (mode !== 'transit') {
     const avgCarSpeed = roadKm >= 80 ? 55 : roadKm >= 20 ? 42 : 30
     const minutes = Math.max(8, Math.round((roadKm / avgCarSpeed) * 60 + 8))
     const cap = MAX_ESTIMATED_CAR_MINUTES
@@ -225,7 +225,7 @@ export function estimateTravelMinutes(
       distanceKm: roadKm,
       minutes: Math.min(minutes, cap),
       modeLabel:
-        minutes > cap ? '自駕 / 計程車（最多 4 小時）' : '自駕 / 計程車',
+        minutes > cap ? `${mode === 'taxi' ? '計程車' : '自駕'}（最多 4 小時）` : mode === 'taxi' ? '計程車' : '自駕',
       isVerified: false,
       isCapped: minutes > cap
     }
@@ -300,6 +300,8 @@ export function describeSegmentPlain(input: SegmentPlainInput): string {
   // 座標異常／尚未定位：原樣講清楚，不編路線
   if (/待確認|尚未定位/.test(label)) return `從「${from}」到「${to}」：${label}${suffix}`
   if (label === '步行' || label === '步行可達') return `從「${from}」步行到「${to}」${suffix}`
+  if (label === '計程車') return `從「${from}」搭計程車到「${to}」${suffix}`
+  if (label === '自駕') return `從「${from}」自駕到「${to}」${suffix}`
   if (label === '自駕 / 計程車' || label === '計程車 / 自駕') {
     return `從「${from}」搭計程車或自駕到「${to}」${suffix}`
   }
@@ -530,7 +532,7 @@ function parseStartTimeMinutes(
 // 3. 評估每種排法的「總距離 + 營業時間衝突罰分 + 餐別時段偏離罰分」，避免把超市排到早起或把午餐排到晚上
 export function suggestOptimizedDayOrder(
   places: Place[],
-  mode: 'transit' | 'car' = 'transit',
+  mode: 'transit' | 'car' | 'taxi' = 'transit',
   options?: OptimizeDayOrderOptions
 ): {
   hasImprovement: boolean
@@ -788,7 +790,7 @@ export function suggestOptimizedDayOrder(
 export function buildNaverMapDirectionsUrl(
   from: Place,
   to: Place,
-  mode: 'transit' | 'car' = 'transit'
+  mode: 'transit' | 'car' | 'taxi' = 'transit'
 ): string {
   const naverMode = mode === 'car' ? 'car' : 'transit'
   const startLabel = encodeURIComponent(from.name)
@@ -1608,7 +1610,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
       cityId: parsed.c || 'busan',
       customDestination: typeof parsed.cd === 'string' ? parsed.cd : undefined,
       startDate: typeof parsed.sd === 'string' ? parsed.sd : undefined,
-      transportMode: parsed.m === 'car' ? 'car' : 'transit',
+      transportMode: parsed.m === 'car' ? 'car' : parsed.m === 'taxi' ? 'taxi' : 'transit',
       flight:
         Array.isArray(parsed.f) && parsed.f.length >= 2
           ? {

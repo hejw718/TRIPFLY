@@ -68,6 +68,7 @@ import { resolvePassRule } from "~/utils/passRules";
 import { passBuyWhere } from "~/utils/passBuyWhere";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
+import { taxiFareText } from "~/utils/taxiFare";
 import { buildPlaceholderHotel, isPlaceholderHotelId } from "~/data/sampleHotels";
 import {
   airportWaitSummary,
@@ -4460,9 +4461,9 @@ function getSegmentBetween(index: number) {
   const from = currentDayPlaces.value[index];
   const to = currentDayPlaces.value[index + 1];
   const segOv = currentDay.value?.segmentOverrides?.[index];
-  const effectiveMode: "transit" | "car" =
-    segOv?.mode === "car"
-      ? "car"
+  const effectiveMode: "transit" | "car" | "taxi" =
+    segOv?.mode === "car" || segOv?.mode === "taxi"
+      ? segOv.mode
       : segOv?.mode === "transit"
         ? "transit"
         : state.value.transportMode;
@@ -4483,8 +4484,8 @@ function getSegmentBetween(index: number) {
     modeLabel = "步行";
     // distanceKm 已是路程（直線 × 1.35；即時路況回傳時是實測路程），不再另乘迂迴係數
     minutes = Math.max(3, Math.round((Math.max(0.2, distanceKm) / 4.2) * 60));
-  } else if (segOv?.mode === "car" && !live) {
-    modeLabel = "計程車 / 自駕";
+  } else if ((segOv?.mode === "car" || segOv?.mode === "taxi") && !live) {
+    modeLabel = segOv.mode === "taxi" ? "計程車" : "自駕";
   } else if (segOv?.mode === "transit" && !live) {
     modeLabel = base.isVerified ? base.modeLabel : "大眾運輸";
   }
@@ -4521,17 +4522,23 @@ function getSegmentBetween(index: number) {
       : rawLiveDetail;
   // 車資只留金額當行尾小字（例如「約 ₩25,000」），不把整串即時路況文字塞進主線
   const fareMatch = liveDetail?.match(/₩\s?[\d,]+/);
-  const fareText = fareMatch ? `約 ${fareMatch[0].replace(/\s/g, "")}` : undefined;
+  const fareText = fareMatch
+    ? `約 ${fareMatch[0].replace(/\s/g, "")}`
+    : effectiveMode === "taxi" && segOv?.mode !== "walk"
+      ? taxiFareText(distanceKm, `${currentCityLabel.value} ${state.value.customDestination || ""}`)
+      : undefined;
 
   const gapMinutes = currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0;
   // 目前實際顯示的方式（給段上選擇器標示用）：覆寫優先，其次看顯示標籤，最後跟隨全天
-  const displayMode: "walk" | "transit" | "car" =
+  const displayMode: "walk" | "transit" | "car" | "taxi" =
     segOv?.mode ||
     (modeShort.startsWith("步行")
       ? "walk"
-      : modeShort.includes("計程車") || modeShort.includes("自駕")
-        ? "car"
-        : effectiveMode);
+      : modeShort.includes("計程車")
+        ? "taxi"
+        : modeShort.includes("自駕")
+          ? "car"
+          : effectiveMode);
 
   return {
     ...base,
@@ -5043,7 +5050,7 @@ function handleSelectHandDrawnStop(index: number) {
             @keydown.enter.prevent
           />
           <p class="flex w-full flex-wrap items-center gap-x-1 text-xs leading-relaxed text-[#7B91A1]">
-            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ travelStyleLabels.join('、') }}</span></template><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕 / 計程車' : '大眾運輸' }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已自動儲存 {{ lastSavedAt }}</span></template>
+            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ travelStyleLabels.join('、') }}</span></template><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已自動儲存 {{ lastSavedAt }}</span></template>
           </p>
         </div>
 
@@ -5201,9 +5208,9 @@ function handleSelectHandDrawnStop(index: number) {
               v-if="!isReadonly"
               type="button"
               class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
-              @click="state.transportMode = state.transportMode === 'transit' ? 'car' : 'transit'; showMoreActions = false"
+              @click="state.transportMode = state.transportMode === 'transit' ? 'taxi' : state.transportMode === 'taxi' ? 'car' : 'transit'; showMoreActions = false"
             >
-              <span>改為{{ state.transportMode === 'transit' ? '自駕 / 計程車' : '大眾運輸' }}</span>
+              <span>改為{{ state.transportMode === 'transit' ? '計程車' : state.transportMode === 'taxi' ? '自駕' : '大眾運輸' }}</span>
             </button>
             <button
               v-if="!isReadonly"
@@ -5454,7 +5461,7 @@ function handleSelectHandDrawnStop(index: number) {
 
           <div class="space-y-1.5">
             <label class="block font-medium text-[#1E3240]">主要移動方式</label>
-            <div class="grid grid-cols-2 gap-1.5">
+            <div class="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 :disabled="isReadonly"
@@ -5479,7 +5486,20 @@ function handleSelectHandDrawnStop(index: number) {
                 "
                 @click="state.transportMode = 'car'"
               >
-                自駕 / 計程車
+                自駕
+              </button>
+              <button
+                type="button"
+                :disabled="isReadonly"
+                class="btn-h-md btn-h-rect border font-medium transition-colors"
+                :class="
+                  state.transportMode === 'taxi'
+                    ? 'bg-[#1E3240] text-white border-[#1E3240]'
+                    : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8]'
+                "
+                @click="state.transportMode = 'taxi'"
+              >
+                計程車
               </button>
             </div>
           </div>
@@ -7340,7 +7360,7 @@ function handleSelectHandDrawnStop(index: number) {
               <div>
                 <p class="mb-2 text-sm font-bold text-[#1E3240]">交通方式</p>
                 <div class="flex flex-wrap gap-2">
-                  <button v-for="opt in [{value:'walk',label:'步行'},{value:'transit',label:'大眾運輸'},{value:'car',label:'計程車 / 自駕'}] as const" :key="opt.value" type="button"
+                  <button v-for="opt in [{value:'walk',label:'步行'},{value:'transit',label:'大眾運輸'},{value:'taxi',label:'計程車'},{value:'car',label:'自駕'}] as const" :key="opt.value" type="button"
                     class="rounded-full border px-3.5 py-2 text-sm transition-colors"
                     :class="getSegmentBetween(sheetSegmentIdx)?.displayMode === opt.value ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
                     @click="setSegmentMode(sheetSegmentIdx, opt.value)">{{ opt.label }}</button>
