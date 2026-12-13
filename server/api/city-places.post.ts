@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
 
   const apiKey = String(cfEnv.GEMINI_API_KEY || process.env.GEMINI_API_KEY || '').trim()
   if (!apiKey) return { places: [], source: 'no-key' }
-  const model = String(cfEnv.GEMINI_MODEL || 'gemini-2.5-flash').trim()
+  const model = String(cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()
 
   const prompt = `你是旅遊編輯。請列出「${destination}」最值得去的景點與知名餐廳，給第一次去的台灣旅客。
 要求：
@@ -86,8 +86,8 @@ export default defineEventHandler(async (event) => {
       }
     )
     if (!res.ok) {
-      const errText = await res.text().catch(() => '')
-      return { places: [], source: 'gemini-error', status: res.status, detail: errText.slice(0, 300) }
+      await res.text().catch(() => '')
+      return { places: [], source: 'gemini-error', status: res.status }
     }
     const data: any = await res.json()
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]'
