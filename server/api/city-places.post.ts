@@ -9,6 +9,8 @@ interface AiPlaceDraft {
   stayMinutes: number
   mealTags?: string[]
   summary: string
+  lat?: number
+  lng?: number
 }
 
 function normalizeKey(raw: string) {
@@ -50,7 +52,7 @@ export default defineEventHandler(async (event) => {
 
   const cfEnv = (event?.context as any)?.cloudflare?.env || {}
   const kv = cfEnv.TRIPS_KV
-  const cacheKey = `city-places:v1:${normalizeKey(destination)}`
+  const cacheKey = `city-places:v2:${normalizeKey(destination)}`
 
   if (kv) {
     try {
@@ -70,7 +72,7 @@ export default defineEventHandler(async (event) => {
 - 景點 12 個、餐廳 6 家，都是真實存在且知名的，不要編造。
 - 餐廳要是當地有名、遊客會專程去的店，不要泛稱商圈。
 - 只回 JSON 陣列，不要其他文字。每筆格式：
-{"name":"繁體中文名稱","localName":"當地語言或英文名稱（地圖搜尋用）","kind":"sight 或 restaurant","stayMinutes":建議停留分鐘數,"mealTags":["早餐","午餐","晚餐"]（餐廳才填，適合哪一餐）,"summary":"一句話介紹"}`
+{"name":"繁體中文名稱","localName":"當地語言或英文名稱","kind":"sight 或 restaurant","stayMinutes":建議停留分鐘數,"mealTags":["早餐","午餐","晚餐"]（餐廳才填）,"summary":"一句話介紹","lat":緯度,"lng":經度}`
 
   let drafts: AiPlaceDraft[] = []
   try {
@@ -97,14 +99,25 @@ export default defineEventHandler(async (event) => {
     return { places: [], source: 'gemini-error' }
   }
 
-  // 城市中心座標當驗證基準
-  const center = await geocodeOne(destination)
+  // 座標由 Gemini 直接給（逐一查地圖太慢），用全體中位數當城市中心驗證：
+  // 離中心超過 100km 的視為給錯座標丟掉；沒給座標的才查地圖補
+  const withCoord = drafts.filter(
+    (d) => Number.isFinite(d?.lat) && Number.isFinite(d?.lng) && Math.abs(d.lat!) <= 90 && Math.abs(d.lng!) <= 180
+  )
+  const median = (xs: number[]) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+  const center = withCoord.length
+    ? { lat: median(withCoord.map((d) => d.lat!)), lng: median(withCoord.map((d) => d.lng!)) }
+    : await geocodeOne(destination)
   const places: any[] = []
   for (const draft of drafts.slice(0, 20)) {
-    if (!draft?.name || !draft?.localName) continue
-    const coord =
-      (await geocodeOne(`${draft.localName} ${destination}`)) ||
-      (await geocodeOne(draft.localName))
+    if (!draft?.name) continue
+    let coord =
+      Number.isFinite(draft.lat) && Number.isFinite(draft.lng)
+        ? { lat: draft.lat!, lng: draft.lng! }
+        : null
+    if (!coord && draft.localName) {
+      coord = await geocodeOne(`${draft.localName} ${destination}`)
+    }
     if (!coord) continue
     if (center && distanceKm(center.lat, center.lng, coord.lat, coord.lng) > 100) continue
     places.push({
@@ -118,8 +131,6 @@ export default defineEventHandler(async (event) => {
       summary: String(draft.summary || '').slice(0, 120),
       tags: Array.isArray(draft.mealTags) ? draft.mealTags.slice(0, 3) : []
     })
-    // Nominatim 使用規範：約每秒 1 次
-    await new Promise((resolve) => setTimeout(resolve, 1100))
   }
 
   if (kv && places.length >= 4) {
