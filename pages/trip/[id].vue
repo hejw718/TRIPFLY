@@ -3,6 +3,7 @@ import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
+import BottomSheet from "~/components/ui/BottomSheet.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
@@ -1235,27 +1236,42 @@ onBeforeUnmount(() => {
     </template>
 
         <!-- 登機證與住宿 Bottom Sheet -->
-        <!-- 站點調整 Bottom Sheet -->
-    <Teleport to="body">
-      <Transition name="sheet">
-        <div v-if="stopSheetIdx !== null && currentDayPlaces[stopSheetIdx]" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="stopSheetIdx = null">
-          <div role="dialog" aria-modal="true" aria-label="站點調整" class="w-full rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl">
-            <div class="flex items-start gap-3">
-              <h2 class="flex-1 min-w-0 break-words text-base font-bold text-[#1E3240]">{{ getStopDisplayName(currentDayPlaces[stopSheetIdx], stopSheetIdx) }}</h2>
-              <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="stopSheetIdx = null">×</button>
-            </div>
-            <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-              <button type="button" class="rounded-full border px-3 h-9" :class="delayedStops[stopSheetIdx]?.isLocked ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485]'" @click="toggleStopLock(stopSheetIdx)">{{ delayedStops[stopSheetIdx]?.isLocked ? "🔒 已固定時間・點此取消" : "設為固定時間" }}</button>
-              <template v-if="!delayedStops[stopSheetIdx]?.isLocked">
-                <button type="button" class="rounded-full border border-[#D7E1E8] bg-white px-3 h-9" @click="addStopDelay(stopSheetIdx, 15)">延誤 15 分</button>
-                <button type="button" class="rounded-full border border-[#D7E1E8] bg-white px-3 h-9" @click="addStopDelay(stopSheetIdx, 30)">延誤 30 分</button>
-              </template>
-              <a v-if="placeMapLink(currentDayPlaces[stopSheetIdx])" :href="placeMapLink(currentDayPlaces[stopSheetIdx])?.url" target="_blank" rel="noopener noreferrer" class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 font-medium text-[#1E3240] h-9">{{ placeMapLink(currentDayPlaces[stopSheetIdx])?.label || "地圖" }} <ExternalIcon /></a>
-            </div>
+        <!-- 站點調整 Bottom Sheet：垂直動作列表 -->
+    <BottomSheet
+      :open="stopSheetIdx !== null && !!currentDayPlaces[stopSheetIdx]"
+      label="站點調整"
+      panel-class="sm:max-w-lg"
+      @close="stopSheetIdx = null"
+    >
+      <div v-if="stopSheetIdx !== null && currentDayPlaces[stopSheetIdx]" class="px-5 pt-1">
+        <div class="flex items-start gap-3">
+          <div class="flex-1 min-w-0">
+            <h2 class="break-words text-base font-bold text-[#1E3240]">{{ getStopDisplayName(currentDayPlaces[stopSheetIdx], stopSheetIdx) }}</h2>
+            <p class="mt-0.5 text-[11px] text-[#7B91A1]">{{ delayedStops[stopSheetIdx]?.isLocked ? "已固定時間，延誤不會順延這一站" : "時間可調整，延誤會順延後續行程" }}</p>
           </div>
+          <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="stopSheetIdx = null">×</button>
         </div>
-      </Transition>
-    </Teleport>
+        <div class="mt-4 flex flex-col gap-2">
+          <template v-if="!delayedStops[stopSheetIdx]?.isLocked">
+            <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 text-left text-sm text-[#1E3240] active:bg-[#FDF2EC]" @click="addStopDelay(stopSheetIdx, 15)">
+              <span aria-hidden="true">🕐</span>延誤 15 分鐘<span class="text-xs text-[#7B91A1]">後續行程順延</span>
+            </button>
+            <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 text-left text-sm text-[#1E3240] active:bg-[#FDF2EC]" @click="addStopDelay(stopSheetIdx, 30)">
+              <span aria-hidden="true">🕐</span>延誤 30 分鐘<span class="text-xs text-[#7B91A1]">後續行程順延</span>
+            </button>
+          </template>
+          <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border px-4 text-left text-sm" :class="delayedStops[stopSheetIdx]?.isLocked ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#1E3240]'" @click="toggleStopLock(stopSheetIdx)">
+            <span aria-hidden="true">🔒</span>{{ delayedStops[stopSheetIdx]?.isLocked ? "取消固定時間" : "設為固定時間" }}<span class="text-xs text-[#7B91A1]">{{ delayedStops[stopSheetIdx]?.isLocked ? "恢復可順延" : "訂位／航班建議固定" }}</span>
+          </button>
+          <a v-if="isPlaceholderHotelId(currentDayPlaces[stopSheetIdx].id)" :href="`/planner/${route.params.id}?step=2`" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-sm font-medium text-[#1E3240]">
+            <span aria-hidden="true">🏨</span>填入我的飯店
+          </a>
+          <a v-else-if="placeMapLink(currentDayPlaces[stopSheetIdx])" :href="placeMapLink(currentDayPlaces[stopSheetIdx])?.url" target="_blank" rel="noopener noreferrer" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-sm font-medium text-[#1E3240]">
+            <span aria-hidden="true">🧭</span>在 {{ placeMapLink(currentDayPlaces[stopSheetIdx])?.label || "地圖" }} 開啟 <ExternalIcon />
+          </a>
+        </div>
+      </div>
+    </BottomSheet>
 
     <Teleport to="body">
           <Transition name="sheet">
