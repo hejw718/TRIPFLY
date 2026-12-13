@@ -669,6 +669,8 @@ async function handlePublishPublic() {
           carRental: state.value.carRental?.company ? { company: state.value.carRental.company } : undefined,
           // 重新投稿同一份行程時原地更新同一公開頁，不產生重複篇
           plannerId: cloudTripId.value || plannerId.value,
+          // 共編金鑰證明編輯者身分，未登入也能原地更新自己已公開的頁面
+          editKey: cloudEditKey.value || undefined,
           // 完整快照：自訂站、實際航班、飯店、已持有票券都要一起送，
           // 公開頁才會跟這裡排的一模一樣（票券憑證連結不公開）
           flight: state.value.flight,

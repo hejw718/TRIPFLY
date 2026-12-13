@@ -17,6 +17,7 @@ import {
   type PublishPayload
 } from '~/utils/publishItinerary'
 import { pingIndexNow } from '~/server/utils/indexNow'
+import { verifyCloudTripEditKey } from '~/server/utils/tripStore'
 
 // 接收作者公開分享的行程：原樣快照所有站點／時間／交通段後刊登。
 // 不補編預算、飯店、航班或票券——作者沒排的東西公開頁就不出現。
@@ -79,12 +80,24 @@ export default defineEventHandler(async (event) => {
   const existing = findUpdatableCommunityItinerary(existingList, body)
 
   // 已綁帳號的公開頁只有發布者本人能更新（訪客也不能覆蓋）；
-  // 還沒綁帳號的舊投稿，登入者重新投稿時認領綁定，之後就受保護
+  // 還沒綁帳號的舊投稿，登入者重新投稿時認領綁定，之後就受保護。
+  // 例外：帶著這份規劃器正確的共編金鑰（且公開頁來源就是這份規劃器），
+  // 代表是行程編輯者本人，未登入也能原地更新，帳號綁定維持不變。
   if (existing?.ownerUserId && existing.ownerUserId !== user?.sub) {
-    throw createError({
-      statusCode: 403,
-      statusMessage: '這篇公開行程已綁定發布者帳號，請用發布時登入的帳號登入後再更新。'
-    })
+    const plannerId = String(body?.plannerId || '').trim()
+    const editKey = String(body?.editKey || '').trim()
+    const verified =
+      plannerId &&
+      editKey &&
+      existing.sourcePlannerId === plannerId
+        ? await verifyCloudTripEditKey(plannerId, editKey, event)
+        : null
+    if (!verified) {
+      throw createError({
+        statusCode: 403,
+        statusMessage: '這篇公開行程已綁定發布者帳號，請用發布時登入的帳號登入後再更新。'
+      })
+    }
   }
 
   let entry

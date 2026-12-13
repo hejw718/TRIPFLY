@@ -41,6 +41,8 @@ export interface PublishPayload {
   transportMode: 'transit' | 'car'
   carRental?: { company?: string }
   plannerId?: string
+  /** 共編金鑰：證明是這份規劃器的編輯者，可原地更新已綁帳號的公開頁（不公開） */
+  editKey?: string
   flight?: FlightSchedule
   members?: PartyMembers
   hotel?: Place
