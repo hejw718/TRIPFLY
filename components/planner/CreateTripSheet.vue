@@ -48,7 +48,6 @@ function toggleStyle(id: string) {
 }
 const generating = ref(false)
 // 班機時間預設午去午回（14:00／14:00 預估）；還沒訂可勾跳過，訂好在 STEP2 改實際時間
-const flightSkipped = ref(false)
 const flightArrivalTime = ref('14:00')
 const flightDepartureTime = ref('14:00')
 
@@ -217,7 +216,7 @@ async function generateAutoTrip() {
     interestIds: [...selectedInterestIds.value],
     travelStyleIds: [...selectedStyleIds.value],
     flight:
-      !flightSkipped.value && (flightArrivalTime.value || flightDepartureTime.value)
+      (flightArrivalTime.value || flightDepartureTime.value)
         ? { arrivalTime: flightArrivalTime.value, departureTime: flightDepartureTime.value }
         : undefined
   })
@@ -452,23 +451,19 @@ async function generateAutoTrip() {
                   班機時間
                   <span class="ml-1 text-xs font-normal text-[#7B91A1]">選填，排首尾日用</span>
                 </p>
-                <label class="flex cursor-pointer items-center gap-1.5 text-xs text-[#5D7485]">
-                  <input v-model="flightSkipped" type="checkbox" class="accent-[#1E3240] h-4 w-4 rounded" />
-                  還沒訂，跳過
-                </label>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <label class="block">
                   <span class="mb-1 block text-[11px] text-[#7B91A1]">去程抵達</span>
-                  <Time24Input v-model="flightArrivalTime" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="去程抵達時間" />
+                  <Time24Input v-model="flightArrivalTime" class="input input-sm w-full" aria-label="去程抵達時間" />
                 </label>
                 <label class="block">
                   <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
-                  <Time24Input v-model="flightDepartureTime" :disabled="flightSkipped" class="input input-sm w-full disabled:opacity-40" aria-label="回程起飛時間" />
+                  <Time24Input v-model="flightDepartureTime" class="input input-sm w-full" aria-label="回程起飛時間" />
                 </label>
               </div>
-              <div v-if="!flightSkipped" class="space-y-1.5">
-                <p class="text-[11px] text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>
+              <div class="space-y-1.5">
+                <p class="text-[11px] text-[#7B91A1]">還沒訂機票？先選大概時段估算（訂好再改）：</p>
                 <div class="flex flex-wrap gap-1.5">
                   <button
                     v-for="preset in FLIGHT_TIME_PRESETS"
@@ -482,9 +477,6 @@ async function generateAutoTrip() {
                   </button>
                 </div>
               </div>
-              <p class="text-[11px] leading-relaxed text-[#7B91A1]">
-                {{ flightSkipped ? '時間待填，訂好後在下一步補上。' : '沒填顯示「時間待填」，不會亂猜時間。' }}
-              </p>
             </div>
 
             <!-- 旅遊風格 -->

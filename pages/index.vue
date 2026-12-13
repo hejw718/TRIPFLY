@@ -134,12 +134,11 @@ const familyRows: Array<{
 // Step 2：目的地城市、天數、選填已知班機與下榻飯店
 const selectedCity = ref<CityId>('shikoku')
 const selectedDays = ref<number>(5)
-// 班機時間選填：不預填假時間；還沒訂就勾跳過，之後在 STEP2 補
-const flightSkipped = ref(false)
-const flightArrivalTime = ref('')
-const flightDepartureTime = ref('')
+// 班機時間預設午去午回估算；已訂直接改時間框，還沒訂點快選時段
+const flightArrivalTime = ref('14:00')
+const flightDepartureTime = ref('14:00')
 const hasKnownFlight = computed(
-  () => !flightSkipped.value && Boolean(flightArrivalTime.value || flightDepartureTime.value)
+  () => Boolean(flightArrivalTime.value || flightDepartureTime.value)
 )
 const selectedHotel = ref<Place | null>(null)
 
@@ -721,10 +720,6 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-[#5D7485]">班機時間（選填）</span>
-                  <label class="flex cursor-pointer items-center gap-1.5 text-xs text-[#5D7485]">
-                    <input v-model="flightSkipped" type="checkbox" class="accent-[#1E3240] h-4 w-4 rounded" />
-                    還沒訂，跳過
-                  </label>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <label class="block">
@@ -732,8 +727,8 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                     <Time24Input
                       v-model="flightArrivalTime"
                      
-                      :disabled="flightSkipped"
-                      class="input input-sm w-full disabled:opacity-40"
+                     
+                      class="input input-sm w-full"
                       aria-label="去程抵達時間"
                     />
                   </label>
@@ -742,13 +737,14 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                     <Time24Input
                       v-model="flightDepartureTime"
                      
-                      :disabled="flightSkipped"
-                      class="input input-sm w-full disabled:opacity-40"
+                     
+                      class="input input-sm w-full"
                       aria-label="回程起飛時間"
                     />
                   </label>
                 </div>
-                <div v-if="!flightSkipped" class="flex flex-wrap gap-1.5">
+                <p class="text-[11px] text-[#7B91A1]">還沒訂機票？先選大概時段估算（訂好再改）：</p>
+                <div class="flex flex-wrap gap-1.5">
                   <button
                     v-for="preset in FLIGHT_TIME_PRESETS"
                     :key="preset.id"
@@ -760,9 +756,6 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
                     {{ preset.label }} {{ preset.arrival }}／{{ preset.departure }}
                   </button>
                 </div>
-                <p class="text-[11px] text-[#7B91A1] leading-relaxed">
-                  {{ flightSkipped ? '時間待填，訂好後在下一步補上，首尾日會自動重排。' : '填了會依落地／起飛時間排首尾日；沒填顯示「時間待填」，不會亂猜。' }}
-                </p>
               </div>
             </div>
             </div>
