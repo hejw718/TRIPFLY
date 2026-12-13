@@ -85,7 +85,10 @@ export default defineEventHandler(async (event) => {
         })
       }
     )
-    if (!res.ok) return { places: [], source: 'gemini-error' }
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      return { places: [], source: 'gemini-error', status: res.status, detail: errText.slice(0, 300) }
+    }
     const data: any = await res.json()
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]'
     const parsed = JSON.parse(text)
