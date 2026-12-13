@@ -2205,6 +2205,15 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
           detail: `預計 ${minutesToHhmm(arriveAirportMin)} 才結束／抵達機場，距離 ${state.value.flight.departureTime} 起飛不到 2 小時，國際線有極高趕機風險。`,
           stopIdx: stops.length - 1,
         });
+      } else if (bufferMin < 150) {
+        // 還趕得上、只是比建議的 2.5 小時晚一點：中性提醒，不要跟趕不上混淆
+        alerts.push({
+          id: "flight-buffer-note",
+          level: "warn",
+          title: "到機場時間比建議晚一點",
+          detail: `預計 ${minutesToHhmm(arriveAirportMin)} 結束／抵達機場，距離 ${state.value.flight.departureTime} 起飛約 ${formatDurationZh(bufferMin)}。建議起飛前 2.5 小時到，路上別再耽擱就好。`,
+          stopIdx: stops.length - 1,
+        });
       }
     }
   }
@@ -6342,6 +6351,15 @@ function handleSelectHandDrawnStop(index: number) {
                       </h3>
                       <p v-if="isPlaceholderHotelId(place.id)" class="w-full text-[11px] text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
                       <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ place.summary }}</p>
+                      <p v-if="place.tips" class="w-full text-[11px] leading-relaxed text-[#7A4A12]">⚠️ {{ place.tips }}</p>
+                      <a
+                        v-if="place.bookingUrl"
+                        :href="place.bookingUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 rounded-full border border-[#B84A27] px-2.5 py-0.5 text-[11px] font-medium text-[#B84A27]"
+                        @click.stop
+                      >官方訂位 <ExternalIcon /></a>
                       <PlaceMapLink
                         v-if="!isPlaceholderHotelId(place.id)"
                         :name="place.name"

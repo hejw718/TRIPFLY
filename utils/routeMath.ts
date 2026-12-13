@@ -42,9 +42,14 @@ export function inferStopMealLabel(
   if (place.id.startsWith('meal-dinner-')) return '晚餐'
 
   const name = place.name || ''
-  if (NON_FOOD_NAME_RE.test(name)) return null
+  // 景點分類的站不是用餐站（韓市場是逛的市場，不要跟午餐餐廳重複標籤）
+  if (['景點', '文化古蹟', '自然景觀', '海景散步', '文化體驗'].includes(place.category)) return null
+  // 分類就是知名餐廳的站直接算用餐站：外文店名（Bếp Cuốn、Madame Lân）
+  // 沒有中文餐飲關鍵字，只認店名會讓餐別標籤消失
+  if (place.category !== '知名餐廳' && NON_FOOD_NAME_RE.test(name)) return null
 
   const isFoodStop =
+    place.category === '知名餐廳' ||
     FOOD_NAME_RE.test(name) ||
     (place.category === '美食商圈' &&
       (place.tags || []).some((t) => /餐|食|吃|咖啡|甜點|美食|早餐|午餐|晚餐/.test(t)))
@@ -609,7 +614,7 @@ export function suggestOptimizedDayOrder(
   })
   const openWinByOrigIdx = places.map((p) => parseOpenHoursWindow(p.openHours))
   const mealLabelByOrigIdx = places.map((p, idx) => {
-    const startStr = origTimeline[idx]?.startTime
+    const startStr = origTimeline[idx]?.arrivalTime
     const startMin = startStr
       ? Number(startStr.split(':')[0]) * 60 + Number(startStr.split(':')[1])
       : undefined
@@ -1087,20 +1092,23 @@ export function computeDayTimeline(
       }
     }
 
-    // 午餐錨定 11:30–13:00：用餐站若會在 10:00–11:30 之間開始，
+    // 午餐錨定 11:30–13:00：餐廳若會在 10:00–11:30 之間開始，
     // 先空檔等到 11:30 再吃，不要 10 點多就吃午餐；使用者指定時間優先。
+    // 市場這類景點不錨定（是去逛的），不然會白白空等到 11:30。
+    const isLunchAnchorPlace =
+      place.category === '知名餐廳' || place.id.startsWith('meal-')
     if (
       !lunchAnchored &&
       idx > 0 &&
       !explicitStart &&
-      isMealPlace(place) &&
+      isLunchAnchorPlace &&
       cursorMin >= 10 * 60 &&
       cursorMin < 11 * 60 + 30
     ) {
       gapMinutesBefore += 11 * 60 + 30 - cursorMin
       cursorMin = 11 * 60 + 30
       lunchAnchored = true
-    } else if (isMealPlace(place) && cursorMin >= 11 * 60 + 30) {
+    } else if (isLunchAnchorPlace && cursorMin >= 11 * 60 + 30) {
       lunchAnchored = true
     }
 
