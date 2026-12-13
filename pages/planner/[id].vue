@@ -4232,7 +4232,12 @@ const plannerEsimGroups = computed(() =>
   buildEsimOfferGroups(
     [
       resolveDestinationCountry(state.value.cityId, state.value.customDestination),
-      ...state.value.days.flatMap((day) => placesForDay(day).map((place) => place.country)),
+      // 住宿不算國家證據：範例飯店可能是別國的，會混出錯誤 eSIM
+      ...state.value.days.flatMap((day) =>
+        placesForDay(day)
+          .filter((place) => place.category !== "住宿區域" && !isHotelNode(place))
+          .map((place) => place.country),
+      ),
     ],
     `planner_${state.value.cityId}`,
   ),
