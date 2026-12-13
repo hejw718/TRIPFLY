@@ -18,6 +18,8 @@
 - **彈窗／Bottom Sheet 一律用 `components/ui/BottomSheet.vue`**，不要手刻 `fixed inset-0`。
   背景捲動鎖定（iOS 穿透處理）包在元件裡，手刻很容易漏接，發生過。
   彈窗內可捲動區要加 `data-scroll-lock-allow` 和 `overscroll-contain`。
+  注意：自動匯入註冊名是 `UiBottomSheet`，用 `<BottomSheet>` 必須明確 import，
+  否則元件解析不到、內容會直接攤開在頁面（2026-12-13 踩過）。
 - 規劃器頂部 Header（Logo、`< 我的行程` 按鈕、頭像）維持原樣，不要自行改版。
 - 按鈕不要太胖：導覽／日期按鈕約 38px、「下一步」約 42px、膠囊約 32px；同組按鈕大小一致。
 - 時間長度超過 1 小時一律寫 `X小時X分`（用 `formatDurationZh`），不要寫 `122分`。

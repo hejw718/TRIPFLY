@@ -2,6 +2,7 @@
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
+import BottomSheet from "~/components/ui/BottomSheet.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
