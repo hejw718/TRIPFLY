@@ -104,18 +104,48 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     label: '日本',
     country: '日本',
     iana: 'Asia/Tokyo',
-    airportCode: 'HND',
-    airportName: '東京羽田',
-    aliases: ['日本', 'japan', '北海道', 'hokkaido', '札幌', '名古屋', 'nagoya', '廣島', 'hiroshima', '岡山', '仙台', 'sendai']
+    airportCode: '',
+    airportName: '',
+    aliases: ['日本', 'japan']
   },
   {
     cityId: 'custom',
     label: '韓國',
     country: '韓國',
     iana: 'Asia/Seoul',
-    airportCode: 'ICN',
-    airportName: '首爾仁川',
-    aliases: ['韓國', 'korea', '大邱', 'daegu', '濟州', 'jeju', '慶州', '全州']
+    airportCode: '',
+    airportName: '',
+    aliases: ['韓國', 'korea']
+  },
+  {
+    cityId: 'custom', label: '濟州島', country: '韓國', iana: 'Asia/Seoul',
+    airportCode: 'CJU', airportName: '濟州國際機場',
+    aliases: ['濟州島', '濟州', 'jeju', 'cju']
+  },
+  {
+    cityId: 'custom', label: '大邱', country: '韓國', iana: 'Asia/Seoul',
+    airportCode: 'TAE', airportName: '大邱國際機場',
+    aliases: ['大邱', 'daegu', 'tae']
+  },
+  {
+    cityId: 'custom', label: '北海道', country: '日本', iana: 'Asia/Tokyo',
+    airportCode: 'CTS', airportName: '新千歲機場',
+    aliases: ['北海道', 'hokkaido', '札幌', 'sapporo', 'cts']
+  },
+  {
+    cityId: 'custom', label: '名古屋', country: '日本', iana: 'Asia/Tokyo',
+    airportCode: 'NGO', airportName: '中部國際機場',
+    aliases: ['名古屋', 'nagoya', 'ngo']
+  },
+  {
+    cityId: 'custom', label: '廣島', country: '日本', iana: 'Asia/Tokyo',
+    airportCode: 'HIJ', airportName: '廣島機場',
+    aliases: ['廣島', 'hiroshima', 'hij']
+  },
+  {
+    cityId: 'custom', label: '仙台', country: '日本', iana: 'Asia/Tokyo',
+    airportCode: 'SDJ', airportName: '仙台機場',
+    aliases: ['仙台', 'sendai', 'sdj']
   },
   {
     cityId: 'custom',
@@ -207,7 +237,7 @@ export function resolveDestinationProfile(
     }
   }
   // 城市名出現在輸入中（例如「紐西蘭北島」「New Zealand North Island」）
-  for (const profile of CUSTOM_DESTINATION_PROFILES) {
+  for (const profile of all) {
     if (
       profile.aliases.some(
         (a) => a.length >= 2 && name.includes(normalizeDestinationName(a))

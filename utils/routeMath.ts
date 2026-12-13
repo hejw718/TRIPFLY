@@ -1516,6 +1516,8 @@ export function encodePlannerSharePayload(state: PlannerState): string {
         }
       : undefined,
     hn: state.hotelNote || undefined,
+    ts: state.travelStyles?.length ? state.travelStyles : undefined,
+    mb: state.members || undefined,
     hs:
       state.hotels && state.hotels.length > 0
         ? state.hotels.map((h) => ({
@@ -1635,6 +1637,8 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
             }
           : undefined,
       hotelNote: typeof parsed.hn === 'string' ? parsed.hn : undefined,
+      travelStyles: Array.isArray(parsed.ts) ? parsed.ts.map(String) : undefined,
+      members: parsed.mb && typeof parsed.mb === 'object' ? parsed.mb : undefined,
       hotels: Array.isArray(parsed.hs)
         ? parsed.hs.map(
             (h: {

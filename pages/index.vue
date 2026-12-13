@@ -352,7 +352,7 @@ async function handleWizardGenerate() {
     })
 
     const token = encodePlannerSharePayload(state)
-    router.push(`/planner/${state.id}?data=${token}&step=1`)
+    router.push(`/planner/${state.id}?data=${token}&step=2`)
   } finally {
     generatingTrip.value = false
   }
@@ -759,8 +759,9 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
               class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
               @click="handleWizardGenerate"
             >
-              {{ generatingTrip ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
+              {{ generatingTrip ? '規劃中...' : isCustomDestination ? `開始建立${selectedCityMeta.shortName}行程` : `依喜好排${selectedCityMeta.shortName}行程` }}
             </button>
+            <p v-if="isCustomDestination" class="mt-1.5 text-center text-xs text-[#7B91A1]">自訂城市將建立空白行程，可手動加入景點</p>
             <button
               type="button"
               class="mt-0.5 flex h-8 w-full items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"

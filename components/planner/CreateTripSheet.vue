@@ -226,7 +226,7 @@ async function generateAutoTrip() {
   })
   const token = encodePlannerSharePayload(state)
   close()
-  router.push(`/planner/${state.id}?data=${token}&step=1`)
+  router.push(`/planner/${state.id}?data=${token}&step=2`)
 }
 </script>
 
@@ -536,7 +536,7 @@ async function generateAutoTrip() {
               class="btn btn-brand btn-pill btn-lg btn-h-lg w-full"
               @click="generateAutoTrip"
             >
-              {{ generating ? '規劃中...' : `依喜好排${selectedCityMeta.shortName}行程` }}
+              {{ generating ? '規劃中...' : isCustomDestination ? `開始建立${selectedCityMeta.shortName}行程` : `依喜好排${selectedCityMeta.shortName}行程` }}
             </button>
           </div>
         </template>
