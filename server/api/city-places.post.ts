@@ -52,7 +52,7 @@ export default defineEventHandler(async (event) => {
 
   const cfEnv = (event?.context as any)?.cloudflare?.env || {}
   const kv = cfEnv.TRIPS_KV
-  const cacheKey = `city-places:v3:${normalizeKey(destination)}`
+  const cacheKey = `city-places:v4:${normalizeKey(destination)}`
 
   if (kv) {
     try {
@@ -69,10 +69,10 @@ export default defineEventHandler(async (event) => {
 
   const prompt = `你是旅遊編輯。請列出「${destination}」最值得去的景點與知名餐廳，給第一次去的台灣旅客。
 要求：
-- 景點 12 個、餐廳 6 家，都是真實存在且知名的，不要編造。
+- 景點 12 個、餐廳 10 家，都是真實存在且知名的，不要編造。
 - 餐廳要是當地有名、遊客會專程去的店，不要泛稱商圈。
 - 只回 JSON 陣列，不要其他文字。每筆格式：
-{"name":"繁體中文名稱","localName":"當地語言或英文名稱","kind":"sight 或 restaurant","stayMinutes":建議停留分鐘數,"openHours":"營業時間 HH:MM-HH:MM，不確定填空字串","mealTags":["早餐","午餐","晚餐"]（餐廳才填）,"summary":"一句話介紹","lat":緯度,"lng":經度}`
+{"name":"繁體中文名稱","localName":"當地語言或英文名稱","kind":"sight 或 restaurant","stayMinutes":建議停留分鐘數,"openHours":"營業時間 HH:MM-HH:MM，不確定填空字串","mealTags":["早餐","午餐","晚餐"]（餐廳才填）,"summary":"一句話介紹","tips":"實用提醒如需先訂位/排隊久/只收現金，沒有填空字串","bookingUrl":"官方訂位網址，不確定填空字串，不要編造","lat":緯度,"lng":經度}`
 
   let drafts: AiPlaceDraft[] = []
   try {
@@ -109,7 +109,7 @@ export default defineEventHandler(async (event) => {
     ? { lat: median(withCoord.map((d) => d.lat!)), lng: median(withCoord.map((d) => d.lng!)) }
     : await geocodeOne(destination)
   const places: any[] = []
-  for (const draft of drafts.slice(0, 20)) {
+  for (const draft of drafts.slice(0, 24)) {
     if (!draft?.name) continue
     let coord =
       Number.isFinite(draft.lat) && Number.isFinite(draft.lng)
@@ -129,7 +129,9 @@ export default defineEventHandler(async (event) => {
       stayMinutes: Math.max(30, Math.min(300, Number(draft.stayMinutes) || 90)),
       openHours: /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(String((draft as any).openHours || '')) ? String((draft as any).openHours) : '',
       summary: String(draft.summary || '').slice(0, 120),
-      tags: Array.isArray(draft.mealTags) ? draft.mealTags.slice(0, 3) : []
+      tags: Array.isArray(draft.mealTags) ? draft.mealTags.slice(0, 3) : [],
+      tips: String((draft as any).tips || '').slice(0, 120),
+      bookingUrl: /^https:\/\/[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(String((draft as any).bookingUrl || '')) ? String((draft as any).bookingUrl) : ''
     })
   }
 

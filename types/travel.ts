@@ -33,6 +33,7 @@ export interface Place {
   summary: string
   /** 現場注意事項（換票、預約、避開時段等實測提醒） */
   tips?: string
+  bookingUrl?: string
   estimatedCostTwd: number
   tags: string[]
   /** 使用者貼的 Google Maps 連結（補營業時間／重新定位用） */
