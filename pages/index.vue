@@ -503,16 +503,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
           <!-- 其他國家：輸入想去的國家或城市 -->
           <div v-if="isCustomDestination" class="mt-2.5">
             <label for="home-custom-destination" class="sr-only">輸入想去的國家或城市</label>
-            <input
-              id="home-custom-destination"
-              ref="customDestinationInputRef"
-              v-model="customDestination"
-              type="text"
-              placeholder="輸入國家或城市，例如：泰國曼谷、法國巴黎、紐西蘭"
-              class="input input-md w-full text-sm"
-              @focus="scrollCustomInputIntoView"
-              @keydown.enter="handleWizardGenerate"
-            />
+            <CitySuggestInput input-id="home-custom-destination" v-model="customDestination" @enter="handleWizardGenerate" />
           </div>
         </div>
 

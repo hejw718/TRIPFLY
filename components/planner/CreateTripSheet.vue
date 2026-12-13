@@ -363,16 +363,7 @@ async function generateAutoTrip() {
               </div>
               <div v-if="isCustomDestination">
                 <label for="sheet-custom-destination" class="sr-only">輸入想去的國家或城市</label>
-                <input
-                  id="sheet-custom-destination"
-                  ref="customDestinationInputRef"
-                  v-model="customDestination"
-                  type="text"
-                  placeholder="輸入國家或城市，例如：泰國曼谷、法國巴黎、紐西蘭"
-                  class="input input-md w-full text-sm"
-                  @focus="scrollCustomInputIntoView"
-                  @keydown.enter="generateAutoTrip"
-                />
+                <CitySuggestInput input-id="sheet-custom-destination" v-model="customDestination" @enter="generateAutoTrip" />
                 <p class="mt-1.5 text-xs leading-relaxed text-[#7B91A1]">
                   輸入城市後會自動幫你挑知名景點與餐廳排進行程，進去再自己調整。
                 </p>
