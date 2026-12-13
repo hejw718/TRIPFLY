@@ -2463,6 +2463,7 @@ function applyOptimizedOrder() {
   currentDay.value.stopNotes = remapRecord(currentDay.value.stopNotes);
   currentDay.value.stayOverrides = remapRecord(currentDay.value.stayOverrides);
   currentDay.value.stopMealOverrides = remapRecord(currentDay.value.stopMealOverrides);
+  currentDay.value.stopStartOverrides = remapRecord(currentDay.value.stopStartOverrides);
   previewOptimizedOnMap.value = false;
 }
 
@@ -2471,6 +2472,31 @@ function undoOptimizedOrder() {
     return;
   currentDay.value.placeIds = [...previousOrderBackup.value];
   previousOrderBackup.value = null;
+}
+
+// 一鍵重排這一天：隨時可按，不用等建議卡出現。
+// 這天若已有指定開始時間的站（多半是已預約／已排定的行程），先提示再重排。
+const reorderConfirm = ref(false);
+const reorderNotice = ref("");
+const fixedStartCount = computed(
+  () => Object.keys(currentDay.value?.stopStartOverrides || {}).length,
+);
+function requestReorderDay() {
+  if (isReadonly.value || !currentDay.value) return;
+  reorderNotice.value = "";
+  if (!routeSuggestion.value.hasImprovement) {
+    reorderNotice.value = "這天已經是最順的順序了，不用重排。";
+    return;
+  }
+  if (fixedStartCount.value > 0) {
+    reorderConfirm.value = true;
+    return;
+  }
+  applyOptimizedOrder();
+}
+function confirmReorderDay() {
+  reorderConfirm.value = false;
+  applyOptimizedOrder();
 }
 
 function getNaverSegmentUrl(index: number) {
@@ -5907,6 +5933,14 @@ function handleSelectHandDrawnStop(index: number) {
               <template v-else>再加 1 站就能計算順路程度</template>
             </p>
             <button
+              v-if="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length >= 3"
+              type="button"
+              class="shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-1 text-[11px] font-medium text-[#4A6B5D] hover:bg-[#E3ECE6]"
+              @click="requestReorderDay"
+            >
+              一鍵重排
+            </button>
+            <button
               type="button"
               class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
               :aria-expanded="showDaySummaryDetail"
@@ -5925,6 +5959,25 @@ function handleSelectHandDrawnStop(index: number) {
               本日拉車時間較長，可考慮把遠距離景點移到不同天。
             </p>
           </div>
+        </div>
+
+        <!-- 一鍵重排：已有指定時間先提示；已是最順則直接告知 -->
+        <div
+          v-if="reorderConfirm"
+          class="bg-[#FDF3E7] border border-[#B45309]/30 px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
+        >
+          <span class="text-[#7A4A12] font-medium">
+            這天有 {{ fixedStartCount }} 站指定了開始時間（可能是已預約的行程）。重排後順序會變，指定時間會跟著站點一起移動，確定要重排嗎？
+          </span>
+          <button type="button" class="font-semibold text-[#1E3240] underline underline-offset-4" @click="confirmReorderDay">確定重排</button>
+          <button type="button" class="text-[#5D7485] underline underline-offset-4" @click="reorderConfirm = false">取消</button>
+        </div>
+        <div
+          v-else-if="reorderNotice"
+          class="bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+        >
+          <span class="text-[#4A6B5D] font-medium">{{ reorderNotice }}</span>
+          <button type="button" class="text-[#5D7485]" aria-label="關閉提示" @click="reorderNotice = ''">×</button>
         </div>
 
         <!-- 順路自動推薦卡片（抽離至 PlannerRouteComparisonCard.vue） -->
