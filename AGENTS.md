@@ -56,3 +56,8 @@
 
 - 站名「走順路 SmoothWay」，網域 tripfly.pages.dev（暫不搬）。
 - 首頁主標目前試用「直直走，不回頭」，站名未定案前不要自行改名。
+
+## 程式整理（2026-12-13 使用者核准三項）
+- `npm run build` 先跑 `scripts/check-imports.mjs`：components/ 元件短名使用必須明確 import，漏了 build 直接失敗。
+- 生成收尾共用 `finalizeGeneratedDay`（最順排序＋22:00＋營業衝突），內建與自訂城市同一套，不要再分叉。
+- 規劃器逐步拆元件（已抽 PlannerMembersPanel）；新區塊優先做成 components/planner/* 元件，不要再往 [id].vue 堆。

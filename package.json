@@ -3,12 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "nuxt build",
+    "build": "node scripts/check-imports.mjs && nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "check:ui": "master-ui check",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "check:imports": "node scripts/check-imports.mjs"
   },
   "dependencies": {
     "@master/ui": "2.3.3",

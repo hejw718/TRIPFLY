@@ -10,6 +10,7 @@ import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
+import PlannerMembersPanel from "~/components/planner/PlannerMembersPanel.vue";
 import PlannerIgImportPanel, {
   type IgImportCandidate,
 } from "~/components/planner/PlannerIgImportPanel.vue";
@@ -217,16 +218,6 @@ function setInitialPlannerStep(fallback: PlannerStep, options?: { stripData?: bo
 const travelStyleLabels = computed(() =>
   TRAVEL_STYLES.filter((st) => state.value.travelStyles?.includes(st.id)).map((st) => st.label),
 );
-const memberSummary = computed(() => {
-  const m = state.value.members || {};
-  const parts: string[] = [];
-  if (m.adults) parts.push(`${m.adults} 位大人`);
-  if (m.seniors) parts.push(`阿公阿嬤 ${m.seniors} 位`);
-  if (m.teens) parts.push(`青少年 ${m.teens} 位`);
-  if (m.kids) parts.push(`小朋友 ${m.kids} 位`);
-  if (m.toddlers) parts.push(`幼兒 ${m.toddlers} 位`);
-  return parts.join('、') || '2 位大人';
-});
 function toggleTravelStyle(id: string) {
   if (isReadonly.value) return;
   const current = state.value.travelStyles || [];
@@ -248,12 +239,12 @@ function ensureMembers() {
   }
   return state.value.members;
 }
-function adjustMember(key: (typeof MEMBER_ROWS)[number]["key"], delta: number) {
+function adjustMember(key: string, delta: number) {
   if (isReadonly.value) return;
   const m = ensureMembers();
   const total = m.adults + m.seniors + m.teens + m.kids + m.toddlers;
-  if (delta < 0 && (m[key] <= 0 || total <= 1)) return;
-  m[key] = Math.max(0, Math.min(12, m[key] + delta));
+  if (delta < 0 && (((m as any)[key] || 0) <= 0 || total <= 1)) return;
+  (m as any)[key] = Math.max(0, Math.min(12, ((m as any)[key] || 0) + delta));
 }
 const showMoreActions = ref(false);
 // 整天概覽：主畫面每站只留時間／站名／停留，點站或交通段開底部抽屜編輯（同新增行程 sheet 風格）
@@ -5531,23 +5522,7 @@ function handleSelectHandDrawnStop(index: number) {
           </p>
         </div>
 
-        <!-- 同行成員：建立時帶入，收合摘要，需要再展開調整 -->
-          <div class="paper-panel p-3.5 space-y-2.5">
-            <details>
-            <summary class="cursor-pointer list-none text-sm font-bold text-[#1E3240]">同行成員 <span class="ml-1 text-xs font-normal text-[#7B91A1]">{{ memberSummary }}・點此調整</span></summary>
-            <p class="mt-1 text-[11px] text-[#7B91A1]">影響步調；有阿公阿嬤會避開階梯多的站</p>
-            <div class="divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
-              <div v-for="row in MEMBER_ROWS" :key="row.key" class="flex h-11 items-center justify-between gap-3 px-3.5">
-                <p class="whitespace-nowrap text-[13px] text-[#1E3240]">{{ row.label }}</p>
-                <div class="flex shrink-0 items-center gap-1.5">
-                  <button type="button" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num disabled:opacity-30" :disabled="isReadonly || (state.members?.[row.key] ?? (row.key === 'adults' ? 2 : 0)) === 0" :aria-label="`減少${row.label}`" @click="adjustMember(row.key, -1)">−</button>
-                  <span class="font-mono-num w-5 text-center text-[13px] text-[#1E3240]">{{ state.members?.[row.key] ?? (row.key === 'adults' ? 2 : 0) }}</span>
-                  <button type="button" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num disabled:opacity-30" :disabled="isReadonly" :aria-label="`增加${row.label}`" @click="adjustMember(row.key, 1)">+</button>
-                </div>
-              </div>
-            </div>
-                    </details>
-          </div>
+        <PlannerMembersPanel :members="state.members" :readonly="isReadonly" @adjust="adjustMember" />
 
       <!-- 去回程航班設定與即時登機證預覽（選填，可略過） -->
       <div class="paper-panel p-5 sm:p-6 space-y-4">
