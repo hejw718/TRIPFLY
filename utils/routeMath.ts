@@ -871,6 +871,42 @@ function distributeEvenly(sights: Place[], bucketCount: number, capPerDay?: numb
   return buckets
 }
 
+
+// 依時間預算分天：每天「停留 + 移動」不超過預算（預設 10 小時），
+// 超出就換下一天；天數用完還塞不下的景點直接不排，寧可少排也不要排成走不完的一天。
+// 景點已依地理順序串好，依序填入可保留同城市／同方向分群。
+export const DAY_TIME_BUDGET_MINUTES = 600
+function distributeByTimeBudget(
+  sights: Place[],
+  bucketCount: number,
+  capPerDay?: number,
+  budgetMinutes: number = DAY_TIME_BUDGET_MINUTES
+): Place[][] {
+  if (bucketCount <= 0) return []
+  const buckets: Place[][] = Array.from({ length: bucketCount }, () => [])
+  const used: number[] = Array.from({ length: bucketCount }, () => 0)
+  let day = 0
+  for (const place of sights) {
+    const stay = Math.max(30, place.stayMinutes || 60)
+    while (day < bucketCount) {
+      const bucket = buckets[day]
+      const travel = bucket.length
+        ? estimateTravelMinutes(bucket[bucket.length - 1], place).minutes
+        : 0
+      const fitsCount = !capPerDay || bucket.length < capPerDay
+      const fitsTime = bucket.length === 0 || used[day] + travel + stay <= budgetMinutes
+      if (fitsCount && fitsTime) {
+        bucket.push(place)
+        used[day] += travel + stay
+        break
+      }
+      day++
+    }
+    if (day >= bucketCount) break
+  }
+  return buckets
+}
+
 // 初始路線順路分天演算法：
 // 1. 全日樂園（如 USJ、迪士尼）獨立佔用中間完整一天
 // 2. 其餘景點先地理順路串連，再「均衡分配」到每一天，絕不出現後面空天
@@ -917,7 +953,7 @@ export function buildSmoothDaysFromPlaces(
 
   // 保留給一般景點的天數（扣除獨立的樂園日）
   const regularDaysCount = Math.max(1, safeDays - fullDayParks.length)
-  const rawBuckets = distributeEvenly(orderedRegular, regularDaysCount, maxStopsPerDay)
+  const rawBuckets = distributeByTimeBudget(orderedRegular, regularDaysCount, maxStopsPerDay)
 
   // 把獨立樂園日插在中間天數（例如 Day 3 或 Day 2），不要排在落地日或趕機日
   const mergedDays: Place[][] = [...rawBuckets]
@@ -1175,7 +1211,7 @@ export function buildFlightAwareDays(
   }
 
   const middleRegularCount = Math.max(0, safeDays - 2 - fullDayParks.length)
-  const middleRegularDays = distributeEvenly(remaining, middleRegularCount, maxStopsPerDay)
+  const middleRegularDays = distributeByTimeBudget(remaining, middleRegularCount, maxStopsPerDay)
 
   const middleCombined: Place[][] = [...middleRegularDays]
   if (fullDayParks.length > 0) {
