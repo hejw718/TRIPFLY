@@ -1,0 +1,130 @@
+// 自訂城市自動景點：Gemini 負責「挑」知名景點與餐廳，
+// 地圖 API 負責驗證座標，查不到或離城市太遠的直接丟掉，不讓編造的位置進去。
+// 結果快取在 TRIPS_KV，同城市下次直接用。沒設 GEMINI_API_KEY 時回空清單，
+// 前端維持空白行程，不會壞。
+interface AiPlaceDraft {
+  name: string
+  localName: string
+  kind: 'sight' | 'restaurant'
+  stayMinutes: number
+  mealTags?: string[]
+  summary: string
+}
+
+function normalizeKey(raw: string) {
+  return raw.trim().toLowerCase().replace(/[\s・·\-_]+/g, '')
+}
+
+function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const rad = (d: number) => (d * Math.PI) / 180
+  const dLat = rad(lat2 - lat1)
+  const dLng = rad(lng2 - lng1)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+async function geocodeOne(query: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const url = new URL('https://nominatim.openstreetmap.org/search')
+    url.searchParams.set('format', 'json')
+    url.searchParams.set('limit', '1')
+    url.searchParams.set('q', query)
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'SmoothWay/1.0 (tripfly.pages.dev)' }
+    })
+    if (!res.ok) return null
+    const data = (await res.json()) as Array<{ lat: string; lon: string }>
+    if (!data.length) return null
+    return { lat: Number(data[0].lat), lng: Number(data[0].lon) }
+  } catch {
+    return null
+  }
+}
+
+export default defineEventHandler(async (event) => {
+  const body = await readBody<{ destination?: string }>(event).catch(() => null)
+  const destination = String(body?.destination || '').trim().slice(0, 40)
+  if (!destination) return { places: [], source: 'empty' }
+
+  const cfEnv = (event?.context as any)?.cloudflare?.env || {}
+  const kv = cfEnv.TRIPS_KV
+  const cacheKey = `city-places:v1:${normalizeKey(destination)}`
+
+  if (kv) {
+    try {
+      const cached = await kv.get(cacheKey, 'json')
+      if (cached?.places?.length) return { places: cached.places, source: 'cache' }
+    } catch {
+      // 快取讀失敗就往下生成
+    }
+  }
+
+  const apiKey = String(cfEnv.GEMINI_API_KEY || process.env.GEMINI_API_KEY || '').trim()
+  if (!apiKey) return { places: [], source: 'no-key' }
+  const model = String(cfEnv.GEMINI_MODEL || 'gemini-2.5-flash').trim()
+
+  const prompt = `你是旅遊編輯。請列出「${destination}」最值得去的景點與知名餐廳，給第一次去的台灣旅客。
+要求：
+- 景點 12 個、餐廳 6 家，都是真實存在且知名的，不要編造。
+- 餐廳要是當地有名、遊客會專程去的店，不要泛稱商圈。
+- 只回 JSON 陣列，不要其他文字。每筆格式：
+{"name":"繁體中文名稱","localName":"當地語言或英文名稱（地圖搜尋用）","kind":"sight 或 restaurant","stayMinutes":建議停留分鐘數,"mealTags":["早餐","午餐","晚餐"]（餐廳才填，適合哪一餐）,"summary":"一句話介紹"}`
+
+  let drafts: AiPlaceDraft[] = []
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
+        })
+      }
+    )
+    if (!res.ok) return { places: [], source: 'gemini-error' }
+    const data: any = await res.json()
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]'
+    const parsed = JSON.parse(text)
+    if (Array.isArray(parsed)) drafts = parsed
+  } catch {
+    return { places: [], source: 'gemini-error' }
+  }
+
+  // 城市中心座標當驗證基準
+  const center = await geocodeOne(destination)
+  const places: any[] = []
+  for (const draft of drafts.slice(0, 20)) {
+    if (!draft?.name || !draft?.localName) continue
+    const coord =
+      (await geocodeOne(`${draft.localName} ${destination}`)) ||
+      (await geocodeOne(draft.localName))
+    if (!coord) continue
+    if (center && distanceKm(center.lat, center.lng, coord.lat, coord.lng) > 100) continue
+    places.push({
+      id: `ai-${normalizeKey(destination)}-${places.length + 1}`,
+      name: String(draft.name).slice(0, 40),
+      category: draft.kind === 'restaurant' ? '知名餐廳' : '景點',
+      lat: coord.lat,
+      lng: coord.lng,
+      stayMinutes: Math.max(30, Math.min(300, Number(draft.stayMinutes) || 90)),
+      openHours: '',
+      summary: String(draft.summary || '').slice(0, 120),
+      tags: Array.isArray(draft.mealTags) ? draft.mealTags.slice(0, 3) : []
+    })
+    // Nominatim 使用規範：約每秒 1 次
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+  }
+
+  if (kv && places.length >= 4) {
+    try {
+      await kv.put(cacheKey, JSON.stringify({ places, updatedAt: new Date().toISOString() }))
+    } catch {
+      // 快取寫失敗不影響回傳
+    }
+  }
+  return { places, source: places.length ? 'gemini' : 'empty' }
+})

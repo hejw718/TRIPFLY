@@ -31,7 +31,8 @@ const CITY_SEARCH_CONTEXT: Record<CityId, { suffix: string; viewbox: string }> =
   kansai: { suffix: 'Osaka Kyoto Kobe Japan', viewbox: '135.05,35.15,135.95,34.35' },
   tokyo: { suffix: 'Tokyo Japan', viewbox: '139.50,35.85,140.45,35.50' },
   okinawa: { suffix: 'Okinawa Japan', viewbox: '127.55,26.85,128.20,26.05' },
-  shikoku: { suffix: 'Takamatsu Matsuyama Kagawa Ehime Japan', viewbox: '132.60,34.55,134.45,33.75' }
+  shikoku: { suffix: 'Takamatsu Matsuyama Kagawa Ehime Japan', viewbox: '132.60,34.55,134.45,33.75' },
+  jeju: { suffix: 'Jeju South Korea', viewbox: '126.10,33.60,127.00,33.10' }
 }
 
 // 依 OpenStreetMap 類別自動推斷站內分類與合理停留時間
