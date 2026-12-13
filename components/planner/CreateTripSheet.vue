@@ -231,7 +231,7 @@ async function generateAutoTrip() {
   })
   const token = encodePlannerSharePayload(state)
   close()
-  router.push(`/planner/${state.id}?data=${token}&step=2`)
+  router.push(`/planner/${state.id}?data=${token}&step=3`)
 }
 </script>
 

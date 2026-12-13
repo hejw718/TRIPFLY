@@ -217,6 +217,16 @@ function setInitialPlannerStep(fallback: PlannerStep, options?: { stripData?: bo
 const travelStyleLabels = computed(() =>
   TRAVEL_STYLES.filter((st) => state.value.travelStyles?.includes(st.id)).map((st) => st.label),
 );
+const memberSummary = computed(() => {
+  const m = state.value.members || {};
+  const parts: string[] = [];
+  if (m.adults) parts.push(`${m.adults} 位大人`);
+  if (m.seniors) parts.push(`阿公阿嬤 ${m.seniors} 位`);
+  if (m.teens) parts.push(`青少年 ${m.teens} 位`);
+  if (m.kids) parts.push(`小朋友 ${m.kids} 位`);
+  if (m.toddlers) parts.push(`幼兒 ${m.toddlers} 位`);
+  return parts.join('、') || '2 位大人';
+});
 function toggleTravelStyle(id: string) {
   if (isReadonly.value) return;
   const current = state.value.travelStyles || [];
@@ -5517,13 +5527,15 @@ function handleSelectHandDrawnStop(index: number) {
           <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">喜好・班機・住宿（選填，可略過）</h2>
           <p class="text-xs text-[#7B91A1] mt-1">
             支援填入一間或多間飯店（可直接貼 Google Maps 分享連結），也能先略過直接去排景點。
+            <span v-if="travelStyleLabels.length" class="block mt-1">已選風格：{{ travelStyleLabels.join('、') }}（在第一步可改）</span>
           </p>
         </div>
 
-        <!-- 同行成員＋班機時間：建立時帶入，這裡確認／補填 -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <!-- 同行成員：建立時帶入，收合摘要，需要再展開調整 -->
           <div class="paper-panel p-3.5 space-y-2.5">
-            <p class="text-sm font-bold text-[#1E3240]">同行成員 <span class="ml-1 text-xs font-normal text-[#7B91A1]">影響步調；有阿公阿嬤會避開階梯多的站</span></p>
+            <details>
+            <summary class="cursor-pointer list-none text-sm font-bold text-[#1E3240]">同行成員 <span class="ml-1 text-xs font-normal text-[#7B91A1]">{{ memberSummary }}・點此調整</span></summary>
+            <p class="mt-1 text-[11px] text-[#7B91A1]">影響步調；有阿公阿嬤會避開階梯多的站</p>
             <div class="divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
               <div v-for="row in MEMBER_ROWS" :key="row.key" class="flex h-11 items-center justify-between gap-3 px-3.5">
                 <p class="whitespace-nowrap text-[13px] text-[#1E3240]">{{ row.label }}</p>
@@ -5534,39 +5546,8 @@ function handleSelectHandDrawnStop(index: number) {
                 </div>
               </div>
             </div>
+                    </details>
           </div>
-          <div class="paper-panel p-3.5 space-y-2.5">
-            <p class="text-sm font-bold text-[#1E3240]">班機時間 <span class="ml-1 text-xs font-normal text-[#7B91A1]">選填，排首尾日用</span></p>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="block">
-                <span class="mb-1 block text-[11px] text-[#7B91A1]">去程抵達</span>
-                <Time24Input class="input input-sm w-full" placeholder="抵達時間" :disabled="isReadonly" :model-value="state.flight?.arrivalTime || ''" aria-label="去程抵達時間" @update:model-value="ensureFlightTime('arrivalTime', $event)" />
-              </label>
-              <label class="block">
-                <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
-                <Time24Input class="input input-sm w-full" placeholder="起飛時間" :disabled="isReadonly" :model-value="state.flight?.departureTime || ''" aria-label="回程起飛時間" @update:model-value="ensureFlightTime('departureTime', $event)" />
-              </label>
-            </div>
-            <div v-if="!isReadonly" class="space-y-1.5">
-              <p class="text-[11px] text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>
-              <div class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="preset in FLIGHT_TIME_PRESETS"
-                  :key="preset.id"
-                  type="button"
-                  class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
-                  :class="state.flight?.arrivalTime === preset.arrival && state.flight?.departureTime === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#4A6B5D]/50'"
-                  @click="ensureFlightTime('arrivalTime', preset.arrival); ensureFlightTime('departureTime', preset.departure)"
-                >
-                  {{ preset.label }} {{ preset.arrival }}／{{ preset.departure }}
-                </button>
-              </div>
-            </div>
-            <p class="text-[11px] leading-relaxed text-[#7B91A1]">
-              {{ state.flight?.arrivalTime || state.flight?.departureTime ? '已帶入時間軸首尾日；班號等細節在下方航班區補。' : '還沒訂沒關係，時間待填，不會亂猜；訂好再回來補。' }}
-            </p>
-          </div>
-        </div>
 
       <!-- 去回程航班設定與即時登機證預覽（選填，可略過） -->
       <div class="paper-panel p-5 sm:p-6 space-y-4">
@@ -5603,6 +5584,22 @@ function handleSelectHandDrawnStop(index: number) {
               @click="clearFlight"
             >
               清除航班
+            </button>
+          </div>
+        </div>
+
+        <div v-if="!isReadonly" class="space-y-1.5">
+          <p class="text-[11px] text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="preset in FLIGHT_TIME_PRESETS"
+              :key="preset.id"
+              type="button"
+              class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
+              :class="state.flight?.arrivalTime === preset.arrival && state.flight?.departureTime === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#4A6B5D]/50'"
+              @click="ensureFlightTime('arrivalTime', preset.arrival); ensureFlightTime('departureTime', preset.departure)"
+            >
+              {{ preset.label }} {{ preset.arrival }}／{{ preset.departure }}
             </button>
           </div>
         </div>

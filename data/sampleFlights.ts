@@ -321,7 +321,7 @@ export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = {
       toName: '台北桃園',
       toTerminal: 'T1',
       toTzOffset: 8,
-      arriveTime: '14:00' // 範例時間，實際以訂票為準
+      arriveTime: '15:00' // 範例時間（飛行約 2 小時），實際以訂票為準
     }
   }
 }

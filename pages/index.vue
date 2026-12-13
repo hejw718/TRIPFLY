@@ -357,7 +357,7 @@ async function handleWizardGenerate() {
     })
 
     const token = encodePlannerSharePayload(state)
-    router.push(`/planner/${state.id}?data=${token}&step=2`)
+    router.push(`/planner/${state.id}?data=${token}&step=3`)
   } finally {
     generatingTrip.value = false
   }
