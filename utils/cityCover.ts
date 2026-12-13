@@ -37,7 +37,8 @@ const DESTINATION_COVERS: [RegExp, string, string][] = [
 // 圖片載入失敗或目的地沒有對應封面時的最後備援：
 // 品牌色漸層＋目的地字，不留破圖，也不誤用其他城市的照片。
 export function coverPlaceholder(label: string): string {
-  const short = inferDestinationLabel(label || '') || (label || '走順路').split(/[（(・、,，\s]/)[0]
+  const cleaned = (label || '').replace(/^\d{4}\s*/, '').replace(/^\d{1,2}\s*月\s*/, '')
+  const short = inferDestinationLabel(cleaned) || cleaned.split(/[（(・、,，\s]/).find((w) => w && !/^\d+$/.test(w)) || '走順路'
   const text = short.slice(0, 10)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

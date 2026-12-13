@@ -159,7 +159,7 @@ function tripCover(trip: MyTripSummary): string {
 
 function handleCoverError(event: Event, trip: MyTripSummary) {
   const img = event.target as HTMLImageElement
-  const fallback = coverPlaceholder(trip.destination)
+  const fallback = coverPlaceholder(`${trip.title} ${trip.destination}`)
   if (img.src !== fallback) img.src = fallback
 }
 
