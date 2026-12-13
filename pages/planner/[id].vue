@@ -319,11 +319,6 @@ watch(activeDayIndex, () => {
   url.searchParams.set("day", String(activeDayIndex.value + 1));
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
 });
-// 抽屜開啟鎖背景捲動（iOS touchmove 一併擋），關閉還原位置
-watch(() => sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null || showTicketSheet.value, (open) => {
-  if (open) lockBodyScroll(); else unlockBodyScroll();
-});
-onBeforeUnmount(() => { if (sheetStopIdx.value !== null || sheetSegmentIdx.value !== null || addSheetInsertIdx.value !== null || showTicketSheet.value) unlockBodyScroll(); });
 
 const PLANNER_STEPS = [
   { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
@@ -567,11 +562,6 @@ function togglePublishPanel() {
   }
   showPublishPanel.value = !showPublishPanel.value;
 }
-// 公開分享抽屜開啟鎖背景捲動（同編輯抽屜）
-watch(showPublishPanel, (open) => {
-  if (open) lockBodyScroll(); else unlockBodyScroll();
-});
-onBeforeUnmount(() => { if (showPublishPanel.value) unlockBodyScroll(); });
 const showExportModal = ref(false);
 const publishAuthor = ref("");
 const publishStyle = ref("");
@@ -2539,10 +2529,6 @@ function confirmReorderDay() {
 
 // ── 調整今日選單：瘦身／換一批／只重排 ──
 const showAdjustDaySheet = ref(false);
-watch(showAdjustDaySheet, (open) => {
-  if (open) lockBodyScroll(); else unlockBodyScroll();
-});
-onBeforeUnmount(() => { if (showAdjustDaySheet.value) unlockBodyScroll(); });
 const dayEndMin = computed(() => {
   const stops = delayedStops.value;
   return stops.length ? stops[stops.length - 1].actualEndMin : 0;
@@ -6889,8 +6875,7 @@ function handleSelectHandDrawnStop(index: number) {
       <Teleport to="body">
        <Transition name="sheet">
         <!-- 調整今日選單 -->
-        <div v-if="showAdjustDaySheet" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showAdjustDaySheet = false">
-          <div role="dialog" aria-modal="true" aria-label="調整今日" class="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl">
+        <BottomSheet :open="showAdjustDaySheet" label="調整今日" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="showAdjustDaySheet = false">
             <div class="flex items-center justify-between">
               <p class="text-base font-bold text-[#1E3240]">調整今日</p>
               <button type="button" class="text-[#8FA4B3]" aria-label="關閉" @click="showAdjustDaySheet = false">×</button>
@@ -6930,11 +6915,9 @@ function handleSelectHandDrawnStop(index: number) {
               </button>
               <p v-if="!dayOverfull && !routeSuggestion.hasImprovement" class="text-[11px] text-[#7B91A1]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
 
-        <div v-if="sheetStopIdx !== null || sheetSegmentIdx !== null" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeEditSheet">
-          <div role="dialog" aria-modal="true" :aria-label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" class="flex max-h-[92dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
+        <BottomSheet :open="sheetStopIdx !== null || sheetSegmentIdx !== null" :label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" panel-class="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-lg" @close="closeEditSheet">
             <div class="flex items-center gap-2 px-5 pt-4 pb-2">
               <h2 class="font-editorial flex-1 min-w-0 break-words text-lg font-bold text-[#1E3240]">
                 <template v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]">{{ getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx) }}</template>
@@ -7212,13 +7195,10 @@ function handleSelectHandDrawnStop(index: number) {
                 <button v-if="getSegmentBetween(sheetSegmentIdx)?.hasOverride" type="button" class="rounded-full border border-[#E8CFC4] px-3.5 py-2 text-sm text-[#B84A27]" @click="updateSegmentOverride(sheetSegmentIdx, { mode: undefined, minutes: undefined, bufferMinutes: undefined, bufferLabel: undefined })">恢復自動</button>
               </div>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
        </Transition>
        <Transition name="sheet">
-        <div v-if="addSheetInsertIdx !== null" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeAddSheet">
-          <!-- 接近滿版高度：搜尋欄固定在上、結果列表佔滿剩餘高度獨立捲動，鍵盤彈出也看得到多筆 -->
-          <div role="dialog" aria-modal="true" aria-label="加景點" class="flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:h-[min(88dvh,46rem)] sm:max-w-lg sm:rounded-3xl">
+        <BottomSheet :open="addSheetInsertIdx !== null" label="新增地點" panel-class="flex h-[88dvh] flex-col overflow-hidden sm:h-[min(88dvh,46rem)] sm:max-w-lg" @close="closeAddSheet">
             <div class="flex shrink-0 items-center justify-between px-5 py-4">
               <h3 class="text-base font-bold text-[#1E3240]">加景點{{ addSheetInsertIdx > 0 && addSheetInsertIdx < currentDayPlaces.length ? `（第 ${addSheetInsertIdx} 站之後）` : '' }}</h3>
               <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] text-[#5D7485]" @click="closeAddSheet">×</button>
@@ -7244,16 +7224,14 @@ function handleSelectHandDrawnStop(index: number) {
               />
               <button v-if="inlineInsertKind !== 'spot' && inlineInsertKind !== 'hotel'" type="button" class="shrink-0 self-start text-xs text-[#7B91A1] underline underline-offset-4" @click="handleAddSheetMeal">還沒決定餐廳？先放空位</button>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
              </Transition>
       </Teleport>
 
       <!-- 票券試算抽屜：Step 3 膠囊／站點票券標籤共用，先排再算 -->
       <Teleport to="body">
        <Transition name="sheet">
-        <div v-if="showTicketSheet" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showTicketSheet = false">
-          <div role="dialog" aria-modal="true" aria-label="票券試算" class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
+        <BottomSheet :open="showTicketSheet" label="票券試算" panel-class="flex max-h-[86dvh] flex-col overflow-hidden sm:max-w-lg" @close="showTicketSheet = false">
             <div class="flex items-center gap-2 px-5 pt-5 pb-3">
               <div class="flex-1 min-w-0">
                 <h2 class="font-editorial text-lg font-bold text-[#1E3240]">票券試算</h2>
@@ -7356,8 +7334,7 @@ function handleSelectHandDrawnStop(index: number) {
               </div>
               <p class="text-[11px] leading-relaxed text-[#7B91A1]">單買金額為粗估，實際票價與涵蓋範圍以官方與售票頁為準。</p>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
        </Transition>
       </Teleport>
 
@@ -7757,8 +7734,7 @@ function handleSelectHandDrawnStop(index: number) {
       <!-- 作者自願公開分享表單 -->
       <Teleport to="body">
        <Transition name="sheet">
-        <div v-if="showPublishPanel && !isReadonly" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showPublishPanel = false">
-          <div id="publish-panel" role="dialog" aria-modal="true" aria-label="公開分享這份行程" class="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
+        <BottomSheet :open="showPublishPanel && !isReadonly" label="公開分享這份行程" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
             <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
               <div class="min-w-0">
                 <h2 class="font-editorial text-base font-bold text-[#1E3240]">公開分享這份行程到行程攻略</h2>
@@ -7869,8 +7845,7 @@ function handleSelectHandDrawnStop(index: number) {
           </button>
         </div>
             </div>
-          </div>
-        </div>
+        </BottomSheet>
        </Transition>
       </Teleport>
 

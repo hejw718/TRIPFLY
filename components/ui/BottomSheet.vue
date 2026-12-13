@@ -1,0 +1,45 @@
+<script setup lang="ts">
+// 全站共用 Bottom Sheet：遮罩、鎖背景捲動、關閉方式都包在這裡。
+// 開新彈窗一律用這個元件，不要再手刻 fixed inset-0，
+// 才不會漏接捲動鎖定（調整今日選單曾因此背景可滑）。
+import { onBeforeUnmount, watch } from "vue";
+import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
+
+const props = defineProps<{
+  open: boolean;
+  label: string;
+  panelClass?: string;
+  panelId?: string;
+}>();
+const emit = defineEmits<{ (e: "close"): void }>();
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) lockBodyScroll();
+    else unlockBodyScroll();
+  },
+);
+onBeforeUnmount(() => {
+  if (props.open) unlockBodyScroll();
+});
+</script>
+
+<template>
+  <div
+    v-if="open"
+    class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+    @click.self="emit('close')"
+  >
+    <div
+      :id="panelId"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="label"
+      class="w-full overscroll-contain rounded-t-3xl bg-white shadow-xl sm:rounded-3xl"
+      :class="panelClass"
+    >
+      <slot />
+    </div>
+  </div>
+</template>

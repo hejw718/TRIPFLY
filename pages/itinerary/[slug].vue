@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
@@ -371,6 +372,10 @@ function getPassesForDay(dayNumber: number): ItineraryPassItem[] {
 
 // 複製到我的行程前的輕量彈窗：讓使用者補填自己的出發日期與航班（皆可略過）
 const showCopyModal = ref(false);
+watch(showCopyModal, (open) => {
+  if (open) lockBodyScroll(); else unlockBodyScroll();
+});
+onBeforeUnmount(() => { if (showCopyModal.value) unlockBodyScroll(); });
 const topCopyBtn = ref<HTMLElement | null>(null);
 const showFloatingCopy = ref(false);
 let copyObserver: IntersectionObserver | null = null;
@@ -1824,7 +1829,7 @@ const otherItineraries = computed(() =>
     <Teleport to="body">
       <div
         v-if="showCopyModal"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+        class="fixed inset-0 z-50 flex touch-none items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
         role="dialog"
         aria-modal="true"
         aria-labelledby="copy-modal-title"

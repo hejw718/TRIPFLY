@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
+import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
 const props = defineProps<{
   open: boolean;
   creating: boolean;
@@ -48,11 +49,13 @@ watch(
   async (open) => {
     if (!import.meta.client) return;
     if (open) {
+      lockBodyScroll();
       previouslyFocused = document.activeElement as HTMLElement | null;
       document.addEventListener("keydown", onKeydown);
       await nextTick();
       closeButtonRef.value?.focus({ preventScroll: true });
     } else {
+      unlockBodyScroll();
       document.removeEventListener("keydown", onKeydown);
       previouslyFocused?.focus?.({ preventScroll: true });
       previouslyFocused = null;
@@ -61,6 +64,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  if (props.open) unlockBodyScroll();
   if (import.meta.client) document.removeEventListener("keydown", onKeydown);
 });
 </script>
@@ -69,7 +73,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+      class="fixed inset-0 z-50 flex touch-none items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-collab-title"
