@@ -6341,6 +6341,7 @@ function handleSelectHandDrawnStop(index: number) {
                         {{ getStopDisplayName(place, idx) }}
                       </h3>
                       <p v-if="isPlaceholderHotelId(place.id)" class="w-full text-[11px] text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
+                      <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ place.summary }}</p>
                       <PlaceMapLink
                         v-if="!isPlaceholderHotelId(place.id)"
                         :name="place.name"
