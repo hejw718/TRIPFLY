@@ -522,7 +522,8 @@ function parseOpenHoursWindow(openHours?: string): { openMin: number; closeMin: 
 
 const MEAL_TIME_WINDOWS: Record<string, { minStart: number; maxStart: number }> = {
   早餐: { minStart: 5 * 60 + 30, maxStart: 10 * 60 + 30 },
-  午餐: { minStart: 11 * 60, maxStart: 14 * 60 + 30 },
+  // 午餐目標 11:30–13:00 開始；窗拉到 14:30 會讓排序把午餐推到一點多還不扣分
+  午餐: { minStart: 11 * 60, maxStart: 13 * 60 + 30 },
   下午茶: { minStart: 14 * 60, maxStart: 17 * 60 + 30 },
   晚餐: { minStart: 17 * 60, maxStart: 21 * 60 + 30 },
   宵夜: { minStart: 20 * 60 + 30, maxStart: 24 * 60 },
@@ -787,9 +788,13 @@ export function suggestOptimizedDayOrder(
     savedKm >= 0.5
       ? Math.min(originalEval.score, 100 - Math.max(1, savedPercent))
       : originalEval.score
+  // 微小收益不跳建議：少走不到 1 公里、又省不到 5 分鐘，為了這點差距
+  // 打開行程就跳「建議順序」只會吵（初次生成尤其不該跳）。
+  const meaningfulSaving = savedKm >= 1 || savedMinutes >= 5
   const hasImprovement =
-    (savedKm >= 0.5 && savedPercent >= 2) ||
-    optimizedEval.score >= originalScore + 5
+    meaningfulSaving &&
+    ((savedKm >= 0.5 && savedPercent >= 2) ||
+      optimizedEval.score >= originalScore + 5)
   // 更順走法的評分不可比原本還低，否則對照卡又自相矛盾
   const optimizedScore = Math.max(optimizedEval.score, originalScore)
 
@@ -1618,7 +1623,10 @@ export function encodePlannerSharePayload(state: PlannerState): string {
             ca: p.category,
             sm: p.stayMinutes,
             oh: p.openHours,
-            su: p.summary
+            su: p.summary,
+            tg: p.tags && p.tags.length > 0 ? p.tags : undefined,
+            tp: p.tips || undefined,
+            bu: p.bookingUrl || undefined
           }))
         : undefined,
     d: state.days.map((day) => ({
@@ -1637,6 +1645,30 @@ export function encodePlannerSharePayload(state: PlannerState): string {
       ml:
         day.meals && (day.meals.breakfast || day.meals.lunch || day.meals.dinner)
           ? [day.meals.breakfast || '', day.meals.lunch || '', day.meals.dinner || '']
+          : undefined,
+      // 建立流程走這條編碼進規劃器：開跑時間、餐別覆寫、指定開始、備註掉任何一個，
+      // 線上時間軸就跟生成端算的不一樣（回程日 09:00 變 09:30、晚餐變下午茶）。
+      // 個人票券（tickets／憑證連結）絕不進分享編碼，這裡只帶行程本身的欄位。
+      sa: day.startTime || undefined,
+      mo:
+        day.stopMealOverrides && Object.keys(day.stopMealOverrides).length > 0
+          ? day.stopMealOverrides
+          : undefined,
+      so:
+        day.stopStartOverrides && Object.keys(day.stopStartOverrides).length > 0
+          ? day.stopStartOverrides
+          : undefined,
+      nt:
+        day.stopNotes && Object.keys(day.stopNotes).length > 0
+          ? day.stopNotes
+          : undefined,
+      sg:
+        day.segmentOverrides && Object.keys(day.segmentOverrides).length > 0
+          ? day.segmentOverrides
+          : undefined,
+      nm:
+        day.stopNameOverrides && Object.keys(day.stopNameOverrides).length > 0
+          ? day.stopNameOverrides
           : undefined
     }))
   }
@@ -1757,6 +1789,9 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               sm?: number
               oh?: string
               su?: string
+              tg?: string[]
+              tp?: string
+              bu?: string
             }) => ({
               id: String(cp.i),
               name: String(cp.n),
@@ -1770,7 +1805,9 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               openHours: cp.oh || '',
               summary: cp.su || '使用者自訂加入的必去口袋景點。',
               estimatedCostTwd: 500,
-              tags: ['必去', '自訂']
+              tags: Array.isArray(cp.tg) && cp.tg.length ? cp.tg.map(String) : ['必去', '自訂'],
+              tips: cp.tp ? String(cp.tp) : undefined,
+              bookingUrl: cp.bu ? String(cp.bu) : undefined
             })
           )
         : [],
@@ -1784,15 +1821,27 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
             sp?: Record<number, string>
             st?: Record<number, number>
             ml?: [string, string, string]
+            sa?: string
+            mo?: Record<number, StopMealTag>
+            so?: Record<number, string>
+            nt?: Record<number, string>
+            sg?: Record<number, SegmentOverride>
+            nm?: Record<number, string>
           },
           idx: number
         ) => ({
           dayNumber: day.n || idx + 1,
           title: String(day.t || `第 ${idx + 1} 天`),
+          startTime: typeof day.sa === 'string' && day.sa ? day.sa : undefined,
           placeIds: Array.isArray(day.p) ? day.p : [],
           passIds: Array.isArray(day.k) ? day.k : [],
           segmentPasses: day.sp && typeof day.sp === 'object' ? day.sp : {},
+          segmentOverrides: day.sg && typeof day.sg === 'object' ? day.sg : undefined,
           stayOverrides: day.st && typeof day.st === 'object' ? day.st : {},
+          stopStartOverrides: day.so && typeof day.so === 'object' ? day.so : undefined,
+          stopNameOverrides: day.nm && typeof day.nm === 'object' ? day.nm : undefined,
+          stopNotes: day.nt && typeof day.nt === 'object' ? day.nt : undefined,
+          stopMealOverrides: day.mo && typeof day.mo === 'object' ? day.mo : undefined,
           meals:
             Array.isArray(day.ml) && day.ml.length === 3
               ? {

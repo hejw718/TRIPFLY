@@ -1402,6 +1402,21 @@ function deduplicateSharedPlaceIds(plan: PlannerState): boolean {
           day.placeIds[i] = cloned.id;
           seenIds.add(cloned.id);
           mutated = true;
+          // 住宿佔位／機場每天同 id，克隆換 id 後「已確認順序」簽名要跟著換，
+          // 不然初次生成排好的天會因為簽名對不上又跳建議順序橫幅
+          if (Array.isArray(plan.dismissedRouteDays)) {
+            const prefix = `d${day.dayNumber}:`;
+            plan.dismissedRouteDays = plan.dismissedRouteDays.map((sig) =>
+              sig.startsWith(prefix)
+                ? prefix +
+                  sig
+                    .slice(prefix.length)
+                    .split(">")
+                    .map((id) => (id === pid ? cloned.id : id))
+                    .join(">")
+                : sig,
+            );
+          }
         }
       } else {
         seenIds.add(pid);
@@ -6371,6 +6386,8 @@ function handleSelectHandDrawnStop(index: number) {
                         {{ getStopDisplayName(place, idx) }}
                       </h3>
                       <p v-if="isPlaceholderHotelId(place.id)" class="w-full text-[11px] text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
+                      <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
+                      <p v-else-if="getStopNote(idx)" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ getStopNote(idx) }}</p>
                       <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ place.summary }}</p>
                       <p v-if="place.tips" class="w-full text-[11px] leading-relaxed text-[#7A4A12]">⚠️ {{ place.tips }}</p>
                       <a
