@@ -5,6 +5,17 @@ import type { FlightSchedule, Place, PlannerState, SegmentOverride, StopMealTag 
 
 /** 預設規則：回程務必在起飛前 2.5 小時抵達機場（最晚到機場時間 = 起飛時間 − 150 分鐘） */
 export const AIRPORT_ARRIVAL_BUFFER_MINUTES = 150
+/**
+ * 到機場緩衝分級（橫幅與警告列共用同一把尺）：
+ * 剩不到 2 小時＝紅色警告；2–2.5 小時＝中性提醒（比建議晚一點，路上別耽擱）；
+ * 2.5 小時以上＝不提醒。不要晚 9 分鐘就跟剩 60 分鐘同等嚴重。
+ */
+export const AIRPORT_TIGHT_BUFFER_MINUTES = 120
+export function airportBufferLevel(bufferMinutes: number): 'ok' | 'note' | 'warn' {
+  if (bufferMinutes < AIRPORT_TIGHT_BUFFER_MINUTES) return 'warn'
+  if (bufferMinutes < AIRPORT_ARRIVAL_BUFFER_MINUTES) return 'note'
+  return 'ok'
+}
 
 const MEAL_TAG_LABELS: Record<Exclude<StopMealTag, 'none'>, string> = {
   breakfast: '早餐',
@@ -1361,7 +1372,9 @@ export interface AirportWaitSummary {
   /** 比最晚到機場時間還早到的分鐘數（>0 代表有空檔、可以晚一點出發） */
   extraPlayMinutes: number
   excessive: boolean
+  /** 剩不到 2 小時才算 risky；2–2.5 小時是 note 中性提醒 */
   risky: boolean
+  level: 'ok' | 'note' | 'warn'
   text: string
   suggestionText: string | null
 }
@@ -1382,19 +1395,24 @@ export function airportWaitSummary(
   const deadlineText = formatMinutesToTime(deadlineMin)
   const extraPlayMinutes = Math.max(0, deadlineMin - arriveMin)
   const excessive = totalWaitMinutes > 180 && extraPlayMinutes >= 30
-  const risky = arriveMin > deadlineMin
+  const level = airportBufferLevel(totalWaitMinutes)
+  const risky = level === 'warn'
   // 建議多玩的時間往下取整到半小時，不誇大，且絕不建議晚於最晚到機場時間
   const suggestedExtra = Math.floor(extraPlayMinutes / 30) * 30
   const arriveText = formatMinutesToTime(arriveMin)
   // 只講一句白話：太早→可以多玩多久＋幾點前到就好；太晚→提早出發；剛好→不用改。
   // 不重複最晚時間、不並列兩個相近的時長讓人自己換算。
-  const text = risky
-    ? `這樣太晚了：你 ${arriveText} 才到機場，${deadlineText} 前就要到（${departureTime} 起飛），請提早出發。`
-    : excessive
-      ? `你 ${arriveText} 就到機場，太早了。可以多玩約 ${formatDurationZh(suggestedExtra)}，${deadlineText} 前到機場就好（${departureTime} 起飛）。`
-      : extraPlayMinutes > 0
-        ? `${arriveText} 到機場，時間剛好（${departureTime} 起飛，${deadlineText} 前到就好）。`
-        : `${arriveText} 到機場，剛好是最晚時間，不要再晚（${departureTime} 起飛）。`
+  const text = totalWaitMinutes <= 0
+    ? `這樣趕不上：你 ${arriveText} 才到機場，已經超過 ${departureTime} 起飛時間，請提早出發。`
+    : risky
+      ? `這樣太晚了：你 ${arriveText} 才到機場，距離 ${departureTime} 起飛只剩 ${formatDurationZh(totalWaitMinutes)}，${deadlineText} 前就要到，請提早出發。`
+      : level === 'note'
+        ? `到機場時間比建議晚一點：${arriveText} 到，距離 ${departureTime} 起飛約 ${formatDurationZh(totalWaitMinutes)}。建議 ${deadlineText} 前到（起飛前 2.5 小時），路上別再耽擱就好。`
+        : excessive
+          ? `你 ${arriveText} 就到機場，太早了。可以多玩約 ${formatDurationZh(suggestedExtra)}，${deadlineText} 前到機場就好（${departureTime} 起飛）。`
+          : extraPlayMinutes > 0
+            ? `${arriveText} 到機場，時間剛好（${departureTime} 起飛，${deadlineText} 前到就好）。`
+            : `${arriveText} 到機場，剛好是最晚時間，不要再晚（${departureTime} 起飛）。`
   return {
     arriveMin,
     flightMin,
@@ -1403,6 +1421,7 @@ export function airportWaitSummary(
     extraPlayMinutes,
     excessive,
     risky,
+    level,
     text,
     suggestionText: null
   }
@@ -1423,9 +1442,24 @@ export function evaluateDayFlightWindow(
   active: boolean
   roleLabel: string
   timelineText: string
-  status: 'ok' | 'warn'
+  status: 'ok' | 'note' | 'warn'
   message: string
 } {
+  // 到機場分級文案：剩不到 2 小時紅色警告、2–2.5 小時中性提醒，與警告列同一把尺
+  const airportMessage = (arriveStr: string, arriveMin: number, depMin: number, departureTime: string) => {
+    const bufferMin = depMin - arriveMin
+    const deadlineText = formatMinutesToTime(depMin - AIRPORT_ARRIVAL_BUFFER_MINUTES)
+    if (bufferMin <= 0) {
+      return `這樣趕不上：預估 ${arriveStr} 才到機場，已經超過 ${departureTime} 起飛時間，請提早出發。`
+    }
+    if (bufferMin < AIRPORT_TIGHT_BUFFER_MINUTES) {
+      return `這樣太晚了：${deadlineText} 前就要到機場，目前預估 ${arriveStr} 到，距離 ${departureTime} 起飛只剩 ${formatDurationZh(bufferMin)}，請提早出發。`
+    }
+    if (bufferMin < AIRPORT_ARRIVAL_BUFFER_MINUTES) {
+      return `到機場時間比建議晚一點：預估 ${arriveStr} 到，距離 ${departureTime} 起飛約 ${formatDurationZh(bufferMin)}。建議 ${deadlineText} 前到（起飛前 2.5 小時），路上別再耽擱就好。`
+    }
+    return ''
+  }
   if (!flight || (dayNumber !== 1 && dayNumber !== totalDays)) {
     return { active: false, roleLabel: '', timelineText: '', status: 'ok', message: '' }
   }
@@ -1461,9 +1495,8 @@ export function evaluateDayFlightWindow(
     const endStr = lastItem ? lastItem.departTime : leaveAirportText
 
     const depMin = parseTimeToMinutes(flight.departureTime, 22 * 60)
-    const deadlineMin = depMin - AIRPORT_ARRIVAL_BUFFER_MINUTES
     const arriveMin = parseTimeToMinutes(arriveAirportStr, 0)
-    const isRisky = arriveMin > deadlineMin
+    const level = airportBufferLevel(depMin - arriveMin)
 
     // 頁首只留一行摘要；機場要等多久在時間軸最後一站講一次就好，不在這裡重複，
     // 也不再寫「時間充裕」這種會跟路況警告互相矛盾的保證。沒風險就不多話。
@@ -1473,10 +1506,8 @@ export function evaluateDayFlightWindow(
       timelineText: isEndAirport
         ? `${leaveAirportText} 離開機場 → ${arriveAirportStr} 回到機場`
         : `${leaveAirportText} 離開機場 → ${endStr} 結束本日行程`,
-      status: isRisky ? 'warn' : 'ok',
-      message: isRisky
-        ? `這樣太晚了：預計 ${arriveAirportStr} 才到機場，${formatMinutesToTime(deadlineMin)} 前就要到（${flight.departureTime} 起飛），請提早出發。`
-        : ''
+      status: level,
+      message: airportMessage(arriveAirportStr, arriveMin, depMin, flight.departureTime)
     }
   }
 
@@ -1510,17 +1541,15 @@ export function evaluateDayFlightWindow(
       : lastItem.departTime
     : '09:30'
   const arriveAirportMin = parseTimeToMinutes(arriveAirportStr, 9 * 60 + 30)
-  const isRisky = arriveAirportMin > airportDeadlineMin
+  const level = airportBufferLevel(departMin - arriveAirportMin)
 
   // 同單日往返：頁首一行摘要，等待多久在最後一站講一次；沒風險不多話。
   return {
     active: true,
     roleLabel: `回程班機 ${flight.departureTime} 起飛`,
     timelineText: `${formatMinutesToTime(airportDeadlineMin)} 前到機場就好（${flight.departureTime} 起飛），目前預估 ${arriveAirportStr} 到`,
-    status: isRisky ? 'warn' : 'ok',
-    message: isRisky
-      ? `這樣太晚了：${formatMinutesToTime(airportDeadlineMin)} 前就要到機場，目前預估晚 ${arriveAirportMin - airportDeadlineMin} 分鐘，請提早出發。`
-      : ''
+    status: level,
+    message: airportMessage(arriveAirportStr, arriveAirportMin, departMin, flight.departureTime)
   }
 }
 

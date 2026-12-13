@@ -16,6 +16,9 @@ export interface DestinationProfile {
   /** 主要國際機場 IATA 代碼 */
   airportCode: string
   airportName: string
+  /** 機場座標（查證過才填；抵達日算機場到住宿交通用，不確定留空） */
+  airportLat?: number
+  airportLng?: number
   /** 比對用別名（小寫、去空白後比對） */
   aliases: string[]
 }
@@ -166,6 +169,19 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
       'hamilton', '漢密爾頓'
     ]
   },
+  // 只寫國家名：機場留空，不要硬帶首都／某城市的機場
+  {
+    cityId: 'custom', label: '泰國', country: '泰國', iana: 'Asia/Bangkok',
+    airportCode: '', airportName: '', aliases: ['泰國', 'thailand']
+  },
+  {
+    cityId: 'custom', label: '越南', country: '越南', iana: 'Asia/Ho_Chi_Minh',
+    airportCode: '', airportName: '', aliases: ['越南', 'vietnam']
+  },
+  {
+    cityId: 'custom', label: '法國', country: '法國', iana: 'Europe/Paris',
+    airportCode: '', airportName: '', aliases: ['法國', 'france']
+  },
   {
     cityId: 'custom',
     label: '泰國曼谷',
@@ -173,16 +189,52 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     iana: 'Asia/Bangkok',
     airportCode: 'BKK',
     airportName: '曼谷素萬那普',
-    aliases: ['bangkok', '曼谷', '泰國', 'thailand', 'bkk']
+    aliases: ['bangkok', '曼谷', 'bkk']
   },
+  // 越南各城市機場代碼查證於 2026-12-14（IATA 公開資料）
   {
     cityId: 'custom',
     label: '越南峴港',
     country: '越南',
     iana: 'Asia/Ho_Chi_Minh',
     airportCode: 'DAD',
-    airportName: '峴港機場',
-    aliases: ['danang', '峴港', '越南', 'vietnam', 'dad', '胡志明', 'hochiminh']
+    airportName: '峴港國際機場',
+    airportLat: 16.0439,
+    airportLng: 108.199,
+    aliases: ['danang', '峴港', 'dad']
+  },
+  {
+    cityId: 'custom',
+    label: '越南富國島',
+    country: '越南',
+    iana: 'Asia/Ho_Chi_Minh',
+    airportCode: 'PQC',
+    airportName: '富國國際機場',
+    airportLat: 10.1717,
+    airportLng: 103.9911,
+    aliases: ['phuquoc', '富國島', 'pqc']
+  },
+  {
+    cityId: 'custom',
+    label: '越南胡志明市',
+    country: '越南',
+    iana: 'Asia/Ho_Chi_Minh',
+    airportCode: 'SGN',
+    airportName: '胡志明市新山一國際機場',
+    airportLat: 10.8189,
+    airportLng: 106.6519,
+    aliases: ['hochiminh', '胡志明', '西貢', 'saigon', 'sgn']
+  },
+  {
+    cityId: 'custom',
+    label: '越南河內',
+    country: '越南',
+    iana: 'Asia/Ho_Chi_Minh',
+    airportCode: 'HAN',
+    airportName: '河內內排國際機場',
+    airportLat: 21.2211,
+    airportLng: 105.8072,
+    aliases: ['hanoi', '河內', 'han']
   },
   {
     cityId: 'custom',
@@ -191,7 +243,7 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     iana: 'Europe/Paris',
     airportCode: 'CDG',
     airportName: '巴黎戴高樂',
-    aliases: ['paris', '巴黎', '法國', 'france', 'cdg']
+    aliases: ['paris', '巴黎', 'cdg']
   },
   {
     cityId: 'custom',
@@ -236,17 +288,20 @@ export function resolveDestinationProfile(
       return profile
     }
   }
-  // 城市名出現在輸入中（例如「紐西蘭北島」「New Zealand North Island」）
+  // 城市名出現在輸入中（例如「紐西蘭北島」「越南富國島」）：
+  // 取最長的別名比對，避免「越南富國島」先被「越南」或峴港的別名搶走、機場串錯城市
+  let best: DestinationProfile | null = null
+  let bestLen = 0
   for (const profile of all) {
-    if (
-      profile.aliases.some(
-        (a) => a.length >= 2 && name.includes(normalizeDestinationName(a))
-      )
-    ) {
-      return profile
+    for (const alias of profile.aliases) {
+      const a = normalizeDestinationName(alias)
+      if (a.length >= 2 && name.includes(a) && a.length > bestLen) {
+        best = profile
+        bestLen = a.length
+      }
     }
   }
-  return null
+  return best
 }
 
 /** 以 Intl 計算某 IANA 時區在指定日期的 UTC 偏移小時數（含日光節約）。 */

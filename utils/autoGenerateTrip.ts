@@ -7,6 +7,7 @@ import {
 } from '~/utils/familyRecommender'
 import { buildFlightAwareDays, calculateDistanceKm, computeDayTimeline, estimateTravelMinutes, inferStopMealLabel, isFullDayAttraction, isMealPlace, isParkLikePlace, isStairsHeavyPlace, suggestOptimizedDayOrder } from '~/utils/routeMath'
 import { buildPlaceholderHotel } from '~/data/sampleHotels'
+import { resolveDestinationProfile } from '~/utils/destination'
 import type { CityId, FlightSchedule, Place, PlannerState, StopMealTag } from '~/types/travel'
 
 // 依喜好自動排的目的地清單（首頁與建立彈窗共用，順序一致）
@@ -75,7 +76,9 @@ export interface AutoGenerateTripInput {
  * 首頁規劃列與建立彈窗共用同一套邏輯。
  */
 
-// 生成收尾（內建與自訂城市共用同一套）：最順排序＋22:00 收尾＋營業時間衝突處理
+// 生成收尾（內建與自訂城市共用同一套）：最順排序＋22:00 收尾＋營業時間衝突處理。
+// 營業衝突先救站再刪站：太早到（夜市還沒開）挪到晚上、太晚離開先縮短停留，
+// 不要一衝突就把樂園整站刪掉、留下一天只剩一餐。
 export function finalizeGeneratedDay(
   inputPlaces: Place[],
   idx: number,
@@ -84,101 +87,137 @@ export function finalizeGeneratedDay(
   airportId?: string,
   hotelId?: string,
   isLastDay = false,
-  stayOverrides?: Record<number, number>
-): Place[] {
+  stayOverrides?: Record<number, number>,
+  customStartTime?: string
+): { places: Place[]; stayOverrides?: Record<number, number> } {
   let places = [...inputPlaces]
-// 初次生成就排到最順：起終點放好後跑與「套用更順順序」相同的排序，
-// 打開行程不該先跳「可套用更順順序」
-if (places.length >= 4) {
-  const opt = suggestOptimizedDayOrder(places, mode, {
-    dayNumber: idx + 1,
-    flight: flight,
-    stayOverrides
-  })
-  if (opt.savedKm > 0) places = opt.optimizedPlaces
-}
-// 收尾上限 22:00：超了就從最後的非必要站開始減，不要一開局就爆表
-// 用與規劃器完全相同的時間軸計算檢查：22:00 收尾＋營業時間衝突，
-// 超了就減站，自動產生的行程不該一打開就跳警告
-const timelineOf = (list: Place[]) =>
-  computeDayTimeline(list, idx + 1, mode as 'transit' | 'car', flight, stayOverrides)
-const toMin = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number)
-  return (h || 0) * 60 + (m || 0)
-}
-const conflictIdxOf = (list: Place[]) => {
-  const tl = timelineOf(list)
-  for (let i = 0; i < list.length; i++) {
-    const m = (list[i].openHours || '').match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
-    if (!m || /24\s*小時/.test(list[i].openHours || '')) continue
-    const openMin = Number(m[1]) * 60 + Number(m[2])
-    const closeMin = Number(m[3]) * 60 + Number(m[4])
-    if (closeMin <= openMin) continue
-    if (toMin(tl[i].arrivalTime) < openMin || toMin(tl[i].departTime) > closeMin) return i
-  }
-  return -1
-}
-const endMinOf = (list: Place[]) => {
-  const tl = timelineOf(list)
-  if (!tl.length) return 0
-  const end = toMin(tl[tl.length - 1].departTime)
-  return end < toMin(tl[0].arrivalTime) ? end + 24 * 60 : end
-}
-const endCap = isLastDay && flight?.departureTime
-  ? Math.min(22 * 60, toMin(flight.departureTime) - 150)
-  : 22 * 60
-// 營業時間衝突先把衝突站往前挪（早打烊的排早上），挪不掉才減站
-for (let guard = 0; guard < 6; guard++) {
-  const ci = conflictIdxOf(places)
-  if (ci <= 1) break
-  const [moved] = places.splice(ci, 1)
-  const insertAt = places[0]?.id === airportId || places[0]?.id === hotelId ? 1 : 0
-  places.splice(insertAt, 0, moved)
-  if (conflictIdxOf(places) === ci) break
-}
-while (places.length > 1 && (endMinOf(places) > endCap || conflictIdxOf(places) >= 0)) {
-  const conflictIdx = conflictIdxOf(places)
-  let dropIdx = -1
-  const searchEnd = conflictIdx > 0 ? conflictIdx - 1 : places.length - 1
-  if (conflictIdx < 0) {
-    // 單純超時：先刪停留最短的小站，保住大景點（會安這種不該先被刪）
-    let smallest = Infinity
-    for (let i = searchEnd; i >= 0; i--) {
-      const p = places[i]
-      if (p.id === airportId || p.id === hotelId || p.category === '知名餐廳') continue
-      if ((p.stayMinutes || 60) <= smallest) { smallest = p.stayMinutes || 60; dropIdx = i }
-    }
-  } else {
-    for (let i = searchEnd; i >= 0; i--) {
-      const p = places[i]
-      if (p.id === airportId || p.id === hotelId || isMealPlace(p)) continue
-      dropIdx = i
-      break
+  // 停留覆寫以站點 id 追蹤，排序／刪站後再換回索引，避免覆寫套到別站
+  const overrideById = new Map<string, number>()
+  if (stayOverrides) {
+    for (const [k, v] of Object.entries(stayOverrides)) {
+      const p = inputPlaces[Number(k)]
+      if (p && v > 0) overrideById.set(p.id, v)
     }
   }
-  if (dropIdx < 0 && conflictIdx >= 0) {
-    const p = places[conflictIdx]
-    if (p.id !== airportId && p.id !== hotelId) dropIdx = conflictIdx
+  const indexOverrides = (list: Place[]) => {
+    const out: Record<number, number> = {}
+    list.forEach((p, i) => {
+      const v = overrideById.get(p.id)
+      if (v) out[i] = v
+    })
+    return Object.keys(out).length ? out : undefined
   }
-  if (dropIdx < 0) {
-    // 衝突站是餐廳且前面沒得減：減後面的站沒用，直接移除衝突餐廳
-    if (conflictIdx >= 0 && places[conflictIdx].id !== airportId) dropIdx = conflictIdx
-    else {
+  // 初次生成就排到最順：起終點放好後跑與「套用更順順序」相同的排序，
+  // 打開行程不該先跳「可套用更順順序」
+  if (places.length >= 4) {
+    const opt = suggestOptimizedDayOrder(places, mode, {
+      dayNumber: idx + 1,
+      flight,
+      stayOverrides: indexOverrides(places),
+      startTime: customStartTime
+    })
+    if (opt.savedKm > 0) places = opt.optimizedPlaces
+  }
+  const timelineOf = (list: Place[]) =>
+    computeDayTimeline(list, idx + 1, mode as 'transit' | 'car', flight, indexOverrides(list), customStartTime)
+  const toMin = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number)
+    return (h || 0) * 60 + (m || 0)
+  }
+  const conflictOf = (list: Place[]) => {
+    const tl = timelineOf(list)
+    for (let i = 0; i < list.length; i++) {
+      const m = (list[i].openHours || '').match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
+      if (!m || /24\s*小時/.test(list[i].openHours || '')) continue
+      const openMin = Number(m[1]) * 60 + Number(m[2])
+      const closeMin = Number(m[3]) * 60 + Number(m[4])
+      if (closeMin <= openMin) continue
+      const arr = toMin(tl[i].arrivalTime)
+      const dep = toMin(tl[i].departTime)
+      if (arr < openMin) return { idx: i, kind: 'early' as const, openMin, closeMin, arr, dep }
+      if (dep > closeMin) return { idx: i, kind: 'late' as const, openMin, closeMin, arr, dep }
+    }
+    return null
+  }
+  const endMinOf = (list: Place[]) => {
+    const tl = timelineOf(list)
+    if (!tl.length) return 0
+    // 回程機場站以「抵達機場」算收尾，停留是等飛機，不算行程超時
+    const last = list[list.length - 1]
+    const end = toMin(last.id === airportId ? tl[tl.length - 1].arrivalTime : tl[tl.length - 1].departTime)
+    return end < toMin(tl[0].arrivalTime) ? end + 24 * 60 : end
+  }
+  const endCap = isLastDay && flight?.departureTime
+    ? Math.min(22 * 60, toMin(flight.departureTime) - 150)
+    : 22 * 60
+  const isBase = (p: Place) => p.id === airportId || p.id === hotelId
+  // 營業衝突先救：太早到挪到當天最後（回程機場前）、太晚離開先縮短停留／往前挪
+  const triedMove = new Set<string>()
+  for (let guard = 0; guard < 10; guard++) {
+    const conflict = conflictOf(places)
+    if (!conflict) break
+    const place = places[conflict.idx]
+    if (isBase(place)) break
+    if (conflict.kind === 'late' && conflict.closeMin - conflict.arr >= 90) {
+      overrideById.set(place.id, conflict.closeMin - conflict.arr)
+      continue
+    }
+    if (triedMove.has(place.id)) break
+    triedMove.add(place.id)
+    const [moved] = places.splice(conflict.idx, 1)
+    if (conflict.kind === 'early') {
+      const insertAt = places.length && places[places.length - 1].id === airportId
+        ? places.length - 1
+        : places.length
+      places.splice(insertAt, 0, moved)
+    } else {
+      // 往前挪也要留在機場＋住宿之後，不要把景點挪到放行李之前
+      let insertAt = 0
+      while (insertAt < places.length && isBase(places[insertAt])) insertAt++
+      places.splice(insertAt, 0, moved)
+    }
+  }
+  while (places.length > 1 && (endMinOf(places) > endCap || conflictOf(places))) {
+    const conflict = conflictOf(places)
+    const conflictIdx = conflict ? conflict.idx : -1
+    let dropIdx = -1
+    const searchEnd = conflictIdx > 0 ? conflictIdx - 1 : places.length - 1
+    if (conflictIdx < 0) {
+      // 單純超時：先刪停留最短的小站，保住大景點（會安這種不該先被刪）
+      let smallest = Infinity
+      for (let i = searchEnd; i >= 0; i--) {
+        const p = places[i]
+        if (isBase(p) || p.category === '知名餐廳') continue
+        if ((p.stayMinutes || 60) <= smallest) { smallest = p.stayMinutes || 60; dropIdx = i }
+      }
+    } else {
+      for (let i = searchEnd; i >= 0; i--) {
+        const p = places[i]
+        if (isBase(p) || isMealPlace(p)) continue
+        dropIdx = i
+        break
+      }
+    }
+    if (dropIdx < 0 && conflictIdx >= 0 && !isBase(places[conflictIdx])) {
+      dropIdx = conflictIdx
+    }
+    if (dropIdx < 0) {
       // 只剩住宿／機場＋餐廳還超時（例如回程日午餐排到趕不上飛機）：
       // 餐廳也要刪，寧可不排也不要生成趕不上飛機的行程
       for (let i = places.length - 1; i >= 0; i--) {
-        if (places[i].id !== airportId && places[i].id !== hotelId) { dropIdx = i; break }
+        if (!isBase(places[i])) { dropIdx = i; break }
       }
       if (dropIdx < 0) break
     }
+    places.splice(dropIdx, 1)
   }
-  places.splice(dropIdx, 1)
-}
-  // 同餐別只留一家：兩家都排在午餐／晚餐時段就移除第二家
+  // 同餐別只留一家：兩家都排在午餐／晚餐時段就移除第二家。
+  // 午餐窗不要拉到 17:00：16:00 的晚餐（後面接夜市）跟中午的午餐不是同餐別，
+  // 拉太寬會把晚餐誤刪，整天只剩一餐。
   {
     const tl = timelineOf(places)
     const mealIdx = places.map((p, i) => (p.category === '知名餐廳' ? i : -1)).filter((i) => i >= 0)
-    const lunchIdx = mealIdx.filter((i) => toMin(tl[i].arrivalTime) >= 10 * 60 && toMin(tl[i].arrivalTime) < 17 * 60)
+    const lunchIdx = mealIdx.filter((i) => toMin(tl[i].arrivalTime) >= 10 * 60 && toMin(tl[i].arrivalTime) < 15 * 60)
     if (lunchIdx.length > 1) places.splice(lunchIdx[1], 1)
     const tl2 = timelineOf(places)
     const dinnerIdx = places
@@ -186,7 +225,7 @@ while (places.length > 1 && (endMinOf(places) > endCap || conflictIdxOf(places) 
       .filter((i) => i >= 0 && toMin(tl2[i].arrivalTime) >= 17 * 60 && toMin(tl2[i].arrivalTime) < 21 * 60 + 30)
     if (dinnerIdx.length > 1) places.splice(dinnerIdx[1], 1)
   }
-  return places
+  return { places, stayOverrides: indexOverrides(places) }
 }
 
 // 生成後把餐別寫死成覆寫：標籤跟實際時段一致，不靠店名猜。
@@ -196,9 +235,10 @@ export function generatedMealOverrides(
   places: Place[],
   dayIdx: number,
   flight?: FlightSchedule,
-  stayOverrides?: Record<number, number>
+  stayOverrides?: Record<number, number>,
+  customStartTime?: string
 ): { stopMealOverrides?: Record<number, StopMealTag>; stopStartOverrides?: Record<number, string> } {
-  const tl = computeDayTimeline(places, dayIdx + 1, 'transit', flight, stayOverrides)
+  const tl = computeDayTimeline(places, dayIdx + 1, 'transit', flight, stayOverrides, customStartTime)
   const meal: Record<number, StopMealTag> = {}
   const start: Record<number, string> = {}
   const toMin = (hhmm: string) => Number(hhmm.split(':')[0]) * 60 + Number(hhmm.split(':')[1] || 0)
@@ -208,9 +248,20 @@ export function generatedMealOverrides(
     if (arr < 10 * 60 + 30) meal[i] = 'breakfast'
     else if (arr < 14 * 60 + 30) meal[i] = 'lunch'
     else if (arr >= 17 * 60 && arr < 21 * 60 + 30) meal[i] = 'dinner'
-    else if (arr >= 14 * 60 + 30 && arr < 17 * 60 && i === places.length - 1 && (p.tags || []).includes('晚餐')) {
-      meal[i] = 'dinner'
-      start[i] = '17:30'
+    else if (arr >= 14 * 60 + 30 && arr < 17 * 60 && (p.tags || []).includes('晚餐')) {
+      // 下午有兩家餐廳時，第一家算午餐、第二家晚餐，不要兩家都標晚餐還同時間開始
+      const hasLaterRestaurant = places.slice(i + 1).some((q) => q.category === '知名餐廳')
+      const hasLunch = Object.values(meal).includes('lunch')
+      if (hasLaterRestaurant && !hasLunch && arr < 16 * 60 + 30) {
+        meal[i] = 'lunch'
+      } else {
+        // 下午就被排到的晚餐：標晚餐並留空檔到 17:00 再吃（後面接夜市也順），
+        // 不要 15:43 就吃晚餐還沒標籤；是當天最後一站則 17:30 再吃
+        const isLastStop = places.slice(i + 1).every((q) => q.category === '交通樞紐' || q.category === '住宿區域')
+        meal[i] = 'dinner'
+        if (isLastStop) start[i] = '17:30'
+        else if (arr < 16 * 60 + 30) start[i] = '17:00'
+      }
     }
   })
   return {
@@ -238,8 +289,7 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
     const depMin = toMin(input.flight?.departureTime)
     const airportDeadline = depMin - 150 // 起飛前 2.5 小時到機場
 
-    // 住宿佔位卡（市中心座標）每天第一站，含抵達日：時間軸才有起點，
-    // 抵達日停留拉長到 90 分鐘，含出關、機場到市區、放行李的緩衝估算
+    // 住宿佔位卡（市中心座標）每天第一站，含抵達日：時間軸才有起點
     const median = (xs: number[]) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)] || 0
     const centerPlace = sights[0]
       ? { ...sights[0], lat: median(sights.map((p) => p.lat)), lng: median(sights.map((p) => p.lng)) }
@@ -249,19 +299,69 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
       hotelPlace.name = `住宿（暫以${customName}市中心出發）`
       if (centerPlace) { hotelPlace.lat = centerPlace.lat; hotelPlace.lng = centerPlace.lng }
     }
-    const perDay: Place[][] = Array.from({ length: daysCount }, () =>
-      hotelPlace ? [hotelPlace] : []
+    // 抵達日逐段算清楚，不要全糊在住宿卡 90 分鐘裡：
+    // 落地 → 入境／通關＋領行李約 60 分鐘（估算）→ 機場到住宿（依距離估算）→ 放行李 30 分鐘。
+    // 機場座標查證過的目的地才放機場站；不確定就不放假機場，住宿卡備註寫明估算拆分。
+    const IMMIGRATION_MIN = 60
+    const LUGGAGE_DROP_MIN = 30
+    const profile = resolveDestinationProfile(customName)
+    const airportPlace: Place | null =
+      daysCount > 1 && profile?.airportCode && profile.airportLat != null && profile.airportLng != null
+        ? {
+            id: `airport-${profile.airportCode.toLowerCase()}`,
+            name: `${profile.airportName}（${profile.airportCode}）`,
+            cityId: input.cityId,
+            cityName: customName,
+            country: profile.country,
+            category: '交通樞紐',
+            lat: profile.airportLat,
+            lng: profile.airportLng,
+            stayMinutes: IMMIGRATION_MIN,
+            openHours: '',
+            summary: '入境／通關＋領行李約 60 分鐘（估算，依現場排隊為準）',
+            estimatedCostTwd: 0,
+            tags: ['機場']
+          }
+        : null
+    const airportToHotelMin = airportPlace && hotelPlace
+      ? estimateTravelMinutes(airportPlace, hotelPlace, 'transit').minutes
+      : 30
+    const arrivalBufferMin = IMMIGRATION_MIN + airportToHotelMin + LUGGAGE_DROP_MIN
+    const perDay: Place[][] = Array.from({ length: daysCount }, (_, idx) => {
+      if (!hotelPlace) return []
+      if (idx === 0 && airportPlace) return [airportPlace, hotelPlace]
+      if (idx === daysCount - 1 && airportPlace) return [hotelPlace, airportPlace]
+      return [hotelPlace]
+    })
+    const dayStartTimes: Array<string | undefined> = Array.from({ length: daysCount }, () => undefined)
+    // 回程日下午起飛：09:00 出發才排得下早餐＋去機場，不要 09:30 起床直接趕飛機
+    if (daysCount > 1 && depMin <= 15 * 60) dayStartTimes[daysCount - 1] = '09:00'
+    const dayStayOverrides: Array<Record<number, number> | undefined> = Array.from(
+      { length: daysCount },
+      (_, idx) =>
+        idx === 0 && hotelPlace
+          ? airportPlace
+            ? { 0: IMMIGRATION_MIN, 1: LUGGAGE_DROP_MIN }
+            : { 0: arrivalBufferMin }
+          : undefined
     )
-    const stayOverridesOf = (idx: number) =>
-      idx === 0 && hotelPlace ? { 0: 90 } : undefined
+    const stayOverridesOf = (idx: number) => dayStayOverrides[idx]
+    const isBasePlace = (p: Place) => p.id === hotelPlace?.id || p.id === airportPlace?.id
+    // 回程機場站固定在最後，新增站點一律插在它前面
+    const pushBeforeAirport = (dayPlaces: Place[], place: Place) => {
+      const at = dayPlaces.length && dayPlaces[dayPlaces.length - 1].id === airportPlace?.id
+        ? dayPlaces.length - 1
+        : dayPlaces.length
+      dayPlaces.splice(at, 0, place)
+    }
 
     // 每天景點時間預算（停留＋移動）：先扣住宿與餐食保留，餐廳才塞得進去；
     // 完整天上限 10 小時（含餐食約 3.5 小時，景點預算 6.5 小時內）
     const dayBudget = perDay.map((_, idx) => {
-      if (daysCount === 1) return Math.max(0, airportDeadline - 30 - arrMin - 90)
+      if (daysCount === 1) return Math.max(0, airportDeadline - 30 - arrMin - arrivalBufferMin)
       // 抵達日輕量：以晚餐 21:00 前吃完為收尾（不是 22:00），
       // 不然下午落地還塞三站，晚餐被推到 20:21 才開始
-      if (idx === 0) return Math.max(0, 21 * 60 - (arrMin + 90) - 105)
+      if (idx === 0) return Math.max(0, 21 * 60 - (arrMin + arrivalBufferMin) - 105)
       if (idx === daysCount - 1) return Math.max(0, airportDeadline - 30 - 570 - 30)
       return 390
     })
@@ -271,7 +371,9 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
       daysCount === 1 ? 2 : idx === 0 ? 3 : idx === daysCount - 1 ? 1 : 4
     )
     const sightCount = (idx: number) =>
-      perDay[idx].filter((p) => p.id !== hotelPlace?.id).length
+      perDay[idx].filter((p) => !isBasePlace(p)).length
+    const travelFromHotel = (p: Place) =>
+      hotelPlace ? Math.min(90, estimateTravelMinutes(hotelPlace, p, 'transit').minutes) : 20
 
     // 真正的全日樂園（主題樂園且停留夠久）才獨占整天；
     // 巴拿山、會安這種停留 4–5 小時的大景點是「大半天」，照常配餐與其他站，
@@ -292,23 +394,43 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
     }
     const fullDays = Math.max(0, daysCount - 2)
     const parkCap = fullDays >= 2 ? 2 : 1
+    // 樂園先看玩不玩得完：從住宿過去太遠、到園區已接近關門的不要選，
+    // 不然收尾會因營業衝突把樂園刪掉，整天只剩一餐（富國島太陽世界就是這樣）
+    const parkCloseMin = (p: Place) => {
+      const m = (p.openHours || '').match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
+      return m ? Number(m[3]) * 60 + Number(m[4]) : null
+    }
+    const parkArrivalMin = (p: Place) => {
+      const travel = travelFromHotel(p)
+      const start = travel > 45 ? 8 * 60 + 30 : 9 * 60 + 30
+      return start + 30 + travel
+    }
+    const parkFeasible = (p: Place) => {
+      const close = parkCloseMin(p)
+      return close == null || parkArrivalMin(p) + 180 <= close
+    }
     const chosenParks = sights
       .filter(isThemePark)
-      .sort((a, b) => parkScore(b) - parkScore(a))
+      .sort(
+        (a, b) =>
+          Number(parkFeasible(b)) - Number(parkFeasible(a)) ||
+          parkScore(b) - parkScore(a) ||
+          travelFromHotel(a) - travelFromHotel(b)
+      )
       .slice(0, daysCount >= 3 ? parkCap : 0)
     const parkDayIdx = new Set<number>()
     chosenParks.forEach((p, i) => {
       const idx = Math.min(1 + i, daysCount - 2)
-      perDay[idx].push(p)
-      dayLoad[idx] = 9999 // 樂園日整天只排樂園（結束太早才補晚餐，見下方）
+      perDay[idx].splice(perDay[idx].length, 0, p)
+      // 遠的樂園提早出發，不要 09:30 才慢慢晃過去、下午就關門
+      if (travelFromHotel(p) > 45) dayStartTimes[idx] = '08:30'
+      dayLoad[idx] = 9999 // 樂園日整天只排樂園（傍晚回市區補晚餐，見下方）
       dayBigCount[idx] = 1
       parkDayIdx.add(idx)
     })
 
     // 景點均衡分天：挑「裝完之後最空」的那天，完整天不會一邊爆一邊全空；
     // 某站塞不下就跳過那站繼續排後面的，不要整池一起丟掉
-    const travelFromHotel = (p: Place) =>
-      hotelPlace ? Math.min(90, estimateTravelMinutes(hotelPlace, p, 'transit').minutes) : 20
     const pool = sights.filter(
       (p) =>
         !chosenParks.includes(p) &&
@@ -335,7 +457,7 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
         if (ratio < bestRatio) { bestRatio = ratio; bestIdx = idx }
       }
       if (bestIdx < 0) continue
-      perDay[bestIdx].push(sight)
+      pushBeforeAirport(perDay[bestIdx], sight)
       dayLoad[bestIdx] += cost
       if (isBigSight(sight)) dayBigCount[bestIdx]++
     }
@@ -350,8 +472,14 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
         }
       }
       if (donor < 0) continue
-      const moved = perDay[donor].pop()
-      if (moved) perDay[idx].push(moved)
+      const donorPlaces = perDay[donor]
+      let movedIdx = -1
+      for (let i = donorPlaces.length - 1; i >= 0; i--) {
+        if (!isBasePlace(donorPlaces[i])) { movedIdx = i; break }
+      }
+      if (movedIdx < 0) continue
+      const [moved] = donorPlaces.splice(movedIdx, 1)
+      pushBeforeAirport(perDay[idx], moved)
     }
 
     // 完整天只有一個大景點時，從站多的天挪一個小站過來填上午，
@@ -366,7 +494,7 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
       if (donor < 0) continue
       const donorPlaces = perDay[donor]
       const smallIdx = donorPlaces.findIndex(
-        (p) => p.id !== hotelPlace?.id && !isBigSight(p) && (p.stayMinutes || 90) <= 90
+        (p) => !isBasePlace(p) && !isBigSight(p) && (p.stayMinutes || 90) <= 90
       )
       if (smallIdx < 0) continue
       const [moved] = donorPlaces.splice(smallIdx, 1)
@@ -378,7 +506,7 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
     // 挑店先找餐別標籤對的，沒有就用還沒用過的餐廳（標籤由覆寫寫死），
     // 不要因為 AI 沒標籤就整天沒飯吃。
     const usedR = new Set<string>()
-    const pickRestaurant = (dayPlaces: Place[], tag: string) => {
+    const pickRestaurant = (dayPlaces: Place[], tag: string, exclude?: Set<string>) => {
       const located = dayPlaces.filter((p) => p.lat && p.lng)
       const center = located.length
         ? {
@@ -395,26 +523,36 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
           ? calculateDistanceKm(center.lat, center.lng, a.lat, a.lng) -
             calculateDistanceKm(center.lat, center.lng, b.lat, b.lng)
           : 0)
-      const unused = restaurants.filter((r) => !usedR.has(r.id))
+      const unused = restaurants.filter((r) => !usedR.has(r.id) && !exclude?.has(r.id))
       return (
         unused.filter((r) => (r.tags || []).includes(tag)).sort(byDist)[0] ||
         unused.sort(byDist)[0] ||
         null
       )
     }
+    const timelineOfDay = (places: Place[], idx: number) =>
+      computeDayTimeline(places, idx + 1, 'transit', input.flight, stayOverridesOf(idx), dayStartTimes[idx])
     const timelineEnd = (places: Place[], idx: number) => {
-      const tl = computeDayTimeline(places, idx + 1, 'transit', input.flight, stayOverridesOf(idx))
+      const tl = timelineOfDay(places, idx)
       if (!tl.length) return 0
-      const [h, m] = tl[tl.length - 1].departTime.split(':').map(Number)
+      const last = places[places.length - 1]
+      const text = last.id === airportPlace?.id ? tl[tl.length - 1].arrivalTime : tl[tl.length - 1].departTime
+      const [h, m] = text.split(':').map(Number)
       return (h || 0) * 60 + (m || 0)
     }
-    // 午餐插在到達時間最接近中午的位置，不要排到下午三點才叫午餐
+    // 午餐插在到達時間最接近中午的位置，不要排到下午三點才叫午餐；
+    // 不能插在機場／住宿之前，也不能插到回程機場之後
     const insertLunch = (dayPlaces: Place[], idx: number, lunch: Place) => {
-      let bestPos = dayPlaces.length
+      let startPos = 0
+      while (startPos < dayPlaces.length && isBasePlace(dayPlaces[startPos])) startPos++
+      const endPos = dayPlaces.length && dayPlaces[dayPlaces.length - 1].id === airportPlace?.id
+        ? dayPlaces.length - 1
+        : dayPlaces.length
+      let bestPos = endPos
       let bestScore = Infinity
-      for (let pos = 1; pos <= dayPlaces.length; pos++) {
+      for (let pos = startPos; pos <= endPos; pos++) {
         const trial = [...dayPlaces.slice(0, pos), lunch, ...dayPlaces.slice(pos)]
-        const tl = computeDayTimeline(trial, idx + 1, 'transit', input.flight, stayOverridesOf(idx))
+        const tl = timelineOfDay(trial, idx)
         const [h, m] = tl[pos].arrivalTime.split(':').map(Number)
         const arr = (h || 0) * 60 + (m || 0)
         const gap = tl[pos].gapMinutesBefore || 0
@@ -431,27 +569,40 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
       const isFirst = idx === 0
       const isLast = idx === daysCount - 1
       if (parkDayIdx.has(idx)) {
-        // 樂園獨占整天不塞餐；但若傍晚就結束（19:00 前），回市區補一頓晚餐，
-        // 不讓晚上全空
+        // 樂園獨占整天、午餐算園內；傍晚結束回市區補一頓晚餐，不讓晚上全空
         if (timelineEnd(dayPlaces, idx) < 19 * 60) {
           const dinner = pickRestaurant(dayPlaces, '晚餐')
-          if (dinner) { usedR.add(dinner.id); dayPlaces.push(dinner) }
+          if (dinner) { usedR.add(dinner.id); pushBeforeAirport(dayPlaces, dinner) }
         }
         return
       }
       if (isLast && daysCount > 1) {
-        // 回程日：先驗證時間，結束＋去機場保留 30 分鐘還在期限內才排
+        // 回程日餐食優先於小景點：早餐排在景點前、逐家試，塞不下就拿掉景點保早餐，
+        // 不要景點排了、早餐沒了、還不知道幾點去機場
         const mealTag = depMin >= 17 * 60 ? '午餐' : '早餐'
-        // 逐家試：最近的塞不下就換停留短一點的，不要直接放棄
-        for (let tries = 0; tries < restaurants.length; tries++) {
-          const meal = pickRestaurant(dayPlaces, mealTag)
+        const tried = new Set<string>()
+        const fitsAirport = (trial: Place[]) =>
+          airportPlace ? timelineEnd(trial, idx) <= airportDeadline : timelineEnd(trial, idx) <= airportDeadline - 30
+        let placed = false
+        for (let tries = 0; tries < restaurants.length && !placed; tries++) {
+          const meal = pickRestaurant(dayPlaces, mealTag, tried)
           if (!meal) break
-          if (timelineEnd([...dayPlaces, meal], idx) <= airportDeadline - 30) {
-            usedR.add(meal.id)
-            dayPlaces.push(meal)
-            break
+          tried.add(meal.id)
+          const afterHotel = dayPlaces.findIndex((p) => !isBasePlace(p))
+          const insertAt = afterHotel >= 0 ? afterHotel : dayPlaces.length - (airportPlace ? 1 : 0)
+          const trials = [
+            [...dayPlaces.slice(0, insertAt), meal, ...dayPlaces.slice(insertAt)],
+            [...dayPlaces.filter((p) => isBasePlace(p) && p.id !== airportPlace?.id), meal,
+              ...(airportPlace ? [airportPlace] : [])]
+          ]
+          for (const trial of trials) {
+            if (fitsAirport(trial)) {
+              usedR.add(meal.id)
+              dayPlaces.splice(0, dayPlaces.length, ...trial)
+              placed = true
+              break
+            }
           }
-          usedR.add(meal.id) // 這家塞不下，換下一家試
         }
         return
       }
@@ -463,17 +614,98 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
       }
       if (wantDinner) {
         const dinner = pickRestaurant(dayPlaces, '晚餐')
-        if (dinner) { usedR.add(dinner.id); dayPlaces.push(dinner) }
+        if (dinner) { usedR.add(dinner.id); pushBeforeAirport(dayPlaces, dinner) }
       }
     })
 
-    for (let i = 0; i < perDay.length; i++) {
-      perDay[i] = finalizeGeneratedDay(
-        perDay[i], i, 'transit', input.flight, undefined, hotelPlace?.id,
-        i === perDay.length - 1, stayOverridesOf(i)
+    const finalizeDay = (places: Place[], idx: number) => {
+      const result = finalizeGeneratedDay(
+        places, idx, 'transit', input.flight, airportPlace?.id, hotelPlace?.id,
+        idx === perDay.length - 1, stayOverridesOf(idx), dayStartTimes[idx]
       )
+      dayStayOverrides[idx] = result.stayOverrides
+      return result.places
     }
-    const customPlaces = hotelPlace ? [...input.aiPlaces, hotelPlace] : input.aiPlaces
+    for (let i = 0; i < perDay.length; i++) {
+      perDay[i] = finalizeDay(perDay[i], i)
+    }
+
+    // 完整天品質下限（收尾後回填）：景點＋午餐＋晚餐、不能下午就結束。
+    // 收尾刪站（營業衝突等）後整天變空時，從未用池挑同區的站補回來，
+    // 不要為一餐跑 30 公里、下午晚上全空還給順路 100 分。
+    const dayStats = (idx: number) => {
+      const places = perDay[idx]
+      const sightsToday = places.filter((p) => !isBasePlace(p) && p.category !== '知名餐廳')
+      const mealsToday = places.filter((p) => p.category === '知名餐廳')
+      return { sights: sightsToday.length, meals: mealsToday.length, end: timelineEnd(places, idx) }
+    }
+    for (let idx = 0; idx < daysCount; idx++) {
+      const isFirst = idx === 0
+      const isLast = idx === daysCount - 1
+      if (isLast && daysCount > 1) continue
+      // 樂園還在的樂園日不回填（獨占＋晚餐就是完整一天）；樂園被刪掉才補
+      if (parkDayIdx.has(idx) && perDay[idx].some((p) => chosenParks.includes(p))) continue
+      const tried = new Set<string>()
+      for (let guard = 0; guard < 8; guard++) {
+        const stats = dayStats(idx)
+        const needMeal = isFirst ? stats.meals < 1 : stats.meals < 2
+        const needSight = isFirst
+          ? stats.sights < 2 && stats.end < 18 * 60
+          : stats.sights < 1 || stats.end < 17 * 60
+        if (!needMeal && !needSight) break
+        const usedIds = new Set(perDay.flatMap((d) => d.map((p) => p.id)))
+        const anchor = [...perDay[idx]].reverse().find((p) => !isBasePlace(p)) || hotelPlace
+        const distToAnchor = (p: Place) =>
+          anchor ? calculateDistanceKm(anchor.lat, anchor.lng, p.lat, p.lng) : 0
+        let candidate: Place | null = null
+        if (needMeal) {
+          const tag = stats.meals === 0 && !isFirst ? '午餐' : '晚餐'
+          candidate = pickRestaurant(perDay[idx], tag, tried)
+          if (!candidate) break
+        } else {
+          const hasBig = perDay[idx].some((p) => !isBasePlace(p) && isBigSight(p))
+          candidate = sights
+            .filter((p) => !usedIds.has(p.id) && !tried.has(p.id))
+            .filter((p) => !(hasBig && isBigSight(p)))
+            .filter((p) => !(isFirst && arrMin >= 12 * 60 && travelFromHotel(p) > 30))
+            .sort((a, b) => distToAnchor(a) - distToAnchor(b) || (a.stayMinutes || 90) - (b.stayMinutes || 90))[0] || null
+          if (!candidate) break
+        }
+        tried.add(candidate.id)
+        const trial = [...perDay[idx]]
+        if (candidate.category === '知名餐廳' && stats.meals === 0 && !isFirst) {
+          insertLunch(trial, idx, candidate)
+        } else if (candidate.category !== '知名餐廳') {
+          // 景點插在晚餐前，不要吃完晚餐又跑去逛（夜市這類晚間站收尾會自己挪）
+          const dinnerIdx = trial.findIndex((p) => p.category === '知名餐廳')
+          if (dinnerIdx >= 0) trial.splice(dinnerIdx, 0, candidate)
+          else pushBeforeAirport(trial, candidate)
+        } else {
+          pushBeforeAirport(trial, candidate)
+        }
+        const prevOverrides = dayStayOverrides[idx]
+        const finalized = finalizeDay(trial, idx)
+        const after = {
+          sights: finalized.filter((p) => !isBasePlace(p) && p.category !== '知名餐廳').length,
+          meals: finalized.filter((p) => p.category === '知名餐廳').length
+        }
+        const improved =
+          finalized.some((p) => p.id === candidate!.id) &&
+          (after.sights > stats.sights || after.meals > stats.meals)
+        if (improved) {
+          perDay[idx] = finalized
+          if (candidate.category === '知名餐廳') usedR.add(candidate.id)
+        } else {
+          dayStayOverrides[idx] = prevOverrides
+        }
+      }
+    }
+
+    const customPlaces = [
+      ...input.aiPlaces,
+      ...(hotelPlace ? [hotelPlace] : []),
+      ...(airportPlace ? [airportPlace] : [])
+    ]
     return {
       id: `trip-${Date.now().toString(36)}`,
       title: `${travelMonth} 月${customName} ${daysCount} 日行程`,
@@ -486,18 +718,30 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
       flight: input.flight,
       customPlaces,
       dismissedRouteDays: perDay.map((d, idx) => `d${idx + 1}:${d.map((p) => p.id).join('>')}`),
-      days: perDay.map((dayPlaces, idx) => ({
-        dayNumber: idx + 1,
-        title: `第 ${idx + 1} 天`,
-        placeIds: dayPlaces.map((p) => p.id),
-        ...(stayOverridesOf(idx) && dayPlaces[0]?.id === hotelPlace?.id
-          ? {
-              stayOverrides: stayOverridesOf(idx),
-              stopNotes: { 0: '抵達後先到住宿放行李（已含出關與機場到市區的緩衝估算）' }
-            }
-          : {}),
-        ...generatedMealOverrides(dayPlaces, idx, input.flight, stayOverridesOf(idx))
-      }))
+      days: perDay.map((dayPlaces, idx) => {
+        const stopNotes: Record<number, string> = {}
+        if (idx === 0) {
+          const airportIdx = dayPlaces.findIndex((p) => p.id === airportPlace?.id)
+          const hotelIdx = dayPlaces.findIndex((p) => p.id === hotelPlace?.id)
+          if (airportIdx >= 0) {
+            stopNotes[airportIdx] = '入境／通關＋領行李約 60 分鐘（估算，依現場排隊為準）'
+          }
+          if (hotelIdx >= 0) {
+            stopNotes[hotelIdx] = airportPlace
+              ? '先到住宿放行李，休息一下再出門'
+              : `抵達緩衝估算：入境／通關＋領行李約 ${IMMIGRATION_MIN} 分鐘、機場到市區約 ${airportToHotelMin} 分鐘、放行李 ${LUGGAGE_DROP_MIN} 分鐘`
+          }
+        }
+        return {
+          dayNumber: idx + 1,
+          title: `第 ${idx + 1} 天`,
+          ...(dayStartTimes[idx] ? { startTime: dayStartTimes[idx] } : {}),
+          placeIds: dayPlaces.map((p) => p.id),
+          ...(stayOverridesOf(idx) ? { stayOverrides: stayOverridesOf(idx) } : {}),
+          ...(Object.keys(stopNotes).length ? { stopNotes } : {}),
+          ...generatedMealOverrides(dayPlaces, idx, input.flight, stayOverridesOf(idx), dayStartTimes[idx])
+        }
+      })
     }
   }
   if (customName) {
@@ -730,8 +974,16 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
         places.unshift(hotelPlace)
       }
     }
-    places = finalizeGeneratedDay(places, idx, transportMode, input.flight, airport?.id, hotelPlace?.id, idx === daysCount - 1)
+    const finalized = finalizeGeneratedDay(places, idx, transportMode, input.flight, airport?.id, hotelPlace?.id, idx === daysCount - 1)
+    places = finalized.places
     const ids = places.map((p) => p.id)
+    const stopNotes: Record<number, string> = {}
+    if (idx === 0) {
+      const airportIdx = places.findIndex((p) => p.id === airport?.id)
+      const hotelIdx = places.findIndex((p) => p.id === hotelPlace?.id)
+      if (airportIdx >= 0) stopNotes[airportIdx] = '入境／通關＋領行李約 60 分鐘（估算，依現場排隊為準）'
+      if (hotelIdx >= 0) stopNotes[hotelIdx] = '先到住宿放行李，休息一下再出門'
+    }
     return {
       dayNumber: idx + 1,
       title:
@@ -741,7 +993,9 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
             ? `第 ${idx + 1} 天（${input.flight.departureTime || '時間待填'} 返程起飛）`
             : `第 ${idx + 1} 天（${familyRec.paceLabel}）`,
       placeIds: ids,
-      ...generatedMealOverrides(places, idx, input.flight)
+      ...(finalized.stayOverrides ? { stayOverrides: finalized.stayOverrides } : {}),
+      ...(Object.keys(stopNotes).length ? { stopNotes } : {}),
+      ...generatedMealOverrides(places, idx, input.flight, finalized.stayOverrides)
     }
   })
 

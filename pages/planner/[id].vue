@@ -2218,6 +2218,27 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
     }
   }
 
+  // 1b. 完整天過空：不是抵達／回程日，卻沒有景點或下午就結束。
+  // 順路分數只看折返，空天也會給 100 分，要另外提醒，不能只看分數。
+  {
+    const dayNum = currentDay.value?.dayNumber || 1;
+    const isFullDay = dayNum > 1 && dayNum < state.value.days.length;
+    const sightCount = places.filter(
+      (p) => !isHotelPlace(p) && !isAirportPlace(p) && p.category !== "知名餐廳",
+    ).length;
+    if (isFullDay && (sightCount === 0 || lastStop.actualEndMin < 15 * 60)) {
+      alerts.push({
+        id: "day-too-empty",
+        level: "warn",
+        title: "這天排得有點空",
+        detail:
+          sightCount === 0
+            ? "完整的一天沒有排景點，下午晚上會空著，建議加 1–2 站或把別天的站挪過來。"
+            : `這天 ${minutesToHhmm(lastStop.actualEndMin)} 就結束了，下午晚上會空著，建議再加一站或晚餐。`,
+      });
+    }
+  }
+
   // 2. 行程排到深夜（23:30 後）或跨午夜
   if (lastStop.actualEndMin >= 23 * 60 + 30) {
     const overMidnight = lastStop.actualEndMin >= 24 * 60;
@@ -5913,18 +5934,18 @@ function handleSelectHandDrawnStop(index: number) {
 
         <!-- 班機時間窗與趕機風險檢查條（於 Day 1 與最後一天自動顯示） -->
         <div
-          v-if="flightWindowCheck.active && flightWindowCheck.status === 'warn'"
+          v-if="flightWindowCheck.active && flightWindowCheck.status !== 'ok'"
           class="border px-4 py-3 text-xs space-y-1"
           :class="
             flightWindowCheck.status === 'warn'
               ? 'bg-[#FDF6F3] border-[#B84A27]/40 border-l-[3px] border-l-[#B84A27]'
-              : 'bg-[#E3ECE6] border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D]'
+              : 'bg-[#FCF6EC] border-[#B45309]/40 border-l-[3px] border-l-[#B45309]'
           "
         >
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <span
               class="font-mono-num font-semibold"
-              :class="flightWindowCheck.status === 'warn' ? 'text-[#B84A27]' : 'text-[#4A6B5D]'"
+              :class="flightWindowCheck.status === 'warn' ? 'text-[#B84A27]' : 'text-[#B45309]'"
             >
               {{ flightWindowCheck.roleLabel }}
             </span>
