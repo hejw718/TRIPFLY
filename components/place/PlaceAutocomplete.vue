@@ -62,12 +62,15 @@ function getDistFromAnchor(lat: number, lng: number): number | null {
 const localMatches = computed(() => {
   const kw = keyword.value.trim()
   const seen = new Set<string>()
+  const seenNames = new Set<string>()
   let pool = [
     ...(props.extraPlaces || []),
     ...getRecommendedPlacesForDestination(props.cityId, props.customCity)
   ].filter((p) => {
-    if (seen.has(p.id) || props.excludeIds?.includes(p.id) || p.category === '交通樞紐') return false
+    const nameKey = p.name.trim().toLowerCase()
+    if (seen.has(p.id) || seenNames.has(nameKey) || props.excludeIds?.includes(p.id) || p.category === '交通樞紐') return false
     seen.add(p.id)
+    seenNames.add(nameKey)
     return true
   })
 

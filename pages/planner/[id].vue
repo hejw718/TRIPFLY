@@ -3381,13 +3381,17 @@ function doAddPlaceToCurrentDay(base: Place) {
 // 這趟行程既有地點（自訂站點＋住宿），給加景點搜尋用
 const tripExistingPlaces = computed<Place[]>(() => {
   const seen = new Set<string>();
+  const seenNames = new Set<string>();
   const list: Place[] = [];
   for (const place of [
     ...(state.value.customPlaces || []),
     ...(state.value.hotels || []).map((h) => h.place),
   ]) {
-    if (place && !seen.has(place.id)) {
+    if (!place || isPlaceholderHotelId(place.id) || place.id.startsWith("hotel-sample-")) continue;
+    const nameKey = place.name.trim().toLowerCase();
+    if (!seen.has(place.id) && !seenNames.has(nameKey)) {
       seen.add(place.id);
+      seenNames.add(nameKey);
       list.push(place);
     }
   }
@@ -6982,7 +6986,8 @@ function handleSelectHandDrawnStop(index: number) {
               <p v-if="!dayOverfull && !routeSuggestion.hasImprovement" class="text-[11px] text-[#7B91A1]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
             </div>
         </BottomSheet>
-
+       </Transition>
+       <Transition name="sheet">
         <BottomSheet :open="showPlaceholderHotelSheet" label="填入你的飯店" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="showPlaceholderHotelSheet = false">
           <div class="space-y-3" data-scroll-lock-allow>
             <div>
@@ -7006,7 +7011,8 @@ function handleSelectHandDrawnStop(index: number) {
             </div>
           </div>
         </BottomSheet>
-
+       </Transition>
+       <Transition name="sheet">
         <BottomSheet :open="sheetStopIdx !== null || sheetSegmentIdx !== null" :label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" panel-class="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-lg" @close="closeEditSheet">
             <div class="flex items-center gap-2 px-5 pt-4 pb-2">
               <h2 class="font-editorial flex-1 min-w-0 break-words text-lg font-bold text-[#1E3240]">
