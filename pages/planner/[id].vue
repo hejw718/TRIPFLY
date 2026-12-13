@@ -2539,6 +2539,10 @@ function confirmReorderDay() {
 
 // ── 調整今日選單：瘦身／換一批／只重排 ──
 const showAdjustDaySheet = ref(false);
+watch(showAdjustDaySheet, (open) => {
+  if (open) lockBodyScroll(); else unlockBodyScroll();
+});
+onBeforeUnmount(() => { if (showAdjustDaySheet.value) unlockBodyScroll(); });
 const dayEndMin = computed(() => {
   const stops = delayedStops.value;
   return stops.length ? stops[stops.length - 1].actualEndMin : 0;
@@ -2640,12 +2644,50 @@ function applySwapBatch() {
   }
   pushUndoSnapshot();
   let cursor = 0;
-  currentDay.value.placeIds = currentDay.value.placeIds.map((id, idx) => {
+  let newIds = currentDay.value.placeIds.map((id, idx) => {
     if (isBaseStop(places[idx]) || fixed[idx] || cursor >= pool.length) return id;
     return pool[cursor++].id;
   });
+  // 換完自動順路排序，不要換完又跳「可少走 XX 公里」
+  const newPlaces = newIds.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
+  if (newPlaces.length === newIds.length && newPlaces.length >= 3) {
+    const optimized = suggestOptimizedDayOrder(newPlaces, state.value.transportMode, {
+      dayNumber: currentDay.value.dayNumber,
+      flight: state.value.flight,
+    });
+    if (optimized.hasImprovement) {
+      newIds = optimized.optimizedPlaces.map((p) => p.id);
+    }
+  }
+  // 換完仍爆到隔天凌晨就自動減少可替換站，確保走得完
+  const estimateEnd = (ids: string[]) => {
+    const list = ids.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
+    const startMin = delayedStops.value[0]?.actualStartMin ?? 9 * 60 + 30;
+    let total = startMin;
+    list.forEach((place, i) => {
+      total += isBaseStop(place) ? Math.min(place.stayMinutes || 45, 45) : place.stayMinutes || 60;
+      const next = list[i + 1];
+      if (next) total += estimateTravelMinutes(place, next, state.value.transportMode).minutes;
+    });
+    return total;
+  };
+  let dropped = 0;
+  while (estimateEnd(newIds) >= 24 * 60 && newIds.length > 2) {
+    const list = newIds.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
+    let dropIdx = -1;
+    let dropCost = -1;
+    list.forEach((place, i) => {
+      if (isBaseStop(place)) return;
+      const cost = place.stayMinutes || 60;
+      if (cost > dropCost) { dropCost = cost; dropIdx = i; }
+    });
+    if (dropIdx < 0) break;
+    newIds.splice(dropIdx, 1);
+    dropped++;
+  }
+  currentDay.value.placeIds = newIds;
   showAdjustDaySheet.value = false;
-  showActionToast("已更新今日行程", true);
+  showActionToast(dropped ? `已更新今日行程，自動少排 ${dropped} 站避免爆表` : "已更新今日行程", true);
 }
 
 function getNaverSegmentUrl(index: number) {
@@ -6832,8 +6874,8 @@ function handleSelectHandDrawnStop(index: number) {
       <Teleport to="body">
        <Transition name="sheet">
         <!-- 調整今日選單 -->
-        <div v-if="showAdjustDaySheet" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showAdjustDaySheet = false">
-          <div role="dialog" aria-modal="true" aria-label="調整今日" class="w-full rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl">
+        <div v-if="showAdjustDaySheet" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showAdjustDaySheet = false">
+          <div role="dialog" aria-modal="true" aria-label="調整今日" class="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl">
             <div class="flex items-center justify-between">
               <p class="text-base font-bold text-[#1E3240]">調整今日</p>
               <button type="button" class="text-[#8FA4B3]" aria-label="關閉" @click="showAdjustDaySheet = false">×</button>
@@ -6860,7 +6902,7 @@ function handleSelectHandDrawnStop(index: number) {
                 @click="applySwapBatch"
               >
                 <span class="block text-sm font-medium text-[#1E3240]">換一批今天的景點</span>
-                <span class="mt-0.5 block text-[11px] text-[#7B91A1]">保留住宿／機場和已指定時間的站，其餘 {{ swapBatchCount }} 站換成附近還沒排過的</span>
+                <span class="mt-0.5 block text-[11px] text-[#7B91A1]">保留住宿、機場與鎖定站，其餘 {{ swapBatchCount }} 站換成同區順路景點</span>
               </button>
               <button
                 v-if="routeSuggestion.hasImprovement"
@@ -6876,7 +6918,7 @@ function handleSelectHandDrawnStop(index: number) {
           </div>
         </div>
 
-        <div v-if="sheetStopIdx !== null || sheetSegmentIdx !== null" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeEditSheet">
+        <div v-if="sheetStopIdx !== null || sheetSegmentIdx !== null" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeEditSheet">
           <div role="dialog" aria-modal="true" :aria-label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" class="flex max-h-[92dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
             <div class="flex items-center gap-2 px-5 pt-4 pb-2">
               <h2 class="font-editorial flex-1 min-w-0 break-words text-lg font-bold text-[#1E3240]">
@@ -7159,7 +7201,7 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
        </Transition>
        <Transition name="sheet">
-        <div v-if="addSheetInsertIdx !== null" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeAddSheet">
+        <div v-if="addSheetInsertIdx !== null" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="closeAddSheet">
           <!-- 接近滿版高度：搜尋欄固定在上、結果列表佔滿剩餘高度獨立捲動，鍵盤彈出也看得到多筆 -->
           <div role="dialog" aria-modal="true" aria-label="加景點" class="flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:h-[min(88dvh,46rem)] sm:max-w-lg sm:rounded-3xl">
             <div class="flex shrink-0 items-center justify-between px-5 py-4">
@@ -7195,7 +7237,7 @@ function handleSelectHandDrawnStop(index: number) {
       <!-- 票券試算抽屜：Step 3 膠囊／站點票券標籤共用，先排再算 -->
       <Teleport to="body">
        <Transition name="sheet">
-        <div v-if="showTicketSheet" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showTicketSheet = false">
+        <div v-if="showTicketSheet" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showTicketSheet = false">
           <div role="dialog" aria-modal="true" aria-label="票券試算" class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
             <div class="flex items-center gap-2 px-5 pt-5 pb-3">
               <div class="flex-1 min-w-0">
@@ -7700,7 +7742,7 @@ function handleSelectHandDrawnStop(index: number) {
       <!-- 作者自願公開分享表單 -->
       <Teleport to="body">
        <Transition name="sheet">
-        <div v-if="showPublishPanel && !isReadonly" class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showPublishPanel = false">
+        <div v-if="showPublishPanel && !isReadonly" class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4" @click.self="showPublishPanel = false">
           <div id="publish-panel" role="dialog" aria-modal="true" aria-label="公開分享這份行程" class="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
             <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
               <div class="min-w-0">

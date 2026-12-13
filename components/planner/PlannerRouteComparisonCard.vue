@@ -51,7 +51,7 @@ const emit = defineEmits<{
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
-          可少走 {{ savedKm }} 公里（約省 {{ formatDurationZh(savedMinutes) }}）
+          可少走 {{ savedKm }} 公里<template v-if="savedMinutes > 0">（約省 {{ formatDurationZh(savedMinutes) }}）</template>
         </p>
         <p class="text-xs text-[#5D7485] mt-0.5">
           <span class="hidden lg:inline">右側地圖已同步以「紅虛線＝原本、綠實線＝更順」疊加對照。</span>
