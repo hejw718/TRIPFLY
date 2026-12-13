@@ -6740,15 +6740,15 @@ function handleSelectHandDrawnStop(index: number) {
 
           <MapRouteMapPreview
             v-if="workbenchMode === 'planning'"
-            :places="previewOptimizedOnMap && routeSuggestion.hasImprovement ? routeSuggestion.optimizedPlaces : currentDayPlaces"
-            :compare-places="previewOptimizedOnMap && routeSuggestion.hasImprovement ? currentDayPlaces : undefined"
+            :places="previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed ? routeSuggestion.optimizedPlaces : currentDayPlaces"
+            :compare-places="previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed ? currentDayPlaces : undefined"
             :stay-minutes-by-index="
-              previewOptimizedOnMap && routeSuggestion.hasImprovement
+              previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed
                 ? undefined
                 : delayedStops.map((s) => s.stayMinutes)
             "
             :title="
-              previewOptimizedOnMap && routeSuggestion.hasImprovement
+              previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed
                 ? `DAY ${String(currentDay?.dayNumber || 1).padStart(2, '0')} 動線差異對比`
                 : `DAY ${String(currentDay?.dayNumber || 1).padStart(2, '0')} 即時動線`
             "
