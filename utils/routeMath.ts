@@ -1049,6 +1049,26 @@ export function computeDayTimeline(
       ? parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
       : 9 * 60 + 30
 
+  // 回程日只有「住宿 → 機場」且有回程航班：依起飛時間回推出發，
+  // 不要固定 09:30 太早到機場、再自己跳「可以多玩」提示
+  if (
+    !customStartTime &&
+    dayNumber > 1 &&
+    places.length === 2 &&
+    isHotelPlace(places[0]) &&
+    isAirportPlace(places[1]) &&
+    flight?.departureTime &&
+    !stopStartOverrides?.[0] &&
+    !stopStartOverrides?.[1]
+  ) {
+    const depMin = parseTimeToMinutes(flight.departureTime, -1)
+    if (depMin > 0) {
+      const travelMin = estimateTravelMinutes(places[0], places[1], mode).minutes
+      const hotelStay = places[0].stayMinutes || 45
+      cursorMin = Math.max(0, depMin - 150 - travelMin - hotelStay)
+    }
+  }
+
   let pendingBufferFromPrev = 0
   let lunchAnchored = false
 

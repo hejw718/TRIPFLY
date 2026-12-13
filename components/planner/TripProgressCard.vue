@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
+import { isPlaceholderHotelId } from '~/data/sampleHotels'
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import {
   evaluateJourneyProgressForDate,
@@ -15,6 +16,8 @@ const props = defineProps<{
   isPreviewMode: boolean
   tzLabel: string
   journeyContext?: JourneyDateContext
+  dayNumber?: number
+  editHotelUrl?: string
 }>()
 
 const progress = computed(() =>
@@ -146,7 +149,7 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
     <div v-else-if="progress.status === 'before_trip' && progress.nextStop" class="pt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
         <p class="text-[11px] text-[#7B91A1]">
-            {{ isBeforeTrip ? (countdownLabel || '行程還沒開始') + ' · 第一天第一站' : '即將展開今天的第一站' }}
+            {{ isBeforeTrip ? (countdownLabel || '行程還沒開始') + ` · 第 ${dayNumber || 1} 天第一站` : '即將展開今天的第一站' }}
           </p>
         <p class="text-base text-[#1E3240]">
           {{ progress.nextStop.place.name }}
@@ -156,6 +159,14 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
         </p>
       </div>
       <a
+        v-if="isPlaceholderHotelId(progress.nextStop.place.id) && editHotelUrl"
+        :href="editHotelUrl"
+        class="btn btn-brand btn-pill shrink-0 self-start sm:self-center btn-sm btn-h-sm"
+      >
+        填入我的飯店
+      </a>
+      <a
+        v-else
         :href="buildGoogleNavUrl(progress.nextStop)"
         target="_blank"
         rel="noopener noreferrer"
@@ -242,7 +253,14 @@ function buildGoogleNavUrl(stop: ComputedDelayStop): string {
           </p>
         </div>
         <a
-          v-if="progress.nextStop"
+          v-if="progress.nextStop && isPlaceholderHotelId(progress.nextStop.place.id) && editHotelUrl"
+          :href="editHotelUrl"
+          class="shrink-0 rounded-full px-3.5 transition-colors btn-h-sm bg-[#1E3240] hover:bg-[#2E4A5C] text-[#F4F7F9]"
+        >
+          填入我的飯店
+        </a>
+        <a
+          v-else-if="progress.nextStop"
           :href="buildGoogleNavUrl(progress.nextStop)"
           target="_blank"
           rel="noopener noreferrer"

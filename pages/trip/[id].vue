@@ -12,6 +12,7 @@ import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, resolveDestinationCountry } from "~/utils/destination";
 import { buildPlaceMapLink } from "~/utils/placeMapLink";
+import { isPlaceholderHotelId } from "~/data/sampleHotels";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   classifyPass,
@@ -599,6 +600,8 @@ function normalizeTicketUrl(raw?: string): string {
 
 // 站點地圖外連：韓國 Naver Map，其他 Google Maps
 function placeMapLink(place: Place) {
+  // 未填飯店佔位卡沒有實際地點，不給導航連結
+  if (isPlaceholderHotelId(place.id)) return null;
   return buildPlaceMapLink(
     place,
     state.value ? resolveDestinationCountry(state.value.cityId, state.value.customDestination) : null,
@@ -938,6 +941,8 @@ onBeforeUnmount(() => {
           :is-preview-mode="previewTimeMinutes !== null"
           :tz-label="destinationNow.tzLabel"
           :journey-context="journeyContext"
+          :day-number="currentDay?.dayNumber || 1"
+          :edit-hotel-url="`/planner/${route.params.id}?step=2`"
         />
 
         <!-- 時間軸｜手繪地圖 分頁 -->
@@ -1103,7 +1108,7 @@ onBeforeUnmount(() => {
                 "
                 @click="toggleStopLock(idx)"
               >
-                {{ delayedStops[idx].isLocked ? "固定行程" : "可調整" }}
+                {{ delayedStops[idx].isLocked ? "🔒 已固定時間・點此取消" : "設為固定時間" }}
               </button>
               <template v-if="!delayedStops[idx].isLocked">
                 <button
@@ -1240,7 +1245,7 @@ onBeforeUnmount(() => {
               <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="stopSheetIdx = null">×</button>
             </div>
             <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-              <button type="button" class="rounded-full border px-3 h-9" :class="delayedStops[stopSheetIdx]?.isLocked ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485]'" @click="toggleStopLock(stopSheetIdx)">{{ delayedStops[stopSheetIdx]?.isLocked ? "固定行程" : "可調整" }}</button>
+              <button type="button" class="rounded-full border px-3 h-9" :class="delayedStops[stopSheetIdx]?.isLocked ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485]'" @click="toggleStopLock(stopSheetIdx)">{{ delayedStops[stopSheetIdx]?.isLocked ? "🔒 已固定時間・點此取消" : "設為固定時間" }}</button>
               <template v-if="!delayedStops[stopSheetIdx]?.isLocked">
                 <button type="button" class="rounded-full border border-[#D7E1E8] bg-white px-3 h-9" @click="addStopDelay(stopSheetIdx, 15)">延誤 15 分</button>
                 <button type="button" class="rounded-full border border-[#D7E1E8] bg-white px-3 h-9" @click="addStopDelay(stopSheetIdx, 30)">延誤 30 分</button>
