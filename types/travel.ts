@@ -4,7 +4,7 @@ import type { AffiliateProvider } from '~/config/affiliates'
 
 export type CityId = 'busan' | 'seoul' | 'kansai' | 'tokyo' | 'shikoku' | 'okinawa' | 'jeju'
 
-export type PlaceCategory = '景點' | '交通樞紐' | '美食商圈' | '海景散步' | '住宿區域' | '文化古蹟'
+export type PlaceCategory = '景點' | '交通樞紐' | '美食商圈' | '海景散步' | '住宿區域' | '文化古蹟' | '知名餐廳' | '自然景觀' | '文化體驗'
 
 export type TravelPreference = 'sightseeing' | 'balanced' | 'shopping'
 
