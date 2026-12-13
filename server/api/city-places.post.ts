@@ -52,7 +52,7 @@ export default defineEventHandler(async (event) => {
 
   const cfEnv = (event?.context as any)?.cloudflare?.env || {}
   const kv = cfEnv.TRIPS_KV
-  const cacheKey = `city-places:v2:${normalizeKey(destination)}`
+  const cacheKey = `city-places:v3:${normalizeKey(destination)}`
 
   if (kv) {
     try {
@@ -72,7 +72,7 @@ export default defineEventHandler(async (event) => {
 - 景點 12 個、餐廳 6 家，都是真實存在且知名的，不要編造。
 - 餐廳要是當地有名、遊客會專程去的店，不要泛稱商圈。
 - 只回 JSON 陣列，不要其他文字。每筆格式：
-{"name":"繁體中文名稱","localName":"當地語言或英文名稱","kind":"sight 或 restaurant","stayMinutes":建議停留分鐘數,"mealTags":["早餐","午餐","晚餐"]（餐廳才填）,"summary":"一句話介紹","lat":緯度,"lng":經度}`
+{"name":"繁體中文名稱","localName":"當地語言或英文名稱","kind":"sight 或 restaurant","stayMinutes":建議停留分鐘數,"openHours":"營業時間 HH:MM-HH:MM，不確定填空字串","mealTags":["早餐","午餐","晚餐"]（餐廳才填）,"summary":"一句話介紹","lat":緯度,"lng":經度}`
 
   let drafts: AiPlaceDraft[] = []
   try {
@@ -127,7 +127,7 @@ export default defineEventHandler(async (event) => {
       lat: coord.lat,
       lng: coord.lng,
       stayMinutes: Math.max(30, Math.min(300, Number(draft.stayMinutes) || 90)),
-      openHours: '',
+      openHours: /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(String((draft as any).openHours || '')) ? String((draft as any).openHours) : '',
       summary: String(draft.summary || '').slice(0, 120),
       tags: Array.isArray(draft.mealTags) ? draft.mealTags.slice(0, 3) : []
     })
