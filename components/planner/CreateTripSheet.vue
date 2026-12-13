@@ -46,10 +46,10 @@ function toggleStyle(id: string) {
     : [...selectedStyleIds.value, id]
 }
 const generating = ref(false)
-// 班機時間選填：不預填假時間；還沒訂勾跳過，之後在 STEP2 補
+// 班機時間預設午去午回（14:00／14:00 預估）；還沒訂可勾跳過，訂好在 STEP2 改實際時間
 const flightSkipped = ref(false)
-const flightArrivalTime = ref('')
-const flightDepartureTime = ref('')
+const flightArrivalTime = ref('14:00')
+const flightDepartureTime = ref('14:00')
 
 const travelMonth = computed<number>(() => {
   const m = Number(startDate.value.split('-')[1])
