@@ -14,6 +14,28 @@ export interface DayRouteGeometry {
 // 同一份行程預覽卡與離屏產圖卡各一份元件，模組層快取避免重複請求
 const geometryCache = new Map<string, Promise<[number, number][] | null>>()
 
+async function fetchJsonWithTimeout(url: string, ms: number): Promise<any | null> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), ms)
+  try {
+    const res = await fetch(url, { signal: ctrl.signal })
+    if (!res.ok) return null
+    return await res.json()
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function parseOsrmGeometry(data: any): [number, number][] | null {
+  const raw = data?.routes?.[0]?.geometry?.coordinates
+  if (data?.code === 'Ok' && Array.isArray(raw) && raw.length > 1) {
+    return raw.map(([lng, lat]: [number, number]) => [lat, lng] as [number, number])
+  }
+  return null
+}
+
 function fetchRoadLine(
   profile: RouteProfile,
   coords: [number, number][]
@@ -23,23 +45,35 @@ function fetchRoadLine(
   const hit = geometryCache.get(key)
   if (hit) return hit
   const promise = (async (): Promise<[number, number][] | null> => {
-    try {
-      // 直連 OSRM 公開路由（支援 CORS）；站內 /api/route-geometry 在 Cloudflare
-      // 抓不到 OSRM 會回空，實測 2026-12-14，故前端直接抓 geometry
-      const path = coords.map(([lat, lng]) => `${lng},${lat}`).join(';')
-      const res = await $fetch<{
-        code?: string
-        routes?: Array<{ geometry?: { coordinates?: [number, number][] } }>
-      }>(
+    const path = coords.map(([lat, lng]) => `${lng},${lat}`).join(';')
+    // 三路並行競速、任一成功就用（2026-12-14 線上驗證單路直連 OSRM 在
+    // 瀏覽器抓不到退回直線；站內代理在 Cloudflare 抓 router.project-osrm.org
+    // 也回空，代理已改多上游。FOSSGIS routing.openstreetmap.de 有真 foot/car）
+    const fossgisProfile = profile === 'foot' ? 'routed-foot' : 'routed-car'
+    const attempts: Array<Promise<[number, number][] | null>> = [
+      // 站內代理（多上游＋KV 快取）
+      fetchJsonWithTimeout(
+        `/api/route-geometry?profile=${profile}&points=${encodeURIComponent(points)}`,
+        8000
+      ).then((d) =>
+        d?.ok && Array.isArray(d.coords) && d.coords.length > 1
+          ? (d.coords as [number, number][])
+          : null
+      ),
+      // FOSSGIS 直連
+      fetchJsonWithTimeout(
+        `https://routing.openstreetmap.de/${fossgisProfile}/route/v1/driving/${path}?overview=simplified&geometries=geojson`,
+        8000
+      ).then(parseOsrmGeometry),
+      // OSRM 公開路由直連
+      fetchJsonWithTimeout(
         `https://router.project-osrm.org/route/v1/${profile}/${path}?overview=simplified&geometries=geojson`,
-        { timeout: 4500 }
-      )
-      const raw = res?.routes?.[0]?.geometry?.coordinates
-      if (res?.code === 'Ok' && Array.isArray(raw) && raw.length > 1) {
-        return raw.map(([lng, lat]) => [lat, lng] as [number, number])
-      }
-    } catch {
-      // 逾時／失敗退回直線，不擋產圖
+        8000
+      ).then(parseOsrmGeometry)
+    ]
+    const results = await Promise.allSettled(attempts)
+    for (const r of results) {
+      if (r.status === 'fulfilled' && r.value) return r.value
     }
     return null
   })()

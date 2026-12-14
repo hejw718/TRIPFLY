@@ -61,40 +61,44 @@ export default defineEventHandler(async (event) => {
 
   // OSRM 座標格式為 lng,lat;lng,lat
   const osrmPath = parsedPoints.map(([lat, lng]) => `${lng},${lat}`).join(';')
-  const osrmUrl = `https://router.project-osrm.org/route/v1/${profile}/${osrmPath}?overview=simplified&geometries=geojson`
+  // 多上游依序試：FOSSGIS（真 foot/car profile）→ OSRM 公開路由。
+  // 2026-12-14 實測 Cloudflare 抓 router.project-osrm.org 回空，單上游不可靠。
+  const fossgisProfile = profile === 'foot' ? 'routed-foot' : 'routed-car'
+  const upstreams = [
+    `https://routing.openstreetmap.de/${fossgisProfile}/route/v1/driving/${osrmPath}?overview=simplified&geometries=geojson`,
+    `https://router.project-osrm.org/route/v1/${profile}/${osrmPath}?overview=simplified&geometries=geojson`
+  ]
 
-  try {
-    const res = await $fetch<{
-      code?: string
-      routes?: Array<{
-        distance?: number
-        duration?: number
-        geometry?: { coordinates?: [number, number][] }
-      }>
-    }>(osrmUrl, {
-      timeout: 5000
-    })
-
-    const route = res?.routes?.[0]
-    const rawCoords = route?.geometry?.coordinates
-    if (res?.code === 'Ok' && Array.isArray(rawCoords) && rawCoords.length > 1) {
-      // GeoJSON 是 [lng, lat]，轉回 Leaflet 使用的 [lat, lng]
-      const leafletCoords: [number, number][] = rawCoords.map(([lng, lat]) => [
-        Number(lat.toFixed(5)),
-        Number(lng.toFixed(5))
-      ])
-      const entry: RouteGeometryCacheEntry = {
-        coords: leafletCoords,
-        distanceKm: Number(((route?.distance || 0) / 1000).toFixed(1)),
-        durationMinutes: route?.duration ? Math.round(route.duration / 60) : undefined,
-        source: 'osrm',
-        updatedAt: new Date().toISOString()
+  for (const osrmUrl of upstreams) {
+    try {
+      const ctrl = new AbortController()
+      const timer = setTimeout(() => ctrl.abort(), 6000)
+      const res = await fetch(osrmUrl, {
+        signal: ctrl.signal,
+        headers: { 'User-Agent': 'SmoothWay/1.0 (https://tripfly.pages.dev)' }
+      }).finally(() => clearTimeout(timer))
+      if (!res.ok) continue
+      const data: any = await res.json()
+      const route = data?.routes?.[0]
+      const rawCoords = route?.geometry?.coordinates
+      if (data?.code === 'Ok' && Array.isArray(rawCoords) && rawCoords.length > 1) {
+        const leafletCoords: [number, number][] = rawCoords.map(([lng, lat]: [number, number]) => [
+          Number(lat.toFixed(5)),
+          Number(lng.toFixed(5))
+        ])
+        const entry: RouteGeometryCacheEntry = {
+          coords: leafletCoords,
+          distanceKm: Number(((route?.distance || 0) / 1000).toFixed(1)),
+          durationMinutes: route?.duration ? Math.round(route.duration / 60) : undefined,
+          source: 'osrm',
+          updatedAt: new Date().toISOString()
+        }
+        await saveCache(cacheKey, entry)
+        return { ok: true, cached: false, ...entry }
       }
-      await saveCache(cacheKey, entry)
-      return { ok: true, cached: false, ...entry }
+    } catch {
+      // 試下一個上游；全失敗前端退回虛線直線＋示意標籤
     }
-  } catch {
-    // 跨海渡輪（例如小豆島）或外部服務暫時無回應時，前端自動降級為虛線連線
   }
 
   return { ok: false, coords: [] }

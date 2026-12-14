@@ -110,12 +110,12 @@ function loadRouteGeometry() {
 
 watch([isMapRoute, routeSignature], loadRouteGeometry, { immediate: true })
 
-/** 產 PNG 前等線形載入（上限 5 秒，逾時就用當下畫面：直線＋示意標籤） */
+/** 產 PNG 前等線形載入（上限 9 秒，逾時就用當下畫面：直線＋示意標籤） */
 async function waitForRoutes(): Promise<void> {
   if (!isMapRoute.value) return
   await Promise.race([
     routeFetchPromise,
-    new Promise((resolve) => setTimeout(resolve, 5000))
+    new Promise((resolve) => setTimeout(resolve, 9000))
   ])
   await nextTick()
 }
