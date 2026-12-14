@@ -1,7 +1,8 @@
 // 自訂目的地解析：把「+ 其他國家」自由文字對應到時區、機場與國家，
 // 取代過去一律沿用釜山（UTC+9 / PUS / 韓國）預設值的問題。
 // 解析不到時回傳 null，呼叫端必須顯示「待確認」，絕不能退回釜山。
-import type { CityId } from '~/types/travel'
+import { shallowReactive } from 'vue'
+import type { CityId, DestinationLookup } from '~/types/travel'
 import { CITY_PASSES, CUSTOM_DESTINATION_PASSES } from '~/data/cityPasses'
 import type { ItineraryPassItem } from '~/types/travel'
 
@@ -21,6 +22,10 @@ export interface DestinationProfile {
   airportLng?: number
   /** 比對用別名（小寫、去空白後比對） */
   aliases: string[]
+  /** 內建名單沒有、由 AI 查得（畫面提示使用者確認） */
+  aiLookup?: boolean
+  /** AI 查得的幣別（內建國家用 COUNTRY_CURRENCIES） */
+  currency?: { code: string; label: string; rateToTwd: number }
 }
 
 // 六大內建城市的時區／機場（與 data/places.ts、data/sampleFlights.ts 一致）
@@ -301,7 +306,95 @@ export function resolveDestinationProfile(
       }
     }
   }
-  return best
+  return best || lookedUpProfiles.get(name) || null
+}
+
+// ── 名單查不到時 AI 查得的目的地（見 server/api/destination-profile.post.ts）──
+// 以目的地文字為鍵登記在記憶體；用 shallowReactive，登記後畫面上的時差、機場、幣別會自動更新。
+const lookedUpProfiles = shallowReactive(new Map<string, DestinationProfile>())
+
+function isValidIana(iana: string): boolean {
+  if (!/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$/.test(iana) && iana !== 'UTC') return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: iana })
+    return true
+  } catch {
+    return false
+  }
+}
+
+const cleanText = (v: unknown, max: number) =>
+  String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max)
+
+/**
+ * 驗證並整理 AI 回傳（或行程裡存的）目的地資料，伺服器與前端共用。
+ * 時區必須是有效 IANA、國家與名稱不可空；機場代碼不是 3 個英文字母就當查不到；
+ * 幣別代碼或匯率不合理就不帶幣別。整筆不合格回傳 null。
+ */
+export function sanitizeDestinationLookup(raw: unknown, query: string): DestinationLookup | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const q = cleanText(query, 40)
+  const label = cleanText(r.label, 30)
+  const country = cleanText(r.country, 20)
+  const iana = cleanText(r.iana, 50)
+  if (!q || !label || !country || !isValidIana(iana)) return null
+  const airportCode = cleanText(r.airportCode, 10).toUpperCase()
+  const hasAirport = /^[A-Z]{3}$/.test(airportCode)
+  const result: DestinationLookup = {
+    query: q,
+    label,
+    country,
+    iana,
+    airportCode: hasAirport ? airportCode : '',
+    airportName: hasAirport ? cleanText(r.airportName, 40) : ''
+  }
+  const currencyCode = cleanText(r.currencyCode, 10).toUpperCase()
+  const rate = Number(r.rateToTwd)
+  if (/^[A-Z]{3}$/.test(currencyCode) && Number.isFinite(rate) && rate > 0 && rate < 1000) {
+    result.currencyCode = currencyCode
+    result.currencyLabel = cleanText(r.currencyLabel, 10) || currencyCode
+    result.rateToTwd = rate
+  }
+  return result
+}
+
+/** 名單（不含 AI 查得的）能不能解析這個目的地；查不到才需要問 AI */
+export function isKnownDestination(raw?: string | null): boolean {
+  if (!raw || !raw.trim()) return true
+  const profile = resolveDestinationProfile(raw)
+  return Boolean(profile && !profile.aiLookup)
+}
+
+/** 把行程裡存的 AI 查詢結果登記起來；目的地文字和當時查的不同就不套用，回傳是否有登記 */
+export function registerDestinationLookup(
+  lookup: DestinationLookup | null | undefined,
+  currentDestination?: string | null
+): boolean {
+  const clean = lookup ? sanitizeDestinationLookup(lookup, lookup.query) : null
+  if (!clean) return false
+  const key = normalizeDestinationName(clean.query)
+  if (currentDestination != null && normalizeDestinationName(currentDestination) !== key) return false
+  if (lookedUpProfiles.get(key)?.iana === clean.iana && lookedUpProfiles.get(key)?.label === clean.label) return true
+  lookedUpProfiles.set(key, {
+    cityId: 'custom',
+    label: clean.label,
+    country: clean.country,
+    iana: clean.iana,
+    airportCode: clean.airportCode,
+    airportName: clean.airportName,
+    aliases: [clean.query],
+    aiLookup: true,
+    currency: clean.currencyCode
+      ? { code: clean.currencyCode, label: clean.currencyLabel || clean.currencyCode, rateToTwd: clean.rateToTwd! }
+      : undefined
+  })
+  return true
+}
+
+/** 測試用：清空登記 */
+export function clearDestinationLookups(): void {
+  lookedUpProfiles.clear()
 }
 
 /** 以 Intl 計算某 IANA 時區在指定日期的 UTC 偏移小時數（含日光節約）。 */
@@ -502,5 +595,6 @@ const COUNTRY_CURRENCIES: Record<string, { code: string; label: string; rateToTw
 export function getDestinationCurrency(cityId: CityId, customDestination?: string | null, countryHint?: string | null) {
   const country = countryHint?.trim() || resolveDestinationCountry(cityId, customDestination)
   if ((customDestination || '').trim() && !resolveDestinationProfile(customDestination) && !countryHint) return null
-  return country ? COUNTRY_CURRENCIES[country] || null : null
+  if (!country) return null
+  return COUNTRY_CURRENCIES[country] || resolveDestinationProfile(customDestination)?.currency || null
 }

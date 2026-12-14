@@ -67,6 +67,8 @@ import { getRecommendedPlacesForDestination } from "~/data/recommendedPlaces";
 import {
   getRecommendedPassesFor,
   inferDestinationText,
+  isKnownDestination,
+  registerDestinationLookup,
   resolveDestinationCountry,
 } from "~/utils/destination";
 import { buildAffiliateUrl, directTicketLinksFor, isDirectAffiliateProductUrl } from "~/config/affiliates";
@@ -125,6 +127,7 @@ import type {
   ItineraryPassItem,
   Place,
   PlaceTicketInfo,
+  DestinationLookup,
   PlannerState,
   SegmentOverride,
   StopMealTag,
@@ -4169,6 +4172,51 @@ function enableCustomDestination() {
   }
 }
 
+// 名單查不到的自訂目的地（例如「希臘」）：停止輸入 0.8 秒後請伺服器用 AI 查時區／機場／國家／幣別，
+// 結果存進行程（customDestinationLookup），時差、機場、幣別各處自動帶入。
+// 目的地改成名單內的、清空或改成別的地方，舊結果就拿掉。
+const destinationLookupStatus = ref<"idle" | "loading" | "failed">("idle");
+let destinationLookupTimer: ReturnType<typeof setTimeout> | null = null;
+let destinationLookupSeq = 0;
+watch(
+  () => [state.value.customDestination, state.value.customDestinationLookup] as const,
+  ([raw, lookup]) => {
+    const text = raw?.trim() || "";
+    if (destinationLookupTimer) clearTimeout(destinationLookupTimer);
+    destinationLookupSeq++;
+    destinationLookupStatus.value = "idle";
+    if (lookup) {
+      if (registerDestinationLookup(lookup, text)) return;
+      // 目的地已改：舊的查詢結果不再適用（清掉後這個 watch 會再跑一次去查新的）
+      if (!isReadonly.value) state.value.customDestinationLookup = undefined;
+      return;
+    }
+    if (isReadonly.value || !import.meta.client || !text || isKnownDestination(text)) return;
+    const seq = destinationLookupSeq;
+    destinationLookupStatus.value = "loading";
+    destinationLookupTimer = setTimeout(async () => {
+      try {
+        const res = await $fetch<{ lookup: DestinationLookup | null }>("/api/destination-profile", {
+          method: "POST",
+          body: { destination: text },
+        });
+        if (seq !== destinationLookupSeq) return;
+        if (res?.lookup && registerDestinationLookup(res.lookup, state.value.customDestination?.trim() || "")) {
+          state.value.customDestinationLookup = res.lookup;
+        } else {
+          destinationLookupStatus.value = "failed";
+        }
+      } catch {
+        if (seq === destinationLookupSeq) destinationLookupStatus.value = "failed";
+      }
+    }, 800);
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => {
+  if (destinationLookupTimer) clearTimeout(destinationLookupTimer);
+});
+
 async function handleShareReadonly() {
   showShareCollabModal.value = true;
   copiedLinkType.value = "";
@@ -5523,7 +5571,7 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 1：基本設定 ==================== -->
-    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" @toggle-style="toggleTravelStyle" @switch-city="switchCity" @enable-custom="enableCustomDestination" @add-day="addDay" @remove-day="removeLastDay" />
+    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" @toggle-style="toggleTravelStyle" @switch-city="switchCity" @enable-custom="enableCustomDestination" @add-day="addDay" @remove-day="removeLastDay" />
     <section v-if="plannerStep === 2" class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>

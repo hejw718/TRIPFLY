@@ -12,6 +12,8 @@ const props = defineProps<{
   readonly?: boolean
   isCustomDestination?: boolean
   customDestinationLabel?: string
+  /** 名單查不到時向 AI 查詢目的地的狀態 */
+  destinationLookupStatus?: 'idle' | 'loading' | 'failed'
 }>()
 const emit = defineEmits<{
   (e: 'toggleStyle', id: string): void
@@ -120,8 +122,17 @@ const customDestinationInfo = computed(() => {
               class="text-[11px] text-[#385347] leading-relaxed"
             >
               已解析：{{ customDestinationInfo.profile.label }} ·
-              {{ customDestinationInfo.tz.label }} ·
-              {{ customDestinationInfo.airport?.name }}（{{ customDestinationInfo.airport?.code }}）
+              {{ customDestinationInfo.tz.label
+              }}<template v-if="customDestinationInfo.airport?.code">
+                · {{ customDestinationInfo.airport.name }}（{{ customDestinationInfo.airport.code }}）</template
+              ><span v-if="customDestinationInfo.profile.aiLookup" class="text-[#7B91A1]">
+                ・名單裡沒有，這是 AI 查到的資料，請確認時差與機場是否正確</span>
+            </p>
+            <p
+              v-else-if="customDestinationInfo && destinationLookupStatus === 'loading'"
+              class="text-[11px] text-[#7B91A1] leading-relaxed"
+            >
+              名單裡沒有「{{ customDestinationInfo.raw }}」，正在查詢時區、機場與幣別…
             </p>
             <p
               v-else-if="customDestinationInfo"

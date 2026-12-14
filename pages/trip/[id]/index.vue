@@ -16,7 +16,7 @@ import { loadHuninnFont } from "~/utils/loadHuninnFont";
 import { parseTripTheme } from "~/utils/tripTheme";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
-import { getRecommendedPassesFor, inferDestinationText, resolveDestinationCountry } from "~/utils/destination";
+import { getRecommendedPassesFor, inferDestinationText, registerDestinationLookup, resolveDestinationCountry } from "~/utils/destination";
 import { buildPlaceMapLink } from "~/utils/placeMapLink";
 import { isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
@@ -66,6 +66,14 @@ const isPicturebookTheme = computed(() => handbookTheme.value === "picturebook")
 watch(handbookTheme, (t) => { if (t === "journal" || t === "picturebook") loadHuninnFont(); }, { immediate: true });
 
 const state = ref<PlannerState | null>(null);
+// 名單查不到、由規劃器 AI 查得的目的地資料（時區／機場／幣別）存在行程裡，旅伴打開時登記起來
+watch(
+  () => [state.value?.customDestination, state.value?.customDestinationLookup] as const,
+  ([raw, lookup]) => {
+    registerDestinationLookup(lookup, raw?.trim() || "");
+  },
+  { immediate: true },
+);
 const loading = ref(true);
 const loadError = ref("");
 const activeDayIndex = ref(0);
