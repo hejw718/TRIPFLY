@@ -321,7 +321,7 @@ function handleOpenPrintPage() {
     <!-- 頂部標題列 -->
     <div class="flex items-center justify-between gap-3 px-5 pt-1 pb-3 border-b border-[#E5ECEF]">
       <div class="min-w-0">
-        <h2 class="text-base font-bold text-[#1E3240] truncate">帶走／分享行程</h2>
+        <h2 class="text-base font-bold text-[#1E3240] truncate">帶走／分享</h2>
         <p class="text-xs text-[#5D7485] truncate">{{ model.title }}</p>
       </div>
       <button
@@ -353,15 +353,14 @@ function handleOpenPrintPage() {
         {{ actionError }}
       </p>
 
-      <!-- 主入口：存成圖片（全程一張長圖，傳 LINE／社群） -->
-      <section class="space-y-3">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <h3 class="text-sm font-bold text-[#1E3240]">存成圖片（傳 LINE／社群）</h3>
-            <p class="text-xs text-[#5D7485]">全程一張高解析長圖；選的風格也會套用到下方手冊連結</p>
-          </div>
+      <!-- 先選風格：手冊連結與全程圖片共用 -->
+      <section class="space-y-2.5">
+        <div>
+          <h3 class="text-sm font-bold text-[#1E3240]">先選風格</h3>
+          <p class="text-xs text-[#5D7485]">選一次，手冊連結和全程圖片都是同一個風格</p>
+        </div>
           <!-- 四種風格切換 -->
-          <div class="flex flex-wrap items-center justify-end gap-1.5">
+          <div class="flex flex-wrap items-center  gap-1.5">
             <button
               v-for="opt in themeOptions"
               :key="opt.id"
@@ -381,6 +380,31 @@ function handleOpenPrintPage() {
               <span>{{ opt.label }}</span>
             </button>
           </div>
+      </section>
+
+      <!-- 動作 1：手冊連結 -->
+      <section class="pt-4 border-t border-[#E5ECEF] space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-[#1E3240]">1. 手冊連結（傳給旅伴）</h3>
+            <p class="text-xs text-[#5D7485]">點開就能看，離線也能開，可存成 App</p>
+          </div>
+          <span v-if="sharedLinkMessage" class="text-xs font-medium text-[#2F5241]">{{ sharedLinkMessage }}</span>
+        </div>
+        <button
+          type="button"
+          class="w-full h-[42px] px-4 rounded-full bg-[#4A6B5D] hover:bg-[#3A564A] text-white text-sm font-semibold transition-colors"
+          @click="handleShareHandbookLink"
+        >
+          分享{{ tripThemeLabel(selectedTheme) }}風手冊連結給旅伴
+        </button>
+      </section>
+
+      <!-- 動作 2：全程圖片 -->
+      <section class="pt-4 border-t border-[#E5ECEF] space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-[#1E3240]">2. 全程圖片（傳 LINE／社群）</h3>
+          <p class="text-xs text-[#5D7485]">全程一張高解析長圖，預覽如下</p>
         </div>
 
         <p
@@ -462,22 +486,10 @@ function handleOpenPrintPage() {
         </div>
       </section>
 
-      <!-- 次要功能：依序為 1. 分享手冊連結 2. 複製 LINE 文字 3. 下載 Excel 4. 列印／存成 PDF 5. 複製 AI 繪圖 Prompt -->
-      <section class="pt-4 border-t border-[#E5ECEF] space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-xs font-semibold text-[#5D7485]">其他帶走與分享方式</h3>
-          <span v-if="sharedLinkMessage" class="text-xs font-medium text-[#2F5241]">
-            {{ sharedLinkMessage }}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          class="w-full h-[38px] px-4 rounded-full border border-[#4A6B5D] bg-[#E3ECE6] hover:bg-[#D5E4DA] text-xs font-semibold text-[#2F4B3F] transition-colors"
-          @click="handleShareHandbookLink"
-        >
-          一鍵分享{{ tripThemeLabel(selectedTheme) }}風出門手冊給旅伴
-        </button>
+      <!-- 動作 3：其他匯出（收合） -->
+      <details class="pt-4 border-t border-[#E5ECEF]">
+        <summary class="cursor-pointer text-sm font-bold text-[#1E3240] py-1">3. 其他匯出（Excel／列印／LINE 文字／AI Prompt）</summary>
+        <div class="space-y-2.5 pt-3">
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
@@ -544,7 +556,8 @@ function handleOpenPrintPage() {
             }}
           </button>
         </div>
-      </section>
+        </div>
+      </details>
     </div>
 
     <!-- 隱藏離屏固定 390px 渲染容器（專門供 DOM 轉 PNG 使用，不受裝置寬度與縮放影響） -->

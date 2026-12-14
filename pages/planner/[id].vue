@@ -335,7 +335,7 @@ const PLANNER_STEPS = [
   { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
   { step: 2 as const, short: "喜好班機住宿", title: "喜好・班機・住宿" },
   { step: 3 as const, short: "時間軸", title: "時間軸排程" },
-  { step: 4 as const, short: "手冊帶走", title: "手冊與帶走" },
+  { step: 4 as const, short: "帶走分享", title: "帶走／分享" },
 ];
 
 const totalStopsCount = computed(() =>
@@ -5332,7 +5332,7 @@ function handleSelectHandDrawnStop(index: number) {
               class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
               @click="showMoreActions = false; showExportModal = true"
             >
-              <span>匯出 Excel / 手冊</span>
+              <span>帶走／分享</span>
               <ExternalIcon />
             </button>
             <button
@@ -7700,41 +7700,26 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </section>
 
-      <!-- 帶走這份行程：唯一輸出與分享區 -->
+      <!-- 帶走／分享：唯一入口，先選風格再選手冊連結／全程圖片／其他匯出 -->
       <section class="space-y-3">
-        <h3 class="font-editorial text-lg font-bold text-[#1E3240] px-1">帶走這份行程</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <h3 class="font-editorial text-lg font-bold text-[#1E3240] px-1">帶走／分享</h3>
+        <div class="grid grid-cols-1 gap-4 text-xs">
           <div class="paper-panel p-5 flex flex-col justify-between gap-4">
             <div class="space-y-1.5">
-              <p class="text-[11px] font-semibold text-[#4A6B5D]">出國當天專用</p>
-              <h3 class="text-base font-bold text-[#1E3240]">開啟離線出門手冊</h3>
-              <p class="text-[#5D7485] leading-relaxed">出發倒數、導航，離線也能看，可存成 App。</p>
-            </div>
-            <button
-              type="button"
-              class="btn-h-md w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors"
-              @click="handleOpenTripGuide"
-            >
-              開啟出門手冊 <ExternalIcon />
-            </button>
-          </div>
-
-          <div class="paper-panel p-5 flex flex-col justify-between gap-4">
-            <div class="space-y-1.5">
-              <p class="text-[11px] font-semibold text-[#4A6B5D]">檔案備份與列印</p>
-              <h3 class="text-base font-bold text-[#1E3240]">匯出 Excel / PDF</h3>
-              <p class="text-[#5D7485] leading-relaxed">Excel 或精美旅遊手冊，備份列印都方便。</p>
+              <p class="text-[11px] font-semibold text-[#4A6B5D]">手冊連結・全程圖片・其他匯出</p>
+              <h3 class="text-base font-bold text-[#1E3240]">帶走／分享這份行程</h3>
+              <p class="text-[#5D7485] leading-relaxed">先選風格，再選手冊連結傳給旅伴（離線也能開）、全程圖片傳 LINE，或 Excel、列印、AI Prompt。</p>
             </div>
             <button
               type="button"
               class="btn btn-brand btn-pill w-full font-medium btn-h-md"
               @click="showExportModal = true"
             >
-              開啟匯出預覽 <ExternalIcon />
+              開啟帶走／分享 <ExternalIcon />
             </button>
           </div>
 
-          <div class="paper-panel p-5 md:col-span-2 space-y-3">
+          <div class="paper-panel p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p class="text-[11px] font-semibold text-[#4A6B5D]">分享與共編</p>
@@ -7857,7 +7842,7 @@ function handleSelectHandDrawnStop(index: number) {
             v-if="plannerStep < 4"
             type="button"
             class="h-[42px] shrink-0 w-[132px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
-            :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：手冊與帶走'"
+            :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：帶走／分享'"
             @click="goToPlannerStep((plannerStep + 1) as PlannerStep)"
           >
             下一步 →
