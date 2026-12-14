@@ -181,7 +181,7 @@ function mapLayoutForDay(day: TripExportDay) {
         ? 'bg-white text-[#1E3240] p-5'
         : isPicturebook
           ? 'bg-[#FFFCF6] text-[#3E3A39] p-5 font-huninn'
-          : 'bg-[#F1E6CF] text-[#3F3126] p-5'
+          : 'bg-[#F7ECD2] text-[#33261B] p-5'
     "
   >
     <!-- 清爽時間表風：白底大字，傳 LINE 給旅伴看 -->
@@ -328,7 +328,7 @@ function mapLayoutForDay(day: TripExportDay) {
       :class="
         isPicturebook
           ? 'rounded-[22px] border-[3px] border-[#3E3A39] bg-[#FFFCF6] p-4 shadow-[3px_3px_0_#3E3A39]'
-          : 'rounded-md border-2 border-dashed border-[#B8A58B] bg-[#FBF3DF] p-4 shadow-[inset_0_0_0_6px_#F7ECD2]'
+          : 'rounded-md border-2 border-dashed border-[#B8A58B] bg-[#FFF9EC] p-4 shadow-[inset_0_0_0_6px_#F3E5C8]'
       "
     >
       <!-- 旅手帳：和紙膠帶＋橫線紙紋，與繪本的粗框扁平色塊區隔 -->
@@ -354,7 +354,7 @@ function mapLayoutForDay(day: TripExportDay) {
               {{ model.cityLabel }}・{{ model.daysCount }} 天全程
             </span>
             <h2 class="text-[18px] font-extrabold leading-snug break-words">{{ model.title }}</h2>
-            <p class="text-[11px]" :class="isPicturebook ? 'text-[#7A6352]' : 'text-[#7A6552]'">
+            <p class="text-[11px]" :class="isPicturebook ? 'text-[#7A6352]' : 'text-[#6B5138]'">
               <template v-if="dateRangeLabel">{{ dateRangeLabel }}・</template>{{ model.transportModeLabel }}為主・共 {{ model.totalStops }} 站
             </p>
           </div>
@@ -371,7 +371,7 @@ function mapLayoutForDay(day: TripExportDay) {
           </svg>
           <div
             v-else
-            class="w-11 h-11 shrink-0 rounded-full border border-dashed border-[#8B6B4E] flex flex-col items-center justify-center text-[#8B6B4E] leading-none"
+            class="w-11 h-11 shrink-0 rounded-full border border-dashed border-[#7A5C3E] flex flex-col items-center justify-center text-[#6B5138] leading-none"
           >
             <span class="text-[9px] font-semibold">DAYS</span>
             <span class="text-sm font-bold font-mono-num">{{ String(model.daysCount).padStart(2, '0') }}</span>
@@ -387,7 +387,7 @@ function mapLayoutForDay(day: TripExportDay) {
           >
             第 {{ day.dayNumber }} 天
           </span>
-          <span v-if="day.dateLabel" class="text-[11px] font-semibold" :class="isPicturebook ? 'text-[#7A6352]' : 'text-[#8B6B4E]'">
+          <span v-if="day.dateLabel" class="text-[11px] font-semibold" :class="isPicturebook ? 'text-[#7A6352]' : 'text-[#6B5138]'">
             {{ day.dateLabel }}
           </span>
         </h3>
@@ -409,7 +409,7 @@ function mapLayoutForDay(day: TripExportDay) {
               class="rounded-xl px-3"
               :class="[
                 denseLevel === 2 ? 'py-1.5' : denseLevel === 1 ? 'py-2' : 'py-2.5',
-                isPicturebook ? 'bg-white border-[3px] border-[#3E3A39]' : 'bg-[#FAF5EB]/70 border border-[#E5DAC7]'
+                isPicturebook ? 'bg-white border-[3px] border-[#3E3A39]' : 'bg-[#FFFCF4] border border-[#DCC9A8]'
               ]"
             >
               <div class="flex items-center justify-between gap-2 mb-0.5">
@@ -432,7 +432,7 @@ function mapLayoutForDay(day: TripExportDay) {
                   >
                     {{ stop.badge }}
                   </span>
-                  <span class="text-[10px] text-[#7A6552]">
+                  <span class="text-[10px] text-[#6B5138]">
                     {{
                       stop.isAirport && day.dayNumber === 1 && idx === 0
                         ? `入境約 ${formatDurationShortZh(stop.stayMinutes)}`
@@ -461,7 +461,7 @@ function mapLayoutForDay(day: TripExportDay) {
             <div
               v-if="stop.segmentToNext"
               class="pl-4 py-0.5 flex items-center gap-1.5 text-[11px]"
-              :class="isPicturebook ? 'text-[#5C6F56]' : 'text-[#7A5C3E]'"
+              :class="isPicturebook ? 'text-[#5C6F56]' : 'text-[#5F4630]'"
             >
               <span class="font-bold">↓</span>
               <span class="font-medium break-words">{{ segmentText(stop) }}</span>
@@ -486,7 +486,7 @@ function mapLayoutForDay(day: TripExportDay) {
         :class="
           isPicturebook
             ? 'border-t border-dashed border-[#E3D5C3] text-[#8C7A6B]'
-            : 'border-t border-[#E5DAC7] text-[#9A8570]'
+            : 'border-t border-[#DCC9A8] text-[#6F5A44]'
         "
       >
         <span class="font-semibold">直直走 SmoothWay</span>

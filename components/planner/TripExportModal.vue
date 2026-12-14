@@ -153,7 +153,7 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F1E6CF' : '#FFFFFF'
+    const bgColor = selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F7ECD2' : '#FFFFFF'
     const fileName = buildSafeFileName('全程行程圖')
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
       width: 390,
