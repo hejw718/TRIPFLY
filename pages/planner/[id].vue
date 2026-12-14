@@ -32,7 +32,7 @@ import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
-import { cleanOpenHours, formatOpenHoursLabel } from "~/utils/openHours";
+import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import {
   findReusableBlankDraftId,
@@ -1563,6 +1563,8 @@ const currentDayDateInfo = computed(() =>
 
 function getClosedDayWarning(place: Place): string | null {
   if ((place.openHours || "").includes("已歇業")) return "注意：此地點已歇業";
+  // 韓國超市／百貨每月公休不是每週公休，舊資料誤標的週X公休不跳警告
+  if (isKoreanMonthlyClosedStore(place.name)) return null;
   const wd = currentDayDateInfo.value?.weekdayChar;
   if (!wd || !place.openHours) return null;
   if (place.openHours.includes(`週${wd}公休`) || place.openHours.includes(`星期${wd}公休`)) {

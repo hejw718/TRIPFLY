@@ -1,6 +1,8 @@
 // 自訂／AI 城市地點營業時間：Gemini flash-lite 查詢，結果快取 KV。
 // 內建景點用人工資料不走這裡。社群驗證過的快取不被 AI 重查覆蓋。
 // 顯示端必須標「營業時間參考，出發前建議確認」。
+import { isKoreanMonthlyClosedStore, MONTHLY_CLOSED_NOTE } from '~/utils/openHours'
+
 export interface PlaceHoursRecord {
   openHours: string
   source: 'ai' | 'community'
@@ -10,7 +12,7 @@ export interface PlaceHoursRecord {
 export function placeHoursKey(name: string, lat?: number, lng?: number) {
   const norm = name.trim().toLowerCase().replace(/[\s・·\-_()（）]+/g, '')
   const coord = lat != null && lng != null ? `:${lat.toFixed(3)},${lng.toFixed(3)}` : ''
-  return `place-hours:v1:${norm}${coord}`
+  return `place-hours:v2:${norm}${coord}`
 }
 
 export function formatHoursText(h: {
@@ -48,7 +50,7 @@ export default defineEventHandler(async (event) => {
   if (!apiKey) return { openHours: '', source: 'no-key' }
   const model = cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite'
   const placeDesc = [name, body?.cityName, body?.country].filter(Boolean).join('，')
-  const prompt = `查詢這個地點的營業時間：「${placeDesc}」。只回 JSON，不要其他文字：{"open":"HH:MM","close":"HH:MM","closedDays":["二"],"is24h":false,"closedPermanently":false,"known":true}。closedDays 用一二三四五六日表示每週公休日。24 小時營業 is24h=true。已歇業 closedPermanently=true。不確定就 known=false，不要編造。`
+  const prompt = `查詢這個地點的營業時間：「${placeDesc}」。只回 JSON，不要其他文字：{"open":"HH:MM","close":"HH:MM","closedDays":["二"],"is24h":false,"closedPermanently":false,"known":true}。closedDays 用一二三四五六日表示每週固定公休日。重要：韓國大型超市／百貨（樂天超市 Lotte Mart、emart、Homeplus、樂天百貨、新世界百貨、現代百貨等）是每月固定日期公休、不是每週公休，closedDays 必須回空陣列，不要把每月公休推論成星期幾公休。一般地點不確定每週公休日也不要猜，closedDays 回空陣列。24 小時營業 is24h=true。已歇業 closedPermanently=true。不確定就 known=false，不要編造。`
 
   try {
     const res = await fetch(
@@ -67,7 +69,12 @@ export default defineEventHandler(async (event) => {
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || ''
     const parsed = JSON.parse(text)
     if (!parsed?.known) return { openHours: '', source: 'unknown' }
-    const openHours = formatHoursText(parsed)
+    // 韓國超市／百貨每月公休：就算 AI 回了 closedDays 也不採信，改標每月公休提示
+    const monthlyClosed = isKoreanMonthlyClosedStore(name)
+    const base = formatHoursText(monthlyClosed ? { ...parsed, closedDays: [] } : parsed)
+    const openHours = monthlyClosed && base && !base.includes(MONTHLY_CLOSED_NOTE)
+      ? `${base}（${MONTHLY_CLOSED_NOTE}）`
+      : base
     if (!openHours) return { openHours: '', source: 'unknown' }
     if (kv) {
       const record: PlaceHoursRecord = { openHours, source: 'ai', updatedAt: new Date().toISOString() }

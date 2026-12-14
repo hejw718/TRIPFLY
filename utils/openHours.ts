@@ -39,3 +39,16 @@ export function summarizeWeekdayDescriptions(descriptions?: string[]): string {
     .map((d) => d.replace(/\s*-\s*/g, '–'))
     .join('；')
 }
+
+// 韓國大型超市／百貨是「每月固定日期」公休（各分店規則不同，如釜山樂天超市
+// 每月第二、四週一），不是每週公休。AI 查營業時間曾把每月公休誤判成
+// 「週四公休」跳警告（2026-12-14 使用者釜山樂天超市光復店 12/17 週四實際有開）。
+// 這類站點不套每週公休判定，只提示每月有公休日、出發前確認分店公告。
+export const KOREAN_MONTHLY_CLOSED_RE =
+  /樂天超市|lotte\s*mart|롯데마트|emart|易買得|이마트|homeplus|홈플러스|樂天百貨|lotte\s*department|롯데백화점|新世界百貨|shinsegae|신세계백화점|現代百貨|hyundai\s*department|the\s*hyundai|현대백화점/i
+
+export const MONTHLY_CLOSED_NOTE = '每月有公休日，出發前確認分店公告'
+
+export function isKoreanMonthlyClosedStore(name?: string | null): boolean {
+  return KOREAN_MONTHLY_CLOSED_RE.test(String(name || ''))
+}

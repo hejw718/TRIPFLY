@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
   } catch { /* 限流失敗不擋 */ }
 
   const cacheKey = placeHoursKey(name, body?.lat, body?.lng)
-  const pendingKey = `place-hours-pending:v1:${cacheKey.slice('place-hours:v1:'.length)}`
+  const pendingKey = `place-hours-pending:v1:${cacheKey.replace(/^place-hours:v\d+:/, '')}`
 
   let pending: Correction[] = []
   try {
