@@ -118,6 +118,22 @@ function handleUnpublish(slug: string, title: string) {
 
 function handleDeleteTrip(trip: MyTripSummary) {
   openMenuTripId.value = ''
+  // 上架中的行程不能直接刪：公開快照會變孤兒。先下架，下架後再跳刪除確認。
+  const live = myPublished.value.find((item) => item.sourcePlannerId === trip.id)
+  if (live) {
+    askConfirm(
+      '這份行程上架中',
+      `「${trip.title}」目前公開上架中，先下架才能刪除。下架後其他人就看不到了，行程本身還在。`,
+      '先下架',
+      async () => {
+        unpublishingSlug.value = live.slug
+        const ok = await unpublish(live.slug)
+        unpublishingSlug.value = ''
+        if (ok) handleDeleteTrip(trip)
+      },
+    )
+    return
+  }
   askConfirm(
     '刪除這份行程？',
     `「${trip.title}」（${trip.daysCount} 天・${trip.stopsCount} 站）會從這台裝置和你的帳號清單移除，之後就找不回來了。`,

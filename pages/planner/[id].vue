@@ -906,10 +906,30 @@ function switchToSavedTrip(targetId: string) {
   router.push(`/planner/${targetId}`);
 }
 
-function deleteSavedTrip(targetId: string) {
+async function deleteSavedTrip(targetId: string) {
   if (!import.meta.client) return;
   const target = savedTripsList.value.find((t) => t.id === targetId);
   const title = target?.title || "未命名行程";
+  // 上架中的行程不能直接刪（公開快照會變孤兒）：先下架，下架後再跳刪除確認
+  await fetchAuthMe();
+  if (authUser.value) await fetchPublished();
+  const live = myPublished.value.find((item) => item.sourcePlannerId === targetId);
+  if (live) {
+    askConfirm(
+      "這份行程上架中",
+      `「${title}」目前公開上架中，先下架才能刪除。下架後其他人就看不到了，行程本身還在。`,
+      "先下架",
+      async () => {
+        const ok = await unpublishItinerary(live.slug);
+        if (ok) {
+          if (publishedSlug.value === live.slug) publishedSlug.value = "";
+          void deleteSavedTrip(targetId);
+        }
+      },
+      { scrollTopAfter: true },
+    );
+    return;
+  }
   askConfirm(
     "刪除這份行程？",
     `「${title}」${target ? `（${target.daysCount} 天・${target.stopsCount} 站）` : ""}會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
