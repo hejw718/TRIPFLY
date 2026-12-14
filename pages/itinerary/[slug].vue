@@ -242,6 +242,10 @@ const relatedGuideHref = computed(() =>
 );
 
 const runtimeConfig = useRuntimeConfig();
+// 右側欄只放廣告：沒設定側欄廣告時不留空欄，行程直接滿版（與頁首同寬）
+const showSidebarAd = computed(() =>
+  Boolean(String(runtimeConfig.public.adsenseClientId || "").trim() && String(runtimeConfig.public.adsenseSlotSidebar || "").trim()),
+);
 const siteUrl = String(
   runtimeConfig.public.siteUrl || "https://tripfly.pages.dev",
 ).replace(/\/+$/, "");
@@ -1043,7 +1047,7 @@ const otherItineraries = computed(() =>
 </script>
 
 <template>
-  <article v-if="itinerary" class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-28">
+  <article v-if="itinerary" class="max-w-5xl mx-auto px-5 sm:px-8 pt-8 pb-28">
     <!-- 麵包屑與頁面定位說明（一眼區分「範本行程」與「我的行程」） -->
     <div class="mb-5 space-y-3">
       <nav
@@ -1198,13 +1202,13 @@ const otherItineraries = computed(() =>
     </div>
 
     <!-- 作者航班已併入下方逐日時間序，不再另外放一個區塊 -->
-    <details v-if="!itinerary.isCommunity" class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
+    <details v-if="!itinerary.isCommunity" open class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
       <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
         <div class="flex items-center gap-2">
           <span class="badge badge-pill badge-sm">
             航班
           </span>
-          <span>登機證與時差（點擊展開）</span>
+          <span>登機證與時差</span>
         </div>
         <span class="font-mono-num text-[11px] text-[#4A6B5D] group-open:hidden">展開 <ChevronIcon /></span>
         <span class="font-mono-num text-[11px] text-[#7B91A1] hidden group-open:inline">收合 <ChevronIcon :open="true" /></span>
@@ -1216,6 +1220,7 @@ const otherItineraries = computed(() =>
           :custom-destination="itinerary.customDestination || itinerary.cityName"
           :start-date="itinerary.startDate"
           :days-count="itinerary.daysCount"
+          audience="reader"
         />
       </div>
     </details>
@@ -1287,7 +1292,7 @@ const otherItineraries = computed(() =>
 
     <!-- 主內容雙欄 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-      <div class="lg:col-span-8 space-y-10">
+      <div class="space-y-10" :class="showSidebarAd ? 'lg:col-span-8' : 'lg:col-span-12'">
         <section id="route-overview" class="scroll-mt-32 space-y-2.5">
           <div class="flex flex-wrap gap-1.5">
             <button
@@ -1807,7 +1812,7 @@ const otherItineraries = computed(() =>
       </div>
 
       <!-- 桌面版右側固定邊欄 -->
-      <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+      <aside v-if="showSidebarAd" class="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
         <!-- 廣告版位 4：桌面版固定側邊欄 300x250 -->
         <AdsAdSlot
           variant="sticky-sidebar"

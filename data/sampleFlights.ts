@@ -20,6 +20,7 @@ export interface ResolvedFlightLeg {
   tzDiffLabel: string // 例如 "時差 +1h" 或 "時差 -1h"
   baggageNote?: string // 例如 "各 15kg"
   timeNote?: string // 示範／推算時間標示，避免誤認已填真實航班
+  timeNoteKind?: FlightTimeNoteKind // 同一件事給看攻略的人換說法（見 flightTimeNoteForReader）
 }
 
 export interface CitySampleFlightPair {
@@ -360,6 +361,18 @@ export function inferAirlineFromFlightNo(flightNo?: string): string | null {
   return map[code] || null
 }
 
+export type FlightTimeNoteKind = 'sample' | 'estimated-depart' | 'estimated-arrive'
+
+/**
+ * 公開攻略的讀者不是訂票的人：「訂好票再填」對他沒意義，改成說明這個時間怎麼來的。
+ */
+export function flightTimeNoteForReader(kind?: FlightTimeNoteKind): string | undefined {
+  if (kind === 'sample') return '作者沒填航班，這是示範時間'
+  if (kind === 'estimated-depart') return '作者只填了抵達時間，起飛時間是推算的'
+  if (kind === 'estimated-arrive') return '作者只填了起飛時間，抵達時間是推算的'
+  return undefined
+}
+
 // 將使用者的 FlightSchedule 與該城市示範航班融合，輸出完整且時差精準的去回程登機證資料
 // destinationOverride：自訂目的地已解析出的機場（例如紐西蘭 AKL）。
 // 未填航班時，絕不拿內建城市的示範航班（例如釜山 CI188 / PUS）充當自訂
@@ -531,7 +544,8 @@ export function resolveFlightLegs(
       ? '示範航班，訂好票再填真實時間'
       : !flight?.outboundDepartTime && flight?.arrivalTime
         ? '起飛時間為推算估計，訂好票再填'
-        : undefined
+        : undefined,
+    timeNoteKind: isSample ? 'sample' : !flight?.outboundDepartTime && flight?.arrivalTime ? 'estimated-depart' : undefined
   }
 
   const returnLeg: ResolvedFlightLeg = {
@@ -555,7 +569,8 @@ export function resolveFlightLegs(
       ? '示範航班，訂好票再填真實時間'
       : !flight?.returnArrivalTime && flight?.departureTime
         ? '抵達時間為推算估計，訂好票再填'
-        : undefined
+        : undefined,
+    timeNoteKind: isSample ? 'sample' : !flight?.returnArrivalTime && flight?.departureTime ? 'estimated-arrive' : undefined
   }
 
   return { outbound, returnLeg, isSample }

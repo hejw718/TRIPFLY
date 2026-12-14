@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { resolveFlightLegs } from '~/data/sampleFlights'
+import { flightTimeNoteForReader, resolveFlightLegs } from '~/data/sampleFlights'
 import { formatTripDayDate } from '~/utils/routeMath'
 import { getDestinationTimezoneInfo, resolveDestinationAirport } from '~/utils/destination'
 import type { CityId, FlightSchedule } from '~/types/travel'
@@ -14,6 +14,8 @@ const props = defineProps<{
   customDestination?: string
   outboundAirportName?: string
   returnAirportName?: string
+  /** reader：公開攻略的讀者，時間說明改成「作者只填了…」而不是叫他訂好票再填 */
+  audience?: 'owner' | 'reader'
 }>()
 
 // 自訂目的地機場覆寫：解析不到時為 undefined，沿用內建城市示範航班
@@ -152,7 +154,7 @@ const legs = computed(() => [
               {{ leg.tzDiffLabel }}
             </span>
             <span v-if="leg.timeNote" class="text-[10px] text-[#B84A27]">
-              {{ leg.timeNote }}
+              {{ audience === 'reader' ? flightTimeNoteForReader(leg.timeNoteKind) || leg.timeNote : leg.timeNote }}
             </span>
           </div>
 

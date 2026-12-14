@@ -477,8 +477,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 :deep(.leaflet-container) {
+  /* 高度交給容器的 h-[248px]；寫 100% 會蓋掉它，外層沒有高度時地圖變 0 高看不到 */
   width: 100%;
-  height: 100%;
   background: #f4f0e8;
   font-family: inherit;
 }
