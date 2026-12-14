@@ -10,9 +10,11 @@ import {
 } from '~/utils/exportTripImage'
 import { encodePlannerSharePayload } from '~/utils/routeMath'
 import {
+  AI_IMAGE_PROMPT_STYLES,
   buildTripExportModel,
   formatTripAsAiImagePrompt,
-  formatTripAsLineText
+  formatTripAsLineText,
+  type AiImagePromptStyle
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
 
@@ -81,6 +83,7 @@ const previewPngUrl = ref('')
 const previewPngFileName = ref('')
 const copiedText = ref(false)
 const copiedPrompt = ref(false)
+const selectedAiStyle = ref<AiImagePromptStyle>('handdrawn-map')
 const sharedLinkMessage = ref('')
 const exportingExcel = ref(false)
 const exportedExcelDone = ref(false)
@@ -228,7 +231,7 @@ async function handleShareHandbookLink() {
 
 async function handleCopyAiPrompt() {
   actionError.value = ''
-  const promptText = formatTripAsAiImagePrompt(model.value)
+  const promptText = formatTripAsAiImagePrompt(model.value, selectedAiStyle.value)
   if (!import.meta.client || !navigator.clipboard) {
     actionError.value = '目前瀏覽器不支援自動複製。'
     return
@@ -237,7 +240,8 @@ async function handleCopyAiPrompt() {
     await navigator.clipboard.writeText(promptText)
     trackEvent('copy_ai_image_prompt', {
       city: model.value.cityId,
-      days_count: model.value.daysCount
+      days_count: model.value.daysCount,
+      style: selectedAiStyle.value
     })
     copiedPrompt.value = true
     setTimeout(() => {
@@ -508,17 +512,36 @@ function handleOpenPrintPage() {
           </button>
         </div>
 
-        <button
-          type="button"
-          class="w-full h-[36px] px-3 rounded-full border border-dashed border-[#C7D6DF] bg-[#F7FAFB] hover:bg-[#EEF4F7] text-xs font-medium text-[#3C5464] transition-colors"
-          @click="handleCopyAiPrompt"
-        >
-          {{
-            copiedPrompt
-              ? '✓ 已複製 Prompt，貼到 Gemini / ChatGPT 就能生手繪圖'
-              : '複製 AI 手繪行程圖 Prompt（貼到 Gemini / ChatGPT 用）'
-          }}
-        </button>
+        <div class="space-y-2 rounded-2xl border border-dashed border-[#C7D6DF] bg-[#F7FAFB] p-3">
+          <p class="text-xs font-semibold text-[#3C5464]">AI 繪圖 Prompt（貼到 Gemini / Nano Banana 生全程攻略圖）</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="opt in AI_IMAGE_PROMPT_STYLES"
+              :key="opt.id"
+              type="button"
+              class="inline-flex items-center h-[32px] px-3 rounded-full border text-xs transition-colors"
+              :class="
+                selectedAiStyle === opt.id
+                  ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
+                  : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
+              "
+              @click="selectedAiStyle = opt.id; copiedPrompt = false"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+          <button
+            type="button"
+            class="w-full h-[36px] px-3 rounded-full border border-[#4A6B5D] bg-white hover:bg-[#EEF4F7] text-xs font-semibold text-[#2F4B3F] transition-colors"
+            @click="handleCopyAiPrompt"
+          >
+            {{
+              copiedPrompt
+                ? '✓ 已複製 Prompt，貼到 Gemini / Nano Banana 就能生圖'
+                : `複製「${AI_IMAGE_PROMPT_STYLES.find((o) => o.id === selectedAiStyle)?.label}」Prompt`
+            }}
+          </button>
+        </div>
       </section>
     </div>
 

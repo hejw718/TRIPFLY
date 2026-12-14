@@ -456,36 +456,105 @@ export function formatTripAsLineText(model: TripExportModel): string {
   return lines.join('\n')
 }
 
+export type AiImagePromptStyle = 'handdrawn-map' | 'vintage-stamp' | 'neon-night' | 'card-grid'
+
+export const AI_IMAGE_PROMPT_STYLES: Array<{
+  id: AiImagePromptStyle
+  label: string
+  description: string
+}> = [
+  {
+    id: 'handdrawn-map',
+    label: '日式手繪攻略地圖',
+    description:
+      '溫暖柔和的日式手繪攻略地圖風：奶油底色、手繪線條與水彩感小插圖，景點、美食、住宿、交通用小圖示標示，虛線箭頭串起每天路線，每天一格分區清楚。'
+  },
+  {
+    id: 'vintage-stamp',
+    label: '復古旅行郵票',
+    description:
+      '復古旅行郵票風：米白紙紋背景、四邊齒孔邊框、低飽和版畫感配色，像一張大型紀念郵票，角落可有郵戳與面額小字裝飾，但行程文字仍要清楚可讀。'
+  },
+  {
+    id: 'neon-night',
+    label: '霓虹燈夜景',
+    description:
+      '霓虹燈夜景風：深藍夜色背景、霓虹燈管線條與招牌光暈，適合城市夜遊與夜市氛圍；文字用高對比亮色，確保每個字都讀得清楚，不要糊成光暈。'
+  },
+  {
+    id: 'card-grid',
+    label: '卡片式每日一格',
+    description:
+      '卡片式每日一格的清爽資訊圖：白底、每天一張圓角卡片、左側時間軸圓點串連站點，資訊層級分明、留白舒適，像高質感旅遊懶人包。'
+  }
+]
+
 /**
- * 依共用 Model 產出可直接貼到 Gemini / ChatGPT 的「日系手繪行程圖」生圖 Prompt。
+ * 依共用 Model 產出可直接貼到 Gemini / Nano Banana 的全程一張攻略圖 Prompt。
+ * 帶入實際行程資料，要求繁體中文、不得編造未提供的地點。
  */
-export function formatTripAsAiImagePrompt(model: TripExportModel): string {
+export function formatTripAsAiImagePrompt(
+  model: TripExportModel,
+  styleId: AiImagePromptStyle = 'handdrawn-map'
+): string {
+  const style =
+    AI_IMAGE_PROMPT_STYLES.find((s) => s.id === styleId) || AI_IMAGE_PROMPT_STYLES[0]
+  const ratio =
+    model.daysCount <= 3
+      ? '直式 3:4'
+      : model.daysCount <= 5
+        ? '直式長圖 9:16'
+        : '超長直式長圖（約 9:21），天數多請把字排小一點但仍要可讀'
+
   const dayLines = model.days.map((day) => {
     const stopsText = day.exportStops.length
       ? day.exportStops
           .map((stop) => {
-            const tag = stop.mealLabel ? `（${stop.mealLabel}）` : ''
-            return `${stop.time.arrivalTime ? `${stop.time.arrivalTime} ` : ''}${stop.displayName}${tag}`
+            const tag = stop.badge ? `（${stop.badge}）` : ''
+            const seg = stop.segmentToNext
+              ? `，接著${stop.segmentToNext.modeShort}約 ${formatDurationShortZh(stop.segmentToNext.minutes)}`
+              : ''
+            return `${stop.time.arrivalTime ? `${stop.time.arrivalTime} ` : ''}${stop.displayName}${tag}${seg}`
           })
           .join(' → ')
-      : '自由安排'
-    return `- 第 ${day.dayNumber} 天${day.dateLabel ? `（${day.dateLabel}）` : ''}：${stopsText}`
+      : '自由安排（尚未排站點）'
+    const hotelText = day.nightHotel ? `；今晚住：${day.nightHotel.place.name}` : ''
+    return `- 第 ${day.dayNumber} 天${day.dateLabel ? `（${day.dateLabel}）` : ''}：${stopsText}${hotelText}`
   })
 
   const hotelText = model.hasRealHotel
-    ? model.hotels.map((h) => h.place.name).join('、')
-    : '尚未指定'
+    ? model.hotels
+        .map((h) => `${h.place.name}（第 ${h.checkInDay}–${h.checkOutDay} 天）`)
+        .join('、')
+    : '尚未指定（不要自己編飯店）'
+
+  const flightText =
+    model.flight && (model.flight.arrivalTime || model.flight.departureTime)
+      ? [
+          model.flight.arrivalTime
+            ? `去程 ${[model.flight.outboundFlightNo, `${model.flight.arrivalTime} 落地`].filter(Boolean).join(' ')}`
+            : '',
+          model.flight.departureTime
+            ? `回程 ${[model.flight.returnFlightNo, `${model.flight.departureTime} 起飛`].filter(Boolean).join(' ')}`
+            : ''
+        ]
+          .filter(Boolean)
+          .join(' ／ ')
+      : ''
 
   const lines: string[] = [
-    '請根據以下旅遊行程，幫我繪製一張「日系手繪旅行繪本風格」的行程攻略圖：',
-    '- 整體氛圍溫暖明亮、手繪插畫與可愛小圖示點綴、版面結構清楚、留白舒適。',
-    '- 圖上所有文字請使用正確清晰的繁體中文，不要出現錯字或亂碼。',
-    '- 依天數分區呈現景點、代表性建築或美食小插圖，並用虛線箭頭串起路線。',
-    '- 畫面右下角加上一個低調的手寫小印章署名：「直直走 SmoothWay」（不要做成巨大浮水印）。',
+    `請根據以下旅遊行程，幫我繪製一張「${style.label}」風格的全程攻略圖（全部天數都在同一張圖上）：`,
+    `- 風格：${style.description}`,
+    `- 版面比例：${ratio}，依天數分區呈現，每天一格、順序由上到下。`,
+    '- 圖上所有文字請使用正確清晰的繁體中文，站名與時間照下方資料一字不改，不要出現錯字、亂碼或英文裝飾字。',
+    '- 只畫下方提供的地點與資訊，不要編造沒有提供的景點、餐廳、飯店或時間。',
+    '- 文字大小要足夠、對比清楚，放大或傳到 LINE 群組都讀得懂；寧可留白，不要塞滿。',
+    '- 畫面右下角加上一個低調的小署名：「直直走 SmoothWay」（不要做成巨大浮水印）。',
     '',
     `標題：【${model.title}】`,
-    `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主`,
-    ...(model.hasRealHotel ? [`住宿：${hotelText}`] : []),
+    `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主・共 ${model.totalStops} 站`,
+    ...(flightText ? [`班機：${flightText}`] : []),
+    `住宿：${hotelText}`,
     '',
     '每日行程：',
     ...dayLines
