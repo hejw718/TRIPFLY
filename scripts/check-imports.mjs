@@ -21,7 +21,9 @@ walk('.', (p) => {
   const s = readFileSync(p, 'utf8')
   for (const name of comps.keys()) {
     if (p === comps.get(name)) continue
-    if (s.includes(`<${name}`) && !new RegExp(`import\\s+${name}\\b`).test(s)) {
+    const imported = new RegExp(`import\\s+${name}\\b`).test(s)
+      || new RegExp(`const\\s+${name}\\s*=\\s*defineAsyncComponent`).test(s)
+    if (s.includes(`<${name}`) && !imported) {
       console.error(`漏 import: ${p} 使用 <${name}> 但未 import`)
       bad++
     }

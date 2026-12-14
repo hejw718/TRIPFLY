@@ -8,20 +8,20 @@ import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
-import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
+// 懶載入（拆 Planner 第一期）：進到該步／該模式才載 chunk，不進 planner 初始包
+const HandDrawnJourneyMap = defineAsyncComponent(() => import("~/components/map/HandDrawnJourneyMap.vue"));
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
-import TripExportModal from "~/components/planner/TripExportModal.vue";
+const TripExportModal = defineAsyncComponent(() => import("~/components/planner/TripExportModal.vue"));
 import PlannerMembersPanel from "~/components/planner/PlannerMembersPanel.vue";
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import FlightPresetPicker from "~/components/ui/FlightPresetPicker.vue";
-import PlannerIgImportPanel, {
-  type IgImportCandidate,
-} from "~/components/planner/PlannerIgImportPanel.vue";
+import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
+const PlannerIgImportPanel = defineAsyncComponent(() => import("~/components/planner/PlannerIgImportPanel.vue"));
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
-import Step4PassCard from "~/components/planner/Step4PassCard.vue";
-import OwnedPassSourceForm from "~/components/planner/OwnedPassSourceForm.vue";
+const Step4PassCard = defineAsyncComponent(() => import("~/components/planner/Step4PassCard.vue"));
+const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/planner/OwnedPassSourceForm.vue"));
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
