@@ -21,10 +21,13 @@ useHead({
     <p class="text-xs font-medium text-[#4A6B5D]">直直走 SmoothWay</p>
     <h1 class="mt-1 break-words text-2xl font-bold text-[#1E3240] sm:text-3xl">服務條款</h1>
     <p class="mt-3 text-sm leading-relaxed text-[#5D7485]">
-      最後更新：2026 年 12 月 12 日。這一頁是我們跟你之間的小約定，講人話，不繞圈子。你開始用直直走排行程，就表示你看過也同意下面這幾件事。
+      最後更新：2026 年 12 月 14 日
+    </p>
+    <p class="mt-2 text-sm leading-relaxed text-[#5D7485]">
+      使用直直走，就表示你同意下面這幾件事。
     </p>
 
-    <div class="mt-8 space-y-8 text-sm leading-[1.9] text-[#3C5464]">
+    <div class="mt-8 space-y-8 text-justify text-sm leading-[1.9] text-[#3C5464]">
       <section class="space-y-2">
         <h2 class="text-base font-semibold text-[#1E3240]">直直走是做什麼的</h2>
         <p>
@@ -51,7 +54,7 @@ useHead({
       <section class="space-y-2">
         <h2 class="text-base font-semibold text-[#1E3240]">買票的連結</h2>
         <p>
-          網站裡有些買票、買網卡的連結，你點過去買，我們會拿到一點點分潤，你付的價格不會因此變貴。買了之後要退票、改期，是你跟那個平台之間的事，要照他們的規矩處理，我們幫不上忙，先說聲不好意思。
+          網站裡有些買票、買網卡的連結，點過去之後就適用那個平台的規矩。買了之後要退票、改期，是你跟那個平台之間的事，要照他們的規矩處理，我們幫不上忙，先說聲不好意思。
         </p>
       </section>
 
