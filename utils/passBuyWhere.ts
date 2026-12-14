@@ -30,6 +30,10 @@ const BUY_WHERE: Array<{ pattern: RegExp; text: string }> = [
     text: 'JR 主要車站綠色窗口（みどりの窓口）或旅行中心購買，官網預訂後到車站領取',
   },
   {
+    pattern: /租車|rent.?a.?car|car rental/i,
+    text: '租車公司官網或訂車平台事先預約，取車時帶護照與駕照（依當地規定準備國際駕照或日文譯本）',
+  },
+  {
     pattern: /一日券|一日乘車|day pass/i,
     text: '車站售票機、站務窗口或觀光案內所購買',
   },

@@ -10,6 +10,7 @@ import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import { flightEventsForDay, type FlightTimelineEvent as FlightEvent } from "~/utils/flightTimeline";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
+import { pickRelatedItineraries } from "~/utils/relatedItineraries";
 import { getPlaceById } from "~/data/places";
 import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
@@ -862,15 +863,29 @@ function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
 }
 
 // 使用天數區間格式：Day 2 · Day 3 · Day 4 → D2–D4 使用，與規劃器一致
-function formatUseDays(useDays: string): string {
-  const days = [...useDays.matchAll(/Day\s*(\d+)/g)].map((m) => Number(m[1]));
+function formatUseDays(useDays: string, coveredDays?: number[]): string {
+  // 有算出實際用到的天數就以它為準，標籤才不會跟下面「用在 Day …」對不上
+  const days = coveredDays?.length ? coveredDays : [...useDays.matchAll(/Day\s*(\d+)/g)].map((m) => Number(m[1]));
   if (days.length === 0) return useDays;
   const consecutive = days.every((d, i) => i === 0 || d === days[i - 1] + 1);
   if (days.length > 1 && consecutive) return `D${days[0]}–D${days[days.length - 1]} 使用`;
   return `${days.map((d) => `D${d}`).join("、")} 使用`;
 }
 
-function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]; note: string } | null {
+function chainSegmentsByDay(segments: Array<{ day: number; from: string; to: string }>): string[] {
+  const lines: Array<{ day: number; stops: string[] }> = [];
+  for (const sg of segments) {
+    const last = lines[lines.length - 1];
+    if (last && last.day === sg.day && last.stops[last.stops.length - 1] === sg.from) {
+      last.stops.push(sg.to);
+    } else {
+      lines.push({ day: sg.day, stops: [sg.from, sg.to] });
+    }
+  }
+  return lines.map((line) => `Day ${line.day} ${line.stops.join(" → ")}`);
+}
+
+function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]; note: string; days: number[] } | null {
   if (!itinerary.value) return null;
   const kind = classifyPass(pass);
   const dayLabelOf = (dayNumbers: number[]) =>
@@ -897,6 +912,7 @@ function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]
       label: `用在 ${dayLabelOf(coveredStops.map((stop) => stop.day))}・共 ${coveredStops.length} 個站點`,
       items: coveredStops.map((stop) => `Day ${stop.day} ${stop.name}`),
       note: passCoverageNote(pass),
+      days: [...new Set(coveredStops.map((stop) => stop.day))].sort((a, b) => a - b),
     };
   }
 
@@ -922,8 +938,10 @@ function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]
   return {
     label: `用在 ${dayLabelOf(segments.map((segment) => segment.day))}・共 ${segments.length} 段移動`,
     // 全部列出精準路段，不只列頭尾兩段；租車行程尤其需要看完整自駕範圍。
-    items: segments.map((sg) => `Day ${sg.day} ${sg.from} → ${sg.to}`),
+    // 同一天接續的路段串成一行（A → B → C），一天一行比較好讀
+    items: chainSegmentsByDay(segments),
     note,
+    days: [...new Set(segments.map((segment) => segment.day))].sort((a, b) => a - b),
   };
 }
 
@@ -1041,8 +1059,11 @@ function handleEsimClick(country: string, provider: AffiliateProvider) {
   });
 }
 
+// 更多行程攻略：同城市、同國家優先，最多 3 篇（桌機剛好一排）
 const otherItineraries = computed(() =>
-  PUBLIC_ITINERARIES.filter((item) => item.slug !== slug.value),
+  itinerary.value
+    ? pickRelatedItineraries(PUBLIC_ITINERARIES, itinerary.value, 3)
+    : PUBLIC_ITINERARIES.filter((item) => item.slug !== slug.value).slice(0, 3),
 );
 </script>
 
@@ -1534,7 +1555,7 @@ const otherItineraries = computed(() =>
             >
               <div
                 v-if="day.estimatedTransportTwd !== undefined && day.estimatedFoodTicketTwd !== undefined"
-                class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5"
+                class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
               >
                 <p class="text-[11px] text-[#7B91A1]">
                   第 {{ day.dayNumber }} 天預算小計（每人估算）
@@ -1566,7 +1587,7 @@ const otherItineraries = computed(() =>
               </div>
               <div
                 v-if="itinerary.days.length === 1 && !day.stayHotel"
-                class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5"
+                class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
               >
                 <p class="text-[11px] text-[#7B91A1] font-medium">
                   一日來回・無須住宿
@@ -1580,7 +1601,7 @@ const otherItineraries = computed(() =>
               </div>
               <div
                 v-else-if="itinerary.days.length > 1 && dayIndex === itinerary.days.length - 1"
-                class="rounded-xl bg-[#F4F7F9] px-3.5 py-2.5"
+                class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
               >
                 <p class="text-[11px] text-[#7B91A1] font-medium">
                   返程日・無須住宿
@@ -1594,9 +1615,9 @@ const otherItineraries = computed(() =>
               </div>
               <div
                 v-else-if="day.stayHotel || (!itinerary.isCommunity && !itinerary.customDestination && SAMPLE_CITY_HOTELS[itinerary.cityId])"
-                class="rounded-xl bg-[#E3ECE6]/55 px-3.5 py-2.5"
+                class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
               >
-                <p class="text-[11px] text-[#4A6B5D] font-medium">
+                <p class="text-[11px] text-[#7B91A1] font-medium">
                   今晚住這裡
                 </p>
                 <p class="font-semibold text-[#1E3240] mt-0.5">
@@ -1608,11 +1629,12 @@ const otherItineraries = computed(() =>
                 >
                   {{ day.stayHotel?.areaNote || SAMPLE_CITY_HOTELS[itinerary.cityId]?.areaNote || CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
                 </p>
-                <p v-if="stayAreaForDay(day)" class="text-[11px] text-[#7B91A1] mt-1.5">
+                <p v-if="stayAreaForDay(day) && !day.stayHotel?.areaNote" class="text-[11px] text-[#7B91A1] mt-1.5">
                   這天住哪最順：{{ stayAreaForDay(day) }}一帶，隔天出發不繞路。
                 </p>
                 <AffiliateCompareButtons
-                  class="mt-2"
+                  class="mt-2.5 border-t border-[#E6EEF3] pt-2"
+                  bare
                   label="三家比價看看"
                   :links="hotelCompareLinks(day.stayHotel?.name || `${stayAreaForDay(day) || '市中心'}飯店`)"
                 />
@@ -1665,7 +1687,7 @@ const otherItineraries = computed(() =>
               <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
                   <span
-                    class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold"
+                    class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold"
                   >
                     eSIM
                   </span>
@@ -1695,15 +1717,15 @@ const otherItineraries = computed(() =>
               v-for="rawPass in displayPasses"
               :id="`pass-${rawPass.id}`"
               :key="rawPass.id"
-              class="scroll-mt-44 -mx-2 rounded-xl px-2 py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-500"
-              :class="highlightedPassId === rawPass.id ? 'bg-[#E3ECE6] ring-2 ring-[#4A6B5D]/50' : ''"
+              class="scroll-mt-44 py-5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6 transition-colors duration-500"
+              :class="highlightedPassId === rawPass.id ? '-mx-2 px-2 rounded-xl bg-[#E3ECE6] ring-2 ring-[#4A6B5D]/50' : ''"
             >
-              <div class="space-y-1.5">
+              <div class="flex-1 min-w-0 space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
                   <span
-                    class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold"
+                    class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold"
                   >
-                    {{ formatUseDays(rawPass.useDays) }}
+                    {{ formatUseDays(rawPass.useDays, passCoverage(rawPass)?.days) }}
                   </span>
                   <span class="text-[#B84A27] font-semibold">{{
                     rawPass.tag
@@ -1722,12 +1744,14 @@ const otherItineraries = computed(() =>
                   <p class="font-semibold text-[#4A6B5D]">
                     {{ passCoverage(rawPass)!.label }}
                   </p>
-                  <p>{{ passCoverage(rawPass)!.items.join("・") }}</p>
+                  <ul>
+                    <li v-for="line in passCoverage(rawPass)!.items" :key="line">{{ line }}</li>
+                  </ul>
                 </div>
               </div>
 
               <div
-                class="flex flex-col items-start sm:items-end justify-between gap-2 shrink-0"
+                class="flex w-full flex-col items-start gap-2 shrink-0 sm:w-64 sm:items-end"
               >
                 <span
                   class="font-mono-num text-sm font-semibold text-[#1E3240]"
@@ -1736,12 +1760,12 @@ const otherItineraries = computed(() =>
                 </span>
                 <AffiliateCompareButtons
                   v-if="getPassProviderLinks(rawPass).length > 0"
-                  class="w-full sm:w-64"
+                  class="w-full"
                   label="三家比價看看"
                   :links="getPassProviderLinks(rawPass)"
                   @click="handlePassClick(rawPass, $event as AffiliateProvider)"
                 />
-                <p v-else class="w-full rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485] sm:w-64">
+                <p v-else class="w-full rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485]">
                   <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(rawPass.name) }}
                 </p>
               </div>
@@ -1786,18 +1810,19 @@ const otherItineraries = computed(() =>
           </div>
         </section>
 
-        <!-- 延伸閱讀：跟本文做出區隔，避免讀者以為還在同一篇 -->
-        <section class="mt-16 -mx-5 space-y-4 border-t border-[#D7E1E8] bg-[#E9EEF1] px-5 py-8 sm:-mx-8 sm:px-8">
+        <!-- 延伸閱讀：用一條分隔線跟本文區隔，不再包灰底框（桌機看起來像被框住） -->
+        <section class="mt-16 space-y-4 border-t border-[#D7E1E8] pt-8">
           <div>
             <h2 class="font-editorial text-lg font-bold text-[#1E3240]">更多行程攻略</h2>
-            <p class="mt-1 text-xs text-[#7B91A1]">這篇看完了，下面是其他熱門行程，可以直接複製修改。</p>
+            <p class="mt-1 text-xs text-[#7B91A1]">同地區的其他排法優先，看到喜歡的可以直接複製修改。</p>
           </div>
-          <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8">
+          <!-- 手機橫滑；平板以上改成格狀排好，不用左右滑 -->
+          <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
             <NuxtLink
               v-for="other in otherItineraries"
               :key="other.slug"
               :to="`/itinerary/${other.slug}`"
-              class="w-[72%] shrink-0 snap-start rounded-2xl bg-white p-4 shadow-sm transition-colors hover:bg-[#F4F7F9] sm:w-[46%]"
+              class="w-[72%] shrink-0 snap-start rounded-2xl border border-[#D7E1E8] bg-white p-4 transition-colors hover:border-[#94A8B6] sm:w-auto"
             >
               <span class="font-mono-num rounded-full bg-[#E3ECE6] px-2 py-0.5 text-[11px] font-semibold text-[#385347]">
                 {{ other.country }} · {{ other.cityName }} {{ other.daysCount }}D
