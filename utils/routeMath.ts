@@ -135,18 +135,21 @@ function isValidCoords(lat: number, lng: number): boolean {
 // 依據「常見路段參考表 → 修正後長短途公式」估算點對點移動時間（分鐘）。
 // 誠實原則：沒有真實數據的長途一律標示為估算；座標異常或距離離譜時
 // 回傳上限估算（isCapped）而非假精確數字，避免時間軸被推到半夜。
-export function estimateTravelMinutes(
-  from: Place,
-  to: Place,
-  mode: 'transit' | 'car' | 'taxi' = 'transit'
-): {
+/** 兩點間交通估算結果（estimateTravelMinutes 回傳；segmentDisplay 以此擴充） */
+export interface TravelEstimate {
   distanceKm: number
   minutes: number
   modeLabel: string
   isVerified: boolean
   /** true = 數字已封頂的上限估算，不可當成準確時刻表使用 */
   isCapped: boolean
-} {
+}
+
+export function estimateTravelMinutes(
+  from: Place,
+  to: Place,
+  mode: 'transit' | 'car' | 'taxi' = 'transit'
+): TravelEstimate {
   // 座標異常（經緯度互換、0,0、超出範圍，常見於地圖搜尋回傳錯誤座標）：
   // 不做任何距離推算，直接回傳待確認的上限估算。
   if (!isValidCoords(from.lat, from.lng) || !isValidCoords(to.lat, to.lng)) {
@@ -271,11 +274,12 @@ export function estimateTravelMinutes(
 export function sanitizeSegmentMinutes(
   minutes: number,
   distanceKm: number,
-  mode: 'walk' | 'transit' | 'car'
+  mode: 'walk' | 'transit' | 'car' | 'taxi'
 ): { minutes: number; corrected: boolean } {
   if (!Number.isFinite(minutes) || minutes < 0) return { minutes: 0, corrected: false }
   if (!Number.isFinite(distanceKm) || distanceKm <= 0) return { minutes, corrected: false }
-  const maxSpeedKmh = mode === 'walk' ? 6 : mode === 'car' ? 90 : 160
+  // 計程車走一般道路，速度上限同自駕
+  const maxSpeedKmh = mode === 'walk' ? 6 : mode === 'car' || mode === 'taxi' ? 90 : 160
   const floor = Math.ceil((distanceKm / maxSpeedKmh) * 60)
   if (minutes >= floor) return { minutes, corrected: false }
   return { minutes: Math.min(floor, 600), corrected: true }
@@ -489,16 +493,6 @@ export function evaluateDayEfficiency(places: Place[]): {
     return { totalKm: Number(totalKm.toFixed(1)), score, label: '順路度良好', tone: 'amber' }
   }
   return { totalKm: Number(totalKm.toFixed(1)), score, label: '略有回頭路，建議微調順序', tone: 'rose' }
-}
-
-// 單日順路推薦與原本／更順對照共用的總距離：與各段顯示一致，一律用路程
-//（直線 × 迂迴係數），避免對照面板的公里數與時間軸各段對不上。
-function sumRouteDistance(list: Place[]): number {
-  let total = 0
-  for (let i = 0; i < list.length - 1; i++) {
-    total += roadDistanceKm(list[i].lat, list[i].lng, list[i + 1].lat, list[i + 1].lng)
-  }
-  return total
 }
 
 export interface OptimizeDayOrderOptions {
@@ -848,173 +842,6 @@ export function isParkLikePlace(place: Place): boolean {
   return isFullDayAttraction(place) || /樂園|迪士尼|環球影城|水族館|展望台|SKY/i.test(text)
 }
 
-// 單日景點時間節奏微調：在不破壞起終點機場的前提下，讓早市靠前、夜景靠後
-function refineDayTimeOrder(dayPlaces: Place[]): Place[] {
-  if (dayPlaces.length <= 2) return dayPlaces
-  const hasStartAirport = isAirportPlace(dayPlaces[0])
-  const hasEndAirport = isAirportPlace(dayPlaces[dayPlaces.length - 1])
-
-  // 抵達日機場後先去飯店放行李：飯店跟機場一起固定，反轉微調不可把飯店甩到晚餐後
-  const hasArrivalHotel =
-    hasStartAirport && dayPlaces.length >= 3 && isHotelPlace(dayPlaces[1])
-  const startFixed = hasStartAirport
-    ? hasArrivalHotel
-      ? [dayPlaces[0], dayPlaces[1]]
-      : [dayPlaces[0]]
-    : []
-  const endFixed = hasEndAirport ? [dayPlaces[dayPlaces.length - 1]] : []
-  const middle = dayPlaces.slice(
-    startFixed.length,
-    hasEndAirport ? dayPlaces.length - 1 : dayPlaces.length
-  )
-
-  if (middle.length <= 1) return dayPlaces
-
-  // 若整段反轉後能讓「夜景」往後放或「早市」往前放，且總距離幾乎相同，則反轉方向
-  const firstIsNight = (middle[0].tags || []).includes('夜景')
-  const lastIsMorning =
-    middle[middle.length - 1].openHours.startsWith('07:') ||
-    middle[middle.length - 1].name.includes('市場')
-
-  if (firstIsNight || lastIsMorning) {
-    const reversed = [...middle].reverse()
-    const origDist = sumRouteDistance([...startFixed, ...middle, ...endFixed])
-    const revDist = sumRouteDistance([...startFixed, ...reversed, ...endFixed])
-    if (revDist <= origDist + 2.5) {
-      return [...startFixed, ...reversed, ...endFixed]
-    }
-  }
-
-  return dayPlaces
-}
-
-// 將剩餘景點平均分配到指定數量的天數中，避免前面塞滿、後面天數空掉
-function distributeEvenly(sights: Place[], bucketCount: number, capPerDay?: number): Place[][] {
-  if (bucketCount <= 0) return []
-  const buckets: Place[][] = Array.from({ length: bucketCount }, () => [])
-  if (sights.length === 0) return buckets
-
-  // 若有限制每日上限，先裁切總數以符合舒適節奏
-  const usable = capPerDay ? sights.slice(0, bucketCount * capPerDay) : sights
-  const base = Math.floor(usable.length / bucketCount)
-  const extra = usable.length % bucketCount
-
-  let cursor = 0
-  for (let i = 0; i < bucketCount; i++) {
-    const take = base + (i < extra ? 1 : 0)
-    buckets[i] = usable.slice(cursor, cursor + take)
-    cursor += take
-  }
-  return buckets
-}
-
-
-// 依時間預算分天：每天「停留 + 移動」不超過預算（預設 10 小時），
-// 超出就換下一天；天數用完還塞不下的景點直接不排，寧可少排也不要排成走不完的一天。
-// 景點已依地理順序串好，依序填入可保留同城市／同方向分群。
-export const DAY_TIME_BUDGET_MINUTES = 600
-function distributeByTimeBudget(
-  sights: Place[],
-  bucketCount: number,
-  capPerDay?: number,
-  budgetMinutes: number = DAY_TIME_BUDGET_MINUTES
-): Place[][] {
-  if (bucketCount <= 0) return []
-  const buckets: Place[][] = Array.from({ length: bucketCount }, () => [])
-  const used: number[] = Array.from({ length: bucketCount }, () => 0)
-  let day = 0
-  for (const place of sights) {
-    const stay = Math.max(30, place.stayMinutes || 60)
-    while (day < bucketCount) {
-      const bucket = buckets[day]
-      const travel = bucket.length
-        ? estimateTravelMinutes(bucket[bucket.length - 1], place).minutes
-        : 0
-      const fitsCount = !capPerDay || bucket.length < capPerDay
-      const fitsTime = bucket.length === 0 || used[day] + travel + stay <= budgetMinutes
-      if (fitsCount && fitsTime) {
-        bucket.push(place)
-        used[day] += travel + stay
-        break
-      }
-      day++
-    }
-    if (day >= bucketCount) break
-  }
-  return buckets
-}
-
-// 初始路線順路分天演算法：
-// 1. 全日樂園（如 USJ、迪士尼）獨立佔用中間完整一天
-// 2. 其餘景點先地理順路串連，再「均衡分配」到每一天，絕不出現後面空天
-// 3. 若有機場，自動鎖定 Day 1 起點與最後一天終點
-export function buildSmoothDaysFromPlaces(
-  places: Place[],
-  daysCount: number,
-  maxStopsPerDay?: number
-): Place[][] {
-  const safeDays = Math.max(1, daysCount)
-  if (places.length === 0) {
-    return Array.from({ length: safeDays }, () => [])
-  }
-
-  const airport = places.find((p) => isAirportPlace(p))
-  const nonAirportPlaces = places.filter((p) => p.id !== airport?.id)
-
-  // 單日行程直接順路排列並包覆機場
-  if (safeDays === 1) {
-    const picked = nonAirportPlaces.slice(0, maxStopsPerDay || 4)
-    const ordered =
-      airport
-        ? suggestOptimizedDayOrder([airport, ...picked, airport]).optimizedPlaces
-        : picked.length > 2
-          ? suggestOptimizedDayOrder(picked).optimizedPlaces
-          : picked
-    return [refineDayTimeOrder(ordered)]
-  }
-
-  // 多日行程：抽出全日型主題樂園（若天數 >= 3 才安排獨立整日）
-  const fullDayParks =
-    safeDays >= 3 ? nonAirportPlaces.filter((p) => isFullDayAttraction(p)).slice(0, 1) : []
-  const regularSights = nonAirportPlaces.filter(
-    (p) => !fullDayParks.some((park) => park.id === p.id)
-  )
-
-  // 將一般景點依地理順路排成主動線
-  const orderedRegular =
-    regularSights.length > 1
-      ? suggestOptimizedDayOrder(
-          airport ? [airport, ...regularSights] : regularSights
-        ).optimizedPlaces.slice(airport ? 1 : 0)
-      : regularSights
-
-  // 保留給一般景點的天數（扣除獨立的樂園日）
-  const regularDaysCount = Math.max(1, safeDays - fullDayParks.length)
-  const rawBuckets = distributeByTimeBudget(orderedRegular, regularDaysCount, maxStopsPerDay)
-
-  // 把獨立樂園日插在中間天數（例如 Day 3 或 Day 2），不要排在落地日或趕機日
-  const mergedDays: Place[][] = [...rawBuckets]
-  if (fullDayParks.length > 0) {
-    const insertIdx = Math.max(1, Math.floor(mergedDays.length / 2))
-    mergedDays.splice(insertIdx, 0, [fullDayParks[0]])
-  }
-
-  // 為 Day 1 加上入境機場、為最後一天加上返程機場，並做單日順路與日夜節奏微調
-  return mergedDays.map((daySights, idx) => {
-    let dayList = [...daySights]
-    if (airport && idx === 0) {
-      dayList = [airport, ...dayList]
-    }
-    if (airport && idx === mergedDays.length - 1) {
-      dayList = [...dayList, airport]
-    }
-    if (dayList.length >= 3) {
-      dayList = suggestOptimizedDayOrder(dayList).optimizedPlaces
-    }
-    return refineDayTimeOrder(dayList)
-  })
-}
-
 // 時間字串 "HH:MM" 與分鐘數互轉工具
 function parseTimeToMinutes(timeStr: string, fallbackMinutes: number): number {
   const parts = timeStr.split(':')
@@ -1050,23 +877,26 @@ export function formatTripDayDate(
   }
 }
 
+/** 時間軸上一站的預估時刻（computeDayTimeline 回傳陣列的元素） */
+export interface TimelineItem {
+  arrivalTime: string
+  departTime: string
+  stayMinutes: number
+  gapMinutesBefore: number
+}
+
 // 依據每日出發時間、各站停留時間（支援自訂覆寫）、各站指定開始時間與站間交通／空檔覆寫，即時計算每一站的預估抵達與離開時刻
 export function computeDayTimeline(
   places: Place[],
   dayNumber: number,
-  mode: 'transit' | 'car',
+  mode: 'transit' | 'car' | 'taxi',
   flight?: FlightSchedule,
   stayOverrides?: Record<number, number>,
   customStartTime?: string,
   stopStartOverrides?: Record<number, string>,
   segmentOverrides?: Record<number, SegmentOverride>,
   liveSegmentMinutes?: Record<number, number>
-): Array<{
-  arrivalTime: string
-  departTime: string
-  stayMinutes: number
-  gapMinutesBefore: number
-}> {
+): TimelineItem[] {
   if (places.length === 0) return []
 
   // 若當日有自訂出發時間則優先採用；否則 Day 1 依班機落地時間、其餘預設 09:30
@@ -1172,13 +1002,14 @@ export function computeDayTimeline(
       const segOv = segmentOverrides?.[idx]
       let travelMin: number
       if (typeof segOv?.minutes === 'number' && segOv.minutes >= 0) {
-        const dist = estimateTravelMinutes(place, places[idx + 1], segOv?.mode === 'car' ? 'car' : 'transit').distanceKm
+        const dist = estimateTravelMinutes(place, places[idx + 1], segOv?.mode && segOv.mode !== 'walk' ? segOv.mode : 'transit').distanceKm
         travelMin = sanitizeSegmentMinutes(segOv.minutes, dist, segOv?.mode || mode).minutes
       } else if (typeof liveSegmentMinutes?.[idx] === 'number' && liveSegmentMinutes[idx] >= 0) {
         const dist = estimateTravelMinutes(place, places[idx + 1], mode).distanceKm
         travelMin = sanitizeSegmentMinutes(liveSegmentMinutes[idx], dist, mode).minutes
       } else {
-        const segMode = segOv?.mode === 'car' ? 'car' : 'transit'
+        // 單段覆寫：自駕／計程車照道路估，步行另算（下方），其餘大眾運輸
+        const segMode = segOv?.mode && segOv.mode !== 'walk' ? segOv.mode : 'transit'
         const baseSeg = estimateTravelMinutes(place, places[idx + 1], segOv?.mode ? segMode : mode)
         travelMin =
           segOv?.mode === 'walk'
@@ -1196,120 +1027,6 @@ export function computeDayTimeline(
 
     return { arrivalTime, departTime, stayMinutes: stayMin, gapMinutesBefore }
   })
-}
-
-// 依據已知班機時間產生順路分天行程：Day 1 從機場出發且不超時，樂園獨立整日，最後一天預留 2.5 小時報到回到機場
-export function buildFlightAwareDays(
-  places: Place[],
-  daysCount: number,
-  flight?: FlightSchedule,
-  maxStopsPerDay?: number
-): Place[][] {
-  if (!flight) {
-    return buildSmoothDaysFromPlaces(places, daysCount, maxStopsPerDay)
-  }
-
-  const safeDays = Math.max(1, daysCount)
-  const airport = places.find((p) => isAirportPlace(p))
-  if (!airport) {
-    return buildSmoothDaysFromPlaces(places, safeDays, maxStopsPerDay)
-  }
-
-  const nonAirportPlaces = places.filter((p) => p.id !== airport.id)
-
-  // 抽出全日型主題樂園（限 3 天以上行程）
-  const fullDayParks =
-    safeDays >= 3 ? nonAirportPlaces.filter((p) => isFullDayAttraction(p)).slice(0, 1) : []
-  const regularSights = nonAirportPlaces.filter(
-    (p) => !fullDayParks.some((park) => park.id === p.id)
-  )
-
-  const orderedSights =
-    regularSights.length > 1
-      ? suggestOptimizedDayOrder([airport, ...regularSights]).optimizedPlaces.slice(1)
-      : regularSights
-
-  // Day 1：落地後（入境 60 分鐘）到 21:30 之間可排幾站
-  const arrivalMin = parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
-  const day1AvailableMin = Math.max(0, 21 * 60 + 30 - (arrivalMin + 60))
-  const day1Limit = Math.min(
-    maxStopsPerDay || 3,
-    day1AvailableMin >= 360 ? 3 : day1AvailableMin >= 180 ? 2 : day1AvailableMin >= 90 ? 1 : 0
-  )
-
-  // 最後一天：09:30 出發到「起飛前 150 分鐘抵機場」之間可排幾站
-  const departMin = parseTimeToMinutes(flight.departureTime, 16 * 60)
-  const lastDayDeadlineMin = departMin - AIRPORT_ARRIVAL_BUFFER_MINUTES
-  const lastDayAvailableMin = Math.max(0, lastDayDeadlineMin - (9 * 60 + 30))
-  const lastDayLimit =
-    safeDays === 1
-      ? 0
-      : Math.min(
-          maxStopsPerDay || 2,
-          lastDayAvailableMin >= 300 ? 2 : lastDayAvailableMin >= 150 ? 1 : 0
-        )
-
-  const remaining = [...orderedSights]
-  const day1Sights = remaining.splice(0, day1Limit)
-
-  if (safeDays === 1) {
-    return [refineDayTimeOrder([airport, ...day1Sights, airport])]
-  }
-
-  // 最後一天優先挑選離機場最近的景點收尾
-  const lastDaySights: Place[] = []
-  for (let i = 0; i < lastDayLimit && remaining.length > 0; i++) {
-    let closestIdx = 0
-    let minDist = Infinity
-    remaining.forEach((p, idx) => {
-      const d = calculateDistanceKm(p.lat, p.lng, airport.lat, airport.lng)
-      if (d < minDist) {
-        minDist = d
-        closestIdx = idx
-      }
-    })
-    lastDaySights.push(remaining.splice(closestIdx, 1)[0])
-  }
-
-  const middleRegularCount = Math.max(0, safeDays - 2 - fullDayParks.length)
-  const middleRegularDays = distributeByTimeBudget(remaining, middleRegularCount, maxStopsPerDay)
-
-  const middleCombined: Place[][] = [...middleRegularDays]
-  if (fullDayParks.length > 0) {
-    const insertIdx = Math.floor(middleCombined.length / 2)
-    middleCombined.splice(insertIdx, 0, [fullDayParks[0]])
-  }
-
-  const firstDay = refineDayTimeOrder(
-    suggestOptimizedDayOrder([airport, ...day1Sights]).optimizedPlaces
-  )
-  const finalDay = refineDayTimeOrder(
-    suggestOptimizedDayOrder([...lastDaySights, airport]).optimizedPlaces
-  )
-  const polishedMiddle = middleCombined.map((dayList) =>
-    refineDayTimeOrder(
-      dayList.length >= 3 ? suggestOptimizedDayOrder(dayList).optimizedPlaces : dayList
-    )
-  )
-
-  return [firstDay, ...polishedMiddle, finalDay]
-}
-
-// 末站結束到回程班機起飛之間的等待空檔（例如機場站 19:28 結束、22:00 起飛 → 152 分）。
-// 沒有班機、或空檔 <= 0（已超過起飛時間）時回傳 null，呼叫端不顯示。
-export function computeWaitingGap(
-  lastStopEndMin: number,
-  departureTime?: string
-): { gapMin: number; startHhmm: string; endHhmm: string } | null {
-  if (!departureTime) return null
-  const departMin = parseTimeToMinutes(departureTime, 0)
-  const gapMin = departMin - lastStopEndMin
-  if (gapMin <= 0) return null
-  return {
-    gapMin,
-    startHhmm: formatMinutesToTime(lastStopEndMin),
-    endHhmm: formatMinutesToTime(departMin)
-  }
 }
 
 // 行程某一天的實際日期字串（YYYY-MM-DD）：出發日 + (dayNumber - 1) 天。
@@ -1439,7 +1156,7 @@ export function evaluateDayFlightWindow(
   dayNumber: number,
   totalDays: number,
   places: Place[],
-  mode: 'transit' | 'car',
+  mode: 'transit' | 'car' | 'taxi',
   flight?: FlightSchedule,
   stayOverrides?: Record<number, number>,
   customStartTime?: string,

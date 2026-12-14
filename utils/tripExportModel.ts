@@ -11,6 +11,7 @@ import {
   inferStopMealLabel,
   isAirportPlace,
   isHotelPlace,
+  tripDayDateString,
   type TimelineItem
 } from '~/utils/routeMath'
 import { resolveSegmentDisplay, type ResolvedSegmentDisplay } from '~/utils/segmentDisplay'
@@ -292,7 +293,8 @@ export function buildTripExportModel(
   explicitCityLabel?: string
 ): TripExportModel {
   const cityLabel = resolveTripCityLabel(state, explicitCityLabel)
-  const countryHint = resolveDestinationCountry(state.cityId, state.customDestination)
+  // 查不到國家時是 null；下游參數與 model 欄位都用 undefined 表示「沒有」
+  const countryHint = resolveDestinationCountry(state.cityId, state.customDestination) ?? undefined
   const hotels = collectRealHotels(state)
   const cityPasses = getRecommendedPassesFor(state.cityId, state.customDestination)
 
@@ -341,8 +343,9 @@ export function buildTripExportModel(
       dayNumber,
       title: day.title || `第 ${dayNumber} 天`,
       dateLabel: dateInfo?.shortLabel || '',
-      isoDate: dateInfo?.isoDate || '',
-      weekday: dateInfo?.weekday || '',
+      // formatTripDayDate 只回傳 shortLabel / weekdayChar；ISO 日期另外算
+      isoDate: tripDayDateString(state.startDate, dayNumber) || '',
+      weekday: dateInfo?.weekdayChar || '',
       nightHotel: getHotelForNight(hotels, dayNumber, totalDays),
       rawPlaces,
       rawTimeline,

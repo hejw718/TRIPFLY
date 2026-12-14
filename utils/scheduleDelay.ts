@@ -205,7 +205,7 @@ export function buildBaseStopsFromTimeline(
       index: idx,
       place,
       baseStartMin: slot ? hhmmToMinutes(slot.arrivalTime) : 9 * 60 + idx * 120,
-      stayMinutes: slot ? slot.stayMinutes : place.recommendedStayMinutes || 60,
+      stayMinutes: slot ? slot.stayMinutes : place.stayMinutes || 60,
       travelToNextMinutes
     }
   })

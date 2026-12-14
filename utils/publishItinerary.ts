@@ -389,7 +389,7 @@ export function buildCommunityItinerary(
     return places.slice(0, -1).map((from, index) => {
       const to = places[index + 1]
       const segOv = day.segmentOverrides?.[index]
-      const mode: 'transit' | 'car' =
+      const mode: 'transit' | 'car' | 'taxi' =
         segOv?.mode === 'car' ? 'car' : segOv?.mode === 'taxi' ? 'taxi' : segOv?.mode === 'transit' ? 'transit' : transportMode
       const estimate = estimateTravelMinutes(from, to, mode)
       return {
