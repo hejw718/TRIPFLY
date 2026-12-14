@@ -179,44 +179,6 @@ function categoryColor(item: FormattedDayItem): string {
   return CATEGORY_COLORS[categoryKind(item)]
 }
 
-// 當日代表插圖：挑最有辨識度的一站（必去優先，其次景點），依名稱選原創 SVG 題材
-type DayIllustrationKind =
-  | 'tower' | 'castle' | 'shrine' | 'sea' | 'mountain' | 'food'
-  | 'train' | 'plane' | 'hotel' | 'park' | 'bridge' | 'onsen' | 'boat' | 'city'
-
-function illustrationKindFor(item: FormattedDayItem): DayIllustrationKind {
-  const text = `${item.place.name} ${item.place.category} ${item.place.tags.join(' ')}`
-  if (/機場|空港|Airport/i.test(text)) return 'plane'
-  if (/溫泉|湯|Onsen/i.test(text)) return 'onsen'
-  if (/城堡|城|Castle/i.test(text)) return 'castle'
-  if (/神社|寺|廟|宮|Shrine|Temple/i.test(text)) return 'shrine'
-  if (/塔|Tower|展望/i.test(text)) return 'tower'
-  if (/橋|Bridge/i.test(text)) return 'bridge'
-  if (/海|灣|島|沙灘|港|Beach|Bay|Island/i.test(text)) return 'sea'
-  if (/山|岳|高原|峽|Mountain/i.test(text)) return 'mountain'
-  if (/公園|庭園|花園|森林|Park|Garden/i.test(text)) return 'park'
-  if (/市場|餐廳|美食|食堂|咖啡|拉麵|燒肉|壽司/i.test(text) || categoryKind(item) === 'dining') return 'food'
-  if (/車站|駅|列車|電車|地鐵|Station|Train/i.test(text)) return 'train'
-  if (categoryKind(item) === 'lodging') return 'hotel'
-  if (categoryKind(item) === 'transport') return 'train'
-  return 'city'
-}
-
-const dayRepresentative = computed(() => {
-  const items = currentFormattedDay.value?.items || []
-  if (!items.length) return null
-  const scored = items.map((item, idx) => ({
-    item,
-    idx,
-    score:
-      (isMustVisit(item.place) ? 100 : 0) +
-      (categoryKind(item) === 'sight' ? 30 : categoryKind(item) === 'dining' ? 12 : 0) +
-      Math.min(20, (item.time?.stayMinutes || item.place.stayMinutes || 0) / 10)
-  }))
-  const best = scored.sort((a, b) => b.score - a.score)[0]
-  return { item: best.item, kind: illustrationKindFor(best.item) }
-})
-
 const headerTransportKind = computed(() =>
   props.state.transportMode === 'car' ? 'car' : props.state.transportMode === 'taxi' ? 'taxi' : 'train'
 )
@@ -423,64 +385,6 @@ const headerTransportKind = computed(() =>
 
       <!-- 區塊二：每日行程（上方日期切換＋下方繪本時間軸） -->
       <section v-show="activeSection === 'schedule'" class="space-y-4 print:block">
-        <!-- 當日代表插圖：原創 SVG，依當天最有辨識度的站選題 -->
-        <div
-          v-if="dayRepresentative"
-          :key="`day-art-${dayPopKey}`"
-          class="animate-ehon-slide flex items-center gap-3 rounded-3xl border-[3px] border-[#3E3A39] bg-white px-4 py-2.5 shadow-[4px_4px_0_#3E3A39]"
-        >
-          <svg viewBox="0 0 40 30" class="h-12 w-16 shrink-0" role="img" :aria-label="`今日代表：${dayRepresentative.item.place.name}`">
-            <g stroke="#3E3A39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <template v-if="dayRepresentative.kind === 'tower'">
-                <path d="M20 3 L24 24 H16 Z" fill="#F6D27A" /><path d="M14 24 H26 M17 15 H23" fill="none" /><circle cx="20" cy="10" r="2.5" fill="#F2A497" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'castle'">
-                <path d="M8 25 V14 H14 V9 H19 V14 H24 V9 H29 V14 H32 V25 Z" fill="#F6D27A" /><path d="M17 25 V19 Q20 16 23 19 V25" fill="#A8D3E6" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'shrine'">
-                <path d="M6 8 Q20 4 34 8 M10 13 H30 M13 8 V25 M27 8 V25" fill="none" stroke="#F2A497" stroke-width="4" /><path d="M6 8 Q20 4 34 8 M10 13 H30 M13 8 V25 M27 8 V25" fill="none" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'sea'">
-                <circle cx="31" cy="7" r="4" fill="#F6D27A" /><path d="M3 19 Q10 14 17 19 T31 19 T42 19 V27 H3 Z" fill="#A8D3E6" /><path d="M8 15 L20 15 L17 20 H11 Z" fill="#F2A497" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'mountain'">
-                <path d="M3 25 L16 7 L23 16 L28 10 L37 25 Z" fill="#B9DAA5" /><path d="M12 12 L16 7 L20 12 L17 14 L14 12 Z" fill="#FFFCF6" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'food'">
-                <path d="M7 18 H33 Q31 26 20 26 Q9 26 7 18 Z" fill="#F2A497" /><path d="M13 14 Q16 9 13 5 M21 14 Q24 9 21 5 M29 14 Q32 9 29 5" fill="none" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'train'">
-                <rect x="7" y="5" width="26" height="16" rx="5" fill="#B9DAA5" /><rect x="11" y="9" width="7" height="6" rx="2" fill="#FFFCF6" /><rect x="22" y="9" width="7" height="6" rx="2" fill="#FFFCF6" /><path d="M4 26 H36 M11 21 L8 26 M29 21 L32 26" fill="none" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'plane'">
-                <path d="M5 20 L35 7 L27 24 L21 18 L12 24 L14 17 Z" fill="#B9DAA5" /><circle cx="24" cy="14" r="2" fill="#FFFCF6" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'hotel'">
-                <path d="M10 25 V10 L20 4 L30 10 V25 Z" fill="#A8D3E6" /><path d="M16 25 V18 H24 V25 M14 13 H18 M23 13 H27" fill="none" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'park'">
-                <circle cx="15" cy="11" r="7" fill="#B9DAA5" /><circle cx="27" cy="14" r="5" fill="#F2A497" /><path d="M15 17 V25 M27 19 V25 M4 25 H36" fill="none" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'bridge'">
-                <path d="M3 22 Q20 8 37 22 M8 18 V25 M20 14 V25 M32 18 V25 M3 25 H37" fill="none" /><path d="M3 22 Q20 8 37 22" fill="none" stroke="#A8D3E6" stroke-width="4" />
-              </template>
-              <template v-else-if="dayRepresentative.kind === 'onsen'">
-                <path d="M8 20 H32 Q30 27 20 27 Q10 27 8 20 Z" fill="#A8D3E6" /><path d="M14 15 Q17 10 14 5 M22 15 Q25 10 22 5" fill="none" />
-              </template>
-              <template v-else>
-                <path d="M7 25 V12 H15 V25 M17 25 V6 H26 V25 M28 25 V15 H34 V25" fill="#F6D27A" /><path d="M11 16 H12 M21 11 H22 M21 17 H22 M30 19 H31" fill="none" />
-              </template>
-            </g>
-          </svg>
-          <div class="min-w-0">
-            <p class="text-[11px] font-bold text-[#3E3A39]/65">今日代表</p>
-            <p class="truncate text-sm font-bold">{{ dayRepresentative.item.place.name }}</p>
-          </div>
-          <span class="ml-auto shrink-0 rounded-full border-2 border-[#3E3A39] px-2.5 py-0.5 text-[11px] font-bold" :style="{ backgroundColor: categoryColor(dayRepresentative.item) }">
-            Day {{ currentFormattedDay?.dayNumber }}
-          </span>
-        </div>
-
         <!-- 日期切換按鈕列 -->
         <div class="flex flex-wrap gap-2 print:hidden">
           <button
