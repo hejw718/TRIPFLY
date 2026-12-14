@@ -1,4 +1,17 @@
 // Google Tag Manager (GTM) & GA4 用戶端延後載入與 SPA 路由換頁追蹤（不阻塞首屏渲染）
+// Consent Mode v2（不跳同意彈窗）：
+// - 廣告相關（ad_storage / ad_user_data / ad_personalization）全域預設 denied，
+//   網站目前沒有開啟展示廣告，也不做個人化廣告。
+// - 分析（analytics_storage）：台灣等主要客群地區 granted，看加總統計；
+//   歐洲經濟區＋英國＋瑞士訪客預設 denied，自動降級、不存分析 cookie。
+//   若全域 denied 又沒有彈窗讓人同意，GA 只剩無 cookie 的模糊訊號、
+//   幾乎看不到可用數據，所以用地區分級而不是全域關掉。
+const CONSENT_DENIED_REGIONS = [
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
+  'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK',
+  'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH'
+]
+
 export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig()
   const measurementId = String(config.public.gaMeasurementId || '').trim()
@@ -11,6 +24,27 @@ export default defineNuxtPlugin(() => {
   }
 
   win.dataLayer = win.dataLayer || []
+  // gtag stub 必須在 GTM 載入前就定義好，consent default 才會被 GTM 讀到
+  win.gtag = function gtag(...args: unknown[]) {
+    win.dataLayer?.push(args)
+  }
+  win.gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'granted',
+    functionality_storage: 'granted',
+    security_storage: 'granted',
+    wait_for_update: 500
+  })
+  win.gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    region: CONSENT_DENIED_REGIONS,
+    wait_for_update: 500
+  })
 
   function loadTrackingScripts() {
     if (gtmId) {
@@ -22,15 +56,12 @@ export default defineNuxtPlugin(() => {
     }
 
     if (measurementId) {
-      win.gtag = function gtag(...args: unknown[]) {
-        win.dataLayer?.push(args)
-      }
       const gaScript = document.createElement('script')
       gaScript.async = true
       gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
       document.head.appendChild(gaScript)
-      win.gtag('js', new Date())
-      win.gtag('config', measurementId, { send_page_view: true })
+      win.gtag?.('js', new Date())
+      win.gtag?.('config', measurementId, { send_page_view: true })
     }
   }
 

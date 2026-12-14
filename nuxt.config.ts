@@ -81,12 +81,8 @@ export default defineNuxtConfig({
             ]
           : [])
       ],
-      noscript: [
-        {
-          tagPosition: 'bodyOpen',
-          innerHTML: `<iframe src="https://www.googletagmanager.com/ns.html?id=${process.env.NUXT_PUBLIC_GTM_ID || 'GTM-W66NHL7Z'}" height="0" width="0" style="display:none;visibility:hidden"></iframe>`
-        }
-      ]
+      // 不放 GTM noscript iframe：它繞過 Consent Mode，且網站本來就需要 JS 才能用
+      noscript: []
     }
   },
 
