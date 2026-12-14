@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { formatDurationShortZh } from '~/utils/routeMath'
 import type { TripExportDay, TripExportModel, TripExportStop } from '~/utils/tripExportModel'
+import type { TripThemeId } from '~/utils/tripTheme'
 
-export type ImageCardTheme = 'timetable' | 'maproute' | 'picturebook' | 'journal'
+export type ImageCardTheme = TripThemeId
 
 const props = withDefaults(
   defineProps<{
@@ -115,7 +116,7 @@ function mapPolylineForDay(day: TripExportDay): string {
       isTimetable || isMapRoute
         ? 'bg-white text-[#1E3240] p-5'
         : isPicturebook
-          ? 'bg-[#FCF8F0] text-[#3A2E25] p-5'
+          ? 'bg-[#FFFCF6] text-[#3E3A39] p-5 font-huninn'
           : 'bg-[#FAF5EB] text-[#3F3126] p-5'
     "
   >
@@ -241,7 +242,7 @@ function mapPolylineForDay(day: TripExportDay): string {
       class="relative overflow-hidden"
       :class="
         isPicturebook
-          ? 'rounded-[22px] border-[2.5px] border-[#3A2E25] bg-[#FFFDF8] p-4 shadow-[4px_4px_0_#3A2E25]'
+          ? 'rounded-[22px] border-[3px] border-[#3E3A39] bg-[#FFFCF6] p-4 shadow-[4px_4px_0_#3E3A39]'
           : 'rounded-xl border border-[#D8CBB5] bg-[#FFFDF9] p-4'
       "
     >
@@ -253,7 +254,7 @@ function mapPolylineForDay(day: TripExportDay): string {
           <div class="min-w-0 space-y-1">
             <span
               class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-              :class="isPicturebook ? 'bg-[#F2A497] text-[#3A2E25] border border-[#3A2E25]' : 'bg-[#5C4636] text-[#FAF5EB]'"
+              :class="isPicturebook ? 'bg-[#F2A497] text-[#3E3A39] border-2 border-[#3E3A39]' : 'bg-[#5C4636] text-[#FAF5EB]'"
             >
               {{ model.cityLabel }}・{{ model.daysCount }} 天全程
             </span>
@@ -263,12 +264,12 @@ function mapPolylineForDay(day: TripExportDay): string {
             </p>
           </div>
           <svg v-if="isPicturebook" class="w-11 h-11 shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-            <circle cx="31" cy="15" r="7" fill="#F9D57E" stroke="#3A2E25" stroke-width="2" />
-            <path d="M31 4V6.5M31 23.5V26M42 15H39.5M22.5 15H20M38.8 7.2L37 9M25 21L23.2 22.8M38.8 22.8L37 21" stroke="#3A2E25" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="31" cy="15" r="7" fill="#F6D27A" stroke="#3E3A39" stroke-width="2" />
+            <path d="M31 4V6.5M31 23.5V26M42 15H39.5M22.5 15H20M38.8 7.2L37 9M25 21L23.2 22.8M38.8 22.8L37 21" stroke="#3E3A39" stroke-width="1.8" stroke-linecap="round" />
             <path
               d="M12 34H31C34.3 34 37 31.3 37 28C37 25 34.8 22.6 31.9 22.1C30.8 18.6 27.5 16 23.6 16C18.9 16 15.1 19.7 15 24.4C11.7 24.9 9 27.7 9 31C9 32.7 10.3 34 12 34Z"
-              fill="#FFFDF8"
-              stroke="#3A2E25"
+              fill="#FFFCF6"
+              stroke="#3E3A39"
               stroke-width="2"
               stroke-linejoin="round"
             />
@@ -287,7 +288,7 @@ function mapPolylineForDay(day: TripExportDay): string {
         <h3 class="flex items-center gap-2 flex-wrap">
           <span
             class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-            :class="isPicturebook ? 'bg-[#F2A497] text-[#3A2E25] border border-[#3A2E25]' : 'bg-[#5C4636] text-[#FAF5EB]'"
+            :class="isPicturebook ? 'bg-[#F2A497] text-[#3E3A39] border-2 border-[#3E3A39]' : 'bg-[#5C4636] text-[#FAF5EB]'"
           >
             第 {{ day.dayNumber }} 天
           </span>
@@ -313,7 +314,7 @@ function mapPolylineForDay(day: TripExportDay): string {
               class="rounded-xl px-3"
               :class="[
                 denseLevel === 2 ? 'py-1.5' : denseLevel === 1 ? 'py-2' : 'py-2.5',
-                isPicturebook ? 'bg-[#FCF8F0] border-[1.5px] border-[#3A2E25]/85' : 'bg-[#FAF5EB]/70 border border-[#E5DAC7]'
+                isPicturebook ? 'bg-white border-[3px] border-[#3E3A39]' : 'bg-[#FAF5EB]/70 border border-[#E5DAC7]'
               ]"
             >
               <div class="flex items-center justify-between gap-2 mb-0.5">
@@ -330,7 +331,7 @@ function mapPolylineForDay(day: TripExportDay): string {
                           ? 'bg-[#7BA08C] text-white'
                           : 'bg-[#5C6F56] text-[#FAF5EB]'
                         : isPicturebook
-                          ? 'bg-[#F2A497] text-[#3A2E25]'
+                          ? 'bg-[#F2A497] text-[#3E3A39]'
                           : 'bg-[#B5654D] text-[#FAF5EB]'
                     "
                   >

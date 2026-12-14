@@ -11,6 +11,8 @@ import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
+import PictureBookSheet from "~/components/planner/PictureBookSheet.vue";
+import { parseTripTheme } from "~/utils/tripTheme";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, inferDestinationText, resolveDestinationCountry } from "~/utils/destination";
@@ -56,6 +58,10 @@ const route = useRoute();
 const router = useRouter();
 
 const tripId = computed(() => String(route.params.id || "new"));
+
+// 風格與匯出彈窗共用：?theme=picturebook 等；舊連結無參數維持原手冊
+const handbookTheme = computed(() => parseTripTheme(route.query.theme));
+const isPicturebookTheme = computed(() => handbookTheme.value === "picturebook");
 
 const state = ref<PlannerState | null>(null);
 const loading = ref(true);
@@ -128,6 +134,39 @@ const currentDayPlaces = computed<Place[]>(
 
 const allHotels = computed<HotelStayItem[]>(
   () => exportModel.value?.hotels || [],
+);
+
+// 繪本手冊吃同一份共用 Model；個人票券憑證連結不進分享手冊，只留已購票狀態
+const picturebookDays = computed(() =>
+  (exportModel.value?.days || []).map((day) => ({
+    dayNumber: day.dayNumber,
+    title: day.title,
+    dateLabel: day.dateLabel,
+    items: day.exportStops.map((stop) => ({
+      place: {
+        ...stop.place,
+        name: stop.displayName,
+        summary: stop.note || stop.place.summary || "",
+      },
+      time: {
+        arrivalTime: stop.time.arrivalTime,
+        departTime: stop.time.departTime,
+        stayMinutes: stop.stayMinutes,
+      },
+      badge: stop.badge,
+      seg: stop.segmentToNext
+        ? {
+            distanceKm: stop.segmentToNext.distanceKm || 0,
+            minutes: stop.segmentToNext.minutes,
+            modeLabel: stop.segmentToNext.modeShort,
+          }
+        : null,
+      segPass: stop.segmentPass,
+      ticket: stop.ticket
+        ? { purchased: stop.ticket.purchased, entryTime: stop.ticket.entryTime }
+        : undefined,
+    })),
+  })),
 );
 
 // 計算當日原始時間軸（直接吃共用 Model）與延誤順延狀態
@@ -723,7 +762,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="max-w-2xl mx-auto min-h-screen flex flex-col pb-safe">
+  <div
+    class="max-w-2xl mx-auto min-h-screen flex flex-col pb-safe"
+    :class="handbookTheme ? `handbook-theme handbook-theme-${handbookTheme}` : ''"
+    :data-handbook-theme="handbookTheme || undefined"
+  >
     <!-- 載入中 -->
     <LoadingSpinner v-if="loading" overlay size="lg" label="正在載入出門手冊…" />
 
@@ -737,6 +780,35 @@ onBeforeUnmount(() => {
         回直直走首頁
       </NuxtLink>
     </div>
+
+    <!-- 繪本風手冊：與全程圖共用主題，完整版面 -->
+    <template v-else-if="isPicturebookTheme">
+      <div class="px-4 pt-3 pb-3 flex items-center justify-between gap-2">
+        <NuxtLink to="/" class="font-huninn text-base font-bold text-[#3E3A39]" aria-label="直直走 SmoothWay 首頁">
+          直直走 <span class="text-[10px] tracking-[0.18em] text-[#7B91A1]">SMOOTHWAY</span>
+        </NuxtLink>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" class="btn btn-pill font-medium btn-sm btn-h-sm whitespace-nowrap" @click="showExportModal = true">
+            帶走／分享
+          </button>
+          <button v-if="canReturnToEdit" type="button" class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm" @click="handleReturnToEdit">
+            回編輯
+          </button>
+          <button v-else type="button" class="btn btn-pill font-medium btn-sm btn-h-sm" @click="handleForkToMyPlanner">
+            複製自己改
+          </button>
+        </div>
+      </div>
+      <main class="flex-1 px-3 pb-10 sm:px-4">
+        <PictureBookSheet
+          :state="state"
+          :city-label="cityLabel"
+          :all-hotels="allHotels"
+          :used-passes-summary="exportModel?.usedPasses || []"
+          :formatted-days="picturebookDays"
+        />
+      </main>
+    </template>
 
     <!-- 獨立 PWA 出門手冊主畫面 -->
     <template v-else>
@@ -1296,7 +1368,52 @@ onBeforeUnmount(() => {
       :open="showExportModal"
       :state="state"
       :city-label="cityLabel"
+      :initial-theme="handbookTheme"
       @close="showExportModal = false"
     />
   </div>
 </template>
+
+
+<style scoped>
+/* 其他主題先做配色層級對應；無 theme 參數的舊手冊完全不受影響 */
+.handbook-theme-timetable {
+  background: #ffffff;
+}
+.handbook-theme-maproute {
+  background: #eff6f1;
+}
+.handbook-theme-journal {
+  background: #faf5eb;
+  font-family: 'Huninn', 'Noto Sans TC', sans-serif;
+}
+.handbook-theme-maproute :deep(header),
+.handbook-theme-maproute :deep(main) {
+  --handbook-accent: #4a6b5d;
+}
+.handbook-theme-journal :deep(header h1),
+.handbook-theme-journal :deep(main h2),
+.handbook-theme-journal :deep(main h3) {
+  color: #5c4636;
+}
+.handbook-theme-journal :deep(main section > div),
+.handbook-theme-journal :deep(main section > article) {
+  border-color: #d8cbb5;
+  background-color: #fffdf9;
+}
+.handbook-theme-maproute :deep(main section > div),
+.handbook-theme-maproute :deep(main section > article) {
+  border-color: #b9d2c2;
+}
+.handbook-theme-timetable :deep(main section > div),
+.handbook-theme-timetable :deep(main section > article) {
+  border-color: #d7e1e8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .handbook-theme :deep(*) {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>

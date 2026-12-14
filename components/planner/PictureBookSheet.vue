@@ -2,8 +2,7 @@
 import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
 import { normalizeTicketUrl } from '~/utils/sharedLinks'
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
-import { buildEsimOfferGroups } from '~/utils/esimOffers'
-import { getDestinationCurrency, resolveDestinationCountry, resolveDestinationProfile } from '~/utils/destination'
+import { getDestinationCurrency, resolveDestinationCountry } from '~/utils/destination'
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
 
 interface FormattedDayItem {
@@ -58,6 +57,14 @@ const countdownDays = computed(() => {
   return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
 })
 
+const countdownLabel = computed(() => {
+  const days = countdownDays.value
+  if (days === null) return ''
+  if (days > 0) return `出發倒數 ${days} 天`
+  if (days === 0) return '就是今天出發！'
+  return -days < props.state.days.length ? '旅途進行中' : '旅程已結束'
+})
+
 const destinationCountry = computed(() =>
   resolveDestinationCountry(props.state.cityId, props.state.customDestination)
 )
@@ -86,21 +93,6 @@ const preTripList = ref<CheckItem[]>([
   { id: 'pre-5', label: '投保海外旅平險與不便險', done: false }
 ])
 
-// 「購買網卡 / 開通 eSIM」待辦直接接上依國家產生的購買連結；
-// 自訂目的地解析不到國家就不顯示，不亂猜。
-const esimGroups = computed(() => {
-  if (props.state.customDestination?.trim() && !resolveDestinationProfile(props.state.customDestination)) {
-    return []
-  }
-  const stopCountries = props.formattedDays.flatMap((day) =>
-    day.items.map((item) => item.place.country)
-  )
-  return buildEsimOfferGroups(
-    [resolveDestinationCountry(props.state.cityId, props.state.customDestination), ...stopCountries],
-    'picturebook'
-  )
-})
-
 const packingList = ref<CheckItem[]>([
   { id: 'pack-1', label: '護照、登機證、信用卡與現金', done: false },
   { id: 'pack-2', label: '行動電源（請放隨身行李）與充電線', done: false },
@@ -109,43 +101,22 @@ const packingList = ref<CheckItem[]>([
   { id: 'pack-5', label: '牙刷保養品與換洗衣物', done: false }
 ])
 
-// QR Code 快速彈窗（登機證 & Visit Japan Web / 韓國入境）
-const activeQrModal = ref<'boarding' | 'vjw' | null>(null)
-const uploadedQrImages = reactive<{ boarding: string; vjw: string }>({
-  boarding: '',
-  vjw: ''
-})
-
-function handleQrUpload(type: 'boarding' | 'vjw', event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  const reader = new FileReader()
-  reader.onload = () => {
-    if (typeof reader.result === 'string') {
-      uploadedQrImages[type] = reader.result
-      try {
-        localStorage.setItem(`tripfly_qr_${type}`, reader.result)
-      } catch {
-        // 忽略容量限制
-      }
-    }
-  }
-  reader.readAsDataURL(file)
-}
-
 onMounted(() => {
   try {
-    const savedBoarding = localStorage.getItem('tripfly_qr_boarding')
-    const savedVjw = localStorage.getItem('tripfly_qr_vjw')
-    if (savedBoarding) uploadedQrImages.boarding = savedBoarding
-    if (savedVjw) uploadedQrImages.vjw = savedVjw
-
     const savedCheck = localStorage.getItem(`tripfly_check_${props.state.id}`)
     if (savedCheck) {
       const parsed = JSON.parse(savedCheck)
-      if (Array.isArray(parsed.pre)) preTripList.value = parsed.pre
-      if (Array.isArray(parsed.pack)) packingList.value = parsed.pack
+      const mergeDone = (current: CheckItem[], saved: unknown) => {
+        if (!Array.isArray(saved)) return current
+        const doneById = new Map(
+          saved
+            .filter((item): item is CheckItem => Boolean(item && typeof item === 'object' && 'id' in item))
+            .map((item) => [item.id, Boolean(item.done)])
+        )
+        return current.map((item) => ({ ...item, done: doneById.get(item.id) || false }))
+      }
+      preTripList.value = mergeDone(preTripList.value, parsed.pre)
+      packingList.value = mergeDone(packingList.value, parsed.pack)
     }
   } catch {
     // 忽略本機讀取錯誤
@@ -180,7 +151,9 @@ function isMustVisit(place: Place): boolean {
 
 function getTransportChipColor(label: string): string {
   if (label.includes('步行')) return 'bg-[#B9DAA5]'
-  if (label.includes('自駕') || label.includes('計程車')) return 'bg-[#F6D27A]'
+  if (label.includes('自駕') || label.includes('計程車') || label.includes('開車')) return 'bg-[#F6D27A]'
+  if (label.includes('船') || label.includes('渡輪')) return 'bg-[#A8D3E6]'
+  if (label.includes('飛機') || label.includes('航班')) return 'bg-[#F2A497]'
   return 'bg-[#A8D3E6]'
 }
 </script>
@@ -212,25 +185,6 @@ function getTransportChipColor(label: string): string {
         </button>
       </div>
 
-      <!-- QR Code 快捷按鈕 -->
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          class="px-2.5 rounded-full font-bold bg-[#F2A497] border-[2.5px] border-[#3E3A39] shadow-[2px_2px_0_#3E3A39] active:scale-95 btn-h-sm"
-          title="開啟登機證 QR Code"
-          @click="activeQrModal = 'boarding'"
-        >
-          登機QR
-        </button>
-        <button
-          type="button"
-          class="px-2.5 rounded-full font-bold bg-[#F6D27A] border-[2.5px] border-[#3E3A39] shadow-[2px_2px_0_#3E3A39] active:scale-95 btn-h-sm"
-          :title="isJapan ? '開啟 Visit Japan Web QR Code' : '開啟入境 QR Code'"
-          @click="activeQrModal = 'vjw'"
-        >
-          {{ isJapan ? 'VJW QR' : isKorea ? '入境QR' : '入境文件' }}
-        </button>
-      </div>
     </nav>
 
     <div class="p-5 sm:p-6 space-y-6">
@@ -256,7 +210,7 @@ function getTransportChipColor(label: string): string {
 
           <!-- 韓國（釜山／首爾）：可愛天空膠囊列車與海雲 -->
           <svg
-            v-else-if="state.cityId === 'busan' || state.cityId === 'seoul'"
+            v-else-if="isKorea"
             viewBox="0 0 220 96"
             class="w-48 h-24 animate-ehon-float"
             aria-label="韓國旅遊手繪插圖"
@@ -273,7 +227,7 @@ function getTransportChipColor(label: string): string {
 
           <!-- 日本（東京／京阪神／四國）：富士山＋紅色鳥居＋可愛雲朵 -->
           <svg
-            v-else
+            v-else-if="isJapan"
             viewBox="0 0 220 96"
             class="w-48 h-24 animate-ehon-float"
             aria-label="日本旅遊手繪插圖"
@@ -286,12 +240,24 @@ function getTransportChipColor(label: string): string {
             <path d="M150 48 L198 48 M156 58 L192 58 M162 48 L162 84 M186 48 L186 84" stroke="#3E3A39" stroke-width="2.2" stroke-linecap="round" />
             <path d="M18 84 L204 84" stroke="#3E3A39" stroke-width="3" stroke-linecap="round" />
           </svg>
+          <!-- 其他目的地：飛機、雲朵與山丘，不亂套別的城市地標 -->
+          <svg
+            v-else
+            viewBox="0 0 220 96"
+            class="w-48 h-24 animate-ehon-float"
+            aria-label="旅行手繪插圖"
+          >
+            <circle cx="184" cy="22" r="12" fill="#F6D27A" stroke="#3E3A39" stroke-width="3" />
+            <path d="M18 84 Q58 58 96 78 T202 74 L202 90 L18 90 Z" fill="#B9DAA5" stroke="#3E3A39" stroke-width="3" stroke-linejoin="round" />
+            <path d="M34 58 L92 34 L78 58 L104 48 L70 74 L66 60 Z" fill="#A8D3E6" stroke="#3E3A39" stroke-width="3" stroke-linejoin="round" />
+            <path d="M126 34 C138 22 164 24 172 36 C184 36 194 43 194 51 C194 59 186 64 174 64 L136 64 C124 64 116 57 118 48 C119 42 122 37 126 34 Z" fill="#FFFCF6" stroke="#3E3A39" stroke-width="3" stroke-linejoin="round" />
+          </svg>
         </div>
 
         <div class="inline-flex items-center gap-2 bg-[#F6D27A] border-[2.5px] border-[#3E3A39] rounded-full px-3.5 py-1 text-xs font-bold">
           <span>{{ cityLabel }} {{ state.days.length }} 日小旅行</span>
           <span v-if="countdownDays !== null">
-            · {{ countdownDays > 0 ? `出發倒數 ${countdownDays} 天` : countdownDays === 0 ? '就是今天出發！' : '旅途進行中' }}
+            · {{ countdownLabel }}
           </span>
         </div>
 
@@ -314,23 +280,17 @@ function getTransportChipColor(label: string): string {
             <span class="inline-block rounded-full bg-[#F6D27A] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
               ✈ 航班資訊
             </span>
-            <button
-              type="button"
-              class="text-xs font-bold underline underline-offset-4 print:hidden"
-              @click="activeQrModal = 'boarding'"
-            >
-              開啟登機 QR →
-            </button>
+            <span class="text-xs font-bold">出發前再確認班號與航廈</span>
           </div>
           <div v-if="state.flight" class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
             <div class="rounded-2xl bg-[#FFFCF6] border-2 border-[#3E3A39] p-3">
-              <p class="text-[11px] opacity-75">去程落地</p>
-              <p class="text-base font-bold">{{ state.flight.arrivalTime }}</p>
+              <p class="text-[11px] opacity-75">去程{{ state.flight.outboundDepartTime ? ` ${state.flight.outboundDepartTime} 出發・` : '' }}落地</p>
+              <p class="text-base font-bold">{{ state.flight.arrivalTime || '待填時間' }}</p>
               <p class="text-[11px] font-bold text-[#3E3A39]">{{ state.flight.outboundFlightNo || '待填班號' }}</p>
             </div>
             <div class="rounded-2xl bg-[#FFFCF6] border-2 border-[#3E3A39] p-3">
-              <p class="text-[11px] opacity-75">回程起飛</p>
-              <p class="text-base font-bold">{{ state.flight.departureTime }}</p>
+              <p class="text-[11px] opacity-75">回程起飛{{ state.flight.returnArrivalTime ? `・${state.flight.returnArrivalTime} 抵達` : '' }}</p>
+              <p class="text-base font-bold">{{ state.flight.departureTime || '待填時間' }}</p>
               <p class="text-[11px] font-bold text-[#3E3A39]">{{ state.flight.returnFlightNo || '待填班號' }}</p>
             </div>
           </div>
@@ -502,32 +462,6 @@ function getTransportChipColor(label: string): string {
                   {{ item.label }}
                 </span>
               </label>
-              <!-- eSIM 待辦下方直接給依國家產生的購買連結 -->
-              <div
-                v-if="item.id === 'pre-3' && esimGroups.length > 0"
-                class="mt-1.5 ml-2 space-y-1.5"
-              >
-                <div
-                  v-for="group in esimGroups"
-                  :key="group.country"
-                  class="flex flex-wrap items-center gap-1.5"
-                >
-                  <span class="text-[11px] font-bold text-[#3E3A39]/70">
-                    {{ group.country }} eSIM：
-                  </span>
-                  <a
-                    v-for="link in group.links"
-                    :key="`${group.country}-${link.provider}`"
-                    :href="link.url"
-                    target="_blank"
-                    rel="noopener noreferrer sponsored"
-                    class="inline-flex items-center gap-1 rounded-full bg-white border-2 border-[#3E3A39] px-2.5 py-0.5 text-[11px] font-bold btn-h-sm"
-                  >
-                    <span>{{ link.provider }}</span>
-                    <ExternalIcon />
-                  </a>
-                </div>
-              </div>
             </li>
           </ul>
         </div>
@@ -555,62 +489,5 @@ function getTransportChipColor(label: string): string {
       </section>
     </div>
 
-    <!-- 登機證 & Visit Japan Web QR Code 快捷彈窗 -->
-    <div
-      v-if="activeQrModal"
-      class="fixed inset-0 z-[60] bg-[#3E3A39]/70 flex items-center justify-center p-4 print:hidden"
-      @click.self="activeQrModal = null"
-    >
-      <div class="w-full max-w-sm rounded-3xl bg-[#FFFCF6] border-[3px] border-[#3E3A39] shadow-[6px_6px_0_#3E3A39] p-5 space-y-4 text-center">
-        <div class="flex items-center justify-between">
-          <span class="rounded-full bg-[#F6D27A] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
-            {{ activeQrModal === 'boarding' ? '✈ 登機證 QR Code' : isJapan ? '🇯🇵 Visit Japan Web QR' : isKorea ? '🇰🇷 入境檢疫 QR Code' : '入境文件 QR Code' }}
-          </span>
-          <button
-            type="button"
-            class="font-bold px-2 btn-h-sm"
-            @click="activeQrModal = null"
-          >
-            關閉 ×
-          </button>
-        </div>
-
-        <div class="rounded-2xl bg-white border-[3px] border-[#3E3A39] p-4 flex flex-col items-center justify-center min-h-[220px]">
-          <img
-            v-if="uploadedQrImages[activeQrModal]"
-            :src="uploadedQrImages[activeQrModal]"
-            alt="已上傳的 QR Code"
-            class="max-h-56 w-auto object-contain"
-          />
-          <div v-else class="space-y-3 text-center">
-            <!-- 可愛 QR 示意圖示 -->
-            <svg viewBox="0 0 80 80" class="w-20 h-20 mx-auto" aria-hidden="true">
-              <rect x="6" y="6" width="24" height="24" rx="4" fill="#F2A497" stroke="#3E3A39" stroke-width="3" />
-              <rect x="13" y="13" width="10" height="10" rx="2" fill="#3E3A39" />
-              <rect x="50" y="6" width="24" height="24" rx="4" fill="#A8D3E6" stroke="#3E3A39" stroke-width="3" />
-              <rect x="57" y="13" width="10" height="10" rx="2" fill="#3E3A39" />
-              <rect x="6" y="50" width="24" height="24" rx="4" fill="#B9DAA5" stroke="#3E3A39" stroke-width="3" />
-              <rect x="13" y="57" width="10" height="10" rx="2" fill="#3E3A39" />
-              <rect x="44" y="44" width="10" height="10" fill="#3E3A39" />
-              <rect x="60" y="44" width="12" height="12" fill="#F6D27A" stroke="#3E3A39" stroke-width="2.5" />
-              <rect x="44" y="60" width="28" height="12" fill="#3E3A39" />
-            </svg>
-            <p class="text-xs text-[#3E3A39]/80">
-              上傳你的截圖後會保存在手機本機，過海關一秒點開掃描！
-            </p>
-          </div>
-        </div>
-
-        <label class="block w-full cursor-pointer rounded-2xl bg-[#F2A497] border-[2.5px] border-[#3E3A39] shadow-[3px_3px_0_#3E3A39] py-2.5 text-xs font-bold">
-          <span>{{ uploadedQrImages[activeQrModal] ? '更換 QR Code 截圖' : '從相簿選擇 QR Code 截圖' }}</span>
-          <input
-            type="file"
-            accept="image/*"
-            class="hidden"
-            @change="handleQrUpload(activeQrModal, $event)"
-          />
-        </label>
-      </div>
-    </div>
   </div>
 </template>

@@ -17,15 +17,18 @@ import {
   type AiImagePromptStyle
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
+import { TRIP_THEME_OPTIONS, tripThemeLabel, type TripThemeId } from '~/utils/tripTheme'
 
 const props = withDefaults(
   defineProps<{
     open: boolean
     state: PlannerState
     cityLabel?: string
+    initialTheme?: TripThemeId | null
   }>(),
   {
-    cityLabel: ''
+    cityLabel: '',
+    initialTheme: null
   }
 )
 
@@ -36,7 +39,7 @@ const emit = defineEmits<{
 const router = useRouter()
 const { trackEvent } = useAnalytics()
 
-const selectedTheme = ref<ImageCardTheme>('timetable')
+const selectedTheme = ref<ImageCardTheme>(props.initialTheme || 'timetable')
 const captureHostRef = ref<HTMLElement | null>(null)
 
 // 預覽卡固定 390px 設計寬：依容器實際寬度等比例縮放並把版面寬高一起縮，
@@ -89,12 +92,8 @@ const exportingExcel = ref(false)
 const exportedExcelDone = ref(false)
 const actionError = ref('')
 
-const themeOptions: Array<{ id: ImageCardTheme; label: string; dotColor: string }> = [
-  { id: 'timetable', label: '清爽時間表', dotColor: '#4A6B5D' },
-  { id: 'maproute', label: '地圖路線', dotColor: '#7BA08C' },
-  { id: 'picturebook', label: '日系繪本', dotColor: '#F2A497' },
-  { id: 'journal', label: '日系旅手帳', dotColor: '#8B6B4E' }
-]
+// 與出門手冊共用同一套風格主題：選一次，圖與手冊連結同風格
+const themeOptions = TRIP_THEME_OPTIONS
 
 // 唯一資料源：所有輸出（PNG / LINE / Excel / A4 列印）共用同一份 Model
 const model = computed(() => buildTripExportModel(props.state, props.cityLabel))
@@ -107,6 +106,7 @@ watch(
   () => props.open,
   (isOpen) => {
     if (!isOpen) return
+    if (props.initialTheme) selectedTheme.value = props.initialTheme
     previewPngUrl.value = ''
     previewPngFileName.value = ''
     pngDoneMessage.value = ''
@@ -139,7 +139,7 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = selectedTheme.value === 'picturebook' ? '#FCF8F0' : selectedTheme.value === 'journal' ? '#FAF5EB' : '#FFFFFF'
+    const bgColor = selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#FAF5EB' : '#FFFFFF'
     const fileName = buildSafeFileName('全程行程圖')
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
       width: 390,
@@ -193,7 +193,7 @@ async function handleShareHandbookLink() {
 
   const targetId = props.state.id || 'new'
   const token = encodePlannerSharePayload(props.state)
-  const shareUrl = `${window.location.origin}/trip/${encodeURIComponent(targetId)}?data=${encodeURIComponent(token)}`
+  const shareUrl = `${window.location.origin}/trip/${encodeURIComponent(targetId)}?theme=${encodeURIComponent(selectedTheme.value)}&data=${encodeURIComponent(token)}`
   const shareTitle = `${model.value.title}｜出門手冊`
   const shareText = `我用直直走排好的 ${model.value.cityLabel} ${model.value.daysCount} 天行程（共 ${model.value.totalStops} 站），點開就能看地圖導航或複製自己改：`
 
@@ -204,7 +204,7 @@ async function handleShareHandbookLink() {
         text: shareText,
         url: shareUrl
       })
-      trackEvent('share_handbook_link', { city: model.value.cityId, method: 'native_share' })
+      trackEvent('share_handbook_link', { city: model.value.cityId, method: 'native_share', theme: selectedTheme.value })
       sharedLinkMessage.value = '已開啟分享選單'
       return
     } catch (err: unknown) {
@@ -216,8 +216,8 @@ async function handleShareHandbookLink() {
   if (navigator.clipboard) {
     try {
       await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`)
-      trackEvent('share_handbook_link', { city: model.value.cityId, method: 'clipboard' })
-      sharedLinkMessage.value = '✓ 已複製手冊連結，直接貼到 LINE 就好'
+      trackEvent('share_handbook_link', { city: model.value.cityId, method: 'clipboard', theme: selectedTheme.value })
+      sharedLinkMessage.value = `✓ 已複製${tripThemeLabel(selectedTheme.value)}風手冊連結，直接貼到 LINE 就好`
       setTimeout(() => {
         sharedLinkMessage.value = ''
       }, 3000)
@@ -358,7 +358,7 @@ function handleOpenPrintPage() {
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
             <h3 class="text-sm font-bold text-[#1E3240]">存成圖片（傳 LINE／社群）</h3>
-            <p class="text-xs text-[#5D7485]">全程一張高解析長圖，放大看也清楚</p>
+            <p class="text-xs text-[#5D7485]">全程一張高解析長圖；選的風格也會套用到下方手冊連結</p>
           </div>
           <!-- 四種風格切換 -->
           <div class="flex flex-wrap items-center justify-end gap-1.5">
@@ -476,7 +476,7 @@ function handleOpenPrintPage() {
           class="w-full h-[38px] px-4 rounded-full border border-[#4A6B5D] bg-[#E3ECE6] hover:bg-[#D5E4DA] text-xs font-semibold text-[#2F4B3F] transition-colors"
           @click="handleShareHandbookLink"
         >
-          一鍵分享出門手冊連結給旅伴
+          一鍵分享{{ tripThemeLabel(selectedTheme) }}風出門手冊給旅伴
         </button>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -513,7 +513,7 @@ function handleOpenPrintPage() {
         </div>
 
         <div class="space-y-2 rounded-2xl border border-dashed border-[#C7D6DF] bg-[#F7FAFB] p-3">
-          <p class="text-xs font-semibold text-[#3C5464]">AI 繪圖 Prompt（貼到 Gemini / Nano Banana 生全程攻略圖）</p>
+          <p class="text-xs font-semibold text-[#3C5464]">AI Prompt（貼到 Gemini 生全程攻略圖，或用繪本網站風做單一 HTML）</p>
           <div class="flex flex-wrap gap-1.5">
             <button
               v-for="opt in AI_IMAGE_PROMPT_STYLES"
@@ -537,7 +537,9 @@ function handleOpenPrintPage() {
           >
             {{
               copiedPrompt
-                ? '✓ 已複製 Prompt，貼到 Gemini / Nano Banana 就能生圖'
+                ? selectedAiStyle === 'picturebook-website'
+                ? '✓ 已複製 Prompt，貼到 Gemini / Claude 就能做繪本行程網站'
+                : '✓ 已複製 Prompt，貼到 Gemini / Nano Banana 就能生圖'
                 : `複製「${AI_IMAGE_PROMPT_STYLES.find((o) => o.id === selectedAiStyle)?.label}」Prompt`
             }}
           </button>

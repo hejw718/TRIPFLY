@@ -456,7 +456,12 @@ export function formatTripAsLineText(model: TripExportModel): string {
   return lines.join('\n')
 }
 
-export type AiImagePromptStyle = 'handdrawn-map' | 'vintage-stamp' | 'neon-night' | 'card-grid'
+export type AiImagePromptStyle =
+  | 'handdrawn-map'
+  | 'vintage-stamp'
+  | 'neon-night'
+  | 'card-grid'
+  | 'picturebook-website'
 
 export const AI_IMAGE_PROMPT_STYLES: Array<{
   id: AiImagePromptStyle
@@ -480,6 +485,12 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
     label: '霓虹燈夜景',
     description:
       '霓虹燈夜景風：深藍夜色背景、霓虹燈管線條與招牌光暈，適合城市夜遊與夜市氛圍；文字用高對比亮色，確保每個字都讀得清楚，不要糊成光暈。'
+  },
+  {
+    id: 'picturebook-website',
+    label: '日系繪本行程網站',
+    description:
+      '日系繪本風單一 HTML 旅遊行程網站：和紙白底、墨灰粗線框、大圓角、平塗不用漸層，配珊瑚粉、山吹黃、水色與若竹綠，Huninn 字型與手繪 SVG 插圖。'
   },
   {
     id: 'card-grid',
@@ -541,6 +552,40 @@ export function formatTripAsAiImagePrompt(
           .filter(Boolean)
           .join(' ／ ')
       : ''
+
+  if (style.id === 'picturebook-website') {
+    return [
+      '請根據下方的行程資料，做一個旅遊行程網站（單一 HTML 檔，CSS 與 JavaScript 都寫在同一個檔案裡）。',
+      '',
+      '風格：',
+      '- 日系繪本風，可愛簡約，只用淺色底',
+      '- 底色和紙白 #FFFCF6，3px 墨灰粗線框 #3E3A39，大圓角，平塗不用漸層',
+      '- 配色：珊瑚粉 #F2A497、山吹黃 #F6D27A、水色 #A8D3E6、若竹綠 #B9DAA5',
+      '- 字型：Google Fonts「Huninn」',
+      `- 用 SVG 自己畫插圖，題材配合「${model.cityLabel}」的目的地特色（地標、交通工具、風景）；不確定的地標不要亂畫成別的城市。`,
+      '',
+      '內容：',
+      '- 頂端固定選單',
+      '- 首頁插圖＋標題＋出發倒數',
+      '- 航班卡片',
+      '- 每日行程：上方用日期切換，下方是時間軸，交通方式用彩色小標籤，重點行程標「必去」',
+      '- 可打勾的待辦清單、住宿資訊',
+      '- 出發前清單',
+      '- 行李清單（只放通用項目，不要編造我的個人物品）',
+      '',
+      '動畫：插圖會輕輕動，切換日期時有彈跳效果；要支援「減少動態效果」設定（prefers-reduced-motion）。',
+      '手機優先、繁體中文。所有站名、時間與住宿照下方資料一字不改，不要編造沒有提供的景點、餐廳、飯店或時間。',
+      '',
+      `標題：【${model.title}】`,
+      `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主・共 ${model.totalStops} 站`,
+      ...(model.startDate ? [`出發日期：${model.startDate}`] : []),
+      ...(flightText ? [`班機：${flightText}`] : []),
+      `住宿：${hotelText}`,
+      '',
+      '每日行程：',
+      ...dayLines
+    ].join('\n')
+  }
 
   const lines: string[] = [
     `請根據以下旅遊行程，幫我繪製一張「${style.label}」風格的全程攻略圖（全部天數都在同一張圖上）：`,
