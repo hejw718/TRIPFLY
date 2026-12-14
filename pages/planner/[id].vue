@@ -211,6 +211,37 @@ function parsePlannerStepQuery(value: unknown): PlannerStep | null {
 }
 const plannerStep = ref<PlannerStep>(parsePlannerStepQuery(route.query.step) ?? 1);
 
+// 延遲存檔：空白開始先不寫本機、不計入「我的行程」份數；
+// 第一個實質編輯（加第 1 站／改標題／改日期／選目的地等）才正式存檔。
+// 自動排產生的行程內容已實質，載入時直接啟用，照常存。
+const draftSaveActivated = ref(false);
+let draftBaseline: string | null = null;
+
+// 雲端免登入共編與同步狀態（建立、自動同步、衝突處理見 composables/usePlannerCloudSync.ts）。
+// 必須放在前面：後面有 computed／watch（例如 hasSubstantive 檢查「是不是公開分享過的行程」）
+// 在建立當下就會讀 cloudTripId，宣告在它們之後會丟 ReferenceError（登入且有公開行程時才會發生）。
+const {
+  cloudTripId,
+  cloudEditKey,
+  cloudVersion,
+  cloudSyncStatus,
+  cloudStorageMode,
+  cloudConflictVersion,
+  creatingCloudTrip,
+  ensureCloudTrip,
+  scheduleCloudSync,
+  applyConflictLatest,
+  skipNextSync,
+  isSkippingNextSync,
+  cancelScheduledSync,
+} = usePlannerCloudSync({
+  state,
+  isReadonly,
+  draftSaveActivated,
+  plannerStep,
+  onSynced: () => syncCurrentTripToGoogleAccount(),
+});
+
 // 用 history API 同步而非 router.push：建雲端行程後網址列 id 已用 replaceState 換成雲端 id，
 // router 的 route 還停在舊 id，走 router 會把網址打回舊 id；history 寫法保留目前路徑與其他參數。
 // 共編金鑰（?key=／#key=）一律不留在同步後的網址；data 帶入參數在已存檔後也可移除，
@@ -1036,34 +1067,6 @@ function doDeleteSavedTrip(targetId: string) {
   }
 }
 
-// 延遲存檔：空白開始先不寫本機、不計入「我的行程」份數；
-// 第一個實質編輯（加第 1 站／改標題／改日期／選目的地等）才正式存檔。
-// 自動排產生的行程內容已實質，載入時直接啟用，照常存。
-const draftSaveActivated = ref(false);
-let draftBaseline: string | null = null;
-
-// 雲端免登入共編與同步狀態（建立、自動同步、衝突處理見 composables/usePlannerCloudSync.ts）
-const {
-  cloudTripId,
-  cloudEditKey,
-  cloudVersion,
-  cloudSyncStatus,
-  cloudStorageMode,
-  cloudConflictVersion,
-  creatingCloudTrip,
-  ensureCloudTrip,
-  scheduleCloudSync,
-  applyConflictLatest,
-  skipNextSync,
-  isSkippingNextSync,
-  cancelScheduledSync,
-} = usePlannerCloudSync({
-  state,
-  isReadonly,
-  draftSaveActivated,
-  plannerStep,
-  onSynced: () => syncCurrentTripToGoogleAccount(),
-});
 const showShareCollabModal = ref(false);
 // 開既有行程時先蓋住半成品時間軸，等雲端／本機資料載完才顯示；全新空白行程不用等
 const isInitialLoading = ref(plannerId.value !== "new");
