@@ -6,7 +6,6 @@ import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
-import { partyLabelForItinerary } from '~/utils/partyLabel'
 import ItineraryFilters from '~/components/itinerary/ItineraryFilters.vue'
 import {
   DEFAULT_ITINERARY_FILTERS,
@@ -20,8 +19,6 @@ import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { getPlaceById } from '~/data/places'
 import { getInterestTagById } from '~/data/interestTags'
 import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
-import { coverPlaceholder } from '~/utils/cityCover'
-import { getItineraryCover } from '~/utils/itineraryCover'
 import { itinerarySortTime } from '~/utils/publishDate'
 import { listMyTrips, type MyTripSummary } from '~/utils/myTrips'
 import type { CityId, Place, PublicItinerary } from '~/types/travel'
@@ -267,22 +264,6 @@ function clearFilters() {
   filters.value = { ...DEFAULT_ITINERARY_FILTERS }
 }
 
-function getRoutePreviewStops(trip: PublicItinerary): string[] {
-  const names: string[] = []
-  for (const day of trip.days) {
-    for (const stop of day.stops) {
-      const name =
-        stop.name ||
-        trip.customPlaces?.find((place) => place.id === stop.placeId)?.name ||
-        getPlaceById(stop.placeId)?.name
-      if (name && !names.includes(name)) {
-        names.push(name.replace(/（.*?）/g, ''))
-      }
-      if (names.length >= 4) return names
-    }
-  }
-  return names
-}
 
 </script>
 
@@ -663,7 +644,7 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
       </div>
     </section>
 
-    <!-- ==================== 2. 非對稱雜誌感精選行程誌（一大兩小＋舒展網格） ==================== -->
+    <!-- ==================== 2. 精選行程誌（手機一欄、桌機兩兩一排） ==================== -->
     <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-16">
       <div class="mb-5 space-y-4 sm:mb-8 sm:space-y-5">
         <div class="space-y-1">
@@ -696,56 +677,13 @@ function getRoutePreviewStops(trip: PublicItinerary): string[] {
         </button>
       </div>
 
-      <!-- 主打第一篇：寬幅橫式雜誌封面卡（打破千篇一律三欄豆腐塊！） -->
-      <NuxtLink
-        v-if="filteredItineraries[0]"
-        :to="`/itinerary/${filteredItineraries[0].slug}`"
-        class="card card-interactive group mb-8 grid w-full min-w-0 max-w-full grid-cols-1 lg:grid-cols-12 rounded-3xl bg-white border border-[#D7E1E8] overflow-hidden hover:border-[#7B91A1] transition-colors"
-      >
-        <div class="min-w-0 lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[320px] overflow-hidden bg-[#E6EEF3]">
-          <img
-            :src="getItineraryCover(filteredItineraries[0])"
-            @error="($event.target as HTMLImageElement).src = coverPlaceholder(filteredItineraries[0].customDestination || filteredItineraries[0].cityName)"
-            :alt="filteredItineraries[0].title"
-            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-          />
-        </div>
-        <div class="min-w-0 lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6">
-          <div class="space-y-3.5">
-            <p class="font-mono-num text-[11px] text-[#5D7485]">
-              {{ filteredItineraries[0].daysCount }} 天<template v-if="partyLabelForItinerary(filteredItineraries[0])"> · {{ partyLabelForItinerary(filteredItineraries[0]) }}</template> · {{ filteredItineraries[0].authorName || '直直走' }}
-            </p>
-
-            <h3 class="itinerary-card-title break-words">
-              {{ filteredItineraries[0].title }}
-            </h3>
-
-            <p class="pt-3 border-t border-dashed border-[#D7E1E8] text-xs text-[#3C5464] leading-relaxed">
-              從 {{ getRoutePreviewStops(filteredItineraries[0])[0] }} 開始
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pt-3 border-t border-[#EDF2F6] text-xs">
-            <div v-if="filteredItineraries[0].totalBudgetTwd" class="min-w-0 space-y-0.5">
-              <p class="font-mono-num text-[#1E3240] whitespace-nowrap">
-                {{ filteredItineraries[0].totalBudgetTwd.split('（')[0] }}
-              </p>
-            </div>
-            <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>
-            <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
-              查看動線 →
-            </span>
-          </div>
-        </div>
-      </NuxtLink>
-
-      <!-- 其餘行程：與 /itinerary 共用同一張卡，價錢與公開日期分開 -->
-      <div class="grid min-w-0 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- 全部行程同一種卡：手機一欄、桌機兩兩一排（不要寬幅主打、不要三欄） -->
+      <div class="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-6">
         <ItineraryCard
-          v-for="(trip, idx) in filteredItineraries.slice(1)"
+          v-for="(trip, idx) in filteredItineraries"
           :key="trip.slug"
           :trip="trip"
-          :index="idx + 1"
+          :index="idx"
           compact
           class="min-w-0"
         />
