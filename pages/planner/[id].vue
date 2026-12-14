@@ -15,6 +15,8 @@ const TripExportModal = defineAsyncComponent(() => import("~/components/planner/
 import PlannerMembersPanel from "~/components/planner/PlannerMembersPanel.vue";
 import PlannerAdjustDaySheet from "~/components/planner/PlannerAdjustDaySheet.vue";
 import PlannerPlaceholderHotelSheet from "~/components/planner/PlannerPlaceholderHotelSheet.vue";
+import PlannerStepTabs from "~/components/planner/PlannerStepTabs.vue";
+import PlannerDayHeader from "~/components/planner/PlannerDayHeader.vue";
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import FlightPresetPicker from "~/components/ui/FlightPresetPicker.vue";
 import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
@@ -5416,45 +5418,14 @@ function handleSelectHandDrawnStop(index: number) {
         aria-label="行程規劃步驟"
         class="pt-3 border-t border-[#E6EEF3] grid grid-cols-2 sm:grid-cols-4 gap-2 scroll-mt-32"
       >
-        <button
-          v-for="item in PLANNER_STEPS"
-          :key="`step-tab-${item.step}`"
-          type="button"
-          class="rounded-xl border px-3 py-2.5 text-left transition-all flex items-center justify-between gap-2"
-          :class="
-            plannerStep === item.step
-              ? 'bg-[#1E3240] text-white border-[#1E3240] shadow-xs'
-              : 'bg-[#F4F7F9]/70 text-[#5D7485] border-[#D7E1E8] hover:border-[#7B91A1] hover:bg-white'
-          "
-          @click="goToPlannerStep(item.step)"
-        >
-          <div class="min-w-0">
-            <p
-              class="font-mono-num text-[10px]"
-              :class="plannerStep === item.step ? 'text-[#A8C4D4]' : 'text-[#8FA4B3]'"
-            >
-              STEP 0{{ item.step }}
-            </p>
-            <p class="text-xs font-semibold min-w-0 break-words mt-0.5">
-              {{ item.title }}
-            </p>
-          </div>
-          <span
-            v-if="
-              (item.step === 1 && state.flight) ||
-              (item.step === 2 && allHotels.length > 0) ||
-              (item.step === 3 && totalStopsCount > 0)
-            "
-            class="shrink-0 h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold"
-            :class="
-              plannerStep === item.step
-                ? 'bg-[#4A6B5D] text-white'
-                : 'bg-[#E3ECE6] text-[#4A6B5D]'
-            "
-          >
-            ✓
-          </span>
-        </button>
+        <PlannerStepTabs
+          :steps="PLANNER_STEPS"
+          :planner-step="plannerStep"
+          :has-flight="!!state.flight"
+          :has-hotel="allHotels.length > 0"
+          :has-stops="totalStopsCount > 0"
+          @select="goToPlannerStep"
+        />
       </nav>
     </section>
 
@@ -5929,54 +5900,21 @@ function handleSelectHandDrawnStop(index: number) {
     <div v-if="plannerStep === 3" class="w-full min-w-0 max-w-full space-y-4 pb-6">
       <!-- 天數頁籤與當日開跑時間條：手機分兩列（日期＋票券試算／開跑＋複製＋新增），
            按鈕可換行，絕不把整頁撐出水平捲動；桌機維持單列 -->
-      <div ref="step3TopRef" class="paper-panel w-full min-w-0 max-w-full px-3.5 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 scroll-mt-32">
-        <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
-          <span class="whitespace-nowrap text-sm font-bold text-[#1E3240]">D{{ currentDay?.dayNumber || 1 }}</span>
-          <span v-if="currentDayDateInfo" class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayDateInfo.shortLabel }}</span>
-          <span class="whitespace-nowrap text-xs text-[#7B91A1]">{{ currentDayPlaces.length }} 站</span>
-          <span class="min-w-0 flex-1"></span>
-          <button
-            v-if="totalStopsCount > 0"
-            type="button"
-            class="h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[13px] text-[#385347] font-medium hover:bg-[#D5E4DA] transition-colors"
-            @click="openTicketSheet()"
-          >
-            票券試算<template v-if="ticketTrialCount > 0">（{{ ticketTrialCount }}）</template>
-          </button>
-        </div>
-
-        <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto">
-          <label
-            v-if="currentDay"
-            class="h-[38px] shrink-0 flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 font-mono-num text-[11px] text-[#5D7485]"
-            title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
-          >
-            <span class="whitespace-nowrap shrink-0">D{{ currentDay.dayNumber }} 開跑</span>
-            <Time24Input
-              :model-value="effectiveCurrentDayStartTime"
-              :disabled="isReadonly"
-              aria-label="開跑時間（24 小時制）"
-              class="w-[52px] rounded-full bg-transparent text-center text-[13px] font-semibold text-[#1E3240] outline-none"
-              @update:model-value="effectiveCurrentDayStartTime = $event"
-            />
-          </label>
-          <button
-            v-if="!isReadonly && currentDayPlaces.length > 0"
-            type="button"
-            class="h-[38px] shrink-0 whitespace-nowrap px-3 border border-[#D7E1E8] bg-[#F4F7F9] text-[13px] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
-            @click="duplicateCurrentDay"
-          >
-            複製今天
-          </button>
-          <button
-            v-if="!isReadonly"
-            type="button"
-            class="h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
-            @click="addDay"
-          >
-            + 新增一天
-          </button>
-        </div>
+      <div ref="step3TopRef">
+        <PlannerDayHeader
+          :day-number="currentDay?.dayNumber || 1"
+          :date-label="currentDayDateInfo?.shortLabel"
+          :stop-count="currentDayPlaces.filter((pl) => !isPlaceholderHotelId(pl.id)).length"
+          :has-stops="totalStopsCount > 0"
+          :ticket-trial-count="ticketTrialCount"
+          :has-day="!!currentDay"
+          :start-time="effectiveCurrentDayStartTime"
+          :readonly="isReadonly"
+          @open-ticket-sheet="openTicketSheet()"
+          @update:start-time="effectiveCurrentDayStartTime = $event"
+          @duplicate-day="duplicateCurrentDay"
+          @add-day="addDay"
+        />
       </div>
 
       <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加景點，一指秒切免狂滑；
