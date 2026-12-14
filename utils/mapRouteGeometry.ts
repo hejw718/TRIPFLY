@@ -14,9 +14,15 @@ export interface DayRouteGeometry {
 // 同一份行程預覽卡與離屏產圖卡各一份元件，模組層快取避免重複請求
 const geometryCache = new Map<string, Promise<[number, number][] | null>>()
 
-async function fetchJsonWithTimeout(url: string, ms: number): Promise<any | null> {
+async function fetchJsonWithTimeout(
+  url: string,
+  ms: number,
+  outerSignal?: AbortSignal
+): Promise<any | null> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), ms)
+  const onOuterAbort = () => ctrl.abort()
+  outerSignal?.addEventListener('abort', onOuterAbort, { once: true })
   try {
     const res = await fetch(url, { signal: ctrl.signal })
     if (!res.ok) return null
@@ -25,6 +31,7 @@ async function fetchJsonWithTimeout(url: string, ms: number): Promise<any | null
     return null
   } finally {
     clearTimeout(timer)
+    outerSignal?.removeEventListener('abort', onOuterAbort)
   }
 }
 
@@ -50,32 +57,50 @@ function fetchRoadLine(
     // 瀏覽器抓不到退回直線；站內代理在 Cloudflare 抓 router.project-osrm.org
     // 也回空，代理已改多上游。FOSSGIS routing.openstreetmap.de 有真 foot/car）
     const fossgisProfile = profile === 'foot' ? 'routed-foot' : 'routed-car'
-    const attempts: Array<Promise<[number, number][] | null>> = [
+    // Promise.any：任一路先成功就用並 abort 其他路，不等最慢的
+    const raceCtrl = new AbortController()
+    const attempt = (p: Promise<[number, number][] | null>) =>
+      p.then((line) => {
+        if (!line) throw new Error('no geometry')
+        return line
+      })
+    const attempts: Array<Promise<[number, number][]>> = [
       // 站內代理（多上游＋KV 快取）
-      fetchJsonWithTimeout(
-        `/api/route-geometry?profile=${profile}&points=${encodeURIComponent(points)}`,
-        8000
-      ).then((d) =>
-        d?.ok && Array.isArray(d.coords) && d.coords.length > 1
-          ? (d.coords as [number, number][])
-          : null
+      attempt(
+        fetchJsonWithTimeout(
+          `/api/route-geometry?profile=${profile}&points=${encodeURIComponent(points)}`,
+          8000,
+          raceCtrl.signal
+        ).then((d) =>
+          d?.ok && Array.isArray(d.coords) && d.coords.length > 1
+            ? (d.coords as [number, number][])
+            : null
+        )
       ),
       // FOSSGIS 直連
-      fetchJsonWithTimeout(
-        `https://routing.openstreetmap.de/${fossgisProfile}/route/v1/driving/${path}?overview=simplified&geometries=geojson`,
-        8000
-      ).then(parseOsrmGeometry),
+      attempt(
+        fetchJsonWithTimeout(
+          `https://routing.openstreetmap.de/${fossgisProfile}/route/v1/driving/${path}?overview=simplified&geometries=geojson`,
+          8000,
+          raceCtrl.signal
+        ).then(parseOsrmGeometry)
+      ),
       // OSRM 公開路由直連
-      fetchJsonWithTimeout(
-        `https://router.project-osrm.org/route/v1/${profile}/${path}?overview=simplified&geometries=geojson`,
-        8000
-      ).then(parseOsrmGeometry)
+      attempt(
+        fetchJsonWithTimeout(
+          `https://router.project-osrm.org/route/v1/${profile}/${path}?overview=simplified&geometries=geojson`,
+          8000,
+          raceCtrl.signal
+        ).then(parseOsrmGeometry)
+      )
     ]
-    const results = await Promise.allSettled(attempts)
-    for (const r of results) {
-      if (r.status === 'fulfilled' && r.value) return r.value
+    try {
+      return await Promise.any(attempts)
+    } catch {
+      return null
+    } finally {
+      raceCtrl.abort()
     }
-    return null
   })()
   geometryCache.set(key, promise)
   // 失敗不長留快取，之後重開彈窗可再試
