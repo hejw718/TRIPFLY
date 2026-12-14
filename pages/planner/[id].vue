@@ -85,6 +85,7 @@ import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import { buildPlaceholderHotel, isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { restorePersonalTicketFields } from "~/utils/personalTicketFields";
+import { oldToNewIndexMap, remapDayRecords, reorderSlotsByIds } from "~/utils/dayEdits";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
   airportWaitSummary,
@@ -2837,19 +2838,6 @@ function applySlimMove(idx: number) {
   showAdjustDaySheet.value = false;
   showActionToast(`已更新今日行程，移到 D${target.dayNumber}`, true);
 }
-// 依新的 id 順序重排 slot：同一個 id 出現多次（例如起終點同一間飯店）時依序對應，
-// 不會把兩筆搞混；對不上的 id（理論上不會發生）就放棄重排、維持原順序。
-function reorderSlotsByIds<T extends { id: string }>(slots: T[], orderedIds: string[]): T[] {
-  const remaining = [...slots];
-  const result: T[] = [];
-  for (const id of orderedIds) {
-    const at = remaining.findIndex((slot) => slot.id === id);
-    if (at < 0) return slots;
-    result.push(remaining.splice(at, 1)[0]);
-  }
-  return remaining.length === 0 ? result : slots;
-}
-
 // 換一批：保留起終點與指定時間的站，其餘換成同城市還沒排、離今天中心近的景點
 const swapBatchCount = computed(() => {
   const fixed = currentDay.value?.stopStartOverrides || {};
@@ -3930,38 +3918,10 @@ function remapDayIndexMaps(
   day: PlannerState["days"][number],
   newOrderOldIndices: number[],
 ) {
-  const remap = <T>(rec?: Record<number, T>): Record<number, T> | undefined => {
-    if (!rec) return undefined;
-    const next: Record<number, T> = {};
-    newOrderOldIndices.forEach((oldIdx, newIdx) => {
-      if (oldIdx >= 0 && rec[oldIdx] !== undefined) {
-        next[newIdx] = rec[oldIdx];
-      }
-    });
-    return Object.keys(next).length > 0 ? next : undefined;
-  };
-  day.stopNameOverrides = remap(day.stopNameOverrides);
-  day.stopNotes = remap(day.stopNotes);
-  day.stayOverrides = remap(day.stayOverrides);
-  day.stopStartOverrides = remap(day.stopStartOverrides);
-  day.stopMealOverrides = remap(day.stopMealOverrides);
-  day.tickets = remap(day.tickets);
-  // 交通段覆寫／套票以「段」為鍵：只有新順序中仍相鄰且同向的舊段才保留，
-  // 刪站合併掉的兩段、重排後不再相鄰的段直接丟棄，不套到新鄰居身上。
-  const remapSegments = <T>(rec?: Record<number, T>): Record<number, T> | undefined => {
-    if (!rec) return undefined;
-    const next: Record<number, T> = {};
-    for (let i = 0; i + 1 < newOrderOldIndices.length; i++) {
-      const a = newOrderOldIndices[i];
-      const b = newOrderOldIndices[i + 1];
-      if (b === a + 1 && rec[a] !== undefined) next[i] = rec[a];
-    }
-    return Object.keys(next).length > 0 ? next : undefined;
-  };
-  day.segmentOverrides = remapSegments(day.segmentOverrides);
-  day.segmentPasses = remapSegments(day.segmentPasses);
-  // 鎖定／手動延誤也是以站點 index 為鍵，同步重映並存回。
-  const oldToNew = new Map(newOrderOldIndices.map((oldIdx, newIdx) => [oldIdx, newIdx]));
+  // 逐站資料與交通段資料（純函式，見 utils/dayEdits.ts，有單元測試）
+  remapDayRecords(day, newOrderOldIndices);
+  // 鎖定／手動延誤存在規劃器狀態裡，也是以站點 index 為鍵，同步重映並存回。
+  const oldToNew = oldToNewIndexMap(newOrderOldIndices);
   lockedStopIndices.value = lockedStopIndices.value
     .map((i) => oldToNew.get(i))
     .filter((i): i is number => i !== undefined);
