@@ -17,6 +17,8 @@ export interface UserTripRecord {
   stopsCount: number
   startDate?: string
   updatedAt: string
+  /** 有實質規劃內容（機票／住宿／自訂標題等）；純空白不進帳號同步，舊紀錄沒有此欄位 */
+  substantive?: boolean
 }
 
 export const SESSION_COOKIE_NAME = 'tripfly_session'

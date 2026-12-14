@@ -25,6 +25,7 @@ export default defineEventHandler(async (event) => {
     daysCount: Math.max(1, Math.min(30, Number(body.daysCount) || 1)),
     stopsCount: Math.max(0, Math.min(300, Number(body.stopsCount) || 0)),
     startDate: typeof body.startDate === 'string' ? body.startDate.trim().slice(0, 16) : undefined,
+    substantive: body.substantive === true ? true : undefined,
     updatedAt: new Date().toISOString(),
   }
 

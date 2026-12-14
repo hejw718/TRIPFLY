@@ -14,6 +14,7 @@ export interface AccountTripRecord {
   stopsCount: number
   startDate?: string
   updatedAt: string
+  substantive?: boolean
 }
 
 export interface PublishedRecord {

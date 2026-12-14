@@ -3,6 +3,7 @@
 // 會在開啟時存一份本機副本，所以也會出現在這裡。
 import type { CityId, PlannerState } from '~/types/travel'
 import { BUILTIN_DESTINATION_PROFILES } from '~/utils/destination'
+import { isPlaceholderHotelId } from '~/data/sampleHotels'
 
 export interface MyTripSummary {
   id: string
@@ -24,27 +25,143 @@ const PLANNER_PREFIX = 'tripfly_planner_v2_'
 
 const DEFAULT_TITLES = new Set(['', '我的新行程', '未命名行程'])
 
+export function isDefaultTripTitle(title?: string): boolean {
+  const t = (title || '').trim()
+  return DEFAULT_TITLES.has(t) || t.startsWith('自訂行程 #')
+}
+
+function isRealHotelPlace(place?: { id?: string; name?: string } | null): boolean {
+  if (!place) return false
+  if (place.id && isPlaceholderHotelId(place.id)) return false
+  if (/^住宿（暫以.+出發）$/.test((place.name || '').trim())) return false
+  return Boolean((place.name || '').trim())
+}
+
 /**
- * 0 站且未實質編輯過的空白草稿：只是點進來看一眼留下的，不算一份行程。
- * 改過標題／目的地、加了飯店班機風格、或延遲存檔已啟用（draftTouched）都不算空白。
+ * 實質規劃內容的唯一判斷（planner 與我的行程共用，不要各寫一套）。
+ * 任一成立就算實質內容，行程才升級正式行程（進帳號同步與正式列表）：
+ * 有站點、自訂標題、自訂目的地、填了真實住宿（佔位卡不算）、
+ * 填了機票（時間或班號）、旅遊風格、自訂景點、非預設同行成員、
+ * 已購套票、租車資訊，或已分享（共編／手冊／上架，由呼叫端傳 shared）。
+ * 城市／日期／天數／交通方式有預設值、分辨不出是不是使用者選的，
+ * 單獨不算實質內容（planner 本機存檔另用指紋變化判斷，不影響這裡）。
  */
-export function isPristineBlankTrip(state: PlannerState): boolean {
+export function hasSubstantiveContent(
+  state: PlannerState,
+  opts?: { shared?: boolean }
+): boolean {
   if (!state || !Array.isArray(state.days)) return false
-  if (state.draftTouched) return false
+  if (opts?.shared) return true
   const stops = state.days.reduce(
     (sum, d) => sum + (Array.isArray(d.placeIds) ? d.placeIds.length : 0),
     0
   )
-  if (stops > 0) return false
-  const title = (state.title || '').trim()
-  if (!DEFAULT_TITLES.has(title) && !title.startsWith('自訂行程 #')) return false
-  if (state.customDestination?.trim()) return false
-  if (state.hotels?.length || state.hotel) return false
-  if (state.flight?.arrivalTime || state.flight?.departureTime) return false
-  if (state.travelStyles?.length || state.customPlaces?.length) return false
+  if (stops > 0) return true
+  if (!isDefaultTripTitle(state.title)) return true
+  if (state.customDestination?.trim()) return true
+  if (state.hotels?.some((h) => isRealHotelPlace(h?.place))) return true
+  if (isRealHotelPlace(state.hotel)) return true
+  const f = state.flight
+  if (f?.arrivalTime || f?.departureTime || f?.outboundFlightNo?.trim() || f?.returnFlightNo?.trim()) return true
+  if (state.travelStyles?.length || state.customPlaces?.length) return true
+  if (state.ownedPassIds?.length || state.carRental) return true
   const m = state.members
-  if (m && (m.seniors || m.teens || m.kids || m.toddlers || m.adults !== 2)) return false
+  if (m && (m.seniors || m.teens || m.kids || m.toddlers || m.adults !== 2)) return true
+  return false
+}
+
+/**
+ * 純空白行程：0 站、未命名、沒有任何實質內容。
+ * 不進帳號同步與正式列表；本機草稿先留著，7 天後自動清理，
+ * 也可由我的行程一鍵清理。已分享（有 editKey／上架中）不在此列，
+ * 呼叫端清理前必須另外排除。
+ */
+export function isPureEmptyTrip(state: PlannerState): boolean {
+  return Boolean(state && Array.isArray(state.days)) && !hasSubstantiveContent(state)
+}
+
+/** 舊名保留：語意同 isPureEmptyTrip（draftTouched 不再影響判斷） */
+export function isPristineBlankTrip(state: PlannerState): boolean {
+  return isPureEmptyTrip(state)
+}
+
+export const EMPTY_DRAFT_TTL_DAYS = 7
+
+/** 純空白草稿是否已超過 7 天沒動（沒有更新紀錄不猜年齡、不清） */
+export function isExpiredEmptyDraft(state: PlannerState, now = Date.now()): boolean {
+  if (!isPureEmptyTrip(state) || !state.updatedAt) return false
+  const then = Date.parse(state.updatedAt)
+  if (Number.isNaN(then)) return false
+  return now - then > EMPTY_DRAFT_TTL_DAYS * 24 * 60 * 60 * 1000
+}
+
+/** 帳號紀錄層級的純空白判斷（沒有完整 state 時用） */
+export interface AccountTripLike {
+  id: string
+  editKey?: string
+  title: string
+  stopsCount: number
+  updatedAt?: string
+  substantive?: boolean
+}
+
+export function isPureEmptyAccountRecord(
+  record: AccountTripLike,
+  publishedIds?: Set<string>
+): boolean {
+  if (record.stopsCount > 0) return false
+  if (!isDefaultTripTitle(record.title)) return false
+  if (record.substantive) return false
+  // 已分享受保護：有共編金鑰或上架中都不清
+  if (record.editKey) return false
+  if (publishedIds?.has(record.id)) return false
   return true
+}
+
+export interface EmptyDraftScan {
+  /** 可清理的空行程 id（本機＋帳號，去重） */
+  ids: string[]
+  /** 其中在帳號裡、需要一併移除帳號紀錄的 id */
+  accountIds: string[]
+}
+
+/**
+ * 掃描可清理的空行程：一鍵清理與自動清理共用。
+ * 本機純空白且無 editKey；帳號純空白紀錄（見 isPureEmptyAccountRecord）。
+ * 有實質內容、已分享、上架中的一律不列入。
+ */
+export function scanEmptyDrafts(
+  accountTrips: AccountTripLike[] = [],
+  publishedIds?: Set<string>
+): EmptyDraftScan {
+  const ids = new Set<string>()
+  const accountIds: string[] = []
+  if (import.meta.client) {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)
+        if (!key || !key.startsWith(PLANNER_PREFIX)) continue
+        const id = key.slice(PLANNER_PREFIX.length)
+        if (localStorage.getItem(`tripfly_edit_key_${id}`)) continue
+        if (publishedIds?.has(id)) continue
+        try {
+          const parsed = JSON.parse(localStorage.getItem(key) || '') as PlannerState
+          if (parsed && isPureEmptyTrip(parsed)) ids.add(id)
+        } catch {
+          // 略過損壞的項目
+        }
+      }
+    } catch {
+      // 忽略無痕模式錯誤
+    }
+  }
+  for (const record of accountTrips) {
+    if (isPureEmptyAccountRecord(record, publishedIds)) {
+      ids.add(record.id)
+      accountIds.push(record.id)
+    }
+  }
+  return { ids: [...ids], accountIds }
 }
 
 /**
@@ -52,8 +169,9 @@ export function isPristineBlankTrip(state: PlannerState): boolean {
  * 不要每按一次新增就多一份。沒有可重用的回傳 null，呼叫端走 /planner/new。
  */
 export function findReusableBlankDraftId(): string | null {
-  const draft = listMyTrips().find((t) => t.stopsCount === 0 && !t.isCloud)
-  return draft ? draft.id : null
+  // 只重用純空白草稿；0 站但有實質內容（填了機票／標題等）是正式行程，不能拿來覆寫
+  const scan = scanEmptyDrafts()
+  return scan.ids[0] || null
 }
 
 function addDays(dateStr: string, days: number): string | undefined {
@@ -85,13 +203,15 @@ export function listMyTrips(): MyTripSummary[] {
         )
         const editKey =
           localStorage.getItem(`tripfly_edit_key_${id}`) || undefined
-        // 自動清理：0 站未編輯的本機空白草稿直接刪，不進列表也不計份數；
-        // 已建雲端共編的不動（可能是別人分享來的）
-        if (!editKey && isPristineBlankTrip(parsed)) {
-          try {
-            localStorage.removeItem(key)
-          } catch {
-            // 忽略無痕模式錯誤
+        // 純空白草稿不進正式列表也不計份數；本機先留著（排到一半找得回來），
+        // 滿 7 天沒動才自動清理。已建雲端共編的不動（可能是別人分享來的）
+        if (!editKey && isPureEmptyTrip(parsed)) {
+          if (isExpiredEmptyDraft(parsed)) {
+            try {
+              localStorage.removeItem(key)
+            } catch {
+              // 忽略無痕模式錯誤
+            }
           }
           continue
         }

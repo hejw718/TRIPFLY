@@ -36,7 +36,9 @@ import { cleanOpenHours, formatOpenHoursLabel } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import {
   findReusableBlankDraftId,
+  hasSubstantiveContent,
   isPristineBlankTrip,
+  isPureEmptyAccountRecord,
   listMyTrips,
 } from "~/utils/myTrips";
 import {
@@ -814,6 +816,15 @@ function refreshSavedTripsList() {
   }
 
   for (const acc of accountTrips.value) {
+    // 帳號裡的純空白紀錄不進正式列表（與我的行程同一判斷）
+    if (
+      isPureEmptyAccountRecord(
+        acc,
+        new Set(myPublished.value.map((item) => item.sourcePlannerId)),
+      )
+    ) {
+      continue;
+    }
     const existing = byId.get(acc.id);
     byId.set(acc.id, {
       id: acc.id,
@@ -845,8 +856,29 @@ watch(accountTrips, () => {
   refreshSavedTripsList();
 });
 
+// 實質內容判斷與我的行程共用同一函式（utils/myTrips hasSubstantiveContent）：
+// 有站點／機票／住宿／自訂標題目的地／已分享等任一，才算正式行程。
+const hasSubstantive = computed(() =>
+  hasSubstantiveContent(state.value, {
+    shared: Boolean(
+      publishedSlug.value ||
+        myPublished.value.some(
+          (item) => item.sourcePlannerId === (cloudTripId.value || plannerId.value),
+        ),
+    ),
+  }),
+);
+
 function syncCurrentTripToGoogleAccount() {
   if (!authUser.value || !cloudTripId.value || isReadonly.value) return;
+  // 純空白（0 站未命名無實質內容）不進帳號同步；已分享（有共編金鑰／上架中）受保護照常同步。
+  // 曾經同步過、後來被刪到純空白的，從帳號清單移除（本機草稿還在）。
+  if (!hasSubstantive.value && !cloudEditKey.value) {
+    if (accountTrips.value.some((t) => t.id === cloudTripId.value)) {
+      void removeTripFromAccount(cloudTripId.value);
+    }
+    return;
+  }
   void syncTripToAccount({
     id: cloudTripId.value,
     editKey: cloudEditKey.value || undefined,
@@ -855,17 +887,19 @@ function syncCurrentTripToGoogleAccount() {
     daysCount: state.value.days.length,
     stopsCount: totalStopsCount.value,
     startDate: state.value.startDate,
+    substantive: hasSubstantive.value || undefined,
   });
 }
 
 // 登入後自動把這份行程存進帳號（新增／複製來的都算）：
-// 還沒建雲端行程就先建，之後換手機登入就找得到。訪客不擋，只提示。
+// 有實質內容才升級正式行程，純空白不進帳號；還沒建雲端行程就先建，
+// 之後換手機登入就找得到。訪客不擋，只提示。
 let autoAccountSaveTried = false;
 watch(
-  [authUser, totalStopsCount],
+  [authUser, hasSubstantive],
   () => {
     if (autoAccountSaveTried || isReadonly.value) return;
-    if (!authUser.value || totalStopsCount.value === 0) return;
+    if (!authUser.value || !hasSubstantive.value) return;
     autoAccountSaveTried = true;
     if (cloudTripId.value && cloudEditKey.value) {
       syncCurrentTripToGoogleAccount();

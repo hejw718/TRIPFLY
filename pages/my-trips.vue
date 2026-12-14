@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { formatLastEdited, listMyTrips, refreshMyTripsFromCloud, type MyTripSummary } from '~/utils/myTrips'
+import {
+  EMPTY_DRAFT_TTL_DAYS,
+  formatLastEdited,
+  isPureEmptyAccountRecord,
+  listMyTrips,
+  refreshMyTripsFromCloud,
+  scanEmptyDrafts,
+  type MyTripSummary,
+} from '~/utils/myTrips'
 import { coverPlaceholder, getDestinationCover, inferDestinationLabel } from '~/utils/cityCover'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
@@ -31,11 +39,22 @@ const {
   removeTripFromAccount,
 } = useAuth()
 
+const publishedIds = computed(
+  () => new Set(myPublished.value.map((item) => item.sourcePlannerId)),
+)
+// 可清理的空行程份數（純空白、未分享、未上架；有實質內容的不算）
+const emptyDraftCount = ref(0)
+function refreshEmptyDraftCount() {
+  emptyDraftCount.value = scanEmptyDrafts(accountTrips.value, publishedIds.value).ids.length
+}
+
 // 合併這台裝置的行程＋帳號裡的行程（換手機登入也看得到）
 function mergeAccountTrips() {
   const local = listMyTrips()
   const byId = new Map(local.map((trip) => [trip.id, trip]))
   for (const acc of accountTrips.value) {
+    // 帳號裡的純空白紀錄不進正式列表（一鍵清理／7 天自動清理處理）
+    if (isPureEmptyAccountRecord(acc, publishedIds.value)) continue
     const existing = byId.get(acc.id)
     byId.set(acc.id, {
       id: acc.id,
@@ -59,10 +78,22 @@ function mergeAccountTrips() {
 onMounted(async () => {
   trips.value = listMyTrips()
   loaded.value = true
+  refreshEmptyDraftCount()
   await fetchMe()
   if (authUser.value) {
+    await fetchPublished()
+    // 帳號裡滿 7 天沒動的純空白紀錄自動清理（已分享／上架中／有實質內容的不動）
+    const expired = accountTrips.value.filter(
+      (acc) =>
+        isPureEmptyAccountRecord(acc, publishedIds.value) &&
+        acc.updatedAt &&
+        Date.now() - Date.parse(acc.updatedAt) > EMPTY_DRAFT_TTL_DAYS * 24 * 60 * 60 * 1000,
+    )
+    for (const acc of expired) {
+      await removeTripFromAccount(acc.id)
+    }
     mergeAccountTrips()
-    void fetchPublished()
+    refreshEmptyDraftCount()
   }
   // 雲端行程可能在別台裝置／共編被改過：向伺服器刷新站數與更新時間，
   // 不要只看這台裝置的舊副本（會出現站數少一站、尚無編輯紀錄）
@@ -151,6 +182,37 @@ function handleDeleteTrip(trip: MyTripSummary) {
   )
 }
 
+// 一鍵清理空行程：只清純空白（0 站、未命名、無實質內容），
+// 已分享／上架中／有實質內容的受保護不動。先跳確認列份數，確認才刪。
+function handleCleanupEmptyDrafts() {
+  const scan = scanEmptyDrafts(accountTrips.value, publishedIds.value)
+  if (scan.ids.length === 0) {
+    refreshEmptyDraftCount()
+    return
+  }
+  askConfirm(
+    '清理空行程？',
+    `有 ${scan.ids.length} 份空行程（0 站、未命名、還沒填任何內容）會被刪除，之後就找不回來了。已分享、上架中和有內容的行程不會被動到。`,
+    `清理 ${scan.ids.length} 份`,
+    async () => {
+      for (const id of scan.ids) {
+        try {
+          localStorage.removeItem(`tripfly_planner_v2_${id}`)
+          localStorage.removeItem(`tripfly_edit_key_${id}`)
+        } catch {
+          // 忽略無痕模式錯誤
+        }
+      }
+      for (const id of scan.accountIds) {
+        await removeTripFromAccount(id)
+      }
+      if (authUser.value) mergeAccountTrips()
+      else trips.value = listMyTrips()
+      refreshEmptyDraftCount()
+    },
+  )
+}
+
 const filteredTrips = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   if (!q) return trips.value
@@ -208,15 +270,25 @@ async function copyCollabLink(trip: MyTripSummary) {
           你存過的全部行程都在這裡，最近編輯的排最前面，一點就打開繼續排。
         </p>
       </div>
-      <!-- 空狀態時標題旁不放新增行程，避免跟空狀態卡的主按鈕重複 -->
-      <button
-        v-if="loaded && trips.length > 0"
-        type="button"
-        class="btn btn-brand btn-pill shrink-0 inline-flex items-center font-medium btn-h-md"
-        @click="showCreateTrip = true"
-      >
-        ＋ 新增行程
-      </button>
+      <div class="flex shrink-0 items-center gap-2">
+        <button
+          v-if="loaded && emptyDraftCount > 0"
+          type="button"
+          class="btn btn-pill shrink-0 inline-flex items-center font-medium btn-h-md text-[#5D7485]"
+          @click="handleCleanupEmptyDrafts"
+        >
+          清理空行程（{{ emptyDraftCount }} 份）
+        </button>
+        <!-- 空狀態時標題旁不放新增行程，避免跟空狀態卡的主按鈕重複 -->
+        <button
+          v-if="loaded && trips.length > 0"
+          type="button"
+          class="btn btn-brand btn-pill shrink-0 inline-flex items-center font-medium btn-h-md"
+          @click="showCreateTrip = true"
+        >
+          ＋ 新增行程
+        </button>
+      </div>
     </div>
 
     <!-- 訪客軟提示（有行程時）：不登入也能排，登入後換手機也找得到 -->
