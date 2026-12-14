@@ -151,6 +151,9 @@ const legs = computed(() => [
             <span class="text-[10px] text-[#7B91A1]">
               {{ leg.tzDiffLabel }}
             </span>
+            <span v-if="leg.timeNote" class="text-[10px] text-[#B84A27]">
+              {{ leg.timeNote }}
+            </span>
           </div>
 
           <!-- 抵達地 -->

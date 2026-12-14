@@ -1007,7 +1007,7 @@ export const PLACES: Place[] = [
   {
     id: 'jeju-seongsan', name: '城山日出峰', cityId: 'jeju', cityName: '濟州島', country: '韓國',
     category: '自然景觀', lat: 33.4584, lng: 126.9414, stayMinutes: 120,
-    openHours: '07:00 - 20:00（每月第一個週一休）', summary: '世界自然遺產火山口，登頂約 20 分鐘看海上日出與牛島。',
+    openHours: '07:00 - 20:00（每月第一個週一休）', summary: '世界自然遺產火山口，登頂約 20 分鐘俯瞰牛島與東海岸；日出方向在海上，清晨來最美。',
     estimatedCostTwd: 120, tags: ['必訪', '海景', '世界遺產']
   },
   {
@@ -1070,17 +1070,70 @@ export const PLACES: Place[] = [
   { id: 'busan-obanjang', name: '伍班長烤肉（海雲台）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1616, lng: 129.1593, stayMinutes: 90, openHours: '11:00 - 24:00', summary: '海雲台人氣韓式烤肉，店員代烤、肉質穩定，晚餐常排隊。', estimatedCostTwd: 700, tags: ['晚餐', '烤肉'] },
   { id: 'seoul-myeongdong-kyoja', name: '明洞餃子', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5626, lng: 126.9856, stayMinutes: 60, openHours: '10:30 - 21:30', summary: '米其林必比登刀削麵與蒸餃，明洞逛街順路吃。', estimatedCostTwd: 300, tags: ['午餐', '晚餐'] },
   { id: 'seoul-tosokchon', name: '土俗村蔘雞湯', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5777, lng: 126.9715, stayMinutes: 75, openHours: '10:00 - 22:00', summary: '景福宮旁韓屋蔘雞湯名店，整隻童子雞燉人蔘糯米。', estimatedCostTwd: 450, tags: ['午餐', '晚餐', '長輩友善'] },
-  { id: 'seoul-gwangjang', name: '廣藏市場', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5698, lng: 127.0007, stayMinutes: 90, openHours: '09:00 - 23:00', summary: '綠豆煎餅、麻藥飯捲、生拌牛肉，首爾最有名的傳統市場美食。', estimatedCostTwd: 400, tags: ['早餐', '午餐', '在地'] },
+  { id: 'seoul-gwangjang-food', name: '廣藏市場', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5698, lng: 127.0007, stayMinutes: 90, openHours: '09:00 - 23:00', summary: '綠豆煎餅、麻藥飯捲、生拌牛肉，首爾最有名的傳統市場美食。', estimatedCostTwd: 400, tags: ['早餐', '午餐', '在地'] },
   { id: 'kansai-ichiran-dotonbori', name: '一蘭拉麵 道頓堀店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6684, lng: 135.5032, stayMinutes: 60, openHours: '24 小時', summary: '道頓堀河邊的豚骨拉麵名店，一人一格座位。', estimatedCostTwd: 280, tags: ['午餐', '晚餐'] },
   { id: 'kansai-imai', name: '道頓堀今井 本店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6687, lng: 135.5027, stayMinutes: 60, openHours: '11:00 - 21:30', summary: '1946 年創業的烏龍麵老店，招牌狐狸烏龍麵。', estimatedCostTwd: 350, tags: ['午餐', '晚餐', '長輩友善'] },
-  { id: 'kansai-kuromon', name: '黑門市場', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6637, lng: 135.5069, stayMinutes: 90, openHours: '08:00 - 18:00', summary: '大阪廚房，海鮮、和牛串與水果現吃現買。', estimatedCostTwd: 600, tags: ['早餐', '午餐'] },
+  { id: 'kansai-kuromon-food', name: '黑門市場', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6637, lng: 135.5069, stayMinutes: 90, openHours: '08:00 - 18:00', summary: '大阪廚房，海鮮、和牛串與水果現吃現買。', estimatedCostTwd: 600, tags: ['早餐', '午餐'] },
   { id: 'tokyo-ichiran-shinjuku', name: '一蘭拉麵 新宿店', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6906, lng: 139.7028, stayMinutes: 60, openHours: '24 小時', summary: '新宿豚骨拉麵名店，逛街後宵夜也方便。', estimatedCostTwd: 280, tags: ['午餐', '晚餐'] },
-  { id: 'tokyo-tsukiji', name: '築地場外市場', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6654, lng: 139.7705, stayMinutes: 90, openHours: '05:00 - 14:00', summary: '玉子燒、海鮮丼與壽司老店集中，早餐最熱鬧。', estimatedCostTwd: 700, tags: ['早餐', '午餐'] },
+  { id: 'tokyo-tsukiji-food', name: '築地場外市場', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6654, lng: 139.7705, stayMinutes: 90, openHours: '05:00 - 14:00', summary: '玉子燒、海鮮丼與壽司老店集中，早餐最熱鬧。', estimatedCostTwd: 700, tags: ['早餐', '午餐'] },
   { id: 'tokyo-sushi-dai', name: '壽司大（豐洲市場）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6445, lng: 139.7821, stayMinutes: 75, openHours: '05:30 - 14:00（週日休）', summary: '豐洲市場排隊壽司名店，主廚套餐性價比高。', estimatedCostTwd: 1100, tags: ['早餐', '午餐'] },
   { id: 'okinawa-yatai', name: '國際通屋台村', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.2166, lng: 127.6904, stayMinutes: 90, openHours: '11:00 - 24:00', summary: '國際通旁屋台聚落，沖繩料理與泡盛一次吃齊。', estimatedCostTwd: 600, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-ikkaku', name: '一鶴 高松店（骨付鳥）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.3431, lng: 134.0488, stayMinutes: 75, openHours: '11:00 - 23:00', summary: '香川名物骨付鳥發源店，胡椒香辣的帶骨雞腿配啤酒。', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-udon-baka', name: 'うどんバカ一代', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.3368, lng: 134.0586, stayMinutes: 45, openHours: '06:00 - 18:00', summary: '高松人氣烏龍麵，招牌釜バターうどん（奶油烏龍麵）。', estimatedCostTwd: 200, tags: ['早餐', '午餐'] },
-  { id: 'jeju-sukseongdo', name: '熟成到（濟州黑豬肉）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.4852, lng: 126.4851, stayMinutes: 90, openHours: '11:30 - 22:00', summary: '濟州黑豬肉熟成烤肉名店，肉香濃郁，晚餐建議早點到。', estimatedCostTwd: 800, tags: ['午餐', '晚餐', '烤肉'] }
+  { id: 'jeju-sukseongdo', name: '熟成到（濟州黑豬肉）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.4852, lng: 126.4851, stayMinutes: 90, openHours: '11:30 - 22:00', summary: '濟州黑豬肉熟成烤肉名店，肉香濃郁，晚餐建議早點到。', estimatedCostTwd: 800, tags: ['午餐', '晚餐', '烤肉'] },
+  // 以下餐廳 2026-12-14 查證補入（VisitKorea／官方或多來源一致的營業時間；
+  // 座標依地址定位，標「約」者為街區約略位置，供順路計算，非門牌精確點）
+  // 宇進醒酒湯：濟州市西沙路11，06:00–22:00（VisitKorea 英文站查證 2026-12-14），座標約
+  { id: 'jeju-woojin', name: '宇進醒酒湯（우진해장국）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.5128, lng: 126.5193, stayMinutes: 60, openHours: '06:00 - 22:00', summary: '濟州市老城區名店，招牌蕨菜豬肉醒酒湯濃稠夠味，早餐就開。', estimatedCostTwd: 300, tags: ['早餐', '午餐', '在地'] },
+  // 十字路食堂：西歸浦市西門路29番街20，07:00–21:40 全年無休（VisitKorea 查證 2026-12-14），座標依地圖資料約
+  { id: 'jeju-negeori', name: '十字路食堂（네거리식당）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.2474, lng: 126.5587, stayMinutes: 75, openHours: '07:00 - 21:40', summary: '西歸浦在地食堂，招牌白帶魚料理與濟州海鮮家常菜，離偶來市場不遠。', estimatedCostTwd: 450, tags: ['早餐', '午餐', '晚餐', '在地'] },
+  // 雙胞胎生魚片：西歸浦市西歸洞496-18，11:00–22:00（多來源一致，2026-12-14 查證），座標約
+  { id: 'jeju-ssangdungi', name: '雙胞胎生魚片餐廳（쌍둥이횟집）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.2448, lng: 126.5645, stayMinutes: 90, openHours: '11:00 - 22:00', summary: '西歸浦港邊生魚片套餐名店，份量大、附菜多，晚餐常排隊。', estimatedCostTwd: 900, tags: ['午餐', '晚餐', '海鮮'] },
+  // 美味食堂：城山邑東流岩路41，08:30–14:00 週三週日休、賣完提早打烊（2026-12-14 查證），座標為查證精確點
+  { id: 'jeju-matna', name: '美味食堂（맛나식당）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.448589, lng: 126.916074, stayMinutes: 60, openHours: '08:30 - 14:00（週三、週日休）', summary: '城山在地排隊店，招牌燉白帶魚與燉鯖魚，只賣午市、賣完就打烊。', tips: '只營業到下午兩點，週三與週日休息，出發前先確認', estimatedCostTwd: 400, tags: ['早餐', '午餐', '在地'] },
+  // 城山海景餐廳：城山邑日出路288番街17，10:00–21:00 週三休（Naver／多來源一致，2026-12-14 查證），座標為查證精確點
+  { id: 'jeju-bada-punggyeong', name: '城山海景餐廳（성산바다풍경）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.464734, lng: 126.935874, stayMinutes: 75, openHours: '10:00 - 21:00（週三休）', summary: '城山日出峰山腳下的燉白帶魚名店，招牌是白帶魚與鯖魚一起燉的海景燉魚。', tips: '週三休息，出發前先確認', estimatedCostTwd: 600, tags: ['午餐', '晚餐', '海鮮'] },
+  // 挾才水烏龍麵：翰林邑挾才1街11，挾才海水浴場前；營業時間各來源不一（10:30 開、下午打烊），
+  // 只標午市保守時段並註明出發前確認（2026-12-14 查證），座標約
+  { id: 'jeju-su-udon', name: '挾才水烏龍麵（수우동）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.3938, lng: 126.2395, stayMinutes: 60, openHours: '10:30 起，午市營業（下午打烊，出發前確認）', summary: '挾才海水浴場正前方的烏龍麵店，冷烏龍麵與炸豬排配海景。', tips: '只賣午市、下午就打烊，出發前先確認當天營業時間', estimatedCostTwd: 350, tags: ['午餐', '海景'] },
+  // 螞蟻家本店：釜山中區中區路30番街21-1（國際市場旁），11:00–21:00（2026-12-14 查證），座標約
+  { id: 'busan-gaemijip', name: '螞蟻家本店（개미집・辣炒章魚肥腸蝦）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.0975, lng: 129.0285, stayMinutes: 75, openHours: '11:00 - 21:00', summary: '南浦洞國際市場旁的辣炒章魚肥腸蝦（낙곱새）元祖名店，配白飯拌著吃。', estimatedCostTwd: 400, tags: ['午餐', '晚餐', '在地'] },
+  // 本錢豬肉湯飯：釜山東區中央大路214番街3-8（釜山站旁），約 09:00–21:00（2026-12-14 查證，開店時間各來源差半小時內），座標約
+  { id: 'busan-bonjeon', name: '本錢豬肉湯飯（본전돼지국밥）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1165, lng: 129.0420, stayMinutes: 60, openHours: '09:00 - 21:00', summary: '釜山站旁清湯派豬肉湯飯名店，湯頭清爽，趕車前後順路吃。', estimatedCostTwd: 300, tags: ['早餐', '午餐', '晚餐', '在地'] },
+  // AFURI 惠比壽：澀谷區惠比壽1-1-7，11:00 起營業至深夜、湯頭賣完為止（官方店舖資訊，2026-12-14 查證），座標約
+  { id: 'tokyo-afuri-ebisu', name: 'AFURI 惠比壽（柚子鹽拉麵）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6467, lng: 139.7105, stayMinutes: 60, openHours: '11:00 起，營業至深夜（湯頭賣完為止）', summary: '惠比壽站旁的柚子鹽拉麵名店，清爽雞湯底，晚餐宵夜都方便。', estimatedCostTwd: 350, tags: ['午餐', '晚餐'] },
+  // 淺草今半國際通本店：台東區西淺草3-1-12，11:30–21:30（2026-12-14 查證），座標為查證精確點
+  { id: 'tokyo-asakusa-imahan', name: '淺草今半 國際通本店（壽喜燒）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.713964, lng: 139.792054, stayMinutes: 90, openHours: '11:30 - 21:30', summary: '1895 年創業的壽喜燒老店，黑毛和牛壽喜燒與午間套餐都有名。', tips: '午餐常排隊，晚餐建議先訂位', estimatedCostTwd: 1500, tags: ['午餐', '晚餐', '長輩友善'] },
+  // 以下同為 2026-12-14 查證補入（官方／VisitKorea／多來源一致；座標標「約」者為街區約略位置）
+  // 味贊王鹽烤肉海雲台店：海雲台路608番街46，12:00–23:00（平日15:00–17:00休息），座標約
+  { id: 'busan-matchandeul', name: '味贊王鹽烤肉（海雲台）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1635, lng: 129.1605, stayMinutes: 90, openHours: '12:00 - 23:00（平日 15:00 - 17:00 休息）', summary: '海雲台厚切熟成豬五花名店，專人代烤，晚餐常排隊。', estimatedCostTwd: 700, tags: ['晚餐', '烤肉'] },
+  // 海雲台草梁小麥冷麵：龜南路20，10:00–22:00，座標約
+  { id: 'busan-choryang-milmyeon', name: '海雲台草梁小麥冷麵（초량밀면）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1628, lng: 129.1600, stayMinutes: 60, openHours: '10:00 - 22:00', summary: '海雲台站旁的釜山小麥冷麵老店，水冷麵與拌冷麵配大蒸餃。', estimatedCostTwd: 300, tags: ['午餐', '晚餐', '在地'] },
+  // 王妃家明洞總店：中區明洞8ga街26，11:30–22:00（14:00–16:30休息），座標約
+  { id: 'seoul-wangbijip', name: '王妃家烤肉（明洞總店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5635, lng: 126.9850, stayMinutes: 90, openHours: '11:30 - 22:00（14:00 - 16:30 休息）', summary: '明洞人氣炭火烤肉，店員代烤，豬排定食與韓牛都有名。', estimatedCostTwd: 800, tags: ['午餐', '晚餐', '烤肉'] },
+  // 橋村炸雞弘大店：麻浦區楊花路16街6，12:00–24:00，座標約
+  { id: 'seoul-kyochon-hongdae', name: '橋村炸雞（弘大店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5565, lng: 126.9235, stayMinutes: 75, openHours: '12:00 - 24:00', summary: '弘大蒜味醬油與辣味炸雞名店，配啤酒當晚餐宵夜都適合。', estimatedCostTwd: 500, tags: ['午餐', '晚餐'] },
+  // 錦市場：京都中京區錦小路通，各店約09:00–18:00，座標約
+  { id: 'kansai-nishiki', name: '錦市場（京都）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.0050, lng: 135.7649, stayMinutes: 90, openHours: '09:00 - 18:00（各店不一）', summary: '京都的廚房，玉子燒、豆乳甜甜圈與海鮮串邊走邊吃。', estimatedCostTwd: 500, tags: ['早餐', '午餐'] },
+  // 串炸達摩新世界總本店：浪速區惠美須東2-3-9，平日11:00–22:30（官方查證），座標為查證精確點
+  { id: 'kansai-daruma', name: '串炸達摩 新世界總本店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.651591, lng: 135.506171, stayMinutes: 75, openHours: '11:00 - 22:30', summary: '1929 年創業的大阪串炸元祖店，通天閣下排隊名店，醬汁禁止二度沾。', estimatedCostTwd: 500, tags: ['午餐', '晚餐'] },
+  // 暖暮拉麵那霸牧志店：那霸市牧志2-16-10，平日10:00起營業至深夜（官方查證），座標為查證精確點
+  { id: 'okinawa-danbo', name: '暖暮拉麵（那霸牧志店）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.21787, lng: 127.68733, stayMinutes: 60, openHours: '10:00 起，營業至深夜', summary: '國際通旁九州豚骨拉麵名店，麵條硬度與辣醬可客製，常排隊。', estimatedCostTwd: 300, tags: ['午餐', '晚餐'] },
+  // 第一牧志公設市場：那霸市松尾2-10-1，08:00–22:00（官方查證），座標約
+  { id: 'okinawa-makishi', name: '第一牧志公設市場', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.2145, lng: 127.6885, stayMinutes: 90, openHours: '08:00 - 22:00（每月第 4 個週日休）', summary: '沖繩人的廚房，一樓挑海鮮、二樓食堂代客料理。', estimatedCostTwd: 700, tags: ['早餐', '午餐', '晚餐'] },
+  // 琉球之牛國際通店：那霸市牧志3-2-3，17:00–22:30 只賣晚餐，座標約
+  { id: 'okinawa-ryukyu-ushi', name: '琉球之牛（國際通店）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.2165, lng: 127.6895, stayMinutes: 90, openHours: '17:00 - 22:30', summary: '國際通石垣牛燒肉名店，只賣晚餐，建議先訂位。', tips: '只賣晚餐，建議先訂位', estimatedCostTwd: 1500, tags: ['晚餐', '烤肉'] },
+  // かどや道後椿坂店：松山市道後湯之町20-24，11:00–15:00／17:00–22:00（官方查證），座標約
+  { id: 'shikoku-kadoya-dogo', name: 'かどや 道後椿坂店（鯛魚飯）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.8515, lng: 132.7865, stayMinutes: 75, openHours: '11:00 - 15:00、17:00 - 22:00', summary: '道後溫泉旁的宇和島鯛魚飯名店，生鯛魚片拌蛋液醬汁配白飯。', estimatedCostTwd: 600, tags: ['午餐', '晚餐', '長輩友善'] },
+  // 姐妹麵條：濟州市港谷南路46，09:00–18:00 週三休（VisitJeju 查證），座標為查證精確點
+  { id: 'jeju-jamae-guksu', name: '姐妹麵條（자매국수・黑豬肉湯麵）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.5168201, lng: 126.5169905, stayMinutes: 60, openHours: '09:00 - 18:00（週三休）', summary: '機場附近梨湖海岸的黑豬肉湯麵名店，湯頭濃郁、肉片大塊。', tips: '週三休息，14:30 - 16:10 午休', estimatedCostTwd: 300, tags: ['早餐', '午餐', '在地'] },
+  // 明珍鮑魚：濟州市舊左邑迎日海岸路1282，09:30–20:30 週二休（VISITKOREA／VisitJeju 2026-12-14 查證），座標為查證精確點
+  { id: 'jeju-myeongjin', name: '明珍鮑魚（명진전복）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.532478, lng: 126.850134, stayMinutes: 75, openHours: '09:30 - 20:30（週二休）', summary: '東北海岸鮑魚專門店，鮑魚石鍋飯與鮑魚粥是招牌，窗外就是海。', tips: '週二休息', estimatedCostTwd: 600, tags: ['午餐', '晚餐', '海鮮'] },
+  // 通堂拉麵小祿本店：那霸市金城5-4-6，11:00起營業至深夜（Tabelog／ぐるなび 2026-12-14 查證），座標約（小祿站旁）
+  { id: 'okinawa-tondo', name: '通堂拉麵（小祿本店）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.1945, lng: 127.678, stayMinutes: 60, openHours: '11:00 起，營業至深夜', summary: '沖繩拉麵名店，豚骨「男人麵」與鹽味「女人麵」雙招牌，離機場近。', estimatedCostTwd: 300, tags: ['午餐', '晚餐'] },
+  // 骨付鳥寄鳥味鳥：高松市兵庫町1-24，17:00–22:00 只賣晚餐、公休日各來源不一（Tabelog 2026-12-14 查證），座標約
+  { id: 'shikoku-yoridori', name: '骨付鳥 寄鳥味鳥（高松）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.3425, lng: 134.0525, stayMinutes: 75, openHours: '17:00 - 22:00', summary: '高松名物骨付鳥專門店，現烤雞腿配啤酒，只賣晚餐。', tips: '只賣晚餐，公休日出發前確認', estimatedCostTwd: 500, tags: ['晚餐', '在地'] }
+
 
 ]
 

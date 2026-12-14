@@ -75,6 +75,7 @@ import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { taxiFareText } from "~/utils/taxiFare";
 import { buildPlaceholderHotel, isPlaceholderHotelId } from "~/data/sampleHotels";
 import {
+  DAY_TRAVEL_WARNING_MINUTES,
   airportWaitSummary,
   calculateDistanceKm,
   buildNaverMapDirectionsUrl,
@@ -2879,6 +2880,7 @@ const cityNameMap: Record<Place["cityId"], string> = {
   tokyo: "東京",
   okinawa: "沖繩",
   shikoku: "四國",
+  jeju: "濟州島",
 };
 
 // 各城市在地早・午・晚餐快速推薦範本（可一鍵填入並自由修改）
@@ -2915,6 +2917,11 @@ const CITY_MEAL_SUGGESTIONS: Record<
     breakfast: "日式旅館早餐 / 高松早起烏龍麵",
     lunch: "琴平讃岐手打烏龍麵",
     dinner: "高松名物骨付鳥或道後溫泉會席",
+  },
+  jeju: {
+    breakfast: "宇進醒酒湯 / 姐妹麵條黑豬肉湯麵",
+    lunch: "西歸浦白帶魚料理或城山鮑魚石鍋飯",
+    dinner: "濟州黑豬肉烤肉",
   },
 };
 
@@ -2969,6 +2976,8 @@ const CITY_TRIP_HOTEL_URLS: Record<Place["cityId"], string> = {
   tokyo: "https://tw.trip.com/hotels/tokyo-hotels-list-228/",
   okinawa: "https://tw.trip.com/hotels/naha-hotels-list-240/",
   shikoku: "https://tw.trip.com/hotels/matsuyama-hotels-list-1071/",
+  // 濟州島清單頁 id 未查證，不編造，連通用訂房搜尋
+  jeju: "https://tw.trip.com/hotels/",
 };
 
 const cityHotelAffiliateUrl = computed(() => {
@@ -3037,6 +3046,11 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
     title: "高松機場利木津巴士 / JR 四國周遊券",
     subtitle: "不自駕暢遊高松、琴平與道後溫泉必備",
     url: "https://www.kkday.com/zh-tw/product/22003",
+  },
+  jeju: {
+    title: "濟州機場巴士 / 計程車進市區",
+    subtitle: "機場到濟州市區不遠，計程車或機場巴士都方便",
+    url: "https://tw.trip.com/airport-transfers/",
   },
 };
 
@@ -3998,7 +4012,18 @@ function handleForkReadonly() {
 // 依目前工作台所選城市，自動帶出適用的交通套票清單（支援全部 6 大城市）。
 // 自訂目的地沒有內建套票庫，回傳空陣列，絕不顯示釜山套票。
 const cityRecommendedPasses = computed<ItineraryPassItem[]>(() => {
-  return getRecommendedPassesFor(state.value.cityId, state.value.customDestination);
+  const all = getRecommendedPassesFor(state.value.cityId, state.value.customDestination);
+  // 票券推薦跟交通方式一致：計程車行程不推自駕租車／T-money 套用到路段，
+  // 大眾運輸不推租車，自駕不推交通卡；已購買或已標記的不藏（使用者自己的資料）
+  const mode = state.value.transportMode;
+  const markedIds = new Set(state.value.days.flatMap((d) => d.passIds || []));
+  return all.filter((pass) => {
+    if (state.value.ownedPassIds?.includes(pass.id) || markedIds.has(pass.id)) return true;
+    const kind = classifyPass(pass);
+    if (kind === "rental-car") return mode === "car";
+    if (kind === "transport-pass") return mode === "transit";
+    return true;
+  });
 });
 
 // 自訂目的地解析結果（時區／機場／國家），供 Step 1 顯示與登機證使用
@@ -4700,7 +4725,7 @@ const showDaySummaryDetail = ref(false);
 // 拉車提醒併入摘要條：順路分數高就只說拉車偏久，不說繞路，避免文案矛盾
 const dayTravelWarning = computed(() => {
   if (currentDayPlaces.value.length < 2) return "";
-  if (dayTimeSummary.value.travelMinutes >= 180) return "拉車偏久";
+  if (dayTimeSummary.value.travelMinutes >= DAY_TRAVEL_WARNING_MINUTES) return "拉車偏久";
   if (efficiency.value.score < 65) return "可能繞路";
   return "";
 });
@@ -5440,13 +5465,13 @@ function handleSelectHandDrawnStop(index: number) {
               />
             </div>
             <div>
-              <label class="block text-[11px] text-[#5D7485] mb-1">去程（班號 / 台灣起飛 → 當地抵達）</label>
+              <label class="block text-[11px] text-[#5D7485] mb-1">去程（班號 / 台灣起飛 → {{ currentCityLabel }}抵達）</label>
               <div class="grid grid-cols-[1fr_auto_1fr] sm:grid-cols-[1fr_1fr_auto_1fr] items-center gap-1.5">
                 <input
-            aria-label="去程（班號 / 台灣起飛 → 當地抵達）"
+            aria-label="去程班號與時間"
                   v-model="state.flight.outboundFlightNo"
                   type="text"
-                  placeholder="7C6164"
+                  placeholder="填班號"
                   class="input input-sm col-span-3 sm:col-span-1 min-w-0 w-full text-xs"
                 />
                 <Time24Input
@@ -5461,7 +5486,7 @@ function handleSelectHandDrawnStop(index: number) {
                   v-model="state.flight.arrivalTime"
                   placeholder="抵達時間"
                  
-                  title="當地抵達"
+                  title="抵達時間"
                   class="input input-sm min-w-0 w-full text-xs"
                 />
               </div>
@@ -5470,20 +5495,20 @@ function handleSelectHandDrawnStop(index: number) {
 
           <div class="space-y-2.5">
             <div>
-              <label class="block text-[11px] text-[#5D7485] mb-1">回程（班號 / 當地起飛 → 台灣抵達）</label>
+              <label class="block text-[11px] text-[#5D7485] mb-1">回程（班號 / {{ currentCityLabel }}起飛 → 台灣抵達）</label>
               <div class="grid grid-cols-[1fr_auto_1fr] sm:grid-cols-[1fr_1fr_auto_1fr] items-center gap-1.5">
                 <input
-            aria-label="回程（班號 / 當地起飛 → 台灣抵達）"
+            aria-label="回程班號與時間"
                   v-model="state.flight.returnFlightNo"
                   type="text"
-                  placeholder="7C6163"
+                  placeholder="填班號"
                   class="input input-sm col-span-3 sm:col-span-1 min-w-0 w-full text-xs"
                 />
                 <Time24Input
                   v-model="state.flight.departureTime"
                   placeholder="起飛時間"
                  
-                  title="當地起飛"
+                  title="起飛時間"
                   class="input input-sm min-w-0 w-full text-xs"
                 />
                 <span aria-hidden="true" class="text-[#8FA4B3]">→</span>

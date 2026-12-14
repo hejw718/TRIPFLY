@@ -11,6 +11,8 @@ export const AIRPORT_ARRIVAL_BUFFER_MINUTES = 150
  * 2.5 小時以上＝不提醒。不要晚 9 分鐘就跟剩 60 分鐘同等嚴重。
  */
 export const AIRPORT_TIGHT_BUFFER_MINUTES = 120
+/** 單日站間移動合計達此分鐘數顯示「拉車偏久」：生成品質驗收與規劃器警告共用同一把尺 */
+export const DAY_TRAVEL_WARNING_MINUTES = 180
 export function airportBufferLevel(bufferMinutes: number): 'ok' | 'note' | 'warn' {
   if (bufferMinutes < AIRPORT_TIGHT_BUFFER_MINUTES) return 'warn'
   if (bufferMinutes < AIRPORT_ARRIVAL_BUFFER_MINUTES) return 'note'
@@ -1581,7 +1583,8 @@ export function encodePlannerSharePayload(state: PlannerState): string {
           n: state.hotel.name,
           la: state.hotel.lat,
           ln: state.hotel.lng,
-          su: state.hotel.summary
+          su: state.hotel.summary,
+          sm: state.hotel.stayMinutes || undefined
         }
       : undefined,
     hn: state.hotelNote || undefined,
@@ -1600,7 +1603,8 @@ export function encodePlannerSharePayload(state: PlannerState): string {
               n: h.place.name,
               la: h.place.lat,
               ln: h.place.lng,
-              su: h.place.summary
+              su: h.place.summary,
+              sm: h.place.stayMinutes || undefined
             }
           }))
         : undefined,
@@ -1698,7 +1702,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
         ?.country ||
       (typeof parsed.cd === 'string' && parsed.cd.trim()
         ? parsed.cd.trim()
-        : parsed.c === 'busan' || parsed.c === 'seoul' ? '韓國' : '日本')
+        : parsed.c === 'busan' || parsed.c === 'seoul' || parsed.c === 'jeju' ? '韓國' : '日本')
     return {
       id: fallbackId,
       title: String(parsed.t || '我的自由行行程'),
@@ -1726,7 +1730,8 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               category: '住宿區域' as const,
               lat: Number(parsed.ht.la),
               lng: Number(parsed.ht.ln),
-              stayMinutes: 45,
+              // 停留時間跟著編碼走；舊連結沒帶就用佔位卡預設 30，不要變 45
+              stayMinutes: Number(parsed.ht.sm) || 30,
               openHours: 'Check-in 15:00 / Check-out 11:00',
               summary: parsed.ht.su || '本趟行程下榻飯店。',
               estimatedCostTwd: 0,
@@ -1744,7 +1749,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               ci: number
               co: number
               nt?: string
-              p: { i: string; n: string; la: number; ln: number; su?: string }
+              p: { i: string; n: string; la: number; ln: number; su?: string; sm?: number }
             }) => ({
               id: String(h.id),
               checkInDay: Number(h.ci) || 1,
@@ -1759,7 +1764,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
                 category: '住宿區域' as const,
                 lat: Number(h.p.la),
                 lng: Number(h.p.ln),
-                stayMinutes: 45,
+                stayMinutes: Number(h.p.sm) || 30,
                 openHours: 'Check-in 15:00 / Check-out 11:00',
                 summary: h.p.su || '本趟行程下榻飯店。',
                 estimatedCostTwd: 0,

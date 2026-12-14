@@ -63,4 +63,5 @@
 ## 程式整理（2026-12-13 使用者核准三項）
 - `npm run build` 先跑 `scripts/check-imports.mjs`：components/ 元件短名使用必須明確 import，漏了 build 直接失敗。
 - 生成收尾共用 `finalizeGeneratedDay`（最順排序＋22:00＋營業衝突），內建與自訂城市同一套，不要再分叉。
+- 生成只有一條管線 `generateDaysFromPool`（分區聚攏分天→餐食保證→`finalizeGeneratedDay`→品質驗收回填／減站）：內建資料庫與自訂 AI 只是景點來源不同，備好景點池＋餐廳池後全部走同一條；新增城市只備池子與前置排名，不要另寫分天／餐食／品質規則。時間軸與警告判定共用 `computeDayTimeline` 與 `DAY_TRAVEL_WARNING_MINUTES`，規劃器只呈現、不另判一套。
 - 規劃器逐步拆元件（已抽 PlannerMembersPanel）；新區塊優先做成 components/planner/* 元件，不要再往 [id].vue 堆。

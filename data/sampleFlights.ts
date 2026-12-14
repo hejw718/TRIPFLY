@@ -19,6 +19,7 @@ export interface ResolvedFlightLeg {
   durationLabel: string
   tzDiffLabel: string // 例如 "時差 +1h" 或 "時差 -1h"
   baggageNote?: string // 例如 "各 15kg"
+  timeNote?: string // 示範／推算時間標示，避免誤認已填真實航班
 }
 
 export interface CitySampleFlightPair {
@@ -525,7 +526,12 @@ export function resolveFlightLegs(
     durationMinutes: outDuration,
     durationLabel: formatFlightDuration(outDuration),
     tzDiffLabel: `當地 +${effectiveToTzOffset - 8}h 時差`,
-    baggageNote: flight?.baggageNote?.trim() || undefined
+    baggageNote: flight?.baggageNote?.trim() || undefined,
+    timeNote: isSample
+      ? '示範航班，訂好票再填真實時間'
+      : !flight?.outboundDepartTime && flight?.arrivalTime
+        ? '起飛時間為推算估計，訂好票再填'
+        : undefined
   }
 
   const returnLeg: ResolvedFlightLeg = {
@@ -544,7 +550,12 @@ export function resolveFlightLegs(
     durationMinutes: retDuration,
     durationLabel: formatFlightDuration(retDuration),
     tzDiffLabel: `台灣 ${8 - effectiveToTzOffset}h 時差`,
-    baggageNote: flight?.baggageNote?.trim() || undefined
+    baggageNote: flight?.baggageNote?.trim() || undefined,
+    timeNote: isSample
+      ? '示範航班，訂好票再填真實時間'
+      : !flight?.returnArrivalTime && flight?.departureTime
+        ? '抵達時間為推算估計，訂好票再填'
+        : undefined
   }
 
   return { outbound, returnLeg, isSample }
