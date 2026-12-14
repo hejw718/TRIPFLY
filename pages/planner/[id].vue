@@ -1023,27 +1023,38 @@ function doDeleteSavedTrip(targetId: string) {
   }
 }
 
-// 雲端免登入共編與同步狀態
-const cloudTripId = ref("");
-const cloudEditKey = ref("");
-const cloudVersion = ref<number | null>(null);
-const cloudSyncStatus = ref<"local" | "syncing" | "synced" | "conflict">("local");
-const cloudStorageMode = ref<"cloudflare-kv" | "memory">("memory");
-const cloudConflictLatest = ref<PlannerState | null>(null);
-const cloudConflictVersion = ref<number | null>(null);
-const showShareCollabModal = ref(false);
-const creatingCloudTrip = ref(false);
-// 開既有行程時先蓋住半成品時間軸，等雲端／本機資料載完才顯示；全新空白行程不用等
-const isInitialLoading = ref(plannerId.value !== "new");
-const copiedLinkType = ref<"" | "trip" | "collab">("");
-let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
-let skipNextCloudSync = false;
-
 // 延遲存檔：空白開始先不寫本機、不計入「我的行程」份數；
 // 第一個實質編輯（加第 1 站／改標題／改日期／選目的地等）才正式存檔。
 // 自動排產生的行程內容已實質，載入時直接啟用，照常存。
 const draftSaveActivated = ref(false);
 let draftBaseline: string | null = null;
+
+// 雲端免登入共編與同步狀態（建立、自動同步、衝突處理見 composables/usePlannerCloudSync.ts）
+const {
+  cloudTripId,
+  cloudEditKey,
+  cloudVersion,
+  cloudSyncStatus,
+  cloudStorageMode,
+  cloudConflictVersion,
+  creatingCloudTrip,
+  ensureCloudTrip,
+  scheduleCloudSync,
+  applyConflictLatest,
+  skipNextSync,
+  isSkippingNextSync,
+  cancelScheduledSync,
+} = usePlannerCloudSync({
+  state,
+  isReadonly,
+  draftSaveActivated,
+  plannerStep,
+  onSynced: () => syncCurrentTripToGoogleAccount(),
+});
+const showShareCollabModal = ref(false);
+// 開既有行程時先蓋住半成品時間軸，等雲端／本機資料載完才顯示；全新空白行程不用等
+const isInitialLoading = ref(plannerId.value !== "new");
+const copiedLinkType = ref<"" | "trip" | "collab">("");
 
 function draftFingerprint(s: PlannerState): string {
   return JSON.stringify({
@@ -1118,91 +1129,8 @@ const collabEditShareUrl = computed(() => {
   return "";
 });
 
-async function ensureCloudTrip(explicit = true): Promise<boolean> {
-  if (cloudTripId.value && cloudEditKey.value) return true;
-  // 只是滑到 STEP4 看一眼的空白草稿不建雲端；分享／開手冊等明確動作才算實質使用
-  if (!explicit && !draftSaveActivated.value) return false;
-  draftSaveActivated.value = true;
-  state.value.draftTouched = true;
-  creatingCloudTrip.value = true;
-  try {
-    const res = await $fetch<{
-      id: string;
-      editKey: string;
-      version: number;
-      storageMode: "cloudflare-kv" | "memory";
-    }>("/api/trips", {
-      method: "POST",
-      body: { plan: state.value },
-    });
-    cloudTripId.value = res.id;
-    cloudEditKey.value = res.editKey;
-    cloudVersion.value = res.version;
-    cloudStorageMode.value = res.storageMode;
-    cloudSyncStatus.value = "synced";
-    skipNextCloudSync = true;
-    state.value = { ...state.value, id: res.id };
-    if (import.meta.client) {
-      try {
-        localStorage.setItem(`tripfly_edit_key_${res.id}`, res.editKey);
-        localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(state.value));
-        // 網址換成雲端 id 時保留目前步驟，重新整理還停在同一步；data／key 已由雲端接手，一併清掉
-        const url = new URL(window.location.href);
-        url.pathname = `/planner/${res.id}`;
-        url.searchParams.set("step", String(plannerStep.value));
-        url.searchParams.delete("data");
-        url.searchParams.delete("key");
-        url.hash = "";
-        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
-      } catch {
-        // 忽略瀏覽器儲存限制
-      }
-    }
-    syncCurrentTripToGoogleAccount();
-    return true;
-  } catch {
-    return false;
-  } finally {
-    creatingCloudTrip.value = false;
-  }
-}
-
-async function syncStateToCloud() {
-  if (!cloudTripId.value || !cloudEditKey.value || isReadonly.value) return;
-  cloudSyncStatus.value = "syncing";
-  try {
-    const res = await $fetch<{
-      conflict: boolean;
-      trip?: { version: number; storageMode: "cloudflare-kv" | "memory" };
-      latest?: { version: number; plan: PlannerState };
-    }>(`/api/trips/${encodeURIComponent(cloudTripId.value)}`, {
-      method: "PUT",
-      body: {
-        editKey: cloudEditKey.value,
-        version: cloudVersion.value ?? undefined,
-        plan: state.value,
-      },
-      ignoreResponseError: true,
-    });
-    if (res?.conflict && res.latest) {
-      cloudSyncStatus.value = "conflict";
-      cloudConflictLatest.value = res.latest.plan;
-      cloudConflictVersion.value = res.latest.version;
-      return;
-    }
-    if (res?.trip) {
-      cloudVersion.value = res.trip.version;
-      cloudStorageMode.value = res.trip.storageMode;
-      cloudSyncStatus.value = "synced";
-      syncCurrentTripToGoogleAccount();
-    }
-  } catch {
-    cloudSyncStatus.value = "local";
-  }
-}
-
-// 雲端版不含個人票券資訊（憑證連結、訂單編號、購買來源）：覆蓋前從本機補回。
-// 初次載入：畫面上還是預設狀態，讀本機存檔；編輯衝突改用雲端版：用目前畫面上的狀態。
+// 雲端版不含個人票券資訊（憑證連結、訂單編號、購買來源）：初次載入時從本機存檔補回
+// （編輯衝突改用雲端版時由 usePlannerCloudSync 用目前畫面上的狀態補回）。
 function readLocalPlan(tripIds: string[]): PlannerState | null {
   if (!import.meta.client) return null;
   for (const id of tripIds) {
@@ -1215,16 +1143,6 @@ function readLocalPlan(tripIds: string[]): PlannerState | null {
     }
   }
   return null;
-}
-
-function applyConflictLatest() {
-  if (!cloudConflictLatest.value) return;
-  skipNextCloudSync = true;
-  state.value = restorePersonalTicketFields(cloudConflictLatest.value, state.value);
-  cloudVersion.value = cloudConflictVersion.value;
-  cloudConflictLatest.value = null;
-  cloudConflictVersion.value = null;
-  cloudSyncStatus.value = "synced";
 }
 
 onMounted(async () => {
@@ -1272,7 +1190,7 @@ onMounted(async () => {
       if (res?.plan && Array.isArray(res.plan.days)) {
         // 最後編輯時間以伺服器紀錄為準，本機副本才不會顯示舊站數／尚無編輯紀錄
         if (res.updatedAt) res.plan.updatedAt = res.updatedAt;
-        skipNextCloudSync = true;
+        skipNextSync();
         deduplicateSharedPlaceIds(res.plan);
         convertSampleHotelsToPlaceholder(res.plan);
         restorePersonalTicketFields(res.plan, readLocalPlan([res.id, plannerId.value]));
@@ -1325,7 +1243,7 @@ onMounted(async () => {
   if (encoded) {
     const decoded = decodePlannerSharePayload(encoded, plannerId.value);
     if (decoded) {
-      skipNextCloudSync = true;
+      skipNextSync();
       deduplicateSharedPlaceIds(decoded);
       convertSampleHotelsToPlaceholder(decoded);
       state.value = decoded;
@@ -1347,7 +1265,7 @@ onMounted(async () => {
     if (saved) {
       const parsed = JSON.parse(saved) as PlannerState;
       if (parsed && Array.isArray(parsed.days)) {
-        skipNextCloudSync = true;
+        skipNextSync();
         deduplicateSharedPlaceIds(parsed);
         convertSampleHotelsToPlaceholder(parsed);
         state.value = parsed;
@@ -1375,11 +1293,11 @@ watch(
         draftSaveActivated.value = true;
         val.draftTouched = true;
       }
-      // 蓋最後編輯時間供「我的行程」列表排序；載入既有資料（skipNextCloudSync）不算編輯，
+      // 蓋最後編輯時間供「我的行程」列表排序；載入既有資料（skipNextSync）不算編輯，
       // 5 秒內不重複蓋，避免 deep watch 迴圈
       const nowMs = Date.now();
       if (
-        !skipNextCloudSync &&
+        !isSkippingNextSync() &&
         (!val.updatedAt || nowMs - Date.parse(val.updatedAt) > 5000)
       ) {
         val.updatedAt = new Date(nowMs).toISOString();
@@ -1396,18 +1314,7 @@ watch(
         // 忽略容量限制錯誤
       }
 
-      if (skipNextCloudSync) {
-        skipNextCloudSync = false;
-        return;
-      }
-
-      if (cloudTripId.value && cloudEditKey.value && cloudSyncStatus.value !== "conflict") {
-        if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
-        cloudSyncStatus.value = "syncing";
-        cloudSyncTimer = setTimeout(() => {
-          void syncStateToCloud();
-        }, 1200);
-      }
+      scheduleCloudSync();
     }
   },
   { deep: true },
@@ -5087,7 +4994,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (destNowTimer) clearInterval(destNowTimer);
-  if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  cancelScheduledSync();
   if (actionToastTimer) clearTimeout(actionToastTimer);
   if (import.meta.client) {
     window.removeEventListener("keydown", handleGlobalUndoKeydown);
