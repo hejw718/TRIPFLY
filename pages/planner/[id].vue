@@ -61,6 +61,7 @@ import {
   saveDelayStateToStorage,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
+import type { DelayPersistenceState } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
 import { getRecommendedPlacesForDestination } from "~/data/recommendedPlaces";
 import {
@@ -85,7 +86,14 @@ import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import { buildPlaceholderHotel, isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { restorePersonalTicketFields } from "~/utils/personalTicketFields";
-import { oldToNewIndexMap, remapDayRecords, reorderSlotsByIds } from "~/utils/dayEdits";
+import {
+  invertOrder,
+  moveStopBetweenDays,
+  oldToNewIndexMap,
+  orderFromIds,
+  remapDayRecords,
+  reorderSlotsByIds,
+} from "~/utils/dayEdits";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
   airportWaitSummary,
@@ -740,7 +748,10 @@ function handleSelectMapPlace(_place: Place, index: number) {
 
 // 自動儲存時間、操作復原堆疊（Ctrl+Z / Cmd+Z）與拖曳即時回饋 Toast
 const lastSavedAt = ref("");
-const undoStack = ref<PlannerState[]>([]);
+// 每一步同時記下各天的鎖定／手動延誤（它們以站點 index 為鍵、存在 localStorage），
+// 復原時一起還原，否則重排後按復原，鎖定和延誤會停在錯的站上。
+type UndoEntry = { plan: PlannerState; delays: Record<number, DelayPersistenceState> };
+const undoStack = ref<UndoEntry[]>([]);
 const actionToast = ref<{ message: string; canUndo: boolean } | null>(null);
 let actionToastTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -761,7 +772,7 @@ function pushUndoSnapshot() {
   if (isReadonly.value) return;
   try {
     const cloned = JSON.parse(JSON.stringify(state.value)) as PlannerState;
-    undoStack.value = [...undoStack.value.slice(-24), cloned];
+    undoStack.value = [...undoStack.value.slice(-24), { plan: cloned, delays: captureDelayStates() }];
   } catch {
     // 忽略序列化錯誤
   }
@@ -771,10 +782,11 @@ function handleUndo() {
   if (isReadonly.value || undoStack.value.length === 0) return;
   const previous = undoStack.value[undoStack.value.length - 1];
   undoStack.value = undoStack.value.slice(0, -1);
-  state.value = previous;
+  state.value = previous.plan;
   if (activeDayIndex.value >= state.value.days.length) {
     activeDayIndex.value = Math.max(0, state.value.days.length - 1);
   }
+  restoreDelayStates(previous.delays);
   showActionToast("已復原上一步操作", undoStack.value.length > 0);
 }
 
@@ -2562,7 +2574,15 @@ const efficiency = computed(() => {
   };
 });
 
-const previousOrderBackup = ref<string[] | null>(null);
+const optimizedUndo = ref<{
+  dayNumber: number;
+  placeIdsAfter: string[];
+  order: number[];
+  savedSegments: {
+    overrides?: PlannerState["days"][number]["segmentOverrides"];
+    passes?: PlannerState["days"][number]["segmentPasses"];
+  };
+} | null>(null);
 const previewOptimizedOnMap = ref(true);
 
 // 當偵測到可優化路線時，預設直接開啟右側地圖雙線對比，減少額外點擊步驟
@@ -2653,45 +2673,63 @@ function applyOptimizedOrder() {
     !routeSuggestion.value.hasImprovement
   )
     return;
-  const oldIds = [...currentDay.value.placeIds];
+  const day = currentDay.value;
+  const oldIds = [...day.placeIds];
   const newIds = routeSuggestion.value.optimizedPlaces.map((p) => p.id);
-  previousOrderBackup.value = oldIds;
-
-  // 依站點原本位置同步搬移「自訂顯示名稱」、「地點備註」與「自訂停留」，避免重排後中文名稱錯位
-  const usedOldIndices = new Set<number>();
-  const oldToNewIndex: Array<number> = newIds.map((id) => {
-    const foundIdx = oldIds.findIndex(
-      (oldId, i) => oldId === id && !usedOldIndices.has(i),
-    );
-    if (foundIdx >= 0) usedOldIndices.add(foundIdx);
-    return foundIdx;
-  });
-
-  const remapRecord = <T>(rec?: Record<number, T>): Record<number, T> | undefined => {
-    if (!rec) return undefined;
-    const next: Record<number, T> = {};
-    oldToNewIndex.forEach((oldIdx, newIdx) => {
-      if (oldIdx >= 0 && rec[oldIdx] !== undefined) {
-        next[newIdx] = rec[oldIdx];
-      }
-    });
-    return Object.keys(next).length > 0 ? next : undefined;
+  // 同一個 id 出現多次（起終點同一間飯店）依序對應；站點組成對不上就不套用，免得資料錯位
+  const order = orderFromIds(oldIds, newIds);
+  if (!order) return;
+  pushUndoSnapshot();
+  const savedSegments = {
+    overrides: day.segmentOverrides ? JSON.parse(JSON.stringify(day.segmentOverrides)) : undefined,
+    passes: day.segmentPasses ? { ...day.segmentPasses } : undefined,
   };
-
-  currentDay.value.placeIds = newIds;
-  currentDay.value.stopNameOverrides = remapRecord(currentDay.value.stopNameOverrides);
-  currentDay.value.stopNotes = remapRecord(currentDay.value.stopNotes);
-  currentDay.value.stayOverrides = remapRecord(currentDay.value.stayOverrides);
-  currentDay.value.stopMealOverrides = remapRecord(currentDay.value.stopMealOverrides);
-  currentDay.value.stopStartOverrides = remapRecord(currentDay.value.stopStartOverrides);
+  day.placeIds = newIds;
+  // 備註、票券、停留、指定時間、餐別、名稱、交通段、鎖定、延誤全部跟著站搬
+  remapDayIndexMaps(day, order);
+  optimizedUndo.value = {
+    dayNumber: day.dayNumber,
+    placeIdsAfter: [...newIds],
+    order,
+    savedSegments,
+  };
   previewOptimizedOnMap.value = false;
 }
 
+// 「還原原本順序」：只在同一天、而且套用後站點沒再變動時才提供；
+// 用反向對位把資料搬回原位，套用之後才改的備註等也會留著。
+// 重排時因不再相鄰而拿掉的交通段設定，還原時補回來。
+const canUndoOptimizedOrder = computed(() => {
+  const backup = optimizedUndo.value;
+  const day = currentDay.value;
+  if (!backup || !day || day.dayNumber !== backup.dayNumber) return false;
+  return (
+    day.placeIds.length === backup.placeIdsAfter.length &&
+    day.placeIds.every((id, i) => id === backup.placeIdsAfter[i])
+  );
+});
+
 function undoOptimizedOrder() {
-  if (isReadonly.value || !currentDay.value || !previousOrderBackup.value)
-    return;
-  currentDay.value.placeIds = [...previousOrderBackup.value];
-  previousOrderBackup.value = null;
+  const backup = optimizedUndo.value;
+  const day = currentDay.value;
+  if (isReadonly.value || !day || !backup || !canUndoOptimizedOrder.value) return;
+  const inverse = invertOrder(backup.order);
+  if (!inverse) return;
+  pushUndoSnapshot();
+  const currentIds = [...day.placeIds];
+  day.placeIds = inverse.map((i) => currentIds[i]);
+  remapDayIndexMaps(day, inverse);
+  const restoreMissing = <T>(current: Record<number, T> | undefined, saved?: Record<number, T>) => {
+    if (!saved) return current;
+    const next = { ...(current || {}) };
+    for (const [k, v] of Object.entries(saved)) {
+      if (next[Number(k)] === undefined) next[Number(k)] = v;
+    }
+    return Object.keys(next).length > 0 ? next : undefined;
+  };
+  day.segmentOverrides = restoreMissing(day.segmentOverrides, backup.savedSegments.overrides);
+  day.segmentPasses = restoreMissing(day.segmentPasses, backup.savedSegments.passes);
+  optimizedUndo.value = null;
 }
 
 // 一鍵重排這一天：隨時可按，不用等建議卡出現。
@@ -2823,18 +2861,16 @@ function applySlimMove(idx: number) {
   const target = state.value.days.find((d) => d.dayNumber === emptiestOtherDay.value!.dayNumber);
   if (!target) return;
   pushUndoSnapshot();
-  const [placeId] = currentDay.value.placeIds.splice(idx, 1);
-  const oldLen = currentDay.value.placeIds.length + 1;
-  remapDayIndexMaps(
-    currentDay.value,
-    Array.from({ length: oldLen }, (_, i) => i).filter((i) => i !== idx),
-  );
   // 插在目標天最後的飯店／機場之前，沒有就放最後
   const targetPlaces = target.placeIds.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
   let insertAt = target.placeIds.length;
   const last = targetPlaces[targetPlaces.length - 1];
   if (last && isBaseStop(last) && targetPlaces.length > 1) insertAt -= 1;
-  target.placeIds.splice(insertAt, 0, placeId);
+  // 兩天的逐站資料都要重新對位：今天後面的站往前一格，目標天插入點之後往後一格
+  const moved = moveStopBetweenDays(currentDay.value, idx, target, insertAt);
+  if (!moved) return;
+  remapDelayState(moved.fromOrder);
+  remapStoredDelayState(target.dayNumber, moved.toOrder);
   showAdjustDaySheet.value = false;
   showActionToast(`已更新今日行程，移到 D${target.dayNumber}`, true);
 }
@@ -3920,18 +3956,43 @@ function remapDayIndexMaps(
 ) {
   // 逐站資料與交通段資料（純函式，見 utils/dayEdits.ts，有單元測試）
   remapDayRecords(day, newOrderOldIndices);
-  // 鎖定／手動延誤存在規劃器狀態裡，也是以站點 index 為鍵，同步重映並存回。
+  remapDelayState(newOrderOldIndices);
+}
+
+function remapIndexState(
+  lockedIndices: number[],
+  manualDelays: Record<number, number>,
+  newOrderOldIndices: number[],
+) {
   const oldToNew = oldToNewIndexMap(newOrderOldIndices);
-  lockedStopIndices.value = lockedStopIndices.value
-    .map((i) => oldToNew.get(i))
-    .filter((i): i is number => i !== undefined);
   const nextDelays: Record<number, number> = {};
-  for (const [k, v] of Object.entries(manualStopDelays.value)) {
+  for (const [k, v] of Object.entries(manualDelays)) {
     const ni = oldToNew.get(Number(k));
     if (ni !== undefined) nextDelays[ni] = v;
   }
-  manualStopDelays.value = nextDelays;
+  return {
+    lockedIndices: lockedIndices
+      .map((i) => oldToNew.get(i))
+      .filter((i): i is number => i !== undefined),
+    manualDelays: nextDelays,
+  };
+}
+
+// 鎖定／手動延誤存在規劃器狀態（目前這天）裡，也是以站點 index 為鍵，同步重映並存回。
+function remapDelayState(newOrderOldIndices: number[]) {
+  const next = remapIndexState(lockedStopIndices.value, manualStopDelays.value, newOrderOldIndices);
+  lockedStopIndices.value = next.lockedIndices;
+  manualStopDelays.value = next.manualDelays;
   persistDelayState();
+}
+
+// 別天的鎖定／延誤只存在 localStorage，直接讀出來重映再存回
+function remapStoredDelayState(dayNumber: number, newOrderOldIndices: number[]) {
+  const key = delayKeyForDay(dayNumber);
+  if (key === delayStorageKey.value) return remapDelayState(newOrderOldIndices);
+  const saved = loadDelayStateFromStorage(key);
+  if (saved.lockedIndices.length === 0 && Object.keys(saved.manualDelays).length === 0) return;
+  saveDelayStateToStorage(key, remapIndexState(saved.lockedIndices, saved.manualDelays, newOrderOldIndices));
 }
 
 function removePlaceAt(index: number) {
@@ -4926,6 +4987,38 @@ function syncDelayStateFromStorage() {
   const saved = loadDelayStateFromStorage(delayStorageKey.value);
   lockedStopIndices.value = saved.lockedIndices;
   manualStopDelays.value = saved.manualDelays;
+}
+
+function delayKeyForDay(dayNumber: number) {
+  return `tripfly_delay_${state.value.id}_d${dayNumber}`;
+}
+
+function captureDelayStates(): Record<number, DelayPersistenceState> {
+  const result: Record<number, DelayPersistenceState> = {};
+  for (const day of state.value.days) {
+    const saved =
+      day.dayNumber === currentDay.value?.dayNumber
+        ? { lockedIndices: [...lockedStopIndices.value], manualDelays: { ...manualStopDelays.value } }
+        : loadDelayStateFromStorage(delayKeyForDay(day.dayNumber));
+    if (saved.lockedIndices.length > 0 || Object.keys(saved.manualDelays).length > 0) {
+      result[day.dayNumber] = saved;
+    }
+  }
+  return result;
+}
+
+function restoreDelayStates(snapshot: Record<number, DelayPersistenceState>) {
+  const dayNumbers = new Set([
+    ...state.value.days.map((d) => d.dayNumber),
+    ...Object.keys(snapshot).map(Number),
+  ]);
+  for (const dayNumber of dayNumbers) {
+    saveDelayStateToStorage(
+      delayKeyForDay(dayNumber),
+      snapshot[dayNumber] || { lockedIndices: [], manualDelays: {} },
+    );
+  }
+  syncDelayStateFromStorage();
 }
 
 function persistDelayState() {
@@ -6210,7 +6303,7 @@ function handleSelectHandDrawnStop(index: number) {
 
         <!-- 套用後的還原提示條 -->
         <div
-          v-else-if="!isReadonly && previousOrderBackup"
+          v-else-if="!isReadonly && canUndoOptimizedOrder"
           class="bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
         >
           <span class="text-[#4A6B5D] font-medium">

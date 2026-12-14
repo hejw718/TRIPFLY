@@ -65,3 +65,80 @@ export function reorderSlotsByIds<T extends { id: string }>(slots: T[], orderedI
   }
   return remaining.length === 0 ? result : slots
 }
+
+/**
+ * 由重排前後的 id 順序算出 newOrderOldIndices（給 remapDayRecords 用）。
+ * 同一個 id 出現多次時依序對應；兩邊站點組成不同（不是單純換順序）就回傳 null。
+ */
+export function orderFromIds(oldIds: string[], newIds: string[]): number[] | null {
+  if (oldIds.length !== newIds.length) return null
+  const used = new Set<number>()
+  const order: number[] = []
+  for (const id of newIds) {
+    const at = oldIds.findIndex((oldId, i) => oldId === id && !used.has(i))
+    if (at < 0) return null
+    used.add(at)
+    order.push(at)
+  }
+  return order
+}
+
+/** 反轉一個純換順序的 newOrderOldIndices，用來還原重排；含新站（-1）或不是完整排列就回傳 null */
+export function invertOrder(newOrderOldIndices: number[]): number[] | null {
+  const n = newOrderOldIndices.length
+  const inverse = new Array<number>(n).fill(-1)
+  for (let newIdx = 0; newIdx < n; newIdx++) {
+    const oldIdx = newOrderOldIndices[newIdx]
+    if (oldIdx < 0 || oldIdx >= n || inverse[oldIdx] !== -1) return null
+    inverse[oldIdx] = newIdx
+  }
+  return inverse
+}
+
+/** 在 insertAt 插入一個新站時的 newOrderOldIndices */
+export function insertOrder(oldLen: number, insertAt: number): number[] {
+  const at = Math.max(0, Math.min(insertAt, oldLen))
+  const order = Array.from({ length: oldLen }, (_, i) => i)
+  order.splice(at, 0, -1)
+  return order
+}
+
+/** 刪掉 idx 這一站時的 newOrderOldIndices */
+export function removeOrder(oldLen: number, idx: number): number[] {
+  return Array.from({ length: oldLen }, (_, i) => i).filter((i) => i !== idx)
+}
+
+/**
+ * 把 from 的第 idx 站移到 to 的 insertAt。兩天的逐站資料都重新對位；
+ * 跟著站走的是名稱、備註、停留、票券。指定開始時間與餐別是依原本那天的時間排的，不帶過去。
+ * 回傳兩天各自的 newOrderOldIndices，讓呼叫端同步鎖定與延誤。
+ */
+export function moveStopBetweenDays(
+  from: PlannerDay,
+  idx: number,
+  to: PlannerDay,
+  insertAt: number
+): { fromOrder: number[]; toOrder: number[]; insertedAt: number } | null {
+  if (from === to || idx < 0 || idx >= from.placeIds.length) return null
+  const carried = {
+    name: from.stopNameOverrides?.[idx],
+    note: from.stopNotes?.[idx],
+    stay: from.stayOverrides?.[idx],
+    ticket: from.tickets?.[idx]
+  }
+  const fromLen = from.placeIds.length
+  const [placeId] = from.placeIds.splice(idx, 1)
+  const fromOrder = removeOrder(fromLen, idx)
+  remapDayRecords(from, fromOrder)
+
+  const toLen = to.placeIds.length
+  const at = Math.max(0, Math.min(insertAt, toLen))
+  to.placeIds.splice(at, 0, placeId)
+  const toOrder = insertOrder(toLen, at)
+  remapDayRecords(to, toOrder)
+  if (carried.name !== undefined) to.stopNameOverrides = { ...to.stopNameOverrides, [at]: carried.name }
+  if (carried.note !== undefined) to.stopNotes = { ...to.stopNotes, [at]: carried.note }
+  if (carried.stay !== undefined) to.stayOverrides = { ...to.stayOverrides, [at]: carried.stay }
+  if (carried.ticket !== undefined) to.tickets = { ...to.tickets, [at]: carried.ticket }
+  return { fromOrder, toOrder, insertedAt: at }
+}
