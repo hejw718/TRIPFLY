@@ -48,6 +48,7 @@ import {
   isPristineBlankTrip,
   isPureEmptyAccountRecord,
   countTripStops,
+  countDayStops,
   listMyTrips,
 } from "~/utils/myTrips";
 import {
@@ -85,7 +86,7 @@ import { passBuyWhere } from "~/utils/passBuyWhere";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
-import { buildPlaceholderHotel, isPlaceholderHotelId } from "~/data/sampleHotels";
+import { buildPlaceholderHotel, isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
   airportWaitSummary,
@@ -347,7 +348,12 @@ const PLANNER_STEPS = [
   { step: 4 as const, short: "帶走分享", title: "帶走／分享" },
 ];
 
-const totalStopsCount = computed(() => countTripStops(state.value.days));
+const totalStopsCount = computed(() =>
+  countTripStops(state.value.days, state.value.customPlaces)
+);
+const currentDayStopCount = computed(() =>
+  countDayStops(currentDay.value, state.value.customPlaces)
+);
 
 // 手機版 Step 3 專屬分頁切換（時間軸｜地圖｜加地點），避免手機排程時上下狂滑才能看地圖或加站
 const mobileStep3Tab = ref<"timeline" | "map" | "places">("timeline");
@@ -5908,7 +5914,7 @@ function handleSelectHandDrawnStop(index: number) {
         <PlannerDayHeader
           :day-number="currentDay?.dayNumber || 1"
           :date-label="currentDayDateInfo?.shortLabel"
-          :stop-count="currentDayPlaces.filter((pl) => !isPlaceholderHotelId(pl.id)).length"
+          :stop-count="currentDayStopCount"
           :has-stops="totalStopsCount > 0"
           :ticket-trial-count="ticketTrialCount"
           :has-day="!!currentDay"
@@ -5941,7 +5947,7 @@ function handleSelectHandDrawnStop(index: number) {
             "
             @click="setMobileStep3Tab('timeline')"
           >
-            時間軸 ({{ currentDayPlaces.length }})
+            時間軸 ({{ currentDayStopCount }})
           </button>
           <button
             type="button"
@@ -6304,7 +6310,7 @@ function handleSelectHandDrawnStop(index: number) {
               :planning-mode="workbenchMode === 'planning'"
               :dragging="draggingIndex === idx"
               :highlighted="highlightedStopIndex === idx"
-              :is-placeholder="isPlaceholderHotelId(place.id)"
+              :is-placeholder="isPlaceholderHotelPlace(place)"
               :is-meal="isMealNode(place)"
               :is-hotel="isHotelNode(place)"
               :delayed-stop="delayedStops[idx]"

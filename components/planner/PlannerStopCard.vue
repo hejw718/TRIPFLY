@@ -54,7 +54,7 @@ defineEmits<{
     highlighted
       ? 'border-[#4A6B5D] bg-[#E3ECE6]'
       : '',
-    isPlaceholderHotelId(place.id)
+    isPlaceholder
       ? 'border-dashed border-[#8FA4B3] bg-[#F4F7F9]/70'
       : isMeal
       ? 'border-l-[3px] border-l-[#B84A27] bg-[#F4F7F9]'

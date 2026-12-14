@@ -1,5 +1,5 @@
 import { getPlaceById } from '~/data/places'
-import { isPlaceholderHotelId } from '~/data/sampleHotels'
+import { isPlaceholderHotelPlace } from '~/data/sampleHotels'
 import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { formatOpenHoursLabel } from '~/utils/openHours'
 import { countTripStops } from '~/utils/myTrips'
@@ -141,13 +141,6 @@ function fallbackUnknownPlace(state: PlannerState, id: string, nameOverride?: st
     estimatedCostTwd: 0,
     tags: []
   }
-}
-
-function isPlaceholderHotelPlace(place: Place): boolean {
-  return (
-    isPlaceholderHotelId(place.id) ||
-    /^住宿（暫以.+出發）$/.test((place.name || '').trim())
-  )
 }
 
 function collectRealHotels(state: PlannerState): HotelStayItem[] {
@@ -358,7 +351,7 @@ export function buildTripExportModel(
     }
   })
 
-  const totalStops = countTripStops(state.days)
+  const totalStops = countTripStops(state.days, state.customPlaces)
 
   return {
     id: state.id,

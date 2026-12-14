@@ -140,6 +140,21 @@ export function isPlaceholderHotelId(id: string | undefined | null): boolean {
 }
 
 /**
+ * 未填住宿佔位卡的唯一判斷：id 前綴或名稱格式任一成立。
+ * 佔位卡被拆成單站複本後 id 會變（stop-xxx），只看 id 會漏判，
+ * 站數／匯出／手冊一律用這個，不要各寫一套。
+ */
+export function isPlaceholderHotelPlace(
+  place?: { id?: string; name?: string } | null
+): boolean {
+  if (!place) return false;
+  return (
+    isPlaceholderHotelId(place.id) ||
+    /^住宿（暫以.+出發）$/.test((place.name || "").trim())
+  );
+}
+
+/**
  * 未填住宿時的佔位卡：座標用交通樞紐（順路計算正常），
  * 但不顯示真實飯店名稱，避免誤以為已訂房。
  */

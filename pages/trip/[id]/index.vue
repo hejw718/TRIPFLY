@@ -18,7 +18,7 @@ import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, inferDestinationText, resolveDestinationCountry } from "~/utils/destination";
 import { buildPlaceMapLink } from "~/utils/placeMapLink";
-import { isPlaceholderHotelId } from "~/data/sampleHotels";
+import { isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   classifyPass,
@@ -944,7 +944,7 @@ onBeforeUnmount(() => {
         <section v-if="activeTab === 'timeline'" class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-1">
             <h2 class="text-sm font-bold text-[#1E3240]">
-              今日時間軸（共 {{ currentDayPlaces.length }} 站）
+              今日時間軸（共 {{ currentDayPlaces.filter((pl) => !isPlaceholderHotelPlace(pl)).length }} 站）
             </h2>
             <button
               v-if="hasAnyDelay"

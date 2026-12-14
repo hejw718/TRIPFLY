@@ -3,7 +3,7 @@
 // 會在開啟時存一份本機副本，所以也會出現在這裡。
 import type { CityId, PlannerState } from '~/types/travel'
 import { BUILTIN_DESTINATION_PROFILES } from '~/utils/destination'
-import { isPlaceholderHotelId } from '~/data/sampleHotels'
+import { isPlaceholderHotelId, isPlaceholderHotelPlace } from '~/data/sampleHotels'
 
 export interface MyTripSummary {
   id: string
@@ -34,18 +34,33 @@ export function isDefaultTripTitle(title?: string): boolean {
  * 全站站數唯一算法（頁首／我的行程／全程圖／手冊共用）：
  * 未填住宿佔位卡不算站（不是真實站點），機場與真實住宿照算。
  */
+type CountableDay = {
+  placeIds?: string[]
+  stopNameOverrides?: Record<number, string>
+}
+type CountablePlace = { id?: string; name?: string }
+
+/** 當日站數：未填住宿佔位不算（id 或名稱判讀，複本也算得出）。 */
+export function countDayStops(
+  day?: CountableDay | null,
+  customPlaces?: CountablePlace[] | null
+): number {
+  if (!day || !Array.isArray(day.placeIds)) return 0
+  const byId = new Map((customPlaces || []).map((p) => [p.id, p]))
+  return day.placeIds.filter((id, idx) => {
+    if (isPlaceholderHotelId(id)) return false
+    const overrideName = day.stopNameOverrides?.[idx]
+    if (overrideName && isPlaceholderHotelPlace({ name: overrideName })) return false
+    return !isPlaceholderHotelPlace(byId.get(id))
+  }).length
+}
+
 export function countTripStops(
-  days?: Array<{ placeIds?: string[] }> | null
+  days?: CountableDay[] | null,
+  customPlaces?: CountablePlace[] | null
 ): number {
   if (!Array.isArray(days)) return 0
-  return days.reduce(
-    (sum, d) =>
-      sum +
-      (Array.isArray(d.placeIds)
-        ? d.placeIds.filter((id) => !isPlaceholderHotelId(id)).length
-        : 0),
-    0
-  )
+  return days.reduce((sum, d) => sum + countDayStops(d, customPlaces), 0)
 }
 
 function isRealHotelPlace(place?: { id?: string; name?: string } | null): boolean {
@@ -215,7 +230,7 @@ export function listMyTrips(): MyTripSummary[] {
       try {
         const parsed = JSON.parse(raw) as PlannerState
         if (!parsed || !Array.isArray(parsed.days)) continue
-        const stopsCount = countTripStops(parsed.days)
+        const stopsCount = countTripStops(parsed.days, parsed.customPlaces)
         const editKey =
           localStorage.getItem(`tripfly_edit_key_${id}`) || undefined
         // 純空白草稿不進正式列表也不計份數；本機先留著（排到一半找得回來），
