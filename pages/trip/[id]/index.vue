@@ -1296,7 +1296,6 @@ onBeforeUnmount(() => {
       :open="showExportModal"
       :state="state"
       :city-label="cityLabel"
-      :initial-day-index="activeDayIndex"
       @close="showExportModal = false"
     />
   </div>

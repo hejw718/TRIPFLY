@@ -8007,7 +8007,6 @@ function handleSelectHandDrawnStop(index: number) {
       :open="showExportModal"
       :state="state"
       :city-label="currentCityLabel"
-      :initial-day-index="activeDayIndex"
       @close="showExportModal = false"
     />
 
