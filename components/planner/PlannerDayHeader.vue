@@ -54,7 +54,7 @@ defineEmits<{
     <button
       v-if="!readonly && stopCount > 0"
       type="button"
-      class="h-[38px] shrink-0 whitespace-nowrap px-3 border border-[#D7E1E8] bg-[#F4F7F9] text-[13px] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
+      class="h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-[#D7E1E8] bg-[#F4F7F9] text-[13px] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
       @click="$emit('duplicate-day')"
     >
       複製今天
@@ -62,7 +62,7 @@ defineEmits<{
     <button
       v-if="!readonly"
       type="button"
-      class="h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
+      class="h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-dashed border-[#C9D6DF] text-[13px] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
       @click="$emit('add-day')"
     >
       + 新增一天

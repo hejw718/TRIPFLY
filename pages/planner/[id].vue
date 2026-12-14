@@ -7494,13 +7494,14 @@ function handleSelectHandDrawnStop(index: number) {
     <Teleport to="body">
       <div
         v-if="actionToast"
-        class="fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#1E3240] text-white px-4 py-2.5 shadow-lg flex items-center gap-3 text-xs"
+        class="fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] inset-x-4 mx-auto w-fit z-50 rounded-full bg-[#1E3240] text-white pl-5 pr-2 py-2 shadow-lg flex items-center gap-3 text-xs leading-relaxed"
       >
-        <span>{{ actionToast.message }}</span>
+        <!-- 以前用 left-1/2＋位移置中，瀏覽器只給半個螢幕寬，訊息會擠成三行；改成左右留 1rem、w-fit 置中 -->
+        <span class="min-w-0">{{ actionToast.message }}</span>
         <button
           v-if="actionToast.canUndo"
           type="button"
-          class="rounded-full bg-white/15 hover:bg-white/25 px-2.5 font-medium btn-h-sm"
+          class="shrink-0 whitespace-nowrap rounded-full bg-white/15 hover:bg-white/25 px-3 font-medium btn-h-sm"
           @click="handleUndo"
         >
           復原
