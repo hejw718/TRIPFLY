@@ -220,14 +220,14 @@ const currentFlightEvents = computed(() =>
 );
 const airportNameOf = (place?: Place) =>
   place && isAirportPlace(place) ? place.name.replace(/（.*?）/g, "").trim() : undefined;
+// 站點取自共用 Model 已解析好的 rawPlaces（含自訂站），與時間軸同一來源
 const outboundAirportName = computed(() => {
-  const firstDay = state.value?.days[0];
-  const first = firstDay?.placeIds.map(resolvePlace).find((pl) => pl && isAirportPlace(pl));
-  return airportNameOf(first || undefined);
+  const places = exportModel.value?.days[0]?.rawPlaces || [];
+  return airportNameOf(places.find((pl) => isAirportPlace(pl)));
 });
 const returnAirportName = computed(() => {
-  const lastDay = state.value?.days[state.value.days.length - 1];
-  const places = (lastDay?.placeIds || []).map(resolvePlace).filter(Boolean) as Place[];
+  const days = exportModel.value?.days || [];
+  const places = days[days.length - 1]?.rawPlaces || [];
   return airportNameOf([...places].reverse().find((pl) => isAirportPlace(pl)));
 });
 const outboundFlightEvent = computed(() =>

@@ -652,7 +652,13 @@ function handleOpenPrintPage() {
         </div>
 
         <div class="space-y-2 rounded-2xl border border-dashed border-[#C7D6DF] bg-[#F7FAFB] p-3">
-          <p class="text-xs font-semibold text-[#3C5464]">AI Prompt 跟著上方選的風格走，貼到 Gemini 就能生全程攻略圖（日系繪本是做繪本行程網站）</p>
+          <p class="text-xs leading-relaxed text-[#3C5464]">
+            {{
+              selectedTheme === 'picturebook'
+                ? '想自己做一個繪本風的行程網頁？複製下面的指令，貼給 Gemini 或 Claude。'
+                : `想要一張「${tripThemeLabel(selectedTheme)}」風格的全程攻略圖？複製下面的指令，貼給 Gemini 生圖。`
+            }}
+          </p>
           <button
             type="button"
             class="w-full h-[36px] px-3 rounded-full border border-[#4A6B5D] bg-white hover:bg-[#EEF4F7] text-xs font-semibold text-[#2F4B3F] transition-colors"
@@ -660,10 +666,8 @@ function handleOpenPrintPage() {
           >
             {{
               copiedPrompt
-                ? selectedTheme === 'picturebook'
-                ? '✓ 已複製 Prompt，貼到 Gemini / Claude 就能做繪本行程網站'
-                : '✓ 已複製 Prompt，貼到 Gemini / Nano Banana 就能生圖'
-                : `複製「${tripThemeLabel(selectedTheme)}」AI 生圖 Prompt`
+                ? '✓ 已複製，去貼給 AI 吧'
+                : '複製 AI 指令'
             }}
           </button>
         </div>
