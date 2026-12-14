@@ -370,6 +370,32 @@ export function describeSegmentPlain(input: SegmentPlainInput): string {
   return `從「${from}」${ridePhrase}${arrival}${walkText}${suffix}`
 }
 
+/**
+ * 站間交通短句（出門手冊時間軸用）：上下卡片已寫站名，這裡只講「怎麼走・多久・多遠」，
+ * 例如「計程車・約 14 分鐘・3.2 公里」「地鐵 2 號線 西面 → 南浦下車（3 號出口）・約 25 分鐘」。
+ * 匯出文字（LINE／Excel）仍用 describeSegmentPlain 的完整句子。
+ */
+export function describeSegmentShort(input: {
+  modeLabel: string
+  minutes?: number
+  distanceKm?: number | null
+  isVerified?: boolean
+}): string {
+  const label = (input.modeLabel || '')
+    .replace(/（(?:估算|即時路況|最多[^）]*)[^）]*）/g, '')
+    .replace(/\s*[/／]\s*/g, ' 或 ')
+    .trim()
+  const parts: string[] = []
+  if (label) parts.push(label === '步行可達' ? '步行' : label)
+  if (typeof input.minutes === 'number' && input.minutes > 0) {
+    parts.push(`${input.isVerified ? '' : '約 '}${formatDurationZh(input.minutes)}`)
+  }
+  if (typeof input.distanceKm === 'number' && input.distanceKm > 0) {
+    parts.push(`${input.distanceKm.toFixed(1)} 公里`)
+  }
+  return parts.join('・')
+}
+
 // 判斷該地點是否為機場／主要出入境交通樞紐
 export function isAirportPlace(place?: Place): boolean {
   if (!place) return false

@@ -42,6 +42,7 @@ import { buildTripExportModel } from "~/utils/tripExportModel";
 import {
   airportWaitSummary,
   decodePlannerSharePayload,
+  describeSegmentShort,
   encodePlannerSharePayload,
   formatDurationZh,
   formatTripDayDate,
@@ -522,7 +523,28 @@ function resetDayDelays() {
 }
 
 function getStopDisplayName(place: Place, idx: number): string {
+  // 規劃時的住宿佔位（「住宿（暫以市中心出發）」）給旅伴看會以為住那裡
+  if (isPlaceholderHotelPlace(place)) return "住宿（還沒訂）";
   return activeExportDay.value?.stops[idx]?.displayName || place.name;
+}
+
+// 當地語言名稱：站名裡已經包含（例如「姐妹麵條（자매국수・黑豬肉湯麵）」）就不再重複一行
+function getStopLocalName(place: Place, idx: number): string {
+  const local = (place.localName || "").trim();
+  if (!local) return "";
+  return getStopDisplayName(place, idx).includes(local) ? "" : local;
+}
+
+// 站間交通短句：上下卡片已寫站名，只講怎麼走・多久・多遠
+function getSegmentShortText(idx: number): string {
+  const seg = getSegmentBetween(idx);
+  if (!seg) return "";
+  return describeSegmentShort({
+    modeLabel: seg.modeLabel,
+    minutes: seg.minutes,
+    distanceKm: seg.distanceKm,
+    isVerified: seg.isVerified,
+  });
 }
 
 function getStopNote(idx: number): string {
@@ -844,7 +866,6 @@ onBeforeUnmount(() => {
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 text-[10px] font-mono-num text-[#4A6B5D] uppercase tracking-[0.14em]">
               <span>{{ cityLabel }} · 出門手冊</span>
-              <span v-if="cloudVersion" class="text-[#7B91A1]">· v{{ cloudVersion }}</span>
             </div>
             <h1 class="text-base sm:text-lg font-bold text-[#1E3240] min-w-0 break-words">
               {{ state.title }}
@@ -878,9 +899,18 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
+        <button
+          v-if="state.flight || allHotels.length > 0"
+          type="button"
+          class="flex w-full items-center justify-between gap-2 rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] pl-4 pr-3 text-[13px] font-medium text-[#385347] btn-h-sm"
+          @click="showLogisticsSheet = true"
+        >
+          <span>登機證・住宿資訊</span>
+          <span aria-hidden="true">›</span>
+        </button>
       </header>
 
-      <!-- 吸頂條：只留天數切換＋登機證住宿膠囊 -->
+      <!-- 吸頂條：只放天數切換（登機證・住宿是另一類內容，放在標題下方，不跟 D1、D2 混在同一排） -->
       <div class="sticky top-0 z-30 bg-[#F4F7F9]/95 backdrop-blur border-b border-[#D7E1E8] px-4 py-2 flex items-center gap-2">
         <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
@@ -898,14 +928,6 @@ onBeforeUnmount(() => {
             {{ formatDayLabel(day.dayNumber) }}
           </button>
         </div>
-        <button
-          v-if="state.flight || allHotels.length > 0"
-          type="button"
-          class="shrink-0 rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] px-3 text-xs font-medium h-9 whitespace-nowrap"
-          @click="showLogisticsSheet = true"
-        >
-          登機證 · 住宿
-        </button>
       </div>
 
       <!-- 雲端同步即時提示 -->
@@ -929,10 +951,10 @@ onBeforeUnmount(() => {
           :edit-hotel-url="`/planner/${route.params.id}?step=2`"
         />
 
-        <!-- 時間軸｜手繪地圖 分頁 -->
+        <!-- 時間軸｜地圖 分頁 -->
         <div class="flex rounded-full border border-[#D7E1E8] bg-white p-1" role="tablist" aria-label="手冊檢視">
           <button type="button" role="tab" :aria-selected="activeTab === 'timeline'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'timeline' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'timeline'">時間軸</button>
-          <button type="button" role="tab" :aria-selected="activeTab === 'map'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'map' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'map'">手繪地圖</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'map'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'map' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'map'">地圖</button>
         </div>
 
         <!-- ③ 手繪互動時間地圖 -->
@@ -1026,9 +1048,12 @@ onBeforeUnmount(() => {
                 <h3 class="min-w-0 max-w-full break-words leading-snug text-base font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
                 </h3>
-                <!-- 當地語言地址放大字，給司機看 -->
-                <p v-if="place.localName || place.localAddress" class="break-words text-lg font-semibold leading-snug text-[#1E3240]">
-                  {{ [place.localName, place.localAddress].filter(Boolean).join(" ") }}
+                <!-- 當地語言名稱（給司機看）：站名裡已經有就不重複；地址用小一號字 -->
+                <p v-if="getStopLocalName(place, idx)" class="break-words text-base font-semibold leading-snug text-[#1E3240]">
+                  {{ getStopLocalName(place, idx) }}
+                </p>
+                <p v-if="place.localAddress" class="break-words text-sm leading-snug text-[#385347]">
+                  {{ place.localAddress }}
                 </p>
                 <ShoppingCouponHint
                   :name="`${getStopDisplayName(place, idx)} ${place.name}`"
@@ -1155,7 +1180,7 @@ onBeforeUnmount(() => {
               <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
             </TimelineConnector>
             <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-[12.5px] leading-relaxed text-[#5D7485]">
-              <span class="min-w-0 max-w-full break-words font-sans text-[13px] leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentBetween(idx)?.plainText }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
+              <span class="min-w-0 max-w-full break-words font-sans text-[13px] leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentShortText(idx) }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
               <button
                 v-if="getSegmentTicketLabel(idx)"
                 type="button"

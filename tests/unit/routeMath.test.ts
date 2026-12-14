@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   computeDayTimeline,
+  describeSegmentShort,
   estimateTravelMinutes,
   formatMinutesToTime,
   formatTripDayDate,
@@ -134,5 +135,17 @@ describe('computeDayTimeline：當天時間軸', () => {
     const withBuffer = computeDayTimeline([seomyeon, nampo], 2, 'transit', undefined, undefined, undefined, undefined, { 0: { minutes: 40, bufferMinutes: 15 } })
     expect(toMin(withBuffer[1].arrivalTime) - toMin(base[1].arrivalTime)).toBe(15)
     expect(withBuffer[1].gapMinutesBefore).toBe(15)
+  })
+})
+
+describe('describeSegmentShort', () => {
+  it('只留交通方式、時間、距離，估算時加「約」', () => {
+    expect(describeSegmentShort({ modeLabel: '計程車（估算）', minutes: 14, distanceKm: 3.24 })).toBe(
+      '計程車・約 14 分鐘・3.2 公里'
+    )
+  })
+  it('已驗證不加「約」，步行可達改成步行，斜線換成「或」', () => {
+    expect(describeSegmentShort({ modeLabel: '步行可達', minutes: 6, isVerified: true })).toBe('步行・6 分鐘')
+    expect(describeSegmentShort({ modeLabel: '公車／計程車', minutes: 0, distanceKm: null })).toBe('公車 或 計程車')
   })
 })
