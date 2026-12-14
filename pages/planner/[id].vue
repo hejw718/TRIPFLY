@@ -504,10 +504,11 @@ function removeLastDay() {
     }
   };
   // 最後一天還有站點時，減天數等於刪掉那天的行程，要先確認；空天直接減
-  if (lastDay && lastDay.placeIds.length > 0) {
+  const lastDayStopCount = countDayStops(lastDay, state.value.customPlaces);
+  if (lastDay && lastDayStopCount > 0) {
     askConfirm(
       `刪除第 ${state.value.days.length} 天？`,
-      `第 ${state.value.days.length} 天還有 ${lastDay.placeIds.length} 個站點，刪除後這些站點會一起不見。`,
+      `第 ${state.value.days.length} 天還有 ${lastDayStopCount} 個站點，刪除後這些站點會一起不見。`,
       "刪除",
       doRemove,
       { scrollTopAfter: true },

@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import type { Map as LeafletMap, LayerGroup, Marker, TileLayer } from 'leaflet'
 import type { Place } from '~/types/travel'
 import { buildNaverMapDirectionsUrl, formatDurationZh } from '~/utils/routeMath'
+import { isPlaceholderHotelPlace } from '~/data/sampleHotels'
 
 // Leaflet 真實街道地圖動線預覽（免費免金鑰 CartoDB Voyager 底圖）＋ 一鍵匯出 Google Maps 多點路線
 const props = defineProps<{
@@ -64,6 +65,13 @@ const mapPlaces = computed(() =>
 )
 const compareMapPlaces = computed(() =>
   (props.comparePlaces || []).filter(hasValidCoords)
+)
+
+// 站數跟全站統一算法一致（utils/myTrips countDayStops）：
+// 未填住宿佔位卡不算站，機場與真實住宿照算；文案用「站」不用「景點」
+// （清單含機場／餐廳／住宿，叫景點數會誤導）。
+const displayStopCount = computed(
+  () => props.places.filter((place) => !isPlaceholderHotelPlace(place)).length
 )
 
 // 判斷目前地圖景點是否位於韓國（韓國自動推薦使用 Naver Map）
@@ -383,7 +391,7 @@ onBeforeUnmount(() => {
         {{ title || '街道動線地圖' }}
       </h3>
       <span class="font-mono-num text-[11px] text-[#78716C]">
-        {{ places.length }} 個景點
+        {{ displayStopCount }} 站
       </span>
     </div>
 
