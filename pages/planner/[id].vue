@@ -13,6 +13,8 @@ const HandDrawnJourneyMap = defineAsyncComponent(() => import("~/components/map/
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 const TripExportModal = defineAsyncComponent(() => import("~/components/planner/TripExportModal.vue"));
 import PlannerMembersPanel from "~/components/planner/PlannerMembersPanel.vue";
+import PlannerAdjustDaySheet from "~/components/planner/PlannerAdjustDaySheet.vue";
+import PlannerPlaceholderHotelSheet from "~/components/planner/PlannerPlaceholderHotelSheet.vue";
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import FlightPresetPicker from "~/components/ui/FlightPresetPicker.vue";
 import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
@@ -6961,82 +6963,34 @@ function handleSelectHandDrawnStop(index: number) {
       <!-- 編輯底部抽屜：點概覽站點／交通段開啟，風格同新增行程 sheet -->
       <Teleport to="body">
        <Transition name="sheet">
-        <!-- 調整今日選單 -->
-        <BottomSheet :open="showAdjustDaySheet" label="調整今日" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="showAdjustDaySheet = false">
-            <div class="flex items-center justify-between">
-              <p class="text-base font-bold text-[#1E3240]">調整今日</p>
-              <button type="button" class="text-[#8FA4B3]" aria-label="關閉" @click="showAdjustDaySheet = false">×</button>
-            </div>
-            <div class="mt-3 space-y-2">
-              <template v-if="dayOverfull && slimCandidates.length">
-                <p class="text-xs font-semibold text-[#B84A27]">幫我瘦身（今天排到 {{ minutesToHhmm(dayEndMin) }}）</p>
-                <div v-for="c in slimCandidates" :key="c.idx" class="rounded-xl border border-[#E6EEF3] p-3 space-y-2">
-                  <p class="text-sm font-medium text-[#1E3240]">{{ getStopDisplayName(c.place, c.idx) }}</p>
-                  <div class="flex flex-wrap gap-2">
-                    <button v-if="emptiestOtherDay" type="button" class="rounded-full border border-[#4A6B5D]/40 px-3 py-1.5 text-xs font-medium text-[#385347]" @click="applySlimMove(c.idx)">
-                      移到 D{{ emptiestOtherDay.dayNumber }}・預計結束縮短至 {{ minutesToHhmm(c.endAfter) }}
-                    </button>
-                    <button type="button" class="rounded-full border border-[#D7E1E8] px-3 py-1.5 text-xs font-medium text-[#B84A27]" @click="applySlimRemove(c.idx)">
-                      直接移除・預計結束縮短至 {{ minutesToHhmm(c.endAfter) }}
-                    </button>
-                  </div>
-                </div>
-              </template>
-              <button
-                v-if="swapBatchCount > 0"
-                type="button"
-                class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
-                @click="applySwapBatch"
-              >
-                <span class="block text-sm font-medium text-[#1E3240]">換一批今天的景點</span>
-                <span class="mt-0.5 block text-[11px] text-[#7B91A1]">保留住宿、機場與鎖定站，其餘 {{ swapBatchCount }} 站換成同區順路景點</span>
-              </button>
-              <button
-                v-if="rainSwapTargets.length > 0"
-                type="button"
-                class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
-                @click="applyRainSwap"
-              >
-                <span class="block text-sm font-medium text-[#1E3240]">下雨天換室內</span>
-                <span class="mt-0.5 block text-[11px] text-[#7B91A1]">戶外站換成同區室內景點，餐食與鎖定站保留，可復原</span>
-              </button>
-              <button
-                v-if="routeSuggestion.hasImprovement"
-                type="button"
-                class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
-                @click="showAdjustDaySheet = false; requestReorderDay()"
-              >
-                <span class="block text-sm font-medium text-[#1E3240]">只重排順路順序</span>
-                <span class="mt-0.5 block text-[11px] text-[#7B91A1]">景點不變，換順序少走一點路</span>
-              </button>
-              <p v-if="!dayOverfull && !routeSuggestion.hasImprovement" class="text-[11px] text-[#7B91A1]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
-            </div>
-        </BottomSheet>
+        <PlannerAdjustDaySheet
+          :open="showAdjustDaySheet"
+          :overfull="dayOverfull"
+          :day-end-label="minutesToHhmm(dayEndMin)"
+          :slim-candidates="slimCandidates.map((c) => ({ idx: c.idx, name: getStopDisplayName(c.place, c.idx), endAfterLabel: minutesToHhmm(c.endAfter) }))"
+          :emptiest-other-day="emptiestOtherDay"
+          :swap-batch-count="swapBatchCount"
+          :rain-swap-count="rainSwapTargets.length"
+          :has-route-improvement="routeSuggestion.hasImprovement"
+          @close="showAdjustDaySheet = false"
+          @slim-move="applySlimMove"
+          @slim-remove="applySlimRemove"
+          @swap-batch="applySwapBatch"
+          @rain-swap="applyRainSwap"
+          @reorder="showAdjustDaySheet = false; requestReorderDay()"
+        />
        </Transition>
        <Transition name="sheet">
-        <BottomSheet :open="showPlaceholderHotelSheet" label="填入你的飯店" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="showPlaceholderHotelSheet = false">
-          <div class="space-y-3" data-scroll-lock-allow>
-            <div>
-              <h3 class="text-base font-bold text-[#1E3240]">填入你的飯店</h3>
-              <p class="mt-0.5 text-xs text-[#5D7485]">現在暫以市中心車站估算出發點，填入飯店後路線與交通時間會自動重算。</p>
-            </div>
-            <PlaceAutocomplete
-              :city-id="state.cityId"
-              :city-label="currentCityLabel"
-              :custom-city="state.customDestination"
-              :placeholder="`搜尋${currentCityLabel}飯店或貼上 Google Maps 連結...`"
-              @select="(p) => setTripHotel(p)"
-            />
-            <label class="flex items-center gap-2 text-sm text-[#1E3240]">
-              <input v-model="applyHotelAllDays" type="checkbox" class="h-4 w-4 accent-[#4A6B5D]" />
-              套用到全部天數
-            </label>
-            <div class="flex flex-wrap gap-2 border-t border-[#E6EEF3] pt-3">
-              <button type="button" class="rounded-full border border-[#D7E1E8] px-3 py-1.5 text-xs text-[#5D7485]" @click="showPlaceholderHotelSheet = false">先用車站出發就好</button>
-              <button type="button" class="rounded-full border border-[#D7E1E8] px-3 py-1.5 text-xs text-[#5D7485]" @click="removePlaceholderFromCurrentDay">這天不需要起終點</button>
-            </div>
-          </div>
-        </BottomSheet>
+        <PlannerPlaceholderHotelSheet
+          :open="showPlaceholderHotelSheet"
+          :city-id="state.cityId"
+          :city-label="currentCityLabel"
+          :custom-city="state.customDestination"
+          v-model:apply-all-days="applyHotelAllDays"
+          @close="showPlaceholderHotelSheet = false"
+          @select-hotel="setTripHotel"
+          @remove-placeholder="removePlaceholderFromCurrentDay"
+        />
        </Transition>
        <Transition name="sheet">
         <BottomSheet :open="sheetStopIdx !== null || sheetSegmentIdx !== null" :label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" panel-class="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-lg" @close="closeEditSheet">
