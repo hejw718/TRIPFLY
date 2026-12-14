@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
+import { formatDurationZh } from "~/utils/routeMath";
+import type { Place, PlaceTicketInfo } from "~/types/travel";
+
+defineProps<{
+  place: Place;
+  idx: number;
+  readonly: boolean;
+  planningMode: boolean;
+  dragging: boolean;
+  highlighted: boolean;
+  isPlaceholder: boolean;
+  isMeal: boolean;
+  isHotel: boolean;
+  delayedStop?: { delayAddedMin: number; isLocked?: boolean } | null;
+  startLabel?: string;
+  endLabel?: string;
+  mealLabel?: string | null;
+  mealOverrideNone: boolean;
+  ticket?: PlaceTicketInfo;
+  ticketTag?: string | null;
+  ticketPassId?: string;
+  displayName: string;
+  note?: string;
+  countryHint?: string;
+  closedDayWarning?: string | null;
+  ticketUrl?: string | null;
+  stayLabel: string;
+}>();
+defineEmits<{
+  open: [idx: number];
+  "open-placeholder": [];
+  "open-ticket": [passId?: string];
+  dragstart: [idx: number, event: DragEvent];
+  dragover: [idx: number, event: DragEvent];
+  drop: [idx: number];
+  dragend: [];
+}>();
+</script>
+
+<template>
+<div
+  :id="`planner-stop-${idx}`"
+  :draggable="!readonly"
+  class="paper-panel relative px-3 py-2 sm:px-4 transition-all duration-150 scroll-mt-28"
+  :class="[
+    !readonly
+      ? 'cursor-grab active:cursor-grabbing hover:border-[#1E3240]'
+      : '',
+    dragging ? 'opacity-40 scale-[0.99] border-dashed border-[#4A6B5D]' : '',
+    highlighted
+      ? 'border-[#4A6B5D] bg-[#E3ECE6]'
+      : '',
+    isPlaceholderHotelId(place.id)
+      ? 'border-dashed border-[#8FA4B3] bg-[#F4F7F9]/70'
+      : isMeal
+      ? 'border-l-[3px] border-l-[#B84A27] bg-[#F4F7F9]'
+      : isHotel
+        ? 'border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6]'
+        : '',
+  ]"
+  @dragstart="$emit('dragstart', idx, $event)"
+  @dragover.prevent="$emit('dragover', idx, $event)"
+  @drop.prevent="$emit('drop', idx)"
+  @dragend="$emit('dragend')"
+>
+  <div class="flex items-center gap-2 sm:gap-3">
+    <div class="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
+      <!-- 六點拖曳把手 SVG（僅桌機行前規劃模式顯示，手機由 ↑↓ 快捷排序更順手） -->
+      <div
+        v-if="planningMode && !readonly"
+        class="hidden sm:block pt-1 text-[#8FA4B3] shrink-0"
+        aria-hidden="true"
+      >
+        <svg
+          width="12"
+          height="16"
+          viewBox="0 0 12 16"
+          fill="currentColor"
+        >
+          <circle cx="3" cy="3" r="1.2" />
+          <circle cx="9" cy="3" r="1.2" />
+          <circle cx="3" cy="8" r="1.2" />
+          <circle cx="9" cy="8" r="1.2" />
+          <circle cx="3" cy="13" r="1.2" />
+          <circle cx="9" cy="13" r="1.2" />
+        </svg>
+      </div>
+
+      <span
+        class="font-mono-num shrink-0 pt-0.5 text-xs font-semibold text-[#4A6B5D] w-6"
+      >
+        {{ String(idx + 1).padStart(2, "0") }}
+      </span>
+
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span
+            v-if="delayedStop"
+            class="font-mono-num text-[11px] font-semibold px-2 py-0.5 border"
+            :class="
+              delayedStop.delayAddedMin > 0
+                ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
+                : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
+            "
+          >
+            {{ startLabel }} –
+            {{ endLabel }}
+          </span>
+          <span
+            v-if="delayedStop?.isLocked"
+            class="badge badge-success badge-pill badge-sm"
+          >
+            🔒 固定
+          </span>
+          <!-- 餐別標籤可點改：手動選的固定不被時間覆蓋 -->
+          <span v-if="mealLabel || (!readonly && mealOverrideNone)" class="relative inline-flex">
+            <button
+              v-if="!readonly"
+              type="button"
+              class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
+              :class="mealLabel ? 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]' : 'border-dashed border-[#C9D6DF] text-[#8FA4B3] hover:text-[#5D7485]'"
+              :aria-label="`餐別標籤：${mealLabel || '無'}，點按修改`"
+              @click.stop="$emit('open', idx)"
+            >
+              {{ mealLabel || "＋餐別" }}
+            </button>
+            <span
+              v-else
+              class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
+            >
+              {{ mealLabel }}
+            </span>
+          </span>
+          <span
+            v-else-if="isHotel"
+            class="font-mono-num text-[10px] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
+          >
+            住宿
+          </span>
+          <span
+            v-if="ticket?.purchased"
+            class="font-mono-num text-[10px] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
+          >
+            ✓ {{ ticket?.entryTime ? `已預約 ${ticket?.entryTime}` : "已購票" }}
+          </span>
+          <button
+            v-if="ticketTag"
+            type="button"
+            class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
+            :class="ticketTag?.startsWith('適用') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
+            @click.stop="$emit('open-ticket', ticketPassId)"
+          >
+            {{ ticketTag }}
+          </button>
+          <h3
+            class="w-full min-w-0 max-w-full break-words leading-snug text-sm sm:text-base font-bold text-[#1E3240] cursor-pointer"
+            @click="isPlaceholder ? $emit('open-placeholder') : $emit('open', idx)"
+          >
+            {{ displayName }}
+          </h3>
+          <p v-if="isPlaceholder" class="w-full text-[11px] text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
+          <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
+          <p v-else-if="note" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ note }}</p>
+          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ place.summary }}</p>
+          <p v-if="place.tips" class="w-full text-[11px] leading-relaxed text-[#7A4A12]">⚠️ {{ place.tips }}</p>
+          <a
+            v-if="place.bookingUrl"
+            :href="place.bookingUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 rounded-full border border-[#B84A27] px-2.5 py-0.5 text-[11px] font-medium text-[#B84A27]"
+            @click.stop
+          >官方訂位 <ExternalIcon /></a>
+          <PlaceMapLink
+            v-if="!isPlaceholder"
+            :name="place.name"
+            :country="place.country"
+            :lat="place.lat"
+            :lng="place.lng"
+            :country-hint="countryHint"
+          />
+          <span
+            v-if="closedDayWarning"
+            class="bg-[#FDF6F3] border border-[#B84A27]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#B84A27]"
+          >
+            {{ closedDayWarning }}
+          </span>
+          <a
+            v-if="ticket?.purchased && normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
+            :href="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2 transition-colors btn-h-sm"
+          >
+            開啟票券 <ExternalIcon />
+          </a>
+        </div>
+
+        <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
+        <p
+          v-if="delayedStop"
+          class="mt-0.5 font-mono-num text-[11px] text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+        >
+          <span>{{ stayLabel }}</span>
+          <span
+            v-if="delayedStop.delayAddedMin > 0"
+            class="text-[#B85D3B] font-semibold"
+          >
+            比原訂晚 {{ formatDurationZh(delayedStop.delayAddedMin) }}
+          </span>
+        </p>
+
+      </div>
+    </div>
+    <button v-if="!readonly" type="button" class="shrink-0 rounded-full border border-[#E6EEF3] bg-transparent px-3 font-medium text-[#8FA4B3] transition-colors hover:border-[#1E3240] hover:bg-white hover:text-[#1E3240] btn-h-sm" @click="$emit('open', idx)">調整 <ChevronIcon /></button>
+  </div>
+</div>
+</template>

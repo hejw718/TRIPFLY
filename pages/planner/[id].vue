@@ -20,6 +20,7 @@ import PlannerDayHeader from "~/components/planner/PlannerDayHeader.vue";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
 import PlannerSegmentConnector from "~/components/planner/PlannerSegmentConnector.vue";
+import PlannerStopCard from "~/components/planner/PlannerStopCard.vue";
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import FlightPresetPicker from "~/components/ui/FlightPresetPicker.vue";
 import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
@@ -6296,183 +6297,38 @@ function handleSelectHandDrawnStop(index: number) {
               ＋ 插入景點
             </button>
 
-            <div
-              :id="`planner-stop-${idx}`"
-              :draggable="!isReadonly"
-              class="paper-panel relative px-3 py-2 sm:px-4 transition-all duration-150 scroll-mt-28"
-              :class="[
-                !isReadonly
-                  ? 'cursor-grab active:cursor-grabbing hover:border-[#1E3240]'
-                  : '',
-                draggingIndex === idx ? 'opacity-40 scale-[0.99] border-dashed border-[#4A6B5D]' : '',
-                highlightedStopIndex === idx
-                  ? 'border-[#4A6B5D] bg-[#E3ECE6]'
-                  : '',
-                isPlaceholderHotelId(place.id)
-                  ? 'border-dashed border-[#8FA4B3] bg-[#F4F7F9]/70'
-                  : isMealNode(place)
-                  ? 'border-l-[3px] border-l-[#B84A27] bg-[#F4F7F9]'
-                  : isHotelNode(place)
-                    ? 'border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6]'
-                    : '',
-              ]"
-              @dragstart="onDragStart(idx, $event)"
-              @dragover.prevent="onDragOver(idx, $event)"
-              @drop.prevent="onDrop(idx)"
+            <PlannerStopCard
+              :place="place"
+              :idx="idx"
+              :readonly="isReadonly"
+              :planning-mode="workbenchMode === 'planning'"
+              :dragging="draggingIndex === idx"
+              :highlighted="highlightedStopIndex === idx"
+              :is-placeholder="isPlaceholderHotelId(place.id)"
+              :is-meal="isMealNode(place)"
+              :is-hotel="isHotelNode(place)"
+              :delayed-stop="delayedStops[idx]"
+              :start-label="delayedStops[idx] ? minutesToHhmm(delayedStops[idx].actualStartMin) : undefined"
+              :end-label="delayedStops[idx] ? (idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin)) : undefined"
+              :meal-label="getMealTypeLabel(place, idx)"
+              :meal-override-none="getStopMealOverride(idx) === 'none'"
+              :ticket="getStopTicket(idx)"
+              :ticket-tag="getStopTicketTag(place, idx)"
+              :ticket-pass-id="getStopTicketPass(place, idx)?.id"
+              :display-name="getStopDisplayName(place, idx)"
+              :note="getStopNote(idx)"
+              :country-hint="resolveDestinationCountry(state.cityId, state.customDestination)"
+              :closed-day-warning="getClosedDayWarning(place)"
+              :ticket-url="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
+              :stay-label="getStopStayLabel(idx)"
+              @open="openStopSheet"
+              @open-placeholder="openPlaceholderHotelSheet"
+              @open-ticket="openTicketSheet"
+              @dragstart="onDragStart"
+              @dragover="onDragOver"
+              @drop="onDrop"
               @dragend="onDragEnd"
-            >
-              <div class="flex items-center gap-2 sm:gap-3">
-                <div class="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
-                  <!-- 六點拖曳把手 SVG（僅桌機行前規劃模式顯示，手機由 ↑↓ 快捷排序更順手） -->
-                  <div
-                    v-if="workbenchMode === 'planning' && !isReadonly"
-                    class="hidden sm:block pt-1 text-[#8FA4B3] shrink-0"
-                    aria-hidden="true"
-                  >
-                    <svg
-                      width="12"
-                      height="16"
-                      viewBox="0 0 12 16"
-                      fill="currentColor"
-                    >
-                      <circle cx="3" cy="3" r="1.2" />
-                      <circle cx="9" cy="3" r="1.2" />
-                      <circle cx="3" cy="8" r="1.2" />
-                      <circle cx="9" cy="8" r="1.2" />
-                      <circle cx="3" cy="13" r="1.2" />
-                      <circle cx="9" cy="13" r="1.2" />
-                    </svg>
-                  </div>
-
-                  <span
-                    class="font-mono-num shrink-0 pt-0.5 text-xs font-semibold text-[#4A6B5D] w-6"
-                  >
-                    {{ String(idx + 1).padStart(2, "0") }}
-                  </span>
-
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span
-                        v-if="delayedStops[idx]"
-                        class="font-mono-num text-[11px] font-semibold px-2 py-0.5 border"
-                        :class="
-                          delayedStops[idx].delayAddedMin > 0
-                            ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
-                            : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
-                        "
-                      >
-                        {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
-                        {{ idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin) }}
-                      </span>
-                      <span
-                        v-if="delayedStops[idx]?.isLocked"
-                        class="badge badge-success badge-pill badge-sm"
-                      >
-                        🔒 固定
-                      </span>
-                      <!-- 餐別標籤可點改：手動選的固定不被時間覆蓋 -->
-                      <span v-if="getMealTypeLabel(place, idx) || (!isReadonly && getStopMealOverride(idx) === 'none')" class="relative inline-flex">
-                        <button
-                          v-if="!isReadonly"
-                          type="button"
-                          class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
-                          :class="getMealTypeLabel(place, idx) ? 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]' : 'border-dashed border-[#C9D6DF] text-[#8FA4B3] hover:text-[#5D7485]'"
-                          :aria-label="`餐別標籤：${getMealTypeLabel(place, idx) || '無'}，點按修改`"
-                          @click.stop="openStopSheet(idx)"
-                        >
-                          {{ getMealTypeLabel(place, idx) || "＋餐別" }}
-                        </button>
-                        <span
-                          v-else
-                          class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
-                        >
-                          {{ getMealTypeLabel(place, idx) }}
-                        </span>
-                      </span>
-                      <span
-                        v-else-if="isHotelNode(place)"
-                        class="font-mono-num text-[10px] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
-                      >
-                        住宿
-                      </span>
-                      <span
-                        v-if="getStopTicket(idx)?.purchased"
-                        class="font-mono-num text-[10px] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
-                      >
-                        ✓ {{ getStopTicket(idx)?.entryTime ? `已預約 ${getStopTicket(idx)?.entryTime}` : "已購票" }}
-                      </span>
-                      <button
-                        v-if="getStopTicketTag(place, idx)"
-                        type="button"
-                        class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
-                        :class="getStopTicketTag(place, idx)?.startsWith('適用') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
-                        @click.stop="openTicketSheet(getStopTicketPass(place, idx)?.id)"
-                      >
-                        {{ getStopTicketTag(place, idx) }}
-                      </button>
-                      <h3
-                        class="w-full min-w-0 max-w-full break-words leading-snug text-sm sm:text-base font-bold text-[#1E3240] cursor-pointer"
-                        @click="isPlaceholderHotelId(place.id) ? openPlaceholderHotelSheet() : openStopSheet(idx)"
-                      >
-                        {{ getStopDisplayName(place, idx) }}
-                      </h3>
-                      <p v-if="isPlaceholderHotelId(place.id)" class="w-full text-[11px] text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
-                      <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
-                      <p v-else-if="getStopNote(idx)" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ getStopNote(idx) }}</p>
-                      <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ place.summary }}</p>
-                      <p v-if="place.tips" class="w-full text-[11px] leading-relaxed text-[#7A4A12]">⚠️ {{ place.tips }}</p>
-                      <a
-                        v-if="place.bookingUrl"
-                        :href="place.bookingUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 rounded-full border border-[#B84A27] px-2.5 py-0.5 text-[11px] font-medium text-[#B84A27]"
-                        @click.stop
-                      >官方訂位 <ExternalIcon /></a>
-                      <PlaceMapLink
-                        v-if="!isPlaceholderHotelId(place.id)"
-                        :name="place.name"
-                        :country="place.country"
-                        :lat="place.lat"
-                        :lng="place.lng"
-                        :country-hint="resolveDestinationCountry(state.cityId, state.customDestination)"
-                      />
-                      <span
-                        v-if="getClosedDayWarning(place)"
-                        class="bg-[#FDF6F3] border border-[#B84A27]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#B84A27]"
-                      >
-                        {{ getClosedDayWarning(place) }}
-                      </span>
-                      <a
-                        v-if="getStopTicket(idx)?.purchased && normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
-                        :href="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2 transition-colors btn-h-sm"
-                      >
-                        開啟票券 <ExternalIcon />
-                      </a>
-                    </div>
-
-                    <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
-                    <p
-                      v-if="delayedStops[idx]"
-                      class="mt-0.5 font-mono-num text-[11px] text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
-                    >
-                      <span>{{ getStopStayLabel(idx) }}</span>
-                      <span
-                        v-if="delayedStops[idx].delayAddedMin > 0"
-                        class="text-[#B85D3B] font-semibold"
-                      >
-                        比原訂晚 {{ formatDurationZh(delayedStops[idx].delayAddedMin) }}
-                      </span>
-                    </p>
-
-                  </div>
-                </div>
-                <button v-if="!isReadonly" type="button" class="shrink-0 rounded-full border border-[#E6EEF3] bg-transparent px-3 font-medium text-[#8FA4B3] transition-colors hover:border-[#1E3240] hover:bg-white hover:text-[#1E3240] btn-h-sm" @click="openStopSheet(idx)">調整 <ChevronIcon /></button>
-              </div>
-            </div>
+            />
 
             <!-- 拖曳下方落點指示線 -->
             <div
