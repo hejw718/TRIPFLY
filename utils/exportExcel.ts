@@ -7,6 +7,7 @@ import {
 } from '~/utils/routeMath'
 import type { HotelStayItem, ItineraryPassItem, Place, PlannerState } from '~/types/travel'
 import { getDestinationCurrency, getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
+import { buildPlaceMapLink } from '~/utils/placeMapLink'
 
 // 依城市判斷當地幣別與預設匯率（使用者下載後可在「航班與匯率」工作表自由修改）
 function getCurrencyConfig(state: PlannerState) {
@@ -40,16 +41,10 @@ function simplifyTransportLabel(modeLabel: string): string {
   return modeLabel.slice(0, 4)
 }
 
-// 取得地點地圖連結（韓國用 Naver Map，其餘用 Google Maps）
-function buildPlaceMapUrl(place: Place, cityId: PlannerState['cityId']): string {
-  const isKorea = place.country === '韓國' || (!place.country && (cityId === 'busan' || cityId === 'seoul'))
-  if (isKorea) {
-    return `https://map.naver.com/p/search/${encodeURIComponent(place.name)}`
-  }
-  if (place.lat && place.lng) {
-    return `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`
-  }
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name)}`
+// 取得地點地圖連結（共用 placeMapLink：韓國含濟州／首爾／釜山用 Naver Map，其餘用 Google Maps）
+function buildPlaceMapUrl(place: Place, state: PlannerState): string {
+  const countryHint = resolveDestinationCountry(state.cityId, state.customDestination)
+  return buildPlaceMapLink(place, countryHint)?.url || ''
 }
 
 // 判斷是否為餐飲／美食類型（用來在備註欄標上暖鵝黃底色與「推薦吃」文案）
@@ -433,7 +428,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
       const stopNote = day.stopNotes?.[idx]?.trim()
       if (stopNote) noteText = noteText ? `${stopNote}｜${noteText}` : stopNote
 
-      const mapUrl = buildPlaceMapUrl(place, state.cityId)
+      const mapUrl = buildPlaceMapUrl(place, state)
 
       const stopRow = sheet.addRow([
         timeRange,
@@ -533,7 +528,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
       const hotelLabel = hotelNote
         ? `(宿)${nightHotel.place.name}\n${hotelNote}`
         : `(宿)${nightHotel.place.name}`
-      const hotelUrl = buildPlaceMapUrl(nightHotel.place, state.cityId)
+      const hotelUrl = buildPlaceMapUrl(nightHotel.place, state)
       const hotelRow = sheet.addRow(['', hotelLabel, '', '', '', '', hotelUrl])
       styleContentRow(hotelRow, {
         isPinkPlace: true,
@@ -658,7 +653,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
     infoSheet.addRow([
       `住宿 ${i + 1}（D${h.checkInDay}–D${h.checkOutDay}）`,
       h.place.name,
-      h.note || buildPlaceMapUrl(h.place, state.cityId)
+      h.note || buildPlaceMapUrl(h.place, state)
     ])
   })
 

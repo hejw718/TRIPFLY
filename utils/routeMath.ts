@@ -1452,21 +1452,6 @@ export function evaluateDayFlightWindow(
   status: 'ok' | 'note' | 'warn'
   message: string
 } {
-  // 到機場分級文案：剩不到 2 小時紅色警告、2–2.5 小時中性提醒，與警告列同一把尺
-  const airportMessage = (arriveStr: string, arriveMin: number, depMin: number, departureTime: string) => {
-    const bufferMin = depMin - arriveMin
-    const deadlineText = formatMinutesToTime(depMin - AIRPORT_ARRIVAL_BUFFER_MINUTES)
-    if (bufferMin <= 0) {
-      return `這樣趕不上：預估 ${arriveStr} 才到機場，已經超過 ${departureTime} 起飛時間，請提早出發。`
-    }
-    if (bufferMin < AIRPORT_TIGHT_BUFFER_MINUTES) {
-      return `這樣太晚了：${deadlineText} 前就要到機場，目前預估 ${arriveStr} 到，距離 ${departureTime} 起飛只剩 ${formatDurationZh(bufferMin)}，請提早出發。`
-    }
-    if (bufferMin < AIRPORT_ARRIVAL_BUFFER_MINUTES) {
-      return `到機場時間比建議晚一點：預估 ${arriveStr} 到，距離 ${departureTime} 起飛約 ${formatDurationZh(bufferMin)}。建議 ${deadlineText} 前到（起飛前 2.5 小時），路上別再耽擱就好。`
-    }
-    return ''
-  }
   if (!flight || (dayNumber !== 1 && dayNumber !== totalDays)) {
     return { active: false, roleLabel: '', timelineText: '', status: 'ok', message: '' }
   }
@@ -1501,9 +1486,9 @@ export function evaluateDayFlightWindow(
       : leaveAirportText
     const endStr = lastItem ? lastItem.departTime : leaveAirportText
 
-    const depMin = parseTimeToMinutes(flight.departureTime, 22 * 60)
     const arriveMin = parseTimeToMinutes(arriveAirportStr, 0)
-    const level = airportBufferLevel(depMin - arriveMin)
+    const summary = airportWaitSummary(arriveMin, flight.departureTime)
+    const level = summary?.level || 'ok'
 
     // 頁首只留一行摘要；機場要等多久在時間軸最後一站講一次就好，不在這裡重複，
     // 也不再寫「時間充裕」這種會跟路況警告互相矛盾的保證。沒風險就不多話。
@@ -1514,7 +1499,7 @@ export function evaluateDayFlightWindow(
         ? `${leaveAirportText} 離開機場 → ${arriveAirportStr} 回到機場`
         : `${leaveAirportText} 離開機場 → ${endStr} 結束本日行程`,
       status: level,
-      message: airportMessage(arriveAirportStr, arriveMin, depMin, flight.departureTime)
+      message: summary && level !== 'ok' ? summary.text : ''
     }
   }
 
@@ -1548,7 +1533,8 @@ export function evaluateDayFlightWindow(
       : lastItem.departTime
     : '09:30'
   const arriveAirportMin = parseTimeToMinutes(arriveAirportStr, 9 * 60 + 30)
-  const level = airportBufferLevel(departMin - arriveAirportMin)
+  const summary = airportWaitSummary(arriveAirportMin, flight.departureTime)
+  const level = summary?.level || 'ok'
 
   // 同單日往返：頁首一行摘要，等待多久在最後一站講一次；沒風險不多話。
   return {
@@ -1556,7 +1542,7 @@ export function evaluateDayFlightWindow(
     roleLabel: `回程班機 ${flight.departureTime} 起飛`,
     timelineText: `${formatMinutesToTime(airportDeadlineMin)} 前到機場就好（${flight.departureTime} 起飛），目前預估 ${arriveAirportStr} 到`,
     status: level,
-    message: airportMessage(arriveAirportStr, arriveAirportMin, departMin, flight.departureTime)
+    message: summary && level !== 'ok' ? summary.text : ''
   }
 }
 

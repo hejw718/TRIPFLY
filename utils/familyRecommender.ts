@@ -1,13 +1,6 @@
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
-import { getPlacesByCity } from '~/data/places'
 import { getInterestTagById } from '~/data/interestTags'
-import { buildFlightAwareDays } from '~/utils/routeMath'
-import type {
-  FlightSchedule,
-  Place,
-  PlannerState,
-  PublicItinerary
-} from '~/types/travel'
+import type { Place, PublicItinerary } from '~/types/travel'
 
 // 家族成員結構定義
 export interface FamilyComposition {
@@ -263,74 +256,4 @@ export function rankPlacesByInterestTags(
     }
     return score(b) - score(a)
   })
-}
-
-// 依據家族推薦結果直接產生客製化工作台初始排程（若有已知班機則自動鎖定機場進出與首尾日緩衝）
-export function buildFamilyPlannerState(
-  members: FamilyComposition,
-  rec: FamilyRecommendation,
-  flight?: FlightSchedule,
-  selectedTagIds: string[] = []
-): PlannerState {
-  const cityPlaces = getPlacesByCity(rec.recommendedCityId)
-  const tagDefs = selectedTagIds
-    .map((id) => getInterestTagById(id))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t))
-
-  // 綜合家族友善程度與勾選玩法標籤加權排序
-  const sortedPlaces = [...cityPlaces].sort((a, b) => {
-    const scorePlace = (p: Place) => {
-      let s = 0
-      if (p.category === '交通樞紐') s += 20
-      if (members.seniors > 0 && p.tags.includes('長輩友善')) s += 4
-      if (members.seniors > 0 && p.tags.includes('溫泉')) s += 3
-      if (members.kids > 0 && p.tags.includes('親子')) s += 4
-      for (const def of tagDefs) {
-        if (def.matchCategories?.includes(p.category)) s += 3
-        if (p.tags.some((t) => def.matchTags.includes(t))) s += 5
-      }
-      return s
-    }
-    return scorePlace(b) - scorePlace(a)
-  })
-
-  const daysCount = rec.idealDays
-  // 上限是「景點」數，不含機場；總量先裁到 天數×上限，產生結果才不會跟建議矛盾
-  const airportPlace = sortedPlaces.find((p) => p.category === '交通樞紐')
-  const sightPlaces = sortedPlaces.filter((p) => p.id !== airportPlace?.id)
-  const selectedForTrip = [
-    ...(airportPlace ? [airportPlace] : []),
-    ...sightPlaces.slice(0, daysCount * rec.maxStopsPerDay)
-  ]
-  const smoothDays = buildFlightAwareDays(
-    selectedForTrip,
-    daysCount,
-    flight,
-    rec.maxStopsPerDay
-  )
-
-  const days = smoothDays.map((dayPlaces, idx) => ({
-    dayNumber: idx + 1,
-    title:
-      flight && idx === 0
-        ? `第 1 天（${flight.arrivalTime} 落地入境）`
-        : flight && idx === daysCount - 1
-          ? `第 ${idx + 1} 天（${flight.departureTime} 返程起飛）`
-          : `第 ${idx + 1} 天（${rec.paceLabel}）`,
-    placeIds: dayPlaces.map((p) => p.id)
-  }))
-
-  const memberParts: string[] = []
-  if (members.adults > 0) memberParts.push(`${members.adults}大`)
-  if (members.seniors > 0) memberParts.push(`${members.seniors}長輩`)
-  if (members.kids + members.toddlers > 0) memberParts.push(`${members.kids + members.toddlers}小`)
-
-  return {
-    id: `family-${Date.now().toString(36)}`,
-    title: `${rec.recommendedCityName} ${daysCount} 日家族行程（${memberParts.join('')}）`,
-    cityId: rec.recommendedCityId,
-    transportMode: defaultTransportModeForCity(rec.recommendedCityId, members),
-    flight,
-    days
-  }
 }

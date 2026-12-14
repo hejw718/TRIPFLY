@@ -72,7 +72,7 @@ import { resolvePassRule } from "~/utils/passRules";
 import { passBuyWhere } from "~/utils/passBuyWhere";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
-import { taxiFareText } from "~/utils/taxiFare";
+import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import { buildPlaceholderHotel, isPlaceholderHotelId } from "~/data/sampleHotels";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
@@ -2196,38 +2196,36 @@ const daySanityAlerts = computed<SanityAlert[]>(() => {
   const lastStop = stops[stops.length - 1];
   const lastPlace = places[places.length - 1];
 
-  // 1. 趕不上回程班機或報到時間不足
+  // 1. 趕不上回程班機或報到時間不足（與 airportWaitSummary 共用唯一判定與文案）
   if (isLastDay && state.value.flight?.departureTime) {
-    const [dh, dm] = state.value.flight.departureTime.split(":").map(Number);
-    if (!Number.isNaN(dh) && !Number.isNaN(dm)) {
-      const depMin = dh * 60 + dm;
-      const arriveAirportMin = isAirportPlace(lastPlace)
-        ? lastStop.actualStartMin
-        : lastStop.actualEndMin;
-      const bufferMin = depMin - arriveAirportMin;
-      if (bufferMin <= 0) {
+    const arriveAirportMin = isAirportPlace(lastPlace)
+      ? lastStop.actualStartMin
+      : lastStop.actualEndMin;
+    const summary = airportWaitSummary(arriveAirportMin, state.value.flight.departureTime);
+    if (summary) {
+      if (summary.totalWaitMinutes <= 0) {
         alerts.push({
           id: "flight-missed",
           level: "error",
           title: "趕不上回程班機！",
-          detail: `行程排到 ${minutesToHhmm(arriveAirportMin)}，已經超過或撞上 ${state.value.flight.departureTime} 起飛時間，請立刻刪減站點或縮短停留。`,
+          detail: summary.text,
           stopIdx: stops.length - 1,
         });
-      } else if (bufferMin < 120) {
+      } else if (summary.level === "warn") {
         alerts.push({
           id: "flight-tight",
           level: "error",
-          title: `機場報到緩衝不足（僅剩 ${bufferMin} 分鐘）`,
-          detail: `預計 ${minutesToHhmm(arriveAirportMin)} 才結束／抵達機場，距離 ${state.value.flight.departureTime} 起飛不到 2 小時，國際線有極高趕機風險。`,
+          title: `機場報到緩衝不足（僅剩 ${formatDurationZh(summary.totalWaitMinutes)}）`,
+          detail: summary.text,
           stopIdx: stops.length - 1,
         });
-      } else if (bufferMin < 150) {
+      } else if (summary.level === "note") {
         // 還趕得上、只是比建議的 2.5 小時晚一點：中性提醒，不要跟趕不上混淆
         alerts.push({
           id: "flight-buffer-note",
           level: "warn",
           title: "到機場時間比建議晚一點",
-          detail: `預計 ${minutesToHhmm(arriveAirportMin)} 結束／抵達機場，距離 ${state.value.flight.departureTime} 起飛約 ${formatDurationZh(bufferMin)}。建議起飛前 2.5 小時到，路上別再耽擱就好。`,
+          detail: summary.text,
           stopIdx: stops.length - 1,
         });
       }
@@ -4628,113 +4626,28 @@ function getSegmentBetween(index: number) {
         ? "transit"
         : state.value.transportMode;
 
-  const base = estimateTravelMinutes(from, to, effectiveMode);
   const segKey = buildLiveSegmentKey(from, to, effectiveMode);
   const rawLive = segOv?.mode === "walk" ? undefined : liveTransitMap.value[segKey];
   const live = isSaneLiveResult(effectiveMode, from.lat, from.lng, to.lat, to.lng, rawLive)
     ? rawLive
     : undefined;
 
-  // 時間軸採用穩定基準分鐘（或使用者手動覆寫），即時路況分鐘另外顯示並提供一鍵套用，避免背景 API 回來把整天時間推跑
-  let modeLabel = live ? live.summaryLabel : base.modeLabel;
-  let minutes = base.minutes;
-  const distanceKm = live && live.distanceKm > 0 ? live.distanceKm : base.distanceKm;
-
-  if (segOv?.mode === "walk") {
-    modeLabel = "步行";
-    // distanceKm 已是路程（直線 × 1.35；即時路況回傳時是實測路程），不再另乘迂迴係數
-    minutes = Math.max(3, Math.round((Math.max(0.2, distanceKm) / 4.2) * 60));
-  } else if ((segOv?.mode === "car" || segOv?.mode === "taxi") && !live) {
-    modeLabel = segOv.mode === "taxi" ? "計程車" : "自駕";
-  } else if (segOv?.mode === "transit" && !live) {
-    modeLabel = base.isVerified ? base.modeLabel : "大眾運輸";
-  }
-
-  if (typeof segOv?.minutes === "number" && segOv.minutes >= 0) {
-    const sane = sanitizeSegmentMinutes(segOv.minutes, distanceKm, segOv.mode || effectiveMode);
-    minutes = sane.minutes;
-    if (sane.corrected) modeLabel = `${modeLabel}（距離異常，時間待確認）`;
-  }
-
-  const liveMinutes = live?.minutes;
-  // 即時路況比原本排的多／少幾分鐘（正數＝要更久，負數＝更快，0＝一樣）
-  const liveDiffMinutes =
-    typeof liveMinutes === "number" ? liveMinutes - minutes : undefined;
-  // 今天的路況對未來日期（例如 12/17 早上出發）沒有意義：不是行程當天就
-  // 不跳警告、不提供套用，只保留車資當參考。沒填出發日期時也視為非當天。
-  const showLiveDiff =
-    isCurrentDayToday.value &&
-    typeof liveDiffMinutes === "number" &&
-    liveDiffMinutes !== 0 &&
-    typeof segOv?.minutes !== "number" &&
-    Math.abs(liveDiffMinutes) >= 5;
-
-  // 主線只放短方式名（例如「計程車 / 自駕」）；即時路況括號裡的車資等細節
-  // 拆到 liveDetail，放第二行小字，主線才不會被車資塞爆看不清出發→到達時間
-  const parenMatch = modeLabel.match(/（([^）]*)）/);
-  const modeShort = parenMatch ? modeLabel.slice(0, parenMatch.index).trim() : modeLabel;
-  const rawLiveDetail = live && parenMatch ? parenMatch[1] : undefined;
-  const liveDetail =
-    rawLiveDetail && !isCurrentDayToday.value
-      ? rawLiveDetail === "即時路況"
-        ? undefined
-        : rawLiveDetail.replace("即時路況・", "車資參考：")
-      : rawLiveDetail;
-  const gapMinutes = currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0;
-  // 目前實際顯示的方式（給段上選擇器標示用）：覆寫優先，其次看顯示標籤，最後跟隨全天
-  const displayMode: "walk" | "transit" | "car" | "taxi" =
-    segOv?.mode ||
-    (modeShort.startsWith("步行")
-      ? "walk"
-      : modeShort.includes("計程車")
-        ? "taxi"
-        : modeShort.includes("自駕")
-          ? "car"
-          : effectiveMode);
-  // 車資只留金額當行尾小字（例如「約 ₩25,000」），不把整串即時路況文字塞進主線。
-  // 以實際顯示方式為準：短距離自動判步行的段沒有覆寫紀錄，不能因為全天模式是
-  // 計程車就掛車費；步行／自駕不顯示金額，只有計程車與大眾運輸才有車費估算。
-  const fareMatch = liveDetail?.match(/₩\s?[\d,]+/);
-  const fareText =
-    displayMode === "walk" || displayMode === "car"
-      ? undefined
-      : fareMatch
-        ? `約 ${fareMatch[0].replace(/\s/g, "")}`
-        : displayMode === "taxi"
-          ? taxiFareText(distanceKm, `${currentCityLabel.value} ${state.value.customDestination || ""}`)
-          : undefined;
+  const resolved = resolveSegmentDisplay({
+    from,
+    to,
+    dayTransportMode: state.value.transportMode,
+    override: segOv,
+    live,
+    isToday: isCurrentDayToday.value,
+    gapMinutes: currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0,
+    placeHint: `${currentCityLabel.value} ${state.value.customDestination || ""}`,
+    plainIncludeTotals: false,
+  });
 
   return {
-    ...base,
-    distanceKm,
-    minutes,
-    liveMinutes,
-    liveDiffMinutes,
-    showLiveDiff,
-    modeLabel,
-    modeShort,
-    displayMode,
-    overrideMode: segOv?.mode,
-    liveDetail,
-    fareText,
-    isVerified: Boolean(live) || typeof segOv?.minutes === "number" || base.isVerified,
-    isCapped: false,
+    ...resolved,
     liveSteps: live?.steps || ([] as LiveTransitStep[]),
     liveProvider: live?.provider as LiveTransitResult["provider"] | undefined,
-    gapMinutes,
-    // 白話句：從哪站搭什麼到哪站（分鐘／公里主線已顯示，不重複）；
-    // 即時路線已寫明上車站→下車站時不另外加一行，避免重複
-    plainText:
-      live && /下車/.test(modeLabel)
-        ? ""
-        : describeSegmentPlain({
-            fromName: from.name,
-            toName: to.name,
-            modeLabel: modeShort,
-            includeTotals: false,
-          }),
-    bufferLabel: segOv?.bufferLabel,
-    hasOverride: Boolean(segOv && Object.keys(segOv).length > 0),
   };
 }
 

@@ -35,19 +35,17 @@ import {
   saveDelayStateToStorage,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
+import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import {
   airportWaitSummary,
   computeDayTimeline,
   decodePlannerSharePayload,
-  describeSegmentPlain,
   encodePlannerSharePayload,
-  estimateTravelMinutes,
   formatDurationZh,
   formatTripDayDate,
   inferStopMealLabel,
   isAirportPlace,
   segmentTimeAccounting,
-  sanitizeSegmentMinutes,
 } from "~/utils/routeMath";
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
 
@@ -264,51 +262,18 @@ function getStopStayLabel(idx: number): string {
   );
 }
 
-// 站間移動（與編輯頁同一支 estimateTravelMinutes 計算，手冊與編輯頁不再各算各的；
-// 含使用者在編輯頁設的站間覆寫；手冊無即時路況資料，故不含 live 分鐘）
+// 站間移動（與編輯頁共用 resolveSegmentDisplay，含計程車／自駕／步行／覆寫規則；
+// 手冊無即時路況資料，故不含 live 分鐘）
 function getSegmentBetween(idx: number) {
   if (idx >= currentDayPlaces.value.length - 1) return null;
-  const from = currentDayPlaces.value[idx];
-  const to = currentDayPlaces.value[idx + 1];
-  const segOv: SegmentOverride | undefined =
-    currentDay.value?.segmentOverrides?.[idx];
-  const effectiveMode: "transit" | "car" =
-    segOv?.mode === "car"
-      ? "car"
-      : segOv?.mode === "transit"
-        ? "transit"
-        : state.value?.transportMode || "transit";
-  const base = estimateTravelMinutes(from, to, effectiveMode);
-  let modeLabel = base.modeLabel;
-  let minutes = base.minutes;
-  if (segOv?.mode === "walk") {
-    modeLabel = "步行";
-    // base.distanceKm 已是路程（直線 × 1.35），不再另乘迂迴係數
-    minutes = Math.max(
-      3,
-      Math.round((Math.max(0.2, base.distanceKm) / 4.2) * 60),
-    );
-  } else if (segOv?.mode === "car") {
-    modeLabel = "計程車 / 自駕";
-  } else if (segOv?.mode === "transit" && !base.isVerified) {
-    modeLabel = "地鐵 / 大眾運輸";
-  }
-  if (typeof segOv?.minutes === "number" && segOv.minutes >= 0) {
-    const sane = sanitizeSegmentMinutes(segOv.minutes, base.distanceKm, (segOv.mode || effectiveMode));
-    minutes = sane.minutes;
-    if (sane.corrected) modeLabel = `${modeLabel}（距離異常，時間待確認）`;
-  }
-  const displayMode: "walk" | "transit" | "car" =
-    segOv?.mode || effectiveMode;
-  const plainText = describeSegmentPlain({
-    fromName: from.name,
-    toName: to.name,
-    modeLabel,
-    minutes,
-    distanceKm: base.distanceKm,
-    isVerified: base.isVerified,
+  return resolveSegmentDisplay({
+    from: currentDayPlaces.value[idx],
+    to: currentDayPlaces.value[idx + 1],
+    dayTransportMode: state.value?.transportMode || "transit",
+    override: currentDay.value?.segmentOverrides?.[idx],
+    placeHint: `${state.value?.customDestination || ""} ${state.value?.cityId || ""}`,
+    plainIncludeTotals: true,
   });
-  return { ...base, minutes, modeLabel, displayMode, plainText };
 }
 
 function getSegmentPass(idx: number): ItineraryPassItem | undefined {

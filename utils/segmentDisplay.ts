@@ -1,0 +1,173 @@
+import type { Place, SegmentOverride } from '~/types/travel'
+import {
+  describeSegmentPlain,
+  estimateTravelMinutes,
+  sanitizeSegmentMinutes,
+  type TravelEstimate
+} from '~/utils/routeMath'
+import { taxiFareText } from '~/utils/taxiFare'
+
+export type SegmentDisplayMode = 'walk' | 'transit' | 'car' | 'taxi'
+
+export interface SegmentLiveData {
+  summaryLabel: string
+  minutes: number
+  distanceKm: number
+}
+
+export interface ResolveSegmentDisplayOptions {
+  from: Place
+  to: Place
+  dayTransportMode: 'transit' | 'car' | 'taxi'
+  override?: SegmentOverride
+  live?: SegmentLiveData
+  isToday?: boolean
+  gapMinutes?: number
+  placeHint?: string
+  /** plainText 是否帶上時間與公里總計（手冊頁 true、編輯頁主線已另顯故 false） */
+  plainIncludeTotals?: boolean
+}
+
+export interface ResolvedSegmentDisplay extends TravelEstimate {
+  effectiveMode: 'transit' | 'car' | 'taxi'
+  modeShort: string
+  displayMode: SegmentDisplayMode
+  overrideMode?: SegmentOverride['mode']
+  liveMinutes?: number
+  liveDiffMinutes?: number
+  showLiveDiff: boolean
+  liveDetail?: string
+  fareText?: string
+  isCapped: boolean
+  gapMinutes: number
+  plainText: string
+  bufferLabel?: string
+  hasOverride: boolean
+}
+
+/**
+ * 統一解析單段站間交通的顯示資料（編輯頁與手冊頁共用同一套邏輯）。
+ * 時間軸採用穩定基準分鐘（或使用者手動覆寫），即時路況分鐘另外回傳。
+ */
+export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): ResolvedSegmentDisplay {
+  const {
+    from,
+    to,
+    dayTransportMode,
+    override: segOv,
+    live,
+    isToday = false,
+    gapMinutes = 0,
+    placeHint = '',
+    plainIncludeTotals = false
+  } = opts
+
+  const effectiveMode: 'transit' | 'car' | 'taxi' =
+    segOv?.mode === 'car' || segOv?.mode === 'taxi'
+      ? segOv.mode
+      : segOv?.mode === 'transit'
+        ? 'transit'
+        : dayTransportMode
+
+  const base = estimateTravelMinutes(from, to, effectiveMode)
+
+  let modeLabel = live ? live.summaryLabel : base.modeLabel
+  let minutes = base.minutes
+  const distanceKm = live && live.distanceKm > 0 ? live.distanceKm : base.distanceKm
+
+  if (segOv?.mode === 'walk') {
+    modeLabel = '步行'
+    // distanceKm 已是路程（直線 × 1.35；即時路況回傳時是實測路程），不再另乘迂迴係數
+    minutes = Math.max(3, Math.round((Math.max(0.2, distanceKm) / 4.2) * 60))
+  } else if ((segOv?.mode === 'car' || segOv?.mode === 'taxi') && !live) {
+    modeLabel = segOv.mode === 'taxi' ? '計程車' : '自駕'
+  } else if (segOv?.mode === 'transit' && !live) {
+    modeLabel = base.isVerified ? base.modeLabel : '大眾運輸'
+  }
+
+  if (typeof segOv?.minutes === 'number' && segOv.minutes >= 0) {
+    const sane = sanitizeSegmentMinutes(segOv.minutes, distanceKm, segOv.mode || effectiveMode)
+    minutes = sane.minutes
+    if (sane.corrected) modeLabel = `${modeLabel}（距離異常，時間待確認）`
+  }
+
+  const liveMinutes = live?.minutes
+  const liveDiffMinutes = typeof liveMinutes === 'number' ? liveMinutes - minutes : undefined
+  // 今天的路況對未來日期沒有意義：不是行程當天就不跳差異提示、不提供套用，只保留車資參考
+  const showLiveDiff =
+    isToday &&
+    typeof liveDiffMinutes === 'number' &&
+    liveDiffMinutes !== 0 &&
+    typeof segOv?.minutes !== 'number' &&
+    Math.abs(liveDiffMinutes) >= 5
+
+  // 主線只放短方式名；即時路況括號裡的車資等細節拆到 liveDetail
+  const parenMatch = modeLabel.match(/（([^）]*)）/)
+  const modeShort = parenMatch ? modeLabel.slice(0, parenMatch.index).trim() : modeLabel
+  const rawLiveDetail = live && parenMatch ? parenMatch[1] : undefined
+  const liveDetail =
+    rawLiveDetail && !isToday
+      ? rawLiveDetail === '即時路況'
+        ? undefined
+        : rawLiveDetail.replace('即時路況・', '車資參考：')
+      : rawLiveDetail
+
+  // 目前實際顯示的方式：覆寫優先，其次看顯示標籤，最後跟隨全天模式
+  const displayMode: SegmentDisplayMode =
+    segOv?.mode ||
+    (modeShort.startsWith('步行')
+      ? 'walk'
+      : modeShort.includes('計程車')
+        ? 'taxi'
+        : modeShort.includes('自駕')
+          ? 'car'
+          : effectiveMode)
+
+  // 以實際顯示方式為準：步行／自駕不顯示金額，只有計程車與大眾運輸才有車費估算
+  const fareMatch = liveDetail?.match(/₩\s?[\d,]+/)
+  const fareText =
+    displayMode === 'walk' || displayMode === 'car'
+      ? undefined
+      : fareMatch
+        ? `約 ${fareMatch[0].replace(/\s/g, '')}`
+        : displayMode === 'taxi'
+          ? taxiFareText(distanceKm, placeHint)
+          : undefined
+
+  const isVerified = Boolean(live) || typeof segOv?.minutes === 'number' || base.isVerified
+
+  const plainText =
+    live && /下車/.test(modeLabel)
+      ? ''
+      : describeSegmentPlain({
+          fromName: from.name,
+          toName: to.name,
+          modeLabel: plainIncludeTotals ? modeLabel : modeShort,
+          minutes: plainIncludeTotals ? minutes : undefined,
+          distanceKm: plainIncludeTotals ? distanceKm : undefined,
+          isVerified: plainIncludeTotals ? isVerified : undefined,
+          includeTotals: plainIncludeTotals
+        })
+
+  return {
+    ...base,
+    effectiveMode,
+    distanceKm,
+    minutes,
+    liveMinutes,
+    liveDiffMinutes,
+    showLiveDiff,
+    modeLabel,
+    modeShort,
+    displayMode,
+    overrideMode: segOv?.mode,
+    liveDetail,
+    fareText,
+    isVerified,
+    isCapped: false,
+    gapMinutes,
+    plainText,
+    bufferLabel: segOv?.bufferLabel,
+    hasOverride: Boolean(segOv && Object.keys(segOv).length > 0)
+  }
+}
