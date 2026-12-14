@@ -13,6 +13,7 @@ import {
   type TimelineItem
 } from '~/utils/routeMath'
 import { resolveSegmentDisplay, type ResolvedSegmentDisplay } from '~/utils/segmentDisplay'
+import type { TripThemeId } from '~/utils/tripTheme'
 import type {
   FlightSchedule,
   HotelStayItem,
@@ -459,9 +460,21 @@ export function formatTripAsLineText(model: TripExportModel): string {
 export type AiImagePromptStyle =
   | 'handdrawn-map'
   | 'vintage-stamp'
-  | 'neon-night'
   | 'card-grid'
   | 'picturebook-website'
+
+/**
+ * AI Prompt 不再有自己的風格選擇器，直接連動彈窗上方四主題：
+ * 清爽時間表→卡片式每日一格、地圖路線→日式手繪攻略地圖、
+ * 日系繪本→日系繪本行程網站、日系旅手帳→復古旅行郵票。
+ * 原「霓虹燈夜景」沒有對應主題，移除，避免上下兩組狀態不同步。
+ */
+export const AI_PROMPT_STYLE_BY_THEME: Record<TripThemeId, AiImagePromptStyle> = {
+  timetable: 'card-grid',
+  maproute: 'handdrawn-map',
+  picturebook: 'picturebook-website',
+  journal: 'vintage-stamp'
+}
 
 export const AI_IMAGE_PROMPT_STYLES: Array<{
   id: AiImagePromptStyle
@@ -479,12 +492,6 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
     label: '復古旅行郵票',
     description:
       '復古旅行郵票風：米白紙紋背景、四邊齒孔邊框、低飽和版畫感配色，像一張大型紀念郵票，角落可有郵戳與面額小字裝飾，但行程文字仍要清楚可讀。'
-  },
-  {
-    id: 'neon-night',
-    label: '霓虹燈夜景',
-    description:
-      '霓虹燈夜景風：深藍夜色背景、霓虹燈管線條與招牌光暈，適合城市夜遊與夜市氛圍；文字用高對比亮色，確保每個字都讀得清楚，不要糊成光暈。'
   },
   {
     id: 'picturebook-website',
@@ -506,8 +513,9 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
  */
 export function formatTripAsAiImagePrompt(
   model: TripExportModel,
-  styleId: AiImagePromptStyle = 'handdrawn-map'
+  theme: TripThemeId = 'timetable'
 ): string {
+  const styleId = AI_PROMPT_STYLE_BY_THEME[theme] || 'card-grid'
   const style =
     AI_IMAGE_PROMPT_STYLES.find((s) => s.id === styleId) || AI_IMAGE_PROMPT_STYLES[0]
   const ratio =

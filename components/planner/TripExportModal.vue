@@ -10,11 +10,9 @@ import {
 } from '~/utils/exportTripImage'
 import { encodePlannerSharePayload } from '~/utils/routeMath'
 import {
-  AI_IMAGE_PROMPT_STYLES,
   buildTripExportModel,
   formatTripAsAiImagePrompt,
-  formatTripAsLineText,
-  type AiImagePromptStyle
+  formatTripAsLineText
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
 import { TRIP_THEME_OPTIONS, tripThemeLabel, type TripThemeId } from '~/utils/tripTheme'
@@ -86,7 +84,6 @@ const previewPngUrl = ref('')
 const previewPngFileName = ref('')
 const copiedText = ref(false)
 const copiedPrompt = ref(false)
-const selectedAiStyle = ref<AiImagePromptStyle>('handdrawn-map')
 const sharedLinkMessage = ref('')
 const exportingExcel = ref(false)
 const exportedExcelDone = ref(false)
@@ -114,11 +111,12 @@ watch(
   }
 )
 
-// 切換風格時清掉上一張預覽圖，避免誤存舊圖
+// 切換風格時清掉上一張預覽圖，避免誤存舊圖；AI Prompt 連動同一風格，複製回饋也重置
 watch(selectedTheme, () => {
   previewPngUrl.value = ''
   previewPngFileName.value = ''
   pngDoneMessage.value = ''
+  copiedPrompt.value = false
 })
 
 function buildSafeFileName(suffix: string): string {
@@ -231,7 +229,7 @@ async function handleShareHandbookLink() {
 
 async function handleCopyAiPrompt() {
   actionError.value = ''
-  const promptText = formatTripAsAiImagePrompt(model.value, selectedAiStyle.value)
+  const promptText = formatTripAsAiImagePrompt(model.value, selectedTheme.value)
   if (!import.meta.client || !navigator.clipboard) {
     actionError.value = '目前瀏覽器不支援自動複製。'
     return
@@ -241,7 +239,7 @@ async function handleCopyAiPrompt() {
     trackEvent('copy_ai_image_prompt', {
       city: model.value.cityId,
       days_count: model.value.daysCount,
-      style: selectedAiStyle.value
+      style: selectedTheme.value
     })
     copiedPrompt.value = true
     setTimeout(() => {
@@ -357,7 +355,7 @@ function handleOpenPrintPage() {
       <section class="space-y-2.5">
         <div>
           <h3 class="text-sm font-bold text-[#1E3240]">先選風格</h3>
-          <p class="text-xs text-[#5D7485]">選一次，手冊連結和全程圖片都是同一個風格</p>
+          <p class="text-xs text-[#5D7485]">選一次，手冊連結、全程圖片和 AI Prompt 都是同一個風格</p>
         </div>
           <!-- 四種風格切換 -->
           <div class="flex flex-wrap items-center  gap-1.5">
@@ -525,23 +523,7 @@ function handleOpenPrintPage() {
         </div>
 
         <div class="space-y-2 rounded-2xl border border-dashed border-[#C7D6DF] bg-[#F7FAFB] p-3">
-          <p class="text-xs font-semibold text-[#3C5464]">AI Prompt（貼到 Gemini 生全程攻略圖，或用繪本網站風做單一 HTML）</p>
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              v-for="opt in AI_IMAGE_PROMPT_STYLES"
-              :key="opt.id"
-              type="button"
-              class="inline-flex items-center h-[32px] px-3 rounded-full border text-xs transition-colors"
-              :class="
-                selectedAiStyle === opt.id
-                  ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
-                  : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
-              "
-              @click="selectedAiStyle = opt.id; copiedPrompt = false"
-            >
-              {{ opt.label }}
-            </button>
-          </div>
+          <p class="text-xs font-semibold text-[#3C5464]">AI Prompt 跟著上方選的風格走，貼到 Gemini 就能生全程攻略圖（日系繪本是做繪本行程網站）</p>
           <button
             type="button"
             class="w-full h-[36px] px-3 rounded-full border border-[#4A6B5D] bg-white hover:bg-[#EEF4F7] text-xs font-semibold text-[#2F4B3F] transition-colors"
@@ -549,10 +531,10 @@ function handleOpenPrintPage() {
           >
             {{
               copiedPrompt
-                ? selectedAiStyle === 'picturebook-website'
+                ? selectedTheme === 'picturebook'
                 ? '✓ 已複製 Prompt，貼到 Gemini / Claude 就能做繪本行程網站'
                 : '✓ 已複製 Prompt，貼到 Gemini / Nano Banana 就能生圖'
-                : `複製「${AI_IMAGE_PROMPT_STYLES.find((o) => o.id === selectedAiStyle)?.label}」Prompt`
+                : `複製「${tripThemeLabel(selectedTheme)}」AI 生圖 Prompt`
             }}
           </button>
         </div>
