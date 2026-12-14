@@ -41,12 +41,19 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/png', href: '/icons/icon-192.png' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/icons/apple-touch-icon.png' },
         { rel: 'manifest', href: '/manifest.json', key: 'manifest' },
-        { rel: 'stylesheet', href: '/fonts/zev-hei-tc/css/zevheitc_n.css' },
+        // ZevHei 字體 CSS 231KB 不擋首屏渲染：preload 後 onload 轉 stylesheet，
+        // font-display: swap 已在字體 CSS 內，先用系統字體顯示再換上
+        {
+          rel: 'preload',
+          as: 'style',
+          href: '/fonts/zev-hei-tc/css/zevheitc_n.css',
+          onload: "this.onload=null;this.rel='stylesheet'"
+        },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..600&family=Huninn:wght@400&display=swap'
+          href: 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..600&display=swap'
         }
       ],
       meta: [

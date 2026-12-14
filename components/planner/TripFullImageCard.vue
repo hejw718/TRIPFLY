@@ -3,6 +3,7 @@ import { fetchDayRouteGeometry, type DayRouteGeometry } from '~/utils/mapRouteGe
 import { formatDurationShortZh } from '~/utils/routeMath'
 import type { TripExportDay, TripExportModel, TripExportStop } from '~/utils/tripExportModel'
 import type { TripThemeId } from '~/utils/tripTheme'
+import { loadHuninnFont } from '~/utils/loadHuninnFont'
 
 export type ImageCardTheme = TripThemeId
 
@@ -109,6 +110,7 @@ function loadRouteGeometry() {
 }
 
 watch([isMapRoute, routeSignature], loadRouteGeometry, { immediate: true })
+watch(isPicturebook, (v) => { if (v) loadHuninnFont() }, { immediate: true })
 
 /** 產 PNG 前等線形載入（上限 9 秒，逾時就用當下畫面：直線＋示意標籤） */
 async function waitForRoutes(): Promise<void> {

@@ -4,6 +4,9 @@ import { normalizeTicketUrl } from '~/utils/sharedLinks'
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { getDestinationCurrency, resolveDestinationCountry } from '~/utils/destination'
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
+import { loadHuninnFont } from '~/utils/loadHuninnFont'
+
+loadHuninnFont()
 
 interface FormattedDayItem {
   place: Place

@@ -12,6 +12,7 @@ import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
 import PictureBookSheet from "~/components/planner/PictureBookSheet.vue";
+import { loadHuninnFont } from "~/utils/loadHuninnFont";
 import { parseTripTheme } from "~/utils/tripTheme";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
@@ -62,6 +63,7 @@ const tripId = computed(() => String(route.params.id || "new"));
 // 風格與匯出彈窗共用：?theme=picturebook 等；舊連結無參數維持原手冊
 const handbookTheme = computed(() => parseTripTheme(route.query.theme));
 const isPicturebookTheme = computed(() => handbookTheme.value === "picturebook");
+watch(handbookTheme, (t) => { if (t === "journal" || t === "picturebook") loadHuninnFont(); }, { immediate: true });
 
 const state = ref<PlannerState | null>(null);
 const loading = ref(true);
