@@ -2731,17 +2731,13 @@ function replaceStopWith(placeId: string) {
   const idx = sheetStopIdx.value;
   if (idx === null || isReadonly.value || !currentDay.value) return;
   pushUndoSnapshot();
+  const oldLen = currentDay.value.placeIds.length;
   currentDay.value.placeIds.splice(idx, 1, placeId);
-  // 舊站的指定時間／停留／備註是給舊景點的，換站後清掉，避免掛錯
-  for (const rec of [
-    currentDay.value.stopStartOverrides,
-    currentDay.value.stayOverrides,
-    currentDay.value.stopNameOverrides,
-    currentDay.value.stopNotes,
-    currentDay.value.stopMealOverrides,
-  ]) {
-    if (rec) delete rec[idx];
-  }
+  // 舊站的指定時間／停留／備註／票券、前後交通段都是給舊景點的，換站後清掉，避免掛錯
+  remapDayIndexMaps(
+    currentDay.value,
+    Array.from({ length: oldLen }, (_, i) => (i === idx ? -1 : i)),
+  );
   closeEditSheet();
   showActionToast("已換成新的景點，時間重新計算好了", true);
 }
@@ -2823,6 +2819,19 @@ function applySlimMove(idx: number) {
   showAdjustDaySheet.value = false;
   showActionToast(`已更新今日行程，移到 D${target.dayNumber}`, true);
 }
+// 依新的 id 順序重排 slot：同一個 id 出現多次（例如起終點同一間飯店）時依序對應，
+// 不會把兩筆搞混；對不上的 id（理論上不會發生）就放棄重排、維持原順序。
+function reorderSlotsByIds<T extends { id: string }>(slots: T[], orderedIds: string[]): T[] {
+  const remaining = [...slots];
+  const result: T[] = [];
+  for (const id of orderedIds) {
+    const at = remaining.findIndex((slot) => slot.id === id);
+    if (at < 0) return slots;
+    result.push(remaining.splice(at, 1)[0]);
+  }
+  return remaining.length === 0 ? result : slots;
+}
+
 // 換一批：保留起終點與指定時間的站，其餘換成同城市還沒排、離今天中心近的景點
 const swapBatchCount = computed(() => {
   const fixed = currentDay.value?.stopStartOverrides || {};
@@ -2853,20 +2862,23 @@ function applySwapBatch() {
     return;
   }
   pushUndoSnapshot();
+  // 每一格記住它原本在第幾站 (oldIdx)；換掉的新景點記 -1。
+  // 排序、減站都搬動整個 slot，最後用 remapDayIndexMaps 一次把備註、票券、停留、
+  // 指定時間、交通段、鎖定／延誤跟著搬，換掉的站不留舊資料。
   let cursor = 0;
-  let newIds = currentDay.value.placeIds.map((id, idx) => {
-    if (isBaseStop(places[idx]) || fixed[idx] || cursor >= pool.length) return id;
-    return pool[cursor++].id;
+  let slots = currentDay.value.placeIds.map((id, idx) => {
+    if (isBaseStop(places[idx]) || fixed[idx] || cursor >= pool.length) return { id, oldIdx: idx };
+    return { id: pool[cursor++].id, oldIdx: -1 };
   });
   // 換完自動順路排序，不要換完又跳「可少走 XX 公里」
-  const newPlaces = newIds.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
-  if (newPlaces.length === newIds.length && newPlaces.length >= 3) {
+  const newPlaces = slots.map((slot) => resolvePlaceById(slot.id)).filter(Boolean) as Place[];
+  if (newPlaces.length === slots.length && newPlaces.length >= 3) {
     const optimized = suggestOptimizedDayOrder(newPlaces, state.value.transportMode, {
       dayNumber: currentDay.value.dayNumber,
       flight: state.value.flight,
     });
     if (optimized.hasImprovement) {
-      newIds = optimized.optimizedPlaces.map((p) => p.id);
+      slots = reorderSlotsByIds(slots, optimized.optimizedPlaces.map((p) => p.id));
     }
   }
   // 換完仍爆到隔天凌晨就自動減少可替換站，確保走得完
@@ -2882,8 +2894,8 @@ function applySwapBatch() {
     return total;
   };
   let dropped = 0;
-  while (estimateEnd(newIds) >= 24 * 60 && newIds.length > 2) {
-    const list = newIds.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
+  while (estimateEnd(slots.map((slot) => slot.id)) >= 24 * 60 && slots.length > 2) {
+    const list = slots.map((slot) => resolvePlaceById(slot.id)).filter(Boolean) as Place[];
     let dropIdx = -1;
     let dropCost = -1;
     list.forEach((place, i) => {
@@ -2892,10 +2904,11 @@ function applySwapBatch() {
       if (cost > dropCost) { dropCost = cost; dropIdx = i; }
     });
     if (dropIdx < 0) break;
-    newIds.splice(dropIdx, 1);
+    slots.splice(dropIdx, 1);
     dropped++;
   }
-  currentDay.value.placeIds = newIds;
+  currentDay.value.placeIds = slots.map((slot) => slot.id);
+  remapDayIndexMaps(currentDay.value, slots.map((slot) => slot.oldIdx));
   showAdjustDaySheet.value = false;
   showActionToast(dropped ? `已更新今日行程，自動少排 ${dropped} 站避免爆表` : "已更新今日行程", true);
 }
@@ -2937,17 +2950,20 @@ function applyRainSwap() {
   pushUndoSnapshot();
   let cursor = 0;
   let swapped = 0;
-  currentDay.value.placeIds = currentDay.value.placeIds.map((id, idx) => {
+  // 換掉的位置 oldIdx 記 -1：舊景點的備註、票券、停留、前後交通段不留給新景點
+  const slots = currentDay.value.placeIds.map((id, idx) => {
     const place = places[idx];
     if (
       isBaseStop(place) || fixed[idx] ||
       place.category === "知名餐廳" ||
       (place.tags || []).includes("雨天室內") ||
       cursor >= indoorPool.length
-    ) return id;
+    ) return { id, oldIdx: idx };
     swapped++;
-    return indoorPool[cursor++].id;
+    return { id: indoorPool[cursor++].id, oldIdx: -1 };
   });
+  currentDay.value.placeIds = slots.map((slot) => slot.id);
+  if (swapped) remapDayIndexMaps(currentDay.value, slots.map((slot) => slot.oldIdx));
   showAdjustDaySheet.value = false;
   showActionToast(
     swapped ? `已換成 ${swapped} 個室內景點，餐食保留不變` : "今天已經都是室內站了",
