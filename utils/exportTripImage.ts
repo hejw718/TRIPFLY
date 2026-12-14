@@ -46,24 +46,73 @@ export async function renderElementToPng(
   }
 
   const { domToBlob } = await import('modern-screenshot')
-  const captureOptions = {
-    scale,
+
+  // iOS canvas 面積上限約 16.7M px：長圖先算好倍率，避免超限產出空白圖
+  const cssHeight = Math.max(element.scrollHeight, element.offsetHeight, 1)
+  let effectiveScale = scale
+  const maxCanvasPixels = 15_000_000
+  while (effectiveScale > 1 && width * effectiveScale * cssHeight * effectiveScale > maxCanvasPixels) {
+    effectiveScale -= 0.25
+  }
+
+  const baseOptions = {
+    scale: effectiveScale,
     width,
+    height: cssHeight,
     backgroundColor,
+    // 離屏容器偏移不要帶進複製節點，內容才不會落在畫布外變空白
+    style: {
+      position: 'static',
+      left: 'auto',
+      top: 'auto',
+      transform: 'none',
+      margin: '0'
+    } as Partial<CSSStyleDeclaration>,
     fetch: {
       requestInit: { mode: 'cors' as const },
       bypassingCache: false
     }
   }
 
-  let blob = await domToBlob(element, captureOptions)
-  // iOS Safari 首次 SVG/字型渲染偶爾會產出過小的空白圖，補轉一次確保畫面完整
-  if (!blob || blob.size < 4096) {
-    await new Promise((r) => setTimeout(r, 120))
-    blob = await domToBlob(element, captureOptions)
+  // 空白偵測：縮小取樣像素，幾乎全是背景色就判定空白（繪本風 Huninn
+  // 字體嵌入在手機上曾產出整張空白，blob 大小看不出來）
+  async function isBlankPng(blob: Blob | null): Promise<boolean> {
+    if (!blob || blob.size < 4096) return true
+    try {
+      const bitmap = await createImageBitmap(blob)
+      const w = 60
+      const h = Math.max(1, Math.round((bitmap.height / bitmap.width) * w))
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = Math.min(h, 400)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return false
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+      let nonBg = 0
+      for (let i = 0; i < data.length; i += 16) {
+        const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3]
+        if (a > 10 && (r < 235 || g < 230 || b < 220)) nonBg++
+      }
+      bitmap.close?.()
+      return nonBg < 8
+    } catch {
+      return false
+    }
   }
 
-  if (!blob) {
+  let blob = await domToBlob(element, baseOptions)
+  if (await isBlankPng(blob)) {
+    // 第一退路：不嵌入網路字體（Huninn 子集字體嵌入是手機空白主因），
+    // 用系統字體重產，內容優先於字體
+    await new Promise((r) => setTimeout(r, 120))
+    blob = await domToBlob(element, { ...baseOptions, font: false })
+  }
+  if (await isBlankPng(blob)) {
+    // 第二退路：降倍率再試（長圖 canvas 上限）
+    blob = await domToBlob(element, { ...baseOptions, font: false, scale: 1 })
+  }
+  if (!blob || (await isBlankPng(blob))) {
     throw new Error('產生行程圖片失敗，請再試一次')
   }
 
