@@ -181,7 +181,7 @@ async function handleExportPng() {
     triggerPngDownload(dataUrl, fileName)
     pngDoneMessage.value = '已下載全程行程圖片'
   } catch {
-    actionError.value = '圖片產生失敗，請稍後再試一次。'
+    actionError.value = '圖片產生失敗，預覽還在，請再按一次儲存／分享。'
   } finally {
     generatingPng.value = false
   }
@@ -459,9 +459,10 @@ function handleOpenPrintPage() {
           </button>
         </div>
 
-        <!-- 即時卡片預覽（未點產圖前先看樣式） -->
+        <!-- 即時卡片預覽：產圖後也保留，生成圖另外顯示在上方；
+             產圖失敗/空白時不會把有內容的預覽換成空白 -->
         <div
-          v-else-if="model.days.length"
+          v-if="model.days.length"
           ref="previewHostRef"
           class="rounded-2xl border border-[#E5ECEF] bg-[#F4F7F8] p-3 overflow-hidden"
         >
