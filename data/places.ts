@@ -18,7 +18,7 @@ const RAW_PLACES: Place[] = [
     category: '交通樞紐',
     lat: 35.1795,
     lng: 128.9382,
-    stayMinutes: 45,
+    stayMinutes: 60,
     openHours: '24 小時營運',
     summary: '釜山主要國際玄關，可轉乘金海輕軌至沙上站銜接地鐵 2 號線。',
     estimatedCostTwd: 60,
@@ -707,7 +707,7 @@ const RAW_PLACES: Place[] = [
     category: '交通樞紐',
     lat: 34.2142,
     lng: 134.0156,
-    stayMinutes: 40,
+    stayMinutes: 60,
     openHours: '06:30 - 22:00',
     summary: '香川縣門戶，搭機場利木津巴士約 45 分鐘直達高松車站，自駕取車也相當便利。',
     estimatedCostTwd: 220,
@@ -849,7 +849,7 @@ const RAW_PLACES: Place[] = [
     category: '交通樞紐',
     lat: 26.2048,
     lng: 127.6458,
-    stayMinutes: 45,
+    stayMinutes: 60,
     openHours: '06:00 - 23:30',
     summary: '沖繩玄關，出站可搭單軌電車進那霸市區，或搭接駁車前往租車中心取車。',
     estimatedCostTwd: 150,
@@ -994,7 +994,7 @@ const RAW_PLACES: Place[] = [
   // 座標於 2026-12-13 以 OpenStreetMap 查證
   {
     id: 'jeju-airport', name: '濟州國際機場', cityId: 'jeju', cityName: '濟州島', country: '韓國',
-    category: '交通樞紐', lat: 33.5071, lng: 126.4916, stayMinutes: 45,
+    category: '交通樞紐', lat: 33.5071, lng: 126.4916, stayMinutes: 60,
     openHours: '24 小時營運', summary: '濟州島唯一航空門戶，租車櫃檯在航廈外接駁區。',
     estimatedCostTwd: 0, tags: ['機場', '交通起點']
   },
