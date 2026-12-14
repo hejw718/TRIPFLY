@@ -7938,11 +7938,12 @@ function handleSelectHandDrawnStop(index: number) {
        </Transition>
       </Teleport>
 
-    <!-- 雜誌風格精美行程表輸出與 PDF 列印預覽視窗 -->
+    <!-- 共用「帶走／分享」BottomSheet（PNG 圖片／LINE 文字／Excel／A4 列印） -->
     <TripExportModal
       :open="showExportModal"
       :state="state"
       :city-label="currentCityLabel"
+      :initial-day-index="activeDayIndex"
       @close="showExportModal = false"
     />
 

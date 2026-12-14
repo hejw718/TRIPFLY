@@ -1,0 +1,491 @@
+import { getPlaceById } from '~/data/places'
+import { isPlaceholderHotelId } from '~/data/sampleHotels'
+import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
+import { formatOpenHoursLabel } from '~/utils/openHours'
+import { buildPlaceMapLink, type PlaceMapLink } from '~/utils/placeMapLink'
+import {
+  computeDayTimeline,
+  formatDurationShortZh,
+  formatTripDayDate,
+  inferStopMealLabel,
+  isAirportPlace,
+  isHotelPlace,
+  type TimelineItem
+} from '~/utils/routeMath'
+import { resolveSegmentDisplay, type ResolvedSegmentDisplay } from '~/utils/segmentDisplay'
+import type {
+  FlightSchedule,
+  HotelStayItem,
+  ItineraryPassItem,
+  Place,
+  PlaceTicketInfo,
+  PlannerDayData,
+  PlannerState
+} from '~/types/travel'
+
+const CITY_LABELS: Record<string, string> = {
+  busan: '釜山',
+  seoul: '首爾',
+  jeju: '濟州島',
+  kansai: '京阪神',
+  tokyo: '東京',
+  okinawa: '沖繩',
+  shikoku: '四國'
+}
+
+export interface TripExportStop {
+  /** 在原始 day.placeIds 中的索引（供出門手冊對齊延誤與鎖定狀態） */
+  index: number
+  place: Place
+  displayName: string
+  isPlaceholderHotel: boolean
+  isHotel: boolean
+  isAirport: boolean
+  time: TimelineItem
+  stayMinutes: number
+  /** 餐別（早餐／午餐／下午茶／晚餐／宵夜，若無則 null） */
+  mealLabel: string | null
+  /** 顯示用小標籤（餐別優先，其次住宿／機場） */
+  badge: string | null
+  /** 作者站點備註（stopNotes） */
+  note: string
+  /** 格式化後的營業時間 */
+  openHoursLabel: string
+  /** 站點地圖連結（韓國 Naver Map，其餘 Google Maps） */
+  mapLink: PlaceMapLink | null
+  /** 當地語言名稱與地址（給司機看） */
+  localLabel: string
+  /** 到下一站的交通段資訊（最後一站為 null） */
+  segmentToNext: ResolvedSegmentDisplay | null
+  /** 該段使用的交通套票 */
+  segmentPass?: ItineraryPassItem
+  /** 該站景點門票資訊（不含個人購買憑證） */
+  ticket?: PlaceTicketInfo
+}
+
+export interface TripExportDay {
+  dayNumber: number
+  title: string
+  dateLabel: string
+  isoDate: string
+  weekday: string
+  /** 當晚真實住宿（未填或最後一天退房為 undefined） */
+  nightHotel?: HotelStayItem
+  /** 與原始 day.placeIds 1:1 對齊的地點陣列（供出門手冊即時延誤對齊） */
+  rawPlaces: Place[]
+  /** 與原始 day.placeIds 1:1 對齊的基準時間軸 */
+  rawTimeline: TimelineItem[]
+  /** 全部站點（含佔位住宿，供出門手冊索引對齊） */
+  stops: TripExportStop[]
+  /** 匯出用站點（已排除未填住宿佔位卡，供 PNG / Excel / LINE / PDF 使用） */
+  exportStops: TripExportStop[]
+}
+
+export interface TripExportModel {
+  id: string
+  title: string
+  cityId: PlannerState['cityId']
+  cityLabel: string
+  countryHint?: string
+  startDate?: string
+  daysCount: number
+  transportMode: PlannerState['transportMode']
+  transportModeLabel: '自駕' | '計程車' | '大眾運輸'
+  flight?: FlightSchedule
+  carRental?: PlannerState['carRental']
+  /** 已排除佔位飯店的真實住宿清單 */
+  hotels: HotelStayItem[]
+  hasRealHotel: boolean
+  cityPasses: ItineraryPassItem[]
+  usedPasses: ItineraryPassItem[]
+  /** 匯出站點總數（不含佔位飯店） */
+  totalStops: number
+  days: TripExportDay[]
+}
+
+export function transportModeLabelZh(mode: PlannerState['transportMode']): '自駕' | '計程車' | '大眾運輸' {
+  if (mode === 'car') return '自駕'
+  if (mode === 'taxi') return '計程車'
+  return '大眾運輸'
+}
+
+export function resolveTripCityLabel(state: PlannerState, explicitLabel?: string): string {
+  if (explicitLabel?.trim()) return explicitLabel.trim()
+  if (state.customDestination?.trim()) return state.customDestination.trim()
+  return CITY_LABELS[state.cityId] || '自由行'
+}
+
+function resolvePlaceFromState(state: PlannerState, id: string): Place | undefined {
+  if (state.hotel?.id === id) return state.hotel
+  const stay = state.hotels?.find((h) => h.place.id === id)
+  if (stay) return stay.place
+  // 與規劃器一致：自訂站優先（同 id 時自訂資料才是使用者改過的版本）
+  return state.customPlaces?.find((p) => p.id === id) || getPlaceById(id)
+}
+
+function fallbackUnknownPlace(state: PlannerState, id: string, nameOverride?: string): Place {
+  return {
+    id,
+    name: nameOverride?.trim() || '未命名站點',
+    cityId: state.cityId,
+    cityName: '',
+    country: '',
+    category: '景點',
+    lat: 0,
+    lng: 0,
+    stayMinutes: 60,
+    openHours: '',
+    summary: '',
+    estimatedCostTwd: 0,
+    tags: []
+  }
+}
+
+function isPlaceholderHotelPlace(place: Place): boolean {
+  return (
+    isPlaceholderHotelId(place.id) ||
+    /^住宿（暫以.+出發）$/.test((place.name || '').trim())
+  )
+}
+
+function collectRealHotels(state: PlannerState): HotelStayItem[] {
+  const raw: HotelStayItem[] =
+    state.hotels && state.hotels.length > 0
+      ? state.hotels
+      : state.hotel
+        ? [
+            {
+              id: state.hotel.id,
+              place: state.hotel,
+              checkInDay: 1,
+              checkOutDay: Math.max(2, state.days.length),
+              note: state.hotelNote
+            }
+          ]
+        : []
+  return raw.filter((h) => h?.place && !isPlaceholderHotelPlace(h.place))
+}
+
+function getHotelForNight(
+  hotels: HotelStayItem[],
+  dayNumber: number,
+  totalDays: number
+): HotelStayItem | undefined {
+  if (hotels.length === 0) return undefined
+  if (dayNumber >= totalDays && totalDays > 1) return undefined
+  return hotels.find((h) => dayNumber >= h.checkInDay && dayNumber < h.checkOutDay) || hotels[0]
+}
+
+function parseHhmmToMin(hhmm?: string): number | undefined {
+  if (!hhmm || !hhmm.includes(':')) return undefined
+  const [h, m] = hhmm.split(':').map(Number)
+  if (Number.isNaN(h) || Number.isNaN(m)) return undefined
+  return h * 60 + m
+}
+
+function buildDayStops(
+  state: PlannerState,
+  day: PlannerDayData,
+  places: Place[],
+  timeline: TimelineItem[],
+  cityLabel: string,
+  countryHint: string | undefined,
+  cityPasses: ItineraryPassItem[]
+): TripExportStop[] {
+  const placeHint = `${cityLabel} ${state.customDestination || ''}`.trim()
+  return places.map((place, idx) => {
+    const time = timeline[idx] || {
+      placeId: place.id,
+      arrivalTime: '',
+      departTime: '',
+      stayMinutes: place.stayMinutes || 60
+    }
+    const displayName = day.stopNameOverrides?.[idx]?.trim() || place.name
+    const isPlaceholderHotel = isPlaceholderHotelPlace(place)
+    const isHotel = isHotelPlace(place)
+    const isAirport = isAirportPlace(place)
+    const arrivalMin = parseHhmmToMin(time.arrivalTime)
+    const mealLabel = inferStopMealLabel(place, arrivalMin, day.stopMealOverrides?.[idx])
+    const badge = mealLabel || (isHotel ? '住宿' : isAirport ? '機場' : null)
+    const note = (day.stopNotes?.[idx] || '').trim()
+    const openHoursLabel = formatOpenHoursLabel(place.openHours) || ''
+    const mapLink = isPlaceholderHotel
+      ? null
+      : buildPlaceMapLink({ ...place, name: displayName }, countryHint)
+    const localLabel = [place.localName, place.localAddress].filter(Boolean).join(' ').trim()
+
+    const next = places[idx + 1]
+    const segmentToNext = next
+      ? resolveSegmentDisplay({
+          from: place,
+          to: next,
+          dayTransportMode: state.transportMode,
+          override: day.segmentOverrides?.[idx],
+          gapMinutes: timeline[idx + 1]?.gapMinutesBefore || 0,
+          placeHint,
+          plainIncludeTotals: true
+        })
+      : null
+
+    const segPassId = day.segmentPasses?.[idx]
+    const segmentPass = segPassId ? cityPasses.find((p) => p.id === segPassId) : undefined
+
+    return {
+      index: idx,
+      place,
+      displayName,
+      isPlaceholderHotel,
+      isHotel,
+      isAirport,
+      time,
+      stayMinutes: time.stayMinutes ?? place.stayMinutes ?? 60,
+      mealLabel,
+      badge,
+      note,
+      openHoursLabel,
+      mapLink,
+      localLabel,
+      segmentToNext,
+      segmentPass,
+      ticket: day.tickets?.[idx]
+    }
+  })
+}
+
+/**
+ * 過濾佔位飯店站點後，重新確保相鄰真實站點之間的交通段正確連接，
+ * 最後一站的 segmentToNext 一律為 null。
+ */
+function buildExportStops(
+  state: PlannerState,
+  day: PlannerDayData,
+  stops: TripExportStop[],
+  cityLabel: string
+): TripExportStop[] {
+  const realStops = stops.filter((s) => !s.isPlaceholderHotel)
+  const placeHint = `${cityLabel} ${state.customDestination || ''}`.trim()
+  return realStops.map((stop, pos) => {
+    const nextReal = realStops[pos + 1]
+    if (!nextReal) {
+      return { ...stop, segmentToNext: null, segmentPass: undefined }
+    }
+    // 原本就相鄰：直接沿用原交通段與覆寫，完全不重算
+    if (nextReal.index === stop.index + 1) {
+      return stop
+    }
+    // 中間跳過了佔位飯店：對兩個相鄰真實站重算基準交通段
+    const bridged = resolveSegmentDisplay({
+      from: stop.place,
+      to: nextReal.place,
+      dayTransportMode: state.transportMode,
+      placeHint,
+      plainIncludeTotals: true
+    })
+    return { ...stop, segmentToNext: bridged, segmentPass: undefined }
+  })
+}
+
+/**
+ * 全站唯一的「出門手冊／PNG 圖片／Excel／LINE 純文字／A4 列印」共用資料源。
+ * 保持純靜態基準資料，不混入現場即時延誤或個人票券憑證。
+ */
+export function buildTripExportModel(
+  state: PlannerState,
+  explicitCityLabel?: string
+): TripExportModel {
+  const cityLabel = resolveTripCityLabel(state, explicitCityLabel)
+  const countryHint = resolveDestinationCountry(state.cityId, state.customDestination)
+  const hotels = collectRealHotels(state)
+  const cityPasses = getRecommendedPassesFor(state.cityId, state.customDestination)
+
+  const usedPassIds = new Set<string>()
+  for (const day of state.days || []) {
+    for (const id of day.passIds || []) {
+      if (id) usedPassIds.add(id)
+    }
+    for (const id of Object.values(day.segmentPasses || {})) {
+      if (id) usedPassIds.add(id)
+    }
+  }
+  const usedPasses = cityPasses.filter((p) => usedPassIds.has(p.id))
+
+  const totalDays = (state.days || []).length
+  const days: TripExportDay[] = (state.days || []).map((day, dayIdx) => {
+    const dayNumber = day.dayNumber || dayIdx + 1
+    const rawPlaces = (day.placeIds || []).map((pid, idx) => {
+      const customName = day.stopNameOverrides?.[idx]?.trim()
+      const base = resolvePlaceFromState(state, pid) || fallbackUnknownPlace(state, pid, customName)
+      return customName ? { ...base, name: customName } : base
+    })
+    const rawTimeline = computeDayTimeline(
+      rawPlaces,
+      dayNumber,
+      state.transportMode,
+      state.flight,
+      day.stayOverrides,
+      day.startTime,
+      day.stopStartOverrides,
+      day.segmentOverrides
+    )
+    const dateInfo = formatTripDayDate(state.startDate, dayNumber)
+    const stops = buildDayStops(
+      state,
+      day,
+      rawPlaces,
+      rawTimeline,
+      cityLabel,
+      countryHint,
+      cityPasses
+    )
+    const exportStops = buildExportStops(state, day, stops, cityLabel)
+
+    return {
+      dayNumber,
+      title: day.title || `第 ${dayNumber} 天`,
+      dateLabel: dateInfo?.shortLabel || '',
+      isoDate: dateInfo?.isoDate || '',
+      weekday: dateInfo?.weekday || '',
+      nightHotel: getHotelForNight(hotels, dayNumber, totalDays),
+      rawPlaces,
+      rawTimeline,
+      stops,
+      exportStops
+    }
+  })
+
+  const totalStops = days.reduce((sum, d) => sum + d.exportStops.length, 0)
+
+  return {
+    id: state.id,
+    title: state.title || `${cityLabel} ${totalDays} 日行程`,
+    cityId: state.cityId,
+    cityLabel,
+    countryHint,
+    startDate: state.startDate,
+    daysCount: totalDays,
+    transportMode: state.transportMode,
+    transportModeLabel: transportModeLabelZh(state.transportMode),
+    flight: state.flight,
+    carRental: state.carRental,
+    hotels,
+    hasRealHotel: hotels.length > 0,
+    cityPasses,
+    usedPasses,
+    totalStops,
+    days
+  }
+}
+
+/**
+ * 依共用 Model 產出可直接貼到 LINE 群組的純文字行程表（無多餘英文裝飾字）。
+ */
+export function formatTripAsLineText(model: TripExportModel): string {
+  const lines: string[] = []
+  lines.push(`【${model.title}】`)
+  if (model.startDate) {
+    lines.push(`出發日期：${model.startDate}（共 ${model.daysCount} 天）`)
+  } else {
+    lines.push(`天數：共 ${model.daysCount} 天`)
+  }
+  lines.push(`主要交通：${model.transportModeLabel}`)
+
+  if (model.flight && (model.flight.arrivalTime || model.flight.departureTime)) {
+    const outPart = model.flight.arrivalTime
+      ? `去程 ${[model.flight.outboundFlightNo, `${model.flight.arrivalTime} 落地`].filter(Boolean).join(' ')}`
+      : ''
+    const retPart = model.flight.departureTime
+      ? `回程 ${[model.flight.returnFlightNo, `${model.flight.departureTime} 起飛`].filter(Boolean).join(' ')}`
+      : ''
+    lines.push(`班機：${[outPart, retPart].filter(Boolean).join(' ／ ')}`)
+  }
+
+  if (model.hasRealHotel) {
+    model.hotels.forEach((h) => {
+      lines.push(
+        `住宿（第 ${h.checkInDay}–${h.checkOutDay} 天）：${h.place.name}${h.note ? `（${h.note}）` : ''}`
+      )
+    })
+  } else {
+    lines.push('住宿：尚未填寫住宿')
+  }
+
+  if (model.carRental) {
+    lines.push(
+      `租車：${model.carRental.company || '自駕'}・${model.carRental.pickupLocation}（${model.carRental.pickupTime}–${model.carRental.returnTime}）`
+    )
+  }
+
+  if (model.usedPasses.length > 0) {
+    lines.push(`預計套票：${model.usedPasses.map((p) => p.name.split('（')[0]).join('、')}`)
+  }
+
+  lines.push('')
+  model.days.forEach((day) => {
+    lines.push(`━━ 第 ${day.dayNumber} 天${day.dateLabel ? `・${day.dateLabel}` : ''} ━━`)
+    if (day.exportStops.length === 0) {
+      lines.push('（尚未安排站點）')
+    } else {
+      day.exportStops.forEach((stop) => {
+        const tag = stop.badge ? `[${stop.badge}] ` : ''
+        const timeRange =
+          stop.time.arrivalTime && stop.time.departTime
+            ? `${stop.time.arrivalTime}–${stop.time.departTime}`
+            : ''
+        lines.push(`${timeRange} ${tag}${stop.displayName}`.trim())
+        if (stop.note) {
+          lines.push(`   備註：${stop.note}`)
+        }
+        if (stop.segmentToNext) {
+          const passText = stop.segmentPass
+            ? `（套票：${stop.segmentPass.name.split('（')[0]}）`
+            : ''
+          const prefix = stop.segmentToNext.isVerified ? '' : '約 '
+          lines.push(
+            `   ↓ ${stop.segmentToNext.modeShort} ${prefix}${formatDurationShortZh(stop.segmentToNext.minutes)}${passText}`
+          )
+        }
+      })
+    }
+    lines.push('')
+  })
+
+  lines.push('— 由直直走 SmoothWay 整理')
+  return lines.join('\n')
+}
+
+/**
+ * 依共用 Model 產出可直接貼到 Gemini / ChatGPT 的「日系手繪行程圖」生圖 Prompt。
+ */
+export function formatTripAsAiImagePrompt(model: TripExportModel): string {
+  const dayLines = model.days.map((day) => {
+    const stopsText = day.exportStops.length
+      ? day.exportStops
+          .map((stop) => {
+            const tag = stop.mealLabel ? `（${stop.mealLabel}）` : ''
+            return `${stop.time.arrivalTime ? `${stop.time.arrivalTime} ` : ''}${stop.displayName}${tag}`
+          })
+          .join(' → ')
+      : '自由安排'
+    return `- 第 ${day.dayNumber} 天${day.dateLabel ? `（${day.dateLabel}）` : ''}：${stopsText}`
+  })
+
+  const hotelText = model.hasRealHotel
+    ? model.hotels.map((h) => h.place.name).join('、')
+    : '尚未指定'
+
+  const lines: string[] = [
+    '請根據以下旅遊行程，幫我繪製一張「日系手繪旅行繪本風格」的行程攻略圖：',
+    '- 整體氛圍溫暖明亮、手繪插畫與可愛小圖示點綴、版面結構清楚、留白舒適。',
+    '- 圖上所有文字請使用正確清晰的繁體中文，不要出現錯字或亂碼。',
+    '- 依天數分區呈現景點、代表性建築或美食小插圖，並用虛線箭頭串起路線。',
+    '',
+    `標題：【${model.title}】`,
+    `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主`,
+    ...(model.hasRealHotel ? [`住宿：${hotelText}`] : []),
+    '',
+    '每日行程：',
+    ...dayLines
+  ]
+
+  return lines.join('\n')
+}

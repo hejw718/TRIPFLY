@@ -1,13 +1,8 @@
-import { getPlaceById } from '~/data/places'
-import {
-  computeDayTimeline,
-  estimateTravelMinutes,
-  formatTripDayDate,
-  isAirportPlace
-} from '~/utils/routeMath'
-import type { HotelStayItem, ItineraryPassItem, Place, PlannerState } from '~/types/travel'
-import { getDestinationCurrency, getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
+import type { Place, PlannerState } from '~/types/travel'
+import { getDestinationCurrency } from '~/utils/destination'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
+import { isAirportPlace } from '~/utils/routeMath'
+import { buildTripExportModel, type TripExportModel } from '~/utils/tripExportModel'
 
 // 依城市判斷當地幣別與預設匯率（使用者下載後可在「航班與匯率」工作表自由修改）
 function getCurrencyConfig(state: PlannerState) {
@@ -27,24 +22,21 @@ function formatDurationLabel(minutes: number): string {
 }
 
 // 將交通方式精簡成試算表簡短標籤（鐵路、巴士、步行、自駕、計程車、飛機）
-function simplifyTransportLabel(modeLabel: string): string {
+function simplifyTransportLabel(modeLabel: string, displayMode?: string): string {
+  if (displayMode === 'walk') return '步行'
+  if (displayMode === 'taxi') return '計程車'
+  if (displayMode === 'car') return '自駕'
   if (!modeLabel) return ''
   if (modeLabel.includes('飛機')) return '飛機'
   if (modeLabel.includes('步行')) return '步行'
-  if (modeLabel.includes('自駕') || modeLabel.includes('開車')) return '自駕'
   if (modeLabel.includes('計程車')) return '計程車'
+  if (modeLabel.includes('自駕') || modeLabel.includes('開車')) return '自駕'
   if (modeLabel.includes('巴士') || modeLabel.includes('公車')) return '巴士'
   if (modeLabel.includes('地鐵')) return '地鐵'
   if (modeLabel.includes('鐵路') || modeLabel.includes('電車') || modeLabel.includes('特急') || modeLabel.includes('JR')) {
     return '鐵路'
   }
   return modeLabel.slice(0, 4)
-}
-
-// 取得地點地圖連結（共用 placeMapLink：韓國含濟州／首爾／釜山用 Naver Map，其餘用 Google Maps）
-function buildPlaceMapUrl(place: Place, state: PlannerState): string {
-  const countryHint = resolveDestinationCountry(state.cityId, state.customDestination)
-  return buildPlaceMapLink(place, countryHint)?.url || ''
 }
 
 // 判斷是否為餐飲／美食類型（用來在備註欄標上暖鵝黃底色與「推薦吃」文案）
@@ -66,10 +58,6 @@ function isFoodOrMealPlace(place: Place): boolean {
   )
 }
 
-function transportModeLabelZh(mode: PlannerState['transportMode']): string {
-  return mode === 'car' ? '自駕' : mode === 'taxi' ? '計程車' : '大眾運輸'
-}
-
 // 沒有已購票價時，用景點的台幣預估反推當地幣別估算，費用欄才不會整片空白；
 // 已購票價優先，估算值在總計與說明列都有標示可自行修改。
 function estimatedLocalCost(
@@ -83,73 +71,6 @@ function estimatedLocalCost(
   return Math.max(step, Math.round(raw / step) * step)
 }
 
-function getMealPrefix(place: Place, override?: string): string {
-  if (override === 'none') return ''
-  if (override === 'breakfast') return '(早餐)'
-  if (override === 'lunch') return '(午餐)'
-  if (override === 'tea') return '(下午茶)'
-  if (override === 'dinner') return '(晚餐)'
-  if (override === 'supper') return '(宵夜)'
-  if (place.id.startsWith('meal-breakfast-')) return '(早餐)'
-  if (place.id.startsWith('meal-lunch-')) return '(午餐)'
-  if (place.id.startsWith('meal-dinner-')) return '(晚餐)'
-  const mealTag = (place.tags || []).find((t) => ['早餐', '午餐', '下午茶', '晚餐', '宵夜'].includes(t))
-  return mealTag ? `(${mealTag})` : ''
-}
-
-function isHotelPlace(place: Place): boolean {
-  return place.id.startsWith('hotel-') || place.category === '住宿區域'
-}
-
-function resolvePlaceFromState(state: PlannerState, id: string): Place | undefined {
-  if (state.hotel?.id === id) return state.hotel
-  const stay = state.hotels?.find((h) => h.place.id === id)
-  if (stay) return stay.place
-  // 與規劃器一致：自訂站優先（同 id 時自訂資料才是使用者改過的版本）
-  return state.customPlaces?.find((p) => p.id === id) || getPlaceById(id)
-}
-
-// 解析不到地點資料的站也不能從匯出消失：用站名覆寫或佔位名照樣出一列
-function placeholderPlace(state: PlannerState, id: string, nameOverride?: string): Place {
-  return {
-    id,
-    name: nameOverride?.trim() || '未命名站點（請回規劃器補站名）',
-    cityId: state.cityId,
-    cityName: '',
-    country: '',
-    category: '景點',
-    lat: 0,
-    lng: 0,
-    stayMinutes: 60,
-    openHours: '',
-    summary: '',
-    estimatedCostTwd: 0,
-    tags: []
-  }
-}
-
-function getAllHotels(state: PlannerState): HotelStayItem[] {
-  if (state.hotels && state.hotels.length > 0) return state.hotels
-  if (state.hotel) {
-    return [
-      {
-        id: state.hotel.id,
-        place: state.hotel,
-        checkInDay: 1,
-        checkOutDay: Math.max(2, state.days.length),
-        note: state.hotelNote
-      }
-    ]
-  }
-  return []
-}
-
-// 找出指定天數當晚入住的飯店（最後一天退房不顯示當晚住宿）
-function getHotelForNight(hotels: HotelStayItem[], dayNumber: number, totalDays: number): HotelStayItem | undefined {
-  if (dayNumber >= totalDays && totalDays > 1) return undefined
-  return hotels.find((h) => dayNumber >= h.checkInDay && dayNumber < h.checkOutDay) || hotels[0]
-}
-
 // 將分鐘數轉回 HH:MM
 function addMinutesToTime(hhmm: string, delta: number): string {
   const [h, m] = hhmm.split(':').map((n) => Number(n) || 0)
@@ -159,7 +80,11 @@ function addMinutesToTime(hhmm: string, delta: number): string {
   return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`
 }
 
-export async function exportTripToExcel(state: PlannerState, cityLabel: string): Promise<void> {
+export async function exportTripToExcel(
+  state: PlannerState,
+  cityLabel?: string,
+  prebuiltModel?: TripExportModel
+): Promise<void> {
   if (!import.meta.client) return
 
   // 動態載入 exceljs，避免影響首屏載入速度
@@ -169,9 +94,9 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
   workbook.creator = '直直走 SmoothWay'
   workbook.created = new Date()
 
+  const model = prebuiltModel || buildTripExportModel(state, cityLabel)
+  const resolvedCityLabel = model.cityLabel
   const currency = getCurrencyConfig(state)
-  const allHotels = getAllHotels(state)
-  const cityPasses: ItineraryPassItem[] = getRecommendedPassesFor(state.cityId, state.customDestination)
   const mustVisitSet = new Set((state as PlannerState & { mustVisitPlaceIds?: string[] }).mustVisitPlaceIds || [])
 
   // ─────────────────────────────────────────────
@@ -309,33 +234,17 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
     }
   }
 
-  // 逐日寫入資料
-  state.days.forEach((day, dayIndex) => {
-    const places = (day.placeIds || []).map((id, idx) => {
-      const base = resolvePlaceFromState(state, id) || placeholderPlace(state, id, day.stopNameOverrides?.[idx])
-      const customName = day.stopNameOverrides?.[idx]?.trim()
-      return customName ? { ...base, name: customName } : base
-    })
-
-    const timeline = computeDayTimeline(
-      places,
-      day.dayNumber,
-      state.transportMode,
-      state.flight,
-      day.stayOverrides,
-      day.startTime,
-      day.stopStartOverrides,
-      day.segmentOverrides
-    )
-    const dateInfo = formatTripDayDate(state.startDate, day.dayNumber)
+  // 逐日寫入資料（統一吃共用 buildTripExportModel，不重算時間軸與交通）
+  model.days.forEach((day, dayIndex) => {
+    const stops = day.exportStops
 
     // 組合當天桃紅標題摘要（例如：12/11(三) 關西機場 > 難波 > 心齋橋）
-    const routeSpots = places
-      .filter((p) => !isHotelPlace(p))
+    const routeSpots = stops
+      .filter((s) => !s.isHotel)
       .slice(0, 3)
-      .map((p) => p.name.replace(/（.*?）|\(.*?\)/g, '').trim())
-    const routeSummary = routeSpots.length > 0 ? routeSpots.join(' > ') : day.title || cityLabel
-    const dayBannerTitle = dateInfo ? `${dateInfo.shortLabel} ${routeSummary}` : routeSummary
+      .map((s) => s.displayName.replace(/（.*?）|\(.*?\)/g, '').trim())
+    const routeSummary = routeSpots.length > 0 ? routeSpots.join(' > ') : day.title || resolvedCityLabel
+    const dayBannerTitle = day.dateLabel ? `${day.dateLabel} ${routeSummary}` : routeSummary
 
     // 桃紅色每日分隔列
     const dayRow = sheet.addRow([`DAY - ${day.dayNumber}`, dayBannerTitle, '', '', '', '', ''])
@@ -363,47 +272,43 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
     }
 
     // Day 1 若有去程航班資訊，先補一列「飛機」移動列
-    if (day.dayNumber === 1 && state.flight?.arrivalTime) {
-      const firstAirport = places.find((p) => isAirportPlace(p))
-      const depEst = addMinutesToTime(state.flight.arrivalTime, -180)
+    if (day.dayNumber === 1 && model.flight?.arrivalTime) {
+      const firstAirport = stops.find((s) => s.isAirport)
+      const depEst = addMinutesToTime(model.flight.arrivalTime, -180)
       const flightRow = sheet.addRow([
-        `${depEst} > ${state.flight.arrivalTime}`,
-        `台灣 > ${firstAirport ? firstAirport.name : `${cityLabel}機場`}`,
+        `${depEst} > ${model.flight.arrivalTime}`,
+        `台灣 > ${firstAirport ? firstAirport.displayName : `${resolvedCityLabel}機場`}`,
         '',
         '',
         '飛機',
         '3hr',
-        state.flight.outboundFlightNo
-          ? `去程班機 ${state.flight.outboundFlightNo}（${state.flight.arrivalTime} 抵達）`
-          : `去程班機（${state.flight.arrivalTime} 抵達）`
+        model.flight.outboundFlightNo
+          ? `去程班機 ${model.flight.outboundFlightNo}（${model.flight.arrivalTime} 抵達）`
+          : `去程班機（${model.flight.arrivalTime} 抵達）`
       ])
       styleContentRow(flightRow)
     }
 
     // 逐站寫入：停留列 + 移動段列
-    places.forEach((place, idx) => {
-      const slot = timeline[idx]
-      const next = places[idx + 1]
-      const mealPrefix = getMealPrefix(place, day.stopMealOverrides?.[idx])
+    stops.forEach((stop, idx) => {
+      const { place, time: slot, isHotel, mealLabel, stayMinutes: stayMins, ticket } = stop
+      const nextStop = stops[idx + 1]
       const isFood = isFoodOrMealPlace(place)
-      const isHotel = isHotelPlace(place)
       const isMust = mustVisitSet.has(place.id)
-      const stayMins = slot?.stayMinutes || day.stayOverrides?.[idx] || place.stayMinutes || 60
 
       // 景點／餐廳／住宿列
       const timeRange = isHotel
         ? ''
-        : slot
+        : slot.arrivalTime && slot.departTime
           ? `${slot.arrivalTime} > ${slot.departTime}`
           : ''
 
       const placeDisplayName = isHotel
-        ? `(宿)${place.name}`
-        : mealPrefix
-          ? `${place.name} ${mealPrefix}`
-          : place.name
+        ? `(宿)${stop.displayName}`
+        : mealLabel
+          ? `${stop.displayName} (${mealLabel})`
+          : stop.displayName
 
-      const ticket = day.tickets?.[idx]
       const hasTicket = Boolean(ticket?.purchased)
       const ticketPrefix = hasTicket
         ? `【已購票${ticket?.entryTime ? ` ${ticket.entryTime}` : ''}】`
@@ -420,15 +325,14 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
         noteText = `${ticketPrefix}${ticket?.note || place.summary || '點擊開啟票券'}`
       } else if (isFood) {
         noteText = place.summary
-          ? `${mealPrefix ? `${mealPrefix.replace(/[()]/g, '')}推薦：` : '美食推薦：'}${place.summary}`
-          : `推薦吃「${place.name}」`
+          ? `${mealLabel ? `${mealLabel}推薦：` : '美食推薦：'}${place.summary}`
+          : `推薦吃「${stop.displayName}」`
       } else {
-        noteText = [place.summary, place.openHours].filter(Boolean).join('｜')
+        noteText = [place.summary, stop.openHoursLabel || place.openHours].filter(Boolean).join('｜')
       }
-      const stopNote = day.stopNotes?.[idx]?.trim()
-      if (stopNote) noteText = noteText ? `${stopNote}｜${noteText}` : stopNote
+      if (stop.note) noteText = noteText ? `${stop.note}｜${noteText}` : stop.note
 
-      const mapUrl = buildPlaceMapUrl(place, state)
+      const mapUrl = stop.mapLink?.url || ''
 
       const stopRow = sheet.addRow([
         timeRange,
@@ -443,12 +347,12 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
       styleContentRow(stopRow, {
         isPinkPlace: isHotel || isMust || hasTicket,
         isFoodNote: isFood && !hasTicket,
-        linkUrl: normalizedTicketUrl || (!isFood && !noteText ? mapUrl : undefined),
+        linkUrl: normalizedTicketUrl || (!isFood && !noteText && mapUrl ? mapUrl : undefined),
         linkText: normalizedTicketUrl ? `${noteText}（開啟票券）` : mapUrl
       })
 
       // 若沒有自填票券網址，且該景點本身有簡短文字說明，則附地圖連結
-      if (!normalizedTicketUrl && !isFood && noteText && noteText.length < 36) {
+      if (!normalizedTicketUrl && !isFood && mapUrl && noteText && noteText.length < 36) {
         stopRow.getCell(7).value = {
           text: `${noteText}（點開地圖）`,
           hyperlink: mapUrl
@@ -461,46 +365,31 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
         }
       }
 
-      // 若有下一站，加入兩站間的交通移動列（比照截圖「A站 > B站」）
-      if (next) {
-        const segOverride = day.segmentOverrides?.[idx]
-        const segMode = segOverride?.mode || state.transportMode
-        const seg = estimateTravelMinutes(
-          place,
-          next,
-          segMode === 'car' ? 'car' : 'transit'
-        )
-        const segMinutes =
-          typeof segOverride?.minutes === 'number'
-            ? segOverride.minutes
-            : segMode === 'walk'
-              ? Math.max(3, Math.round((Math.max(0.2, seg.distanceKm) / 4.2) * 60))
-              : seg.minutes
-        const segModeLabel =
-          segMode === 'walk'
-            ? '步行'
-            : segMode === 'car'
-              ? state.carRental
-                ? '自駕'
-                : '計程車'
-              : simplifyTransportLabel(seg.modeLabel)
+      // 若有下一站，加入兩站間的交通移動列（吃共用 resolveSegmentDisplay，完整支援計程車／自駕／步行／大眾運輸）
+      if (nextStop && stop.segmentToNext) {
+        const seg = stop.segmentToNext
+        const segMinutes = seg.minutes
+        const segModeLabel = simplifyTransportLabel(seg.modeLabel, seg.displayMode)
         if (segMinutes >= 5) {
-          const nextSlot = timeline[idx + 1]
-          const segStart = slot?.departTime || ''
-          const segEnd = nextSlot?.arrivalTime || (segStart ? addMinutesToTime(segStart, segMinutes) : '')
-          const segPassId = day.segmentPasses?.[idx]
-          const segPass = segPassId ? cityPasses.find((p) => p.id === segPassId) : undefined
-
-          const segFrom = place.name.replace(/（.*?）|\(.*?\)/g, '').trim()
-          const segTo = next.name.replace(/（.*?）|\(.*?\)/g, '').trim()
-          const segNote = segPass
-            ? `可使用套票：${segPass.name.split('（')[0]}`
+          const segStart = slot.departTime || ''
+          const segEnd =
+            nextStop.time.arrivalTime || (segStart ? addMinutesToTime(segStart, segMinutes) : '')
+          const segFrom = stop.displayName.replace(/（.*?）|\(.*?\)/g, '').trim()
+          const segTo = nextStop.displayName.replace(/（.*?）|\(.*?\)/g, '').trim()
+          const segNote = stop.segmentPass
+            ? `可使用套票：${stop.segmentPass.name.split('（')[0]}`
             : ''
 
-          const isKorea = resolveDestinationCountry(state.cityId, state.customDestination) === '韓國'
+          const isKorea = model.countryHint === '韓國'
+          const travelQueryMode =
+            seg.displayMode === 'car' || seg.displayMode === 'taxi'
+              ? 'driving'
+              : seg.displayMode === 'walk'
+                ? 'walking'
+                : 'transit'
           const navUrl = isKorea
-            ? `https://map.naver.com/p/search/${encodeURIComponent(next.name)}`
-            : `https://www.google.com/maps/dir/?api=1&origin=${place.lat},${place.lng}&destination=${next.lat},${next.lng}&travelmode=${segMode === 'car' ? 'driving' : segMode === 'walk' ? 'walking' : 'transit'}`
+            ? `https://map.naver.com/p/search/${encodeURIComponent(nextStop.displayName)}`
+            : `https://www.google.com/maps/dir/?api=1&origin=${place.lat},${place.lng}&destination=${nextStop.place.lat},${nextStop.place.lng}&travelmode=${travelQueryMode}`
 
           const segRow = sheet.addRow([
             segStart && segEnd ? `${segStart} > ${segEnd}` : '',
@@ -520,19 +409,19 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
       }
     })
 
-    // 若當天尚未在時間軸放過住宿，自動補上當晚住宿列（桃紅字體）
-    const hasHotelInTimeline = places.some((p) => isHotelPlace(p))
-    const nightHotel = getHotelForNight(allHotels, day.dayNumber, state.days.length)
+    // 若當天尚未在時間軸放過真實住宿，自動補上當晚真實住宿列（不印佔位飯店）
+    const hasHotelInTimeline = stops.some((s) => s.isHotel)
+    const nightHotel = day.nightHotel
     if (!hasHotelInTimeline && nightHotel) {
       const hotelNote = nightHotel.note ? `★${nightHotel.note}` : ''
       const hotelLabel = hotelNote
         ? `(宿)${nightHotel.place.name}\n${hotelNote}`
         : `(宿)${nightHotel.place.name}`
-      const hotelUrl = buildPlaceMapUrl(nightHotel.place, state)
+      const hotelUrl = buildPlaceMapLink(nightHotel.place, model.countryHint)?.url || ''
       const hotelRow = sheet.addRow(['', hotelLabel, '', '', '', '', hotelUrl])
       styleContentRow(hotelRow, {
         isPinkPlace: true,
-        linkUrl: hotelUrl,
+        linkUrl: hotelUrl || undefined,
         linkText: hotelUrl
       })
       if (hotelNote) {
@@ -541,19 +430,19 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
     }
 
     // 最後一天若有回程航班，補一列回程「飛機」
-    if (dayIndex === state.days.length - 1 && state.flight?.departureTime) {
-      const lastAirport = [...places].reverse().find((p) => isAirportPlace(p))
-      const arrEst = addMinutesToTime(state.flight.departureTime, 180)
+    if (dayIndex === model.days.length - 1 && model.flight?.departureTime) {
+      const lastAirport = [...stops].reverse().find((s) => s.isAirport)
+      const arrEst = addMinutesToTime(model.flight.departureTime, 180)
       const returnRow = sheet.addRow([
-        `${state.flight.departureTime} > ${arrEst}`,
-        `${lastAirport ? lastAirport.name : `${cityLabel}機場`} > 台灣`,
+        `${model.flight.departureTime} > ${arrEst}`,
+        `${lastAirport ? lastAirport.displayName : `${resolvedCityLabel}機場`} > 台灣`,
         '',
         '',
         '飛機',
         '3hr',
-        state.flight.returnFlightNo
-          ? `回程班機 ${state.flight.returnFlightNo}（${state.flight.departureTime} 起飛）`
-          : `回程班機（${state.flight.departureTime} 起飛）`
+        model.flight.returnFlightNo
+          ? `回程班機 ${model.flight.returnFlightNo}（${model.flight.departureTime} 起飛）`
+          : `回程班機（${model.flight.departureTime} 起飛）`
       ])
       styleContentRow(returnRow)
     }
@@ -631,49 +520,45 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
   rateRow.getCell(2).font = { name: baseFontName, size: 11, bold: true, color: { argb: 'FFC2185B' } }
   rateRow.getCell(2).numFmt = '0.0000'
 
-  infoSheet.addRow(['行程標題', state.title, ''])
-  infoSheet.addRow(['目的地 / 天數', `${cityLabel} · ${state.days.length} 天`, state.startDate ? `出發日：${state.startDate}` : '未設定出發日'])
-  infoSheet.addRow(['交通方式', transportModeLabelZh(state.transportMode), '每一段的實際方式以行程表交通欄為準'])
+  infoSheet.addRow(['行程標題', model.title, ''])
+  infoSheet.addRow(['目的地 / 天數', `${resolvedCityLabel} · ${model.daysCount} 天`, model.startDate ? `出發日：${model.startDate}` : '未設定出發日'])
+  infoSheet.addRow(['交通方式', model.transportModeLabel, '每一段的實際方式以行程表交通欄為準'])
   infoSheet.addRow(['費用說明', '預估值（非即時票價）', '已購票券用你填的票價；其他景點用站內台幣預估反推當地幣別，下載後可直接修改 C 欄金額'])
 
-  if (state.flight) {
+  if (model.flight) {
     infoSheet.addRow([
       '去程班機',
-      state.flight.outboundFlightNo || '未填班號',
-      `抵達時間：${state.flight.arrivalTime}`
+      model.flight.outboundFlightNo || '未填班號',
+      `抵達時間：${model.flight.arrivalTime}`
     ])
     infoSheet.addRow([
       '回程班機',
-      state.flight.returnFlightNo || '未填班號',
-      `起飛時間：${state.flight.departureTime}`
+      model.flight.returnFlightNo || '未填班號',
+      `起飛時間：${model.flight.departureTime}`
     ])
   }
 
-  allHotels.forEach((h, i) => {
-    infoSheet.addRow([
-      `住宿 ${i + 1}（D${h.checkInDay}–D${h.checkOutDay}）`,
-      h.place.name,
-      h.note || buildPlaceMapUrl(h.place, state)
-    ])
-  })
+  if (model.hasRealHotel) {
+    model.hotels.forEach((h, i) => {
+      infoSheet.addRow([
+        `住宿 ${i + 1}（D${h.checkInDay}–D${h.checkOutDay}）`,
+        h.place.name,
+        h.note || buildPlaceMapLink(h.place, model.countryHint)?.url || ''
+      ])
+    })
+  } else {
+    infoSheet.addRow(['住宿', '尚未填寫住宿', ''])
+  }
 
-  if (state.carRental) {
+  if (model.carRental) {
     infoSheet.addRow([
       '租車資訊',
-      `${state.carRental.company || '自駕'} · ${state.carRental.pickupLocation}`,
-      `取車 ${state.carRental.pickupTime} / 還車 ${state.carRental.returnTime}${state.carRental.note ? `（${state.carRental.note}）` : ''}`
+      `${model.carRental.company || '自駕'} · ${model.carRental.pickupLocation}`,
+      `取車 ${model.carRental.pickupTime} / 還車 ${model.carRental.returnTime}${model.carRental.note ? `（${model.carRental.note}）` : ''}`
     ])
   }
 
-  const usedPassIds = new Set<string>()
-  state.days.forEach((d) => {
-    ;(d.passIds || []).forEach((id) => usedPassIds.add(id))
-    Object.values(d.segmentPasses || {}).forEach((id) => {
-      if (id) usedPassIds.add(id)
-    })
-  })
-  const usedPasses = cityPasses.filter((p) => usedPassIds.has(p.id))
-  usedPasses.forEach((p, i) => {
+  model.usedPasses.forEach((p, i) => {
     infoSheet.addRow([`交通套票 ${i + 1}`, p.name, p.priceText])
   })
 
@@ -695,7 +580,7 @@ export async function exportTripToExcel(state: PlannerState, cityLabel: string):
   })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
-  const safeFileName = (state.title || `${cityLabel}行程表`).replace(/[\\/:*?"<>|]/g, '_')
+  const safeFileName = (model.title || `${resolvedCityLabel}行程表`).replace(/[\\/:*?"<>|]/g, '_')
   link.href = url
   link.download = `${safeFileName}.xlsx`
   document.body.appendChild(link)

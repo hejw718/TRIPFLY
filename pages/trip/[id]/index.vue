@@ -10,6 +10,7 @@ import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
+import TripExportModal from "~/components/planner/TripExportModal.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, resolveDestinationCountry } from "~/utils/destination";
@@ -23,7 +24,6 @@ import {
   stopTicketPillLabel,
 } from "~/utils/ticketBinding";
 import { formatOpenHoursLabel } from "~/utils/openHours";
-import { getPlaceById } from "~/data/places";
 import {
   buildBaseStopsFromTimeline,
   computeDelayedSchedule,
@@ -35,10 +35,9 @@ import {
   saveDelayStateToStorage,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
-import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
+import { buildTripExportModel } from "~/utils/tripExportModel";
 import {
   airportWaitSummary,
-  computeDayTimeline,
   decodePlannerSharePayload,
   encodePlannerSharePayload,
   formatDurationZh,
@@ -62,6 +61,7 @@ const state = ref<PlannerState | null>(null);
 const loading = ref(true);
 const loadError = ref("");
 const activeDayIndex = ref(0);
+const showExportModal = ref(false);
 const cloudVersion = ref<number | null>(null);
 const syncToast = ref("");
 const localEditKey = ref("");
@@ -107,89 +107,31 @@ const CITY_LABELS: Record<string, string> = {
   shikoku: "四國",
 };
 
-const cityLabel = computed(
-  () =>
-    state.value?.customDestination?.trim() ||
-    CITY_LABELS[state.value?.cityId || "busan"] ||
-    "自由行",
+// 與 PNG / Excel / LINE / A4 列印共用同一份靜態基準 Model（再於手冊層疊加現場延誤與個人票券）
+const exportModel = computed(() =>
+  state.value ? buildTripExportModel(state.value) : null,
 );
 
-const customPlacesMap = computed(() => {
-  const map = new Map<string, Place>();
-  for (const p of state.value?.customPlaces || []) {
-    map.set(p.id, p);
-  }
-  return map;
-});
+const activeExportDay = computed(
+  () => exportModel.value?.days[activeDayIndex.value] || exportModel.value?.days[0],
+);
 
-function resolvePlace(placeId: string): Place | undefined {
-  return customPlacesMap.value.get(placeId) || getPlaceById(placeId);
-}
+const cityLabel = computed(() => exportModel.value?.cityLabel || "自由行");
 
 const currentDay = computed(
   () => state.value?.days[activeDayIndex.value] || state.value?.days[0],
 );
 
-const currentDayPlaces = computed<Place[]>(() => {
-  if (!currentDay.value) return [];
-  const nameOverrides = currentDay.value.stopNameOverrides || {};
-  // 不濾掉解析不到的站，保留佔位站維持 idx 與覆寫表 1:1 對齊（同規劃器）。
-  return currentDay.value.placeIds.map((pid, idx) => {
-    const customName = nameOverrides[idx]?.trim();
-    const base = resolvePlace(pid);
-    if (!base) {
-      return {
-        id: pid,
-        name: customName || "未命名站點",
-        cityId: state.value?.cityId,
-        cityName: "",
-        country: "",
-        category: "景點",
-        lat: 0,
-        lng: 0,
-        stayMinutes: 60,
-        openHours: "",
-        summary: "尚未定位",
-        estimatedCostTwd: 0,
-        tags: [],
-      } as Place;
-    }
-    return customName ? { ...base, name: customName } : base;
-  });
-});
+const currentDayPlaces = computed<Place[]>(
+  () => activeExportDay.value?.rawPlaces || [],
+);
 
-const allHotels = computed<HotelStayItem[]>(() => {
-  if (!state.value) return [];
-  if (state.value.hotels && state.value.hotels.length > 0) {
-    return state.value.hotels;
-  }
-  if (state.value.hotel) {
-    return [
-      {
-        id: "legacy-hotel",
-        place: state.value.hotel,
-        checkInDay: 1,
-        checkOutDay: state.value.days.length + 1,
-      },
-    ];
-  }
-  return [];
-});
+const allHotels = computed<HotelStayItem[]>(
+  () => exportModel.value?.hotels || [],
+);
 
-// 計算當日原始時間軸與延誤順延狀態
-const dayTimeline = computed(() => {
-  if (!state.value || !currentDay.value) return [];
-  return computeDayTimeline(
-    currentDayPlaces.value,
-    currentDay.value.dayNumber || 1,
-    state.value.transportMode,
-    state.value.flight,
-    currentDay.value.stayOverrides,
-    currentDay.value.startTime,
-    currentDay.value.stopStartOverrides,
-    currentDay.value.segmentOverrides,
-  );
-});
+// 計算當日原始時間軸（直接吃共用 Model）與延誤順延狀態
+const dayTimeline = computed(() => activeExportDay.value?.rawTimeline || []);
 
 const lockedIndices = ref<number[]>([]);
 const manualDelays = ref<Record<number, number>>({});
@@ -262,28 +204,13 @@ function getStopStayLabel(idx: number): string {
   );
 }
 
-// 站間移動（與編輯頁共用 resolveSegmentDisplay，含計程車／自駕／步行／覆寫規則；
-// 手冊無即時路況資料，故不含 live 分鐘）
+// 站間移動（直接吃共用 buildTripExportModel 的 segmentToNext，與匯出版本完全一致）
 function getSegmentBetween(idx: number) {
-  if (idx >= currentDayPlaces.value.length - 1) return null;
-  return resolveSegmentDisplay({
-    from: currentDayPlaces.value[idx],
-    to: currentDayPlaces.value[idx + 1],
-    dayTransportMode: state.value?.transportMode || "transit",
-    override: currentDay.value?.segmentOverrides?.[idx],
-    placeHint: `${state.value?.customDestination || ""} ${state.value?.cityId || ""}`,
-    plainIncludeTotals: true,
-  });
+  return activeExportDay.value?.stops[idx]?.segmentToNext || null;
 }
 
 function getSegmentPass(idx: number): ItineraryPassItem | undefined {
-  if (!state.value) return undefined;
-  const passId = currentDay.value?.segmentPasses?.[idx];
-  return passId
-    ? getRecommendedPassesFor(state.value.cityId, state.value.customDestination).find(
-        (p) => p.id === passId,
-      )
-    : undefined;
+  return activeExportDay.value?.stops[idx]?.segmentPass;
 }
 
 // 交通段票券膠囊（不用 emoji）：適用：X／自駕／單程票，點按開底部抽屜看狀態。
@@ -533,11 +460,11 @@ function resetDayDelays() {
 }
 
 function getStopDisplayName(place: Place, idx: number): string {
-  return currentDay.value?.stopNameOverrides?.[idx]?.trim() || place.name;
+  return activeExportDay.value?.stops[idx]?.displayName || place.name;
 }
 
 function getStopNote(idx: number): string {
-  return currentDay.value?.stopNotes?.[idx]?.trim() || "";
+  return activeExportDay.value?.stops[idx]?.note || "";
 }
 
 function getStopMealLabel(place: Place, idx: number): string | null {
@@ -830,6 +757,13 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              class="btn btn-pill font-medium btn-sm btn-h-sm whitespace-nowrap"
+              @click="showExportModal = true"
+            >
+              帶走／分享
+            </button>
             <button
               v-if="canReturnToEdit"
               type="button"
@@ -1342,5 +1276,15 @@ onBeforeUnmount(() => {
         </div>
       </Transition>
     </Teleport>
+
+    <!-- 共用「帶走／分享」BottomSheet（PNG 圖片／LINE 文字／Excel／A4 列印） -->
+    <TripExportModal
+      v-if="state"
+      :open="showExportModal"
+      :state="state"
+      :city-label="cityLabel"
+      :initial-day-index="activeDayIndex"
+      @close="showExportModal = false"
+    />
   </div>
 </template>
