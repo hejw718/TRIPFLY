@@ -39,6 +39,7 @@ const { trackEvent } = useAnalytics()
 
 const selectedTheme = ref<ImageCardTheme>(props.initialTheme || 'timetable')
 const captureHostRef = ref<HTMLElement | null>(null)
+const captureCardRef = ref<InstanceType<typeof TripFullImageCard> | null>(null)
 
 // 預覽卡固定 390px 設計寬：依容器實際寬度等比例縮放並把版面寬高一起縮，
 // 手機上完整置中、不水平捲動（固定 scale 只縮視覺不縮版面，仍會溢出）
@@ -131,6 +132,8 @@ async function handleExportPng() {
   pngDoneMessage.value = ''
 
   try {
+    // 地圖路線風先等實際道路線形載入（逾時自動退回直線示意，不卡產圖）
+    await captureCardRef.value?.waitForRoutes()
     await nextTick()
     const targetEl = captureHostRef.value?.firstElementChild as HTMLElement | null
     if (!targetEl) {
@@ -550,6 +553,7 @@ function handleOpenPrintPage() {
       class="fixed -left-[9999px] top-0 pointer-events-none"
     >
       <TripFullImageCard
+        ref="captureCardRef"
         :model="model"
         :theme="selectedTheme"
       />

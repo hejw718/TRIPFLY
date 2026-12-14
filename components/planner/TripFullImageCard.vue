@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fetchDayRouteGeometry, type DayRouteGeometry } from '~/utils/mapRouteGeometry'
 import { formatDurationShortZh } from '~/utils/routeMath'
 import type { TripExportDay, TripExportModel, TripExportStop } from '~/utils/tripExportModel'
 import type { TripThemeId } from '~/utils/tripTheme'
@@ -69,42 +70,105 @@ function segmentText(stop: TripExportStop): string {
   return parts.join('・')
 }
 
-// 地圖路線：每天一小段編號標點＋連線（座標投影，不抓外部圖磚）；
-// 缺座標的站跳過標點、清單保留，編號與清單對應
+// 地圖路線：每天一小段編號標點＋實際道路線形（OSRM geometry，無底圖）；
+// 缺座標的站跳過標點、清單保留，編號與清單對應。
+// 線形抓不到／逾時退回虛線直線並標「路線示意」；大眾運輸以開車線形近似也標示意。
 const mapHeight = computed(() => (denseLevel.value === 2 ? 104 : denseLevel.value === 1 ? 124 : 148))
 
-function mapPointsForDay(day: TripExportDay) {
+const routeGeometryByDay = ref<Record<number, DayRouteGeometry>>({})
+const routesLoading = ref(false)
+let routeFetchSeq = 0
+let routeFetchPromise: Promise<void> = Promise.resolve()
+
+const routeSignature = computed(() =>
+  props.model.days
+    .map(
+      (day) =>
+        `${day.dayNumber}:` +
+        day.exportStops
+          .map((s) => `${s.place.lat},${s.place.lng},${s.segmentToNext?.displayMode || ''}`)
+          .join(';')
+    )
+    .join('|')
+)
+
+function loadRouteGeometry() {
+  if (!import.meta.client || !isMapRoute.value) return
+  const seq = ++routeFetchSeq
+  routesLoading.value = true
+  routeFetchPromise = (async () => {
+    const entries = await Promise.all(
+      props.model.days.map(
+        async (day) => [day.dayNumber, await fetchDayRouteGeometry(day, props.model)] as const
+      )
+    )
+    if (seq !== routeFetchSeq) return
+    routeGeometryByDay.value = Object.fromEntries(entries)
+    routesLoading.value = false
+  })()
+}
+
+watch([isMapRoute, routeSignature], loadRouteGeometry, { immediate: true })
+
+/** 產 PNG 前等線形載入（上限 5 秒，逾時就用當下畫面：直線＋示意標籤） */
+async function waitForRoutes(): Promise<void> {
+  if (!isMapRoute.value) return
+  await Promise.race([
+    routeFetchPromise,
+    new Promise((resolve) => setTimeout(resolve, 5000))
+  ])
+  await nextTick()
+}
+
+defineExpose({ waitForRoutes })
+
+function mapLayoutForDay(day: TripExportDay) {
   const valid = day.exportStops
     .map((stop, idx) => ({ idx, lat: stop.place.lat, lng: stop.place.lng }))
     .filter((p) => p.lat && p.lng && Math.abs(p.lat) > 0.01 && Math.abs(p.lng) > 0.01)
-  if (!valid.length) return []
+  if (!valid.length) return null
+  const geometry = routeGeometryByDay.value[day.dayNumber]
+  const lineCoords = geometry
+    ? [...geometry.roadLines.flat(), ...geometry.fallbackLines.flat()]
+    : []
+  // 投影範圍含道路線形，線才不會被裁掉；標點位置維持座標投影
+  const allLat = [...valid.map((p) => p.lat), ...lineCoords.map(([lat]) => lat)]
+  const allLng = [...valid.map((p) => p.lng), ...lineCoords.map(([, lng]) => lng)]
   const W = 350
   const H = mapHeight.value
   const PAD = 24
-  const meanLat = valid.reduce((s, p) => s + p.lat, 0) / valid.length
+  const meanLat = allLat.reduce((s, v) => s + v, 0) / allLat.length
   const kx = Math.cos((meanLat * Math.PI) / 180)
-  const xs = valid.map((p) => p.lng * kx)
-  const ys = valid.map((p) => p.lat)
-  const minX = Math.min(...xs)
-  const maxX = Math.max(...xs)
-  const minY = Math.min(...ys)
-  const maxY = Math.max(...ys)
+  const minX = Math.min(...allLng) * kx
+  const maxX = Math.max(...allLng) * kx
+  const minY = Math.min(...allLat)
+  const maxY = Math.max(...allLat)
   const spanX = Math.max(maxX - minX, 0.002)
   const spanY = Math.max(maxY - minY, 0.002)
   const scale = Math.min((W - PAD * 2) / spanX, (H - PAD * 2) / spanY)
   const offX = (W - spanX * scale) / 2
   const offY = (H - spanY * scale) / 2
-  return valid.map((p, i) => ({
-    idx: p.idx,
-    x: offX + (xs[i] - minX) * scale,
-    y: H - (offY + (ys[i] - minY) * scale)
-  }))
-}
-
-function mapPolylineForDay(day: TripExportDay): string {
-  return mapPointsForDay(day)
-    .map((p) => `${p.x},${p.y}`)
-    .join(' ')
+  const project = (lat: number, lng: number) => ({
+    x: offX + (lng * kx - minX) * scale,
+    y: H - (offY + (lat - minY) * scale)
+  })
+  const toPoints = (coords: [number, number][]) =>
+    coords
+      .map(([lat, lng]) => {
+        const p = project(lat, lng)
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`
+      })
+      .join(' ')
+  return {
+    pins: valid.map((p) => ({ idx: p.idx, ...project(p.lat, p.lng) })),
+    roadPolylines: (geometry?.roadLines || []).map(toPoints),
+    fallbackPolylines: geometry
+      ? geometry.fallbackLines.map(toPoints)
+      : valid.length > 1
+        ? [toPoints(valid.map((p) => [p.lat, p.lng] as [number, number]))]
+        : [],
+    schematic: !geometry || geometry.schematic
+  }
 }
 </script>
 
@@ -178,7 +242,7 @@ function mapPolylineForDay(day: TripExportDay): string {
           {{ model.cityLabel }}・{{ model.daysCount }} 天<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
         </p>
         <h2 class="mt-0.5 text-[19px] font-extrabold leading-snug break-words">{{ model.title }}</h2>
-        <p class="text-[11px] text-[#5D7485]">{{ model.transportModeLabel }}為主・共 {{ model.totalStops }} 站・路線為示意</p>
+        <p class="text-[11px] text-[#5D7485]">{{ model.transportModeLabel }}為主・共 {{ model.totalStops }} 站</p>
       </header>
 
       <section v-for="day in model.days" :key="`mr-day-${day.dayNumber}`" class="mt-4">
@@ -189,15 +253,16 @@ function mapPolylineForDay(day: TripExportDay): string {
         <p v-if="flightHintForDay(day)" class="mt-1 rounded-md bg-[#EDF5F0] px-2.5 py-1.5 text-[11px] font-semibold text-[#2F5241]">{{ flightHintForDay(day) }}</p>
         <div class="mt-2 rounded-2xl border border-[#D7E1E8] bg-[#F2F7F4] overflow-hidden">
           <svg
-            v-if="mapPointsForDay(day).length"
+            v-if="mapLayoutForDay(day)"
             :viewBox="`0 0 350 ${mapHeight}`"
             class="block w-full"
             role="img"
-            :aria-label="`第 ${day.dayNumber} 天路線示意圖`"
+            :aria-label="`第 ${day.dayNumber} 天路線圖`"
           >
             <polyline
-              v-if="mapPointsForDay(day).length > 1"
-              :points="mapPolylineForDay(day)"
+              v-for="(points, i) in mapLayoutForDay(day)!.fallbackPolylines"
+              :key="`fallback-${day.dayNumber}-${i}`"
+              :points="points"
               fill="none"
               stroke="#4A6B5D"
               stroke-width="2.5"
@@ -205,10 +270,30 @@ function mapPolylineForDay(day: TripExportDay): string {
               stroke-linecap="round"
               stroke-linejoin="round"
             />
-            <g v-for="p in mapPointsForDay(day)" :key="`pin-${day.dayNumber}-${p.idx}`">
+            <polyline
+              v-for="(points, i) in mapLayoutForDay(day)!.roadPolylines"
+              :key="`road-${day.dayNumber}-${i}`"
+              :points="points"
+              fill="none"
+              stroke="#4A6B5D"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <g v-for="p in mapLayoutForDay(day)!.pins" :key="`pin-${day.dayNumber}-${p.idx}`">
               <circle :cx="p.x" :cy="p.y" r="11" fill="#4A6B5D" stroke="#fff" stroke-width="2.5" />
               <text :x="p.x" :y="p.y + 4" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">{{ p.idx + 1 }}</text>
             </g>
+            <text
+              v-if="mapLayoutForDay(day)!.schematic"
+              x="342"
+              :y="mapHeight - 6"
+              text-anchor="end"
+              font-size="9"
+              fill="#7A8B99"
+            >
+              {{ routesLoading && !routeGeometryByDay[day.dayNumber] ? '路線載入中…' : '路線示意' }}
+            </text>
           </svg>
           <p v-else class="py-6 text-center text-xs text-[#5D7485]">這天的站點沒有座標，先看下方清單</p>
         </div>

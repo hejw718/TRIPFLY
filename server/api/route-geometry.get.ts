@@ -30,19 +30,29 @@ async function saveCache(key: string, entry: RouteGeometryCacheEntry) {
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const pointsStr = String(query.points || '').trim() // 格式："lat,lng|lat,lng|..."
+  // 步行段用 foot，其餘 driving（大眾運輸由前端以 driving 近似並標示意）
+  const profile = query.profile === 'foot' ? 'foot' : 'driving'
 
   const parsedPoints = pointsStr
     .split('|')
     .map((pair) => pair.split(',').map(Number))
-    .filter((pair) => pair.length === 2 && !Number.isNaN(pair[0]) && !Number.isNaN(pair[1]))
+    .filter(
+      (pair) =>
+        pair.length === 2 &&
+        Number.isFinite(pair[0]) &&
+        Number.isFinite(pair[1]) &&
+        Math.abs(pair[0]) <= 90 &&
+        Math.abs(pair[1]) <= 180
+    )
+    .slice(0, 25)
 
   if (parsedPoints.length < 2) {
     return { ok: false, coords: [] }
   }
 
-  const cacheKey = parsedPoints
-    .map(([lat, lng]) => `${lat.toFixed(4)},${lng.toFixed(4)}`)
-    .join('|')
+  const cacheKey =
+    `${profile}:` +
+    parsedPoints.map(([lat, lng]) => `${lat.toFixed(4)},${lng.toFixed(4)}`).join('|')
 
   const cached = await readCacheItem(cacheKey)
   if (cached) {
@@ -51,7 +61,7 @@ export default defineEventHandler(async (event) => {
 
   // OSRM 座標格式為 lng,lat;lng,lat
   const osrmPath = parsedPoints.map(([lat, lng]) => `${lng},${lat}`).join(';')
-  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${osrmPath}?overview=simplified&geometries=geojson`
+  const osrmUrl = `https://router.project-osrm.org/route/v1/${profile}/${osrmPath}?overview=simplified&geometries=geojson`
 
   try {
     const res = await $fetch<{
