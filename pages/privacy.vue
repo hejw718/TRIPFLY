@@ -21,10 +21,10 @@ useHead({
     <p class="text-xs font-medium text-[#4A6B5D]">直直走 SmoothWay</p>
     <h1 class="mt-1 break-words text-2xl font-bold text-[#1E3240] sm:text-3xl">隱私權政策</h1>
     <p class="mt-3 text-sm leading-relaxed text-[#5D7485]">
-      最後更新：2026 年 12 月 14 日。放心，這頁不長，就是陪你把幾件小事講清楚，讓你排得安心。
+      最後更新：2026 年 12 月 14 日
     </p>
 
-    <div class="mt-8 space-y-8 text-sm leading-[1.9] text-[#3C5464]">
+    <div class="mt-8 space-y-8 text-justify text-sm leading-[1.9] text-[#3C5464]">
       <section class="space-y-2">
         <h2 class="text-base font-semibold text-[#1E3240]">不登入，也能好好排</h2>
         <p>
@@ -48,7 +48,7 @@ useHead({
           我們用 Google Analytics 看加總統計，像多少人來、哪個城市最熱門，幫我們知道該先把哪裡做好。它會留一個 cookie 分辨是不是同一個瀏覽器回來逛，但不認人、也不會跟你的帳號或行程綁在一起。不想留的話，封鎖 cookie 或用私密瀏覽，網站照樣能排。
         </p>
         <p>
-          目前沒有放展示廣告，之後如果要放，會先更新這頁跟你說，不會偷偷來。喜歡這份行程的話，透過連結訂購就是支持直直走繼續免費做下去，價格跟自己去買一樣。
+          目前沒有放展示廣告，之後如果要放，會先更新這頁跟你說，不會偷偷來。
         </p>
       </section>
 
