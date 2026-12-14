@@ -12,6 +12,8 @@ defineProps<{
   kind: InlineInsertKind;
   cityId: string;
   cityLabel: string;
+  /** 自訂目的地（例如「希臘」）：有填時搜尋與推薦都以它為準，不用 cityId 的內建城市 */
+  customCity?: string;
   nearPlace?: Place;
   excludeIds: string[];
   extraPlaces: Place[];
@@ -41,6 +43,7 @@ defineEmits<{
         fill
         :city-id="cityId"
         :city-label="cityLabel"
+        :custom-city="customCity"
         :near-lat="nearPlace?.lat"
         :near-lng="nearPlace?.lng"
         :near-label="nearPlace?.name"

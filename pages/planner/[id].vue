@@ -7111,6 +7111,7 @@ function handleSelectHandDrawnStop(index: number) {
           v-model:kind="inlineInsertKind"
           :city-id="state.cityId"
           :city-label="currentCityLabel"
+          :custom-city="state.customDestination"
           :near-place="currentDayPlaces[Math.max(0, Math.min(addSheetInsertIdx ?? 0, currentDayPlaces.length) - 1)]"
           :exclude-ids="currentDay?.placeIds || []"
           :extra-places="tripExistingPlaces"
