@@ -97,7 +97,26 @@ export async function exportTripToExcel(
   const model = prebuiltModel || buildTripExportModel(state, cityLabel)
   const resolvedCityLabel = model.cityLabel
   const currency = getCurrencyConfig(state)
+  const isTwdOnly = currency.code === 'TWD'
+  const colCount = isTwdOnly ? 6 : 7
+  const noteColIdx = isTwdOnly ? 6 : 7
+  const transportColIdx = isTwdOnly ? 4 : 5
+  const durationColIdx = isTwdOnly ? 5 : 6
   const mustVisitSet = new Set((state as PlannerState & { mustVisitPlaceIds?: string[] }).mustVisitPlaceIds || [])
+
+  // 統一組列 helper：當幣別本身就是台幣（TWD）時省略重複的換算欄
+  const buildRowCells = (
+    time: string,
+    place: string,
+    costLocal: number | '' | { formula: string },
+    transport: string,
+    duration: string,
+    note: string,
+    costTwd: number | '' | { formula: string } = ''
+  ) =>
+    isTwdOnly
+      ? [time, place, costLocal, transport, duration, note]
+      : [time, place, costLocal, costTwd, transport, duration, note]
 
   // ─────────────────────────────────────────────
   // 工作表 1：每日行程表（比照 Google Sheets 經典粉灰配色）
@@ -106,15 +125,24 @@ export async function exportTripToExcel(
     views: [{ state: 'frozen', ySplit: 1 }]
   })
 
-  sheet.columns = [
-    { key: 'time', width: 16 },
-    { key: 'place', width: 34 },
-    { key: 'costLocal', width: 14 },
-    { key: 'costTwd', width: 14 },
-    { key: 'transport', width: 10 },
-    { key: 'duration', width: 10 },
-    { key: 'note', width: 48 }
-  ]
+  sheet.columns = isTwdOnly
+    ? [
+        { key: 'time', width: 16 },
+        { key: 'place', width: 34 },
+        { key: 'costLocal', width: 14 },
+        { key: 'transport', width: 10 },
+        { key: 'duration', width: 10 },
+        { key: 'note', width: 48 }
+      ]
+    : [
+        { key: 'time', width: 16 },
+        { key: 'place', width: 34 },
+        { key: 'costLocal', width: 14 },
+        { key: 'costTwd', width: 14 },
+        { key: 'transport', width: 10 },
+        { key: 'duration', width: 10 },
+        { key: 'note', width: 48 }
+      ]
 
   // 共用框線與字型樣式
   const thinBorder = {
@@ -126,15 +154,11 @@ export async function exportTripToExcel(
   const baseFontName = 'Microsoft JhengHei'
 
   // 第 1 列：深炭灰表頭
-  const headerRow = sheet.addRow([
-    '時間表',
-    '地點',
-    `費用(${currency.code})`,
-    '費用(NTD)',
-    '交通',
-    '耗時',
-    '備註'
-  ])
+  const headerRow = sheet.addRow(
+    isTwdOnly
+      ? ['時間表', '地點', '費用(NTD)', '交通', '耗時', '備註']
+      : ['時間表', '地點', `費用(${currency.code})`, '費用(NTD)', '交通', '耗時', '備註']
+  )
   headerRow.height = 26
   headerRow.eachCell((cell, colNumber) => {
     cell.fill = {
@@ -148,9 +172,11 @@ export async function exportTripToExcel(
       bold: true,
       color: { argb: 'FFFFFFFF' }
     }
+    const isCostCol = colNumber === 3 || (!isTwdOnly && colNumber === 4)
+    const isCenterCol = colNumber === transportColIdx || colNumber === durationColIdx
     cell.alignment = {
       vertical: 'middle',
-      horizontal: colNumber === 3 || colNumber === 4 ? 'right' : colNumber === 5 || colNumber === 6 ? 'center' : 'left'
+      horizontal: isCostCol ? 'right' : isCenterCol ? 'center' : 'left'
     }
     cell.border = thinBorder
   })
@@ -171,32 +197,31 @@ export async function exportTripToExcel(
     const rowIdx = row.number
     row.height = 24
 
-    // 台幣欄位自動掛載公式（連動第二工作表「航班與匯率」的 B2 匯率）
-    const twdCell = row.getCell(4)
-    twdCell.value = {
-      formula: `IF(C${rowIdx}="","",ROUND(C${rowIdx}*'航班與匯率'!$B$2,0))`
+    // 外幣時，台幣欄位自動掛載公式（連動第二工作表「航班與匯率」的 B2 匯率）
+    if (!isTwdOnly) {
+      const twdCell = row.getCell(4)
+      twdCell.value = {
+        formula: `IF(C${rowIdx}="","",ROUND(C${rowIdx}*'航班與匯率'!$B$2,0))`
+      }
     }
 
     row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-      if (colNumber > 7) return
+      if (colNumber > colCount) return
       cell.border = thinBorder
       cell.font = {
         name: baseFontName,
         size: 10.5,
         color: { argb: 'FF1F2937' }
       }
+      const isCostCol = colNumber === 3 || (!isTwdOnly && colNumber === 4)
+      const isCenterCol = colNumber === transportColIdx || colNumber === durationColIdx
       cell.alignment = {
         vertical: 'middle',
-        wrapText: colNumber === 2 || colNumber === 7,
-        horizontal:
-          colNumber === 3 || colNumber === 4
-            ? 'right'
-            : colNumber === 5 || colNumber === 6
-              ? 'center'
-              : 'left'
+        wrapText: colNumber === 2 || colNumber === noteColIdx,
+        horizontal: isCostCol ? 'right' : isCenterCol ? 'center' : 'left'
       }
 
-      if (colNumber === 3 || colNumber === 4) {
+      if (isCostCol) {
         cell.numFmt = '#,##0'
       }
 
@@ -209,7 +234,7 @@ export async function exportTripToExcel(
         }
       }
 
-      if (colNumber === 7 && options.isFoodNote) {
+      if (colNumber === noteColIdx && options.isFoodNote) {
         cell.fill = {
           type: 'pattern',
           pattern: 'solid',
@@ -220,7 +245,7 @@ export async function exportTripToExcel(
 
     // 若有地圖連結，在備註欄設為可點擊超連結（且非美食純文字備註時）
     if (options.linkUrl && !options.isFoodNote) {
-      const noteCell = row.getCell(7)
+      const noteCell = row.getCell(noteColIdx)
       noteCell.value = {
         text: options.linkText || options.linkUrl,
         hyperlink: options.linkUrl
@@ -247,11 +272,11 @@ export async function exportTripToExcel(
     const dayBannerTitle = day.dateLabel ? `${day.dateLabel} ${routeSummary}` : routeSummary
 
     // 桃紅色每日分隔列
-    const dayRow = sheet.addRow([`DAY - ${day.dayNumber}`, dayBannerTitle, '', '', '', '', ''])
+    const dayRow = sheet.addRow(buildRowCells(`DAY - ${day.dayNumber}`, dayBannerTitle, '', '', '', ''))
     dayRow.height = 25
-    // 合併 B~G 欄讓標題文字寬敞不被截斷
-    sheet.mergeCells(dayRow.number, 2, dayRow.number, 7)
-    for (let c = 1; c <= 7; c++) {
+    // 合併 B~最後一欄讓標題文字寬敞不被截斷
+    sheet.mergeCells(dayRow.number, 2, dayRow.number, colCount)
+    for (let c = 1; c <= colCount; c++) {
       const cell = dayRow.getCell(c)
       cell.fill = {
         type: 'pattern',
@@ -275,17 +300,18 @@ export async function exportTripToExcel(
     if (day.dayNumber === 1 && model.flight?.arrivalTime) {
       const firstAirport = stops.find((s) => s.isAirport)
       const depEst = addMinutesToTime(model.flight.arrivalTime, -180)
-      const flightRow = sheet.addRow([
-        `${depEst} > ${model.flight.arrivalTime}`,
-        `台灣 > ${firstAirport ? firstAirport.displayName : `${resolvedCityLabel}機場`}`,
-        '',
-        '',
-        '飛機',
-        '3hr',
-        model.flight.outboundFlightNo
-          ? `去程班機 ${model.flight.outboundFlightNo}（${model.flight.arrivalTime} 抵達）`
-          : `去程班機（${model.flight.arrivalTime} 抵達）`
-      ])
+      const flightRow = sheet.addRow(
+        buildRowCells(
+          `${depEst} > ${model.flight.arrivalTime}`,
+          `台灣 > ${firstAirport ? firstAirport.displayName : `${resolvedCityLabel}機場`}`,
+          '',
+          '飛機',
+          '3hr',
+          model.flight.outboundFlightNo
+            ? `去程班機 ${model.flight.outboundFlightNo}（${model.flight.arrivalTime} 抵達）`
+            : `去程班機（${model.flight.arrivalTime} 抵達）`
+        )
+      )
       styleContentRow(flightRow)
     }
 
@@ -304,7 +330,9 @@ export async function exportTripToExcel(
           : ''
 
       const placeDisplayName = isHotel
-        ? `(宿)${stop.displayName}`
+        ? /^(\(宿\)|住宿)/.test(stop.displayName)
+          ? stop.displayName
+          : `(宿)${stop.displayName}`
         : mealLabel
           ? `${stop.displayName} (${mealLabel})`
           : stop.displayName
@@ -334,30 +362,35 @@ export async function exportTripToExcel(
 
       const mapUrl = stop.mapLink?.url || ''
 
-      const stopRow = sheet.addRow([
-        timeRange,
-        placeDisplayName,
-        hasTicket && ticket?.priceLocal ? ticket.priceLocal : estimatedLocalCost(place, currency),
-        '',
-        '',
-        isHotel ? '' : formatDurationLabel(stayMins),
-        noteText || mapUrl
-      ])
+      const stopRow = sheet.addRow(
+        buildRowCells(
+          timeRange,
+          placeDisplayName,
+          isHotel
+            ? ''
+            : hasTicket && ticket?.priceLocal
+              ? ticket.priceLocal
+              : estimatedLocalCost(place, currency),
+          '',
+          isHotel ? '' : formatDurationLabel(stayMins),
+          noteText || (mapUrl ? '開啟地圖' : '')
+        )
+      )
 
       styleContentRow(stopRow, {
         isPinkPlace: isHotel || isMust || hasTicket,
         isFoodNote: isFood && !hasTicket,
         linkUrl: normalizedTicketUrl || (!isFood && !noteText && mapUrl ? mapUrl : undefined),
-        linkText: normalizedTicketUrl ? `${noteText}（開啟票券）` : mapUrl
+        linkText: normalizedTicketUrl ? `${noteText}（開啟票券）` : '開啟地圖'
       })
 
       // 若沒有自填票券網址，且該景點本身有簡短文字說明，則附地圖連結
       if (!normalizedTicketUrl && !isFood && mapUrl && noteText && noteText.length < 36) {
-        stopRow.getCell(7).value = {
+        stopRow.getCell(noteColIdx).value = {
           text: `${noteText}（點開地圖）`,
           hyperlink: mapUrl
         }
-        stopRow.getCell(7).font = {
+        stopRow.getCell(noteColIdx).font = {
           name: baseFontName,
           size: 10,
           underline: true,
@@ -391,19 +424,20 @@ export async function exportTripToExcel(
             ? `https://map.naver.com/p/search/${encodeURIComponent(nextStop.displayName)}`
             : `https://www.google.com/maps/dir/?api=1&origin=${place.lat},${place.lng}&destination=${nextStop.place.lat},${nextStop.place.lng}&travelmode=${travelQueryMode}`
 
-          const segRow = sheet.addRow([
-            segStart && segEnd ? `${segStart} > ${segEnd}` : '',
-            `${segFrom} > ${segTo}`,
-            '',
-            '',
-            segModeLabel,
-            formatDurationLabel(segMinutes),
-            segNote || navUrl
-          ])
+          const segRow = sheet.addRow(
+            buildRowCells(
+              segStart && segEnd ? `${segStart} > ${segEnd}` : '',
+              `${segFrom} > ${segTo}`,
+              '',
+              segModeLabel,
+              formatDurationLabel(segMinutes),
+              segNote || '開啟路線導航'
+            )
+          )
 
           styleContentRow(segRow, {
             linkUrl: !segNote ? navUrl : undefined,
-            linkText: navUrl
+            linkText: '開啟路線導航'
           })
         }
       }
@@ -414,15 +448,16 @@ export async function exportTripToExcel(
     const nightHotel = day.nightHotel
     if (!hasHotelInTimeline && nightHotel) {
       const hotelNote = nightHotel.note ? `★${nightHotel.note}` : ''
-      const hotelLabel = hotelNote
-        ? `(宿)${nightHotel.place.name}\n${hotelNote}`
+      const hotelName = /^(\(宿\)|住宿)/.test(nightHotel.place.name)
+        ? nightHotel.place.name
         : `(宿)${nightHotel.place.name}`
+      const hotelLabel = hotelNote ? `${hotelName}\n${hotelNote}` : hotelName
       const hotelUrl = buildPlaceMapLink(nightHotel.place, model.countryHint)?.url || ''
-      const hotelRow = sheet.addRow(['', hotelLabel, '', '', '', '', hotelUrl])
+      const hotelRow = sheet.addRow(buildRowCells('', hotelLabel, '', '', '', hotelUrl ? '開啟地圖' : ''))
       styleContentRow(hotelRow, {
         isPinkPlace: true,
         linkUrl: hotelUrl || undefined,
-        linkText: hotelUrl
+        linkText: '開啟地圖'
       })
       if (hotelNote) {
         hotelRow.height = 36
@@ -433,36 +468,43 @@ export async function exportTripToExcel(
     if (dayIndex === model.days.length - 1 && model.flight?.departureTime) {
       const lastAirport = [...stops].reverse().find((s) => s.isAirport)
       const arrEst = addMinutesToTime(model.flight.departureTime, 180)
-      const returnRow = sheet.addRow([
-        `${model.flight.departureTime} > ${arrEst}`,
-        `${lastAirport ? lastAirport.displayName : `${resolvedCityLabel}機場`} > 台灣`,
-        '',
-        '',
-        '飛機',
-        '3hr',
-        model.flight.returnFlightNo
-          ? `回程班機 ${model.flight.returnFlightNo}（${model.flight.departureTime} 起飛）`
-          : `回程班機（${model.flight.departureTime} 起飛）`
-      ])
+      const returnRow = sheet.addRow(
+        buildRowCells(
+          `${model.flight.departureTime} > ${arrEst}`,
+          `${lastAirport ? lastAirport.displayName : `${resolvedCityLabel}機場`} > 台灣`,
+          '',
+          '飛機',
+          '3hr',
+          model.flight.returnFlightNo
+            ? `回程班機 ${model.flight.returnFlightNo}（${model.flight.departureTime} 起飛）`
+            : `回程班機（${model.flight.departureTime} 起飛）`
+        )
+      )
       styleContentRow(returnRow)
     }
 
     // 每日之間保留 1 列空白列
-    const blankRow = sheet.addRow(['', '', '', '', '', '', ''])
+    const blankRow = sheet.addRow(buildRowCells('', '', '', '', '', ''))
     blankRow.height = 14
   })
 
   // 底部「費用總計」列（使用 SUM 公式自動加總整張表）
   const lastDataRowIndex = sheet.rowCount
-  const totalRow = sheet.addRow([
-    'TOTAL',
-    '整趟預估花費總計（費用為預估值，可直接修改 C 欄，台幣會自動換算）',
-    { formula: `SUM(C${firstDataRowIndex}:C${lastDataRowIndex})` },
-    { formula: `SUM(D${firstDataRowIndex}:D${lastDataRowIndex})` },
-    '',
-    '',
-    `目前匯率 1 ${currency.code} = ${currency.rateToTwd} NTD（可至「航班與匯率」修改）`
-  ])
+  const totalRow = sheet.addRow(
+    buildRowCells(
+      'TOTAL',
+      isTwdOnly
+        ? '整趟預估花費總計（費用為預估值，可直接修改金額）'
+        : '整趟預估花費總計（費用為預估值，可直接修改 C 欄，台幣會自動換算）',
+      { formula: `SUM(C${firstDataRowIndex}:C${lastDataRowIndex})` },
+      '',
+      '',
+      isTwdOnly
+        ? '費用皆以台幣估算，可依實際花費直接修改'
+        : `目前匯率 1 ${currency.code} = ${currency.rateToTwd} NTD（可至「航班與匯率」修改）`,
+      { formula: `SUM(D${firstDataRowIndex}:D${lastDataRowIndex})` }
+    )
+  )
   totalRow.height = 28
   totalRow.eachCell((cell, colNumber) => {
     cell.fill = {
@@ -482,11 +524,12 @@ export async function exportTripToExcel(
       left: thinBorder.left,
       right: thinBorder.right
     }
+    const isCostCol = colNumber === 3 || (!isTwdOnly && colNumber === 4)
     cell.alignment = {
       vertical: 'middle',
-      horizontal: colNumber === 3 || colNumber === 4 ? 'right' : 'left'
+      horizontal: isCostCol ? 'right' : 'left'
     }
-    if (colNumber === 3 || colNumber === 4) {
+    if (isCostCol) {
       cell.numFmt = '#,##0'
     }
   })
@@ -509,16 +552,18 @@ export async function exportTripToExcel(
     cell.alignment = { vertical: 'middle', horizontal: 'left' }
   })
 
-  // 第 2 列固定為匯率設定（B2 被第一工作表所有台幣公式引用）
-  const rateRow = infoSheet.addRow([
-    `匯率（1 ${currency.code} 兌 NTD）`,
-    currency.rateToTwd,
-    '直接修改 B2 數值，行程表所有台幣欄位會自動重新計算'
-  ])
-  rateRow.height = 24
-  rateRow.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFCE8A6' } }
-  rateRow.getCell(2).font = { name: baseFontName, size: 11, bold: true, color: { argb: 'FFC2185B' } }
-  rateRow.getCell(2).numFmt = '0.0000'
+  // 外幣行程第 2 列固定為匯率設定（B2 被第一工作表所有台幣公式引用）
+  if (!isTwdOnly) {
+    const rateRow = infoSheet.addRow([
+      `匯率（1 ${currency.code} 兌 NTD）`,
+      currency.rateToTwd,
+      '直接修改 B2 數值，行程表所有台幣欄位會自動重新計算'
+    ])
+    rateRow.height = 24
+    rateRow.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFCE8A6' } }
+    rateRow.getCell(2).font = { name: baseFontName, size: 11, bold: true, color: { argb: 'FFC2185B' } }
+    rateRow.getCell(2).numFmt = '0.0000'
+  }
 
   infoSheet.addRow(['行程標題', model.title, ''])
   infoSheet.addRow(['目的地 / 天數', `${resolvedCityLabel} · ${model.daysCount} 天`, model.startDate ? `出發日：${model.startDate}` : '未設定出發日'])

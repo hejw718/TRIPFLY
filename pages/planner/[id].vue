@@ -7853,8 +7853,6 @@ function handleSelectHandDrawnStop(index: number) {
           <div v-else class="shrink-0 w-[132px] sm:w-[176px]"></div>
         </div>
       </div>
-      <!-- 固定列 spacer：頁尾不被底部列蓋住 -->
-      <div aria-hidden="true" class="h-[calc(56px+env(safe-area-inset-bottom))] print:hidden"></div>
 
     <!-- 操作完成即時回饋 Toast（含一鍵復原） -->
     <Teleport to="body">

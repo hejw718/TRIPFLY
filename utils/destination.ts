@@ -455,8 +455,24 @@ const COUNTRY_CURRENCIES: Record<string, { code: string; label: string; rateToTw
   泰國: { code: 'THB', label: '泰銖', rateToTwd: 0.92 },
   越南: { code: 'VND', label: '越南盾', rateToTwd: 0.0013 },
   法國: { code: 'EUR', label: '歐元', rateToTwd: 34 },
+  德國: { code: 'EUR', label: '歐元', rateToTwd: 34 },
+  義大利: { code: 'EUR', label: '歐元', rateToTwd: 34 },
+  西班牙: { code: 'EUR', label: '歐元', rateToTwd: 34 },
+  荷蘭: { code: 'EUR', label: '歐元', rateToTwd: 34 },
+  奧地利: { code: 'EUR', label: '歐元', rateToTwd: 34 },
   冰島: { code: 'ISK', label: '冰島克朗', rateToTwd: 0.24 },
-  紐西蘭: { code: 'NZD', label: '紐西蘭幣', rateToTwd: 19 }
+  瑞士: { code: 'CHF', label: '瑞士法郎', rateToTwd: 36 },
+  英國: { code: 'GBP', label: '英鎊', rateToTwd: 41 },
+  澳洲: { code: 'AUD', label: '澳幣', rateToTwd: 21 },
+  紐西蘭: { code: 'NZD', label: '紐西蘭幣', rateToTwd: 19 },
+  新加坡: { code: 'SGD', label: '新幣', rateToTwd: 24 },
+  香港: { code: 'HKD', label: '港幣', rateToTwd: 4.1 },
+  澳門: { code: 'MOP', label: '澳門幣', rateToTwd: 4.0 },
+  馬來西亞: { code: 'MYR', label: '馬幣', rateToTwd: 7.2 },
+  印尼: { code: 'IDR', label: '印尼盾', rateToTwd: 0.002 },
+  菲律賓: { code: 'PHP', label: '菲幣', rateToTwd: 0.56 },
+  美國: { code: 'USD', label: '美金', rateToTwd: 32 },
+  加拿大: { code: 'CAD', label: '加幣', rateToTwd: 23 }
 }
 /** 依行程實際國家取幣別；自訂目的地解析不到回傳 null，不套日幣／韓幣。 */
 export function getDestinationCurrency(cityId: CityId, customDestination?: string | null, countryHint?: string | null) {

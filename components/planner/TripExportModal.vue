@@ -160,7 +160,7 @@ async function handleShareHandbookLink() {
   const token = encodePlannerSharePayload(props.state)
   const shareUrl = `${window.location.origin}/trip/${encodeURIComponent(targetId)}?data=${encodeURIComponent(token)}`
   const shareTitle = `${model.value.title}｜出門手冊`
-  const shareText = `${model.value.cityLabel} ${model.value.daysCount} 天行程（共 ${model.value.totalStops} 站），點開就能看路線、導航與存圖：`
+  const shareText = `我用直直走排好的 ${model.value.cityLabel} ${model.value.daysCount} 天行程（共 ${model.value.totalStops} 站），點開就能看地圖導航或複製自己改：`
 
   if (isMobileOrInAppBrowser() && typeof navigator.share === 'function') {
     try {

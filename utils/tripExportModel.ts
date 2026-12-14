@@ -478,6 +478,7 @@ export function formatTripAsAiImagePrompt(model: TripExportModel): string {
     '- 整體氛圍溫暖明亮、手繪插畫與可愛小圖示點綴、版面結構清楚、留白舒適。',
     '- 圖上所有文字請使用正確清晰的繁體中文，不要出現錯字或亂碼。',
     '- 依天數分區呈現景點、代表性建築或美食小插圖，並用虛線箭頭串起路線。',
+    '- 畫面右下角加上一個低調的手寫小印章署名：「直直走 SmoothWay」（不要做成巨大浮水印）。',
     '',
     `標題：【${model.title}】`,
     `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主`,
