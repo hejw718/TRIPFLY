@@ -198,7 +198,7 @@ const shareMessage = ref("");
 const draggingIndex = ref<number | null>(null);
 const highlightedStopIndex = ref<number | null>(null);
 
-// 4 步驟引導頁籤狀態（1: 基本與班機, 2: 住宿與租車, 3: 排景點與餐廳, 4: 總覽與帶走）
+// 4 步驟引導頁籤狀態（1: 基本與班機, 2: 住宿與租車, 3: 排景點與餐廳, 4: 分享與匯出）
 // 步驟同步進網址 ?step=：重新整理、分享連結、瀏覽器上一頁／下一頁都回到同一步
 type PlannerStep = 1 | 2 | 3 | 4;
 // 本元件對應的行程 id（切換行程會 remount）：watcher／popstate 還原前先確認還在這份行程，
@@ -388,7 +388,7 @@ const PLANNER_STEPS = [
   { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
   { step: 2 as const, short: "喜好班機住宿", title: "喜好・班機・住宿" },
   { step: 3 as const, short: "時間軸", title: "時間軸排程" },
-  { step: 4 as const, short: "帶走分享", title: "帶走／分享" },
+  { step: 4 as const, short: "分享匯出", title: "分享與匯出" },
 ];
 
 const totalStopsCount = computed(() =>
@@ -5521,7 +5521,7 @@ function handleSelectHandDrawnStop(index: number) {
               class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
               @click="showMoreActions = false; goToPlannerStep(4)"
             >
-              <span>帶走／分享</span>
+              <span>分享與匯出</span>
               <ExternalIcon />
             </button>
             <button
@@ -7299,7 +7299,7 @@ function handleSelectHandDrawnStop(index: number) {
        </Transition>
       </Teleport>
 
-    <!-- ==================== STEP 4：票券試算與帶走（唯一輸出與分享區） ==================== -->
+    <!-- ==================== STEP 4：票券試算與分享匯出（唯一輸出與分享區） ==================== -->
     <section v-if="plannerStep === 4" class="space-y-5 pb-6">
       <!-- 精簡摘要卡：一句話結論 -->
       <div class="paper-panel p-5 sm:p-6 space-y-2">
@@ -7374,14 +7374,14 @@ function handleSelectHandDrawnStop(index: number) {
         </template>
       </section>
 
-      <!-- 單日／補漏票券：不在主力範圍內且回本的；未回本收合在底部 -->
+      <!-- 票券與行前準備：主力交通沒涵蓋的單日／補漏票券，加上 eSIM、租車等出發前要備好的；未回本收合在底部 -->
       <section
-        v-if="totalStopsCount > 0 && (step4SupplementRows.length > 0 || ticketTrial.singleTickets.length > 0 || step4NotWorthRows.length > 0)"
+        v-if="totalStopsCount > 0 && (step4SupplementRows.length > 0 || ticketTrial.singleTickets.length > 0 || step4NotWorthRows.length > 0 || plannerEsimGroups.length > 0 || step4EssentialRows.length > 0)"
         class="paper-panel p-5 sm:p-6 space-y-3"
       >
         <div class="border-b border-[#D7E1E8] pb-3">
-          <h3 class="font-editorial text-lg font-bold text-[#1E3240]">單日／補漏票券</h3>
-          <p class="text-xs text-[#7B91A1] mt-1">主力票券沒涵蓋到的移動與門票，逐項補齊</p>
+          <h3 class="font-editorial text-lg font-bold text-[#1E3240]">票券與行前準備</h3>
+          <p class="text-xs text-[#7B91A1] mt-1">主力交通沒涵蓋到的門票、車票，加上出發前要先備好的</p>
         </div>
         <div class="divide-y divide-[#D7E1E8]">
           <Step4PassCard
@@ -7403,28 +7403,65 @@ function handleSelectHandDrawnStop(index: number) {
           <div
             v-for="item in ticketTrial.singleTickets"
             :key="`step4-single-${item.key}`"
-            class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            class="py-4 flex flex-col gap-3"
           >
             <div class="space-y-1.5 min-w-0">
               <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                <span class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold">{{ item.dayNumbers.map((d) => `D${d}`).join("、") }}</span>
+                <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">{{ item.dayNumbers.map((d) => `D${d}`).join("、") }}</span>
                 <span class="text-[#B84A27] font-semibold">單點門票</span>
                 <span v-if="item.purchased" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
               </div>
               <h4 class="text-sm sm:text-base font-bold text-[#1E3240] break-words">{{ item.name }}門票</h4>
               <p class="text-xs text-[#5D7485] leading-relaxed">只限這個景點入場，其他站點不包含。</p>
             </div>
-            <div class="flex flex-col items-start sm:items-end gap-2 shrink-0">
+            <div class="flex w-full flex-col items-start gap-2 sm:max-w-sm">
               <span v-if="item.estimateTwd" class="font-mono-num text-sm font-semibold text-[#1E3240]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
               <AffiliateCompareButtons
                 v-if="!item.purchased"
-                class="w-full sm:w-64"
+                class="w-full"
                 label="三家比價看看"
                 :links="ticketCompareLinks(`${item.name}門票`)"
                 @click="trackEvent('click_affiliate', { offer_id: `single-${item.key}`, provider: $event, source_page: `planner_step4:${state.cityId}` })"
               />
             </div>
           </div>
+          <div
+            v-for="group in plannerEsimGroups"
+            :key="`step4-esim-${group.country}`"
+            class="py-3 flex flex-col gap-3"
+          >
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">eSIM</span>
+                <span class="text-[#B84A27] font-semibold">出發前先買</span>
+              </div>
+              <h4 class="text-sm font-bold text-[#1E3240]">{{ group.country }} eSIM 先買好</h4>
+              <p class="text-xs text-[#5D7485] leading-relaxed">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
+            </div>
+            <AffiliateCompareButtons
+              class="w-full sm:max-w-sm"
+              label="三家比價看看"
+              :links="group.links"
+              @click="trackEvent('click_affiliate', { offer_id: `esim-${group.country}`, provider: $event, source_page: `planner_step4:${state.cityId}` })"
+            />
+          </div>
+          <Step4PassCard
+            v-for="row in step4EssentialRows"
+            :key="`step4-essential-${row.pass.id}`"
+            compact
+            :row="row"
+            :owned="isPassOwned(row.pass.id)"
+            :readonly="isReadonly"
+            :expanded="expandedPassDetailIds.has(row.pass.id)"
+            :compare-links="ticketCompareLinks(row.pass.name)"
+            :owned-source="getOwnedPassSource(row.pass.id)"
+            :owned-link="getOwnedPassLink(row.pass.id)"
+            @toggle-owned="togglePassOwned(row.pass.id)"
+            @update-source="updateOwnedPassSource(row.pass.id, $event)"
+            @update-link="updateOwnedPassLink(row.pass.id, $event)"
+            @toggle-detail="togglePassDetail(row.pass.id)"
+            @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
+          />
         </div>
         <template v-if="step4NotWorthRows.length > 0">
           <button
@@ -7456,59 +7493,9 @@ function handleSelectHandDrawnStop(index: number) {
         </template>
       </section>
 
-      <!-- 必備行前工具：eSIM、IC 卡等非試算商品，緊湊清單 -->
-      <section
-        v-if="totalStopsCount > 0 && (plannerEsimGroups.length > 0 || step4EssentialRows.length > 0)"
-        class="paper-panel p-5 sm:p-6 space-y-3"
-      >
-        <div class="border-b border-[#D7E1E8] pb-3">
-          <h3 class="font-editorial text-lg font-bold text-[#1E3240]">必備行前工具</h3>
-          <p class="text-xs text-[#7B91A1] mt-1">出發前先備好，落地就能用</p>
-        </div>
-        <div class="divide-y divide-[#D7E1E8]">
-          <div
-            v-for="group in plannerEsimGroups"
-            :key="`step4-esim-${group.country}`"
-            class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div class="space-y-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                <span class="font-mono-num bg-[#E6EEF3] border border-[#D7E1E8] px-2 py-0.5 text-[#4A6B5D] font-semibold">eSIM</span>
-                <span class="text-[#B84A27] font-semibold">出發前先買</span>
-              </div>
-              <h4 class="text-sm font-bold text-[#1E3240]">{{ group.country }} eSIM 先買好</h4>
-              <p class="text-xs text-[#5D7485] leading-relaxed">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
-            </div>
-            <AffiliateCompareButtons
-              class="w-full sm:w-64 shrink-0"
-              label="三家比價看看"
-              :links="group.links"
-              @click="trackEvent('click_affiliate', { offer_id: `esim-${group.country}`, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-            />
-          </div>
-          <Step4PassCard
-            v-for="row in step4EssentialRows"
-            :key="`step4-essential-${row.pass.id}`"
-            compact
-            :row="row"
-            :owned="isPassOwned(row.pass.id)"
-            :readonly="isReadonly"
-            :expanded="expandedPassDetailIds.has(row.pass.id)"
-            :compare-links="ticketCompareLinks(row.pass.name)"
-            :owned-source="getOwnedPassSource(row.pass.id)"
-            :owned-link="getOwnedPassLink(row.pass.id)"
-            @toggle-owned="togglePassOwned(row.pass.id)"
-            @update-source="updateOwnedPassSource(row.pass.id, $event)"
-            @update-link="updateOwnedPassLink(row.pass.id, $event)"
-            @toggle-detail="togglePassDetail(row.pass.id)"
-            @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-          />
-        </div>
-      </section>
-
-      <!-- 帶走／分享攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
+      <!-- 分享與匯出攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
       <section class="space-y-3">
-        <h3 class="font-editorial text-lg font-bold text-[#1E3240] px-1">帶走／分享</h3>
+        <h3 class="font-editorial text-lg font-bold text-[#1E3240] px-1">分享與匯出</h3>
         <TripExportModal
           inline
           :state="state"
@@ -7517,49 +7504,41 @@ function handleSelectHandDrawnStop(index: number) {
           @update:theme="(t) => { if (!isReadonly) state.handbookTheme = t; }"
         >
           <template #share-links>
-            <div class="space-y-2.5 pt-1">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs font-bold text-[#1E3240]">邀旅伴一起排</p>
-                <span class="text-[11px] text-[#7B91A1]">☁ 雲端同步</span>
-              </div>
-              <p class="text-[11px] leading-relaxed text-[#7B91A1]">上面的手冊連結只能看，會跟著你的編輯更新；共編連結拿到的人可以直接一起改，只傳給信任的旅伴。</p>
-            <div v-if="creatingCloudTrip" class="py-3">
-              <LoadingSpinner size="md" label="正在準備雲端同步連結…" />
+            <div v-if="creatingCloudTrip" class="py-3.5">
+              <LoadingSpinner size="sm" label="正在準備共編連結…" />
             </div>
-            <div v-else class="grid grid-cols-1 gap-3">
-              <div v-if="collabEditShareUrl" class="rounded-xl bg-[#E3ECE6]/45 border border-[#4A6B5D]/30 p-3.5 space-y-2">
-                <p class="font-semibold text-[#1E3240]">共編連結（邀請旅伴一起排、免登入）</p>
-                <div class="flex items-center gap-2">
-                  <input
-                    aria-label="邀請旅伴共編的連結"
-                    :value="collabEditShareUrl"
-                    type="text"
-                    readonly
-                    class="input input-sm flex-1 min-w-0 text-[11px]"
-                  />
-                  <button
-                    type="button"
-                    class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-3.5 font-medium btn-h-sm"
-                    @click="copyCloudLink('collab')"
-                  >
-                    {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製共編" }}
-                  </button>
-                </div>
+            <div v-else-if="collabEditShareUrl" class="flex items-center justify-between gap-3 py-3.5">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-[#1E3240]">共編連結</p>
+                <p class="text-xs leading-relaxed text-[#5D7485]">免登入一起改，只傳給信任的旅伴</p>
               </div>
-            </div>
-
-            <div v-if="!isReadonly" class="border-t border-[#E6EEF3] pt-3">
               <button
                 type="button"
-                class="text-xs font-medium text-[#7B91A1] underline-offset-2 hover:text-[#1E3240] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                class="h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 text-xs font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
+                :aria-label="`複製共編連結 ${collabEditShareUrl}`"
+                @click="copyCloudLink('collab')"
+              >
+                {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製" }}
+              </button>
+            </div>
+          </template>
+          <template #publish>
+            <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-[#1E3240]">公開到攻略</p>
+                <p class="text-xs leading-relaxed text-[#5D7485]">
+                  {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到行程攻略給大家看，只顯示暱稱" }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 text-xs font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6] disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="totalStopsCount === 0 && !ownPublishedSlug"
-                :title="totalStopsCount === 0 && !ownPublishedSlug ? '先加入至少 1 個景點，再公開分享' : undefined"
                 :aria-expanded="showPublishPanel"
                 @click="togglePublishPanel"
               >
-                {{ showPublishPanel ? "收合公開分享" : "公開分享這份行程到行程攻略" }}
+                {{ showPublishPanel ? "收合" : ownPublishedSlug ? "更新" : "公開" }}
               </button>
-            </div>
             </div>
           </template>
         </TripExportModal>
@@ -7618,7 +7597,7 @@ function handleSelectHandDrawnStop(index: number) {
             v-if="plannerStep < 4"
             type="button"
             class="h-[42px] shrink-0 w-[132px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
-            :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：帶走／分享'"
+            :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：分享與匯出'"
             @click="goToPlannerStep((plannerStep + 1) as PlannerStep)"
           >
             下一步 →

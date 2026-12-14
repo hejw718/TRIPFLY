@@ -1717,10 +1717,11 @@ const otherItineraries = computed(() =>
               v-for="rawPass in displayPasses"
               :id="`pass-${rawPass.id}`"
               :key="rawPass.id"
-              class="scroll-mt-44 py-5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6 transition-colors duration-500"
+              class="scroll-mt-44 py-5 first:pt-0 last:pb-0 flex flex-col gap-3 transition-colors duration-500"
               :class="highlightedPassId === rawPass.id ? '-mx-2 px-2 rounded-xl bg-[#E3ECE6] ring-2 ring-[#4A6B5D]/50' : ''"
             >
-              <div class="flex-1 min-w-0 space-y-1.5">
+              <!-- 單欄：價格與購買資訊接在說明下面，不推到最右邊 -->
+              <div class="min-w-0 space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
                   <span
                     class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold"
@@ -1750,9 +1751,7 @@ const otherItineraries = computed(() =>
                 </div>
               </div>
 
-              <div
-                class="flex w-full flex-col items-start gap-2 shrink-0 sm:w-64 sm:items-end"
-              >
+              <div class="flex w-full flex-col items-start gap-2 sm:max-w-sm">
                 <span
                   class="font-mono-num text-sm font-semibold text-[#1E3240]"
                 >

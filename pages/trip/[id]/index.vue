@@ -929,7 +929,7 @@ onBeforeUnmount(() => {
               class="btn btn-pill font-medium btn-sm btn-h-sm whitespace-nowrap"
               @click="showExportModal = true"
             >
-              帶走／分享
+              分享與匯出
             </button>
             <button
               v-if="canReturnToEdit"
@@ -1484,7 +1484,7 @@ onBeforeUnmount(() => {
       </Transition>
     </Teleport>
 
-    <!-- 共用「帶走／分享」BottomSheet（PNG 圖片／LINE 文字／Excel／A4 列印） -->
+    <!-- 共用「分享與匯出」BottomSheet（PNG 圖片／LINE 文字／Excel／A4 列印） -->
     <TripExportModal
       v-if="state"
       :open="showExportModal"

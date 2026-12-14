@@ -49,18 +49,19 @@ const statusBadge = computed(() => {
 
 <template>
   <div
-    class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-4"
+    class="flex flex-col gap-3"
     :class="[compact ? 'py-3' : 'py-4', row.status === 'overlap' ? 'opacity-70' : '']"
   >
+    <!-- 單欄：購買資訊緊接在說明下面，寬螢幕不會被推到最右邊、離票名太遠 -->
     <div class="min-w-0 space-y-1.5">
       <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
         <span
           v-if="row.suggestedDaysLabel"
-          class="bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white"
+          class="rounded-full bg-[#4A6B5D] px-2.5 py-0.5 font-semibold text-white"
         >{{ row.suggestedDaysLabel }}</span>
         <span
           v-if="row.versionLabel"
-          class="border border-[#D7E1E8] bg-[#E6EEF3] px-2 py-0.5 font-medium text-[#4A6B5D]"
+          class="rounded-full bg-[#E6EEF3] px-2.5 py-0.5 font-medium text-[#4A6B5D]"
         >{{ row.versionLabel }}</span>
         <span v-if="statusBadge" class="font-semibold text-[#B84A27]">{{ statusBadge }}</span>
       </div>
@@ -108,17 +109,16 @@ const statusBadge = computed(() => {
         @update-link="$emit('update-link', $event)"
       />
     </div>
-    <div v-if="row.status !== 'overlap' && !owned" class="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+    <div v-if="row.status !== 'overlap' && !owned" class="w-full sm:max-w-sm">
       <AffiliateCompareButtons
         v-if="row.status !== 'overlap' && !owned && compareLinks.length > 0"
-        class="w-full sm:w-64"
         label="三家比價看看"
         :links="compareLinks"
         @click="$emit('compare-click', $event)"
       />
       <p
         v-else-if="row.status !== 'overlap' && !owned"
-        class="w-full rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485] sm:w-64"
+        class="rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485]"
       >
         <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
       </p>
