@@ -3,6 +3,7 @@
 // 結果快取在 TRIPS_KV，同城市下次直接用。沒設 GEMINI_API_KEY 時回空清單，
 // 前端維持空白行程，不會壞。
 import { enforceRateLimit, reserveAiQuota } from '~/server/utils/rateLimit'
+import { geminiResponseText, parseAiJsonArray } from '~/utils/aiJson'
 interface AiPlaceDraft {
   name: string
   localName: string
@@ -78,6 +79,9 @@ export default defineEventHandler(async (event) => {
 {"name":"繁體中文名稱","localName":"當地語言或英文名稱","kind":"sight 或 restaurant","stayMinutes":建議停留分鐘數,"openHours":"營業時間 HH:MM-HH:MM，不確定填空字串","mealTags":["早餐","午餐","晚餐"]（餐廳才填）,"summary":"一句話介紹","tips":"實用提醒如需先訂位/排隊久/只收現金，沒有填空字串","bookingUrl":"官方訂位網址，不確定填空字串，不要編造","lat":緯度,"lng":經度}`
 
   let drafts: AiPlaceDraft[] = []
+  let truncated = false
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 25000)
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -86,8 +90,10 @@ export default defineEventHandler(async (event) => {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
-        })
+          // 30 筆中文資料很長，放寬輸出上限，避免回到一半被截斷
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 16384 }
+        }),
+        signal: controller.signal
       }
     )
     if (!res.ok) {
@@ -95,11 +101,20 @@ export default defineEventHandler(async (event) => {
       return { places: [], source: 'gemini-error', status: res.status }
     }
     const data: any = await res.json()
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]'
-    const parsed = JSON.parse(text)
-    if (Array.isArray(parsed)) drafts = parsed
-  } catch {
-    return { places: [], source: 'gemini-error' }
+    const parsed = parseAiJsonArray(geminiResponseText(data))
+    if (!parsed) {
+      return {
+        places: [],
+        source: 'gemini-parse-error',
+        finishReason: String(data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || '')
+      }
+    }
+    drafts = parsed.items as AiPlaceDraft[]
+    truncated = parsed.truncated
+  } catch (err: any) {
+    return { places: [], source: err?.name === 'AbortError' ? 'gemini-timeout' : 'gemini-fetch-error' }
+  } finally {
+    clearTimeout(timer)
   }
 
   // 座標由 Gemini 直接給（逐一查地圖太慢），用全體中位數當城市中心驗證：
@@ -150,5 +165,5 @@ export default defineEventHandler(async (event) => {
       // 快取寫失敗不影響回傳
     }
   }
-  return { places, source: places.length ? 'gemini' : 'empty' }
+  return { places, source: places.length ? 'gemini' : 'empty', ...(truncated ? { truncated: true } : {}) }
 })
