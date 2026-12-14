@@ -25,3 +25,37 @@ export function parseTripTheme(value: unknown): TripThemeId | null {
 export function tripThemeLabel(theme: TripThemeId): string {
   return TRIP_THEME_OPTIONS.find((option) => option.id === theme)?.label || '清爽時間表'
 }
+
+/**
+ * 出門手冊實際套用的風格：網址 ?theme= 優先（舊分享連結、只想自己換著看），
+ * 其次這台裝置上選過的，再來是行程存的；都沒有回 null（原本的手冊外觀，等同清爽時間表）。
+ */
+export function resolveHandbookTheme(input: {
+  query?: unknown
+  local?: unknown
+  saved?: unknown
+}): TripThemeId | null {
+  return parseTripTheme(input.query) || parseTripTheme(input.local) || parseTripTheme(input.saved)
+}
+
+/**
+ * 「分享手冊連結」的網址。雲端行程分享雲端網址（旅伴看到的跟著編輯更新），
+ * 選的風格跟行程存的不同時才加 ?theme=；沒有雲端時用 ?data= 快照（快照裡已帶風格）。
+ */
+export function buildHandbookShareUrl(
+  origin: string,
+  input: {
+    tripId: string
+    cloudUrl?: string
+    theme: TripThemeId
+    savedTheme?: TripThemeId | null
+    encode: () => string
+  }
+): string {
+  if (input.cloudUrl) {
+    if (input.theme === (input.savedTheme || 'timetable')) return input.cloudUrl
+    const sep = input.cloudUrl.includes('?') ? '&' : '?'
+    return `${input.cloudUrl}${sep}theme=${encodeURIComponent(input.theme)}`
+  }
+  return `${origin}/trip/${encodeURIComponent(input.tripId)}?data=${encodeURIComponent(input.encode())}`
+}

@@ -358,6 +358,7 @@ export interface PlannerState {
   cityId: CityId
   customDestination?: string // 自訂其他國家／城市名稱（例如 "泰國曼谷"、"法國巴黎"），有填時啟用全球搜尋
   customDestinationLookup?: DestinationLookup // 名單查不到時 AI 查得的時區／機場／國家／幣別
+  handbookTheme?: 'timetable' | 'maproute' | 'picturebook' | 'journal' // 出門手冊風格（手冊頁或匯出面板選，旅伴打開同一個風格）
   startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
   travelStyles?: string[] // 旅遊風格（慢旅放鬆/美食吃貨…），建立時選、之後可改
   transportMode: 'transit' | 'car' | 'taxi'

@@ -7509,38 +7509,24 @@ function handleSelectHandDrawnStop(index: number) {
       <!-- 帶走／分享攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
       <section class="space-y-3">
         <h3 class="font-editorial text-lg font-bold text-[#1E3240] px-1">帶走／分享</h3>
-        <TripExportModal inline :state="state" :city-label="currentCityLabel">
+        <TripExportModal
+          inline
+          :state="state"
+          :city-label="currentCityLabel"
+          :handbook-url="cloudTripId ? tripGuideShareUrl : ''"
+          @update:theme="(t) => { if (!isReadonly) state.handbookTheme = t; }"
+        >
           <template #share-links>
             <div class="space-y-2.5 pt-1">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs font-bold text-[#1E3240]">或傳連結一起看、一起排</p>
+                <p class="text-xs font-bold text-[#1E3240]">邀旅伴一起排</p>
                 <span class="text-[11px] text-[#7B91A1]">☁ 雲端同步</span>
               </div>
-              <p class="text-[11px] leading-relaxed text-[#7B91A1]">上面的手冊連結是套風格的出門手冊；下面唯讀連結會跟著你編輯自動更新，共編連結則讓旅伴直接一起改。</p>
+              <p class="text-[11px] leading-relaxed text-[#7B91A1]">上面的手冊連結只能看，會跟著你的編輯更新；共編連結拿到的人可以直接一起改，只傳給信任的旅伴。</p>
             <div v-if="creatingCloudTrip" class="py-3">
               <LoadingSpinner size="md" label="正在準備雲端同步連結…" />
             </div>
             <div v-else class="grid grid-cols-1 gap-3">
-              <div class="rounded-xl bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2">
-                <p class="font-semibold text-[#1E3240]">唯讀連結（給旅伴看、會自動更新）</p>
-                <div class="flex items-center gap-2">
-                  <input
-                    aria-label="給旅伴看的唯讀連結"
-                    :value="tripGuideShareUrl"
-                    type="text"
-                    readonly
-                    class="input input-sm flex-1 min-w-0 text-[11px]"
-                  />
-                  <button
-                    type="button"
-                    class="btn btn-brand btn-pill shrink-0 font-medium btn-sm btn-h-sm"
-                    @click="copyCloudLink('trip')"
-                  >
-                    {{ copiedLinkType === "trip" ? "✓ 已複製" : "複製" }}
-                  </button>
-                </div>
-              </div>
-
               <div v-if="collabEditShareUrl" class="rounded-xl bg-[#E3ECE6]/45 border border-[#4A6B5D]/30 p-3.5 space-y-2">
                 <p class="font-semibold text-[#1E3240]">共編連結（邀請旅伴一起排、免登入）</p>
                 <div class="flex items-center gap-2">

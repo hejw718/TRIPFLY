@@ -13,7 +13,7 @@ import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
 import PictureBookSheet from "~/components/planner/PictureBookSheet.vue";
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
-import { parseTripTheme } from "~/utils/tripTheme";
+import { TRIP_THEME_OPTIONS, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, inferDestinationText, registerDestinationLookup, resolveDestinationCountry } from "~/utils/destination";
@@ -61,12 +61,18 @@ const router = useRouter();
 
 const tripId = computed(() => String(route.params.id || "new"));
 
-// 風格與匯出彈窗共用：?theme=picturebook 等；舊連結無參數維持原手冊
-const handbookTheme = computed(() => parseTripTheme(route.query.theme));
-const isPicturebookTheme = computed(() => handbookTheme.value === "picturebook");
-watch(handbookTheme, (t) => { if (t === "journal" || t === "picturebook") loadHuninnFont(); }, { immediate: true });
-
 const state = ref<PlannerState | null>(null);
+
+// 手冊風格：網址 ?theme= ＞ 這台裝置選過的 ＞ 行程存的（作者選的，旅伴打開也一樣）；
+// 任何風格都是同一個手冊，倒數、延誤、票券都在，只換外觀（繪本多一個「繪本」分頁看全程）
+const localTheme = ref("");
+const handbookTheme = computed(() =>
+  resolveHandbookTheme({ query: route.query.theme, local: localTheme.value, saved: state.value?.handbookTheme }),
+);
+const isPicturebookTheme = computed(() => handbookTheme.value === "picturebook");
+const themeOptions = TRIP_THEME_OPTIONS;
+const savingTheme = ref(false);
+watch(handbookTheme, (t) => { if (t === "journal" || t === "picturebook") loadHuninnFont(); }, { immediate: true });
 // 名單查不到、由規劃器 AI 查得的目的地資料（時區／機場／幣別）存在行程裡，旅伴打開時登記起來
 watch(
   () => [state.value?.customDestination, state.value?.customDestinationLookup] as const,
@@ -80,11 +86,20 @@ const loadError = ref("");
 const activeDayIndex = ref(0);
 const showExportModal = ref(false);
 const cloudVersion = ref<number | null>(null);
+// 雲端有這份行程時，分享的手冊連結用乾淨網址（旅伴看到的跟著編輯更新）
+const cloudHandbookUrl = computed(() =>
+  import.meta.client && cloudVersion.value !== null
+    ? `${window.location.origin}/trip/${encodeURIComponent(tripId.value)}`
+    : "",
+);
 const syncToast = ref("");
 const localEditKey = ref("");
 const canReturnToEdit = ref(false);
 const showLogisticsSheet = ref(false);
-const activeTab = ref<"timeline" | "map">("timeline");
+const activeTab = ref<"timeline" | "map" | "book">("timeline");
+watch(isPicturebookTheme, (on) => {
+  if (!on && activeTab.value === "book") activeTab.value = "timeline";
+});
 const stopSheetIdx = ref<number | null>(null);
 const showInstallGuide = ref(false);
 const isStandalonePwa = ref(false);
@@ -633,6 +648,70 @@ async function fetchFromCloud(silent = false): Promise<boolean> {
   return false;
 }
 
+// 選風格：有共編金鑰（作者／共編旅伴）就存進雲端行程，大家打開都是這個風格；
+// 沒有金鑰只記在這台裝置，不影響別人
+function rememberLocalTheme(theme: TripThemeId | "") {
+  localTheme.value = theme;
+  try {
+    if (theme) localStorage.setItem(`tripfly_handbook_theme_${tripId.value}`, theme);
+    else localStorage.removeItem(`tripfly_handbook_theme_${tripId.value}`);
+  } catch {
+    // 無痕模式忽略
+  }
+}
+
+async function saveThemeToCloud(theme: TripThemeId): Promise<boolean> {
+  // 版本衝突（旅伴剛改過）就拿最新版再存一次
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (!state.value || cloudVersion.value === null) return false;
+    const res = await $fetch<{ conflict: boolean; trip?: { version: number } }>(
+      `/api/trips/${encodeURIComponent(tripId.value)}`,
+      {
+        method: "PUT",
+        body: { editKey: localEditKey.value, version: cloudVersion.value, plan: { ...state.value, handbookTheme: theme } },
+      },
+    );
+    if (!res?.conflict && res?.trip) {
+      state.value = { ...state.value, handbookTheme: theme };
+      cloudVersion.value = res.trip.version;
+      return true;
+    }
+    await fetchFromCloud(false);
+  }
+  return false;
+}
+
+async function setHandbookTheme(theme: TripThemeId) {
+  if (!state.value || savingTheme.value) return;
+  if (route.query.theme) {
+    void router.replace({ query: { ...route.query, theme } });
+  }
+  const canSaveToCloud = Boolean(localEditKey.value) && cloudVersion.value !== null;
+  if (!canSaveToCloud) {
+    if (theme === (handbookTheme.value || "timetable")) return;
+    rememberLocalTheme(theme);
+    showToast(`已換成「${tripThemeLabel(theme)}」，只改這台裝置的外觀`);
+    return;
+  }
+  if (theme === (state.value.handbookTheme || "timetable") && !localTheme.value) return;
+  // 先換外觀；存進雲端後清掉裝置設定，之後在規劃器改風格才不會被這台的舊選擇蓋掉
+  rememberLocalTheme(theme);
+  savingTheme.value = true;
+  try {
+    const saved = await saveThemeToCloud(theme);
+    if (saved) {
+      rememberLocalTheme("");
+      showToast(`已換成「${tripThemeLabel(theme)}」，旅伴打開也是這個風格`);
+    } else {
+      showToast("旅伴正在改行程，風格先只換這台，等一下再選一次");
+    }
+  } catch {
+    showToast(`已換成「${tripThemeLabel(theme)}」，但沒存到雲端（可能離線），只改這台裝置`);
+  } finally {
+    savingTheme.value = false;
+  }
+}
+
 function handleReturnToEdit() {
   if (localEditKey.value) {
     router.push(`/planner/${tripId.value}#key=${encodeURIComponent(localEditKey.value)}`);
@@ -741,6 +820,7 @@ onMounted(async () => {
 
   // 檢查本機是否有此行程的編輯權限
   try {
+    localTheme.value = localStorage.getItem(`tripfly_handbook_theme_${tripId.value}`) || "";
     const savedKey = localStorage.getItem(`tripfly_edit_key_${tripId.value}`) || "";
     localEditKey.value = savedKey;
     const hasLocalDraft = Boolean(localStorage.getItem(`tripfly_planner_v2_${tripId.value}`));
@@ -813,36 +893,7 @@ onBeforeUnmount(() => {
       </NuxtLink>
     </div>
 
-    <!-- 繪本風手冊：與全程圖共用主題，完整版面 -->
-    <template v-else-if="isPicturebookTheme">
-      <div class="px-4 pt-3 pb-3 flex items-center justify-between gap-2">
-        <NuxtLink to="/" class="font-huninn text-base font-bold text-[#3E3A39]" aria-label="直直走 SmoothWay 首頁">
-          直直走 <span class="text-[10px] tracking-[0.18em] text-[#7B91A1]">SMOOTHWAY</span>
-        </NuxtLink>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" class="btn btn-pill font-medium btn-sm btn-h-sm whitespace-nowrap" @click="showExportModal = true">
-            帶走／分享
-          </button>
-          <button v-if="canReturnToEdit" type="button" class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm" @click="handleReturnToEdit">
-            回編輯
-          </button>
-          <button v-else type="button" class="btn btn-pill font-medium btn-sm btn-h-sm" @click="handleForkToMyPlanner">
-            複製自己改
-          </button>
-        </div>
-      </div>
-      <main class="flex-1 px-3 pb-10 sm:px-4">
-        <PictureBookSheet
-          :state="state"
-          :city-label="cityLabel"
-          :all-hotels="allHotels"
-          :used-passes-summary="exportModel?.usedPasses || []"
-          :formatted-days="picturebookDays"
-        />
-      </main>
-    </template>
-
-    <!-- 獨立 PWA 出門手冊主畫面 -->
+    <!-- 獨立 PWA 出門手冊主畫面（所有風格共用） -->
     <template v-else>
       <!-- 標題列不吸頂，往下滑只留天數切換條 -->
       <header class="px-4 pt-3 pb-2.5 space-y-2.5">
@@ -908,6 +959,31 @@ onBeforeUnmount(() => {
           <span>登機證・住宿資訊</span>
           <span aria-hidden="true">›</span>
         </button>
+
+        <!-- 手冊風格：當場換外觀；有共編權限的人選了會存進行程，旅伴打開也一樣 -->
+        <div class="flex items-center gap-2" role="radiogroup" aria-label="手冊風格">
+          <span class="shrink-0 text-[11px] text-[#7B91A1]">風格</span>
+          <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button
+              v-for="opt in themeOptions"
+              :key="opt.id"
+              type="button"
+              role="radio"
+              :aria-checked="(handbookTheme || 'timetable') === opt.id"
+              :disabled="savingTheme"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 h-8 text-xs transition-colors disabled:opacity-60"
+              :class="
+                (handbookTheme || 'timetable') === opt.id
+                  ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
+                  : 'border-[#D7E1E8] bg-white text-[#5D7485]'
+              "
+              @click="setHandbookTheme(opt.id)"
+            >
+              <span class="inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
+              {{ opt.label.replace(/^(清爽|日系)/, "") }}
+            </button>
+          </div>
+        </div>
       </header>
 
       <!-- 吸頂條：只放天數切換（登機證・住宿是另一類內容，放在標題下方，不跟 D1、D2 混在同一排） -->
@@ -955,6 +1031,7 @@ onBeforeUnmount(() => {
         <div class="flex rounded-full border border-[#D7E1E8] bg-white p-1" role="tablist" aria-label="手冊檢視">
           <button type="button" role="tab" :aria-selected="activeTab === 'timeline'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'timeline' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'timeline'">時間軸</button>
           <button type="button" role="tab" :aria-selected="activeTab === 'map'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'map' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'map'">地圖</button>
+          <button v-if="isPicturebookTheme" type="button" role="tab" :aria-selected="activeTab === 'book'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'book' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'book'">繪本</button>
         </div>
 
         <!-- ③ 手繪互動時間地圖 -->
@@ -971,6 +1048,16 @@ onBeforeUnmount(() => {
         />
 
         <!-- ④ 精簡旅途時間軸（延誤順延 ＋ 固定鎖定 ＋ 票券直達 ＋ Google 導航） -->
+        <!-- 繪本風格：全程繪本（與全程圖共用版面） -->
+        <PictureBookSheet
+          v-if="activeTab === 'book' && isPicturebookTheme"
+          :state="state"
+          :city-label="cityLabel"
+          :all-hotels="allHotels"
+          :used-passes-summary="exportModel?.usedPasses || []"
+          :formatted-days="picturebookDays"
+        />
+
         <section v-if="activeTab === 'timeline'" class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-1">
             <h2 class="text-sm font-bold text-[#1E3240]">
@@ -1404,6 +1491,8 @@ onBeforeUnmount(() => {
       :state="state"
       :city-label="cityLabel"
       :initial-theme="handbookTheme"
+      :handbook-url="cloudHandbookUrl"
+      @update:theme="setHandbookTheme"
       @close="showExportModal = false"
     />
   </div>
@@ -1411,7 +1500,7 @@ onBeforeUnmount(() => {
 
 
 <style scoped>
-/* 其他主題先做配色層級對應；無 theme 參數的舊手冊完全不受影響 */
+/* 各風格只換外觀層（配色、字體、框線），版面與功能共用；沒選風格維持原手冊 */
 .handbook-theme-timetable {
   background: #ffffff;
 }
@@ -1443,6 +1532,24 @@ onBeforeUnmount(() => {
 .handbook-theme-timetable :deep(main section > div),
 .handbook-theme-timetable :deep(main section > article) {
   border-color: #d7e1e8;
+}
+/* 繪本：暖米底、圓體、粉橘框線；倒數、延誤、票券照常可用 */
+.handbook-theme-picturebook {
+  background: #fffcf6;
+  font-family: 'Huninn', 'Noto Sans TC', sans-serif;
+}
+.handbook-theme-picturebook :deep(header h1),
+.handbook-theme-picturebook :deep(main h2),
+.handbook-theme-picturebook :deep(main h3) {
+  color: #3e3a39;
+}
+.handbook-theme-picturebook :deep(main section > div),
+.handbook-theme-picturebook :deep(main section > article) {
+  border-color: #f2d4cc;
+  background-color: #ffffff;
+}
+.handbook-theme-picturebook :deep(.sticky) {
+  background-color: rgb(255 252 246 / 0.95);
 }
 @media (prefers-reduced-motion: reduce) {
   .handbook-theme :deep(*) {

@@ -15,7 +15,7 @@ import {
   formatTripAsLineText
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
-import { TRIP_THEME_OPTIONS, tripThemeLabel, type TripThemeId } from '~/utils/tripTheme'
+import { TRIP_THEME_OPTIONS, buildHandbookShareUrl, tripThemeLabel, type TripThemeId } from '~/utils/tripTheme'
 
 const props = withDefaults(
   defineProps<{
@@ -25,23 +25,39 @@ const props = withDefaults(
     state: PlannerState
     cityLabel?: string
     initialTheme?: TripThemeId | null
+    /** 雲端手冊網址（規劃器傳入）：有就分享這個，旅伴看到的會跟著編輯更新 */
+    handbookUrl?: string
   }>(),
   {
     open: false,
     inline: false,
     cityLabel: '',
-    initialTheme: null
+    initialTheme: null,
+    handbookUrl: ''
   }
 )
 
 const emit = defineEmits<{
   (e: 'close'): void
+  /** 選了風格：規劃器／手冊頁存進行程 handbookTheme，旅伴打開手冊就是這個風格 */
+  (e: 'update:theme', theme: TripThemeId): void
 }>()
 
 const router = useRouter()
 const { trackEvent } = useAnalytics()
 
-const selectedTheme = ref<ImageCardTheme>(props.initialTheme || 'timetable')
+const selectedTheme = ref<ImageCardTheme>(props.initialTheme || props.state.handbookTheme || 'timetable')
+// 手冊頁切換風格後再打開面板，跟著換
+watch(
+  () => props.initialTheme || props.state.handbookTheme,
+  (t) => {
+    if (t) selectedTheme.value = t
+  }
+)
+function selectTheme(theme: TripThemeId) {
+  selectedTheme.value = theme
+  emit('update:theme', theme)
+}
 const captureHostRef = ref<HTMLElement | null>(null)
 const captureCardRef = ref<InstanceType<typeof TripFullImageCard> | null>(null)
 
@@ -251,9 +267,13 @@ async function handleShareHandbookLink() {
   sharedLinkMessage.value = ''
   if (!import.meta.client) return
 
-  const targetId = props.state.id || 'new'
-  const token = encodePlannerSharePayload(props.state)
-  const shareUrl = `${window.location.origin}/trip/${encodeURIComponent(targetId)}?theme=${encodeURIComponent(selectedTheme.value)}&data=${encodeURIComponent(token)}`
+  const shareUrl = buildHandbookShareUrl(window.location.origin, {
+    tripId: props.state.id || 'new',
+    cloudUrl: props.handbookUrl || undefined,
+    theme: selectedTheme.value,
+    savedTheme: props.state.handbookTheme,
+    encode: () => encodePlannerSharePayload({ ...props.state, handbookTheme: selectedTheme.value })
+  })
   const shareTitle = `${model.value.title}｜出門手冊`
   const shareText = `我用直直走排好的 ${model.value.cityLabel} ${model.value.daysCount} 天行程（共 ${model.value.totalStops} 站），點開就能看地圖導航或複製自己改：`
 
@@ -433,7 +453,7 @@ function handleOpenPrintPage() {
                   ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
                   : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
               "
-              @click="selectedTheme = opt.id"
+              @click="selectTheme(opt.id)"
             >
               <span
                 class="inline-block w-2 h-2 rounded-full"

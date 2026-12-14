@@ -1,6 +1,7 @@
 import { findKnownTransitSegment, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
 import { getPlaceById } from '~/data/places'
 import { resolveDestinationProfile } from '~/utils/destination'
+import { parseTripTheme } from '~/utils/tripTheme'
 import type { FlightSchedule, Place, PlannerState, SegmentOverride, StopMealTag } from '~/types/travel'
 
 /** 預設規則：回程務必在起飛前 2.5 小時抵達機場（最晚到機場時間 = 起飛時間 − 150 分鐘） */
@@ -1296,6 +1297,7 @@ export function encodePlannerSharePayload(state: PlannerState): string {
     c: state.cityId,
     // 自訂目的地必須一起編碼，否則分享／複製後會掉回 cityId 的釜山預設
     cd: state.customDestination?.trim() || undefined,
+    th: state.handbookTheme || undefined,
     sd: state.startDate || undefined,
     m: state.transportMode,
     f: state.flight
@@ -1442,6 +1444,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
       title: String(parsed.t || '我的自由行行程'),
       cityId: parsed.c || 'busan',
       customDestination: typeof parsed.cd === 'string' ? parsed.cd : undefined,
+      handbookTheme: parseTripTheme(parsed.th) || undefined,
       startDate: typeof parsed.sd === 'string' ? parsed.sd : undefined,
       transportMode: parsed.m === 'car' ? 'car' : parsed.m === 'taxi' ? 'taxi' : 'transit',
       flight:
