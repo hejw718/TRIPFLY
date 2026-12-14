@@ -98,6 +98,12 @@ const exportingExcel = ref(false)
 const exportedExcelDone = ref(false)
 const actionError = ref('')
 
+// 日期標籤縮短成「12/30」：完整「12月30日 (三)」太寬，手機三個就被右緣切字
+function compactDayDate(dateLabel: string): string {
+  const m = dateLabel.match(/(\d+)月(\d+)日/)
+  return m ? `${m[1]}/${m[2]}` : dateLabel
+}
+
 const themeOptions: Array<{ id: ImageCardTheme; label: string; dotColor: string }> = [
   { id: 'picturebook', label: '日系繪本風', dotColor: '#F2A497' },
   { id: 'journal', label: '日系旅手帳', dotColor: '#8B6B4E' }
@@ -400,7 +406,7 @@ function handleOpenPrintPage() {
             v-for="(day, idx) in model.days"
             :key="`export-day-tab-${day.dayNumber}`"
             type="button"
-            class="h-[32px] px-3 rounded-full border text-xs whitespace-nowrap shrink-0 transition-colors"
+            class="h-[32px] px-1.5 rounded-full border text-[11px] sm:text-xs whitespace-nowrap shrink-0 grow basis-[76px] truncate transition-colors"
             :class="
               selectedDayIndex === idx
                 ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
@@ -408,7 +414,7 @@ function handleOpenPrintPage() {
             "
             @click="selectDay(idx)"
           >
-            第 {{ day.dayNumber }} 天<span v-if="day.dateLabel" class="ml-1 opacity-75">{{ day.dateLabel }}</span>
+            第{{ day.dayNumber }}天<template v-if="day.dateLabel"><span class="opacity-60">・</span><span class="opacity-75">{{ compactDayDate(day.dateLabel) }}</span></template>
           </button>
         </div>
 
