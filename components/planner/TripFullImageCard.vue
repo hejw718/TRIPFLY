@@ -11,10 +11,32 @@ const props = withDefaults(
   defineProps<{
     model: TripExportModel
     theme?: ImageCardTheme
+    /** 只畫這一天（一天一張）；不給就畫全程 */
+    dayNumber?: number | null
   }>(),
   {
-    theme: 'timetable'
+    theme: 'timetable',
+    dayNumber: null
   }
+)
+
+// 要畫的天：一天一張只取那一天；航班提示等仍以完整行程 (model.daysCount) 判斷首末日
+const isSingleDay = computed(() => props.dayNumber != null)
+const visibleDays = computed(() =>
+  isSingleDay.value
+    ? props.model.days.filter((d) => d.dayNumber === props.dayNumber)
+    : props.model.days
+)
+const visibleStopsCount = computed(() =>
+  isSingleDay.value
+    ? visibleDays.value.reduce((sum, d) => sum + d.exportStops.length, 0)
+    : props.model.totalStops
+)
+// 頁首範圍：全程「5 天」／單日「第 2 天（共 5 天）」
+const scopeLabel = computed(() =>
+  isSingleDay.value
+    ? `第 ${props.dayNumber} 天（共 ${props.model.daysCount} 天）`
+    : `${props.model.daysCount} 天`
 )
 
 const isPicturebook = computed(() => props.theme === 'picturebook')
@@ -23,16 +45,16 @@ const isMapRoute = computed(() => props.theme === 'maproute')
 
 // 全程一張長圖：天數／站數多時自動縮字級與列高，圖可以長但字要可讀
 const denseLevel = computed(() => {
-  const stops = props.model.totalStops
-  const days = props.model.daysCount
+  const stops = visibleStopsCount.value
+  const days = visibleDays.value.length
   if (stops > 55 || days > 8) return 2
   if (stops > 32 || days > 5) return 1
   return 0
 })
 
 const dateRangeLabel = computed(() => {
-  const first = props.model.days[0]?.dateLabel
-  const last = props.model.days[props.model.days.length - 1]?.dateLabel
+  const first = visibleDays.value[0]?.dateLabel
+  const last = visibleDays.value[visibleDays.value.length - 1]?.dateLabel
   if (first && last && first !== last) return `${first} – ${last}`
   return first || ''
 })
@@ -82,7 +104,7 @@ let routeFetchSeq = 0
 let routeFetchPromise: Promise<void> = Promise.resolve()
 
 const routeSignature = computed(() =>
-  props.model.days
+  visibleDays.value
     .map(
       (day) =>
         `${day.dayNumber}:` +
@@ -99,7 +121,7 @@ function loadRouteGeometry() {
   routesLoading.value = true
   routeFetchPromise = (async () => {
     const entries = await Promise.all(
-      props.model.days.map(
+      visibleDays.value.map(
         async (day) => [day.dayNumber, await fetchDayRouteGeometry(day, props.model)] as const
       )
     )
@@ -190,13 +212,13 @@ function mapLayoutForDay(day: TripExportDay) {
     <div v-if="isTimetable">
       <header class="pb-3 border-b-2 border-[#1E3240]">
         <p class="text-[12px] font-bold text-[#4A6B5D]">
-          {{ model.cityLabel }}・{{ model.daysCount }} 天<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
+          {{ model.cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
         </p>
         <h2 class="mt-0.5 text-[20px] font-extrabold leading-snug break-words">{{ model.title }}</h2>
-        <p class="text-[11px] text-[#5D7485]">{{ model.transportModeLabel }}為主・共 {{ model.totalStops }} 站</p>
+        <p class="text-[11px] text-[#5D7485]">{{ model.transportModeLabel }}為主・共 {{ visibleStopsCount }} 站</p>
       </header>
 
-      <section v-for="day in model.days" :key="`tt-day-${day.dayNumber}`" class="mt-4">
+      <section v-for="day in visibleDays" :key="`tt-day-${day.dayNumber}`" class="mt-4">
         <h3 class="flex items-baseline gap-2 rounded-lg bg-[#EDF5F0] px-2.5 py-1.5">
           <span class="text-[14px] font-extrabold text-[#2F5241]">第 {{ day.dayNumber }} 天</span>
           <span v-if="day.dateLabel" class="text-[11px] font-semibold text-[#5D7485]">{{ day.dateLabel }}</span>
@@ -241,13 +263,13 @@ function mapLayoutForDay(day: TripExportDay) {
     <div v-else-if="isMapRoute">
       <header class="pb-2.5 border-b-2 border-[#1E3240]">
         <p class="text-[12px] font-bold text-[#4A6B5D]">
-          {{ model.cityLabel }}・{{ model.daysCount }} 天<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
+          {{ model.cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
         </p>
         <h2 class="mt-0.5 text-[19px] font-extrabold leading-snug break-words">{{ model.title }}</h2>
-        <p class="text-[11px] text-[#5D7485]">{{ model.transportModeLabel }}為主・共 {{ model.totalStops }} 站</p>
+        <p class="text-[11px] text-[#5D7485]">{{ model.transportModeLabel }}為主・共 {{ visibleStopsCount }} 站</p>
       </header>
 
-      <section v-for="day in model.days" :key="`mr-day-${day.dayNumber}`" class="mt-4">
+      <section v-for="day in visibleDays" :key="`mr-day-${day.dayNumber}`" class="mt-4">
         <h3 class="flex items-baseline gap-2">
           <span class="text-[14px] font-extrabold text-[#2F5241]">第 {{ day.dayNumber }} 天</span>
           <span v-if="day.dateLabel" class="text-[11px] font-semibold text-[#5D7485]">{{ day.dateLabel }}</span>
@@ -353,11 +375,11 @@ function mapLayoutForDay(day: TripExportDay) {
               class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
               :class="isPicturebook ? 'bg-[#F2A497] text-[#3E3A39] border-2 border-[#3E3A39]' : 'bg-[#5C4636] text-[#FAF5EB]'"
             >
-              {{ model.cityLabel }}・{{ model.daysCount }} 天全程
+              {{ model.cityLabel }}・{{ isSingleDay ? scopeLabel : `${model.daysCount} 天全程` }}
             </span>
             <h2 class="text-[18px] font-extrabold leading-snug break-words">{{ model.title }}</h2>
             <p class="text-[11px]" :class="isPicturebook ? 'text-[#7A6352]' : 'text-[#6B5138]'">
-              <template v-if="dateRangeLabel">{{ dateRangeLabel }}・</template>{{ model.transportModeLabel }}為主・共 {{ model.totalStops }} 站
+              <template v-if="dateRangeLabel">{{ dateRangeLabel }}・</template>{{ model.transportModeLabel }}為主・共 {{ visibleStopsCount }} 站
             </p>
           </div>
           <svg v-if="isPicturebook" class="w-11 h-11 shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -375,13 +397,13 @@ function mapLayoutForDay(day: TripExportDay) {
             v-else
             class="w-11 h-11 shrink-0 rounded-full border border-dashed border-[#7A5C3E] flex flex-col items-center justify-center text-[#6B5138] leading-none"
           >
-            <span class="text-[9px] font-semibold">DAYS</span>
-            <span class="text-sm font-bold font-mono-num">{{ String(model.daysCount).padStart(2, '0') }}</span>
+            <span class="text-[9px] font-semibold">{{ isSingleDay ? 'DAY' : 'DAYS' }}</span>
+            <span class="text-sm font-bold font-mono-num">{{ String(isSingleDay ? dayNumber : model.daysCount).padStart(2, '0') }}</span>
           </div>
         </div>
       </header>
 
-      <section v-for="day in model.days" :key="`pb-day-${day.dayNumber}`" class="mt-4">
+      <section v-for="day in visibleDays" :key="`pb-day-${day.dayNumber}`" class="mt-4">
         <h3 class="flex items-center gap-2 flex-wrap">
           <span
             class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"

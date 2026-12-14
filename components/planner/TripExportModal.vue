@@ -102,19 +102,37 @@ const exportedExcelDone = ref(false)
 const actionError = ref('')
 const previewExpanded = ref(false)
 
+// 圖片形式：全程一張長圖（預設）或一天一張；四種風格兩者通用
+type ImageMode = 'full' | 'day'
+const imageMode = ref<ImageMode>('full')
+const imageModeOptions: Array<{ id: ImageMode; label: string }> = [
+  { id: 'full', label: '全程一張' },
+  { id: 'day', label: '一天一張' }
+]
+const isDayMode = computed(() => imageMode.value === 'day')
+const selectedDayNumber = ref(1)
+/** 傳給圖片卡：一天一張才指定天數，全程傳 null */
+const cardDayNumber = computed(() => (isDayMode.value ? selectedDayNumber.value : null))
+
 // 與出門手冊共用同一套風格主題：選一次，圖與手冊連結同風格
 const themeOptions = TRIP_THEME_OPTIONS
 
 // 唯一資料源：所有輸出（PNG / LINE / Excel / A4 列印）共用同一份 Model
 const model = computed(() => buildTripExportModel(props.state, props.cityLabel))
 
-// 全程一張長圖：天數／站數多時字會自動縮小，先講清楚不要默默糊掉
-const isLongTrip = computed(() => model.value.daysCount > 5 || model.value.totalStops > 35)
+// 全程一張長圖：天數／站數多時字會自動縮小，先講清楚不要默默糊掉（一天一張不會）
+const isLongTrip = computed(
+  () => !isDayMode.value && (model.value.daysCount > 5 || model.value.totalStops > 35)
+)
 const isVeryLongTrip = computed(() => model.value.daysCount > 8 || model.value.totalStops > 60)
 
 watch(isActive, (active) => {
   if (!active) return
   if (props.initialTheme) selectedTheme.value = props.initialTheme
+  // 行程天數可能變少：選的天超出就回到第 1 天
+  if (!model.value.days.some((d) => d.dayNumber === selectedDayNumber.value)) {
+    selectedDayNumber.value = model.value.days[0]?.dayNumber ?? 1
+  }
   previewPngUrl.value = ''
   previewPngFileName.value = ''
   pngDoneMessage.value = ''
@@ -131,6 +149,35 @@ watch(selectedTheme, async () => {
   await nextTick()
   measurePreview()
   void setupPreviewObserver()
+})
+
+// 切換圖片形式或天數：同樣清掉舊圖，預覽高度重測
+watch([imageMode, selectedDayNumber], async () => {
+  previewPngUrl.value = ''
+  previewPngFileName.value = ''
+  pngDoneMessage.value = ''
+  await nextTick()
+  measurePreview()
+  void setupPreviewObserver()
+})
+
+// 檔名、分享標題、完成訊息：依全程／單日
+const pngLabels = computed(() => {
+  if (!isDayMode.value) {
+    return {
+      fileSuffix: '全程行程圖',
+      shareTitle: `${model.value.title}｜全程行程圖`,
+      doneMessage: '已下載全程行程圖片',
+      alt: `${model.value.title} 全程行程圖片`
+    }
+  }
+  const n = selectedDayNumber.value
+  return {
+    fileSuffix: `第${n}天`,
+    shareTitle: `${model.value.title}｜第 ${n} 天`,
+    doneMessage: `已下載第 ${n} 天圖片`,
+    alt: `${model.value.title} 第 ${n} 天行程圖片`
+  }
 })
 
 function buildSafeFileName(suffix: string): string {
@@ -154,7 +201,8 @@ async function handleExportPng() {
     }
 
     const bgColor = selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F7ECD2' : '#FFFFFF'
-    const fileName = buildSafeFileName('全程行程圖')
+    const labels = pngLabels.value
+    const fileName = buildSafeFileName(labels.fileSuffix)
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
       width: 390,
       scale: 2,
@@ -167,16 +215,14 @@ async function handleExportPng() {
     trackEvent('export_png', {
       city: model.value.cityId,
       days_count: model.value.daysCount,
+      image_mode: imageMode.value,
+      ...(isDayMode.value ? { day_number: selectedDayNumber.value } : {}),
       theme: selectedTheme.value
     })
 
     // 行動裝置優先呼叫原生分享（可直接傳 LINE 或存相簿）
     if (isMobileOrInAppBrowser()) {
-      const shareResult = await tryNativeSharePng(
-        blob,
-        fileName,
-        `${model.value.title}｜全程行程圖`
-      )
+      const shareResult = await tryNativeSharePng(blob, fileName, labels.shareTitle)
       if (shareResult === 'shared') {
         pngDoneMessage.value = '已開啟分享選單，可直接傳到 LINE 或存入相簿'
         return
@@ -192,7 +238,7 @@ async function handleExportPng() {
 
     // 桌機直接下載 PNG
     triggerPngDownload(dataUrl, fileName)
-    pngDoneMessage.value = '已下載全程行程圖片'
+    pngDoneMessage.value = labels.doneMessage
   } catch {
     actionError.value = '圖片產生失敗，預覽還在，請再按一次儲存／分享。'
   } finally {
@@ -418,11 +464,54 @@ function handleOpenPrintPage() {
         <slot name="share-links" />
       </section>
 
-      <!-- 動作 2：全程圖片 -->
+      <!-- 動作 2：存成圖片（全程一張／一天一張） -->
       <section class="pt-4 border-t border-[#E5ECEF] space-y-3">
         <div>
-          <h3 class="text-sm font-bold text-[#1E3240]">2. 全程圖片（傳 LINE／社群）</h3>
-          <p class="text-xs text-[#5D7485]">全程一張高解析長圖，預覽如下</p>
+          <h3 class="text-sm font-bold text-[#1E3240]">2. 存成圖片（傳 LINE／社群）</h3>
+          <p class="text-xs text-[#5D7485]">
+            {{ isDayMode ? '一天一張高解析圖片，放大看也清楚' : '全程一張高解析長圖，預覽如下' }}
+          </p>
+        </div>
+
+        <!-- 圖片形式 -->
+        <div class="flex items-center gap-1.5" role="radiogroup" aria-label="圖片形式">
+          <button
+            v-for="opt in imageModeOptions"
+            :key="opt.id"
+            type="button"
+            role="radio"
+            :aria-checked="imageMode === opt.id"
+            class="h-[32px] px-3 rounded-full border text-xs whitespace-nowrap transition-colors"
+            :class="
+              imageMode === opt.id
+                ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white font-semibold'
+                : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
+            "
+            @click="imageMode = opt.id"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
+
+        <!-- 選天（一天一張才出現） -->
+        <div
+          v-if="isDayMode && model.days.length > 1"
+          class="-mx-4 sm:-mx-5 flex items-center gap-1.5 overflow-x-auto px-4 sm:px-5 pb-0.5"
+        >
+          <button
+            v-for="day in model.days"
+            :key="`export-day-tab-${day.dayNumber}`"
+            type="button"
+            class="h-[32px] px-3 rounded-full border text-xs whitespace-nowrap shrink-0 transition-colors"
+            :class="
+              selectedDayNumber === day.dayNumber
+                ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
+                : 'border-[#D7E1E8] bg-white text-[#5D7485]'
+            "
+            @click="selectedDayNumber = day.dayNumber"
+          >
+            第 {{ day.dayNumber }} 天<span v-if="day.dateLabel" class="ml-1 opacity-75">{{ day.dateLabel }}</span>
+          </button>
         </div>
 
         <p
@@ -446,7 +535,9 @@ function handleOpenPrintPage() {
           {{
             generatingPng
               ? '正在產生高解析圖片…'
-              : '儲存／分享全程圖片（PNG）'
+              : isDayMode
+                ? `儲存／分享第 ${selectedDayNumber} 天圖片（PNG）`
+                : '儲存／分享全程圖片（PNG）'
           }}
         </button>
 
@@ -464,7 +555,7 @@ function handleOpenPrintPage() {
           </p>
           <img
             :src="previewPngUrl"
-            :alt="`${model.title} 全程行程圖片`"
+            :alt="pngLabels.alt"
             class="mx-auto w-full max-w-[320px] rounded-xl shadow-sm border border-[#E5ECEF]"
           />
           <button
@@ -499,9 +590,10 @@ function handleOpenPrintPage() {
               :style="{ transform: `scale(${previewScale})` }"
             >
               <TripFullImageCard
-                :key="selectedTheme"
+                :key="`${selectedTheme}-${cardDayNumber ?? 'full'}`"
                 :model="model"
                 :theme="selectedTheme"
+                :day-number="cardDayNumber"
               />
             </div>
           </div>
@@ -590,6 +682,7 @@ function handleOpenPrintPage() {
         ref="captureCardRef"
         :model="model"
         :theme="selectedTheme"
+        :day-number="cardDayNumber"
       />
     </div>
   </component>
