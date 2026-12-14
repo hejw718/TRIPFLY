@@ -52,7 +52,7 @@ export default defineEventHandler(async (event) => {
 
   const cfEnv = (event?.context as any)?.cloudflare?.env || {}
   const kv = cfEnv.TRIPS_KV
-  const cacheKey = `city-places:v6:${normalizeKey(destination)}`
+  const cacheKey = `city-places:v7:${normalizeKey(destination)}`
 
   if (kv) {
     try {
@@ -126,6 +126,8 @@ export default defineEventHandler(async (event) => {
     places.push({
       id: `ai-${normalizeKey(destination)}-${places.length + 1}`,
       name: String(draft.name).slice(0, 40),
+      localName: draft.localName ? String(draft.localName).slice(0, 60) : undefined,
+      aiUnverified: true,
       category: draft.kind === 'restaurant' ? '知名餐廳' : '景點',
       lat: coord.lat,
       lng: coord.lng,

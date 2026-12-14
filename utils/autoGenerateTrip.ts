@@ -509,11 +509,16 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     (p.stayMinutes || 0) >= 360
   const isBigSight = (p: Place) => (p.stayMinutes || 0) >= 180 || isParkLikePlace(p)
   const priorityIndex = new Map(sights.map((p, i) => [p.id, i]))
+  const partySize =
+    members.adults + members.seniors + (members.teens || 0) + members.kids + members.toddlers
   const weightOf = (p: Place) =>
     (wishlistIds.has(p.id) ? 60 : 0) +
     Math.max(2, 24 - (priorityIndex.get(p.id) || 0) * 1.5) +
     ((p.tags || []).includes('必訪') ? 6 : 0) +
-    ((p.tags || []).includes('世界遺產') ? 6 : 0) -
+    ((p.tags || []).includes('世界遺產') ? 6 : 0) +
+    // 帶長輩優先長輩好走（與階梯扣分並存）、帶幼兒優先推車友善
+    (members.seniors > 0 && (p.tags || []).includes('長輩好走') ? 8 : 0) +
+    (members.toddlers > 0 && (p.tags || []).includes('推車友善') ? 6 : 0) -
     // 購物商圈站價值低於文化自然景點，避免完整天全排逛街、漏掉京都這類代表區
     ((p.tags || []).some((t) => /購物|百貨/.test(t)) || p.name.includes('商圈') ? 6 : 0)
   // 一組景點的移動總量：住宿出發、最近鄰串連、再回住宿（返宿段算進預算）
@@ -770,9 +775,14 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       center ? calculateDistanceKm(center.lat, center.lng, r.lat, r.lng) : 0
     const cafePenalty = (r: Place) =>
       tag === '晚餐' && /cafe|caphe|coffee|咖啡/i.test(r.name) ? 1 : 0
+    // 一個人旅行優先一人友善（吧台／一人份），帶長輩優先長輩好走的店
+    const sceneBonus = (r: Place) =>
+      (partySize === 1 && (r.tags || []).includes('一人友善') ? 1 : 0) +
+      (members.seniors > 0 && (r.tags || []).includes('長輩好走') ? 1 : 0)
     const byRank = (a: Place, b: Place) =>
       cafePenalty(a) - cafePenalty(b) ||
       Number(wishlistIds.has(b.id)) - Number(wishlistIds.has(a.id)) ||
+      sceneBonus(b) - sceneBonus(a) ||
       distToCenter(a) - distToCenter(b)
     const unused = restaurants.filter(
       (r) =>

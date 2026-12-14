@@ -1,7 +1,13 @@
 import type { CityId, Place } from '~/types/travel'
 
 // 標準化本地地點資料庫（涵蓋 6 大熱門目的地、超過 50 個真實經緯度核心景點與商圈，免重複呼叫付費 API）
-export const PLACES: Place[] = [
+// 場景標籤（統一定義，只標確定者，不確定不標）：
+// - 雨天室內：室內設施／博物館／百貨，下雨天能整站躲室內
+// - 一人友善：吧台座或一人份菜單（拉麵、湯飯、麵食），一人吃不尷尬
+// - 長輩好走：平坦無階梯或有纜車／電梯，不用爬坡爬樓梯
+// - 推車友善：室內平坦、電梯可達，推嬰兒車能進
+export const SCENE_TAGS = ['雨天室內', '一人友善', '長輩好走', '推車友善'] as const
+const RAW_PLACES: Place[] = [
   // ==================== 韓國・釜山 ====================
   {
     id: 'busan-gimhae-airport',
@@ -1136,6 +1142,109 @@ export const PLACES: Place[] = [
 
 
 ]
+
+// 場景標籤對照（2026-12-14 依設施性質標：博物館／百貨／室內樂園=雨天室內，
+// 拉麵湯飯麵食一人份=一人友善，平坦或纜車電梯=長輩好走，室內平坦=推車友善；
+// 不確定者不標，例如商圈戶外街道、需爬坡的寺廟都不標）
+const SCENE_TAGS_BY_ID: Record<string, string[]> = {
+  'busan-seomyeon': ['雨天室內'],
+  'busan-shinsegae': ['雨天室內', '長輩好走', '推車友善'],
+  'busan-gwangalli': ['長輩好走'],
+  'seoul-namsan-tower': ['長輩好走'],
+  'seoul-lotte-world': ['雨天室內', '推車友善'],
+  'kansai-umeda': ['雨天室內', '推車友善'],
+  'kansai-arashiyama': ['長輩好走'],
+  'kansai-nara-park': ['長輩好走'],
+  'tokyo-asakusa': ['長輩好走'],
+  'tokyo-skytree': ['雨天室內', '長輩好走', '推車友善'],
+  'tokyo-meiji-harajuku': ['長輩好走'],
+  'shikoku-ritsurin': ['長輩好走'],
+  'shikoku-marugamemachi': ['長輩好走'],
+  'shikoku-dogo-onsen': ['雨天室內', '長輩好走'],
+  'shikoku-matsuyama-castle': ['長輩好走'],
+  'okinawa-churaumi': ['雨天室內', '長輩好走', '推車友善'],
+  'okinawa-parco-city': ['雨天室內', '推車友善'],
+  'jeju-osulloc': ['雨天室內', '推車友善'],
+  'jeju-cheonjiyeon': ['長輩好走'],
+  // 一人友善：一人份麵食／湯飯／拉麵吧台
+  'busan-songjeong-soup': ['一人友善'],
+  'busan-bonjeon': ['一人友善'],
+  'busan-choryang-milmyeon': ['一人友善'],
+  'seoul-myeongdong-kyoja': ['一人友善'],
+  'kansai-ichiran-dotonbori': ['一人友善'],
+  'tokyo-ichiran-shinjuku': ['一人友善'],
+  'tokyo-afuri-ebisu': ['一人友善'],
+  'okinawa-danbo': ['一人友善'],
+  'okinawa-tondo': ['一人友善'],
+  'shikoku-udon-baka': ['一人友善'],
+  'jeju-woojin': ['一人友善'],
+  'jeju-jamae-guksu': ['一人友善'],
+  'jeju-su-udon': ['一人友善']
+}
+
+// 當地語言名稱／地址（2026-12-14 查證：VISITKOREA、VisitJeju、Visit Busan、
+// 各景點官網；查不到的站不填，不編造。checkedAt 只填本輪查證過地址的站，
+// 代表地址於該日查證，營業時間仍以各站資料為準、出發前建議確認）
+const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: string }> = {
+  'busan-gimhae-airport': { localName: '김해국제공항', localAddress: '부산광역시 강서구 공항진입로 108' },
+  'busan-gamcheon': { localName: '감천문화마을', localAddress: '부산광역시 사하구 감내2로 203' },
+  'busan-shinsegae': { localName: '신세계백화점 센텀시티점', localAddress: '부산광역시 해운대구 센텀남대로 35' },
+  'busan-gwangalli': { localName: '광안리해수욕장', localAddress: '부산광역시 수영구 광안해변로 219' },
+  'busan-haedong-temple': { localName: '해동용궁사', localAddress: '부산광역시 기장군 기장읍 용궁길 86' },
+  'busan-gaemijip': { localName: '개미집' },
+  'busan-choryang-milmyeon': { localName: '초량밀면' },
+  'seoul-incheon-airport': { localName: '인천국제공항', localAddress: '인천광역시 중구 공항로 272' },
+  'seoul-gyeongbokgung': { localName: '경복궁', localAddress: '서울특별시 종로구 사직로 161' },
+  'seoul-gwangjang': { localName: '광장시장', localAddress: '서울특별시 종로구 창경궁로 88' },
+  'seoul-namsan-tower': { localName: 'N서울타워', localAddress: '서울특별시 용산구 남산공원길 105' },
+  'seoul-lotte-world': { localName: '롯데월드', localAddress: '서울특별시 송파구 올림픽로 240' },
+  'kansai-osaka-castle': { localName: '大阪城', localAddress: '大阪府大阪市中央区大阪城1-1' },
+  'kansai-usj': { localName: 'ユニバーサル・スタジオ・ジャパン', localAddress: '大阪府大阪市此花区桜島2丁目1番33号' },
+  'kansai-kiyomizu': { localName: '清水寺', localAddress: '京都府京都市東山区清水1丁目294' },
+  'kansai-fushimi-inari': { localName: '伏見稲荷大社', localAddress: '京都府京都市伏見区深草薮之内町68番地' },
+  'kansai-nara-park': { localName: '奈良公園・東大寺', localAddress: '奈良県奈良市雑司町406-1' },
+  'tokyo-asakusa': { localName: '浅草寺', localAddress: '東京都台東区浅草2-3-1' },
+  'tokyo-skytree': { localName: '東京スカイツリー', localAddress: '東京都墨田区押上1-1-2' },
+  'tokyo-meiji-harajuku': { localName: '明治神宮', localAddress: '東京都渋谷区代々木神園町1-1' },
+  'tokyo-disney': { localName: '東京ディズニーランド', localAddress: '千葉県浦安市舞浜1-1' },
+  'shikoku-ritsurin': { localName: '栗林公園', localAddress: '香川県高松市栗林町1丁目20番16号' },
+  'shikoku-dogo-onsen': { localName: '道後温泉本館', localAddress: '愛媛県松山市道後湯之町5-6' },
+  'shikoku-matsuyama-castle': { localName: '松山城', localAddress: '愛媛県松山市丸之内1' },
+  'shikoku-udon-baka': { localName: 'うどんバカ一代' },
+  'shikoku-kadoya-dogo': { localName: 'かどや 道後椿坂店' },
+  'shikoku-yoridori': { localName: '骨付鳥 寄鳥味鳥' },
+  'okinawa-kokusai-dori': { localName: '国際通り', localAddress: '沖縄県那覇市牧志3丁目2-10' },
+  'okinawa-american-village': { localName: '美浜アメリカンビレッジ', localAddress: '沖縄県中頭郡北谷町字美浜16-2' },
+  'okinawa-churaumi': { localName: '沖縄美ら海水族館', localAddress: '沖縄県国頭郡本部町字石川424番地' },
+  'okinawa-world': { localName: 'おきなわワールド', localAddress: '沖縄県南城市玉城字前川1336' },
+  'okinawa-makishi': { localName: '第一牧志公設市場', localAddress: '沖縄県那覇市松尾2-10-1' },
+  'jeju-airport': { localName: '제주국제공항', localAddress: '제주특별자치도 제주시 공항로 2' },
+  'jeju-dongmun': { localName: '동문재래시장', localAddress: '제주특별자치도 제주시 관덕로14길 20' },
+  'jeju-yongduam': { localName: '용두암', localAddress: '제주특별자치도 제주시 용두암길 15' },
+  'jeju-seongsan': { localName: '성산일출봉', localAddress: '제주특별자치도 서귀포시 성산읍 일출로 284-12' },
+  'jeju-osulloc': { localName: '오설록 티뮤지엄', localAddress: '제주특별자치도 서귀포시 안덕면 신화역사로 15' },
+  'jeju-cheonjiyeon': { localName: '천제연폭포', localAddress: '제주특별자치도 서귀포시 천제연로 132' },
+  'jeju-olle-market': { localName: '서귀포매일올레시장', localAddress: '제주특별자치도 서귀포시 중앙로62번길 18' },
+  'jeju-woojin': { localName: '우진해장국' },
+  'jeju-negeori': { localName: '네거리식당' },
+  'jeju-ssangdungi': { localName: '쌍둥이횟집' },
+  'jeju-matna': { localName: '맛나식당' },
+  'jeju-bada-punggyeong': { localName: '성산바다풍경' },
+  'jeju-su-udon': { localName: '수우동' },
+  'jeju-jamae-guksu': { localName: '자매국수' },
+  'jeju-myeongjin': { localName: '명진전복' }
+}
+
+export const PLACES: Place[] = RAW_PLACES.map((p) => {
+  const scene = SCENE_TAGS_BY_ID[p.id] || []
+  const local = LOCAL_INFO_BY_ID[p.id]
+  return {
+    ...p,
+    tags: [...p.tags, ...scene.filter((t) => !p.tags.includes(t))],
+    ...(local ? { localName: local.localName, localAddress: local.localAddress } : {}),
+    ...(local?.localAddress ? { checkedAt: '2026-12-14' } : {})
+  }
+})
 
 export function getPlaceById(id: string): Place | undefined {
   return PLACES.find((place) => place.id === id)

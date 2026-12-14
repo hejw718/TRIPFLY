@@ -1630,7 +1630,12 @@ export function encodePlannerSharePayload(state: PlannerState): string {
             su: p.summary,
             tg: p.tags && p.tags.length > 0 ? p.tags : undefined,
             tp: p.tips || undefined,
-            bu: p.bookingUrl || undefined
+            bu: p.bookingUrl || undefined,
+            // 當地語言名稱／地址、查證日、AI 未查證標記：非個人資料，跟著分享走
+            ln2: p.localName || undefined,
+            la2: p.localAddress || undefined,
+            ca2: p.checkedAt || undefined,
+            ai: p.aiUnverified ? 1 : undefined
           }))
         : undefined,
     d: state.days.map((day) => ({
@@ -1797,6 +1802,10 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               tg?: string[]
               tp?: string
               bu?: string
+              ln2?: string
+              la2?: string
+              ca2?: string
+              ai?: number
             }) => ({
               id: String(cp.i),
               name: String(cp.n),
@@ -1812,7 +1821,11 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               estimatedCostTwd: 500,
               tags: Array.isArray(cp.tg) && cp.tg.length ? cp.tg.map(String) : ['必去', '自訂'],
               tips: cp.tp ? String(cp.tp) : undefined,
-              bookingUrl: cp.bu ? String(cp.bu) : undefined
+              bookingUrl: cp.bu ? String(cp.bu) : undefined,
+              localName: cp.ln2 ? String(cp.ln2) : undefined,
+              localAddress: cp.la2 ? String(cp.la2) : undefined,
+              checkedAt: cp.ca2 ? String(cp.ca2) : undefined,
+              aiUnverified: cp.ai ? true : undefined
             })
           )
         : [],

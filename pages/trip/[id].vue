@@ -1032,6 +1032,10 @@ onBeforeUnmount(() => {
                 <h3 class="min-w-0 max-w-full break-words leading-snug text-base font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
                 </h3>
+                <!-- 當地語言地址放大字，給司機看 -->
+                <p v-if="place.localName || place.localAddress" class="break-words text-lg font-semibold leading-snug text-[#1E3240]">
+                  {{ [place.localName, place.localAddress].filter(Boolean).join(" ") }}
+                </p>
                 <ShoppingCouponHint
                   :name="`${getStopDisplayName(place, idx)} ${place.name}`"
                 />

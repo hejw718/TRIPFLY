@@ -36,6 +36,14 @@ export interface Place {
   bookingUrl?: string
   estimatedCostTwd: number
   tags: string[]
+  /** 當地語言名稱（給司機看／貼地圖 App 用），查證過才填 */
+  localName?: string
+  /** 當地語言地址，查證過才填，查不到留空不編造 */
+  localAddress?: string
+  /** 營業時間查證日期 YYYY-MM-DD；不知查證日不填、不假裝 */
+  checkedAt?: string
+  /** AI 整理、未查證的站點（自訂城市 AI 池），與內建查證資料區分 */
+  aiUnverified?: boolean
   /** 使用者貼的 Google Maps 連結（補營業時間／重新定位用） */
   mapsUrl?: string
   googlePlaceId?: string

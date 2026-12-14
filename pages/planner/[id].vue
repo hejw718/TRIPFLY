@@ -2641,10 +2641,18 @@ const replaceAlternatives = computed(() => {
   const current = currentDayPlaces.value[idx];
   if (!current || isAirportPlace(current) || isHotelNode(current)) return [];
   const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
+  const members = state.value.members;
+  const partySize = members
+    ? members.adults + members.seniors + (members.teens || 0) + members.kids + members.toddlers
+    : 2;
+  const sceneBoost = (p: Place) =>
+    (members && members.seniors > 0 && (p.tags || []).includes("長輩好走") ? 3 : 0) +
+    (partySize === 1 && (p.tags || []).includes("一人友善") ? 3 : 0) +
+    (members && members.toddlers > 0 && (p.tags || []).includes("推車友善") ? 2 : 0);
   return placePool()
     .filter((p) => !usedIds.has(p.id) && !isAirportPlace(p) && !isHotelNode(p))
     .map((p) => ({ place: p, km: calculateDistanceKm(current.lat, current.lng, p.lat, p.lng) }))
-    .sort((a, b) => a.km - b.km)
+    .sort((a, b) => (a.km - sceneBoost(a.place)) - (b.km - sceneBoost(b.place)))
     .slice(0, 3);
 });
 function replaceStopWith(placeId: string) {
@@ -2818,6 +2826,61 @@ function applySwapBatch() {
   currentDay.value.placeIds = newIds;
   showAdjustDaySheet.value = false;
   showActionToast(dropped ? `已更新今日行程，自動少排 ${dropped} 站避免爆表` : "已更新今日行程", true);
+}
+
+// 下雨天換室內：把今天戶外景點換成同區雨天室內站，餐食與鎖定站保留，可復原
+const rainSwapTargets = computed(() => {
+  const fixed = currentDay.value?.stopStartOverrides || {};
+  return currentDayPlaces.value.filter(
+    (p, idx) =>
+      !isBaseStop(p) && !fixed[idx] &&
+      p.category !== "知名餐廳" &&
+      !(p.tags || []).includes("雨天室內"),
+  );
+});
+function applyRainSwap() {
+  if (isReadonly.value || !currentDay.value) return;
+  const places = currentDayPlaces.value;
+  const fixed = currentDay.value.stopStartOverrides || {};
+  const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
+  const located = places.filter((p) => isLocatedPlace(p));
+  const center = located.length
+    ? {
+        lat: located.reduce((s, p) => s + p.lat, 0) / located.length,
+        lng: located.reduce((s, p) => s + p.lng, 0) / located.length,
+      }
+    : null;
+  const indoorPool = placePool()
+    .filter((p) => !usedIds.has(p.id) && !isBaseStop(p) && (p.tags || []).includes("雨天室內"))
+    .sort((a, b) =>
+      center
+        ? calculateDistanceKm(center.lat, center.lng, a.lat, a.lng) -
+          calculateDistanceKm(center.lat, center.lng, b.lat, b.lng)
+        : 0,
+    );
+  if (!indoorPool.length) {
+    showActionToast("這個城市還沒有標好雨天室內的景點可以換");
+    return;
+  }
+  pushUndoSnapshot();
+  let cursor = 0;
+  let swapped = 0;
+  currentDay.value.placeIds = currentDay.value.placeIds.map((id, idx) => {
+    const place = places[idx];
+    if (
+      isBaseStop(place) || fixed[idx] ||
+      place.category === "知名餐廳" ||
+      (place.tags || []).includes("雨天室內") ||
+      cursor >= indoorPool.length
+    ) return id;
+    swapped++;
+    return indoorPool[cursor++].id;
+  });
+  showAdjustDaySheet.value = false;
+  showActionToast(
+    swapped ? `已換成 ${swapped} 個室內景點，餐食保留不變` : "今天已經都是室內站了",
+    swapped > 0,
+  );
 }
 
 function getNaverSegmentUrl(index: number) {
@@ -3408,6 +3471,20 @@ const currentCityLabel = computed(
 );
 
 const activePlaceCategory = ref<string>("all");
+// 場景標籤篩選（雨天室內／一人友善／長輩好走／推車友善），與分類篩選疊加
+const SCENE_TAG_OPTIONS = ["雨天室內", "一人友善", "長輩好走", "推車友善"];
+const activeSceneTag = ref<string>("");
+function sceneTagsOf(place: Place): string[] {
+  return (place.tags || []).filter((t) => SCENE_TAG_OPTIONS.includes(t));
+}
+async function copyLocalAddress(place: Place) {
+  const text = [place.localName, place.localAddress].filter(Boolean).join(" ");
+  if (!text || !import.meta.client || !navigator.clipboard) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showActionToast("已複製當地語言地址，貼到地圖 App 或給司機看都可以");
+  } catch { /* 複製失敗就讓使用者長按選取 */ }
+}
 
 const recommendedPlaces = computed(() =>
   getRecommendedPlacesForDestination(
@@ -3457,6 +3534,9 @@ const availablePlaces = computed(() => {
     cityPlaces = cityPlaces.filter(
       (p) => p.category === activePlaceCategory.value,
     );
+  }
+  if (activeSceneTag.value) {
+    cityPlaces = cityPlaces.filter((p) => (p.tags || []).includes(activeSceneTag.value));
   }
   const kw = searchQuery.value.trim();
   if (!kw) return cityPlaces;
@@ -6695,6 +6775,23 @@ function handleSelectHandDrawnStop(index: number) {
             </button>
           </div>
 
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="tag in SCENE_TAG_OPTIONS"
+              :key="`scene-${tag}`"
+              type="button"
+              class="px-2 border transition-colors btn-h-sm rounded-full"
+              :class="
+                activeSceneTag === tag
+                  ? 'bg-[#4A6B5D] text-[#F4F7F9] border-[#4A6B5D]'
+                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#4A6B5D]'
+              "
+              @click="activeSceneTag = activeSceneTag === tag ? '' : tag"
+            >
+              {{ tag }}
+            </button>
+          </div>
+
           <input
             aria-label="篩選或輸入任何新景點名稱..."
             v-model="searchQuery"
@@ -6740,7 +6837,7 @@ function handleSelectHandDrawnStop(index: number) {
                   >{{ placeCoveringPassLabel(place) }}</span>
                 </p>
                 <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
-                  {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}
+                  {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}<template v-if="sceneTagsOf(place).length"> · {{ sceneTagsOf(place).join("・") }}</template>
                 </p>
               </div>
               <button
@@ -6916,6 +7013,15 @@ function handleSelectHandDrawnStop(index: number) {
                 <span class="mt-0.5 block text-[11px] text-[#7B91A1]">保留住宿、機場與鎖定站，其餘 {{ swapBatchCount }} 站換成同區順路景點</span>
               </button>
               <button
+                v-if="rainSwapTargets.length > 0"
+                type="button"
+                class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
+                @click="applyRainSwap"
+              >
+                <span class="block text-sm font-medium text-[#1E3240]">下雨天換室內</span>
+                <span class="mt-0.5 block text-[11px] text-[#7B91A1]">戶外站換成同區室內景點，餐食與鎖定站保留，可復原</span>
+              </button>
+              <button
                 v-if="routeSuggestion.hasImprovement"
                 type="button"
                 class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
@@ -7012,6 +7118,12 @@ function handleSelectHandDrawnStop(index: number) {
                   <p v-if="formatOpenHoursLabel(currentDayPlaces[sheetStopIdx].openHours)" class="text-[11px] text-[#7B91A1]">{{ formatOpenHoursLabel(currentDayPlaces[sheetStopIdx].openHours) }}<span class="text-[#A9BCC8]">（參考，出發前建議確認）</span></p>
                   <p v-else class="text-[11px] text-[#A9BCC8]">營業時間未確認</p>
                   <button v-if="!isReadonly" type="button" class="text-[11px] text-[#8FA4B3] underline underline-offset-2" @click="openHoursCorrection(currentDayPlaces[sheetStopIdx])">✎ 修正</button>
+                </div>
+                <p v-if="currentDayPlaces[sheetStopIdx].checkedAt" class="text-[11px] text-[#A9BCC8]">營業時間 {{ currentDayPlaces[sheetStopIdx].checkedAt }} 查證，出發前建議確認</p>
+                <p v-else-if="currentDayPlaces[sheetStopIdx].aiUnverified" class="text-[11px] text-[#A9BCC8]">AI 整理，未查證，出發前建議確認</p>
+                <div v-if="currentDayPlaces[sheetStopIdx].localName || currentDayPlaces[sheetStopIdx].localAddress" class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-[#F4F7F9] border border-[#E6EEF3] px-2.5 py-1.5">
+                  <span class="min-w-0 break-words text-xs text-[#1E3240]">{{ [currentDayPlaces[sheetStopIdx].localName, currentDayPlaces[sheetStopIdx].localAddress].filter(Boolean).join(" ") }}</span>
+                  <button type="button" class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline underline-offset-2" @click="copyLocalAddress(currentDayPlaces[sheetStopIdx])">複製地址</button>
                 </div>
                 <p v-if="hoursCorrectionMsg" class="text-[11px] text-[#4A6B5D]">{{ hoursCorrectionMsg }}</p>
                 <div v-if="showHoursCorrection && !isReadonly" class="space-y-2 rounded-lg border border-[#D7E1E8] bg-[#F4F7F9] p-3">
