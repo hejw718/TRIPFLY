@@ -36,7 +36,7 @@ const emit = defineEmits<{
 const router = useRouter()
 const { trackEvent } = useAnalytics()
 
-const selectedTheme = ref<ImageCardTheme>('picturebook')
+const selectedTheme = ref<ImageCardTheme>('timetable')
 const selectedDayIndex = ref(0)
 const captureHostRef = ref<HTMLElement | null>(null)
 
@@ -105,7 +105,9 @@ function compactDayDate(dateLabel: string): string {
 }
 
 const themeOptions: Array<{ id: ImageCardTheme; label: string; dotColor: string }> = [
-  { id: 'picturebook', label: '日系繪本風', dotColor: '#F2A497' },
+  { id: 'timetable', label: '清爽時間表', dotColor: '#4A6B5D' },
+  { id: 'maproute', label: '地圖路線', dotColor: '#7BA08C' },
+  { id: 'picturebook', label: '日系繪本', dotColor: '#F2A497' },
   { id: 'journal', label: '日系旅手帳', dotColor: '#8B6B4E' }
 ]
 
@@ -157,7 +159,7 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = selectedTheme.value === 'picturebook' ? '#FCF8F0' : '#FAF5EB'
+    const bgColor = selectedTheme.value === 'picturebook' ? '#FCF8F0' : selectedTheme.value === 'journal' ? '#FAF5EB' : '#FFFFFF'
     const fileName = buildSafeFileName(`第${activeDay.value.dayNumber}天`)
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
       width: 390,
@@ -378,7 +380,7 @@ function handleOpenPrintPage() {
             <p class="text-xs text-[#5D7485]">一天一張高解析圖片，放大看也清楚</p>
           </div>
           <!-- 兩種風格切換 -->
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center justify-end gap-1.5">
             <button
               v-for="opt in themeOptions"
               :key="opt.id"

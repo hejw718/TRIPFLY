@@ -2,7 +2,7 @@
 import { formatDurationShortZh } from '~/utils/routeMath'
 import type { TripExportDay, TripExportModel } from '~/utils/tripExportModel'
 
-export type ImageCardTheme = 'picturebook' | 'journal'
+export type ImageCardTheme = 'timetable' | 'maproute' | 'picturebook' | 'journal'
 
 const props = withDefaults(
   defineProps<{
@@ -11,11 +11,49 @@ const props = withDefaults(
     theme?: ImageCardTheme
   }>(),
   {
-    theme: 'picturebook'
+    theme: 'timetable'
   }
 )
 
 const isPicturebook = computed(() => props.theme === 'picturebook')
+const isTimetable = computed(() => props.theme === 'timetable')
+const isMapRoute = computed(() => props.theme === 'maproute')
+
+// 站多時自動縮字距與列高，資訊密度高但不溢出卡片
+const denseLevel = computed(() => {
+  const n = props.day.exportStops.length
+  return n > 10 ? 2 : n > 7 ? 1 : 0
+})
+
+// 地圖路線：用站點座標投影繪簡化路線（不抓外部圖磚）；缺座標的站跳過標點、清單保留
+const mapPoints = computed(() => {
+  const valid = props.day.exportStops
+    .map((stop, idx) => ({ idx, lat: stop.place.lat, lng: stop.place.lng }))
+    .filter((p) => p.lat && p.lng && Math.abs(p.lat) > 0.01 && Math.abs(p.lng) > 0.01)
+  if (!valid.length) return []
+  const W = 350
+  const H = 210
+  const PAD = 26
+  const meanLat = valid.reduce((s, p) => s + p.lat, 0) / valid.length
+  const kx = Math.cos((meanLat * Math.PI) / 180)
+  const xs = valid.map((p) => p.lng * kx)
+  const ys = valid.map((p) => p.lat)
+  const minX = Math.min(...xs)
+  const maxX = Math.max(...xs)
+  const minY = Math.min(...ys)
+  const maxY = Math.max(...ys)
+  const spanX = Math.max(maxX - minX, 0.002)
+  const spanY = Math.max(maxY - minY, 0.002)
+  const scale = Math.min((W - PAD * 2) / spanX, (H - PAD * 2) / spanY)
+  const offX = (W - spanX * scale) / 2
+  const offY = (H - spanY * scale) / 2
+  return valid.map((p, i) => ({
+    idx: p.idx,
+    x: offX + (xs[i] - minX) * scale,
+    y: H - (offY + (ys[i] - minY) * scale)
+  }))
+})
+const mapPolyline = computed(() => mapPoints.value.map((p) => `${p.x},${p.y}`).join(' '))
 const isFirstDay = computed(() => props.day.dayNumber === 1)
 const isLastDay = computed(() => props.day.dayNumber === props.model.daysCount)
 
@@ -46,13 +84,102 @@ const flightHint = computed(() => {
   <div
     class="w-[390px] box-border select-none"
     :class="
-      isPicturebook
-        ? 'bg-[#FCF8F0] text-[#3A2E25] p-5'
-        : 'bg-[#FAF5EB] text-[#3F3126] p-5'
+      isTimetable || isMapRoute
+        ? 'bg-white text-[#1E3240] p-5'
+        : isPicturebook
+          ? 'bg-[#FCF8F0] text-[#3A2E25] p-5'
+          : 'bg-[#FAF5EB] text-[#3F3126] p-5'
     "
   >
+    <!-- 清爽時間表風：白底大字，傳 LINE 給旅伴看 -->
+    <div v-if="isTimetable">
+      <header class="pb-3 mb-1 border-b-2 border-[#1E3240]">
+        <p class="text-[12px] font-bold text-[#4A6B5D]">
+          第 {{ day.dayNumber }} 天 / 共 {{ model.daysCount }} 天<template v-if="day.dateLabel">・{{ day.dateLabel }}</template>
+        </p>
+        <h2 class="mt-0.5 text-[19px] font-extrabold leading-snug break-words">{{ model.title }}</h2>
+        <p class="text-[11px] text-[#5D7485]">{{ model.cityLabel }}・{{ model.transportModeLabel }}為主・共 {{ day.exportStops.length }} 站</p>
+        <p v-if="flightHint" class="mt-2 rounded-md bg-[#EDF5F0] px-2.5 py-1.5 text-[11px] font-semibold text-[#2F5241]">{{ flightHint }}</p>
+      </header>
+      <div v-if="day.exportStops.length === 0" class="py-8 text-center text-xs text-[#5D7485]">這天尚未安排站點</div>
+      <ol v-else>
+        <li v-for="(stop, idx) in day.exportStops" :key="`tt-${day.dayNumber}-${idx}`">
+          <div
+            class="grid grid-cols-[88px_1fr] gap-2 border-b border-[#E5ECEF]"
+            :class="denseLevel === 2 ? 'py-1.5' : denseLevel === 1 ? 'py-2' : 'py-2.5'"
+          >
+            <div class="font-mono-num font-bold text-[#2F5241]" :class="denseLevel === 2 ? 'text-[11px]' : 'text-[12px]'">
+              {{ stop.time.arrivalTime }}<span class="text-[#94A8B6] font-medium">–{{ stop.time.departTime }}</span>
+            </div>
+            <div class="min-w-0">
+              <p class="font-bold leading-snug break-words" :class="denseLevel === 2 ? 'text-[13px]' : 'text-[15px]'">
+                {{ stop.displayName }}
+                <span v-if="stop.badge" class="ml-1 align-middle rounded-full bg-[#E3ECE6] px-1.5 py-0.5 text-[10px] font-bold text-[#2F4B3F]">{{ stop.badge }}</span>
+              </p>
+              <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug text-[#5D7485] break-words">{{ stop.note }}</p>
+            </div>
+          </div>
+          <p v-if="stop.segmentToNext" class="grid grid-cols-[88px_1fr] gap-2 py-1 text-[10px] text-[#7A8B99]">
+            <span />
+            <span>↓ {{ stop.segmentToNext.modeShort }} {{ stop.segmentToNext.isVerified ? '' : '約 ' }}{{ formatDurationShortZh(stop.segmentToNext.minutes) }}<template v-if="stop.segmentToNext.fareText">・{{ stop.segmentToNext.fareText }}</template></span>
+          </p>
+        </li>
+      </ol>
+      <p v-if="day.nightHotel" class="mt-3 rounded-lg bg-[#EDF5F0] px-3 py-2 text-[12px] text-[#2F5241] break-words">
+        <span class="font-bold">今晚住這裡：</span>{{ day.nightHotel.place.name }}
+      </p>
+      <footer class="mt-4 pt-2.5 flex items-center justify-between border-t border-[#E5ECEF] text-[10px] text-[#94A8B6]">
+        <span class="font-semibold">直直走 SmoothWay</span><span>時間為估算參考</span>
+      </footer>
+    </div>
+
+    <!-- 地圖路線風：編號標點＋連線看順路，下半清單對應 -->
+    <div v-else-if="isMapRoute">
+      <header class="pb-2.5">
+        <p class="text-[12px] font-bold text-[#4A6B5D]">
+          第 {{ day.dayNumber }} 天 / 共 {{ model.daysCount }} 天<template v-if="day.dateLabel">・{{ day.dateLabel }}</template>
+        </p>
+        <h2 class="mt-0.5 text-[18px] font-extrabold leading-snug break-words">{{ model.title }}</h2>
+        <p v-if="flightHint" class="mt-2 rounded-md bg-[#EDF5F0] px-2.5 py-1.5 text-[11px] font-semibold text-[#2F5241]">{{ flightHint }}</p>
+      </header>
+      <div class="rounded-2xl border border-[#D7E1E8] bg-[#F2F7F4] overflow-hidden">
+        <svg v-if="mapPoints.length" viewBox="0 0 350 210" class="block w-full" role="img" aria-label="當天路線示意圖">
+          <polyline v-if="mapPoints.length > 1" :points="mapPolyline" fill="none" stroke="#4A6B5D" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round" />
+          <g v-for="p in mapPoints" :key="`pin-${p.idx}`">
+            <circle :cx="p.x" :cy="p.y" r="11" fill="#4A6B5D" stroke="#fff" stroke-width="2.5" />
+            <text :x="p.x" :y="p.y + 4" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">{{ p.idx + 1 }}</text>
+          </g>
+        </svg>
+        <p v-else class="py-10 text-center text-xs text-[#5D7485]">這天的站點沒有座標，先看下方清單</p>
+      </div>
+      <p class="mt-1.5 text-[10px] text-[#94A8B6]">路線為示意，依站點位置連線</p>
+      <div v-if="day.exportStops.length === 0" class="py-8 text-center text-xs text-[#5D7485]">這天尚未安排站點</div>
+      <ol v-else class="mt-2">
+        <li v-for="(stop, idx) in day.exportStops" :key="`mr-${day.dayNumber}-${idx}`">
+          <div class="flex items-baseline gap-2 border-b border-[#E5ECEF]" :class="denseLevel === 2 ? 'py-1.5' : 'py-2'">
+            <span class="inline-flex h-[20px] w-[20px] shrink-0 translate-y-[3px] items-center justify-center rounded-full bg-[#4A6B5D] text-[11px] font-bold text-white">{{ idx + 1 }}</span>
+            <span class="font-mono-num shrink-0 text-[11px] font-bold text-[#2F5241]">{{ stop.time.arrivalTime }}</span>
+            <span class="min-w-0 font-bold leading-snug break-words" :class="denseLevel === 2 ? 'text-[13px]' : 'text-[14px]'">
+              {{ stop.displayName }}
+              <span v-if="stop.badge" class="ml-1 align-middle rounded-full bg-[#E3ECE6] px-1.5 py-0.5 text-[10px] font-bold text-[#2F4B3F]">{{ stop.badge }}</span>
+            </span>
+          </div>
+          <p v-if="stop.segmentToNext" class="pl-[28px] py-1 text-[10px] text-[#7A8B99]">
+            ↓ {{ stop.segmentToNext.modeShort }} {{ stop.segmentToNext.isVerified ? '' : '約 ' }}{{ formatDurationShortZh(stop.segmentToNext.minutes) }}<template v-if="stop.segmentToNext.fareText">・{{ stop.segmentToNext.fareText }}</template>
+          </p>
+        </li>
+      </ol>
+      <p v-if="day.nightHotel" class="mt-3 rounded-lg bg-[#EDF5F0] px-3 py-2 text-[12px] text-[#2F5241] break-words">
+        <span class="font-bold">今晚住這裡：</span>{{ day.nightHotel.place.name }}
+      </p>
+      <footer class="mt-4 pt-2.5 flex items-center justify-between border-t border-[#E5ECEF] text-[10px] text-[#94A8B6]">
+        <span class="font-semibold">直直走 SmoothWay</span><span>時間為估算參考</span>
+      </footer>
+    </div>
+
     <!-- 日系繪本風：手繪粗線框卡片 -->
     <div
+      v-else
       class="relative overflow-hidden"
       :class="
         isPicturebook
