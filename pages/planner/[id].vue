@@ -5333,7 +5333,7 @@ function handleSelectHandDrawnStop(index: number) {
         <button
           v-if="plannerStep !== 4"
           type="button"
-          class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-3 sm:px-5 transition-colors btn-h-md whitespace-nowrap"
+          class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-3 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
           @click="handleOpenTripGuide"
@@ -5345,7 +5345,7 @@ function handleSelectHandDrawnStop(index: number) {
         <button
           v-if="plannerStep !== 4"
           type="button"
-          class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-3 sm:px-5 transition-colors btn-h-md whitespace-nowrap"
+          class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-3 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
           @click="handleShareReadonly"
@@ -5358,7 +5358,7 @@ function handleSelectHandDrawnStop(index: number) {
           v-if="!isReadonly && undoStack.length > 0"
           type="button"
           title="復原上一步（Ctrl+Z）"
-          class="shrink-0 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3.5 transition-colors btn-h-md whitespace-nowrap"
+          class="shrink-0 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
           @click="handleUndo"
         >
           ↶ 復原
@@ -5367,7 +5367,7 @@ function handleSelectHandDrawnStop(index: number) {
         <div class="relative shrink-0">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium px-3.5 transition-colors btn-h-md whitespace-nowrap"
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium px-3.5 transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showMoreActions"
             @click="showMoreActions = !showMoreActions"
           >
