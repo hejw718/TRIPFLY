@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { checkRateLimit } from '~/server/utils/rateLimit'
 
 // 不雅字詞、色情、博弈與常見垃圾廣告關鍵字（統一比對正規化後的小寫字串）
 const BLOCKED_KEYWORDS: string[] = [
@@ -94,7 +95,9 @@ export function sanitizeHttpUrl(raw?: string): string | undefined {
 }
 
 /**
- * 輕量防洗版頻率限制（同一 IP 在時間窗內限制請求次數，使用 Nitro Storage）
+ * 輕量防洗版頻率限制（同一 IP 在時間窗內限制請求次數）。
+ * 計數在執行個體記憶體（見 server/utils/rateLimit.ts）；Cloudflare 上沒有掛 Nitro storage，
+ * 以前寫 useStorage('data') 其實也只是記憶體。
  */
 export async function checkSimpleRateLimit(
   event: H3Event,
@@ -102,31 +105,7 @@ export async function checkSimpleRateLimit(
   maxRequests: number,
   windowMs: number,
 ): Promise<boolean> {
-  try {
-    const ipHeader =
-      getHeader(event, 'cf-connecting-ip') ||
-      getHeader(event, 'x-forwarded-for')?.split(',')[0]?.trim() ||
-      'local'
-    const key = `ratelimit:${bucket}:${ipHeader}`
-    const storage = useStorage('data')
-    const now = Date.now()
-    const record = (await storage.getItem<{ count: number; resetAt: number }>(key)) || null
-
-    if (!record || now > record.resetAt) {
-      await storage.setItem(key, { count: 1, resetAt: now + windowMs })
-      return true
-    }
-
-    if (record.count >= maxRequests) {
-      return false
-    }
-
-    await storage.setItem(key, { count: record.count + 1, resetAt: record.resetAt })
-    return true
-  } catch {
-    // 儲存不可用時放行，避免誤傷正常使用者
-    return true
-  }
+  return checkRateLimit(event, bucket, maxRequests, windowMs)
 }
 
 // 冒充站方／管理員的暱稱

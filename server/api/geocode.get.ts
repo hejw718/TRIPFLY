@@ -1,5 +1,6 @@
 import type { CityId, PlaceCategory } from '~/types/travel'
 import { summarizeWeekdayDescriptions } from '~/utils/openHours'
+import { enforceRateLimit } from '~/server/utils/rateLimit'
 
 export interface GeocodeCandidate {
   name: string
@@ -715,6 +716,7 @@ function scoreGeocodeMatch(
 
 // 免 Key 免費多筆地點搜尋建議 API（同步支援 Google Maps 分享連結、地標、餐廳與日韓完整地址）
 export default defineEventHandler(async (event) => {
+  enforceRateLimit(event, 'geocode', 120, 60 * 1000)
   const query = getQuery(event)
   const q = String(query.q || '').trim()
   const cityId = String(query.city || 'busan') as CityId

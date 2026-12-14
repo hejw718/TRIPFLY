@@ -3,12 +3,14 @@
 // 不合格就回 null，前端維持「待確認」，不會套錯。結果快取在 TRIPS_KV，同目的地下次直接用。
 import { readBody } from 'h3'
 import { isKnownDestination, sanitizeDestinationLookup } from '~/utils/destination'
+import { enforceRateLimit, reserveAiQuota } from '~/server/utils/rateLimit'
 
 function normalizeKey(raw: string) {
   return raw.trim().toLowerCase().replace(/[\s・·\-_]+/g, '')
 }
 
 export default defineEventHandler(async (event) => {
+  enforceRateLimit(event, 'destination-profile', 30, 60 * 1000)
   const body = await readBody<{ destination?: string }>(event).catch(() => null)
   const destination = String(body?.destination || '').trim().slice(0, 40)
   if (!destination) return { lookup: null, source: 'empty' }
@@ -30,6 +32,7 @@ export default defineEventHandler(async (event) => {
 
   const apiKey = String(cfEnv.GEMINI_API_KEY || (globalThis as any).process?.env?.GEMINI_API_KEY || '').trim()
   if (!apiKey) return { lookup: null, source: 'no-key' }
+  if (!(await reserveAiQuota(event, 'destination-profile'))) return { lookup: null, source: 'rate-limited' }
   const model = String(cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()
 
   const prompt = `台灣旅客要去「${destination}」旅行。請回傳這個目的地的基本資料，只回 JSON 物件，不要其他文字：

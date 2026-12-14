@@ -1,3 +1,4 @@
+import { enforceRateLimit } from '~/server/utils/rateLimit'
 interface RouteGeometryCacheEntry {
   coords: [number, number][] // [lat, lng] 陣列供 Leaflet 直接繪製真實道路線
   distanceKm: number
@@ -28,6 +29,7 @@ async function saveCache(key: string, entry: RouteGeometryCacheEntry) {
 
 // 免費免 Key 真實道路幾何路線 API（透過 OSRM 取得沿著真實街道彎曲的座標點 ＋ 永久本地快取）
 export default defineEventHandler(async (event) => {
+  enforceRateLimit(event, 'route-geometry', 120, 60 * 1000)
   const query = getQuery(event)
   const pointsStr = String(query.points || '').trim() // 格式："lat,lng|lat,lng|..."
   // 步行段用 foot，其餘 driving（大眾運輸由前端以 driving 近似並標示意）

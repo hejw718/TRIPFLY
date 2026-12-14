@@ -1,4 +1,5 @@
 import { defineEventHandler, readBody } from 'h3'
+import { enforceRateLimit } from '~/server/utils/rateLimit'
 
 export interface LiveTransitStep {
   type: 'subway' | 'bus' | 'rail' | 'walk'
@@ -636,6 +637,7 @@ async function fetchGoogleRoutes(
 }
 
 export default defineEventHandler(async (event) => {
+  enforceRateLimit(event, 'transit-route', 60, 60 * 1000)
   const config = useRuntimeConfig(event)
   // Cloudflare Pages Functions 執行期環境變數掛載於 event.context.cloudflare.env
   const cfEnv = (event?.context as any)?.cloudflare?.env || {}

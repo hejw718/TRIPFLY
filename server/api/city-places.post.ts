@@ -2,6 +2,7 @@
 // 地圖 API 負責驗證座標，查不到或離城市太遠的直接丟掉，不讓編造的位置進去。
 // 結果快取在 TRIPS_KV，同城市下次直接用。沒設 GEMINI_API_KEY 時回空清單，
 // 前端維持空白行程，不會壞。
+import { enforceRateLimit, reserveAiQuota } from '~/server/utils/rateLimit'
 interface AiPlaceDraft {
   name: string
   localName: string
@@ -46,6 +47,7 @@ async function geocodeOne(query: string): Promise<{ lat: number; lng: number } |
 }
 
 export default defineEventHandler(async (event) => {
+  enforceRateLimit(event, 'city-places', 20, 60 * 1000)
   const body = await readBody<{ destination?: string }>(event).catch(() => null)
   const destination = String(body?.destination || '').trim().slice(0, 40)
   if (!destination) return { places: [], source: 'empty' }
@@ -65,6 +67,7 @@ export default defineEventHandler(async (event) => {
 
   const apiKey = String(cfEnv.GEMINI_API_KEY || process.env.GEMINI_API_KEY || '').trim()
   if (!apiKey) return { places: [], source: 'no-key' }
+  if (!(await reserveAiQuota(event, 'city-places'))) return { places: [], source: 'rate-limited' }
   const model = String(cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()
 
   const prompt = `你是旅遊編輯。請列出「${destination}」最值得去的景點與知名餐廳，給第一次去的台灣旅客。

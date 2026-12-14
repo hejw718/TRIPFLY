@@ -2,9 +2,11 @@ import { createError, defineEventHandler, readBody } from 'h3'
 import { addPendingTripClaim } from '~/server/utils/authSession'
 import { buildClaimRecord } from '~/server/utils/tripClaim'
 import { verifyCloudTripEditKey } from '~/server/utils/tripStore'
+import { enforceRateLimit } from '~/server/utils/rateLimit'
 
 // 持有編輯金鑰＝行程所有者證明；指定 email 後，該帳號下次登入自動把行程綁進我的行程。
 export default defineEventHandler(async (event) => {
+  enforceRateLimit(event, 'claim-trip', 10, 10 * 60 * 1000)
   const body = (await readBody<{ id?: string; editKey?: string; email?: string }>(event).catch(() => ({}))) || {}
   const id = String(body.id || '').trim()
   const editKey = String(body.editKey || '').trim()

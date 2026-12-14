@@ -2,6 +2,7 @@
 // 內建景點用人工資料不走這裡。社群驗證過的快取不被 AI 重查覆蓋。
 // 顯示端必須標「營業時間參考，出發前建議確認」。
 import { isKoreanMonthlyClosedStore, MONTHLY_CLOSED_NOTE } from '~/utils/openHours'
+import { enforceRateLimit, reserveAiQuota } from '~/server/utils/rateLimit'
 
 export interface PlaceHoursRecord {
   openHours: string
@@ -31,6 +32,7 @@ export function formatHoursText(h: {
 }
 
 export default defineEventHandler(async (event) => {
+  enforceRateLimit(event, 'place-hours', 120, 60 * 1000)
   const body = await readBody<{ name?: string; cityName?: string; country?: string; lat?: number; lng?: number }>(event).catch(() => null)
   const name = String(body?.name || '').trim().slice(0, 80)
   if (!name) return { openHours: '', source: 'empty' }
@@ -48,16 +50,18 @@ export default defineEventHandler(async (event) => {
 
   const apiKey = cfEnv.GEMINI_API_KEY
   if (!apiKey) return { openHours: '', source: 'no-key' }
+  if (!(await reserveAiQuota(event, 'place-hours'))) return { openHours: '', source: 'rate-limited' }
   const model = cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite'
   const placeDesc = [name, body?.cityName, body?.country].filter(Boolean).join('，')
   const prompt = `查詢這個地點的營業時間：「${placeDesc}」。只回 JSON，不要其他文字：{"open":"HH:MM","close":"HH:MM","closedDays":["二"],"is24h":false,"closedPermanently":false,"known":true}。closedDays 用一二三四五六日表示每週固定公休日。重要：韓國大型超市／百貨（樂天超市 Lotte Mart、emart、Homeplus、樂天百貨、新世界百貨、現代百貨等）是每月固定日期公休、不是每週公休，closedDays 必須回空陣列，不要把每月公休推論成星期幾公休。一般地點不確定每週公休日也不要猜，closedDays 回空陣列。24 小時營業 is24h=true。已歇業 closedPermanently=true。不確定就 known=false，不要編造。`
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // 金鑰放 header，不放網址（網址容易被記進 log）
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: 'application/json', temperature: 0 }

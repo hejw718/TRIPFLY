@@ -2,6 +2,7 @@
 // 同地點累積 2 個不同 IP 回報相同時間 → 自動覆蓋快取並標記 community 驗證，
 // 之後 AI 重查不會蓋掉。IP 頻率限制：每 IP 每小時 10 次。
 import { formatHoursText, placeHoursKey, type PlaceHoursRecord } from './place-hours.post'
+import { enforceRateLimit } from '~/server/utils/rateLimit'
 
 interface Correction {
   openHours: string
@@ -11,6 +12,7 @@ interface Correction {
 }
 
 export default defineEventHandler(async (event) => {
+  enforceRateLimit(event, 'place-hours-correction', 20, 10 * 60 * 1000)
   const body = await readBody<{
     name?: string
     lat?: number
