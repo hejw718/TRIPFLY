@@ -84,6 +84,7 @@ import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAcco
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import { buildPlaceholderHotel, isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
+import { restorePersonalTicketFields } from "~/utils/personalTicketFields";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
   airportWaitSummary,
@@ -1184,10 +1185,26 @@ async function syncStateToCloud() {
   }
 }
 
+// 雲端版不含個人票券資訊（憑證連結、訂單編號、購買來源）：覆蓋前從本機補回。
+// 初次載入：畫面上還是預設狀態，讀本機存檔；編輯衝突改用雲端版：用目前畫面上的狀態。
+function readLocalPlan(tripIds: string[]): PlannerState | null {
+  if (!import.meta.client) return null;
+  for (const id of tripIds) {
+    try {
+      const saved = id ? localStorage.getItem(`tripfly_planner_v2_${id}`) : null;
+      const parsed = saved ? (JSON.parse(saved) as PlannerState) : null;
+      if (parsed && Array.isArray(parsed.days)) return parsed;
+    } catch {
+      // 本機存檔壞掉就略過
+    }
+  }
+  return null;
+}
+
 function applyConflictLatest() {
   if (!cloudConflictLatest.value) return;
   skipNextCloudSync = true;
-  state.value = cloudConflictLatest.value;
+  state.value = restorePersonalTicketFields(cloudConflictLatest.value, state.value);
   cloudVersion.value = cloudConflictVersion.value;
   cloudConflictLatest.value = null;
   cloudConflictVersion.value = null;
@@ -1242,6 +1259,7 @@ onMounted(async () => {
         skipNextCloudSync = true;
         deduplicateSharedPlaceIds(res.plan);
         convertSampleHotelsToPlaceholder(res.plan);
+        restorePersonalTicketFields(res.plan, readLocalPlan([res.id, plannerId.value]));
         state.value = res.plan;
         cloudTripId.value = res.id;
         cloudVersion.value = res.version;

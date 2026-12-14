@@ -507,10 +507,8 @@ input[type="date"] {
   body {
     background-color: #ffffff !important;
   }
-
-  #__nuxt {
-    display: none !important;
-  }
+  /* 不要隱藏 #__nuxt：列印頁 (/trip/[id]/print) 與手冊都渲染在裡面，隱藏會印出空白頁。
+     各頁不想印的區塊用 Tailwind 的 print:hidden 處理。 */
 }
 
 /* Bottom Sheet 開／關：背景淡入、抽屜上滑，避免瞬間出現的閃爍感 */

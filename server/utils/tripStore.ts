@@ -1,6 +1,5 @@
 import type { H3Event } from 'h3'
 import { getCloudflareKv } from '~/server/utils/cloudflareKv'
-import { sanitizeHttpUrl } from '~/server/utils/contentModeration'
 import type { PlannerState } from '~/types/travel'
 
 export interface CloudTripRecord {
@@ -47,6 +46,29 @@ function secureRandomToken(length: number): string {
   return out
 }
 
+/**
+ * 拿掉個人票券資訊：購買來源、憑證連結、訂單編號只屬於作者自己的裝置，
+ * 不能進雲端行程（手冊連結、共編者、公開頁都讀得到）。
+ * 每站票券只留「是否已購／入場時段／已付金額」這類行程本身需要的欄位。
+ * 存檔時清一次；讀取時再清一次，擋掉修正前已經存進去的舊資料。
+ */
+export function stripPersonalTicketFields(plan: PlannerState): PlannerState {
+  const { ownedPassLinks: _links, ownedPassSources: _sources, ...rest } = plan
+  return {
+    ...rest,
+    days: (plan.days || []).map((day) => {
+      if (!day.tickets) return day
+      const tickets: typeof day.tickets = {}
+      for (const [k, ticket] of Object.entries(day.tickets)) {
+        if (!ticket) continue
+        const { ticketUrl: _url, note: _note, ...kept } = ticket
+        tickets[Number(k)] = kept
+      }
+      return { ...day, tickets }
+    }),
+  }
+}
+
 export function validateAndSanitizePlan(plan: PlannerState): {
   ok: boolean
   reason?: string
@@ -63,30 +85,11 @@ export function validateAndSanitizePlan(plan: PlannerState): {
     return { ok: false, reason: '行程資料過大（超過 120 KB 上限），請精簡後再同步。' }
   }
 
-  // 清理所有外部票券網址，只允許 http:// 與 https://
-  const sanitizedDays = plan.days.map((day) => {
-    if (!day.tickets) return day
-    const cleanedTickets: typeof day.tickets = {}
-    for (const [k, ticket] of Object.entries(day.tickets)) {
-      if (!ticket) continue
-      cleanedTickets[Number(k)] = {
-        ...ticket,
-        ticketUrl: sanitizeHttpUrl(ticket.ticketUrl),
-      }
-    }
-    return { ...day, tickets: cleanedTickets }
-  })
-
-  // 購買來源與憑證連結是個人資訊，只存使用者裝置；雲端行程一律不保存，
-  // 避免手冊／共編連結把作者的票券憑證傳給同行的人。
-  const { ownedPassLinks: _links, ownedPassSources: _sources, ...restPlan } = plan
-
+  // 購買來源、憑證連結、訂單編號是個人資訊，只存使用者裝置；雲端行程一律不保存，
+  // 避免手冊／共編連結把作者的票券憑證傳給同行的人（規劃器載入雲端版時會從本機副本補回）。
   return {
     ok: true,
-    sanitized: {
-      ...restPlan,
-      days: sanitizedDays,
-    },
+    sanitized: stripPersonalTicketFields(plan),
   }
 }
 
@@ -167,7 +170,7 @@ export async function getCloudTrip(
     version: record.version,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    plan: record.plan,
+    plan: stripPersonalTicketFields(record.plan),
     storageMode,
   }
 }
@@ -211,7 +214,7 @@ export async function updateCloudTrip(
         version: record.version,
         createdAt: record.createdAt,
         updatedAt: record.updatedAt,
-        plan: record.plan,
+        plan: stripPersonalTicketFields(record.plan),
         storageMode,
       },
     }
@@ -234,7 +237,7 @@ export async function updateCloudTrip(
       version: nextRecord.version,
       createdAt: nextRecord.createdAt,
       updatedAt: nextRecord.updatedAt,
-      plan: nextRecord.plan,
+      plan: stripPersonalTicketFields(nextRecord.plan),
       storageMode: savedMode,
     },
   }
@@ -254,7 +257,7 @@ export async function verifyCloudTripEditKey(
     version: record.version,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    plan: record.plan,
+    plan: stripPersonalTicketFields(record.plan),
     storageMode,
   }
 }
