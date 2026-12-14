@@ -321,7 +321,7 @@ export function describeSegmentPlain(input: SegmentPlainInput): string {
   if (label === '計程車') return `從「${from}」搭計程車到「${to}」${suffix}`
   if (label === '自駕') return `從「${from}」自駕到「${to}」${suffix}`
   if (label === '自駕 / 計程車' || label === '計程車 / 自駕') {
-    return `從「${from}」搭計程車或自駕到「${to}」${suffix}`
+    return `從「${from}」開車到「${to}」${suffix}`
   }
   if (label === '大眾運輸' || label === '地鐵 / 大眾運輸' || label === '地鐵') {
     return `從「${from}」搭大眾運輸到「${to}」${suffix}`

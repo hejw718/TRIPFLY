@@ -617,10 +617,13 @@ function segmentConnectorLabel(
   if (/待確認|尚未定位/.test(mode)) {
     return { label: "移動待確認", gapMinutes, title, ticketLabel: null };
   }
+  // 舊快照合併標籤依實際 mode 還原：car 自駕、taxi 計程車；無 mode 資料才退回計程車
+  const actualMode = stops[index].transportToNext?.mode;
   mode = mode
     .replace(/（(?:估算|即時路況|最多[^）]*)[^）]*）/g, "")
     .replace(/\s*\/\s*/g, "／")
-    .replace(/計程車／自駕|自駕／計程車/g, "計程車").replace("地鐵／大眾運輸", "大眾運輸")
+    .replace(/計程車／自駕|自駕／計程車/g, actualMode === "car" ? "自駕" : "計程車")
+    .replace("地鐵／大眾運輸", "大眾運輸")
     .trim();
   const duration =
     minutes > 0

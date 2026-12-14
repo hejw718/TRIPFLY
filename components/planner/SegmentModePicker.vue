@@ -2,10 +2,10 @@
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
-type SegmentMode = "walk" | "transit" | "car";
+type SegmentMode = "walk" | "transit" | "taxi" | "car";
 
 const props = defineProps<{
-  /** 目前顯示在交通段主線的方式名，例如「計程車 / 自駕」 */
+  /** 目前顯示在交通段主線的方式名，例如「計程車」或「自駕」 */
   label: string;
   /** 使用者已選的單段覆寫；undefined = 跟隨全天 */
   overrideMode?: SegmentMode;
@@ -20,7 +20,8 @@ const emit = defineEmits<{
 const OPTIONS: Array<{ value: SegmentMode; label: string }> = [
   { value: "walk", label: "步行" },
   { value: "transit", label: "地鐵 / 大眾運輸" },
-  { value: "car", label: "計程車 / 自駕" },
+  { value: "taxi", label: "計程車" },
+  { value: "car", label: "自駕" },
 ];
 
 const open = ref(false);

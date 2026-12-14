@@ -370,7 +370,7 @@ onBeforeUnmount(() => {
                 </p>
               </div>
               <div class="px-2">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">計程車 / 自駕</p>
+                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">開車</p>
                 <p class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 whitespace-nowrap">
                   約 {{ formatDurationZh(liveCar?.minutes || routeCalcResult.car.minutes) }}
                 </p>

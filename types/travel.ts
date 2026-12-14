@@ -69,7 +69,7 @@ export interface ItineraryStop {
   mealLabel?: string | null // null = 作者手動選「無」，公開頁不要再推導
   /** 到下一站的實際交通段（方式／分鐘／空檔／用的套票），照作者排程 */
   transportToNext?: {
-    mode: 'transit' | 'walk' | 'car'
+    mode: 'transit' | 'walk' | 'taxi' | 'car'
     modeLabel: string
     minutes: number
     gapMinutes: number

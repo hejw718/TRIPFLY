@@ -66,7 +66,8 @@ const CITY_META: Record<CityId, { cityName: string; country: string }> = {
 
 const MODE_LABELS = {
   walk: '步行',
-  car: '計程車／自駕',
+  taxi: '計程車',
+  car: '自駕',
   transit: '大眾運輸'
 } as const
 
@@ -239,7 +240,7 @@ export function buildCommunityItinerary(
   }
 
   const snapshotPlaces = new Map<string, Place>()
-  const segmentModeCounts = { walk: 0, car: 0, transit: 0 }
+  const segmentModeCounts = { walk: 0, taxi: 0, car: 0, transit: 0 }
 
   const formattedDays: ItineraryDay[] = nonEmptyDays.map((day, dIdx) => {
     const dayNumber = dIdx + 1
@@ -279,8 +280,8 @@ export function buildCommunityItinerary(
         )
         transportToNext = {
           mode,
-          // 車段標籤照作者實際搭法：整趟自駕才寫自駕，其餘車段是計程車
-          modeLabel: mode === 'car' ? (body.carRental?.company ? '自駕' : '計程車') : MODE_LABELS[mode],
+          // 車段標籤照實際 mode：taxi 計程車、car 自駕，不用合併標籤
+          modeLabel: MODE_LABELS[mode],
           minutes,
           gapMinutes,
           ...(day.segmentPasses?.[sIdx]
@@ -396,7 +397,7 @@ export function buildCommunityItinerary(
         index,
         fromName: from.name,
         toName: to.name,
-        modeLabel: segOv?.mode === 'walk' ? '步行' : mode === 'car' ? '計程車' : estimate.modeLabel,
+        modeLabel: segOv?.mode === 'walk' ? '步行' : mode === 'car' ? '自駕' : mode === 'taxi' ? '計程車' : estimate.modeLabel,
         distanceKm: estimate.distanceKm,
         fromCity: from.cityName,
         toCity: to.cityName,
