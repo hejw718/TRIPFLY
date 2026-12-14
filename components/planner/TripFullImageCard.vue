@@ -181,7 +181,7 @@ function mapLayoutForDay(day: TripExportDay) {
         ? 'bg-white text-[#1E3240] p-5'
         : isPicturebook
           ? 'bg-[#FFFCF6] text-[#3E3A39] p-5 font-huninn'
-          : 'bg-[#FAF5EB] text-[#3F3126] p-5'
+          : 'bg-[#F1E6CF] text-[#3F3126] p-5'
     "
   >
     <!-- 清爽時間表風：白底大字，傳 LINE 給旅伴看 -->
@@ -327,10 +327,20 @@ function mapLayoutForDay(day: TripExportDay) {
       class="relative overflow-hidden"
       :class="
         isPicturebook
-          ? 'rounded-[22px] border-[3px] border-[#3E3A39] bg-[#FFFCF6] p-4 shadow-[4px_4px_0_#3E3A39]'
-          : 'rounded-xl border border-[#D8CBB5] bg-[#FFFDF9] p-4'
+          ? 'rounded-[22px] border-[3px] border-[#3E3A39] bg-[#FFFCF6] p-4 shadow-[3px_3px_0_#3E3A39]'
+          : 'rounded-md border-2 border-dashed border-[#B8A58B] bg-[#FBF3DF] p-4 shadow-[inset_0_0_0_6px_#F7ECD2]'
       "
     >
+      <!-- 旅手帳：和紙膠帶＋橫線紙紋，與繪本的粗框扁平色塊區隔 -->
+      <template v-if="!isPicturebook">
+        <div aria-hidden="true" class="pointer-events-none absolute -top-1 left-8 h-5 w-24 -rotate-3 bg-[#E8B4A0]/70" />
+        <div aria-hidden="true" class="pointer-events-none absolute -top-1 right-8 h-5 w-20 rotate-2 bg-[#A8C3A0]/70" />
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 opacity-60"
+          style="background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(184,165,139,0.18) 27px, rgba(184,165,139,0.18) 28px)"
+        />
+      </template>
       <header
         class="pb-3.5"
         :class="isPicturebook ? 'border-b-2 border-dashed border-[#E3D5C3]' : 'border-b border-dashed border-[#B8A58B]'"

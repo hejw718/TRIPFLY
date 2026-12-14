@@ -573,7 +573,6 @@ function togglePublishPanel() {
   }
   showPublishPanel.value = !showPublishPanel.value;
 }
-const showExportModal = ref(false);
 const publishAuthor = ref("");
 const publishStyle = ref("");
 const publishSummary = ref("");
@@ -5332,7 +5331,7 @@ function handleSelectHandDrawnStop(index: number) {
             <button
               type="button"
               class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
-              @click="showMoreActions = false; showExportModal = true"
+              @click="showMoreActions = false; goToPlannerStep(4)"
             >
               <span>帶走／分享</span>
               <ExternalIcon />
@@ -7702,40 +7701,23 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
       </section>
 
-      <!-- 帶走／分享：唯一入口，先選風格再選手冊連結／全程圖片／其他匯出 -->
+      <!-- 帶走／分享攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
       <section class="space-y-3">
         <h3 class="font-editorial text-lg font-bold text-[#1E3240] px-1">帶走／分享</h3>
-        <div class="grid grid-cols-1 gap-4 text-xs">
-          <div class="paper-panel p-5 flex flex-col justify-between gap-4">
-            <div class="space-y-1.5">
-              <p class="text-[11px] font-semibold text-[#4A6B5D]">手冊連結・全程圖片・其他匯出</p>
-              <h3 class="text-base font-bold text-[#1E3240]">帶走／分享這份行程</h3>
-              <p class="text-[#5D7485] leading-relaxed">先選風格，再選手冊連結傳給旅伴（離線也能開）、全程圖片傳 LINE，或 Excel、列印、AI Prompt。</p>
-            </div>
-            <button
-              type="button"
-              class="btn btn-brand btn-pill w-full font-medium btn-h-md"
-              @click="showExportModal = true"
-            >
-              開啟帶走／分享 <ExternalIcon />
-            </button>
-          </div>
-
-          <div class="paper-panel p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p class="text-[11px] font-semibold text-[#4A6B5D]">分享與共編</p>
-                <h3 class="text-base font-bold text-[#1E3240]">傳給旅伴一起看、一起排</h3>
+        <TripExportModal inline :state="state" :city-label="currentCityLabel">
+          <template #share-links>
+            <div class="space-y-2.5 pt-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-bold text-[#1E3240]">或傳連結一起看、一起排</p>
+                <span class="text-[11px] text-[#7B91A1]">☁ 雲端同步</span>
               </div>
-              <span class="text-[11px] text-[#7B91A1]">☁ 雲端同步</span>
-            </div>
-
+              <p class="text-[11px] leading-relaxed text-[#7B91A1]">上面的手冊連結是套風格的出門手冊；下面唯讀連結會跟著你編輯自動更新，共編連結則讓旅伴直接一起改。</p>
             <div v-if="creatingCloudTrip" class="py-3">
               <LoadingSpinner size="md" label="正在準備雲端同步連結…" />
             </div>
-            <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div v-else class="grid grid-cols-1 gap-3">
               <div class="rounded-xl bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2">
-                <p class="font-semibold text-[#1E3240]">① 給旅伴看（唯讀、會自動更新）</p>
+                <p class="font-semibold text-[#1E3240]">唯讀連結（給旅伴看、會自動更新）</p>
                 <div class="flex items-center gap-2">
                   <input
                     aria-label="給旅伴看的唯讀連結"
@@ -7755,7 +7737,7 @@ function handleSelectHandDrawnStop(index: number) {
               </div>
 
               <div v-if="collabEditShareUrl" class="rounded-xl bg-[#E3ECE6]/45 border border-[#4A6B5D]/30 p-3.5 space-y-2">
-                <p class="font-semibold text-[#1E3240]">② 邀請旅伴一起排（免登入共編）</p>
+                <p class="font-semibold text-[#1E3240]">共編連結（邀請旅伴一起排、免登入）</p>
                 <div class="flex items-center gap-2">
                   <input
                     aria-label="邀請旅伴共編的連結"
@@ -7787,8 +7769,9 @@ function handleSelectHandDrawnStop(index: number) {
                 {{ showPublishPanel ? "收合公開分享" : "公開分享這份行程到行程攻略" }}
               </button>
             </div>
-          </div>
-        </div>
+            </div>
+          </template>
+        </TripExportModal>
       </section>
     </section>
 
@@ -7988,14 +7971,6 @@ function handleSelectHandDrawnStop(index: number) {
         </BottomSheet>
        </Transition>
       </Teleport>
-
-    <!-- 共用「帶走／分享」BottomSheet（PNG 圖片／LINE 文字／Excel／A4 列印） -->
-    <TripExportModal
-      :open="showExportModal"
-      :state="state"
-      :city-label="currentCityLabel"
-      @close="showExportModal = false"
-    />
 
     <!-- 刪除／下架等破壞性操作確認 -->
     <ConfirmDialog

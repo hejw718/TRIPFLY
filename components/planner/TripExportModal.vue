@@ -19,12 +19,16 @@ import { TRIP_THEME_OPTIONS, tripThemeLabel, type TripThemeId } from '~/utils/tr
 
 const props = withDefaults(
   defineProps<{
-    open: boolean
+    open?: boolean
+    /** Step4 攤平模式：不開 Bottom Sheet，內容直接渲染在分頁主畫面 */
+    inline?: boolean
     state: PlannerState
     cityLabel?: string
     initialTheme?: TripThemeId | null
   }>(),
   {
+    open: false,
+    inline: false,
     cityLabel: '',
     initialTheme: null
   }
@@ -53,29 +57,36 @@ function measurePreview() {
   const host = previewHostRef.value
   const card = previewCardRef.value
   if (!host) return
-  const avail = host.clientWidth - 24 // 扣掉預覽框 p-3 左右內距
+  const avail = host.clientWidth - 32 // 扣掉預覽框左右內距，繪本粗框陰影不貼邊
   previewScale.value = avail > 0 ? Math.min(1, avail / 390) : 1
   if (card) previewCardHeight.value = card.offsetHeight
 }
 
-watch(
-  () => props.open,
-  async (isOpen) => {
-    if (!isOpen) {
-      previewResizeObserver?.disconnect()
-      previewResizeObserver = null
-      return
-    }
-    await nextTick()
-    measurePreview()
-    if (previewHostRef.value && typeof ResizeObserver !== 'undefined') {
-      previewResizeObserver?.disconnect()
-      previewResizeObserver = new ResizeObserver(() => measurePreview())
-      previewResizeObserver.observe(previewHostRef.value)
-      if (previewCardRef.value) previewResizeObserver.observe(previewCardRef.value)
-    }
+const isActive = computed(() => props.inline || props.open)
+
+async function setupPreviewObserver() {
+  await nextTick()
+  measurePreview()
+  if (previewHostRef.value && typeof ResizeObserver !== 'undefined') {
+    previewResizeObserver?.disconnect()
+    previewResizeObserver = new ResizeObserver(() => measurePreview())
+    previewResizeObserver.observe(previewHostRef.value)
+    if (previewCardRef.value) previewResizeObserver.observe(previewCardRef.value)
   }
-)
+}
+
+watch(isActive, async (active) => {
+  if (!active) {
+    previewResizeObserver?.disconnect()
+    previewResizeObserver = null
+    return
+  }
+  await setupPreviewObserver()
+})
+
+onMounted(() => {
+  if (props.inline) void setupPreviewObserver()
+})
 
 onBeforeUnmount(() => previewResizeObserver?.disconnect())
 
@@ -89,6 +100,7 @@ const sharedLinkMessage = ref('')
 const exportingExcel = ref(false)
 const exportedExcelDone = ref(false)
 const actionError = ref('')
+const previewExpanded = ref(false)
 
 // 與出門手冊共用同一套風格主題：選一次，圖與手冊連結同風格
 const themeOptions = TRIP_THEME_OPTIONS
@@ -100,24 +112,25 @@ const model = computed(() => buildTripExportModel(props.state, props.cityLabel))
 const isLongTrip = computed(() => model.value.daysCount > 5 || model.value.totalStops > 35)
 const isVeryLongTrip = computed(() => model.value.daysCount > 8 || model.value.totalStops > 60)
 
-watch(
-  () => props.open,
-  (isOpen) => {
-    if (!isOpen) return
-    if (props.initialTheme) selectedTheme.value = props.initialTheme
-    previewPngUrl.value = ''
-    previewPngFileName.value = ''
-    pngDoneMessage.value = ''
-    actionError.value = ''
-  }
-)
+watch(isActive, (active) => {
+  if (!active) return
+  if (props.initialTheme) selectedTheme.value = props.initialTheme
+  previewPngUrl.value = ''
+  previewPngFileName.value = ''
+  pngDoneMessage.value = ''
+  actionError.value = ''
+})
 
 // 切換風格時清掉上一張預覽圖，避免誤存舊圖；AI Prompt 連動同一風格，複製回饋也重置
-watch(selectedTheme, () => {
+watch(selectedTheme, async () => {
   previewPngUrl.value = ''
   previewPngFileName.value = ''
   pngDoneMessage.value = ''
   copiedPrompt.value = false
+  // 切風格後預覽卡高度不同（地圖風多小圖）：重測縮放與高度，預覽即時重繪不殘留舊風格
+  await nextTick()
+  measurePreview()
+  void setupPreviewObserver()
 })
 
 function buildSafeFileName(suffix: string): string {
@@ -140,7 +153,7 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#FAF5EB' : '#FFFFFF'
+    const bgColor = selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F1E6CF' : '#FFFFFF'
     const fileName = buildSafeFileName('全程行程圖')
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
       width: 390,
@@ -313,14 +326,16 @@ function handleOpenPrintPage() {
 </script>
 
 <template>
-  <BottomSheet
+  <component
+    :is="inline ? 'div' : BottomSheet"
     :open="open"
     label="帶走與分享行程"
     panel-class="max-w-xl max-h-[88vh] flex flex-col"
+    :class="inline ? 'paper-panel mx-auto w-full max-w-[560px] overflow-hidden' : undefined"
     @close="emit('close')"
   >
-    <!-- 頂部標題列 -->
-    <div class="flex items-center justify-between gap-3 px-5 pt-1 pb-3 border-b border-[#E5ECEF]">
+    <!-- 頂部標題列（攤平模式由分頁標題承擔，不重複） -->
+    <div v-if="!inline" class="flex items-center justify-between gap-3 px-5 pt-1 pb-3 border-b border-[#E5ECEF]">
       <div class="min-w-0">
         <h2 class="text-base font-bold text-[#1E3240] truncate">帶走／分享</h2>
         <p class="text-xs text-[#5D7485] truncate">{{ model.title }}</p>
@@ -338,7 +353,7 @@ function handleOpenPrintPage() {
     <!-- 可捲動內容區 -->
     <div
       data-scroll-lock-allow
-      class="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-5"
+      :class="inline ? 'px-4 py-4 sm:px-5 space-y-5' : 'flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-5'"
     >
       <p
         v-if="model.totalStops === 0"
@@ -399,6 +414,8 @@ function handleOpenPrintPage() {
         >
           分享{{ tripThemeLabel(selectedTheme) }}風手冊連結給旅伴
         </button>
+        <!-- 規劃器傳入：唯讀／共編連結與公開分享，併同一區塊並與套風格手冊連結區分 -->
+        <slot name="share-links" />
       </section>
 
       <!-- 動作 2：全程圖片 -->
@@ -459,12 +476,15 @@ function handleOpenPrintPage() {
           </button>
         </div>
 
+        <p class="text-[11px] text-[#7B91A1]">預覽僅供確認版面，點上方按鈕下載高解析 PNG</p>
         <!-- 即時卡片預覽：產圖後也保留，生成圖另外顯示在上方；
-             產圖失敗/空白時不會把有內容的預覽換成空白 -->
+             產圖失敗/空白時不會把有內容的預覽換成空白。
+             預設收合 420px＋漸層，避免長圖把下方匯出推太遠；截圖走離屏原尺寸節點，不截這裡 -->
         <div
           v-if="model.days.length"
           ref="previewHostRef"
-          class="rounded-2xl border border-[#E5ECEF] bg-[#F4F7F8] p-3 overflow-hidden"
+          class="relative select-none [-webkit-user-select:none] rounded-2xl border border-[#E5ECEF] bg-[#F4F7F8] px-4 py-3 overflow-hidden"
+          :class="previewExpanded ? '' : 'max-h-[420px]'"
         >
           <div
             class="mx-auto"
@@ -485,7 +505,20 @@ function handleOpenPrintPage() {
               />
             </div>
           </div>
+          <div
+            v-if="!previewExpanded"
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F4F7F8] to-transparent"
+          />
         </div>
+        <button
+          v-if="model.days.length"
+          type="button"
+          class="w-full h-[36px] rounded-full border border-[#D7E1E8] bg-white text-xs font-semibold text-[#1E3240]"
+          :aria-expanded="previewExpanded"
+          @click="previewExpanded = !previewExpanded"
+        >
+          {{ previewExpanded ? '收合預覽' : '展開完整預覽' }}
+        </button>
       </section>
 
       <!-- 動作 3：其他匯出（收合） -->
@@ -548,7 +581,7 @@ function handleOpenPrintPage() {
 
     <!-- 隱藏離屏固定 390px 渲染容器（專門供 DOM 轉 PNG 使用，不受裝置寬度與縮放影響） -->
     <div
-      v-if="open && model.days.length"
+      v-if="isActive && model.days.length"
       ref="captureHostRef"
       aria-hidden="true"
       class="fixed -left-[9999px] top-0 pointer-events-none"
@@ -559,5 +592,5 @@ function handleOpenPrintPage() {
         :theme="selectedTheme"
       />
     </div>
-  </BottomSheet>
+  </component>
 </template>
