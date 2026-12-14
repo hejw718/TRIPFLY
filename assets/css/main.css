@@ -1,11 +1,9 @@
-/* Master UI 2.3.3 — precompiled route (standalone.css).
- * Chosen over the source route: TripFly has no Master CSS and its layout is
- * Tailwind-driven (hundreds of Tailwind utilities). The source route would
- * require setting up the Master CSS compiler alongside Tailwind and risks
- * breaking existing utilities; standalone supplies every component without
- * Master CSS, and Tailwind keeps doing layout. base.css is omitted on
- * purpose: Tailwind's preflight already provides the equivalent reset. */
-@import '@master/ui/standalone.css';
+/* Master UI 2.3.3 — 只用全站實際用到的 components 子集。
+ * standalone.css 全量 655KB 內嵌每頁太重；元件源碼含 Master CSS @apply
+ * 無法直接編譯，改由 scripts/build-master-ui-subset.mjs 從預編譯檔抽
+ * btn/input/select/badge/chip/card/segmented/alert/icon/field 子集。
+ * 新增 Master 元件時改腳本白名單重跑，不要改回 standalone 全量。 */
+@import './master-ui-subset.css';
 
 @tailwind base;
 @tailwind components;
