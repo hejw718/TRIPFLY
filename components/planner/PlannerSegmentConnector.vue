@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
+import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
+import TimelineConnector from "~/components/planner/TimelineConnector.vue";
+import { formatDurationShortZh } from "~/utils/routeMath";
+import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
+
+defineProps<{
+  idx: number;
+  segment: ResolvedSegmentDisplay | null;
+  hasPass: boolean;
+  readonly: boolean;
+  accountingSuffix?: string;
+  ticketLabel?: string | null;
+  naverUrl?: string | null;
+}>();
+defineEmits<{
+  open: [idx: number];
+  "select-mode": [idx: number, mode: string];
+}>();
+</script>
+
+<template>
+<!-- 站間連接線：不是一張卡，只是上下兩站之間的連接。
+     上下站卡片已寫離開／抵達時間，這裡不重複；左側時間軸線上一顆
+     方式圖示圓圈，右邊一行：方式（可點改）· 分鐘（只寫一次）· 空檔／路程／車資，
+     「調整」是行尾安靜小字，面板點了才在下方展開。預設高度約一行（44px 觸控）。 -->
+<div
+  v-if="segment"
+  class="flex min-w-0 max-w-full items-stretch overflow-x-clip"
+>
+  <TimelineConnector :strong="hasPass">
+    <SegmentModeIcon :mode="segment?.displayMode || 'transit'" />
+  </TimelineConnector>
+  <div class="min-w-0 flex-1 overflow-x-clip">
+    <!-- 主線：一行看完——方式 · 分鐘 · 空檔（有才寫）· 路程 · 車資（有才寫） -->
+    <div
+      class="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg py-1"
+      :class="!readonly ? 'cursor-pointer' : ''"
+      :role="!readonly ? 'button' : undefined"
+      :tabindex="!readonly ? 0 : undefined"
+      :aria-label="!readonly ? '調整此段交通' : undefined"
+      @click="!readonly && $emit('open', idx)"
+      @keydown.enter="!readonly && $emit('open', idx)"
+    >
+      <SegmentModePicker
+        v-if="!readonly"
+        :label="segment?.modeShort || ''"
+        :override-mode="segment?.overrideMode"
+        :effective-mode="segment?.displayMode || 'transit'"
+        @select="$emit('select-mode', idx, $event)"
+      />
+      <span v-else class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
+        <span class="whitespace-nowrap">{{ segment?.modeShort }}</span>
+      </span>
+      <span class="order-3 w-full min-w-0 break-words leading-snug font-mono-num text-xs text-[#7B91A1] sm:order-none sm:w-auto sm:flex-1">
+        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
+      </span>
+      <span
+        v-if="ticketLabel"
+        class="order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none sm:order-none"
+        :class="ticketLabel === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
+      >{{ ticketLabel }}</span>
+      <span v-if="!readonly" aria-hidden="true" class="order-2 ml-auto shrink-0 px-1 text-[#8FA4B3] sm:order-none">✎</span>
+      <a
+        v-else-if="naverUrl"
+        :href="naverUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="ml-auto inline-flex shrink-0 items-center px-1 font-medium text-[#4A6B5D] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
+      >
+        Naver Map 導航 <ExternalIcon />
+      </a>
+    </div>
+
+    <!-- 白話說明：從哪站搭什麼到哪站，步行是替代方案還是下車後要走講清楚 -->
+  </div>
+</div>
+</template>

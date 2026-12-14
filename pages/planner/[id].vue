@@ -19,6 +19,7 @@ import PlannerStepTabs from "~/components/planner/PlannerStepTabs.vue";
 import PlannerDayHeader from "~/components/planner/PlannerDayHeader.vue";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
+import PlannerSegmentConnector from "~/components/planner/PlannerSegmentConnector.vue";
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import FlightPresetPicker from "~/components/ui/FlightPresetPicker.vue";
 import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
@@ -6483,61 +6484,17 @@ function handleSelectHandDrawnStop(index: number) {
               <span class="h-0.5 flex-1 bg-[#4A6B5D]" />
             </div>
 
-            <!-- 站間連接線：不是一張卡，只是上下兩站之間的連接。
-                 上下站卡片已寫離開／抵達時間，這裡不重複；左側時間軸線上一顆
-                 方式圖示圓圈，右邊一行：方式（可點改）· 分鐘（只寫一次）· 空檔／路程／車資，
-                 「調整」是行尾安靜小字，面板點了才在下方展開。預設高度約一行（44px 觸控）。 -->
-            <div
-              v-if="getSegmentBetween(idx)"
-              class="flex min-w-0 max-w-full items-stretch overflow-x-clip"
-            >
-              <TimelineConnector :strong="!!getSegmentPass(idx)">
-                <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
-              </TimelineConnector>
-              <div class="min-w-0 flex-1 overflow-x-clip">
-                <!-- 主線：一行看完——方式 · 分鐘 · 空檔（有才寫）· 路程 · 車資（有才寫） -->
-                <div
-                  class="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg py-1"
-                  :class="!isReadonly ? 'cursor-pointer' : ''"
-                  :role="!isReadonly ? 'button' : undefined"
-                  :tabindex="!isReadonly ? 0 : undefined"
-                  :aria-label="!isReadonly ? '調整此段交通' : undefined"
-                  @click="!isReadonly && openSegmentSheet(idx)"
-                  @keydown.enter="!isReadonly && openSegmentSheet(idx)"
-                >
-                  <SegmentModePicker
-                    v-if="!isReadonly"
-                    :label="getSegmentBetween(idx)?.modeShort || ''"
-                    :override-mode="getSegmentBetween(idx)?.overrideMode"
-                    :effective-mode="getSegmentBetween(idx)?.displayMode || 'transit'"
-                    @select="setSegmentMode(idx, $event)"
-                  />
-                  <span v-else class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
-                    <span class="whitespace-nowrap">{{ getSegmentBetween(idx)?.modeShort }}</span>
-                  </span>
-                  <span class="order-3 w-full min-w-0 break-words leading-snug font-mono-num text-xs text-[#7B91A1] sm:order-none sm:w-auto sm:flex-1">
-                    {{ getSegmentBetween(idx)?.isVerified ? "" : "約" }}{{ formatDurationShortZh(getSegmentBetween(idx)?.minutes || 0) }} · {{ getSegmentBetween(idx)?.distanceKm.toFixed(1) }}km<template v-if="getSegmentAccounting(idx)?.suffix">{{ getSegmentAccounting(idx)?.suffix }}</template><template v-if="getSegmentBetween(idx)?.fareText"> · {{ getSegmentBetween(idx)?.fareText }}</template>
-                  </span>
-                  <span
-                    v-if="getSegmentTicketLabel(idx)"
-                    class="order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none sm:order-none"
-                    :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
-                  >{{ getSegmentTicketLabel(idx) }}</span>
-                  <span v-if="!isReadonly" aria-hidden="true" class="order-2 ml-auto shrink-0 px-1 text-[#8FA4B3] sm:order-none">✎</span>
-                  <a
-                    v-else-if="getNaverSegmentUrl(idx)"
-                    :href="getNaverSegmentUrl(idx)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="ml-auto inline-flex shrink-0 items-center px-1 font-medium text-[#4A6B5D] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 btn-h-md"
-                  >
-                    Naver Map 導航 <ExternalIcon />
-                  </a>
-                </div>
-
-                <!-- 白話說明：從哪站搭什麼到哪站，步行是替代方案還是下車後要走講清楚 -->
-              </div>
-            </div>
+            <PlannerSegmentConnector
+              :idx="idx"
+              :segment="getSegmentBetween(idx)"
+              :has-pass="!!getSegmentPass(idx)"
+              :readonly="isReadonly"
+              :accounting-suffix="getSegmentAccounting(idx)?.suffix"
+              :ticket-label="getSegmentTicketLabel(idx)"
+              :naver-url="getNaverSegmentUrl(idx)"
+              @open="openSegmentSheet"
+              @select-mode="setSegmentMode"
+            />
           </div>
 
           <button
