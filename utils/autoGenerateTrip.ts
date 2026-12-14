@@ -375,11 +375,42 @@ const MORNING_PREP_MIN = 15
 
 export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysResult {
   const { daysCount, flight, mode, members } = opts
-  const sights = opts.sights
-  const restaurants = opts.restaurants
   const airportPlace = opts.airportPlace
   const hotelPlace = opts.hotelPlace
   const wishlistIds = opts.wishlistIds || new Set<string>()
+  // 池子座標衛生：AI 偶爾給兩站同一組座標（或沒給座標），排進去就會出現
+  // 0 分 0km 段＋「尚未取得真實座標」橫幅，生成自己生出警告。進管線前先過濾
+  // 無效座標，並把與已保留站（或機場／住宿）座標幾乎重疊的後到站丟掉；
+  // 口袋名單是使用者指定要去的，保留並讓重疊的非口袋站讓路。
+  const hasValidCoord = (p: Place) =>
+    Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
+    Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 &&
+    !(p.lat === 0 && p.lng === 0)
+  const sanitizePool = (pool: Place[], taken: Place[]): Place[] => {
+    const kept: Place[] = []
+    const overlaps = (p: Place, list: Place[]) =>
+      list.some((q) => q.id !== p.id && calculateDistanceKm(p.lat, p.lng, q.lat, q.lng) < 0.03)
+    for (const p of pool) {
+      if (!hasValidCoord(p)) continue
+      if (kept.some((q) => q.id === p.id)) continue
+      if (overlaps(p, taken) && !wishlistIds.has(p.id)) continue
+      if (overlaps(p, kept)) {
+        if (!wishlistIds.has(p.id)) continue
+        // 口袋站座標與先保留的非口袋站重疊：換掉先保留的那站
+        for (let i = kept.length - 1; i >= 0; i--) {
+          if (calculateDistanceKm(p.lat, p.lng, kept[i].lat, kept[i].lng) < 0.03 && !wishlistIds.has(kept[i].id)) {
+            kept.splice(i, 1)
+          }
+        }
+        if (overlaps(p, kept)) continue
+      }
+      kept.push(p)
+    }
+    return kept
+  }
+  const basePlaces = [airportPlace, hotelPlace].filter((p): p is Place => Boolean(p))
+  const sights = sanitizePool(opts.sights, basePlaces)
+  const restaurants = sanitizePool(opts.restaurants, [...basePlaces, ...sights])
   const timelineMode = mode === 'transit' ? 'transit' : 'car'
   const toMin = (hhmm?: string, fallback = 14 * 60) => {
     if (!hhmm) return fallback
@@ -1019,6 +1050,42 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       })
       const trial = perDay[idx].filter((_, i) => i !== removable[0].i)
       perDay[idx] = finalizeDay(trial, idx, perDay[idx])
+    }
+  }
+  // 回程日到機場時間校準：生成目標是提早 15–30 分緩衝（不壓線），
+  // 提早超過半小時就會被規劃器提示「太早了、可以多玩」——自己生成的
+  // 行程不要自己跳提示。太早到就把回程日開跑往後挪到約提早 20 分，
+  // 上午多睡一點／慢慢吃早餐，不要在機場空等；但早餐不挪到太晚、
+  // 開跑不挪過 10:30，挪完再驗一次不壓線才採用。
+  if (daysCount > 1 && airportPlace && flight?.departureTime) {
+    const idx = daysCount - 1
+    const stats = dayStats(idx)
+    const targetEnd = airportDeadline - 20
+    if (stats.end > 0 && stats.end < airportDeadline - 30) {
+      const tl = timelineOfDay(perDay[idx], idx)
+      const firstStopIdx = perDay[idx].findIndex((p) => !isBasePlace(p))
+      const firstStop = firstStopIdx >= 0 ? perDay[idx][firstStopIdx] : null
+      const firstArrival = firstStopIdx >= 0 && tl[firstStopIdx] ? toMin(tl[firstStopIdx].arrivalTime, 0) : 0
+      // 早餐最晚 10:30 開始、午餐最晚 12:30、一般景點最晚 11:30
+      const firstStopCap = !firstStop
+        ? Infinity
+        : firstStop.category === '知名餐廳'
+          ? depMin >= 17 * 60 ? 12 * 60 + 30 : 10 * 60 + 30
+          : 11 * 60 + 30
+      const currentStart = dayStartTimes[idx] ? toMin(dayStartTimes[idx]) : 9 * 60 + 30
+      const shift = Math.min(
+        targetEnd - stats.end,
+        firstStopCap - firstArrival,
+        10 * 60 + 30 - currentStart
+      )
+      if (shift >= 10) {
+        const prevStart = dayStartTimes[idx]
+        const newStart = currentStart + shift
+        dayStartTimes[idx] =
+          `${String(Math.floor(newStart / 60)).padStart(2, '0')}:${String(newStart % 60).padStart(2, '0')}`
+        // 挪完驗證：到機場仍提早至少 15 分才採用，否則還原（不壓線優先）
+        if (dayStats(idx).end > airportDeadline - 15) dayStartTimes[idx] = prevStart
+      }
     }
   }
 

@@ -4600,14 +4600,6 @@ function getSegmentBetween(index: number) {
         ? undefined
         : rawLiveDetail.replace("即時路況・", "車資參考：")
       : rawLiveDetail;
-  // 車資只留金額當行尾小字（例如「約 ₩25,000」），不把整串即時路況文字塞進主線
-  const fareMatch = liveDetail?.match(/₩\s?[\d,]+/);
-  const fareText = fareMatch
-    ? `約 ${fareMatch[0].replace(/\s/g, "")}`
-    : effectiveMode === "taxi" && segOv?.mode !== "walk"
-      ? taxiFareText(distanceKm, `${currentCityLabel.value} ${state.value.customDestination || ""}`)
-      : undefined;
-
   const gapMinutes = currentDayTimeline.value[index + 1]?.gapMinutesBefore || 0;
   // 目前實際顯示的方式（給段上選擇器標示用）：覆寫優先，其次看顯示標籤，最後跟隨全天
   const displayMode: "walk" | "transit" | "car" | "taxi" =
@@ -4619,6 +4611,18 @@ function getSegmentBetween(index: number) {
         : modeShort.includes("自駕")
           ? "car"
           : effectiveMode);
+  // 車資只留金額當行尾小字（例如「約 ₩25,000」），不把整串即時路況文字塞進主線。
+  // 以實際顯示方式為準：短距離自動判步行的段沒有覆寫紀錄，不能因為全天模式是
+  // 計程車就掛車費；步行／自駕不顯示金額，只有計程車與大眾運輸才有車費估算。
+  const fareMatch = liveDetail?.match(/₩\s?[\d,]+/);
+  const fareText =
+    displayMode === "walk" || displayMode === "car"
+      ? undefined
+      : fareMatch
+        ? `約 ${fareMatch[0].replace(/\s/g, "")}`
+        : displayMode === "taxi"
+          ? taxiFareText(distanceKm, `${currentCityLabel.value} ${state.value.customDestination || ""}`)
+          : undefined;
 
   return {
     ...base,

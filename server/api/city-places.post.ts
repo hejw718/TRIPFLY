@@ -52,7 +52,7 @@ export default defineEventHandler(async (event) => {
 
   const cfEnv = (event?.context as any)?.cloudflare?.env || {}
   const kv = cfEnv.TRIPS_KV
-  const cacheKey = `city-places:v5:${normalizeKey(destination)}`
+  const cacheKey = `city-places:v6:${normalizeKey(destination)}`
 
   if (kv) {
     try {
@@ -120,6 +120,9 @@ export default defineEventHandler(async (event) => {
     }
     if (!coord) continue
     if (center && distanceKm(center.lat, center.lng, coord.lat, coord.lng) > 100) continue
+    // AI 偶爾給兩站同一組座標，排進行程會變成 0 分 0km 段＋未定位警告；
+    // 與已接受站座標幾乎重疊（30 公尺內）的後到站直接丟掉
+    if (places.some((p) => distanceKm(p.lat, p.lng, coord!.lat, coord!.lng) < 0.03)) continue
     places.push({
       id: `ai-${normalizeKey(destination)}-${places.length + 1}`,
       name: String(draft.name).slice(0, 40),
