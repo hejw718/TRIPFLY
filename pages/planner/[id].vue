@@ -72,7 +72,8 @@ import {
   resolveDestinationCountry,
 } from "~/utils/destination";
 import { buildAffiliateUrl, directTicketLinksFor, isDirectAffiliateProductUrl } from "~/config/affiliates";
-import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
+import { TRAVEL_STYLES, fetchAiCityPlaces } from "~/utils/autoGenerateTrip";
+import { aiPlacesFor, mergeAiPlaces } from "~/utils/aiCityPlaces";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   classifyPass,
@@ -3524,12 +3525,79 @@ async function copyLocalAddress(place: Place) {
   } catch { /* 複製失敗就讓使用者長按選取 */ }
 }
 
-const recommendedPlaces = computed(() =>
+// 推薦清單：內建資料（含自訂文字對得上的內建城市群組）＋這個自訂目的地的 AI 景點
+const builtinRecommendedPlaces = computed(() =>
   getRecommendedPlacesForDestination(
     state.value.cityId,
     state.value.customDestination,
   ),
 );
+const currentAiPlaces = computed(() =>
+  aiPlacesFor(state.value.customPlaces, state.value.customDestination || ""),
+);
+const recommendedPlaces = computed(() => {
+  const builtin = builtinRecommendedPlaces.value;
+  if (!currentAiPlaces.value.length) return builtin;
+  const seen = new Set(builtin.map((p) => p.id));
+  return [...builtin, ...currentAiPlaces.value.filter((p) => !seen.has(p.id))];
+});
+
+// 自訂目的地還沒有 AI 景點（剛改目的地，或建立行程時那次沒抓到）：停止輸入 1 秒後自動抓一次，
+// 加進 customPlaces 當推薦清單。已排進行程的站不動；舊目的地沒用到的 AI 景點會被換掉。
+// 同一個目的地這次開頁面只自動試一次，失敗時可按「重試」。
+const aiPlacesStatus = ref<"idle" | "loading" | "failed">("idle");
+const aiPlacesTried = new Set<string>();
+let aiPlacesTimer: ReturnType<typeof setTimeout> | null = null;
+let aiPlacesSeq = 0;
+
+function needsAiPlaces(dest: string): boolean {
+  if (!dest) return false;
+  // 自訂文字是內建城市（例如「濟州島」「日本北九州」）時用查證過的內建資料，不需要 AI
+  if (builtinRecommendedPlaces.value.length > 0) return false;
+  return currentAiPlaces.value.length === 0;
+}
+
+async function loadAiPlacesFor(dest: string) {
+  const seq = ++aiPlacesSeq;
+  aiPlacesTried.add(dest);
+  aiPlacesStatus.value = "loading";
+  const fetched = await fetchAiCityPlaces(dest);
+  if (seq !== aiPlacesSeq) return;
+  if (isReadonly.value || (state.value.customDestination || "").trim() !== dest) {
+    aiPlacesStatus.value = "idle";
+    return;
+  }
+  if (!fetched.length) {
+    aiPlacesStatus.value = "failed";
+    return;
+  }
+  const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
+  state.value.customPlaces = mergeAiPlaces(state.value.customPlaces, dest, fetched, usedIds);
+  aiPlacesStatus.value = "idle";
+}
+
+function retryAiPlaces() {
+  const dest = (state.value.customDestination || "").trim();
+  if (isReadonly.value || !needsAiPlaces(dest)) return;
+  void loadAiPlacesFor(dest);
+}
+
+watch(
+  () => [(state.value.customDestination || "").trim(), currentAiPlaces.value.length, isInitialLoading.value] as const,
+  ([dest, , loading]) => {
+    if (aiPlacesTimer) clearTimeout(aiPlacesTimer);
+    if (loading || isReadonly.value || !import.meta.client || !needsAiPlaces(dest)) {
+      if (!needsAiPlaces(dest)) aiPlacesStatus.value = "idle";
+      return;
+    }
+    if (aiPlacesTried.has(dest)) return;
+    aiPlacesTimer = setTimeout(() => void loadAiPlacesFor(dest), 1000);
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => {
+  if (aiPlacesTimer) clearTimeout(aiPlacesTimer);
+});
 
 const cityPlaceCategories = computed(() => {
   const cats = new Set(recommendedPlaces.value.map((p) => p.category));
@@ -6491,6 +6559,20 @@ function handleSelectHandDrawnStop(index: number) {
               {{ availablePlaces.length }} PLACES
             </span>
           </div>
+
+          <p
+            v-if="aiPlacesStatus === 'loading'"
+            class="text-[11px] text-[#5D7485] bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1.5"
+          >
+            正在請 AI 挑選{{ currentCityLabel }}的景點與餐廳，約需 10–20 秒…
+          </p>
+          <p
+            v-else-if="aiPlacesStatus === 'failed'"
+            class="flex items-center justify-between gap-2 text-[11px] text-[#B84A27] bg-[#FBEFEA] border border-[#B84A27]/25 px-2.5 py-1.5"
+          >
+            <span>{{ currentCityLabel }}的推薦景點暫時抓不到，可以先用上方搜尋加入。</span>
+            <button type="button" class="shrink-0 underline underline-offset-4" @click="retryAiPlaces">重試</button>
+          </p>
 
           <!-- Google Maps 風格快速搜尋並點選加入任意真實地點（依距離當日最新景點由近到遠排序） -->
           <PlaceAutocomplete
