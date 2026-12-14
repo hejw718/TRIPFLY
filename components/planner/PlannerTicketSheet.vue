@@ -14,6 +14,8 @@ defineProps<{
   expandedPassDetailIds: Set<string>;
   readonly: boolean;
   passMarkedDayNumbers: (passId: string) => number[];
+  /** 「排入 D2-D3 使用」按鈕文字：要看目前天數與行程長度，由規劃器提供 */
+  passRangeButtonLabel: (row: TicketTrialRow) => string;
   isPassOwned: (passId: string) => boolean;
   getOwnedPassSource: (passId: string) => string;
   getOwnedPassLink: (passId: string) => string;

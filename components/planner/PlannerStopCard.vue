@@ -190,8 +190,8 @@ defineEmits<{
             {{ closedDayWarning }}
           </span>
           <a
-            v-if="ticket?.purchased && normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
-            :href="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
+            v-if="ticket?.purchased && ticketUrl"
+            :href="ticketUrl"
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2 transition-colors btn-h-sm"

@@ -2,7 +2,12 @@
 // STEP 1：目的地、日期與移動方式（自規劃器主檔拆出）
 import { TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
 import type { Place, PlannerState } from '~/types/travel'
-defineProps<{
+import {
+  getDestinationTimezoneInfo,
+  resolveDestinationAirport,
+  resolveDestinationProfile
+} from '~/utils/destination'
+const props = defineProps<{
   state: PlannerState
   readonly?: boolean
   isCustomDestination?: boolean
@@ -15,6 +20,20 @@ const emit = defineEmits<{
   (e: 'addDay'): void
   (e: 'removeDay'): void
 }>()
+
+// 自訂目的地解析結果：顯示「已解析：時區／機場」或「查無」提示
+const customDestinationInfo = computed(() => {
+  const raw = props.state.customDestination?.trim() || ''
+  if (!raw) return null
+  const profile = resolveDestinationProfile(raw)
+  const tz = getDestinationTimezoneInfo(
+    props.state.cityId,
+    raw,
+    props.state.startDate ? new Date(`${props.state.startDate}T12:00:00`) : new Date()
+  )
+  const airport = resolveDestinationAirport(props.state.cityId, raw)
+  return { raw, profile, tz, airport }
+})
 </script>
 
 <template>

@@ -25,6 +25,7 @@ const {
   customDestinationInputRef,
   startDate,
   selectedDays,
+  travelMonth,
   familyMembers,
   selectedInterestIds,
   selectedStyleIds,

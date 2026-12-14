@@ -18,6 +18,19 @@ function pick(city: string) {
   emit('update:modelValue', city)
   open.value = false
 }
+
+// 失焦後稍等再收起，讓點選建議來得及觸發（模板裡不能直接呼叫 setTimeout）
+let closeTimer: ReturnType<typeof setTimeout> | null = null
+function closeLater() {
+  if (closeTimer) clearTimeout(closeTimer)
+  closeTimer = setTimeout(() => {
+    open.value = false
+    closeTimer = null
+  }, 150)
+}
+onBeforeUnmount(() => {
+  if (closeTimer) clearTimeout(closeTimer)
+})
 </script>
 
 <template>
@@ -31,7 +44,7 @@ function pick(city: string) {
       autocomplete="off"
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value); open = true"
       @focus="open = true"
-      @blur="setTimeout(() => (open = false), 150)"
+      @blur="closeLater"
       @keydown.enter="emit('enter')"
     />
     <ul

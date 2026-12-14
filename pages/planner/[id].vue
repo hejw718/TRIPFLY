@@ -64,12 +64,9 @@ import {
 import { getPlaceById, getPlacesByCity } from "~/data/places";
 import { getRecommendedPlacesForDestination } from "~/data/recommendedPlaces";
 import {
-  getDestinationTimezoneInfo,
   getRecommendedPassesFor,
   inferDestinationText,
-  resolveDestinationAirport,
   resolveDestinationCountry,
-  resolveDestinationProfile,
 } from "~/utils/destination";
 import { buildAffiliateUrl, directTicketLinksFor, isDirectAffiliateProductUrl } from "~/config/affiliates";
 import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
@@ -1654,7 +1651,14 @@ function isSaneLiveResult(
 }
 
 
-function buildLiveSegmentKey(from: Place, to: Place, mode: "transit" | "car"): string {
+// 即時路況 API 只分大眾運輸／開車兩種；計程車走一般道路，一律以開車查與存。
+// 送出查詢 (fetchLiveTransitForCurrentDay) 與讀取結果 (getSegmentBetween) 都經過這裡，key 才對得上。
+type LiveQueryMode = "transit" | "car";
+function liveQueryMode(mode: "transit" | "car" | "taxi"): LiveQueryMode {
+  return mode === "transit" ? "transit" : "car";
+}
+
+function buildLiveSegmentKey(from: Place, to: Place, mode: LiveQueryMode): string {
   return `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
 }
 
@@ -4173,19 +4177,6 @@ const cityRecommendedPasses = computed<ItineraryPassItem[]>(() => {
 });
 
 // 自訂目的地解析結果（時區／機場／國家），供 Step 1 顯示與登機證使用
-const customDestinationInfo = computed(() => {
-  const raw = state.value.customDestination?.trim() || "";
-  if (!raw) return null;
-  const profile = resolveDestinationProfile(raw);
-  const tz = getDestinationTimezoneInfo(
-    state.value.cityId,
-    raw,
-    state.value.startDate ? new Date(`${state.value.startDate}T12:00:00`) : new Date(),
-  );
-  const airport = resolveDestinationAirport(state.value.cityId, raw);
-  return { raw, profile, tz, airport };
-});
-
 // 路段級套票直接標記（唯一資料源：左側移動線、上方摘要條、右側套票卡 100% 同步）
 const openSegmentPickerIdx = ref<number | null>(null);
 
@@ -4628,8 +4619,11 @@ async function fetchLiveTransitForCurrentDay() {
     if (Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001) continue;
     const segOv = currentDay.value?.segmentOverrides?.[i];
     if (segOv?.mode === "walk") continue;
-    const mode: "transit" | "car" =
-      segOv?.mode === "car" ? "car" : segOv?.mode === "transit" ? "transit" : state.value.transportMode;
+    const mode = liveQueryMode(
+      segOv?.mode === "car" || segOv?.mode === "taxi" || segOv?.mode === "transit"
+        ? segOv.mode
+        : state.value.transportMode,
+    );
     const key = buildLiveSegmentKey(a, b, mode);
     if (liveTransitMap.value[key]) continue;
     pendingByMode[mode].push({ key, fromLat: a.lat, fromLng: a.lng, toLat: b.lat, toLng: b.lng });
@@ -4694,9 +4688,10 @@ function getSegmentBetween(index: number) {
         ? "transit"
         : state.value.transportMode;
 
-  const segKey = buildLiveSegmentKey(from, to, effectiveMode);
+  const liveMode = liveQueryMode(effectiveMode);
+  const segKey = buildLiveSegmentKey(from, to, liveMode);
   const rawLive = segOv?.mode === "walk" ? undefined : liveTransitMap.value[segKey];
-  const live = isSaneLiveResult(effectiveMode, from.lat, from.lng, to.lat, to.lng, rawLive)
+  const live = isSaneLiveResult(liveMode, from.lat, from.lng, to.lat, to.lng, rawLive)
     ? rawLive
     : undefined;
 
@@ -7094,6 +7089,7 @@ function handleSelectHandDrawnStop(index: number) {
           :expanded-pass-detail-ids="expandedPassDetailIds"
           :readonly="isReadonly"
           :pass-marked-day-numbers="passMarkedDayNumbers"
+          :pass-range-button-label="passRangeButtonLabel"
           :is-pass-owned="isPassOwned"
           :get-owned-pass-source="getOwnedPassSource"
           :get-owned-pass-link="getOwnedPassLink"
