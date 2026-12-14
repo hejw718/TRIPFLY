@@ -11,6 +11,8 @@ const props = withDefaults(
     cancelLabel?: string;
     /** danger＝刪除類紅色；primary＝非破壞性確認（如遠距離站點）用品牌綠 */
     tone?: "danger" | "primary";
+    /** 第三個選擇（例如「仍要修改」）；有給時三顆按鈕直排 */
+    secondaryLabel?: string;
   }>(),
   { confirmLabel: "刪除", cancelLabel: "取消", tone: "danger" },
 );
@@ -18,6 +20,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: "confirm"): void;
   (e: "cancel"): void;
+  (e: "secondary"): void;
 }>();
 
 const dialogRef = ref<HTMLElement | null>(null);
@@ -116,7 +119,7 @@ onBeforeUnmount(() => {
             {{ message }}
           </p>
         </div>
-        <div class="flex gap-2 px-5 pb-5">
+        <div class="flex gap-2 px-5 pb-5" :class="secondaryLabel ? 'flex-col-reverse' : ''">
           <button
             ref="cancelButtonRef"
             type="button"
@@ -124,6 +127,14 @@ onBeforeUnmount(() => {
             @click="emit('cancel')"
           >
             {{ cancelLabel }}
+          </button>
+          <button
+            v-if="secondaryLabel"
+            type="button"
+            class="flex-1 rounded-full border border-[#4A6B5D]/50 bg-white font-medium text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]/50 btn-h-md"
+            @click="emit('secondary')"
+          >
+            {{ secondaryLabel }}
           </button>
           <button
             type="button"

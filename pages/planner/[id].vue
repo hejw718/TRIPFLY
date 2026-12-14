@@ -74,6 +74,7 @@ import {
 import { buildAffiliateUrl, directTicketLinksFor, isDirectAffiliateProductUrl } from "~/config/affiliates";
 import { TRAVEL_STYLES, fetchAiCityPlaces } from "~/utils/autoGenerateTrip";
 import { aiPlacesFor, mergeAiPlaces } from "~/utils/aiCityPlaces";
+import { retitleForDestination } from "~/utils/tripTitle";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   classifyPass,
@@ -464,6 +465,9 @@ interface PendingConfirm {
   cancelLabel?: string;
   // 加入遠距離站點後會自己捲到新站，不要再還原舊捲動位置蓋掉
   skipScrollRestore?: boolean;
+  // 第三個選擇（例如改目的地時的「仍要修改」）
+  secondaryLabel?: string;
+  secondaryAction?: () => void | Promise<void>;
 }
 const pendingConfirm = ref<PendingConfirm | null>(null);
 
@@ -477,9 +481,17 @@ function askConfirm(
     tone?: "danger" | "primary";
     cancelLabel?: string;
     skipScrollRestore?: boolean;
+    secondaryLabel?: string;
+    secondaryAction?: () => void | Promise<void>;
   },
 ) {
   pendingConfirm.value = { title, message, confirmLabel, action, ...options };
+}
+
+async function handlePendingSecondary() {
+  const pending = pendingConfirm.value;
+  pendingConfirm.value = null;
+  await pending?.secondaryAction?.();
 }
 
 async function handlePendingConfirm() {
@@ -4129,9 +4141,63 @@ function duplicateCurrentDay() {
 
 function switchCity(cityId: Place["cityId"]) {
   if (isReadonly.value) return;
-  state.value.cityId = cityId;
-  state.value.customDestination = undefined;
-  showCustomDestinationInput.value = false;
+  if (cityId === state.value.cityId && !state.value.customDestination?.trim()) return;
+  requestDestinationChange(cityNameMap[cityId] || "新目的地", () => {
+    state.value.cityId = cityId;
+    state.value.customDestination = undefined;
+    showCustomDestinationInput.value = false;
+  });
+}
+
+function changeCustomDestination(value: string) {
+  if (isReadonly.value) return;
+  const next = value.trim();
+  // 清空自訂目的地不算換地方，直接套用
+  if (!next) {
+    state.value.customDestination = "";
+    return;
+  }
+  requestDestinationChange(next, () => {
+    state.value.customDestination = next;
+  });
+}
+
+// 改目的地：還沒排站直接改；已排了站就先問——去別的地方通常是另一趟旅行，
+// 舊的站、住宿、航班不會自動換掉，建議另開新行程。自動產生的標題跟著換地名。
+function requestDestinationChange(newLabel: string, apply: () => void) {
+  const oldLabel = currentCityLabel.value;
+  const doApply = () => {
+    apply();
+    state.value.title = retitleForDestination(state.value.title, oldLabel, currentCityLabel.value);
+  };
+  const stops = totalStopsCount.value;
+  if (stops === 0 || oldLabel === newLabel) {
+    doApply();
+    return;
+  }
+  askConfirm(
+    `改成去${newLabel}？`,
+    `這份行程已經排了 ${stops} 站（${oldLabel}）。改目的地後，這些站、住宿和航班都會留著，不會自動換成${newLabel}的。如果是另一趟旅行，建議另開一份新行程，這份保留不動。`,
+    "另開新行程",
+    () => startNewTripFor(newLabel),
+    { tone: "primary", cancelLabel: "取消", secondaryLabel: "仍要修改這份", secondaryAction: doApply },
+  );
+}
+
+// 另開新行程：沿用日期、天數、成員、風格與交通方式，目的地換成新的，從 STEP 1 開始
+function startNewTripFor(newLabel: string) {
+  const id = `trip-${Date.now().toString(36)}`;
+  const next = createDefaultState(id);
+  const builtin = (Object.keys(cityNameMap) as Place["cityId"][]).find((c) => cityNameMap[c] === newLabel);
+  if (builtin) next.cityId = builtin;
+  else next.customDestination = newLabel;
+  next.startDate = state.value.startDate;
+  next.days = state.value.days.map((d) => ({ dayNumber: d.dayNumber, title: `第 ${d.dayNumber} 天`, placeIds: [] }));
+  next.members = state.value.members ? { ...state.value.members } : undefined;
+  next.travelStyles = state.value.travelStyles ? [...state.value.travelStyles] : undefined;
+  next.transportMode = state.value.transportMode;
+  next.draftTouched = true;
+  router.push(`/planner/${id}?data=${encodePlannerSharePayload(next)}&step=1`);
 }
 
 const showCustomDestinationInput = ref(false);
@@ -5546,7 +5612,7 @@ function handleSelectHandDrawnStop(index: number) {
     </section>
 
     <!-- ==================== STEP 1：基本設定 ==================== -->
-    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" @toggle-style="toggleTravelStyle" @switch-city="switchCity" @enable-custom="enableCustomDestination" @add-day="addDay" @remove-day="removeLastDay" />
+    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" @toggle-style="toggleTravelStyle" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @add-day="addDay" @remove-day="removeLastDay" />
     <section v-if="plannerStep === 2" class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-4">
         <div>
@@ -7717,7 +7783,9 @@ function handleSelectHandDrawnStop(index: number) {
       :confirm-label="pendingConfirm?.confirmLabel || '刪除'"
       :cancel-label="pendingConfirm?.cancelLabel || '取消'"
       :tone="pendingConfirm?.tone || 'danger'"
+      :secondary-label="pendingConfirm?.secondaryLabel"
       @confirm="handlePendingConfirm"
+      @secondary="handlePendingSecondary"
       @cancel="pendingConfirm = null"
     />
 

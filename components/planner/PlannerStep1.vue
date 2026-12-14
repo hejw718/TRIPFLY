@@ -19,9 +19,27 @@ const emit = defineEmits<{
   (e: 'toggleStyle', id: string): void
   (e: 'switchCity', id: Place['cityId']): void
   (e: 'enableCustom'): void
+  (e: 'changeCustomDestination', value: string): void
   (e: 'addDay'): void
   (e: 'removeDay'): void
 }>()
+
+// 自訂目的地輸入：打完（離開輸入框或按 Enter）才送出，由規劃器決定要不要先確認
+// （已排了站的行程改目的地會問要不要另開新行程）。送出後輸入框先回到目前值，
+// 規劃器真的改了 state 再跟著更新。
+const destDraft = ref(props.state.customDestination || '')
+watch(
+  () => props.state.customDestination,
+  (v) => {
+    destDraft.value = v || ''
+  }
+)
+function commitDestination() {
+  const next = destDraft.value.trim()
+  if (next === (props.state.customDestination || '').trim()) return
+  emit('changeCustomDestination', next)
+  destDraft.value = props.state.customDestination || ''
+}
 
 // 自訂目的地解析結果：顯示「已解析：時區／機場」或「查無」提示
 const customDestinationInfo = computed(() => {
@@ -111,8 +129,10 @@ const customDestinationInfo = computed(() => {
             </label>
             <input
               id="custom-dest-input"
-              v-model="state.customDestination"
+              v-model="destDraft"
               :disabled="readonly"
+              @change="commitDestination"
+              @keydown.enter.prevent="commitDestination"
               type="text"
               placeholder="例如：泰國曼谷、越南峴港、法國巴黎、冰島、台南..."
               class="input input-sm w-full text-xs"
