@@ -459,21 +459,21 @@ export function formatTripAsLineText(model: TripExportModel): string {
 
 export type AiImagePromptStyle =
   | 'handdrawn-map'
-  | 'vintage-stamp'
+  | 'watercolor-story-map'
   | 'card-grid'
   | 'picturebook-website'
 
 /**
  * AI Prompt 不再有自己的風格選擇器，直接連動彈窗上方四主題：
  * 清爽時間表→卡片式每日一格、地圖路線→日式手繪攻略地圖、
- * 日系繪本→日系繪本行程網站、日系旅手帳→復古旅行郵票。
+ * 日系繪本→日系繪本行程網站、日系旅手帳→水彩故事地圖。
  * 原「霓虹燈夜景」沒有對應主題，移除，避免上下兩組狀態不同步。
  */
 export const AI_PROMPT_STYLE_BY_THEME: Record<TripThemeId, AiImagePromptStyle> = {
   timetable: 'card-grid',
   maproute: 'handdrawn-map',
   picturebook: 'picturebook-website',
-  journal: 'vintage-stamp'
+  journal: 'watercolor-story-map'
 }
 
 export const AI_IMAGE_PROMPT_STYLES: Array<{
@@ -488,10 +488,10 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
       '溫暖柔和的日式手繪攻略地圖風：奶油底色、手繪線條與水彩感小插圖，景點、美食、住宿、交通用小圖示標示，虛線箭頭串起每天路線，每天一格分區清楚。'
   },
   {
-    id: 'vintage-stamp',
-    label: '復古旅行郵票',
+    id: 'watercolor-story-map',
+    label: '水彩故事地圖',
     description:
-      '復古旅行郵票風：米白紙紋背景、四邊齒孔邊框、低飽和版畫感配色，像一張大型紀念郵票，角落可有郵戳與面額小字裝飾，但行程文字仍要清楚可讀。'
+      '水彩故事地圖風：像水彩插畫家手繪的旅行故事地圖，粉彩暖黃、柔藍與粉色水彩暈染，柔和輪廓，蜿蜒小徑串起每天的站點，每站配小插畫與時鐘時間，氛圍元素依目的地特色生成。'
   },
   {
     id: 'picturebook-website',
@@ -593,6 +593,53 @@ export function formatTripAsAiImagePrompt(
       '',
       '每日行程：',
       ...dayLines
+    ].join('\n')
+  }
+
+  if (style.id === 'watercolor-story-map') {
+    // 每站：時鐘時間＋站名＋一句亮點（備註優先，其次站點簡介截短）；不放完整地址，文字易糊
+    const watercolorDayLines = model.days.map((day) => {
+      const stopsText = day.exportStops.length
+        ? day.exportStops
+            .map((stop) => {
+              const highlight = (stop.note || stop.place.summary || '').trim().slice(0, 24)
+              const seg = stop.segmentToNext
+                ? `，接著${stop.segmentToNext.modeShort}約 ${formatDurationShortZh(stop.segmentToNext.minutes)}`
+                : ''
+              return `${stop.time.arrivalTime ? `${stop.time.arrivalTime} ` : ''}${stop.displayName}${highlight ? `（亮點：${highlight}）` : ''}${seg}`
+            })
+            .join(' → ')
+        : '自由安排（尚未排站點）'
+      const hotelText = day.nightHotel ? `；今晚住：${day.nightHotel.place.name}` : ''
+      return `- 第 ${day.dayNumber} 天${day.dateLabel ? `（${day.dateLabel}）` : ''}：${stopsText}${hotelText}`
+    })
+    return [
+      '請你扮演一位水彩插畫家，根據以下旅遊行程，幫我繪製一張「水彩故事地圖」風格的全程攻略圖（全部天數都在同一張圖上）：',
+      '',
+      '風格：',
+      '- 水彩手繪質感：粉彩暖黃、柔藍與粉色暈染，柔和輪廓、紙紋底，像翻開一本旅行繪本',
+      `- 氛圍元素依目的地「${model.cityLabel}」的特色生成（當地地標、街景、植物、交通工具與風景）；不要套用其他城市的元素，例如櫻花與奧斯曼建築只適合巴黎，目的地不是巴黎就不要畫。不確定的地標不要亂畫成別的城市。`,
+      '- 每天一條蜿蜒小徑串起站點，站點之間用小徑與方向感連接，像在地圖上散步',
+      '',
+      '內容：',
+      `- 頁首：標題、${model.daysCount} 天與日期範圍，字要大而清楚`,
+      '- 每站旁邊畫一個小小時鐘圖示，時鐘旁標該站時間；站名下方加一句亮點小字',
+      '- 地點畫代表性小插畫，交通段畫對應交通工具（列車、公車、計程車、步行腳印等），餐廳畫該餐食物插畫',
+      '- 不要寫完整地址，地址文字容易糊掉；只留站名、時間與一句亮點',
+      `- 版面比例：${ratio}，依天數分區呈現，每天一區、順序由上到下。`,
+      '- 圖上所有文字請使用正確清晰的繁體中文，站名與時間照下方資料一字不改，不要出現錯字、亂碼或英文裝飾字。',
+      '- 只畫下方提供的地點與資訊，不要編造沒有提供的景點、餐廳、飯店或時間；亮點照下方資料，不要自己加新資訊。',
+      '- 文字大小要足夠、對比清楚，放大或傳到 LINE 群組都讀得懂；寧可留白，不要塞滿。',
+      '- 畫面右下角加上一個低調的小署名：「直直走 SmoothWay」（不要做成巨大浮水印）。',
+      '',
+      `標題：【${model.title}】`,
+      `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主・共 ${model.totalStops} 站`,
+      ...(model.startDate ? [`出發日期：${model.startDate}`] : []),
+      ...(flightText ? [`班機：${flightText}`] : []),
+      `住宿：${hotelText}`,
+      '',
+      '每日行程：',
+      ...watercolorDayLines
     ].join('\n')
   }
 
