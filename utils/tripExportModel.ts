@@ -2,6 +2,7 @@ import { getPlaceById } from '~/data/places'
 import { isPlaceholderHotelId } from '~/data/sampleHotels'
 import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { formatOpenHoursLabel } from '~/utils/openHours'
+import { countTripStops } from '~/utils/myTrips'
 import { buildPlaceMapLink, type PlaceMapLink } from '~/utils/placeMapLink'
 import {
   computeDayTimeline,
@@ -357,7 +358,7 @@ export function buildTripExportModel(
     }
   })
 
-  const totalStops = days.reduce((sum, d) => sum + d.exportStops.length, 0)
+  const totalStops = countTripStops(state.days)
 
   return {
     id: state.id,

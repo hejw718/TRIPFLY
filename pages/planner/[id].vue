@@ -39,6 +39,7 @@ import {
   hasSubstantiveContent,
   isPristineBlankTrip,
   isPureEmptyAccountRecord,
+  countTripStops,
   listMyTrips,
 } from "~/utils/myTrips";
 import {
@@ -338,9 +339,7 @@ const PLANNER_STEPS = [
   { step: 4 as const, short: "帶走分享", title: "帶走／分享" },
 ];
 
-const totalStopsCount = computed(() =>
-  state.value.days.reduce((sum, d) => sum + d.placeIds.length, 0),
-);
+const totalStopsCount = computed(() => countTripStops(state.value.days));
 
 // 手機版 Step 3 專屬分頁切換（時間軸｜地圖｜加地點），避免手機排程時上下狂滑才能看地圖或加站
 const mobileStep3Tab = ref<"timeline" | "map" | "places">("timeline");

@@ -30,6 +30,24 @@ export function isDefaultTripTitle(title?: string): boolean {
   return DEFAULT_TITLES.has(t) || t.startsWith('自訂行程 #')
 }
 
+/**
+ * 全站站數唯一算法（頁首／我的行程／全程圖／手冊共用）：
+ * 未填住宿佔位卡不算站（不是真實站點），機場與真實住宿照算。
+ */
+export function countTripStops(
+  days?: Array<{ placeIds?: string[] }> | null
+): number {
+  if (!Array.isArray(days)) return 0
+  return days.reduce(
+    (sum, d) =>
+      sum +
+      (Array.isArray(d.placeIds)
+        ? d.placeIds.filter((id) => !isPlaceholderHotelId(id)).length
+        : 0),
+    0
+  )
+}
+
 function isRealHotelPlace(place?: { id?: string; name?: string } | null): boolean {
   if (!place) return false
   if (place.id && isPlaceholderHotelId(place.id)) return false
@@ -197,10 +215,7 @@ export function listMyTrips(): MyTripSummary[] {
       try {
         const parsed = JSON.parse(raw) as PlannerState
         if (!parsed || !Array.isArray(parsed.days)) continue
-        const stopsCount = parsed.days.reduce(
-          (sum, d) => sum + (Array.isArray(d.placeIds) ? d.placeIds.length : 0),
-          0
-        )
+        const stopsCount = countTripStops(parsed.days)
         const editKey =
           localStorage.getItem(`tripfly_edit_key_${id}`) || undefined
         // 純空白草稿不進正式列表也不計份數；本機先留著（排到一半找得回來），
