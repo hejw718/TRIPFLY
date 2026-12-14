@@ -362,6 +362,26 @@
   }
 }
 
+@keyframes ehon-slide {
+  0% {
+    transform: translateX(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes ehon-drift {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-7px);
+  }
+}
+
 @keyframes ehon-pop {
   0% {
     transform: scale(0.96);
@@ -385,10 +405,20 @@
   animation: ehon-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+.animate-ehon-slide {
+  animation: ehon-slide 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-ehon-drift {
+  animation: ehon-drift 3.2s ease-in-out infinite;
+}
+
 /* 完整支援系統「減少動態效果」無障礙設定 */
 @media (prefers-reduced-motion: reduce) {
   .animate-ehon-float,
-  .animate-ehon-pop {
+  .animate-ehon-pop,
+  .animate-ehon-slide,
+  .animate-ehon-drift {
     animation: none !important;
     transition: none !important;
   }
