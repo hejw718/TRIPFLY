@@ -24,11 +24,20 @@ function fetchRoadLine(
   if (hit) return hit
   const promise = (async (): Promise<[number, number][] | null> => {
     try {
-      const res = await $fetch<{ ok: boolean; coords: [number, number][] }>(
-        '/api/route-geometry',
-        { query: { points, profile }, timeout: 4500 }
+      // 直連 OSRM 公開路由（支援 CORS）；站內 /api/route-geometry 在 Cloudflare
+      // 抓不到 OSRM 會回空，實測 2026-12-14，故前端直接抓 geometry
+      const path = coords.map(([lat, lng]) => `${lng},${lat}`).join(';')
+      const res = await $fetch<{
+        code?: string
+        routes?: Array<{ geometry?: { coordinates?: [number, number][] } }>
+      }>(
+        `https://router.project-osrm.org/route/v1/${profile}/${path}?overview=simplified&geometries=geojson`,
+        { timeout: 4500 }
       )
-      if (res?.ok && Array.isArray(res.coords) && res.coords.length > 1) return res.coords
+      const raw = res?.routes?.[0]?.geometry?.coordinates
+      if (res?.code === 'Ok' && Array.isArray(raw) && raw.length > 1) {
+        return raw.map(([lng, lat]) => [lat, lng] as [number, number])
+      }
     } catch {
       // 逾時／失敗退回直線，不擋產圖
     }
