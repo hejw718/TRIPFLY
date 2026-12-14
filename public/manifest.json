@@ -1,7 +1,7 @@
 {
-  "name": "走順路 SmoothWay",
-  "short_name": "走順路",
-  "description": "走順路 SmoothWay 免費旅遊行程規劃：免登入順路排程與隨身旅行手冊",
+  "name": "直直走 SmoothWay",
+  "short_name": "直直走",
+  "description": "直直走 SmoothWay 免費旅遊行程規劃：免登入順路排程與隨身旅行手冊",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F4F7F9",

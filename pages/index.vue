@@ -68,6 +68,28 @@ useHead(() => ({
       type: 'application/ld+json',
       innerHTML: JSON.stringify({
         '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: '直直走 SmoothWay',
+        url: `${siteUrl}/`,
+        inLanguage: 'zh-Hant',
+        applicationCategory: 'TravelApplication',
+        operatingSystem: 'Web',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'TWD' },
+        featureList: [
+          '免登入 4 步驟自動生成順路行程',
+          '內建城市與自訂目的地',
+          '每日自動安排午餐晚餐並檢查營業時間',
+          '站間交通段與時間估算，交通方式由使用者選',
+          '交通套票試算與已購票券憑證管理',
+          '旅伴共編、出門手冊與公開分享',
+          '輸出 Excel 與旅行手冊'
+        ]
+      })
+    },
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: '行程攻略',
         itemListElement: PUBLIC_ITINERARIES.map((item, i) => ({
