@@ -7,7 +7,7 @@ defineProps<{ event: FlightTimelineEvent }>()
 
 <template>
   <div
-    class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-3 rounded-2xl border border-dashed border-[#4A6B5D]/50 bg-[#E3ECE6]/45 px-4 py-3"
+    class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-3 overflow-visible rounded-2xl border border-dashed border-[#4A6B5D]/50 bg-[#E3ECE6]/45 px-4 py-3.5"
     :aria-label="`${event.title} ${event.airline || ''} ${event.flightNo || ''} ${event.detail}`"
   >
     <span
@@ -39,10 +39,10 @@ defineProps<{ event: FlightTimelineEvent }>()
         </p>
       </div>
 
-      <p v-if="event.detail" class="min-w-0 break-words text-xs leading-relaxed text-[#3C5464] sm:text-[13px]">
+      <p v-if="event.detail" class="min-w-0 break-words pb-0.5 text-xs leading-5 text-[#3C5464] sm:text-[13px]">
         {{ event.detail }}
       </p>
-      <p v-if="event.deadlineText" class="min-w-0 break-words text-xs leading-relaxed text-[#5D7485]">
+      <p v-if="event.deadlineText" class="min-w-0 break-words pb-0.5 text-xs leading-5 text-[#5D7485]">
         {{ event.deadlineText }}
       </p>
     </div>

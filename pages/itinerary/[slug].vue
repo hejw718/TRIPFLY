@@ -1210,6 +1210,8 @@ const otherItineraries = computed(() =>
         <BoardingPassCards
           :city-id="itinerary.cityId"
           :flight="itinerary.flight"
+          :custom-destination="itinerary.customDestination || itinerary.cityName"
+          :start-date="itinerary.startDate"
           :days-count="itinerary.daysCount"
         />
       </div>

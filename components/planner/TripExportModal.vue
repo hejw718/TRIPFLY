@@ -40,6 +40,53 @@ const selectedTheme = ref<ImageCardTheme>('picturebook')
 const selectedDayIndex = ref(0)
 const captureHostRef = ref<HTMLElement | null>(null)
 
+// 預覽卡固定 390px 設計寬：依容器實際寬度等比例縮放並把版面寬高一起縮，
+// 手機上完整置中、不水平捲動（固定 scale 只縮視覺不縮版面，仍會溢出）
+const previewHostRef = ref<HTMLElement | null>(null)
+const previewCardRef = ref<HTMLElement | null>(null)
+const previewScale = ref(1)
+const previewCardHeight = ref(0)
+let previewResizeObserver: ResizeObserver | null = null
+
+function measurePreview() {
+  const host = previewHostRef.value
+  const card = previewCardRef.value
+  if (!host) return
+  const avail = host.clientWidth - 24 // 扣掉預覽框 p-3 左右內距
+  previewScale.value = avail > 0 ? Math.min(1, avail / 390) : 1
+  if (card) previewCardHeight.value = card.offsetHeight
+}
+
+watch(
+  () => props.open,
+  async (isOpen) => {
+    if (!isOpen) {
+      previewResizeObserver?.disconnect()
+      previewResizeObserver = null
+      return
+    }
+    await nextTick()
+    measurePreview()
+    if (previewHostRef.value && typeof ResizeObserver !== 'undefined') {
+      previewResizeObserver?.disconnect()
+      previewResizeObserver = new ResizeObserver(() => measurePreview())
+      previewResizeObserver.observe(previewHostRef.value)
+      if (previewCardRef.value) previewResizeObserver.observe(previewCardRef.value)
+    }
+  }
+)
+
+onBeforeUnmount(() => previewResizeObserver?.disconnect())
+
+// 切換天數：同步清掉上一張產好的 PNG，預覽與按鈕都跟著 selectedDayIndex 走
+function selectDay(idx: number) {
+  selectedDayIndex.value = idx
+  previewPngUrl.value = ''
+  previewPngFileName.value = ''
+  pngDoneMessage.value = ''
+  nextTick(measurePreview)
+}
+
 const generatingPng = ref(false)
 const pngDoneMessage = ref('')
 const previewPngUrl = ref('')
@@ -348,7 +395,7 @@ function handleOpenPrintPage() {
         </div>
 
         <!-- 天數切換 -->
-        <div v-if="model.days.length > 1" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div v-if="model.days.length > 1" class="-mx-5 flex items-center gap-1.5 overflow-x-auto px-5 pb-0.5 scroll-px-5">
           <button
             v-for="(day, idx) in model.days"
             :key="`export-day-tab-${day.dayNumber}`"
@@ -359,7 +406,7 @@ function handleOpenPrintPage() {
                 ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
                 : 'border-[#D7E1E8] bg-white text-[#5D7485]'
             "
-            @click="selectedDayIndex = idx"
+            @click="selectDay(idx)"
           >
             第 {{ day.dayNumber }} 天<span v-if="day.dateLabel" class="ml-1 opacity-75">{{ day.dateLabel }}</span>
           </button>
@@ -408,14 +455,28 @@ function handleOpenPrintPage() {
         <!-- 即時卡片預覽（未點產圖前先看樣式） -->
         <div
           v-else-if="activeDay"
-          class="rounded-2xl border border-[#E5ECEF] bg-[#F4F7F8] p-3 flex justify-center overflow-x-auto"
+          ref="previewHostRef"
+          class="rounded-2xl border border-[#E5ECEF] bg-[#F4F7F8] p-3 overflow-hidden"
         >
-          <div class="origin-top scale-[0.86] sm:scale-100 -mb-10 sm:mb-0">
-            <TripDayImageCard
-              :model="model"
-              :day="activeDay"
-              :theme="selectedTheme"
-            />
+          <div
+            class="mx-auto"
+            :style="{
+              width: `${390 * previewScale}px`,
+              height: previewCardHeight ? `${previewCardHeight * previewScale}px` : undefined
+            }"
+          >
+            <div
+              ref="previewCardRef"
+              class="origin-top-left"
+              :style="{ transform: `scale(${previewScale})` }"
+            >
+              <TripDayImageCard
+                :key="`${activeDay.dayNumber}-${selectedTheme}`"
+                :model="model"
+                :day="activeDay"
+                :theme="selectedTheme"
+              />
+            </div>
           </div>
         </div>
       </section>

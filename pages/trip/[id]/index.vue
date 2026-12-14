@@ -13,7 +13,7 @@ import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
-import { getRecommendedPassesFor, resolveDestinationCountry } from "~/utils/destination";
+import { getRecommendedPassesFor, inferDestinationText, resolveDestinationCountry } from "~/utils/destination";
 import { buildPlaceMapLink } from "~/utils/placeMapLink";
 import { isPlaceholderHotelId } from "~/data/sampleHotels";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
@@ -377,12 +377,25 @@ const nowTick = ref(Date.now());
 const previewTimeMinutes = ref<number | null>(null);
 let clockTimer: ReturnType<typeof setInterval> | null = null;
 
+const effectiveDestinationText = computed(() =>
+  state.value
+    ? inferDestinationText({
+        customDestination: state.value.customDestination,
+        title: state.value.title,
+        placeHints: [
+          ...(state.value.customPlaces || []).flatMap((pl) => [pl.country, pl.cityName, pl.name]),
+          ...(state.value.hotels || []).map((h) => h.place.name),
+          state.value.hotel?.name,
+        ],
+      })
+    : undefined,
+);
 const destinationNow = computed(() => {
   void nowTick.value;
   return getDestinationNow(
     state.value?.cityId || "busan",
     undefined,
-    state.value?.customDestination,
+    effectiveDestinationText.value,
   );
 });
 
@@ -1182,7 +1195,7 @@ onBeforeUnmount(() => {
             v-if="state.flight"
             :city-id="state.cityId"
             :flight="state.flight"
-            :custom-destination="state.customDestination"
+            :custom-destination="effectiveDestinationText"
             :start-date="state.startDate"
             :days-count="state.days.length"
             :outbound-airport-name="outboundAirportName"

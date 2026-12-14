@@ -378,6 +378,30 @@ export function getDestinationTimezoneInfo(
   }
 }
 
+/**
+ * 行程實際目的地文字：優先 customDestination；匯入／複製的行程可能沒填
+ * customDestination、cityId 還停在預設釜山，這時從標題、站點國家／城市、
+ * 飯店名稱推斷（例如標題含「紐西蘭」、飯店在 Auckland），推斷到自訂
+ * 目的地才採用，避免紐西蘭行程顯示「韓國當地時間 (UTC+9)」。
+ * 推斷不到回傳 undefined，維持內建城市判斷。
+ */
+export function inferDestinationText(input: {
+  customDestination?: string | null
+  title?: string | null
+  placeHints?: Array<string | null | undefined>
+}): string | undefined {
+  const custom = (input.customDestination || '').trim()
+  if (custom) return custom
+  const hints = [input.title, ...(input.placeHints || [])]
+  for (const hint of hints) {
+    const text = (hint || '').trim()
+    if (!text) continue
+    const profile = resolveDestinationProfile(text)
+    if (profile && profile.cityId === 'custom') return profile.label
+  }
+  return undefined
+}
+
 /** 目的地機場（自訂已解析 → 該地機場；內建 → 該城市機場；解析不到 → null）。 */
 export function resolveDestinationAirport(
   cityId: CityId,

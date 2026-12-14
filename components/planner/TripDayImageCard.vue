@@ -26,10 +26,16 @@ const flightHint = computed(() => {
     return `當日往返・${f.arrivalTime} 落地 ／ ${f.departureTime} 起飛`
   }
   if (isFirstDay.value && f.arrivalTime) {
-    return `去程班機 ${[f.outboundFlightNo, `${f.arrivalTime} 落地`].filter(Boolean).join(' ')}`
+    const route = f.outboundDepartTime
+      ? `${f.outboundDepartTime} 出發 → ${f.arrivalTime} 落地（當地時間）`
+      : `${f.arrivalTime} 落地`
+    return `去程班機 ${[f.outboundFlightNo, route].filter(Boolean).join('・')}`
   }
   if (isLastDay.value && f.departureTime) {
-    return `回程班機 ${[f.returnFlightNo, `${f.departureTime} 起飛`].filter(Boolean).join(' ')}`
+    const route = f.returnArrivalTime
+      ? `${f.departureTime} 起飛 → ${f.returnArrivalTime} 抵達（當地時間）`
+      : `${f.departureTime} 起飛`
+    return `回程班機 ${[f.returnFlightNo, route].filter(Boolean).join('・')}`
   }
   return ''
 })
@@ -187,7 +193,14 @@ const flightHint = computed(() => {
                   {{ stop.badge }}
                 </span>
                 <span class="text-[10px] text-[#7A6552]">
-                  {{ formatDurationShortZh(stop.stayMinutes) }}
+                  <!-- 機場站的停留是入境／等飛機，不是飛行時長，講清楚避免誤讀 -->
+                  {{
+                    stop.isAirport && isFirstDay && idx === 0
+                      ? `入境約 ${formatDurationShortZh(stop.stayMinutes)}`
+                      : stop.isAirport && isLastDay && idx === day.exportStops.length - 1
+                        ? '在機場等飛機'
+                        : formatDurationShortZh(stop.stayMinutes)
+                  }}
                 </span>
               </div>
             </div>

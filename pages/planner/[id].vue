@@ -56,6 +56,7 @@ import { getRecommendedPlacesForDestination } from "~/data/recommendedPlaces";
 import {
   getDestinationTimezoneInfo,
   getRecommendedPassesFor,
+  inferDestinationText,
   resolveDestinationAirport,
   resolveDestinationCountry,
   resolveDestinationProfile,
@@ -3286,11 +3287,9 @@ const newHotelNote = ref("");
 // 依目前切換的天數，找出「今晚下榻」與「今日退房」的飯店
 const tonightHotel = computed<HotelStayItem | undefined>(() => {
   const d = currentDay.value?.dayNumber || 1;
-  return (
-    allHotels.value.find((h) => d >= h.checkInDay && d < h.checkOutDay) ||
-    allHotels.value.find((h) => d === h.checkInDay) ||
-    allHotels.value[0]
-  );
+  // 只認區間涵蓋當晚的住宿，不 fallback 第一間（移動到下一城市後
+  // 不能還顯示上一城市的飯店）
+  return allHotels.value.find((h) => d >= h.checkInDay && d < h.checkOutDay);
 });
 
 const showPlaceholderHotelSheet = ref(false);
@@ -4955,11 +4954,24 @@ watch(delayStorageKey, () => {
   syncDelayStateFromStorage();
 });
 
+// 實際目的地文字：customDestination 沒填的匯入行程從標題／站點／飯店推斷，
+// 避免紐西蘭行程因 cityId 預設釜山而顯示韓國時區
+const effectiveDestinationText = computed(() =>
+  inferDestinationText({
+    customDestination: state.value.customDestination,
+    title: state.value.title,
+    placeHints: [
+      ...(state.value.customPlaces || []).flatMap((pl) => [pl.country, pl.cityName, pl.name]),
+      ...(state.value.hotels || []).map((h) => h.place.name),
+      state.value.hotel?.name,
+    ],
+  }),
+);
 const destinationNow = computed(() => {
   // 依賴 destNowTick 讓當地時間每 30 秒自動刷新；
   // 自訂目的地（例如紐西蘭）用解析出的 IANA 時區，絕不沿用釜山 UTC+9
   void destNowTick.value;
-  return getDestinationNow(state.value.cityId, undefined, state.value.customDestination);
+  return getDestinationNow(state.value.cityId, undefined, effectiveDestinationText.value);
 });
 
 const activeJourneyMinutes = computed(() =>
@@ -5589,7 +5601,7 @@ function handleSelectHandDrawnStop(index: number) {
           v-if="state.flight"
           :city-id="state.cityId"
           :flight="state.flight"
-          :custom-destination="state.customDestination"
+          :custom-destination="effectiveDestinationText"
           :start-date="state.startDate"
           :days-count="state.days.length"
         />

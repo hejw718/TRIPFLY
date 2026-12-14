@@ -173,7 +173,10 @@ function getHotelForNight(
 ): HotelStayItem | undefined {
   if (hotels.length === 0) return undefined
   if (dayNumber >= totalDays && totalDays > 1) return undefined
-  return hotels.find((h) => dayNumber >= h.checkInDay && dayNumber < h.checkOutDay) || hotels[0]
+  // 只認日期區間涵蓋當晚的住宿；區間外（例如已移動到下一城市但還沒填
+  // 那邊的飯店）就顯示未填，絕不 fallback 第一間，否則羅托魯瓦的晚上
+  // 會被寫成奧克蘭的飯店。
+  return hotels.find((h) => dayNumber >= h.checkInDay && dayNumber < h.checkOutDay)
 }
 
 function parseHhmmToMin(hhmm?: string): number | undefined {
