@@ -14,6 +14,7 @@ function setup(overrides: Partial<PlannerState> = {}, segments: Array<PlannerPas
     makePlace('a', 35.1, 129.0, { name: '海雲台' }),
     makePlace('b', 35.15, 129.05, { name: '廣安里' }),
     makePlace('c', 35.16, 129.06, { name: '咖啡店' }),
+    makePlace('gimhae', 35.1795, 128.9382, { name: '金海國際機場' }), // 不排進預設行程，給機場接送測試用
   ]
   const state = ref<PlannerState>(
     makeState({
@@ -103,6 +104,19 @@ describe('usePlannerPasses', () => {
     const withTaxi = setup()
     withTaxi.state.value.days[0].segmentOverrides = { 0: { mode: 'taxi' } }
     expect(covered(withTaxi)).toEqual([1])
+  })
+
+  it('票券試算：機場接送券只算機場進出的計程車段，市區計程車不算', () => {
+    const AIRPORT = 'pass-busan-airport-transfer'
+    const row = (s: ReturnType<typeof setup>) => s.api.ticketTrial.value.rows.find((r) => r.pass.id === AIRPORT)
+    // 全程計程車、都在市區：接送券用不到
+    const city = setup({ transportMode: 'taxi' })
+    expect(row(city)?.coveredSegments).toEqual([])
+    expect(row(city)?.status).toBe('unused')
+    // 第一站換成機場：只有機場→市區那段算
+    const withAirport = setup({ transportMode: 'taxi' })
+    withAirport.state.value.days[0].placeIds = ['gimhae', 'b', 'c']
+    expect(row(withAirport)?.coveredSegments.map((s) => `${s.fromName}→${s.toName}`)).toEqual(['金海國際機場→廣安里'])
   })
 
   it('景點券不綁路段，改記在當日 passIds', () => {

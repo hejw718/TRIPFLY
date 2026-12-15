@@ -59,6 +59,11 @@ const CITY_PASS_SCOPES: Array<{ pass: RegExp; area: RegExp }> = [
 // 公開編輯行程沒有逐段標記時，只把票綁到真正適用的路段：
 // 機場票只用機場段、市區卡不用機場段、JR 只用鐵道／長距離、
 // 租車只用自駕段、景點周遊券與單點門票不綁交通段。
+/** 起點或終點是機場（只看站名，與 routeMath isAirportPlace 的名稱規則一致）：機場接送券只涵蓋這種路段 */
+export function isAirportSegmentByName(fromName: string, toName: string): boolean {
+  return /機場|airport/i.test(`${fromName} ${toName}`)
+}
+
 export function inferSegmentPass(
   passes: ItineraryPassItem[],
   segment: { modeLabel: string; fromName: string; toName: string; distanceKm?: number | null; fromCity?: string; toCity?: string },
@@ -68,7 +73,7 @@ export function inferSegmentPass(
   const isWalk = /步行/.test(modeLabel) && !hasTransitKeyword
   const isTaxi = /計程車|taxi/i.test(modeLabel) && !hasTransitKeyword
   const isSelfDrive = /自駕|開車/.test(modeLabel) && !hasTransitKeyword
-  const isAirportSegment = /機場|airport/i.test(`${segment.fromName} ${segment.toName}`)
+  const isAirportSegment = isAirportSegmentByName(segment.fromName, segment.toName)
   if (isWalk) return undefined
 
   const scored: Array<{ pass: ItineraryPassItem; priority: number }> = []

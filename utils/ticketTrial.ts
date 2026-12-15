@@ -12,6 +12,7 @@ import {
 } from '~/utils/ticketBinding'
 import { classifyLeg } from '~/utils/legOperator'
 import { resolvePassRule, type PassRule } from '~/utils/passRules'
+import { isAirportSegmentByName } from '~/utils/segmentPassLabel'
 
 // 票券試算（主流程先排再算）：行程排好後，依實際站點／路段精準綁定，
 // 算出每張券涵蓋幾站／幾段、單買粗估與回本判斷。Step 3 抽屜與
@@ -425,7 +426,11 @@ export function buildTicketTrial(input: {
       )
     } else if (kind === 'rental-car' || kind === 'airport-transfer') {
       // 租車／接送不是天數型票券，涵蓋整趟對應移動，不套滑動視窗。
-      coveredSegments = eligibleSegments(pass, rule, excludedSegmentKeys)
+      // 機場接送只算起點或終點是機場的計程車／自駕段（與路段選票 inferSegmentPass 同一判斷），
+      // 市區計程車不算，不然全程搭計程車的行程會把接送券標成必買。
+      coveredSegments = eligibleSegments(pass, rule, excludedSegmentKeys).filter(
+        (segment) => kind !== 'airport-transfer' || isAirportSegmentByName(segment.fromName, segment.toName),
+      )
     } else {
       const eligible = eligibleSegments(pass, rule, excludedSegmentKeys)
       const window = bestWindow(eligible, (segment) => segment.fareTwd, rule.validDays, maxTripDay)
