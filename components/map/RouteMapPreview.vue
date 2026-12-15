@@ -18,6 +18,8 @@ const props = defineProps<{
   stayMinutesByIndex?: (number | undefined)[]
   /** 精簡模式：隱藏站點清單（下方已有完整行程時不重複） */
   hideList?: boolean
+  /** 窄欄（規劃頁地圖欄）：桌機左右並排時導航按鈕改用短標籤，完整說明放 title */
+  compactLinks?: boolean
 }>()
 
 // 地圖上顯示的停留分鐘：優先用當日實際排定的，否則用地點預設值
@@ -459,9 +461,9 @@ onBeforeUnmount(() => {
         rel="noopener noreferrer"
         class="btn-h-md btn-h-rect w-full lg:min-w-0 lg:flex-1 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] font-medium transition-colors"
       >
-        <!-- 桌機並排時地圖欄窄，用短標籤；完整說明放 title -->
-        <span class="lg:hidden">在 Naver Map 開啟韓國路線（推薦）</span>
-        <span class="hidden lg:inline">Naver Map（推薦）</span>
+        <!-- 窄欄（compactLinks）桌機並排時用短標籤；完整說明放 title -->
+        <span :class="{ 'lg:hidden': compactLinks }">在 Naver Map 開啟韓國路線（推薦）</span>
+        <span v-if="compactLinks" class="hidden lg:inline">Naver Map（推薦）</span>
         <ExternalIcon />
       </a>
 
@@ -473,9 +475,9 @@ onBeforeUnmount(() => {
         rel="noopener noreferrer"
         class="btn-h-md btn-h-rect w-full lg:min-w-0 lg:flex-1 border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] font-medium transition-colors"
       >
-        <span v-if="isKoreaRoute" class="lg:hidden">改用 Google Maps 檢視相對位置</span>
-        <span v-if="isKoreaRoute" class="hidden lg:inline">Google Maps</span>
-        <span v-else>在 Google Maps 開啟完整多點路線</span>
+        <span v-if="isKoreaRoute" :class="{ 'lg:hidden': compactLinks }">改用 Google Maps 檢視相對位置</span>
+        <span v-if="isKoreaRoute && compactLinks" class="hidden lg:inline">Google Maps</span>
+        <span v-if="!isKoreaRoute">在 Google Maps 開啟完整多點路線</span>
         <ExternalIcon />
       </a>
     </div>

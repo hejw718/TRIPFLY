@@ -29,6 +29,7 @@ const dayLabel = computed(() => `DAY ${String(props.dayNumber).padStart(2, "0")}
       :stay-minutes-by-index="showOptimized ? undefined : delayedStops.map((s) => s.stayMinutes)"
       :title="showOptimized ? `${dayLabel} 動線差異對比` : `${dayLabel} 即時動線`"
       :travel-mode="transportMode"
+      compact-links
       @select-place="(place, index) => emit('selectPlace', place, index)"
     />
   </div>
