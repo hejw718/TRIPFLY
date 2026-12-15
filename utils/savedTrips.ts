@@ -115,24 +115,40 @@ export function parseIncomingEditKey(hash: string, queryKey: unknown): string {
  * 移除只清這台裝置與帳號清單；雲端行程本身不刪，拿到共編連結的人還打得開。
  * 只存在這台裝置的（沒有雲端副本）移除後才是真的找不回來。
  */
-export function removeTripConfirmCopy(trip: {
-  title: string
-  daysCount?: number
-  stopsCount?: number
-  isCloud?: boolean
-  editKey?: string
-}): { title: string; message: string; confirmLabel: string } {
+export function removeTripConfirmCopy(
+  trip: {
+    title: string
+    daysCount?: number
+    stopsCount?: number
+    isCloud?: boolean
+    editKey?: string
+  },
+  options: { justUnpublished?: boolean } = {},
+): { title: string; message: string; confirmLabel: string; cancelLabel: string } {
   const size =
     typeof trip.daysCount === 'number' && typeof trip.stopsCount === 'number'
       ? `（${trip.daysCount} 天・${trip.stopsCount} 站）`
       : ''
   const hasCloudCopy = Boolean(trip.isCloud || trip.editKey)
+  const message = hasCloudCopy
+    ? `「${trip.title}」${size}會從這台裝置和你的帳號清單移除。雲端上的行程不會刪除：拿到共編連結的旅伴還是打得開，你也能用共編連結再開回來。`
+    : `「${trip.title}」${size}只存在這台裝置，移除後就找不回來了。`
+  if (options.justUnpublished) {
+    // 先下架、再問要不要移除：下架已經生效，按取消＝保留行程（只是不再公開），要講清楚
+    return {
+      title: '已下架，要一併從我的行程移除嗎？',
+      message: hasCloudCopy
+        ? `「${trip.title}」已經下架，其他人看不到公開頁了。要一併移除的話，會從這台裝置和你的帳號清單拿掉（雲端行程不刪，共編連結還打得開）。選「保留行程」就留在你的清單裡，之後還能再公開分享。`
+        : `「${trip.title}」已經下架，其他人看不到公開頁了。這份行程只存在這台裝置，移除後就找不回來；選「保留行程」就留在你的清單裡，之後還能再公開分享。`,
+      confirmLabel: '移除',
+      cancelLabel: '保留行程',
+    }
+  }
   return {
     title: '從我的行程移除？',
-    message: hasCloudCopy
-      ? `「${trip.title}」${size}會從這台裝置和你的帳號清單移除。雲端上的行程不會刪除：拿到共編連結的旅伴還是打得開，你也能用共編連結再開回來。`
-      : `「${trip.title}」${size}只存在這台裝置，移除後就找不回來了。`,
+    message,
     confirmLabel: '移除',
+    cancelLabel: '取消',
   }
 }
 

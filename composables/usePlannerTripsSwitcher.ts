@@ -18,7 +18,7 @@ type AskConfirm = (
   message: string,
   confirmLabel: string,
   action: () => void | Promise<void>,
-  options?: { scrollTopAfter?: boolean },
+  options?: { scrollTopAfter?: boolean; cancelLabel?: string },
 ) => void
 
 export interface PlannerTripsSwitcherOptions {
@@ -174,7 +174,8 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
     opts.navigate(`/planner/${targetId}`)
   }
 
-  async function deleteSavedTrip(targetId: string) {
+  /** justUnpublished：剛從「先下架」走過來，確認框要說明已下架、取消＝保留行程 */
+  async function deleteSavedTrip(targetId: string, options: { justUnpublished?: boolean } = {}) {
     if (!isClient()) return
     openTripMenuId.value = ''
     const target = savedTripsList.value.find((t) => t.id === targetId)
@@ -193,7 +194,7 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
           const ok = await opts.unpublishItinerary(live.slug)
           if (ok) {
             if (publishedSlug.value === live.slug) publishedSlug.value = ''
-            void deleteSavedTrip(targetId)
+            void deleteSavedTrip(targetId, { justUnpublished: true })
           }
         },
         { scrollTopAfter: true },
@@ -207,13 +208,13 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
       stopsCount: target?.stopsCount,
       isCloud: target?.isCloud,
       editKey: target?.editKey ?? (storage()?.getItem(`tripfly_edit_key_${targetId}`) || undefined),
-    })
+    }, options)
     opts.askConfirm(
       copy.title,
       copy.message,
       copy.confirmLabel,
       () => doDeleteSavedTrip(targetId),
-      { scrollTopAfter: true },
+      { scrollTopAfter: true, cancelLabel: copy.cancelLabel },
     )
   }
 

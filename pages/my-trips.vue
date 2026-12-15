@@ -110,6 +110,7 @@ interface PendingConfirm {
   title: string
   message: string
   confirmLabel: string
+  cancelLabel?: string
   action: () => void | Promise<void>
 }
 const pendingConfirm = ref<PendingConfirm | null>(null)
@@ -119,8 +120,9 @@ function askConfirm(
   message: string,
   confirmLabel: string,
   action: () => void | Promise<void>,
+  cancelLabel?: string,
 ) {
-  pendingConfirm.value = { title, message, confirmLabel, action }
+  pendingConfirm.value = { title, message, confirmLabel, action, cancelLabel }
 }
 
 async function handlePendingConfirm() {
@@ -148,7 +150,7 @@ function handleUnpublish(slug: string, title: string) {
   )
 }
 
-function handleDeleteTrip(trip: MyTripSummary) {
+function handleDeleteTrip(trip: MyTripSummary, options: { justUnpublished?: boolean } = {}) {
   openMenuTripId.value = ''
   // 上架中的行程不能直接刪：公開快照會變孤兒。先下架，下架後再跳刪除確認。
   const live = myPublished.value.find((item) => item.sourcePlannerId === trip.id)
@@ -162,13 +164,14 @@ function handleDeleteTrip(trip: MyTripSummary) {
         unpublishingSlug.value = live.slug
         const ok = await unpublish(live.slug)
         unpublishingSlug.value = ''
-        if (ok) handleDeleteTrip(trip)
+        // 下架後再問一次要不要移除；文案說明已下架、取消＝保留行程
+        if (ok) handleDeleteTrip(trip, { justUnpublished: true })
       },
     )
     return
   }
   // 只從這台裝置與帳號清單移除；雲端行程本身不刪（共編連結還打得開）
-  const copy = removeTripConfirmCopy(trip)
+  const copy = removeTripConfirmCopy(trip, options)
   askConfirm(
     copy.title,
     copy.message,
@@ -183,6 +186,7 @@ function handleDeleteTrip(trip: MyTripSummary) {
       await removeTripFromAccount(trip.id, { remember: true })
       trips.value = trips.value.filter((item) => item.id !== trip.id)
     },
+    copy.cancelLabel,
   )
 }
 
@@ -536,6 +540,7 @@ async function copyCollabLink(trip: MyTripSummary) {
       :title="pendingConfirm?.title || ''"
       :message="pendingConfirm?.message || ''"
       :confirm-label="pendingConfirm?.confirmLabel || '刪除'"
+      :cancel-label="pendingConfirm?.cancelLabel || '取消'"
       @confirm="handlePendingConfirm"
       @cancel="pendingConfirm = null"
     />

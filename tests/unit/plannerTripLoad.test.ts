@@ -38,6 +38,13 @@ describe('utils/savedTrips', () => {
     expect(local.message).toBe('「釜山」（2 天・3 站）只存在這台裝置，移除後就找不回來了。')
     expect(local.message).not.toContain('帳號')
     expect(unpublishBeforeRemoveCopy('沖繩').message).toContain('先下架才能從清單移除')
+    expect(cloud.cancelLabel).toBe('取消')
+    // 下架後再問：說明已下架，取消＝保留行程
+    const after = removeTripConfirmCopy({ title: '沖繩', daysCount: 4, stopsCount: 9, isCloud: true }, { justUnpublished: true })
+    expect(after.title).toBe('已下架，要一併從我的行程移除嗎？')
+    expect(after.cancelLabel).toBe('保留行程')
+    expect(after.message).toBe('「沖繩」已經下架，其他人看不到公開頁了。要一併移除的話，會從這台裝置和你的帳號清單拿掉（雲端行程不刪，共編連結還打得開）。選「保留行程」就留在你的清單裡，之後還能再公開分享。')
+    expect(removeTripConfirmCopy({ title: '釜山' }, { justUnpublished: true }).message).toContain('只存在這台裝置，移除後就找不回來')
   })
 
   it('合併本機與帳號行程：目前這份第一、帳號行程其次，帳號資料蓋過本機，純空白帳號紀錄略過', () => {
@@ -298,7 +305,7 @@ function setupSwitcher(opts: { activeId?: string; published?: PublishedRecord[];
   const cloudEditKey = ref('')
   const publishedSlug = ref('')
   const storage = memoryStorage(opts.storage)
-  const confirms: Array<{ title: string; action: () => void | Promise<void> }> = []
+  const confirms: Array<{ title: string; action: () => void | Promise<void>; cancelLabel?: string }> = []
   let local = opts.local ?? [localTrip('t1'), localTrip('t2')]
   const deps = {
     navigate: vi.fn(),
@@ -320,7 +327,7 @@ function setupSwitcher(opts: { activeId?: string; published?: PublishedRecord[];
     authUser,
     accountTrips,
     myPublished,
-    askConfirm: (title, _m, _l, action) => void confirms.push({ title, action }),
+    askConfirm: (title, _m, _l, action, options) => void confirms.push({ title, action, cancelLabel: options?.cancelLabel }),
     storage,
     listLocalTrips: () => local,
     findReusableDraftId: () => null,
@@ -405,7 +412,10 @@ describe('usePlannerTripsSwitcher', () => {
 
   it('上架中的行程要先下架，下架成功才跳刪除確認', async () => {
     const pub: PublishedRecord = { slug: 's1', title: 'x', authorName: 'a', sourcePlannerId: 't2', publishedAt: '', updatedAt: '' }
-    const { sw, deps, confirms, publishedSlug } = setupSwitcher({ published: [pub] })
+    const published = [pub]
+    const { sw, deps, confirms, publishedSlug } = setupSwitcher({ published })
+    // 真的下架會把它從我發布的清單拿掉（useAuth.unpublish）
+    deps.unpublishItinerary.mockImplementation(async () => { published.splice(0); return true })
     publishedSlug.value = 's1'
     sw.refreshSavedTripsList()
     await sw.deleteSavedTrip('t2')
@@ -413,6 +423,10 @@ describe('usePlannerTripsSwitcher', () => {
     await confirms[0].action()
     expect(deps.unpublishItinerary).toHaveBeenCalledWith('s1')
     expect(publishedSlug.value).toBe('')
+    // 下架成功後跳的移除確認：說明已下架，取消鈕是「保留行程」
+    await Promise.resolve(); await Promise.resolve()
+    expect(confirms[1].title).toBe('已下架，要一併從我的行程移除嗎？')
+    expect(confirms[1].cancelLabel).toBe('保留行程')
   })
 
   it('登入後有實質內容：還沒建雲端就先建，只試一次', async () => {
