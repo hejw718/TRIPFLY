@@ -634,6 +634,34 @@ const publishConsent = ref(false);
 const publishing = ref(false);
 const publishError = ref("");
 const publishedSlug = ref("");
+// 重新整理後查回來的「這份行程已公開的那篇」：訪客沒有帳號清單可查，靠共編金鑰問伺服器。
+// 跟 publishedSlug 分開，才不會一重新整理就又跳出「已公開刊登」的成功通知
+const knownPublished = ref<{ slug: string; authorName: string } | null>(null);
+let knownPublishedFor = "";
+async function lookupKnownPublished() {
+  const id = cloudTripId.value;
+  const key = cloudEditKey.value;
+  if (!import.meta.client || !id || !key || isReadonly.value) return;
+  if (knownPublishedFor === `${id}:${key}`) return;
+  knownPublishedFor = `${id}:${key}`;
+  try {
+    const res = await $fetch<{ published: { slug: string; authorName: string } | null }>(
+      "/api/itineraries/lookup",
+      { method: "POST", body: { plannerId: id, editKey: key } },
+    );
+    if (knownPublishedFor !== `${id}:${key}`) return;
+    knownPublished.value = res?.published || null;
+    if (knownPublished.value?.authorName && !publishAuthor.value.trim()) {
+      publishAuthor.value = knownPublished.value.authorName;
+    }
+  } catch {
+    knownPublishedFor = "";
+  }
+}
+watch([cloudTripId, cloudEditKey], () => {
+  knownPublished.value = null;
+  void lookupKnownPublished();
+}, { immediate: true });
 
 function defaultPublishStyle(): string {
   const days = state.value.days.filter((d) => d.placeIds.length > 0).length;
@@ -663,6 +691,7 @@ const ownPublishedSlug = computed(() => {
       (item) => item.sourcePlannerId === pid || state.value.formerIds?.includes(item.sourcePlannerId),
     )?.slug ||
     publishedSlug.value ||
+    knownPublished.value?.slug ||
     ""
   );
 });
@@ -685,6 +714,7 @@ async function doUnpublish(slug: string) {
   unpublishing.value = false;
   if (ok) {
     publishedSlug.value = "";
+    if (knownPublished.value?.slug === slug) knownPublished.value = null;
     showActionToast("已下架公開行程");
   } else {
     publishError.value = "下架失敗，請確認你是用發布時的帳號登入，再試一次。";
@@ -759,6 +789,7 @@ async function handlePublishPublic() {
       },
     );
     publishedSlug.value = res.itinerary.slug;
+    knownPublished.value = { slug: res.itinerary.slug, authorName: publishAuthor.value.trim() };
     if (authUser.value) {
       accountNickname.value = publishAuthor.value.trim();
       void fetchPublished();

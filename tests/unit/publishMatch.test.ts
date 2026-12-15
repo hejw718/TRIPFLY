@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decidePublishTarget, findUpdatableCommunityItinerary, type PublishPayload } from '~/utils/publishItinerary'
+import { decidePublishTarget, findPublishedForPlanner, findUpdatableCommunityItinerary, type PublishPayload } from '~/utils/publishItinerary'
 import type { PublicItinerary } from '~/types/travel'
 
 const item = (slug: string, extra: Partial<PublicItinerary> = {}) =>
@@ -55,5 +55,26 @@ describe('decidePublishTarget：重新公開能不能改掉找到的那篇', () 
     expect(decidePublishTarget({ existing: ownedPage, keyVerified: true })).toBe('update')
     expect(decidePublishTarget({ existing: ownedPage, userSub: 'someone', keyVerified: false })).toBe('forbidden')
     expect(decidePublishTarget({ existing: ownedPage, keyVerified: false })).toBe('forbidden')
+  })
+})
+
+describe('findPublishedForPlanner：重新整理後查回已公開的那篇', () => {
+  const list = [
+    item('mine', { sourcePlannerId: 'abc234defg', authorName: '阿明' }),
+    item('hidden-one', { sourcePlannerId: 'hid234defg', hidden: true }),
+    item('old-local', { sourcePlannerId: 'trip-m4x9k2' }),
+  ]
+
+  it('目前 id 有公開過：回 slug 跟暱稱（按鈕顯示「更新」、暱稱帶回）', () => {
+    expect(findPublishedForPlanner(list, 'abc234defg')).toEqual({ slug: 'mine', authorName: '阿明' })
+  })
+
+  it('沒公開過、空 id：回 null', () => {
+    expect(findPublishedForPlanner(list, 'zzz234defg')).toBeNull()
+    expect(findPublishedForPlanner(list, '')).toBeNull()
+  })
+
+  it('站方隱藏的不算（公開頁已看不到）', () => {
+    expect(findPublishedForPlanner(list, 'hid234defg')).toBeNull()
   })
 })

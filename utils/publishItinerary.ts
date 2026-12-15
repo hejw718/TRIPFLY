@@ -574,3 +574,16 @@ export function decidePublishTarget(input: {
   }
   return keyVerified ? 'update' : 'new'
 }
+
+/**
+ * 拿得出共編金鑰的人查「這份行程已公開的那篇」：重新整理後訪客也知道是更新不是新發布，
+ * 暱稱也能帶回來。只認目前 id（跟 decidePublishTarget 能更新的範圍一致），站方隱藏的不算。
+ */
+export function findPublishedForPlanner(
+  list: PublicItinerary[],
+  plannerId: string,
+): { slug: string; authorName: string } | null {
+  if (!plannerId) return null
+  const item = list.find((entry) => entry.sourcePlannerId === plannerId && !entry.hidden)
+  return item ? { slug: item.slug, authorName: item.authorName || '' } : null
+}
