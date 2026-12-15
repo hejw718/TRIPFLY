@@ -74,6 +74,8 @@ import { useDestinationClock, usePlannerTimeline } from "~/composables/usePlanne
 import { usePlannerStopInsert } from "~/composables/usePlannerStopInsert";
 import { usePlannerTripsSwitcher } from "~/composables/usePlannerTripsSwitcher";
 import { usePlannerTripLoad } from "~/composables/usePlannerTripLoad";
+import { usePlannerLiveTransit } from "~/composables/usePlannerLiveTransit";
+import type { LiveTransitStep } from "~/utils/liveTransit";
 import { clearStopMetadataAt, clonePlaceIntoPlan } from "~/utils/stopBuilders";
 import { remapDayRecords } from "~/utils/dayEdits";
 import {
@@ -1070,63 +1072,8 @@ function getOpenHoursConflict(place: Place, idx: number): string | null {
   return null;
 }
 
-interface LiveTransitStep {
-  type: "subway" | "bus" | "rail" | "walk";
-  lineName: string;
-  fromStop?: string;
-  toStop?: string;
-  stopCount?: number;
-  exitNo?: string;
-  headsign?: string;
-  minutes?: number;
-}
-
-interface LiveTransitResult {
-  minutes: number;
-  distanceKm: number;
-  summaryLabel: string;
-  steps: LiveTransitStep[];
-  provider: "google_routes" | "odsay" | "kakao_navi";
-  taxiFareKrw?: number;
-  tollFareKrw?: number;
-  cached?: boolean;
-}
-
-const liveTransitMap = ref<Record<string, LiveTransitResult>>({});
-
-// 即時路況結果合理性：stale／錯誤快取（例如 626 公里 60 分鐘）不採用，
-// 退回估算並在下次抓取時重算，不讓壞數字卡在畫面上。
-function isSaneLiveResult(
-  mode: "transit" | "car",
-  fromLat: number,
-  fromLng: number,
-  toLat: number,
-  toLng: number,
-  result: LiveTransitResult | undefined,
-): result is LiveTransitResult {
-  if (!result) return false;
-  if (!Number.isFinite(result.minutes) || result.minutes <= 0) return false;
-  if (!Number.isFinite(result.distanceKm) || result.distanceKm <= 0) return false;
-  const straightKm = calculateDistanceKm(fromLat, fromLng, toLat, toLng);
-  if (straightKm < 0.05) return true;
-  if (result.distanceKm < straightKm * 0.5 || result.distanceKm > straightKm * 3 + 5) {
-    return false;
-  }
-  const impliedSpeedKmh = straightKm / (result.minutes / 60);
-  return impliedSpeedKmh <= (mode === "car" ? 130 : 320);
-}
-
-
-// 即時路況 API 只分大眾運輸／開車兩種；計程車走一般道路，一律以開車查與存。
-// 送出查詢 (fetchLiveTransitForCurrentDay) 與讀取結果 (getSegmentBetween) 都經過這裡，key 才對得上。
-type LiveQueryMode = "transit" | "car";
-function liveQueryMode(mode: "transit" | "car" | "taxi"): LiveQueryMode {
-  return mode === "transit" ? "transit" : "car";
-}
-
-function buildLiveSegmentKey(from: Place, to: Place, mode: LiveQueryMode): string {
-  return `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
-}
+// 即時路況快取與查詢（見 composables/usePlannerLiveTransit.ts）；交通段顯示在下方 getSegmentBetween
+const { liveResultFor } = usePlannerLiveTransit({ state, currentDay, currentDayPlaces });
 
 // 即時推算當日每一站的預估抵達與離開時間（穩定錨定基準與手動覆寫，不隨背景即時路況 API 自動飄移推歪行程）
 function setStopStartOverride(index: number, rawTime: string) {
@@ -2385,103 +2332,12 @@ function openTicketSheet(passId?: string | null) {
   }
 }
 
-const transitApiConfigured = ref(true);
-let transitFetchTimer: ReturnType<typeof setTimeout> | null = null;
-
-async function fetchLiveTransitForCurrentDay() {
-  if (!import.meta.client || !transitApiConfigured.value) return;
-  const list = currentDayPlaces.value;
-  if (list.length < 2) return;
-
-  // 每段用它實際生效的方式查即時路況：使用者單段覆寫優先，沒覆寫才跟隨全天；
-  // 步行段不查。API 一次只吃一種 mode，所以依 mode 分組送。
-  const pendingByMode: Record<
-    "transit" | "car",
-    Array<{ key: string; fromLat: number; fromLng: number; toLat: number; toLng: number }>
-  > = { transit: [], car: [] };
-
-  for (let i = 0; i < list.length - 1; i++) {
-    const a = list[i];
-    const b = list[i + 1];
-    if (!a || !b) continue;
-    if (Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001) continue;
-    const segOv = currentDay.value?.segmentOverrides?.[i];
-    if (segOv?.mode === "walk") continue;
-    const mode = liveQueryMode(
-      segOv?.mode === "car" || segOv?.mode === "taxi" || segOv?.mode === "transit"
-        ? segOv.mode
-        : state.value.transportMode,
-    );
-    const key = buildLiveSegmentKey(a, b, mode);
-    if (liveTransitMap.value[key]) continue;
-    pendingByMode[mode].push({ key, fromLat: a.lat, fromLng: a.lng, toLat: b.lat, toLng: b.lng });
-  }
-
-  for (const mode of ["transit", "car"] as const) {
-    const pending = pendingByMode[mode];
-    if (pending.length === 0) continue;
-    try {
-      const res = await $fetch<{
-        configured: boolean;
-        results?: Record<string, LiveTransitResult>;
-      }>("/api/transit-route", {
-        method: "POST",
-        body: { mode, segments: pending },
-      });
-      if (res && res.configured === false) {
-        transitApiConfigured.value = false;
-        return;
-      }
-      if (res?.results) {
-        const sane: Record<string, LiveTransitResult> = {};
-        for (const seg of pending) {
-          const result = res.results[seg.key];
-          if (isSaneLiveResult(mode, seg.fromLat, seg.fromLng, seg.toLat, seg.toLng, result)) {
-            sane[seg.key] = result;
-          }
-        }
-        liveTransitMap.value = { ...liveTransitMap.value, ...sane };
-      }
-    } catch {
-      // 靜默降級回內建實測表與估算
-    }
-  }
-}
-
-watch(
-  [
-    () => currentDayPlaces.value.map((p) => `${p.id}:${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join("|"),
-    () => state.value.transportMode,
-    () => JSON.stringify(currentDay.value?.segmentOverrides || {}),
-  ],
-  () => {
-    if (!import.meta.client || !transitApiConfigured.value) return;
-    if (transitFetchTimer) clearTimeout(transitFetchTimer);
-    transitFetchTimer = setTimeout(() => {
-      void fetchLiveTransitForCurrentDay();
-    }, 500);
-  },
-  { immediate: true },
-);
-
 function getSegmentBetween(index: number) {
   if (index >= currentDayPlaces.value.length - 1) return null;
   const from = currentDayPlaces.value[index];
   const to = currentDayPlaces.value[index + 1];
   const segOv = currentDay.value?.segmentOverrides?.[index];
-  const effectiveMode: "transit" | "car" | "taxi" =
-    segOv?.mode === "car" || segOv?.mode === "taxi"
-      ? segOv.mode
-      : segOv?.mode === "transit"
-        ? "transit"
-        : state.value.transportMode;
-
-  const liveMode = liveQueryMode(effectiveMode);
-  const segKey = buildLiveSegmentKey(from, to, liveMode);
-  const rawLive = segOv?.mode === "walk" ? undefined : liveTransitMap.value[segKey];
-  const live = isSaneLiveResult(liveMode, from.lat, from.lng, to.lat, to.lng, rawLive)
-    ? rawLive
-    : undefined;
+  const live = liveResultFor(from, to, segOv);
 
   const resolved = resolveSegmentDisplay({
     from,
@@ -2498,7 +2354,7 @@ function getSegmentBetween(index: number) {
   return {
     ...resolved,
     liveSteps: live?.steps || ([] as LiveTransitStep[]),
-    liveProvider: live?.provider as LiveTransitResult["provider"] | undefined,
+    liveProvider: live?.provider,
   };
 }
 
