@@ -58,6 +58,11 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
   const activeTripId = () => cloudTripId.value || plannerId.value
 
   const showTripsSwitcher = ref(false)
+  /** 切換行程清單裡展開「⋯」更多操作的行程 id（與我的行程頁同樣收進 ⋯，避免誤觸移除） */
+  const openTripMenuId = ref('')
+  function toggleTripMenu(tripId: string) {
+    openTripMenuId.value = openTripMenuId.value === tripId ? '' : tripId
+  }
   const savedTripsList = ref<SavedTripSummary[]>([])
 
   function refreshSavedTripsList() {
@@ -132,6 +137,7 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
   })
 
   function toggleTripsSwitcher() {
+    openTripMenuId.value = ''
     if (!showTripsSwitcher.value) {
       refreshSavedTripsList()
     }
@@ -146,6 +152,7 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
   }
 
   function switchToSavedTrip(targetId: string) {
+    openTripMenuId.value = ''
     showTripsSwitcher.value = false
     if (targetId === activeTripId()) return
     const matched = savedTripsList.value.find((t) => t.id === targetId)
@@ -163,6 +170,7 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
 
   async function deleteSavedTrip(targetId: string) {
     if (!isClient()) return
+    openTripMenuId.value = ''
     const target = savedTripsList.value.find((t) => t.id === targetId)
     const title = target?.title || '未命名行程'
     // 上架中的行程不能直接移除（公開快照會變孤兒）：先下架，下架後再跳移除確認
@@ -229,6 +237,8 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
 
   return {
     showTripsSwitcher,
+    openTripMenuId,
+    toggleTripMenu,
     savedTripsList,
     refreshSavedTripsList,
     hasSubstantive,

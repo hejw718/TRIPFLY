@@ -366,6 +366,27 @@ describe('usePlannerTripsSwitcher', () => {
     expect(deps.navigate).toHaveBeenLastCalledWith('/planner/t2')
   })
 
+  it('⋯ 更多操作：同時只展開一列；再按收起；開關清單、切換、移除都會收起', async () => {
+    const { sw } = setupSwitcher()
+    sw.toggleTripsSwitcher()
+    sw.toggleTripMenu('t2')
+    expect(sw.openTripMenuId.value).toBe('t2')
+    sw.toggleTripMenu('t1')
+    expect(sw.openTripMenuId.value).toBe('t1')
+    sw.toggleTripMenu('t1')
+    expect(sw.openTripMenuId.value).toBe('')
+    sw.toggleTripMenu('t2')
+    sw.toggleTripsSwitcher()
+    expect(sw.openTripMenuId.value).toBe('')
+    sw.toggleTripsSwitcher()
+    sw.toggleTripMenu('t2')
+    sw.switchToSavedTrip('t2')
+    expect(sw.openTripMenuId.value).toBe('')
+    sw.toggleTripMenu('t2')
+    await sw.deleteSavedTrip('t2')
+    expect(sw.openTripMenuId.value).toBe('')
+  })
+
   it('上架中的行程要先下架，下架成功才跳刪除確認', async () => {
     const pub: PublishedRecord = { slug: 's1', title: 'x', authorName: 'a', sourcePlannerId: 't2', publishedAt: '', updatedAt: '' }
     const { sw, deps, confirms, publishedSlug } = setupSwitcher({ published: [pub] })

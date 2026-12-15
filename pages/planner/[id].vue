@@ -832,6 +832,8 @@ function handleGlobalUndoKeydown(e: KeyboardEvent) {
 // 多行程管理：切換、刪除、新增空白行程、同步進 Google 帳號（見 composables/usePlannerTripsSwitcher.ts）
 const {
   showTripsSwitcher,
+  openTripMenuId,
+  toggleTripMenu,
   savedTripsList,
   refreshSavedTripsList,
   syncCurrentTripToGoogleAccount,
@@ -2553,7 +2555,7 @@ const {
                 type="button"
                 class="text-[#7B91A1] hover:text-[#1E3240] btn-h-sm btn-icon-sm"
                 aria-label="關閉行程切換"
-                @click="showTripsSwitcher = false"
+                @click="showTripsSwitcher = false; openTripMenuId = ''"
               >
                 ×
               </button>
@@ -2563,7 +2565,7 @@ const {
               <li
                 v-for="trip in savedTripsList"
                 :key="`saved-trip-${trip.id}`"
-                class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F4F7F9] transition-colors"
+                class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-2 hover:bg-[#F4F7F9] transition-colors"
                 :class="
                   trip.id === (cloudTripId || plannerId)
                     ? 'bg-[#E3ECE6]/45'
@@ -2590,15 +2592,34 @@ const {
                     <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
                   </p>
                 </button>
+                <!-- 移除收進 ⋯（與我的行程頁一致），不在每列直接放 ×，避免切換行程時誤觸 -->
                 <button
                   type="button"
-                  class="text-[#8FA4B3] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
-                  :aria-label="`從我的行程移除「${trip.title}」`"
-                  title="從我的行程移除"
-                  @click.stop="deleteSavedTrip(trip.id)"
+                  class="shrink-0 inline-flex items-center justify-center rounded-full text-base leading-none text-[#5D7485] hover:bg-[#E6EEF3] hover:text-[#1E3240] btn-h-sm btn-icon-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+                  :aria-label="`「${trip.title}」的更多操作`"
+                  aria-haspopup="menu"
+                  :aria-expanded="openTripMenuId === trip.id"
+                  @click.stop="toggleTripMenu(trip.id)"
+                  @keydown.escape="openTripMenuId = ''"
                 >
-                  ×
+                  ⋯
                 </button>
+                <div
+                  v-if="openTripMenuId === trip.id"
+                  role="menu"
+                  class="basis-full mt-2 overflow-hidden rounded-xl border border-[#D7E1E8] bg-white"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="flex min-h-[40px] w-full items-center px-3 text-left text-xs font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
+                    :aria-label="`從我的行程移除「${trip.title}」`"
+                    @click.stop="deleteSavedTrip(trip.id)"
+                    @keydown.escape="openTripMenuId = ''"
+                  >
+                    從我的行程移除
+                  </button>
+                </div>
               </li>
             </ul>
 
