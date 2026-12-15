@@ -41,15 +41,7 @@ import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
 import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
-import {
-  findReusableBlankDraftId,
-  hasSubstantiveContent,
-  isPristineBlankTrip,
-  isPureEmptyAccountRecord,
-  countTripStops,
-  countDayStops,
-  listMyTrips,
-} from "~/utils/myTrips";
+import { countTripStops, countDayStops } from "~/utils/myTrips";
 import {
   minutesToHhmm,
   stopStayLabel,
@@ -68,8 +60,7 @@ import {
 } from "~/utils/ticketBinding";
 import { passBuyWhere } from "~/utils/passBuyWhere";
 import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
-import { buildPlaceholderHotel, isPlaceholderHotelPlace } from "~/data/sampleHotels";
-import { restorePersonalTicketFields } from "~/utils/personalTicketFields";
+import { isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { usePlannerStopReorder } from "~/composables/usePlannerStopReorder";
 import { usePlannerStopLocks, type StopLockSnapshot } from "~/composables/usePlannerStopLocks";
 import { useAiCityPlacesLoader, usePlannerPlaceCatalog } from "~/composables/usePlannerPlaces";
@@ -81,6 +72,8 @@ import { buildDaySanityAlerts, type SanityAlert } from "~/utils/daySanityAlerts"
 import { usePlannerAdjustDay } from "~/composables/usePlannerAdjustDay";
 import { useDestinationClock, usePlannerTimeline } from "~/composables/usePlannerTimeline";
 import { usePlannerStopInsert } from "~/composables/usePlannerStopInsert";
+import { usePlannerTripsSwitcher } from "~/composables/usePlannerTripsSwitcher";
+import { usePlannerTripLoad } from "~/composables/usePlannerTripLoad";
 import { clearStopMetadataAt, clonePlaceIntoPlan } from "~/utils/stopBuilders";
 import { remapDayRecords } from "~/utils/dayEdits";
 import {
@@ -199,10 +192,9 @@ const plannerStep = ref<PlannerStep>(parsePlannerStepQuery(route.query.step) ?? 
 // 第一個實質編輯（加第 1 站／改標題／改日期／選目的地等）才正式存檔。
 // 自動排產生的行程內容已實質，載入時直接啟用，照常存。
 const draftSaveActivated = ref(false);
-let draftBaseline: string | null = null;
 
 // 雲端免登入共編與同步狀態（建立、自動同步、衝突處理見 composables/usePlannerCloudSync.ts）。
-// 必須放在前面：後面有 computed／watch（例如 hasSubstantive 檢查「是不是公開分享過的行程」）
+// 必須放在前面：後面有 computed／watch（例如 usePlannerTripsSwitcher 的 hasSubstantive 檢查「是不是公開分享過的行程」）
 // 在建立當下就會讀 cloudTripId，宣告在它們之後會丟 ReferenceError（登入且有公開行程時才會發生）。
 const {
   cloudTripId,
@@ -784,19 +776,13 @@ function handleSelectMapPlace(_place: Place, index: number) {
   }, 1800);
 }
 
-// 自動儲存時間、操作復原堆疊（Ctrl+Z / Cmd+Z）與拖曳即時回饋 Toast
-const lastSavedAt = ref("");
+// 操作復原堆疊（Ctrl+Z / Cmd+Z）與拖曳即時回饋 Toast
 // 每一步同時記下各天的鎖定（以站點 index 為鍵、存在 localStorage），
 // 復原時一起還原，否則重排後按復原，鎖定會停在錯的站上。
 type UndoEntry = { plan: PlannerState; locks: StopLockSnapshot };
 const undoStack = ref<UndoEntry[]>([]);
 const actionToast = ref<{ message: string; canUndo: boolean } | null>(null);
 let actionToastTimer: ReturnType<typeof setTimeout> | null = null;
-
-function formatNowHhmm(): string {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-}
 
 function showActionToast(message: string, canUndo = false) {
   actionToast.value = { message, canUndo };
@@ -840,283 +826,76 @@ function handleGlobalUndoKeydown(e: KeyboardEvent) {
   }
 }
 
-// 多行程管理：自動列出這台裝置存過的所有行程、快速切換、刪除與新增全新空白行程
-interface SavedTripSummary {
-  id: string;
-  editKey?: string;
-  title: string;
-  cityId: string;
-  daysCount: number;
-  stopsCount: number;
-  startDate?: string;
-  isCloud: boolean;
-  fromAccount?: boolean;
-}
-const showTripsSwitcher = ref(false);
-const savedTripsList = ref<SavedTripSummary[]>([]);
-
-function refreshSavedTripsList() {
-  if (!import.meta.client) return;
-  const byId = new Map<string, SavedTripSummary>();
-  // 與 /my-trips 列表共用同一份掃描（最近編輯排最前），並合併已登入 Google 帳號的跨裝置行程
-  for (const trip of listMyTrips()) {
-    let savedKey: string | undefined;
-    try {
-      savedKey = localStorage.getItem(`tripfly_edit_key_${trip.id}`) || undefined;
-    } catch {
-      // 忽略無痕模式錯誤
-    }
-    byId.set(trip.id, {
-      id: trip.id,
-      editKey: savedKey,
-      title: trip.title,
-      cityId: trip.cityId,
-      daysCount: trip.daysCount,
-      stopsCount: trip.stopsCount,
-      startDate: trip.startDate,
-      isCloud: trip.isCloud,
-    });
-  }
-
-  for (const acc of accountTrips.value) {
-    // 帳號裡的純空白紀錄不進正式列表（與我的行程同一判斷）
-    if (
-      isPureEmptyAccountRecord(
-        acc,
-        new Set(myPublished.value.map((item) => item.sourcePlannerId)),
-      )
-    ) {
-      continue;
-    }
-    const existing = byId.get(acc.id);
-    byId.set(acc.id, {
-      id: acc.id,
-      editKey: acc.editKey || existing?.editKey,
-      title: acc.title || existing?.title || "未命名行程",
-      cityId: acc.cityId || existing?.cityId || "busan",
-      daysCount: acc.daysCount || existing?.daysCount || 1,
-      stopsCount: acc.stopsCount ?? existing?.stopsCount ?? 0,
-      startDate: acc.startDate || existing?.startDate,
-      isCloud: true,
-      fromAccount: true,
-    });
-  }
-
-  const activeId = cloudTripId.value || plannerId.value;
-  const list = Array.from(byId.values());
-  list.sort((a, b) => {
-    if (a.id === activeId) return -1;
-    if (b.id === activeId) return 1;
-    if (Boolean(a.fromAccount) !== Boolean(b.fromAccount)) {
-      return a.fromAccount ? -1 : 1;
-    }
-    return 0;
-  });
-  savedTripsList.value = list;
-}
-
-watch(accountTrips, () => {
-  refreshSavedTripsList();
+// 多行程管理：切換、刪除、新增空白行程、同步進 Google 帳號（見 composables/usePlannerTripsSwitcher.ts）
+const {
+  showTripsSwitcher,
+  savedTripsList,
+  refreshSavedTripsList,
+  syncCurrentTripToGoogleAccount,
+  toggleTripsSwitcher,
+  createBrandNewTrip,
+  switchToSavedTrip,
+  deleteSavedTrip,
+} = usePlannerTripsSwitcher({
+  state,
+  isReadonly,
+  plannerId,
+  cloudTripId,
+  cloudEditKey,
+  totalStopsCount,
+  publishedSlug,
+  authUser,
+  accountTrips,
+  myPublished,
+  fetchAuthMe,
+  fetchPublished,
+  unpublishItinerary,
+  syncTripToAccount,
+  removeTripFromAccount,
+  ensureCloudTrip: () => ensureCloudTrip(),
+  askConfirm,
+  navigate: (path) => router.push(path),
 });
-
-// 實質內容判斷與我的行程共用同一函式（utils/myTrips hasSubstantiveContent）：
-// 有站點／機票／住宿／自訂標題目的地／已分享等任一，才算正式行程。
-const hasSubstantive = computed(() =>
-  hasSubstantiveContent(state.value, {
-    shared: Boolean(
-      publishedSlug.value ||
-        myPublished.value.some(
-          (item) => item.sourcePlannerId === (cloudTripId.value || plannerId.value),
-        ),
-    ),
-  }),
-);
-
-function syncCurrentTripToGoogleAccount() {
-  if (!authUser.value || !cloudTripId.value || isReadonly.value) return;
-  // 純空白（0 站未命名無實質內容）不進帳號同步；已分享（有共編金鑰／上架中）受保護照常同步。
-  // 曾經同步過、後來被刪到純空白的，從帳號清單移除（本機草稿還在）。
-  if (!hasSubstantive.value && !cloudEditKey.value) {
-    if (accountTrips.value.some((t) => t.id === cloudTripId.value)) {
-      void removeTripFromAccount(cloudTripId.value);
-    }
-    return;
-  }
-  void syncTripToAccount({
-    id: cloudTripId.value,
-    editKey: cloudEditKey.value || undefined,
-    title: state.value.title || "未命名行程",
-    cityId: state.value.cityId,
-    daysCount: state.value.days.length,
-    stopsCount: totalStopsCount.value,
-    startDate: state.value.startDate,
-    substantive: hasSubstantive.value || undefined,
-  });
-}
-
-// 登入後自動把這份行程存進帳號（新增／複製來的都算）：
-// 有實質內容才升級正式行程，純空白不進帳號；還沒建雲端行程就先建，
-// 之後換手機登入就找得到。訪客不擋，只提示。
-let autoAccountSaveTried = false;
-watch(
-  [authUser, hasSubstantive],
-  () => {
-    if (autoAccountSaveTried || isReadonly.value) return;
-    if (!authUser.value || !hasSubstantive.value) return;
-    autoAccountSaveTried = true;
-    if (cloudTripId.value && cloudEditKey.value) {
-      syncCurrentTripToGoogleAccount();
-    } else if (!cloudTripId.value) {
-      void ensureCloudTrip();
-    }
-  },
-);
 const guestSavePromptDismissed = ref(false);
 
-function toggleTripsSwitcher() {
-  if (!showTripsSwitcher.value) {
-    refreshSavedTripsList();
-  }
-  showTripsSwitcher.value = !showTripsSwitcher.value;
-}
-
-function createBrandNewTrip() {
-  showTripsSwitcher.value = false;
-  // 已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白
-  const reusableId = findReusableBlankDraftId();
-  router.push(reusableId ? `/planner/${reusableId}` : "/planner/new");
-}
-
-function switchToSavedTrip(targetId: string) {
-  showTripsSwitcher.value = false;
-  if (targetId === (cloudTripId.value || plannerId.value)) return;
-  const matched = savedTripsList.value.find((t) => t.id === targetId);
-  if (matched?.editKey) {
-    try {
-      localStorage.setItem(`tripfly_edit_key_${targetId}`, matched.editKey);
-    } catch {
-      // 忽略
-    }
-    router.push(`/planner/${targetId}#key=${encodeURIComponent(matched.editKey)}`);
-    return;
-  }
-  router.push(`/planner/${targetId}`);
-}
-
-async function deleteSavedTrip(targetId: string) {
-  if (!import.meta.client) return;
-  const target = savedTripsList.value.find((t) => t.id === targetId);
-  const title = target?.title || "未命名行程";
-  // 上架中的行程不能直接刪（公開快照會變孤兒）：先下架，下架後再跳刪除確認
-  await fetchAuthMe();
-  if (authUser.value) await fetchPublished();
-  const live = myPublished.value.find((item) => item.sourcePlannerId === targetId);
-  if (live) {
-    askConfirm(
-      "這份行程上架中",
-      `「${title}」目前公開上架中，先下架才能刪除。下架後其他人就看不到了，行程本身還在。`,
-      "先下架",
-      async () => {
-        const ok = await unpublishItinerary(live.slug);
-        if (ok) {
-          if (publishedSlug.value === live.slug) publishedSlug.value = "";
-          void deleteSavedTrip(targetId);
-        }
-      },
-      { scrollTopAfter: true },
-    );
-    return;
-  }
-  askConfirm(
-    "刪除這份行程？",
-    `「${title}」${target ? `（${target.daysCount} 天・${target.stopsCount} 站）` : ""}會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
-    "刪除",
-    () => doDeleteSavedTrip(targetId),
-    { scrollTopAfter: true },
-  );
-}
-
-function doDeleteSavedTrip(targetId: string) {
-  if (!import.meta.client) return;
-  try {
-    localStorage.removeItem(`tripfly_planner_v2_${targetId}`);
-    localStorage.removeItem(`tripfly_edit_key_${targetId}`);
-  } catch {
-    // 忽略
-  }
-  void removeTripFromAccount(targetId);
-  refreshSavedTripsList();
-  const activeId = cloudTripId.value || plannerId.value;
-  if (targetId === activeId) {
-    showTripsSwitcher.value = false;
-    const nextTrip = savedTripsList.value[0];
-    if (nextTrip) {
-      router.push(`/planner/${nextTrip.id}`);
-    } else {
-      createBrandNewTrip();
-    }
-  }
-}
+// 開頁載入（雲端 → data 參數 → 本機）與本機自動存檔（見 composables/usePlannerTripLoad.ts）
+const { isInitialLoading, lastSavedAt, loadInitialTrip } = usePlannerTripLoad({
+  state,
+  plannerId,
+  isReadonly,
+  isCloudReadonly,
+  totalStopsCount,
+  draftSaveActivated,
+  cloudTripId,
+  cloudEditKey,
+  cloudVersion,
+  cloudSyncStatus,
+  cloudStorageMode,
+  skipNextSync,
+  isSkippingNextSync,
+  scheduleCloudSync,
+  accountTrips,
+  fetchAuthMe,
+  syncCurrentTripToGoogleAccount,
+  refreshSavedTripsList,
+  setInitialPlannerStep,
+  readLocation: () => ({
+    hash: import.meta.client ? window.location.hash : "",
+    queryKey: route.query.key,
+    queryData: route.query.data,
+  }),
+  // 只清金鑰，保留 step 等其他參數，重新整理還停在同一步
+  clearKeyFromUrl: () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("key");
+    url.hash = "";
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+  },
+  decodeSharePayload: decodePlannerSharePayload,
+});
 
 const showShareCollabModal = ref(false);
-// 開既有行程時先蓋住半成品時間軸，等雲端／本機資料載完才顯示；全新空白行程不用等
-const isInitialLoading = ref(plannerId.value !== "new");
 const copiedLinkType = ref<"" | "trip" | "collab">("");
-
-function draftFingerprint(s: PlannerState): string {
-  return JSON.stringify({
-    title: s.title,
-    startDate: s.startDate,
-    cityId: s.cityId,
-    customDestination: s.customDestination || "",
-    days: s.days.length,
-    transportMode: s.transportMode,
-    hotels: s.hotels?.length || 0,
-    flight: s.flight?.arrivalTime || s.flight?.departureTime || "",
-    styles: s.travelStyles?.length || 0,
-    // 預設成員（2 位大人）被畫面補上不算實質編輯，與未填等同
-    members:
-      s.members &&
-      (s.members.adults !== 2 ||
-        s.members.seniors ||
-        s.members.teens ||
-        s.members.kids ||
-        s.members.toddlers)
-        ? s.members
-        : null,
-  });
-}
-
-// 載入完成後呼叫：已有內容的行程直接啟用存檔；空白草稿記下 baseline 等實質編輯
-function initDraftSaveGate() {
-  if (cloudTripId.value || !isPristineBlankTrip(state.value)) {
-    draftSaveActivated.value = true;
-    draftBaseline = null;
-    return;
-  }
-  draftSaveActivated.value = false;
-  draftBaseline = draftFingerprint(state.value);
-}
-
-// 自動排／複製帶入的行程內容已實質，載入就存進我的行程，不等使用者再編輯
-function persistLocalNow() {
-  if (!draftSaveActivated.value || isReadonly.value) return;
-  try {
-    localStorage.setItem(
-      `tripfly_planner_v2_${cloudTripId.value || plannerId.value}`,
-      JSON.stringify(state.value),
-    );
-    refreshSavedTripsList();
-  } catch {
-    // 忽略容量限制錯誤
-  }
-}
-
-function hasMeaningfulEdit(s: PlannerState): boolean {
-  if (totalStopsCount.value > 0) return true;
-  if (draftBaseline === null) return false;
-  return draftFingerprint(s) !== draftBaseline;
-}
 
 const tripGuideShareUrl = computed(() => {
   const origin = import.meta.client ? window.location.origin : "https://tripfly.pages.dev";
@@ -1136,196 +915,14 @@ const collabEditShareUrl = computed(() => {
   return "";
 });
 
-// 雲端版不含個人票券資訊（憑證連結、訂單編號、購買來源）：初次載入時從本機存檔補回
-// （編輯衝突改用雲端版時由 usePlannerCloudSync 用目前畫面上的狀態補回）。
-function readLocalPlan(tripIds: string[]): PlannerState | null {
-  if (!import.meta.client) return null;
-  for (const id of tripIds) {
-    try {
-      const saved = id ? localStorage.getItem(`tripfly_planner_v2_${id}`) : null;
-      const parsed = saved ? (JSON.parse(saved) as PlannerState) : null;
-      if (parsed && Array.isArray(parsed.days)) return parsed;
-    } catch {
-      // 本機存檔壞掉就略過
-    }
-  }
-  return null;
-}
-
 onMounted(async () => {
   window.addEventListener("keydown", handleGlobalUndoKeydown);
   refreshSavedTripsList();
-  // 優先從 URL Hash（#key=）讀取共編金鑰，同時向下相容舊的 ?key=，讀取後立刻從網址列清除
-  const hashStr = import.meta.client ? window.location.hash : "";
-  const hashKeyMatch = hashStr.match(/(?:^#|&)key=([^&]+)/);
-  const keyFromHash = hashKeyMatch ? decodeURIComponent(hashKeyMatch[1]).trim() : "";
-  const keyFromQuery = typeof route.query.key === "string" ? route.query.key.trim() : "";
-  const incomingKey = keyFromHash || keyFromQuery;
-  const storedKey =
-    plannerId.value !== "new"
-      ? (() => {
-          try {
-            return localStorage.getItem(`tripfly_edit_key_${plannerId.value}`) || "";
-          } catch {
-            return "";
-          }
-        })()
-      : "";
-  const activeKey = incomingKey || storedKey;
-
-  if (incomingKey && import.meta.client && plannerId.value !== "new") {
-    try {
-      // 只清金鑰，保留 step 等其他參數，重新整理還停在同一步
-      const url = new URL(window.location.href);
-      url.searchParams.delete("key");
-      url.hash = "";
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
-    } catch {
-      // 忽略
-    }
-  }
-
-  if (plannerId.value !== "new" && !route.query.data) {
-    try {
-      const res = await $fetch<{
-        id: string;
-        version: number;
-        updatedAt?: string;
-        plan: PlannerState;
-        storageMode: "cloudflare-kv" | "memory";
-      }>(`/api/trips/${encodeURIComponent(plannerId.value)}`);
-      if (res?.plan && Array.isArray(res.plan.days)) {
-        // 最後編輯時間以伺服器紀錄為準，本機副本才不會顯示舊站數／尚無編輯紀錄
-        if (res.updatedAt) res.plan.updatedAt = res.updatedAt;
-        skipNextSync();
-        deduplicateSharedPlaceIds(res.plan);
-        convertSampleHotelsToPlaceholder(res.plan);
-        restorePersonalTicketFields(res.plan, readLocalPlan([res.id, plannerId.value]));
-        state.value = res.plan;
-        cloudTripId.value = res.id;
-        cloudVersion.value = res.version;
-        cloudStorageMode.value = res.storageMode;
-        if (activeKey) {
-          cloudEditKey.value = activeKey;
-          cloudSyncStatus.value = "synced";
-          isCloudReadonly.value = false;
-          try {
-            localStorage.setItem(`tripfly_edit_key_${res.id}`, activeKey);
-            localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(res.plan));
-          } catch {
-            // 忽略本機儲存限制
-          }
-          void fetchAuthMe().then(() => {
-            syncCurrentTripToGoogleAccount();
-          });
-        } else {
-          // 沒帶共編金鑰時先切換為唯讀；若登入者帳號裡存有這份行程的編輯金鑰，自動還原編輯權限
-          isCloudReadonly.value = true;
-          void fetchAuthMe().then(() => {
-            const owned = accountTrips.value.find((t) => t.id === res.id && t.editKey);
-            if (owned?.editKey) {
-              cloudEditKey.value = owned.editKey;
-              cloudSyncStatus.value = "synced";
-              isCloudReadonly.value = false;
-              try {
-                localStorage.setItem(`tripfly_edit_key_${res.id}`, owned.editKey);
-                localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(res.plan));
-              } catch {
-                // 忽略本機儲存限制
-              }
-            }
-          });
-        }
-        initDraftSaveGate();
-        setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1);
-        isInitialLoading.value = false;
-        return;
-      }
-    } catch {
-      // 雲端找不到時回退本機草稿
-    }
-  }
-
-  const encoded = typeof route.query.data === "string" ? route.query.data : "";
-  if (encoded) {
-    const decoded = decodePlannerSharePayload(encoded, plannerId.value);
-    if (decoded) {
-      skipNextSync();
-      deduplicateSharedPlaceIds(decoded);
-      convertSampleHotelsToPlaceholder(decoded);
-      state.value = decoded;
-      initDraftSaveGate();
-      persistLocalNow();
-      // 首頁／建立彈窗帶入 step=1 從 STEP1 開始走，不跳步；既有行程直接進時間軸。
-      // 已存進本機後把 data 參數拿掉，重新整理讀最新版不被舊 data 蓋掉；
-      // 唯讀分享或空白草稿還沒存檔時保留 data，重新整理才不會遺失內容。
-      setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1, {
-        stripData: draftSaveActivated.value && !isReadonly.value,
-      });
-      isInitialLoading.value = false;
-      return;
-    }
-  }
-
-  try {
-    const saved = localStorage.getItem(`tripfly_planner_v2_${plannerId.value}`);
-    if (saved) {
-      const parsed = JSON.parse(saved) as PlannerState;
-      if (parsed && Array.isArray(parsed.days)) {
-        skipNextSync();
-        deduplicateSharedPlaceIds(parsed);
-        convertSampleHotelsToPlaceholder(parsed);
-        state.value = parsed;
-      }
-    }
-  } catch {
-    // 忽略本機儲存讀取失敗
-  }
-  initDraftSaveGate();
-  setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1);
-  isInitialLoading.value = false;
-  if (route.query.publish === "1" && !isReadonly.value) {
+  const source = await loadInitialTrip();
+  if (source === "local" && route.query.publish === "1" && !isReadonly.value) {
     showPublishPanel.value = true;
   }
 });
-
-watch(
-  state,
-  (val) => {
-    if (import.meta.client && !isReadonly.value) {
-      // 延遲存檔閘門：空白草稿還沒實質編輯前不寫本機、不計份數，
-      // 只是點進來看一眼就離開，什麼都不會留下
-      if (!draftSaveActivated.value) {
-        if (!hasMeaningfulEdit(val)) return;
-        draftSaveActivated.value = true;
-        val.draftTouched = true;
-      }
-      // 蓋最後編輯時間供「我的行程」列表排序；載入既有資料（skipNextSync）不算編輯，
-      // 5 秒內不重複蓋，避免 deep watch 迴圈
-      const nowMs = Date.now();
-      if (
-        !isSkippingNextSync() &&
-        (!val.updatedAt || nowMs - Date.parse(val.updatedAt) > 5000)
-      ) {
-        val.updatedAt = new Date(nowMs).toISOString();
-      }
-      const storageId = cloudTripId.value || plannerId.value;
-      try {
-        localStorage.setItem(
-          `tripfly_planner_v2_${storageId}`,
-          JSON.stringify(val),
-        );
-        lastSavedAt.value = formatNowHhmm();
-        refreshSavedTripsList();
-      } catch {
-        // 忽略容量限制錯誤
-      }
-
-      scheduleCloudSync();
-    }
-  },
-  { deep: true },
-);
 
 const currentDay = computed(
   () => state.value.days[activeDayIndex.value] || state.value.days[0],
@@ -1371,78 +968,6 @@ function clonePlaceAsIndependentStop(
   targetPlan: PlannerState = state.value,
 ): Place {
   return clonePlaceIntoPlan(basePlace, targetPlan);
-}
-
-// 載入舊行程時自動去重：同一個地點 ID 出現第二次（含以上）就複製成獨立自訂地點，避免舊資料繼續互相覆蓋
-// 舊行程自動帶入的範例飯店轉虛線佔位卡：座標不變，不再顯示真實飯店名
-function convertSampleHotelsToPlaceholder(plan: PlannerState) {
-  const isSample = (id?: string) => !!id && id.startsWith("hotel-sample-");
-  const placeholder = buildPlaceholderHotel(plan.cityId);
-  if (!placeholder) return;
-  let touched = false;
-  for (const day of plan.days || []) {
-    day.placeIds = day.placeIds.map((id) => {
-      if (isSample(id)) { touched = true; return placeholder.id; }
-      return id;
-    });
-  }
-  if (isSample(plan.hotel?.id)) { plan.hotel = placeholder; touched = true; }
-  if (plan.hotels?.some((h) => isSample(h.place.id))) {
-    plan.hotels = plan.hotels.filter((h) => !isSample(h.place.id));
-    touched = true;
-  }
-  if (touched && plan.customPlaces) {
-    plan.customPlaces = plan.customPlaces.filter((cp) => !isSample(cp.id));
-    if (!plan.customPlaces.some((cp) => cp.id === placeholder.id)) plan.customPlaces.push(placeholder);
-  }
-}
-
-function deduplicateSharedPlaceIds(plan: PlannerState): boolean {
-  if (!plan || !Array.isArray(plan.days)) return false;
-  const seenIds = new Set<string>();
-  let mutated = false;
-
-  const lookupInPlan = (id: string): Place | undefined => {
-    if (plan.hotel && plan.hotel.id === id) return plan.hotel;
-    const matchedStay = plan.hotels?.find((h) => h.place.id === id);
-    if (matchedStay) return matchedStay.place;
-    return plan.customPlaces?.find((p) => p.id === id) || getPlaceById(id);
-  };
-
-  for (const day of plan.days) {
-    if (!Array.isArray(day.placeIds)) continue;
-    for (let i = 0; i < day.placeIds.length; i++) {
-      const pid = day.placeIds[i];
-      if (!pid) continue;
-      if (seenIds.has(pid)) {
-        const src = lookupInPlan(pid);
-        if (src) {
-          const cloned = clonePlaceAsIndependentStop(src, plan);
-          day.placeIds[i] = cloned.id;
-          seenIds.add(cloned.id);
-          mutated = true;
-          // 住宿佔位／機場每天同 id，克隆換 id 後「已確認順序」簽名要跟著換，
-          // 不然初次生成排好的天會因為簽名對不上又跳建議順序橫幅
-          if (Array.isArray(plan.dismissedRouteDays)) {
-            const prefix = `d${day.dayNumber}:`;
-            plan.dismissedRouteDays = plan.dismissedRouteDays.map((sig) =>
-              sig.startsWith(prefix)
-                ? prefix +
-                  sig
-                    .slice(prefix.length)
-                    .split(">")
-                    .map((id) => (id === pid ? cloned.id : id))
-                    .join(">")
-                : sig,
-            );
-          }
-        }
-      } else {
-        seenIds.add(pid);
-      }
-    }
-  }
-  return mutated;
 }
 
 // 計算某地點 ID 在整趟行程所有天中出現幾次

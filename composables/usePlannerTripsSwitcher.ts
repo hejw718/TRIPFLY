@@ -1,0 +1,224 @@
+// 規劃頁的多行程管理：列出這台裝置與 Google 帳號裡的行程、切換、刪除、新增空白行程，
+// 以及把目前行程同步進帳號清單。從 pages/planner/[id].vue 拆出。
+import { computed, ref, watch, type Ref } from 'vue'
+import type { PlannerState } from '~/types/travel'
+import type { AccountTripRecord, AuthUser, PublishedRecord } from '~/composables/useAuth'
+import { findReusableBlankDraftId, hasSubstantiveContent, listMyTrips } from '~/utils/myTrips'
+import { mergeSavedTrips, type SavedTripSummary } from '~/utils/savedTrips'
+
+export type { SavedTripSummary } from '~/utils/savedTrips'
+
+type AskConfirm = (
+  title: string,
+  message: string,
+  confirmLabel: string,
+  action: () => void | Promise<void>,
+  options?: { scrollTopAfter?: boolean },
+) => void
+
+export interface PlannerTripsSwitcherOptions {
+  state: Ref<PlannerState>
+  isReadonly: Readonly<Ref<boolean>>
+  plannerId: Readonly<Ref<string>>
+  cloudTripId: Ref<string>
+  cloudEditKey: Ref<string>
+  totalStopsCount: Readonly<Ref<number>>
+  publishedSlug: Ref<string>
+  authUser: Ref<AuthUser | null>
+  accountTrips: Ref<AccountTripRecord[]>
+  myPublished: Ref<PublishedRecord[]>
+  fetchAuthMe: () => Promise<unknown>
+  fetchPublished: () => Promise<unknown>
+  unpublishItinerary: (slug: string) => Promise<boolean>
+  syncTripToAccount: (record: Omit<AccountTripRecord, 'updatedAt'>) => Promise<unknown>
+  removeTripFromAccount: (tripId: string) => Promise<unknown>
+  ensureCloudTrip: () => Promise<unknown>
+  askConfirm: AskConfirm
+  navigate: (path: string) => unknown
+  /** 測試注入；預設讀 localStorage */
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+  listLocalTrips?: typeof listMyTrips
+  findReusableDraftId?: typeof findReusableBlankDraftId
+}
+
+export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
+  const {
+    state, isReadonly, plannerId, cloudTripId, cloudEditKey, totalStopsCount, publishedSlug,
+    authUser, accountTrips, myPublished,
+  } = opts
+  const storage = () => opts.storage ?? (import.meta.client ? localStorage : null)
+  const listLocalTrips = opts.listLocalTrips ?? listMyTrips
+  const findReusableDraftId = opts.findReusableDraftId ?? findReusableBlankDraftId
+  const isClient = () => Boolean(opts.storage) || import.meta.client
+  const activeTripId = () => cloudTripId.value || plannerId.value
+
+  const showTripsSwitcher = ref(false)
+  const savedTripsList = ref<SavedTripSummary[]>([])
+
+  function refreshSavedTripsList() {
+    if (!isClient()) return
+    // 與 /my-trips 列表共用同一份掃描（最近編輯排最前），並合併已登入 Google 帳號的跨裝置行程
+    savedTripsList.value = mergeSavedTrips({
+      local: listLocalTrips(),
+      account: accountTrips.value,
+      publishedIds: new Set(myPublished.value.map((item) => item.sourcePlannerId)),
+      activeId: activeTripId(),
+      readEditKey: (id) => {
+        try {
+          return storage()?.getItem(`tripfly_edit_key_${id}`) || undefined
+        } catch {
+          // 忽略無痕模式錯誤
+          return undefined
+        }
+      },
+    })
+  }
+
+  watch(accountTrips, () => {
+    refreshSavedTripsList()
+  })
+
+  // 實質內容判斷與我的行程共用同一函式（utils/myTrips hasSubstantiveContent）：
+  // 有站點／機票／住宿／自訂標題目的地／已分享等任一，才算正式行程。
+  const hasSubstantive = computed(() =>
+    hasSubstantiveContent(state.value, {
+      shared: Boolean(
+        publishedSlug.value ||
+          myPublished.value.some((item) => item.sourcePlannerId === activeTripId()),
+      ),
+    }),
+  )
+
+  function syncCurrentTripToGoogleAccount() {
+    if (!authUser.value || !cloudTripId.value || isReadonly.value) return
+    // 純空白（0 站未命名無實質內容）不進帳號同步；已分享（有共編金鑰／上架中）受保護照常同步。
+    // 曾經同步過、後來被刪到純空白的，從帳號清單移除（本機草稿還在）。
+    if (!hasSubstantive.value && !cloudEditKey.value) {
+      if (accountTrips.value.some((t) => t.id === cloudTripId.value)) {
+        void opts.removeTripFromAccount(cloudTripId.value)
+      }
+      return
+    }
+    void opts.syncTripToAccount({
+      id: cloudTripId.value,
+      editKey: cloudEditKey.value || undefined,
+      title: state.value.title || '未命名行程',
+      cityId: state.value.cityId,
+      daysCount: state.value.days.length,
+      stopsCount: totalStopsCount.value,
+      startDate: state.value.startDate,
+      substantive: hasSubstantive.value || undefined,
+    })
+  }
+
+  // 登入後自動把這份行程存進帳號（新增／複製來的都算）：
+  // 有實質內容才升級正式行程，純空白不進帳號；還沒建雲端行程就先建，
+  // 之後換手機登入就找得到。訪客不擋，只提示。
+  let autoAccountSaveTried = false
+  watch([authUser, hasSubstantive], () => {
+    if (autoAccountSaveTried || isReadonly.value) return
+    if (!authUser.value || !hasSubstantive.value) return
+    autoAccountSaveTried = true
+    if (cloudTripId.value && cloudEditKey.value) {
+      syncCurrentTripToGoogleAccount()
+    } else if (!cloudTripId.value) {
+      void opts.ensureCloudTrip()
+    }
+  })
+
+  function toggleTripsSwitcher() {
+    if (!showTripsSwitcher.value) {
+      refreshSavedTripsList()
+    }
+    showTripsSwitcher.value = !showTripsSwitcher.value
+  }
+
+  function createBrandNewTrip() {
+    showTripsSwitcher.value = false
+    // 已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白
+    const reusableId = findReusableDraftId()
+    opts.navigate(reusableId ? `/planner/${reusableId}` : '/planner/new')
+  }
+
+  function switchToSavedTrip(targetId: string) {
+    showTripsSwitcher.value = false
+    if (targetId === activeTripId()) return
+    const matched = savedTripsList.value.find((t) => t.id === targetId)
+    if (matched?.editKey) {
+      try {
+        storage()?.setItem(`tripfly_edit_key_${targetId}`, matched.editKey)
+      } catch {
+        // 忽略
+      }
+      opts.navigate(`/planner/${targetId}#key=${encodeURIComponent(matched.editKey)}`)
+      return
+    }
+    opts.navigate(`/planner/${targetId}`)
+  }
+
+  async function deleteSavedTrip(targetId: string) {
+    if (!isClient()) return
+    const target = savedTripsList.value.find((t) => t.id === targetId)
+    const title = target?.title || '未命名行程'
+    // 上架中的行程不能直接刪（公開快照會變孤兒）：先下架，下架後再跳刪除確認
+    await opts.fetchAuthMe()
+    if (authUser.value) await opts.fetchPublished()
+    const live = myPublished.value.find((item) => item.sourcePlannerId === targetId)
+    if (live) {
+      opts.askConfirm(
+        '這份行程上架中',
+        `「${title}」目前公開上架中，先下架才能刪除。下架後其他人就看不到了，行程本身還在。`,
+        '先下架',
+        async () => {
+          const ok = await opts.unpublishItinerary(live.slug)
+          if (ok) {
+            if (publishedSlug.value === live.slug) publishedSlug.value = ''
+            void deleteSavedTrip(targetId)
+          }
+        },
+        { scrollTopAfter: true },
+      )
+      return
+    }
+    opts.askConfirm(
+      '刪除這份行程？',
+      `「${title}」${target ? `（${target.daysCount} 天・${target.stopsCount} 站）` : ''}會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
+      '刪除',
+      () => doDeleteSavedTrip(targetId),
+      { scrollTopAfter: true },
+    )
+  }
+
+  function doDeleteSavedTrip(targetId: string) {
+    if (!isClient()) return
+    try {
+      storage()?.removeItem(`tripfly_planner_v2_${targetId}`)
+      storage()?.removeItem(`tripfly_edit_key_${targetId}`)
+    } catch {
+      // 忽略
+    }
+    void opts.removeTripFromAccount(targetId)
+    refreshSavedTripsList()
+    if (targetId === activeTripId()) {
+      showTripsSwitcher.value = false
+      const nextTrip = savedTripsList.value[0]
+      if (nextTrip) {
+        opts.navigate(`/planner/${nextTrip.id}`)
+      } else {
+        createBrandNewTrip()
+      }
+    }
+  }
+
+  return {
+    showTripsSwitcher,
+    savedTripsList,
+    refreshSavedTripsList,
+    hasSubstantive,
+    syncCurrentTripToGoogleAccount,
+    toggleTripsSwitcher,
+    createBrandNewTrip,
+    switchToSavedTrip,
+    deleteSavedTrip,
+  }
+}

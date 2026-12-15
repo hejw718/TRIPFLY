@@ -1,0 +1,278 @@
+// 規劃頁開頁載入與本機自動存檔，從 pages/planner/[id].vue 拆出：
+// - loadInitialTrip：依序試雲端行程 → 網址 data 參數 → 本機存檔，載完決定初始步驟
+// - 延遲存檔閘門：空白草稿還沒實質編輯前不寫本機
+// - state 深層 watch：寫本機、蓋最後編輯時間、排雲端同步
+import { ref, watch, type Ref } from 'vue'
+import type { PlannerState } from '~/types/travel'
+import type { AccountTripRecord } from '~/composables/useAuth'
+import type { CloudStorageMode, CloudSyncStatus } from '~/composables/usePlannerCloudSync'
+import { isPristineBlankTrip } from '~/utils/myTrips'
+import { restorePersonalTicketFields } from '~/utils/personalTicketFields'
+import { normalizeLoadedPlan } from '~/utils/normalizeLoadedPlan'
+import { draftFingerprint, parseIncomingEditKey } from '~/utils/savedTrips'
+
+type PlannerStep = 1 | 2 | 3 | 4
+
+export interface CloudTripResponse {
+  id: string
+  version: number
+  updatedAt?: string
+  plan: PlannerState
+  storageMode: CloudStorageMode
+}
+
+export interface PlannerTripLoadOptions {
+  state: Ref<PlannerState>
+  plannerId: Readonly<Ref<string>>
+  isReadonly: Readonly<Ref<boolean>>
+  isCloudReadonly: Ref<boolean>
+  totalStopsCount: Readonly<Ref<number>>
+  draftSaveActivated: Ref<boolean>
+  cloudTripId: Ref<string>
+  cloudEditKey: Ref<string>
+  cloudVersion: Ref<number | null>
+  cloudSyncStatus: Ref<CloudSyncStatus>
+  cloudStorageMode: Ref<CloudStorageMode>
+  skipNextSync: () => void
+  isSkippingNextSync: () => boolean
+  scheduleCloudSync: () => void
+  accountTrips: Ref<AccountTripRecord[]>
+  fetchAuthMe: () => Promise<unknown>
+  syncCurrentTripToGoogleAccount: () => void
+  refreshSavedTripsList: () => void
+  setInitialPlannerStep: (fallback: PlannerStep, options?: { stripData?: boolean }) => void
+  /** 開頁時的網址資訊：hash（#key=）、?key=、?data= */
+  readLocation: () => { hash: string; queryKey: unknown; queryData: unknown }
+  /** 讀到共編金鑰後把它從網址列清掉（保留其他參數） */
+  clearKeyFromUrl: () => void
+  decodeSharePayload: (encoded: string, plannerId: string) => PlannerState | null
+  /** 測試注入；預設 $fetch(`/api/trips/:id`)、localStorage、目前時間 */
+  fetchTrip?: (id: string) => Promise<CloudTripResponse>
+  storage?: Pick<Storage, 'getItem' | 'setItem'>
+  now?: () => Date
+}
+
+function formatHhmm(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
+  const {
+    state, plannerId, isReadonly, isCloudReadonly, totalStopsCount, draftSaveActivated,
+    cloudTripId, cloudEditKey, cloudVersion, cloudSyncStatus, cloudStorageMode,
+  } = opts
+  const isClient = () => Boolean(opts.storage) || import.meta.client
+  const storage = () => opts.storage ?? (import.meta.client ? localStorage : null)
+  const now = opts.now ?? (() => new Date())
+  const fetchTrip =
+    opts.fetchTrip ?? ((id: string) => $fetch<CloudTripResponse>(`/api/trips/${encodeURIComponent(id)}`))
+
+  // 開既有行程時先蓋住半成品時間軸，等雲端／本機資料載完才顯示；全新空白行程不用等
+  const isInitialLoading = ref(plannerId.value !== 'new')
+  // 自動儲存時間（HH:mm），顯示在標題列
+  const lastSavedAt = ref('')
+  let draftBaseline: string | null = null
+
+  // 載入完成後呼叫：已有內容的行程直接啟用存檔；空白草稿記下 baseline 等實質編輯
+  function initDraftSaveGate() {
+    if (cloudTripId.value || !isPristineBlankTrip(state.value)) {
+      draftSaveActivated.value = true
+      draftBaseline = null
+      return
+    }
+    draftSaveActivated.value = false
+    draftBaseline = draftFingerprint(state.value)
+  }
+
+  // 自動排／複製帶入的行程內容已實質，載入就存進我的行程，不等使用者再編輯
+  function persistLocalNow() {
+    if (!draftSaveActivated.value || isReadonly.value) return
+    try {
+      storage()?.setItem(
+        `tripfly_planner_v2_${cloudTripId.value || plannerId.value}`,
+        JSON.stringify(state.value),
+      )
+      opts.refreshSavedTripsList()
+    } catch {
+      // 忽略容量限制錯誤
+    }
+  }
+
+  function hasMeaningfulEdit(s: PlannerState): boolean {
+    if (totalStopsCount.value > 0) return true
+    if (draftBaseline === null) return false
+    return draftFingerprint(s) !== draftBaseline
+  }
+
+  // 雲端版不含個人票券資訊（憑證連結、訂單編號、購買來源）：初次載入時從本機存檔補回
+  // （編輯衝突改用雲端版時由 usePlannerCloudSync 用目前畫面上的狀態補回）。
+  function readLocalPlan(tripIds: string[]): PlannerState | null {
+    if (!isClient()) return null
+    for (const id of tripIds) {
+      try {
+        const saved = id ? storage()?.getItem(`tripfly_planner_v2_${id}`) : null
+        const parsed = saved ? (JSON.parse(saved) as PlannerState) : null
+        if (parsed && Array.isArray(parsed.days)) return parsed
+      } catch {
+        // 本機存檔壞掉就略過
+      }
+    }
+    return null
+  }
+
+  function storeEditKeyAndPlan(id: string, key: string, plan: PlannerState) {
+    try {
+      storage()?.setItem(`tripfly_edit_key_${id}`, key)
+      storage()?.setItem(`tripfly_planner_v2_${id}`, JSON.stringify(plan))
+    } catch {
+      // 忽略本機儲存限制
+    }
+  }
+
+  function finishLoading(options?: { stripData?: boolean }) {
+    opts.setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1, options)
+    isInitialLoading.value = false
+  }
+
+  /** 回傳資料來源：cloud（雲端行程）、data（網址帶入）、local（本機存檔或全新空白） */
+  async function loadInitialTrip(): Promise<'cloud' | 'data' | 'local'> {
+    const loc = opts.readLocation()
+    const id = plannerId.value
+    const incomingKey = parseIncomingEditKey(loc.hash, loc.queryKey)
+    let storedKey = ''
+    if (id !== 'new') {
+      try {
+        storedKey = storage()?.getItem(`tripfly_edit_key_${id}`) || ''
+      } catch {
+        storedKey = ''
+      }
+    }
+    const activeKey = incomingKey || storedKey
+
+    if (incomingKey && isClient() && id !== 'new') {
+      try {
+        opts.clearKeyFromUrl()
+      } catch {
+        // 忽略
+      }
+    }
+
+    if (id !== 'new' && !loc.queryData) {
+      try {
+        const res = await fetchTrip(id)
+        if (res?.plan && Array.isArray(res.plan.days)) {
+          // 最後編輯時間以伺服器紀錄為準，本機副本才不會顯示舊站數／尚無編輯紀錄
+          if (res.updatedAt) res.plan.updatedAt = res.updatedAt
+          opts.skipNextSync()
+          normalizeLoadedPlan(res.plan)
+          restorePersonalTicketFields(res.plan, readLocalPlan([res.id, id]))
+          state.value = res.plan
+          cloudTripId.value = res.id
+          cloudVersion.value = res.version
+          cloudStorageMode.value = res.storageMode
+          if (activeKey) {
+            cloudEditKey.value = activeKey
+            cloudSyncStatus.value = 'synced'
+            isCloudReadonly.value = false
+            storeEditKeyAndPlan(res.id, activeKey, res.plan)
+            void opts.fetchAuthMe().then(() => {
+              opts.syncCurrentTripToGoogleAccount()
+            })
+          } else {
+            // 沒帶共編金鑰時先切換為唯讀；若登入者帳號裡存有這份行程的編輯金鑰，自動還原編輯權限
+            isCloudReadonly.value = true
+            void opts.fetchAuthMe().then(() => {
+              const owned = opts.accountTrips.value.find((t) => t.id === res.id && t.editKey)
+              if (owned?.editKey) {
+                cloudEditKey.value = owned.editKey
+                cloudSyncStatus.value = 'synced'
+                isCloudReadonly.value = false
+                storeEditKeyAndPlan(res.id, owned.editKey, res.plan)
+              }
+            })
+          }
+          initDraftSaveGate()
+          finishLoading()
+          return 'cloud'
+        }
+      } catch {
+        // 雲端找不到時回退本機草稿
+      }
+    }
+
+    const encoded = typeof loc.queryData === 'string' ? loc.queryData : ''
+    if (encoded) {
+      const decoded = opts.decodeSharePayload(encoded, id)
+      if (decoded) {
+        opts.skipNextSync()
+        normalizeLoadedPlan(decoded)
+        state.value = decoded
+        initDraftSaveGate()
+        persistLocalNow()
+        // 首頁／建立彈窗帶入 step=1 從 STEP1 開始走，不跳步；既有行程直接進時間軸。
+        // 已存進本機後把 data 參數拿掉，重新整理讀最新版不被舊 data 蓋掉；
+        // 唯讀分享或空白草稿還沒存檔時保留 data，重新整理才不會遺失內容。
+        finishLoading({ stripData: draftSaveActivated.value && !isReadonly.value })
+        return 'data'
+      }
+    }
+
+    try {
+      const saved = storage()?.getItem(`tripfly_planner_v2_${id}`)
+      if (saved) {
+        const parsed = JSON.parse(saved) as PlannerState
+        if (parsed && Array.isArray(parsed.days)) {
+          opts.skipNextSync()
+          normalizeLoadedPlan(parsed)
+          state.value = parsed
+        }
+      }
+    } catch {
+      // 忽略本機儲存讀取失敗
+    }
+    initDraftSaveGate()
+    finishLoading()
+    return 'local'
+  }
+
+  watch(
+    state,
+    (val) => {
+      if (!isClient() || isReadonly.value) return
+      // 延遲存檔閘門：空白草稿還沒實質編輯前不寫本機、不計份數，
+      // 只是點進來看一眼就離開，什麼都不會留下
+      if (!draftSaveActivated.value) {
+        if (!hasMeaningfulEdit(val)) return
+        draftSaveActivated.value = true
+        val.draftTouched = true
+      }
+      // 蓋最後編輯時間供「我的行程」列表排序；載入既有資料（skipNextSync）不算編輯，
+      // 5 秒內不重複蓋，避免 deep watch 迴圈
+      const current = now()
+      const nowMs = current.getTime()
+      if (!opts.isSkippingNextSync() && (!val.updatedAt || nowMs - Date.parse(val.updatedAt) > 5000)) {
+        val.updatedAt = new Date(nowMs).toISOString()
+      }
+      const storageId = cloudTripId.value || plannerId.value
+      try {
+        storage()?.setItem(`tripfly_planner_v2_${storageId}`, JSON.stringify(val))
+        lastSavedAt.value = formatHhmm(current)
+        opts.refreshSavedTripsList()
+      } catch {
+        // 忽略容量限制錯誤
+      }
+
+      opts.scheduleCloudSync()
+    },
+    { deep: true },
+  )
+
+  return {
+    isInitialLoading,
+    lastSavedAt,
+    initDraftSaveGate,
+    persistLocalNow,
+    readLocalPlan,
+    loadInitialTrip,
+  }
+}

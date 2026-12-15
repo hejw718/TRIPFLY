@@ -1,5 +1,5 @@
 // 規劃器的雲端免登入共編：建立雲端行程、編輯後自動同步（1.2 秒防抖）、版本衝突處理。
-// 從 pages/planner/[id].vue 拆出；載入流程（onMounted 讀雲端／本機）仍在頁面，
+// 從 pages/planner/[id].vue 拆出；載入流程（讀雲端／本機）在 composables/usePlannerTripLoad.ts，
 // 透過這裡回傳的 ref 寫入雲端 id、金鑰與版本。
 import { ref, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
