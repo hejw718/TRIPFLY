@@ -659,7 +659,9 @@ watch(showPublishPanel, async (open) => {
 const ownPublishedSlug = computed(() => {
   const pid = cloudTripId.value || plannerId.value;
   return (
-    myPublished.value.find((item) => item.sourcePlannerId === pid)?.slug ||
+    myPublished.value.find(
+      (item) => item.sourcePlannerId === pid || state.value.formerIds?.includes(item.sourcePlannerId),
+    )?.slug ||
     publishedSlug.value ||
     ""
   );
@@ -724,6 +726,8 @@ async function handlePublishPublic() {
           carRental: state.value.carRental?.company ? { company: state.value.carRental.company } : undefined,
           // 重新投稿同一份行程時原地更新同一公開頁，不產生重複篇
           plannerId: cloudTripId.value || plannerId.value,
+          // 本機草稿升級成雲端時換過 id：用舊 id 找回之前公開的那篇原地更新，不產生重複公開頁
+          previousPlannerIds: state.value.formerIds?.length ? state.value.formerIds : undefined,
           // 共編金鑰證明編輯者身分，未登入也能原地更新自己已公開的頁面
           editKey: cloudEditKey.value || undefined,
           // 完整快照：自訂站、實際航班、飯店、已持有票券都要一起送，

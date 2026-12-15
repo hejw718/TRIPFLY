@@ -41,6 +41,8 @@ export interface PublishPayload {
   transportMode: 'transit' | 'car' | 'taxi'
   carRental?: { company?: string }
   plannerId?: string
+  /** 這份規劃器用過的舊 id（本機草稿升級成雲端時換過）：只用來找回原本那篇原地更新，不能拿來驗證身分 */
+  previousPlannerIds?: string[]
   /** 共編金鑰：證明是這份規劃器的編輯者，可原地更新已綁帳號的公開頁（不公開） */
   editKey?: string
   flight?: FlightSchedule
@@ -535,6 +537,14 @@ export function findUpdatableCommunityItinerary(
   if (plannerId) {
     const byPlanner = existing.find((item) => item.sourcePlannerId === plannerId)
     if (byPlanner) return byPlanner
+  }
+  // 本機草稿升級成雲端行程換了 id：用舊 id 找回原本那篇（重新公開後 sourcePlannerId 會改成新 id）
+  const previousIds = Array.isArray(body.previousPlannerIds)
+    ? body.previousPlannerIds.slice(0, 10).map((id) => cleanText(id, 80)).filter(Boolean)
+    : []
+  for (const id of previousIds.reverse()) {
+    const byPrevious = existing.find((item) => item.sourcePlannerId === id)
+    if (byPrevious) return byPrevious
   }
   return existing.find(
     (item) =>

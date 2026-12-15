@@ -376,5 +376,7 @@ export interface PlannerState {
   customPlaces?: Place[] // 使用者自行貼上、不在內建資料庫中的自訂景點
   updatedAt?: string // 最後編輯時間（ISO），我的行程列表排序用；舊資料可能沒有
   draftTouched?: boolean // 空白草稿已有實質編輯（加站／改標題／改日期等），延遲存檔啟用後才寫入
+  /** 這份行程用過的舊 id（本機草稿升級成雲端行程時換 id）；重新公開分享時用來找回原本那篇，不產生重複公開頁。不進分享連結 */
+  formerIds?: string[]
   days: PlannerDayData[]
 }

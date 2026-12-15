@@ -25,6 +25,13 @@ export interface PlannerCloudSyncOptions {
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 }
 
+/** 加進舊 id 清單（去重、最多留 10 個）；new／空的不算 */
+export function withFormerId(list: string[] | undefined, id: string): string[] | undefined {
+  if (!id || id === 'new') return list
+  const next = [...(list || []).filter((x) => x !== id), id].slice(-10)
+  return next
+}
+
 export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
   const { state, isReadonly, draftSaveActivated, plannerStep } = opts
   const debounceMs = opts.debounceMs ?? 1200
@@ -90,6 +97,9 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     draftSaveActivated.value = true
     state.value.draftTouched = true
     creatingCloudTrip.value = true
+    // 本機草稿升級成雲端會換 id：舊 id 記在行程裡，之前用舊 id 公開分享過的那篇重新公開時才找得回來
+    const previousId = opts.localDraftId?.value || state.value.id
+    const formerIds = withFormerId(state.value.formerIds, previousId)
     try {
       const res = await $fetch<{
         id: string
@@ -98,7 +108,7 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
         storageMode: CloudStorageMode
       }>('/api/trips', {
         method: 'POST',
-        body: { plan: state.value }
+        body: { plan: formerIds ? { ...state.value, formerIds } : state.value }
       })
       cloudTripId.value = res.id
       cloudEditKey.value = res.editKey
@@ -106,8 +116,7 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
       cloudStorageMode.value = res.storageMode
       cloudSyncStatus.value = 'synced'
       skipNext = true
-      const previousId = opts.localDraftId?.value || state.value.id
-      state.value = { ...state.value, id: res.id }
+      state.value = formerIds ? { ...state.value, id: res.id, formerIds } : { ...state.value, id: res.id }
       try {
         storage()?.setItem(`tripfly_edit_key_${res.id}`, res.editKey)
         storage()?.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(state.value))

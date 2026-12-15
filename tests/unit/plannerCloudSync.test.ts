@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-import { usePlannerCloudSync } from '~/composables/usePlannerCloudSync'
+import { usePlannerCloudSync, withFormerId } from '~/composables/usePlannerCloudSync'
 import type { PlannerState } from '~/types/travel'
 import { makeState } from './fixtures'
 
@@ -96,6 +96,28 @@ describe('ensureCloudTrip：建立雲端行程', () => {
     expect(storage.map.get('tripfly_delay_cloud1_d3')).toBe('30')
     expect(storage.map.get('tripfly_check_cloud1')).toBe('["a"]')
     expect(JSON.parse(storage.map.get('tripfly_planner_v2_cloud1')!).id).toBe('cloud1')
+  })
+
+  it('升級成雲端時把舊 id 記進行程（formerIds），建雲端的那份也帶著；new 不算', async () => {
+    const storage = memStorage({ tripfly_planner_v2_local1: '{}' })
+    const { sync, state } = setup({ storage, localDraftId: 'local1' })
+    fetchMock.mockResolvedValueOnce({ id: 'cloud1', editKey: 'k', version: 1, storageMode: 'memory' })
+    await sync.ensureCloudTrip()
+    expect(state.value.formerIds).toEqual(['local1'])
+    expect(fetchMock.mock.calls[0][1].body.plan.formerIds).toEqual(['local1'])
+    expect(JSON.parse(storage.map.get('tripfly_planner_v2_cloud1')!).formerIds).toEqual(['local1'])
+
+    const blank = setup({ storage: memStorage(), localDraftId: 'new' })
+    fetchMock.mockResolvedValueOnce({ id: 'cloud2', editKey: 'k', version: 1, storageMode: 'memory' })
+    await blank.sync.ensureCloudTrip()
+    expect(blank.state.value.formerIds).toBeUndefined()
+  })
+
+  it('withFormerId：去重、新的排最後、最多 10 個', () => {
+    expect(withFormerId(undefined, 'a')).toEqual(['a'])
+    expect(withFormerId(['a', 'b'], 'a')).toEqual(['b', 'a'])
+    expect(withFormerId(undefined, 'new')).toBeUndefined()
+    expect(withFormerId(Array.from({ length: 10 }, (_, i) => `x${i}`), 'y')).toHaveLength(10)
   })
 
   it('舊 id 是共編行程（有金鑰）或是 new 時不刪；新副本沒寫進去也不刪', async () => {

@@ -129,7 +129,7 @@ export function checkNicknameModeration(nickname: string): ModerationCheckResult
 const SKIP_TEXT_KEYS = new Set([
   'url', 'href', 'link', 'googleMapsUrl', 'image', 'imageUrl', 'heroImage',
   'affiliateUrl', 'bookingUrl', 'id', 'slug', 'cityId', 'placeIds', 'editKey',
-  'sourcePlannerId', 'ownerUserId', 'heroGradient', 'color', 'icon',
+  'sourcePlannerId', 'previousPlannerIds', 'formerIds', 'ownerUserId', 'heroGradient', 'color', 'icon',
 ])
 
 /**

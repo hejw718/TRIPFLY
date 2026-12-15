@@ -86,6 +86,8 @@ export default defineEventHandler(async (event) => {
   if (existing?.ownerUserId && existing.ownerUserId !== user?.sub) {
     const plannerId = String(body?.plannerId || '').trim()
     const editKey = String(body?.editKey || '').trim()
+    // 只認目前的 plannerId；previousPlannerIds 只用來找回原本那篇，不能拿來過這關
+    // （否則任何人建一份行程、塞進別人的舊 id，就能用自己的金鑰改掉別人綁帳號的公開頁）
     const verified =
       plannerId &&
       editKey &&
