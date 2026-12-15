@@ -14,6 +14,7 @@ import { isNicknameBlocked } from '~/server/utils/adminModeration'
 import {
   buildCommunityItinerary,
   findUpdatableCommunityItinerary,
+  decidePublishTarget,
   type PublishPayload
 } from '~/utils/publishItinerary'
 import { pingIndexNow } from '~/server/utils/indexNow'
@@ -77,30 +78,26 @@ export default defineEventHandler(async (event) => {
   }
 
   const existingList = await readCommunityItineraries(event)
-  const existing = findUpdatableCommunityItinerary(existingList, body)
+  const found = findUpdatableCommunityItinerary(existingList, body)
 
-  // 已綁帳號的公開頁只有發布者本人能更新（訪客也不能覆蓋）；
-  // 還沒綁帳號的舊投稿，登入者重新投稿時認領綁定，之後就受保護。
-  // 例外：帶著這份規劃器正確的共編金鑰（且公開頁來源就是這份規劃器），
-  // 代表是行程編輯者本人，未登入也能原地更新，帳號綁定維持不變。
-  if (existing?.ownerUserId && existing.ownerUserId !== user?.sub) {
-    const plannerId = String(body?.plannerId || '').trim()
-    const editKey = String(body?.editKey || '').trim()
-    // 只認目前的 plannerId；previousPlannerIds 只用來找回原本那篇，不能拿來過這關
-    // （否則任何人建一份行程、塞進別人的舊 id，就能用自己的金鑰改掉別人綁帳號的公開頁）
-    const verified =
-      plannerId &&
-      editKey &&
-      existing.sourcePlannerId === plannerId
-        ? await verifyCloudTripEditKey(plannerId, editKey, event)
-        : null
-    if (!verified) {
-      throw createError({
-        statusCode: 403,
-        statusMessage: '這篇公開行程已綁定發布者帳號，請用發布時登入的帳號登入後再更新。'
-      })
-    }
+  // 能不能改掉找到的那篇（見 decidePublishTarget）：
+  // 共編金鑰只認「目前 plannerId＝這篇的來源 id」；previousPlannerIds 只用來找，不能拿來過這關
+  // （否則任何人建一份行程、塞進別人的舊 id，就能用自己的金鑰改掉別人的公開頁）。
+  // 沒綁帳號的訪客公開頁以前誰拿到來源 id 都能覆蓋（公開 API 會回傳），現在要共編金鑰；
+  // 拿不出來的當成新的一篇，不覆蓋。登入者也不能再直接認領別人的訪客公開頁。
+  const plannerId = String(body?.plannerId || '').trim()
+  const editKey = String(body?.editKey || '').trim()
+  // 送來的 plannerId 是不是真的屬於發布者（拿得出這份雲端行程的共編金鑰）
+  const plannerKeyOk = Boolean(plannerId && editKey && (await verifyCloudTripEditKey(plannerId, editKey, event)))
+  const keyVerified = Boolean(found && plannerKeyOk && found.sourcePlannerId === plannerId)
+  const decision = decidePublishTarget({ existing: found, userSub: user?.sub, keyVerified })
+  if (decision === 'forbidden') {
+    throw createError({
+      statusCode: 403,
+      statusMessage: '這篇公開行程已綁定發布者帳號，請用發布時登入的帳號登入後再更新。'
+    })
   }
+  const existing = decision === 'update' ? found : undefined
 
   let entry
   try {
@@ -112,6 +109,9 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  // 來源 id 只記驗證過的：不然有人能用別人的行程 id 發一堆假頁，
+  // 讓本人之後重新公開時找到假頁（被拒絕或改到別人的頁）
+  entry.sourcePlannerId = plannerKeyOk ? plannerId : existing?.sourcePlannerId
   if (user) entry.ownerUserId = user.sub
   else if (existing?.ownerUserId) entry.ownerUserId = existing.ownerUserId
   const { storageMode } = await saveCommunityItinerary(entry, event)

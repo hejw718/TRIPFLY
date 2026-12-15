@@ -709,6 +709,16 @@ async function handlePublishPublic() {
   }
   publishError.value = "";
   publishing.value = true;
+  // 公開頁要綁這份行程的共編金鑰，之後只有拿得出金鑰的人（你和共編旅伴）能更新，別人不能覆蓋；
+  // 還只存在這台裝置的草稿先存成雲端行程
+  if (!cloudTripId.value || !cloudEditKey.value) {
+    const ok = await ensureCloudTrip();
+    if (!ok || !cloudEditKey.value) {
+      publishing.value = false;
+      publishError.value = "公開分享前要先把行程存到雲端，請確認網路連線後再試一次。";
+      return;
+    }
+  }
   try {
     const res = await $fetch<{ ok: boolean; itinerary: { slug: string } }>(
       "/api/itineraries",

@@ -115,10 +115,12 @@ export async function deleteCommunityItinerary(
   return !readBack.some((item) => item.slug === slug)
 }
 
-/** 公開 API 回傳前拿掉發布者帳號 id，只留暱稱 */
+/**
+ * 公開 API 回傳前拿掉發布者帳號 id（只留暱稱）與來源規劃器 id：
+ * 來源 id 以前會被拿來覆蓋別人的訪客公開頁；公開頁本身用不到（「我發布的」另有登入 API）
+ */
 export function stripOwnerUserId<T extends PublicItinerary>(item: T): T {
-  if (!item.ownerUserId) return item
-  const { ownerUserId: _owner, ...rest } = item
+  const { ownerUserId: _owner, sourcePlannerId: _source, ...rest } = item
   return rest as T
 }
 

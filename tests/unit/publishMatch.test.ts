@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findUpdatableCommunityItinerary, type PublishPayload } from '~/utils/publishItinerary'
+import { decidePublishTarget, findUpdatableCommunityItinerary, type PublishPayload } from '~/utils/publishItinerary'
 import type { PublicItinerary } from '~/types/travel'
 
 const item = (slug: string, extra: Partial<PublicItinerary> = {}) =>
@@ -33,5 +33,27 @@ describe('findUpdatableCommunityItinerary：重新公開時找回原本那篇', 
     const two = [item('first', { sourcePlannerId: 'trip-a' }), item('second', { sourcePlannerId: 'trip-b' })]
     expect(findUpdatableCommunityItinerary(two, body({ plannerId: 'x', previousPlannerIds: ['trip-a', 'trip-b'] }))?.slug).toBe('second')
     expect(findUpdatableCommunityItinerary(two, body({ plannerId: 'x', previousPlannerIds: 'trip-a' as unknown as string[] }))).toBeUndefined()
+  })
+})
+
+describe('decidePublishTarget：重新公開能不能改掉找到的那篇', () => {
+  const guestPage = item('guest', { sourcePlannerId: 'abc234defg' })
+  const ownedPage = item('owned', { sourcePlannerId: 'abc234defg', ownerUserId: 'u-owner' })
+
+  it('找不到就是新的一篇', () => {
+    expect(decidePublishTarget({ existing: undefined, keyVerified: false })).toBe('new')
+  })
+
+  it('訪客公開頁：拿得出共編金鑰才更新；拿不出（包括登入者）當新的一篇，不覆蓋', () => {
+    expect(decidePublishTarget({ existing: guestPage, keyVerified: true })).toBe('update')
+    expect(decidePublishTarget({ existing: guestPage, keyVerified: false })).toBe('new')
+    expect(decidePublishTarget({ existing: guestPage, userSub: 'someone', keyVerified: false })).toBe('new')
+  })
+
+  it('綁帳號的公開頁：本人或拿得出共編金鑰的旅伴才更新，其他人拒絕', () => {
+    expect(decidePublishTarget({ existing: ownedPage, userSub: 'u-owner', keyVerified: false })).toBe('update')
+    expect(decidePublishTarget({ existing: ownedPage, keyVerified: true })).toBe('update')
+    expect(decidePublishTarget({ existing: ownedPage, userSub: 'someone', keyVerified: false })).toBe('forbidden')
+    expect(decidePublishTarget({ existing: ownedPage, keyVerified: false })).toBe('forbidden')
   })
 })

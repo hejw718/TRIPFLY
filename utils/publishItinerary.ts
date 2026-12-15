@@ -554,3 +554,23 @@ export function findUpdatableCommunityItinerary(
       item.cityId === body.cityId
   )
 }
+
+/**
+ * 重新公開時能不能改掉找到的那篇：
+ * - 綁帳號的：發布者本人，或拿得出這份行程共編金鑰的人 → 更新；其他人 → 拒絕（403）
+ * - 沒綁帳號的（訪客發布）：拿得出共編金鑰的人 → 更新（登入者順便認領綁定）；
+ *   其他人（含登入者）→ 當成新的一篇，不覆蓋別人的頁面
+ * keyVerified 只能是「目前 plannerId 等於這篇的來源 id，且共編金鑰正確」；舊 id 找到的不算
+ */
+export function decidePublishTarget(input: {
+  existing?: PublicItinerary
+  userSub?: string
+  keyVerified: boolean
+}): 'update' | 'new' | 'forbidden' {
+  const { existing, userSub, keyVerified } = input
+  if (!existing) return 'new'
+  if (existing.ownerUserId) {
+    return existing.ownerUserId === userSub || keyVerified ? 'update' : 'forbidden'
+  }
+  return keyVerified ? 'update' : 'new'
+}
