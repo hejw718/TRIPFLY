@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { normalizeTicketUrl } from "~/utils/sharedLinks";
+import { copyText } from "~/utils/clipboard";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 // 懶載入（拆 Planner 第一期）：進到該步／該模式才載 chunk，不進 planner 初始包
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
+const ManualCopySheet = defineAsyncComponent(() => import("~/components/ui/ManualCopySheet.vue"));
 const TripExportModal = defineAsyncComponent(() => import("~/components/planner/TripExportModal.vue"));
 import PlannerAdjustDaySheet from "~/components/planner/PlannerAdjustDaySheet.vue";
 import PlannerPlaceholderHotelSheet from "~/components/planner/PlannerPlaceholderHotelSheet.vue";
@@ -946,6 +948,8 @@ const { isInitialLoading, lastSavedAt, loadInitialTrip } = usePlannerTripLoad({
 
 const showShareCollabModal = ref(false);
 const copiedLinkType = ref<"" | "trip" | "collab">("");
+// 自動複製失敗時改開手動複製（ManualCopySheet），不默默沒反應
+const manualCopy = ref<{ title: string; text: string } | null>(null);
 
 const tripGuideShareUrl = computed(() => {
   const origin = import.meta.client ? window.location.origin : "https://tripfly.pages.dev";
@@ -1981,11 +1985,12 @@ const activePlaceCategory = ref<string>("all");
 const activeSceneTag = ref<string>("");
 async function copyLocalAddress(place: Place) {
   const text = [place.localName, place.localAddress].filter(Boolean).join(" ");
-  if (!text || !import.meta.client || !navigator.clipboard) return;
-  try {
-    await navigator.clipboard.writeText(text);
+  if (!text || !import.meta.client) return;
+  if (await copyText(text)) {
     showActionToast("已複製當地語言地址，貼到地圖 App 或給司機看都可以");
-  } catch { /* 複製失敗就讓使用者長按選取 */ }
+  } else {
+    manualCopy.value = { title: "請手動複製當地語言地址", text };
+  }
 }
 
 // 自訂目的地的 AI 景點：還沒有時自動抓一次，失敗可重試（見 composables/usePlannerPlaces.ts）
@@ -2249,17 +2254,17 @@ async function handleShareReadonly() {
 
 async function copyCloudLink(type: "trip" | "collab") {
   const url = type === "trip" ? tripGuideShareUrl.value : collabEditShareUrl.value;
-  if (!url) return;
-  if (import.meta.client && navigator.clipboard) {
-    try {
-      await navigator.clipboard.writeText(url);
-      copiedLinkType.value = type;
-      setTimeout(() => {
-        if (copiedLinkType.value === type) copiedLinkType.value = "";
-      }, 3000);
-    } catch {
-      // 忽略剪貼簿權限錯誤
-    }
+  if (!url || !import.meta.client) return;
+  if (await copyText(url)) {
+    copiedLinkType.value = type;
+    setTimeout(() => {
+      if (copiedLinkType.value === type) copiedLinkType.value = "";
+    }, 3000);
+  } else {
+    manualCopy.value = {
+      title: type === "trip" ? "請手動複製出門手冊連結" : "請手動複製共編連結",
+      text: url,
+    };
   }
 }
 
@@ -3572,6 +3577,12 @@ const {
       @confirm="handlePendingConfirm"
       @secondary="handlePendingSecondary"
       @cancel="pendingConfirm = null"
+    />
+
+    <ManualCopySheet
+      :text="manualCopy?.text || ''"
+      :title="manualCopy?.title"
+      @close="manualCopy = null"
     />
 
     <!-- 分享與免登入雲端共編彈窗（抽離至 PlannerShareCollabModal.vue） -->

@@ -2,6 +2,7 @@
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import TripFullImageCard, { type ImageCardTheme } from '~/components/planner/TripFullImageCard.vue'
 import { exportTripToExcel } from '~/utils/exportExcel'
+import { copyText } from '~/utils/clipboard'
 import {
   isMobileOrInAppBrowser,
   renderElementToPng,
@@ -294,18 +295,13 @@ async function handleShareHandbookLink() {
     }
   }
 
-  if (navigator.clipboard) {
-    try {
-      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`)
-      trackEvent('share_handbook_link', { city: model.value.cityId, method: 'clipboard', theme: selectedTheme.value })
-      sharedLinkMessage.value = `✓ 已複製${tripThemeLabel(selectedTheme.value)}風手冊連結，直接貼到 LINE 就好`
-      setTimeout(() => {
-        sharedLinkMessage.value = ''
-      }, 3000)
-      return
-    } catch {
-      // 忽略剪貼簿失敗
-    }
+  if (await copyText(`${shareText}\n${shareUrl}`)) {
+    trackEvent('share_handbook_link', { city: model.value.cityId, method: 'clipboard', theme: selectedTheme.value })
+    sharedLinkMessage.value = `✓ 已複製${tripThemeLabel(selectedTheme.value)}風手冊連結，直接貼到 LINE 就好`
+    setTimeout(() => {
+      sharedLinkMessage.value = ''
+    }, 3000)
+    return
   }
   actionError.value = '無法自動複製連結，請直接複製瀏覽器網址列分享。'
 }
@@ -313,12 +309,9 @@ async function handleShareHandbookLink() {
 async function handleCopyAiPrompt() {
   actionError.value = ''
   const promptText = formatTripAsAiImagePrompt(model.value, selectedTheme.value)
-  if (!import.meta.client || !navigator.clipboard) {
-    actionError.value = '目前瀏覽器不支援自動複製。'
-    return
-  }
+  if (!import.meta.client) return
   try {
-    await navigator.clipboard.writeText(promptText)
+    if (!(await copyText(promptText))) throw new Error('copy failed')
     trackEvent('copy_ai_image_prompt', {
       city: model.value.cityId,
       days_count: model.value.daysCount,
@@ -336,12 +329,9 @@ async function handleCopyAiPrompt() {
 async function handleCopyLineText() {
   actionError.value = ''
   const text = formatTripAsLineText(model.value)
-  if (!import.meta.client || !navigator.clipboard) {
-    actionError.value = '目前瀏覽器不支援自動複製，請改用圖片或 Excel。'
-    return
-  }
+  if (!import.meta.client) return
   try {
-    await navigator.clipboard.writeText(text)
+    if (!(await copyText(text))) throw new Error('copy failed')
     trackEvent('copy_line_text', {
       city: model.value.cityId,
       days_count: model.value.daysCount

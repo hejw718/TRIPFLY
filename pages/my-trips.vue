@@ -10,6 +10,8 @@ import {
 } from '~/utils/myTrips'
 import { coverPlaceholder, getDestinationCover, inferDestinationLabel } from '~/utils/cityCover'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
+import ManualCopySheet from '~/components/ui/ManualCopySheet.vue'
+import { copyText } from '~/utils/clipboard'
 import { removeTripConfirmCopy, unpublishBeforeRemoveCopy } from '~/utils/savedTrips'
 import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
 
@@ -24,6 +26,8 @@ const trips = ref<MyTripSummary[]>([])
 const loaded = ref(false)
 const searchQuery = ref('')
 const copiedTripId = ref('')
+// 自動複製失敗時改開手動複製
+const manualCopyText = ref('')
 const openMenuTripId = ref('')
 // 「＋ 新增行程」先選建立方式：依喜好自動排或空白開始
 const showCreateTrip = ref(false)
@@ -252,14 +256,13 @@ function handleCoverError(event: Event, trip: MyTripSummary) {
 async function copyCollabLink(trip: MyTripSummary) {
   if (!trip.editKey || !import.meta.client) return
   const url = `${window.location.origin}/planner/${trip.id}#key=${encodeURIComponent(trip.editKey)}`
-  try {
-    await navigator.clipboard.writeText(url)
+  if (await copyText(url)) {
     copiedTripId.value = trip.id
     setTimeout(() => {
       if (copiedTripId.value === trip.id) copiedTripId.value = ''
     }, 3000)
-  } catch {
-    // 忽略剪貼簿權限錯誤
+  } else {
+    manualCopyText.value = url
   }
 }
 </script>
@@ -535,6 +538,7 @@ async function copyCollabLink(trip: MyTripSummary) {
     <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
 
     <!-- 刪除／下架等破壞性操作確認 -->
+    <ManualCopySheet :text="manualCopyText" title="請手動複製共編連結" @close="manualCopyText = ''" />
     <ConfirmDialog
       :open="pendingConfirm !== null"
       :title="pendingConfirm?.title || ''"
