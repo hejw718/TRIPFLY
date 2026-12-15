@@ -2548,7 +2548,7 @@ const {
             class="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
           >
             <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
-              <span class="font-semibold text-[#1E3240]">這台裝置儲存的行程</span>
+              <span class="font-semibold text-[#1E3240]">我的行程</span>
               <button
                 type="button"
                 class="text-[#7B91A1] hover:text-[#1E3240] btn-h-sm btn-icon-sm"
@@ -2593,8 +2593,8 @@ const {
                 <button
                   type="button"
                   class="text-[#8FA4B3] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
-                  aria-label="刪除此行程草稿"
-                  title="刪除草稿"
+                  :aria-label="`從我的行程移除「${trip.title}」`"
+                  title="從我的行程移除"
                   @click.stop="deleteSavedTrip(trip.id)"
                 >
                   ×

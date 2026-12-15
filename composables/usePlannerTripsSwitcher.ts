@@ -4,7 +4,12 @@ import { computed, ref, watch, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
 import type { AccountTripRecord, AuthUser, PublishedRecord } from '~/composables/useAuth'
 import { findReusableBlankDraftId, hasSubstantiveContent, listMyTrips } from '~/utils/myTrips'
-import { mergeSavedTrips, type SavedTripSummary } from '~/utils/savedTrips'
+import {
+  mergeSavedTrips,
+  removeTripConfirmCopy,
+  unpublishBeforeRemoveCopy,
+  type SavedTripSummary,
+} from '~/utils/savedTrips'
 
 export type { SavedTripSummary } from '~/utils/savedTrips'
 
@@ -160,15 +165,16 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
     if (!isClient()) return
     const target = savedTripsList.value.find((t) => t.id === targetId)
     const title = target?.title || '未命名行程'
-    // 上架中的行程不能直接刪（公開快照會變孤兒）：先下架，下架後再跳刪除確認
+    // 上架中的行程不能直接移除（公開快照會變孤兒）：先下架，下架後再跳移除確認
     await opts.fetchAuthMe()
     if (authUser.value) await opts.fetchPublished()
     const live = myPublished.value.find((item) => item.sourcePlannerId === targetId)
     if (live) {
+      const copy = unpublishBeforeRemoveCopy(title)
       opts.askConfirm(
-        '這份行程上架中',
-        `「${title}」目前公開上架中，先下架才能刪除。下架後其他人就看不到了，行程本身還在。`,
-        '先下架',
+        copy.title,
+        copy.message,
+        copy.confirmLabel,
         async () => {
           const ok = await opts.unpublishItinerary(live.slug)
           if (ok) {
@@ -180,10 +186,18 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
       )
       return
     }
+    // 只從這台裝置與帳號清單移除；雲端行程本身不刪（共編連結還打得開）
+    const copy = removeTripConfirmCopy({
+      title,
+      daysCount: target?.daysCount,
+      stopsCount: target?.stopsCount,
+      isCloud: target?.isCloud,
+      editKey: target?.editKey ?? (storage()?.getItem(`tripfly_edit_key_${targetId}`) || undefined),
+    })
     opts.askConfirm(
-      '刪除這份行程？',
-      `「${title}」${target ? `（${target.daysCount} 天・${target.stopsCount} 站）` : ''}會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
-      '刪除',
+      copy.title,
+      copy.message,
+      copy.confirmLabel,
       () => doDeleteSavedTrip(targetId),
       { scrollTopAfter: true },
     )

@@ -10,6 +10,7 @@ import {
 } from '~/utils/myTrips'
 import { coverPlaceholder, getDestinationCover, inferDestinationLabel } from '~/utils/cityCover'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
+import { removeTripConfirmCopy, unpublishBeforeRemoveCopy } from '~/utils/savedTrips'
 import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
 
 // 我的行程列表：這台裝置存過的全部行程（本機草稿＋雲端共編），最近編輯排最前
@@ -152,10 +153,11 @@ function handleDeleteTrip(trip: MyTripSummary) {
   // 上架中的行程不能直接刪：公開快照會變孤兒。先下架，下架後再跳刪除確認。
   const live = myPublished.value.find((item) => item.sourcePlannerId === trip.id)
   if (live) {
+    const copy = unpublishBeforeRemoveCopy(trip.title)
     askConfirm(
-      '這份行程上架中',
-      `「${trip.title}」目前公開上架中，先下架才能刪除。下架後其他人就看不到了，行程本身還在。`,
-      '先下架',
+      copy.title,
+      copy.message,
+      copy.confirmLabel,
       async () => {
         unpublishingSlug.value = live.slug
         const ok = await unpublish(live.slug)
@@ -165,10 +167,12 @@ function handleDeleteTrip(trip: MyTripSummary) {
     )
     return
   }
+  // 只從這台裝置與帳號清單移除；雲端行程本身不刪（共編連結還打得開）
+  const copy = removeTripConfirmCopy(trip)
   askConfirm(
-    '刪除這份行程？',
-    `「${trip.title}」（${trip.daysCount} 天・${trip.stopsCount} 站）會從這台裝置和你的帳號清單移除，之後就找不回來了。`,
-    '刪除',
+    copy.title,
+    copy.message,
+    copy.confirmLabel,
     async () => {
       try {
         localStorage.removeItem(`tripfly_planner_v2_${trip.id}`)
@@ -441,11 +445,11 @@ async function copyCollabLink(trip: MyTripSummary) {
                 type="button"
                 role="menuitem"
                 class="flex min-h-[44px] w-full items-center px-4 text-left text-sm font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
-                :aria-label="`刪除行程「${trip.title}」`"
+                :aria-label="`從我的行程移除「${trip.title}」`"
                 @click="handleDeleteTrip(trip)"
                 @keydown.escape="openMenuTripId = ''"
               >
-                刪除這份行程
+                從我的行程移除
               </button>
             </div>
           </div>

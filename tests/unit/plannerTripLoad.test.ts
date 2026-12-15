@@ -7,7 +7,7 @@ import type { CloudStorageMode, CloudSyncStatus } from '~/composables/usePlanner
 import type { PlannerState } from '~/types/travel'
 import type { MyTripSummary } from '~/utils/myTrips'
 import { normalizeLoadedPlan } from '~/utils/normalizeLoadedPlan'
-import { draftFingerprint, mergeSavedTrips, parseIncomingEditKey } from '~/utils/savedTrips'
+import { draftFingerprint, mergeSavedTrips, parseIncomingEditKey, removeTripConfirmCopy, unpublishBeforeRemoveCopy } from '~/utils/savedTrips'
 import { makePlace, makeState } from './fixtures'
 
 function memoryStorage(init: Record<string, string> = {}) {
@@ -28,6 +28,18 @@ const accountTrip = (id: string, extra: Partial<AccountTripRecord> = {}): Accoun
 })
 
 describe('utils/savedTrips', () => {
+  it('移除確認文案：有雲端副本說明共編連結還打得開；純本機才說找不回來', () => {
+    const cloud = removeTripConfirmCopy({ title: '沖繩', daysCount: 4, stopsCount: 9, isCloud: true })
+    expect(cloud.title).toBe('從我的行程移除？')
+    expect(cloud.confirmLabel).toBe('移除')
+    expect(cloud.message).toBe('「沖繩」（4 天・9 站）會從這台裝置和你的帳號清單移除。雲端上的行程不會刪除：拿到共編連結的旅伴還是打得開，你也能用共編連結再開回來。')
+    expect(removeTripConfirmCopy({ title: 'x', isCloud: false, editKey: 'k' }).message).toContain('共編連結')
+    const local = removeTripConfirmCopy({ title: '釜山', daysCount: 2, stopsCount: 3, isCloud: false })
+    expect(local.message).toBe('「釜山」（2 天・3 站）只存在這台裝置，移除後就找不回來了。')
+    expect(local.message).not.toContain('帳號')
+    expect(unpublishBeforeRemoveCopy('沖繩').message).toContain('先下架才能從清單移除')
+  })
+
   it('合併本機與帳號行程：目前這份第一、帳號行程其次，帳號資料蓋過本機，純空白帳號紀錄略過', () => {
     const list = mergeSavedTrips({
       local: [localTrip('l1'), localTrip('shared', { title: '本機標題', startDate: '2026-05-01' }), localTrip('cur')],
@@ -319,7 +331,7 @@ describe('usePlannerTripsSwitcher', () => {
     const { sw, deps, confirms, storage, setLocal } = setupSwitcher({ storage: { tripfly_planner_v2_t1: '{}', tripfly_edit_key_t1: 'k' } })
     sw.refreshSavedTripsList()
     await sw.deleteSavedTrip('t1')
-    expect(confirms[0].title).toBe('刪除這份行程？')
+    expect(confirms[0].title).toBe('從我的行程移除？')
     setLocal([localTrip('t2')])
     await confirms[0].action()
     expect(storage.map.size).toBe(0)
