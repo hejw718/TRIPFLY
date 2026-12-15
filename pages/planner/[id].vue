@@ -63,32 +63,26 @@ import {
 import type { DelayPersistenceState } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
 import {
-  getRecommendedPassesFor,
   inferDestinationText,
   isKnownDestination,
   registerDestinationLookup,
   resolveDestinationCountry,
 } from "~/utils/destination";
-import { directTicketLinksFor } from "~/config/affiliates";
 import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
 import { retitleForDestination } from "~/utils/tripTitle";
-import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   classifyPass,
   passCoversStop,
-  stopTicketPillLabel,
 } from "~/utils/ticketBinding";
-import { buildTicketTrial } from "~/utils/ticketTrial";
-import { resolvePassRule } from "~/utils/passRules";
 import { passBuyWhere } from "~/utils/passBuyWhere";
-import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets, type PersonalTicket } from "~/utils/personalTickets";
-import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import { buildPlaceholderHotel, isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { restorePersonalTicketFields } from "~/utils/personalTicketFields";
 import { usePlannerStopReorder } from "~/composables/usePlannerStopReorder";
 import { usePlannerDelayState } from "~/composables/usePlannerDelayState";
 import { useAiCityPlacesLoader, usePlannerPlaceCatalog } from "~/composables/usePlannerPlaces";
+import { usePersonalTickets } from "~/composables/usePersonalTickets";
+import { usePlannerPasses } from "~/composables/usePlannerPasses";
 import {
   moveStopBetweenDays,
   remapDayRecords,
@@ -122,9 +116,7 @@ import {
 } from "~/utils/routeMath";
 import type {
   HotelStayItem,
-  ItineraryPassItem,
   Place,
-  PlaceTicketInfo,
   DestinationLookup,
   PlannerState,
   SegmentOverride,
@@ -3866,21 +3858,67 @@ function handleForkReadonly() {
   router.push(`/planner/fork-${Date.now().toString(36)}?data=${token}`);
 }
 
-// 依目前工作台所選城市，自動帶出適用的交通套票清單（支援全部 6 大城市）。
-// 自訂目的地沒有內建套票庫，回傳空陣列，絕不顯示釜山套票。
-const cityRecommendedPasses = computed<ItineraryPassItem[]>(() => {
-  const all = getRecommendedPassesFor(state.value.cityId, state.value.customDestination);
-  // 票券推薦跟交通方式一致：計程車行程不推自駕租車／T-money 套用到路段，
-  // 大眾運輸不推租車，自駕不推交通卡；已購買或已標記的不藏（使用者自己的資料）
-  const mode = state.value.transportMode;
-  const markedIds = new Set(state.value.days.flatMap((d) => d.passIds || []));
-  return all.filter((pass) => {
-    if (state.value.ownedPassIds?.includes(pass.id) || markedIds.has(pass.id)) return true;
-    const kind = classifyPass(pass);
-    if (kind === "rental-car") return mode === "car";
-    if (kind === "transport-pass") return mode === "transit";
-    return true;
-  });
+const {
+  personalTickets,
+  initPersonalTickets,
+  getOwnedPassLink,
+  updateOwnedPassLink,
+  getOwnedPassSource,
+  updateOwnedPassSource,
+} = usePersonalTickets({
+  state,
+  tripKey: () => cloudTripId.value || plannerId.value,
+});
+
+const {
+  cityRecommendedPasses,
+  isPassOwned,
+  togglePassOwned,
+  ownedPassTicketUrl,
+  editingTicketIdx,
+  getStopTicket,
+  toggleStopTicketEditor,
+  updateStopTicket,
+  clearStopTicket,
+  openSegmentPickerIdx,
+  getSegmentPass,
+  getSegmentTicketLabel,
+  getStopTicketPass,
+  getStopTicketTag,
+  eligiblePassesForSegment,
+  setSegmentPass,
+  getPassUsedSegmentCount,
+  currentDayPasses,
+  isPassMarkedOnCurrentDay,
+  togglePassOnCurrentDay,
+  passMarkedDayNumbers,
+  passRangeButtonLabel,
+  togglePassRange,
+  getPlannerPassUrl,
+  ticketTrial,
+  ticketTrialCount,
+  step4PrimaryRows,
+  step4AlternativeRows,
+  step4SupplementRows,
+  step4EssentialRows,
+  step4NotWorthRows,
+  step4SummaryText,
+  plannerEsimGroups,
+  ticketCompareLinks,
+  ownedTicketsSummary,
+} = usePlannerPasses({
+  state,
+  currentDay,
+  currentDayPlaces,
+  activeDayIndex,
+  isReadonly,
+  resolvePlaceById,
+  getSegmentBetween,
+  getStopDisplayName,
+  getStopNote,
+  isHotelNode,
+  getOwnedPassLink,
+  getOwnedPassSource,
 });
 
 // 右欄「本路線常用票券」每列的狀態（PlannerCityPasses 用）
@@ -3895,385 +3933,6 @@ const cityPassRows = computed(() =>
   })),
 );
 
-// 自訂目的地解析結果（時區／機場／國家），供 Step 1 顯示與登機證使用
-// 路段級套票直接標記（唯一資料源：左側移動線、上方摘要條、右側套票卡 100% 同步）
-const openSegmentPickerIdx = ref<number | null>(null);
-
-function getSegmentPass(index: number): ItineraryPassItem | undefined {
-  const passId = currentDay.value?.segmentPasses?.[index];
-  if (!passId) return undefined;
-  return cityRecommendedPasses.value.find((p) => p.id === passId);
-}
-
-// 交通段票券小標籤：用氣候同行卡／用JR PASS／單程票（步行不標）
-function getSegmentTicketLabel(index: number): string | null {
-  const seg = getSegmentBetween(index);
-  if (!seg) return null;
-  const pass = getSegmentPass(index);
-  const modeLabel =
-    pass && classifyPass(pass) === "rental-car" && seg.displayMode === "car"
-      ? "自駕"
-      : seg.modeLabel;
-  return segmentTicketLabel(seg.displayMode, pass, modeLabel);
-}
-
-// 站點票券膠囊（不用 emoji）：周遊券涵蓋寫「適用：…」，單點門票與
-// 付費景點寫「需購票…」；點膠囊開票券試算抽屜（先排再算）。
-function getStopTicketPass(place: Place, index: number): ItineraryPassItem | undefined {
-  const stopInfo = {
-    placeId: place.id,
-    name: getStopDisplayName(place, index),
-    category: place.category,
-    tags: place.tags,
-    note: getStopNote(index),
-  };
-  const covering = cityRecommendedPasses.value.filter((candidate) =>
-    passCoversStop(candidate, stopInfo),
-  );
-  return (
-    covering.find(
-      (candidate) =>
-        isPassOwned(candidate.id) || currentDay.value?.passIds?.includes(candidate.id),
-    ) || covering[0]
-  );
-}
-
-function getStopTicketTag(place: Place, index: number): string | null {
-  if (getStopTicket(index)?.purchased) return null;
-  const stopInfo = {
-    placeId: place.id,
-    name: getStopDisplayName(place, index),
-    category: place.category,
-    tags: place.tags,
-    note: getStopNote(index),
-  };
-  return stopTicketPillLabel(getStopTicketPass(place, index), stopInfo);
-}
-
-// 只找這張票真正適用的路段：景點票不綁路段、租車只綁自駕、
-// 機場接送只綁機場段、市區卡不綁機場段，不再整天無腦打包。
-function eligibleSegmentIndicesForPass(pass: ItineraryPassItem): number[] {
-  const kind = classifyPass(pass);
-  if (kind === "attraction-pass" || kind === "single-ticket") return [];
-  const indices: number[] = [];
-  for (let i = 0; i < currentDayPlaces.value.length - 1; i++) {
-    const seg = getSegmentBetween(i);
-    const from = currentDayPlaces.value[i];
-    const to = currentDayPlaces.value[i + 1];
-    if (!seg || !from || !to) continue;
-    const modeLabel =
-      seg.displayMode === "walk"
-        ? "步行"
-        : seg.displayMode === "car"
-          ? state.value.transportMode === "car" && !seg.overrideMode
-            ? "自駕"
-            : "計程車"
-          : seg.modeLabel;
-    const inferred = inferSegmentPass([pass], {
-      modeLabel,
-      fromName: getStopDisplayName(from, i),
-      toName: getStopDisplayName(to, i + 1),
-      distanceKm: seg.distanceKm,
-      fromCity: from.cityName,
-      toCity: to.cityName,
-    });
-    if (inferred?.id === pass.id) indices.push(i);
-  }
-  return indices;
-}
-
-function eligiblePassesForSegment(index: number): ItineraryPassItem[] {
-  return cityRecommendedPasses.value.filter((pass) =>
-    eligibleSegmentIndicesForPass(pass).includes(index),
-  );
-}
-
-function setSegmentPass(index: number, passId: string | null) {
-  if (isReadonly.value || !currentDay.value) return;
-  if (!currentDay.value.segmentPasses) {
-    currentDay.value.segmentPasses = {};
-  }
-  if (!passId) {
-    delete currentDay.value.segmentPasses[index];
-  } else {
-    currentDay.value.segmentPasses[index] = passId;
-  }
-  openSegmentPickerIdx.value = null;
-}
-
-// 計算某張套票在當日已標記的移動段數
-function getPassUsedSegmentCount(passId: string): number {
-  const segMap = currentDay.value?.segmentPasses || {};
-  return Object.values(segMap).filter((id) => id === passId).length;
-}
-
-// 當日所有已標記使用的套票（由各移動段自動彙總去重）
-const currentDayPasses = computed<ItineraryPassItem[]>(() => {
-  const idSet = new Set<string>(
-    Object.values(currentDay.value?.segmentPasses || {}).filter(Boolean),
-  );
-  // 相容舊資料 passIds
-  (currentDay.value?.passIds || []).forEach((id) => idSet.add(id));
-  return cityRecommendedPasses.value.filter((p) => idSet.has(p.id));
-});
-
-function getDayPassCount(day: PlannerState["days"][number]): number {
-  const idSet = new Set<string>(day.passIds || []);
-  Object.values(day.segmentPasses || {}).forEach((id) => {
-    if (id) idSet.add(id);
-  });
-  return idSet.size;
-}
-
-function isPassMarkedOnCurrentDay(passId: string): boolean {
-  return (
-    getPassUsedSegmentCount(passId) > 0 ||
-    Boolean(currentDay.value?.passIds?.includes(passId))
-  );
-}
-
-// 從右側卡片點擊：若尚未套用，直接套用到當日所有移動段；若已套用，則一次移除當日此套票
-function togglePassOnCurrentDay(passId: string) {
-  if (isReadonly.value || !currentDay.value) return;
-  if (!currentDay.value.segmentPasses) {
-    currentDay.value.segmentPasses = {};
-  }
-
-  if (isPassMarkedOnCurrentDay(passId)) {
-    // 移除當日所有路段與舊 passIds 中的此套票
-    Object.keys(currentDay.value.segmentPasses).forEach((key) => {
-      const idx = Number(key);
-      if (currentDay.value?.segmentPasses?.[idx] === passId) {
-        delete currentDay.value.segmentPasses[idx];
-      }
-    });
-    if (currentDay.value.passIds) {
-      currentDay.value.passIds = currentDay.value.passIds.filter(
-        (id) => id !== passId,
-      );
-    }
-    return;
-  }
-
-  // 只套用到精準適用的路段；景點票改記當日標記，站點膠囊再逐站判斷。
-  const pass = cityRecommendedPasses.value.find((candidate) => candidate.id === passId);
-  const eligibleIndices = pass ? eligibleSegmentIndicesForPass(pass) : [];
-  if (eligibleIndices.length > 0) {
-    for (const i of eligibleIndices) {
-      currentDay.value.segmentPasses[i] = passId;
-    }
-  } else {
-    if (!Array.isArray(currentDay.value.passIds)) {
-      currentDay.value.passIds = [];
-    }
-    currentDay.value.passIds.push(passId);
-  }
-}
-
-// 多日券區間顯示與一鍵排入／取消：掃描整趟已標記天數
-function passMarkedDayNumbers(passId: string): number[] {
-  return state.value.days
-    .filter(
-      (day) =>
-        day.passIds?.includes(passId) ||
-        Object.values(day.segmentPasses || {}).includes(passId),
-    )
-    .map((day) => day.dayNumber)
-    .sort((a, b) => a - b);
-}
-
-function formatDayNumbers(days: number[]): string {
-  if (days.length === 0) return "";
-  const consecutive = days.every((d, i) => i === 0 || d === days[i - 1] + 1);
-  if (days.length > 1 && consecutive) return `D${days[0]}–D${days[days.length - 1]}`;
-  return days.map((d) => `D${d}`).join("、");
-}
-
-function passRangeButtonLabel(row: { pass: ItineraryPassItem; suggestedDayNumbers: number[] }): string {
-  const marked = passMarkedDayNumbers(row.pass.id);
-  if (marked.length > 0) return `✓ ${formatDayNumbers(marked)} 使用中 ×`;
-  const validDays = resolvePassRule(row.pass).validDays;
-  if (validDays > 1) {
-    const start = currentDay.value?.dayNumber || 1;
-    const days = row.suggestedDayNumbers.length > 0
-      ? row.suggestedDayNumbers
-      : Array.from({ length: validDays }, (_, i) => start + i).filter(
-          (d) => d <= state.value.days.length,
-        );
-    return `＋ 排入 ${formatDayNumbers(days)} 使用`;
-  }
-  return `＋ 排入 D${currentDay.value?.dayNumber || 1} 使用`;
-}
-
-function togglePassRange(row: { pass: ItineraryPassItem; suggestedDayNumbers: number[] }) {
-  if (isReadonly.value) return;
-  const passId = row.pass.id;
-  const marked = passMarkedDayNumbers(passId);
-  if (marked.length > 0) {
-    // 一次取消所有已標記天數
-    for (const day of state.value.days) {
-      if (day.passIds) day.passIds = day.passIds.filter((id) => id !== passId);
-      if (day.segmentPasses) {
-        for (const key of Object.keys(day.segmentPasses)) {
-          if (day.segmentPasses[Number(key)] === passId) {
-            delete day.segmentPasses[Number(key)];
-          }
-        }
-      }
-    }
-    return;
-  }
-  const validDays = resolvePassRule(row.pass).validDays;
-  if (validDays <= 1) {
-    togglePassOnCurrentDay(passId);
-    return;
-  }
-  const start = currentDay.value?.dayNumber || 1;
-  const days = row.suggestedDayNumbers.length > 0
-    ? row.suggestedDayNumbers
-    : Array.from({ length: validDays }, (_, i) => start + i).filter(
-        (d) => d <= state.value.days.length,
-      );
-  for (const dayNumber of days) {
-    const day = state.value.days.find((d) => d.dayNumber === dayNumber);
-    if (!day) continue;
-    if (!Array.isArray(day.passIds)) day.passIds = [];
-    if (!day.passIds.includes(passId)) day.passIds.push(passId);
-  }
-}
-
-// 票券只連直達商品頁；沒有已確認商品頁回傳 null，購票連結整顆隱藏
-function getPlannerPassUrl(pass: ItineraryPassItem): string | null {
-  return (
-    directTicketLinksFor(pass.name, `planner_${state.value.cityId}`, pass)[0]
-      ?.url || null
-  );
-}
-
-// ── 票券試算（先排再算）：整趟站點／路段精準綁定，Step 3 抽屜與
-// Step 4 採買清單共用同一份結果 ──
-function placesForDay(day: PlannerState["days"][number]): Place[] {
-  return day.placeIds.map((id, idx) => {
-    const customName = day.stopNameOverrides?.[idx]?.trim();
-    const base = resolvePlaceById(id);
-    if (!base) {
-      return {
-        id, name: customName || "未命名站點", cityId: state.value.cityId,
-        cityName: "", country: "", category: "景點", lat: 0, lng: 0,
-        stayMinutes: 60, openHours: "", summary: "", estimatedCostTwd: 0, tags: [],
-      } as Place;
-    }
-    return customName ? { ...base, name: customName } : base;
-  });
-}
-
-const ticketTrial = computed(() => {
-  const stops = state.value.days.flatMap((day) =>
-    placesForDay(day).map((place, index) => ({
-      dayNumber: day.dayNumber,
-      index,
-      placeId: place.id,
-      name: place.name,
-      category: place.category,
-      tags: place.tags,
-      note: day.stopNotes?.[index] || "",
-      estimatedCostTwd: place.estimatedCostTwd,
-      purchased: Boolean(day.tickets?.[index]?.purchased),
-    })),
-  );
-  const segments = state.value.days.flatMap((day) => {
-    const places = placesForDay(day);
-    return places.slice(0, -1).map((from, index) => {
-      const to = places[index + 1];
-      const segOv = day.segmentOverrides?.[index];
-      const mode: "transit" | "car" =
-        segOv?.mode === "car" ? "car" : segOv?.mode === "transit" ? "transit" : state.value.transportMode;
-      const estimate = estimateTravelMinutes(from, to, mode);
-      const modeLabel =
-        segOv?.mode === "walk"
-          ? "步行"
-          : mode === "car"
-            ? state.value.transportMode === "car" && !segOv?.mode
-              ? "自駕"
-              : "計程車"
-            : estimate.modeLabel;
-      return {
-        dayNumber: day.dayNumber,
-        index,
-        fromName: from.name,
-        toName: to.name,
-        modeLabel,
-        distanceKm: estimate.distanceKm,
-        fromCity: from.cityName,
-        toCity: to.cityName,
-        fromLat: from.lat,
-        fromLng: from.lng,
-        toLat: to.lat,
-        toLng: to.lng,
-        markedPassId: day.segmentPasses?.[index],
-      };
-    });
-  });
-  return buildTicketTrial({
-    passes: cityRecommendedPasses.value,
-    stops,
-    segments,
-    ownedPassIds: state.value.ownedPassIds || [],
-  });
-});
-
-// Step 3 膠囊數字：建議買的券＋單買門票（已購票不算待買）
-const ticketTrialCount = computed(
-  () =>
-    ticketTrial.value.recommended.length +
-    ticketTrial.value.singleTickets.filter((item) => !item.purchased).length,
-);
-
-// Step 4 採買清單：有涵蓋或已持有的券，依試算排序
-const step4PassRows = computed(() =>
-  ticketTrial.value.rows.filter(
-    (row) => row.coveredCount > 0 || isPassOwned(row.pass.id),
-  ),
-);
-
-// Step 4 分區：主力跨城（擇一）／單日補漏／必備行前工具，未回本收合
-const step4PrimaryRows = computed(() =>
-  step4PassRows.value.filter(
-    (row) => row.category === "PRIMARY_PASS" && row.status !== "alternative" && row.status !== "not-worth",
-  ),
-);
-const step4AlternativeRows = computed(() =>
-  ticketTrial.value.rows.filter((row) => row.status === "alternative"),
-);
-const step4SupplementRows = computed(() =>
-  step4PassRows.value.filter(
-    (row) => row.category === "SUPPLEMENT_PASS" && row.status !== "not-worth",
-  ),
-);
-const step4EssentialRows = computed(() =>
-  step4PassRows.value.filter((row) => row.category === "ESSENTIAL"),
-);
-const step4NotWorthRows = computed(() =>
-  ticketTrial.value.rows.filter(
-    (row) => row.status === "not-worth" && (row.coveredCount > 0 || isPassOwned(row.pass.id)),
-  ),
-);
-const step4SummaryText = computed(() => {
-  const { recommendedCount, estimatedSavingsTwd, ownedCount } = ticketTrial.value.summary;
-  const parts: string[] = [];
-  if (ownedCount > 0) parts.push(`已購買 ${ownedCount} 張票券`);
-  if (recommendedCount > 0) {
-    parts.push(
-      estimatedSavingsTwd > 0
-        ? `依行程試算，建議再購買 ${recommendedCount} 張票券，預估省下約 NT$${estimatedSavingsTwd.toLocaleString()}（粗估）`
-        : `依行程試算，建議再購買 ${recommendedCount} 張票券`,
-    );
-  } else if (ownedCount === 0) {
-    parts.push("依行程試算，這趟單買車票／門票就好，不用先買周遊券");
-  }
-  return parts.join("；") + "。";
-});
-
 // 票券卡明細預設收合，點了才展開涵蓋清單
 const expandedPassDetailIds = ref<Set<string>>(new Set());
 function togglePassDetail(passId: string) {
@@ -4284,25 +3943,6 @@ function togglePassDetail(passId: string) {
 }
 const showAlternativePasses = ref(false);
 const showNotWorthPasses = ref(false);
-
-const plannerEsimGroups = computed(() =>
-  buildEsimOfferGroups(
-    [
-      resolveDestinationCountry(state.value.cityId, state.value.customDestination),
-      // 住宿不算國家證據：範例飯店可能是別國的，會混出錯誤 eSIM
-      ...state.value.days.flatMap((day) =>
-        placesForDay(day)
-          .filter((place) => place.category !== "住宿區域" && !isHotelNode(place))
-          .map((place) => place.country),
-      ),
-    ],
-    `planner_${state.value.cityId}`,
-  ),
-);
-
-function ticketCompareLinks(name: string) {
-  return directTicketLinksFor(name, `planner_ticket_${state.value.cityId}`);
-}
 
 function openTicketSheet(passId?: string | null) {
   ticketSheetFocusPassId.value = passId || null;
@@ -4433,14 +4073,6 @@ function getSegmentBetween(index: number) {
   };
 }
 
-// ── 已購票 / 預約票券與購買網址管理 ──
-const editingTicketIdx = ref<number | null>(null);
-
-watch(activeDayIndex, () => {
-  editingTicketIdx.value = null;
-});
-
-
 // 左欄時間軸每一站要顯示的內容（PlannerTimelineList 用）：站點卡片＋往下一站的交通段
 const timelineRows = computed(() =>
   currentDayPlaces.value.map((place, idx) => {
@@ -4478,56 +4110,6 @@ const timelineRows = computed(() =>
   }),
 );
 
-function getStopTicket(index: number): PlaceTicketInfo | undefined {
-  return currentDay.value?.tickets?.[index];
-}
-
-function toggleStopTicketEditor(index: number) {
-  if (isReadonly.value || !currentDay.value) return;
-  if (editingTicketIdx.value === index) {
-    editingTicketIdx.value = null;
-    return;
-  }
-  if (!currentDay.value.tickets) {
-    currentDay.value.tickets = {};
-  }
-  if (!currentDay.value.tickets[index]) {
-    currentDay.value.tickets[index] = {
-      purchased: true,
-      entryTime: "",
-      note: "",
-      ticketUrl: "",
-    };
-  }
-  editingTicketIdx.value = index;
-}
-
-function updateStopTicket(index: number, patch: Partial<PlaceTicketInfo>) {
-  if (isReadonly.value || !currentDay.value) return;
-  if (!currentDay.value.tickets) {
-    currentDay.value.tickets = {};
-  }
-  const prev = currentDay.value.tickets[index] || { purchased: true };
-  currentDay.value.tickets[index] = {
-    ...prev,
-    ...patch,
-  };
-}
-
-function clearStopTicket(index: number) {
-  if (isReadonly.value || !currentDay.value?.tickets) return;
-  delete currentDay.value.tickets[index];
-  if (editingTicketIdx.value === index) {
-    editingTicketIdx.value = null;
-  }
-}
-
-// ── 交通套票「我已購買」與憑證網址管理 ──
-function isPassOwned(passId: string): boolean {
-  return Boolean(state.value.ownedPassIds?.includes(passId));
-}
-
-// 已購票券的開啟連結：使用者存的憑證網址優先，沒有就用票券商品頁
 // 左欄「DAY XX 使用票券」卡每列的狀態（PlannerDayTicketsCard 用）
 const dayTicketRows = computed(() =>
   currentDayPasses.value.map((pass) => ({
@@ -4537,11 +4119,6 @@ const dayTicketRows = computed(() =>
     ticketUrl: ownedPassTicketUrl(pass),
   })),
 );
-
-function ownedPassTicketUrl(pass: ItineraryPassItem): string {
-  // 只連使用者自己貼的憑證連結；沒貼就不要跳聯盟比價頁
-  return normalizeTicketUrl(getOwnedPassLink(pass.id));
-}
 
 // DAY XX 使用票券卡右上角「全部票券夾」折疊，預設收合
 const showAllOwnedTickets = ref(false);
@@ -4556,129 +4133,11 @@ const dayTravelWarning = computed(() => {
   return "";
 });
 
-function togglePassOwned(passId: string) {
-  if (isReadonly.value) return;
-  const list = state.value.ownedPassIds || [];
-  if (list.includes(passId)) {
-    state.value.ownedPassIds = list.filter((id) => id !== passId);
-  } else {
-    state.value.ownedPassIds = [...list, passId];
-  }
-}
-
-// 購買來源與憑證連結是個人資訊，只存這台裝置，不進雲端行程，
-// 同行的人在自己手機貼自己的，手冊傳出去不會帶到作者的票。
-const personalTickets = ref<Record<string, PersonalTicket>>({});
-function personalTripKey(): string {
-  return cloudTripId.value || plannerId.value;
-}
-function initPersonalTickets() {
-  const loaded = loadPersonalTickets(personalTripKey());
-  // 舊版存在行程裡的連結先搬到本機，之後雲端存檔會清掉行程內那份
-  let migrated = false;
-  for (const [passId, link] of Object.entries(state.value.ownedPassLinks || {})) {
-    if (link && !loaded[passId]?.link) {
-      loaded[passId] = { ...loaded[passId], link };
-      migrated = true;
-    }
-  }
-  for (const [passId, source] of Object.entries(state.value.ownedPassSources || {})) {
-    if (source && !loaded[passId]?.source) {
-      loaded[passId] = { ...loaded[passId], source };
-      migrated = true;
-    }
-  }
-  personalTickets.value = loaded;
-  if (migrated) savePersonalTickets(personalTripKey(), loaded);
-  // 登入帳號有存的話合併進來（換裝置／無痕登入也還在），再把合併結果同步回去
-  void fetchAccountTickets(personalTripKey()).then((account) => {
-    if (!account) return;
-    const merged = mergePersonalTickets(personalTickets.value, account);
-    personalTickets.value = merged;
-    savePersonalTickets(personalTripKey(), merged);
-    pushAccountTickets(personalTripKey(), merged);
-  });
-}
-onMounted(initPersonalTickets);
-watch(cloudTripId, (id) => {
-  if (id) initPersonalTickets();
+onMounted(() => {
+  void initPersonalTickets();
 });
-
-function getOwnedPassLink(passId: string): string {
-  return personalTickets.value[passId]?.link || "";
-}
-
-function updateOwnedPassLink(passId: string, url: string) {
-  personalTickets.value = {
-    ...personalTickets.value,
-    [passId]: { ...personalTickets.value[passId], link: url },
-  };
-  savePersonalTickets(personalTripKey(), personalTickets.value);
-  pushAccountTickets(personalTripKey(), personalTickets.value);
-}
-
-function getOwnedPassSource(passId: string): string {
-  return personalTickets.value[passId]?.source || "";
-}
-
-function updateOwnedPassSource(passId: string, source: string) {
-  personalTickets.value = {
-    ...personalTickets.value,
-    [passId]: { ...personalTickets.value[passId], source },
-  };
-  savePersonalTickets(personalTripKey(), personalTickets.value);
-  pushAccountTickets(personalTripKey(), personalTickets.value);
-}
-
-// 彙整整趟已購門票與已持有交通套票（顯示於頂部隨身票券夾）
-const ownedTicketsSummary = computed(() => {
-  const items: Array<{
-    key: string;
-    kind: "place" | "pass";
-    dayNumber?: number;
-    title: string;
-    entryTime?: string;
-    note?: string;
-    ticketUrl?: string;
-    passId?: string;
-    source?: string;
-  }> = [];
-
-  (state.value.ownedPassIds || []).forEach((passId) => {
-    const pass = cityRecommendedPasses.value.find((p) => p.id === passId);
-    if (pass) {
-      items.push({
-        key: `pass-${passId}`,
-        kind: "pass",
-        title: pass.name.split("（")[0],
-        note: pass.useDays,
-        ticketUrl: normalizeTicketUrl(getOwnedPassLink(passId)),
-        passId,
-        source: getOwnedPassSource(passId),
-      });
-    }
-  });
-
-  state.value.days.forEach((day) => {
-    if (!day.tickets) return;
-    Object.entries(day.tickets).forEach(([idxStr, ticket]) => {
-      if (!ticket?.purchased) return;
-      const placeId = day.placeIds[Number(idxStr)];
-      const place = placeId ? resolvePlaceById(placeId) : undefined;
-      if (!place) return;
-      items.push({
-        key: `d${day.dayNumber}-${idxStr}`,
-        kind: "place",
-        dayNumber: day.dayNumber,
-        title: place.name,
-        entryTime: ticket.entryTime,
-        note: ticket.note,
-        ticketUrl: normalizeTicketUrl(ticket.ticketUrl),
-      });
-    });
-  });
-
-  return items;
+watch(cloudTripId, (id) => {
+  if (id) void initPersonalTickets();
 });
 
 // ── 雙模式切換：行前規劃（planning）vs. 出發後旅途模式（ontrip） ──
