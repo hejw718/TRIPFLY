@@ -39,7 +39,6 @@ import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
-import { flightEventsForDay } from "~/utils/flightTimeline";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
 import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
@@ -76,13 +75,15 @@ import {
 } from "~/utils/ticketBinding";
 import { passBuyWhere } from "~/utils/passBuyWhere";
 import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
-import { buildPlaceholderHotel, isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
+import { buildPlaceholderHotel, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { restorePersonalTicketFields } from "~/utils/personalTicketFields";
 import { usePlannerStopReorder } from "~/composables/usePlannerStopReorder";
 import { usePlannerDelayState } from "~/composables/usePlannerDelayState";
 import { useAiCityPlacesLoader, usePlannerPlaceCatalog } from "~/composables/usePlannerPlaces";
 import { usePersonalTickets } from "~/composables/usePersonalTickets";
 import { usePlannerPasses } from "~/composables/usePlannerPasses";
+import { usePlannerHotels } from "~/composables/usePlannerHotels";
+import { usePlannerFlight } from "~/composables/usePlannerFlight";
 import {
   moveStopBetweenDays,
   remapDayRecords,
@@ -101,7 +102,6 @@ import {
   formatDurationZh,
   formatDurationShortZh,
   evaluateDayEfficiency,
-  evaluateDayFlightWindow,
   formatTripDayDate,
   inferStopMealLabel,
   isAirportPlace,
@@ -115,7 +115,6 @@ import {
   tripDayDateString,
 } from "~/utils/routeMath";
 import type {
-  HotelStayItem,
   Place,
   DestinationLookup,
   PlannerState,
@@ -1343,6 +1342,23 @@ const currentDay = computed(
   () => state.value.days[activeDayIndex.value] || state.value.days[0],
 );
 
+const {
+  showHotelEditor,
+  allHotels,
+  newHotelCheckInDay,
+  newHotelCheckOutDay,
+  newHotelNote,
+  tonightHotel,
+  showPlaceholderHotelSheet,
+  applyHotelAllDays,
+  openPlaceholderHotelSheet,
+  removePlaceholderFromCurrentDay,
+  setTripHotel,
+  removeHotelStay,
+  addHotelToCurrentDay,
+  isHotelNode,
+} = usePlannerHotels({ state, currentDay, isReadonly, askConfirm });
+
 // 當日開跑時間預設值：D1 有填去程抵達時間時自動帶入落地時間（如 06:10），其餘天數預設 09:30
 const effectiveCurrentDayStartTime = computed<string>({
   get() {
@@ -2421,21 +2437,6 @@ function jumpToAlertStop(idx?: number) {
   }
 }
 
-// 即時檢核當日是否符合已知班機的入境／報到時間窗（與時間軸同一份計算基準，100% 同步）
-const flightWindowCheck = computed(() =>
-  evaluateDayFlightWindow(
-    currentDay.value?.dayNumber || 1,
-    state.value.days.length,
-    currentDayPlaces.value,
-    state.value.transportMode,
-    state.value.flight,
-    currentDay.value?.stayOverrides,
-    currentDay.value?.startTime,
-    currentDay.value?.stopStartOverrides,
-    currentDay.value?.segmentOverrides,
-  ),
-);
-
 // 固定行程鎖定與延誤順延狀態（提前宣告，供順路推薦演算法與時間軸共用，避免初始化順序錯誤；
 // 存取、重映與復原快照見 composables/usePlannerDelayState.ts）
 const {
@@ -2996,216 +2997,6 @@ function setStopMealOverride(idx: number, val: StopMealTag | "auto") {
 
 // Funliday 風格：控制哪一個兩站之間的插入點正展開就地新增面板，以及要插入的節點類型
 const inlineInsertKind = ref<"spot" | "breakfast" | "lunch" | "dinner" | "hotel">("spot");
-// 切換編輯哪一項行前預訂資訊（機票 / 住宿 / 租車）
-const showFlightEditor = ref(false);
-const showHotelEditor = ref(false);
-const showCarEditor = ref(false);
-
-function ensureFlightTime(field: "arrivalTime" | "departureTime", value: string) {
-  if (isReadonly.value) return;
-  if (!state.value.flight) state.value.flight = { arrivalTime: "", departureTime: "" };
-  state.value.flight[field] = value;
-}
-
-function startEditFlight() {
-  if (isReadonly.value) return;
-  if (!state.value.flight) {
-    state.value.flight = {
-      outboundAirline: "",
-      outboundFlightNo: "",
-      outboundDepartTime: "",
-      arrivalTime: "",
-      returnFlightNo: "",
-      departureTime: "",
-      returnArrivalTime: "",
-      baggageNote: "",
-    };
-  }
-  showFlightEditor.value = true;
-}
-
-function clearFlight() {
-  if (isReadonly.value) return;
-  askConfirm(
-    "清除航班資訊？",
-    "你填的去程和回程航班會被清掉，時間軸上的航班也會消失。",
-    "清除",
-    () => {
-      state.value.flight = undefined;
-      showFlightEditor.value = false;
-    },
-  );
-}
-
-function startEditCarRental() {
-  if (isReadonly.value) return;
-  if (!state.value.carRental) {
-    state.value.carRental = {
-      company: "",
-      pickupLocation: cityAirportPlace.value?.name || `${currentCityLabel.value}機場`,
-      pickupTime: "11:30",
-      returnTime: "14:00",
-      note: "",
-    };
-    state.value.transportMode = "car";
-  }
-  showCarEditor.value = true;
-}
-
-function clearCarRental() {
-  if (isReadonly.value) return;
-  askConfirm(
-    "清除租車資訊？",
-    "你填的租車公司、取車和還車資訊會被清掉。",
-    "清除",
-    () => {
-      state.value.carRental = undefined;
-      showCarEditor.value = false;
-    },
-  );
-}
-
-// 整合多間飯店清單（自動相容舊版單一 hotel 欄位）
-const allHotels = computed<HotelStayItem[]>(() => {
-  // 佔位住宿不算已填飯店，總覽顯示「尚未填寫住宿」
-  if (state.value.hotels && state.value.hotels.length > 0) {
-    return state.value.hotels.filter((h) => !isPlaceholderHotelId(h.place.id));
-  }
-  if (state.value.hotel && !isPlaceholderHotelId(state.value.hotel.id)) {
-    return [
-      {
-        id: state.value.hotel.id,
-        place: state.value.hotel,
-        checkInDay: 1,
-        checkOutDay: Math.max(2, state.value.days.length),
-        note: state.value.hotelNote,
-      },
-    ];
-  }
-  return [];
-});
-
-// 新增多間飯店時的暫存天數與備註
-const newHotelCheckInDay = ref(1);
-const newHotelCheckOutDay = ref(2);
-const newHotelNote = ref("");
-
-// 依目前切換的天數，找出「今晚下榻」與「今日退房」的飯店
-const tonightHotel = computed<HotelStayItem | undefined>(() => {
-  const d = currentDay.value?.dayNumber || 1;
-  // 只認區間涵蓋當晚的住宿，不 fallback 第一間（移動到下一城市後
-  // 不能還顯示上一城市的飯店）
-  return allHotels.value.find((h) => d >= h.checkInDay && d < h.checkOutDay);
-});
-
-const showPlaceholderHotelSheet = ref(false);
-const applyHotelAllDays = ref(true);
-const hasPlaceholderHotel = computed(() =>
-  state.value.days.some((d) => d.placeIds.some((id) => isPlaceholderHotelId(id))),
-);
-function openPlaceholderHotelSheet() {
-  if (isReadonly.value) return;
-  applyHotelAllDays.value = true;
-  showPlaceholderHotelSheet.value = true;
-}
-function removePlaceholderFromCurrentDay() {
-  if (isReadonly.value || !currentDay.value) return;
-  currentDay.value.placeIds = currentDay.value.placeIds.filter((id) => !isPlaceholderHotelId(id));
-  showPlaceholderHotelSheet.value = false;
-}
-
-function setTripHotel(place: Place) {
-  if (isReadonly.value) return;
-  if (!Array.isArray(state.value.hotels)) {
-    state.value.hotels = [...allHotels.value];
-  }
-  const hotelPlace: Place = {
-    ...place,
-    id: `hotel-${state.value.cityId}-${Date.now().toString(36)}`,
-    category: "住宿區域",
-    stayMinutes: 45,
-    openHours: "Check-in 15:00 / Check-out 11:00",
-  };
-  const checkIn = Math.max(1, Math.min(state.value.days.length, newHotelCheckInDay.value));
-  const checkOut = Math.max(checkIn + 1, newHotelCheckOutDay.value);
-  state.value.hotels.push({
-    id: hotelPlace.id,
-    place: hotelPlace,
-    checkInDay: checkIn,
-    checkOutDay: checkOut,
-    note: newHotelNote.value.trim() || undefined,
-  });
-  // 填了真飯店就替換佔位卡：套用全部天數（預設）或只換目前這天
-  const daysToReplace = applyHotelAllDays.value ? state.value.days : currentDay.value ? [currentDay.value] : [];
-  for (const day of daysToReplace) {
-    day.placeIds = day.placeIds.map((id) => (isPlaceholderHotelId(id) ? hotelPlace.id : id));
-  }
-  if (state.value.customPlaces) {
-    state.value.customPlaces = state.value.customPlaces.filter((cp) => !isPlaceholderHotelId(cp.id));
-    if (!state.value.customPlaces.some((cp) => cp.id === hotelPlace.id)) {
-      state.value.customPlaces.push(hotelPlace);
-    }
-  }
-  showPlaceholderHotelSheet.value = false;
-  state.value.hotel = undefined;
-  state.value.hotelNote = undefined;
-  newHotelNote.value = "";
-  newHotelCheckInDay.value = Math.min(state.value.days.length, checkOut);
-  newHotelCheckOutDay.value = Math.min(state.value.days.length + 1, checkOut + 1);
-  showHotelEditor.value = false;
-}
-
-function removeHotelStay(stayId: string) {
-  if (isReadonly.value) return;
-  const stayName =
-    allHotels.value.find((h) => h.id === stayId)?.place.name || "這間飯店";
-  askConfirm(
-    "移除這間飯店？",
-    `「${stayName}」的住宿安排會從行程裡移除。`,
-    "移除",
-    () => doRemoveHotelStay(stayId),
-  );
-}
-
-function doRemoveHotelStay(stayId: string) {
-  if (isReadonly.value) return;
-  if (state.value.hotels) {
-    state.value.hotels = state.value.hotels.filter((h) => h.id !== stayId);
-  }
-  if (state.value.hotel?.id === stayId) {
-    state.value.hotel = undefined;
-    state.value.hotelNote = undefined;
-  }
-}
-
-function addHotelToCurrentDay(position: "start" | "end", targetPlace?: Place) {
-  const hotelToUse = targetPlace || tonightHotel.value?.place;
-  if (isReadonly.value || !currentDay.value || !hotelToUse) return;
-  if (position === "start") {
-    currentDay.value.placeIds.unshift(hotelToUse.id);
-  } else {
-    currentDay.value.placeIds.push(hotelToUse.id);
-  }
-}
-
-function isHotelNode(place: Place): boolean {
-  if (
-    place.id.startsWith("hotel-") ||
-    place.category.includes("住宿") ||
-    (place.tags || []).includes("住宿")
-  ) {
-    return true;
-  }
-  if (state.value.hotel?.id === place.id) return true;
-  if (state.value.hotels?.some((h) => h.place.id === place.id)) return true;
-  // PDF／API 匯入的飯店常是自訂 id、一般分類，只剩名稱可辨識；
-  // 停留被寫成過夜長度時更要認出來，避免統計灌水。
-  return (
-    /(飯店|酒店|旅館|民宿|hotel|airbnb)/i.test(place.name) &&
-    (place.stayMinutes >= 360 || /(check-?in|入住|住宿)/i.test(place.openHours || ""))
-  );
-}
-
 // 在指定位置 insertIdx 插入早餐／午餐／晚餐節點
 function insertMealAt(
   insertIdx: number,
@@ -3609,29 +3400,32 @@ async function searchAndAddCustomPlace() {
   }
 }
 
-// 取得目前城市機場，方便於最後一天一鍵補回返程機場；
-// 自訂目的地沒有內建機場，回傳 null，絕不補回釜山金海機場
-const cityAirportPlace = computed(() => {
-  if (state.value.customDestination?.trim()) return undefined;
-  return getPlacesByCity(state.value.cityId).find((p) => isAirportPlace(p));
+const {
+  showFlightEditor,
+  showCarEditor,
+  ensureFlightTime,
+  startEditFlight,
+  clearFlight,
+  startEditCarRental,
+  clearCarRental,
+  cityAirportPlace,
+  isLastDayMissingAirport,
+  appendReturnAirport,
+  flightWindowCheck,
+  outboundFlightEvent,
+  returnFlightEvent,
+} = usePlannerFlight({
+  state,
+  currentDay,
+  currentDayPlaces,
+  activeDayIndex,
+  isReadonly,
+  currentCityLabel,
+  askConfirm,
+  pushUndoSnapshot,
+  clonePlaceAsIndependentStop,
+  clearStopMetadataAt,
 });
-
-const isLastDayMissingAirport = computed(() => {
-  if (!cityAirportPlace.value) return false;
-  const isLastDay = activeDayIndex.value === state.value.days.length - 1;
-  if (!isLastDay) return false;
-  const lastPlace = currentDayPlaces.value[currentDayPlaces.value.length - 1];
-  return !isAirportPlace(lastPlace);
-});
-
-function appendReturnAirport() {
-  if (isReadonly.value || !cityAirportPlace.value || !currentDay.value) return;
-  pushUndoSnapshot();
-  const cloned = clonePlaceAsIndependentStop(cityAirportPlace.value);
-  const newIdx = currentDay.value.placeIds.length;
-  clearStopMetadataAt(currentDay.value, newIdx);
-  currentDay.value.placeIds.push(cloned.id);
-}
 
 // 在 insertIdx 插入站點並同步重映所有 index 附屬欄位，避免後面站點的
 // 名稱／停留／指定時間／票券整排錯位一格。
@@ -4270,23 +4064,6 @@ const lastAirportWait = computed(() => {
   if (!last || !isAirportPlace(last.place)) return null;
   return airportWaitSummary(last.actualStartMin, state.value.flight.departureTime);
 });
-
-// 航班併入當日時間序：第 1 天去程在站點之前、最後一天回程在站點之後，
-// 不編號、不算站數，也不跟機場站重複（機場站是入境／等飛機，航班是飛行本身）
-const currentFlightEvents = computed(() =>
-  flightEventsForDay(
-    state.value.flight,
-    currentDay.value?.dayNumber || 1,
-    state.value.days.length,
-    currentCityLabel.value,
-  ),
-);
-const outboundFlightEvent = computed(() =>
-  currentFlightEvents.value.find((e) => e.kind === "outbound"),
-);
-const returnFlightEvent = computed(() =>
-  currentFlightEvents.value.find((e) => e.kind === "return"),
-);
 
 function handleSelectHandDrawnStop(index: number) {
   highlightedStopIndex.value = index;

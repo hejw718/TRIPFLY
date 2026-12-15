@@ -1,0 +1,182 @@
+import { computed, ref, type Ref } from "vue";
+import { isPlaceholderHotelId } from "~/data/sampleHotels";
+import type { HotelStayItem, Place, PlannerState } from "~/types/travel";
+
+type PlannerDay = PlannerState["days"][number];
+
+/** 站點是不是住宿：id／分類／標籤、行程登記的飯店，或名稱＋過夜停留特徵 */
+export function isHotelPlace(place: Place, state: Pick<PlannerState, "hotel" | "hotels">): boolean {
+  if (
+    place.id.startsWith("hotel-") ||
+    place.category.includes("住宿") ||
+    (place.tags || []).includes("住宿")
+  ) {
+    return true;
+  }
+  if (state.hotel?.id === place.id) return true;
+  if (state.hotels?.some((h) => h.place.id === place.id)) return true;
+  // PDF／API 匯入的飯店常是自訂 id、一般分類，只剩名稱可辨識；
+  // 停留被寫成過夜長度時更要認出來，避免統計灌水。
+  return (
+    /(飯店|酒店|旅館|民宿|hotel|airbnb)/i.test(place.name) &&
+    (place.stayMinutes >= 360 || /(check-?in|入住|住宿)/i.test(place.openHours || ""))
+  );
+}
+
+// 住宿：多間飯店清單（相容舊版單一 hotel 欄位）、今晚下榻、新增／移除飯店、
+// 範例佔位飯店替換（行程編輯頁用）
+export function usePlannerHotels(options: {
+  state: Ref<PlannerState>;
+  currentDay: Ref<PlannerDay | undefined>;
+  isReadonly: Ref<boolean>;
+  askConfirm: (title: string, message: string, confirmLabel: string, action: () => void) => void;
+  now?: () => number;
+}) {
+  const { state, currentDay, isReadonly, askConfirm } = options;
+  const now = options.now || Date.now;
+
+  const showHotelEditor = ref(false);
+
+  // 整合多間飯店清單（自動相容舊版單一 hotel 欄位）
+  const allHotels = computed<HotelStayItem[]>(() => {
+    // 佔位住宿不算已填飯店，總覽顯示「尚未填寫住宿」
+    if (state.value.hotels && state.value.hotels.length > 0) {
+      return state.value.hotels.filter((h) => !isPlaceholderHotelId(h.place.id));
+    }
+    if (state.value.hotel && !isPlaceholderHotelId(state.value.hotel.id)) {
+      return [
+        {
+          id: state.value.hotel.id,
+          place: state.value.hotel,
+          checkInDay: 1,
+          checkOutDay: Math.max(2, state.value.days.length),
+          note: state.value.hotelNote,
+        },
+      ];
+    }
+    return [];
+  });
+
+  // 新增多間飯店時的暫存天數與備註
+  const newHotelCheckInDay = ref(1);
+  const newHotelCheckOutDay = ref(2);
+  const newHotelNote = ref("");
+
+  // 依目前切換的天數，找出「今晚下榻」的飯店
+  const tonightHotel = computed<HotelStayItem | undefined>(() => {
+    const d = currentDay.value?.dayNumber || 1;
+    // 只認區間涵蓋當晚的住宿，不 fallback 第一間（移動到下一城市後
+    // 不能還顯示上一城市的飯店）
+    return allHotels.value.find((h) => d >= h.checkInDay && d < h.checkOutDay);
+  });
+
+  const showPlaceholderHotelSheet = ref(false);
+  const applyHotelAllDays = ref(true);
+
+  function openPlaceholderHotelSheet() {
+    if (isReadonly.value) return;
+    applyHotelAllDays.value = true;
+    showPlaceholderHotelSheet.value = true;
+  }
+
+  function removePlaceholderFromCurrentDay() {
+    if (isReadonly.value || !currentDay.value) return;
+    currentDay.value.placeIds = currentDay.value.placeIds.filter((id) => !isPlaceholderHotelId(id));
+    showPlaceholderHotelSheet.value = false;
+  }
+
+  function setTripHotel(place: Place) {
+    if (isReadonly.value) return;
+    if (!Array.isArray(state.value.hotels)) {
+      state.value.hotels = [...allHotels.value];
+    }
+    const hotelPlace: Place = {
+      ...place,
+      id: `hotel-${state.value.cityId}-${now().toString(36)}`,
+      category: "住宿區域",
+      stayMinutes: 45,
+      openHours: "Check-in 15:00 / Check-out 11:00",
+    };
+    const checkIn = Math.max(1, Math.min(state.value.days.length, newHotelCheckInDay.value));
+    const checkOut = Math.max(checkIn + 1, newHotelCheckOutDay.value);
+    state.value.hotels.push({
+      id: hotelPlace.id,
+      place: hotelPlace,
+      checkInDay: checkIn,
+      checkOutDay: checkOut,
+      note: newHotelNote.value.trim() || undefined,
+    });
+    // 填了真飯店就替換佔位卡：套用全部天數（預設）或只換目前這天
+    const daysToReplace = applyHotelAllDays.value ? state.value.days : currentDay.value ? [currentDay.value] : [];
+    for (const day of daysToReplace) {
+      day.placeIds = day.placeIds.map((id) => (isPlaceholderHotelId(id) ? hotelPlace.id : id));
+    }
+    if (state.value.customPlaces) {
+      state.value.customPlaces = state.value.customPlaces.filter((cp) => !isPlaceholderHotelId(cp.id));
+      if (!state.value.customPlaces.some((cp) => cp.id === hotelPlace.id)) {
+        state.value.customPlaces.push(hotelPlace);
+      }
+    }
+    showPlaceholderHotelSheet.value = false;
+    state.value.hotel = undefined;
+    state.value.hotelNote = undefined;
+    newHotelNote.value = "";
+    newHotelCheckInDay.value = Math.min(state.value.days.length, checkOut);
+    newHotelCheckOutDay.value = Math.min(state.value.days.length + 1, checkOut + 1);
+    showHotelEditor.value = false;
+  }
+
+  function doRemoveHotelStay(stayId: string) {
+    if (isReadonly.value) return;
+    if (state.value.hotels) {
+      state.value.hotels = state.value.hotels.filter((h) => h.id !== stayId);
+    }
+    if (state.value.hotel?.id === stayId) {
+      state.value.hotel = undefined;
+      state.value.hotelNote = undefined;
+    }
+  }
+
+  function removeHotelStay(stayId: string) {
+    if (isReadonly.value) return;
+    const stayName =
+      allHotels.value.find((h) => h.id === stayId)?.place.name || "這間飯店";
+    askConfirm(
+      "移除這間飯店？",
+      `「${stayName}」的住宿安排會從行程裡移除。`,
+      "移除",
+      () => doRemoveHotelStay(stayId),
+    );
+  }
+
+  function addHotelToCurrentDay(position: "start" | "end", targetPlace?: Place) {
+    const hotelToUse = targetPlace || tonightHotel.value?.place;
+    if (isReadonly.value || !currentDay.value || !hotelToUse) return;
+    if (position === "start") {
+      currentDay.value.placeIds.unshift(hotelToUse.id);
+    } else {
+      currentDay.value.placeIds.push(hotelToUse.id);
+    }
+  }
+
+  function isHotelNode(place: Place): boolean {
+    return isHotelPlace(place, state.value);
+  }
+
+  return {
+    showHotelEditor,
+    allHotels,
+    newHotelCheckInDay,
+    newHotelCheckOutDay,
+    newHotelNote,
+    tonightHotel,
+    showPlaceholderHotelSheet,
+    applyHotelAllDays,
+    openPlaceholderHotelSheet,
+    removePlaceholderFromCurrentDay,
+    setTripHotel,
+    removeHotelStay,
+    addHotelToCurrentDay,
+    isHotelNode,
+  };
+}
