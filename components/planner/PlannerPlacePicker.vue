@@ -31,7 +31,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   retryAi: [];
   selectAutocomplete: [place: Place, isCustom: boolean];
-  importIg: [items: IgImportCandidate[]];
+  importIg: [items: IgImportCandidate[], onImported: () => void];
   searchAndAdd: [];
   addPlace: [placeId: string];
 }>();
@@ -100,7 +100,7 @@ function placeCoveringPassLabel(place: Place): string | null {
         :city-id="cityId"
         :custom-destination="customDestination"
         :readonly="readonly"
-        @import-candidates="(items) => emit('importIg', items)"
+        @import-candidates="(items, onImported) => emit('importIg', items, onImported)"
       />
 
       <p

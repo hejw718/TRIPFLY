@@ -20,7 +20,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "import-candidates", items: IgImportCandidate[]): void;
+  (e: "import-candidates", items: IgImportCandidate[], onImported: () => void): void;
 }>();
 
 const showPanel = ref(false);
@@ -64,11 +64,13 @@ function submitSelected() {
   if (props.readonly) return;
   const chosen = candidates.value.filter((c) => c.selected && c.name.trim());
   if (chosen.length === 0) return;
-  emit("import-candidates", chosen);
-  rawText.value = "";
-  candidates.value = [];
-  message.value = "";
-  showPanel.value = false;
+  // 真的加入後才清空收起；遠站確認按「先不要」時保留清單，方便取消勾選再送
+  emit("import-candidates", chosen, () => {
+    rawText.value = "";
+    candidates.value = [];
+    message.value = "";
+    showPanel.value = false;
+  });
 }
 </script>
 

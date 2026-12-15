@@ -228,8 +228,12 @@ export function usePlannerStopInsert(options: {
   });
 
   // ── 從 IG 連結／攻略文字複製匯入口袋站點（UI 在 PlannerIgImportPanel.vue） ──
-  function handleImportIgCandidates(chosen: IgCandidateLike[]) {
+  /** onImported：真的加入後才呼叫（讓匯入面板此時才清空）；按「先不要」不會呼叫 */
+  function handleImportIgCandidates(chosen: IgCandidateLike[], onImported?: () => void) {
     if (isReadonly.value || !currentDay.value || chosen.length === 0) return;
+    const importNow = () => {
+      if (doImportIgCandidates(chosen)) onImported?.();
+    };
     // 批次匯入：有定位、離今天其他站很遠、且同批沒有鄰近站陪著
     // （整批換城市不算孤立）的，先一次確認再整批加入
     const locatedChosen = chosen.filter(
@@ -251,17 +255,17 @@ export function usePlannerStopInsert(options: {
           .map((item) => `「${item.name.trim()}」`)
           .join("、")} 離今天最近的站超過 ${FAR_STOP_THRESHOLD_KM} 公里，可能定位到同名地點或別的城市。確定整批加入這天嗎？`,
         "確定加入",
-        () => doImportIgCandidates(chosen),
+        importNow,
         { tone: "primary", cancelLabel: "先不要" },
       );
       return;
     }
-    doImportIgCandidates(chosen);
+    importNow();
   }
 
-  function doImportIgCandidates(chosen: IgCandidateLike[]) {
+  function doImportIgCandidates(chosen: IgCandidateLike[]): boolean {
     const day = currentDay.value;
-    if (isReadonly.value || !day || chosen.length === 0) return;
+    if (isReadonly.value || !day || chosen.length === 0) return false;
     pushUndoSnapshot();
     const customPlaces = ensureCustomPlaces();
     const anchor = sidebarAnchorPlace.value;
@@ -287,6 +291,7 @@ export function usePlannerStopInsert(options: {
       }
     });
     showActionToast(`已從 IG 靈感匯入 ${chosen.length} 個站點`, true);
+    return true;
   }
 
   // 搜尋不到本地景點時，直接呼叫免費 /api/geocode 抓取真實經緯度並加入當日行程

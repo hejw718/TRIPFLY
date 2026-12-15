@@ -241,6 +241,23 @@ describe('usePlannerStopInsert', () => {
     expect(state.value.days[0].placeIds).toHaveLength(4)
   })
 
+  it('IG 匯入：真的加入後才通知面板清空；按「先不要」不通知（保留清單）', () => {
+    const { api, state, confirms } = setup([busanA, busanB])
+    const onImported = vi.fn()
+    api.handleImportIgCandidates([{ name: '澀谷', located: true, lat: 35.659, lng: 139.7 }], onImported)
+    expect(confirms).toHaveLength(1)
+    // 沒按確定（=先不要）：不加站、不通知
+    expect(state.value.days[0].placeIds).toHaveLength(2)
+    expect(onImported).not.toHaveBeenCalled()
+    confirms[0].action()
+    expect(onImported).toHaveBeenCalledTimes(1)
+
+    const direct = vi.fn()
+    api.handleImportIgCandidates([{ name: '秘境', located: false }], direct)
+    expect(confirms).toHaveLength(1)
+    expect(direct).toHaveBeenCalledTimes(1)
+  })
+
   it('搜尋不到時用 geocode 定位加入，清空搜尋字；找不到給提示', async () => {
     const { api, state, deps, searchQuery } = setup([busanA, busanB])
     searchQuery.value = ' 甘川洞 '
