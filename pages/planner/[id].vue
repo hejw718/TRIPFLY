@@ -53,10 +53,8 @@ import {
   buildBaseStopsFromTimeline,
   computeDelayedSchedule,
   getDestinationNow,
-  loadDelayStateFromStorage,
   minutesToHhmm,
   resolveJourneyDateContext,
-  saveDelayStateToStorage,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
 import type { DelayPersistenceState } from "~/utils/scheduleDelay";
@@ -89,9 +87,9 @@ import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import { buildPlaceholderHotel, isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { restorePersonalTicketFields } from "~/utils/personalTicketFields";
 import { usePlannerStopReorder } from "~/composables/usePlannerStopReorder";
+import { usePlannerDelayState } from "~/composables/usePlannerDelayState";
 import {
   moveStopBetweenDays,
-  oldToNewIndexMap,
   remapDayRecords,
   reorderSlotsByIds,
 } from "~/utils/dayEdits";
@@ -2441,9 +2439,30 @@ const flightWindowCheck = computed(() =>
   ),
 );
 
-// 固定行程鎖定與延誤順延狀態（提前宣告，供順路推薦演算法與時間軸共用，避免初始化順序錯誤）
-const lockedStopIndices = ref<number[]>([]);
-const manualStopDelays = ref<Record<number, number>>({});
+// 固定行程鎖定與延誤順延狀態（提前宣告，供順路推薦演算法與時間軸共用，避免初始化順序錯誤；
+// 存取、重映與復原快照見 composables/usePlannerDelayState.ts）
+const {
+  lockedStopIndices,
+  manualStopDelays,
+  delayStorageKey,
+  syncDelayStateFromStorage,
+  captureDelayStates,
+  restoreDelayStates,
+  remapDelayState,
+  remapStoredDelayState,
+  toggleStopLock,
+  addStopDelay,
+  resetDayDelays,
+} = usePlannerDelayState({
+  state,
+  currentDay,
+  isReadonly,
+  stopName: (index) => {
+    const place = currentDayPlaces.value[index];
+    return place ? getStopDisplayName(place, index) : undefined;
+  },
+  showActionToast,
+});
 
 // 即時計算是否能透過調整順序減少回頭路與移動距離（納入營業時間窗、餐別時段與固定鎖定站點）
 // 順路建議的確認簽名：天數＋目前站序；使用者點「就照這樣排」後這天不再顯示，順序改了才重新提醒
@@ -3754,42 +3773,6 @@ function remapDayIndexMaps(
   remapDelayState(newOrderOldIndices);
 }
 
-function remapIndexState(
-  lockedIndices: number[],
-  manualDelays: Record<number, number>,
-  newOrderOldIndices: number[],
-) {
-  const oldToNew = oldToNewIndexMap(newOrderOldIndices);
-  const nextDelays: Record<number, number> = {};
-  for (const [k, v] of Object.entries(manualDelays)) {
-    const ni = oldToNew.get(Number(k));
-    if (ni !== undefined) nextDelays[ni] = v;
-  }
-  return {
-    lockedIndices: lockedIndices
-      .map((i) => oldToNew.get(i))
-      .filter((i): i is number => i !== undefined),
-    manualDelays: nextDelays,
-  };
-}
-
-// 鎖定／手動延誤存在規劃器狀態（目前這天）裡，也是以站點 index 為鍵，同步重映並存回。
-function remapDelayState(newOrderOldIndices: number[]) {
-  const next = remapIndexState(lockedStopIndices.value, manualStopDelays.value, newOrderOldIndices);
-  lockedStopIndices.value = next.lockedIndices;
-  manualStopDelays.value = next.manualDelays;
-  persistDelayState();
-}
-
-// 別天的鎖定／延誤只存在 localStorage，直接讀出來重映再存回
-function remapStoredDelayState(dayNumber: number, newOrderOldIndices: number[]) {
-  const key = delayKeyForDay(dayNumber);
-  if (key === delayStorageKey.value) return remapDelayState(newOrderOldIndices);
-  const saved = loadDelayStateFromStorage(key);
-  if (saved.lockedIndices.length === 0 && Object.keys(saved.manualDelays).length === 0) return;
-  saveDelayStateToStorage(key, remapIndexState(saved.lockedIndices, saved.manualDelays, newOrderOldIndices));
-}
-
 function addDay() {
   if (isReadonly.value) return;
   pushUndoSnapshot();
@@ -4754,55 +4737,6 @@ let destNowTimer: ReturnType<typeof setInterval> | null = null;
 
 const previewTimeMinutes = ref<number | null>(null);
 
-const delayStorageKey = computed(
-  () => `tripfly_delay_${state.value.id}_d${currentDay.value?.dayNumber || 1}`,
-);
-
-function syncDelayStateFromStorage() {
-  const saved = loadDelayStateFromStorage(delayStorageKey.value);
-  lockedStopIndices.value = saved.lockedIndices;
-  manualStopDelays.value = saved.manualDelays;
-}
-
-function delayKeyForDay(dayNumber: number) {
-  return `tripfly_delay_${state.value.id}_d${dayNumber}`;
-}
-
-function captureDelayStates(): Record<number, DelayPersistenceState> {
-  const result: Record<number, DelayPersistenceState> = {};
-  for (const day of state.value.days) {
-    const saved =
-      day.dayNumber === currentDay.value?.dayNumber
-        ? { lockedIndices: [...lockedStopIndices.value], manualDelays: { ...manualStopDelays.value } }
-        : loadDelayStateFromStorage(delayKeyForDay(day.dayNumber));
-    if (saved.lockedIndices.length > 0 || Object.keys(saved.manualDelays).length > 0) {
-      result[day.dayNumber] = saved;
-    }
-  }
-  return result;
-}
-
-function restoreDelayStates(snapshot: Record<number, DelayPersistenceState>) {
-  const dayNumbers = new Set([
-    ...state.value.days.map((d) => d.dayNumber),
-    ...Object.keys(snapshot).map(Number),
-  ]);
-  for (const dayNumber of dayNumbers) {
-    saveDelayStateToStorage(
-      delayKeyForDay(dayNumber),
-      snapshot[dayNumber] || { lockedIndices: [], manualDelays: {} },
-    );
-  }
-  syncDelayStateFromStorage();
-}
-
-function persistDelayState() {
-  saveDelayStateToStorage(delayStorageKey.value, {
-    lockedIndices: lockedStopIndices.value,
-    manualDelays: manualStopDelays.value,
-  });
-}
-
 onMounted(() => {
   syncDelayStateFromStorage();
   if (import.meta.client) {
@@ -4821,9 +4755,9 @@ onBeforeUnmount(() => {
   }
 });
 
+// 換天時清掉時間滑桿預覽（鎖定／延誤由 usePlannerDelayState 讀回）
 watch(delayStorageKey, () => {
   previewTimeMinutes.value = null;
-  syncDelayStateFromStorage();
 });
 
 // 實際目的地文字：customDestination 沒填的匯入行程從標題／站點／飯店推斷，
@@ -4941,45 +4875,6 @@ const outboundFlightEvent = computed(() =>
 const returnFlightEvent = computed(() =>
   currentFlightEvents.value.find((e) => e.kind === "return"),
 );
-
-function toggleStopLock(index: number) {
-  if (isReadonly.value) return;
-  const stopName = currentDayPlaces.value[index]
-    ? getStopDisplayName(currentDayPlaces.value[index], index)
-    : "此站";
-  if (lockedStopIndices.value.includes(index)) {
-    lockedStopIndices.value = lockedStopIndices.value.filter((i) => i !== index);
-    showActionToast(`已解除鎖定「${stopName}」`, false);
-  } else {
-    lockedStopIndices.value = [...lockedStopIndices.value, index];
-    // 鎖定後移除該站的手動延誤，維持原訂時間
-    if (manualStopDelays.value[index]) {
-      const next = { ...manualStopDelays.value };
-      delete next[index];
-      manualStopDelays.value = next;
-    }
-    showActionToast(`已鎖定「${stopName}」，順路重排與延誤時會固定不動`, false);
-  }
-  persistDelayState();
-}
-
-function addStopDelay(index: number, deltaMinutes: number) {
-  if (isReadonly.value) return;
-  if (lockedStopIndices.value.includes(index)) return;
-  const current = manualStopDelays.value[index] || 0;
-  manualStopDelays.value = {
-    ...manualStopDelays.value,
-    [index]: current + deltaMinutes,
-  };
-  persistDelayState();
-}
-
-// 恢復原訂時間：僅清空延誤，保留所有固定行程鎖定設定
-function resetDayDelays() {
-  if (isReadonly.value) return;
-  manualStopDelays.value = {};
-  persistDelayState();
-}
 
 function handleSelectHandDrawnStop(index: number) {
   highlightedStopIndex.value = index;
