@@ -7,7 +7,6 @@ import BottomSheet from "~/components/ui/BottomSheet.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 // 懶載入（拆 Planner 第一期）：進到該步／該模式才載 chunk，不進 planner 初始包
-const HandDrawnJourneyMap = defineAsyncComponent(() => import("~/components/map/HandDrawnJourneyMap.vue"));
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 const TripExportModal = defineAsyncComponent(() => import("~/components/planner/TripExportModal.vue"));
 import PlannerAdjustDaySheet from "~/components/planner/PlannerAdjustDaySheet.vue";
@@ -22,6 +21,8 @@ import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import PlannerStep2 from "~/components/planner/PlannerStep2.vue";
 import PlannerPlacePicker from "~/components/planner/PlannerPlacePicker.vue";
 import PlannerCityPasses from "~/components/planner/PlannerCityPasses.vue";
+import PlannerDayTicketsCard from "~/components/planner/PlannerDayTicketsCard.vue";
+import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
 import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
@@ -4491,6 +4492,16 @@ function isPassOwned(passId: string): boolean {
 }
 
 // 已購票券的開啟連結：使用者存的憑證網址優先，沒有就用票券商品頁
+// 左欄「DAY XX 使用票券」卡每列的狀態（PlannerDayTicketsCard 用）
+const dayTicketRows = computed(() =>
+  currentDayPasses.value.map((pass) => ({
+    pass,
+    owned: isPassOwned(pass.id),
+    source: getOwnedPassSource(pass.id),
+    ticketUrl: ownedPassTicketUrl(pass),
+  })),
+);
+
 function ownedPassTicketUrl(pass: ItineraryPassItem): string {
   // 只連使用者自己貼的憑證連結；沒貼就不要跳聯盟比價頁
   return normalizeTicketUrl(getOwnedPassLink(pass.id));
@@ -5234,119 +5245,17 @@ function handleSelectHandDrawnStop(index: number) {
         <!-- DAY XX 使用票券：當日標記票券與隨身票券夾合併成一張卡，
              已購顯示已購票標籤並可整列點開，未購維持票價與外部連結；
              整趟已購票券收在右上角折疊入口，預設收合 -->
-        <div
+        <PlannerDayTicketsCard
           v-if="currentDayPasses.length > 0 || ownedTicketsSummary.length > 0"
-          class="bg-[#E3ECE6] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-3.5 py-2.5 space-y-1.5 text-xs"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">
-              DAY {{ String(currentDay?.dayNumber || 1).padStart(2, "0") }} 使用票券
-            </span>
-            <button
-              v-if="ownedTicketsSummary.length > 0"
-              type="button"
-              class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-              :aria-expanded="showAllOwnedTickets"
-              @click="showAllOwnedTickets = !showAllOwnedTickets"
-            >
-              全部票券夾 ({{ state.ownedPassIds?.length || 0 }}) {{ showAllOwnedTickets ? "▴" : "▾" }}
-            </button>
-          </div>
-
-          <p v-if="currentDayPasses.length === 0" class="text-[11px] text-[#5D7485]">
-            今天還沒有標記使用票券。
-          </p>
-          <div v-else class="space-y-1.5">
-            <template v-for="pass in currentDayPasses" :key="`marked-pass-${pass.id}`">
-              <!-- 已購買：顯示已購票標籤，不顯示票價；只有「開啟票券」會連出去 -->
-              <div
-                class="flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2 text-[11px]"
-              >
-                <span class="min-w-0 flex-1 font-semibold text-[#1E3240]">{{ pass.name }}</span>
-                <span
-                  v-if="isPassOwned(pass.id)"
-                  class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white"
-                >
-                  已購票<template v-if="getOwnedPassSource(pass.id)"> · {{ getOwnedPassSource(pass.id) }}</template>
-                </span>
-                <a
-                  v-if="isPassOwned(pass.id) && ownedPassTicketUrl(pass)"
-                  :href="ownedPassTicketUrl(pass)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-                >
-                  開啟憑證 <ExternalIcon />
-                </a>
-                <button
-                  v-else-if="isPassOwned(pass.id) && !isReadonly"
-                  type="button"
-                  class="shrink-0 text-[#7B91A1] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
-                  @click.prevent="openTicketSheet(pass.id)"
-                >
-                  補貼連結
-                </button>
-                <template v-else-if="!isPassOwned(pass.id)">
-                  <span class="font-mono-num shrink-0 text-[#B84A27]">{{ pass.priceText }}</span>
-                  <button
-                    type="button"
-                    class="shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-                    @click.prevent="openTicketSheet(pass.id)"
-                  >
-                    查看票價
-                  </button>
-                </template>
-                <button
-                  v-if="!isReadonly"
-                  type="button"
-                  class="shrink-0 text-[#7B91A1] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
-                  aria-label="取消標記此套票"
-                  @click.prevent="togglePassOnCurrentDay(pass.id)"
-                >
-                  ×
-                </button>
-              </div>
-            </template>
-          </div>
-
-          <!-- 全部票券夾：整趟已購票券（含非當日使用），預設收合 -->
-          <div v-if="showAllOwnedTickets && ownedTicketsSummary.length > 0" class="space-y-1.5 border-t border-[#4A6B5D]/20 pt-2">
-            <div
-              v-for="item in ownedTicketsSummary"
-              :key="item.key"
-              class="flex flex-wrap items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2 text-[11px]"
-            >
-              <span v-if="item.dayNumber" class="font-mono-num shrink-0 text-[10px] font-semibold text-[#4A6B5D]">
-                D{{ item.dayNumber }}
-              </span>
-              <span v-else class="font-mono-num shrink-0 text-[10px] font-semibold text-[#B84A27]">
-                套票
-              </span>
-              <span class="min-w-0 flex-1 font-medium text-[#1E3240]">{{ item.title }}</span>
-              <span v-if="item.entryTime" class="font-mono-num shrink-0 bg-[#E3ECE6] px-1.5 py-0.5 text-[10px] text-[#4A6B5D]">
-                {{ item.entryTime }}
-              </span>
-              <span class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購<template v-if="item.source">・{{ item.source }}</template></span>
-              <a
-                v-if="item.ticketUrl"
-                :href="item.ticketUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="shrink-0 font-semibold text-[#4A6B5D] underline underline-offset-2 hover:text-[#3A574B]"
-              >
-                開啟憑證 <ExternalIcon />
-              </a>
-              <button
-                v-else-if="item.passId && !isReadonly"
-                type="button"
-                class="shrink-0 text-[#7B91A1] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
-                @click.prevent="openTicketSheet(item.passId)"
-              >
-                補貼連結
-              </button>
-            </div>
-          </div>
-        </div>
+          v-model:show-all="showAllOwnedTickets"
+          :day-number="currentDay?.dayNumber || 1"
+          :rows="dayTicketRows"
+          :owned-tickets="ownedTicketsSummary"
+          :owned-count="state.ownedPassIds?.length || 0"
+          :readonly="isReadonly"
+          @open-ticket="openTicketSheet"
+          @unmark="togglePassOnCurrentDay"
+        />
 
         <!-- 行程合理性檢查（抽離至 PlannerSanityAlerts.vue） -->
         <PlannerSanityAlerts
@@ -5627,38 +5536,24 @@ function handleSelectHandDrawnStop(index: number) {
         class="min-w-0 max-w-full lg:col-span-5 space-y-6 lg:sticky lg:top-24"
         :class="mobileStep3Tab !== 'timeline' ? 'block' : 'hidden lg:block'"
       >
-        <!-- 功能①：旅途模式顯示手繪風 SVG 互動時間地圖（依當地時間與滑桿移動小頭像） -->
-        <div :class="mobileStep3Tab === 'map' ? 'block' : 'hidden lg:block'">
-          <HandDrawnJourneyMap
-            v-if="workbenchMode === 'ontrip'"
-            :stops="delayedStops"
-            :active-minutes="activeJourneyMinutes"
-            :is-preview-mode="previewTimeMinutes !== null"
-            :tz-label="destinationNow.tzLabel"
-            :day-number="currentDay?.dayNumber || 1"
-            :journey-context="journeyContext"
-            @update:preview-minutes="previewTimeMinutes = $event"
-            @select-stop="handleSelectHandDrawnStop"
-          />
-
-          <MapRouteMapPreview
-            v-if="workbenchMode === 'planning'"
-            :places="previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed ? routeSuggestion.optimizedPlaces : currentDayPlaces"
-            :compare-places="previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed ? currentDayPlaces : undefined"
-            :stay-minutes-by-index="
-              previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed
-                ? undefined
-                : delayedStops.map((s) => s.stayMinutes)
-            "
-            :title="
-              previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed
-                ? `DAY ${String(currentDay?.dayNumber || 1).padStart(2, '0')} 動線差異對比`
-                : `DAY ${String(currentDay?.dayNumber || 1).padStart(2, '0')} 即時動線`
-            "
-            :travel-mode="state.transportMode"
-            @select-place="handleSelectMapPlace"
-          />
-        </div>
+        <!-- 功能①：旅途模式顯示手繪風 SVG 互動時間地圖；行前規劃顯示真實街道地圖（可切換建議路線對比） -->
+        <PlannerStep3Map
+          :class="mobileStep3Tab === 'map' ? 'block' : 'hidden lg:block'"
+          :mode="workbenchMode"
+          :day-number="currentDay?.dayNumber || 1"
+          :places="currentDayPlaces"
+          :delayed-stops="delayedStops"
+          :show-optimized="previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed"
+          :optimized-places="routeSuggestion.optimizedPlaces"
+          :transport-mode="state.transportMode"
+          :active-minutes="activeJourneyMinutes"
+          :preview-minutes="previewTimeMinutes"
+          :tz-label="destinationNow.tzLabel"
+          :journey-context="journeyContext"
+          @update:preview-minutes="previewTimeMinutes = $event"
+          @select-stop="handleSelectHandDrawnStop"
+          @select-place="handleSelectMapPlace"
+        />
 
         <PlannerPlacePicker
           v-if="workbenchMode === 'planning' && !isReadonly"
