@@ -15,13 +15,12 @@ import PlannerStepTabs from "~/components/planner/PlannerStepTabs.vue";
 import PlannerDayHeader from "~/components/planner/PlannerDayHeader.vue";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
-import PlannerSegmentConnector from "~/components/planner/PlannerSegmentConnector.vue";
-import PlannerStopCard from "~/components/planner/PlannerStopCard.vue";
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import PlannerStep2 from "~/components/planner/PlannerStep2.vue";
 import PlannerPlacePicker from "~/components/planner/PlannerPlacePicker.vue";
 import PlannerCityPasses from "~/components/planner/PlannerCityPasses.vue";
 import PlannerDayTicketsCard from "~/components/planner/PlannerDayTicketsCard.vue";
+import PlannerTimelineList from "~/components/planner/PlannerTimelineList.vue";
 import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
 import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
@@ -36,7 +35,6 @@ import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
-import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
 import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore } from "~/utils/openHours";
@@ -4442,6 +4440,43 @@ watch(activeDayIndex, () => {
 });
 
 
+// 左欄時間軸每一站要顯示的內容（PlannerTimelineList 用）：站點卡片＋往下一站的交通段
+const timelineRows = computed(() =>
+  currentDayPlaces.value.map((place, idx) => {
+    const stop = delayedStops.value[idx];
+    const isLast = idx === currentDayPlaces.value.length - 1;
+    return {
+      key: currentDayStopKeys.value[idx] || place.id,
+      place,
+      isPlaceholder: isPlaceholderHotelPlace(place),
+      isMeal: isMealNode(place),
+      isHotel: isHotelNode(place),
+      delayedStop: stop,
+      startLabel: stop ? minutesToHhmm(stop.actualStartMin) : undefined,
+      endLabel: stop
+        ? isLast && lastAirportWait.value
+          ? state.value.flight?.departureTime
+          : minutesToHhmm(stop.actualEndMin)
+        : undefined,
+      mealLabel: getMealTypeLabel(place, idx),
+      mealOverrideNone: getStopMealOverride(idx) === "none",
+      ticket: getStopTicket(idx),
+      ticketTag: getStopTicketTag(place, idx),
+      ticketPassId: getStopTicketPass(place, idx)?.id,
+      displayName: getStopDisplayName(place, idx),
+      note: getStopNote(idx),
+      closedDayWarning: getClosedDayWarning(place),
+      ticketUrl: normalizeTicketUrl(getStopTicket(idx)?.ticketUrl),
+      stayLabel: getStopStayLabel(idx),
+      segment: getSegmentBetween(idx),
+      segmentHasPass: !!getSegmentPass(idx),
+      segmentAccountingSuffix: getSegmentAccounting(idx)?.suffix,
+      segmentTicketLabel: getSegmentTicketLabel(idx),
+      naverUrl: getNaverSegmentUrl(idx),
+    };
+  }),
+);
+
 function getStopTicket(index: number): PlaceTicketInfo | undefined {
   return currentDay.value?.tickets?.[index];
 }
@@ -5388,147 +5423,34 @@ function handleSelectHandDrawnStop(index: number) {
         </div>
 
         <!-- 可拖曳景點卡片清單 -->
-        <div v-else class="space-y-1.5">
-          <!-- 延誤順延總覽提示條（旅途模式下有延誤時出現，一鍵恢復原訂並保留鎖定設定） -->
-          <div
-            v-if="workbenchMode === 'ontrip' && hasAnyDayDelay"
-            class="rounded-xl bg-[#FDF2EC] border border-[#C97355]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-          >
-            <span class="text-[#8C3D22]">
-              後面的站點已依延誤時間往後排（固定行程維持原訂時間，地圖與出發倒數已同步更新）
-            </span>
-            <button
-              v-if="!isReadonly"
-              type="button"
-              class="rounded-full border border-[#C97355] bg-white hover:bg-[#C97355] text-[#B85D3B] hover:text-white px-3 transition-colors btn-h-sm"
-              @click="resetDayDelays"
-            >
-              恢復原訂（保留鎖定）
-            </button>
-          </div>
-
-          <FlightTimelineEvent v-if="outboundFlightEvent" :event="outboundFlightEvent" />
-
-          <div
-            v-for="(place, idx) in currentDayPlaces"
-            :key="currentDayStopKeys[idx] || place.id"
-            class="space-y-1 relative"
-          >
-            <!-- 拖曳上方落點指示線 -->
-            <div
-              v-if="dragOverIndex === idx && dragOverPosition === 'before'"
-              class="flex items-center gap-1.5 -mb-1 pointer-events-none"
-              aria-hidden="true"
-            >
-              <span class="h-2 w-2 rounded-full bg-[#4A6B5D] shrink-0" />
-              <span class="h-0.5 flex-1 bg-[#4A6B5D]" />
-            </div>
-
-            <button
-              v-if="idx > 0 && !isReadonly && workbenchMode === 'planning'"
-              type="button"
-              class="mx-auto flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2.5 py-0.5 text-[11px] font-medium leading-5 text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
-              :aria-label="`在第 ${idx} 站和第 ${idx + 1} 站之間加一站`"
-              @click="openAddSheet(idx)"
-            >
-              ＋ 插入景點
-            </button>
-
-            <PlannerStopCard
-              :place="place"
-              :idx="idx"
-              :readonly="isReadonly"
-              :planning-mode="workbenchMode === 'planning'"
-              :dragging="draggingIndex === idx"
-              :highlighted="highlightedStopIndex === idx"
-              :is-placeholder="isPlaceholderHotelPlace(place)"
-              :is-meal="isMealNode(place)"
-              :is-hotel="isHotelNode(place)"
-              :delayed-stop="delayedStops[idx]"
-              :start-label="delayedStops[idx] ? minutesToHhmm(delayedStops[idx].actualStartMin) : undefined"
-              :end-label="delayedStops[idx] ? (idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin)) : undefined"
-              :meal-label="getMealTypeLabel(place, idx)"
-              :meal-override-none="getStopMealOverride(idx) === 'none'"
-              :ticket="getStopTicket(idx)"
-              :ticket-tag="getStopTicketTag(place, idx)"
-              :ticket-pass-id="getStopTicketPass(place, idx)?.id"
-              :display-name="getStopDisplayName(place, idx)"
-              :note="getStopNote(idx)"
-              :country-hint="resolveDestinationCountry(state.cityId, state.customDestination)"
-              :closed-day-warning="getClosedDayWarning(place)"
-              :ticket-url="normalizeTicketUrl(getStopTicket(idx)?.ticketUrl)"
-              :stay-label="getStopStayLabel(idx)"
-              @open="openStopSheet"
-              @open-placeholder="openPlaceholderHotelSheet"
-              @open-ticket="openTicketSheet"
-              @dragstart="onDragStart"
-              @dragover="onDragOver"
-              @drop="onDrop"
-              @dragend="onDragEnd"
-            />
-
-            <!-- 拖曳下方落點指示線 -->
-            <div
-              v-if="dragOverIndex === idx && dragOverPosition === 'after'"
-              class="flex items-center gap-1.5 -mt-1 pointer-events-none"
-              aria-hidden="true"
-            >
-              <span class="h-2 w-2 rounded-full bg-[#4A6B5D] shrink-0" />
-              <span class="h-0.5 flex-1 bg-[#4A6B5D]" />
-            </div>
-
-            <PlannerSegmentConnector
-              :idx="idx"
-              :segment="getSegmentBetween(idx)"
-              :has-pass="!!getSegmentPass(idx)"
-              :readonly="isReadonly"
-              :accounting-suffix="getSegmentAccounting(idx)?.suffix"
-              :ticket-label="getSegmentTicketLabel(idx)"
-              :naver-url="getNaverSegmentUrl(idx)"
-              @open="openSegmentSheet"
-              @select-mode="setSegmentMode"
-            />
-          </div>
-
-          <button
-            v-if="!isReadonly && workbenchMode === 'planning'"
-            type="button"
-            class="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#E3ECE6]/50 px-4 py-3.5 text-sm font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]"
-            @click="openAddSheet(currentDayPlaces.length)"
-          >
-            ＋ 加景點
-          </button>
-
-          <!-- 回程機場等待只在這裡講一次：幾點到、幾點飛、中間等多久；等太久就建議晚出發 -->
-          <div
-            v-if="lastAirportWait"
-            class="ml-[18px] sm:ml-[20px] pl-3 border-l-2 border-[#4A6B5D] py-1.5 text-[12px] leading-relaxed"
-          >
-            <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
-            <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#7B91A1]'">
-              {{ lastAirportWait.suggestionText }}
-            </p>
-          </div>
-
-          <FlightTimelineEvent v-if="returnFlightEvent" :event="returnFlightEvent" />
-
-          <!-- 最後一天若缺少回程機場，提供一鍵補上返程機場按鈕 -->
-          <div
-            v-if="!isReadonly && isLastDayMissingAirport && cityAirportPlace"
-            class="border border-dashed border-[#C9D6DF] bg-[#F4F7F9] px-4 py-3 flex items-center justify-between gap-3 text-xs"
-          >
-            <span class="text-[#5D7485]">
-              最後一天尚未安排前往 <strong>{{ cityAirportPlace.name }}</strong>
-            </span>
-            <button
-              type="button"
-              class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-[#F4F7F9] font-medium px-3 transition-colors btn-h-sm"
-              @click="appendReturnAirport"
-            >
-              + 補上回程機場
-            </button>
-          </div>
-        </div>
+        <PlannerTimelineList
+          v-else
+          :rows="timelineRows"
+          :readonly="isReadonly"
+          :planning-mode="workbenchMode === 'planning'"
+          :show-delay-banner="workbenchMode === 'ontrip' && hasAnyDayDelay"
+          :country-hint="resolveDestinationCountry(state.cityId, state.customDestination)"
+          :dragging-index="draggingIndex"
+          :highlighted-index="highlightedStopIndex"
+          :drag-over-index="dragOverIndex"
+          :drag-over-position="dragOverPosition"
+          :outbound-flight="outboundFlightEvent"
+          :return-flight="returnFlightEvent"
+          :last-airport-wait="lastAirportWait"
+          :missing-airport-name="isLastDayMissingAirport && cityAirportPlace ? cityAirportPlace.name : null"
+          @reset-delays="resetDayDelays"
+          @open-add="openAddSheet"
+          @open-stop="openStopSheet"
+          @open-placeholder="openPlaceholderHotelSheet"
+          @open-ticket="openTicketSheet"
+          @dragstart="onDragStart"
+          @dragover="onDragOver"
+          @drop="onDrop"
+          @dragend="onDragEnd"
+          @open-segment="openSegmentSheet"
+          @select-segment-mode="setSegmentMode"
+          @append-airport="appendReturnAirport"
+        />
       </section>
 
       <!-- 右側：旅途模式顯示手繪風互動時間地圖；行前規劃顯示真實街道地圖與景點資料庫 -->
