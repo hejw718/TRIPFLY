@@ -449,26 +449,33 @@ onBeforeUnmount(() => {
     </ol>
 
     <!-- 導航匯出按鈕：韓國自動優先顯示 Naver Map，其他國家顯示 Google Maps -->
-    <div v-if="mapPlaces.length > 0" class="space-y-2">
+    <!-- 手機上下疊；桌機（lg 以上）左右並排 -->
+    <div v-if="mapPlaces.length > 0" class="flex flex-col gap-2 lg:flex-row">
       <a
         v-if="isKoreaRoute && naverMapRouteUrl"
         :href="naverMapRouteUrl"
+        title="在 Naver Map 開啟韓國路線（推薦）"
         target="_blank"
         rel="noopener noreferrer"
-        class="btn-h-md btn-h-rect w-full bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] font-medium transition-colors"
+        class="btn-h-md btn-h-rect w-full lg:min-w-0 lg:flex-1 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] font-medium transition-colors"
       >
-        <span>在 Naver Map 開啟韓國路線（推薦）</span>
+        <!-- 桌機並排時地圖欄窄，用短標籤；完整說明放 title -->
+        <span class="lg:hidden">在 Naver Map 開啟韓國路線（推薦）</span>
+        <span class="hidden lg:inline">Naver Map（推薦）</span>
         <ExternalIcon />
       </a>
 
       <a
         v-if="googleMapsRouteUrl"
         :href="googleMapsRouteUrl"
+        :title="isKoreaRoute ? '改用 Google Maps 檢視相對位置' : '在 Google Maps 開啟完整多點路線'"
         target="_blank"
         rel="noopener noreferrer"
-        class="btn-h-md btn-h-rect w-full border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] font-medium transition-colors"
+        class="btn-h-md btn-h-rect w-full lg:min-w-0 lg:flex-1 border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] font-medium transition-colors"
       >
-        <span>{{ isKoreaRoute ? '改用 Google Maps 檢視相對位置' : '在 Google Maps 開啟完整多點路線' }}</span>
+        <span v-if="isKoreaRoute" class="lg:hidden">改用 Google Maps 檢視相對位置</span>
+        <span v-if="isKoreaRoute" class="hidden lg:inline">Google Maps</span>
+        <span v-else>在 Google Maps 開啟完整多點路線</span>
         <ExternalIcon />
       </a>
     </div>
