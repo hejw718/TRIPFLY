@@ -21,7 +21,6 @@ defineProps<{
   place: Place;
   displayName: string;
   readonly: boolean;
-  ontrip: boolean;
   isFirst: boolean;
   isLast: boolean;
   delayedStop?: ComputedDelayStop;
@@ -59,7 +58,6 @@ const emit = defineEmits<{
   openHoursCorrection: [place: Place];
   submitHoursCorrection: [place: Place];
   copyAddress: [place: Place];
-  addDelay: [minutes: number];
   replaceWith: [placeId: string];
   toggleTicketEditor: [];
   clearTicket: [];
@@ -172,10 +170,6 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
       <div v-if="openHoursConflict" class="rounded-lg bg-[#FFF7ED] border border-[#EA580C]/40 px-3 py-1.5 text-[11px] text-[#9A3412]">⚠ {{ openHoursConflict }}</div>
       <div v-if="(delayedStop?.conflictWithNextMin ?? 0) > 0" class="rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]">⚠ 時間衝突：此站結束加上移動時間，將超過下一站固定行程 {{ delayedStop?.conflictWithNextMin }} 分鐘（固定行程已維持原訂時間，請自行決定是否縮短停留或調整順序）。</div>
       <div v-else-if="(delayedStop?.conflictFromPrevMin ?? 0) > 0" class="rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]">⚠ 時間衝突：前一站往後移，會跟本站時間重疊 {{ delayedStop?.conflictFromPrevMin }} 分鐘，本站維持原訂時間 {{ minutesToHhmm(delayedStop?.actualStartMin ?? 0) }}。</div>
-      <div v-if="ontrip && delayedStop && !delayedStop.isLocked" class="flex gap-2">
-        <button type="button" class="border border-[#D7E1E8] bg-white px-3 py-2 text-sm text-[#5C4A3D]" @click="emit('addDelay', 15)">延誤 +15 分</button>
-        <button type="button" class="border border-[#D7E1E8] bg-white px-3 py-2 text-sm text-[#5C4A3D]" @click="emit('addDelay', 30)">延誤 +30 分</button>
-      </div>
     </div>
 
     <!-- 不喜歡這一站：換附近還沒排過的景點 -->

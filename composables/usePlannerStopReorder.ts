@@ -1,6 +1,6 @@
 // 規劃器第 3 步「這一天的站點順序」編輯：上移／下移、拖曳排序、移除站點、
 // 一鍵套用更順路線與還原原本順序。從 pages/planner/[id].vue 拆出，行為不變。
-// 逐站附屬資料（備註、票券、停留、指定時間、交通段、鎖定／延誤）由頁面傳入的
+// 逐站附屬資料（備註、票券、停留、指定時間、交通段、鎖定）由頁面傳入的
 // remapDayIndexMaps 跟著站搬；復原堆疊、Toast、確認窗也沿用頁面的。
 import { computed, ref, watch, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
@@ -69,7 +69,7 @@ export function usePlannerStopReorder(opts: PlannerStopReorderOptions) {
       passes: day.segmentPasses ? { ...day.segmentPasses } : undefined,
     }
     day.placeIds = newIds
-    // 備註、票券、停留、指定時間、餐別、名稱、交通段、鎖定、延誤全部跟著站搬
+    // 備註、票券、停留、指定時間、餐別、名稱、交通段、鎖定全部跟著站搬
     remapDayIndexMaps(day, order)
     optimizedUndo.value = {
       dayNumber: day.dayNumber,

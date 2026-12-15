@@ -40,9 +40,6 @@ export interface TimelineRow {
 defineProps<{
   rows: TimelineRow[];
   readonly: boolean;
-  planningMode: boolean;
-  /** 旅途模式且有延誤：顯示「恢復原訂」提示條 */
-  showDelayBanner: boolean;
   countryHint?: string;
   draggingIndex: number | null;
   highlightedIndex: number | null;
@@ -56,7 +53,6 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  resetDelays: [];
   openAdd: [index: number];
   openStop: [idx: number];
   openPlaceholder: [];
@@ -73,24 +69,6 @@ const emit = defineEmits<{
 
 <template>
   <div class="space-y-1.5">
-    <!-- 延誤順延總覽提示條（旅途模式下有延誤時出現，一鍵恢復原訂並保留鎖定設定） -->
-    <div
-      v-if="showDelayBanner"
-      class="rounded-xl bg-[#FDF2EC] border border-[#C97355]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-    >
-      <span class="text-[#8C3D22]">
-        後面的站點已依延誤時間往後排（固定行程維持原訂時間，地圖與出發倒數已同步更新）
-      </span>
-      <button
-        v-if="!readonly"
-        type="button"
-        class="rounded-full border border-[#C97355] bg-white hover:bg-[#C97355] text-[#B85D3B] hover:text-white px-3 transition-colors btn-h-sm"
-        @click="emit('resetDelays')"
-      >
-        恢復原訂（保留鎖定）
-      </button>
-    </div>
-
     <FlightTimelineEvent v-if="outboundFlight" :event="outboundFlight" />
 
     <div
@@ -109,7 +87,7 @@ const emit = defineEmits<{
       </div>
 
       <button
-        v-if="idx > 0 && !readonly && planningMode"
+        v-if="idx > 0 && !readonly"
         type="button"
         class="mx-auto flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2.5 py-0.5 text-[11px] font-medium leading-5 text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
         :aria-label="`在第 ${idx} 站和第 ${idx + 1} 站之間加一站`"
@@ -122,7 +100,6 @@ const emit = defineEmits<{
         :place="row.place"
         :idx="idx"
         :readonly="readonly"
-        :planning-mode="planningMode"
         :dragging="draggingIndex === idx"
         :highlighted="highlightedIndex === idx"
         :is-placeholder="row.isPlaceholder"
@@ -175,7 +152,7 @@ const emit = defineEmits<{
     </div>
 
     <button
-      v-if="!readonly && planningMode"
+      v-if="!readonly"
       type="button"
       class="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#E3ECE6]/50 px-4 py-3.5 text-sm font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]"
       @click="emit('openAdd', rows.length)"

@@ -56,10 +56,8 @@ import {
   computeDelayedSchedule,
   getDestinationNow,
   minutesToHhmm,
-  resolveJourneyDateContext,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
-import type { DelayPersistenceState } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
 import {
   inferDestinationText,
@@ -78,7 +76,7 @@ import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import { buildPlaceholderHotel, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { restorePersonalTicketFields } from "~/utils/personalTicketFields";
 import { usePlannerStopReorder } from "~/composables/usePlannerStopReorder";
-import { usePlannerDelayState } from "~/composables/usePlannerDelayState";
+import { usePlannerStopLocks, type StopLockSnapshot } from "~/composables/usePlannerStopLocks";
 import { useAiCityPlacesLoader, usePlannerPlaceCatalog } from "~/composables/usePlannerPlaces";
 import { usePersonalTickets } from "~/composables/usePersonalTickets";
 import { usePlannerPasses } from "~/composables/usePlannerPasses";
@@ -798,9 +796,9 @@ function handleSelectMapPlace(_place: Place, index: number) {
 
 // 自動儲存時間、操作復原堆疊（Ctrl+Z / Cmd+Z）與拖曳即時回饋 Toast
 const lastSavedAt = ref("");
-// 每一步同時記下各天的鎖定／手動延誤（它們以站點 index 為鍵、存在 localStorage），
-// 復原時一起還原，否則重排後按復原，鎖定和延誤會停在錯的站上。
-type UndoEntry = { plan: PlannerState; delays: Record<number, DelayPersistenceState> };
+// 每一步同時記下各天的鎖定（以站點 index 為鍵、存在 localStorage），
+// 復原時一起還原，否則重排後按復原，鎖定會停在錯的站上。
+type UndoEntry = { plan: PlannerState; locks: StopLockSnapshot };
 const undoStack = ref<UndoEntry[]>([]);
 const actionToast = ref<{ message: string; canUndo: boolean } | null>(null);
 let actionToastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -822,7 +820,7 @@ function pushUndoSnapshot() {
   if (isReadonly.value) return;
   try {
     const cloned = JSON.parse(JSON.stringify(state.value)) as PlannerState;
-    undoStack.value = [...undoStack.value.slice(-24), { plan: cloned, delays: captureDelayStates() }];
+    undoStack.value = [...undoStack.value.slice(-24), { plan: cloned, locks: captureStopLocks() }];
   } catch {
     // 忽略序列化錯誤
   }
@@ -836,7 +834,7 @@ function handleUndo() {
   if (activeDayIndex.value >= state.value.days.length) {
     activeDayIndex.value = Math.max(0, state.value.days.length - 1);
   }
-  restoreDelayStates(previous.delays);
+  restoreStopLocks(previous.locks);
   showActionToast("已復原上一步操作", undoStack.value.length > 0);
 }
 
@@ -2168,21 +2166,17 @@ function jumpToAlertStop(idx?: number) {
   }
 }
 
-// 固定行程鎖定與延誤順延狀態（提前宣告，供順路推薦演算法與時間軸共用，避免初始化順序錯誤；
-// 存取、重映與復原快照見 composables/usePlannerDelayState.ts）
+// 固定行程鎖定（提前宣告，供順路推薦演算法與時間軸共用，避免初始化順序錯誤；
+// 存取、重映與復原快照見 composables/usePlannerStopLocks.ts）
 const {
   lockedStopIndices,
-  manualStopDelays,
-  delayStorageKey,
-  syncDelayStateFromStorage,
-  captureDelayStates,
-  restoreDelayStates,
-  remapDelayState,
-  remapStoredDelayState,
-  toggleStopLock,
-  addStopDelay,
-  resetDayDelays,
-} = usePlannerDelayState({
+  syncStopLocksFromStorage,
+  captureStopLocks,
+  restoreStopLocks,
+  remapStopLocks,
+  remapStoredStopLocks,
+  toggleStopLock
+} = usePlannerStopLocks({
   state,
   currentDay,
   isReadonly,
@@ -2972,7 +2966,7 @@ function remapDayIndexMaps(
 ) {
   // 逐站資料與交通段資料（純函式，見 utils/dayEdits.ts，有單元測試）
   remapDayRecords(day, newOrderOldIndices);
-  remapDelayState(newOrderOldIndices);
+  remapStopLocks(newOrderOldIndices);
 }
 
 function addDay() {
@@ -3456,17 +3450,12 @@ watch(cloudTripId, (id) => {
   if (id) void initPersonalTickets();
 });
 
-// ── 雙模式切換：行前規劃（planning）vs. 出發後旅途模式（ontrip） ──
-const workbenchMode = ref<"planning" | "ontrip">("planning");
-
 // ── 功能①②③ 連動核心：當地即時時間、時間滑桿預覽、延誤順延與固定行程鎖定（存入 localStorage） ──
 const destNowTick = ref(Date.now());
 let destNowTimer: ReturnType<typeof setInterval> | null = null;
 
-const previewTimeMinutes = ref<number | null>(null);
-
 onMounted(() => {
-  syncDelayStateFromStorage();
+  syncStopLocksFromStorage();
   if (import.meta.client) {
     destNowTimer = setInterval(() => {
       destNowTick.value = Date.now();
@@ -3481,11 +3470,6 @@ onBeforeUnmount(() => {
   if (import.meta.client) {
     window.removeEventListener("keydown", handleGlobalUndoKeydown);
   }
-});
-
-// 換天時清掉時間滑桿預覽（鎖定／延誤由 usePlannerDelayState 讀回）
-watch(delayStorageKey, () => {
-  previewTimeMinutes.value = null;
 });
 
 // 實際目的地文字：customDestination 沒填的匯入行程從標題／站點／飯店推斷，
@@ -3507,21 +3491,6 @@ const destinationNow = computed(() => {
   void destNowTick.value;
   return getDestinationNow(state.value.cityId, undefined, effectiveDestinationText.value);
 });
-
-const activeJourneyMinutes = computed(() =>
-  previewTimeMinutes.value !== null
-    ? previewTimeMinutes.value
-    : destinationNow.value.minutes,
-);
-
-const journeyContext = computed(() =>
-  resolveJourneyDateContext({
-    startDate: state.value.startDate,
-    dayNumber: currentDay.value?.dayNumber || 1,
-    totalDays: state.value.days.length || 1,
-    todayDateStr: destinationNow.value.dateStr,
-  }),
-);
 
 // 這一天是不是目的地當地的今天：即時路況警告只在當天成立。
 // 沒填出發日期 → 無法證明是今天，一律不跳即時路況警告。
@@ -3568,7 +3537,7 @@ const delayedStops = computed(() => {
   return computeDelayedSchedule(
     baseStops,
     new Set(lockedStopIndices.value),
-    manualStopDelays.value,
+    {},
   );
 });
 
@@ -3598,14 +3567,10 @@ const {
   getStopStayMinutes,
   pushUndoSnapshot,
   remapDayIndexMaps,
-  remapDelayState,
-  remapStoredDelayState,
+  remapStopLocks,
+  remapStoredStopLocks,
   showActionToast,
 });
-
-const hasAnyDayDelay = computed(() =>
-  delayedStops.value.some((s) => s.delayAddedMin > 0 || s.manualDelayMin > 0),
-);
 
 // 回程機場等待只在最後一站講一次（僅最後一天、末站是機場時）：
 // 以「抵達機場」（末站開始）到起飛的總時長為準，不再切成停留 90 分＋等待 152 分兩段。
@@ -3618,20 +3583,6 @@ const lastAirportWait = computed(() => {
   return airportWaitSummary(last.actualStartMin, state.value.flight.departureTime);
 });
 
-function handleSelectHandDrawnStop(index: number) {
-  highlightedStopIndex.value = index;
-  if (import.meta.client) {
-    const el = document.getElementById(`planner-stop-${index}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }
-  setTimeout(() => {
-    if (highlightedStopIndex.value === index) {
-      highlightedStopIndex.value = null;
-    }
-  }, 1800);
-}
 </script>
 
 <template>
@@ -3991,7 +3942,7 @@ function handleSelectHandDrawnStop(index: number) {
         ref="mobileStep3TabsRef"
         :tab="mobileStep3Tab"
         :stop-count="currentDayStopCount"
-        :show-places-tab="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length > 0"
+        :show-places-tab="!isReadonly && currentDayPlaces.length > 0"
         @select="setMobileStep3Tab"
       />
 
@@ -4041,8 +3992,8 @@ function handleSelectHandDrawnStop(index: number) {
           :score="efficiency.score"
           :travel-warning="dayTravelWarning"
           :summary="dayTimeSummary"
-          :can-adjust="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length >= 3"
-          :has-route-suggestion="routeSuggestion.hasImprovement && !routeSuggestionDismissed && workbenchMode === 'planning' && !isReadonly"
+          :can-adjust="!isReadonly && currentDayPlaces.length >= 3"
+          :has-route-suggestion="routeSuggestion.hasImprovement && !routeSuggestionDismissed && !isReadonly"
           @adjust="showAdjustDaySheet = true"
         />
 
@@ -4058,7 +4009,7 @@ function handleSelectHandDrawnStop(index: number) {
 
         <!-- 順路自動推薦卡片（抽離至 PlannerRouteComparisonCard.vue） -->
         <PlannerRouteComparisonCard
-          v-if="workbenchMode === 'planning' && !isReadonly && routeSuggestion.hasImprovement && !routeSuggestionDismissed"
+          v-if="!isReadonly && routeSuggestion.hasImprovement && !routeSuggestionDismissed"
           :saved-km="routeSuggestion.savedKm"
           :saved-minutes="routeSuggestion.savedMinutes"
           :original-km="routeSuggestion.originalKm"
@@ -4102,11 +4053,11 @@ function handleSelectHandDrawnStop(index: number) {
           <p class="text-sm font-semibold text-[#1E3240]">
             這天還沒安排景點
           </p>
-          <p v-if="!isReadonly && workbenchMode === 'planning'" class="text-xs text-[#7B91A1]">
+          <p v-if="!isReadonly" class="text-xs text-[#7B91A1]">
             加入景點後，移動時間會自動算好。
           </p>
           <button
-            v-if="!isReadonly && workbenchMode === 'planning'"
+            v-if="!isReadonly"
             type="button"
             class="btn btn-brand btn-pill mx-auto mt-3 inline-flex items-center font-medium btn-h-md"
             @click="openAddSheet(0)"
@@ -4120,8 +4071,6 @@ function handleSelectHandDrawnStop(index: number) {
           v-else
           :rows="timelineRows"
           :readonly="isReadonly"
-          :planning-mode="workbenchMode === 'planning'"
-          :show-delay-banner="workbenchMode === 'ontrip' && hasAnyDayDelay"
           :country-hint="resolveDestinationCountry(state.cityId, state.customDestination)"
           :dragging-index="draggingIndex"
           :highlighted-index="highlightedStopIndex"
@@ -4131,7 +4080,6 @@ function handleSelectHandDrawnStop(index: number) {
           :return-flight="returnFlightEvent"
           :last-airport-wait="lastAirportWait"
           :missing-airport-name="isLastDayMissingAirport && cityAirportPlace ? cityAirportPlace.name : null"
-          @reset-delays="resetDayDelays"
           @open-add="openAddSheet"
           @open-stop="openStopSheet"
           @open-placeholder="openPlaceholderHotelSheet"
@@ -4146,32 +4094,25 @@ function handleSelectHandDrawnStop(index: number) {
         />
       </section>
 
-      <!-- 右側：旅途模式顯示手繪風互動時間地圖；行前規劃顯示真實街道地圖與景點資料庫 -->
+      <!-- 右側：真實街道地圖與景點資料庫 -->
       <aside
         class="min-w-0 max-w-full lg:col-span-5 space-y-6 lg:sticky lg:top-24"
         :class="mobileStep3Tab !== 'timeline' ? 'block' : 'hidden lg:block'"
       >
-        <!-- 功能①：旅途模式顯示手繪風 SVG 互動時間地圖；行前規劃顯示真實街道地圖（可切換建議路線對比） -->
+        <!-- 真實街道地圖（可切換建議路線對比） -->
         <PlannerStep3Map
           :class="mobileStep3Tab === 'map' ? 'block' : 'hidden lg:block'"
-          :mode="workbenchMode"
           :day-number="currentDay?.dayNumber || 1"
           :places="currentDayPlaces"
           :delayed-stops="delayedStops"
           :show-optimized="previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed"
           :optimized-places="routeSuggestion.optimizedPlaces"
           :transport-mode="state.transportMode"
-          :active-minutes="activeJourneyMinutes"
-          :preview-minutes="previewTimeMinutes"
-          :tz-label="destinationNow.tzLabel"
-          :journey-context="journeyContext"
-          @update:preview-minutes="previewTimeMinutes = $event"
-          @select-stop="handleSelectHandDrawnStop"
           @select-place="handleSelectMapPlace"
         />
 
         <PlannerPlacePicker
-          v-if="workbenchMode === 'planning' && !isReadonly"
+          v-if="!isReadonly"
           v-model:active-place-category="activePlaceCategory"
           v-model:active-scene-tag="activeSceneTag"
           v-model:search-query="searchQuery"
@@ -4265,7 +4206,6 @@ function handleSelectHandDrawnStop(index: number) {
                 :place="currentDayPlaces[sheetStopIdx]"
                 :display-name="getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx)"
                 :readonly="isReadonly"
-                :ontrip="workbenchMode === 'ontrip'"
                 :is-first="sheetStopIdx === 0"
                 :is-last="sheetStopIdx >= currentDayPlaces.length - 1"
                 :delayed-stop="delayedStops[sheetStopIdx]"
@@ -4299,7 +4239,6 @@ function handleSelectHandDrawnStop(index: number) {
                 @open-hours-correction="openHoursCorrection"
                 @submit-hours-correction="submitHoursCorrection"
                 @copy-address="copyLocalAddress"
-                @add-delay="addStopDelay(sheetStopIdx!, $event)"
                 @replace-with="replaceStopWith"
                 @toggle-ticket-editor="toggleStopTicketEditor(sheetStopIdx!)"
                 @clear-ticket="clearStopTicket(sheetStopIdx!)"

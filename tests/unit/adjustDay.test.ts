@@ -188,8 +188,8 @@ function setup(dayPlaces: Place[][], pool: Place[] = []) {
   const deps = {
     pushUndoSnapshot: vi.fn(),
     remapDayIndexMaps: vi.fn(),
-    remapDelayState: vi.fn(),
-    remapStoredDelayState: vi.fn(),
+    remapStopLocks: vi.fn(),
+    remapStoredStopLocks: vi.fn(),
     showActionToast: vi.fn(),
   }
   const api = usePlannerAdjustDay({
@@ -225,7 +225,7 @@ describe('usePlannerAdjustDay', () => {
     expect(deps.showActionToast).toHaveBeenCalledWith('已更新今日行程', true)
   })
 
-  it('移到最空的一天，插在那天的飯店前面，兩天的延誤狀態都重新對位', () => {
+  it('移到最空的一天，插在那天的飯店前面，兩天的鎖定都重新對位', () => {
     const { api, state, deps } = setup([
       [spot('a', 129), spot('b', 129.01)],
       [spot('x', 129), spot('y', 129), hotel],
@@ -235,8 +235,8 @@ describe('usePlannerAdjustDay', () => {
     api.applySlimMove(1)
     expect(state.value.days[0].placeIds).toEqual(['a'])
     expect(state.value.days[2].placeIds).toEqual(['z', 'b', 'hotel'])
-    expect(deps.remapDelayState).toHaveBeenCalledTimes(1)
-    expect(deps.remapStoredDelayState.mock.calls[0][0]).toBe(3)
+    expect(deps.remapStopLocks).toHaveBeenCalledTimes(1)
+    expect(deps.remapStoredStopLocks.mock.calls[0][0]).toBe(3)
     expect(deps.showActionToast).toHaveBeenCalledWith('已更新今日行程，移到 D3', true)
   })
 

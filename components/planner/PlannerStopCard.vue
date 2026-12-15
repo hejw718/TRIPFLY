@@ -9,7 +9,6 @@ defineProps<{
   place: Place;
   idx: number;
   readonly: boolean;
-  planningMode: boolean;
   dragging: boolean;
   highlighted: boolean;
   isPlaceholder: boolean;
@@ -71,7 +70,7 @@ defineEmits<{
     <div class="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
       <!-- 六點拖曳把手 SVG（僅桌機行前規劃模式顯示，手機由 ↑↓ 快捷排序更順手） -->
       <div
-        v-if="planningMode && !readonly"
+        v-if="!readonly"
         class="hidden sm:block pt-1 text-[#8FA4B3] shrink-0"
         aria-hidden="true"
       >

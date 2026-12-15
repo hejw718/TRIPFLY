@@ -18,7 +18,7 @@ type PlannerDay = PlannerState["days"][number];
 
 // ── 調整今日選單：瘦身（拿掉／移到別天）、換一批、雨天換室內 ──
 // 計算規則見 utils/adjustDay.ts；這裡負責套用到行程：先存復原點、
-// 重映逐站資料（名稱／備註／停留／指定時間／票券／交通段／鎖定與延誤）、關選單、跳提示。
+// 重映逐站資料（名稱／備註／停留／指定時間／票券／交通段／鎖定）、關選單、跳提示。
 export function usePlannerAdjustDay(options: {
   state: Ref<PlannerState>;
   currentDay: Ref<PlannerDay | undefined>;
@@ -31,8 +31,8 @@ export function usePlannerAdjustDay(options: {
   getStopStayMinutes: (idx: number) => number;
   pushUndoSnapshot: () => void;
   remapDayIndexMaps: (day: PlannerDay, newOrderOldIndices: number[]) => void;
-  remapDelayState: (newOrderOldIndices: number[]) => void;
-  remapStoredDelayState: (dayNumber: number, newOrderOldIndices: number[]) => void;
+  remapStopLocks: (newOrderOldIndices: number[]) => void;
+  remapStoredStopLocks: (dayNumber: number, newOrderOldIndices: number[]) => void;
   showActionToast: (message: string, canUndo?: boolean) => void;
 }) {
   const {
@@ -104,8 +104,8 @@ export function usePlannerAdjustDay(options: {
     // 兩天的逐站資料都要重新對位：今天後面的站往前一格，目標天插入點之後往後一格
     const moved = moveStopBetweenDays(currentDay.value, idx, target, insertAt);
     if (!moved) return;
-    options.remapDelayState(moved.fromOrder);
-    options.remapStoredDelayState(target.dayNumber, moved.toOrder);
+    options.remapStopLocks(moved.fromOrder);
+    options.remapStoredStopLocks(target.dayNumber, moved.toOrder);
     finish(`已更新今日行程，移到 D${target.dayNumber}`);
   }
 
@@ -145,7 +145,7 @@ export function usePlannerAdjustDay(options: {
       isBaseStop,
     });
     // 排序、減站都搬動整個 slot，最後一次把備註、票券、停留、指定時間、
-    // 交通段、鎖定／延誤跟著搬，換掉的站不留舊資料。
+    // 交通段、鎖定跟著搬，換掉的站不留舊資料。
     currentDay.value.placeIds = slots.map((slot) => slot.id);
     remapDayIndexMaps(currentDay.value, slots.map((slot) => slot.oldIdx));
     finish(dropped ? `已更新今日行程，自動少排 ${dropped} 站避免爆表` : "已更新今日行程");
