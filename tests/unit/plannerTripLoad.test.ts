@@ -192,7 +192,7 @@ describe('usePlannerTripLoad：開頁載入', () => {
   })
 
   it('雲端行程沒帶金鑰：先唯讀；帳號裡存有金鑰就自動恢復編輯', async () => {
-    const { load, cloud, isCloudReadonly, storage } = setupLoad({
+    const { load, cloud, isCloudReadonly, storage, deps } = setupLoad({
       fetchTrip: async () => ({ id: 'cloud1', version: 1, plan: cloudPlan(), storageMode: 'memory' }),
       accountTrips: [accountTrip('cloud1', { editKey: 'ACC' })],
     })
@@ -201,6 +201,8 @@ describe('usePlannerTripLoad：開頁載入', () => {
     expect(cloud.cloudEditKey.value).toBe('ACC')
     expect(isCloudReadonly.value).toBe(false)
     expect(storage.map.get('tripfly_edit_key_cloud1')).toBe('ACC')
+    // 恢復編輯權限後同步帳號摘要一次（自動存檔不再另外同步雲端行程）
+    expect(deps.syncCurrentTripToGoogleAccount).toHaveBeenCalledTimes(1)
 
     // 帳號裡沒有金鑰：維持唯讀
     const other = setupLoad({ fetchTrip: async () => ({ id: 'cloud1', version: 1, plan: cloudPlan(), storageMode: 'memory' }) })
@@ -421,6 +423,15 @@ describe('usePlannerTripsSwitcher', () => {
     authUser.value = { sub: '2', email: 'e', name: 'n' }
     await nextTick()
     expect(deps.ensureCloudTrip).toHaveBeenCalledTimes(1)
+  })
+
+  it('登入自動存檔：已經是雲端行程就不再同步（開頁載入已同步一次），也不重建', async () => {
+    const { deps, authUser, cloudEditKey } = setupSwitcher({ activeId: 'c1' })
+    cloudEditKey.value = 'k'
+    authUser.value = { sub: '1', email: 'e', name: 'n' }
+    await nextTick()
+    expect(deps.syncTripToAccount).not.toHaveBeenCalled()
+    expect(deps.ensureCloudTrip).not.toHaveBeenCalled()
   })
 
   it('同步進帳號：有內容送出摘要；刪成純空白且沒共編金鑰就從帳號移除', () => {

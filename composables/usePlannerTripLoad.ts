@@ -189,6 +189,8 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
                 cloudSyncStatus.value = 'synced'
                 isCloudReadonly.value = false
                 storeEditKeyAndPlan(res.id, owned.editKey, res.plan)
+                // 更新帳號清單的摘要（標題／站數）；開雲端行程只在載入流程同步這一次
+                opts.syncCurrentTripToGoogleAccount()
               }
             })
           }

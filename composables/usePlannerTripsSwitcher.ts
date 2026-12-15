@@ -128,16 +128,16 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
   }
 
   // 登入後自動把這份行程存進帳號（新增／複製來的都算）：
-  // 有實質內容才升級正式行程，純空白不進帳號；還沒建雲端行程就先建，
+  // 有實質內容才升級正式行程，純空白不進帳號；還沒建雲端行程就先建（建好後 onSynced 會同步帳號），
   // 之後換手機登入就找得到。訪客不擋，只提示。
+  // 已經是雲端行程的不在這裡同步：開頁載入流程（usePlannerTripLoad）會同步一次，
+  // 這裡再送會讓每次打開都同步兩次。
   let autoAccountSaveTried = false
   watch([authUser, hasSubstantive], () => {
     if (autoAccountSaveTried || isReadonly.value) return
     if (!authUser.value || !hasSubstantive.value) return
     autoAccountSaveTried = true
-    if (cloudTripId.value && cloudEditKey.value) {
-      syncCurrentTripToGoogleAccount()
-    } else if (!cloudTripId.value) {
+    if (!cloudTripId.value) {
       void opts.ensureCloudTrip()
     }
   })
