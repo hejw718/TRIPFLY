@@ -4,7 +4,6 @@ import { normalizeTicketUrl } from "~/utils/sharedLinks";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
-import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 // 懶載入（拆 Planner 第一期）：進到該步／該模式才載 chunk，不進 planner 初始包
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
@@ -23,12 +22,13 @@ import PlannerDayTicketsCard from "~/components/planner/PlannerDayTicketsCard.vu
 import PlannerTimelineList from "~/components/planner/PlannerTimelineList.vue";
 import PlannerStopEditPanel from "~/components/planner/PlannerStopEditPanel.vue";
 import PlannerSegmentEditPanel from "~/components/planner/PlannerSegmentEditPanel.vue";
+// 第 4 步才用到：懶載入
+const PlannerStep4Tickets = defineAsyncComponent(() => import("~/components/planner/PlannerStep4Tickets.vue"));
 import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
 import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
-const Step4PassCard = defineAsyncComponent(() => import("~/components/planner/Step4PassCard.vue"));
 const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/planner/OwnedPassSourceForm.vue"));
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
@@ -72,7 +72,6 @@ import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
   classifyPass,
   passCoversStop,
-  shortPassName,
   stopTicketPillLabel,
 } from "~/utils/ticketBinding";
 import { buildTicketTrial } from "~/utils/ticketTrial";
@@ -5701,181 +5700,28 @@ function handleSelectHandDrawnStop(index: number) {
         </p>
       </div>
 
-      <!-- 主力跨城交通（擇一）：最省的展開，替代方案折疊一行 -->
-      <section
-        v-if="totalStopsCount > 0 && (step4PrimaryRows.length > 0 || step4AlternativeRows.length > 0)"
-        class="paper-panel p-5 sm:p-6 space-y-3"
-      >
-        <div class="border-b border-[#D7E1E8] pb-3">
-          <h3 class="font-editorial text-lg font-bold text-[#1E3240]">主力跨城交通（擇一）</h3>
-          <p class="text-xs text-[#7B91A1] mt-1">{{ step4AlternativeRows.length > 0 ? "跨城移動靠這一張就夠，另一種搭法不用重複買" : "跨城移動靠這一張就夠" }}</p>
-        </div>
-        <div class="divide-y divide-[#D7E1E8]">
-          <Step4PassCard
-            v-for="row in step4PrimaryRows"
-            :key="`step4-primary-${row.pass.id}`"
-            :row="row"
-            :owned="isPassOwned(row.pass.id)"
-            :readonly="isReadonly"
-            :expanded="expandedPassDetailIds.has(row.pass.id)"
-            :compare-links="ticketCompareLinks(row.pass.name)"
-            :owned-source="getOwnedPassSource(row.pass.id)"
-            :owned-link="getOwnedPassLink(row.pass.id)"
-            @toggle-owned="togglePassOwned(row.pass.id)"
-            @update-source="updateOwnedPassSource(row.pass.id, $event)"
-            @update-link="updateOwnedPassLink(row.pass.id, $event)"
-            @toggle-detail="togglePassDetail(row.pass.id)"
-            @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-          />
-        </div>
-        <template v-if="step4AlternativeRows.length > 0">
-          <button
-            type="button"
-            class="w-full text-left text-xs font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-            :aria-expanded="showAlternativePasses"
-            @click="showAlternativePasses = !showAlternativePasses"
-          >
-            改搭另一種？查看{{ step4AlternativeRows.map((row) => shortPassName(row.pass)).join("、") }}比較 {{ showAlternativePasses ? "▴" : "▾" }}
-          </button>
-          <div v-if="showAlternativePasses" class="divide-y divide-[#D7E1E8]">
-            <Step4PassCard
-              v-for="row in step4AlternativeRows"
-              :key="`step4-alt-${row.pass.id}`"
-              :row="row"
-              :owned="isPassOwned(row.pass.id)"
-              :readonly="isReadonly"
-              :expanded="expandedPassDetailIds.has(row.pass.id)"
-              :compare-links="ticketCompareLinks(row.pass.name)"
-            :owned-source="getOwnedPassSource(row.pass.id)"
-            :owned-link="getOwnedPassLink(row.pass.id)"
-              @toggle-owned="togglePassOwned(row.pass.id)"
-            @update-source="updateOwnedPassSource(row.pass.id, $event)"
-            @update-link="updateOwnedPassLink(row.pass.id, $event)"
-              @toggle-detail="togglePassDetail(row.pass.id)"
-              @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-            />
-          </div>
-        </template>
-      </section>
-
-      <!-- 票券與行前準備：主力交通沒涵蓋的單日／補漏票券，加上 eSIM、租車等出發前要備好的；未回本收合在底部 -->
-      <section
-        v-if="totalStopsCount > 0 && (step4SupplementRows.length > 0 || ticketTrial.singleTickets.length > 0 || step4NotWorthRows.length > 0 || plannerEsimGroups.length > 0 || step4EssentialRows.length > 0)"
-        class="paper-panel p-5 sm:p-6 space-y-3"
-      >
-        <div class="border-b border-[#D7E1E8] pb-3">
-          <h3 class="font-editorial text-lg font-bold text-[#1E3240]">票券與行前準備</h3>
-          <p class="text-xs text-[#7B91A1] mt-1">主力交通沒涵蓋到的門票、車票，加上出發前要先備好的</p>
-        </div>
-        <div class="divide-y divide-[#D7E1E8]">
-          <Step4PassCard
-            v-for="row in step4SupplementRows"
-            :key="`step4-supplement-${row.pass.id}`"
-            :row="row"
-            :owned="isPassOwned(row.pass.id)"
-            :readonly="isReadonly"
-            :expanded="expandedPassDetailIds.has(row.pass.id)"
-            :compare-links="ticketCompareLinks(row.pass.name)"
-            :owned-source="getOwnedPassSource(row.pass.id)"
-            :owned-link="getOwnedPassLink(row.pass.id)"
-            @toggle-owned="togglePassOwned(row.pass.id)"
-            @update-source="updateOwnedPassSource(row.pass.id, $event)"
-            @update-link="updateOwnedPassLink(row.pass.id, $event)"
-            @toggle-detail="togglePassDetail(row.pass.id)"
-            @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-          />
-          <div
-            v-for="item in ticketTrial.singleTickets"
-            :key="`step4-single-${item.key}`"
-            class="py-4 flex flex-col gap-3"
-          >
-            <div class="space-y-1.5 min-w-0">
-              <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">{{ item.dayNumbers.map((d) => `D${d}`).join("、") }}</span>
-                <span class="text-[#B84A27] font-semibold">單點門票</span>
-                <span v-if="item.purchased" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
-              </div>
-              <h4 class="text-sm sm:text-base font-bold text-[#1E3240] break-words">{{ item.name }}門票</h4>
-              <p class="text-xs text-[#5D7485] leading-relaxed">只限這個景點入場，其他站點不包含。</p>
-            </div>
-            <div class="flex w-full flex-col items-start gap-2 sm:max-w-sm">
-              <span v-if="item.estimateTwd" class="font-mono-num text-sm font-semibold text-[#1E3240]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
-              <AffiliateCompareButtons
-                v-if="!item.purchased"
-                class="w-full"
-                label="三家比價看看"
-                :links="ticketCompareLinks(`${item.name}門票`)"
-                @click="trackEvent('click_affiliate', { offer_id: `single-${item.key}`, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-              />
-            </div>
-          </div>
-          <div
-            v-for="group in plannerEsimGroups"
-            :key="`step4-esim-${group.country}`"
-            class="py-3 flex flex-col gap-3"
-          >
-            <div class="space-y-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">eSIM</span>
-                <span class="text-[#B84A27] font-semibold">出發前先買</span>
-              </div>
-              <h4 class="text-sm font-bold text-[#1E3240]">{{ group.country }} eSIM 先買好</h4>
-              <p class="text-xs text-[#5D7485] leading-relaxed">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
-            </div>
-            <AffiliateCompareButtons
-              class="w-full sm:max-w-sm"
-              label="三家比價看看"
-              :links="group.links"
-              @click="trackEvent('click_affiliate', { offer_id: `esim-${group.country}`, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-            />
-          </div>
-          <Step4PassCard
-            v-for="row in step4EssentialRows"
-            :key="`step4-essential-${row.pass.id}`"
-            compact
-            :row="row"
-            :owned="isPassOwned(row.pass.id)"
-            :readonly="isReadonly"
-            :expanded="expandedPassDetailIds.has(row.pass.id)"
-            :compare-links="ticketCompareLinks(row.pass.name)"
-            :owned-source="getOwnedPassSource(row.pass.id)"
-            :owned-link="getOwnedPassLink(row.pass.id)"
-            @toggle-owned="togglePassOwned(row.pass.id)"
-            @update-source="updateOwnedPassSource(row.pass.id, $event)"
-            @update-link="updateOwnedPassLink(row.pass.id, $event)"
-            @toggle-detail="togglePassDetail(row.pass.id)"
-            @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-          />
-        </div>
-        <template v-if="step4NotWorthRows.length > 0">
-          <button
-            type="button"
-            class="w-full text-left text-xs font-medium text-[#7B91A1] underline-offset-2 hover:underline"
-            :aria-expanded="showNotWorthPasses"
-            @click="showNotWorthPasses = !showNotWorthPasses"
-          >
-            其他未回本票券（{{ step4NotWorthRows.length }} 張，單買就好）{{ showNotWorthPasses ? "▴" : "▾" }}
-          </button>
-          <div v-if="showNotWorthPasses" class="divide-y divide-[#D7E1E8]">
-            <Step4PassCard
-              v-for="row in step4NotWorthRows"
-              :key="`step4-notworth-${row.pass.id}`"
-              :row="row"
-              :owned="isPassOwned(row.pass.id)"
-              :readonly="isReadonly"
-              :expanded="expandedPassDetailIds.has(row.pass.id)"
-              :compare-links="ticketCompareLinks(row.pass.name)"
-            :owned-source="getOwnedPassSource(row.pass.id)"
-            :owned-link="getOwnedPassLink(row.pass.id)"
-              @toggle-owned="togglePassOwned(row.pass.id)"
-            @update-source="updateOwnedPassSource(row.pass.id, $event)"
-            @update-link="updateOwnedPassLink(row.pass.id, $event)"
-              @toggle-detail="togglePassDetail(row.pass.id)"
-              @compare-click="trackEvent('click_affiliate', { offer_id: row.pass.id, provider: $event, source_page: `planner_step4:${state.cityId}` })"
-            />
-          </div>
-        </template>
-      </section>
+      <!-- 票券區：主力跨城交通（擇一）＋票券與行前準備（見 PlannerStep4Tickets.vue） -->
+      <PlannerStep4Tickets
+        v-if="totalStopsCount > 0"
+        v-model:show-alternative-passes="showAlternativePasses"
+        v-model:show-not-worth-passes="showNotWorthPasses"
+        :city-id="state.cityId"
+        :readonly="isReadonly"
+        :primary-rows="step4PrimaryRows"
+        :alternative-rows="step4AlternativeRows"
+        :supplement-rows="step4SupplementRows"
+        :essential-rows="step4EssentialRows"
+        :not-worth-rows="step4NotWorthRows"
+        :single-tickets="ticketTrial.singleTickets"
+        :esim-groups="plannerEsimGroups"
+        :owned-pass-ids="state.ownedPassIds || []"
+        :personal-tickets="personalTickets"
+        :expanded-ids="expandedPassDetailIds"
+        @toggle-owned="togglePassOwned"
+        @update-source="updateOwnedPassSource"
+        @update-link="updateOwnedPassLink"
+        @toggle-detail="togglePassDetail"
+      />
 
       <!-- 分享與匯出攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
       <section class="space-y-3">
