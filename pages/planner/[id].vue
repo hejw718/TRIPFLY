@@ -52,15 +52,11 @@ import {
   listMyTrips,
 } from "~/utils/myTrips";
 import {
-  buildBaseStopsFromTimeline,
-  computeDelayedSchedule,
-  getDestinationNow,
   minutesToHhmm,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
 import { getPlaceById, getPlacesByCity } from "~/data/places";
 import {
-  inferDestinationText,
   isKnownDestination,
   registerDestinationLookup,
   resolveDestinationCountry,
@@ -88,18 +84,16 @@ import {
 } from "~/utils/farStop";
 import { buildDaySanityAlerts, type SanityAlert } from "~/utils/daySanityAlerts";
 import { usePlannerAdjustDay } from "~/composables/usePlannerAdjustDay";
+import { useDestinationClock, usePlannerTimeline } from "~/composables/usePlannerTimeline";
 import { remapDayRecords } from "~/utils/dayEdits";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
-  airportWaitSummary,
   calculateDistanceKm,
   buildNaverMapDirectionsUrl,
-  computeDayTimeline,
   decodePlannerSharePayload,
   describeSegmentPlain,
   encodePlannerSharePayload,
   estimateTravelMinutes,
-  formatDurationZh,
   formatDurationShortZh,
   evaluateDayEfficiency,
   formatTripDayDate,
@@ -111,7 +105,6 @@ import {
   segmentTimeAccounting,
   sanitizeSegmentMinutes,
   suggestOptimizedDayOrder,
-  tripDayDateString,
 } from "~/utils/routeMath";
 import type {
   Place,
@@ -1626,19 +1619,6 @@ function buildLiveSegmentKey(from: Place, to: Place, mode: LiveQueryMode): strin
 }
 
 // 即時推算當日每一站的預估抵達與離開時間（穩定錨定基準與手動覆寫，不隨背景即時路況 API 自動飄移推歪行程）
-const currentDayTimeline = computed(() =>
-  computeDayTimeline(
-    currentDayPlaces.value,
-    currentDay.value?.dayNumber || 1,
-    state.value.transportMode,
-    state.value.flight,
-    currentDay.value?.stayOverrides,
-    currentDay.value?.startTime,
-    currentDay.value?.stopStartOverrides,
-    currentDay.value?.segmentOverrides,
-  ),
-);
-
 function setStopStartOverride(index: number, rawTime: string) {
   if (isReadonly.value || !currentDay.value) return;
   if (!currentDay.value.stopStartOverrides) {
@@ -2185,6 +2165,20 @@ const {
     return place ? getStopDisplayName(place, index) : undefined;
   },
   showActionToast,
+});
+
+// 當日時間表與目的地當地時間（見 composables/usePlannerTimeline.ts）
+const { currentDayTimeline, delayedStops, lastAirportWait, getSegmentAccounting } =
+  usePlannerTimeline({
+    state,
+    currentDay,
+    currentDayPlaces,
+    lockedStopIndices,
+    getSegmentBetween,
+  });
+const { effectiveDestinationText, isCurrentDayToday } = useDestinationClock({
+  state,
+  currentDay,
 });
 
 // 即時計算是否能透過調整順序減少回頭路與移動距離（納入營業時間窗、餐別時段與固定鎖定站點）
@@ -3450,21 +3444,12 @@ watch(cloudTripId, (id) => {
   if (id) void initPersonalTickets();
 });
 
-// ── 功能①②③ 連動核心：當地即時時間、時間滑桿預覽、延誤順延與固定行程鎖定（存入 localStorage） ──
-const destNowTick = ref(Date.now());
-let destNowTimer: ReturnType<typeof setInterval> | null = null;
-
+// 進頁面讀回目前這天的固定行程鎖定
 onMounted(() => {
   syncStopLocksFromStorage();
-  if (import.meta.client) {
-    destNowTimer = setInterval(() => {
-      destNowTick.value = Date.now();
-    }, 30000);
-  }
 });
 
 onBeforeUnmount(() => {
-  if (destNowTimer) clearInterval(destNowTimer);
   cancelScheduledSync();
   if (actionToastTimer) clearTimeout(actionToastTimer);
   if (import.meta.client) {
@@ -3472,77 +3457,7 @@ onBeforeUnmount(() => {
   }
 });
 
-// 實際目的地文字：customDestination 沒填的匯入行程從標題／站點／飯店推斷，
-// 避免紐西蘭行程因 cityId 預設釜山而顯示韓國時區
-const effectiveDestinationText = computed(() =>
-  inferDestinationText({
-    customDestination: state.value.customDestination,
-    title: state.value.title,
-    placeHints: [
-      ...(state.value.customPlaces || []).flatMap((pl) => [pl.country, pl.cityName, pl.name]),
-      ...(state.value.hotels || []).map((h) => h.place.name),
-      state.value.hotel?.name,
-    ],
-  }),
-);
-const destinationNow = computed(() => {
-  // 依賴 destNowTick 讓當地時間每 30 秒自動刷新；
-  // 自訂目的地（例如紐西蘭）用解析出的 IANA 時區，絕不沿用釜山 UTC+9
-  void destNowTick.value;
-  return getDestinationNow(state.value.cityId, undefined, effectiveDestinationText.value);
-});
-
-// 這一天是不是目的地當地的今天：即時路況警告只在當天成立。
-// 沒填出發日期 → 無法證明是今天，一律不跳即時路況警告。
-const isCurrentDayToday = computed(() => {
-  const dayDate = tripDayDateString(
-    state.value.startDate,
-    currentDay.value?.dayNumber || 1,
-  );
-  return Boolean(dayDate) && dayDate === destinationNow.value.dateStr;
-});
-
-// 站間時間帳（預設畫面就要交代清楚，不藏在調整面板裡）：
-// 上下站卡片已寫了離開／抵達時間，連接線不重複那兩個時間；
-// 主線只寫「方式 · 移動分鐘」，這裡只補主線沒寫的差額：
-// 有空檔就明寫空檔幾分鐘（移動＋空檔＝離開到抵達），移動比可用時間長就明寫會晚到。
-function getSegmentAccounting(index: number) {
-  const seg = getSegmentBetween(index);
-  const depart = delayedStops.value[index]?.actualEndMin;
-  const arrive = delayedStops.value[index + 1]?.actualStartMin;
-  if (!seg || typeof depart !== "number" || typeof arrive !== "number") {
-    return null;
-  }
-  const { gapMinutes, overlapMinutes } = segmentTimeAccounting(
-    depart,
-    arrive,
-    seg.minutes,
-  );
-  const distanceText = seg.liveProvider ? `路程 ${seg.distanceKm.toFixed(1)} 公里（即時路況）` : `路程約 ${seg.distanceKm.toFixed(1)} 公里`;
-  let suffix = "";
-  if (overlapMinutes > 0) {
-    suffix = ` · 會晚到 ${formatDurationZh(overlapMinutes)}`;
-  } else if (gapMinutes > 0) {
-    suffix = ` · 空出 ${formatDurationZh(gapMinutes)}`;
-  }
-  return { gapMinutes, overlapMinutes, suffix, distanceText };
-}
-
-const delayedStops = computed(() => {
-  const baseStops = buildBaseStopsFromTimeline(
-    currentDayPlaces.value,
-    currentDayTimeline.value,
-    state.value.transportMode,
-  );
-  return computeDelayedSchedule(
-    baseStops,
-    new Set(lockedStopIndices.value),
-    {},
-  );
-});
-
-// 調整今日選單：瘦身／換一批／雨天換室內（見 composables/usePlannerAdjustDay.ts；
-// 要用延誤順延後的結束時間，所以放在 delayedStops 之後）
+// 調整今日選單：瘦身／換一批／雨天換室內（見 composables/usePlannerAdjustDay.ts）
 const {
   showAdjustDaySheet,
   dayEndMin,
@@ -3570,17 +3485,6 @@ const {
   remapStopLocks,
   remapStoredStopLocks,
   showActionToast,
-});
-
-// 回程機場等待只在最後一站講一次（僅最後一天、末站是機場時）：
-// 以「抵達機場」（末站開始）到起飛的總時長為準，不再切成停留 90 分＋等待 152 分兩段。
-const lastAirportWait = computed(() => {
-  if (!state.value.flight?.departureTime) return null;
-  const dayNum = currentDay.value?.dayNumber || 1;
-  if (dayNum !== state.value.days.length) return null;
-  const last = delayedStops.value[delayedStops.value.length - 1];
-  if (!last || !isAirportPlace(last.place)) return null;
-  return airportWaitSummary(last.actualStartMin, state.value.flight.departureTime);
 });
 
 </script>
