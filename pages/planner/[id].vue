@@ -211,6 +211,8 @@ const {
   ensureCloudTrip,
   scheduleCloudSync,
   applyConflictLatest,
+  keepMineOnConflict,
+  conflictDifferences,
   skipNextSync,
   isSkippingNextSync,
   cancelScheduledSync,
@@ -944,7 +946,43 @@ const { isInitialLoading, lastSavedAt, loadInitialTrip } = usePlannerTripLoad({
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
   },
   decodeSharePayload: decodePlannerSharePayload,
+  onRestoredUnsynced: () => showActionToast("已接回上次還沒存上雲端的修改，正在同步"),
 });
+
+// 共編衝突：三種選法都先講清楚會換掉什麼，不默默丟掉任何一邊的修改
+const conflictDiffText = () =>
+  conflictDifferences.value.length ? `（${conflictDifferences.value.join("、")}）` : "";
+function confirmUseTheirs() {
+  askConfirm(
+    "改用旅伴的版本？",
+    `你這邊還沒存上去的修改${conflictDiffText()}會被換成旅伴的版本。想兩份都留，可以改按「另存我的版本」。`,
+    "用旅伴的版本",
+    () => applyConflictLatest(),
+    { tone: "danger" },
+  );
+}
+function confirmKeepMine() {
+  askConfirm(
+    "改用你的版本？",
+    `旅伴剛剛改的地方${conflictDiffText()}會被你的版本蓋掉，旅伴重新整理後會看到你的版本。`,
+    "用我的版本",
+    async () => {
+      await keepMineOnConflict();
+      if (cloudSyncStatus.value === "synced") showActionToast("已存成你的版本");
+    },
+    { tone: "danger" },
+  );
+}
+// 兩份都留：我的版本另開成一份新行程（本機），這份共編行程改用旅伴的版本
+function saveMineAsCopy() {
+  const mine: PlannerState = {
+    ...JSON.parse(JSON.stringify(state.value)),
+    title: `${state.value.title || "未命名行程"}（我的版本）`,
+  };
+  const token = encodePlannerSharePayload(mine);
+  applyConflictLatest();
+  router.push(`/planner/fork-${Date.now().toString(36)}?data=${token}`);
+}
 
 const showShareCollabModal = ref(false);
 const copiedLinkType = ref<"" | "trip" | "collab">("");
@@ -2535,16 +2573,38 @@ const {
       v-if="cloudSyncStatus === 'conflict'"
       class="rounded-2xl bg-[#FDF2EC] border border-[#C97355] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
     >
-      <p class="text-[#9A3E20] font-medium">
-        ⚠ 另一位旅伴剛剛更新了這份行程（v{{ cloudConflictVersion }}）。為避免覆蓋對方修改，請先載入最新版本。
-      </p>
-      <button
-        type="button"
-        class="shrink-0 rounded-full bg-[#B84A27] hover:bg-[#9A3E20] text-white px-4 font-medium btn-h-sm"
-        @click="applyConflictLatest"
-      >
-        載入旅伴最新版
-      </button>
+      <div class="space-y-1">
+        <p class="text-[#9A3E20] font-medium">
+          ⚠ 旅伴剛剛也改了這份行程（v{{ cloudConflictVersion }}），你的修改還沒存上去。
+        </p>
+        <p v-if="conflictDifferences.length" class="text-[#9A3E20]">
+          兩邊不一樣的地方：{{ conflictDifferences.join("、") }}
+        </p>
+        <p class="text-[#7B5A4E]">你的修改先留在這台裝置，重新整理也不會不見；選好要用哪一份再繼續。</p>
+      </div>
+      <div class="flex shrink-0 flex-wrap gap-2">
+        <button
+          type="button"
+          class="rounded-full bg-[#B84A27] hover:bg-[#9A3E20] text-white px-4 font-medium btn-h-sm"
+          @click="confirmUseTheirs"
+        >
+          用旅伴的版本
+        </button>
+        <button
+          type="button"
+          class="rounded-full border border-[#C97355] bg-white text-[#9A3E20] hover:border-[#9A3E20] px-4 font-medium btn-h-sm"
+          @click="confirmKeepMine"
+        >
+          用我的版本
+        </button>
+        <button
+          type="button"
+          class="rounded-full border border-[#C97355] bg-white text-[#9A3E20] hover:border-[#9A3E20] px-4 font-medium btn-h-sm"
+          @click="saveMineAsCopy"
+        >
+          另存我的版本
+        </button>
+      </div>
     </div>
 
     <!-- 唯讀分享模式提示條 -->
@@ -2579,7 +2639,7 @@ const {
             @keydown.enter.prevent
           />
           <p class="flex w-full flex-wrap items-center gap-x-1 text-xs leading-relaxed text-[#7B91A1]">
-            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true">・</span><span class="min-w-0"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已自動儲存 {{ lastSavedAt }}</span></template>
+            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true">・</span><span class="min-w-0"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已自動儲存 {{ lastSavedAt }}</span></template>
           </p>
         </div>
 

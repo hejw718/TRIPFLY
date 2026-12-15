@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-import { usePlannerCloudSync, withFormerId } from '~/composables/usePlannerCloudSync'
+import { readUnsyncedEdit, unsyncedEditKey, usePlannerCloudSync, withFormerId } from '~/composables/usePlannerCloudSync'
 import type { PlannerState } from '~/types/travel'
 import { makeState } from './fixtures'
 
@@ -259,5 +259,99 @@ describe('版本衝突', () => {
     expect(state.value.days[0].placeIds).toEqual(['a', 'b', 'c'])
     expect(state.value.days[0].tickets?.[1]).toMatchObject({ ticketUrl: 'https://t.example/1', note: '訂單 123' })
     expect(sync.isSkippingNextSync()).toBe(true)
+  })
+})
+
+describe('還沒存上雲端的修改：留一份，存上去才收', () => {
+  it('編輯後先留備份（記下從哪個版本改起），送成功就收掉', async () => {
+    const storage = memStorage()
+    const { state, sync } = setup({ storage })
+    connect(sync, 4)
+    state.value.title = '改過'
+    sync.scheduleCloudSync()
+    expect(readUnsyncedEdit(storage, 'trip1')).toMatchObject({ baseVersion: 4, plan: { title: '改過' } })
+    fetchMock.mockResolvedValue({ conflict: false, trip: { version: 5, storageMode: 'memory' } })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(storage.map.has(unsyncedEditKey('trip1'))).toBe(false)
+  })
+
+  it('送出途中又改：存成功後備份改成從新版本改起，不收', async () => {
+    const storage = memStorage()
+    const { state, sync } = setup({ storage })
+    connect(sync, 4)
+    let resolve!: (v: unknown) => void
+    fetchMock.mockReturnValueOnce(new Promise((r) => (resolve = r)))
+    const pending = sync.syncStateToCloud()
+    state.value.title = '送出後又改'
+    resolve({ conflict: false, trip: { version: 5, storageMode: 'memory' } })
+    await pending
+    expect(readUnsyncedEdit(storage, 'trip1')).toMatchObject({ baseVersion: 5, plan: { title: '送出後又改' } })
+  })
+
+  it('衝突、斷線、衝突中繼續改：備份都留著（重新整理才不會丟）', async () => {
+    const storage = memStorage()
+    const { state, sync } = setup({ storage })
+    connect(sync, 3)
+    state.value.title = '我的修改'
+    sync.scheduleCloudSync()
+    fetchMock.mockResolvedValueOnce({ conflict: true, latest: { version: 7, plan: withStops(['x']) } })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(sync.cloudSyncStatus.value).toBe('conflict')
+    state.value.title = '衝突中又改'
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(readUnsyncedEdit(storage, 'trip1')).toMatchObject({ baseVersion: 3, plan: { title: '衝突中又改' } })
+
+    const offline = setup({ storage: memStorage() })
+    connect(offline.sync, 2)
+    offline.sync.scheduleCloudSync()
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(offline.sync.cloudSyncStatus.value).toBe('local')
+  })
+
+  it('改用旅伴的版本：備份收掉', async () => {
+    const storage = memStorage()
+    const { sync } = setup({ storage })
+    connect(sync, 3)
+    sync.scheduleCloudSync()
+    fetchMock.mockResolvedValueOnce({ conflict: true, latest: { version: 7, plan: withStops(['x']) } })
+    await vi.advanceTimersByTimeAsync(100)
+    sync.applyConflictLatest()
+    expect(storage.map.has(unsyncedEditKey('trip1'))).toBe(false)
+  })
+
+  it('衝突時列出兩邊不一樣的地方', async () => {
+    const { state, sync } = setup()
+    connect(sync, 3)
+    state.value.title = '我的'
+    fetchMock.mockResolvedValueOnce({ conflict: true, latest: { version: 7, plan: { ...withStops(['a', 'b', 'c']), title: '旅伴的' } } })
+    await sync.syncStateToCloud()
+    expect(sync.conflictDifferences.value).toEqual(['行程名稱', 'D1 景點'])
+  })
+
+  it('保留我的版本：從旅伴的版本號接著存，成功後衝突解除、備份收掉', async () => {
+    const storage = memStorage()
+    const { state, sync } = setup({ storage })
+    connect(sync, 3)
+    state.value.title = '我的版本'
+    sync.scheduleCloudSync()
+    fetchMock.mockResolvedValueOnce({ conflict: true, latest: { version: 7, plan: withStops(['x']) } })
+    await vi.advanceTimersByTimeAsync(100)
+    fetchMock.mockResolvedValueOnce({ conflict: false, trip: { version: 8, storageMode: 'memory' } })
+    await sync.keepMineOnConflict()
+    expect(fetchMock.mock.calls[1][1].body).toMatchObject({ version: 7, plan: { title: '我的版本' } })
+    expect(sync.cloudSyncStatus.value).toBe('synced')
+    expect(sync.cloudVersion.value).toBe(8)
+    expect(sync.cloudConflictLatest.value).toBeNull()
+    expect(storage.map.has(unsyncedEditKey('trip1'))).toBe(false)
+  })
+
+  it('不在衝突中呼叫「保留我的版本」：什麼都不做', async () => {
+    const { sync } = setup()
+    connect(sync, 3)
+    await sync.keepMineOnConflict()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

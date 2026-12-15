@@ -129,6 +129,7 @@ function setupLoad(opts: {
   }
   const draftSaveActivated = ref(false)
   const deps = {
+    onRestoredUnsynced: vi.fn(),
     skipNextSync: vi.fn(() => { skipping = true }),
     scheduleCloudSync: vi.fn(),
     syncCurrentTripToGoogleAccount: vi.fn(),
@@ -499,5 +500,53 @@ describe('utils/cloudTripId', () => {
     for (const id of ['trip-m4x9k2', 'fork-m4x9k2', 'localtest1', 'ABC234DEFG', '']) {
       expect(mayBeCloudTripId(id)).toBe(false)
     }
+  })
+})
+
+describe('usePlannerTripLoad：接回上次還沒存上雲端的修改', () => {
+  const fetchV = (version: number) => async () => ({ id: 'abc234defg', version, plan: cloudPlan(), storageMode: 'cloudflare-kv' as const })
+  const unsynced = (baseVersion: number, title = '我還沒存上去的') =>
+    JSON.stringify({ baseVersion, plan: { ...cloudPlan(), title } })
+
+  it('有備份且內容不同：畫面用備份、版本用當時的，讓自動存檔重送（不略過），並提示', async () => {
+    const { load, state, cloud, deps, storage } = setupLoad({
+      plannerId: 'abc234defg',
+      storage: { 'tripfly_edit_key_abc234defg': 'K1', 'tripfly_unsynced_abc234defg': unsynced(5) },
+      fetchTrip: fetchV(7),
+    })
+    expect(await load.loadInitialTrip()).toBe('cloud')
+    expect(state.value.title).toBe('我還沒存上去的')
+    expect(cloud.cloudVersion.value).toBe(5)
+    expect(cloud.cloudEditKey.value).toBe('K1')
+    expect(deps.skipNextSync).not.toHaveBeenCalled()
+    expect(deps.onRestoredUnsynced).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(storage.map.get('tripfly_planner_v2_abc234defg')!).title).toBe('我還沒存上去的')
+    await nextTick()
+    expect(deps.scheduleCloudSync).toHaveBeenCalled()
+  })
+
+  it('備份跟雲端內容一樣（其實存上去了）：用雲端版、收掉備份', async () => {
+    const { load, state, cloud, deps, storage } = setupLoad({
+      plannerId: 'abc234defg',
+      storage: { 'tripfly_edit_key_abc234defg': 'K1', 'tripfly_unsynced_abc234defg': unsynced(5, '雲端行程') },
+      fetchTrip: fetchV(7),
+    })
+    await load.loadInitialTrip()
+    expect(state.value.title).toBe('雲端行程')
+    expect(cloud.cloudVersion.value).toBe(7)
+    expect(deps.skipNextSync).toHaveBeenCalled()
+    expect(deps.onRestoredUnsynced).not.toHaveBeenCalled()
+    expect(storage.map.has('tripfly_unsynced_abc234defg')).toBe(false)
+  })
+
+  it('沒有金鑰（唯讀打開）：不接備份', async () => {
+    const { load, state, deps } = setupLoad({
+      plannerId: 'abc234defg',
+      storage: { 'tripfly_unsynced_abc234defg': unsynced(5) },
+      fetchTrip: fetchV(7),
+    })
+    await load.loadInitialTrip()
+    expect(state.value.title).toBe('雲端行程')
+    expect(deps.onRestoredUnsynced).not.toHaveBeenCalled()
   })
 })

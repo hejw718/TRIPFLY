@@ -5,7 +5,8 @@
 import { ref, watch, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
 import type { AccountTripRecord } from '~/composables/useAuth'
-import type { CloudStorageMode, CloudSyncStatus } from '~/composables/usePlannerCloudSync'
+import { clearUnsyncedEdit, readUnsyncedEdit, type CloudStorageMode, type CloudSyncStatus } from '~/composables/usePlannerCloudSync'
+import { plansHaveSameContent } from '~/utils/planDiff'
 import { isPristineBlankTrip } from '~/utils/myTrips'
 import { restorePersonalTicketFields } from '~/utils/personalTicketFields'
 import { normalizeLoadedPlan } from '~/utils/normalizeLoadedPlan'
@@ -47,9 +48,11 @@ export interface PlannerTripLoadOptions {
   /** 讀到共編金鑰後把它從網址列清掉（保留其他參數） */
   clearKeyFromUrl: () => void
   decodeSharePayload: (encoded: string, plannerId: string) => PlannerState | null
+  /** 載入時接回了上次還沒存上雲端的修改（頁面提示一下） */
+  onRestoredUnsynced?: () => void
   /** 測試注入；預設 $fetch(`/api/trips/:id`)、localStorage、目前時間 */
   fetchTrip?: (id: string) => Promise<CloudTripResponse>
-  storage?: Pick<Storage, 'getItem' | 'setItem'>
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   now?: () => Date
 }
 
@@ -165,18 +168,29 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
         if (res?.plan && Array.isArray(res.plan.days)) {
           // 最後編輯時間以伺服器紀錄為準，本機副本才不會顯示舊站數／尚無編輯紀錄
           if (res.updatedAt) res.plan.updatedAt = res.updatedAt
-          opts.skipNextSync()
           normalizeLoadedPlan(res.plan)
           restorePersonalTicketFields(res.plan, readLocalPlan([res.id, id]))
-          state.value = res.plan
+          // 上次還沒存上雲端的修改（衝突、斷線、還沒送出就關頁）：有金鑰才接回來，
+          // 用它當畫面並從當時的版本號重送——雲端沒被別人改過就直接存上去，改過就照常跳衝突讓使用者選
+          const unsynced = activeKey ? readUnsyncedEdit(storage(), res.id) : null
+          const restore = unsynced && !plansHaveSameContent(unsynced.plan, res.plan) ? unsynced : null
+          if (unsynced && !restore) clearUnsyncedEdit(storage(), res.id)
+          if (restore) {
+            normalizeLoadedPlan(restore.plan)
+            state.value = restore.plan
+          } else {
+            opts.skipNextSync()
+            state.value = res.plan
+          }
           cloudTripId.value = res.id
-          cloudVersion.value = res.version
+          cloudVersion.value = restore ? restore.baseVersion : res.version
           cloudStorageMode.value = res.storageMode
           if (activeKey) {
             cloudEditKey.value = activeKey
             cloudSyncStatus.value = 'synced'
             isCloudReadonly.value = false
-            storeEditKeyAndPlan(res.id, activeKey, res.plan)
+            storeEditKeyAndPlan(res.id, activeKey, restore ? restore.plan : res.plan)
+            if (restore) opts.onRestoredUnsynced?.()
             void opts.fetchAuthMe().then(() => {
               // 帶共編連結打開＝明確動作：以前從我的行程移除過也重新加回帳號
               opts.syncCurrentTripToGoogleAccount(incomingKey ? { restore: true } : undefined)
