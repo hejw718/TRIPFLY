@@ -87,15 +87,10 @@ import { usePlannerFlight } from "~/composables/usePlannerFlight";
 import {
   FAR_STOP_THRESHOLD_KM,
   farStopInfo as farStopInfoFor,
-  isLocatedPlace,
-  isTransportHubPlace,
 } from "~/utils/farStop";
 import { buildDaySanityAlerts, type SanityAlert } from "~/utils/daySanityAlerts";
-import {
-  moveStopBetweenDays,
-  remapDayRecords,
-  reorderSlotsByIds,
-} from "~/utils/dayEdits";
+import { usePlannerAdjustDay } from "~/composables/usePlannerAdjustDay";
+import { remapDayRecords } from "~/utils/dayEdits";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
   airportWaitSummary,
@@ -2390,215 +2385,6 @@ function replaceStopWith(placeId: string) {
   showActionToast("已換成新的景點，時間重新計算好了", true);
 }
 
-// ── 調整今日選單：瘦身／換一批／只重排 ──
-const showAdjustDaySheet = ref(false);
-const dayEndMin = computed(() => {
-  const stops = delayedStops.value;
-  return stops.length ? stops[stops.length - 1].actualEndMin : 0;
-});
-const dayOverfull = computed(() => dayEndMin.value >= 23 * 60 + 30);
-function isBaseStop(place: Place) {
-  return isAirportPlace(place) || isHotelNode(place) || isTransportHubPlace(place);
-}
-// 瘦身候選：非起終點、沒指定時間，依「拿掉可省多少時間」排序取前 2
-const slimCandidates = computed(() => {
-  const places = currentDayPlaces.value;
-  const fixed = currentDay.value?.stopStartOverrides || {};
-  return places
-    .map((place, idx) => {
-      if (isBaseStop(place) || fixed[idx]) return null;
-      const prev = places[idx - 1];
-      const next = places[idx + 1];
-      const stay = getStopStayMinutes(idx);
-      const travelIn = prev ? estimateTravelMinutes(prev, place, state.value.transportMode).minutes : 0;
-      const travelOut = next ? estimateTravelMinutes(place, next, state.value.transportMode).minutes : 0;
-      const bypass = prev && next ? estimateTravelMinutes(prev, next, state.value.transportMode).minutes : 0;
-      const saved = Math.max(0, stay + travelIn + travelOut - bypass);
-      return { idx, place, saved, endAfter: dayEndMin.value - saved };
-    })
-    .filter((x): x is NonNullable<typeof x> => Boolean(x))
-    .sort((a, b) => b.saved - a.saved)
-    .slice(0, 2);
-});
-// 其他天裡最空的一天（以站數計，避開今天）
-const emptiestOtherDay = computed(() => {
-  let best: { dayNumber: number; count: number } | null = null;
-  for (const day of state.value.days) {
-    if (day.dayNumber === currentDay.value?.dayNumber) continue;
-    const count = day.placeIds.length;
-    if (!best || count < best.count) best = { dayNumber: day.dayNumber, count };
-  }
-  return best;
-});
-function applySlimRemove(idx: number) {
-  if (isReadonly.value || !currentDay.value) return;
-  pushUndoSnapshot();
-  const oldLen = currentDay.value.placeIds.length;
-  currentDay.value.placeIds.splice(idx, 1);
-  remapDayIndexMaps(
-    currentDay.value,
-    Array.from({ length: oldLen }, (_, i) => i).filter((i) => i !== idx),
-  );
-  showAdjustDaySheet.value = false;
-  showActionToast("已更新今日行程", true);
-}
-function applySlimMove(idx: number) {
-  if (isReadonly.value || !currentDay.value || !emptiestOtherDay.value) return;
-  const target = state.value.days.find((d) => d.dayNumber === emptiestOtherDay.value!.dayNumber);
-  if (!target) return;
-  pushUndoSnapshot();
-  // 插在目標天最後的飯店／機場之前，沒有就放最後
-  const targetPlaces = target.placeIds.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
-  let insertAt = target.placeIds.length;
-  const last = targetPlaces[targetPlaces.length - 1];
-  if (last && isBaseStop(last) && targetPlaces.length > 1) insertAt -= 1;
-  // 兩天的逐站資料都要重新對位：今天後面的站往前一格，目標天插入點之後往後一格
-  const moved = moveStopBetweenDays(currentDay.value, idx, target, insertAt);
-  if (!moved) return;
-  remapDelayState(moved.fromOrder);
-  remapStoredDelayState(target.dayNumber, moved.toOrder);
-  showAdjustDaySheet.value = false;
-  showActionToast(`已更新今日行程，移到 D${target.dayNumber}`, true);
-}
-// 換一批：保留起終點與指定時間的站，其餘換成同城市還沒排、離今天中心近的景點
-const swapBatchCount = computed(() => {
-  const fixed = currentDay.value?.stopStartOverrides || {};
-  return currentDayPlaces.value.filter((p, idx) => !isBaseStop(p) && !fixed[idx]).length;
-});
-function applySwapBatch() {
-  if (isReadonly.value || !currentDay.value || swapBatchCount.value === 0) return;
-  const places = currentDayPlaces.value;
-  const fixed = currentDay.value.stopStartOverrides || {};
-  const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
-  const located = places.filter((p) => isLocatedPlace(p));
-  const center = located.length
-    ? {
-        lat: located.reduce((s, p) => s + p.lat, 0) / located.length,
-        lng: located.reduce((s, p) => s + p.lng, 0) / located.length,
-      }
-    : null;
-  const pool = placePool()
-    .filter((p) => !usedIds.has(p.id) && !isBaseStop(p))
-    .sort((a, b) =>
-      center
-        ? calculateDistanceKm(center.lat, center.lng, a.lat, a.lng) -
-          calculateDistanceKm(center.lat, center.lng, b.lat, b.lng)
-        : 0,
-    );
-  if (!pool.length) {
-    showActionToast("這個城市沒有其他還沒排過的景點可以換了");
-    return;
-  }
-  pushUndoSnapshot();
-  // 每一格記住它原本在第幾站 (oldIdx)；換掉的新景點記 -1。
-  // 排序、減站都搬動整個 slot，最後用 remapDayIndexMaps 一次把備註、票券、停留、
-  // 指定時間、交通段、鎖定／延誤跟著搬，換掉的站不留舊資料。
-  let cursor = 0;
-  let slots = currentDay.value.placeIds.map((id, idx) => {
-    if (isBaseStop(places[idx]) || fixed[idx] || cursor >= pool.length) return { id, oldIdx: idx };
-    return { id: pool[cursor++].id, oldIdx: -1 };
-  });
-  // 換完自動順路排序，不要換完又跳「可少走 XX 公里」
-  const newPlaces = slots.map((slot) => resolvePlaceById(slot.id)).filter(Boolean) as Place[];
-  if (newPlaces.length === slots.length && newPlaces.length >= 3) {
-    const optimized = suggestOptimizedDayOrder(newPlaces, state.value.transportMode, {
-      dayNumber: currentDay.value.dayNumber,
-      flight: state.value.flight,
-    });
-    if (optimized.hasImprovement) {
-      slots = reorderSlotsByIds(slots, optimized.optimizedPlaces.map((p) => p.id));
-    }
-  }
-  // 換完仍爆到隔天凌晨就自動減少可替換站，確保走得完
-  const estimateEnd = (ids: string[]) => {
-    const list = ids.map((id) => resolvePlaceById(id)).filter(Boolean) as Place[];
-    const startMin = delayedStops.value[0]?.actualStartMin ?? 9 * 60 + 30;
-    let total = startMin;
-    list.forEach((place, i) => {
-      total += isBaseStop(place) ? Math.min(place.stayMinutes || 45, 45) : place.stayMinutes || 60;
-      const next = list[i + 1];
-      if (next) total += estimateTravelMinutes(place, next, state.value.transportMode).minutes;
-    });
-    return total;
-  };
-  let dropped = 0;
-  while (estimateEnd(slots.map((slot) => slot.id)) >= 24 * 60 && slots.length > 2) {
-    const list = slots.map((slot) => resolvePlaceById(slot.id)).filter(Boolean) as Place[];
-    let dropIdx = -1;
-    let dropCost = -1;
-    list.forEach((place, i) => {
-      if (isBaseStop(place)) return;
-      const cost = place.stayMinutes || 60;
-      if (cost > dropCost) { dropCost = cost; dropIdx = i; }
-    });
-    if (dropIdx < 0) break;
-    slots.splice(dropIdx, 1);
-    dropped++;
-  }
-  currentDay.value.placeIds = slots.map((slot) => slot.id);
-  remapDayIndexMaps(currentDay.value, slots.map((slot) => slot.oldIdx));
-  showAdjustDaySheet.value = false;
-  showActionToast(dropped ? `已更新今日行程，自動少排 ${dropped} 站避免爆表` : "已更新今日行程", true);
-}
-
-// 下雨天換室內：把今天戶外景點換成同區雨天室內站，餐食與鎖定站保留，可復原
-const rainSwapTargets = computed(() => {
-  const fixed = currentDay.value?.stopStartOverrides || {};
-  return currentDayPlaces.value.filter(
-    (p, idx) =>
-      !isBaseStop(p) && !fixed[idx] &&
-      p.category !== "知名餐廳" &&
-      !(p.tags || []).includes("雨天室內"),
-  );
-});
-function applyRainSwap() {
-  if (isReadonly.value || !currentDay.value) return;
-  const places = currentDayPlaces.value;
-  const fixed = currentDay.value.stopStartOverrides || {};
-  const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
-  const located = places.filter((p) => isLocatedPlace(p));
-  const center = located.length
-    ? {
-        lat: located.reduce((s, p) => s + p.lat, 0) / located.length,
-        lng: located.reduce((s, p) => s + p.lng, 0) / located.length,
-      }
-    : null;
-  const indoorPool = placePool()
-    .filter((p) => !usedIds.has(p.id) && !isBaseStop(p) && (p.tags || []).includes("雨天室內"))
-    .sort((a, b) =>
-      center
-        ? calculateDistanceKm(center.lat, center.lng, a.lat, a.lng) -
-          calculateDistanceKm(center.lat, center.lng, b.lat, b.lng)
-        : 0,
-    );
-  if (!indoorPool.length) {
-    showActionToast("這個城市還沒有標好雨天室內的景點可以換");
-    return;
-  }
-  pushUndoSnapshot();
-  let cursor = 0;
-  let swapped = 0;
-  // 換掉的位置 oldIdx 記 -1：舊景點的備註、票券、停留、前後交通段不留給新景點
-  const slots = currentDay.value.placeIds.map((id, idx) => {
-    const place = places[idx];
-    if (
-      isBaseStop(place) || fixed[idx] ||
-      place.category === "知名餐廳" ||
-      (place.tags || []).includes("雨天室內") ||
-      cursor >= indoorPool.length
-    ) return { id, oldIdx: idx };
-    swapped++;
-    return { id: indoorPool[cursor++].id, oldIdx: -1 };
-  });
-  currentDay.value.placeIds = slots.map((slot) => slot.id);
-  if (swapped) remapDayIndexMaps(currentDay.value, slots.map((slot) => slot.oldIdx));
-  showAdjustDaySheet.value = false;
-  showActionToast(
-    swapped ? `已換成 ${swapped} 個室內景點，餐食保留不變` : "今天已經都是室內站了",
-    swapped > 0,
-  );
-}
-
 function getNaverSegmentUrl(index: number) {
   if (index >= currentDayPlaces.value.length - 1) return "";
   const from = currentDayPlaces.value[index];
@@ -3784,6 +3570,37 @@ const delayedStops = computed(() => {
     new Set(lockedStopIndices.value),
     manualStopDelays.value,
   );
+});
+
+// 調整今日選單：瘦身／換一批／雨天換室內（見 composables/usePlannerAdjustDay.ts；
+// 要用延誤順延後的結束時間，所以放在 delayedStops 之後）
+const {
+  showAdjustDaySheet,
+  dayEndMin,
+  dayOverfull,
+  slimCandidates,
+  emptiestOtherDay,
+  applySlimRemove,
+  applySlimMove,
+  swapBatchCount,
+  applySwapBatch,
+  rainSwapTargets,
+  applyRainSwap,
+} = usePlannerAdjustDay({
+  state,
+  currentDay,
+  currentDayPlaces,
+  delayedStops,
+  isReadonly,
+  isHotelNode,
+  placePool,
+  resolvePlaceById,
+  getStopStayMinutes,
+  pushUndoSnapshot,
+  remapDayIndexMaps,
+  remapDelayState,
+  remapStoredDelayState,
+  showActionToast,
 });
 
 const hasAnyDayDelay = computed(() =>
