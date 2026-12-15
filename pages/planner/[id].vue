@@ -22,6 +22,10 @@ import PlannerDayTicketsCard from "~/components/planner/PlannerDayTicketsCard.vu
 import PlannerTimelineList from "~/components/planner/PlannerTimelineList.vue";
 import PlannerStopEditPanel from "~/components/planner/PlannerStopEditPanel.vue";
 import PlannerSegmentEditPanel from "~/components/planner/PlannerSegmentEditPanel.vue";
+import PlannerStep3MobileTabs from "~/components/planner/PlannerStep3MobileTabs.vue";
+import PlannerFlightWindowBar from "~/components/planner/PlannerFlightWindowBar.vue";
+import PlannerDaySummaryBar from "~/components/planner/PlannerDaySummaryBar.vue";
+import PlannerReorderNotice from "~/components/planner/PlannerReorderNotice.vue";
 // 第 4 步才用到：懶載入
 const PlannerStep4Tickets = defineAsyncComponent(() => import("~/components/planner/PlannerStep4Tickets.vue"));
 import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
@@ -407,14 +411,14 @@ const currentDayStopCount = computed(() =>
 
 // 手機版 Step 3 專屬分頁切換（時間軸｜地圖｜加地點），避免手機排程時上下狂滑才能看地圖或加站
 const mobileStep3Tab = ref<"timeline" | "map" | "places">("timeline");
-const mobileStep3TabsRef = ref<HTMLElement | null>(null);
+const mobileStep3TabsRef = ref<{ el: HTMLElement | null } | null>(null);
 // 切分頁後捲回分頁列：不然人在時間軸深處點「地圖預覽」，地圖換到內容最上方、
 // 人還停在舊捲動位置，只看到頁面最下面的套票與步驟按鈕，像地圖被擺在最下面。
 function setMobileStep3Tab(tab: "timeline" | "map" | "places") {
   mobileStep3Tab.value = tab;
   if (!import.meta.client) return;
   nextTick(() => {
-    const el = mobileStep3TabsRef.value;
+    const el = mobileStep3TabsRef.value?.el;
     if (!el) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({
@@ -5194,53 +5198,13 @@ function handleSelectHandDrawnStop(index: number) {
 
       <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加景點，一指秒切免狂滑；
            當天還沒排站時不顯示「＋加景點」分頁，避免與空狀態卡內的按鈕重複） -->
-      <div
+      <PlannerStep3MobileTabs
         ref="mobileStep3TabsRef"
-        class="lg:hidden sticky top-[65px] sm:top-[73px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[73px] sm:scroll-mt-[81px]"
-      >
-        <div
-          class="grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-[3px] text-xs font-medium shadow-sm"
-          :class="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length > 0 ? 'grid-cols-3' : 'grid-cols-2'"
-        >
-          <button
-            type="button"
-            class="h-8 rounded-full transition-colors"
-            :class="
-              mobileStep3Tab === 'timeline'
-                ? 'bg-[#1E3240] text-white'
-                : 'text-[#5D7485] hover:text-[#1E3240]'
-            "
-            @click="setMobileStep3Tab('timeline')"
-          >
-            時間軸 ({{ currentDayStopCount }})
-          </button>
-          <button
-            type="button"
-            class="h-8 rounded-full transition-colors"
-            :class="
-              mobileStep3Tab === 'map'
-                ? 'bg-[#1E3240] text-white'
-                : 'text-[#5D7485] hover:text-[#1E3240]'
-            "
-            @click="setMobileStep3Tab('map')"
-          >
-            地圖預覽
-          </button>
-          <button
-            v-if="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length > 0"
-            type="button"
-            class="h-8 rounded-full transition-colors"
-            :class="
-              mobileStep3Tab === 'places'
-                ? 'bg-[#4A6B5D] text-white'
-                : 'text-[#5D7485] hover:text-[#1E3240]'
-            "
-            @click="setMobileStep3Tab('places')"
-          >
-            ＋ 加景點
-          </button>
-        </div>
-      </div>
+        :tab="mobileStep3Tab"
+        :stop-count="currentDayStopCount"
+        :show-places-tab="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length > 0"
+        @select="setMobileStep3Tab"
+      />
 
       <!-- 雙欄工作區（主畫面專注於順路評分、時間軸與地圖） -->
       <div class="grid w-full min-w-0 max-w-full grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
@@ -5251,28 +5215,10 @@ function handleSelectHandDrawnStop(index: number) {
       >
 
         <!-- 班機時間窗與趕機風險檢查條（於 Day 1 與最後一天自動顯示） -->
-        <div
+        <PlannerFlightWindowBar
           v-if="flightWindowCheck.active && flightWindowCheck.status !== 'ok'"
-          class="border px-4 py-3 text-xs space-y-1"
-          :class="
-            flightWindowCheck.status === 'warn'
-              ? 'bg-[#FDF6F3] border-[#B84A27]/40 border-l-[3px] border-l-[#B84A27]'
-              : 'bg-[#FCF6EC] border-[#B45309]/40 border-l-[3px] border-l-[#B45309]'
-          "
-        >
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <span
-              class="font-mono-num font-semibold"
-              :class="flightWindowCheck.status === 'warn' ? 'text-[#B84A27]' : 'text-[#B45309]'"
-            >
-              {{ flightWindowCheck.roleLabel }}
-            </span>
-            <span class="font-mono-num text-[11px] text-[#5D7485]">
-              {{ flightWindowCheck.timelineText }}
-            </span>
-          </div>
-          <p v-if="flightWindowCheck.message" class="text-[#3C5464]">{{ flightWindowCheck.message }}</p>
-        </div>
+          :check="flightWindowCheck"
+        />
 
         <!-- DAY XX 使用票券：當日標記票券與隨身票券夾合併成一張卡，
              已購顯示已購票標籤並可整列點開，未購維持票價與外部連結；
@@ -5297,68 +5243,29 @@ function handleSelectHandDrawnStop(index: number) {
         />
 
         <!-- 順路／移動單行摘要條：拉車提醒併入同一條，預設收合，詳情點開才看 -->
-        <div v-if="currentDayPlaces.length > 0" class="paper-panel px-3.5 py-2 text-xs">
-          <div class="flex items-center gap-2">
-            <p class="min-w-0 flex-1 truncate text-[#5D7485]">
-              <template v-if="currentDayPlaces.length >= 2">
-                <template v-if="dayOverfull">
-                  <span class="font-semibold text-[#B84A27]">⚠️ 排太滿（至 {{ minutesToHhmm(dayEndMin) }}）</span>
-                  <span aria-hidden="true">・</span>移動 {{ formatDurationZh(dayTimeSummary.travelMinutes) }} ({{ dayTimeSummary.totalKm }}km)
-                </template>
-                <template v-else>
-                  <span class="font-semibold" :class="efficiency.score >= 85 ? 'text-[#4A6B5D]' : efficiency.score >= 65 ? 'text-[#B45309]' : 'text-[#B84A27]'">順路 {{ efficiency.score }} 分</span>
-                  <span aria-hidden="true">・</span>移動 {{ formatDurationZh(dayTimeSummary.travelMinutes) }} ({{ dayTimeSummary.totalKm }}km)<template v-if="dayTravelWarning"><span aria-hidden="true">・</span><span class="font-medium text-[#B45309]">⚠️ {{ dayTravelWarning }}</span></template>
-                </template>
-              </template>
-              <template v-else>再加 1 站就能計算順路程度</template>
-            </p>
-            <button
-              v-if="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length >= 3"
-              type="button"
-              class="shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-1 text-[11px] font-medium text-[#4A6B5D] hover:bg-[#E3ECE6]"
-              @click="showAdjustDaySheet = true"
-            >
-              調整今日
-            </button>
-            <button
-              type="button"
-              class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-              :aria-expanded="showDaySummaryDetail"
-              @click="showDaySummaryDetail = !showDaySummaryDetail"
-            >
-              詳情 {{ showDaySummaryDetail ? "▴" : "▾" }}
-            </button>
-          </div>
-          <div v-if="showDaySummaryDetail" class="mt-2 space-y-1 border-t border-[#E6EEF3] pt-2 text-[11px] leading-relaxed text-[#5D7485]">
-            <p>移動總計 {{ formatDurationZh(dayTimeSummary.travelMinutes) }}（{{ dayTimeSummary.totalKm }} km）<template v-if="dayTimeSummary.gapMinutes > 0">，中間空出 {{ formatDurationZh(dayTimeSummary.gapMinutes) }}</template></p>
-            <p>當日停留 {{ dayTimeSummary.stayHours }} 小時（不含住宿過夜／等飛機）</p>
-            <p v-if="routeSuggestion.hasImprovement && !routeSuggestionDismissed && workbenchMode === 'planning' && !isReadonly">
-              下方有更順的順序建議，可點「套用更順順序」一鍵調整。
-            </p>
-            <p v-else-if="dayTimeSummary.travelMinutes >= 180">
-              本日拉車時間較長，可考慮把遠距離景點移到不同天。
-            </p>
-          </div>
-        </div>
+        <PlannerDaySummaryBar
+          v-if="currentDayPlaces.length > 0"
+          v-model:show-detail="showDaySummaryDetail"
+          :stop-count="currentDayPlaces.length"
+          :overfull="dayOverfull"
+          :day-end-label="minutesToHhmm(dayEndMin)"
+          :score="efficiency.score"
+          :travel-warning="dayTravelWarning"
+          :summary="dayTimeSummary"
+          :can-adjust="!isReadonly && workbenchMode === 'planning' && currentDayPlaces.length >= 3"
+          :has-route-suggestion="routeSuggestion.hasImprovement && !routeSuggestionDismissed && workbenchMode === 'planning' && !isReadonly"
+          @adjust="showAdjustDaySheet = true"
+        />
 
         <!-- 一鍵重排：已有指定時間先提示；已是最順則直接告知 -->
-        <div
-          v-if="reorderConfirm"
-          class="bg-[#FDF3E7] border border-[#B45309]/30 px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
-        >
-          <span class="text-[#7A4A12] font-medium">
-            這天有 {{ fixedStartCount }} 站指定了開始時間（可能是已預約的行程）。重排後順序會變，指定時間會跟著站點一起移動，確定要重排嗎？
-          </span>
-          <button type="button" class="font-semibold text-[#1E3240] underline underline-offset-4" @click="confirmReorderDay">確定重排</button>
-          <button type="button" class="text-[#5D7485] underline underline-offset-4" @click="reorderConfirm = false">取消</button>
-        </div>
-        <div
-          v-else-if="reorderNotice"
-          class="bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
-        >
-          <span class="text-[#4A6B5D] font-medium">{{ reorderNotice }}</span>
-          <button type="button" class="text-[#5D7485]" aria-label="關閉提示" @click="reorderNotice = ''">×</button>
-        </div>
+        <PlannerReorderNotice
+          :confirming="reorderConfirm"
+          :fixed-start-count="fixedStartCount"
+          :notice="reorderNotice"
+          @confirm="confirmReorderDay"
+          @cancel="reorderConfirm = false"
+          @dismiss-notice="reorderNotice = ''"
+        />
 
         <!-- 順路自動推薦卡片（抽離至 PlannerRouteComparisonCard.vue） -->
         <PlannerRouteComparisonCard
