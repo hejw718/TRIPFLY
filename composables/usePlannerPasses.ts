@@ -15,6 +15,7 @@ import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import { normalizeTicketUrl } from "~/utils/sharedLinks";
 import { classifyPass, passCoversStop, stopTicketPillLabel } from "~/utils/ticketBinding";
 import { buildTicketTrial } from "~/utils/ticketTrial";
+import { effectiveSegmentMode } from "~/utils/liveTransit";
 
 type PlannerDay = PlannerState["days"][number];
 export type PlannerPassSegment = Pick<
@@ -429,8 +430,9 @@ export function usePlannerPasses(options: {
       return places.slice(0, -1).map((from, index) => {
         const to = places[index + 1];
         const segOv = day.segmentOverrides?.[index];
-        const mode: "transit" | "car" =
-          segOv?.mode === "car" ? "car" : segOv?.mode === "transit" ? "transit" : state.value.transportMode;
+        // 單段改成計程車也要算計程車：以前只認開車／大眾運輸覆寫，計程車段會跟著全天的
+        // 大眾運輸被當成搭車路段，算進交通券回本（見 utils/legOperator classifyLeg 依說明分類）
+        const mode = effectiveSegmentMode(segOv, state.value.transportMode);
         const estimate = estimateTravelMinutes(from, to, mode);
         const modeLabel =
           segOv?.mode === "walk"
@@ -439,7 +441,9 @@ export function usePlannerPasses(options: {
               ? state.value.transportMode === "car" && !segOv?.mode
                 ? "自駕"
                 : "計程車"
-              : estimate.modeLabel;
+              : mode === "taxi"
+                ? "計程車"
+                : estimate.modeLabel;
         return {
           dayNumber: day.dayNumber,
           index,

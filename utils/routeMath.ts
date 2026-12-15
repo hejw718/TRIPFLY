@@ -840,7 +840,8 @@ export function buildNaverMapDirectionsUrl(
   to: Place,
   mode: 'transit' | 'car' | 'taxi' = 'transit'
 ): string {
-  const naverMode = mode === 'car' ? 'car' : 'transit'
+  // 計程車走一般道路，與開車同一種路線（與 Excel 匯出一致）
+  const naverMode = mode === 'car' || mode === 'taxi' ? 'car' : 'transit'
   const startLabel = encodeURIComponent(from.name)
   const endLabel = encodeURIComponent(to.name)
   return `https://map.naver.com/p/directions/${from.lng},${from.lat},${startLabel}/${to.lng},${to.lat},${endLabel}/-/${naverMode}`

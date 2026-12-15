@@ -11,7 +11,7 @@ const props = defineProps<{
   places: Place[]
   comparePlaces?: Place[]
   title?: string
-  travelMode?: 'transit' | 'car'
+  travelMode?: 'transit' | 'car' | 'taxi'
   // 當日各站「實際排定的停留分鐘」（含自訂覆寫與機場入境／報到規則）：
   // 沒傳時退回地點預設停留分鐘。沒有它，地圖清單會拿地點預設值，
   // 跟時間軸（自訂覆寫後）的分鐘數對不上。
@@ -118,7 +118,8 @@ const googleMapsRouteUrl = computed(() => {
       waypoints.map((p) => `${p.lat},${p.lng}`).join('|')
     )
   }
-  url.searchParams.set('travelmode', props.travelMode === 'car' ? 'driving' : 'transit')
+  // 計程車走一般道路，用開車路線（與 Excel 匯出一致）
+  url.searchParams.set('travelmode', props.travelMode === 'car' || props.travelMode === 'taxi' ? 'driving' : 'transit')
   return url.toString()
 })
 

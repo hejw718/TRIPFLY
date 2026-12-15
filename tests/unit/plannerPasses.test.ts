@@ -96,6 +96,15 @@ describe('usePlannerPasses', () => {
     expect(api.isPassMarkedOnCurrentDay(WOW)).toBe(false)
   })
 
+  it('票券試算：大眾運輸日把某段改成計程車，那段不算進交通卡回本', () => {
+    const covered = (s: ReturnType<typeof setup>) =>
+      s.api.ticketTrial.value.rows.find((r) => r.pass.id === WOW)?.coveredSegments.map((seg) => seg.index) || []
+    expect(covered(setup())).toEqual([0, 1])
+    const withTaxi = setup()
+    withTaxi.state.value.days[0].segmentOverrides = { 0: { mode: 'taxi' } }
+    expect(covered(withTaxi)).toEqual([1])
+  })
+
   it('景點券不綁路段，改記在當日 passIds', () => {
     const { api, state } = setup({}, [transit('地鐵'), transit('地鐵')])
     api.togglePassOnCurrentDay(VBP)
