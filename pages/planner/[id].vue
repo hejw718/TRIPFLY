@@ -29,7 +29,6 @@ import PlannerReorderNotice from "~/components/planner/PlannerReorderNotice.vue"
 // 第 4 步才用到：懶載入
 const PlannerStep4Tickets = defineAsyncComponent(() => import("~/components/planner/PlannerStep4Tickets.vue"));
 import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
-import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
@@ -55,7 +54,7 @@ import {
   minutesToHhmm,
   stopStayLabel,
 } from "~/utils/scheduleDelay";
-import { getPlaceById, getPlacesByCity } from "~/data/places";
+import { getPlaceById } from "~/data/places";
 import {
   isKnownDestination,
   registerDestinationLookup,
@@ -78,13 +77,11 @@ import { usePersonalTickets } from "~/composables/usePersonalTickets";
 import { usePlannerPasses } from "~/composables/usePlannerPasses";
 import { usePlannerHotels } from "~/composables/usePlannerHotels";
 import { usePlannerFlight } from "~/composables/usePlannerFlight";
-import {
-  FAR_STOP_THRESHOLD_KM,
-  farStopInfo as farStopInfoFor,
-} from "~/utils/farStop";
 import { buildDaySanityAlerts, type SanityAlert } from "~/utils/daySanityAlerts";
 import { usePlannerAdjustDay } from "~/composables/usePlannerAdjustDay";
 import { useDestinationClock, usePlannerTimeline } from "~/composables/usePlannerTimeline";
+import { usePlannerStopInsert } from "~/composables/usePlannerStopInsert";
+import { clearStopMetadataAt, clonePlaceIntoPlan } from "~/utils/stopBuilders";
 import { remapDayRecords } from "~/utils/dayEdits";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
@@ -1368,24 +1365,12 @@ const effectiveCurrentDayStartTime = computed<string>({
 });
 
 
-// 產生單站專屬獨立 ID 並複製一份地點資料存入 customPlaces，徹底杜絕多站共用同一物件互相覆蓋
-let stopCloneSeq = 0;
+// 產生單站專屬獨立 ID 並複製一份地點資料存入 customPlaces（見 utils/stopBuilders.ts）
 function clonePlaceAsIndependentStop(
   basePlace: Place,
   targetPlan: PlannerState = state.value,
 ): Place {
-  if (!Array.isArray(targetPlan.customPlaces)) {
-    targetPlan.customPlaces = [];
-  }
-  stopCloneSeq += 1;
-  const uniqueId = `stop-${basePlace.cityId}-${Date.now().toString(36)}-${stopCloneSeq.toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
-  const cloned: Place = {
-    ...basePlace,
-    id: uniqueId,
-    tags: [...(basePlace.tags || [])],
-  };
-  targetPlan.customPlaces.push(cloned);
-  return cloned;
+  return clonePlaceIntoPlan(basePlace, targetPlan);
 }
 
 // 載入舊行程時自動去重：同一個地點 ID 出現第二次（含以上）就複製成獨立自訂地點，避免舊資料繼續互相覆蓋
@@ -2087,36 +2072,6 @@ function updateStopNote(index: number, value: string) {
 }
 
 
-// ── 遠距離站點防呆（判定見 utils/farStop.ts） ──
-// 候選站是不是「今天的孤立遠站」；insertIdx 是要插入的位置（預設加在天末）。
-function farStopInfo(place: Place, insertIdx?: number) {
-  return farStopInfoFor(place, currentDayPlaces.value, currentDay.value, insertIdx);
-}
-
-// 加入前攔截：孤立遠站先確認，取消就什麼都不加（也不推 undo 快照）。
-function confirmFarStopIfNeeded(
-  place: Place,
-  action: () => void,
-  options?: { skipScrollRestore?: boolean; insertIdx?: number },
-) {
-  const far = farStopInfo(place, options?.insertIdx);
-  if (!far) {
-    action();
-    return;
-  }
-  askConfirm(
-    `「${place.name}」離今天其他站點很遠，確定加入？`,
-    `它離今天最近的站「${far.nearestName}」約 ${Math.round(far.km)} 公里（直線距離），可能選錯同名地點或城市。確定要加入這天嗎？`,
-    "確定加入",
-    action,
-    {
-      tone: "primary",
-      cancelLabel: "先不要",
-      skipScrollRestore: options?.skipScrollRestore,
-    },
-  );
-}
-
 // 行程合理性即時健檢：有不合理處直接在時間軸上方醒目飆出警告（沒有問題時完全隱藏；
 // 規則見 utils/daySanityAlerts.ts）
 const daySanityAlerts = computed<SanityAlert[]>(() =>
@@ -2436,47 +2391,6 @@ const cityNameMap: Record<Place["cityId"], string> = {
   jeju: "濟州島",
 };
 
-// 各城市在地早・午・晚餐快速推薦範本（可一鍵填入並自由修改）
-const CITY_MEAL_SUGGESTIONS: Record<
-  Place["cityId"],
-  { breakfast: string; lunch: string; dinner: string }
-> = {
-  busan: {
-    breakfast: "西面豬肉湯飯一條街",
-    lunch: "札嘎其海鮮市場 / BIFF 廣場黑糖餅",
-    dinner: "廣安里海景烤肉或海鮮鍋",
-  },
-  seoul: {
-    breakfast: "明洞 ISAAC 吐司 / 廣藏市場綠豆餅",
-    lunch: "景福宮周邊土俗村蔘雞湯",
-    dinner: "弘大韓式烤肉 / 橋村炸雞",
-  },
-  kansai: {
-    breakfast: "黑門市場海鮮早午餐 / 日式喫茶店",
-    lunch: "京都清水坂湯豆腐或抹茶蕎麥麵",
-    dinner: "道頓堀章魚燒・大阪燒・串炸",
-  },
-  tokyo: {
-    breakfast: "築地場外市場海鮮丼與玉子燒",
-    lunch: "淺草炸牛排 / 銀座拉麵名店",
-    dinner: "新宿燒肉或居酒屋",
-  },
-  okinawa: {
-    breakfast: "牧志市場豬肉蛋飯糰",
-    lunch: "古宇利島蒜香蝦蝦飯",
-    dinner: "國際通石垣牛燒肉 / 阿古豬涮涮鍋",
-  },
-  shikoku: {
-    breakfast: "日式旅館早餐 / 高松早起烏龍麵",
-    lunch: "琴平讃岐手打烏龍麵",
-    dinner: "高松名物骨付鳥或道後溫泉會席",
-  },
-  jeju: {
-    breakfast: "宇進醒酒湯 / 姐妹麵條黑豬肉湯麵",
-    lunch: "西歸浦白帶魚料理或城山鮑魚石鍋飯",
-    dinner: "濟州黑豬肉烤肉",
-  },
-};
 
 function isMealNode(place: Place): boolean {
   return place.id.startsWith("meal-");
@@ -2505,119 +2419,6 @@ function setStopMealOverride(idx: number, val: StopMealTag | "auto") {
   }
 }
 
-// Funliday 風格：控制哪一個兩站之間的插入點正展開就地新增面板，以及要插入的節點類型
-const inlineInsertKind = ref<"spot" | "breakfast" | "lunch" | "dinner" | "hotel">("spot");
-// 在指定位置 insertIdx 插入早餐／午餐／晚餐節點
-function insertMealAt(
-  insertIdx: number,
-  mealType: "breakfast" | "lunch" | "dinner",
-) {
-  if (isReadonly.value || !currentDay.value) return;
-
-  const defaultStay = mealType === "breakfast" ? 60 : 75;
-  const mealLabel =
-    mealType === "breakfast" ? "早餐" : mealType === "lunch" ? "午餐" : "晚餐";
-  const presetName =
-    CITY_MEAL_SUGGESTIONS[state.value.cityId]?.[mealType] ||
-    `${currentCityLabel.value}${mealLabel}`;
-
-  const places = currentDayPlaces.value;
-  const anchorPlace =
-    places[Math.max(0, Math.min(places.length - 1, insertIdx - 1))] ||
-    places[0] ||
-    getPlacesByCity(state.value.cityId)[0];
-
-  const mealPlace: Place = {
-    id: `meal-${mealType}-${Date.now().toString(36)}`,
-    name: presetName,
-    cityId: state.value.cityId,
-    cityName: currentCityLabel.value,
-    country:
-      resolveDestinationCountry(state.value.cityId, state.value.customDestination) ||
-      state.value.customDestination?.trim() ||
-      "", 
-    category: "美食商圈",
-    lat: anchorPlace?.lat || 0,
-    lng: anchorPlace?.lng || 0,
-    stayMinutes: defaultStay,
-    openHours: `${mealLabel}用餐時段`,
-    summary: "可直接修改餐廳名稱、上下拖曳調整順序或微調用餐時間。",
-    estimatedCostTwd: mealType === "breakfast" ? 250 : 600,
-    tags: ["美食", mealLabel],
-  };
-
-  if (!Array.isArray(state.value.customPlaces)) {
-    state.value.customPlaces = [];
-  }
-  state.value.customPlaces.push(mealPlace);
-  insertPlaceIdAt(insertIdx, mealPlace.id);
-}
-
-// 在指定位置 insertIdx 直接插入從 Google Maps 風格搜尋框選取的景點、餐廳或住宿飯店
-function insertPlaceAt(
-  insertIdx: number,
-  place: Place,
-  isCustom: boolean,
-  options?: { skipFarConfirm?: boolean; onAdded?: () => void },
-) {
-  if (isReadonly.value || !currentDay.value) return;
-  // 遠距離先確認（站間插入、加景點抽屜、餐廳／飯店插入都走這裡）
-  if (!options?.skipFarConfirm && farStopInfo(place, insertIdx)) {
-    confirmFarStopIfNeeded(
-      place,
-      () => insertPlaceAt(insertIdx, place, isCustom, { ...options, skipFarConfirm: true }),
-      { skipScrollRestore: Boolean(options?.onAdded), insertIdx },
-    );
-    return;
-  }
-
-  const kind = inlineInsertKind.value;
-  if (kind === "hotel") {
-    const hotelPlace: Place = {
-      ...place,
-      id: `hotel-${state.value.cityId}-${Date.now().toString(36)}`,
-      category: "住宿區域",
-      stayMinutes: 45,
-      openHours: "Check-in 15:00 / Check-out 11:00",
-      tags: Array.from(new Set([...(place.tags || []), "住宿"])),
-    };
-    if (!state.value.hotel) {
-      state.value.hotel = hotelPlace;
-    }
-    if (!Array.isArray(state.value.customPlaces)) {
-      state.value.customPlaces = [];
-    }
-    state.value.customPlaces.push(hotelPlace);
-    insertPlaceIdAt(insertIdx, hotelPlace.id);
-    inlineInsertKind.value = "spot";
-    options?.onAdded?.();
-    return;
-  }
-
-  if (kind !== "spot") {
-    const mealLabel =
-      kind === "breakfast" ? "早餐" : kind === "lunch" ? "午餐" : "晚餐";
-    const mealTaggedPlace: Place = {
-      ...place,
-      id: `meal-${kind}-${Date.now().toString(36)}`,
-      stayMinutes: kind === "breakfast" ? 60 : 75,
-      tags: Array.from(new Set([...(place.tags || []), "美食", mealLabel])),
-    };
-    if (!Array.isArray(state.value.customPlaces)) {
-      state.value.customPlaces = [];
-    }
-    state.value.customPlaces.push(mealTaggedPlace);
-    insertPlaceIdAt(insertIdx, mealTaggedPlace.id);
-    inlineInsertKind.value = "spot";
-    options?.onAdded?.();
-    return;
-  }
-
-  const cloned = clonePlaceAsIndependentStop(place);
-  insertPlaceIdAt(insertIdx, cloned.id);
-  options?.onAdded?.();
-}
-
 function updateCustomPlaceName(placeId: string, nextName: string) {
   if (isReadonly.value || !state.value.customPlaces) return;
   const target = state.value.customPlaces.find((p) => p.id === placeId);
@@ -2627,6 +2428,33 @@ function updateCustomPlaceName(placeId: string, nextName: string) {
 const currentCityLabel = computed(
   () => state.value.customDestination?.trim() || cityNameMap[state.value.cityId] || "當地",
 );
+
+// 新增站點與插入餐點（見 composables/usePlannerStopInsert.ts）
+const {
+  inlineInsertKind,
+  insertMealAt,
+  insertPlaceAt,
+  addPlaceToCurrentDay,
+  handleAutocompleteSelect,
+  handleImportIgCandidates,
+  sidebarAnchorPlace,
+  geocodingCustom,
+  geocodeFeedback,
+  searchAndAddCustomPlace,
+} = usePlannerStopInsert({
+  state,
+  currentDay,
+  currentDayPlaces,
+  isReadonly,
+  currentCityLabel,
+  searchQuery,
+  resolvePlaceById,
+  clonePlaceAsIndependentStop,
+  remapDayIndexMaps,
+  pushUndoSnapshot,
+  showActionToast,
+  askConfirm,
+});
 
 const activePlaceCategory = ref<string>("all");
 // 場景標籤篩選（雨天室內／一人友善／長輩好走／推車友善；選項在 PlannerPlacePicker），與分類篩選疊加
@@ -2698,218 +2526,6 @@ const availablePlaces = computed(() => {
   );
 });
 
-// 清除指定索引位置上可能殘留的孤兒覆寫資料（防止新加入的站點意外吃到先前刪站殘留的名稱／備註／停留時間）
-function clearStopMetadataAt(day: PlannerState["days"][number], idx: number) {
-  if (day.stopNameOverrides && idx in day.stopNameOverrides) {
-    delete day.stopNameOverrides[idx];
-  }
-  if (day.stopNotes && idx in day.stopNotes) {
-    delete day.stopNotes[idx];
-  }
-  if (day.stayOverrides && idx in day.stayOverrides) {
-    delete day.stayOverrides[idx];
-  }
-  if (day.stopStartOverrides && idx in day.stopStartOverrides) {
-    delete day.stopStartOverrides[idx];
-  }
-  if (day.stopMealOverrides && idx in day.stopMealOverrides) {
-    delete day.stopMealOverrides[idx];
-  }
-  if (day.tickets && idx in day.tickets) {
-    delete day.tickets[idx];
-  }
-}
-
-function addPlaceToCurrentDay(placeId: string) {
-  if (isReadonly.value || !currentDay.value) return;
-  const base = resolvePlaceById(placeId);
-  if (!base) return;
-  confirmFarStopIfNeeded(base, () => doAddPlaceToCurrentDay(base));
-}
-
-function doAddPlaceToCurrentDay(base: Place) {
-  if (isReadonly.value || !currentDay.value) return;
-  pushUndoSnapshot();
-  const cloned = clonePlaceAsIndependentStop(base);
-  const newIdx = currentDay.value.placeIds.length;
-  clearStopMetadataAt(currentDay.value, newIdx);
-  currentDay.value.placeIds.push(cloned.id);
-  showActionToast(`已加入「${cloned.name}」至本日行程`, true);
-}
-
-function handleAutocompleteSelect(place: Place, _isCustom: boolean) {
-  if (isReadonly.value || !currentDay.value) return;
-  confirmFarStopIfNeeded(place, () => doHandleAutocompleteSelect(place));
-}
-
-function doHandleAutocompleteSelect(place: Place) {
-  if (isReadonly.value || !currentDay.value) return;
-  pushUndoSnapshot();
-  const cloned = clonePlaceAsIndependentStop(place);
-  const newIdx = currentDay.value.placeIds.length;
-  clearStopMetadataAt(currentDay.value, newIdx);
-  currentDay.value.placeIds.push(cloned.id);
-  geocodeFeedback.value = `已加入「${cloned.name}」至本日行程！`;
-  setTimeout(() => {
-    geocodeFeedback.value = "";
-  }, 3000);
-}
-
-// ── 從 IG 連結／攻略文字複製匯入口袋站點（UI 已抽離至 PlannerIgImportPanel.vue） ──
-function handleImportIgCandidates(chosen: IgImportCandidate[]) {
-  if (isReadonly.value || !currentDay.value || chosen.length === 0) return;
-  // 批次匯入：有定位、離今天其他站很遠、且同批沒有鄰近站陪著
-  // （整批換城市不算孤立）的，先一次確認再整批加入
-  const locatedChosen = chosen.filter(
-    (item) =>
-      item.located && typeof item.lat === "number" && typeof item.lng === "number",
-  );
-  const farChosen = locatedChosen.filter((item) => {
-    const probe = { name: item.name, lat: item.lat!, lng: item.lng! } as Place;
-    if (!farStopInfo(probe)) return false;
-    return !locatedChosen.some(
-      (other) =>
-        other !== item &&
-        calculateDistanceKm(item.lat!, item.lng!, other.lat!, other.lng!) <=
-          FAR_STOP_THRESHOLD_KM,
-    );
-  });
-  if (farChosen.length > 0) {
-    askConfirm(
-      `有 ${farChosen.length} 個站點離今天其他站點很遠，確定加入？`,
-      `${farChosen
-        .map((item) => `「${item.name.trim()}」`)
-        .join("、")} 離今天最近的站超過 ${FAR_STOP_THRESHOLD_KM} 公里，可能定位到同名地點或別的城市。確定整批加入這天嗎？`,
-      "確定加入",
-      () => doImportIgCandidates(chosen),
-      { tone: "primary", cancelLabel: "先不要" },
-    );
-    return;
-  }
-  doImportIgCandidates(chosen);
-}
-
-function doImportIgCandidates(chosen: IgImportCandidate[]) {
-  if (isReadonly.value || !currentDay.value || chosen.length === 0) return;
-
-  pushUndoSnapshot();
-  if (!Array.isArray(state.value.customPlaces)) {
-    state.value.customPlaces = [];
-  }
-  const anchor = sidebarAnchorPlace.value;
-  const cityLabel = currentCityLabel.value;
-  const countryLabel = resolveDestinationCountry(state.value.cityId, state.value.customDestination);
-
-  chosen.forEach((item, i) => {
-    const placeId = `ig-${state.value.cityId}-${Date.now().toString(36)}-${i}`;
-    const newPlace: Place = {
-      id: placeId,
-      name: item.name.trim(),
-      cityId: state.value.cityId,
-      cityName: cityLabel,
-      country: countryLabel,
-      category: "景點",
-      lat: item.located && typeof item.lat === "number" ? item.lat : anchor?.lat || 35.1795,
-      lng: item.located && typeof item.lng === "number" ? item.lng : anchor?.lng || 128.9382,
-      stayMinutes: 75,
-      openHours: "",
-      summary: item.located
-        ? `從 IG 靈感匯入：${item.displayAddress || item.name}`
-        : "從 IG 靈感匯入（尚未定位，可補貼 Google Maps 連結取得精準路線）。",
-      estimatedCostTwd: 500,
-      tags: ["IG 匯入"],
-    };
-    state.value.customPlaces!.push(newPlace);
-    const newIdx = currentDay.value!.placeIds.length;
-    clearStopMetadataAt(currentDay.value!, newIdx);
-    currentDay.value!.placeIds.push(placeId);
-
-    const noteParts = [item.note?.trim(), item.sourceUrl?.trim()].filter(Boolean);
-    if (noteParts.length > 0) {
-      if (!currentDay.value!.stopNotes) currentDay.value!.stopNotes = {};
-      currentDay.value!.stopNotes[newIdx] = noteParts.join(" · ");
-    }
-  });
-
-  showActionToast(`已從 IG 靈感匯入 ${chosen.length} 個站點`, true);
-}
-
-// 取得當日最後一個非機場景點作為右側地點搜尋的距離參考點
-const sidebarAnchorPlace = computed(() => {
-  const nonAirports = currentDayPlaces.value.filter((p) => !isAirportPlace(p));
-  return (
-    nonAirports[nonAirports.length - 1] || currentDayPlaces.value[0] || null
-  );
-});
-
-// 搜尋不到本地景點時，直接呼叫免費 /api/geocode 抓取真實經緯度並加入當日行程
-const geocodingCustom = ref(false);
-const geocodeFeedback = ref("");
-
-async function searchAndAddCustomPlace() {
-  const kw = searchQuery.value.trim();
-  if (!kw || isReadonly.value || !currentDay.value) return;
-  geocodingCustom.value = true;
-  geocodeFeedback.value = "";
-  try {
-    const geo = await $fetch<{
-      found: boolean;
-      lat?: number;
-      lng?: number;
-      displayName?: string;
-    }>("/api/geocode", {
-      query: {
-        q: kw,
-        city: state.value.cityId,
-        // 自訂目的地要把名稱傳給 geocode，否則搜尋會被鎖在釜山 viewbox 內
-        ...(state.value.customDestination?.trim()
-          ? { customCity: state.value.customDestination.trim() }
-          : {}),
-      },
-    });
-
-    if (geo?.found && typeof geo.lat === "number" && typeof geo.lng === "number") {
-      const newPlace: Place = {
-        id: `custom-${state.value.cityId}-${Date.now().toString(36)}`,
-        name: kw,
-        cityId: state.value.cityId,
-        cityName: currentCityLabel.value,
-        country:
-          resolveDestinationCountry(state.value.cityId, state.value.customDestination) ||
-          state.value.customDestination?.trim() ||
-          "", 
-        category: "景點",
-        lat: geo.lat,
-        lng: geo.lng,
-        stayMinutes: 90,
-        openHours: "",
-        summary: `已定位：${geo.displayName?.split(",").slice(0, 2).join(" ") || kw}`,
-        estimatedCostTwd: 500,
-        tags: ["自訂", "必去"],
-      };
-      confirmFarStopIfNeeded(newPlace, () => {
-        if (!currentDay.value) return;
-        if (!Array.isArray(state.value.customPlaces)) {
-          state.value.customPlaces = [];
-        }
-        state.value.customPlaces.push(newPlace);
-        currentDay.value.placeIds.push(newPlace.id);
-        searchQuery.value = "";
-        geocodeFeedback.value = `已真實定位「${kw}」並加入本日行程！`;
-        setTimeout(() => {
-          geocodeFeedback.value = "";
-        }, 3000);
-      });
-    } else {
-      geocodeFeedback.value = `找不到「${kw}」的精準座標，建議改輸入完整地標或英文名再試。`;
-    }
-  } catch {
-    geocodeFeedback.value = "定位服務暫時無回應，請稍後再試。";
-  } finally {
-    geocodingCustom.value = false;
-  }
-}
-
 const {
   showFlightEditor,
   showCarEditor,
@@ -2936,22 +2552,6 @@ const {
   clonePlaceAsIndependentStop,
   clearStopMetadataAt,
 });
-
-// 在 insertIdx 插入站點並同步重映所有 index 附屬欄位，避免後面站點的
-// 名稱／停留／指定時間／票券整排錯位一格。
-function insertPlaceIdAt(insertIdx: number, placeId: string) {
-  if (!currentDay.value) return;
-  const oldLen = currentDay.value.placeIds.length;
-  const at = Math.max(0, Math.min(insertIdx, oldLen));
-  currentDay.value.placeIds.splice(at, 0, placeId);
-  const newOrderOldIndices: number[] = [];
-  for (let i = 0; i < oldLen; i++) {
-    if (i === at) newOrderOldIndices.push(-1);
-    newOrderOldIndices.push(i);
-  }
-  if (at >= oldLen) newOrderOldIndices.push(-1);
-  remapDayIndexMaps(currentDay.value, newOrderOldIndices);
-}
 
 // 刪除、上移／下移或拖曳站點時，同步重映所有以站點索引為鍵的附屬欄位，避免自訂名稱／備註／停留時間錯位
 function remapDayIndexMaps(
