@@ -332,6 +332,28 @@ describe('usePlannerTripsSwitcher', () => {
     expect(deps.navigate).toHaveBeenLastCalledWith('/planner/new')
   })
 
+  it('已登入刪目前這份：帳號刪除還沒回應也不會跳回剛刪的那份，清單立刻拿掉', async () => {
+    const { sw, deps, confirms, accountTrips, authUser, cloudTripId, setLocal } = setupSwitcher({
+      activeId: 'c1',
+      local: [localTrip('t2')],
+      storage: { tripfly_planner_v2_c1: '{}', tripfly_edit_key_c1: 'k' },
+    })
+    authUser.value = { sub: '1', email: 'e', name: 'n' }
+    // 帳號裡的 c1 比本機 t2 新，合併後排第一
+    accountTrips.value = [accountTrip('c1', { editKey: 'k', updatedAt: '2099-01-01T00:00:00.000Z' })]
+    cloudTripId.value = 'c1'
+    // 帳號刪除 API 遲遲不回（模擬網路延遲）
+    deps.removeTripFromAccount.mockImplementation(() => new Promise(() => {}))
+    sw.refreshSavedTripsList()
+    expect(sw.savedTripsList.value[0].id).toBe('c1')
+    await sw.deleteSavedTrip('c1')
+    setLocal([localTrip('t2')])
+    await confirms[0].action()
+    expect(deps.removeTripFromAccount).toHaveBeenCalledWith('c1')
+    expect(sw.savedTripsList.value.map((t) => t.id)).toEqual(['t2'])
+    expect(deps.navigate).toHaveBeenLastCalledWith('/planner/t2')
+  })
+
   it('上架中的行程要先下架，下架成功才跳刪除確認', async () => {
     const pub: PublishedRecord = { slug: 's1', title: 'x', authorName: 'a', sourcePlannerId: 't2', publishedAt: '', updatedAt: '' }
     const { sw, deps, confirms, publishedSlug } = setupSwitcher({ published: [pub] })

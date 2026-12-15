@@ -197,11 +197,14 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
     } catch {
       // 忽略
     }
+    // 帳號刪除是非同步的：先在畫面上拿掉，不等 API 回應，
+    // 否則清單裡還有剛刪的那份，刪目前行程會跳回它自己（還可能被自動存檔救回來）
+    accountTrips.value = accountTrips.value.filter((t) => t.id !== targetId)
     void opts.removeTripFromAccount(targetId)
     refreshSavedTripsList()
     if (targetId === activeTripId()) {
       showTripsSwitcher.value = false
-      const nextTrip = savedTripsList.value[0]
+      const nextTrip = savedTripsList.value.find((t) => t.id !== targetId)
       if (nextTrip) {
         opts.navigate(`/planner/${nextTrip.id}`)
       } else {
