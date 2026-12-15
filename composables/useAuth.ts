@@ -104,12 +104,16 @@ export function useAuth() {
     }
   }
 
-  async function syncTripToAccount(record: Omit<AccountTripRecord, 'updatedAt'>) {
+  /** restore：使用者明確重新打開（共編連結）時才把以前移除過的行程加回帳號；自動同步不帶 */
+  async function syncTripToAccount(
+    record: Omit<AccountTripRecord, 'updatedAt'>,
+    options: { restore?: boolean } = {},
+  ) {
     if (!user.value || !record.id || record.id === 'new') return
     try {
       const res = await $fetch<{ ok?: boolean; trips?: AccountTripRecord[] }>('/api/auth/trips', {
         method: 'POST',
-        body: record,
+        body: options.restore ? { ...record, restore: true } : record,
       })
       if (Array.isArray(res?.trips)) {
         accountTrips.value = res.trips
@@ -119,11 +123,12 @@ export function useAuth() {
     }
   }
 
-  async function removeTripFromAccount(tripId: string) {
+  /** remember：使用者主動「從我的行程移除」，伺服器記下來，別台裝置的自動同步不會再加回；空白草稿清理不帶 */
+  async function removeTripFromAccount(tripId: string, options: { remember?: boolean } = {}) {
     if (!user.value || !tripId) return
     try {
       const res = await $fetch<{ ok?: boolean; trips?: AccountTripRecord[] }>(
-        `/api/auth/trips/${encodeURIComponent(tripId)}`,
+        `/api/auth/trips/${encodeURIComponent(tripId)}${options.remember ? '?remember=1' : ''}`,
         { method: 'DELETE' },
       )
       if (Array.isArray(res?.trips)) {

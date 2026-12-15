@@ -30,6 +30,9 @@ export default defineEventHandler(async (event) => {
     updatedAt: new Date().toISOString(),
   }
 
-  const trips = await upsertUserTripRecord(event, user.sub, record)
-  return { ok: true, trips }
+  // restore：使用者用共編連結重新打開等明確動作，才把移除過的行程加回帳號
+  const { trips, skipped } = await upsertUserTripRecord(event, user.sub, record, {
+    restore: (body as { restore?: unknown }).restore === true,
+  })
+  return { ok: true, trips, skipped: skipped || undefined }
 })

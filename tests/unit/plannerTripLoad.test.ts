@@ -175,6 +175,20 @@ describe('usePlannerTripLoad：開頁載入', () => {
     expect(load.isInitialLoading.value).toBe(false)
     await Promise.resolve()
     expect(deps.syncCurrentTripToGoogleAccount).toHaveBeenCalledTimes(1)
+    // 帶共編連結打開＝明確動作：以前從我的行程移除過也重新加回帳號
+    expect(deps.syncCurrentTripToGoogleAccount).toHaveBeenCalledWith({ restore: true })
+  })
+
+  it('雲端行程用本機記住的金鑰打開（沒帶共編連結）：同步帳號但不帶 restore', async () => {
+    const { load, deps } = setupLoad({
+      plannerId: 'cloud1',
+      storage: { tripfly_edit_key_cloud1: 'K1' },
+      fetchTrip: async () => ({ id: 'cloud1', version: 1, plan: cloudPlan(), storageMode: 'memory' }),
+    })
+    expect(await load.loadInitialTrip()).toBe('cloud')
+    await Promise.resolve()
+    expect(deps.syncCurrentTripToGoogleAccount).toHaveBeenCalledTimes(1)
+    expect(deps.syncCurrentTripToGoogleAccount).toHaveBeenCalledWith(undefined)
   })
 
   it('雲端行程沒帶金鑰：先唯讀；帳號裡存有金鑰就自動恢復編輯', async () => {
@@ -335,7 +349,7 @@ describe('usePlannerTripsSwitcher', () => {
     setLocal([localTrip('t2')])
     await confirms[0].action()
     expect(storage.map.size).toBe(0)
-    expect(deps.removeTripFromAccount).toHaveBeenCalledWith('t1')
+    expect(deps.removeTripFromAccount).toHaveBeenCalledWith('t1', { remember: true })
     expect(deps.navigate).toHaveBeenLastCalledWith('/planner/t2')
 
     setLocal([])
@@ -361,7 +375,7 @@ describe('usePlannerTripsSwitcher', () => {
     await sw.deleteSavedTrip('c1')
     setLocal([localTrip('t2')])
     await confirms[0].action()
-    expect(deps.removeTripFromAccount).toHaveBeenCalledWith('c1')
+    expect(deps.removeTripFromAccount).toHaveBeenCalledWith('c1', { remember: true })
     expect(sw.savedTripsList.value.map((t) => t.id)).toEqual(['t2'])
     expect(deps.navigate).toHaveBeenLastCalledWith('/planner/t2')
   })
@@ -420,7 +434,13 @@ describe('usePlannerTripsSwitcher', () => {
     blank.accountTrips.value = [accountTrip('c2')]
     blank.state.value = makeState({ title: '' })
     blank.sw.syncCurrentTripToGoogleAccount()
+    // 空白草稿清理不記「使用者移除過」，之後補內容還能同步
     expect(blank.deps.removeTripFromAccount).toHaveBeenCalledWith('c2')
+    expect(blank.deps.removeTripFromAccount.mock.calls.at(-1)).toHaveLength(1)
+
+    // 明確重新打開（共編連結）才帶 restore
+    sw.syncCurrentTripToGoogleAccount({ restore: true })
+    expect(deps.syncTripToAccount).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'c1' }), { restore: true })
     expect(blank.deps.syncTripToAccount).not.toHaveBeenCalled()
   })
 })

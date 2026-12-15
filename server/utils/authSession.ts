@@ -259,26 +259,89 @@ async function saveUserTripRecords(
   memoryUserTrips.set(kvKey, trimmed)
 }
 
+// ── 使用者主動「從我的行程移除」的紀錄 ──
+// 移除只清帳號清單、雲端行程本身還在；別台裝置還留著本機副本，打開時的自動同步會把它加回帳號。
+// 記下移除過的 id：自動同步遇到就略過；用共編連結重新打開、認領等明確動作（restore）才加回並清掉紀錄。
+// 空白草稿的自動清理不記（之後補了內容還要能正常同步）。
+export interface RemovedTripMark {
+  id: string
+  removedAt: string
+}
+const REMOVED_TRIP_TTL_MS = 180 * 24 * 60 * 60 * 1000 // 與雲端行程保存期一致
+const memoryRemovedTrips = new Map<string, RemovedTripMark[]>()
+
+function getRemovedTripsKvKey(sub: string): string {
+  return `user_removed_trips:v1:${sub}`
+}
+
+export async function getRemovedTripMarks(event: H3Event, userSub: string, now = Date.now()): Promise<RemovedTripMark[]> {
+  const kvKey = getRemovedTripsKvKey(userSub)
+  let list: RemovedTripMark[] = []
+  try {
+    const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+    if (kv && typeof kv.get === 'function') {
+      const data = await kv.get(kvKey, 'json')
+      if (Array.isArray(data)) list = data as RemovedTripMark[]
+    } else {
+      list = memoryRemovedTrips.get(kvKey) || []
+    }
+  } catch {
+    // 略過 KV 讀取失敗
+  }
+  return list.filter((m) => m && typeof m.id === 'string' && now - Date.parse(m.removedAt) < REMOVED_TRIP_TTL_MS)
+}
+
+async function saveRemovedTripMarks(event: H3Event, userSub: string, marks: RemovedTripMark[]): Promise<void> {
+  const kvKey = getRemovedTripsKvKey(userSub)
+  const trimmed = marks.slice(0, 200)
+  try {
+    const kv = (event?.context as any)?.cloudflare?.env?.TRIPS_KV
+    if (kv && typeof kv.put === 'function') {
+      await kv.put(kvKey, JSON.stringify(trimmed))
+      return
+    }
+  } catch {
+    // 略過 KV 寫入失敗
+  }
+  memoryRemovedTrips.set(kvKey, trimmed)
+}
+
 export async function upsertUserTripRecord(
   event: H3Event,
   userSub: string,
   record: UserTripRecord,
-): Promise<UserTripRecord[]> {
+  options: { restore?: boolean } = {},
+): Promise<{ trips: UserTripRecord[]; skipped: boolean }> {
   const list = await getUserTripRecords(event, userSub)
+  const marks = await getRemovedTripMarks(event, userSub)
+  if (marks.some((m) => m.id === record.id)) {
+    // 使用者移除過：自動同步不加回；明確重新打開才加回並清掉紀錄
+    if (!options.restore) return { trips: list, skipped: true }
+    await saveRemovedTripMarks(event, userSub, marks.filter((m) => m.id !== record.id))
+  }
   const filtered = list.filter((item) => item.id !== record.id)
   const next = [record, ...filtered].slice(0, 50)
   await saveUserTripRecords(event, userSub, next)
-  return next
+  return { trips: next, skipped: false }
 }
 
 export async function removeUserTripRecord(
   event: H3Event,
   userSub: string,
   tripId: string,
+  options: { remember?: boolean; now?: number } = {},
 ): Promise<UserTripRecord[]> {
   const list = await getUserTripRecords(event, userSub)
   const next = list.filter((item) => item.id !== tripId)
   await saveUserTripRecords(event, userSub, next)
+  if (options.remember) {
+    const now = options.now ?? Date.now()
+    const marks = await getRemovedTripMarks(event, userSub, now)
+    await saveRemovedTripMarks(event, userSub, [
+      { id: tripId, removedAt: new Date(now).toISOString() },
+      ...marks.filter((m) => m.id !== tripId),
+    ])
+  }
   return next
 }
 
@@ -365,8 +428,9 @@ export async function applyPendingTripClaims(
     list = memoryPendingClaims.get(kvKey) || []
   }
   if (!list.length) return
+  // 認領是明確動作：就算以前移除過也加回
   for (const record of list) {
-    await upsertUserTripRecord(event, user.sub, record)
+    await upsertUserTripRecord(event, user.sub, record, { restore: true })
   }
   if (kv && typeof kv.delete === 'function') {
     await kv.delete(kvKey).catch(() => {})

@@ -35,8 +35,11 @@ export interface PlannerTripsSwitcherOptions {
   fetchAuthMe: () => Promise<unknown>
   fetchPublished: () => Promise<unknown>
   unpublishItinerary: (slug: string) => Promise<boolean>
-  syncTripToAccount: (record: Omit<AccountTripRecord, 'updatedAt'>) => Promise<unknown>
-  removeTripFromAccount: (tripId: string) => Promise<unknown>
+  syncTripToAccount: (
+    record: Omit<AccountTripRecord, 'updatedAt'>,
+    options?: { restore?: boolean },
+  ) => Promise<unknown>
+  removeTripFromAccount: (tripId: string, options?: { remember?: boolean }) => Promise<unknown>
   ensureCloudTrip: () => Promise<unknown>
   askConfirm: AskConfirm
   navigate: (path: string) => unknown
@@ -99,7 +102,8 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
     }),
   )
 
-  function syncCurrentTripToGoogleAccount() {
+  /** restore：用共編連結明確打開時帶，讓以前移除過的行程重新加回帳號 */
+  function syncCurrentTripToGoogleAccount(options: { restore?: boolean } = {}) {
     if (!authUser.value || !cloudTripId.value || isReadonly.value) return
     // 純空白（0 站未命名無實質內容）不進帳號同步；已分享（有共編金鑰／上架中）受保護照常同步。
     // 曾經同步過、後來被刪到純空白的，從帳號清單移除（本機草稿還在）。
@@ -109,7 +113,7 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
       }
       return
     }
-    void opts.syncTripToAccount({
+    const record = {
       id: cloudTripId.value,
       editKey: cloudEditKey.value || undefined,
       title: state.value.title || '未命名行程',
@@ -118,7 +122,9 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
       stopsCount: totalStopsCount.value,
       startDate: state.value.startDate,
       substantive: hasSubstantive.value || undefined,
-    })
+    }
+    if (options.restore) void opts.syncTripToAccount(record, { restore: true })
+    else void opts.syncTripToAccount(record)
   }
 
   // 登入後自動把這份行程存進帳號（新增／複製來的都算）：
@@ -222,7 +228,7 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
     // 帳號刪除是非同步的：先在畫面上拿掉，不等 API 回應，
     // 否則清單裡還有剛刪的那份，刪目前行程會跳回它自己（還可能被自動存檔救回來）
     accountTrips.value = accountTrips.value.filter((t) => t.id !== targetId)
-    void opts.removeTripFromAccount(targetId)
+    void opts.removeTripFromAccount(targetId, { remember: true })
     refreshSavedTripsList()
     if (targetId === activeTripId()) {
       showTripsSwitcher.value = false

@@ -180,7 +180,7 @@ function handleDeleteTrip(trip: MyTripSummary) {
       } catch {
         // 忽略無痕模式錯誤
       }
-      await removeTripFromAccount(trip.id)
+      await removeTripFromAccount(trip.id, { remember: true })
       trips.value = trips.value.filter((item) => item.id !== trip.id)
     },
   )

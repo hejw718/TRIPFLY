@@ -38,7 +38,7 @@ export interface PlannerTripLoadOptions {
   scheduleCloudSync: () => void
   accountTrips: Ref<AccountTripRecord[]>
   fetchAuthMe: () => Promise<unknown>
-  syncCurrentTripToGoogleAccount: () => void
+  syncCurrentTripToGoogleAccount: (options?: { restore?: boolean }) => void
   refreshSavedTripsList: () => void
   setInitialPlannerStep: (fallback: PlannerStep, options?: { stripData?: boolean }) => void
   /** 開頁時的網址資訊：hash（#key=）、?key=、?data= */
@@ -176,7 +176,8 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
             isCloudReadonly.value = false
             storeEditKeyAndPlan(res.id, activeKey, res.plan)
             void opts.fetchAuthMe().then(() => {
-              opts.syncCurrentTripToGoogleAccount()
+              // 帶共編連結打開＝明確動作：以前從我的行程移除過也重新加回帳號
+              opts.syncCurrentTripToGoogleAccount(incomingKey ? { restore: true } : undefined)
             })
           } else {
             // 沒帶共編金鑰時先切換為唯讀；若登入者帳號裡存有這份行程的編輯金鑰，自動還原編輯權限
