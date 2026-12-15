@@ -3,6 +3,7 @@ import BottomSheet from "~/components/ui/BottomSheet.vue";
 const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/planner/OwnedPassSourceForm.vue"));
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import type { buildTicketTrial } from "~/utils/ticketTrial";
+import type { DirectTicketLink } from "~/config/affiliates";
 
 type TicketTrial = ReturnType<typeof buildTicketTrial>;
 type TicketTrialRow = TicketTrial["rows"][number];
@@ -19,7 +20,7 @@ defineProps<{
   isPassOwned: (passId: string) => boolean;
   getOwnedPassSource: (passId: string) => string;
   getOwnedPassLink: (passId: string) => string;
-  ticketCompareLinks: (name: string) => Array<{ label: string; url: string; provider: string }>;
+  ticketCompareLinks: (name: string) => DirectTicketLink[];
 }>();
 defineEmits<{
   close: [];

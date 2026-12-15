@@ -111,13 +111,13 @@ const statusBadge = computed(() => {
     </div>
     <div v-if="row.status !== 'overlap' && !owned" class="w-full sm:max-w-sm">
       <AffiliateCompareButtons
-        v-if="row.status !== 'overlap' && !owned && compareLinks.length > 0"
+        v-if="compareLinks.length > 0"
         label="三家比價看看"
         :links="compareLinks"
         @click="$emit('compare-click', $event)"
       />
       <p
-        v-else-if="row.status !== 'overlap' && !owned"
+        v-else
         class="rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485]"
       >
         <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}

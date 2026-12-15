@@ -1,7 +1,9 @@
-import type { HotelStayItem, Place } from "~/types/travel";
+import type { Place } from "~/types/travel";
 
 export interface SampleCityHotel {
-  place: Place;
+  /** 只拿座標與城市做住宿佔位卡，不是完整地點（沒有費用、標籤） */
+  place: Omit<Place, "cityName" | "country" | "estimatedCostTwd" | "tags"> &
+    Partial<Pick<Place, "cityName" | "country">>;
   areaNote: string;
 }
 
@@ -14,7 +16,7 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
       id: "hotel-sample-busan-lotte",
       cityId: "busan",
       name: "釜山樂天飯店（Lotte Hotel Busan）",
-      category: "住宿飯店",
+      category: "住宿區域",
       lat: 35.1568,
       lng: 129.0558,
       stayMinutes: 30,
@@ -28,7 +30,7 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
       id: "hotel-sample-seoul-solaria",
       cityId: "seoul",
       name: "明洞索拉利亞西鐵飯店（Solaria Nishitetsu Hotel）",
-      category: "住宿飯店",
+      category: "住宿區域",
       lat: 37.5622,
       lng: 126.9852,
       stayMinutes: 30,
@@ -42,7 +44,7 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
       id: "hotel-sample-kansai-namba",
       cityId: "kansai",
       name: "難波東方飯店（Namba Oriental Hotel）",
-      category: "住宿飯店",
+      category: "住宿區域",
       lat: 34.6656,
       lng: 135.5034,
       stayMinutes: 30,
@@ -56,7 +58,7 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
       id: "hotel-sample-tokyo-ueno",
       cityId: "tokyo",
       name: "上野三井花園飯店（Mitsui Garden Hotel Ueno）",
-      category: "住宿飯店",
+      category: "住宿區域",
       lat: 35.7124,
       lng: 139.7785,
       stayMinutes: 30,
@@ -70,7 +72,7 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
       id: "hotel-sample-okinawa-gracery",
       cityId: "okinawa",
       name: "那霸格拉斯麗飯店（Hotel Gracery Naha）",
-      category: "住宿飯店",
+      category: "住宿區域",
       lat: 26.2148,
       lng: 127.6808,
       stayMinutes: 30,
@@ -84,7 +86,7 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
       id: "hotel-sample-shikoku-clement",
       cityId: "shikoku",
       name: "JR 高松克雷緬特飯店（JR Hotel Clement Takamatsu）",
-      category: "住宿飯店",
+      category: "住宿區域",
       lat: 34.3516,
       lng: 134.0485,
       stayMinutes: 30,
@@ -98,7 +100,7 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
       id: "hotel-sample-jeju-maison-glad",
       cityId: "jeju",
       name: "濟州梅生格萊德飯店（Maison Glad Jeju）",
-      category: "住宿飯店",
+      category: "住宿區域",
       lat: 33.4858,
       lng: 126.4874,
       stayMinutes: 30,
@@ -108,21 +110,6 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
     areaNote: "蓮洞商圈・離機場近，第一晚與最後一晚最方便",
   },
 };
-
-export function buildSampleHotelStay(
-  cityId: string,
-  daysCount: number,
-): HotelStayItem | null {
-  const sample = SAMPLE_CITY_HOTELS[cityId];
-  if (!sample) return null;
-  return {
-    id: `sample-stay-${cityId}`,
-    place: sample.place,
-    checkInDay: 1,
-    checkOutDay: Math.max(2, daysCount + 1),
-    note: "今晚住這裡（可自行更換或刪除）",
-  };
-}
 
 /** 各城市主要交通樞紐（佔位住宿的出發錨點名稱） */
 export const CITY_HUB_NAMES: Record<string, string> = {

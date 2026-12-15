@@ -217,7 +217,7 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
               :class="isUrgent ? 'text-[#B85D3B] font-semibold' : 'text-[#4A6B5D]'"
             >
               <template v-if="(progress.minutesUntilLatestDepart ?? 0) > 0">
-                · 還剩 {{ formatDurationZh(progress.minutesUntilLatestDepart) }}
+                · 還剩 {{ formatDurationZh(progress.minutesUntilLatestDepart ?? 0) }}
               </template>
               <template v-else-if="(progress.minutesUntilLatestDepart ?? 0) === 0">
                 · 就是現在出發！

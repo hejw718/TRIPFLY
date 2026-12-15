@@ -5,7 +5,7 @@
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import PlannerSegmentConnector from "~/components/planner/PlannerSegmentConnector.vue";
 import PlannerStopCard from "~/components/planner/PlannerStopCard.vue";
-import type { Place, PlaceTicketInfo } from "~/types/travel";
+import type { Place, PlaceTicketInfo, SegmentOverride } from "~/types/travel";
 import type { FlightTimelineEvent as FlightEvent } from "~/utils/flightTimeline";
 import type { AirportWaitSummary } from "~/utils/routeMath";
 import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
@@ -40,7 +40,7 @@ export interface TimelineRow {
 defineProps<{
   rows: TimelineRow[];
   readonly: boolean;
-  countryHint?: string;
+  countryHint?: string | null;
   draggingIndex: number | null;
   highlightedIndex: number | null;
   dragOverIndex: number | null;
@@ -62,7 +62,7 @@ const emit = defineEmits<{
   drop: [idx: number];
   dragend: [];
   openSegment: [idx: number];
-  selectSegmentMode: [idx: number, mode: string];
+  selectSegmentMode: [idx: number, mode: SegmentOverride["mode"] | undefined];
   appendAirport: [];
 }>();
 </script>

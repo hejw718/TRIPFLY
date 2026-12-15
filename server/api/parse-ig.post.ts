@@ -1,6 +1,7 @@
-import { defineEventHandler, readBody } from 'h3'
+import { defineEventHandler } from 'h3'
 import type { CityId } from '~/types/travel'
 import { enforceRateLimit } from '~/server/utils/rateLimit'
+import { readBodyOrEmpty } from '~/server/utils/readBodyOrEmpty'
 
 export interface ParsedInspirationItem {
   name: string
@@ -150,11 +151,11 @@ function extractCandidatesFromText(
 
 export default defineEventHandler(async (event) => {
   enforceRateLimit(event, 'parse-ig', 10, 60 * 1000)
-  const body = (await readBody<{
+  const body = await readBodyOrEmpty<{
     text?: string
     cityId?: CityId
     customCity?: string
-  }>(event).catch(() => ({}))) || {}
+  }>(event)
 
   const rawText = String(body.text || '').trim().slice(0, 6000)
   const cityId = (body.cityId || 'busan') as CityId

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
-import type { Place } from "~/types/travel";
+import type { CityId, Place } from "~/types/travel";
 
 defineProps<{
   open: boolean;
-  cityId: string;
+  cityId: CityId;
   cityLabel: string;
   customCity?: string;
   applyAllDays: boolean;

@@ -1375,7 +1375,7 @@ onBeforeUnmount(() => {
     <Teleport to="body">
           <Transition name="sheet">
             <div
-              v-if="showLogisticsSheet"
+              v-if="showLogisticsSheet && state"
               class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
               @click.self="showLogisticsSheet = false"
             >

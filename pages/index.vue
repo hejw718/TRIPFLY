@@ -613,7 +613,7 @@ function clearFilters() {
             <button
               type="button"
               class="mt-0.5 flex h-8 w-full items-center justify-center gap-1 text-xs text-[#5D7485] transition-colors hover:text-[#1E3240]"
-              @click="startBlankTrip"
+              @click="startBlankTrip()"
             >
               或從空白開始排
               <ArrowRightIcon />

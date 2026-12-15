@@ -1,7 +1,7 @@
 import type { ItineraryPassItem } from '~/types/travel'
 import { classifyPass, shortPassName } from '~/utils/ticketBinding'
 
-export type SegmentTicketMode = 'walk' | 'transit' | 'car'
+export type SegmentTicketMode = 'walk' | 'transit' | 'car' | 'taxi'
 
 // 每段交通用什麼票：交通周遊券寫「適用：X」，租車段只寫「自駕」，
 // 大眾運輸沒標套票就是單程票；步行與計程車不硬套票券。

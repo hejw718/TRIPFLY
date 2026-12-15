@@ -1,5 +1,6 @@
-import { defineEventHandler, readBody } from 'h3'
+import { defineEventHandler } from 'h3'
 import { enforceRateLimit } from '~/server/utils/rateLimit'
+import { readBodyOrEmpty } from '~/server/utils/readBodyOrEmpty'
 
 export interface LiveTransitStep {
   type: 'subway' | 'bus' | 'rail' | 'walk'
@@ -663,7 +664,7 @@ export default defineEventHandler(async (event) => {
       '',
   ).trim()
 
-  const body = (await readBody<TransitRouteRequestBody>(event).catch(() => ({}))) || {}
+  const body = await readBodyOrEmpty<TransitRouteRequestBody>(event)
   const mode: 'transit' | 'car' = body.mode === 'car' ? 'car' : 'transit'
   const rawSegments = Array.isArray(body.segments) ? body.segments.slice(0, 12) : []
 

@@ -4,6 +4,7 @@ import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { formatDurationShortZh } from "~/utils/routeMath";
+import type { SegmentOverride } from "~/types/travel";
 import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
 
 defineProps<{
@@ -17,7 +18,8 @@ defineProps<{
 }>();
 defineEmits<{
   open: [idx: number];
-  "select-mode": [idx: number, mode: string];
+  /** mode 為 undefined 時代表「恢復自動」 */
+  "select-mode": [idx: number, mode: SegmentOverride["mode"] | undefined];
 }>();
 </script>
 

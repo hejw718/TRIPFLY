@@ -24,7 +24,7 @@ defineProps<{
   ticketPassId?: string;
   displayName: string;
   note?: string;
-  countryHint?: string;
+  countryHint?: string | null;
   closedDayWarning?: string | null;
   ticketUrl?: string | null;
   stayLabel: string;

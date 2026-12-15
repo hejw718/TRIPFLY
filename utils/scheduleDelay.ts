@@ -193,7 +193,7 @@ export function computeDelayedSchedule(
 export function buildBaseStopsFromTimeline(
   places: Place[],
   timeline: Array<{ arrivalTime: string; departTime: string; stayMinutes: number }>,
-  transportMode: 'transit' | 'car'
+  transportMode: 'transit' | 'car' | 'taxi'
 ): BaseScheduleStop[] {
   return places.map((place, idx) => {
     const slot = timeline[idx]

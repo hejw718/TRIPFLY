@@ -272,7 +272,7 @@ export function usePlannerStopInsert(options: {
         index,
         cityId: state.value.cityId,
         cityLabel: currentCityLabel.value,
-        country: destinationCountry(),
+        country: destinationCountry() || "",
         anchor,
         now: stamp,
       });

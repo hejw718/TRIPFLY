@@ -1,6 +1,7 @@
-import { createError, defineEventHandler, readBody } from 'h3'
+import { createError, defineEventHandler } from 'h3'
 import { getSessionUser, setUserNickname } from '~/server/utils/authSession'
 import { checkPublicTextModeration } from '~/server/utils/contentModeration'
+import { readBodyOrEmpty } from '~/server/utils/readBodyOrEmpty'
 
 // 設定／修改公開分享用的暱稱（存帳號，之後發布自動帶入）
 export default defineEventHandler(async (event) => {
@@ -8,7 +9,7 @@ export default defineEventHandler(async (event) => {
   if (!user) {
     throw createError({ statusCode: 401, statusMessage: '請先登入，再設定暱稱。' })
   }
-  const body = (await readBody<{ nickname?: string }>(event).catch(() => ({}))) || {}
+  const body = await readBodyOrEmpty<{ nickname?: string }>(event)
   const nickname = String(body.nickname || '').replace(/\s+/g, ' ').trim()
   if (!nickname) {
     throw createError({ statusCode: 400, statusMessage: '請填暱稱，公開頁會顯示這個名字。' })

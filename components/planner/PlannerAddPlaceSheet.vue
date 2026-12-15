@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
-import type { Place } from "~/types/travel";
+import type { CityId, Place } from "~/types/travel";
 
 export type InlineInsertKind = "spot" | "breakfast" | "lunch" | "dinner" | "hotel";
 
@@ -10,7 +10,7 @@ defineProps<{
   insertIdx: number;
   dayPlacesCount: number;
   kind: InlineInsertKind;
-  cityId: string;
+  cityId: CityId;
   cityLabel: string;
   /** 自訂目的地（例如「希臘」）：有填時搜尋與推薦都以它為準，不用 cityId 的內建城市 */
   customCity?: string;
@@ -21,7 +21,7 @@ defineProps<{
 defineEmits<{
   close: [];
   "update:kind": [kind: InlineInsertKind];
-  select: [place: Place];
+  select: [place: Place, isCustom: boolean];
   "add-meal-placeholder": [];
 }>();
 </script>
@@ -50,7 +50,7 @@ defineEmits<{
         :exclude-ids="excludeIds"
         :extra-places="extraPlaces"
         :placeholder="`搜尋${cityLabel}景點、餐廳或地標…`"
-        @select="(pl) => $emit('select', pl)"
+        @select="(pl, isCustom) => $emit('select', pl, isCustom)"
       />
       <button v-if="kind !== 'spot' && kind !== 'hotel'" type="button" class="shrink-0 self-start text-xs text-[#7B91A1] underline underline-offset-4" @click="$emit('add-meal-placeholder')">還沒決定餐廳？先放空位</button>
     </div>

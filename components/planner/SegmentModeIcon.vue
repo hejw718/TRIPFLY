@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // 站間交通方式的小圖示：放在時間軸左側線上的圓圈裡，一眼分得出走路／搭車／開車。
 // 純線條 SVG（currentColor），不使用 emoji，顏色由外層文字色決定。
+import type { SegmentDisplayMode } from "~/utils/segmentDisplay";
+
+// 計程車與自駕共用車子圖示
 defineProps<{
-  mode: "walk" | "transit" | "car";
+  mode: SegmentDisplayMode;
 }>();
 </script>
 

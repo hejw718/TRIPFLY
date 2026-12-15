@@ -1,9 +1,10 @@
-import { createError, defineEventHandler, readBody } from 'h3'
+import { createError, defineEventHandler } from 'h3'
 import {
   getSessionUser,
   upsertUserTripRecord,
   type UserTripRecord,
 } from '~/server/utils/authSession'
+import { readBodyOrEmpty } from '~/server/utils/readBodyOrEmpty'
 
 export default defineEventHandler(async (event) => {
   const user = await getSessionUser(event)
@@ -11,7 +12,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: '尚未登入' })
   }
 
-  const body = (await readBody<Partial<UserTripRecord>>(event).catch(() => ({}))) || {}
+  const body = await readBodyOrEmpty<Partial<UserTripRecord>>(event)
   const id = String(body.id || '').trim()
   if (!id || !/^[a-z0-9_-]{4,40}$/i.test(id)) {
     throw createError({ statusCode: 400, statusMessage: '無效的行程 ID' })
