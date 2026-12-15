@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import { getCloudflareKv } from '~/server/utils/cloudflareKv'
 import type { PlannerState } from '~/types/travel'
+import { CLOUD_TRIP_ID_CHARS } from '~/utils/cloudTripId'
 
 export interface CloudTripRecord {
   id: string
@@ -30,7 +31,8 @@ const MAX_DAYS_ALLOWED = 21
 
 // 使用 Web Crypto API 密碼學安全亂數，防止 ID 與共編金鑰被預測
 function secureRandomToken(length: number): string {
-  const chars = 'abcdefghjkmnpqrstuvwxyz23456789'
+  // 與前端判斷「可能是雲端行程」共用同一份字元集（utils/cloudTripId.ts）
+  const chars = CLOUD_TRIP_ID_CHARS
   const bytes = new Uint8Array(length)
   if (typeof globalThis.crypto?.getRandomValues === 'function') {
     globalThis.crypto.getRandomValues(bytes)

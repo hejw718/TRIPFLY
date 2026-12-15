@@ -7,6 +7,7 @@ import type { CloudStorageMode, CloudSyncStatus } from '~/composables/usePlanner
 import type { PlannerState } from '~/types/travel'
 import type { MyTripSummary } from '~/utils/myTrips'
 import { normalizeLoadedPlan } from '~/utils/normalizeLoadedPlan'
+import { mayBeCloudTripId } from '~/utils/cloudTripId'
 import { draftFingerprint, mergeSavedTrips, parseIncomingEditKey, removeTripConfirmCopy, unpublishBeforeRemoveCopy } from '~/utils/savedTrips'
 import { makePlace, makeState } from './fixtures'
 
@@ -157,24 +158,42 @@ function setupLoad(opts: {
 }
 
 const cloudPlan = () =>
-  makeState({ id: 'cloud1', title: '雲端行程', days: [{ dayNumber: 1, title: 'D1', placeIds: ['a', 'b'] }] })
+  makeState({ id: 'abc234defg', title: '雲端行程', days: [{ dayNumber: 1, title: 'D1', placeIds: ['a', 'b'] }] })
 
 describe('usePlannerTripLoad：開頁載入', () => {
+  it('本機草稿 id（trip-xxx 等，不符合雲端 id 格式）不先問伺服器；雲端格式的 id 才查', async () => {
+    const saved = makeState({ id: 'trip-m4x9k2', title: '本機草稿', days: [{ dayNumber: 1, title: 'D1', placeIds: ['a'] }] })
+    const fetchTrip = vi.fn(async () => { throw new Error('404') })
+    const local = setupLoad({ plannerId: 'trip-m4x9k2', storage: { 'tripfly_planner_v2_trip-m4x9k2': JSON.stringify(saved) }, fetchTrip })
+    expect(await local.load.loadInitialTrip()).toBe('local')
+    expect(fetchTrip).not.toHaveBeenCalled()
+    expect(local.state.value.title).toBe('本機草稿')
+
+    // 雲端格式（伺服器字元集、早期 6 碼也算）照常先查，查不到才退回本機
+    for (const cloudId of ['abc234defg', 'abc234']) {
+      const f = vi.fn(async () => { throw new Error('404') })
+      const c = setupLoad({ plannerId: cloudId, fetchTrip: f })
+      expect(await c.load.loadInitialTrip()).toBe('local')
+      expect(f).toHaveBeenCalledWith(cloudId)
+    }
+  })
+
   it('雲端行程帶 #key=：可編輯、記下金鑰與本機副本、清網址、同步帳號、進時間軸', async () => {
     const { load, state, storage, cloud, deps, isCloudReadonly, draftSaveActivated } = setupLoad({
+      plannerId: 'abc234defg',
       location: { hash: '#key=K1' },
-      fetchTrip: async () => ({ id: 'cloud1', version: 7, updatedAt: '2026-12-01T00:00:00Z', plan: cloudPlan(), storageMode: 'cloudflare-kv' }),
+      fetchTrip: async () => ({ id: 'abc234defg', version: 7, updatedAt: '2026-12-01T00:00:00Z', plan: cloudPlan(), storageMode: 'cloudflare-kv' }),
     })
     expect(load.isInitialLoading.value).toBe(true)
     expect(await load.loadInitialTrip()).toBe('cloud')
     expect(state.value.title).toBe('雲端行程')
     expect(state.value.updatedAt).toBe('2026-12-01T00:00:00Z')
-    expect(cloud.cloudTripId.value).toBe('cloud1')
+    expect(cloud.cloudTripId.value).toBe('abc234defg')
     expect(cloud.cloudVersion.value).toBe(7)
     expect(cloud.cloudEditKey.value).toBe('K1')
     expect(cloud.cloudSyncStatus.value).toBe('synced')
     expect(isCloudReadonly.value).toBe(false)
-    expect(storage.map.get('tripfly_edit_key_cloud1')).toBe('K1')
+    expect(storage.map.get('tripfly_edit_key_abc234defg')).toBe('K1')
     expect(deps.clearKeyFromUrl).toHaveBeenCalledTimes(1)
     expect(deps.skipNextSync).toHaveBeenCalled()
     expect(deps.setInitialPlannerStep).toHaveBeenCalledWith(3, undefined)
@@ -188,9 +207,9 @@ describe('usePlannerTripLoad：開頁載入', () => {
 
   it('雲端行程用本機記住的金鑰打開（沒帶共編連結）：同步帳號但不帶 restore', async () => {
     const { load, deps } = setupLoad({
-      plannerId: 'cloud1',
-      storage: { tripfly_edit_key_cloud1: 'K1' },
-      fetchTrip: async () => ({ id: 'cloud1', version: 1, plan: cloudPlan(), storageMode: 'memory' }),
+      plannerId: 'abc234defg',
+      storage: { tripfly_edit_key_abc234defg: 'K1' },
+      fetchTrip: async () => ({ id: 'abc234defg', version: 1, plan: cloudPlan(), storageMode: 'memory' }),
     })
     expect(await load.loadInitialTrip()).toBe('cloud')
     await Promise.resolve()
@@ -200,19 +219,20 @@ describe('usePlannerTripLoad：開頁載入', () => {
 
   it('雲端行程沒帶金鑰：先唯讀；帳號裡存有金鑰就自動恢復編輯', async () => {
     const { load, cloud, isCloudReadonly, storage, deps } = setupLoad({
-      fetchTrip: async () => ({ id: 'cloud1', version: 1, plan: cloudPlan(), storageMode: 'memory' }),
-      accountTrips: [accountTrip('cloud1', { editKey: 'ACC' })],
+      plannerId: 'abc234defg',
+      fetchTrip: async () => ({ id: 'abc234defg', version: 1, plan: cloudPlan(), storageMode: 'memory' }),
+      accountTrips: [accountTrip('abc234defg', { editKey: 'ACC' })],
     })
     await load.loadInitialTrip()
     await Promise.resolve()
     expect(cloud.cloudEditKey.value).toBe('ACC')
     expect(isCloudReadonly.value).toBe(false)
-    expect(storage.map.get('tripfly_edit_key_cloud1')).toBe('ACC')
+    expect(storage.map.get('tripfly_edit_key_abc234defg')).toBe('ACC')
     // 恢復編輯權限後同步帳號摘要一次（自動存檔不再另外同步雲端行程）
     expect(deps.syncCurrentTripToGoogleAccount).toHaveBeenCalledTimes(1)
 
     // 帳號裡沒有金鑰：維持唯讀
-    const other = setupLoad({ fetchTrip: async () => ({ id: 'cloud1', version: 1, plan: cloudPlan(), storageMode: 'memory' }) })
+    const other = setupLoad({ plannerId: 'abc234defg', fetchTrip: async () => ({ id: 'abc234defg', version: 1, plan: cloudPlan(), storageMode: 'memory' }) })
     await other.load.loadInitialTrip()
     await Promise.resolve()
     expect(other.isCloudReadonly.value).toBe(true)
@@ -225,9 +245,9 @@ describe('usePlannerTripLoad：開頁載入', () => {
     const remote = cloudPlan()
     remote.days[0].tickets = { 0: { purchased: true } } as any
     const { load, state } = setupLoad({
-      plannerId: 'cloud1',
-      storage: { tripfly_planner_v2_cloud1: JSON.stringify(local), tripfly_edit_key_cloud1: 'K' },
-      fetchTrip: async () => ({ id: 'cloud1', version: 1, plan: remote, storageMode: 'memory' }),
+      plannerId: 'abc234defg',
+      storage: { tripfly_planner_v2_abc234defg: JSON.stringify(local), tripfly_edit_key_abc234defg: 'K' },
+      fetchTrip: async () => ({ id: 'abc234defg', version: 1, plan: remote, storageMode: 'memory' }),
     })
     await load.loadInitialTrip()
     expect(state.value.days[0].tickets![0]).toMatchObject({ ticketUrl: 'https://v', note: 'ORD' })
@@ -467,5 +487,17 @@ describe('usePlannerTripsSwitcher', () => {
     sw.syncCurrentTripToGoogleAccount({ restore: true })
     expect(deps.syncTripToAccount).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'c1' }), { restore: true })
     expect(blank.deps.syncTripToAccount).not.toHaveBeenCalled()
+  })
+})
+
+describe('utils/cloudTripId', () => {
+  it('雲端 id 字元集外的字（-、i、l、o、0、1、大寫）就一定是本機草稿', () => {
+    expect(mayBeCloudTripId('abc234defg')).toBe(true)
+    expect(mayBeCloudTripId('ffcygtt2kh')).toBe(true)
+    expect(mayBeCloudTripId('abc234')).toBe(true)
+    // 'new' 剛好都在字元集裡，載入流程另外排除，不靠這個判斷
+    for (const id of ['trip-m4x9k2', 'fork-m4x9k2', 'localtest1', 'ABC234DEFG', '']) {
+      expect(mayBeCloudTripId(id)).toBe(false)
+    }
   })
 })

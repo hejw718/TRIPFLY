@@ -10,6 +10,7 @@ import { isPristineBlankTrip } from '~/utils/myTrips'
 import { restorePersonalTicketFields } from '~/utils/personalTicketFields'
 import { normalizeLoadedPlan } from '~/utils/normalizeLoadedPlan'
 import { draftFingerprint, parseIncomingEditKey } from '~/utils/savedTrips'
+import { mayBeCloudTripId } from '~/utils/cloudTripId'
 
 type PlannerStep = 1 | 2 | 3 | 4
 
@@ -157,7 +158,8 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
       }
     }
 
-    if (id !== 'new' && !loc.queryData) {
+    // 本機草稿（trip-xxx／fork-xxx 等，不符合雲端 id 格式）不先問伺服器：問了一定 404，只是拖慢開頁
+    if (id !== 'new' && !loc.queryData && mayBeCloudTripId(id)) {
       try {
         const res = await fetchTrip(id)
         if (res?.plan && Array.isArray(res.plan.days)) {
