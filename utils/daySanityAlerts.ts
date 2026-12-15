@@ -1,0 +1,222 @@
+// 行程合理性即時健檢：有不合理處直接在時間軸上方醒目飆出警告（沒有問題時完全隱藏）
+import type { Place, PlannerState } from '~/types/travel'
+import { findFarStops, FAR_STOP_THRESHOLD_KM } from '~/utils/farStop'
+import {
+  airportWaitSummary,
+  formatDurationZh,
+  isAirportPlace,
+  isHotelPlace,
+  isStairsHeavyPlace,
+  isTransitPlaceholderPlace,
+} from '~/utils/routeMath'
+import { minutesToHhmm } from '~/utils/scheduleDelay'
+
+export interface SanityAlert {
+  id: string
+  level: 'error' | 'warn'
+  title: string
+  detail: string
+  stopIdx?: number
+  removeStopIdx?: number
+}
+
+export interface DaySanityInput {
+  places: Place[]
+  /** 延誤順延後的實際時間（與 places 同順序） */
+  stops: Array<{ actualStartMin: number; actualEndMin: number }>
+  day: Pick<PlannerState['days'][number], 'dayNumber' | 'segmentPasses' | 'segmentOverrides'> | undefined
+  totalDays: number
+  departureTime?: string
+  seniors: number
+  isReadonly: boolean
+  /** 當日總停留（小時，字串，如 "8.5"） */
+  stayHours: string
+  getStopDisplayName: (place: Place, idx: number) => string
+  /** 營業時間衝突或當日公休文案；沒有就回 null */
+  getHoursConflict: (place: Place, idx: number) => string | null
+  getSegment: (idx: number) => { distanceKm: number; minutes: number } | null
+  isHotelNode: (place: Place) => boolean
+}
+
+export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
+  const { places, stops, getStopDisplayName } = input
+  const alerts: SanityAlert[] = []
+  if (places.length === 0 || stops.length === 0) return alerts
+
+  const dayNum = input.day?.dayNumber || 1
+  const isLastDay = dayNum === input.totalDays
+  const lastStop = stops[stops.length - 1]
+  const lastPlace = places[places.length - 1]
+
+  // 1. 趕不上回程班機或報到時間不足（與 airportWaitSummary 共用唯一判定與文案）
+  if (isLastDay && input.departureTime) {
+    const arriveAirportMin = isAirportPlace(lastPlace)
+      ? lastStop.actualStartMin
+      : lastStop.actualEndMin
+    const summary = airportWaitSummary(arriveAirportMin, input.departureTime)
+    if (summary) {
+      if (summary.totalWaitMinutes <= 0) {
+        alerts.push({
+          id: 'flight-missed',
+          level: 'error',
+          title: '趕不上回程班機！',
+          detail: summary.text,
+          stopIdx: stops.length - 1,
+        })
+      } else if (summary.level === 'warn') {
+        alerts.push({
+          id: 'flight-tight',
+          level: 'error',
+          title: `機場報到緩衝不足（僅剩 ${formatDurationZh(summary.totalWaitMinutes)}）`,
+          detail: summary.text,
+          stopIdx: stops.length - 1,
+        })
+      } else if (summary.level === 'note') {
+        // 還趕得上、只是比建議的 2.5 小時晚一點：中性提醒，不要跟趕不上混淆
+        alerts.push({
+          id: 'flight-buffer-note',
+          level: 'warn',
+          title: '到機場時間比建議晚一點',
+          detail: summary.text,
+          stopIdx: stops.length - 1,
+        })
+      }
+    }
+  }
+
+  // 1b. 完整天過空：不是抵達／回程日，卻沒有景點或下午就結束。
+  // 順路分數只看折返，空天也會給 100 分，要另外提醒，不能只看分數。
+  {
+    const isFullDay = dayNum > 1 && dayNum < input.totalDays
+    const sightCount = places.filter(
+      (p) => !isHotelPlace(p) && !isAirportPlace(p) && p.category !== '知名餐廳',
+    ).length
+    if (isFullDay && (sightCount === 0 || lastStop.actualEndMin < 15 * 60)) {
+      alerts.push({
+        id: 'day-too-empty',
+        level: 'warn',
+        title: '這天排得有點空',
+        detail:
+          sightCount === 0
+            ? '完整的一天沒有排景點，下午晚上會空著，建議加 1–2 站或把別天的站挪過來。'
+            : `這天 ${minutesToHhmm(lastStop.actualEndMin)} 就結束了，下午晚上會空著，建議再加一站或晚餐。`,
+      })
+    }
+  }
+
+  // 2. 行程排到深夜（23:30 後）或跨午夜
+  if (lastStop.actualEndMin >= 23 * 60 + 30) {
+    const overMidnight = lastStop.actualEndMin >= 24 * 60
+    alerts.push({
+      id: 'too-late',
+      level: 'error',
+      title: overMidnight ? '行程已爆到隔天凌晨！' : '行程排到深夜（超過 23:30）',
+      detail: `最後一站「${getStopDisplayName(lastPlace, places.length - 1)}」結束時間為 ${minutesToHhmm(lastStop.actualEndMin)}，建議減少 1–2 站或提早出發。`,
+      stopIdx: stops.length - 1,
+    })
+  }
+
+  // 2b. 有阿公阿嬤同行卻排了階梯／爬坡重的站（金刀比羅宮 785 階這類）
+  if (input.seniors > 0) {
+    const stairsIdx = places.findIndex((p) => isStairsHeavyPlace(p))
+    if (stairsIdx >= 0) {
+      alerts.push({
+        id: 'stairs-seniors',
+        level: 'warn',
+        title: `階梯多，長輩量力：「${getStopDisplayName(places[stairsIdx], stairsIdx)}」`,
+        detail: '這站階梯／爬坡較多，有阿公阿嬤同行建議改走平坦路線、只逛表參道，或換一站。',
+        stopIdx: stairsIdx,
+      })
+    }
+  }
+
+  // 2c. 今天的孤立遠站：多半誤加同名地點／別的城市（判定見 utils/farStop.ts）
+  const farStops = findFarStops(places, input.day).map((f) => ({
+    ...f,
+    name: getStopDisplayName(places[f.idx], f.idx),
+  }))
+  if (farStops.length > 0) {
+    alerts.push({
+      id: 'far-stop',
+      level: 'warn',
+      title:
+        farStops.length === 1
+          ? `「${farStops[0].name}」離今天其他站點很遠（約 ${Math.round(farStops[0].km)} 公里）`
+          : `有 ${farStops.length} 站離今天其他站點很遠（超過 ${FAR_STOP_THRESHOLD_KM} 公里）`,
+      detail: `${farStops
+        .map((f) => `「${f.name}」約 ${Math.round(f.km)} 公里`)
+        .join('、')}，可能選錯同名地點或城市；確認不是誤加再保留，不需要就移除此站。`,
+      stopIdx: farStops[0].idx,
+      removeStopIdx: farStops.length === 1 && !input.isReadonly ? farStops[0].idx : undefined,
+    })
+  }
+
+  // 3. 營業時間衝突或當日公休（彙總直接點名）
+  const hoursConflicts: string[] = []
+  let firstConflictIdx: number | undefined
+  places.forEach((p, idx) => {
+    const conflict = input.getHoursConflict(p, idx)
+    if (conflict) {
+      hoursConflicts.push(`「${getStopDisplayName(p, idx)}」${conflict}`)
+      if (firstConflictIdx === undefined) firstConflictIdx = idx
+    }
+  })
+  if (hoursConflicts.length > 0) {
+    alerts.push({
+      id: 'open-hours',
+      level: 'warn',
+      title: `有 ${hoursConflicts.length} 站時間與營業時間／公休衝突`,
+      detail: `${hoursConflicts.join('；')}。請調整順序或縮短停留。`,
+      stopIdx: firstConflictIdx,
+    })
+  }
+
+  // 4. 單日景點塞太滿（扣掉機場／飯店／純交通假站超過 7 站，或總停留超過 12 小時）
+  const sightCount = places.filter(
+    (p) => !isAirportPlace(p) && !input.isHotelNode(p) && !isTransitPlaceholderPlace(p),
+  ).length
+  if (sightCount >= 8 || Number(input.stayHours) >= 12) {
+    alerts.push({
+      id: 'overpacked',
+      level: 'warn',
+      title: `本日行程塞太滿（${sightCount} 站・停留 ${input.stayHours} 小時）`,
+      detail: '單日超過 7 個行程或總停留超過 12 小時，實走時排隊與找路很容易一路延誤，建議拆成兩天。',
+    })
+  }
+
+  // 4b. 偵測舊資料裡把「交通移動」誤建成景點站點（例如「西面前往南浦」）
+  const transitFakeIdx = places.findIndex((p) => isTransitPlaceholderPlace(p))
+  if (transitFakeIdx >= 0) {
+    const fakeName = getStopDisplayName(places[transitFakeIdx], transitFakeIdx)
+    alerts.push({
+      id: 'transit-as-stop',
+      level: 'warn',
+      title: `「${fakeName}」屬於交通移動，不需當成景點站點`,
+      detail: '點右側「移除此站」即可刪掉，改用站間「調整」或在下一站指定開始時間。',
+      stopIdx: transitFakeIdx,
+      removeStopIdx: input.isReadonly ? undefined : transitFakeIdx,
+    })
+  }
+
+  // 6. 有未定位的手動站點（座標與前一站重疊 0 km）
+  let unlocatedCount = 0
+  let firstUnlocatedIdx: number | undefined
+  for (let i = 0; i < places.length - 1; i++) {
+    const seg = input.getSegment(i)
+    if (seg && seg.distanceKm === 0 && seg.minutes === 0 && places[i].id !== places[i + 1].id) {
+      unlocatedCount += 1
+      if (firstUnlocatedIdx === undefined) firstUnlocatedIdx = i + 1
+    }
+  }
+  if (unlocatedCount > 0) {
+    alerts.push({
+      id: 'unlocated',
+      level: 'warn',
+      title: `有 ${unlocatedCount} 段站點尚未取得真實座標`,
+      detail: '手動自訂地點目前暫套前一站座標，導致移動時間顯示 0 分鐘；建議重新貼該地點的 Google Maps 分享連結以取得精準路線。',
+      stopIdx: firstUnlocatedIdx,
+    })
+  }
+
+  return alerts
+}

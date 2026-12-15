@@ -1,26 +1,16 @@
 import { computed, ref, type Ref } from "vue";
 import { isPlaceholderHotelId } from "~/data/sampleHotels";
 import type { HotelStayItem, Place, PlannerState } from "~/types/travel";
+import { isHotelPlace as isHotelLikePlace } from "~/utils/routeMath";
 
 type PlannerDay = PlannerState["days"][number];
 
-/** 站點是不是住宿：id／分類／標籤、行程登記的飯店，或名稱＋過夜停留特徵 */
+/** 站點是不是住宿：通用規則（id／分類／標籤／名稱＋過夜停留，見 routeMath），
+ * 再加上行程登記為飯店的站點 */
 export function isHotelPlace(place: Place, state: Pick<PlannerState, "hotel" | "hotels">): boolean {
-  if (
-    place.id.startsWith("hotel-") ||
-    place.category.includes("住宿") ||
-    (place.tags || []).includes("住宿")
-  ) {
-    return true;
-  }
+  if (isHotelLikePlace(place)) return true;
   if (state.hotel?.id === place.id) return true;
-  if (state.hotels?.some((h) => h.place.id === place.id)) return true;
-  // PDF／API 匯入的飯店常是自訂 id、一般分類，只剩名稱可辨識；
-  // 停留被寫成過夜長度時更要認出來，避免統計灌水。
-  return (
-    /(飯店|酒店|旅館|民宿|hotel|airbnb)/i.test(place.name) &&
-    (place.stayMinutes >= 360 || /(check-?in|入住|住宿)/i.test(place.openHours || ""))
-  );
+  return Boolean(state.hotels?.some((h) => h.place.id === place.id));
 }
 
 // 住宿：多間飯店清單（相容舊版單一 hotel 欄位）、今晚下榻、新增／移除飯店、

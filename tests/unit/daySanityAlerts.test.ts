@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest'
+import type { Place } from '~/types/travel'
+import { buildDaySanityAlerts, type DaySanityInput } from '~/utils/daySanityAlerts'
+import { farStopInfo, findFarStops, isLocatedPlace, isTransportHubPlace } from '~/utils/farStop'
+import { makePlace } from './fixtures'
+
+// 釜山市區三站（彼此幾公里內）＋東京一站（約 900 公里外）
+const busanA = makePlace('a', 35.158, 129.16, { name: '海雲台' })
+const busanB = makePlace('b', 35.153, 129.118, { name: '廣安里' })
+const busanC = makePlace('c', 35.098, 129.03, { name: '南浦洞' })
+const tokyo = makePlace('t', 35.659, 139.7, { name: '澀谷' })
+
+describe('farStop', () => {
+  it('座標 0,0 或非數字不算已定位', () => {
+    expect(isLocatedPlace(busanA)).toBe(true)
+    expect(isLocatedPlace({ lat: 0, lng: 0 })).toBe(false)
+    expect(isLocatedPlace({ lat: Number.NaN, lng: 1 })).toBe(false)
+    expect(isLocatedPlace(null)).toBe(false)
+  })
+
+  it('機場、車站、港口、交通分類都是交通樞紐', () => {
+    expect(isTransportHubPlace(makePlace('x', 0, 0, { name: '金海機場' }))).toBe(true)
+    expect(isTransportHubPlace(makePlace('x', 0, 0, { name: '釜山站 station' }))).toBe(true)
+    expect(isTransportHubPlace(makePlace('x', 0, 0, { category: '交通樞紐' }))).toBe(true)
+    expect(isTransportHubPlace(makePlace('x', 0, 0, { tags: ['港口'] }))).toBe(true)
+    expect(isTransportHubPlace(busanA)).toBe(false)
+  })
+
+  it('要加入的站離今天的群聚超過 100 公里才算孤立遠站', () => {
+    const far = farStopInfo(tokyo, [busanA, busanB], undefined)
+    expect(far?.nearestName).toBe('海雲台')
+    expect(far!.km).toBeGreaterThan(800)
+    expect(farStopInfo(busanC, [busanA, busanB], undefined)).toBeNull()
+  })
+
+  it('今天只有一站或其他站不成群聚時無從判斷，不警告', () => {
+    expect(farStopInfo(tokyo, [busanA], undefined)).toBeNull()
+    const osaka = makePlace('o', 34.69, 135.5, { name: '大阪' })
+    expect(farStopInfo(busanA, [tokyo, osaka], undefined)).toBeNull()
+  })
+
+  it('相鄰是交通樞紐、該段標了套票或手動長移動時間，就不算誤加', () => {
+    const airport = makePlace('ap', 35.17, 128.94, { name: '金海機場' })
+    expect(farStopInfo(tokyo, [busanA, busanB, airport], undefined)).toBeNull()
+    expect(farStopInfo(tokyo, [busanA, busanB], { segmentPasses: { 1: 'pass-jr' } })).toBeNull()
+    expect(farStopInfo(tokyo, [busanA, busanB], { segmentOverrides: { 1: { minutes: 45 } } })).toBeNull()
+    expect(farStopInfo(tokyo, [busanA, busanB], { segmentOverrides: { 1: { minutes: 30 } } })).not.toBeNull()
+    // 插在中間時看前一段（0 → 插入站）
+    expect(farStopInfo(tokyo, [busanA, busanB], { segmentPasses: { 0: 'pass-jr' } }, 1)).toBeNull()
+  })
+
+  it('已排的站：只抓孤立的那一站，前後段有長途交通就放過', () => {
+    expect(findFarStops([busanA, busanB, tokyo], undefined).map((f) => f.idx)).toEqual([2])
+    expect(findFarStops([busanA, tokyo, busanB], undefined).map((f) => f.idx)).toEqual([1])
+    expect(findFarStops([busanA, busanB, tokyo], { segmentPasses: { 1: 'x' } })).toEqual([])
+    expect(findFarStops([busanA, tokyo, busanB], { segmentOverrides: { 1: { minutes: 60 } } })).toEqual([])
+    expect(findFarStops([busanA, busanB, busanC], undefined)).toEqual([])
+  })
+})
+
+function hhmm(t: string) {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+
+function input(places: Place[], times: Array<[string, string]>, overrides: Partial<DaySanityInput> = {}): DaySanityInput {
+  return {
+    places,
+    stops: times.map(([s, e]) => ({ actualStartMin: hhmm(s), actualEndMin: hhmm(e) })),
+    day: { dayNumber: 1 },
+    totalDays: 3,
+    seniors: 0,
+    isReadonly: false,
+    stayHours: '5.0',
+    getStopDisplayName: (p) => p.name,
+    getHoursConflict: () => null,
+    getSegment: () => ({ distanceKm: 3, minutes: 15 }),
+    isHotelNode: (p) => p.category.includes('住宿'),
+    ...overrides,
+  }
+}
+
+const ids = (alerts: ReturnType<typeof buildDaySanityAlerts>) => alerts.map((a) => a.id)
+
+describe('buildDaySanityAlerts', () => {
+  it('沒有站點就沒有警告', () => {
+    expect(buildDaySanityAlerts(input([], []))).toEqual([])
+  })
+
+  it('一般的第 1 天沒有警告', () => {
+    expect(buildDaySanityAlerts(input([busanA, busanB], [['09:30', '11:00'], ['11:30', '18:00']]))).toEqual([])
+  })
+
+  it('回程日：趕不上、緩衝不足、比建議晚一點分三級', () => {
+    const airport = makePlace('ap', 35.17, 128.94, { name: '金海機場' })
+    const last = (start: string) =>
+      buildDaySanityAlerts(
+        input([busanA, airport], [['09:00', '10:00'], [start, '23:00']], {
+          day: { dayNumber: 3 },
+          departureTime: '18:00',
+        }),
+      )
+    expect(ids(last('18:10'))).toContain('flight-missed')
+    expect(last('18:10').find((a) => a.id === 'flight-missed')?.stopIdx).toBe(1)
+    expect(ids(last('17:00'))).toContain('flight-tight')
+    expect(ids(last('15:00'))).toEqual([])
+    // 末站不是機場時用結束時間判斷
+    const notAirport = buildDaySanityAlerts(
+      input([busanA], [['09:00', '17:30']], { day: { dayNumber: 3 }, departureTime: '18:00' }),
+    )
+    expect(ids(notAirport)).toContain('flight-tight')
+  })
+
+  it('中間的完整天沒有景點或 15:00 前就結束，提醒太空', () => {
+    const hotel = makePlace('hotel-x', 35.1, 129, { category: '住宿區域' })
+    const mid = { day: { dayNumber: 2 } }
+    expect(ids(buildDaySanityAlerts(input([hotel], [['09:00', '20:00']], mid)))).toEqual(['day-too-empty'])
+    const early = buildDaySanityAlerts(input([busanA], [['09:00', '14:00']], mid))
+    expect(early[0].detail).toContain('14:00 就結束了')
+    expect(ids(buildDaySanityAlerts(input([busanA], [['09:00', '18:00']], mid)))).toEqual([])
+    // 第 1 天（抵達日）不提醒
+    expect(ids(buildDaySanityAlerts(input([busanA], [['09:00', '14:00']])))).toEqual([])
+  })
+
+  it('排到 23:30 後或跨午夜', () => {
+    const late = buildDaySanityAlerts(input([busanA], [['20:00', '23:40']]))
+    expect(late[0]).toMatchObject({ id: 'too-late', title: '行程排到深夜（超過 23:30）' })
+    const over = buildDaySanityAlerts(input([busanA], [['20:00', '24:30']]))
+    expect(over[0].title).toBe('行程已爆到隔天凌晨！')
+  })
+
+  it('有長輩同行才提醒階梯多的站', () => {
+    const stairs = makePlace('s', 35.1, 129.0, { name: '甘川洞', summary: '石階很多' })
+    const places = [busanA, stairs]
+    const times: Array<[string, string]> = [['09:00', '10:00'], ['11:00', '18:00']]
+    expect(ids(buildDaySanityAlerts(input(places, times)))).toEqual([])
+    const withSeniors = buildDaySanityAlerts(input(places, times, { seniors: 2 }))
+    expect(withSeniors[0]).toMatchObject({ id: 'stairs-seniors', stopIdx: 1 })
+  })
+
+  it('孤立遠站：只有一站時給移除按鈕，唯讀時不給', () => {
+    const times: Array<[string, string]> = [['09:00', '10:00'], ['10:30', '12:00'], ['15:00', '18:00']]
+    const one = buildDaySanityAlerts(input([busanA, busanB, tokyo], times))
+    expect(one[0]).toMatchObject({ id: 'far-stop', stopIdx: 2, removeStopIdx: 2 })
+    expect(one[0].title).toContain('「澀谷」離今天其他站點很遠')
+    const ro = buildDaySanityAlerts(input([busanA, busanB, tokyo], times, { isReadonly: true }))
+    expect(ro[0].removeStopIdx).toBeUndefined()
+  })
+
+  it('營業時間衝突彙總點名，指向第一站', () => {
+    const alerts = buildDaySanityAlerts(
+      input([busanA, busanB, busanC], [['09:00', '10:00'], ['10:30', '12:00'], ['12:30', '18:00']], {
+        getHoursConflict: (_p, idx) => (idx === 0 ? null : '今天公休'),
+      }),
+    )
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]).toMatchObject({ id: 'open-hours', stopIdx: 1, title: '有 2 站時間與營業時間／公休衝突' })
+    expect(alerts[0].detail).toBe('「廣安里」今天公休；「南浦洞」今天公休。請調整順序或縮短停留。')
+  })
+
+  it('塞太滿：8 個景點或停留滿 12 小時；機場與飯店不算景點', () => {
+    const sights = Array.from({ length: 8 }, (_, i) => makePlace(`s${i}`, 35.1 + i * 0.001, 129, { name: `景點${i}` }))
+    const times = sights.map((): [string, string] => ['09:00', '18:00'])
+    expect(ids(buildDaySanityAlerts(input(sights, times)))).toEqual(['overpacked'])
+    const withHotel = [...sights.slice(0, 7), makePlace('h', 35.1, 129, { category: '住宿區域' })]
+    expect(ids(buildDaySanityAlerts(input(withHotel, times)))).toEqual([])
+    expect(ids(buildDaySanityAlerts(input([busanA], [['09:00', '18:00']], { stayHours: '12.0' })))).toEqual(['overpacked'])
+  })
+
+  it('交通移動誤建成站點會提醒並可移除', () => {
+    const fake = makePlace('f', 35.12, 129.05, { name: '西面前往南浦' })
+    const alerts = buildDaySanityAlerts(input([busanA, fake], [['09:00', '10:00'], ['10:30', '18:00']]))
+    expect(alerts.map((a) => [a.id, a.removeStopIdx])).toEqual([['transit-as-stop', 1]])
+  })
+
+  it('0 公里 0 分鐘的路段代表站點沒有真實座標', () => {
+    const alerts = buildDaySanityAlerts(
+      input([busanA, busanB, busanC], [['09:00', '10:00'], ['10:30', '12:00'], ['12:30', '18:00']], {
+        getSegment: (i) => (i === 1 ? { distanceKm: 0, minutes: 0 } : { distanceKm: 3, minutes: 10 }),
+      }),
+    )
+    expect(alerts.map((a) => [a.id, a.stopIdx])).toEqual([['unlocated', 2]])
+  })
+})
