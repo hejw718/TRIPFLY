@@ -6,7 +6,6 @@ import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
-import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
 // 懶載入（拆 Planner 第一期）：進到該步／該模式才載 chunk，不進 planner 初始包
 const HandDrawnJourneyMap = defineAsyncComponent(() => import("~/components/map/HandDrawnJourneyMap.vue"));
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
@@ -21,8 +20,9 @@ import PlannerSegmentConnector from "~/components/planner/PlannerSegmentConnecto
 import PlannerStopCard from "~/components/planner/PlannerStopCard.vue";
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import PlannerStep2 from "~/components/planner/PlannerStep2.vue";
+import PlannerPlacePicker from "~/components/planner/PlannerPlacePicker.vue";
+import PlannerCityPasses from "~/components/planner/PlannerCityPasses.vue";
 import type { IgImportCandidate } from "~/components/planner/PlannerIgImportPanel.vue";
-const PlannerIgImportPanel = defineAsyncComponent(() => import("~/components/planner/PlannerIgImportPanel.vue"));
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
@@ -3336,12 +3336,8 @@ const currentCityLabel = computed(
 );
 
 const activePlaceCategory = ref<string>("all");
-// 場景標籤篩選（雨天室內／一人友善／長輩好走／推車友善），與分類篩選疊加
-const SCENE_TAG_OPTIONS = ["雨天室內", "一人友善", "長輩好走", "推車友善"];
+// 場景標籤篩選（雨天室內／一人友善／長輩好走／推車友善；選項在 PlannerPlacePicker），與分類篩選疊加
 const activeSceneTag = ref<string>("");
-function sceneTagsOf(place: Place): string[] {
-  return (place.tags || []).filter((t) => SCENE_TAG_OPTIONS.includes(t));
-}
 async function copyLocalAddress(place: Place) {
   const text = [place.localName, place.localAddress].filter(Boolean).join(" ");
   if (!text || !import.meta.client || !navigator.clipboard) return;
@@ -3376,13 +3372,6 @@ const attractionPassFilters = computed(() =>
       ),
   ),
 );
-
-function placeCoveringPassLabel(place: Place): string | null {
-  const pass = attractionPassFilters.value.find((candidate) =>
-    passCoversStop(candidate, { placeId: place.id, name: place.name, category: place.category, tags: place.tags }),
-  );
-  return pass ? `${shortPassName(pass)} 適用` : null;
-}
 
 const availablePlaces = computed(() => {
   // 複合目的地（例如北九州含熊本・長崎・佐世保・福岡）依各城市
@@ -3893,6 +3882,18 @@ const cityRecommendedPasses = computed<ItineraryPassItem[]>(() => {
     return true;
   });
 });
+
+// 右欄「本路線常用票券」每列的狀態（PlannerCityPasses 用）
+const cityPassRows = computed(() =>
+  cityRecommendedPasses.value.map((pass) => ({
+    pass,
+    usedSegments: getPassUsedSegmentCount(pass.id),
+    owned: isPassOwned(pass.id),
+    ownedLink: getOwnedPassLink(pass.id),
+    buyUrl: getPlannerPassUrl(pass),
+    markedToday: isPassMarkedOnCurrentDay(pass.id),
+  })),
+);
 
 // 自訂目的地解析結果（時區／機場／國家），供 Step 1 顯示與登機證使用
 // 路段級套票直接標記（唯一資料源：左側移動線、上方摘要條、右側套票卡 100% 同步）
@@ -5659,295 +5660,44 @@ function handleSelectHandDrawnStop(index: number) {
           />
         </div>
 
-        <div
+        <PlannerPlacePicker
           v-if="workbenchMode === 'planning' && !isReadonly"
-          class="paper-panel p-5 space-y-3.5"
+          v-model:active-place-category="activePlaceCategory"
+          v-model:active-scene-tag="activeSceneTag"
+          v-model:search-query="searchQuery"
           :class="mobileStep3Tab === 'places' ? 'block' : 'hidden lg:block'"
-        >
-          <div
-            class="flex items-baseline justify-between gap-2 border-b border-[#D7E1E8] pb-3"
-          >
-            <h2 class="text-xs font-semibold tracking-wide text-[#1E3240]">
-              {{ currentCityLabel }} 景點資料庫
-            </h2>
-            <span class="font-mono-num text-[11px] text-[#7B91A1]">
-              {{ availablePlaces.length }} PLACES
-            </span>
-          </div>
-
-          <p
-            v-if="aiPlacesStatus === 'loading'"
-            class="text-[11px] text-[#5D7485] bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1.5"
-          >
-            正在請 AI 挑選{{ currentCityLabel }}的景點與餐廳，約需 10–20 秒…
-          </p>
-          <p
-            v-else-if="aiPlacesStatus === 'failed'"
-            class="flex items-center justify-between gap-2 text-[11px] text-[#B84A27] bg-[#FBEFEA] border border-[#B84A27]/25 px-2.5 py-1.5"
-          >
-            <span>{{ currentCityLabel }}的推薦景點暫時抓不到，可以先用上方搜尋加入。</span>
-            <button type="button" class="shrink-0 underline underline-offset-4" @click="retryAiPlaces">重試</button>
-          </p>
-
-          <!-- Google Maps 風格快速搜尋並點選加入任意真實地點（依距離當日最新景點由近到遠排序） -->
-          <PlaceAutocomplete
-            :city-id="state.cityId"
-            :city-label="currentCityLabel"
-            :custom-city="state.customDestination"
-            :near-lat="sidebarAnchorPlace?.lat"
-            :near-lng="sidebarAnchorPlace?.lng"
-            :near-label="sidebarAnchorPlace?.name"
-            :exclude-ids="currentDay?.placeIds || []"
-            :extra-places="tripExistingPlaces"
-            :placeholder="`搜尋${currentCityLabel}任何景點、餐廳，或貼 Google Maps 連結...`"
-            @select="handleAutocompleteSelect"
-          />
-
-          <!-- 從 IG 連結或複製攻略文案批次匯入（抽離至 PlannerIgImportPanel.vue） -->
-          <PlannerIgImportPanel
-            :city-id="state.cityId"
-            :custom-destination="state.customDestination"
-            :readonly="isReadonly"
-            @import-candidates="handleImportIgCandidates"
-          />
-
-          <p
-            v-if="geocodeFeedback"
-            class="text-[11px] text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2.5 py-1.5"
-          >
-            {{ geocodeFeedback }}
-          </p>
-
-          <!-- 該城市內的分類快速篩選 -->
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              v-for="cat in cityPlaceCategories"
-              :key="`cat-${cat}`"
-              type="button"
-              class="px-2 border transition-colors btn-h-sm"
-              :class="
-                activePlaceCategory === cat
-                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
-              "
-              @click="activePlaceCategory = cat"
-            >
-              {{ cat === "all" ? "全部" : cat }}
-            </button>
-            <button
-              v-for="pass in attractionPassFilters"
-              :key="`pass-filter-${pass.id}`"
-              type="button"
-              class="px-2 border transition-colors btn-h-sm"
-              :class="
-                activePlaceCategory === `pass:${pass.id}`
-                  ? 'bg-[#4A6B5D] text-[#F4F7F9] border-[#4A6B5D]'
-                  : 'bg-[#E3ECE6]/60 text-[#385347] border-[#4A6B5D]/40 hover:border-[#4A6B5D]'
-              "
-              @click="activePlaceCategory = activePlaceCategory === `pass:${pass.id}` ? 'all' : `pass:${pass.id}`"
-            >
-              {{ shortPassName(pass) }}適用
-            </button>
-          </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              v-for="tag in SCENE_TAG_OPTIONS"
-              :key="`scene-${tag}`"
-              type="button"
-              class="px-2 border transition-colors btn-h-sm rounded-full"
-              :class="
-                activeSceneTag === tag
-                  ? 'bg-[#4A6B5D] text-[#F4F7F9] border-[#4A6B5D]'
-                  : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#4A6B5D]'
-              "
-              @click="activeSceneTag = activeSceneTag === tag ? '' : tag"
-            >
-              {{ tag }}
-            </button>
-          </div>
-
-          <input
-            aria-label="篩選或輸入任何新景點名稱..."
-            v-model="searchQuery"
-            type="search"
-            placeholder="篩選或輸入任何新景點名稱..."
-            class="input input-sm w-full text-xs"
-          />
-
-          <!-- 當搜尋關鍵字不在本地庫時，直接提供免 Key 線上真實定位並加入按鈕 -->
-          <div
-            v-if="searchQuery.trim() && availablePlaces.length === 0"
-            class="border border-dashed border-[#C9D6DF] bg-[#F4F7F9] p-3.5 text-center space-y-2.5"
-          >
-            <p class="text-xs text-[#5D7485]">
-              本地庫尚無「<strong class="text-[#1E3240]">{{ searchQuery.trim() }}</strong>」
-            </p>
-            <button
-              type="button"
-              :disabled="geocodingCustom"
-              class="btn-h-md btn-h-rect w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium transition-colors disabled:opacity-50"
-              @click="searchAndAddCustomPlace"
-            >
-              {{
-                geocodingCustom
-                  ? "正在透過 OpenStreetMap 抓取真實座標..."
-                  : `免費定位並加入「${searchQuery.trim()}」`
-              }}
-            </button>
-          </div>
-
-          <ul class="divide-y divide-[#E6EEF3] max-h-72 overflow-y-auto pr-1">
-            <li
-              v-for="place in availablePlaces"
-              :key="place.id"
-              class="py-2.5 flex items-center justify-between gap-3"
-            >
-              <div class="min-w-0">
-                <p class="text-xs font-semibold text-[#1E3240] min-w-0 break-words">
-                  {{ place.name }}
-                  <span
-                    v-if="placeCoveringPassLabel(place)"
-                    class="ml-1 inline-block rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-1.5 py-px align-middle text-[10px] font-medium text-[#385347]"
-                  >{{ placeCoveringPassLabel(place) }}</span>
-                </p>
-                <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
-                  {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}<template v-if="sceneTagsOf(place).length"> · {{ sceneTagsOf(place).join("・") }}</template>
-                </p>
-              </div>
-              <button
-                type="button"
-                class="btn btn-pill shrink-0 font-medium btn-sm btn-h-sm"
-                @click="addPlaceToCurrentDay(place.id)"
-              >
-                + 加入
-              </button>
-            </li>
-          </ul>
-        </div>
+          :city-id="state.cityId"
+          :city-label="currentCityLabel"
+          :custom-destination="state.customDestination"
+          :readonly="isReadonly"
+          :places="availablePlaces"
+          :ai-status="aiPlacesStatus"
+          :anchor-place="sidebarAnchorPlace"
+          :exclude-ids="currentDay?.placeIds || []"
+          :existing-places="tripExistingPlaces"
+          :geocode-feedback="geocodeFeedback"
+          :geocoding-custom="geocodingCustom"
+          :categories="cityPlaceCategories"
+          :attraction-pass-filters="attractionPassFilters"
+          @retry-ai="retryAiPlaces"
+          @select-autocomplete="handleAutocompleteSelect"
+          @import-ig="handleImportIgCandidates"
+          @search-and-add="searchAndAddCustomPlace"
+          @add-place="addPlaceToCurrentDay"
+        />
 
         <!-- 本城市適用交通套票速查（自動隨切換城市更新） -->
-        <div
+        <PlannerCityPasses
           v-if="cityRecommendedPasses.length > 0"
-          class="paper-panel p-5 space-y-3.5"
-        >
-          <div class="border-b border-[#D7E1E8] pb-2.5 space-y-1">
-            <p
-              class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
-            >
-              票券整理 · {{ currentCityLabel }}
-            </p>
-            <h2 class="text-xs font-semibold text-[#1E3240]">
-              本路線常用票券
-            </h2>
-            <p class="text-[11px] text-[#7B91A1]">
-              依站點／路段精準標記：景點票只綁付費站點，交通票只綁適用路段。
-            </p>
-          </div>
-
-          <ul class="divide-y divide-[#E6EEF3]">
-            <li
-              v-for="pass in cityRecommendedPasses"
-              :key="`planner-pass-${pass.id}`"
-              class="py-3 first:pt-0 last:pb-0 space-y-2"
-            >
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-[#1E3240] leading-snug">
-                    {{ pass.name }}
-                  </p>
-                  <p class="font-mono-num text-[10px] text-[#7B91A1] mt-0.5">
-                    {{ pass.provider }} · {{ pass.priceText }}
-                    <span
-                      v-if="getPassUsedSegmentCount(pass.id) > 0"
-                      class="text-[#4A6B5D] font-semibold ml-1"
-                    >
-                      · 已套用 {{ getPassUsedSegmentCount(pass.id) }} 段
-                    </span>
-                  </p>
-                </div>
-                <a
-                  v-if="isPassOwned(pass.id) && normalizeTicketUrl(getOwnedPassLink(pass.id))"
-                  :href="normalizeTicketUrl(getOwnedPassLink(pass.id))"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
-                >
-                  開啟票券 <ExternalIcon />
-                </a>
-                <span
-                  v-else-if="isPassOwned(pass.id)"
-                  class="shrink-0 bg-[#E3ECE6] border border-[#4A6B5D]/40 text-[#4A6B5D] text-[11px] font-semibold px-2 py-1"
-                >
-                  ✓ 已持有
-                </span>
-                <a
-                  v-else-if="getPlannerPassUrl(pass)"
-                  :href="getPlannerPassUrl(pass)!"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  class="btn btn-pill shrink-0 font-medium btn-sm btn-h-sm"
-                  @click="
-                    trackEvent('click_affiliate', {
-                      offer_id: pass.id,
-                      provider: pass.provider,
-                      source_page: `planner:${state.cityId}`,
-                    })
-                  "
-                >
-                  購票 <ExternalIcon />
-                </a>
-              </div>
-
-              <!-- 已持有此套票時，提供購買／憑證網址輸入欄 -->
-              <div v-if="isPassOwned(pass.id) && !isReadonly" class="pt-0.5">
-                <input
-            aria-label="貼上套票購買／電子憑證網址"
-                  :value="getOwnedPassLink(pass.id)"
-                  type="url"
-                  placeholder="貼上套票購買／電子憑證網址（點右上可直接開啟）"
-                  class="input input-sm w-full text-[11px]"
-                  @input="updateOwnedPassLink(pass.id, ($event.target as HTMLInputElement).value)"
-                />
-              </div>
-
-              <div v-if="!isReadonly" class="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  class="text-[11px] underline underline-offset-2 transition-colors"
-                  :class="
-                    isPassOwned(pass.id)
-                      ? 'text-[#4A6B5D] font-semibold'
-                      : 'text-[#7B91A1] hover:text-[#1E3240]'
-                  "
-                  @click="togglePassOwned(pass.id)"
-                >
-                  {{ isPassOwned(pass.id) ? "✓ 我已購買（點此取消）" : "我已購買此套票" }}
-                </button>
-                <button
-                  type="button"
-                  class="shrink-0 border font-medium px-2.5 transition-colors btn-h-sm"
-                  :class="
-                    isPassMarkedOnCurrentDay(pass.id)
-                      ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D] hover:border-[#B84A27] hover:text-[#B84A27]'
-                      : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
-                  "
-                  @click="togglePassOnCurrentDay(pass.id)"
-                >
-                  {{
-                    isPassMarkedOnCurrentDay(pass.id)
-                      ? `取消 D${currentDay?.dayNumber || 1} 標記`
-                      : classifyPass(pass) === "attraction-pass" || classifyPass(pass) === "single-ticket"
-                        ? `標記 D${currentDay?.dayNumber || 1} 適用站點`
-                        : classifyPass(pass) === "rental-car"
-                          ? `套用到 D${currentDay?.dayNumber || 1} 自駕路段`
-                          : `套用到 D${currentDay?.dayNumber || 1} 適用路段`
-                  }}
-                </button>
-              </div>
-            </li>
-          </ul>
-        </div>
+          :rows="cityPassRows"
+          :city-id="state.cityId"
+          :city-label="currentCityLabel"
+          :day-number="currentDay?.dayNumber || 1"
+          :readonly="isReadonly"
+          @toggle-owned="togglePassOwned"
+          @toggle-on-day="togglePassOnCurrentDay"
+          @update-link="updateOwnedPassLink"
+        />
       </aside>
     </div>
 
