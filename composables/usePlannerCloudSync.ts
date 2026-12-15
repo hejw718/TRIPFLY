@@ -19,11 +19,45 @@ export interface PlannerCloudSyncOptions {
   onSynced?: () => void
   /** 防抖毫秒數（測試用） */
   debounceMs?: number
+  /** 建雲端前的本機草稿 id（網址上的 id）；升級成雲端後收掉這份，避免清單出現兩份一樣的行程 */
+  localDraftId?: Readonly<Ref<string>>
+  /** 測試注入；預設 localStorage */
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 }
 
 export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
   const { state, isReadonly, draftSaveActivated, plannerStep } = opts
   const debounceMs = opts.debounceMs ?? 1200
+  const storage = () => opts.storage ?? (import.meta.client ? localStorage : null)
+
+  // 本機草稿升級成雲端行程後：雲端那份已存好，舊草稿收掉（不然「切換行程」「我的行程」會有兩份一樣的，
+  // 刪了雲端那份還會跳回舊草稿、登入狀態下又被自動升級成新的雲端行程）。
+  // 跟著行程 id 的延誤標記、圖鑑打勾一起搬到新 id。舊 id 本身是共編行程（有金鑰）就不動。
+  function retireLocalDraft(oldId: string, newId: string) {
+    const store = storage()
+    if (!store || !oldId || oldId === 'new' || oldId === newId) return
+    try {
+      if (store.getItem(`tripfly_edit_key_${oldId}`)) return
+      const moves: Array<[string, string]> = []
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i)
+        if (!key) continue
+        if (key.startsWith(`tripfly_delay_${oldId}_d`)) {
+          moves.push([key, `tripfly_delay_${newId}_d${key.slice(`tripfly_delay_${oldId}_d`.length)}`])
+        } else if (key === `tripfly_check_${oldId}`) {
+          moves.push([key, `tripfly_check_${newId}`])
+        }
+      }
+      for (const [from, to] of moves) {
+        const value = store.getItem(from)
+        if (value !== null && store.getItem(to) === null) store.setItem(to, value)
+        store.removeItem(from)
+      }
+      store.removeItem(`tripfly_planner_v2_${oldId}`)
+    } catch {
+      // 忽略瀏覽器儲存限制
+    }
+  }
 
   const cloudTripId = ref('')
   const cloudEditKey = ref('')
@@ -72,11 +106,16 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
       cloudStorageMode.value = res.storageMode
       cloudSyncStatus.value = 'synced'
       skipNext = true
+      const previousId = opts.localDraftId?.value || state.value.id
       state.value = { ...state.value, id: res.id }
+      try {
+        storage()?.setItem(`tripfly_edit_key_${res.id}`, res.editKey)
+        storage()?.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(state.value))
+      } catch {
+        // 忽略瀏覽器儲存限制
+      }
       if (import.meta.client) {
         try {
-          localStorage.setItem(`tripfly_edit_key_${res.id}`, res.editKey)
-          localStorage.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(state.value))
           // 網址換成雲端 id 時保留目前步驟，重新整理還停在同一步；data／key 已由雲端接手，一併清掉
           const url = new URL(window.location.href)
           url.pathname = `/planner/${res.id}`
@@ -88,6 +127,12 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
         } catch {
           // 忽略瀏覽器儲存限制
         }
+      }
+      // 新的本機副本確定寫進去了才收舊草稿
+      try {
+        if (storage()?.getItem(`tripfly_planner_v2_${res.id}`)) retireLocalDraft(previousId, res.id)
+      } catch {
+        // 忽略
       }
       opts.onSynced?.()
       return true

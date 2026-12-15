@@ -218,6 +218,7 @@ const {
   draftSaveActivated,
   plannerStep,
   onSynced: () => syncCurrentTripToGoogleAccount(),
+  localDraftId: plannerId,
 });
 
 // 用 history API 同步而非 router.push：建雲端行程後網址列 id 已用 replaceState 換成雲端 id，

@@ -19,7 +19,19 @@ afterEach(() => {
   delete (globalThis as any).$fetch
 })
 
-function setup(overrides: { readonly?: boolean; activated?: boolean } = {}) {
+function memStorage(init: Record<string, string> = {}) {
+  const map = new Map(Object.entries(init))
+  return {
+    map,
+    get length() { return map.size },
+    key: (i: number) => [...map.keys()][i] ?? null,
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  }
+}
+
+function setup(overrides: { readonly?: boolean; activated?: boolean; storage?: ReturnType<typeof memStorage>; localDraftId?: string } = {}) {
   const state = ref<PlannerState>(withStops(['a', 'b']))
   const readonly = ref(Boolean(overrides.readonly))
   const draftSaveActivated = ref(overrides.activated ?? true)
@@ -30,7 +42,9 @@ function setup(overrides: { readonly?: boolean; activated?: boolean } = {}) {
     draftSaveActivated,
     plannerStep: ref(3),
     onSynced,
-    debounceMs: 100
+    debounceMs: 100,
+    storage: overrides.storage,
+    localDraftId: overrides.localDraftId === undefined ? undefined : ref(overrides.localDraftId),
   })
   return { state, readonly, draftSaveActivated, onSynced, sync }
 }
@@ -56,6 +70,56 @@ describe('ensureCloudTrip：建立雲端行程', () => {
     expect(onSynced).toHaveBeenCalledTimes(1)
     // 換 id 造成的 state 變動不回存雲端
     expect(sync.isSkippingNextSync()).toBe(true)
+  })
+
+  it('本機草稿升級成雲端後收掉舊草稿（清單不會有兩份），延誤標記與圖鑑打勾搬到新 id', async () => {
+    const storage = memStorage({
+      tripfly_planner_v2_local1: '{"old":1}',
+      tripfly_delay_local1_d1: '15',
+      tripfly_delay_local1_d3: '30',
+      tripfly_check_local1: '["a"]',
+      tripfly_delay_other_d1: '5',
+      tripfly_planner_v2_other: '{}',
+    })
+    const { sync } = setup({ storage, localDraftId: 'local1' })
+    fetchMock.mockResolvedValueOnce({ id: 'cloud1', editKey: 'k', version: 1, storageMode: 'cloudflare-kv' })
+    expect(await sync.ensureCloudTrip()).toBe(true)
+    expect([...storage.map.keys()].sort()).toEqual([
+      'tripfly_check_cloud1',
+      'tripfly_delay_cloud1_d1',
+      'tripfly_delay_cloud1_d3',
+      'tripfly_delay_other_d1',
+      'tripfly_edit_key_cloud1',
+      'tripfly_planner_v2_cloud1',
+      'tripfly_planner_v2_other',
+    ])
+    expect(storage.map.get('tripfly_delay_cloud1_d3')).toBe('30')
+    expect(storage.map.get('tripfly_check_cloud1')).toBe('["a"]')
+    expect(JSON.parse(storage.map.get('tripfly_planner_v2_cloud1')!).id).toBe('cloud1')
+  })
+
+  it('舊 id 是共編行程（有金鑰）或是 new 時不刪；新副本沒寫進去也不刪', async () => {
+    const shared = memStorage({ tripfly_planner_v2_s1: '{}', tripfly_edit_key_s1: 'sk' })
+    const a = setup({ storage: shared, localDraftId: 's1' })
+    fetchMock.mockResolvedValueOnce({ id: 'cloud2', editKey: 'k', version: 1, storageMode: 'memory' })
+    await a.sync.ensureCloudTrip()
+    expect(shared.map.has('tripfly_planner_v2_s1')).toBe(true)
+
+    const fresh = memStorage({ tripfly_planner_v2_new: '{}' })
+    const b = setup({ storage: fresh, localDraftId: 'new' })
+    fetchMock.mockResolvedValueOnce({ id: 'cloud3', editKey: 'k', version: 1, storageMode: 'memory' })
+    await b.sync.ensureCloudTrip()
+    expect(fresh.map.has('tripfly_planner_v2_new')).toBe(true)
+
+    const full = memStorage({ tripfly_planner_v2_l2: '{}' })
+    full.setItem = (k: string, v: string) => {
+      if (k.startsWith('tripfly_planner_v2_')) throw new Error('QuotaExceeded')
+      full.map.set(k, v)
+    }
+    const c = setup({ storage: full, localDraftId: 'l2' })
+    fetchMock.mockResolvedValueOnce({ id: 'cloud4', editKey: 'k', version: 1, storageMode: 'memory' })
+    expect(await c.sync.ensureCloudTrip()).toBe(true)
+    expect(full.map.has('tripfly_planner_v2_l2')).toBe(true)
   })
 
   it('已經有雲端行程就不重建', async () => {
