@@ -77,6 +77,18 @@ export default defineNuxtConfig({
         }
       ],
       script: [
+        // Travelpayouts Drive：網站身分驗證與訂房連結點擊統計。
+        // 自動換連結、推薦區塊等功能在 Travelpayouts 後台全部關閉，只留驗證用途，
+        // 連結由 config/affiliates.ts 手動接，不要讓它改現有 Klook／KKday／Trip.com 連結。
+        {
+          innerHTML:
+            '(function () { var script = document.createElement("script"); script.async = 1; script.setAttribute("data-cmp-ab", "2"); script.src = "https://tp-em.com/NjE5Nzgw.js?t=619780"; document.head.appendChild(script); })();',
+          'data-cmp-ab': '2',
+          'data-noptimize': '1',
+          'data-cfasync': 'false',
+          'data-wpfc-render': 'false',
+          'data-no-defer': '1'
+        },
         ...(process.env.NUXT_PUBLIC_ADSENSE_CLIENT_ID
           ? [
               {
