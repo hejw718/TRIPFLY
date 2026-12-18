@@ -1,0 +1,153 @@
+// 訂位截圖匯入：把使用者在預覽裡勾選的航班、出發日期、飯店套進行程。
+// 飯店要先查到地圖位置才能當起終點；查不到的不亂放，回報名字讓使用者手動加。
+import { ref, type Ref } from "vue";
+import type { FlightSchedule, Place, PlannerState } from "~/types/travel";
+import { hotelStayDays, type HotelExtract } from "~/utils/bookingImport";
+import { resolveDestinationCountry } from "~/utils/destination";
+
+type GeocodeCandidate = {
+  name: string;
+  displayName?: string;
+  lat: number;
+  lng: number;
+  mapsUrl?: string;
+  googlePlaceId?: string;
+};
+type GeocodeResult = { found: boolean; candidates?: GeocodeCandidate[] };
+
+export interface BookingImportSelection {
+  flightPatch?: Partial<FlightSchedule>;
+  startDate?: string;
+  hotels: HotelExtract[];
+}
+
+export function usePlannerBookingImport(options: {
+  state: Ref<PlannerState>;
+  isReadonly: Ref<boolean>;
+  currentCityLabel: Ref<string>;
+  newHotelCheckInDay: Ref<number>;
+  newHotelCheckOutDay: Ref<number>;
+  setTripHotel: (place: Place) => void;
+  pushUndoSnapshot: () => void;
+  showActionToast: (message: string, canUndo?: boolean) => void;
+  /** 測試用：geocode 查詢（預設呼叫 /api/geocode） */
+  geocode?: (query: Record<string, string>) => Promise<GeocodeResult>;
+  now?: () => number;
+}) {
+  const { state, isReadonly, currentCityLabel, newHotelCheckInDay, newHotelCheckOutDay, setTripHotel, pushUndoSnapshot, showActionToast } = options;
+  const now = options.now || Date.now;
+  const geocode =
+    options.geocode ||
+    ((query: Record<string, string>) => $fetch<GeocodeResult>("/api/geocode", { query }));
+
+  const showBookingImport = ref(false);
+  const applyingBookingImport = ref(false);
+
+  async function locateHotel(hotel: HotelExtract): Promise<GeocodeCandidate | null> {
+    // 名稱＋地址最準；連鎖飯店只用名稱可能找到別間分店，所以名稱單獨查放第二
+    const queries = [
+      hotel.address ? `${hotel.name} ${hotel.address}` : "",
+      hotel.name,
+      hotel.address || "",
+    ].filter((q, i, arr) => q && arr.indexOf(q) === i);
+    for (const q of queries) {
+      try {
+        const res = await geocode({
+          q,
+          city: state.value.cityId,
+          customCity: state.value.customDestination?.trim() || "",
+          limit: "1",
+        });
+        const c = res?.candidates?.[0];
+        if (res?.found && c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) return c;
+      } catch {
+        // 換下一種查法
+      }
+    }
+    return null;
+  }
+
+  function hotelPlace(hotel: HotelExtract, c: GeocodeCandidate): Place {
+    const country =
+      resolveDestinationCountry(state.value.cityId, state.value.customDestination) ||
+      state.value.customDestination?.trim() ||
+      "";
+    return {
+      id: `booking-${now().toString(36)}`,
+      name: hotel.name,
+      cityId: state.value.cityId,
+      cityName: currentCityLabel.value,
+      country,
+      category: "住宿區域",
+      lat: c.lat,
+      lng: c.lng,
+      stayMinutes: 45,
+      openHours: "",
+      summary: hotel.address || c.displayName?.split(",").slice(0, 3).join(" ") || "",
+      estimatedCostTwd: 0,
+      tags: ["截圖匯入"],
+      mapsUrl: c.mapsUrl,
+      googlePlaceId: c.googlePlaceId,
+    };
+  }
+
+  /** 回傳查不到位置的飯店名稱 */
+  async function applyBookingImport(sel: BookingImportSelection): Promise<{ missingHotels: string[] }> {
+    if (isReadonly.value || applyingBookingImport.value) return { missingHotels: [] };
+    applyingBookingImport.value = true;
+    try {
+      // 先查完飯店位置再一次改行程，等待中不會出現改一半的畫面
+      const located = await Promise.all(sel.hotels.map(async (h) => ({ hotel: h, cand: await locateHotel(h) })));
+      if (isReadonly.value) return { missingHotels: [] };
+      pushUndoSnapshot();
+
+      const filled: string[] = [];
+      if (sel.flightPatch && Object.keys(sel.flightPatch).length) {
+        const base: FlightSchedule = state.value.flight || {
+          outboundAirline: "",
+          outboundFlightNo: "",
+          outboundDepartTime: "",
+          arrivalTime: "",
+          returnFlightNo: "",
+          departureTime: "",
+          returnArrivalTime: "",
+          baggageNote: "",
+        };
+        state.value.flight = { ...base, ...sel.flightPatch };
+        filled.push("航班");
+      }
+      if (sel.startDate && sel.startDate !== state.value.startDate) {
+        state.value.startDate = sel.startDate;
+        filled.push("出發日期");
+      }
+
+      const daysCount = state.value.days.length;
+      const missingHotels: string[] = [];
+      let added = 0;
+      for (const { hotel, cand } of located) {
+        if (!cand) {
+          missingHotels.push(hotel.name);
+          continue;
+        }
+        // 日期對不上行程（或截圖沒寫日期）就當整趟都住這間
+        const stay = hotelStayDays(hotel, state.value.startDate, daysCount);
+        newHotelCheckInDay.value = stay?.checkInDay ?? 1;
+        newHotelCheckOutDay.value = Math.min(daysCount + 1, stay?.checkOutDay ?? Math.max(2, daysCount));
+        setTripHotel(hotelPlace(hotel, cand));
+        added++;
+      }
+      if (added) filled.push(`${added} 間住宿`);
+
+      const parts: string[] = [];
+      if (filled.length) parts.push(`已填入${filled.join("、")}`);
+      if (missingHotels.length) parts.push(`找不到「${missingHotels.join("」「")}」的位置，請手動加入住宿`);
+      if (parts.length) showActionToast(parts.join("；"), filled.length > 0);
+      if (filled.length || !missingHotels.length) showBookingImport.value = false;
+      return { missingHotels };
+    } finally {
+      applyingBookingImport.value = false;
+    }
+  }
+
+  return { showBookingImport, applyingBookingImport, applyBookingImport };
+}

@@ -75,6 +75,14 @@ export function usePlannerHotels(options: {
     showPlaceholderHotelSheet.value = false;
   }
 
+  // 截圖匯入一次加好幾間，同一毫秒產生的 id 會撞，撞到就加序號
+  function uniqueHotelId(base: string) {
+    const taken = new Set([...(state.value.hotels || []).map((h) => h.id), ...(state.value.customPlaces || []).map((p) => p.id)]);
+    let id = base;
+    for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
+    return id;
+  }
+
   function setTripHotel(place: Place) {
     if (isReadonly.value) return;
     if (!Array.isArray(state.value.hotels)) {
@@ -82,7 +90,7 @@ export function usePlannerHotels(options: {
     }
     const hotelPlace: Place = {
       ...place,
-      id: `hotel-${state.value.cityId}-${now().toString(36)}`,
+      id: uniqueHotelId(`hotel-${state.value.cityId}-${now().toString(36)}`),
       category: "住宿區域",
       stayMinutes: 45,
       openHours: "Check-in 15:00 / Check-out 11:00",

@@ -19,6 +19,7 @@ import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue"
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import PlannerStep2 from "~/components/planner/PlannerStep2.vue";
+import BookingImportSheet from "~/components/planner/BookingImportSheet.vue";
 import PlannerPlacePicker from "~/components/planner/PlannerPlacePicker.vue";
 import PlannerCityPasses from "~/components/planner/PlannerCityPasses.vue";
 import PlannerDayTicketsCard from "~/components/planner/PlannerDayTicketsCard.vue";
@@ -71,6 +72,7 @@ import { usePersonalTickets } from "~/composables/usePersonalTickets";
 import { usePlannerPasses } from "~/composables/usePlannerPasses";
 import { usePlannerHotels } from "~/composables/usePlannerHotels";
 import { usePlannerFlight } from "~/composables/usePlannerFlight";
+import { usePlannerBookingImport } from "~/composables/usePlannerBookingImport";
 import { buildDaySanityAlerts, type SanityAlert } from "~/utils/daySanityAlerts";
 import { usePlannerAdjustDay } from "~/composables/usePlannerAdjustDay";
 import { useDestinationClock, usePlannerTimeline } from "~/composables/usePlannerTimeline";
@@ -2141,6 +2143,19 @@ const {
   clearStopMetadataAt,
 });
 
+// 訂位截圖匯入（STEP 2 航班區的按鈕開啟）
+const { showBookingImport, applyingBookingImport, applyBookingImport } = usePlannerBookingImport({
+  state,
+  isReadonly,
+  currentCityLabel,
+  newHotelCheckInDay,
+  newHotelCheckOutDay,
+  setTripHotel,
+  pushUndoSnapshot,
+  showActionToast,
+});
+
+
 // 刪除、上移／下移或拖曳站點時，同步重映所有以站點索引為鍵的附屬欄位，避免自訂名稱／備註／停留時間錯位
 function remapDayIndexMaps(
   day: PlannerState["days"][number],
@@ -2956,6 +2971,7 @@ const {
       :current-day-number="currentDay?.dayNumber || 1"
       @adjust-member="adjustMember"
       @start-edit-flight="startEditFlight"
+      @import-booking="showBookingImport = true"
       @clear-flight="clearFlight"
       @ensure-flight-time="ensureFlightTime"
       @remove-hotel-stay="removeHotelStay"
@@ -3223,6 +3239,16 @@ const {
           @swap-batch="applySwapBatch"
           @rain-swap="applyRainSwap"
           @reorder="showAdjustDaySheet = false; requestReorderDay()"
+        />
+       </Transition>
+       <Transition name="sheet">
+        <BookingImportSheet
+          :open="showBookingImport"
+          :applying="applyingBookingImport"
+          :start-date="state.startDate"
+          :days-count="state.days.length"
+          @close="showBookingImport = false"
+          @apply="applyBookingImport"
         />
        </Transition>
        <Transition name="sheet">

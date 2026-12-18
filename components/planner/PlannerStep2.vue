@@ -27,6 +27,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: "adjustMember", key: string, delta: number): void;
   (e: "startEditFlight"): void;
+  (e: "importBooking"): void;
   (e: "clearFlight"): void;
   (e: "ensureFlightTime", field: "arrivalTime" | "departureTime", value: string): void;
   (e: "removeHotelStay", stayId: string): void;
@@ -214,6 +215,20 @@ const hasFlightData = computed(() => {
           </button>
         </div>
       </div>
+
+      <button
+        v-if="!readonly"
+        type="button"
+        data-testid="booking-import-open"
+        class="flex w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F7FAFB] px-4 py-3 text-left hover:border-[#4A6B5D]"
+        @click="emit('importBooking')"
+      >
+        <span class="text-xl" aria-hidden="true">📷</span>
+        <span class="min-w-0">
+          <span class="block text-sm font-semibold text-[#1E3240]">已經訂好了？用訂位截圖自動填</span>
+          <span class="block text-[11px] text-[#7B91A1]">機票、訂房確認的截圖都行，班機時間和飯店一次填好</span>
+        </span>
+      </button>
 
       <div v-if="!readonly" class="space-y-1.5">
         <p class="text-[11px] text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>

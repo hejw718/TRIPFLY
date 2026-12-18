@@ -58,6 +58,7 @@ export function enforceRateLimit(event: H3Event, bucket: string, max: number, wi
 export const AI_HOURLY_LIMIT_PER_IP: Record<string, number> = {
   'city-places': 10,
   'destination-profile': 20,
+  'parse-booking': 10,
   'place-hours': 100
 }
 export const AI_DAILY_LIMIT_DEFAULT = 1000
