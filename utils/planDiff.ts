@@ -3,7 +3,7 @@ import type { PlannerDayData, PlannerState } from '~/types/travel'
 // 共編衝突時告訴使用者「兩邊哪裡不一樣」：選版本前先知道會被換掉什麼。
 // 只比行程本身的內容；個人票券資訊（憑證連結、購買來源，雲端不存）、id、編輯時間這類不算。
 
-const IGNORED_TOP_KEYS = new Set(['id', 'updatedAt', 'draftTouched', 'formerIds', 'ownedPassLinks', 'ownedPassSources', 'days'])
+const IGNORED_TOP_KEYS = new Set(['id', 'updatedAt', 'draftTouched', 'formerIds', 'ownedPassLinks', 'ownedPassSources', 'days', 'privateNotes'])
 
 const TOP_LABELS: Array<[keyof PlannerState | Array<keyof PlannerState>, string]> = [
   ['title', '行程名稱'],
@@ -66,6 +66,8 @@ export function describePlanDifferences(mine: PlannerState, theirs: PlannerState
     const list = Array.isArray(keys) ? keys : [keys]
     if (list.some((k) => !same(mine[k], theirs[k]))) out.push(label)
   }
+  // 私人備註只比文字，修改時間不算
+  if (!same(mine.privateNotes?.note, theirs.privateNotes?.note)) out.push('私人備註')
   const mineDays = mine.days || []
   const theirDays = theirs.days || []
   if (mineDays.length !== theirDays.length) out.push(`天數（${mineDays.length} 天／${theirDays.length} 天）`)

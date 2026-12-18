@@ -10,6 +10,7 @@ import PlannerMembersPanel from "~/components/planner/PlannerMembersPanel.vue";
 import FlightPresetPicker from "~/components/ui/FlightPresetPicker.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import { buildAffiliateUrl, isDirectAffiliateProductUrl } from "~/config/affiliates";
+import { PRIVATE_NOTE_MAX_CHARS } from "~/utils/privateNotes";
 import type { HotelStayItem, Place, PlannerState } from "~/types/travel";
 
 const props = defineProps<{
@@ -150,6 +151,16 @@ const cityAirportTransitUrl = computed(() => {
     offer.url,
     `planner_airport_transit_${props.state.cityId}`,
   );
+});
+
+// 私人備註：空白就整個拿掉（清空也要存上雲端，所以送 {} 而不是 undefined）
+const privateNoteText = computed<string>({
+  get: () => props.state.privateNotes?.note || "",
+  set: (value) => {
+    const note = value.slice(0, PRIVATE_NOTE_MAX_CHARS);
+    // eslint-disable-next-line vue/no-mutating-props -- STEP 2 其他欄位也直接改 state（同一個 reactive 物件）
+    props.state.privateNotes = note ? { note, updatedAt: new Date().toISOString() } : {};
+  },
 });
 
 const hasFlightData = computed(() => {
@@ -639,6 +650,25 @@ const hasFlightData = computed(() => {
           </template>
         </div>
       </div>
+    </div>
+
+    <!-- 私人備註：只有擁有者與共編者看得到（雲端另存，公開頁／手冊連結／分享圖片都拿不到） -->
+    <div v-if="!readonly" id="private-notes" class="paper-panel p-5 sm:p-6 space-y-2" data-testid="private-notes">
+      <div class="flex items-baseline justify-between gap-2">
+        <h3 class="text-base font-bold text-[#1E3240]">🔒 私人備註</h3>
+        <span class="font-mono-num text-[11px] text-[#7B91A1]">{{ privateNoteText.length }}／{{ PRIVATE_NOTE_MAX_CHARS }}</span>
+      </div>
+      <p class="text-xs text-[#5D7485]">
+        只有你和拿到共編連結的旅伴看得到；不會出現在公開攻略、手冊連結、分享圖片和網址裡。
+      </p>
+      <textarea
+        v-model="privateNoteText"
+        aria-label="私人備註"
+        rows="5"
+        :maxlength="PRIVATE_NOTE_MAX_CHARS"
+        placeholder="例如：飯店 2 晚 ¥32,000，小明刷卡、回國再分；JR 票訂單編號…"
+        class="input w-full text-sm leading-relaxed"
+      />
     </div>
 
   </section>

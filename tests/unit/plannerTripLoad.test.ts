@@ -111,7 +111,7 @@ function setupLoad(opts: {
   plannerId?: string
   storage?: Record<string, string>
   location?: { hash?: string; queryKey?: unknown; queryData?: unknown }
-  fetchTrip?: (id: string) => Promise<CloudTripResponse>
+  fetchTrip?: (id: string, editKey?: string) => Promise<CloudTripResponse>
   accountTrips?: AccountTripRecord[]
   readonlyQuery?: boolean
 } = {}) {
@@ -175,7 +175,7 @@ describe('usePlannerTripLoad：開頁載入', () => {
       const f = vi.fn(async () => { throw new Error('404') })
       const c = setupLoad({ plannerId: cloudId, fetchTrip: f })
       expect(await c.load.loadInitialTrip()).toBe('local')
-      expect(f).toHaveBeenCalledWith(cloudId)
+      expect(f).toHaveBeenCalledWith(cloudId, undefined)
     }
   })
 
@@ -238,6 +238,27 @@ describe('usePlannerTripLoad：開頁載入', () => {
     await Promise.resolve()
     expect(other.isCloudReadonly.value).toBe(true)
     expect(other.cloud.cloudEditKey.value).toBe('')
+  })
+
+  it('私人備註：網址帶金鑰就用金鑰讀；帳號恢復金鑰後補抓備註', async () => {
+    const withKey = vi.fn(async (_id: string, key?: string) => ({
+      id: 'abc234defg', version: 1, storageMode: 'memory' as const,
+      plan: key === 'K1' ? { ...cloudPlan(), privateNotes: { note: '秘密' } } : cloudPlan(),
+    }))
+    const a = setupLoad({ plannerId: 'abc234defg', location: { hash: '#key=K1' }, fetchTrip: withKey })
+    await a.load.loadInitialTrip()
+    expect(withKey).toHaveBeenCalledWith('abc234defg', 'K1')
+    expect(a.state.value.privateNotes?.note).toBe('秘密')
+
+    const acc = vi.fn(async (_id: string, key?: string) => ({
+      id: 'abc234defg', version: 1, storageMode: 'memory' as const,
+      plan: key === 'ACC' ? { ...cloudPlan(), privateNotes: { note: '帳號秘密' } } : cloudPlan(),
+    }))
+    const b = setupLoad({ plannerId: 'abc234defg', fetchTrip: acc, accountTrips: [accountTrip('abc234defg', { editKey: 'ACC' })] })
+    await b.load.loadInitialTrip()
+    await vi.waitFor(() => expect(b.state.value.privateNotes?.note).toBe('帳號秘密'))
+    expect(acc).toHaveBeenNthCalledWith(1, 'abc234defg', undefined)
+    expect(acc).toHaveBeenLastCalledWith('abc234defg', 'ACC')
   })
 
   it('雲端行程的個人票券欄位從本機存檔補回', async () => {

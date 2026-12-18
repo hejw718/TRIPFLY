@@ -1,7 +1,8 @@
 import type { H3Event } from 'h3'
 import { getCloudflareKv } from '~/server/utils/cloudflareKv'
-import type { PlannerState } from '~/types/travel'
+import type { PlannerState, TripPrivateNotes } from '~/types/travel'
 import { CLOUD_TRIP_ID_CHARS } from '~/utils/cloudTripId'
+import { splitPrivateNotes, withoutPrivateNotes } from '~/utils/privateNotes'
 
 export interface CloudTripRecord {
   id: string
@@ -10,6 +11,8 @@ export interface CloudTripRecord {
   createdAt: string
   updatedAt: string
   plan: PlannerState
+  /** 私人備註：不放在 plan 裡，有共編金鑰的讀取才放回 plan.privateNotes */
+  privateNotes?: TripPrivateNotes
 }
 
 export interface PublicCloudTripPayload {
@@ -70,6 +73,29 @@ export function stripPersonalTicketFields(plan: PlannerState): PlannerState {
     }),
   }
 }
+
+/**
+ * 回給前端的行程：拿掉個人票券資訊與私人備註；
+ * 只有已驗證共編金鑰（擁有者／共編者）時才把私人備註放回去。
+ */
+function toPayload(
+  record: CloudTripRecord,
+  storageMode: 'cloudflare-kv' | 'memory',
+  includePrivate: boolean,
+): PublicCloudTripPayload {
+  const plan = stripPersonalTicketFields(withoutPrivateNotes(record.plan) as PlannerState)
+  return {
+    id: record.id,
+    version: record.version,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+    plan: includePrivate && record.privateNotes ? { ...plan, privateNotes: record.privateNotes } : plan,
+    storageMode,
+  }
+}
+
+const keyMatches = (record: CloudTripRecord, editKey?: string) =>
+  Boolean(editKey) && record.editKey === editKey!.trim()
 
 export function validateAndSanitizePlan(plan: PlannerState): {
   ok: boolean
@@ -143,6 +169,7 @@ export async function createCloudTrip(
   }
 
   const now = new Date().toISOString()
+  const { plan: sharedPlan, privateNotes } = splitPrivateNotes(plan)
   const record: CloudTripRecord = {
     id,
     editKey: secureRandomToken(20),
@@ -150,31 +177,28 @@ export async function createCloudTrip(
     createdAt: now,
     updatedAt: now,
     plan: {
-      ...plan,
+      ...sharedPlan,
       id,
     },
+    ...(privateNotes ? { privateNotes } : {}),
   }
 
   const storageMode = await writeRawRecord(record, event)
   return { record, storageMode }
 }
 
+/** 讀行程；editKey 正確才含私人備註（沒給或不對就當一般讀者，不報錯） */
 export async function getCloudTrip(
   id: string,
   event?: H3Event,
-): Promise<PublicCloudTripPayload | null> {
+  editKey?: string,
+): Promise<(PublicCloudTripPayload & { canEdit: boolean }) | null> {
   const cleanId = id.trim().toLowerCase()
   if (!cleanId) return null
   const { record, storageMode } = await readRawRecord(cleanId, event)
   if (!record) return null
-  return {
-    id: record.id,
-    version: record.version,
-    createdAt: record.createdAt,
-    updatedAt: record.updatedAt,
-    plan: stripPersonalTicketFields(record.plan),
-    storageMode,
-  }
+  const canEdit = keyMatches(record, editKey)
+  return { ...toPayload(record, storageMode, canEdit), canEdit }
 }
 
 export type UpdateCloudTripResult =
@@ -209,40 +233,25 @@ export async function updateCloudTrip(
     return { status: 'forbidden' }
   }
   if (typeof expectedVersion === 'number' && expectedVersion > 0 && record.version !== expectedVersion) {
-    return {
-      status: 'conflict',
-      latest: {
-        id: record.id,
-        version: record.version,
-        createdAt: record.createdAt,
-        updatedAt: record.updatedAt,
-        plan: stripPersonalTicketFields(record.plan),
-        storageMode,
-      },
-    }
+    return { status: 'conflict', latest: toPayload(record, storageMode, true) }
   }
 
+  // 這次沒送私人備註（舊版頁面、手冊頁回存）就保留原本的，不會被清掉；送了空的才是清空
+  const { plan: sharedPlan, privateNotes } = splitPrivateNotes(plan)
+  const keptNotes = privateNotes === undefined ? record.privateNotes : privateNotes
+  const { privateNotes: _old, ...recordRest } = record
   const nextRecord: CloudTripRecord = {
-    ...record,
+    ...recordRest,
     version: record.version + 1,
     updatedAt: new Date().toISOString(),
     plan: {
-      ...plan,
+      ...sharedPlan,
       id: record.id,
     },
+    ...(keptNotes && Object.keys(keptNotes).length ? { privateNotes: keptNotes } : {}),
   }
   const savedMode = await writeRawRecord(nextRecord, event)
-  return {
-    status: 'ok',
-    trip: {
-      id: nextRecord.id,
-      version: nextRecord.version,
-      createdAt: nextRecord.createdAt,
-      updatedAt: nextRecord.updatedAt,
-      plan: stripPersonalTicketFields(nextRecord.plan),
-      storageMode: savedMode,
-    },
-  }
+  return { status: 'ok', trip: toPayload(nextRecord, savedMode, true) }
 }
 
 export async function verifyCloudTripEditKey(
@@ -254,12 +263,6 @@ export async function verifyCloudTripEditKey(
   if (!cleanId || !editKey) return null
   const { record, storageMode } = await readRawRecord(cleanId, event)
   if (!record || record.editKey !== editKey.trim()) return null
-  return {
-    id: record.id,
-    version: record.version,
-    createdAt: record.createdAt,
-    updatedAt: record.updatedAt,
-    plan: stripPersonalTicketFields(record.plan),
-    storageMode,
-  }
+  // 認領、公開、查公開頁用：都用不到私人備註，不放
+  return toPayload(record, storageMode, false)
 }

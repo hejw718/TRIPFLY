@@ -3,6 +3,7 @@
 // - 延遲存檔閘門：空白草稿還沒實質編輯前不寫本機
 // - state 深層 watch：寫本機、蓋最後編輯時間、排雲端同步
 import { ref, watch, type Ref } from 'vue'
+import { tripReadHeaders } from '~/utils/privateNotes'
 import type { PlannerState } from '~/types/travel'
 import type { AccountTripRecord } from '~/composables/useAuth'
 import { clearUnsyncedEdit, readUnsyncedEdit, type CloudStorageMode, type CloudSyncStatus } from '~/composables/usePlannerCloudSync'
@@ -50,8 +51,8 @@ export interface PlannerTripLoadOptions {
   decodeSharePayload: (encoded: string, plannerId: string) => PlannerState | null
   /** 載入時接回了上次還沒存上雲端的修改（頁面提示一下） */
   onRestoredUnsynced?: () => void
-  /** 測試注入；預設 $fetch(`/api/trips/:id`)、localStorage、目前時間 */
-  fetchTrip?: (id: string) => Promise<CloudTripResponse>
+  /** 測試注入；預設 $fetch(`/api/trips/:id`)（有金鑰帶在標頭，才拿得到私人備註）、localStorage、目前時間 */
+  fetchTrip?: (id: string, editKey?: string) => Promise<CloudTripResponse>
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   now?: () => Date
 }
@@ -69,7 +70,9 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
   const storage = () => opts.storage ?? (import.meta.client ? localStorage : null)
   const now = opts.now ?? (() => new Date())
   const fetchTrip =
-    opts.fetchTrip ?? ((id: string) => $fetch<CloudTripResponse>(`/api/trips/${encodeURIComponent(id)}`))
+    opts.fetchTrip ??
+    ((id: string, editKey?: string) =>
+      $fetch<CloudTripResponse>(`/api/trips/${encodeURIComponent(id)}`, { headers: tripReadHeaders(editKey) }))
 
   // 開既有行程時先蓋住半成品時間軸，等雲端／本機資料載完才顯示；全新空白行程不用等
   const isInitialLoading = ref(plannerId.value !== 'new')
@@ -133,6 +136,19 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
     }
   }
 
+  // 補抓私人備註：只補備註這一欄；抓的期間使用者已經寫了備註就不蓋掉
+  async function loadPrivateNotes(id: string, editKey: string) {
+    try {
+      const full = await fetchTrip(id, editKey)
+      const notes = full?.plan?.privateNotes
+      if (!notes || cloudTripId.value !== id || state.value.privateNotes) return
+      opts.skipNextSync()
+      state.value = { ...state.value, privateNotes: notes }
+    } catch {
+      // 抓不到就算了：備註留在雲端，下次打開再拿
+    }
+  }
+
   function finishLoading(options?: { stripData?: boolean }) {
     opts.setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1, options)
     isInitialLoading.value = false
@@ -164,7 +180,7 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
     // 本機草稿（trip-xxx／fork-xxx 等，不符合雲端 id 格式）不先問伺服器：問了一定 404，只是拖慢開頁
     if (id !== 'new' && !loc.queryData && mayBeCloudTripId(id)) {
       try {
-        const res = await fetchTrip(id)
+        const res = await fetchTrip(id, activeKey || undefined)
         if (res?.plan && Array.isArray(res.plan.days)) {
           // 最後編輯時間以伺服器紀錄為準，本機副本才不會顯示舊站數／尚無編輯紀錄
           if (res.updatedAt) res.plan.updatedAt = res.updatedAt
@@ -205,6 +221,8 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
                 cloudSyncStatus.value = 'synced'
                 isCloudReadonly.value = false
                 storeEditKeyAndPlan(res.id, owned.editKey, res.plan)
+                // 一開始沒有金鑰，讀到的版本不含私人備註：用帳號裡的金鑰補抓
+                void loadPrivateNotes(res.id, owned.editKey)
                 // 更新帳號清單的摘要（標題／站數）；開雲端行程只在載入流程同步這一次
                 opts.syncCurrentTripToGoogleAccount()
               }

@@ -352,6 +352,15 @@ export interface DestinationLookup {
   rateToTwd?: number
 }
 
+/**
+ * 私人備註：只有擁有者與共編者（帶共編金鑰）看得到。
+ * 雲端另外存、不放在 plan 裡；公開頁、唯讀手冊、分享網址、OG 圖都拿不到。
+ */
+export interface TripPrivateNotes {
+  note?: string // 費用、誰訂的、訂單編號、分攤狀態…
+  updatedAt?: string // ISO 時間
+}
+
 export interface PlannerState {
   id: string
   title: string
@@ -372,6 +381,7 @@ export interface PlannerState {
   ownedPassIds?: string[] // 已購買持有的交通套票 ID
   ownedPassLinks?: Record<string, string> // 已持有交通套票的購買／憑證網址
   ownedPassSources?: Record<string, string> // 已購買票券的購買來源（Klook／KKday／Trip.com／官網／車站／自填）
+  privateNotes?: TripPrivateNotes // 私人備註（只給擁有者與共編者，見 TripPrivateNotes）
   dismissedRouteDays?: string[] // 已確認「就照這樣排」的順路建議（天數＋站序簽名），順序改了才重新提醒
   customPlaces?: Place[] // 使用者自行貼上、不在內建資料庫中的自訂景點
   updatedAt?: string // 最後編輯時間（ISO），我的行程列表排序用；舊資料可能沒有

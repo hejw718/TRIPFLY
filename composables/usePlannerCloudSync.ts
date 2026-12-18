@@ -2,6 +2,7 @@
 // 從 pages/planner/[id].vue 拆出；載入流程（讀雲端／本機）在 composables/usePlannerTripLoad.ts，
 // 透過這裡回傳的 ref 寫入雲端 id、金鑰與版本。
 import { computed, ref, type Ref } from 'vue'
+import { tripReadHeaders } from '~/utils/privateNotes'
 import type { PlannerState } from '~/types/travel'
 import { restorePersonalTicketFields } from '~/utils/personalTicketFields'
 import { describePlanDifferences } from '~/utils/planDiff'
@@ -296,7 +297,10 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
   const fetchRemoteTrip =
     opts.fetchRemoteTrip ??
     ((id: string) =>
-      $fetch<{ id: string; version: number; updatedAt?: string; plan: PlannerState }>(`/api/trips/${encodeURIComponent(id)}`))
+      // 帶共編金鑰：旅伴改了私人備註也要一起帶進來，不帶的話換成雲端版時備註會從畫面上消失
+      $fetch<{ id: string; version: number; updatedAt?: string; plan: PlannerState }>(`/api/trips/${encodeURIComponent(id)}`, {
+        headers: tripReadHeaders(cloudEditKey.value)
+      }))
   let checkingRemote = false
 
   function hasLocalChangesPending(id: string) {
