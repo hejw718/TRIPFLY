@@ -18,7 +18,7 @@ import { TRIP_THEME_OPTIONS, resolveHandbookTheme, tripThemeLabel, type TripThem
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, inferDestinationText, registerDestinationLookup, resolveDestinationCountry } from "~/utils/destination";
-import { buildPlaceMapLink } from "~/utils/placeMapLink";
+import { buildPlaceMapLink, openPlaceMapLink } from "~/utils/placeMapLink";
 import { isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import { segmentTicketLabel } from "~/utils/segmentPassLabel";
 import {
@@ -576,6 +576,11 @@ function placeMapLink(place: Place) {
   );
 }
 
+// 手機韓國站開 Naver App 圖釘，桌機維持網頁版新分頁
+function onPlaceMapClick(event: MouseEvent, place: Place) {
+  if (openPlaceMapLink(placeMapLink(place))) event.preventDefault();
+}
+
 function handleSelectMapStop(index: number) {
   highlightedStopIndex.value = index;
   activeTab.value = "timeline";
@@ -908,6 +913,7 @@ onBeforeUnmount(() => {
             <h1 class="text-base sm:text-lg font-bold text-[#1E3240] min-w-0 break-words">
               {{ state.title }}
             </h1>
+            <p class="text-mini text-[#7B91A1]">站點與營業時間皆為當地時間</p>
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
@@ -1153,6 +1159,7 @@ onBeforeUnmount(() => {
                 v-if="isFocusStop(idx) && placeMapLink(place)"
                 :href="placeMapLink(place)?.url"
                 target="_blank"
+                @click="onPlaceMapClick($event, place)"
                 rel="noopener noreferrer"
                 class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#4A6B5D] text-[#1E3240] px-3 font-medium btn-h-sm"
               >
@@ -1352,7 +1359,7 @@ onBeforeUnmount(() => {
           <a v-if="isPlaceholderHotelId(currentDayPlaces[stopSheetIdx].id)" :href="`/planner/${route.params.id}?step=2`" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-sm font-medium text-[#1E3240]">
             <span aria-hidden="true">🏨</span>填入我的飯店
           </a>
-          <a v-else-if="placeMapLink(currentDayPlaces[stopSheetIdx])" :href="placeMapLink(currentDayPlaces[stopSheetIdx])?.url" target="_blank" rel="noopener noreferrer" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-sm font-medium text-[#1E3240]">
+          <a v-else-if="placeMapLink(currentDayPlaces[stopSheetIdx])" :href="placeMapLink(currentDayPlaces[stopSheetIdx])?.url" target="_blank" @click="onPlaceMapClick($event, currentDayPlaces[stopSheetIdx])" rel="noopener noreferrer" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-sm font-medium text-[#1E3240]">
             <span aria-hidden="true">🧭</span>在 {{ placeMapLink(currentDayPlaces[stopSheetIdx])?.label || "地圖" }} 開啟 <ExternalIcon />
           </a>
         </div>
@@ -1400,6 +1407,7 @@ onBeforeUnmount(() => {
                 v-if="placeMapLink(stay.place)"
                 :href="placeMapLink(stay.place)?.url"
                 target="_blank"
+                @click="onPlaceMapClick($event, stay.place)"
                 rel="noopener noreferrer"
                 class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 font-medium btn-h-sm"
               >

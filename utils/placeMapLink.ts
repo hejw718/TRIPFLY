@@ -1,7 +1,12 @@
 // 站點地圖外連：韓國用 Naver Map（當地資料最準），其他國家用 Google Maps。
 export interface PlaceMapLink {
+  /** 網頁版連結（桌機與 Excel 匯出用） */
   url: string
   label: 'Google Maps' | 'Naver Map'
+  /** 手機 Naver App 圖釘連結（nmap://place），韓國站有座標時才有 */
+  appUrl?: string
+  /** Android intent 連結（帶網頁版 fallback），韓國站有座標時才有 */
+  androidIntentUrl?: string
 }
 
 interface PlaceLike {
@@ -51,6 +56,70 @@ export function buildNaverPlaceUrl(place: PlaceLike): string {
 }
 
 /**
+ * 手機 Naver App 圖釘連結（官方 URL Scheme，guide.ncloud-docs.com Maps URL Scheme）：
+ * 網頁版座標中心（/p/?c=...）手機點開沒有圖釘/地點卡（使用者 2026-12-18 實測「沒東西」），
+ * nmap://place 會在 App 顯示圖釘。appname 依官方規定 mobile web 用網頁 URL。
+ * 沒座標回傳 null（退回網頁版搜尋）。
+ */
+export function buildNaverAppUrl(place: PlaceLike): string | null {
+  if (!hasCoords(place)) return null
+  const name = (place.localName || '').trim() || (place.name || '').trim()
+  const params = new URLSearchParams({
+    lat: String(place.lat),
+    lng: String(place.lng),
+    appname: 'https://tripfly.pages.dev',
+  })
+  if (name) params.set('name', name)
+  return `nmap://place?${params.toString()}`
+}
+
+/** Android intent 連結：沒裝 Naver App 時自動 fallback 到網頁版，不卡空白頁。 */
+export function buildNaverAndroidIntentUrl(place: PlaceLike): string | null {
+  if (!hasCoords(place)) return null
+  const name = (place.localName || '').trim() || (place.name || '').trim()
+  const params = new URLSearchParams({
+    lat: String(place.lat),
+    lng: String(place.lng),
+    appname: 'https://tripfly.pages.dev',
+  })
+  if (name) params.set('name', name)
+  const fallback = encodeURIComponent(buildNaverPlaceUrl(place))
+  return `intent://place?${params.toString()}#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=${fallback};end`
+}
+
+/**
+ * 膠囊點擊開啟：手機韓國站優先開 Naver App 圖釘，桌機/其他維持網頁版新分頁。
+ * Android 用 intent（自帶 fallback）；iOS 開 nmap://，1.5 秒後頁面仍可見（沒裝 App）
+ * 才跳網頁版，visibilitychange 偵測已切到 App 就取消 fallback，避免雙跳。
+ * 回傳 true 表示已接管開啟（呼叫端 preventDefault）。
+ */
+export function openPlaceMapLink(link: PlaceMapLink | null | undefined): boolean {
+  if (!link || typeof window === 'undefined') return false
+  if (!link.appUrl) return false
+  const ua = window.navigator.userAgent || ''
+  if (/Android/i.test(ua) && link.androidIntentUrl) {
+    window.location.href = link.androidIntentUrl
+    return true
+  }
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    let appOpened = false
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') appOpened = true
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.location.href = link.appUrl
+    window.setTimeout(() => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      if (!appOpened && document.visibilityState === 'visible') {
+        window.location.href = link.url
+      }
+    }, 1500)
+    return true
+  }
+  return false
+}
+
+/**
  * 產生站點地圖外連。名稱是空位／待定這類佔位字時回傳 null，不顯示連結。
  * countryHint 傳行程目的地國家，站點本身沒標國家時用來判斷韓國。
  */
@@ -62,7 +131,12 @@ export function buildPlaceMapLink(
   if (!name || /空位|待定|自訂站點/.test(name)) return null
 
   if (isKoreaPlace(place, countryHint)) {
-    return { url: buildNaverPlaceUrl(place), label: 'Naver Map' }
+    return {
+      url: buildNaverPlaceUrl(place),
+      label: 'Naver Map',
+      appUrl: buildNaverAppUrl(place) || undefined,
+      androidIntentUrl: buildNaverAndroidIntentUrl(place) || undefined,
+    }
   }
   const query = hasCoords(place) ? `${name} ${place.lat},${place.lng}` : name
   return {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
-import { buildPlaceMapLink } from "~/utils/placeMapLink";
+import { buildPlaceMapLink, openPlaceMapLink } from "~/utils/placeMapLink";
 
 // 站點旁的地圖外連小膠囊：韓國連 Naver Map，其他國家連 Google Maps，另開分頁。
 const props = defineProps<{
@@ -14,6 +14,11 @@ const props = defineProps<{
   /** 行程目的地國家，站點沒標國家時用來判斷韓國 */
   countryHint?: string | null;
 }>();
+
+function onClick(event: MouseEvent) {
+  // 手機韓國站開 Naver App 圖釘（nmap://），桌機維持網頁版新分頁
+  if (openPlaceMapLink(link.value)) event.preventDefault();
+}
 
 const link = computed(() =>
   buildPlaceMapLink(
@@ -31,7 +36,7 @@ const link = computed(() =>
     rel="noopener noreferrer"
     class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-2 py-0.5 text-mini font-medium text-[#385347] transition-colors hover:border-[#4A6B5D]/50 hover:bg-[#E3ECE6]/60"
     :aria-label="`在 ${link.label} 開啟 ${name || ''}`"
-    @click.stop
+    @click.stop="onClick"
   >
     {{ link.label }} <ExternalIcon />
   </a>
