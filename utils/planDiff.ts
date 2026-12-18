@@ -68,6 +68,8 @@ export function describePlanDifferences(mine: PlannerState, theirs: PlannerState
   }
   // 私人備註只比文字，修改時間不算
   if (!same(mine.privateNotes?.note, theirs.privateNotes?.note)) out.push('私人備註')
+  const todoSig = (p: PlannerState) => (p.privateNotes?.todos || []).map((t) => `${t.done ? 1 : 0}${t.text}`)
+  if (!same(todoSig(mine), todoSig(theirs))) out.push('代辦清單')
   const mineDays = mine.days || []
   const theirDays = theirs.days || []
   if (mineDays.length !== theirDays.length) out.push(`天數（${mineDays.length} 天／${theirDays.length} 天）`)

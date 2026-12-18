@@ -143,3 +143,93 @@ describe('其他出口都不含私人備註', () => {
     expect(describePlanDifferences(a, b)).toContain('私人備註')
   })
 })
+
+import { addTodo, applyTodoTemplate, prepTodoTemplate, sanitizeTodos, TODO_MAX_ITEMS } from '~/utils/privateNotes'
+
+const TODO_SECRET = '幫小明代墊 USJ 門票 QX-5521'
+
+describe('代辦清單：整理與新增', () => {
+  it('去掉空白項、重複 id 換新、文字截斷、最多 100 項', () => {
+    const many = Array.from({ length: 130 }, (_, i) => ({ id: `t${i}`, text: `項目 ${i}`, done: false }))
+    expect(sanitizeTodos(many)).toHaveLength(TODO_MAX_ITEMS)
+    const out = sanitizeTodos([{ id: 'a', text: '  換  日圓 ', done: true }, { id: 'a', text: '買藥', done: 'yes' }, { id: 'b', text: '   ' }, 'x', null])
+    expect(out.map((t) => [t.text, t.done])).toEqual([['換 日圓', true], ['買藥', false]])
+    expect(new Set(out.map((t) => t.id)).size).toBe(2)
+    expect(sanitizeTodos({})).toEqual([])
+  })
+
+  it('只有代辦、沒有備註也算有內容；全部清空回 {}', () => {
+    expect(sanitizePrivateNotes({ todos: [{ id: 'a', text: '換錢', done: false }] })).toEqual({ todos: [{ id: 'a', text: '換錢', done: false }] })
+    expect(sanitizePrivateNotes({ note: '', todos: [], updatedAt: '2026-12-18T01:00:00Z' })).toEqual({})
+  })
+
+  it('新增：空白不加、重複（忽略空白大小寫）不加、滿了不加', () => {
+    const a = addTodo([], '  換日圓 ')
+    expect(a.ok && a.todos.map((t) => t.text)).toEqual(['換日圓'])
+    const list = a.ok ? a.todos : []
+    expect(addTodo(list, '   ')).toMatchObject({ ok: false, reason: 'empty' })
+    expect(addTodo(list, '換 日圓')).toMatchObject({ ok: false, reason: 'duplicate' })
+    const full = Array.from({ length: TODO_MAX_ITEMS }, (_, i) => ({ id: `t${i}`, text: `項 ${i}`, done: false }))
+    expect(addTodo(full, '新的')).toMatchObject({ ok: false, reason: 'full' })
+  })
+
+  it('套用範本按兩次不會重複；已有的項目跳過', () => {
+    const tpl = prepTodoTemplate('日本')
+    const first = applyTodoTemplate([{ id: 'x', text: '買旅遊保險', done: true }], tpl)
+    expect(first.added).toBe(tpl.length - 1)
+    const second = applyTodoTemplate(first.todos, tpl)
+    expect(second.added).toBe(0)
+    expect(second.todos).toHaveLength(first.todos.length)
+    expect(first.todos[0]).toEqual({ id: 'x', text: '買旅遊保險', done: true })
+  })
+
+  it('範本依國家多一項入境手續', () => {
+    expect(prepTodoTemplate('日本').some((t) => t.includes('Visit Japan Web'))).toBe(true)
+    expect(prepTodoTemplate('韓國').some((t) => t.includes('K-ETA'))).toBe(true)
+    expect(prepTodoTemplate(null).some((t) => /Visit Japan|K-ETA/.test(t))).toBe(false)
+  })
+})
+
+describe('代辦清單：雲端與各出口', () => {
+  const planWithTodo = () => {
+    const p = planWithNote()
+    p.privateNotes = { todos: [{ id: 't1', text: TODO_SECRET, done: false }] }
+    return p
+  }
+
+  it('存在 plan 之外；沒金鑰讀不到，金鑰對才有', async () => {
+    const { event, map } = fakeKvEvent()
+    const { record } = await createCloudTrip(planWithTodo(), event)
+    const raw = JSON.parse(map.get(`cloud-trip:${record.id}`)!)
+    expect(JSON.stringify(raw.plan)).not.toContain('QX-5521')
+    expect(JSON.stringify(await getCloudTrip(record.id, event))).not.toContain('QX-5521')
+    expect(JSON.stringify(await getCloudTrip(record.id, event, 'WRONG'))).not.toContain('QX-5521')
+    expect((await getCloudTrip(record.id, event, record.editKey))!.plan.privateNotes?.todos?.[0].text).toBe(TODO_SECRET)
+  })
+
+  it('沒送備註的回存保留代辦；刪光後再用舊資料回存也不會復活', async () => {
+    const { event } = fakeKvEvent()
+    const { record } = await createCloudTrip(planWithTodo(), event)
+    const shared = withoutPrivateNotes(planWithTodo()) as PlannerState
+    const kept = await updateCloudTrip(record.id, record.editKey, 1, shared, event)
+    expect(kept.status === 'ok' && kept.trip.plan.privateNotes?.todos).toHaveLength(1)
+    await updateCloudTrip(record.id, record.editKey, 2, { ...shared, privateNotes: { todos: [] } } as PlannerState, event)
+    await updateCloudTrip(record.id, record.editKey, 3, shared, event)
+    expect((await getCloudTrip(record.id, event, record.editKey))!.plan.privateNotes).toBeUndefined()
+  })
+
+  it('分享網址與公開攻略都不含代辦', () => {
+    const token = encodePlannerSharePayload(planWithTodo())
+    expect(JSON.stringify(decodePlannerSharePayload(token, 'x'))).not.toContain('QX-5521')
+    const body = { title: 't', authorName: 'a', cityId: 'busan', transportMode: 'transit', days: [{ dayNumber: 1, title: 'D1', placeIds: ['a'] }], customPlaces: [makePlace('a', 33.8, 130.8)], privateNotes: planWithTodo().privateNotes } as unknown as PublishPayload
+    expect(JSON.stringify(buildCommunityItinerary(body, new Date()))).not.toContain('QX-5521')
+  })
+
+  it('衝突比對：打勾狀態或項目不同列出「代辦清單」', () => {
+    const a = planWithTodo()
+    const b = planWithTodo()
+    expect(describePlanDifferences(a, b)).toEqual([])
+    b.privateNotes = { todos: [{ id: 't1', text: TODO_SECRET, done: true }] }
+    expect(describePlanDifferences(a, b)).toContain('代辦清單')
+  })
+})

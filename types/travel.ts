@@ -356,8 +356,15 @@ export interface DestinationLookup {
  * 私人備註：只有擁有者與共編者（帶共編金鑰）看得到。
  * 雲端另外存、不放在 plan 裡；公開頁、唯讀手冊、分享網址、OG 圖都拿不到。
  */
+export interface TripTodoItem {
+  id: string
+  text: string
+  done: boolean
+}
+
 export interface TripPrivateNotes {
   note?: string // 費用、誰訂的、訂單編號、分攤狀態…
+  todos?: TripTodoItem[] // 代辦清單（出發前要辦的事），一樣只給擁有者與共編者
   updatedAt?: string // ISO 時間
 }
 

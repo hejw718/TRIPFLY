@@ -11,6 +11,7 @@ import FlightPresetPicker from "~/components/ui/FlightPresetPicker.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import { buildAffiliateUrl, isDirectAffiliateProductUrl } from "~/config/affiliates";
 import { PRIVATE_NOTE_MAX_CHARS } from "~/utils/privateNotes";
+import PlannerTodoList from "~/components/planner/PlannerTodoList.vue";
 import type { HotelStayItem, Place, PlannerState } from "~/types/travel";
 
 const props = defineProps<{
@@ -153,13 +154,15 @@ const cityAirportTransitUrl = computed(() => {
   );
 });
 
-// 私人備註：空白就整個拿掉（清空也要存上雲端，所以送 {} 而不是 undefined）
+// 私人備註：空白就拿掉 note（清空也要存上雲端，所以送物件而不是 undefined）；
+// 同一個物件裡的代辦清單要保留，不能整個蓋掉
 const privateNoteText = computed<string>({
   get: () => props.state.privateNotes?.note || "",
   set: (value) => {
     const note = value.slice(0, PRIVATE_NOTE_MAX_CHARS);
+    const { note: _old, ...rest } = props.state.privateNotes || {};
     // eslint-disable-next-line vue/no-mutating-props -- STEP 2 其他欄位也直接改 state（同一個 reactive 物件）
-    props.state.privateNotes = note ? { note, updatedAt: new Date().toISOString() } : {};
+    props.state.privateNotes = { ...rest, ...(note ? { note } : {}), updatedAt: new Date().toISOString() };
   },
 });
 
@@ -670,6 +673,8 @@ const hasFlightData = computed(() => {
         class="text-body input w-full"
       />
     </div>
+
+    <PlannerTodoList v-if="!readonly" :state="state" />
 
   </section>
 </template>
