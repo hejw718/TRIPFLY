@@ -842,8 +842,9 @@ export function buildNaverMapDirectionsUrl(
 ): string {
   // 計程車走一般道路，與開車同一種路線（與 Excel 匯出一致）
   const naverMode = mode === 'car' || mode === 'taxi' ? 'car' : 'transit'
-  const startLabel = encodeURIComponent(from.name)
-  const endLabel = encodeURIComponent(to.name)
+  // 標籤優先當地語言名稱：中文名在 Naver 可能對不到點，座標才是定位依據
+  const startLabel = encodeURIComponent(from.localName || from.name)
+  const endLabel = encodeURIComponent(to.localName || to.name)
   return `https://map.naver.com/p/directions/${from.lng},${from.lat},${startLabel}/${to.lng},${to.lat},${endLabel}/-/${naverMode}`
 }
 

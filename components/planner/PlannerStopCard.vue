@@ -180,6 +180,8 @@ defineEmits<{
             :country="place.country"
             :lat="place.lat"
             :lng="place.lng"
+            :local-name="place.localName"
+            :local-address="place.localAddress"
             :country-hint="countryHint"
           />
           <span

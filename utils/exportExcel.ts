@@ -1,6 +1,6 @@
 import type { Place, PlannerState } from '~/types/travel'
 import { getDestinationCurrency } from '~/utils/destination'
-import { buildPlaceMapLink } from '~/utils/placeMapLink'
+import { buildNaverPlaceUrl, buildPlaceMapLink } from '~/utils/placeMapLink'
 import { isAirportPlace } from '~/utils/routeMath'
 import { buildTripExportModel, type TripExportModel } from '~/utils/tripExportModel'
 
@@ -421,7 +421,7 @@ export async function exportTripToExcel(
                 ? 'walking'
                 : 'transit'
           const navUrl = isKorea
-            ? `https://map.naver.com/p/search/${encodeURIComponent(nextStop.displayName)}`
+            ? buildNaverPlaceUrl(nextStop.place)
             : `https://www.google.com/maps/dir/?api=1&origin=${place.lat},${place.lng}&destination=${nextStop.place.lat},${nextStop.place.lng}&travelmode=${travelQueryMode}`
 
           const segRow = sheet.addRow(

@@ -1453,6 +1453,8 @@ const otherItineraries = computed(() =>
                         :country="resolveStopPlace(item.stop.placeId)?.country"
                         :lat="resolveStopPlace(item.stop.placeId)?.lat"
                         :lng="resolveStopPlace(item.stop.placeId)?.lng"
+                        :local-name="resolveStopPlace(item.stop.placeId)?.localName"
+                        :local-address="resolveStopPlace(item.stop.placeId)?.localAddress"
                         :country-hint="itinerary.country"
                       />
                       <span
@@ -1475,13 +1477,14 @@ const otherItineraries = computed(() =>
                       >
                         {{ stopTicketTag(day, item.stopIdx)?.label }}
                       </span>
-                      <span v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)" class="text-[11px] text-[#7B91A1]">
-                        {{ displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) }}
-                      </span>
-                      <span v-if="formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours)" class="text-[11px] text-[#8FA4B3]">
-                        · {{ formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours) }}
-                      </span>
                     </div>
+                    <!-- 分類＋營業時間敘述放第二行，不跟站名和地圖膠囊擠同一行 -->
+                    <p
+                      v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) || formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours)"
+                      class="text-[11px] leading-relaxed text-[#7B91A1] break-words"
+                    >
+                      <span v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)">{{ displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) }}</span><span v-if="formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours)" class="text-[#8FA4B3]"><template v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)"> · </template>{{ formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours) }}</span>
+                    </p>
                     <ShoppingCouponHint
                       :name="`${item.stop.name || ''} ${resolveStopPlace(item.stop.placeId)?.name || ''}`"
                     />

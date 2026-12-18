@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import type { Map as LeafletMap, LayerGroup, Marker, TileLayer } from 'leaflet'
 import type { Place } from '~/types/travel'
 import { buildNaverMapDirectionsUrl, formatDurationZh } from '~/utils/routeMath'
+import { buildNaverPlaceUrl } from '~/utils/placeMapLink'
 import { isPlaceholderHotelPlace } from '~/data/sampleHotels'
 
 // Leaflet 真實街道地圖動線預覽（免費免金鑰 CartoDB Voyager 底圖）＋ 一鍵匯出 Google Maps 多點路線
@@ -86,7 +87,7 @@ const naverMapRouteUrl = computed(() => {
   const places = mapPlaces.value.map(({ place }) => place)
   if (!places.length) return ''
   if (places.length === 1) {
-    return `https://map.naver.com/p/search/${encodeURIComponent(places[0].name)}`
+    return buildNaverPlaceUrl(places[0])
   }
   const origin = places[0]
   const destination = places[places.length - 1]

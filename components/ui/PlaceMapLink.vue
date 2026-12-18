@@ -9,13 +9,15 @@ const props = defineProps<{
   country?: string | null;
   lat?: number | null;
   lng?: number | null;
+  localName?: string | null;
+  localAddress?: string | null;
   /** 行程目的地國家，站點沒標國家時用來判斷韓國 */
   countryHint?: string | null;
 }>();
 
 const link = computed(() =>
   buildPlaceMapLink(
-    { name: props.name, country: props.country, lat: props.lat, lng: props.lng },
+    { name: props.name, country: props.country, lat: props.lat, lng: props.lng, localName: props.localName, localAddress: props.localAddress },
     props.countryHint,
   ),
 );
