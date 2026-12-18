@@ -16,6 +16,8 @@ const props = defineProps<{
   returnAirportName?: string
   /** reader：公開攻略的讀者，時間說明改成「作者只填了…」而不是叫他訂好票再填 */
   audience?: 'owner' | 'reader'
+  /** 公開頁社群行程：未填欄位不可用示範航班冒充作者航班 */
+  authorOnly?: boolean
 }>()
 
 // 自訂目的地機場覆寫：解析不到時為 undefined，沿用內建城市示範航班
@@ -52,7 +54,9 @@ const destinationOverride = computed(() => {
 })
 
 const resolved = computed(() =>
-  resolveFlightLegs(props.cityId, props.flight, destinationOverride.value)
+  resolveFlightLegs(props.cityId, props.flight, destinationOverride.value, {
+    authorOnly: props.authorOnly
+  })
 )
 
 const outboundDateLabel = computed(() => {

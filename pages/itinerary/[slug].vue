@@ -9,6 +9,7 @@ import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import { flightEventsForDay, type FlightTimelineEvent as FlightEvent } from "~/utils/flightTimeline";
+import { shouldShowBoardingPass } from "~/data/sampleFlights";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { pickRelatedItineraries } from "~/utils/relatedItineraries";
 import { getPlaceById } from "~/data/places";
@@ -66,6 +67,11 @@ if (fetchError.value || !itinerary.value) {
     statusMessage: "找不到對應的公開行程頁面",
   });
 }
+
+// 登機證與時差：站方攻略照舊；社群行程作者有填航班才顯示，沒填不拿示範航班冒充
+const showBoardingPass = computed(() =>
+  shouldShowBoardingPass(itinerary.value?.isCommunity, itinerary.value?.flight),
+);
 
 const selectedMapDay = ref<number | "all">(1);
 const activeQuickTab = ref<string>("passes");
@@ -1222,8 +1228,8 @@ const otherItineraries = computed(() =>
       <AdsAdSlot variant="hero-below" slot-label="首屏下方橫幅廣告" />
     </div>
 
-    <!-- 作者航班已併入下方逐日時間序，不再另外放一個區塊 -->
-    <details v-if="!itinerary.isCommunity" open class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
+    <!-- 作者航班已併入下方逐日時間序；登機證區塊社群行程有填航班也顯示 -->
+    <details v-if="showBoardingPass" open class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
       <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
         <div class="flex items-center gap-2">
           <span class="badge badge-pill badge-sm">
@@ -1242,6 +1248,7 @@ const otherItineraries = computed(() =>
           :start-date="itinerary.startDate"
           :days-count="itinerary.daysCount"
           audience="reader"
+          :author-only="itinerary.isCommunity"
         />
       </div>
     </details>

@@ -361,7 +361,7 @@ export function inferAirlineFromFlightNo(flightNo?: string): string | null {
   return map[code] || null
 }
 
-export type FlightTimeNoteKind = 'sample' | 'estimated-depart' | 'estimated-arrive'
+export type FlightTimeNoteKind = 'sample' | 'estimated-depart' | 'estimated-arrive' | 'missing'
 
 /**
  * 公開攻略的讀者不是訂票的人：「訂好票再填」對他沒意義，改成說明這個時間怎麼來的。
@@ -370,7 +370,37 @@ export function flightTimeNoteForReader(kind?: FlightTimeNoteKind): string | und
   if (kind === 'sample') return '作者沒填航班，這是示範時間'
   if (kind === 'estimated-depart') return '作者只填了抵達時間，起飛時間是推算的'
   if (kind === 'estimated-arrive') return '作者只填了起飛時間，抵達時間是推算的'
+  if (kind === 'missing') return '作者沒填這段航班時間'
   return undefined
+}
+
+function isHhmm(value?: string): value is string {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim())
+}
+
+/**
+ * 作者真的有填航班資訊（班號或起降時間任一）。
+ * 公開頁登機證區塊的顯示門檻：社群行程沒填就不顯示，
+ * 不可用示範航班冒充作者航班。
+ */
+export function hasAuthorFlightInfo(flight?: FlightSchedule): boolean {
+  if (!flight) return false
+  return Boolean(
+    flight.outboundFlightNo?.trim() ||
+      flight.returnFlightNo?.trim() ||
+      isHhmm(flight.outboundDepartTime) ||
+      isHhmm(flight.arrivalTime) ||
+      isHhmm(flight.departureTime) ||
+      isHhmm(flight.returnArrivalTime)
+  )
+}
+
+/**
+ * 公開頁是否顯示「登機證與時差」：站方攻略維持原行為（示範航班有標示），
+ * 社群行程只要作者有填航班就顯示，沒填不顯示。
+ */
+export function shouldShowBoardingPass(isCommunity: boolean | undefined, flight?: FlightSchedule): boolean {
+  return !isCommunity || hasAuthorFlightInfo(flight)
 }
 
 // 將使用者的 FlightSchedule 與該城市示範航班融合，輸出完整且時差精準的去回程登機證資料
@@ -381,7 +411,10 @@ export function flightTimeNoteForReader(kind?: FlightTimeNoteKind): string | und
 export function resolveFlightLegs(
   cityId: CityId,
   flight?: FlightSchedule,
-  destinationOverride?: { code: string; name: string; tzOffset: number; outboundCode?: string; outboundName?: string; returnCode?: string; returnName?: string }
+  destinationOverride?: { code: string; name: string; tzOffset: number; outboundCode?: string; outboundName?: string; returnCode?: string; returnName?: string },
+  // authorOnly：公開頁社群行程。作者只填部分欄位時，未填的航廈／整段時間
+  // 不可拿示範航班充當（顯示「—」並標作者沒填），航空公司也不跨段借用。
+  options?: { authorOnly?: boolean }
 ): { outbound: ResolvedFlightLeg; returnLeg: ResolvedFlightLeg; isSample: boolean } {
   const sample = CITY_SAMPLE_FLIGHTS[cityId] || CITY_SAMPLE_FLIGHTS.tokyo
   const sampleOutMins = calcFlightDurationMinutes(
@@ -461,43 +494,57 @@ export function resolveFlightLegs(
   // 時差推算一律用目的地的實際 UTC 偏移，而非示範航班的 +9
   const effectiveToTzOffset = destToTzOffset ?? sample.outbound.toTzOffset
 
-  const outArrive = flight?.arrivalTime || sample.outbound.arriveTime
-  const outDepart =
-    flight?.outboundDepartTime ||
-    (flight?.arrivalTime
-      ? inferDepartTimeFromArrival(
-          flight.arrivalTime,
-          sample.outbound.fromTzOffset,
-          effectiveToTzOffset,
-          sampleOutMins
-        )
-      : sample.outbound.departTime)
+  const authorOnly = Boolean(options?.authorOnly) && !isSample
+  // 作者整段都沒填時間（例如只填了去程）：該段時間顯示「—」，
+  // 不可整段套示範航班時間冒充作者航班。只填一邊時另一邊推算並標示（下方 timeNote）。
+  const outHasTime = isHhmm(flight?.outboundDepartTime) || isHhmm(flight?.arrivalTime)
+  const retHasTime = isHhmm(flight?.departureTime) || isHhmm(flight?.returnArrivalTime)
+  const outMissing = authorOnly && !outHasTime
+  const retMissing = authorOnly && !retHasTime
 
-  const outDuration = calcFlightDurationMinutes(
-    outDepart,
-    sample.outbound.fromTzOffset,
-    outArrive,
-    effectiveToTzOffset
-  )
+  const outArrive = outMissing ? '—' : flight?.arrivalTime || sample.outbound.arriveTime
+  const outDepart = outMissing
+    ? '—'
+    : flight?.outboundDepartTime ||
+      (flight?.arrivalTime
+        ? inferDepartTimeFromArrival(
+            flight.arrivalTime,
+            sample.outbound.fromTzOffset,
+            effectiveToTzOffset,
+            sampleOutMins
+          )
+        : sample.outbound.departTime)
 
-  const retDepart = flight?.departureTime || sample.returnLeg.departTime
-  const retArrive =
-    flight?.returnArrivalTime ||
-    (flight?.departureTime
-      ? inferArrivalTimeFromDepart(
-          flight.departureTime,
-          effectiveToTzOffset,
-          sample.returnLeg.toTzOffset,
-          sampleRetMins
-        )
-      : sample.returnLeg.arriveTime)
+  const outDuration = outMissing
+    ? 0
+    : calcFlightDurationMinutes(
+        outDepart,
+        sample.outbound.fromTzOffset,
+        outArrive,
+        effectiveToTzOffset
+      )
 
-  const retDuration = calcFlightDurationMinutes(
-    retDepart,
-    effectiveToTzOffset,
-    retArrive,
-    sample.returnLeg.toTzOffset
-  )
+  const retDepart = retMissing ? '—' : flight?.departureTime || sample.returnLeg.departTime
+  const retArrive = retMissing
+    ? '—'
+    : flight?.returnArrivalTime ||
+      (flight?.departureTime
+        ? inferArrivalTimeFromDepart(
+            flight.departureTime,
+            effectiveToTzOffset,
+            sample.returnLeg.toTzOffset,
+            sampleRetMins
+          )
+        : sample.returnLeg.arriveTime)
+
+  const retDuration = retMissing
+    ? 0
+    : calcFlightDurationMinutes(
+        retDepart,
+        effectiveToTzOffset,
+        retArrive,
+        sample.returnLeg.toTzOffset
+      )
 
   // 若為使用者自填航班，絕不把未填的航空公司或班號偷偷塞成示範的中華航空 CI188
   const outFlightNo = isSample
@@ -507,20 +554,23 @@ export function resolveFlightLegs(
     ? sample.returnLeg.flightNo
     : flight?.returnFlightNo?.trim() || '待補班號'
 
+  // authorOnly 時不跨段借用航空公司：去回程可能不同家，沒填就顯示「自訂航班」
   const resolvedOutAirline = isSample
     ? sample.outbound.airline
     : flight?.outboundAirline?.trim() ||
       (flight?.outboundFlightNo ? inferAirlineFromFlightNo(flight.outboundFlightNo) : null) ||
-      flight?.returnAirline?.trim() ||
-      (flight?.returnFlightNo ? inferAirlineFromFlightNo(flight.returnFlightNo) : null) ||
+      (!authorOnly &&
+        (flight?.returnAirline?.trim() ||
+          (flight?.returnFlightNo ? inferAirlineFromFlightNo(flight.returnFlightNo) : null))) ||
       '自訂航班'
 
   const resolvedRetAirline = isSample
     ? sample.returnLeg.airline
     : flight?.returnAirline?.trim() ||
       (flight?.returnFlightNo ? inferAirlineFromFlightNo(flight.returnFlightNo) : null) ||
-      flight?.outboundAirline?.trim() ||
-      (flight?.outboundFlightNo ? inferAirlineFromFlightNo(flight.outboundFlightNo) : null) ||
+      (!authorOnly &&
+        (flight?.outboundAirline?.trim() ||
+          (flight?.outboundFlightNo ? inferAirlineFromFlightNo(flight.outboundFlightNo) : null))) ||
       '自訂航班'
 
   const outbound: ResolvedFlightLeg = {
@@ -529,23 +579,26 @@ export function resolveFlightLegs(
     flightNo: outFlightNo,
     fromCode: flight?.outboundFromCode || sample.outbound.fromCode,
     fromName: flight?.outboundFromName || sample.outbound.fromName,
-    fromTerminal: flight?.outboundFromTerminal || sample.outbound.fromTerminal,
+    // 航廈是示範航班專屬資料，作者沒填不可冒充
+    fromTerminal: flight?.outboundFromTerminal || (authorOnly ? '—' : sample.outbound.fromTerminal),
     toCode: flight?.outboundToCode || destToCode || sample.outbound.toCode,
     toName: flight?.outboundToName || destToName || sample.outbound.toName,
-    toTerminal: flight?.outboundToTerminal || sample.outbound.toTerminal,
+    toTerminal: flight?.outboundToTerminal || (authorOnly ? '—' : sample.outbound.toTerminal),
     toTzOffset: destToTzOffset ?? sample.outbound.toTzOffset,
     departTime: outDepart,
     arriveTime: outArrive,
     durationMinutes: outDuration,
-    durationLabel: formatFlightDuration(outDuration),
+    durationLabel: outMissing ? '—' : formatFlightDuration(outDuration),
     tzDiffLabel: `當地 +${effectiveToTzOffset - 8}h 時差`,
     baggageNote: flight?.baggageNote?.trim() || undefined,
     timeNote: isSample
       ? '示範航班，訂好票再填真實時間'
-      : !flight?.outboundDepartTime && flight?.arrivalTime
-        ? '起飛時間為推算估計，訂好票再填'
-        : undefined,
-    timeNoteKind: isSample ? 'sample' : !flight?.outboundDepartTime && flight?.arrivalTime ? 'estimated-depart' : undefined
+      : outMissing
+        ? '作者沒填這段航班時間'
+        : !flight?.outboundDepartTime && flight?.arrivalTime
+          ? '起飛時間為推算估計，訂好票再填'
+          : undefined,
+    timeNoteKind: isSample ? 'sample' : outMissing ? 'missing' : !flight?.outboundDepartTime && flight?.arrivalTime ? 'estimated-depart' : undefined
   }
 
   const returnLeg: ResolvedFlightLeg = {
@@ -554,23 +607,25 @@ export function resolveFlightLegs(
     flightNo: retFlightNo,
     fromCode: flight?.returnFromCode || destFromCode || sample.returnLeg.fromCode,
     fromName: flight?.returnFromName || destFromName || sample.returnLeg.fromName,
-    fromTerminal: flight?.returnFromTerminal || sample.returnLeg.fromTerminal,
+    fromTerminal: flight?.returnFromTerminal || (authorOnly ? '—' : sample.returnLeg.fromTerminal),
     fromTzOffset: destToTzOffset ?? sample.returnLeg.fromTzOffset,
     toCode: flight?.returnToCode || sample.returnLeg.toCode,
     toName: flight?.returnToName || sample.returnLeg.toName,
-    toTerminal: flight?.returnToTerminal || sample.returnLeg.toTerminal,
+    toTerminal: flight?.returnToTerminal || (authorOnly ? '—' : sample.returnLeg.toTerminal),
     departTime: retDepart,
     arriveTime: retArrive,
     durationMinutes: retDuration,
-    durationLabel: formatFlightDuration(retDuration),
+    durationLabel: retMissing ? '—' : formatFlightDuration(retDuration),
     tzDiffLabel: `台灣 ${8 - effectiveToTzOffset}h 時差`,
     baggageNote: flight?.baggageNote?.trim() || undefined,
     timeNote: isSample
       ? '示範航班，訂好票再填真實時間'
-      : !flight?.returnArrivalTime && flight?.departureTime
-        ? '抵達時間為推算估計，訂好票再填'
-        : undefined,
-    timeNoteKind: isSample ? 'sample' : !flight?.returnArrivalTime && flight?.departureTime ? 'estimated-arrive' : undefined
+      : retMissing
+        ? '作者沒填這段航班時間'
+        : !flight?.returnArrivalTime && flight?.departureTime
+          ? '抵達時間為推算估計，訂好票再填'
+          : undefined,
+    timeNoteKind: isSample ? 'sample' : retMissing ? 'missing' : !flight?.returnArrivalTime && flight?.departureTime ? 'estimated-arrive' : undefined
   }
 
   return { outbound, returnLeg, isSample }
