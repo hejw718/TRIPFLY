@@ -2663,7 +2663,7 @@ const {
     <!-- 多人共編版本衝突提醒條（不靜默覆蓋旅伴修改） -->
     <div
       v-if="cloudSyncStatus === 'conflict'"
-      class="rounded-2xl bg-[#FDF2EC] border border-[#C97355] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+      class="text-desc rounded-2xl bg-[#FDF2EC] border border-[#C97355] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <div class="space-y-1">
         <p class="text-[#9A3E20] font-medium">
@@ -2704,7 +2704,7 @@ const {
       v-if="isReadonly"
       class="bg-[#E3ECE6] border border-[#4A6B5D]/30 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
-      <p class="text-xs sm:text-sm text-[#4A6B5D] font-medium">
+      <p class="text-desc text-[#4A6B5D] font-medium">
         這是旅伴分享給你的行程表（目前僅供瀏覽）。想調整順序或加景點，點旁邊就能存一份自己改。
       </p>
       <button
@@ -2727,10 +2727,10 @@ const {
             v-model="state.title"
             :disabled="isReadonly"
             rows="1"
-            class="w-full resize-none overflow-hidden [field-sizing:content] font-editorial text-2xl sm:text-3xl font-bold leading-snug text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
+            class="input-display text-page w-full resize-none overflow-hidden [field-sizing:content] font-editorial font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
             @keydown.enter.prevent
           />
-          <p class="flex w-full flex-wrap items-center gap-x-1 text-xs leading-relaxed text-[#7B91A1]">
+          <p class="text-desc flex w-full flex-wrap items-center gap-x-1 text-[#7B91A1]">
             <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true">・</span><span class="min-w-0"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已自動儲存 {{ lastSavedAt }}</span></template>
           </p>
         </div>
@@ -2739,7 +2739,7 @@ const {
         <div v-if="!isReadonly" class="relative order-1 self-end">
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 text-xs font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
+            class="text-desc inline-flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showTripsSwitcher"
             @click="toggleTripsSwitcher"
           >
@@ -2749,7 +2749,7 @@ const {
 
           <div
             v-if="showTripsSwitcher"
-            class="absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40 text-xs"
+            class="text-desc absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40"
           >
             <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
               <span class="font-semibold text-[#1E3240]">我的行程</span>
@@ -2783,12 +2783,12 @@ const {
                     <span class="min-w-0 break-words">{{ trip.title }}</span>
                     <span
                       v-if="trip.id === (cloudTripId || plannerId)"
-                      class="shrink-0 rounded-full bg-[#4A6B5D] text-white px-1.5 py-0.5 text-[9.5px]"
+                      class="text-mini shrink-0 rounded-full bg-[#4A6B5D] text-white px-1.5 py-0.5"
                     >
                       目前
                     </span>
                   </p>
-                  <p class="font-mono-num text-[10.5px] text-[#7B91A1]">
+                  <p class="text-desc font-mono-num text-[#7B91A1]">
                     {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
                     <span v-if="trip.startDate"> · {{ trip.startDate }}</span>
                     <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
@@ -2814,7 +2814,7 @@ const {
                   <button
                     type="button"
                     role="menuitem"
-                    class="flex min-h-[40px] w-full items-center px-3 text-left text-xs font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
+                    class="text-desc flex min-h-[40px] w-full items-center px-3 text-left font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
                     :aria-label="`從我的行程移除「${trip.title}」`"
                     @click.stop="deleteSavedTrip(trip.id)"
                     @keydown.escape="openTripMenuId = ''"
@@ -2897,7 +2897,7 @@ const {
 
           <div
             v-if="showMoreActions"
-            class="absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#D7E1E8] shadow-lg py-1.5 z-30 text-xs"
+            class="text-desc absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#D7E1E8] shadow-lg py-1.5 z-30"
           >
             <button
               type="button"
@@ -2929,7 +2929,7 @@ const {
 
       <div
         v-if="authLoaded && !authUser && !isReadonly && totalStopsCount > 0 && !guestSavePromptDismissed"
-        class="relative flex flex-wrap items-center gap-2 rounded-2xl border border-[#E1EAF0] bg-[#F8FAFB] px-3.5 py-2.5 pr-10 text-xs text-[#5D7485]"
+        class="text-desc relative flex flex-wrap items-center gap-2 rounded-2xl border border-[#E1EAF0] bg-[#F8FAFB] px-3.5 py-2.5 pr-10 text-[#5D7485]"
       >
         <span class="flex-1 min-w-[200px]">登入後這份行程會存進你的帳號，換手機也找得到。</span>
         <button
@@ -2952,7 +2952,7 @@ const {
       <!-- 公開分享投稿成功通知 -->
       <div
         v-if="publishedSlug"
-        class="bg-[#E3ECE6] border border-[#4A6B5D]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+        class="text-desc bg-[#E3ECE6] border border-[#4A6B5D]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
       >
         <span class="text-[#4A6B5D] font-medium">
           已公開刊登至「行程攻略」，其他旅人現在可以瀏覽並複製你的路線！
@@ -2975,7 +2975,7 @@ const {
 
       <p
         v-if="shareMessage"
-        class="text-xs text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-3.5 py-2"
+        class="text-desc text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-3.5 py-2"
       >
         {{ shareMessage }}
       </p>
@@ -3144,7 +3144,7 @@ const {
         <!-- 套用後的還原提示條 -->
         <div
           v-else-if="!isReadonly && canUndoOptimizedOrder"
-          class="bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+          class="text-desc bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3"
         >
           <span class="text-[#4A6B5D] font-medium">
             已套用最佳順路順序，地圖與移動時間已同步更新。
@@ -3163,10 +3163,10 @@ const {
           v-if="currentDayPlaces.length === 0"
           class="paper-panel p-8 sm:p-12 text-center space-y-2 border-dashed"
         >
-          <p class="text-sm font-semibold text-[#1E3240]">
+          <p class="text-card font-semibold text-[#1E3240]">
             這天還沒安排景點
           </p>
-          <p v-if="!isReadonly" class="text-xs text-[#7B91A1]">
+          <p v-if="!isReadonly" class="text-desc text-[#7B91A1]">
             加入景點後，移動時間會自動算好。
           </p>
           <button
@@ -3314,7 +3314,7 @@ const {
        <Transition name="sheet">
         <BottomSheet :open="sheetStopIdx !== null || sheetSegmentIdx !== null" :label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" panel-class="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-lg" @close="closeEditSheet">
             <div class="flex items-center gap-2 px-5 pt-4 pb-2">
-              <h2 class="font-editorial flex-1 min-w-0 break-words text-lg font-bold text-[#1E3240]">
+              <h2 class="text-section font-editorial flex-1 min-w-0 break-words font-bold text-[#1E3240]">
                 <template v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]">{{ getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx) }}</template>
                 <template v-else-if="sheetSegmentIdx !== null">交通：{{ currentDayPlaces[sheetSegmentIdx] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx], sheetSegmentIdx) : '' }} → {{ currentDayPlaces[sheetSegmentIdx + 1] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx + 1], sheetSegmentIdx + 1) : '' }}</template>
               </h2>
@@ -3445,14 +3445,14 @@ const {
     <section v-if="plannerStep === 4" class="space-y-5 pb-6">
       <!-- 精簡摘要卡：一句話結論 -->
       <div class="paper-panel p-5 sm:p-6 space-y-2">
-        <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 04</p>
-        <h2 class="text-lg font-bold text-[#1E3240]">{{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前還有 ${readinessFixCount} 件事要確認` : "行程準備完成" }}</h2>
-        <p v-if="totalStopsCount === 0" class="text-xs text-[#5D7485]">
+        <p class="text-mini font-mono-num text-[#4A6B5D] font-semibold">STEP 04</p>
+        <h2 class="text-section font-bold text-[#1E3240]">{{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前還有 ${readinessFixCount} 件事要確認` : "行程準備完成" }}</h2>
+        <p v-if="totalStopsCount === 0" class="text-desc text-[#5D7485]">
           這份行程目前 0 站，先回時間軸加入至少 1 個景點，才能公開分享。
           <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="goToPlannerStep(3)">去加景點 →</button>
         </p>
-        <p v-else class="text-sm leading-relaxed text-[#3C5464]">{{ step4SummaryText }}</p>
-        <p class="text-xs text-[#7B91A1]">
+        <p v-else class="text-desc text-[#3C5464]">{{ step4SummaryText }}</p>
+        <p class="text-desc text-[#7B91A1]">
           {{ currentCityLabel }} · {{ state.days.length }} 天 · 共 {{ totalStopsCount }} 站
           <template v-if="state.flight"> · {{ flightSummaryLabel(state.flight) }}</template>
           <template v-if="allHotels.length > 0"> · 住宿 {{ allHotels.length }} 間</template>
@@ -3465,12 +3465,12 @@ const {
               :class="issue.level === 'fix' ? 'border-[#F0D9B5] bg-[#FFF8EC]' : 'border-[#E6EEF3] bg-[#F7FAFB]'"
               @click="goToReadinessIssue(issue)"
             >
-              <span aria-hidden="true" class="mt-0.5 text-sm">{{ issue.level === 'fix' ? '⚠️' : 'ℹ️' }}</span>
+              <span aria-hidden="true" class="text-desc mt-0.5">{{ issue.level === 'fix' ? '⚠️' : 'ℹ️' }}</span>
               <span class="min-w-0 flex-1">
-                <span class="block text-sm font-semibold text-[#1E3240]">{{ issue.title }}</span>
-                <span class="block text-xs text-[#5D7485]">{{ issue.detail }}</span>
+                <span class="text-card block font-semibold text-[#1E3240]">{{ issue.title }}</span>
+                <span class="text-desc block text-[#5D7485]">{{ issue.detail }}</span>
               </span>
-              <span class="shrink-0 self-center text-xs font-medium text-[#4A6B5D]">{{ issue.goTo.step === 2 ? '去填' : `看 D${issue.goTo.dayIndex + 1}` }} →</span>
+              <span class="text-desc shrink-0 self-center font-medium text-[#4A6B5D]">{{ issue.goTo.step === 2 ? '去填' : `看 D${issue.goTo.dayIndex + 1}` }} →</span>
             </button>
           </li>
         </ul>
@@ -3501,7 +3501,7 @@ const {
 
       <!-- 分享與匯出攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
       <section class="space-y-3">
-        <h3 class="font-editorial text-lg font-bold text-[#1E3240] px-1">分享與匯出</h3>
+        <h3 class="text-section font-editorial font-bold text-[#1E3240] px-1">分享與匯出</h3>
         <TripExportModal
           inline
           :state="state"
@@ -3515,12 +3515,12 @@ const {
             </div>
             <div v-else-if="collabEditShareUrl" class="flex items-center justify-between gap-3 py-3.5">
               <div class="min-w-0">
-                <p class="text-sm font-bold text-[#1E3240]">共編連結</p>
-                <p class="text-xs leading-relaxed text-[#5D7485]">免登入一起改，只傳給信任的旅伴</p>
+                <p class="text-card font-bold text-[#1E3240]">共編連結</p>
+                <p class="text-desc text-[#5D7485]">免登入一起改，只傳給信任的旅伴</p>
               </div>
               <button
                 type="button"
-                class="h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 text-xs font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
+                class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
                 :aria-label="`複製共編連結 ${collabEditShareUrl}`"
                 @click="copyCloudLink('collab')"
               >
@@ -3531,14 +3531,14 @@ const {
           <template #publish>
             <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
               <div class="min-w-0">
-                <p class="text-sm font-bold text-[#1E3240]">公開到攻略</p>
-                <p class="text-xs leading-relaxed text-[#5D7485]">
+                <p class="text-card font-bold text-[#1E3240]">公開到攻略</p>
+                <p class="text-desc text-[#5D7485]">
                   {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到行程攻略給大家看，只顯示暱稱" }}
                 </p>
               </div>
               <button
                 type="button"
-                class="h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 text-xs font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6] disabled:cursor-not-allowed disabled:opacity-50"
+                class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6] disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="totalStopsCount === 0 && !ownPublishedSlug"
                 :aria-expanded="showPublishPanel"
                 @click="togglePublishPanel"
@@ -3591,7 +3591,7 @@ const {
             <button
               v-if="!isReadonly"
               type="button"
-              class="h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#C9D6DF] text-[13px] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
+              class="text-desc h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
               @click="addDay"
             >
               + 一天
@@ -3616,7 +3616,7 @@ const {
     <Teleport to="body">
       <div
         v-if="actionToast"
-        class="fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] inset-x-4 mx-auto w-fit z-50 rounded-full bg-[#1E3240] text-white pl-5 pr-2 py-2 shadow-lg flex items-center gap-3 text-xs leading-relaxed"
+        class="text-desc fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] inset-x-4 mx-auto w-fit z-50 rounded-full bg-[#1E3240] text-white pl-5 pr-2 py-2 shadow-lg flex items-center gap-3"
       >
         <!-- 以前用 left-1/2＋位移置中，瀏覽器只給半個螢幕寬，訊息會擠成三行；改成左右留 1rem、w-fit 置中 -->
         <span class="min-w-0">{{ actionToast.message }}</span>
@@ -3637,8 +3637,8 @@ const {
         <BottomSheet :open="showPublishPanel && !isReadonly" label="公開分享這份行程" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
             <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
               <div class="min-w-0">
-                <h2 class="font-editorial text-base font-bold text-[#1E3240]">公開分享這份行程到行程攻略</h2>
-                <p v-if="authLoaded && !authUser" class="mt-0.5 text-[11px] text-[#7B91A1]">不用登入也能發布</p>
+                <h2 class="text-card font-editorial font-bold text-[#1E3240]">公開分享這份行程到行程攻略</h2>
+                <p v-if="authLoaded && !authUser" class="text-desc mt-0.5 text-[#7B91A1]">不用登入也能發布</p>
               </div>
               <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#D7E1E8] text-[#5D7485]" @click="showPublishPanel = false">×</button>
             </div>
@@ -3647,7 +3647,7 @@ const {
         <!-- 軟提示：不登入也能發布，登入只是之後能更新／下架、暱稱會記住 -->
         <div
           v-if="authLoaded && !authUser"
-          class="flex flex-wrap items-center gap-2 bg-white border border-[#D7E1E8] px-3.5 py-2.5 text-xs text-[#3C5464]"
+          class="text-desc flex flex-wrap items-center gap-2 bg-white border border-[#D7E1E8] px-3.5 py-2.5 text-[#3C5464]"
         >
           <span class="flex-1 min-w-[200px]">
             登入後可以之後更新或下架這篇，暱稱也會記住。不登入也可以直接發布。
@@ -3661,9 +3661,9 @@ const {
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="text-desc grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
+            <label class="text-label block font-mono-num text-[#7B91A1] mb-1">
               作者署名（暱稱）<span class="text-[#B84A27]">＊必填</span>
               <span v-if="authUser" class="normal-case">・已記住，下次自動帶入</span>
             </label>
@@ -3673,11 +3673,11 @@ const {
               type="text"
               required
               placeholder="例如：JJJ（公開頁會顯示這個名字）"
-              class="input input-sm w-full text-xs"
+              class="text-body input input-sm w-full"
             />
           </div>
           <div>
-            <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
+            <label class="text-label block font-mono-num text-[#7B91A1] mb-1">
               旅遊風格標籤（可多個，用、分隔）
             </label>
             <input
@@ -3685,13 +3685,13 @@ const {
               v-model="publishStyle"
               type="text"
               placeholder="例如：一日快閃、醫美、購物、西面南浦"
-              class="input input-sm w-full text-xs"
+              class="text-body input input-sm w-full"
             />
           </div>
         </div>
 
-        <div class="text-xs">
-          <label class="block font-mono-num text-[10px] text-[#7B91A1] mb-1">
+        <div class="text-desc">
+          <label class="text-label block font-mono-num text-[#7B91A1] mb-1">
             一句話推薦心得或亮點（選填）
           </label>
           <input
@@ -3699,11 +3699,11 @@ const {
             v-model="publishSummary"
             type="text"
             placeholder="例如：帶爸媽實測完全不趕路，下午剛好銜接海景夕陽！"
-            class="input input-sm w-full text-xs"
+            class="text-body input input-sm w-full"
           />
         </div>
 
-        <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#3C5464]">
+        <label class="text-desc flex items-start gap-2.5 cursor-pointer text-[#3C5464]">
           <input
             v-model="publishConsent"
             type="checkbox"
@@ -3712,7 +3712,7 @@ const {
           <span>我願意公開分享這份行程，並同意刊登於首頁「行程攻略」供其他旅人瀏覽與一鍵複製修改。</span>
         </label>
 
-        <p v-if="publishError" class="text-xs text-[#B84A27] font-medium">
+        <p v-if="publishError" class="text-desc text-[#B84A27] font-medium">
           {{ publishError }}
         </p>
 

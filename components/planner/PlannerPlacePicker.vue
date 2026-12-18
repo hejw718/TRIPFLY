@@ -67,23 +67,23 @@ function placeCoveringPassLabel(place: Place): string | null {
       <div
         class="flex items-baseline justify-between gap-2 border-b border-[#D7E1E8] pb-3"
       >
-        <h2 class="text-xs font-semibold tracking-wide text-[#1E3240]">
+        <h2 class="text-card font-semibold tracking-wide text-[#1E3240]">
           {{ cityLabel }} 景點資料庫
         </h2>
-        <span class="font-mono-num text-[11px] text-[#7B91A1]">
+        <span class="text-mini font-mono-num text-[#7B91A1]">
           {{ places.length }} PLACES
         </span>
       </div>
 
       <p
         v-if="aiStatus === 'loading'"
-        class="text-[11px] text-[#5D7485] bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1.5"
+        class="text-desc text-[#5D7485] bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1.5"
       >
         正在請 AI 挑選{{ cityLabel }}的景點與餐廳，約需 10–20 秒…
       </p>
       <p
         v-else-if="aiStatus === 'failed'"
-        class="flex items-center justify-between gap-2 text-[11px] text-[#B84A27] bg-[#FBEFEA] border border-[#B84A27]/25 px-2.5 py-1.5"
+        class="text-desc flex items-center justify-between gap-2 text-[#B84A27] bg-[#FBEFEA] border border-[#B84A27]/25 px-2.5 py-1.5"
       >
         <span>{{ cityLabel }}的推薦景點暫時抓不到，可以先用上方搜尋加入。</span>
         <button type="button" class="shrink-0 underline underline-offset-4" @click="emit('retryAi')">重試</button>
@@ -113,7 +113,7 @@ function placeCoveringPassLabel(place: Place): string | null {
 
       <p
         v-if="geocodeFeedback"
-        class="text-[11px] text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2.5 py-1.5"
+        class="text-desc text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2.5 py-1.5"
       >
         {{ geocodeFeedback }}
       </p>
@@ -172,7 +172,7 @@ function placeCoveringPassLabel(place: Place): string | null {
         v-model="searchQuery"
         type="search"
         placeholder="篩選或輸入任何新景點名稱..."
-        class="input input-sm w-full text-xs"
+        class="text-body input input-sm w-full"
       />
 
       <!-- 當搜尋關鍵字不在本地庫時，直接提供免 Key 線上真實定位並加入按鈕 -->
@@ -180,7 +180,7 @@ function placeCoveringPassLabel(place: Place): string | null {
         v-if="searchQuery.trim() && places.length === 0"
         class="border border-dashed border-[#C9D6DF] bg-[#F4F7F9] p-3.5 text-center space-y-2.5"
       >
-        <p class="text-xs text-[#5D7485]">
+        <p class="text-desc text-[#5D7485]">
           本地庫尚無「<strong class="text-[#1E3240]">{{ searchQuery.trim() }}</strong>」
         </p>
         <button
@@ -204,18 +204,18 @@ function placeCoveringPassLabel(place: Place): string | null {
           class="py-2.5 flex items-center justify-between gap-3"
         >
           <div class="min-w-0">
-            <p class="text-xs font-semibold text-[#1E3240] min-w-0 break-words">
+            <p class="text-card font-semibold text-[#1E3240] min-w-0 break-words">
               {{ place.name }}
               <span
                 v-if="placeCoveringPassLabel(place)"
-                class="ml-1 inline-block rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-1.5 py-px align-middle text-[10px] font-medium text-[#385347]"
+                class="text-mini ml-1 inline-block rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-1.5 py-px align-middle font-medium text-[#385347]"
               >{{ placeCoveringPassLabel(place) }}</span>
               <span
                 v-if="scheduledLabel(place)"
-                class="ml-1 inline-block rounded-full bg-[#1E3240] px-1.5 py-px align-middle text-[10px] font-medium text-white"
+                class="text-mini ml-1 inline-block rounded-full bg-[#1E3240] px-1.5 py-px align-middle font-medium text-white"
               >{{ scheduledLabel(place) }}</span>
             </p>
-            <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
+            <p class="text-desc font-mono-num text-[#7B91A1] mt-0.5">
               {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}<template v-if="sceneTagsOf(place).length"> · {{ sceneTagsOf(place).join("・") }}</template>
             </p>
           </div>

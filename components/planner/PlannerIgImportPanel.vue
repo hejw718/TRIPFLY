@@ -75,14 +75,14 @@ function submitSelected() {
 </script>
 
 <template>
-  <div class="border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5 text-xs">
+  <div class="text-desc border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5">
     <div class="flex items-center justify-between gap-2">
       <span class="font-medium text-[#1E3240]">
         從 IG 貼文／攻略文字匯入
       </span>
       <button
         type="button"
-        class="text-[11px] font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
+        class="text-desc font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
         @click="showPanel = !showPanel"
       >
         {{ showPanel ? "收合" : "展開貼上" }} <ChevronIcon :open="showPanel" />
@@ -95,7 +95,7 @@ function submitSelected() {
         rows="4"
         aria-label="貼上 IG 貼文連結或複製的攻略文字"
         placeholder="直接貼上 IG 貼文／Reels 連結，或複製貼文裡的多行店名清單，例如：&#10;1. 濟州家 西面店（鮑魚粥）&#10;2. 松亭三代豬肉湯飯&#10;3. 朝鮮的韓牛 本店"
-        class="input w-full text-xs leading-relaxed resize-y"
+        class="text-body input w-full resize-y"
       />
       <button
         type="button"
@@ -105,7 +105,7 @@ function submitSelected() {
       >
         {{ loading ? "正在解析並比對座標…" : "解析成口袋站點" }}
       </button>
-      <p v-if="message" class="text-[11px] text-[#9A3E20] leading-relaxed">
+      <p v-if="message" class="text-desc text-[#9A3E20]">
         {{ message }}
       </p>
 
@@ -125,13 +125,13 @@ function submitSelected() {
               <input
                 v-model="cand.name"
                 type="text"
-                class="w-full text-xs font-medium text-[#1E3240] bg-transparent border-b border-transparent focus:border-[#4A6B5D] focus:outline-none"
+                class="text-body w-full font-medium text-[#1E3240] bg-transparent border-b border-transparent focus:border-[#4A6B5D] focus:outline-none"
               />
-              <p v-if="cand.note" class="text-[10.5px] text-[#5D7485] min-w-0 break-words">
+              <p v-if="cand.note" class="text-desc text-[#5D7485] min-w-0 break-words">
                 {{ cand.note }}
               </p>
               <p
-                class="text-[10px]"
+                class="text-desc"
                 :class="cand.located ? 'text-[#4A6B5D]' : 'text-[#8FA4B3]'"
               >
                 {{ cand.located ? "已取得座標" : "加入後可補 Google Maps 連結" }}

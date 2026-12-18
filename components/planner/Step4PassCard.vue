@@ -54,7 +54,7 @@ const statusBadge = computed(() => {
   >
     <!-- 單欄：購買資訊緊接在說明下面，寬螢幕不會被推到最右邊、離票名太遠 -->
     <div class="min-w-0 space-y-1.5">
-      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <div class="text-desc flex flex-wrap items-center gap-1.5">
         <span
           v-if="row.suggestedDaysLabel"
           class="rounded-full bg-[#4A6B5D] px-2.5 py-0.5 font-semibold text-white"
@@ -65,14 +65,14 @@ const statusBadge = computed(() => {
         >{{ row.versionLabel }}</span>
         <span v-if="statusBadge" class="font-semibold text-[#B84A27]">{{ statusBadge }}</span>
       </div>
-      <h4 class="break-words text-sm font-bold text-[#1E3240] sm:text-base">{{ row.pass.name }}</h4>
-      <p class="font-mono-num text-xs font-semibold text-[#1E3240]">{{ row.pass.priceText }}</p>
-      <p class="text-xs leading-relaxed text-[#5D7485]">{{ row.verdict }}</p>
+      <h4 class="text-card break-words font-bold text-[#1E3240]">{{ row.pass.name }}</h4>
+      <p class="text-desc font-mono-num font-semibold text-[#1E3240]">{{ row.pass.priceText }}</p>
+      <p class="text-desc text-[#5D7485]">{{ row.verdict }}</p>
 
       <template v-if="row.coveredCount > 0">
         <button
           type="button"
-          class="block text-left text-xs font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+          class="text-desc block text-left font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
           :aria-expanded="expanded"
           @click="$emit('toggle-detail')"
         >
@@ -80,7 +80,7 @@ const statusBadge = computed(() => {
         </button>
         <div
           v-if="expanded"
-          class="rounded-xl bg-[#F4F7F9] px-3 py-2 text-[11px] leading-relaxed text-[#5D7485]"
+          class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#5D7485]"
         >
           <p v-if="row.coveredStops.length > 0">
             {{ row.coveredStops.map((stop) => `D${stop.dayNumber} ${stop.name}`).join("・") }}
@@ -94,7 +94,7 @@ const statusBadge = computed(() => {
       <div v-if="!readonly" class="pt-1">
       <button
         type="button"
-        class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+        class="text-desc inline-flex items-center rounded-full border px-3 py-1 font-medium transition-colors"
         :class="owned ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
         @click="$emit('toggle-owned')"
       >
@@ -118,7 +118,7 @@ const statusBadge = computed(() => {
       />
       <p
         v-else
-        class="rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[11.5px] leading-relaxed text-[#5D7485]"
+        class="text-desc rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[#5D7485]"
       >
         <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
       </p>

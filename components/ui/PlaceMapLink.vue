@@ -27,7 +27,7 @@ const link = computed(() =>
     :href="link.url"
     target="_blank"
     rel="noopener noreferrer"
-    class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#385347] transition-colors hover:border-[#4A6B5D]/50 hover:bg-[#E3ECE6]/60"
+    class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-2 py-0.5 text-mini font-medium text-[#385347] transition-colors hover:border-[#4A6B5D]/50 hover:bg-[#E3ECE6]/60"
     :aria-label="`在 ${link.label} 開啟 ${name || ''}`"
     @click.stop
   >

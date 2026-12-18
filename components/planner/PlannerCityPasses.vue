@@ -37,14 +37,14 @@ const { trackEvent } = useAnalytics();
   <div class="paper-panel p-5 space-y-3.5">
       <div class="border-b border-[#D7E1E8] pb-2.5 space-y-1">
         <p
-          class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
+          class="text-mini font-mono-num uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
         >
           票券整理 · {{ cityLabel }}
         </p>
-        <h2 class="text-xs font-semibold text-[#1E3240]">
+        <h2 class="text-card font-semibold text-[#1E3240]">
           本路線常用票券
         </h2>
-        <p class="text-[11px] text-[#7B91A1]">
+        <p class="text-desc text-[#7B91A1]">
           依站點／路段精準標記：景點票只綁付費站點，交通票只綁適用路段。
         </p>
       </div>
@@ -57,10 +57,10 @@ const { trackEvent } = useAnalytics();
         >
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-xs font-semibold text-[#1E3240] leading-snug">
+              <p class="text-card font-semibold text-[#1E3240]">
                 {{ pass.name }}
               </p>
-              <p class="font-mono-num text-[10px] text-[#7B91A1] mt-0.5">
+              <p class="text-desc font-mono-num text-[#7B91A1] mt-0.5">
                 {{ pass.provider }} · {{ pass.priceText }}
                 <span
                   v-if="usedSegments > 0"
@@ -81,7 +81,7 @@ const { trackEvent } = useAnalytics();
             </a>
             <span
               v-else-if="owned"
-              class="shrink-0 bg-[#E3ECE6] border border-[#4A6B5D]/40 text-[#4A6B5D] text-[11px] font-semibold px-2 py-1"
+              class="text-desc shrink-0 bg-[#E3ECE6] border border-[#4A6B5D]/40 text-[#4A6B5D] font-semibold px-2 py-1"
             >
               ✓ 已持有
             </span>
@@ -110,7 +110,7 @@ const { trackEvent } = useAnalytics();
               :value="ownedLink"
               type="url"
               placeholder="貼上套票購買／電子憑證網址（點右上可直接開啟）"
-              class="input input-sm w-full text-[11px]"
+              class="text-body input input-sm w-full"
               @input="emit('updateLink', pass.id, ($event.target as HTMLInputElement).value)"
             />
           </div>
@@ -118,7 +118,7 @@ const { trackEvent } = useAnalytics();
           <div v-if="!readonly" class="flex items-center justify-between gap-2">
             <button
               type="button"
-              class="text-[11px] underline underline-offset-2 transition-colors"
+              class="text-desc underline underline-offset-2 transition-colors"
               :class="
                 owned
                   ? 'text-[#4A6B5D] font-semibold'

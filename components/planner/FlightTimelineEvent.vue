@@ -21,7 +21,7 @@ defineProps<{ event: FlightTimelineEvent }>()
 
     <div class="grid min-w-0 content-start gap-y-1">
       <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
-        <p class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm font-bold leading-6 text-[#1E3240]">
+        <p class="text-card flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 font-bold text-[#1E3240]">
           <span class="whitespace-nowrap">{{ event.title }}</span>
           <span
             v-if="event.airline || event.flightNo"
@@ -33,16 +33,16 @@ defineProps<{ event: FlightTimelineEvent }>()
         <!-- 只有一個時間時 detail 已寫「12:30 抵達 首爾」，右上角不再重複同一時間 -->
         <p
           v-if="event.departTime && event.arriveTime"
-          class="font-mono-num whitespace-nowrap text-right text-sm font-bold leading-6 text-[#1E3240]"
+          class="text-card font-mono-num whitespace-nowrap text-right font-bold text-[#1E3240]"
         >
           {{ event.departTime }}–{{ event.arriveTime }}
         </p>
       </div>
 
-      <p v-if="event.detail" class="min-w-0 break-words pb-0.5 text-xs leading-5 text-[#3C5464] sm:text-[13px]">
+      <p v-if="event.detail" class="text-desc min-w-0 break-words pb-0.5 text-[#3C5464]">
         {{ event.detail }}
       </p>
-      <p v-if="event.deadlineText" class="min-w-0 break-words pb-0.5 text-xs leading-5 text-[#5D7485]">
+      <p v-if="event.deadlineText" class="text-desc min-w-0 break-words pb-0.5 text-[#5D7485]">
         {{ event.deadlineText }}
       </p>
     </div>

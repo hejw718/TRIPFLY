@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
   <span ref="root" class="relative inline-flex min-w-0 max-w-full shrink">
     <button
       type="button"
-      class="-ml-1 inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap gap-0.5 px-1 py-1 text-left text-sm font-semibold leading-snug text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+      class="text-desc -ml-1 inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap gap-0.5 px-1 py-1 text-left font-semibold text-[#385347] transition-colors hover:bg-[#E3ECE6]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-label="`更改交通方式，目前是${props.label}`"
@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
         type="button"
         role="option"
         :aria-selected="props.effectiveMode === opt.value"
-        class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[13px] text-[#1E3240] transition-colors hover:bg-[#F4F7F9]"
+        class="text-desc flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[#1E3240] transition-colors hover:bg-[#F4F7F9]"
         :class="props.overrideMode === opt.value ? 'bg-[#E3ECE6]/70 font-semibold' : ''"
         @click.stop="choose(opt.value)"
       >
@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
         <span v-if="props.overrideMode === opt.value" aria-hidden="true" class="text-[#4A6B5D]">✓</span>
         <span
           v-else-if="!props.overrideMode && props.effectiveMode === opt.value"
-          class="text-[10px] text-[#7B91A1]"
+          class="text-desc text-[#7B91A1]"
         >
           目前
         </span>
@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
         type="button"
         role="option"
         :aria-selected="!props.overrideMode"
-        class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg border-t border-[#E6EEF3] px-3 py-2 text-left text-[13px] text-[#5D7485] transition-colors hover:bg-[#F4F7F9]"
+        class="text-desc flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg border-t border-[#E6EEF3] px-3 py-2 text-left text-[#5D7485] transition-colors hover:bg-[#F4F7F9]"
         @click.stop="choose(undefined)"
       >
         <span>跟隨全天</span>

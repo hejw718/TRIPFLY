@@ -25,16 +25,16 @@ const count = (key: string) => props.members?.[key] ?? (key === 'adults' ? 2 : 0
 <template>
   <div class="paper-panel p-3.5 space-y-2.5">
     <details>
-      <summary class="cursor-pointer list-none text-sm font-bold text-[#1E3240]">
-        同行成員 <span class="ml-1 text-xs font-normal text-[#7B91A1]">{{ summary }}・點此調整</span>
+      <summary class="text-card cursor-pointer list-none font-bold text-[#1E3240]">
+        同行成員 <span class="text-desc ml-1 font-normal text-[#7B91A1]">{{ summary }}・點此調整</span>
       </summary>
-      <p class="mt-1 text-[11px] text-[#7B91A1]">影響步調；有阿公阿嬤會避開階梯多的站</p>
+      <p class="text-desc mt-1 text-[#7B91A1]">影響步調；有阿公阿嬤會避開階梯多的站</p>
       <div class="divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
         <div v-for="row in MEMBER_ROWS" :key="row.key" class="flex h-11 items-center justify-between gap-3 px-3.5">
-          <p class="whitespace-nowrap text-[13px] text-[#1E3240]">{{ row.label }}</p>
+          <p class="text-desc whitespace-nowrap text-[#1E3240]">{{ row.label }}</p>
           <div class="flex shrink-0 items-center gap-1.5">
             <button type="button" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num disabled:opacity-30" :disabled="readonly || count(row.key) === 0" :aria-label="`減少${row.label}`" @click="emit('adjust', row.key, -1)">−</button>
-            <span class="font-mono-num w-5 text-center text-[13px] text-[#1E3240]">{{ count(row.key) }}</span>
+            <span class="text-desc font-mono-num w-5 text-center text-[#1E3240]">{{ count(row.key) }}</span>
             <button type="button" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num disabled:opacity-30" :disabled="readonly" :aria-label="`增加${row.label}`" @click="emit('adjust', row.key, 1)">+</button>
           </div>
         </div>

@@ -25,7 +25,7 @@ defineExpose({ el: root });
   class="lg:hidden sticky top-[65px] sm:top-[73px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[73px] sm:scroll-mt-[81px]"
 >
   <div
-    class="grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-[3px] text-xs font-medium shadow-sm"
+    class="text-desc grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-[3px] font-medium shadow-sm"
     :class="showPlacesTab ? 'grid-cols-3' : 'grid-cols-2'"
   >
     <button

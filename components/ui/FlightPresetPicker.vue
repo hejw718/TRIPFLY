@@ -11,7 +11,7 @@ const emit = defineEmits<{ (e: 'pick', arrival: string, departure: string): void
       v-for="preset in FLIGHT_TIME_PRESETS"
       :key="preset.id"
       type="button"
-      class="rounded-full border px-2.5 py-1 text-[11px] font-medium"
+      class="rounded-full border px-2.5 py-1 text-desc font-medium"
       :class="arrival === preset.arrival && departure === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#4A6B5D]/50'"
       @click="emit('pick', preset.arrival, preset.departure)"
     >

@@ -42,18 +42,18 @@ function onCustomInput(value: string) {
 </script>
 
 <template>
-  <div v-if="!editing" class="flex items-center gap-2 text-[11px] text-[#5D7485]">
+  <div v-if="!editing" class="text-desc flex items-center gap-2 text-[#5D7485]">
     <span>已購<template v-if="source">・{{ source }}</template><template v-if="link">・已貼憑證連結</template></span>
     <button type="button" class="font-medium text-[#4A6B5D] underline-offset-2 hover:underline" @click="editing = true">編輯</button>
   </div>
   <div v-else class="space-y-1.5 rounded-lg bg-[#F4F7F9] px-3 py-2">
-    <p class="text-[11px] text-[#7B91A1]">在哪買的？</p>
+    <p class="text-desc text-[#7B91A1]">在哪買的？</p>
     <div class="flex flex-wrap gap-1.5">
       <button
         v-for="preset in [...PRESETS, '其他']"
         :key="preset"
         type="button"
-        class="rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
+        class="text-desc rounded-full border px-2.5 py-1 font-medium transition-colors"
         :class="
           (preset === '其他' ? showCustom : source === preset)
             ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
@@ -70,7 +70,7 @@ function onCustomInput(value: string) {
       type="text"
       placeholder="自己填購買來源，例如：旅行社、朋友代買"
       aria-label="自己填購買來源"
-      class="input input-sm w-full text-[11px]"
+      class="text-body input input-sm w-full"
       @input="onCustomInput(($event.target as HTMLInputElement).value)"
     />
     <input
@@ -78,10 +78,10 @@ function onCustomInput(value: string) {
       type="url"
       placeholder="貼上訂單或憑證連結（選填）"
       aria-label="貼上票券連結"
-      class="input input-sm w-full text-[11px]"
+      class="text-body input input-sm w-full"
       @input="emit('update-link', ($event.target as HTMLInputElement).value)"
     />
-    <p v-if="!storageOk" class="text-[11px] leading-relaxed text-[#9A3E20]">目前是無痕／私密瀏覽，連結關閉視窗後會消失，建議改用一般視窗貼上。</p>
-    <button type="button" class="text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline" @click="editing = false">完成</button>
+    <p v-if="!storageOk" class="text-desc text-[#9A3E20]">目前是無痕／私密瀏覽，連結關閉視窗後會消失，建議改用一般視窗貼上。</p>
+    <button type="button" class="text-desc font-medium text-[#4A6B5D] underline-offset-2 hover:underline" @click="editing = false">完成</button>
   </div>
 </template>

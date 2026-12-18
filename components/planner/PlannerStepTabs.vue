@@ -24,12 +24,12 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
 >
   <div class="min-w-0">
     <p
-      class="font-mono-num text-[10px]"
+      class="text-mini font-mono-num"
       :class="plannerStep === item.step ? 'text-[#A8C4D4]' : 'text-[#8FA4B3]'"
     >
       STEP 0{{ item.step }}
     </p>
-    <p class="text-xs font-semibold min-w-0 break-words mt-0.5">
+    <p class="text-label font-semibold min-w-0 break-words mt-0.5">
       {{ item.title }}
     </p>
   </div>

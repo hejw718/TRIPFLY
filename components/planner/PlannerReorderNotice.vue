@@ -18,7 +18,7 @@ const emit = defineEmits<{
   <div v-if="confirming || notice">
     <div
       v-if="confirming"
-      class="bg-[#FDF3E7] border border-[#B45309]/30 px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
+      class="text-desc bg-[#FDF3E7] border border-[#B45309]/30 px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2"
     >
       <span class="text-[#7A4A12] font-medium">
         這天有 {{ fixedStartCount }} 站指定了開始時間（可能是已預約的行程）。重排後順序會變，指定時間會跟著站點一起移動，確定要重排嗎？
@@ -28,7 +28,7 @@ const emit = defineEmits<{
     </div>
     <div
       v-else-if="notice"
-      class="bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3 text-xs"
+      class="text-desc bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3"
     >
       <span class="text-[#4A6B5D] font-medium">{{ notice }}</span>
       <button type="button" class="text-[#5D7485]" aria-label="關閉提示" @click="emit('dismissNotice')">×</button>

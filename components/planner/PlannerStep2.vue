@@ -178,9 +178,9 @@ const hasFlightData = computed(() => {
   <section class="space-y-5 pb-6">
     <div class="paper-panel p-5 sm:p-6 space-y-4">
       <div>
-        <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 02</p>
-        <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">喜好・班機・住宿（選填，可略過）</h2>
-        <p class="text-xs text-[#7B91A1] mt-1">
+        <p class="text-mini font-mono-num text-[#4A6B5D] font-semibold">STEP 02</p>
+        <h2 class="text-section font-bold text-[#1E3240] mt-0.5">喜好・班機・住宿（選填，可略過）</h2>
+        <p class="text-desc text-[#7B91A1] mt-1">
           支援填入一間或多間飯店（可直接貼 Google Maps 分享連結），也能先略過直接去排景點。
           <span v-if="travelStyleLabels.length" class="block mt-1">已選風格：{{ travelStyleLabels.join('、') }}（在第一步可改）</span>
         </p>
@@ -192,8 +192,8 @@ const hasFlightData = computed(() => {
     <div class="paper-panel p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="text-base font-bold text-[#1E3240]">去回程航班（選填，可略過）</h3>
-          <p class="text-xs text-[#7B91A1] mt-0.5">
+          <h3 class="text-card font-bold text-[#1E3240]">去回程航班（選填，可略過）</h3>
+          <p class="text-desc text-[#7B91A1] mt-0.5">
             填入後自動產生登機證、換算台日韓時差，並幫你檢核最後一天去機場是否來得及。
           </p>
         </div>
@@ -219,7 +219,7 @@ const hasFlightData = computed(() => {
           <button
             v-else-if="state.flight && hasFlightData && !readonly"
             type="button"
-            class="text-xs text-[#7B91A1] hover:text-[#B84A27]"
+            class="text-desc text-[#7B91A1] hover:text-[#B84A27]"
             @click="emit('clearFlight')"
           >
             清除航班
@@ -236,44 +236,44 @@ const hasFlightData = computed(() => {
       >
         <span class="text-xl" aria-hidden="true">📷</span>
         <span class="min-w-0">
-          <span class="block text-sm font-semibold text-[#1E3240]">已經訂好了？用訂位截圖自動填</span>
-          <span class="block text-[11px] text-[#7B91A1]">機票、訂房確認的截圖都行，班機時間和飯店一次填好</span>
+          <span class="text-card block font-semibold text-[#1E3240]">已經訂好了？用訂位截圖自動填</span>
+          <span class="text-desc block text-[#7B91A1]">機票、訂房確認的截圖都行，班機時間和飯店一次填好</span>
         </span>
       </button>
 
       <div v-if="!readonly" class="space-y-1.5">
-        <p class="text-[11px] text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>
+        <p class="text-desc text-[#7B91A1]">還沒訂？先選一種排列，用預估時間排首尾日，訂好再改：</p>
         <FlightPresetPicker :arrival="state.flight?.arrivalTime" :departure="state.flight?.departureTime" @pick="(a, d) => { emit('ensureFlightTime', 'arrivalTime', a); emit('ensureFlightTime', 'departureTime', d) }" />
       </div>
 
-      <div v-if="state.flight && !readonly" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2 border-t border-[#E6EEF3]">
+      <div v-if="state.flight && !readonly" class="text-desc grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#E6EEF3]">
         <div class="space-y-2.5">
           <div>
-            <label class="block text-[11px] text-[#5D7485] mb-1">航空公司（留空依班號自動帶出，如 7C 濟州航空）</label>
+            <label class="text-label block text-[#5D7485] mb-1">航空公司（留空依班號自動帶出，如 7C 濟州航空）</label>
             <input
           aria-label="航空公司（留空依班號自動帶出，如 7C 濟州航空）"
               v-model="state.flight.outboundAirline"
               type="text"
               placeholder="例如 濟州航空"
-              class="input input-sm w-full text-xs"
+              class="text-body input input-sm w-full"
             />
           </div>
           <div>
-            <label class="block text-[11px] text-[#5D7485] mb-1">去程（班號 / 台灣起飛 → {{ cityLabel }}抵達）</label>
+            <label class="text-label block text-[#5D7485] mb-1">去程（班號 / 台灣起飛 → {{ cityLabel }}抵達）</label>
             <div class="grid grid-cols-[1fr_auto_1fr] sm:grid-cols-[1fr_1fr_auto_1fr] items-center gap-1.5">
               <input
           aria-label="去程班號與時間"
                 v-model="state.flight.outboundFlightNo"
                 type="text"
                 placeholder="填班號"
-                class="input input-sm col-span-3 sm:col-span-1 min-w-0 w-full text-xs"
+                class="text-body input input-sm col-span-3 sm:col-span-1 min-w-0 w-full"
               />
               <Time24Input
                 v-model="state.flight.outboundDepartTime"
                 placeholder="起飛時間"
                
                 title="台灣起飛"
-                class="input input-sm min-w-0 w-full text-xs"
+                class="text-body input input-sm min-w-0 w-full"
               />
               <span aria-hidden="true" class="text-[#8FA4B3]">→</span>
               <Time24Input
@@ -281,7 +281,7 @@ const hasFlightData = computed(() => {
                 placeholder="抵達時間"
                
                 title="抵達時間"
-                class="input input-sm min-w-0 w-full text-xs"
+                class="text-body input input-sm min-w-0 w-full"
               />
             </div>
           </div>
@@ -289,21 +289,21 @@ const hasFlightData = computed(() => {
 
         <div class="space-y-2.5">
           <div>
-            <label class="block text-[11px] text-[#5D7485] mb-1">回程（班號 / {{ cityLabel }}起飛 → 台灣抵達）</label>
+            <label class="text-label block text-[#5D7485] mb-1">回程（班號 / {{ cityLabel }}起飛 → 台灣抵達）</label>
             <div class="grid grid-cols-[1fr_auto_1fr] sm:grid-cols-[1fr_1fr_auto_1fr] items-center gap-1.5">
               <input
           aria-label="回程班號與時間"
                 v-model="state.flight.returnFlightNo"
                 type="text"
                 placeholder="填班號"
-                class="input input-sm col-span-3 sm:col-span-1 min-w-0 w-full text-xs"
+                class="text-body input input-sm col-span-3 sm:col-span-1 min-w-0 w-full"
               />
               <Time24Input
                 v-model="state.flight.departureTime"
                 placeholder="起飛時間"
                
                 title="起飛時間"
-                class="input input-sm min-w-0 w-full text-xs"
+                class="text-body input input-sm min-w-0 w-full"
               />
               <span aria-hidden="true" class="text-[#8FA4B3]">→</span>
               <Time24Input
@@ -311,18 +311,18 @@ const hasFlightData = computed(() => {
                 placeholder="抵達時間"
                
                 title="台灣抵達"
-                class="input input-sm min-w-0 w-full text-xs"
+                class="text-body input input-sm min-w-0 w-full"
               />
             </div>
           </div>
           <div>
-            <label class="block text-[11px] text-[#5D7485] mb-1">托運行李額度備註（選填）</label>
+            <label class="text-label block text-[#5D7485] mb-1">托運行李額度備註（選填）</label>
             <textarea
               aria-label="托運行李額度備註（選填）"
               v-model="state.flight.baggageNote"
               rows="3"
               placeholder="例如：托運行李 20 公斤&#10;訂位代號：ABC123"
-              class="input input-sm w-full text-xs leading-relaxed resize-y"
+              class="text-body input input-sm w-full resize-y"
             />
           </div>
         </div>
@@ -338,18 +338,18 @@ const hasFlightData = computed(() => {
       />
     </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="text-desc grid grid-cols-1 md:grid-cols-2 gap-4">
 
         <!-- ② 住宿（支援多間飯店與各自入住／退房天數） -->
         <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
+              <span class="text-card font-bold text-[#1E3240]">
                 住宿
               </span>
               <span
                 v-if="allHotels.length > 0"
-                class="font-mono-num text-[10px] text-[#4A6B5D] font-semibold"
+                class="text-desc font-mono-num text-[#4A6B5D] font-semibold"
               >
                 共 {{ allHotels.length }} 間
               </span>
@@ -372,7 +372,7 @@ const hasFlightData = computed(() => {
                     <p class="font-semibold text-[#1E3240] min-w-0 break-words">
                       {{ stay.place.name }}
                     </p>
-                    <p class="font-mono-num text-[10px] text-[#5D7485]">
+                    <p class="text-desc font-mono-num text-[#5D7485]">
                       D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
                       <span
                         v-if="currentDayNumber === stay.checkOutDay"
@@ -390,7 +390,7 @@ const hasFlightData = computed(() => {
                         · 今晚下榻
                       </span>
                     </p>
-                    <p v-if="stay.note" class="text-[10px] text-[#7B91A1] min-w-0 break-words">
+                    <p v-if="stay.note" class="text-desc text-[#7B91A1] min-w-0 break-words">
                       {{ stay.note }}
                     </p>
                   </div>
@@ -407,7 +407,7 @@ const hasFlightData = computed(() => {
                 <div v-if="!readonly" class="flex gap-1.5 pt-0.5">
                   <button
                     type="button"
-                    class="text-[10px] text-[#4A6B5D] hover:underline underline-offset-2"
+                    class="text-desc text-[#4A6B5D] hover:underline underline-offset-2"
                     @click="emit('addHotelToDay', 'start', stay.place)"
                   >
                     + 排本日開頭
@@ -415,7 +415,7 @@ const hasFlightData = computed(() => {
                   <span class="text-[#C9D6DF]">|</span>
                   <button
                     type="button"
-                    class="text-[10px] text-[#4A6B5D] hover:underline underline-offset-2"
+                    class="text-desc text-[#4A6B5D] hover:underline underline-offset-2"
                     @click="emit('addHotelToDay', 'end', stay.place)"
                   >
                     + 排本日結尾
@@ -424,13 +424,13 @@ const hasFlightData = computed(() => {
               </li>
             </ul>
 
-            <p v-else-if="!showHotelEditor" class="text-[11px] text-[#7B91A1] leading-snug">
+            <p v-else-if="!showHotelEditor" class="text-desc text-[#7B91A1]">
               尚未填寫住宿。先比價高評價飯店，或填入一間／多間已訂住宿。
             </p>
 
             <!-- 新增一間飯店表單 -->
             <div v-if="showHotelEditor && !readonly" class="space-y-2 pt-1 border-t border-[#D7E1E8]">
-              <div class="grid grid-cols-2 gap-1.5 font-mono-num text-[10px]">
+              <div class="text-desc grid grid-cols-2 gap-1.5 font-mono-num">
                 <label class="flex items-center justify-between border border-[#C9D6DF] bg-[#F4F7F9] px-2 py-1 text-[#5D7485]">
                   <span>入住</span>
                   <select v-model.number="newHotelCheckInDay" class="bg-transparent text-[#1E3240] font-semibold focus:outline-none">
@@ -453,7 +453,7 @@ const hasFlightData = computed(() => {
                 v-model="newHotelNote"
                 type="text"
                 placeholder="房型／訂房確認碼備註（選填）"
-                class="input input-sm w-full text-[11px]"
+                class="text-body input input-sm w-full"
               />
               <PlaceAutocomplete
                 :city-id="state.cityId"
@@ -503,17 +503,17 @@ const hasFlightData = computed(() => {
           <template v-if="state.transportMode === 'transit' && !state.carRental && !showCarEditor && !isCustomDestination">
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
+                <span class="text-card font-bold text-[#1E3240]">
                   機場進城
                 </span>
-                <span class="font-mono-num text-[10px] text-[#4A6B5D]">
+                <span class="text-mini font-mono-num text-[#4A6B5D]">
                   大眾運輸模式
                 </span>
               </div>
               <p class="font-semibold text-[#1E3240] leading-snug">
                 {{ CITY_AIRPORT_TRANSIT_OFFER[state.cityId]?.title }}
               </p>
-              <p class="text-[11px] text-[#7B91A1] leading-snug">
+              <p class="text-desc text-[#7B91A1]">
                 {{ CITY_AIRPORT_TRANSIT_OFFER[state.cityId]?.subtitle }}
               </p>
             </div>
@@ -532,7 +532,7 @@ const hasFlightData = computed(() => {
               <button
                 v-if="!readonly"
                 type="button"
-                class="text-[11px] text-[#7B91A1] hover:text-[#1E3240] underline underline-offset-4 px-1"
+                class="text-desc text-[#7B91A1] hover:text-[#1E3240] underline underline-offset-4 px-1"
                 @click="emit('startEditCarRental')"
               >
                 改成填寫租車
@@ -544,12 +544,12 @@ const hasFlightData = computed(() => {
           <template v-else>
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#7B91A1] font-semibold">
+                <span class="text-card font-bold text-[#1E3240]">
                   租車
                 </span>
                 <span
                   v-if="state.carRental"
-                  class="font-mono-num text-[10px] text-[#4A6B5D] font-semibold"
+                  class="text-mini font-mono-num text-[#4A6B5D] font-semibold"
                 >
                   已填寫
                 </span>
@@ -559,14 +559,14 @@ const hasFlightData = computed(() => {
                 <p class="font-semibold min-w-0 break-words">
                   {{ state.carRental.company || "自駕租車" }}
                 </p>
-                <p class="font-mono-num text-[11px] text-[#5D7485] min-w-0 break-words">
+                <p class="text-desc font-mono-num text-[#5D7485] min-w-0 break-words">
                   {{ state.carRental.pickupLocation }} · {{ state.carRental.pickupTime }}–{{ state.carRental.returnTime }}
                 </p>
-                <p v-if="state.carRental.note" class="text-[11px] text-[#7B91A1] min-w-0 break-words">
+                <p v-if="state.carRental.note" class="text-desc text-[#7B91A1] min-w-0 break-words">
                   {{ state.carRental.note }}
                 </p>
               </div>
-              <p v-else-if="!state.carRental" class="text-[11px] text-[#7B91A1] leading-snug">
+              <p v-else-if="!state.carRental" class="text-desc text-[#7B91A1]">
                 尚未填寫租車資訊，可直接查詢機場取車或填入已預訂資料。
               </p>
 
@@ -577,27 +577,27 @@ const hasFlightData = computed(() => {
                   v-model="state.carRental.company"
                   type="text"
                   placeholder="租車公司 e.g. Toyota / OTS"
-                  class="input input-sm w-full text-[11px]"
+                  class="text-body input input-sm w-full"
                 />
                 <input
                   v-model="state.carRental.pickupLocation"
                   aria-label="取還車地點"
                   type="text"
                   placeholder="取還車地點"
-                  class="input input-sm w-full text-[11px]"
+                  class="text-body input input-sm w-full"
                 />
                 <div class="grid grid-cols-2 gap-1.5">
                   <Time24Input
           aria-label="取車時間"
                     v-model="state.carRental.pickupTime"
                    
-                    class="input input-sm text-[11px]"
+                    class="text-body input input-sm"
                   />
                   <Time24Input
                     v-model="state.carRental.returnTime"
                     aria-label="還車時間"
                    
-                    class="input input-sm text-[11px]"
+                    class="text-body input input-sm"
                   />
                 </div>
                 <input
@@ -605,7 +605,7 @@ const hasFlightData = computed(() => {
                   v-model="state.carRental.note"
                   type="text"
                   placeholder="車型／預約編號（選填）"
-                  class="input input-sm w-full text-[11px]"
+                  class="text-body input input-sm w-full"
                 />
               </div>
             </div>
@@ -655,10 +655,10 @@ const hasFlightData = computed(() => {
     <!-- 私人備註：只有擁有者與共編者看得到（雲端另存，公開頁／手冊連結／分享圖片都拿不到） -->
     <div v-if="!readonly" id="private-notes" class="paper-panel p-5 sm:p-6 space-y-2" data-testid="private-notes">
       <div class="flex items-baseline justify-between gap-2">
-        <h3 class="text-base font-bold text-[#1E3240]">🔒 私人備註</h3>
-        <span class="font-mono-num text-[11px] text-[#7B91A1]">{{ privateNoteText.length }}／{{ PRIVATE_NOTE_MAX_CHARS }}</span>
+        <h3 class="text-card font-bold text-[#1E3240]">🔒 私人備註</h3>
+        <span class="text-desc font-mono-num text-[#7B91A1]">{{ privateNoteText.length }}／{{ PRIVATE_NOTE_MAX_CHARS }}</span>
       </div>
-      <p class="text-xs text-[#5D7485]">
+      <p class="text-desc text-[#5D7485]">
         只有你和拿到共編連結的旅伴看得到；不會出現在公開攻略、手冊連結、分享圖片和網址裡。
       </p>
       <textarea
@@ -667,7 +667,7 @@ const hasFlightData = computed(() => {
         rows="5"
         :maxlength="PRIVATE_NOTE_MAX_CHARS"
         placeholder="例如：飯店 2 晚 ¥32,000，小明刷卡、回國再分；JR 票訂單編號…"
-        class="input w-full text-sm leading-relaxed"
+        class="text-body input w-full"
       />
     </div>
 

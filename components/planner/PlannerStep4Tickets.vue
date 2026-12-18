@@ -54,8 +54,8 @@ function track(offerId: string, provider: string) {
   class="paper-panel p-5 sm:p-6 space-y-3"
 >
   <div class="border-b border-[#D7E1E8] pb-3">
-    <h3 class="font-editorial text-lg font-bold text-[#1E3240]">主力跨城交通（擇一）</h3>
-    <p class="text-xs text-[#7B91A1] mt-1">{{ alternativeRows.length > 0 ? "跨城移動靠這一張就夠，另一種搭法不用重複買" : "跨城移動靠這一張就夠" }}</p>
+    <h3 class="text-section font-editorial font-bold text-[#1E3240]">主力跨城交通（擇一）</h3>
+    <p class="text-desc text-[#7B91A1] mt-1">{{ alternativeRows.length > 0 ? "跨城移動靠這一張就夠，另一種搭法不用重複買" : "跨城移動靠這一張就夠" }}</p>
   </div>
   <div class="divide-y divide-[#D7E1E8]">
     <Step4PassCard
@@ -78,7 +78,7 @@ function track(offerId: string, provider: string) {
   <template v-if="alternativeRows.length > 0">
     <button
       type="button"
-      class="w-full text-left text-xs font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+      class="text-desc w-full text-left font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
       :aria-expanded="showAlternativePasses"
       @click="showAlternativePasses = !showAlternativePasses"
     >
@@ -111,8 +111,8 @@ function track(offerId: string, provider: string) {
   class="paper-panel p-5 sm:p-6 space-y-3"
 >
   <div class="border-b border-[#D7E1E8] pb-3">
-    <h3 class="font-editorial text-lg font-bold text-[#1E3240]">票券與行前準備</h3>
-    <p class="text-xs text-[#7B91A1] mt-1">主力交通沒涵蓋到的門票、車票，加上出發前要先備好的</p>
+    <h3 class="text-section font-editorial font-bold text-[#1E3240]">票券與行前準備</h3>
+    <p class="text-desc text-[#7B91A1] mt-1">主力交通沒涵蓋到的門票、車票，加上出發前要先備好的</p>
   </div>
   <div class="divide-y divide-[#D7E1E8]">
     <Step4PassCard
@@ -137,16 +137,16 @@ function track(offerId: string, provider: string) {
       class="py-4 flex flex-col gap-3"
     >
       <div class="space-y-1.5 min-w-0">
-        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+        <div class="text-desc flex flex-wrap items-center gap-2">
           <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">{{ item.dayNumbers.map((d) => `D${d}`).join("、") }}</span>
           <span class="text-[#B84A27] font-semibold">單點門票</span>
           <span v-if="item.purchased" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
         </div>
-        <h4 class="text-sm sm:text-base font-bold text-[#1E3240] break-words">{{ item.name }}門票</h4>
-        <p class="text-xs text-[#5D7485] leading-relaxed">只限這個景點入場，其他站點不包含。</p>
+        <h4 class="text-card font-bold text-[#1E3240] break-words">{{ item.name }}門票</h4>
+        <p class="text-desc text-[#5D7485]">只限這個景點入場，其他站點不包含。</p>
       </div>
       <div class="flex w-full flex-col items-start gap-2 sm:max-w-sm">
-        <span v-if="item.estimateTwd" class="font-mono-num text-sm font-semibold text-[#1E3240]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
+        <span v-if="item.estimateTwd" class="text-card font-mono-num font-semibold text-[#1E3240]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
         <AffiliateCompareButtons
           v-if="!item.purchased"
           class="w-full"
@@ -162,12 +162,12 @@ function track(offerId: string, provider: string) {
       class="py-3 flex flex-col gap-3"
     >
       <div class="space-y-1 min-w-0">
-        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+        <div class="text-desc flex flex-wrap items-center gap-2">
           <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">eSIM</span>
           <span class="text-[#B84A27] font-semibold">出發前先買</span>
         </div>
-        <h4 class="text-sm font-bold text-[#1E3240]">{{ group.country }} eSIM 先買好</h4>
-        <p class="text-xs text-[#5D7485] leading-relaxed">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
+        <h4 class="text-card font-bold text-[#1E3240]">{{ group.country }} eSIM 先買好</h4>
+        <p class="text-desc text-[#5D7485]">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
       </div>
       <AffiliateCompareButtons
         class="w-full sm:max-w-sm"
@@ -197,7 +197,7 @@ function track(offerId: string, provider: string) {
   <template v-if="notWorthRows.length > 0">
     <button
       type="button"
-      class="w-full text-left text-xs font-medium text-[#7B91A1] underline-offset-2 hover:underline"
+      class="text-desc w-full text-left font-medium text-[#7B91A1] underline-offset-2 hover:underline"
       :aria-expanded="showNotWorthPasses"
       @click="showNotWorthPasses = !showNotWorthPasses"
     >

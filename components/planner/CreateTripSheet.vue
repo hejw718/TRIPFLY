@@ -125,7 +125,7 @@ async function generateAutoTrip() {
           >
             <span class="inline-flex rotate-90"><ChevronIcon /></span>
           </button>
-          <h2 class="font-editorial flex-1 text-lg font-bold text-[#1E3240]">
+          <h2 class="text-section font-editorial flex-1 font-bold text-[#1E3240]">
             {{ step === 'choose' ? '建立新行程' : '依喜好自動排' }}
           </h2>
           <button
@@ -157,10 +157,10 @@ async function generateAutoTrip() {
             @click="step = 'auto'"
           >
             <span class="flex-1">
-              <span class="block text-base font-semibold text-[#1E3240]">
+              <span class="text-card block font-semibold text-[#1E3240]">
                 依喜好自動排
               </span>
-              <span class="mt-0.5 block text-sm leading-relaxed text-[#5D7485]">
+              <span class="text-desc mt-0.5 block text-[#5D7485]">
                 選目的地、同行成員和想玩的類型，依你們的步調自動產出順路行程。
               </span>
             </span>
@@ -175,10 +175,10 @@ async function generateAutoTrip() {
             @click="startBlank"
           >
             <span class="flex-1">
-              <span class="block text-base font-semibold text-[#1E3240]">
+              <span class="text-card block font-semibold text-[#1E3240]">
                 空白開始
               </span>
-              <span class="mt-0.5 block text-sm leading-relaxed text-[#5D7485]">
+              <span class="text-desc mt-0.5 block text-[#5D7485]">
                 自己選目的地和天數，一站一站慢慢排。
               </span>
             </span>
@@ -187,7 +187,7 @@ async function generateAutoTrip() {
             </span>
           </button>
 
-          <p class="pt-1 text-center text-xs text-[#7B91A1]">
+          <p class="text-desc pt-1 text-center text-[#7B91A1]">
             免登入就能排，登入後換手機也找得到。
           </p>
         </div>
@@ -195,18 +195,18 @@ async function generateAutoTrip() {
         <!-- 第二步：依喜好自動排的條件 -->
         <template v-else>
           <div data-scroll-lock-allow class="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5">
-            <p class="rounded-lg bg-[#E3ECE6]/75 px-3 py-2 text-xs leading-relaxed text-[#385347]">
+            <p class="text-desc rounded-lg bg-[#E3ECE6]/75 px-3 py-2 text-[#385347]">
               先往下滑選旅遊風格和想玩的類型，選好再按最下方產生，排出來會更合喜好。
             </p>
             <!-- 目的地 -->
             <div class="space-y-2">
-              <p class="text-sm font-bold text-[#1E3240]">選目的地</p>
+              <p class="text-card font-bold text-[#1E3240]">選目的地</p>
               <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="選擇目的地">
                 <button
                   v-for="city in AUTO_TRIP_CITIES"
                   :key="city.id"
                   type="button"
-                  class="h-11 rounded-xl border text-sm transition-colors"
+                  class="text-desc h-11 rounded-xl border transition-colors"
                   :class="
                     !isCustomDestination && selectedCity === city.id
                       ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]'
@@ -219,7 +219,7 @@ async function generateAutoTrip() {
                 </button>
                 <button
                   type="button"
-                  class="col-span-2 h-11 rounded-xl border border-dashed text-sm transition-colors"
+                  class="text-desc col-span-2 h-11 rounded-xl border border-dashed transition-colors"
                   :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#4A6B5D]/60 bg-white text-[#4A6B5D]'"
                   :aria-pressed="isCustomDestination"
                   @click="selectCustomDestination"
@@ -230,7 +230,7 @@ async function generateAutoTrip() {
               <div v-if="isCustomDestination">
                 <label for="sheet-custom-destination" class="sr-only">輸入想去的國家或城市</label>
                 <CitySuggestInput input-id="sheet-custom-destination" v-model="customDestination" @enter="generateAutoTrip" />
-                <p class="mt-1.5 text-xs leading-relaxed text-[#7B91A1]">
+                <p class="text-desc mt-1.5 text-[#7B91A1]">
                   輸入城市後會自動幫你挑知名景點與餐廳排進行程，進去再自己調整。
                 </p>
               </div>
@@ -239,20 +239,20 @@ async function generateAutoTrip() {
             <!-- 日期與天數 -->
             <div class="grid grid-cols-2 gap-3">
               <div class="min-w-0">
-                <label for="sheet-date" class="block text-[11px] text-[#7B91A1]">出發日期</label>
+                <label for="sheet-date" class="text-label block text-[#7B91A1]">出發日期</label>
                 <input
                   id="sheet-date"
                   v-model="startDate"
                   type="date"
-                  class="input input-md mt-1 w-full min-w-0 px-3 font-mono-num text-sm"
+                  class="text-body input input-md mt-1 w-full min-w-0 px-3 font-mono-num"
                 />
               </div>
               <div class="min-w-0">
-                <label for="sheet-days" class="block text-[11px] text-[#7B91A1]">天數</label>
+                <label for="sheet-days" class="text-label block text-[#7B91A1]">天數</label>
                 <select
                   id="sheet-days"
                   :value="selectedDays"
-                  class="select mt-1 w-full min-w-0 px-3 pr-8 font-mono-num text-sm"
+                  class="text-body select mt-1 w-full min-w-0 px-3 pr-8 font-mono-num"
                   @change="selectDays(Number(($event.target as HTMLSelectElement).value))"
                 >
                   <option v-for="d in 14" :key="d" :value="d">
@@ -264,9 +264,9 @@ async function generateAutoTrip() {
 
             <!-- 同行成員 -->
             <div class="space-y-2.5">
-              <p class="text-sm font-bold text-[#1E3240]">
+              <p class="text-card font-bold text-[#1E3240]">
                 同行成員
-                <span class="ml-1 text-xs font-normal text-[#7B91A1]">自動調整每日步調</span>
+                <span class="text-desc ml-1 font-normal text-[#7B91A1]">自動調整每日步調</span>
               </p>
               <div class="divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
                 <div
@@ -274,7 +274,7 @@ async function generateAutoTrip() {
                   :key="row.key"
                   class="flex h-12 items-center justify-between gap-3 px-3.5"
                 >
-                  <p class="whitespace-nowrap text-[13px] text-[#1E3240]">
+                  <p class="text-desc whitespace-nowrap text-[#1E3240]">
                     {{ row.label }}
                   </p>
                   <div class="flex shrink-0 items-center gap-1.5">
@@ -287,7 +287,7 @@ async function generateAutoTrip() {
                     >
                       −
                     </button>
-                    <span class="font-mono-num w-5 text-center text-[13px] text-[#1E3240]">{{ familyMembers[row.key] }}</span>
+                    <span class="text-desc font-mono-num w-5 text-center text-[#1E3240]">{{ familyMembers[row.key] }}</span>
                     <button
                       type="button"
                       class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num transition-colors hover:border-[#1E3240]"
@@ -304,32 +304,32 @@ async function generateAutoTrip() {
             <!-- 班機時間（選填） -->
             <div class="space-y-2.5">
               <div class="flex items-center justify-between">
-                <p class="text-sm font-bold text-[#1E3240]">
+                <p class="text-card font-bold text-[#1E3240]">
                   班機時間
-                  <span class="ml-1 text-xs font-normal text-[#7B91A1]">選填，排首尾日用</span>
+                  <span class="text-desc ml-1 font-normal text-[#7B91A1]">選填，排首尾日用</span>
                 </p>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <label class="block">
-                  <span class="mb-1 block text-[11px] text-[#7B91A1]">去程抵達</span>
+                  <span class="text-label mb-1 block text-[#7B91A1]">去程抵達</span>
                   <Time24Input v-model="flightArrivalTime" class="input input-sm w-full" aria-label="去程抵達時間" />
                 </label>
                 <label class="block">
-                  <span class="mb-1 block text-[11px] text-[#7B91A1]">回程起飛</span>
+                  <span class="text-label mb-1 block text-[#7B91A1]">回程起飛</span>
                   <Time24Input v-model="flightDepartureTime" class="input input-sm w-full" aria-label="回程起飛時間" />
                 </label>
               </div>
               <div class="space-y-1.5">
-                <p class="text-[11px] text-[#7B91A1]">還沒訂機票？先選大概時段估算（訂好再改）：</p>
+                <p class="text-desc text-[#7B91A1]">還沒訂機票？先選大概時段估算（訂好再改）：</p>
                 <FlightPresetPicker :arrival="flightArrivalTime" :departure="flightDepartureTime" @pick="(a, d) => { flightArrivalTime = a; flightDepartureTime = d }" />
               </div>
             </div>
 
             <!-- 旅遊風格 -->
             <div class="space-y-2.5">
-              <p class="text-sm font-bold text-[#1E3240]">
+              <p class="text-card font-bold text-[#1E3240]">
                 旅遊風格
-                <span class="ml-1 text-xs font-normal text-[#7B91A1]">可複選，影響步調與景點</span>
+                <span class="text-desc ml-1 font-normal text-[#7B91A1]">可複選，影響步調與景點</span>
               </p>
               <div class="flex flex-wrap gap-2">
                 <label v-for="style in TRAVEL_STYLES" :key="style.id" class="chip">
@@ -342,9 +342,9 @@ async function generateAutoTrip() {
 
             <!-- 想玩的類型 -->
             <div v-if="!isCustomDestination" class="space-y-2.5">
-              <p class="text-sm font-bold text-[#1E3240]">
+              <p class="text-card font-bold text-[#1E3240]">
                 {{ selectedCityMeta.shortName }} {{ travelMonth }} 月想玩的類型
-                <span class="ml-1 text-xs font-normal text-[#7B91A1]">可複選</span>
+                <span class="text-desc ml-1 font-normal text-[#7B91A1]">可複選</span>
               </p>
               <div class="flex flex-wrap gap-2">
                 <label

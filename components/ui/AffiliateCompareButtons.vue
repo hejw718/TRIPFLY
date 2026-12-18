@@ -25,7 +25,7 @@ defineEmits<{
   <!-- 極簡比價列：整段收進一條淺灰底小色塊，純文字連結＋外連圖示，
        不畫個別膠囊外框，像行程附註的實用小工具，不搶時間軸閱讀感 -->
   <!-- 兩列版式：標籤自己一列完整顯示，三家連結第二列，不與標籤同行擠壓 -->
-  <div v-if="links.length > 0" class="text-[11.5px] leading-relaxed" :class="bare ? '' : 'rounded-lg bg-[#EEF3F6] px-3 py-1.5'">
+  <div v-if="links.length > 0" class="text-desc" :class="bare ? '' : 'rounded-lg bg-[#EEF3F6] px-3 py-1.5'">
     <div class="break-words text-[#7B91A1]">{{ displayLabel }}</div>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span

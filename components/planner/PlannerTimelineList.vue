@@ -89,7 +89,7 @@ const emit = defineEmits<{
       <button
         v-if="idx > 0 && !readonly"
         type="button"
-        class="mx-auto flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2.5 py-0.5 text-[11px] font-medium leading-5 text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
+        class="text-desc mx-auto flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2.5 py-0.5 font-medium text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
         :aria-label="`在第 ${idx} 站和第 ${idx + 1} 站之間加一站`"
         @click="emit('openAdd', idx)"
       >
@@ -154,7 +154,7 @@ const emit = defineEmits<{
     <button
       v-if="!readonly"
       type="button"
-      class="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#E3ECE6]/50 px-4 py-3.5 text-sm font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]"
+      class="text-desc flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#E3ECE6]/50 px-4 py-3.5 font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]"
       @click="emit('openAdd', rows.length)"
     >
       ＋ 加景點
@@ -163,7 +163,7 @@ const emit = defineEmits<{
     <!-- 回程機場等待只在這裡講一次：幾點到、幾點飛、中間等多久；等太久就建議晚出發 -->
     <div
       v-if="lastAirportWait"
-      class="ml-[18px] sm:ml-[20px] pl-3 border-l-2 border-[#4A6B5D] py-1.5 text-[12px] leading-relaxed"
+      class="text-desc ml-[18px] sm:ml-[20px] pl-3 border-l-2 border-[#4A6B5D] py-1.5"
     >
       <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
       <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#7B91A1]'">
@@ -176,7 +176,7 @@ const emit = defineEmits<{
     <!-- 最後一天若缺少回程機場，提供一鍵補上返程機場按鈕 -->
     <div
       v-if="!readonly && missingAirportName"
-      class="border border-dashed border-[#C9D6DF] bg-[#F4F7F9] px-4 py-3 flex items-center justify-between gap-3 text-xs"
+      class="text-desc border border-dashed border-[#C9D6DF] bg-[#F4F7F9] px-4 py-3 flex items-center justify-between gap-3"
     >
       <span class="text-[#5D7485]">
         最後一天尚未安排前往 <strong>{{ missingAirportName }}</strong>

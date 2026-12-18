@@ -10,7 +10,7 @@ defineProps<{
 <template>
 <div
   v-if="check.active && check.status !== 'ok'"
-  class="border px-4 py-3 text-xs space-y-1"
+  class="text-desc border px-4 py-3 space-y-1"
   :class="
     check.status === 'warn'
       ? 'bg-[#FDF6F3] border-[#B84A27]/40 border-l-[3px] border-l-[#B84A27]'
@@ -24,7 +24,7 @@ defineProps<{
     >
       {{ check.roleLabel }}
     </span>
-    <span class="font-mono-num text-[11px] text-[#5D7485]">
+    <span class="text-desc font-mono-num text-[#5D7485]">
       {{ check.timelineText }}
     </span>
   </div>

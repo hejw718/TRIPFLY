@@ -52,10 +52,10 @@ const emit = defineEmits<{
   <div class="paper-panel scroll-mt-20 border-l-[3px] border-l-[#B84A27] p-3 space-y-3 sm:p-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <p class="font-mono-num text-[11px] font-semibold text-[#B84A27] tracking-wide">
+        <p class="text-desc font-mono-num font-semibold text-[#B84A27] tracking-wide">
           可少走 {{ savedKm }} 公里<template v-if="savedMinutes > 0">（約省 {{ formatDurationZh(savedMinutes) }}）</template>
         </p>
-        <button type="button" class="mt-0.5 text-[11px] text-[#7B91A1] underline underline-offset-2" @click="expanded = !expanded">{{ expanded ? "收合對照" : "看順序對照" }}</button>
+        <button type="button" class="text-desc mt-0.5 text-[#7B91A1] underline underline-offset-2" @click="expanded = !expanded">{{ expanded ? "收合對照" : "看順序對照" }}</button>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button
@@ -97,9 +97,9 @@ const emit = defineEmits<{
 
     <template v-if="expanded">
     <!-- 視覺化距離長條對比 -->
-    <div class="bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2.5 text-xs">
+    <div class="text-desc bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2.5">
       <div class="space-y-1">
-        <div class="flex justify-between font-mono-num text-[11px]">
+        <div class="text-desc flex justify-between font-mono-num">
           <span class="text-[#7B91A1]">原本走法</span>
           <span class="text-[#B84A27] font-semibold">
             {{ originalKm }} km · {{ formatDurationZh(travelMinutes) }}
@@ -111,7 +111,7 @@ const emit = defineEmits<{
       </div>
 
       <div class="space-y-1">
-        <div class="flex justify-between font-mono-num text-[11px]">
+        <div class="text-desc flex justify-between font-mono-num">
           <span class="text-[#4A6B5D] font-semibold">
             更順走法（省 {{ savedPercent }}% 路程）
           </span>
@@ -129,9 +129,9 @@ const emit = defineEmits<{
     </div>
 
     <!-- 左右並排對照：原本 vs 更順 -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+    <div class="text-desc grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div class="border border-[#D7E1E8] bg-[#F4F7F9]/60 p-3.5 space-y-1.5">
-        <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#B84A27] font-semibold pb-1.5 border-b border-[#D7E1E8]">
+        <p class="text-mini font-mono-num uppercase tracking-wider text-[#B84A27] font-semibold pb-1.5 border-b border-[#D7E1E8]">
           原本順序（評分 {{ originalScore }}）
         </p>
         <div
@@ -140,14 +140,14 @@ const emit = defineEmits<{
           class="space-y-1"
         >
           <div class="flex items-center gap-2 text-[#5D7485]">
-            <span class="font-mono-num text-[11px] text-[#8FA4B3] w-4">
+            <span class="text-desc font-mono-num text-[#8FA4B3] w-4">
               {{ item.index }}.
             </span>
             <span class="min-w-0 break-words">{{ item.place.name.replace(/（.*?）/g, "") }}</span>
           </div>
           <div
             v-if="item.seg"
-            class="ml-2 pl-3 border-l text-[10px] font-mono-num py-0.5 flex items-center gap-1.5"
+            class="text-desc ml-2 pl-3 border-l font-mono-num py-0.5 flex items-center gap-1.5"
             :class="
               item.isBacktrack
                 ? 'border-[#B84A27] text-[#B84A27] font-semibold'
@@ -172,7 +172,7 @@ const emit = defineEmits<{
       </div>
 
       <div class="border border-[#4A6B5D]/40 bg-[#E3ECE6]/60 p-3.5 space-y-1.5">
-        <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D] font-semibold pb-1.5 border-b border-[#4A6B5D]/20">
+        <p class="text-mini font-mono-num uppercase tracking-wider text-[#4A6B5D] font-semibold pb-1.5 border-b border-[#4A6B5D]/20">
           更順順序（評分 {{ optimizedScore }}）
         </p>
         <div
@@ -182,7 +182,7 @@ const emit = defineEmits<{
         >
           <div class="flex items-center justify-between gap-2 text-[#1E3240]">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="font-mono-num text-[11px] font-semibold text-[#4A6B5D] w-4">
+              <span class="text-desc font-mono-num font-semibold text-[#4A6B5D] w-4">
                 {{ item.index }}.
               </span>
               <span class="min-w-0 break-words" :class="item.moved ? 'font-semibold' : ''">
@@ -191,14 +191,14 @@ const emit = defineEmits<{
             </div>
             <span
               v-if="item.moved"
-              class="shrink-0 text-[10px] text-[#4A6B5D] font-medium"
+              class="text-desc shrink-0 text-[#4A6B5D] font-medium"
             >
               已調順
             </span>
           </div>
           <div
             v-if="item.seg"
-            class="ml-2 flex items-center gap-1.5 border-l border-[#4A6B5D]/35 py-0.5 pl-3 font-mono-num text-[10px] text-[#4A6B5D]"
+            class="text-desc ml-2 flex items-center gap-1.5 border-l border-[#4A6B5D]/35 py-0.5 pl-3 font-mono-num text-[#4A6B5D]"
           >
             <span>↓ {{ item.seg.distanceKm.toFixed(1) }} 公里</span>
             <span

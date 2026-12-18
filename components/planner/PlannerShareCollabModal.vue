@@ -82,10 +82,10 @@ onBeforeUnmount(() => {
       <div ref="dialogRef" class="w-full max-w-lg rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
         <div class="px-5 py-4 border-b border-[#E6EEF3] flex items-center justify-between gap-3">
           <div>
-            <p class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
+            <p class="text-mini font-mono-num uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold">
               SHARE &amp; COLLABORATE
             </p>
-            <h2 id="share-collab-title" class="text-base font-bold text-[#1E3240] mt-0.5">
+            <h2 id="share-collab-title" class="text-card font-bold text-[#1E3240] mt-0.5">
               分享給旅伴・邀請一起共編
             </h2>
           </div>
@@ -100,7 +100,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div class="p-5 space-y-4 text-xs">
+        <div class="text-desc p-5 space-y-4">
           <div v-if="creating" class="flex justify-center py-6">
             <LoadingSpinner size="md" label="正在建立雲端同步行程…" />
           </div>
@@ -109,11 +109,11 @@ onBeforeUnmount(() => {
             <div class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/70 p-4 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="font-semibold text-[#1E3240]">① 出門手冊連結（只能看、會自動更新）</span>
-                <span class="shrink-0 whitespace-nowrap rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5 text-[10px]">
+                <span class="text-mini shrink-0 whitespace-nowrap rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-2 py-0.5">
                   適合傳 LINE 群組
                 </span>
               </div>
-              <p class="text-[11px] text-[#5D7485] leading-relaxed">
+              <p class="text-desc text-[#5D7485]">
                 旅伴點開就是無導覽列的手機出門手冊，能看倒數、導航、票券與登機證，也不會誤刪你的行程；你改完後大家重整就是最新版。
               </p>
               <div class="flex items-center gap-2 pt-1">
@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
                   :value="tripGuideShareUrl"
                   type="text"
                   readonly
-                  class="input input-sm flex-1 min-w-0 text-[11px]"
+                  class="text-body input input-sm flex-1 min-w-0"
                 />
                 <button
                   type="button"
@@ -140,11 +140,11 @@ onBeforeUnmount(() => {
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="font-semibold text-[#1E3240]">② 邀請旅伴一起排（免登入共編）</span>
-                <span class="shrink-0 whitespace-nowrap rounded-full bg-white border border-[#4A6B5D]/30 text-[#4A6B5D] px-2 py-0.5 text-[10px]">
+                <span class="text-mini shrink-0 whitespace-nowrap rounded-full bg-white border border-[#4A6B5D]/30 text-[#4A6B5D] px-2 py-0.5">
                   可共同編輯
                 </span>
               </div>
-              <p class="text-[11px] text-[#5D7485] leading-relaxed">
+              <p class="text-desc text-[#5D7485]">
                 拿到這條連結的旅伴免註冊就能一起拖曳景點、填飯店與航班，系統會自動同步回同一份行程並防止互相覆蓋。
               </p>
               <div class="flex items-center gap-2 pt-1">
@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
                   :value="collabEditShareUrl"
                   type="text"
                   readonly
-                  class="input input-sm flex-1 min-w-0 text-[11px]"
+                  class="text-body input input-sm flex-1 min-w-0"
                 />
                 <button
                   type="button"
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <div class="flex flex-col items-start gap-1.5 pt-1 text-[11px] text-[#7B91A1] sm:flex-row sm:items-center sm:justify-between">
+            <div class="text-desc flex flex-col items-start gap-1.5 pt-1 text-[#7B91A1] sm:flex-row sm:items-center sm:justify-between">
               <span class="leading-relaxed">
                 {{
                   cloudStorageMode === "cloudflare-kv"

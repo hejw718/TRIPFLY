@@ -26,6 +26,46 @@
   }
 }
 
+/* ── 全站字級 7 階（2026-12-18）────────────────────────────────
+ * 字級只在這裡定，元件用 text-page／section／card／body／desc／label／mini
+ * （tailwind.config.ts 接到這些變數），不要再寫 text-[11px]、text-xs 這類固定值。
+ * 手機輸入框要 ≥16px（iOS 才不會點了就放大），所以 body 手機是 16px；
+ * 標籤與說明靠字重、顏色分層級，不靠「比較小」。
+ * 不放在 @layer：Master UI 的 --font-size-* 在 layer 裡，這裡要蓋過它。 */
+:root {
+  --type-page: 22px;    --type-page-lh: 1.35;
+  --type-section: 18px; --type-section-lh: 1.4;
+  --type-card: 16px;    --type-card-lh: 1.45;
+  --type-body: 16px;    --type-body-lh: 1.6;
+  --type-desc: 14px;    --type-desc-lh: 1.6;
+  --type-label: 14px;   --type-label-lh: 1.4;
+  --type-mini: 12px;    --type-mini-lh: 1.35;
+
+  /* Master UI 原本 8 階、每階差 0.5px，全部收進上面 7 階 */
+  --font-size-micro: var(--type-mini);
+  --font-size-label: var(--type-mini);
+  --font-size-caption: var(--type-mini);
+  --font-size-meta: var(--type-desc);
+  --font-size-secondary: var(--type-desc);
+  --font-size-control: var(--type-desc);
+  --font-size-body: var(--type-body);
+  --font-size-title: var(--type-body);
+}
+@media (min-width: 768px) {
+  :root {
+    --type-page: 28px;
+    --type-section: 20px;
+    --type-body: 15px;
+    --type-label: 13px;
+  }
+}
+/* 提示字跟輸入字同大小，改用較淡的灰，不搶欄位標籤 */
+input::placeholder,
+textarea::placeholder {
+  color: #9aa9b5;
+  opacity: 1;
+}
+
 /* Brand-button face, re-asserted UNLAYERED (deliberately outside any @layer).
  * Root cause of the dark-on-dark header button: Master UI's .btn rules live in
  * @layer components.ui, but this project's Tailwind preflight is served
@@ -104,9 +144,9 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
-.btn-h-sm { height: 36px; min-height: 36px; font-size: 13px; }
-.btn-h-md { height: 44px; min-height: 44px; font-size: 14px; }
-.btn-h-lg { height: 52px; min-height: 52px; font-size: 16px; }
+.btn-h-sm { height: 36px; min-height: 36px; font-size: var(--type-desc); }
+.btn-h-md { height: 44px; min-height: 44px; font-size: var(--type-desc); }
+.btn-h-lg { height: 52px; min-height: 52px; font-size: var(--type-body); }
 .btn-h-rect { border-radius: 12px; } /* 軌道內頁籤/整寬條狀按鈕的方形變體 */
 
 /* 行程卡標題全站一種（2026-12-12）：首頁主打卡、一般卡、/itinerary
@@ -155,9 +195,9 @@
 
 /* Master UI .btn 對齊同一套尺寸（btn-h-* 已覆蓋高度，這裡補
  * 沒帶 btn-h-* 的 .btn 與字級/圓角）。 */
-.btn { border-radius: 999px; font-size: 14px; }
-.btn.btn-sm { font-size: 13px; }
-.btn.btn-lg { font-size: 16px; }
+.btn { border-radius: 999px; font-size: var(--type-desc); }
+.btn.btn-sm { font-size: var(--type-desc); }
+.btn.btn-lg { font-size: var(--type-body); }
 .btn.btn-square { border-radius: 12px; }
 
 .input:not([type="file"], [type="color"]) {
@@ -198,7 +238,7 @@
   height: 36px;
   min-height: 36px;
   padding: 0 .75rem;
-  font-size: 13px;
+  font-size: var(--type-desc);
   color: #3c5464;
 }
 
@@ -238,7 +278,7 @@
   height: 36px;
   min-height: 36px;
   padding: 0 .625rem;
-  font-size: 13px;
+  font-size: var(--type-desc);
   white-space: nowrap;
   background: #e6eef3;
   color: #1e3240;
@@ -471,11 +511,12 @@
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
-/* 防止 iOS Safari 在點擊小字體表單欄位時強制自動放大整個畫面 */
+/* 防止 iOS Safari 在點擊小字體表單欄位時強制自動放大整個畫面。
+ * 本來就 ≥16px 的大字輸入框（例如行程名稱）加 .input-display 排除，才不會被壓小。 */
 @media (max-width: 640px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.input-display),
   select,
-  textarea {
+  textarea:not(.input-display) {
     font-size: 16px !important;
   }
 }

@@ -90,7 +90,7 @@ defineEmits<{
       </div>
 
       <span
-        class="font-mono-num shrink-0 pt-0.5 text-xs font-semibold text-[#4A6B5D] w-6"
+        class="text-mini font-mono-num shrink-0 pt-0.5 font-semibold text-[#4A6B5D] w-6"
       >
         {{ String(idx + 1).padStart(2, "0") }}
       </span>
@@ -99,7 +99,7 @@ defineEmits<{
         <div class="flex items-center gap-2 flex-wrap">
           <span
             v-if="delayedStop"
-            class="font-mono-num text-[11px] font-semibold px-2 py-0.5 border"
+            class="text-desc font-mono-num font-semibold px-2 py-0.5 border"
             :class="
               delayedStop.delayAddedMin > 0
                 ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
@@ -120,7 +120,7 @@ defineEmits<{
             <button
               v-if="!readonly"
               type="button"
-              class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
+              class="text-mini rounded-full border px-2 py-0.5 font-medium transition-colors"
               :class="mealLabel ? 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]' : 'border-dashed border-[#C9D6DF] text-[#8FA4B3] hover:text-[#5D7485]'"
               :aria-label="`餐別標籤：${mealLabel || '無'}，點按修改`"
               @click.stop="$emit('open', idx)"
@@ -129,49 +129,49 @@ defineEmits<{
             </button>
             <span
               v-else
-              class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-[10.5px] font-medium"
+              class="text-mini rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 font-medium"
             >
               {{ mealLabel }}
             </span>
           </span>
           <span
             v-else-if="isHotel"
-            class="font-mono-num text-[10px] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
+            class="text-desc font-mono-num bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
           >
             住宿
           </span>
           <span
             v-if="ticket?.purchased"
-            class="font-mono-num text-[10px] bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
+            class="text-desc font-mono-num bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
           >
             ✓ {{ ticket?.entryTime ? `已預約 ${ticket?.entryTime}` : "已購票" }}
           </span>
           <button
             v-if="ticketTag"
             type="button"
-            class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors"
+            class="text-mini rounded-full border px-2 py-0.5 font-medium transition-colors"
             :class="ticketTag?.startsWith('適用') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
             @click.stop="$emit('open-ticket', ticketPassId)"
           >
             {{ ticketTag }}
           </button>
           <h3
-            class="w-full min-w-0 max-w-full break-words leading-snug text-sm sm:text-base font-bold text-[#1E3240] cursor-pointer"
+            class="text-card w-full min-w-0 max-w-full break-words font-bold text-[#1E3240] cursor-pointer"
             @click="isPlaceholder ? $emit('open-placeholder') : $emit('open', idx)"
           >
             {{ displayName }}
           </h3>
-          <p v-if="isPlaceholder" class="w-full text-[11px] text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
+          <p v-if="isPlaceholder" class="text-desc w-full text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
-          <p v-else-if="note" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ note }}</p>
-          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="w-full text-[11px] leading-relaxed text-[#7B91A1]">{{ place.summary }}</p>
-          <p v-if="place.tips" class="w-full text-[11px] leading-relaxed text-[#7A4A12]">⚠️ {{ place.tips }}</p>
+          <p v-else-if="note" class="text-desc w-full text-[#7B91A1]">{{ note }}</p>
+          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#7B91A1]">{{ place.summary }}</p>
+          <p v-if="place.tips" class="text-desc w-full text-[#7A4A12]">⚠️ {{ place.tips }}</p>
           <a
             v-if="place.bookingUrl"
             :href="place.bookingUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 rounded-full border border-[#B84A27] px-2.5 py-0.5 text-[11px] font-medium text-[#B84A27]"
+            class="text-desc inline-flex items-center gap-1 rounded-full border border-[#B84A27] px-2.5 py-0.5 font-medium text-[#B84A27]"
             @click.stop
           >官方訂位 <ExternalIcon /></a>
           <PlaceMapLink
@@ -184,7 +184,7 @@ defineEmits<{
           />
           <span
             v-if="closedDayWarning"
-            class="bg-[#FDF6F3] border border-[#B84A27]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#B84A27]"
+            class="text-desc bg-[#FDF6F3] border border-[#B84A27]/40 px-1.5 py-0.5 font-semibold text-[#B84A27]"
           >
             {{ closedDayWarning }}
           </span>
@@ -202,7 +202,7 @@ defineEmits<{
         <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
         <p
           v-if="delayedStop"
-          class="mt-0.5 font-mono-num text-[11px] text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+          class="text-desc mt-0.5 font-mono-num text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
         >
           <span>{{ stayLabel }}</span>
           <span

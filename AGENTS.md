@@ -27,6 +27,11 @@
   注意：自動匯入註冊名是 `UiBottomSheet`，用 `<BottomSheet>` 必須明確 import，
   否則元件解析不到、內容會直接攤開在頁面（2026-12-13 踩過）。
 - 規劃器頂部 Header（Logo、`< 我的行程` 按鈕、頭像）維持原樣，不要自行改版。
+- **字級只用 7 階**（2026-12-18 使用者核准）：`text-page`／`text-section`／`text-card`／`text-body`／
+  `text-desc`／`text-label`／`text-mini`，數值在 `assets/css/main.css` 的 `--type-*` 變數（手機、電腦各一組）。
+  不要再寫 `text-[11px]`、`text-xs` 這類固定字級，也不要低於 12px。手機輸入框必須 ≥16px（iOS 會放大畫面），
+  所以標籤和說明不是靠「比較小」分層級，而是靠字重與顏色。規劃器已改完；攻略頁、手冊、全站頁首頁尾還沒換。
+  匯出圖片（`TripFullImageCard`、`PictureBookSheet`）的字級屬於版面設計，不套這 7 階。
 - 按鈕不要太胖：導覽／日期按鈕約 38px、「下一步」約 42px、膠囊約 32px；同組按鈕大小一致。
 - 時間長度超過 1 小時一律寫 `X小時X分`（用 `formatDurationZh`），不要寫 `122分`。
 - 晚到／超時用小時制講（「晚 24 小時」），不要「晚 1440 分鐘」。

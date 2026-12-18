@@ -42,16 +42,16 @@ const showAll = defineModel<boolean>("showAll", { required: true });
 
 <template>
   <div
-    class="bg-[#E3ECE6] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-3.5 py-2.5 space-y-1.5 text-xs"
+    class="text-desc bg-[#E3ECE6] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-3.5 py-2.5 space-y-1.5"
   >
       <div class="flex items-center justify-between gap-2">
-        <span class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">
+        <span class="text-mini font-mono-num uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">
           DAY {{ String(dayNumber).padStart(2, "0") }} 使用票券
         </span>
         <button
           v-if="ownedTickets.length > 0"
           type="button"
-          class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+          class="text-desc shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
           :aria-expanded="showAll"
           @click="showAll = !showAll"
         >
@@ -59,14 +59,14 @@ const showAll = defineModel<boolean>("showAll", { required: true });
         </button>
       </div>
 
-      <p v-if="rows.length === 0" class="text-[11px] text-[#5D7485]">
+      <p v-if="rows.length === 0" class="text-desc text-[#5D7485]">
         今天還沒有標記使用票券。
       </p>
       <div v-else class="space-y-1.5">
         <template v-for="{ pass, owned, source, ticketUrl } in rows" :key="`marked-pass-${pass.id}`">
           <!-- 已購買：顯示已購票標籤，不顯示票價；只有「開啟票券」會連出去 -->
           <div
-            class="flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2 text-[11px]"
+            class="text-desc flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2"
           >
             <span class="min-w-0 flex-1 font-semibold text-[#1E3240]">{{ pass.name }}</span>
             <span
@@ -120,16 +120,16 @@ const showAll = defineModel<boolean>("showAll", { required: true });
         <div
           v-for="item in ownedTickets"
           :key="item.key"
-          class="flex flex-wrap items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2 text-[11px]"
+          class="text-desc flex flex-wrap items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2"
         >
-          <span v-if="item.dayNumber" class="font-mono-num shrink-0 text-[10px] font-semibold text-[#4A6B5D]">
+          <span v-if="item.dayNumber" class="text-desc font-mono-num shrink-0 font-semibold text-[#4A6B5D]">
             D{{ item.dayNumber }}
           </span>
-          <span v-else class="font-mono-num shrink-0 text-[10px] font-semibold text-[#B84A27]">
+          <span v-else class="text-desc font-mono-num shrink-0 font-semibold text-[#B84A27]">
             套票
           </span>
           <span class="min-w-0 flex-1 font-medium text-[#1E3240]">{{ item.title }}</span>
-          <span v-if="item.entryTime" class="font-mono-num shrink-0 bg-[#E3ECE6] px-1.5 py-0.5 text-[10px] text-[#4A6B5D]">
+          <span v-if="item.entryTime" class="text-desc font-mono-num shrink-0 bg-[#E3ECE6] px-1.5 py-0.5 text-[#4A6B5D]">
             {{ item.entryTime }}
           </span>
           <span class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購<template v-if="item.source">・{{ item.source }}</template></span>

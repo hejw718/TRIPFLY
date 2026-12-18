@@ -394,12 +394,12 @@ function handleOpenPrintPage() {
     <!-- 頂部標題列（攤平模式由分頁標題承擔，不重複） -->
     <div v-if="!inline" class="flex items-center justify-between gap-3 px-5 pt-1 pb-3 border-b border-[#E5ECEF]">
       <div class="min-w-0">
-        <h2 class="text-base font-bold text-[#1E3240] truncate">分享與匯出</h2>
-        <p class="text-xs text-[#5D7485] truncate">{{ model.title }}</p>
+        <h2 class="text-card font-bold text-[#1E3240] truncate">分享與匯出</h2>
+        <p class="text-desc text-[#5D7485] truncate">{{ model.title }}</p>
       </div>
       <button
         type="button"
-        class="h-[34px] px-3 rounded-full border border-[#D7E1E8] text-xs font-medium text-[#5D7485] hover:text-[#1E3240] shrink-0"
+        class="text-desc h-[34px] px-3 rounded-full border border-[#D7E1E8] font-medium text-[#5D7485] hover:text-[#1E3240] shrink-0"
         aria-label="關閉"
         @click="emit('close')"
       >
@@ -414,27 +414,27 @@ function handleOpenPrintPage() {
     >
       <p
         v-if="model.totalStops === 0"
-        class="mb-4 rounded-xl bg-[#FDF2EC] border border-[#E8CFC4] px-3.5 py-2.5 text-xs font-medium text-[#9A3E20]"
+        class="text-desc mb-4 rounded-xl bg-[#FDF2EC] border border-[#E8CFC4] px-3.5 py-2.5 font-medium text-[#9A3E20]"
       >
         這份行程還沒有站點，匯出會是空的。建議先加站再匯出。
       </p>
       <p
         v-if="actionError"
-        class="mb-4 rounded-xl bg-[#FDF2EC] border border-[#E8CFC4] px-3.5 py-2.5 text-xs font-medium text-[#9A3E20]"
+        class="text-desc mb-4 rounded-xl bg-[#FDF2EC] border border-[#E8CFC4] px-3.5 py-2.5 font-medium text-[#9A3E20]"
       >
         {{ actionError }}
       </p>
 
       <!-- 風格：手冊連結、全程圖片、AI 指令共用 -->
       <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="手冊風格">
-        <span class="mr-1 text-xs text-[#7B91A1]">手冊風格</span>
+        <span class="text-desc mr-1 text-[#7B91A1]">手冊風格</span>
         <button
           v-for="opt in themeOptions"
           :key="opt.id"
           type="button"
           role="radio"
           :aria-checked="selectedTheme === opt.id"
-          class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs transition-colors"
+          class="text-desc inline-flex items-center gap-1.5 h-8 px-3 rounded-full border transition-colors"
           :class="
             selectedTheme === opt.id
               ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
@@ -452,14 +452,14 @@ function handleOpenPrintPage() {
         <div class="divide-y divide-[#E5ECEF]">
           <div class="flex items-center justify-between gap-3 py-3.5 first:pt-0">
             <div class="min-w-0">
-              <p class="text-sm font-bold text-[#1E3240]">手冊連結</p>
-              <p class="text-xs leading-relaxed text-[#5D7485]">
+              <p class="text-card font-bold text-[#1E3240]">手冊連結</p>
+              <p class="text-desc text-[#5D7485]">
                 {{ sharedLinkMessage || '旅伴只能看，會跟著你的編輯更新，離線也打得開' }}
               </p>
             </div>
             <button
               type="button"
-              class="h-9 shrink-0 rounded-full bg-[#4A6B5D] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3A564A]"
+              class="text-desc h-9 shrink-0 rounded-full bg-[#4A6B5D] px-4 font-semibold text-white transition-colors hover:bg-[#3A564A]"
               @click="handleShareHandbookLink"
             >
               分享
@@ -472,14 +472,14 @@ function handleOpenPrintPage() {
           <div class="py-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-sm font-bold text-[#1E3240]">{{ isDayMode ? `第 ${selectedDayNumber} 天圖片` : '全程圖片' }}</p>
-                <p class="text-xs leading-relaxed text-[#5D7485]">
+                <p class="text-desc font-bold text-[#1E3240]">{{ isDayMode ? `第 ${selectedDayNumber} 天圖片` : '全程圖片' }}</p>
+                <p class="text-desc text-[#5D7485]">
                   {{ pngDoneMessage || (isDayMode ? '一天一張高解析圖，傳 LINE、貼社群' : '一張長圖，傳 LINE、貼社群') }}
                 </p>
               </div>
               <button
                 type="button"
-                class="h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 text-xs font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6] disabled:opacity-60"
+                class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6] disabled:opacity-60"
                 :disabled="generatingPng || model.days.length === 0"
                 @click="handleExportPng"
               >
@@ -493,7 +493,7 @@ function handleOpenPrintPage() {
                 type="button"
                 role="radio"
                 :aria-checked="imageMode === opt.id"
-                class="h-7 px-3 rounded-full border text-[11px] whitespace-nowrap transition-colors"
+                class="text-desc h-7 px-3 rounded-full border whitespace-nowrap transition-colors"
                 :class="
                   imageMode === opt.id
                     ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
@@ -509,7 +509,7 @@ function handleOpenPrintPage() {
                   v-for="day in model.days"
                   :key="`export-day-tab-${day.dayNumber}`"
                   type="button"
-                  class="h-7 px-2.5 rounded-full border text-[11px] whitespace-nowrap transition-colors"
+                  class="text-desc h-7 px-2.5 rounded-full border whitespace-nowrap transition-colors"
                   :class="
                     selectedDayNumber === day.dayNumber
                       ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
@@ -523,7 +523,7 @@ function handleOpenPrintPage() {
             </div>
             <p
               v-if="isLongTrip"
-              class="rounded-xl bg-[#FDF6EC] border border-[#E8D9BC] px-3 py-2 text-[11px] font-medium text-[#7A5A1E]"
+              class="text-desc rounded-xl bg-[#FDF6EC] border border-[#E8D9BC] px-3 py-2 font-medium text-[#7A5A1E]"
             >
               {{
                 isVeryLongTrip
@@ -536,7 +536,7 @@ function handleOpenPrintPage() {
               v-if="previewPngUrl"
               class="rounded-2xl border border-[#D7E1E8] bg-[#F7FAFB] p-3 space-y-2 text-center"
             >
-              <p class="text-xs font-medium text-[#385347]">長按下方圖片即可儲存到相簿或轉傳 LINE</p>
+              <p class="text-desc font-medium text-[#385347]">長按下方圖片即可儲存到相簿或轉傳 LINE</p>
               <img
                 :src="previewPngUrl"
                 :alt="pngLabels.alt"
@@ -544,7 +544,7 @@ function handleOpenPrintPage() {
               />
               <button
                 type="button"
-                class="inline-flex items-center justify-center h-8 px-3.5 rounded-full border border-[#D7E1E8] bg-white text-xs font-medium text-[#1E3240]"
+                class="text-desc inline-flex items-center justify-center h-8 px-3.5 rounded-full border border-[#D7E1E8] bg-white font-medium text-[#1E3240]"
                 @click="triggerPngDownload(previewPngUrl, previewPngFileName)"
               >
                 重新下載檔案
@@ -555,12 +555,12 @@ function handleOpenPrintPage() {
           <div class="py-3.5 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-sm font-bold text-[#1E3240]">其他格式</p>
-                <p class="text-xs leading-relaxed text-[#5D7485]">Excel・列印／PDF・LINE 文字・AI 指令</p>
+                <p class="text-card font-bold text-[#1E3240]">其他格式</p>
+                <p class="text-desc text-[#5D7485]">Excel・列印／PDF・LINE 文字・AI 指令</p>
               </div>
               <button
                 type="button"
-                class="h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 text-xs font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
+                class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
                 :aria-expanded="showOtherFormats"
                 @click="showOtherFormats = !showOtherFormats"
               >
@@ -571,14 +571,14 @@ function handleOpenPrintPage() {
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
-                  class="h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] text-xs font-semibold text-[#1E3240] transition-colors"
+                  class="text-desc h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] font-semibold text-[#1E3240] transition-colors"
                   @click="handleCopyLineText"
                 >
                   {{ copiedText ? '✓ 已複製 LINE 文字' : '複製 LINE 文字' }}
                 </button>
                 <button
                   type="button"
-                  class="h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] text-xs font-semibold text-[#1E3240] transition-colors disabled:opacity-60"
+                  class="text-desc h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] font-semibold text-[#1E3240] transition-colors disabled:opacity-60"
                   :disabled="exportingExcel"
                   @click="handleExportExcel"
                 >
@@ -586,14 +586,14 @@ function handleOpenPrintPage() {
                 </button>
                 <button
                   type="button"
-                  class="h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] text-xs font-semibold text-[#1E3240] transition-colors"
+                  class="text-desc h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] font-semibold text-[#1E3240] transition-colors"
                   @click="handleOpenPrintPage"
                 >
                   列印／存成 PDF
                 </button>
               </div>
               <div class="flex items-center justify-between gap-3 rounded-xl bg-[#F7FAFB] px-3 py-2.5">
-                <p class="min-w-0 text-xs leading-relaxed text-[#3C5464]">
+                <p class="text-desc min-w-0 text-[#3C5464]">
                   {{
                     selectedTheme === 'picturebook'
                       ? '想自己做繪本風的行程網頁？把指令貼給 Gemini 或 Claude。'
@@ -602,7 +602,7 @@ function handleOpenPrintPage() {
                 </p>
                 <button
                   type="button"
-                  class="h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 text-xs font-semibold text-[#1E3240]"
+                  class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240]"
                   @click="handleCopyAiPrompt"
                 >
                   {{ copiedPrompt ? '✓ 已複製' : '複製 AI 指令' }}
@@ -622,7 +622,7 @@ function handleOpenPrintPage() {
             class="relative select-none [-webkit-user-select:none] rounded-2xl border border-[#E5ECEF] bg-[#F7FAFB] px-4 pt-3 pb-3 overflow-hidden"
             :class="previewExpanded ? '' : 'max-h-[460px]'"
           >
-            <p class="mb-2 text-[11px] text-[#7B91A1]">圖片預覽</p>
+            <p class="text-desc mb-2 text-[#7B91A1]">圖片預覽</p>
             <div
               class="mx-auto"
               :style="{
@@ -650,7 +650,7 @@ function handleOpenPrintPage() {
           </div>
           <button
             type="button"
-            class="w-full h-9 rounded-full border border-[#D7E1E8] bg-white text-xs font-semibold text-[#1E3240]"
+            class="text-desc w-full h-9 rounded-full border border-[#D7E1E8] bg-white font-semibold text-[#1E3240]"
             :aria-expanded="previewExpanded"
             @click="previewExpanded = !previewExpanded"
           >

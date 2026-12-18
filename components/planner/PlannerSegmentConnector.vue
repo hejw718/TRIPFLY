@@ -53,15 +53,15 @@ defineEmits<{
         :effective-mode="segment?.displayMode || 'transit'"
         @select="$emit('select-mode', idx, $event)"
       />
-      <span v-else class="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-[13px] font-semibold leading-snug text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
+      <span v-else class="text-label inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-semibold text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
         <span class="whitespace-nowrap">{{ segment?.modeShort }}</span>
       </span>
-      <span class="order-3 w-full min-w-0 break-words leading-snug font-mono-num text-xs text-[#7B91A1] sm:order-none sm:w-auto sm:flex-1">
+      <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#7B91A1] sm:order-none sm:w-auto sm:flex-1">
         {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
       </span>
       <span
         v-if="ticketLabel"
-        class="order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none sm:order-none"
+        class="text-mini order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium sm:order-none"
         :class="ticketLabel === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
       >{{ ticketLabel }}</span>
       <span v-if="!readonly" aria-hidden="true" class="order-2 ml-auto shrink-0 px-1 text-[#8FA4B3] sm:order-none">✎</span>

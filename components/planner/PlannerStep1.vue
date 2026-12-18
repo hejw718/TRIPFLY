@@ -60,16 +60,16 @@ const customDestinationInfo = computed(() => {
     <section class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-5">
         <div>
-          <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 01</p>
-          <h2 class="text-lg font-bold text-[#1E3240] mt-0.5">選擇目的地、日期與移動方式</h2>
-          <p class="text-xs text-[#7B91A1] mt-1">
+          <p class="text-mini font-mono-num text-[#4A6B5D] font-semibold">STEP 01</p>
+          <h2 class="text-section font-bold text-[#1E3240] mt-0.5">選擇目的地、日期與移動方式</h2>
+          <p class="text-desc text-[#7B91A1] mt-1">
             先決定要去哪裡玩幾天，系統會自動套用對應的時差與交通計算規則。
           </p>
         </div>
 
         <!-- 旅遊風格：建立時選的帶進來，這裡可改，不用重選 -->
         <div class="space-y-2.5">
-          <p class="text-xs font-medium text-[#1E3240]">旅遊風格（可複選）</p>
+          <p class="text-desc font-medium text-[#1E3240]">旅遊風格（可複選）</p>
           <div class="flex flex-wrap gap-2">
             <label v-for="style in TRAVEL_STYLES" :key="style.id" class="chip">
               <input type="checkbox" :checked="state.travelStyles?.includes(style.id)" :disabled="readonly" class="chip-input" @change="emit('toggleStyle', style.id)" />
@@ -81,7 +81,7 @@ const customDestinationInfo = computed(() => {
 
         <!-- 6 大熱門日韓城市 ＋ 自訂全球任何國家／城市 -->
         <div class="space-y-2.5">
-          <p class="text-xs font-medium text-[#1E3240]">目的地城市（支援全世界任何國家）</p>
+          <p class="text-desc font-medium text-[#1E3240]">目的地城市（支援全世界任何國家）</p>
           <div class="grid grid-cols-3 sm:grid-cols-7 gap-2">
             <button
               v-for="city in [
@@ -122,7 +122,7 @@ const customDestinationInfo = computed(() => {
 
           <div
             v-if="isCustomDestination"
-            class="rounded-xl bg-[#E3ECE6]/45 border border-[#4A6B5D]/30 p-3 space-y-1.5 text-xs"
+            class="text-desc rounded-xl bg-[#E3ECE6]/45 border border-[#4A6B5D]/30 p-3 space-y-1.5"
           >
             <label for="custom-dest-input" class="block font-medium text-[#385347]">
               輸入任何想去的國家或城市（全球搜尋與 Google Maps 連結皆支援）
@@ -135,11 +135,11 @@ const customDestinationInfo = computed(() => {
               @keydown.enter.prevent="commitDestination"
               type="text"
               placeholder="例如：泰國曼谷、越南峴港、法國巴黎、冰島、台南..."
-              class="input input-sm w-full text-xs"
+              class="text-body input input-sm w-full"
             />
             <p
               v-if="customDestinationInfo && customDestinationInfo.profile"
-              class="text-[11px] text-[#385347] leading-relaxed"
+              class="text-desc text-[#385347]"
             >
               已解析：{{ customDestinationInfo.profile.label }} ·
               {{ customDestinationInfo.tz.label
@@ -150,13 +150,13 @@ const customDestinationInfo = computed(() => {
             </p>
             <p
               v-else-if="customDestinationInfo && destinationLookupStatus === 'loading'"
-              class="text-[11px] text-[#7B91A1] leading-relaxed"
+              class="text-desc text-[#7B91A1]"
             >
               名單裡沒有「{{ customDestinationInfo.raw }}」，正在查詢時區、機場與幣別…
             </p>
             <p
               v-else-if="customDestinationInfo"
-              class="text-[11px] text-[#B84A27] leading-relaxed"
+              class="text-desc text-[#B84A27]"
             >
               查無「{{ customDestinationInfo.raw }}」的時區與機場，時差與登機證將顯示「待確認」，不會沿用釜山設定；可改填國家或主要城市名（例如「紐西蘭」）。
             </p>
@@ -164,7 +164,7 @@ const customDestinationInfo = computed(() => {
         </div>
 
         <!-- 出發日期、天數、交通方式 -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+        <div class="text-desc grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="space-y-1.5">
             <label class="block font-medium text-[#1E3240]">出發日期</label>
             <input
@@ -187,7 +187,7 @@ const customDestinationInfo = computed(() => {
               >
                 −
               </button>
-              <span class="flex-1 text-center font-mono-num font-semibold text-sm text-[#1E3240]">
+              <span class="text-card flex-1 text-center font-mono-num font-semibold text-[#1E3240]">
                 {{ state.days.length }} 天
               </span>
               <button

@@ -88,17 +88,17 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
 
 <template>
   <div class="space-y-3.5">
-    <p v-if="delayedStop" class="font-mono-num text-sm text-[#5D7485]">{{ minutesToHhmm(delayedStop.actualStartMin) }} – {{ minutesToHhmm(delayedStop.actualEndMin) }}・{{ stayLabel }}</p>
+    <p v-if="delayedStop" class="text-desc font-mono-num text-[#5D7485]">{{ minutesToHhmm(delayedStop.actualStartMin) }} – {{ minutesToHhmm(delayedStop.actualEndMin) }}・{{ stayLabel }}</p>
     <div class="grid grid-cols-2 gap-3">
       <label class="block">
-        <span class="mb-1 block text-[11px] text-[#7B91A1]">指定開始時間（留空自動）</span>
+        <span class="text-desc mb-1 block text-[#7B91A1]">指定開始時間（留空自動）</span>
         <span class="flex items-center gap-1">
           <Time24Input :model-value="startOverride" placeholder="自動計算" class="input input-sm w-full" aria-label="指定開始時間" @update:model-value="emit('setStartOverride', $event)" />
           <button v-if="startOverride" type="button" class="shrink-0 text-[#8FA4B3]" aria-label="清除指定開始時間" @click="emit('setStartOverride', '')">×</button>
         </span>
       </label>
       <label class="block">
-        <span class="mb-1 block text-[11px] text-[#7B91A1]">停留分鐘</span>
+        <span class="text-desc mb-1 block text-[#7B91A1]">停留分鐘</span>
         <span class="flex items-center gap-1">
           <button type="button" class="btn-h-sm shrink-0 rounded-full border border-[#D7E1E8] px-2" @click="emit('adjustStay', -5)">−5</button>
           <input :value="stayMinutes" type="number" min="5" max="600" class="input input-sm w-full text-center font-mono-num" aria-label="停留分鐘" @change="emit('setStayExact', ($event.target as HTMLInputElement).value)" />
@@ -107,80 +107,80 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
       </label>
     </div>
     <div>
-      <p class="mb-2 text-sm font-bold text-[#1E3240]">餐別</p>
+      <p class="text-card mb-2 font-bold text-[#1E3240]">餐別</p>
       <div class="flex flex-wrap gap-2">
         <button v-for="opt in STOP_MEAL_OPTIONS" :key="`sheet-meal-${opt.value}`" type="button"
-          class="rounded-full border px-3 py-1.5 text-[13px] transition-colors"
+          class="text-desc rounded-full border px-3 py-1.5 transition-colors"
           :class="mealOverride === opt.value ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
           @click="emit('setMeal', opt.value)">{{ opt.value === 'auto' ? '自動（依時間）' : opt.label }}</button>
       </div>
     </div>
     <div class="grid grid-cols-2 gap-3">
-      <label class="block"><span class="mb-1 block text-[11px] text-[#7B91A1]">顯示名稱</span>
+      <label class="block"><span class="text-label mb-1 block text-[#7B91A1]">顯示名稱</span>
         <input :value="nameOverride" type="text" :placeholder="place.name" class="input input-sm w-full" @input="emit('updateDisplayName', ($event.target as HTMLInputElement).value)" /></label>
-      <label class="block"><span class="mb-1 block text-[11px] text-[#7B91A1]">景點備註</span>
+      <label class="block"><span class="text-label mb-1 block text-[#7B91A1]">景點備註</span>
         <input :value="rawNote" type="text" placeholder="出口、午休、退稅…" class="input input-sm w-full" @input="emit('updateNote', ($event.target as HTMLInputElement).value)" /></label>
     </div>
 
-    <label v-if="isMeal && !readonly" class="block"><span class="mb-1 block text-[11px] text-[#7B91A1]">餐廳名稱</span>
+    <label v-if="isMeal && !readonly" class="block"><span class="text-label mb-1 block text-[#7B91A1]">餐廳名稱</span>
       <input :value="place.name" type="text" class="input input-sm w-full" @input="emit('updateCustomName', place.id, ($event.target as HTMLInputElement).value)" /></label>
-    <div v-if="note" class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#385347] bg-[#E3ECE6]/55 border-l-2 border-[#4A6B5D] px-2.5 py-1 leading-relaxed">
+    <div v-if="note" class="text-desc flex flex-wrap items-center justify-between gap-2 text-[#385347] bg-[#E3ECE6]/55 border-l-2 border-[#4A6B5D] px-2.5 py-1">
       <span class="min-w-0 break-all">{{ note }}</span>
-      <button v-if="!readonly && unlocated && noteHasMapsLink" type="button" :disabled="relocating" class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline underline-offset-4 disabled:opacity-50" @click="emit('relocateFromNote', note)">{{ relocating ? "定位中…" : "依此連結補定位" }}</button>
+      <button v-if="!readonly && unlocated && noteHasMapsLink" type="button" :disabled="relocating" class="text-desc shrink-0 font-medium text-[#4A6B5D] underline underline-offset-4 disabled:opacity-50" @click="emit('relocateFromNote', note)">{{ relocating ? "定位中…" : "依此連結補定位" }}</button>
     </div>
 
     <!-- 站點資訊與衝突提醒（原卡片展開區，統一收進抽屜） -->
-    <div class="space-y-2 text-xs">
+    <div class="text-desc space-y-2">
       <ShoppingCouponHint :name="`${displayName} ${place.name}`" />
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <p v-if="formatOpenHoursLabel(place.openHours)" class="text-[11px] text-[#7B91A1]">{{ formatOpenHoursLabel(place.openHours) }}<span class="text-[#A9BCC8]">（參考，出發前建議確認）</span></p>
-        <p v-else class="text-[11px] text-[#A9BCC8]">營業時間未確認</p>
-        <button v-if="!readonly" type="button" class="text-[11px] text-[#8FA4B3] underline underline-offset-2" @click="emit('openHoursCorrection', place)">✎ 修正</button>
+        <p v-if="formatOpenHoursLabel(place.openHours)" class="text-desc text-[#7B91A1]">{{ formatOpenHoursLabel(place.openHours) }}<span class="text-[#A9BCC8]">（參考，出發前建議確認）</span></p>
+        <p v-else class="text-desc text-[#A9BCC8]">營業時間未確認</p>
+        <button v-if="!readonly" type="button" class="text-desc text-[#8FA4B3] underline underline-offset-2" @click="emit('openHoursCorrection', place)">✎ 修正</button>
       </div>
-      <p v-if="place.checkedAt" class="text-[11px] text-[#A9BCC8]">營業時間 {{ place.checkedAt }} 查證，出發前建議確認</p>
-      <p v-else-if="place.aiUnverified" class="text-[11px] text-[#A9BCC8]">AI 整理，未查證，出發前建議確認</p>
+      <p v-if="place.checkedAt" class="text-desc text-[#A9BCC8]">營業時間 {{ place.checkedAt }} 查證，出發前建議確認</p>
+      <p v-else-if="place.aiUnverified" class="text-desc text-[#A9BCC8]">AI 整理，未查證，出發前建議確認</p>
       <div v-if="place.localName || place.localAddress" class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-[#F4F7F9] border border-[#E6EEF3] px-2.5 py-1.5">
-        <span class="min-w-0 break-words text-xs text-[#1E3240]">{{ [place.localName, place.localAddress].filter(Boolean).join(" ") }}</span>
-        <button type="button" class="shrink-0 text-[11px] font-medium text-[#4A6B5D] underline underline-offset-2" @click="emit('copyAddress', place)">複製地址</button>
+        <span class="text-desc min-w-0 break-words text-[#1E3240]">{{ [place.localName, place.localAddress].filter(Boolean).join(" ") }}</span>
+        <button type="button" class="text-desc shrink-0 font-medium text-[#4A6B5D] underline underline-offset-2" @click="emit('copyAddress', place)">複製地址</button>
       </div>
-      <p v-if="hoursCorrectionMsg" class="text-[11px] text-[#4A6B5D]">{{ hoursCorrectionMsg }}</p>
+      <p v-if="hoursCorrectionMsg" class="text-desc text-[#4A6B5D]">{{ hoursCorrectionMsg }}</p>
       <div v-if="showHoursCorrection && !readonly" class="space-y-2 rounded-lg border border-[#D7E1E8] bg-[#F4F7F9] p-3">
-        <div class="flex items-center gap-2 text-xs text-[#1E3240]">
+        <div class="text-desc flex items-center gap-2 text-[#1E3240]">
           <label>開門 <input v-model="hoursForm.open" type="time" class="input input-sm" :disabled="hoursForm.is24h || hoursForm.closedPermanently" /></label>
           <label>關門 <input v-model="hoursForm.close" type="time" class="input input-sm" :disabled="hoursForm.is24h || hoursForm.closedPermanently" /></label>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs text-[#1E3240]">
+        <div class="text-desc flex flex-wrap items-center gap-1.5 text-[#1E3240]">
           <span class="text-[#7B91A1]">每週公休</span>
           <label v-for="d in ['一','二','三','四','五','六','日']" :key="d" class="flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2 py-0.5">
             <input v-model="hoursForm.closedDays" type="checkbox" :value="d" class="accent-[#4A6B5D]" />週{{ d }}
           </label>
         </div>
-        <div class="flex flex-wrap gap-4 text-xs text-[#1E3240]">
+        <div class="text-desc flex flex-wrap gap-4 text-[#1E3240]">
           <label class="flex items-center gap-1.5"><input v-model="hoursForm.is24h" type="checkbox" class="accent-[#4A6B5D]" />24 小時營業</label>
           <label class="flex items-center gap-1.5"><input v-model="hoursForm.closedPermanently" type="checkbox" class="accent-[#B84A27]" />已歇業</label>
         </div>
         <div class="flex gap-2">
-          <button type="button" class="rounded-full bg-[#1E3240] px-4 py-1.5 text-xs font-semibold text-white" @click="emit('submitHoursCorrection', place)">送出修正</button>
-          <button type="button" class="rounded-full border border-[#D7E1E8] px-4 py-1.5 text-xs text-[#5D7485]" @click="showHoursCorrection = false">取消</button>
+          <button type="button" class="text-desc rounded-full bg-[#1E3240] px-4 py-1.5 font-semibold text-white" @click="emit('submitHoursCorrection', place)">送出修正</button>
+          <button type="button" class="text-desc rounded-full border border-[#D7E1E8] px-4 py-1.5 text-[#5D7485]" @click="showHoursCorrection = false">取消</button>
         </div>
       </div>
-      <p v-if="place.summary" class="text-xs text-[#5D7485] leading-relaxed">{{ place.summary.includes("座標暫設") || place.summary.includes("手動自訂加入的口袋地點") ? "還沒定位，先用前一站附近估算。補上定位後交通時間會準一點。" : place.summary }}</p>
-      <p v-if="place.tips" class="rounded-lg bg-[#FDF3E7] px-2.5 py-2 text-xs leading-relaxed text-[#7A4A12]">⚠️ {{ place.tips }}</p>
-      <a v-if="place.bookingUrl" :href="place.bookingUrl" target="_blank" rel="noopener noreferrer" class="inline-block rounded-full border border-[#B84A27] px-3.5 py-1.5 text-xs font-medium text-[#B84A27]">官方訂位 <ExternalIcon /></a>
-      <div v-if="openHoursConflict" class="rounded-lg bg-[#FFF7ED] border border-[#EA580C]/40 px-3 py-1.5 text-[11px] text-[#9A3412]">⚠ {{ openHoursConflict }}</div>
-      <div v-if="(delayedStop?.conflictWithNextMin ?? 0) > 0" class="rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]">⚠ 時間衝突：此站結束加上移動時間，將超過下一站固定行程 {{ delayedStop?.conflictWithNextMin }} 分鐘（固定行程已維持原訂時間，請自行決定是否縮短停留或調整順序）。</div>
-      <div v-else-if="(delayedStop?.conflictFromPrevMin ?? 0) > 0" class="rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[11px] text-[#9A3E20]">⚠ 時間衝突：前一站往後移，會跟本站時間重疊 {{ delayedStop?.conflictFromPrevMin }} 分鐘，本站維持原訂時間 {{ minutesToHhmm(delayedStop?.actualStartMin ?? 0) }}。</div>
+      <p v-if="place.summary" class="text-desc text-[#5D7485]">{{ place.summary.includes("座標暫設") || place.summary.includes("手動自訂加入的口袋地點") ? "還沒定位，先用前一站附近估算。補上定位後交通時間會準一點。" : place.summary }}</p>
+      <p v-if="place.tips" class="text-desc rounded-lg bg-[#FDF3E7] px-2.5 py-2 text-[#7A4A12]">⚠️ {{ place.tips }}</p>
+      <a v-if="place.bookingUrl" :href="place.bookingUrl" target="_blank" rel="noopener noreferrer" class="text-desc inline-block rounded-full border border-[#B84A27] px-3.5 py-1.5 font-medium text-[#B84A27]">官方訂位 <ExternalIcon /></a>
+      <div v-if="openHoursConflict" class="text-desc rounded-lg bg-[#FFF7ED] border border-[#EA580C]/40 px-3 py-1.5 text-[#9A3412]">⚠ {{ openHoursConflict }}</div>
+      <div v-if="(delayedStop?.conflictWithNextMin ?? 0) > 0" class="text-desc rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[#9A3E20]">⚠ 時間衝突：此站結束加上移動時間，將超過下一站固定行程 {{ delayedStop?.conflictWithNextMin }} 分鐘（固定行程已維持原訂時間，請自行決定是否縮短停留或調整順序）。</div>
+      <div v-else-if="(delayedStop?.conflictFromPrevMin ?? 0) > 0" class="text-desc rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[#9A3E20]">⚠ 時間衝突：前一站往後移，會跟本站時間重疊 {{ delayedStop?.conflictFromPrevMin }} 分鐘，本站維持原訂時間 {{ minutesToHhmm(delayedStop?.actualStartMin ?? 0) }}。</div>
     </div>
 
     <!-- 不喜歡這一站：換附近還沒排過的景點 -->
     <div v-if="replaceAlternatives.length" class="space-y-2">
-      <p class="text-[11px] text-[#7B91A1]">不喜歡這一站？換附近的：</p>
+      <p class="text-desc text-[#7B91A1]">不喜歡這一站？換附近的：</p>
       <div class="flex flex-wrap gap-2">
         <button
           v-for="alt in replaceAlternatives"
           :key="alt.place.id"
           type="button"
-          class="rounded-full border border-[#D7E1E8] bg-white px-3.5 py-2 text-sm text-[#385347] hover:border-[#4A6B5D]/50"
+          class="text-desc rounded-full border border-[#D7E1E8] bg-white px-3.5 py-2 text-[#385347] hover:border-[#4A6B5D]/50"
           @click="emit('replaceWith', alt.place.id)"
         >
           換成{{ alt.place.name }}（{{ alt.km.toFixed(1) }}km）
@@ -191,10 +191,10 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
     <!-- 票券／預約 -->
     <div class="space-y-2">
       <div class="flex flex-wrap items-center gap-2">
-        <span v-if="ticket?.purchased && ticket?.note" class="rounded-lg text-[11px] text-[#4A6B5D] bg-[#E3ECE6]/70 px-2 py-1">{{ ticket?.note }}</span>
-        <span v-if="ticket?.purchased && ticket?.priceLocal" class="font-mono-num rounded-lg text-[11px] text-[#5D7485] bg-[#F4F7F9] border border-[#E6EEF3] px-2 py-1">已付 {{ ticket?.priceLocal?.toLocaleString() }}</span>
-        <button type="button" class="rounded-full border px-3.5 py-2 text-sm" :class="ticket?.purchased ? 'border-[#4A6B5D]/40 bg-[#E3ECE6]/40 text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'" @click="emit('toggleTicketEditor')">{{ editingTicket ? "收合票券" : ticket?.purchased ? "票券／預約" : "＋ 票券／預約" }}</button>
-        <button v-if="unlocated" type="button" class="rounded-full border px-3.5 py-2 text-sm" :class="relocateOpen ? 'border-[#4A6B5D]/50 bg-[#E3ECE6]/70 text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'" @click="emit('toggleRelocate')">{{ relocateOpen ? "收合定位" : "補 Google Maps 連結" }}</button>
+        <span v-if="ticket?.purchased && ticket?.note" class="text-desc rounded-lg text-[#4A6B5D] bg-[#E3ECE6]/70 px-2 py-1">{{ ticket?.note }}</span>
+        <span v-if="ticket?.purchased && ticket?.priceLocal" class="text-desc font-mono-num rounded-lg text-[#5D7485] bg-[#F4F7F9] border border-[#E6EEF3] px-2 py-1">已付 {{ ticket?.priceLocal?.toLocaleString() }}</span>
+        <button type="button" class="text-desc rounded-full border px-3.5 py-2" :class="ticket?.purchased ? 'border-[#4A6B5D]/40 bg-[#E3ECE6]/40 text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'" @click="emit('toggleTicketEditor')">{{ editingTicket ? "收合票券" : ticket?.purchased ? "票券／預約" : "＋ 票券／預約" }}</button>
+        <button v-if="unlocated" type="button" class="text-desc rounded-full border px-3.5 py-2" :class="relocateOpen ? 'border-[#4A6B5D]/50 bg-[#E3ECE6]/70 text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'" @click="emit('toggleRelocate')">{{ relocateOpen ? "收合定位" : "補 Google Maps 連結" }}</button>
       </div>
             <!-- 票券／購買網址展開編輯表單 -->
             <div
@@ -202,12 +202,12 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
               class="bg-[#F4F7F9] border border-[#4A6B5D]/30 p-3 space-y-2.5"
             >
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold text-[#4A6B5D]">
+                <span class="text-desc font-semibold text-[#4A6B5D]">
                   票券與購買憑證資訊（請勿填入護照號或信用卡資訊）
                 </span>
                 <button
                   type="button"
-                  class="text-[11px] text-[#B84A27] hover:underline"
+                  class="text-desc text-[#B84A27] hover:underline"
                   @click="emit('clearTicket')"
                 >
                   取消已購票
@@ -215,7 +215,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="sm:col-span-2">
-                  <label class="block text-[10px] text-[#7B91A1] mb-1">
+                  <label class="text-label block text-[#7B91A1] mb-1">
                     購買／電子憑證網址（支援 Klook / KKday / Trip.com / 官網訂單頁）
                   </label>
                   <input
@@ -223,12 +223,12 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
                     :value="ticket?.ticketUrl || ''"
                     type="url"
                     placeholder="https://..."
-                    class="input input-sm w-full text-xs"
+                    class="text-body input input-sm w-full"
                     @input="emit('updateTicket', { purchased: true, ticketUrl: ($event.target as HTMLInputElement).value })"
                   />
                 </div>
                 <div>
-                  <label class="block text-[10px] text-[#7B91A1] mb-1">
+                  <label class="text-label block text-[#7B91A1] mb-1">
                     入場／預約時段（選填）
                   </label>
                   <input
@@ -236,12 +236,12 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
                     :value="ticket?.entryTime || ''"
                     type="text"
                     placeholder="例如 16:30 入場"
-                    class="input input-sm w-full text-xs"
+                    class="text-body input input-sm w-full"
                     @input="emit('updateTicket', { purchased: true, entryTime: ($event.target as HTMLInputElement).value })"
                   />
                 </div>
                 <div>
-                  <label class="block text-[10px] text-[#7B91A1] mb-1">
+                  <label class="text-label block text-[#7B91A1] mb-1">
                     已付金額（當地幣別，選填）
                   </label>
                   <input
@@ -250,12 +250,12 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
                     type="number"
                     min="0"
                     placeholder="例如 3500（匯出 Excel 自動代入）"
-                    class="input input-sm w-full text-xs"
+                    class="text-body input input-sm w-full"
                     @input="emit('updateTicket', { purchased: true, priceLocal: ($event.target as HTMLInputElement).value ? Number(($event.target as HTMLInputElement).value) : undefined })"
                   />
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[10px] text-[#7B91A1] mb-1">
+                  <label class="text-label block text-[#7B91A1] mb-1">
                     訂單備註／兌換方式（選填）
                   </label>
                   <input
@@ -263,7 +263,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
                     :value="ticket?.note || ''"
                     type="text"
                     placeholder="例如 掃 QR 直接入場、需提前 15 分鐘換實體票"
-                    class="input input-sm w-full text-xs"
+                    class="text-body input input-sm w-full"
                     @input="emit('updateTicket', { purchased: true, note: ($event.target as HTMLInputElement).value })"
                   />
                 </div>
@@ -272,7 +272,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
           <!-- 單站專屬「補 Google Maps 連結／店名／地址」定位面板 -->
           <div
             v-if="!readonly && relocateOpen"
-            class="mt-2.5 border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5 text-xs"
+            class="text-desc mt-2.5 border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5"
           >
             <div class="flex items-start justify-between gap-3">
               <span class="min-w-0 font-medium leading-relaxed text-[#1E3240]">
@@ -280,7 +280,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
               </span>
               <button
                 type="button"
-                class="shrink-0 whitespace-nowrap text-[11px] leading-relaxed text-[#7B91A1] hover:text-[#1E3240]"
+                class="text-desc shrink-0 whitespace-nowrap text-[#7B91A1] hover:text-[#1E3240]"
                 @click="emit('closeRelocate')"
               >
                 關閉
@@ -292,7 +292,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
                 type="text"
                 aria-label="Google Maps 連結或店名加城市"
                 placeholder="貼上 Google Maps 連結，或輸入店名＋城市"
-                class="input input-sm flex-1 text-xs"
+                class="text-body input input-sm flex-1"
                 @keydown.enter.prevent="emit('relocateQuery', relocateInputText, 'auto')"
               />
               <button
@@ -310,7 +310,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
               v-if="addressFallback"
               class="pt-2 border-t border-[#E6EEF3] space-y-2"
             >
-              <p class="text-[11px] text-[#9A3E20] leading-relaxed">
+              <p class="text-desc text-[#9A3E20]">
                 {{ relocateErrorMsg }}
               </p>
               <div class="flex flex-col sm:flex-row gap-2">
@@ -319,7 +319,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
                   type="text"
                   aria-label="補填店家地址查詢座標"
                   placeholder="貼上完整地址，或輸入店名＋城市"
-                  class="input input-sm flex-1 text-xs"
+                  class="text-body input input-sm flex-1"
                   @keydown.enter.prevent="emit('relocateQuery', relocateAddressInput, 'address')"
                 />
                 <button
@@ -336,10 +336,10 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
 
     </div>
     <div class="flex flex-wrap gap-2 border-t border-[#E6EEF3] pt-4">
-      <button type="button" class="rounded-full border border-[#D7E1E8] px-3.5 py-2 text-sm text-[#5D7485]" @click="emit('toggleLock')">{{ delayedStop?.isLocked ? '解除鎖定' : '鎖定此站' }}</button>
-      <button type="button" :disabled="isFirst" class="rounded-full border border-[#D7E1E8] px-3.5 py-2 text-sm text-[#5D7485] disabled:opacity-30" @click="emit('move', -1)">↑ 上移</button>
-      <button type="button" :disabled="isLast" class="rounded-full border border-[#D7E1E8] px-3.5 py-2 text-sm text-[#5D7485] disabled:opacity-30" @click="emit('move', 1)">↓ 下移</button>
-      <button type="button" class="rounded-full border border-[#E8CFC4] px-3.5 py-2 text-sm text-[#B84A27]" @click="emit('remove')">移除此站</button>
+      <button type="button" class="text-desc rounded-full border border-[#D7E1E8] px-3.5 py-2 text-[#5D7485]" @click="emit('toggleLock')">{{ delayedStop?.isLocked ? '解除鎖定' : '鎖定此站' }}</button>
+      <button type="button" :disabled="isFirst" class="text-desc rounded-full border border-[#D7E1E8] px-3.5 py-2 text-[#5D7485] disabled:opacity-30" @click="emit('move', -1)">↑ 上移</button>
+      <button type="button" :disabled="isLast" class="text-desc rounded-full border border-[#D7E1E8] px-3.5 py-2 text-[#5D7485] disabled:opacity-30" @click="emit('move', 1)">↓ 下移</button>
+      <button type="button" class="text-desc rounded-full border border-[#E8CFC4] px-3.5 py-2 text-[#B84A27]" @click="emit('remove')">移除此站</button>
     </div>
   </div>
 </template>

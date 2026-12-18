@@ -23,15 +23,15 @@ const emit = defineEmits<{
 <template>
   <div
     v-if="alerts.length > 0"
-    class="paper-panel scroll-mt-20 px-4 py-2 text-xs"
+    class="text-desc paper-panel scroll-mt-20 px-4 py-2"
     role="alert"
     aria-live="polite"
   >
     <button type="button" class="flex min-h-9 w-full items-center justify-between gap-2 py-1 text-left leading-snug" :aria-expanded="expanded" @click="expanded = !expanded">
-      <span class="min-w-0 break-words text-[11px] font-semibold text-[#1E3240]">
+      <span class="text-desc min-w-0 break-words font-semibold text-[#1E3240]">
         ⚠ {{ alerts[0].title }}<span v-if="alerts.length > 1" class="font-normal text-[#7B91A1]">・共 {{ alerts.length }} 項待確認</span>
       </span>
-      <span class="shrink-0 text-[11px] text-[#7B91A1]">{{ expanded ? "收合" : "查看" }}</span>
+      <span class="text-desc shrink-0 text-[#7B91A1]">{{ expanded ? "收合" : "查看" }}</span>
     </button>
     <ul v-if="expanded" class="mt-1 divide-y divide-[#F0F4F7] border-t border-[#EDF2F6] pt-1">
       <li
@@ -53,7 +53,7 @@ const emit = defineEmits<{
             >
               {{ alert.title }}
             </p>
-            <p class="text-[11px] text-[#5D7485] leading-relaxed">
+            <p class="text-desc text-[#5D7485]">
               {{ alert.detail }}
             </p>
           </div>
@@ -62,7 +62,7 @@ const emit = defineEmits<{
           <button
             v-if="typeof alert.removeStopIdx === 'number'"
             type="button"
-            class="text-[11px] font-medium text-[#B84A27] hover:text-[#9A3E20] underline underline-offset-4"
+            class="text-desc font-medium text-[#B84A27] hover:text-[#9A3E20] underline underline-offset-4"
             @click="emit('remove-stop', alert.removeStopIdx)"
           >
             移除此站
@@ -70,7 +70,7 @@ const emit = defineEmits<{
           <button
             v-else-if="typeof alert.stopIdx === 'number'"
             type="button"
-            class="text-[11px] text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
+            class="text-desc text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
             @click="emit('jump-stop', alert.stopIdx)"
           >
             查看
