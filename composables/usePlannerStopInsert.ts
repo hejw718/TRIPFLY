@@ -4,6 +4,7 @@ import type { Place, PlannerState } from "~/types/travel";
 import { resolveDestinationCountry } from "~/utils/destination";
 import { FAR_STOP_THRESHOLD_KM, farStopInfo as farStopInfoFor } from "~/utils/farStop";
 import { calculateDistanceKm, isAirportPlace } from "~/utils/routeMath";
+import { bestInsertIndex, findScheduledCopies } from "~/utils/stopPlacement";
 import {
   buildGeocodedPlace,
   buildIgImportPlace,
@@ -45,6 +46,8 @@ export function usePlannerStopInsert(options: {
   pushUndoSnapshot: () => void;
   showActionToast: (message: string, canUndo?: boolean) => void;
   askConfirm: AskConfirm;
+  /** 第 idx 站的餐別（依實際時間算，判斷晚餐用）；沒給就看地點本身 */
+  mealLabelAt?: (idx: number) => string | null;
   /** 測試用：geocode 查詢（預設呼叫 /api/geocode） */
   geocode?: (query: Record<string, string>) => Promise<GeocodeResult>;
   /** 測試用：新站 id 的時間戳 */
@@ -181,43 +184,84 @@ export function usePlannerStopInsert(options: {
     opts?.onAdded?.();
   }
 
-  // 加在今天最後（先存復原點、清掉那個位置的殘留資料）
-  function appendClonedStop(base: Place): Place | null {
-    if (isReadonly.value || !currentDay.value) return null;
-    pushUndoSnapshot();
-    const cloned = clonePlaceAsIndependentStop(base);
-    clearStopMetadataAt(currentDay.value, currentDay.value.placeIds.length);
-    currentDay.value.placeIds.push(cloned.id);
-    return cloned;
+  // ── 加景點：放到最順路的位置、重複時先問 ──
+  // 景點資料庫、地點搜尋、線上定位加入都走這裡（站間「＋插入」是使用者指定位置，不走這裡）。
+
+  /** 這個地點已經排過：先問要不要再加一次；沒排過直接做 */
+  function confirmDuplicateIfNeeded(place: Place, action: () => void) {
+    const blank = { id: "", name: "" } as Place;
+    const dayPlaces = state.value.days.map((d) => d.placeIds.map((id) => options.resolvePlaceById(id) || blank));
+    const hits = findScheduledCopies(dayPlaces, place);
+    if (!hits.length) {
+      action();
+      return;
+    }
+    const curIdx = currentDay.value ? state.value.days.indexOf(currentDay.value) : -1;
+    const today = hits.find((h) => h.dayIndex === curIdx);
+    const otherDays = [...new Set(hits.filter((h) => h.dayIndex !== curIdx).map((h) => `D${h.dayIndex + 1}`))];
+    askConfirm(
+      today ? `「${place.name}」今天已經排了` : `「${place.name}」已經排在 ${otherDays.join("、")}`,
+      today
+        ? `它是今天第 ${today.stopIndex + 1} 站${otherDays.length ? `（${otherDays.join("、")} 也有）` : ""}。確定要再加一次嗎？`
+        : `確定要在今天（D${curIdx + 1}）再排一次嗎？`,
+      "再加一次",
+      action,
+      { tone: "primary", cancelLabel: "不用了" },
+    );
+  }
+
+  /** 插到最順路的位置，回傳「排在哪」的說明 */
+  function insertStopSmart(stop: Place): string {
+    const places = currentDayPlaces.value;
+    const at = bestInsertIndex(places, stop, options.mealLabelAt);
+    // 刪站後可能留下超出站數的孤兒資料（名稱／備註…），新站不能吃到
+    if (currentDay.value) clearStopMetadataAt(currentDay.value, places.length);
+    insertPlaceIdAt(at, stop.id);
+    if (at >= places.length) return "排在今天最後";
+    if (at === 0) return "排在今天第一站";
+    return `排在「${places[at - 1].name}」之後`;
+  }
+
+  /** 加入一站：重複先問 → 遠站先問 → 存復原點、插到順路位置 */
+  function addStopToCurrentDay(base: Place, opts: { clone: boolean; announce: (message: string, placed: Place) => void }) {
+    if (isReadonly.value || !currentDay.value) return;
+    confirmDuplicateIfNeeded(base, () => {
+      const at = bestInsertIndex(currentDayPlaces.value, base, options.mealLabelAt);
+      confirmFarStopIfNeeded(
+        base,
+        () => {
+          if (isReadonly.value || !currentDay.value) return;
+          pushUndoSnapshot();
+          let placed = base;
+          if (opts.clone) placed = clonePlaceAsIndependentStop(base);
+          else ensureCustomPlaces().push(base);
+          const where = insertStopSmart(placed);
+          opts.announce(where, placed);
+        },
+        { insertIdx: at },
+      );
+    });
   }
 
   // 景點資料庫一鍵加入
   function addPlaceToCurrentDay(placeId: string) {
-    if (isReadonly.value || !currentDay.value) return;
     const base = options.resolvePlaceById(placeId);
     if (!base) return;
-    confirmFarStopIfNeeded(base, () => {
-      const cloned = appendClonedStop(base);
-      if (cloned) showActionToast(`已加入「${cloned.name}」至本日行程`, true);
+    addStopToCurrentDay(base, {
+      clone: true,
+      announce: (where, placed) => showActionToast(`已加入「${placed.name}」，${where}`, true),
     });
   }
 
-  // 搜尋不到本地景點時的回饋文字（3 秒後消失）
+  // 線上定位失敗時的回饋文字（加入成功改用底部提示，能直接復原）
   const geocodingCustom = ref(false);
   const geocodeFeedback = ref("");
-  function flashGeocodeFeedback(message: string) {
-    geocodeFeedback.value = message;
-    setTimeout(() => {
-      geocodeFeedback.value = "";
-    }, 3000);
-  }
 
   // 地點搜尋框選取
   function handleAutocompleteSelect(place: Place, _isCustom: boolean) {
-    if (isReadonly.value || !currentDay.value) return;
-    confirmFarStopIfNeeded(place, () => {
-      const cloned = appendClonedStop(place);
-      if (cloned) flashGeocodeFeedback(`已加入「${cloned.name}」至本日行程！`);
+    addStopToCurrentDay(place, {
+      clone: true,
+      announce: (where, placed) => showActionToast(`已加入「${placed.name}」，${where}`, true),
     });
   }
 
@@ -321,12 +365,12 @@ export function usePlannerStopInsert(options: {
           country: destinationCountry() || state.value.customDestination?.trim() || "",
           now: now(),
         });
-        confirmFarStopIfNeeded(newPlace, () => {
-          if (!currentDay.value) return;
-          ensureCustomPlaces().push(newPlace);
-          currentDay.value.placeIds.push(newPlace.id);
-          searchQuery.value = "";
-          flashGeocodeFeedback(`已真實定位「${kw}」並加入本日行程！`);
+        addStopToCurrentDay(newPlace, {
+          clone: false,
+          announce: (where) => {
+            searchQuery.value = "";
+            showActionToast(`已定位「${kw}」並加入，${where}`, true);
+          },
         });
       } else {
         geocodeFeedback.value = `找不到「${kw}」的精準座標，建議改輸入完整地標或英文名再試。`;

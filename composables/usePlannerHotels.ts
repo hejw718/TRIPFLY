@@ -1,5 +1,5 @@
-import { computed, ref, type Ref } from "vue";
-import { isPlaceholderHotelId } from "~/data/sampleHotels";
+import { computed, ref, watch, type Ref } from "vue";
+import { isPlaceholderHotelId, isPlaceholderHotelPlace } from "~/data/sampleHotels";
 import type { HotelStayItem, Place, PlannerState } from "~/types/travel";
 import { isHotelPlace as isHotelLikePlace } from "~/utils/routeMath";
 
@@ -47,10 +47,27 @@ export function usePlannerHotels(options: {
     return [];
   });
 
-  // 新增多間飯店時的暫存天數與備註
+  // 新增多間飯店時的暫存天數與備註。
+  // 還沒有飯店時，第一間預設住滿整趟（最後一天退房）：最常見的是整趟住同一間，
+  // 預設只住一晚會讓後面幾晚沒有住宿、路線還用車站估算。
+  const fullStayCheckOut = () => Math.max(2, state.value.days.length);
   const newHotelCheckInDay = ref(1);
-  const newHotelCheckOutDay = ref(2);
+  const newHotelCheckOutDay = ref(fullStayCheckOut());
   const newHotelNote = ref("");
+  watch(
+    () => [state.value.days.length, allHotels.value.length] as const,
+    ([, hotelCount]) => {
+      if (hotelCount > 0) return;
+      newHotelCheckInDay.value = 1;
+      newHotelCheckOutDay.value = fullStayCheckOut();
+    },
+  );
+
+  // 住宿佔位卡：每天同一個 id，載入時重複的會被換成獨立複本（stop-xxx），只看 id 會漏掉後面幾天
+  function isPlaceholderNode(id: string): boolean {
+    if (isPlaceholderHotelId(id)) return true;
+    return isPlaceholderHotelPlace(state.value.customPlaces?.find((p) => p.id === id));
+  }
 
   // 依目前切換的天數，找出「今晚下榻」的飯店
   const tonightHotel = computed<HotelStayItem | undefined>(() => {
@@ -71,7 +88,7 @@ export function usePlannerHotels(options: {
 
   function removePlaceholderFromCurrentDay() {
     if (isReadonly.value || !currentDay.value) return;
-    currentDay.value.placeIds = currentDay.value.placeIds.filter((id) => !isPlaceholderHotelId(id));
+    currentDay.value.placeIds = currentDay.value.placeIds.filter((id) => !isPlaceholderNode(id));
     showPlaceholderHotelSheet.value = false;
   }
 
@@ -107,10 +124,12 @@ export function usePlannerHotels(options: {
     // 填了真飯店就替換佔位卡：套用全部天數（預設）或只換目前這天
     const daysToReplace = applyHotelAllDays.value ? state.value.days : currentDay.value ? [currentDay.value] : [];
     for (const day of daysToReplace) {
-      day.placeIds = day.placeIds.map((id) => (isPlaceholderHotelId(id) ? hotelPlace.id : id));
+      day.placeIds = day.placeIds.map((id) => (isPlaceholderNode(id) ? hotelPlace.id : id));
     }
     if (state.value.customPlaces) {
-      state.value.customPlaces = state.value.customPlaces.filter((cp) => !isPlaceholderHotelId(cp.id));
+      // 佔位卡（含各天的複本）都換掉後就用不到了；只換目前這天時別的天還在用，要留著
+      const stillUsed = new Set(state.value.days.flatMap((d) => d.placeIds));
+      state.value.customPlaces = state.value.customPlaces.filter((cp) => !isPlaceholderHotelPlace(cp) || stillUsed.has(cp.id));
       if (!state.value.customPlaces.some((cp) => cp.id === hotelPlace.id)) {
         state.value.customPlaces.push(hotelPlace);
       }

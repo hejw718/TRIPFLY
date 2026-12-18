@@ -9,6 +9,7 @@ const PlannerIgImportPanel = defineAsyncComponent(() => import("~/components/pla
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { formatDurationZh } from "~/utils/routeMath";
 import { passCoversStop, shortPassName } from "~/utils/ticketBinding";
+import { scheduledDaysOf } from "~/utils/stopPlacement";
 
 const props = defineProps<{
   cityId: CityId;
@@ -26,7 +27,14 @@ const props = defineProps<{
   geocodingCustom: boolean;
   categories: string[];
   attractionPassFilters: ItineraryPassItem[];
+  /** 地點名稱 → 已排在第幾天（標示「已在 D1」，避免重複加） */
+  scheduledDays?: Record<string, number[]>;
 }>();
+
+const scheduledLabel = (place: Place) => {
+  const days = props.scheduledDays ? scheduledDaysOf(props.scheduledDays, place) : [];
+  return days.length ? `已在 ${days.map((d) => `D${d}`).join("、")}` : "";
+};
 
 const emit = defineEmits<{
   retryAi: [];
@@ -202,6 +210,10 @@ function placeCoveringPassLabel(place: Place): string | null {
                 v-if="placeCoveringPassLabel(place)"
                 class="ml-1 inline-block rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-1.5 py-px align-middle text-[10px] font-medium text-[#385347]"
               >{{ placeCoveringPassLabel(place) }}</span>
+              <span
+                v-if="scheduledLabel(place)"
+                class="ml-1 inline-block rounded-full bg-[#1E3240] px-1.5 py-px align-middle text-[10px] font-medium text-white"
+              >{{ scheduledLabel(place) }}</span>
             </p>
             <p class="font-mono-num text-[11px] text-[#7B91A1] mt-0.5">
               {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}<template v-if="sceneTagsOf(place).length"> · {{ sceneTagsOf(place).join("・") }}</template>
@@ -210,9 +222,11 @@ function placeCoveringPassLabel(place: Place): string | null {
           <button
             type="button"
             class="btn btn-pill shrink-0 font-medium btn-sm btn-h-sm"
+            :class="scheduledLabel(place) ? 'btn-quiet' : ''"
+            :aria-label="scheduledLabel(place) ? `${place.name}${scheduledLabel(place)}，再加一次` : `加入${place.name}`"
             @click="emit('addPlace', place.id)"
           >
-            + 加入
+            {{ scheduledLabel(place) ? "再加一次" : "+ 加入" }}
           </button>
         </li>
       </ul>

@@ -205,14 +205,14 @@ describe('usePlannerStopInsert', () => {
     expect(onAdded).toHaveBeenCalledTimes(1)
   })
 
-  it('景點資料庫一鍵加入：加在最後、存復原點並提示', () => {
+  it('景點資料庫一鍵加入：順路在最後就放最後、清掉殘留資料、存復原點並說明位置', () => {
     const { api, state, deps } = setup([busanA, busanB], [busanC])
     state.value.days[0].stopNotes = { 2: '刪站殘留' }
     api.addPlaceToCurrentDay('c')
     expect(state.value.days[0].placeIds).toEqual(['a', 'b', 'clone-c-1'])
     expect(state.value.days[0].stopNotes).toEqual({})
     expect(deps.pushUndoSnapshot).toHaveBeenCalledTimes(1)
-    expect(deps.showActionToast).toHaveBeenCalledWith('已加入「南浦洞」至本日行程', true)
+    expect(deps.showActionToast).toHaveBeenCalledWith('已加入「南浦洞」，排在今天最後', true)
     api.addPlaceToCurrentDay('not-exist')
     expect(deps.pushUndoSnapshot).toHaveBeenCalledTimes(1)
   })
@@ -265,7 +265,9 @@ describe('usePlannerStopInsert', () => {
     expect(deps.geocode).toHaveBeenCalledWith({ q: '甘川洞', city: 'busan' })
     expect(state.value.days[0].placeIds.at(-1)).toBe(`custom-busan-${stamp}`)
     expect(searchQuery.value).toBe('')
-    expect(api.geocodeFeedback.value).toBe('已真實定位「甘川洞」並加入本日行程！')
+    expect(api.geocodeFeedback.value).toBe('')
+    expect(deps.showActionToast).toHaveBeenCalledWith('已定位「甘川洞」並加入，排在今天最後', true)
+    expect(deps.pushUndoSnapshot).toHaveBeenCalledTimes(1)
     expect(api.geocodingCustom.value).toBe(false)
 
     deps.geocode.mockResolvedValueOnce({ found: false } as any)

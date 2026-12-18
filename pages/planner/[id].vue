@@ -83,9 +83,12 @@ import { usePlannerLiveTransit } from "~/composables/usePlannerLiveTransit";
 import type { LiveTransitStep } from "~/utils/liveTransit";
 import { clearStopMetadataAt, clonePlaceIntoPlan } from "~/utils/stopBuilders";
 import { remapDayRecords } from "~/utils/dayEdits";
+import { scheduledDayNumbersByName } from "~/utils/stopPlacement";
+import { flightSummaryLabel, tripReadinessIssues, type ReadinessIssue } from "~/utils/tripReadiness";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
   calculateDistanceKm,
+  computeDayTimeline,
   buildNaverMapDirectionsUrl,
   decodePlannerSharePayload,
   describeSegmentPlain,
@@ -2043,7 +2046,51 @@ const {
   pushUndoSnapshot,
   showActionToast,
   askConfirm,
+  mealLabelAt: (idx) => {
+    const place = currentDayPlaces.value[idx];
+    return place ? getMealTypeLabel(place, idx) : null;
+  },
 });
+
+// 景點清單標示「已在 D1」：整趟每天的站點（解析不到的跳過）
+const tripDayPlaces = computed<Place[][]>(() =>
+  state.value.days.map((d) => d.placeIds.map((id) => resolvePlaceById(id)).filter((p): p is Place => Boolean(p))),
+);
+const scheduledDaysByName = computed(() => scheduledDayNumbersByName(tripDayPlaces.value));
+
+// STEP 4：出發前還要處理的事（重複的站、排太晚、沒住宿的晚上、預估的班機）
+const readinessIssues = computed<ReadinessIssue[]>(() => {
+  if (plannerStep.value !== 4) return [];
+  return tripReadinessIssues({
+    days: state.value.days.map((day, i) => {
+      const places = tripDayPlaces.value[i] || [];
+      return {
+        places,
+        timeline: computeDayTimeline(
+          places,
+          day.dayNumber,
+          state.value.transportMode,
+          state.value.flight,
+          day.stayOverrides,
+          day.startTime,
+          day.stopStartOverrides,
+          day.segmentOverrides,
+        ),
+      };
+    }),
+    hotels: allHotels.value,
+    flight: state.value.flight,
+  });
+});
+const readinessFixCount = computed(() => readinessIssues.value.filter((x) => x.level === "fix").length);
+function goToReadinessIssue(issue: ReadinessIssue) {
+  if (issue.goTo.step === 3) {
+    activeDayIndex.value = Math.min(issue.goTo.dayIndex, state.value.days.length - 1);
+    goToPlannerStep(3);
+  } else {
+    goToPlannerStep(2);
+  }
+}
 
 const activePlaceCategory = ref<string>("all");
 // 場景標籤篩選（雨天室內／一人友善／長輩好走／推車友善；選項在 PlannerPlacePicker），與分類篩選疊加
@@ -3192,6 +3239,7 @@ const {
           :anchor-place="sidebarAnchorPlace"
           :exclude-ids="currentDay?.placeIds || []"
           :existing-places="tripExistingPlaces"
+          :scheduled-days="scheduledDaysByName"
           :geocode-feedback="geocodeFeedback"
           :geocoding-custom="geocodingCustom"
           :categories="cityPlaceCategories"
@@ -3398,7 +3446,7 @@ const {
       <!-- 精簡摘要卡：一句話結論 -->
       <div class="paper-panel p-5 sm:p-6 space-y-2">
         <p class="font-mono-num text-[11px] text-[#4A6B5D] font-semibold">STEP 04</p>
-        <h2 class="text-lg font-bold text-[#1E3240]">{{ totalStopsCount > 0 ? "行程準備完成" : "還沒排景點" }}</h2>
+        <h2 class="text-lg font-bold text-[#1E3240]">{{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前還有 ${readinessFixCount} 件事要確認` : "行程準備完成" }}</h2>
         <p v-if="totalStopsCount === 0" class="text-xs text-[#5D7485]">
           這份行程目前 0 站，先回時間軸加入至少 1 個景點，才能公開分享。
           <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="goToPlannerStep(3)">去加景點 →</button>
@@ -3406,9 +3454,26 @@ const {
         <p v-else class="text-sm leading-relaxed text-[#3C5464]">{{ step4SummaryText }}</p>
         <p class="text-xs text-[#7B91A1]">
           {{ currentCityLabel }} · {{ state.days.length }} 天 · 共 {{ totalStopsCount }} 站
-          <template v-if="state.flight"> · 航班已填</template>
+          <template v-if="state.flight"> · {{ flightSummaryLabel(state.flight) }}</template>
           <template v-if="allHotels.length > 0"> · 住宿 {{ allHotels.length }} 間</template>
         </p>
+        <ul v-if="totalStopsCount > 0 && readinessIssues.length" class="mt-1 space-y-2" data-testid="readiness-issues">
+          <li v-for="issue in readinessIssues" :key="issue.id">
+            <button
+              type="button"
+              class="flex w-full items-start gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left"
+              :class="issue.level === 'fix' ? 'border-[#F0D9B5] bg-[#FFF8EC]' : 'border-[#E6EEF3] bg-[#F7FAFB]'"
+              @click="goToReadinessIssue(issue)"
+            >
+              <span aria-hidden="true" class="mt-0.5 text-sm">{{ issue.level === 'fix' ? '⚠️' : 'ℹ️' }}</span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold text-[#1E3240]">{{ issue.title }}</span>
+                <span class="block text-xs text-[#5D7485]">{{ issue.detail }}</span>
+              </span>
+              <span class="shrink-0 self-center text-xs font-medium text-[#4A6B5D]">{{ issue.goTo.step === 2 ? '去填' : `看 D${issue.goTo.dayIndex + 1}` }} →</span>
+            </button>
+          </li>
+        </ul>
       </div>
 
       <!-- 票券區：主力跨城交通（擇一）＋票券與行前準備（見 PlannerStep4Tickets.vue） -->

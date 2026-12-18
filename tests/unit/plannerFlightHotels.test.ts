@@ -70,14 +70,14 @@ describe('usePlannerHotels', () => {
     api.setTripHotel(makePlace('g1', 35, 129, { name: '海景飯店' }))
     const id = `hotel-busan-${(1_000_000).toString(36)}`
     expect(state.value.hotels).toHaveLength(1)
-    expect(state.value.hotels![0]).toMatchObject({ id, checkInDay: 1, checkOutDay: 2, note: '近車站' })
+    expect(state.value.hotels![0]).toMatchObject({ id, checkInDay: 1, checkOutDay: 3, note: '近車站' })
     expect(state.value.hotels![0].place).toMatchObject({ category: '住宿區域', stayMinutes: 45 })
     expect(state.value.days.map((d) => d.placeIds)).toEqual([['a', id], [id, 'b', id], [id, 'c']])
     expect(state.value.customPlaces!.map((p) => p.id)).toEqual([id])
     expect(api.showPlaceholderHotelSheet.value).toBe(false)
     expect(api.showHotelEditor.value).toBe(false)
     expect(api.newHotelNote.value).toBe('')
-    expect([api.newHotelCheckInDay.value, api.newHotelCheckOutDay.value]).toEqual([2, 3])
+    expect([api.newHotelCheckInDay.value, api.newHotelCheckOutDay.value]).toEqual([3, 4])
   })
 
   it('填真飯店：只換目前這天時，其他天的佔位卡保留', () => {
