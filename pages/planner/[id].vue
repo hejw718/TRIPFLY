@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import { useTripPwaManifest } from "~/composables/usePwaManifest";
 import { normalizeTicketUrl } from "~/utils/sharedLinks";
 import { copyText } from "~/utils/clipboard";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
@@ -238,6 +239,9 @@ function afterPlanReplacedByCloud() {
     activeDayIndex.value = Math.max(0, state.value.days.length - 1);
   }
 }
+
+// 加入主畫面時打開這份行程的出門手冊；還只在這台裝置的草稿沒有雲端版，維持打開首頁
+useTripPwaManifest(() => cloudTripId.value);
 
 // 用 history API 同步而非 router.push：建雲端行程後網址列 id 已用 replaceState 換成雲端 id，
 // router 的 route 還停在舊 id，走 router 會把網址打回舊 id；history 寫法保留目前路徑與其他參數。

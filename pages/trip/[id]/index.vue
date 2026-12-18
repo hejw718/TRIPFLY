@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import { useTripPwaManifest } from "~/composables/usePwaManifest";
 import { normalizeTicketUrl } from '~/utils/sharedLinks'
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
@@ -107,22 +108,8 @@ const installDismissed = ref(false);
 const isIosDevice = ref(false);
 const deferredPrompt = ref<{ prompt: () => Promise<void> } | null>(null);
 
-// 從手冊頁加入主畫面時開啟這份手冊（專屬 manifest），不是首頁
-useHead({
-  link: [
-    {
-      rel: "manifest",
-      href: () => `/trip-manifest/${encodeURIComponent(tripId.value)}`,
-      key: "manifest",
-    },
-  ],
-  meta: [
-    { name: "apple-mobile-web-app-capable", content: "yes" },
-    { name: "mobile-web-app-capable", content: "yes" },
-    { name: "apple-mobile-web-app-title", content: "直直走" },
-    { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-  ],
-});
+// 從手冊頁加入主畫面時開啟這份手冊（專屬 manifest，見 composables/usePwaManifest.ts），不是首頁
+useTripPwaManifest(() => tripId.value);
 
 useSeoMeta({
   title: () => (state.value?.title ? `${state.value.title}｜出門手冊` : "出門手冊"),

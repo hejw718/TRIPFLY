@@ -40,7 +40,6 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', type: 'image/png', href: '/icons/icon-192.png' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/icons/apple-touch-icon.png' },
-        { rel: 'manifest', href: '/manifest.json', key: 'manifest' },
         // ZevHei 字體 CSS 231KB 不擋首屏渲染：preload 後 onload 轉 stylesheet，
         // font-display: swap 已在字體 CSS 內，先用系統字體顯示再換上
         {
