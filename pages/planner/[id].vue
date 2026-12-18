@@ -2328,6 +2328,11 @@ async function copyCloudLink(type: "trip" | "collab") {
 }
 
 async function handleOpenTripGuide() {
+  // 0 站的手冊是空的：不建雲端行程、不跳過去（不然會多一份空行程躺在「我的行程」，還得再清）
+  if (totalStopsCount.value === 0) {
+    showActionToast("先加入至少 1 個景點，出門手冊才有內容");
+    return;
+  }
   if (import.meta.client) {
     const storageId = cloudTripId.value || plannerId.value;
     try {
@@ -2780,8 +2785,11 @@ const {
           v-if="plannerStep !== 4"
           type="button"
           class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-3 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
+          :class="totalStopsCount === 0 ? 'opacity-60' : ''"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
+          :aria-disabled="totalStopsCount === 0 ? 'true' : undefined"
+          :title="totalStopsCount === 0 ? '先加入至少 1 個景點，出門手冊才有內容' : undefined"
           @click="handleOpenTripGuide"
         >
           <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
