@@ -9,6 +9,7 @@
 //   參加店家結帳時直接退，退稅率約 5–8%）。Olive Young Global 是全球線上商城，
 //   其社群追蹤折扣不列入韓國當地優惠。退稅是長期制度、無到期日，expiresAt 用 null。
 import { buildAffiliateUrl, type AffiliateProvider } from '~/config/affiliates'
+import { JAPAN_COUPONS } from '~/data/japanCoupons'
 
 export interface KoreaCoupon {
   id: string
@@ -115,7 +116,7 @@ function todayKey(now: Date): string {
 /** 還沒過期的優惠券（expiresAt 早於今天就隱藏；null 視為未定、照常顯示） */
 export function activeCoupons(now: Date = new Date()): KoreaCoupon[] {
   const today = todayKey(now)
-  return KOREA_COUPONS.filter((coupon) => !coupon.expiresAt || coupon.expiresAt >= today)
+  return [...KOREA_COUPONS, ...JAPAN_COUPONS].filter((coupon) => !coupon.expiresAt || coupon.expiresAt >= today)
 }
 
 function normalizeName(value: string): string {
