@@ -213,6 +213,7 @@ const {
   applyConflictLatest,
   keepMineOnConflict,
   conflictDifferences,
+  startRemoteWatch,
   skipNextSync,
   isSkippingNextSync,
   cancelScheduledSync,
@@ -223,7 +224,20 @@ const {
   plannerStep,
   onSynced: () => syncCurrentTripToGoogleAccount(),
   localDraftId: plannerId,
+  onRemoteApplied: () => {
+    afterPlanReplacedByCloud();
+    showActionToast("旅伴剛更新了這份行程，已換成最新版");
+  },
 });
+
+// 整份行程被換成雲端版（旅伴的新版本自動帶進來、衝突時改用旅伴的版本）後：
+// 復原紀錄是舊版本的，按下去會把旅伴的修改蓋回去，清掉；天數變少時目前那天拉回範圍內
+function afterPlanReplacedByCloud() {
+  undoStack.value = [];
+  if (activeDayIndex.value >= state.value.days.length) {
+    activeDayIndex.value = Math.max(0, state.value.days.length - 1);
+  }
+}
 
 // 用 history API 同步而非 router.push：建雲端行程後網址列 id 已用 replaceState 換成雲端 id，
 // router 的 route 還停在舊 id，走 router 會把網址打回舊 id；history 寫法保留目前路徑與其他參數。
@@ -957,7 +971,10 @@ function confirmUseTheirs() {
     "改用旅伴的版本？",
     `你這邊還沒存上去的修改${conflictDiffText()}會被換成旅伴的版本。想兩份都留，可以改按「另存我的版本」。`,
     "用旅伴的版本",
-    () => applyConflictLatest(),
+    () => {
+      applyConflictLatest();
+      afterPlanReplacedByCloud();
+    },
     { tone: "danger" },
   );
 }
@@ -1007,6 +1024,7 @@ const collabEditShareUrl = computed(() => {
   return "";
 });
 
+let stopRemoteWatch: (() => void) | null = null;
 onMounted(async () => {
   window.addEventListener("keydown", handleGlobalUndoKeydown);
   refreshSavedTripsList();
@@ -1014,7 +1032,10 @@ onMounted(async () => {
   if (source === "local" && route.query.publish === "1" && !isReadonly.value) {
     showPublishPanel.value = true;
   }
+  // 共編：旅伴的修改自動帶進來（沒有雲端行程時每次檢查都直接略過）
+  stopRemoteWatch = startRemoteWatch();
 });
+onBeforeUnmount(() => stopRemoteWatch?.());
 
 const currentDay = computed(
   () => state.value.days[activeDayIndex.value] || state.value.days[0],

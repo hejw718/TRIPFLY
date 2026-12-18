@@ -5,6 +5,7 @@ import { computed, ref, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
 import { restorePersonalTicketFields } from '~/utils/personalTicketFields'
 import { describePlanDifferences } from '~/utils/planDiff'
+import { normalizeLoadedPlan } from '~/utils/normalizeLoadedPlan'
 
 export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'conflict'
 export type CloudStorageMode = 'cloudflare-kv' | 'memory'
@@ -22,6 +23,11 @@ export interface PlannerCloudSyncOptions {
   debounceMs?: number
   /** 建雲端前的本機草稿 id（網址上的 id）；升級成雲端後收掉這份，避免清單出現兩份一樣的行程 */
   localDraftId?: Readonly<Ref<string>>
+  /** 旅伴的新版本自動帶進畫面後（頁面提示、清復原紀錄） */
+  onRemoteApplied?: (version: number) => void
+  /** 測試注入：查雲端版本號／讀整份雲端行程 */
+  fetchRemoteVersion?: (id: string) => Promise<{ version: number }>
+  fetchRemoteTrip?: (id: string) => Promise<{ id: string; version: number; updatedAt?: string; plan: PlannerState }>
   /** 測試注入；預設 localStorage */
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 }
@@ -282,6 +288,81 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     await syncStateToCloud()
   }
 
+  // ===== 旅伴的修改自動帶進來 =====
+  // 定期（和切回分頁時）問雲端版本號；比畫面上的新，且自己沒有還沒存上去的修改，就換成最新版。
+  // 自己有修改還沒存上去時不動：交給回存時的版本檢查跳衝突，兩邊都不會被默默蓋掉。
+  const fetchRemoteVersion =
+    opts.fetchRemoteVersion ?? ((id: string) => $fetch<{ version: number }>(`/api/trips/${encodeURIComponent(id)}/version`))
+  const fetchRemoteTrip =
+    opts.fetchRemoteTrip ??
+    ((id: string) =>
+      $fetch<{ id: string; version: number; updatedAt?: string; plan: PlannerState }>(`/api/trips/${encodeURIComponent(id)}`))
+  let checkingRemote = false
+
+  function hasLocalChangesPending(id: string) {
+    return (
+      Boolean(syncTimer) ||
+      cloudSyncStatus.value === 'syncing' ||
+      cloudSyncStatus.value === 'conflict' ||
+      (!isReadonly.value && Boolean(readUnsyncedEdit(storage(), id)))
+    )
+  }
+
+  async function checkRemoteUpdate(): Promise<'applied' | 'none' | 'skipped'> {
+    const id = cloudTripId.value
+    if (!id || checkingRemote || cloudVersion.value === null) return 'none'
+    // 上次送出失敗（斷線）留下還沒存上去的修改：趁這次重送。雲端沒被改過就存上去，改過就跳衝突讓使用者選
+    if (cloudSyncStatus.value === 'local' && !syncTimer && cloudEditKey.value && !isReadonly.value && readUnsyncedEdit(storage(), id)) {
+      await syncStateToCloud()
+      return 'skipped'
+    }
+    if (hasLocalChangesPending(id)) return 'skipped'
+    checkingRemote = true
+    // 先記下現在的畫面：等回應這段時間使用者動過就不套
+    const before = JSON.stringify(state.value)
+    try {
+      const remote = await fetchRemoteVersion(id)
+      if (!remote || cloudVersion.value === null || remote.version <= cloudVersion.value) return 'none'
+      const trip = await fetchRemoteTrip(id)
+      if (cloudTripId.value !== id || JSON.stringify(state.value) !== before || hasLocalChangesPending(id)) return 'skipped'
+      if (!trip?.plan || !Array.isArray(trip.plan.days) || cloudVersion.value === null || trip.version <= cloudVersion.value) return 'none'
+      if (trip.updatedAt) trip.plan.updatedAt = trip.updatedAt
+      normalizeLoadedPlan(trip.plan)
+      // 唯讀不會回存，不用略過；可編輯時這次變動是載入，不算編輯
+      if (!isReadonly.value) skipNext = true
+      state.value = restorePersonalTicketFields(trip.plan, state.value)
+      cloudVersion.value = trip.version
+      opts.onRemoteApplied?.(trip.version)
+      return 'applied'
+    } catch {
+      return 'none'
+    } finally {
+      checkingRemote = false
+    }
+  }
+
+  /** 開始自動檢查：每 intervalMs 一次（分頁在前景才問），切回分頁／視窗時立刻問（5 秒內不重複）。回傳停止函式 */
+  function startRemoteWatch(intervalMs = 20000): () => void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
+    let lastCheck = 0
+    const check = (force: boolean) => {
+      if (document.visibilityState === 'hidden') return
+      const now = Date.now()
+      if (!force && now - lastCheck < 5000) return
+      lastCheck = now
+      void checkRemoteUpdate()
+    }
+    const timer = setInterval(() => check(true), intervalMs)
+    const onFocus = () => check(false)
+    document.addEventListener('visibilitychange', onFocus)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onFocus)
+      window.removeEventListener('focus', onFocus)
+    }
+  }
+
   /** 衝突時兩邊不一樣的地方（給使用者選版本前看） */
   const conflictDifferences = computed(() =>
     cloudConflictLatest.value ? describePlanDifferences(state.value, cloudConflictLatest.value) : [],
@@ -302,6 +383,8 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     applyConflictLatest,
     keepMineOnConflict,
     conflictDifferences,
+    checkRemoteUpdate,
+    startRemoteWatch,
     skipNextSync,
     isSkippingNextSync,
     cancelScheduledSync

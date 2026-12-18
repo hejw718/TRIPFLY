@@ -31,12 +31,19 @@ function memStorage(init: Record<string, string> = {}) {
   }
 }
 
-function setup(overrides: { readonly?: boolean; activated?: boolean; storage?: ReturnType<typeof memStorage>; localDraftId?: string } = {}) {
+function setup(overrides: { readonly?: boolean; activated?: boolean; storage?: ReturnType<typeof memStorage>; localDraftId?: string; remote?: { version: number; plan?: PlannerState } } = {}) {
   const state = ref<PlannerState>(withStops(['a', 'b']))
   const readonly = ref(Boolean(overrides.readonly))
   const draftSaveActivated = ref(overrides.activated ?? true)
   const onSynced = vi.fn()
+  const onRemoteApplied = vi.fn()
+  const remote = overrides.remote ?? { version: 1 }
+  const fetchRemoteVersion = vi.fn(async () => ({ version: remote.version }))
+  const fetchRemoteTrip = vi.fn(async (id: string) => ({ id, version: remote.version, updatedAt: '2026-12-15T00:00:00Z', plan: JSON.parse(JSON.stringify(remote.plan ?? withStops(['r']))) }))
   const sync = usePlannerCloudSync({
+    onRemoteApplied,
+    fetchRemoteVersion,
+    fetchRemoteTrip,
     state,
     isReadonly: computed(() => readonly.value),
     draftSaveActivated,
@@ -46,7 +53,7 @@ function setup(overrides: { readonly?: boolean; activated?: boolean; storage?: R
     storage: overrides.storage,
     localDraftId: overrides.localDraftId === undefined ? undefined : ref(overrides.localDraftId),
   })
-  return { state, readonly, draftSaveActivated, onSynced, sync }
+  return { state, readonly, draftSaveActivated, onSynced, sync, remote, onRemoteApplied, fetchRemoteVersion, fetchRemoteTrip }
 }
 
 function connect(sync: ReturnType<typeof usePlannerCloudSync>, version = 1) {
@@ -353,5 +360,97 @@ describe('還沒存上雲端的修改：留一份，存上去才收', () => {
     connect(sync, 3)
     await sync.keepMineOnConflict()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('旅伴的修改自動帶進來（checkRemoteUpdate）', () => {
+  it('雲端版本比較新、自己沒有還沒存上去的修改：換成最新版，補回個人票券資訊，不回存', async () => {
+    const remotePlan = { ...withStops(['x', 'y']), title: '旅伴改的' }
+    remotePlan.days[0].tickets = { 0: { purchased: true } } as any
+    const { state, sync, onRemoteApplied } = setup({ storage: memStorage(), remote: { version: 5, plan: remotePlan } })
+    connect(sync, 3)
+    state.value.days[0].placeIds = ['x', 'y']
+    state.value.days[0].tickets = { 0: { purchased: true, ticketUrl: 'https://t', note: '訂單' } } as any
+    expect(await sync.checkRemoteUpdate()).toBe('applied')
+    expect(state.value.title).toBe('旅伴改的')
+    expect(state.value.days[0].tickets?.[0]).toMatchObject({ ticketUrl: 'https://t', note: '訂單' })
+    expect(sync.cloudVersion.value).toBe(5)
+    expect(sync.isSkippingNextSync()).toBe(true)
+    expect(onRemoteApplied).toHaveBeenCalledWith(5)
+  })
+
+  it('版本一樣：只問版本號，不抓整份', async () => {
+    const { sync, fetchRemoteTrip, fetchRemoteVersion } = setup({ remote: { version: 3 } })
+    connect(sync, 3)
+    expect(await sync.checkRemoteUpdate()).toBe('none')
+    expect(fetchRemoteVersion).toHaveBeenCalledTimes(1)
+    expect(fetchRemoteTrip).not.toHaveBeenCalled()
+  })
+
+  it('自己有修改還沒存上去（排程中、送出中、衝突中、有備份）：不動，連問都不問', async () => {
+    for (const prep of [
+      (sync: any) => sync.scheduleCloudSync(),
+      (sync: any) => { sync.cloudSyncStatus.value = 'syncing' },
+      (sync: any) => { sync.cloudSyncStatus.value = 'conflict' },
+    ]) {
+      const { sync, state, fetchRemoteVersion } = setup({ storage: memStorage(), remote: { version: 9 } })
+      connect(sync, 3)
+      prep(sync)
+      expect(await sync.checkRemoteUpdate()).toBe('skipped')
+      expect(fetchRemoteVersion).not.toHaveBeenCalled()
+      expect(state.value.title).not.toBe('旅伴改的')
+      sync.cancelScheduledSync()
+    }
+    const store = memStorage({ [unsyncedEditKey('trip1')]: JSON.stringify({ baseVersion: 3, plan: withStops(['m']) }) })
+    const withBackup = setup({ storage: store, remote: { version: 9 } })
+    connect(withBackup.sync, 3)
+    expect(await withBackup.sync.checkRemoteUpdate()).toBe('skipped')
+  })
+
+  it('上次斷線沒送出去的修改：檢查時重送；旅伴改過就跳衝突，不會被換掉', async () => {
+    const storage = memStorage()
+    const { state, sync, fetchRemoteVersion } = setup({ storage, remote: { version: 9 } })
+    connect(sync, 3)
+    state.value.title = '斷線時改的'
+    sync.scheduleCloudSync()
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(sync.cloudSyncStatus.value).toBe('local')
+    fetchMock.mockResolvedValueOnce({ conflict: true, latest: { version: 9, plan: withStops(['x']) } })
+    expect(await sync.checkRemoteUpdate()).toBe('skipped')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1][1].body).toMatchObject({ version: 3, plan: { title: '斷線時改的' } })
+    expect(sync.cloudSyncStatus.value).toBe('conflict')
+    expect(state.value.title).toBe('斷線時改的')
+    expect(fetchRemoteVersion).not.toHaveBeenCalled()
+  })
+
+  it('等回應時使用者剛好動了：這次不套', async () => {
+    const { state, sync, fetchRemoteVersion } = setup({ storage: memStorage(), remote: { version: 5 } })
+    connect(sync, 3)
+    fetchRemoteVersion.mockImplementationOnce(async () => {
+      state.value.title = '剛好在打字'
+      return { version: 5 }
+    })
+    expect(await sync.checkRemoteUpdate()).toBe('skipped')
+    expect(state.value.title).toBe('剛好在打字')
+    expect(sync.cloudVersion.value).toBe(3)
+  })
+
+  it('唯讀也會更新，而且不設略過（唯讀不回存）', async () => {
+    const { sync, state } = setup({ readonly: true, remote: { version: 4, plan: { ...withStops(['z']), title: '新版' } } })
+    sync.cloudTripId.value = 'trip1'
+    sync.cloudVersion.value = 2
+    expect(await sync.checkRemoteUpdate()).toBe('applied')
+    expect(state.value.title).toBe('新版')
+    expect(sync.isSkippingNextSync()).toBe(false)
+  })
+
+  it('沒有雲端行程、網路錯誤：什麼都不做', async () => {
+    const { sync, fetchRemoteVersion } = setup()
+    expect(await sync.checkRemoteUpdate()).toBe('none')
+    connect(sync, 3)
+    fetchRemoteVersion.mockRejectedValueOnce(new Error('offline'))
+    expect(await sync.checkRemoteUpdate()).toBe('none')
   })
 })
