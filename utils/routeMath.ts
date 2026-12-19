@@ -262,8 +262,13 @@ export function estimateTravelMinutes(
   return {
     distanceKm: roadKm,
     minutes: Math.min(minutes, cap),
+    // 長距離跨城段要寫明從哪到哪，不要只寫「大眾運輸」
     modeLabel:
-      minutes > cap ? '大眾運輸（最多 5 小時）' : '大眾運輸',
+      minutes > cap
+        ? '大眾運輸（最多 5 小時）'
+        : straightKm >= 50
+          ? `大眾運輸（${from.name}→${to.name}）`
+          : '大眾運輸',
     isVerified: false,
     isCapped: minutes > cap
   }

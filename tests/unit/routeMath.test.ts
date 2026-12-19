@@ -77,6 +77,15 @@ describe('estimateTravelMinutes', () => {
     expect(result.isVerified).toBe(false)
   })
 
+  it('熊本→長崎跨城段寫明路線，不只寫大眾運輸', () => {
+    const kumamoto = makePlace('kyushu-jr-kumamoto', 32.7897, 130.6888, { name: 'JR 熊本站' })
+    const nagasaki = makePlace('kyushu-jr-nagasaki', 32.7523, 129.8692, { name: 'JR 長崎站' })
+    const result = estimateTravelMinutes(kumamoto, nagasaki, 'transit')
+    expect(result.minutes).toBe(106)
+    expect(result.modeLabel).toContain('熊本→長崎')
+    expect(result.modeLabel).toContain('西九州新幹線')
+  })
+
   it('同一段的距離不隨交通方式改變', () => {
     const transit = estimateTravelMinutes(seomyeon, haeundae, 'transit')
     const car = estimateTravelMinutes(seomyeon, haeundae, 'car')

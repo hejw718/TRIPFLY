@@ -35,6 +35,9 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'seoul-myeongdong', b: 'seoul-gangnam-beauty', transitMinutes: 28, transitLine: '地鐵 3 號線直達狎鷗亭', carMinutes: 24 },
   { a: 'seoul-seongsu', b: 'seoul-lotte-world', transitMinutes: 22, transitLine: '地鐵 2 號線直達蠶室', carMinutes: 18 },
 
+  // 北九州跨城（使用者行程 PDF 時刻 2026-12-18 補入：12:42 熊本發、14:28 抵長崎）
+  { a: 'kyushu-jr-kumamoto', b: 'kyushu-jr-nagasaki', transitMinutes: 106, transitLine: '熊本→長崎：九州新幹線→新鳥栖轉特急接力海鷗號→武雄溫泉轉西九州新幹線', carMinutes: 150 },
+
   // 首爾＋釜山跨城市：KTX 首爾站→釜山站多數班次約 2 小時 40 分（2026-12-19 查證 hantabi/koreaera），加兩端市區接駁估算門到門
   { a: 'seoul-myeongdong', b: 'busan-seomyeon', transitMinutes: 185, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 270 },
   { a: 'seoul-myeongdong', b: 'busan-nampo', transitMinutes: 190, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 275 },
