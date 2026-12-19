@@ -1017,7 +1017,7 @@ export function computeDayTimeline(
     }
 
     let stayMin =
-      typeof stayOverrides?.[idx] === 'number' && stayOverrides[idx] > 0
+      typeof stayOverrides?.[idx] === 'number' && stayOverrides[idx] >= 0
         ? stayOverrides[idx]
         : defaultStay
 

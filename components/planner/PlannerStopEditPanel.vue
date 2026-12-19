@@ -101,7 +101,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
         <span class="text-desc mb-1 block text-[#7B91A1]">停留分鐘</span>
         <span class="flex items-center gap-1">
           <button type="button" class="btn-h-sm shrink-0 rounded-full border border-[#D7E1E8] px-2" @click="emit('adjustStay', -5)">−5</button>
-          <input :value="stayMinutes" type="number" min="5" max="600" class="input input-sm w-full text-center font-mono-num" aria-label="停留分鐘" @change="emit('setStayExact', ($event.target as HTMLInputElement).value)" />
+          <input :value="stayMinutes" type="number" min="0" max="600" class="input input-sm w-full text-center font-mono-num" aria-label="停留分鐘" @change="emit('setStayExact', ($event.target as HTMLInputElement).value)" />
           <button type="button" class="btn-h-sm shrink-0 rounded-full border border-[#D7E1E8] px-2" @click="emit('adjustStay', 5)">+5</button>
         </span>
       </label>

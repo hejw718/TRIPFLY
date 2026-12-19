@@ -1303,18 +1303,18 @@ function adjustStopStay(index: number, deltaMinutes: number) {
     currentDay.value.stayOverrides = {};
   }
   const current = getStopStayMinutes(index);
-  const next = Math.max(5, Math.min(600, current + deltaMinutes));
+  const next = Math.max(0, Math.min(600, current + deltaMinutes));
   currentDay.value.stayOverrides[index] = next;
 }
 
 function setStopStayExact(index: number, rawMinutes: string) {
   if (isReadonly.value || !currentDay.value) return;
   const parsed = Number(rawMinutes);
-  if (Number.isNaN(parsed) || parsed < 1) return;
+  if (Number.isNaN(parsed) || parsed < 0) return;
   if (!currentDay.value.stayOverrides) {
     currentDay.value.stayOverrides = {};
   }
-  currentDay.value.stayOverrides[index] = Math.max(5, Math.min(600, Math.round(parsed)));
+  currentDay.value.stayOverrides[index] = Math.max(0, Math.min(600, Math.round(parsed)));
 }
 
 function getStopDisplayName(place: Place, index: number): string {
