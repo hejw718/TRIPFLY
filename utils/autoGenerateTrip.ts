@@ -20,6 +20,7 @@ export const AUTO_TRIP_CITIES: Array<{
 }> = [
   { id: 'busan', code: 'PUS', label: '韓國・釜山', shortName: '釜山', hint: '海景膠囊列車、山城與夜市' },
   { id: 'seoul', code: 'ICN', label: '韓國・首爾', shortName: '首爾', hint: '明洞聖水洞咖啡、選物與韓屋' },
+  { id: 'seoul-busan', code: 'ICN→PUS', label: '韓國・首爾＋釜山', shortName: '首爾＋釜山', hint: '首爾進釜山出，KTX 換城市兩邊都玩' },
   { id: 'kansai', code: 'KIX', label: '日本・京阪神', shortName: '京阪神', hint: '大阪難波、京都古蹟與神戶港' },
   { id: 'tokyo', code: 'NRT', label: '日本・東京', shortName: '東京', hint: '淺草晴空塔、澀谷新宿與迪士尼' },
   { id: 'okinawa', code: 'OKA', label: '日本・沖繩', shortName: '沖繩', hint: '美麗海水族館、美國村與自駕' },
@@ -84,7 +85,7 @@ export function finalizeGeneratedDay(
   idx: number,
   mode: 'transit' | 'car' | 'taxi',
   flight?: FlightSchedule,
-  airportId?: string,
+  airportId?: string | string[],
   hotelId?: string | string[],
   isLastDay = false,
   stayOverrides?: Record<number, number>,
@@ -146,7 +147,7 @@ export function finalizeGeneratedDay(
       // 當天最後一站早到（例如只賣晚餐的店 15:30 到、17:00 開）是留空檔等開門，
       // 顯示層晚餐指定 17:30 開始；不要當衝突把整天站點刪光
       const hotelIds = new Set(Array.isArray(hotelId) ? hotelId : hotelId ? [hotelId] : [])
-      const isLastNonBase = list.slice(i + 1).every((p) => p.id === airportId || hotelIds.has(p.id))
+      const isLastNonBase = list.slice(i + 1).every((p) => airportIdSet.has(p.id) || hotelIds.has(p.id))
       if (arr < openMin && !(isLastNonBase && openMin - arr <= 180)) {
         return { idx: i, kind: 'early' as const, openMin, closeMin, arr, dep }
       }
@@ -159,14 +160,17 @@ export function finalizeGeneratedDay(
     if (!tl.length) return 0
     // 回程機場站以「抵達機場」算收尾，停留是等飛機，不算行程超時
     const last = list[list.length - 1]
-    const end = toMin(last.id === airportId ? tl[tl.length - 1].arrivalTime : tl[tl.length - 1].departTime)
+    const end = toMin(airportIdSet.has(last.id) ? tl[tl.length - 1].arrivalTime : tl[tl.length - 1].departTime)
     return end < toMin(tl[0].arrivalTime) ? end + 24 * 60 : end
   }
   const endCap = isLastDay && flight?.departureTime
     ? Math.min(22 * 60, toMin(flight.departureTime) - 150)
     : 22 * 60
   const hotelIdSet = new Set(Array.isArray(hotelId) ? hotelId : hotelId ? [hotelId] : [])
-  const isBase = (p: Place) => p.id === airportId || hotelIdSet.has(p.id)
+  const airportIdSet = new Set(
+    (Array.isArray(airportId) ? airportId : airportId ? [airportId] : [])
+  )
+  const isBase = (p: Place) => airportIdSet.has(p.id) || hotelIdSet.has(p.id)
   // 營業衝突先救：太早到挪到當天最後（回程機場前）、太晚離開先縮短停留／往前挪
   const triedMove = new Set<string>()
   for (let guard = 0; guard < 10; guard++) {
@@ -190,7 +194,7 @@ export function finalizeGeneratedDay(
     triedMove.add(place.id)
     const [moved] = places.splice(conflict.idx, 1)
     if (conflict.kind === 'early') {
-      const insertAt = places.length && places[places.length - 1].id === airportId
+      const insertAt = places.length && airportIdSet.has(places[places.length - 1].id)
         ? places.length - 1
         : places.length
       places.splice(insertAt, 0, moved)
@@ -356,9 +360,13 @@ export interface GeneratePoolOptions {
   sights: Place[]
   restaurants: Place[]
   airportPlace: Place | null
+  /** 不同點進出（首爾進、釜山出）：回程機場，未給＝與抵達同一個 */
+  departureAirportPlace?: Place | null
   hotelPlace: Place | null
   /** 多據點：每天早上出發的住宿（四國高松＋松山換住宿）；未給＝全程同一間 */
   hotelByDay?: Array<Place | null>
+  /** 跨城市：每天排哪個城市的池子（換城市日＝目的地城市）；未給＝不限制 */
+  cityByDay?: Array<string | undefined>
   daysCount: number
   flight?: FlightSchedule
   mode: 'transit' | 'car' | 'taxi'
@@ -388,6 +396,7 @@ const MORNING_PREP_MIN = 15
 export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysResult {
   const { daysCount, flight, mode, members } = opts
   const airportPlace = opts.airportPlace
+  const departureAirportPlace = opts.departureAirportPlace ?? airportPlace
   const hotelPlace = opts.hotelPlace
   // 多據點：hotelForDay 是當天早上出發的住宿，nightHotelForDay 是當晚住的
   // （換住宿日兩者不同，當天最後一站是新住宿，移動段就是換城市那段路）
@@ -396,6 +405,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     idx + 1 < daysCount ? hotelForDay(idx + 1) : hotelForDay(idx)
   const allHotels = [...new Set([hotelPlace, ...(opts.hotelByDay || [])].filter(Boolean))] as Place[]
   const wishlistIds = opts.wishlistIds || new Set<string>()
+  const allowedOnDay = (p: Place, idx: number) =>
+    !opts.cityByDay?.[idx] || p.cityId === opts.cityByDay[idx] || wishlistIds.has(p.id)
   // 池子座標衛生：AI 偶爾給兩站同一組座標（或沒給座標），排進去就會出現
   // 0 分 0km 段＋「尚未取得真實座標」橫幅，生成自己生出警告。進管線前先過濾
   // 無效座標，並把與已保留站（或機場／住宿）座標幾乎重疊的後到站丟掉；
@@ -426,7 +437,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     }
     return kept
   }
-  const basePlaces = [airportPlace, ...allHotels].filter((p): p is Place => Boolean(p))
+  const basePlaces = [airportPlace, departureAirportPlace, ...allHotels].filter((p): p is Place => Boolean(p))
   const sights = sanitizePool(opts.sights, basePlaces)
   const restaurants = sanitizePool(opts.restaurants, [...basePlaces, ...sights])
   const timelineMode = mode === 'transit' ? 'transit' : 'car'
@@ -448,6 +459,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 全天移動上限（含回住宿）：計程車／自駕嚴一點，大眾運輸含等車轉乘放寬；
   // 超過就換區或減站，初次生成不跳「拉車偏久」
   const dayTravelCap = mode === 'transit' ? 210 : 175
+  // 換城市日含長途移動（KTX 約 3 小時），移動上限要放寬，不然當天什麼都排不進去
+  const travelCapForDay = (idx: number) =>
+    nightHotelForDay(idx)?.id !== hotelForDay(idx)?.id ? dayTravelCap + 240 : dayTravelCap
 
   // 每日骨架：機場／住宿先放好，時間軸才有起點
   const perDay: Place[][] = Array.from({ length: daysCount }, (_, idx) => {
@@ -455,7 +469,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const nightHotel = nightHotelForDay(idx)
     if (!startHotel) return airportPlace && daysCount > 1 ? [airportPlace] : []
     if (idx === 0 && airportPlace && daysCount > 1) return [airportPlace, startHotel]
-    if (idx === daysCount - 1 && airportPlace && daysCount > 1) return [startHotel, airportPlace]
+    if (idx === daysCount - 1 && departureAirportPlace && daysCount > 1) return [startHotel, departureAirportPlace]
     // 換住宿日：早上舊住宿出發、晚上新住宿收尾，中間站點插在兩者之間
     if (nightHotel && nightHotel.id !== startHotel.id) return [startHotel, nightHotel]
     return [startHotel]
@@ -490,12 +504,12 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     return Object.keys(out).length ? out : undefined
   })
   const stayOverridesOf = (idx: number) => dayStayOverrides[idx]
-  const isBasePlace = (p: Place) => allHotels.some((h) => h.id === p.id) || p.id === airportPlace?.id
+  const isBasePlace = (p: Place) => allHotels.some((h) => h.id === p.id) || p.id === airportPlace?.id || p.id === departureAirportPlace?.id
   const pushBeforeAirport = (dayPlaces: Place[], place: Place) => {
     const last = dayPlaces[dayPlaces.length - 1]
     const trailingBase =
       last &&
-      (last.id === airportPlace?.id ||
+      (last.id === airportPlace?.id || last.id === departureAirportPlace?.id ||
         (allHotels.some((h) => h.id === last.id) &&
           dayPlaces.slice(0, -1).some((p) => allHotels.some((h) => h.id === p.id))))
     const at = trailingBase ? dayPlaces.length - 1 : dayPlaces.length
@@ -533,7 +547,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       if (v) remapped[i] = v
     })
     const result = finalizeGeneratedDay(
-      places, idx, mode, flight, airportPlace?.id, allHotels.map((h) => h.id),
+      places, idx, mode, flight, [airportPlace?.id, departureAirportPlace?.id].filter(Boolean) as string[], allHotels.map((h) => h.id),
       idx === perDay.length - 1,
       Object.keys(remapped).length ? remapped : undefined,
       dayStartTimes[idx]
@@ -633,7 +647,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     .filter((p) => parkFeasible(p) || wishlistIds.has(p.id))
   const parkDayIdx = new Set<number>()
   chosenParks.forEach((p, i) => {
-    const idx = fullDayIdxs[Math.min(i, fullDayIdxs.length - 1)]
+    const idx = fullDayIdxs.find(
+      (d, di) => di >= Math.min(i, fullDayIdxs.length - 1) && allowedOnDay(p, d) && !parkDayIdx.has(d)
+    ) ?? fullDayIdxs.find((d) => allowedOnDay(p, d) && !parkDayIdx.has(d))
     if (idx == null || parkDayIdx.has(idx)) return
     pushBeforeAirport(perDay[idx], p)
     if (travelFromHotel(p) > 45) dayStartTimes[idx] = '08:30'
@@ -657,6 +673,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const cap = arrMin >= 17 * 60 ? 1 : 3
     let load = 0
     for (const sight of [...remaining]) {
+      if (!allowedOnDay(sight, 0)) continue
       const chosen = daySights(0)
       if (chosen.length >= cap) break
       if (isBigSight(sight) && !wishlistIds.has(sight.id)) continue
@@ -678,11 +695,12 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const idx = daysCount - 1
     const startMin = dayStartTimes[idx] ? toMin(dayStartTimes[idx]) : 9 * 60 + 30
     const returnHotel = hotelForDay(idx)
-    const toAirport = returnHotel && airportPlace ? travel(returnHotel, airportPlace) : 30
+    const toAirport = returnHotel && departureAirportPlace ? travel(returnHotel, departureAirportPlace) : 30
     const budget = Math.max(0, airportTarget - startMin - MORNING_PREP_MIN - toAirport - 75)
     const cap = depMin >= 18 * 60 ? 2 : 1
     let load = 0
     for (const sight of [...remaining]) {
+      if (!allowedOnDay(sight, idx)) continue
       const chosen = daySights(idx)
       if (chosen.length >= cap) break
       if (isBigSight(sight)) continue
@@ -715,7 +733,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (c) coveredCentroids.push(c)
   }
   const buildCluster = (seed: Place, pool: Place[], idx: number): { set: Place[]; score: number } | null => {
-    const cap = dayTravelCap + (wishlistIds.has(seed.id) ? 60 : 0)
+    const cap = travelCapForDay(idx) + (wishlistIds.has(seed.id) ? 60 : 0)
     if (routeTravel([seed], idx) > cap) return null
     const set = [seed]
     let staySum = seed.stayMinutes || 90
@@ -742,7 +760,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         const trialStay = staySum + (cand.stayMinutes || 90)
         const trialTravel = routeTravel(trial, idx)
         // 停留＋移動留餐食空間：完整天約 09:45–20:00，餐食約 2.5 小時
-        if (trialStay + trialTravel > 500) continue
+        if (trialStay + trialTravel > (nightHotelForDay(idx)?.id !== hotelForDay(idx)?.id ? 700 : 500)) continue
         if (trialTravel > cap + (trial.some((p) => wishlistIds.has(p.id)) ? 60 : 0)) continue
         set.push(cand)
         staySum = trialStay
@@ -785,8 +803,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   for (const idx of fullDayIdxs) {
     if (parkDayIdx.has(idx) || daysCount === 1) continue
     let best: { set: Place[]; score: number } | null = null
-    for (const seed of remaining) {
-      const cluster = buildCluster(seed, remaining, idx)
+    for (const seed of remaining.filter((p) => allowedOnDay(p, idx))) {
+      const cluster = buildCluster(seed, remaining.filter((p) => allowedOnDay(p, idx)), idx)
       if (cluster && (!best || cluster.score > best.score)) best = cluster
     }
     if (!best) continue
@@ -813,8 +831,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const donorPlaces = perDay[donor]
     for (let i = donorPlaces.length - 1; i >= 0; i--) {
       const p = donorPlaces[i]
-      if (isBasePlace(p) || p.category === '知名餐廳') continue
-      if (routeTravel([p], idx) > dayTravelCap && !wishlistIds.has(p.id)) continue
+      if (isBasePlace(p) || p.category === '知名餐廳' || !allowedOnDay(p, idx)) continue
+      if (routeTravel([p], idx) > travelCapForDay(idx) && !wishlistIds.has(p.id)) continue
       donorPlaces.splice(i, 1)
       pushBeforeAirport(perDay[idx], p)
       break
@@ -882,6 +900,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       distToCenter(a) - distToCenter(b)
     const unused = restaurants.filter(
       (r) =>
+        allowedOnDay(r, idx) &&
         !usedR.has(r.id) &&
         !exclude?.has(r.id) &&
         mealHoursOk(r, tag) &&
@@ -914,7 +933,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const insertLunch = (dayPlaces: Place[], idx: number, lunch: Place) => {
     let startPos = 0
     while (startPos < dayPlaces.length && isBasePlace(dayPlaces[startPos])) startPos++
-    const endPos = dayPlaces.length && dayPlaces[dayPlaces.length - 1].id === airportPlace?.id
+    const endPos = dayPlaces.length && (dayPlaces[dayPlaces.length - 1].id === airportPlace?.id || dayPlaces[dayPlaces.length - 1].id === departureAirportPlace?.id)
       ? dayPlaces.length - 1
       : dayPlaces.length
     let bestPos = endPos
@@ -936,11 +955,11 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     dayPlaces.splice(bestPos, 0, lunch)
   }
   // 餐廳池補不上：同區市場／小吃類景點當這一餐（真實存在的站，不是編店）
-  const mealFallbackSight = (dayPlaces: Place[], exclude?: Set<string>) => {
+  const mealFallbackSight = (dayPlaces: Place[], exclude?: Set<string>, idx = 0) => {
     const center = dayCentroid(dayPlaces)
     return (
       remaining
-        .filter((p) => isMealPlace(p) && !isBigSight(p) && !exclude?.has(p.id))
+        .filter((p) => isMealPlace(p) && !isBigSight(p) && !exclude?.has(p.id) && allowedOnDay(p, idx))
         .filter(
           (p) =>
             !perDay.flat().some(
@@ -959,7 +978,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       else pushBeforeAirport(dayPlaces, meal)
       return true
     }
-    const fallback = mealFallbackSight(dayPlaces)
+    const fallback = mealFallbackSight(dayPlaces, undefined, idx)
     if (fallback) {
       takeFromRemaining(fallback)
       if (tag === '午餐') insertLunch(dayPlaces, idx, fallback)
@@ -1079,13 +1098,13 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       let candidate: Place | null = null
       if (needMeal) {
         const tag = !isFirst && !stats.hasLunch ? '午餐' : '晚餐'
-        candidate = pickRestaurant(perDay[idx], tag, tried, idx) || mealFallbackSight(perDay[idx], tried)
+        candidate = pickRestaurant(perDay[idx], tag, tried, idx) || mealFallbackSight(perDay[idx], tried, idx)
         if (!candidate) break
       } else {
         const hasBig = perDay[idx].some((p) => !isBasePlace(p) && isBigSight(p))
         candidate =
           remaining
-            .filter((p) => !tried.has(p.id))
+            .filter((p) => !tried.has(p.id) && allowedOnDay(p, idx))
             // 整趟已有同地點餐廳站時，景點版不要再補進來（廣藏市場雙筆）
             .filter(
               (p) =>
@@ -1097,7 +1116,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
             .filter((p) => !(hasBig && isBigSight(p)))
             .filter((p) => !(isFirst && arrMin >= 12 * 60 && travelFromHotel(p) > 30))
             .filter((p) => stats.sights === 0 || minDistToSet(p, daySights(idx)) <= 22)
-            .filter((p) => routeTravel([...daySights(idx), p], idx) <= dayTravelCap + 15)
+            .filter((p) => routeTravel([...daySights(idx), p], idx) <= travelCapForDay(idx) + 15)
             .sort((a, b) => distToAnchor(a) - distToAnchor(b) || weightOf(b) - weightOf(a))[0] || null
         if (!candidate) break
       }
@@ -1192,7 +1211,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const isLast = idx === daysCount - 1
     for (let guard = 0; guard < 6; guard++) {
       const stats = dayStats(idx)
-      const overTravel = stats.segmentTravel >= DAY_TRAVEL_WARNING_MINUTES
+      const isMoveDay = nightHotelForDay(idx)?.id !== hotelForDay(idx)?.id
+      const overTravel = !isMoveDay && stats.segmentTravel >= DAY_TRAVEL_WARNING_MINUTES
       const overEnd = !isLast && stats.endWithReturn > 22 * 60
       const overAirport = isLast && daysCount > 1 && stats.end > airportDeadline - 15
       if (!overTravel && !overEnd && !overAirport) break
@@ -1270,7 +1290,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 其他天住宿在最前、回程機場在最後；住宿早上準備 15 分。
   // 曾出現住宿被排到抵達日最後、入境只剩 45 分的生成結果，這裡強制拉回。
   perDay.forEach((dayPlaces, idx) => {
-    const airport = airportPlace ? dayPlaces.find((p) => p.id === airportPlace.id) : undefined
+    const airport = dayPlaces.find((p) => p.id === airportPlace?.id || p.id === departureAirportPlace?.id)
     const startHotel = hotelForDay(idx)
       ? dayPlaces.find((p) => p.id === hotelForDay(idx)!.id)
       : undefined
@@ -1532,11 +1552,20 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
 
   // 內建城市：喜好／成員／風格排名與口袋名單決定池子優先序，
   // 之後與自訂城市走同一條生成管線
-  const rawCityPlaces = getPlacesByCity(input.cityId)
-  const airport = rawCityPlaces.find(
-    (p) => p.category === '交通樞紐' || p.tags.includes('機場')
-  ) || null
-  const nonAirportPool = rawCityPlaces.filter((p) => p.id !== airport?.id && p.category !== '知名餐廳')
+  // 首爾＋釜山跨城市：兩城池子合併，首爾進、釜山出，KTX 換城市
+  const isSeoulBusan = input.cityId === 'seoul-busan'
+  const rawCityPlaces = isSeoulBusan
+    ? [...getPlacesByCity('seoul'), ...getPlacesByCity('busan')]
+    : getPlacesByCity(input.cityId)
+  const airport = isSeoulBusan
+    ? rawCityPlaces.find((p) => p.id === 'seoul-incheon-airport') || null
+    : rawCityPlaces.find(
+        (p) => p.category === '交通樞紐' || p.tags.includes('機場')
+      ) || null
+  const departureAirport = isSeoulBusan
+    ? rawCityPlaces.find((p) => p.id === 'busan-gimhae-airport') || null
+    : null
+  const nonAirportPool = rawCityPlaces.filter((p) => p.id !== airport?.id && p.id !== departureAirport?.id && p.category !== '知名餐廳')
   const rankedByTags = rankPlacesByInterestTags(nonAirportPool, input.interestIds)
   const recommendedPool = rankByMembersAndStyles(rankedByTags)
 
@@ -1546,7 +1575,7 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
     .map((item) => item.place)
   const wishlistAll = wishlist.map((item) => item.place)
   const wishlistIds = new Set(wishlistAll.map((p) => p.id))
-  const wishlistSights = wishlistAll.filter((p) => p.category !== '知名餐廳' && p.id !== airport?.id)
+  const wishlistSights = wishlistAll.filter((p) => p.category !== '知名餐廳' && p.id !== airport?.id && p.id !== departureAirport?.id)
   const wishlistRestaurants = wishlistAll.filter((p) => p.category === '知名餐廳')
   const fillerSights = recommendedPool
     .filter((p) => !wishlistIds.has(p.id))
@@ -1561,8 +1590,12 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
   const hotelPlace =
     input.hotel ||
     (daysCount > 1
-      ? buildPlaceholderHotel(input.cityId, sights.find((p) => p.lat && p.lng))
+      ? buildPlaceholderHotel(isSeoulBusan ? 'seoul' : input.cityId, sights.find((p) => p.lat && p.lng))
       : null)
+  const busanHotel: Place | null =
+    isSeoulBusan && !input.hotel && daysCount >= 3
+      ? buildPlaceholderHotel('busan')
+      : null
   const transportMode = defaultTransportModeForCity(input.cityId, input.members)
   // 四國多據點（使用者 2026-12-19 定案）：高松＋松山換住宿。
   // 沒自己填飯店、4 天以上才啟用；第一晚與最後一晚住高松（機場在高松），
@@ -1577,20 +1610,32 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
           lng: 132.7717
         }
       : null
-  const hotelByDay: Array<Place | null> | undefined = matsuyamaHotel
-    ? Array.from({ length: daysCount }, (_, idx) => {
-        // 松山晚數：4 日 1 晚、5 日 2 晚、6 日起 2–3 晚，其餘高松
-        const matsuyamaNights = daysCount >= 7 ? 3 : daysCount >= 5 ? 2 : 1
-        const firstMatsuyamaDay = daysCount - 1 - matsuyamaNights
-        return idx >= firstMatsuyamaDay && idx < daysCount - 1 ? matsuyamaHotel : hotelPlace
-      })
+  // 首爾晚數：總晚數一半進位（5 日 2＋2、6 日 3＋2），其餘釜山
+  const seoulNights = Math.ceil((daysCount - 1) / 2)
+  const hotelByDay: Array<Place | null> | undefined = busanHotel
+    ? Array.from({ length: daysCount }, (_, idx) =>
+        // 換城市日早上從首爾出發（KTX 上午移動、下午玩釜山），晚上住釜山
+        idx <= seoulNights ? hotelPlace : busanHotel
+      )
+    : matsuyamaHotel
+      ? Array.from({ length: daysCount }, (_, idx) => {
+          // 松山晚數：4 日 1 晚、5 日 2 晚、6 日起 2–3 晚，其餘高松
+          const matsuyamaNights = daysCount >= 7 ? 3 : daysCount >= 5 ? 2 : 1
+          const firstMatsuyamaDay = daysCount - 1 - matsuyamaNights
+          return idx >= firstMatsuyamaDay && idx < daysCount - 1 ? matsuyamaHotel : hotelPlace
+        })
+      : undefined
+  const cityByDay: Array<string | undefined> | undefined = busanHotel
+    ? Array.from({ length: daysCount }, (_, idx) => (idx < seoulNights ? 'seoul' : 'busan'))
     : undefined
   const result = generateDaysFromPool({
     sights,
     restaurants,
     airportPlace: daysCount > 1 ? airport : null,
+    departureAirportPlace: daysCount > 1 ? departureAirport : null,
     hotelPlace,
     hotelByDay,
+    cityByDay,
     daysCount,
     flight: input.flight,
     mode: transportMode,
@@ -1612,7 +1657,7 @@ export function buildAutoGeneratedTrip(input: AutoGenerateTripInput): PlannerSta
     dismissedRouteDays: result.perDay.map((d, idx) => `d${idx + 1}:${d.map((p) => p.id).join('>')}`),
     hotel: hotelPlace || undefined,
     customPlaces: hotelPlace
-      ? [...resolvedCustomPlaces, hotelPlace, ...(matsuyamaHotel ? [matsuyamaHotel] : [])]
+      ? [...resolvedCustomPlaces, hotelPlace, ...(matsuyamaHotel ? [matsuyamaHotel] : []), ...(busanHotel ? [busanHotel] : [])]
       : resolvedCustomPlaces,
     days: generatedDaysOutput(result, {
       daysCount,

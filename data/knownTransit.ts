@@ -35,6 +35,13 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'seoul-myeongdong', b: 'seoul-gangnam-beauty', transitMinutes: 28, transitLine: '地鐵 3 號線直達狎鷗亭', carMinutes: 24 },
   { a: 'seoul-seongsu', b: 'seoul-lotte-world', transitMinutes: 22, transitLine: '地鐵 2 號線直達蠶室', carMinutes: 18 },
 
+  // 首爾＋釜山跨城市：KTX 首爾站→釜山站多數班次約 2 小時 40 分（2026-12-19 查證 hantabi/koreaera），加兩端市區接駁估算門到門
+  { a: 'seoul-myeongdong', b: 'busan-seomyeon', transitMinutes: 185, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 270 },
+  { a: 'seoul-myeongdong', b: 'busan-nampo', transitMinutes: 190, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 275 },
+  { a: 'seoul-myeongdong', b: 'busan-gwangalli', transitMinutes: 205, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 285 },
+  { a: 'seoul-myeongdong', b: 'busan-blueline-mipo', transitMinutes: 215, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 295 },
+  { a: 'seoul-myeongdong', b: 'busan-gamcheon', transitMinutes: 200, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 280 },
+
   // ==================== 京阪神 ====================
   { a: 'kansai-kix', b: 'kansai-namba', transitMinutes: 34, transitLine: '南海電鐵 Rapi:t 特急', carMinutes: 48 },
   { a: 'kansai-kix', b: 'kansai-umeda', transitMinutes: 50, transitLine: 'JR HARUKA 關西機場特快', carMinutes: 55 },

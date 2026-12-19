@@ -111,6 +111,20 @@ describe('自動生成分區與餐食', () => {
     expect(moveDay).toBeTruthy()
   })
 
+  it('首爾＋釜山跨城市：5 日首爾進釜山出、KTX 換城市日排釜山', () => {
+    const trip = generate('seoul-busan', '首爾＋釜山', 5)
+    expect(trip.days[0].placeIds[0]).toBe('seoul-incheon-airport')
+    expect(trip.days[4].placeIds[trip.days[4].placeIds.length - 1]).toBe('busan-gimhae-airport')
+    // 換城市日（D3）早上首爾住宿出發、晚上釜山住宿收尾，中間是釜山站點
+    const move = trip.days[2]
+    expect(move.placeIds[0]).toBe('hotel-placeholder-seoul')
+    expect(move.placeIds[move.placeIds.length - 1]).toBe('hotel-placeholder-busan')
+    expect(move.placeIds.some((id) => id.startsWith('busan-'))).toBe(true)
+    // 首爾天不混釜山站、釜山天不混首爾站
+    for (const id of trip.days[1].placeIds) expect(id.startsWith('busan-')).toBe(false)
+    for (const id of trip.days[3].placeIds) expect(id.startsWith('seoul-')).toBe(false)
+  })
+
   it('首爾／釜山 4 日不重複排站、完整天有景點', () => {
     for (const [cityId, name] of [['seoul', '首爾'], ['busan', '釜山']] as const) {
       const trip = generate(cityId, name, 4)
