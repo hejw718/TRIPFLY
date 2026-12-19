@@ -1267,6 +1267,8 @@ const RAW_PLACES: Place[] = [
   { id: 'kansai-ramen-daisenso', name: 'ラーメン大戦争 京都河原町店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.007378, lng: 135.76929, stayMinutes: 60, openHours: '11:00 - 23:00（週五、六至 00:00）', summary: '河原町清爽鰹魚醬油拉麵，叉燒片數可選、免費加半球麵，開到深夜。', tips: '只收現金；部分來源載每日至 00:00，出發前建議確認', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '拉麵'] },
   { id: 'kansai-naruto-taiyaki', name: '鳴門鯛焼本舗 三条寺町店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 35.008629, lng: 135.767279, stayMinutes: 30, openHours: '11:00 - 23:00（不定休）', summary: '三條寺町薄皮鯛魚燒專賣，紅豆與地瓜餡現烤，逛河原町順路買。', tips: '信用卡不可、QR 決済可，建議備現金', estimatedCostTwd: 70, tags: ['甜點', '鯛魚燒', '河原町'] },
   { id: 'kansai-sticks-coffee', name: 'STICKS COFFEE 京都押小路', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.012318, lng: 135.762962, stayMinutes: 60, openHours: '08:00 - 16:00（不定休）', summary: '烏丸御池一帶的早午餐咖啡，手工香腸與法式吐司有名，適合京都市中心早餐。', tips: '官方時間 08:00 - 16:00，部分來源不同，出發前建議確認', estimatedCostTwd: 360, tags: ['早餐', '午餐', '咖啡'] },
+  // 比叡山 2026-12-19 她提供路線、查證後入庫（八瀨纜車冬季停駛要提醒）
+  { id: 'kansai-enryakuji', name: '比叡山延曆寺（東塔）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '文化體驗', lat: 35.0704, lng: 135.8408, stayMinutes: 180, openHours: '09:00 - 16:00（巡拜受理至 15:45）', summary: '天台宗總本山、世界遺產。根本中堂有燒了 1200 年的不滅法燈（不能拍照），可以敲鐘祈福。參拜 ¥1,000 是東塔西塔橫川共通券。', tips: '京都八瀨纜車＋索道上山來回約 ¥2,000，冬季 30 分一班、末班早；1/4–3 月中八瀨線冬季停駛，改走滋賀坂本纜車。建議早上首班上山人少', estimatedCostTwd: 600, tags: ['世界遺產', '寺廟', '京都'] },
   // 大阪晚餐池 2026-12-19 查證補入（生成完整天晚餐常因池子太薄空掉）
   { id: 'kansai-mizuno', name: '美津の（道頓堀大阪燒）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.668361, lng: 135.503223, stayMinutes: 90, openHours: '11:00 - 22:00（L.O. 21:00）', summary: '道頓堀大阪燒名店，招牌山芋焼不用麵粉、口感鬆軟。', tips: '不能預約，常排隊；臨時休業出發前確認', estimatedCostTwd: 400, tags: ['午餐', '晚餐'] },
   { id: 'kansai-ajinoya', name: '味乃家 本店（難波大阪燒）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.668052, lng: 135.500954, stayMinutes: 75, openHours: '11:00 - 22:00（週一公休）', summary: '難波巷內大阪燒老店，綜合口味與炒麵都是人氣品項。', tips: '週一公休；現場排隊，有付費快速通關可選', estimatedCostTwd: 400, tags: ['午餐', '晚餐'] },
@@ -1422,6 +1424,7 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'kansai-ramen-daisenso': { localName: 'ラーメン大戦争 京都河原町店', localAddress: '京都府京都市中京区山崎町238', checkedAt: '2026-12-19' },
   'kansai-naruto-taiyaki': { localName: '鳴門鯛焼本舗 三条寺町店', localAddress: '京都府京都市中京区三条通寺町東入石橋町6', checkedAt: '2026-12-19' },
   'kansai-sticks-coffee': { localName: 'STICKS COFFEE 京都押小路', localAddress: '京都府京都市中京区押小路通堺町西入竹屋町158-3', checkedAt: '2026-12-19' },
+  'kansai-enryakuji': { localName: '比叡山延暦寺', localAddress: '滋賀県大津市坂本本町4220', checkedAt: '2026-12-19' },
   'kansai-mizuno': { localName: '美津の', localAddress: '大阪府大阪市中央区道頓堀1-4-15', checkedAt: '2026-12-19' },
   'kansai-ajinoya': { localName: '味乃家 本店', localAddress: '大阪府大阪市中央区難波1-7-16', checkedAt: '2026-12-19' },
   'kansai-chibo': { localName: '千房 千日前本店', localAddress: '大阪府大阪市中央区難波千日前11-27', checkedAt: '2026-12-19' },
