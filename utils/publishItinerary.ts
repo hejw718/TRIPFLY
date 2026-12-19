@@ -95,6 +95,19 @@ function isHhmm(value: unknown): value is string {
   return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
 }
 
+// 公開快照不帶私人費用：站點備註裡的訂房金額、訂房者、電話、待分攤
+// 是作者自己的帳，發布時自動拿掉（planner 原文不動）。
+// 門票、車費這類公開行情價保留。
+const PRIVATE_CLAUSE_RE = /待分攤|訂房|到店付|線上刷卡|刷卡|電話|\+81[-\d]|NT\$|費用/
+export function stripPrivateCostClauses(summary: string): string {
+  const noParen = summary.replace(/[（(][^）)]*(?:待分攤|訂房|到店付|刷卡)[^）)]*[）)]/g, '')
+  return noParen
+    .split(/[；;]/)
+    .map((c) => c.trim())
+    .filter((c) => c && !PRIVATE_CLAUSE_RE.test(c))
+    .join('；')
+}
+
 function sanitizePlace(raw: Place, cityId: CityId, meta: { cityName: string; country: string }): Place {
   return {
     id: cleanText(raw.id, 120),
@@ -107,7 +120,7 @@ function sanitizePlace(raw: Place, cityId: CityId, meta: { cityName: string; cou
     lng: clampNumber(raw.lng, -180, 180, 0),
     stayMinutes: Math.round(clampNumber(raw.stayMinutes, 0, 24 * 60, 60)),
     openHours: cleanOpenHours(cleanText(raw.openHours, 200)),
-    summary: cleanMultiline(raw.summary, 300),
+    summary: stripPrivateCostClauses(cleanMultiline(raw.summary, 300)),
     estimatedCostTwd: Math.round(clampNumber(raw.estimatedCostTwd, 0, 100000, 0)),
     tags: Array.isArray(raw.tags) ? raw.tags.map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 8) : []
     // affiliate 一律不帶進公開快照，避免把廣告商品說成作者用到的
