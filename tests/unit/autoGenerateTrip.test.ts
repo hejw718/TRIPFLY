@@ -90,6 +90,27 @@ describe('自動生成分區與餐食', () => {
     expect(gwangjang.length).toBeLessThanOrEqual(1)
   })
 
+  it('四國多據點：5 日高松＋松山換住宿，松山景點排得進去', () => {
+    const trip = generate('shikoku', '四國', 5)
+    const allIds = trip.days.flatMap((d) => d.placeIds)
+    // 松山住宿佔位出現，且有松山景點（道後／松山城下）
+    expect(allIds).toContain('hotel-placeholder-shikoku-matsuyama')
+    expect(
+      allIds.some((id) =>
+        ['shikoku-dogo-onsen', 'shikoku-asuka-no-yu', 'shikoku-matsuyama-castle', 'shikoku-saka-no-ue'].includes(id)
+      )
+    ).toBe(true)
+    // 最後一晚回高松（機場在高松），回程日從高松住宿出發
+    expect(trip.days[4].placeIds[0]).toBe('hotel-placeholder-shikoku')
+    // 換住宿日：早上舊住宿、晚上新住宿收尾
+    const moveDay = trip.days.find(
+      (d) =>
+        d.placeIds[0] === 'hotel-placeholder-shikoku' &&
+        d.placeIds[d.placeIds.length - 1] === 'hotel-placeholder-shikoku-matsuyama'
+    )
+    expect(moveDay).toBeTruthy()
+  })
+
   it('首爾／釜山 4 日不重複排站、完整天有景點', () => {
     for (const [cityId, name] of [['seoul', '首爾'], ['busan', '釜山']] as const) {
       const trip = generate(cityId, name, 4)

@@ -919,7 +919,7 @@ const RAW_PLACES: Place[] = [
     cityId: 'shikoku',
     cityName: '四國',
     country: '日本',
-    category: '住宿區域',
+    category: '文化體驗',
     lat: 33.8521,
     lng: 132.7864,
     stayMinutes: 180,
@@ -1297,7 +1297,16 @@ const RAW_PLACES: Place[] = [
   { id: 'shikoku-tamamo-park', name: '史跡高松城跡・玉藻公園', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 34.3503, lng: 134.05162, stayMinutes: 90, openHours: '約 06:00 - 18:00（依季節不同，12/29 - 31 休園）', summary: 'JR 高松站旁海城遺跡，護城河引海水，步行約 5 分鐘。', estimatedCostTwd: 65, tags: ['歷史', '庭園'] },
   { id: 'shikoku-engiya', name: '人情味酒場 Engiya（高松居酒屋）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.34552, lng: 134.0491, stayMinutes: 90, openHours: '17:00 - 23:00（不定休）', summary: '高松在地居酒屋，骨付鳥與瀨戶內海鮮，只賣晚餐。', tips: '座位少，熱門時段先訂位；備現金', estimatedCostTwd: 750, tags: ['晚餐'] },
   { id: 'shikoku-yashima', name: '屋島山上（屋島寺・展望台）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 34.35792, lng: 134.10125, stayMinutes: 180, openHours: '境內自由參拜（交流館 09:00 - 17:00，週二休）', summary: '高松屋島山上寺院與瀨戶內海展望，半日行程。', tips: '電車屋島站轉接駁巴士上山', estimatedCostTwd: 300, tags: ['歷史', '展望台'] },
-  { id: 'shikoku-sugidama-takamatsu', name: '杉玉 JR 高松站店（壽司居酒屋）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.35128, lng: 134.04662, stayMinutes: 75, openHours: '11:30 - 14:30／17:00 - 23:00', summary: '高松站直結壽司居酒屋，抵達日或雨天的方便晚餐。', tips: '可預約', estimatedCostTwd: 650, tags: ['午餐', '晚餐'] }
+  { id: 'shikoku-sugidama-takamatsu', name: '杉玉 JR 高松站店（壽司居酒屋）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.35128, lng: 134.04662, stayMinutes: 75, openHours: '11:30 - 14:30／17:00 - 23:00', summary: '高松站直結壽司居酒屋，抵達日或雨天的方便晚餐。', tips: '可預約', estimatedCostTwd: 650, tags: ['午餐', '晚餐'] },
+  // 四國多據點補松山池 2026-12-19 查證入庫
+  { id: 'shikoku-o-kaido', name: '大街道商店街（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '美食商圈', lat: 33.8388, lng: 132.77, stayMinutes: 75, openHours: '依各店營業時間', summary: '松山最熱鬧的拱廊商店街，逛街吃飯都在這一帶。', estimatedCostTwd: 300, tags: ['購物', '商店街'] },
+  { id: 'shikoku-saka-no-ue', name: '坂上之雲博物館', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 33.84177, lng: 132.76921, stayMinutes: 75, openHours: '09:00 - 18:30（週一休館）', summary: '安藤忠雄設計的文學博物館，松山城下散步順路。', tips: '週一休館，臨時休館查官方月曆', estimatedCostTwd: 110, tags: ['博物館', '歷史'] },
+  { id: 'shikoku-bansuisou', name: '萬翠莊', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 33.84244, lng: 132.76822, stayMinutes: 50, openHours: '09:00 - 18:00（週一休館）', summary: '松山城下的法式洋館，與坂上之雲博物館步行約 2 分鐘。', tips: '週一休館', estimatedCostTwd: 90, tags: ['歷史', '建築'] },
+  { id: 'shikoku-asuka-no-yu', name: '道後溫泉別館 飛鳥乃湯泉', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化體驗', lat: 33.85227, lng: 132.78467, stayMinutes: 90, openHours: '06:00 - 23:00（最後入館 22:30）', summary: '道後溫泉別館，飛鳥時代風格浴場，泡湯加休憩約 90 分鐘。', estimatedCostTwd: 280, tags: ['溫泉', '長輩友善'] },
+  { id: 'shikoku-isaniwa', name: '伊佐爾波神社', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 33.85066, lng: 132.78892, stayMinutes: 40, openHours: '06:00 - 18:00（朱印至 17:00）', summary: '道後溫泉旁的朱紅神社，登 135 階石段俯瞰溫泉街。', tips: '石段較陡，長輩量力而為', estimatedCostTwd: 0, tags: ['神社', '歷史'] },
+  { id: 'shikoku-goshiki', name: '五志喜（松山鯛魚麵線）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83813, lng: 132.76869, stayMinutes: 80, openHours: '11:00 - 14:00／17:00 - 21:00（不定休）', summary: '愛媛鄉土料理名店，招牌鯛魚麵線。', tips: '可預約，晚餐建議先訂位', estimatedCostTwd: 550, tags: ['午餐', '晚餐'] },
+  { id: 'shikoku-kotori', name: 'Kotori 鍋燒烏龍麵（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.8362, lng: 132.76962, stayMinutes: 45, openHours: '10:00 - 14:00（週三公休，賣完提早結束）', summary: '松山鍋燒烏龍麵老店，只賣午餐的在地味道。', tips: '只收現金，尖峰排隊；公休出發前確認', estimatedCostTwd: 180, tags: ['午餐'] },
+  { id: 'shikoku-duet', name: 'Duet 肉醬義大利麵（松山市駅前）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83635, lng: 132.76357, stayMinutes: 60, openHours: '11:00 - 15:30／17:00 - 21:30（週二公休）', summary: '松山人從小吃到大的肉醬麵，份量驚人，小份約一人份。', tips: '週二公休；只收現金，尖峰常排隊', estimatedCostTwd: 260, tags: ['午餐', '晚餐'] }
 
 
 ]
@@ -1434,7 +1443,15 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'shikoku-tamamo-park': { localName: '史跡高松城跡・玉藻公園', localAddress: '香川県高松市玉藻町2-1', checkedAt: '2026-12-19' },
   'shikoku-engiya': { localName: '人情味酒場 えんぎ屋', localAddress: '香川県高松市古新町10-6', checkedAt: '2026-12-19' },
   'shikoku-yashima': { localName: '屋島寺', localAddress: '香川県高松市屋島東町1808', checkedAt: '2026-12-19' },
-  'shikoku-sugidama-takamatsu': { localName: '鮨 酒 肴 杉玉 JR高松駅', localAddress: '香川県高松市浜ノ町1-20', checkedAt: '2026-12-19' }
+  'shikoku-sugidama-takamatsu': { localName: '鮨 酒 肴 杉玉 JR高松駅', localAddress: '香川県高松市浜ノ町1-20', checkedAt: '2026-12-19' },
+  'shikoku-o-kaido': { localName: '大街道商店街', localAddress: '愛媛県松山市大街道1丁目・2丁目', checkedAt: '2026-12-19' },
+  'shikoku-saka-no-ue': { localName: '坂の上の雲ミュージアム', localAddress: '愛媛県松山市一番町3-20', checkedAt: '2026-12-19' },
+  'shikoku-bansuisou': { localName: '萬翠荘', localAddress: '愛媛県松山市一番町3-3-7', checkedAt: '2026-12-19' },
+  'shikoku-asuka-no-yu': { localName: '道後温泉別館 飛鳥乃湯泉', localAddress: '愛媛県松山市道後湯之町19-22', checkedAt: '2026-12-19' },
+  'shikoku-isaniwa': { localName: '伊佐爾波神社', localAddress: '愛媛県松山市桜谷町173', checkedAt: '2026-12-19' },
+  'shikoku-goshiki': { localName: '郷土料理 五志喜 本店', localAddress: '愛媛県松山市三番町3-5-4', checkedAt: '2026-12-19' },
+  'shikoku-kotori': { localName: 'ことり', localAddress: '愛媛県松山市湊町3-7-2', checkedAt: '2026-12-19' },
+  'shikoku-duet': { localName: 'でゅえっと 市駅前店', localAddress: '愛媛県松山市湊町5-2-1', checkedAt: '2026-12-19' }
 }
 
 export const PLACES: Place[] = RAW_PLACES.map((p) => {
