@@ -47,6 +47,14 @@ const {
 const publishedIds = computed(
   () => new Set(myPublished.value.map((item) => item.sourcePlannerId)),
 )
+// 上架狀態標示：卡片一眼看出哪些已上架、哪些還沒（登入後才知道上架清單）
+const publishedByTripId = computed(
+  () => new Map(myPublished.value.map((item) => [item.sourcePlannerId, item])),
+)
+const statusFilter = ref<'all' | 'published' | 'unpublished'>('all')
+const publishedCount = computed(
+  () => trips.value.filter((trip) => publishedIds.value.has(trip.id)).length,
+)
 // 可清理的空行程份數（純空白、未分享、未上架；有實質內容的不算）
 const emptyDraftCount = ref(0)
 function refreshEmptyDraftCount() {
@@ -227,12 +235,15 @@ function handleCleanupEmptyDrafts() {
 
 const filteredTrips = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return trips.value
-  return trips.value.filter(
-    (trip) =>
+  return trips.value.filter((trip) => {
+    if (statusFilter.value === 'published' && !publishedIds.value.has(trip.id)) return false
+    if (statusFilter.value === 'unpublished' && publishedIds.value.has(trip.id)) return false
+    if (!q) return true
+    return (
       trip.title.toLowerCase().includes(q) ||
       trip.destination.toLowerCase().includes(q)
-  )
+    )
+  })
 })
 
 function dateRangeLabel(trip: MyTripSummary): string {
@@ -331,6 +342,28 @@ async function copyCollabLink(trip: MyTripSummary) {
         placeholder="搜尋行程名稱或目的地，例如：釜山、四國"
         class="w-full min-h-[44px] rounded-full border border-[#C9D6DF] bg-white px-5 py-2.5 text-sm text-[#1E3240] placeholder:text-[#8FA4B3] focus:border-[#1E3240] focus:outline-none"
       />
+      <!-- 上架狀態篩選：快速看哪些已上架、哪些還沒 -->
+      <div v-if="authUser" class="mt-3 flex flex-wrap gap-2" role="group" aria-label="依上架狀態篩選">
+        <button
+          v-for="option in [
+            { value: 'all', label: `全部（${trips.length}）` },
+            { value: 'published', label: `已上架（${publishedCount}）` },
+            { value: 'unpublished', label: `未上架（${trips.length - publishedCount}）` },
+          ] as const"
+          :key="option.value"
+          type="button"
+          class="rounded-full px-4 font-medium transition-colors btn-h-sm"
+          :class="
+            statusFilter === option.value
+              ? 'bg-[#1E3240] text-white'
+              : 'border border-[#C9D6DF] bg-white text-[#3C5464] hover:border-[#1E3240]'
+          "
+          :aria-pressed="statusFilter === option.value"
+          @click="statusFilter = option.value"
+        >
+          {{ option.label }}
+        </button>
+      </div>
     </div>
 
     <!-- 空狀態 -->
@@ -383,7 +416,13 @@ async function copyCollabLink(trip: MyTripSummary) {
       v-else-if="loaded && filteredTrips.length === 0"
       class="mt-8 text-center text-sm text-[#5D7485]"
     >
-      找不到符合「{{ searchQuery }}」的行程，換個關鍵字試試。
+      {{
+        searchQuery.trim()
+          ? `找不到符合「${searchQuery}」的行程，換個關鍵字試試。`
+          : statusFilter === 'published'
+            ? '還沒有已上架的行程。'
+            : '全部行程都已上架。'
+      }}
     </p>
 
     <!-- 行程卡片 -->
@@ -396,7 +435,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         :key="trip.id"
         class="paper-panel flex min-w-0 flex-col overflow-hidden"
       >
-        <NuxtLink :to="`/planner/${trip.id}`" class="block">
+        <NuxtLink :to="`/planner/${trip.id}`" class="relative block">
           <img
             :src="tripCover(trip)"
             :alt="`${trip.destination}行程封面`"
@@ -404,6 +443,13 @@ async function copyCollabLink(trip: MyTripSummary) {
             loading="lazy"
             @error="handleCoverError($event, trip)"
           />
+          <!-- 已上架在封面上特別標示，掃列表就分得出來 -->
+          <span
+            v-if="publishedByTripId.has(trip.id)"
+            class="absolute left-3 top-3 rounded-full bg-[#2F5D4A] px-2.5 py-1 text-mini font-bold text-white shadow"
+          >
+            ● 已上架
+          </span>
         </NuxtLink>
         <div class="flex min-w-0 flex-1 flex-col gap-2 p-4">
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -421,6 +467,19 @@ async function copyCollabLink(trip: MyTripSummary) {
               "
             >
               {{ trip.isCloud ? '☁ 可共編' : '只在這台裝置' }}
+            </span>
+            <NuxtLink
+              v-if="publishedByTripId.get(trip.id)"
+              :to="`/itinerary/${publishedByTripId.get(trip.id)!.slug}`"
+              class="rounded-full bg-[#2F5D4A] px-2 py-0.5 font-bold text-white hover:bg-[#264C3D]"
+            >
+              已上架・看公開頁 →
+            </NuxtLink>
+            <span
+              v-else-if="authUser"
+              class="rounded-full border border-[#D7E1E8] px-2 py-0.5 font-medium text-[#7B91A1]"
+            >
+              未上架
             </span>
           </div>
 
