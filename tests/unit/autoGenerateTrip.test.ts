@@ -56,6 +56,20 @@ describe('自動生成分區與餐食', () => {
     }
   })
 
+  it('海巡補池後：首爾完整天有晚餐、沖繩 6 日無空天、東京樂園日有晚餐', () => {
+    const seoul = generate('seoul', '首爾', 5)
+    for (const day of seoul.days.slice(1, -1)) {
+      expect(Object.values(day.stopMealOverrides || {}), `首爾 D${day.dayNumber}`).toContain('dinner')
+    }
+    const okinawa = generate('okinawa', '沖繩', 6)
+    for (const day of okinawa.days.slice(1, -1)) {
+      expect(day.placeIds.length, `沖繩 D${day.dayNumber}`).toBeGreaterThanOrEqual(2)
+    }
+    const tokyo = generate('tokyo', '東京', 4)
+    const parkDay = tokyo.days.find((d) => d.placeIds.includes('tokyo-disney'))!
+    expect(Object.values(parkDay.stopMealOverrides || {})).toContain('dinner')
+  })
+
   it('首爾／釜山 4 日不重複排站、完整天有景點', () => {
     for (const [cityId, name] of [['seoul', '首爾'], ['busan', '釜山']] as const) {
       const trip = generate(cityId, name, 4)

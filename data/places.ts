@@ -1273,7 +1273,31 @@ const RAW_PLACES: Place[] = [
   { id: 'kansai-chibo', name: '千房 千日前本店（大阪燒）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.665369, lng: 135.503955, stayMinutes: 75, openHours: '11:00 - 23:00（L.O. 22:00）', summary: '千日前大阪燒本店，座位多、開得晚，招牌道頓堀焼份量足。', tips: '可預約，三家大阪燒裡相對好排', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
   // 奈良午餐池 2026-12-19 查證補入（奈良日午餐原本無店可排）
   { id: 'kansai-shizuka-nara', name: '志津香 公園店（奈良釜飯）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.684287, lng: 135.836926, stayMinutes: 90, openHours: '平日 11:00 - 15:00、週末 11:00 - 16:00（週二公休）', summary: '奈良公園旁釜飯名店，奈良七種釜飯現點現炊，只賣午餐。', tips: '常排隊，11:00 前到較保險；現炊約 20 分鐘，建議備現金', estimatedCostTwd: 400, tags: ['午餐'] },
-  { id: 'kansai-kasuga-ninaijaya', name: '春日荷茶屋（奈良萬葉粥）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.682347, lng: 135.843423, stayMinutes: 60, openHours: '10:30 - 16:30（L.O. 16:00，休業日逐月公告）', summary: '春日大社直營庭園茶屋，萬葉粥清淡養生，逛奈良公園順路午餐。', tips: '休業日逐月公告（多為週二），出發前查官方', estimatedCostTwd: 300, tags: ['午餐', '長輩友善'] }
+  { id: 'kansai-kasuga-ninaijaya', name: '春日荷茶屋（奈良萬葉粥）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.682347, lng: 135.843423, stayMinutes: 60, openHours: '10:30 - 16:30（L.O. 16:00，休業日逐月公告）', summary: '春日大社直營庭園茶屋，萬葉粥清淡養生，逛奈良公園順路午餐。', tips: '休業日逐月公告（多為週二），出發前查官方', estimatedCostTwd: 300, tags: ['午餐', '長輩友善'] },
+  // 海巡補池 2026-12-19：Threads 搜尋撈候選、逐家查證後入庫（首爾晚餐／沖繩／東京晚餐／四國）
+  { id: 'seoul-geumdwaeji', name: '金豬食堂（藥水烤肉）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.557141, lng: 127.011812, stayMinutes: 90, openHours: '11:30 - 23:00', summary: '藥水站人氣烤肉名店，五花與梅花肉專人代烤。', tips: '常排隊，建議現場候位；公休出發前確認', estimatedCostTwd: 700, tags: ['午餐', '晚餐', '烤肉'] },
+  { id: 'seoul-manjok-jokbal', name: '滿足五香豬腳（市廳店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.563651, lng: 126.976299, stayMinutes: 90, openHours: '平日 11:30 - 22:00、週末 12:00 - 22:00', summary: '市廳旁豬腳名店，五香豬腳附年糕餃子湯，份量適合分食。', tips: '常排隊，尖峰提早到', estimatedCostTwd: 500, tags: ['午餐', '晚餐'] },
+  { id: 'seoul-keunkiwajip', name: '大瓦房醬蟹（安國）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.578777, lng: 126.985428, stayMinutes: 75, openHours: '11:30 - 21:00（休息 15:00 - 17:30）', summary: '安國醬蟹名店，醬油蟹膏濃郁，價格偏高的一餐。', tips: '週一可能公休，出發前確認；晚餐要早吃', estimatedCostTwd: 1350, tags: ['午餐', '晚餐'] },
+  { id: 'seoul-seongsu-gamjatang', name: '松林馬鈴薯湯（聖水）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.543045, lng: 127.054459, stayMinutes: 75, openHours: '24 小時', summary: '聖水洞 24 小時馬鈴薯排骨湯，一人份湯飯也有。', tips: '全員到齊才入座', estimatedCostTwd: 300, tags: ['午餐', '晚餐', '一人友善'] },
+  { id: 'seoul-solsot-hannam', name: 'SOLSOT 釜飯（漢南店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.537046, lng: 127.001665, stayMinutes: 60, openHours: '11:30 - 21:00（L.O. 20:30）', summary: '漢南洞釜飯專賣，牛排與鯛魚干貝釜飯是招牌。', tips: '下午可能休息，尖峰常候位', estimatedCostTwd: 420, tags: ['午餐', '晚餐'] },
+  { id: 'seoul-jojo-kalguksu', name: 'JOJO 蛤蜊刀削麵（聖水店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.545206, lng: 127.056813, stayMinutes: 60, openHours: '10:00 - 21:30（L.O. 21:00）', summary: '聖水蛤蜊刀削麵配海鮮蔥餅，清爽順口。', tips: '尖峰候位長，建議先抽號', estimatedCostTwd: 300, tags: ['午餐', '晚餐', '一人友善'] },
+  { id: 'okinawa-junglia', name: 'JUNGLIA 沖繩主題樂園', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '景點', lat: 26.642643, lng: 127.971904, stayMinutes: 300, openHours: '10:00 - 17:00（依日期變動，出發前查官方日曆）', summary: '沖繩北部大型主題樂園，叢林探險設施與表演，全日行程。', tips: '熱門設施需整理券，先裝官方 App；票價出發前確認', estimatedCostTwd: 1800, tags: ['主題樂園', '全日行程', '親子'] },
+  { id: 'okinawa-shurijo', name: '首里城公園', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '文化古蹟', lat: 26.217395, lng: 127.718537, stayMinutes: 120, openHours: '08:30 - 18:00（4 - 11 月至 19:00）', summary: '琉球王國王城遺址，正殿已重新公開，紅牆與石門是那霸代表景觀。', tips: '進正殿內部需預約時段票，不另收費', estimatedCostTwd: 220, tags: ['世界遺產', '歷史', '那霸'] },
+  { id: 'okinawa-manzamo', name: '万座毛', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '海景散步', lat: 26.505382, lng: 127.850353, stayMinutes: 45, openHours: '08:00 - 19:00（3 - 10 月至 20:00）', summary: '恩納村象鼻岩海景展望，遊步道短程好走，可與琉球村串連。', estimatedCostTwd: 30, tags: ['海景', '展望台'] },
+  { id: 'okinawa-southeast-botanical', name: '東南植物樂園', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '景點', lat: 26.375637, lng: 127.806442, stayMinutes: 90, openHours: '09:30 - 17:00（燈飾期間夜間至 22:00，依日曆）', summary: '沖繩市熱帶植物園，冬季南國燈飾是夜間亮點。', tips: '燈飾為季節限定，出發前查官方日曆', estimatedCostTwd: 550, tags: ['庭園', '夜景', '親子'] },
+  { id: 'okinawa-ryukyu-mura', name: '琉球村', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '文化體驗', lat: 26.4295, lng: 127.7753, stayMinutes: 120, openHours: '09:30 - 17:00（最終受付 16:00）', summary: '恩納村琉球傳統村落，每日四場太鼓舞表演與手作體驗。', estimatedCostTwd: 450, tags: ['文化體驗', '親子'] },
+  { id: 'okinawa-chanya', name: 'Ramen Chanya（那霸宵夜拉麵）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.215568, lng: 127.685318, stayMinutes: 45, openHours: '20:00 - 02:00（週五六至 05:00、週日公休）', summary: '牧志深夜蝦湯頭拉麵，20:00 才開門的宵夜型小店。', tips: '宵夜型，20:00 前沒開；出發前確認時間', estimatedCostTwd: 300, tags: ['晚餐', '拉麵'] },
+  { id: 'okinawa-motobu-yakiniku', name: '燒肉本部牧場 國際通店', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.2135, lng: 127.6811, stayMinutes: 90, openHours: '11:30 - 22:30（L.O. 21:30，不定休）', summary: '國際通本部牛燒肉，套餐一次吃到多部位。', tips: '可預約，建議先訂位', estimatedCostTwd: 1600, tags: ['午餐', '晚餐', '燒肉'] },
+  { id: 'okinawa-buchi', name: '炭火燒肉 Buchi 久茂地店', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.21513, lng: 127.681596, stayMinutes: 90, openHours: '17:00 - 22:00（L.O. 21:30，週三公休）', summary: '久茂地黑毛和牛炭火燒肉，只賣晚餐。', tips: '週三公休；可預約，90 分鐘制', estimatedCostTwd: 850, tags: ['晚餐', '燒肉'] },
+  { id: 'tokyo-bazooka-f', name: '燒肉 Bazooka F 新宿總本店', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.69538, lng: 139.697245, stayMinutes: 90, openHours: '16:00 - 24:00（L.O. 23:00）', summary: '新宿燒肉名店，招牌橫膈膜肉開到深夜。', tips: '可預約，晚餐尖峰先訂位', estimatedCostTwd: 1500, tags: ['晚餐', '燒肉'] },
+  { id: 'tokyo-jojoen-soramachi', name: '敘敘苑 晴空塔 Solamachi 店', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.71004, lng: 139.80946, stayMinutes: 90, openHours: '10:30 - 23:00（L.O. 21:30，不定休）', summary: '晴空塔 30 樓燒肉夜景座位，奢侈一餐的選擇。', tips: '可預約；另加服務費', estimatedCostTwd: 2100, tags: ['午餐', '晚餐', '燒肉'] },
+  { id: 'tokyo-kagari-ginza', name: '銀座 篝 本店（雞白湯拉麵）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.671078, lng: 139.761213, stayMinutes: 60, openHours: '11:00 - 21:30（不定休）', summary: '銀座雞白湯拉麵名店，濃厚湯頭配季節蔬菜。', tips: '不能預約，常排隊 20 分鐘以上', estimatedCostTwd: 430, tags: ['午餐', '晚餐', '拉麵'] },
+  { id: 'tokyo-imahan-ningyocho', name: '人形町今半 本店（壽喜燒）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.685734, lng: 139.78364, stayMinutes: 90, openHours: '平日 11:00 - 15:00／17:00 - 22:00、週末 11:00 - 22:00', summary: '人形町壽喜燒老店（與淺草今半不同公司），專人桌邊服務。', tips: '強烈建議事先預約', estimatedCostTwd: 2300, tags: ['午餐', '晚餐'] },
+  { id: 'tokyo-kiwamiya-shibuya', name: '極味屋 澀谷 Parco 店（漢堡排）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.661989, lng: 139.698784, stayMinutes: 75, openHours: '平日 11:30 - 23:00、週末 11:00 - 22:30', summary: '澀谷自己煎的漢堡排名店，鐵板現煎配白飯。', tips: '受付截止約平日 21:00／週末 20:30，要提早到排隊', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
+  { id: 'shikoku-tamamo-park', name: '史跡高松城跡・玉藻公園', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 34.3503, lng: 134.05162, stayMinutes: 90, openHours: '約 06:00 - 18:00（依季節不同，12/29 - 31 休園）', summary: 'JR 高松站旁海城遺跡，護城河引海水，步行約 5 分鐘。', estimatedCostTwd: 65, tags: ['歷史', '庭園'] },
+  { id: 'shikoku-engiya', name: '人情味酒場 Engiya（高松居酒屋）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.34552, lng: 134.0491, stayMinutes: 90, openHours: '17:00 - 23:00（不定休）', summary: '高松在地居酒屋，骨付鳥與瀨戶內海鮮，只賣晚餐。', tips: '座位少，熱門時段先訂位；備現金', estimatedCostTwd: 750, tags: ['晚餐'] },
+  { id: 'shikoku-yashima', name: '屋島山上（屋島寺・展望台）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 34.35792, lng: 134.10125, stayMinutes: 180, openHours: '境內自由參拜（交流館 09:00 - 17:00，週二休）', summary: '高松屋島山上寺院與瀨戶內海展望，半日行程。', tips: '電車屋島站轉接駁巴士上山', estimatedCostTwd: 300, tags: ['歷史', '展望台'] },
+  { id: 'shikoku-sugidama-takamatsu', name: '杉玉 JR 高松站店（壽司居酒屋）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.35128, lng: 134.04662, stayMinutes: 75, openHours: '11:30 - 14:30／17:00 - 23:00', summary: '高松站直結壽司居酒屋，抵達日或雨天的方便晚餐。', tips: '可預約', estimatedCostTwd: 650, tags: ['午餐', '晚餐'] }
 
 
 ]
@@ -1315,7 +1339,9 @@ const SCENE_TAGS_BY_ID: Record<string, string[]> = {
   'jeju-woojin': ['一人友善'],
   'jeju-jamae-guksu': ['一人友善'],
   'jeju-su-udon': ['一人友善'],
-  'kansai-ramen-daisenso': ['一人友善']
+  'kansai-ramen-daisenso': ['一人友善'],
+  'seoul-seongsu-gamjatang': ['一人友善'],
+  'seoul-jojo-kalguksu': ['一人友善']
 }
 
 // 當地語言名稱／地址（2026-12-14 查證：VISITKOREA、VisitJeju、Visit Busan、
@@ -1384,7 +1410,31 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'kansai-ajinoya': { localName: '味乃家 本店', localAddress: '大阪府大阪市中央区難波1-7-16', checkedAt: '2026-12-19' },
   'kansai-chibo': { localName: '千房 千日前本店', localAddress: '大阪府大阪市中央区難波千日前11-27', checkedAt: '2026-12-19' },
   'kansai-shizuka-nara': { localName: '釜めし志津香 公園店', localAddress: '奈良県奈良市登大路町59-11', checkedAt: '2026-12-19' },
-  'kansai-kasuga-ninaijaya': { localName: '春日荷茶屋', localAddress: '奈良県奈良市春日野町160', checkedAt: '2026-12-19' }
+  'kansai-kasuga-ninaijaya': { localName: '春日荷茶屋', localAddress: '奈良県奈良市春日野町160', checkedAt: '2026-12-19' },
+  // 海巡補池 2026-12-19 查證地址
+  'seoul-geumdwaeji': { localName: '금돼지식당', localAddress: '서울특별시 중구 다산로 149', checkedAt: '2026-12-19' },
+  'seoul-manjok-jokbal': { localName: '만족오향족발 시청점', localAddress: '서울특별시 중구 서소문로 134-7', checkedAt: '2026-12-19' },
+  'seoul-keunkiwajip': { localName: '큰기와집', localAddress: '서울특별시 종로구 북촌로 22', checkedAt: '2026-12-19' },
+  'seoul-seongsu-gamjatang': { localName: '소문난성수감자탕', localAddress: '서울특별시 성동구 연무장길 45', checkedAt: '2026-12-19' },
+  'seoul-solsot-hannam': { localName: '솔솥 한남점', localAddress: '서울특별시 용산구 이태원로54가길 26', checkedAt: '2026-12-19' },
+  'seoul-jojo-kalguksu': { localName: '조조칼국수 성수점', localAddress: '서울특별시 성동구 성수일로8길 55', checkedAt: '2026-12-19' },
+  'okinawa-junglia': { localName: 'ジャングリア沖縄', localAddress: '沖縄県国頭郡今帰仁村呉我山553-1', checkedAt: '2026-12-19' },
+  'okinawa-shurijo': { localName: '首里城公園', localAddress: '沖縄県那覇市首里金城町1-2', checkedAt: '2026-12-19' },
+  'okinawa-manzamo': { localName: '万座毛', localAddress: '沖縄県国頭郡恩納村字恩納2767', checkedAt: '2026-12-19' },
+  'okinawa-southeast-botanical': { localName: '東南植物楽園', localAddress: '沖縄県沖縄市知花2146', checkedAt: '2026-12-19' },
+  'okinawa-ryukyu-mura': { localName: '琉球村', localAddress: '沖縄県国頭郡恩納村山田1130', checkedAt: '2026-12-19' },
+  'okinawa-chanya': { localName: 'ラーメン ちゃんや', localAddress: '沖縄県那覇市牧志1-2-30', checkedAt: '2026-12-19' },
+  'okinawa-motobu-yakiniku': { localName: '焼肉もとぶ牧場 国際通り店', localAddress: '沖縄県那覇市松尾1-1-2', checkedAt: '2026-12-19' },
+  'okinawa-buchi': { localName: '炭火焼肉 ぶち 久茂地店', localAddress: '沖縄県那覇市久茂地3-12-1', checkedAt: '2026-12-19' },
+  'tokyo-bazooka-f': { localName: '焼肉バズーカF 新宿総本店', localAddress: '東京都新宿区西新宿7-15-5', checkedAt: '2026-12-19' },
+  'tokyo-jojoen-soramachi': { localName: '叙々苑 東京スカイツリータウン・ソラマチ店', localAddress: '東京都墨田区押上1-1-2', checkedAt: '2026-12-19' },
+  'tokyo-kagari-ginza': { localName: '銀座 篝 本店', localAddress: '東京都中央区銀座6-4-12', checkedAt: '2026-12-19' },
+  'tokyo-imahan-ningyocho': { localName: '人形町今半 人形町本店', localAddress: '東京都中央区日本橋人形町2-9-12', checkedAt: '2026-12-19' },
+  'tokyo-kiwamiya-shibuya': { localName: '極味や 渋谷パルコ店', localAddress: '東京都渋谷区宇田川町15-1', checkedAt: '2026-12-19' },
+  'shikoku-tamamo-park': { localName: '史跡高松城跡・玉藻公園', localAddress: '香川県高松市玉藻町2-1', checkedAt: '2026-12-19' },
+  'shikoku-engiya': { localName: '人情味酒場 えんぎ屋', localAddress: '香川県高松市古新町10-6', checkedAt: '2026-12-19' },
+  'shikoku-yashima': { localName: '屋島寺', localAddress: '香川県高松市屋島東町1808', checkedAt: '2026-12-19' },
+  'shikoku-sugidama-takamatsu': { localName: '鮨 酒 肴 杉玉 JR高松駅', localAddress: '香川県高松市浜ノ町1-20', checkedAt: '2026-12-19' }
 }
 
 export const PLACES: Place[] = RAW_PLACES.map((p) => {

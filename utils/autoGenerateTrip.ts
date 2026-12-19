@@ -128,13 +128,21 @@ export function finalizeGeneratedDay(
   const conflictOf = (list: Place[]) => {
     const tl = timelineOf(list)
     for (let i = 0; i < list.length; i++) {
-      const m = (list[i].openHours || '').match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
-      if (!m || /24\s*小時/.test(list[i].openHours || '')) continue
-      const openMin = Number(m[1]) * 60 + Number(m[2])
-      const closeMin = Number(m[3]) * 60 + Number(m[4])
-      if (closeMin <= openMin) continue
+      // 分段營業（午餐／晚餐兩段）取最早開門與最晚關門，
+      // 只看第一段會把晚餐時段的店誤判打烊刪掉（人形町今半 17:00 後被刪）
+      const ranges = [...(list[i].openHours || '').matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
+      if (!ranges.length || /24\s*小時/.test(list[i].openHours || '')) continue
+      const openMin = Math.min(...ranges.map((m) => Number(m[1]) * 60 + Number(m[2])))
+      const closeMin = Math.max(
+        ...ranges.map((m) => {
+          const open = Number(m[1]) * 60 + Number(m[2])
+          const close = Number(m[3]) * 60 + Number(m[4])
+          return close <= open ? close + 24 * 60 : close
+        })
+      )
       const arr = toMin(tl[i].arrivalTime)
-      const dep = toMin(tl[i].departTime)
+      const depRaw = toMin(tl[i].departTime)
+      const dep = depRaw < arr ? depRaw + 24 * 60 : depRaw
       // 當天最後一站早到（例如只賣晚餐的店 15:30 到、17:00 開）是留空檔等開門，
       // 顯示層晚餐指定 17:30 開始；不要當衝突把整天站點刪光
       const isLastNonBase = list.slice(i + 1).every((p) => p.id === airportId || p.id === hotelId)
