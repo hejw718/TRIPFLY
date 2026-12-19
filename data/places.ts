@@ -1253,7 +1253,20 @@ const RAW_PLACES: Place[] = [
   // 通堂拉麵小祿本店：那霸市金城5-4-6，11:00起營業至深夜（Tabelog／ぐるなび 2026-12-14 查證），座標約（小祿站旁）
   { id: 'okinawa-tondo', name: '通堂拉麵（小祿本店）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.1945, lng: 127.678, stayMinutes: 60, openHours: '11:00 起，營業至深夜', summary: '沖繩拉麵名店，豚骨「男人麵」與鹽味「女人麵」雙招牌，離機場近。', estimatedCostTwd: 300, tags: ['午餐', '晚餐'] },
   // 骨付鳥寄鳥味鳥：高松市兵庫町1-24，17:00–22:00 只賣晚餐、公休日各來源不一（Tabelog 2026-12-14 查證），座標約
-  { id: 'shikoku-yoridori', name: '骨付鳥 寄鳥味鳥（高松）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.3425, lng: 134.0525, stayMinutes: 75, openHours: '17:00 - 22:00', summary: '高松名物骨付鳥專門店，現烤雞腿配啤酒，只賣晚餐。', tips: '只賣晚餐，公休日出發前確認', estimatedCostTwd: 500, tags: ['晚餐', '在地'] }
+  { id: 'shikoku-yoridori', name: '骨付鳥 寄鳥味鳥（高松）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.3425, lng: 134.0525, stayMinutes: 75, openHours: '17:00 - 22:00', summary: '高松名物骨付鳥專門店，現烤雞腿配啤酒，只賣晚餐。', tips: '只賣晚餐，公休日出發前確認', estimatedCostTwd: 500, tags: ['晚餐', '在地'] },
+  // 京都 10 家 2026-12-19 查證補入（來源：Threads @theshirl3ytang 地點文，
+  // 時間／地址逐家對官方站或商家列表核對，衝突處採保守寫法並註明；
+  // 咖啡甜點歸「景點」不進正餐池，避免生成把抹茶拿鐵當午餐）
+  { id: 'kansai-kyoami-shu', name: '清水京あみ（八ツ橋しゅ泡芙）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 34.995465, lng: 135.78202, stayMinutes: 30, openHours: '10:00 - 18:00（不定休）', summary: '清水坂上的八橋泡芙專賣，抹茶口味餡量適中，逛清水寺順路買一顆。', estimatedCostTwd: 90, tags: ['甜點', '抹茶', '清水寺'] },
+  { id: 'kansai-gokago', name: 'GOKAGO（清水抹茶）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 34.995655, lng: 135.781852, stayMinutes: 45, openHours: '10:30 - 18:00（不定休）', summary: '清水二年坂一帶的日本茶專門店，現刷抹茶做拿鐵，可選甜度與加料。', tips: '常排隊，尖峰時段預留等待時間', estimatedCostTwd: 180, tags: ['抹茶', '咖啡', '清水寺'] },
+  { id: 'kansai-here-kiyomizu', name: 'here Kyoto Kiyomizu（抹茶咖啡）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 34.996076, lng: 135.780929, stayMinutes: 45, openHours: '08:30 - 18:00（不定休）', summary: '清水一帶開門較早的抹茶咖啡，招牌抹茶冰淇淋與阿法奇朵。', estimatedCostTwd: 220, tags: ['抹茶', '咖啡', '清水寺'] },
+  { id: 'kansai-riko-kimono-gion', name: '璃光和服 祇園店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '文化體驗', lat: 35.000941, lng: 135.776446, stayMinutes: 120, openHours: '09:00 - 18:00（17:30 前返卻）', summary: '祇園的和服租借店，含著裝與髮型方案，換好直接逛花見小路與清水一帶。', tips: '建議事先預約，當日也可租但尖峰要等；17:30 前要返卻', bookingUrl: 'https://booking.rikokimono.com/gion/', estimatedCostTwd: 1500, tags: ['和服', '體驗', '祇園'] },
+  { id: 'kansai-sagano-tofu', name: '湯豆腐 嵯峨野', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.014429, lng: 135.674443, stayMinutes: 75, openHours: '11:00 - 17:30（L.O. 16:30、不定休）', summary: '嵐山庭院式湯豆腐套餐名店，定食含湯豆腐與湯葉料理，現場依序入座。', tips: '豆腐售完提前結束，午餐尖峰建議提早到', estimatedCostTwd: 950, tags: ['午餐', '嵐山'] },
+  { id: 'kansai-arabica-arashiyama', name: '% ARABICA 京都嵐山', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 35.013542, lng: 135.676437, stayMinutes: 30, openHours: '平日 09:00 - 17:00、週末 09:00 - 18:00（不定休）', summary: '渡月橋旁的咖啡名店，拿鐵配桂川河景，嵐山散步順路一杯。', estimatedCostTwd: 150, tags: ['咖啡', '嵐山', '渡月橋'] },
+  { id: 'kansai-mamemono-taiyaki', name: 'まめものとたい焼き 嵐山本店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 35.015004, lng: 135.677194, stayMinutes: 30, openHours: '10:00 - 17:00（不定休）', summary: '嵐山昇龍苑內的鯛魚燒專賣，紅豆奶油口味是招牌。', estimatedCostTwd: 80, tags: ['甜點', '鯛魚燒', '嵐山'] },
+  { id: 'kansai-ramen-daisenso', name: 'ラーメン大戦争 京都河原町店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.007378, lng: 135.76929, stayMinutes: 60, openHours: '11:00 - 23:00（週五、六至 00:00）', summary: '河原町清爽鰹魚醬油拉麵，叉燒片數可選、免費加半球麵，開到深夜。', tips: '只收現金；部分來源載每日至 00:00，出發前建議確認', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '拉麵'] },
+  { id: 'kansai-naruto-taiyaki', name: '鳴門鯛焼本舗 三条寺町店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 35.008629, lng: 135.767279, stayMinutes: 30, openHours: '11:00 - 23:00（不定休）', summary: '三條寺町薄皮鯛魚燒專賣，紅豆與地瓜餡現烤，逛河原町順路買。', tips: '信用卡不可、QR 決済可，建議備現金', estimatedCostTwd: 70, tags: ['甜點', '鯛魚燒', '河原町'] },
+  { id: 'kansai-sticks-coffee', name: 'STICKS COFFEE 京都押小路', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.012318, lng: 135.762962, stayMinutes: 60, openHours: '08:00 - 16:00（不定休）', summary: '烏丸御池一帶的早午餐咖啡，手工香腸與法式吐司有名，適合京都市中心早餐。', tips: '官方時間 08:00 - 16:00，部分來源不同，出發前建議確認', estimatedCostTwd: 360, tags: ['早餐', '午餐', '咖啡'] }
 
 
 ]
@@ -1294,13 +1307,14 @@ const SCENE_TAGS_BY_ID: Record<string, string[]> = {
   'shikoku-udon-baka': ['一人友善'],
   'jeju-woojin': ['一人友善'],
   'jeju-jamae-guksu': ['一人友善'],
-  'jeju-su-udon': ['一人友善']
+  'jeju-su-udon': ['一人友善'],
+  'kansai-ramen-daisenso': ['一人友善']
 }
 
 // 當地語言名稱／地址（2026-12-14 查證：VISITKOREA、VisitJeju、Visit Busan、
 // 各景點官網；查不到的站不填，不編造。checkedAt 只填本輪查證過地址的站，
 // 代表地址於該日查證，營業時間仍以各站資料為準、出發前建議確認）
-const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: string }> = {
+const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: string; checkedAt?: string }> = {
   'busan-gimhae-airport': { localName: '김해국제공항', localAddress: '부산광역시 강서구 공항진입로 108' },
   'busan-gamcheon': { localName: '감천문화마을', localAddress: '부산광역시 사하구 감내2로 203' },
   'busan-shinsegae': { localName: '신세계백화점 센텀시티점', localAddress: '부산광역시 해운대구 센텀남대로 35' },
@@ -1347,7 +1361,18 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'jeju-bada-punggyeong': { localName: '성산바다풍경' },
   'jeju-su-udon': { localName: '수우동' },
   'jeju-jamae-guksu': { localName: '자매국수' },
-  'jeju-myeongjin': { localName: '명진전복' }
+  'jeju-myeongjin': { localName: '명진전복' },
+  // 京都 10 家 2026-12-19 查證地址
+  'kansai-kyoami-shu': { localName: '清水京あみ', localAddress: '京都府京都市東山区清水1丁目262', checkedAt: '2026-12-19' },
+  'kansai-gokago': { localName: 'GOKAGO', localAddress: '京都府京都市東山区清水2-258', checkedAt: '2026-12-19' },
+  'kansai-here-kiyomizu': { localName: 'here Kyoto Kiyomizu', localAddress: '京都府京都市東山区清水2-226', checkedAt: '2026-12-19' },
+  'kansai-riko-kimono-gion': { localName: '璃光着物レンタル 祇園店', localAddress: '京都府京都市東山区祇園町南側570-261', checkedAt: '2026-12-19' },
+  'kansai-sagano-tofu': { localName: '湯豆腐 嵯峨野', localAddress: '京都府京都市右京区嵯峨天龍寺芒ノ馬場町45', checkedAt: '2026-12-19' },
+  'kansai-arabica-arashiyama': { localName: '% ARABICA 京都 嵐山', localAddress: '京都府京都市右京区嵯峨天龍寺芒ノ馬場町3-47', checkedAt: '2026-12-19' },
+  'kansai-mamemono-taiyaki': { localName: 'まめものとたい焼き 嵐山本店', localAddress: '京都府京都市右京区嵯峨天龍寺芒ノ馬場町40-8', checkedAt: '2026-12-19' },
+  'kansai-ramen-daisenso': { localName: 'ラーメン大戦争 京都河原町店', localAddress: '京都府京都市中京区山崎町238', checkedAt: '2026-12-19' },
+  'kansai-naruto-taiyaki': { localName: '鳴門鯛焼本舗 三条寺町店', localAddress: '京都府京都市中京区三条通寺町東入石橋町6', checkedAt: '2026-12-19' },
+  'kansai-sticks-coffee': { localName: 'STICKS COFFEE 京都押小路', localAddress: '京都府京都市中京区押小路通堺町西入竹屋町158-3', checkedAt: '2026-12-19' }
 }
 
 export const PLACES: Place[] = RAW_PLACES.map((p) => {
@@ -1357,7 +1382,7 @@ export const PLACES: Place[] = RAW_PLACES.map((p) => {
     ...p,
     tags: [...p.tags, ...scene.filter((t) => !p.tags.includes(t))],
     ...(local ? { localName: local.localName, localAddress: local.localAddress } : {}),
-    ...(local?.localAddress ? { checkedAt: '2026-12-14' } : {})
+    ...(local?.localAddress ? { checkedAt: local.checkedAt || '2026-12-14' } : {})
   }
 })
 
