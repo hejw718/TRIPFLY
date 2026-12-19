@@ -1306,7 +1306,14 @@ const RAW_PLACES: Place[] = [
   { id: 'shikoku-isaniwa', name: '伊佐爾波神社', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 33.85066, lng: 132.78892, stayMinutes: 40, openHours: '06:00 - 18:00（朱印至 17:00）', summary: '道後溫泉旁的朱紅神社，登 135 階石段俯瞰溫泉街。', tips: '石段較陡，長輩量力而為', estimatedCostTwd: 0, tags: ['神社', '歷史'] },
   { id: 'shikoku-goshiki', name: '五志喜（松山鯛魚麵線）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83813, lng: 132.76869, stayMinutes: 80, openHours: '11:00 - 14:00／17:00 - 21:00（不定休）', summary: '愛媛鄉土料理名店，招牌鯛魚麵線。', tips: '可預約，晚餐建議先訂位', estimatedCostTwd: 550, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-kotori', name: 'Kotori 鍋燒烏龍麵（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.8362, lng: 132.76962, stayMinutes: 45, openHours: '10:00 - 14:00（週三公休，賣完提早結束）', summary: '松山鍋燒烏龍麵老店，只賣午餐的在地味道。', tips: '只收現金，尖峰排隊；公休出發前確認', estimatedCostTwd: 180, tags: ['午餐'] },
-  { id: 'shikoku-duet', name: 'Duet 肉醬義大利麵（松山市駅前）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83635, lng: 132.76357, stayMinutes: 60, openHours: '11:00 - 15:30／17:00 - 21:30（週二公休）', summary: '松山人從小吃到大的肉醬麵，份量驚人，小份約一人份。', tips: '週二公休；只收現金，尖峰常排隊', estimatedCostTwd: 260, tags: ['午餐', '晚餐'] }
+  { id: 'shikoku-duet', name: 'Duet 肉醬義大利麵（松山市駅前）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83635, lng: 132.76357, stayMinutes: 60, openHours: '11:00 - 15:30／17:00 - 21:30（週二公休）', summary: '松山人從小吃到大的肉醬麵，份量驚人，小份約一人份。', tips: '週二公休；只收現金，尖峰常排隊', estimatedCostTwd: 260, tags: ['午餐', '晚餐'] },
+  // 松山晚餐池補充 2026-12-19 查證入庫（晚餐池 3→9 家）
+  { id: 'shikoku-gansui', name: '丸水本店（宇和島鯛魚飯）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.84398, lng: 132.77185, stayMinutes: 70, openHours: '11:00 - 15:00／17:00 - 20:30（不定休）', summary: '宇和島式鯛魚飯名店，生鯛魚片拌蛋黃醬油蓋飯。', tips: '不可預約，鯛賣完提早打烊，晚餐別太晚去', estimatedCostTwd: 580, tags: ['午餐', '晚餐'] },
+  { id: 'shikoku-sushimaru', name: 'Sushimaru 本店（松山鮓）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83917, lng: 132.77053, stayMinutes: 80, openHours: '11:00 - 14:00／16:30 - 22:00', summary: '松山鮓與瀨戶內海壽司老店，市中心好排。', tips: '可預約，晚餐建議訂位；臨時休業查官方月曆', estimatedCostTwd: 500, tags: ['午餐', '晚餐'] },
+  { id: 'shikoku-hyota', name: '瓢太拉麵（松山中華そば）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83839, lng: 132.76129, stayMinutes: 50, openHours: '11:30 - 14:00／18:00 - 23:00（週日公休）', summary: '松山人宵夜愛店，中華拉麵配關東煮，夜間像居酒屋。', tips: '週日公休；備現金較保險', estimatedCostTwd: 250, tags: ['午餐', '晚餐'] },
+  { id: 'shikoku-akiyoshi-dogo', name: '秋嘉道後店（松山鯛魚飯）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.8508, lng: 132.78517, stayMinutes: 80, openHours: '11:00 - 14:30／17:00 - 20:30（週三公休）', summary: '道後溫泉街的松山式鯛魚飯，土鍋現炊。', tips: '週三公休；現炊需等約 30 分，鯛賣完提早結束', estimatedCostTwd: 520, tags: ['午餐', '晚餐'] },
+  { id: 'shikoku-shichifukujin', name: '七福神道後本店（鄉土料理）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.85174, lng: 132.78596, stayMinutes: 80, openHours: '11:00 - 15:00／17:00 - 22:00', summary: '道後溫泉本館斜對面，鯛魚飯、じゃこ天、せんざんき一次吃齊。', tips: '可預約，晚餐建議訂位', estimatedCostTwd: 600, tags: ['午餐', '晚餐'] },
+  { id: 'shikoku-tengu', name: '天狗的隱れ家燒鳥（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83802, lng: 132.77137, stayMinutes: 90, openHours: '17:30 - 23:00', summary: '無招牌燒鳥老店，只賣晚餐，媛っこ地鶏串是招牌。', tips: '只賣晚餐；可預約，建議訂位', estimatedCostTwd: 950, tags: ['晚餐'] }
 
 
 ]
@@ -1451,7 +1458,13 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'shikoku-isaniwa': { localName: '伊佐爾波神社', localAddress: '愛媛県松山市桜谷町173', checkedAt: '2026-12-19' },
   'shikoku-goshiki': { localName: '郷土料理 五志喜 本店', localAddress: '愛媛県松山市三番町3-5-4', checkedAt: '2026-12-19' },
   'shikoku-kotori': { localName: 'ことり', localAddress: '愛媛県松山市湊町3-7-2', checkedAt: '2026-12-19' },
-  'shikoku-duet': { localName: 'でゅえっと 市駅前店', localAddress: '愛媛県松山市湊町5-2-1', checkedAt: '2026-12-19' }
+  'shikoku-duet': { localName: 'でゅえっと 市駅前店', localAddress: '愛媛県松山市湊町5-2-1', checkedAt: '2026-12-19' },
+  'shikoku-gansui': { localName: '元祖 宇和島鯛めし 丸水 本店', localAddress: '愛媛県松山市大街道3-7-8', checkedAt: '2026-12-19' },
+  'shikoku-sushimaru': { localName: '日本料理 すし丸 本店', localAddress: '愛媛県松山市二番町2-3-2', checkedAt: '2026-12-19' },
+  'shikoku-hyota': { localName: '中華そば・おでん 瓢太', localAddress: '愛媛県松山市三番町6-1-10', checkedAt: '2026-12-19' },
+  'shikoku-akiyoshi-dogo': { localName: '松山鯛めし 秋嘉 道後店', localAddress: '愛媛県松山市道後湯之町12-34', checkedAt: '2026-12-19' },
+  'shikoku-shichifukujin': { localName: '郷土料理 七福神 道後本店', localAddress: '愛媛県松山市道後湯之町13-23', checkedAt: '2026-12-19' },
+  'shikoku-tengu': { localName: '焼き鳥 てんぐの隠れ家', localAddress: '愛媛県松山市三番町2-5-17', checkedAt: '2026-12-19' }
 }
 
 export const PLACES: Place[] = RAW_PLACES.map((p) => {
