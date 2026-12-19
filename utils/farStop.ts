@@ -4,7 +4,7 @@
 // 形成一個群聚（至少兩站彼此在 100 公里內），且不是交通樞紐、相鄰段
 // 也不是已標記的長途交通段——例如北九州 Day1 混入神戶港塔（626 公里）。
 import type { Place, PlannerState } from '~/types/travel'
-import { calculateDistanceKm, isAirportPlace } from '~/utils/routeMath'
+import { calculateDistanceKm, isAirportPlace, isHotelPlace } from '~/utils/routeMath'
 
 export const FAR_STOP_THRESHOLD_KM = 100
 
@@ -19,10 +19,12 @@ export function isLocatedPlace(place: Pick<Place, 'lat' | 'lng'> | null | undefi
   )
 }
 
-// 機場／車站／港口這類交通樞紐本身就是跨城市移動的端點，不算孤立遠站
+// 機場／車站／港口這類交通樞紐本身就是跨城市移動的端點，不算孤立遠站；
+// 住宿同理：多據點換住宿日（高松住宿→松山景點）住宿本來就離當天景點遠
 export function isTransportHubPlace(place: Place): boolean {
   return (
     isAirportPlace(place) ||
+    isHotelPlace(place) ||
     (place.category || '').includes('交通') ||
     /車站|駅|station|港口|碼頭|ferry/i.test(place.name || '') ||
     (place.tags || []).some((t) => /車站|機場|港口|交通/.test(t))

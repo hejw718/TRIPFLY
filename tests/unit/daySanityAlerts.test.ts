@@ -56,6 +56,16 @@ describe('farStop', () => {
     expect(findFarStops([busanA, tokyo, busanB], { segmentOverrides: { 1: { minutes: 60 } } })).toEqual([])
     expect(findFarStops([busanA, busanB, busanC], undefined)).toEqual([])
   })
+
+  it('多據點換住宿日：住宿離當天景點遠是移動端點，不警告', () => {
+    const hotel = makePlace('hotel-placeholder-shikoku', 34.35, 134.05, {
+      name: '住宿（暫以高松站出發）',
+      category: '住宿區域',
+    })
+    const matsuyamaA = makePlace('m1', 33.842, 132.768, { name: '萬翠莊' })
+    const matsuyamaB = makePlace('m2', 33.838, 132.769, { name: '五志喜' })
+    expect(findFarStops([hotel, matsuyamaA, matsuyamaB], undefined)).toEqual([])
+  })
 })
 
 function hhmm(t: string) {
