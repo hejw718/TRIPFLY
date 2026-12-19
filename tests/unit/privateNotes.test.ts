@@ -235,12 +235,12 @@ describe('代辦清單：雲端與各出口', () => {
 })
 
 describe('公開快照自動拿掉私人費用', () => {
-  it('訂房金額／訂房者／電話／待分攤不公開，門票行情保留', async () => {
+  it('含私人費用的備註整段不公開，門票行情保留', async () => {
     const { stripPrivateCostClauses } = await import('~/utils/publishItinerary')
     expect(stripPrivateCostClauses('9/27–9/28 住宿，含早餐；訂房 NT$3,000（羽付）＋早餐 ¥6,480（到店付），羽訂；飯店電話 +81-96-211-8800'))
-      .toBe('9/27–9/28 住宿，含早餐')
+      .toBe('')
     expect(stripPrivateCostClauses('12:00 集合；接駁至飯店（¥7,000，費用待分攤）'))
-      .toBe('12:00 集合；接駁至飯店')
+      .toBe('')
     expect(stripPrivateCostClauses('門票成人 ¥500，營業 09:00–20:00'))
       .toBe('門票成人 ¥500，營業 09:00–20:00')
   })

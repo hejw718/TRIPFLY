@@ -95,17 +95,12 @@ function isHhmm(value: unknown): value is string {
   return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
 }
 
-// 公開快照不帶私人費用：站點備註裡的訂房金額、訂房者、電話、待分攤
-// 是作者自己的帳，發布時自動拿掉（planner 原文不動）。
-// 門票、車費這類公開行情價保留。
-const PRIVATE_CLAUSE_RE = /待分攤|訂房|到店付|線上刷卡|刷卡|電話|\+81[-\d]|NT\$|費用/
+// 公開快照不帶私人費用：站點備註只要出現訂房金額、訂房者、電話、
+// 待分攤這類私人內容，整段備註就不公開（planner 原文不動）。
+// 切句容易切出怪句子，也可能漏掉同段的其他私人資訊，整段拿掉最安全。
+const PRIVATE_NOTE_RE = /待分攤|訂房|到店付|線上刷卡|刷卡|電話|\+81[-\d]|NT\$/
 export function stripPrivateCostClauses(summary: string): string {
-  const noParen = summary.replace(/[（(][^）)]*(?:待分攤|訂房|到店付|刷卡)[^）)]*[）)]/g, '')
-  return noParen
-    .split(/[；;]/)
-    .map((c) => c.trim())
-    .filter((c) => c && !PRIVATE_CLAUSE_RE.test(c))
-    .join('；')
+  return PRIVATE_NOTE_RE.test(summary) ? '' : summary
 }
 
 function sanitizePlace(raw: Place, cityId: CityId, meta: { cityName: string; country: string }): Place {
