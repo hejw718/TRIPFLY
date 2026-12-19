@@ -508,17 +508,29 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       (p.stayMinutes || 0) >= 240) ||
     (p.stayMinutes || 0) >= 360
   const isBigSight = (p: Place) => (p.stayMinutes || 0) >= 180 || isParkLikePlace(p)
-  const priorityIndex = new Map(sights.map((p, i) => [p.id, i]))
   const partySize =
     members.adults + members.seniors + (members.teens || 0) + members.kids + members.toddlers
+  // 權重看站點本身（分類／停留長度／標籤），不看資料庫順序：
+  // 照順序算的話新補入的地點永遠墊底，京都新點搶不過大阪老站點。
+  // 咖啡甜點是配角（串在主景點旁邊），權重低於文化自然主景點。
+  const categoryWeight: Record<string, number> = {
+    '文化古蹟': 16,
+    '自然景觀': 14,
+    '海景散步': 12,
+    '文化體驗': 12,
+    '景點': 10,
+    '美食商圈': 8
+  }
   const weightOf = (p: Place) =>
     (wishlistIds.has(p.id) ? 60 : 0) +
-    Math.max(2, 24 - (priorityIndex.get(p.id) || 0) * 1.5) +
-    ((p.tags || []).includes('必訪') ? 6 : 0) +
-    ((p.tags || []).includes('世界遺產') ? 6 : 0) +
+    (categoryWeight[p.category] ?? 8) +
+    ((p.stayMinutes || 0) >= 180 ? 6 : (p.stayMinutes || 0) >= 120 ? 4 : (p.stayMinutes || 0) >= 90 ? 2 : 0) +
+    ((p.tags || []).some((t) => t === '必訪' || t === '必去') ? 8 : 0) +
+    ((p.tags || []).includes('世界遺產') ? 8 : 0) +
     // 帶長輩優先長輩好走（與階梯扣分並存）、帶幼兒優先推車友善
     (members.seniors > 0 && (p.tags || []).includes('長輩好走') ? 8 : 0) +
     (members.toddlers > 0 && (p.tags || []).includes('推車友善') ? 6 : 0) -
+    ((p.tags || []).some((t) => /咖啡|甜點|抹茶|鯛魚燒/.test(t)) ? 3 : 0) -
     // 購物商圈站價值低於文化自然景點，避免完整天全排逛街、漏掉京都這類代表區
     ((p.tags || []).some((t) => /購物|百貨/.test(t)) || p.name.includes('商圈') ? 6 : 0)
   // 一組景點的移動總量：住宿出發、最近鄰串連、再回住宿（返宿段算進預算）
@@ -646,6 +658,21 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // ---- 完整天分區聚攏：以每個景點為種子組同區聚落，挑價值最高、
   // 移動總量（含返宿）不超上限的聚落；不是全景點串一條線依天數切段 ----
   const maxFullSights = Math.max(2, Math.min(5, opts.maxSightsPerDay || 4))
+  // 已覆蓋的區域：抵達日與樂園日去過的區算數（環球影城日就是大阪日），
+  // 完整天優先輪到還沒去的代表區，不要每天都排住宿附近同一區。
+  const centroidOf = (set: Place[]) =>
+    set.length
+      ? {
+          lat: set.reduce((sum, p) => sum + p.lat, 0) / set.length,
+          lng: set.reduce((sum, p) => sum + p.lng, 0) / set.length
+        }
+      : null
+  const coveredCentroids: Array<{ lat: number; lng: number }> = []
+  for (let i = 0; i < daysCount; i++) {
+    if (i !== 0 && !parkDayIdx.has(i)) continue
+    const c = centroidOf(daySights(i))
+    if (c) coveredCentroids.push(c)
+  }
   const buildCluster = (seed: Place, pool: Place[]): { set: Place[]; score: number } | null => {
     const cap = dayTravelCap + (wishlistIds.has(seed.id) ? 60 : 0)
     if (routeTravel([seed]) > cap) return null
@@ -669,7 +696,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         const trialStay = staySum + (cand.stayMinutes || 90)
         const trialTravel = routeTravel(trial)
         // 停留＋移動留餐食空間：完整天約 09:45–20:00，餐食約 2.5 小時
-        if (trialStay + trialTravel > 450) continue
+        if (trialStay + trialTravel > 500) continue
         if (trialTravel > cap + (trial.some((p) => wishlistIds.has(p.id)) ? 60 : 0)) continue
         set.push(cand)
         staySum = trialStay
@@ -688,8 +715,24 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       ? calculateDistanceKm(hotelPlace.lat, hotelPlace.lng, centroid.lat, centroid.lng)
       : 0
     const diversityBonus = centroidDist > 25 ? 12 : centroidDist > 15 ? 6 : 0
+    // 新區域加分、重複區域扣分：與已覆蓋區中心相距 25km 以上算新區
+    const nearestCovered = coveredCentroids.length
+      ? Math.min(
+          ...coveredCentroids.map((c) =>
+            calculateDistanceKm(c.lat, c.lng, centroid.lat, centroid.lng)
+          )
+        )
+      : null
+    const regionBonus =
+      nearestCovered == null ? 0 : nearestCovered > 25 ? 20 : nearestCovered > 15 ? 8 : nearestCovered < 10 ? -12 : 0
     const score =
-      set.reduce((s, p) => s + weightOf(p), 0) - routeTravel(set) * 0.05 + diversityBonus
+      set.reduce((s, p) => s + weightOf(p), 0) -
+      routeTravel(set) * 0.05 +
+      diversityBonus +
+      regionBonus +
+      // 站數獎勵：同區小站串起來的一天比單一大站更充實，
+      // 不要清水周邊咖啡甜點全輸給一個和服體驗把預算吃完
+      set.length * 3
     return { set, score }
   }
   for (const idx of fullDayIdxs) {
@@ -704,6 +747,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       pushBeforeAirport(perDay[idx], p)
       takeFromRemaining(p)
     }
+    const chosenCentroid = centroidOf(best.set)
+    if (chosenCentroid) coveredCentroids.push(chosenCentroid)
   }
   // 完整天全空是底線：從站最多的天挪同區一站過去；單大景點天補小站填上午
   for (const idx of fullDayIdxs) {
@@ -752,7 +797,11 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     return true
   }
   const dayCentroid = (dayPlaces: Place[]) => {
-    const located = dayPlaces.filter((p) => p.lat && p.lng && p.id !== airportPlace?.id)
+    // 住宿不算進聚落中心：住難波玩京都時中心被住宿拉偏，
+    // 午餐會挑到離景點遠、離住宿近的店（嵐山湯豆腐配祇園景點）
+    const located = dayPlaces.filter(
+      (p) => p.lat && p.lng && p.id !== airportPlace?.id && p.id !== hotelPlace?.id
+    )
     if (!located.length) return null
     return {
       lat: located.reduce((s, p) => s + p.lat, 0) / located.length,
@@ -801,7 +850,12 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     // 離當天聚落太遠的店不硬塞（為一餐跑 30 公里比沒排更糟），交給市場備援／誠實標示；
     // 先用距離篩掉再挑，不要標籤對的那家太遠就整餐放棄、近的備選也不看
     const near = unused.filter(
-      (r) => !center || distToCenter(r) <= 25 || wishlistIds.has(r.id)
+      (r) =>
+        !center ||
+        distToCenter(r) <= 25 ||
+        wishlistIds.has(r.id) ||
+        // 晚餐可以回住宿附近吃（奈良一日遊回難波吃晚餐是順路，不是硬塞遠店）
+        (tag === '晚餐' && hotelPlace != null && distKm(r, hotelPlace) <= 6)
     )
     const tagged = near.filter((r) => (r.tags || []).includes(tag)).sort(byRank)
     const any = near.sort(byRank)

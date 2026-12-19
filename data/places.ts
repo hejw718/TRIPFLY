@@ -1266,7 +1266,14 @@ const RAW_PLACES: Place[] = [
   { id: 'kansai-mamemono-taiyaki', name: 'まめものとたい焼き 嵐山本店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 35.015004, lng: 135.677194, stayMinutes: 30, openHours: '10:00 - 17:00（不定休）', summary: '嵐山昇龍苑內的鯛魚燒專賣，紅豆奶油口味是招牌。', estimatedCostTwd: 80, tags: ['甜點', '鯛魚燒', '嵐山'] },
   { id: 'kansai-ramen-daisenso', name: 'ラーメン大戦争 京都河原町店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.007378, lng: 135.76929, stayMinutes: 60, openHours: '11:00 - 23:00（週五、六至 00:00）', summary: '河原町清爽鰹魚醬油拉麵，叉燒片數可選、免費加半球麵，開到深夜。', tips: '只收現金；部分來源載每日至 00:00，出發前建議確認', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '拉麵'] },
   { id: 'kansai-naruto-taiyaki', name: '鳴門鯛焼本舗 三条寺町店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 35.008629, lng: 135.767279, stayMinutes: 30, openHours: '11:00 - 23:00（不定休）', summary: '三條寺町薄皮鯛魚燒專賣，紅豆與地瓜餡現烤，逛河原町順路買。', tips: '信用卡不可、QR 決済可，建議備現金', estimatedCostTwd: 70, tags: ['甜點', '鯛魚燒', '河原町'] },
-  { id: 'kansai-sticks-coffee', name: 'STICKS COFFEE 京都押小路', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.012318, lng: 135.762962, stayMinutes: 60, openHours: '08:00 - 16:00（不定休）', summary: '烏丸御池一帶的早午餐咖啡，手工香腸與法式吐司有名，適合京都市中心早餐。', tips: '官方時間 08:00 - 16:00，部分來源不同，出發前建議確認', estimatedCostTwd: 360, tags: ['早餐', '午餐', '咖啡'] }
+  { id: 'kansai-sticks-coffee', name: 'STICKS COFFEE 京都押小路', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.012318, lng: 135.762962, stayMinutes: 60, openHours: '08:00 - 16:00（不定休）', summary: '烏丸御池一帶的早午餐咖啡，手工香腸與法式吐司有名，適合京都市中心早餐。', tips: '官方時間 08:00 - 16:00，部分來源不同，出發前建議確認', estimatedCostTwd: 360, tags: ['早餐', '午餐', '咖啡'] },
+  // 大阪晚餐池 2026-12-19 查證補入（生成完整天晚餐常因池子太薄空掉）
+  { id: 'kansai-mizuno', name: '美津の（道頓堀大阪燒）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.668361, lng: 135.503223, stayMinutes: 90, openHours: '11:00 - 22:00（L.O. 21:00）', summary: '道頓堀大阪燒名店，招牌山芋焼不用麵粉、口感鬆軟。', tips: '不能預約，常排隊；臨時休業出發前確認', estimatedCostTwd: 400, tags: ['午餐', '晚餐'] },
+  { id: 'kansai-ajinoya', name: '味乃家 本店（難波大阪燒）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.668052, lng: 135.500954, stayMinutes: 75, openHours: '11:00 - 22:00（週一公休）', summary: '難波巷內大阪燒老店，綜合口味與炒麵都是人氣品項。', tips: '週一公休；現場排隊，有付費快速通關可選', estimatedCostTwd: 400, tags: ['午餐', '晚餐'] },
+  { id: 'kansai-chibo', name: '千房 千日前本店（大阪燒）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.665369, lng: 135.503955, stayMinutes: 75, openHours: '11:00 - 23:00（L.O. 22:00）', summary: '千日前大阪燒本店，座位多、開得晚，招牌道頓堀焼份量足。', tips: '可預約，三家大阪燒裡相對好排', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
+  // 奈良午餐池 2026-12-19 查證補入（奈良日午餐原本無店可排）
+  { id: 'kansai-shizuka-nara', name: '志津香 公園店（奈良釜飯）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.684287, lng: 135.836926, stayMinutes: 90, openHours: '平日 11:00 - 15:00、週末 11:00 - 16:00（週二公休）', summary: '奈良公園旁釜飯名店，奈良七種釜飯現點現炊，只賣午餐。', tips: '常排隊，11:00 前到較保險；現炊約 20 分鐘，建議備現金', estimatedCostTwd: 400, tags: ['午餐'] },
+  { id: 'kansai-kasuga-ninaijaya', name: '春日荷茶屋（奈良萬葉粥）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.682347, lng: 135.843423, stayMinutes: 60, openHours: '10:30 - 16:30（L.O. 16:00，休業日逐月公告）', summary: '春日大社直營庭園茶屋，萬葉粥清淡養生，逛奈良公園順路午餐。', tips: '休業日逐月公告（多為週二），出發前查官方', estimatedCostTwd: 300, tags: ['午餐', '長輩友善'] }
 
 
 ]
@@ -1372,7 +1379,12 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'kansai-mamemono-taiyaki': { localName: 'まめものとたい焼き 嵐山本店', localAddress: '京都府京都市右京区嵯峨天龍寺芒ノ馬場町40-8', checkedAt: '2026-12-19' },
   'kansai-ramen-daisenso': { localName: 'ラーメン大戦争 京都河原町店', localAddress: '京都府京都市中京区山崎町238', checkedAt: '2026-12-19' },
   'kansai-naruto-taiyaki': { localName: '鳴門鯛焼本舗 三条寺町店', localAddress: '京都府京都市中京区三条通寺町東入石橋町6', checkedAt: '2026-12-19' },
-  'kansai-sticks-coffee': { localName: 'STICKS COFFEE 京都押小路', localAddress: '京都府京都市中京区押小路通堺町西入竹屋町158-3', checkedAt: '2026-12-19' }
+  'kansai-sticks-coffee': { localName: 'STICKS COFFEE 京都押小路', localAddress: '京都府京都市中京区押小路通堺町西入竹屋町158-3', checkedAt: '2026-12-19' },
+  'kansai-mizuno': { localName: '美津の', localAddress: '大阪府大阪市中央区道頓堀1-4-15', checkedAt: '2026-12-19' },
+  'kansai-ajinoya': { localName: '味乃家 本店', localAddress: '大阪府大阪市中央区難波1-7-16', checkedAt: '2026-12-19' },
+  'kansai-chibo': { localName: '千房 千日前本店', localAddress: '大阪府大阪市中央区難波千日前11-27', checkedAt: '2026-12-19' },
+  'kansai-shizuka-nara': { localName: '釜めし志津香 公園店', localAddress: '奈良県奈良市登大路町59-11', checkedAt: '2026-12-19' },
+  'kansai-kasuga-ninaijaya': { localName: '春日荷茶屋', localAddress: '奈良県奈良市春日野町160', checkedAt: '2026-12-19' }
 }
 
 export const PLACES: Place[] = RAW_PLACES.map((p) => {
