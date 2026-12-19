@@ -409,7 +409,7 @@ export function isAirportPlace(place?: Place): boolean {
 export function isHotelPlace(place?: Place): boolean {
   if (!place) return false
   if (
-    place.id.startsWith('hotel-') ||
+    (place.id || '').startsWith('hotel-') ||
     (place.category || '').includes('住宿') ||
     (place.tags || []).includes('住宿')
   ) return true

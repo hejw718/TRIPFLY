@@ -19,12 +19,10 @@ export function isLocatedPlace(place: Pick<Place, 'lat' | 'lng'> | null | undefi
   )
 }
 
-// 機場／車站／港口這類交通樞紐本身就是跨城市移動的端點，不算孤立遠站；
-// 住宿同理：多據點換住宿日（高松住宿→松山景點）住宿本來就離當天景點遠
+// 機場／車站／港口這類交通樞紐本身就是跨城市移動的端點，不算孤立遠站
 export function isTransportHubPlace(place: Place): boolean {
   return (
     isAirportPlace(place) ||
-    isHotelPlace(place) ||
     (place.category || '').includes('交通') ||
     /車站|駅|station|港口|碼頭|ferry/i.test(place.name || '') ||
     (place.tags || []).some((t) => /車站|機場|港口|交通/.test(t))
@@ -78,7 +76,8 @@ export function farStopInfo(
   day: DaySegments | undefined,
   insertIdx: number = places.length,
 ): { km: number; nearestName: string } | null {
-  if (!isLocatedPlace(place) || isTransportHubPlace(place)) return null
+  // 住宿是移動端點（多據點換住宿日住宿本來就離當天景點遠），不算孤立遠站
+  if (!isLocatedPlace(place) || isTransportHubPlace(place) || isHotelPlace(place)) return null
   const others = dayLocatedPlaces(places)
   if (others.length < 2 || !dayHasCluster(others)) return null
   let nearest: { km: number; nearestName: string } | null = null
@@ -101,7 +100,7 @@ export function findFarStops(
 ): { idx: number; km: number }[] {
   const farStops: { idx: number; km: number }[] = []
   places.forEach((p, idx) => {
-    if (!isLocatedPlace(p) || isTransportHubPlace(p)) return
+    if (!isLocatedPlace(p) || isTransportHubPlace(p) || isHotelPlace(p)) return
     const others = dayLocatedPlaces(places, idx)
     if (others.length < 2 || !dayHasCluster(others)) return
     let nearestKm = Infinity
