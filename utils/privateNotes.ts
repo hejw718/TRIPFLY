@@ -29,7 +29,14 @@ export function sanitizePrivateNotes(raw: unknown): TripPrivateNotes | undefined
   }
   const todos = sanitizeTodos(r.todos)
   if (todos.length) out.todos = todos
-  if ((out.note || out.todos) && typeof r.updatedAt === 'string' && !Number.isNaN(Date.parse(r.updatedAt))) {
+  if (r.stopNotes && typeof r.stopNotes === 'object' && !Array.isArray(r.stopNotes)) {
+    const stopNotes: Record<string, string> = {}
+    for (const [k, v] of Object.entries(r.stopNotes as Record<string, unknown>).slice(0, 200)) {
+      if (typeof v === 'string' && v.trim()) stopNotes[k.slice(0, 120)] = v.replace(/\r\n?/g, '\n').slice(0, 500)
+    }
+    if (Object.keys(stopNotes).length) out.stopNotes = stopNotes
+  }
+  if ((out.note || out.todos || out.stopNotes) && typeof r.updatedAt === 'string' && !Number.isNaN(Date.parse(r.updatedAt))) {
     out.updatedAt = new Date(r.updatedAt).toISOString()
   }
   return out
@@ -120,5 +127,5 @@ export function splitPrivateNotes(plan: PlannerState): { plan: PlannerState; pri
 }
 
 export function hasPrivateNote(notes?: TripPrivateNotes): boolean {
-  return Boolean(notes?.note?.trim() || notes?.todos?.length)
+  return Boolean(notes?.note?.trim() || notes?.todos?.length || Object.keys(notes?.stopNotes || {}).length)
 }

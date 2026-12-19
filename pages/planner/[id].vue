@@ -1636,6 +1636,16 @@ async function relocateStopFromGoogleMaps(index: number, rawText: string) {
   await relocateStopFromQuery(index, rawText, "auto");
 }
 
+function updateStopPrivateNote(index: number, value: string) {
+  if (isReadonly.value) return;
+  const place = currentDayPlaces.value[index];
+  if (!place) return;
+  const stopNotes = { ...(state.value.privateNotes?.stopNotes || {}) };
+  if (!value.trim()) delete stopNotes[place.id];
+  else stopNotes[place.id] = value;
+  const { stopNotes: _old, ...rest } = state.value.privateNotes || {};
+  state.value.privateNotes = { ...rest, ...(Object.keys(stopNotes).length ? { stopNotes } : {}), updatedAt: new Date().toISOString() };
+}
 function updateStopNote(index: number, value: string) {
   if (isReadonly.value || !currentDay.value) return;
   if (!currentDay.value.stopNotes) {
@@ -3340,6 +3350,7 @@ const {
                 :meal-override="getStopMealOverride(sheetStopIdx)"
                 :name-override="currentDay?.stopNameOverrides?.[sheetStopIdx] ?? ''"
                 :raw-note="currentDay?.stopNotes?.[sheetStopIdx] ?? ''"
+                :private-note="state.privateNotes?.stopNotes?.[currentDayPlaces[sheetStopIdx].id] ?? ''"
                 :note="getStopNote(sheetStopIdx)"
                 :note-has-maps-link="!!extractGoogleMapsUrlFromText(getStopNote(sheetStopIdx))"
                 :is-meal="isMealNode(currentDayPlaces[sheetStopIdx])"
@@ -3359,6 +3370,7 @@ const {
                 @set-meal="setStopMealOverride(sheetStopIdx!, $event)"
                 @update-display-name="updateStopDisplayName(sheetStopIdx!, $event)"
                 @update-note="updateStopNote(sheetStopIdx!, $event)"
+                @update-private-note="updateStopPrivateNote(sheetStopIdx!, $event)"
                 @update-custom-name="updateCustomPlaceName"
                 @relocate-from-note="relocateStopFromGoogleMaps(sheetStopIdx!, $event)"
                 @open-hours-correction="openHoursCorrection"

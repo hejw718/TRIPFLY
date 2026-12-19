@@ -245,3 +245,18 @@ describe('公開快照自動拿掉私人費用', () => {
       .toBe('門票成人 ¥500，營業 09:00–20:00')
   })
 })
+
+describe('每站私人備註', () => {
+  it('sanitize 保留 stopNotes、清掉空白；公開 payload 不含', async () => {
+    const { sanitizePrivateNotes } = await import('~/utils/privateNotes')
+    const out = sanitizePrivateNotes({ stopNotes: { hotel1: '訂房 NT$3,000 羽付', empty: '  ' } })
+    expect(out?.stopNotes).toEqual({ hotel1: '訂房 NT$3,000 羽付' })
+    const body = {
+      title: '北九州', authorName: '旅人', cityId: 'busan', transportMode: 'transit',
+      days: [{ dayNumber: 1, title: 'D1', placeIds: ['a'] }],
+      customPlaces: [makePlace('a', 33.8, 130.8)],
+      privateNotes: { stopNotes: { a: '訂房 NT$3,000 羽付' } },
+    } as unknown as PublishPayload
+    expect(JSON.stringify(buildCommunityItinerary(body, new Date()))).not.toContain('羽付')
+  })
+})

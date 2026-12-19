@@ -30,6 +30,7 @@ defineProps<{
   mealOverride: StopMealTag | "auto";
   nameOverride: string;
   rawNote: string;
+  privateNote: string;
   /** 顯示用備註（含自動帶入的內容） */
   note: string;
   noteHasMapsLink: boolean;
@@ -53,6 +54,7 @@ const emit = defineEmits<{
   setMeal: [value: StopMealTag | "auto"];
   updateDisplayName: [value: string];
   updateNote: [value: string];
+  updatePrivateNote: [value: string];
   updateCustomName: [placeId: string, value: string];
   relocateFromNote: [note: string];
   openHoursCorrection: [place: Place];
@@ -118,10 +120,12 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
     <div class="grid grid-cols-2 gap-3">
       <label class="block"><span class="text-label mb-1 block text-[#7B91A1]">顯示名稱</span>
         <input :value="nameOverride" type="text" :placeholder="place.name" class="input input-sm w-full" @input="emit('updateDisplayName', ($event.target as HTMLInputElement).value)" /></label>
-      <label class="block"><span class="text-label mb-1 block text-[#7B91A1]">景點備註</span>
+      <label class="block"><span class="text-label mb-1 block text-[#7B91A1]">公開備註（攻略看得到）</span>
         <input :value="rawNote" type="text" placeholder="出口、午休、退稅…" class="input input-sm w-full" @input="emit('updateNote', ($event.target as HTMLInputElement).value)" /></label>
     </div>
 
+    <label v-if="!readonly" class="block"><span class="text-label mb-1 block text-[#7B91A1]">私人備註（只有你和共編的人看得到）</span>
+      <input :value="privateNote" type="text" placeholder="費用、誰訂的、電話…" class="input input-sm w-full" @input="emit('updatePrivateNote', ($event.target as HTMLInputElement).value)" /></label>
     <label v-if="isMeal && !readonly" class="block"><span class="text-label mb-1 block text-[#7B91A1]">餐廳名稱</span>
       <input :value="place.name" type="text" class="input input-sm w-full" @input="emit('updateCustomName', place.id, ($event.target as HTMLInputElement).value)" /></label>
     <div v-if="note" class="text-desc flex flex-wrap items-center justify-between gap-2 text-[#385347] bg-[#E3ECE6]/55 border-l-2 border-[#4A6B5D] px-2.5 py-1">
