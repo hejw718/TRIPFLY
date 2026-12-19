@@ -1,5 +1,5 @@
-import type { CityId, Place } from '~/types/travel'
-import { estimateTravelMinutes, formatDurationZh, isAirportPlace } from '~/utils/routeMath'
+import type { CityId, Place, SegmentOverride } from '~/types/travel'
+import { estimateTravelMinutes, formatDurationZh, isAirportPlace, sanitizeSegmentMinutes } from '~/utils/routeMath'
 import {
   BUILTIN_DESTINATION_PROFILES,
   getDestinationTimezoneInfo
@@ -193,14 +193,24 @@ export function computeDelayedSchedule(
 export function buildBaseStopsFromTimeline(
   places: Place[],
   timeline: Array<{ arrivalTime: string; departTime: string; stayMinutes: number }>,
-  transportMode: 'transit' | 'car' | 'taxi'
+  transportMode: 'transit' | 'car' | 'taxi',
+  segmentOverrides?: Record<number, SegmentOverride>
 ): BaseScheduleStop[] {
   return places.map((place, idx) => {
     const slot = timeline[idx]
     const next = places[idx + 1]
-    const travelToNextMinutes = next
-      ? estimateTravelMinutes(place, next, transportMode).minutes
-      : 0
+    // 段覆寫（手動分鐘／指定方式）優先，跟 computeDayTimeline 同一規則；
+    // 只用公式估會把使用者填的火車時刻推晚、假裝晚到
+    const segOv = segmentOverrides?.[idx]
+    const travelToNextMinutes = !next
+      ? 0
+      : typeof segOv?.minutes === 'number' && segOv.minutes >= 0
+        ? sanitizeSegmentMinutes(
+            segOv.minutes,
+            estimateTravelMinutes(place, next, segOv.mode && segOv.mode !== 'walk' ? segOv.mode : 'transit').distanceKm,
+            segOv.mode || transportMode
+          ).minutes
+        : estimateTravelMinutes(place, next, segOv?.mode && segOv.mode !== 'walk' ? segOv.mode : transportMode).minutes
     return {
       index: idx,
       place,

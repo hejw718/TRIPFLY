@@ -194,6 +194,7 @@ const baseStops = computed(() =>
     currentDayPlaces.value,
     dayTimeline.value,
     state.value?.transportMode || "transit",
+    currentDay.value?.segmentOverrides,
   ),
 );
 

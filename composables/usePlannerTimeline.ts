@@ -118,6 +118,7 @@ export function usePlannerTimeline(options: {
       currentDayPlaces.value,
       currentDayTimeline.value,
       state.value.transportMode,
+      currentDay.value?.segmentOverrides,
     );
     return computeDelayedSchedule(baseStops, new Set(lockedStopIndices.value), {});
   });
