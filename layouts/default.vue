@@ -16,7 +16,7 @@ const hideHeaderCreateTrip = computed(
 
 // 份數與規劃器切換下拉同一算法：本機行程 ∪ 登入帳號行程（以 id 去重），
 // 登入後導覽徽章與下拉份數才會一致，不會一邊 1 份一邊 6 份
-const { user: authUser, accountTrips, isAdmin, fetchMe, loginWithGoogle, logout: logoutAuth } = useAuth()
+const { user: authUser, loaded: authLoaded, accountTrips, isAdmin, fetchMe, loginWithGoogle, logout: logoutAuth } = useAuth()
 const localTripIds = ref<string[]>([])
 const savedTripsCount = computed(() => {
   const ids = new Set(localTripIds.value)
@@ -188,6 +188,8 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
+          <!-- 登入狀態還沒確認前先留空位，不要閃「登入」讓已登入的人以為被登出 -->
+          <span v-else-if="!authLoaded" aria-hidden="true" class="inline-flex h-9" :class="hideHeaderCreateTrip ? 'w-[76px] sm:w-[84px]' : 'w-full'" />
           <button
             v-else
             type="button"
