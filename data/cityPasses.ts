@@ -240,6 +240,9 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
   ]
 }
 
+// 首爾＋釜山跨城市：兩城票券合併（AREX 進首爾、Visit Busan Pass 玩釜山）
+CITY_PASSES['seoul-busan'] = [...CITY_PASSES.seoul, ...CITY_PASSES.busan]
+
 // 自訂目的地票券庫：內建六城以外，凡是目的地解析／推薦景點池支援的
 // 城市與地區都要有代表性票券，不能因為 customDestination 就整片空白。
 // 複合目的地（例如「日本北九州（熊本・長崎・佐世保・福岡）」）依文字中

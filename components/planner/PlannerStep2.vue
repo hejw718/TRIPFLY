@@ -62,6 +62,7 @@ const CITY_TRIP_HOTEL_URLS: Record<Place["cityId"], string> = {
   shikoku: "https://tw.trip.com/hotels/matsuyama-hotels-list-1071/",
   // 濟州島清單頁 id 未查證，不編造，連通用訂房搜尋
   jeju: "https://tw.trip.com/hotels/",
+  "seoul-busan": "https://tw.trip.com/hotels/seoul-hotels-list-234/",
 };
 
 const cityHotelAffiliateUrl = computed(() => {
@@ -130,6 +131,11 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
     title: "高松機場利木津巴士 / JR 四國周遊券",
     subtitle: "不自駕暢遊高松、琴平與道後溫泉必備",
     url: "https://www.kkday.com/zh-tw/product/22003",
+  },
+  "seoul-busan": {
+    title: "仁川機場 AREX 直達列車",
+    subtitle: "43 分鐘直達首爾站，全車對號座免擠普通車",
+    url: "https://www.klook.com/zh-TW/activity/1163-airport-railroad-express-arex-seoul/",
   },
   jeju: {
     title: "濟州機場巴士 / 計程車進市區",

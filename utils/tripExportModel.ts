@@ -33,7 +33,8 @@ const CITY_LABELS: Record<string, string> = {
   kansai: '京阪神',
   tokyo: '東京',
   okinawa: '沖繩',
-  shikoku: '四國'
+  shikoku: '四國',
+  'seoul-busan': '首爾＋釜山'
 }
 
 export interface TripExportStop {

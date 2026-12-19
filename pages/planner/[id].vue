@@ -1981,6 +1981,7 @@ const cityNameMap: Record<Place["cityId"], string> = {
   okinawa: "沖繩",
   shikoku: "四國",
   jeju: "濟州島",
+  "seoul-busan": "首爾＋釜山",
 };
 
 

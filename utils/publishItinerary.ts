@@ -63,7 +63,8 @@ const CITY_META: Record<CityId, { cityName: string; country: string }> = {
   tokyo: { cityName: '東京', country: '日本' },
   okinawa: { cityName: '沖繩', country: '日本' },
   shikoku: { cityName: '四國', country: '日本' },
-  jeju: { cityName: '濟州島', country: '韓國' }
+  jeju: { cityName: '濟州島', country: '韓國' },
+  'seoul-busan': { cityName: '首爾＋釜山', country: '韓國' }
 }
 
 const MODE_LABELS = {

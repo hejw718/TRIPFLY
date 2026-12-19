@@ -328,6 +328,12 @@ export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = {
   }
 }
 
+// 首爾＋釜山不同點進出：去程首爾、回程釜山
+CITY_SAMPLE_FLIGHTS['seoul-busan'] = {
+  outbound: CITY_SAMPLE_FLIGHTS.seoul.outbound,
+  returnLeg: CITY_SAMPLE_FLIGHTS.busan.returnLeg
+}
+
 // 依據航班編號前兩碼自動辨識航空公司名稱
 export function inferAirlineFromFlightNo(flightNo?: string): string | null {
   const code = (flightNo || '').trim().toUpperCase().slice(0, 2)

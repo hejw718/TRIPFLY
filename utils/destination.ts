@@ -84,6 +84,15 @@ export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = 
     airportName: '四國高松',
     aliases: ['shikoku', '四國', 'takamatsu', '高松', 'tak', '松山', 'matsuyama']
   },
+  'seoul-busan': {
+    cityId: 'seoul-busan',
+    label: '首爾＋釜山',
+    country: '韓國',
+    iana: 'Asia/Seoul',
+    airportCode: 'ICN',
+    airportName: '首爾仁川',
+    aliases: ['seoul-busan', '首爾＋釜山', '首爾釜山']
+  },
   jeju: {
     cityId: 'jeju',
     label: '濟州島',

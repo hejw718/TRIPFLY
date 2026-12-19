@@ -35,6 +35,11 @@ export const CITY_MEAL_SUGGESTIONS: Record<
     lunch: "琴平讃岐手打烏龍麵",
     dinner: "高松名物骨付鳥或道後溫泉會席",
   },
+  'seoul-busan': {
+    breakfast: "明洞 ISAAC 吐司 / 西面豬肉湯飯",
+    lunch: "廣藏市場綠豆餅 / 札嘎其海鮮市場",
+    dinner: "弘大韓式烤肉 / 廣安里海景烤肉",
+  },
   jeju: {
     breakfast: "宇進醒酒湯 / 姐妹麵條黑豬肉湯麵",
     lunch: "西歸浦白帶魚料理或城山鮑魚石鍋飯",
