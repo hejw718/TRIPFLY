@@ -67,16 +67,6 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // 內容檢查：遞迴掃全部使用者文字（標題、心得、站名、備註、自訂地點…），
-  // 擋不雅字詞、廣告／詐騙關鍵字、外部網址與聯絡方式導流
-  const moderation = checkPublicTextModeration(collectPublishTextFields(body))
-  if (!moderation.ok) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: moderation.reason || '內容包含不適當字詞，請修改後再試。'
-    })
-  }
-
   const existingList = await readCommunityItineraries(event)
   const found = findUpdatableCommunityItinerary(existingList, body)
 
@@ -111,6 +101,15 @@ export default defineEventHandler(async (event) => {
 
   // 來源 id 只記驗證過的：不然有人能用別人的行程 id 發一堆假頁，
   // 讓本人之後重新公開時找到假頁（被拒絕或改到別人的頁）
+  // 內容檢查掃「實際要公開的快照」：私人備註與被安全網擋下的站點說明
+  // 不進公開頁，就不該擋發布；公開頁看得到的文字才檢查。
+  const moderation = checkPublicTextModeration(collectPublishTextFields(entry))
+  if (!moderation.ok) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: moderation.reason || '內容包含不適當字詞，請修改後再試。'
+    })
+  }
   entry.sourcePlannerId = plannerKeyOk ? plannerId : existing?.sourcePlannerId
   if (user) entry.ownerUserId = user.sub
   else if (existing?.ownerUserId) entry.ownerUserId = existing.ownerUserId
