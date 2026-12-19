@@ -70,6 +70,26 @@ describe('自動生成分區與餐食', () => {
     expect(Object.values(parkDay.stopMealOverrides || {})).toContain('dinner')
   })
 
+  it('餐食保證用上在庫餐廳：沖繩 4–6 日完整天午晚餐齊（樂園日午餐園內）', () => {
+    for (const days of [4, 5, 6]) {
+      const trip = generate('okinawa', '沖繩', days)
+      for (const day of trip.days.slice(1, -1)) {
+        const meals = Object.values(day.stopMealOverrides || {})
+        expect(meals, `沖繩 ${days} 日 D${day.dayNumber}`).toContain('dinner')
+        if (!day.placeIds.includes('okinawa-junglia')) {
+          expect(meals, `沖繩 ${days} 日 D${day.dayNumber}`).toContain('lunch')
+        }
+      }
+    }
+  })
+
+  it('同地點雙筆去重：首爾 7 日廣藏市場只出現一次', () => {
+    const trip = generate('seoul', '首爾', 7)
+    const allIds = trip.days.flatMap((d) => d.placeIds)
+    const gwangjang = allIds.filter((id) => id.startsWith('seoul-gwangjang'))
+    expect(gwangjang.length).toBeLessThanOrEqual(1)
+  })
+
   it('首爾／釜山 4 日不重複排站、完整天有景點', () => {
     for (const [cityId, name] of [['seoul', '首爾'], ['busan', '釜山']] as const) {
       const trip = generate(cityId, name, 4)

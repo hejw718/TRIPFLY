@@ -846,8 +846,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         !usedR.has(r.id) &&
         !exclude?.has(r.id) &&
         mealHoursOk(r, tag) &&
-        // 同一天已有同地點的市場景點站（築地市場景點＋築地市場餐廳），不要重複排
-        !dayPlaces.some(
+        // 整趟已有同地點的景點站（廣藏市場景點版＋餐廳版），不要跨天重複排
+        !perDay.flat().some(
           (p) =>
             !isBasePlace(p) &&
             p.category !== '知名餐廳' &&
@@ -886,20 +886,22 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         (arr >= 11 * 60 && arr <= 14 * 60 + 30
           ? Math.abs(arr - 12 * 60)
           : 1000 + Math.abs(arr - 12 * 60)) +
+        // 太早到會被標成早餐、不算午餐，額外重罰，不要為了少等空檔排早上
+        (arr < 11 * 60 ? (11 * 60 - arr) * 2 : 0) +
         gap * 1.5
       if (score < bestScore) { bestScore = score; bestPos = pos }
     }
     dayPlaces.splice(bestPos, 0, lunch)
   }
   // 餐廳池補不上：同區市場／小吃類景點當這一餐（真實存在的站，不是編店）
-  const mealFallbackSight = (dayPlaces: Place[]) => {
+  const mealFallbackSight = (dayPlaces: Place[], exclude?: Set<string>) => {
     const center = dayCentroid(dayPlaces)
     return (
       remaining
-        .filter((p) => isMealPlace(p) && !isBigSight(p))
+        .filter((p) => isMealPlace(p) && !isBigSight(p) && !exclude?.has(p.id))
         .filter(
           (p) =>
-            !dayPlaces.some(
+            !perDay.flat().some(
               (q) => q.category === '知名餐廳' && distKm(p, q) < 0.3 && samePlaceName(p.name, q.name)
             )
         )
@@ -979,11 +981,16 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   for (let i = 0; i < perDay.length; i++) {
     perDay[i] = finalizeDay(perDay[i], i)
   }
+  // 收尾可能把排進去的餐廳刪掉（超時／衝突），被刪的店要還回池子，
+  // 不然品質驗收補餐時會以為在庫店都用完了（沖繩本部牧場被刪後整趟消失）
+  usedR.clear()
+  for (const dayPlaces of perDay) {
+    for (const p of dayPlaces) if (p.category === '知名餐廳') usedR.add(p.id)
+  }
 
   // ---- 品質驗收：完整天景點＋午晚餐＋不過空、移動不超警告線、
   // 結束＋返宿不超過 22:00；不達標同區補站／換站／減站 ----
-  const dayStats = (idx: number) => {
-    const places = perDay[idx]
+  const statsFor = (places: Place[], idx: number) => {
     const overrides = generatedMealOverrides(places, idx, flight, stayOverridesOf(idx), dayStartTimes[idx])
     // 驗收時間軸含晚餐指定開始（17:00/17:30 留空檔），與規劃器顯示同一套，
     // 不要生成算沒超時、顯示被空檔推到 22:00 後
@@ -1001,8 +1008,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const endText = last?.id === airportPlace?.id ? tl[tl.length - 1]?.arrivalTime : tl[tl.length - 1]?.departTime
     const end = endText ? toMin(endText, 0) : 0
     return {
-      sights: daySights(idx).length,
+      sights: places.filter((p) => !isBasePlace(p) && p.category !== '知名餐廳').length,
       meals: places.filter((p) => p.category === '知名餐廳').length,
+      labels,
       hasLunch: labels.includes('午餐'),
       hasDinner: labels.includes('晚餐'),
       end,
@@ -1010,6 +1018,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       endWithReturn: end + returnTravel
     }
   }
+  const dayStats = (idx: number) => statsFor(perDay[idx], idx)
   for (let idx = 0; idx < daysCount; idx++) {
     const isFirst = idx === 0
     const isLast = idx === daysCount - 1
@@ -1028,13 +1037,21 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       let candidate: Place | null = null
       if (needMeal) {
         const tag = !isFirst && !stats.hasLunch ? '午餐' : '晚餐'
-        candidate = pickRestaurant(perDay[idx], tag, tried) || mealFallbackSight(perDay[idx])
+        candidate = pickRestaurant(perDay[idx], tag, tried) || mealFallbackSight(perDay[idx], tried)
         if (!candidate) break
       } else {
         const hasBig = perDay[idx].some((p) => !isBasePlace(p) && isBigSight(p))
         candidate =
           remaining
             .filter((p) => !tried.has(p.id))
+            // 整趟已有同地點餐廳站時，景點版不要再補進來（廣藏市場雙筆）
+            .filter(
+              (p) =>
+                !perDay.flat().some(
+                  (q) =>
+                    q.category === '知名餐廳' && distKm(p, q) < 0.3 && samePlaceName(p.name, q.name)
+                )
+            )
             .filter((p) => !(hasBig && isBigSight(p)))
             .filter((p) => !(isFirst && arrMin >= 12 * 60 && travelFromHotel(p) > 30))
             .filter((p) => stats.sights === 0 || minDistToSet(p, daySights(idx)) <= 22)
@@ -1061,17 +1078,53 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         (p) => !isBasePlace(p) && p.category !== '知名餐廳'
       ).length
       const afterMeals = finalized.filter((p) => p.category === '知名餐廳').length
+      const afterStats = statsFor(finalized, idx)
+      const mealGained =
+        (afterStats.hasLunch && !stats.hasLunch) || (afterStats.hasDinner && !stats.hasDinner)
       const improved =
         finalized.some((p) => p.id === candidate!.id) &&
-        (afterSights > stats.sights ||
-          afterMeals > stats.meals ||
-          (needMeal && afterMeals >= stats.meals) ||
-          (needMeal && candidate.category !== '知名餐廳'))
+        (needMeal
+          ? mealGained
+          : afterSights > stats.sights || afterMeals > stats.meals)
       if (improved) {
         perDay[idx] = finalized
         if (candidate.category === '知名餐廳') usedR.add(candidate.id)
         else takeFromRemaining(candidate)
         if (needMeal) mealShortfallNotes[idx] = undefined
+      } else if (needMeal) {
+        // 餐廳在庫卻塞不進去，通常是當天景點排太滿把晚餐擠掉：
+        // 拿掉權重最低的一個景點換這一餐（完整天至少留一個景點），
+        // 不要只試下一家店、最後整餐放棄
+        const tag = !isFirst && !stats.hasLunch ? '午餐' : '晚餐'
+        const removableSights = perDay[idx]
+          .filter(
+            (p) =>
+              !isBasePlace(p) &&
+              p.category !== '知名餐廳' &&
+              !chosenParks.includes(p) &&
+              !wishlistIds.has(p.id)
+          )
+          .sort((a, b) => weightOf(a) - weightOf(b))
+        let swapped = false
+        for (const drop of removableSights) {
+          if (stats.sights <= 1) break
+          const trial = perDay[idx].filter((p) => p.id !== drop.id)
+          if (tag === '午餐') insertLunch(trial, idx, candidate)
+          else pushBeforeAirport(trial, candidate)
+          const fin = finalizeDay(trial, idx, perDay[idx])
+          const after = statsFor(fin, idx)
+          const gotMeal = tag === '午餐' ? after.hasLunch : after.hasDinner
+          if (gotMeal && fin.some((p) => p.id === candidate!.id) && after.sights >= 1) {
+            perDay[idx] = fin
+            if (candidate.category === '知名餐廳') usedR.add(candidate.id)
+            else takeFromRemaining(candidate)
+            mealShortfallNotes[idx] = undefined
+            swapped = true
+            break
+          }
+          dayStayOverrides[idx] = prevOverrides
+        }
+        if (!swapped) dayStayOverrides[idx] = prevOverrides
       } else {
         dayStayOverrides[idx] = prevOverrides
       }
@@ -1107,11 +1160,20 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       const removable = perDay[idx]
         .map((p, i) => ({ p, i }))
         .filter(
-          ({ p }) =>
+          ({ p, i }) =>
             !isBasePlace(p) &&
             !chosenParks.includes(p) &&
             !wishlistIds.has(p.id) &&
-            (p.category === '知名餐廳' || sightCount > 1 || isLast)
+            (p.category === '知名餐廳' || sightCount > 1 || isLast) &&
+            // 完整天唯一一頓午餐／晚餐不要在減站時被刪掉，寧可刪景點
+            !(
+              !isLast &&
+              idx > 0 &&
+              ((stats.labels[i] === '午餐' &&
+                stats.labels.filter((l) => l === '午餐').length === 1) ||
+                (stats.labels[i] === '晚餐' &&
+                  stats.labels.filter((l) => l === '晚餐').length === 1))
+            )
         )
       if (!removable.length) break
       const center = dayCentroid(perDay[idx])
