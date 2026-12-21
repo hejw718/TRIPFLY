@@ -30,6 +30,8 @@ import {
 } from "~/utils/routeMath";
 import { formatPublishDate, itineraryPublishDate } from "~/utils/publishDate";
 import { buildPlannerStateFromItinerary, passesForDay } from "~/utils/copyItinerary";
+import { extractRouteDay, insertRouteDay } from "~/utils/routeDayInsert";
+import AddDayToTripSheet from "~/components/itinerary/AddDayToTripSheet.vue";
 import { formatOpenHoursLabel } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { getItineraryCover } from "~/utils/itineraryCover";
@@ -465,6 +467,36 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
   showCopyModal.value = false;
   const token = encodePlannerSharePayload(state);
   router.push(`/planner/${state.id}?data=${token}`);
+}
+
+// 「把這天加到我的行程」：選自己的行程 → 到規劃器選放第幾天；或只用這天開新行程
+const addDayNumber = ref<number | null>(null);
+function pickTripForDay(tripId: string) {
+  if (!itinerary.value || addDayNumber.value === null) return;
+  const dayNumber = addDayNumber.value;
+  trackEvent("add_day_to_trip", { slug: itinerary.value.slug, day: dayNumber, target: "existing" });
+  addDayNumber.value = null;
+  router.push(
+    `/planner/${encodeURIComponent(tripId)}?step=3&addFrom=${encodeURIComponent(itinerary.value.slug)}&addDay=${dayNumber}`,
+  );
+}
+function newTripFromDay() {
+  if (!itinerary.value || addDayNumber.value === null) return;
+  const dayNumber = addDayNumber.value;
+  const route = extractRouteDay(itinerary.value, dayNumber);
+  if (!route) return;
+  const base = buildPlannerStateFromItinerary(itinerary.value);
+  const plan = {
+    ...base,
+    id: `copy-${itinerary.value.slug}-d${dayNumber}`,
+    title: `${itinerary.value.cityName}：${route.title}`,
+    customPlaces: [],
+    days: [],
+  } as typeof base;
+  insertRouteDay(plan, route, { mode: "new-end" });
+  trackEvent("add_day_to_trip", { slug: itinerary.value.slug, day: dayNumber, target: "new" });
+  addDayNumber.value = null;
+  router.push(`/planner/${plan.id}?data=${encodePlannerSharePayload(plan)}`);
 }
 
 function getNextSegmentHint(
@@ -1392,6 +1424,14 @@ const otherItineraries = computed(() =>
                 >
                   {{ day.summary }}
                 </p>
+                <button
+                  type="button"
+                  data-testid="add-day-button"
+                  class="text-desc mt-3 inline-flex items-center gap-1 rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-3.5 py-1.5 font-medium text-[#385347] transition-colors hover:bg-[#D5E4DA]"
+                  @click="addDayNumber = day.dayNumber"
+                >
+                  ＋ 把這天加到我的行程
+                </button>
               </div>
               <div
                 v-if="day.estimatedTransportTwd !== undefined || day.estimatedFoodTicketTwd !== undefined"
@@ -1869,6 +1909,15 @@ const otherItineraries = computed(() =>
       複製到我的行程 →
     </button>
 
+    <AddDayToTripSheet
+      v-if="itinerary"
+      :open="addDayNumber !== null"
+      :itinerary="itinerary"
+      :day-number="addDayNumber || 1"
+      @close="addDayNumber = null"
+      @pick-trip="pickTripForDay"
+      @new-trip="newTripFromDay"
+    />
     <!-- 複製到我的行程彈窗：補填自己的出發日與班機（皆可略過） -->
     <Teleport to="body">
       <div

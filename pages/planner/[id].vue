@@ -16,6 +16,16 @@ import PlannerPlaceholderHotelSheet from "~/components/planner/PlannerPlaceholde
 import PlannerStepTabs from "~/components/planner/PlannerStepTabs.vue";
 import PlannerDayHeader from "~/components/planner/PlannerDayHeader.vue";
 import PlannerMeetupSheet from "~/components/planner/PlannerMeetupSheet.vue";
+import PlannerAddRouteSheet from "~/components/planner/PlannerAddRouteSheet.vue";
+import {
+  dayContentStopCounts,
+  extractRouteDay,
+  insertRouteDay,
+  routeMatchesTrip,
+  suggestRouteTarget,
+  type RouteDay,
+  type RouteInsertMode,
+} from "~/utils/routeDayInsert";
 import { meetupLabel, meetupPlaceSuggestions, sanitizeMeetup } from "~/utils/dayMeetup";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
@@ -110,6 +120,7 @@ import {
 } from "~/utils/routeMath";
 import type {
   Place,
+  PublicItinerary,
   DayMeetup,
   DestinationLookup,
   PlannerState,
@@ -1046,7 +1057,65 @@ onMounted(async () => {
   }
   // 共編：旅伴的修改自動帶進來（沒有雲端行程時每次檢查都直接略過）
   stopRemoteWatch = startRemoteWatch();
+  void openAddRouteFromQuery();
 });
+
+// 從攻略「把這天加到我的行程」進來：?addFrom=<slug>&addDay=<n>，開面板選放哪天
+const addRouteDay = ref<RouteDay | null>(null);
+const addRouteTarget = ref<{ mode: RouteInsertMode; dayIndex?: number }>({ mode: "new-end" });
+const addRouteStopCounts = computed(() => dayContentStopCounts(state.value));
+const addRouteDayLabels = computed(() => state.value.days.map((d) => `D${d.dayNumber}`));
+const addRouteMismatch = computed(() => !!addRouteDay.value && !routeMatchesTrip(addRouteDay.value, state.value));
+function stripAddRouteQuery() {
+  if (!import.meta.client) return;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("addFrom") && !url.searchParams.has("addDay")) return;
+  url.searchParams.delete("addFrom");
+  url.searchParams.delete("addDay");
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+}
+async function openAddRouteFromQuery() {
+  const slug = typeof route.query.addFrom === "string" ? route.query.addFrom : "";
+  const dayNumber = Number(route.query.addDay);
+  if (!slug || !Number.isInteger(dayNumber) || dayNumber < 1) return;
+  if (isReadonly.value) {
+    stripAddRouteQuery();
+    showActionToast("這份行程是唯讀的，沒辦法加入");
+    return;
+  }
+  try {
+    const itinerary = await $fetch<PublicItinerary>(`/api/itineraries/${encodeURIComponent(slug)}`);
+    const picked = extractRouteDay(itinerary, dayNumber);
+    if (!picked) {
+      stripAddRouteQuery();
+      showActionToast("這天沒有可以加入的景點");
+      return;
+    }
+    addRouteTarget.value = suggestRouteTarget(state.value);
+    addRouteDay.value = picked;
+  } catch {
+    stripAddRouteQuery();
+    showActionToast("讀不到這篇攻略，請稍後再試");
+  }
+}
+function closeAddRoute() {
+  addRouteDay.value = null;
+  stripAddRouteQuery();
+}
+function confirmAddRoute(target: { mode: RouteInsertMode; dayIndex?: number }) {
+  const picked = addRouteDay.value;
+  if (!picked || isReadonly.value) return closeAddRoute();
+  pushUndoSnapshot();
+  const { dayIndex, added } = insertRouteDay(state.value, picked, target);
+  addRouteDay.value = null;
+  stripAddRouteQuery();
+  activeDayIndex.value = dayIndex;
+  if (plannerStep.value !== 3) {
+    plannerStep.value = 3;
+  }
+  syncPlannerStepQuery(3, "replace");
+  showActionToast(`已把「${picked.title}」加到 D${state.value.days[dayIndex]?.dayNumber ?? dayIndex + 1}（${added} 站）`, true);
+}
 onBeforeUnmount(() => stopRemoteWatch?.());
 
 const currentDay = computed(
@@ -3812,6 +3881,16 @@ const {
       </Teleport>
 
     <!-- 刪除／下架等破壞性操作確認 -->
+    <PlannerAddRouteSheet
+      :open="!!addRouteDay"
+      :route="addRouteDay"
+      :day-stop-counts="addRouteStopCounts"
+      :day-labels="addRouteDayLabels"
+      :default-target="addRouteTarget"
+      :destination-mismatch="addRouteMismatch"
+      @close="closeAddRoute"
+      @confirm="confirmAddRoute"
+    />
     <ConfirmDialog
       :open="pendingConfirm !== null"
       :title="pendingConfirm?.title || ''"
