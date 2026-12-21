@@ -1,9 +1,10 @@
-// 輕量 PWA Service Worker（v3）：出門手冊離線可開
+// 輕量 PWA Service Worker（v4）：出門手冊離線可開
 // - 頁面導覽（含 /trip/* 手冊）：網路優先，成功就更新快取，離線回快取
 // - /_nuxt/ 雜湊資產、字體、圖示：快取優先（檔名含雜湊，部署後新檔名自然換新）
 // - GET /api/trips/<id>：網路優先並快取，離線時手冊還拿得到行程資料
-// - 永不快取：非 GET、跨網域、其他 API、網址帶 key/token 的請求
-const CACHE_NAME = 'tripfly-v3'
+// - 永不快取：非 GET、跨網域、其他 API、網址帶 key/token 的請求、帶共編金鑰標頭的請求（回應含私人資料）
+//   v4：清掉 v3 時期可能存下的帶金鑰回應
+const CACHE_NAME = 'tripfly-v4'
 const CORE_ASSETS = ['/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png']
 
 self.addEventListener('install', (event) => {
@@ -39,6 +40,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url)
   if (url.origin !== self.location.origin || hasSecretParam(url)) return
+  // 帶共編金鑰讀的行程含私人備註／訂房資料：不放進離線快取
+  if (event.request.headers.has('x-trip-edit-key')) return
 
   // 行程資料 API：只快取單一行程讀取，離線手冊靠它＋localStorage
   if (/^\/api\/trips\/[^/]+$/.test(url.pathname)) {

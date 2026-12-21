@@ -41,6 +41,8 @@ import {
 } from "~/utils/scheduleDelay";
 import { buildTripExportModel } from "~/utils/tripExportModel";
 import { sanitizeMeetup } from "~/utils/dayMeetup";
+import { cancelDeadlineStatus, hotelBookingSummary, sanitizeHotelBookings, telHref } from "~/utils/hotelBooking";
+import { tripReadHeaders } from "~/utils/privateNotes";
 import {
   airportWaitSummary,
   decodePlannerSharePayload,
@@ -52,7 +54,7 @@ import {
   isAirportPlace,
   segmentTimeAccounting,
 } from "~/utils/routeMath";
-import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
+import type { HotelBookingPrivate, HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
 
 definePageMeta({
   layout: "app",
@@ -96,6 +98,22 @@ const cloudHandbookUrl = computed(() =>
 );
 const syncToast = ref("");
 const localEditKey = ref("");
+// 訂房私人資料：只有這台裝置有共編金鑰時才另外用金鑰讀一次；只放記憶體，
+// 不進 state（手冊存風格時才不會把舊資料送回雲端）、不寫 localStorage、不進離線快取
+const privateBookings = ref<Record<string, HotelBookingPrivate>>({});
+async function loadPrivateBookings() {
+  const key = localEditKey.value;
+  if (!key || !tripId.value || tripId.value === "new") return;
+  try {
+    const res = await $fetch<{ plan?: PlannerState }>(`/api/trips/${encodeURIComponent(tripId.value)}`, {
+      headers: tripReadHeaders(key),
+    });
+    if (localEditKey.value !== key) return;
+    privateBookings.value = sanitizeHotelBookings(res?.plan?.privateNotes?.hotelBookings);
+  } catch {
+    // 離線或金鑰失效：就是不顯示
+  }
+}
 const canReturnToEdit = ref(false);
 const showLogisticsSheet = ref(false);
 const activeTab = ref<"timeline" | "map" | "book">("timeline");
@@ -637,6 +655,7 @@ async function fetchFromCloud(silent = false): Promise<boolean> {
       if (changed && silent) {
         showToast("已自動同步旅伴最新修改的行程");
       }
+      void loadPrivateBookings();
       return true;
     }
   } catch {
@@ -746,7 +765,7 @@ function dismissInstallCard() {
 async function cacheHandbookForOffline() {
   if (!("caches" in window)) return;
   try {
-    const cache = await caches.open("tripfly-v3");
+    const cache = await caches.open("tripfly-v4");
     const urls = new Set<string>([
       `/trip/${encodeURIComponent(tripId.value)}`,
       `/api/trips/${encodeURIComponent(tripId.value)}`,
@@ -1423,6 +1442,34 @@ onBeforeUnmount(() => {
                   {{ stayDateLabel(stay.checkInDay) }} 入住 → {{ stayDateLabel(stay.checkOutDay) }} 退房
                 </p>
                 <p v-if="stay.note" class="text-[11px] text-[#7B91A1] min-w-0 break-words">{{ stay.note }}</p>
+                <div
+                  v-if="privateBookings[stay.id]"
+                  data-testid="handbook-hotel-booking"
+                  class="mt-1.5 space-y-0.5 border-l-2 border-[#4A6B5D]/40 pl-2 text-[#385347]"
+                >
+                  <p v-if="hotelBookingSummary(privateBookings[stay.id])" class="min-w-0 break-words">
+                    🔒 {{ hotelBookingSummary(privateBookings[stay.id]) }}
+                  </p>
+                  <p
+                    v-if="cancelDeadlineStatus(privateBookings[stay.id])"
+                    :class="{
+                      'text-[#7B91A1]': cancelDeadlineStatus(privateBookings[stay.id])?.tone === 'past',
+                      'text-[#B84A27] font-semibold': cancelDeadlineStatus(privateBookings[stay.id])?.tone === 'soon',
+                    }"
+                  >
+                    {{ cancelDeadlineStatus(privateBookings[stay.id])?.text }}
+                  </p>
+                  <p v-if="privateBookings[stay.id].phone" class="font-mono-num">
+                    📞
+                    <a
+                      v-if="telHref(privateBookings[stay.id].phone)"
+                      :href="telHref(privateBookings[stay.id].phone)"
+                      class="underline underline-offset-2"
+                    >{{ privateBookings[stay.id].phone }}</a>
+                    <span v-else>{{ privateBookings[stay.id].phone }}</span>
+                  </p>
+                  <p class="text-[10px] text-[#7B91A1]">只有你和共編的人看得到</p>
+                </div>
               </div>
               <a
                 v-if="placeMapLink(stay.place)"
