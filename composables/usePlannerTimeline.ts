@@ -117,7 +117,7 @@ export function usePlannerTimeline(options: {
     const baseStops = buildBaseStopsFromTimeline(
       currentDayPlaces.value,
       currentDayTimeline.value,
-      state.value.transportMode,
+      currentDay.value?.transportMode || state.value.transportMode,
       currentDay.value?.segmentOverrides,
     );
     return computeDelayedSchedule(baseStops, new Set(lockedStopIndices.value), {});

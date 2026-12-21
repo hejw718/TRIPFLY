@@ -222,7 +222,7 @@ function buildDayStops(
       ? resolveSegmentDisplay({
           from: place,
           to: next,
-          dayTransportMode: state.transportMode,
+          dayTransportMode: day.transportMode || state.transportMode,
           override: day.segmentOverrides?.[idx],
           gapMinutes: timeline[idx + 1]?.gapMinutesBefore || 0,
           placeHint,
@@ -280,7 +280,7 @@ function buildExportStops(
     const bridged = resolveSegmentDisplay({
       from: stop.place,
       to: nextReal.place,
-      dayTransportMode: state.transportMode,
+      dayTransportMode: day.transportMode || state.transportMode,
       placeHint,
       plainIncludeTotals: true
     })

@@ -1422,7 +1422,9 @@ export function encodePlannerSharePayload(state: PlannerState): string {
       nm:
         day.stopNameOverrides && Object.keys(day.stopNameOverrides).length > 0
           ? day.stopNameOverrides
-          : undefined
+          : undefined,
+      // 這天的主要移動方式（沒填跟整趟預設）；分享／複製不能掉，否則那天交通時間全變
+      tm: day.transportMode || undefined
     }))
   }
   const json = JSON.stringify(compact)
@@ -1591,6 +1593,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
             nt?: Record<number, string>
             sg?: Record<number, SegmentOverride>
             nm?: Record<number, string>
+            tm?: string
           },
           idx: number
         ) => ({
@@ -1607,6 +1610,8 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
           stopNameOverrides: day.nm && typeof day.nm === 'object' ? day.nm : undefined,
           stopNotes: day.nt && typeof day.nt === 'object' ? day.nt : undefined,
           stopMealOverrides: day.mo && typeof day.mo === 'object' ? day.mo : undefined,
+          transportMode:
+            day.tm === 'car' || day.tm === 'taxi' || day.tm === 'transit' ? day.tm : undefined,
           meals:
             Array.isArray(day.ml) && day.ml.length === 3
               ? {

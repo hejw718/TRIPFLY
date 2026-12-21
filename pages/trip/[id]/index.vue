@@ -216,7 +216,7 @@ const baseStops = computed(() =>
   buildBaseStopsFromTimeline(
     currentDayPlaces.value,
     dayTimeline.value,
-    state.value?.transportMode || "transit",
+    currentDay.value?.transportMode || state.value?.transportMode || "transit",
     currentDay.value?.segmentOverrides,
   ),
 );

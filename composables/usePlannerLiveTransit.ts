@@ -54,7 +54,7 @@ export function usePlannerLiveTransit(opts: PlannerLiveTransitOptions) {
     const pendingByMode = collectPendingLiveSegments(
       list,
       currentDay.value?.segmentOverrides,
-      state.value.transportMode,
+      currentDay.value?.transportMode || state.value.transportMode,
       liveTransitMap.value,
     )
 
@@ -86,7 +86,7 @@ export function usePlannerLiveTransit(opts: PlannerLiveTransitOptions) {
   watch(
     [
       () => currentDayPlaces.value.map((p) => `${p.id}:${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join('|'),
-      () => state.value.transportMode,
+      () => currentDay.value?.transportMode || state.value.transportMode,
       () => JSON.stringify(currentDay.value?.segmentOverrides || {}),
     ],
     () => {
@@ -101,7 +101,7 @@ export function usePlannerLiveTransit(opts: PlannerLiveTransitOptions) {
 
   /** 這段的即時結果（步行段、沒查到或結果不合理時回 undefined） */
   function liveResultFor(from: Place, to: Place, override: SegmentOverride | undefined) {
-    const liveMode = liveQueryMode(effectiveSegmentMode(override, state.value.transportMode))
+    const liveMode = liveQueryMode(effectiveSegmentMode(override, currentDay.value?.transportMode || state.value.transportMode))
     const rawLive =
       override?.mode === 'walk' ? undefined : liveTransitMap.value[buildLiveSegmentKey(from, to, liveMode)]
     return isSaneLiveResult(liveMode, from.lat, from.lng, to.lat, to.lng, rawLive) ? rawLive : undefined

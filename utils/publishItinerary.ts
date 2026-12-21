@@ -401,7 +401,7 @@ export function buildCommunityItinerary(
       const to = places[index + 1]
       const segOv = day.segmentOverrides?.[index]
       const mode: 'transit' | 'car' | 'taxi' =
-        segOv?.mode === 'car' ? 'car' : segOv?.mode === 'taxi' ? 'taxi' : segOv?.mode === 'transit' ? 'transit' : transportMode
+        segOv?.mode === 'car' ? 'car' : segOv?.mode === 'taxi' ? 'taxi' : segOv?.mode === 'transit' ? 'transit' : day.transportMode || transportMode
       const estimate = estimateTravelMinutes(from, to, mode)
       return {
         dayNumber: dIdx + 1,

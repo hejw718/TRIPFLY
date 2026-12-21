@@ -71,13 +71,14 @@ export function usePlannerPasses(options: {
     const all = getRecommendedPassesFor(state.value.cityId, state.value.customDestination);
     // 票券推薦跟交通方式一致：計程車行程不推自駕租車／T-money 套用到路段，
     // 大眾運輸不推租車，自駕不推交通卡；已購買或已標記的不藏（使用者自己的資料）
-    const mode = state.value.transportMode;
+    // 逐日移動方式：任一天用大眾運輸就不能藏交通卡，任一天自駕就不能藏租車
+    const dayModes = new Set(state.value.days.map((d) => d.transportMode || state.value.transportMode));
     const markedIds = new Set(state.value.days.flatMap((d) => d.passIds || []));
     return all.filter((pass) => {
       if (state.value.ownedPassIds?.includes(pass.id) || markedIds.has(pass.id)) return true;
       const kind = classifyPass(pass);
-      if (kind === "rental-car") return mode === "car";
-      if (kind === "transport-pass") return mode === "transit";
+      if (kind === "rental-car") return dayModes.has("car");
+      if (kind === "transport-pass") return dayModes.has("transit");
       return true;
     });
   });
@@ -219,7 +220,7 @@ export function usePlannerPasses(options: {
         seg.displayMode === "walk"
           ? "步行"
           : seg.displayMode === "car"
-            ? state.value.transportMode === "car" && !seg.overrideMode
+            ? (currentDay.value?.transportMode || state.value.transportMode) === "car" && !seg.overrideMode
               ? "自駕"
               : "計程車"
             : seg.modeLabel;
@@ -432,13 +433,13 @@ export function usePlannerPasses(options: {
         const segOv = day.segmentOverrides?.[index];
         // 單段改成計程車也要算計程車：以前只認開車／大眾運輸覆寫，計程車段會跟著全天的
         // 大眾運輸被當成搭車路段，算進交通券回本（見 utils/legOperator classifyLeg 依說明分類）
-        const mode = effectiveSegmentMode(segOv, state.value.transportMode);
+        const mode = effectiveSegmentMode(segOv, day.transportMode || state.value.transportMode);
         const estimate = estimateTravelMinutes(from, to, mode);
         const modeLabel =
           segOv?.mode === "walk"
             ? "步行"
             : mode === "car"
-              ? state.value.transportMode === "car" && !segOv?.mode
+              ? (day.transportMode || state.value.transportMode) === "car" && !segOv?.mode
                 ? "自駕"
                 : "計程車"
               : mode === "taxi"
