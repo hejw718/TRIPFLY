@@ -152,6 +152,17 @@ export function usePlannerHotels(options: {
       state.value.hotel = undefined;
       state.value.hotelNote = undefined;
     }
+    // 這間的訂房私人資料一起拿掉，不留孤兒資料
+    const bookings = state.value.privateNotes?.hotelBookings;
+    if (bookings && stayId in bookings) {
+      const { [stayId]: _removed, ...restBookings } = bookings;
+      const { hotelBookings: _old, ...rest } = state.value.privateNotes || {};
+      state.value.privateNotes = {
+        ...rest,
+        ...(Object.keys(restBookings).length ? { hotelBookings: restBookings } : {}),
+        updatedAt: new Date().toISOString(),
+      };
+    }
   }
 
   function removeHotelStay(stayId: string) {

@@ -369,10 +369,22 @@ export interface TripTodoItem {
   done: boolean
 }
 
+/** 住宿訂房私人資料：只給擁有者與共編者（存在 privateNotes，不進公開頁、分享網址、唯讀手冊） */
+export interface HotelBookingPrivate {
+  roomType?: string // 房型
+  amount?: string // 金額（自由填，例如「¥32,000（含稅）」）
+  booker?: string // 訂房人
+  payment?: string // 付款方式／狀態
+  cancelDate?: string // 免費取消期限日期 YYYY-MM-DD
+  cancelTime?: string // 免費取消期限時間 HH:MM（選填）
+  phone?: string // 飯店電話
+}
+
 export interface TripPrivateNotes {
   note?: string // 費用、誰訂的、訂單編號、分攤狀態…
   todos?: TripTodoItem[] // 代辦清單（出發前要辦的事），一樣只給擁有者與共編者
   stopNotes?: Record<string, string> // 每站私人備註（key=placeId）：費用、訂房者、電話，公開備註寫在 stopNotes
+  hotelBookings?: Record<string, HotelBookingPrivate> // 住宿訂房資料（key=住宿 id）：房型、金額、訂房人、付款、取消期限、電話
   updatedAt?: string // ISO 時間
 }
 

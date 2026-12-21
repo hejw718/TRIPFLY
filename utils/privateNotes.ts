@@ -2,6 +2,7 @@
 // 雲端存在行程紀錄的獨立欄位，讀取時有共編金鑰才放回 plan；
 // 分享網址、公開頁、唯讀手冊、OG 圖一律拿不到。前後端共用這裡的整理規則。
 import type { PlannerState, TripPrivateNotes, TripTodoItem } from '~/types/travel'
+import { sanitizeHotelBookings } from '~/utils/hotelBooking'
 
 export const PRIVATE_NOTE_MAX_CHARS = 4000
 export const TODO_MAX_ITEMS = 100
@@ -36,7 +37,9 @@ export function sanitizePrivateNotes(raw: unknown): TripPrivateNotes | undefined
     }
     if (Object.keys(stopNotes).length) out.stopNotes = stopNotes
   }
-  if ((out.note || out.todos || out.stopNotes) && typeof r.updatedAt === 'string' && !Number.isNaN(Date.parse(r.updatedAt))) {
+  const hotelBookings = sanitizeHotelBookings(r.hotelBookings)
+  if (Object.keys(hotelBookings).length) out.hotelBookings = hotelBookings
+  if ((out.note || out.todos || out.stopNotes || out.hotelBookings) && typeof r.updatedAt === 'string' && !Number.isNaN(Date.parse(r.updatedAt))) {
     out.updatedAt = new Date(r.updatedAt).toISOString()
   }
   return out
@@ -127,5 +130,10 @@ export function splitPrivateNotes(plan: PlannerState): { plan: PlannerState; pri
 }
 
 export function hasPrivateNote(notes?: TripPrivateNotes): boolean {
-  return Boolean(notes?.note?.trim() || notes?.todos?.length || Object.keys(notes?.stopNotes || {}).length)
+  return Boolean(
+    notes?.note?.trim() ||
+      notes?.todos?.length ||
+      Object.keys(notes?.stopNotes || {}).length ||
+      Object.keys(notes?.hotelBookings || {}).length,
+  )
 }

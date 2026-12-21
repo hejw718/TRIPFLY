@@ -12,7 +12,9 @@ import Time24Input from "~/components/ui/Time24Input.vue";
 import { buildAffiliateUrl, isDirectAffiliateProductUrl } from "~/config/affiliates";
 import { PRIVATE_NOTE_MAX_CHARS } from "~/utils/privateNotes";
 import PlannerTodoList from "~/components/planner/PlannerTodoList.vue";
-import type { HotelStayItem, Place, PlannerState } from "~/types/travel";
+import PlannerHotelBookingSheet from "~/components/planner/PlannerHotelBookingSheet.vue";
+import { cancelDeadlineStatus, hotelBookingSummary, telHref } from "~/utils/hotelBooking";
+import type { HotelBookingPrivate, HotelStayItem, Place, PlannerState } from "~/types/travel";
 
 const props = defineProps<{
   state: PlannerState;
@@ -171,6 +173,29 @@ const privateNoteText = computed<string>({
     props.state.privateNotes = { ...rest, ...(note ? { note } : {}), updatedAt: new Date().toISOString() };
   },
 });
+
+// 住宿訂房私人資料（key＝住宿 id）：跟私人備註同一個 privateNotes，其他欄位要保留
+const bookingStayId = ref<string | null>(null);
+const bookingStay = computed(() => props.allHotels.find((h) => h.id === bookingStayId.value));
+function hotelBooking(stayId: string): HotelBookingPrivate | undefined {
+  return props.state.privateNotes?.hotelBookings?.[stayId];
+}
+function saveHotelBooking(booking: HotelBookingPrivate | undefined) {
+  const stayId = bookingStayId.value;
+  bookingStayId.value = null;
+  if (props.readonly || !stayId) return;
+  const bookings = { ...(props.state.privateNotes?.hotelBookings || {}) };
+  if (JSON.stringify(bookings[stayId] ?? null) === JSON.stringify(booking ?? null)) return;
+  if (booking) bookings[stayId] = booking;
+  else delete bookings[stayId];
+  const { hotelBookings: _old, ...rest } = props.state.privateNotes || {};
+  // eslint-disable-next-line vue/no-mutating-props -- 同私人備註，直接改 state
+  props.state.privateNotes = {
+    ...rest,
+    ...(Object.keys(bookings).length ? { hotelBookings: bookings } : {}),
+    updatedAt: new Date().toISOString(),
+  };
+}
 
 const hasFlightData = computed(() => {
   const f = props.state.flight;
@@ -410,6 +435,33 @@ const hasFlightData = computed(() => {
                     <p v-if="stay.note" class="text-desc text-[#7B91A1] min-w-0 break-words">
                       {{ stay.note }}
                     </p>
+                    <div
+                      v-if="!readonly && hotelBooking(stay.id)"
+                      data-testid="hotel-booking-summary"
+                      class="text-desc mt-1 space-y-0.5 border-l-2 border-[#4A6B5D]/40 pl-2 text-[#385347]"
+                    >
+                      <p v-if="hotelBookingSummary(hotelBooking(stay.id))" class="min-w-0 break-words">
+                        🔒 {{ hotelBookingSummary(hotelBooking(stay.id)) }}
+                      </p>
+                      <p
+                        v-if="cancelDeadlineStatus(hotelBooking(stay.id))"
+                        :class="{
+                          'text-[#7B91A1]': cancelDeadlineStatus(hotelBooking(stay.id))?.tone === 'past',
+                          'text-[#B84A27] font-semibold': cancelDeadlineStatus(hotelBooking(stay.id))?.tone === 'soon',
+                        }"
+                      >
+                        {{ cancelDeadlineStatus(hotelBooking(stay.id))?.text }}
+                      </p>
+                      <p v-if="hotelBooking(stay.id)?.phone" class="font-mono-num">
+                        📞
+                        <a
+                          v-if="telHref(hotelBooking(stay.id)?.phone)"
+                          :href="telHref(hotelBooking(stay.id)?.phone)"
+                          class="underline underline-offset-2"
+                        >{{ hotelBooking(stay.id)?.phone }}</a>
+                        <span v-else>{{ hotelBooking(stay.id)?.phone }}</span>
+                      </p>
+                    </div>
                   </div>
                   <button
                     v-if="!readonly"
@@ -421,7 +473,16 @@ const hasFlightData = computed(() => {
                     ×
                   </button>
                 </div>
-                <div v-if="!readonly" class="flex gap-1.5 pt-0.5">
+                <div v-if="!readonly" class="flex flex-wrap gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    data-testid="hotel-booking-button"
+                    class="text-desc text-[#4A6B5D] hover:underline underline-offset-2"
+                    @click="bookingStayId = stay.id"
+                  >
+                    🔒 {{ hotelBooking(stay.id) ? "編輯訂房資料" : "填訂房資料" }}
+                  </button>
+                  <span class="text-[#C9D6DF]">|</span>
                   <button
                     type="button"
                     class="text-desc text-[#4A6B5D] hover:underline underline-offset-2"
@@ -466,10 +527,10 @@ const hasFlightData = computed(() => {
                 </label>
               </div>
               <input
-          aria-label="房型／訂房確認碼備註"
+          aria-label="飯店備註（旅伴看得到）"
                 v-model="newHotelNote"
                 type="text"
-                placeholder="房型／訂房確認碼備註（選填）"
+                placeholder="備註（選填，旅伴看得到）"
                 class="text-body input input-sm w-full"
               />
               <PlaceAutocomplete
@@ -689,6 +750,14 @@ const hasFlightData = computed(() => {
     </div>
 
     <PlannerTodoList v-if="!readonly" :state="state" />
+    <PlannerHotelBookingSheet
+      v-if="!readonly"
+      :open="!!bookingStay"
+      :hotel-name="bookingStay?.place.name || ''"
+      :booking="bookingStay ? hotelBooking(bookingStay.id) : undefined"
+      @close="bookingStayId = null"
+      @save="saveHotelBooking"
+    />
 
   </section>
 </template>
