@@ -5,6 +5,7 @@ import BottomSheet from "~/components/ui/BottomSheet.vue";
 import type { CityId, Place } from "~/types/travel";
 import {
   ROUTE_TEXT_LIMITS,
+  agreesWithApprox,
   importDistanceKm,
   keepPlausibleLocations,
   stopGeocodeQueries,
@@ -112,14 +113,16 @@ async function locateOne(stop: RouteTextStop, customCity: string): Promise<StopL
         { query: { q, city: props.cityId, customCity, limit: "1" } },
       );
       const c = res?.candidates?.[0];
-      if (res?.found && c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
+      // 跟 AI 推估位置差太遠＝找到同名的別處（例如 厳島神社 找到橫濱那間），換下一種查法
+      if (res?.found && c && Number.isFinite(c.lat) && Number.isFinite(c.lng) && agreesWithApprox(c, stop.approx)) {
         return { lat: c.lat, lng: c.lng, displayAddress: c.displayName };
       }
     } catch {
       // 換下一種查法
     }
   }
-  return null;
+  // 地圖都查不到：用 AI 推估的位置，標成推估讓使用者確認
+  return stop.approx ? { ...stop.approx, approximate: true } : null;
 }
 
 async function locateAll(ex: RouteTextExtract, id: number) {
@@ -193,10 +196,15 @@ const selection = computed<RouteTextImportSelection | null>(() => {
 
 const summary = computed(() => {
   const sel = selection.value;
-  if (!sel) return { days: 0, stops: 0, unlocated: 0 };
+  if (!sel) return { days: 0, stops: 0, unlocated: 0, approx: 0 };
   const used = sel.days.filter((d) => d.target.mode !== "skip" && d.stops.length);
   const stops = used.flatMap((d) => d.stops);
-  return { days: used.length, stops: stops.length, unlocated: stops.filter((s) => !s.location).length };
+  return {
+    days: used.length,
+    stops: stops.length,
+    unlocated: stops.filter((s) => !s.location).length,
+    approx: stops.filter((s) => s.location?.approximate).length,
+  };
 });
 
 function apply() {
@@ -230,8 +238,8 @@ function dayOptionLabel(i: number) {
           class="text-body input w-full resize-y"
         />
         <div class="flex items-center justify-between gap-2">
-          <span class="text-mini" :class="tooLong ? 'text-[#9A3E20]' : 'text-[#7B91A1]'">{{ text.length }} / {{ ROUTE_TEXT_LIMITS.maxChars }} 字</span>
-          <span class="text-mini text-[#7B91A1]">文字會交給 AI 整理，本站不保存</span>
+          <span class="text-desc" :class="tooLong ? 'text-[#9A3E20]' : 'text-[#7B91A1]'">{{ text.length }} / {{ ROUTE_TEXT_LIMITS.maxChars }} 字</span>
+          <span class="text-desc text-[#7B91A1]">文字會交給 AI 整理，本站不保存</span>
         </div>
         <p v-if="phase === 'error'" role="alert" data-testid="route-text-error" class="text-desc rounded-xl bg-[#FDF0EC] px-3 py-2 text-[#9A3E20]">{{ errorMessage }}</p>
         <div class="flex justify-end gap-2 border-t border-[#E6EEF3] pt-3">
@@ -266,7 +274,7 @@ function dayOptionLabel(i: number) {
 
         <div v-for="(day, di) in extract.days" :key="di" class="rounded-2xl border border-[#E6EEF3] p-3" data-testid="route-text-day">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-label min-w-0 break-words font-semibold text-[#1E3240]">第 {{ di + 1 }} 天{{ day.title ? `｜${day.title}` : "" }}</p>
+            <p class="text-card min-w-0 break-words font-bold text-[#1E3240]">第 {{ di + 1 }} 天{{ day.title ? `｜${day.title}` : "" }}</p>
             <label class="text-desc flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[#5D7485]">
               放到
               <select v-model="dayTargets[di]" class="input text-desc h-9 w-auto py-0" :data-testid="`route-text-target-${di}`" :aria-label="`第 ${di + 1} 天放到哪裡`">
@@ -279,20 +287,21 @@ function dayOptionLabel(i: number) {
           <ul class="mt-2 space-y-1.5" :class="{ 'opacity-40': dayTargets[di] === 'skip' }">
             <li v-for="(stop, si) in day.stops" :key="si">
               <label class="flex items-start gap-2">
-                <input v-model="checked[di][si]" type="checkbox" class="mt-1" :disabled="dayTargets[di] === 'skip'" :data-testid="`route-text-stop-${di}-${si}`" />
+                <input v-model="checked[di][si]" type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-[#4A6B5D]" :disabled="dayTargets[di] === 'skip'" :data-testid="`route-text-stop-${di}-${si}`" />
                 <span class="min-w-0 flex-1">
-                  <span class="text-body break-words text-[#1E3240]">{{ stop.name }}</span>
+                  <span class="text-body break-words font-medium text-[#1E3240]">{{ stop.name }}</span>
                   <span v-if="stop.optional" class="text-mini ml-1.5 rounded-full bg-[#F1ECFA] px-2 py-0.5 text-[#5B4A86]">{{ stop.group }}</span>
-                  <span v-if="locations[di]?.[si]" class="text-mini block break-words text-[#7B91A1]">📍 {{ locations[di][si]!.displayAddress || stop.address || "已找到位置" }}</span>
-                  <span v-else class="text-mini block text-[#9A6A00]" data-testid="route-text-unlocated">⚠️ 找不到位置，加入後可補 Google Maps 連結</span>
-                  <span v-if="stop.note" class="text-mini block break-words text-[#5D7485]">{{ stop.note }}</span>
+                  <span v-if="locations[di]?.[si]?.approximate" class="text-desc block text-[#8A5A00]" data-testid="route-text-approx">📍 AI 推估的位置，出發前確認一下</span>
+                  <span v-else-if="locations[di]?.[si]" class="text-desc block break-words text-[#7B91A1]">📍 {{ locations[di][si]!.displayAddress || stop.address || "已找到位置" }}</span>
+                  <span v-else class="text-desc block text-[#9A6A00]" data-testid="route-text-unlocated">⚠️ 找不到位置，加入後可補 Google Maps 連結</span>
+                  <span v-if="stop.note" class="text-desc block break-words text-[#5D7485]">{{ stop.note }}</span>
                 </span>
               </label>
             </li>
           </ul>
           <details v-if="day.tips.length" class="mt-2">
-            <summary class="text-mini cursor-pointer text-[#7B91A1]">沒有具體地點的建議（{{ day.tips.length }}，不會加入）</summary>
-            <ul class="text-mini mt-1 list-disc space-y-0.5 pl-5 text-[#5D7485]">
+            <summary class="text-desc cursor-pointer text-[#7B91A1]">沒有具體地點的建議（{{ day.tips.length }}，不會加入）</summary>
+            <ul class="text-desc mt-1 list-disc space-y-0.5 pl-5 text-[#5D7485]">
               <li v-for="(tip, ti) in day.tips" :key="ti">{{ tip }}</li>
             </ul>
           </details>
@@ -320,7 +329,7 @@ function dayOptionLabel(i: number) {
         </div>
 
         <p class="text-desc text-[#385347]" data-testid="route-text-summary">
-          <template v-if="summary.stops">會加入 {{ summary.days }} 天、{{ summary.stops }} 站<template v-if="summary.unlocated">（{{ summary.unlocated }} 站沒找到位置）</template>，加入後可以復原。</template>
+          <template v-if="summary.stops">會加入 {{ summary.days }} 天、{{ summary.stops }} 站<template v-if="summary.unlocated || summary.approx">（{{ [summary.approx ? `${summary.approx} 站是推估位置` : "", summary.unlocated ? `${summary.unlocated} 站沒找到位置` : ""].filter(Boolean).join("、") }}）</template>，加入後可以復原。</template>
           <template v-else>還沒選任何站。</template>
         </p>
 

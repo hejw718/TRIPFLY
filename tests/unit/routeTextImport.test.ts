@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { insertRouteDay } from '~/utils/routeDayInsert'
 import {
+  APPROX_SUMMARY,
   ROUTE_TEXT_LIMITS,
   UNLOCATED_SUMMARY,
+  agreesWithApprox,
   buildRouteDaysFromText,
   defaultRouteTextTargets,
   importDistanceKm,
@@ -141,6 +143,33 @@ describe('定位', () => {
     expect(importDistanceKm(hieizan, kansai)!).toBeLessThan(80)
     expect(importDistanceKm(hiroshima, kansai)!).toBeGreaterThan(200)
     expect(importDistanceKm(hiroshima, [])).toBeNull()
+  })
+})
+
+describe('AI 推估座標', () => {
+  it('收合理的座標；0,0、超出範圍、字串都不收', () => {
+    const ex = sanitizeRouteTextExtract({ days: [{ title: '', stops: [
+      { name: '嚴島神社', lat: 34.295912, lng: 132.319817 },
+      { name: 'A', lat: 0, lng: 0 },
+      { name: 'B', lat: 95, lng: 10 },
+      { name: 'C', lat: '34.3', lng: '132.3' },
+    ] }] })!
+    expect(ex.days[0].stops.map((s) => s.approx)).toEqual([{ lat: 34.29591, lng: 132.31982 }, undefined, undefined, undefined])
+  })
+
+  it('地圖搜尋結果離推估位置太遠＝同名的別處（厳島神社 找到橫濱）；沒推估就照信', () => {
+    const miyajima = { lat: 34.2959, lng: 132.3198 }
+    expect(agreesWithApprox({ lat: 35.4434, lng: 139.6337 }, miyajima)).toBe(false)
+    expect(agreesWithApprox({ lat: 34.296, lng: 132.32 }, miyajima)).toBe(true)
+    expect(agreesWithApprox({ lat: 35.4434, lng: 139.6337 }, undefined)).toBe(true)
+  })
+
+  it('用推估位置的站：摘要寫推估、提醒確認', () => {
+    const [rd] = buildRouteDaysFromText(
+      [{ title: 'x', stops: [{ stop: { name: '宮島表參道商店街', optional: false, category: 'shopping' }, location: { lat: 34.2985, lng: 132.322, approximate: true } }] }],
+      { cityId: 'busan', cityLabel: '釜山', country: '韓國', sourceTitle: 't', fallback: { lat: 0, lng: 0 }, now: 1 },
+    )
+    expect(rd.places[0]).toMatchObject({ lat: 34.2985, summary: APPROX_SUMMARY, category: '美食商圈' })
   })
 })
 

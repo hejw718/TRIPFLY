@@ -15,6 +15,8 @@ export interface RouteTextStop {
   localName?: string
   /** 原文寫的地址，原樣保留 */
   address?: string
+  /** AI 推估的大概座標：用來檢查地圖搜尋結果有沒有找錯城市，搜尋不到時當暫定位置 */
+  approx?: { lat: number; lng: number }
   note?: string
   stayMinutes?: number
   startTime?: string
@@ -58,7 +60,9 @@ export const ROUTE_TEXT_PROMPT = `你是旅遊行程整理助手。下面「原�
           "startTime": "原文有寫幾點到才填 HH:MM，沒寫填 null",
           "optional": 原文標示可選、選擇性、備案、或只有某種方案才有（例如「如果買 48H 還可以」）就填 true,
           "group": "optional 為 true 時，那段的名稱，例如「48H Pass 加碼」「可選」；否則 null",
-          "category": "sight / food / shopping / nature / culture 其中一個"
+          "category": "sight / food / shopping / nature / culture 其中一個",
+          "lat": 這個地點的緯度（小數 4 位），你確定位置才填，不確定填 null,
+          "lng": 經度，同上
         }
       ],
       "tips": ["這天沒有具體地點的建議，例如「必吃：廣島御好燒、牡蠣」，每條 40 字內"]
@@ -111,6 +115,12 @@ function sanitizeStop(raw: unknown): RouteTextStop | null {
   const start = cleanTime(r.startTime)
   if (start) stop.startTime = start
   if (optional) stop.group = clean(r.group, 20) || '可選'
+  const lat = typeof r.lat === 'number' ? r.lat : NaN
+  const lng = typeof r.lng === 'number' ? r.lng : NaN
+  // 0,0 或超出範圍的不收
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (Math.abs(lat) > 0.01 || Math.abs(lng) > 0.01)) {
+    stop.approx = { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) }
+  }
   return stop
 }
 
@@ -163,6 +173,17 @@ export interface StopLocation {
   lat: number
   lng: number
   displayAddress?: string
+  /** 地圖搜尋不到，用的是 AI 推估的位置 */
+  approximate?: boolean
+}
+
+/** 地圖搜尋結果離 AI 推估位置超過這個距離，當成找到同名的別處（例如 厳島神社 找到橫濱那間） */
+export const APPROX_MISMATCH_KM = 25
+
+/** 地圖搜尋結果可不可信：沒有 AI 推估就信；有的話要離推估位置夠近 */
+export function agreesWithApprox(found: Pick<StopLocation, 'lat' | 'lng'>, approx?: { lat: number; lng: number }): boolean {
+  if (!approx) return true
+  return calculateDistanceKm(found.lat, found.lng, approx.lat, approx.lng) <= APPROX_MISMATCH_KM
 }
 
 /**
@@ -226,6 +247,7 @@ const CATEGORY_TO_PLACE: Record<RouteTextCategory, PlaceCategory> = {
 }
 
 export const UNLOCATED_SUMMARY = '從貼上的行程匯入（尚未定位，可補貼 Google Maps 連結取得精準路線）。'
+export const APPROX_SUMMARY = '從貼上的行程匯入（位置是 AI 推估的，出發前建議確認，或補貼 Google Maps 連結）。'
 
 export interface RouteTextBuildContext {
   cityId: CityId
@@ -270,7 +292,11 @@ export function buildRouteDaysFromText(
           lng: pos.lng,
           stayMinutes: stop.stayMinutes || (stop.category === 'food' ? 60 : 90),
           openHours: '',
-          summary: location ? `從貼上的行程匯入：${location.displayAddress || stop.address || stop.name}` : UNLOCATED_SUMMARY,
+          summary: !location
+            ? UNLOCATED_SUMMARY
+            : location.approximate
+              ? APPROX_SUMMARY
+              : `從貼上的行程匯入：${location.displayAddress || stop.address || stop.name}`,
           estimatedCostTwd: stop.category === 'food' ? 400 : 300,
           tags: ['文字匯入'],
           ...(stop.localName ? { localName: stop.localName } : {}),
