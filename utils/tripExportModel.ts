@@ -384,11 +384,18 @@ export function buildTripExportModel(
 
 /**
  * 依共用 Model 產出可直接貼到 LINE 群組的純文字行程表（無多餘英文裝飾字）。
+ * 隱私：只用公開備註（stopNotes）；私人備註、費用、訂房人、電話都在
+ * privateNotes，Model 本來就不帶，這裡也絕不讀。住宿只寫名稱，
+ * 不寫 HotelStayItem.note（可能是房型／訂房確認碼）。
+ * handbookUrl 有給就附在最後，旅伴點開看完整版。
  */
-export function formatTripAsLineText(model: TripExportModel): string {
+export function formatTripAsLineText(model: TripExportModel, handbookUrl?: string): string {
   const lines: string[] = []
   lines.push(`【${model.title}】`)
-  if (model.startDate) {
+  const lastIsoDate = model.days[model.days.length - 1]?.isoDate
+  if (model.startDate && lastIsoDate && lastIsoDate !== model.startDate) {
+    lines.push(`${model.startDate}～${lastIsoDate}（共 ${model.daysCount} 天）`)
+  } else if (model.startDate) {
     lines.push(`出發日期：${model.startDate}（共 ${model.daysCount} 天）`)
   } else {
     lines.push(`天數：共 ${model.daysCount} 天`)
@@ -403,16 +410,6 @@ export function formatTripAsLineText(model: TripExportModel): string {
       ? `回程 ${[model.flight.returnFlightNo, `${model.flight.departureTime} 起飛`].filter(Boolean).join(' ')}`
       : ''
     lines.push(`班機：${[outPart, retPart].filter(Boolean).join(' ／ ')}`)
-  }
-
-  if (model.hasRealHotel) {
-    model.hotels.forEach((h) => {
-      lines.push(
-        `住宿（第 ${h.checkInDay}–${h.checkOutDay} 天）：${h.place.name}${h.note ? `（${h.note}）` : ''}`
-      )
-    })
-  } else {
-    lines.push('住宿：尚未填寫住宿')
   }
 
   if (model.carRental) {
@@ -453,9 +450,23 @@ export function formatTripAsLineText(model: TripExportModel): string {
         }
       })
     }
+    // 住宿一行放每天最後：真實住宿寫名稱，未填寫佔位（nightHotel 為空）
+    // 明說尚未填寫；最後一天退房回家，不寫
+    const hotelAlreadyListed =
+      day.nightHotel &&
+      day.exportStops.some((s) => s.isHotel && s.displayName === day.nightHotel!.place.name)
+    if (day.dayNumber < model.daysCount && !hotelAlreadyListed) {
+      lines.push(
+        day.nightHotel ? `今晚住：${day.nightHotel.place.name}` : '今晚住：尚未填寫住宿'
+      )
+    }
     lines.push('')
   })
 
+  if (handbookUrl) {
+    lines.push('完整行程看這裡：')
+    lines.push(handbookUrl)
+  }
   lines.push('— 由直直走 SmoothWay 整理')
   return lines.join('\n')
 }

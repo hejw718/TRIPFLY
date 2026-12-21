@@ -16,7 +16,7 @@ import {
   formatTripAsLineText
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
-import { TRIP_THEME_OPTIONS, buildHandbookShareUrl, tripThemeLabel, type TripThemeId } from '~/utils/tripTheme'
+import { TRIP_THEME_OPTIONS, buildHandbookShareUrl, type TripThemeId } from '~/utils/tripTheme'
 
 const props = withDefaults(
   defineProps<{
@@ -264,18 +264,26 @@ async function handleExportPng() {
   }
 }
 
-async function handleShareHandbookLink() {
-  actionError.value = ''
-  sharedLinkMessage.value = ''
-  if (!import.meta.client) return
-
-  const shareUrl = buildHandbookShareUrl(window.location.origin, {
+function currentHandbookUrl(): string {
+  return buildHandbookShareUrl(window.location.origin, {
     tripId: props.state.id || 'new',
     cloudUrl: props.handbookUrl || undefined,
     theme: selectedTheme.value,
     savedTheme: props.state.handbookTheme,
     encode: () => encodePlannerSharePayload({ ...props.state, handbookTheme: selectedTheme.value })
   })
+}
+
+// 複製被瀏覽器擋下時的備援：把內容攤開成可全選的文字框，不默默沒反應
+const copyFallbackText = ref('')
+
+async function handleShareHandbookLink() {
+  actionError.value = ''
+  sharedLinkMessage.value = ''
+  copyFallbackText.value = ''
+  if (!import.meta.client) return
+
+  const shareUrl = currentHandbookUrl()
   const shareTitle = `${model.value.title}｜出門手冊`
   const shareText = `我用直直走排好的 ${model.value.cityLabel} ${model.value.daysCount} 天行程（共 ${model.value.totalStops} 站），點開就能看地圖導航或複製自己改：`
 
@@ -297,13 +305,14 @@ async function handleShareHandbookLink() {
 
   if (await copyText(`${shareText}\n${shareUrl}`)) {
     trackEvent('share_handbook_link', { city: model.value.cityId, method: 'clipboard', theme: selectedTheme.value })
-    sharedLinkMessage.value = `✓ 已複製${tripThemeLabel(selectedTheme.value)}風手冊連結，直接貼到 LINE 就好`
+    sharedLinkMessage.value = '✓ 連結複製好了，貼到 LINE 就好'
     setTimeout(() => {
       sharedLinkMessage.value = ''
     }, 3000)
     return
   }
-  actionError.value = '無法自動複製連結，請直接複製瀏覽器網址列分享。'
+  copyFallbackText.value = `${shareText}\n${shareUrl}`
+  actionError.value = '瀏覽器擋下了自動複製，下面文字框裡的內容長按全選就能複製。'
 }
 
 async function handleCopyAiPrompt() {
@@ -328,10 +337,10 @@ async function handleCopyAiPrompt() {
 
 async function handleCopyLineText() {
   actionError.value = ''
-  const text = formatTripAsLineText(model.value)
+  copyFallbackText.value = ''
   if (!import.meta.client) return
-  try {
-    if (!(await copyText(text))) throw new Error('copy failed')
+  const text = formatTripAsLineText(model.value, currentHandbookUrl())
+  if (await copyText(text)) {
     trackEvent('copy_line_text', {
       city: model.value.cityId,
       days_count: model.value.daysCount
@@ -340,9 +349,11 @@ async function handleCopyLineText() {
     setTimeout(() => {
       copiedText.value = false
     }, 3000)
-  } catch {
-    actionError.value = '複製失敗，請確認瀏覽器剪貼簿權限。'
+    return
   }
+  // 複製失敗要有明確反應＋備援：攤開文字框讓使用者自己全選複製
+  copyFallbackText.value = text
+  actionError.value = '瀏覽器擋下了自動複製，下面文字框裡的內容長按全選就能複製。'
 }
 
 async function handleExportExcel() {
@@ -386,7 +397,7 @@ function handleOpenPrintPage() {
   <component
     :is="inline ? 'div' : BottomSheet"
     :open="open"
-    label="分享與匯出行程"
+    label="傳給旅伴"
     panel-class="max-w-xl max-h-[88vh] flex flex-col"
     :class="inline ? 'paper-panel w-full overflow-hidden' : undefined"
     @close="emit('close')"
@@ -394,7 +405,7 @@ function handleOpenPrintPage() {
     <!-- 頂部標題列（攤平模式由分頁標題承擔，不重複） -->
     <div v-if="!inline" class="flex items-center justify-between gap-3 px-5 pt-1 pb-3 border-b border-[#E5ECEF]">
       <div class="min-w-0">
-        <h2 class="text-card font-bold text-[#1E3240] truncate">分享與匯出</h2>
+        <h2 class="text-card font-bold text-[#1E3240] truncate">傳給旅伴</h2>
         <p class="text-desc text-[#5D7485] truncate">{{ model.title }}</p>
       </div>
       <button
@@ -424,10 +435,20 @@ function handleOpenPrintPage() {
       >
         {{ actionError }}
       </p>
+      <textarea
+        v-if="copyFallbackText"
+        :value="copyFallbackText"
+        readonly
+        rows="8"
+        class="text-desc mb-4 w-full rounded-xl border border-[#D7E1E8] bg-white px-3.5 py-2.5 text-[#1E3240]"
+        aria-label="手動複製內容"
+        @focus="($event.target as HTMLTextAreaElement).select()"
+        @click="($event.target as HTMLTextAreaElement).select()"
+      />
 
       <!-- 風格：手冊連結、全程圖片、AI 指令共用 -->
-      <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="手冊風格">
-        <span class="text-desc mr-1 text-[#7B91A1]">手冊風格</span>
+      <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="選個樣子">
+        <span class="text-desc mr-1 text-[#7B91A1]">選個樣子</span>
         <button
           v-for="opt in themeOptions"
           :key="opt.id"
@@ -445,6 +466,7 @@ function handleOpenPrintPage() {
           <span class="inline-block w-2 h-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
           <span>{{ opt.label }}</span>
         </button>
+        <span class="text-desc text-[#7B91A1]">手冊和圖片一起換</span>
       </div>
 
       <div class="mt-4" :class="inline ? 'lg:mt-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8' : ''">
@@ -452,9 +474,9 @@ function handleOpenPrintPage() {
         <div class="divide-y divide-[#E5ECEF]">
           <div class="flex items-center justify-between gap-3 py-3.5 first:pt-0">
             <div class="min-w-0">
-              <p class="text-card font-bold text-[#1E3240]">手冊連結</p>
+              <p class="text-card font-bold text-[#1E3240]">傳連結給旅伴看</p>
               <p class="text-desc text-[#5D7485]">
-                {{ sharedLinkMessage || '旅伴只能看，會跟著你的編輯更新，離線也打得開' }}
+                {{ sharedLinkMessage || '點開就能看，你改行程他那邊也會更新，沒網路也打得開' }}
               </p>
             </div>
             <button
@@ -462,7 +484,7 @@ function handleOpenPrintPage() {
               class="text-desc h-9 shrink-0 rounded-full bg-[#4A6B5D] px-4 font-semibold text-white transition-colors hover:bg-[#3A564A]"
               @click="handleShareHandbookLink"
             >
-              分享
+              複製連結
             </button>
           </div>
 
@@ -472,9 +494,9 @@ function handleOpenPrintPage() {
           <div class="py-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-desc font-bold text-[#1E3240]">{{ isDayMode ? `第 ${selectedDayNumber} 天圖片` : '全程圖片' }}</p>
+                <p class="text-desc font-bold text-[#1E3240]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '存成圖片' }}</p>
                 <p class="text-desc text-[#5D7485]">
-                  {{ pngDoneMessage || (isDayMode ? '一天一張高解析圖，傳 LINE、貼社群' : '一張長圖，傳 LINE、貼社群') }}
+                  {{ pngDoneMessage || (isDayMode ? '一天一張圖，傳 LINE 或貼限動' : '一張長圖，傳 LINE 或貼限動') }}
                 </p>
               </div>
               <button
@@ -527,7 +549,7 @@ function handleOpenPrintPage() {
             >
               {{
                 isVeryLongTrip
-                  ? '天數和站點很多，全程圖會很長、字會明顯縮小；改用一天一張或手冊連結會更清楚。'
+                  ? '天數和站點很多，全程圖會很長、字會明顯縮小；改用一天一張或傳連結會更清楚。'
                   : '天數較多，全程圖的字會自動縮小一點，放大看還是清楚的。'
               }}
             </p>
@@ -552,11 +574,27 @@ function handleOpenPrintPage() {
             </div>
           </div>
 
+          <div class="flex items-center justify-between gap-3 py-3.5">
+            <div class="min-w-0">
+              <p class="text-card font-bold text-[#1E3240]">複製文字版</p>
+              <p class="text-desc text-[#5D7485]">
+                {{ copiedText ? '✓ 複製好了，貼到 LINE 就好' : '貼到 LINE 群組，大家直接看' }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
+              @click="handleCopyLineText"
+            >
+              {{ copiedText ? '✓ 已複製' : '複製' }}
+            </button>
+          </div>
+
           <div class="py-3.5 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-card font-bold text-[#1E3240]">其他格式</p>
-                <p class="text-desc text-[#5D7485]">Excel・列印／PDF・LINE 文字・AI 指令</p>
+                <p class="text-card font-bold text-[#1E3240]">更多</p>
+                <p class="text-desc text-[#5D7485]">Excel・列印／PDF・AI 指令</p>
               </div>
               <button
                 type="button"
@@ -568,14 +606,7 @@ function handleOpenPrintPage() {
               </button>
             </div>
             <div v-if="showOtherFormats" class="space-y-2.5">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  class="text-desc h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] font-semibold text-[#1E3240] transition-colors"
-                  @click="handleCopyLineText"
-                >
-                  {{ copiedText ? '✓ 已複製 LINE 文字' : '複製 LINE 文字' }}
-                </button>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   class="text-desc h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] font-semibold text-[#1E3240] transition-colors disabled:opacity-60"
@@ -596,8 +627,8 @@ function handleOpenPrintPage() {
                 <p class="text-desc min-w-0 text-[#3C5464]">
                   {{
                     selectedTheme === 'picturebook'
-                      ? '想自己做繪本風的行程網頁？把指令貼給 Gemini 或 Claude。'
-                      : `想要「${tripThemeLabel(selectedTheme)}」風格的攻略圖？把指令貼給 Gemini 生圖。`
+                      ? '想要繪本風的行程網頁？複製指令貼給 Gemini 或 Claude'
+                      : '想要這種風格的圖？複製指令貼給 Gemini'
                   }}
                 </p>
                 <button
@@ -605,7 +636,7 @@ function handleOpenPrintPage() {
                   class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240]"
                   @click="handleCopyAiPrompt"
                 >
-                  {{ copiedPrompt ? '✓ 已複製' : '複製 AI 指令' }}
+                  {{ copiedPrompt ? '✓ 已複製' : '複製指令' }}
                 </button>
               </div>
             </div>

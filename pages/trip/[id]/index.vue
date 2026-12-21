@@ -40,6 +40,7 @@ import {
   stopStayLabel,
 } from "~/utils/scheduleDelay";
 import { buildTripExportModel } from "~/utils/tripExportModel";
+import { parseDayQuery, withDayQuery } from "~/utils/deepLinkDay";
 import { sanitizeMeetup } from "~/utils/dayMeetup";
 import { cancelDeadlineStatus, hotelBookingSummary, sanitizeHotelBookings, telHref } from "~/utils/hotelBooking";
 import { tripReadHeaders } from "~/utils/privateNotes";
@@ -800,6 +801,15 @@ watch(
   },
 );
 
+// 點天數頁籤：同步 ?day=N 到網址（utm 等參數保留），分享出去直接開該天
+function selectDay(idx: number) {
+  activeDayIndex.value = idx;
+  const dayNumber = state.value?.days[idx]?.dayNumber;
+  if (dayNumber && String(route.query.day ?? "") !== String(dayNumber)) {
+    void router.replace({ query: withDayQuery(route.query, dayNumber) });
+  }
+}
+
 function handleVisibilityChange() {
   if (document.visibilityState === "visible") {
     void fetchFromCloud(true);
@@ -878,6 +888,15 @@ onMounted(async () => {
   if (!state.value) {
     loadError.value = "找不到這份行程資料，請確認分享連結是否完整，或回首頁重新建立。";
   } else {
+    // 深連結 ?day=N：打開直接切到該天；格式錯誤或超出範圍就照常開第 1 天
+    const deepDay = parseDayQuery(
+      route.query.day,
+      state.value.days.map((d) => d.dayNumber),
+    );
+    if (deepDay !== null) {
+      const idx = state.value.days.findIndex((d) => d.dayNumber === deepDay);
+      if (idx >= 0) activeDayIndex.value = idx;
+    }
     loadCurrentDayDelayState();
     void cacheHandbookForOffline();
   }
@@ -947,7 +966,7 @@ onBeforeUnmount(() => {
               class="btn btn-pill font-medium btn-sm btn-h-sm whitespace-nowrap"
               @click="showExportModal = true"
             >
-              分享與匯出
+              傳給旅伴
             </button>
             <button
               v-if="canReturnToEdit"
@@ -979,8 +998,8 @@ onBeforeUnmount(() => {
         </button>
 
         <!-- 手冊風格：當場換外觀；有共編權限的人選了會存進行程，旅伴打開也一樣 -->
-        <div class="flex items-center gap-2" role="radiogroup" aria-label="手冊風格">
-          <span class="shrink-0 text-[11px] text-[#7B91A1]">風格</span>
+        <div class="flex items-center gap-2" role="radiogroup" aria-label="選個樣子">
+          <span class="shrink-0 text-[11px] text-[#7B91A1]">選個樣子</span>
           <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
             <button
               v-for="opt in themeOptions"
@@ -1017,7 +1036,7 @@ onBeforeUnmount(() => {
                 ? 'bg-[#1E3240] text-white font-semibold'
                 : 'bg-white border border-[#D7E1E8] text-[#5D7485]'
             "
-            @click="activeDayIndex = idx"
+            @click="selectDay(idx)"
           >
             {{ formatDayLabel(day.dayNumber) }}
           </button>

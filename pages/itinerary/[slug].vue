@@ -29,6 +29,7 @@ import {
   isAirportPlace,
 } from "~/utils/routeMath";
 import { formatPublishDate, itineraryPublishDate } from "~/utils/publishDate";
+import { parseDayQuery, withDayQuery } from "~/utils/deepLinkDay";
 import { buildPlannerStateFromItinerary, passesForDay } from "~/utils/copyItinerary";
 import { extractRouteDay, insertRouteDay } from "~/utils/routeDayInsert";
 import AddDayToTripSheet from "~/components/itinerary/AddDayToTripSheet.vue";
@@ -84,10 +85,18 @@ const isProgrammaticScroll = ref(false);
 let scrollLockTimer: ReturnType<typeof setTimeout> | null = null;
 
 // 點擊快速 Tab 平滑跳轉到指定區塊（含頂部導覽高度補償，並同步切換右側地圖天數）
-function jumpToSection(sectionId: string, dayNum?: number) {
+function jumpToSection(
+  sectionId: string,
+  dayNum?: number,
+  behavior: ScrollBehavior = "smooth",
+) {
   activeQuickTab.value = sectionId;
   if (typeof dayNum === "number") {
     selectedMapDay.value = dayNum;
+    // 同步 ?day=N 到網址（utm 等參數保留），分享出去直接開該天
+    if (String(route.query.day ?? "") !== String(dayNum)) {
+      void router.replace({ query: withDayQuery(route.query, dayNum) });
+    }
   }
   if (import.meta.client) {
     isProgrammaticScroll.value = true;
@@ -102,7 +111,7 @@ function jumpToSection(sectionId: string, dayNum?: number) {
       const headerH = document.querySelector("header")?.getBoundingClientRect().height || 0;
       const quickNavH = document.getElementById("itinerary-quick-nav")?.getBoundingClientRect().height || 0;
       const top = el.getBoundingClientRect().top + window.scrollY - headerH - quickNavH - 12;
-      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      window.scrollTo({ top: Math.max(0, top), behavior });
       if (sectionId.startsWith("pass-")) {
         highlightedPassId.value = sectionId.slice("pass-".length);
         if (passHighlightTimer) clearTimeout(passHighlightTimer);
@@ -161,7 +170,17 @@ watch(activeQuickTab, (tab) => {
 
 onMounted(() => {
   if (!import.meta.client) return;
-  updateActiveTabOnScroll();
+  // 深連結 ?day=N：打開直接捲到該天（不平滑，避免從頁首滑很久）；
+  // 格式錯誤或超出範圍就照常開頁
+  const deepDay = parseDayQuery(
+    route.query.day,
+    (itinerary.value?.days || []).map((d) => d.dayNumber),
+  );
+  if (deepDay !== null) {
+    nextTick(() => jumpToSection(`day-${deepDay}`, deepDay, "auto"));
+  } else {
+    updateActiveTabOnScroll();
+  }
   window.addEventListener("scroll", updateActiveTabOnScroll, { passive: true });
 });
 

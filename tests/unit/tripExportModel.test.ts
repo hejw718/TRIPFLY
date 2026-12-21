@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTripExportModel } from '~/utils/tripExportModel'
+import { buildTripExportModel, formatTripAsLineText } from '~/utils/tripExportModel'
 import { makePlace, makeState } from './fixtures'
 
 // 用自訂景點，不依賴內建景點資料庫的內容變動
@@ -47,4 +47,64 @@ describe('buildTripExportModel：匯出用的行程 model', () => {
     expect(buildTripExportModel(makeState({ transportMode: 'car' })).transportModeLabel).toBe('自駕')
     expect(buildTripExportModel(makeState({ transportMode: 'transit' })).transportModeLabel).toBe('大眾運輸')
   })
+})
+
+describe('formatTripAsLineText：複製文字版行程（貼 LINE）', () => {
+it('多天＋空天＋未填住宿＋附手冊連結', () => {
+const text = formatTripAsLineText(
+buildTripExportModel(threeDayState('2026-12-30')),
+'https://tripfly.pages.dev/trip/abc'
+)
+expect(text).toContain('')
+expect(text).toContain('2026-12-30～2027-01-01（共 3 天）')
+expect(text).toContain('西面')
+expect(text).toContain('（尚未安排站點）')
+// 未填住宿：非最後一天明說，最後一天不寫
+expect(text.split('今晚住：尚未填寫住宿').length - 1).toBe(2)
+expect(text).toContain('完整行程看這裡：\nhttps://tripfly.pages.dev/trip/abc')
+})
+
+it('私人備註、費用、訂房人、電話、住宿備註都不進文字版；公開備註可以', () => {
+const hotel = makePlace('hotel-1', 35.15, 129.05, { name: '測試飯店', category: '住宿'})
+const state = makeState({
+startDate: '2027-01-14',
+customPlaces: [stopA, hotel],
+hotels: [
+{
+id: 'stay-1',
+place: hotel,
+checkInDay: 1,
+checkOutDay: 2,
+note: '訂房確認碼 SECRETCODE'
+}
+],
+privateNotes: {
+note: '總費用 SECRETAMOUNT',
+stopNotes: { 'custom-a': '電話 SECRETPHONE'},
+hotelBookings: {
+'stay-1': { booker: 'SECRETBOOKER', amount: '¥99,999', phone: '0900-SECRET'}
+}
+},
+days: [
+{
+dayNumber: 1,
+title: '',
+placeIds: ['custom-a'],
+stopNotes: { 0: '公開備註可以看'}
+},
+{ dayNumber: 2, title: '', placeIds: []}
+]
+} as never)
+const text = formatTripAsLineText(buildTripExportModel(state))
+expect(text).toContain('今晚住：測試飯店')
+expect(text).toContain('公開備註可以看')
+for (const secret of ['SECRETCODE', 'SECRETAMOUNT', 'SECRETPHONE', 'SECRETBOOKER', '¥99,999', '0900-SECRET']) {
+expect(text).not.toContain(secret)
+}
+})
+
+it('沒給手冊連結就不附連結段', () => {
+const text = formatTripAsLineText(buildTripExportModel(threeDayState()))
+expect(text).not.toContain('完整行程看這裡')
+})
 })

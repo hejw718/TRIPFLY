@@ -417,7 +417,7 @@ const PLANNER_STEPS = [
   { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
   { step: 2 as const, short: "喜好班機住宿", title: "喜好・班機・住宿" },
   { step: 3 as const, short: "時間軸", title: "時間軸排程" },
-  { step: 4 as const, short: "分享匯出", title: "分享與匯出" },
+  { step: 4 as const, short: "傳給旅伴", title: "傳給旅伴" },
 ];
 
 const totalStopsCount = computed(() =>
@@ -3059,7 +3059,7 @@ const {
               class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
               @click="showMoreActions = false; goToPlannerStep(4)"
             >
-              <span>分享與匯出</span>
+              <span>傳給旅伴</span>
               <ExternalIcon />
             </button>
             <button
@@ -3076,7 +3076,7 @@ const {
               class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#E3ECE6]/50 border-t border-[#E6EEF3] mt-1 pt-2"
               @click="showMoreActions = false; togglePublishPanel()"
             >
-              {{ showPublishPanel ? '收合公開分享' : '公開分享這份行程' }}
+              {{ showPublishPanel ? '收合' : '公開到行程攻略' }}
             </button>
           </div>
         </div>
@@ -3682,7 +3682,7 @@ const {
 
       <!-- 分享與匯出攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
       <section class="space-y-3">
-        <h3 class="text-section font-editorial font-bold text-[#1E3240] px-1">分享與匯出</h3>
+        <h3 class="text-section font-editorial font-bold text-[#1E3240] px-1">傳給旅伴</h3>
         <TripExportModal
           inline
           :state="state"
@@ -3696,7 +3696,7 @@ const {
             </div>
             <div v-else-if="collabEditShareUrl" class="flex items-center justify-between gap-3 py-3.5">
               <div class="min-w-0">
-                <p class="text-card font-bold text-[#1E3240]">共編連結</p>
+                <p class="text-card font-bold text-[#1E3240]">邀旅伴一起改</p>
                 <p class="text-desc text-[#5D7485]">免登入一起改，只傳給信任的旅伴</p>
               </div>
               <button
@@ -3712,7 +3712,7 @@ const {
           <template #publish>
             <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
               <div class="min-w-0">
-                <p class="text-card font-bold text-[#1E3240]">公開到攻略</p>
+                <p class="text-card font-bold text-[#1E3240]">公開到行程攻略</p>
                 <p class="text-desc text-[#5D7485]">
                   {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到行程攻略給大家看，只顯示暱稱" }}
                 </p>
@@ -3784,7 +3784,7 @@ const {
             v-if="plannerStep < 4"
             type="button"
             class="h-[42px] shrink-0 w-[132px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
-            :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：分享與匯出'"
+            :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：傳給旅伴'"
             @click="goToPlannerStep((plannerStep + 1) as PlannerStep)"
           >
             下一步 →
@@ -3815,10 +3815,10 @@ const {
       <!-- 作者自願公開分享表單 -->
       <Teleport to="body">
        <Transition name="sheet">
-        <BottomSheet :open="showPublishPanel && !isReadonly" label="公開分享這份行程" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
+        <BottomSheet :open="showPublishPanel && !isReadonly" label="公開到行程攻略" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
             <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
               <div class="min-w-0">
-                <h2 class="text-card font-editorial font-bold text-[#1E3240]">公開分享這份行程到行程攻略</h2>
+                <h2 class="text-card font-editorial font-bold text-[#1E3240]">公開到行程攻略</h2>
                 <p v-if="authLoaded && !authUser" class="text-desc mt-0.5 text-[#7B91A1]">不用登入也能發布</p>
               </div>
               <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#D7E1E8] text-[#5D7485]" @click="showPublishPanel = false">×</button>
