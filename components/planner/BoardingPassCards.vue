@@ -34,8 +34,8 @@ function airportFromName(name?: string) {
 }
 const destinationOverride = computed(() => {
   const airport = resolveDestinationAirport(props.cityId, props.customDestination)
-  const out = airportFromName(props.outboundAirportName)
-  const ret = airportFromName(props.returnAirportName)
+  const out = airportFromName(props.outboundAirportName || props.flight?.outboundToName)
+  const ret = airportFromName(props.returnAirportName || props.flight?.returnFromName)
   if (!props.customDestination?.trim()) {
     return out || ret
       ? { code: ret?.code || out?.code || '—', name: ret?.name || out?.name || '', tzOffset: 9, outboundCode: out?.code, outboundName: out?.name, returnCode: ret?.code, returnName: ret?.name }
