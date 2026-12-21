@@ -103,7 +103,7 @@ export function usePlannerTimeline(options: {
     computeDayTimeline(
       currentDayPlaces.value,
       currentDay.value?.dayNumber || 1,
-      state.value.transportMode,
+      currentDay.value?.transportMode || state.value.transportMode,
       state.value.flight,
       currentDay.value?.stayOverrides,
       currentDay.value?.startTime,

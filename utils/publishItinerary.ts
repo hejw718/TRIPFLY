@@ -266,7 +266,7 @@ export function buildCommunityItinerary(
     const timeline = computeDayTimeline(
       places,
       dayNumber,
-      transportMode,
+      day.transportMode || transportMode,
       flight,
       day.stayOverrides,
       day.startTime,
@@ -278,7 +278,7 @@ export function buildCommunityItinerary(
       const slot = timeline[sIdx]
       let transportToNext: ItineraryDay['stops'][number]['transportToNext']
       if (sIdx < places.length - 1 && slot && timeline[sIdx + 1]) {
-        const mode = day.segmentOverrides?.[sIdx]?.mode || transportMode
+        const mode = day.segmentOverrides?.[sIdx]?.mode || day.transportMode || transportMode
         segmentModeCounts[mode] += 1
         const toMinutes = (hhmm: string) => {
           const [h, m] = hhmm.split(':').map(Number)

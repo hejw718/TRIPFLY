@@ -2189,7 +2189,7 @@ const readinessIssues = computed<ReadinessIssue[]>(() => {
         timeline: computeDayTimeline(
           places,
           day.dayNumber,
-          state.value.transportMode,
+          day.transportMode || state.value.transportMode,
           state.value.flight,
           day.stayOverrides,
           day.startTime,
@@ -3200,6 +3200,8 @@ const {
           @open-ticket-sheet="openTicketSheet()"
           @update:start-time="effectiveCurrentDayStartTime = $event"
           :meetup-text="currentMeetupText"
+          :transport-mode="currentDay?.transportMode || state.transportMode"
+          @update:transport-mode="currentDay && (currentDay.transportMode = $event as typeof state.transportMode)"
           @open-meetup="showMeetupSheet = true"
           @duplicate-day="duplicateCurrentDay"
           @add-day="addDay"
@@ -3396,7 +3398,7 @@ const {
           :delayed-stops="delayedStops"
           :show-optimized="previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed"
           :optimized-places="routeSuggestion.optimizedPlaces"
-          :transport-mode="state.transportMode"
+          :transport-mode="currentDay?.transportMode || state.transportMode"
           @select-place="handleSelectMapPlace"
         />
 

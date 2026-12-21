@@ -11,6 +11,7 @@ defineProps<{
   startTime: string;
   readonly: boolean;
   meetupText?: string;
+  transportMode?: string;
 }>();
 defineEmits<{
   "open-ticket-sheet": [];
@@ -18,6 +19,7 @@ defineEmits<{
   "duplicate-day": [];
   "add-day": [];
   "open-meetup": [];
+  "update:transportMode": [value: string];
 }>();
 </script>
 
@@ -67,6 +69,12 @@ defineEmits<{
     >
       📍 {{ meetupText || "＋ 集合時間地點" }}
     </button>
+    <div v-if="hasDay" class="flex shrink-0 items-center gap-1" role="group" aria-label="這天的主要移動方式">
+      <button v-for="m in [{id:'transit',label:'大眾運輸'},{id:'car',label:'自駕'},{id:'taxi',label:'計程車'}]" :key="m.id" type="button" :disabled="readonly"
+        class="text-desc h-[38px] whitespace-nowrap rounded-full border px-2.5 transition-colors"
+        :class="transportMode === m.id ? 'bg-[#1E3240] text-white border-[#1E3240]' : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8]'"
+        @click="$emit('update:transportMode', m.id)">{{ m.label }}</button>
+    </div>
     <button
       v-if="!readonly && stopCount > 0"
       type="button"

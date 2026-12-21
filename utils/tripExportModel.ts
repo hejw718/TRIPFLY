@@ -324,7 +324,7 @@ export function buildTripExportModel(
     const rawTimeline = computeDayTimeline(
       rawPlaces,
       dayNumber,
-      state.transportMode,
+      day.transportMode || state.transportMode,
       state.flight,
       day.stayOverrides,
       day.startTime,

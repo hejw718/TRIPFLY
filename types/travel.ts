@@ -323,6 +323,7 @@ export interface PlannerDayData {
   tickets?: Record<number, PlaceTicketInfo> // 標記第 idx 站的已購票／預約與票券連結
   meals?: DayMeals // 每日早、午、晚餐規劃
   meetup?: DayMeetup // 每日集合時間＋地點（手冊顯示給旅伴，公開攻略不帶）
+  transportMode?: 'transit' | 'car' | 'taxi' // 這天的主要移動方式（沒填跟整趟預設）
 }
 
 /** 每日集合：幾點在哪裡碰面（兩者至少填一個） */
