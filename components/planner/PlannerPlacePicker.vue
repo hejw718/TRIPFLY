@@ -40,6 +40,7 @@ const emit = defineEmits<{
   retryAi: [];
   selectAutocomplete: [place: Place, isCustom: boolean];
   importIg: [items: IgImportCandidate[], onImported: () => void];
+  importRouteText: [];
   searchAndAdd: [];
   addPlace: [placeId: string];
 }>();
@@ -102,6 +103,18 @@ function placeCoveringPassLabel(place: Place): string | null {
         :placeholder="`搜尋${cityLabel}任何景點、餐廳，或貼 Google Maps 連結...`"
         @select="(place, isCustom) => emit('selectAutocomplete', place, isCustom)"
       />
+
+      <!-- 整篇多天行程（部落格／IG 攻略）：AI 分天、用地址定位，在 PlannerRouteTextImportSheet 預覽後加入 -->
+      <button
+        v-if="!readonly"
+        type="button"
+        data-testid="route-text-open"
+        class="text-desc flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-[#C9D6DF] px-3 py-2.5 text-left text-[#385347] hover:border-[#4A6B5D]"
+        @click="emit('importRouteText')"
+      >
+        <span><span class="font-medium text-[#1E3240]">📋 貼上整篇網路行程</span><span class="block text-[#7B91A1]">好幾天的也可以，自動分天、用地址找位置</span></span>
+        <span aria-hidden="true">→</span>
+      </button>
 
       <!-- 從 IG 連結或複製攻略文案批次匯入（抽離至 PlannerIgImportPanel.vue） -->
       <PlannerIgImportPanel

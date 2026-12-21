@@ -26,12 +26,14 @@ import {
   type RouteDay,
   type RouteInsertMode,
 } from "~/utils/routeDayInsert";
+import { buildRouteDaysFromText, defaultRouteTextTargets } from "~/utils/routeTextImport";
 import { meetupLabel, meetupPlaceSuggestions, sanitizeMeetup } from "~/utils/dayMeetup";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import PlannerStep2 from "~/components/planner/PlannerStep2.vue";
 import BookingImportSheet from "~/components/planner/BookingImportSheet.vue";
+import PlannerRouteTextImportSheet, { type RouteTextImportSelection } from "~/components/planner/PlannerRouteTextImportSheet.vue";
 import PlannerPlacePicker from "~/components/planner/PlannerPlacePicker.vue";
 import PlannerCityPasses from "~/components/planner/PlannerCityPasses.vue";
 import PlannerDayTicketsCard from "~/components/planner/PlannerDayTicketsCard.vue";
@@ -1115,6 +1117,41 @@ function confirmAddRoute(target: { mode: RouteInsertMode; dayIndex?: number }) {
   }
   syncPlannerStepQuery(3, "replace");
   showActionToast(`已把「${picked.title}」加到 D${state.value.days[dayIndex]?.dayNumber ?? dayIndex + 1}（${added} 站）`, true);
+}
+
+// 貼上網路行程（多天文字 → AI 分天 → 定位 → 加進行程），UI 在 PlannerRouteTextImportSheet.vue
+const showRouteTextImport = ref(false);
+const routeTextExistingPoints = computed(() => tripDayPlaces.value.flat().filter((p) => !isAirportPlace(p)));
+function applyRouteTextImport(sel: RouteTextImportSelection) {
+  if (isReadonly.value) return;
+  const used = sel.days.filter((d) => d.target.mode !== "skip" && d.stops.length > 0);
+  if (!used.length) return;
+  const anyPoint = routeTextExistingPoints.value[0] || cityAirportPlace.value;
+  const routeDays = buildRouteDaysFromText(used, {
+    cityId: state.value.cityId,
+    cityLabel: currentCityLabel.value,
+    country: resolveDestinationCountry(state.value.cityId, state.value.customDestination) || state.value.customDestination?.trim() || "",
+    customDestination: state.value.customDestination?.trim() || undefined,
+    sourceTitle: sel.sourceTitle,
+    fallback: anyPoint ? { lat: anyPoint.lat, lng: anyPoint.lng } : { lat: 0, lng: 0 },
+  });
+  pushUndoSnapshot();
+  const touched: number[] = [];
+  let added = 0;
+  routeDays.forEach((rd, i) => {
+    const t = used[i].target;
+    if (t.mode === "skip") return;
+    const res = insertRouteDay(state.value, rd, t);
+    touched.push(res.dayIndex);
+    added += res.added;
+  });
+  showRouteTextImport.value = false;
+  if (!touched.length) return;
+  activeDayIndex.value = touched[0];
+  if (plannerStep.value !== 3) plannerStep.value = 3;
+  syncPlannerStepQuery(3, "replace");
+  const labels = Array.from(new Set(touched)).sort((a, b) => a - b).map((i) => `D${state.value.days[i]?.dayNumber ?? i + 1}`);
+  showActionToast(`已加入 ${added} 站到 ${labels.join("、")}`, true);
 }
 onBeforeUnmount(() => stopRemoteWatch?.());
 
@@ -3306,6 +3343,16 @@ const {
           >
             ＋ 加景點
           </button>
+          <p v-if="!isReadonly" class="pt-1">
+            <button
+              type="button"
+              data-testid="route-text-open-empty"
+              class="text-desc text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]"
+              @click="showRouteTextImport = true"
+            >
+              或貼上網路上看到的行程，自動分天加進來
+            </button>
+          </p>
         </div>
 
         <!-- 可拖曳景點卡片清單 -->
@@ -3376,6 +3423,7 @@ const {
           @retry-ai="retryAiPlaces"
           @select-autocomplete="handleAutocompleteSelect"
           @import-ig="handleImportIgCandidates"
+          @import-route-text="showRouteTextImport = true"
           @search-and-add="searchAndAddCustomPlace"
           @add-place="addPlaceToCurrentDay"
         />
@@ -3881,6 +3929,17 @@ const {
       </Teleport>
 
     <!-- 刪除／下架等破壞性操作確認 -->
+    <PlannerRouteTextImportSheet
+      :open="showRouteTextImport && !isReadonly"
+      :city-id="state.cityId"
+      :custom-destination="state.customDestination"
+      :day-labels="addRouteDayLabels"
+      :day-stop-counts="addRouteStopCounts"
+      :default-targets="(n: number) => defaultRouteTextTargets(state, n)"
+      :existing-points="routeTextExistingPoints"
+      @close="showRouteTextImport = false"
+      @apply="applyRouteTextImport"
+    />
     <PlannerAddRouteSheet
       :open="!!addRouteDay"
       :route="addRouteDay"
