@@ -428,8 +428,9 @@ function getSegmentAccountingText(idx: number): string {
     arrive,
     seg.minutes,
   );
-  if (overlapMinutes > 0) {
-    return `，照這樣排會晚到 ${overlapMinutes} 分鐘`;
+  // 沒指定時間的站不講晚到（後面整串順延即可），只有下一站有指定時間才講
+  if (overlapMinutes > 0 && currentDay.value?.stopStartOverrides?.[idx + 1]) {
+    return `，照這樣排趕不上指定時間，會晚 ${overlapMinutes} 分鐘`;
   }
   if (gapMinutes > 0) {
     return `，中間空出 ${gapMinutes} 分鐘`;

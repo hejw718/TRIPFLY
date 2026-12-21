@@ -115,7 +115,7 @@ describe('usePlannerTimeline', () => {
     expect(wait?.totalWaitMinutes).toBeGreaterThan(0)
   })
 
-  it('站間時間帳：移動比可用時間短寫空出、長寫會晚到，路程取一位小數', () => {
+  it('站間時間帳：空出照寫；沒指定時間不講晚到，有指定時間才講趕不上', () => {
     const quick = setup([a, b], {}, 0, 0).api
     const gap = quick.delayedStops.value[1].actualStartMin - quick.delayedStops.value[0].actualEndMin
     expect(gap).toBeGreaterThan(0)
@@ -125,7 +125,9 @@ describe('usePlannerTimeline', () => {
     expect(acc.distanceText).toBe('路程約 4.0 公里')
     const slow = setup([a, b], {}, 0, 600).api.getSegmentAccounting(0)!
     expect(slow.overlapMinutes).toBeGreaterThan(0)
-    expect(slow.suffix).toContain('會晚到')
+    expect(slow.suffix).not.toContain('晚')
+    const fixed = setup([a, b], { days: [{ dayNumber: 1, title: 'D1', placeIds: ['a', 'b'], startTime: '09:00', stopStartOverrides: { 1: '10:30' } }] }, 0, 600).api.getSegmentAccounting(0)!
+    expect(fixed.suffix).toContain('趕不上指定時間')
     expect(quick.getSegmentAccounting(1)).toBeNull()
   })
 })

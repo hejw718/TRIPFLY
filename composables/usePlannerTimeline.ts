@@ -150,8 +150,11 @@ export function usePlannerTimeline(options: {
       ? `路程 ${seg.distanceKm.toFixed(1)} 公里（即時路況）`
       : `路程約 ${seg.distanceKm.toFixed(1)} 公里`;
     let suffix = "";
-    if (overlapMinutes > 0) {
-      suffix = ` · 會晚到 ${formatDurationZh(overlapMinutes)}`;
+    // 沒指定時間的站沒有「晚到」可言：顯示分鐘（即時路況）比時間軸估算長時，
+    // 後面整串本來就會順延，不能嚇使用者。只有下一站有指定時間才講晚到。
+    const nextHasFixedTime = Boolean(currentDay.value?.stopStartOverrides?.[index + 1]);
+    if (overlapMinutes > 0 && nextHasFixedTime) {
+      suffix = ` · 趕不上指定時間，會晚 ${formatDurationZh(overlapMinutes)}`;
     } else if (gapMinutes > 0) {
       suffix = ` · 空出 ${formatDurationZh(gapMinutes)}`;
     }

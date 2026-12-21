@@ -1865,7 +1865,7 @@ function dismissRouteSuggestion() {
 }
 
 const routeSuggestion = computed(() =>
-  suggestOptimizedDayOrder(currentDayPlaces.value, state.value.transportMode, {
+  suggestOptimizedDayOrder(currentDayPlaces.value, currentDay.value?.transportMode || state.value.transportMode, {
     dayNumber: currentDay.value?.dayNumber || 1,
     flight: state.value.flight,
     stayOverrides: currentDay.value?.stayOverrides,
@@ -1937,7 +1937,7 @@ const originalRouteSegments = computed(() => {
   return list.map((place, idx) => {
     const next = list[idx + 1];
     const seg = next
-      ? estimateTravelMinutes(place, next, state.value.transportMode)
+      ? estimateTravelMinutes(place, next, currentDay.value?.transportMode || state.value.transportMode)
       : null;
 
     // 最後一段回飯店／回機場是必要聯外段，標「回飯店」不標回頭折返
@@ -1977,7 +1977,7 @@ const optimizedRouteSegments = computed(() => {
   return list.map((place, idx) => {
     const next = list[idx + 1];
     const seg = next
-      ? estimateTravelMinutes(place, next, state.value.transportMode)
+      ? estimateTravelMinutes(place, next, currentDay.value?.transportMode || state.value.transportMode)
       : null;
     const origIdx = currentDayPlaces.value.findIndex((p) => p.id === place.id);
     return {
@@ -2044,7 +2044,7 @@ function getNaverSegmentUrl(index: number) {
   const from = currentDayPlaces.value[index];
   const to = currentDayPlaces.value[index + 1];
   if (from.country !== "韓國") return "";
-  return buildNaverMapDirectionsUrl(from, to, state.value.transportMode);
+  return buildNaverMapDirectionsUrl(from, to, currentDay.value?.transportMode || state.value.transportMode);
 }
 
 const dayTimeSummary = computed(() => {
@@ -2680,7 +2680,7 @@ function getSegmentBetween(index: number) {
   const resolved = resolveSegmentDisplay({
     from,
     to,
-    dayTransportMode: state.value.transportMode,
+    dayTransportMode: currentDay.value?.transportMode || state.value.transportMode,
     override: segOv,
     live,
     isToday: isCurrentDayToday.value,
