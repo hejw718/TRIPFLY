@@ -100,8 +100,9 @@ export function usePlannerHotels(options: {
     return id;
   }
 
-  function setTripHotel(place: Place) {
-    if (isReadonly.value) return;
+  /** 加一間住宿；回傳新住宿的 id（截圖匯入要用它存訂房資料），唯讀回 undefined */
+  function setTripHotel(place: Place): string | undefined {
+    if (isReadonly.value) return undefined;
     if (!Array.isArray(state.value.hotels)) {
       state.value.hotels = [...allHotels.value];
     }
@@ -141,6 +142,7 @@ export function usePlannerHotels(options: {
     newHotelCheckInDay.value = Math.min(state.value.days.length, checkOut);
     newHotelCheckOutDay.value = Math.min(state.value.days.length + 1, checkOut + 1);
     showHotelEditor.value = false;
+    return hotelPlace.id;
   }
 
   function doRemoveHotelStay(stayId: string) {

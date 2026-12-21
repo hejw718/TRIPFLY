@@ -7,7 +7,9 @@ import {
   cleanDate,
   cleanFlightNo,
   cleanTime,
+  BOOKING_EXTRACT_PROMPT,
   flightPatchFromExtract,
+  hotelBookingFromExtract,
   hotelStayDays,
   mergeBookingExtracts,
   parseImageDataUrl,
@@ -112,6 +114,24 @@ describe('bookingImport 套用', () => {
   })
 })
 
+describe('bookingImport 訂房私人欄位', () => {
+  it('讀房型、金額、取消期限、飯店電話；格式不對的丟掉', () => {
+    const ex = sanitizeBookingExtract({ hotels: [{ name: 'A', roomType: ' 雙人房  2 小床 ', amount: '¥32,000', cancelDate: '2027-02-27', cancelTime: '23:59:00', phone: 'Tel: +81 3-1234-5678' }] })
+    expect(ex.hotels[0]).toMatchObject({ roomType: '雙人房 2 小床', amount: '¥32,000', cancelDate: '2027-02-27', cancelTime: '23:59', phone: '+81 3-1234-5678' })
+    const bad = sanitizeBookingExtract({ hotels: [{ name: 'B', cancelDate: '2027-02-30', cancelTime: '18:00', phone: 'none', roomType: '' }] })
+    expect(bad.hotels[0]).toEqual({ name: 'B' })
+  })
+  it('轉成訂房資料：只帶這四類，都沒有回 undefined', () => {
+    expect(hotelBookingFromExtract({ name: 'A', address: 'x', roomType: '雙人房', phone: '+81 3-1234-5678' })).toEqual({ roomType: '雙人房', phone: '+81 3-1234-5678' })
+    expect(hotelBookingFromExtract({ name: 'A', address: 'x', checkInDate: '2027-03-01' })).toBeUndefined()
+  })
+  it('提示詞仍要求不回旅客姓名、旅客電話、付款資訊', () => {
+    expect(BOOKING_EXTRACT_PROMPT).toContain('不要回傳旅客姓名')
+    expect(BOOKING_EXTRACT_PROMPT).toContain('旅客電話')
+    expect(BOOKING_EXTRACT_PROMPT).toContain('付款資訊')
+  })
+})
+
 describe('usePlannerBookingImport', () => {
   function setup(geocode: (q: Record<string, string>) => Promise<any>, overrides: Partial<PlannerState> = {}) {
     const state = ref<PlannerState>(makeState({
@@ -156,6 +176,25 @@ describe('usePlannerBookingImport', () => {
     expect(new Set(state.value.hotels!.map((h) => h.id)).size).toBe(2)
     expect(toast).toHaveBeenCalledWith('已填入航班、出發日期、2 間住宿', true)
     expect(api.showBookingImport.value).toBe(false)
+  })
+
+  it('讀到的房型、金額、取消期限、電話存進對應住宿的私人訂房資料，不進行程本體', async () => {
+    const { api, state, toast } = setup((q) => found(q.q), { privateNotes: { note: '原本的備註' } })
+    const ex = sanitizeBookingExtract({ hotels: [
+      { name: 'A 飯店', checkInDate: '2027-03-01', checkOutDate: '2027-03-03', roomType: '雙人房', amount: '¥32,000', cancelDate: '2027-02-27', cancelTime: '18:00', phone: '+81 3-1234-5678' },
+      { name: 'B 飯店', checkInDate: '2027-03-03', checkOutDate: '2027-03-05' },
+    ] })
+    await api.applyBookingImport({ startDate: '2027-03-01', hotels: ex.hotels })
+    const [a, b] = state.value.hotels!
+    expect(state.value.privateNotes?.hotelBookings).toEqual({
+      [a.id]: { roomType: '雙人房', amount: '¥32,000', cancelDate: '2027-02-27', cancelTime: '18:00', phone: '+81 3-1234-5678' },
+    })
+    expect(state.value.privateNotes?.hotelBookings?.[b.id]).toBeUndefined()
+    expect(state.value.privateNotes?.note).toBe('原本的備註')
+    const { privateNotes: _p, ...shared } = state.value
+    expect(JSON.stringify(shared)).not.toContain('1234-5678')
+    expect(JSON.stringify(shared)).not.toContain('32,000')
+    expect(toast).toHaveBeenCalledWith('已填入出發日期、2 間住宿（含 1 筆🔒訂房資料）', true)
   })
 
   it('飯店先用名稱＋地址查，查不到再只用名稱', async () => {

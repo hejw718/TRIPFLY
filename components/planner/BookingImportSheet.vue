@@ -5,6 +5,7 @@ import BottomSheet from "~/components/ui/BottomSheet.vue";
 import type { BookingImportSelection } from "~/composables/usePlannerBookingImport";
 import {
   flightPatchFromExtract,
+  hotelBookingFromExtract,
   hotelStayDays,
   pickOutboundReturn,
   tripDatesFromExtract,
@@ -31,6 +32,17 @@ const useOutbound = ref(true);
 const useReturn = ref(true);
 const useStartDate = ref(true);
 const hotelChecked = ref<boolean[]>([]);
+
+// 讀到的房型、金額、取消期限、飯店電話（套用後存進「🔒 訂房資料」）
+function bookingPreview(h: BookingExtract["hotels"][number]): string {
+  const b = hotelBookingFromExtract(h);
+  if (!b) return "";
+  const [, m, d] = (b.cancelDate || "").split("-").map(Number);
+  const cancel = b.cancelDate ? `免費取消至 ${m}/${d}${b.cancelTime ? ` ${b.cancelTime}` : ""}` : "";
+  return ["🔒 " + [b.roomType, b.amount].filter(Boolean).join("・"), cancel, b.phone ? `📞 ${b.phone}` : ""]
+    .filter((x) => x && x !== "🔒 ")
+    .join("　");
+}
 const fileInput = ref<HTMLInputElement | null>(null);
 
 watch(
@@ -233,6 +245,10 @@ const canApply = computed(
           <span class="min-w-0">
             <span class="block break-words font-semibold text-[#1E3240]">🏨 {{ h.name }}</span>
             <span class="text-desc block break-words text-[#5D7485]">{{ stayLabel(i) }}</span>
+            <span v-if="bookingPreview(h)" data-testid="import-booking-preview" class="text-desc mt-1 block break-words text-[#385347]">
+              {{ bookingPreview(h) }}
+              <span class="block text-[#7B91A1]">存進「🔒 訂房資料」，只有你和共編的人看得到</span>
+            </span>
           </span>
         </label>
 

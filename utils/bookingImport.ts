@@ -1,7 +1,8 @@
 // 訂位截圖匯入：AI 從機票／訂房確認截圖讀出來的資料，在這裡驗證、整理成行程能直接套用的欄位。
 // 原則：格式不對的欄位一律丟掉（寧可空著讓使用者自己填，也不要填錯）；
 // 不收姓名、訂位代號、護照號碼等個人資料——行程會同步到雲端、給共編的人看。
-import type { FlightSchedule } from '~/types/travel'
+import type { FlightSchedule, HotelBookingPrivate } from '~/types/travel'
+import { cleanPhone, sanitizeHotelBooking } from '~/utils/hotelBooking'
 
 export interface FlightSegment {
   flightNo?: string
@@ -23,6 +24,12 @@ export interface HotelExtract {
   address?: string
   checkInDate?: string
   checkOutDate?: string
+  // 以下進「🔒 訂房資料」（privateNotes），不進行程本體
+  roomType?: string
+  amount?: string
+  cancelDate?: string // 免費取消期限 YYYY-MM-DD
+  cancelTime?: string // HH:MM
+  phone?: string // 飯店電話（不是旅客電話）
 }
 
 export interface BookingExtract {
@@ -108,10 +115,27 @@ function cleanHotel(raw: any): HotelExtract | null {
     address: clean(raw.address, 120),
     checkInDate: cleanDate(raw.checkInDate),
     checkOutDate: cleanDate(raw.checkOutDate),
+    roomType: clean(raw.roomType, 60),
+    amount: clean(raw.amount, 60),
+    cancelDate: cleanDate(raw.cancelDate),
+    cancelTime: cleanTime(raw.cancelTime),
+    phone: cleanPhone(raw.phone) || undefined,
   }
+  if (!hotel.cancelDate) delete hotel.cancelTime
   if (hotel.checkInDate && hotel.checkOutDate && hotel.checkOutDate <= hotel.checkInDate) delete hotel.checkOutDate
   for (const k of Object.keys(hotel) as Array<keyof HotelExtract>) if (hotel[k] === undefined) delete hotel[k]
   return hotel
+}
+
+/** 從截圖讀到的飯店資料取出要存進「🔒 訂房資料」的部分；都沒有回 undefined */
+export function hotelBookingFromExtract(h: HotelExtract): HotelBookingPrivate | undefined {
+  return sanitizeHotelBooking({
+    roomType: h.roomType,
+    amount: h.amount,
+    cancelDate: h.cancelDate,
+    cancelTime: h.cancelTime,
+    phone: h.phone,
+  })
 }
 
 /** 驗證 AI 回傳；只留格式正確的欄位，最多 6 段航班、6 間飯店 */
@@ -236,10 +260,12 @@ export function parseImageDataUrl(v: unknown): { mimeType: string; data: string 
 /** 給 Gemini 的指示：只要航班與住宿，不要個資 */
 export const BOOKING_EXTRACT_PROMPT = `這些是台灣旅客的機票或訂房確認截圖（可能是 email、App 畫面、行程單）。請讀出航班與住宿資料，只回 JSON 物件，不要其他文字：
 {"flights":[{"flightNo":"班號，例如 BR198","airline":"航空公司名稱（繁體中文，例如 長榮航空）","departDate":"起飛日期 YYYY-MM-DD","departTime":"起飛地當地時間 HH:MM（24 小時制）","fromCode":"起飛機場 IATA 三碼","fromName":"起飛機場名稱（繁體中文）","fromTerminal":"起飛航廈，例如 T2","arriveDate":"抵達日期 YYYY-MM-DD","arriveTime":"抵達地當地時間 HH:MM","toCode":"抵達機場 IATA 三碼","toName":"抵達機場名稱（繁體中文）","toTerminal":"抵達航廈"}],
-"hotels":[{"name":"飯店名稱（照截圖上的寫法，可附原文）","address":"飯店地址（照截圖）","checkInDate":"入住日期 YYYY-MM-DD","checkOutDate":"退房日期 YYYY-MM-DD"}],
+"hotels":[{"name":"飯店名稱（照截圖上的寫法，可附原文）","address":"飯店地址（照截圖）","checkInDate":"入住日期 YYYY-MM-DD","checkOutDate":"退房日期 YYYY-MM-DD","roomType":"房型（照截圖，例如 雙人房 2 小床）","amount":"訂房總金額含幣別（照截圖，例如 ¥32,000 或 NT$6,800）","cancelDate":"免費取消期限日期 YYYY-MM-DD","cancelTime":"免費取消期限時間 HH:MM","phone":"飯店的電話（不是旅客的）"}],
 "baggageNote":"托運行李額度，例如 托運 23 公斤（沒寫就空字串）"}
 規則：
 - 每一段航班（含轉機的每一段）各一筆。時間一律用截圖上寫的當地時間，不要換算時區。
 - 年份沒寫時，依截圖上其他日期推斷；推斷不出來就留空字串。
 - 截圖上沒有的欄位填空字串，不要猜、不要編造。不是機票或訂房的截圖就回 {"flights":[],"hotels":[]}。
-- 不要回傳旅客姓名、訂位代號、電子機票號碼、護照號碼、電話、email、付款資訊。`
+- 免費取消期限只填截圖明確寫的「免費取消／可取消至」日期時間；寫不可取消或沒寫就留空字串。
+- 電話只填飯店的電話；旅客的電話不要填。
+- 不要回傳旅客姓名、訂位代號、電子機票號碼、護照號碼、旅客電話、email、付款資訊（卡號、付款方式）。`

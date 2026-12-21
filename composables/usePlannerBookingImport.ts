@@ -2,7 +2,7 @@
 // 飯店要先查到地圖位置才能當起終點；查不到的不亂放，回報名字讓使用者手動加。
 import { ref, type Ref } from "vue";
 import type { FlightSchedule, Place, PlannerState } from "~/types/travel";
-import { hotelStayDays, type HotelExtract } from "~/utils/bookingImport";
+import { hotelBookingFromExtract, hotelStayDays, type HotelExtract } from "~/utils/bookingImport";
 import { resolveDestinationCountry } from "~/utils/destination";
 
 type GeocodeCandidate = {
@@ -27,7 +27,7 @@ export function usePlannerBookingImport(options: {
   currentCityLabel: Ref<string>;
   newHotelCheckInDay: Ref<number>;
   newHotelCheckOutDay: Ref<number>;
-  setTripHotel: (place: Place) => void;
+  setTripHotel: (place: Place) => string | undefined;
   pushUndoSnapshot: () => void;
   showActionToast: (message: string, canUndo?: boolean) => void;
   /** 測試用：geocode 查詢（預設呼叫 /api/geocode） */
@@ -124,6 +124,7 @@ export function usePlannerBookingImport(options: {
       const daysCount = state.value.days.length;
       const missingHotels: string[] = [];
       let added = 0;
+      let bookingsSaved = 0;
       for (const { hotel, cand } of located) {
         if (!cand) {
           missingHotels.push(hotel.name);
@@ -133,10 +134,21 @@ export function usePlannerBookingImport(options: {
         const stay = hotelStayDays(hotel, state.value.startDate, daysCount);
         newHotelCheckInDay.value = stay?.checkInDay ?? 1;
         newHotelCheckOutDay.value = Math.min(daysCount + 1, stay?.checkOutDay ?? Math.max(2, daysCount));
-        setTripHotel(hotelPlace(hotel, cand));
+        const stayId = setTripHotel(hotelPlace(hotel, cand));
+        // 房型、金額、取消期限、飯店電話存進「🔒 訂房資料」（只給擁有者與共編者）
+        const booking = hotelBookingFromExtract(hotel);
+        if (stayId && booking) {
+          const { hotelBookings: oldBookings, ...rest } = state.value.privateNotes || {};
+          state.value.privateNotes = {
+            ...rest,
+            hotelBookings: { ...(oldBookings || {}), [stayId]: booking },
+            updatedAt: new Date().toISOString(),
+          };
+          bookingsSaved++;
+        }
         added++;
       }
-      if (added) filled.push(`${added} 間住宿`);
+      if (added) filled.push(`${added} 間住宿${bookingsSaved ? `（含 ${bookingsSaved} 筆🔒訂房資料）` : ""}`);
 
       const parts: string[] = [];
       if (filled.length) parts.push(`已填入${filled.join("、")}`);
