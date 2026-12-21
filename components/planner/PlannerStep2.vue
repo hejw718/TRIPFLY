@@ -298,6 +298,10 @@ const hasFlightData = computed(() => {
 
         <div class="space-y-2.5">
           <div>
+            <label class="text-label block text-[#5D7485] mb-1">去程抵達機場（不同進出機場時填，如熊本機場）</label>
+            <input aria-label="去程抵達機場" v-model="state.flight.outboundToName" type="text" placeholder="留空依目的地" class="text-body input input-sm w-full" />
+          </div>
+          <div>
             <label class="text-label block text-[#5D7485] mb-1">回程（班號 / {{ cityLabel }}起飛 → 台灣抵達）</label>
             <div class="grid grid-cols-[1fr_auto_1fr] sm:grid-cols-[1fr_1fr_auto_1fr] items-center gap-1.5">
               <input
@@ -323,6 +327,10 @@ const hasFlightData = computed(() => {
                 class="text-body input input-sm min-w-0 w-full"
               />
             </div>
+          </div>
+          <div>
+            <label class="text-label block text-[#5D7485] mb-1">回程出發機場（不同進出機場時填，如福岡機場）</label>
+            <input aria-label="回程出發機場" v-model="state.flight.returnFromName" type="text" placeholder="留空依目的地" class="text-body input input-sm w-full" />
           </div>
           <div>
             <label class="text-label block text-[#5D7485] mb-1">托運行李額度備註（選填）</label>
