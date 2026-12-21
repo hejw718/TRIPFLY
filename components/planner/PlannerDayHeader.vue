@@ -10,12 +10,14 @@ defineProps<{
   hasDay: boolean;
   startTime: string;
   readonly: boolean;
+  meetupText?: string;
 }>();
 defineEmits<{
   "open-ticket-sheet": [];
   "update:startTime": [value: string];
   "duplicate-day": [];
   "add-day": [];
+  "open-meetup": [];
 }>();
 </script>
 
@@ -51,6 +53,20 @@ defineEmits<{
         @update:model-value="$emit('update:startTime', $event)"
       />
     </label>
+    <button
+      v-if="hasDay && (!readonly || meetupText)"
+      type="button"
+      data-testid="meetup-button"
+      :disabled="readonly"
+      :title="meetupText ? `D${dayNumber} ${meetupText}` : '設定這天幾點、在哪裡集合（會顯示在出門手冊最上面）'"
+      class="text-desc h-[38px] min-w-0 max-w-full shrink truncate whitespace-nowrap rounded-full px-3 transition-colors disabled:cursor-default"
+      :class="meetupText
+        ? 'border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] font-medium enabled:hover:bg-[#D5E4DA]'
+        : 'border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
+      @click="$emit('open-meetup')"
+    >
+      📍 {{ meetupText || "＋ 集合時間地點" }}
+    </button>
     <button
       v-if="!readonly && stopCount > 0"
       type="button"

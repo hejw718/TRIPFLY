@@ -236,6 +236,7 @@ onMounted(async () => {
             </span>
           </div>
 
+          <p v-if="day.meetupText" class="text-sm font-semibold text-[#171717]">📍 {{ day.meetupText }}</p>
           <p v-if="day.exportStops.length === 0" class="text-xs text-[#737373] py-2">
             這天尚未安排站點
           </p>

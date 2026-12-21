@@ -2,6 +2,7 @@ import { findKnownTransitSegment, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTra
 import { getPlaceById } from '~/data/places'
 import { resolveDestinationProfile } from '~/utils/destination'
 import { parseTripTheme } from '~/utils/tripTheme'
+import { sanitizeMeetup } from '~/utils/dayMeetup'
 import type { FlightSchedule, Place, PlannerState, SegmentOverride, StopMealTag } from '~/types/travel'
 
 /** 預設規則：回程務必在起飛前 2.5 小時抵達機場（最晚到機場時間 = 起飛時間 − 150 分鐘） */
@@ -1397,6 +1398,11 @@ export function encodePlannerSharePayload(state: PlannerState): string {
       // 線上時間軸就跟生成端算的不一樣（回程日 09:00 變 09:30、晚餐變下午茶）。
       // 個人票券（tickets／憑證連結）絕不進分享編碼，這裡只帶行程本身的欄位。
       sa: day.startTime || undefined,
+      // 每日集合時間＋地點：[時間, 地點]
+      mu:
+        day.meetup && (day.meetup.time || day.meetup.place)
+          ? [day.meetup.time || '', day.meetup.place || '']
+          : undefined,
       mo:
         day.stopMealOverrides && Object.keys(day.stopMealOverrides).length > 0
           ? day.stopMealOverrides
@@ -1579,6 +1585,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
             st?: Record<number, number>
             ml?: [string, string, string]
             sa?: string
+            mu?: [string, string]
             mo?: Record<number, StopMealTag>
             so?: Record<number, string>
             nt?: Record<number, string>
@@ -1590,6 +1597,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
           dayNumber: day.n || idx + 1,
           title: String(day.t || `第 ${idx + 1} 天`),
           startTime: typeof day.sa === 'string' && day.sa ? day.sa : undefined,
+          meetup: Array.isArray(day.mu) ? sanitizeMeetup({ time: day.mu[0], place: day.mu[1] }) : undefined,
           placeIds: Array.isArray(day.p) ? day.p : [],
           passIds: Array.isArray(day.k) ? day.k : [],
           segmentPasses: day.sp && typeof day.sp === 'object' ? day.sp : {},

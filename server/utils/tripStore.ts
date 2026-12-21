@@ -3,6 +3,7 @@ import { getCloudflareKv } from '~/server/utils/cloudflareKv'
 import type { PlannerState, TripPrivateNotes } from '~/types/travel'
 import { CLOUD_TRIP_ID_CHARS } from '~/utils/cloudTripId'
 import { splitPrivateNotes, withoutPrivateNotes } from '~/utils/privateNotes'
+import { sanitizeDayMeetups } from '~/utils/dayMeetup'
 
 export interface CloudTripRecord {
   id: string
@@ -117,7 +118,7 @@ export function validateAndSanitizePlan(plan: PlannerState): {
   // 避免手冊／共編連結把作者的票券憑證傳給同行的人（規劃器載入雲端版時會從本機副本補回）。
   return {
     ok: true,
-    sanitized: stripPersonalTicketFields(plan),
+    sanitized: sanitizeDayMeetups(stripPersonalTicketFields(plan)),
   }
 }
 

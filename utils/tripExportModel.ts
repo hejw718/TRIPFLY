@@ -3,6 +3,7 @@ import { isPlaceholderHotelPlace } from '~/data/sampleHotels'
 import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { formatOpenHoursLabel } from '~/utils/openHours'
 import { countTripStops } from '~/utils/myTrips'
+import { meetupLabel, sanitizeMeetup } from '~/utils/dayMeetup'
 import { buildPlaceMapLink, type PlaceMapLink } from '~/utils/placeMapLink'
 import {
   computeDayTimeline,
@@ -73,6 +74,8 @@ export interface TripExportDay {
   dateLabel: string
   isoDate: string
   weekday: string
+  /** 每日集合文字（「08:30 集合・飯店大廳」；沒設為空字串） */
+  meetupText: string
   /** 當晚真實住宿（未填或最後一天退房為 undefined） */
   nightHotel?: HotelStayItem
   /** 與原始 day.placeIds 1:1 對齊的地點陣列（供出門手冊即時延誤對齊） */
@@ -343,6 +346,7 @@ export function buildTripExportModel(
     return {
       dayNumber,
       title: day.title || `第 ${dayNumber} 天`,
+      meetupText: meetupLabel(sanitizeMeetup(day.meetup)),
       dateLabel: dateInfo?.shortLabel || '',
       // formatTripDayDate 只回傳 shortLabel / weekdayChar；ISO 日期另外算
       isoDate: tripDayDateString(state.startDate, dayNumber) || '',
@@ -424,6 +428,7 @@ export function formatTripAsLineText(model: TripExportModel): string {
   lines.push('')
   model.days.forEach((day) => {
     lines.push(`━━ 第 ${day.dayNumber} 天${day.dateLabel ? `・${day.dateLabel}` : ''} ━━`)
+    if (day.meetupText) lines.push(`📍 ${day.meetupText}`)
     if (day.exportStops.length === 0) {
       lines.push('（尚未安排站點）')
     } else {

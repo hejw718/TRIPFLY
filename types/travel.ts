@@ -322,6 +322,13 @@ export interface PlannerDayData {
   stopMealOverrides?: Record<number, StopMealTag> // 手動覆寫或隱藏第 idx 站的餐別標籤
   tickets?: Record<number, PlaceTicketInfo> // 標記第 idx 站的已購票／預約與票券連結
   meals?: DayMeals // 每日早、午、晚餐規劃
+  meetup?: DayMeetup // 每日集合時間＋地點（手冊顯示給旅伴，公開攻略不帶）
+}
+
+/** 每日集合：幾點在哪裡碰面（兩者至少填一個） */
+export interface DayMeetup {
+  time?: string // HH:MM（24 小時制）
+  place?: string
 }
 
 export interface HotelStayItem {

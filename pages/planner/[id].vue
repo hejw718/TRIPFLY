@@ -15,6 +15,8 @@ import PlannerAdjustDaySheet from "~/components/planner/PlannerAdjustDaySheet.vu
 import PlannerPlaceholderHotelSheet from "~/components/planner/PlannerPlaceholderHotelSheet.vue";
 import PlannerStepTabs from "~/components/planner/PlannerStepTabs.vue";
 import PlannerDayHeader from "~/components/planner/PlannerDayHeader.vue";
+import PlannerMeetupSheet from "~/components/planner/PlannerMeetupSheet.vue";
+import { meetupLabel, meetupPlaceSuggestions, sanitizeMeetup } from "~/utils/dayMeetup";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
@@ -108,6 +110,7 @@ import {
 } from "~/utils/routeMath";
 import type {
   Place,
+  DayMeetup,
   DestinationLookup,
   PlannerState,
   SegmentOverride,
@@ -2237,6 +2240,40 @@ function addDay() {
   scrollStep3Top();
 }
 
+// ── 每日集合時間＋地點 ──
+const showMeetupSheet = ref(false);
+const currentMeetupText = computed(() => meetupLabel(sanitizeMeetup(currentDay.value?.meetup)));
+const meetupFirstStopStart = computed(() => {
+  const first = delayedStops.value[0];
+  return first ? minutesToHhmm(first.actualStartMin) : undefined;
+});
+const meetupSuggestions = computed(() => {
+  const dayNum = currentDay.value?.dayNumber || 1;
+  // 早上從前一晚住的飯店出發；第一天沒有前一晚就用當晚飯店
+  const morningHotel =
+    allHotels.value.find((h) => dayNum - 1 >= h.checkInDay && dayNum - 1 < h.checkOutDay) || tonightHotel.value;
+  const hotelName = morningHotel && !isPlaceholderHotelPlace(morningHotel.place) ? morningHotel.place.name : undefined;
+  const firstIdx = delayedStops.value.findIndex(
+    (s) => !isHotelPlace(s.place) && !isPlaceholderHotelPlace(s.place) && !isAirportPlace(s.place),
+  );
+  const firstStopName =
+    firstIdx >= 0
+      ? currentDay.value?.stopNameOverrides?.[firstIdx] || delayedStops.value[firstIdx].place.name
+      : undefined;
+  return meetupPlaceSuggestions({ hotelName, firstStopName });
+});
+function saveCurrentDayMeetup(meetup: DayMeetup | undefined) {
+  showMeetupSheet.value = false;
+  const day = currentDay.value;
+  if (isReadonly.value || !day) return;
+  const next = sanitizeMeetup(meetup);
+  if (meetupLabel(next) === meetupLabel(sanitizeMeetup(day.meetup))) return;
+  pushUndoSnapshot();
+  if (next) day.meetup = next;
+  else delete day.meetup;
+  showActionToast(next ? `D${day.dayNumber} ${meetupLabel(next)}` : `已清除 D${day.dayNumber} 的集合資訊`, true);
+}
+
 function duplicateCurrentDay() {
   if (isReadonly.value || !currentDay.value) return;
   pushUndoSnapshot();
@@ -2254,6 +2291,7 @@ function duplicateCurrentDay() {
     stayOverrides: src.stayOverrides ? { ...src.stayOverrides } : undefined,
     passIds: src.passIds ? [...src.passIds] : undefined,
     segmentPasses: src.segmentPasses ? { ...src.segmentPasses } : undefined,
+    meetup: src.meetup ? { ...src.meetup } : undefined,
   });
   activeDayIndex.value = state.value.days.length - 1;
   showActionToast(`已複製 D${src.dayNumber} 到 D${nextNum}`, true);
@@ -3055,8 +3093,19 @@ const {
           :readonly="isReadonly"
           @open-ticket-sheet="openTicketSheet()"
           @update:start-time="effectiveCurrentDayStartTime = $event"
+          :meetup-text="currentMeetupText"
+          @open-meetup="showMeetupSheet = true"
           @duplicate-day="duplicateCurrentDay"
           @add-day="addDay"
+        />
+        <PlannerMeetupSheet
+          :open="showMeetupSheet"
+          :day-number="currentDay?.dayNumber || 1"
+          :meetup="currentDay?.meetup"
+          :suggestions="meetupSuggestions"
+          :first-stop-start="meetupFirstStopStart"
+          @close="showMeetupSheet = false"
+          @save="saveCurrentDayMeetup"
         />
       </div>
 

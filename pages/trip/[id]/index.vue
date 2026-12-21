@@ -40,6 +40,7 @@ import {
   stopStayLabel,
 } from "~/utils/scheduleDelay";
 import { buildTripExportModel } from "~/utils/tripExportModel";
+import { sanitizeMeetup } from "~/utils/dayMeetup";
 import {
   airportWaitSummary,
   decodePlannerSharePayload,
@@ -140,6 +141,9 @@ const cityLabel = computed(() => exportModel.value?.cityLabel || "自由行");
 const currentDay = computed(
   () => state.value?.days[activeDayIndex.value] || state.value?.days[0],
 );
+
+// 當天集合時間＋地點（規劃器設定，手冊最上面給旅伴看）
+const currentMeetup = computed(() => sanitizeMeetup(currentDay.value?.meetup));
 
 const currentDayPlaces = computed<Place[]>(
   () => activeExportDay.value?.rawPlaces || [],
@@ -1009,6 +1013,22 @@ onBeforeUnmount(() => {
       </div>
 
       <main class="flex-1 px-4 py-4 space-y-4 pb-12">
+        <!-- ⓪ 當天集合時間＋地點 -->
+        <div
+          v-if="currentMeetup"
+          data-testid="handbook-meetup"
+          class="flex items-center gap-3 rounded-2xl border border-[#4A6B5D]/25 bg-[#E3ECE6] px-4 py-3"
+        >
+          <span class="text-section shrink-0" aria-hidden="true">📍</span>
+          <div class="min-w-0">
+            <p class="text-label font-semibold text-[#385347]">D{{ currentDay?.dayNumber || activeDayIndex + 1 }} 集合</p>
+            <p class="text-card font-bold text-[#1E3240] break-words">
+              <span v-if="currentMeetup.time" class="font-mono-num mr-2">{{ currentMeetup.time }}</span>
+              <span v-if="currentMeetup.place">{{ currentMeetup.place }}</span>
+            </p>
+          </div>
+        </div>
+
         <!-- ① 行程進度倒數卡（最晚幾點出發＋一鍵 Google 導航） -->
         <TripProgressCard
           v-if="delayedStops.length > 0"
