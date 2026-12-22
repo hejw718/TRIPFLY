@@ -120,7 +120,14 @@ function sanitizePlace(raw: Place, cityId: CityId, meta: { cityName: string; cou
     openHours: cleanOpenHours(cleanText(raw.openHours, 200)),
     summary: stripPrivateCostClauses(cleanMultiline(raw.summary, 300)),
     estimatedCostTwd: Math.round(clampNumber(raw.estimatedCostTwd, 0, 100000, 0)),
-    tags: Array.isArray(raw.tags) ? raw.tags.map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 8) : []
+    tags: Array.isArray(raw.tags) ? raw.tags.map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 8) : [],
+    // 機場站到市區常見交通（目的地資料），公開頁移動時間才跟規劃頁一致
+    ...(Number(raw.cityTransferMinutes) > 0
+      ? {
+          cityTransferMinutes: Math.round(clampNumber(raw.cityTransferMinutes, 1, 300, 60)),
+          ...(cleanText(raw.cityTransferLabel, 40) ? { cityTransferLabel: cleanText(raw.cityTransferLabel, 40) } : {})
+        }
+      : {})
     // affiliate 一律不帶進公開快照，避免把廣告商品說成作者用到的
   }
 }

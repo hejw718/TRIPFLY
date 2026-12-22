@@ -71,6 +71,7 @@ import {
   resolveDestinationCountry,
 } from "~/utils/destination";
 import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
+import { refillEdgeDaysForFlight } from "~/utils/edgeDayRefill";
 import { retitleForDestination } from "~/utils/tripTitle";
 import {
   classifyPass,
@@ -2349,6 +2350,33 @@ const {
   clearStopMetadataAt,
 });
 
+// 改班機後補排首尾日：行程常先用預設班機生成，之後才填真的起降時間，
+// 回程日只剩上午、下午整段空白。使用者改完時間（停 1.2 秒）就補午餐和附近景點，
+// 只加不刪、可復原。載入、復原、旅伴同步換掉整份行程時不觸發。
+let flightRefillTimer: ReturnType<typeof setTimeout> | null = null;
+watch(
+  () => [state.value, state.value.flight?.arrivalTime, state.value.flight?.departureTime] as const,
+  ([plan, arr, dep], [prevPlan, prevArr, prevDep]) => {
+    if (plan !== prevPlan || isInitialLoading.value || isReadonly.value) return;
+    if (arr === prevArr && dep === prevDep) return;
+    if (flightRefillTimer) clearTimeout(flightRefillTimer);
+    flightRefillTimer = setTimeout(() => {
+      flightRefillTimer = null;
+      if (state.value !== plan || isReadonly.value) return;
+      const { plan: next, added } = refillEdgeDaysForFlight(state.value);
+      if (!added.length) return;
+      pushUndoSnapshot();
+      state.value.days = next.days;
+      const parts = added.map((a) => `D${state.value.days[a.dayIndex]?.dayNumber ?? a.dayIndex + 1} 補了 ${a.names.length} 站（${a.names.join("、")}）`);
+      showActionToast(`班機時間改了，${parts.join("；")}`, true);
+      trackEvent("flight_edge_refill", { days: added.length, stops: added.reduce((n, a) => n + a.names.length, 0) });
+    }, 1200);
+  },
+);
+onBeforeUnmount(() => {
+  if (flightRefillTimer) clearTimeout(flightRefillTimer);
+});
+
 // 訂位截圖匯入（STEP 2 航班區的按鈕開啟）
 const { showBookingImport, applyingBookingImport, applyBookingImport } = usePlannerBookingImport({
   state,
@@ -2852,8 +2880,9 @@ const {
     class="w-full min-w-0 max-w-6xl mx-auto px-3.5 sm:px-8 pt-6 sm:pt-8 pb-3 sm:pb-4 space-y-5 sm:space-y-6 [overflow-anchor:none]"
     :aria-busy="isInitialLoading"
   >
-    <!-- 初始載入：雲端行程還沒回來前不要露出預設的半成品時間軸 -->
-    <LoadingSpinner v-if="isInitialLoading" overlay size="lg" label="正在載入行程…" />
+    <!-- 初始載入：雲端行程還沒回來前不要露出預設的半成品時間軸；
+         不透明，否則會透出預設的「釜山・1 天・0 站」 -->
+    <LoadingSpinner v-if="isInitialLoading" overlay opaque size="lg" label="正在載入行程…" />
     <!-- 多人共編版本衝突提醒條（不靜默覆蓋旅伴修改） -->
     <div
       v-if="cloudSyncStatus === 'conflict'"

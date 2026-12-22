@@ -14,7 +14,7 @@ type PlannerDay = PlannerState['days'][number]
 export type RouteInsertMode = 'replace' | 'append' | 'new-end'
 
 /** 一站一筆：站本身的覆寫＋「到下一站」那段的覆寫 */
-interface StopRecord {
+export interface StopRecord {
   placeId: string
   stay?: number
   startOverride?: string
@@ -39,7 +39,7 @@ export interface RouteDay {
   passIds: string[]
 }
 
-function dayToStops(day: PlannerDay): StopRecord[] {
+export function dayToStops(day: PlannerDay): StopRecord[] {
   return day.placeIds.map((placeId, i) => ({
     placeId,
     stay: day.stayOverrides?.[i],
@@ -53,7 +53,7 @@ function dayToStops(day: PlannerDay): StopRecord[] {
   }))
 }
 
-function stopsToDay(base: PlannerDay, stops: StopRecord[]): PlannerDay {
+export function stopsToDay(base: PlannerDay, stops: StopRecord[]): PlannerDay {
   const pick = <K extends keyof StopRecord>(key: K) => {
     const out: Record<number, NonNullable<StopRecord[K]>> = {}
     stops.forEach((s, i) => {

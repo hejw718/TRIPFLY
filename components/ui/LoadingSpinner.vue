@@ -6,11 +6,14 @@ withDefaults(
     size?: "sm" | "md" | "lg";
     /** Cover the whole viewport with a brand-tinted backdrop. */
     overlay?: boolean;
+    /** Overlay fully hides the page underneath (no see-through placeholder content). */
+    opaque?: boolean;
   }>(),
   {
     label: "載入中…",
     size: "md",
     overlay: false,
+    opaque: false,
   },
 );
 </script>
@@ -18,7 +21,7 @@ withDefaults(
 <template>
   <div
     class="loading-spinner"
-    :class="[`loading-spinner--${size}`, { 'loading-spinner--overlay': overlay }]"
+    :class="[`loading-spinner--${size}`, { 'loading-spinner--overlay': overlay, 'loading-spinner--opaque': overlay && opaque }]"
     role="status"
     aria-live="polite"
     :aria-label="label || '載入中…'"
@@ -47,6 +50,11 @@ withDefaults(
   z-index: 60;
   background: rgb(244 247 249 / 88%);
   backdrop-filter: blur(3px);
+}
+
+.loading-spinner--opaque {
+  background: #f4f7f9;
+  backdrop-filter: none;
 }
 
 .loading-spinner__inner {

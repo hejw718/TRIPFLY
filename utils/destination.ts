@@ -25,6 +25,8 @@ export interface DestinationProfile {
    * 不放機場站時，抵達日緩衝用這個數字，不要一律當 30 分。
    */
   airportToCityMinutes?: number
+  /** 機場進城的常見交通（顯示在移動段），例如「名鐵 μ-SKY 特急」 */
+  airportToCityLabel?: string
   /** 比對用別名（小寫、去空白後比對） */
   aliases: string[]
   /** 內建名單沒有、由 AI 查得（畫面提示使用者確認） */
@@ -148,30 +150,45 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     cityId: 'custom', label: '大邱', country: '韓國', iana: 'Asia/Seoul',
     airportCode: 'TAE', airportName: '大邱國際機場',
     airportToCityMinutes: 25,
+    airportToCityLabel: '公車／計程車',
+    airportLat: 35.8941,
+    airportLng: 128.6589,
     aliases: ['大邱', 'daegu', 'tae']
   },
   {
     cityId: 'custom', label: '北海道', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'CTS', airportName: '新千歲機場',
     airportToCityMinutes: 60,
+    airportToCityLabel: 'JR 快速 Airport',
+    airportLat: 42.7867,
+    airportLng: 141.6811,
     aliases: ['北海道', 'hokkaido', '札幌', 'sapporo', 'cts']
   },
   {
     cityId: 'custom', label: '名古屋', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'NGO', airportName: '中部國際機場',
     airportToCityMinutes: 50,
+    airportToCityLabel: '名鐵 μ-SKY 特急',
+    airportLat: 34.8584,
+    airportLng: 136.8125,
     aliases: ['名古屋', 'nagoya', 'ngo']
   },
   {
     cityId: 'custom', label: '廣島', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'HIJ', airportName: '廣島機場',
     airportToCityMinutes: 60,
+    airportToCityLabel: '機場利木津巴士',
+    airportLat: 34.4361,
+    airportLng: 132.9194,
     aliases: ['廣島', 'hiroshima', 'hij']
   },
   {
     cityId: 'custom', label: '仙台', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'SDJ', airportName: '仙台機場',
     airportToCityMinutes: 40,
+    airportToCityLabel: '仙台機場線',
+    airportLat: 38.1397,
+    airportLng: 140.917,
     aliases: ['仙台', 'sendai', 'sdj']
   },
   {
@@ -213,6 +230,9 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     iana: 'Asia/Bangkok',
     airportCode: 'BKK',
     airportToCityMinutes: 50,
+    airportToCityLabel: '機場快線 ARL',
+    airportLat: 13.69,
+    airportLng: 100.7501,
     airportName: '曼谷素萬那普',
     aliases: ['bangkok', '曼谷', 'bkk']
   },
@@ -268,6 +288,9 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     iana: 'Europe/Paris',
     airportCode: 'CDG',
     airportToCityMinutes: 60,
+    airportToCityLabel: 'RER B 線',
+    airportLat: 49.0097,
+    airportLng: 2.5479,
     airportName: '巴黎戴高樂',
     aliases: ['paris', '巴黎', 'cdg']
   },
@@ -278,6 +301,9 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     iana: 'Atlantic/Reykjavik',
     airportCode: 'KEF',
     airportToCityMinutes: 60,
+    airportToCityLabel: 'Flybus 機場巴士',
+    airportLat: 63.985,
+    airportLng: -22.6056,
     airportName: '凱夫拉維克',
     aliases: ['iceland', '冰島', 'reykjavik', '雷克雅維克', 'kef']
   },

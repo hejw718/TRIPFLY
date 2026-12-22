@@ -183,6 +183,19 @@ export function estimateTravelMinutes(
     }
   }
 
+  // 自訂城市的機場站帶有「到市區常見交通時間」（目的地資料）：機場快線比距離公式快很多，
+  // 名古屋中部機場到市區直線 37 公里，公式會估 95 分，實際名鐵 μ-SKY 約 30 分＋轉乘
+  const transferEnd = from.cityTransferMinutes ? from : to.cityTransferMinutes ? to : null
+  if (transferEnd && mode === 'transit' && straightKm >= 5) {
+    return {
+      distanceKm: roadKm,
+      minutes: transferEnd.cityTransferMinutes!,
+      modeLabel: transferEnd.cityTransferLabel ? `${transferEnd.cityTransferLabel}（約）` : '機場交通（約）',
+      isVerified: false,
+      isCapped: false
+    }
+  }
+
   // Layer 1：優先命中六大城市常見路段參考表。
   // 自訂地點沒有內建 id 時，用座標鄰近（10 公里內）的內建地點代查。
   // 候選身分：自己的 id 優先，其次是 3 公里內的內建地點（近到遠）。
@@ -1381,7 +1394,10 @@ export function encodePlannerSharePayload(state: PlannerState): string {
             ln2: p.localName || undefined,
             la2: p.localAddress || undefined,
             ca2: p.checkedAt || undefined,
-            ai: p.aiUnverified ? 1 : undefined
+            ai: p.aiUnverified ? 1 : undefined,
+            // 機場站到市區常見交通時間（目的地資料）
+            ct: p.cityTransferMinutes || undefined,
+            cl: p.cityTransferLabel || undefined
           }))
         : undefined,
     d: state.days.map((day) => ({
@@ -1561,6 +1577,8 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               la2?: string
               ca2?: string
               ai?: number
+              ct?: number
+              cl?: string
             }) => ({
               id: String(cp.i),
               name: String(cp.n),
@@ -1580,7 +1598,9 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               localName: cp.ln2 ? String(cp.ln2) : undefined,
               localAddress: cp.la2 ? String(cp.la2) : undefined,
               checkedAt: cp.ca2 ? String(cp.ca2) : undefined,
-              aiUnverified: cp.ai ? true : undefined
+              aiUnverified: cp.ai ? true : undefined,
+              cityTransferMinutes: Number(cp.ct) > 0 ? Math.min(300, Number(cp.ct)) : undefined,
+              cityTransferLabel: cp.cl ? String(cp.cl).slice(0, 40) : undefined
             })
           )
         : [],

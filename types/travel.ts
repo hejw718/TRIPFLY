@@ -48,6 +48,12 @@ export interface Place {
   mapsUrl?: string
   googlePlaceId?: string
   affiliate?: AffiliateOffer
+  /**
+   * 機場站專用：到市中心的常見交通門到門分鐘（目的地資料，例如名古屋名鐵 μ-SKY 約 50 分）。
+   * 有填時大眾運輸估算用它，不用距離公式（機場快線比一般市區交通快很多）。
+   */
+  cityTransferMinutes?: number
+  cityTransferLabel?: string
 }
 
 export interface ItineraryStop {

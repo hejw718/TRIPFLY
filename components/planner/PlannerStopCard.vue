@@ -161,6 +161,8 @@ defineEmits<{
           >
             {{ displayName }}
           </h3>
+          <!-- 暫定住宿也要露出備註：抵達日的「先到住宿寄放行李」說明這 30 分鐘在做什麼 -->
+          <p v-if="isPlaceholder && note" class="text-desc w-full text-[#7B91A1]">{{ note }}</p>
           <p v-if="isPlaceholder" class="text-desc w-full text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
           <p v-else-if="note" class="text-desc w-full text-[#7B91A1]">{{ note }}</p>
