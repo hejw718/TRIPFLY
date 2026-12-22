@@ -333,6 +333,15 @@ const RAW_PLACES: Place[] = [
     tags: ['親子', '主題樂園', '必訪']
   },
 
+  { id: 'seoul-changdeokgung', name: '昌德宮', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '文化古蹟', lat: 37.5794, lng: 126.9910, stayMinutes: 90, openHours: '09:00 - 17:30（季節不同至 18:30，週一公休）', summary: '世界遺產古宮，保存最完整，後苑要另外預約，景福宮旁順路一起看。', tips: '週一公休；後苑另購票預約；穿韓服免費', estimatedCostTwd: 75, tags: ['古蹟', '世界遺產', '必訪'] },
+  { id: 'seoul-bukchon', name: '北村韓屋村', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5826, lng: 126.9831, stayMinutes: 60, openHours: '09:00 - 17:00（居民區，請小聲）', summary: '景福宮與昌德宮之間的韓屋巷弄，坡道回望南山塔是招牌畫面。', tips: '居民區保持安靜；週日部分巷弄限制參觀', estimatedCostTwd: 0, tags: ['韓屋', '散步', '經典'] },
+  { id: 'seoul-ikseon', name: '益善洞韓屋街', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5745, lng: 126.9897, stayMinutes: 60, openHours: '10:00 - 22:00（各店不同）', summary: '韓屋改的咖啡廳與小店巷弄，鍾路三街站旁，晚上氣氛更好。', estimatedCostTwd: 300, tags: ['咖啡', '韓屋', '散步'] },
+  { id: 'seoul-ddp', name: '東大門設計廣場 DDP', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5665, lng: 127.0092, stayMinutes: 60, openHours: '10:00 - 20:00', summary: '曲面銀色建築本身就是地標，展覽與設計商店，東大門逛街順路。', estimatedCostTwd: 0, tags: ['地標', '展覽', '雨天室內'] },
+  { id: 'seoul-starfield-library', name: 'COEX 星空圖書館', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5100, lng: 127.0603, stayMinutes: 45, openHours: '10:30 - 22:00', summary: 'COEX Mall 中央 13 公尺書牆，免費入場，江南雨天備案。', estimatedCostTwd: 0, tags: ['地標', '雨天室內', '咖啡'] },
+  { id: 'seoul-hangang-banpo', name: '盤浦漢江公園', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5105, lng: 126.9960, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '漢江邊野餐看夕陽，月光彩虹噴泉在盤浦大橋（季節限定場次）。', tips: '噴泉場次依季節，先查當天時間', estimatedCostTwd: 0, tags: ['漢江', '野餐', '夜景'] },
+  { id: 'seoul-forest', name: '首爾林', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5444, lng: 127.0374, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '聖水旁的大公園，鹿園與銀杏道，逛完聖水咖啡街來散步。', estimatedCostTwd: 0, tags: ['公園', '散步', '自然'] },
+  { id: 'seoul-insadong', name: '仁寺洞', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5740, lng: 126.9849, stayMinutes: 60, openHours: '10:00 - 20:00（各店不同）', summary: '傳統工藝與茶屋老街，Ssamziegil 螺旋商場是地標。', estimatedCostTwd: 200, tags: ['老街', '購物', '文化'] },
+
   // ==================== 日本・京阪神 ====================
   {
     id: 'kansai-kix',
@@ -1402,6 +1411,14 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'seoul-gwangjang': { localName: '광장시장', localAddress: '서울특별시 종로구 창경궁로 88' },
   'seoul-namsan-tower': { localName: 'N서울타워', localAddress: '서울특별시 용산구 남산공원길 105' },
   'seoul-lotte-world': { localName: '롯데월드', localAddress: '서울특별시 송파구 올림픽로 240' },
+  'seoul-changdeokgung': { localName: '창덕궁', localAddress: '서울특별시 종로구 율곡로 99', checkedAt: '2026-12-22' },
+  'seoul-bukchon': { localName: '북촌한옥마을', localAddress: '서울특별시 종로구 계동길 37', checkedAt: '2026-12-22' },
+  'seoul-ikseon': { localName: '익선동 한옥거리', localAddress: '서울특별시 종로구 수표로28길', checkedAt: '2026-12-22' },
+  'seoul-ddp': { localName: '동대문디자인플라자(DDP)', localAddress: '서울특별시 중구 을지로 281', checkedAt: '2026-12-22' },
+  'seoul-starfield-library': { localName: '별마당도서관', localAddress: '서울특별시 강남구 영동대로 513', checkedAt: '2026-12-22' },
+  'seoul-hangang-banpo': { localName: '반포한강공원', localAddress: '서울특별시 서초구 신반포로11길 40', checkedAt: '2026-12-22' },
+  'seoul-forest': { localName: '서울숲', localAddress: '서울특별시 성동구 뚝섬로 273', checkedAt: '2026-12-22' },
+  'seoul-insadong': { localName: '인사동', localAddress: '서울특별시 종로구 인사동길', checkedAt: '2026-12-22' },
   'kansai-osaka-castle': { localName: '大阪城', localAddress: '大阪府大阪市中央区大阪城1-1' },
   'kansai-usj': { localName: 'ユニバーサル・スタジオ・ジャパン', localAddress: '大阪府大阪市此花区桜島2丁目1番33号' },
   'kansai-kiyomizu': { localName: '清水寺', localAddress: '京都府京都市東山区清水1丁目294' },
