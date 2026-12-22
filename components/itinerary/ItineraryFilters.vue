@@ -74,6 +74,3 @@ const showKind = computed(() => visibleOptions.value.kind.length > 1)
     </label>
   </div>
 </template>
-    </div>
-  </div>
-</template>
