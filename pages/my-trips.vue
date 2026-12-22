@@ -258,10 +258,16 @@ function tripCover(trip: MyTripSummary): string {
   return getDestinationCover(`${trip.title} ${trip.destination}`, trip.cityId)
 }
 
+// 照片載入失敗改用文字封面（圖上已寫城市名），封面左下就不再疊一次城市名
+const failedCoverIds = ref(new Set<string>())
 function handleCoverError(event: Event, trip: MyTripSummary) {
   const img = event.target as HTMLImageElement
   const fallback = coverPlaceholder(`${trip.title} ${trip.destination}`)
   if (img.src !== fallback) img.src = fallback
+  if (!failedCoverIds.value.has(trip.id)) failedCoverIds.value = new Set([...failedCoverIds.value, trip.id])
+}
+function hasPhotoCover(trip: MyTripSummary) {
+  return !tripCover(trip).startsWith('data:') && !failedCoverIds.value.has(trip.id)
 }
 
 async function copyCollabLink(trip: MyTripSummary) {
@@ -289,7 +295,7 @@ async function copyCollabLink(trip: MyTripSummary) {
           </span>
         </h1>
         <p class="mt-1 text-sm text-[#5D7485]">
-          你存過的全部行程都在這裡，最近編輯的排最前面，一點就打開繼續排。
+          最近編輯的排最前面。<template v-if="authUser">已登入{{ nickname ? `，公開分享署名「${nickname}」` : '' }}，換手機也找得到。</template>
         </p>
       </div>
       <div class="flex shrink-0 items-center gap-2">
@@ -329,21 +335,19 @@ async function copyCollabLink(trip: MyTripSummary) {
         用 Google 登入
       </button>
     </div>
-    <p v-else-if="authUser" class="mt-3 text-xs text-[#5D7485]">
-      已登入{{ nickname ? `・公開分享署名「${nickname}」` : '' }}，帳號裡的行程都在下面。
-    </p>
 
-    <div v-if="loaded && trips.length > 0" class="mt-5">
+    <div v-if="loaded && (trips.length > 6 || publishedCount > 0)" class="mt-5 flex flex-wrap items-center gap-2">
       <label class="sr-only" for="my-trips-search">搜尋我的行程</label>
       <input
+        v-if="trips.length > 6"
         id="my-trips-search"
         v-model="searchQuery"
         type="search"
         placeholder="搜尋行程名稱或目的地，例如：釜山、四國"
-        class="w-full min-h-[44px] rounded-full border border-[#C9D6DF] bg-white px-5 py-2.5 text-sm text-[#1E3240] placeholder:text-[#8FA4B3] focus:border-[#1E3240] focus:outline-none"
+        class="min-h-[44px] min-w-0 flex-1 basis-64 rounded-full border border-[#C9D6DF] bg-white px-5 py-2.5 text-sm text-[#1E3240] placeholder:text-[#8FA4B3] focus:border-[#1E3240] focus:outline-none"
       />
-      <!-- 上架狀態篩選：快速看哪些已上架、哪些還沒 -->
-      <div v-if="authUser" class="mt-3 flex flex-wrap gap-2" role="group" aria-label="依上架狀態篩選">
+      <!-- 上架狀態篩選：有上架過的行程才需要分（全部都沒上架時篩選沒意義） -->
+      <div v-if="authUser && publishedCount > 0" class="flex flex-wrap gap-2" role="group" aria-label="依上架狀態篩選">
         <button
           v-for="option in [
             { value: 'all', label: `全部（${trips.length}）` },
@@ -413,7 +417,7 @@ async function copyCollabLink(trip: MyTripSummary) {
 
     <!-- 搜尋無結果 -->
     <p
-      v-else-if="loaded && filteredTrips.length === 0"
+      v-else-if="loaded && trips.length > 0 && filteredTrips.length === 0"
       class="mt-8 text-center text-sm text-[#5D7485]"
     >
       {{
@@ -435,58 +439,46 @@ async function copyCollabLink(trip: MyTripSummary) {
         :key="trip.id"
         class="paper-panel flex min-w-0 flex-col overflow-hidden"
       >
-        <NuxtLink :to="`/planner/${trip.id}`" class="relative block">
-          <img
-            :src="tripCover(trip)"
-            :alt="`${trip.destination}行程封面`"
-            class="h-32 w-full object-cover"
-            loading="lazy"
-            @error="handleCoverError($event, trip)"
-          />
-          <!-- 已上架在封面上特別標示，掃列表就分得出來 -->
-          <span
-            v-if="publishedByTripId.has(trip.id)"
-            class="absolute left-3 top-3 rounded-full bg-[#2F5D4A] px-2.5 py-1 text-mini font-bold text-white shadow"
-          >
-            ● 已上架
-          </span>
-        </NuxtLink>
-        <div class="flex min-w-0 flex-1 flex-col gap-2 p-4">
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <div class="relative">
+          <NuxtLink :to="`/planner/${trip.id}`" class="block" tabindex="-1" aria-hidden="true">
+            <img
+              :src="tripCover(trip)"
+              :alt="`${trip.destination}行程封面`"
+              class="h-32 w-full object-cover"
+              loading="lazy"
+              @error="handleCoverError($event, trip)"
+            />
+            <!-- 照片封面左下標城市；沒照片的封面圖上已寫城市名，不重複 -->
             <span
-              class="rounded-full bg-[#E6EEF3] px-2 py-0.5 font-medium text-[#3C5464]"
+              v-if="hasPhotoCover(trip)"
+              class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-3 pb-2 pt-6 text-sm font-bold text-white"
             >
               {{ inferDestinationLabel(trip.title) || trip.destination }}
             </span>
-            <span
-              class="rounded-full px-2 py-0.5 font-medium"
-              :class="
-                trip.isCloud
-                  ? 'bg-[#E3ECE6] text-[#385347]'
-                  : 'bg-[#F4F7F9] text-[#5D7485]'
-              "
-            >
-              {{ trip.isCloud ? '☁ 可共編' : '只在這台裝置' }}
-            </span>
-            <NuxtLink
-              v-if="publishedByTripId.get(trip.id)"
-              :to="`/itinerary/${publishedByTripId.get(trip.id)!.slug}`"
-              class="rounded-full bg-[#2F5D4A] px-2 py-0.5 font-bold text-white hover:bg-[#264C3D]"
-            >
-              已上架・看公開頁 →
-            </NuxtLink>
-            <span
-              v-else-if="authUser"
-              class="rounded-full border border-[#D7E1E8] px-2 py-0.5 font-medium text-[#7B91A1]"
-            >
-              未上架
-            </span>
-          </div>
-
+          </NuxtLink>
+          <!-- 已上架只標一次：封面左上，點了直接看公開頁 -->
+          <NuxtLink
+            v-if="publishedByTripId.get(trip.id)"
+            :to="`/itinerary/${publishedByTripId.get(trip.id)!.slug}`"
+            class="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#2F5D4A] px-2.5 py-1 text-mini font-bold text-white shadow hover:bg-[#264C3D]"
+            :aria-label="`「${trip.title}」已上架，看公開頁`"
+          >
+            ● 已上架 <span aria-hidden="true">→</span>
+          </NuxtLink>
+          <!-- 例外狀態才標：只存在這台裝置（沒登入、沒上雲端）換手機會找不到 -->
+          <span
+            v-if="!trip.isCloud"
+            class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-mini font-medium text-[#5D7485] shadow"
+          >
+            只在這台裝置
+          </span>
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
           <div class="relative flex items-start gap-2">
             <NuxtLink
               :to="`/planner/${trip.id}`"
-              class="min-w-0 flex-1 font-editorial text-base font-bold leading-snug text-[#1E3240] hover:text-[#4A6B5D]"
+              class="min-w-0 flex-1 font-editorial text-base font-bold leading-snug text-[#1E3240] line-clamp-2 hover:text-[#4A6B5D]"
+              :title="trip.title"
             >
               {{ trip.title }}
             </NuxtLink>
@@ -521,15 +513,14 @@ async function copyCollabLink(trip: MyTripSummary) {
           </div>
 
           <p class="font-mono-num text-xs text-[#5D7485]">
-            {{ dateRangeLabel(trip) }} · {{ trip.daysCount }} 天 ·
-            {{ trip.stopsCount }} 站
+            {{ dateRangeLabel(trip) }} · {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
           </p>
           <p class="text-xs text-[#7B91A1]">
             {{ formatLastEdited(trip.updatedAt) }}
           </p>
 
-          <!-- 卡片動作壓成一列：開啟／手冊／複製共編，刪除在標題旁 ⋯ 選單 -->
-          <div class="mt-auto flex gap-2 pt-2">
+          <!-- 卡片動作壓成一列：開啟／手冊／共編連結（字短，三欄寬度也不會撐破），刪除在標題旁 ⋯ 選單 -->
+          <div class="mt-auto flex gap-2 pt-3">
             <NuxtLink
               :to="`/planner/${trip.id}`"
               class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-3 font-medium text-white transition-colors hover:bg-[#4A6B5D] btn-h-md"
@@ -546,9 +537,10 @@ async function copyCollabLink(trip: MyTripSummary) {
               v-if="trip.isCloud"
               type="button"
               class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
+              :aria-label="`複製「${trip.title}」的共編連結`"
               @click="copyCollabLink(trip)"
             >
-              {{ copiedTripId === trip.id ? '已複製 ✓' : '複製共編連結' }}
+              {{ copiedTripId === trip.id ? '已複製 ✓' : '共編連結' }}
             </button>
           </div>
         </div>
@@ -558,7 +550,7 @@ async function copyCollabLink(trip: MyTripSummary) {
     <!-- 我公開分享過的行程：可下架 -->
     <section v-if="authUser && myPublished.length > 0" class="mt-6">
       <h2 class="font-editorial text-base font-bold text-[#1E3240]">我公開分享的行程</h2>
-      <ul class="mt-2 divide-y divide-[#E6EEF3] border border-[#D7E1E8] bg-white">
+      <ul class="mt-2 divide-y divide-[#E6EEF3] overflow-hidden rounded-2xl border border-[#D7E1E8] bg-white">
         <li
           v-for="item in myPublished"
           :key="item.slug"
