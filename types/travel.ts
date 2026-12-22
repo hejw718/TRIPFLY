@@ -54,6 +54,8 @@ export interface Place {
    */
   cityTransferMinutes?: number
   cityTransferLabel?: string
+  /** 最近車站（含線路，如「澀谷站（JR 山手線）」），查證過才填，查不到留空不猜 */
+  nearestStation?: string
 }
 
 export interface ItineraryStop {

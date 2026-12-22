@@ -41,6 +41,8 @@ export interface ResolvedSegmentDisplay extends TravelEstimate {
   isCapped: boolean
   gapMinutes: number
   plainText: string
+  /** 估算大眾運輸段的上下車站（如「澀谷站上車 → 原宿站下車」）；即時路線已寫明或無資料時空字串 */
+  stationText: string
   bufferLabel?: string
   hasOverride: boolean
 }
@@ -136,7 +138,22 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
 
   const isVerified = Boolean(live) || typeof segOv?.minutes === 'number' || base.isVerified
 
-  const plainText =
+  // 估算大眾運輸段補上下車站：兩端景點有查證過的最近車站才寫，
+  // 即時路線已寫明上下車就不重複；步行／計程車／自駕不寫車站；同站不寫（步行就到）。
+  const fromStation = (from.nearestStation || '').trim()
+  const toStation = (to.nearestStation || '').trim()
+  const stationText =
+    displayMode === 'transit' && !(live && /下車/.test(modeLabel)) && fromStation !== toStation
+      ? fromStation && toStation
+        ? `${fromStation}上車 → ${toStation}下車`
+        : fromStation
+          ? `${fromStation}上車`
+          : toStation
+            ? `${toStation}下車`
+            : ''
+      : ''
+
+  const plainBase =
     live && /下車/.test(modeLabel)
       ? ''
       : describeSegmentPlain({
@@ -148,6 +165,7 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
           isVerified: plainIncludeTotals ? isVerified : undefined,
           includeTotals: plainIncludeTotals
         })
+  const plainText = stationText && plainBase ? `${plainBase}（${stationText}）` : plainBase
 
   return {
     ...base,
@@ -167,6 +185,7 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
     isCapped: false,
     gapMinutes,
     plainText,
+    stationText,
     bufferLabel: segOv?.bufferLabel,
     hasOverride: Boolean(segOv && Object.keys(segOv).length > 0)
   }

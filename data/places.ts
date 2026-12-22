@@ -866,6 +866,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-asakusa',
     name: '淺草寺雷門與仲見世通',
+    nearestStation: '淺草站（東京地鐵銀座線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -881,6 +882,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-skytree',
     name: '東京晴空塔與 Solamachi 商場',
+    nearestStation: '押上（晴空塔前）站（東京地鐵半藏門線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -896,6 +898,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-ueno',
     name: '上野阿美橫丁與上野公園',
+    nearestStation: '上野站（JR 山手線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -921,6 +924,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-tsukiji',
     name: '築地場外市場與銀座百貨街',
+    nearestStation: '築地站（東京地鐵日比谷線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -936,6 +940,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-shibuya',
     name: '澀谷 SKY 展望台與商圈',
+    nearestStation: '澀谷站（JR 山手線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -951,6 +956,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-meiji-harajuku',
     name: '明治神宮・原宿表參道',
+    nearestStation: '原宿站（JR 山手線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -966,6 +972,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-shinjuku',
     name: '新宿商圈・歌舞伎町與百貨群',
+    nearestStation: '新宿站（JR 山手線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -981,6 +988,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-disney',
     name: '東京迪士尼度假區（陸地／海洋）',
+    nearestStation: '舞濱站（JR 京葉線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -1007,6 +1015,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-enoshima',
     name: '江之島',
+    nearestStation: '片瀨江之島站（小田急江之島線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -1024,6 +1033,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-yokohama',
     name: '橫濱港未來',
+    nearestStation: '港未來站（港未來線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -1040,6 +1050,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-ikebukuro',
     name: '池袋商圈',
+    nearestStation: '池袋站（JR 山手線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -1056,6 +1067,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-akihabara',
     name: '秋葉原',
+    nearestStation: '秋葉原站（JR 山手線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -1072,6 +1084,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-teamlab-planets',
     name: '豐洲 teamLab Planets',
+    nearestStation: '新豐洲站（百合海鷗線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -1089,6 +1102,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-station',
     name: '東京車站・一番街',
+    nearestStation: '東京站（JR 山手線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -1105,6 +1119,7 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-tower',
     name: '東京鐵塔',
+    nearestStation: '赤羽橋站（都營大江戶線）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
@@ -1502,9 +1517,9 @@ const RAW_PLACES: Place[] = [
   { id: 'kansai-ichiran-dotonbori', name: '一蘭拉麵 道頓堀店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6684, lng: 135.5032, stayMinutes: 60, openHours: '24 小時', summary: '道頓堀河邊的豚骨拉麵名店，一人一格座位。', estimatedCostTwd: 280, tags: ['午餐', '晚餐'] },
   { id: 'kansai-imai', name: '道頓堀今井 本店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6687, lng: 135.5027, stayMinutes: 60, openHours: '11:00 - 21:30', summary: '1946 年創業的烏龍麵老店，招牌狐狸烏龍麵。', estimatedCostTwd: 350, tags: ['午餐', '晚餐', '長輩友善'] },
   { id: 'kansai-kuromon-food', name: '黑門市場', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6637, lng: 135.5069, stayMinutes: 90, openHours: '08:00 - 18:00', summary: '大阪廚房，海鮮、和牛串與水果現吃現買。', estimatedCostTwd: 600, tags: ['早餐', '午餐'] },
-  { id: 'tokyo-ichiran-shinjuku', name: '一蘭拉麵 新宿店', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6906, lng: 139.7028, stayMinutes: 60, openHours: '24 小時', summary: '新宿豚骨拉麵名店，逛街後宵夜也方便。', estimatedCostTwd: 280, tags: ['午餐', '晚餐'] },
-  { id: 'tokyo-tsukiji-food', name: '築地場外市場', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6654, lng: 139.7705, stayMinutes: 90, openHours: '05:00 - 14:00', summary: '玉子燒、海鮮丼與壽司老店集中，早餐最熱鬧。', estimatedCostTwd: 700, tags: ['早餐', '午餐'] },
-  { id: 'tokyo-sushi-dai', name: '壽司大（豐洲市場）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6445, lng: 139.7821, stayMinutes: 75, openHours: '05:30 - 14:00（週日休）', summary: '豐洲市場排隊壽司名店，主廚套餐性價比高。', estimatedCostTwd: 1100, tags: ['早餐', '午餐'] },
+  { id: 'tokyo-ichiran-shinjuku', name: '一蘭拉麵 新宿店', nearestStation: '新宿三丁目站（東京地鐵丸之內線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6906, lng: 139.7028, stayMinutes: 60, openHours: '24 小時', summary: '新宿豚骨拉麵名店，逛街後宵夜也方便。', estimatedCostTwd: 280, tags: ['午餐', '晚餐'] },
+  { id: 'tokyo-tsukiji-food', name: '築地場外市場', nearestStation: '築地站（東京地鐵日比谷線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6654, lng: 139.7705, stayMinutes: 90, openHours: '05:00 - 14:00', summary: '玉子燒、海鮮丼與壽司老店集中，早餐最熱鬧。', estimatedCostTwd: 700, tags: ['早餐', '午餐'] },
+  { id: 'tokyo-sushi-dai', name: '壽司大（豐洲市場）', nearestStation: '市場前站（百合海鷗線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6445, lng: 139.7821, stayMinutes: 75, openHours: '05:30 - 14:00（週日休）', summary: '豐洲市場排隊壽司名店，主廚套餐性價比高。', estimatedCostTwd: 1100, tags: ['早餐', '午餐'] },
   { id: 'okinawa-yatai', name: '國際通屋台村', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.2166, lng: 127.6904, stayMinutes: 90, openHours: '11:00 - 24:00', summary: '國際通旁屋台聚落，沖繩料理與泡盛一次吃齊。', estimatedCostTwd: 600, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-ikkaku', name: '一鶴 高松店（骨付鳥）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.3431, lng: 134.0488, stayMinutes: 75, openHours: '11:00 - 23:00', summary: '香川名物骨付鳥發源店，胡椒香辣的帶骨雞腿配啤酒。', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-udon-baka', name: 'うどんバカ一代', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.3368, lng: 134.0586, stayMinutes: 45, openHours: '06:00 - 18:00', summary: '高松人氣烏龍麵，招牌釜バターうどん（奶油烏龍麵）。', estimatedCostTwd: 200, tags: ['早餐', '午餐'] },
@@ -1529,9 +1544,9 @@ const RAW_PLACES: Place[] = [
   // 本錢豬肉湯飯：釜山東區中央大路214番街3-8（釜山站旁），約 09:00–21:00（2026-12-14 查證，開店時間各來源差半小時內），座標約
   { id: 'busan-bonjeon', name: '本錢豬肉湯飯（본전돼지국밥）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1165, lng: 129.0420, stayMinutes: 60, openHours: '09:00 - 21:00', summary: '釜山站旁清湯派豬肉湯飯名店，湯頭清爽，趕車前後順路吃。', estimatedCostTwd: 300, tags: ['早餐', '午餐', '晚餐', '在地'] },
   // AFURI 惠比壽：澀谷區惠比壽1-1-7，11:00 起營業至深夜、湯頭賣完為止（官方店舖資訊，2026-12-14 查證），座標約
-  { id: 'tokyo-afuri-ebisu', name: 'AFURI 惠比壽（柚子鹽拉麵）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6467, lng: 139.7105, stayMinutes: 60, openHours: '11:00 起，營業至深夜（湯頭賣完為止）', summary: '惠比壽站旁的柚子鹽拉麵名店，清爽雞湯底，晚餐宵夜都方便。', estimatedCostTwd: 350, tags: ['午餐', '晚餐'] },
+  { id: 'tokyo-afuri-ebisu', name: 'AFURI 惠比壽（柚子鹽拉麵）', nearestStation: '惠比壽站（JR 山手線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6467, lng: 139.7105, stayMinutes: 60, openHours: '11:00 起，營業至深夜（湯頭賣完為止）', summary: '惠比壽站旁的柚子鹽拉麵名店，清爽雞湯底，晚餐宵夜都方便。', estimatedCostTwd: 350, tags: ['午餐', '晚餐'] },
   // 淺草今半國際通本店：台東區西淺草3-1-12，11:30–21:30（2026-12-14 查證），座標為查證精確點
-  { id: 'tokyo-asakusa-imahan', name: '淺草今半 國際通本店（壽喜燒）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.713964, lng: 139.792054, stayMinutes: 90, openHours: '11:30 - 21:30', summary: '1895 年創業的壽喜燒老店，黑毛和牛壽喜燒與午間套餐都有名。', tips: '午餐常排隊，晚餐建議先訂位', estimatedCostTwd: 1500, tags: ['午餐', '晚餐', '長輩友善'] },
+  { id: 'tokyo-asakusa-imahan', name: '淺草今半 國際通本店（壽喜燒）', nearestStation: '淺草站（筑波快線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.713964, lng: 139.792054, stayMinutes: 90, openHours: '11:30 - 21:30', summary: '1895 年創業的壽喜燒老店，黑毛和牛壽喜燒與午間套餐都有名。', tips: '午餐常排隊，晚餐建議先訂位', estimatedCostTwd: 1500, tags: ['午餐', '晚餐', '長輩友善'] },
   // 以下同為 2026-12-14 查證補入（官方／VisitKorea／多來源一致；座標標「約」者為街區約略位置）
   // 味贊王鹽烤肉海雲台店：海雲台路608番街46，12:00–23:00（平日15:00–17:00休息），座標約
   { id: 'busan-matchandeul', name: '味贊王鹽烤肉（海雲台）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1635, lng: 129.1605, stayMinutes: 90, openHours: '12:00 - 23:00（平日 15:00 - 17:00 休息）', summary: '海雲台厚切熟成豬五花名店，專人代烤，晚餐常排隊。', estimatedCostTwd: 700, tags: ['晚餐', '烤肉'] },
@@ -1622,17 +1637,17 @@ const RAW_PLACES: Place[] = [
   { id: 'okinawa-chanya', name: 'Ramen Chanya（那霸宵夜拉麵）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.215568, lng: 127.685318, stayMinutes: 45, openHours: '20:00 - 02:00（週五六至 05:00、週日公休）', summary: '牧志深夜蝦湯頭拉麵，20:00 才開門的宵夜型小店。', tips: '宵夜型，20:00 前沒開；出發前確認時間', estimatedCostTwd: 300, tags: ['晚餐', '拉麵'] },
   { id: 'okinawa-motobu-yakiniku', name: '燒肉本部牧場 國際通店', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.2135, lng: 127.6811, stayMinutes: 90, openHours: '11:30 - 22:30（L.O. 21:30，不定休）', summary: '國際通本部牛燒肉，套餐一次吃到多部位。', tips: '可預約，建議先訂位', estimatedCostTwd: 1600, tags: ['午餐', '晚餐', '燒肉'] },
   { id: 'okinawa-buchi', name: '炭火燒肉 Buchi 久茂地店', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.21513, lng: 127.681596, stayMinutes: 90, openHours: '17:00 - 22:00（L.O. 21:30，週三公休）', summary: '久茂地黑毛和牛炭火燒肉，只賣晚餐。', tips: '週三公休；可預約，90 分鐘制', estimatedCostTwd: 850, tags: ['晚餐', '燒肉'] },
-  { id: 'tokyo-bazooka-f', name: '燒肉 Bazooka F 新宿總本店', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.69538, lng: 139.697245, stayMinutes: 90, openHours: '16:00 - 24:00（L.O. 23:00）', summary: '新宿燒肉名店，招牌橫膈膜肉開到深夜。', tips: '可預約，晚餐尖峰先訂位', estimatedCostTwd: 1500, tags: ['晚餐', '燒肉'] },
-  { id: 'tokyo-jojoen-soramachi', name: '敘敘苑 晴空塔 Solamachi 店', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.71004, lng: 139.80946, stayMinutes: 90, openHours: '10:30 - 23:00（L.O. 21:30，不定休）', summary: '晴空塔 30 樓燒肉夜景座位，奢侈一餐的選擇。', tips: '可預約；另加服務費', estimatedCostTwd: 2100, tags: ['午餐', '晚餐', '燒肉'] },
-  { id: 'tokyo-kagari-ginza', name: '銀座 篝 本店（雞白湯拉麵）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.671078, lng: 139.761213, stayMinutes: 60, openHours: '11:00 - 21:30（不定休）', summary: '銀座雞白湯拉麵名店，濃厚湯頭配季節蔬菜。', tips: '不能預約，常排隊 20 分鐘以上', estimatedCostTwd: 430, tags: ['午餐', '晚餐', '拉麵'] },
-  { id: 'tokyo-imahan-ningyocho', name: '人形町今半 本店（壽喜燒）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.685734, lng: 139.78364, stayMinutes: 90, openHours: '平日 11:00 - 15:00／17:00 - 22:00、週末 11:00 - 22:00', summary: '人形町壽喜燒老店（與淺草今半不同公司），專人桌邊服務。', tips: '強烈建議事先預約', estimatedCostTwd: 2300, tags: ['午餐', '晚餐'] },
-  { id: 'tokyo-kiwamiya-shibuya', name: '極味屋 澀谷 Parco 店（漢堡排）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.661989, lng: 139.698784, stayMinutes: 75, openHours: '平日 11:30 - 23:00、週末 11:00 - 22:30', summary: '澀谷自己煎的漢堡排名店，鐵板現煎配白飯。', tips: '受付截止約平日 21:00／週末 20:30，要提早到排隊', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
-  { id: 'tokyo-fuji-oishi-park', name: '大石公園（河口湖）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.5223, lng: 138.7473, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '河口湖北岸，湖面與富士山同框，薰衣草與掃帚草季節最美。', tips: '東京出發單程約 2 小時，建議排一整天富士山行程', estimatedCostTwd: 0, tags: ['富士山', '河口湖', '經典'] },
-  { id: 'tokyo-fuji-arakura', name: '新倉山淺間公園（五重塔）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.5013, lng: 138.8014, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '五重塔配富士山的經典構圖，要爬約 400 階，櫻花季最熱門。', tips: '下吉田站步行約 10 分鐘；早上能見度較好', estimatedCostTwd: 0, tags: ['富士山', '經典', '櫻花'] },
-  { id: 'tokyo-fuji-oshino', name: '忍野八海', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.4603, lng: 138.8328, stayMinutes: 60, openHours: '09:00 - 17:00（各池周邊店家不同）', summary: '富士山雪水湧泉的清泉村落，八個池子配茅草屋。', estimatedCostTwd: 0, tags: ['富士山', '村落', '散步'] },
-  { id: 'tokyo-fuji-ropeway', name: '富士山全景纜車（天上山）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.5049, lng: 138.7728, stayMinutes: 60, openHours: '09:00 - 17:00（冬季末班上行 16:20）', summary: '3 分鐘上天上山，河口湖與富士山全景，來回 ¥1,200。', tips: '強風結冰可能停駛；12 月有年度檢修停駛，出發前查官網', estimatedCostTwd: 250, tags: ['富士山', '纜車', '河口湖'] },
-  { id: 'tokyo-fuji-iyashi', name: '西湖療癒之里根場', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.5050, lng: 138.6615, stayMinutes: 60, openHours: '09:30 - 16:30（3–11月至 17:00）', summary: '茅草屋聚落重建的古民家村，門票 ¥500，富士山當背景。', estimatedCostTwd: 105, tags: ['富士山', '古民家', '散步'] },
-  { id: 'tokyo-fuji-kawaguchiko-station', name: '河口湖站', cityId: 'tokyo', cityName: '東京', country: '日本', category: '交通樞紐', lat: 35.4983, lng: 138.7688, stayMinutes: 20, openHours: '00:00 - 24:00', summary: '富士山一日遊的門戶，新宿高速巴士約 1 小時 45 分，站前可拍富士山。', tips: '回程巴士假日易客滿，建議先訂位', estimatedCostTwd: 0, tags: ['富士山', '交通'] },
+  { id: 'tokyo-bazooka-f', name: '燒肉 Bazooka F 新宿總本店', nearestStation: '新宿西口站（都營大江戶線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.69538, lng: 139.697245, stayMinutes: 90, openHours: '16:00 - 24:00（L.O. 23:00）', summary: '新宿燒肉名店，招牌橫膈膜肉開到深夜。', tips: '可預約，晚餐尖峰先訂位', estimatedCostTwd: 1500, tags: ['晚餐', '燒肉'] },
+  { id: 'tokyo-jojoen-soramachi', name: '敘敘苑 晴空塔 Solamachi 店', nearestStation: '押上站（東京地鐵半藏門線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.71004, lng: 139.80946, stayMinutes: 90, openHours: '10:30 - 23:00（L.O. 21:30，不定休）', summary: '晴空塔 30 樓燒肉夜景座位，奢侈一餐的選擇。', tips: '可預約；另加服務費', estimatedCostTwd: 2100, tags: ['午餐', '晚餐', '燒肉'] },
+  { id: 'tokyo-kagari-ginza', name: '銀座 篝 本店（雞白湯拉麵）', nearestStation: '銀座站（東京地鐵丸之內線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.671078, lng: 139.761213, stayMinutes: 60, openHours: '11:00 - 21:30（不定休）', summary: '銀座雞白湯拉麵名店，濃厚湯頭配季節蔬菜。', tips: '不能預約，常排隊 20 分鐘以上', estimatedCostTwd: 430, tags: ['午餐', '晚餐', '拉麵'] },
+  { id: 'tokyo-imahan-ningyocho', name: '人形町今半 本店（壽喜燒）', nearestStation: '人形町站（東京地鐵日比谷線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.685734, lng: 139.78364, stayMinutes: 90, openHours: '平日 11:00 - 15:00／17:00 - 22:00、週末 11:00 - 22:00', summary: '人形町壽喜燒老店（與淺草今半不同公司），專人桌邊服務。', tips: '強烈建議事先預約', estimatedCostTwd: 2300, tags: ['午餐', '晚餐'] },
+  { id: 'tokyo-kiwamiya-shibuya', name: '極味屋 澀谷 Parco 店（漢堡排）', nearestStation: '澀谷站（JR 山手線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.661989, lng: 139.698784, stayMinutes: 75, openHours: '平日 11:30 - 23:00、週末 11:00 - 22:30', summary: '澀谷自己煎的漢堡排名店，鐵板現煎配白飯。', tips: '受付截止約平日 21:00／週末 20:30，要提早到排隊', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
+  { id: 'tokyo-fuji-oishi-park', name: '大石公園（河口湖）', nearestStation: '河口湖自然生活館巴士站（河口湖周遊巴士紅線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.5223, lng: 138.7473, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '河口湖北岸，湖面與富士山同框，薰衣草與掃帚草季節最美。', tips: '東京出發單程約 2 小時，建議排一整天富士山行程', estimatedCostTwd: 0, tags: ['富士山', '河口湖', '經典'] },
+  { id: 'tokyo-fuji-arakura', name: '新倉山淺間公園（五重塔）', nearestStation: '下吉田站（富士急行線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.5013, lng: 138.8014, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '五重塔配富士山的經典構圖，要爬約 400 階，櫻花季最熱門。', tips: '下吉田站步行約 10 分鐘；早上能見度較好', estimatedCostTwd: 0, tags: ['富士山', '經典', '櫻花'] },
+  { id: 'tokyo-fuji-oshino', name: '忍野八海', nearestStation: '忍野八海巴士站（富士急巴士）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.4603, lng: 138.8328, stayMinutes: 60, openHours: '09:00 - 17:00（各池周邊店家不同）', summary: '富士山雪水湧泉的清泉村落，八個池子配茅草屋。', estimatedCostTwd: 0, tags: ['富士山', '村落', '散步'] },
+  { id: 'tokyo-fuji-ropeway', name: '富士山全景纜車（天上山）', nearestStation: '遊覽船・纜車入口巴士站（河口湖周遊巴士紅線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.5049, lng: 138.7728, stayMinutes: 60, openHours: '09:00 - 17:00（冬季末班上行 16:20）', summary: '3 分鐘上天上山，河口湖與富士山全景，來回 ¥1,200。', tips: '強風結冰可能停駛；12 月有年度檢修停駛，出發前查官網', estimatedCostTwd: 250, tags: ['富士山', '纜車', '河口湖'] },
+  { id: 'tokyo-fuji-iyashi', name: '西湖療癒之里根場', nearestStation: '西湖療癒之里根場巴士站（西湖周遊巴士綠線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.5050, lng: 138.6615, stayMinutes: 60, openHours: '09:30 - 16:30（3–11月至 17:00）', summary: '茅草屋聚落重建的古民家村，門票 ¥500，富士山當背景。', estimatedCostTwd: 105, tags: ['富士山', '古民家', '散步'] },
+  { id: 'tokyo-fuji-kawaguchiko-station', name: '河口湖站', nearestStation: '河口湖站（富士急行線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '交通樞紐', lat: 35.4983, lng: 138.7688, stayMinutes: 20, openHours: '00:00 - 24:00', summary: '富士山一日遊的門戶，新宿高速巴士約 1 小時 45 分，站前可拍富士山。', tips: '回程巴士假日易客滿，建議先訂位', estimatedCostTwd: 0, tags: ['富士山', '交通'] },
   { id: 'shikoku-tamamo-park', name: '史跡高松城跡・玉藻公園', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 34.3503, lng: 134.05162, stayMinutes: 90, openHours: '約 06:00 - 18:00（依季節不同，12/29 - 31 休園）', summary: 'JR 高松站旁海城遺跡，護城河引海水，步行約 5 分鐘。', estimatedCostTwd: 65, tags: ['歷史', '庭園'] },
   { id: 'shikoku-engiya', name: '人情味酒場 Engiya（高松居酒屋）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 34.34552, lng: 134.0491, stayMinutes: 90, openHours: '17:00 - 23:00（不定休）', summary: '高松在地居酒屋，骨付鳥與瀨戶內海鮮，只賣晚餐。', tips: '座位少，熱門時段先訂位；備現金', estimatedCostTwd: 750, tags: ['晚餐'] },
   { id: 'shikoku-yashima', name: '屋島山上（屋島寺・展望台）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 34.35792, lng: 134.10125, stayMinutes: 180, openHours: '境內自由參拜（交流館 09:00 - 17:00，週二休）', summary: '高松屋島山上寺院與瀨戶內海展望，半日行程。', tips: '電車屋島站轉接駁巴士上山', estimatedCostTwd: 300, tags: ['歷史', '展望台'] },

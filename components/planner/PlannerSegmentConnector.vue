@@ -57,7 +57,7 @@ defineEmits<{
         <span class="whitespace-nowrap">{{ segment?.modeShort }}</span>
       </span>
       <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#7B91A1] sm:order-none sm:w-auto sm:flex-1">
-        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
+        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
       </span>
       <span
         v-if="ticketLabel"

@@ -113,13 +113,23 @@ const ATTRACTION_COVERAGE: Array<{
 }> = [
   {
     passPattern: /visit busan/i,
+    // 2026-12-22 依官方紫藍清單補齊（鑽石灣遊艇 2027/1/1 起不再免費，不列）
     placeIds: [
       'busan-songdo-cable',
       'busan-blueline-mipo',
       'busan-shinsegae',
+      'busan-arte-museum',
+      'busan-cheongsapo-beach-train',
+      'busan-club-d-oasis',
+      'busan-lotte-world',
+      'busan-running-man',
+      'busan-samjeong-laser-arena',
+      'busan-skyline-luge',
+      'busan-songdo-laser-arena',
+      'busan-x-the-sky',
     ],
     namePattern:
-      /松島.*纜車|天空膠囊|海岸列車|X the SKY|樂天世界|Spa Land|汗蒸幕/i,
+      /松島.*纜車|龍宮雲橋|天空膠囊|海岸列車|X the SKY|樂天世界|Spa Land|汗蒸幕|ARTE|Running Man|Skyline Luge|斜坡滑車|雷射/i,
   },
   {
     passPattern: /discover seoul/i,
