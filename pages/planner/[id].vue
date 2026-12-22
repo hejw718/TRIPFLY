@@ -3704,6 +3704,22 @@ const {
           @unmark="togglePassOnCurrentDay"
         />
 
+        <!-- 生成時沒排進去的必去口袋：明說哪個、為什麼，不默默消失 -->
+        <section
+          v-if="state.generationNotes?.length"
+          data-testid="generation-notes"
+          class="rounded-2xl border border-[#F0D9A8] bg-[#FFF9EC] px-4 py-3"
+          aria-label="必去景點提醒"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-card font-bold text-[#1E3240]">有必去景點沒排進去</p>
+            <button type="button" class="text-desc shrink-0 text-[#5D7485] underline underline-offset-4" @click="state.generationNotes = undefined">知道了</button>
+          </div>
+          <ul class="mt-1 space-y-0.5">
+            <li v-for="(n, i) in state.generationNotes" :key="i" class="text-desc break-words text-[#8A5A00]">⚠️ {{ n }}</li>
+          </ul>
+        </section>
+
         <!-- 貼上排好的行程後：整份每天的檢查結果 -->
         <section
           v-if="importCheck"
