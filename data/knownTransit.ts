@@ -132,13 +132,21 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'shikoku-matsuyama-castle', b: 'shikoku-takamatsu-airport', transitMinutes: 170, transitLine: '路面電車 → JR 特急 → 高松機場巴士', carMinutes: 135 }
 ]
 
+// 雙向索引（a|b 與 b|a），自動生成每次排程會查上萬次；同一對有多筆時保留第一筆（跟以前 find 一樣）
+let segmentIndex: Map<string, KnownTransitEntry> | null = null
+
 export function findKnownTransitSegment(
   fromId: string,
   toId: string
 ): KnownTransitEntry | undefined {
-  return KNOWN_TRANSIT_SEGMENTS.find(
-    (entry) =>
-      (entry.a === fromId && entry.b === toId) ||
-      (entry.a === toId && entry.b === fromId)
-  )
+  if (!segmentIndex) {
+    segmentIndex = new Map()
+    for (const entry of KNOWN_TRANSIT_SEGMENTS) {
+      const ab = `${entry.a}|${entry.b}`
+      const ba = `${entry.b}|${entry.a}`
+      if (!segmentIndex.has(ab)) segmentIndex.set(ab, entry)
+      if (!segmentIndex.has(ba)) segmentIndex.set(ba, entry)
+    }
+  }
+  return segmentIndex.get(`${fromId}|${toId}`)
 }

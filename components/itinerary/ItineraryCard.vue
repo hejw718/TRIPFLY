@@ -107,6 +107,8 @@ const routePreview = computed(() => {
           {{ trip.routeKind === 'pass' ? 'Pass 卡價・交通餐費另計' : '含當地交通餐飲門票・不含機酒' }}
         </p>
       </div>
+      <!-- Pass 路線的花費就是 Pass 卡價，不靠發布者公開預算 -->
+      <p v-else-if="trip.routeKind === 'pass'" class="text-mini text-[#385347]" data-testid="pass-price-note">Pass 卡價・交通餐費另計</p>
       <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>
       <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
         查看動線 →

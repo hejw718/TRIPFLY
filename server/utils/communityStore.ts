@@ -2,7 +2,7 @@ import type { H3Event } from 'h3'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { getCloudflareKv, isCloudflareRuntime } from '~/server/utils/cloudflareKv'
 import type { PublicItinerary } from '~/types/travel'
-import { applyEditorialPatch, type EditorialPatch } from '~/utils/editorialItinerary'
+import { applyEditorialPatch, carryEditorialFields, type EditorialPatch } from '~/utils/editorialItinerary'
 
 /**
  * 旅人公開投稿儲存。
@@ -167,4 +167,52 @@ export async function deleteCommunityByNickname(
   const removed = existing.length - kept.length
   if (removed > 0) await writeCommunityList(kept, event)
   return removed
+}
+
+// ---- 下架後重新公開：保留後台設定 ----
+// 下架是整篇刪掉；同一份行程重新公開會變成全新一篇，後台勾的 Pass 路線、站方上稿、
+// 站方署名、說明、常見問題、封面就全沒了，網址也換掉。下架時先把這些記在來源行程 id 底下，
+// 重新公開時還原（見 itineraries.post）。只記後台欄位，不記行程內容。
+export interface UnpublishedCarry extends ReturnType<typeof carryEditorialFields> {
+  slug: string
+  publishedAt?: string
+  ownerUserId?: string
+}
+
+const carryKey = (plannerId: string) => `community-carry:${plannerId}`
+const CARRY_TTL_SECONDS = 60 * 60 * 24 * 180
+
+export async function rememberUnpublishedCarry(item: PublicItinerary, event?: H3Event): Promise<void> {
+  const fields = carryEditorialFields(item)
+  if (!item.sourcePlannerId || !Object.keys(fields).length) return
+  const value: UnpublishedCarry = { ...fields, slug: item.slug, publishedAt: item.publishedAt, ownerUserId: item.ownerUserId }
+  try {
+    const kv = getCloudflareKv(event)
+    if (kv) await kv.put(carryKey(item.sourcePlannerId), JSON.stringify(value), { expirationTtl: CARRY_TTL_SECONDS })
+    else await useStorage('data').setItem(carryKey(item.sourcePlannerId), value)
+  } catch {
+    // 記不起來就算了：下架本身不能因此失敗
+  }
+}
+
+export async function readUnpublishedCarry(plannerId: string, event?: H3Event): Promise<UnpublishedCarry | null> {
+  if (!plannerId) return null
+  try {
+    const kv = getCloudflareKv(event)
+    const raw = kv ? await kv.get(carryKey(plannerId), 'json') : await useStorage('data').getItem(carryKey(plannerId))
+    return raw && typeof raw === 'object' && typeof (raw as UnpublishedCarry).slug === 'string' ? (raw as UnpublishedCarry) : null
+  } catch {
+    return null
+  }
+}
+
+export async function clearUnpublishedCarry(plannerId: string, event?: H3Event): Promise<void> {
+  try {
+    const kv = getCloudflareKv(event)
+    // 真的 KV 有 delete；沒有就寫成 null 讓它 1 分鐘後過期（讀取時 null 視為沒有）
+    if (kv) await (kv.delete ? kv.delete(carryKey(plannerId)) : kv.put(carryKey(plannerId), 'null', { expirationTtl: 60 }))
+    else await useStorage('data').removeItem(carryKey(plannerId))
+  } catch {
+    // 忽略
+  }
 }

@@ -487,7 +487,17 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const depMin = toMin(flight?.departureTime)
   const airportDeadline = depMin - AIRPORT_ARRIVAL_BUFFER_MINUTES // 起飛前 2.5 小時到機場
   const airportTarget = airportDeadline - 30 // 生成目標再提早半小時，不壓線
-  const travel = (a: Place, b: Place) => estimateTravelMinutes(a, b, mode).minutes
+  // 同一次生成裡同一對地點會被問上千次（分群、排序、補站都在算），記起來
+  const travelMemo = new Map<string, number>()
+  const travel = (a: Place, b: Place) => {
+    const key = `${a.id}|${a.lat}|${a.lng}>${b.id}|${b.lat}|${b.lng}`
+    let m = travelMemo.get(key)
+    if (m === undefined) {
+      m = estimateTravelMinutes(a, b, mode).minutes
+      travelMemo.set(key, m)
+    }
+    return m
+  }
   const distKm = (a: Place, b: Place) => calculateDistanceKm(a.lat, a.lng, b.lat, b.lng)
   const travelFromHotel = (p: Place, idx = 0) => {
     const base = hotelForDay(idx)

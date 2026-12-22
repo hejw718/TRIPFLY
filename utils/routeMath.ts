@@ -150,6 +150,44 @@ export interface TravelEstimate {
   isCapped: boolean
 }
 
+// 路段參考表的端點座標只建一次（以前每算一段都對全部端點 getPlaceById 一輪，
+// 自動生成會呼叫上萬次，首爾 7 日要好幾秒）
+let knownEndpointCache: Array<{ id: string; lat: number; lng: number }> | null = null
+function knownEndpoints() {
+  if (knownEndpointCache) return knownEndpointCache
+  const out: Array<{ id: string; lat: number; lng: number }> = []
+  const seen = new Set<string>()
+  for (const entry of KNOWN_TRANSIT_SEGMENTS) {
+    for (const id of [entry.a, entry.b]) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      const p = getPlaceById(id)
+      if (p) out.push({ id, lat: p.lat, lng: p.lng })
+    }
+  }
+  knownEndpointCache = out
+  return out
+}
+
+// 候選身分：自己的 id 優先，其次是 3 公里內有路段資料的內建地點（近到遠）。
+// 同一個地點（id＋座標）結果固定，快取起來；上限避免長時間開著的頁面無限長大
+const candidateCache = new Map<string, string[]>()
+function knownCandidateIds(place: Place): string[] {
+  const key = `${place.id}|${place.lat}|${place.lng}`
+  const hit = candidateCache.get(key)
+  if (hit) return hit
+  const near: Array<[string, number]> = []
+  for (const known of knownEndpoints()) {
+    const d = calculateDistanceKm(place.lat, place.lng, known.lat, known.lng)
+    if (d <= 3) near.push([known.id, d])
+  }
+  const sorted = near.sort((a, b) => a[1] - b[1]).map(([id]) => id)
+  const out = [place.id, ...sorted.filter((id) => id !== place.id)]
+  if (candidateCache.size > 5000) candidateCache.clear()
+  candidateCache.set(key, out)
+  return out
+}
+
 export function estimateTravelMinutes(
   from: Place,
   to: Place,
@@ -201,26 +239,12 @@ export function estimateTravelMinutes(
   // 候選身分：自己的 id 優先，其次是 3 公里內的內建地點（近到遠）。
   // 只認最近的一個會認錯（例如難波飯店離黑門市場比難波站近），
   // 認錯就整段查不到表、掉回公式估出誇張時間，所以逐一試配對。
-  const candidateIds = (place: Place): string[] => {
-    const seen = new Map<string, number>()
-    for (const entry of KNOWN_TRANSIT_SEGMENTS) {
-      for (const knownId of [entry.a, entry.b]) {
-        if (seen.has(knownId)) continue
-        const known = getPlaceById(knownId)
-        if (!known) continue
-        const d = calculateDistanceKm(place.lat, place.lng, known.lat, known.lng)
-        if (d <= 3) seen.set(knownId, d)
-      }
-    }
-    const sorted = [...seen.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id)
-    return [place.id, ...sorted.filter((id) => id !== place.id)]
-  }
   // 自己的 id 直接命中表格優先；沒命中又在步行距離內，就不借鄰近地點的路段
   // （例如松島兩個相隔 100 公尺的設施，會被代成「松島纜車 ↔ 甘川洞」的公車 20 分）。
   let known: ReturnType<typeof findKnownTransitSegment> = findKnownTransitSegment(from.id, to.id)
   const walkable = roadKm < 1.1
-  if (!known && !walkable) outer: for (const fromId of candidateIds(from)) {
-    for (const toId of candidateIds(to)) {
+  if (!known && !walkable) outer: for (const fromId of knownCandidateIds(from)) {
+    for (const toId of knownCandidateIds(to)) {
       if (fromId === toId) continue
       known = findKnownTransitSegment(fromId, toId)
       if (known) break outer

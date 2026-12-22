@@ -1,5 +1,7 @@
 import {
+  clearUnpublishedCarry,
   readCommunityItineraries,
+  readUnpublishedCarry,
   saveCommunityItinerary,
   stripOwnerUserId
 } from '~/server/utils/communityStore'
@@ -10,7 +12,7 @@ import {
   checkSimpleRateLimit,
   collectPublishTextFields
 } from '~/server/utils/contentModeration'
-import { isNicknameBlocked } from '~/server/utils/adminModeration'
+import { isAdminUser, isNicknameBlocked } from '~/server/utils/adminModeration'
 import {
   buildCommunityItinerary,
   findUpdatableCommunityItinerary,
@@ -19,6 +21,7 @@ import {
 } from '~/utils/publishItinerary'
 import { pingIndexNow } from '~/server/utils/indexNow'
 import { carryEditorialFields } from '~/utils/editorialItinerary'
+import type { PublicItinerary } from '~/types/travel'
 import { verifyCloudTripEditKey } from '~/server/utils/tripStore'
 
 // 接收作者公開分享的行程：原樣快照所有站點／時間／交通段後刊登。
@@ -88,7 +91,19 @@ export default defineEventHandler(async (event) => {
       statusMessage: '這篇公開行程已綁定發布者帳號，請用發布時登入的帳號登入後再更新。'
     })
   }
-  const existing = decision === 'update' ? found : undefined
+  // 下架過、同一份行程重新公開：還原後台設定與原本的網址（見 rememberUnpublishedCarry）。
+  // 只認拿得出共編金鑰的來源行程；綁了發布者帳號的，要同一個帳號或站方管理員
+  const carry = decision === 'new' && plannerKeyOk ? await readUnpublishedCarry(plannerId, event) : null
+  const carryAllowed = Boolean(
+    carry &&
+      (!carry.ownerUserId || carry.ownerUserId === user?.sub || isAdminUser(event, user)) &&
+      !existingList.some((item) => item.slug === carry.slug)
+  )
+  const restored: PublicItinerary | undefined =
+    carry && carryAllowed
+      ? ({ ...carry, sourcePlannerId: plannerId } as unknown as PublicItinerary)
+      : undefined
+  const existing = decision === 'update' ? found : restored
 
   let entry
   try {
@@ -120,6 +135,7 @@ export default defineEventHandler(async (event) => {
   if (user) entry.ownerUserId = user.sub
   else if (existing?.ownerUserId) entry.ownerUserId = existing.ownerUserId
   const { storageMode } = await saveCommunityItinerary(entry, event)
+  if (restored) await clearUnpublishedCarry(plannerId, event)
 
   // 有登入才把暱稱存進帳號，下次發布自動帶入（不用 Google 帳號名字）
   if (user) await setUserNickname(event, user.sub, authorName)
@@ -143,6 +159,7 @@ export default defineEventHandler(async (event) => {
     itinerary: stripOwnerUserId(entry),
     nickname: authorName,
     storageMode,
-    updatedExisting: Boolean(existing)
+    updatedExisting: decision === 'update',
+    restoredEditorial: Boolean(restored)
   }
 })
