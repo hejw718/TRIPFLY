@@ -199,7 +199,7 @@ export function scanEmptyDrafts(
 
 /**
  * 空白開始時重用既有的 0 站草稿（已實質編輯過、存下來的那份），
- * 不要每按一次新增就多一份。沒有可重用的回傳 null，呼叫端走 /planner/new。
+ * 不要每按一次新增就多一份。沒有可重用的回傳 null，呼叫端用 blankPlannerPath 開全新 id。
  */
 export function findReusableBlankDraftId(): string | null {
   // 只重用純空白草稿；0 站但有實質內容（填了機票／標題等）是正式行程，不能拿來覆寫
@@ -337,4 +337,13 @@ export async function refreshMyTripsFromCloud(
     })
   )
   return changed
+}
+
+/**
+ * 「空白開始」要去的網址：有純空白草稿就重用，否則開全新 id。
+ * 不走 /planner/new：那個網址會載入同名的本機草稿（訪客還沒存到雲端的那份），
+ * 按空白開始卻打開舊行程。
+ */
+export function blankPlannerPath(reusableId: string | null = findReusableBlankDraftId(), now = Date.now()): string {
+  return reusableId ? `/planner/${reusableId}` : `/planner/trip-${now.toString(36)}`
 }

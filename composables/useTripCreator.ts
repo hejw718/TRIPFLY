@@ -8,7 +8,7 @@ import {
 } from '~/utils/autoGenerateTrip'
 import { recommendByFamily, type FamilyComposition } from '~/utils/familyRecommender'
 import { encodePlannerSharePayload } from '~/utils/routeMath'
-import { findReusableBlankDraftId } from '~/utils/myTrips'
+import { blankPlannerPath } from '~/utils/myTrips'
 import type { CityId, Place } from '~/types/travel'
 
 export interface UseTripCreatorOptions {
@@ -196,15 +196,13 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   }
 
   // 空白開始：已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白
-  function startBlank(opts?: { track?: boolean; beforeNavigate?: () => void; query?: Record<string, string>; replace?: boolean; freshId?: boolean }) {
+  function startBlank(opts?: { track?: boolean; beforeNavigate?: () => void; query?: Record<string, string>; replace?: boolean }) {
     if (opts?.track) {
       trackEvent('create_trip_blank', {})
     }
     opts?.beforeNavigate?.()
-    const reusableId = findReusableBlankDraftId()
-    // freshId：沒有空白草稿可重用就開全新 id，不要落到 /planner/new 那份（可能是還沒存的舊草稿）
-    const fallback = opts?.freshId ? `/planner/trip-${Date.now().toString(36)}` : '/planner/new'
-    const to = { path: reusableId ? `/planner/${reusableId}` : fallback, query: opts?.query }
+    // 有純空白草稿就重用，否則開全新 id（不落到 /planner/new 那份舊草稿）
+    const to = { path: blankPlannerPath(), query: opts?.query }
     // 深連結直接轉過去用 replace：按返回不會又回到會自動轉走的首頁
     if (opts?.replace) router.replace(to)
     else router.push(to)
@@ -214,7 +212,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   function startPasteCheck(opts?: { beforeNavigate?: () => void; query?: Record<string, string>; replace?: boolean; source?: string }) {
     trackEvent('create_trip_paste_check', { source: opts?.source || 'create_sheet' })
     // 貼上會整份取代，一定要落在空白行程，不能蓋掉舊草稿
-    startBlank({ beforeNavigate: opts?.beforeNavigate, replace: opts?.replace, freshId: true, query: { ...(opts?.query || {}), import: 'own' } })
+    startBlank({ beforeNavigate: opts?.beforeNavigate, replace: opts?.replace, query: { ...(opts?.query || {}), import: 'own' } })
   }
 
   async function generateTrip(overrides: GenerateTripOverrides = {}) {

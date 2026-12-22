@@ -406,7 +406,8 @@ describe('usePlannerTripsSwitcher', () => {
     setLocal([])
     await sw.deleteSavedTrip('t1')
     await confirms[1].action()
-    expect(deps.navigate).toHaveBeenLastCalledWith('/planner/new')
+    // 不落到 /planner/new（會載入同名的舊草稿），開全新 id
+    expect(deps.navigate).toHaveBeenLastCalledWith(expect.stringMatching(/^\/planner\/trip-[a-z0-9]+$/))
   })
 
   it('已登入刪目前這份：帳號刪除還沒回應也不會跳回剛刪的那份，清單立刻拿掉', async () => {

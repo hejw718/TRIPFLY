@@ -3,7 +3,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
 import type { AccountTripRecord, AuthUser, PublishedRecord } from '~/composables/useAuth'
-import { findReusableBlankDraftId, hasSubstantiveContent, listMyTrips } from '~/utils/myTrips'
+import { blankPlannerPath, findReusableBlankDraftId, hasSubstantiveContent, listMyTrips } from '~/utils/myTrips'
 import {
   mergeSavedTrips,
   removeTripConfirmCopy,
@@ -152,9 +152,8 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
 
   function createBrandNewTrip() {
     showTripsSwitcher.value = false
-    // 已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白
-    const reusableId = findReusableDraftId()
-    opts.navigate(reusableId ? `/planner/${reusableId}` : '/planner/new')
+    // 已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白；沒有就開全新 id
+    opts.navigate(blankPlannerPath(findReusableDraftId()))
   }
 
   function switchToSavedTrip(targetId: string) {

@@ -3,6 +3,7 @@ import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
+import { blankPlannerPath } from '~/utils/myTrips'
 import { estimateTravelMinutes, formatDurationZh } from '~/utils/routeMath'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { activeCoupons, couponHref } from '~/data/koreaCoupons'
@@ -630,12 +631,13 @@ onBeforeUnmount(() => {
           <p class="text-xs text-[#5D7485] leading-relaxed">
             免登入直接開啟我的行程，自由拖曳調整順序並檢視是否繞路。
           </p>
-          <NuxtLink
-            to="/planner/new"
-            class="btn btn-brand btn-pill block text-center font-medium btn-h-md"
+          <button
+            type="button"
+            class="btn btn-brand btn-pill block w-full text-center font-medium btn-h-md"
+            @click="navigateTo(blankPlannerPath())"
           >
             前往我的行程 →
-          </NuxtLink>
+          </button>
         </div>
       </aside>
     </div>
