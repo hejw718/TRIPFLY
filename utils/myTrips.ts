@@ -207,6 +207,55 @@ export function findReusableBlankDraftId(): string | null {
   return scan.ids[0] || null
 }
 
+/** 標題相似度（字元 bigram Dice）：AI 每次取的標題不完全一樣，同段行程也會差幾個字 */
+export function titleSimilarity(a: string, b: string): number {
+  const norm = (s: string) => s.replace(/[\s・·、，,。.\-—_()（）【】\[\]]/g, '').toLowerCase()
+  const x = norm(a)
+  const y = norm(b)
+  if (!x || !y) return 0
+  if (x === y) return 1
+  const bigrams = (s: string) => {
+    const set = new Map<string, number>()
+    for (let i = 0; i < s.length - 1; i++) {
+      const g = s.slice(i, i + 2)
+      set.set(g, (set.get(g) || 0) + 1)
+    }
+    return set
+  }
+  const bx = bigrams(x)
+  const by = bigrams(y)
+  let hit = 0
+  for (const [g, n] of bx) hit += Math.min(n, by.get(g) || 0)
+  const total = [...bx.values()].reduce((s, n) => s + n, 0) + [...by.values()].reduce((s, n) => s + n, 0)
+  return total ? (2 * hit) / total : 0
+}
+
+/**
+ * 重複匯入檢查：清單裡已有同天數、標題高度相似（或同目的地且標題都含目的地）的行程，
+ * 多半是同一段貼過一次。回傳最像的那份，沒有就 null。只提醒、不擋，使用者可照樣建立。
+ */
+export function findSimilarTrip(
+  trips: MyTripSummary[],
+  candidate: { title?: string; destination?: string; daysCount: number; excludeId?: string },
+): MyTripSummary | null {
+  const title = (candidate.title || '').trim()
+  if (!title || !candidate.daysCount) return null
+  let best: { trip: MyTripSummary; score: number } | null = null
+  for (const trip of trips) {
+    if (trip.id === candidate.excludeId) continue
+    if (trip.daysCount !== candidate.daysCount) continue
+    if (isDefaultTripTitle(trip.title)) continue
+    const score = titleSimilarity(title, trip.title)
+    const dest = (candidate.destination || '').trim()
+    const sameDestination =
+      !!dest && trip.destination === dest && title.includes(dest) && trip.title.includes(dest)
+    if (score < 0.5 && !sameDestination) continue
+    const rank = sameDestination ? Math.max(score, 0.5) : score
+    if (!best || rank > best.score) best = { trip, score: rank }
+  }
+  return best?.trip || null
+}
+
 function addDays(dateStr: string, days: number): string | undefined {
   const d = new Date(`${dateStr}T00:00:00`)
   if (Number.isNaN(d.getTime())) return undefined

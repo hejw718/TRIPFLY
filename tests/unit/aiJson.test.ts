@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { geminiResponseText, parseAiJsonArray } from '~/utils/aiJson'
+import { geminiResponseText, parseAiJsonArray, withOneRetry } from '~/utils/aiJson'
 
 describe('parseAiJsonArray：Gemini 回傳的景點清單', () => {
   it('正常的 JSON 陣列', () => {
@@ -46,5 +46,37 @@ describe('geminiResponseText', () => {
 
   it('沒有內容回空字串', () => {
     expect(geminiResponseText({})).toBe('')
+  })
+})
+
+describe('withOneRetry：暫時性失敗自動重試一次', () => {
+  it('第一次暫時性失敗、第二次成功：回成功', async () => {
+    let calls = 0
+    const r = await withOneRetry(async () => {
+      calls++
+      return calls === 1 ? { ok: false as const, retryable: true, status: 503 } : { ok: true as const, value: 'done' }
+    })
+    expect(r).toEqual({ ok: true, value: 'done' })
+    expect(calls).toBe(2)
+  })
+
+  it('不可重試的失敗（例如 400）不重試', async () => {
+    let calls = 0
+    const r = await withOneRetry(async () => {
+      calls++
+      return { ok: false as const, retryable: false, status: 400 }
+    })
+    expect(r.ok).toBe(false)
+    expect(calls).toBe(1)
+  })
+
+  it('兩次都暫時性失敗：回第二次的失敗，不無限重試', async () => {
+    let calls = 0
+    const r = await withOneRetry(async () => {
+      calls++
+      return { ok: false as const, retryable: true }
+    })
+    expect(r.ok).toBe(false)
+    expect(calls).toBe(2)
   })
 })

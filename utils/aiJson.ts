@@ -1,6 +1,19 @@
 // 解析 Gemini 回傳的 JSON 陣列。長清單偶爾會：包在 ```json 區塊裡、包成 {"places":[...]}、
 // 或因輸出長度上限在中途被截斷。截斷時保留已經完整的項目，不要整批丟掉。
 
+/**
+ * 暫時性失敗（逾時、連線錯誤、Gemini 429/5xx、回傳 JSON 壞掉）自動重試一次再報錯：
+ * 使用者貼好行程等了半分鐘，不該因為 AI 那邊抖一下就整段重來。
+ * fn 回傳 { ok:true, value } 或 { ok:false, retryable }；第二次失敗就回第二次的結果。
+ */
+export async function withOneRetry<T>(
+  fn: () => Promise<{ ok: true; value: T } | { ok: false; retryable: boolean; status?: number }>,
+): Promise<{ ok: true; value: T } | { ok: false; retryable: boolean; status?: number }> {
+  const first = await fn()
+  if (first.ok || !first.retryable) return first
+  return fn()
+}
+
 /** 取出模型回應的文字（略過 thought 部分，多段串起來） */
 export function geminiResponseText(data: any): string {
   const parts: any[] = data?.candidates?.[0]?.content?.parts || []

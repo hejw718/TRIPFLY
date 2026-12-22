@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aiQuotaKeys, createWindowCounter, reserveAiQuotaWith } from '~/server/utils/rateLimit'
+import { AI_HOURLY_LIMIT_PER_IP, aiQuotaKeys, createWindowCounter, releaseAiQuotaWith, reserveAiQuotaDetailedWith, reserveAiQuotaWith } from '~/server/utils/rateLimit'
 
 describe('createWindowCounter：記憶體限流', () => {
   it('時間窗內超過上限就擋，並告知要等幾秒', () => {
@@ -85,5 +85,45 @@ describe('reserveAiQuotaWith：Gemini 額度（KV）', () => {
       ipKey: 'ratelimit:ai:place-hours:1.1.1.1:2026-12-14T10',
       dayKey: 'ratelimit:ai:all:2026-12-14'
     })
+  })
+})
+
+describe('reserveAiQuotaDetailedWith／releaseAiQuotaWith：失敗不吃額度、被擋告知等多久', () => {
+  const now = new Date('2026-12-22T10:20:00Z')
+
+  it('貼上行程每小時上限 20：第一次用的訪客整理幾次不會撞牆', async () => {
+    expect(AI_HOURLY_LIMIT_PER_IP['parse-route-text']).toBe(20)
+    const kv = fakeKv()
+    for (let i = 0; i < 20; i++) {
+      expect((await reserveAiQuotaDetailedWith(kv, 'parse-route-text', '1.1.1.1', 1000, now)).ok).toBe(true)
+    }
+    const blocked = await reserveAiQuotaDetailedWith(kv, 'parse-route-text', '1.1.1.1', 1000, now)
+    expect(blocked.ok).toBe(false)
+    expect(blocked.reason).toBe('ip-hourly')
+    // 10:20 被擋，要等到 11:00，約 40 分鐘
+    expect(blocked.retryAfterSec).toBe(40 * 60)
+  })
+
+  it('Gemini 失敗退回每 IP 額度，全站每天計數保留', async () => {
+    const kv = fakeKv()
+    await reserveAiQuotaDetailedWith(kv, 'parse-route-text', '1.1.1.1', 1000, now)
+    await releaseAiQuotaWith(kv, 'parse-route-text', '1.1.1.1', now)
+    expect(kv.store.get(aiQuotaKeys('parse-route-text', '1.1.1.1', now).ipKey)).toBe('0')
+    expect(kv.store.get(aiQuotaKeys('parse-route-text', '1.1.1.1', now).dayKey)).toBe('1')
+    // 退回後可以再整理，不會被鎖
+    expect((await reserveAiQuotaDetailedWith(kv, 'parse-route-text', '1.1.1.1', 1000, now)).ok).toBe(true)
+  })
+
+  it('全站每天用完：告知等到 UTC 午夜', async () => {
+    const kv = fakeKv()
+    await reserveAiQuotaDetailedWith(kv, 'parse-route-text', 'a', 1, now)
+    const blocked = await reserveAiQuotaDetailedWith(kv, 'parse-route-text', 'b', 1, now)
+    expect(blocked).toMatchObject({ ok: false, reason: 'daily' })
+    expect(blocked.retryAfterSec).toBe(13 * 3600 + 40 * 60)
+  })
+
+  it('沒有 KV 時退額度也不出錯', async () => {
+    await expect(releaseAiQuotaWith(null, 'parse-route-text', 'a', now)).resolves.toBeUndefined()
+    await expect(releaseAiQuotaWith(fakeKv(true), 'parse-route-text', 'a', now)).resolves.toBeUndefined()
   })
 })

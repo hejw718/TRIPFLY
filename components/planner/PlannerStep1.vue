@@ -166,14 +166,16 @@ const customDestinationInfo = computed(() => {
         <!-- 出發日期、天數、交通方式 -->
         <div class="text-desc grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="space-y-1.5">
-            <label class="block font-medium text-[#1E3240]">出發日期</label>
+            <label class="block font-medium text-[#1E3240]">出發日期<span v-if="state.startDateIsDefault" class="ml-1.5 font-normal text-[#8A5A00]" data-testid="start-date-default">（預設日期，可改）</span></label>
             <input
             aria-label="出發日期"
               v-model="state.startDate"
               :disabled="readonly"
               type="date"
               class="input input-sm w-full"
+              @change="state.startDateIsDefault = false"
             />
+            <p v-if="state.startDateIsDefault" class="text-desc text-[#8A5A00]">你貼的行程沒寫出發日，先用這個預設日期，改成你的出發日就好。</p>
           </div>
 
           <div class="space-y-1.5">

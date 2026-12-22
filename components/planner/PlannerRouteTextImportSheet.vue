@@ -18,7 +18,7 @@ import {
   type StopLocation,
 } from "~/utils/routeTextImport";
 import type { OwnTripSelection } from "~/utils/ownTripImport";
-import { listMyTrips, type MyTripSummary } from "~/utils/myTrips";
+import { findSimilarTrip, listMyTrips, type MyTripSummary } from "~/utils/myTrips";
 
 export interface RouteTextImportSelection {
   sourceTitle: string;
@@ -45,6 +45,8 @@ const props = defineProps<{
   ownGeoContext?: (destination?: string) => { city: string; customCity: string };
   /** 目前這份行程的 id：重複匯入檢查時排除自己 */
   currentTripId?: string;
+  /** 目前這份行程的出發日期：原文沒寫日期時預覽要說清楚會先用這個預設日期 */
+  currentStartDate?: string;
 }>();
 const emit = defineEmits<{
   close: [];
@@ -92,6 +94,7 @@ const tooLong = computed(() => text.value.length > ROUTE_TEXT_LIMITS.maxChars);
 const ERROR_TEXT: Record<string, string> = {
   "no-key": "AI 整理暫時不能用。可以改用「加景點」裡的「從 IG 貼文／攻略文字匯入」一次加一天。",
   "rate-limited": "這個小時整理太多次了，請晚一點再試。",
+  "gemini-error": "整理時出了點問題，你貼的文字還在，再按一次「整理」試試。",
   "too-long": `文字太長了，請只貼行程的部分（${ROUTE_TEXT_LIMITS.maxChars} 字內）。`,
   nothing: "沒有讀到具體的地點。這篇可能只有心得或美食清單，可以改用搜尋一個一個加。",
 };
@@ -102,21 +105,29 @@ async function parse() {
   const id = ++runId;
   phase.value = "reading";
   try {
-    const res = await $fetch<{ extract: RouteTextExtract | null; source: string }>("/api/parse-route-text", {
+    const res = await $fetch<{ extract: RouteTextExtract | null; source: string; retryAfterSec?: number }>("/api/parse-route-text", {
       method: "POST",
       body: { text: t, mode: isOwn.value ? "own" : "guide" },
     });
     if (id !== runId) return;
     if (!res?.extract) {
-      errorMessage.value = ERROR_TEXT[res?.source] || "整理失敗，請稍後再試。";
+      if (res?.source === "rate-limited" && res.retryAfterSec) {
+        const mins = Math.max(1, Math.ceil(res.retryAfterSec / 60));
+        errorMessage.value = `這個小時整理太多次了，大約 ${mins} 分鐘後再試，你貼的文字還在。`;
+      } else {
+        errorMessage.value = ERROR_TEXT[res?.source] || "整理失敗，你貼的文字還在，再按一次試試。";
+      }
       phase.value = "error";
       return;
     }
     extract.value = res.extract;
     await locateAll(res.extract, id);
-  } catch {
+  } catch (e: any) {
     if (id !== runId) return;
-    errorMessage.value = "連線逾時，請稍後再試。";
+    const status = e?.response?.status || e?.statusCode || e?.status;
+    errorMessage.value = status === 429
+      ? "按太快了，稍等一下再試，你貼的文字還在。"
+      : "連線逾時，你貼的文字還在，再按一次試試。";
     phase.value = "error";
   }
 }
@@ -311,11 +322,17 @@ const ownSummary = computed(() => {
   };
 });
 
-// 重複匯入：這台裝置已經有同名、同天數的行程（多半是同一段貼過一次），提醒打開那份
+// 重複匯入：這台裝置已經有同天數、標題高度相似的行程（AI 每次取的標題會差幾個字），
+// 多半是同一段貼過一次，提醒打開那份；不擋，使用者可照樣建立新的一份
 const duplicateTrip = computed<MyTripSummary | null>(() => {
   const ex = extract.value;
   if (!isOwn.value || !ex?.title || !import.meta.client) return null;
-  return listMyTrips().find((t) => t.id !== props.currentTripId && t.title === ex.title && t.daysCount === ex.days.length) || null;
+  return findSimilarTrip(listMyTrips(), {
+    title: ex.title,
+    destination: ex.destination,
+    daysCount: ex.days.length,
+    excludeId: props.currentTripId,
+  });
 });
 
 /** 定位狀態誠實標示：精準／推估／未定位 */
@@ -387,11 +404,15 @@ function dayOptionLabel(i: number) {
       <!-- 預覽：自己的行程（整份建好拿去檢查） -->
       <template v-else-if="phase === 'preview' && extract && isOwn">
         <p class="text-desc text-[#5D7485]">{{ extract.title ? `「${extract.title}」` : "" }}{{ extract.destination ? `${extract.destination}・` : "" }}{{ extract.days.length }} 天</p>
+        <p v-if="extract.startDate" class="text-desc text-[#5D7485]" data-testid="route-text-start-date">出發日期：{{ extract.startDate }}（原文寫的）</p>
+        <p v-else class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]" data-testid="route-text-start-date-default">
+          原文沒寫出發日期，先用預設日期{{ currentStartDate ? ` ${currentStartDate}` : "" }}建好，之後到 STEP 01 改成你的出發日。
+        </p>
         <p v-if="existingPoints.length" role="status" data-testid="route-text-replace-warning" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
           這份行程原本的站會被換成貼上的內容（建立後可以復原）。
         </p>
         <div v-if="duplicateTrip" role="status" data-testid="route-text-duplicate" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
-          你已經有一份「{{ duplicateTrip.title }}」（{{ duplicateTrip.daysCount }} 天），可能是同一段貼過了。
+          你已經有一份差不多的「{{ duplicateTrip.title }}」（{{ duplicateTrip.daysCount }} 天），可能是同一段貼過了。
           <NuxtLink :to="`/planner/${duplicateTrip.id}`" class="font-medium underline underline-offset-4" @click="emit('close')">打開那份</NuxtLink>，或照樣建立新的一份。
         </div>
 

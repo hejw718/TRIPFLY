@@ -27,7 +27,7 @@ import {
   type RouteInsertMode,
 } from "~/utils/routeDayInsert";
 import { buildRouteDaysFromText, defaultRouteTextTargets } from "~/utils/routeTextImport";
-import { applyOwnTripToPlan, buildOwnTripFromText, type OwnTripSelection } from "~/utils/ownTripImport";
+import { applyOwnTripToPlan, buildOwnTripFromText, resolveImportedStartDate, type OwnTripSelection } from "~/utils/ownTripImport";
 import { meetupLabel, meetupPlaceSuggestions, sanitizeMeetup } from "~/utils/dayMeetup";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
@@ -1212,8 +1212,10 @@ function applyOwnTripImport(sel: OwnTripSelection & { destination?: string; star
   if (isReadonly.value) return;
   pushUndoSnapshot();
   const notes: string[] = [];
-  if (sel.startDate) state.value.startDate = sel.startDate;
-  else notes.push(`出發日期：原文沒寫，先用預設的 ${state.value.startDate}，記得改成你的出發日（STEP 01）`);
+  const resolvedDate = resolveImportedStartDate(sel.startDate, state.value.startDate);
+  state.value.startDate = resolvedDate.startDate;
+  state.value.startDateIsDefault = resolvedDate.startDateIsDefault;
+  if (resolvedDate.startDateIsDefault) notes.push(`出發日期：原文沒寫，先用預設的 ${state.value.startDate}，記得改成你的出發日（STEP 01）`);
   const target = ownTripDestination(sel.destination);
   if (target) {
     state.value.cityId = target.cityId;
@@ -4435,6 +4437,7 @@ const {
       :mode="routeTextMode"
       :own-geo-context="ownGeoContext"
       :current-trip-id="plannerId"
+      :current-start-date="state.startDate"
       @close="showRouteTextImport = false"
       @apply="applyRouteTextImport"
       @apply-own="applyOwnTripImport"

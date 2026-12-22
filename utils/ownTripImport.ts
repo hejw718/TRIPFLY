@@ -306,6 +306,18 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
   return result
 }
 
+/**
+ * 匯入的出發日期來源：原文有寫就用原文的（不是預設）；
+ * 原文沒寫就沿用行程現在的日期，但標成預設，畫面要提醒使用者改。
+ */
+export function resolveImportedStartDate(
+  importedStartDate: string | undefined,
+  currentStartDate: string | undefined,
+): { startDate?: string; startDateIsDefault: boolean } {
+  if (importedStartDate) return { startDate: importedStartDate, startDateIsDefault: false }
+  return { startDate: currentStartDate, startDateIsDefault: true }
+}
+
 /** 套進行程：整份取代天數、站點、住宿、航班（重複匯入同一段不會變兩份） */
 export function applyOwnTripToPlan(plan: PlannerState, result: OwnTripResult, opts: { title?: string } = {}): void {
   plan.days = result.days

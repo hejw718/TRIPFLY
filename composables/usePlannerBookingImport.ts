@@ -118,6 +118,7 @@ export function usePlannerBookingImport(options: {
       }
       if (sel.startDate && sel.startDate !== state.value.startDate) {
         state.value.startDate = sel.startDate;
+        state.value.startDateIsDefault = false;
         filled.push("出發日期");
       }
 

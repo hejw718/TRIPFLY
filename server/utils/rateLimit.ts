@@ -59,7 +59,8 @@ export const AI_HOURLY_LIMIT_PER_IP: Record<string, number> = {
   'city-places': 10,
   'destination-profile': 20,
   'parse-booking': 10,
-  'parse-route-text': 10,
+  // 貼上行程：海巡訪客第一次用就會整理＋改一改再整理，門檻太低會直接撞牆；全站每天上限仍擋成本
+  'parse-route-text': 20,
   'place-hours': 100
 }
 export const AI_DAILY_LIMIT_DEFAULT = 1000
@@ -78,25 +79,40 @@ export function aiQuotaKeys(bucket: string, ip: string, now = new Date()) {
   }
 }
 
+export interface AiQuotaResult {
+  ok: boolean
+  /** 被擋的原因：這個 IP 這小時太多次／全站今天用完 */
+  reason?: 'ip-hourly' | 'daily'
+  /** 大約還要等幾秒（到下一個整點／UTC 午夜） */
+  retryAfterSec?: number
+}
+
 /**
- * 呼叫 Gemini 前先登記一次。超過每 IP 每小時或全站每天上限回 false（呼叫端回空結果，不呼叫 Gemini）。
+ * 呼叫 Gemini 前先登記一次。超過每 IP 每小時或全站每天上限回 ok:false（呼叫端回空結果，不呼叫 Gemini）。
  * 沒有 KV（本機）或 KV 出錯時放行。
  */
-export async function reserveAiQuotaWith(
+export async function reserveAiQuotaDetailedWith(
   kv: KvLike | null | undefined,
   bucket: string,
   ip: string,
   dailyLimit: number,
   now = new Date()
-): Promise<boolean> {
-  if (!kv) return true
+): Promise<AiQuotaResult> {
+  if (!kv) return { ok: true }
   const hourly = AI_HOURLY_LIMIT_PER_IP[bucket] ?? 20
   const { ipKey, dayKey } = aiQuotaKeys(bucket, ip, now)
   try {
     const [ipRaw, dayRaw] = await Promise.all([kv.get(ipKey), kv.get(dayKey)])
     const ipCount = Number(ipRaw) || 0
     const dayCount = Number(dayRaw) || 0
-    if (ipCount >= hourly || dayCount >= dailyLimit) return false
+    if (ipCount >= hourly) {
+      const nextHour = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours() + 1)
+      return { ok: false, reason: 'ip-hourly', retryAfterSec: Math.max(1, Math.ceil((nextHour - now.getTime()) / 1000)) }
+    }
+    if (dayCount >= dailyLimit) {
+      const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+      return { ok: false, reason: 'daily', retryAfterSec: Math.max(1, Math.ceil((midnight - now.getTime()) / 1000)) }
+    }
     await Promise.all([
       kv.put(ipKey, String(ipCount + 1), { expirationTtl: 2 * 3600 }),
       kv.put(dayKey, String(dayCount + 1), { expirationTtl: 2 * 86400 })
@@ -104,11 +120,56 @@ export async function reserveAiQuotaWith(
   } catch {
     // KV 讀寫失敗（含同 key 每秒寫入上限）放行
   }
-  return true
+  return { ok: true }
+}
+
+export async function reserveAiQuotaWith(
+  kv: KvLike | null | undefined,
+  bucket: string,
+  ip: string,
+  dailyLimit: number,
+  now = new Date()
+): Promise<boolean> {
+  return (await reserveAiQuotaDetailedWith(kv, bucket, ip, dailyLimit, now)).ok
+}
+
+/**
+ * Gemini 那邊失敗（逾時、5xx、回傳格式壞掉）時退回每 IP 每小時的額度：
+ * 不是使用者的錯，不該讓他整理幾次失敗就被鎖一小時。
+ * 全站每天的計數不退，成本防護留著。KV 出錯就放著，不影響回應。
+ */
+export async function releaseAiQuotaWith(
+  kv: KvLike | null | undefined,
+  bucket: string,
+  ip: string,
+  now = new Date()
+): Promise<void> {
+  if (!kv) return
+  const { ipKey } = aiQuotaKeys(bucket, ip, now)
+  try {
+    const count = Number(await kv.get(ipKey)) || 0
+    if (count > 0) await kv.put(ipKey, String(count - 1), { expirationTtl: 2 * 3600 })
+  } catch {
+    // 退不回去就算了，不誤傷這次回應
+  }
+}
+
+function quotaEnv(event: H3Event) {
+  const cfEnv = (event?.context as any)?.cloudflare?.env || {}
+  return { kv: cfEnv.TRIPS_KV, dailyLimit: Number(cfEnv.GEMINI_DAILY_LIMIT) || AI_DAILY_LIMIT_DEFAULT }
 }
 
 export async function reserveAiQuota(event: H3Event, bucket: string): Promise<boolean> {
-  const cfEnv = (event?.context as any)?.cloudflare?.env || {}
-  const dailyLimit = Number(cfEnv.GEMINI_DAILY_LIMIT) || AI_DAILY_LIMIT_DEFAULT
-  return reserveAiQuotaWith(cfEnv.TRIPS_KV, bucket, clientIp(event), dailyLimit)
+  const { kv, dailyLimit } = quotaEnv(event)
+  return reserveAiQuotaWith(kv, bucket, clientIp(event), dailyLimit)
+}
+
+export async function reserveAiQuotaDetailed(event: H3Event, bucket: string): Promise<AiQuotaResult> {
+  const { kv, dailyLimit } = quotaEnv(event)
+  return reserveAiQuotaDetailedWith(kv, bucket, clientIp(event), dailyLimit)
+}
+
+export async function releaseAiQuota(event: H3Event, bucket: string): Promise<void> {
+  const { kv } = quotaEnv(event)
+  return releaseAiQuotaWith(kv, bucket, clientIp(event))
 }

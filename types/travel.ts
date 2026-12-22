@@ -446,6 +446,7 @@ export interface PlannerState {
   customDestinationLookup?: DestinationLookup // 名單查不到時 AI 查得的時區／機場／國家／幣別
   handbookTheme?: 'timetable' | 'maproute' | 'picturebook' | 'journal' // 出門手冊風格（手冊頁或匯出面板選，旅伴打開同一個風格）
   startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
+  startDateIsDefault?: boolean // 出發日期是系統先補的預設值（原文沒寫、使用者還沒改），畫面要標「預設日期，可改」；使用者一改日期就清掉
   travelStyles?: string[] // 旅遊風格（慢旅放鬆/美食吃貨…），建立時選、之後可改
   transportMode: 'transit' | 'car' | 'taxi'
   /**
