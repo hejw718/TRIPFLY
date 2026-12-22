@@ -7,14 +7,17 @@ import type { PublicItinerary } from '~/types/travel'
 const ITINERARY_COVERS: Record<string, string> = {
   // 作者本人照片（2026-12-17 釜山一日來回拍的麵包超人聖誕裝置）
   'community-busan-1d-mxneguss': 'https://tripfly.pages.dev/covers/community-busan-1d.jpg',
-  'busan-3-days-ocean-chill':
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Gwangalli_Beach_and_Gwangan_Bridge_Busan.jpg?width=1200',
-  'kansai-4-days-usj-kobe':
-    'https://commons.wikimedia.org/wiki/Special:FilePath/NeonSignsDotonbori.jpg?width=1200',
-  'tokyo-3-days-weekend-sprint':
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Senso-ji_Kaminarimon_1.jpg?width=1200',
-  'shikoku-3-days-family':
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Dogo_onsen_honkan_long_exposure.jpg?width=1200'
+  // 2026-12-22 逐篇挑圖：每篇用自己主景點的圖，不再同城市共用通用圖
+  'community-busan-2d-mxykz5pp': 'https://commons.wikimedia.org/wiki/Special:FilePath/Songdo_Cloud_Trails_Skywalk_Songdo_Beach_Busan_(45749115681).jpg?width=1200',
+  'community-kyushu-7d-mxknhknt': 'https://commons.wikimedia.org/wiki/Special:FilePath/Kumamoto_Castle_02n3200.jpg?width=1200',
+  'okinawa-4-days-family': 'https://commons.wikimedia.org/wiki/Special:FilePath/Okinawa_Churaumi_Aquarium.jpg?width=1200',
+  'seoul-4-days-girls-shopping': 'https://commons.wikimedia.org/wiki/Special:FilePath/Front_view_of_the_Imperial_Throne_Hall_Geunjeongjeon_at_Gyeongbokgung_Palace_with_blue_sky_in_Seoul.jpg?width=1200',
+  'tokyo-5-days-first-time': 'https://commons.wikimedia.org/wiki/Special:FilePath/Tokyo_Skytree_at_night_view.jpg?width=1200',
+  'busan-3-days-ocean-chill': 'https://commons.wikimedia.org/wiki/Special:FilePath/Gwangalli_Beach_and_Gwangan_Bridge_Busan.jpg?width=1200',
+  'kansai-4-days-usj-kobe': 'https://commons.wikimedia.org/wiki/Special:FilePath/Arashiyama_Bamboo_Grove.jpg?width=1200',
+  'tokyo-3-days-weekend-sprint': 'https://commons.wikimedia.org/wiki/Special:FilePath/Shibuya_Crossing_at_night.jpg?width=1200',
+  'shikoku-3-days-family': 'https://commons.wikimedia.org/wiki/Special:FilePath/Dogo_onsen_honkan_long_exposure.jpg?width=1200',
+  'kansai-5-days-classic': 'https://commons.wikimedia.org/wiki/Special:FilePath/Fushimi_Inari_Taisha_Senbon_Torii.jpg?width=1200'
 }
 
 export function getItineraryCover(
