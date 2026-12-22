@@ -59,6 +59,9 @@ export function inferStopMealLabel(
   const name = place.name || ''
   // 景點分類的站不是用餐站（韓市場是逛的市場，不要跟午餐餐廳重複標籤）
   if (['景點', '文化古蹟', '自然景觀', '海景散步', '文化體驗'].includes(place.category)) return null
+  // 住宿、機場、車站永遠不是用餐站：「住宿（暫以名古屋市中心出發）」的「屋」
+  // 會被店名關鍵字當成餐廳，住宿卡被標成午餐／早餐
+  if (place.category === '交通樞紐' || isHotelPlace(place) || isAirportPlace(place)) return null
   // 分類就是知名餐廳的站直接算用餐站：外文店名（Bếp Cuốn、Madame Lân）
   // 沒有中文餐飲關鍵字，只認店名會讓餐別標籤消失
   if (place.category !== '知名餐廳' && NON_FOOD_NAME_RE.test(name)) return null

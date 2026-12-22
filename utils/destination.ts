@@ -20,6 +20,11 @@ export interface DestinationProfile {
   /** 機場座標（查證過才填；抵達日算機場到住宿交通用，不確定留空） */
   airportLat?: number
   airportLng?: number
+  /**
+   * 機場到市中心常見交通的門到門分鐘數（含步行、等車）。機場站座標沒查證、
+   * 不放機場站時，抵達日緩衝用這個數字，不要一律當 30 分。
+   */
+  airportToCityMinutes?: number
   /** 比對用別名（小寫、去空白後比對） */
   aliases: string[]
   /** 內建名單沒有、由 AI 查得（畫面提示使用者確認） */
@@ -142,26 +147,31 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
   {
     cityId: 'custom', label: '大邱', country: '韓國', iana: 'Asia/Seoul',
     airportCode: 'TAE', airportName: '大邱國際機場',
+    airportToCityMinutes: 25,
     aliases: ['大邱', 'daegu', 'tae']
   },
   {
     cityId: 'custom', label: '北海道', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'CTS', airportName: '新千歲機場',
+    airportToCityMinutes: 60,
     aliases: ['北海道', 'hokkaido', '札幌', 'sapporo', 'cts']
   },
   {
     cityId: 'custom', label: '名古屋', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'NGO', airportName: '中部國際機場',
+    airportToCityMinutes: 50,
     aliases: ['名古屋', 'nagoya', 'ngo']
   },
   {
     cityId: 'custom', label: '廣島', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'HIJ', airportName: '廣島機場',
+    airportToCityMinutes: 60,
     aliases: ['廣島', 'hiroshima', 'hij']
   },
   {
     cityId: 'custom', label: '仙台', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'SDJ', airportName: '仙台機場',
+    airportToCityMinutes: 40,
     aliases: ['仙台', 'sendai', 'sdj']
   },
   {
@@ -202,6 +212,7 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     country: '泰國',
     iana: 'Asia/Bangkok',
     airportCode: 'BKK',
+    airportToCityMinutes: 50,
     airportName: '曼谷素萬那普',
     aliases: ['bangkok', '曼谷', 'bkk']
   },
@@ -256,6 +267,7 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     country: '法國',
     iana: 'Europe/Paris',
     airportCode: 'CDG',
+    airportToCityMinutes: 60,
     airportName: '巴黎戴高樂',
     aliases: ['paris', '巴黎', 'cdg']
   },
@@ -265,6 +277,7 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     country: '冰島',
     iana: 'Atlantic/Reykjavik',
     airportCode: 'KEF',
+    airportToCityMinutes: 60,
     airportName: '凱夫拉維克',
     aliases: ['iceland', '冰島', 'reykjavik', '雷克雅維克', 'kef']
   },

@@ -510,10 +510,11 @@ function clearFilters() {
               </div>
             </div>
 
-            <!-- 選填細項：必去口袋、住宿、已知班機 -->
-            <div v-if="!isCustomDestination" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[#DCE5EC]">
+            <!-- 選填細項：必去口袋、住宿、已知班機。自訂城市沒有內建地點可搜，
+                 只留當地路線與班機時間（班機不先填，首尾日會用 14:00 估算排） -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[#DCE5EC]">
               <!-- 必去口袋 -->
-              <div class="space-y-2">
+              <div v-if="!isCustomDestination" class="space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-[#5D7485]">必去口袋景點</span>
                   <span v-if="selectedWishlist.length > 0" class="font-mono-num text-[10px] text-[#4A6B5D]">
@@ -549,7 +550,7 @@ function clearFilters() {
               </label>
 
               <!-- 下榻飯店 -->
-              <div v-if="!localRoute" class="space-y-2">
+              <div v-if="!localRoute && !isCustomDestination" class="space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-[#5D7485]">下榻飯店（選填）</span>
                   <button
