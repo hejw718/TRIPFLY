@@ -74,3 +74,22 @@ export function openHoursClash(
   if (endMin > closeMin) return { kind: 'late', openMin, closeMin }
   return null
 }
+
+/**
+ * 從 openHours 解析每週公休星期（回傳「一」..「日」陣列）。
+ * 支援「週四公休」「週四、週日公休」「星期四、星期日公休」。
+ * 「可能公休」「公休出發前確認」等不確定寫法不判定。
+ */
+export function parseClosedWeekdays(openHours?: string | null): string[] {
+  const raw = String(openHours || '')
+  if (/可能公休|公休[^，。；)]*確認|確認[^，。；)]*公休/.test(raw)) return []
+  const m = raw.match(/((?:週|星期)[一二三四五六日天](?:[、，,／/及和](?:週|星期)?[一二三四五六日天])*)\s*(?:公休|休息|休館|休園|定休)/)
+  if (!m) return []
+  const days = [...m[1].matchAll(/[一二三四五六日天]/g)].map((x) => (x[0] === '天' ? '日' : x[0]))
+  return [...new Set(days)]
+}
+
+export function isClosedOnWeekday(openHours: string | null | undefined, weekdayChar?: string | null): boolean {
+  if (!weekdayChar) return false
+  return parseClosedWeekdays(openHours).includes(weekdayChar === '天' ? '日' : weekdayChar)
+}

@@ -60,7 +60,7 @@ import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
-import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore, openHoursClash } from "~/utils/openHours";
+import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore, openHoursClash, parseClosedWeekdays, isClosedOnWeekday } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { countTripStops, countDayStops } from "~/utils/myTrips";
 import {
@@ -1392,7 +1392,7 @@ function getClosedDayWarning(place: Place): string | null {
   if (isKoreanMonthlyClosedStore(place.name)) return null;
   const wd = currentDayDateInfo.value?.weekdayChar;
   if (!wd || !place.openHours) return null;
-  if (place.openHours.includes(`週${wd}公休`) || place.openHours.includes(`星期${wd}公休`)) {
+  if (isClosedOnWeekday(place.openHours, wd)) {
     return `注意：當日為週${wd}，此景點可能公休`;
   }
   return null;
@@ -1824,7 +1824,7 @@ function openHoursCorrection(place: Place) {
   hoursForm.value = {
     open: m?.[1]?.padStart(5, "0") || "09:00",
     close: m?.[2]?.padStart(5, "0") || "18:00",
-    closedDays: ["一", "二", "三", "四", "五", "六", "日"].filter((d) => (place.openHours || "").includes(`週${d}公休`)),
+    closedDays: parseClosedWeekdays(place.openHours),
     is24h: (place.openHours || "").includes("24 小時"),
     closedPermanently: (place.openHours || "").includes("已歇業"),
   };
