@@ -15,10 +15,19 @@ const props = withDefaults(defineProps<{
 
 const publishDate = computed(() => formatPublishDate(props.trip))
 const coverSrc = ref(getItineraryCover(props.trip))
+// 讀不到就依序退：後台自訂封面 → 預設封面 → 文字佔位圖
 function onCoverError() {
-  const fallback = coverPlaceholder(props.trip.customDestination || props.trip.cityName)
-  if (coverSrc.value !== fallback) coverSrc.value = fallback
+  const defaultCover = getItineraryCover({ ...props.trip, coverImageUrl: undefined })
+  const placeholder = coverPlaceholder(props.trip.customDestination || props.trip.cityName)
+  if (coverSrc.value !== defaultCover && coverSrc.value !== placeholder) coverSrc.value = defaultCover
+  else if (coverSrc.value !== placeholder) coverSrc.value = placeholder
 }
+// SSR 輸出的圖在 hydration 前就載入失敗時 @error 不會觸發，掛載後補檢查一次
+const coverImg = ref<HTMLImageElement | null>(null)
+onMounted(() => {
+  const img = coverImg.value
+  if (img && img.complete && img.naturalWidth === 0) onCoverError()
+})
 const partyLabel = computed(() => partyLabelForItinerary(props.trip))
 
 const routePreview = computed(() => {
@@ -47,6 +56,7 @@ const routePreview = computed(() => {
     <div class="space-y-3.5">
       <div class="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E6EEF3]">
         <img
+          ref="coverImg"
           :src="coverSrc" @error="onCoverError"
           :alt="trip.title"
           class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"

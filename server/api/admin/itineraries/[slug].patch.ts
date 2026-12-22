@@ -54,5 +54,6 @@ export default defineEventHandler(async (event) => {
     routeKind: updated.routeKind || null,
     authorBio: updated.authorBio || '',
     faqs: hasEditorialFaqs(updated.faqs) ? updated.faqs : [],
+    coverImageUrl: updated.coverImageUrl || '',
   }
 })

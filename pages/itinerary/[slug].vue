@@ -303,6 +303,19 @@ const ogImageUrl = computed(() =>
     ? getItineraryCover(itinerary.value)
     : CITY_OG_IMAGES.kansai,
 );
+// 後台自訂封面讀不到時，頁面大圖退回預設封面（不留破圖）
+const heroCoverFailed = ref(false);
+const heroCoverImg = ref<HTMLImageElement | null>(null);
+// SSR 輸出的圖在 hydration 前就載入失敗時 @error 不會觸發，掛載後補檢查一次
+onMounted(() => {
+  const img = heroCoverImg.value;
+  if (img && img.complete && img.naturalWidth === 0) heroCoverFailed.value = true;
+});
+const heroCoverSrc = computed(() =>
+  heroCoverFailed.value && itinerary.value
+    ? getItineraryCover({ ...itinerary.value, coverImageUrl: undefined })
+    : ogImageUrl.value,
+);
 
 const publishDateLabel = computed(() =>
   itinerary.value ? formatPublishDate(itinerary.value) : "",
@@ -1271,9 +1284,11 @@ const otherItineraries = computed(() =>
     <figure class="mt-8 rounded-2xl overflow-hidden border border-[#D7E1E8] bg-[#E6EEF3]">
       <div class="aspect-[21/9] sm:aspect-[24/9] w-full overflow-hidden">
         <img
-          :src="ogImageUrl"
+          ref="heroCoverImg"
+          :src="heroCoverSrc"
           :alt="`${itinerary.cityName}自由行：${itinerary.title}`"
           class="h-full w-full object-cover"
+          @error="heroCoverFailed = true"
         />
       </div>
     </figure>

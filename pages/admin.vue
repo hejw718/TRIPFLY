@@ -21,6 +21,7 @@ interface AdminItinerary {
   routeKind: 'pass' | null
   authorBio: string
   faqs: FaqItem[]
+  coverImageUrl: string
 }
 interface EditorialDraft {
   editorial: boolean
@@ -28,6 +29,7 @@ interface EditorialDraft {
   authorName: string
   authorBio: string
   faqText: string
+  coverImageUrl: string
 }
 type AdminPatch = Partial<{
   authorName: string
@@ -36,6 +38,7 @@ type AdminPatch = Partial<{
   routeKind: 'pass' | null
   authorBio: string | null
   faqs: FaqItem[]
+  coverImageUrl: string | null
 }>
 interface BlockedNickname {
   nickname: string
@@ -61,6 +64,7 @@ function draftFrom(item: AdminItinerary): EditorialDraft {
     authorName: item.authorName,
     authorBio: item.authorBio,
     faqText: faqsToText(item.faqs),
+    coverImageUrl: item.coverImageUrl,
   }
 }
 function toggleEditorial(item: AdminItinerary) {
@@ -75,6 +79,11 @@ function onEditorialCheck(item: AdminItinerary) {
   const d = editorialDrafts.value[item.slug]
   if (d.editorial && !item.editorial && d.authorName === item.authorName) d.authorName = '直直走編輯部'
 }
+const coverPreviewFailed = ref(false)
+watch(
+  () => editorialDrafts.value[openEditorial.value]?.coverImageUrl,
+  () => { coverPreviewFailed.value = false },
+)
 const faqPreview = computed(() => {
   const d = editorialDrafts.value[openEditorial.value]
   return d ? parseFaqText(d.faqText) : []
@@ -91,6 +100,7 @@ async function saveEditorial(item: AdminItinerary) {
     routeKind: d.pass ? 'pass' : null,
     authorBio: d.authorBio.trim() || null,
     faqs,
+    coverImageUrl: d.coverImageUrl.trim() || null,
   }
   if (d.authorName.trim() && d.authorName.trim() !== item.authorName) patch.authorName = d.authorName.trim()
   if (await patchItem(item, patch)) openEditorial.value = ''
@@ -137,7 +147,7 @@ onMounted(async () => {
 async function patchItem(item: AdminItinerary, patch: AdminPatch): Promise<boolean> {
   busySlug.value = item.slug
   try {
-    const res = await $fetch<Pick<AdminItinerary, 'authorName' | 'hidden' | 'editorial' | 'routeKind' | 'authorBio' | 'faqs'>>(
+    const res = await $fetch<Pick<AdminItinerary, 'authorName' | 'hidden' | 'editorial' | 'routeKind' | 'authorBio' | 'faqs' | 'coverImageUrl'>>(
       `/api/admin/itineraries/${encodeURIComponent(item.slug)}`,
       { method: 'PATCH', body: patch },
     )
@@ -371,6 +381,30 @@ function formatDate(iso: string) {
                 class="w-full rounded-xl border border-[#D7E1E8] bg-white px-3 py-2 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
               />
             </label>
+            <label class="block space-y-1">
+              <span class="text-xs text-[#5B7183]">封面圖片網址（https 開頭；留空用預設城市封面。用 Wikimedia Commons 圖片請確認授權）</span>
+              <input
+                v-model="editorialDrafts[item.slug].coverImageUrl"
+                type="url"
+                inputmode="url"
+                maxlength="500"
+                placeholder="https://commons.wikimedia.org/wiki/Special:FilePath/檔名.jpg?width=1200"
+                class="h-9 w-full rounded-full border border-[#D7E1E8] bg-white px-3 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+              >
+            </label>
+            <div v-if="editorialDrafts[item.slug].coverImageUrl.trim()" class="space-y-1">
+              <div class="aspect-[16/10] w-full max-w-xs overflow-hidden rounded-xl bg-[#E6EEF3]">
+                <img
+                  v-show="!coverPreviewFailed"
+                  :src="editorialDrafts[item.slug].coverImageUrl.trim()"
+                  alt="封面預覽"
+                  class="h-full w-full object-cover"
+                  @error="coverPreviewFailed = true"
+                  @load="coverPreviewFailed = false"
+                >
+              </div>
+              <p v-if="coverPreviewFailed" class="text-xs text-[#9C4221]">這個網址讀不到圖片，請換一個（存了也會顯示不出來）。</p>
+            </div>
             <label class="block space-y-1">
               <span class="text-xs text-[#5B7183]">常見問題（每題「Q：」一行、「A：」接著寫，題目之間空一行；留空用預設）</span>
               <textarea

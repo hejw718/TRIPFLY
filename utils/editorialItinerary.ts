@@ -8,6 +8,7 @@ import type { FaqItem, PublicItinerary } from '~/types/travel'
 
 export const EDITORIAL_LIMITS = {
   authorBio: 600,
+  coverUrl: 500,
   faqCount: 10,
   question: 80,
   answer: 600
@@ -23,6 +24,22 @@ export interface EditorialPatch {
   authorBio?: string | null
   /** 空陣列＝清掉，公開頁改回投稿預設的常見問題 */
   faqs?: FaqItem[]
+  /** null 或空字串＝改回預設封面 */
+  coverImageUrl?: string | null
+}
+
+/** 封面網址只收 https，不收帳密、不收過長網址 */
+export function sanitizeCoverUrl(value: unknown): string | null | undefined {
+  const text = String(value ?? '').trim()
+  if (!text) return null
+  if (text.length > EDITORIAL_LIMITS.coverUrl) return undefined
+  try {
+    const url = new URL(text)
+    if (url.protocol !== 'https:' || url.username || url.password) return undefined
+    return url.toString()
+  } catch {
+    return undefined
+  }
 }
 
 function cleanBlock(value: unknown, max: number): string {
@@ -67,6 +84,11 @@ export function sanitizeEditorialPatch(body: unknown): { patch: EditorialPatch; 
     }
     patch.faqs = faqs
   }
+  if (raw.coverImageUrl !== undefined) {
+    const cover = sanitizeCoverUrl(raw.coverImageUrl)
+    if (cover === undefined) return { patch, error: '封面要貼 https:// 開頭的圖片網址。' }
+    patch.coverImageUrl = cover
+  }
   if (!Object.keys(patch).length) return { patch, error: '沒有要修改的內容。' }
   return { patch }
 }
@@ -100,6 +122,10 @@ export function applyEditorialPatch(item: PublicItinerary, patch: EditorialPatch
     if (patch.authorBio) next.authorBio = patch.authorBio
     else delete next.authorBio
   }
+  if (patch.coverImageUrl !== undefined) {
+    if (patch.coverImageUrl) next.coverImageUrl = patch.coverImageUrl
+    else delete next.coverImageUrl
+  }
   if (patch.faqs !== undefined) {
     next.faqs = patch.faqs.length ? patch.faqs : DEFAULT_COMMUNITY_FAQS
   }
@@ -120,7 +146,7 @@ export const DEFAULT_COMMUNITY_FAQS: FaqItem[] = [
  */
 export function carryEditorialFields(
   existing: PublicItinerary | undefined
-): Partial<Pick<PublicItinerary, 'editorial' | 'routeKind' | 'authorBio' | 'authorName' | 'faqs'>> {
+): Partial<Pick<PublicItinerary, 'editorial' | 'routeKind' | 'authorBio' | 'authorName' | 'faqs' | 'coverImageUrl'>> {
   if (!existing) return {}
   const out: ReturnType<typeof carryEditorialFields> = {}
   if (existing.routeKind) out.routeKind = existing.routeKind
@@ -129,6 +155,7 @@ export function carryEditorialFields(
     if (existing.authorName) out.authorName = existing.authorName
   }
   if (existing.authorBio) out.authorBio = existing.authorBio
+  if (existing.coverImageUrl) out.coverImageUrl = existing.coverImageUrl
   // 投稿本身帶不進常見問題，跟預設不同的就是後台填的
   if (hasEditorialFaqs(existing.faqs)) out.faqs = existing.faqs
   return out

@@ -16,8 +16,10 @@ const ITINERARY_COVERS: Record<string, string> = {
 }
 
 export function getItineraryCover(
-  trip: Pick<PublicItinerary, 'slug' | 'cityId'> & Partial<Pick<PublicItinerary, 'cityName' | 'customDestination' | 'country'>>
+  trip: Pick<PublicItinerary, 'slug' | 'cityId'> & Partial<Pick<PublicItinerary, 'cityName' | 'customDestination' | 'country' | 'coverImageUrl'>>
 ): string {
+  // 後台自訂封面優先（只有管理員 API 寫得進來，只收 https）
+  if (trip.coverImageUrl) return trip.coverImageUrl
   if (ITINERARY_COVERS[trip.slug]) return ITINERARY_COVERS[trip.slug]
   const label = `${trip.customDestination || ''} ${trip.cityName || ''}`
   if (trip.customDestination || !CITY_COVER_FALLBACK[trip.cityId]) {

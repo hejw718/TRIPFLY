@@ -18,6 +18,7 @@ import {
   type PublishPayload
 } from '~/utils/publishItinerary'
 import { pingIndexNow } from '~/server/utils/indexNow'
+import { carryEditorialFields } from '~/utils/editorialItinerary'
 import { verifyCloudTripEditKey } from '~/server/utils/tripStore'
 
 // 接收作者公開分享的行程：原樣快照所有站點／時間／交通段後刊登。
@@ -103,7 +104,12 @@ export default defineEventHandler(async (event) => {
   // 讓本人之後重新公開時找到假頁（被拒絕或改到別人的頁）
   // 內容檢查掃「實際要公開的快照」：私人備註與被安全網擋下的站點說明
   // 不進公開頁，就不該擋發布；公開頁看得到的文字才檢查。
-  const moderation = checkPublicTextModeration(collectPublishTextFields(entry))
+  // 後台帶過來的站方欄位（封面網址、說明、常見問題）是管理員填的，不算發布者這次送的內容
+  const carried = carryEditorialFields(existing)
+  const moderated = Object.fromEntries(
+    Object.entries(entry).filter(([key]) => !(key in carried) || key === 'authorName')
+  )
+  const moderation = checkPublicTextModeration(collectPublishTextFields(moderated))
   if (!moderation.ok) {
     throw createError({
       statusCode: 400,

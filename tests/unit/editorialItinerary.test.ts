@@ -146,3 +146,32 @@ describe('常見問題文字格式', () => {
     expect(hasEditorialFaqs([])).toBe(false)
   })
 })
+
+describe('後台自訂封面', () => {
+  it('只收 https 網址，空字串＝改回預設', async () => {
+    expect(sanitizeEditorialPatch({ coverImageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/A.jpg?width=1200' }).patch.coverImageUrl)
+      .toBe('https://commons.wikimedia.org/wiki/Special:FilePath/A.jpg?width=1200')
+    expect(sanitizeEditorialPatch({ coverImageUrl: '  ' }).patch.coverImageUrl).toBeNull()
+    for (const bad of ['http://x.com/a.jpg', 'javascript:alert(1)', 'data:image/png;base64,AAA', 'https://u:p@x.com/a.jpg', `https://x.com/${'a'.repeat(600)}`, 'not a url']) {
+      expect(sanitizeEditorialPatch({ coverImageUrl: bad }).error, bad).toBeTruthy()
+    }
+  })
+
+  it('列表與攻略頁封面用它，清掉後回到預設；重新發布會保留', async () => {
+    const { getItineraryCover } = await import('~/utils/itineraryCover')
+    const first = buildCommunityItinerary(payload(), NOW)
+    const fallback = getItineraryCover(first)
+    const withCover = applyEditorialPatch(first, { coverImageUrl: 'https://example.com/a.jpg' })
+    expect(getItineraryCover(withCover)).toBe('https://example.com/a.jpg')
+    const again = buildCommunityItinerary(payload(), NOW, withCover)
+    expect(again.coverImageUrl).toBe('https://example.com/a.jpg')
+    const cleared = applyEditorialPatch(withCover, { coverImageUrl: null })
+    expect(cleared.coverImageUrl).toBeUndefined()
+    expect(getItineraryCover(cleared)).toBe(fallback)
+  })
+
+  it('投稿 payload 夾帶封面帶不進去', () => {
+    const out = buildCommunityItinerary(payload({ coverImageUrl: 'https://evil.example/a.jpg' }), NOW)
+    expect(out.coverImageUrl).toBeUndefined()
+  })
+})

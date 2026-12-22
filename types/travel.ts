@@ -201,6 +201,8 @@ export interface PublicItinerary {
   editorial?: boolean
   /** 票券路線（例如 Visit Busan Pass 24H／48H 怎麼排）：列表標「Pass 路線」並可篩選。只能由管理員 API 設定 */
   routeKind?: 'pass'
+  /** 後台自訂封面（https 圖片網址）：列表卡片、攻略頁大圖與分享預覽圖都用它。只能由管理員 API 設定 */
+  coverImageUrl?: string
   /** 投稿來源規劃器 id：重新投稿同一份行程時更新同一 slug，不產生重複篇 */
   sourcePlannerId?: string
   /** 發布者帳號 id（Google sub）：只有本人能更新／下架；公開 API 不外露此欄位 */

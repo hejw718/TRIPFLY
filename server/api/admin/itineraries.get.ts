@@ -25,6 +25,7 @@ export default defineEventHandler(async (event) => {
       routeKind: item.routeKind || null,
       authorBio: item.authorBio || '',
       faqs: hasEditorialFaqs(item.faqs) ? item.faqs : [],
+      coverImageUrl: item.coverImageUrl || '',
     })),
     blockedNicknames,
   }
