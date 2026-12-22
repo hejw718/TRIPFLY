@@ -48,6 +48,8 @@ export function usePlannerStopInsert(options: {
   askConfirm: AskConfirm;
   /** 第 idx 站的餐別（依實際時間算，判斷晚餐用）；沒給就看地點本身 */
   mealLabelAt?: (idx: number) => string | null;
+  /** 試排後當天有幾站跟營業時間衝突（挑位置時避開打烊）；沒給就只看順路 */
+  hoursConflicts?: (trial: Place[], insertedAt: number) => number;
   /** 測試用：geocode 查詢（預設呼叫 /api/geocode） */
   geocode?: (query: Record<string, string>) => Promise<GeocodeResult>;
   /** 測試用：新站 id 的時間戳 */
@@ -213,20 +215,23 @@ export function usePlannerStopInsert(options: {
   /** 插到最順路的位置，回傳「排在哪」的說明 */
   function insertStopSmart(stop: Place): string {
     const places = currentDayPlaces.value;
-    const at = bestInsertIndex(places, stop, options.mealLabelAt);
+    const at = bestInsertIndex(places, stop, options.mealLabelAt, options.hoursConflicts);
     // 刪站後可能留下超出站數的孤兒資料（名稱／備註…），新站不能吃到
     if (currentDay.value) clearStopMetadataAt(currentDay.value, places.length);
+    // 每個位置都會撞營業時間（這天排滿了）：照排，但講清楚
+    const full =
+      options.hoursConflicts &&
+      options.hoursConflicts([...places.slice(0, at), stop, ...places.slice(at)], at) > options.hoursConflicts(places, Infinity);
     insertPlaceIdAt(at, stop.id);
-    if (at >= places.length) return "排在今天最後";
-    if (at === 0) return "排在今天第一站";
-    return `排在「${places[at - 1].name}」之後`;
+    const where = at >= places.length ? "排在今天最後" : at === 0 ? "排在今天第一站" : `排在「${places[at - 1].name}」之後`;
+    return full ? `${where}。今天已經排滿，排進去會超過營業時間，可以縮短停留或換一天` : where;
   }
 
   /** 加入一站：重複先問 → 遠站先問 → 存復原點、插到順路位置 */
   function addStopToCurrentDay(base: Place, opts: { clone: boolean; announce: (message: string, placed: Place) => void }) {
     if (isReadonly.value || !currentDay.value) return;
     confirmDuplicateIfNeeded(base, () => {
-      const at = bestInsertIndex(currentDayPlaces.value, base, options.mealLabelAt);
+      const at = bestInsertIndex(currentDayPlaces.value, base, options.mealLabelAt, options.hoursConflicts);
       confirmFarStopIfNeeded(
         base,
         () => {

@@ -59,7 +59,7 @@ import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
-import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore } from "~/utils/openHours";
+import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore, openHoursClash } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { countTripStops, countDayStops } from "~/utils/myTrips";
 import {
@@ -100,7 +100,7 @@ import { usePlannerLiveTransit } from "~/composables/usePlannerLiveTransit";
 import type { LiveTransitStep } from "~/utils/liveTransit";
 import { clearStopMetadataAt, clonePlaceIntoPlan } from "~/utils/stopBuilders";
 import { remapDayRecords } from "~/utils/dayEdits";
-import { scheduledDayNumbersByName, scheduledDaysOf } from "~/utils/stopPlacement";
+import { bestInsertIndex, scheduledDayNumbersByName, scheduledDaysOf } from "~/utils/stopPlacement";
 import { suggestWishDay, wishToPlace } from "~/utils/tripWishes";
 import { flightSummaryLabel, tripReadinessIssues, type ReadinessIssue } from "~/utils/tripReadiness";
 import { localPlanRemovals, toLocalPlan } from "~/utils/localPlan";
@@ -1294,22 +1294,54 @@ function getClosedDayWarning(place: Place): string | null {
 // 檢核排到的抵達／離開時間是否與景點營業時間衝突（尚未開門或已打烊）
 function getOpenHoursConflict(place: Place, idx: number): string | null {
   const stop = delayedStops.value[idx];
-  const rawHours = (place.openHours || "").trim();
-  if (!stop || !rawHours) return null;
-  if (/24\s*小時|全天|全日|outdoor/i.test(rawHours)) return null;
-  const match = rawHours.match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/);
-  if (!match) return null;
-  const openMin = Number(match[1]) * 60 + Number(match[2]);
-  const closeMin = Number(match[3]) * 60 + Number(match[4]);
-  // 跨午夜營業（例如 18:00 - 02:00）不誤報
-  if (closeMin <= openMin) return null;
-  if (stop.actualStartMin < openMin) {
-    return `尚未開門：此處 ${minutesToHhmm(openMin)} 才營業（目前排 ${minutesToHhmm(stop.actualStartMin)} 抵達）`;
+  if (!stop) return null;
+  const clash = openHoursClash(place.openHours, stop.actualStartMin, stop.actualEndMin);
+  if (!clash) return null;
+  if (clash.kind === "early") {
+    return `尚未開門：此處 ${minutesToHhmm(clash.openMin)} 才營業（目前排 ${minutesToHhmm(stop.actualStartMin)} 抵達）`;
   }
-  if (stop.actualEndMin > closeMin) {
-    return `超過營業時間：此處 ${minutesToHhmm(closeMin)} 打烊（目前排到 ${minutesToHhmm(stop.actualEndMin)}）`;
+  return `超過營業時間：此處 ${minutesToHhmm(clash.closeMin)} 打烊（目前排到 ${minutesToHhmm(stop.actualEndMin)}）`;
+}
+
+// 加景點挑位置用：假設新站插在 insertedAt，整天重算時間後有幾站跟營業時間衝突。
+// 逐站的停留／開始時間覆寫跟著往後挪一格（跟實際插入時 remapDayIndexMaps 一致）。
+function shiftIndexKeys<T>(map: Record<number, T> | undefined, at: number, dropKey?: number): Record<number, T> | undefined {
+  if (!map) return map;
+  const out: Record<number, T> = {};
+  for (const [k, v] of Object.entries(map)) {
+    const i = Number(k);
+    if (i === dropKey) continue;
+    out[i >= at ? i + 1 : i] = v;
   }
-  return null;
+  return out;
+}
+const hhmmToMin = (t: string) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t || "");
+  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+};
+// insertedAt 給 Infinity：沒插入，算現況
+function countHoursConflictsIfInserted(trial: Place[], insertedAt: number, day = currentDay.value): number {
+  if (!day) return 0;
+  const timeline = computeDayTimeline(
+    trial,
+    day.dayNumber || 1,
+    day.transportMode || state.value.transportMode,
+    state.value.flight,
+    shiftIndexKeys(day.stayOverrides, insertedAt),
+    day.startTime,
+    shiftIndexKeys(day.stopStartOverrides, insertedAt),
+    // 被拆開的那一段（前一站→下一站）交通覆寫不再適用
+    shiftIndexKeys(day.segmentOverrides, insertedAt, insertedAt - 1),
+  );
+  let n = 0;
+  trial.forEach((place, i) => {
+    const t = timeline[i];
+    if (!t) return;
+    const start = hhmmToMin(t.arrivalTime);
+    const end = hhmmToMin(t.departTime);
+    if (Number.isFinite(start) && Number.isFinite(end) && openHoursClash(place.openHours, start, end)) n++;
+  });
+  return n;
 }
 
 // 即時路況快取與查詢（見 composables/usePlannerLiveTransit.ts）；交通段顯示在下方 getSegmentBetween
@@ -2181,6 +2213,7 @@ const {
     const place = currentDayPlaces.value[idx];
     return place ? getMealTypeLabel(place, idx) : null;
   },
+  hoursConflicts: (trial, insertedAt) => countHoursConflictsIfInserted(trial, insertedAt),
 });
 
 // 景點清單標示「已在 D1」：整趟每天的站點（解析不到的跳過）
@@ -2644,8 +2677,22 @@ const wishScheduledDays = computed<Record<string, number[]>>(() =>
     tripWishes.wishes.value.map((w) => [w.id, scheduledDaysOf(scheduledDaysByName.value, { name: w.place.name } as Place)]),
   ),
 );
+// 這天排得下嗎：找得到一個位置，排進去不會讓營業時間衝突變多
+function wishFitsDay(dayIndex: number, place: Place): boolean {
+  const day = state.value.days[dayIndex];
+  const places = tripDayPlaces.value[dayIndex];
+  if (!day || !places) return false;
+  const count = (trial: Place[], at: number) => countHoursConflictsIfInserted(trial, at, day);
+  const at = bestInsertIndex(places, place, undefined, count);
+  return count([...places.slice(0, at), place, ...places.slice(at)], at) <= count(places, Infinity);
+}
 const wishSuggestions = computed(() =>
-  Object.fromEntries(tripWishes.wishes.value.map((w) => [w.id, suggestWishDay(tripDayPlaces.value, w.place)])),
+  Object.fromEntries(
+    tripWishes.wishes.value.map((w) => [
+      w.id,
+      suggestWishDay(tripDayPlaces.value, w.place, (dayIndex) => wishFitsDay(dayIndex, w.place as Place)),
+    ]),
+  ),
 );
 const openWishCount = computed(() => tripWishes.wishes.value.filter((w) => !wishScheduledDays.value[w.id]?.length).length);
 let wishPollTimer: ReturnType<typeof setInterval> | null = null;

@@ -52,3 +52,25 @@ export const MONTHLY_CLOSED_NOTE = '每月有公休日，出發前確認分店�
 export function isKoreanMonthlyClosedStore(name?: string | null): boolean {
   return KOREAN_MONTHLY_CLOSED_RE.test(String(name || ''))
 }
+
+/**
+ * 排的時間跟營業時間衝突嗎（時間軸「營業時間衝突」警告與加景點挑位置共用同一套判定）。
+ * 只認得「HH:MM–HH:MM」；24 小時、戶外、跨午夜營業、看不懂的格式都當作不衝突。
+ */
+export function openHoursClash(
+  openHours: string | null | undefined,
+  startMin: number,
+  endMin: number,
+): { kind: 'early' | 'late'; openMin: number; closeMin: number } | null {
+  const raw = (openHours || '').trim()
+  if (!raw) return null
+  if (/24\s*小時|全天|全日|outdoor/i.test(raw)) return null
+  const match = raw.match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
+  if (!match) return null
+  const openMin = Number(match[1]) * 60 + Number(match[2])
+  const closeMin = Number(match[3]) * 60 + Number(match[4])
+  if (closeMin <= openMin) return null
+  if (startMin < openMin) return { kind: 'early', openMin, closeMin }
+  if (endMin > closeMin) return { kind: 'late', openMin, closeMin }
+  return null
+}

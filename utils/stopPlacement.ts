@@ -22,13 +22,17 @@ const isEveningMeal = (label: string | null | undefined) => label === '晚餐' |
  * 新景點要插在第幾個位置（0 起算，插在該 index 前面）。
  * - 不放在當天開頭的機場／飯店前面，也不放在結尾的飯店／機場後面
  * - 一般景點不排在晚餐之後；餐廳不受這個限制
+ * - 不讓營業時間衝突變多：新站本身沒在營業、或把後面的站擠到打烊後，都先避開
  * - 範圍內選繞路最少的位置（前一站→新站→下一站 比 前一站→下一站 多走的直線距離）
  * mealLabelAt：第 idx 站的餐別（規劃器依實際時間算）；沒給就用地點本身推測。
+ * hoursConflicts：試排後整天有幾站跟營業時間衝突（規劃器依實際時間算）；沒給就只看距離。
+ *   每個位置都會衝突時，挑衝突最少的。
  */
 export function bestInsertIndex(
   places: Place[],
   candidate: Place,
   mealLabelAt?: (idx: number) => string | null,
+  hoursConflicts?: (trial: Place[], insertedAt: number) => number,
 ): number {
   const n = places.length
   if (n === 0) return 0
@@ -57,15 +61,36 @@ export function bestInsertIndex(
     }
   }
 
-  if (!hasCoords(candidate)) return hi
+  const conflictsAt = (k: number) => {
+    if (!hoursConflicts) return 0
+    const trial = [...places.slice(0, k), candidate, ...places.slice(k)]
+    return hoursConflicts(trial, k)
+  }
+  if (!hasCoords(candidate)) {
+    if (!hoursConflicts) return hi
+    // 沒定位：距離比不出來，排最後；最後會撞營業時間才往前找
+    let best = hi
+    let bestConflicts = conflictsAt(hi)
+    for (let k = hi - 1; k >= lo && bestConflicts > 0; k--) {
+      const c = conflictsAt(k)
+      if (c < bestConflicts) {
+        best = k
+        bestConflicts = c
+      }
+    }
+    return best
+  }
   let best = hi
+  let bestConflicts = Infinity
   let bestCost = Infinity
   for (let k = lo; k <= hi; k++) {
     const prev = places[k - 1]
     const next = places[k]
     const cost = km(prev, candidate) + km(candidate, next) - (prev && next ? km(prev, next) : 0)
-    if (cost < bestCost - 1e-9) {
+    const conflicts = conflictsAt(k)
+    if (conflicts < bestConflicts || (conflicts === bestConflicts && cost < bestCost - 1e-9)) {
       best = k
+      bestConflicts = conflicts
       bestCost = cost
     }
   }

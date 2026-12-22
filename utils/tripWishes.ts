@@ -187,15 +187,27 @@ export function wishToPlace(wish: TripWish, base: Pick<Place, 'cityId' | 'cityNa
 export function suggestWishDay(
   dayPlaces: Place[][],
   place: TripWishPlace,
-): { dayIndex: number; nearestName: string; km: number } | null {
+  /** 這天排得下嗎（不會排到打烊後、也不把別站擠過營業時間）；有排得下的天就只從那些天挑 */
+  fitsDay?: (dayIndex: number) => boolean,
+): { dayIndex: number; nearestName: string; km: number; full?: boolean } | null {
   if (place.unlocated) return null
-  let best: { dayIndex: number; nearestName: string; km: number } | null = null
-  dayPlaces.forEach((places, dayIndex) => {
-    for (const p of places) {
-      if (!isTrackableStop(p) || !Number.isFinite(p.lat) || !Number.isFinite(p.lng) || (p.lat === 0 && p.lng === 0)) continue
-      const km = calculateDistanceKm(place.lat, place.lng, p.lat, p.lng)
-      if (!best || km < best.km) best = { dayIndex, nearestName: p.name, km }
+  const nearestOf = (dayIndices: number[]) => {
+    let best: { dayIndex: number; nearestName: string; km: number } | null = null
+    for (const dayIndex of dayIndices) {
+      for (const p of dayPlaces[dayIndex] || []) {
+        if (!isTrackableStop(p) || !Number.isFinite(p.lat) || !Number.isFinite(p.lng) || (p.lat === 0 && p.lng === 0)) continue
+        const km = calculateDistanceKm(place.lat, place.lng, p.lat, p.lng)
+        if (!best || km < best.km) best = { dayIndex, nearestName: p.name, km }
+      }
     }
-  })
-  return best
+    return best
+  }
+  const all = dayPlaces.map((_, i) => i)
+  if (fitsDay) {
+    const roomy = nearestOf(all.filter((i) => fitsDay(i)))
+    if (roomy) return roomy
+    const nearest = nearestOf(all)
+    return nearest && { ...nearest, full: true }
+  }
+  return nearestOf(all)
 }

@@ -116,6 +116,14 @@ describe('排進行程', () => {
     expect(s!.km).toBeLessThan(1.5)
   })
 
+  it('最近的那天排滿了（會超過營業時間）就建議下一個排得下的天；都排不下才回最近的', () => {
+    const near = sanitizeWishPlace(place('白鳥庭園', { lat: 35.13, lng: 136.9 }))!
+    expect(suggestWishDay([day1, day2], near, (d) => d !== 1)?.dayIndex).toBe(0)
+    expect(suggestWishDay([day1, day2], near, () => false)?.dayIndex).toBe(1)
+    expect(suggestWishDay([day1, day2], near, () => false)?.full).toBe(true)
+    expect(suggestWishDay([day1, day2], near, () => true)?.full).toBeUndefined()
+  })
+
   it('沒定位、或還沒排任何景點就不建議', () => {
     expect(suggestWishDay([day1], sanitizeWishPlace({ id: 'manual-1', name: 'x', lat: 0, lng: 0 })!)).toBeNull()
     expect(suggestWishDay([[day1[0]]], sanitizeWishPlace(place('x'))!)).toBeNull()

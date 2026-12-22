@@ -21,7 +21,7 @@ const props = defineProps<{
   /** 已排進第幾天（1 起算），照目前行程即時算 */
   scheduledDays: Record<string, number[]>;
   /** 建議排哪天（0 起算） */
-  suggestions: Record<string, { dayIndex: number; nearestName: string; km: number } | null>;
+  suggestions: Record<string, { dayIndex: number; nearestName: string; km: number; full?: boolean } | null>;
   dayCount: number;
   currentDayIndex: number;
   cityId: CityId;
@@ -106,6 +106,9 @@ const kmText = (km: number) => (km < 1 ? `${Math.round(km * 1000)} 公尺` : `${
               </p>
               <p v-if="!scheduledDays[wish.id]?.length && suggestions[wish.id]" class="text-desc text-[#5D7485]">
                 建議排 D{{ suggestions[wish.id]!.dayIndex + 1 }}（那天會去{{ suggestions[wish.id]!.nearestName }}，相距 {{ kmText(suggestions[wish.id]!.km) }}）
+              </p>
+              <p v-if="!scheduledDays[wish.id]?.length && suggestions[wish.id]?.full" class="text-desc text-[#9A3E20]" data-testid="wish-full">
+                不過每天都排滿了，排進去會超過營業時間，要拿掉別站或縮短停留。
               </p>
               <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <span v-if="scheduledDays[wish.id]?.length" class="text-desc inline-flex items-center gap-1 font-medium text-[#4A6B5D]" data-testid="wish-scheduled">
