@@ -1,12 +1,13 @@
 import type { PublicItinerary } from '~/types/travel'
+import { isDayTripItinerary } from '~/utils/tripKind'
 
 /**
  * 行程攻略篩選（首頁與 /itinerary 共用）：地區＋天數＋類型三個維度，以 AND 組合。
  * 不分編輯／旅人來源，每份攻略一律只顯示作者名。
  */
 export type ItineraryDaysFilter = 'all' | 1 | 2 | 3 | 4 | '5+'
-/** 類型：全部，或只看站方的票券路線（routeKind: 'pass'） */
-export type ItineraryKindFilter = 'all' | 'pass'
+/** 類型：全部、一日遊（作者選當地路線且 1 天）、Pass 路線（管理員標的 routeKind: 'pass'） */
+export type ItineraryKindFilter = 'all' | 'daytrip' | 'pass'
 
 export interface ItineraryFilters {
   /** 'all' 或國家名（如「韓國」） */
@@ -39,7 +40,9 @@ function matchesDays(item: PublicItinerary, days: ItineraryDaysFilter): boolean 
 }
 
 function matchesKind(item: PublicItinerary, kind: ItineraryKindFilter): boolean {
-  return kind === 'all' || item.routeKind === kind
+  if (kind === 'all') return true
+  if (kind === 'daytrip') return isDayTripItinerary(item)
+  return item.routeKind === kind
 }
 
 export function filterItineraries(
@@ -98,6 +101,7 @@ export function itineraryFilterOptions(
     ],
     kind: [
       { id: 'all', label: '全部類型', count: countWith({ kind: 'all' }) },
+      { id: 'daytrip', label: '一日遊', count: countWith({ kind: 'daytrip' }) },
       { id: 'pass', label: 'Pass 路線', count: countWith({ kind: 'pass' }) }
     ]
   }

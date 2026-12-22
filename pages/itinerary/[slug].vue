@@ -36,6 +36,7 @@ import AddDayToTripSheet from "~/components/itinerary/AddDayToTripSheet.vue";
 import { formatOpenHoursLabel } from "~/utils/openHours";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { getItineraryCover } from "~/utils/itineraryCover";
+import { isDayTripItinerary, isLocalItinerary } from "~/utils/tripKind";
 import { partyLabelForItinerary } from "~/utils/partyLabel";
 import { dayBudgetBreakdown } from "~/utils/dayBudget";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
@@ -72,9 +73,10 @@ if (fetchError.value || !itinerary.value) {
 }
 
 // 登機證與時差：站方攻略照舊；社群行程作者有填航班才顯示，沒填不拿示範航班冒充；
-// Pass 路線只排當地兩天，跟航班無關，不顯示
+// 當地路線（一日遊、Pass 路線）跟航班無關，不顯示
+const isLocalRoute = computed(() => isLocalItinerary(itinerary.value));
 const showBoardingPass = computed(() =>
-  itinerary.value?.routeKind !== "pass" &&
+  !isLocalRoute.value &&
   shouldShowBoardingPass(itinerary.value?.isCommunity, itinerary.value?.flight),
 );
 
@@ -471,6 +473,7 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
   if (!itinerary.value) return;
   const hasFlightInput =
     !skipPersonalInfo &&
+    !isLocalRoute.value &&
     Boolean(
       copyOutboundFlightNo.value.trim() ||
         copyArrivalTime.value.trim() ||
@@ -524,6 +527,9 @@ function newTripFromDay() {
     ...base,
     id: `copy-${itinerary.value.slug}-d${dayNumber}`,
     title: `${itinerary.value.cityName}：${route.title}`,
+    // 只拿一天開新行程＝當地路線：不帶航班，也不會提醒補回程機場
+    tripKind: "local",
+    flight: undefined,
     customPlaces: [],
     days: [],
   } as typeof base;
@@ -1166,6 +1172,7 @@ const otherItineraries = computed(() =>
             class="font-mono-num text-xs text-[#4A6B5D] font-semibold tracking-wider"
           >
             <span v-if="itinerary.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm mr-1.5 align-middle">Pass 路線</span>
+            <span v-else-if="isDayTripItinerary(itinerary)" class="badge badge-info badge-pill badge-sm mr-1.5 align-middle">一日遊</span>
             {{ itinerary.daysCount }} 天行程 ·
             {{ itinerary.travelStyle }}<template v-if="partyLabelForItinerary(itinerary)"> · {{ partyLabelForItinerary(itinerary) }}</template>
           </p>
@@ -1674,7 +1681,7 @@ const otherItineraries = computed(() =>
                 </details>
               </div>
               <div
-                v-if="itinerary.days.length === 1 && !day.stayHotel"
+                v-if="!isLocalRoute && itinerary.days.length === 1 && !day.stayHotel"
                 class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
               >
                 <p class="text-[11px] text-[#7B91A1] font-medium">
@@ -1688,7 +1695,7 @@ const otherItineraries = computed(() =>
                 </p>
               </div>
               <div
-                v-else-if="itinerary.days.length > 1 && dayIndex === itinerary.days.length - 1"
+                v-else-if="!isLocalRoute && itinerary.days.length > 1 && dayIndex === itinerary.days.length - 1"
                 class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
               >
                 <p class="text-[11px] text-[#7B91A1] font-medium">
@@ -1702,7 +1709,7 @@ const otherItineraries = computed(() =>
                 </p>
               </div>
               <div
-                v-else-if="day.stayHotel || (!itinerary.isCommunity && !itinerary.customDestination && SAMPLE_CITY_HOTELS[itinerary.cityId])"
+                v-else-if="day.stayHotel || (!isLocalRoute && !itinerary.isCommunity && !itinerary.customDestination && SAMPLE_CITY_HOTELS[itinerary.cityId])"
                 class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
               >
                 <p class="text-[11px] text-[#7B91A1] font-medium">
@@ -2001,8 +2008,8 @@ const otherItineraries = computed(() =>
               />
             </div>
 
-            <!-- 去回程航班（選填） -->
-            <div class="space-y-2 pt-1 border-t border-[#E6EEF3]">
+            <!-- 去回程航班（選填）；只排當地的行程不需要航班 -->
+            <div v-if="!isLocalRoute" class="space-y-2 pt-1 border-t border-[#E6EEF3]">
               <p class="font-medium text-[#1E3240]">
                 去回程航班（選填，不填可留空）
               </p>

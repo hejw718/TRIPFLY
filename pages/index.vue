@@ -130,6 +130,7 @@ const {
   flightArrivalTime,
   flightDepartureTime,
   hasKnownFlight,
+  localRoute,
   travelMonth,
   familyRec,
   cityAvailableTags,
@@ -222,7 +223,8 @@ const preferenceTags = computed<string[]>(() => {
   if (m.toddlers) parts.push(`小小孩 ${m.toddlers}`)
   tags.push(parts.join('・'))
   if (selectedWishlist.value.length) tags.push(`必去 ${selectedWishlist.value.length} 處`)
-  if (selectedHotel.value) tags.push('已選飯店')
+  if (localRoute.value) tags.push('只排當地')
+  else if (selectedHotel.value) tags.push('已選飯店')
   if (hasKnownFlight.value) tags.push('已有班機')
   return tags
 })
@@ -537,8 +539,17 @@ function clearFilters() {
                 </div>
               </div>
 
+              <!-- 當地路線：一日遊、Pass 路線不排航班和住宿 -->
+              <label class="flex items-start gap-2.5 rounded-xl border border-[#D7E1E8] bg-white px-3 py-2.5">
+                <input v-model="localRoute" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#4A6B5D]">
+                <span class="min-w-0">
+                  <span class="block font-medium text-[#1E3240]">只排當地（一日遊、Pass 路線）</span>
+                  <span class="block text-[11px] text-[#7B91A1]">不排航班和住宿，人已經在當地或從別的城市過來玩</span>
+                </span>
+              </label>
+
               <!-- 下榻飯店 -->
-              <div class="space-y-2">
+              <div v-if="!localRoute" class="space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-[#5D7485]">下榻飯店（選填）</span>
                   <button
@@ -566,7 +577,7 @@ function clearFilters() {
               </div>
 
               <!-- 班機時間（選填）：問了才排得準首尾日；還沒訂可跳過 -->
-              <div class="space-y-2">
+              <div v-if="!localRoute" class="space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-[#5D7485]">班機時間（選填）</span>
                 </div>

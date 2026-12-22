@@ -39,7 +39,10 @@ const emit = defineEmits<{
   (e: "selectHotel", place: Place): void;
   (e: "startEditCarRental"): void;
   (e: "clearCarRental"): void;
+  (e: "setTripKind", kind: "local" | undefined): void;
 }>();
+
+const isLocal = computed(() => props.state.tripKind === "local");
 
 const showHotelEditor = defineModel<boolean>("showHotelEditor", { default: false });
 const showCarEditor = defineModel<boolean>("showCarEditor", { default: false });
@@ -213,17 +216,47 @@ const hasFlightData = computed(() => {
     <div class="paper-panel p-5 sm:p-6 space-y-4">
       <div>
         <p class="text-mini font-mono-num text-[#4A6B5D] font-semibold">STEP 02</p>
-        <h2 class="text-section font-bold text-[#1E3240] mt-0.5">喜好・班機・住宿（選填，可略過）</h2>
+        <h2 class="text-section font-bold text-[#1E3240] mt-0.5">{{ isLocal ? "喜好與移動方式（選填，可略過）" : "喜好・班機・住宿（選填，可略過）" }}</h2>
         <p class="text-desc text-[#7B91A1] mt-1">
-          支援填入一間或多間飯店（可直接貼 Google Maps 分享連結），也能先略過直接去排景點。
+          <template v-if="isLocal">只排當地：不排航班和住宿，直接去排景點就好。</template>
+          <template v-else>支援填入一間或多間飯店（可直接貼 Google Maps 分享連結），也能先略過直接去排景點。</template>
           <span v-if="travelStyleLabels.length" class="block mt-1">已選風格：{{ travelStyleLabels.join('、') }}（在第一步可改）</span>
         </p>
       </div>
 
       <PlannerMembersPanel :members="membersForPanel" :readonly="readonly" @adjust="(key, delta) => emit('adjustMember', key, delta)" />
 
-    <!-- 去回程航班設定與即時登機證預覽（選填，可略過） -->
-    <div class="paper-panel p-5 sm:p-6 space-y-4">
+      <!-- 行程類型：一般旅程，或只排當地（一日遊、Pass 路線，不排航班住宿） -->
+      <div class="space-y-2" data-testid="trip-kind">
+        <p class="text-card font-bold text-[#1E3240]">行程類型</p>
+        <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="行程類型">
+          <button
+            type="button"
+            role="radio"
+            :aria-checked="!isLocal"
+            :disabled="readonly"
+            class="btn-h-sm rounded-full border px-3 text-body"
+            :class="!isLocal ? 'border-[#4A6B5D]/60 bg-[#E3ECE6] font-medium text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
+            @click="emit('setTripKind', undefined)"
+          >
+            一般旅程（含航班住宿）
+          </button>
+          <button
+            type="button"
+            role="radio"
+            :aria-checked="isLocal"
+            :disabled="readonly"
+            class="btn-h-sm rounded-full border px-3 text-body"
+            :class="isLocal ? 'border-[#4A6B5D]/60 bg-[#E3ECE6] font-medium text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
+            @click="emit('setTripKind', 'local')"
+          >
+            只排當地（一日遊、Pass 路線）
+          </button>
+        </div>
+      </div>
+
+    <!-- 去回程航班設定與即時登機證預覽（選填，可略過）；只排當地不顯示 -->
+    <div v-if="!isLocal" class="paper-panel p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="text-card font-bold text-[#1E3240]">去回程航班（選填，可略過）</h3>
@@ -382,8 +415,8 @@ const hasFlightData = computed(() => {
 
       <div class="text-desc grid grid-cols-1 md:grid-cols-2 gap-4">
 
-        <!-- ② 住宿（支援多間飯店與各自入住／退房天數） -->
-        <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
+        <!-- ② 住宿（支援多間飯店與各自入住／退房天數）；只排當地不顯示 -->
+        <div v-if="!isLocal" class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-card font-bold text-[#1E3240]">
@@ -578,7 +611,7 @@ const hasFlightData = computed(() => {
         <!-- ③ 依移動模式智慧切換：自駕模式顯示「租車」，大眾運輸模式顯示「機場交通／接送」 -->
         <div class="paper-panel p-3.5 flex flex-col justify-between gap-2.5">
           <!-- 情境 A：大眾運輸模式且未填租車 → 顯示實用的機場快線／接送（自訂目的地無內建機場交通，不顯示釜山方案） -->
-          <template v-if="state.transportMode === 'transit' && !state.carRental && !showCarEditor && !isCustomDestination">
+          <template v-if="state.transportMode === 'transit' && !state.carRental && !showCarEditor && !isCustomDestination && !isLocal">
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-card font-bold text-[#1E3240]">

@@ -81,6 +81,19 @@ function stopsToDay(base: PlannerDay, stops: StopRecord[]): PlannerDay {
   return day
 }
 
+/** 刪掉符合條件的站，逐站設定（停留、備註、票券…）跟著站走；下一站被刪的交通段一併清掉 */
+export function removeDayStopsWhere(day: PlannerDay, shouldRemove: (placeId: string) => boolean): PlannerDay {
+  const all = dayToStops(day)
+  if (!all.some((s) => shouldRemove(s.placeId))) return day
+  const kept: StopRecord[] = []
+  all.forEach((s, i) => {
+    if (shouldRemove(s.placeId)) return
+    const nextKept = i + 1 < all.length && !shouldRemove(all[i + 1].placeId)
+    kept.push(nextKept ? s : { ...s, segment: undefined, segmentPass: undefined })
+  })
+  return stopsToDay(day, kept)
+}
+
 /** 從攻略取出某一天；住宿與機場站不帶（那是作者自己的飯店與航班），回傳 null 代表這天沒有可加的站 */
 export function extractRouteDay(itinerary: PublicItinerary, dayNumber: number): RouteDay | null {
   const copied = buildPlannerStateFromItinerary(itinerary)

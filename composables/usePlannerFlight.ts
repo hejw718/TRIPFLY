@@ -81,6 +81,8 @@ export function usePlannerFlight(options: {
   });
 
   const isLastDayMissingAirport = computed(() => {
+    // 當地路線（一日遊、Pass 路線）不搭機，不提醒補回程機場
+    if (state.value.tripKind === "local") return false;
     if (!cityAirportPlace.value) return false;
     const isLastDay = activeDayIndex.value === state.value.days.length - 1;
     if (!isLastDay) return false;

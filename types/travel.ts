@@ -199,6 +199,8 @@ export interface PublicItinerary {
    * 說明（authorBio）與常見問題由後台填，重新發布會保留。只能由管理員 API 設定，投稿內容帶不進來。
    */
   editorial?: boolean
+  /** 當地路線（一日遊、Pass 路線）：作者在規劃器選的，不排航班住宿；公開頁不顯示登機證、住宿、返程提示 */
+  tripKind?: 'local'
   /** 票券路線（例如 Visit Busan Pass 24H／48H 怎麼排）：列表標「Pass 路線」並可篩選。只能由管理員 API 設定 */
   routeKind?: 'pass'
   /** 後台自訂封面（https 圖片網址）：列表卡片、攻略頁大圖與分享預覽圖都用它。只能由管理員 API 設定 */
@@ -408,6 +410,11 @@ export interface PlannerState {
   startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
   travelStyles?: string[] // 旅遊風格（慢旅放鬆/美食吃貨…），建立時選、之後可改
   transportMode: 'transit' | 'car' | 'taxi'
+  /**
+   * 行程類型：'local'＝當地路線（一日遊、Pass 路線），不排航班和住宿——
+   * 不帶預設航班、不塞住宿／機場站、不提醒補機場與住宿。沒填＝一般旅程。
+   */
+  tripKind?: 'local'
   // 同行成員（爸爸媽媽／阿公阿嬤／青少年／小朋友／小小孩），建立時帶入、STEP2 可改
   members?: PartyMembers
   flight?: FlightSchedule

@@ -1,4 +1,5 @@
 import { getPlaceById } from '~/data/places'
+import { isLocalItinerary } from '~/utils/tripKind'
 import type {
   FlightSchedule,
   ItineraryPassItem,
@@ -53,7 +54,9 @@ export function buildPlannerStateFromItinerary(
     customDestination: itinerary.customDestination,
     startDate: options.startDate,
     transportMode: itinerary.transportMode === '自駕為主' ? 'car' : 'transit',
-    flight: options.flight,
+    // 當地路線（一日遊、Pass 路線）複製後也是當地路線，不帶航班
+    ...(isLocalItinerary(itinerary) ? { tripKind: 'local' as const } : {}),
+    flight: isLocalItinerary(itinerary) ? undefined : options.flight,
     customPlaces: itinerary.customPlaces,
     // 旅人投稿的票券是作者自己買過的；站方上稿的是推薦讀者買的，不能預設成已購
     ownedPassIds: itinerary.isCommunity && !itinerary.editorial

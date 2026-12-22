@@ -40,6 +40,8 @@ export interface PublishPayload {
   customDestination?: string
   startDate?: string
   transportMode: 'transit' | 'car' | 'taxi'
+  /** 只排當地（一日遊、Pass 路線）：不帶航班 */
+  tripKind?: 'local'
   carRental?: { company?: string }
   plannerId?: string
   /** 這份規劃器用過的舊 id（本機草稿升級成雲端時換過）：只用來找回原本那篇原地更新，不能拿來驗證身分 */
@@ -197,7 +199,9 @@ export function buildCommunityItinerary(
   const authorName = existing?.editorial && existing.authorName ? existing.authorName : cleanText(body.authorName, 20)
   const summaryNote = cleanMultiline(body.summaryNote, 180)
   const transportMode = body.transportMode === 'car' ? 'car' : body.transportMode === 'taxi' ? 'taxi' : 'transit'
-  const flight = sanitizeFlight(body.flight)
+  const isLocal = body.tripKind === 'local'
+  // 當地路線不搭機：就算草稿殘留航班也不公開
+  const flight = isLocal ? undefined : sanitizeFlight(body.flight)
   const startDate =
     typeof body.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate)
       ? body.startDate
@@ -518,6 +522,7 @@ export function buildCommunityItinerary(
     authorName,
     members: sanitizePartyMembers(body.members),
     isCommunity: true,
+    ...(isLocal ? { tripKind: 'local' as const } : {}),
     sourcePlannerId: cleanText(body.plannerId, 80) || existing?.sourcePlannerId,
     startDate,
     customDestination: cleanText(body.customDestination, 60) || undefined,

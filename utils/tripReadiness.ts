@@ -50,6 +50,8 @@ export function tripReadinessIssues(input: {
   days: ReadinessDay[]
   hotels: HotelStayItem[]
   flight?: FlightSchedule
+  /** 當地路線（一日遊、Pass 路線）：不提醒住宿 */
+  localRoute?: boolean
 }): ReadinessIssue[] {
   const issues: ReadinessIssue[] = []
   const { days, hotels, flight } = input
@@ -93,7 +95,7 @@ export function tripReadinessIssues(input: {
   })
 
   // 3. 有幾晚還沒住宿（第 n 晚＝D{n} 晚上，退房日當晚不算）
-  const nights = days.length - 1
+  const nights = input.localRoute ? 0 : days.length - 1
   if (nights > 0) {
     const uncovered: number[] = []
     for (let night = 1; night <= nights; night++) {

@@ -2,6 +2,7 @@
 import { getPlaceById } from '~/data/places'
 import { coverPlaceholder } from '~/utils/cityCover'
 import { getItineraryCover } from '~/utils/itineraryCover'
+import { isDayTripItinerary } from '~/utils/tripKind'
 import { formatPublishDate } from '~/utils/publishDate'
 import { partyLabelForItinerary } from '~/utils/partyLabel'
 import type { PublicItinerary } from '~/types/travel'
@@ -80,6 +81,7 @@ const routePreview = computed(() => {
               {{ trip.authorName || '直直走' }}
             </span>
             <span v-if="trip.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm">Pass 路線</span>
+            <span v-else-if="isDayTripItinerary(trip)" class="badge badge-info badge-pill badge-sm">一日遊</span>
           </span>
           <span v-if="!compact" class="ml-auto whitespace-nowrap text-[11px] text-[#7B91A1]">
             {{ publishDate ? `${publishDate} 公開` : `更新於 ${trip.updatedAt}` }}

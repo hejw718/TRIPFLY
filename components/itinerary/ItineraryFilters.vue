@@ -32,7 +32,7 @@ const visibleOptions = computed(() => ({
   days: visible(options.value.days, props.filters.days),
   kind: visible(options.value.kind, props.filters.kind)
 }))
-// 類型只有「全部」可選時（目前條件下沒有 Pass 路線）整組不顯示
+// 類型只有「全部」可選時（目前條件下沒有一日遊／Pass 路線）整組不顯示
 const showKind = computed(() => visibleOptions.value.kind.length > 1)
 
 // 地區＋天數＋類型＝一排可橫捲的小 chip（36px .btn-h-sm）。

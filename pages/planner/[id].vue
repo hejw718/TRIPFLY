@@ -99,6 +99,7 @@ import { clearStopMetadataAt, clonePlaceIntoPlan } from "~/utils/stopBuilders";
 import { remapDayRecords } from "~/utils/dayEdits";
 import { scheduledDayNumbersByName } from "~/utils/stopPlacement";
 import { flightSummaryLabel, tripReadinessIssues, type ReadinessIssue } from "~/utils/tripReadiness";
+import { localPlanRemovals, toLocalPlan } from "~/utils/localPlan";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
   calculateDistanceKm,
@@ -413,12 +414,15 @@ watch(activeDayIndex, () => {
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
 });
 
-const PLANNER_STEPS = [
+// 只排當地（一日遊、Pass 路線）沒有班機住宿，第二步只剩喜好與移動方式
+const PLANNER_STEPS = computed(() => [
   { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
-  { step: 2 as const, short: "喜好班機住宿", title: "喜好・班機・住宿" },
+  state.value.tripKind === "local"
+    ? { step: 2 as const, short: "喜好", title: "喜好與移動方式" }
+    : { step: 2 as const, short: "喜好班機住宿", title: "喜好・班機・住宿" },
   { step: 3 as const, short: "時間軸", title: "時間軸排程" },
   { step: 4 as const, short: "傳給旅伴", title: "傳給旅伴" },
-];
+]);
 
 const totalStopsCount = computed(() =>
   countTripStops(state.value.days, state.value.customPlaces)
@@ -806,6 +810,8 @@ async function handlePublishPublic() {
           customDestination: state.value.customDestination,
           startDate: state.value.startDate,
           transportMode: state.value.transportMode,
+          // 只排當地（一日遊、Pass 路線）：公開頁不顯示登機證、住宿與返程提示
+          tripKind: state.value.tripKind,
           carRental: state.value.carRental?.company ? { company: state.value.carRental.company } : undefined,
           // 重新投稿同一份行程時原地更新同一公開頁，不產生重複篇
           plannerId: cloudTripId.value || plannerId.value,
@@ -2200,8 +2206,41 @@ const readinessIssues = computed<ReadinessIssue[]>(() => {
     }),
     hotels: allHotels.value,
     flight: state.value.flight,
+    localRoute: state.value.tripKind === "local",
   });
 });
+// 行程類型：切成「只排當地」會清掉航班、住宿與機場／住宿站，有東西會被清就先確認
+function setTripKind(kind: "local" | undefined) {
+  if (isReadonly.value) return;
+  if (kind === state.value.tripKind) return;
+  if (kind !== "local") {
+    pushUndoSnapshot();
+    state.value.tripKind = undefined;
+    return;
+  }
+  const apply = () => {
+    pushUndoSnapshot();
+    state.value = toLocalPlan(state.value);
+  };
+  const r = localPlanRemovals(state.value);
+  if (!r.flight && !r.hotels && !r.stops) {
+    apply();
+    return;
+  }
+  const parts = [
+    r.flight ? "航班" : "",
+    r.hotels ? `${r.hotels} 間住宿` : "",
+    r.stops ? `時間軸上 ${r.stops} 個機場／住宿站` : "",
+  ].filter(Boolean);
+  askConfirm(
+    "改成只排當地？",
+    `會清掉${parts.join("、")}。之後想改回一般旅程，可以按「復原」或重新填。`,
+    "改成只排當地",
+    apply,
+    { tone: "primary" },
+  );
+}
+
 const readinessFixCount = computed(() => readinessIssues.value.filter((x) => x.level === "fix").length);
 function goToReadinessIssue(issue: ReadinessIssue) {
   if (issue.goTo.step === 3) {
@@ -3181,6 +3220,7 @@ const {
       @select-hotel="setTripHotel"
       @start-edit-car-rental="startEditCarRental"
       @clear-car-rental="clearCarRental"
+      @set-trip-kind="setTripKind"
     />
 
     <!-- ==================== STEP 3：排每日景點與餐廳（主畫面 100% 專注時間軸與地圖） ==================== -->
@@ -3784,7 +3824,7 @@ const {
             v-if="plannerStep < 4"
             type="button"
             class="h-[42px] shrink-0 w-[132px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
-            :title="plannerStep === 1 ? '下一步：喜好・班機・住宿' : plannerStep === 2 ? '下一步：時間軸' : '下一步：傳給旅伴'"
+            :title="plannerStep === 1 ? `下一步：${PLANNER_STEPS[1].title}` : plannerStep === 2 ? '下一步：時間軸' : '下一步：傳給旅伴'"
             @click="goToPlannerStep((plannerStep + 1) as PlannerStep)"
           >
             下一步 →

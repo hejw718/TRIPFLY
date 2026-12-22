@@ -73,8 +73,11 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   const flightArrivalTime = ref('14:00')
   const flightDepartureTime = ref('14:00')
 
+  // 當地路線（一日遊、Pass 路線）：不排航班和住宿
+  const localRoute = ref(false)
+
   const hasKnownFlight = computed(() =>
-    Boolean(flightArrivalTime.value || flightDepartureTime.value)
+    !localRoute.value && Boolean(flightArrivalTime.value || flightDepartureTime.value)
   )
 
   const currentFlightPayload = computed(() =>
@@ -187,6 +190,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     selectedStyleIds.value = []
     flightArrivalTime.value = '14:00'
     flightDepartureTime.value = '14:00'
+    localRoute.value = false
     selectedDays.value = familyRec.value.idealDays
     generating.value = false
   }
@@ -226,8 +230,9 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
         interestIds: [...selectedInterestIds.value],
         travelStyleIds: [...selectedStyleIds.value],
         wishlist: overrides.wishlist,
-        hotel: overrides.hotel,
-        flight: currentFlightPayload.value
+        hotel: localRoute.value ? null : overrides.hotel,
+        flight: currentFlightPayload.value,
+        tripKind: localRoute.value ? 'local' : undefined
       })
 
       trackEvent('quick_generate_trip', {
@@ -250,6 +255,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
 
   return {
     familyRows: TRIP_CREATOR_FAMILY_ROWS,
+    localRoute,
     selectedCity,
     isCustomDestination,
     customDestination,

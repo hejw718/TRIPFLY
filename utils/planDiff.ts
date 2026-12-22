@@ -10,6 +10,7 @@ const TOP_LABELS: Array<[keyof PlannerState | Array<keyof PlannerState>, string]
   [['cityId', 'customDestination', 'customDestinationLookup'], '目的地'],
   ['startDate', '出發日期'],
   ['transportMode', '移動方式'],
+  ['tripKind', '行程類型'],
   ['travelStyles', '旅遊風格'],
   ['members', '同行成員'],
   ['flight', '航班'],
