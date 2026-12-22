@@ -65,14 +65,23 @@ export function openHoursClash(
   const raw = (openHours || '').trim()
   if (!raw) return null
   if (/24\s*小時|全天|全日|outdoor/i.test(raw)) return null
-  const match = raw.match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
-  if (!match) return null
-  const openMin = Number(match[1]) * 60 + Number(match[2])
-  const closeMin = Number(match[3]) * 60 + Number(match[4])
-  if (closeMin <= openMin) return null
-  if (startMin < openMin) return { kind: 'early', openMin, closeMin }
-  if (endMin > closeMin) return { kind: 'late', openMin, closeMin }
-  return null
+  // 分段營業（午餐 11:00–15:00／晚餐 17:00–22:00）要逐段判定：
+  // 只看第一段會把晚餐時段誤判打烊（人形町今半 18:25 被跳衝突警告）
+  const ranges = [...raw.matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
+    .map((m) => ({
+      openMin: Number(m[1]) * 60 + Number(m[2]),
+      closeMin: Number(m[3]) * 60 + Number(m[4]),
+    }))
+    .filter((r) => r.closeMin > r.openMin)
+    .sort((a, b) => a.openMin - b.openMin)
+  if (!ranges.length) return null
+  for (const r of ranges) {
+    if (startMin >= r.openMin && endMin <= r.closeMin) return null
+  }
+  const next = ranges.find((r) => startMin < r.openMin)
+  if (next) return { kind: 'early', openMin: next.openMin, closeMin: next.closeMin }
+  const last = ranges[ranges.length - 1]
+  return { kind: 'late', openMin: last.openMin, closeMin: last.closeMin }
 }
 
 /**

@@ -587,12 +587,18 @@ export interface OptimizeDayOrderOptions {
 function parseOpenHoursWindow(openHours?: string): { openMin: number; closeMin: number } | null {
   const raw = (openHours || '').trim()
   if (!raw || /24\s*小時|全天|全日|outdoor/i.test(raw)) return null
-  const match = raw.match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
-  if (!match) return null
-  const openMin = Number(match[1]) * 60 + Number(match[2])
-  const closeMin = Number(match[3]) * 60 + Number(match[4])
-  if (closeMin <= openMin) return null
-  return { openMin, closeMin }
+  // 分段營業取最早開門～最晚關門，只看第一段會把晚餐店罰分排掉
+  const ranges = [...raw.matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
+    .map((m) => ({
+      openMin: Number(m[1]) * 60 + Number(m[2]),
+      closeMin: Number(m[3]) * 60 + Number(m[4]),
+    }))
+    .filter((r) => r.closeMin > r.openMin)
+  if (!ranges.length) return null
+  return {
+    openMin: Math.min(...ranges.map((r) => r.openMin)),
+    closeMin: Math.max(...ranges.map((r) => r.closeMin)),
+  }
 }
 
 const MEAL_TIME_WINDOWS: Record<string, { minStart: number; maxStart: number }> = {

@@ -848,12 +848,12 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         // 換住宿日放寬到 28km：金刀比羅宮到栗林公園約 24km，移動日順路串得起來
         .filter((p) => minDistToSet(p, set) <= (isMoveDay ? 28 : 22))
         // 密集城市：還要離種子夠近，不然鏈式串接會跨半個城市
-        .filter((p) => isMoveDay || !denseCity || distKm(seed, p) <= 6)
+        .filter((p) => isMoveDay || !denseCity || distKm(seed, p) <= 3.5)
         .filter((p) => !(isBigSight(p) && bigCount >= 1))
         .sort(
           (a, b) =>
-            weightOf(b) / (1 + minDistToSet(b, set) / 12) -
-            weightOf(a) / (1 + minDistToSet(a, set) / 12)
+            weightOf(b) / (1 + minDistToSet(b, set) / (denseCity ? 4 : 12)) -
+            weightOf(a) / (1 + minDistToSet(a, set) / (denseCity ? 4 : 12))
         )
       let added = false
       for (const cand of candidates) {
@@ -880,7 +880,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const centroidDist = dayHotel
       ? calculateDistanceKm(dayHotel.lat, dayHotel.lng, centroid.lat, centroid.lng)
       : 0
-    const diversityBonus = centroidDist > 25 ? 12 : centroidDist > 15 ? 6 : 0
+    const diversityBonus = denseCity ? 0 : centroidDist > 25 ? 12 : centroidDist > 15 ? 6 : 0
     // 新區域加分、重複區域扣分：與已覆蓋區中心相距 25km 以上算新區
     const nearestCovered = coveredCentroids.length
       ? Math.min(
@@ -896,11 +896,11 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         ? 0
         : denseCity
           ? nearestCovered > 10
-            ? 20
+            ? 8
             : nearestCovered > 6
-              ? 8
+              ? 4
               : nearestCovered < 5
-                ? -12
+                ? -6
                 : 0
           : nearestCovered > 25
             ? 20
@@ -920,7 +920,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const score =
       set.reduce((s, p) => s + weightOf(p), 0) -
       routeTravel(set, idx) * 0.05 -
-      diameterKm * (denseCity ? 6 : 0) +
+      Math.max(0, diameterKm - 2) * (denseCity ? 10 : 0) -
+      // 完整天只有一站（又不是全日樂園）密度不足，輸給同區兩三站的一天
+      (denseCity && set.length === 1 && (set[0].stayMinutes || 0) < 360 ? 8 : 0) +
       diversityBonus +
       regionBonus +
       // 站數獎勵：同區小站串起來的一天比單一大站更充實，
@@ -1052,17 +1054,30 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     )
     // 離當天聚落太遠的店不硬塞（為一餐跑 30 公里比沒排更糟），交給市場備援／誠實標示；
     // 先用距離篩掉再挑，不要標籤對的那家太遠就整餐放棄、近的備選也不看
-    const near = unused.filter(
-      (r) =>
-        !center ||
-        distToCenter(r) <= 25 ||
-        wishlistIds.has(r.id) ||
+    const near = unused.filter((r) => {
+      if (wishlistIds.has(r.id)) return true
+      // 密集城市一餐跨半個城市（淺草玩完去新宿吃晚餐）比就近找吃的更糟：
+      // 距離上限跟城市尺度走，跨城市行程維持 25km
+      const dayHotel = hotelForDay(idx)
+      // 遠郊日（犬山城這種離住宿 25km 的單點日）：餐廳池都在市區，
+      // 回市區吃午/晚餐是順路，不套密集城市距離上限
+      const farDayTrip =
+        center != null && dayHotel != null &&
+        calculateDistanceKm(center.lat, center.lng, dayHotel.lat, dayHotel.lng) > 15
+      const capKm = denseCity && !parkDayIdx.has(idx) && !farDayTrip ? 9 : 25
+      if (center && distToCenter(r) > capKm) {
         // 晚餐可以回住宿附近吃（奈良一日遊回難波吃晚餐是順路，不是硬塞遠店）
-        (tag === '晚餐' &&
+        const nearHotel =
+          tag === '晚餐' &&
           [hotelForDay(idx), nightHotelForDay(idx)].some(
-            (h) => h != null && distKm(r, h) <= 6
-          ))
-    )
+            (h) => h != null && distKm(r, h) <= (denseCity ? 3 : 6)
+          )
+        if (!nearHotel) return false
+      }
+      // 晚餐接在最後一站後面：離最後一站太遠就是折返/大跳區
+      if (denseCity && !parkDayIdx.has(idx) && !farDayTrip && tag === '晚餐' && lastSight && distKm(lastSight, r) > 6) return false
+      return true
+    })
     const tagged = near.filter((r) => (r.tags || []).includes(tag)).sort(byRank)
     const any = near.sort(byRank)
     return tagged[0] || any[0] || null
@@ -1114,8 +1129,14 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
               (q) => q.category === '知名餐廳' && distKm(p, q) < 0.3 && samePlaceName(p.name, q.name)
             )
         )
-        .filter((p) => !center || calculateDistanceKm(center.lat, center.lng, p.lat, p.lng) <= 25)
-        .sort((a, b) => weightOf(b) - weightOf(a))[0] || null
+        .filter((p) => !center || calculateDistanceKm(center.lat, center.lng, p.lat, p.lng) <= (denseCity ? 9 : 25))
+        .sort(
+          (a, b) =>
+            (center
+              ? calculateDistanceKm(center.lat, center.lng, a.lat, a.lng) -
+                calculateDistanceKm(center.lat, center.lng, b.lat, b.lng)
+              : 0) || weightOf(b) - weightOf(a)
+        )[0] || null
     )
   }
   const addMeal = (dayPlaces: Place[], idx: number, tag: '午餐' | '晚餐') => {
@@ -1259,7 +1280,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       const needMeal = isFirst ? !stats.hasDinner : !stats.hasLunch || !stats.hasDinner
       const needSight = isFirst
         ? stats.sights < 2 && stats.end < 18 * 60
-        : stats.sights < 1 || stats.end < 17 * 60 ||
+        : stats.sights < 2 || stats.end < 17 * 60 ||
           // 完整天晚餐前空 1.5 小時以上：補一站，不要下午整段空白
           (stats.dinnerGap >= 90 && stats.sights < maxFullSights)
       if (!needMeal && !needSight) break
@@ -1295,7 +1316,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
                 (stats.dinnerGap >= 90 && anchor != null && distKm(anchor, p) <= 5)
             )
             .filter((p) => routeTravel([...daySights(idx), p], idx) <= travelCapForDay(idx) + 15)
-            .sort((a, b) => distToAnchor(a) - distToAnchor(b) || weightOf(b) - weightOf(a))[0] || null
+            .sort((a, b) => minDistToSet(a, daySights(idx)) - minDistToSet(b, daySights(idx)) || distToAnchor(a) - distToAnchor(b) || weightOf(b) - weightOf(a))[0] || null
         if (!candidate) break
       }
       tried.add(candidate.id)
@@ -1836,6 +1857,38 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         })
         .replace(/^；|；$/g, '')
       mealShortfallNotes[idx] = rest || undefined
+    }
+  }
+
+  // 回程日到機場最終校準：餐點修正可能最後才加早餐卡並把開跑拉回 9:00，
+  // 前面的校準被蓋掉、10:36 就到機場等 14:00 起飛。全部排完再校準一次：
+  // 太早到就晚點出門（早餐不晚於 10:30 開始），挪完驗證不壓線才採用。
+  if (daysCount > 1 && airportPlace && flight?.departureTime) {
+    const idx = daysCount - 1
+    const stats = dayStats(idx)
+    if (stats.end > 0 && stats.end < airportDeadline - 30) {
+      const tl = timelineOfDay(perDay[idx], idx)
+      const firstStopIdx = perDay[idx].findIndex((p) => !isBasePlace(p))
+      const firstStop = firstStopIdx >= 0 ? perDay[idx][firstStopIdx] : null
+      const firstArrival = firstStopIdx >= 0 && tl[firstStopIdx] ? toMin(tl[firstStopIdx].arrivalTime, 0) : 0
+      const firstStopCap = !firstStop
+        ? Infinity
+        : firstStop.category === '知名餐廳'
+          ? depMin >= 17 * 60 ? 12 * 60 + 30 : 10 * 60 + 30
+          : 11 * 60 + 30
+      const currentStart = dayStartTimes[idx] ? toMin(dayStartTimes[idx]) : 9 * 60 + 30
+      const shift = Math.min(
+        airportDeadline - 20 - stats.end,
+        firstStopCap - firstArrival,
+        (depMin >= 17 * 60 ? 11 * 60 + 30 : 10 * 60 + 30) - currentStart
+      )
+      if (shift >= 10) {
+        const prevStart = dayStartTimes[idx]
+        const newStart = currentStart + shift
+        dayStartTimes[idx] =
+          `${String(Math.floor(newStart / 60)).padStart(2, '0')}:${String(newStart % 60).padStart(2, '0')}`
+        if (dayStats(idx).end > airportDeadline - 15) dayStartTimes[idx] = prevStart
+      }
     }
   }
 

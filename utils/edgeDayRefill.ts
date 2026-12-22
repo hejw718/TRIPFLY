@@ -309,6 +309,29 @@ export function refillEdgeDaysForFlight(
         }
       }
     }
+    // 補完還是太早到機場（起飛前超過 3 小時）：晚點出門，不要在機場乾等；
+    // 午餐不推過 13:30、開跑不晚於 11:30，挪完驗證趕得上才採用
+    {
+      const end = endOf(day)
+      const target = dep - 170
+      if (Number.isFinite(end) && end < dep - 180) {
+        const start = toMin(day.startTime) >= 0 ? toMin(day.startTime) : 9 * 60 + 30
+        const lunch = lunchAt(day)
+        const shift = Math.min(
+          target - end,
+          11 * 60 + 30 - start,
+          Number.isFinite(lunch) ? 13 * 60 + 30 - lunch : Infinity
+        )
+        if (shift >= 5) {
+          const shifted = start + shift
+          const trial = {
+            ...day,
+            startTime: `${String(Math.floor(shifted / 60)).padStart(2, '0')}:${String(shifted % 60).padStart(2, '0')}`
+          }
+          if (endOf(trial) <= cap) day = trial
+        }
+      }
+    }
     if (names.length) {
       // 生成時寫的「回程時間比較緊，建議在機場吃」已經不適用
       if (hasLunch(day) && day.stopNotes) {

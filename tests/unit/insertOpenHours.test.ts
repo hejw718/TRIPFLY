@@ -18,6 +18,13 @@ describe('openHoursClash：跟時間軸警告同一套判定', () => {
     expect(openHoursClash('09:30–17:00', 16 * 60, 17 * 60 + 30)?.kind).toBe('late')
     expect(openHoursClash('09:30-17:00', 10 * 60, 12 * 60)).toBeNull()
   })
+  it('分段營業逐段判定：晚餐時段不誤判打烊、午休時段算衝突', () => {
+    const split = '平日 11:00 - 15:00／17:00 - 22:00、週末 11:00 - 22:00'
+    expect(openHoursClash(split, 18 * 60 + 25, 19 * 60 + 55)).toBeNull()
+    expect(openHoursClash('11:30 - 14:30／17:00 - 23:00', 12 * 60, 13 * 60)).toBeNull()
+    expect(openHoursClash('11:30 - 14:30／17:00 - 23:00', 15 * 60, 16 * 60)?.kind).toBe('early')
+    expect(openHoursClash('11:30 - 14:30／17:00 - 23:00', 22 * 60, 23 * 60 + 30)?.kind).toBe('late')
+  })
   it('沒資料、24 小時、跨午夜都不算衝突', () => {
     expect(openHoursClash('', 0, 100)).toBeNull()
     expect(openHoursClash('24 小時', 0, 100)).toBeNull()
