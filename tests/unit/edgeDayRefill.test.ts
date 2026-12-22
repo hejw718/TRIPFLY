@@ -42,9 +42,10 @@ describe('改班機後補排回程日（名古屋 6 日）', () => {
   const generated = generateNagoya({ arrivalTime: '14:00', departureTime: '14:00' })
   const changed: PlannerState = { ...generated, flight: { arrivalTime: '12:25', departureTime: '19:00' } }
 
-  it('改班機前回程日只有住宿 → 機場（重現使用者回報）', () => {
+  it('改班機前回程日最多只有早餐，沒有午餐和景點（14:00 起飛塞不下）', () => {
     const before = dayView(changed, 5)
-    expect(before.places.filter((p) => p.category !== '住宿區域' && p.category !== '交通樞紐')).toHaveLength(0)
+    expect(before.labels).not.toContain('午餐')
+    expect(before.places.some((p) => p.category === '景點')).toBe(false)
   })
 
   const { plan, added } = refillEdgeDaysForFlight(changed)

@@ -558,8 +558,11 @@ export function evaluateDayEfficiency(places: Place[]): {
     }
   }
 
+  // 市區日景點間移動超過 15km 就是跨區繞（淺草→銀座→鐵塔→豐洲→回淺草約 20km），
+  // 不能因為沒超過跨城市的 45km 門檻就給 95 分；長途郊區日靠上面的折返判定，
+  // 這裡上限 25 分不會把郊區日打到不及格
   const distancePenalty =
-    sightseeingKm > 45 ? Math.min(25, Math.round((sightseeingKm - 45) * 0.6)) : 0
+    sightseeingKm > 15 ? Math.min(25, Math.round((sightseeingKm - 15) * 2.5)) : 0
   const score = Math.max(40, Math.min(100, 100 - backtrackPenalty - distancePenalty))
 
   if (score >= 85) {
