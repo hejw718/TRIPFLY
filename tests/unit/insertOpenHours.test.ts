@@ -57,6 +57,19 @@ describe('加景點挑位置：避開打烊', () => {
     expect(realConflicts(trial)).toBe(realConflicts(day))
   })
 
+  it('晚餐變晚：只有晚餐那家店打烊了才算衝突；沒營業時間的晚餐空位不算', () => {
+    const dinnerWith = (openHours: string) =>
+      makePlace('dinner', 35.17, 136.905, { name: '晚餐店', category: '知名餐廳', openHours, stayMinutes: 90 })
+    const conflictsAfterInsert = (openHours: string) => {
+      const d = [...day.slice(0, 5), dinnerWith(openHours)]
+      const at = bestInsertIndex(d, science, () => null, (trial) => realConflicts(trial))
+      return realConflicts([...d.slice(0, at), science, ...d.slice(at)]) - realConflicts(d)
+    }
+    expect(conflictsAfterInsert('16:00-23:30')).toBe(0) // 晚餐被推到 21 點多，店還開著
+    expect(conflictsAfterInsert('11:00-21:00')).toBe(1) // 店 21:00 關了：算衝突（會提示今天排滿）
+    expect(conflictsAfterInsert('')).toBe(0)
+  })
+
   it('每個位置都會衝突：挑衝突最少的；同樣多就挑最順路', () => {
     const counts = [9, 2, 1, 1, 3, 9]
     const at = bestInsertIndex(day, science, undefined, (_t, k) => counts[k])
