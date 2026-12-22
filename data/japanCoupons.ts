@@ -61,5 +61,27 @@ export const JAPAN_COUPONS: KoreaCoupon[] = [
     expiresAt: '2027-02-28',
     url: 'https://www.sugi-net.jp/zh-tw/',
     cities: ['tokyo', 'osaka-kyoto', 'kansai', 'osaka', 'nagoya', 'fukuoka', 'okinawa', 'shikoku']
+  },
+  {
+    id: 'daimaru-matsuzakaya-coupon',
+    store: '大丸・松坂屋百貨',
+    keywords: ['daimaru', 'matsuzakaya', '大丸', '松坂屋'],
+    benefit: '訪日旅客優惠券：單筆含稅滿 ¥3,000 折 5%，可再辦退稅。適用心齋橋、梅田、京都、神戶、東京等 10 店。',
+    howToUse: '到服務櫃檯出示護照領券（入境未滿 6 個月），購物開始就先出示，結帳折 5%。食品、特價品、精品專櫃不適用。',
+    ctaText: '打開官方券頁',
+    expiresAt: '2027-08-31',
+    url: 'https://dmdepart.jp/fl/coupon/t/',
+    cities: ['tokyo', 'osaka-kyoto', 'kansai', 'osaka', 'nagoya']
+  },
+  {
+    id: 'yamada-denki-coupon',
+    store: '山田電機 YAMADA・Best電器',
+    keywords: ['yamada', 'labi', '山田電機', 'ヤマダ'],
+    benefit: '觀光客優惠券：對象商品最高折 7%，退稅手續費 0 日圓。Apple、遊戲機不適用。',
+    howToUse: '結帳前開啟券頁出示條碼給店員掃，出示護照辦退稅（折後未稅滿 ¥5,000）。',
+    ctaText: '打開優惠券',
+    expiresAt: '2027-03-31',
+    url: 'https://livejapan.com/public/operation/coupon/yamadadenki/zh-tw.html',
+    cities: ['tokyo', 'osaka-kyoto', 'kansai', 'osaka', 'nagoya', 'fukuoka', 'okinawa', 'shikoku']
   }
 ]
