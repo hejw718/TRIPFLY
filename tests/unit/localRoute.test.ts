@@ -34,7 +34,9 @@ describe('tripKind 判斷', () => {
     expect(isLocalItinerary({})).toBe(false)
     expect(isDayTripItinerary({ tripKind: 'local', daysCount: 1 })).toBe(true)
     expect(isDayTripItinerary({ tripKind: 'local', daysCount: 2 })).toBe(false)
-    expect(isDayTripItinerary({ daysCount: 1 })).toBe(false)
+    // 功能上線前發佈的 1 天攻略沒有 tripKind，也算一日遊；Pass 路線另成一類
+    expect(isDayTripItinerary({ daysCount: 1 })).toBe(true)
+    expect(isDayTripItinerary({ routeKind: 'pass', daysCount: 1 })).toBe(false)
   })
 })
 
@@ -50,7 +52,7 @@ describe('發佈與篩選', () => {
     expect(buildCommunityItinerary(payload({ tripKind: 'pass' }), NOW).tripKind).toBeUndefined()
   })
 
-  it('一日遊篩選只留當地 1 日', () => {
+  it('一日遊篩選：1 天攻略都算（含沒標 tripKind 的舊攻略），多天與 Pass 不算', () => {
     const day = { ...buildCommunityItinerary(payload({ tripKind: 'local' }), NOW), slug: 'day' }
     const normal1 = { ...buildCommunityItinerary(payload({ flight }), NOW), slug: 'normal1' }
     const twoDays = {
@@ -58,11 +60,13 @@ describe('發佈與篩選', () => {
       slug: 'local2',
       daysCount: 2
     }
-    const list: PublicItinerary[] = [day, normal1, twoDays]
+    const pass1 = { ...day, slug: 'pass1', routeKind: 'pass' as const }
+    const list: PublicItinerary[] = [day, normal1, twoDays, pass1]
+    expect(normal1.daysCount).toBe(1)
     const filters = { ...DEFAULT_ITINERARY_FILTERS, kind: 'daytrip' as const }
-    expect(filterItineraries(list, filters).map((i) => i.slug)).toEqual(['day'])
+    expect(filterItineraries(list, filters).map((i) => i.slug)).toEqual(['day', 'normal1'])
     const opts = itineraryFilterOptions(list, DEFAULT_ITINERARY_FILTERS)
-    expect(opts.kind.find((o) => o.id === 'daytrip')?.count).toBe(1)
+    expect(opts.kind.find((o) => o.id === 'daytrip')?.count).toBe(2)
   })
 
   it('複製當地攻略：帶 tripKind、不帶航班', () => {

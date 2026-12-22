@@ -5,6 +5,7 @@ import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { getDestinationCurrency, resolveDestinationCountry } from '~/utils/destination'
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
 import { loadHuninnFont } from '~/utils/loadHuninnFont'
+import { isLocalPlan } from '~/utils/tripKind'
 
 loadHuninnFont()
 
@@ -35,6 +36,20 @@ const props = defineProps<{
 
 // 頂端固定選單與日期切換（含彈跳動畫觸發鍵）
 const activeSection = ref<'overview' | 'schedule' | 'checklists'>('schedule')
+// 只排當地（一日遊、Pass 路線）沒有航班、住宿：不放「尚未填寫」卡片，總覽空了就拿掉分頁
+const isLocal = computed(() => isLocalPlan(props.state))
+const showFlightCard = computed(() => !isLocal.value || Boolean(props.state.flight))
+const showHotelCard = computed(() => !isLocal.value || props.allHotels.length > 0)
+const navTabs = computed(() => {
+  const showOverview = showFlightCard.value || showHotelCard.value || props.usedPassesSummary.length > 0
+  return [
+    ...(showOverview
+      ? [{ id: 'overview' as const, label: isLocal.value ? '票券' : '航班住宿', bg: 'bg-[#B9DAA5]' }]
+      : []),
+    { id: 'schedule' as const, label: '每日行程', bg: 'bg-[#F6D27A]' },
+    { id: 'checklists' as const, label: '行前清單', bg: 'bg-[#B9DAA5]' }
+  ]
+})
 const activeDayNum = ref<number>(props.formattedDays[0]?.dayNumber || 1)
 const dayPopKey = ref(0)
 
@@ -199,11 +214,7 @@ const headerTransportKind = computed(() =>
     >
       <div class="flex items-center gap-1.5">
         <button
-          v-for="tab in [
-            { id: 'overview', label: '航班住宿', bg: 'bg-[#B9DAA5]' },
-            { id: 'schedule', label: '每日行程', bg: 'bg-[#F6D27A]' },
-            { id: 'checklists', label: '行前清單', bg: 'bg-[#B9DAA5]' }
-          ] as const"
+          v-for="tab in navTabs"
           :key="tab.id"
           type="button"
           class="px-3 rounded-full font-bold border-[2.5px] border-[#3E3A39] transition-transform active:scale-95 btn-h-sm"
@@ -325,7 +336,7 @@ const headerTransportKind = computed(() =>
         class="space-y-4 print:block"
       >
         <!-- 航班卡片 -->
-        <div class="rounded-3xl bg-[#B9DAA5]/40 border-[3px] border-l-[10px] border-[#3E3A39] border-l-[#B9DAA5] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2">
+        <div v-if="showFlightCard" class="rounded-3xl bg-[#B9DAA5]/40 border-[3px] border-l-[10px] border-[#3E3A39] border-l-[#B9DAA5] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2">
           <div class="flex items-center justify-between">
             <span class="inline-block rounded-full bg-[#B9DAA5] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
               ✈ 航班資訊
@@ -350,7 +361,7 @@ const headerTransportKind = computed(() =>
         </div>
 
         <!-- 住宿資訊卡片 -->
-        <div class="rounded-3xl bg-[#A8D3E6]/40 border-[3px] border-l-[10px] border-[#3E3A39] border-l-[#A8D3E6] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2.5">
+        <div v-if="showHotelCard" class="rounded-3xl bg-[#A8D3E6]/40 border-[3px] border-l-[10px] border-[#3E3A39] border-l-[#A8D3E6] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2.5">
           <span class="inline-block rounded-full bg-[#A8D3E6] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
             🏠 住宿資訊
           </span>

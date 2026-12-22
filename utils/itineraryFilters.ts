@@ -6,7 +6,7 @@ import { isDayTripItinerary } from '~/utils/tripKind'
  * 不分編輯／旅人來源，每份攻略一律只顯示作者名。
  */
 export type ItineraryDaysFilter = 'all' | 1 | 2 | 3 | 4 | '5+'
-/** 類型：全部、一日遊（作者選當地路線且 1 天）、Pass 路線（管理員標的 routeKind: 'pass'） */
+/** 類型：全部、一日遊（1 天的攻略，Pass 除外）、Pass 路線（管理員標的 routeKind: 'pass'） */
 export type ItineraryKindFilter = 'all' | 'daytrip' | 'pass'
 
 export interface ItineraryFilters {

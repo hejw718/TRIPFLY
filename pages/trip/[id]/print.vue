@@ -18,6 +18,14 @@ const loading = ref(true)
 const loadError = ref('')
 
 const model = computed(() => (state.value ? buildTripExportModel(state.value) : null))
+// 只排當地（一日遊、Pass 路線）沒住宿就不放「尚未填寫住宿」；總覽全空時整塊不顯示
+const showHotelInfo = computed(() => Boolean(model.value && (model.value.hasRealHotel || !model.value.isLocal)))
+const hasOverview = computed(() => {
+  const m = model.value
+  if (!m) return false
+  const hasFlight = Boolean(m.flight && (m.flight.arrivalTime || m.flight.departureTime))
+  return hasFlight || showHotelInfo.value || Boolean(m.carRental) || m.usedPasses.length > 0
+})
 
 useHead(() => ({
   title: model.value ? `${model.value.title}｜列印版 — 直直走 SmoothWay` : '行程列印版 — 直直走 SmoothWay'
@@ -52,9 +60,11 @@ async function loadTripForPrint() {
   // 3. 嘗試讀取雲端行程
   if (!state.value && tripId.value !== 'new') {
     try {
-      const res = await $fetch<{ state?: PlannerState }>(`/api/trips/${encodeURIComponent(tripId.value)}`)
-      if (res?.state && Array.isArray(res.state.days)) {
-        state.value = res.state
+      // API 回 { plan }；舊程式讀 state 永遠讀不到，換瀏覽器開列印頁就空白
+      const res = await $fetch<{ plan?: PlannerState; state?: PlannerState }>(`/api/trips/${encodeURIComponent(tripId.value)}`)
+      const cloud = res?.plan || res?.state
+      if (cloud && Array.isArray(cloud.days)) {
+        state.value = cloud
       }
     } catch {
       // 略過，退回本機草稿
@@ -176,7 +186,10 @@ onMounted(async () => {
         </header>
 
         <!-- 行前重點總覽 -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 border border-[#D4D4D4] p-4 text-xs print:grid-cols-2">
+        <section
+          v-if="hasOverview"
+          class="grid grid-cols-1 sm:grid-cols-2 gap-3 border border-[#D4D4D4] p-4 text-xs print:grid-cols-2"
+        >
           <div v-if="model.flight && (model.flight.arrivalTime || model.flight.departureTime)" class="space-y-1">
             <p class="font-semibold text-[#171717]">航班資訊</p>
             <p v-if="model.flight.arrivalTime" class="text-[#404040]">
@@ -187,7 +200,7 @@ onMounted(async () => {
             </p>
           </div>
 
-          <div class="space-y-1">
+          <div v-if="showHotelInfo" class="space-y-1">
             <p class="font-semibold text-[#171717]">住宿資訊</p>
             <template v-if="model.hasRealHotel">
               <p v-for="h in model.hotels" :key="`print-hotel-${h.id}`" class="text-[#404040] break-words">

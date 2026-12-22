@@ -15,9 +15,12 @@ export function isLocalItinerary(
   return itinerary?.tripKind === 'local' || itinerary?.routeKind === 'pass'
 }
 
-/** 攻略列表「一日遊」：作者選了當地路線、而且只有 1 天 */
+/**
+ * 攻略列表「一日遊」：只有 1 天的攻略（Pass 路線另成一類）。
+ * 不要求作者選當地路線：功能上線前發佈的 1 天攻略沒有 tripKind，也是一日遊。
+ */
 export function isDayTripItinerary(
   itinerary: Pick<PublicItinerary, 'tripKind' | 'routeKind' | 'daysCount'>
 ): boolean {
-  return itinerary.tripKind === 'local' && itinerary.daysCount === 1
+  return itinerary.daysCount === 1 && itinerary.routeKind !== 'pass'
 }

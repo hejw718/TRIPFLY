@@ -2,6 +2,7 @@ import { getPlaceById } from '~/data/places'
 import { isPlaceholderHotelPlace } from '~/data/sampleHotels'
 import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { formatOpenHoursLabel } from '~/utils/openHours'
+import { isLocalPlan } from '~/utils/tripKind'
 import { countTripStops } from '~/utils/myTrips'
 import { meetupLabel, sanitizeMeetup } from '~/utils/dayMeetup'
 import { buildPlaceMapLink, type PlaceMapLink } from '~/utils/placeMapLink'
@@ -100,6 +101,8 @@ export interface TripExportModel {
   transportModeLabel: '自駕' | '計程車' | '大眾運輸'
   flight?: FlightSchedule
   carRental?: PlannerState['carRental']
+  /** 只排當地（一日遊、Pass 路線）：沒有航班、住宿，匯出不提「尚未填寫住宿」 */
+  isLocal: boolean
   /** 已排除佔位飯店的真實住宿清單 */
   hotels: HotelStayItem[]
   hasRealHotel: boolean
@@ -373,6 +376,7 @@ export function buildTripExportModel(
     transportModeLabel: transportModeLabelZh(state.transportMode),
     flight: state.flight,
     carRental: state.carRental,
+    isLocal: isLocalPlan(state),
     hotels,
     hasRealHotel: hotels.length > 0,
     cityPasses,
@@ -455,7 +459,7 @@ export function formatTripAsLineText(model: TripExportModel, handbookUrl?: strin
     const hotelAlreadyListed =
       day.nightHotel &&
       day.exportStops.some((s) => s.isHotel && s.displayName === day.nightHotel!.place.name)
-    if (day.dayNumber < model.daysCount && !hotelAlreadyListed) {
+    if (day.dayNumber < model.daysCount && !hotelAlreadyListed && (day.nightHotel || !model.isLocal)) {
       lines.push(
         day.nightHotel ? `今晚住：${day.nightHotel.place.name}` : '今晚住：尚未填寫住宿'
       )
@@ -559,7 +563,9 @@ export function formatTripAsAiImagePrompt(
     ? model.hotels
         .map((h) => `${h.place.name}（第 ${h.checkInDay}–${h.checkOutDay} 天）`)
         .join('、')
-    : '尚未指定（不要自己編飯店）'
+    : model.isLocal
+      ? ''
+      : '尚未指定（不要自己編飯店）'
 
   const flightText =
     model.flight && (model.flight.arrivalTime || model.flight.departureTime)
@@ -590,9 +596,9 @@ export function formatTripAsAiImagePrompt(
       '內容：',
       '- 頂端固定選單',
       '- 首頁插圖＋標題＋出發倒數',
-      '- 航班卡片',
+      ...(flightText ? ['- 航班卡片'] : []),
       '- 每日行程：日期切換與時間軸，交通方式用若竹綠小標籤，重點行程標「必去」；不要使用任何動漫／品牌 IP 角色',
-      '- 可打勾的待辦清單、住宿資訊',
+      model.hasRealHotel || !model.isLocal ? '- 可打勾的待辦清單、住宿資訊' : '- 可打勾的待辦清單',
       '- 出發前清單',
       '- 行李清單（只放通用項目，不要編造我的個人物品）',
       '',
@@ -603,7 +609,7 @@ export function formatTripAsAiImagePrompt(
       `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主・共 ${model.totalStops} 站`,
       ...(model.startDate ? [`出發日期：${model.startDate}`] : []),
       ...(flightText ? [`班機：${flightText}`] : []),
-      `住宿：${hotelText}`,
+      ...(hotelText ? [`住宿：${hotelText}`] : []),
       '',
       '每日行程：',
       ...dayLines
@@ -650,7 +656,7 @@ export function formatTripAsAiImagePrompt(
       `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主・共 ${model.totalStops} 站`,
       ...(model.startDate ? [`出發日期：${model.startDate}`] : []),
       ...(flightText ? [`班機：${flightText}`] : []),
-      `住宿：${hotelText}`,
+      ...(hotelText ? [`住宿：${hotelText}`] : []),
       '',
       '每日行程：',
       ...watercolorDayLines
@@ -669,7 +675,7 @@ export function formatTripAsAiImagePrompt(
     `標題：【${model.title}】`,
     `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主・共 ${model.totalStops} 站`,
     ...(flightText ? [`班機：${flightText}`] : []),
-    `住宿：${hotelText}`,
+    ...(hotelText ? [`住宿：${hotelText}`] : []),
     '',
     '每日行程：',
     ...dayLines

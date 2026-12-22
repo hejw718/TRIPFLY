@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTripExportModel, formatTripAsLineText } from '~/utils/tripExportModel'
+import { AI_PROMPT_STYLE_BY_THEME, buildTripExportModel, formatTripAsAiImagePrompt, formatTripAsLineText } from '~/utils/tripExportModel'
 import { makePlace, makeState } from './fixtures'
 
 // 用自訂景點，不依賴內建景點資料庫的內容變動
@@ -107,4 +107,30 @@ it('沒給手冊連結就不附連結段', () => {
 const text = formatTripAsLineText(buildTripExportModel(threeDayState()))
 expect(text).not.toContain('完整行程看這裡')
 })
+})
+
+describe('只排當地的行程：匯出不提「尚未填寫住宿」、航班', () => {
+  const localState = () => ({ ...threeDayState('2026-12-30'), tripKind: 'local' as const })
+
+  it('model 標記 isLocal', () => {
+    expect(buildTripExportModel(localState()).isLocal).toBe(true)
+    expect(buildTripExportModel(threeDayState('2026-12-30')).isLocal).toBe(false)
+  })
+
+  it('LINE 文字不寫「今晚住：尚未填寫住宿」', () => {
+    const text = formatTripAsLineText(buildTripExportModel(localState()))
+    expect(text).not.toContain('今晚住')
+    expect(text).toContain('西面')
+  })
+
+  it('AI 提示詞不寫住宿、不要航班卡片；一般行程照舊', () => {
+    for (const theme of Object.keys(AI_PROMPT_STYLE_BY_THEME) as Array<keyof typeof AI_PROMPT_STYLE_BY_THEME>) {
+      const local = formatTripAsAiImagePrompt(buildTripExportModel(localState()), theme)
+      expect(local).not.toContain('住宿：')
+      expect(local).not.toContain('航班卡片')
+      expect(local).not.toContain('住宿資訊')
+      const normal = formatTripAsAiImagePrompt(buildTripExportModel(threeDayState('2026-12-30')), theme)
+      expect(normal).toContain('住宿：尚未指定（不要自己編飯店）')
+    }
+  })
 })

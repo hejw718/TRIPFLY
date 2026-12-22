@@ -591,7 +591,8 @@ export async function exportTripToExcel(
         h.note || buildPlaceMapLink(h.place, model.countryHint)?.url || ''
       ])
     })
-  } else {
+  } else if (!model.isLocal) {
+    // 只排當地的行程不住宿，不提醒「尚未填寫住宿」
     infoSheet.addRow(['住宿', '尚未填寫住宿', ''])
   }
 
