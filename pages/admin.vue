@@ -1,5 +1,8 @@
 <script setup lang="ts">
-// 管理後台（最高權限）：下架／隱藏／改暱稱任何旅人投稿、封鎖暱稱。
+// 管理後台（最高權限）：下架／隱藏／改暱稱任何旅人投稿、封鎖暱稱；
+// 站方上稿：用規劃器排好照一般流程發布，再到這裡標成站方上稿、補 Pass 路線／說明／常見問題。
+import { faqsToText, parseFaqText } from '~/utils/editorialItinerary'
+import type { FaqItem } from '~/types/travel'
 // 權限由 server 以登入 email 判斷，前端只負責顯示；非管理員 API 會回 403。
 useSeoMeta({ title: '管理後台' })
 useHead({ meta: [{ name: 'robots', content: 'noindex' }] })
@@ -14,7 +17,26 @@ interface AdminItinerary {
   updatedAt: string
   hidden: boolean
   hasOwner: boolean
+  editorial: boolean
+  routeKind: 'pass' | null
+  authorBio: string
+  faqs: FaqItem[]
 }
+interface EditorialDraft {
+  editorial: boolean
+  pass: boolean
+  authorName: string
+  authorBio: string
+  faqText: string
+}
+type AdminPatch = Partial<{
+  authorName: string
+  hidden: boolean
+  editorial: boolean
+  routeKind: 'pass' | null
+  authorBio: string | null
+  faqs: FaqItem[]
+}>
 interface BlockedNickname {
   nickname: string
   blockedAt: string
@@ -29,6 +51,50 @@ const errorText = ref('')
 const busySlug = ref('')
 const renameDrafts = ref<Record<string, string>>({})
 const searchQuery = ref('')
+const editorialDrafts = ref<Record<string, EditorialDraft>>({})
+const openEditorial = ref('')
+
+function draftFrom(item: AdminItinerary): EditorialDraft {
+  return {
+    editorial: item.editorial,
+    pass: item.routeKind === 'pass',
+    authorName: item.authorName,
+    authorBio: item.authorBio,
+    faqText: faqsToText(item.faqs),
+  }
+}
+function toggleEditorial(item: AdminItinerary) {
+  if (openEditorial.value === item.slug) {
+    openEditorial.value = ''
+    return
+  }
+  editorialDrafts.value[item.slug] = draftFrom(item)
+  openEditorial.value = item.slug
+}
+function onEditorialCheck(item: AdminItinerary) {
+  const d = editorialDrafts.value[item.slug]
+  if (d.editorial && !item.editorial && d.authorName === item.authorName) d.authorName = '直直走編輯部'
+}
+const faqPreview = computed(() => {
+  const d = editorialDrafts.value[openEditorial.value]
+  return d ? parseFaqText(d.faqText) : []
+})
+async function saveEditorial(item: AdminItinerary) {
+  const d = editorialDrafts.value[item.slug]
+  const faqs = parseFaqText(d.faqText)
+  if (faqs.some((f) => !f.question || !f.answer)) {
+    window.alert('常見問題每一題都要有「Q：」和「A：」。')
+    return
+  }
+  const patch: AdminPatch = {
+    editorial: d.editorial,
+    routeKind: d.pass ? 'pass' : null,
+    authorBio: d.authorBio.trim() || null,
+    faqs,
+  }
+  if (d.authorName.trim() && d.authorName.trim() !== item.authorName) patch.authorName = d.authorName.trim()
+  if (await patchItem(item, patch)) openEditorial.value = ''
+}
 
 const filtered = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
@@ -68,18 +134,19 @@ onMounted(async () => {
   else loading.value = false
 })
 
-async function patchItem(item: AdminItinerary, patch: { authorName?: string; hidden?: boolean }) {
+async function patchItem(item: AdminItinerary, patch: AdminPatch): Promise<boolean> {
   busySlug.value = item.slug
   try {
-    const res = await $fetch<{ authorName: string; hidden: boolean }>(
+    const res = await $fetch<Pick<AdminItinerary, 'authorName' | 'hidden' | 'editorial' | 'routeKind' | 'authorBio' | 'faqs'>>(
       `/api/admin/itineraries/${encodeURIComponent(item.slug)}`,
       { method: 'PATCH', body: patch },
     )
-    item.authorName = res.authorName
-    item.hidden = res.hidden
+    Object.assign(item, res)
     renameDrafts.value[item.slug] = res.authorName
+    return true
   } catch (err: any) {
     window.alert(err?.data?.statusMessage || '修改失敗，請稍後再試。')
+    return false
   } finally {
     busySlug.value = ''
   }
@@ -150,6 +217,9 @@ function formatDate(iso: string) {
     <p class="mt-1 text-sm text-[#5B7183]">
       旅人公開投稿管控：下架、隱藏、改暱稱、封鎖暱稱。
     </p>
+    <p class="mt-1 text-sm text-[#5B7183]">
+      站方上稿：先在規劃器排好行程、照一般流程公開分享，再到這裡按「站方上稿設定」。重新發布會保留這些設定。
+    </p>
 
     <div v-if="!authLoaded || loading" class="mt-8 text-sm text-[#5B7183]">
       載入中…
@@ -206,6 +276,8 @@ function formatDate(iso: string) {
             <span v-if="item.hidden" class="rounded-full bg-[#FDF0EC] px-2 py-0.5 text-[11px] font-semibold text-[#9C4221]">
               已隱藏
             </span>
+            <span v-if="item.editorial" class="badge badge-success badge-pill badge-sm">站方上稿</span>
+            <span v-if="item.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm">Pass 路線</span>
           </div>
           <p class="mt-1 text-xs text-[#7B91A1]">
             {{ item.cityName }}・{{ item.daysCount }} 天・發布 {{ formatDate(item.publishedAt || item.updatedAt) }}・{{ item.hasOwner ? '已綁帳號' : '訪客發布' }}
@@ -254,6 +326,78 @@ function formatDate(iso: string) {
             >
               封鎖暱稱
             </button>
+            <button
+              type="button"
+              :aria-expanded="openEditorial === item.slug"
+              class="h-9 rounded-full border border-[#4A6B5D] px-3 text-xs font-semibold text-[#4A6B5D]"
+              @click="toggleEditorial(item)"
+            >
+              站方上稿設定
+            </button>
+          </div>
+
+          <div
+            v-if="openEditorial === item.slug && editorialDrafts[item.slug]"
+            class="mt-3 space-y-3 rounded-xl border border-[#D7E1E8] bg-[#F7FAF9] p-3"
+          >
+            <label class="flex items-center gap-2 text-sm text-[#1E3240]">
+              <input
+                v-model="editorialDrafts[item.slug].editorial"
+                type="checkbox"
+                class="h-4 w-4 accent-[#4A6B5D]"
+                @change="onEditorialCheck(item)"
+              >
+              站方上稿（可用站方名稱署名、不顯示「回報不當內容」、複製時票券不預設已購）
+            </label>
+            <label class="flex items-center gap-2 text-sm text-[#1E3240]">
+              <input v-model="editorialDrafts[item.slug].pass" type="checkbox" class="h-4 w-4 accent-[#4A6B5D]">
+              Pass 路線（列表標籤＋可篩選）
+            </label>
+            <label class="block space-y-1">
+              <span class="text-xs text-[#5B7183]">作者名稱</span>
+              <input
+                v-model="editorialDrafts[item.slug].authorName"
+                type="text"
+                maxlength="20"
+                class="h-9 w-full rounded-full border border-[#D7E1E8] bg-white px-3 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+              >
+            </label>
+            <label class="block space-y-1">
+              <span class="text-xs text-[#5B7183]">說明（公開頁作者卡片，寫資料來源與查證日期；留空就不顯示）</span>
+              <textarea
+                v-model="editorialDrafts[item.slug].authorBio"
+                rows="3"
+                maxlength="600"
+                class="w-full rounded-xl border border-[#D7E1E8] bg-white px-3 py-2 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+              />
+            </label>
+            <label class="block space-y-1">
+              <span class="text-xs text-[#5B7183]">常見問題（每題「Q：」一行、「A：」接著寫，題目之間空一行；留空用預設）</span>
+              <textarea
+                v-model="editorialDrafts[item.slug].faqText"
+                rows="8"
+                placeholder="Q：24H 和 48H 要買哪一種？&#10;A：……&#10;&#10;Q：Pass 什麼時候開始計時？&#10;A：……"
+                class="w-full rounded-xl border border-[#D7E1E8] bg-white px-3 py-2 font-mono text-xs text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+              />
+              <span class="text-xs text-[#7B91A1]">讀到 {{ faqPreview.length }} 題</span>
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                :disabled="busySlug === item.slug"
+                class="h-9 rounded-full bg-[#4A6B5D] px-4 text-xs font-semibold text-white disabled:opacity-40"
+                @click="saveEditorial(item)"
+              >
+                儲存
+              </button>
+              <button
+                type="button"
+                class="h-9 rounded-full bg-[#EEF3F1] px-4 text-xs font-semibold text-[#3C5464]"
+                @click="openEditorial = ''"
+              >
+                取消
+              </button>
+            </div>
           </div>
         </li>
       </ul>

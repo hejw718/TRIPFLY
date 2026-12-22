@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { getCloudflareKv, isCloudflareRuntime } from '~/server/utils/cloudflareKv'
 import type { PublicItinerary } from '~/types/travel'
+import { applyEditorialPatch, type EditorialPatch } from '~/utils/editorialItinerary'
 
 /**
  * 旅人公開投稿儲存。
@@ -136,16 +137,16 @@ async function writeCommunityList(list: PublicItinerary[], event?: H3Event): Pro
   else await useStorage('data').setItem(STORAGE_KEY, list)
 }
 
-/** 管理員改暱稱／隱藏／顯示一篇投稿（權限檢查在 API 層） */
+/** 管理員改暱稱／隱藏／顯示／站方上稿欄位（權限與欄位檢查在 API 層） */
 export async function updateCommunityItinerary(
   slug: string,
-  patch: Partial<Pick<PublicItinerary, 'authorName' | 'hidden'>>,
+  patch: EditorialPatch,
   event?: H3Event
 ): Promise<PublicItinerary | null> {
   const existing = await readCommunityItineraries(event)
   const idx = existing.findIndex((item) => item.slug === slug)
   if (idx < 0) return null
-  const updated = { ...existing[idx], ...patch }
+  const updated = applyEditorialPatch(existing[idx], patch)
   const next = [...existing]
   next[idx] = updated
   await writeCommunityList(next, event)

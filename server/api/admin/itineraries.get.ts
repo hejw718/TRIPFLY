@@ -1,5 +1,6 @@
 import { requireAdmin, readBlockedNicknames } from '~/server/utils/adminModeration'
 import { readCommunityItineraries } from '~/server/utils/communityStore'
+import { hasEditorialFaqs } from '~/utils/editorialItinerary'
 
 // 管理員後台：全部旅人投稿（含已隱藏）＋封鎖暱稱名單
 export default defineEventHandler(async (event) => {
@@ -20,6 +21,10 @@ export default defineEventHandler(async (event) => {
       updatedAt: item.updatedAt,
       hidden: Boolean(item.hidden),
       hasOwner: Boolean(item.ownerUserId),
+      editorial: Boolean(item.editorial),
+      routeKind: item.routeKind || null,
+      authorBio: item.authorBio || '',
+      faqs: hasEditorialFaqs(item.faqs) ? item.faqs : [],
     })),
     blockedNicknames,
   }

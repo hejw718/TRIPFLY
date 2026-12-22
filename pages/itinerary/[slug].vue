@@ -71,8 +71,10 @@ if (fetchError.value || !itinerary.value) {
   });
 }
 
-// 登機證與時差：站方攻略照舊；社群行程作者有填航班才顯示，沒填不拿示範航班冒充
+// 登機證與時差：站方攻略照舊；社群行程作者有填航班才顯示，沒填不拿示範航班冒充；
+// Pass 路線只排當地兩天，跟航班無關，不顯示
 const showBoardingPass = computed(() =>
+  itinerary.value?.routeKind !== "pass" &&
   shouldShowBoardingPass(itinerary.value?.isCommunity, itinerary.value?.flight),
 );
 
@@ -1150,6 +1152,7 @@ const otherItineraries = computed(() =>
           <p
             class="font-mono-num text-xs text-[#4A6B5D] font-semibold tracking-wider"
           >
+            <span v-if="itinerary.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm mr-1.5 align-middle">Pass 路線</span>
             {{ itinerary.daysCount }} 天行程 ·
             {{ itinerary.travelStyle }}<template v-if="partyLabelForItinerary(itinerary)"> · {{ partyLabelForItinerary(itinerary) }}</template>
           </p>
@@ -1166,7 +1169,7 @@ const otherItineraries = computed(() =>
           <p class="font-mono-num text-[11px] text-[#7B91A1] flex flex-wrap items-center gap-x-2 gap-y-1">
             <span><template v-if="publishDateLabel">{{ publishDateLabel }} 公開 · </template>更新於 {{ itinerary.updatedAt }} · 站點與營業時間皆為當地時間 · 票價與營業時間以官方最新公告為準</span>
             <a
-              v-if="itinerary.isCommunity"
+              v-if="itinerary.isCommunity && !itinerary.editorial"
               :href="`mailto:smoothwaytw@gmail.com?subject=${encodeURIComponent('回報異常行程：' + itinerary.slug)}`"
               class="text-[#8FA4B3] hover:text-[#B84A27] underline underline-offset-4"
             >
@@ -1255,9 +1258,10 @@ const otherItineraries = computed(() =>
           >
             {{ itinerary.visitedDate }}
           </span>
+          <span v-else-if="itinerary.editorial" class="badge badge-pill badge-sm">站方整理</span>
           <span v-else class="badge badge-pill badge-sm">作者筆記</span>
         </div>
-        <p class="text-xs sm:text-[13px] text-[#385347] leading-relaxed">
+        <p class="text-xs sm:text-[13px] text-[#385347] leading-relaxed whitespace-pre-line">
           「{{ itinerary.authorBio }}」
         </p>
       </div>

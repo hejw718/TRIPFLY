@@ -112,11 +112,16 @@ export async function checkSimpleRateLimit(
 const RESERVED_NICKNAMES = ['直直走', '走順路', 'smoothway', '官方', '管理員', '站方', '客服', 'admin', 'official']
 
 /** 暱稱專用檢查：髒話、廣告、導流、冒充站方都擋下，不給發布 */
-export function checkNicknameModeration(nickname: string): ModerationCheckResult {
+export function checkNicknameModeration(
+  nickname: string,
+  options: { allowReserved?: boolean } = {},
+): ModerationCheckResult {
   const base = checkPublicTextModeration([
     { label: '作者署名', value: nickname, maxLength: 20 },
   ])
   if (!base.ok) return base
+  // 管理員把篇標成站方上稿時才可用「直直走編輯部」這類站方名稱
+  if (options.allowReserved) return { ok: true }
   const normalized = normalizeForModeration(nickname)
   for (const reserved of RESERVED_NICKNAMES) {
     if (normalized.includes(normalizeForModeration(reserved))) {

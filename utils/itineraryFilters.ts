@@ -1,20 +1,24 @@
 import type { PublicItinerary } from '~/types/travel'
 
 /**
- * 行程攻略篩選（首頁與 /itinerary 共用）：地區＋天數兩個維度，以 AND 組合。
+ * 行程攻略篩選（首頁與 /itinerary 共用）：地區＋天數＋類型三個維度，以 AND 組合。
  * 不分編輯／旅人來源，每份攻略一律只顯示作者名。
  */
 export type ItineraryDaysFilter = 'all' | 1 | 2 | 3 | 4 | '5+'
+/** 類型：全部，或只看站方的票券路線（routeKind: 'pass'） */
+export type ItineraryKindFilter = 'all' | 'pass'
 
 export interface ItineraryFilters {
   /** 'all' 或國家名（如「韓國」） */
   region: string
   days: ItineraryDaysFilter
+  kind: ItineraryKindFilter
 }
 
 export const DEFAULT_ITINERARY_FILTERS: ItineraryFilters = {
   region: 'all',
-  days: 'all'
+  days: 'all',
+  kind: 'all'
 }
 
 export interface FilterOption<T extends string | number> {
@@ -34,12 +38,19 @@ function matchesDays(item: PublicItinerary, days: ItineraryDaysFilter): boolean 
   return item.daysCount === days
 }
 
+function matchesKind(item: PublicItinerary, kind: ItineraryKindFilter): boolean {
+  return kind === 'all' || item.routeKind === kind
+}
+
 export function filterItineraries(
   list: PublicItinerary[],
   filters: ItineraryFilters
 ): PublicItinerary[] {
   return list.filter(
-    (item) => matchesRegion(item, filters.region) && matchesDays(item, filters.days)
+    (item) =>
+      matchesRegion(item, filters.region) &&
+      matchesDays(item, filters.days) &&
+      matchesKind(item, filters.kind)
   )
 }
 
@@ -54,6 +65,7 @@ export function itineraryFilterOptions(
 ): {
   region: FilterOption<string>[]
   days: FilterOption<ItineraryDaysFilter>[]
+  kind: FilterOption<ItineraryKindFilter>[]
 } {
   const countWith = (patch: Partial<ItineraryFilters>) =>
     filterItineraries(list, { ...filters, ...patch }).length
@@ -83,10 +95,14 @@ export function itineraryFilterOptions(
       { id: 3, label: '3天', count: countWith({ days: 3 }) },
       { id: 4, label: '4天', count: countWith({ days: 4 }) },
       { id: '5+', label: '5天以上', count: countWith({ days: '5+' }) }
+    ],
+    kind: [
+      { id: 'all', label: '全部類型', count: countWith({ kind: 'all' }) },
+      { id: 'pass', label: 'Pass 路線', count: countWith({ kind: 'pass' }) }
     ]
   }
 }
 
 export function hasActiveItineraryFilters(filters: ItineraryFilters): boolean {
-  return filters.region !== 'all' || filters.days !== 'all'
+  return filters.region !== 'all' || filters.days !== 'all' || filters.kind !== 'all'
 }

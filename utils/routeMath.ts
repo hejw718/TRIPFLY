@@ -199,8 +199,11 @@ export function estimateTravelMinutes(
     const sorted = [...seen.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id)
     return [place.id, ...sorted.filter((id) => id !== place.id)]
   }
-  let known: ReturnType<typeof findKnownTransitSegment> = undefined
-  outer: for (const fromId of candidateIds(from)) {
+  // 自己的 id 直接命中表格優先；沒命中又在步行距離內，就不借鄰近地點的路段
+  // （例如松島兩個相隔 100 公尺的設施，會被代成「松島纜車 ↔ 甘川洞」的公車 20 分）。
+  let known: ReturnType<typeof findKnownTransitSegment> = findKnownTransitSegment(from.id, to.id)
+  const walkable = roadKm < 1.1
+  if (!known && !walkable) outer: for (const fromId of candidateIds(from)) {
     for (const toId of candidateIds(to)) {
       if (fromId === toId) continue
       known = findKnownTransitSegment(fromId, toId)

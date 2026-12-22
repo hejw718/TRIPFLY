@@ -6,7 +6,21 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
     {
       id: 'pass-busan-vbp',
       kind: 'attraction-pass',
-      coveredPlaceIds: ['busan-songdo-cable', 'busan-blueline-mipo', 'busan-shinsegae'],
+      // 2026-12-21 依 visitbusanpass.com 補上免費設施（Moving Photo 只是折扣，不列入）
+      coveredPlaceIds: [
+        'busan-songdo-cable',
+        'busan-blueline-mipo',
+        'busan-shinsegae',
+        'busan-songdo-laser-arena',
+        'busan-arte-museum',
+        'busan-cheongsapo-beach-train',
+        'busan-x-the-sky',
+        'busan-club-d-oasis',
+        'busan-skyline-luge',
+        'busan-lotte-world',
+        'busan-running-man',
+        'busan-samjeong-laser-arena'
+      ],
       name: 'Visit Busan Pass（24H / 48H）',
       provider: 'KKday',
       tag: '景點＋海岸列車回本',

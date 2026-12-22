@@ -1,3 +1,4 @@
+import { carryEditorialFields, DEFAULT_COMMUNITY_FAQS } from '~/utils/editorialItinerary'
 // 公開投稿轉換：把規劃器行程原樣快照成公開行程。
 //
 // 鐵則（2026-12-11 事故後訂定）：
@@ -192,7 +193,8 @@ export function buildCommunityItinerary(
     country: cleanText(body.country, 40) || resolveDestinationCountry(cityId, body.customDestination) || (body.customDestination?.trim() ? '' : CITY_META[cityId].country)
   }
   const title = cleanText(body.title, 60)
-  const authorName = cleanText(body.authorName, 20)
+  // 站方上稿的篇：署名維持後台設定的站方名稱（例如直直走編輯部），不被發布者暱稱蓋掉
+  const authorName = existing?.editorial && existing.authorName ? existing.authorName : cleanText(body.authorName, 20)
   const summaryNote = cleanMultiline(body.summaryNote, 180)
   const transportMode = body.transportMode === 'car' ? 'car' : body.transportMode === 'taxi' ? 'taxi' : 'transit'
   const flight = sanitizeFlight(body.flight)
@@ -523,13 +525,9 @@ export function buildCommunityItinerary(
     customPlaces: [...snapshotPlaces.values()],
     recommendedPasses,
     days: formattedDays,
-    faqs: [
-      {
-        question: '這份行程可以直接修改成我的版本嗎？',
-        answer:
-          '可以！點擊頁面上方標題旁的「複製到我的行程」，免登入即可自由增減景點、調整順序並重新計算移動時間。'
-      }
-    ]
+    faqs: DEFAULT_COMMUNITY_FAQS,
+    // 管理員在後台補的站方欄位（站方上稿、Pass 路線、說明、常見問題）重新發布時保留
+    ...carryEditorialFields(existing)
   }
 }
 

@@ -65,8 +65,11 @@ const routePreview = computed(() => {
         </div>
 
         <div class="flex min-h-[24px] flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          <span class="badge badge-success badge-pill badge-sm">
-            {{ trip.authorName || '直直走' }}
+          <span class="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span class="badge badge-success badge-pill badge-sm">
+              {{ trip.authorName || '直直走' }}
+            </span>
+            <span v-if="trip.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm">Pass 路線</span>
           </span>
           <span v-if="!compact" class="ml-auto whitespace-nowrap text-[11px] text-[#7B91A1]">
             {{ publishDate ? `${publishDate} 公開` : `更新於 ${trip.updatedAt}` }}
@@ -89,7 +92,7 @@ const routePreview = computed(() => {
           {{ trip.totalBudgetTwd.split('（')[0] }}
         </p>
         <p v-if="!compact" class="text-[10px] text-[#7B91A1]">
-          含當地交通餐飲門票・不含機酒
+          {{ trip.routeKind === 'pass' ? 'Pass 卡價・交通餐費另計' : '含當地交通餐飲門票・不含機酒' }}
         </p>
       </div>
       <p v-else class="text-[11px] text-[#7B91A1]">預算未公開</p>

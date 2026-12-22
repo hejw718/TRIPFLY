@@ -108,6 +108,8 @@ const TICKET_ESTIMATE_TWD: Record<string, number> = {
   'busan-songdo-cable': 420,
   'busan-blueline-mipo': 450,
   'busan-shinsegae': 590,
+  // 官網單買價：Luge 2 趟 25,000 韓元
+  'busan-skyline-luge': 590,
   'seoul-gyeongbokgung': 70,
   'seoul-namsan-tower': 480,
   'seoul-lotte-world': 1350,

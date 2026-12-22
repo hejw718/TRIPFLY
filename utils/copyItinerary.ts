@@ -55,7 +55,8 @@ export function buildPlannerStateFromItinerary(
     transportMode: itinerary.transportMode === '自駕為主' ? 'car' : 'transit',
     flight: options.flight,
     customPlaces: itinerary.customPlaces,
-    ownedPassIds: itinerary.isCommunity
+    // 旅人投稿的票券是作者自己買過的；站方上稿的是推薦讀者買的，不能預設成已購
+    ownedPassIds: itinerary.isCommunity && !itinerary.editorial
       ? itinerary.recommendedPasses.map((p) => p.id)
       : undefined,
     days: itinerary.days.map((day) => {
