@@ -2835,8 +2835,16 @@ function handleWishSchedule(wish: TripWish, dayIndex: number) {
   scheduleWishInto(wish, base, dayIndex);
 }
 function wishPlaceForSchedule(wish: TripWish): Place {
-  // 內建景點用資料庫那筆（營業時間、票券資料齊全）；其他用許願時的快照
-  const builtin = getPlaceById(wish.place.id);
+  // 內建景點用資料庫那筆（營業時間、票券資料齊全）；其他用許願時的快照。
+  // 許願搜尋常拿到外部地點 id，跟資料庫不同筆：同名或座標 300 公尺內也認成同一站，
+  // 不然排進去會先顯示營業時間未確認，重新整理才對上。
+  const builtin =
+    getPlaceById(wish.place.id) ||
+    placePool().find(
+      (p) =>
+        p.name === wish.place.name ||
+        (wish.place.lat && wish.place.lng && calculateDistanceKm(p.lat, p.lng, wish.place.lat, wish.place.lng) < 0.3 && (p.name.includes(wish.place.name) || wish.place.name.includes(p.name))),
+    );
   const base =
     builtin ||
     wishToPlace(wish, {
