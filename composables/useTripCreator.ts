@@ -196,13 +196,14 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   }
 
   // 空白開始：已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白
-  function startBlank(opts?: { track?: boolean; beforeNavigate?: () => void; query?: Record<string, string>; replace?: boolean }) {
+  function startBlank(opts?: { track?: boolean; beforeNavigate?: () => void; query?: Record<string, string>; replace?: boolean; alwaysNew?: boolean }) {
     if (opts?.track) {
       trackEvent('create_trip_blank', {})
     }
     opts?.beforeNavigate?.()
-    // 有純空白草稿就重用，否則開全新 id（不落到 /planner/new 那份舊草稿）
-    const to = { path: blankPlannerPath(), query: opts?.query }
+    // 有純空白草稿就重用，否則開全新 id（不落到 /planner/new 那份舊草稿）；
+    // alwaysNew：貼上檢查會整份取代，連空白草稿也不重用，一定是新的一份
+    const to = { path: blankPlannerPath(opts?.alwaysNew ? null : undefined), query: opts?.query }
     // 深連結直接轉過去用 replace：按返回不會又回到會自動轉走的首頁
     if (opts?.replace) router.replace(to)
     else router.push(to)
@@ -212,7 +213,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   function startPasteCheck(opts?: { beforeNavigate?: () => void; query?: Record<string, string>; replace?: boolean; source?: string }) {
     trackEvent('create_trip_paste_check', { source: opts?.source || 'create_sheet' })
     // 貼上會整份取代，一定要落在空白行程，不能蓋掉舊草稿
-    startBlank({ beforeNavigate: opts?.beforeNavigate, replace: opts?.replace, query: { ...(opts?.query || {}), import: 'own' } })
+    startBlank({ beforeNavigate: opts?.beforeNavigate, replace: opts?.replace, alwaysNew: true, query: { ...(opts?.query || {}), import: 'own' } })
   }
 
   async function generateTrip(overrides: GenerateTripOverrides = {}) {

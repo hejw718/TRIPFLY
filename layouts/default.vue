@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
-import { listMyTrips } from '~/utils/myTrips'
+import { listMyTrips, MY_TRIPS_CHANGED_EVENT } from '~/utils/myTrips'
 
 // 全站共用外框：編輯部極簡導覽列（支援手機版常駐次導覽）、本機已存行程智慧直達與頁尾
 const route = useRoute()
@@ -74,10 +74,15 @@ onMounted(() => {
   scanLocalSavedTrips()
   void fetchMe()
   window.addEventListener('scroll', handleWindowScroll, { passive: true })
+  // 刪除／清理行程不換網址，要靠事件重算徽章；storage 事件涵蓋其他分頁的變動
+  window.addEventListener(MY_TRIPS_CHANGED_EVENT, scanLocalSavedTrips)
+  window.addEventListener('storage', scanLocalSavedTrips)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleWindowScroll)
+  window.removeEventListener(MY_TRIPS_CHANGED_EVENT, scanLocalSavedTrips)
+  window.removeEventListener('storage', scanLocalSavedTrips)
 })
 </script>
 

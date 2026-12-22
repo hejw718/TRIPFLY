@@ -18,6 +18,7 @@ import {
   type StopLocation,
 } from "~/utils/routeTextImport";
 import type { OwnTripSelection } from "~/utils/ownTripImport";
+import { listMyTrips, type MyTripSummary } from "~/utils/myTrips";
 
 export interface RouteTextImportSelection {
   sourceTitle: string;
@@ -42,11 +43,13 @@ const props = defineProps<{
   mode?: RouteTextMode;
   /** own 模式：依文章目的地決定定位用的城市（新的空白行程預設目的地不一定對） */
   ownGeoContext?: (destination?: string) => { city: string; customCity: string };
+  /** 目前這份行程的 id：重複匯入檢查時排除自己 */
+  currentTripId?: string;
 }>();
 const emit = defineEmits<{
   close: [];
   apply: [selection: RouteTextImportSelection];
-  "apply-own": [selection: OwnTripSelection & { destination?: string }];
+  "apply-own": [selection: OwnTripSelection & { destination?: string; startDate?: string }];
 }>();
 const isOwn = computed(() => props.mode === "own");
 
@@ -263,12 +266,13 @@ function hotelLocation(di: number): StopLocation | null {
   return null;
 }
 
-const ownSelection = computed<(OwnTripSelection & { destination?: string }) | null>(() => {
+const ownSelection = computed<(OwnTripSelection & { destination?: string; startDate?: string }) | null>(() => {
   const ex = extract.value;
   if (!ex || !isOwn.value) return null;
   return {
     title: ex.title,
     destination: ex.destination,
+    ...(ex.startDate ? { startDate: ex.startDate } : {}),
     days: ex.days.map((d, di) => ({
       title: d.title,
       stops: d.stops
@@ -305,6 +309,13 @@ const ownSummary = computed(() => {
     transit: stops.filter((s) => s.stop.kind === "transit").length,
     hotels: hotelNames.size,
   };
+});
+
+// 重複匯入：這台裝置已經有同名、同天數的行程（多半是同一段貼過一次），提醒打開那份
+const duplicateTrip = computed<MyTripSummary | null>(() => {
+  const ex = extract.value;
+  if (!isOwn.value || !ex?.title || !import.meta.client) return null;
+  return listMyTrips().find((t) => t.id !== props.currentTripId && t.title === ex.title && t.daysCount === ex.days.length) || null;
 });
 
 /** 定位狀態誠實標示：精準／推估／未定位 */
@@ -379,6 +390,10 @@ function dayOptionLabel(i: number) {
         <p v-if="existingPoints.length" role="status" data-testid="route-text-replace-warning" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
           這份行程原本的站會被換成貼上的內容（建立後可以復原）。
         </p>
+        <div v-if="duplicateTrip" role="status" data-testid="route-text-duplicate" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
+          你已經有一份「{{ duplicateTrip.title }}」（{{ duplicateTrip.daysCount }} 天），可能是同一段貼過了。
+          <NuxtLink :to="`/planner/${duplicateTrip.id}`" class="font-medium underline underline-offset-4" @click="emit('close')">打開那份</NuxtLink>，或照樣建立新的一份。
+        </div>
 
         <div v-if="extract.flight" class="rounded-2xl border border-[#E6EEF3] p-3" data-testid="route-text-flight">
           <p class="text-card font-bold text-[#1E3240]">✈️ 航班</p>
@@ -387,6 +402,9 @@ function dayOptionLabel(i: number) {
           </p>
           <p v-if="extract.flight.departureTime" class="text-body text-[#1E3240]">
             回程 {{ extract.flight.departureTime }} 起飛{{ extract.flight.departureAirport ? `・${extract.flight.departureAirport.name}` : "" }}{{ extract.flight.returnFlightNo ? `（${extract.flight.returnFlightNo}）` : "" }}
+          </p>
+          <p v-else class="text-desc text-[#8A5A00]" data-testid="route-text-return-missing">
+            回程：原文沒寫起飛時間，建好後先空著（待填），到 STEP 02 補上
           </p>
         </div>
 

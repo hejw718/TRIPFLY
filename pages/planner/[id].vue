@@ -425,7 +425,7 @@ const PLANNER_STEPS = computed(() => [
   { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
   state.value.tripKind === "local"
     ? { step: 2 as const, short: "喜好", title: "喜好與移動方式" }
-    : { step: 2 as const, short: "喜好班機住宿", title: "喜好・班機・住宿" },
+    : { step: 2 as const, short: "班機住宿", title: "喜好・班機・住宿" },
   { step: 3 as const, short: "時間軸", title: "時間軸排程" },
   { step: 4 as const, short: "傳給旅伴", title: "傳給旅伴" },
 ]);
@@ -1190,6 +1190,9 @@ function ownGeoContext(dest?: string) {
 // 匯入後的檢查結果：每天跑一次跟時間軸上方同一套健檢（daySanityAlerts），彙總成一張清單
 interface ImportCheckDay { dayIndex: number; alerts: SanityAlert[] }
 const importCheck = ref<ImportCheckDay[] | null>(null);
+const importCheckRef = ref<HTMLElement | null>(null);
+// 原文沒寫、系統先補上的值（出發日期、推算的起飛時間、沒寫的回程時間），檢查結果裡標出來
+const importFilledNotes = ref<string[]>([]);
 function collectAllDayAlerts(): ImportCheckDay[] {
   const keep = activeDayIndex.value;
   const out = state.value.days.map((_, i) => {
@@ -1205,9 +1208,12 @@ function jumpToImportCheck(dayIndex: number, stopIdx?: number) {
   if (typeof stopIdx === "number") nextTick(() => jumpToAlertStop(stopIdx));
 }
 
-function applyOwnTripImport(sel: OwnTripSelection & { destination?: string }) {
+function applyOwnTripImport(sel: OwnTripSelection & { destination?: string; startDate?: string }) {
   if (isReadonly.value) return;
   pushUndoSnapshot();
+  const notes: string[] = [];
+  if (sel.startDate) state.value.startDate = sel.startDate;
+  else notes.push(`出發日期：原文沒寫，先用預設的 ${state.value.startDate}，記得改成你的出發日（STEP 01）`);
   const target = ownTripDestination(sel.destination);
   if (target) {
     state.value.cityId = target.cityId;
@@ -1227,6 +1233,10 @@ function applyOwnTripImport(sel: OwnTripSelection & { destination?: string }) {
   // 只換掉系統預設的標題，使用者自己取的名字不動
   const defaultTitle = !state.value.title || /^我的新行程$|^自訂行程/.test(state.value.title);
   applyOwnTripToPlan(state.value, result, { title: defaultTitle && sel.title ? sel.title : undefined });
+  const f = state.value.flight;
+  if (f?.arrivalTime && !f.outboundDepartTime) notes.push(`去程起飛時間：原文只寫 ${f.arrivalTime} 落地，登機證上的起飛時間是推算的`);
+  if (f && !f.departureTime) notes.push("回程航班：原文沒寫起飛時間，先空著（待填），最後一天的行程沒辦法檢查趕不趕得上飛機");
+  importFilledNotes.value = notes;
   state.value.draftTouched = true;
   showRouteTextImport.value = false;
   activeDayIndex.value = 0;
@@ -1236,7 +1246,12 @@ function applyOwnTripImport(sel: OwnTripSelection & { destination?: string }) {
   nextTick(() => {
     importCheck.value = collectAllDayAlerts();
     const issues = importCheckIssueDays.value.length;
-    showActionToast(issues ? `已建好 ${result.days.length} 天，有 ${issues} 天要注意，看上方檢查結果` : `已建好 ${result.days.length} 天，沒發現接不上或打烊的問題`, true);
+    showActionToast(issues ? `已建好 ${result.days.length} 天，有 ${issues} 天要注意，看檢查結果` : `已建好 ${result.days.length} 天，沒發現接不上或打烊的問題`, true);
+    // 手機上頂部卡片就佔滿一屏：直接捲到檢查結果，不用自己往下滑找
+    nextTick(() => {
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      importCheckRef.value?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    });
   });
 }
 
@@ -3274,10 +3289,11 @@ const {
       </button>
     </div>
 
-    <!-- 頂部標頭：切換器在標題上方靠右、標題全寬可換行、副標全寬不碎行 -->
-    <section class="paper-panel p-5 sm:p-6 space-y-4">
-      <div class="flex flex-col gap-1.5">
-        <div class="order-2 w-full min-w-0 space-y-1.5">
+    <!-- 頂部標頭：手機上標題與切換器同一列、副標只留重點、步驟一排四格，
+         讓第一屏就看得到當天行程；桌機切換器在標題上方靠右 -->
+    <section class="paper-panel p-4 sm:p-6 space-y-3 sm:space-y-4">
+      <div class="flex items-start gap-2 sm:flex-col sm:items-stretch sm:gap-1.5">
+        <div class="order-1 min-w-0 flex-1 space-y-1 sm:order-2 sm:w-full sm:flex-none sm:space-y-1.5">
           <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
           <label for="trip-title" class="sr-only">行程名稱</label>
           <textarea
@@ -3289,19 +3305,20 @@ const {
             @keydown.enter.prevent
           />
           <p class="text-desc flex w-full flex-wrap items-center gap-x-1 text-[#7B91A1]">
-            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true">・</span><span class="min-w-0"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已自動儲存 {{ lastSavedAt }}</span></template>
+            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden min-w-0 sm:inline"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true" :class="isReadonly ? '' : 'hidden sm:inline'">・</span><span class="whitespace-nowrap" :class="isReadonly ? '' : 'hidden sm:inline'">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap"><span class="hidden sm:inline">已自動</span>儲存 {{ lastSavedAt }}</span></template>
           </p>
         </div>
 
         <!-- 多行程切換：標題上方靠右的安靜小按鈕，不擠壓標題 -->
-        <div v-if="!isReadonly" class="relative order-1 self-end">
+        <div v-if="!isReadonly" class="relative order-2 shrink-0 pt-1 sm:order-1 sm:self-end sm:pt-0">
           <button
             type="button"
             class="text-desc inline-flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showTripsSwitcher"
             @click="toggleTripsSwitcher"
           >
-            切換行程（{{ savedTripsList.length }} 份）
+            <span class="sm:hidden" :aria-label="`切換行程（${savedTripsList.length} 份）`">切換</span>
+            <span class="hidden sm:inline">切換行程（{{ savedTripsList.length }} 份）</span>
             <ChevronIcon :open="showTripsSwitcher" />
           </button>
 
@@ -3403,12 +3420,12 @@ const {
         </div>
       </div>
 
-      <!-- 動作列：等高 44px，手冊主、分享次、更多安靜；手機寬度不夠時換行，絕不撐寬整頁 -->
-      <div class="flex flex-wrap items-center gap-2">
+      <!-- 動作列：手機一排等寬（跟下面 STEP 四格對齊），復原收進「更多」；桌機照舊靠左排 -->
+      <div class="flex items-center gap-1.5 sm:flex-wrap sm:gap-2">
         <button
           v-if="plannerStep !== 4"
           type="button"
-          class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-3 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
+          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-1 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
           :class="totalStopsCount === 0 ? 'opacity-60' : ''"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
@@ -3417,25 +3434,26 @@ const {
           @click="handleOpenTripGuide"
         >
           <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
-          {{ creatingCloudTrip ? "準備中…" : "出門手冊" }} <ExternalIcon v-if="!creatingCloudTrip" />
+          {{ creatingCloudTrip ? "準備中…" : "出門手冊" }} <ExternalIcon v-if="!creatingCloudTrip" class="hidden sm:inline-block" />
         </button>
 
         <button
           v-if="plannerStep !== 4"
           type="button"
-          class="flex-1 min-w-0 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-3 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
+          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto max-sm:text-label inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-1 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
           @click="handleShareReadonly"
         >
           <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
-          {{ creatingCloudTrip ? "準備中…" : "分享與共編" }}
+          <template v-if="creatingCloudTrip">準備中…</template>
+          <template v-else><span class="sm:hidden">分享共編</span><span class="hidden sm:inline">分享與共編</span></template>
         </button>
 
         <button
           v-if="plannerStep !== 4 && !isReadonly"
           type="button"
-          class="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] text-[#1E3240] font-medium px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto sm:shrink-0 max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] text-[#1E3240] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
           data-testid="open-wish-pool"
           @click="openWishPool"
         >
@@ -3447,16 +3465,17 @@ const {
           v-if="!isReadonly && undoStack.length > 0"
           type="button"
           title="復原上一步（Ctrl+Z）"
-          class="shrink-0 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+          class="hidden sm:inline-block shrink-0 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
           @click="handleUndo"
         >
           ↶ 復原
         </button>
 
-        <div class="relative shrink-0">
+        <div class="relative sm:flex-none sm:basis-auto sm:shrink-0" :class="plannerStep === 4 ? 'ml-auto shrink-0' : 'min-w-0 flex-1 basis-0'">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+            class="w-full max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+            :class="plannerStep === 4 ? 'px-3.5' : 'px-1'"
             :aria-expanded="showMoreActions"
             @click="showMoreActions = !showMoreActions"
           >
@@ -3468,6 +3487,14 @@ const {
             v-if="showMoreActions"
             class="text-desc absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#D7E1E8] shadow-lg py-1.5 z-30"
           >
+            <button
+              v-if="!isReadonly && undoStack.length > 0"
+              type="button"
+              class="sm:hidden w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] border-b border-[#E6EEF3] mb-1"
+              @click="showMoreActions = false; handleUndo()"
+            >
+              ↶ 復原上一步
+            </button>
             <button
               type="button"
               class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
@@ -3498,20 +3525,20 @@ const {
 
       <div
         v-if="authLoaded && !authUser && !isReadonly && totalStopsCount > 0 && !guestSavePromptDismissed"
-        class="text-desc relative flex flex-wrap items-center gap-2 rounded-2xl border border-[#E1EAF0] bg-[#F8FAFB] px-3.5 py-2.5 pr-10 text-[#5D7485]"
+        class="text-desc relative flex items-center gap-2 rounded-2xl border border-[#E1EAF0] bg-[#F8FAFB] py-1.5 pl-3.5 pr-10 text-[#5D7485] sm:flex-wrap sm:py-2.5"
       >
-        <span class="flex-1 min-w-[200px]">登入後這份行程會存進你的帳號，換手機也找得到。</span>
+        <span class="min-w-0 flex-1 sm:min-w-[200px]"><span class="sm:hidden">登入保存，換手機也找得到</span><span class="hidden sm:inline">登入後這份行程會存進你的帳號，換手機也找得到。</span></span>
         <button
           type="button"
-          class="shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-medium text-[#5D7485] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-sm"
+          class="shrink-0 rounded-full border border-[#D7E1E8] bg-white px-3 sm:px-4 font-medium text-[#5D7485] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-sm"
           @click="loginWithGoogle()"
         >
-          用 Google 登入保存
+          <span class="sm:hidden">登入</span><span class="hidden sm:inline">用 Google 登入保存</span>
         </button>
         <button
           type="button"
           aria-label="關閉提示"
-          class="absolute right-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#A9BCC8] transition-colors hover:text-[#1E3240]"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#A9BCC8] transition-colors hover:text-[#1E3240]"
           @click="guestSavePromptDismissed = true"
         >
           ✕
@@ -3553,7 +3580,7 @@ const {
       <nav
         ref="plannerStepsRef"
         aria-label="行程規劃步驟"
-        class="pt-3 border-t border-[#E6EEF3] grid grid-cols-2 sm:grid-cols-4 gap-2 scroll-mt-32"
+        class="pt-3 border-t border-[#E6EEF3] grid grid-cols-4 gap-1.5 sm:gap-2 scroll-mt-32"
       >
         <PlannerStepTabs
           :steps="PLANNER_STEPS"
@@ -3674,8 +3701,9 @@ const {
         <!-- 貼上排好的行程後：整份每天的檢查結果 -->
         <section
           v-if="importCheck"
+          ref="importCheckRef"
           data-testid="import-check"
-          class="rounded-2xl border px-4 py-3"
+          class="scroll-mt-24 rounded-2xl border px-4 py-3"
           :class="importCheckIssueDays.length ? 'border-[#F0D9A8] bg-[#FFF9EC]' : 'border-[#B9CFC2] bg-[#EFF5F1]'"
           aria-label="行程檢查結果"
         >
@@ -3686,7 +3714,7 @@ const {
             <button type="button" class="text-desc shrink-0 text-[#5D7485] underline underline-offset-4" @click="importCheck = null">收起</button>
           </div>
           <p v-if="!importCheckIssueDays.length" class="text-desc mt-1 text-[#385347]">每天的交通段都接得上，也沒有排到打烊或公休。改了行程，每天上方會即時提醒。</p>
-          <ul v-else class="mt-2 space-y-2">
+          <ul v-if="importCheckIssueDays.length" class="mt-2 space-y-2" data-testid="import-check-days">
             <li v-for="d in importCheckIssueDays" :key="d.dayIndex">
               <p class="text-label font-bold text-[#1E3240]">D{{ state.days[d.dayIndex]?.dayNumber ?? d.dayIndex + 1 }}</p>
               <ul class="mt-0.5 space-y-0.5">
@@ -3703,6 +3731,12 @@ const {
               </ul>
             </li>
           </ul>
+          <div v-if="importFilledNotes.length" class="mt-3 rounded-xl bg-white/70 px-3 py-2" data-testid="import-filled-notes">
+            <p class="text-label font-bold text-[#1E3240]">系統先補上的（原文沒寫）</p>
+            <ul class="mt-0.5 space-y-0.5">
+              <li v-for="(n, i) in importFilledNotes" :key="i" class="text-desc break-words text-[#5D7485]">・{{ n }}</li>
+            </ul>
+          </div>
         </section>
 
         <!-- 行程合理性檢查（抽離至 PlannerSanityAlerts.vue） -->
@@ -4197,7 +4231,7 @@ const {
           <button
             v-if="plannerStep > 1 && plannerStep !== 3"
             type="button"
-            class="shrink-0 w-[132px] sm:w-[176px] rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium transition-colors btn-h-md whitespace-nowrap"
+            class="shrink-0 w-[104px] sm:w-[176px] rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#5D7485] hover:text-[#1E3240] font-medium transition-colors btn-h-md whitespace-nowrap"
             :title="plannerStep === 4 ? '回到第 3 步修改景點' : '上一步：目的地與日期'"
             @click="goToPlannerStep((plannerStep - 1) as PlannerStep)"
           >
@@ -4208,14 +4242,14 @@ const {
           <nav
             ref="bottomDayTabsRef"
             aria-label="切換天數"
-            class="flex w-full min-w-0 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pl-1 pr-10 scroll-pl-1 [-webkit-overflow-scrolling:touch]"
+            class="flex w-full min-w-0 touch-pan-x items-center gap-1 sm:gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pl-1 pr-10 scroll-pl-1 [-webkit-overflow-scrolling:touch]"
           >
             <button
               v-for="(day, idx) in state.days"
               :key="`bottom-day-tab-${day.dayNumber}`"
               :data-day-tab-idx="idx"
               type="button"
-              class="h-[38px] min-w-[38px] shrink-0 whitespace-nowrap font-mono-num px-2.5 border transition-colors"
+              class="h-[38px] min-w-[38px] shrink-0 whitespace-nowrap font-mono-num px-2 sm:px-2.5 border transition-colors"
               :class="
                 activeDayIndex === idx
                   ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
@@ -4242,13 +4276,13 @@ const {
           <button
             v-if="plannerStep < 4"
             type="button"
-            class="h-[42px] shrink-0 w-[132px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
+            class="h-[42px] shrink-0 w-[104px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
             :title="plannerStep === 1 ? `下一步：${PLANNER_STEPS[1].title}` : plannerStep === 2 ? '下一步：時間軸' : '下一步：傳給旅伴'"
             @click="goToPlannerStep((plannerStep + 1) as PlannerStep)"
           >
             下一步 →
           </button>
-          <div v-else class="shrink-0 w-[132px] sm:w-[176px]"></div>
+          <div v-else class="shrink-0 w-[104px] sm:w-[176px]"></div>
         </div>
       </div>
 
@@ -4400,6 +4434,7 @@ const {
       :existing-points="routeTextExistingPoints"
       :mode="routeTextMode"
       :own-geo-context="ownGeoContext"
+      :current-trip-id="plannerId"
       @close="showRouteTextImport = false"
       @apply="applyRouteTextImport"
       @apply-own="applyOwnTripImport"

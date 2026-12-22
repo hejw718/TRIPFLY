@@ -347,3 +347,15 @@ export async function refreshMyTripsFromCloud(
 export function blankPlannerPath(reusableId: string | null = findReusableBlankDraftId(), now = Date.now()): string {
   return reusableId ? `/planner/${reusableId}` : `/planner/trip-${now.toString(36)}`
 }
+
+/** 本機行程清單變動（刪除、清理）時通知全站外框重算導覽徽章份數 */
+export const MY_TRIPS_CHANGED_EVENT = 'tripfly:trips-changed'
+
+export function notifyMyTripsChanged(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.dispatchEvent(new Event(MY_TRIPS_CHANGED_EVENT))
+  } catch {
+    // 忽略
+  }
+}

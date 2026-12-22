@@ -505,8 +505,10 @@ export function resolveFlightLegs(
   // 不可整段套示範航班時間冒充作者航班。只填一邊時另一邊推算並標示（下方 timeNote）。
   const outHasTime = isHhmm(flight?.outboundDepartTime) || isHhmm(flight?.arrivalTime)
   const retHasTime = isHhmm(flight?.departureTime) || isHhmm(flight?.returnArrivalTime)
-  const outMissing = authorOnly && !outHasTime
-  const retMissing = authorOnly && !retHasTime
+  // 有自己的航班、但某一段完全沒填時間：不管是誰在看都顯示「—」，不拿示範航班時間
+  // 冒充（以前規劃器裡會顯示示範的回程 12:00，跟時間軸的「回程航班・待填」對不起來）
+  const outMissing = !isSample && !outHasTime
+  const retMissing = !isSample && !retHasTime
 
   const outArrive = outMissing ? '—' : flight?.arrivalTime || sample.outbound.arriveTime
   const outDepart = outMissing
@@ -600,7 +602,7 @@ export function resolveFlightLegs(
     timeNote: isSample
       ? '示範航班，訂好票再填真實時間'
       : outMissing
-        ? '作者沒填這段航班時間'
+        ? '這段還沒填航班時間'
         : !flight?.outboundDepartTime && flight?.arrivalTime
           ? '起飛時間為推算估計，訂好票再填'
           : undefined,
@@ -627,7 +629,7 @@ export function resolveFlightLegs(
     timeNote: isSample
       ? '示範航班，訂好票再填真實時間'
       : retMissing
-        ? '作者沒填這段航班時間'
+        ? '這段還沒填航班時間'
         : !flight?.returnArrivalTime && flight?.departureTime
           ? '抵達時間為推算估計，訂好票再填'
           : undefined,

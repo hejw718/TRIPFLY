@@ -9,6 +9,7 @@ import type { CityId, FlightSchedule, HotelStayItem, Place, PlannerState, Segmen
 import {
   APPROX_SUMMARY,
   CATEGORY_TO_PLACE,
+  TIME_OF_DAY_RULES,
   UNLOCATED_SUMMARY,
   type RouteTextFlight,
   type RouteTextSpot,
@@ -53,6 +54,9 @@ export interface OwnTripResult {
   hotels: HotelStayItem[]
   flight?: Pick<FlightSchedule, 'arrivalTime' | 'departureTime' | 'outboundFlightNo' | 'returnFlightNo'>
 }
+
+/** 原文時段詞存在站的 tag（跟著站移動，不用另外維護索引）：「原文時段:早上」 */
+export const TIME_HINT_TAG = '原文時段:'
 
 const TRANSIT_LABEL: Record<NonNullable<RouteTextStop['transitMode']>, string> = {
   bus: '巴士',
@@ -237,9 +241,12 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
         }
         continue
       }
+      // 站本身的停留＝這類地點的建議停留（樂園 6 小時）；原文有寫停留才另外覆寫，
+      // 原文寫得比建議短很多時健檢會點名（daySanityAlerts short-stay）
       const place = makePlace(nextId('txt'), stop.name, location, lastLoc, {
         category: CATEGORY_TO_PLACE[stop.category],
-        stayMinutes: stop.stayMinutes || (stop.category === 'food' ? 60 : 90),
+        stayMinutes: stop.suggestedStayMinutes || stop.stayMinutes || (stop.category === 'food' ? 60 : 90),
+        tags: ['文字匯入', ...(stop.timeOfDay ? [`${TIME_HINT_TAG}${TIME_OF_DAY_RULES[stop.timeOfDay].label}`] : [])],
         estimatedCostTwd: stop.category === 'food' ? 400 : 300,
         ...(stop.localName ? { localName: stop.localName } : {}),
         ...(stop.address ? { localAddress: stop.address } : {}),

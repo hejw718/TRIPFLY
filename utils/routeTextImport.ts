@@ -51,6 +51,22 @@ export interface RouteTextStop {
   transitMode?: RouteTextTransitMode
   /** 交通段的顯示名稱，例如「濃飛巴士 名古屋 → 高山」 */
   lineName?: string
+  /** 只有 own 模式：這類地點一般建議停留分鐘（原文沒寫停留時用來排，例如樂園 360） */
+  suggestedStayMinutes?: number
+  /** 只有 own 模式：原文寫的時段詞（「早上去新穗高」），用來檢查排的時間差太多 */
+  timeOfDay?: RouteTextTimeOfDay
+}
+
+export type RouteTextTimeOfDay = 'morning' | 'noon' | 'afternoon' | 'evening' | 'night'
+
+/** 時段詞：顯示用的中文與合理開始時間範圍（分鐘），排的時間超出範圍 30 分鐘以上就提醒 */
+// 這個時段「開始」的合理範圍（已含寬限，檢查時不再放寬）：早上排到 11:47 才開始就該提醒
+export const TIME_OF_DAY_RULES: Record<RouteTextTimeOfDay, { label: string; from: number; to: number }> = {
+  morning: { label: '早上', from: 5 * 60 + 30, to: 11 * 60 },
+  noon: { label: '中午', from: 10 * 60 + 30, to: 14 * 60 },
+  afternoon: { label: '下午', from: 12 * 60, to: 17 * 60 },
+  evening: { label: '傍晚', from: 15 * 60 + 30, to: 19 * 60 },
+  night: { label: '晚上', from: 17 * 60, to: 23 * 60 + 30 },
 }
 
 export interface RouteTextDay {
@@ -80,6 +96,8 @@ export interface RouteTextExtract {
   destination?: string
   days: RouteTextDay[]
   flight?: RouteTextFlight
+  /** 只有 own 模式：原文有寫的出發日期（YYYY-MM-DD） */
+  startDate?: string
 }
 
 export const ROUTE_TEXT_LIMITS = { maxChars: 8000, maxDays: 10, maxStopsPerDay: 15, maxStops: 60 }
@@ -127,6 +145,7 @@ export const ROUTE_TEXT_OWN_PROMPT = `你是旅遊行程整理助手。下面「
 {
   "title": "行程標題，20 字內",
   "destination": "主要目的地城市，繁體中文，例如 名古屋、釜山",
+  "startDate": "原文有寫第一天的日期才填 YYYY-MM-DD（沒寫年份就填最近一個還沒過的那天），沒寫填 null",
   "flight": {
     "arrivalTime": "去程班機落地時間 HH:MM（當地時間），原文沒寫填 null",
     "departureTime": "回程班機起飛時間 HH:MM（當地時間），原文沒寫填 null",
@@ -146,7 +165,9 @@ export const ROUTE_TEXT_OWN_PROMPT = `你是旅遊行程整理助手。下面「
           "address": "原文有寫的地址，原樣照抄；沒寫就留空",
           "note": "原文對這站的重點，80 字內",
           "stayMinutes": 原文有寫停留時間才填（分鐘），沒寫填 null,
+          "suggestedStayMinutes": 只有 place：這類地點一般建議停留幾分鐘（例如主題樂園 360、大型博物館 150、老街 90、單一餐廳 60），
           "startTime": "place：原文有寫幾點到才填 HH:MM；transit：發車時間 HH:MM；沒寫填 null",
+          "timeOfDay": "原文用時段詞描述這站才填：morning（早上）/ noon（中午）/ afternoon（下午）/ evening（傍晚）/ night（晚上）；沒寫填 null",
           "endTime": "只有 transit：抵達時間 HH:MM，沒寫填 null",
           "lineName": "只有 transit：例如「濃飛巴士 名古屋 → 高山」「JR 特急 飛驒號」",
           "transitMode": "只有 transit：bus / train / ferry / other",
@@ -168,8 +189,10 @@ export const ROUTE_TEXT_OWN_PROMPT = `你是旅遊行程整理助手。下面「
 2. 只收原文寫到的東西，不要自己加地點、時間或飯店。
 3. 搭飛機不要當站點，放 flight。原文沒寫航班就把 flight 填 null。
 4. 有寫時間的長途巴士、火車、渡輪（例如「14:30 巴士去高山」）當成一站 kind=transit，時間照原文。市區內沒寫時間的地鐵、公車轉乘不收。
+   搭車去玩的地方（例如「巴士去合掌村」的合掌村）除了 transit 的 to，還要在 transit 後面另外建一站 kind=place，不能只剩上下車的車站。
+   原文寫「A 或 B」兩個班次時兩個都列出，第二個 optional=true、group 填「或」。
 5. 住宿不要當站點，放那天的 hotel。原文寫「連住」「住 N 晚」或隔天一早從同一個地方出發，可以推知那晚住同一間就填同一間；推不出來填 null；最後一天搭機回國填 null。
-6. 一行寫了好幾個地點要拆成好幾站。沒有特定店家的建議放 tips。
+6. 一行寫了好幾個地點要拆成好幾站。原文寫要去待的地方都要建站：就算只寫區域（例如「名古屋市區」「高山老街一帶」）也建一站 kind=place，name 照原文寫法，不要放 tips。只有「必吃 XX」這種沒有地點的建議才放 tips。
 7. 順序照原文。最多 10 天，每天最多 15 站。
 
 原文：
@@ -273,6 +296,11 @@ function sanitizeStop(raw: unknown, mode: RouteTextMode): RouteTextStop | null {
     const lineName = clean(r.lineName, 40)
     if (lineName) stop.lineName = lineName
   }
+  if (mode === 'own') {
+    const suggested = cleanStay(r.suggestedStayMinutes)
+    if (suggested && !isTransit) stop.suggestedStayMinutes = suggested
+    if (typeof r.timeOfDay === 'string' && r.timeOfDay in TIME_OF_DAY_RULES) stop.timeOfDay = r.timeOfDay as RouteTextTimeOfDay
+  }
   return stop
 }
 
@@ -314,6 +342,9 @@ export function sanitizeRouteTextExtract(raw: unknown, mode: RouteTextMode = 'gu
   if (mode === 'own') {
     const flight = sanitizeFlight(r.flight)
     if (flight) out.flight = flight
+    if (typeof r.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.startDate) && !Number.isNaN(Date.parse(r.startDate))) {
+      out.startDate = r.startDate
+    }
   }
   const title = clean(r.title, 40)
   if (title) out.title = title

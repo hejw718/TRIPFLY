@@ -4,6 +4,7 @@ import {
   formatLastEdited,
   isPureEmptyAccountRecord,
   listMyTrips,
+  notifyMyTripsChanged,
   refreshMyTripsFromCloud,
   scanEmptyDrafts,
   type MyTripSummary,
@@ -195,6 +196,7 @@ function handleDeleteTrip(trip: MyTripSummary, options: { justUnpublished?: bool
       } catch {
         // 忽略無痕模式錯誤
       }
+      notifyMyTripsChanged()
       await removeTripFromAccount(trip.id, { remember: true })
       trips.value = trips.value.filter((item) => item.id !== trip.id)
     },
@@ -223,6 +225,7 @@ function handleCleanupEmptyDrafts() {
           // 忽略無痕模式錯誤
         }
       }
+      notifyMyTripsChanged()
       for (const id of scan.accountIds) {
         await removeTripFromAccount(id)
       }

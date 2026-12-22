@@ -46,7 +46,7 @@ defineEmits<{
       class="text-mini h-[38px] shrink-0 flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 font-mono-num text-[#5D7485]"
       title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
     >
-      <span class="whitespace-nowrap shrink-0">D{{ dayNumber }} 開跑</span>
+      <span class="whitespace-nowrap shrink-0"><span class="hidden sm:inline">D{{ dayNumber }} </span>開跑</span>
       <Time24Input
         :model-value="startTime"
         :disabled="readonly"
@@ -61,7 +61,7 @@ defineEmits<{
       data-testid="meetup-button"
       :disabled="readonly"
       :title="meetupText ? `D${dayNumber} ${meetupText}` : '設定這天幾點、在哪裡集合（會顯示在出門手冊最上面）'"
-      class="text-desc h-[38px] min-w-0 max-w-full shrink truncate whitespace-nowrap rounded-full px-3 transition-colors disabled:cursor-default"
+      class="text-desc h-[38px] min-w-[8rem] max-w-full flex-1 truncate whitespace-nowrap rounded-full px-3 transition-colors disabled:cursor-default sm:min-w-0 sm:flex-none sm:shrink"
       :class="meetupText
         ? 'border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] font-medium enabled:hover:bg-[#D5E4DA]'
         : 'border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
@@ -69,10 +69,12 @@ defineEmits<{
     >
       📍 {{ meetupText || "＋ 集合時間地點" }}
     </button>
-    <div v-if="hasDay" class="flex shrink-0 items-center gap-1" role="group" aria-label="這天的主要移動方式">
+    <!-- 手機：交通方式一組分段按鈕佔滿一排的左邊，複製今天在右；新增一天交給底部天數列的「＋ 一天」 -->
+    <div v-if="hasDay" class="flex h-[38px] min-w-[13.5rem] flex-1 items-center gap-0.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] p-0.5 sm:min-w-0 sm:flex-none" role="group" aria-label="這天的主要移動方式">
       <button v-for="m in [{id:'transit',label:'大眾運輸'},{id:'car',label:'自駕'},{id:'taxi',label:'計程車'}]" :key="m.id" type="button" :disabled="readonly"
-        class="text-desc h-[38px] whitespace-nowrap rounded-full border px-2.5 transition-colors"
-        :class="transportMode === m.id ? 'bg-[#1E3240] text-white border-[#1E3240]' : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8]'"
+        class="text-desc h-full min-w-0 flex-1 whitespace-nowrap rounded-full px-2.5 transition-colors sm:flex-none"
+        :class="transportMode === m.id ? 'bg-[#1E3240] text-white' : 'text-[#5D7485] enabled:hover:text-[#1E3240]'"
+        :aria-pressed="transportMode === m.id"
         @click="$emit('update:transportMode', m.id)">{{ m.label }}</button>
     </div>
     <button
@@ -86,7 +88,7 @@ defineEmits<{
     <button
       v-if="!readonly"
       type="button"
-      class="text-desc h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
+      class="text-desc hidden h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors sm:inline-block"
       @click="$emit('add-day')"
     >
       + 新增一天

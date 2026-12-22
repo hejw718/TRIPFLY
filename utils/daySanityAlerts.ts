@@ -10,6 +10,8 @@ import {
   isTransitPlaceholderPlace,
 } from '~/utils/routeMath'
 import { minutesToHhmm } from '~/utils/scheduleDelay'
+import { TIME_OF_DAY_RULES } from '~/utils/routeTextImport'
+import { TIME_HINT_TAG } from '~/utils/ownTripImport'
 
 export interface SanityAlert {
   id: string
@@ -184,14 +186,52 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
     if (key <= 0 || !places[key] || typeof gap !== 'number' || gap >= -5 || !fixed) continue
     const late = -gap
     const prevIdx = key - 1
+    // 到達時間＝指定時間＋晚到的分鐘（時間軸顯示的開始時間可能已經順延過，不能再加一次）
+    const [fh, fm] = fixed.split(':').map(Number)
+    const arriveMin = fh * 60 + fm + late
     alerts.push({
       id: `fixed-start-missed-${key}`,
       level: 'error',
       title: `趕不上「${getStopDisplayName(places[key], key)}」的 ${fixed}`,
-      detail: `照前面的排法 ${minutesToHhmm((stops[key]?.actualStartMin ?? 0) + late)} 才會到，晚了 ${formatDurationZh(late)}（前一站「${getStopDisplayName(places[prevIdx], prevIdx)}」排到 ${minutesToHhmm(stops[prevIdx]?.actualEndMin ?? 0)}）。把前面的站縮短、刪一站，或改搭晚一班。`,
+      detail: `照前面的排法 ${minutesToHhmm(arriveMin)} 才會到，晚了 ${formatDurationZh(late)}（前一站「${getStopDisplayName(places[prevIdx], prevIdx)}」排到 ${minutesToHhmm(stops[prevIdx]?.actualEndMin ?? 0)}）。把前面的站縮短、刪一站，或改搭晚一班。`,
       stopIdx: key,
     })
   }
+
+  // 3c. 停留比這類地點的建議短很多（樂園建議 6 小時卻只排 1.5 小時）：只看建議 4 小時以上的大站
+  places.forEach((p, idx) => {
+    const suggested = p.stayMinutes || 0
+    const s = stops[idx]
+    if (!s || suggested < 240 || isAirportPlace(p) || input.isHotelNode(p)) return
+    const planned = s.actualEndMin - s.actualStartMin
+    if (planned >= suggested * 0.5) return
+    alerts.push({
+      id: `short-stay-${idx}`,
+      level: 'warn',
+      title: `「${getStopDisplayName(p, idx)}」只排 ${formatDurationZh(planned)}，建議停留 ${formatDurationZh(suggested)}`,
+      detail: '這站通常要待比較久，排太短會玩不完或後面的行程被拖到。拉長停留，或把後面的站挪到別天。',
+      stopIdx: idx,
+    })
+  })
+
+  // 3d. 原文寫的時段（早上、晚上）跟排出來的時間差太多（貼上排好的行程才有）
+  places.forEach((p, idx) => {
+    const tag = (p.tags || []).find((t) => t.startsWith(TIME_HINT_TAG))
+    const s = stops[idx]
+    if (!tag || !s) return
+    const label = tag.slice(TIME_HINT_TAG.length)
+    const rule = Object.values(TIME_OF_DAY_RULES).find((r) => r.label === label)
+    if (!rule) return
+    const start = s.actualStartMin
+    if (start >= rule.from && start <= rule.to) return
+    alerts.push({
+      id: `time-hint-${idx}`,
+      level: 'warn',
+      title: `「${getStopDisplayName(p, idx)}」你寫${label}，目前排到 ${minutesToHhmm(start)} 才開始`,
+      detail: `${label}大約是 ${minutesToHhmm(rule.from)}–${minutesToHhmm(rule.to)}。把這站往前挪、縮短前面的站，或調整這天的出發時間。`,
+      stopIdx: idx,
+    })
+  })
 
   // 4. 單日景點塞太滿（扣掉機場／飯店／純交通假站超過 7 站，或總停留超過 12 小時）
   const sightCount = places.filter(
