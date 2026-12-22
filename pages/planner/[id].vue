@@ -50,6 +50,8 @@ import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
+import PlannerWishPoolSheet from "~/components/planner/PlannerWishPoolSheet.vue";
+import { useTripWishes } from "~/composables/useTripWishes";
 const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/planner/OwnedPassSourceForm.vue"));
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
@@ -98,7 +100,8 @@ import { usePlannerLiveTransit } from "~/composables/usePlannerLiveTransit";
 import type { LiveTransitStep } from "~/utils/liveTransit";
 import { clearStopMetadataAt, clonePlaceIntoPlan } from "~/utils/stopBuilders";
 import { remapDayRecords } from "~/utils/dayEdits";
-import { scheduledDayNumbersByName } from "~/utils/stopPlacement";
+import { scheduledDayNumbersByName, scheduledDaysOf } from "~/utils/stopPlacement";
+import { suggestWishDay, wishToPlace } from "~/utils/tripWishes";
 import { flightSummaryLabel, tripReadinessIssues, type ReadinessIssue } from "~/utils/tripReadiness";
 import { localPlanRemovals, toLocalPlan } from "~/utils/localPlan";
 import {
@@ -130,6 +133,7 @@ import type {
   PlannerState,
   SegmentOverride,
   StopMealTag,
+  TripWish,
 } from "~/types/travel";
 
 definePageMeta({
@@ -2627,6 +2631,94 @@ async function copyCloudLink(type: "trip" | "collab") {
   }
 }
 
+// ── 許願池（入口在「分享與共編」旁，只給可編輯的人；資料見 composables/useTripWishes.ts）──
+// 旅伴用共編連結打開就能丟想去的地方、按 +1；排進行程走一般加站流程
+// （重複先問、遠站先問、可復原、插到最順的位置）。
+const showWishPool = ref(false);
+const wishNotice = ref("");
+const tripWishes = useTripWishes({ tripId: cloudTripId, editKey: cloudEditKey });
+const wishNickname = tripWishes.nickname;
+// 「已排入 D3」照目前行程即時算：排進去又刪掉的站，許願會回到未排
+const wishScheduledDays = computed<Record<string, number[]>>(() =>
+  Object.fromEntries(
+    tripWishes.wishes.value.map((w) => [w.id, scheduledDaysOf(scheduledDaysByName.value, { name: w.place.name } as Place)]),
+  ),
+);
+const wishSuggestions = computed(() =>
+  Object.fromEntries(tripWishes.wishes.value.map((w) => [w.id, suggestWishDay(tripDayPlaces.value, w.place)])),
+);
+const openWishCount = computed(() => tripWishes.wishes.value.filter((w) => !wishScheduledDays.value[w.id]?.length).length);
+let wishPollTimer: ReturnType<typeof setInterval> | null = null;
+function stopWishPoll() {
+  if (wishPollTimer) clearInterval(wishPollTimer);
+  wishPollTimer = null;
+}
+watch(showWishPool, (open) => {
+  stopWishPoll();
+  // 開著時每 30 秒看一下旅伴有沒有新許願（分頁在背景就不抓）
+  if (open && import.meta.client) {
+    wishPollTimer = setInterval(() => {
+      if (document.visibilityState === "visible") void tripWishes.refresh({ silent: true });
+    }, 30000);
+  }
+});
+onBeforeUnmount(stopWishPoll);
+// 有共編金鑰就先抓一次，按鈕上顯示還沒排的數量
+watch(
+  () => tripWishes.available.value,
+  (ok) => {
+    if (ok && import.meta.client) void tripWishes.refresh({ silent: true });
+  },
+  { immediate: true },
+);
+async function openWishPool() {
+  showWishPool.value = true;
+  wishNotice.value = "";
+  trackEvent("open_wish_pool", { has_cloud: tripWishes.available.value });
+  await tripWishes.refresh();
+}
+async function createWishCloud() {
+  await ensureCloudTrip();
+  if (tripWishes.available.value) await tripWishes.refresh();
+}
+async function handleWishAdd(place: Place) {
+  wishNotice.value = "";
+  const res = await tripWishes.addWish(place);
+  if (res) {
+    wishNotice.value = res.merged ? `「${place.name}」已經有人提過，幫你按了「我也想去」` : `已加進許願池：「${place.name}」`;
+    trackEvent("add_wish", { merged: Boolean(res.merged) });
+  }
+}
+function handleWishRemove(wish: TripWish) {
+  askConfirm(
+    `刪除許願「${wish.place.name}」？`,
+    "旅伴那邊也會一起消失。已經排進行程的站不會被刪。",
+    "刪除",
+    () => {
+      wishNotice.value = "";
+      void tripWishes.removeWish(wish);
+    },
+    { tone: "danger", cancelLabel: "不要" },
+  );
+}
+function handleWishSchedule(wish: TripWish, dayIndex: number) {
+  if (isReadonly.value || !state.value.days[dayIndex]) return;
+  // 內建景點用資料庫那筆（營業時間、票券資料齊全）；其他用許願時的快照
+  const builtin = getPlaceById(wish.place.id);
+  const base =
+    builtin ||
+    wishToPlace(wish, {
+      cityId: state.value.cityId,
+      cityName: currentCityLabel.value,
+      country: resolveDestinationCountry(state.value.cityId, state.value.customDestination) || state.value.customDestination?.trim() || "",
+    });
+  showWishPool.value = false;
+  if (plannerStep.value !== 3) goToPlannerStep(3);
+  switchDay(dayIndex);
+  handleAutocompleteSelect(base, !builtin);
+  trackEvent("schedule_wish", { votes: wish.voterIds.length });
+}
+
 async function handleOpenTripGuide() {
   // 0 站的手冊是空的：不建雲端行程、不跳過去（不然會多一份空行程躺在「我的行程」，還得再清）
   if (totalStopsCount.value === 0) {
@@ -3107,6 +3199,17 @@ const {
         >
           <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
           {{ creatingCloudTrip ? "準備中…" : "分享與共編" }}
+        </button>
+
+        <button
+          v-if="plannerStep !== 4 && !isReadonly"
+          type="button"
+          class="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] text-[#1E3240] font-medium px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+          data-testid="open-wish-pool"
+          @click="openWishPool"
+        >
+          許願池
+          <span v-if="openWishCount" class="font-mono-num rounded-full bg-[#4A6B5D] px-1.5 text-mini leading-5 text-white" :aria-label="`${openWishCount} 個還沒排`">{{ openWishCount }}</span>
         </button>
 
         <button
@@ -4052,6 +4155,33 @@ const {
       @close="manualCopy = null"
     />
 
+    <PlannerWishPoolSheet
+      v-model:nickname="wishNickname"
+      :open="showWishPool"
+      :available="tripWishes.available.value"
+      :creating-cloud="creatingCloudTrip"
+      :wishes="tripWishes.sorted.value"
+      :loading="tripWishes.loading.value"
+      :busy="tripWishes.busy.value"
+      :error="tripWishes.error.value"
+      :notice="wishNotice"
+      :has-voted="tripWishes.hasVoted"
+      :scheduled-days="wishScheduledDays"
+      :suggestions="wishSuggestions"
+      :day-count="state.days.length"
+      :current-day-index="activeDayIndex"
+      :city-id="state.cityId"
+      :city-label="currentCityLabel"
+      :custom-city="state.customDestination"
+      @close="showWishPool = false"
+      @create-cloud="createWishCloud"
+      @copy-link="copyCloudLink('collab')"
+      @add="handleWishAdd"
+      @vote="(w) => tripWishes.toggleVote(w)"
+      @remove="handleWishRemove"
+      @schedule="handleWishSchedule"
+    />
+
     <!-- 分享與免登入雲端共編彈窗（抽離至 PlannerShareCollabModal.vue） -->
     <PlannerShareCollabModal
       :open="showShareCollabModal"
@@ -4063,6 +4193,7 @@ const {
       @close="showShareCollabModal = false"
       @copy="copyCloudLink"
       @open-guide="handleOpenTripGuide"
+      @open-wish-pool="showShareCollabModal = false; openWishPool()"
     />
   </div>
 </template>

@@ -387,6 +387,38 @@ export interface TripTodoItem {
   done: boolean
 }
 
+/**
+ * 許願池：旅伴打開共編連結丟想去的地方、按 +1，排程的人再排進行程。
+ * 雲端另外存（不在 plan 裡，多人同時丟才不會互蓋）；要共編金鑰才讀得到，
+ * 不進公開頁、唯讀手冊、分享網址。
+ */
+export interface TripWishPlace {
+  /** 原地點 id：內建景點（例如 busan-xxx）排進行程時用資料庫那筆，其他是搜尋當下的快照 */
+  id: string
+  name: string
+  lat: number
+  lng: number
+  category: string
+  localName?: string
+  summary?: string
+  openHours?: string
+  stayMinutes?: number
+  mapsUrl?: string
+  googlePlaceId?: string
+  /** 只寫名稱、還沒定位（排進去後顯示「尚未定位」，可補 Google Maps 連結） */
+  unlocated?: boolean
+}
+
+export interface TripWish {
+  id: string
+  place: TripWishPlace
+  /** 丟的人自填暱稱 */
+  by: string
+  createdAt: string
+  /** 按 +1 的裝置代碼（隨機，非個資）；丟的人自動算一票 */
+  voterIds: string[]
+}
+
 /** 住宿訂房私人資料：只給擁有者與共編者（存在 privateNotes，不進公開頁、分享網址、唯讀手冊） */
 export interface HotelBookingPrivate {
   roomType?: string // 房型

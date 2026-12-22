@@ -14,6 +14,7 @@ const emit = defineEmits<{
   (e: "close"): void;
   (e: "copy", type: "trip" | "collab"): void;
   (e: "open-guide"): void;
+  (e: "open-wish-pool"): void;
 }>();
 
 const dialogRef = ref<HTMLElement | null>(null);
@@ -160,6 +161,20 @@ onBeforeUnmount(() => {
                   @click="emit('copy', 'collab')"
                 >
                   {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製共編連結" }}
+                </button>
+              </div>
+              <!-- 許願池入口：旅伴打開共編連結就能丟想去的地方、按 +1 -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#4A6B5D]/20 pt-3">
+                <p class="text-desc min-w-0 flex-1 basis-52 text-[#5D7485]">
+                  <span class="font-semibold text-[#1E3240]">許願池</span>：還沒決定去哪？旅伴用這條連結就能丟想去的地方、按「我也想去」，最多人想去的再排進行程。
+                </p>
+                <button
+                  type="button"
+                  class="shrink-0 rounded-full border border-[#4A6B5D] bg-white px-3.5 font-medium text-[#385347] transition-colors hover:bg-[#E3ECE6] btn-h-sm"
+                  data-testid="collab-open-wish-pool"
+                  @click="emit('open-wish-pool')"
+                >
+                  打開許願池
                 </button>
               </div>
             </div>
