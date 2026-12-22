@@ -341,6 +341,16 @@ const RAW_PLACES: Place[] = [
   { id: 'seoul-hangang-banpo', name: '盤浦漢江公園', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5105, lng: 126.9960, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '漢江邊野餐看夕陽，月光彩虹噴泉在盤浦大橋（季節限定場次）。', tips: '噴泉場次依季節，先查當天時間', estimatedCostTwd: 0, tags: ['漢江', '野餐', '夜景'] },
   { id: 'seoul-forest', name: '首爾林', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5444, lng: 127.0374, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '聖水旁的大公園，鹿園與銀杏道，逛完聖水咖啡街來散步。', estimatedCostTwd: 0, tags: ['公園', '散步', '自然'] },
   { id: 'seoul-insadong', name: '仁寺洞', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5740, lng: 126.9849, stayMinutes: 60, openHours: '10:00 - 20:00（各店不同）', summary: '傳統工藝與茶屋老街，Ssamziegil 螺旋商場是地標。', estimatedCostTwd: 200, tags: ['老街', '購物', '文化'] },
+  // 2026-12-22 補：熱門景點（營業時間查官方或首爾市媒體，localName／地址查得到才填）
+  { id: 'seoul-deoksugung', name: '德壽宮', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '文化古蹟', lat: 37.5658, lng: 126.9752, stayMinutes: 60, openHours: '09:00 - 21:00（最後入場 20:00，週一公休）', summary: '市廳站旁的古宮，西式石造殿與石牆路，開到晚上 9 點，傍晚來看夜間古宮。', tips: '週一公休（逢假日改翌日）；守門將交接 11:00、14:00；石造殿大韓帝國歷史館要另外網路預約', estimatedCostTwd: 25, tags: ['古蹟', '夜景', '市廳'] },
+  { id: 'seoul-national-museum', name: '國立中央博物館', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '文化體驗', lat: 37.5240, lng: 126.9804, stayMinutes: 120, openHours: '09:30 - 18:00（週三、六至 21:00，閉館前 30 分鐘停止入場）', summary: '韓國最大博物館，常設展免費，思惟像展廳與鏡池倒影是招牌，雨天首選。', tips: '常設展免費；1/1、春節、中秋當天休館；二村站直通', estimatedCostTwd: 0, tags: ['博物館', '雨天室內', '免費'] },
+  { id: 'seoul-lotte-sky', name: '樂天世界塔 Seoul Sky', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5126, lng: 127.1025, stayMinutes: 90, openHours: '10:30 - 22:00（週五、六與假日至 23:00，最後入場閉館前 1 小時）', summary: '555 公尺韓國最高樓，118 樓玻璃地板看首爾夜景，蠶室樂天世界旁。', tips: '傍晚入場可看夕陽接夜景；聖誕節前後營業時間會調整', estimatedCostTwd: 720, tags: ['地標', '夜景', '雨天室內'] },
+  { id: 'seoul-war-memorial', name: '戰爭紀念館', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '文化體驗', lat: 37.5365, lng: 126.9772, stayMinutes: 90, openHours: '09:30 - 17:40（最後入場 17:00，週一公休）', summary: '韓戰與韓國軍事史博物館，戶外展示戰機與坦克，免費參觀，三角地站旁。', tips: '週一公休（逢假日改隔天）；常設展免費', estimatedCostTwd: 0, tags: ['博物館', '雨天室內', '免費'] },
+  { id: 'seoul-the-hyundai', name: 'The Hyundai Seoul', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '美食商圈', lat: 37.5259, lng: 126.9284, stayMinutes: 120, openHours: '10:30 - 20:00（週五至週日至 20:30，餐廳至 22:00）', summary: '汝矣島百貨，中庭室內花園與挑高天窗，年輕品牌與美食街多，配漢江公園一起排。', tips: '休館日看百貨行事曆；週末人多', estimatedCostTwd: 500, tags: ['百貨', '購物', '雨天室內'] },
+  { id: 'seoul-botanic-park', name: '首爾植物園', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '自然景觀', lat: 37.5694, lng: 126.8350, stayMinutes: 90, openHours: '09:30 - 18:00（溫室；11 - 2 月至 17:00，最後入場閉館前 1 小時，週一公休）', summary: '麻谷的大型球形溫室植物園，熱帶與地中海植物，冬天也暖，戶外庭園免費。', tips: '溫室週一公休（逢假日照常開）；戶外庭園全天開放', estimatedCostTwd: 115, tags: ['植物園', '雨天室內', '親子'] },
+  { id: 'seoul-cheonggyecheon', name: '清溪川', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5692, lng: 126.9780, stayMinutes: 45, openHours: '00:00 - 24:00', summary: '市中心的溪流步道，從清溪廣場往東走，晚上有燈光，光化門、明洞之間順路散步。', estimatedCostTwd: 0, tags: ['散步', '夜景', '免費'] },
+  { id: 'seoul-naksan-park', name: '駱山公園・梨花洞壁畫村', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5806, lng: 127.0074, stayMinutes: 60, openHours: '00:00 - 24:00（壁畫村是住宅區，請小聲）', summary: '沿首爾城郭走上小山看市區夜景，下坡經過壁畫村，惠化站大學路出發。', tips: '坡道與階梯多；壁畫村住宅區保持安靜', estimatedCostTwd: 0, tags: ['夜景', '散步', '城郭'] },
+  { id: 'seoul-yeouido-hangang', name: '汝矣島漢江公園', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5284, lng: 126.9332, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '漢江邊野餐吃炸雞泡麵，春天汝矣島櫻花，汝矣渡口站出來就是。', tips: '4 月初櫻花季人潮多；便利商店可買漢江泡麵', estimatedCostTwd: 0, tags: ['漢江', '野餐', '夜景'] },
 
   // ==================== 日本・京阪神 ====================
   {
@@ -1481,6 +1491,15 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'okinawa-junglia': { localName: 'ジャングリア沖縄', localAddress: '沖縄県国頭郡今帰仁村呉我山553-1', checkedAt: '2026-12-19' },
   'okinawa-shurijo': { localName: '首里城公園', localAddress: '沖縄県那覇市首里金城町1-2', checkedAt: '2026-12-19' },
   'okinawa-shikinaen': { localName: '識名園', localAddress: '沖縄県那覇市真地421-7', checkedAt: '2026-12-22' },
+  'seoul-deoksugung': { localName: '덕수궁', localAddress: '서울특별시 중구 세종대로 99', checkedAt: '2026-12-22' },
+  'seoul-national-museum': { localName: '국립중앙박물관', localAddress: '서울특별시 용산구 서빙고로 137', checkedAt: '2026-12-22' },
+  'seoul-lotte-sky': { localName: '롯데월드타워 서울스카이', localAddress: '서울특별시 송파구 올림픽로 300', checkedAt: '2026-12-22' },
+  'seoul-war-memorial': { localName: '전쟁기념관', localAddress: '서울특별시 용산구 이태원로 29', checkedAt: '2026-12-22' },
+  'seoul-the-hyundai': { localName: '더현대 서울', localAddress: '서울특별시 영등포구 여의대로 108', checkedAt: '2026-12-22' },
+  'seoul-botanic-park': { localName: '서울식물원', localAddress: '서울특별시 강서구 마곡동로 161', checkedAt: '2026-12-22' },
+  'seoul-cheonggyecheon': { localName: '청계천', checkedAt: '2026-12-22' },
+  'seoul-naksan-park': { localName: '낙산공원', checkedAt: '2026-12-22' },
+  'seoul-yeouido-hangang': { localName: '여의도한강공원', localAddress: '서울특별시 영등포구 여의동로 330', checkedAt: '2026-12-22' },
   'okinawa-tamaudun': { localName: '玉陵', localAddress: '沖縄県那覇市首里金城町1-3', checkedAt: '2026-12-22' },
   'okinawa-shuri-soba': { localName: '首里そば', localAddress: '沖縄県那覇市首里赤田町1-7', checkedAt: '2026-12-22' },
   'okinawa-manzamo': { localName: '万座毛', localAddress: '沖縄県国頭郡恩納村字恩納2767', checkedAt: '2026-12-19' },
