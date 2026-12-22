@@ -35,58 +35,45 @@ const visibleOptions = computed(() => ({
 // 類型只有「全部」可選時（目前條件下沒有一日遊／Pass 路線）整組不顯示
 const showKind = computed(() => visibleOptions.value.kind.length > 1)
 
-// 地區＋天數＋類型＝一排可橫捲的小 chip（36px .btn-h-sm）。
-const chipClass =
-  'btn-h-sm shrink-0 border px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D] focus-visible:ring-offset-1'
-const selectedClass = 'border-[#4A6B5D]/60 bg-[#E3ECE6] font-medium text-[#385347]'
-const unselectedClass =
-  'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#7B91A1] hover:text-[#1E3240]'
 </script>
 
 <template>
-  <div class="min-w-0 space-y-3">
-    <!-- 地區＋天數：一排橫捲小 chip，中間細線分隔 -->
-    <div class="-mx-5 flex min-w-0 items-center gap-1.5 overflow-x-auto px-5 pb-0.5 no-scrollbar sm:mx-0 sm:px-0">
-      <div class="flex shrink-0 items-center gap-1.5" role="radiogroup" aria-label="地區篩選">
-        <button
-          v-for="opt in visibleOptions.region"
-          :key="`region-${opt.id}`"
-          type="button"
-          :class="[chipClass, filters.region === opt.id ? selectedClass : unselectedClass]"
-          :aria-pressed="filters.region === opt.id"
-          @click="select({ region: opt.id })"
-        >
-          {{ opt.label }}
-        </button>
-      </div>
-      <span aria-hidden="true" class="mx-1 h-5 w-px shrink-0 bg-[#D7E1E8]" />
-      <div class="flex shrink-0 items-center gap-1.5" role="radiogroup" aria-label="天數篩選">
-        <button
-          v-for="opt in visibleOptions.days"
-          :key="`days-${opt.id}`"
-          type="button"
-          :class="[chipClass, filters.days === opt.id ? selectedClass : unselectedClass]"
-          :aria-pressed="filters.days === opt.id"
-          @click="select({ days: opt.id as ItineraryDaysFilter })"
-        >
-          {{ opt.label }}
-        </button>
-      </div>
-      <template v-if="showKind">
-        <span aria-hidden="true" class="mx-1 h-5 w-px shrink-0 bg-[#D7E1E8]" />
-        <div class="flex shrink-0 items-center gap-1.5" role="radiogroup" aria-label="類型篩選">
-          <button
-            v-for="opt in visibleOptions.kind"
-            :key="`kind-${opt.id}`"
-            type="button"
-            :class="[chipClass, filters.kind === opt.id ? selectedClass : unselectedClass]"
-            :aria-pressed="filters.kind === opt.id"
-            @click="select({ kind: opt.id as ItineraryKindFilter })"
-          >
-            {{ opt.label }}
-          </button>
-        </div>
-      </template>
+  <div class="flex flex-wrap items-center gap-2">
+    <label class="flex items-center gap-1.5 text-sm text-[#5D7485]">
+      地區
+      <select
+        :value="filters.region"
+        aria-label="地區篩選"
+        class="btn-h-sm border border-[#D7E1E8] bg-white px-2 text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
+        @change="select({ region: ($event.target as HTMLSelectElement).value })"
+      >
+        <option v-for="opt in visibleOptions.region" :key="`region-${opt.id}`" :value="opt.id">{{ opt.label }}</option>
+      </select>
+    </label>
+    <label class="flex items-center gap-1.5 text-sm text-[#5D7485]">
+      天數
+      <select
+        :value="filters.days"
+        aria-label="天數篩選"
+        class="btn-h-sm border border-[#D7E1E8] bg-white px-2 text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
+        @change="select({ days: ($event.target as HTMLSelectElement).value as ItineraryDaysFilter })"
+      >
+        <option v-for="opt in visibleOptions.days" :key="`days-${opt.id}`" :value="opt.id">{{ opt.label }}</option>
+      </select>
+    </label>
+    <label v-if="showKind" class="flex items-center gap-1.5 text-sm text-[#5D7485]">
+      類型
+      <select
+        :value="filters.kind"
+        aria-label="類型篩選"
+        class="btn-h-sm border border-[#D7E1E8] bg-white px-2 text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
+        @change="select({ kind: ($event.target as HTMLSelectElement).value as ItineraryKindFilter })"
+      >
+        <option v-for="opt in visibleOptions.kind" :key="`kind-${opt.id}`" :value="opt.id">{{ opt.label }}</option>
+      </select>
+    </label>
+  </div>
+</template>
     </div>
   </div>
 </template>
