@@ -121,6 +121,8 @@ function sanitizePlace(raw: Place, cityId: CityId, meta: { cityName: string; cou
     summary: stripPrivateCostClauses(cleanMultiline(raw.summary, 300)),
     estimatedCostTwd: Math.round(clampNumber(raw.estimatedCostTwd, 0, 100000, 0)),
     tags: Array.isArray(raw.tags) ? raw.tags.map((t) => cleanText(t, 30)).filter(Boolean).slice(0, 8) : [],
+    // 查證過的最近車站（交通段上下車站顯示），公開頁不要掉成單端
+    ...(cleanText(raw.nearestStation, 80) ? { nearestStation: cleanText(raw.nearestStation, 80) } : {}),
     // 機場站到市區常見交通（目的地資料），公開頁移動時間才跟規劃頁一致
     ...(Number(raw.cityTransferMinutes) > 0
       ? {

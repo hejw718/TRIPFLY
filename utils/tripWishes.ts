@@ -58,6 +58,8 @@ export function sanitizeWishPlace(raw: unknown): TripWishPlace | null {
   if (summary) out.summary = summary
   const openHours = cleanText(r.openHours, 80)
   if (openHours) out.openHours = openHours
+  const nearestStation = cleanText(r.nearestStation, 80)
+  if (nearestStation) out.nearestStation = nearestStation
   if (Number.isFinite(stay) && stay > 0) out.stayMinutes = Math.min(600, Math.round(stay))
   if (mapsUrl) out.mapsUrl = mapsUrl
   const gid = cleanText(r.googlePlaceId, 120)
@@ -172,6 +174,7 @@ export function wishToPlace(wish: TripWish, base: Pick<Place, 'cityId' | 'cityNa
     lng: p.lng,
     stayMinutes: p.stayMinutes || 90,
     openHours: p.openHours || '',
+    ...(p.nearestStation ? { nearestStation: p.nearestStation } : {}),
     summary: p.summary || (p.unlocated ? '旅伴許願的地點，還沒定位，補上 Google Maps 連結交通時間會準一點。' : '旅伴許願的地點'),
     estimatedCostTwd: 0,
     tags: ['許願'],

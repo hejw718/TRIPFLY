@@ -1,5 +1,8 @@
 import type { Place, SegmentOverride } from '~/types/travel'
+import { getPlaceById, PLACES } from '~/data/places'
+import { CITY_HUB_NAMES, isPlaceholderHotelPlace } from '~/data/sampleHotels'
 import {
+  calculateDistanceKm,
   describeSegmentPlain,
   estimateTravelMinutes,
   sanitizeSegmentMinutes,
@@ -45,6 +48,36 @@ export interface ResolvedSegmentDisplay extends TravelEstimate {
   stationText: string
   bufferLabel?: string
   hasOverride: boolean
+}
+
+/**
+ * 查證過的上下車站：優先用站點自己的 nearestStation。
+ * 舊行程經編碼／複製後可能遺失欄位，佔位住宿用名稱裡的樞紐站、
+ * 內建站（含機場）用資料庫那筆補回；實際飯店沒有查證資料就不猜。
+ */
+function verifiedStationFor(place: Place): string {
+  const own = (place.nearestStation || '').trim()
+  if (own) return own
+
+  const builtin = getPlaceById(place.id)
+  if (builtin?.nearestStation) return builtin.nearestStation
+
+  if (isPlaceholderHotelPlace(place)) {
+    const namedHub = place.name.match(/暫以(.+站)出發/)?.[1]?.trim()
+    if (namedHub) return namedHub
+    const hub = CITY_HUB_NAMES[place.cityId]
+    if (hub?.endsWith('站')) return hub
+  }
+
+  // 被拆成單站複本的內建站 id 會變；名稱與座標都對得上才認回資料庫那筆，
+  // 避免同名不同地點或使用者改過座標時寫錯站。
+  const cloneSource = PLACES.find(
+    (candidate) =>
+      candidate.nearestStation &&
+      candidate.name === place.name &&
+      calculateDistanceKm(place.lat, place.lng, candidate.lat, candidate.lng) <= 0.05
+  )
+  return cloneSource?.nearestStation || ''
 }
 
 /**
@@ -142,23 +175,32 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
   // 即時路線已寫明上下車就不重複；步行／計程車／自駕不寫車站；同站不寫（步行就到）。
   // 上下車站以查證過的 nearestStation 為準，方向照 from → to：
   // 段標籤已寫明線路時，車站只寫站名不帶括號線路（最近車站的線路可能
-  // 是另一條，兩套線路名並列會打架）；標籤已寫「至／直達 X 站」時
-  // 下車站以標籤為準，不再疊一個不同的最近車站。
+  // 是另一條，兩套線路名並列會打架）；標籤已寫「至／直達 X」時
+  // 下車站以標籤為準（例如明治神宮最近站是原宿站，這條線在明治神宮前站下），
+  // 但不要因此把下車端整段拿掉，兩端有資料就雙端顯示。
   const stationNameOnly = (s: string) => s.replace(/（[^）]*）\s*$/, '').trim()
   const labelNamesLine = /線|Skyliner|特急|電鐵|巴士|纜車|輕軌|單軌|渡輪/.test(modeLabel)
-  const labelDest = modeLabel.match(/(?:至|直達)([^\s／/→，、]+)/)?.[1]
+  const labelDestRaw = modeLabel.match(/(?:至|直達)([^\s／/→，、]+)/)?.[1]
+  const labelDest =
+    labelDestRaw && !/^(列車|特急|快速|巴士|公車|機場巴士)/.test(labelDestRaw) ? labelDestRaw : ''
   const alignStation = (raw: string) => {
     let name = labelNamesLine ? stationNameOnly(raw) : raw
     // Skyliner 終點是京成上野站，不是 JR 上野站（京成電鐵官方路線）
     if (/Skyliner/i.test(modeLabel) && stationNameOnly(name) === '上野站') name = '京成上野站'
     return name
   }
-  const fromStation = alignStation((from.nearestStation || '').trim())
-  const toStationRaw = (to.nearestStation || '').trim()
-  const toStation =
-    labelDest && !labelDest.includes(stationNameOnly(toStationRaw).replace(/站$/, ''))
-      ? ''
-      : alignStation(toStationRaw)
+  const fromStation = alignStation(verifiedStationFor(from))
+  const toStationRaw = verifiedStationFor(to)
+  const labelDestStation =
+    labelDest &&
+    toStationRaw &&
+    !/巴士|公車/.test(modeLabel) &&
+    !labelDest.includes(stationNameOnly(toStationRaw).replace(/站$/, ''))
+      ? labelDest.endsWith('站')
+        ? labelDest
+        : `${labelDest}站`
+      : ''
+  const toStation = labelDestStation || alignStation(toStationRaw)
   const stationText =
     displayMode === 'transit' && !(live && /下車/.test(modeLabel)) && fromStation !== toStation
       ? fromStation && toStation

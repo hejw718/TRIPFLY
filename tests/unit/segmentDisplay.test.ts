@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { resolveSegmentDisplay } from '~/utils/segmentDisplay'
 import { getPlaceById } from '~/data/places'
 import { buildPlaceholderHotel } from '~/data/sampleHotels'
+import { decodePlannerSharePayload, encodePlannerSharePayload } from '~/utils/routeMath'
+import type { PlannerState } from '~/types/travel'
 import { makePlace } from './fixtures'
 
 // 澀谷 → 原宿（約 1.5 公里）
@@ -93,12 +95,95 @@ describe('交通段上下車站', () => {
     expect(out.stationText).toBe('京成上野站上車 → 成田機場站下車')
   })
 
-  it('段標籤已寫至某站時，下車站以標籤為準不疊另一個最近車站', () => {
+  it('段標籤已寫至某站時，下車站以標籤為準且雙端顯示', () => {
     const skytree = getPlaceById('tokyo-skytree')!
     const meiji = getPlaceById('tokyo-meiji-harajuku')!
     const seg = resolveSegmentDisplay({ from: skytree, to: meiji, dayTransportMode: 'transit' })
     expect(seg.modeLabel).toContain('至明治神宮前')
     expect(seg.stationText).not.toContain('原宿站')
-    expect(seg.stationText).toContain('押上（晴空塔前）站上車')
+    expect(seg.stationText).toBe('押上（晴空塔前）站上車 → 明治神宮前站下車')
+  })
+
+  // 2026-12-22 東京 6 日指定迪士尼＋大石公園線上驗證：建立流程編碼把
+  // 住宿 nearestStation 弄丟，住宿出發與 Skyliner 只剩單端；舊行程也要補回。
+  it('編碼後住宿出發與 Skyliner 雙向都雙端，標題不反方向', () => {
+    const hotel = buildPlaceholderHotel('tokyo')!
+    const airport = getPlaceById('tokyo-narita-airport')!
+    const disney = getPlaceById('tokyo-disney')!
+    const meiji = getPlaceById('tokyo-meiji-harajuku')!
+    const state = {
+      id: 'trip-test',
+      title: '東京 6 日',
+      cityId: 'tokyo',
+      transportMode: 'transit',
+      hotel,
+      hotels: [
+        {
+          id: 'stay-1',
+          checkInDay: 1,
+          checkOutDay: 6,
+          place: { ...hotel, id: 'hotel-stay-tokyo' }
+        }
+      ],
+      customPlaces: [hotel],
+      days: [
+        {
+          dayNumber: 1,
+          title: '第 1 天',
+          placeIds: [airport.id, hotel.id],
+          passIds: [],
+          segmentPasses: {},
+          stayOverrides: {},
+          meals: {}
+        }
+      ]
+    } as unknown as PlannerState
+
+    const decoded = decodePlannerSharePayload(encodePlannerSharePayload(state), 'trip-test')!
+    expect(decoded.hotel?.nearestStation).toBe('上野站')
+    expect(decoded.hotels?.[0].place.nearestStation).toBe('上野站')
+    expect(decoded.customPlaces?.[0].nearestStation).toBe('上野站')
+
+    const decodedHotel = decoded.customPlaces![0]
+    const toDisney = resolveSegmentDisplay({ from: decodedHotel, to: disney, dayTransportMode: 'transit' })
+    expect(toDisney.modeLabel).toContain('直達舞濱')
+    expect(toDisney.stationText).toBe('上野站上車 → 舞濱站下車')
+
+    const into = resolveSegmentDisplay({ from: airport, to: decodedHotel, dayTransportMode: 'transit' })
+    expect(into.stationText).toBe('成田機場站上車 → 京成上野站下車')
+    const out = resolveSegmentDisplay({ from: decodedHotel, to: airport, dayTransportMode: 'transit' })
+    expect(out.stationText).toBe('京成上野站上車 → 成田機場站下車')
+
+    const toMeiji = resolveSegmentDisplay({ from: decodedHotel, to: meiji, dayTransportMode: 'transit' })
+    expect(toMeiji.modeLabel).not.toContain('直達上野')
+    expect(toMeiji.stationText).toContain('上野站上車')
+    expect(toMeiji.stationText).toContain('下車')
+
+    // 舊行程欄位已遺失：佔位住宿依名稱裡的樞紐站補回，不只剩單端
+    const legacyHotel = { ...decodedHotel, nearestStation: undefined }
+    expect(
+      resolveSegmentDisplay({ from: legacyHotel, to: disney, dayTransportMode: 'transit' }).stationText
+    ).toBe('上野站上車 → 舞濱站下車')
+    expect(
+      resolveSegmentDisplay({ from: airport, to: legacyHotel, dayTransportMode: 'transit' }).stationText
+    ).toBe('成田機場站上車 → 京成上野站下車')
+    expect(
+      resolveSegmentDisplay({ from: legacyHotel, to: airport, dayTransportMode: 'transit' }).stationText
+    ).toBe('京成上野站上車 → 成田機場站下車')
+  })
+
+  it('已知路線反向使用時，直達目的地照實際方向', () => {
+    const ueno = getPlaceById('tokyo-ueno')!
+    const shibuya = getPlaceById('tokyo-shibuya')!
+    const seg = resolveSegmentDisplay({ from: ueno, to: shibuya, dayTransportMode: 'transit' })
+    expect(seg.modeLabel).toContain('直達澀谷')
+    expect(seg.modeLabel).not.toContain('直達上野')
+    expect(seg.stationText).toBe('上野站上車 → 澀谷站下車')
+
+    const hotel = buildPlaceholderHotel('tokyo')!
+    const disney = getPlaceById('tokyo-disney')!
+    const back = resolveSegmentDisplay({ from: disney, to: hotel, dayTransportMode: 'transit' })
+    expect(back.modeLabel).not.toContain('直達舞濱')
+    expect(back.stationText).toBe('舞濱站（JR 京葉線）上車 → 上野站下車')
   })
 })

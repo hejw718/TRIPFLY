@@ -172,6 +172,43 @@ function knownEndpoints() {
 // 候選身分：自己的 id 優先，其次是 3 公里內有路段資料的內建地點（近到遠）。
 // 同一個地點（id＋座標）結果固定，快取起來；上限避免長時間開著的頁面無限長大
 const candidateCache = new Map<string, string[]>()
+
+// 已知路段表是雙向查分鐘數，但線路名常寫死方向（例如「JR 山手線直達上野」）。
+// 反向使用時標題目的地要照實際目的地：單線直達就改寫目的地，
+// 轉乘順序也會反的就退回泛稱，不要借鄰近配對借出反方向標題。
+function directionalKnownTransitLabel(
+  label: string,
+  from: Place,
+  to: Place,
+  matchedFromId: string,
+  matchedToId: string
+): string {
+  const match = label.match(/(至|直達)([^\s／/→，、]+)/)
+  if (!match || /^(列車|特急|快速|巴士|公車|機場巴士)/.test(match[2])) return label
+  const dest = match[2].replace(/站$/, '')
+  const matchedTo = getPlaceById(matchedToId)
+  const destTexts = [to.name, to.nearestStation, matchedTo?.name, matchedTo?.nearestStation]
+    .filter((text): text is string => Boolean(text))
+  const destCores = destTexts.flatMap((text) =>
+    text
+      .replace(/（[^）]*）/g, '')
+      .split(/[・／/\s]/)
+      .map((part) => part.replace(/站$/, '').trim())
+      .filter((part) => part.length >= 2)
+  )
+  if (destCores.some((core) => core.includes(dest) || dest.includes(core))) return label
+
+  // 借鄰近地點的配對、或轉乘鏈反向：線路順序不保證成立，寧可講泛稱。
+  const exactIds = from.id === matchedFromId && to.id === matchedToId
+  if (!exactIds || label.includes('→') || label.includes('轉')) return '大眾運輸'
+
+  const station = (to.nearestStation || matchedTo?.nearestStation || '')
+    .replace(/（[^）]*）\s*$/, '')
+    .replace(/站$/, '')
+    .trim()
+  return station ? label.replace(match[0], `${match[1]}${station}`) : '大眾運輸'
+}
+
 function knownCandidateIds(place: Place): string[] {
   const key = `${place.id}|${place.lat}|${place.lng}`
   const hit = candidateCache.get(key)
@@ -246,6 +283,8 @@ export function estimateTravelMinutes(
   // 「上野→淺草 銀座線直達」，線路跟實際下車站（押上・半藏門線）打架，
   // 使用者照著搭會搭錯。線路名只在兩端就是表格那兩個地點時才寫。
   let knownExact = Boolean(known)
+  let matchedFromId = from.id
+  let matchedToId = to.id
   const walkable = roadKm < 1.1
   if (!known && !walkable) outer: for (const fromId of knownCandidateIds(from)) {
     for (const toId of knownCandidateIds(to)) {
@@ -260,6 +299,8 @@ export function estimateTravelMinutes(
           return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= 0.6
         }
         knownExact = nearEnough(from, fromId) && nearEnough(to, toId)
+        matchedFromId = fromId
+        matchedToId = toId
         break outer
       }
     }
@@ -269,7 +310,13 @@ export function estimateTravelMinutes(
       distanceKm: roadKm,
       minutes: mode !== 'transit' ? known.carMinutes : known.transitMinutes,
       modeLabel:
-        mode === 'car' ? '自駕' : mode === 'taxi' ? '計程車' : knownExact ? known.transitLine : '大眾運輸',
+        mode === 'car'
+          ? '自駕'
+          : mode === 'taxi'
+            ? '計程車'
+            : knownExact
+              ? directionalKnownTransitLabel(known.transitLine, from, to, matchedFromId, matchedToId)
+              : '大眾運輸',
       isVerified: knownExact,
       isCapped: false
     }
@@ -1390,7 +1437,9 @@ export function encodePlannerSharePayload(state: PlannerState): string {
           la: state.hotel.lat,
           ln: state.hotel.lng,
           su: state.hotel.summary,
-          sm: state.hotel.stayMinutes || undefined
+          sm: state.hotel.stayMinutes || undefined,
+          // 查證過的最近車站要跟著走，否則建立流程編碼後住宿段只剩單端站名
+          ns: state.hotel.nearestStation || undefined
         }
       : undefined,
     hn: state.hotelNote || undefined,
@@ -1411,7 +1460,8 @@ export function encodePlannerSharePayload(state: PlannerState): string {
               la: h.place.lat,
               ln: h.place.lng,
               su: h.place.summary,
-              sm: h.place.stayMinutes || undefined
+              sm: h.place.stayMinutes || undefined,
+              ns: h.place.nearestStation || undefined
             }
           }))
         : undefined,
@@ -1445,7 +1495,9 @@ export function encodePlannerSharePayload(state: PlannerState): string {
             ai: p.aiUnverified ? 1 : undefined,
             // 機場站到市區常見交通時間（目的地資料）
             ct: p.cityTransferMinutes || undefined,
-            cl: p.cityTransferLabel || undefined
+            cl: p.cityTransferLabel || undefined,
+            // 查證過的最近車站（交通段上下車站顯示）
+            ns: p.nearestStation || undefined
           }))
         : undefined,
     d: state.days.map((day) => ({
@@ -1558,7 +1610,11 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               openHours: 'Check-in 15:00 / Check-out 11:00',
               summary: parsed.ht.su || '本趟行程下榻飯店。',
               estimatedCostTwd: 0,
-              tags: ['住宿']
+              tags: ['住宿'],
+              nearestStation:
+                typeof parsed.ht.ns === 'string' && parsed.ht.ns.trim()
+                  ? parsed.ht.ns.trim().slice(0, 80)
+                  : undefined
             }
           : undefined,
       hotelNote: typeof parsed.hn === 'string' ? parsed.hn : undefined,
@@ -1573,7 +1629,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               ci: number
               co: number
               nt?: string
-              p: { i: string; n: string; la: number; ln: number; su?: string; sm?: number }
+              p: { i: string; n: string; la: number; ln: number; su?: string; sm?: number; ns?: string }
             }) => ({
               id: String(h.id),
               checkInDay: Number(h.ci) || 1,
@@ -1592,7 +1648,9 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
                 openHours: 'Check-in 15:00 / Check-out 11:00',
                 summary: h.p.su || '本趟行程下榻飯店。',
                 estimatedCostTwd: 0,
-                tags: ['住宿']
+                tags: ['住宿'],
+                nearestStation:
+                  typeof h.p.ns === 'string' && h.p.ns.trim() ? h.p.ns.trim().slice(0, 80) : undefined
               }
             })
           )
@@ -1627,6 +1685,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               ai?: number
               ct?: number
               cl?: string
+              ns?: string
             }) => ({
               id: String(cp.i),
               name: String(cp.n),
@@ -1648,7 +1707,9 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               checkedAt: cp.ca2 ? String(cp.ca2) : undefined,
               aiUnverified: cp.ai ? true : undefined,
               cityTransferMinutes: Number(cp.ct) > 0 ? Math.min(300, Number(cp.ct)) : undefined,
-              cityTransferLabel: cp.cl ? String(cp.cl).slice(0, 40) : undefined
+              cityTransferLabel: cp.cl ? String(cp.cl).slice(0, 40) : undefined,
+              nearestStation:
+                typeof cp.ns === 'string' && cp.ns.trim() ? cp.ns.trim().slice(0, 80) : undefined
             })
           )
         : [],

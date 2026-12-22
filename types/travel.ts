@@ -405,6 +405,8 @@ export interface TripWishPlace {
   summary?: string
   openHours?: string
   stayMinutes?: number
+  /** 查證過的最近車站（交通段上下車站顯示） */
+  nearestStation?: string
   mapsUrl?: string
   googlePlaceId?: string
   /** 只寫名稱、還沒定位（排進去後顯示「尚未定位」，可補 Google Maps 連結） */
