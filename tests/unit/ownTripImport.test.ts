@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOwnTripToPlan, buildOwnTripFromText, resolveImportedStartDate, rideMinutes, type OwnTripSelection } from '~/utils/ownTripImport'
+import { applyOwnTripToPlan, buildOwnTripFromText, defaultStartDateNote, resolveImportedStartDate, rideMinutes, type OwnTripSelection } from '~/utils/ownTripImport'
 import { sanitizeRouteTextExtract, type RouteTextExtract, type StopLocation } from '~/utils/routeTextImport'
 import { buildDaySanityAlerts } from '~/utils/daySanityAlerts'
 import { computeDayTimeline } from '~/utils/routeMath'
@@ -336,5 +336,17 @@ describe('匯入出發日期來源：原文有寫才不是預設', () => {
       startDate: '2027-01-05',
       startDateIsDefault: true,
     })
+  })
+})
+
+describe('檢查結果的預設日期提醒：依目前狀態即時算', () => {
+  it('還是預設日期：提醒寫目前的預設日期', () => {
+    expect(defaultStartDateNote({ startDate: '2027-01-05', startDateIsDefault: true }))
+      .toContain('2027-01-05')
+  })
+
+  it('使用者改掉日期（startDateIsDefault 清掉）：提醒消失，不留舊日期', () => {
+    expect(defaultStartDateNote({ startDate: '2027-02-14', startDateIsDefault: false })).toBeNull()
+    expect(defaultStartDateNote({ startDate: '2027-02-14', startDateIsDefault: undefined })).toBeNull()
   })
 })

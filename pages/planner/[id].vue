@@ -27,7 +27,7 @@ import {
   type RouteInsertMode,
 } from "~/utils/routeDayInsert";
 import { buildRouteDaysFromText, defaultRouteTextTargets } from "~/utils/routeTextImport";
-import { applyOwnTripToPlan, buildOwnTripFromText, resolveImportedStartDate, type OwnTripSelection } from "~/utils/ownTripImport";
+import { applyOwnTripToPlan, buildOwnTripFromText, defaultStartDateNote, resolveImportedStartDate, type OwnTripSelection } from "~/utils/ownTripImport";
 import { meetupLabel, meetupPlaceSuggestions, sanitizeMeetup } from "~/utils/dayMeetup";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
@@ -1191,8 +1191,13 @@ function ownGeoContext(dest?: string) {
 interface ImportCheckDay { dayIndex: number; alerts: SanityAlert[] }
 const importCheck = ref<ImportCheckDay[] | null>(null);
 const importCheckRef = ref<HTMLElement | null>(null);
-// 原文沒寫、系統先補上的值（出發日期、推算的起飛時間、沒寫的回程時間），檢查結果裡標出來
-const importFilledNotes = ref<string[]>([]);
+// 原文沒寫、系統先補上的值（推算的起飛時間、沒寫的回程時間），檢查結果裡標出來；
+// 出發日期那則依目前狀態即時算（defaultStartDateNote），使用者改掉日期後提醒跟著消失
+const importFlightNotes = ref<string[]>([]);
+const importFilledNotes = computed(() => {
+  const dateNote = defaultStartDateNote(state.value);
+  return [...(dateNote ? [dateNote] : []), ...importFlightNotes.value];
+});
 function collectAllDayAlerts(): ImportCheckDay[] {
   const keep = activeDayIndex.value;
   const out = state.value.days.map((_, i) => {
@@ -1215,7 +1220,6 @@ function applyOwnTripImport(sel: OwnTripSelection & { destination?: string; star
   const resolvedDate = resolveImportedStartDate(sel.startDate, state.value.startDate);
   state.value.startDate = resolvedDate.startDate;
   state.value.startDateIsDefault = resolvedDate.startDateIsDefault;
-  if (resolvedDate.startDateIsDefault) notes.push(`出發日期：原文沒寫，先用預設的 ${state.value.startDate}，記得改成你的出發日（STEP 01）`);
   const target = ownTripDestination(sel.destination);
   if (target) {
     state.value.cityId = target.cityId;
@@ -1238,7 +1242,7 @@ function applyOwnTripImport(sel: OwnTripSelection & { destination?: string; star
   const f = state.value.flight;
   if (f?.arrivalTime && !f.outboundDepartTime) notes.push(`去程起飛時間：原文只寫 ${f.arrivalTime} 落地，登機證上的起飛時間是推算的`);
   if (f && !f.departureTime) notes.push("回程航班：原文沒寫起飛時間，先空著（待填），最後一天的行程沒辦法檢查趕不趕得上飛機");
-  importFilledNotes.value = notes;
+  importFlightNotes.value = notes;
   state.value.draftTouched = true;
   showRouteTextImport.value = false;
   activeDayIndex.value = 0;

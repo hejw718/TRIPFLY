@@ -318,6 +318,16 @@ export function resolveImportedStartDate(
   return { startDate: currentStartDate, startDateIsDefault: true }
 }
 
+/**
+ * 檢查結果裡「出發日期是系統補的」那則提醒：依目前狀態即時算，不在匯入當下寫死。
+ * 使用者在 STEP 01 改掉日期（startDateIsDefault 清掉）後提醒就消失，
+ * 不會留著舊的預設日期繼續叫人改。
+ */
+export function defaultStartDateNote(plan: Pick<PlannerState, 'startDate' | 'startDateIsDefault'>): string | null {
+  if (!plan.startDateIsDefault) return null
+  return `出發日期：原文沒寫，先用預設的 ${plan.startDate}，記得改成你的出發日（STEP 01）`
+}
+
 /** 套進行程：整份取代天數、站點、住宿、航班（重複匯入同一段不會變兩份） */
 export function applyOwnTripToPlan(plan: PlannerState, result: OwnTripResult, opts: { title?: string } = {}): void {
   plan.days = result.days
