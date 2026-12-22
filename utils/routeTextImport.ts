@@ -9,6 +9,22 @@ import { dayContentStopCounts, type RouteDay, type RouteInsertMode } from '~/uti
 
 export type RouteTextCategory = 'sight' | 'food' | 'shopping' | 'nature' | 'culture'
 
+/**
+ * guide：貼別人的攻略，只收景點（住宿、機場、轉乘車站都不收）。
+ * own：貼自己排好的行程，住宿、航班、巴士／火車段也要，時間照原文，匯入後拿來檢查順不順。
+ */
+export type RouteTextMode = 'guide' | 'own'
+
+/** 有寫地點名稱的一個位置（住宿、交通段的下車地點、機場），定位方式跟站點一樣 */
+export interface RouteTextSpot {
+  name: string
+  localName?: string
+  address?: string
+  approx?: { lat: number; lng: number }
+}
+
+export type RouteTextTransitMode = 'bus' | 'train' | 'ferry' | 'other'
+
 export interface RouteTextStop {
   name: string
   /** 當地語言名稱（日文／韓文／英文），定位用 */
@@ -25,6 +41,16 @@ export interface RouteTextStop {
   /** 可選段落的名稱，同一段的站一起勾 */
   group?: string
   category: RouteTextCategory
+  /**
+   * 只有 own 模式：transit＝固定時間的巴士／火車段。name 是上車地點，startTime 發車、
+   * endTime 抵達、to 是下車地點；匯入後變成上車、下車兩站，時間照原文固定。
+   */
+  kind?: 'transit'
+  endTime?: string
+  to?: RouteTextSpot
+  transitMode?: RouteTextTransitMode
+  /** 交通段的顯示名稱，例如「濃飛巴士 名古屋 → 高山」 */
+  lineName?: string
 }
 
 export interface RouteTextDay {
@@ -32,6 +58,20 @@ export interface RouteTextDay {
   stops: RouteTextStop[]
   /** 沒有具體地點的建議（必吃清單、購物區域），不會變成站點 */
   tips: string[]
+  /** 只有 own 模式：這天晚上住哪（原文有寫或明確可推知才有） */
+  hotel?: RouteTextSpot
+}
+
+/** 只有 own 模式：原文寫的航班 */
+export interface RouteTextFlight {
+  /** 去程落地時間（當地） */
+  arrivalTime?: string
+  /** 回程起飛時間（當地） */
+  departureTime?: string
+  outboundFlightNo?: string
+  returnFlightNo?: string
+  arrivalAirport?: RouteTextSpot
+  departureAirport?: RouteTextSpot
 }
 
 export interface RouteTextExtract {
@@ -39,6 +79,7 @@ export interface RouteTextExtract {
   /** 文章的目的地（AI 判斷，定位時當城市提示） */
   destination?: string
   days: RouteTextDay[]
+  flight?: RouteTextFlight
 }
 
 export const ROUTE_TEXT_LIMITS = { maxChars: 8000, maxDays: 10, maxStopsPerDay: 15, maxStops: 60 }
@@ -81,7 +122,105 @@ export const ROUTE_TEXT_PROMPT = `你是旅遊行程整理助手。下面「原�
 原文：
 `
 
+/** 貼自己排好的行程：除了景點，住宿、航班、固定時間的交通段都要，時間照原文 */
+export const ROUTE_TEXT_OWN_PROMPT = `你是旅遊行程整理助手。下面「原文」是使用者自己排好的旅遊行程，要匯入規劃工具檢查順不順。請整理成 JSON（只回 JSON，不要其他文字）：
+{
+  "title": "行程標題，20 字內",
+  "destination": "主要目的地城市，繁體中文，例如 名古屋、釜山",
+  "flight": {
+    "arrivalTime": "去程班機落地時間 HH:MM（當地時間），原文沒寫填 null",
+    "departureTime": "回程班機起飛時間 HH:MM（當地時間），原文沒寫填 null",
+    "outboundFlightNo": "去程班號，沒寫填 null",
+    "returnFlightNo": "回程班號，沒寫填 null",
+    "arrivalAirport": { "name": "落地機場，繁體中文", "localName": "當地語言名稱", "lat": 緯度或 null, "lng": 經度或 null },
+    "departureAirport": { "name": "回程起飛機場", "localName": "當地語言名稱", "lat": 緯度或 null, "lng": 經度或 null }
+  },
+  "days": [
+    {
+      "title": "這天的主題，例如 名古屋 → 高山",
+      "stops": [
+        {
+          "kind": "place 或 transit",
+          "name": "place：地點名稱，繁體中文；transit：上車的車站或巴士站",
+          "localName": "當地語言的正式名稱（日本用日文、韓國用韓文、其他用英文），不確定就留空",
+          "address": "原文有寫的地址，原樣照抄；沒寫就留空",
+          "note": "原文對這站的重點，80 字內",
+          "stayMinutes": 原文有寫停留時間才填（分鐘），沒寫填 null,
+          "startTime": "place：原文有寫幾點到才填 HH:MM；transit：發車時間 HH:MM；沒寫填 null",
+          "endTime": "只有 transit：抵達時間 HH:MM，沒寫填 null",
+          "lineName": "只有 transit：例如「濃飛巴士 名古屋 → 高山」「JR 特急 飛驒號」",
+          "transitMode": "只有 transit：bus / train / ferry / other",
+          "to": { "name": "只有 transit：下車的車站或巴士站", "localName": "當地語言名稱", "lat": 緯度或 null, "lng": 經度或 null },
+          "optional": 原文標示可選、備案就填 true,
+          "group": "optional 為 true 時那段的名稱；否則 null",
+          "category": "sight / food / shopping / nature / culture 其中一個（transit 填 sight）",
+          "lat": 這個地點的緯度（小數 4 位），你確定位置才填，不確定填 null,
+          "lng": 經度，同上
+        }
+      ],
+      "tips": ["這天沒有具體地點的建議，每條 40 字內"],
+      "hotel": { "name": "這天晚上住的飯店（原文的名稱，只寫城市就寫「高山的住宿」）", "localName": "當地語言名稱", "address": "原文的地址", "lat": 緯度或 null, "lng": 經度或 null }
+    }
+  ]
+}
+規則：
+1. 有寫 Day 1、第一天、D1 等就照原文分天；整篇沒有分天就全部放在同一天。
+2. 只收原文寫到的東西，不要自己加地點、時間或飯店。
+3. 搭飛機不要當站點，放 flight。原文沒寫航班就把 flight 填 null。
+4. 有寫時間的長途巴士、火車、渡輪（例如「14:30 巴士去高山」）當成一站 kind=transit，時間照原文。市區內沒寫時間的地鐵、公車轉乘不收。
+5. 住宿不要當站點，放那天的 hotel。原文寫「連住」「住 N 晚」或隔天一早從同一個地方出發，可以推知那晚住同一間就填同一間；推不出來填 null；最後一天搭機回國填 null。
+6. 一行寫了好幾個地點要拆成好幾站。沒有特定店家的建議放 tips。
+7. 順序照原文。最多 10 天，每天最多 15 站。
+
+原文：
+`
+
 const CATEGORIES: RouteTextCategory[] = ['sight', 'food', 'shopping', 'nature', 'culture']
+const TRANSIT_MODES: RouteTextTransitMode[] = ['bus', 'train', 'ferry', 'other']
+
+function cleanApprox(r: Record<string, unknown>): { lat: number; lng: number } | undefined {
+  const lat = typeof r.lat === 'number' ? r.lat : NaN
+  const lng = typeof r.lng === 'number' ? r.lng : NaN
+  // 0,0 或超出範圍的不收
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (Math.abs(lat) > 0.01 || Math.abs(lng) > 0.01)) {
+    return { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) }
+  }
+  return undefined
+}
+
+function sanitizeSpot(raw: unknown): RouteTextSpot | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const r = raw as Record<string, unknown>
+  const name = clean(r.name, 40)
+  if (!name) return undefined
+  const spot: RouteTextSpot = { name }
+  const localName = clean(r.localName, 60)
+  if (localName && localName !== name) spot.localName = localName
+  const address = clean(r.address, 120)
+  if (address) spot.address = address
+  const approx = cleanApprox(r)
+  if (approx) spot.approx = approx
+  return spot
+}
+
+function sanitizeFlight(raw: unknown): RouteTextFlight | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const r = raw as Record<string, unknown>
+  const f: RouteTextFlight = {}
+  const arrivalTime = cleanTime(r.arrivalTime)
+  if (arrivalTime) f.arrivalTime = arrivalTime
+  const departureTime = cleanTime(r.departureTime)
+  if (departureTime) f.departureTime = departureTime
+  const outNo = clean(r.outboundFlightNo, 10)
+  if (outNo) f.outboundFlightNo = outNo
+  const retNo = clean(r.returnFlightNo, 10)
+  if (retNo) f.returnFlightNo = retNo
+  const arr = sanitizeSpot(r.arrivalAirport)
+  if (arr) f.arrivalAirport = arr
+  const dep = sanitizeSpot(r.departureAirport)
+  if (dep) f.departureAirport = dep
+  return f.arrivalTime || f.departureTime ? f : undefined
+}
 
 const clean = (v: unknown, max: number): string | undefined => {
   if (typeof v !== 'string') return undefined
@@ -96,11 +235,14 @@ function cleanStay(v: unknown): number | undefined {
   return Math.min(600, Math.max(15, Math.round(n / 15) * 15))
 }
 
-function sanitizeStop(raw: unknown): RouteTextStop | null {
+function sanitizeStop(raw: unknown, mode: RouteTextMode): RouteTextStop | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const name = clean(r.name, 40)
   if (!name) return null
+  const isTransit = r.kind === 'transit'
+  // 攻略模式不收交通段（規則本來就排除轉乘車站，AI 多給的也丟掉）
+  if (isTransit && mode !== 'own') return null
   const optional = r.optional === true
   const category = CATEGORIES.includes(r.category as RouteTextCategory) ? (r.category as RouteTextCategory) : 'sight'
   const stop: RouteTextStop = { name, optional, category }
@@ -115,17 +257,27 @@ function sanitizeStop(raw: unknown): RouteTextStop | null {
   const start = cleanTime(r.startTime)
   if (start) stop.startTime = start
   if (optional) stop.group = clean(r.group, 20) || '可選'
-  const lat = typeof r.lat === 'number' ? r.lat : NaN
-  const lng = typeof r.lng === 'number' ? r.lng : NaN
-  // 0,0 或超出範圍的不收
-  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (Math.abs(lat) > 0.01 || Math.abs(lng) > 0.01)) {
-    stop.approx = { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) }
+  const approx = cleanApprox(r)
+  if (approx) stop.approx = approx
+  if (isTransit) {
+    // 沒有發車時間的交通段沒辦法檢查接不接得上，當一般站沒意義，不收
+    if (!stop.startTime) return null
+    stop.kind = 'transit'
+    stop.category = 'sight'
+    delete stop.stayMinutes
+    const end = cleanTime(r.endTime)
+    if (end) stop.endTime = end
+    const to = sanitizeSpot(r.to)
+    if (to) stop.to = to
+    stop.transitMode = TRANSIT_MODES.includes(r.transitMode as RouteTextTransitMode) ? (r.transitMode as RouteTextTransitMode) : 'other'
+    const lineName = clean(r.lineName, 40)
+    if (lineName) stop.lineName = lineName
   }
   return stop
 }
 
-/** 驗證 AI 回傳；沒有任何站點就回 null */
-export function sanitizeRouteTextExtract(raw: unknown): RouteTextExtract | null {
+/** 驗證 AI 回傳；沒有任何站點就回 null。攻略模式（預設）不收住宿、航班、交通段 */
+export function sanitizeRouteTextExtract(raw: unknown, mode: RouteTextMode = 'guide'): RouteTextExtract | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const rawDays = Array.isArray(r.days) ? r.days.slice(0, ROUTE_TEXT_LIMITS.maxDays) : []
@@ -138,9 +290,10 @@ export function sanitizeRouteTextExtract(raw: unknown): RouteTextExtract | null 
     const seen = new Set<string>()
     for (const s of Array.isArray(dr.stops) ? dr.stops : []) {
       if (stops.length >= ROUTE_TEXT_LIMITS.maxStopsPerDay || total >= ROUTE_TEXT_LIMITS.maxStops) break
-      const stop = sanitizeStop(s)
+      const stop = sanitizeStop(s, mode)
       if (!stop) continue
-      const key = `${stop.name}|${stop.address || ''}`.toLowerCase()
+      // 自己的行程可能同一站去兩次（例如早晚各經過名古屋站搭車），有時間就分得開
+      const key = (mode === 'own' ? `${stop.kind || ''}|${stop.name}|${stop.address || ''}|${stop.startTime || ''}` : `${stop.name}|${stop.address || ''}`).toLowerCase()
       if (seen.has(key)) continue
       seen.add(key)
       stops.push(stop)
@@ -150,11 +303,18 @@ export function sanitizeRouteTextExtract(raw: unknown): RouteTextExtract | null 
       .map((t) => clean(t, 60))
       .filter((t): t is string => !!t)
       .slice(0, 6)
-    if (!stops.length) continue
-    days.push({ title: clean(dr.title, 40) || '', stops, tips })
+    const hotel = mode === 'own' ? sanitizeSpot(dr.hotel) : undefined
+    // 自己的行程：空的天也保留（例如只寫「自由活動」），天數才對得上原文
+    if (!stops.length && mode !== 'own') continue
+    days.push({ title: clean(dr.title, 40) || '', stops, tips, ...(hotel ? { hotel } : {}) })
   }
   if (!days.length) return null
+  if (mode === 'own' && !days.some((d) => d.stops.length || d.hotel)) return null
   const out: RouteTextExtract = { days }
+  if (mode === 'own') {
+    const flight = sanitizeFlight(r.flight)
+    if (flight) out.flight = flight
+  }
   const title = clean(r.title, 40)
   if (title) out.title = title
   const destination = clean(r.destination, 20)
@@ -238,7 +398,7 @@ export function defaultRouteTextTargets(plan: PlannerState, importDays: number):
   return out
 }
 
-const CATEGORY_TO_PLACE: Record<RouteTextCategory, PlaceCategory> = {
+export const CATEGORY_TO_PLACE: Record<RouteTextCategory, PlaceCategory> = {
   sight: '景點',
   food: '知名餐廳',
   shopping: '美食商圈',

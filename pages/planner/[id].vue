@@ -27,6 +27,7 @@ import {
   type RouteInsertMode,
 } from "~/utils/routeDayInsert";
 import { buildRouteDaysFromText, defaultRouteTextTargets } from "~/utils/routeTextImport";
+import { applyOwnTripToPlan, buildOwnTripFromText, type OwnTripSelection } from "~/utils/ownTripImport";
 import { meetupLabel, meetupPlaceSuggestions, sanitizeMeetup } from "~/utils/dayMeetup";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
@@ -72,7 +73,7 @@ import {
   registerDestinationLookup,
   resolveDestinationCountry,
 } from "~/utils/destination";
-import { TRAVEL_STYLES } from "~/utils/autoGenerateTrip";
+import { TRAVEL_STYLES, customDestinationAirportPlace } from "~/utils/autoGenerateTrip";
 import { refillEdgeDaysForFlight } from "~/utils/edgeDayRefill";
 import { retitleForDestination } from "~/utils/tripTitle";
 import {
@@ -1071,6 +1072,7 @@ onMounted(async () => {
   // 共編：旅伴的修改自動帶進來（沒有雲端行程時每次檢查都直接略過）
   stopRemoteWatch = startRemoteWatch();
   void openAddRouteFromQuery();
+  openOwnImportFromQuery();
 });
 
 // 從攻略「把這天加到我的行程」進來：?addFrom=<slug>&addDay=<n>，開面板選放哪天
@@ -1132,6 +1134,12 @@ function confirmAddRoute(target: { mode: RouteInsertMode; dayIndex?: number }) {
 
 // 貼上網路行程（多天文字 → AI 分天 → 定位 → 加進行程），UI 在 PlannerRouteTextImportSheet.vue
 const showRouteTextImport = ref(false);
+// guide：加景點裡的「貼上整篇網路行程」；own：建立行程「我已經有行程，貼上來檢查」（?import=own）
+const routeTextMode = ref<"guide" | "own">("guide");
+function openRouteTextImport(mode: "guide" | "own") {
+  routeTextMode.value = mode;
+  showRouteTextImport.value = true;
+}
 const routeTextExistingPoints = computed(() => tripDayPlaces.value.flat().filter((p) => !isAirportPlace(p)));
 function applyRouteTextImport(sel: RouteTextImportSelection) {
   if (isReadonly.value) return;
@@ -1163,6 +1171,84 @@ function applyRouteTextImport(sel: RouteTextImportSelection) {
   syncPlannerStepQuery(3, "replace");
   const labels = Array.from(new Set(touched)).sort((a, b) => a - b).map((i) => `D${state.value.days[i]?.dayNumber ?? i + 1}`);
   showActionToast(`已加入 ${added} 站到 ${labels.join("、")}`, true);
+}
+
+// 貼上自己排好的行程：文章目的地是內建城市就切過去，其他當自訂目的地
+const OWN_DEST_ALIASES: Record<string, Place["cityId"]> = { 大阪: "kansai", 京都: "kansai", 神戶: "kansai", 那霸: "okinawa", 濟州: "jeju" };
+function ownTripDestination(dest?: string): { cityId: Place["cityId"]; customDestination?: string } | null {
+  const d = dest?.trim();
+  if (!d) return null;
+  const builtin = (Object.keys(cityNameMap) as Place["cityId"][]).find((c) => cityNameMap[c] === d) || OWN_DEST_ALIASES[d];
+  return builtin ? { cityId: builtin } : { cityId: state.value.cityId, customDestination: d };
+}
+function ownGeoContext(dest?: string) {
+  const target = ownTripDestination(dest);
+  if (!target) return { city: state.value.cityId, customCity: state.value.customDestination?.trim() || "" };
+  return { city: target.cityId, customCity: target.customDestination || "" };
+}
+
+// 匯入後的檢查結果：每天跑一次跟時間軸上方同一套健檢（daySanityAlerts），彙總成一張清單
+interface ImportCheckDay { dayIndex: number; alerts: SanityAlert[] }
+const importCheck = ref<ImportCheckDay[] | null>(null);
+function collectAllDayAlerts(): ImportCheckDay[] {
+  const keep = activeDayIndex.value;
+  const out = state.value.days.map((_, i) => {
+    activeDayIndex.value = i;
+    return { dayIndex: i, alerts: [...daySanityAlerts.value] };
+  });
+  activeDayIndex.value = keep;
+  return out;
+}
+const importCheckIssueDays = computed(() => (importCheck.value || []).filter((d) => d.alerts.length));
+function jumpToImportCheck(dayIndex: number, stopIdx?: number) {
+  activeDayIndex.value = dayIndex;
+  if (typeof stopIdx === "number") nextTick(() => jumpToAlertStop(stopIdx));
+}
+
+function applyOwnTripImport(sel: OwnTripSelection & { destination?: string }) {
+  if (isReadonly.value) return;
+  pushUndoSnapshot();
+  const target = ownTripDestination(sel.destination);
+  if (target) {
+    state.value.cityId = target.cityId;
+    state.value.customDestination = target.customDestination;
+  }
+  const located = sel.days.flatMap((d) => d.stops.map((s) => s.location)).find((l) => !!l);
+  const result = buildOwnTripFromText(sel, {
+    cityId: state.value.cityId,
+    cityLabel: currentCityLabel.value,
+    country: resolveDestinationCountry(state.value.cityId, state.value.customDestination) || state.value.customDestination?.trim() || "",
+    fallback: located ? { lat: located.lat, lng: located.lng } : cityAirportPlace.value ? { lat: cityAirportPlace.value.lat, lng: cityAirportPlace.value.lng } : { lat: 0, lng: 0 },
+    // 目的地資料查證過的機場（含到市區交通時間）優先，跟自動排行程用同一個
+    knownAirport: state.value.customDestination?.trim()
+      ? customDestinationAirportPlace(state.value.customDestination.trim(), state.value.cityId)
+      : cityAirportPlace.value || null,
+  });
+  // 只換掉系統預設的標題，使用者自己取的名字不動
+  const defaultTitle = !state.value.title || /^我的新行程$|^自訂行程/.test(state.value.title);
+  applyOwnTripToPlan(state.value, result, { title: defaultTitle && sel.title ? sel.title : undefined });
+  state.value.draftTouched = true;
+  showRouteTextImport.value = false;
+  activeDayIndex.value = 0;
+  if (plannerStep.value !== 3) plannerStep.value = 3;
+  syncPlannerStepQuery(3, "replace");
+  trackEvent("paste_check_apply", { days: result.days.length, hotels: result.hotels.length, flight: result.flight ? 1 : 0 });
+  nextTick(() => {
+    importCheck.value = collectAllDayAlerts();
+    const issues = importCheckIssueDays.value.length;
+    showActionToast(issues ? `已建好 ${result.days.length} 天，有 ${issues} 天要注意，看上方檢查結果` : `已建好 ${result.days.length} 天，沒發現接不上或打烊的問題`, true);
+  });
+}
+
+// ?import=own（建立行程「我已經有行程」、首頁 ?import=1 深連結）：直接打開貼上檢查
+function openOwnImportFromQuery() {
+  if (route.query.import !== "own" || !import.meta.client) return;
+  const url = new URL(window.location.href);
+  url.searchParams.delete("import");
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+  if (isReadonly.value) return;
+  trackEvent("paste_check_open", { source: typeof route.query.utm_campaign === "string" ? route.query.utm_campaign : "create" });
+  openRouteTextImport("own");
 }
 onBeforeUnmount(() => stopRemoteWatch?.());
 
@@ -1874,6 +1960,7 @@ const daySanityAlerts = computed<SanityAlert[]>(() =>
     getHoursConflict: (place, idx) => getOpenHoursConflict(place, idx) || getClosedDayWarning(place),
     getSegment: getSegmentBetween,
     isHotelNode,
+    gapsBefore: currentDayTimeline.value.map((t) => t.gapMinutesBefore || 0),
   }),
 );
 
@@ -3584,6 +3671,40 @@ const {
           @unmark="togglePassOnCurrentDay"
         />
 
+        <!-- 貼上排好的行程後：整份每天的檢查結果 -->
+        <section
+          v-if="importCheck"
+          data-testid="import-check"
+          class="rounded-2xl border px-4 py-3"
+          :class="importCheckIssueDays.length ? 'border-[#F0D9A8] bg-[#FFF9EC]' : 'border-[#B9CFC2] bg-[#EFF5F1]'"
+          aria-label="行程檢查結果"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-card font-bold text-[#1E3240]">
+              {{ importCheckIssueDays.length ? `檢查結果：${importCheckIssueDays.length} 天要注意` : "檢查結果：沒發現大問題" }}
+            </p>
+            <button type="button" class="text-desc shrink-0 text-[#5D7485] underline underline-offset-4" @click="importCheck = null">收起</button>
+          </div>
+          <p v-if="!importCheckIssueDays.length" class="text-desc mt-1 text-[#385347]">每天的交通段都接得上，也沒有排到打烊或公休。改了行程，每天上方會即時提醒。</p>
+          <ul v-else class="mt-2 space-y-2">
+            <li v-for="d in importCheckIssueDays" :key="d.dayIndex">
+              <p class="text-label font-bold text-[#1E3240]">D{{ state.days[d.dayIndex]?.dayNumber ?? d.dayIndex + 1 }}</p>
+              <ul class="mt-0.5 space-y-0.5">
+                <li v-for="a in d.alerts" :key="a.id">
+                  <button
+                    type="button"
+                    class="text-desc w-full text-left break-words hover:underline"
+                    :class="a.level === 'error' ? 'text-[#9A3E20]' : 'text-[#8A5A00]'"
+                    @click="jumpToImportCheck(d.dayIndex, a.stopIdx)"
+                  >
+                    {{ a.level === "error" ? "⛔" : "⚠️" }} {{ a.title }}
+                  </button>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </section>
+
         <!-- 行程合理性檢查（抽離至 PlannerSanityAlerts.vue） -->
         <PlannerSanityAlerts
           :alerts="daySanityAlerts"
@@ -3678,9 +3799,19 @@ const {
               type="button"
               data-testid="route-text-open-empty"
               class="text-desc text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]"
-              @click="showRouteTextImport = true"
+              @click="openRouteTextImport('guide')"
             >
               或貼上網路上看到的行程，自動分天加進來
+            </button>
+          </p>
+          <p v-if="!isReadonly" class="pt-1">
+            <button
+              type="button"
+              data-testid="route-text-own-open-empty"
+              class="text-desc text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]"
+              @click="openRouteTextImport('own')"
+            >
+              已經自己排好了？貼上來幫你檢查
             </button>
           </p>
         </div>
@@ -3753,7 +3884,7 @@ const {
           @retry-ai="retryAiPlaces"
           @select-autocomplete="handleAutocompleteSelect"
           @import-ig="handleImportIgCandidates"
-          @import-route-text="showRouteTextImport = true"
+          @import-route-text="openRouteTextImport('guide')"
           @search-and-add="searchAndAddCustomPlace"
           @add-place="addPlaceToCurrentDay"
         />
@@ -4267,8 +4398,11 @@ const {
       :day-stop-counts="addRouteStopCounts"
       :default-targets="(n: number) => defaultRouteTextTargets(state, n)"
       :existing-points="routeTextExistingPoints"
+      :mode="routeTextMode"
+      :own-geo-context="ownGeoContext"
       @close="showRouteTextImport = false"
       @apply="applyRouteTextImport"
+      @apply-own="applyOwnTripImport"
     />
     <PlannerAddRouteSheet
       :open="!!addRouteDay"

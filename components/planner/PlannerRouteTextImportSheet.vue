@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 貼上網路行程：貼文字 → /api/parse-route-text 依天整理 → 逐站 /api/geocode 定位 → 預覽勾選、選放哪天 → 套用。
 // 文字只送去整理，伺服器不保存。定位查不到的站還是可以加，加入後規劃器會提示補 Google Maps 連結。
+// mode="own"：貼自己排好的行程，住宿、航班、巴士／火車段也收（時間照原文），整份建成行程拿去檢查。
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import type { CityId, Place } from "~/types/travel";
 import {
@@ -10,10 +11,13 @@ import {
   keepPlausibleLocations,
   stopGeocodeQueries,
   type RouteTextExtract,
+  type RouteTextMode,
+  type RouteTextSpot,
   type RouteTextStop,
   type RouteTextTarget,
   type StopLocation,
 } from "~/utils/routeTextImport";
+import type { OwnTripSelection } from "~/utils/ownTripImport";
 
 export interface RouteTextImportSelection {
   sourceTitle: string;
@@ -34,11 +38,17 @@ const props = defineProps<{
   defaultTargets: (importDays: number) => RouteTextTarget[];
   /** 行程裡原本的站，用來判斷貼的行程是不是在別的城市 */
   existingPoints: Array<Pick<Place, "lat" | "lng">>;
+  /** guide：貼別人的攻略（只收景點）；own：貼自己排好的行程（整份建好拿去檢查） */
+  mode?: RouteTextMode;
+  /** own 模式：依文章目的地決定定位用的城市（新的空白行程預設目的地不一定對） */
+  ownGeoContext?: (destination?: string) => { city: string; customCity: string };
 }>();
 const emit = defineEmits<{
   close: [];
   apply: [selection: RouteTextImportSelection];
+  "apply-own": [selection: OwnTripSelection & { destination?: string }];
 }>();
+const isOwn = computed(() => props.mode === "own");
 
 type Phase = "input" | "reading" | "locating" | "preview" | "error";
 const phase = ref<Phase>("input");
@@ -46,6 +56,8 @@ const text = ref("");
 const errorMessage = ref("");
 const extract = ref<RouteTextExtract | null>(null);
 const locations = ref<Array<Array<StopLocation | null>>>([]);
+// own 模式另外要定位的：交通段下車地點（to-天-站）、住宿（hotel-天）、機場（airport-in／airport-out）
+const extraLocations = ref<Record<string, StopLocation | null>>({});
 const checked = ref<boolean[][]>([]);
 const dayTargets = ref<string[]>([]); // "d<i>" | "new" | "skip"
 const occupiedMode = ref<"append" | "replace">("append");
@@ -66,6 +78,7 @@ function reset(keepText = true) {
   errorMessage.value = "";
   extract.value = null;
   locations.value = [];
+  extraLocations.value = {};
   checked.value = [];
   dayTargets.value = [];
   if (!keepText) text.value = "";
@@ -88,7 +101,7 @@ async function parse() {
   try {
     const res = await $fetch<{ extract: RouteTextExtract | null; source: string }>("/api/parse-route-text", {
       method: "POST",
-      body: { text: t },
+      body: { text: t, mode: isOwn.value ? "own" : "guide" },
     });
     if (id !== runId) return;
     if (!res?.extract) {
@@ -105,12 +118,12 @@ async function parse() {
   }
 }
 
-async function locateOne(stop: RouteTextStop, customCity: string): Promise<StopLocation | null> {
+async function locateOne(stop: Pick<RouteTextStop, "name" | "localName" | "address" | "approx">, geo: { city: string; customCity: string }): Promise<StopLocation | null> {
   for (const q of stopGeocodeQueries(stop)) {
     try {
       const res = await $fetch<{ found?: boolean; candidates?: Array<{ lat: number; lng: number; displayName?: string }> }>(
         "/api/geocode",
-        { query: { q, city: props.cityId, customCity, limit: "1" } },
+        { query: { q, city: geo.city, customCity: geo.customCity, limit: "1" } },
       );
       const c = res?.candidates?.[0];
       // 跟 AI 推估位置差太遠＝找到同名的別處（例如 厳島神社 找到橫濱那間），換下一種查法
@@ -127,19 +140,37 @@ async function locateOne(stop: RouteTextStop, customCity: string): Promise<StopL
 
 async function locateAll(ex: RouteTextExtract, id: number) {
   phase.value = "locating";
-  // 行程本身是自訂目的地就用它；內建城市用文章的目的地當提示（例如京阪神行程貼比叡山 → 京都）
-  const customCity = props.customDestination?.trim() || ex.destination || "";
-  const jobs = ex.days.flatMap((d, di) => d.stops.map((s, si) => ({ di, si, s })));
+  // 行程本身是自訂目的地就用它；內建城市用文章的目的地當提示（例如京阪神行程貼比叡山 → 京都）。
+  // 自己的行程整份照文章建，目的地看文章
+  const geo = isOwn.value && props.ownGeoContext
+    ? props.ownGeoContext(ex.destination)
+    : { city: props.cityId, customCity: props.customDestination?.trim() || ex.destination || "" };
+  type Job = { spot: Pick<RouteTextStop, "name" | "localName" | "address" | "approx">; set: (loc: StopLocation | null) => void };
   const result: Array<Array<StopLocation | null>> = ex.days.map((d) => d.stops.map(() => null));
+  const extras: Record<string, StopLocation | null> = {};
+  const jobs: Job[] = ex.days.flatMap((d, di) => d.stops.map((s, si) => ({ spot: s, set: (loc: StopLocation | null) => { result[di][si] = loc; } })));
+  if (isOwn.value) {
+    const extraJob = (key: string, spot?: RouteTextSpot) => {
+      if (spot) jobs.push({ spot, set: (loc) => { extras[key] = loc; } });
+    };
+    ex.days.forEach((d, di) => {
+      d.stops.forEach((s, si) => extraJob(`to-${di}-${si}`, s.kind === "transit" ? s.to : undefined));
+      // 連住同一間只查一次
+      const prev = ex.days[di - 1]?.hotel;
+      if (d.hotel && !(prev && prev.name === d.hotel.name)) extraJob(`hotel-${di}`, d.hotel);
+    });
+    extraJob("airport-in", ex.flight?.arrivalAirport);
+    extraJob("airport-out", ex.flight?.departureAirport);
+  }
   locateDone.value = 0;
   locateTotal.value = jobs.length;
   let next = 0;
   const worker = async () => {
     while (next < jobs.length) {
       const job = jobs[next++];
-      const loc = await locateOne(job.s, customCity);
+      const loc = await locateOne(job.spot, geo);
       if (id !== runId) return;
-      result[job.di][job.si] = loc;
+      job.set(loc);
       locateDone.value++;
     }
   };
@@ -147,9 +178,11 @@ async function locateAll(ex: RouteTextExtract, id: number) {
   if (id !== runId) return;
   // 同名地點定位到別的城市：離其他站太遠的當成沒定位到
   const flat = result.flat();
-  const keep = keepPlausibleLocations(flat);
+  // 自己的行程常跨城市（名古屋 → 高山 → 白川鄉），放寬到 400 公里才當成找錯
+  const keep = keepPlausibleLocations(flat, isOwn.value ? 400 : undefined);
   let k = 0;
   locations.value = result.map((row) => row.map((loc) => (keep[k++] ? loc : null)));
+  extraLocations.value = extras;
   checked.value = ex.days.map((d) => d.stops.map((s) => !s.optional));
   const defaults = props.defaultTargets(ex.days.length);
   dayTargets.value = defaults.map((t) => (t.mode === "skip" ? "skip" : t.dayIndex === undefined || t.mode === "new-end" ? "new" : `d${t.dayIndex}`));
@@ -208,9 +241,77 @@ const summary = computed(() => {
 });
 
 function apply() {
+  if (isOwn.value) {
+    if (!ownSelection.value) return;
+    emit("apply-own", ownSelection.value);
+    reset(false);
+    return;
+  }
   if (!selection.value || !summary.value.stops) return;
   emit("apply", selection.value);
   reset(false);
+}
+
+/** 連住：沒有自己定位結果的那晚用第一晚的 */
+function hotelLocation(di: number): StopLocation | null {
+  const ex = extract.value;
+  if (!ex) return null;
+  for (let i = di; i >= 0; i--) {
+    if (`hotel-${i}` in extraLocations.value) return extraLocations.value[`hotel-${i}`];
+    if (!ex.days[i - 1]?.hotel || ex.days[i - 1].hotel!.name !== ex.days[i].hotel?.name) break;
+  }
+  return null;
+}
+
+const ownSelection = computed<(OwnTripSelection & { destination?: string }) | null>(() => {
+  const ex = extract.value;
+  if (!ex || !isOwn.value) return null;
+  return {
+    title: ex.title,
+    destination: ex.destination,
+    days: ex.days.map((d, di) => ({
+      title: d.title,
+      stops: d.stops
+        .map((stop, si) => ({
+          stop,
+          location: locations.value[di]?.[si] || null,
+          toLocation: extraLocations.value[`to-${di}-${si}`] ?? null,
+          on: checked.value[di]?.[si],
+        }))
+        .filter((x) => x.on)
+        .map(({ stop, location, toLocation }) => ({ stop, location, toLocation })),
+      ...(d.hotel ? { hotel: { spot: d.hotel, location: hotelLocation(di) } } : {}),
+    })),
+    ...(ex.flight
+      ? {
+          flight: {
+            flight: ex.flight,
+            arrivalAirport: extraLocations.value["airport-in"] ?? null,
+            departureAirport: extraLocations.value["airport-out"] ?? null,
+          },
+        }
+      : {}),
+  };
+});
+
+const ownSummary = computed(() => {
+  const sel = ownSelection.value;
+  if (!sel) return { days: 0, stops: 0, transit: 0, hotels: 0 };
+  const stops = sel.days.flatMap((d) => d.stops);
+  const hotelNames = new Set(sel.days.map((d) => d.hotel?.spot.name).filter(Boolean));
+  return {
+    days: sel.days.length,
+    stops: stops.filter((s) => s.stop.kind !== "transit").length,
+    transit: stops.filter((s) => s.stop.kind === "transit").length,
+    hotels: hotelNames.size,
+  };
+});
+
+/** 定位狀態誠實標示：精準／推估／未定位 */
+function locLabel(loc: StopLocation | null | undefined): { text: string; tone: string } {
+  if (!loc) return { text: "未定位", tone: "text-[#9A6A00]" };
+  if (loc.approximate) return { text: "推估位置", tone: "text-[#8A5A00]" };
+  return { text: "已定位", tone: "text-[#4A6B5D]" };
 }
 
 function dayOptionLabel(i: number) {
@@ -220,11 +321,15 @@ function dayOptionLabel(i: number) {
 </script>
 
 <template>
-  <BottomSheet :open="open" label="貼上網路行程" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-xl" @close="emit('close')">
-    <div class="space-y-4" data-scroll-lock-allow data-testid="route-text-sheet">
-      <div>
+  <BottomSheet :open="open" :label="isOwn ? '貼上排好的行程' : '貼上網路行程'" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-xl" @close="emit('close')">
+    <div class="space-y-4" data-scroll-lock-allow data-testid="route-text-sheet" :data-mode="isOwn ? 'own' : 'guide'">
+      <div v-if="isOwn">
+        <h3 class="text-card font-bold text-[#1E3240]">貼上你排好的行程，幫你檢查</h3>
+        <p class="text-desc mt-0.5 text-[#5D7485]">照你寫的時間建好每一天，住宿、航班、巴士和火車時刻都保留，再幫你看哪天太趕、哪段接不上、有沒有遇到打烊或公休。</p>
+      </div>
+      <div v-else>
         <h3 class="text-card font-bold text-[#1E3240]">貼上網路行程</h3>
-        <p class="text-desc mt-0.5 text-[#5D7485]">從部落格、IG、Threads 複製整篇行程貼上，會自動分天、用文章裡的地址找位置，你再挑要加哪些。</p>
+        <p class="text-desc mt-0.5 text-[#5D7485]">從部落格、IG、Threads 複製整篇行程貼上，會自動分天、用文章裡的地址找位置，你再挑要加哪些。住宿和機場不會加進來。</p>
       </div>
 
       <!-- 貼文字 -->
@@ -234,7 +339,9 @@ function dayOptionLabel(i: number) {
           rows="9"
           data-testid="route-text-input"
           aria-label="貼上行程文字"
-          placeholder="例如：&#10;DAY 1｜松島 → 海雲台&#10;📍第一站｜松島海上纜車　地址：부산 서구 송도해변로 171&#10;📍第二站｜BUSAN X the SKY ..."
+          :placeholder="isOwn
+            ? '例如：\nD1 12:25 降落中部機場 → 14:30 巴士去高山，住高山\nD2 新穗高纜車、高山老街\nD3 07:20 巴士去白川鄉，16:30 巴士回名古屋，住名古屋站附近 ...'
+            : '例如：\nDAY 1｜松島 → 海雲台\n📍第一站｜松島海上纜車　地址：부산 서구 송도해변로 171\n📍第二站｜BUSAN X the SKY ...'"
           class="text-body input w-full resize-y"
         />
         <div class="flex items-center justify-between gap-2">
@@ -251,7 +358,7 @@ function dayOptionLabel(i: number) {
             :disabled="!text.trim() || tooLong"
             @click="parse"
           >
-            整理成行程
+            {{ isOwn ? "整理並檢查" : "整理成行程" }}
           </button>
         </div>
       </template>
@@ -259,11 +366,92 @@ function dayOptionLabel(i: number) {
       <!-- 整理中／定位中 -->
       <div v-else-if="phase === 'reading' || phase === 'locating'" class="space-y-3 py-6 text-center" role="status" data-testid="route-text-progress">
         <p class="text-body text-[#1E3240]">{{ phase === "reading" ? "正在整理成每天的行程…" : `正在找地點位置 ${locateDone} / ${locateTotal}` }}</p>
+        <p v-if="phase === 'reading'" class="text-desc text-[#7B91A1]">長一點的行程大約要 20–40 秒</p>
         <div v-if="phase === 'locating'" class="mx-auto h-1.5 w-48 overflow-hidden rounded-full bg-[#E6EEF3]">
           <div class="h-full bg-[#4A6B5D] transition-all" :style="{ width: `${locateTotal ? (locateDone / locateTotal) * 100 : 0}%` }" />
         </div>
         <button type="button" class="text-desc text-[#5D7485] underline underline-offset-4" @click="reset()">取消，回去改文字</button>
       </div>
+
+      <!-- 預覽：自己的行程（整份建好拿去檢查） -->
+      <template v-else-if="phase === 'preview' && extract && isOwn">
+        <p class="text-desc text-[#5D7485]">{{ extract.title ? `「${extract.title}」` : "" }}{{ extract.destination ? `${extract.destination}・` : "" }}{{ extract.days.length }} 天</p>
+        <p v-if="existingPoints.length" role="status" data-testid="route-text-replace-warning" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
+          這份行程原本的站會被換成貼上的內容（建立後可以復原）。
+        </p>
+
+        <div v-if="extract.flight" class="rounded-2xl border border-[#E6EEF3] p-3" data-testid="route-text-flight">
+          <p class="text-card font-bold text-[#1E3240]">✈️ 航班</p>
+          <p v-if="extract.flight.arrivalTime" class="text-body text-[#1E3240]">
+            去程 {{ extract.flight.arrivalTime }} 落地{{ extract.flight.arrivalAirport ? `・${extract.flight.arrivalAirport.name}` : "" }}{{ extract.flight.outboundFlightNo ? `（${extract.flight.outboundFlightNo}）` : "" }}
+          </p>
+          <p v-if="extract.flight.departureTime" class="text-body text-[#1E3240]">
+            回程 {{ extract.flight.departureTime }} 起飛{{ extract.flight.departureAirport ? `・${extract.flight.departureAirport.name}` : "" }}{{ extract.flight.returnFlightNo ? `（${extract.flight.returnFlightNo}）` : "" }}
+          </p>
+        </div>
+
+        <div v-for="(day, di) in extract.days" :key="di" class="rounded-2xl border border-[#E6EEF3] p-3" data-testid="route-text-day">
+          <p class="text-card min-w-0 break-words font-bold text-[#1E3240]">第 {{ di + 1 }} 天{{ day.title ? `｜${day.title}` : "" }}</p>
+          <p v-if="!day.stops.length" class="text-desc mt-1 text-[#7B91A1]">這天沒有寫到地點</p>
+          <ul class="mt-2 space-y-1.5">
+            <li v-for="(stop, si) in day.stops" :key="si">
+              <label class="flex items-start gap-2">
+                <input v-model="checked[di][si]" type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-[#4A6B5D]" :data-testid="`route-text-stop-${di}-${si}`" />
+                <span class="min-w-0 flex-1">
+                  <template v-if="stop.kind === 'transit'">
+                    <span class="text-body break-words font-medium text-[#1E3240]" data-testid="route-text-transit">
+                      {{ stop.transitMode === "train" ? "🚆" : stop.transitMode === "ferry" ? "⛴️" : "🚌" }}
+                      <span class="font-mono-num">{{ stop.startTime }}</span>{{ stop.endTime ? `–${stop.endTime}` : "" }}
+                      {{ stop.lineName || `${stop.name} → ${stop.to?.name || "?"}` }}
+                    </span>
+                    <span class="text-desc block break-words text-[#7B91A1]">
+                      {{ stop.name }} 上車（<span :class="locLabel(locations[di]?.[si]).tone">{{ locLabel(locations[di]?.[si]).text }}</span>）<template v-if="stop.to"> → {{ stop.to.name }} 下車（<span :class="locLabel(extraLocations[`to-${di}-${si}`]).tone">{{ locLabel(extraLocations[`to-${di}-${si}`]).text }}</span>）</template>
+                    </span>
+                    <span class="text-desc block text-[#5D7485]">時間照你寫的固定，前面的站排太久會提醒趕不上</span>
+                  </template>
+                  <template v-else>
+                    <span class="text-body break-words font-medium text-[#1E3240]"><span v-if="stop.startTime" class="font-mono-num">{{ stop.startTime }} </span>{{ stop.name }}</span>
+                    <span v-if="stop.optional" class="text-mini ml-1.5 rounded-full bg-[#F1ECFA] px-2 py-0.5 text-[#5B4A86]">{{ stop.group }}</span>
+                    <span class="text-desc block break-words" :class="locLabel(locations[di]?.[si]).tone" data-testid="route-text-loc">
+                      📍 {{ locLabel(locations[di]?.[si]).text }}<template v-if="locations[di]?.[si] && !locations[di]![si]!.approximate">・{{ locations[di]![si]!.displayAddress || stop.address || "" }}</template>
+                    </span>
+                  </template>
+                  <span v-if="stop.note" class="text-desc block break-words text-[#5D7485]">{{ stop.note }}</span>
+                </span>
+              </label>
+            </li>
+          </ul>
+          <p v-if="day.hotel" class="text-desc mt-2 break-words rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#1E3240]" data-testid="route-text-hotel">
+            🏨 今晚住 {{ day.hotel.name }}（<span :class="locLabel(hotelLocation(di)).tone">{{ locLabel(hotelLocation(di)).text }}</span>）
+          </p>
+          <details v-if="day.tips.length" class="mt-2">
+            <summary class="text-desc cursor-pointer text-[#7B91A1]">沒有具體地點的內容（{{ day.tips.length }}，不會建成站）</summary>
+            <ul class="text-desc mt-1 list-disc space-y-0.5 pl-5 text-[#5D7485]">
+              <li v-for="(tip, ti) in day.tips" :key="ti">{{ tip }}</li>
+            </ul>
+          </details>
+        </div>
+
+        <p class="text-desc text-[#385347]" data-testid="route-text-summary">
+          會建立 {{ ownSummary.days }} 天、{{ ownSummary.stops }} 站<template v-if="ownSummary.transit">、{{ ownSummary.transit }} 段固定時間交通</template><template v-if="ownSummary.hotels">、{{ ownSummary.hotels }} 間住宿</template><template v-if="extract.flight">和航班</template>，建好馬上幫你檢查。
+        </p>
+        <p class="text-desc text-[#7B91A1]">貼的是別人的攻略、只想挑景點？改用規劃器「加景點 → 貼上整篇網路行程」。</p>
+
+        <div class="flex flex-wrap items-center gap-2 border-t border-[#E6EEF3] pt-3">
+          <button type="button" class="text-desc text-[#5D7485] underline underline-offset-4" @click="reset()">重新貼</button>
+          <span class="flex-1"></span>
+          <button type="button" class="btn btn-pill font-medium btn-sm btn-h-sm" @click="emit('close')">取消</button>
+          <button
+            type="button"
+            data-testid="route-text-apply"
+            class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm"
+            :disabled="!ownSummary.days"
+            @click="apply"
+          >
+            建立並檢查
+          </button>
+        </div>
+      </template>
 
       <!-- 預覽 -->
       <template v-else-if="phase === 'preview' && extract">

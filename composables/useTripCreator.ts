@@ -196,13 +196,25 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   }
 
   // 空白開始：已有一份 0 站草稿就重用它，不要每按一次新增就多一份空白
-  function startBlank(opts?: { track?: boolean; beforeNavigate?: () => void }) {
+  function startBlank(opts?: { track?: boolean; beforeNavigate?: () => void; query?: Record<string, string>; replace?: boolean; freshId?: boolean }) {
     if (opts?.track) {
       trackEvent('create_trip_blank', {})
     }
     opts?.beforeNavigate?.()
     const reusableId = findReusableBlankDraftId()
-    router.push(reusableId ? `/planner/${reusableId}` : '/planner/new')
+    // freshId：沒有空白草稿可重用就開全新 id，不要落到 /planner/new 那份（可能是還沒存的舊草稿）
+    const fallback = opts?.freshId ? `/planner/trip-${Date.now().toString(36)}` : '/planner/new'
+    const to = { path: reusableId ? `/planner/${reusableId}` : fallback, query: opts?.query }
+    // 深連結直接轉過去用 replace：按返回不會又回到會自動轉走的首頁
+    if (opts?.replace) router.replace(to)
+    else router.push(to)
+  }
+
+  /** 我已經有行程：開空白行程，直接打開「貼上排好的行程」檢查（query 帶 utm 等追蹤參數） */
+  function startPasteCheck(opts?: { beforeNavigate?: () => void; query?: Record<string, string>; replace?: boolean; source?: string }) {
+    trackEvent('create_trip_paste_check', { source: opts?.source || 'create_sheet' })
+    // 貼上會整份取代，一定要落在空白行程，不能蓋掉舊草稿
+    startBlank({ beforeNavigate: opts?.beforeNavigate, replace: opts?.replace, freshId: true, query: { ...(opts?.query || {}), import: 'own' } })
   }
 
   async function generateTrip(overrides: GenerateTripOverrides = {}) {
@@ -285,6 +297,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     toggleStyle,
     resetForm,
     startBlank,
+    startPasteCheck,
     generateTrip
   }
 }

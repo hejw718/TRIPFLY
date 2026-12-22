@@ -1,0 +1,319 @@
+// 貼上自己排好的行程（routeTextImport 的 own 模式）→ 整份行程：每天的站、住宿、航班、固定時間的交通段。
+// 跟「貼別人的攻略」不同：這裡是把使用者自己的安排原樣建出來拿去檢查，所以
+// - 住宿進住宿欄位，每天頭尾接上當晚／前一晚的住宿
+// - 航班時間進航班欄位，第一天從落地機場開始、最後一天排到回程機場
+// - 巴士／火車段變成「上車」「下車」兩站，發車、抵達時間用指定開始時間固定住，
+//   中間那段用原文的車程（不被系統估算蓋掉），前面的站拖太久會跳「趕不上」
+// 匯入是整份取代（不是加在後面），同一段文字重複匯入結果一樣，不會變兩份。
+import type { CityId, FlightSchedule, HotelStayItem, Place, PlannerState, SegmentOverride } from '~/types/travel'
+import {
+  APPROX_SUMMARY,
+  CATEGORY_TO_PLACE,
+  UNLOCATED_SUMMARY,
+  type RouteTextFlight,
+  type RouteTextSpot,
+  type RouteTextStop,
+  type StopLocation,
+} from '~/utils/routeTextImport'
+
+type PlannerDay = PlannerState['days'][number]
+
+export interface OwnTripSelection {
+  title?: string
+  days: Array<{
+    title: string
+    stops: Array<{ stop: RouteTextStop; location: StopLocation | null; toLocation?: StopLocation | null }>
+    hotel?: { spot: RouteTextSpot; location: StopLocation | null }
+  }>
+  flight?: {
+    flight: RouteTextFlight
+    arrivalAirport?: StopLocation | null
+    departureAirport?: StopLocation | null
+  }
+}
+
+export interface OwnTripBuildContext {
+  cityId: CityId
+  cityLabel: string
+  country: string
+  /** 整批都沒定位時的暫放座標（城市中心） */
+  fallback: Pick<Place, 'lat' | 'lng'>
+  /**
+   * 目的地資料裡查證過的機場（帶「到市區常見交通時間」，例如中部機場名鐵 μ-SKY）。
+   * 有就用它，不用地圖搜尋的機場：距離公式會把機場到市區估太久，誤報趕不上巴士。
+   */
+  knownAirport?: Place | null
+  now?: number
+}
+
+export interface OwnTripResult {
+  days: PlannerDay[]
+  /** 新建的站點（含住宿、機場），放進 customPlaces */
+  places: Place[]
+  hotels: HotelStayItem[]
+  flight?: Pick<FlightSchedule, 'arrivalTime' | 'departureTime' | 'outboundFlightNo' | 'returnFlightNo'>
+}
+
+const TRANSIT_LABEL: Record<NonNullable<RouteTextStop['transitMode']>, string> = {
+  bus: '巴士',
+  train: '火車',
+  ferry: '渡輪',
+  other: '交通',
+}
+
+/** 這幾個字會被規劃器當成「把交通誤建成景點」提醒刪掉（isTransitPlaceholderPlace），站名不能有 */
+const PLACEHOLDER_WORDS = /(前往|移動至|搭車至|坐車去|搭地鐵去)/g
+
+function toMin(t: string): number {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+
+function toHhmm(min: number): string {
+  const v = ((Math.round(min) % 1440) + 1440) % 1440
+  return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`
+}
+
+/** 車程分鐘：抵達比發車早就當跨午夜 */
+export function rideMinutes(start: string, end: string): number {
+  const d = toMin(end) - toMin(start)
+  return d > 0 ? d : d + 1440
+}
+
+function summaryFor(location: StopLocation | null, fallbackText: string): string {
+  if (!location) return UNLOCATED_SUMMARY
+  if (location.approximate) return APPROX_SUMMARY
+  return `從貼上的行程匯入：${location.displayAddress || fallbackText}`
+}
+
+/** 同一間住宿：名稱去掉空白、大小寫一致就算同一間 */
+function sameHotel(a?: RouteTextSpot, b?: RouteTextSpot): boolean {
+  if (!a || !b) return false
+  const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase()
+  return norm(a.name) === norm(b.name)
+}
+
+export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildContext): OwnTripResult {
+  const now = ctx.now ?? Date.now()
+  const stamp = now.toString(36)
+  let seq = 0
+  const nextId = (prefix: string) => `${prefix}-${ctx.cityId}-${stamp}-${(seq++).toString(36)}`
+  const allLocations = [
+    ...sel.days.flatMap((d) => d.stops.flatMap((s) => [s.location, s.toLocation || null])),
+    ...sel.days.map((d) => d.hotel?.location || null),
+    sel.flight?.arrivalAirport || null,
+    sel.flight?.departureAirport || null,
+  ]
+  const firstLocated = allLocations.find((l): l is StopLocation => !!l)
+  const places: Place[] = []
+
+  const makePlace = (
+    id: string,
+    name: string,
+    location: StopLocation | null,
+    near: Pick<Place, 'lat' | 'lng'> | null,
+    extra: Partial<Place>,
+  ): Place => {
+    const pos = location || near || firstLocated || ctx.fallback
+    const place: Place = {
+      id,
+      name,
+      cityId: ctx.cityId,
+      cityName: ctx.cityLabel,
+      country: ctx.country,
+      category: '景點',
+      lat: pos.lat,
+      lng: pos.lng,
+      stayMinutes: 90,
+      openHours: '',
+      summary: summaryFor(location, name),
+      estimatedCostTwd: 0,
+      tags: ['文字匯入'],
+      aiUnverified: true,
+      ...extra,
+    }
+    places.push(place)
+    return place
+  }
+
+  const knownAirportStop = (): Place => {
+    const place: Place = { ...ctx.knownAirport!, id: nextId('airport'), tags: [...(ctx.knownAirport!.tags || [])] }
+    places.push(place)
+    return place
+  }
+
+  // 住宿：連續幾晚同一間合併成一筆（入住那天～退房那天）
+  const hotels: HotelStayItem[] = []
+  const nightHotelId: Array<string | undefined> = []
+  sel.days.forEach((day, di) => {
+    const spot = day.hotel?.spot
+    if (!spot) return
+    const prev = hotels[hotels.length - 1]
+    if (prev && prev.checkOutDay === di + 1 && sameHotel(sel.days[di - 1]?.hotel?.spot, spot)) {
+      prev.checkOutDay = di + 2
+      nightHotelId[di] = prev.id
+      return
+    }
+    const place = makePlace(nextId('hotel'), spot.name, day.hotel!.location, null, {
+      category: '住宿區域',
+      stayMinutes: 45,
+      openHours: 'Check-in 15:00 / Check-out 11:00',
+      ...(spot.localName ? { localName: spot.localName } : {}),
+      ...(spot.address ? { localAddress: spot.address } : {}),
+    })
+    hotels.push({ id: place.id, place, checkInDay: di + 1, checkOutDay: di + 2 })
+    nightHotelId[di] = place.id
+  })
+
+  const flight = sel.flight?.flight
+  const lastDayIdx = sel.days.length - 1
+
+  const days: PlannerDay[] = sel.days.map((day, di) => {
+    const placeIds: string[] = []
+    const stayOverrides: Record<number, number> = {}
+    const stopStartOverrides: Record<number, string> = {}
+    const segmentOverrides: Record<number, SegmentOverride> = {}
+    const stopNotes: Record<number, string> = {}
+    let lastLoc: Pick<Place, 'lat' | 'lng'> | null = null
+    const push = (place: Place, opts: { start?: string; stay?: number; note?: string } = {}) => {
+      const idx = placeIds.length
+      placeIds.push(place.id)
+      if (opts.start) stopStartOverrides[idx] = opts.start
+      if (typeof opts.stay === 'number') stayOverrides[idx] = opts.stay
+      if (opts.note) stopNotes[idx] = opts.note
+      lastLoc = { lat: place.lat, lng: place.lng }
+      return idx
+    }
+
+    // 前一晚的住宿當起點
+    const startHotel = di > 0 ? nightHotelId[di - 1] : undefined
+    if (startHotel) {
+      const h = hotels.find((x) => x.id === startHotel)!
+      push(h.place)
+    }
+
+    // 第一天從落地機場開始
+    if (di === 0 && flight?.arrivalTime) {
+      const spot = flight.arrivalAirport
+      const airport = ctx.knownAirport
+        ? knownAirportStop()
+        : makePlace(nextId('airport'), spot?.name || '抵達機場', sel.flight?.arrivalAirport || null, null, {
+            category: '交通樞紐',
+            stayMinutes: 60,
+            tags: ['機場', '文字匯入'],
+            ...(spot?.localName ? { localName: spot.localName } : {}),
+          })
+      push(airport, { start: flight.arrivalTime, note: `${flight.arrivalTime} 落地${flight.outboundFlightNo ? `（${flight.outboundFlightNo}）` : ''}` })
+    }
+
+    for (const [si, { stop, location, toLocation }] of day.stops.entries()) {
+      if (stop.kind === 'transit' && stop.startTime) {
+        const label = (stop.lineName || TRANSIT_LABEL[stop.transitMode || 'other']).replace(PLACEHOLDER_WORDS, '往')
+        const ride = stop.endTime ? rideMinutes(stop.startTime, stop.endTime) : undefined
+        const times = `${stop.startTime} 發車${stop.endTime ? `・${stop.endTime} 抵達` : ''}`
+        const board = makePlace(nextId('txt'), `${stop.name}（搭${label}）`, location, lastLoc, {
+          category: '交通樞紐',
+          stayMinutes: 0,
+          ...(stop.localName ? { localName: stop.localName } : {}),
+          ...(stop.address ? { localAddress: stop.address } : {}),
+        })
+        const note = [times, stop.note].filter(Boolean).join('；')
+        if (stop.to) {
+          const boardIdx = push(board, { start: stop.startTime, stay: 0, note })
+          // 車程照原文，系統不重算
+          if (ride !== undefined) segmentOverrides[boardIdx] = { minutes: ride, mode: 'transit' }
+          // 下車地點沒定位到：暫放在當天下一個有定位的站旁邊（下車後通常就去那裡），
+          // 不能放回上車站或別的城市，不然車程被距離下限蓋掉、誤報趕不上
+          const nextLocated = day.stops.slice(si + 1).find((x) => x.location)?.location || null
+          const alight = makePlace(nextId('txt'), `${stop.to.name}（下車）`, toLocation || null, nextLocated, {
+            category: '交通樞紐',
+            stayMinutes: 0,
+            ...(stop.to.localName ? { localName: stop.to.localName } : {}),
+          })
+          push(alight, { ...(stop.endTime ? { start: stop.endTime } : {}), stay: 0 })
+        } else {
+          // 沒寫在哪下車：上車站停留＝車程，下一站從這裡接著算
+          push(board, { start: stop.startTime, stay: ride ?? 0, note })
+        }
+        continue
+      }
+      const place = makePlace(nextId('txt'), stop.name, location, lastLoc, {
+        category: CATEGORY_TO_PLACE[stop.category],
+        stayMinutes: stop.stayMinutes || (stop.category === 'food' ? 60 : 90),
+        estimatedCostTwd: stop.category === 'food' ? 400 : 300,
+        ...(stop.localName ? { localName: stop.localName } : {}),
+        ...(stop.address ? { localAddress: stop.address } : {}),
+      })
+      push(place, {
+        ...(stop.startTime ? { start: stop.startTime } : {}),
+        ...(stop.stayMinutes ? { stay: stop.stayMinutes } : {}),
+        ...(stop.note ? { note: stop.note } : {}),
+      })
+    }
+
+    // 最後一天排到回程機場（時間軸會依起飛時間檢查趕不趕得上）
+    if (di === lastDayIdx && flight?.departureTime) {
+      const spot = flight.departureAirport || flight.arrivalAirport
+      const located = sel.flight?.departureAirport || (flight.departureAirport ? null : sel.flight?.arrivalAirport) || null
+      const airport = ctx.knownAirport
+        ? knownAirportStop()
+        : makePlace(nextId('airport'), spot?.name || '回程機場', located, null, {
+            category: '交通樞紐',
+            stayMinutes: 150,
+            tags: ['機場', '文字匯入'],
+            ...(spot?.localName ? { localName: spot.localName } : {}),
+          })
+      push(airport, { note: `${flight.departureTime} 起飛${flight.returnFlightNo ? `（${flight.returnFlightNo}）` : ''}` })
+    }
+
+    // 今晚住宿當終點
+    const endHotel = nightHotelId[di]
+    if (endHotel) {
+      const h = hotels.find((x) => x.id === endHotel)!
+      push(h.place)
+    }
+
+    const out: PlannerDay = { dayNumber: di + 1, title: day.title || `第 ${di + 1} 天`, placeIds }
+    // 一早就有固定時間（例如 07:20 的巴士）：從住宿出發的時間往前推，不要用預設 09:30 出發再說趕不上
+    const firstFixedIdx = Object.keys(stopStartOverrides).map(Number).sort((a, b) => a - b)[0]
+    if (startHotel && firstFixedIdx === 1) {
+      const leave = toMin(stopStartOverrides[1]) - 45 - 30
+      if (leave < 9 * 60 + 30) out.startTime = toHhmm(Math.max(0, leave))
+    }
+    if (Object.keys(stayOverrides).length) out.stayOverrides = stayOverrides
+    if (Object.keys(stopStartOverrides).length) out.stopStartOverrides = stopStartOverrides
+    if (Object.keys(segmentOverrides).length) out.segmentOverrides = segmentOverrides
+    if (Object.keys(stopNotes).length) out.stopNotes = stopNotes
+    return out
+  })
+
+  const result: OwnTripResult = { days, places, hotels }
+  if (flight && (flight.arrivalTime || flight.departureTime)) {
+    result.flight = {
+      arrivalTime: flight.arrivalTime || '',
+      departureTime: flight.departureTime || '',
+      ...(flight.outboundFlightNo ? { outboundFlightNo: flight.outboundFlightNo } : {}),
+      ...(flight.returnFlightNo ? { returnFlightNo: flight.returnFlightNo } : {}),
+    }
+  }
+  return result
+}
+
+/** 套進行程：整份取代天數、站點、住宿、航班（重複匯入同一段不會變兩份） */
+export function applyOwnTripToPlan(plan: PlannerState, result: OwnTripResult, opts: { title?: string } = {}): void {
+  plan.days = result.days
+  // 舊的站都被取代了，留下的自訂地點只保留還有天在用的（例如共用的住宿不會有，這裡全換新）
+  const used = new Set(result.days.flatMap((d) => d.placeIds))
+  plan.customPlaces = [
+    ...(plan.customPlaces || []).filter((p) => used.has(p.id)),
+    ...result.places.filter((p) => !(plan.customPlaces || []).some((c) => c.id === p.id)),
+  ]
+  plan.hotels = result.hotels
+  plan.hotel = undefined
+  plan.hotelNote = undefined
+  // 原文沒寫航班就不動原本填的航班
+  if (result.flight) {
+    plan.flight = { ...(plan.flight || { arrivalTime: '', departureTime: '' }), ...result.flight }
+  }
+  if (opts.title) plan.title = opts.title
+}

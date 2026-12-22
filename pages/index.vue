@@ -101,12 +101,21 @@ useHead(() => ({
 }))
 
 const router = useRouter()
+const route = useRoute()
 const { trackEvent } = useAnalytics()
 
 // 這台裝置存過的行程：首頁直接給入口，不用自己找
 const myTrips = ref<MyTripSummary[]>([])
 onMounted(() => {
   myTrips.value = listMyTrips()
+  // 深連結 /?import=1（海巡回覆、分享用）：直接開空白行程＋貼上排好的行程檢查，utm 參數帶過去
+  if (route.query.import === '1') {
+    const passthrough: Record<string, string> = {}
+    for (const [k, v] of Object.entries(route.query)) {
+      if (k.startsWith('utm_') && typeof v === 'string') passthrough[k] = v
+    }
+    startPasteCheck({ replace: true, query: passthrough, source: passthrough.utm_campaign || 'deeplink' })
+  }
 })
 // 回到首頁時刷新份數（刪掉行程後數字要跟著變）
 onActivated(() => {
@@ -144,6 +153,7 @@ const {
   toggleInterestTag,
   toggleStyle,
   startBlank: startBlankTrip,
+  startPasteCheck,
   generateTrip
 } = useTripCreator({
   initialCity: 'shikoku',

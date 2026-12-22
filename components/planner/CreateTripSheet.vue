@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 建立新行程先選方式：依喜好自動排（依同行成員＋想玩的類型＋目的地，
-// 自動產出順路行程，不是複製範本）或空白開始。
+// 自動產出順路行程，不是複製範本）、我已經有行程（貼上來檢查）或空白開始。
 // 手機底部彈窗、桌機置中視窗；首頁選目的地＋日期的流程不經過這裡，不多一道手續。
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import Time24Input from '~/components/ui/Time24Input.vue'
@@ -45,6 +45,7 @@ const {
   toggleStyle,
   resetForm: resetAutoForm,
   startBlank: runStartBlank,
+  startPasteCheck: runStartPasteCheck,
   generateTrip
 } = useTripCreator({
   initialCity: 'busan',
@@ -94,6 +95,10 @@ onBeforeUnmount(() => {
 
 function startBlank() {
   runStartBlank({ track: true, beforeNavigate: close })
+}
+
+function startPasteCheck() {
+  runStartPasteCheck({ beforeNavigate: close })
 }
 
 async function generateAutoTrip() {
@@ -167,6 +172,25 @@ async function generateAutoTrip() {
             </span>
             <span class="inline-flex -rotate-90 text-[#4A6B5D]">
               <ChevronIcon />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="create-paste-check"
+            class="flex w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 py-4 text-left transition-colors hover:border-[#1E3240]"
+            @click="startPasteCheck"
+          >
+            <span class="flex-1">
+              <span class="text-card block font-semibold text-[#1E3240]">
+                我已經有行程，貼上來檢查
+              </span>
+              <span class="text-desc mt-0.5 block text-[#5D7485]">
+                貼上自己排好的行程，照你的時間、住宿和巴士建好，幫你看哪天太趕、哪段接不上。
+              </span>
+            </span>
+            <span class="inline-flex text-[#5D7485]">
+              <ArrowRightIcon />
             </span>
           </button>
 

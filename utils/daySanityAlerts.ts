@@ -24,7 +24,12 @@ export interface DaySanityInput {
   places: Place[]
   /** 延誤順延後的實際時間（與 places 同順序） */
   stops: Array<{ actualStartMin: number; actualEndMin: number }>
-  day: Pick<PlannerState['days'][number], 'dayNumber' | 'segmentPasses' | 'segmentOverrides'> | undefined
+  day: Pick<PlannerState['days'][number], 'dayNumber' | 'segmentPasses' | 'segmentOverrides' | 'stopStartOverrides'> | undefined
+  /**
+   * 每站開始前的空檔（分鐘，與 places 同順序；時間軸 gapMinutesBefore）。
+   * 指定開始時間的站若是負的＝前面照排會晚到，趕不上那個時間（例如 14:30 的巴士）。
+   */
+  gapsBefore?: number[]
   totalDays: number
   departureTime?: string
   seniors: number
@@ -171,9 +176,27 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
     })
   }
 
+  // 3b. 指定時間的站趕不上（巴士、火車發車、訂位）：前面的站照排會晚到超過 5 分鐘
+  const startOverrides = input.day?.stopStartOverrides || {}
+  for (const key of Object.keys(startOverrides).map(Number).sort((a, b) => a - b)) {
+    const gap = input.gapsBefore?.[key]
+    const fixed = startOverrides[key]
+    if (key <= 0 || !places[key] || typeof gap !== 'number' || gap >= -5 || !fixed) continue
+    const late = -gap
+    const prevIdx = key - 1
+    alerts.push({
+      id: `fixed-start-missed-${key}`,
+      level: 'error',
+      title: `趕不上「${getStopDisplayName(places[key], key)}」的 ${fixed}`,
+      detail: `照前面的排法 ${minutesToHhmm((stops[key]?.actualStartMin ?? 0) + late)} 才會到，晚了 ${formatDurationZh(late)}（前一站「${getStopDisplayName(places[prevIdx], prevIdx)}」排到 ${minutesToHhmm(stops[prevIdx]?.actualEndMin ?? 0)}）。把前面的站縮短、刪一站，或改搭晚一班。`,
+      stopIdx: key,
+    })
+  }
+
   // 4. 單日景點塞太滿（扣掉機場／飯店／純交通假站超過 7 站，或總停留超過 12 小時）
   const sightCount = places.filter(
-    (p) => !isAirportPlace(p) && !input.isHotelNode(p) && !isTransitPlaceholderPlace(p),
+    // 交通樞紐（貼上行程的巴士上下車站）不是景點，不算站數
+    (p) => !isAirportPlace(p) && !input.isHotelNode(p) && !isTransitPlaceholderPlace(p) && p.category !== '交通樞紐',
   ).length
   if (sightCount >= 8 || Number(input.stayHours) >= 12) {
     alerts.push({
