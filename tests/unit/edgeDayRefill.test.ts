@@ -133,6 +133,90 @@ describe('改班機後補排回程日：沒選風格、附近只剩大站', () =
   })
 })
 
+// 第三輪驗證：流程 A 拿到的是沒有機場站的行程（第二輪版本生成、或生成時沒填班機）
+describe('改班機補排：沒有機場站的舊行程也要補成跟一開始填班機一樣', () => {
+  const generated = generateNagoya({ arrivalTime: '14:00', departureTime: '14:00' }, [])
+  // 模擬第二輪版本：D1 沒有機場卡、入境緩衝全塞在住宿卡（140 分）；回程日沒有機場站
+  const old: PlannerState = JSON.parse(JSON.stringify(generated))
+  const strip = (dayIdx: number) => {
+    const d = old.days[dayIdx]
+    const keep = d.placeIds.map((id, i) => ({ id, i })).filter(({ id }) => !id.startsWith('airport-'))
+    const remap = <T,>(rec?: Record<number, T>) => {
+      if (!rec) return undefined
+      const out: Record<number, T> = {}
+      keep.forEach(({ i }, n) => { if (rec[i] != null) out[n] = rec[i] })
+      return Object.keys(out).length ? out : undefined
+    }
+    old.days[dayIdx] = { ...d, placeIds: keep.map((k) => k.id), stayOverrides: remap(d.stayOverrides), stopNotes: remap(d.stopNotes), stopMealOverrides: remap(d.stopMealOverrides), stopStartOverrides: remap(d.stopStartOverrides) }
+  }
+  strip(0)
+  strip(5)
+  old.days[0].stayOverrides = { ...(old.days[0].stayOverrides || {}), 0: 140 }
+  old.customPlaces = old.customPlaces!.filter((p) => !p.id.startsWith('airport-'))
+  const { plan, added } = refillEdgeDaysForFlight({ ...old, flight: { arrivalTime: '12:25', departureTime: '19:00' } })
+
+  it('D1 拆成 機場入境 → 機場快線 → 住宿寄放行李', () => {
+    const d1 = dayView(plan, 0)
+    expect(d1.places[0].name).toContain('中部國際機場')
+    expect(d1.tl[0].arrivalTime).toBe('12:25')
+    expect(d1.tl[0].departTime).toBe('13:25')
+    expect(d1.tl[1].arrivalTime).toBe('14:15')
+    expect(d1.tl[1].departTime).toBe('14:45')
+    expect(d1.day.stopNotes?.[1]).toContain('寄放行李')
+    expect(added.find((a) => a.dayIndex === 0)?.names[0]).toContain('中部國際機場')
+  })
+
+  it('改來改去（再改一次班機）不會重複補機場', () => {
+    const again = refillEdgeDaysForFlight({ ...plan, flight: { arrivalTime: '12:25', departureTime: '19:30' } }).plan
+    for (const i of [0, 5]) expect(again.days[i].placeIds.filter((id) => id.startsWith('airport-'))).toHaveLength(1)
+    // 只更新 days、沒更新 customPlaces 的舊狀態也不能重複補
+    const stale = refillEdgeDaysForFlight({ ...plan, customPlaces: old.customPlaces, flight: { arrivalTime: '12:25', departureTime: '19:30' } }).plan
+    for (const i of [0, 5]) expect(stale.days[i].placeIds.filter((id) => id.startsWith('airport-'))).toHaveLength(1)
+  })
+
+  it('先改 18:00 起飛再改 19:00：第二次把縮短的站延長，不會太早到機場；回程機場卡是報到文案', () => {
+    const first = refillEdgeDaysForFlight({ ...old, flight: { arrivalTime: '13:00', departureTime: '18:00' } }).plan
+    const second = refillEdgeDaysForFlight({ ...first, flight: { arrivalTime: '12:25', departureTime: '19:00' } })
+    const last = dayView(second.plan, 5)
+    const arrive = toMin(last.tl[last.tl.length - 1].arrivalTime)
+    expect(arrive).toBeLessThanOrEqual(19 * 60 - 150)
+    expect(19 * 60 - arrive).toBeLessThanOrEqual(180)
+    expect(last.day.stopNotes?.[last.places.length - 1]).toContain('報到')
+    for (const i of [0, 5]) expect(second.plan.days[i].placeIds.filter((id) => id.startsWith('airport-'))).toHaveLength(1)
+  })
+
+  it('回程日補上機場、午餐與景點，到機場時間合理', () => {
+    const last = dayView(plan, 5)
+    expect(last.places[last.places.length - 1].name).toContain('中部國際機場')
+    expect(last.labels).toContain('午餐')
+    expect(last.places.some((p) => p.category === '景點')).toBe(true)
+    const arrive = toMin(last.tl[last.tl.length - 1].arrivalTime)
+    expect(arrive).toBeLessThanOrEqual(19 * 60 - 150)
+    expect(19 * 60 - arrive).toBeLessThanOrEqual(180)
+  })
+})
+
+describe('改班機補排：生成時沒填班機、之後才填', () => {
+  const generated = generateNagoya(undefined as unknown as FlightSchedule, [])
+  const { plan } = refillEdgeDaysForFlight({ ...generated, flight: { arrivalTime: '12:25', departureTime: '19:00' } })
+  const last = dayView(plan, 5)
+
+  it('回程日固定早出門也能補：晚點出門，排午餐和景點', () => {
+    expect(last.labels).toContain('午餐')
+    expect(last.places.some((p) => p.category === '景點')).toBe(true)
+    const li = last.labels.indexOf('午餐')
+    expect(toMin(last.tl[li].arrivalTime)).toBeGreaterThanOrEqual(11 * 60)
+    expect(toMin(last.tl[li].arrivalTime)).toBeLessThanOrEqual(13 * 60 + 30)
+    const arrive = toMin(last.tl[last.tl.length - 1].arrivalTime)
+    expect(arrive).toBeLessThanOrEqual(19 * 60 - 150)
+    expect(19 * 60 - arrive).toBeLessThanOrEqual(180)
+  })
+
+  it('D1 已有機場站時不重複補', () => {
+    expect(plan.days[0].placeIds.filter((id) => id.startsWith('airport-'))).toHaveLength(1)
+  })
+})
+
 describe('機場 ↔ 市區用目的地資料的交通時間', () => {
   const airport = makePlace('ap', 34.8584, 136.8125, { name: '中部國際機場（NGO）', category: '交通樞紐', cityTransferMinutes: 50, cityTransferLabel: '名鐵 μ-SKY 特急' })
   const hotel = makePlace('h', 35.1709, 136.8815, { name: '住宿', category: '住宿區域' })

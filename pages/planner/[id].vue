@@ -2363,11 +2363,23 @@ watch(
     flightRefillTimer = setTimeout(() => {
       flightRefillTimer = null;
       if (state.value !== plan || isReadonly.value) return;
-      const { plan: next, added } = refillEdgeDaysForFlight(state.value);
+      let result: ReturnType<typeof refillEdgeDaysForFlight>;
+      try {
+        result = refillEdgeDaysForFlight(state.value);
+      } catch {
+        return; // 補排失敗就維持使用者改的樣子，不影響編輯
+      }
+      const { plan: next, added } = result;
       if (!added.length) return;
       pushUndoSnapshot();
+      // 補上的機場站（舊行程沒有）要一起寫進自訂站點，不然下次改班機會再補一個
+      if (next.customPlaces !== state.value.customPlaces) state.value.customPlaces = next.customPlaces;
       state.value.days = next.days;
-      const parts = added.map((a) => `D${state.value.days[a.dayIndex]?.dayNumber ?? a.dayIndex + 1} 補了 ${a.names.length} 站（${a.names.join("、")}）`);
+      const parts = added.map((a) => {
+        const label = `D${state.value.days[a.dayIndex]?.dayNumber ?? a.dayIndex + 1}`;
+        if (a.names.length) return `${label} 補了 ${a.names.length} 站（${a.names.join("、")}）`;
+        return `${label} 延長「${(a.extended || []).join("、")}」的停留`;
+      });
       showActionToast(`班機時間改了，${parts.join("；")}`, true);
       trackEvent("flight_edge_refill", { days: added.length, stops: added.reduce((n, a) => n + a.names.length, 0) });
     }, 1200);

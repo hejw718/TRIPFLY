@@ -176,8 +176,9 @@ defineEmits<{
             class="text-desc inline-flex items-center gap-1 rounded-full border border-[#B84A27] px-2.5 py-0.5 font-medium text-[#B84A27]"
             @click.stop
           >官方訂位 <ExternalIcon /></a>
+          <!-- 「住宿附近找吃的」晚餐卡不是真的店，不給地圖連結 -->
           <PlaceMapLink
-            v-if="!isPlaceholder"
+            v-if="!isPlaceholder && !place.id.startsWith('meal-')"
             :name="place.name"
             :country="place.country"
             :lat="place.lat"

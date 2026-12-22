@@ -291,6 +291,12 @@ export function generatedMealOverrides(
         (p.tags || []).some((t) => /餐|食|吃|美食/.test(t)))
     if (!isMealStop || !tl[i]) return
     const arr = toMin(tl[i].arrivalTime)
+    // 「住宿附近找吃的」晚餐卡：永遠是晚餐，太早到就 17:30 再吃
+    if (p.id.startsWith('meal-dinner-')) {
+      meal[i] = 'dinner'
+      if (arr < 17 * 60 + 30) start[i] = '17:30'
+      return
+    }
     if (arr < 10 * 60 + 30) meal[i] = 'breakfast'
     else if (arr < 14 * 60 + 30) meal[i] = 'lunch'
     else if (arr >= 17 * 60 && arr < 21 * 60 + 30) meal[i] = 'dinner'
@@ -302,8 +308,11 @@ export function generatedMealOverrides(
       // 下午有兩家餐廳時，第一家算午餐、第二家晚餐，不要兩家都標晚餐還同時間開始
       const hasLaterRestaurant = places.slice(i + 1).some((q) => q.category === '知名餐廳')
       const hasLunch = Object.values(meal).includes('lunch')
-      if (hasLaterRestaurant && !hasLunch && arr < 16 * 60 + 30 && p.category === '知名餐廳') {
+      if (hasLaterRestaurant && !hasLunch && arr < 15 * 60 && p.category === '知名餐廳') {
         meal[i] = 'lunch'
+      } else if (hasLaterRestaurant && arr < 16 * 60 + 30 && p.category === '知名餐廳') {
+        // 15:00 後才到、後面還有一頓晚餐：是下午茶，不要標成 17 點才吃的「午餐」
+        meal[i] = 'tea'
       } else if (!hasLaterRestaurant || arr >= 16 * 60 + 30) {
         // 下午就被排到的晚餐：標晚餐並留空檔到 17:00 再吃（後面接夜市也順），
         // 不要 15:43 就吃晚餐還沒標籤；是當天最後一站則 17:30 再吃
@@ -399,6 +408,8 @@ export interface GeneratedDaysResult {
   chosenParks: Place[]
   /** 餐廳池真的補不上的餐別誠實標示（依天索引，寫進當天備註） */
   mealShortfallNotes: Array<string | undefined>
+  /** 生成時新造的站（餐廳用完時的「住宿附近找吃的」晚餐卡），要放進 customPlaces */
+  extraPlaces: Place[]
 }
 
 const IMMIGRATION_MIN = 60
@@ -1515,7 +1526,162 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     }
   }
 
-  return { perDay, dayStartTimes, dayStayOverrides, parkDayIdx, chosenParks, mealShortfallNotes }
+  // ---- 餐點時段修正（最後一道）：前面的最順排序、補站、減站、開門順延會把午餐
+  // 擠到長景點後面（犬山城後 15:56 吃午餐、17:01 又吃晚餐），或同一天排兩頓晚餐；
+  // 餐廳池用完時完整天整晚沒晚餐。這裡依最終時間軸把餐點挪回對的時段，
+  // 真的沒店了就放一張「住宿附近找吃的」晚餐卡，不讓晚上空白、也不編造店家 ----
+  const extraPlaces: Place[] = []
+  const remapStay = (from: Place[], to: Place[], ov?: Record<number, number>) => {
+    if (!ov) return undefined
+    const byId = new Map<string, number>()
+    for (const [k, v] of Object.entries(ov)) {
+      const p = from[Number(k)]
+      if (p) byId.set(p.id, v)
+    }
+    const next: Record<number, number> = {}
+    to.forEach((p, i) => {
+      if (byId.has(p.id)) next[i] = byId.get(p.id)!
+    })
+    return Object.keys(next).length ? next : undefined
+  }
+  const startsOf = (places: Place[], idx: number) => {
+    const ov = generatedMealOverrides(places, idx, flight, stayOverridesOf(idx), dayStartTimes[idx])
+    const tl = timelineOfDay(places, idx, stayOverridesOf(idx), ov.stopStartOverrides)
+    return places.map((_, i) => (tl[i] ? toMin(ov.stopStartOverrides?.[i] || tl[i].arrivalTime, 0) : 0))
+  }
+  const isReturnDay = (idx: number) => idx === daysCount - 1 && daysCount > 1
+  const endFits = (stats: ReturnType<typeof statsFor>, idx: number) =>
+    isReturnDay(idx)
+      ? !flight?.departureTime || stats.end <= (departureAirportPlace ? airportDeadline - 15 : airportTarget)
+      : stats.endWithReturn <= 22 * 60
+  const opensBy = (p: Place, arr: number) => {
+    const open = openMinOf(p)
+    return open == null || arr >= open
+  }
+  /** 把 r 挪到午餐時段（11:00–14:30 開始）最順的位置；挪不動回 false，原樣不變 */
+  const moveToLunchSlot = (idx: number, r: Place) => {
+    const cur = perDay[idx]
+    const curOv = dayStayOverrides[idx]
+    const before = statsFor(cur, idx)
+    const without = cur.filter((p) => p !== r)
+    let first = 0
+    while (first < without.length && isBasePlace(without[first])) first++
+    let last = without.length
+    while (last > first && isBasePlace(without[last - 1])) last--
+    let best: { trial: Place[]; ov?: Record<number, number>; score: number } | null = null
+    for (let pos = Math.max(1, first); pos <= last; pos++) {
+      const trial = [...without.slice(0, pos), r, ...without.slice(pos)]
+      const ov = remapStay(cur, trial, curOv)
+      dayStayOverrides[idx] = ov
+      const stats = statsFor(trial, idx)
+      const arr = startsOf(trial, idx)[pos]
+      dayStayOverrides[idx] = curOv
+      if (stats.labels[pos] !== '午餐' || arr < 11 * 60 || arr > 14 * 60 + 30) continue
+      if (!endFits(stats, idx) || (before.hasDinner && !stats.hasDinner) || !opensBy(r, arr)) continue
+      if (stats.labels.filter((l) => l === '晚餐').length > 1) continue
+      const score = Math.abs(arr - 12 * 60) + 0.5 * stats.segmentTravel
+      if (!best || score < best.score) best = { trial, ov, score }
+    }
+    if (!best) return false
+    perDay[idx] = best.trial
+    dayStayOverrides[idx] = best.ov
+    return true
+  }
+  const dinnerPlaceholder = (idx: number): Place | null => {
+    const near = nightHotelForDay(idx) || hotelForDay(idx) || [...perDay[idx]].reverse().find((p) => !isBasePlace(p))
+    if (!near) return null
+    const place: Place = {
+      ...near,
+      id: `meal-dinner-free-d${idx + 1}`,
+      name: '晚餐：住宿附近找吃的',
+      localName: undefined,
+      localAddress: undefined,
+      category: '知名餐廳',
+      stayMinutes: 75,
+      openHours: '',
+      summary: '這附近有名的餐廳前幾天都排過了：回住宿附近找喜歡的店，或點這站換成想吃的餐廳。',
+      tips: undefined,
+      bookingUrl: undefined,
+      tags: ['晚餐'],
+      estimatedCostTwd: 0,
+    }
+    return place
+  }
+  for (let idx = 0; idx < daysCount; idx++) {
+    if (isReturnDay(idx)) {
+      // 回程日只修「午餐被擠太晚」
+      const stats = dayStats(idx)
+      const li = stats.labels.indexOf('午餐')
+      if (li > 0 && startsOf(perDay[idx], idx)[li] > 14 * 60 + 30) moveToLunchSlot(idx, perDay[idx][li])
+      continue
+    }
+    const isPark = parkDayIdx.has(idx)
+    // 1) 午餐太晚：挪回中午
+    if (!isPark) {
+      const stats = dayStats(idx)
+      const li = stats.labels.indexOf('午餐')
+      if (li > 0 && startsOf(perDay[idx], idx)[li] > 14 * 60 + 30) moveToLunchSlot(idx, perDay[idx][li])
+    }
+    // 2) 兩頓晚餐：第一家挪去當午餐（這天沒午餐時），不然拿掉，還回餐廳池
+    for (let guard = 0; guard < 2; guard++) {
+      const stats = dayStats(idx)
+      const dinners = stats.labels.map((l, i) => (l === '晚餐' ? i : -1)).filter((i) => i >= 0)
+      if (dinners.length < 2) break
+      const firstDinner = perDay[idx][dinners[0]]
+      if (!isPark && !stats.hasLunch && (idx > 0 || arrMin + arrivalBufferMin <= 13 * 60 + 30) && moveToLunchSlot(idx, firstDinner)) continue
+      const cur = perDay[idx]
+      const trial = cur.filter((p) => p !== firstDinner)
+      dayStayOverrides[idx] = remapStay(cur, trial, dayStayOverrides[idx])
+      perDay[idx] = trial
+      usedR.delete(firstDinner.id)
+    }
+    // 3) 該有晚餐卻沒有：先找沒用過的店，再不行放「住宿附近找吃的」
+    const wantDinner = idx > 0 || !flight?.arrivalTime || arrMin + arrivalBufferMin <= 20 * 60
+    if (!wantDinner || dayStats(idx).hasDinner) continue
+    const cur = perDay[idx]
+    const curOv = dayStayOverrides[idx]
+    const tryAdd = (meal: Place) => {
+      const trial = [...cur]
+      pushBeforeAirport(trial, meal)
+      dayStayOverrides[idx] = remapStay(cur, trial, curOv)
+      const stats = statsFor(trial, idx)
+      if (stats.hasDinner && endFits(stats, idx)) {
+        perDay[idx] = trial
+        return true
+      }
+      dayStayOverrides[idx] = curOv
+      return false
+    }
+    const tried = new Set<string>()
+    let placed = false
+    for (let k = 0; k < 4 && !placed; k++) {
+      const r = pickRestaurant(cur, '晚餐', tried, idx)
+      if (!r) break
+      tried.add(r.id)
+      if (tryAdd(r)) {
+        usedR.add(r.id)
+        placed = true
+      }
+    }
+    if (!placed) {
+      const ph = dinnerPlaceholder(idx)
+      if (ph && tryAdd(ph)) {
+        extraPlaces.push(ph)
+        placed = true
+      }
+    }
+    if (placed && mealShortfallNotes[idx]?.includes('晚餐')) {
+      const rest = mealShortfallNotes[idx]!
+        .replace(/附近餐廳資料不足，([^，]*)就近找吃的（可點新增站點補上）/, (_m, meals: string) => {
+          const left = meals.split('、').filter((m) => m !== '晚餐')
+          return left.length ? `附近餐廳資料不足，${left.join('、')}就近找吃的（可點新增站點補上）` : ''
+        })
+        .replace(/^；|；$/g, '')
+      mealShortfallNotes[idx] = rest || undefined
+    }
+  }
+
+  return { perDay, dayStartTimes, dayStayOverrides, parkDayIdx, chosenParks, mealShortfallNotes, extraPlaces }
 }
 
 // 管線結果 → PlannerState 天數（備註文案同一套，不分內建／自訂）
@@ -1594,6 +1760,30 @@ export function buildAutoGeneratedTrip(rawInput: AutoGenerateTripInput): Planner
   return isLocal ? { ...state, tripKind: 'local' } : state
 }
 
+/** 自訂城市的機場站（機場座標查證過的目的地才有）；生成與改班機補排共用 */
+export function customDestinationAirportPlace(customName: string, cityId: CityId): Place | null {
+  const profile = resolveDestinationProfile(customName)
+  if (!profile?.airportCode || profile.airportLat == null || profile.airportLng == null) return null
+  return {
+    id: `airport-${profile.airportCode.toLowerCase()}`,
+    name: `${profile.airportName}（${profile.airportCode}）`,
+    cityId,
+    cityName: customName,
+    country: profile.country,
+    category: '交通樞紐',
+    lat: profile.airportLat,
+    lng: profile.airportLng,
+    stayMinutes: IMMIGRATION_MIN,
+    openHours: '',
+    summary: '入境／通關＋領行李約 60 分鐘（估算，依現場排隊為準）',
+    estimatedCostTwd: 0,
+    tags: ['機場'],
+    ...(profile.airportToCityMinutes
+      ? { cityTransferMinutes: profile.airportToCityMinutes, cityTransferLabel: profile.airportToCityLabel }
+      : {})
+  }
+}
+
 function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: boolean): PlannerState {
   const travelMonth = Number(input.startDate.split('-')[1]) || 4
   const daysCount = Math.max(1, Math.min(14, input.days))
@@ -1657,26 +1847,7 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
     // 住宿卡備註寫明入境緩衝拆分估算
     const profile = resolveDestinationProfile(customName)
     const airportPlace: Place | null =
-      daysCount > 1 && !isLocal && profile?.airportCode && profile.airportLat != null && profile.airportLng != null
-        ? {
-            id: `airport-${profile.airportCode.toLowerCase()}`,
-            name: `${profile.airportName}（${profile.airportCode}）`,
-            cityId: input.cityId,
-            cityName: customName,
-            country: profile.country,
-            category: '交通樞紐',
-            lat: profile.airportLat,
-            lng: profile.airportLng,
-            stayMinutes: IMMIGRATION_MIN,
-            openHours: '',
-            summary: '入境／通關＋領行李約 60 分鐘（估算，依現場排隊為準）',
-            estimatedCostTwd: 0,
-            tags: ['機場'],
-            ...(profile.airportToCityMinutes
-              ? { cityTransferMinutes: profile.airportToCityMinutes, cityTransferLabel: profile.airportToCityLabel }
-              : {})
-          }
-        : null
+      daysCount > 1 && !isLocal ? customDestinationAirportPlace(customName, input.cityId) : null
     // 機場進城：有查證的機場站就照座標估；沒有就用目的地資料的常見交通時間，最後才用預設 30 分
     const airportToHotelMin = airportPlace && hotelPlace
       ? estimateTravelMinutes(airportPlace, hotelPlace, 'transit').minutes
@@ -1708,7 +1879,8 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
       customPlaces: [
         ...input.aiPlaces,
         ...(hotelPlace ? [hotelPlace] : []),
-        ...(airportPlace ? [airportPlace] : [])
+        ...(airportPlace ? [airportPlace] : []),
+        ...result.extraPlaces
       ],
       // 初次生成已排最順：這天的順序先視為已確認，使用者手動改站序後才再提示
       dismissedRouteDays: result.perDay.map((d, idx) => `d${idx + 1}:${d.map((p) => p.id).join('>')}`),
@@ -1849,9 +2021,12 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
     flight: input.flight,
     dismissedRouteDays: result.perDay.map((d, idx) => `d${idx + 1}:${d.map((p) => p.id).join('>')}`),
     hotel: hotelPlace || undefined,
-    customPlaces: hotelPlace
-      ? [...resolvedCustomPlaces, hotelPlace, ...(matsuyamaHotel ? [matsuyamaHotel] : []), ...(busanHotel ? [busanHotel] : [])]
-      : resolvedCustomPlaces,
+    customPlaces: [
+      ...(hotelPlace
+        ? [...resolvedCustomPlaces, hotelPlace, ...(matsuyamaHotel ? [matsuyamaHotel] : []), ...(busanHotel ? [busanHotel] : [])]
+        : resolvedCustomPlaces),
+      ...result.extraPlaces
+    ],
     days: generatedDaysOutput(result, {
       daysCount,
       flight: input.flight,

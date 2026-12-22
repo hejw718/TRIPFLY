@@ -3,6 +3,7 @@
 // 這裡只「加」不刪：回程日補午餐＋附近小站填到去機場前，抵達日晚餐前空太久補一站。
 // 補了會趕不上飛機、過 22:00、或撞營業時間的就不補。規劃頁改班機後呼叫，可復原。
 import { getPlaceById, getPlacesByCity } from '~/data/places'
+import { customDestinationAirportPlace } from '~/utils/autoGenerateTrip'
 import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
 import { dayToStops, stopsToDay } from '~/utils/routeDayInsert'
 import {
@@ -45,8 +46,8 @@ const normName = (n: string) => n.replace(/[（(].*?[）)]/g, '').replace(/\s+/g
 
 export interface EdgeRefillResult {
   plan: PlannerState
-  /** 每天補了哪些站（dayIndex 0 起算） */
-  added: Array<{ dayIndex: number; names: string[] }>
+  /** 每天補了哪些站（dayIndex 0 起算）；extended 是延長停留的站 */
+  added: Array<{ dayIndex: number; names: string[]; extended?: string[] }>
 }
 
 /** 候選池：自訂城市用 AI 池（customPlaces 裡 aiUnverified 的站），內建城市用資料庫 */
@@ -64,7 +65,8 @@ export function refillEdgeDaysForFlight(
   const days = plan.days
   if (!flight || days.length < 2 || plan.tripKind === 'local') return { plan, added: [] }
   const mode = options.mode || (plan.transportMode === 'car' ? 'car' : plan.transportMode === 'taxi' ? 'taxi' : 'transit')
-  const resolve = (id: string) => plan.customPlaces?.find((p) => p.id === id) || getPlaceById(id)
+  const customPlaces = [...(plan.customPlaces || [])]
+  const resolve = (id: string) => customPlaces.find((p) => p.id === id) || getPlaceById(id)
   const scheduledNames = new Set(
     days.flatMap((d) => d.placeIds.map((id) => resolve(id)).filter((p): p is Place => Boolean(p)).map((p) => normName(p.name))),
   )
@@ -99,12 +101,52 @@ export function refillEdgeDaysForFlight(
     return arrive >= r.open && depart <= r.close
   }
 
+  // ---- 機場站：行程是在沒有機場站的時候生成的（舊版、或生成時沒填班機），
+  // 改填班機後補上抵達日「機場入境 → 機場快線 → 住宿寄放行李」拆段與回程日機場，
+  // 跟一開始就填班機生成的結果一樣 ----
+  const airportFor = (): Place | null => {
+    if (plan.customDestination?.trim()) return customDestinationAirportPlace(plan.customDestination.trim(), plan.cityId)
+    return getPlacesByCity(plan.cityId).find((p) => isAirportPlace(p)) || null
+  }
+  const airport = airportFor()
+  const airportAdded: Record<number, string[]> = {}
+  if (airport) {
+    const ensureAirportPlace = () => {
+      if (plan.customDestination?.trim() && !customPlaces.some((p) => p.id === airport.id)) customPlaces.push(airport)
+    }
+    // 天數已引用機場、站點資料卻沒有（舊版只寫回 days）：先補回資料，免得後面讀到空站
+    if (nextDays.some((d) => d.placeIds.includes(airport.id)) && !resolve(airport.id)) ensureAirportPlace()
+    // 抵達日：第一站是住宿（入境緩衝全塞在住宿卡）→ 前面補機場、住宿改回寄放行李 30 分
+    const first = nextDays[0]
+    const firstPlaces = placesOf(first)
+    if (toMin(flight.arrivalTime) >= 0 && firstPlaces[0] && isHotelPlace(firstPlaces[0]) && !firstPlaces.some((p) => isAirportPlace(p)) && !first.placeIds.includes(airport.id)) {
+      ensureAirportPlace()
+      const stops = dayToStops(first)
+      stops[0] = { ...stops[0], stay: 30, note: '先到住宿寄放行李（多數飯店 15:00 後才能入住），再出門' }
+      stops.unshift({ placeId: airport.id, stay: 60, note: '入境／通關＋領行李約 60 分鐘（估算，依現場排隊為準）' })
+      nextDays[0] = stopsToDay(first, stops)
+      airportAdded[0] = [airport.name]
+    }
+    // 回程日：最後一站不是機場 → 補上
+    const lastI = nextDays.length - 1
+    const lastDay = nextDays[lastI]
+    const lastPlaces = placesOf(lastDay)
+    if (toMin(flight.departureTime) >= 0 && lastPlaces.length && !lastPlaces.some((p) => isAirportPlace(p)) && !lastDay.placeIds.includes(airport.id)) {
+      ensureAirportPlace()
+      const stops = dayToStops(lastDay)
+      stops.push({ placeId: airport.id, note: '提早到機場報到、托運行李，過安檢後候機' })
+      nextDays[lastI] = stopsToDay(lastDay, stops)
+      airportAdded[lastI] = [airport.name]
+    }
+  }
+
   // ---- 回程日：補午餐＋附近小站，填到去機場前 ----
   const lastIdx = days.length - 1
   const dep = toMin(flight.departureTime)
   if (Number.isFinite(dep)) {
     let day = nextDays[lastIdx]
     const names: string[] = []
+    const extended: string[] = []
     // 到機場的最晚時間：起飛前 2.5 小時；沒有機場站時再扣進城的路（約 50 分）
     const hasAirportStop = isAirportPlace(placesOf(day)[day.placeIds.length - 1])
     const cap = dep - AIRPORT_ARRIVAL_BUFFER_MINUTES - (hasAirportStop ? 0 : 50) - 15
@@ -145,11 +187,23 @@ export function refillEdgeDaysForFlight(
       let best: { day: PlannerDay; score: number } | null = null
       const baseEnd = endOf(d)
       for (const at of insertSlots(d)) {
-        const trial = insertAt(d, at, p.id, asLunch ? 'lunch' : undefined, stay)
+        let trial = insertAt(d, at, p.id, asLunch ? 'lunch' : undefined, stay)
         const places = placesOf(trial)
         if (places.some((x) => !x)) continue
-        const tl = timelineOf(trial, places as Place[], lastIdx, flight)
-        const arrive = toMin(tl[at].arrivalTime)
+        let tl = timelineOf(trial, places as Place[], lastIdx, flight)
+        let arrive = toMin(tl[at].arrivalTime)
+        // 回程日第一站太早到（還沒開門／午餐太早）：晚點出門，最晚 10:30 出發
+        const isFirstStop = places.slice(0, at).every((x) => isBase(x as Place))
+        const wantFrom = asLunch ? 11 * 60 + 30 : openRange(p)?.open
+        if (isFirstStop && wantFrom != null && arrive < wantFrom) {
+          const start = toMin(trial.startTime) >= 0 ? toMin(trial.startTime) : toMin(tl[0].arrivalTime)
+          const shifted = Math.min(10 * 60 + 30, start + (wantFrom - arrive))
+          if (shifted > start) {
+            trial = { ...trial, startTime: `${String(Math.floor(shifted / 60)).padStart(2, '0')}:${String(shifted % 60).padStart(2, '0')}` }
+            tl = timelineOf(trial, places as Place[], lastIdx, flight)
+            arrive = toMin(tl[at].arrivalTime)
+          }
+        }
         const depart = toMin(tl[at].departTime)
         const end = endOf(trial)
         if (!(end <= cap)) continue
@@ -209,10 +263,15 @@ export function refillEdgeDaysForFlight(
     }
     // 補不進新站但還早：把剛才縮短停留的站延長回原本建議的停留，別太早到機場乾等。
     // 延長會把午餐推過 13:30 時，改試把這站挪到午餐後再延長；挑最晚（但趕得上）到機場的排法
-    if (names.length) {
+    // 之前補排縮短過的站（班機又改晚了）也一起延長
+    const shortened = (placesOf(day) as Place[])
+      .filter((p, i) => p && !isBase(p) && p.category !== '知名餐廳' && (day.stayOverrides?.[i] ?? Infinity) < (p.stayMinutes || 90))
+      .map((p) => p.name)
+    const stretchNames = [...new Set([...names, ...shortened])]
+    if (stretchNames.length) {
       const lunchBefore = lunchAt(day)
       const lunchLimit = Math.max(13 * 60 + 30, Number.isFinite(lunchBefore) ? lunchBefore : 0)
-      for (const name of names) {
+      for (const name of stretchNames) {
         // 每輪重抓位置：前一站可能被挪動過
         const i = (placesOf(day) as Place[]).findIndex((x) => x?.name === name)
         const p = (placesOf(day) as Place[])[i]
@@ -244,7 +303,10 @@ export function refillEdgeDaysForFlight(
           if (!fitsHours(p, toMin(tl[k].arrivalTime), toMin(tl[k].departTime))) continue
           if (!best || e > best.end) best = { day: trial, end: e }
         }
-        if (best && best.end > endOf(day)) day = best.day
+        if (best && best.end > endOf(day)) {
+          day = best.day
+          if (!names.includes(name)) extended.push(name)
+        }
       }
     }
     if (names.length) {
@@ -261,6 +323,9 @@ export function refillEdgeDaysForFlight(
       }
       nextDays[lastIdx] = day
       added.push({ dayIndex: lastIdx, names })
+    } else if (extended.length) {
+      nextDays[lastIdx] = day
+      added.push({ dayIndex: lastIdx, names: [], extended })
     }
   }
 
@@ -311,6 +376,15 @@ export function refillEdgeDaysForFlight(
     }
   }
 
+  for (const [k, names] of Object.entries(airportAdded)) {
+    const dayIndex = Number(k)
+    const hit = added.find((a) => a.dayIndex === dayIndex)
+    if (hit) hit.names = [...names, ...hit.names]
+    else added.push({ dayIndex, names })
+  }
   if (!added.length) return { plan, added }
-  return { plan: { ...plan, days: nextDays }, added: added.sort((a, b) => a.dayIndex - b.dayIndex) }
+  return {
+    plan: { ...plan, days: nextDays, ...(customPlaces.length !== (plan.customPlaces || []).length ? { customPlaces } : {}) },
+    added: added.sort((a, b) => a.dayIndex - b.dayIndex),
+  }
 }
