@@ -1472,9 +1472,19 @@ const RAW_PLACES: Place[] = [
   { id: 'shikoku-hyota', name: '瓢太拉麵（松山中華そば）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83839, lng: 132.76129, stayMinutes: 50, openHours: '11:30 - 14:00／18:00 - 23:00（週日公休）', summary: '松山人宵夜愛店，中華拉麵配關東煮，夜間像居酒屋。', tips: '週日公休；備現金較保險', estimatedCostTwd: 250, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-akiyoshi-dogo', name: '秋嘉道後店（松山鯛魚飯）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.8508, lng: 132.78517, stayMinutes: 80, openHours: '11:00 - 14:30／17:00 - 20:30（週三公休）', summary: '道後溫泉街的松山式鯛魚飯，土鍋現炊。', tips: '週三公休；現炊需等約 30 分，鯛賣完提早結束', estimatedCostTwd: 520, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-shichifukujin', name: '七福神道後本店（鄉土料理）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.85174, lng: 132.78596, stayMinutes: 80, openHours: '11:00 - 15:00／17:00 - 22:00', summary: '道後溫泉本館斜對面，鯛魚飯、じゃこ天、せんざんき一次吃齊。', tips: '可預約，晚餐建議訂位', estimatedCostTwd: 600, tags: ['午餐', '晚餐'] },
-  { id: 'shikoku-tengu', name: '天狗的隱れ家燒鳥（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83802, lng: 132.77137, stayMinutes: 90, openHours: '17:30 - 23:00', summary: '無招牌燒鳥老店，只賣晚餐，媛っこ地鶏串是招牌。', tips: '只賣晚餐；可預約，建議訂位', estimatedCostTwd: 950, tags: ['晚餐'] }
-
-
+  { id: 'shikoku-tengu', name: '天狗的隱れ家燒鳥（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83802, lng: 132.77137, stayMinutes: 90, openHours: '17:30 - 23:00', summary: '無招牌燒鳥老店，只賣晚餐，媛っこ地鶏串是招牌。', tips: '只賣晚餐；可預約，建議訂位', estimatedCostTwd: 950, tags: ['晚餐'] },
+  // 每週海巡補池 2026-12-22：濟州（22 站最薄）＋沖繩（24 站次薄）＋釜山（25 站），Threads 推薦文候選逐家查證入庫
+  { id: 'busan-huinnyeoul', name: '白淺灘文化村（影島）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '海景散步', lat: 35.078, lng: 129.0449, stayMinutes: 90, openHours: '村落全天開放（遊客中心 10:00 - 18:00）', summary: '影島懸崖邊的白色小屋巷弄，海景咖啡廳一路排開，南浦站轉公車過橋就到。', tips: '居民區請小聲；巷弄多階梯；下方海岸步道施工部分開放 09:00 - 16:00', estimatedCostTwd: 200, tags: ['海景', '散步', '咖啡'] },
+  { id: 'busan-lee-jaemo-pizza', name: '李在模披薩 本店（南浦洞）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.102108, lng: 129.030653, stayMinutes: 75, openHours: '10:00 - 21:00（週六 09:30 開、最後點餐 20:20，週日公休）', summary: '南浦洞排隊名店，起司給超多的芝心披薩，適合多人分食。', tips: '週日公休；尖峰候位很久，先登記候位再去逛', estimatedCostTwd: 400, tags: ['午餐', '晚餐', '披薩'] },
+  { id: 'busan-subyeon-gukbap', name: '水邊最高豬肉湯飯 民樂本店（廣安里）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.156766, lng: 129.134274, stayMinutes: 60, openHours: '00:00 - 24:00（24 小時，全年無休）', summary: '廣安里民樂水邊公園旁的豬肉湯飯名店，招牌是松阪豬部位的湯飯，24 小時都吃得到。', tips: '尖峰要排隊，可用候位 App 先登記', estimatedCostTwd: 280, tags: ['午餐', '晚餐', '豬肉湯飯'] },
+  { id: 'busan-31cm-kalguksu', name: '海雲台 31cm 海鮮刀削麵（海雲台市場）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.16214, lng: 129.163049, stayMinutes: 60, openHours: '10:50 - 14:30／16:00 - 21:30（最後點餐 20:40，週一公休）', summary: '海雲台傳統市場裡的刀削麵，31 公分大碗堆滿貝類，一人一份。', tips: '週一公休；下午休息；泡菜很辣', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '海鮮'] },
+  { id: 'busan-jayeondo-saltbread', name: '自然島鹽麵包（海雲台尾浦）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.160338, lng: 129.170654, stayMinutes: 40, openHours: '09:00 - 22:00', summary: '尾浦天空膠囊列車站對面的鹽麵包專賣店，只賣一種麵包、4 個一袋，搭車前順路買。', tips: '一天出爐 6 次，熱門時段要排隊；賣完提早打烊', estimatedCostTwd: 260, tags: ['麵包', '咖啡', '打卡'] },
+  { id: 'jeju-yeondong-bonga', name: '連洞本家（牛排骨湯）', cityId: 'jeju', cityName: '濟州', country: '韓國', category: '知名餐廳', lat: 33.490214, lng: 126.488065, stayMinutes: 60, openHours: '10:00 - 22:00', summary: '濟州市連洞的排骨湯小店，湯頭濃、肉給得大方，機場附近順路吃。', estimatedCostTwd: 350, tags: ['午餐', '晚餐', '排骨湯'] },
+  { id: 'jeju-podowon', name: '葡萄園黑豬肉（漢拏樹木園旁）', cityId: 'jeju', cityName: '濟州', country: '韓國', category: '知名餐廳', lat: 33.469843, lng: 126.48988, stayMinutes: 90, openHours: '11:00 - 22:00（最後點餐 21:00）', summary: '漢拏樹木園旁的黑豬肉專門店，五層肉是招牌，濟州市區不用跑遠。', tips: '公休資訊各來源不一（有寫每月第 2、4 週三休），出發前先確認', estimatedCostTwd: 700, tags: ['午餐', '晚餐', '黑豬肉'] },
+  { id: 'jeju-audrant-bakery', name: 'Audrant Bakery（咸德大蒜麵包）', cityId: 'jeju', cityName: '濟州', country: '韓國', category: '景點', lat: 33.539932, lng: 126.670584, stayMinutes: 45, openHours: '07:00 - 22:00', summary: '咸德海邊的麵包店，招牌大蒜法國麵包（마농바게트），早上 7 點就開，適合當早餐站。', tips: '熱門麵包晚去會賣完', estimatedCostTwd: 160, tags: ['麵包', '咖啡', '早餐'] },
+  { id: 'okinawa-naminoue', name: '波上宮（那霸海邊神社）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '文化古蹟', lat: 26.220828, lng: 127.671007, stayMinutes: 60, openHours: '09:00 - 17:00（境內全天可參拜，授與所至 16:45）', summary: '那霸市區懸崖上的神社，底下就是波之上海灘，國際通走路約 20 分鐘。', tips: '買御守、御朱印要在授與所關門前到', estimatedCostTwd: 100, tags: ['神社', '那霸', '海景'] },
+  { id: 'okinawa-matsumoto-agu', name: '食彩酒房まつもと（阿古豬涮涮鍋）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.217084, lng: 127.678145, stayMinutes: 90, openHours: '17:00 - 22:00（只賣晚餐、不定休）', summary: '那霸松山的阿古豬涮涮鍋名店，肉片擺成玫瑰花盤，配海葡萄與水雲。', tips: '只接受電話預約，熱門時段常一個月前就滿，行程定了先訂', estimatedCostTwd: 1300, tags: ['晚餐', '阿古豬', '那霸'] },
+  { id: 'okinawa-bise-fukugi', name: '備瀨福木林道（美麗海旁）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '海景散步', lat: 26.701589, lng: 127.880224, stayMinutes: 60, openHours: '全天可散步（建議 08:00 - 18:00，居民區請小聲）', summary: '美麗海水族館旁的福木綠色隧道，白色珊瑚砂小路通到海邊，可租單車慢慢逛。', tips: '居民區請小聲；入口免費停車場假日很快滿', estimatedCostTwd: 100, tags: ['散步', '海景', '北部'] }
 ]
 
 // 場景標籤對照（2026-12-14 依設施性質標：博物館／百貨／室內樂園=雨天室內，
@@ -1516,7 +1526,14 @@ const SCENE_TAGS_BY_ID: Record<string, string[]> = {
   'jeju-su-udon': ['一人友善'],
   'kansai-ramen-daisenso': ['一人友善'],
   'seoul-seongsu-gamjatang': ['一人友善'],
-  'seoul-jojo-kalguksu': ['一人友善']
+  'seoul-jojo-kalguksu': ['一人友善'],
+  // 海巡補池 2026-12-22
+  'busan-arte-museum': ['雨天室內'],
+  'busan-x-the-sky': ['雨天室內', '長輩好走', '推車友善'],
+  'busan-subyeon-gukbap': ['一人友善'],
+  'busan-31cm-kalguksu': ['一人友善'],
+  'jeju-yeondong-bonga': ['一人友善'],
+  'okinawa-bise-fukugi': ['長輩好走', '推車友善']
 }
 
 // 當地語言名稱／地址（2026-12-14 查證：VISITKOREA、VisitJeju、Visit Busan、
@@ -1650,7 +1667,21 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'shikoku-hyota': { localName: '中華そば・おでん 瓢太', localAddress: '愛媛県松山市三番町6-1-10', checkedAt: '2026-12-19' },
   'shikoku-akiyoshi-dogo': { localName: '松山鯛めし 秋嘉 道後店', localAddress: '愛媛県松山市道後湯之町12-34', checkedAt: '2026-12-19' },
   'shikoku-shichifukujin': { localName: '郷土料理 七福神 道後本店', localAddress: '愛媛県松山市道後湯之町13-23', checkedAt: '2026-12-19' },
-  'shikoku-tengu': { localName: '焼き鳥 てんぐの隠れ家', localAddress: '愛媛県松山市三番町2-5-17', checkedAt: '2026-12-19' }
+  'shikoku-tengu': { localName: '焼き鳥 てんぐの隠れ家', localAddress: '愛媛県松山市三番町2-5-17', checkedAt: '2026-12-19' },
+  // 每週海巡補池 2026-12-22 查證地址
+  'busan-huinnyeoul': { localName: '흰여울문화마을', localAddress: '부산광역시 영도구 절영로 194', checkedAt: '2026-12-22' },
+  'busan-arte-museum': { localName: '아르떼뮤지엄 부산', localAddress: '부산광역시 영도구 해양로247번길 29', checkedAt: '2026-12-22' },
+  'busan-x-the-sky': { localName: '부산엑스더스카이', localAddress: '부산광역시 해운대구 달맞이길 30 엘시티 랜드마크타워 98~100F', checkedAt: '2026-12-22' },
+  'busan-lee-jaemo-pizza': { localName: '이재모피자 본점', localAddress: '부산광역시 중구 광복중앙로 31', checkedAt: '2026-12-22' },
+  'busan-subyeon-gukbap': { localName: '수변최고돼지국밥 민락본점', localAddress: '부산광역시 수영구 광안해변로370번길 9-32', checkedAt: '2026-12-22' },
+  'busan-31cm-kalguksu': { localName: '해운대31cm해물칼국수 해운대시장점', localAddress: '부산광역시 해운대구 구남로41번길 46 1층', checkedAt: '2026-12-22' },
+  'busan-jayeondo-saltbread': { localName: '자연도소금빵&자연도해', localAddress: '부산광역시 해운대구 달맞이길62번길 12-1 1층', checkedAt: '2026-12-22' },
+  'jeju-yeondong-bonga': { localName: '연동본가', localAddress: '제주특별자치도 제주시 연동 250-5', checkedAt: '2026-12-22' },
+  'jeju-podowon': { localName: '포도원흑돼지', localAddress: '제주특별자치도 제주시 수목원길 51', checkedAt: '2026-12-22' },
+  'jeju-audrant-bakery': { localName: '오드랑베이커리 함덕점', localAddress: '제주특별자치도 제주시 조천읍 조함해안로 552-3', checkedAt: '2026-12-22' },
+  'okinawa-naminoue': { localName: '波上宮', localAddress: '沖縄県那覇市若狭1-25-11', checkedAt: '2026-12-22' },
+  'okinawa-matsumoto-agu': { localName: '食彩酒房 まつもと', localAddress: '沖縄県那覇市松山1-10-8 アメィジングビル2F', checkedAt: '2026-12-22' },
+  'okinawa-bise-fukugi': { localName: '備瀬のフクギ並木', localAddress: '沖縄県国頭郡本部町備瀬389', checkedAt: '2026-12-22' }
 }
 
 export const PLACES: Place[] = RAW_PLACES.map((p) => {
