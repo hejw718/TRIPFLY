@@ -140,8 +140,25 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
 
   // 估算大眾運輸段補上下車站：兩端景點有查證過的最近車站才寫，
   // 即時路線已寫明上下車就不重複；步行／計程車／自駕不寫車站；同站不寫（步行就到）。
-  const fromStation = (from.nearestStation || '').trim()
-  const toStation = (to.nearestStation || '').trim()
+  // 上下車站以查證過的 nearestStation 為準，方向照 from → to：
+  // 段標籤已寫明線路時，車站只寫站名不帶括號線路（最近車站的線路可能
+  // 是另一條，兩套線路名並列會打架）；標籤已寫「至／直達 X 站」時
+  // 下車站以標籤為準，不再疊一個不同的最近車站。
+  const stationNameOnly = (s: string) => s.replace(/（[^）]*）\s*$/, '').trim()
+  const labelNamesLine = /線|Skyliner|特急|電鐵|巴士|纜車|輕軌|單軌|渡輪/.test(modeLabel)
+  const labelDest = modeLabel.match(/(?:至|直達)([^\s／/→，、]+)/)?.[1]
+  const alignStation = (raw: string) => {
+    let name = labelNamesLine ? stationNameOnly(raw) : raw
+    // Skyliner 終點是京成上野站，不是 JR 上野站（京成電鐵官方路線）
+    if (/Skyliner/i.test(modeLabel) && stationNameOnly(name) === '上野站') name = '京成上野站'
+    return name
+  }
+  const fromStation = alignStation((from.nearestStation || '').trim())
+  const toStationRaw = (to.nearestStation || '').trim()
+  const toStation =
+    labelDest && !labelDest.includes(stationNameOnly(toStationRaw).replace(/站$/, ''))
+      ? ''
+      : alignStation(toStationRaw)
   const stationText =
     displayMode === 'transit' && !(live && /下車/.test(modeLabel)) && fromStation !== toStation
       ? fromStation && toStation

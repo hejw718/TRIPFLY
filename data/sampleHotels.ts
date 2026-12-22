@@ -157,6 +157,9 @@ export function buildPlaceholderHotel(cityId: string, fallback?: { lat: number; 
     cityName: sample?.cityName || "",
     country: sample?.country || "",
     name: hub ? `住宿（暫以${hub}出發）` : "住宿（暫以市中心出發）",
+    // 佔位住宿座標就在樞紐站旁：交通段上下車站以樞紐站為準，
+    // 不要住宿出發的第一段只剩「下車站」、沒寫哪裡上車（濟州市中心不是車站，不填）
+    ...(hub?.endsWith("站") ? { nearestStation: hub } : {}),
     category: "住宿區域",
     lat,
     lng,

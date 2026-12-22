@@ -242,20 +242,35 @@ export function estimateTravelMinutes(
   // 自己的 id 直接命中表格優先；沒命中又在步行距離內，就不借鄰近地點的路段
   // （例如松島兩個相隔 100 公尺的設施，會被代成「松島纜車 ↔ 甘川洞」的公車 20 分）。
   let known: ReturnType<typeof findKnownTransitSegment> = findKnownTransitSegment(from.id, to.id)
+  // 借鄰近地點的配對只借分鐘數，不借線路名：上野住宿→晴空塔借到
+  // 「上野→淺草 銀座線直達」，線路跟實際下車站（押上・半藏門線）打架，
+  // 使用者照著搭會搭錯。線路名只在兩端就是表格那兩個地點時才寫。
+  let knownExact = Boolean(known)
   const walkable = roadKm < 1.1
   if (!known && !walkable) outer: for (const fromId of knownCandidateIds(from)) {
     for (const toId of knownCandidateIds(to)) {
       if (fromId === toId) continue
       known = findKnownTransitSegment(fromId, toId)
-      if (known) break outer
+      if (known) {
+        // 借的端點離實際地點夠近（住宿佔位卡就在上野站旁 0.4km）時，
+        // 線路名仍然成立；離超過 0.6km 的是別的地點的路線，不套名
+        const nearEnough = (place: Place, id: string) => {
+          if (place.id === id) return true
+          const cand = getPlaceById(id)
+          return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= 0.6
+        }
+        knownExact = nearEnough(from, fromId) && nearEnough(to, toId)
+        break outer
+      }
     }
   }
   if (known) {
     return {
       distanceKm: roadKm,
       minutes: mode !== 'transit' ? known.carMinutes : known.transitMinutes,
-      modeLabel: mode === 'car' ? '自駕' : mode === 'taxi' ? '計程車' : known.transitLine,
-      isVerified: true,
+      modeLabel:
+        mode === 'car' ? '自駕' : mode === 'taxi' ? '計程車' : knownExact ? known.transitLine : '大眾運輸',
+      isVerified: knownExact,
       isCapped: false
     }
   }

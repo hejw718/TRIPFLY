@@ -2556,10 +2556,14 @@ watch(
       // 補上的機場站（舊行程沒有）要一起寫進自訂站點，不然下次改班機會再補一個
       if (next.customPlaces !== state.value.customPlaces) state.value.customPlaces = next.customPlaces;
       state.value.days = next.days;
-      const parts = added.map((a) => {
+      const parts = added.flatMap((a) => {
         const label = `D${state.value.days[a.dayIndex]?.dayNumber ?? a.dayIndex + 1}`;
-        if (a.names.length) return `${label} 補了 ${a.names.length} 站（${a.names.join("、")}）`;
-        return `${label} 延長「${(a.extended || []).join("、")}」的停留`;
+        const out: string[] = [];
+        // 班機改早、回程日排過頭被移掉的站要明說（可復原）
+        if (a.removed?.length) out.push(`${label} 趕飛機移除了「${a.removed.join("、")}」`);
+        if (a.names.length) out.push(`${label} 補了 ${a.names.length} 站（${a.names.join("、")}）`);
+        else if (a.extended?.length) out.push(`${label} 延長「${a.extended.join("、")}」的停留`);
+        return out;
       });
       showActionToast(`班機時間改了，${parts.join("；")}`, true);
       trackEvent("flight_edge_refill", { days: added.length, stops: added.reduce((n, a) => n + a.names.length, 0) });

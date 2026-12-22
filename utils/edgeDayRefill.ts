@@ -1,7 +1,9 @@
 // 改班機後補排首尾日：行程先用預估班機（14:00 落地／14:00 起飛）生成，
 // 之後才填真的班機（例如 19:00 起飛），回程日會只排到上午、下午整段空白。
-// 這裡只「加」不刪：回程日補午餐＋附近小站填到去機場前，抵達日晚餐前空太久補一站。
-// 補了會趕不上飛機、過 22:00、或撞營業時間的就不補。規劃頁改班機後呼叫，可復原。
+// 回程日補午餐＋附近小站填到去機場前，抵達日晚餐前空太久補一站。
+// 班機改早時反過來：回程日排過頭（站排到起飛後）要修剪到趕得上飛機，
+// 移除了哪些站回報給呼叫端講明（規劃頁有復原快照）。補了會趕不上飛機、
+// 過 22:00、或撞營業時間的就不補。規劃頁改班機後呼叫，可復原。
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { customDestinationAirportPlace } from '~/utils/autoGenerateTrip'
 import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
@@ -46,8 +48,9 @@ const normName = (n: string) => n.replace(/[（(].*?[）)]/g, '').replace(/\s+/g
 
 export interface EdgeRefillResult {
   plan: PlannerState
-  /** 每天補了哪些站（dayIndex 0 起算）；extended 是延長停留的站 */
-  added: Array<{ dayIndex: number; names: string[]; extended?: string[] }>
+  /** 每天補了哪些站（dayIndex 0 起算）；extended 是延長停留的站；
+   *  removed 是班機改早、回程日排過頭被移掉的站（要明說，不能默默刪） */
+  added: Array<{ dayIndex: number; names: string[]; extended?: string[]; removed?: string[] }>
 }
 
 /** 候選池：自訂城市用 AI 池（customPlaces 裡 aiUnverified 的站），內建城市用資料庫 */
@@ -168,6 +171,29 @@ export function refillEdgeDaysForFlight(
       const tl = timelineOf(d, places, lastIdx, flight)
       const i = places.findIndex((p, k) => p && tl[k] && inferStopMealLabel(p, toMin(d.stopStartOverrides?.[k] || tl[k].arrivalTime), d.stopMealOverrides?.[k]) === '午餐')
       return i >= 0 ? toMin(d.stopStartOverrides?.[i] || tl[i].arrivalTime) : NaN
+    }
+    // 班機改早：回程日原本排到下午、現在趕不上飛機，先修剪再談補站。
+    // 從最後的非 base 站開始移（午餐排太晚先移午餐），移到到機場時間
+    // 回到 cap 內；移掉的站名記下來明說，呼叫端有復原快照可救回。
+    const removedNames: string[] = []
+    for (let guard = 0; guard < 8; guard++) {
+      const end = endOf(day)
+      if (!Number.isFinite(end) || end <= cap) break
+      const places = placesOf(day)
+      let dropIdx = -1
+      for (let i = places.length - 1; i >= 0; i--) {
+        if (places[i] && !isBase(places[i])) { dropIdx = i; break }
+      }
+      if (dropIdx < 0) break
+      const dropped = places[dropIdx] as Place
+      const stops = dayToStops(day)
+      stops.splice(dropIdx, 1)
+      // 前一段交通覆寫是往被移站的，清掉避免套到下一站
+      if (dropIdx > 0 && stops[dropIdx - 1]) {
+        stops[dropIdx - 1] = { ...stops[dropIdx - 1], segment: undefined, segmentPass: undefined }
+      }
+      day = stopsToDay(day, stops)
+      if (!dropped.id.startsWith('meal-')) removedNames.push(dropped.name)
     }
     const insertSlots = (d: PlannerDay) => {
       const places = placesOf(d)
@@ -345,10 +371,15 @@ export function refillEdgeDaysForFlight(
         if (!day.stopNotes) delete day.stopNotes
       }
       nextDays[lastIdx] = day
-      added.push({ dayIndex: lastIdx, names })
-    } else if (extended.length) {
+      added.push({ dayIndex: lastIdx, names, ...(removedNames.length ? { removed: removedNames } : {}) })
+    } else if (extended.length || removedNames.length) {
       nextDays[lastIdx] = day
-      added.push({ dayIndex: lastIdx, names: [], extended })
+      added.push({
+        dayIndex: lastIdx,
+        names: [],
+        ...(extended.length ? { extended } : {}),
+        ...(removedNames.length ? { removed: removedNames } : {}),
+      })
     }
   }
 

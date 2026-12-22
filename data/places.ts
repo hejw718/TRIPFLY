@@ -841,6 +841,8 @@ const RAW_PLACES: Place[] = [
   {
     id: 'tokyo-narita-airport',
     name: '東京成田國際機場（NRT）',
+    // Skyliner 在成田機場航廈站搭、京成上野站下（京成電鐵官方路線，2026-12-22 查證）
+    nearestStation: '成田機場站（京成電鐵）',
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
