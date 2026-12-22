@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-[70] flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+      class="fixed inset-0 z-[80] flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
       @click.self="emit('cancel')"
     >
       <div

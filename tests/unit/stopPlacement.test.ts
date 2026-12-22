@@ -66,7 +66,7 @@ describe('找重複的景點', () => {
 })
 
 describe('usePlannerStopInsert：加景點', () => {
-  function setup(days: Place[][], current = 0) {
+  function setup(days: Place[][], current = 0, extra: Partial<Parameters<typeof usePlannerStopInsert>[0]> = {}) {
     const all = new Map([haeundae, gwangalli, seomyeon, nampo, gamcheon, hotel, bbq, placeholder].map((p) => [p.id, p]))
     const state = ref<PlannerState>(makeState({
       days: days.map((d, i) => ({ dayNumber: i + 1, title: `D${i + 1}`, placeIds: d.map((p) => p.id) })),
@@ -99,9 +99,19 @@ describe('usePlannerStopInsert：加景點', () => {
       }),
       mealLabelAt: (idx) => (resolve(currentDay.value.placeIds[idx])?.id === 'bbq' ? '晚餐' : null),
       now: () => 1,
+      ...extra,
     })
     return { api, state, confirms, toast, undo }
   }
+
+  it('排進去會讓別站超過營業時間：提示點名哪站、幾點、幾點關', () => {
+    const { api, toast } = setup([[haeundae, nampo]], 0, {
+      newHoursClashText: (_places, trial) =>
+        trial.some((p) => p.name === '廣安里') ? '注意：「南浦洞」會排到 18:10–19:40，但 19:00 就關了' : '',
+    })
+    api.addPlaceToCurrentDay('gwangalli')
+    expect(toast).toHaveBeenCalledWith('已加入「廣安里」，排在「海雲台」之後。注意：「南浦洞」會排到 18:10–19:40，但 19:00 就關了', true)
+  })
 
   it('插在順路的位置並說明排在哪', () => {
     const { api, state, toast, undo } = setup([[haeundae, nampo]])

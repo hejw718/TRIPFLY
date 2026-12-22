@@ -1319,9 +1319,10 @@ const hhmmToMin = (t: string) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(t || "");
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
 };
-// insertedAt 給 Infinity：沒插入，算現況
-function countHoursConflictsIfInserted(trial: Place[], insertedAt: number, day = currentDay.value): number {
-  if (!day) return 0;
+// insertedAt 給 Infinity：沒插入，算現況。回傳每個跟營業時間衝突的站（key 用來比對插入前後）
+type HoursClashInfo = { key: string; text: string };
+function hoursClashesIfInserted(trial: Place[], insertedAt: number, day = currentDay.value): HoursClashInfo[] {
+  if (!day) return [];
   const timeline = computeDayTimeline(
     trial,
     day.dayNumber || 1,
@@ -1333,16 +1334,47 @@ function countHoursConflictsIfInserted(trial: Place[], insertedAt: number, day =
     // 被拆開的那一段（前一站→下一站）交通覆寫不再適用
     shiftIndexKeys(day.segmentOverrides, insertedAt, insertedAt - 1),
   );
-  let n = 0;
+  const out: HoursClashInfo[] = [];
+  const seen: Record<string, number> = {};
+  // 時間軸顯示過了午夜會從 00:xx 重來：這裡接著往上加（00:37 → 24:37），才不會誤判成「還沒開」
+  let dayOffset = 0;
+  let lastMin = -1;
+  const monotonic = (min: number) => {
+    if (min + dayOffset < lastMin) dayOffset += 24 * 60;
+    lastMin = min + dayOffset;
+    return lastMin;
+  };
   trial.forEach((place, i) => {
     const t = timeline[i];
     if (!t) return;
-    const start = hhmmToMin(t.arrivalTime);
-    const end = hhmmToMin(t.departTime);
-    if (Number.isFinite(start) && Number.isFinite(end) && openHoursClash(place.openHours, start, end)) n++;
+    const rawStart = hhmmToMin(t.arrivalTime);
+    const rawEnd = hhmmToMin(t.departTime);
+    if (!Number.isFinite(rawStart) || !Number.isFinite(rawEnd)) return;
+    const start = monotonic(rawStart);
+    const end = monotonic(rawEnd);
+    const clash = openHoursClash(place.openHours, start, end);
+    if (!clash) return;
+    seen[place.id] = (seen[place.id] || 0) + 1;
+    out.push({
+      key: `${place.id}#${seen[place.id]}`,
+      text:
+        clash.kind === "late"
+          ? `「${place.name}」會排到 ${t.arrivalTime}–${t.departTime}，但 ${minutesToHhmm(clash.closeMin)} 就關了`
+          : `「${place.name}」${t.arrivalTime} 就到，但 ${minutesToHhmm(clash.openMin)} 才開`,
+    });
   });
-  return n;
+  return out;
 }
+function countHoursConflictsIfInserted(trial: Place[], insertedAt: number, day = currentDay.value): number {
+  return hoursClashesIfInserted(trial, insertedAt, day).length;
+}
+/** 插進去之後「新多出來」的營業時間衝突（原本就衝突的不算） */
+function newHoursClashes(places: Place[], trial: Place[], insertedAt: number, day = currentDay.value): HoursClashInfo[] {
+  const before = new Set(hoursClashesIfInserted(places, Infinity, day).map((c) => c.key));
+  return hoursClashesIfInserted(trial, insertedAt, day).filter((c) => !before.has(c.key));
+}
+const clashSummary = (clashes: HoursClashInfo[]) =>
+  clashes.slice(0, 2).map((c) => c.text).join("；") + (clashes.length > 2 ? `，另外還有 ${clashes.length - 2} 站` : "");
 
 // 即時路況快取與查詢（見 composables/usePlannerLiveTransit.ts）；交通段顯示在下方 getSegmentBetween
 const { liveResultFor } = usePlannerLiveTransit({ state, currentDay, currentDayPlaces });
@@ -2214,6 +2246,10 @@ const {
     return place ? getMealTypeLabel(place, idx) : null;
   },
   hoursConflicts: (trial, insertedAt) => countHoursConflictsIfInserted(trial, insertedAt),
+  newHoursClashText: (places, trial, insertedAt) => {
+    const clashes = newHoursClashes(places, trial, insertedAt);
+    return clashes.length ? `注意：${clashSummary(clashes)}` : "";
+  },
 });
 
 // 景點清單標示「已在 D1」：整趟每天的站點（解析不到的跳過）
@@ -2678,13 +2714,32 @@ const wishScheduledDays = computed<Record<string, number[]>>(() =>
   ),
 );
 // 這天排得下嗎：找得到一個位置，排進去不會讓營業時間衝突變多
-function wishFitsDay(dayIndex: number, place: Place): boolean {
+function wishInsertClashes(dayIndex: number, place: Place): HoursClashInfo[] | null {
   const day = state.value.days[dayIndex];
   const places = tripDayPlaces.value[dayIndex];
-  if (!day || !places) return false;
+  if (!day || !places) return null;
   const count = (trial: Place[], at: number) => countHoursConflictsIfInserted(trial, at, day);
-  const at = bestInsertIndex(places, place, undefined, count);
-  return count([...places.slice(0, at), place, ...places.slice(at)], at) <= count(places, Infinity);
+  // 餐別跟實際插入時一樣：依那天的實際時間＋手動指定的餐別判斷（晚餐後面不插一般景點）
+  const timeline = computeDayTimeline(
+    places,
+    day.dayNumber || 1,
+    day.transportMode || state.value.transportMode,
+    state.value.flight,
+    day.stayOverrides,
+    day.startTime,
+    day.stopStartOverrides,
+    day.segmentOverrides,
+  );
+  const mealLabelAt = (idx: number) => {
+    if (!places[idx]) return null;
+    const start = hhmmToMin(timeline[idx]?.arrivalTime || "");
+    return inferStopMealLabel(places[idx], Number.isFinite(start) ? start : undefined, day.stopMealOverrides?.[idx]);
+  };
+  const at = bestInsertIndex(places, place, mealLabelAt, count);
+  return newHoursClashes(places, [...places.slice(0, at), place, ...places.slice(at)], at, day);
+}
+function wishFitsDay(dayIndex: number, place: Place): boolean {
+  return wishInsertClashes(dayIndex, place)?.length === 0;
 }
 const wishSuggestions = computed(() =>
   Object.fromEntries(
@@ -2750,6 +2805,36 @@ function handleWishRemove(wish: TripWish) {
 }
 function handleWishSchedule(wish: TripWish, dayIndex: number) {
   if (isReadonly.value || !state.value.days[dayIndex]) return;
+  const base = wishPlaceForSchedule(wish);
+  // 排進去會把別站（或它自己）排到打烊後：先講清楚哪站受影響，有排得下的天就給改排
+  const clashes = wishInsertClashes(dayIndex, base) || [];
+  if (clashes.length) {
+    const alt = suggestWishDay(tripDayPlaces.value, wish.place, (i) => i !== dayIndex && wishFitsDay(i, base));
+    const altDay = alt && !alt.full && alt.dayIndex !== dayIndex ? alt.dayIndex : null;
+    const title = `排進 D${dayIndex + 1} 會超過營業時間`;
+    const forceLabel = `還是排進 D${dayIndex + 1}`;
+    const force = () => scheduleWishInto(wish, base, dayIndex);
+    if (altDay !== null) {
+      // 有排得下的天：主按鈕給改排，硬排放次要
+      askConfirm(title, `${clashSummary(clashes)}。D${altDay + 1} 還排得下。`, `改排 D${altDay + 1}`, () => scheduleWishInto(wish, base, altDay), {
+        tone: "primary",
+        cancelLabel: "先不排",
+        skipScrollRestore: true,
+        secondaryLabel: forceLabel,
+        secondaryAction: force,
+      });
+    } else {
+      askConfirm(title, `${clashSummary(clashes)}。其他天也都排滿了，排進去後可以縮短停留或拿掉別站。`, forceLabel, force, {
+        tone: "primary",
+        cancelLabel: "先不排",
+        skipScrollRestore: true,
+      });
+    }
+    return;
+  }
+  scheduleWishInto(wish, base, dayIndex);
+}
+function wishPlaceForSchedule(wish: TripWish): Place {
   // 內建景點用資料庫那筆（營業時間、票券資料齊全）；其他用許願時的快照
   const builtin = getPlaceById(wish.place.id);
   const base =
@@ -2759,10 +2844,14 @@ function handleWishSchedule(wish: TripWish, dayIndex: number) {
       cityName: currentCityLabel.value,
       country: resolveDestinationCountry(state.value.cityId, state.value.customDestination) || state.value.customDestination?.trim() || "",
     });
+  return base;
+}
+function scheduleWishInto(wish: TripWish, base: Place, dayIndex: number) {
+  if (isReadonly.value || !state.value.days[dayIndex]) return;
   showWishPool.value = false;
   if (plannerStep.value !== 3) goToPlannerStep(3);
   switchDay(dayIndex);
-  handleAutocompleteSelect(base, !builtin);
+  handleAutocompleteSelect(base, !getPlaceById(base.id));
   trackEvent("schedule_wish", { votes: wish.voterIds.length });
 }
 
