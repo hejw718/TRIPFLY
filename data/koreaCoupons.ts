@@ -6,7 +6,9 @@
 // - 新世界：VISITKOREA 繁體中文官方活動頁（GLOBAL SHOPPING FESTA 優惠券冊），至 2026-12-31。
 // - Olive Young：明洞店官方中文 FAQ（/zh/，簡體中文，官方無繁中版）。
 // - Olive Young：只寫韓國實體店即時退稅（官方明洞店 FAQ：護照正本、單筆 ₩15,000 以上、
-//   參加店家結帳時直接退，退稅率約 5–8%）。Olive Young Global 是全球線上商城，
+//   參加店家結帳時直接退）。退多少是照消費金額的級距退固定金額，級距表依退稅公司
+//   （Global Blue、Global TAX FREE 等）不同，查無韓國官方統一表（2026-12-23 查），
+//   所以不寫百分比也不寫級距金額，只講「看級距、以退稅單為準」。Olive Young Global 是全球線上商城，
 //   其社群追蹤折扣不列入韓國當地優惠。退稅是長期制度、無到期日，expiresAt 用 null。
 import { buildAffiliateUrl, type AffiliateProvider } from '~/config/affiliates'
 import { JAPAN_COUPONS } from '~/data/japanCoupons'
@@ -91,7 +93,7 @@ export const KOREA_COUPONS: KoreaCoupon[] = [
     hintText: '這家可即時退稅，記得帶護照',
     ctaText: '看退稅說明',
     benefit:
-      '不是折扣券，是退稅：參加即時退稅的店家，結帳時直接把稅退掉，退稅率約 5–8%。',
+      '不是折扣券，是退稅：參加即時退稅的店家，結帳時直接把稅退掉。退多少照消費金額的級距算，買越多退越多，實際金額看退稅單。',
     howToUse:
       '帶護照正本，單筆買滿 ₩15,000，結帳前先把護照給店員。不是每家分店都有即時退稅，結帳前先問店員。',
     note: '沒帶護照正本的話，拿退稅單到機場退稅櫃台退。衛生用品、購物袋、果乾類不能退稅。',
