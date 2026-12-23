@@ -7,6 +7,9 @@ export interface KnownTransitEntry {
   transitMinutes: number
   transitLine: string
   carMinutes: number
+  /** 線路名適用範圍（公里）：借鄰近地點配對時，實際地點離端點這麼近仍寫線路名；
+   * 預設 0.6。近郊區用 1.5（姬路站前的餐廳到姬路城約 1.2km，搭的是同一條線） */
+  nameRadiusKm?: number
 }
 
 export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
@@ -69,10 +72,10 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kansai-namba', b: 'kansai-kobe-harbor', transitMinutes: 50, transitLine: '阪神難波線直通特急', carMinutes: 42 },
 
   // 近郊一日遊 2026-12-23 查證（ekitan 路線查詢、阪急巴士／旅遊站），含車站步行到景點
-  { a: 'kansai-umeda', b: 'kansai-himeji-castle', transitMinutes: 80, transitLine: '大阪→姬路：JR 新快速直達約 62 分，姬路站步行約 20 分到姬路城', carMinutes: 85 },
-  { a: 'kansai-namba', b: 'kansai-himeji-castle', transitMinutes: 105, transitLine: '難波→姬路：御堂筋線到梅田轉 JR 新快速，姬路站步行約 20 分到姬路城', carMinutes: 95 },
-  { a: 'kansai-umeda', b: 'kansai-arima-onsen', transitMinutes: 65, transitLine: '梅田→有馬溫泉：阪急高速巴士直達約 1 小時（或電車經三宮轉神戶電鐵）', carMinutes: 50 },
-  { a: 'kansai-namba', b: 'kansai-arima-onsen', transitMinutes: 90, transitLine: '難波→有馬溫泉：阪神到三宮 → 神戶地鐵 → 神戶電鐵，有馬溫泉站步行約 5 分', carMinutes: 60 },
+  { a: 'kansai-umeda', b: 'kansai-himeji-castle', transitMinutes: 80, transitLine: '梅田⇄姬路：JR 新快速約 62 分（姬路站到姬路城步行約 20 分）', carMinutes: 85, nameRadiusKm: 1.5 },
+  { a: 'kansai-namba', b: 'kansai-himeji-castle', transitMinutes: 105, transitLine: '難波⇄姬路：御堂筋線＋梅田換 JR 新快速（姬路站到姬路城步行約 20 分）', carMinutes: 95, nameRadiusKm: 1.5 },
+  { a: 'kansai-umeda', b: 'kansai-arima-onsen', transitMinutes: 65, transitLine: '梅田⇄有馬溫泉：阪急高速巴士約 1 小時（或電車經三宮換神戶電鐵）', carMinutes: 50, nameRadiusKm: 1.5 },
+  { a: 'kansai-namba', b: 'kansai-arima-onsen', transitMinutes: 90, transitLine: '難波⇄有馬溫泉：阪神＋神戶地鐵＋神戶電鐵（有馬溫泉站步行約 5 分）', carMinutes: 60, nameRadiusKm: 1.5 },
 
   // ==================== 東京 ====================
   { a: 'tokyo-narita-airport', b: 'tokyo-ueno', transitMinutes: 36, transitLine: '京成電鐵 Skyliner 特急', carMinutes: 65 },
@@ -134,10 +137,10 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'busan-gwangalli', b: 'busan-seomyeon', transitMinutes: 25, transitLine: '地鐵 2 號線直達西面', carMinutes: 20 },
   { a: 'okinawa-senagajima', b: 'okinawa-american-village', transitMinutes: 60, transitLine: 'TK02 → 單軌 → 路線巴士 120 號', carMinutes: 40 },
   // 近郊一日遊 2026-12-23 查證（富士急高速巴士官網、ekitan）；上野端加山手線到新宿約 25 分（估算）
-  { a: 'tokyo-shinjuku', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 105, transitLine: '新宿→河口湖：Busta 新宿搭高速巴士約 1 小時 45 分（或富士回遊號約 1 小時 53 分）', carMinutes: 100 },
-  { a: 'tokyo-ueno', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 135, transitLine: '上野→河口湖：山手線到新宿，Busta 新宿搭高速巴士約 1 小時 45 分', carMinutes: 115 },
-  { a: 'tokyo-shinjuku', b: 'tokyo-enoshima', transitMinutes: 80, transitLine: '新宿→江之島：小田急（浪漫特快約 62 分）到片瀨江之島，步行過橋上島', carMinutes: 75 },
-  { a: 'tokyo-ueno', b: 'tokyo-enoshima', transitMinutes: 105, transitLine: '上野→江之島：山手線到新宿轉小田急到片瀨江之島，步行過橋上島', carMinutes: 90 },
+  { a: 'tokyo-shinjuku', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 105, transitLine: '新宿⇄河口湖：Busta 新宿高速巴士約 1 小時 45 分（或富士回遊號約 1 小時 53 分）', carMinutes: 100, nameRadiusKm: 1.5 },
+  { a: 'tokyo-ueno', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 135, transitLine: '上野⇄河口湖：山手線＋新宿 Busta 高速巴士約 1 小時 45 分', carMinutes: 115, nameRadiusKm: 1.5 },
+  { a: 'tokyo-shinjuku', b: 'tokyo-enoshima', transitMinutes: 80, transitLine: '新宿⇄江之島：小田急（浪漫特快約 62 分）＋片瀨江之島站步行過橋', carMinutes: 75, nameRadiusKm: 1.5 },
+  { a: 'tokyo-ueno', b: 'tokyo-enoshima', transitMinutes: 105, transitLine: '上野⇄江之島：山手線＋新宿換小田急＋片瀨江之島站步行過橋', carMinutes: 90, nameRadiusKm: 1.5 },
   { a: 'okinawa-kouri-island', b: 'okinawa-parco-city', transitMinutes: 80, transitLine: '路線巴士南下至浦添（建議自駕）', carMinutes: 55 },
   { a: 'okinawa-world', b: 'okinawa-naha-airport', transitMinutes: 50, transitLine: '83 號公車 → 單軌至那霸機場', carMinutes: 35 },
   { a: 'shikoku-matsuyama-castle', b: 'shikoku-takamatsu-airport', transitMinutes: 170, transitLine: '路面電車 → JR 特急 → 高松機場巴士', carMinutes: 135 }

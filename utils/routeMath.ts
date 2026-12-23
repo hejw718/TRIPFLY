@@ -292,11 +292,12 @@ export function estimateTravelMinutes(
       known = findKnownTransitSegment(fromId, toId)
       if (known) {
         // 借的端點離實際地點夠近（住宿佔位卡就在上野站旁 0.4km）時，
-        // 線路名仍然成立；離超過 0.6km 的是別的地點的路線，不套名
+        // 線路名仍然成立；離超過 0.6km（路段可自訂範圍）的是別的地點的路線，不套名
+        const nameRadiusKm = known.nameRadiusKm ?? 0.6
         const nearEnough = (place: Place, id: string) => {
           if (place.id === id) return true
           const cand = getPlaceById(id)
-          return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= 0.6
+          return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= nameRadiusKm
         }
         knownExact = nearEnough(from, fromId) && nearEnough(to, toId)
         matchedFromId = fromId
