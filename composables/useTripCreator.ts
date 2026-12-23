@@ -1,4 +1,5 @@
-import { getAvailableInterestTags } from '~/data/interestTags'
+import type { InjectionKey } from 'vue'
+import { getAvailableInterestTags, getInterestTagById } from '~/data/interestTags'
 import { getPlaceById } from '~/data/places'
 import { mustDoOptionsFor } from '~/data/mustDoOptions'
 import { baseAirportOptions, hotelSwitchLabels, multiBaseCityFor, showsHotelSwitchOption, type HotelSwitchChoice } from '~/data/multiBaseCities'
@@ -11,6 +12,7 @@ import {
   defaultStartDate,
   fetchAiCityPlaces,
   suggestFirstCityNights,
+  TRAVEL_STYLES,
   type AutoGenerateTripInput
 } from '~/utils/autoGenerateTrip'
 import { recommendByFamily, type FamilyComposition } from '~/utils/familyRecommender'
@@ -26,8 +28,6 @@ export interface UseTripCreatorOptions {
   initialDays?: number
   /** 未手動改城市時，是否跟著家族推薦自動帶入建議城市 */
   syncCityWithRecommendation?: boolean
-  /** 切到自訂目的地時的額外清理（例如首頁要清願望清單與飯店） */
-  onSelectCustomDestination?: () => void
 }
 
 export interface GenerateTripOverrides {
@@ -51,14 +51,14 @@ export const TRIP_CREATOR_FAMILY_ROWS: Array<{
 
 /**
  * 首頁與「我的行程」新增彈窗共用的建立／自動生成行程狀態與提交流程。
- * UI 各自保有適合的版型，邏輯統一維護在同一處。
+ * 表單畫面也共用 components/planner/TripCreatorForm.vue（provide TRIP_CREATOR_KEY），
+ * 外框各自保留：首頁跟著表單往下按產生，彈窗有三選一入口與固定底部按鈕。
  */
 export function useTripCreator(options: UseTripCreatorOptions = {}) {
   const {
     initialCity = 'busan',
     initialDays = 3,
-    syncCityWithRecommendation = false,
-    onSelectCustomDestination
+    syncCityWithRecommendation = false
   } = options
 
   const router = useRouter()
@@ -246,6 +246,63 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
       : [...selectedMustDoIds.value, id]
   }
 
+  // 必去口袋（搜尋框加的）與下榻飯店（選填）
+  const selectedWishlist = ref<Array<{ place: Place; isCustom: boolean }>>([])
+  const selectedHotel = ref<Place | null>(null)
+  /** 兩個城市各住一間暫定住宿，填一間飯店會變成整趟只住那間，所以不給填 */
+  const canPickHotel = computed(() => !localRoute.value && !isCustomDestination.value && !isMultiCity.value)
+  // 換城市、加減第二城：留下還在這趟城市裡的必去；飯店不是這趟第一城就清掉
+  watch(tripCityId, (cityId) => {
+    const cities = new Set<string>([cityId, ...(comboParts(cityId) || [])])
+    selectedWishlist.value = selectedWishlist.value.filter((item) => cities.has(item.place.cityId))
+    if (selectedHotel.value && selectedHotel.value.cityId !== selectedCity.value) selectedHotel.value = null
+  })
+  function addWishlistPlace(place: Place, isCustom: boolean) {
+    if (selectedWishlist.value.some((item) => item.place.id === place.id || item.place.name === place.name)) return
+    selectedWishlist.value = [...selectedWishlist.value, { place, isCustom }]
+  }
+  function removeWishlistPlace(placeId: string) {
+    selectedWishlist.value = selectedWishlist.value.filter((item) => item.place.id !== placeId)
+  }
+  function selectHotel(place: Place) {
+    selectedHotel.value = {
+      ...place,
+      id: `hotel-${selectedCity.value}-${Date.now().toString(36)}`,
+      category: '住宿區域',
+      stayMinutes: 45,
+      openHours: 'Check-in 15:00 / Check-out 11:00'
+    }
+  }
+  function clearHotel() {
+    selectedHotel.value = null
+  }
+
+  /** 喜好卡收合時的小標籤：不用展開也看得到選了什麼 */
+  const preferenceTags = computed<string[]>(() => {
+    const tags: string[] = []
+    for (const id of selectedStyleIds.value) {
+      const st = TRAVEL_STYLES.find((x) => x.id === id)
+      if (st) tags.push(st.label)
+    }
+    // 有勾選清單的城市不顯示「想玩的類型」，收合列也不要列出看不到的類型
+    for (const id of mustDoOptions.value.length ? [] : selectedInterestIds.value) {
+      const t = getInterestTagById(id)
+      if (t) tags.push(t.label)
+    }
+    const m = familyMembers
+    const parts = [`大人 ${m.adults}`]
+    if (m.seniors) parts.push(`阿公阿嬤 ${m.seniors}`)
+    if (m.teens) parts.push(`青少年 ${m.teens}`)
+    if (m.kids) parts.push(`小朋友 ${m.kids}`)
+    if (m.toddlers) parts.push(`小小孩 ${m.toddlers}`)
+    tags.push(parts.join('・'))
+    if (selectedWishlist.value.length) tags.push(`必去 ${selectedWishlist.value.length} 處`)
+    if (localRoute.value) tags.push('只排當地')
+    else if (canPickHotel.value && selectedHotel.value) tags.push('已選飯店')
+    if (hasKnownFlight.value) tags.push('已有班機')
+    return tags
+  })
+
   /** 勾選清單的地點＋搜尋框加的必去，同一個地點只留一次 */
   function mergedWishlist(extra?: Array<{ place: Place; isCustom: boolean }>) {
     const list = [...(extra || [])]
@@ -269,7 +326,9 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   function selectCustomDestination() {
     userTouchedCity.value = true
     isCustomDestination.value = true
-    onSelectCustomDestination?.()
+    // 自訂城市沒有內建地點可搜：清掉必去和飯店
+    selectedWishlist.value = []
+    selectedHotel.value = null
     // 不自動聚焦：鍵盤會立刻彈出蓋住表單，等使用者自己點輸入框再打字
   }
 
@@ -325,6 +384,8 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     flightArrivalTime.value = '14:00'
     flightDepartureTime.value = '14:00'
     localRoute.value = false
+    selectedWishlist.value = []
+    selectedHotel.value = null
     selectedDays.value = familyRec.value.idealDays
     generating.value = false
   }
@@ -364,7 +425,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
       const aiPlaces = isCustomDestination.value
         ? await fetchAiCityPlaces(customDestination.value.trim())
         : undefined
-      const wishlist = mergedWishlist(overrides.wishlist)
+      const wishlist = mergedWishlist(overrides.wishlist ?? selectedWishlist.value)
       const generateInput = {
         aiPlaces,
         cityId: tripCityId.value,
@@ -376,7 +437,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
         interestIds: [...selectedInterestIds.value],
         travelStyleIds: [...selectedStyleIds.value],
         wishlist,
-        hotel: localRoute.value ? null : overrides.hotel,
+        hotel: canPickHotel.value ? (overrides.hotel ?? selectedHotel.value) : null,
         flight: currentFlightPayload.value,
         tripKind: localRoute.value ? 'local' : undefined,
         // 住宿安排：使用者手動選了才帶；沒選由生成器看進出機場決定（跟畫面上的建議同一套）
@@ -430,6 +491,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     cityPartners,
     firstCityName,
     secondCity,
+    tripCityId,
     isMultiCity,
     firstCityNights,
     secondCityNights,
@@ -458,9 +520,21 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     toggleInterestTag,
     toggleStyle,
     toggleMustDo,
+    selectedWishlist,
+    selectedHotel,
+    canPickHotel,
+    addWishlistPlace,
+    removeWishlistPlace,
+    selectHotel,
+    clearHotel,
+    preferenceTags,
     resetForm,
     startBlank,
     startPasteCheck,
     generateTrip
   }
 }
+
+export type TripCreator = ReturnType<typeof useTripCreator>
+/** 首頁、新增彈窗把同一份 useTripCreator 交給 TripCreatorForm */
+export const TRIP_CREATOR_KEY: InjectionKey<TripCreator> = Symbol('tripCreator')

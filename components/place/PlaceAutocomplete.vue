@@ -258,13 +258,13 @@ onBeforeUnmount(() => {
         v-model="keyword"
         type="search"
         :placeholder="placeholder || `搜尋${cityLabel}景點、地址，或直接貼 Google Maps 分享連結...`"
-        class="w-full border border-[#D6D0C4] bg-white pl-3 pr-24 py-2.5 text-xs text-[#1C1917] focus:border-[#1E4D40] focus:outline-none"
+        class="text-body w-full rounded-xl border border-[#C9D6DF] bg-white py-2.5 pl-3 pr-24 text-[#1E3240] placeholder:text-[#9AABB8] focus:border-[#4A6B5D] focus:outline-none"
         @focus="isOpen = true"
         @keydown.esc="isOpen = false"
       />
       <span
         v-if="loadingRemote"
-        class="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono-num text-[10px] text-[#78716C]"
+        class="text-mini absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B91A1]"
       >
         {{ isGoogleMapsLinkInput ? '解析連結中...' : '搜尋地圖中...' }}
       </span>
@@ -282,30 +282,30 @@ onBeforeUnmount(() => {
       :data-scroll-lock-allow="fill ? '' : undefined"
       :class="
         fill
-          ? 'mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain border border-[#D6D0C4] bg-white divide-y divide-[#F0ECE4]'
-          : 'absolute left-0 right-0 top-full z-30 mt-1 border border-[#D6D0C4] bg-white shadow-lg max-h-72 overflow-y-auto divide-y divide-[#F0ECE4]'
+          ? 'mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#D7E1E8] bg-white divide-y divide-[#EDF2F5]'
+          : 'absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-[#D7E1E8] bg-white shadow-lg max-h-72 overflow-y-auto divide-y divide-[#EDF2F5]'
       "
     >
       <!-- 若使用者直接貼上 Google Maps 網址或經緯度，直接提供精準加入 -->
       <button
         v-if="parsedDirectCoords"
         type="button"
-        class="w-full text-left px-3 py-2.5 bg-[#F4F8F6] hover:bg-[#E7F2EE] transition-colors flex items-center justify-between gap-2"
+        class="w-full text-left px-3 py-2.5 bg-[#F4F7F9] hover:bg-[#E3ECE6] transition-colors flex items-center justify-between gap-2"
         @click="pickManualFallback"
       >
         <div>
-          <p class="text-xs font-semibold text-[#1E4D40]">
+          <p class="text-desc font-semibold text-[#4A6B5D]">
             已偵測精準經緯度座標，點此直接加入
           </p>
-          <p class="font-mono-num text-[10px] text-[#57534E] mt-0.5">
+          <p class="font-mono-num text-mini text-[#5D7485] mt-0.5">
             {{ parsedDirectCoords.lat.toFixed(5) }}, {{ parsedDirectCoords.lng.toFixed(5) }}
           </p>
         </div>
-        <span class="font-mono-num text-[10px] text-[#1E4D40] font-semibold">+ 加入</span>
+        <span class="font-mono-num text-mini text-[#4A6B5D] font-semibold">+ 加入</span>
       </button>
       <!-- 本地精選地點 -->
       <div v-if="localMatches.length > 0">
-        <p class="px-3 py-1.5 bg-[#FAF8F5] font-mono-num text-[10px] uppercase tracking-wider text-[#78716C]">
+        <p class="px-3 py-1.5 bg-[#F4F7F9] font-mono-num text-mini uppercase tracking-wider text-[#7B91A1]">
           {{
             hasAnchor
               ? `依距離「${(nearLabel || '前一站').replace(/（.*?）/g, '')}」由近到遠推薦`
@@ -318,32 +318,32 @@ onBeforeUnmount(() => {
           v-for="item in localMatches"
           :key="`ac-local-${item.place.id}`"
           type="button"
-          class="w-full text-left px-3 py-2.5 hover:bg-[#F4F8F6] transition-colors flex items-start justify-between gap-2"
+          class="w-full text-left px-3 py-2.5 hover:bg-[#F4F7F9] transition-colors flex items-start justify-between gap-2"
           @click="pickLocalPlace(item.place)"
         >
           <div class="min-w-0">
-            <p class="text-xs font-semibold text-[#1C1917] min-w-0 break-words">
+            <p class="text-desc font-semibold text-[#1E3240] min-w-0 break-words">
               {{ item.place.name }}
             </p>
-            <p class="text-[11px] text-[#78716C] min-w-0 break-words mt-0.5">
+            <p class="text-label text-[#7B91A1] min-w-0 break-words mt-0.5">
               {{ item.place.cityName }} · {{ displayCategoryLabel(item.place.category) ? `${displayCategoryLabel(item.place.category)} · ` : '' }}建議待 {{ formatDurationZh(item.place.stayMinutes) }}
             </p>
           </div>
           <div class="shrink-0 text-right pt-0.5">
             <span
               v-if="item.distanceKm !== null"
-              class="block font-mono-num text-[10px] font-semibold text-[#1E4D40]"
+              class="block font-mono-num text-mini font-semibold text-[#4A6B5D]"
             >
               {{ item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)}m` : `${item.distanceKm.toFixed(1)} km` }}
             </span>
-            <span class="font-mono-num text-[10px] text-[#78716C]">+ 加入</span>
+            <span class="font-mono-num text-mini text-[#7B91A1]">+ 加入</span>
           </div>
         </button>
       </div>
 
       <!-- 免費線上地圖真實候選（含 Google Maps 分享連結自動解析結果） -->
       <div v-if="sortedRemoteCandidates.length > 0">
-        <p class="px-3 py-1.5 bg-[#FAF8F5] font-mono-num text-[10px] uppercase tracking-wider text-[#1E4D40]">
+        <p class="px-3 py-1.5 bg-[#F4F7F9] font-mono-num text-mini uppercase tracking-wider text-[#4A6B5D]">
           {{
             sortedRemoteCandidates[0]?.cand.source === 'google_maps_link'
               ? '✓ 已自動解析 Google Maps 分享連結（精準座標）'
@@ -356,24 +356,24 @@ onBeforeUnmount(() => {
           v-for="(item, idx) in sortedRemoteCandidates"
           :key="`ac-remote-${idx}-${item.cand.lat}-${item.cand.lng}`"
           type="button"
-          class="w-full text-left px-3 py-2.5 hover:bg-[#F4F8F6] transition-colors flex items-start justify-between gap-2"
+          class="w-full text-left px-3 py-2.5 hover:bg-[#F4F7F9] transition-colors flex items-start justify-between gap-2"
           @click="pickRemoteCandidate(item.cand)"
         >
           <div class="min-w-0 space-y-0.5">
             <div class="flex flex-wrap items-center gap-1.5">
-              <p class="text-xs font-semibold text-[#1C1917] min-w-0 break-words">
+              <p class="text-desc font-semibold text-[#1E3240] min-w-0 break-words">
                 {{ item.cand.name }}
               </p>
-              <span class="shrink-0 font-mono-num text-[9px] bg-[#FAF8F5] border border-[#E7E2D9] px-1.5 py-0.2 text-[#57534E]">
+              <span class="shrink-0 rounded-md font-mono-num text-mini bg-[#F4F7F9] border border-[#E6EEF3] px-1.5 py-0.2 text-[#5D7485]">
                 {{ displayCategoryLabel(item.cand.category) ? `${displayCategoryLabel(item.cand.category)} · ` : '' }}建議待 {{ formatDurationZh(item.cand.stayMinutes) }}
               </span>
             </div>
-            <p class="text-[11px] text-[#57534E] break-words leading-snug">
+            <p class="text-label text-[#5D7485] break-words leading-snug">
               {{ item.cand.summary }}
             </p>
             <p
               v-if="formatOpenHoursLabel(item.cand.openHours)"
-              class="font-mono-num text-[10px] text-[#1E4D40] min-w-0 break-words"
+              class="font-mono-num text-mini text-[#4A6B5D] min-w-0 break-words"
             >
               {{ formatOpenHoursLabel(item.cand.openHours) }}
             </p>
@@ -381,11 +381,11 @@ onBeforeUnmount(() => {
           <div class="shrink-0 text-right pt-0.5">
             <span
               v-if="item.distanceKm !== null"
-              class="block font-mono-num text-[10px] font-semibold text-[#B84A27]"
+              class="block font-mono-num text-mini font-semibold text-[#B84A27]"
             >
               {{ item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)}m` : `${item.distanceKm.toFixed(1)} km` }}
             </span>
-            <span class="font-mono-num text-[10px] text-[#78716C]">+ 選取</span>
+            <span class="font-mono-num text-mini text-[#7B91A1]">+ 選取</span>
           </div>
         </button>
       </div>
@@ -393,21 +393,21 @@ onBeforeUnmount(() => {
       <!-- 保底選項：搜不到冷門小店或暱稱時，依然可 1 秒直接手動加入不卡關 -->
       <div
         v-if="keyword.trim().length >= 1 && !parsedDirectCoords"
-        class="p-2.5 bg-[#FAF8F5] space-y-1.5"
+        class="p-2.5 bg-[#F4F7F9] space-y-1.5"
       >
         <p
           v-if="!loadingRemote && localMatches.length === 0 && sortedRemoteCandidates.length === 0"
-          class="text-[11px] text-[#78716C] px-1"
+          class="text-label text-[#7B91A1] px-1"
         >
           地圖暫無「{{ keyword.trim() }}」的精準資料，可直接手動加入或貼上 Google Maps 網址定位：
         </p>
         <button
           type="button"
-          class="w-full text-left border border-dashed border-[#C5BEB2] bg-white hover:border-[#1E4D40] hover:text-[#1E4D40] px-3 py-2 text-xs font-medium text-[#1C1917] flex items-center justify-between gap-2 transition-colors"
+          class="w-full rounded-xl text-left border border-dashed border-[#C9D6DF] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] px-3 py-2 text-desc font-medium text-[#1E3240] flex items-center justify-between gap-2 transition-colors"
           @click="pickManualFallback"
         >
           <span class="min-w-0 break-words">＋ 直接以自訂地點加入「{{ keyword.trim() }}」</span>
-          <span class="shrink-0 font-mono-num text-[10px] text-[#78716C]">手動新增</span>
+          <span class="shrink-0 font-mono-num text-mini text-[#7B91A1]">手動新增</span>
         </button>
       </div>
     </div>

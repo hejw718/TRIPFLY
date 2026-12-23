@@ -559,16 +559,35 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     d.setDate(d.getDate() + idx)
     return d.getMonth() + 1
   }
+  // 多城市：站屬於哪一城。搜尋框加的點 cityId 是組合代號（tokyo-kansai），看離哪城住宿近
+  const tripCities = [...new Set((opts.cityByDay || []).filter((c): c is string => Boolean(c)))]
+  const placeCityCache = new Map<string, string>()
+  const cityOfPlace = (p: Place): string => {
+    if (tripCities.includes(p.cityId)) return p.cityId
+    const cached = placeCityCache.get(p.id)
+    if (cached) return cached
+    let best: string = p.cityId
+    let bestKm = Infinity
+    for (const city of tripCities) {
+      const hotel = nightHotelForDay(opts.cityByDay!.indexOf(city))
+      if (!hotel) continue
+      const km = calculateDistanceKm(p.lat, p.lng, hotel.lat, hotel.lng)
+      if (km < bestKm) { bestKm = km; best = city }
+    }
+    placeCityCache.set(p.id, best)
+    return best
+  }
   const allowedOnDay = (p: Place, idx: number) => {
     // 近郊區獨佔：口袋站也一樣，不然指定的市區站會被塞進奈良日
     if (!areaAllowed(p, idx)) return false
+    // 多城市：口袋站也只排在它那城的日子（環球影城不會排到東京那幾天）
+    if (opts.cityByDay?.[idx] && cityOfPlace(p) !== opts.cityByDay[idx]) return false
     if (wishlistIds.has(p.id)) return true
     // 季節限定站（琉璃光院只開春夏秋特別拝観）：閉院月份不自動排入
     if (p.openMonths?.length) {
       const m = monthOfDay(idx)
       if (m != null && !p.openMonths.includes(m)) return false
     }
-    if (opts.cityByDay?.[idx] && p.cityId !== opts.cityByDay[idx]) return false
     // 當天公休的站不自動排入（韓國超市每月公休不套每週判定）
     if (!isKoreanMonthlyClosedStore(p.name) && isClosedOnWeekday(p.openHours, weekdayOfDay(idx))) return false
     return true

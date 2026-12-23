@@ -8,7 +8,7 @@ const props = withDefaults(
     disabled?: boolean;
     placeholder?: string;
   }>(),
-  { modelValue: "", disabled: false, placeholder: "17:40" },
+  { modelValue: "", disabled: false, placeholder: "時:分" },
 );
 
 const emit = defineEmits<{
