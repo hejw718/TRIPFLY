@@ -64,6 +64,7 @@ defineEmits<{
         class="text-mini order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium sm:order-none"
         :class="ticketLabel === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
       >{{ ticketLabel }}</span>
+      <span v-if="segment?.routeNote" class="text-desc order-4 w-full min-w-0 break-words text-[#7B91A1]" data-testid="segment-route-note">{{ segment.routeNote }}</span>
       <span v-if="!readonly" aria-hidden="true" class="order-2 ml-auto shrink-0 px-1 text-[#8FA4B3] sm:order-none">✎</span>
       <a
         v-else-if="naverUrl"

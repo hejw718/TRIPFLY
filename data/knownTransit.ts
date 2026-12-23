@@ -138,9 +138,9 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'okinawa-senagajima', b: 'okinawa-american-village', transitMinutes: 60, transitLine: 'TK02 → 單軌 → 路線巴士 120 號', carMinutes: 40 },
   // 近郊一日遊 2026-12-23 查證（富士急高速巴士官網、ekitan）；上野端加山手線到新宿約 25 分（估算）
   { a: 'tokyo-shinjuku', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 105, transitLine: '新宿⇄河口湖：Busta 新宿高速巴士約 1 小時 45 分（或富士回遊號約 1 小時 53 分）', carMinutes: 100, nameRadiusKm: 1.5 },
-  { a: 'tokyo-ueno', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 135, transitLine: '上野⇄河口湖：山手線＋新宿 Busta 高速巴士約 1 小時 45 分', carMinutes: 115, nameRadiusKm: 1.5 },
-  { a: 'tokyo-shinjuku', b: 'tokyo-enoshima', transitMinutes: 80, transitLine: '新宿⇄江之島：小田急（浪漫特快約 62 分）＋片瀨江之島站步行過橋', carMinutes: 75, nameRadiusKm: 1.5 },
-  { a: 'tokyo-ueno', b: 'tokyo-enoshima', transitMinutes: 105, transitLine: '上野⇄江之島：山手線＋新宿換小田急＋片瀨江之島站步行過橋', carMinutes: 90, nameRadiusKm: 1.5 },
+  { a: 'tokyo-ueno', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 135, transitLine: '上野⇄河口湖：山手線＋新宿 Busta 高速巴士（巴士約 1 小時 45 分）', carMinutes: 115, nameRadiusKm: 1.5 },
+  { a: 'tokyo-shinjuku', b: 'tokyo-enoshima', transitMinutes: 80, transitLine: '新宿⇄江之島：小田急到片瀨江之島（浪漫特快約 62 分，下車步行過橋上島）', carMinutes: 75, nameRadiusKm: 1.5 },
+  { a: 'tokyo-ueno', b: 'tokyo-enoshima', transitMinutes: 105, transitLine: '上野⇄江之島：山手線＋新宿換小田急到片瀨江之島（下車步行過橋上島）', carMinutes: 90, nameRadiusKm: 1.5 },
   { a: 'okinawa-kouri-island', b: 'okinawa-parco-city', transitMinutes: 80, transitLine: '路線巴士南下至浦添（建議自駕）', carMinutes: 55 },
   { a: 'okinawa-world', b: 'okinawa-naha-airport', transitMinutes: 50, transitLine: '83 號公車 → 單軌至那霸機場', carMinutes: 35 },
   { a: 'shikoku-matsuyama-castle', b: 'shikoku-takamatsu-airport', transitMinutes: 170, transitLine: '路面電車 → JR 特急 → 高松機場巴士', carMinutes: 135 }

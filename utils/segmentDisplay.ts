@@ -46,6 +46,8 @@ export interface ResolvedSegmentDisplay extends TravelEstimate {
   plainText: string
   /** 估算大眾運輸段的上下車站（如「澀谷站上車 → 原宿站下車」）；即時路線已寫明或無資料時空字串 */
   stationText: string
+  /** 路線補充說明：估算段標籤結尾括號裡的字（如「姬路站到姬路城步行約 20 分」），主線放不下另起一行 */
+  routeNote?: string
   bufferLabel?: string
   hasOverride: boolean
 }
@@ -140,6 +142,11 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
   const parenMatch = modeLabel.match(/（([^）]*)）/)
   const modeShort = parenMatch ? modeLabel.slice(0, parenMatch.index).trim() : modeLabel
   const rawLiveDetail = live && parenMatch ? parenMatch[1] : undefined
+  // 非即時段：結尾括號是路線補充（下車步行、替代班次、估算說明），主線截掉了就另行顯示
+  const routeNote =
+    !live && parenMatch && parenMatch.index! + parenMatch[0].length === modeLabel.trimEnd().length
+      ? parenMatch[1]
+      : undefined
   const liveDetail =
     rawLiveDetail && !isToday
       ? rawLiveDetail === '即時路況'
@@ -236,6 +243,7 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
     showLiveDiff,
     modeLabel,
     modeShort,
+    routeNote,
     displayMode,
     overrideMode: segOv?.mode,
     liveDetail,

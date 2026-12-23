@@ -187,3 +187,22 @@ describe('交通段上下車站', () => {
     expect(back.stationText).toBe('舞濱站（JR 京葉線）上車 → 上野站下車')
   })
 })
+
+// 近郊段標籤結尾括號（下車步行、替代班次）原本被主線截掉、畫面看不到（2026-12-23 回報）
+describe('路線補充說明', () => {
+  const p = (id: string) => getPlaceById(id)!
+  it('姬路站前 → 難波：主線寫線路，括號裡的步行說明另外給', () => {
+    const seg = resolveSegmentDisplay({ from: p('kansai-himeji-yamayoshi'), to: p('kansai-chibo'), dayTransportMode: 'transit' })
+    expect(seg.modeShort).toBe('難波⇄姬路：御堂筋線＋梅田換 JR 新快速')
+    expect(seg.routeNote).toBe('姬路站到姬路城步行約 20 分')
+  })
+  it('江之島：步行過橋放在補充說明', () => {
+    const seg = resolveSegmentDisplay({ from: p('tokyo-enoshima'), to: p('tokyo-ueno'), dayTransportMode: 'transit' })
+    expect(seg.modeShort).toContain('上野⇄江之島')
+    expect(seg.routeNote).toContain('步行過橋')
+  })
+  it('標籤沒有括號就沒有補充說明', () => {
+    const seg = resolveSegmentDisplay({ from: shibuya, to: harajuku, dayTransportMode: 'transit' })
+    expect(seg.routeNote).toBeUndefined()
+  })
+})
