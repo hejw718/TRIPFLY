@@ -5,6 +5,7 @@ import type {
 } from '~/types/travel'
 import {
   classifyPass,
+  coveredPlaceKey,
   isPaidAttractionStop,
   passCoversStop,
   passCoverageNote,
@@ -405,7 +406,7 @@ export function buildTicketTrial(input: {
         if (excludedStopKeys.has(`${stop.dayNumber}:${stop.index}`)) return false
         if (!passCoversStop(pass, stop)) return false
         // 同一景點的換票站＋入場站只算一處，避免「涵蓋 6 處」明細列 10 項。
-        const placeKey = stop.placeId || stop.name
+        const placeKey = coveredPlaceKey(stop)
         if (seenCoveredPlaces.has(placeKey)) return false
         seenCoveredPlaces.add(placeKey)
         return true

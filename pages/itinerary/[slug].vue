@@ -44,6 +44,7 @@ import { passBuyWhere } from "~/utils/passBuyWhere";
 import { resolvePassRule } from "~/utils/passRules";
 import {
   classifyPass,
+  dedupeCoveredStops,
   passCoverageNote,
   passCoversStop,
   stopTicketPillLabel,
@@ -920,6 +921,13 @@ function climateCardMath(pass: ItineraryPassItem): { rides: number; singleTotal:
 // - WOWPASS 在計程車／自駕為主的行程講換匯刷卡，不寫「地鐵公車必備」
 // - 氣候同行卡段數太少不划算時，改推 WOWPASS／T-money 逐段扣款並把帳算給使用者看
 function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
+  // 舊快照 reason 寫死的「涵蓋 N 處」跟去重後明細對齊，不再各說各話
+  if (classifyPass(pass) === "attraction-pass" && /涵蓋\s*\d+\s*處/.test(pass.reason || "")) {
+    const coverage = passCoverage(pass);
+    if (coverage) {
+      pass = { ...pass, reason: pass.reason.replace(/涵蓋\s*\d+\s*處/, `涵蓋 ${coverage.items.length} 處`) };
+    }
+  }
   const math = climateCardMath(pass);
   if (math && math.singleTotal < math.cardPrice) {
     return {
@@ -981,16 +989,18 @@ function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]
           note: stop.note,
         };
         return passCoversStop(pass, stopInfo)
-          ? [{ day: day.dayNumber, name: shortStopName(stopInfo.name) }]
+          ? [{ day: day.dayNumber, placeId: stop.placeId, name: shortStopName(stopInfo.name) }]
           : [];
       }),
     );
-    if (!coveredStops.length) return null;
+    // 換票站＋入場站同一景點只列一次，計數與明細一致
+    const dedupedStops = dedupeCoveredStops(coveredStops);
+    if (!dedupedStops.length) return null;
     return {
-      label: `用在 ${dayLabelOf(coveredStops.map((stop) => stop.day))}・共 ${coveredStops.length} 個站點`,
-      items: coveredStops.map((stop) => `Day ${stop.day} ${stop.name}`),
+      label: `用在 ${dayLabelOf(dedupedStops.map((stop) => stop.day))}・共 ${dedupedStops.length} 個站點`,
+      items: dedupedStops.map((stop) => `Day ${stop.day} ${stop.name}`),
       note: passCoverageNote(pass),
-      days: [...new Set(coveredStops.map((stop) => stop.day))].sort((a, b) => a - b),
+      days: [...new Set(dedupedStops.map((stop) => stop.day))].sort((a, b) => a - b),
     };
   }
 

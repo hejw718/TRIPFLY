@@ -81,10 +81,17 @@ const RULES: HintRule[] = [
   },
   {
     id: "sky-capsule",
-    keywords: ["天空膠囊", "海岸列車"],
+    keywords: ["天空膠囊"],
     label: "天空膠囊列車票券",
     actionLabel: "查看票價",
     keyword: () => "釜山天空膠囊列車",
+  },
+  {
+    id: "beach-train",
+    keywords: ["海岸列車"],
+    label: "海岸列車票券",
+    actionLabel: "查看票價",
+    keyword: () => "釜山海岸列車",
   },
   {
     id: "kobe-beef",

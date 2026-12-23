@@ -260,7 +260,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         stops: [
           {
             placeId: 'kansai-usj',
-            startTime: '08:00',
+            startTime: '08:30',
+            stayMinutes: 690,
             note: '難波搭阪神難波線到西九條轉 JR 夢咲線到環球城站，約 30 分鐘；整日暢玩超級任天堂世界、哈利波特與小小兵樂園，午餐在園內吃，閉園後回難波吃宵夜（USJ 門票與園內餐飲已含在當天預算估計）。',
             insiderTip:
               '我週四去表定 09:00 開園，但實際 08:15 就提早放人進場了！建議最晚 07:45 到大門排安檢，進門後立刻用官方 App 抽任天堂整理券最保險。'

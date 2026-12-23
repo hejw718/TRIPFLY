@@ -70,8 +70,10 @@ export function dayBudgetBreakdown(
       /咖啡|吃|餐|美食|小吃|烤肉|湯飯|市場|夜市/.test(text) ||
       !TICKET_RE.test(text)
     if (!mealish) continue
-    // 依站點開始時間歸到用餐時段；購物商圈也算該時段的餐飲小吃
-    if (hour === null) {
+    // 全日樂園站：園內午餐，不因早上入園就歸早餐（與站點說明對齊）
+    if (/樂園|迪士尼|環球影城/.test(text) && /全日|園內/.test(text)) {
+      add('午餐', 550, name)
+    } else if (hour === null) {
       add('餐飲小吃', 450, name)
     } else if (hour < 10) {
       add('早餐', 350, name)

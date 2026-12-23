@@ -181,6 +181,27 @@ function normalizeTicketName(value: string): string {
     .trim()
 }
 
+/**
+ * 同一景點去重：換票站＋入場站（placeId 不同、站名只差換票/入場字樣）
+ * 只算一處。公開頁彙整與票券試算共用，避免「涵蓋 6 處」明細列 10 項。
+ */
+export function coveredPlaceKey(stop: { placeId?: string; id?: string; name: string }): string {
+  const nameKey = normalizeTicketName(stop.name)
+    .replace(/換票|兌換|取票|入場|進場|售票處|櫃檯/g, '')
+    .replace(/釜山/g, '')
+  return nameKey || stop.placeId || stop.id || stop.name
+}
+
+export function dedupeCoveredStops<T extends { placeId?: string; id?: string; name: string }>(stops: T[]): T[] {
+  const seen = new Set<string>()
+  return stops.filter((stop) => {
+    const key = coveredPlaceKey(stop)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 /** 景點周遊券／單點門票是否精準涵蓋這一站；交通票與租車不綁站點。 */
 export function passCoversStop(
   pass: ItineraryPassItem,
