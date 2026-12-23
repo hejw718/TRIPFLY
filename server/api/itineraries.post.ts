@@ -110,7 +110,7 @@ export default defineEventHandler(async (event) => {
 
   let entry
   try {
-    entry = buildCommunityItinerary(body, new Date(), existing)
+    entry = buildCommunityItinerary(body, new Date(), existing, { canRenameEditorialAuthor: isAdminUser(event, user) })
   } catch (err) {
     throw createError({
       statusCode: 400,
@@ -141,7 +141,7 @@ export default defineEventHandler(async (event) => {
   if (restored) await clearUnpublishedCarry(plannerId, event)
 
   // 有登入才把暱稱存進帳號，下次發布自動帶入（不用 Google 帳號名字）
-  if (user) await setUserNickname(event, user.sub, authorName)
+  if (user) await setUserNickname(event, user.sub, entry.authorName || authorName)
 
   // 主動通知 IndexNow（Bing 等）來抓新／更新的公開頁，不擋投稿回應
   const siteUrl = String(useRuntimeConfig().public.siteUrl || 'https://tripfly.pages.dev')
@@ -160,7 +160,7 @@ export default defineEventHandler(async (event) => {
   return {
     ok: true,
     itinerary: stripOwnerUserId(entry),
-    nickname: authorName,
+    nickname: entry.authorName || authorName,
     storageMode,
     updatedExisting: decision === 'update',
     restoredEditorial: Boolean(restored)

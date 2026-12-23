@@ -96,6 +96,17 @@ describe('重新發布保留站方欄位', () => {
     expect(again.seoTitle).not.toContain('小走')
   })
 
+  it('管理員重新發布可改站方署名，一般發布者不行', () => {
+    const first = buildCommunityItinerary(payload(), NOW)
+    const edited = applyEditorialPatch(first, { editorial: true, authorName: '直直走編輯部' })
+    const byAdmin = buildCommunityItinerary(payload({ authorName: '直直走小隊' }), NOW, edited, { canRenameEditorialAuthor: true })
+    expect(byAdmin.authorName).toBe('直直走小隊')
+    expect(byAdmin.seoTitle).toContain('直直走小隊')
+    expect(JSON.stringify(byAdmin)).not.toContain('直直走編輯部')
+    const byUser = buildCommunityItinerary(payload({ authorName: '冒充者' }), NOW, edited)
+    expect(byUser.authorName).toBe('直直走編輯部')
+  })
+
   it('一般投稿重新發布不會多出站方欄位', () => {
     const first = buildCommunityItinerary(payload(), NOW)
     const again = buildCommunityItinerary(payload({ authorName: '新暱稱' }), NOW, first)

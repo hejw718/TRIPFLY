@@ -186,7 +186,8 @@ export function parsePublishTags(raw?: string): string[] {
 export function buildCommunityItinerary(
   body: PublishPayload,
   now: Date,
-  existing?: PublicItinerary
+  existing?: PublicItinerary,
+  options?: { canRenameEditorialAuthor?: boolean }
 ): PublicItinerary {
   const cityId: CityId = body.cityId && BUILTIN_DESTINATION_PROFILES[body.cityId] ? body.cityId : 'busan'
   const meta = {
@@ -194,8 +195,12 @@ export function buildCommunityItinerary(
     country: cleanText(body.country, 40) || resolveDestinationCountry(cityId, body.customDestination) || (body.customDestination?.trim() ? '' : BUILTIN_DESTINATION_PROFILES[cityId].country)
   }
   const title = cleanText(body.title, 60)
-  // 站方上稿的篇：署名維持後台設定的站方名稱（例如直直走編輯部），不被發布者暱稱蓋掉
-  const authorName = existing?.editorial && existing.authorName ? existing.authorName : cleanText(body.authorName, 20)
+  // 站方上稿的篇：署名維持後台設定的站方名稱，不被一般發布者暱稱蓋掉；
+  // 管理員本人重新發布時可改署名（例如編輯部改小隊），伺服器端驗證身分後才傳這個旗標
+  const authorName =
+    existing?.editorial && existing.authorName && !options?.canRenameEditorialAuthor
+      ? existing.authorName
+      : cleanText(body.authorName, 20)
   const summaryNote = cleanMultiline(body.summaryNote, 180)
   const transportMode = body.transportMode === 'car' ? 'car' : body.transportMode === 'taxi' ? 'taxi' : 'transit'
   const isLocal = body.tripKind === 'local'
@@ -538,8 +543,10 @@ export function buildCommunityItinerary(
     recommendedPasses,
     days: formattedDays,
     faqs: DEFAULT_COMMUNITY_FAQS,
-    // 管理員在後台補的站方欄位（站方上稿、Pass 路線、說明、常見問題）重新發布時保留
-    ...carryEditorialFields(existing)
+    // 管理員在後台補的站方欄位（站方上稿、Pass 路線、說明、常見問題）重新發布時保留；
+    // 署名以這次算出的 authorName 為準（管理員改名時不被舊名蓋回）
+    ...carryEditorialFields(existing),
+    authorName
   }
 }
 
