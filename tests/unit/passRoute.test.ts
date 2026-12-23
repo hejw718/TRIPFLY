@@ -95,7 +95,7 @@ describe('步行距離內不借鄰近地點的路段', () => {
 
   it('自己的 id 命中路段表仍照表', () => {
     const r = estimateTravelMinutes(getPlaceById('busan-nampo')!, getPlaceById('busan-songdo-cable')!)
-    expect(r.modeLabel).toBe('市區公車 / 計程車')
+    expect(r.modeLabel).toBe('市區公車')
   })
 
   it('同棟設施（規劃器複製成新 id 後）算步行，不是「尚未定位」', () => {

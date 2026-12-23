@@ -165,7 +165,7 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     cityId: 'custom', label: '大邱', country: '韓國', iana: 'Asia/Seoul',
     airportCode: 'TAE', airportName: '大邱國際機場',
     airportToCityMinutes: 25,
-    airportToCityLabel: '公車／計程車',
+    airportToCityLabel: '市區公車',
     airportLat: 35.8941,
     airportLng: 128.6589,
     aliases: ['大邱', 'daegu', 'tae']

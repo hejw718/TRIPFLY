@@ -37,3 +37,17 @@ describe('近郊路段線路名', () => {
     expect(e.nameRadiusKm).toBeUndefined()
   })
 })
+
+// 2026-12-23 回報：選大眾運輸卻看到「社區小巴 / 計程車」，等於沒講要搭什麼；
+// Excel 匯出看到「計程車」三個字還會把整段標成計程車。計程車是另一種交通方式，不寫進大眾運輸線路名
+describe('大眾運輸線路名不混計程車', () => {
+  it('常見路段表的大眾運輸線路名都不含計程車', () => {
+    const bad = KNOWN_TRANSIT_SEGMENTS.filter((e) => e.transitLine.includes('計程車')).map((e) => `${e.a}→${e.b}`)
+    expect(bad).toEqual([])
+  })
+  it('甘川洞 → 南浦洞（大眾運輸）講出實際搭法', () => {
+    const est = estimateTravelMinutes(getPlaceById('busan-gamcheon')!, getPlaceById('busan-nampo')!)
+    expect(est.modeLabel).not.toContain('計程車')
+    expect(est.modeLabel).toContain('社區小巴')
+  })
+})

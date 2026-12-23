@@ -18,13 +18,13 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'busan-gimhae-airport', b: 'busan-nampo', transitMinutes: 42, transitLine: '金海輕軌 → 地鐵 1 號線', carMinutes: 30 },
   { a: 'busan-gimhae-airport', b: 'busan-blueline-mipo', transitMinutes: 80, transitLine: '機場利木津巴士（海雲台線）或輕軌轉地鐵', carMinutes: 55 },
   { a: 'busan-seomyeon', b: 'busan-gamcheon', transitMinutes: 32, transitLine: '地鐵 1 號線 → 社區小巴', carMinutes: 22 },
-  { a: 'busan-gamcheon', b: 'busan-nampo', transitMinutes: 15, transitLine: '社區小巴 / 計程車', carMinutes: 10 },
-  { a: 'busan-nampo', b: 'busan-songdo-cable', transitMinutes: 18, transitLine: '市區公車 / 計程車', carMinutes: 12 },
+  { a: 'busan-gamcheon', b: 'busan-nampo', transitMinutes: 15, transitLine: '社區小巴下山 → 地鐵 1 號線', carMinutes: 10 },
+  { a: 'busan-nampo', b: 'busan-songdo-cable', transitMinutes: 18, transitLine: '市區公車', carMinutes: 12 },
   { a: 'busan-nampo', b: 'busan-blueline-mipo', transitMinutes: 52, transitLine: '地鐵 1 號線轉 2 號線', carMinutes: 35 },
   { a: 'busan-seomyeon', b: 'busan-shinsegae', transitMinutes: 22, transitLine: '地鐵 2 號線直達 Centum City', carMinutes: 18 },
   { a: 'busan-seomyeon', b: 'busan-blueline-mipo', transitMinutes: 35, transitLine: '地鐵 2 號線至中洞／海雲台', carMinutes: 28 },
   { a: 'busan-blueline-mipo', b: 'busan-gwangalli', transitMinutes: 18, transitLine: '市區公車 / 地鐵 2 號線', carMinutes: 14 },
-  { a: 'busan-blueline-mipo', b: 'busan-haedong-temple', transitMinutes: 25, transitLine: '181 號公車 / 計程車', carMinutes: 18 },
+  { a: 'busan-blueline-mipo', b: 'busan-haedong-temple', transitMinutes: 25, transitLine: '181 號公車', carMinutes: 18 },
 
   // ==================== 首爾 ====================
   { a: 'seoul-incheon-airport', b: 'seoul-myeongdong', transitMinutes: 55, transitLine: 'AREX 直達列車 → 地鐵 4 號線', carMinutes: 60 },
@@ -52,10 +52,10 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   // （2026-12-23 ekitan、JR 東海），加兩端市區接駁與候車估算門到門；開車約 500 公里估 6 小時以上
   { a: 'tokyo-ueno', b: 'kansai-umeda', transitMinutes: 185, transitLine: '新幹線東京→新大阪＋市區接駁（估算，訂票查 JR 東海）', carMinutes: 380 },
   { a: 'tokyo-ueno', b: 'kansai-namba', transitMinutes: 195, transitLine: '新幹線東京→新大阪＋地鐵御堂筋線（估算，訂票查 JR 東海）', carMinutes: 390 },
-  { a: 'tokyo-ueno', b: 'kansai-kiyomizu', transitMinutes: 180, transitLine: '新幹線東京→京都＋公車／計程車（估算，訂票查 JR 東海）', carMinutes: 370 },
+  { a: 'tokyo-ueno', b: 'kansai-kiyomizu', transitMinutes: 180, transitLine: '新幹線東京→京都＋市區公車（估算，訂票查 JR 東海）', carMinutes: 370 },
   { a: 'tokyo-ueno', b: 'kansai-fushimi-inari', transitMinutes: 175, transitLine: '新幹線東京→京都＋JR 奈良線（估算，訂票查 JR 東海）', carMinutes: 370 },
   { a: 'tokyo-station', b: 'kansai-umeda', transitMinutes: 170, transitLine: '新幹線東京→新大阪＋JR 到大阪站（估算，訂票查 JR 東海）', carMinutes: 370 },
-  { a: 'tokyo-station', b: 'kansai-kiyomizu', transitMinutes: 165, transitLine: '新幹線東京→京都＋公車／計程車（估算，訂票查 JR 東海）', carMinutes: 360 },
+  { a: 'tokyo-station', b: 'kansai-kiyomizu', transitMinutes: 165, transitLine: '新幹線東京→京都＋市區公車（估算，訂票查 JR 東海）', carMinutes: 360 },
 
   // 京阪神＋四國跨城市：新大阪→岡山新幹線轉快速マリンライナー到高松，最快約 1 小時 51 分（2026-12-23 ekitan），
   // 加市區接駁估算門到門；開車經明石海峽大橋約 2 小時半
@@ -184,7 +184,7 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'hokkaido-odori-park', b: 'hokkaido-aoiike', transitMinutes: 170, transitLine: '札幌⇄美瑛：JR 特急＋巴士（班次少，先查時刻）', carMinutes: 150, nameRadiusKm: 1.5 },
   { a: 'hokkaido-odori-park', b: 'hokkaido-farm-tomita', transitMinutes: 155, transitLine: '札幌⇄富良野：JR 轉乘或高速巴士（先查時刻）', carMinutes: 140, nameRadiusKm: 1.5 },
   { a: 'hokkaido-farm-tomita', b: 'hokkaido-ningle-terrace', transitMinutes: 35, transitLine: '中富良野⇄富良野市區：JR 富良野線＋巴士', carMinutes: 20 },
-  { a: 'hokkaido-shikisai', b: 'hokkaido-aoiike', transitMinutes: 35, transitLine: '美瑛丘陵移動：巴士班次少，建議自駕或計程車', carMinutes: 20 },
+  { a: 'hokkaido-shikisai', b: 'hokkaido-aoiike', transitMinutes: 35, transitLine: '美瑛丘陵移動：巴士班次少，出發前先查時刻', carMinutes: 20 },
   { a: 'hokkaido-aoiike', b: 'hokkaido-shirahige-falls', transitMinutes: 25, transitLine: '白金青池⇄白鬚瀑布：道北巴士同一條線', carMinutes: 12 },
   { a: 'hokkaido-odori-park', b: 'hokkaido-jigokudani', transitMinutes: 105, transitLine: '札幌⇄登別溫泉：JR 特急＋巴士約 15 分', carMinutes: 85, nameRadiusKm: 1.5 },
   { a: 'hokkaido-odori-park', b: 'hokkaido-lake-toya', transitMinutes: 145, transitLine: '札幌⇄洞爺湖溫泉：JR 特急＋巴士約 20 分', carMinutes: 130, nameRadiusKm: 1.5 },
