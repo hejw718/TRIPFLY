@@ -1675,6 +1675,12 @@ onBeforeUnmount(() => {
   border-color: #ffffff;
   color: #14437a;
 }
+/* 主按鈕（回編輯／複製自己改）在深藍底上改螢光黃，跟藍圖註記同色；深藍字對比約 8:1 */
+.hb-head-blueprint .btn-brand {
+  --tone: #fbe14a;
+  --tone-ink: #14437a;
+  border-color: #fbe14a;
+}
 /* 04 童趣蠟筆：畫紙米色、圓體、歪歪的蠟筆色框（每張輪流換色） */
 .handbook-theme-crayon {
   background: #fffdf7;
