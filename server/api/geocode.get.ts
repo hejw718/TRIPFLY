@@ -1,5 +1,5 @@
 import type { CityId, PlaceCategory } from '~/types/travel'
-import { summarizeWeekdayDescriptions } from '~/utils/openHours'
+import { cleanOpenHours, summarizeWeekdayDescriptions } from '~/utils/openHours'
 import { enforceRateLimit } from '~/server/utils/rateLimit'
 import { withCombos, type BaseCityId } from '~/data/cityCombos'
 
@@ -615,7 +615,7 @@ async function tryResolveGoogleMapsLink(
           category = inferred.category
           stayMinutes = inferred.stayMinutes
           if (items[0].extratags?.opening_hours) {
-            openHours = items[0].extratags.opening_hours
+            openHours = cleanOpenHours(items[0].extratags.opening_hours)
           }
           break
         }
@@ -648,7 +648,7 @@ async function tryResolveGoogleMapsLink(
         stayMinutes = inferred.stayMinutes
       }
       if (rev?.extratags?.opening_hours) {
-        openHours = rev.extratags.opening_hours
+        openHours = cleanOpenHours(rev.extratags.opening_hours)
       }
     } catch {
       // 忽略反查失敗，保留 Google Maps 精準座標
@@ -903,7 +903,7 @@ export default defineEventHandler(async (event) => {
           const { category, stayMinutes } = inferCategoryAndStay(r.class, r.type)
           const shortTitle =
             r.name?.trim() || r.display_name.split(',')[0]?.trim() || q
-          const openHours = tags.opening_hours || ''
+          const openHours = cleanOpenHours(tags.opening_hours)
           const website = tags.website || tags.url || tags['contact:website']
 
           let summary = `位於 ${r.display_name.split(',').slice(0, 3).join(' ')}`

@@ -161,7 +161,7 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
     const place = makePlace(nextId('hotel'), spot.name, day.hotel!.location, null, {
       category: '住宿區域',
       stayMinutes: 45,
-      openHours: 'Check-in 15:00 / Check-out 11:00',
+      openHours: '入住 15:00／退房 11:00',
       ...(spot.localName ? { localName: spot.localName } : {}),
       ...(spot.address ? { localAddress: spot.address } : {}),
     })

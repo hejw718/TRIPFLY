@@ -1,7 +1,7 @@
 // 自訂／AI 城市地點營業時間：Gemini flash-lite 查詢，結果快取 KV。
 // 內建景點用人工資料不走這裡。社群驗證過的快取不被 AI 重查覆蓋。
 // 顯示端必須標「營業時間參考，出發前建議確認」。
-import { isKoreanMonthlyClosedStore, MONTHLY_CLOSED_NOTE } from '~/utils/openHours'
+import { cleanOpenHours, isKoreanMonthlyClosedStore, MONTHLY_CLOSED_NOTE } from '~/utils/openHours'
 import { enforceRateLimit, reserveAiQuota } from '~/server/utils/rateLimit'
 
 export interface PlaceHoursRecord {
@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
   if (kv) {
     try {
       const cached = (await kv.get(cacheKey, 'json')) as PlaceHoursRecord | null
-      if (cached?.openHours) return { openHours: cached.openHours, source: cached.source }
+      if (cached?.openHours) return { openHours: cleanOpenHours(cached.openHours), source: cached.source }
     } catch { /* 往下查 */ }
   }
 

@@ -94,7 +94,7 @@ export function buildInlineHotelPlace(place: Place, cityId: CityId, now = Date.n
     id: `hotel-${cityId}-${now.toString(36)}`,
     category: '住宿區域',
     stayMinutes: 45,
-    openHours: 'Check-in 15:00 / Check-out 11:00',
+    openHours: '入住 15:00／退房 11:00',
     tags: Array.from(new Set([...(place.tags || []), '住宿'])),
   }
 }

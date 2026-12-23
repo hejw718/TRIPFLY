@@ -1669,7 +1669,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               lng: Number(parsed.ht.ln),
               // 停留時間跟著編碼走；舊連結沒帶就用佔位卡預設 30，不要變 45
               stayMinutes: Number(parsed.ht.sm) || 30,
-              openHours: 'Check-in 15:00 / Check-out 11:00',
+              openHours: '入住 15:00／退房 11:00',
               summary: parsed.ht.su || '本趟行程下榻飯店。',
               estimatedCostTwd: 0,
               tags: ['住宿'],
@@ -1711,7 +1711,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
                 lat: Number(h.p.la),
                 lng: Number(h.p.ln),
                 stayMinutes: Number(h.p.sm) || 30,
-                openHours: 'Check-in 15:00 / Check-out 11:00',
+                openHours: '入住 15:00／退房 11:00',
                 summary: h.p.su || '本趟行程下榻飯店。',
                 estimatedCostTwd: 0,
                 tags: ['住宿'],

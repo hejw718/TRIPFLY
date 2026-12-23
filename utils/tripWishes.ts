@@ -3,6 +3,7 @@
 import type { Place, TripWish, TripWishPlace } from '~/types/travel'
 import { calculateDistanceKm } from '~/utils/routeMath'
 import { isTrackableStop } from '~/utils/stopPlacement'
+import { cleanOpenHours } from '~/utils/openHours'
 
 export const WISH_MAX_ITEMS = 80
 export const WISH_MAX_VOTES = 40
@@ -56,7 +57,7 @@ export function sanitizeWishPlace(raw: unknown): TripWishPlace | null {
   if (localName) out.localName = localName
   const summary = cleanText(r.summary, 160)
   if (summary) out.summary = summary
-  const openHours = cleanText(r.openHours, 80)
+  const openHours = cleanOpenHours(cleanText(r.openHours, 200)).slice(0, 120)
   if (openHours) out.openHours = openHours
   const nearestStation = cleanText(r.nearestStation, 80)
   if (nearestStation) out.nearestStation = nearestStation

@@ -2,7 +2,7 @@
 import { getRecommendedPlacesForDestination } from '~/data/recommendedPlaces'
 import { calculateDistanceKm, formatDurationZh } from '~/utils/routeMath'
 import { resolveDestinationCountry } from '~/utils/destination'
-import { formatOpenHoursLabel } from '~/utils/openHours'
+import { cleanOpenHours, formatOpenHoursLabel } from '~/utils/openHours'
 import { displayCategoryLabel } from '~/utils/categoryLabel'
 import type { CityId, Place } from '~/types/travel'
 
@@ -184,7 +184,7 @@ function pickRemoteCandidate(cand: RemoteCandidate) {
     lat: cand.lat,
     lng: cand.lng,
     stayMinutes: cand.stayMinutes || 90,
-    openHours: cand.openHours || '',
+    openHours: cleanOpenHours(cand.openHours),
     summary: cand.summary || `地圖真實定位：${cand.displayName.split(',').slice(0, 3).join(' ')}`,
     estimatedCostTwd: 500,
     tags: ['必去', '地圖搜尋'],

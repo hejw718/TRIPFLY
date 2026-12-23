@@ -2,6 +2,109 @@
 // 對使用者沒有意義，一律當作沒資料（不顯示），絕不再出現。
 const PLACEHOLDER_RE = /^(依現場(營業)?公告|現場公告|依官方公告|營業時間未確認|未確認|未知)$/
 
+const WEEKDAY_EN: Record<string, string> = {
+  mo: '一', mon: '一', monday: '一',
+  tu: '二', tue: '二', tues: '二', tuesday: '二',
+  we: '三', wed: '三', wednesday: '三',
+  th: '四', thu: '四', thur: '四', thurs: '四', thursday: '四',
+  fr: '五', fri: '五', friday: '五',
+  sa: '六', sat: '六', saturday: '六',
+  su: '日', sun: '日', sunday: '日',
+}
+const WEEKDAY_EN_RE = String.raw`(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun|Mo|Tu|We|Th|Fr|Sa|Su)`
+const MONTH_EN: Record<string, number> = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
+  apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
+  aug: 8, august: 8, sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12,
+}
+const MONTH_EN_RE = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)`
+
+/**
+ * OSM opening_hours／Google 英文營業時間轉中文顯示。
+ * 例：Su, Tu–Th 09:30–17:00; Fr–Sa 09:30–20:00; "last admission: 16:30"
+ *  → 週日、週二至週四 09:30–17:00；週五至週六 09:30–20:00；最後入場 16:30
+ * 只翻譯已知格式，不猜缺漏的星期是否公休；不認得的英文原樣保留，避免把資訊吃掉。
+ */
+export function normalizeOpenHoursText(value?: string | null): string {
+  let text = String(value || '').trim()
+  if (!text) return ''
+  if (/^24\s*\/\s*7$/.test(text)) return '24 小時營業'
+
+  // OSM 註解引號只包說明文字，顯示時拿掉引號即可
+  text = text.replace(/["“]([^"”]+)["”]/g, '$1')
+  text = text
+    .replace(/\b24\s*\/\s*7\b/g, '24 小時營業')
+    .replace(/\bopen\s+24\s+hours?\b/gi, '24 小時營業')
+    .replace(/\bcheck[-\s]?in\b/gi, '入住')
+    .replace(/\bcheck[-\s]?out\b/gi, '退房')
+    .replace(/\blast\s+(?:admission|entry)\s*(?:at|:)?\s*/gi, '最後入場 ')
+    .replace(/\b(?:admission|entry)\s+(?:until|closes?\s+at)\s*/gi, '最後入場 ')
+    .replace(/\blast\s+order\s*(?:at|:)?\s*/gi, '最後點餐 ')
+    .replace(/\bL\.?\s*O\.?\s*(?:at|:)?\s*(?=\d)/gi, '最後點餐 ')
+    .replace(/\bpublic\s+holidays?\b/gi, '國定假日')
+    .replace(/\bschool\s+holidays?\b/gi, '學校假期')
+    .replace(/\bPH\b/g, '國定假日')
+    .replace(/\bSH\b/g, '學校假期')
+    .replace(/\bweekdays?\b/gi, '平日')
+    .replace(/\bweekends?\b/gi, '週末')
+    .replace(/\b(?:every\s+day|daily)\b/gi, '每日')
+    .replace(/\bsunrise\b/gi, '日出')
+    .replace(/\bsunset\b/gi, '日落')
+    .replace(/\bdawn\b/gi, '清晨')
+    .replace(/\bdusk\b/gi, '黃昏')
+    .replace(/\bLuge\b/g, '斜坡滑車')
+
+  // AM/PM 轉 24 小時制（9:00 AM–5:00 PM → 09:00–17:00）
+  text = text.replace(
+    /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?\b/gi,
+    (_m, h: string, min: string | undefined, ap: string) => {
+      let hour = Number(h) % 12
+      if (ap.toLowerCase() === 'p') hour += 12
+      return `${String(hour).padStart(2, '0')}:${min || '00'}`
+    },
+  )
+
+  // 月份範圍與單月（Jan–Mar / July）
+  text = text.replace(
+    new RegExp(String.raw`\b(${MONTH_EN_RE})\s*[-–—~]\s*(${MONTH_EN_RE})\b`, 'gi'),
+    (_m, a: string, b: string) => `${MONTH_EN[a.toLowerCase()]}月至${MONTH_EN[b.toLowerCase()]}月`,
+  )
+  text = text.replace(
+    new RegExp(String.raw`\b(${MONTH_EN_RE})\b`, 'gi'),
+    (m) => `${MONTH_EN[m.toLowerCase()]}月`,
+  )
+
+  // 星期範圍先換（Tu–Th → 週二至週四），再換單日與清單（Su, Tu → 週日、週二）
+  text = text.replace(
+    new RegExp(String.raw`\b(${WEEKDAY_EN_RE})\s*[-–—~]\s*(${WEEKDAY_EN_RE})\b`, 'gi'),
+    (_m, a: string, b: string) => `週${WEEKDAY_EN[a.toLowerCase()]}至週${WEEKDAY_EN[b.toLowerCase()]}`,
+  )
+  text = text.replace(
+    new RegExp(String.raw`\b(${WEEKDAY_EN_RE})\b`, 'gi'),
+    (m) => `週${WEEKDAY_EN[m.toLowerCase()]}`,
+  )
+  text = text
+    .replace(/(週[一二三四五六日](?:至週[一二三四五六日])?)\s*,\s*(?=週)/g, '$1、')
+    .replace(/(週[一二三四五六日](?:至週[一二三四五六日])?(?:、週[一二三四五六日](?:至週[一二三四五六日])?)*)\s+(?:off|closed)\b/gi, '$1公休')
+    .replace(/\b(?:off|closed)\b/gi, '公休')
+    .replace(/(國定假日|學校假期|平日|週末|每日)\s+公休/g, '$1公休')
+    .replace(/\bopen\b/gi, '營業')
+
+  return text
+    .replace(/\s*\|\|\s*/g, '；')
+    .replace(/\s*\/\s*/g, '／')
+    .replace(/\s*;\s*/g, '；')
+    .replace(/(\d{1,2}:\d{2})\s*,\s*(?=\d{1,2}:\d{2})/g, '$1、')
+    .replace(/\s*,\s*/g, '，')
+    .replace(/(\d{1,2}:\d{2})\s*[-–—~]\s*(\d{1,2}:\d{2})/g, '$1–$2')
+    .replace(/\s+/g, ' ')
+    .replace(/([\u4e00-\u9fff])\s*:\s*/g, '$1：')
+    .replace(/\s+([；，、）)])/g, '$1')
+    .replace(/([（(])\s+/g, '$1')
+    .trim()
+}
+
 export function cleanOpenHours(value?: string | null): string {
   const raw = String(value || '').trim()
   if (!raw || PLACEHOLDER_RE.test(raw)) return ''
@@ -9,14 +112,19 @@ export function cleanOpenHours(value?: string | null): string {
   const singleDay = raw.match(/^星期[一二三四五六日天]\s*[:：]\s*(.+)$/)
   const text = singleDay ? singleDay[1].trim() : raw
   if (PLACEHOLDER_RE.test(text)) return ''
-  return text.replace(/\s*-\s*/g, '–')
+  return normalizeOpenHoursText(text)
 }
 
 export function formatOpenHoursLabel(value?: string | null): string {
   const clean = cleanOpenHours(value)
   if (!clean) return ''
   if (clean.startsWith('營業時間')) return clean
-  if (/^\d{1,2}:\d{2}/.test(clean) || clean.includes('24 小時') || clean.includes('24小時')) {
+  if (
+    /^\d{1,2}:\d{2}/.test(clean)
+    || clean.includes('24 小時')
+    || clean.includes('24小時')
+    || (/^(?:週[一二三四五六日]|每日|平日|週末|國定假日)/.test(clean) && /\d{1,2}:\d{2}/.test(clean))
+  ) {
     return `營業時間 ${clean}`
   }
   return clean
@@ -31,12 +139,18 @@ export function summarizeWeekdayDescriptions(descriptions?: string[]): string {
   if (list.length === 0) return ''
   const times = list.map((d) => {
     const m = d.match(/^[^:：]+[:：]\s*(.+)$/)
-    return (m ? m[1] : d).trim()
+    return cleanOpenHours(m ? m[1] : d)
   })
   const unique = [...new Set(times)]
-  if (unique.length === 1) return cleanOpenHours(unique[0])
+  if (unique.length === 1) return unique[0]
   return list
-    .map((d) => d.replace(/\s*-\s*/g, '–'))
+    .map((d) => {
+      const m = d.match(/^([^:：]+)[:：]\s*(.+)$/)
+      if (!m) return cleanOpenHours(d)
+      const day = normalizeOpenHoursText(m[1]).replace(/^星期/, '週')
+      const time = cleanOpenHours(m[2])
+      return time === '公休' ? `${day}公休` : `${day} ${time}`
+    })
     .join('；')
 }
 
@@ -83,7 +197,7 @@ function monthsOfSegment(seg: string): number[] | null {
  * 沒有月份、沒有季節寫法、看不懂就原樣回傳。
  */
 export function seasonalOpenHours(openHours: string | null | undefined, month?: number | null): string {
-  const raw = String(openHours || '')
+  const raw = /[A-Za-z]/.test(String(openHours || '')) ? normalizeOpenHoursText(openHours) : String(openHours || '')
   if (!raw || month == null) return raw
   const head = raw.split(/[（(]/)[0]
   const base = head.match(new RegExp(`${HHMM}\\s*[-–—~至]\\s*${HHMM}`)) || raw.match(new RegExp(`${HHMM}\\s*[-–—~至]\\s*${HHMM}`))
@@ -150,18 +264,33 @@ export function openHoursClash(
  * 「可能公休」「公休出發前確認」等不確定寫法不判定。
  */
 export function parseClosedWeekdays(openHours?: string | null): string[] {
-  const raw = String(openHours || '')
+  const raw = /[A-Za-z]/.test(String(openHours || '')) ? normalizeOpenHoursText(openHours) : String(openHours || '')
   if (/可能公休|公休[^，。；)]*確認|確認[^，。；)]*公休/.test(raw)) return []
   // 「週三、週日休」這種只寫一個「休」的，只在營業時間是主時段（數字開頭）時才算：
   // 「境內自由參拜（交流館 … 週二休）」休的是附屬設施，景點本身天天能去
   const re = /^\d/.test(raw.trim())
-    ? /((?:週|星期)[一二三四五六日天](?:[、，,／/及和](?:週|星期)?[一二三四五六日天])*)\s*(?:公休|休息|休館|休園|定休|休(?!市))/
-    : /((?:週|星期)[一二三四五六日天](?:[、，,／/及和](?:週|星期)?[一二三四五六日天])*)\s*(?:公休|休息|休館|休園|定休)/
+    ? /((?:週|星期)[一二三四五六日天](?:(?:[、，,／/及和]|至)(?:週|星期)?[一二三四五六日天])*)\s*(?:公休|休息|休館|休園|定休|休(?!市))/
+    : /((?:週|星期)[一二三四五六日天](?:(?:[、，,／/及和]|至)(?:週|星期)?[一二三四五六日天])*)\s*(?:公休|休息|休館|休園|定休)/
   const m = raw.match(re)
   if (!m) return []
   // 「每月第 2 個週二公休」是每月一次，不是每週都休
   if (/(?:第\s*\S{1,2}\s*個|最後一個)\s*$/.test(raw.slice(0, m.index))) return []
-  const days = [...m[1].matchAll(/[一二三四五六日天]/g)].map((x) => (x[0] === '天' ? '日' : x[0]))
+  const order = ['一', '二', '三', '四', '五', '六', '日']
+  const days: string[] = []
+  for (const part of m[1].split(/[、，,／/及和]/)) {
+    const chars = [...part.matchAll(/[一二三四五六日天]/g)].map((x) => (x[0] === '天' ? '日' : x[0]))
+    if (part.includes('至') && chars.length >= 2) {
+      let i = order.indexOf(chars[0])
+      const end = order.indexOf(chars[chars.length - 1])
+      for (let guard = 0; guard < 7; guard++) {
+        days.push(order[i])
+        if (i === end) break
+        i = (i + 1) % 7
+      }
+    } else {
+      days.push(...chars)
+    }
+  }
   return [...new Set(days)]
 }
 

@@ -3,6 +3,7 @@ import { getDestinationCurrency } from '~/utils/destination'
 import { buildNaverPlaceUrl, buildPlaceMapLink } from '~/utils/placeMapLink'
 import { isAirportPlace } from '~/utils/routeMath'
 import { buildTripExportModel, type TripExportModel } from '~/utils/tripExportModel'
+import { cleanOpenHours } from '~/utils/openHours'
 
 // 依城市判斷當地幣別與預設匯率（使用者下載後可在「航班與匯率」工作表自由修改）
 function getCurrencyConfig(state: PlannerState) {
@@ -356,7 +357,7 @@ export async function exportTripToExcel(
           ? `${mealLabel ? `${mealLabel}推薦：` : '美食推薦：'}${place.summary}`
           : `推薦吃「${stop.displayName}」`
       } else {
-        noteText = [place.summary, stop.openHoursLabel || place.openHours].filter(Boolean).join('｜')
+        noteText = [place.summary, stop.openHoursLabel || cleanOpenHours(place.openHours)].filter(Boolean).join('｜')
       }
       if (stop.note) noteText = noteText ? `${stop.note}｜${noteText}` : stop.note
 
