@@ -211,14 +211,46 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kyushu-canal-city', b: 'kyushu-miyajidake', transitMinutes: 60, transitLine: 'JR 到福間換巴士', carMinutes: 45, nameRadiusKm: 2 },
   { a: 'kyushu-canal-city', b: 'kyushu-fukuoka-tower', transitMinutes: 30, transitLine: '地鐵到西新換巴士', carMinutes: 20, nameRadiusKm: 2 },
   { a: 'kyushu-canal-city', b: 'kyushu-ohori-park', transitMinutes: 15, transitLine: '博多⇄大濠公園地鐵空港線', carMinutes: 12, nameRadiusKm: 2 },
-  { a: 'kyushu-ohori-park', b: 'kyushu-fukuoka-tower', transitMinutes: 20, transitLine: '地鐵到西新換巴士', carMinutes: 12, nameRadiusKm: 1.5 }
+  { a: 'kyushu-ohori-park', b: 'kyushu-fukuoka-tower', transitMinutes: 20, transitLine: '地鐵到西新換巴士', carMinutes: 12, nameRadiusKm: 1.5 },
+  // 福岡攻略市區段 2026-12-23 查證（福岡市地下鐵官網空港線所需時間：
+  // 福岡機場→博多約 5 分、→中洲川端約 9 分、→天神約 11 分，門到門另加步行候車；
+  // 九州國立博物館在太宰府天滿宮後方，經參道與聯絡通道步行約 10 分）。
+  // 博多一帶仍用運河城端點代表（住宿名稱含「博多」靠別名認端點）；
+  // 中洲一帶用中洲屋台端點代表もつ鍋／一蘭總店，短距離就寫步行，不硬套地鐵。
+  { a: 'kyushu-fukuoka-airport', b: 'kyushu-canal-city', transitMinutes: 15, transitLine: '機場⇄博多地鐵空港線', carMinutes: 15, nameRadiusKm: 2.5 },
+  { a: 'kyushu-nakasu-yatai', b: 'kyushu-kushida-shrine', transitMinutes: 8, transitLine: '步行', carMinutes: 5, nameRadiusKm: 1 },
+  { a: 'kyushu-kushida-shrine', b: 'kyushu-canal-city', transitMinutes: 6, transitLine: '步行', carMinutes: 4, nameRadiusKm: 1 },
+  { a: 'kyushu-canal-city', b: 'kyushu-nakasu-yatai', transitMinutes: 10, transitLine: '步行', carMinutes: 6, nameRadiusKm: 1 },
+  { a: 'kyushu-tenjin', b: 'kyushu-tenjin-lunch', transitMinutes: 5, transitLine: '步行', carMinutes: 4, nameRadiusKm: 1.5 },
+  { a: 'kyushu-dazaifu', b: 'kyushu-dazaifu-approach', transitMinutes: 5, transitLine: '步行', carMinutes: 4, nameRadiusKm: 1.5 },
+  { a: 'kyushu-dazaifu-approach', b: 'kyushu-kyushu-national-museum', transitMinutes: 10, transitLine: '步行', carMinutes: 6, nameRadiusKm: 1.5 },
+  { a: 'kyushu-tenjin', b: 'kyushu-kawabata', transitMinutes: 12, transitLine: '天神⇄川端通地鐵空港線', carMinutes: 10, nameRadiusKm: 1.5 },
+  { a: 'kyushu-kawabata', b: 'kyushu-fukuoka-airport', transitMinutes: 20, transitLine: '川端通⇄機場地鐵空港線', carMinutes: 18, nameRadiusKm: 1.5 }
 ]
+
+// 路段端點不一定是可排入行程的景點（機場、天神一帶、參道）：
+// 座標只供路段表認端點，不進推薦池，避免生成把機場當景點排。
+export const KNOWN_TRANSIT_ENDPOINTS: Record<
+  string,
+  { name: string; lat: number; lng: number; nearestStation?: string }
+> = {
+  'kyushu-fukuoka-airport': { name: '福岡機場', lat: 33.5859, lng: 130.4507, nearestStation: '福岡機場站（福岡地鐵空港線）' },
+  'kyushu-tenjin': { name: '天神地下街', lat: 33.5903, lng: 130.3987, nearestStation: '天神站（福岡地鐵空港線）' },
+  'kyushu-tenjin-lunch': { name: '天神一帶', lat: 33.5908, lng: 130.4, nearestStation: '天神站（福岡地鐵空港線）' },
+  'kyushu-dazaifu-approach': { name: '太宰府參道', lat: 33.5218, lng: 130.5315, nearestStation: '太宰府站（西鐵太宰府線）' },
+  'kyushu-kyushu-national-museum': { name: '九州國立博物館', lat: 33.5186, lng: 130.5385, nearestStation: '太宰府站（西鐵太宰府線）' }
+}
 
 // 未定位站（座標 0,0 的住宿／餐廳）用名稱認端點：名稱含「博多」的住宿餐廳
 // 就當博多一帶（運河城端點）查已知路線，不要因為沒座標整段退回泛稱。
 export const KNOWN_ENDPOINT_NAME_ALIASES: Record<string, string[]> = {
   'kyushu-canal-city': ['博多'],
-  'kyushu-sakurai-shrine': ['櫻井神社']
+  'kyushu-sakurai-shrine': ['櫻井神社'],
+  'kyushu-fukuoka-airport': ['福岡機場', '福岡空港'],
+  'kyushu-tenjin': ['天神地下街'],
+  'kyushu-tenjin-lunch': ['天神一帶'],
+  'kyushu-dazaifu-approach': ['太宰府參道'],
+  'kyushu-kyushu-national-museum': ['九州國立博物館']
 }
 
 // 雙向索引（a|b 與 b|a），自動生成每次排程會查上萬次；同一對有多筆時保留第一筆（跟以前 find 一樣）

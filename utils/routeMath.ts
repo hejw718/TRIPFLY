@@ -1,10 +1,14 @@
-import { findKnownTransitSegment, KNOWN_ENDPOINT_NAME_ALIASES, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
+import { findKnownTransitSegment, KNOWN_ENDPOINT_NAME_ALIASES, KNOWN_TRANSIT_ENDPOINTS, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
 import { getPlaceById } from '~/data/places'
 import { getRecommendedPlaceById } from '~/data/recommendedPlaces'
 
-// 路段表端點可能在自訂城市推薦池（福岡 kyushu-*），不在內建 PLACES 裡也要查得到座標／站名
+// 路段表端點可能在自訂城市推薦池（福岡 kyushu-*），不在內建 PLACES 裡也要查得到座標／站名；
+// 機場／天神一帶這種只供認端點的座標在 KNOWN_TRANSIT_ENDPOINTS，不進推薦池
 function getKnownPlaceById(id: string) {
-  return getPlaceById(id) ?? getRecommendedPlaceById(id)
+  const place = getPlaceById(id) ?? getRecommendedPlaceById(id)
+  if (place) return place
+  const endpoint = KNOWN_TRANSIT_ENDPOINTS[id]
+  return endpoint ? { id, ...endpoint } : undefined
 }
 import { resolveDestinationProfile } from '~/utils/destination'
 import { parseTripTheme } from '~/utils/tripTheme'
@@ -331,24 +335,29 @@ export function estimateTravelMinutes(
   let matchedFromId = from.id
   let matchedToId = to.id
   const walkable = roadKm < 1.1
-  if (!known && !walkable) outer: for (const fromId of knownCandidateIds(from)) {
+  if (!known) outer: for (const fromId of knownCandidateIds(from)) {
     for (const toId of knownCandidateIds(to)) {
       if (fromId === toId) continue
-      known = findKnownTransitSegment(fromId, toId)
-      if (known) {
-        // 借的端點離實際地點夠近（住宿佔位卡就在上野站旁 0.4km）時，
-        // 線路名仍然成立；離超過 0.6km（路段可自訂範圍）的是別的地點的路線，不套名
-        const nameRadiusKm = known.nameRadiusKm ?? 0.6
-        const nearEnough = (place: Place, id: string) => {
-          if (place.id === id) return true
-          const cand = getKnownPlaceById(id)
-          return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= nameRadiusKm
-        }
-        knownExact = nearEnough(from, fromId) && nearEnough(to, toId)
-        matchedFromId = fromId
-        matchedToId = toId
-        break outer
+      const candidate = findKnownTransitSegment(fromId, toId)
+      if (!candidate) continue
+      // 借的端點離實際地點夠近（住宿佔位卡就在上野站旁 0.4km）時，
+      // 線路名仍然成立；離超過 0.6km（路段可自訂範圍）的是別的地點的路線，不套名
+      const nameRadiusKm = candidate.nameRadiusKm ?? 0.6
+      const nearEnough = (place: Place, id: string) => {
+        if (place.id === id) return true
+        const cand = getKnownPlaceById(id)
+        return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= nameRadiusKm
       }
+      const exact = nearEnough(from, fromId) && nearEnough(to, toId)
+      // 步行距離內不借大眾運輸路線（松島相隔 100 公尺的設施不能借成公車段）；
+      // 但路段表明寫「步行」且兩端都認得準時就寫步行，不要退回泛稱
+      // （福岡櫛田神社→運河城、太宰府參道→博物館都是這種短段）
+      if (walkable && !(candidate.transitLine.startsWith('步行') && exact)) continue
+      known = candidate
+      knownExact = exact
+      matchedFromId = fromId
+      matchedToId = toId
+      break outer
     }
   }
   if (known) {

@@ -130,9 +130,59 @@ describe('福岡 Day3 首尾段（公開快照實際站）', () => {
     expect(specificTransitLabel(shrine, rec('kyushu-itoshima-oyster'), '大眾運輸')).toBe('昭和巴士經筑前前原轉乘')
   })
   it('福岡標籤都夠短，手機膠囊不截斷', () => {
-    const fukuokaIds = new Set(['kyushu-canal-city', 'kyushu-nakasu-yatai', 'kyushu-sakurai-shrine', 'kyushu-futamigaura', 'kyushu-itoshima-oyster', 'kyushu-dazaifu', 'kyushu-yanagawa', 'kyushu-uminonakamichi', 'kyushu-miyajidake', 'kyushu-fukuoka-tower', 'kyushu-ohori-park'])
+    const fukuokaIds = new Set(['kyushu-canal-city', 'kyushu-nakasu-yatai', 'kyushu-sakurai-shrine', 'kyushu-futamigaura', 'kyushu-itoshima-oyster', 'kyushu-dazaifu', 'kyushu-yanagawa', 'kyushu-uminonakamichi', 'kyushu-miyajidake', 'kyushu-fukuoka-tower', 'kyushu-ohori-park', 'kyushu-fukuoka-airport', 'kyushu-kushida-shrine', 'kyushu-tenjin', 'kyushu-tenjin-lunch', 'kyushu-dazaifu-approach', 'kyushu-kyushu-national-museum', 'kyushu-kawabata'])
     const fukuoka = KNOWN_TRANSIT_SEGMENTS.filter((e) => fukuokaIds.has(e.a) && fukuokaIds.has(e.b))
     expect(fukuoka.length).toBeGreaterThan(10)
     for (const e of fukuoka) expect(e.transitLine.length).toBeLessThanOrEqual(16)
+  })
+})
+
+// 2026-12-23 福岡攻略再看一次：市區還有 9 段泛稱「大眾運輸」。
+// 用公開快照實際站名／座標驗：機場段寫空港線、短段寫步行、天神與川端通寫空港線。
+describe('福岡攻略市區 9 段泛稱補具體搭法', () => {
+  const rec = (id: string) => {
+    const seed = getRecommendedPlaceById(id)!
+    return { ...seed, cityId: 'busan' as const, country: '日本' }
+  }
+  const label = (from: ReturnType<typeof makePlace>, to: ReturnType<typeof makePlace>) =>
+    specificTransitLabel(from, to, '大眾運輸')
+
+  it('福岡機場 → 未定位博多住宿寫地鐵空港線', () => {
+    const airport = makePlace('stop-airport-fuk', 33.5859, 130.4507, { name: '福岡機場（FUK）' })
+    const hotel = makePlace('stop-hotel-unlocated2', 0, 0, { name: '住宿：東橫INN 博多口站前' })
+    expect(label(airport, hotel)).toBe('機場⇄博多地鐵空港線')
+  })
+  it('博多もつ鍋 → 櫛田神社寫步行', () => {
+    const lunch = makePlace('meal-lunch-motsunabe', 33.5928, 130.4055, { name: '午餐：博多もつ鍋' })
+    expect(label(lunch, rec('kyushu-kushida-shrine'))).toBe('步行')
+  })
+  it('櫛田神社 → 博多運河城寫步行', () => {
+    expect(label(rec('kyushu-kushida-shrine'), rec('kyushu-canal-city'))).toBe('步行')
+  })
+  it('博多運河城 → 一蘭本社總本店（中洲）寫步行', () => {
+    const ichiran = makePlace('meal-dinner-ichiran', 33.593, 130.404, { name: '晚餐：一蘭本社總本店（中洲）' })
+    expect(label(rec('kyushu-canal-city'), ichiran)).toBe('步行')
+  })
+  it('天神地下街 → 天神一帶午餐寫步行', () => {
+    const underground = makePlace('stop-tenjin-underground', 33.5903, 130.3987, { name: '天神地下街' })
+    const lunch = makePlace('meal-lunch-tenjin', 33.5908, 130.4, { name: '午餐：天神一帶' })
+    expect(label(underground, lunch)).toBe('步行')
+  })
+  it('太宰府天滿宮 → 太宰府參道午餐寫步行', () => {
+    const lunch = makePlace('meal-lunch-dazaifu-approach', 33.5218, 130.5315, { name: '午餐：太宰府參道' })
+    expect(label(rec('kyushu-dazaifu'), lunch)).toBe('步行')
+  })
+  it('太宰府參道 → 九州國立博物館寫步行', () => {
+    const lunch = makePlace('meal-lunch-dazaifu-approach2', 33.5218, 130.5315, { name: '午餐：太宰府參道' })
+    const museum = makePlace('stop-kyushu-national-museum', 33.5186, 130.5385, { name: '九州國立博物館' })
+    expect(label(lunch, museum)).toBe('步行')
+  })
+  it('天神地下街 → 川端通商店街寫地鐵空港線', () => {
+    const underground = makePlace('stop-tenjin-underground2', 33.5903, 130.3987, { name: '天神地下街' })
+    expect(label(underground, rec('kyushu-kawabata'))).toBe('天神⇄川端通地鐵空港線')
+  })
+  it('川端通商店街 → 福岡機場寫地鐵空港線', () => {
+    const airport = makePlace('stop-airport-fuk2', 33.5859, 130.4507, { name: '福岡機場站（FUK）' })
+    expect(label(rec('kyushu-kawabata'), airport)).toBe('川端通⇄機場地鐵空港線')
   })
 })
