@@ -18,6 +18,14 @@ export const TRIP_THEME_OPTIONS: Array<{
   { id: 'crayon', label: '蠟筆手帳', dotColor: '#FFC107' }
 ]
 
+/** 各風格的紙張底色：PNG 匯出底色、換樣子面板縮圖共用 */
+export const THEME_PAPER_BG: Record<TripThemeId, string> = {
+  bento: '#FAF6EE',
+  squishy: '#FFF4D6',
+  blueprint: '#14437A',
+  crayon: '#FFFDF7'
+}
+
 /**
  * 2026-12 換成新四款前存下的風格（行程 handbookTheme、分享連結 ?theme=、裝置設定）照這張表對應：
  * 清爽時間表→小物標本、地圖路線→順路藍圖（一樣畫每天路線）、日系繪本／旅手帳→蠟筆手帳（手繪感）。

@@ -6,6 +6,7 @@ import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
+import HandbookStyleSheet from "~/components/planner/HandbookStyleSheet.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
@@ -16,9 +17,9 @@ import PictureBookSheet from "~/components/planner/PictureBookSheet.vue";
 import SeasonDecor from "~/components/planner/SeasonDecor.vue";
 import ThemeBand from "~/components/planner/ThemeBand.vue";
 import { SEASON_LABEL, decorSeasonFor } from "~/utils/bookSeason";
-import { SEASON_STYLE_OPTIONS, readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from "~/utils/seasonStyle";
+import { readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from "~/utils/seasonStyle";
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
-import { DEFAULT_TRIP_THEME, TRIP_THEME_OPTIONS, parseTripTheme, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
+import { DEFAULT_TRIP_THEME, parseTripTheme, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
 import { pickTripTrinkets } from "~/utils/tripTrinkets";
 import { seasonCssVars } from "~/utils/seasonPalette";
 import { flightEventsForDay } from "~/utils/flightTimeline";
@@ -91,7 +92,7 @@ function setSeasonStyle(style: SeasonCardStyle | null) {
   seasonStyle.value = style;
   saveSeasonStyle("handbook", tripId.value, style);
 }
-const themeOptions = TRIP_THEME_OPTIONS;
+const showStyleSheet = ref(false);
 const savingTheme = ref(false);
 watch(handbookTheme, (t) => { if (t === "crayon") loadHuninnFont(); }, { immediate: true });
 // 名單查不到、由規劃器 AI 查得的目的地資料（時區／機場／幣別）存在行程裡，旅伴打開時登記起來
@@ -1018,61 +1019,26 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <button
-          v-if="state.flight || allHotels.length > 0"
-          type="button"
-          class="flex w-full items-center justify-between gap-2 rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] pl-4 pr-3 text-[13px] font-medium text-[#385347] btn-h-sm"
-          @click="showLogisticsSheet = true"
-        >
-          <span>登機證・住宿資訊</span>
-          <span aria-hidden="true">›</span>
-        </button>
-
-        <!-- 手冊風格：當場換外觀；有共編權限的人選了會存進行程，旅伴打開也一樣 -->
-        <div class="flex items-center gap-2" role="radiogroup" aria-label="選個樣子">
-          <span class="shrink-0 text-[11px] text-[#7B91A1]">選個樣子</span>
-          <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button
-              v-for="opt in themeOptions"
-              :key="opt.id"
-              type="button"
-              role="radio"
-              :aria-checked="handbookTheme === opt.id"
-              :disabled="savingTheme"
-              class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 h-8 text-xs transition-colors disabled:opacity-60"
-              :class="
-                handbookTheme === opt.id
-                  ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
-                  : 'border-[#D7E1E8] bg-white text-[#5D7485]'
-              "
-              @click="setHandbookTheme(opt.id)"
-            >
-              <span class="inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
-              {{ opt.label }}
-            </button>
-          </div>
-        </div>
-        <!-- 季節裝飾：繪本風／貼紙手帳風／不用（只影響手冊；傳給旅伴的圖卡在面板另外選） -->
-        <div v-if="handbookSeason" class="flex items-center gap-2" role="radiogroup" :aria-label="`${SEASON_LABEL[handbookSeason]}裝飾`" data-testid="season-style-picker">
-          <span class="shrink-0 text-[11px] font-semibold text-[#B5432E]">{{ SEASON_LABEL[handbookSeason] }}裝飾</span>
-          <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button
-              v-for="opt in SEASON_STYLE_OPTIONS"
-              :key="opt.label"
-              type="button"
-              role="radio"
-              :aria-checked="seasonStyle === opt.id"
-              class="inline-flex shrink-0 items-center rounded-full border px-3 h-8 text-xs transition-colors"
-              :class="
-                seasonStyle === opt.id
-                  ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
-                  : 'border-[#D7E1E8] bg-white text-[#5D7485]'
-              "
-              @click="setSeasonStyle(opt.id)"
-            >
-              {{ opt.label }}
-            </button>
-          </div>
+        <div class="flex items-center gap-2">
+          <button
+            v-if="state.flight || allHotels.length > 0"
+            type="button"
+            class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] pl-4 pr-3 text-[13px] font-medium text-[#385347] btn-h-sm"
+            @click="showLogisticsSheet = true"
+          >
+            <span class="truncate">登機證・住宿資訊</span>
+            <span aria-hidden="true">›</span>
+          </button>
+          <!-- 換樣子：常駐風格＋季節裝飾收進同一個面板，標題區不再常駐兩排選單 -->
+          <button
+            type="button"
+            class="btn btn-pill font-medium btn-sm btn-h-sm ml-auto shrink-0 whitespace-nowrap"
+            aria-haspopup="dialog"
+            data-testid="handbook-style-button"
+            @click="showStyleSheet = true"
+          >
+            <span aria-hidden="true">🎨</span> 換樣子
+          </button>
         </div>
       </header>
 
@@ -1444,7 +1410,18 @@ onBeforeUnmount(() => {
       <SeasonDecor v-if="handbookSeasonCard" :season="handbookSeasonCard.season" :variant="handbookSeasonCard.style" part="bottom" />
     </template>
 
-        <!-- 登機證與住宿 Bottom Sheet -->
+        <HandbookStyleSheet
+      :open="showStyleSheet"
+      :theme="handbookTheme"
+      :saving-theme="savingTheme"
+      :season="handbookSeason"
+      :season-style="seasonStyle"
+      @close="showStyleSheet = false"
+      @select-theme="setHandbookTheme"
+      @select-season-style="setSeasonStyle"
+    />
+
+    <!-- 登機證與住宿 Bottom Sheet -->
         <!-- 站點調整 Bottom Sheet：垂直動作列表 -->
     <BottomSheet
       :open="stopSheetIdx !== null && !!currentDayPlaces[stopSheetIdx]"

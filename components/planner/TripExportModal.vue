@@ -16,7 +16,7 @@ import {
   formatTripAsLineText
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
-import { DEFAULT_TRIP_THEME, TRIP_THEME_OPTIONS, buildHandbookShareUrl, parseTripTheme, type TripThemeId } from '~/utils/tripTheme'
+import { DEFAULT_TRIP_THEME, THEME_PAPER_BG, TRIP_THEME_OPTIONS, buildHandbookShareUrl, parseTripTheme, type TripThemeId } from '~/utils/tripTheme'
 import { SEASON_LABEL, decorSeasonFor } from '~/utils/bookSeason'
 import { SEASON_STYLE_OPTIONS, readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from '~/utils/seasonStyle'
 
@@ -48,12 +48,6 @@ const emit = defineEmits<{
 
 const router = useRouter()
 // 轉 PNG 的底色＝各風格卡片底色（圓角外露的地方不會變白邊）
-const THEME_PNG_BG: Record<TripThemeId, string> = {
-  bento: '#FAF6EE',
-  squishy: '#FFF4D6',
-  blueprint: '#14437A',
-  crayon: '#FFFDF7'
-}
 const { trackEvent } = useAnalytics()
 
 // 行程存的可能是舊風格代號（換新四款前），一律經 parseTripTheme 對應
@@ -244,7 +238,7 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = seasonCard.value ? '#FFFFFF' : (THEME_PNG_BG[selectedTheme.value] ?? '#FFFFFF')
+    const bgColor = seasonCard.value ? '#FFFFFF' : (THEME_PAPER_BG[selectedTheme.value] ?? '#FFFFFF')
     const labels = pngLabels.value
     const fileName = buildSafeFileName(labels.fileSuffix)
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
