@@ -99,6 +99,14 @@ describe('近郊一日遊', () => {
     expect(kamakura.places.map((p) => p.id)).toContain('tokyo-kamakura-chikaramochi')
   })
 
+  it('每區都有自己的必吃點心：姬路日排伊勢屋玉椿、奈良日排中谷堂', () => {
+    const himeji = dayHolding(gen('kansai', '京阪神', 5, ['kansai-himeji-castle']).days, 'kansai-himeji')[0]
+    expect(himeji.places.map((p) => p.id)).toContain('kansai-himeji-iseya-tamatsubaki')
+    expectPureDayTrip(himeji, 'kansai-himeji')
+    const nara = dayHolding(gen('kansai', '京阪神', 7).days, 'kansai-nara')[0]
+    expect(nara.places.map((p) => p.id)).toContain('kansai-nara-nakatanidou')
+  })
+
   it('京阪神 6 天指定姬路：當天沒有大阪景點，晚餐可以回大阪', () => {
     const { days } = gen('kansai', '京阪神', 6, ['kansai-himeji-castle'])
     const [himeji] = dayHolding(days, 'kansai-himeji')
