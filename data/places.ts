@@ -1709,7 +1709,19 @@ const RAW_PLACES: Place[] = [
   { id: 'jeju-audrant-bakery', name: 'Audrant Bakery（咸德大蒜麵包）', cityId: 'jeju', cityName: '濟州', country: '韓國', category: '景點', lat: 33.539932, lng: 126.670584, stayMinutes: 45, openHours: '07:00 - 22:00', summary: '咸德海邊的麵包店，招牌大蒜法國麵包（마농바게트），早上 7 點就開，適合當早餐站。', tips: '熱門麵包晚去會賣完', estimatedCostTwd: 160, tags: ['麵包', '咖啡', '早餐'] },
   { id: 'okinawa-naminoue', name: '波上宮（那霸海邊神社）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '文化古蹟', lat: 26.220828, lng: 127.671007, stayMinutes: 60, openHours: '09:00 - 17:00（境內全天可參拜，授與所至 16:45）', summary: '那霸市區懸崖上的神社，底下就是波之上海灘，國際通走路約 20 分鐘。', tips: '買御守、御朱印要在授與所關門前到', estimatedCostTwd: 100, tags: ['神社', '那霸', '海景'] },
   { id: 'okinawa-matsumoto-agu', name: '食彩酒房まつもと（阿古豬涮涮鍋）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.217084, lng: 127.678145, stayMinutes: 90, openHours: '17:00 - 22:00（只賣晚餐、不定休）', summary: '那霸松山的阿古豬涮涮鍋名店，肉片擺成玫瑰花盤，配海葡萄與水雲。', tips: '只接受電話預約，熱門時段常一個月前就滿，行程定了先訂', estimatedCostTwd: 1300, tags: ['晚餐', '阿古豬', '那霸'] },
-  { id: 'okinawa-bise-fukugi', name: '備瀨福木林道（美麗海旁）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '海景散步', lat: 26.701589, lng: 127.880224, stayMinutes: 60, openHours: '全天可散步（建議 08:00 - 18:00，居民區請小聲）', summary: '美麗海水族館旁的福木綠色隧道，白色珊瑚砂小路通到海邊，可租單車慢慢逛。', tips: '居民區請小聲；入口免費停車場假日很快滿', estimatedCostTwd: 100, tags: ['散步', '海景', '北部'] }
+  { id: 'okinawa-bise-fukugi', name: '備瀨福木林道（美麗海旁）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '海景散步', lat: 26.701589, lng: 127.880224, stayMinutes: 60, openHours: '全天可散步（建議 08:00 - 18:00，居民區請小聲）', summary: '美麗海水族館旁的福木綠色隧道，白色珊瑚砂小路通到海邊，可租單車慢慢逛。', tips: '居民區請小聲；入口免費停車場假日很快滿', estimatedCostTwd: 100, tags: ['散步', '海景', '北部'] },
+  // 京阪神餐廳 2026-12-23 查證補入（來源線索：Threads @wangyuanyuan4053 大阪關西9家美食，
+  // 逐家對官網／商家列表核對；甜點外帶類不進正餐池。座標由地址定位）
+  // Kusaka Curry 本店：官網 kusakacurry.com 載南船場3-11-27、11:30-16:00（L.O.15:45）、
+  // 週二週三公休、7 席吧台、2016 年洋食店創業 2019 年轉歐風咖哩專門（2026-12-23 查證）
+  { id: 'kansai-kusaka-curry', name: 'Kusaka Curry 本店（心齋橋歐風咖哩）', nearestStation: '心齋橋站（大阪地鐵御堂筋線）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.676579, lng: 135.501083, stayMinutes: 60, openHours: '11:30 - 16:00（L.O. 15:45，週二、週三公休）', summary: '2016 年創業的歐風咖哩專門店，招牌豬排咖哩可換蒜香奶油飯、加蛋，心齋橋逛街順路午餐。', tips: '週二、週三公休；只有 7 個吧台位，尖峰要排隊，官網可訂位', estimatedCostTwd: 350, tags: ['午餐', '咖哩', '心齋橋'] },
+  // 九州らーめん亀王 道頓堀店：道頓堀2-2-17，NAVITIME（ぐるなび資料）載
+  // 週一至四 11:00-翌02:30、週五至日與假日前一天至翌04:30、年中無休（2026-12-23 查證）；
+  // openHours 寫「營業至深夜」避免跨午夜時段被餐別判定誤讀，確切時間放 tips
+  { id: 'kansai-kiou-dotonbori', name: '九州らーめん亀王 道頓堀店（番茄起司拉麵）', nearestStation: '難波站（大阪地鐵御堂筋線）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.668594, lng: 135.499491, stayMinutes: 60, openHours: '11:00 起，營業至深夜（年中無休）', summary: '道頓堀的番茄拉麵名店，濃厚番茄湯加起司、辣度可選，吃完麵把飯拌進湯裡像燉飯。', tips: '平日開到凌晨 2:30、週五至週日與假日前一天到凌晨 4:30，出發前建議確認', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '拉麵'] },
+  // ごちそう焼むすびおにまる 京都四条河原町店：官網 onimaru-net.com 載下京區御旅宮本町7；
+  // 營業 10:00-21:00 每日、二樓可內用（多來源一致，2026-12-23 查證）
+  { id: 'kansai-onimaru-kawaramachi', name: 'おにまる 京都四条河原町店（烤飯糰）', nearestStation: '京都河原町站（阪急）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.003862, lng: 135.767305, stayMinutes: 45, openHours: '10:00 - 21:00', summary: '河原町的烤飯糰專賣，鰻魚、午餐肉蛋等配料堆在炭烤飯糰上，二樓可內用配熱茶。', tips: '二樓內用座位；尖峰要排隊，外帶也方便', estimatedCostTwd: 220, tags: ['午餐', '晚餐', '飯糰'] }
 ]
 
 // 場景標籤對照（2026-12-14 依設施性質標：博物館／百貨／室內樂園=雨天室內，
@@ -1758,7 +1770,11 @@ const SCENE_TAGS_BY_ID: Record<string, string[]> = {
   'busan-subyeon-gukbap': ['一人友善'],
   'busan-31cm-kalguksu': ['一人友善'],
   'jeju-yeondong-bonga': ['一人友善'],
-  'okinawa-bise-fukugi': ['長輩好走', '推車友善']
+  'okinawa-bise-fukugi': ['長輩好走', '推車友善'],
+  // 京阪神餐廳 2026-12-23：吧台咖哩／一人份拉麵／飯糰輕食
+  'kansai-kusaka-curry': ['一人友善'],
+  'kansai-kiou-dotonbori': ['一人友善'],
+  'kansai-onimaru-kawaramachi': ['一人友善']
 }
 
 // 當地語言名稱／地址（2026-12-14 查證：VISITKOREA、VisitJeju、Visit Busan、
@@ -1926,7 +1942,11 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'jeju-audrant-bakery': { localName: '오드랑베이커리 함덕점', localAddress: '제주특별자치도 제주시 조천읍 조함해안로 552-3', checkedAt: '2026-12-22' },
   'okinawa-naminoue': { localName: '波上宮', localAddress: '沖縄県那覇市若狭1-25-11', checkedAt: '2026-12-22' },
   'okinawa-matsumoto-agu': { localName: '食彩酒房 まつもと', localAddress: '沖縄県那覇市松山1-10-8 アメィジングビル2F', checkedAt: '2026-12-22' },
-  'okinawa-bise-fukugi': { localName: '備瀬のフクギ並木', localAddress: '沖縄県国頭郡本部町備瀬389', checkedAt: '2026-12-22' }
+  'okinawa-bise-fukugi': { localName: '備瀬のフクギ並木', localAddress: '沖縄県国頭郡本部町備瀬389', checkedAt: '2026-12-22' },
+  // 京阪神餐廳 2026-12-23 查證地址
+  'kansai-kusaka-curry': { localName: 'クサカカレー 本店', localAddress: '大阪府大阪市中央区南船場3丁目11-27 日宝シルバービル105', checkedAt: '2026-12-23' },
+  'kansai-kiou-dotonbori': { localName: '九州らーめん亀王 道頓堀店', localAddress: '大阪府大阪市中央区道頓堀2丁目2-17 忠兵衛ビル1F', checkedAt: '2026-12-23' },
+  'kansai-onimaru-kawaramachi': { localName: 'ごちそう焼むすびおにまる 京都四条河原町店', localAddress: '京都府京都市下京区御旅宮本町7', checkedAt: '2026-12-23' }
 }
 
 export const PLACES: Place[] = RAW_PLACES.map((p) => {
