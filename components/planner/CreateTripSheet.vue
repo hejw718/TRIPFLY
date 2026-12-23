@@ -3,6 +3,7 @@
 // 自動產出順路行程，不是複製範本）、我已經有行程（貼上來檢查）或空白開始。
 // 手機底部彈窗、桌機置中視窗；首頁選目的地＋日期的流程不經過這裡，不多一道手續。
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
+import MustDoPicker from '~/components/planner/MustDoPicker.vue'
 import Time24Input from '~/components/ui/Time24Input.vue'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
@@ -29,6 +30,8 @@ const {
   familyMembers,
   selectedInterestIds,
   selectedStyleIds,
+  selectedMustDoIds,
+  mustDoOptions,
   flightArrivalTime,
   flightDepartureTime,
   localRoute,
@@ -42,6 +45,7 @@ const {
   selectDays,
   adjustMember,
   toggleInterestTag,
+  toggleMustDo,
   toggleStyle,
   resetForm: resetAutoForm,
   startBlank: runStartBlank,
@@ -374,8 +378,18 @@ async function generateAutoTrip() {
               </div>
             </div>
 
+            <!-- 這趟最想做的事（東京、京阪神、首爾）；其他城市維持「想玩的類型」 -->
+            <MustDoPicker
+              v-if="mustDoOptions.length"
+              :options="mustDoOptions"
+              :selected-ids="selectedMustDoIds"
+              :days="selectedDays"
+              :city-name="selectedCityMeta.shortName"
+              :local-route="localRoute"
+              @toggle="toggleMustDo"
+            />
             <!-- 想玩的類型 -->
-            <div v-if="!isCustomDestination" class="space-y-2.5">
+            <div v-else-if="!isCustomDestination" class="space-y-2.5">
               <p class="text-card font-bold text-[#1E3240]">
                 {{ selectedCityMeta.shortName }} {{ travelMonth }} 月想玩的類型
                 <span class="text-desc ml-1 font-normal text-[#7B91A1]">可複選</span>

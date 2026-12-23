@@ -833,8 +833,21 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const fullDayIdxs = Array.from({ length: daysCount }, (_, i) => i).filter(
     (i) => daysCount === 1 || local || (i > 0 && i < daysCount - 1)
   )
+  const FAR_DAY_TRIP_KM = 40
+  const DAY_TRIP_LUNCH_KM = 5
+  const isFarFromHotel = (p: Place, idx = 0) => {
+    const base = hotelForDay(idx) || hotelPlace
+    return base != null && distKm(base, p) >= FAR_DAY_TRIP_KM
+  }
+  const isExcursionSeed = (p: Place) =>
+    !isThemePark(p) && p.category !== '交通樞紐' && (areaOf(p)?.excursion || isFarFromHotel(p))
   const parkCap = fullDayIdxs.length >= 2 ? 2 : 1
-  const chosenParks = sights
+  // 使用者勾的近郊一日遊（同區算一天）與樂園先保留完整天，自動挑的樂園只用剩下的：
+  // 東京 3 天勾富士山，不要被自動排的迪士尼把唯一的完整天佔走
+  const wishExcursionDays = new Set(
+    sights.filter((p) => wishlistIds.has(p.id) && isExcursionSeed(p)).map((p) => areaOf(p)?.id ?? p.id)
+  ).size
+  const rankedParks = sights
     .filter(isThemePark)
     .sort(
       (a, b) =>
@@ -844,6 +857,15 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     )
     .slice(0, daysCount >= 3 ? parkCap : 0)
     .filter((p) => parkFeasible(p) || wishlistIds.has(p.id))
+  // 勾了停留 3 小時以上的大景點（橫濱港未來 4 小時）也要留位子：每兩個算一天
+  const wishBigDays = Math.ceil(
+    sights.filter((p) => wishlistIds.has(p.id) && !isThemePark(p) && !isExcursionSeed(p) && isBigSight(p)).length / 2
+  )
+  let autoParkRoom = Math.max(
+    0,
+    fullDayIdxs.length - wishExcursionDays - wishBigDays - rankedParks.filter((p) => wishlistIds.has(p.id)).length
+  )
+  const chosenParks = rankedParks.filter((p) => wishlistIds.has(p.id) || autoParkRoom-- > 0)
   const parkDayIdx = new Set<number>()
   chosenParks.forEach((p, i) => {
     const idx = fullDayIdxs.find(
@@ -867,14 +889,6 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 或口袋指定了離住宿 40km 以上的景點（聚落移動上限會直接把種子拒掉、
   // 整趟默默消失）。比照樂園日獨佔一個完整天：早上出發、同區站、當地午餐、
   // 傍晚回市區晚餐 ----
-  const FAR_DAY_TRIP_KM = 40
-  const DAY_TRIP_LUNCH_KM = 5
-  const isFarFromHotel = (p: Place, idx = 0) => {
-    const base = hotelForDay(idx) || hotelPlace
-    return base != null && distKm(base, p) >= FAR_DAY_TRIP_KM
-  }
-  const isExcursionSeed = (p: Place) =>
-    !isThemePark(p) && p.category !== '交通樞紐' && (areaOf(p)?.excursion || isFarFromHotel(p))
   const excursionMinutes = (set: Place[], idx: number) =>
     MORNING_PREP_MIN +
     routeTravel(set, idx) +
@@ -1544,6 +1558,55 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     }
   }
   const dayStats = (idx: number) => statsFor(perDay[idx], idx)
+  // ---- 必去救回：收尾把必去站刪掉（例如抵達日太滿），後面補站只補「有空位」的天，
+  // 其他完整天都排滿就永遠回不來（東京 5 天勾 teamLab 沒排進去）。
+  // 挑離它最近的天放回去；放不下就從權重最低的非必去景點開始換掉（換下的還回池子）。
+  // 午晚餐不能被擠掉、不能過 22:00；都放不下才交給最後「沒排進去」的說明 ----
+  for (const wish of remaining.filter((q) => wishlistIds.has(q.id) && !chosenParks.includes(q))) {
+    if (perDay.some((d) => d.some((q) => q.id === wish.id))) continue
+    const candidateDays = Array.from({ length: daysCount }, (_, i) => i)
+      .filter((i) => !isReturnDay(i) && !parkDayIdx.has(i) && !dayTripDayIdx.has(i) && allowedOnDay(wish, i))
+      .sort((a, b) => minDistToSet(wish, daySights(a)) - minDistToSet(wish, daySights(b)))
+    let placed = false
+    for (const idx of candidateDays) {
+      const before = dayStats(idx)
+      const prevOverrides = dayStayOverrides[idx]
+      const dinnerStop = before.dinnerIdx >= 0 ? perDay[idx][before.dinnerIdx] : null
+      // 依序多換掉一個（0 個、最低 1 個、最低 2 個…），長停留的遠站（橫濱 4 小時）要騰出夠多時間
+      const swappable = perDay[idx]
+        .filter((q) => !isBasePlace(q) && q.category !== '知名餐廳' && !wishlistIds.has(q.id) && !chosenParks.includes(q))
+        .sort((a, b) => weightOf(a) - weightOf(b))
+      for (let k = 0; k <= swappable.length && !placed; k++) {
+        const drops = swappable.slice(0, k)
+        const base = perDay[idx].filter((q) => !drops.includes(q))
+        // 插入位置：先試晚餐前，再試其他位置（遠站放午餐前後才不會拖過 22:00、午餐也不會被推到早上）
+        const dinnerAt = dinnerStop ? base.indexOf(dinnerStop) : -1
+        const firstFree = base.findIndex((q) => !isBasePlace(q))
+        const positions = [...new Set([dinnerAt, ...base.map((_, i) => i), base.length])]
+          .filter((i) => i >= 0 && (firstFree < 0 || i >= firstFree))
+        for (const pos of positions) {
+          const trial = [...base]
+          trial.splice(pos, 0, wish)
+          const fin = finalizeDay(trial, idx, perDay[idx])
+          const after = statsFor(fin, idx)
+          if (
+            fin.some((q) => q.id === wish.id) &&
+            (!before.hasLunch || after.hasLunch) &&
+            (!before.hasDinner || after.hasDinner) &&
+            after.endWithReturn <= 22 * 60
+          ) {
+            perDay[idx] = fin
+            takeFromRemaining(wish)
+            if (drops.length) remaining = [...drops, ...remaining.filter((q) => !drops.includes(q))]
+            placed = true
+            break
+          }
+          dayStayOverrides[idx] = prevOverrides
+        }
+      }
+      if (placed) break
+    }
+  }
   for (let idx = 0; idx < daysCount; idx++) {
     const isFirst = isArrivalDay(idx)
     if (isReturnDay(idx)) continue

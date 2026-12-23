@@ -333,6 +333,7 @@ const RAW_PLACES: Place[] = [
     tags: ['親子', '主題樂園', '必訪']
   },
 
+  { id: 'seoul-everland', name: '愛寶樂園（Everland）', nearestStation: '前垈・愛寶樂園站（愛寶線）轉免費接駁車', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.2919736, lng: 127.2026173, stayMinutes: 450, openHours: '10:00 - 20:00（依日期不同，出發前看官網當日營業時間）', summary: '韓國最大主題樂園，有動物園 Safari 與熊貓館；首爾市區單程約 1 - 1.5 小時，排一整天。', tips: '盆唐線器興站轉愛寶線到終點，再搭免費接駁車；也可搭市區直達接駁巴士', estimatedCostTwd: 1600, tags: ['主題樂園', '親子', '必訪'] },
   { id: 'seoul-changdeokgung', name: '昌德宮', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '文化古蹟', lat: 37.5794, lng: 126.9910, stayMinutes: 90, openHours: '09:00 - 17:30（季節不同至 18:30，週一公休）', summary: '世界遺產古宮，保存最完整，後苑要另外預約，景福宮旁順路一起看。', tips: '週一公休；後苑另購票預約；穿韓服免費', estimatedCostTwd: 75, tags: ['古蹟', '世界遺產', '必訪'] },
   { id: 'seoul-bukchon', name: '北村韓屋村', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5826, lng: 126.9831, stayMinutes: 60, openHours: '09:00 - 17:00（居民區，請小聲）', summary: '景福宮與昌德宮之間的韓屋巷弄，坡道回望南山塔是招牌畫面。', tips: '居民區保持安靜；週日部分巷弄限制參觀', estimatedCostTwd: 0, tags: ['韓屋', '散步', '經典'] },
   { id: 'seoul-ikseon', name: '益善洞韓屋街', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5745, lng: 126.9897, stayMinutes: 60, openHours: '10:00 - 22:00（各店不同）', summary: '韓屋改的咖啡廳與小店巷弄，鍾路三街站旁，晚上氣氛更好。', estimatedCostTwd: 300, tags: ['咖啡', '韓屋', '散步'] },
@@ -1911,6 +1912,7 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'seoul-gwangjang': { localName: '광장시장', localAddress: '서울특별시 종로구 창경궁로 88' },
   'seoul-namsan-tower': { localName: 'N서울타워', localAddress: '서울특별시 용산구 남산공원길 105' },
   'seoul-lotte-world': { localName: '롯데월드', localAddress: '서울특별시 송파구 올림픽로 240' },
+  'seoul-everland': { localName: '에버랜드', localAddress: '경기도 용인시 처인구 포곡읍 에버랜드로 199', checkedAt: '2026-12-23' },
   'seoul-changdeokgung': { localName: '창덕궁', localAddress: '서울특별시 종로구 율곡로 99', checkedAt: '2026-12-22' },
   'seoul-bukchon': { localName: '북촌한옥마을', localAddress: '서울특별시 종로구 계동길 37', checkedAt: '2026-12-22' },
   'seoul-ikseon': { localName: '익선동 한옥거리', localAddress: '서울특별시 종로구 수표로28길', checkedAt: '2026-12-22' },

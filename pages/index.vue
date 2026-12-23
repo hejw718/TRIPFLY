@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MustDoPicker from "~/components/planner/MustDoPicker.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
@@ -127,6 +128,8 @@ const {
   familyMembers,
   selectedInterestIds,
   selectedStyleIds,
+  selectedMustDoIds,
+  mustDoOptions,
   flightArrivalTime,
   flightDepartureTime,
   hasKnownFlight,
@@ -142,6 +145,7 @@ const {
   selectDays: selectDaysManually,
   adjustMember,
   toggleInterestTag,
+  toggleMustDo,
   toggleStyle,
   startBlank: startBlankTrip,
   generateTrip
@@ -211,7 +215,8 @@ const preferenceTags = computed<string[]>(() => {
     const st = TRAVEL_STYLES.find((x) => x.id === id)
     if (st) tags.push(st.label)
   }
-  for (const id of selectedInterestIds.value) {
+  // 有勾選清單的城市不顯示「想玩的類型」，收合列也不要列出看不到的類型
+  for (const id of mustDoOptions.value.length ? [] : selectedInterestIds.value) {
     const t = getInterestTagById(id)
     if (t) tags.push(t.label)
   }
@@ -411,6 +416,18 @@ function clearFilters() {
 
         </div>
 
+          <!-- 這趟最想做的事：具體地點用勾的，放在喜好卡外面不用展開就看得到（東京、京阪神、首爾） -->
+          <div v-if="mustDoOptions.length" class="mx-auto mt-3 max-w-4xl rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5">
+            <MustDoPicker
+              :options="mustDoOptions"
+              :selected-ids="selectedMustDoIds"
+              :days="selectedDays"
+              :city-name="selectedCityMeta.shortName"
+              :local-route="localRoute"
+              @toggle="toggleMustDo"
+            />
+          </div>
+
           <!-- 喜好（第二層）：柔和淺綠卡片，預設收合，點開才是風格＋類型＋成員＋選填細項 -->
           <div class="mx-auto mt-3 max-w-4xl overflow-hidden rounded-[20px] border border-[#CFE0D6] bg-gradient-to-br from-[#EFF6F1] via-[#F5FAF6] to-white text-left shadow-[0_2px_14px_rgba(74,107,93,0.07)]">
             <button type="button" class="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white/50 sm:px-5" :aria-expanded="showPreferences" @click="showPreferences = !showPreferences">
@@ -425,7 +442,7 @@ function clearFilters() {
                   <span class="text-[15px] font-semibold tracking-wide text-[#1E3240]">喜好設定</span>
                   <span class="rounded-full bg-white/80 px-2 py-px text-[10px] font-medium text-[#4A6B5D] ring-1 ring-[#CFE0D6]">選填</span>
                 </span>
-                <span class="mt-0.5 block text-xs text-[#6B8577]">風格・類型・同行成員，選了排得更準</span>
+                <span class="text-desc mt-0.5 block text-[#6B8577]">{{ mustDoOptions.length ? "風格・同行成員" : "風格・類型・同行成員" }}，選了排得更準</span>
                 <span v-if="!showPreferences && preferenceTags.length" class="mt-2 flex max-h-[52px] flex-wrap gap-1 overflow-hidden">
                   <span v-for="tag in preferenceTags" :key="tag" class="rounded-full bg-white px-2 py-0.5 text-[11px] text-[#4A6B5D] ring-1 ring-[#D9E7DE]">{{ tag }}</span>
                 </span>
@@ -443,8 +460,8 @@ function clearFilters() {
                 </label>
               </div>
             </div>
-            <!-- 想玩的類型 -->
-            <div v-if="!isCustomDestination" class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
+            <!-- 想玩的類型（有勾選清單的城市改用上方「這趟最想做的事」） -->
+            <div v-if="!isCustomDestination && !mustDoOptions.length" class="space-y-2.5 pt-4 border-t border-[#DCE5EC]">
               <p class="text-[11px] text-[#7B91A1]">
                 想玩的類型（可複選）
               </p>
