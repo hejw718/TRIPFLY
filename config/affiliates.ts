@@ -509,6 +509,24 @@ const DIRECT_TICKET_PRODUCTS: Array<{
     ['Klook', 'https://www.klook.com/zh-TW/activity/89462-mt-fuji-panoramic-ropeway-round-trip-ticket-yamanashi/'],
     ['KKday', 'https://www.kkday.com/en/product/141628-lake-kawaguchi-mt-fuji-panoramic-ropeway-round-trip-ticket']
   ]),
+  // ---- 近郊一日遊跟團（2026-12-23 查證，挑市區出發、行程最貼近該區的團；
+  //      搜尋字來自 data/dayTripAreas.ts 的 tourKeyword）----
+  P(/富士山.*一日遊/, [
+    ['Klook', 'https://www.klook.com/activity/93901-mtfuji-one-day-tour-tokyo/'],
+    ['KKday', 'https://www.kkday.com/en-us/product/148912-mount-fuji-day-tour-from-tokyo-with-optional-meal-japan']
+  ]),
+  P(/鎌倉.*江之島.*一日遊/, [
+    ['Klook', 'https://www.klook.com/activity/25457-kamakura-enoshima-day-tour-tokyo/'],
+    ['KKday', 'https://www.kkday.com/en-us/product/19096-tokyo-bus-tour-tsurugaoka-hachimangu-hasedera-temple-kamakura-buddha-enoshima-japan']
+  ]),
+  P(/姬路.*一日遊/, [
+    ['Klook', 'https://www.klook.com/activity/82959-himeji-himeji-castle-join-one-day-bus-tour-osaka/'],
+    ['KKday', 'https://www.kkday.com/en-us/product/578569']
+  ]),
+  P(/有馬.*一日遊/, [
+    ['Klook', 'https://www.klook.com/activity/220782-osaka-arima-onsen-rokkosan-farm-full-day-tour/'],
+    ['KKday', 'https://www.kkday.com/en/product/140011-kobe-day-tou-from-osaka-sanda-premium-outlet-arima-onsen-mt-rokko-night-view-round-trip-transfer']
+  ]),
   P(/(?=.*韓服)(釜山|甘川)/, [
     ['Klook', 'https://www.klook.com/en-US/activity/44779-busan-gamcheon-cultural-village-hanbok-rental/'],
     ['KKday', 'https://www.kkday.com/en/product/580327'],

@@ -15,6 +15,8 @@ import PlannerAdjustDaySheet from "~/components/planner/PlannerAdjustDaySheet.vu
 import PlannerPlaceholderHotelSheet from "~/components/planner/PlannerPlaceholderHotelSheet.vue";
 import PlannerStepTabs from "~/components/planner/PlannerStepTabs.vue";
 import PlannerDayHeader from "~/components/planner/PlannerDayHeader.vue";
+import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
+import { dayTourHint } from "~/utils/stopAffiliateHints";
 import PlannerMeetupSheet from "~/components/planner/PlannerMeetupSheet.vue";
 import PlannerAddRouteSheet from "~/components/planner/PlannerAddRouteSheet.vue";
 import {
@@ -1387,6 +1389,9 @@ function countPlaceIdUsages(placeId: string): number {
   }
   return count;
 }
+
+// 近郊一日遊日（富士山、鎌倉江之島、姬路、有馬）：日標題下給一條跟團一日遊比價
+const currentDayTourHint = computed(() => dayTourHint(currentDayPlaces.value)?.hint ?? null);
 
 const currentDayPlaces = computed<Place[]>(() => {
   if (!currentDay.value) return [];
@@ -3743,6 +3748,13 @@ const {
           @close="showMeetupSheet = false"
           @save="saveCurrentDayMeetup"
         />
+        <div v-if="currentDayTourHint" class="mt-2 px-1" data-testid="day-tour-links">
+          <AffiliateCompareButtons
+            :label="`${currentDayTourHint.label}・三家比價看看`"
+            :links="ticketCompareLinks(currentDayTourHint.searchKeyword)"
+            @click="trackEvent('click_affiliate', { offer_id: `stop_hint_${currentDayTourHint.ruleId}`, provider: $event, source_page: `planner_day_tour:${state.cityId}` })"
+          />
+        </div>
       </div>
 
       <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加景點，一指秒切免狂滑；

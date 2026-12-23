@@ -3,6 +3,8 @@
 // 用中心點＋半徑判定，資料庫或 AI 補進來的同區新景點自動歸進來，不用逐筆標記。
 // excursion：要搭長途交通專程去的（早上出發、當地午餐），沒指定時也可能自動排一天；
 // 奈良、神戶是市區電車就到的代表區，只要求整區集中一天、不混排，不自動搶天數。
+import { calculateDistanceKm } from '~/utils/routeMath'
+
 export interface DayTripArea {
   id: string
   label: string
@@ -10,13 +12,20 @@ export interface DayTripArea {
   lng: number
   radiusKm: number
   excursion: boolean
+  /** 跟團一日遊的 Klook／KKday 搜尋字（公開行程頁與規劃器近郊日的比價小字） */
+  tourKeyword?: string
 }
 
 export const DAY_TRIP_AREAS: DayTripArea[] = [
-  { id: 'kansai-himeji', label: '姬路', lat: 34.8394, lng: 134.6939, radiusKm: 3, excursion: true },
-  { id: 'kansai-arima', label: '有馬溫泉', lat: 34.7978, lng: 135.2477, radiusKm: 2, excursion: true },
+  { id: 'kansai-himeji', label: '姬路', lat: 34.8394, lng: 134.6939, radiusKm: 3, excursion: true, tourKeyword: '姬路城 一日遊' },
+  { id: 'kansai-arima', label: '有馬溫泉', lat: 34.7978, lng: 135.2477, radiusKm: 2, excursion: true, tourKeyword: '有馬溫泉 一日遊' },
   { id: 'kansai-nara', label: '奈良', lat: 34.685, lng: 135.843, radiusKm: 4, excursion: false },
   { id: 'kansai-kobe', label: '神戶', lat: 34.69, lng: 135.19, radiusKm: 4, excursion: false },
-  { id: 'tokyo-fuji', label: '富士山・河口湖', lat: 35.4983, lng: 138.7688, radiusKm: 12, excursion: true },
-  { id: 'tokyo-enoshima', label: '江之島・鎌倉', lat: 35.3095, lng: 139.51, radiusKm: 8, excursion: true }
+  { id: 'tokyo-fuji', label: '富士山・河口湖', lat: 35.4983, lng: 138.7688, radiusKm: 12, excursion: true, tourKeyword: '富士山 一日遊' },
+  { id: 'tokyo-enoshima', label: '江之島・鎌倉', lat: 35.3095, lng: 139.51, radiusKm: 8, excursion: true, tourKeyword: '鎌倉 江之島 一日遊' }
 ]
+
+/** 座標落在哪個近郊區（中心點＋半徑） */
+export function dayTripAreaAt(lat: number, lng: number): DayTripArea | null {
+  return DAY_TRIP_AREAS.find((a) => calculateDistanceKm(a.lat, a.lng, lat, lng) <= a.radiusKm) ?? null
+}

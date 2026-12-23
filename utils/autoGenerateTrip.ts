@@ -58,7 +58,7 @@ export const TRAVEL_STYLES: Array<{ id: string; label: string; keywords: string[
 
 export { isTransitHubSight } from '~/utils/transitHub'
 import { isTransitHubSight } from '~/utils/transitHub'
-import { DAY_TRIP_AREAS, type DayTripArea } from '~/data/dayTripAreas'
+import { dayTripAreaAt, type DayTripArea } from '~/data/dayTripAreas'
 
 export interface AutoGenerateTripInput {
   cityId: CityId
@@ -691,12 +691,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const areaAt = (p: Place): DayTripArea | null => {
     const key = `${p.id}|${p.lat}|${p.lng}`
     if (areaMemo.has(key)) return areaMemo.get(key)!
-    const area =
-      DAY_TRIP_AREAS.find(
-        (a) =>
-          calculateDistanceKm(a.lat, a.lng, p.lat, p.lng) <= a.radiusKm &&
-          !allHotels.some((h) => calculateDistanceKm(a.lat, a.lng, h.lat, h.lng) < 15)
-      ) ?? null
+    const hit = dayTripAreaAt(p.lat, p.lng)
+    const area = hit && !allHotels.some((h) => calculateDistanceKm(hit.lat, hit.lng, h.lat, h.lng) < 15) ? hit : null
     areaMemo.set(key, area)
     return area
   }

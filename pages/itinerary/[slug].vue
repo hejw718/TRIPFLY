@@ -1052,6 +1052,8 @@ const stopHintsByDay = computed(() => {
               .filter(Boolean)
               .join(" "),
             stopName: stop.name || place?.name || "",
+            lat: place?.lat,
+            lng: place?.lng,
           };
         }),
         item.cityName,

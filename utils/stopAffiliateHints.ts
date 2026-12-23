@@ -1,5 +1,6 @@
 // 公開行程頁站點導購提示：依站名／備註關鍵字對到使用者本來就想買的票券或療程，
 // 只給一行安靜小字連結，不做大按鈕推銷。每天同類只出現一次、最多兩條，避免洗版。
+import { dayTripAreaAt } from "~/data/dayTripAreas";
 
 export interface StopAffiliateHint {
   ruleId: string;
@@ -201,11 +202,36 @@ export function matchStopAffiliateHint(input: {
 }
 
 /**
+ * 近郊一日遊（富士山、鎌倉江之島、姬路、有馬）：當天有站落在專程去的近郊區，
+ * 給一條跟團一日遊比價（不想自己轉車的另一個選擇）。回傳第一個命中站的索引。
+ */
+export function dayTourHint(
+  stops: Array<{ lat?: number; lng?: number }>,
+): { stopIdx: number; hint: StopAffiliateHint } | null {
+  for (let stopIdx = 0; stopIdx < stops.length; stopIdx++) {
+    const { lat, lng } = stops[stopIdx];
+    if (typeof lat !== "number" || typeof lng !== "number") continue;
+    const area = dayTripAreaAt(lat, lng);
+    if (!area?.tourKeyword) continue;
+    return {
+      stopIdx,
+      hint: {
+        ruleId: "day-tour",
+        label: `不想自己轉車？${area.label}跟團一日遊`,
+        actionLabel: "查看行程",
+        searchKeyword: area.tourKeyword,
+      },
+    };
+  }
+  return null;
+}
+
+/**
  * 整天去重：同類規則只留第一次出現的那站，每天最多 maxPerDay 條。
  * 回傳 stopIdx → hint。
  */
 export function stopAffiliateHintsForDay(
-  stops: Array<{ text: string; stopName: string }>,
+  stops: Array<{ text: string; stopName: string; lat?: number; lng?: number }>,
   cityName: string,
   maxPerDay = 2,
   dayContext?: { dayNumber?: number; totalDays?: number },
@@ -213,13 +239,20 @@ export function stopAffiliateHintsForDay(
   const result = new Map<number, StopAffiliateHint>();
   const usedRuleIds = new Set<string>();
   let counted = 0;
+  // 近郊日先放跟團比價（佔一條額度），放在進入近郊區的第一站
+  const tour = dayTourHint(stops);
+  if (tour) {
+    result.set(tour.stopIdx, tour.hint);
+    usedRuleIds.add(tour.hint.ruleId);
+    counted += 1;
+  }
   stops.forEach((stop, stopIdx) => {
     const hint = matchStopAffiliateHint({
       ...stop,
       cityName,
       context: { ...dayContext, stopIndex: stopIdx, stopCount: stops.length },
     });
-    if (!hint || usedRuleIds.has(hint.ruleId)) return;
+    if (!hint || usedRuleIds.has(hint.ruleId) || result.has(stopIdx)) return;
     // 機場提示是當下必需品，不佔每天兩條的額度（但同天只出現一次）
     const isAirport = hint.ruleId.startsWith("airport");
     if (!isAirport && counted >= maxPerDay) return;
