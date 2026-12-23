@@ -446,7 +446,13 @@ export function buildCommunityItinerary(
   const trialByPassId = new Map(trial.rows.map((row) => [row.pass.id, row]))
 
   const recommendedPasses: ItineraryPassItem[] = allPasses
-    .filter((pass) => usedPassIds.has(pass.id))
+    .filter((pass) => {
+      if (usedPassIds.has(pass.id)) return true
+      // 作者沒手動標記、但試算涵蓋多處且回本的景點 Pass 也要進彙整，
+      // 不然主打 Pass 的行程公開頁只剩 eSIM。
+      const row = trialByPassId.get(pass.id)
+      return Boolean(row && row.coveredStops.length >= 2 && (row.verdictTone === 'worth' || row.verdictTone === 'close'))
+    })
     .map((pass) => {
       const row = trialByPassId.get(pass.id)
       const markedDays = [...(passUseDays.get(pass.id) || [])].sort((a, b) => a - b)
@@ -462,7 +468,9 @@ export function buildCommunityItinerary(
         ...pass,
         useDays: days.length ? days.map((d) => `Day ${d}`).join(' · ') : '全程通用',
         reason: verdict
-          ? `${authorName} 這趟用這張：${verdict}（粗估）`
+          ? usedPassIds.has(pass.id)
+            ? `${authorName} 這趟用這張：${verdict}（粗估）`
+            : `這趟景點用這張試算：${verdict}（粗估，出發前查官方清單）`
           : `${authorName} 在這趟行程有用到這張票券。`
       }
     })

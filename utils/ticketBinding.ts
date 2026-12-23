@@ -116,7 +116,6 @@ const ATTRACTION_COVERAGE: Array<{
     // 2026-12-22 依官方紫藍清單補齊（鑽石灣遊艇 2027/1/1 起不再免費，不列）
     placeIds: [
       'busan-songdo-cable',
-      'busan-blueline-mipo',
       'busan-shinsegae',
       'busan-arte-museum',
       'busan-cheongsapo-beach-train',
@@ -129,7 +128,7 @@ const ATTRACTION_COVERAGE: Array<{
       'busan-x-the-sky',
     ],
     namePattern:
-      /松島.*纜車|龍宮雲橋|天空膠囊|海岸列車|X the SKY|樂天世界|Spa Land|汗蒸幕|ARTE|Running Man|Skyline Luge|斜坡滑車|雷射/i,
+      /松島.*纜車|龍宮雲橋|海岸列車|X the SKY|樂天世界|Spa Land|汗蒸幕|ARTE|Running Man|Skyline Luge|斜坡滑車|雷射/i,
   },
   {
     passPattern: /discover seoul/i,
@@ -212,7 +211,9 @@ const PAID_ATTRACTION_RE =
   /樂園|迪士尼|環球影城|\bUSJ\b|水族館|展望台|澀谷\s*SKY|SHIBUYA SKY|晴空塔|纜車|天空膠囊|海岸列車|汗蒸幕|Spa Land|溫泉|博物館|美術館|玉泉洞|沖繩世界|文化王國|鐘乳石|大阪城|松山城|首爾塔|南山塔|海洋塔|熊本城|小倉城|名古屋城|豪斯登堡|哈比人村|哈比村|螢火蟲洞|蒂普亞|Te Puia|巴拿山|大皇宮|羅浮宮|凡爾賽宮|奧賽|天空塔|Sky Tower|哥拉巴園|地獄巡禮|仙巖園/i
 
 export function isPaidAttractionStop(stop: TicketStopLike): boolean {
-  const text = `${stop.name} ${stop.category || ''} ${(stop.tags || []).join(' ')} ${stop.note || ''}`
+  // 餐廳站不標需購票；備註提到附近景點也不算這一站要買票，只看站名／類別／標籤。
+  if (/餐廳|美食|咖啡|甜點|小吃|燒肉|拉麵|湯飯/.test(`${stop.category || ''} ${(stop.tags || []).join(' ')}`)) return false
+  const text = `${stop.name} ${stop.category || ''} ${(stop.tags || []).join(' ')}`
   // 商圈、市場、神社與免費海景不因名稱裡有景點字樣就硬標需購票。
   if (/商圈|市場|購物|百貨|神社|寺廟|海灘|大橋與蝦蝦飯/.test(text) && !/水族館|樂園|展望台|纜車|玉泉洞/.test(text)) {
     return false

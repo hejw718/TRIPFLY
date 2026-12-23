@@ -17,7 +17,11 @@ const ITINERARY_COVERS: Record<string, string> = {
   'kansai-4-days-usj-kobe': 'https://commons.wikimedia.org/wiki/Special:FilePath/Arashiyama_Bamboo_Grove.jpg?width=1200',
   'tokyo-3-days-weekend-sprint': 'https://commons.wikimedia.org/wiki/Special:FilePath/Shibuya_Crossing_at_night.jpg?width=1200',
   'shikoku-3-days-family': 'https://commons.wikimedia.org/wiki/Special:FilePath/Dogo_onsen_honkan_long_exposure.jpg?width=1200',
-  'kansai-5-days-classic': 'https://commons.wikimedia.org/wiki/Special:FilePath/Fushimi_Inari_Taisha_Senbon_Torii.jpg?width=1200'
+  'kansai-5-days-classic': 'https://commons.wikimedia.org/wiki/Special:FilePath/Fushimi_Inari_Taisha_Senbon_Torii.jpg?width=1200',
+  // 2026-12-23 補：比叡山不能用京都八坂塔充數；釜山 Pass 兩篇用松島雲端步道／廣安大橋
+  'community-kansai-1d-mxym1x8u': 'https://commons.wikimedia.org/wiki/Special:FilePath/Enryakuji_Konponchudo02s5s3200.jpg?width=1200',
+  'community-busan-1d-mxzgb006': 'https://commons.wikimedia.org/wiki/Special:FilePath/Songdo_Cloud_Trails_Skywalk_Songdo_Beach_Busan_(30809004917).jpg?width=1200',
+  'community-busan-2d-mxzg27b8': 'https://commons.wikimedia.org/wiki/Special:FilePath/Gwangalli_Beach_and_Gwangan_Bridge_Busan.jpg?width=1200'
 }
 
 export function getItineraryCover(

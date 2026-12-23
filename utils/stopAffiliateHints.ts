@@ -184,8 +184,10 @@ export function matchStopAffiliateHint(input: {
   // 機場站依抵達／返程分流（eSIM 只在 Day 1 抵達），不走一般關鍵字規則。
   if (input.stopName.includes("機場")) return airportHint({ ...input, text });
   for (const rule of RULES) {
+    // 只看站名：備註提到附近景點（例如午餐站寫「吃完去搭膠囊列車」）
+    // 不能把票券提示掛到這一站。
     const hit = rule.keywords.some((kw) =>
-      kw === "SKY" ? /\bSKY\b/.test(text) : text.toLowerCase().includes(kw.toLowerCase()),
+      kw === "SKY" ? /\bSKY\b/.test(input.stopName) : input.stopName.toLowerCase().includes(kw.toLowerCase()),
     );
     if (hit) {
       const ctx = { text, stopName: input.stopName, cityName: input.cityName };

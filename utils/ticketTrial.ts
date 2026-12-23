@@ -400,11 +400,16 @@ export function buildTicketTrial(input: {
     let suggestedDayNumbers: number[] = []
 
     if (kind === 'attraction-pass' || kind === 'single-ticket') {
-      const eligibleStops = stops.filter(
-        (stop) =>
-          !excludedStopKeys.has(`${stop.dayNumber}:${stop.index}`) &&
-          passCoversStop(pass, stop),
-      )
+      const seenCoveredPlaces = new Set<string>()
+      const eligibleStops = stops.filter((stop) => {
+        if (excludedStopKeys.has(`${stop.dayNumber}:${stop.index}`)) return false
+        if (!passCoversStop(pass, stop)) return false
+        // 同一景點的換票站＋入場站只算一處，避免「涵蓋 6 處」明細列 10 項。
+        const placeKey = stop.placeId || stop.name
+        if (seenCoveredPlaces.has(placeKey)) return false
+        seenCoveredPlaces.add(placeKey)
+        return true
+      })
       const window = bestWindow(
         eligibleStops,
         (stop) => stopTicketEstimate(stop) || 0,
