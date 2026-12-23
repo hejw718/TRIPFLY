@@ -58,6 +58,8 @@ export interface Place {
   nearestStation?: string
   /** 只在特定月份開放（琉璃光院春夏秋特別拝観這類）；自動排避開閉院月份，口袋指定仍排、靠 tips 警告查日期 */
   openMonths?: number[]
+  /** 適合的時段：morning（朝市，中午前收）、evening（夜景，天黑後才值得上山）；沒填＝什麼時段都行，見 utils/timeSlot.ts */
+  bestTime?: 'morning' | 'evening'
 }
 
 export interface ItineraryStop {

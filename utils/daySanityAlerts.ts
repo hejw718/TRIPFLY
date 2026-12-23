@@ -172,7 +172,7 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
     alerts.push({
       id: 'open-hours',
       level: 'warn',
-      title: `有 ${hoursConflicts.length} 站時間與營業時間／公休衝突`,
+      title: `有 ${hoursConflicts.length} 站時間要調整（營業時間、公休或時段）`,
       detail: `${hoursConflicts.join('；')}。請調整順序或縮短停留。`,
       stopIdx: firstConflictIdx,
     })

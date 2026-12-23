@@ -164,7 +164,7 @@ describe('buildDaySanityAlerts', () => {
       }),
     )
     expect(alerts).toHaveLength(1)
-    expect(alerts[0]).toMatchObject({ id: 'open-hours', stopIdx: 1, title: '有 2 站時間與營業時間／公休衝突' })
+    expect(alerts[0]).toMatchObject({ id: 'open-hours', stopIdx: 1, title: '有 2 站時間要調整（營業時間、公休或時段）' })
     expect(alerts[0].detail).toBe('「廣安里」今天公休；「南浦洞」今天公休。請調整順序或縮短停留。')
   })
 

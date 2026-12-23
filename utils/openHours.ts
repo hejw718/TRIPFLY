@@ -53,6 +53,64 @@ export function isKoreanMonthlyClosedStore(name?: string | null): boolean {
   return KOREAN_MONTHLY_CLOSED_RE.test(String(name || ''))
 }
 
+// 冬季：日本、韓國景點的冬季時段多數落在 11–3 月，取比較短的時間（寧可早到，不要關門後才到）
+const WINTER_MONTHS = [11, 12, 1, 2, 3]
+const HHMM = String.raw`(\d{1,2}):(\d{2})`
+const toMinutes = (h: string, m: string) => Number(h) * 60 + Number(m)
+const fmt = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
+function monthsOfSegment(seg: string): number[] | null {
+  if (/冬季/.test(seg)) return WINTER_MONTHS
+  const range = seg.match(/(\d{1,2})\s*[–\-~至]\s*(\d{1,2})\s*月/)
+  if (range) {
+    const a = Number(range[1])
+    const b = Number(range[2])
+    const out: number[] = []
+    for (let m = a; ; m = (m % 12) + 1) {
+      out.push(m)
+      if (m === b || out.length > 12) break
+    }
+    return out
+  }
+  const single = seg.match(/(?:^|[^\d])(\d{1,2})\s*月/)
+  return single ? [Number(single[1])] : null
+}
+
+/**
+ * 依月份換成當季營業時間：「06:00 - 17:00（冬季 07:00 - 16:00）」在 1 月回傳「07:00 - 16:00」。
+ * 認得：冬季 HH:MM - HH:MM、冬季 HH:MM 開、冬季至 HH:MM、M–N月至 HH:MM、M–N月 HH:MM 開、M月 HH:MM - HH:MM。
+ * 夏季延長、點燈、末班、最終入場、授與所這類附註不改（照平常時間排不會關門後才到）。
+ * 沒有月份、沒有季節寫法、看不懂就原樣回傳。
+ */
+export function seasonalOpenHours(openHours: string | null | undefined, month?: number | null): string {
+  const raw = String(openHours || '')
+  if (!raw || month == null) return raw
+  const head = raw.split(/[（(]/)[0]
+  const base = head.match(new RegExp(`${HHMM}\\s*[-–—~至]\\s*${HHMM}`)) || raw.match(new RegExp(`${HHMM}\\s*[-–—~至]\\s*${HHMM}`))
+  if (!base) return raw
+  let open = toMinutes(base[1], base[2])
+  let close = toMinutes(base[3], base[4])
+  let changed = false
+  const notes = [...raw.matchAll(/[（(]([^）)]*)[）)]/g)].map((m) => m[1]).join('、')
+  for (const seg of notes.split(/[、，,；;]/)) {
+    if (/點燈|末班|最終|最後|授與所|L\.?O|夏季/.test(seg)) continue
+    const months = monthsOfSegment(seg)
+    if (!months || !months.includes(month)) continue
+    const full = seg.match(new RegExp(`${HHMM}\\s*[-–—~]\\s*${HHMM}`))
+    const opens = seg.match(new RegExp(`${HHMM}\\s*開`))
+    const until = seg.match(new RegExp(`至\\s*${HHMM}`))
+    if (full) {
+      open = toMinutes(full[1], full[2])
+      close = toMinutes(full[3], full[4])
+      changed = true
+    } else {
+      if (opens) { open = toMinutes(opens[1], opens[2]); changed = true }
+      if (until) { close = toMinutes(until[1], until[2]); changed = true }
+    }
+  }
+  return changed ? `${fmt(open)} - ${fmt(close)}` : raw
+}
+
 /**
  * 排的時間跟營業時間衝突嗎（時間軸「營業時間衝突」警告與加景點挑位置共用同一套判定）。
  * 只認得「HH:MM–HH:MM」；24 小時、戶外、跨午夜營業、看不懂的格式都當作不衝突。
@@ -61,8 +119,10 @@ export function openHoursClash(
   openHours: string | null | undefined,
   startMin: number,
   endMin: number,
+  /** 這天的月份：有季節時段（冬季 16:00 關）就照當季判定 */
+  month?: number | null,
 ): { kind: 'early' | 'late'; openMin: number; closeMin: number } | null {
-  const raw = (openHours || '').trim()
+  const raw = seasonalOpenHours(openHours, month).trim()
   if (!raw) return null
   if (/24\s*小時|全天|全日|outdoor/i.test(raw)) return null
   // 分段營業（午餐 11:00–15:00／晚餐 17:00–22:00）要逐段判定：

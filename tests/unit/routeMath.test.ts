@@ -23,7 +23,7 @@ const haeundae = makePlace('t-haeundae', 35.1587, 129.1604, { stayMinutes: 120 }
 describe('formatTripDayDate／tripDayDateString：每天的日期', () => {
   it('第 1 天就是出發日', () => {
     expect(tripDayDateString('2026-12-14', 1)).toBe('2026-12-14')
-    expect(formatTripDayDate('2026-12-14', 1)).toEqual({ shortLabel: '12月14日 (一)', weekdayChar: '一' })
+    expect(formatTripDayDate('2026-12-14', 1)).toEqual({ shortLabel: '12月14日 (一)', weekdayChar: '一', month: 12 })
   })
 
   it('跨月、跨年都算對', () => {

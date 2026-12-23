@@ -63,6 +63,7 @@ import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
 import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore, openHoursClash, parseClosedWeekdays, isClosedOnWeekday } from "~/utils/openHours";
+import { timeSlotWarning } from "~/utils/timeSlot";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { countTripStops, countDayStops } from "~/utils/myTrips";
 import {
@@ -1466,12 +1467,13 @@ function getClosedDayWarning(place: Place): string | null {
   return null;
 }
 
-// 檢核排到的抵達／離開時間是否與景點營業時間衝突（尚未開門或已打烊）
+// 檢核排到的抵達／離開時間是否與景點營業時間衝突（尚未開門或已打烊）：
+// 營業時間照當天月份（北海道神宮冬季 16:00 關）；沒衝突再看時段（夜景排上午、朝市排下午）
 function getOpenHoursConflict(place: Place, idx: number): string | null {
   const stop = delayedStops.value[idx];
   if (!stop) return null;
-  const clash = openHoursClash(place.openHours, stop.actualStartMin, stop.actualEndMin);
-  if (!clash) return null;
+  const clash = openHoursClash(place.openHours, stop.actualStartMin, stop.actualEndMin, currentDayDateInfo.value?.month);
+  if (!clash) return timeSlotWarning(place, stop.actualStartMin);
   if (clash.kind === "early") {
     return `尚未開門：此處 ${minutesToHhmm(clash.openMin)} 才營業（目前排 ${minutesToHhmm(stop.actualStartMin)} 抵達）`;
   }
@@ -1511,6 +1513,7 @@ function hoursClashesIfInserted(trial: Place[], insertedAt: number, day = curren
   );
   const out: HoursClashInfo[] = [];
   const seen: Record<string, number> = {};
+  const month = formatTripDayDate(state.value.startDate, day.dayNumber || 1)?.month;
   // 時間軸顯示過了午夜會從 00:xx 重來：這裡接著往上加（00:37 → 24:37），才不會誤判成「還沒開」
   let dayOffset = 0;
   let lastMin = -1;
@@ -1527,9 +1530,14 @@ function hoursClashesIfInserted(trial: Place[], insertedAt: number, day = curren
     if (!Number.isFinite(rawStart) || !Number.isFinite(rawEnd)) return;
     const start = monotonic(rawStart);
     const end = monotonic(rawEnd);
-    const clash = openHoursClash(place.openHours, start, end);
-    if (!clash) return;
+    const clash = openHoursClash(place.openHours, start, end, month);
+    const slot = clash ? null : timeSlotWarning(place, start);
+    if (!clash && !slot) return;
     seen[place.id] = (seen[place.id] || 0) + 1;
+    if (!clash) {
+      out.push({ key: `${place.id}#${seen[place.id]}`, text: `「${place.name}」${slot}` });
+      return;
+    }
     out.push({
       key: `${place.id}#${seen[place.id]}`,
       text:

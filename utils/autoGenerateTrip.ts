@@ -8,7 +8,8 @@ import {
 import { AIRPORT_ARRIVAL_BUFFER_MINUTES, calculateDistanceKm, computeDayTimeline, DAY_TRAVEL_WARNING_MINUTES, estimateTravelMinutes, inferStopMealLabel, isMealPlace, isParkLikePlace, isStairsHeavyPlace, suggestOptimizedDayOrder } from '~/utils/routeMath'
 import { buildPlaceholderHotel } from '~/data/sampleHotels'
 import { resolveDestinationProfile } from '~/utils/destination'
-import { isClosedOnWeekday, isKoreanMonthlyClosedStore } from '~/utils/openHours'
+import { isClosedOnWeekday, isKoreanMonthlyClosedStore, seasonalOpenHours } from '~/utils/openHours'
+import { bestTimeOf, EVENING_FROM_MIN, eveningWaitStarts, MORNING_UNTIL_MIN } from '~/utils/timeSlot'
 import type { CityId, FlightSchedule, Place, PlannerState, StopMealTag } from '~/types/travel'
 
 // 依喜好自動排的目的地清單（首頁與建立彈窗共用，順序一致）
@@ -103,7 +104,9 @@ export function finalizeGeneratedDay(
   stayOverrides?: Record<number, number>,
   customStartTime?: string,
   /** 站序已照搭車分鐘排好（近郊日）：不再用公里數重排 */
-  keepOrder = false
+  keepOrder = false,
+  /** 當天月份（1–12）：營業時間有冬季／月份時段時照當月判斷 */
+  month?: number
 ): { places: Place[]; stayOverrides?: Record<number, number>; startTime?: string } {
   let places = [...inputPlaces]
   // 第一站就早到（只排當地沒有住宿站，一出門就是景點）：晚點出門等開門，不要把它挪走或刪掉
@@ -136,8 +139,15 @@ export function finalizeGeneratedDay(
     // 只套用有實質收益的更順順序；少走 0.5km 這種微調不值得把餐別時段弄亂
     if (opt.hasImprovement) places = opt.optimizedPlaces
   }
-  const timelineOf = (list: Place[]) =>
-    computeDayTimeline(list, idx + 1, mode as 'transit' | 'car', flight, indexOverrides(list), customStartTime)
+  const timelineOf = (list: Place[]) => {
+    const tl = computeDayTimeline(list, idx + 1, mode as 'transit' | 'car', flight, indexOverrides(list), customStartTime)
+    if (keepOrder) return tl
+    // 夜景站下午就到：等到 16:30 再上山（顯示端 generatedMealOverrides 也指定同一個開始時間）
+    const wait = eveningWaitStarts(list, tl.map((t) => (t ? toMin(t.arrivalTime) : null)))
+    return Object.keys(wait).length
+      ? computeDayTimeline(list, idx + 1, mode as 'transit' | 'car', flight, indexOverrides(list), customStartTime, wait)
+      : tl
+  }
   const toMin = (hhmm: string) => {
     const [h, m] = hhmm.split(':').map(Number)
     return (h || 0) * 60 + (m || 0)
@@ -147,8 +157,10 @@ export function finalizeGeneratedDay(
     for (let i = 0; i < list.length; i++) {
       // 分段營業（午餐／晚餐兩段）取最早開門與最晚關門，
       // 只看第一段會把晚餐時段的店誤判打烊刪掉（人形町今半 17:00 後被刪）
-      const ranges = [...(list[i].openHours || '').matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
-      if (!ranges.length || /24\s*小時/.test(list[i].openHours || '')) continue
+      // 冬季時段（北海道神宮冬季 16:00 關）照當天月份換掉，不然 16:12 才到也不算衝突
+      const hours = seasonalOpenHours(list[i].openHours || '', month)
+      const ranges = [...hours.matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
+      if (!ranges.length || /24\s*小時/.test(hours)) continue
       const openMin = Math.min(...ranges.map((m) => Number(m[1]) * 60 + Number(m[2])))
       const closeMin = Math.max(
         ...ranges.map((m) => {
@@ -163,7 +175,8 @@ export function finalizeGeneratedDay(
       // 當天最後一站早到（例如只賣晚餐的店 15:30 到、17:00 開）是留空檔等開門，
       // 顯示層晚餐指定 17:30 開始；不要當衝突把整天站點刪光
       const hotelIds = new Set(Array.isArray(hotelId) ? hotelId : hotelId ? [hotelId] : [])
-      const isLastNonBase = list.slice(i + 1).every((p) => airportIdSet.has(p.id) || hotelIds.has(p.id))
+      // 後面只剩夜景站也算最後一站（晚餐後再上山看夜景）
+      const isLastNonBase = list.slice(i + 1).every((p) => airportIdSet.has(p.id) || hotelIds.has(p.id) || bestTimeOf(p) === 'evening')
       if (arr < openMin && !(isLastNonBase && openMin - arr <= 180)) {
         return { idx: i, kind: 'early' as const, openMin, closeMin, arr, dep }
       }
@@ -192,6 +205,31 @@ export function finalizeGeneratedDay(
     (Array.isArray(airportId) ? airportId : airportId ? [airportId] : [])
   )
   const isBase = (p: Place) => airportIdSet.has(p.id) || hotelIdSet.has(p.id)
+  const arrivalsOf = (list: Place[]) => timelineOf(list).map((t) => toMin(t.arrivalTime))
+  // 時段偏好（朝市早上、夜景天黑後）：近郊日照車程排序，不動
+  const slotStops = keepOrder ? [] : places.filter((p) => !isBase(p) && bestTimeOf(p))
+  for (const stop of slotStops) {
+    const from = places.indexOf(stop)
+    if (from < 0) continue
+    const rest = places.filter((p) => p !== stop)
+    let firstFree = 0
+    while (firstFree < rest.length && isBase(rest[firstFree])) firstFree++
+    let lastFree = rest.length
+    while (lastFree > firstFree && isBase(rest[lastFree - 1])) lastFree--
+    const withAt = (at: number) => [...rest.slice(0, at), stop, ...rest.slice(at)]
+    if (bestTimeOf(stop) === 'morning') {
+      places = withAt(firstFree)
+      continue
+    }
+    // 夜景：先試晚餐後（當天最後），不行再試晚餐前；都不行就留在最後，下面再判斷要不要拿掉
+    const lastMealIdx = rest.slice(firstFree, lastFree).map((p) => isMealPlace(p)).lastIndexOf(true)
+    const candidates = [lastFree, ...(lastMealIdx >= 0 ? [firstFree + lastMealIdx] : [])]
+    const ok = candidates.map(withAt).find((list) => {
+      const arr = arrivalsOf(list)[list.indexOf(stop)]
+      return arr >= EVENING_FROM_MIN && endMinOf(list) <= endCap && !conflictOf(list)
+    })
+    places = ok ?? withAt(lastFree)
+  }
   // 營業衝突先救：太早到挪到當天最後（回程機場前）、太晚離開先縮短停留／往前挪
   const triedMove = new Set<string>()
   for (let guard = 0; guard < 10; guard++) {
@@ -273,7 +311,7 @@ export function finalizeGeneratedDay(
     const mealIdx = places.map((p, i) => (p.category === '知名餐廳' ? i : -1)).filter((i) => i >= 0)
     const lunchIdx = mealIdx.filter((i) => toMin(tl[i].arrivalTime) >= 10 * 60 && toMin(tl[i].arrivalTime) < 15 * 60)
     // 當天最後一站的餐廳是晚餐位（下午到、指定 17:30 開始），不要當第二頓午餐刪掉
-    const lastNonBaseIdx = places.map((p, i) => (isBase(p) ? -1 : i)).filter((i) => i >= 0).pop()
+    const lastNonBaseIdx = places.map((p, i) => (isBase(p) || bestTimeOf(p) === 'evening' ? -1 : i)).filter((i) => i >= 0).pop()
     if (lunchIdx.length > 1 && lunchIdx[1] !== lastNonBaseIdx) places.splice(lunchIdx[1], 1)
     const tl2 = timelineOf(places)
     const dinnerIdx = places
@@ -281,8 +319,23 @@ export function finalizeGeneratedDay(
       .filter((i) => i >= 0 && toMin(tl2[i].arrivalTime) >= 17 * 60 && toMin(tl2[i].arrivalTime) < 21 * 60 + 30)
     if (dinnerIdx.length > 1) places.splice(dinnerIdx[1], 1)
   }
+  // 排完還是錯時段（夜景天黑前、朝市過午）：從這天拿掉，交給補站排到別天
+  // （移動日下午才到函館，朝市不要硬排下午）
+  if (slotStops.length) {
+    const arr = arrivalsOf(places)
+    places = places.filter((p, i) => {
+      const slot = slotStops.includes(p) ? bestTimeOf(p) : null
+      if (slot === 'evening') return arr[i] >= EVENING_FROM_MIN
+      if (slot === 'morning') return arr[i] <= MORNING_UNTIL_MIN
+      return true
+    })
+  }
   return { places, stayOverrides: indexOverrides(places), ...(shiftedStart ? { startTime: shiftedStart } : {}) }
 }
+
+// 這站後面只剩住宿／機場（或晚餐後才去的夜景站）：是當天最後一餐的位子
+const onlyEveningAfter = (places: Place[], i: number) =>
+  places.slice(i + 1).every((q) => q.category === '交通樞紐' || q.category === '住宿區域' || bestTimeOf(q) === 'evening')
 
 // 生成後把餐別寫死成覆寫：標籤跟實際時段一致，不靠店名猜。
 // 晚餐太早到（14:30–17:00 之間、又是當天最後一站）就留空檔到 17:30 再吃，
@@ -332,7 +385,7 @@ export function generatedMealOverrides(
       } else if (!hasLaterRestaurant || arr >= 16 * 60 + 30) {
         // 下午就被排到的晚餐：標晚餐並留空檔到 17:00 再吃（後面接夜市也順），
         // 不要 15:43 就吃晚餐還沒標籤；是當天最後一站則 17:30 再吃
-        const isLastStop = places.slice(i + 1).every((q) => q.category === '交通樞紐' || q.category === '住宿區域')
+        const isLastStop = onlyEveningAfter(places, i)
         meal[i] = 'dinner'
         if (isLastStop) start[i] = '17:30'
         else if (arr < 16 * 60 + 30) start[i] = '17:00'
@@ -356,7 +409,7 @@ export function generatedMealOverrides(
       delete start[i]
     } else if (
       label === 'lunch' &&
-      places.slice(i + 1).every((q) => q.category === '交通樞紐' || q.category === '住宿區域')
+      onlyEveningAfter(places, i)
     ) {
       // 下午就到的第二家餐廳是晚餐位：標晚餐、17:30 再吃，不要跟午餐同標籤
       meal[i] = 'dinner'
@@ -374,6 +427,11 @@ export function generatedMealOverrides(
         meal[i] = 'none'
       }
     })
+  }
+  // 夜景站下午就到：16:30 再上山，跟收尾判斷時段用同一套
+  {
+    const tl2 = computeDayTimeline(places, dayIdx + 1, 'transit', flight, stayOverrides, customStartTime, start)
+    Object.assign(start, eveningWaitStarts(places, tl2.map((t) => (t ? toMin(t.arrivalTime) : null))))
   }
   return {
     ...(Object.keys(meal).length ? { stopMealOverrides: meal } : {}),
@@ -688,7 +746,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       idx === perDay.length - 1,
       Object.keys(remapped).length ? remapped : undefined,
       dayStartTimes[idx],
-      dayTripDayIdx.has(idx)
+      dayTripDayIdx.has(idx),
+      monthOfDay(idx) ?? undefined
     )
     dayStayOverrides[idx] = result.stayOverrides
     if (result.startTime) dayStartTimes[idx] = result.startTime
@@ -1613,6 +1672,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (parkDayIdx.has(idx) && perDay[idx].some((p) => chosenParks.includes(p))) continue
     if (dayTripDayIdx.has(idx)) continue
     const tried = new Set<string>()
+    const slotRetry = new Set<string>()
     for (let guard = 0; guard < 8; guard++) {
       const stats = dayStats(idx)
       const needMeal = isFirst ? !stats.hasDinner : !stats.hasLunch || !stats.hasDinner
@@ -1628,8 +1688,12 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       if (needMeal) {
         const tag = !isFirst && !stats.hasLunch ? '午餐' : '晚餐'
         candidate = pickRestaurant(perDay[idx], tag, tried, idx) || mealFallbackSight(perDay[idx], tried, idx)
-        if (!candidate) break
-      } else {
+        // 餐廳補不到（之後會放「住宿附近找吃的」）但景點不夠：照樣補景點，
+        // 不要整天停在一個景點（夜景／朝市被移出這天後下午整段空著）
+        if (!candidate && !needSight) break
+      }
+      const forMeal = candidate != null
+      if (!candidate) {
         const hasBig = perDay[idx].some((p) => !isBasePlace(p) && isBigSight(p))
         candidate =
           remaining
@@ -1658,6 +1722,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         if (!candidate) break
       }
       tried.add(candidate.id)
+      if (bestTimeOf(candidate) === 'evening') slotRetry.add(candidate.id)
       const trial = [...perDay[idx]]
       if (candidate.category === '知名餐廳' && !stats.hasLunch && !isFirst) {
         insertLunch(trial, idx, candidate)
@@ -1680,7 +1745,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         (afterStats.hasLunch && !stats.hasLunch) || (afterStats.hasDinner && !stats.hasDinner)
       const improved =
         finalized.some((p) => p.id === candidate!.id) &&
-        (needMeal
+        (forMeal
           ? mealGained
           : (afterSights > stats.sights || afterMeals > stats.meals) &&
             // 補站不能擠掉原本的午晚餐，也不能補到移動超警告線或過 22:00（之後減站會刪別站）
@@ -1692,8 +1757,11 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         perDay[idx] = finalized
         if (candidate.category === '知名餐廳') usedR.add(candidate.id)
         else takeFromRemaining(candidate)
-        if (needMeal) mealShortfallNotes[idx] = undefined
-      } else if (needMeal) {
+        // 夜景站早先試過、因為當天太早排完（下午兩點就結束）被拿掉：補了別站後再給一次機會
+        for (const id of slotRetry) tried.delete(id)
+        slotRetry.clear()
+        if (forMeal) mealShortfallNotes[idx] = undefined
+      } else if (forMeal) {
         // 餐廳在庫卻塞不進去，通常是當天景點排太滿把晚餐擠掉：
         // 拿掉權重最低的一個景點換這一餐（完整天至少留一個景點），
         // 不要只試下一家店、最後整餐放棄
@@ -2118,7 +2186,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (!isPark) {
       const stats = dayStats(idx)
       const di = stats.labels.indexOf('晚餐')
-      if (di >= 0 && perDay[idx].slice(di + 1).some((p) => !isBasePlace(p))) {
+      // 晚餐後接夜景是刻意的（天黑後上山），不算
+      if (di >= 0 && perDay[idx].slice(di + 1).some((p) => !isBasePlace(p) && bestTimeOf(p) !== 'evening')) {
         const cur = perDay[idx]
         const dinner = cur[di]
         const trial = cur.filter((_, i) => i !== di)
@@ -2238,6 +2307,45 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     }
   }
 
+  // 時段守門：收尾之後的補餐／減站沒有再跑時段判斷，最後再檢查一次。
+  // 夜景天黑前到：先試挪到當天最後（晚餐後），不行就拿掉；朝市過午才到：拿掉
+  // 近郊日也要守：照車程排的順序不動，但夜景早上到、朝市下午到一樣拿掉
+  const slotDroppedIds = new Set<string>()
+  for (let idx = 0; idx < daysCount; idx++) {
+    for (let guard = 0; guard < 3; guard++) {
+      const cur = perDay[idx]
+      const starts = startsOf(cur, idx)
+      const badIdx = cur.findIndex((p, i) => {
+        const slot = isBasePlace(p) ? null : bestTimeOf(p)
+        return (slot === 'evening' && starts[i] < EVENING_FROM_MIN) || (slot === 'morning' && starts[i] > MORNING_UNTIL_MIN)
+      })
+      if (badIdx < 0) break
+      const bad = cur[badIdx]
+      const prevOv = dayStayOverrides[idx]
+      const before = statsFor(cur, idx)
+      const without = cur.filter((p) => p !== bad)
+      if (bestTimeOf(bad) === 'evening') {
+        const moved = [...without]
+        pushBeforeAirport(moved, bad)
+        dayStayOverrides[idx] = remapStay(cur, moved, prevOv)
+        const after = statsFor(moved, idx)
+        if (
+          startsOf(moved, idx)[moved.indexOf(bad)] >= EVENING_FROM_MIN &&
+          endFits(after, idx) &&
+          (!before.hasLunch || after.hasLunch) &&
+          (!before.hasDinner || after.hasDinner)
+        ) {
+          perDay[idx] = moved
+          continue
+        }
+      }
+      dayStayOverrides[idx] = remapStay(cur, without, prevOv)
+      perDay[idx] = without
+      slotDroppedIds.add(bad.id)
+      remaining = [bad, ...remaining.filter((q) => q !== bad)]
+    }
+  }
+
   // 必去口袋沒排進去一定要明說：哪個、為什麼，不能默默消失
   const placedIds = new Set(perDay.flat().map((p) => p.id))
   const poolById = new Map([...opts.sights, ...opts.restaurants].map((p) => [p.id, p]))
@@ -2246,9 +2354,14 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     .map((id) => {
       const p = poolById.get(id)
       const name = p?.name || id
+      const slot = p && slotDroppedIds.has(id) ? bestTimeOf(p) : null
       const reason = !p
         ? '不在景點資料裡，這次沒排進去'
-        : isFarFromHotel(p)
+        : slot === 'evening'
+          ? '要天黑後去，這趟排得到它的那天晚上趕不回住宿'
+          : slot === 'morning'
+            ? '要早上去，這趟排得到它的那天早上到不了'
+            : isFarFromHotel(p)
           ? '離住宿太遠，要獨佔一整天，這趟天數排不下'
           : '這趟天數排不進去'
       return `你指定的「${name}」沒排進去：${reason}，可以加天數或從景點庫手動加入`

@@ -1013,7 +1013,7 @@ export function formatMinutesToTime(totalMinutes: number): string {
 export function formatTripDayDate(
   startDate: string | undefined,
   dayNumber: number
-): { shortLabel: string; weekdayChar: string } | null {
+): { shortLabel: string; weekdayChar: string; month: number } | null {
   if (!startDate) return null
   const parts = startDate.split('-').map(Number)
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
@@ -1023,7 +1023,8 @@ export function formatTripDayDate(
   const weekdayChar = weekdays[date.getDay()]
   return {
     shortLabel: `${date.getMonth() + 1}月${date.getDate()}日 (${weekdayChar})`,
-    weekdayChar
+    weekdayChar,
+    month: date.getMonth() + 1
   }
 }
 
