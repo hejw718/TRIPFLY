@@ -1,42 +1,37 @@
-// 繪本手冊的季節主題：看「行程日期」決定，不看今天。
-// 12 月去的行程，11 月打開手冊也是聖誕版；聖誕節過完才出發就不套。
-// 之後要加櫻花、紅葉、新年，在這裡加一季即可。
+// 手冊與行程圖卡的季節裝飾：看「出發日」的月份決定，不看今天。
+//   春 3–5 月、夏 6–8 月、秋 9–11 月、冬 12–2 月（冬天整季都用聖誕老公公＋麋鹿那套）
+// 目的地目前都在北半球，沒處理南半球季節相反。
+// 還沒畫好的季節不在 SEASON_ART_READY 裡，該季就照一般風格、不出現選擇列。
 
-export type BookSeason = 'christmas'
+export type BookSeason = 'spring' | 'summer' | 'autumn' | 'winter'
 
-interface SeasonRange {
-  id: BookSeason
-  /** 月、日（含頭尾） */
-  from: [number, number]
-  to: [number, number]
+export const SEASON_LABEL: Record<BookSeason, string> = {
+  spring: '春日',
+  summer: '夏日',
+  autumn: '秋日',
+  winter: '冬日'
 }
 
-const SEASONS: SeasonRange[] = [
-  // 12/1 起各地聖誕市集、點燈陸續開始，到聖誕節當天
-  { id: 'christmas', from: [12, 1], to: [12, 25] }
-]
+const SEASON_ART_READY: ReadonlySet<BookSeason> = new Set(['winter'])
 
-function parseYmd(text: string | undefined): Date | null {
-  const m = text?.match(/^(\d{4})-(\d{2})-(\d{2})/)
+function seasonOfMonth(month: number): BookSeason {
+  if (month >= 3 && month <= 5) return 'spring'
+  if (month >= 6 && month <= 8) return 'summer'
+  if (month >= 9 && month <= 11) return 'autumn'
+  return 'winter'
+}
+
+/** 出發日所在季節；沒填出發日或格式不對回 null */
+export function tripSeasonFor(startDate: string | undefined): BookSeason | null {
+  const m = startDate?.match(/^(\d{4})-(\d{2})-(\d{2})/)
   if (!m) return null
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const month = Number(m[2])
+  if (month < 1 || month > 12) return null
+  return seasonOfMonth(month)
 }
 
-function inRange(date: Date, range: SeasonRange): boolean {
-  const md = (date.getMonth() + 1) * 100 + date.getDate()
-  return md >= range.from[0] * 100 + range.from[1] && md <= range.to[0] * 100 + range.to[1]
-}
-
-/** 行程任何一天落在季節區間內就套用；沒填出發日不套 */
-export function bookSeasonFor(startDate: string | undefined, dayCount: number): BookSeason | null {
-  const start = parseYmd(startDate)
-  if (!start) return null
-  const days = Math.max(1, Math.min(dayCount || 1, 60))
-  for (const season of SEASONS) {
-    for (let i = 0; i < days; i++) {
-      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
-      if (inRange(d, season)) return season.id
-    }
-  }
-  return null
+/** 有畫好裝飾的季節才回傳，否則 null（照一般風格） */
+export function decorSeasonFor(startDate: string | undefined): BookSeason | null {
+  const season = tripSeasonFor(startDate)
+  return season && SEASON_ART_READY.has(season) ? season : null
 }

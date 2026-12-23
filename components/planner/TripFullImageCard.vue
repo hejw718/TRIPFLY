@@ -4,7 +4,8 @@ import { formatDurationShortZh } from '~/utils/routeMath'
 import type { TripExportDay, TripExportModel, TripExportStop } from '~/utils/tripExportModel'
 import type { TripThemeId } from '~/utils/tripTheme'
 import { loadHuninnFont } from '~/utils/loadHuninnFont'
-import XmasTripCard, { type XmasCardVariant } from '~/components/planner/XmasTripCard.vue'
+import SeasonTripCard from '~/components/planner/SeasonTripCard.vue'
+import type { SeasonCard } from '~/utils/seasonStyle'
 
 export type ImageCardTheme = TripThemeId
 
@@ -15,12 +16,12 @@ const props = withDefaults(
     /** 只畫這一天（一天一張）；不給就畫全程 */
     dayNumber?: number | null
     /** 聖誕款式（聖誕期間的行程才給）：有給就用聖誕圖卡，蓋過一般風格 */
-    xmasVariant?: XmasCardVariant | null
+    seasonCard?: SeasonCard | null
   }>(),
   {
     theme: 'timetable',
     dayNumber: null,
-    xmasVariant: null
+    seasonCard: null
   }
 )
 
@@ -136,7 +137,7 @@ function loadRouteGeometry() {
 }
 
 watch([isMapRoute, routeSignature], loadRouteGeometry, { immediate: true })
-watch([isPicturebook, () => props.xmasVariant], ([v, x]) => { if (v || x) loadHuninnFont() }, { immediate: true })
+watch([isPicturebook, () => props.seasonCard], ([v, x]) => { if (v || x) loadHuninnFont() }, { immediate: true })
 
 /** 產 PNG 前等線形載入（上限 9 秒，逾時就用當下畫面：直線＋示意標籤） */
 async function waitForRoutes(): Promise<void> {
@@ -202,9 +203,10 @@ function mapLayoutForDay(day: TripExportDay) {
 
 <template>
   <!-- 全程一張長圖：固定 390px 設計寬（2x 轉 PNG = 780px），純 CSS + inline SVG -->
-  <div v-if="xmasVariant" class="w-[390px] box-border select-none" data-testid="xmas-trip-card">
-    <XmasTripCard
-      :variant="xmasVariant"
+  <div v-if="seasonCard" class="w-[390px] box-border select-none" data-testid="season-trip-card">
+    <SeasonTripCard
+      :season="seasonCard.season"
+      :variant="seasonCard.style"
       :city-label="model.cityLabel"
       :title="model.title"
       :scope-label="scopeLabel"

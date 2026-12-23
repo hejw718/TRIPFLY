@@ -13,9 +13,9 @@ import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
 import PictureBookSheet from "~/components/planner/PictureBookSheet.vue";
-import XmasLights from "~/components/planner/XmasLights.vue";
-import XmasWalkers from "~/components/planner/XmasWalkers.vue";
-import { bookSeasonFor } from "~/utils/bookSeason";
+import SeasonDecor from "~/components/planner/SeasonDecor.vue";
+import { SEASON_LABEL, decorSeasonFor } from "~/utils/bookSeason";
+import { SEASON_STYLE_OPTIONS, readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from "~/utils/seasonStyle";
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
 import { TRIP_THEME_OPTIONS, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
 import { flightEventsForDay } from "~/utils/flightTimeline";
@@ -78,8 +78,16 @@ const handbookTheme = computed(() =>
   resolveHandbookTheme({ query: route.query.theme, local: localTheme.value, saved: state.value?.handbookTheme }),
 );
 const isPicturebookTheme = computed(() => handbookTheme.value === "picturebook");
-// 季節主題看行程日期（12/1–12/25 有一天在內就是聖誕版），每種風格都套
-const handbookSeason = computed(() => (state.value ? bookSeasonFor(state.value.startDate, state.value.days.length) : null));
+// 季節裝飾看出發日月份（冬天整季都是聖誕老公公那套），每種風格都套；款式跟圖卡共用、記在這台裝置
+const handbookSeason = computed(() => (state.value ? decorSeasonFor(state.value.startDate) : null));
+const seasonStyle = ref<SeasonCardStyle | null>(null);
+const handbookSeasonCard = computed<SeasonCard | null>(() =>
+  handbookSeason.value && seasonStyle.value ? { season: handbookSeason.value, style: seasonStyle.value } : null,
+);
+function setSeasonStyle(style: SeasonCardStyle | null) {
+  seasonStyle.value = style;
+  saveSeasonStyle(tripId.value, style);
+}
 const themeOptions = TRIP_THEME_OPTIONS;
 const savingTheme = ref(false);
 watch(handbookTheme, (t) => { if (t === "journal" || t === "picturebook") loadHuninnFont(); }, { immediate: true });
@@ -853,6 +861,7 @@ onMounted(async () => {
   // 檢查本機是否有此行程的編輯權限
   try {
     localTheme.value = localStorage.getItem(`tripfly_handbook_theme_${tripId.value}`) || "";
+    seasonStyle.value = readSeasonStyle(tripId.value);
     const savedKey = localStorage.getItem(`tripfly_edit_key_${tripId.value}`) || "";
     localEditKey.value = savedKey;
     const hasLocalDraft = Boolean(localStorage.getItem(`tripfly_planner_v2_${tripId.value}`));
@@ -937,10 +946,13 @@ onBeforeUnmount(() => {
     <!-- 獨立 PWA 出門手冊主畫面（所有風格共用） -->
     <template v-else>
       <!-- 標題列不吸頂，往下滑只留天數切換條 -->
-      <header class="relative px-4 pt-3 pb-2.5 space-y-2.5" :class="handbookSeason === 'christmas' ? (isPicturebookTheme ? 'pt-9' : 'pt-9 !pb-16') : ''" :data-season="handbookSeason || undefined">
-        <!-- 聖誕版：上緣一串彩燈，每種風格都掛 -->
-        <XmasLights v-if="handbookSeason === 'christmas'" outline="#1E3240" />
-        <XmasWalkers v-if="handbookSeason === 'christmas' && !isPicturebookTheme" outline="#1E3240" />
+      <header
+        class="relative px-4 pt-3 pb-2.5 space-y-2.5"
+        :class="handbookSeasonCard ? (handbookSeasonCard.style === 'cozy' ? 'season-head-cozy !pt-[84px]' : 'season-head-sticker !pt-[100px]') : ''"
+        :data-season="handbookSeasonCard ? `${handbookSeasonCard.season}-${handbookSeasonCard.style}` : undefined"
+      >
+        <!-- 季節裝飾：上緣吊飾／彩旗＋聖誕老公公或雪橇，每種風格都掛（裝飾不吃點擊） -->
+        <SeasonDecor v-if="handbookSeasonCard" :season="handbookSeasonCard.season" :variant="handbookSeasonCard.style" part="top" />
         <!-- 回首頁入口：手冊是獨立版型沒有網站導覽列，logo 與「回首頁」都連回 / -->
         <div class="flex items-center justify-between gap-2">
           <NuxtLink to="/" class="flex items-baseline gap-2 group shrink-0" aria-label="直直走 SmoothWay 首頁">
@@ -961,7 +973,7 @@ onBeforeUnmount(() => {
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 text-[10px] font-mono-num text-[#4A6B5D] uppercase tracking-[0.14em]">
               <span>{{ cityLabel }} · 出門手冊</span>
-              <span v-if="handbookSeason === 'christmas'" class="rounded-full bg-[#B5432E] px-2 py-px text-mini font-bold tracking-normal normal-case text-white" data-testid="xmas-badge">聖誕版</span>
+              <span v-if="handbookSeasonCard" class="rounded-full bg-[#B5432E] px-2 py-px text-mini font-bold tracking-normal normal-case text-white" data-testid="season-badge">{{ SEASON_LABEL[handbookSeasonCard.season] }}版</span>
             </div>
             <h1 class="text-base sm:text-lg font-bold text-[#1E3240] min-w-0 break-words">
               {{ state.title }}
@@ -1027,6 +1039,28 @@ onBeforeUnmount(() => {
             >
               <span class="inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
               {{ opt.label.replace(/^(清爽|日系)/, "") }}
+            </button>
+          </div>
+        </div>
+        <!-- 季節裝飾：繪本風／貼紙手帳風／不用，跟「傳給旅伴」的圖片共用 -->
+        <div v-if="handbookSeason" class="flex items-center gap-2" role="radiogroup" :aria-label="`${SEASON_LABEL[handbookSeason]}裝飾`" data-testid="season-style-picker">
+          <span class="shrink-0 text-[11px] font-semibold text-[#B5432E]">{{ SEASON_LABEL[handbookSeason] }}裝飾</span>
+          <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button
+              v-for="opt in SEASON_STYLE_OPTIONS"
+              :key="opt.label"
+              type="button"
+              role="radio"
+              :aria-checked="seasonStyle === opt.id"
+              class="inline-flex shrink-0 items-center rounded-full border px-3 h-8 text-xs transition-colors"
+              :class="
+                seasonStyle === opt.id
+                  ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
+                  : 'border-[#D7E1E8] bg-white text-[#5D7485]'
+              "
+              @click="setSeasonStyle(opt.id)"
+            >
+              {{ opt.label }}
             </button>
           </div>
         </div>
@@ -1118,6 +1152,7 @@ onBeforeUnmount(() => {
           :all-hotels="allHotels"
           :used-passes-summary="exportModel?.usedPasses || []"
           :formatted-days="picturebookDays"
+          :season-card="handbookSeasonCard"
         />
 
         <section v-if="activeTab === 'timeline'" class="space-y-2.5">
@@ -1395,6 +1430,8 @@ onBeforeUnmount(() => {
         </section>
 
       </main>
+      <!-- 季節裝飾：頁尾插畫場景 -->
+      <SeasonDecor v-if="handbookSeasonCard" :season="handbookSeasonCard.season" :variant="handbookSeasonCard.style" part="bottom" />
     </template>
 
         <!-- 登機證與住宿 Bottom Sheet -->
@@ -1585,6 +1622,7 @@ onBeforeUnmount(() => {
       :initial-theme="handbookTheme"
       :handbook-url="cloudHandbookUrl"
       @update:theme="setHandbookTheme"
+      @update:season-style="(style) => (seasonStyle = style)"
       @close="showExportModal = false"
     />
   </div>
@@ -1642,6 +1680,20 @@ onBeforeUnmount(() => {
 }
 .handbook-theme-picturebook :deep(.sticky) {
   background-color: rgb(255 252 246 / 0.95);
+}
+/* 季節裝飾的標題區底色（跟季節圖卡同一套紙張） */
+.season-head-cozy {
+  background:
+    radial-gradient(circle, rgba(232, 168, 56, 0.12) 1.2px, transparent 1.6px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #fff9ee, #fff1dc);
+  border-bottom: 3px dashed #d94e41;
+}
+.season-head-sticker {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.75) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.75) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(180deg, #ebf6ff, #f5faff);
+  border-bottom: 2px solid #c6e0f4;
 }
 @media (prefers-reduced-motion: reduce) {
   .handbook-theme :deep(*) {

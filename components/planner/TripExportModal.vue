@@ -17,8 +17,8 @@ import {
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
 import { TRIP_THEME_OPTIONS, buildHandbookShareUrl, type TripThemeId } from '~/utils/tripTheme'
-import { bookSeasonFor } from '~/utils/bookSeason'
-import type { XmasCardVariant } from '~/components/planner/XmasTripCard.vue'
+import { SEASON_LABEL, decorSeasonFor } from '~/utils/bookSeason'
+import { SEASON_STYLE_OPTIONS, readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from '~/utils/seasonStyle'
 
 const props = withDefaults(
   defineProps<{
@@ -44,6 +44,8 @@ const emit = defineEmits<{
   (e: 'close'): void
   /** 選了風格：規劃器／手冊頁存進行程 handbookTheme，旅伴打開手冊就是這個風格 */
   (e: 'update:theme', theme: TripThemeId): void
+  /** 選了季節裝飾款式（已記在這台裝置）：手冊頁跟著換 */
+  (e: 'update:seasonStyle', style: SeasonCardStyle | null): void
 }>()
 
 const router = useRouter()
@@ -60,16 +62,20 @@ watch(
 function selectTheme(theme: TripThemeId) {
   selectedTheme.value = theme
   emit('update:theme', theme)
+  // 點了風格就是想看那個樣子：這次的圖片先不套季節款（手冊上的季節裝飾不動）
+  seasonChoice.value = null
 }
-// 聖誕期間（行程日期 12/1–12/25）的圖卡多兩款聖誕款式，預設暖呼呼繪本；選「不用」就照一般風格
-const isXmasTrip = computed(() => bookSeasonFor(props.state.startDate, props.state.days.length) === 'christmas')
-const XMAS_OPTIONS: Array<{ id: XmasCardVariant | null; label: string }> = [
-  { id: 'cozy', label: '暖呼呼繪本' },
-  { id: 'sticker', label: '雪國貼紙手帳' },
-  { id: null, label: '不用' }
-]
-const xmasChoice = ref<XmasCardVariant | null>('cozy')
-const xmasVariant = computed(() => (isXmasTrip.value ? xmasChoice.value : null))
+// 季節圖卡（看出發日月份，該季插畫畫好才有）：預設繪本風；選擇跟手冊共用、記在這台裝置
+const decorSeason = computed(() => decorSeasonFor(props.state.startDate))
+const seasonChoice = ref<SeasonCardStyle | null>('cozy')
+const seasonCard = computed<SeasonCard | null>(() =>
+  decorSeason.value && seasonChoice.value ? { season: decorSeason.value, style: seasonChoice.value } : null
+)
+function selectSeasonStyle(style: SeasonCardStyle | null) {
+  seasonChoice.value = style
+  saveSeasonStyle(props.state.id, style)
+  emit('update:seasonStyle', style)
+}
 const captureHostRef = ref<HTMLElement | null>(null)
 const captureCardRef = ref<InstanceType<typeof TripFullImageCard> | null>(null)
 
@@ -91,6 +97,8 @@ function measurePreview() {
 }
 
 const isActive = computed(() => props.inline || props.open)
+// 每次打開面板讀這台裝置選過的季節款式（手冊頁可能剛換過）
+watch(isActive, (active) => { if (active) seasonChoice.value = readSeasonStyle(props.state.id) }, { immediate: true })
 
 async function setupPreviewObserver() {
   await nextTick()
@@ -169,7 +177,7 @@ watch(isActive, (active) => {
 })
 
 // 切換風格時清掉上一張預覽圖，避免誤存舊圖；AI Prompt 連動同一風格，複製回饋也重置
-watch([selectedTheme, xmasVariant], async () => {
+watch([selectedTheme, seasonCard], async () => {
   previewPngUrl.value = ''
   previewPngFileName.value = ''
   pngDoneMessage.value = ''
@@ -229,7 +237,7 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = xmasVariant.value ? '#FFFFFF' : selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F7ECD2' : '#FFFFFF'
+    const bgColor = seasonCard.value ? '#FFFFFF' : selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F7ECD2' : '#FFFFFF'
     const labels = pngLabels.value
     const fileName = buildSafeFileName(labels.fileSuffix)
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
@@ -247,7 +255,7 @@ async function handleExportPng() {
       image_mode: imageMode.value,
       ...(isDayMode.value ? { day_number: selectedDayNumber.value } : {}),
       theme: selectedTheme.value,
-      ...(xmasVariant.value ? { xmas: xmasVariant.value } : {})
+      ...(seasonCard.value ? { season_card: `${seasonCard.value.season}-${seasonCard.value.style}` } : {})
     })
 
     // 行動裝置優先呼叫原生分享（可直接傳 LINE 或存相簿）
@@ -480,22 +488,22 @@ function handleOpenPrintPage() {
         </button>
         <span class="text-desc text-[#7B91A1]">手冊和圖片一起換</span>
       </div>
-      <!-- 聖誕期間的行程：圖卡可換聖誕款式（只影響圖片） -->
-      <div v-if="isXmasTrip" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="聖誕圖卡" data-testid="xmas-card-picker">
-        <span class="text-desc mr-1 text-[#B5432E] font-semibold">聖誕圖卡</span>
+      <!-- 季節裝飾：手冊和圖片共用 -->
+      <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}裝飾`" data-testid="season-style-picker">
+        <span class="text-desc mr-1 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}裝飾</span>
         <button
-          v-for="opt in XMAS_OPTIONS"
+          v-for="opt in SEASON_STYLE_OPTIONS"
           :key="opt.label"
           type="button"
           role="radio"
-          :aria-checked="xmasChoice === opt.id"
+          :aria-checked="seasonChoice === opt.id"
           class="text-desc inline-flex items-center h-8 px-3 rounded-full border transition-colors"
           :class="
-            xmasChoice === opt.id
+            seasonChoice === opt.id
               ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
               : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
           "
-          @click="xmasChoice = opt.id"
+          @click="selectSeasonStyle(opt.id)"
         >
           {{ opt.label }}
         </button>
@@ -699,11 +707,11 @@ function handleOpenPrintPage() {
                 :style="{ transform: `scale(${previewScale})` }"
               >
                 <TripFullImageCard
-                  :key="`${selectedTheme}-${xmasVariant || ''}-${cardDayNumber ?? 'full'}`"
+                  :key="`${selectedTheme}-${seasonCard ? `${seasonCard.season}-${seasonCard.style}` : ''}-${cardDayNumber ?? 'full'}`"
                   :model="model"
                   :theme="selectedTheme"
                   :day-number="cardDayNumber"
-                  :xmas-variant="xmasVariant"
+                  :season-card="seasonCard"
                 />
               </div>
             </div>
@@ -736,7 +744,7 @@ function handleOpenPrintPage() {
         :model="model"
         :theme="selectedTheme"
         :day-number="cardDayNumber"
-        :xmas-variant="xmasVariant"
+        :season-card="seasonCard"
       />
     </div>
   </component>
