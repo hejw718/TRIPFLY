@@ -1187,11 +1187,21 @@ function handleEsimClick(country: string, provider: AffiliateProvider) {
   });
 }
 
-// 更多行程攻略：同城市、同國家優先，最多 3 篇（桌機剛好一排）
-const otherItineraries = computed(() =>
-  itinerary.value
-    ? pickRelatedItineraries(PUBLIC_ITINERARIES, itinerary.value, 3)
-    : PUBLIC_ITINERARIES.filter((item) => item.slug !== slug.value).slice(0, 3),
+// 更多行程攻略：同城市、同國家優先，最多 3 篇（桌機剛好一排）。
+// 候選要含旅人公開的攻略（跟首頁同一支 /api/itineraries），只用站方精選的話，
+// 精選沒涵蓋的地區（例如旅人投稿的國家）會整排都是別的國家。
+const { data: allPublicItineraries } = await useFetch<PublicItinerary[]>("/api/itineraries", {
+  default: () => PUBLIC_ITINERARIES,
+});
+const otherItineraries = computed(() => {
+  const pool = allPublicItineraries.value?.length ? allPublicItineraries.value : PUBLIC_ITINERARIES;
+  return itinerary.value
+    ? pickRelatedItineraries(pool, itinerary.value, 3)
+    : pool.filter((item) => item.slug !== slug.value).slice(0, 3);
+});
+// 標題說明照實寫：有同國家的才說「同地區優先」，沒有就直說這區還沒有其他排法
+const hasSameRegionRelated = computed(() =>
+  Boolean(itinerary.value) && otherItineraries.value.some((item) => item.country === itinerary.value!.country),
 );
 </script>
 
@@ -1986,7 +1996,9 @@ const otherItineraries = computed(() =>
         <section class="mt-16 space-y-4 border-t border-[#D7E1E8] pt-8">
           <div>
             <h2 class="font-editorial text-lg font-bold text-[#1E3240]">更多行程攻略</h2>
-            <p class="mt-1 text-xs text-[#566C7C]">同地區的其他排法優先，看到喜歡的可以直接複製修改。</p>
+            <p class="mt-1 text-mini text-[#566C7C]">
+              {{ hasSameRegionRelated ? "同地區的其他排法優先，看到喜歡的可以直接複製修改。" : `${itinerary.country || "這個地區"}還沒有其他排法，先看看其他地方的熱門路線。` }}
+            </p>
           </div>
           <!-- 手機橫滑；平板以上改成格狀排好，不用左右滑 -->
           <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">

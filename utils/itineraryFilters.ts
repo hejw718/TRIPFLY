@@ -1,8 +1,9 @@
 import type { PublicItinerary } from '~/types/travel'
 import { isDayTripItinerary } from '~/utils/tripKind'
+import { ITINERARY_SCENES, itineraryScenes, type ItinerarySceneId } from '~/utils/itineraryScenes'
 
 /**
- * 行程攻略篩選（首頁與 /itinerary 共用）：地區＋天數＋類型三個維度，以 AND 組合。
+ * 行程攻略篩選（首頁與 /itinerary 共用）：情境標籤＋地區＋天數＋類型四個維度，以 AND 組合。
  * 不分編輯／旅人來源，每份攻略一律只顯示作者名。
  */
 export type ItineraryDaysFilter = 'all' | 1 | 2 | 3 | 4 | '5+'
@@ -14,12 +15,15 @@ export interface ItineraryFilters {
   region: string
   days: ItineraryDaysFilter
   kind: ItineraryKindFilter
+  /** 快速情境標籤（見 utils/itineraryScenes）；'all' 不限 */
+  scene: 'all' | ItinerarySceneId
 }
 
 export const DEFAULT_ITINERARY_FILTERS: ItineraryFilters = {
   region: 'all',
   days: 'all',
-  kind: 'all'
+  kind: 'all',
+  scene: 'all'
 }
 
 export interface FilterOption<T extends string | number> {
@@ -45,6 +49,10 @@ function matchesKind(item: PublicItinerary, kind: ItineraryKindFilter): boolean 
   return item.routeKind === kind
 }
 
+function matchesScene(item: PublicItinerary, scene: ItineraryFilters['scene']): boolean {
+  return scene === 'all' || itineraryScenes(item).has(scene)
+}
+
 export function filterItineraries(
   list: PublicItinerary[],
   filters: ItineraryFilters
@@ -53,7 +61,8 @@ export function filterItineraries(
     (item) =>
       matchesRegion(item, filters.region) &&
       matchesDays(item, filters.days) &&
-      matchesKind(item, filters.kind)
+      matchesKind(item, filters.kind) &&
+      matchesScene(item, filters.scene ?? 'all')
   )
 }
 
@@ -69,6 +78,7 @@ export function itineraryFilterOptions(
   region: FilterOption<string>[]
   days: FilterOption<ItineraryDaysFilter>[]
   kind: FilterOption<ItineraryKindFilter>[]
+  scene: FilterOption<ItinerarySceneId>[]
 } {
   const countWith = (patch: Partial<ItineraryFilters>) =>
     filterItineraries(list, { ...filters, ...patch }).length
@@ -103,10 +113,11 @@ export function itineraryFilterOptions(
       { id: 'all', label: '全部類型', count: countWith({ kind: 'all' }) },
       { id: 'daytrip', label: '一日遊', count: countWith({ kind: 'daytrip' }) },
       { id: 'pass', label: 'Pass 路線', count: countWith({ kind: 'pass' }) }
-    ]
+    ],
+    scene: ITINERARY_SCENES.map((s) => ({ id: s.id, label: s.label, count: countWith({ scene: s.id }) }))
   }
 }
 
 export function hasActiveItineraryFilters(filters: ItineraryFilters): boolean {
-  return filters.region !== 'all' || filters.days !== 'all' || filters.kind !== 'all'
+  return filters.region !== 'all' || filters.days !== 'all' || filters.kind !== 'all' || (filters.scene ?? 'all') !== 'all'
 }

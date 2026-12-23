@@ -30,14 +30,34 @@ function visible<T extends { id: string | number; count: number }>(opts: T[], se
 const visibleOptions = computed(() => ({
   region: visible(options.value.region, props.filters.region),
   days: visible(options.value.days, props.filters.days),
-  kind: visible(options.value.kind, props.filters.kind)
+  kind: visible(options.value.kind, props.filters.kind),
+  scene: visible(options.value.scene, props.filters.scene ?? 'all')
 }))
+// 情境標籤再點一次＝取消
+function toggleScene(id: ItineraryFilters['scene']) {
+  select({ scene: (props.filters.scene ?? 'all') === id ? 'all' : id })
+}
 // 類型只有「全部」可選時（目前條件下沒有一日遊／Pass 路線）整組不顯示
 const showKind = computed(() => visibleOptions.value.kind.length > 1)
 
 </script>
 
 <template>
+  <!-- 快速情境：單排可橫滑，跟下拉選單一起篩（AND） -->
+  <div v-if="visibleOptions.scene.length" class="-mx-5 mb-3 flex flex-nowrap gap-2 overflow-x-auto px-5 pb-1 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="快速情境">
+    <button
+      v-for="opt in visibleOptions.scene"
+      :key="`scene-${opt.id}`"
+      type="button"
+      :aria-pressed="filters.scene === opt.id"
+      class="scene-chip inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-desc"
+      :class="filters.scene === opt.id ? 'border-[#1E3240] bg-[#1E3240] font-semibold text-white' : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#94A8B6] hover:bg-[#F4F7F9]'"
+      @click="toggleScene(opt.id)"
+    >
+      {{ opt.label }}
+      <span class="font-mono-num text-mini" :class="filters.scene === opt.id ? 'text-white/80' : 'text-[#566C7C]'">{{ opt.count }}</span>
+    </button>
+  </div>
   <div class="flex flex-wrap items-center gap-2">
     <label class="flex items-center gap-1.5 text-sm text-[#566C7C]">
       地區
@@ -74,3 +94,9 @@ const showKind = computed(() => visibleOptions.value.kind.length > 1)
     </label>
   </div>
 </template>
+
+<style scoped>
+.scene-chip { transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 160ms ease-out; }
+.scene-chip:active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) { .scene-chip { transition: none; } .scene-chip:active { transform: none; } }
+</style>

@@ -1,0 +1,223 @@
+<script setup lang="ts">
+// 首頁主視覺：一本迷你出門手冊，主打「順路」——
+//   上：迷你路線圖，灰色虛線是「亂排會來回跑」，實線是直直走（西→東一路往前）
+//   下：排好的時間卡；外框預設套當季裝飾，想看其他風格自己點（不自動輪播，不跟主按鈕搶注意力）
+// 站點取自 data/places（座標照實投影），時間為示意；裝飾用手冊頁同一套元件，不另外畫。
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ThemeBand from '~/components/planner/ThemeBand.vue'
+import SeasonDecor from '~/components/planner/SeasonDecor.vue'
+import { THEME_PAPER_BG, TRIP_THEME_OPTIONS, type TripThemeId } from '~/utils/tripTheme'
+import { SEASON_LABEL, decorSeasonFor, type BookSeason } from '~/utils/bookSeason'
+import { seasonCssVars } from '~/utils/seasonPalette'
+import { loadHuninnFont } from '~/utils/loadHuninnFont'
+import type { Trinket } from '~/utils/tripTrinkets'
+
+type LookId = 'season' | TripThemeId
+
+// 釜山一天：金海機場 → 西面 → 廣安里 → 海雲台（經度由西往東，實際就是順路）
+const STOPS = [
+  { short: '金海機場', name: '金海國際機場', lat: 35.1795, lng: 128.9382, time: '14:00', tag: '機場' },
+  { short: '西面', name: '西面商圈與地下街', lat: 35.1578, lng: 129.0596, time: '15:30', tag: '' },
+  { short: '廣安里', name: '廣安里海水浴場與大橋夜景', lat: 35.1532, lng: 129.1186, time: '17:30', tag: '夜景' },
+  { short: '海雲台', name: '味贊王鹽烤肉（海雲台）', lat: 35.1635, lng: 129.1605, time: '19:00', tag: '晚餐' }
+]
+const MESSY_ORDER = [0, 2, 1, 3] // 亂排：先衝廣安里再折回西面，再去海雲台
+const W = 320
+const H = 128
+const lngs = STOPS.map((s) => s.lng)
+const lats = STOPS.map((s) => s.lat)
+const [minLng, maxLng, minLat, maxLat] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)]
+const pts = STOPS.map((s) => ({
+  x: 28 + ((s.lng - minLng) / (maxLng - minLng)) * (W - 56),
+  y: 40 + ((maxLat - s.lat) / (maxLat - minLat)) * (H - 66)
+}))
+const smoothPath = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+// 亂排：機場 → 先衝廣安里 → 折回西面 → 再往東去海雲台；用往上拱的弧線畫，看得出來回跑
+const messyPath = MESSY_ORDER.slice(1).reduce((d, to, k) => {
+  const a = pts[MESSY_ORDER[k]]
+  const b = pts[to]
+  const lift = k === 1 ? 30 : -26 // 折返那段往下繞，其他往上拱
+  return `${d} Q${((a.x + b.x) / 2).toFixed(1)} ${(Math.min(a.y, b.y) - lift).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
+}, `M${pts[MESSY_ORDER[0]].x.toFixed(1)} ${pts[MESSY_ORDER[0]].y.toFixed(1)}`)
+
+const TRINKETS: Trinket[] = [
+  { kind: 'food', label: '鹽烤肉' },
+  { kind: 'ticket', label: '交通卡' },
+  { kind: 'sight', label: '西面商圈' },
+  { kind: 'camera', label: '廣安大橋' }
+]
+
+const season = ref<BookSeason | null>(null)
+const look = ref<LookId>('bento')
+const looks = computed(() => [
+  ...(season.value ? [{ id: 'season' as LookId, label: `${SEASON_LABEL[season.value]}版`, dot: '#B5432E' }] : []),
+  ...TRIP_THEME_OPTIONS.map((o) => ({ id: o.id as LookId, label: o.label, dot: o.dotColor }))
+])
+const theme = computed<TripThemeId>(() => (look.value === 'season' ? 'bento' : look.value))
+function pick(id: LookId) {
+  look.value = id
+  if (id === 'crayon') loadHuninnFont()
+}
+// 進入視口才播進場動畫（路線描繪、站點錯開滑入）；不支援 IO 就直接顯示
+const root = ref<HTMLElement | null>(null)
+const entered = ref(false)
+let io: IntersectionObserver | null = null
+onBeforeUnmount(() => io?.disconnect())
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined' || !root.value) entered.value = true
+  else {
+    io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) {
+        entered.value = true
+        io?.disconnect()
+      }
+    }, { threshold: 0.3 })
+    io.observe(root.value)
+  }
+  const d = new Date()
+  season.value = decorSeasonFor(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`)
+  if (season.value) look.value = 'season'
+})
+</script>
+
+<template>
+  <div ref="root" class="mx-auto w-full max-w-[360px] text-left">
+    <div
+      class="hs-book relative overflow-hidden rounded-[20px] border border-[#D7E1E8] shadow-[0_12px_32px_rgba(30,50,64,0.14)]"
+      :class="[`hs-${look}`, { 'hs-in': entered }]"
+      :style="look === 'season' && season ? seasonCssVars(season, 'cozy') : { backgroundColor: THEME_PAPER_BG[theme] }"
+      aria-hidden="true"
+    >
+      <!-- 切換風格：整本內頁交叉淡入＋微幅位移（key 換掉就重播路線描繪） -->
+      <Transition name="hs-swap" mode="out-in">
+        <div :key="look">
+          <!-- 頂部裝飾（縮小放進 64px 高的帶子裡，五款同高，下面不跳） -->
+          <div class="relative h-16 overflow-hidden">
+            <div class="absolute left-0 top-0 w-[139%] origin-top-left scale-[0.72]">
+              <div v-if="look === 'season' && season" class="relative h-[90px]">
+                <SeasonDecor :season="season" variant="cozy" part="top" />
+              </div>
+              <div v-else class="px-4 pt-3"><ThemeBand :theme="theme" :trinkets="TRINKETS" summary="1 天・4 站" /></div>
+            </div>
+          </div>
+
+          <div class="px-4">
+            <p class="hs-crumb text-mini font-mono-num text-[#4A6B5D]">釜山 · 第 1 天</p>
+            <p class="hs-title text-card font-bold text-[#1E3240]">落地就出發，一路往東玩</p>
+          </div>
+
+          <!-- 迷你路線圖：亂排（灰虛線，輕脈動）vs 直直走（實線，進場描繪） -->
+          <div class="hs-map relative mx-4 mt-2 rounded-xl border border-[#D7E1E8] bg-white">
+            <svg :viewBox="`0 0 ${W} ${H}`" class="block w-full">
+              <path :d="`M0 ${H - 18} C 90 ${H - 30}, 200 ${H - 6}, ${W} ${H - 26} L ${W} ${H} L 0 ${H} Z`" fill="#DCEBF5" />
+              <path :d="messyPath" class="hs-messy" fill="none" stroke="#B8C4CD" stroke-width="2" stroke-dasharray="5 5" />
+              <path :d="smoothPath" class="hs-line" fill="none" stroke="#1E3240" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
+              <g v-for="(p, i) in pts" :key="i" class="hs-pin" :style="{ '--d': `${400 + i * 260}ms` }">
+                <circle :cx="p.x" :cy="p.y" r="9" fill="#1E3240" />
+                <text :x="p.x" :y="p.y + 3.5" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">{{ i + 1 }}</text>
+                <text :x="p.x" :y="p.y - 13" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3240">{{ STOPS[i].short }}</text>
+              </g>
+            </svg>
+            <div class="flex items-center gap-3 border-t border-[#E6EEF3] px-3 py-1.5 text-mini">
+              <span class="inline-flex items-center gap-1 font-bold text-[#1E3240]"><span class="inline-block h-[3px] w-4 rounded bg-[#1E3240]" />直直走・不走回頭路</span>
+              <span class="inline-flex items-center gap-1 text-[#566C7C]"><span class="inline-block w-4 border-t-2 border-dashed border-[#B8C4CD]" />亂排會來回跑</span>
+            </div>
+          </div>
+
+          <!-- 排好的時間卡（前兩站）：依序錯開滑入 -->
+          <div class="space-y-2 px-4 pt-2.5 pb-4">
+            <div
+              v-for="(s, i) in STOPS.slice(0, 2)"
+              :key="s.name"
+              class="hs-card hs-stagger flex items-center gap-2.5 rounded-xl border border-[#D7E1E8] bg-white px-3 py-2"
+              :style="{ '--d': `${900 + i * 80}ms` }"
+            >
+              <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3240] text-mini font-bold text-white">{{ i + 1 }}</span>
+              <div class="min-w-0">
+                <p class="font-mono-num text-mini font-semibold text-[#566C7C]">{{ s.time }}<template v-if="s.tag"> · {{ s.tag }}</template></p>
+                <p class="truncate text-desc font-bold text-[#1E3240]">{{ s.name }}</p>
+              </div>
+            </div>
+            <p class="hs-more hs-stagger text-center text-mini text-[#566C7C]" style="--d: 1060ms">…再 2 站，時間和交通都幫你算好</p>
+          </div>
+        </div>
+      </Transition>
+    </div>
+
+    <!-- 風格標籤：單排、窄螢幕可橫滑；選中＝深底白字＋色點（跟主按鈕同調） -->
+    <div class="-mx-5 mt-3 overflow-x-auto px-5 pb-1 no-scrollbar md:mx-0 md:px-0">
+      <div class="mx-auto flex w-max flex-nowrap items-center gap-1.5" role="radiogroup" aria-label="手冊風格預覽">
+        <button
+          v-for="l in looks"
+          :key="l.id"
+          type="button"
+          role="radio"
+          :aria-checked="look === l.id"
+          class="hs-chip inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-mini"
+          :class="look === l.id ? 'border-[#1E3240] bg-[#1E3240] font-semibold text-white' : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#94A8B6] hover:bg-[#F4F7F9]'"
+          @click="pick(l.id)"
+        >
+          <span class="inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: l.dot }" />{{ l.label }}
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* ── 動態參數（時間／曲線／延遲都在這裡調） ──
+ * 進場：直直走實線 1.1s 描繪（延遲 300ms）→ 站點圓點依序冒出（--d：400ms 起每站 +260ms）
+ *       → 下方時間卡錯開滑入（--d：900ms 起每張 +80ms），亂排虛線 2.4s 輕脈動
+ * 換風格：內頁 out 100ms、in 260ms 交叉淡入＋上移 6px；卡片背景色 260ms 漸變
+ * 只有 transform／opacity／stroke-dashoffset 在動，不觸發版面重排 */
+.hs-book { transition: background-color 260ms ease-out; }
+.hs-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.hs-in .hs-line { animation: hs-draw 1.1s 0.3s cubic-bezier(0.33, 1, 0.68, 1) forwards; }
+.hs-pin, .hs-stagger { opacity: 0; }
+.hs-pin { transform-box: fill-box; transform-origin: center; }
+.hs-in .hs-pin { animation: hs-pop 320ms var(--d) cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.hs-in .hs-stagger { animation: hs-rise 320ms var(--d) ease-out forwards; }
+.hs-in .hs-messy { animation: hs-pulse 2.4s 1.4s ease-in-out infinite; }
+@keyframes hs-draw { to { stroke-dashoffset: 0; } }
+@keyframes hs-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes hs-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes hs-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.hs-swap-enter-active { transition: opacity 260ms ease-out, transform 260ms ease-out; }
+.hs-swap-leave-active { transition: opacity 100ms ease-in; }
+.hs-swap-enter-from { opacity: 0; transform: translateY(6px); }
+.hs-swap-leave-to { opacity: 0; }
+/* 風格標籤：hover 微幅上浮、按下回彈 */
+.hs-chip { transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 160ms ease-out; }
+.hs-chip:hover { transform: translateY(-1px); }
+.hs-chip:active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  .hs-book, .hs-chip, .hs-swap-enter-active, .hs-swap-leave-active { transition: none; }
+  .hs-line { stroke-dashoffset: 0; }
+  .hs-pin, .hs-stagger { opacity: 1; }
+  .hs-in .hs-line, .hs-in .hs-pin, .hs-in .hs-stagger, .hs-in .hs-messy { animation: none; }
+  .hs-chip:hover, .hs-chip:active { transform: none; }
+}
+/* 季節：紙張底色與字色來自 --sc-*（跟手冊同一套） */
+.hs-season { background: linear-gradient(180deg, var(--sc-bg1), var(--sc-bg2)); }
+.hs-season .hs-title { color: var(--sc-ink); }
+.hs-season .hs-crumb { color: var(--sc-accent); }
+.hs-season .hs-card, .hs-season .hs-map { border-color: var(--sc-card-line); box-shadow: 0 2px 0 var(--sc-card-shadow); }
+/* 01 小物標本：黑框＋錯位陰影 */
+.hs-bento .hs-card, .hs-bento .hs-map { border: 2px solid #23201c; box-shadow: 3px 3px 0 #23201c; }
+/* 02 軟糖貼紙：厚白邊＋粉色軟陰影 */
+.hs-squishy .hs-card, .hs-squishy .hs-map { border: 3px solid #ffffff; border-radius: 18px; box-shadow: 0 4px 0 #ffb3c6; }
+/* 03 順路藍圖：深藍格線底、白卡藍框 */
+.hs-blueprint {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
+    #14437a !important;
+}
+.hs-blueprint .hs-title, .hs-blueprint .hs-more { color: #ffffff; }
+.hs-blueprint .hs-crumb { color: #fbe14a; }
+.hs-blueprint .hs-card, .hs-blueprint .hs-map { border: 1.5px solid #9cc3ff; }
+/* 04 蠟筆手帳：圓體、歪歪的彩色框 */
+.hs-crayon { font-family: 'Huninn', 'Noto Sans TC', sans-serif; }
+.hs-crayon .hs-card, .hs-crayon .hs-map { border: 2.5px solid #29b6f6; border-radius: 18px 8px 20px 10px / 10px 18px 8px 18px; }
+.hs-crayon .hs-card:nth-child(2) { border-color: #ef5350; }
+</style>

@@ -9,7 +9,7 @@ import {
   hasActiveItineraryFilters,
   type ItineraryFilters as ItineraryFilterState
 } from '~/utils/itineraryFilters'
-import RouteLineAnimation from '~/components/visual/RouteLineAnimation.vue'
+import HomeHandbookShowcase from '~/components/visual/HomeHandbookShowcase.vue'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { itinerarySortTime } from '~/utils/publishDate'
 import { listMyTrips, type MyTripSummary } from '~/utils/myTrips'
@@ -141,61 +141,60 @@ function clearFilters() {
 
 <template>
   <div class="bg-[#F4F7F9] text-[#1E3240]">
-    <!-- ==================== 1. 居中大氣首屏 ＋ 單行膠囊規劃列（徹底告別左文右表單） ==================== -->
+    <!-- ==================== 1. 首屏：手機上下排（標題→迷你手冊→按鈕），桌機左右兩欄 ==================== -->
     <section class="bg-white border-b border-[#D7E1E8]">
-      <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-7 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16">
-        <!-- 居中大器標題區 -->
-        <div class="max-w-2xl mx-auto text-center space-y-2.5 sm:space-y-4">
+      <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-7 pb-8 sm:pt-12 sm:pb-12 md:grid md:grid-cols-2 md:items-center md:gap-12 md:pt-10 md:pb-10">
+        <div class="text-center md:text-left">
           <h1 class="text-[#1E3240]">
             <span class="block text-[30px] sm:text-5xl font-semibold leading-[1.25] tracking-[0.01em] text-balance">直直走，不回頭</span>
-            <span class="mt-2.5 block text-label sm:text-sm font-normal leading-relaxed text-[#566C7C]">直直走 SmoothWay・免費旅遊行程規劃，免登入幾秒排好</span>
+            <span class="mt-2.5 block text-label sm:text-body font-normal leading-relaxed text-[#566C7C]">直直走 SmoothWay・免費旅遊行程規劃，免登入幾秒排好，排完就是一本出門手冊</span>
           </h1>
-        </div>
 
-        <!-- 路線線條動畫：每個目的地專屬場景；切換不捲動、不加框線 -->
-        <div class="mx-auto mt-3 aspect-[640/204] w-full max-w-[400px] sm:mt-5 sm:max-w-lg">
-          <RouteLineAnimation city-id="busan" class="w-full" />
-        </div>
+          <!-- 手機：迷你手冊夾在標題和按鈕中間；桌機移到右欄 -->
+          <div class="mt-5 md:hidden">
+            <HomeHandbookShowcase />
+          </div>
 
-        <!-- 主行動：拉起跟「我的行程」一樣的新增彈窗 -->
-        <div class="mt-5 flex justify-center sm:mt-8">
-          <button
-            type="button"
-            data-testid="home-create-trip"
-            class="btn btn-brand btn-pill btn-lg btn-h-lg w-full max-w-[280px] gap-2"
-            @click="showCreateTrip = true"
+          <div class="mt-5 flex flex-col items-center gap-2 sm:mt-8 md:items-start">
+            <button
+              type="button"
+              data-testid="home-create-trip"
+              class="btn btn-brand btn-pill btn-lg btn-h-lg w-full max-w-[280px] gap-2"
+              @click="showCreateTrip = true"
+            >
+              開始排行程
+              <ArrowRightIcon />
+            </button>
+            <p class="text-mini text-[#566C7C]">4 款手冊風格＋季節裝飾・免登入</p>
+          </div>
+
+          <!-- 回訪：接著改最近的行程 -->
+          <NuxtLink
+            v-if="myTrips.length > 0"
+            :to="`/planner/${myTrips[0].id}`"
+            class="mx-auto mt-4 flex max-w-[360px] items-center justify-between gap-3 rounded-2xl border border-[#C5D8CC] bg-[#E3ECE6]/55 px-4 py-2.5 text-left md:mx-0"
+            data-testid="home-continue-trip"
           >
-            開始排行程
+            <span class="min-w-0">
+              <span class="block text-mini text-[#4A6B5D]">繼續編輯</span>
+              <span class="block truncate text-desc font-bold text-[#1E3240]">{{ myTrips[0].title }}</span>
+            </span>
             <ArrowRightIcon />
-          </button>
+          </NuxtLink>
+          <NuxtLink v-if="myTrips.length > 1" to="/my-trips" class="mt-2 inline-flex h-9 items-center text-desc font-medium text-[#4A6B5D] hover:text-[#1E3240]">
+            我的行程（{{ myTrips.length }} 份）→
+          </NuxtLink>
         </div>
-      </div>
-    </section>
 
-    <!-- 我的行程入口：有存過行程才出現，一眼看到全部 -->
-    <section v-if="myTrips.length > 0" class="max-w-5xl mx-auto px-5 sm:px-8 pt-5 sm:pt-8">
-      <div
-        class="flex items-center justify-between gap-x-3 rounded-2xl border border-[#C5D8CC] bg-[#E3ECE6]/55 px-4 py-2.5 sm:flex-wrap sm:gap-y-2 sm:px-5 sm:py-3"
-      >
-        <p class="flex min-w-0 items-baseline gap-1 text-sm text-[#1E3240]">
-          <span class="shrink-0 font-bold">我的行程（{{ myTrips.length }} 份）</span>
-          <span class="min-w-0 break-words text-[#566C7C]">
-            <span class="hidden sm:inline">· 最近編輯：</span><span class="sm:hidden">· </span>{{ myTrips[0].title }}
-          </span>
-        </p>
-        <NuxtLink
-          to="/my-trips"
-          class="inline-flex h-9 shrink-0 items-center gap-1 text-sm font-medium text-[#4A6B5D] transition-colors hover:text-[#1E3240]"
-        >
-          <span class="sm:hidden">查看全部</span><span class="hidden sm:inline">查看全部我的行程</span>
-          <ArrowRightIcon />
-        </NuxtLink>
+        <div class="hidden md:block">
+          <HomeHandbookShowcase />
+        </div>
       </div>
     </section>
 
     <!-- ==================== 2. 精選行程誌（手機一欄、桌機兩兩一排） ==================== -->
-    <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-16">
-      <div class="mb-5 space-y-4 sm:mb-8 sm:space-y-5">
+    <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 pt-8 pb-10 sm:pt-10 sm:pb-16">
+      <div class="mb-5 space-y-4 sm:mb-6 sm:space-y-4">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
             可直接複製的行程攻略
@@ -226,8 +225,8 @@ function clearFilters() {
         </button>
       </div>
 
-      <!-- 全部行程同一種卡：手機一欄、桌機兩兩一排（不要寬幅主打、不要三欄） -->
-      <div class="grid min-w-0 grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- 全部行程同一種卡：手機一欄、平板兩欄、桌機三欄；篩選更新時卡片依序淡入（TransitionGroup，離場直接移除不閃跳） -->
+      <TransitionGroup tag="div" name="card-list" class="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <ItineraryCard
           v-for="(trip, idx) in filteredItineraries"
           :key="trip.slug"
@@ -235,8 +234,9 @@ function clearFilters() {
           :index="idx"
           compact
           class="min-w-0"
+          :style="{ '--enter-delay': `${Math.min(idx, 5) * 70}ms` }"
         />
-      </div>
+      </TransitionGroup>
       <div class="mt-8 text-center">
         <NuxtLink
           to="/itinerary"
@@ -250,3 +250,14 @@ function clearFilters() {
     <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
   </div>
 </template>
+
+<style scoped>
+/* 攻略卡進場：淡入＋上移 8px，依序錯開（--enter-delay）；離場直接移除 */
+.card-list-enter-active { transition: opacity 240ms ease-out, transform 240ms ease-out; transition-delay: var(--enter-delay, 0ms); }
+.card-list-enter-from { opacity: 0; transform: translateY(8px); }
+.card-list-leave-active { display: none; }
+.card-list-move { transition: transform 240ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .card-list-enter-active, .card-list-move { transition: none; }
+}
+</style>
