@@ -17,6 +17,8 @@ import {
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
 import { TRIP_THEME_OPTIONS, buildHandbookShareUrl, type TripThemeId } from '~/utils/tripTheme'
+import { bookSeasonFor } from '~/utils/bookSeason'
+import type { XmasCardVariant } from '~/components/planner/XmasTripCard.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -59,6 +61,15 @@ function selectTheme(theme: TripThemeId) {
   selectedTheme.value = theme
   emit('update:theme', theme)
 }
+// 聖誕期間（行程日期 12/1–12/25）的圖卡多兩款聖誕款式，預設暖呼呼繪本；選「不用」就照一般風格
+const isXmasTrip = computed(() => bookSeasonFor(props.state.startDate, props.state.days.length) === 'christmas')
+const XMAS_OPTIONS: Array<{ id: XmasCardVariant | null; label: string }> = [
+  { id: 'cozy', label: '暖呼呼繪本' },
+  { id: 'sticker', label: '雪國貼紙手帳' },
+  { id: null, label: '不用' }
+]
+const xmasChoice = ref<XmasCardVariant | null>('cozy')
+const xmasVariant = computed(() => (isXmasTrip.value ? xmasChoice.value : null))
 const captureHostRef = ref<HTMLElement | null>(null)
 const captureCardRef = ref<InstanceType<typeof TripFullImageCard> | null>(null)
 
@@ -158,7 +169,7 @@ watch(isActive, (active) => {
 })
 
 // 切換風格時清掉上一張預覽圖，避免誤存舊圖；AI Prompt 連動同一風格，複製回饋也重置
-watch(selectedTheme, async () => {
+watch([selectedTheme, xmasVariant], async () => {
   previewPngUrl.value = ''
   previewPngFileName.value = ''
   pngDoneMessage.value = ''
@@ -218,7 +229,7 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F7ECD2' : '#FFFFFF'
+    const bgColor = xmasVariant.value ? '#FFFFFF' : selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F7ECD2' : '#FFFFFF'
     const labels = pngLabels.value
     const fileName = buildSafeFileName(labels.fileSuffix)
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
@@ -235,7 +246,8 @@ async function handleExportPng() {
       days_count: model.value.daysCount,
       image_mode: imageMode.value,
       ...(isDayMode.value ? { day_number: selectedDayNumber.value } : {}),
-      theme: selectedTheme.value
+      theme: selectedTheme.value,
+      ...(xmasVariant.value ? { xmas: xmasVariant.value } : {})
     })
 
     // 行動裝置優先呼叫原生分享（可直接傳 LINE 或存相簿）
@@ -468,6 +480,26 @@ function handleOpenPrintPage() {
         </button>
         <span class="text-desc text-[#7B91A1]">手冊和圖片一起換</span>
       </div>
+      <!-- 聖誕期間的行程：圖卡可換聖誕款式（只影響圖片） -->
+      <div v-if="isXmasTrip" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="聖誕圖卡" data-testid="xmas-card-picker">
+        <span class="text-desc mr-1 text-[#B5432E] font-semibold">聖誕圖卡</span>
+        <button
+          v-for="opt in XMAS_OPTIONS"
+          :key="opt.label"
+          type="button"
+          role="radio"
+          :aria-checked="xmasChoice === opt.id"
+          class="text-desc inline-flex items-center h-8 px-3 rounded-full border transition-colors"
+          :class="
+            xmasChoice === opt.id
+              ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
+              : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
+          "
+          @click="xmasChoice = opt.id"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
 
       <div class="mt-4" :class="inline ? 'lg:mt-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8' : ''">
         <!-- 左：動作清單 -->
@@ -667,10 +699,11 @@ function handleOpenPrintPage() {
                 :style="{ transform: `scale(${previewScale})` }"
               >
                 <TripFullImageCard
-                  :key="`${selectedTheme}-${cardDayNumber ?? 'full'}`"
+                  :key="`${selectedTheme}-${xmasVariant || ''}-${cardDayNumber ?? 'full'}`"
                   :model="model"
                   :theme="selectedTheme"
                   :day-number="cardDayNumber"
+                  :xmas-variant="xmasVariant"
                 />
               </div>
             </div>
@@ -696,13 +729,14 @@ function handleOpenPrintPage() {
       v-if="isActive && model.days.length"
       ref="captureHostRef"
       aria-hidden="true"
-      class="fixed -left-[9999px] top-0 pointer-events-none"
+      class="is-exporting fixed -left-[9999px] top-0 pointer-events-none"
     >
       <TripFullImageCard
         ref="captureCardRef"
         :model="model"
         :theme="selectedTheme"
         :day-number="cardDayNumber"
+        :xmas-variant="xmasVariant"
       />
     </div>
   </component>
