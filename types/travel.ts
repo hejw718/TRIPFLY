@@ -6,7 +6,9 @@ import type { AffiliateProvider } from '~/config/affiliates'
 export type CityId = 'busan' | 'seoul' | 'kansai' | 'tokyo' | 'shikoku' | 'okinawa' | 'jeju' | 'hokkaido'
   | 'seoul-busan' | 'busan-seoul' | 'tokyo-kansai' | 'kansai-tokyo' | 'kansai-shikoku' | 'shikoku-kansai'
 
-export type PlaceCategory = '景點' | '交通樞紐' | '美食商圈' | '海景散步' | '住宿區域' | '文化古蹟' | '知名餐廳' | '自然景觀' | '文化體驗'
+// 景點分類白名單：不要再發明「購物」「逛街」「親子景點」這類近義分類（親子、購物用標籤表達）
+export const PLACE_CATEGORIES = ['景點', '交通樞紐', '美食商圈', '海景散步', '住宿區域', '文化古蹟', '知名餐廳', '自然景觀', '文化體驗'] as const
+export type PlaceCategory = (typeof PLACE_CATEGORIES)[number]
 
 export type TravelPreference = 'sightseeing' | 'balanced' | 'shopping'
 

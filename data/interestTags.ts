@@ -44,7 +44,7 @@ const ALL_INTEREST_TAGS: InterestTagOption[] = [
     id: 'onsen',
     label: '溫泉泡湯',
     seasonalBadge: '秋冬最推',
-    matchTags: ['溫泉', '長輩友善'],
+    matchTags: ['溫泉', '長輩好走'],
     boostCities: ['shikoku'],
     cities: ['shikoku', 'kansai', 'tokyo'],
     months: [1, 2, 3, 10, 11, 12]
@@ -63,7 +63,7 @@ const ALL_INTEREST_TAGS: InterestTagOption[] = [
     id: 'jjimjilbang',
     label: '汗蒸幕放鬆',
     seasonalBadge: '韓國特色',
-    matchTags: ['汗蒸幕', '購物', '長輩友善'],
+    matchTags: ['汗蒸幕', '購物', '長輩好走'],
     boostCities: ['busan', 'seoul'],
     cities: ['busan', 'seoul']
   },
@@ -87,7 +87,7 @@ const ALL_INTEREST_TAGS: InterestTagOption[] = [
     id: 'udon-gorge',
     label: '讃岐烏龍麵與峽谷遊船',
     seasonalBadge: '四國特色',
-    matchTags: ['烏龍麵', '秘境', '長輩友善'],
+    matchTags: ['烏龍麵', '秘境', '長輩好走'],
     boostCities: ['shikoku'],
     cities: ['shikoku']
   },

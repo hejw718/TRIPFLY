@@ -119,7 +119,7 @@ const RAW_PLACES: Place[] = [
     openHours: '10:30 - 20:00',
     summary: '世界最大百貨與超人氣 Spa Land 汗蒸幕，雨天備案與逛街放鬆首選。',
     estimatedCostTwd: 900,
-    tags: ['購物', '長輩友善', '汗蒸幕']
+    tags: ['購物', '長輩好走', '汗蒸幕']
   },
   {
     id: 'busan-blueline-mipo',
@@ -317,7 +317,7 @@ const RAW_PLACES: Place[] = [
     openHours: '10:00 - 22:30',
     summary: '搭乘南山纜車上山俯瞰 360 度首爾百萬夜景，緊鄰明洞適合傍晚串連。',
     estimatedCostTwd: 480,
-    bestTime: 'evening', tags: ['夜景', '纜車', '長輩友善']
+    bestTime: 'evening', tags: ['夜景', '纜車', '長輩好走']
   },
   {
     id: 'seoul-lotte-world',
@@ -449,7 +449,7 @@ const RAW_PLACES: Place[] = [
     openHours: '09:00 - 17:00',
     summary: '日本三大名城之一，春天賞櫻與秋天賞銀杏的經典地標。',
     estimatedCostTwd: 180,
-    tags: ['歷史', '賞櫻', '長輩友善']
+    tags: ['歷史', '賞櫻', '長輩好走']
   },
   {
     id: 'kansai-usj',
@@ -699,7 +699,7 @@ const RAW_PLACES: Place[] = [
     cityId: 'kansai',
     cityName: '京阪神',
     country: '日本',
-    category: '購物',
+    category: '美食商圈',
     lat: 34.6828,
     lng: 135.1848,
     stayMinutes: 120,
@@ -717,7 +717,7 @@ const RAW_PLACES: Place[] = [
     cityId: 'kansai',
     cityName: '京阪神',
     country: '日本',
-    category: '親子景點',
+    category: '景點',
     lat: 34.6805,
     lng: 135.1836,
     stayMinutes: 180,
@@ -808,7 +808,7 @@ const RAW_PLACES: Place[] = [
     openHours: '全天開放',
     summary: '搭乘嵐山小火車、漫步竹林之道與天龍寺庭園，四季皆美。',
     estimatedCostTwd: 500,
-    tags: ['必訪', '長輩友善', '京都', '賞櫻', '賞楓']
+    tags: ['必訪', '長輩好走', '京都', '賞櫻', '賞楓']
   },
   {
     id: 'kansai-nara-park',
@@ -823,7 +823,7 @@ const RAW_PLACES: Place[] = [
     openHours: '07:30 - 17:30',
     summary: '近距離餵鹿與參拜世界最大木造大佛殿，搭近鐵從難波 40 分鐘直達。',
     estimatedCostTwd: 300,
-    tags: ['親子', '世界遺產', '長輩友善']
+    tags: ['親子', '世界遺產', '長輩好走']
   },
   {
     id: 'kansai-kobe-harbor',
@@ -883,7 +883,7 @@ const RAW_PLACES: Place[] = [
     openHours: '境內全天開放；本堂 06:00–17:00',
     summary: '東京最經典下町古寺與傳統伴手禮商店街，步行即可遠眺晴空塔。',
     estimatedCostTwd: 400,
-    tags: ['必訪', '小吃', '長輩友善', '寺廟', '賞櫻']
+    tags: ['必訪', '小吃', '長輩好走', '寺廟', '賞櫻']
   },
   {
     id: 'tokyo-skytree',
@@ -941,7 +941,7 @@ const RAW_PLACES: Place[] = [
     openHours: '07:00 - 14:00（銀座至 20:30）',
     summary: '上午大啖海鮮丼與玉子燒，下午步行 10 分鐘轉戰銀座旗艦百貨。',
     estimatedCostTwd: 1200,
-    tags: ['美食', '購物', '長輩友善']
+    tags: ['美食', '購物', '長輩好走']
   },
   {
     id: 'tokyo-shibuya',
@@ -973,7 +973,7 @@ const RAW_PLACES: Place[] = [
     openHours: '日出至日落（表參道 11:00 - 20:00）',
     summary: '都會森林神社參拜後，順逛竹下通與精品建築林立的表參道。',
     estimatedCostTwd: 600,
-    tags: ['購物', '歷史', '長輩友善']
+    tags: ['購物', '歷史', '長輩好走']
   },
   {
     id: 'tokyo-shinjuku',
@@ -1196,7 +1196,7 @@ const RAW_PLACES: Place[] = [
     openHours: '07:00 - 17:00（依季節調整）',
     summary: '平坦好走的迴遊式大名庭園，非常適合帶長輩慢遊品抹茶與搭和船。',
     estimatedCostTwd: 250,
-    tags: ['長輩友善', '日式庭園', '高松', '賞櫻', '賞楓']
+    tags: ['長輩好走', '日式庭園', '高松', '賞櫻', '賞楓']
   },
   {
     id: 'shikoku-marugamemachi',
@@ -1211,7 +1211,7 @@ const RAW_PLACES: Place[] = [
     openHours: '10:00 - 21:00',
     summary: '日本最長拱廊商店街，下雨天也能悠閒逛藥妝、買讃岐烏龍麵伴手禮與吃骨付鳥。',
     estimatedCostTwd: 650,
-    tags: ['購物', '美食', '長輩友善']
+    tags: ['購物', '美食', '長輩好走']
   },
   {
     id: 'shikoku-shodoshima',
@@ -1226,7 +1226,7 @@ const RAW_PLACES: Place[] = [
     openHours: '全天開放（高松港渡輪 60 分鐘）',
     summary: '瀨戶內海最具代表性的療癒離島，必拍白色風車與退潮出現的天使散步道。',
     estimatedCostTwd: 700,
-    tags: ['海景', '必訪', '長輩友善']
+    tags: ['海景', '必訪', '長輩好走']
   },
   {
     id: 'shikoku-kotohira',
@@ -1256,7 +1256,7 @@ const RAW_PLACES: Place[] = [
     openHours: '09:00 - 17:00',
     summary: '搭平底觀光船穿梭碧綠吉野川峽谷，免爬山即可欣賞秘境絕景。',
     estimatedCostTwd: 420,
-    tags: ['長輩友善', '秘境', '必訪']
+    tags: ['長輩好走', '秘境', '必訪']
   },
   {
     id: 'shikoku-dogo-onsen',
@@ -1271,7 +1271,7 @@ const RAW_PLACES: Place[] = [
     openHours: '06:00 - 23:00',
     summary: '日本最古老溫泉之一，周邊溫泉旅館與平坦商店街非常適合孝親慢旅。',
     estimatedCostTwd: 1500,
-    tags: ['溫泉', '長輩友善', '購物'],
+    tags: ['溫泉', '長輩好走', '購物'],
     affiliate: {
       id: 'aff-dogo-ryokan',
       provider: 'Trip.com',
@@ -1296,7 +1296,7 @@ const RAW_PLACES: Place[] = [
     openHours: '09:00 - 17:00',
     summary: '現存十二天守之一，可搭乘大型封閉式纜車輕鬆上山，俯瞰松山市景與瀨戶內海。',
     estimatedCostTwd: 260,
-    tags: ['纜車', '古城', '長輩友善']
+    tags: ['纜車', '古城', '長輩好走']
   },
 
   // ==================== 日本・沖繩 ====================
@@ -1363,7 +1363,7 @@ const RAW_PLACES: Place[] = [
     openHours: '10:00 - 21:00',
     summary: '距離那霸機場僅 15 分鐘的純白希臘風海景聚落，必吃幸福鬆餅看飛機起降。',
     estimatedCostTwd: 450,
-    tags: ['海景', '咖啡廳', '長輩友善']
+    tags: ['海景', '咖啡廳', '長輩好走']
   },
   {
     id: 'okinawa-american-village',
@@ -1393,7 +1393,7 @@ const RAW_PLACES: Place[] = [
     openHours: '08:30 - 18:30',
     summary: '超巨型鯨鯊水槽與海豚劇場，沖繩親子與三代同堂必訪第一名景點。',
     estimatedCostTwd: 600,
-    tags: ['親子', '必訪', '長輩友善'],
+    tags: ['親子', '必訪', '長輩好走'],
     affiliate: {
       id: 'aff-okinawa-aquarium',
       provider: 'Klook',
@@ -1522,7 +1522,7 @@ const RAW_PLACES: Place[] = [
     id: 'jeju-cheonjiyeon', name: '天帝淵瀑布', cityId: 'jeju', cityName: '濟州島', country: '韓國',
     category: '自然景觀', lat: 33.2469, lng: 126.5545, stayMinutes: 60,
     openHours: '09:00 - 22:00', summary: '西歸浦市區旁的三段瀑布，夜間有燈光，散步輕鬆。',
-    estimatedCostTwd: 60, tags: ['瀑布', '長輩友善']
+    estimatedCostTwd: 60, tags: ['瀑布', '長輩好走']
   },
   {
     id: 'jeju-olle-market', name: '西歸浦每日偶來市場', cityId: 'jeju', cityName: '濟州島', country: '韓國',
@@ -1535,11 +1535,11 @@ const RAW_PLACES: Place[] = [
   { id: 'busan-songjeong-soup', name: '松亭三代豬肉湯飯', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1557, lng: 129.0585, stayMinutes: 60, openHours: '24 小時', summary: '西面豬肉湯飯一條街老店，湯頭濃郁、附韭菜與蝦醬自己調味。', estimatedCostTwd: 250, tags: ['早餐', '午餐', '在地'] },
   { id: 'busan-obanjang', name: '伍班長烤肉（海雲台）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1616, lng: 129.1593, stayMinutes: 90, openHours: '11:00 - 24:00', summary: '海雲台人氣韓式烤肉，店員代烤、肉質穩定，晚餐常排隊。', estimatedCostTwd: 700, tags: ['晚餐', '烤肉'] },
   { id: 'seoul-myeongdong-kyoja', name: '明洞餃子', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5626, lng: 126.9856, stayMinutes: 60, openHours: '10:30 - 21:30', summary: '米其林必比登刀削麵與蒸餃，明洞逛街順路吃。', estimatedCostTwd: 300, tags: ['午餐', '晚餐'] },
-  { id: 'seoul-tosokchon', name: '土俗村蔘雞湯', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5777, lng: 126.9715, stayMinutes: 75, openHours: '10:00 - 22:00', summary: '景福宮旁韓屋蔘雞湯名店，整隻童子雞燉人蔘糯米。', estimatedCostTwd: 450, tags: ['午餐', '晚餐', '長輩友善'] },
+  { id: 'seoul-tosokchon', name: '土俗村蔘雞湯', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5777, lng: 126.9715, stayMinutes: 75, openHours: '10:00 - 22:00', summary: '景福宮旁韓屋蔘雞湯名店，整隻童子雞燉人蔘糯米。', estimatedCostTwd: 450, tags: ['午餐', '晚餐', '長輩好走'] },
   { id: 'seoul-gwangjang-food', name: '廣藏市場', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5698, lng: 127.0007, stayMinutes: 90, openHours: '09:00 - 23:00', summary: '綠豆煎餅、麻藥飯捲、生拌牛肉，首爾最有名的傳統市場美食。', estimatedCostTwd: 400, tags: ['早餐', '午餐', '在地'] },
   { id: 'kansai-ichiran-dotonbori', name: '一蘭拉麵 道頓堀店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6684, lng: 135.5032, stayMinutes: 60, openHours: '24 小時', summary: '道頓堀河邊的豚骨拉麵名店，一人一格座位。', estimatedCostTwd: 280, tags: ['午餐', '晚餐'] },
   { id: 'kansai-komeda-namba', name: '客美多咖啡 難波CITY店', nearestStation: '難波站（南海電鐵）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6632, lng: 135.5026, stayMinutes: 60, openHours: '07:00 - 22:00', summary: '南海難波站樓下，11:00 前點咖啡送吐司的晨間套餐，趕車前吃早餐最順。', estimatedCostTwd: 200, tags: ['早餐', '咖啡'] },
-  { id: 'kansai-imai', name: '道頓堀今井 本店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6687, lng: 135.5027, stayMinutes: 60, openHours: '11:00 - 21:30', summary: '1946 年創業的烏龍麵老店，招牌狐狸烏龍麵。', estimatedCostTwd: 350, tags: ['午餐', '晚餐', '長輩友善'] },
+  { id: 'kansai-imai', name: '道頓堀今井 本店', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6687, lng: 135.5027, stayMinutes: 60, openHours: '11:00 - 21:30', summary: '1946 年創業的烏龍麵老店，招牌狐狸烏龍麵。', estimatedCostTwd: 350, tags: ['午餐', '晚餐', '長輩好走'] },
   { id: 'kansai-kuromon-food', name: '黑門市場', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.6637, lng: 135.5069, stayMinutes: 90, openHours: '08:00 - 18:00', summary: '大阪廚房，海鮮、和牛串與水果現吃現買。', estimatedCostTwd: 600, tags: ['早餐', '午餐'] },
   { id: 'tokyo-ichiran-shinjuku', name: '一蘭拉麵 新宿店', nearestStation: '新宿三丁目站（東京地鐵丸之內線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6906, lng: 139.7028, stayMinutes: 60, openHours: '24 小時', summary: '新宿豚骨拉麵名店，逛街後宵夜也方便。', estimatedCostTwd: 280, tags: ['午餐', '晚餐'] },
   { id: 'tokyo-tsukiji-food', name: '築地場外市場', nearestStation: '築地站（東京地鐵日比谷線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6654, lng: 139.7705, stayMinutes: 90, openHours: '05:00 - 14:00', summary: '玉子燒、海鮮丼與壽司老店集中，早餐最熱鬧。', estimatedCostTwd: 700, tags: ['早餐', '午餐'] },
@@ -1570,7 +1570,7 @@ const RAW_PLACES: Place[] = [
   // AFURI 惠比壽：澀谷區惠比壽1-1-7，11:00 起營業至深夜、湯頭賣完為止（官方店舖資訊，2026-12-14 查證），座標約
   { id: 'tokyo-afuri-ebisu', name: 'AFURI 惠比壽（柚子鹽拉麵）', nearestStation: '惠比壽站（JR 山手線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.6467, lng: 139.7105, stayMinutes: 60, openHours: '11:00 起，營業至深夜（湯頭賣完為止）', summary: '惠比壽站旁的柚子鹽拉麵名店，清爽雞湯底，晚餐宵夜都方便。', estimatedCostTwd: 350, tags: ['午餐', '晚餐'] },
   // 淺草今半國際通本店：台東區西淺草3-1-12，11:30–21:30（2026-12-14 查證），座標為查證精確點
-  { id: 'tokyo-asakusa-imahan', name: '淺草今半 國際通本店（壽喜燒）', nearestStation: '淺草站（筑波快線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.713964, lng: 139.792054, stayMinutes: 90, openHours: '11:30 - 21:30', summary: '1895 年創業的壽喜燒老店，黑毛和牛壽喜燒與午間套餐都有名。', tips: '午餐常排隊，晚餐建議先訂位', estimatedCostTwd: 1500, tags: ['午餐', '晚餐', '長輩友善'] },
+  { id: 'tokyo-asakusa-imahan', name: '淺草今半 國際通本店（壽喜燒）', nearestStation: '淺草站（筑波快線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.713964, lng: 139.792054, stayMinutes: 90, openHours: '11:30 - 21:30', summary: '1895 年創業的壽喜燒老店，黑毛和牛壽喜燒與午間套餐都有名。', tips: '午餐常排隊，晚餐建議先訂位', estimatedCostTwd: 1500, tags: ['午餐', '晚餐', '長輩好走'] },
   // 以下同為 2026-12-14 查證補入（官方／VisitKorea／多來源一致；座標標「約」者為街區約略位置）
   // 味贊王鹽烤肉海雲台店：海雲台路608番街46，12:00–23:00（平日15:00–17:00休息），座標約
   { id: 'busan-matchandeul', name: '味贊王鹽烤肉（海雲台）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.1635, lng: 129.1605, stayMinutes: 90, openHours: '12:00 - 23:00（平日 15:00 - 17:00 休息）', summary: '海雲台厚切熟成豬五花名店，專人代烤，晚餐常排隊。', estimatedCostTwd: 700, tags: ['晚餐', '烤肉'] },
@@ -1580,9 +1580,9 @@ const RAW_PLACES: Place[] = [
   // Moving Photo（Umsa）：西區燈塔路9，無人亭 24 小時、店員週一至六 10:30–16:30；Pass 目前為折扣（報紙照 5,000→3,000 韓元）
   { id: 'busan-songdo-moving-photo', name: 'Moving Photo 松島（報紙照・翻頁書）', localName: '움사 무빙포토', localAddress: '부산광역시 서구 등대로 9, 유림스카이오션더퍼스트 106호', cityId: 'busan', cityName: '釜山', country: '韓國', category: '文化體驗', lat: 35.0772, lng: 129.019, stayMinutes: 20, openHours: '無人亭 24 小時（店員 週一至六 10:30 - 16:30）', summary: '松島海邊的自拍報紙照與翻頁書小店，拍完拿著報紙去搭纜車。', tips: 'Visit Busan Pass 目前是折扣（報紙照 5,000→3,000 韓元），2027 年起是否改免費以現場為準', estimatedCostTwd: 120, tags: ['拍照', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // 雷射槍 松島店：松島海邊路171 2樓（纜車下站同棟），平日 10:30–21:00、週末 10:00–21:00，Pass 免費 3 場
-  { id: 'busan-songdo-laser-arena', name: '雷射槍對戰 Laser Arena（松島店）', localName: '레이저아레나 송도점', localAddress: '부산 서구 송도해변로 171, 2층', cityId: 'busan', cityName: '釜山', country: '韓國', category: '文化體驗', lat: 35.0777, lng: 129.0193, stayMinutes: 40, openHours: '平日 10:30 - 21:00、週末 10:00 - 21:00', summary: '松島海上纜車下站同一棟 2 樓的室內雷射槍對戰，親子朋友都好玩。', tips: 'Visit Busan Pass 免費 3 場', estimatedCostTwd: 400, tags: ['親子', '室內', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
+  { id: 'busan-songdo-laser-arena', name: '雷射槍對戰 Laser Arena（松島店）', localName: '레이저아레나 송도점', localAddress: '부산 서구 송도해변로 171, 2층', cityId: 'busan', cityName: '釜山', country: '韓國', category: '文化體驗', lat: 35.0777, lng: 129.0193, stayMinutes: 40, openHours: '平日 10:30 - 21:00、週末 10:00 - 21:00', summary: '松島海上纜車下站同一棟 2 樓的室內雷射槍對戰，親子朋友都好玩。', tips: 'Visit Busan Pass 免費 3 場', estimatedCostTwd: 400, tags: ['親子', '雨天室內', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // ARTE MUSEUM 釜山：影島區海洋路247番街29，10:00–20:00（19:00 最後售票），全年無休
-  { id: 'busan-arte-museum', name: 'ARTE MUSEUM 釜山（沉浸式光影展）', localName: '아르떼뮤지엄 부산', localAddress: '부산광역시 영도구 해양로247번길 29', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.0865, lng: 129.0759, stayMinutes: 90, openHours: '10:00 - 20:00（19:00 最後售票）', summary: '影島海邊的大型沉浸式數位藝術展，海浪、花園、光影場景都好拍，雨天備案。', tips: 'Visit Busan Pass 免費入場', estimatedCostTwd: 600, tags: ['室內', '拍照', '雨天備案', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
+  { id: 'busan-arte-museum', name: 'ARTE MUSEUM 釜山（沉浸式光影展）', localName: '아르떼뮤지엄 부산', localAddress: '부산광역시 영도구 해양로247번길 29', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.0865, lng: 129.0759, stayMinutes: 90, openHours: '10:00 - 20:00（19:00 最後售票）', summary: '影島海邊的大型沉浸式數位藝術展，海浪、花園、光影場景都好拍，雨天備案。', tips: 'Visit Busan Pass 免費入場', estimatedCostTwd: 600, tags: ['雨天室內', '拍照', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // 海雲台海岸列車 青沙浦站：Pass 送各站上下車券（限當天），只能在尾浦／青沙浦／松亭換票；冬季（11–2 月）09:00–19:00
   { id: 'busan-cheongsapo-beach-train', name: '青沙浦站・海雲台海岸列車', localName: '해운대블루라인파크 청사포정거장', localAddress: '부산 해운대구 청사포로 116', cityId: 'busan', cityName: '釜山', country: '韓國', category: '海景散步', lat: 35.1612, lng: 129.1914, stayMinutes: 60, openHours: '冬季 09:00 - 19:00（3、4、10 月到 19:30；夏季更晚）', summary: '紅白燈塔與小鎌倉平交道所在的漁村小站，搭復古海岸列車沿海開往尾浦。', tips: 'Visit Busan Pass 送「各站上下車券」限當天用，只能在尾浦、青沙浦、松亭換票；假日下午常排隊', estimatedCostTwd: 300, tags: ['海景', '拍照', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // BUSAN X the SKY：海雲台區迎月路30 LCT 地標塔，10:00–21:00（20:30 最後入場）
@@ -1594,9 +1594,9 @@ const RAW_PLACES: Place[] = [
   // 樂天世界釜山：機張邑東釜山觀光路42，10:00 起售票至閉園前 1 小時（閉園時間依季節）
   { id: 'busan-lotte-world', name: '釜山樂天世界（Lotte World Adventure Busan）', localName: '롯데월드 어드벤처 부산', localAddress: '부산 기장군 기장읍 동부산관광로 42', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.1973, lng: 129.2143, stayMinutes: 300, openHours: '10:00 起（閉園時間依季節，請看官網）', summary: '東釜山觀光園區的戶外主題樂園，童話城堡與刺激設施，可加購 Magic Pass 少排隊。', tips: 'Visit Busan Pass 免費一日券；現場可加購 Magic Pass（2 次 15,000、4 次 27,000 韓元）', estimatedCostTwd: 1100, tags: ['親子', '主題樂園', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // Running Man 體驗館：釜山鎮區中央大路672 三井塔 10 樓，11:00–20:00（19:00 最後入場）
-  { id: 'busan-running-man', name: 'Running Man 體驗館（西面三井塔）', localName: '런닝맨 부산', localAddress: '부산 부산진구 중앙대로 672, 삼정타워 10층', cityId: 'busan', cityName: '釜山', country: '韓國', category: '文化體驗', lat: 35.153, lng: 129.0596, stayMinutes: 75, openHours: '11:00 - 20:00（19:00 最後入場）', summary: '韓綜 Running Man 主題的闖關體驗館，撕名牌、機關關卡，朋友一起玩最熱鬧。', tips: 'Visit Busan Pass 免費入場；週末假日可能提早停止售票', estimatedCostTwd: 500, tags: ['室內', '雨天備案', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
+  { id: 'busan-running-man', name: 'Running Man 體驗館（西面三井塔）', localName: '런닝맨 부산', localAddress: '부산 부산진구 중앙대로 672, 삼정타워 10층', cityId: 'busan', cityName: '釜山', country: '韓國', category: '文化體驗', lat: 35.153, lng: 129.0596, stayMinutes: 75, openHours: '11:00 - 20:00（19:00 最後入場）', summary: '韓綜 Running Man 主題的闖關體驗館，撕名牌、機關關卡，朋友一起玩最熱鬧。', tips: 'Visit Busan Pass 免費入場；週末假日可能提早停止售票', estimatedCostTwd: 500, tags: ['雨天室內', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // 雷射槍 三井塔店：三井塔 9 樓 908 號，11:00–22:00，Pass 免費 2 場
-  { id: 'busan-samjeong-laser-arena', name: '雷射槍對戰 Laser Arena（西面三井塔店）', localName: '레이저아레나 삼정타워점', localAddress: '부산 부산진구 중앙대로 672, 삼정타워 9층 908호', cityId: 'busan', cityName: '釜山', country: '韓國', category: '文化體驗', lat: 35.1532, lng: 129.0594, stayMinutes: 40, openHours: '11:00 - 22:00', summary: 'Running Man 樓下的雷射槍對戰場，晚上也開，玩完直接在西面吃宵夜。', tips: 'Visit Busan Pass 免費 2 場', estimatedCostTwd: 300, tags: ['室內', '夜間', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
+  { id: 'busan-samjeong-laser-arena', name: '雷射槍對戰 Laser Arena（西面三井塔店）', localName: '레이저아레나 삼정타워점', localAddress: '부산 부산진구 중앙대로 672, 삼정타워 9층 908호', cityId: 'busan', cityName: '釜山', country: '韓國', category: '文化體驗', lat: 35.1532, lng: 129.0594, stayMinutes: 40, openHours: '11:00 - 22:00', summary: 'Running Man 樓下的雷射槍對戰場，晚上也開，玩完直接在西面吃宵夜。', tips: 'Visit Busan Pass 免費 2 場', estimatedCostTwd: 300, tags: ['雨天室內', '夜間', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // 王妃家明洞總店：中區明洞8ga街26，11:30–22:00（14:00–16:30休息），座標約
   { id: 'seoul-wangbijip', name: '王妃家烤肉（明洞總店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5635, lng: 126.9850, stayMinutes: 90, openHours: '11:30 - 22:00（14:00 - 16:30 休息）', summary: '明洞人氣炭火烤肉，店員代烤，豬排定食與韓牛都有名。', estimatedCostTwd: 800, tags: ['午餐', '晚餐', '烤肉'] },
   // 橋村炸雞弘大店：麻浦區楊花路16街6，12:00–24:00，座標約
@@ -1612,7 +1612,7 @@ const RAW_PLACES: Place[] = [
   // 琉球之牛國際通店：那霸市牧志3-2-3，17:00–22:30 只賣晚餐，座標約
   { id: 'okinawa-ryukyu-ushi', name: '琉球之牛（國際通店）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.2165, lng: 127.6895, stayMinutes: 90, openHours: '17:00 - 22:30', summary: '國際通石垣牛燒肉名店，只賣晚餐，建議先訂位。', tips: '只賣晚餐，建議先訂位', estimatedCostTwd: 1500, tags: ['晚餐', '烤肉'] },
   // かどや道後椿坂店：松山市道後湯之町20-24，11:00–15:00／17:00–22:00（官方查證），座標約
-  { id: 'shikoku-kadoya-dogo', name: 'かどや 道後椿坂店（鯛魚飯）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.8515, lng: 132.7865, stayMinutes: 75, openHours: '11:00 - 15:00、17:00 - 22:00', summary: '道後溫泉旁的宇和島鯛魚飯名店，生鯛魚片拌蛋液醬汁配白飯。', estimatedCostTwd: 600, tags: ['午餐', '晚餐', '長輩友善'] },
+  { id: 'shikoku-kadoya-dogo', name: 'かどや 道後椿坂店（鯛魚飯）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.8515, lng: 132.7865, stayMinutes: 75, openHours: '11:00 - 15:00、17:00 - 22:00', summary: '道後溫泉旁的宇和島鯛魚飯名店，生鯛魚片拌蛋液醬汁配白飯。', estimatedCostTwd: 600, tags: ['午餐', '晚餐', '長輩好走'] },
   // 姐妹麵條：濟州市港谷南路46，09:00–18:00 週三休（VisitJeju 查證），座標為查證精確點
   { id: 'jeju-jamae-guksu', name: '姐妹麵條（자매국수・黑豬肉湯麵）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.5168201, lng: 126.5169905, stayMinutes: 60, openHours: '09:00 - 18:00（週三休）', summary: '機場附近梨湖海岸的黑豬肉湯麵名店，湯頭濃郁、肉片大塊。', tips: '週三休息，14:30 - 16:10 午休', estimatedCostTwd: 300, tags: ['早餐', '午餐', '在地'] },
   // 明珍鮑魚：濟州市舊左邑迎日海岸路1282，09:30–20:30 週二休（VISITKOREA／VisitJeju 2026-12-14 查證），座標為查證精確點
@@ -1642,7 +1642,7 @@ const RAW_PLACES: Place[] = [
   { id: 'kansai-chibo', name: '千房 千日前本店（大阪燒）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.665369, lng: 135.503955, stayMinutes: 75, openHours: '11:00 - 23:00（L.O. 22:00）', summary: '千日前大阪燒本店，座位多、開得晚，招牌道頓堀焼份量足。', tips: '可預約，三家大阪燒裡相對好排', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
   // 奈良午餐池 2026-12-19 查證補入（奈良日午餐原本無店可排）
   { id: 'kansai-shizuka-nara', name: '志津香 公園店（奈良釜飯）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.684287, lng: 135.836926, stayMinutes: 90, openHours: '平日 11:00 - 15:00、週末 11:00 - 16:00（週二公休）', summary: '奈良公園旁釜飯名店，奈良七種釜飯現點現炊，只賣午餐。', tips: '常排隊，11:00 前到較保險；現炊約 20 分鐘，建議備現金', estimatedCostTwd: 400, tags: ['午餐'] },
-  { id: 'kansai-kasuga-ninaijaya', name: '春日荷茶屋（奈良萬葉粥）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.682347, lng: 135.843423, stayMinutes: 60, openHours: '10:30 - 16:30（L.O. 16:00，休業日逐月公告）', summary: '春日大社直營庭園茶屋，萬葉粥清淡養生，逛奈良公園順路午餐。', tips: '休業日逐月公告（多為週二），出發前查官方', estimatedCostTwd: 300, tags: ['午餐', '長輩友善'] },
+  { id: 'kansai-kasuga-ninaijaya', name: '春日荷茶屋（奈良萬葉粥）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.682347, lng: 135.843423, stayMinutes: 60, openHours: '10:30 - 16:30（L.O. 16:00，休業日逐月公告）', summary: '春日大社直營庭園茶屋，萬葉粥清淡養生，逛奈良公園順路午餐。', tips: '休業日逐月公告（多為週二），出發前查官方', estimatedCostTwd: 300, tags: ['午餐', '長輩好走'] },
   // 近郊一日遊當地午餐 2026-12-23 查證（店家官網／Tabelog／HotPepper 營業資訊，座標由地址經國土地理院地址檢索換算，到街廓等級）
   { id: 'kansai-himeji-yamayoshi', name: '炭燒穴子 やま義（姬路站前）', nearestStation: '姬路站（JR）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.829098, lng: 134.692093, stayMinutes: 60, openHours: '11:00 - 20:00（L.O. 19:30）', summary: '姬路站前炭火烤穴子（星鰻）飯，去姬路城前後順路吃。', tips: '週末常排隊，提早到', estimatedCostTwd: 650, tags: ['午餐'] },
   { id: 'kansai-himeji-kappatei', name: '灘菊 かっぱ亭（姬路關東煮）', nearestStation: '山陽姬路站', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.828747, lng: 134.693069, stayMinutes: 60, openHours: '11:30 - 13:30／16:30 - 21:00（週六 11:30 - 21:00、週日至 20:00，週三公休）', summary: '灘菊酒造（1910 年創業）直營居酒屋，薑汁醬油沾著吃的姬路關東煮。', tips: '週三公休；平日午餐只到 13:30', estimatedCostTwd: 320, tags: ['午餐'] },
@@ -1710,7 +1710,7 @@ const RAW_PLACES: Place[] = [
   { id: 'shikoku-o-kaido', name: '大街道商店街（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '美食商圈', lat: 33.8388, lng: 132.77, stayMinutes: 75, openHours: '依各店營業時間', summary: '松山最熱鬧的拱廊商店街，逛街吃飯都在這一帶。', estimatedCostTwd: 300, tags: ['購物', '商店街'] },
   { id: 'shikoku-saka-no-ue', name: '坂上之雲博物館', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 33.84177, lng: 132.76921, stayMinutes: 75, openHours: '09:00 - 18:30（週一休館）', summary: '安藤忠雄設計的文學博物館，松山城下散步順路。', tips: '週一休館，臨時休館查官方月曆', estimatedCostTwd: 110, tags: ['博物館', '歷史'] },
   { id: 'shikoku-bansuisou', name: '萬翠莊', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 33.84244, lng: 132.76822, stayMinutes: 50, openHours: '09:00 - 18:00（週一休館）', summary: '松山城下的法式洋館，與坂上之雲博物館步行約 2 分鐘。', tips: '週一休館', estimatedCostTwd: 90, tags: ['歷史', '建築'] },
-  { id: 'shikoku-asuka-no-yu', name: '道後溫泉別館 飛鳥乃湯泉', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化體驗', lat: 33.85227, lng: 132.78467, stayMinutes: 90, openHours: '06:00 - 23:00（最後入館 22:30）', summary: '道後溫泉別館，飛鳥時代風格浴場，泡湯加休憩約 90 分鐘。', estimatedCostTwd: 280, tags: ['溫泉', '長輩友善'] },
+  { id: 'shikoku-asuka-no-yu', name: '道後溫泉別館 飛鳥乃湯泉', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化體驗', lat: 33.85227, lng: 132.78467, stayMinutes: 90, openHours: '06:00 - 23:00（最後入館 22:30）', summary: '道後溫泉別館，飛鳥時代風格浴場，泡湯加休憩約 90 分鐘。', estimatedCostTwd: 280, tags: ['溫泉', '長輩好走'] },
   { id: 'shikoku-isaniwa', name: '伊佐爾波神社', cityId: 'shikoku', cityName: '四國', country: '日本', category: '文化古蹟', lat: 33.85066, lng: 132.78892, stayMinutes: 40, openHours: '06:00 - 18:00（朱印至 17:00）', summary: '道後溫泉旁的朱紅神社，登 135 階石段俯瞰溫泉街。', tips: '石段較陡，長輩量力而為', estimatedCostTwd: 0, tags: ['神社', '歷史'] },
   { id: 'shikoku-goshiki', name: '五志喜（松山鯛魚麵線）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83813, lng: 132.76869, stayMinutes: 80, openHours: '11:00 - 14:00／17:00 - 21:00（不定休）', summary: '愛媛鄉土料理名店，招牌鯛魚麵線。', tips: '可預約，晚餐建議先訂位', estimatedCostTwd: 550, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-kotori', name: 'Kotori 鍋燒烏龍麵（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.8362, lng: 132.76962, stayMinutes: 45, openHours: '10:00 - 14:00（週三公休，賣完提早結束）', summary: '松山鍋燒烏龍麵老店，只賣午餐的在地味道。', tips: '只收現金，尖峰排隊；公休出發前確認', estimatedCostTwd: 180, tags: ['午餐'] },
@@ -1728,12 +1728,11 @@ const RAW_PLACES: Place[] = [
   { id: 'busan-subyeon-gukbap', name: '水邊最高豬肉湯飯 民樂本店（廣安里）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.156766, lng: 129.134274, stayMinutes: 60, openHours: '00:00 - 24:00（24 小時，全年無休）', summary: '廣安里民樂水邊公園旁的豬肉湯飯名店，招牌是松阪豬部位的湯飯，24 小時都吃得到。', tips: '尖峰要排隊，可用候位 App 先登記', estimatedCostTwd: 280, tags: ['午餐', '晚餐', '豬肉湯飯'] },
   { id: 'busan-31cm-kalguksu', name: '海雲台 31cm 海鮮刀削麵（海雲台市場）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.16214, lng: 129.163049, stayMinutes: 60, openHours: '10:50 - 14:30／16:00 - 21:30（最後點餐 20:40，週一公休）', summary: '海雲台傳統市場裡的刀削麵，31 公分大碗堆滿貝類，一人一份。', tips: '週一公休；下午休息；泡菜很辣', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '海鮮'] },
   { id: 'busan-jayeondo-saltbread', name: '自然島鹽麵包（海雲台尾浦）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.160338, lng: 129.170654, stayMinutes: 40, openHours: '09:00 - 22:00', summary: '尾浦天空膠囊列車站對面的鹽麵包專賣店，只賣一種麵包、4 個一袋，搭車前順路買。', tips: '一天出爐 6 次，熱門時段要排隊；賣完提早打烊', estimatedCostTwd: 260, tags: ['麵包', '咖啡', '打卡'] },
-  { id: 'jeju-yeondong-bonga', name: '連洞本家（牛排骨湯）', cityId: 'jeju', cityName: '濟州', country: '韓國', category: '知名餐廳', lat: 33.490214, lng: 126.488065, stayMinutes: 60, openHours: '10:00 - 22:00', summary: '濟州市連洞的排骨湯小店，湯頭濃、肉給得大方，機場附近順路吃。', estimatedCostTwd: 350, tags: ['午餐', '晚餐', '排骨湯'] },
-  { id: 'jeju-podowon', name: '葡萄園黑豬肉（漢拏樹木園旁）', cityId: 'jeju', cityName: '濟州', country: '韓國', category: '知名餐廳', lat: 33.469843, lng: 126.48988, stayMinutes: 90, openHours: '11:00 - 22:00（最後點餐 21:00）', summary: '漢拏樹木園旁的黑豬肉專門店，五層肉是招牌，濟州市區不用跑遠。', tips: '公休資訊各來源不一（有寫每月第 2、4 週三休），出發前先確認', estimatedCostTwd: 700, tags: ['午餐', '晚餐', '黑豬肉'] },
-  { id: 'jeju-audrant-bakery', name: 'Audrant Bakery（咸德大蒜麵包）', cityId: 'jeju', cityName: '濟州', country: '韓國', category: '景點', lat: 33.539932, lng: 126.670584, stayMinutes: 45, openHours: '07:00 - 22:00', summary: '咸德海邊的麵包店，招牌大蒜法國麵包（마농바게트），早上 7 點就開，適合當早餐站。', tips: '熱門麵包晚去會賣完', estimatedCostTwd: 160, tags: ['麵包', '咖啡', '早餐'] },
+  { id: 'jeju-yeondong-bonga', name: '連洞本家（牛排骨湯）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.490214, lng: 126.488065, stayMinutes: 60, openHours: '10:00 - 22:00', summary: '濟州市連洞的排骨湯小店，湯頭濃、肉給得大方，機場附近順路吃。', estimatedCostTwd: 350, tags: ['午餐', '晚餐', '排骨湯'] },
+  { id: 'jeju-podowon', name: '葡萄園黑豬肉（漢拏樹木園旁）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.469843, lng: 126.48988, stayMinutes: 90, openHours: '11:00 - 22:00（最後點餐 21:00）', summary: '漢拏樹木園旁的黑豬肉專門店，五層肉是招牌，濟州市區不用跑遠。', tips: '公休資訊各來源不一（有寫每月第 2、4 週三休），出發前先確認', estimatedCostTwd: 700, tags: ['午餐', '晚餐', '黑豬肉'] },
+  { id: 'jeju-audrant-bakery', name: 'Audrant Bakery（咸德大蒜麵包）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '景點', lat: 33.539932, lng: 126.670584, stayMinutes: 45, openHours: '07:00 - 22:00', summary: '咸德海邊的麵包店，招牌大蒜法國麵包（마농바게트），早上 7 點就開，適合當早餐站。', tips: '熱門麵包晚去會賣完', estimatedCostTwd: 160, tags: ['麵包', '咖啡', '早餐'] },
   { id: 'okinawa-naminoue', name: '波上宮（那霸海邊神社）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '文化古蹟', lat: 26.220828, lng: 127.671007, stayMinutes: 60, openHours: '09:00 - 17:00（境內全天可參拜，授與所至 16:45）', summary: '那霸市區懸崖上的神社，底下就是波之上海灘，國際通走路約 20 分鐘。', tips: '買御守、御朱印要在授與所關門前到', estimatedCostTwd: 100, tags: ['神社', '那霸', '海景'] },
   { id: 'okinawa-matsumoto-agu', name: '食彩酒房まつもと（阿古豬涮涮鍋）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '知名餐廳', lat: 26.217084, lng: 127.678145, stayMinutes: 90, openHours: '17:00 - 22:00（只賣晚餐、不定休）', summary: '那霸松山的阿古豬涮涮鍋名店，肉片擺成玫瑰花盤，配海葡萄與水雲。', tips: '只接受電話預約，熱門時段常一個月前就滿，行程定了先訂', estimatedCostTwd: 1300, tags: ['晚餐', '阿古豬', '那霸'] },
-  { id: 'okinawa-bise-fukugi', name: '備瀨福木林道（美麗海旁）', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '海景散步', lat: 26.701589, lng: 127.880224, stayMinutes: 60, openHours: '全天可散步（建議 08:00 - 18:00，居民區請小聲）', summary: '美麗海水族館旁的福木綠色隧道，白色珊瑚砂小路通到海邊，可租單車慢慢逛。', tips: '居民區請小聲；入口免費停車場假日很快滿', estimatedCostTwd: 100, tags: ['散步', '海景', '北部'] },
   // 京阪神餐廳 2026-12-23 查證補入（來源線索：Threads @wangyuanyuan4053 大阪關西9家美食，
   // 逐家對官網／商家列表核對；甜點外帶類不進正餐池。座標由地址定位）
   // Kusaka Curry 本店：官網 kusakacurry.com 載南船場3-11-27、11:30-16:00（L.O.15:45）、
@@ -1778,12 +1777,12 @@ const RAW_PLACES: Place[] = [
   // 札幌
   { id: 'hokkaido-sapporo-tv-tower', name: '札幌電視塔', nearestStation: '大通站（地下鐵）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '景點', lat: 43.06109, lng: 141.35643, stayMinutes: 45, openHours: '09:00 - 22:00（最終入場 21:50，1/1 休）', summary: '大通公園東端地標，展望台正對公園軸線，雪祭和燈飾期看下去最壯觀。', tips: '展望台 ¥1,200；設備點檢日休館，出發前建議確認', estimatedCostTwd: 240, tags: ['札幌', '展望台', '夜景'], localName: 'さっぽろテレビ塔', checkedAt: '2026-12-23' },
   { id: 'hokkaido-odori-park', name: '大通公園', nearestStation: '大通站（地下鐵）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '海景散步', lat: 43.0597, lng: 141.34646, stayMinutes: 60, openHours: '全天開放', summary: '札幌市中心東西向的帶狀公園，電視塔、狸小路、薄野都在步行圈，2 月雪祭主會場。', tips: '雪祭 2027/2/4–2/11 在大通會場；11 月下旬起白色燈飾；夏天有啤酒花園', estimatedCostTwd: 0, tags: ['札幌', '公園', '散步', '雪祭'], localName: '大通公園', checkedAt: '2026-12-23' },
-  { id: 'hokkaido-tanukikoji', name: '狸小路商店街', nearestStation: '薄野站（地下鐵）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '逛街', lat: 43.05717, lng: 141.35215, stayMinutes: 90, openHours: '各店不同（多數約 10:00 - 20:00）', summary: '約 900 公尺全拱廊商店街，藥妝、伴手禮、餐廳一路排開，下雪天也能逛。', tips: '全段有屋頂，雨雪不怕；各店時間不同', estimatedCostTwd: 300, tags: ['札幌', '逛街', '藥妝'], localName: '狸小路商店街', checkedAt: '2026-12-23' },
+  { id: 'hokkaido-tanukikoji', name: '狸小路商店街', nearestStation: '薄野站（地下鐵）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '美食商圈', lat: 43.05717, lng: 141.35215, stayMinutes: 90, openHours: '各店不同（多數約 10:00 - 20:00）', summary: '約 900 公尺全拱廊商店街，藥妝、伴手禮、餐廳一路排開，下雪天也能逛。', tips: '全段有屋頂，雨雪不怕；各店時間不同', estimatedCostTwd: 300, tags: ['札幌', '逛街', '藥妝'], localName: '狸小路商店街', checkedAt: '2026-12-23' },
   { id: 'hokkaido-university', name: '北海道大學（札幌校區）', nearestStation: '札幌站（JR）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '海景散步', lat: 43.07142, lng: 141.34685, stayMinutes: 60, openHours: '校園全天可散步（綜合博物館 10:00 - 17:00，週一休）', summary: '札幌站北口走路就到的綠色校園，銀杏並木和白楊林蔭道秋天最美，博物館免費。', tips: '教學建築不能進去；建議白天參觀；博物館週一休', estimatedCostTwd: 0, tags: ['札幌', '散步', '賞楓'], localName: '北海道大学', checkedAt: '2026-12-23' },
   { id: 'hokkaido-moiwa', name: '藻岩山纜車（札幌夜景）', nearestStation: '纜車入口站（市電）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '景點', lat: 43.03163, lng: 141.33312, stayMinutes: 90, openHours: '10:30 - 22:00（12–3月 11:00 開，上行最終 21:30）', summary: '纜車加迷你纜車上山頂，札幌市區夜景一覽無遺，和函館山、小樽天狗山並列北海道三大夜景。', tips: '來回 ¥2,100；12/31、1/1 休，每年 3 月底–4 月下旬點檢全休；市電下車有免費接駁', estimatedCostTwd: 420, bestTime: 'evening', tags: ['札幌', '夜景', '展望台'], localName: '藻岩山ロープウェイ', checkedAt: '2026-12-23' },
   { id: 'hokkaido-shiroi-koibito', name: '白色戀人公園', nearestStation: '宮之澤站（地下鐵東西線）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '景點', lat: 43.08869, lng: 141.27161, stayMinutes: 90, openHours: '10:00 - 18:00（付費區最終入館 16:30）', summary: '白色戀人餅乾的工廠主題園區，看生產線、做餅乾體驗，庭園和商店免費逛。', tips: '付費區 ¥1,200；冬季燈飾期間開到 19:00；宮之澤站步行約 5–7 分', estimatedCostTwd: 240, tags: ['札幌', '甜點', '親子'], localName: '白い恋人パーク', checkedAt: '2026-12-23' },
   { id: 'hokkaido-jingu', name: '北海道神宮', nearestStation: '圓山公園站（地下鐵東西線）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '文化古蹟', lat: 43.05474, lng: 141.30736, stayMinutes: 60, openHours: '06:00 - 17:00（冬季 07:00 - 16:00，授與所 09:00 起）', summary: '圓山公園深處的北海道總鎮守，參道兩旁原始林，春天櫻花和梅花一起開。', tips: '冬天 16:00 就閉門，別太晚去；圓山公園站步行約 15 分', estimatedCostTwd: 100, tags: ['札幌', '神社', '賞櫻'], localName: '北海道神宮', checkedAt: '2026-12-23' },
-  { id: 'hokkaido-susukino', name: '薄野（すすきの）', nearestStation: '薄野站（地下鐵）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '逛街', lat: 43.05569, lng: 141.35328, stayMinutes: 60, openHours: '夜間餐飲街區（各店不同）', summary: '札幌夜生活的中心，拉麵橫丁、成吉思汗、居酒屋集中，晚上才是主場。', tips: '白天多數店還沒開，排晚上；雪祭薄野會場有冰雕（2027/2/4–2/11）', estimatedCostTwd: 300, tags: ['札幌', '夜景', '美食'], localName: 'すすきの', checkedAt: '2026-12-23' },
+  { id: 'hokkaido-susukino', name: '薄野（すすきの）', nearestStation: '薄野站（地下鐵）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '美食商圈', lat: 43.05569, lng: 141.35328, stayMinutes: 60, openHours: '夜間餐飲街區（各店不同）', summary: '札幌夜生活的中心，拉麵橫丁、成吉思汗、居酒屋集中，晚上才是主場。', tips: '白天多數店還沒開，排晚上；雪祭薄野會場有冰雕（2027/2/4–2/11）', estimatedCostTwd: 300, tags: ['札幌', '夜景', '美食'], localName: 'すすきの', checkedAt: '2026-12-23' },
   // 札幌餐廳（來源無具名餐廳，2026-12-23 另查基本池：正餐可內用、官網核對）
   { id: 'hokkaido-daruma', name: '成吉思汗だるま 本店（薄野）', nearestStation: '薄野站（地下鐵）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '知名餐廳', lat: 43.05379, lng: 141.35247, stayMinutes: 75, openHours: '17:00 - 23:59（營業至深夜，只賣晚餐）', summary: '成吉思汗烤羊肉專門店，14 席吧台圍著炭火鍋，薄野夜晚排隊名店。', tips: '只賣晚餐、不能訂位；實際開到凌晨 5 點（12/31–1/2 休）', estimatedCostTwd: 700, tags: ['晚餐', '成吉思汗', '札幌'], localName: '成吉思汗だるま本店', checkedAt: '2026-12-23' },
   { id: 'hokkaido-hanamaru', name: '根室花まる JR Tower 店（迴轉壽司）', nearestStation: '札幌站（JR）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '知名餐廳', lat: 43.06795, lng: 141.35015, stayMinutes: 60, openHours: '11:00 - 22:00（L.O. 21:30）', summary: '札幌站大樓 6 樓的根室直送迴轉壽司，北海道海鮮當季有什麼吃什麼。', tips: '尖峰候位很久，先抽號碼牌再去逛；隨 JR Tower 年末休館', estimatedCostTwd: 600, tags: ['午餐', '晚餐', '壽司', '札幌'], localName: '回転寿司 根室花まる JRタワーステラプレイス店', checkedAt: '2026-12-23' },
@@ -1840,9 +1839,9 @@ const RAW_PLACES: Place[] = [
   { id: 'hokkaido-boyotei', name: '望羊蹄（洞爺湖洋食老店）', nearestStation: '洞爺湖溫泉巴士站', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '知名餐廳', lat: 42.56522, lng: 140.81902, stayMinutes: 60, openHours: '11:00 - 14:30／17:00 - 19:30', summary: '洞爺湖溫泉街的洋食老店，漢堡排和焗烤是招牌，湖畔散步順路吃。', tips: '公休資訊未確認，出發前建議確認', estimatedCostTwd: 350, tags: ['午餐', '晚餐', '洋食', '洞爺湖'], localName: '望羊蹄', checkedAt: '2026-12-23' },
   // 函館
   { id: 'hokkaido-mount-hakodate', name: '函館山纜車（夜景）', nearestStation: '十字街電停（市電）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '景點', lat: 41.76089, lng: 140.71415, stayMinutes: 90, openHours: '10:00 - 21:00（夏季下山末班 22:00）', summary: '纜車 3 分鐘上山頂，扇形市區燈火夾在兩片海之間，座標為山麓站。', tips: '來回 ¥1,800；每年秋季檢修停駛約 3 週；日落前上山卡位', estimatedCostTwd: 360, bestTime: 'evening', tags: ['函館', '夜景', '展望台'], localName: '函館山ロープウェイ', checkedAt: '2026-12-23' },
-  { id: 'hokkaido-hakodate-asaichi', name: '函館朝市', nearestStation: '函館站（JR）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '逛街', lat: 41.77249, lng: 140.72555, stayMinutes: 75, openHours: '05:00 - 14:00（冬季 06:00 開，各店不同）', summary: '函館站旁的海鮮市場，海鮮丼、活烏賊釣、夕張哈密瓜，早餐午餐一起解決。', tips: '下午多數店就收了，排早上；函館站步行約 1 分', estimatedCostTwd: 600, bestTime: 'morning', tags: ['函館', '朝市', '海鮮'], localName: '函館朝市', checkedAt: '2026-12-23' },
+  { id: 'hokkaido-hakodate-asaichi', name: '函館朝市', nearestStation: '函館站（JR）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '美食商圈', lat: 41.77249, lng: 140.72555, stayMinutes: 75, openHours: '05:00 - 14:00（冬季 06:00 開，各店不同）', summary: '函館站旁的海鮮市場，海鮮丼、活烏賊釣、夕張哈密瓜，早餐午餐一起解決。', tips: '下午多數店就收了，排早上；函館站步行約 1 分', estimatedCostTwd: 600, bestTime: 'morning', tags: ['函館', '朝市', '海鮮'], localName: '函館朝市', checkedAt: '2026-12-23' },
   { id: 'hokkaido-hachimanzaka', name: '八幡坂（函館）', nearestStation: '末廣町電停（市電）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '海景散步', lat: 41.76391, lng: 140.71181, stayMinutes: 30, openHours: '全天可散步（冬季點燈至 22:00）', summary: '石板坡道直通港口，函館最經典的拍照角度，元町散步順路經過。', tips: '冬天坡道結冰很滑，穿防滑鞋', estimatedCostTwd: 0, tags: ['函館', '坡道', '拍照'], localName: '八幡坂', checkedAt: '2026-12-23' },
-  { id: 'hokkaido-kanemori', name: '金森紅磚倉庫', nearestStation: '十字街電停（市電）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '逛街', lat: 41.76649, lng: 140.71638, stayMinutes: 75, openHours: '09:30 - 19:00', summary: '港邊紅磚倉庫群改的商場，伴手禮、雜貨、啤酒館，傍晚燈亮最有氣氛。', tips: '十字街電停步行約 5 分；函館站步行約 15 分', estimatedCostTwd: 300, tags: ['函館', '逛街', '紅磚倉庫'], localName: '金森赤レンガ倉庫', checkedAt: '2026-12-23' },
+  { id: 'hokkaido-kanemori', name: '金森紅磚倉庫', nearestStation: '十字街電停（市電）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '美食商圈', lat: 41.76649, lng: 140.71638, stayMinutes: 75, openHours: '09:30 - 19:00', summary: '港邊紅磚倉庫群改的商場，伴手禮、雜貨、啤酒館，傍晚燈亮最有氣氛。', tips: '十字街電停步行約 5 分；函館站步行約 15 分', estimatedCostTwd: 300, tags: ['函館', '逛街', '紅磚倉庫'], localName: '金森赤レンガ倉庫', checkedAt: '2026-12-23' },
   { id: 'hokkaido-motomachi', name: '元町（函館洋館坡道區）', nearestStation: '末廣町電停（市電）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '海景散步', lat: 41.76503, lng: 140.70894, stayMinutes: 75, openHours: '街道全天（各設施不同）', summary: '教會和洋館散布的坡道街區，座標為舊函館區公會堂代表點，和八幡坂一起散步。', tips: '坡道多，穿好走的鞋；公會堂入館 ¥300、12/31–1/3 休', estimatedCostTwd: 100, tags: ['函館', '元町', '洋館', '散步'], localName: '元町', checkedAt: '2026-12-23' },
   { id: 'hokkaido-goryokaku', name: '五稜郭公園・五稜郭塔', nearestStation: '五稜郭公園前電停（市電）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '景點', lat: 41.79467, lng: 140.75391, stayMinutes: 90, openHours: '09:00 - 18:00（塔，公園全天可散步）', summary: '星形要塞公園，塔上看星形全景，春天櫻花、冬天星形點燈。', tips: '塔成人 ¥1,200（2027/4/1 起 ¥1,500）；市電下車步行約 10–15 分', estimatedCostTwd: 240, tags: ['函館', '五稜郭', '賞櫻'], localName: '五稜郭公園・五稜郭タワー', checkedAt: '2026-12-23' },
   { id: 'hokkaido-lucky-pierrot', name: '幸運小丑漢堡 海灣區本店', nearestStation: '末廣町電停（市電）', cityId: 'hokkaido', cityName: '北海道', country: '日本', category: '知名餐廳', lat: 41.76574, lng: 140.71486, stayMinutes: 60, openHours: '10:00 - 21:00（L.O. 20:30）', summary: '函館限定的漢堡店，招牌中華雞腿堡現點現做，金森倉庫旁本店最方便。', tips: '尖峰要排隊；只有函館有分店', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '漢堡', '函館'], localName: 'ラッキーピエロ ベイエリア本店', checkedAt: '2026-12-23' },
