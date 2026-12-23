@@ -2,33 +2,47 @@
  * 出門手冊、全程一張圖與 AI prompt 共用的風格主題。
  * 匯出彈窗選一次，手冊連結用 ?theme= 帶著走；沒有參數的舊連結維持原樣。
  */
-export type TripThemeId = 'timetable' | 'maproute' | 'picturebook' | 'journal'
+export type TripThemeId = 'bento' | 'squishy' | 'blueprint' | 'crayon'
+
+/** 沒選過風格時的樣子 */
+export const DEFAULT_TRIP_THEME: TripThemeId = 'bento'
 
 export const TRIP_THEME_OPTIONS: Array<{
   id: TripThemeId
   label: string
   dotColor: string
 }> = [
-  { id: 'timetable', label: '清爽時間表', dotColor: '#4A6B5D' },
-  { id: 'maproute', label: '地圖路線', dotColor: '#7BA08C' },
-  { id: 'picturebook', label: '日系繪本', dotColor: '#F2A497' },
-  { id: 'journal', label: '日系旅手帳', dotColor: '#8B6B4E' }
+  { id: 'bento', label: '小物標本', dotColor: '#FF6B4A' },
+  { id: 'squishy', label: '軟糖貼紙', dotColor: '#FF85A1' },
+  { id: 'blueprint', label: '順路藍圖', dotColor: '#14437A' },
+  { id: 'crayon', label: '蠟筆手帳', dotColor: '#FFC107' }
 ]
+
+/**
+ * 2026-12 換成新四款前存下的風格（行程 handbookTheme、分享連結 ?theme=、裝置設定）照這張表對應：
+ * 清爽時間表→小物標本、地圖路線→順路藍圖（一樣畫每天路線）、日系繪本／旅手帳→蠟筆手帳（手繪感）。
+ */
+const LEGACY_THEME_MAP: Record<string, TripThemeId> = {
+  timetable: 'bento',
+  maproute: 'blueprint',
+  picturebook: 'crayon',
+  journal: 'crayon'
+}
 
 export function parseTripTheme(value: unknown): TripThemeId | null {
   const raw = Array.isArray(value) ? value[0] : value
-  return TRIP_THEME_OPTIONS.some((option) => option.id === raw)
-    ? (raw as TripThemeId)
-    : null
+  if (typeof raw !== 'string') return null
+  if (TRIP_THEME_OPTIONS.some((option) => option.id === raw)) return raw as TripThemeId
+  return LEGACY_THEME_MAP[raw] ?? null
 }
 
 export function tripThemeLabel(theme: TripThemeId): string {
-  return TRIP_THEME_OPTIONS.find((option) => option.id === theme)?.label || '清爽時間表'
+  return TRIP_THEME_OPTIONS.find((option) => option.id === theme)?.label || '小物標本'
 }
 
 /**
  * 出門手冊實際套用的風格：網址 ?theme= 優先（舊分享連結、只想自己換著看），
- * 其次這台裝置上選過的，再來是行程存的；都沒有回 null（原本的手冊外觀，等同清爽時間表）。
+ * 其次這台裝置上選過的，再來是行程存的；都沒有回 null（畫面上當作預設的小物標本）。
  */
 export function resolveHandbookTheme(input: {
   query?: unknown
@@ -48,12 +62,12 @@ export function buildHandbookShareUrl(
     tripId: string
     cloudUrl?: string
     theme: TripThemeId
-    savedTheme?: TripThemeId | null
+    savedTheme?: string | null
     encode: () => string
   }
 ): string {
   if (input.cloudUrl) {
-    if (input.theme === (input.savedTheme || 'timetable')) return input.cloudUrl
+    if (input.theme === (parseTripTheme(input.savedTheme) || DEFAULT_TRIP_THEME)) return input.cloudUrl
     const sep = input.cloudUrl.includes('?') ? '&' : '?'
     return `${input.cloudUrl}${sep}theme=${encodeURIComponent(input.theme)}`
   }

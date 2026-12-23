@@ -90,7 +90,7 @@ describe('雲端行程：私人備註只給有共編金鑰的人', () => {
     const { record } = await createCloudTrip(planWithNote(), event)
 
     const handbookSave = withoutPrivateNotes(planWithNote()) as PlannerState
-    const r1 = await updateCloudTrip(record.id, record.editKey, 1, { ...handbookSave, handbookTheme: 'journal' } as PlannerState, event)
+    const r1 = await updateCloudTrip(record.id, record.editKey, 1, { ...handbookSave, handbookTheme: 'crayon' } as PlannerState, event)
     expect(r1.status).toBe('ok')
     expect(r1.status === 'ok' && r1.trip.plan.privateNotes?.note).toBe(SECRET)
 

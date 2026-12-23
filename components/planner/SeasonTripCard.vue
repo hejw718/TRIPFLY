@@ -151,12 +151,3 @@ const isCozy = computed(() => props.variant === 'cozy')
 }
 </style>
 
-<style>
-/* 匯出靜態圖：所有動畫凍結在靜止姿勢（雪橇居中偏右、雪花在畫面內） */
-.is-exporting *,
-.is-exporting *::before,
-.is-exporting *::after {
-  animation: none !important;
-  transition: none !important;
-}
-</style>

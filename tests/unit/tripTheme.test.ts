@@ -1,14 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { buildHandbookShareUrl, resolveHandbookTheme } from '../../utils/tripTheme'
+import { buildHandbookShareUrl, parseTripTheme, resolveHandbookTheme } from '../../utils/tripTheme'
 import { decodePlannerSharePayload, encodePlannerSharePayload } from '../../utils/routeMath'
 import { makeState } from './fixtures'
 
 describe('resolveHandbookTheme', () => {
   it('網址 > 這台裝置 > 行程存的，無效值略過', () => {
-    expect(resolveHandbookTheme({ query: 'journal', local: 'maproute', saved: 'picturebook' })).toBe('journal')
-    expect(resolveHandbookTheme({ query: 'nope', local: 'maproute', saved: 'picturebook' })).toBe('maproute')
-    expect(resolveHandbookTheme({ local: '', saved: 'picturebook' })).toBe('picturebook')
+    expect(resolveHandbookTheme({ query: 'squishy', local: 'blueprint', saved: 'crayon' })).toBe('squishy')
+    expect(resolveHandbookTheme({ query: 'nope', local: 'blueprint', saved: 'crayon' })).toBe('blueprint')
+    expect(resolveHandbookTheme({ local: '', saved: 'crayon' })).toBe('crayon')
     expect(resolveHandbookTheme({})).toBeNull()
+  })
+})
+
+describe('舊風格代號對應新四款', () => {
+  it.each([
+    ['timetable', 'bento'],
+    ['maproute', 'blueprint'],
+    ['picturebook', 'crayon'],
+    ['journal', 'crayon']
+  ])('%s → %s', (legacy, next) => {
+    expect(parseTripTheme(legacy)).toBe(next)
+    expect(resolveHandbookTheme({ saved: legacy })).toBe(next)
+  })
+  it('無效值、非字串回 null', () => {
+    expect(parseTripTheme('nope')).toBeNull()
+    expect(parseTripTheme(3)).toBeNull()
+    expect(parseTripTheme(['crayon'])).toBe('crayon')
   })
 })
 
@@ -16,27 +33,30 @@ describe('buildHandbookShareUrl', () => {
   const encode = () => 'TOKEN'
   it('雲端行程：風格跟行程存的一樣就給乾淨網址', () => {
     expect(
-      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'journal', savedTheme: 'journal', encode })
+      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'crayon', savedTheme: 'crayon', encode })
     ).toBe('https://x/trip/a1')
-    // 沒存過風格等同清爽時間表
-    expect(buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'timetable', encode })).toBe(
+    // 沒存過風格等同小物標本；存的是舊代號也照對應比
+    expect(buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'bento', encode })).toBe(
       'https://x/trip/a1'
     )
+    expect(
+      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'crayon', savedTheme: 'picturebook', encode })
+    ).toBe('https://x/trip/a1')
   })
   it('雲端行程：選了不同風格才加 ?theme=', () => {
     expect(
-      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'picturebook', savedTheme: 'journal', encode })
-    ).toBe('https://x/trip/a1?theme=picturebook')
+      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'blueprint', savedTheme: 'crayon', encode })
+    ).toBe('https://x/trip/a1?theme=blueprint')
   })
   it('沒有雲端：用 ?data= 快照', () => {
-    expect(buildHandbookShareUrl('https://x', { tripId: 'local 1', theme: 'journal', encode })).toBe('https://x/trip/local%201?data=TOKEN')
+    expect(buildHandbookShareUrl('https://x', { tripId: 'local 1', theme: 'crayon', encode })).toBe('https://x/trip/local%201?data=TOKEN')
   })
 })
 
 describe('分享快照帶著手冊風格', () => {
   it('編碼再解碼保留 handbookTheme，沒選就沒有', () => {
-    const withTheme = decodePlannerSharePayload(encodePlannerSharePayload(makeState({ handbookTheme: 'picturebook' })), 'x')
-    expect(withTheme?.handbookTheme).toBe('picturebook')
+    const withTheme = decodePlannerSharePayload(encodePlannerSharePayload(makeState({ handbookTheme: 'squishy' })), 'x')
+    expect(withTheme?.handbookTheme).toBe('squishy')
     const without = decodePlannerSharePayload(encodePlannerSharePayload(makeState()), 'x')
     expect(without?.handbookTheme).toBeUndefined()
   })

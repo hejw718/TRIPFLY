@@ -16,7 +16,7 @@ import {
   formatTripAsLineText
 } from '~/utils/tripExportModel'
 import type { PlannerState } from '~/types/travel'
-import { TRIP_THEME_OPTIONS, buildHandbookShareUrl, type TripThemeId } from '~/utils/tripTheme'
+import { DEFAULT_TRIP_THEME, TRIP_THEME_OPTIONS, buildHandbookShareUrl, parseTripTheme, type TripThemeId } from '~/utils/tripTheme'
 import { SEASON_LABEL, decorSeasonFor } from '~/utils/bookSeason'
 import { SEASON_STYLE_OPTIONS, readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from '~/utils/seasonStyle'
 
@@ -49,14 +49,23 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
+// 轉 PNG 的底色＝各風格卡片底色（圓角外露的地方不會變白邊）
+const THEME_PNG_BG: Record<TripThemeId, string> = {
+  bento: '#FAF6EE',
+  squishy: '#FFF4D6',
+  blueprint: '#14437A',
+  crayon: '#FFFDF7'
+}
 const { trackEvent } = useAnalytics()
 
-const selectedTheme = ref<ImageCardTheme>(props.initialTheme || props.state.handbookTheme || 'timetable')
+// 行程存的可能是舊風格代號（換新四款前），一律經 parseTripTheme 對應
+const selectedTheme = ref<ImageCardTheme>(parseTripTheme(props.initialTheme || props.state.handbookTheme) || DEFAULT_TRIP_THEME)
 // 手冊頁切換風格後再打開面板，跟著換
 watch(
   () => props.initialTheme || props.state.handbookTheme,
   (t) => {
-    if (t) selectedTheme.value = t
+    const parsed = parseTripTheme(t)
+    if (parsed) selectedTheme.value = parsed
   }
 )
 function selectTheme(theme: TripThemeId) {
@@ -165,7 +174,8 @@ const isVeryLongTrip = computed(() => model.value.daysCount > 8 || model.value.t
 
 watch(isActive, (active) => {
   if (!active) return
-  if (props.initialTheme) selectedTheme.value = props.initialTheme
+  const initial = parseTripTheme(props.initialTheme)
+  if (initial) selectedTheme.value = initial
   // 行程天數可能變少：選的天超出就回到第 1 天
   if (!model.value.days.some((d) => d.dayNumber === selectedDayNumber.value)) {
     selectedDayNumber.value = model.value.days[0]?.dayNumber ?? 1
@@ -229,7 +239,7 @@ async function handleExportPng() {
   pngDoneMessage.value = ''
 
   try {
-    // 地圖路線風先等實際道路線形載入（逾時自動退回直線示意，不卡產圖）
+    // 順路藍圖先等實際道路線形載入（逾時自動退回直線示意，不卡產圖）
     await captureCardRef.value?.waitForRoutes()
     await nextTick()
     const targetEl = captureHostRef.value?.firstElementChild as HTMLElement | null
@@ -237,7 +247,7 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = seasonCard.value ? '#FFFFFF' : selectedTheme.value === 'picturebook' ? '#FFFCF6' : selectedTheme.value === 'journal' ? '#F7ECD2' : '#FFFFFF'
+    const bgColor = seasonCard.value ? '#FFFFFF' : (THEME_PNG_BG[selectedTheme.value] ?? '#FFFFFF')
     const labels = pngLabels.value
     const fileName = buildSafeFileName(labels.fileSuffix)
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
@@ -666,9 +676,7 @@ function handleOpenPrintPage() {
               <div class="flex items-center justify-between gap-3 rounded-xl bg-[#F7FAFB] px-3 py-2.5">
                 <p class="text-desc min-w-0 text-[#3C5464]">
                   {{
-                    selectedTheme === 'picturebook'
-                      ? '想要繪本風的行程網頁？複製指令貼給 Gemini 或 Claude'
-                      : '想要這種風格的圖？複製指令貼給 Gemini'
+                    '想要這種風格的圖？複製指令貼給 Gemini'
                   }}
                 </p>
                 <button

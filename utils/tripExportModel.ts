@@ -464,23 +464,14 @@ export function formatTripAsLineText(model: TripExportModel, handbookUrl?: strin
   return lines.join('\n')
 }
 
-export type AiImagePromptStyle =
-  | 'handdrawn-map'
-  | 'watercolor-story-map'
-  | 'card-grid'
-  | 'picturebook-website'
+export type AiImagePromptStyle = 'trinket-bento' | 'squishy-sticker' | 'blueprint-route' | 'crayon-kidcore'
 
-/**
- * AI Prompt 不再有自己的風格選擇器，直接連動彈窗上方四主題：
- * 清爽時間表→卡片式每日一格、地圖路線→日式手繪攻略地圖、
- * 日系繪本→日系繪本行程網站、日系旅手帳→水彩故事地圖。
- * 原「霓虹燈夜景」沒有對應主題，移除，避免上下兩組狀態不同步。
- */
+/** AI Prompt 沒有自己的風格選擇器，直接連動彈窗上方四款常駐風格 */
 export const AI_PROMPT_STYLE_BY_THEME: Record<TripThemeId, AiImagePromptStyle> = {
-  timetable: 'card-grid',
-  maproute: 'handdrawn-map',
-  picturebook: 'picturebook-website',
-  journal: 'watercolor-story-map'
+  bento: 'trinket-bento',
+  squishy: 'squishy-sticker',
+  blueprint: 'blueprint-route',
+  crayon: 'crayon-kidcore'
 }
 
 export const AI_IMAGE_PROMPT_STYLES: Array<{
@@ -489,28 +480,28 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
   description: string
 }> = [
   {
-    id: 'handdrawn-map',
-    label: '日式手繪攻略地圖',
+    id: 'trinket-bento',
+    label: '小物標本 Bento 冊',
     description:
-      '溫暖柔和的日式手繪攻略地圖風：奶油底色、手繪線條與水彩感小插圖，景點、美食、住宿、交通用小圖示標示，虛線箭頭串起每天路線，每天一格分區清楚。'
+      '小物標本 Bento 冊：奶油白 #FAF6EE 淡點點底，炭黑細框 #23201C 加 3px 硬陰影，強調色橘紅 #FF6B4A 與薄荷綠 #10B981；頂部 2×2 Bento 網格放這趟會遇到的小物插畫（例如當地一碗代表美食、交通票卡、代表景點、相機），每格配編號與小標籤，下方是每天一塊的行程時間軸 Bento 格。'
   },
   {
-    id: 'watercolor-story-map',
-    label: '水彩故事地圖',
+    id: 'squishy-sticker',
+    label: '撞色軟糖貼紙',
     description:
-      '水彩故事地圖風：像水彩插畫家手繪的旅行故事地圖，粉彩暖黃、柔藍與粉色水彩暈染，柔和輪廓，蜿蜒小徑串起每天的站點，每站配小插畫與時鐘時間，氛圍元素依目的地特色生成。'
+      '撞色軟糖貼紙風：亮鵝黃 #FFF4D6 淡彩斜紋底，桃粉 #FF85A1 與薄荷綠 #7CE2C3 撞色；所有卡片與膠囊標籤是 2.5px 深色粗框 #1E1B18 加立體硬陰影與內側亮面高光，像軟軟的果凍貼紙；四周貼厚白邊 Q 版貼紙（微笑星星、愛心相機、小雲朵、票根徽章）。'
   },
   {
-    id: 'picturebook-website',
-    label: '日系繪本行程網站',
+    id: 'blueprint-route',
+    label: '順路藍圖註解',
     description:
-      '日系繪本風單一 HTML 旅遊行程網站：和紙白底、墨灰粗線框、大圓角、平塗不用漸層，配珊瑚粉、山吹黃、水色與若竹綠，Huninn 字型與手繪 SVG 插圖。'
+      '順路藍圖註解風：工程藍圖深海藍 #14437A 底配淡白雙層精密網格，白色技術線條，螢光黃 #FBE14A 螢光筆圈註重點；每天畫一條虛線箭頭路線串起站點，轉乘處畫小圓點，旁邊標距離刻度與分鐘數，加手寫註解（例如「順路不回頭」「不趕路 ✓」）。'
   },
   {
-    id: 'card-grid',
-    label: '卡片式每日一格',
+    id: 'crayon-kidcore',
+    label: '童趣蠟筆手帳',
     description:
-      '卡片式每日一格的清爽資訊圖：白底、每天一張圓角卡片、左側時間軸圓點串連站點，資訊層級分明、留白舒適，像高質感旅遊懶人包。'
+      '童趣蠟筆手帳風：溫潤畫紙米色 #FFFDF7，歪歪的手繪不規則圓角框線，高飽和蠟筆色（番茄紅 #EF5350、向日葵黃 #FFC107、草地綠 #4CAF50、天空藍 #29B6F6）；裝飾手繪微笑小太陽、彩色小花、蠟筆塗鴉波浪底線與 Q 版小車子，像小朋友的旅行日記。'
   }
 ]
 
@@ -520,9 +511,9 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
  */
 export function formatTripAsAiImagePrompt(
   model: TripExportModel,
-  theme: TripThemeId = 'timetable'
+  theme: TripThemeId = 'bento'
 ): string {
-  const styleId = AI_PROMPT_STYLE_BY_THEME[theme] || 'card-grid'
+  const styleId = AI_PROMPT_STYLE_BY_THEME[theme] || 'trinket-bento'
   const style =
     AI_IMAGE_PROMPT_STYLES.find((s) => s.id === styleId) || AI_IMAGE_PROMPT_STYLES[0]
   const ratio =
@@ -569,88 +560,6 @@ export function formatTripAsAiImagePrompt(
           .filter(Boolean)
           .join(' ／ ')
       : ''
-
-  if (style.id === 'picturebook-website') {
-    return [
-      '請根據下方的行程資料，做一個旅遊行程網站（單一 HTML 檔，CSS 與 JavaScript 都寫在同一個檔案裡）。',
-      '',
-      '風格：',
-      '- 日系繪本風，可愛簡約，只用淺色底',
-      '- 底色和紙白 #FFFCF6，3px 墨灰粗線框 #3E3A39，大圓角，平塗不用漸層',
-      '- 配色：珊瑚粉 #F2A497、山吹黃 #F6D27A、水色 #A8D3E6、若竹綠 #B9DAA5，平塗不用漸層',
-      '- 類別色系統：景點山吹黃 #F6D27A、餐飲珊瑚粉 #F2A497、住宿水色 #A8D3E6、交通／航班若竹綠 #B9DAA5；類別色用在卡片左框、時間軸圓點與標籤',
-      '- 字型：Google Fonts「Huninn」',
-      `- 用 SVG 自己畫插圖，題材配合「${model.cityLabel}」的目的地特色（地標、交通工具、風景）；不確定的地標不要亂畫成別的城市。`,
-      '',
-      '內容：',
-      '- 頂端固定選單',
-      '- 首頁插圖＋標題＋出發倒數',
-      ...(flightText ? ['- 航班卡片'] : []),
-      '- 每日行程：日期切換與時間軸，交通方式用若竹綠小標籤，重點行程標「必去」；不要使用任何動漫／品牌 IP 角色',
-      model.hasRealHotel || !model.isLocal ? '- 可打勾的待辦清單、住宿資訊' : '- 可打勾的待辦清單',
-      '- 出發前清單',
-      '- 行李清單（只放通用項目，不要編造我的個人物品）',
-      '',
-      '動畫：頁首小交通插圖輕輕移動；切換日期時日期按鈕彈跳約 320ms；要支援「減少動態效果」設定（prefers-reduced-motion）。',
-      '手機優先、繁體中文。所有站名、時間與住宿照下方資料一字不改，不要編造沒有提供的景點、餐廳、飯店或時間。',
-      '',
-      `標題：【${model.title}】`,
-      `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主・共 ${model.totalStops} 站`,
-      ...(model.startDate ? [`出發日期：${model.startDate}`] : []),
-      ...(flightText ? [`班機：${flightText}`] : []),
-      ...(hotelText ? [`住宿：${hotelText}`] : []),
-      '',
-      '每日行程：',
-      ...dayLines
-    ].join('\n')
-  }
-
-  if (style.id === 'watercolor-story-map') {
-    // 每站：時鐘時間＋站名＋一句亮點（備註優先，其次站點簡介截短）；不放完整地址，文字易糊
-    const watercolorDayLines = model.days.map((day) => {
-      const stopsText = day.exportStops.length
-        ? day.exportStops
-            .map((stop) => {
-              const highlight = (stop.note || stop.place.summary || '').trim().slice(0, 24)
-              const seg = stop.segmentToNext
-                ? `，接著${stop.segmentToNext.modeShort}約 ${formatDurationShortZh(stop.segmentToNext.minutes)}`
-                : ''
-              return `${stop.time.arrivalTime ? `${stop.time.arrivalTime} ` : ''}${stop.displayName}${highlight ? `（亮點：${highlight}）` : ''}${seg}`
-            })
-            .join(' → ')
-        : '自由安排（尚未排站點）'
-      const hotelText = day.nightHotel ? `；今晚住：${day.nightHotel.place.name}` : ''
-      return `- 第 ${day.dayNumber} 天${day.dateLabel ? `（${day.dateLabel}）` : ''}：${stopsText}${hotelText}`
-    })
-    return [
-      '請你扮演一位水彩插畫家，根據以下旅遊行程，幫我繪製一張「水彩故事地圖」風格的全程攻略圖（全部天數都在同一張圖上）：',
-      '',
-      '風格：',
-      '- 水彩手繪質感：粉彩暖黃、柔藍與粉色暈染，柔和輪廓、紙紋底，像翻開一本旅行繪本',
-      `- 氛圍元素依目的地「${model.cityLabel}」的特色生成（當地地標、街景、植物、交通工具與風景）；不要套用其他城市的元素，例如櫻花與奧斯曼建築只適合巴黎，目的地不是巴黎就不要畫。不確定的地標不要亂畫成別的城市。`,
-      '- 每天一條蜿蜒小徑串起站點，站點之間用小徑與方向感連接，像在地圖上散步',
-      '',
-      '內容：',
-      `- 頁首：標題、${model.daysCount} 天與日期範圍，字要大而清楚`,
-      '- 每站旁邊畫一個小小時鐘圖示，時鐘旁標該站時間；站名下方加一句亮點小字',
-      '- 地點畫代表性小插畫，交通段畫對應交通工具（列車、公車、計程車、步行腳印等），餐廳畫該餐食物插畫',
-      '- 不要寫完整地址，地址文字容易糊掉；只留站名、時間與一句亮點',
-      `- 版面比例：${ratio}，依天數分區呈現，每天一區、順序由上到下。`,
-      '- 圖上所有文字請使用正確清晰的繁體中文，站名與時間照下方資料一字不改，不要出現錯字、亂碼或英文裝飾字。',
-      '- 只畫下方提供的地點與資訊，不要編造沒有提供的景點、餐廳、飯店或時間；亮點照下方資料，不要自己加新資訊。',
-      '- 文字大小要足夠、對比清楚，放大或傳到 LINE 群組都讀得懂；寧可留白，不要塞滿。',
-      '- 畫面右下角加上一個低調的小署名：「直直走 SmoothWay」（不要做成巨大浮水印）。',
-      '',
-      `標題：【${model.title}】`,
-      `目的地與交通：${model.cityLabel}・${model.daysCount} 天・以${model.transportModeLabel}為主・共 ${model.totalStops} 站`,
-      ...(model.startDate ? [`出發日期：${model.startDate}`] : []),
-      ...(flightText ? [`班機：${flightText}`] : []),
-      ...(hotelText ? [`住宿：${hotelText}`] : []),
-      '',
-      '每日行程：',
-      ...watercolorDayLines
-    ].join('\n')
-  }
 
   const lines: string[] = [
     `請根據以下旅遊行程，幫我繪製一張「${style.label}」風格的全程攻略圖（全部天數都在同一張圖上）：`,

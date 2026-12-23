@@ -14,10 +14,12 @@ import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
 import PictureBookSheet from "~/components/planner/PictureBookSheet.vue";
 import SeasonDecor from "~/components/planner/SeasonDecor.vue";
+import ThemeBand from "~/components/planner/ThemeBand.vue";
 import { SEASON_LABEL, decorSeasonFor } from "~/utils/bookSeason";
 import { SEASON_STYLE_OPTIONS, readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from "~/utils/seasonStyle";
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
-import { TRIP_THEME_OPTIONS, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
+import { DEFAULT_TRIP_THEME, TRIP_THEME_OPTIONS, parseTripTheme, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
+import { pickTripTrinkets } from "~/utils/tripTrinkets";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, inferDestinationText, registerDestinationLookup, resolveDestinationCountry } from "~/utils/destination";
@@ -72,12 +74,12 @@ const tripId = computed(() => String(route.params.id || "new"));
 const state = ref<PlannerState | null>(null);
 
 // 手冊風格：網址 ?theme= ＞ 這台裝置選過的 ＞ 行程存的（作者選的，旅伴打開也一樣）；
-// 任何風格都是同一個手冊，倒數、延誤、票券都在，只換外觀（繪本多一個「繪本」分頁看全程）
+// 任何風格都是同一個手冊，倒數、延誤、票券都在，只換外觀（蠟筆手帳多一個「繪本」分頁看全程）；沒選過＝小物標本
 const localTheme = ref("");
-const handbookTheme = computed(() =>
-  resolveHandbookTheme({ query: route.query.theme, local: localTheme.value, saved: state.value?.handbookTheme }),
+const handbookTheme = computed<TripThemeId>(
+  () => resolveHandbookTheme({ query: route.query.theme, local: localTheme.value, saved: state.value?.handbookTheme }) || DEFAULT_TRIP_THEME,
 );
-const isPicturebookTheme = computed(() => handbookTheme.value === "picturebook");
+const isPicturebookTheme = computed(() => handbookTheme.value === "crayon");
 // 季節裝飾看出發日月份（冬天整季都是聖誕老公公那套），每種風格都套；款式跟圖卡共用、記在這台裝置
 const handbookSeason = computed(() => (state.value ? decorSeasonFor(state.value.startDate) : null));
 const seasonStyle = ref<SeasonCardStyle | null>(null);
@@ -90,7 +92,7 @@ function setSeasonStyle(style: SeasonCardStyle | null) {
 }
 const themeOptions = TRIP_THEME_OPTIONS;
 const savingTheme = ref(false);
-watch(handbookTheme, (t) => { if (t === "journal" || t === "picturebook") loadHuninnFont(); }, { immediate: true });
+watch(handbookTheme, (t) => { if (t === "crayon") loadHuninnFont(); }, { immediate: true });
 // 名單查不到、由規劃器 AI 查得的目的地資料（時區／機場／幣別）存在行程裡，旅伴打開時登記起來
 watch(
   () => [state.value?.customDestination, state.value?.customDestinationLookup] as const,
@@ -160,6 +162,10 @@ const CITY_LABELS: Record<string, string> = {
 };
 
 // 與 PNG / Excel / LINE / A4 列印共用同一份靜態基準 Model（再於手冊層疊加現場延誤與個人票券）
+// 01 小物標本的四格小物：從整趟站點挑
+const handbookTrinkets = computed(() =>
+  exportModel.value ? pickTripTrinkets(exportModel.value.days, exportModel.value.transportModeLabel) : [],
+);
 const exportModel = computed(() =>
   state.value ? buildTripExportModel(state.value) : null,
 );
@@ -719,12 +725,12 @@ async function setHandbookTheme(theme: TripThemeId) {
   }
   const canSaveToCloud = Boolean(localEditKey.value) && cloudVersion.value !== null;
   if (!canSaveToCloud) {
-    if (theme === (handbookTheme.value || "timetable")) return;
+    if (theme === handbookTheme.value) return;
     rememberLocalTheme(theme);
     showToast(`已換成「${tripThemeLabel(theme)}」，只改這台裝置的外觀`);
     return;
   }
-  if (theme === (state.value.handbookTheme || "timetable") && !localTheme.value) return;
+  if (theme === (parseTripTheme(state.value.handbookTheme) || DEFAULT_TRIP_THEME) && !localTheme.value) return;
   // 先換外觀；存進雲端後清掉裝置設定，之後在規劃器改風格才不會被這台的舊選擇蓋掉
   rememberLocalTheme(theme);
   savingTheme.value = true;
@@ -926,8 +932,8 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="max-w-2xl mx-auto min-h-screen flex flex-col pb-safe"
-    :class="handbookTheme ? `handbook-theme handbook-theme-${handbookTheme}` : ''"
-    :data-handbook-theme="handbookTheme || undefined"
+    :class="`handbook-theme handbook-theme-${handbookTheme}`"
+    :data-handbook-theme="handbookTheme"
   >
     <!-- 載入中 -->
     <LoadingSpinner v-if="loading" overlay size="lg" label="正在載入出門手冊…" />
@@ -948,11 +954,13 @@ onBeforeUnmount(() => {
       <!-- 標題列不吸頂，往下滑只留天數切換條 -->
       <header
         class="relative px-4 pt-3 pb-2.5 space-y-2.5"
-        :class="handbookSeasonCard ? (handbookSeasonCard.style === 'cozy' ? 'season-head-cozy !pt-[84px]' : 'season-head-sticker !pt-[100px]') : ''"
+        :class="handbookSeasonCard ? (handbookSeasonCard.style === 'cozy' ? 'season-head-cozy !pt-[84px]' : 'season-head-sticker !pt-[100px]') : `hb-head-${handbookTheme}`"
         :data-season="handbookSeasonCard ? `${handbookSeasonCard.season}-${handbookSeasonCard.style}` : undefined"
       >
         <!-- 季節裝飾：上緣吊飾／彩旗＋聖誕老公公或雪橇，每種風格都掛（裝飾不吃點擊） -->
         <SeasonDecor v-if="handbookSeasonCard" :season="handbookSeasonCard.season" :variant="handbookSeasonCard.style" part="top" />
+        <!-- 沒有季節裝飾時：該風格的裝飾帶（01 小物格、02 貼紙、03 路線刻度、04 太陽小花） -->
+        <ThemeBand v-else :theme="handbookTheme" :trinkets="handbookTrinkets" :summary="`${state.days.length} 天・${exportModel?.totalStops ?? 0} 站`" />
         <!-- 回首頁入口：手冊是獨立版型沒有網站導覽列，logo 與「回首頁」都連回 / -->
         <div class="flex items-center justify-between gap-2">
           <NuxtLink to="/" class="flex items-baseline gap-2 group shrink-0" aria-label="直直走 SmoothWay 首頁">
@@ -1027,18 +1035,18 @@ onBeforeUnmount(() => {
               :key="opt.id"
               type="button"
               role="radio"
-              :aria-checked="(handbookTheme || 'timetable') === opt.id"
+              :aria-checked="handbookTheme === opt.id"
               :disabled="savingTheme"
               class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 h-8 text-xs transition-colors disabled:opacity-60"
               :class="
-                (handbookTheme || 'timetable') === opt.id
+                handbookTheme === opt.id
                   ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
                   : 'border-[#D7E1E8] bg-white text-[#5D7485]'
               "
               @click="setHandbookTheme(opt.id)"
             >
               <span class="inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
-              {{ opt.label.replace(/^(清爽|日系)/, "") }}
+              {{ opt.label }}
             </button>
           </div>
         </div>
@@ -1630,56 +1638,99 @@ onBeforeUnmount(() => {
 
 
 <style scoped>
-/* 各風格只換外觀層（配色、字體、框線），版面與功能共用；沒選風格維持原手冊 */
-.handbook-theme-timetable {
-  background: #ffffff;
+/* 各風格只換外觀層（底紋、框線、陰影、字體），版面與功能共用；有框線的卡片才加風格框 */
+/* 01 小物標本：奶油點點底、炭黑細框＋硬陰影 */
+.handbook-theme-bento {
+  background:
+    radial-gradient(circle, rgba(35, 32, 28, 0.08) 1.1px, transparent 1.5px) 0 0 / 18px 18px,
+    #faf6ee;
 }
-.handbook-theme-maproute {
-  background: #eff6f1;
+.handbook-theme-bento :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-bento :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-bento :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: #23201c;
+  box-shadow: 3px 3px 0 #23201c;
 }
-.handbook-theme-journal {
-  background: #faf5eb;
-  font-family: 'Huninn', 'Noto Sans TC', sans-serif;
+.handbook-theme-bento :deep(.sticky) {
+  background-color: rgb(250 246 238 / 0.96);
 }
-.handbook-theme-maproute :deep(header),
-.handbook-theme-maproute :deep(main) {
-  --handbook-accent: #4a6b5d;
+/* 02 撞色軟糖：鵝黃斜紋底、粗黑框＋立體硬陰影＋內側高光 */
+.handbook-theme-squishy {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 133, 161, 0.12) 0 12px, transparent 12px 24px, rgba(124, 226, 195, 0.12) 24px 36px, transparent 36px 48px),
+    #fff4d6;
 }
-.handbook-theme-journal :deep(header h1),
-.handbook-theme-journal :deep(main h2),
-.handbook-theme-journal :deep(main h3) {
-  color: #5c4636;
+.handbook-theme-squishy :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-squishy :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-squishy :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: #1e1b18;
+  border-width: 2.5px;
+  box-shadow: 3px 4px 0 #1e1b18, inset 0 3px 0 rgba(255, 255, 255, 0.9);
 }
-.handbook-theme-journal :deep(main section > div),
-.handbook-theme-journal :deep(main section > article) {
-  border-color: #d8cbb5;
-  background-color: #fffdf9;
+.handbook-theme-squishy :deep(.sticky) {
+  background-color: rgb(255 244 214 / 0.96);
 }
-.handbook-theme-maproute :deep(main section > div),
-.handbook-theme-maproute :deep(main section > article) {
-  border-color: #b9d2c2;
+/* 03 順路藍圖：標題區深海藍網格＋白字，內文淡藍方格紙（戶外看得清楚） */
+.handbook-theme-blueprint {
+  background:
+    linear-gradient(rgba(20, 67, 122, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, rgba(20, 67, 122, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
+    #eef4fb;
 }
-.handbook-theme-timetable :deep(main section > div),
-.handbook-theme-timetable :deep(main section > article) {
-  border-color: #d7e1e8;
+.handbook-theme-blueprint :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-blueprint :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-blueprint :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: #14437a;
 }
-/* 繪本：暖米底、圓體、粉橘框線；倒數、延誤、票券照常可用 */
-.handbook-theme-picturebook {
-  background: #fffcf6;
-  font-family: 'Huninn', 'Noto Sans TC', sans-serif;
+.handbook-theme-blueprint :deep(.sticky) {
+  background-color: rgb(238 244 251 / 0.96);
 }
-.handbook-theme-picturebook :deep(header h1),
-.handbook-theme-picturebook :deep(main h2),
-.handbook-theme-picturebook :deep(main h3) {
-  color: #3e3a39;
+.hb-head-blueprint {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 10px 10px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 10px 10px,
+    #14437a;
 }
-.handbook-theme-picturebook :deep(main section > div),
-.handbook-theme-picturebook :deep(main section > article) {
-  border-color: #f2d4cc;
+.hb-head-blueprint h1,
+.hb-head-blueprint .text-\[\#1E3240\] {
+  color: #ffffff;
+}
+.hb-head-blueprint .text-\[\#7B91A1\] {
+  color: rgb(255 255 255 / 0.82);
+}
+.hb-head-blueprint .text-\[\#4A6B5D\],
+.hb-head-blueprint .text-\[\#B5432E\] {
+  color: #fbe14a;
+}
+.hb-head-blueprint .btn:not(.btn-brand) {
   background-color: #ffffff;
+  border-color: #ffffff;
+  color: #14437a;
 }
-.handbook-theme-picturebook :deep(.sticky) {
-  background-color: rgb(255 252 246 / 0.95);
+.hb-head-blueprint [role="radio"][aria-checked="true"] {
+  background-color: #fbe14a;
+  border-color: #fbe14a;
+  color: #14437a;
+}
+/* 04 童趣蠟筆：畫紙米色、圓體、歪歪的蠟筆色框（每張輪流換色） */
+.handbook-theme-crayon {
+  background: #fffdf7;
+  font-family: 'Huninn', 'Noto Sans TC', sans-serif;
+}
+.handbook-theme-crayon :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-crayon :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-crayon :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-width: 2.5px;
+  border-color: #29b6f6;
+  border-radius: 22px 10px 26px 12px / 12px 24px 10px 22px;
+}
+.handbook-theme-crayon :deep(main section > div[class*="rounded-2xl"][class*="border"]:nth-child(4n + 1)) { border-color: #ef5350; }
+.handbook-theme-crayon :deep(main section > div[class*="rounded-2xl"][class*="border"]:nth-child(4n + 2)) { border-color: #ffc107; }
+.handbook-theme-crayon :deep(main section > div[class*="rounded-2xl"][class*="border"]:nth-child(4n + 3)) { border-color: #4caf50; }
+.handbook-theme-crayon :deep(.sticky) {
+  background-color: rgb(255 253 247 / 0.96);
 }
 /* 季節裝飾的標題區底色（跟季節圖卡同一套紙張） */
 .season-head-cozy {

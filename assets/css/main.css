@@ -561,3 +561,11 @@ input[type="date"] {
   .sheet-enter-active, .sheet-leave-active,
   .sheet-enter-active > div, .sheet-leave-active > div { transition: none; }
 }
+
+/* 圖卡匯出（離屏 .is-exporting 容器）：季節款、常駐四款的動畫一律凍結在靜止姿勢，虛線停止流動 */
+.is-exporting *,
+.is-exporting *::before,
+.is-exporting *::after {
+  animation: none !important;
+  transition: none !important;
+}
