@@ -141,6 +141,15 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'tokyo-ueno', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 135, transitLine: '上野⇄河口湖：山手線＋新宿 Busta 高速巴士（巴士約 1 小時 45 分）', carMinutes: 115, nameRadiusKm: 1.5 },
   { a: 'tokyo-shinjuku', b: 'tokyo-enoshima', transitMinutes: 80, transitLine: '新宿⇄江之島：小田急到片瀨江之島（浪漫特快約 62 分，下車步行過橋上島）', carMinutes: 75, nameRadiusKm: 1.5 },
   { a: 'tokyo-ueno', b: 'tokyo-enoshima', transitMinutes: 105, transitLine: '上野⇄江之島：山手線＋新宿換小田急到片瀨江之島（下車步行過橋上島）', carMinutes: 90, nameRadiusKm: 1.5 },
+  // 鎌倉 2026-12-23 查證（鶴岡八幡宮／高德院／長谷寺官網步行時間、江之電；新宿→鎌倉湘南新宿線約 61 分、
+  // 上野→鎌倉約 65 分為旅遊站與 ekitan，非 JR 官方；江之電長谷→江之島約 17 分只有一個來源，較弱）
+  { a: 'tokyo-shinjuku', b: 'tokyo-kamakura-tsurugaoka', transitMinutes: 70, transitLine: '新宿⇄鎌倉：JR 湘南新宿線直達約 61 分（鎌倉站東口步行約 10 分到鶴岡八幡宮）', carMinutes: 80, nameRadiusKm: 1 },
+  { a: 'tokyo-ueno', b: 'tokyo-kamakura-tsurugaoka', transitMinutes: 75, transitLine: '上野⇄鎌倉：上野東京線＋戶塚換橫須賀線（鎌倉站東口步行約 10 分到鶴岡八幡宮）', carMinutes: 85, nameRadiusKm: 1 },
+  { a: 'tokyo-kamakura-tsurugaoka', b: 'tokyo-kamakura-daibutsu', transitMinutes: 25, transitLine: '鎌倉⇄長谷：江之電約 5 分（鎌倉站步行約 10 分、長谷站步行約 7 - 10 分）', carMinutes: 15, nameRadiusKm: 1 },
+  { a: 'tokyo-kamakura-daibutsu', b: 'tokyo-enoshima', transitMinutes: 40, transitLine: '長谷⇄江之島：江之電約 17 分（長谷站與片瀨江之島一帶兩端步行）', carMinutes: 25, nameRadiusKm: 1.5 },
+  // 以下兩段由上面查證過的分段加總（江之電鎌倉→長谷約 5 分＋長谷→江之島約 17 分、兩端步行），非單一來源
+  { a: 'tokyo-kamakura-tsurugaoka', b: 'tokyo-enoshima', transitMinutes: 55, transitLine: '鎌倉⇄江之島：江之電約 25 分（鎌倉站步行約 10 分、江之島站到島上步行約 15 分）', carMinutes: 30, nameRadiusKm: 1 },
+  { a: 'tokyo-ueno', b: 'tokyo-kamakura-daibutsu', transitMinutes: 90, transitLine: '上野⇄長谷：上野東京線＋戶塚換橫須賀線到鎌倉，換江之電到長谷（長谷站步行約 7 - 10 分）', carMinutes: 90, nameRadiusKm: 1 },
   { a: 'okinawa-kouri-island', b: 'okinawa-parco-city', transitMinutes: 80, transitLine: '路線巴士南下至浦添（建議自駕）', carMinutes: 55 },
   { a: 'okinawa-world', b: 'okinawa-naha-airport', transitMinutes: 50, transitLine: '83 號公車 → 單軌至那霸機場', carMinutes: 35 },
   { a: 'shikoku-matsuyama-castle', b: 'shikoku-takamatsu-airport', transitMinutes: 170, transitLine: '路面電車 → JR 特急 → 高松機場巴士', carMinutes: 135 }

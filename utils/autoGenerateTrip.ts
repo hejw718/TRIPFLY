@@ -100,7 +100,9 @@ export function finalizeGeneratedDay(
   hotelId?: string | string[],
   isLastDay = false,
   stayOverrides?: Record<number, number>,
-  customStartTime?: string
+  customStartTime?: string,
+  /** 站序已照搭車分鐘排好（近郊日）：不再用公里數重排 */
+  keepOrder = false
 ): { places: Place[]; stayOverrides?: Record<number, number>; startTime?: string } {
   let places = [...inputPlaces]
   // 第一站就早到（只排當地沒有住宿站，一出門就是景點）：晚點出門等開門，不要把它挪走或刪掉
@@ -123,7 +125,7 @@ export function finalizeGeneratedDay(
   }
   // 初次生成就排到最順：起終點放好後跑與「套用更順順序」相同的排序，
   // 打開行程不該先跳「可套用更順順序」
-  if (places.length >= 4) {
+  if (!keepOrder && places.length >= 4) {
     const opt = suggestOptimizedDayOrder(places, mode, {
       dayNumber: idx + 1,
       flight,
@@ -672,7 +674,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       places, idx, mode, flight, [airportPlace?.id, departureAirportPlace?.id].filter(Boolean) as string[], allHotels.map((h) => h.id),
       idx === perDay.length - 1,
       Object.keys(remapped).length ? remapped : undefined,
-      dayStartTimes[idx]
+      dayStartTimes[idx],
+      dayTripDayIdx.has(idx)
     )
     dayStayOverrides[idx] = result.stayOverrides
     if (result.startTime) dayStartTimes[idx] = result.startTime
@@ -707,12 +710,17 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const area = areaAt(r)
     return !area || (area === dayAreaOf(idx) && (tag === '午餐' || !area.excursion))
   }
+  // 近郊一日遊日；專程去的區（鎌倉、河口湖）只能經由近郊日排，不進一般市區日。
+  // 排近郊日的那一段（excursionPhase）還沒標記天數，先放行
+  const dayTripDayIdx = new Set<number>()
+  let excursionPhase = false
   const areaAllowed = (p: Place, idx: number) => {
     if (p.category === '知名餐廳' || p.category === '交通樞紐' || isBasePlace(p)) return true
     const area = areaOf(p)
     const here = daySights(idx).filter((q) => q.id !== p.id && q.category !== '交通樞紐')
     if (here.some((q) => areaOf(q) !== area)) return false
     if (!area) return true
+    if (area.excursion && !excursionPhase && !dayTripDayIdx.has(idx)) return false
     // 整區同一天：神戶不要拆成兩天
     return !perDay.some((d, i) => i !== idx && d.some((q) => q.id !== p.id && areaOf(q) === area))
   }
@@ -761,9 +769,10 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       ? 6
       : 0)
   // 一組景點的移動總量：住宿出發、最近鄰串連、再回住宿（返宿段算進預算）
-  const routeTravel = (set: Place[], idx = 0): number => {
-    if (!set.length) return 0
+  // 住宿出發、每次走最近（分鐘）的下一站：回傳站序與移動總量（含返宿）
+  const nearestChain = (set: Place[], idx = 0): { order: Place[]; total: number } => {
     const rest = [...set]
+    const order: Place[] = []
     let cursor: Place | null = hotelForDay(idx)
     let total = 0
     while (rest.length) {
@@ -775,11 +784,13 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       })
       total += bestT
       cursor = rest.splice(bestI, 1)[0]
+      order.push(cursor)
     }
     const nightHotel = nightHotelForDay(idx)
     if (nightHotel && cursor) total += travel(cursor, nightHotel)
-    return total
+    return { order, total }
   }
+  const routeTravel = (set: Place[], idx = 0): number => (set.length ? nearestChain(set, idx).total : 0)
   const minDistToSet = (p: Place, set: Place[]) =>
     set.length ? Math.min(...set.map((q) => distKm(p, q))) : 0
 
@@ -842,7 +853,6 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 或口袋指定了離住宿 40km 以上的景點（聚落移動上限會直接把種子拒掉、
   // 整趟默默消失）。比照樂園日獨佔一個完整天：早上出發、同區站、當地午餐、
   // 傍晚回市區晚餐 ----
-  const dayTripDayIdx = new Set<number>()
   const FAR_DAY_TRIP_KM = 40
   const DAY_TRIP_LUNCH_KM = 5
   const isFarFromHotel = (p: Place, idx = 0) => {
@@ -871,8 +881,10 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
           allowedOnDay(p, idx)
       )
       .sort((a, b) => weightOf(b) - weightOf(a))
+    // 必吃小點心（30 分內的甜點站：江之島章魚仙貝、有馬炭酸煎餅）順路買，不佔 4 站名額
+    const isSnack = (p: Place) => (p.stayMinutes || 90) <= 30 && (p.tags || []).includes('甜點')
     for (const mate of mates) {
-      if (set.length >= 4) break
+      if (!isSnack(mate) && set.filter((p) => !isSnack(p)).length >= 4) continue
       const trial = [...set, mate]
       if (8 * 60 + excursionMinutes(trial, idx) > 21 * 60 + 30) continue
       set.push(mate)
@@ -882,7 +894,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const freeFullDay = (p: Place) =>
     fullDayIdxs.find((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && allowedOnDay(p, d))
   const placeExcursion = (set: Place[], idx: number) => {
-    for (const p of set) {
+    // 照搭車分鐘排站序（上野先到鎌倉、再長谷、最後江之島回程）：
+    // 收尾排序看公里數，近郊兩端路程差不多時分不出哪個先去
+    for (const p of nearestChain(set, idx).order) {
       pushBeforeAirport(perDay[idx], p)
       takeFromRemaining(p)
     }
@@ -890,6 +904,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     dayStartTimes[idx] = 8 * 60 + 30 + excursionMinutes(set, idx) > 21 * 60 + 30 ? '08:00' : '08:30'
     dayTripDayIdx.add(idx)
   }
+  excursionPhase = true
   for (const seed of [...remaining]) {
     if (!wishlistIds.has(seed.id) || !isExcursionSeed(seed)) continue
     if (!remaining.some((p) => p.id === seed.id)) continue // 已被前一個一日遊聚落帶走
@@ -912,6 +927,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     }
     if (best) placeExcursion(best.set, best.idx)
   }
+  excursionPhase = false
 
   // ---- 抵達日輕量：留在機場／住宿同區，不衝大景點、不跑遠郊 ----
   if (edgeDays) {
@@ -999,7 +1015,10 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (!base || sights.length < 8) return false
     // 用中位距離分：沖繩那霸附近站多、但一半景點在郊區，中位距離大，
     // 不算密集城市，聚落半徑不能收緊到 6km（完整天會整天空掉）
-    const dists = sights.map((p) => distKm(base, p)).sort((a, b) => a - b)
+    // 專程去的近郊區（鎌倉、河口湖）不進市區日，不算進城市密度
+    const citySights = sights.filter((p) => !areaOf(p)?.excursion)
+    if (citySights.length < 8) return false
+    const dists = citySights.map((p) => distKm(base, p)).sort((a, b) => a - b)
     const median = dists[Math.floor(dists.length / 2)]
     return median <= 12
   })()
@@ -1297,6 +1316,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   }
   // 午餐插在同一區的兩站中間（大須觀音 → 名古屋站吃飯 → 大須商店街）會回頭，
   // 除非這家店本身就在那一區
+  // 為了吃這餐多繞的路（分鐘）
+  const detourMinutes = (before: Place | undefined, after: Place | undefined, meal: Place) =>
+    before && after ? Math.max(0, travel(before, meal) + travel(meal, after) - travel(before, after)) : 0
   const splitsCluster = (before: Place | undefined, after: Place | undefined, lunch: Place) =>
     Boolean(
       before && after && !isBasePlace(before) && !isBasePlace(after) &&
@@ -1324,8 +1346,10 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         (arr < 11 * 60 ? (11 * 60 - arr) * 2 : 0) +
         gap * 1.5 +
         (splitsCluster(trial[pos - 1], trial[pos + 1], lunch)
-          ? 60 + 1.5 * Math.max(0, travel(trial[pos - 1], lunch) + travel(lunch, trial[pos + 1]) - travel(trial[pos - 1], trial[pos + 1]))
-          : 0)
+          ? 60 + 1.5 * detourMinutes(trial[pos - 1], trial[pos + 1], lunch)
+          : 0) +
+        // 近郊日一站一站往前走（鎌倉 → 長谷 → 江之島）：午餐不要先跑到江之島吃再折回長谷
+        (dayTripDayIdx.has(idx) ? 1.5 * detourMinutes(trial[pos - 1], trial[pos + 1], lunch) : 0)
       if (score < bestScore) { bestScore = score; bestPos = pos }
     }
     dayPlaces.splice(bestPos, 0, lunch)

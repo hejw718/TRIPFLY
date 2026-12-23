@@ -1024,9 +1024,9 @@ const RAW_PLACES: Place[] = [
     category: '海景散步',
     lat: 35.2997,
     lng: 139.4803,
-    stayMinutes: 300,
+    stayMinutes: 180,
     openHours: '島上全天開放（シーキャンドル 09:00 - 20:00）',
-    summary: '湘南海島，江島神社、岩屋與展望燈台，走到最裡面接近一整天，東京出發搭車約 1.5 小時。',
+    summary: '湘南海島，江島神社、展望燈台走到最裡面的岩屋約 3 小時，常跟鎌倉排同一天，東京出發搭車約 1.5 小時。',
     tips: '冬天約 16:30 日落；想看富士山早上 8–10 點機率最高',
     estimatedCostTwd: 800,
     tags: ['海景', '神社', '一日遊'],
@@ -1623,15 +1623,25 @@ const RAW_PLACES: Place[] = [
   { id: 'kansai-kasuga-ninaijaya', name: '春日荷茶屋（奈良萬葉粥）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.682347, lng: 135.843423, stayMinutes: 60, openHours: '10:30 - 16:30（L.O. 16:00，休業日逐月公告）', summary: '春日大社直營庭園茶屋，萬葉粥清淡養生，逛奈良公園順路午餐。', tips: '休業日逐月公告（多為週二），出發前查官方', estimatedCostTwd: 300, tags: ['午餐', '長輩友善'] },
   // 近郊一日遊當地午餐 2026-12-23 查證（店家官網／Tabelog／HotPepper 營業資訊，座標由地址經國土地理院地址檢索換算，到街廓等級）
   { id: 'kansai-himeji-yamayoshi', name: '炭燒穴子 やま義（姬路站前）', nearestStation: '姬路站（JR）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.829098, lng: 134.692093, stayMinutes: 60, openHours: '11:00 - 20:00（L.O. 19:30）', summary: '姬路站前炭火烤穴子（星鰻）飯，去姬路城前後順路吃。', tips: '週末常排隊，提早到', estimatedCostTwd: 650, tags: ['午餐'] },
-  { id: 'kansai-himeji-kappatei', name: '灘菊 かっぱ亭（姬路關東煮）', nearestStation: '山陽姬路站', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.828747, lng: 134.693069, stayMinutes: 60, openHours: '11:30 - 13:30／16:30 - 21:00（週六 11:30 - 21:00、週日至 20:00，週三公休）', summary: '酒造直營居酒屋，薑汁醬油沾著吃的姬路關東煮。', tips: '週三公休；平日午餐只到 13:30', estimatedCostTwd: 320, tags: ['午餐'] },
-  { id: 'kansai-arima-tosanjin', name: '蕎麥 土山人 有馬店', nearestStation: '有馬溫泉站（神戶電鐵）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.795753, lng: 135.250015, stayMinutes: 60, openHours: '11:00 - 15:00（L.O. 14:30）／17:00 - 20:00（週三公休）', summary: '蘆屋名店的有馬分店，酢橘蕎麥麵清爽，泡完湯順路吃。', tips: '週三公休、偶有週四休；午餐不收預約', estimatedCostTwd: 520, tags: ['午餐'] },
-  { id: 'kansai-arima-sojiro', name: '竹中肉店 食事處 惣次郎', nearestStation: '有馬溫泉站（神戶電鐵）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.796642, lng: 135.248276, stayMinutes: 60, openHours: '午餐 11:00 - 15:00（L.O. 14:30，週二、週三公休）', summary: '神戶牛肉舖直營，和牛丼配有馬山椒，就在金之湯旁邊。', tips: '週二、週三公休；晚餐只收預約', estimatedCostTwd: 540, tags: ['午餐'] },
+  { id: 'kansai-himeji-kappatei', name: '灘菊 かっぱ亭（姬路關東煮）', nearestStation: '山陽姬路站', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.828747, lng: 134.693069, stayMinutes: 60, openHours: '11:30 - 13:30／16:30 - 21:00（週六 11:30 - 21:00、週日至 20:00，週三公休）', summary: '灘菊酒造（1910 年創業）直營居酒屋，薑汁醬油沾著吃的姬路關東煮。', tips: '週三公休；平日午餐只到 13:30', estimatedCostTwd: 320, tags: ['午餐'] },
+  { id: 'kansai-arima-tosanjin', name: '蕎麥 土山人 有馬店', nearestStation: '有馬溫泉站（神戶電鐵）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.795753, lng: 135.250015, stayMinutes: 60, openHours: '11:00 - 15:00（L.O. 14:30）／17:00 - 20:00（週三公休）', summary: '1998 年蘆屋創業的蕎麥名店有馬分店，酢橘蕎麥麵清爽，泡完湯順路吃。', tips: '週三公休、偶有週四休；午餐不收預約', estimatedCostTwd: 520, tags: ['午餐'] },
+  { id: 'kansai-arima-sojiro', name: '竹中肉店 食事處 惣次郎', nearestStation: '有馬溫泉站（神戶電鐵）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.796642, lng: 135.248276, stayMinutes: 60, openHours: '午餐 11:00 - 15:00（L.O. 14:30，週二、週三公休）', summary: '大正初期創業的神戶牛肉舖直營，和牛丼配有馬山椒，就在金之湯旁邊。', tips: '週二、週三公休；晚餐只收預約', estimatedCostTwd: 540, tags: ['午餐'] },
   { id: 'tokyo-fuji-houtou-fudou', name: 'ほうとう不動 河口湖站前店', nearestStation: '河口湖站（富士山麓電氣鐵道）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.49791, lng: 138.768845, stayMinutes: 60, openHours: '11:00 - 19:00（麵賣完提早收）', summary: '河口湖站對面的餺飥（ほうとう）麵，味噌湯頭燉南瓜野菜。', tips: '賣完就收；公休日官網未載，出發前確認', estimatedCostTwd: 300, tags: ['午餐'] },
-  { id: 'tokyo-fuji-kosaku', name: '甲州ほうとう 小作 河口湖店', nearestStation: '河口湖站（富士山麓電氣鐵道）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.496143, lng: 138.757141, stayMinutes: 60, openHours: '11:00 - 20:00（L.O. 19:30）', summary: '鐵鍋上桌的豬肉、南瓜餺飥，河口湖名店，離車站約 1 公里。', estimatedCostTwd: 400, tags: ['午餐'] },
+  { id: 'tokyo-fuji-kosaku', name: '甲州ほうとう 小作 河口湖店', nearestStation: '河口湖站（富士山麓電氣鐵道）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.496143, lng: 138.757141, stayMinutes: 60, openHours: '11:00 - 20:00（L.O. 19:30）', summary: '1972 年創立的甲州餺飥店，鐵鍋上桌的豬肉、南瓜餺飥，離河口湖站約 1 公里。', estimatedCostTwd: 400, tags: ['午餐'] },
   { id: 'tokyo-enoshima-tobiccho', name: 'しらす問屋 とびっちょ（江之島本店）', nearestStation: '片瀨江之島站（小田急）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.301357, lng: 139.482269, stayMinutes: 60, openHours: '11:00 - 21:00（L.O. 平日 20:00、假日 20:30）', summary: '過橋上島左手邊的吻仔魚（しらす）丼名店，海鮮丼也有。', tips: '1 - 3 月禁漁期沒有生吻仔魚；颱風天可能休', estimatedCostTwd: 400, tags: ['午餐'] },
   // 神戶日午晚餐 2026-12-23 查證（店家官網；座標由地址經國土地理院地址檢索換算，到街廓等級）
   { id: 'kansai-kobe-steakland', name: 'ステーキランド 神戶館（神戶牛鐵板燒）', nearestStation: '三宮站（JR／阪急）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.69278, lng: 135.191666, stayMinutes: 60, openHours: '11:00 - 14:00／17:00 - 21:30（L.O. 20:30）', summary: '三宮站旁鐵板燒，師傅在面前煎神戶牛，午間套餐附沙拉、白飯、味噌湯。', tips: '公休日官網未載，出發前確認；年初假期營業時間縮短', estimatedCostTwd: 750, tags: ['午餐', '晚餐'] },
-  { id: 'kansai-kobe-grill-ippei', name: 'グリル一平 三宮店（神戶洋食）', nearestStation: '三ノ宮站（JR）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.696129, lng: 135.194733, stayMinutes: 60, openHours: '11:00 - 15:00（L.O. 14:30）／17:00 - 20:30（L.O. 20:00，週三公休）', summary: '神戶老字號洋食，牛菲力炸排與多蜜醬蛋包飯是招牌。', tips: '週三公休；不收預約，門口抽號碼牌', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
+  { id: 'kansai-kobe-grill-ippei', name: 'グリル一平 三宮店（神戶洋食）', nearestStation: '三ノ宮站（JR）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.696129, lng: 135.194733, stayMinutes: 60, openHours: '11:00 - 15:00（L.O. 14:30）／17:00 - 20:30（L.O. 20:00，週三公休）', summary: '1952 年在新開地開業的神戶洋食店，牛菲力炸排與多蜜醬蛋包飯是招牌。', tips: '週三公休；不收預約，門口抽號碼牌', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
+  // 鎌倉景點 2026-12-23 查證（各寺社官網：營業時間、費用、交通；座標由地址經國土地理院地址檢索換算）。
+  // 停留分鐘官方沒寫，是排程用的估計值
+  { id: 'tokyo-kamakura-daibutsu', name: '鎌倉大佛（高德院）', nearestStation: '長谷站（江之電）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '文化古蹟', lat: 35.315609, lng: 139.535278, stayMinutes: 40, openHours: '08:00 - 17:00（4 - 9 月至 17:30，閉門前 15 分最終入場）', summary: '露天青銅大佛，鎌倉代表地標，加 50 円可進大佛胎內參觀。', tips: '長谷站步行約 7 - 10 分；部分區域輪椅需有人協助', estimatedCostTwd: 65, tags: ['必訪', '歷史', '鎌倉'] },
+  { id: 'tokyo-kamakura-tsurugaoka', name: '鶴岡八幡宮', nearestStation: '鎌倉站（JR／江之電）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '文化古蹟', lat: 35.324554, lng: 139.554749, stayMinutes: 60, openHours: '06:00 - 20:00', summary: '武家古都鎌倉的中心神社，從鎌倉站沿若宮大路走過來。', tips: '鎌倉站東口步行約 10 分；境內免費參拜', estimatedCostTwd: 0, tags: ['神社', '歷史', '鎌倉'] },
+  { id: 'tokyo-kamakura-hasedera', name: '長谷寺（鎌倉）', nearestStation: '長谷站（江之電）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '文化古蹟', lat: 35.312553, lng: 139.53392, stayMinutes: 60, openHours: '08:00 - 17:00（4 - 6 月至 17:30，閉門前 30 分最終入場）', summary: '長谷山坡上的觀音寺，展望台看得到相模灣，跟大佛同一站順路。', tips: '長谷站步行約 5 分', estimatedCostTwd: 85, tags: ['寺廟', '海景', '鎌倉'] },
+  { id: 'tokyo-kamakura-hokokuji', name: '報國寺（竹寺）', nearestStation: '鎌倉站（JR）轉巴士', cityId: 'tokyo', cityName: '東京', country: '日本', category: '文化古蹟', lat: 35.320282, lng: 139.56958, stayMinutes: 45, openHours: '09:00 - 16:00（竹庭受理，12/29 - 1/3 休）', summary: '竹林庭園的禪寺，竹林旁茶席可喝抹茶配和菓子。', tips: '鎌倉站東口 4 號站牌搭巴士約 12 分到「浄明寺」再走 3 分；抹茶另加 600 円', estimatedCostTwd: 85, tags: ['寺廟', '庭園', '鎌倉'] },
+  // 近郊必吃小點心 2026-12-23 查證（觀光協會、rurubu、三ツ森官網；座標由地址經國土地理院地址檢索換算）
+  { id: 'tokyo-enoshima-asahi', name: 'あさひ本店（丸燒章魚仙貝）', nearestStation: '片瀨江之島站（小田急）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.300907, lng: 139.480453, stayMinutes: 30, openHours: '09:00 - 18:00（週四公休，天候不佳休）', summary: '江之島參道上整隻章魚壓成的大片仙貝，邊走邊吃的江之島名物。', tips: '常大排長龍；週四公休', estimatedCostTwd: 110, tags: ['甜點', '小吃', '江之島'] },
+  { id: 'tokyo-kamakura-chikaramochi', name: '力餅家（權五郎力餅）', nearestStation: '長谷站（江之電）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.309971, lng: 139.533829, stayMinutes: 20, openHours: '09:00 - 18:00（週三公休、第三個週二休）', summary: '御靈神社參道旁江戶時代創業的老店，紅豆餡包麻糬的權五郎力餅，當天要吃完。', tips: '以外帶為主；週三與第三個週二休', estimatedCostTwd: 160, tags: ['甜點', '老店', '鎌倉'] },
+  { id: 'kansai-arima-mitsumori', name: '三ツ森本店（有馬炭酸煎餅）', nearestStation: '有馬溫泉站（神戶電鐵）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '景點', lat: 34.798534, lng: 135.246567, stayMinutes: 20, openHours: '09:00 - 20:00（週六至 21:00）', summary: '明治 40 年（1907）前後開發炭酸煎餅的老舖，店內現烤，可試吃剛出爐的。', tips: '營業時間出自店家彙整網站，出發前確認', estimatedCostTwd: 120, tags: ['甜點', '老店', '有馬'] },
   // 海巡補池 2026-12-19：Threads 搜尋撈候選、逐家查證後入庫（首爾晚餐／沖繩／東京晚餐／四國）
   { id: 'seoul-geumdwaeji', name: '金豬食堂（藥水烤肉）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.557141, lng: 127.011812, stayMinutes: 90, openHours: '11:30 - 23:00', summary: '藥水站人氣烤肉名店，五花與梅花肉專人代烤。', tips: '常排隊，建議現場候位；公休出發前確認', estimatedCostTwd: 700, tags: ['午餐', '晚餐', '烤肉'] },
   { id: 'seoul-manjok-jokbal', name: '滿足五香豬腳（市廳店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.563651, lng: 126.976299, stayMinutes: 90, openHours: '平日 11:30 - 22:00、週末 12:00 - 22:00', summary: '市廳旁豬腳名店，五香豬腳附年糕餃子湯，份量適合分食。', tips: '常排隊，尖峰提早到', estimatedCostTwd: 500, tags: ['午餐', '晚餐'] },
@@ -1831,6 +1841,15 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   // 神戶日午晚餐 2026-12-23 查證地址
   'kansai-kobe-steakland': { localName: 'ステーキランド神戸館', localAddress: '兵庫県神戸市中央区北長狭通1-9-17 三宮興業ビル6F', checkedAt: '2026-12-23' },
   'kansai-kobe-grill-ippei': { localName: 'グリル一平 三宮店', localAddress: '兵庫県神戸市中央区琴ノ緒町5丁目5-26 サンハイツ三宮1F', checkedAt: '2026-12-23' },
+  // 鎌倉景點 2026-12-23 查證地址
+  'tokyo-kamakura-daibutsu': { localName: '鎌倉大仏殿高徳院', localAddress: '神奈川県鎌倉市長谷4-2-28', checkedAt: '2026-12-23' },
+  'tokyo-kamakura-tsurugaoka': { localName: '鶴岡八幡宮', localAddress: '神奈川県鎌倉市雪ノ下2-1-31', checkedAt: '2026-12-23' },
+  'tokyo-kamakura-hasedera': { localName: '長谷寺', localAddress: '神奈川県鎌倉市長谷3-11-2', checkedAt: '2026-12-23' },
+  'tokyo-kamakura-hokokuji': { localName: '報国寺', localAddress: '神奈川県鎌倉市浄明寺2-7-4', checkedAt: '2026-12-23' },
+  // 近郊必吃小點心 2026-12-23 查證地址
+  'tokyo-enoshima-asahi': { localName: 'あさひ本店', localAddress: '神奈川県藤沢市江の島1-4-8', checkedAt: '2026-12-23' },
+  'tokyo-kamakura-chikaramochi': { localName: '力餅家', localAddress: '神奈川県鎌倉市坂ノ下18-18', checkedAt: '2026-12-23' },
+  'kansai-arima-mitsumori': { localName: '三ツ森本店', localAddress: '兵庫県神戸市北区有馬町290-1', checkedAt: '2026-12-23' },
   // 海巡補池 2026-12-19 查證地址
   'seoul-geumdwaeji': { localName: '금돼지식당', localAddress: '서울특별시 중구 다산로 149', checkedAt: '2026-12-19' },
   'seoul-manjok-jokbal': { localName: '만족오향족발 시청점', localAddress: '서울특별시 중구 서소문로 134-7', checkedAt: '2026-12-19' },

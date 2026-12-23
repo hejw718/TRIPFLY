@@ -92,6 +92,13 @@ describe('近郊一日遊', () => {
     }
   })
 
+  it('必吃小點心不佔站數名額：有馬日順路排三ツ森炭酸煎餅、鎌倉日排力餅家', () => {
+    const arima = dayHolding(gen('kansai', '京阪神', 5, ['kansai-arima-onsen']).days, 'kansai-arima')[0]
+    expect(arima.places.map((p) => p.id)).toContain('kansai-arima-mitsumori')
+    const kamakura = dayHolding(gen('tokyo', '東京', 6, ['tokyo-kamakura-daibutsu']).days, 'tokyo-enoshima')[0]
+    expect(kamakura.places.map((p) => p.id)).toContain('tokyo-kamakura-chikaramochi')
+  })
+
   it('京阪神 6 天指定姬路：當天沒有大阪景點，晚餐可以回大阪', () => {
     const { days } = gen('kansai', '京阪神', 6, ['kansai-himeji-castle'])
     const [himeji] = dayHolding(days, 'kansai-himeji')
@@ -135,11 +142,36 @@ describe('近郊一日遊', () => {
     expect(days.some((x) => x.sights.some((p) => p.id === 'kansai-kiyomizu'))).toBe(true)
   })
 
-  it('東京 6 天沒指定：自動排富士山一天，只有河口湖一帶的站', () => {
+  it('東京 6 天沒指定：自動排 1 天近郊，只有同一區的站', () => {
     const { days } = gen('tokyo', '東京', 6)
+    const trips = days.filter((x) => x.dayTrip)
+    expect(trips).toHaveLength(1)
+    const areaId = ['tokyo-fuji', 'tokyo-enoshima'].find((id) => dayHolding(days, id).length)!
+    expect(areaId).toBeTruthy()
+    expectPureDayTrip(trips[0], areaId)
+  })
+
+  it('東京 6 天指定大石公園：富士山日只有河口湖一帶的站', () => {
+    const { days } = gen('tokyo', '東京', 6, ['tokyo-fuji-oishi-park'])
     const fuji = dayHolding(days, 'tokyo-fuji')
     expect(fuji).toHaveLength(1)
     expectPureDayTrip(fuji[0], 'tokyo-fuji')
+  })
+
+  it('鎌倉江之島日一路往前走：鶴岡八幡宮 → 大佛 → 江之島，午餐不先跑去江之島再折回', () => {
+    const { days } = gen('tokyo', '東京', 6, ['tokyo-kamakura-daibutsu'])
+    const [x] = dayHolding(days, 'tokyo-enoshima')
+    expectPureDayTrip(x, 'tokyo-enoshima')
+    const at = (id: string) => x.places.findIndex((p) => p.id === id)
+    expect(at('tokyo-kamakura-tsurugaoka')).toBeLessThan(at('tokyo-kamakura-daibutsu'))
+    expect(at('tokyo-kamakura-daibutsu')).toBeLessThan(at('tokyo-enoshima'))
+    const lunchIdx = x.places.findIndex((_, i) => x.d.stopMealOverrides?.[i] === 'lunch')
+    expect(lunchIdx).toBeGreaterThan(at('tokyo-kamakura-daibutsu'))
+  })
+
+  it('東京 4 天：鎌倉江之島不會混進一般市區日', () => {
+    const { days } = gen('tokyo', '東京', 4)
+    expect(dayHolding(days, 'tokyo-enoshima')).toHaveLength(0)
   })
 
   it('東京 6 天指定江之島：江之島獨佔一天', () => {
