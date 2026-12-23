@@ -1672,7 +1672,7 @@ const otherItineraries = computed(() =>
                     class="-ml-[26px] flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-1"
                   >
                     <span
-                      class="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-[#C5D8CC] bg-white px-2 py-0.5 text-[11px] font-medium leading-relaxed text-[#385347]"
+                      class="inline-flex max-w-full items-center gap-1 whitespace-normal break-words rounded-[14px] border border-[#C5D8CC] bg-white px-2.5 py-1 text-left text-label font-medium leading-snug text-[#385347]"
                       :title="segmentConnectorLabel(day, item.stopIdx)?.title"
                     >
                       <span aria-hidden="true" class="font-mono-num text-[10px] text-[#4A6B5D]">↓</span>{{ segmentConnectorLabel(day, item.stopIdx)?.label }}<template v-if="segmentConnectorLabel(day, item.stopIdx)?.gapMinutes"> · 空檔 {{ formatDurationZh(segmentConnectorLabel(day, item.stopIdx)?.gapMinutes || 0) }}</template>

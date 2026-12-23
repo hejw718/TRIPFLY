@@ -1,4 +1,4 @@
-import { findKnownTransitSegment, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
+import { findKnownTransitSegment, KNOWN_ENDPOINT_NAME_ALIASES, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
 import { getPlaceById } from '~/data/places'
 import { getRecommendedPlaceById } from '~/data/recommendedPlaces'
 
@@ -200,6 +200,8 @@ function directionalKnownTransitLabel(
 ): string {
   const match = label.match(/(至|直達)([^\s／/→，、]+)/)
   if (!match || /^(列車|特急|快速|巴士|公車|機場巴士)/.test(match[2])) return label
+  // 雙向標籤（博多⇄大濠公園…）正反向都成立，借鄰近端點也不退回泛稱；轉乘鏈除外
+  if (label.includes('⇄') && !label.includes('轉')) return label
   const dest = match[2].replace(/站$/, '')
   const matchedTo = getKnownPlaceById(matchedToId)
   const destTexts = [to.name, to.nearestStation, matchedTo?.name, matchedTo?.nearestStation]
@@ -225,7 +227,7 @@ function directionalKnownTransitLabel(
 }
 
 function knownCandidateIds(place: Place): string[] {
-  const key = `${place.id}|${place.lat}|${place.lng}`
+  const key = `${place.id}|${place.name}|${place.lat}|${place.lng}`
   const hit = candidateCache.get(key)
   if (hit) return hit
   const near: Array<[string, number]> = []
@@ -234,7 +236,12 @@ function knownCandidateIds(place: Place): string[] {
     if (d <= 3) near.push([known.id, d])
   }
   const sorted = near.sort((a, b) => a[1] - b[1]).map(([id]) => id)
-  const out = [place.id, ...sorted.filter((id) => id !== place.id)]
+  // 名稱別名排最後：未定位住宿（東橫INN 博多口站前，座標 0,0）靠名稱認博多端點；
+  // 有座標的站先用距離近的端點，別名只補位不搶。
+  const aliasIds = Object.entries(KNOWN_ENDPOINT_NAME_ALIASES)
+    .filter(([, aliases]) => aliases.some((alias) => place.name.includes(alias)))
+    .map(([id]) => id)
+  const out = [place.id, ...[...sorted, ...aliasIds].filter((id, i, all) => id !== place.id && all.indexOf(id) === i)]
   if (candidateCache.size > 5000) candidateCache.clear()
   candidateCache.set(key, out)
   return out
@@ -255,6 +262,22 @@ export function estimateTravelMinutes(
   // 座標異常（經緯度互換、0,0、超出範圍，常見於地圖搜尋回傳錯誤座標）：
   // 不做任何距離推算，直接回傳待確認的上限估算。
   if (!isValidCoords(from.lat, from.lng) || !isValidCoords(to.lat, to.lng)) {
+    // 未定位站（住宿座標 0,0）先用名稱別名查已知路線：東橫INN 博多口站前→櫻井神社
+    // 查得到博多直達糸島巴士，就不要整段退回「座標異常／大眾運輸」。
+    for (const fromId of knownCandidateIds(from)) {
+      for (const toId of knownCandidateIds(to)) {
+        if (fromId === toId) continue
+        const known = findKnownTransitSegment(fromId, toId)
+        if (!known) continue
+        return {
+          distanceKm: 0,
+          minutes: mode !== 'transit' ? known.carMinutes : known.transitMinutes,
+          modeLabel: mode === 'car' ? '自駕' : mode === 'taxi' ? '計程車' : known.transitLine,
+          isVerified: true,
+          isCapped: false
+        }
+      }
+    }
     return {
       distanceKm: 0,
       minutes: 60,

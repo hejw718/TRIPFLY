@@ -62,11 +62,11 @@ describe('福岡已知路線線路名', () => {
     const seed = getRecommendedPlaceById(id)!
     return { ...seed, cityId: 'busan' as const, country: '日本' }
   }
-  it('博多住宿 → 櫻井神社（自訂站）寫出 West Coast Liner 直達巴士', () => {
+  it('博多住宿 → 櫻井神社（自訂站）寫出博多巴士總站直達巴士', () => {
     const hotel = makePlace('custom-toyoko-hakata', 33.5895, 130.4205, { name: '住宿：東橫INN 博多口站前' })
-    const shrine = makePlace('custom-sakurai-shrine', 33.6283, 130.2125, { name: '櫻井神社' })
+    const shrine = makePlace('custom-sakurai-shrine', 33.6282, 130.192, { name: '櫻井神社' })
     const est = estimateTravelMinutes(hotel, shrine)
-    expect(est.modeLabel).toContain('West Coast Liner')
+    expect(est.modeLabel).toContain('直達巴士')
     expect(est.modeLabel).toContain('博多巴士總站')
     expect(est.modeLabel).not.toBe('大眾運輸')
   })
@@ -83,7 +83,7 @@ describe('福岡已知路線線路名', () => {
   it('博多 → 太宰府寫出旅人直達巴士與乘車處', () => {
     const est = estimateTravelMinutes(rec('kyushu-canal-city'), rec('kyushu-dazaifu'))
     expect(est.modeLabel).toContain('旅人')
-    expect(est.modeLabel).toContain('11 號乘車處')
+    expect(est.modeLabel).toContain('博多巴士總站')
     expect(est.isVerified).toBe(true)
   })
   it('沒有已知路線的路段才退回大眾運輸泛稱', () => {
@@ -96,13 +96,43 @@ describe('福岡已知路線線路名', () => {
 describe('公開快照泛稱標籤補具體搭法', () => {
   it('存的是大眾運輸、有已知路線就換具體線路名', () => {
     const hotel = makePlace('custom-toyoko-hakata2', 33.5895, 130.4205, { name: '住宿：東橫INN 博多口站前' })
-    const shrine = makePlace('custom-sakurai-shrine2', 33.6283, 130.2125, { name: '櫻井神社' })
-    expect(specificTransitLabel(hotel, shrine, '大眾運輸')).toContain('West Coast Liner')
+    const shrine = makePlace('custom-sakurai-shrine2', 33.6282, 130.192, { name: '櫻井神社' })
+    expect(specificTransitLabel(hotel, shrine, '大眾運輸')).toContain('直達巴士')
   })
   it('存的已是具體線路名就不動；沒已知路線保留泛稱', () => {
     const a = makePlace('custom-nowhere-c', 33.59, 130.42, { name: '某處' })
     const b = makePlace('custom-nowhere-d', 33.65, 130.3, { name: '另一處' })
     expect(specificTransitLabel(a, b, '昭和巴士')).toBe('昭和巴士')
     expect(specificTransitLabel(a, b, '大眾運輸')).toBe('大眾運輸')
+  })
+})
+
+
+// 2026-12-23 福岡 Day3 首尾段仍泛稱：住宿站座標 0,0 未定位、晚餐是博多餐廳自訂站。
+// 用公開快照實際座標驗：首段靠名稱認博多端點，尾段借博多端點反向也要寫具體搭法。
+describe('福岡 Day3 首尾段（公開快照實際站）', () => {
+  const rec = (id: string) => {
+    const seed = getRecommendedPlaceById(id)!
+    return { ...seed, cityId: 'busan' as const, country: '日本' }
+  }
+  it('未定位住宿 東橫INN 博多口站前（0,0）→ 櫻井神社寫直達巴士', () => {
+    const hotel = makePlace('stop-hotel-unlocated', 0, 0, { name: '住宿：東橫INN 博多口站前' })
+    const shrine = makePlace('stop-sakurai-shrine', 33.6282, 130.192, { name: '櫻井神社' })
+    expect(specificTransitLabel(hotel, shrine, '大眾運輸')).toBe('博多巴士總站⇄糸島直達巴士')
+    expect(estimateTravelMinutes(hotel, shrine).isVerified).toBe(true)
+  })
+  it('櫻井二見浦 → 博多もつ鍋（餐廳自訂站）寫直達巴士', () => {
+    const dinner = makePlace('meal-dinner-free-d3', 33.5928, 130.4055, { name: '晚餐：博多もつ鍋' })
+    expect(specificTransitLabel(rec('kyushu-futamigaura'), dinner, '大眾運輸')).toBe('博多巴士總站⇄糸島直達巴士')
+  })
+  it('櫻井神社 → 牡蠣小屋寫昭和巴士轉乘（短標籤）', () => {
+    const shrine = makePlace('stop-sakurai-shrine2', 33.6282, 130.192, { name: '櫻井神社' })
+    expect(specificTransitLabel(shrine, rec('kyushu-itoshima-oyster'), '大眾運輸')).toBe('昭和巴士經筑前前原轉乘')
+  })
+  it('福岡標籤都夠短，手機膠囊不截斷', () => {
+    const fukuokaIds = new Set(['kyushu-canal-city', 'kyushu-nakasu-yatai', 'kyushu-sakurai-shrine', 'kyushu-futamigaura', 'kyushu-itoshima-oyster', 'kyushu-dazaifu', 'kyushu-yanagawa', 'kyushu-uminonakamichi', 'kyushu-miyajidake', 'kyushu-fukuoka-tower', 'kyushu-ohori-park'])
+    const fukuoka = KNOWN_TRANSIT_SEGMENTS.filter((e) => fukuokaIds.has(e.a) && fukuokaIds.has(e.b))
+    expect(fukuoka.length).toBeGreaterThan(10)
+    for (const e of fukuoka) expect(e.transitLine.length).toBeLessThanOrEqual(16)
   })
 })

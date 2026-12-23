@@ -192,23 +192,34 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'hokkaido-odori-park', b: 'hokkaido-moiwa', transitMinutes: 35, transitLine: '市電＋免費接駁至藻岩山纜車站', carMinutes: 20 },
 
   // ==================== 福岡（自訂城市推薦池）====================
-  // 2026-12-23 查證：昭和巴士 West Coast Liner 博多巴士總站 3F 32 號乘車處直達二見浦
-  // 約 60–70 分（櫻井神社在大口・櫻井神社西口下車，同一條線）；岐志牡蠣小屋從筑前前原
-  // 搭昭和巴士、班次少；太宰府 Liner 巴士「旅人」博多巴士總站 1F 11 號乘車處直達約 40 分；
-  // 天神西鐵電車二日市換太宰府線約 30 分、太宰府站步行約 5 分（西鐵／太宰府天滿宮資料）。
-  // 市區端點用博多運河城（博多一帶）／中洲屋台（天神一帶）代表，住宿在附近借同一條線。
-  { a: 'kyushu-canal-city', b: 'kyushu-futamigaura', transitMinutes: 75, transitLine: '博多⇄糸島：博多巴士總站 3F 32 號乘車處搭昭和巴士 West Coast Liner 直達二見浦（班次少，先查時刻）', carMinutes: 50, nameRadiusKm: 2 },
-  { a: 'kyushu-canal-city', b: 'kyushu-itoshima-oyster', transitMinutes: 90, transitLine: '博多⇄糸島岐志：地鐵空港線直通 JR 筑肥線到筑前前原，換昭和巴士往岐志（班次少，先查時刻）', carMinutes: 55, nameRadiusKm: 2 },
-  { a: 'kyushu-futamigaura', b: 'kyushu-itoshima-oyster', transitMinutes: 50, transitLine: '二見浦⇄岐志牡蠣小屋：昭和巴士路線巴士經筑前前原轉乘（班次少，先查時刻）', carMinutes: 20, nameRadiusKm: 2 },
-  { a: 'kyushu-canal-city', b: 'kyushu-dazaifu', transitMinutes: 45, transitLine: '博多⇄太宰府：博多巴士總站 1F 11 號乘車處搭太宰府 Liner 巴士「旅人」直達約 40 分', carMinutes: 35, nameRadiusKm: 1.5 },
-  { a: 'kyushu-nakasu-yatai', b: 'kyushu-dazaifu', transitMinutes: 40, transitLine: '天神⇄太宰府：西鐵福岡（天神）站搭西鐵電車，二日市換太宰府線（太宰府站步行約 5 分）', carMinutes: 35, nameRadiusKm: 1.5 },
-  { a: 'kyushu-canal-city', b: 'kyushu-yanagawa', transitMinutes: 75, transitLine: '博多⇄柳川：地鐵空港線到天神，換西鐵特急到西鐵柳川站約 50 分', carMinutes: 60, nameRadiusKm: 1.5 },
-  { a: 'kyushu-canal-city', b: 'kyushu-uminonakamichi', transitMinutes: 45, transitLine: '博多⇄海之中道：JR 鹿兒島本線到香椎，換香椎線到海之中道站', carMinutes: 35, nameRadiusKm: 1.5 },
-  { a: 'kyushu-canal-city', b: 'kyushu-miyajidake', transitMinutes: 60, transitLine: '博多⇄宮地嶽神社：JR 鹿兒島本線到福間站，換巴士約 5 分', carMinutes: 45, nameRadiusKm: 1.5 },
-  { a: 'kyushu-canal-city', b: 'kyushu-fukuoka-tower', transitMinutes: 30, transitLine: '博多⇄福岡塔：地鐵空港線到西新站，換巴士到福岡塔', carMinutes: 20, nameRadiusKm: 1.5 },
-  { a: 'kyushu-canal-city', b: 'kyushu-ohori-park', transitMinutes: 15, transitLine: '博多⇄大濠公園：地鐵空港線直達大濠公園站', carMinutes: 12, nameRadiusKm: 1.5 },
-  { a: 'kyushu-ohori-park', b: 'kyushu-fukuoka-tower', transitMinutes: 20, transitLine: '大濠公園⇄福岡塔：地鐵空港線到西新站，換巴士到福岡塔', carMinutes: 12, nameRadiusKm: 1 }
+  // 2026-12-23 查證：昭和巴士 West Coast Liner 博多巴士總站 3F 32 號乘車處直達糸島
+  // 約 60–75 分（櫻井神社在櫻井站下車、二見浦在月與太陽糸島茶房前下車，同一條線）；
+  // 岐志牡蠣小屋從筑前前原搭昭和巴士、班次少；太宰府 Liner 巴士「旅人」博多巴士總站
+  // 1F 11 號乘車處直達約 40 分；天神西鐵電車二日市換太宰府線約 30 分。
+  // 市區端點用博多運河城（博多一帶）／中洲屋台（天神一帶）代表，住宿餐廳在附近借同一條線；
+  // 半徑放寬到 2.5km：博多站前住宿、櫻井神社（離二見浦約 1.8km）都涵蓋。
+  // 標籤寫短（手機膠囊不截斷）：乘車處細節留在這裡註解，標籤只講搭什麼、從哪搭。
+  { a: 'kyushu-canal-city', b: 'kyushu-sakurai-shrine', transitMinutes: 75, transitLine: '博多巴士總站⇄糸島直達巴士', carMinutes: 50, nameRadiusKm: 2.5 },
+  { a: 'kyushu-canal-city', b: 'kyushu-futamigaura', transitMinutes: 75, transitLine: '博多巴士總站⇄糸島直達巴士', carMinutes: 50, nameRadiusKm: 2.5 },
+  { a: 'kyushu-canal-city', b: 'kyushu-itoshima-oyster', transitMinutes: 90, transitLine: '筑肥線到筑前前原換巴士', carMinutes: 55, nameRadiusKm: 2.5 },
+  { a: 'kyushu-sakurai-shrine', b: 'kyushu-itoshima-oyster', transitMinutes: 50, transitLine: '昭和巴士經筑前前原轉乘', carMinutes: 20, nameRadiusKm: 2.5 },
+  { a: 'kyushu-futamigaura', b: 'kyushu-itoshima-oyster', transitMinutes: 50, transitLine: '昭和巴士經筑前前原轉乘', carMinutes: 20, nameRadiusKm: 2.5 },
+  { a: 'kyushu-canal-city', b: 'kyushu-dazaifu', transitMinutes: 45, transitLine: '博多巴士總站搭旅人巴士', carMinutes: 35, nameRadiusKm: 2 },
+  { a: 'kyushu-nakasu-yatai', b: 'kyushu-dazaifu', transitMinutes: 40, transitLine: '西鐵電車往太宰府換線', carMinutes: 35, nameRadiusKm: 2 },
+  { a: 'kyushu-canal-city', b: 'kyushu-yanagawa', transitMinutes: 75, transitLine: '地鐵到天神換西鐵特急', carMinutes: 60, nameRadiusKm: 2 },
+  { a: 'kyushu-canal-city', b: 'kyushu-uminonakamichi', transitMinutes: 45, transitLine: 'JR 到香椎換香椎線', carMinutes: 35, nameRadiusKm: 2 },
+  { a: 'kyushu-canal-city', b: 'kyushu-miyajidake', transitMinutes: 60, transitLine: 'JR 到福間換巴士', carMinutes: 45, nameRadiusKm: 2 },
+  { a: 'kyushu-canal-city', b: 'kyushu-fukuoka-tower', transitMinutes: 30, transitLine: '地鐵到西新換巴士', carMinutes: 20, nameRadiusKm: 2 },
+  { a: 'kyushu-canal-city', b: 'kyushu-ohori-park', transitMinutes: 15, transitLine: '博多⇄大濠公園地鐵空港線', carMinutes: 12, nameRadiusKm: 2 },
+  { a: 'kyushu-ohori-park', b: 'kyushu-fukuoka-tower', transitMinutes: 20, transitLine: '地鐵到西新換巴士', carMinutes: 12, nameRadiusKm: 1.5 }
 ]
+
+// 未定位站（座標 0,0 的住宿／餐廳）用名稱認端點：名稱含「博多」的住宿餐廳
+// 就當博多一帶（運河城端點）查已知路線，不要因為沒座標整段退回泛稱。
+export const KNOWN_ENDPOINT_NAME_ALIASES: Record<string, string[]> = {
+  'kyushu-canal-city': ['博多'],
+  'kyushu-sakurai-shrine': ['櫻井神社']
+}
 
 // 雙向索引（a|b 與 b|a），自動生成每次排程會查上萬次；同一對有多筆時保留第一筆（跟以前 find 一樣）
 let segmentIndex: Map<string, KnownTransitEntry> | null = null
