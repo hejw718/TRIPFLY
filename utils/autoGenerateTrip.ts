@@ -58,6 +58,7 @@ export const TRAVEL_STYLES: Array<{ id: string; label: string; keywords: string[
 
 export { isTransitHubSight } from '~/utils/transitHub'
 import { isTransitHubSight } from '~/utils/transitHub'
+import { DAY_TRIP_AREAS, type DayTripArea } from '~/data/dayTripAreas'
 
 export interface AutoGenerateTripInput {
   cityId: CityId
@@ -454,6 +455,7 @@ export interface GeneratedDaysResult {
 const IMMIGRATION_MIN = 60
 const LUGGAGE_DROP_MIN = 30
 const MORNING_PREP_MIN = 15
+export const DAY_TRIP_NOTE = '近郊一日遊：早上出發、傍晚回市區吃晚餐，交通時間是參考值，出發前查一下班次'
 
 export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysResult {
   const { daysCount, flight, mode, members } = opts
@@ -481,6 +483,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     return weekdayChars[d.getDay()]
   }
   const allowedOnDay = (p: Place, idx: number) => {
+    // 近郊區獨佔：口袋站也一樣，不然指定的市區站會被塞進奈良日
+    if (!areaAllowed(p, idx)) return false
     if (wishlistIds.has(p.id)) return true
     if (opts.cityByDay?.[idx] && p.cityId !== opts.cityByDay[idx]) return false
     // 當天公休的站不自動排入（韓國超市每月公休不套每週判定）
@@ -675,6 +679,44 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     return result.places
   }
 
+  const daySights = (idx: number) =>
+    perDay[idx].filter((p) => !isBasePlace(p) && p.category !== '知名餐廳')
+
+  // ---- 近郊區（data/dayTripAreas）：一區一天、整區同一天、不跟市區混排。
+  // 住宿就在該區附近（住神戶）時那區就是市區，不套 ----
+  const areaMemo = new Map<string, DayTripArea | null>()
+  const areaAt = (p: Place): DayTripArea | null => {
+    const key = `${p.id}|${p.lat}|${p.lng}`
+    if (areaMemo.has(key)) return areaMemo.get(key)!
+    const area =
+      DAY_TRIP_AREAS.find(
+        (a) =>
+          calculateDistanceKm(a.lat, a.lng, p.lat, p.lng) <= a.radiusKm &&
+          !allHotels.some((h) => calculateDistanceKm(a.lat, a.lng, h.lat, h.lng) < 15)
+      ) ?? null
+    areaMemo.set(key, area)
+    return area
+  }
+  /** 景點所在的近郊區（餐廳、車站、住宿不算，餐廳另看 restaurantAreaOk） */
+  const areaOf = (p: Place): DayTripArea | null =>
+    p.category === '知名餐廳' || p.category === '交通樞紐' || isBasePlace(p) ? null : areaAt(p)
+  const dayAreaOf = (idx: number) => daySights(idx).map(areaOf).find(Boolean) ?? null
+  // 近郊區裡的店只在那一區那天吃：神戶日不跑去有馬吃午餐；
+  // 要專程去的區（河口湖）只吃午餐，晚餐回住宿附近，不拖到天黑才搭車回去
+  const restaurantAreaOk = (r: Place, idx: number, tag: string) => {
+    const area = areaAt(r)
+    return !area || (area === dayAreaOf(idx) && (tag === '午餐' || !area.excursion))
+  }
+  const areaAllowed = (p: Place, idx: number) => {
+    if (p.category === '知名餐廳' || p.category === '交通樞紐' || isBasePlace(p)) return true
+    const area = areaOf(p)
+    const here = daySights(idx).filter((q) => q.id !== p.id && q.category !== '交通樞紐')
+    if (here.some((q) => areaOf(q) !== area)) return false
+    if (!area) return true
+    // 整區同一天：神戶不要拆成兩天
+    return !perDay.some((d, i) => i !== idx && d.some((q) => q.id !== p.id && areaOf(q) === area))
+  }
+
   const isThemePark = (p: Place) =>
     (/環球影城|迪士尼|USJ|主題樂園|樂園|海洋公園|太陽世界|Sun World/i.test(p.name) &&
       (p.stayMinutes || 0) >= 240) ||
@@ -796,34 +838,35 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const takeFromRemaining = (p: Place) => {
     remaining = remaining.filter((q) => q.id !== p.id)
   }
-  const daySights = (idx: number) =>
-    perDay[idx].filter((p) => !isBasePlace(p) && p.category !== '知名餐廳')
-
-  // ---- 近郊一日遊日：必去口袋指定了離住宿很遠的景點（富士山大石公園離
-  // 上野約 90km、江之島約 50km），聚落移動上限會直接把種子拒掉、整趟默默
-  // 消失。比照樂園日獨佔一個完整天：早上出發、同區聚落站、當地午餐、
-  // 傍晚回市區晚餐，長途交通照距離估算 ----
+  // ---- 近郊一日遊日：姬路、有馬、河口湖、江之島這種要專程去的近郊區，
+  // 或口袋指定了離住宿 40km 以上的景點（聚落移動上限會直接把種子拒掉、
+  // 整趟默默消失）。比照樂園日獨佔一個完整天：早上出發、同區站、當地午餐、
+  // 傍晚回市區晚餐 ----
   const dayTripDayIdx = new Set<number>()
   const FAR_DAY_TRIP_KM = 40
+  const DAY_TRIP_LUNCH_KM = 5
   const isFarFromHotel = (p: Place, idx = 0) => {
     const base = hotelForDay(idx) || hotelPlace
     return base != null && distKm(base, p) >= FAR_DAY_TRIP_KM
   }
-  for (const seed of [...remaining]) {
-    if (!wishlistIds.has(seed.id) || isThemePark(seed) || !isFarFromHotel(seed)) continue
-    if (!remaining.some((p) => p.id === seed.id)) continue // 已被前一個一日遊聚落帶走
-    const idx = fullDayIdxs.find(
-      (d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && allowedOnDay(seed, d)
-    )
-    if (idx == null) continue
-    // 同區聚落站（河口湖一帶／鎌倉江之島一帶），總量塞得下才加：
-    // 08:00 出門＋長途來回＋停留＋午晚餐，21:30 前收尾
+  const isExcursionSeed = (p: Place) =>
+    !isThemePark(p) && p.category !== '交通樞紐' && (areaOf(p)?.excursion || isFarFromHotel(p))
+  const excursionMinutes = (set: Place[], idx: number) =>
+    MORNING_PREP_MIN +
+    routeTravel(set, idx) +
+    set.reduce((sum, p) => sum + (p.stayMinutes || 90), 0) +
+    75 + // 午餐
+    75 // 晚餐
+  // 同區站（河口湖一帶／姬路），總量塞得下才加：08:00 出門＋長途來回＋停留＋午晚餐，21:30 前收尾
+  const excursionSet = (seed: Place, idx: number) => {
+    const area = areaOf(seed)
     const set = [seed]
     const mates = remaining
       .filter(
         (p) =>
           p.id !== seed.id &&
           p.category !== '交通樞紐' &&
+          areaOf(p) === area &&
           distKm(seed, p) <= 15 &&
           allowedOnDay(p, idx)
       )
@@ -831,21 +874,43 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     for (const mate of mates) {
       if (set.length >= 4) break
       const trial = [...set, mate]
-      const total =
-        MORNING_PREP_MIN +
-        routeTravel(trial, idx) +
-        trial.reduce((sum, p) => sum + (p.stayMinutes || 90), 0) +
-        75 + // 午餐
-        75 // 晚餐
-      if (8 * 60 + total > 21 * 60 + 30) continue
+      if (8 * 60 + excursionMinutes(trial, idx) > 21 * 60 + 30) continue
       set.push(mate)
     }
+    return set
+  }
+  const freeFullDay = (p: Place) =>
+    fullDayIdxs.find((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && allowedOnDay(p, d))
+  const placeExcursion = (set: Place[], idx: number) => {
     for (const p of set) {
       pushBeforeAirport(perDay[idx], p)
       takeFromRemaining(p)
     }
-    dayStartTimes[idx] = '08:00'
+    // 08:30 出門；行程排得滿（河口湖四站）才提早到 08:00
+    dayStartTimes[idx] = 8 * 60 + 30 + excursionMinutes(set, idx) > 21 * 60 + 30 ? '08:00' : '08:30'
     dayTripDayIdx.add(idx)
+  }
+  for (const seed of [...remaining]) {
+    if (!wishlistIds.has(seed.id) || !isExcursionSeed(seed)) continue
+    if (!remaining.some((p) => p.id === seed.id)) continue // 已被前一個一日遊聚落帶走
+    const idx = freeFullDay(seed)
+    if (idx == null) continue
+    placeExcursion(excursionSet(seed, idx), idx)
+  }
+  // 沒指定也排一天：扣掉樂園後還有 3 個以上完整天才排、最多 1 天，
+  // 短行程（京阪神 4、5 天）留給京都這類市區代表區
+  const regularFullDays = fullDayIdxs.filter((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d))
+  if (!dayTripDayIdx.size && regularFullDays.length >= 3 && daysCount > 1) {
+    let best: { set: Place[]; idx: number; score: number } | null = null
+    for (const seed of remaining) {
+      if (!areaOf(seed)?.excursion) continue
+      const idx = freeFullDay(seed)
+      if (idx == null) continue
+      const set = excursionSet(seed, idx)
+      const score = set.reduce((s, p) => s + weightOf(p), 0)
+      if (!best || score > best.score) best = { set, idx, score }
+    }
+    if (best) placeExcursion(best.set, best.idx)
   }
 
   // ---- 抵達日輕量：留在機場／住宿同區，不衝大景點、不跑遠郊 ----
@@ -949,6 +1014,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       const bigCount = set.filter(isBigSight).length
       const candidates = pool
         .filter((p) => !set.includes(p))
+        // 近郊區一區一天：奈良日不混大阪城、市區日不帶神戶站
+        .filter((p) => areaOf(p) === areaOf(seed))
         // 換住宿日放寬到 28km：金刀比羅宮到栗林公園約 24km，移動日順路串得起來
         .filter((p) => minDistToSet(p, set) <= (isMoveDay ? 28 : 22))
         // 密集城市：還要離種子夠近，不然鏈式串接會跨半個城市
@@ -1079,6 +1146,28 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     }
   }
 
+  // 生成時新做的站（住宿附近晚餐卡這類），跟著行程存成自訂站
+  const extraPlaces: Place[] = []
+  const dinnerPlaceholder = (idx: number): Place | null => {
+    const near = nightHotelForDay(idx) || hotelForDay(idx) || [...perDay[idx]].reverse().find((p) => !isBasePlace(p))
+    if (!near) return null
+    const place: Place = {
+      ...near,
+      id: `meal-dinner-free-d${idx + 1}`,
+      name: '晚餐：住宿附近找吃的',
+      localName: undefined,
+      localAddress: undefined,
+      category: '知名餐廳',
+      stayMinutes: 75,
+      openHours: '',
+      summary: '這附近有名的餐廳前幾天都排過了：回住宿附近找喜歡的店，或點這站換成想吃的餐廳。',
+      tips: undefined,
+      bookingUrl: undefined,
+      tags: ['晚餐'],
+      estimatedCostTwd: 0,
+    }
+    return place
+  }
   // ---- 餐食保證：完整天午＋晚、抵達日至少晚餐、回程日視時間早／午餐。
   // 挑店先找餐別標籤對、營業時間對、離當天聚落近的；池子補不上時
   // 用同區市場小吃類站當餐食，再不行誠實標示，不硬塞遠店、不編造店家 ----
@@ -1151,6 +1240,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         !usedR.has(r.id) &&
         !exclude?.has(r.id) &&
         mealHoursOk(r, tag) &&
+        restaurantAreaOk(r, idx, tag) &&
         // 整趟已有同地點的景點站（廣藏市場景點版＋餐廳版），不要跨天重複排
         !perDay.flat().some(
           (p) =>
@@ -1164,6 +1254,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     // 先用距離篩掉再挑，不要標籤對的那家太遠就整餐放棄、近的備選也不看
     const near = unused.filter((r) => {
       if (wishlistIds.has(r.id)) return true
+      // 近郊日午餐在當地吃，不拉回市區（姬路玩完回難波吃午餐）
+      if (tag === '午餐' && dayTripDayIdx.has(idx) && center && distToCenter(r) > DAY_TRIP_LUNCH_KM) return false
       // 密集城市一餐跨半個城市（淺草玩完去新宿吃晚餐）比就近找吃的更糟：
       // 距離上限跟城市尺度走，跨城市行程維持 25km
       const dayHotel = hotelForDay(idx)
@@ -1250,7 +1342,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
               (q) => q.category === '知名餐廳' && distKm(p, q) < 0.3 && samePlaceName(p.name, q.name)
             )
         )
-        .filter((p) => !center || calculateDistanceKm(center.lat, center.lng, p.lat, p.lng) <= (denseCity ? 9 : 25))
+        .filter((p) => !center || calculateDistanceKm(center.lat, center.lng, p.lat, p.lng) <= (dayTripDayIdx.has(idx) ? DAY_TRIP_LUNCH_KM : denseCity ? 9 : 25))
         .sort(
           (a, b) =>
             (center
@@ -1288,7 +1380,19 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       if (!addMeal(dayPlaces, idx, '午餐')) {
         mealShortfallNotes[idx] = '午餐在當地找吃的（附近餐廳資料不足，可點新增站點補上）'
       }
+      const before = new Set(dayPlaces.map((p) => p.id))
       addMeal(dayPlaces, idx, '晚餐')
+      // 近郊區玩得短（有馬泡完湯中午就回市區）：市區那家晚餐會變成下午兩點的「午餐」，
+      // 改放住宿附近晚餐卡、17:30 再吃
+      const di = dayPlaces.findIndex((p) => !before.has(p.id))
+      const placeholder = di >= 0 ? dinnerPlaceholder(idx) : null
+      if (placeholder && toMin(timelineOfDay(dayPlaces, idx)[di]?.arrivalTime, 0) < 14 * 60 + 30) {
+        const early = dayPlaces[di]
+        usedR.delete(early.id)
+        if (early.category !== '知名餐廳') remaining = [early, ...remaining]
+        dayPlaces[di] = placeholder
+        extraPlaces.push(placeholder)
+      }
       return
     }
     if (parkDayIdx.has(idx)) {
@@ -1776,7 +1880,6 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 擠到長景點後面（犬山城後 15:56 吃午餐、17:01 又吃晚餐），或同一天排兩頓晚餐；
   // 餐廳池用完時完整天整晚沒晚餐。這裡依最終時間軸把餐點挪回對的時段，
   // 真的沒店了就放一張「住宿附近找吃的」晚餐卡，不讓晚上空白、也不編造店家 ----
-  const extraPlaces: Place[] = []
   const remapStay = (from: Place[], to: Place[], ov?: Record<number, number>) => {
     if (!ov) return undefined
     const byId = new Map<string, number>()
@@ -1831,26 +1934,6 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     perDay[idx] = best.trial
     dayStayOverrides[idx] = best.ov
     return true
-  }
-  const dinnerPlaceholder = (idx: number): Place | null => {
-    const near = nightHotelForDay(idx) || hotelForDay(idx) || [...perDay[idx]].reverse().find((p) => !isBasePlace(p))
-    if (!near) return null
-    const place: Place = {
-      ...near,
-      id: `meal-dinner-free-d${idx + 1}`,
-      name: '晚餐：住宿附近找吃的',
-      localName: undefined,
-      localAddress: undefined,
-      category: '知名餐廳',
-      stayMinutes: 75,
-      openHours: '',
-      summary: '這附近有名的餐廳前幾天都排過了：回住宿附近找喜歡的店，或點這站換成想吃的餐廳。',
-      tips: undefined,
-      bookingUrl: undefined,
-      tags: ['晚餐'],
-      estimatedCostTwd: 0,
-    }
-    return place
   }
   for (let idx = 0; idx < daysCount; idx++) {
     if (isReturnDay(idx)) {
@@ -2135,8 +2218,8 @@ function generatedDaysOutput(
       )
       if (firstSightIdx >= 0) {
         stopNotes[firstSightIdx] = stopNotes[firstSightIdx]
-          ? `${stopNotes[firstSightIdx]}；近郊一日遊，早上出發、傍晚回市區，長途交通照距離估算，出發前查一下班次`
-          : '近郊一日遊，早上出發、傍晚回市區，長途交通照距離估算，出發前查一下班次'
+          ? `${stopNotes[firstSightIdx]}；${DAY_TRIP_NOTE}`
+          : DAY_TRIP_NOTE
       }
     }
     if (mealShortfallNotes[idx]) {

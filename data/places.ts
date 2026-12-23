@@ -1621,6 +1621,14 @@ const RAW_PLACES: Place[] = [
   // 奈良午餐池 2026-12-19 查證補入（奈良日午餐原本無店可排）
   { id: 'kansai-shizuka-nara', name: '志津香 公園店（奈良釜飯）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.684287, lng: 135.836926, stayMinutes: 90, openHours: '平日 11:00 - 15:00、週末 11:00 - 16:00（週二公休）', summary: '奈良公園旁釜飯名店，奈良七種釜飯現點現炊，只賣午餐。', tips: '常排隊，11:00 前到較保險；現炊約 20 分鐘，建議備現金', estimatedCostTwd: 400, tags: ['午餐'] },
   { id: 'kansai-kasuga-ninaijaya', name: '春日荷茶屋（奈良萬葉粥）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.682347, lng: 135.843423, stayMinutes: 60, openHours: '10:30 - 16:30（L.O. 16:00，休業日逐月公告）', summary: '春日大社直營庭園茶屋，萬葉粥清淡養生，逛奈良公園順路午餐。', tips: '休業日逐月公告（多為週二），出發前查官方', estimatedCostTwd: 300, tags: ['午餐', '長輩友善'] },
+  // 近郊一日遊當地午餐 2026-12-23 查證（店家官網／Tabelog／HotPepper 營業資訊，座標由地址經國土地理院地址檢索換算，到街廓等級）
+  { id: 'kansai-himeji-yamayoshi', name: '炭燒穴子 やま義（姬路站前）', nearestStation: '姬路站（JR）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.829098, lng: 134.692093, stayMinutes: 60, openHours: '11:00 - 20:00（L.O. 19:30）', summary: '姬路站前炭火烤穴子（星鰻）飯，去姬路城前後順路吃。', tips: '週末常排隊，提早到', estimatedCostTwd: 650, tags: ['午餐'] },
+  { id: 'kansai-himeji-kappatei', name: '灘菊 かっぱ亭（姬路關東煮）', nearestStation: '山陽姬路站', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.828747, lng: 134.693069, stayMinutes: 60, openHours: '11:30 - 13:30／16:30 - 21:00（週六 11:30 - 21:00、週日至 20:00，週三公休）', summary: '酒造直營居酒屋，薑汁醬油沾著吃的姬路關東煮。', tips: '週三公休；平日午餐只到 13:30', estimatedCostTwd: 320, tags: ['午餐'] },
+  { id: 'kansai-arima-tosanjin', name: '蕎麥 土山人 有馬店', nearestStation: '有馬溫泉站（神戶電鐵）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.795753, lng: 135.250015, stayMinutes: 60, openHours: '11:00 - 15:00（L.O. 14:30）／17:00 - 20:00（週三公休）', summary: '蘆屋名店的有馬分店，酢橘蕎麥麵清爽，泡完湯順路吃。', tips: '週三公休、偶有週四休；午餐不收預約', estimatedCostTwd: 520, tags: ['午餐'] },
+  { id: 'kansai-arima-sojiro', name: '竹中肉店 食事處 惣次郎', nearestStation: '有馬溫泉站（神戶電鐵）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.796642, lng: 135.248276, stayMinutes: 60, openHours: '午餐 11:00 - 15:00（L.O. 14:30，週二、週三公休）', summary: '神戶牛肉舖直營，和牛丼配有馬山椒，就在金之湯旁邊。', tips: '週二、週三公休；晚餐只收預約', estimatedCostTwd: 540, tags: ['午餐'] },
+  { id: 'tokyo-fuji-houtou-fudou', name: 'ほうとう不動 河口湖站前店', nearestStation: '河口湖站（富士山麓電氣鐵道）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.49791, lng: 138.768845, stayMinutes: 60, openHours: '11:00 - 19:00（麵賣完提早收）', summary: '河口湖站對面的餺飥（ほうとう）麵，味噌湯頭燉南瓜野菜。', tips: '賣完就收；公休日官網未載，出發前確認', estimatedCostTwd: 300, tags: ['午餐'] },
+  { id: 'tokyo-fuji-kosaku', name: '甲州ほうとう 小作 河口湖店', nearestStation: '河口湖站（富士山麓電氣鐵道）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.496143, lng: 138.757141, stayMinutes: 60, openHours: '11:00 - 20:00（L.O. 19:30）', summary: '鐵鍋上桌的豬肉、南瓜餺飥，河口湖名店，離車站約 1 公里。', estimatedCostTwd: 400, tags: ['午餐'] },
+  { id: 'tokyo-enoshima-tobiccho', name: 'しらす問屋 とびっちょ（江之島本店）', nearestStation: '片瀨江之島站（小田急）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.301357, lng: 139.482269, stayMinutes: 60, openHours: '11:00 - 21:00（L.O. 平日 20:00、假日 20:30）', summary: '過橋上島左手邊的吻仔魚（しらす）丼名店，海鮮丼也有。', tips: '1 - 3 月禁漁期沒有生吻仔魚；颱風天可能休', estimatedCostTwd: 400, tags: ['午餐'] },
   // 海巡補池 2026-12-19：Threads 搜尋撈候選、逐家查證後入庫（首爾晚餐／沖繩／東京晚餐／四國）
   { id: 'seoul-geumdwaeji', name: '金豬食堂（藥水烤肉）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.557141, lng: 127.011812, stayMinutes: 90, openHours: '11:30 - 23:00', summary: '藥水站人氣烤肉名店，五花與梅花肉專人代烤。', tips: '常排隊，建議現場候位；公休出發前確認', estimatedCostTwd: 700, tags: ['午餐', '晚餐', '烤肉'] },
   { id: 'seoul-manjok-jokbal', name: '滿足五香豬腳（市廳店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.563651, lng: 126.976299, stayMinutes: 90, openHours: '平日 11:30 - 22:00、週末 12:00 - 22:00', summary: '市廳旁豬腳名店，五香豬腳附年糕餃子湯，份量適合分食。', tips: '常排隊，尖峰提早到', estimatedCostTwd: 500, tags: ['午餐', '晚餐'] },
@@ -1809,6 +1817,14 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'kansai-chibo': { localName: '千房 千日前本店', localAddress: '大阪府大阪市中央区難波千日前11-27', checkedAt: '2026-12-19' },
   'kansai-shizuka-nara': { localName: '釜めし志津香 公園店', localAddress: '奈良県奈良市登大路町59-11', checkedAt: '2026-12-19' },
   'kansai-kasuga-ninaijaya': { localName: '春日荷茶屋', localAddress: '奈良県奈良市春日野町160', checkedAt: '2026-12-19' },
+  // 近郊一日遊當地午餐 2026-12-23 查證地址
+  'kansai-himeji-yamayoshi': { localName: '炭焼あなご やま義', localAddress: '兵庫県姫路市駅前町301', checkedAt: '2026-12-23' },
+  'kansai-himeji-kappatei': { localName: '酒饌亭 灘菊かっぱ亭', localAddress: '兵庫県姫路市東駅前町58', checkedAt: '2026-12-23' },
+  'kansai-arima-tosanjin': { localName: '蕎麦 土山人 有馬店', localAddress: '兵庫県神戸市北区有馬町1056', checkedAt: '2026-12-23' },
+  'kansai-arima-sojiro': { localName: '竹中肉店 食事処 惣次郎', localAddress: '兵庫県神戸市北区有馬町813', checkedAt: '2026-12-23' },
+  'tokyo-fuji-houtou-fudou': { localName: 'ほうとう不動 河口湖駅前店', localAddress: '山梨県南都留郡富士河口湖町船津3631-2', checkedAt: '2026-12-23' },
+  'tokyo-fuji-kosaku': { localName: '甲州ほうとう小作 河口湖店', localAddress: '山梨県南都留郡富士河口湖町船津1638-1', checkedAt: '2026-12-23' },
+  'tokyo-enoshima-tobiccho': { localName: 'しらす問屋 とびっちょ 江の島本店', localAddress: '神奈川県藤沢市江の島1-6-7', checkedAt: '2026-12-23' },
   // 海巡補池 2026-12-19 查證地址
   'seoul-geumdwaeji': { localName: '금돼지식당', localAddress: '서울특별시 중구 다산로 149', checkedAt: '2026-12-19' },
   'seoul-manjok-jokbal': { localName: '만족오향족발 시청점', localAddress: '서울특별시 중구 서소문로 134-7', checkedAt: '2026-12-19' },
