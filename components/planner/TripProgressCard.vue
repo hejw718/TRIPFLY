@@ -87,7 +87,7 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" :class="isUrgent ? 'border-[#E9C4B4]' : 'border-[#E6EEF3]'">
       <div class="flex items-center gap-2">
         <span
-          class="rounded-full px-2.5 py-0.5 text-[10px] tracking-wider"
+          class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-mini tracking-wider"
           :class="
             isUrgent
               ? 'bg-[#C97355] text-white'
@@ -108,14 +108,14 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
                   : '行程進度'
           }}
         </span>
-        <span class="font-mono-num text-[11px] text-[#5D7485]">
-          {{ isPreviewMode ? '時間軸預覽' : tzLabel }} · {{ minutesToHhmm(activeMinutes) }}
+        <span class="font-mono-num text-mini text-[#5D7485]">
+          {{ isPreviewMode ? '時間軸預覽' : tzLabel }} · {{ isPreviewMode ? '' : '現在 ' }}{{ minutesToHhmm(activeMinutes) }}
         </span>
       </div>
 
       <span
         v-if="progress.nextStop && progress.nextStop.delayAddedMin > 0"
-        class="font-mono-num text-[11px] text-[#B85D3B]"
+        class="font-mono-num text-mini text-[#B85D3B]"
       >
         下一站比原訂晚 {{ formatDurationZh(progress.nextStop.delayAddedMin) }}
       </span>
@@ -143,7 +143,7 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
     <!-- 狀態 2：還沒出發 → 顯示第一站 -->
     <div v-else-if="progress.status === 'before_trip' && progress.nextStop" class="pt-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
-        <p class="text-[11px] text-[#7B91A1]">
+        <p class="text-mini text-[#5D7485]">
             {{ isBeforeTrip ? (countdownLabel || '行程還沒開始') + ` · 第 ${dayNumber || 1} 天第一站` : '即將展開今天的第一站' }}
           </p>
         <p class="text-base text-[#1E3240]">
@@ -175,13 +175,13 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
     <div v-else class="pt-3.5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
       <!-- 目前預計所在站點 -->
       <div class="md:col-span-4 space-y-0.5">
-        <p class="text-[11px] text-[#7B91A1]">
+        <p class="text-mini text-[#5D7485]">
           {{ progress.status === 'in_transit' ? '正在前往下一站途中（剛離開）' : '目前預計所在站點' }}
         </p>
         <p class="text-sm sm:text-base text-[#1E3240] min-w-0 break-words">
           {{ progress.currentStop?.place.name }}
         </p>
-        <p v-if="progress.currentStop" class="font-mono-num text-[11px] text-[#5D7485]">
+        <p v-if="progress.currentStop" class="font-mono-num text-mini text-[#5D7485]">
           {{ minutesToHhmm(progress.currentStop.actualStartMin) }} – {{ minutesToHhmm(progress.currentStop.actualEndMin) }}
         </p>
       </div>
@@ -196,13 +196,13 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
         "
       >
         <template v-if="progress.status === 'in_transit' && progress.nextStop">
-          <p class="text-[10.5px] text-[#7B91A1]">已出發，前往下一站</p>
+          <p class="text-mini text-[#5D7485]">已出發，前往下一站</p>
           <p class="mt-0.5 font-mono-num text-lg text-[#1E3240]">
             預計 {{ minutesToHhmm(progress.nextStop.actualStartMin) }} 抵達
           </p>
         </template>
         <template v-else-if="progress.nextStop && progress.latestDepartMin !== null">
-          <p class="text-[10.5px]" :class="isUrgent ? 'text-[#B85D3B]' : 'text-[#7B91A1]'">
+          <p class="text-mini" :class="isUrgent ? 'text-[#B85D3B]' : 'text-[#5D7485]'">
             最晚幾點要出發（移動約 {{ formatDurationShortZh(progress.currentStop?.travelToNextMinutes || 0) }}）
           </p>
           <div class="mt-0.5 flex items-baseline gap-2 flex-wrap">
@@ -229,7 +229,7 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
           </div>
         </template>
         <template v-else>
-          <p class="text-[11px] text-[#7B91A1]">本日最後一站</p>
+          <p class="text-mini text-[#5D7485]">本日最後一站</p>
           <p class="text-xs text-[#1E3240] mt-0.5">
             慢慢享受這站，無須趕往下一站
           </p>
@@ -239,11 +239,11 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
       <!-- 下一站與 Google 導航按鈕 -->
       <div class="md:col-span-4 flex items-center justify-between gap-3">
         <div v-if="progress.nextStop" class="min-w-0 space-y-0.5">
-          <p class="text-[11px] text-[#7B91A1]">下一站</p>
+          <p class="text-mini text-[#5D7485]">下一站</p>
           <p class="text-sm text-[#1E3240] min-w-0 break-words">
             {{ progress.nextStop.place.name }}
           </p>
-          <p class="font-mono-num text-[11px] text-[#4A6B5D]">
+          <p class="font-mono-num text-mini text-[#4A6B5D]">
             預計 {{ minutesToHhmm(progress.nextStop.actualStartMin) }} 抵達
           </p>
         </div>
