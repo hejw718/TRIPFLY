@@ -284,7 +284,7 @@ onBeforeUnmount(() => {
             </li>
             <li>
               <NuxtLink to="/itinerary/kansai-5-days-classic" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                京阪神 5 天 4 夜新手經典路線
+                大阪＋京都 5 天 4 夜新手經典路線
               </NuxtLink>
             </li>
             <li>

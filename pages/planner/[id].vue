@@ -2640,6 +2640,7 @@ watch(
         const out: string[] = [];
         // 班機改早、回程日排過頭被移掉的站要明說（可復原）
         if (a.removed?.length) out.push(`${label} 趕飛機移除了「${a.removed.join("、")}」`);
+        if (a.startShifted) out.push(`${label} 出發時間提早到 ${a.startShifted}`);
         if (a.names.length) out.push(`${label} 補了 ${a.names.length} 站（${a.names.join("、")}）`);
         else if (a.extended?.length) out.push(`${label} 延長「${a.extended.join("、")}」的停留`);
         return out;

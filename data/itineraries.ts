@@ -143,25 +143,24 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
   },
   {
     slug: 'kansai-5-days-classic',
-    title: '京阪神 5 天 4 夜新手不迷路經典行程（大阪＋京都＋神戶）',
-    seoTitle: '京阪神 5 天 4 夜自由行攻略：大阪城、環球影城、清水寺與神戶港順路排法',
+    title: '大阪＋京都 5 天 4 夜新手不迷路經典行程（環球影城＋清水寺）',
+    seoTitle: '大阪京都 5 天 4 夜自由行攻略：環球影城、清水寺、伏見稻荷與大阪城順路排法',
     seoDescription:
-      '第一次去關西自由行怎麼排？提供關西機場往返、大阪難波住宿、京都清水寺伏見稻荷、環球影城與神戶港的逐日動線與預算摘要。',
+      '第一次去關西自由行怎麼排？全程住難波免換飯店，京都一日走伏見稻荷、三十三間堂與清水寺，環球影城獨占一天，大阪城、黑門市場與梅田排同一天，逐日時間與預算估計一次看懂。',
     cityId: 'kansai',
     cityName: '京阪神',
     country: '日本',
     daysCount: 5,
     travelStyle: '新手首選・都會＋古都',
     heroGradient: 'from-rose-600 via-orange-500 to-amber-500',
-    highlights: ['全程住難波免天天換飯店', '京都古蹟一日順路不塞車', '神戶港夜景＋大阪環球影城全收錄'],
-    totalBudgetTwd: 'NT$ 11,770 / 人（交通 NT$ 1,670 ＋ 餐飲門票 NT$ 10,100，不含機票住宿）',
+    highlights: ['全程住難波免天天換飯店', '京都一日：伏見稻荷＋三十三間堂＋清水寺', '環球影城全日、大阪城市區一天排完'],
+    totalBudgetTwd: 'NT$ 9,380 / 人（交通 NT$ 1,380 ＋ 餐飲門票 NT$ 8,000，不含機票住宿；以 ¥1≈NT$0.2 粗估）',
     transportMode: '大眾運輸',
-    flight: { outboundAirline: '長榮航空 EVA Air', returnAirline: '長榮航空 EVA Air', outboundFlightNo: 'BR132', returnFlightNo: 'BR131', arrivalTime: '13:30', departureTime: '15:00' },
-    updatedAt: '2026-12-03',
-    visitedDate: '2026 年 11 月實訪',
+    flight: { outboundAirline: '長榮航空 EVA Air', returnAirline: '長榮航空 EVA Air', outboundFlightNo: 'BR132', returnFlightNo: 'BR131', arrivalTime: '12:10', departureTime: '13:10' },
+    updatedAt: '2026-12-23',
     authorName: '阿凱在關西',
     authorBio:
-      '這趟是帶第一次去日本的朋友走 5 天，全程住難波完全沒換飯店省超多力氣；京都那天先 08:30 到伏見稻荷拍千本鳥居，再搭京阪電車去清水寺；11:00 到清水寺時二年坂人已經不少，先參拜本堂舞台、再順著下坡逛老街會比較順。',
+      '這份是照現在的排法重新整理查證的路線，不是實走紀錄：全程住難波，京都、環球影城、大阪市區各排一天，回程日只吃早餐就去機場。班機時刻、票價與營業時間出發前再對一次官方公告。',
     recommendedPasses: [
       {
         id: 'pass-kansai-rapit',
@@ -170,17 +169,17 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         tag: '關西機場直達難波',
         useDays: 'Day 1 · Day 5',
         priceText: 'NT$ 295 起',
-        reason: '34 分鐘直達南海難波站、全車對號座，預購電子票比現場買更優惠。',
+        reason: '約 34–38 分鐘直達南海難波站、全車對號座；現場買普通席 ¥1,490，預購電子票通常便宜一點。',
         url: 'https://www.klook.com/zh-TW/activity/599-nankai-line-airport-express-osaka/'
       },
       {
         id: 'pass-kansai-keihan',
-        name: '京阪電車京都觀光 1 日券',
+        name: '京阪電車大阪・京都 1 日券',
         provider: 'KKday',
-        tag: '京都避塞車神器',
+        tag: '先算單買再決定',
         useDays: 'Day 2',
-        priceText: '價格以販售頁為準',
-        reason: '只涵蓋京阪電車（難波到淀屋橋需另搭大阪地鐵）；這天京阪只搭 2 趟，先比單程票價再決定買不買，價格出發前查販售頁。',
+        priceText: '¥1,650（大人）',
+        reason: '這天京阪電車單買合計約 ¥1,470（淀屋橋⇄祇園四條各 ¥490、京都市區兩段短程），比 1 日券便宜，刷 ICOCA 就好；有加排宇治或石清水八幡宮再考慮買券，價格出發前查販售頁。',
         url: 'https://www.kkday.com/zh-tw/product/19255'
       },
       {
@@ -190,139 +189,227 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         tag: '跨公司免買票',
         useDays: 'Day 2 – Day 4',
         priceText: '儲值使用',
-        reason: '這趟會搭京阪、阪神與 JR 不同公司，刷 ICOCA 最方便；JR 周遊券涵蓋不到京阪與阪神，不建議買。',
+        reason: '這趟會搭京阪、阪神、JR 與大阪地鐵不同公司，刷 ICOCA 最方便；JR 周遊券涵蓋不到京阪與阪神，不建議買。',
         url: 'https://tw.trip.com/things-to-do/detail/38315578/'
       }
     ],
     days: [
       {
         dayNumber: 1,
-        title: '關西機場抵達 → 難波放行李 → 道頓堀美食夜遊',
-        summary: '搭乘南海電鐵直達難波，傍晚輕鬆適應環境並開啟心齋橋購物行程。',
-        estimatedTransportTwd: 360,
-        estimatedFoodTicketTwd: 1500,
+        title: '關西機場抵達 → 難波放行李 → 道頓堀・心齋橋＋大阪燒晚餐',
+        summary: '中午落地，搭南海電鐵直達難波，下午逛道頓堀與心齋橋，晚餐吃大阪燒，不排遠景點。',
+        estimatedTransportTwd: 300,
+        estimatedFoodTicketTwd: 1600,
         stayHotel: {
           name: '難波東方飯店（Namba Oriental Hotel）',
-          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，京都、神戶、環球影城都順路'
+          areaNote: '南海難波站步行約 3 分・全程住難波免換飯店，京都、環球影城都順路'
         },
         stops: [
           {
             placeId: 'kansai-kix',
-            startTime: '13:30',
-            note: '入境領取交通票券與網路確認，前往南海電鐵月台。',
-            transportHint: '南海電鐵 Rapi:t 特急 34 分鐘直達南海難波站'
+            startTime: '12:10',
+            endTime: '13:10',
+            stayMinutes: 60,
+            note: 'BR132 約 12:10 抵達（班機時刻依季節調整，出發前查航空公司）；入境領行李約抓 60 分鐘，午餐先在機上或機場簡單吃。',
+            transportHint: '南海電鐵 Rapi:t 特急約 34–38 分鐘直達南海難波站，步行到飯店放行李'
           },
           {
             placeId: 'kansai-namba',
-            startTime: '15:30',
-            note: '飯店寄放行李後，步行逛心齋橋筋商店街、道頓堀章魚燒與跑跑人看板。'
+            startTime: '14:45',
+            endTime: '17:45',
+            stayMinutes: 180,
+            note: '放完行李逛心齋橋筋商店街、道頓堀跑跑人看板與運河，藥妝先買大件的，回飯店放下再吃晚餐。',
+            insiderTip: '第一天不要把購物買滿，後面幾天還會經過難波；先確認飯店到南海難波站的走法，回程日才不會拖行李迷路。',
+            transportHint: '步行約 5 分鐘到味乃家本店'
+          },
+          {
+            placeId: 'kansai-ajinoya',
+            startTime: '18:00',
+            endTime: '19:15',
+            stayMinutes: 75,
+            note: '晚餐吃難波大阪燒（週一公休，排這天是週一時改吃道頓堀其他店）；吃完散步看道頓堀夜景回飯店。'
           }
         ]
       },
       {
         dayNumber: 2,
-        title: '京都經典一日：伏見稻荷千本鳥居 → 清水寺與二年坂老街',
-        summary: '利用京阪本線一路向北串連伏見稻荷與清水五條，避開京都公車塞車痛點。',
-        estimatedTransportTwd: 420,
-        estimatedFoodTicketTwd: 1600,
+        title: '京都經典一日：伏見稻荷 → 三十三間堂 → 清水寺・二年坂',
+        summary: '08:00 從難波出發，京阪電車一路串伏見稻荷、七條與清水五條，避開京都公車塞車；晚餐在河原町吃拉麵再回大阪。',
+        estimatedTransportTwd: 380,
+        estimatedFoodTicketTwd: 1100,
         stayHotel: {
           name: '難波東方飯店（Namba Oriental Hotel）',
-          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，京都、神戶、環球影城都順路'
+          areaNote: '續住難波，京都當天來回，不用拖行李換飯店'
         },
         stops: [
           {
             placeId: 'kansai-fushimi-inari',
-            startTime: '08:30',
-            note: '07:15 從難波出發：地鐵御堂筋線到淀屋橋轉京阪本線，約 1 小時 15 分鐘到伏見稻荷站；早上拍千本鳥居光線最柔和，遊客也少很多。午餐在清水寺周邊吃湯豆腐或蕎麥麵（預算已含，店家現場挑）。',
-            insiderTip:
-              '我那次 08:30 到入口還是不少人，但只要順著鳥居往上走約 10 分鐘過了奧社奉拜所，人潮立刻少一半，可以拍到完全沒路人的空景。',
-            transportHint: '搭京阪本線 10 分鐘至清水五條站，步行或搭計程車上坡'
+            startTime: '09:15',
+            endTime: '10:45',
+            stayMinutes: 90,
+            note: '08:00 難波出發：地鐵御堂筋線到淀屋橋（¥190）轉京阪本線到伏見稻荷站（¥480），含轉乘約 1 小時 15 分鐘。早上先拍千本鳥居，往上走過奧社奉拜所人潮就少很多，不用爬到山頂。',
+            insiderTip: '伏見稻荷全天開放、免門票；想拍空景就早點到，參道小吃留到下山再買。',
+            transportHint: '京阪本線伏見稻荷站 → 七條站，步行約 7 分鐘到三十三間堂，共約 25 分鐘'
+          },
+          {
+            placeId: 'kansai-sanjusangendo',
+            startTime: '11:15',
+            endTime: '12:15',
+            stayMinutes: 60,
+            note: '看千尊千手觀音像，拝観料大人 ¥600；11 月中到 3 月底 09:00–16:00、其他月份 08:30–17:00，閉門前 30 分鐘停止受理。',
+            transportHint: '步行或搭一站京阪到清水五條，往四條河原町方向走約 20 分鐘吃午餐'
+          },
+          {
+            placeId: 'kansai-onimaru-kawaramachi',
+            startTime: '12:45',
+            endTime: '13:30',
+            stayMinutes: 45,
+            note: '午餐在四條河原町吃烤飯糰，輕食墊胃，把下午留給清水寺慢慢逛；想吃正餐就改河原町周邊餐廳，時間一樣抓 45–60 分鐘。',
+            transportHint: '步行經祇園、三年坂上坡到清水寺約 25 分鐘，怕累就從清水五條站搭計程車到茶碗坂口'
           },
           {
             placeId: 'kansai-kiyomizu',
-            startTime: '11:00',
-            note: '參拜清水寺本堂舞台，順著三年坂、二年坂一路逛回祇園吃抹茶甜點；傍晚搭京阪電車回淀屋橋轉地鐵回難波吃晚餐（全程約 1 小時 15 分鐘）。',
-            insiderTip:
-              '從清水五條站走到清水寺全是上坡，我跟朋友 3 個人直接從車站跳計程車到茶碗坂口，車資平分下來一人不到台幣 60 元，省超多腿力！'
+            startTime: '14:00',
+            endTime: '16:30',
+            stayMinutes: 150,
+            note: '參拜清水寺本堂舞台（拝観料大人約 ¥500，官方頁未標金額、出發前確認），順著三年坂、二年坂一路逛回祇園；下坡逛老街比上坡輕鬆。',
+            insiderTip: '清水寺 06:00–18:00（季節有變動）；下午二年坂人多，拍照點到為止，把時間留給本堂與音羽之瀧。',
+            transportHint: '步行約 15 分鐘回四條河原町吃晚餐'
+          },
+          {
+            placeId: 'kansai-ramen-daisenso',
+            startTime: '17:30',
+            endTime: '18:30',
+            stayMinutes: 60,
+            note: '晚餐在京都河原町吃拉麵，吃完從祇園四條站搭京阪本線回淀屋橋（¥490、約 50 分鐘）轉地鐵回難波，約 19:45 到飯店。'
           }
         ]
       },
       {
         dayNumber: 3,
         title: '日本環球影城（USJ）全日暢玩',
-        summary: '建議提早於開園前 45 分鐘抵達排隊，或善用快速通關輕鬆攻略瑪利歐園區。',
-        estimatedTransportTwd: 180,
-        estimatedFoodTicketTwd: 3800,
+        summary: '樂園獨占整天：開園前到場、午餐在園內吃，傍晚回難波吃拉麵晚餐。',
+        estimatedTransportTwd: 200,
+        estimatedFoodTicketTwd: 2900,
         stayHotel: {
           name: '難波東方飯店（Namba Oriental Hotel）',
-          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，京都、神戶、環球影城都順路'
+          areaNote: '續住難波，阪神難波線轉 JR 夢咲線約 30 分鐘到環球城站'
         },
         stops: [
           {
             placeId: 'kansai-usj',
             startTime: '08:30',
-            stayMinutes: 690,
-            note: '難波搭阪神難波線到西九條轉 JR 夢咲線到環球城站，約 30 分鐘；整日暢玩超級任天堂世界、哈利波特與小小兵樂園，午餐在園內吃，閉園後回難波吃宵夜（USJ 門票與園內餐飲已含在當天預算估計）。',
-            insiderTip:
-              '我週四去表定 09:00 開園，但實際 08:15 就提早放人進場了！建議最晚 07:45 到大門排安檢，進門後立刻用官方 App 抽任天堂整理券最保險。'
+            endTime: '19:00',
+            stayMinutes: 630,
+            note: '07:45 前從難波出發（阪神難波線到西九條轉 JR 夢咲線到環球城站，約 30 分鐘），08:30 前到大門排安檢；整日玩超級任天堂世界、哈利波特與小小兵樂園，午餐在園內吃。1 日券大人 ¥8,400–11,900 依日期不同，預算以平日約 ¥9,400 粗估，買票前看官方價格日曆，任天堂世界人多時要另外抽整理券。',
+            insiderTip: '開園時間每天不同，出發前查官方公告；表定開園前常提早放人，提早到比買快速通關更划算。',
+            transportHint: '19:00 離園，JR 夢咲線轉阪神難波線回難波約 30 分鐘'
+          },
+          {
+            placeId: 'kansai-kiou-dotonbori',
+            startTime: '19:45',
+            endTime: '20:45',
+            stayMinutes: 60,
+            note: '回道頓堀吃番茄起司拉麵當晚餐，營業到深夜，玩到閉園再吃也來得及。'
           }
         ]
       },
       {
         dayNumber: 4,
-        title: '大阪城歷史散步 → 神戶港灣夕陽與神戶牛排',
-        summary: '上午看大阪城天守閣，下午搭阪神電鐵輕鬆跨縣到神戶感受海港浪漫。',
-        estimatedTransportTwd: 350,
-        estimatedFoodTicketTwd: 2200,
+        title: '大阪市區一日：大阪城 → 黑門市場 → 梅田百貨',
+        summary: '上午大阪城天守閣，午餐咖哩、下午黑門市場吃小吃，傍晚梅田逛街，晚餐回道頓堀吃烏龍麵。',
+        estimatedTransportTwd: 200,
+        estimatedFoodTicketTwd: 1900,
         stayHotel: {
           name: '難波東方飯店（Namba Oriental Hotel）',
-          areaNote: '南海難波站步行 3 分・全程住難波免換飯店，京都、神戶、環球影城都順路'
+          areaNote: '續住難波，大阪市區景點搭地鐵都在 25 分鐘內'
         },
         stops: [
           {
             placeId: 'kansai-osaka-castle',
             startTime: '09:30',
-            note: '難波搭地鐵約 25 分鐘到大阪城公園站，步行入城參觀天守閣與西之丸庭園；午餐先在大阪城周邊或京橋吃，別拖到神戶才吃。',
-            transportHint: '京橋或大阪站轉 JR／阪神電車往神戶三宮約 45–55 分鐘，再步行或搭市區巴士到美利堅公園'
+            endTime: '11:30',
+            stayMinutes: 120,
+            note: '難波搭地鐵約 25 分鐘到大阪城公園一帶，步行入城參觀天守閣；開館 09:00–18:00（17:30 最後入館、12/28–1/1 休館），入館料大人 ¥1,200。',
+            insiderTip: '大阪城公園很大，從森之宮站或大阪城公園站走進天守閣都要十幾分鐘，別把集合時間抓太緊。',
+            transportHint: '地鐵回心齋橋約 20 分鐘吃午餐'
           },
           {
-            placeId: 'kansai-kobe-harbor',
+            placeId: 'kansai-kusaka-curry',
+            startTime: '12:00',
+            endTime: '13:00',
+            stayMinutes: 60,
+            note: '午餐吃心齋橋歐風咖哩（11:30–16:00、週二週三公休，排這天遇到公休就改道頓堀周邊吃）。',
+            transportHint: '步行約 15 分鐘到黑門市場'
+          },
+          {
+            placeId: 'kansai-kuromon',
+            startTime: '13:30',
+            endTime: '15:00',
+            stayMinutes: 90,
+            note: '黑門市場吃海鮮小吃、買伴手禮；多數店家 09:00–17:00，下午去剛好，太晚到很多攤會收。',
+            transportHint: '日本橋站搭地鐵到梅田約 15 分鐘'
+          },
+          {
+            placeId: 'kansai-umeda',
             startTime: '15:30',
-            note: '逛美利堅公園、神戶港塔與 Mosaic 廣場，品嚐神戶牛排晚餐；回程搭阪神電車回大阪難波約 45 分鐘。'
+            endTime: '18:00',
+            stayMinutes: 150,
+            note: '梅田逛阪急、LUCUA 與 Grand Front，傍晚可上藍天大廈空中庭園看夜景（門票另計，不在預算表內）。',
+            transportHint: '地鐵御堂筋線梅田 → 難波約 10 分鐘（¥240）'
+          },
+          {
+            placeId: 'kansai-imai',
+            startTime: '18:30',
+            endTime: '19:30',
+            stayMinutes: 60,
+            note: '晚餐回道頓堀吃今井烏龍麵，吃完回飯店整理行李，明天早班機不要拖太晚。'
           }
         ]
       },
       {
         dayNumber: 5,
-        title: '難波最後採買 → 前往關西機場返程',
-        summary: '預留充裕時間採購伴手禮並提前 2.5 小時抵達機場報到。',
-        estimatedTransportTwd: 360,
-        estimatedFoodTicketTwd: 1000,
+        title: '難波早餐 → 10:40 抵達關西機場返程',
+        summary: 'BR131 約 13:10 起飛，提早 2.5 小時到機場：只排早餐，不排景點，10:00 從難波搭車。',
+        estimatedTransportTwd: 300,
+        estimatedFoodTicketTwd: 500,
         stops: [
           {
-            placeId: 'kansai-namba',
-            startTime: '10:00',
-            note: '10:00 後商店陸續開門再補貨藥妝、老爺爺起司蛋糕與免稅伴手禮，09:30 先在飯店附近吃早餐整理行李。',
-            transportHint: '南海電鐵 Rapi:t 特急 34 分鐘直達關西機場'
+            placeId: 'kansai-ichiran-dotonbori',
+            startTime: '08:30',
+            endTime: '09:30',
+            stayMinutes: 60,
+            note: '退房後在道頓堀吃一蘭拉麵當早餐（24 小時營業），09:30 回飯店拿行李；商店多半 10:00 才開，這天不要排採買，伴手禮前一天先買好。',
+            transportHint: '10:00 南海難波站搭 Rapi:t 特急約 34–38 分鐘到關西機場'
           },
           {
             placeId: 'kansai-kix',
-            startTime: '12:30',
-            note: '辦理登機與免稅店採買，平安返程。'
+            startTime: '10:40',
+            note: '10:40 抵達機場辦理登機與退稅，13:10 起飛前 2.5 小時到；班機時刻依季節調整，自己的班機再晚也照起飛前 2.5 小時回推從難波出發的時間。'
           }
         ]
       }
     ],
     faqs: [
       {
-        question: '第一次去京阪神建議每天換飯店，還是全程住大阪難波？',
+        question: '第一次去大阪京都，建議每天換飯店，還是全程住大阪難波？',
         answer:
-          '5 天行程強烈建議全程住大阪難波或梅田，往返京都與神戶單程都在 45–55 分鐘內，省去天天收行李與拖行李找寄物櫃的疲勞。'
+          '5 天行程建議全程住大阪難波或梅田：往返京都單程約 1 小時 15 分鐘、環球影城約 30 分鐘，省去天天收行李與拖行李找寄物櫃的疲勞。想玩神戶的話，把 Day 4 大阪市區換成神戶一日（難波搭阪神電車到三宮約 45 分鐘），大阪城就排進 Day 1 下午或提早一天。'
       },
       {
         question: '關西機場到難波搭南海電鐵好，還是 JR HARUKA？',
         answer:
-          '飯店在難波、心齋橋一律選南海電鐵 Rapi:t 最直達；若飯店在京都車站、天王寺或新大阪，則選 JR HARUKA 免轉車。'
+          '飯店在難波、心齋橋一律選南海電鐵 Rapi:t 最直達（約 34–38 分鐘、現場普通席 ¥1,490）；若飯店在京都車站、天王寺或新大阪，則選 JR HARUKA 免轉車。'
+      },
+      {
+        question: '京都那天需要買京阪電車 1 日券嗎？',
+        answer:
+          '這份排法京阪電車單買合計約 ¥1,470，比大阪・京都 1 日券 ¥1,650 便宜，刷 ICOCA 就好；有加排宇治、石清水八幡宮等要多次進出站的行程，再買 1 日券才划算。'
+      },
+      {
+        question: '回程日還能排清水寺或大阪城嗎？',
+        answer:
+          '不建議。清水寺到關西機場約 105 分鐘、大阪城到機場也要約 1 小時，再加起飛前 2.5 小時到機場的緩衝，午餐吃完才出發一定趕不上。回程日只排住宿附近早餐，把景點排進前四天。'
       }
     ]
   },

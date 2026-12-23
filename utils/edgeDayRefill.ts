@@ -49,8 +49,9 @@ const normName = (n: string) => n.replace(/[（(].*?[）)]/g, '').replace(/\s+/g
 export interface EdgeRefillResult {
   plan: PlannerState
   /** 每天補了哪些站（dayIndex 0 起算）；extended 是延長停留的站；
-   *  removed 是班機改早、回程日排過頭被移掉的站（要明說，不能默默刪） */
-  added: Array<{ dayIndex: number; names: string[]; extended?: string[]; removed?: string[] }>
+   *  removed 是班機改早、回程日排過頭被移掉的站（要明說，不能默默刪）；
+   *  startShifted 是修剪完出發時間還是太晚、把開跑提早到的時間 */
+  added: Array<{ dayIndex: number; names: string[]; extended?: string[]; removed?: string[]; startShifted?: string }>
 }
 
 /** 候選池：自訂城市用 AI 池（customPlaces 裡 aiUnverified 的站），內建城市用資料庫 */
@@ -151,15 +152,37 @@ export function refillEdgeDaysForFlight(
     const names: string[] = []
     const extended: string[] = []
     // 到機場的最晚時間：起飛前 2.5 小時；沒有機場站時再扣進城的路（約 50 分）
-    const hasAirportStop = isAirportPlace(placesOf(day)[day.placeIds.length - 1])
+    const hasAirportStop = isAirportPlace(
+      placesOf(day).filter((p): p is Place => Boolean(p)).at(-1),
+    )
     const cap = dep - AIRPORT_ARRIVAL_BUFFER_MINUTES - (hasAirportStop ? 0 : 50) - 15
     const endOf = (d: PlannerDay) => {
-      const places = placesOf(d)
-      if (places.some((p) => !p)) return NaN
-      const tl = timelineOf(d, places as Place[], lastIdx, flight)
+      // 有站點資料遺失（自訂站沒跟著行程走）也不能整段跳過修剪：
+      // 用讀得到的站算收尾（逐站覆寫跟著重映），至少把排過頭的站移掉
+      const all = placesOf(d)
+      const keptIdx = all.map((p, i) => (p ? i : -1)).filter((i) => i >= 0)
+      const places = keptIdx.map((i) => all[i] as Place)
+      if (!places.length) return NaN
+      const remap = <T,>(rec?: Record<number, T>) => {
+        if (!rec) return undefined
+        const out: Record<number, T> = {}
+        keptIdx.forEach((oldI, newI) => {
+          if (rec[oldI] != null) out[newI] = rec[oldI]
+        })
+        return Object.keys(out).length ? out : undefined
+      }
+      const view: PlannerDay = keptIdx.length === all.length
+        ? d
+        : {
+            ...d,
+            stayOverrides: remap(d.stayOverrides),
+            stopStartOverrides: remap(d.stopStartOverrides),
+            segmentOverrides: remap(d.segmentOverrides),
+          }
+      const tl = timelineOf(view, places, lastIdx, flight)
       if (!tl.length) return NaN
       const lastI = places.length - 1
-      return toMin(hasAirportStop ? tl[lastI].arrivalTime : tl[lastI].departTime)
+      return toMin(isAirportPlace(places[lastI]) ? tl[lastI].arrivalTime : tl[lastI].departTime)
     }
     const hasLunch = (d: PlannerDay) => {
       const places = placesOf(d) as Place[]
@@ -176,7 +199,7 @@ export function refillEdgeDaysForFlight(
     // 從最後的非 base 站開始移（午餐排太晚先移午餐），移到到機場時間
     // 回到 cap 內；移掉的站名記下來明說，呼叫端有復原快照可救回。
     const removedNames: string[] = []
-    for (let guard = 0; guard < 8; guard++) {
+    for (let guard = 0; guard <= day.placeIds.length; guard++) {
       const end = endOf(day)
       if (!Number.isFinite(end) || end <= cap) break
       const places = placesOf(day)
@@ -194,6 +217,20 @@ export function refillEdgeDaysForFlight(
       }
       day = stopsToDay(day, stops)
       if (!dropped.id.startsWith('meal-')) removedNames.push(dropped.name)
+    }
+    // 站都移完了還超界，多半是晚班機生成時把開跑挪晚（11:09 出門）：
+    // 班機改早後出發時間要跟著提早，不然只剩住宿→機場還是趕不上
+    let startShifted: string | undefined
+    {
+      const end = endOf(day)
+      if (Number.isFinite(end) && end > cap) {
+        const start = toMin(day.startTime) >= 0 ? toMin(day.startTime) : 9 * 60 + 30
+        const shifted = Math.max(7 * 60, start - (end - cap))
+        if (shifted < start) {
+          startShifted = `${String(Math.floor(shifted / 60)).padStart(2, '0')}:${String(shifted % 60).padStart(2, '0')}`
+          day = { ...day, startTime: startShifted }
+        }
+      }
     }
     const insertSlots = (d: PlannerDay) => {
       const places = placesOf(d)
@@ -371,14 +408,20 @@ export function refillEdgeDaysForFlight(
         if (!day.stopNotes) delete day.stopNotes
       }
       nextDays[lastIdx] = day
-      added.push({ dayIndex: lastIdx, names, ...(removedNames.length ? { removed: removedNames } : {}) })
-    } else if (extended.length || removedNames.length) {
+      added.push({
+        dayIndex: lastIdx,
+        names,
+        ...(removedNames.length ? { removed: removedNames } : {}),
+        ...(startShifted ? { startShifted } : {}),
+      })
+    } else if (extended.length || removedNames.length || startShifted) {
       nextDays[lastIdx] = day
       added.push({
         dayIndex: lastIdx,
         names: [],
         ...(extended.length ? { extended } : {}),
         ...(removedNames.length ? { removed: removedNames } : {}),
+        ...(startShifted ? { startShifted } : {}),
       })
     }
   }

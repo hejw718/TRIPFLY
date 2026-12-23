@@ -728,11 +728,15 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     computeDayTimeline(
       places, idx + 1, timelineMode, flight, overrides, dayStartTimes[idx], startOverrides
     )
+  // 回程機場可能是另一個機場（首爾進、釜山出）：收尾一律以「抵達機場」算，
+  // 只認抵達機場 id 會把回程機場的等飛機停留算進去、守門判斷整個歪掉
+  const isAirportId = (id?: string) =>
+    id != null && (id === airportPlace?.id || id === departureAirportPlace?.id)
   const timelineEnd = (places: Place[], idx: number, overrides = stayOverridesOf(idx)) => {
     const tl = timelineOfDay(places, idx, overrides)
     if (!tl.length) return 0
     const last = places[places.length - 1]
-    const text = last.id === airportPlace?.id ? tl[tl.length - 1].arrivalTime : tl[tl.length - 1].departTime
+    const text = isAirportId(last.id) ? tl[tl.length - 1].arrivalTime : tl[tl.length - 1].departTime
     return toMin(text, 0)
   }
   // 收尾時停留覆寫以站點 id 對應，避免插站後覆寫套到別站
@@ -1650,7 +1654,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const last = places[places.length - 1]
     const returnTravel =
       nightHotelForDay(idx) && last && !isBasePlace(last) ? travel(last, nightHotelForDay(idx)!) : 0
-    const endText = last?.id === airportPlace?.id ? tl[tl.length - 1]?.arrivalTime : tl[tl.length - 1]?.departTime
+    const endText = isAirportId(last?.id) ? tl[tl.length - 1]?.arrivalTime : tl[tl.length - 1]?.departTime
     const end = endText ? toMin(endText, 0) : 0
     // 晚餐前的空檔（含晚餐指定 17:30 開始造成的等待）：下午太早排完會整段空著
     const dinnerIdx = labels.lastIndexOf('晚餐')
@@ -2338,14 +2342,19 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   }
 
   // 回程日硬守門（最後一道）：不管前面哪一步把站塞進回程日
-  // （遠郊一日遊佔掉完整天、天數分配擠壓），回程日永遠以航班為界——
-  // 到機場不能晚於起飛前 2.5 小時再留 15 分。超界就減站（先減非口袋、
-  // 權重低的），減掉的站明說，不默默排到起飛後。
+  // （遠郊一日遊佔掉完整天、天數分配擠壓、京都這種離機場遠的站被擠到
+  // 回程日），回程日永遠以航班為界——站點結束＋到機場交通＋起飛前
+  // 2.5 小時緩衝不能超過。超界就減站（先減非口袋、權重低的），減掉的
+  // 站明說，不默默排到起飛後。只剩住宿／機場還超界（早班機、住宿離
+  // 機場遠）就把出發時間提早，提早到 07:00 還不夠也要明說。
+  // 時段守門會挪站，所以守門跑兩次：時段守門前後各一次，最後一次才算數。
   const returnTrimmedNames: string[] = []
-  if (edgeDays && flight?.departureTime) {
+  let returnGateNote: string | undefined
+  const applyReturnGate = () => {
+    if (!edgeDays || !flight?.departureTime) return
     const idx = daysCount - 1
     const limit = departureAirportPlace ? airportDeadline - 15 : airportTarget
-    for (let guard = 0; guard < 8; guard++) {
+    for (let guard = 0; guard <= perDay[idx].length; guard++) {
       if (dayStats(idx).end <= limit) break
       const removable = perDay[idx]
         .filter((p) => !isBasePlace(p))
@@ -2360,9 +2369,27 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       const trial = cur.filter((p) => p !== drop)
       dayStayOverrides[idx] = remapStay(cur, trial, dayStayOverrides[idx])
       perDay[idx] = trial
-      if (!drop.id.startsWith('meal-')) returnTrimmedNames.push(drop.name)
+      if (!drop.id.startsWith('meal-') && !returnTrimmedNames.includes(drop.name)) {
+        returnTrimmedNames.push(drop.name)
+      }
+    }
+    const over = dayStats(idx).end - limit
+    if (over > 0) {
+      const currentStart = dayStartTimes[idx] ? toMin(dayStartTimes[idx]) : 9 * 60 + 30
+      const newStart = Math.max(7 * 60, currentStart - over)
+      if (newStart < currentStart) {
+        dayStartTimes[idx] =
+          `${String(Math.floor(newStart / 60)).padStart(2, '0')}:${String(newStart % 60).padStart(2, '0')}`
+      }
+      if (dayStats(idx).end > limit) {
+        returnGateNote =
+          '回程日到機場的時間很緊：已經把出發時間提早，照這個排法還是趕不上起飛前 2.5 小時到機場，要再提早出門或換晚一點的班機'
+      } else {
+        returnGateNote = undefined
+      }
     }
   }
+  applyReturnGate()
 
   // 時段守門：收尾之後的補餐／減站沒有再跑時段判斷，最後再檢查一次。
   // 夜景天黑前到：先試挪到當天最後（晚餐後），不行就拿掉；朝市過午才到：拿掉
@@ -2402,6 +2429,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       remaining = [bad, ...remaining.filter((q) => q !== bad)]
     }
   }
+  // 時段守門挪過站之後再守一次回程界線，生成結果以這次為準
+  applyReturnGate()
 
   // 必去口袋沒排進去一定要明說：哪個、為什麼，不能默默消失
   const placedIds = new Set(perDay.flat().map((p) => p.id))
@@ -2432,6 +2461,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       `回程日要趕飛機，「${trimmedNonWishlist.join('、')}」排不下就沒排進去，想去可以手動加到其他天`
     )
   }
+  if (returnGateNote) generationNotes.push(returnGateNote)
 
   return { perDay, dayStartTimes, dayStayOverrides, parkDayIdx, chosenParks, dayTripDayIdx, generationNotes, mealShortfallNotes, extraPlaces }
 }
