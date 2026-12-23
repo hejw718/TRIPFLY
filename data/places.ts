@@ -71,6 +71,7 @@ const RAW_PLACES: Place[] = [
     stayMinutes: 110,
     openHours: '村落街道全天開放；店家與設施多為 09:00–18:00',
     summary: '階梯式彩色山城聚落，必拍小王子與狐狸雕像，建議由上往下順路漫步。',
+    tips: '整村陡坡加階梯，穿好走的鞋，拖鞋和新鞋會走到懷疑人生',
     estimatedCostTwd: 200,
     tags: ['打卡', '文創', '山城']
   },
@@ -131,7 +132,7 @@ const RAW_PLACES: Place[] = [
     stayMinutes: 90,
     openHours: '09:30 - 19:30（依季節微調）',
     summary: '沿著海雲台海岸線慢行的高空復古車廂，建議提前預約尾浦往青沙浦單程。',
-    tips: '海岸列車：有釜山 Pass 也要先去售票口兌換乘車券，班次不能預約、現場看，假日下午常售完，避開週末與長假。膠囊列車：兩個方向都漂亮，時段比方向重要，熱門時段要搶票，依報到時間決定乘車順序，提早到。',
+    tips: '膠囊列車釜山 Pass 不含，要另外買：官網每週二台灣時間 06:00 開放 4 週後那一週的預約，熱門時段要搶，現場只留少量當日票。尾浦往青沙浦走靠海側軌道、海景沒遮蔽，但兩個方向都漂亮，時段比方向重要。海岸列車 Pass 有含，一樣先去售票口兌換乘車券，班次不能預約、現場看，假日下午常售完，避開週末與長假。',
     estimatedCostTwd: 450,
     tags: ['海景', '必訪', '親子'],
     affiliate: {
@@ -1703,7 +1704,7 @@ const RAW_PLACES: Place[] = [
   { id: 'shikoku-shichifukujin', name: '七福神道後本店（鄉土料理）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.85174, lng: 132.78596, stayMinutes: 80, openHours: '11:00 - 15:00／17:00 - 22:00', summary: '道後溫泉本館斜對面，鯛魚飯、じゃこ天、せんざんき一次吃齊。', tips: '可預約，晚餐建議訂位', estimatedCostTwd: 600, tags: ['午餐', '晚餐'] },
   { id: 'shikoku-tengu', name: '天狗的隱れ家燒鳥（松山）', cityId: 'shikoku', cityName: '四國', country: '日本', category: '知名餐廳', lat: 33.83802, lng: 132.77137, stayMinutes: 90, openHours: '17:30 - 23:00', summary: '無招牌燒鳥老店，只賣晚餐，媛っこ地鶏串是招牌。', tips: '只賣晚餐；可預約，建議訂位', estimatedCostTwd: 950, tags: ['晚餐'] },
   // 每週海巡補池 2026-12-22：濟州（22 站最薄）＋沖繩（24 站次薄）＋釜山（25 站），Threads 推薦文候選逐家查證入庫
-  { id: 'busan-huinnyeoul', name: '白淺灘文化村（影島）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '海景散步', lat: 35.078, lng: 129.0449, stayMinutes: 90, openHours: '村落全天開放（遊客中心 10:00 - 18:00）', summary: '影島懸崖邊的白色小屋巷弄，海景咖啡廳一路排開，南浦站轉公車過橋就到。', tips: '居民區請小聲；巷弄多階梯；下方海岸步道施工部分開放 09:00 - 16:00', estimatedCostTwd: 200, tags: ['海景', '散步', '咖啡'] },
+  { id: 'busan-huinnyeoul', name: '白淺灘文化村（影島）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '海景散步', lat: 35.078, lng: 129.0449, stayMinutes: 90, openHours: '村落全天開放（遊客中心 10:00 - 18:00）', summary: '影島懸崖邊的白色小屋巷弄，海景咖啡廳一路排開，南浦站轉公車過橋就到。', tips: '居民區請小聲；巷弄陡坡階梯多，穿好走的鞋；下方海岸步道施工部分開放 09:00 - 16:00', estimatedCostTwd: 200, tags: ['海景', '散步', '咖啡'] },
   { id: 'busan-lee-jaemo-pizza', name: '李在模披薩 本店（南浦洞）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.102108, lng: 129.030653, stayMinutes: 75, openHours: '10:00 - 21:00（週六 09:30 開、最後點餐 20:20，週日公休）', summary: '南浦洞排隊名店，起司給超多的芝心披薩，適合多人分食。', tips: '週日公休；尖峰候位很久，先登記候位再去逛', estimatedCostTwd: 400, tags: ['午餐', '晚餐', '披薩'] },
   { id: 'busan-subyeon-gukbap', name: '水邊最高豬肉湯飯 民樂本店（廣安里）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.156766, lng: 129.134274, stayMinutes: 60, openHours: '00:00 - 24:00（24 小時，全年無休）', summary: '廣安里民樂水邊公園旁的豬肉湯飯名店，招牌是松阪豬部位的湯飯，24 小時都吃得到。', tips: '尖峰要排隊，可用候位 App 先登記', estimatedCostTwd: 280, tags: ['午餐', '晚餐', '豬肉湯飯'] },
   { id: 'busan-31cm-kalguksu', name: '海雲台 31cm 海鮮刀削麵（海雲台市場）', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.16214, lng: 129.163049, stayMinutes: 60, openHours: '10:50 - 14:30／16:00 - 21:30（最後點餐 20:40，週一公休）', summary: '海雲台傳統市場裡的刀削麵，31 公分大碗堆滿貝類，一人一份。', tips: '週一公休；下午休息；泡菜很辣', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '海鮮'] },
