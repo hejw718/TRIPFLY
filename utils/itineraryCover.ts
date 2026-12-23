@@ -11,8 +11,10 @@ const ITINERARY_COVERS: Record<string, string> = {
   'community-busan-2d-mxykz5pp': 'https://commons.wikimedia.org/wiki/Special:FilePath/Songdo_Cloud_Trails_Skywalk_Songdo_Beach_Busan_(45749115681).jpg?width=1200',
   'community-kyushu-7d-mxknhknt': 'https://commons.wikimedia.org/wiki/Special:FilePath/Kumamoto_Castle_02n3200.jpg?width=1200',
   'okinawa-4-days-family': 'https://commons.wikimedia.org/wiki/Special:FilePath/Okinawa_Churaumi_Aquarium.jpg?width=1200',
-  'seoul-4-days-girls-shopping': 'https://commons.wikimedia.org/wiki/Special:FilePath/Front_view_of_the_Imperial_Throne_Hall_Geunjeongjeon_at_Gyeongbokgung_Palace_with_blue_sky_in_Seoul.jpg?width=1200',
-  'tokyo-5-days-first-time': 'https://commons.wikimedia.org/wiki/Special:FilePath/Tokyo_Skytree_at_night_view.jpg?width=1200',
+  // 2026-12-23：主打聖水洞／林蔭道／弘大逛街，不用景福宮
+  'seoul-4-days-girls-shopping': 'https://commons.wikimedia.org/wiki/Special:FilePath/Hongdae,_Seoul-_Part_II_-_Hongdae2237.jpg?width=1200',
+  // 2026-12-23：主打淺草、澀谷新宿，夜間晴空塔太暗、跟主題對不上
+  'tokyo-5-days-first-time': 'https://commons.wikimedia.org/wiki/Special:FilePath/Senso-ji_Temple_@_Asakusa_(13824517393).jpg?width=1200',
   'busan-3-days-ocean-chill': 'https://commons.wikimedia.org/wiki/Special:FilePath/Gwangalli_Beach_and_Gwangan_Bridge_Busan.jpg?width=1200',
   'kansai-4-days-usj-kobe': 'https://commons.wikimedia.org/wiki/Special:FilePath/Arashiyama_Bamboo_Grove.jpg?width=1200',
   'tokyo-3-days-weekend-sprint': 'https://commons.wikimedia.org/wiki/Special:FilePath/Shibuya_Crossing_at_night.jpg?width=1200',
