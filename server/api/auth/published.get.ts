@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
         slug: item.slug,
         title: item.title,
         authorName: item.authorName || '',
+        travelStyle: item.travelStyle || '',
         sourcePlannerId: item.sourcePlannerId || '',
         publishedAt: item.publishedAt || '',
         updatedAt: item.updatedAt || '',

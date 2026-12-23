@@ -60,13 +60,17 @@ describe('decidePublishTarget：重新公開能不能改掉找到的那篇', () 
 
 describe('findPublishedForPlanner：重新整理後查回已公開的那篇', () => {
   const list = [
-    item('mine', { sourcePlannerId: 'abc234defg', authorName: '阿明' }),
+    item('mine', { sourcePlannerId: 'abc234defg', authorName: '阿明', travelStyle: '帶小孩慢慢走' }),
     item('hidden-one', { sourcePlannerId: 'hid234defg', hidden: true }),
     item('old-local', { sourcePlannerId: 'trip-m4x9k2' }),
   ]
 
-  it('目前 id 有公開過：回 slug 跟暱稱（按鈕顯示「更新」、暱稱帶回）', () => {
-    expect(findPublishedForPlanner(list, 'abc234defg')).toEqual({ slug: 'mine', authorName: '阿明' })
+  it('目前 id 有公開過：回 slug、暱稱跟旅遊風格標籤（重載後帶回，不跳回預設詞）', () => {
+    expect(findPublishedForPlanner(list, 'abc234defg')).toEqual({
+      slug: 'mine',
+      authorName: '阿明',
+      travelStyle: '帶小孩慢慢走',
+    })
   })
 
   it('沒公開過、空 id：回 null', () => {

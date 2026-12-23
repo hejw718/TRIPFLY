@@ -603,13 +603,14 @@ export function decidePublishTarget(input: {
 
 /**
  * 拿得出共編金鑰的人查「這份行程已公開的那篇」：重新整理後訪客也知道是更新不是新發布，
- * 暱稱也能帶回來。只認目前 id（跟 decidePublishTarget 能更新的範圍一致），站方隱藏的不算。
+ * 暱稱與旅遊風格標籤也能帶回來（標籤沒帶回的話，對話框會跳回預設詞，
+ * 下次直接按公開就把改好的標籤蓋掉）。只認目前 id，站方隱藏的不算。
  */
 export function findPublishedForPlanner(
   list: PublicItinerary[],
   plannerId: string,
-): { slug: string; authorName: string } | null {
+): { slug: string; authorName: string; travelStyle: string } | null {
   if (!plannerId) return null
   const item = list.find((entry) => entry.sourcePlannerId === plannerId && !entry.hidden)
-  return item ? { slug: item.slug, authorName: item.authorName || '' } : null
+  return item ? { slug: item.slug, authorName: item.authorName || '', travelStyle: item.travelStyle || '' } : null
 }

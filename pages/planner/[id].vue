@@ -697,7 +697,7 @@ const publishError = ref("");
 const publishedSlug = ref("");
 // 重新整理後查回來的「這份行程已公開的那篇」：訪客沒有帳號清單可查，靠共編金鑰問伺服器。
 // 跟 publishedSlug 分開，才不會一重新整理就又跳出「已公開刊登」的成功通知
-const knownPublished = ref<{ slug: string; authorName: string } | null>(null);
+const knownPublished = ref<{ slug: string; authorName: string; travelStyle?: string } | null>(null);
 let knownPublishedFor = "";
 async function lookupKnownPublished() {
   const id = cloudTripId.value;
@@ -706,7 +706,7 @@ async function lookupKnownPublished() {
   if (knownPublishedFor === `${id}:${key}`) return;
   knownPublishedFor = `${id}:${key}`;
   try {
-    const res = await $fetch<{ published: { slug: string; authorName: string } | null }>(
+    const res = await $fetch<{ published: { slug: string; authorName: string; travelStyle?: string } | null }>(
       "/api/itineraries/lookup",
       { method: "POST", body: { plannerId: id, editKey: key } },
     );
@@ -714,6 +714,10 @@ async function lookupKnownPublished() {
     knownPublished.value = res?.published || null;
     if (knownPublished.value?.authorName && !publishAuthor.value.trim()) {
       publishAuthor.value = knownPublished.value.authorName;
+    }
+    // 旅遊風格標籤帶回已公開的那份：沒帶回會跳回預設詞，下次直接公開就蓋掉改好的標籤
+    if (knownPublished.value?.travelStyle && !publishStyle.value.trim()) {
+      publishStyle.value = knownPublished.value.travelStyle;
     }
   } catch {
     knownPublishedFor = "";
@@ -726,13 +730,15 @@ watch([cloudTripId, cloudEditKey], () => {
 
 function defaultPublishStyle(): string {
   const days = state.value.days.filter((d) => d.placeIds.length > 0).length;
-  return days <= 1 ? "一日快閃" : days === 2 ? "週末小旅行" : "順路實測";
+  if (travelStyleLabels.value.length) return travelStyleLabels.value.join("、");
+  return days <= 1 ? "一日快閃" : days === 2 ? "週末小旅行" : "慢慢玩";
 }
 
 watch(showPublishPanel, async (open) => {
   if (!open) return;
-  if (!publishStyle.value.trim()) {
-    publishStyle.value = defaultPublishStyle();
+  // 已公開過的先帶回公開頁上的標籤，查不到才用預設
+  if (!publishStyle.value.trim() && knownPublished.value?.travelStyle) {
+    publishStyle.value = knownPublished.value.travelStyle;
   }
   // 有登入：暱稱自動帶入（上次發布存的），並查這份行程是否已公開過
   await fetchAuthMe();
@@ -741,6 +747,16 @@ watch(showPublishPanel, async (open) => {
       publishAuthor.value = accountNickname.value;
     }
     await fetchPublished();
+    if (!publishStyle.value.trim()) {
+      const pid = cloudTripId.value || plannerId.value;
+      const mine = myPublished.value.find(
+        (item) => item.sourcePlannerId === pid || state.value.formerIds?.includes(item.sourcePlannerId),
+      );
+      if (mine?.travelStyle) publishStyle.value = mine.travelStyle;
+    }
+  }
+  if (!publishStyle.value.trim()) {
+    publishStyle.value = defaultPublishStyle();
   }
 });
 
@@ -852,7 +868,7 @@ async function handlePublishPublic() {
       },
     );
     publishedSlug.value = res.itinerary.slug;
-    knownPublished.value = { slug: res.itinerary.slug, authorName: publishAuthor.value.trim() };
+    knownPublished.value = { slug: res.itinerary.slug, authorName: publishAuthor.value.trim(), travelStyle: publishStyle.value.trim() || defaultPublishStyle() };
     if (authUser.value) {
       accountNickname.value = publishAuthor.value.trim();
       void fetchPublished();

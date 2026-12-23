@@ -21,6 +21,7 @@ export interface PublishedRecord {
   slug: string
   title: string
   authorName: string
+  travelStyle?: string
   sourcePlannerId: string
   publishedAt: string
   updatedAt: string
