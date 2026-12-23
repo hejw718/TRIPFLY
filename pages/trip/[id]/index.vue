@@ -20,6 +20,7 @@ import { SEASON_STYLE_OPTIONS, readSeasonStyle, saveSeasonStyle, type SeasonCard
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
 import { DEFAULT_TRIP_THEME, TRIP_THEME_OPTIONS, parseTripTheme, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
 import { pickTripTrinkets } from "~/utils/tripTrinkets";
+import { seasonCssVars } from "~/utils/seasonPalette";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
 import { getRecommendedPassesFor, inferDestinationText, registerDestinationLookup, resolveDestinationCountry } from "~/utils/destination";
@@ -80,7 +81,7 @@ const handbookTheme = computed<TripThemeId>(
   () => resolveHandbookTheme({ query: route.query.theme, local: localTheme.value, saved: state.value?.handbookTheme }) || DEFAULT_TRIP_THEME,
 );
 const isPicturebookTheme = computed(() => handbookTheme.value === "crayon");
-// 季節裝飾看出發日月份（冬天整季都是聖誕老公公那套），每種風格都套；款式跟圖卡共用、記在這台裝置
+// 季節裝飾看出發日月份（冬天整季都是聖誕老公公那套），每種風格都套；預設繪本風，記在這台裝置（圖卡另外選）
 const handbookSeason = computed(() => (state.value ? decorSeasonFor(state.value.startDate) : null));
 const seasonStyle = ref<SeasonCardStyle | null>(null);
 const handbookSeasonCard = computed<SeasonCard | null>(() =>
@@ -88,7 +89,7 @@ const handbookSeasonCard = computed<SeasonCard | null>(() =>
 );
 function setSeasonStyle(style: SeasonCardStyle | null) {
   seasonStyle.value = style;
-  saveSeasonStyle(tripId.value, style);
+  saveSeasonStyle("handbook", tripId.value, style);
 }
 const themeOptions = TRIP_THEME_OPTIONS;
 const savingTheme = ref(false);
@@ -867,7 +868,7 @@ onMounted(async () => {
   // 檢查本機是否有此行程的編輯權限
   try {
     localTheme.value = localStorage.getItem(`tripfly_handbook_theme_${tripId.value}`) || "";
-    seasonStyle.value = readSeasonStyle(tripId.value);
+    seasonStyle.value = readSeasonStyle("handbook", tripId.value);
     const savedKey = localStorage.getItem(`tripfly_edit_key_${tripId.value}`) || "";
     localEditKey.value = savedKey;
     const hasLocalDraft = Boolean(localStorage.getItem(`tripfly_planner_v2_${tripId.value}`));
@@ -956,6 +957,7 @@ onBeforeUnmount(() => {
         class="relative px-4 pt-3 pb-2.5 space-y-2.5"
         :class="handbookSeasonCard ? (handbookSeasonCard.style === 'cozy' ? 'season-head-cozy !pt-[84px]' : 'season-head-sticker !pt-[100px]') : `hb-head-${handbookTheme}`"
         :data-season="handbookSeasonCard ? `${handbookSeasonCard.season}-${handbookSeasonCard.style}` : undefined"
+        :style="handbookSeasonCard ? seasonCssVars(handbookSeasonCard.season, handbookSeasonCard.style) : undefined"
       >
         <!-- 季節裝飾：上緣吊飾／彩旗＋聖誕老公公或雪橇，每種風格都掛（裝飾不吃點擊） -->
         <SeasonDecor v-if="handbookSeasonCard" :season="handbookSeasonCard.season" :variant="handbookSeasonCard.style" part="top" />
@@ -1050,7 +1052,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
-        <!-- 季節裝飾：繪本風／貼紙手帳風／不用，跟「傳給旅伴」的圖片共用 -->
+        <!-- 季節裝飾：繪本風／貼紙手帳風／不用（只影響手冊；傳給旅伴的圖卡在面板另外選） -->
         <div v-if="handbookSeason" class="flex items-center gap-2" role="radiogroup" :aria-label="`${SEASON_LABEL[handbookSeason]}裝飾`" data-testid="season-style-picker">
           <span class="shrink-0 text-[11px] font-semibold text-[#B5432E]">{{ SEASON_LABEL[handbookSeason] }}裝飾</span>
           <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -1630,7 +1632,6 @@ onBeforeUnmount(() => {
       :initial-theme="handbookTheme"
       :handbook-url="cloudHandbookUrl"
       @update:theme="setHandbookTheme"
-      @update:season-style="(style) => (seasonStyle = style)"
       @close="showExportModal = false"
     />
   </div>
@@ -1732,19 +1733,19 @@ onBeforeUnmount(() => {
 .handbook-theme-crayon :deep(.sticky) {
   background-color: rgb(255 253 247 / 0.96);
 }
-/* 季節裝飾的標題區底色（跟季節圖卡同一套紙張） */
+/* 季節裝飾的標題區底色（跟季節圖卡同一套紙張；顏色來自 --sc-* 變數，見 utils/seasonPalette） */
 .season-head-cozy {
   background:
-    radial-gradient(circle, rgba(232, 168, 56, 0.12) 1.2px, transparent 1.6px) 0 0 / 18px 18px,
-    linear-gradient(180deg, #fff9ee, #fff1dc);
-  border-bottom: 3px dashed #d94e41;
+    radial-gradient(circle, var(--sc-dot) 1.2px, transparent 1.6px) 0 0 / 18px 18px,
+    linear-gradient(180deg, var(--sc-bg1), var(--sc-bg2));
+  border-bottom: 3px dashed var(--sc-frame1);
 }
 .season-head-sticker {
   background:
-    linear-gradient(rgba(255, 255, 255, 0.75) 1px, transparent 1px) 0 0 / 22px 22px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.75) 1px, transparent 1px) 0 0 / 22px 22px,
-    linear-gradient(180deg, #ebf6ff, #f5faff);
-  border-bottom: 2px solid #c6e0f4;
+    linear-gradient(var(--sc-dot) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, var(--sc-dot) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(180deg, var(--sc-bg1), var(--sc-bg2));
+  border-bottom: 2px solid var(--sc-frame1);
 }
 @media (prefers-reduced-motion: reduce) {
   .handbook-theme :deep(*) {

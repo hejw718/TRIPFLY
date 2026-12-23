@@ -24,8 +24,12 @@ describe('手冊／圖卡季節（看出發日月份，不看今天）', () => {
     expect(tripSeasonFor('2027-13-01')).toBeNull()
   })
 
-  it('冬天整季都有裝飾', () => {
+  it('四季都有裝飾，冬天整季都是冬季款', () => {
     expect(decorSeasonFor('2026-12-24')).toBe('winter')
     expect(decorSeasonFor('2027-02-10')).toBe('winter')
+    expect(decorSeasonFor('2027-04-10')).toBe('spring')
+    expect(decorSeasonFor('2027-07-10')).toBe('summer')
+    expect(decorSeasonFor('2027-10-10')).toBe('autumn')
+    expect(decorSeasonFor(undefined)).toBeNull()
   })
 })

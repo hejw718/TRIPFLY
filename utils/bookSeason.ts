@@ -1,7 +1,7 @@
 // 手冊與行程圖卡的季節裝飾：看「出發日」的月份決定，不看今天。
 //   春 3–5 月、夏 6–8 月、秋 9–11 月、冬 12–2 月（冬天整季都用聖誕老公公＋麋鹿那套）
 // 目的地目前都在北半球，沒處理南半球季節相反。
-// 還沒畫好的季節不在 SEASON_ART_READY 裡，該季就照一般風格、不出現選擇列。
+// 四季都有插畫（SeasonArt*.vue）；之後若新增季節但還沒畫好，先不要放進 SEASON_ART_READY。
 
 export type BookSeason = 'spring' | 'summer' | 'autumn' | 'winter'
 
@@ -12,7 +12,7 @@ export const SEASON_LABEL: Record<BookSeason, string> = {
   winter: '冬日'
 }
 
-const SEASON_ART_READY: ReadonlySet<BookSeason> = new Set(['winter'])
+const SEASON_ART_READY: ReadonlySet<BookSeason> = new Set(['spring', 'summer', 'autumn', 'winter'])
 
 function seasonOfMonth(month: number): BookSeason {
   if (month >= 3 && month <= 5) return 'spring'

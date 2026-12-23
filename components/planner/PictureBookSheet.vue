@@ -8,6 +8,7 @@ import { loadHuninnFont } from '~/utils/loadHuninnFont'
 import { isLocalPlan } from '~/utils/tripKind'
 import { SEASON_LABEL } from '~/utils/bookSeason'
 import type { SeasonCard } from '~/utils/seasonStyle'
+import { seasonCssVars } from '~/utils/seasonPalette'
 import SeasonDecor from '~/components/planner/SeasonDecor.vue'
 
 loadHuninnFont()
@@ -239,8 +240,9 @@ const headerTransportKind = computed(() =>
       <!-- 首頁插圖 ＋ 標題 ＋ 出發倒數 -->
       <header
         class="rounded-3xl border-[3px] border-[#3E3A39] p-5 text-center space-y-3 relative overflow-hidden"
-        :class="seasonCard ? (seasonCard.style === 'cozy' ? 'bg-[#FFF1DC] !pt-[84px]' : 'bg-[#EBF6FF] !pt-[100px]') : 'bg-[#A8D3E6]/35'"
+        :class="seasonCard ? (seasonCard.style === 'cozy' ? 'bg-[var(--sc-bg2)] !pt-[84px]' : 'bg-[var(--sc-bg1)] !pt-[100px]') : 'bg-[#A8D3E6]/35'"
         :data-season="seasonCard ? `${seasonCard.season}-${seasonCard.style}` : undefined"
+        :style="seasonCard ? seasonCssVars(seasonCard.season, seasonCard.style) : undefined"
       >
         <!-- 季節裝飾：上緣吊飾／彩旗＋聖誕老公公或雪橇、飄雪 -->
         <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="top" />

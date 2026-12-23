@@ -44,8 +44,6 @@ const emit = defineEmits<{
   (e: 'close'): void
   /** 選了風格：規劃器／手冊頁存進行程 handbookTheme，旅伴打開手冊就是這個風格 */
   (e: 'update:theme', theme: TripThemeId): void
-  /** 選了季節裝飾款式（已記在這台裝置）：手冊頁跟著換 */
-  (e: 'update:seasonStyle', style: SeasonCardStyle | null): void
 }>()
 
 const router = useRouter()
@@ -74,16 +72,15 @@ function selectTheme(theme: TripThemeId) {
   // 點了風格就是想看那個樣子：這次的圖片先不套季節款（手冊上的季節裝飾不動）
   seasonChoice.value = null
 }
-// 季節圖卡（看出發日月份，該季插畫畫好才有）：預設繪本風；選擇跟手冊共用、記在這台裝置
+// 季節圖卡（看出發日月份）：預設不用、照常駐風格；選了就記在這台裝置（跟手冊的季節裝飾各記各的）
 const decorSeason = computed(() => decorSeasonFor(props.state.startDate))
-const seasonChoice = ref<SeasonCardStyle | null>('cozy')
+const seasonChoice = ref<SeasonCardStyle | null>(null)
 const seasonCard = computed<SeasonCard | null>(() =>
   decorSeason.value && seasonChoice.value ? { season: decorSeason.value, style: seasonChoice.value } : null
 )
 function selectSeasonStyle(style: SeasonCardStyle | null) {
   seasonChoice.value = style
-  saveSeasonStyle(props.state.id, style)
-  emit('update:seasonStyle', style)
+  saveSeasonStyle('card', props.state.id, style)
 }
 const captureHostRef = ref<HTMLElement | null>(null)
 const captureCardRef = ref<InstanceType<typeof TripFullImageCard> | null>(null)
@@ -107,7 +104,7 @@ function measurePreview() {
 
 const isActive = computed(() => props.inline || props.open)
 // 每次打開面板讀這台裝置選過的季節款式（手冊頁可能剛換過）
-watch(isActive, (active) => { if (active) seasonChoice.value = readSeasonStyle(props.state.id) }, { immediate: true })
+watch(isActive, (active) => { if (active) seasonChoice.value = readSeasonStyle('card', props.state.id) }, { immediate: true })
 
 async function setupPreviewObserver() {
   await nextTick()
@@ -498,9 +495,9 @@ function handleOpenPrintPage() {
         </button>
         <span class="text-desc text-[#7B91A1]">手冊和圖片一起換</span>
       </div>
-      <!-- 季節裝飾：手冊和圖片共用 -->
-      <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}裝飾`" data-testid="season-style-picker">
-        <span class="text-desc mr-1 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}裝飾</span>
+      <!-- 季節圖卡：只影響圖片，手冊的季節裝飾另外選 -->
+      <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}圖卡`" data-testid="season-style-picker">
+        <span class="text-desc mr-1 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}圖卡</span>
         <button
           v-for="opt in SEASON_STYLE_OPTIONS"
           :key="opt.label"
