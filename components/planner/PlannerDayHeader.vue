@@ -69,9 +69,9 @@ const nonDefaultModeLabel = () =>
 <div class="paper-panel w-full min-w-0 max-w-full px-3.5 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 scroll-mt-32">
   <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
     <span class="text-card whitespace-nowrap font-bold text-[#1E3240]">D{{ dayNumber }}</span>
-    <span v-if="dateLabel" class="text-desc whitespace-nowrap text-[#7B91A1]">{{ dateLabel }}</span>
+    <span v-if="dateLabel" class="text-desc whitespace-nowrap text-[#566C7C]">{{ dateLabel }}</span>
     <!-- 手機的「時間軸 (N)」分頁已有站數，這裡只在桌機顯示，讓出位置給換一組／票券試算 -->
-    <span class="text-desc hidden whitespace-nowrap text-[#7B91A1] sm:inline">{{ stopCount }} 站</span>
+    <span class="text-desc hidden whitespace-nowrap text-[#566C7C] sm:inline">{{ stopCount }} 站</span>
     <input
       v-if="hasDay"
       :value="dayTitle || ''"
@@ -80,14 +80,14 @@ const nonDefaultModeLabel = () =>
       data-testid="day-title-input"
       aria-label="這天的小標"
       placeholder="這天的小標（例：海雲台看海）"
-      class="text-body h-[38px] min-w-[10rem] flex-1 rounded-full border border-dashed border-[#C9D6DF] bg-transparent px-3 text-[#1E3240] outline-none placeholder:text-[#7B91A1] focus:border-[#4A6B5D]"
+      class="text-body h-[38px] min-w-[10rem] flex-1 rounded-full border border-dashed border-[#C9D6DF] bg-transparent px-3 text-[#1E3240] outline-none placeholder:text-[#566C7C] focus:border-[#4A6B5D]"
       @input="$emit('update:dayTitle', ($event.target as HTMLInputElement).value)"
     >
     <span v-else class="min-w-0 flex-1"></span>
     <button
       v-if="canRegenerate"
       type="button"
-      class="text-desc inline-flex h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D] disabled:opacity-60"
+      class="text-desc inline-flex h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-[#566C7C] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D] disabled:opacity-60"
       :disabled="regenerating"
       :aria-busy="regenerating"
       title="依喜好自動排的，不喜歡就換一組"
@@ -110,7 +110,7 @@ const nonDefaultModeLabel = () =>
   <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto">
     <label
       v-if="hasDay"
-      class="text-mini h-[38px] shrink-0 flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 font-mono-num text-[#5D7485]"
+      class="text-mini h-[38px] shrink-0 flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 font-mono-num text-[#566C7C]"
       title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
     >
       <span class="whitespace-nowrap shrink-0"><span class="hidden sm:inline">D{{ dayNumber }} </span>開跑</span>
@@ -131,7 +131,7 @@ const nonDefaultModeLabel = () =>
       class="text-desc h-[38px] min-w-[8rem] max-w-full flex-1 truncate whitespace-nowrap rounded-full px-3 transition-colors disabled:cursor-default sm:min-w-0 sm:flex-none sm:shrink"
       :class="meetupText
         ? 'border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] font-medium enabled:hover:bg-[#D5E4DA]'
-        : 'border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
+        : 'border border-dashed border-[#C9D6DF] text-[#566C7C] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
       @click="$emit('open-meetup')"
     >
       📍 {{ meetupText || "＋ 集合時間地點" }}
@@ -139,7 +139,7 @@ const nonDefaultModeLabel = () =>
     <span v-if="hasDay" ref="menuRoot" class="relative inline-flex shrink-0">
       <button
         type="button"
-        class="text-desc inline-flex h-[38px] min-w-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D]"
+        class="text-desc inline-flex h-[38px] min-w-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-[#566C7C] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D]"
         aria-haspopup="menu"
         :aria-expanded="menuOpen"
         :aria-label="`這天的更多設定（交通方式${nonDefaultModeLabel() ? `：${nonDefaultModeLabel()}` : ''}、複製今天）`"
@@ -154,11 +154,11 @@ const nonDefaultModeLabel = () =>
         role="menu"
         class="absolute right-0 top-full z-40 mt-1 block w-[15rem] rounded-xl border border-[#D7E1E8] bg-white p-2 shadow-xl"
       >
-        <span class="text-mini block px-1 pb-1 text-[#7B91A1]">這天的主要移動方式</span>
+        <span class="text-mini block px-1 pb-1 text-[#566C7C]">這天的主要移動方式</span>
         <span class="flex h-[38px] items-center gap-0.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] p-0.5" role="group" aria-label="這天的主要移動方式">
           <button v-for="m in MODES" :key="m.id" type="button" :disabled="readonly"
             class="text-desc h-full min-w-0 flex-1 whitespace-nowrap rounded-full px-2 transition-colors"
-            :class="transportMode === m.id ? 'bg-[#1E3240] text-white' : 'text-[#5D7485] enabled:hover:text-[#1E3240]'"
+            :class="transportMode === m.id ? 'bg-[#1E3240] text-white' : 'text-[#566C7C] enabled:hover:text-[#1E3240]'"
             :aria-pressed="transportMode === m.id"
             @click="pickMode(m.id)">{{ m.label }}</button>
         </span>
@@ -176,7 +176,7 @@ const nonDefaultModeLabel = () =>
     <button
       v-if="!readonly"
       type="button"
-      class="text-desc hidden h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-dashed border-[#C9D6DF] text-[#5D7485] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors sm:inline-block"
+      class="text-desc hidden h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-dashed border-[#C9D6DF] text-[#566C7C] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors sm:inline-block"
       @click="$emit('add-day')"
     >
       + 新增一天

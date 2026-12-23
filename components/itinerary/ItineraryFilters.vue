@@ -39,7 +39,7 @@ const showKind = computed(() => visibleOptions.value.kind.length > 1)
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <label class="flex items-center gap-1.5 text-sm text-[#5D7485]">
+    <label class="flex items-center gap-1.5 text-sm text-[#566C7C]">
       地區
       <select
         :value="filters.region"
@@ -50,7 +50,7 @@ const showKind = computed(() => visibleOptions.value.kind.length > 1)
         <option v-for="opt in visibleOptions.region" :key="`region-${opt.id}`" :value="opt.id">{{ opt.label }}</option>
       </select>
     </label>
-    <label class="flex items-center gap-1.5 text-sm text-[#5D7485]">
+    <label class="flex items-center gap-1.5 text-sm text-[#566C7C]">
       天數
       <select
         :value="filters.days"
@@ -61,7 +61,7 @@ const showKind = computed(() => visibleOptions.value.kind.length > 1)
         <option v-for="opt in visibleOptions.days" :key="`days-${opt.id}`" :value="opt.id">{{ opt.label }}</option>
       </select>
     </label>
-    <label v-if="showKind" class="flex items-center gap-1.5 text-sm text-[#5D7485]">
+    <label v-if="showKind" class="flex items-center gap-1.5 text-sm text-[#566C7C]">
       類型
       <select
         :value="filters.kind"

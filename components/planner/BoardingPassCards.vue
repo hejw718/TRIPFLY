@@ -80,7 +80,7 @@ const legs = computed(() => [
   {
     ...resolved.value.returnLeg,
     dateLabel: returnDateLabel.value,
-    accentBg: 'bg-[#E6EEF3] text-[#5D7485]',
+    accentBg: 'bg-[#E6EEF3] text-[#566C7C]',
     dotColor: 'bg-[#7B91A1]'
   }
 ])
@@ -97,7 +97,7 @@ const legs = computed(() => [
       <div class="px-5 py-3 bg-[#F4F7F9] border-b border-[#D7E1E8] flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span
-            class="rounded-full px-2.5 py-0.5 text-[10px] tracking-wider shrink-0"
+            class="rounded-full px-2.5 py-0.5 text-mini tracking-wider shrink-0"
             :class="leg.accentBg"
           >
             {{ leg.direction === 'outbound' ? '去程' : '回程' }}
@@ -121,20 +121,20 @@ const legs = computed(() => [
             <p class="font-mono-num text-2xl sm:text-[26px] tracking-tight text-[#1E3240] leading-none">
               {{ leg.fromCode }}
             </p>
-            <p class="text-[11px] text-[#5D7485] min-w-0 break-words">
+            <p class="text-mini text-[#566C7C] min-w-0 break-words">
               {{ leg.fromName }}
             </p>
-            <p class="font-mono-num text-[10px] text-[#7B91A1]">
+            <p class="font-mono-num text-mini text-[#566C7C]">
               {{ leg.fromTerminal }} · UTC+{{ leg.fromTzOffset }}
             </p>
           </div>
 
           <!-- 中間航程線與飛行時數 -->
           <div class="col-span-4 flex flex-col items-center justify-center text-center space-y-1">
-            <span class="font-mono-num text-[11px] text-[#4A6B5D]">
+            <span class="font-mono-num text-mini text-[#4A6B5D]">
               {{ leg.durationLabel }}
             </span>
-            <div class="w-full flex items-center gap-1 text-[#7B91A1]">
+            <div class="w-full flex items-center gap-1 text-[#566C7C]">
               <span class="h-1.5 w-1.5 rounded-full shrink-0" :class="leg.dotColor" />
               <span class="flex-1 border-t border-dashed border-[#C4D2DC]" />
               <svg
@@ -146,7 +146,7 @@ const legs = computed(() => [
                 stroke-width="1.6"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                class="shrink-0 text-[#5D7485]"
+                class="shrink-0 text-[#566C7C]"
                 aria-hidden="true"
               >
                 <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
@@ -154,10 +154,10 @@ const legs = computed(() => [
               <span class="flex-1 border-t border-dashed border-[#C4D2DC]" />
               <span class="h-1.5 w-1.5 rounded-full shrink-0" :class="leg.dotColor" />
             </div>
-            <span class="text-[10px] text-[#7B91A1]">
+            <span class="text-mini text-[#566C7C]">
               {{ leg.tzDiffLabel }}
             </span>
-            <span v-if="leg.timeNote" class="text-[10px] text-[#B84A27]">
+            <span v-if="leg.timeNote" class="text-mini text-[#B84A27]">
               {{ audience === 'reader' ? flightTimeNoteForReader(leg.timeNoteKind) || leg.timeNote : leg.timeNote }}
             </span>
           </div>
@@ -167,10 +167,10 @@ const legs = computed(() => [
             <p class="font-mono-num text-2xl sm:text-[26px] tracking-tight text-[#1E3240] leading-none">
               {{ leg.toCode }}
             </p>
-            <p class="text-[11px] text-[#5D7485] min-w-0 break-words">
+            <p class="text-mini text-[#566C7C] min-w-0 break-words">
               {{ leg.toName }}
             </p>
-            <p class="font-mono-num text-[10px] text-[#7B91A1]">
+            <p class="font-mono-num text-mini text-[#566C7C]">
               {{ leg.toTerminal }} · UTC+{{ leg.toTzOffset }}
             </p>
           </div>
@@ -193,7 +193,7 @@ const legs = computed(() => [
       <!-- 底部票根：日期、起飛時間、抵達時間 -->
       <div class="px-5 py-3 grid grid-cols-3 gap-2 text-xs">
         <div>
-          <p class="font-mono-num text-[9px] uppercase tracking-[0.14em] text-[#7B91A1]">
+          <p class="font-mono-num text-mini uppercase tracking-[0.14em] text-[#566C7C]">
             日期
           </p>
           <p class="font-mono-num text-xs text-[#1E3240] mt-0.5">
@@ -201,7 +201,7 @@ const legs = computed(() => [
           </p>
         </div>
         <div class="text-center">
-          <p class="font-mono-num text-[9px] uppercase tracking-[0.14em] text-[#7B91A1]">
+          <p class="font-mono-num text-mini uppercase tracking-[0.14em] text-[#566C7C]">
             出發
           </p>
           <p class="font-mono-num text-sm text-[#1E3240] mt-0.5">
@@ -209,7 +209,7 @@ const legs = computed(() => [
           </p>
         </div>
         <div class="text-right">
-          <p class="font-mono-num text-[9px] uppercase tracking-[0.14em] text-[#7B91A1]">
+          <p class="font-mono-num text-mini uppercase tracking-[0.14em] text-[#566C7C]">
             抵達
           </p>
           <p class="font-mono-num text-sm text-[#1E3240] mt-0.5">
@@ -219,7 +219,7 @@ const legs = computed(() => [
       </div>
       <div
         v-if="leg.baggageNote"
-        class="px-5 py-2 bg-[#F4F7F9]/70 border-t border-[#E6EEF3] text-[11px] text-[#5D7485] flex items-start justify-between gap-3"
+        class="px-5 py-2 bg-[#F4F7F9]/70 border-t border-[#E6EEF3] text-mini text-[#566C7C] flex items-start justify-between gap-3"
       >
         <span class="shrink-0">托運行李額度</span>
         <span class="font-medium text-[#1E3240] text-right whitespace-pre-line">{{ leg.baggageNote }}</span>

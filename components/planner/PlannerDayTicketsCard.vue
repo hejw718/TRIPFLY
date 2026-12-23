@@ -59,7 +59,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
         </button>
       </div>
 
-      <p v-if="rows.length === 0" class="text-desc text-[#5D7485]">
+      <p v-if="rows.length === 0" class="text-desc text-[#566C7C]">
         今天還沒有標記使用票券。
       </p>
       <div v-else class="space-y-1.5">
@@ -87,7 +87,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
             <button
               v-else-if="owned && !readonly"
               type="button"
-              class="shrink-0 text-[#7B91A1] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
+              class="shrink-0 text-[#566C7C] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
               @click.prevent="emit('openTicket', pass.id)"
             >
               補貼連結
@@ -105,7 +105,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
             <button
               v-if="!readonly"
               type="button"
-              class="shrink-0 text-[#7B91A1] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
+              class="shrink-0 text-[#566C7C] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
               aria-label="取消標記此套票"
               @click.prevent="emit('unmark', pass.id)"
             >
@@ -145,7 +145,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
           <button
             v-else-if="item.passId && !readonly"
             type="button"
-            class="shrink-0 text-[#7B91A1] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
+            class="shrink-0 text-[#566C7C] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
             @click.prevent="emit('openTicket', item.passId)"
           >
             補貼連結

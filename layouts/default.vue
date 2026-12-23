@@ -95,7 +95,8 @@ onBeforeUnmount(() => {
           <span class="text-[20px] sm:text-[21px] font-medium leading-none tracking-[0.08em] text-[#1E3240] whitespace-nowrap">
             直直走
           </span>
-          <span class="font-mono-num text-[9px] sm:text-[10px] leading-none uppercase tracking-[0.34em] text-[#7B91A1] group-hover:text-[#4A6B5D] transition-colors whitespace-nowrap">
+          <!-- logo 組字（品牌圖形，不套字級表） -->
+          <span class="font-mono-num text-[9px] sm:text-[10px] leading-none uppercase tracking-[0.34em] text-[#566C7C] group-hover:text-[#4A6B5D] transition-colors whitespace-nowrap">
             SMOOTHWAY
           </span>
         </NuxtLink>
@@ -105,17 +106,17 @@ onBeforeUnmount(() => {
             v-for="item in navItems"
             :key="item.label"
             :to="item.to"
-            class="inline-flex items-center gap-1.5 text-[13px] tracking-wide transition-colors py-1 border-b"
+            class="inline-flex items-center gap-1.5 text-label tracking-wide transition-colors py-1 border-b"
             :class="
               isNavActive(item)
                 ? 'border-[#1E3240] text-[#1E3240] font-medium'
-                : 'border-transparent text-[#5D7485] hover:text-[#1E3240]'
+                : 'border-transparent text-[#566C7C] hover:text-[#1E3240]'
             "
           >
             <span>{{ item.label }}</span>
             <span
               v-if="item.badge && item.badge > 0"
-              class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-[10px] leading-none font-semibold"
+              class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-mini leading-none font-semibold"
             >
               {{ item.badge }}
             </span>
@@ -126,12 +127,12 @@ onBeforeUnmount(() => {
         <div v-if="isPlannerRoute" class="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
           <NuxtLink
             to="/my-trips"
-            class="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-3.5 text-[13px] font-medium text-[#3C5464] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
+            class="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-3.5 text-label font-medium text-[#3C5464] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
           >
             <span aria-hidden="true">‹</span>
             <span>我的行程</span>
           </NuxtLink>
-          <span class="hidden whitespace-nowrap text-[11px] text-[#7B91A1] min-[440px]:inline sm:text-[11.5px]">編輯會自動儲存</span>
+          <span class="hidden whitespace-nowrap text-mini text-[#566C7C] min-[440px]:inline">編輯會自動儲存</span>
         </div>
 
         <!-- 新增行程／登入等寬等高（首頁／我的行程藏新增行程、登入後換頭像則維持自然寬） -->
@@ -142,7 +143,7 @@ onBeforeUnmount(() => {
           <button
             v-if="!hideHeaderCreateTrip"
             type="button"
-            class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#C9DDD2] bg-[#EAF2EE] text-[12.5px] sm:text-sm font-medium text-[#2F5546] transition-colors hover:bg-[#DDEBE3]"
+            class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#C9DDD2] bg-[#EAF2EE] text-mini sm:text-sm font-medium text-[#2F5546] transition-colors hover:bg-[#DDEBE3]"
             :class="authUser ? 'px-4' : 'w-full px-2'"
             @click="showCreateTrip = true"
           >
@@ -178,8 +179,8 @@ onBeforeUnmount(() => {
             >
               <div class="pb-2 border-b border-[#E6EEF3] space-y-0.5">
                 <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ authUser.name }}</p>
-                <p class="text-[11px] text-[#7B91A1] min-w-0 break-words">{{ authUser.email }}</p>
-                <p class="text-[10.5px] text-[#4A6B5D] pt-0.5">
+                <p class="text-mini text-[#566C7C] min-w-0 break-words">{{ authUser.email }}</p>
+                <p class="text-mini text-[#4A6B5D] pt-0.5">
                   已登入 · 雲端同步 {{ accountTrips.length }} 份行程
                 </p>
               </div>
@@ -198,7 +199,7 @@ onBeforeUnmount(() => {
           <button
             v-else
             type="button"
-            class="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-transparent hover:bg-[#F4F7F9] px-2 text-[13px] sm:text-sm text-[#5D7485] transition-colors"
+            class="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-transparent hover:bg-[#F4F7F9] px-2 text-label sm:text-sm text-[#566C7C] transition-colors"
             :class="isHomePage ? 'px-4' : 'w-full'"
             title="使用 Google 帳號登入，換手機也能同步所有行程"
             @click="loginWithGoogle()"
@@ -228,13 +229,13 @@ onBeforeUnmount(() => {
           :class="
             isNavActive(item)
               ? 'border-[#4A6B5D] text-[#1E3240] font-medium'
-              : 'border-transparent text-[#5D7485]'
+              : 'border-transparent text-[#566C7C]'
           "
         >
           <span>{{ item.label }}</span>
           <span
             v-if="item.badge && item.badge > 0"
-            class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-[9.5px] leading-none font-semibold"
+            class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-mini leading-none font-semibold"
           >
             {{ item.badge }}
           </span>
@@ -253,12 +254,12 @@ onBeforeUnmount(() => {
         <div class="md:col-span-5 space-y-3">
           <div class="flex items-baseline gap-2">
             <span class="text-lg tracking-[0.06em] text-[#1E3240]">直直走</span>
-            <span class="font-mono-num text-[11px] tracking-[0.2em] text-[#7B91A1]">SMOOTHWAY</span>
+            <span class="font-mono-num text-mini tracking-[0.2em] text-[#566C7C]">SMOOTHWAY</span>
           </div>
-          <p class="text-xs text-[#5D7485] leading-relaxed max-w-sm">
+          <p class="text-xs text-[#566C7C] leading-relaxed max-w-sm">
             直直走由熱愛自由行的小團隊維護，幫你順路排程、不走回頭路。行程攻略都在這裡，免登入就能排行程，還能邀旅伴共編、匯出 Excel。
           </p>
-          <div class="pt-1 space-y-1 text-xs text-[#5D7485]">
+          <div class="pt-1 space-y-1 text-xs text-[#566C7C]">
             <p class="font-medium text-[#1E3240]">聯絡與問題回報</p>
             <p>
               發現景點停業、路線建議或使用問題？歡迎來信
@@ -273,7 +274,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="md:col-span-4 space-y-2.5">
-          <p class="text-xs font-semibold text-[#7B91A1]">
+          <p class="text-xs font-semibold text-[#566C7C]">
             精選行程攻略
           </p>
           <ul class="space-y-2 text-xs text-[#3C5464]">
@@ -296,7 +297,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="md:col-span-3 space-y-2.5">
-          <p class="text-xs font-semibold text-[#7B91A1]">
+          <p class="text-xs font-semibold text-[#566C7C]">
             交通與工具
           </p>
           <ul class="space-y-2 text-xs text-[#3C5464]">
@@ -329,16 +330,16 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-8 sm:px-8">
-        <p class="text-[11px] text-[#9DB2C0]">
+        <p class="text-mini text-[#9DB2C0]">
           喜歡這份行程的話，透過連結訂購就是支持直直走繼續免費做下去，價格跟自己去買一樣。
         </p>
-        <NuxtLink to="/privacy" class="text-[11px] text-[#7B91A1] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
+        <NuxtLink to="/privacy" class="text-mini text-[#566C7C] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
           隱私權政策
         </NuxtLink>
-        <NuxtLink to="/terms" class="text-[11px] text-[#7B91A1] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
+        <NuxtLink to="/terms" class="text-mini text-[#566C7C] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
           服務條款
         </NuxtLink>
-        <NuxtLink v-if="isAdmin" to="/admin" class="text-[11px] font-semibold text-[#4A6B5D] underline-offset-4 hover:underline">
+        <NuxtLink v-if="isAdmin" to="/admin" class="text-mini font-semibold text-[#4A6B5D] underline-offset-4 hover:underline">
           管理後台
         </NuxtLink>
       </div>

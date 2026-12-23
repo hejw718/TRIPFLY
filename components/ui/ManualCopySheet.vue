@@ -29,7 +29,7 @@ watch(
   <BottomSheet :open="Boolean(text)" label="手動複製" panel-class="sm:max-w-md" @close="emit('close')">
     <div class="space-y-3 px-5 pb-1 pt-2">
       <h2 class="text-base font-bold text-[#1E3240]">{{ title || "沒辦法自動複製" }}</h2>
-      <p class="text-xs leading-relaxed text-[#5D7485]">
+      <p class="text-xs leading-relaxed text-[#566C7C]">
         這個瀏覽器不讓網頁自動複製。下面已經幫你全選，長按（電腦按 Ctrl+C／⌘C）就能複製。
       </p>
       <textarea

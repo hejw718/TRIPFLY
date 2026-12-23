@@ -19,7 +19,7 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
   :class="
     plannerStep === item.step
       ? 'bg-[#1E3240] text-white border-[#1E3240] shadow-xs'
-      : 'bg-[#F4F7F9]/70 text-[#5D7485] border-[#D7E1E8] hover:border-[#7B91A1] hover:bg-white'
+      : 'bg-[#F4F7F9]/70 text-[#566C7C] border-[#D7E1E8] hover:border-[#7B91A1] hover:bg-white'
   "
   :aria-current="plannerStep === item.step ? 'step' : undefined"
   @click="$emit('select', item.step)"

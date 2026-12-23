@@ -52,7 +52,7 @@ const links = [
     <div class="text-center">
       <p class="text-xs font-medium tracking-[0.2em] text-[#4A6B5D]">SmoothWay</p>
       <h1 class="mt-1 text-3xl font-bold text-[#1E3240]">直直走</h1>
-      <p class="mt-3 text-sm leading-relaxed text-[#5D7485]">
+      <p class="mt-3 text-sm leading-relaxed text-[#566C7C]">
         把你的行程丟進來排順，不走回頭路
       </p>
     </div>
@@ -74,7 +74,7 @@ const links = [
         <span class="block text-base font-semibold">{{ link.title }}</span>
         <span
           class="mt-1 block text-xs"
-          :class="link.primary ? 'text-white/70' : 'text-[#5D7485]'"
+          :class="link.primary ? 'text-white/70' : 'text-[#566C7C]'"
         >{{ link.desc }}</span>
       </component>
     </div>

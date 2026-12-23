@@ -47,7 +47,7 @@ function save() {
   <div class="space-y-4" data-scroll-lock-allow data-testid="meetup-sheet">
     <div>
       <h3 class="text-card font-bold text-[#1E3240]">D{{ dayNumber }} 集合時間與地點</h3>
-      <p class="text-desc mt-0.5 text-[#5D7485]">會顯示在出門手冊當天最上面，旅伴一打開就知道幾點在哪集合。</p>
+      <p class="text-desc mt-0.5 text-[#566C7C]">會顯示在出門手冊當天最上面，旅伴一打開就知道幾點在哪集合。</p>
     </div>
 
     <label class="block space-y-1">
@@ -80,7 +80,7 @@ function save() {
           class="text-desc max-w-full truncate rounded-full border px-3 py-1.5 transition-colors"
           :class="place.trim() === s
             ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
-            : 'border-[#D7E1E8] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
+            : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
           @click="place = s"
         >
           {{ s }}
@@ -96,7 +96,7 @@ function save() {
       <button
         v-if="hasSaved"
         type="button"
-        class="text-desc rounded-full px-1 py-1.5 text-[#7B91A1] underline-offset-2 hover:text-[#B5483B] hover:underline"
+        class="text-desc rounded-full px-1 py-1.5 text-[#566C7C] underline-offset-2 hover:text-[#B5483B] hover:underline"
         @click="emit('save', undefined)"
       >
         清除這天的集合資訊

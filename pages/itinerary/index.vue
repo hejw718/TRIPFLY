@@ -87,13 +87,13 @@ useHead(() => ({
         <p class="text-xs text-[#4A6B5D] font-medium">
           可直接複製的行程攻略
         </p>
-        <h1 class="text-2xl sm:text-[28px] text-[#1E3240]">
+        <h1 class="text-page text-[#1E3240]">
           行程攻略
         </h1>
-        <p class="text-xs sm:text-[13px] text-[#5D7485] leading-relaxed">
+        <p class="text-xs sm:text-label text-[#566C7C] leading-relaxed">
           全部 {{ filteredItineraries.length }} 份公開行程，最新公開的排最前面。
         </p>
-        <p class="text-xs text-[#5D7485]">
+        <p class="text-xs text-[#566C7C]">
           機場交通、票券與購物優惠券整理在
           <NuxtLink to="/guides" class="text-[#4A6B5D] font-medium underline underline-offset-4 hover:text-[#1E3240]">城市攻略</NuxtLink>。
         </p>
@@ -119,7 +119,7 @@ useHead(() => ({
       />
     </div>
     <div v-else class="py-16 text-center">
-      <p class="text-sm text-[#5D7485]">
+      <p class="text-sm text-[#566C7C]">
         目前沒有符合這個篩選組合的行程，換個地區或天數看看。
       </p>
       <button

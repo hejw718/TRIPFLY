@@ -55,7 +55,7 @@ const emit = defineEmits<{
         <p class="text-desc font-mono-num font-semibold text-[#B84A27] tracking-wide">
           可少走 {{ savedKm }} 公里<template v-if="savedMinutes > 0">（約省 {{ formatDurationZh(savedMinutes) }}）</template>
         </p>
-        <button type="button" class="text-desc mt-0.5 text-[#7B91A1] underline underline-offset-2" @click="expanded = !expanded">{{ expanded ? "收合對照" : "看順序對照" }}</button>
+        <button type="button" class="text-desc mt-0.5 text-[#566C7C] underline underline-offset-2" @click="expanded = !expanded">{{ expanded ? "收合對照" : "看順序對照" }}</button>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button
@@ -64,7 +64,7 @@ const emit = defineEmits<{
           :class="
             previewOnMap
               ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D]'
-              : 'border-[#C9D6DF] bg-white text-[#5D7485] hover:border-[#1E3240]'
+              : 'border-[#C9D6DF] bg-white text-[#566C7C] hover:border-[#1E3240]'
           "
           @click="emit('toggle-preview')"
         >
@@ -72,7 +72,7 @@ const emit = defineEmits<{
         </button>
         <button
           type="button"
-          class="border border-[#C9D6DF] bg-white px-3 text-[#5D7485] transition-colors btn-h-sm lg:!hidden"
+          class="border border-[#C9D6DF] bg-white px-3 text-[#566C7C] transition-colors btn-h-sm lg:!hidden"
           @click="emit('show-map')"
         >
           看地圖預覽
@@ -86,7 +86,7 @@ const emit = defineEmits<{
         </button>
         <button
           type="button"
-          class="px-2 text-[#7B91A1] underline-offset-4 transition-colors hover:text-[#1E3240] hover:underline btn-h-sm"
+          class="px-2 text-[#566C7C] underline-offset-4 transition-colors hover:text-[#1E3240] hover:underline btn-h-sm"
           title="確認就照目前順序走，不再顯示這天的順路建議"
           @click="emit('dismiss')"
         >
@@ -100,7 +100,7 @@ const emit = defineEmits<{
     <div class="text-desc bg-[#F4F7F9] border border-[#D7E1E8] p-3.5 space-y-2.5">
       <div class="space-y-1">
         <div class="text-desc flex justify-between font-mono-num">
-          <span class="text-[#7B91A1]">原本走法</span>
+          <span class="text-[#566C7C]">原本走法</span>
           <span class="text-[#B84A27] font-semibold">
             {{ originalKm }} km · {{ formatDurationZh(travelMinutes) }}
           </span>
@@ -139,7 +139,7 @@ const emit = defineEmits<{
           :key="`orig-${item.place.id}-${item.index}`"
           class="space-y-1"
         >
-          <div class="flex items-center gap-2 text-[#5D7485]">
+          <div class="flex items-center gap-2 text-[#566C7C]">
             <span class="text-desc font-mono-num text-[#8FA4B3] w-4">
               {{ item.index }}.
             </span>

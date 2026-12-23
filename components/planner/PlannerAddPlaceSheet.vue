@@ -30,13 +30,13 @@ defineEmits<{
 <BottomSheet  :open="open" label="新增地點" panel-class="flex h-[88dvh] flex-col overflow-hidden sm:h-[min(88dvh,46rem)] sm:max-w-lg" @close="$emit('close')">
     <div class="flex shrink-0 items-center justify-between px-5 py-4">
       <h3 class="text-card font-bold text-[#1E3240]">加景點{{ insertIdx > 0 && insertIdx < dayPlacesCount ? `（第 ${insertIdx} 站之後）` : '' }}</h3>
-      <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] text-[#5D7485]" @click="$emit('close')">×</button>
+      <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] text-[#566C7C]" @click="$emit('close')">×</button>
     </div>
     <div class="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-6">
       <div class="flex shrink-0 flex-wrap gap-2">
         <button v-for="opt in [{key:'spot',label:'景點'},{key:'breakfast',label:'早餐'},{key:'lunch',label:'午餐'},{key:'dinner',label:'晚餐'},{key:'hotel',label:'住宿'}] as const" :key="opt.key" type="button"
           class="text-desc rounded-full border px-3.5 py-2 transition-colors"
-          :class="kind === opt.key ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#5D7485]'"
+          :class="kind === opt.key ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#566C7C]'"
           @click="$emit('update:kind', opt.key)">{{ opt.label }}</button>
       </div>
       <PlaceAutocomplete
@@ -52,7 +52,7 @@ defineEmits<{
         :placeholder="`搜尋${cityLabel}景點、餐廳或地標…`"
         @select="(pl, isCustom) => $emit('select', pl, isCustom)"
       />
-      <button v-if="kind !== 'spot' && kind !== 'hotel'" type="button" class="text-desc shrink-0 self-start text-[#7B91A1] underline underline-offset-4" @click="$emit('add-meal-placeholder')">還沒決定餐廳？先放空位</button>
+      <button v-if="kind !== 'spot' && kind !== 'hotel'" type="button" class="text-desc shrink-0 self-start text-[#566C7C] underline underline-offset-4" @click="$emit('add-meal-placeholder')">還沒決定餐廳？先放空位</button>
     </div>
 </BottomSheet>
 </template>

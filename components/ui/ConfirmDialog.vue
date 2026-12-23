@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
           >
             {{ title }}
           </h2>
-          <p id="confirm-dialog-message" class="text-sm leading-relaxed text-[#5D7485]">
+          <p id="confirm-dialog-message" class="text-sm leading-relaxed text-[#566C7C]">
             {{ message }}
           </p>
         </div>

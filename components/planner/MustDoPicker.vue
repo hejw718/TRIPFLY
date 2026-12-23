@@ -40,18 +40,18 @@ const fullNote = computed(() => {
 <template>
   <fieldset v-if="options.length" class="min-w-0" data-testid="must-do-picker">
     <legend class="text-card font-bold text-[#1E3240]">{{ cityName }}這趟最想做的事</legend>
-    <p class="text-desc mt-0.5 text-[#7B91A1]">勾了優先排進去，其他天自動排</p>
+    <p class="text-desc mt-0.5 text-[#566C7C]">勾了優先排進去，其他天自動排</p>
 
     <template v-for="group in [{ key: 'full', title: '整天', sub: '樂園・近郊一日遊', items: fullOptions }, { key: 'half', title: '半天', sub: '市區景點', items: halfOptions }]" :key="group.key">
       <div v-if="group.items.length" class="mt-4">
         <div class="flex items-baseline justify-between gap-2">
           <p class="text-label font-semibold text-[#1E3240]">
-            {{ group.title }}<span class="text-mini ml-1.5 font-normal text-[#7B91A1]">{{ group.sub }}</span>
+            {{ group.title }}<span class="text-mini ml-1.5 font-normal text-[#566C7C]">{{ group.sub }}</span>
           </p>
           <span
             v-if="group.key === 'full'"
             class="text-mini shrink-0 rounded-full px-2 py-0.5 font-mono-num font-medium"
-            :class="hint?.over ? 'bg-[#FDF6F3] text-[#B84A27]' : 'bg-[#EEF3F6] text-[#5D7485]'"
+            :class="hint?.over ? 'bg-[#FDF6F3] text-[#B84A27]' : 'bg-[#EEF3F6] text-[#566C7C]'"
             data-testid="must-do-quota"
           >已選 {{ fullDays }}／{{ room }} 天</span>
         </div>
@@ -85,7 +85,7 @@ const fullNote = computed(() => {
         <p
           v-if="group.key === 'full' && fullNote"
           class="text-desc mt-1.5"
-          :class="hint?.over ? 'font-medium text-[#B84A27]' : 'text-[#7B91A1]'"
+          :class="hint?.over ? 'font-medium text-[#B84A27]' : 'text-[#566C7C]'"
           role="status"
           data-testid="must-do-hint"
         >{{ fullNote }}</p>

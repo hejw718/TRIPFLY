@@ -32,11 +32,11 @@ const options = computed(() => [
 <template>
   <fieldset class="min-w-0" data-testid="hotel-base-picker">
     <legend class="text-card font-bold text-[#1E3240]">進出機場與住宿</legend>
-    <p class="text-desc mt-0.5 text-[#7B91A1]">同一個機場進出就住一個地方；不同機場就沿路換住宿</p>
+    <p class="text-desc mt-0.5 text-[#566C7C]">同一個機場進出就住一個地方；不同機場就沿路換住宿</p>
 
     <div class="mt-3 grid grid-cols-2 gap-2">
       <label class="block">
-        <span class="text-label mb-1 block text-[#7B91A1]">抵達機場</span>
+        <span class="text-label mb-1 block text-[#566C7C]">抵達機場</span>
         <span class="relative block">
           <select
             class="text-body input input-sm w-full appearance-none pr-8"
@@ -46,11 +46,11 @@ const options = computed(() => [
           >
             <option v-for="a in airports" :key="a.code" :value="a.code">{{ a.label }}</option>
           </select>
-          <ChevronIcon class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B91A1]" />
+          <ChevronIcon class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#566C7C]" />
         </span>
       </label>
       <label class="block">
-        <span class="text-label mb-1 block text-[#7B91A1]">回程機場</span>
+        <span class="text-label mb-1 block text-[#566C7C]">回程機場</span>
         <span class="relative block">
           <select
             class="text-body input input-sm w-full appearance-none pr-8"
@@ -60,7 +60,7 @@ const options = computed(() => [
           >
             <option v-for="a in airports" :key="a.code" :value="a.code">{{ a.label }}</option>
           </select>
-          <ChevronIcon class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B91A1]" />
+          <ChevronIcon class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#566C7C]" />
         </span>
       </label>
     </div>
@@ -83,7 +83,7 @@ const options = computed(() => [
         />
         <span class="min-w-0">
           <span class="text-body block font-medium text-[#1E3240]">{{ opt.title }}</span>
-          <span class="text-mini block text-[#7B91A1]">
+          <span class="text-mini block text-[#566C7C]">
             {{ opt.desc }}<template v-if="labels.autoChoice === opt.key">・建議</template>
           </span>
         </span>

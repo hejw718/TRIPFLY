@@ -121,7 +121,7 @@ defineEmits<{
               v-if="!readonly"
               type="button"
               class="text-mini rounded-full border px-2 py-0.5 font-medium transition-colors"
-              :class="mealLabel ? 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]' : 'border-dashed border-[#C9D6DF] text-[#8FA4B3] hover:text-[#5D7485]'"
+              :class="mealLabel ? 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]' : 'border-dashed border-[#C9D6DF] text-[#8FA4B3] hover:text-[#566C7C]'"
               :aria-label="`餐別標籤：${mealLabel || '無'}，點按修改`"
               @click.stop="$emit('open', idx)"
             >
@@ -162,11 +162,11 @@ defineEmits<{
             {{ displayName }}
           </h3>
           <!-- 暫定住宿也要露出備註：抵達日的「先到住宿寄放行李」說明這 30 分鐘在做什麼 -->
-          <p v-if="isPlaceholder && note" class="text-desc w-full text-[#7B91A1]">{{ note }}</p>
-          <p v-if="isPlaceholder" class="text-desc w-full text-[#7B91A1]">點此填入你的飯店，路線與時間會更準</p>
+          <p v-if="isPlaceholder && note" class="text-desc w-full text-[#566C7C]">{{ note }}</p>
+          <p v-if="isPlaceholder" class="text-desc w-full text-[#566C7C]">點此填入你的飯店，路線與時間會更準</p>
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
-          <p v-else-if="note" class="text-desc w-full text-[#7B91A1]">{{ note }}</p>
-          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#7B91A1]">{{ place.summary }}</p>
+          <p v-else-if="note" class="text-desc w-full text-[#566C7C]">{{ note }}</p>
+          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#566C7C]">{{ place.summary }}</p>
           <p v-if="place.tips" class="text-desc w-full text-[#7A4A12]">⚠️ {{ place.tips }}</p>
           <a
             v-if="place.bookingUrl"
@@ -207,7 +207,7 @@ defineEmits<{
         <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
         <p
           v-if="delayedStop"
-          class="text-desc mt-0.5 font-mono-num text-[#5D7485] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+          class="text-desc mt-0.5 font-mono-num text-[#566C7C] flex flex-wrap items-center gap-x-2 gap-y-0.5"
         >
           <span>{{ stayLabel }}</span>
           <span

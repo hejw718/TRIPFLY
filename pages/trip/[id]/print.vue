@@ -244,7 +244,7 @@ onMounted(async () => {
                 {{ day.dateLabel }}
               </span>
             </h2>
-            <span class="font-mono-num text-[11px] text-[#525252]">
+            <span class="font-mono-num text-mini text-[#525252]">
               共 {{ day.exportStops.length }} 站
             </span>
           </div>
@@ -268,14 +268,14 @@ onMounted(async () => {
                   <div class="flex items-baseline gap-1.5 flex-wrap">
                     <span
                       v-if="stop.badge"
-                      class="inline-block border border-[#525252] px-1.5 py-0.5 text-[10px] font-semibold text-[#171717] leading-none"
+                      class="inline-block border border-[#525252] px-1.5 py-0.5 text-mini font-semibold text-[#171717] leading-none"
                     >
                       {{ stop.badge }}
                     </span>
                     <span class="text-sm font-bold text-[#171717] break-words">
                       {{ stop.displayName }}
                     </span>
-                    <span class="font-mono-num text-[11px] text-[#525252]">
+                    <span class="font-mono-num text-mini text-[#525252]">
                       ({{ formatDurationShortZh(stop.stayMinutes) }})
                     </span>
                   </div>
@@ -290,7 +290,7 @@ onMounted(async () => {
 
                   <p
                     v-if="stop.place.summary || stop.openHoursLabel"
-                    class="text-[11px] leading-relaxed text-[#525252] break-words"
+                    class="text-mini leading-relaxed text-[#525252] break-words"
                   >
                     {{ stop.place.summary }}
                     <span v-if="stop.openHoursLabel">
@@ -301,7 +301,7 @@ onMounted(async () => {
               </div>
 
               <!-- 站間交通段 -->
-              <div v-if="stop.segmentToNext" class="grid grid-cols-12 gap-2 text-[11px] text-[#404040]">
+              <div v-if="stop.segmentToNext" class="grid grid-cols-12 gap-2 text-mini text-[#404040]">
                 <div class="col-span-3 sm:col-span-2" />
                 <div class="col-span-9 sm:col-span-10 pl-3 border-l border-[#A3A3A3] py-0.5">
                   ↓ {{ stop.segmentToNext.modeShort }}
@@ -321,7 +321,7 @@ onMounted(async () => {
           </p>
         </section>
 
-        <footer class="pt-4 border-t border-[#D4D4D4] flex items-center justify-between text-[11px] text-[#737373]">
+        <footer class="pt-4 border-t border-[#D4D4D4] flex items-center justify-between text-mini text-[#737373]">
           <span>由直直走 SmoothWay 整理</span>
           <span>時間與交通為估算參考，請依現場路況調整</span>
         </footer>

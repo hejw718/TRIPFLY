@@ -67,7 +67,7 @@ const statusBadge = computed(() => {
       </div>
       <h4 class="text-card break-words font-bold text-[#1E3240]">{{ row.pass.name }}</h4>
       <p class="text-desc font-mono-num font-semibold text-[#1E3240]">{{ row.pass.priceText }}</p>
-      <p class="text-desc text-[#5D7485]">{{ row.verdict }}</p>
+      <p class="text-desc text-[#566C7C]">{{ row.verdict }}</p>
 
       <template v-if="row.coveredCount > 0">
         <button
@@ -80,7 +80,7 @@ const statusBadge = computed(() => {
         </button>
         <div
           v-if="expanded"
-          class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#5D7485]"
+          class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#566C7C]"
         >
           <p v-if="row.coveredStops.length > 0">
             {{ row.coveredStops.map((stop) => `D${stop.dayNumber} ${stop.name}`).join("・") }}
@@ -118,9 +118,9 @@ const statusBadge = computed(() => {
       />
       <p
         v-else
-        class="text-desc rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[#5D7485]"
+        class="text-desc rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[#566C7C]"
       >
-        <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
+        <span class="text-[#566C7C]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
       </p>
     </div>
   </div>

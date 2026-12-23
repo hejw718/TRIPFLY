@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
         <span v-if="props.overrideMode === opt.value" aria-hidden="true" class="text-[#4A6B5D]">✓</span>
         <span
           v-else-if="!props.overrideMode && props.effectiveMode === opt.value"
-          class="text-desc text-[#7B91A1]"
+          class="text-desc text-[#566C7C]"
         >
           目前
         </span>
@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
         type="button"
         role="option"
         :aria-selected="!props.overrideMode"
-        class="text-desc flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg border-t border-[#E6EEF3] px-3 py-2 text-left text-[#5D7485] transition-colors hover:bg-[#F4F7F9]"
+        class="text-desc flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg border-t border-[#E6EEF3] px-3 py-2 text-left text-[#566C7C] transition-colors hover:bg-[#F4F7F9]"
         @click.stop="choose(undefined)"
       >
         <span>跟隨全天</span>

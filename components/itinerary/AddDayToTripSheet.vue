@@ -62,8 +62,8 @@ watch(() => props.open, () => (showOther.value = false));
   <div class="space-y-4" data-scroll-lock-allow data-testid="add-day-sheet">
     <div>
       <h3 class="text-card font-bold text-[#1E3240]">把 DAY {{ String(dayNumber).padStart(2, "0") }} 加到我的行程</h3>
-      <p class="text-desc mt-0.5 break-words text-[#5D7485]">{{ day?.title }}・{{ day?.stops.length || 0 }} 站</p>
-      <p class="text-desc mt-1 text-[#7B91A1]">選一份行程，下一步再選放第幾天、取代或接在後面。</p>
+      <p class="text-desc mt-0.5 break-words text-[#566C7C]">{{ day?.title }}・{{ day?.stops.length || 0 }} 站</p>
+      <p class="text-desc mt-1 text-[#566C7C]">選一份行程，下一步再選放第幾天、取代或接在後面。</p>
     </div>
 
     <div v-if="grouped.same.length" class="space-y-2">
@@ -78,17 +78,17 @@ watch(() => props.open, () => (showOther.value = false));
       >
         <span class="min-w-0">
           <span class="text-body block truncate font-semibold text-[#1E3240]">{{ t.title }}</span>
-          <span class="text-desc block text-[#5D7485]">{{ t.daysCount }} 天・{{ t.stopsCount }} 站<template v-if="t.startDate">・{{ t.startDate }} 出發</template></span>
+          <span class="text-desc block text-[#566C7C]">{{ t.daysCount }} 天・{{ t.stopsCount }} 站<template v-if="t.startDate">・{{ t.startDate }} 出發</template></span>
         </span>
         <span class="text-desc shrink-0 text-[#4A6B5D]">選這份 →</span>
       </button>
     </div>
-    <p v-else class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2.5 text-[#5D7485]">
+    <p v-else class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2.5 text-[#566C7C]">
       這台裝置上還沒有{{ itinerary.cityName }}的行程，可以直接用這天開一份新的。
     </p>
 
     <div v-if="grouped.other.length">
-      <button type="button" data-testid="add-day-other-toggle" class="text-desc text-[#5D7485] underline-offset-2 hover:underline" @click="showOther = !showOther">
+      <button type="button" data-testid="add-day-other-toggle" class="text-desc text-[#566C7C] underline-offset-2 hover:underline" @click="showOther = !showOther">
         {{ showOther ? "收起" : `其他目的地的行程（${grouped.other.length}）` }}
       </button>
       <div v-if="showOther" class="mt-2 space-y-2">
@@ -104,7 +104,7 @@ watch(() => props.open, () => (showOther.value = false));
             <span class="text-body block truncate font-semibold text-[#1E3240]">{{ t.title }}</span>
             <span class="text-desc block text-[#B84A27]">目的地是{{ t.destination }}，跟這條路線不同</span>
           </span>
-          <span class="text-desc shrink-0 text-[#5D7485]">還是加 →</span>
+          <span class="text-desc shrink-0 text-[#566C7C]">還是加 →</span>
         </button>
       </div>
     </div>

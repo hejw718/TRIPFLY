@@ -88,7 +88,7 @@ onMounted(() => {
     class="bg-[#F4F0E8] border border-[#E7E2D9] px-4 py-3 flex flex-col items-center justify-center text-center"
     :class="config.heightClass"
   >
-    <span class="font-mono-num text-[10px] tracking-[0.18em] text-[#A8A29E] uppercase">
+    <span class="font-mono-num text-mini tracking-[0.18em] text-[#A8A29E] uppercase">
       AD SLOT PREVIEW · {{ config.code }}
     </span>
     <p class="text-xs text-[#78716C] mt-1">

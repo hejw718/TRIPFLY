@@ -10,7 +10,7 @@ const coupon = computed(() => matchCouponForStop(props.name))
 </script>
 
 <template>
-  <p v-if="coupon" class="mt-1 text-[11px] leading-relaxed">
+  <p v-if="coupon" class="mt-1 text-mini leading-relaxed">
     <a
       :href="couponHref(coupon, 'stop_hint')"
       target="_blank"

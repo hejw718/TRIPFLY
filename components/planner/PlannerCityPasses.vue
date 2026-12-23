@@ -44,7 +44,7 @@ const { trackEvent } = useAnalytics();
         <h2 class="text-card font-semibold text-[#1E3240]">
           本路線常用票券
         </h2>
-        <p class="text-desc text-[#7B91A1]">
+        <p class="text-desc text-[#566C7C]">
           依站點／路段精準標記：景點票只綁付費站點，交通票只綁適用路段。
         </p>
       </div>
@@ -60,7 +60,7 @@ const { trackEvent } = useAnalytics();
               <p class="text-card font-semibold text-[#1E3240]">
                 {{ pass.name }}
               </p>
-              <p class="text-desc font-mono-num text-[#7B91A1] mt-0.5">
+              <p class="text-desc font-mono-num text-[#566C7C] mt-0.5">
                 {{ pass.provider }} · {{ pass.priceText }}
                 <span
                   v-if="usedSegments > 0"
@@ -122,7 +122,7 @@ const { trackEvent } = useAnalytics();
               :class="
                 owned
                   ? 'text-[#4A6B5D] font-semibold'
-                  : 'text-[#7B91A1] hover:text-[#1E3240]'
+                  : 'text-[#566C7C] hover:text-[#1E3240]'
               "
               @click="emit('toggleOwned', pass.id)"
             >

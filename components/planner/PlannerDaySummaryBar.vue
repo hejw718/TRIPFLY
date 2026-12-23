@@ -27,7 +27,7 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
 <template>
 <div class="text-desc paper-panel px-3.5 py-2">
   <div class="flex items-center gap-2">
-    <p class="min-w-0 flex-1 truncate text-[#5D7485]">
+    <p class="min-w-0 flex-1 truncate text-[#566C7C]">
       <template v-if="stopCount >= 2">
         <template v-if="overfull">
           <span class="font-semibold text-[#B84A27]">⚠️ 排太滿（至 {{ dayEndLabel }}）</span>
@@ -57,7 +57,7 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
       詳情 {{ showDetail ? "▴" : "▾" }}
     </button>
   </div>
-  <div v-if="showDetail" class="text-desc mt-2 space-y-1 border-t border-[#E6EEF3] pt-2 text-[#5D7485]">
+  <div v-if="showDetail" class="text-desc mt-2 space-y-1 border-t border-[#E6EEF3] pt-2 text-[#566C7C]">
     <p>移動總計 {{ formatDurationZh(summary.travelMinutes) }}（{{ summary.totalKm }} km）<template v-if="summary.gapMinutes > 0">，中間空出 {{ formatDurationZh(summary.gapMinutes) }}</template></p>
     <p>當日停留 {{ summary.stayHours }} 小時（不含住宿過夜／等飛機）</p>
     <p v-if="hasRouteSuggestion">

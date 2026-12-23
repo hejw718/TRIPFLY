@@ -1039,7 +1039,7 @@ onBeforeUnmount(() => {
             :class="
               activeDayIndex === idx
                 ? 'bg-[#1E3240] text-white font-semibold'
-                : 'bg-white border border-[#D7E1E8] text-[#5D7485]'
+                : 'bg-white border border-[#D7E1E8] text-[#566C7C]'
             "
             @click="selectDay(idx)"
           >
@@ -1087,9 +1087,9 @@ onBeforeUnmount(() => {
 
         <!-- 時間軸｜地圖 分頁 -->
         <div class="flex rounded-full border border-[#D7E1E8] bg-white p-1" role="tablist" aria-label="手冊檢視">
-          <button type="button" role="tab" :aria-selected="activeTab === 'timeline'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'timeline' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'timeline'">時間軸</button>
-          <button type="button" role="tab" :aria-selected="activeTab === 'map'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'map' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'map'">地圖</button>
-          <button v-if="isPicturebookTheme" type="button" role="tab" :aria-selected="activeTab === 'book'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'book' ? 'bg-[#1E3240] text-white' : 'text-[#5D7485]'" @click="activeTab = 'book'">繪本</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'timeline'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'timeline' ? 'bg-[#1E3240] text-white' : 'text-[#566C7C]'" @click="activeTab = 'timeline'">時間軸</button>
+          <button type="button" role="tab" :aria-selected="activeTab === 'map'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'map' ? 'bg-[#1E3240] text-white' : 'text-[#566C7C]'" @click="activeTab = 'map'">地圖</button>
+          <button v-if="isPicturebookTheme" type="button" role="tab" :aria-selected="activeTab === 'book'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'book' ? 'bg-[#1E3240] text-white' : 'text-[#566C7C]'" @click="activeTab = 'book'">繪本</button>
         </div>
 
         <!-- ③ 手繪互動時間地圖 -->
@@ -1134,7 +1134,7 @@ onBeforeUnmount(() => {
 
           <div
             v-if="currentDayPlaces.length === 0"
-            class="rounded-2xl bg-white border border-dashed border-[#C9D6DF] p-8 text-center text-xs text-[#5D7485]"
+            class="rounded-2xl bg-white border border-dashed border-[#C9D6DF] p-8 text-center text-xs text-[#566C7C]"
           >
             這一天尚未安排景點。
           </div>
@@ -1207,7 +1207,7 @@ onBeforeUnmount(() => {
                 <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
                 <p
                   v-if="delayedStops[idx]"
-                  class="font-mono-num text-xs text-[#5D7485] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+                  class="font-mono-num text-xs text-[#566C7C] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
                 >
                   <span>{{ getStopStayLabel(idx) }}</span>
                   <span v-if="delayedStops[idx].delayAddedMin > 0" class="text-[#B85D3B] font-semibold">比原訂晚 {{ formatDurationZh(delayedStops[idx].delayAddedMin) }}</span>
@@ -1254,7 +1254,7 @@ onBeforeUnmount(() => {
 
             <!-- 非目前／下一站只留一顆調整鈕，其餘收進抽屜 -->
             <div v-if="delayedStops[idx] && !isFocusStop(idx)" class="flex justify-end pt-1 border-t border-[#F0F4F7]">
-              <button type="button" class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-mini text-[#5D7485] h-9" @click="stopSheetIdx = idx">調整</button>
+              <button type="button" class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-mini text-[#566C7C] h-9" @click="stopSheetIdx = idx">調整</button>
             </div>
             <!-- 目前／下一站：延誤順延與鎖定快捷鍵 -->
             <div v-if="delayedStops[idx] && isFocusStop(idx)" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F4F7] text-mini">
@@ -1264,7 +1264,7 @@ onBeforeUnmount(() => {
                 :class="
                   delayedStops[idx].isLocked
                     ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
-                    : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485]'
+                    : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#566C7C]'
                 "
                 @click="toggleStopLock(idx)"
               >
@@ -1286,7 +1286,7 @@ onBeforeUnmount(() => {
                   延誤 30 分
                 </button>
               </template>
-              <span class="basis-full text-mini text-[#5D7485]" data-testid="delay-local-note">只改這支手機上的時間，不會動到原本的行程</span>
+              <span class="basis-full text-mini text-[#566C7C]" data-testid="delay-local-note">只改這支手機上的時間，不會動到原本的行程</span>
             </div>
 
             <!-- 固定行程衝突提醒 -->
@@ -1312,7 +1312,7 @@ onBeforeUnmount(() => {
               class="pt-2 border-t border-dashed border-[#E6EEF3] text-mini leading-relaxed"
             >
               <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
-              <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#5D7485]'">
+              <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#566C7C]'">
                 {{ lastAirportWait.suggestionText }}
               </p>
             </div>
@@ -1327,13 +1327,13 @@ onBeforeUnmount(() => {
             <TimelineConnector>
               <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
             </TimelineConnector>
-            <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-mini leading-relaxed text-[#5D7485]">
+            <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-mini leading-relaxed text-[#566C7C]">
               <span class="min-w-0 max-w-full break-words font-sans text-label leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentShortText(idx) }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
               <button
                 v-if="getSegmentTicketLabel(idx)"
                 type="button"
                 class="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-sans text-mini font-medium leading-none transition-colors"
-                :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#5D7485]' : 'bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]'"
+                :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#566C7C]' : 'bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]'"
                 @click="openSegmentTicketSheet(idx)"
               >{{ getSegmentTicketLabel(idx) }}</button>
             </div>
@@ -1374,7 +1374,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               aria-label="關閉加入主畫面提示"
-              class="btn-icon-sm shrink-0 text-[#5D7485] hover:text-[#1E3240]"
+              class="btn-icon-sm shrink-0 text-[#566C7C] hover:text-[#1E3240]"
               @click="dismissInstallCard"
             >
               ×
@@ -1420,7 +1420,7 @@ onBeforeUnmount(() => {
         <div class="flex items-start gap-3">
           <div class="flex-1 min-w-0">
             <h2 class="break-words text-base font-bold text-[#1E3240]">{{ getStopDisplayName(currentDayPlaces[stopSheetIdx], stopSheetIdx) }}</h2>
-            <p class="mt-0.5 text-mini text-[#5D7485]">{{ delayedStops[stopSheetIdx]?.isLocked ? "已固定時間，延誤不會順延這一站" : "時間可調整，延誤會順延後續行程" }}</p>
+            <p class="mt-0.5 text-mini text-[#566C7C]">{{ delayedStops[stopSheetIdx]?.isLocked ? "已固定時間，延誤不會順延這一站" : "時間可調整，延誤會順延後續行程" }}</p>
             <p class="mt-1 text-mini text-[#385347]" data-testid="delay-local-note">只改這支手機上的時間，不會動到原本的行程</p>
           </div>
           <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="stopSheetIdx = null">×</button>
@@ -1428,14 +1428,14 @@ onBeforeUnmount(() => {
         <div class="mt-4 flex flex-col gap-2">
           <template v-if="!delayedStops[stopSheetIdx]?.isLocked">
             <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 text-left text-sm text-[#1E3240] active:bg-[#FDF2EC]" @click="addStopDelay(stopSheetIdx, 15)">
-              <span aria-hidden="true">🕐</span>延誤 15 分鐘<span class="text-xs text-[#5D7485]">後續行程順延</span>
+              <span aria-hidden="true">🕐</span>延誤 15 分鐘<span class="text-xs text-[#566C7C]">後續行程順延</span>
             </button>
             <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 text-left text-sm text-[#1E3240] active:bg-[#FDF2EC]" @click="addStopDelay(stopSheetIdx, 30)">
-              <span aria-hidden="true">🕐</span>延誤 30 分鐘<span class="text-xs text-[#5D7485]">後續行程順延</span>
+              <span aria-hidden="true">🕐</span>延誤 30 分鐘<span class="text-xs text-[#566C7C]">後續行程順延</span>
             </button>
           </template>
           <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border px-4 text-left text-sm" :class="delayedStops[stopSheetIdx]?.isLocked ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#1E3240]'" @click="toggleStopLock(stopSheetIdx)">
-            <span aria-hidden="true">🔒</span>{{ delayedStops[stopSheetIdx]?.isLocked ? "取消固定時間" : "設為固定時間" }}<span class="text-xs text-[#5D7485]">{{ delayedStops[stopSheetIdx]?.isLocked ? "恢復可順延" : "訂位／航班建議固定" }}</span>
+            <span aria-hidden="true">🔒</span>{{ delayedStops[stopSheetIdx]?.isLocked ? "取消固定時間" : "設為固定時間" }}<span class="text-xs text-[#566C7C]">{{ delayedStops[stopSheetIdx]?.isLocked ? "恢復可順延" : "訂位／航班建議固定" }}</span>
           </button>
           <a v-if="isPlaceholderHotelId(currentDayPlaces[stopSheetIdx].id)" :href="`/planner/${route.params.id}?step=2`" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-sm font-medium text-[#1E3240]">
             <span aria-hidden="true">🏨</span>填入我的飯店
@@ -1471,7 +1471,7 @@ onBeforeUnmount(() => {
             :return-airport-name="returnAirportName"
           />
           <div v-if="allHotels.length > 0" class="space-y-2">
-            <p class="font-mono-num text-mini uppercase tracking-wider text-[#5D7485]">住宿</p>
+            <p class="font-mono-num text-mini uppercase tracking-wider text-[#566C7C]">住宿</p>
             <div
               v-for="stay in allHotels"
               :key="stay.id"
@@ -1479,10 +1479,10 @@ onBeforeUnmount(() => {
             >
               <div class="min-w-0">
                 <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ stay.place.name }}</p>
-                <p class="font-mono-num text-mini text-[#5D7485]">
+                <p class="font-mono-num text-mini text-[#566C7C]">
                   {{ stayDateLabel(stay.checkInDay) }} 入住 → {{ stayDateLabel(stay.checkOutDay) }} 退房
                 </p>
-                <p v-if="stay.note" class="text-mini text-[#5D7485] min-w-0 break-words">{{ stay.note }}</p>
+                <p v-if="stay.note" class="text-mini text-[#566C7C] min-w-0 break-words">{{ stay.note }}</p>
                 <div
                   v-if="privateBookings[stay.id]"
                   data-testid="handbook-hotel-booking"
@@ -1494,7 +1494,7 @@ onBeforeUnmount(() => {
                   <p
                     v-if="cancelDeadlineStatus(privateBookings[stay.id])"
                     :class="{
-                      'text-[#5D7485]': cancelDeadlineStatus(privateBookings[stay.id])?.tone === 'past',
+                      'text-[#566C7C]': cancelDeadlineStatus(privateBookings[stay.id])?.tone === 'past',
                       'text-[#B84A27] font-semibold': cancelDeadlineStatus(privateBookings[stay.id])?.tone === 'soon',
                     }"
                   >
@@ -1509,7 +1509,7 @@ onBeforeUnmount(() => {
                     >{{ privateBookings[stay.id].phone }}</a>
                     <span v-else>{{ privateBookings[stay.id].phone }}</span>
                   </p>
-                  <p class="text-mini text-[#5D7485]">只有你和共編的人看得到</p>
+                  <p class="text-mini text-[#566C7C]">只有你和共編的人看得到</p>
                 </div>
               </div>
               <a
@@ -1564,7 +1564,7 @@ onBeforeUnmount(() => {
               <p><span class="font-semibold text-[#1E3240]">狀態：</span>{{ ticketSheet.status }}</p>
               <p v-if="ticketSheet.note">{{ ticketSheet.note }}</p>
               <label v-if="ticketSheet.passId" class="block">
-                <span class="mb-1 block text-mini text-[#5D7485]">我的憑證連結（只存在這台手機）</span>
+                <span class="mb-1 block text-mini text-[#566C7C]">我的憑證連結（只存在這台手機）</span>
                 <input
                   :value="ticketSheet.url || ''"
                   type="url"
@@ -1663,7 +1663,7 @@ onBeforeUnmount(() => {
 .hb-head-blueprint .text-\[\#1E3240\] {
   color: #ffffff;
 }
-.hb-head-blueprint .text-\[\#5D7485\] {
+.hb-head-blueprint .text-\[\#566C7C\] {
   color: rgb(255 255 255 / 0.82);
 }
 .hb-head-blueprint .text-\[\#4A6B5D\],

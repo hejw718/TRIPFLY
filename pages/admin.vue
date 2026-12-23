@@ -264,7 +264,7 @@ function formatDate(iso: string) {
         class="mt-6 h-11 w-full rounded-full border border-[#D7E1E8] bg-white px-4 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
       >
 
-      <p class="mt-4 text-xs text-[#7B91A1]">
+      <p class="mt-4 text-xs text-[#566C7C]">
         共 {{ filtered.length }} 篇旅人投稿
       </p>
 
@@ -283,13 +283,13 @@ function formatDate(iso: string) {
             >
               {{ item.title }}
             </NuxtLink>
-            <span v-if="item.hidden" class="rounded-full bg-[#FDF0EC] px-2 py-0.5 text-[11px] font-semibold text-[#9C4221]">
+            <span v-if="item.hidden" class="rounded-full bg-[#FDF0EC] px-2 py-0.5 text-mini font-semibold text-[#9C4221]">
               已隱藏
             </span>
             <span v-if="item.editorial" class="badge badge-success badge-pill badge-sm">站方上稿</span>
             <span v-if="item.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm">Pass 路線</span>
           </div>
-          <p class="mt-1 text-xs text-[#7B91A1]">
+          <p class="mt-1 text-xs text-[#566C7C]">
             {{ item.cityName }}・{{ item.daysCount }} 天・發布 {{ formatDate(item.publishedAt || item.updatedAt) }}・{{ item.hasOwner ? '已綁帳號' : '訪客發布' }}
           </p>
 
@@ -413,7 +413,7 @@ function formatDate(iso: string) {
                 placeholder="Q：24H 和 48H 要買哪一種？&#10;A：……&#10;&#10;Q：Pass 什麼時候開始計時？&#10;A：……"
                 class="w-full rounded-xl border border-[#D7E1E8] bg-white px-3 py-2 font-mono text-xs text-[#1E3240] outline-none focus:border-[#4A6B5D]"
               />
-              <span class="text-xs text-[#7B91A1]">讀到 {{ faqPreview.length }} 題</span>
+              <span class="text-xs text-[#566C7C]">讀到 {{ faqPreview.length }} 題</span>
             </label>
             <div class="flex flex-wrap gap-2">
               <button
@@ -439,7 +439,7 @@ function formatDate(iso: string) {
       <h2 class="mt-10 text-lg font-bold text-[#1E3240]">
         已封鎖暱稱
       </h2>
-      <p v-if="!blocked.length" class="mt-2 text-sm text-[#7B91A1]">
+      <p v-if="!blocked.length" class="mt-2 text-sm text-[#566C7C]">
         目前沒有封鎖任何暱稱。
       </p>
       <ul v-else class="mt-3 space-y-2">
@@ -449,7 +449,7 @@ function formatDate(iso: string) {
           class="flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-white px-4 py-3"
         >
           <span class="min-w-0 break-words text-sm font-semibold text-[#1E3240]">{{ entry.nickname }}</span>
-          <span class="text-xs text-[#7B91A1]">{{ formatDate(entry.blockedAt) }} 封鎖</span>
+          <span class="text-xs text-[#566C7C]">{{ formatDate(entry.blockedAt) }} 封鎖</span>
           <button
             type="button"
             class="ml-auto h-9 rounded-full bg-[#EEF3F1] px-3 text-xs font-semibold text-[#3C5464]"

@@ -71,14 +71,14 @@ function placeCoveringPassLabel(place: Place): string | null {
         <h2 class="text-card font-semibold tracking-wide text-[#1E3240]">
           {{ cityLabel }} 景點資料庫
         </h2>
-        <span class="text-mini font-mono-num text-[#7B91A1]">
+        <span class="text-mini font-mono-num text-[#566C7C]">
           {{ places.length }} PLACES
         </span>
       </div>
 
       <p
         v-if="aiStatus === 'loading'"
-        class="text-desc text-[#5D7485] bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1.5"
+        class="text-desc text-[#566C7C] bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1.5"
       >
         正在請 AI 挑選{{ cityLabel }}的景點與餐廳，約需 10–20 秒…
       </p>
@@ -112,7 +112,7 @@ function placeCoveringPassLabel(place: Place): string | null {
         class="text-desc flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-[#C9D6DF] px-3 py-2.5 text-left text-[#385347] hover:border-[#4A6B5D]"
         @click="emit('importRouteText')"
       >
-        <span><span class="font-medium text-[#1E3240]">📋 貼上整篇網路行程</span><span class="block text-[#7B91A1]">好幾天的也可以，自動分天、用地址找位置</span></span>
+        <span><span class="font-medium text-[#1E3240]">📋 貼上整篇網路行程</span><span class="block text-[#566C7C]">好幾天的也可以，自動分天、用地址找位置</span></span>
         <span aria-hidden="true">→</span>
       </button>
 
@@ -141,7 +141,7 @@ function placeCoveringPassLabel(place: Place): string | null {
           :class="
             activePlaceCategory === cat
               ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-              : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+              : 'bg-white text-[#566C7C] border-[#D7E1E8] hover:border-[#1E3240]'
           "
           @click="activePlaceCategory = cat"
         >
@@ -172,7 +172,7 @@ function placeCoveringPassLabel(place: Place): string | null {
           :class="
             activeSceneTag === tag
               ? 'bg-[#4A6B5D] text-[#F4F7F9] border-[#4A6B5D]'
-              : 'bg-white text-[#5D7485] border-[#D7E1E8] hover:border-[#4A6B5D]'
+              : 'bg-white text-[#566C7C] border-[#D7E1E8] hover:border-[#4A6B5D]'
           "
           @click="activeSceneTag = activeSceneTag === tag ? '' : tag"
         >
@@ -193,7 +193,7 @@ function placeCoveringPassLabel(place: Place): string | null {
         v-if="searchQuery.trim() && places.length === 0"
         class="border border-dashed border-[#C9D6DF] bg-[#F4F7F9] p-3.5 text-center space-y-2.5"
       >
-        <p class="text-desc text-[#5D7485]">
+        <p class="text-desc text-[#566C7C]">
           本地庫尚無「<strong class="text-[#1E3240]">{{ searchQuery.trim() }}</strong>」
         </p>
         <button
@@ -228,7 +228,7 @@ function placeCoveringPassLabel(place: Place): string | null {
                 class="text-mini ml-1 inline-block rounded-full bg-[#1E3240] px-1.5 py-px align-middle font-medium text-white"
               >{{ scheduledLabel(place) }}</span>
             </p>
-            <p class="text-desc font-mono-num text-[#7B91A1] mt-0.5">
+            <p class="text-desc font-mono-num text-[#566C7C] mt-0.5">
               {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}<template v-if="sceneTagsOf(place).length"> · {{ sceneTagsOf(place).join("・") }}</template>
             </p>
           </div>

@@ -30,7 +30,7 @@ const comingSoon: Array<{ cityId: CityId; label: string; note: string }> = [
   <div class="max-w-5xl mx-auto px-5 sm:px-8 py-12">
     <p class="text-xs text-[#4A6B5D] font-medium">交通與票券整理</p>
     <h1 class="mt-1 text-2xl sm:text-3xl font-bold text-[#1E3240]">機場與交通票券懶人包</h1>
-    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-[#5D7485]">
+    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-[#566C7C]">
       目前已完成釜山、首爾與京阪神三篇。其他城市還在整理，先標示清楚，不會把你連到別的城市。
     </p>
 
@@ -47,7 +47,7 @@ const comingSoon: Array<{ cityId: CityId; label: string; note: string }> = [
             <h2 class="text-base sm:text-lg text-[#1E3240] group-hover:text-[#4A6B5D] leading-[1.5] transition-colors">
               {{ guide.seoTitle }}
             </h2>
-            <p class="text-xs text-[#5D7485] leading-[1.8]">{{ guide.intro }}</p>
+            <p class="text-xs text-[#566C7C] leading-[1.8]">{{ guide.intro }}</p>
           </div>
           <div class="hidden sm:block shrink-0 w-24 aspect-[16/10] rounded-xl overflow-hidden border border-[#D7E1E8]">
             <CityEditorialIllustration :city-id="guide.cityId" variant="mini" />
@@ -64,8 +64,8 @@ const comingSoon: Array<{ cityId: CityId; label: string; note: string }> = [
       >
         <div class="space-y-2">
           <span class="badge badge-pill">{{ item.label }} · 整理中</span>
-          <h2 class="text-base sm:text-lg text-[#5D7485]">{{ item.label }}機場與交通票券懶人包</h2>
-          <p class="text-xs text-[#7B91A1] leading-[1.8]">{{ item.note }}，完成後會出現在這裡。</p>
+          <h2 class="text-base sm:text-lg text-[#566C7C]">{{ item.label }}機場與交通票券懶人包</h2>
+          <p class="text-xs text-[#566C7C] leading-[1.8]">{{ item.note }}，完成後會出現在這裡。</p>
         </div>
         <span class="text-xs text-[#8FA4B3] pt-2 border-t border-dashed border-[#D7E1E8]">尚未發布</span>
       </div>

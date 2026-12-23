@@ -34,7 +34,7 @@ defineExpose({ el: root });
       :class="
         tab === 'timeline'
           ? 'bg-[#1E3240] text-white'
-          : 'text-[#5D7485] hover:text-[#1E3240]'
+          : 'text-[#566C7C] hover:text-[#1E3240]'
       "
       @click="emit('select', 'timeline')"
     >
@@ -46,7 +46,7 @@ defineExpose({ el: root });
       :class="
         tab === 'map'
           ? 'bg-[#1E3240] text-white'
-          : 'text-[#5D7485] hover:text-[#1E3240]'
+          : 'text-[#566C7C] hover:text-[#1E3240]'
       "
       @click="emit('select', 'map')"
     >
@@ -59,7 +59,7 @@ defineExpose({ el: root });
       :class="
         tab === 'places'
           ? 'bg-[#4A6B5D] text-white'
-          : 'text-[#5D7485] hover:text-[#1E3240]'
+          : 'text-[#566C7C] hover:text-[#1E3240]'
       "
       @click="emit('select', 'places')"
     >

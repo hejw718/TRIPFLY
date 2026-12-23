@@ -29,9 +29,9 @@ const emit = defineEmits<{
   >
     <button type="button" class="flex min-h-9 w-full items-center justify-between gap-2 py-1 text-left leading-snug" :aria-expanded="expanded" @click="expanded = !expanded">
       <span class="text-desc min-w-0 break-words font-semibold text-[#1E3240]">
-        ⚠ {{ alerts[0].title }}<span v-if="alerts.length > 1" class="font-normal text-[#7B91A1]">・共 {{ alerts.length }} 項待確認</span>
+        ⚠ {{ alerts[0].title }}<span v-if="alerts.length > 1" class="font-normal text-[#566C7C]">・共 {{ alerts.length }} 項待確認</span>
       </span>
-      <span class="text-desc shrink-0 text-[#7B91A1]">{{ expanded ? "收合" : "查看" }}</span>
+      <span class="text-desc shrink-0 text-[#566C7C]">{{ expanded ? "收合" : "查看" }}</span>
     </button>
     <ul v-if="expanded" class="mt-1 divide-y divide-[#F0F4F7] border-t border-[#EDF2F6] pt-1">
       <li
@@ -53,7 +53,7 @@ const emit = defineEmits<{
             >
               {{ alert.title }}
             </p>
-            <p class="text-desc text-[#5D7485]">
+            <p class="text-desc text-[#566C7C]">
               {{ alert.detail }}
             </p>
           </div>
@@ -70,7 +70,7 @@ const emit = defineEmits<{
           <button
             v-else-if="typeof alert.stopIdx === 'number'"
             type="button"
-            class="text-desc text-[#5D7485] hover:text-[#1E3240] underline underline-offset-4"
+            class="text-desc text-[#566C7C] hover:text-[#1E3240] underline underline-offset-4"
             @click="emit('jump-stop', alert.stopIdx)"
           >
             查看

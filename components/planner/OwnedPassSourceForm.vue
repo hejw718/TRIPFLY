@@ -42,12 +42,12 @@ function onCustomInput(value: string) {
 </script>
 
 <template>
-  <div v-if="!editing" class="text-desc flex items-center gap-2 text-[#5D7485]">
+  <div v-if="!editing" class="text-desc flex items-center gap-2 text-[#566C7C]">
     <span>已購<template v-if="source">・{{ source }}</template><template v-if="link">・已貼憑證連結</template></span>
     <button type="button" class="font-medium text-[#4A6B5D] underline-offset-2 hover:underline" @click="editing = true">編輯</button>
   </div>
   <div v-else class="space-y-1.5 rounded-lg bg-[#F4F7F9] px-3 py-2">
-    <p class="text-desc text-[#7B91A1]">在哪買的？</p>
+    <p class="text-desc text-[#566C7C]">在哪買的？</p>
     <div class="flex flex-wrap gap-1.5">
       <button
         v-for="preset in [...PRESETS, '其他']"
@@ -57,7 +57,7 @@ function onCustomInput(value: string) {
         :class="
           (preset === '其他' ? showCustom : source === preset)
             ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
-            : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#4A6B5D]'
+            : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#4A6B5D]'
         "
         @click="pick(preset)"
       >

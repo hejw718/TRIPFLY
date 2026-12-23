@@ -50,7 +50,7 @@ defineEmits<{
         @click="$emit('swap-batch')"
       >
         <span class="text-desc block font-medium text-[#1E3240]">換一批今天的景點</span>
-        <span class="text-desc mt-0.5 block text-[#7B91A1]">保留住宿、機場與鎖定站，其餘 {{ swapBatchCount }} 站換成同區順路景點</span>
+        <span class="text-desc mt-0.5 block text-[#566C7C]">保留住宿、機場與鎖定站，其餘 {{ swapBatchCount }} 站換成同區順路景點</span>
       </button>
       <button
         v-if="rainSwapCount > 0"
@@ -59,7 +59,7 @@ defineEmits<{
         @click="$emit('rain-swap')"
       >
         <span class="text-desc block font-medium text-[#1E3240]">下雨天換室內</span>
-        <span class="text-desc mt-0.5 block text-[#7B91A1]">戶外站換成同區室內景點，餐食與鎖定站保留，可復原</span>
+        <span class="text-desc mt-0.5 block text-[#566C7C]">戶外站換成同區室內景點，餐食與鎖定站保留，可復原</span>
       </button>
       <button
         v-if="hasRouteImprovement"
@@ -68,9 +68,9 @@ defineEmits<{
         @click="$emit('reorder')"
       >
         <span class="text-desc block font-medium text-[#1E3240]">只重排順路順序</span>
-        <span class="text-desc mt-0.5 block text-[#7B91A1]">景點不變，換順序少走一點路</span>
+        <span class="text-desc mt-0.5 block text-[#566C7C]">景點不變，換順序少走一點路</span>
       </button>
-      <p v-if="!overfull && !hasRouteImprovement" class="text-desc text-[#7B91A1]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
+      <p v-if="!overfull && !hasRouteImprovement" class="text-desc text-[#566C7C]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
     </div>
 </BottomSheet>
 </template>

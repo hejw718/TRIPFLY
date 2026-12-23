@@ -56,15 +56,15 @@ defineEmits<{
       <span v-else class="text-label inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-semibold text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
         <span class="whitespace-nowrap">{{ segment?.modeShort }}</span>
       </span>
-      <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#7B91A1] sm:order-none sm:w-auto sm:flex-1">
+      <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#566C7C] sm:order-none sm:w-auto sm:flex-1">
         {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
       </span>
       <span
         v-if="ticketLabel"
         class="text-mini order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium sm:order-none"
-        :class="ticketLabel === '單程票' ? 'bg-[#EEF3F6] text-[#7B91A1]' : 'bg-[#E3ECE6] text-[#385347]'"
+        :class="ticketLabel === '單程票' ? 'bg-[#EEF3F6] text-[#566C7C]' : 'bg-[#E3ECE6] text-[#385347]'"
       >{{ ticketLabel }}</span>
-      <span v-if="segment?.routeNote" class="text-desc order-4 w-full min-w-0 break-words text-[#7B91A1]" data-testid="segment-route-note">{{ segment.routeNote }}</span>
+      <span v-if="segment?.routeNote" class="text-desc order-4 w-full min-w-0 break-words text-[#566C7C]" data-testid="segment-route-note">{{ segment.routeNote }}</span>
       <span v-if="!readonly" aria-hidden="true" class="order-2 ml-auto shrink-0 px-1 text-[#8FA4B3] sm:order-none">✎</span>
       <a
         v-else-if="naverUrl"

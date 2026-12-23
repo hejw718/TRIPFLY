@@ -52,7 +52,7 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
   <div class="space-y-4" data-scroll-lock-allow data-testid="hotel-booking-sheet">
     <div>
       <h3 class="text-card font-bold text-[#1E3240]">🔒 訂房資料</h3>
-      <p class="text-desc mt-0.5 break-words text-[#5D7485]">{{ hotelName }}</p>
+      <p class="text-desc mt-0.5 break-words text-[#566C7C]">{{ hotelName }}</p>
       <p class="text-desc mt-1 text-[#4A6B5D]">只有你和共編的人看得到；公開攻略、分享連結、只能看的手冊都不會出現。</p>
     </div>
 
@@ -88,7 +88,7 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
           class="text-desc rounded-full border px-3 py-1.5 transition-colors"
           :class="draft.payment.trim() === opt
             ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
-            : 'border-[#D7E1E8] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
+            : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
           @click="draft.payment = opt"
         >
           {{ opt }}
@@ -104,7 +104,7 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
         <button
           v-if="draft.cancelDate || draft.cancelTime"
           type="button"
-          class="text-desc text-[#7B91A1] underline-offset-2 hover:underline"
+          class="text-desc text-[#566C7C] underline-offset-2 hover:underline"
           @click="draft.cancelDate = ''; draft.cancelTime = ''"
         >
           清除期限
@@ -115,7 +115,7 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
         v-else-if="cancelHint"
         role="status"
         class="text-desc"
-        :class="cancelHint.tone === 'past' ? 'text-[#7B91A1]' : cancelHint.tone === 'soon' ? 'text-[#B84A27] font-semibold' : 'text-[#4A6B5D]'"
+        :class="cancelHint.tone === 'past' ? 'text-[#566C7C]' : cancelHint.tone === 'soon' ? 'text-[#B84A27] font-semibold' : 'text-[#4A6B5D]'"
       >
         {{ cancelHint.text }}
       </p>
@@ -125,7 +125,7 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
       <button
         v-if="hasSaved"
         type="button"
-        class="text-desc rounded-full px-1 py-1.5 text-[#7B91A1] underline-offset-2 hover:text-[#B5483B] hover:underline"
+        class="text-desc rounded-full px-1 py-1.5 text-[#566C7C] underline-offset-2 hover:text-[#B5483B] hover:underline"
         @click="emit('save', undefined)"
       >
         清除這間的訂房資料

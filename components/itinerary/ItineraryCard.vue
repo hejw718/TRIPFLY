@@ -81,9 +81,9 @@ const routePreview = computed(() => {
             </span>
             <span v-if="trip.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm">Pass 路線</span>
             <span v-else-if="isDayTripItinerary(trip) && trip.daysCount !== 1" class="badge badge-info badge-pill badge-sm">一日遊</span>
-            <span v-if="partyLabel" class="text-label text-[#5D7485]">{{ partyLabel }}</span>
+            <span v-if="partyLabel" class="text-label text-[#566C7C]">{{ partyLabel }}</span>
           </span>
-          <span v-if="!compact" class="ml-auto whitespace-nowrap text-label text-[#7B91A1]">
+          <span v-if="!compact" class="ml-auto whitespace-nowrap text-label text-[#566C7C]">
             <template v-if="index !== undefined">NO.{{ String(index + 1).padStart(2, '0') }} · </template>{{ publishDate ? `${publishDate} 公開` : `更新於 ${trip.updatedAt}` }}
           </span>
         </div>
@@ -92,7 +92,7 @@ const routePreview = computed(() => {
           {{ trip.title }}
         </h3>
 
-        <p class="min-h-[2.8em] text-desc text-[#5D7485] break-words leading-relaxed">
+        <p class="min-h-[2.8em] text-desc text-[#566C7C] break-words leading-relaxed">
           {{ compact ? `從 ${routePreview[0]} 開始` : routePreview.join(' → ') }}
         </p>
       </div>
@@ -103,13 +103,13 @@ const routePreview = computed(() => {
         <p class="font-mono-num text-[#1E3240] whitespace-nowrap">
           {{ trip.totalBudgetTwd.split('（')[0] }}
         </p>
-        <p v-if="!compact" class="text-mini text-[#7B91A1]">
+        <p v-if="!compact" class="text-mini text-[#566C7C]">
           {{ trip.routeKind === 'pass' ? 'Pass 卡價・交通餐費另計' : '含當地交通餐飲門票・不含機酒' }}
         </p>
       </div>
       <!-- Pass 路線的花費就是 Pass 卡價，不靠發布者公開預算 -->
       <p v-else-if="trip.routeKind === 'pass'" class="text-mini text-[#385347]" data-testid="pass-price-note">Pass 卡價・交通餐費另計</p>
-      <p v-else class="text-label text-[#7B91A1]">預算未公開</p>
+      <p v-else class="text-label text-[#566C7C]">預算未公開</p>
       <span class="ml-auto shrink-0 whitespace-nowrap text-[#1E3240] group-hover:text-[#4A6B5D] transition-colors">
         查看動線 →
       </span>

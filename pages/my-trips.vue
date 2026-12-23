@@ -279,11 +279,11 @@ async function copyCollabLink(trip: MyTripSummary) {
       <div>
         <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240]">
           我的行程
-          <span v-if="loaded" class="font-mono-num text-base text-[#7B91A1]">
+          <span v-if="loaded" class="font-mono-num text-base text-[#566C7C]">
             （{{ trips.length }} 份）
           </span>
         </h1>
-        <p class="mt-1 text-sm text-[#5D7485]">
+        <p class="mt-1 text-sm text-[#566C7C]">
           最近編輯的排最前面。<template v-if="authUser">已登入{{ nickname ? `，公開分享署名「${nickname}」` : '' }}，換手機也找得到。</template>
         </p>
       </div>
@@ -291,7 +291,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         <button
           v-if="loaded && emptyDraftCount > 0"
           type="button"
-          class="btn btn-pill shrink-0 inline-flex items-center font-medium btn-h-md text-[#5D7485]"
+          class="btn btn-pill shrink-0 inline-flex items-center font-medium btn-h-md text-[#566C7C]"
           @click="handleCleanupEmptyDrafts"
         >
           清理空行程（{{ emptyDraftCount }} 份）
@@ -367,7 +367,7 @@ async function copyCollabLink(trip: MyTripSummary) {
       <p class="font-editorial text-lg font-bold text-[#1E3240]">
         還沒有存過的行程
       </p>
-      <p class="text-sm text-[#5D7485]">
+      <p class="text-sm text-[#566C7C]">
         依同行成員和想玩的類型自動排，或從空白開始排都可以。
       </p>
       <div class="flex flex-wrap justify-center gap-2.5 pt-1">
@@ -407,7 +407,7 @@ async function copyCollabLink(trip: MyTripSummary) {
     <!-- 搜尋無結果 -->
     <p
       v-else-if="loaded && trips.length > 0 && filteredTrips.length === 0"
-      class="mt-8 text-center text-sm text-[#5D7485]"
+      class="mt-8 text-center text-sm text-[#566C7C]"
     >
       {{
         searchQuery.trim()
@@ -457,7 +457,7 @@ async function copyCollabLink(trip: MyTripSummary) {
           <!-- 例外狀態才標：只存在這台裝置（沒登入、沒上雲端）換手機會找不到 -->
           <span
             v-if="!trip.isCloud"
-            class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-mini font-medium text-[#5D7485] shadow"
+            class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-mini font-medium text-[#566C7C] shadow"
           >
             只在這台裝置
           </span>
@@ -474,7 +474,7 @@ async function copyCollabLink(trip: MyTripSummary) {
             <!-- 刪除收進 ⋯ 選單，避免滿版紅字按鈕佔高度又容易誤觸 -->
             <button
               type="button"
-              class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg leading-none text-[#5D7485] transition-colors hover:bg-[#F4F7F9] hover:text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+              class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg leading-none text-[#566C7C] transition-colors hover:bg-[#F4F7F9] hover:text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
               :aria-label="`「${trip.title}」的更多操作`"
               aria-haspopup="menu"
               :aria-expanded="openMenuTripId === trip.id"
@@ -501,10 +501,10 @@ async function copyCollabLink(trip: MyTripSummary) {
             </div>
           </div>
 
-          <p class="font-mono-num text-xs text-[#5D7485]">
+          <p class="font-mono-num text-xs text-[#566C7C]">
             {{ dateRangeLabel(trip) }} · {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
           </p>
-          <p class="text-xs text-[#7B91A1]">
+          <p class="text-xs text-[#566C7C]">
             {{ formatLastEdited(trip.updatedAt) }}
           </p>
 
@@ -551,7 +551,7 @@ async function copyCollabLink(trip: MyTripSummary) {
           >
             {{ item.title }}
           </NuxtLink>
-          <span class="text-xs text-[#7B91A1]">署名 {{ item.authorName }}</span>
+          <span class="text-xs text-[#566C7C]">署名 {{ item.authorName }}</span>
           <button
             type="button"
             :disabled="unpublishingSlug === item.slug"

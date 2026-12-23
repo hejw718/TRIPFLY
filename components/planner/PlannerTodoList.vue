@@ -92,9 +92,9 @@ function applyTemplate() {
   <div id="trip-todos" class="paper-panel p-5 sm:p-6 space-y-3" data-testid="trip-todos">
     <div class="flex items-baseline justify-between gap-2">
       <h3 class="text-card font-bold text-[#1E3240]">🔒 代辦清單</h3>
-      <span v-if="todos.length" class="text-desc font-mono-num text-[#7B91A1]">完成 {{ doneCount }}／{{ todos.length }}</span>
+      <span v-if="todos.length" class="text-desc font-mono-num text-[#566C7C]">完成 {{ doneCount }}／{{ todos.length }}</span>
     </div>
-    <p class="text-desc text-[#5D7485]">出發前要辦的事。跟私人備註一樣，只有你和共編旅伴看得到。</p>
+    <p class="text-desc text-[#566C7C]">出發前要辦的事。跟私人備註一樣，只有你和共編旅伴看得到。</p>
 
     <ul v-if="todos.length" class="divide-y divide-[#E6EEF3]">
       <li v-for="t in todos" :key="t.id" class="flex items-center gap-2 py-1.5">
@@ -112,7 +112,7 @@ function applyTemplate() {
         </label>
         <button
           type="button"
-          class="btn-icon-sm text-desc text-[#7B91A1] hover:bg-[#F4F7F9] hover:text-[#B84A27]"
+          class="btn-icon-sm text-desc text-[#566C7C] hover:bg-[#F4F7F9] hover:text-[#B84A27]"
           :aria-label="`刪除「${t.text}」`"
           @click="remove(t.id)"
         >

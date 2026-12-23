@@ -20,7 +20,7 @@ useHead({
   <div class="mx-auto w-full min-w-0 max-w-3xl px-5 py-12 sm:px-8">
     <p class="text-xs font-medium text-[#4A6B5D]">直直走 SmoothWay</p>
     <h1 class="mt-1 break-words text-2xl font-bold text-[#1E3240] sm:text-3xl">隱私權政策</h1>
-    <p class="mt-3 text-sm leading-relaxed text-[#5D7485]">
+    <p class="mt-3 text-sm leading-relaxed text-[#566C7C]">
       最後更新：2026 年 12 月 18 日
     </p>
 

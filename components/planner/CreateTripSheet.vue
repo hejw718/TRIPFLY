@@ -135,7 +135,7 @@ async function generateAutoTrip() {
               <span class="text-card block font-semibold text-[#1E3240]">
                 依喜好自動排
               </span>
-              <span class="text-desc mt-0.5 block text-[#5D7485]">
+              <span class="text-desc mt-0.5 block text-[#566C7C]">
                 選目的地、同行成員和想玩的類型，依你們的步調自動產出順路行程。
               </span>
             </span>
@@ -154,11 +154,11 @@ async function generateAutoTrip() {
               <span class="text-card block font-semibold text-[#1E3240]">
                 我已經有行程，貼上來檢查
               </span>
-              <span class="text-desc mt-0.5 block text-[#5D7485]">
+              <span class="text-desc mt-0.5 block text-[#566C7C]">
                 貼上自己排好的行程，照你的時間、住宿和巴士建好，幫你看哪天太趕、哪段接不上。
               </span>
             </span>
-            <span class="inline-flex text-[#5D7485]">
+            <span class="inline-flex text-[#566C7C]">
               <ArrowRightIcon />
             </span>
           </button>
@@ -172,16 +172,16 @@ async function generateAutoTrip() {
               <span class="text-card block font-semibold text-[#1E3240]">
                 空白開始
               </span>
-              <span class="text-desc mt-0.5 block text-[#5D7485]">
+              <span class="text-desc mt-0.5 block text-[#566C7C]">
                 自己選目的地和天數，一站一站慢慢排。
               </span>
             </span>
-            <span class="inline-flex text-[#5D7485]">
+            <span class="inline-flex text-[#566C7C]">
               <ArrowRightIcon />
             </span>
           </button>
 
-          <p class="text-desc pt-1 text-center text-[#7B91A1]">
+          <p class="text-desc pt-1 text-center text-[#566C7C]">
             免登入就能排，登入後換手機也找得到。
           </p>
         </div>

@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
           <button
             ref="closeButtonRef"
             type="button"
-            class="rounded-full border border-[#D7E1E8] text-[#5D7485] hover:text-[#1E3240] flex items-center justify-center btn-h-sm btn-icon-sm"
+            class="rounded-full border border-[#D7E1E8] text-[#566C7C] hover:text-[#1E3240] flex items-center justify-center btn-h-sm btn-icon-sm"
             aria-label="關閉視窗"
             @click="emit('close')"
           >
@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
                   適合傳 LINE 群組
                 </span>
               </div>
-              <p class="text-desc text-[#5D7485]">
+              <p class="text-desc text-[#566C7C]">
                 旅伴點開就是無導覽列的手機出門手冊，能看倒數、導航、票券與登機證，也不會誤刪你的行程；你改完後大家重整就是最新版。
               </p>
               <div class="flex items-center gap-2 pt-1">
@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
                   可共同編輯
                 </span>
               </div>
-              <p class="text-desc text-[#5D7485]">
+              <p class="text-desc text-[#566C7C]">
                 拿到這條連結的旅伴免註冊就能一起拖曳景點、填飯店與航班，系統會自動同步回同一份行程並防止互相覆蓋。
               </p>
               <div class="flex items-center gap-2 pt-1">
@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
               </div>
               <!-- 許願池入口：旅伴打開共編連結就能丟想去的地方、按 +1 -->
               <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#4A6B5D]/20 pt-3">
-                <p class="text-desc min-w-0 flex-1 basis-52 text-[#5D7485]">
+                <p class="text-desc min-w-0 flex-1 basis-52 text-[#566C7C]">
                   <span class="font-semibold text-[#1E3240]">許願池</span>：還沒決定去哪？旅伴用這條連結就能丟想去的地方、按「我也想去」，最多人想去的再排進行程。
                 </p>
                 <button
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <div class="text-desc flex flex-col items-start gap-1.5 pt-1 text-[#7B91A1] sm:flex-row sm:items-center sm:justify-between">
+            <div class="text-desc flex flex-col items-start gap-1.5 pt-1 text-[#566C7C] sm:flex-row sm:items-center sm:justify-between">
               <span class="leading-relaxed">
                 {{
                   cloudStorageMode === "cloudflare-kv"

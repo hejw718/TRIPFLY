@@ -26,9 +26,9 @@ const count = (key: string) => props.members?.[key] ?? (key === 'adults' ? 2 : 0
   <div class="paper-panel p-3.5 space-y-2.5">
     <details>
       <summary class="text-card cursor-pointer list-none font-bold text-[#1E3240]">
-        同行成員 <span class="text-desc ml-1 font-normal text-[#7B91A1]">{{ summary }}・點此調整</span>
+        同行成員 <span class="text-desc ml-1 font-normal text-[#566C7C]">{{ summary }}・點此調整</span>
       </summary>
-      <p class="text-desc mt-1 text-[#7B91A1]">影響步調；有阿公阿嬤會避開階梯多的站</p>
+      <p class="text-desc mt-1 text-[#566C7C]">影響步調；有阿公阿嬤會避開階梯多的站</p>
       <div class="divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
         <div v-for="row in MEMBER_ROWS" :key="row.key" class="flex h-11 items-center justify-between gap-3 px-3.5">
           <p class="text-desc whitespace-nowrap text-[#1E3240]">{{ row.label }}</p>

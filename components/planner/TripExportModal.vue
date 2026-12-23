@@ -427,11 +427,11 @@ function handleOpenPrintPage() {
     <div v-if="!inline" class="flex items-center justify-between gap-3 px-5 pt-1 pb-3 border-b border-[#E5ECEF]">
       <div class="min-w-0">
         <h2 class="text-card font-bold text-[#1E3240] truncate">傳給旅伴</h2>
-        <p class="text-desc text-[#5D7485] truncate">{{ model.title }}</p>
+        <p class="text-desc text-[#566C7C] truncate">{{ model.title }}</p>
       </div>
       <button
         type="button"
-        class="text-desc h-[34px] px-3 rounded-full border border-[#D7E1E8] font-medium text-[#5D7485] hover:text-[#1E3240] shrink-0"
+        class="text-desc h-[34px] px-3 rounded-full border border-[#D7E1E8] font-medium text-[#566C7C] hover:text-[#1E3240] shrink-0"
         aria-label="關閉"
         @click="emit('close')"
       >
@@ -469,7 +469,7 @@ function handleOpenPrintPage() {
 
       <!-- 風格：手冊連結、全程圖片、AI 指令共用 -->
       <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="選個樣子">
-        <span class="text-desc mr-1 text-[#7B91A1]">選個樣子</span>
+        <span class="text-desc mr-1 text-[#566C7C]">選個樣子</span>
         <button
           v-for="opt in themeOptions"
           :key="opt.id"
@@ -480,14 +480,14 @@ function handleOpenPrintPage() {
           :class="
             selectedTheme === opt.id
               ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
-              : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
+              : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#94A8B6]'
           "
           @click="selectTheme(opt.id)"
         >
           <span class="inline-block w-2 h-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
           <span>{{ opt.label }}</span>
         </button>
-        <span class="text-desc text-[#7B91A1]">手冊和圖片一起換</span>
+        <span class="text-desc text-[#566C7C]">手冊和圖片一起換</span>
       </div>
       <!-- 季節圖卡：只影響圖片，手冊的季節裝飾另外選 -->
       <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}圖卡`" data-testid="season-style-picker">
@@ -502,7 +502,7 @@ function handleOpenPrintPage() {
           :class="
             seasonChoice === opt.id
               ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
-              : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
+              : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#94A8B6]'
           "
           @click="selectSeasonStyle(opt.id)"
         >
@@ -516,7 +516,7 @@ function handleOpenPrintPage() {
           <div class="flex items-center justify-between gap-3 py-3.5 first:pt-0">
             <div class="min-w-0">
               <p class="text-card font-bold text-[#1E3240]">傳連結給旅伴看</p>
-              <p class="text-desc text-[#5D7485]">
+              <p class="text-desc text-[#566C7C]">
                 {{ sharedLinkMessage || '點開就能看，你改行程他那邊也會更新，沒網路也打得開' }}
               </p>
             </div>
@@ -536,7 +536,7 @@ function handleOpenPrintPage() {
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-desc font-bold text-[#1E3240]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '存成圖片' }}</p>
-                <p class="text-desc text-[#5D7485]">
+                <p class="text-desc text-[#566C7C]">
                   {{ pngDoneMessage || (isDayMode ? '一天一張圖，傳 LINE 或貼限動' : '一張長圖，傳 LINE 或貼限動') }}
                 </p>
               </div>
@@ -560,7 +560,7 @@ function handleOpenPrintPage() {
                 :class="
                   imageMode === opt.id
                     ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
-                    : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#94A8B6]'
+                    : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#94A8B6]'
                 "
                 @click="imageMode = opt.id"
               >
@@ -576,7 +576,7 @@ function handleOpenPrintPage() {
                   :class="
                     selectedDayNumber === day.dayNumber
                       ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
-                      : 'border-[#D7E1E8] bg-white text-[#5D7485]'
+                      : 'border-[#D7E1E8] bg-white text-[#566C7C]'
                   "
                   @click="selectedDayNumber = day.dayNumber"
                 >
@@ -618,7 +618,7 @@ function handleOpenPrintPage() {
           <div class="flex items-center justify-between gap-3 py-3.5">
             <div class="min-w-0">
               <p class="text-card font-bold text-[#1E3240]">複製文字版</p>
-              <p class="text-desc text-[#5D7485]">
+              <p class="text-desc text-[#566C7C]">
                 {{ copiedText ? '✓ 複製好了，貼到 LINE 就好' : '貼到 LINE 群組，大家直接看' }}
               </p>
             </div>
@@ -635,7 +635,7 @@ function handleOpenPrintPage() {
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <p class="text-card font-bold text-[#1E3240]">更多</p>
-                <p class="text-desc text-[#5D7485]">Excel・列印／PDF・AI 指令</p>
+                <p class="text-desc text-[#566C7C]">Excel・列印／PDF・AI 指令</p>
               </div>
               <button
                 type="button"
@@ -692,7 +692,7 @@ function handleOpenPrintPage() {
             class="relative select-none [-webkit-user-select:none] rounded-2xl border border-[#E5ECEF] bg-[#F7FAFB] px-4 pt-3 pb-3 overflow-hidden"
             :class="previewExpanded ? '' : 'max-h-[460px]'"
           >
-            <p class="text-desc mb-2 text-[#7B91A1]">圖片預覽</p>
+            <p class="text-desc mb-2 text-[#566C7C]">圖片預覽</p>
             <div
               class="mx-auto"
               :style="{

@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
       />
       <span
         v-if="loadingRemote"
-        class="text-mini absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B91A1]"
+        class="text-mini absolute right-2.5 top-1/2 -translate-y-1/2 text-[#566C7C]"
       >
         {{ isGoogleMapsLinkInput ? '解析連結中...' : '搜尋地圖中...' }}
       </span>
@@ -297,7 +297,7 @@ onBeforeUnmount(() => {
           <p class="text-desc font-semibold text-[#4A6B5D]">
             已偵測精準經緯度座標，點此直接加入
           </p>
-          <p class="font-mono-num text-mini text-[#5D7485] mt-0.5">
+          <p class="font-mono-num text-mini text-[#566C7C] mt-0.5">
             {{ parsedDirectCoords.lat.toFixed(5) }}, {{ parsedDirectCoords.lng.toFixed(5) }}
           </p>
         </div>
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
       </button>
       <!-- 本地精選地點 -->
       <div v-if="localMatches.length > 0">
-        <p class="px-3 py-1.5 bg-[#F4F7F9] font-mono-num text-mini uppercase tracking-wider text-[#7B91A1]">
+        <p class="px-3 py-1.5 bg-[#F4F7F9] font-mono-num text-mini uppercase tracking-wider text-[#566C7C]">
           {{
             hasAnchor
               ? `依距離「${(nearLabel || '前一站').replace(/（.*?）/g, '')}」由近到遠推薦`
@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
             <p class="text-desc font-semibold text-[#1E3240] min-w-0 break-words">
               {{ item.place.name }}
             </p>
-            <p class="text-label text-[#7B91A1] min-w-0 break-words mt-0.5">
+            <p class="text-label text-[#566C7C] min-w-0 break-words mt-0.5">
               {{ item.place.cityName }} · {{ displayCategoryLabel(item.place.category) ? `${displayCategoryLabel(item.place.category)} · ` : '' }}建議待 {{ formatDurationZh(item.place.stayMinutes) }}
             </p>
           </div>
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
             >
               {{ item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)}m` : `${item.distanceKm.toFixed(1)} km` }}
             </span>
-            <span class="font-mono-num text-mini text-[#7B91A1]">+ 加入</span>
+            <span class="font-mono-num text-mini text-[#566C7C]">+ 加入</span>
           </div>
         </button>
       </div>
@@ -364,11 +364,11 @@ onBeforeUnmount(() => {
               <p class="text-desc font-semibold text-[#1E3240] min-w-0 break-words">
                 {{ item.cand.name }}
               </p>
-              <span class="shrink-0 rounded-md font-mono-num text-mini bg-[#F4F7F9] border border-[#E6EEF3] px-1.5 py-0.2 text-[#5D7485]">
+              <span class="shrink-0 rounded-md font-mono-num text-mini bg-[#F4F7F9] border border-[#E6EEF3] px-1.5 py-0.2 text-[#566C7C]">
                 {{ displayCategoryLabel(item.cand.category) ? `${displayCategoryLabel(item.cand.category)} · ` : '' }}建議待 {{ formatDurationZh(item.cand.stayMinutes) }}
               </span>
             </div>
-            <p class="text-label text-[#5D7485] break-words leading-snug">
+            <p class="text-label text-[#566C7C] break-words leading-snug">
               {{ item.cand.summary }}
             </p>
             <p
@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
             >
               {{ item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)}m` : `${item.distanceKm.toFixed(1)} km` }}
             </span>
-            <span class="font-mono-num text-mini text-[#7B91A1]">+ 選取</span>
+            <span class="font-mono-num text-mini text-[#566C7C]">+ 選取</span>
           </div>
         </button>
       </div>
@@ -397,7 +397,7 @@ onBeforeUnmount(() => {
       >
         <p
           v-if="!loadingRemote && localMatches.length === 0 && sortedRemoteCandidates.length === 0"
-          class="text-label text-[#7B91A1] px-1"
+          class="text-label text-[#566C7C] px-1"
         >
           地圖暫無「{{ keyword.trim() }}」的精準資料，可直接手動加入或貼上 Google Maps 網址定位：
         </p>
@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
           @click="pickManualFallback"
         >
           <span class="min-w-0 break-words">＋ 直接以自訂地點加入「{{ keyword.trim() }}」</span>
-          <span class="shrink-0 font-mono-num text-mini text-[#7B91A1]">手動新增</span>
+          <span class="shrink-0 font-mono-num text-mini text-[#566C7C]">手動新增</span>
         </button>
       </div>
     </div>

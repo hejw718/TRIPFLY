@@ -59,7 +59,7 @@ const THEME_THUMB_STICKER = { bento: 'bowl', squishy: 'star', crayon: 'sun' } as
             </svg>
             <ThemeSticker v-else :name="THEME_THUMB_STICKER[opt.id]" class="h-9 w-9" />
           </span>
-          <span class="text-desc" :class="theme === opt.id ? 'font-bold text-[#1E3240]' : 'text-[#5D7485]'">{{ opt.label }}</span>
+          <span class="text-desc" :class="theme === opt.id ? 'font-bold text-[#1E3240]' : 'text-[#566C7C]'">{{ opt.label }}</span>
         </button>
       </div>
 
@@ -84,12 +84,12 @@ const THEME_THUMB_STICKER = { bento: 'bowl', squishy: 'star', crayon: 'sun' } as
               <span v-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.3]">
                 <SeasonDecor :season="season" :variant="opt.id" part="bottom" />
               </span>
-              <span v-else class="flex h-full items-center justify-center text-desc text-[#5D7485]">無裝飾</span>
+              <span v-else class="flex h-full items-center justify-center text-desc text-[#566C7C]">無裝飾</span>
             </span>
-            <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#5D7485]'">{{ opt.label }}</span>
+            <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#566C7C]'">{{ opt.label }}</span>
           </button>
         </div>
-        <p class="mt-1.5 text-mini text-[#5D7485]">只改這台手機的手冊；傳給旅伴的圖片在「傳給旅伴」另外選</p>
+        <p class="mt-1.5 text-mini text-[#566C7C]">只改這台手機的手冊；傳給旅伴的圖片在「傳給旅伴」另外選</p>
       </template>
     </div>
   </BottomSheet>

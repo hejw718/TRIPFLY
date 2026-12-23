@@ -62,7 +62,7 @@ const customDestinationInfo = computed(() => {
         <div>
           <p class="text-mini font-mono-num text-[#4A6B5D] font-semibold">STEP 01</p>
           <h2 class="text-section font-bold text-[#1E3240] mt-0.5">選擇目的地、日期與移動方式</h2>
-          <p class="text-desc text-[#7B91A1] mt-1">
+          <p class="text-desc text-[#566C7C] mt-1">
             先決定要去哪裡玩幾天，系統會自動套用對應的時差與交通計算規則。
           </p>
         </div>
@@ -100,7 +100,7 @@ const customDestinationInfo = computed(() => {
               :class="
                 !isCustomDestination && state.cityId === city.id
                   ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                  : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8] hover:border-[#1E3240]'
+                  : 'bg-[#F4F7F9] text-[#566C7C] border-[#D7E1E8] hover:border-[#1E3240]'
               "
               @click="emit('switchCity', city.id as Place['cityId'])"
             >
@@ -146,12 +146,12 @@ const customDestinationInfo = computed(() => {
               {{ customDestinationInfo.tz.label
               }}<template v-if="customDestinationInfo.airport?.code">
                 · {{ customDestinationInfo.airport.name }}（{{ customDestinationInfo.airport.code }}）</template
-              ><span v-if="customDestinationInfo.profile.aiLookup" class="text-[#7B91A1]">
+              ><span v-if="customDestinationInfo.profile.aiLookup" class="text-[#566C7C]">
                 ・名單裡沒有，這是 AI 查到的資料，請確認時差與機場是否正確</span>
             </p>
             <p
               v-else-if="customDestinationInfo && destinationLookupStatus === 'loading'"
-              class="text-desc text-[#7B91A1]"
+              class="text-desc text-[#566C7C]"
             >
               名單裡沒有「{{ customDestinationInfo.raw }}」，正在查詢時區、機場與幣別…
             </p>
@@ -214,7 +214,7 @@ const customDestinationInfo = computed(() => {
                 :class="
                   state.transportMode === 'transit'
                     ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                    : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8]'
+                    : 'bg-[#F4F7F9] text-[#566C7C] border-[#D7E1E8]'
                 "
                 @click="state.transportMode = 'transit'"
               >
@@ -227,7 +227,7 @@ const customDestinationInfo = computed(() => {
                 :class="
                   state.transportMode === 'car'
                     ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                    : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8]'
+                    : 'bg-[#F4F7F9] text-[#566C7C] border-[#D7E1E8]'
                 "
                 @click="state.transportMode = 'car'"
               >
@@ -240,7 +240,7 @@ const customDestinationInfo = computed(() => {
                 :class="
                   state.transportMode === 'taxi'
                     ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                    : 'bg-[#F4F7F9] text-[#5D7485] border-[#D7E1E8]'
+                    : 'bg-[#F4F7F9] text-[#566C7C] border-[#D7E1E8]'
                 "
                 @click="state.transportMode = 'taxi'"
               >

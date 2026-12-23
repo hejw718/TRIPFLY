@@ -365,14 +365,14 @@ const headerTransportKind = computed(() =>
           </div>
           <div v-if="state.flight" class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
             <div class="rounded-2xl bg-[#FFFCF6] border-2 border-[#3E3A39] p-3">
-              <p class="text-[11px] opacity-75">去程{{ state.flight.outboundDepartTime ? ` ${state.flight.outboundDepartTime} 出發・` : '' }}落地</p>
+              <p class="text-mini opacity-75">去程{{ state.flight.outboundDepartTime ? ` ${state.flight.outboundDepartTime} 出發・` : '' }}落地</p>
               <p class="text-base font-bold">{{ state.flight.arrivalTime || '待填時間' }}</p>
-              <p class="text-[11px] font-bold text-[#3E3A39]">{{ state.flight.outboundFlightNo || '待填班號' }}</p>
+              <p class="text-mini font-bold text-[#3E3A39]">{{ state.flight.outboundFlightNo || '待填班號' }}</p>
             </div>
             <div class="rounded-2xl bg-[#FFFCF6] border-2 border-[#3E3A39] p-3">
-              <p class="text-[11px] opacity-75">回程起飛{{ state.flight.returnArrivalTime ? `・${state.flight.returnArrivalTime} 抵達` : '' }}</p>
+              <p class="text-mini opacity-75">回程起飛{{ state.flight.returnArrivalTime ? `・${state.flight.returnArrivalTime} 抵達` : '' }}</p>
               <p class="text-base font-bold">{{ state.flight.departureTime || '待填時間' }}</p>
-              <p class="text-[11px] font-bold text-[#3E3A39]">{{ state.flight.returnFlightNo || '待填班號' }}</p>
+              <p class="text-mini font-bold text-[#3E3A39]">{{ state.flight.returnFlightNo || '待填班號' }}</p>
             </div>
           </div>
           <p v-else class="text-xs text-[#3E3A39]/75 pt-1">
@@ -392,8 +392,8 @@ const headerTransportKind = computed(() =>
               class="rounded-2xl bg-[#FFFCF6] border-2 border-[#3E3A39] p-3 text-xs space-y-0.5"
             >
               <p class="font-bold text-sm">{{ h.place.name }}</p>
-              <p class="text-[11px]">第 {{ h.checkInDay }} 天入住 → 第 {{ h.checkOutDay }} 天退房</p>
-              <p v-if="h.note" class="text-[11px] opacity-75">{{ h.note }}</p>
+              <p class="text-mini">第 {{ h.checkInDay }} 天入住 → 第 {{ h.checkOutDay }} 天退房</p>
+              <p v-if="h.note" class="text-mini opacity-75">{{ h.note }}</p>
             </div>
           </div>
           <p v-else class="text-xs text-[#3E3A39]/75">
@@ -460,26 +460,26 @@ const headerTransportKind = computed(() =>
               :style="{ borderLeftColor: categoryColor(item) }"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="rounded-full border-2 border-[#3E3A39] px-2.5 py-0.5 text-[11px] font-bold" :style="{ backgroundColor: categoryColor(item) }">
+                <span class="rounded-full border-2 border-[#3E3A39] px-2.5 py-0.5 text-mini font-bold" :style="{ backgroundColor: categoryColor(item) }">
                   {{ item.time?.arrivalTime }} – {{ item.time?.departTime }}
                 </span>
                 <div class="flex items-center gap-1.5">
                   <span
                     v-if="item.badge"
-                    class="rounded-full border-2 border-[#3E3A39] px-2.5 py-0.5 text-[10px] font-bold"
+                    class="rounded-full border-2 border-[#3E3A39] px-2.5 py-0.5 text-mini font-bold"
                     :style="{ backgroundColor: categoryColor(item) }"
                   >
                     {{ item.badge }}
                   </span>
                   <span
                     v-if="item.ticket?.purchased"
-                    class="rounded-full bg-[#B9DAA5] border-2 border-[#3E3A39] px-2.5 py-0.5 text-[10px] font-bold"
+                    class="rounded-full bg-[#B9DAA5] border-2 border-[#3E3A39] px-2.5 py-0.5 text-mini font-bold"
                   >
                     ✓ {{ item.ticket.entryTime ? `已預約 ${item.ticket.entryTime}` : '已購票' }}
                   </span>
                   <span
                     v-if="isMustVisit(item.place)"
-                    class="rounded-full bg-[#F2A497] border-2 border-[#3E3A39] px-2.5 py-0.5 text-[10px] font-bold"
+                    class="rounded-full bg-[#F2A497] border-2 border-[#3E3A39] px-2.5 py-0.5 text-mini font-bold"
                   >
                     ★ 必去
                   </span>
@@ -508,7 +508,7 @@ const headerTransportKind = computed(() =>
                 </a>
                 <span
                   v-if="item.ticket.note"
-                  class="text-[11px] font-bold text-[#3E3A39]/85"
+                  class="text-mini font-bold text-[#3E3A39]/85"
                 >
                   {{ item.ticket.note }}
                 </span>
@@ -516,7 +516,7 @@ const headerTransportKind = computed(() =>
             </div>
 
             <!-- 彩色交通方式小標籤 -->
-            <div v-if="item.seg" class="pl-5 flex flex-wrap items-center gap-2 text-[11px]">
+            <div v-if="item.seg" class="pl-5 flex flex-wrap items-center gap-2 text-mini">
               <span
                 class="inline-flex max-w-full items-center gap-1 break-words rounded-2xl border-2 border-[#3E3A39] bg-[#B9DAA5] px-3 py-0.5 font-bold leading-snug [overflow-wrap:anywhere]"
               >

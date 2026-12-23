@@ -32,7 +32,7 @@ defineEmits<{
     class="text-desc"
     :class="inline ? 'flex flex-wrap items-center gap-x-2 gap-y-0.5' : bare ? '' : 'rounded-lg bg-[#EEF3F6] px-3 py-1.5'"
   >
-    <div class="break-words text-[#7B91A1]">{{ displayLabel }}</div>
+    <div class="break-words text-[#566C7C]">{{ displayLabel }}</div>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span
         v-for="(link, idx) in links"

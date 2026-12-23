@@ -102,7 +102,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
           :class="
             !isCustomDestination && selectedCity === city.id
               ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]'
-              : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#5D7485]'
+              : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'
           "
           :aria-pressed="!isCustomDestination && selectedCity === city.id"
           @click="selectCity(city.id)"
@@ -139,7 +139,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
           </div>
           <div class="mt-auto flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
             <span class="text-label min-w-0 break-words text-[#1E3240]">{{ city.shortName }}</span>
-            <span class="text-mini font-mono-num text-[#7B91A1]">{{ city.code }}</span>
+            <span class="text-mini font-mono-num text-[#566C7C]">{{ city.code }}</span>
           </div>
         </button>
         <button
@@ -158,7 +158,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
           </div>
           <div class="mt-auto flex items-baseline justify-between gap-1 px-1 pb-0.5 pt-1.5">
             <span class="text-label min-w-0 break-words text-[#1E3240]">其他國家</span>
-            <span class="text-mini text-[#7B91A1]">＋</span>
+            <span class="text-mini text-[#566C7C]">＋</span>
           </div>
         </button>
       </div>
@@ -166,7 +166,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
       <div v-if="isCustomDestination" class="mt-2.5">
         <label :for="id('custom-destination')" class="sr-only">輸入想去的國家或城市</label>
         <CitySuggestInput :input-id="id('custom-destination')" v-model="customDestination" @enter="$emit('submit')" />
-        <p class="text-desc mt-1.5 text-[#7B91A1]">輸入城市後會自動挑知名景點與餐廳排進行程，進去再自己調整。</p>
+        <p class="text-desc mt-1.5 text-[#566C7C]">輸入城市後會自動挑知名景點與餐廳排進行程，進去再自己調整。</p>
       </div>
     </div>
 
@@ -174,7 +174,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
     <div class="rounded-[20px] border border-[#C9D6DF] bg-white p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]">
       <div class="grid grid-cols-2 items-center divide-x divide-[#E6EEF3]">
         <div class="px-3 py-2 sm:px-5 sm:py-2.5">
-          <label :for="id('date')" class="text-label block text-[#7B91A1]">出發日期</label>
+          <label :for="id('date')" class="text-label block text-[#566C7C]">出發日期</label>
           <input
             :id="id('date')"
             v-model="startDate"
@@ -183,7 +183,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
           />
         </div>
         <div class="px-3 py-2 sm:px-5 sm:py-2.5">
-          <label :for="id('days')" class="text-label block text-[#7B91A1]">天數</label>
+          <label :for="id('days')" class="text-label block text-[#566C7C]">天數</label>
           <div class="relative">
             <select
               :id="id('days')"
@@ -193,7 +193,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
             >
               <option v-for="d in 14" :key="d" :value="d">{{ d }} 天 {{ Math.max(0, d - 1) }} 夜</option>
             </select>
-            <ChevronIcon class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#7B91A1]" />
+            <ChevronIcon class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#566C7C]" />
           </div>
         </div>
       </div>
@@ -272,7 +272,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
       <div v-if="showPreferences" class="space-y-4 border-t border-[#DCE9E0] bg-white/60 px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
         <!-- 旅遊風格 -->
         <div class="space-y-2">
-          <p class="text-label text-[#7B91A1]">旅遊風格（可複選，影響步調與景點）</p>
+          <p class="text-label text-[#566C7C]">旅遊風格（可複選，影響步調與景點）</p>
           <div class="flex flex-wrap gap-2">
             <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip">
               <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
@@ -284,7 +284,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
 
         <!-- 想玩的類型（有勾選清單的城市改用上方「這趟最想做的事」） -->
         <div v-if="!isCustomDestination && !mustDoOptions.length" class="space-y-2 border-t border-[#DCE5EC] pt-4">
-          <p class="text-label text-[#7B91A1]">{{ selectedCityMeta.shortName }} {{ travelMonth }} 月想玩的類型（可複選）</p>
+          <p class="text-label text-[#566C7C]">{{ selectedCityMeta.shortName }} {{ travelMonth }} 月想玩的類型（可複選）</p>
           <div class="flex flex-wrap content-start gap-2">
             <label v-for="tag in cityAvailableTags" :key="`tag-${tag.id}`" class="chip">
               <input type="checkbox" :checked="selectedInterestIds.includes(tag.id)" class="chip-input" @change="toggleInterestTag(tag.id)" />
@@ -297,7 +297,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
 
         <!-- 同行成員 -->
         <div class="space-y-2 border-t border-[#DCE5EC] pt-4">
-          <p class="text-label text-[#7B91A1]">同行成員（自動調整每日步調）</p>
+          <p class="text-label text-[#566C7C]">同行成員（自動調整每日步調）</p>
           <div class="grid grid-cols-1 overflow-hidden rounded-xl border border-[#DCE5EC] bg-white sm:grid-cols-2">
             <div
               v-for="row in familyRows"
@@ -332,7 +332,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
         <!-- 必去口袋：自訂城市沒有內建地點可搜 -->
         <div v-if="!isCustomDestination" class="space-y-2 border-t border-[#DCE5EC] pt-4">
           <div class="flex items-center justify-between">
-            <p class="text-label text-[#7B91A1]">必去口袋景點（選填）</p>
+            <p class="text-label text-[#566C7C]">必去口袋景點（選填）</p>
             <span v-if="selectedWishlist.length > 0" class="text-label font-mono-num text-[#4A6B5D]">已選 {{ selectedWishlist.length }} 處</span>
           </div>
           <PlaceAutocomplete
@@ -355,15 +355,15 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
           <input v-model="localRoute" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#4A6B5D]">
           <span class="min-w-0">
             <span class="text-body block font-medium text-[#1E3240]">只排當地（一日遊、Pass 路線）</span>
-            <span class="text-desc block text-[#7B91A1]">不排航班和住宿，人已經在當地或從別的城市過來玩</span>
+            <span class="text-desc block text-[#566C7C]">不排航班和住宿，人已經在當地或從別的城市過來玩</span>
           </span>
         </label>
 
         <!-- 下榻飯店：兩個城市各放一間暫定住宿，不給填 -->
         <div v-if="canPickHotel" class="space-y-2">
           <div class="flex items-center justify-between">
-            <p class="text-label text-[#7B91A1]">下榻飯店（選填）</p>
-            <button v-if="selectedHotel" type="button" class="text-label text-[#7B91A1] underline hover:text-[#1E3240]" @click="clearHotel">清除</button>
+            <p class="text-label text-[#566C7C]">下榻飯店（選填）</p>
+            <button v-if="selectedHotel" type="button" class="text-label text-[#566C7C] underline hover:text-[#1E3240]" @click="clearHotel">清除</button>
           </div>
           <div v-if="selectedHotel" class="text-desc min-w-0 break-words rounded-xl border border-[#C5D8CC] bg-[#E3ECE6]/70 px-3 py-2 text-[#1E3240]">
             {{ selectedHotel.name }}
@@ -379,18 +379,18 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
 
         <!-- 班機時間（選填）：問了才排得準首尾日；還沒訂可跳過 -->
         <div v-if="!localRoute" class="space-y-2">
-          <p class="text-label text-[#7B91A1]">班機時間（選填，排首尾日用）</p>
+          <p class="text-label text-[#566C7C]">班機時間（選填，排首尾日用）</p>
           <div class="grid grid-cols-2 gap-2">
             <label class="block">
-              <span class="text-label mb-1 block text-[#7B91A1]">去程抵達</span>
+              <span class="text-label mb-1 block text-[#566C7C]">去程抵達</span>
               <Time24Input v-model="flightArrivalTime" class="input input-sm w-full rounded-xl" aria-label="去程抵達時間" />
             </label>
             <label class="block">
-              <span class="text-label mb-1 block text-[#7B91A1]">回程起飛</span>
+              <span class="text-label mb-1 block text-[#566C7C]">回程起飛</span>
               <Time24Input v-model="flightDepartureTime" class="input input-sm w-full rounded-xl" aria-label="回程起飛時間" />
             </label>
           </div>
-          <p class="text-desc text-[#7B91A1]">還沒訂機票？先選大概時段估算（訂好再改）：</p>
+          <p class="text-desc text-[#566C7C]">還沒訂機票？先選大概時段估算（訂好再改）：</p>
           <FlightPresetPicker :arrival="flightArrivalTime" :departure="flightDepartureTime" @pick="(a, d) => { flightArrivalTime = a; flightDepartureTime = d }" />
         </div>
       </div>

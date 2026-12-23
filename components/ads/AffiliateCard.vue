@@ -30,19 +30,19 @@ function handleClick() {
   <div v-if="isDirect" class="bg-[#F4F7F9] border border-[#D7E1E8] border-l-[3px] border-l-[#B84A27] px-4 py-3.5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
-        <div class="flex items-center gap-2 text-[11px]">
+        <div class="flex items-center gap-2 text-mini">
           <span class="font-semibold text-[#B84A27] tracking-wide">
             {{ offer.badge }}
           </span>
           <span class="text-[#C9D6DF]">|</span>
-          <span class="font-mono-num text-[#7B91A1]">
+          <span class="font-mono-num text-[#566C7C]">
             {{ offer.provider }}
           </span>
         </div>
         <h4 class="text-sm font-semibold text-[#1E3240] leading-snug">
           {{ offer.title }}
         </h4>
-        <p class="text-xs text-[#5D7485] leading-relaxed">
+        <p class="text-xs text-[#566C7C] leading-relaxed">
           {{ offer.subtitle }}
         </p>
       </div>

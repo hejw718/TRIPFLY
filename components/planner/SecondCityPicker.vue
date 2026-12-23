@@ -29,7 +29,7 @@ const rows = computed(() =>
 <template>
   <fieldset v-if="partners.length" class="min-w-0" data-testid="second-city-picker">
     <legend class="text-card font-bold text-[#1E3240]">再去一個城市</legend>
-    <p class="text-desc mt-0.5 text-[#7B91A1]">
+    <p class="text-desc mt-0.5 text-[#566C7C]">
       <template v-if="chosen">{{ cityName }}進、{{ chosen.name }}出，中間搭{{ chosen.transfer }}</template>
       <template v-else>{{ cityName }}進、另一個城市出，中間搭車換城市</template>
     </p>
@@ -39,7 +39,7 @@ const rows = computed(() =>
         type="button"
         role="radio"
         class="text-body min-h-11 rounded-full border px-4 transition-colors"
-        :class="!chosen ? 'border-[#4A6B5D] bg-[#E3ECE6] font-medium text-[#1E3240]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#9DB8A8]'"
+        :class="!chosen ? 'border-[#4A6B5D] bg-[#E3ECE6] font-medium text-[#1E3240]' : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#9DB8A8]'"
         :aria-checked="!chosen"
         data-testid="second-city-none"
         @click="emit('select', null)"
@@ -52,7 +52,7 @@ const rows = computed(() =>
         type="button"
         role="radio"
         class="text-body min-h-11 rounded-full border px-4 transition-colors"
-        :class="secondCity === p.cityId ? 'border-[#4A6B5D] bg-[#E3ECE6] font-medium text-[#1E3240]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#9DB8A8]'"
+        :class="secondCity === p.cityId ? 'border-[#4A6B5D] bg-[#E3ECE6] font-medium text-[#1E3240]' : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#9DB8A8]'"
         :aria-checked="secondCity === p.cityId"
         :data-testid="`second-city-${p.cityId}`"
         @click="emit('select', p.cityId)"

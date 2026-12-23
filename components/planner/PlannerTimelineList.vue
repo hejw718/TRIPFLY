@@ -89,7 +89,7 @@ const emit = defineEmits<{
       <button
         v-if="idx > 0 && !readonly"
         type="button"
-        class="text-desc mx-auto flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2.5 py-0.5 font-medium text-[#7B91A1] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
+        class="text-desc mx-auto flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2.5 py-0.5 font-medium text-[#566C7C] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
         :aria-label="`在第 ${idx} 站和第 ${idx + 1} 站之間加一站`"
         @click="emit('openAdd', idx)"
       >
@@ -170,7 +170,7 @@ const emit = defineEmits<{
       class="text-desc ml-[18px] sm:ml-[20px] pl-3 border-l-2 border-[#4A6B5D] py-1.5"
     >
       <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
-      <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#7B91A1]'">
+      <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#566C7C]'">
         {{ lastAirportWait.suggestionText }}
       </p>
     </div>
@@ -182,7 +182,7 @@ const emit = defineEmits<{
       v-if="!readonly && missingAirportName"
       class="text-desc border border-dashed border-[#C9D6DF] bg-[#F4F7F9] px-4 py-3 flex items-center justify-between gap-3"
     >
-      <span class="text-[#5D7485]">
+      <span class="text-[#566C7C]">
         最後一天尚未安排前往 <strong>{{ missingAirportName }}</strong>
       </span>
       <button

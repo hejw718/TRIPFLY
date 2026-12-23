@@ -23,7 +23,7 @@ defineEmits<{
   <div class="space-y-3" data-scroll-lock-allow>
     <div>
       <h3 class="text-card font-bold text-[#1E3240]">填入你的飯店</h3>
-      <p class="text-desc mt-0.5 text-[#5D7485]">現在暫以市中心車站估算出發點，填入飯店後路線與交通時間會自動重算。</p>
+      <p class="text-desc mt-0.5 text-[#566C7C]">現在暫以市中心車站估算出發點，填入飯店後路線與交通時間會自動重算。</p>
     </div>
     <PlaceAutocomplete
       :city-id="cityId"
@@ -37,8 +37,8 @@ defineEmits<{
       套用到全部天數
     </label>
     <div class="flex flex-wrap gap-2 border-t border-[#E6EEF3] pt-3">
-      <button type="button" class="text-desc rounded-full border border-[#D7E1E8] px-3 py-1.5 text-[#5D7485]" @click="$emit('close')">先用車站出發就好</button>
-      <button type="button" class="text-desc rounded-full border border-[#D7E1E8] px-3 py-1.5 text-[#5D7485]" @click="$emit('remove-placeholder')">這天不需要起終點</button>
+      <button type="button" class="text-desc rounded-full border border-[#D7E1E8] px-3 py-1.5 text-[#566C7C]" @click="$emit('close')">先用車站出發就好</button>
+      <button type="button" class="text-desc rounded-full border border-[#D7E1E8] px-3 py-1.5 text-[#566C7C]" @click="$emit('remove-placeholder')">這天不需要起終點</button>
     </div>
   </div>
 </BottomSheet>

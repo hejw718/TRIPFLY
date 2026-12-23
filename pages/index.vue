@@ -148,7 +148,7 @@ function clearFilters() {
         <div class="max-w-2xl mx-auto text-center space-y-2.5 sm:space-y-4">
           <h1 class="text-[#1E3240]">
             <span class="block text-[30px] sm:text-5xl font-semibold leading-[1.25] tracking-[0.01em] text-balance">直直走，不回頭</span>
-            <span class="mt-2.5 block text-[13px] sm:text-sm font-normal leading-relaxed text-[#5D7485]">直直走 SmoothWay・免費旅遊行程規劃，免登入幾秒排好</span>
+            <span class="mt-2.5 block text-label sm:text-sm font-normal leading-relaxed text-[#566C7C]">直直走 SmoothWay・免費旅遊行程規劃，免登入幾秒排好</span>
           </h1>
         </div>
 
@@ -179,7 +179,7 @@ function clearFilters() {
       >
         <p class="flex min-w-0 items-baseline gap-1 text-sm text-[#1E3240]">
           <span class="shrink-0 font-bold">我的行程（{{ myTrips.length }} 份）</span>
-          <span class="min-w-0 break-words text-[#5D7485]">
+          <span class="min-w-0 break-words text-[#566C7C]">
             <span class="hidden sm:inline">· 最近編輯：</span><span class="sm:hidden">· </span>{{ myTrips[0].title }}
           </span>
         </p>
@@ -200,7 +200,7 @@ function clearFilters() {
           <p class="text-xs text-[#4A6B5D] font-medium">
             可直接複製的行程攻略
           </p>
-          <h2 class="text-2xl sm:text-[28px] text-[#1E3240]">
+          <h2 class="text-page text-[#1E3240]">
             沒想法？直接複製別人的
           </h2>
         </div>
@@ -213,7 +213,7 @@ function clearFilters() {
       </div>
 
       <div v-if="!filteredItineraries.length" class="py-14 text-center">
-        <p class="text-sm text-[#5D7485]">
+        <p class="text-sm text-[#566C7C]">
           目前沒有符合這個篩選組合的行程，換個地區或天數看看。
         </p>
         <button

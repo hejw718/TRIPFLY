@@ -38,12 +38,12 @@ defineEmits<{
     <div class="flex items-center gap-2 px-5 pt-5 pb-3">
       <div class="flex-1 min-w-0">
         <h2 class="text-section font-editorial font-bold text-[#1E3240]">票券試算</h2>
-        <p class="text-desc text-[#7B91A1] mt-0.5">依你排好的行程交通試算，看看哪張券划算。</p>
+        <p class="text-desc text-[#566C7C] mt-0.5">依你排好的行程交通試算，看看哪張券划算。</p>
       </div>
       <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="$emit('close')">×</button>
     </div>
     <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-6">
-      <p v-if="trial.rows.length === 0" class="text-desc text-[#5D7485]">
+      <p v-if="trial.rows.length === 0" class="text-desc text-[#566C7C]">
         這個目的地還沒有周遊券資料，付費景點單買門票就好。
       </p>
       <div
@@ -56,11 +56,11 @@ defineEmits<{
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="text-card font-bold text-[#1E3240] break-words">{{ row.pass.name }}</p>
-            <p class="text-desc font-mono-num text-[#7B91A1] mt-0.5">{{ row.suggestedDaysLabel ? row.pass.priceText : `${row.pass.useDays} · ${row.pass.priceText}` }}</p>
+            <p class="text-desc font-mono-num text-[#566C7C] mt-0.5">{{ row.suggestedDaysLabel ? row.pass.priceText : `${row.pass.useDays} · ${row.pass.priceText}` }}</p>
           </div>
           <span
             class="text-mini shrink-0 rounded-full px-2 py-0.5 font-semibold"
-            :class="row.verdictTone === 'worth' && row.status !== 'overlap' ? 'bg-[#4A6B5D] text-white' : row.verdictTone === 'close' ? 'bg-[#FDF6F3] border border-[#C97355]/50 text-[#9A3E20]' : 'bg-[#EEF3F6] text-[#7B91A1]'"
+            :class="row.verdictTone === 'worth' && row.status !== 'overlap' ? 'bg-[#4A6B5D] text-white' : row.verdictTone === 'close' ? 'bg-[#FDF6F3] border border-[#C97355]/50 text-[#9A3E20]' : 'bg-[#EEF3F6] text-[#566C7C]'"
           >{{ isPassOwned(row.pass.id) ? '已購買' : row.status === 'overlap' ? '與已購重疊' : row.status === 'alternative' ? '替代方案' : row.verdictTone === 'worth' ? '建議買' : row.verdictTone === 'close' ? '接近回本' : row.verdictTone === 'single' ? '單買就好' : '這趟用不到' }}</span>
         </div>
         <div v-if="row.suggestedDaysLabel || row.versionLabel" class="text-desc flex flex-wrap items-center gap-1.5">
@@ -75,10 +75,10 @@ defineEmits<{
           :aria-expanded="expandedPassDetailIds.has(row.pass.id)"
           @click="$emit('toggle-detail', row.pass.id)"
         >涵蓋 {{ row.coveredCount }} {{ row.coveredStops.length > 0 ? '站' : '段移動' }}・{{ expandedPassDetailIds.has(row.pass.id) ? '收合明細 ▴' : '點擊查看明細 ▾' }}</button>
-        <div v-if="expandedPassDetailIds.has(row.pass.id) && row.coveredStops.length > 0" class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#5D7485]">
+        <div v-if="expandedPassDetailIds.has(row.pass.id) && row.coveredStops.length > 0" class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#566C7C]">
           <p>{{ row.coveredStops.map((stop) => `D${stop.dayNumber} ${stop.name}`).join('・') }}</p>
         </div>
-        <div v-if="expandedPassDetailIds.has(row.pass.id) && row.coveredSegments.length > 0" class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#5D7485]">
+        <div v-if="expandedPassDetailIds.has(row.pass.id) && row.coveredSegments.length > 0" class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#566C7C]">
           <p>{{ row.coveredSegments.map((segment) => `D${segment.dayNumber} ${segment.fromName} → ${segment.toName}`).join('；') }}</p>
         </div>
         <div v-if="!readonly" class="flex flex-wrap items-center gap-2">
@@ -108,14 +108,14 @@ defineEmits<{
           :links="ticketCompareLinks(row.pass.name)"
           @click="$emit('track-affiliate', row.pass.id, $event)"
         />
-        <p v-else-if="!isPassOwned(row.pass.id)" class="text-desc rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[#5D7485]">
-          <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
+        <p v-else-if="!isPassOwned(row.pass.id)" class="text-desc rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[#566C7C]">
+          <span class="text-[#566C7C]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
         </p>
       </div>
 
       <div v-if="trial.singleTickets.length > 0" class="space-y-2">
         <h3 class="text-card font-bold text-[#1E3240]">單買門票</h3>
-        <p class="text-desc text-[#7B91A1]">沒被周遊券涵蓋的付費景點，逐站買就好。</p>
+        <p class="text-desc text-[#566C7C]">沒被周遊券涵蓋的付費景點，逐站買就好。</p>
         <div
           v-for="item in trial.singleTickets"
           :key="`trial-single-${item.key}`"
@@ -124,9 +124,9 @@ defineEmits<{
           <div class="flex flex-wrap items-start justify-between gap-2">
             <p class="text-card min-w-0 font-bold text-[#1E3240] break-words">{{ item.name }}門票</p>
             <span v-if="item.purchased" class="text-mini shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
-            <span v-else-if="item.estimateTwd" class="text-desc shrink-0 font-mono-num text-[#5D7485]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
+            <span v-else-if="item.estimateTwd" class="text-desc shrink-0 font-mono-num text-[#566C7C]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
           </div>
-          <p class="text-desc text-[#7B91A1]">{{ item.dayNumbers.map((d) => `D${d}`).join('、') }} 會用到</p>
+          <p class="text-desc text-[#566C7C]">{{ item.dayNumbers.map((d) => `D${d}`).join('、') }} 會用到</p>
           <AffiliateCompareButtons
             v-if="!item.purchased"
             label="三家比價看看"
@@ -135,7 +135,7 @@ defineEmits<{
           />
         </div>
       </div>
-      <p class="text-desc text-[#7B91A1]">單買金額為粗估，實際票價與涵蓋範圍以官方與售票頁為準。</p>
+      <p class="text-desc text-[#566C7C]">單買金額為粗估，實際票價與涵蓋範圍以官方與售票頁為準。</p>
     </div>
 </BottomSheet>
 </template>

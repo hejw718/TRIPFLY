@@ -54,8 +54,8 @@ const summary = computed(() => {
   <div v-if="route" class="space-y-4" data-scroll-lock-allow data-testid="add-route-sheet">
     <div>
       <h3 class="text-card font-bold text-[#1E3240]">加入：{{ route.title }}</h3>
-      <p class="text-desc mt-0.5 break-words text-[#5D7485]">來自「{{ route.sourceTitle }}」DAY {{ String(route.dayNumber).padStart(2, "0") }}・{{ route.stops.length }} 站</p>
-      <p class="text-desc mt-1 break-words text-[#7B91A1]">{{ route.places.map((p) => p.name).join(" → ") }}</p>
+      <p class="text-desc mt-0.5 break-words text-[#566C7C]">來自「{{ route.sourceTitle }}」DAY {{ String(route.dayNumber).padStart(2, "0") }}・{{ route.stops.length }} 站</p>
+      <p class="text-desc mt-1 break-words text-[#566C7C]">{{ route.places.map((p) => p.name).join(" → ") }}</p>
     </div>
 
     <p v-if="destinationMismatch" role="status" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
@@ -75,10 +75,10 @@ const summary = computed(() => {
           class="text-desc rounded-full border px-3 py-1.5 transition-colors"
           :class="choice === String(i)
             ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347] font-semibold'
-            : 'border-[#D7E1E8] text-[#5D7485] hover:border-[#4A6B5D]'"
+            : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D]'"
           @click="choice = String(i)"
         >
-          {{ label }}<span class="ml-1 text-[#7B91A1]">{{ dayStopCounts[i] ? `${dayStopCounts[i]} 站` : "空" }}</span>
+          {{ label }}<span class="ml-1 text-[#566C7C]">{{ dayStopCounts[i] ? `${dayStopCounts[i]} 站` : "空" }}</span>
         </button>
         <button
           type="button"
@@ -88,7 +88,7 @@ const summary = computed(() => {
           class="text-desc rounded-full border border-dashed px-3 py-1.5 transition-colors"
           :class="choice === 'new-end'
             ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347] font-semibold'
-            : 'border-[#C9D6DF] text-[#5D7485] hover:border-[#4A6B5D]'"
+            : 'border-[#C9D6DF] text-[#566C7C] hover:border-[#4A6B5D]'"
           @click="choice = 'new-end'"
         >
           ＋ 新增一天
@@ -109,7 +109,7 @@ const summary = computed(() => {
           class="text-desc rounded-full border px-3 py-1.5 transition-colors"
           :class="dayMode === opt[0]
             ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347] font-semibold'
-            : 'border-[#D7E1E8] text-[#5D7485] hover:border-[#4A6B5D]'"
+            : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D]'"
           @click="dayMode = opt[0]"
         >
           {{ opt[1] }}

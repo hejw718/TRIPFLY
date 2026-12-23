@@ -24,7 +24,7 @@ defineProps<{
     >
       {{ check.roleLabel }}
     </span>
-    <span class="text-desc font-mono-num text-[#5D7485]">
+    <span class="text-desc font-mono-num text-[#566C7C]">
       {{ check.timelineText }}
     </span>
   </div>

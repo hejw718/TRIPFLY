@@ -394,7 +394,7 @@ onBeforeUnmount(() => {
       <h3 class="text-xs font-semibold tracking-wide text-[#1C1917]">
         {{ title || '街道動線地圖' }}
       </h3>
-      <span class="font-mono-num text-[11px] text-[#78716C]">
+      <span class="font-mono-num text-mini text-[#78716C]">
         {{ displayStopCount }} 站
       </span>
     </div>
@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
     <!-- 雙線對比圖例 -->
     <div
       v-if="compareMapPlaces.length > 1"
-      class="flex flex-wrap items-center gap-4 text-[11px] bg-[#FAF8F5] border border-[#E7E2D9] px-3 py-1.5"
+      class="flex flex-wrap items-center gap-4 text-mini bg-[#FAF8F5] border border-[#E7E2D9] px-3 py-1.5"
     >
       <span class="flex items-center gap-1.5 text-[#1E4D40] font-medium">
         <span class="inline-block w-4 h-0.5 bg-[#1E4D40]" />
@@ -446,7 +446,7 @@ onBeforeUnmount(() => {
           </span>
           {{ place.name }}
         </span>
-        <span class="font-mono-num text-[11px] text-[#A8A29E] shrink-0 ml-2">
+        <span class="font-mono-num text-mini text-[#A8A29E] shrink-0 ml-2">
           {{ formatDurationZh(getDisplayStayMinutes(place, idx)) }}
         </span>
       </li>

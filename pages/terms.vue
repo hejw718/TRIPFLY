@@ -20,10 +20,10 @@ useHead({
   <div class="mx-auto w-full min-w-0 max-w-3xl px-5 py-12 sm:px-8">
     <p class="text-xs font-medium text-[#4A6B5D]">直直走 SmoothWay</p>
     <h1 class="mt-1 break-words text-2xl font-bold text-[#1E3240] sm:text-3xl">服務條款</h1>
-    <p class="mt-3 text-sm leading-relaxed text-[#5D7485]">
+    <p class="mt-3 text-sm leading-relaxed text-[#566C7C]">
       最後更新：2026 年 12 月 14 日
     </p>
-    <p class="mt-2 text-sm leading-relaxed text-[#5D7485]">
+    <p class="mt-2 text-sm leading-relaxed text-[#566C7C]">
       使用直直走，就表示你同意下面這幾件事。
     </p>
 
