@@ -112,6 +112,16 @@ describe('近郊一日遊', () => {
     expect(days.filter((x) => x.dayTrip).length).toBeLessThanOrEqual(1)
   })
 
+  it.each([5, 7])('京阪神 %i 天：神戶日在神戶吃午餐（2026-12-23 補查證餐廳前一直是「就近找吃的」）', (n) => {
+    const { days } = gen('kansai', '京阪神', n)
+    const [kobe] = dayHolding(days, 'kansai-kobe')
+    expect(kobe).toBeTruthy()
+    const lunchIdx = kobe.places.findIndex((_, i) => kobe.d.stopMealOverrides?.[i] === 'lunch')
+    expect(lunchIdx, kobe.places.map((p) => p.name).join(' → ')).toBeGreaterThanOrEqual(0)
+    expect(inArea(kobe.places[lunchIdx], 'kansai-kobe'), kobe.places[lunchIdx].name).toBe(true)
+    expect(kobe.notes).not.toContain('午餐就近找吃的')
+  })
+
   it.each([4, 5])('京阪神 %i 天沒指定：不自動排近郊日，京都日還在', (n) => {
     const { days } = gen('kansai', '京阪神', n)
     expect(days.some((x) => x.dayTrip)).toBe(false)

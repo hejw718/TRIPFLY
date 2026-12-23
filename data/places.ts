@@ -1629,6 +1629,9 @@ const RAW_PLACES: Place[] = [
   { id: 'tokyo-fuji-houtou-fudou', name: 'ほうとう不動 河口湖站前店', nearestStation: '河口湖站（富士山麓電氣鐵道）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.49791, lng: 138.768845, stayMinutes: 60, openHours: '11:00 - 19:00（麵賣完提早收）', summary: '河口湖站對面的餺飥（ほうとう）麵，味噌湯頭燉南瓜野菜。', tips: '賣完就收；公休日官網未載，出發前確認', estimatedCostTwd: 300, tags: ['午餐'] },
   { id: 'tokyo-fuji-kosaku', name: '甲州ほうとう 小作 河口湖店', nearestStation: '河口湖站（富士山麓電氣鐵道）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.496143, lng: 138.757141, stayMinutes: 60, openHours: '11:00 - 20:00（L.O. 19:30）', summary: '鐵鍋上桌的豬肉、南瓜餺飥，河口湖名店，離車站約 1 公里。', estimatedCostTwd: 400, tags: ['午餐'] },
   { id: 'tokyo-enoshima-tobiccho', name: 'しらす問屋 とびっちょ（江之島本店）', nearestStation: '片瀨江之島站（小田急）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '知名餐廳', lat: 35.301357, lng: 139.482269, stayMinutes: 60, openHours: '11:00 - 21:00（L.O. 平日 20:00、假日 20:30）', summary: '過橋上島左手邊的吻仔魚（しらす）丼名店，海鮮丼也有。', tips: '1 - 3 月禁漁期沒有生吻仔魚；颱風天可能休', estimatedCostTwd: 400, tags: ['午餐'] },
+  // 神戶日午晚餐 2026-12-23 查證（店家官網；座標由地址經國土地理院地址檢索換算，到街廓等級）
+  { id: 'kansai-kobe-steakland', name: 'ステーキランド 神戶館（神戶牛鐵板燒）', nearestStation: '三宮站（JR／阪急）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.69278, lng: 135.191666, stayMinutes: 60, openHours: '11:00 - 14:00／17:00 - 21:30（L.O. 20:30）', summary: '三宮站旁鐵板燒，師傅在面前煎神戶牛，午間套餐附沙拉、白飯、味噌湯。', tips: '公休日官網未載，出發前確認；年初假期營業時間縮短', estimatedCostTwd: 750, tags: ['午餐', '晚餐'] },
+  { id: 'kansai-kobe-grill-ippei', name: 'グリル一平 三宮店（神戶洋食）', nearestStation: '三ノ宮站（JR）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.696129, lng: 135.194733, stayMinutes: 60, openHours: '11:00 - 15:00（L.O. 14:30）／17:00 - 20:30（L.O. 20:00，週三公休）', summary: '神戶老字號洋食，牛菲力炸排與多蜜醬蛋包飯是招牌。', tips: '週三公休；不收預約，門口抽號碼牌', estimatedCostTwd: 450, tags: ['午餐', '晚餐'] },
   // 海巡補池 2026-12-19：Threads 搜尋撈候選、逐家查證後入庫（首爾晚餐／沖繩／東京晚餐／四國）
   { id: 'seoul-geumdwaeji', name: '金豬食堂（藥水烤肉）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.557141, lng: 127.011812, stayMinutes: 90, openHours: '11:30 - 23:00', summary: '藥水站人氣烤肉名店，五花與梅花肉專人代烤。', tips: '常排隊，建議現場候位；公休出發前確認', estimatedCostTwd: 700, tags: ['午餐', '晚餐', '烤肉'] },
   { id: 'seoul-manjok-jokbal', name: '滿足五香豬腳（市廳店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.563651, lng: 126.976299, stayMinutes: 90, openHours: '平日 11:30 - 22:00、週末 12:00 - 22:00', summary: '市廳旁豬腳名店，五香豬腳附年糕餃子湯，份量適合分食。', tips: '常排隊，尖峰提早到', estimatedCostTwd: 500, tags: ['午餐', '晚餐'] },
@@ -1825,6 +1828,9 @@ const LOCAL_INFO_BY_ID: Record<string, { localName: string; localAddress?: strin
   'tokyo-fuji-houtou-fudou': { localName: 'ほうとう不動 河口湖駅前店', localAddress: '山梨県南都留郡富士河口湖町船津3631-2', checkedAt: '2026-12-23' },
   'tokyo-fuji-kosaku': { localName: '甲州ほうとう小作 河口湖店', localAddress: '山梨県南都留郡富士河口湖町船津1638-1', checkedAt: '2026-12-23' },
   'tokyo-enoshima-tobiccho': { localName: 'しらす問屋 とびっちょ 江の島本店', localAddress: '神奈川県藤沢市江の島1-6-7', checkedAt: '2026-12-23' },
+  // 神戶日午晚餐 2026-12-23 查證地址
+  'kansai-kobe-steakland': { localName: 'ステーキランド神戸館', localAddress: '兵庫県神戸市中央区北長狭通1-9-17 三宮興業ビル6F', checkedAt: '2026-12-23' },
+  'kansai-kobe-grill-ippei': { localName: 'グリル一平 三宮店', localAddress: '兵庫県神戸市中央区琴ノ緒町5丁目5-26 サンハイツ三宮1F', checkedAt: '2026-12-23' },
   // 海巡補池 2026-12-19 查證地址
   'seoul-geumdwaeji': { localName: '금돼지식당', localAddress: '서울특별시 중구 다산로 149', checkedAt: '2026-12-19' },
   'seoul-manjok-jokbal': { localName: '만족오향족발 시청점', localAddress: '서울특별시 중구 서소문로 134-7', checkedAt: '2026-12-19' },
