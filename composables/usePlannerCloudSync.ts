@@ -1,4 +1,4 @@
-// 規劃器的雲端免登入共編：建立雲端行程、編輯後自動同步（1.2 秒防抖）、版本衝突處理。
+// 規劃器的雲端免登入共編：建立雲端行程、編輯後自動同步（停手 5 秒才送，內容沒變不送）、版本衝突處理。
 // 從 pages/planner/[id].vue 拆出；載入流程（讀雲端／本機）在 composables/usePlannerTripLoad.ts，
 // 透過這裡回傳的 ref 寫入雲端 id、金鑰與版本。
 import { computed, ref, type Ref } from 'vue'
@@ -87,7 +87,9 @@ export function withFormerId(list: string[] | undefined, id: string): string[] |
 
 export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
   const { state, isReadonly, draftSaveActivated, plannerStep } = opts
-  const debounceMs = opts.debounceMs ?? 1200
+  // 停手 5 秒才回存：改十次只寫一次雲端（1.2 秒時每停一下就寫，KV 寫入量太大）。
+  // 等待中的修改已先留本機備份，關掉頁面重開會補送；切到背景／離開規劃器時立刻送
+  const debounceMs = opts.debounceMs ?? 5000
   const storage = () => opts.storage ?? (import.meta.client ? localStorage : null)
 
   // 本機草稿升級成雲端行程後：雲端那份已存好，舊草稿收掉（不然「切換行程」「我的行程」會有兩份一樣的，
@@ -129,6 +131,11 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
   const creatingCloudTrip = ref(false)
 
   let syncTimer: ReturnType<typeof setTimeout> | null = null
+  // 雲端上現在那份的內容（建立、存成功、套用雲端版後記下）：內容一樣就不再寫一次。
+  // 比對不看 updatedAt：每次編輯都會蓋最後編輯時間（我的行程排序用），改了又改回來內容其實沒變
+  let lastSyncedContent: string | null = null
+  const contentOf = (plan: PlannerState) => JSON.stringify({ ...plan, updatedAt: undefined })
+  let syncInFlight = false
   // 載入既有資料或套用伺服器版本時，下一次 state 變動不是使用者編輯：不回存雲端、不蓋編輯時間
   let skipNext = false
 
@@ -170,6 +177,7 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
       cloudSyncStatus.value = 'synced'
       skipNext = true
       state.value = formerIds ? { ...state.value, id: res.id, formerIds } : { ...state.value, id: res.id }
+      lastSyncedContent = contentOf(state.value)
       try {
         storage()?.setItem(`tripfly_edit_key_${res.id}`, res.editKey)
         storage()?.setItem(`tripfly_planner_v2_${res.id}`, JSON.stringify(state.value))
@@ -205,11 +213,20 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     }
   }
 
-  async function syncStateToCloud() {
+  /** force：衝突時「保留我的版本」，內容跟上次存的一樣也要蓋過旅伴的版本 */
+  async function syncStateToCloud(force = false) {
     if (!cloudTripId.value || !cloudEditKey.value || isReadonly.value) return
-    cloudSyncStatus.value = 'syncing'
     const tripId = cloudTripId.value
     const sent = JSON.stringify(state.value)
+    // 改了又改回來：雲端已經是這份，不用再寫
+    const sentContent = contentOf(state.value)
+    if (!force && sentContent === lastSyncedContent) {
+      cloudSyncStatus.value = 'synced'
+      clearUnsyncedEdit(storage(), tripId)
+      return
+    }
+    cloudSyncStatus.value = 'syncing'
+    syncInFlight = true
     try {
       const res = await $fetch<{
         conflict: boolean
@@ -234,6 +251,7 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
         cloudVersion.value = res.trip.version
         cloudStorageMode.value = res.trip.storageMode
         cloudSyncStatus.value = 'synced'
+        lastSyncedContent = sentContent
         // 送出的就是現在畫面上的：都存上去了，備份收掉；送出後又有改，備份改成從新版本改起
         if (JSON.stringify(state.value) === sent) clearUnsyncedEdit(storage(), tripId)
         else writeUnsyncedEdit(storage(), tripId, { baseVersion: res.trip.version, plan: state.value })
@@ -241,7 +259,29 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
       }
     } catch {
       cloudSyncStatus.value = 'local'
+    } finally {
+      syncInFlight = false
+      // 送出途中又改、而且那次改動因為送出中沒排程（見 scheduleCloudSync）：補排一次
+      if (!syncTimer && cloudSyncStatus.value === 'synced' && contentOf(state.value) !== lastSyncedContent) {
+        startSyncTimer()
+      }
     }
+  }
+
+  function startSyncTimer() {
+    cancelScheduledSync()
+    cloudSyncStatus.value = 'syncing'
+    syncTimer = setTimeout(() => {
+      syncTimer = null
+      void syncStateToCloud()
+    }, debounceMs)
+  }
+
+  /** 有排程中的回存就立刻送（切到背景、離開規劃器），不等防抖 */
+  function flushScheduledSync() {
+    if (!syncTimer) return
+    cancelScheduledSync()
+    void syncStateToCloud()
   }
 
   /**
@@ -253,18 +293,17 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
       skipNext = false
       return
     }
-    // 先留一份還沒存上去的修改（衝突中繼續改也留），送成功才收掉
-    if (cloudTripId.value && cloudEditKey.value && !isReadonly.value) {
-      writeUnsyncedEdit(storage(), cloudTripId.value, { baseVersion: cloudVersion.value, plan: state.value })
-    }
-    if (cloudTripId.value && cloudEditKey.value && cloudSyncStatus.value !== 'conflict') {
+    if (!cloudTripId.value || !cloudEditKey.value || isReadonly.value) return
+    // 改回跟雲端一樣（例如復原）：不排程、收掉備份。送出中就照排，等那次回來再比
+    if (cloudSyncStatus.value !== 'conflict' && !syncInFlight && contentOf(state.value) === lastSyncedContent) {
       cancelScheduledSync()
-      cloudSyncStatus.value = 'syncing'
-      syncTimer = setTimeout(() => {
-        syncTimer = null
-        void syncStateToCloud()
-      }, debounceMs)
+      cloudSyncStatus.value = 'synced'
+      clearUnsyncedEdit(storage(), cloudTripId.value)
+      return
     }
+    // 先留一份還沒存上去的修改（衝突中繼續改也留），送成功才收掉
+    writeUnsyncedEdit(storage(), cloudTripId.value, { baseVersion: cloudVersion.value, plan: state.value })
+    if (cloudSyncStatus.value !== 'conflict') startSyncTimer()
   }
 
   // 衝突時改用雲端最新版：雲端版不含個人票券資訊，從目前畫面上的狀態補回。自己還沒存上去的修改就不要了
@@ -276,6 +315,7 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     cloudConflictLatest.value = null
     cloudConflictVersion.value = null
     cloudSyncStatus.value = 'synced'
+    lastSyncedContent = contentOf(state.value)
     clearUnsyncedEdit(storage(), cloudTripId.value)
   }
 
@@ -286,7 +326,7 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     cloudConflictLatest.value = null
     cloudConflictVersion.value = null
     cancelScheduledSync()
-    await syncStateToCloud()
+    await syncStateToCloud(true)
   }
 
   // ===== 旅伴的修改自動帶進來 =====
@@ -336,6 +376,7 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
       if (!isReadonly.value) skipNext = true
       state.value = restorePersonalTicketFields(trip.plan, state.value)
       cloudVersion.value = trip.version
+      lastSyncedContent = contentOf(state.value)
       opts.onRemoteApplied?.(trip.version)
       return 'applied'
     } catch {
@@ -350,7 +391,11 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
     let lastCheck = 0
     const check = (force: boolean) => {
-      if (document.visibilityState === 'hidden') return
+      // 切到背景：等防抖的修改立刻送，旅伴不用等、手機被系統收掉也不會卡在本機
+      if (document.visibilityState === 'hidden') {
+        flushScheduledSync()
+        return
+      }
       const now = Date.now()
       if (!force && now - lastCheck < 5000) return
       lastCheck = now
@@ -391,6 +436,7 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     startRemoteWatch,
     skipNextSync,
     isSkippingNextSync,
-    cancelScheduledSync
+    cancelScheduledSync,
+    flushScheduledSync
   }
 }

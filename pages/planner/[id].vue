@@ -258,7 +258,7 @@ const {
   startRemoteWatch,
   skipNextSync,
   isSkippingNextSync,
-  cancelScheduledSync,
+  flushScheduledSync,
 } = usePlannerCloudSync({
   state,
   isReadonly,
@@ -3272,7 +3272,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  cancelScheduledSync();
+  // 離開規劃器（站內換頁）：等防抖的修改立刻送，不要丟掉
+  flushScheduledSync();
   if (actionToastTimer) clearTimeout(actionToastTimer);
   if (import.meta.client) {
     window.removeEventListener("keydown", handleGlobalUndoKeydown);

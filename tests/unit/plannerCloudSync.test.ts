@@ -224,6 +224,98 @@ describe('scheduleCloudSync：編輯後自動回存', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('預設停手 5 秒才送：1.2 秒內連改不會每次都寫', async () => {
+    const state = ref<PlannerState>(withStops(['a']))
+    const sync = usePlannerCloudSync({
+      state,
+      isReadonly: computed(() => false),
+      draftSaveActivated: ref(true),
+      plannerStep: ref(3),
+      storage: memStorage(),
+    })
+    connect(sync)
+    fetchMock.mockResolvedValue({ conflict: false, trip: { version: 2, storageMode: 'memory' } })
+    for (let i = 0; i < 5; i++) {
+      state.value = withStops(['a', `x${i}`])
+      sync.scheduleCloudSync()
+      await vi.advanceTimersByTimeAsync(1500)
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('內容跟雲端上那份一樣就不寫：存完再按一次、改了又改回來都不送', async () => {
+    const storage = memStorage()
+    const { sync, state } = setup({ storage })
+    connect(sync)
+    fetchMock.mockResolvedValue({ conflict: false, trip: { version: 2, storageMode: 'memory' } })
+    state.value = withStops(['a', 'c'])
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // 沒改內容（例如 deep watch 被同樣的值觸發）
+    state.value = withStops(['a', 'c'])
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(sync.cloudSyncStatus.value).toBe('synced')
+    // 改了又改回來（防抖還沒送出）；中間被蓋了新的最後編輯時間也算沒變
+    state.value = { ...withStops(['a', 'd']), updatedAt: '2027-01-01T00:00:00.000Z' }
+    sync.scheduleCloudSync()
+    state.value = { ...withStops(['a', 'c']), updatedAt: '2027-01-01T00:00:00.000Z' }
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(readUnsyncedEdit(storage, 'trip1')).toBeNull()
+  })
+
+  it('送出途中改回原樣：那次回來後補送一次，雲端不會停在中間那版', async () => {
+    const { sync, state } = setup({ storage: memStorage() })
+    connect(sync)
+    let resolve!: (v: unknown) => void
+    const original = JSON.parse(JSON.stringify(state.value))
+    // 先存一次原樣，記下雲端內容
+    fetchMock.mockResolvedValueOnce({ conflict: false, trip: { version: 2, storageMode: 'memory' } })
+    state.value = withStops(['a', 'first'])
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(100)
+    state.value = JSON.parse(JSON.stringify(original))
+    fetchMock.mockResolvedValueOnce({ conflict: false, trip: { version: 3, storageMode: 'memory' } })
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    // 改成中間版，送出中（回應卡住）改回原樣
+    fetchMock.mockImplementationOnce(() => new Promise((r) => { resolve = r }))
+    fetchMock.mockResolvedValue({ conflict: false, trip: { version: 5, storageMode: 'memory' } })
+    state.value = withStops(['a', 'mid'])
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    state.value = JSON.parse(JSON.stringify(original))
+    sync.scheduleCloudSync()
+    resolve({ conflict: false, trip: { version: 4, storageMode: 'memory' } })
+    await vi.advanceTimersByTimeAsync(300)
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(fetchMock.mock.calls[3][1].body.plan.days[0].placeIds).toEqual(['a', 'b'])
+    expect(sync.cloudSyncStatus.value).toBe('synced')
+  })
+
+  it('切到背景／離開規劃器：等防抖的修改立刻送；沒有排程就不送', async () => {
+    const { sync, state } = setup()
+    connect(sync)
+    fetchMock.mockResolvedValue({ conflict: false, trip: { version: 2, storageMode: 'memory' } })
+    sync.flushScheduledSync()
+    expect(fetchMock).not.toHaveBeenCalled()
+    state.value = withStops(['a', 'z'])
+    sync.scheduleCloudSync()
+    sync.flushScheduledSync()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('唯讀不回存；網路錯誤時狀態退回本機', async () => {
     const { sync, readonly } = setup()
     connect(sync)
