@@ -77,7 +77,7 @@ function toggleEditorial(item: AdminItinerary) {
 }
 function onEditorialCheck(item: AdminItinerary) {
   const d = editorialDrafts.value[item.slug]
-  if (d.editorial && !item.editorial && d.authorName === item.authorName) d.authorName = '直直走編輯部'
+  if (d.editorial && !item.editorial && d.authorName === item.authorName) d.authorName = '直直走小隊'
 }
 const coverPreviewFailed = ref(false)
 watch(

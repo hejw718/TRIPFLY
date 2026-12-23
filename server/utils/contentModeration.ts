@@ -111,6 +111,11 @@ export async function checkSimpleRateLimit(
 // 冒充站方／管理員的暱稱
 const RESERVED_NICKNAMES = ['直直走', '走順路', 'smoothway', '官方', '管理員', '站方', '客服', 'admin', 'official']
 
+// 站方作者白名單（使用者 2026-12-23 定案「直直走小隊」；舊名保留給已公開的篇）。
+// 只有站方上稿／管理員路徑（allowReserved）能用，且必須完全一致，
+// 不因為放行就讓「官方客服」「admin」這類冒充名也過。
+export const OFFICIAL_AUTHOR_NAMES = ['直直走小隊', '直直走編輯部']
+
 /** 暱稱專用檢查：髒話、廣告、導流、冒充站方都擋下，不給發布 */
 export function checkNicknameModeration(
   nickname: string,
@@ -120,9 +125,14 @@ export function checkNicknameModeration(
     { label: '作者署名', value: nickname, maxLength: 20 },
   ])
   if (!base.ok) return base
-  // 管理員把篇標成站方上稿時才可用「直直走編輯部」這類站方名稱
-  if (options.allowReserved) return { ok: true }
   const normalized = normalizeForModeration(nickname)
+  // 管理員把篇標成站方上稿時才可用白名單站方名稱（完全一致才放行）
+  if (
+    options.allowReserved &&
+    OFFICIAL_AUTHOR_NAMES.some((name) => normalizeForModeration(name) === normalized)
+  ) {
+    return { ok: true }
+  }
   for (const reserved of RESERVED_NICKNAMES) {
     if (normalized.includes(normalizeForModeration(reserved))) {
       return { ok: false, reason: '這個暱稱容易讓人誤認是站方，請換一個暱稱再公開分享。' }

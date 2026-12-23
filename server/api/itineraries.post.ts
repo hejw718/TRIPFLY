@@ -56,8 +56,11 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // 暱稱檢查：髒話、廣告導流、冒充站方都擋下；被站方封鎖的暱稱不能再發布
-  const nicknameCheck = checkNicknameModeration(authorName)
+  // 暱稱檢查：髒話、廣告導流、冒充站方都擋下；被站方封鎖的暱稱不能再發布。
+  // 管理員本人發布可用站方白名單名（直直走小隊），一般使用者仍擋冒充站方。
+  const nicknameCheck = checkNicknameModeration(authorName, {
+    allowReserved: isAdminUser(event, user),
+  })
   if (!nicknameCheck.ok) {
     throw createError({
       statusCode: 400,
