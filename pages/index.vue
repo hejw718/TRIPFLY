@@ -143,11 +143,11 @@ function clearFilters() {
   <div class="bg-[#F4F7F9] text-[#1E3240]">
     <!-- ==================== 1. 首屏：手機上下排（標題→迷你手冊→按鈕），桌機左右兩欄 ==================== -->
     <section class="bg-white border-b border-[#D7E1E8]">
-      <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-7 pb-8 sm:pt-12 sm:pb-12 md:grid md:grid-cols-2 md:items-center md:gap-12 md:pt-10 md:pb-10">
+      <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-6 pb-6 sm:pt-10 sm:pb-10 md:grid md:grid-cols-2 md:items-center md:gap-12 md:pt-8 md:pb-8">
         <div class="text-center md:text-left">
           <h1 class="text-[#1E3240]">
             <span class="block text-[30px] sm:text-5xl font-semibold leading-[1.25] tracking-[0.01em] text-balance">直直走，不回頭</span>
-            <span class="mt-2.5 block text-label sm:text-body font-normal leading-relaxed text-[#566C7C]">直直走 SmoothWay・免費旅遊行程規劃，免登入幾秒排好，排完就是一本出門手冊</span>
+            <span class="mt-2.5 block text-label sm:text-body font-normal leading-relaxed text-[#566C7C]">不用再重查地圖、自己美編。路線自動排順，一鍵變身專屬出門手冊。</span>
           </h1>
 
           <!-- 手機：迷你手冊夾在標題和按鈕中間；桌機移到右欄 -->
@@ -159,13 +159,13 @@ function clearFilters() {
             <button
               type="button"
               data-testid="home-create-trip"
-              class="btn btn-brand btn-pill btn-lg btn-h-lg w-full max-w-[280px] gap-2"
+              class="hero-cta btn btn-brand btn-pill btn-lg btn-h-lg w-full max-w-[280px] gap-2"
               @click="showCreateTrip = true"
             >
               開始排行程
               <ArrowRightIcon />
             </button>
-            <p class="text-mini text-[#566C7C]">4 款手冊風格＋季節裝飾・免登入</p>
+            <p class="text-mini text-[#566C7C]">5 款手冊風格＋季節裝飾・免登入</p>
           </div>
 
           <!-- 回訪：接著改最近的行程 -->
@@ -193,7 +193,7 @@ function clearFilters() {
     </section>
 
     <!-- ==================== 2. 精選行程誌（手機一欄、桌機兩兩一排） ==================== -->
-    <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 pt-8 pb-10 sm:pt-10 sm:pb-16">
+    <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 pt-6 pb-10 sm:pt-8 sm:pb-16">
       <div class="mb-5 space-y-4 sm:mb-6 sm:space-y-4">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
@@ -257,7 +257,11 @@ function clearFilters() {
 .card-list-enter-from { opacity: 0; transform: translateY(8px); }
 .card-list-leave-active { display: none; }
 .card-list-move { transition: transform 240ms ease-out; }
+.hero-cta { transition: transform 160ms ease-out; }
+.hero-cta:hover { transform: translateY(-1px); }
+.hero-cta:active { transform: scale(0.98); }
 @media (prefers-reduced-motion: reduce) {
-  .card-list-enter-active, .card-list-move { transition: none; }
+  .card-list-enter-active, .card-list-move, .hero-cta { transition: none; }
+  .hero-cta:hover, .hero-cta:active { transform: none; }
 }
 </style>

@@ -47,6 +47,13 @@ const TRINKETS: Trinket[] = [
   { kind: 'camera', label: '廣安大橋' }
 ]
 
+// 一鍵順路示範：進站先停留亂排約 0.9 秒，再自動切順路（只自動播一次）；
+// 之後使用者可手動來回切換，每次重播描繪與卡片重排。reduced-motion 直接呈現順路最終狀態。
+const smooth = ref(false)
+const reducedMotion = ref(false)
+let autoTimer: ReturnType<typeof setTimeout> | null = null
+function toggleSmooth() { smooth.value = !smooth.value }
+const displayStops = computed(() => (smooth.value ? STOPS : MESSY_ORDER.map((i) => STOPS[i])).slice(0, 2))
 const season = ref<BookSeason | null>(null)
 const look = ref<LookId>('bento')
 const looks = computed(() => [
@@ -62,7 +69,7 @@ function pick(id: LookId) {
 const root = ref<HTMLElement | null>(null)
 const entered = ref(false)
 let io: IntersectionObserver | null = null
-onBeforeUnmount(() => io?.disconnect())
+onBeforeUnmount(() => { io?.disconnect(); if (autoTimer) clearTimeout(autoTimer) })
 onMounted(() => {
   if (typeof IntersectionObserver === 'undefined' || !root.value) entered.value = true
   else {
@@ -74,6 +81,9 @@ onMounted(() => {
     }, { threshold: 0.3 })
     io.observe(root.value)
   }
+  reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reducedMotion.value) smooth.value = true
+  else autoTimer = setTimeout(() => { smooth.value = true }, 900)
   const d = new Date()
   season.value = decorSeasonFor(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`)
   if (season.value) look.value = 'season'
@@ -108,13 +118,20 @@ onMounted(() => {
 
           <!-- 迷你路線圖：亂排（灰虛線，輕脈動）vs 直直走（實線，進場描繪） -->
           <div class="hs-map relative mx-4 mt-2 rounded-xl border border-[#D7E1E8] bg-white">
+            <div class="flex items-center justify-between gap-2 px-3 pt-2">
+              <span class="hs-status inline-flex items-center rounded-full px-2 py-0.5 text-mini font-semibold transition-colors duration-300" :class="smooth ? 'bg-[#E3ECE6] text-[#2F6B4F]' : 'bg-[#FDF0E4] text-[#9A5B1E]'">{{ smooth ? '已順路・省 45 分鐘' : '⚠ 亂排繞路・多花 45 分鐘' }}</span>
+              <button type="button" role="switch" :aria-checked="smooth" aria-label="一鍵順路" class="hs-toggle inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-mini font-semibold transition-colors duration-200" :class="smooth ? 'border-[#1E3240] bg-[#1E3240] text-white' : 'border-[#D7E1E8] bg-white text-[#1E3240]'" @click="toggleSmooth">
+                一鍵順路
+                <span class="relative inline-block h-4 w-7 rounded-full transition-colors duration-200" :class="smooth ? 'bg-[#7FB69E]' : 'bg-[#D7E1E8]'"><span class="hs-knob absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all duration-200" :class="smooth ? 'left-[14px]' : 'left-0.5'" /></span>
+              </button>
+            </div>
             <svg :viewBox="`0 0 ${W} ${H}`" class="block w-full">
               <path :d="`M0 ${H - 18} C 90 ${H - 30}, 200 ${H - 6}, ${W} ${H - 26} L ${W} ${H} L 0 ${H} Z`" fill="#DCEBF5" />
-              <path :d="messyPath" class="hs-messy" fill="none" stroke="#B8C4CD" stroke-width="2" stroke-dasharray="5 5" />
-              <path :d="smoothPath" class="hs-line" fill="none" stroke="#1E3240" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
+              <path :d="messyPath" class="hs-messy" fill="none" :stroke="smooth ? '#D3DCE3' : '#C47B3A'" stroke-width="2" stroke-dasharray="5 5" />
+              <path v-if="smooth" :key="`smooth-${smooth}`" :d="smoothPath" class="hs-line" fill="none" stroke="#1E3240" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
               <g v-for="(p, i) in pts" :key="i" class="hs-pin" :style="{ '--d': `${400 + i * 260}ms` }">
                 <circle :cx="p.x" :cy="p.y" r="9" fill="#1E3240" />
-                <text :x="p.x" :y="p.y + 3.5" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">{{ i + 1 }}</text>
+                <text :x="p.x" :y="p.y + 3.5" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">{{ smooth ? i + 1 : MESSY_ORDER.indexOf(i) + 1 }}</text>
                 <text :x="p.x" :y="p.y - 13" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3240">{{ STOPS[i].short }}</text>
               </g>
             </svg>
@@ -127,10 +144,9 @@ onMounted(() => {
           <!-- 排好的時間卡（前兩站）：依序錯開滑入 -->
           <div class="space-y-2 px-4 pt-2.5 pb-4">
             <div
-              v-for="(s, i) in STOPS.slice(0, 2)"
-              :key="s.name"
+              v-for="(s, i) in displayStops"
               class="hs-card hs-stagger flex items-center gap-2.5 rounded-xl border border-[#D7E1E8] bg-white px-3 py-2"
-              :style="{ '--d': `${900 + i * 80}ms` }"
+              :style="{ '--d': `${i * 45}ms` }" :key="`${smooth}-${s.name}`"
             >
               <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3240] text-mini font-bold text-white">{{ i + 1 }}</span>
               <div class="min-w-0">
@@ -170,12 +186,13 @@ onMounted(() => {
  *       → 下方時間卡錯開滑入（--d：900ms 起每張 +80ms），亂排虛線 2.4s 輕脈動
  * 換風格：內頁 out 100ms、in 260ms 交叉淡入＋上移 6px；卡片背景色 260ms 漸變
  * 只有 transform／opacity／stroke-dashoffset 在動，不觸發版面重排 */
-.hs-book { transition: background-color 260ms ease-out; }
+.hs-book { transition: background-color 220ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out; }
 .hs-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.hs-in .hs-line { animation: hs-draw 1.1s 0.3s cubic-bezier(0.33, 1, 0.68, 1) forwards; }
+.hs-line { animation: hs-draw 0.9s cubic-bezier(0.33, 1, 0.68, 1) forwards; }
 .hs-pin, .hs-stagger { opacity: 0; }
 .hs-pin { transform-box: fill-box; transform-origin: center; }
 .hs-in .hs-pin { animation: hs-pop 320ms var(--d) cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+.hs-card { animation: hs-rise 320ms var(--d) ease-out both; }
 .hs-in .hs-stagger { animation: hs-rise 320ms var(--d) ease-out forwards; }
 .hs-in .hs-messy { animation: hs-pulse 2.4s 1.4s ease-in-out infinite; }
 @keyframes hs-draw { to { stroke-dashoffset: 0; } }
@@ -194,7 +211,8 @@ onMounted(() => {
   .hs-book, .hs-chip, .hs-swap-enter-active, .hs-swap-leave-active { transition: none; }
   .hs-line { stroke-dashoffset: 0; }
   .hs-pin, .hs-stagger { opacity: 1; }
-  .hs-in .hs-line, .hs-in .hs-pin, .hs-in .hs-stagger, .hs-in .hs-messy { animation: none; }
+  .hs-line, .hs-card, .hs-in .hs-pin, .hs-in .hs-stagger, .hs-in .hs-messy { animation: none; }
+  .hs-status, .hs-toggle, .hs-knob { transition: none; }
   .hs-chip:hover, .hs-chip:active { transform: none; }
 }
 /* 季節：紙張底色與字色來自 --sc-*（跟手冊同一套） */
