@@ -13,6 +13,9 @@ import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
 import PictureBookSheet from "~/components/planner/PictureBookSheet.vue";
+import XmasLights from "~/components/planner/XmasLights.vue";
+import XmasWalkers from "~/components/planner/XmasWalkers.vue";
+import { bookSeasonFor } from "~/utils/bookSeason";
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
 import { TRIP_THEME_OPTIONS, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
 import { flightEventsForDay } from "~/utils/flightTimeline";
@@ -75,6 +78,8 @@ const handbookTheme = computed(() =>
   resolveHandbookTheme({ query: route.query.theme, local: localTheme.value, saved: state.value?.handbookTheme }),
 );
 const isPicturebookTheme = computed(() => handbookTheme.value === "picturebook");
+// 季節主題看行程日期（12/1–12/25 有一天在內就是聖誕版），每種風格都套
+const handbookSeason = computed(() => (state.value ? bookSeasonFor(state.value.startDate, state.value.days.length) : null));
 const themeOptions = TRIP_THEME_OPTIONS;
 const savingTheme = ref(false);
 watch(handbookTheme, (t) => { if (t === "journal" || t === "picturebook") loadHuninnFont(); }, { immediate: true });
@@ -932,7 +937,10 @@ onBeforeUnmount(() => {
     <!-- 獨立 PWA 出門手冊主畫面（所有風格共用） -->
     <template v-else>
       <!-- 標題列不吸頂，往下滑只留天數切換條 -->
-      <header class="px-4 pt-3 pb-2.5 space-y-2.5">
+      <header class="relative px-4 pt-3 pb-2.5 space-y-2.5" :class="handbookSeason === 'christmas' ? (isPicturebookTheme ? 'pt-9' : 'pt-9 !pb-16') : ''" :data-season="handbookSeason || undefined">
+        <!-- 聖誕版：上緣一串彩燈，每種風格都掛 -->
+        <XmasLights v-if="handbookSeason === 'christmas'" outline="#1E3240" />
+        <XmasWalkers v-if="handbookSeason === 'christmas' && !isPicturebookTheme" outline="#1E3240" />
         <!-- 回首頁入口：手冊是獨立版型沒有網站導覽列，logo 與「回首頁」都連回 / -->
         <div class="flex items-center justify-between gap-2">
           <NuxtLink to="/" class="flex items-baseline gap-2 group shrink-0" aria-label="直直走 SmoothWay 首頁">
@@ -953,6 +961,7 @@ onBeforeUnmount(() => {
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 text-[10px] font-mono-num text-[#4A6B5D] uppercase tracking-[0.14em]">
               <span>{{ cityLabel }} · 出門手冊</span>
+              <span v-if="handbookSeason === 'christmas'" class="rounded-full bg-[#B5432E] px-2 py-px text-mini font-bold tracking-normal normal-case text-white" data-testid="xmas-badge">聖誕版</span>
             </div>
             <h1 class="text-base sm:text-lg font-bold text-[#1E3240] min-w-0 break-words">
               {{ state.title }}

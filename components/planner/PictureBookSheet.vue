@@ -6,6 +6,9 @@ import { getDestinationCurrency, resolveDestinationCountry } from '~/utils/desti
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
 import { loadHuninnFont } from '~/utils/loadHuninnFont'
 import { isLocalPlan } from '~/utils/tripKind'
+import { bookSeasonFor } from '~/utils/bookSeason'
+import XmasLights from '~/components/planner/XmasLights.vue'
+import XmasWalkers from '~/components/planner/XmasWalkers.vue'
 
 loadHuninnFont()
 
@@ -197,6 +200,10 @@ function categoryColor(item: FormattedDayItem): string {
   return CATEGORY_COLORS[categoryKind(item)]
 }
 
+// 季節主題看行程日期（12/1–12/25 有一天在內就是聖誕版）
+const season = computed(() => bookSeasonFor(props.state.startDate, props.state.days.length))
+const isChristmas = computed(() => season.value === 'christmas')
+
 const headerTransportKind = computed(() =>
   props.state.transportMode === 'car' ? 'car' : props.state.transportMode === 'taxi' ? 'taxi' : 'train'
 )
@@ -229,7 +236,34 @@ const headerTransportKind = computed(() =>
 
     <div class="p-5 sm:p-6 space-y-6">
       <!-- 首頁插圖 ＋ 標題 ＋ 出發倒數 -->
-      <header class="rounded-3xl bg-[#A8D3E6]/35 border-[3px] border-[#3E3A39] p-5 text-center space-y-3 relative overflow-hidden">
+      <header
+        class="rounded-3xl border-[3px] border-[#3E3A39] p-5 text-center space-y-3 relative overflow-hidden"
+        :class="isChristmas ? 'bg-[#DCEBD6] pt-9 pb-16' : 'bg-[#A8D3E6]/35'"
+        :data-season="season || undefined"
+      >
+        <!-- 聖誕版：上緣一串彩燈、四周飄雪、左下聖誕樹和禮物 -->
+        <template v-if="isChristmas">
+          <XmasLights />
+          <XmasWalkers />
+          <svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 h-full w-full pointer-events-none" aria-hidden="true">
+            <g stroke="#FFFCF6" stroke-width="2.2" stroke-linecap="round" fill="none">
+              <g v-for="(p, i) in [[28, 52], [270, 48], [52, 128], [256, 120], [150, 30], [18, 170], [286, 176], [96, 70]]" :key="i" :transform="`translate(${p[0]} ${p[1]}) scale(${i % 3 === 0 ? 1 : 0.7})`">
+                <path d="M0 -7 V7 M-6 -3.5 L6 3.5 M-6 3.5 L6 -3.5" />
+              </g>
+            </g>
+          </svg>
+          <svg viewBox="0 0 64 56" class="absolute top-9 left-3 h-12 w-14 print:hidden" aria-hidden="true" data-testid="xmas-tree">
+            <path d="M20 4 L34 26 H27 L38 42 H2 L13 26 H6 Z" fill="#7FB48A" stroke="#3E3A39" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M17 42 V50 H23 V42" fill="#C98F5A" stroke="#3E3A39" stroke-width="2.5" stroke-linejoin="round" />
+            <path d="M20 0 L21.6 3.6 L25.5 4 L22.6 6.5 L23.4 10.3 L20 8.4 L16.6 10.3 L17.4 6.5 L14.5 4 L18.4 3.6 Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.5" stroke-linejoin="round" />
+            <circle cx="15" cy="30" r="2.2" fill="#E7826F" stroke="#3E3A39" stroke-width="1.2" />
+            <circle cx="25" cy="36" r="2.2" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.2" />
+            <circle cx="21" cy="20" r="2" fill="#A8D3E6" stroke="#3E3A39" stroke-width="1.2" />
+            <rect x="40" y="36" width="20" height="16" rx="2.5" fill="#E7826F" stroke="#3E3A39" stroke-width="2.5" />
+            <path d="M50 36 V52 M40 43 H60" stroke="#F6D27A" stroke-width="3" />
+            <path d="M50 36 C44 28 42 34 50 36 C58 34 56 28 50 36 Z" fill="#F6D27A" stroke="#3E3A39" stroke-width="1.8" stroke-linejoin="round" />
+          </svg>
+        </template>
         <!-- 原創目的地特色 SVG 插圖（會輕輕晃動） -->
         <div class="flex justify-center">
           <!-- 沖繩：海浪與鯨鯊 -->
@@ -294,8 +328,9 @@ const headerTransportKind = computed(() =>
           </svg>
         </div>
 
-        <!-- 頁首小交通插圖：依主要移動方式輕輕移動 -->
+        <!-- 頁首小交通插圖：依主要移動方式輕輕移動（聖誕版換成走路的聖誕老公公和麋鹿） -->
         <svg
+          v-if="!isChristmas"
           viewBox="0 0 40 30"
           class="animate-ehon-drift absolute bottom-3 right-3 h-8 w-11 opacity-90 print:hidden"
           aria-hidden="true"
@@ -315,8 +350,11 @@ const headerTransportKind = computed(() =>
           </g>
         </svg>
 
-        <div class="inline-flex items-center gap-2 bg-[#F6D27A] border-[2.5px] border-[#3E3A39] rounded-full px-3.5 py-1 text-xs font-bold">
-          <span>{{ cityLabel }} {{ state.days.length }} 日小旅行</span>
+        <div
+          class="relative inline-flex items-center gap-2 border-[2.5px] border-[#3E3A39] rounded-full px-3.5 py-1 text-xs font-bold"
+          :class="isChristmas ? 'bg-[#F2A497]' : 'bg-[#F6D27A]'"
+        >
+          <span>{{ cityLabel }} {{ state.days.length }} 日{{ isChristmas ? '聖誕' : '小' }}旅行</span>
           <span v-if="countdownDays !== null">
             · {{ countdownLabel }}
           </span>
@@ -561,3 +599,4 @@ const headerTransportKind = computed(() =>
 
   </div>
 </template>
+
