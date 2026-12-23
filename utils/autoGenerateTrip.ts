@@ -1,5 +1,6 @@
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { getRecommendedPlacesForDestination } from '~/data/recommendedPlaces'
+import { findRouteTemplate, findRouteTemplateForDestination, type RouteTemplate } from '~/data/routeTemplates'
 import {
   defaultTransportModeForCity,
   rankPlacesByInterestTags,
@@ -484,6 +485,8 @@ export interface GeneratePoolOptions {
   arrivalBufferNote?: string
   /** 換一組：非 0 時在「差不多好」的選擇之間用這個種子挑；0／未給＝固定挑最好的（舊行為） */
   variantSeed?: number
+  /** 路線範本（data/routeTemplates）：先套站序分天，再走餐食／收尾微調；未給＝從零生成 */
+  routeTemplate?: RouteTemplate | null
 }
 
 /** 可重現的亂數（mulberry32）：同一個種子每次都排出同一組，QA 回報第幾組能重現 */
@@ -718,6 +721,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (nightHotel && nightHotel.id !== startHotel.id) return [startHotel, nightHotel]
     return [startHotel]
   })
+  const templateSeededIds = new Set<string>()
+  const templateStayById = new Map<string, number>()
+  const templateMealsByDay = new Map<number, Set<string>>()
   const dayStartTimes: Array<string | undefined> = Array.from({ length: daysCount }, () => undefined)
   // 回程日下午起飛：09:00 出發才排得下早餐＋去機場，不要 09:30 起床直接趕飛機
   // 換住宿日移動段長（高松↔松山約 2 小時），提早出發才排得下景點與餐食
@@ -789,6 +795,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         if (p && v > 0) byId.set(p.id, v)
       }
     }
+    for (const [id, v] of templateStayById) if (!byId.has(id)) byId.set(id, v)
     const remapped: Record<number, number> = {}
     places.forEach((p, i) => {
       const v = byId.get(p.id)
@@ -799,7 +806,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       idx === perDay.length - 1,
       Object.keys(remapped).length ? remapped : undefined,
       dayStartTimes[idx],
-      dayTripDayIdx.has(idx),
+      dayTripDayIdx.has(idx) || (templateSeededIds.size > 0 && places.some((p) => templateSeededIds.has(p.id))),
       monthOfDay(idx) ?? undefined
     )
     dayStayOverrides[idx] = result.stayOverrides
@@ -851,6 +858,34 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     return !perDay.some((d, i) => i !== idx && d.some((q) => q.id !== p.id && areaOf(q) === area))
   }
 
+  // 路線範本優先：同城市同天數先套既有排法（站序／分天），後面的樂園、聚攏、
+  // 餐食保證與收尾只做微調（公休站不種、航班太晚由收尾刪站），不從零重算分區。
+  if (opts.routeTemplate && opts.routeTemplate.days === daysCount) {
+    const poolById = new Map([...sights, ...restaurants].map((p) => [p.id, p]))
+    // 抵達日住遠區（沖繩住本部）：不要先繞去住宿放行李再折返，沿路玩過去、晚上到住宿
+    const night0 = hotelForDay(0)
+    const farFirstNight =
+      night0 && airportPlace && distKm(airportPlace, night0) > 25
+    if (farFirstNight) {
+      perDay[0] = perDay[0].filter((p) => p.id !== hotelForDay(0)!.id)
+    }
+    opts.routeTemplate.dayPlans.forEach((day, idx) => {
+      for (const stop of day.stops) {
+        const place = poolById.get(stop.placeId)
+        if (!place || templateSeededIds.has(place.id) || !allowedOnDay(place, idx)) continue
+        // 抵達日接在機場後；其他天插在晚間住宿／回程機場前，維持範本站序
+        if (idx === 0 && farFirstNight) perDay[idx].push(place)
+        else pushBeforeAirport(perDay[idx], place)
+        templateSeededIds.add(place.id)
+        if (stop.stayMinutes) templateStayById.set(place.id, stop.stayMinutes)
+        if (stop.meal) {
+          if (!templateMealsByDay.has(idx)) templateMealsByDay.set(idx, new Set())
+          templateMealsByDay.get(idx)!.add(stop.meal)
+        }
+      }
+      if (idx === 0 && farFirstNight && night0) perDay[0].push(night0)
+    })
+  }
   // 名字沒有「樂園」的（首爾、釜山樂天世界）看「主題樂園」標籤
   const isThemePark = (p: Place) =>
     ((/環球影城|迪士尼|USJ|主題樂園|樂園|海洋公園|太陽世界|Sun World/i.test(p.name) || p.tags?.includes('主題樂園')) &&
@@ -887,7 +922,13 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     // 帶長輩優先長輩好走（與階梯扣分並存）、帶幼兒優先推車友善
     (members.seniors > 0 && (p.tags || []).includes('長輩好走') ? 8 : 0) +
     (members.toddlers > 0 && (p.tags || []).includes('推車友善') ? 6 : 0) -
-    ((p.tags || []).some((t) => /咖啡|甜點|抹茶|鯛魚燒/.test(t)) ? 3 : 0) -
+    ((p.tags || []).some((t) => /咖啡|甜點|抹茶|鯛魚燒|小吃/.test(t)) ? 3 : 0) -
+    // 微型小店（停留 ≤30 分的小吃/伴手禮/小社）是順路加站，不是完整天的錨點；
+    // 不降權會一區塞滿小店、擠掉西側這類代表區（淺草逛吃補池後實測）
+    ((p.stayMinutes || 0) <= 30 &&
+    !(p.tags || []).some((t) => t === '必訪' || t === '必去' || t === '地標')
+      ? 9
+      : 0) -
     // 購物商圈站價值低於文化自然景點，避免完整天全排逛街、漏掉京都這類代表區；
     // 但必訪地標（澀谷 SKY、明治神宮這類順便能逛的）不要被購物標籤扣掉，
     // 否則東京西側整區輸給東側、4 天完全排不進去
@@ -995,7 +1036,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   if (!familyTrip && fullDayIdxs.filter((d) => !isMoveDayIdx(d)).length <= 3) autoParkRoom = Math.min(autoParkRoom, 1)
   // 兩個城市：自動最多挑 1 個樂園（東京＋京阪神 6 天不要迪士尼、環球都排，城市本身反而沒玩到）；自己勾的照排
   if (opts.cityByDay) autoParkRoom = Math.min(autoParkRoom, 1)
-  const chosenParks = rankedParks.filter((p) => wishlistIds.has(p.id) || autoParkRoom-- > 0)
+  const chosenParks = rankedParks.filter((p) => wishlistIds.has(p.id) || (!templateSeededIds.size && autoParkRoom-- > 0))
   const parkDayIdx = new Set<number>()
   chosenParks.forEach((p, i) => {
     const idx = fullDayIdxs.find(
@@ -1011,6 +1052,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 樂天世界塔離蠶室樂天世界 400 公尺，都是要另外排的
   let remaining = sights.filter(
     (p) =>
+      !templateSeededIds.has(p.id) &&
       !chosenParks.includes(p) &&
       !(!getPlaceById(p.id) && chosenParks.some((park) => distKm(park, p) < 1.5))
   )
@@ -1098,7 +1140,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 剩下排不滿的完整天也換成一日遊（最多 3 天），不要留整天只有餐廳
   // 多城市的換城市日半天在路上，不算完整天（東京＋京阪神不要因此多排姬路、把京都擠掉）
   const regularFullDays = fullDayIdxs.filter((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && !isMoveDayIdx(d))
-  if (!dayTripDayIdx.size && regularFullDays.length >= 3 && daysCount > 1) {
+  if (!templateSeededIds.size && !dayTripDayIdx.size && regularFullDays.length >= 3 && daysCount > 1) {
     // 一個完整天實際排得下約 7 小時的停留（札幌市區一天排 6 站）；夜景是晚上加排的，不算白天的量
     const DAY_MINUTES = 7 * 60
     const nearStayMinutes = remaining
@@ -1323,6 +1365,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   for (const idx of fullDayIdxs) {
     // 同一天飛進飛出的 1 天行程時間太短不聚攏；只排當地的一日遊是整整一天，照完整天排
     if (parkDayIdx.has(idx) || dayTripDayIdx.has(idx) || (daysCount === 1 && !local)) continue
+    // 範本已排好的完整天不另組聚落塞站，交給餐食保證與收尾微調
+    if (templateSeededIds.size && daySights(idx).length) continue
     let best: { set: Place[]; score: number } | null = null
     const clusters: Array<{ set: Place[]; score: number }> = []
     for (const seed of remaining.filter((p) => allowedOnDay(p, idx))) {
@@ -1390,7 +1434,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // ---- 餐食保證：完整天午＋晚、抵達日至少晚餐、回程日視時間早／午餐。
   // 挑店先找餐別標籤對、營業時間對、離當天聚落近的；池子補不上時
   // 用同區市場小吃類站當餐食，再不行誠實標示，不硬塞遠店、不編造店家 ----
-  const usedR = new Set<string>()
+  const usedR = new Set<string>(perDay.flat().filter((p) => p.category === '知名餐廳').map((p) => p.id))
   const mealShortfallNotes: Array<string | undefined> = Array.from({ length: daysCount }, () => undefined)
   const openClose = (r: Place) => {
     if (/24\s*小時/.test(r.openHours || '')) return { open: 0, close: 24 * 60 }
@@ -1620,6 +1664,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       return
     }
     if (isReturnDay(idx)) {
+      if (templateMealsByDay.has(idx)) return
       // 回程日餐食優先於小景點；到機場目標提早半小時，不壓最晚界線
       const mealTag = depMin >= 17 * 60 ? '午餐' : '早餐'
       const tried = new Set<string>()
@@ -1667,8 +1712,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         p.category !== '知名餐廳' &&
         /屋台|夜市/.test(p.name)
     )
-    if (wantLunch) addMeal(dayPlaces, idx, '午餐')
-    if (wantDinner && !hasFoodSightMeal) addMeal(dayPlaces, idx, '晚餐')
+    const tplMeals = templateMealsByDay.get(idx)
+    if (wantLunch && !tplMeals?.has('lunch')) addMeal(dayPlaces, idx, '午餐')
+    if (wantDinner && !hasFoodSightMeal && !tplMeals?.has('dinner')) addMeal(dayPlaces, idx, '晚餐')
   })
 
   const assignedBeforeFinalize = new Set(perDay.flat().map((p) => p.id))
@@ -1783,6 +1829,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (isReturnDay(idx)) continue
     if (parkDayIdx.has(idx) && perDay[idx].some((p) => chosenParks.includes(p))) continue
     if (dayTripDayIdx.has(idx)) continue
+    // 範本日排法已定，不回填補站擠掉範本站（餐食在範本內）
+    if (perDay[idx].some((p) => templateSeededIds.has(p.id))) continue
     const tried = new Set<string>()
     const slotRetry = new Set<string>()
     for (let guard = 0; guard < 8; guard++) {
@@ -1884,7 +1932,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
               !isBasePlace(p) &&
               p.category !== '知名餐廳' &&
               !chosenParks.includes(p) &&
-              !wishlistIds.has(p.id)
+              !wishlistIds.has(p.id) &&
+              !templateSeededIds.has(p.id)
           )
           .sort((a, b) => weightOf(a) - weightOf(b))
         let swapped = false
@@ -1914,7 +1963,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   }
   // ---- 回程日補站：傍晚起飛、上午就排完時，到機場前還空一大段，
   // 就近補小站填到去機場前；補了會趕不上飛機或擠掉午餐就不補 ----
-  if (edgeDays) {
+  if (edgeDays && !perDay[daysCount - 1].some((p) => templateSeededIds.has(p.id))) {
     const idx = daysCount - 1
     const mealCountOf = (list: Place[]) => list.filter((p) => p.category === '知名餐廳' || p.id.startsWith('meal-')).length
     // 沒有機場站（自訂城市機場座標未查證）時，結束時間要再扣去機場的路
@@ -2004,6 +2053,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
             !isBasePlace(p) &&
             !chosenParks.includes(p) &&
             !wishlistIds.has(p.id) &&
+            !templateSeededIds.has(p.id) &&
             (p.category === '知名餐廳' || sightCount > 1 || isLast) &&
             // 完整天唯一一頓午餐／晚餐不要在減站時被刪掉，寧可刪景點
             !(
@@ -2086,9 +2136,14 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const rest = dayPlaces.filter(
       (p) => p !== airport && p !== startHotel && p !== nightHotel
     )
+    const farFirstNight =
+      idx === 0 && templateSeededIds.size > 0 && airport && startHotel &&
+      calculateDistanceKm(airport.lat, airport.lng, startHotel.lat, startHotel.lng) > 25
     const ordered =
       idx === 0 && daysCount > 1
-        ? [...(airport ? [airport] : []), ...(startHotel ? [startHotel] : []), ...rest]
+        ? farFirstNight
+          ? [...(airport ? [airport] : []), ...rest, ...(startHotel ? [startHotel] : [])]
+          : [...(airport ? [airport] : []), ...(startHotel ? [startHotel] : []), ...rest]
         : [
             ...(startHotel ? [startHotel] : []),
             ...rest,
@@ -2863,7 +2918,10 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
       members: input.members,
       travelStyleIds: input.travelStyleIds,
       maxSightsPerDay: maxStopsPerDay,
-      variantSeed: input.variantSeed
+      variantSeed: input.variantSeed,
+      routeTemplate: !input.variantSeed
+        ? findRouteTemplateForDestination(customName, daysCount)
+        : null
     })
     return {
       id: `trip-${Date.now().toString(36)}`,
@@ -2999,6 +3057,22 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
   const cityByDay: Array<string | undefined> | undefined = secondCityHotel && combo
     ? Array.from({ length: daysCount }, (_, idx) => (idx < firstNights ? combo[0] : combo[1]))
     : undefined
+  // 路線範本：同城市同天數先套排法與住宿區；勾必去／換一組／自己填飯店時不硬套
+  const routeTemplate =
+    !isLocal && !combo && !wishlist.length && !input.variantSeed && !input.hotel
+      ? findRouteTemplate(input.cityId, daysCount, input.flight?.outboundToCode)
+      : null
+  const templateHotelByDay: Array<Place | null> | undefined =
+    routeTemplate && hotelPlace
+      ? [routeTemplate.dayPlans[0], ...routeTemplate.dayPlans.slice(0, -1)].map((day) => ({
+          ...hotelPlace,
+          id: `hotel-placeholder-${input.cityId}-${day.lodgingArea}`,
+          name: `住宿（暫以${day.lodgingArea}一帶出發）`,
+          nearestStation: undefined,
+          lat: day.lodgingLat,
+          lng: day.lodgingLng
+        }))
+      : undefined
   const result = generateDaysFromPool({
     startDate: input.startDate,
     localRoute: isLocal,
@@ -3007,8 +3081,8 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
     airportPlace: daysCount > 1 && !isLocal ? airport : null,
     // undefined＝回程跟抵達同一個機場；null＝回程那區沒有機場站點
     departureAirportPlace: daysCount > 1 && !isLocal ? departureAirport : null,
-    hotelPlace,
-    hotelByDay,
+    hotelPlace: templateHotelByDay?.[0] ?? hotelPlace,
+    hotelByDay: templateHotelByDay ?? hotelByDay,
     cityByDay,
     daysCount,
     flight: input.flight,
@@ -3017,7 +3091,8 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
     travelStyleIds: input.travelStyleIds,
     maxSightsPerDay: maxStopsPerDay,
     wishlistIds,
-    variantSeed: input.variantSeed
+    variantSeed: input.variantSeed,
+    routeTemplate
   })
   return {
     id: `trip-${Date.now().toString(36)}`,
@@ -3034,7 +3109,7 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
     hotel: hotelPlace || undefined,
     customPlaces: [
       ...(hotelPlace
-        ? [...resolvedCustomPlaces, hotelPlace, ...[...new Set(hotelByDay || [])].filter((h): h is Place => Boolean(h) && h!.id !== hotelPlace.id)]
+        ? [...resolvedCustomPlaces, hotelPlace, ...[...new Set(templateHotelByDay ?? hotelByDay ?? [])].filter((h): h is Place => Boolean(h) && h!.id !== hotelPlace.id)]
         : resolvedCustomPlaces),
       ...result.extraPlaces
     ],

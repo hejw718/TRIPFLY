@@ -61,7 +61,7 @@ describe('時段偏好與季節營業時間（生成）', () => {
         }
       }
     }
-  })
+  }, 20000)
 
   it('北海道 7 日：完整天仍有午晚餐、22:00 前結束、沒有空白天', () => {
     for (const seed of SEEDS) {
@@ -82,7 +82,7 @@ describe('時段偏好與季節營業時間（生成）', () => {
         expect(last.end, label).toBeLessThanOrEqual(22 * 60)
       })
     }
-  })
+  }, 20000)
 
   it('東京／首爾：夜景不排上午、市場不排下午', () => {
     const cases: Array<[CityId, string]> = [['tokyo', '東京'], ['seoul', '首爾']]

@@ -1,0 +1,235 @@
+import type { CityId } from '~/types/travel'
+
+/**
+ * 路線範本：網友分享行程只留排法（天數、站序、住宿區、餐別），不存原文。
+ * 站點一律引用既有查證池 id；生成器先套同城市同天數範本，再用既有
+ * 餐食保證／營業時間／收尾邏輯微調（公休、航班太晚會自動刪站補餐）。
+ * 沒有範本的城市天數照舊從零生成。
+ */
+export interface RouteTemplateStop {
+  placeId: string
+  meal?: 'breakfast' | 'lunch' | 'dinner'
+  /** 範本排法的停留分鐘（覆寫池子預設，避免大站把整天塞爆） */
+  stayMinutes?: number
+}
+export interface RouteTemplateDay {
+  title: string
+  /** 當晚住宿區（只記區，不記店名） */
+  lodgingArea: string
+  /** 住宿區中心座標（佔位住宿順路計算用，非真實飯店） */
+  lodgingLat: number
+  lodgingLng: number
+  stops: RouteTemplateStop[]
+}
+export interface RouteTemplate {
+  id: string
+  cityId: CityId
+  days: number
+  style: string
+  /** 來源類型與連結（線索出處，內容已查證重排） */
+  source: string
+  /** 只套這個進出機場（函館 HKD vs 札幌 CTS 同為北海道 3 天要分開） */
+  arrivalAirportCode?: string
+  /** 自訂目的地範本（福岡）：以目的地名稱比對 */
+  destinationName?: string
+  dayPlans: RouteTemplateDay[]
+}
+
+export const ROUTE_TEMPLATES: RouteTemplate[] = [
+  {
+    // 沖繩 3 天：北上古宇利住本部 → 水族館南下美國村住那霸 → 那霸收尾。
+    // 排法來自 Threads 分享（@szyi_wang 2026/11/11–11/13 三天兩夜），
+    // 站點皆為 2026-12-23 查證補入池子的既有 id。
+    id: 'okinawa-3d-north',
+    cityId: 'okinawa',
+    days: 3,
+    style: 'classic',
+    source: 'https://www.threads.com/@szyi_wang/post/DhSGESdmI93',
+    dayPlans: [
+      {
+        title: '北上古宇利',
+        lodgingArea: '本部', lodgingLat: 26.66, lodgingLng: 127.89,
+        stops: [
+          { placeId: 'okinawa-miyazato-soba', meal: 'lunch' },
+          { placeId: 'okinawa-kouri-island', stayMinutes: 60 },
+          { placeId: 'okinawa-heart-rock', stayMinutes: 30 },
+          { placeId: 'okinawa-sinmay' },
+          { placeId: 'okinawa-motobu-farm', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '水族館南下',
+        lodgingArea: '那霸', lodgingLat: 26.215, lodgingLng: 127.684,
+        stops: [
+          { placeId: 'okinawa-camel', meal: 'breakfast', stayMinutes: 30 },
+          { placeId: 'okinawa-churaumi', stayMinutes: 150 },
+          { placeId: 'okinawa-hamaya', meal: 'lunch' },
+          { placeId: 'okinawa-american-village', stayMinutes: 90 },
+          { placeId: 'okinawa-blueseal-av' },
+          { placeId: 'okinawa-ginji', meal: 'dinner', stayMinutes: 75 }
+        ]
+      },
+      {
+        title: '那霸收尾',
+        lodgingArea: '那霸', lodgingLat: 26.215, lodgingLng: 127.684,
+        stops: [
+          { placeId: 'okinawa-potama', meal: 'breakfast' },
+          { placeId: 'okinawa-parco-city' }
+        ]
+      }
+    ]
+  }  ,
+  {
+    // 函館 3 天：港邊夜景 → 五稜郭元町 → 朝市大沼。排法來自 Threads 分享
+    // （@liguoguo461 函館 3 天 3 夜），站點皆既有查證池 id。
+    id: 'hakodate-3d',
+    cityId: 'hokkaido',
+    days: 3,
+    style: 'classic',
+    source: 'https://www.threads.com/@liguoguo461/post/DhSmcbuk3Lp',
+    arrivalAirportCode: 'HKD',
+    dayPlans: [
+      {
+        title: '港邊與夜景', lodgingArea: '函館站', lodgingLat: 41.773, lodgingLng: 140.726,
+        stops: [
+          { placeId: 'hokkaido-kanemori', stayMinutes: 60 },
+          { placeId: 'hokkaido-petite-merveille', stayMinutes: 30 },
+          { placeId: 'hokkaido-lucky-pierrot', meal: 'dinner' },
+          { placeId: 'hokkaido-mount-hakodate', stayMinutes: 60 }
+        ]
+      },
+      {
+        title: '五稜郭與元町', lodgingArea: '函館站', lodgingLat: 41.773, lodgingLng: 140.726,
+        stops: [
+          { placeId: 'hokkaido-coffee-marche', meal: 'breakfast', stayMinutes: 45 },
+          { placeId: 'hokkaido-goryokaku', stayMinutes: 75 },
+          { placeId: 'hokkaido-rokkatei-goryokaku', stayMinutes: 40 },
+          { placeId: 'hokkaido-kantaro', meal: 'lunch' },
+          { placeId: 'hokkaido-motomachi', stayMinutes: 60 },
+          { placeId: 'hokkaido-hachimanzaka', stayMinutes: 20 },
+          { placeId: 'hokkaido-hakodate-beer-hall', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '朝市與大沼', lodgingArea: '函館站', lodgingLat: 41.773, lodgingLng: 140.726,
+        stops: [
+          { placeId: 'hokkaido-hakodate-asaichi', meal: 'breakfast', stayMinutes: 60 },
+          { placeId: 'hokkaido-onuma-park', stayMinutes: 120 },
+          { placeId: 'hokkaido-yamakawa-farm', stayMinutes: 30 },
+          { placeId: 'hokkaido-king-bear', meal: 'lunch' }
+        ]
+      }
+    ]
+  },
+  {
+    // 北海道 72 小時美食：札幌 → 小樽 → 富良野。排法來自 Threads 清單
+    // （@luyanxi373），店家 2026-12-23 查證補池後串成三天。
+    id: 'hokkaido-72h-food',
+    cityId: 'hokkaido',
+    days: 3,
+    style: 'food',
+    source: 'https://www.threads.com/@luyanxi373/post/DhSCupBkV6Y',
+    arrivalAirportCode: 'CTS',
+    dayPlans: [
+      {
+        title: '札幌吃一輪', lodgingArea: '札幌', lodgingLat: 43.062, lodgingLng: 141.354,
+        stops: [
+          { placeId: 'hokkaido-odori-park', stayMinutes: 45 },
+          { placeId: 'hokkaido-katsuissen', meal: 'lunch' },
+          { placeId: 'hokkaido-tanukikoji', stayMinutes: 60 },
+          { placeId: 'hokkaido-yakitori-bancho', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '小樽海膽與運河', lodgingArea: '札幌', lodgingLat: 43.062, lodgingLng: 141.354,
+        stops: [
+          { placeId: 'hokkaido-otaru-music-box', stayMinutes: 40 },
+          { placeId: 'hokkaido-kitaichi', stayMinutes: 45 },
+          { placeId: 'hokkaido-yoichiya-otaru', meal: 'lunch' },
+          { placeId: 'hokkaido-otaru-canal', stayMinutes: 45 },
+          { placeId: 'hokkaido-daruma', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '富良野花田咖哩', lodgingArea: '札幌', lodgingLat: 43.062, lodgingLng: 141.354,
+        stops: [
+          { placeId: 'hokkaido-farm-tomita', stayMinutes: 75 },
+          { placeId: 'hokkaido-tomita-melon', stayMinutes: 30 },
+          { placeId: 'hokkaido-furanoya', meal: 'lunch' },
+          { placeId: 'hokkaido-ningle-terrace', stayMinutes: 45 }
+        ]
+      }
+    ]
+  },
+  {
+    // 福岡 4 天：博多 → 大濠百道 → 太宰府 → 筥崎收尾。排法來自 Threads
+    // 推薦清單（@huangpinxuan995）與站方攻略排法，站點為推薦池 id；
+    // 餐廳由生成餐食保證從池子補（範本只定景點順序與屋台晚餐）。
+    id: 'fukuoka-4d',
+    cityId: 'busan',
+    days: 4,
+    style: 'classic',
+    source: 'https://www.threads.com/@huangpinxuan995/post/DhRgE5oja3U',
+    destinationName: '福岡',
+    dayPlans: [
+      {
+        title: '博多老城', lodgingArea: '博多', lodgingLat: 33.5902, lodgingLng: 130.4207,
+        stops: [
+          { placeId: 'kyushu-kushida-shrine' },
+          { placeId: 'kyushu-kawabata', stayMinutes: 45 },
+          { placeId: 'kyushu-canal-city', stayMinutes: 90 },
+          { placeId: 'kyushu-nakasu-yatai', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '大濠與百道', lodgingArea: '博多', lodgingLat: 33.5902, lodgingLng: 130.4207,
+        stops: [
+          { placeId: 'kyushu-ohori-park', stayMinutes: 60 },
+          { placeId: 'kyushu-fukuoka-art-museum', stayMinutes: 75 },
+          { placeId: 'kyushu-momochi', stayMinutes: 45 },
+          { placeId: 'kyushu-fukuoka-tower', stayMinutes: 60 }
+        ]
+      },
+      {
+        title: '太宰府', lodgingArea: '博多', lodgingLat: 33.5902, lodgingLng: 130.4207,
+        stops: [
+          { placeId: 'kyushu-dazaifu', stayMinutes: 90 }
+        ]
+      },
+      {
+        title: '筥崎收尾', lodgingArea: '博多', lodgingLat: 33.5902, lodgingLng: 130.4207,
+        stops: [
+          { placeId: 'kyushu-hakozaki' }
+        ]
+      }
+    ]
+  }
+
+]
+
+export function findRouteTemplate(
+  cityId: CityId,
+  days: number,
+  arrivalAirportCode?: string
+): RouteTemplate | null {
+  return (
+    ROUTE_TEMPLATES.find(
+      (t) =>
+        !t.destinationName &&
+        t.cityId === cityId &&
+        t.days === days &&
+        (!t.arrivalAirportCode || t.arrivalAirportCode === arrivalAirportCode)
+    ) ?? null
+  )
+}
+
+export function findRouteTemplateForDestination(
+  destinationName: string,
+  days: number
+): RouteTemplate | null {
+  return (
+    ROUTE_TEMPLATES.find(
+      (t) => t.destinationName && destinationName.includes(t.destinationName) && t.days === days
+    ) ?? null
+  )
+}
