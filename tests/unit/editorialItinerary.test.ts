@@ -56,10 +56,10 @@ describe('applyEditorialPatch', () => {
 
   it('設定再清掉', () => {
     const on = applyEditorialPatch(base, {
-      editorial: true, routeKind: 'pass', authorName: '直直走編輯部', authorBio: '說明',
+      editorial: true, routeKind: 'pass', authorName: '直直走小隊', authorBio: '說明',
       faqs: [{ question: 'Q', answer: 'A' }]
     })
-    expect(on).toMatchObject({ editorial: true, routeKind: 'pass', authorName: '直直走編輯部', authorBio: '說明' })
+    expect(on).toMatchObject({ editorial: true, routeKind: 'pass', authorName: '直直走小隊', authorBio: '說明' })
     expect(on.faqs).toEqual([{ question: 'Q', answer: 'A' }])
     const off = applyEditorialPatch(on, { editorial: false, routeKind: null, authorBio: null, faqs: [] })
     expect(off.editorial).toBeUndefined()
@@ -73,10 +73,10 @@ describe('改署名時舊暱稱不留在頁面上', () => {
   it('SEO 標題、摘要、亮點一起換掉', () => {
     const first = buildCommunityItinerary(payload(), NOW)
     expect(JSON.stringify(first)).toContain('小走')
-    const renamed = applyEditorialPatch(first, { editorial: true, authorName: '直直走編輯部' })
+    const renamed = applyEditorialPatch(first, { editorial: true, authorName: '直直走小隊' })
     const { authorName: _a, ...rest } = renamed
     expect(JSON.stringify(rest)).not.toContain('小走')
-    expect(renamed.seoTitle).toContain('直直走編輯部')
+    expect(renamed.seoTitle).toContain('直直走小隊')
   })
 })
 
@@ -84,15 +84,15 @@ describe('重新發布保留站方欄位', () => {
   it('站方上稿的署名、Pass 標記、說明、常見問題都留著，發布者暱稱不會蓋掉署名', () => {
     const first = buildCommunityItinerary(payload(), NOW)
     const edited = applyEditorialPatch(first, {
-      editorial: true, routeKind: 'pass', authorName: '直直走編輯部', authorBio: '依官網整理',
+      editorial: true, routeKind: 'pass', authorName: '直直走小隊', authorBio: '依官網整理',
       faqs: [{ question: 'Q', answer: 'A' }]
     })
     const again = buildCommunityItinerary(payload({ title: '改過的標題' }), NOW, edited)
     expect(again.slug).toBe(first.slug)
     expect(again.title).toBe('改過的標題')
-    expect(again).toMatchObject({ editorial: true, routeKind: 'pass', authorName: '直直走編輯部', authorBio: '依官網整理' })
+    expect(again).toMatchObject({ editorial: true, routeKind: 'pass', authorName: '直直走小隊', authorBio: '依官網整理' })
     expect(again.faqs).toEqual([{ question: 'Q', answer: 'A' }])
-    expect(again.seoTitle).toContain('直直走編輯部')
+    expect(again.seoTitle).toContain('直直走小隊')
     expect(again.seoTitle).not.toContain('小走')
   })
 

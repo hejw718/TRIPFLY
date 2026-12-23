@@ -211,7 +211,7 @@ export interface PublicItinerary {
   authorBio?: string
   isCommunity?: boolean
   /**
-   * 站方上稿：管理員從規劃器發布後在後台標記。作者可用「直直走編輯部」這類站方名稱，
+   * 站方上稿：管理員從規劃器發布後在後台標記。作者可用「直直走小隊」這類站方名稱，
    * 說明（authorBio）與常見問題由後台填，重新發布會保留。只能由管理員 API 設定，投稿內容帶不進來。
    */
   editorial?: boolean
