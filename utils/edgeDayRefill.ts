@@ -331,7 +331,8 @@ export function refillEdgeDaysForFlight(
       .filter((p, i) => p && !isBase(p) && p.category !== '知名餐廳' && (day.stayOverrides?.[i] ?? Infinity) < (p.stayMinutes || 90))
       .map((p) => p.name)
     const stretchNames = [...new Set([...names, ...shortened])]
-    if (stretchNames.length) {
+    // 已在起飛前 3 小時內到機場就不延長：不然每次補排都再延長一點，不冪等
+    if (stretchNames.length && endOf(day) < dep - 180) {
       const lunchBefore = lunchAt(day)
       const lunchLimit = Math.max(13 * 60 + 30, Number.isFinite(lunchBefore) ? lunchBefore : 0)
       for (const name of stretchNames) {

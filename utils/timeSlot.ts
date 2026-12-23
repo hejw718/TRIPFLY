@@ -12,15 +12,17 @@ export const EVENING_WAIT_FROM_MIN = 14 * 60 + 30
 /** 朝市最晚抵達（多數店 13:00–14:00 收，中午前到才逛得到） */
 export const MORNING_UNTIL_MIN = 11 * 60 + 30
 
-export function bestTimeOf(p: Pick<Place, 'name' | 'bestTime'>): BestTime | null {
+export function bestTimeOf(p: Pick<Place, 'name' | 'bestTime' | 'summary' | 'tips' | 'tags'>): BestTime | null {
   if (p.bestTime) return p.bestTime
   if (/夜景/.test(p.name || '')) return 'evening'
+  // AI 池只在簡介寫「建議黃昏去」（福岡塔）：照簡介判傍晚，不要排下午三點半
+  if (/黃昏|夕陽|日落/.test(`${p.summary || ''} ${p.tips || ''}`) && /塔|展望|夜景|纜車|山頂/.test(`${p.name} ${(p.tags||[]).join(' ')}`)) return 'evening'
   if (/朝市/.test(p.name || '')) return 'morning'
   return null
 }
 
 /** 排到的抵達時間是不是錯時段；回傳給使用者看的提醒，沒問題回 null */
-export function timeSlotWarning(p: Pick<Place, 'name' | 'bestTime'>, arrivalMin: number): string | null {
+export function timeSlotWarning(p: Pick<Place, 'name' | 'bestTime' | 'summary' | 'tips' | 'tags'>, arrivalMin: number): string | null {
   const slot = bestTimeOf(p)
   const m = ((arrivalMin % 1440) + 1440) % 1440
   const hhmm = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
@@ -38,7 +40,7 @@ export function timeSlotWarning(p: Pick<Place, 'name' | 'bestTime'>, arrivalMin:
  * 不要 15:50 就上山看不到夜景。回傳要加的「站序 → 開始時間」。
  */
 export function eveningWaitStarts(
-  places: Array<Pick<Place, 'name' | 'bestTime'>>,
+  places: Array<Pick<Place, 'name' | 'bestTime' | 'summary' | 'tips' | 'tags'>>,
   arrivalMin: Array<number | null>
 ): Record<number, string> {
   const out: Record<number, string> = {}

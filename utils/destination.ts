@@ -130,13 +130,27 @@ export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = 
 // 由呼叫端顯示「待確認」，不得退回釜山預設）
 export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
   {
+    // 福岡單城：機場座標查證過，回程日才有機場交通站（北九州複合目的地不套用）
+    cityId: 'custom',
+    label: '日本福岡',
+    country: '日本',
+    iana: 'Asia/Tokyo',
+    airportCode: 'FUK',
+    airportName: '福岡機場',
+    airportToCityMinutes: 15,
+    airportToCityLabel: '福岡地鐵機場線',
+    airportLat: 33.5859,
+    airportLng: 130.4507,
+    aliases: ['福岡', 'fukuoka', '博多', 'hakata', 'fuk']
+  },
+  {
     cityId: 'custom',
     label: '日本北九州',
     country: '日本',
     iana: 'Asia/Tokyo',
     airportCode: 'FUK',
     airportName: '福岡機場',
-    aliases: ['北九州', '九州', 'kyushu', '福岡', 'fukuoka', '博多', 'hakata', '熊本', 'kumamoto', '長崎', 'nagasaki', '佐世保', 'sasebo', '小倉', 'kokura', '門司港', 'fuk', 'kmj']
+    aliases: ['北九州', '九州', 'kyushu', '熊本', 'kumamoto', '長崎', 'nagasaki', '佐世保', 'sasebo', '小倉', 'kokura', '門司港', 'kmj']
   },
   {
     cityId: 'custom',
