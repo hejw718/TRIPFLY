@@ -1,4 +1,5 @@
 import type { CityId, Place } from '~/types/travel'
+import { comboParts } from '~/data/cityCombos'
 
 // 標準化本地地點資料庫（涵蓋 6 大熱門目的地、超過 50 個真實經緯度核心景點與商圈，免重複呼叫付費 API）
 // 場景標籤（統一定義，只標確定者，不確定不標）：
@@ -327,7 +328,7 @@ const RAW_PLACES: Place[] = [
     category: '景點',
     lat: 37.5111,
     lng: 127.0982,
-    stayMinutes: 240,
+    stayMinutes: 360,
     openHours: '10:00 - 21:00',
     summary: '大型室內外主題樂園加上樂天世界塔展望台，親子放電與賞櫻名所。',
     estimatedCostTwd: 1350,
@@ -2105,5 +2106,8 @@ export function getPlaceById(id: string): Place | undefined {
 }
 
 export function getPlacesByCity(cityId: CityId): Place[] {
+  // 多城市組合（tokyo-kansai）：兩城的站都算，先去的城市在前
+  const parts = comboParts(cityId)
+  if (parts) return [...getPlacesByCity(parts[0]), ...getPlacesByCity(parts[1])]
   return PLACES.filter((place) => place.cityId === cityId)
 }

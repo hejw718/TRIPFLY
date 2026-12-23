@@ -1,4 +1,5 @@
 import type { CityId, FlightSchedule } from '~/types/travel'
+import { withCombos, type BaseCityId } from '~/data/cityCombos'
 
 export interface ResolvedFlightLeg {
   direction: 'outbound' | 'return'
@@ -87,7 +88,7 @@ export function inferArrivalTimeFromDepart(
 }
 
 // 六大城市真實合理航班示範（台灣 UTC+8 ⇄ 日韓 UTC+9，去程順風／回程逆風皆符合實際航程）
-export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = {
+const BASE_SAMPLE_FLIGHTS: Record<BaseCityId, CitySampleFlightPair> = {
   tokyo: {
     outbound: {
       direction: 'outbound',
@@ -361,12 +362,12 @@ export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = {
     }
   }
 }
+// 多城市組合不同點進出：去程第一城、回程第二城
+export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = withCombos(BASE_SAMPLE_FLIGHTS, (a, b) => ({
+  outbound: a.outbound,
+  returnLeg: b.returnLeg
+}))
 
-// 首爾＋釜山不同點進出：去程首爾、回程釜山
-CITY_SAMPLE_FLIGHTS['seoul-busan'] = {
-  outbound: CITY_SAMPLE_FLIGHTS.seoul.outbound,
-  returnLeg: CITY_SAMPLE_FLIGHTS.busan.returnLeg
-}
 
 // 依據航班編號前兩碼自動辨識航空公司名稱
 export function inferAirlineFromFlightNo(flightNo?: string): string | null {

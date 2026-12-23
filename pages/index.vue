@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import MustDoPicker from "~/components/planner/MustDoPicker.vue";
 import HotelBasePicker from "~/components/planner/HotelBasePicker.vue";
+import SecondCityPicker from "~/components/planner/SecondCityPicker.vue";
+import type { BaseCityId } from "~/data/cityCombos";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
@@ -132,6 +134,14 @@ const {
   selectedMustDoIds,
   mustDoOptions,
   multiBaseCity,
+  cityPartners,
+  firstCityName,
+  secondCity,
+  isMultiCity,
+  firstCityNights,
+  secondCityNights,
+  selectSecondCity,
+  adjustFirstCityNights,
   arrivalAirportCode,
   departureAirportCode,
   setArrivalAirport,
@@ -424,6 +434,19 @@ function clearFilters() {
 
         </div>
 
+          <!-- 再去一個城市（陸路接得上的組合，3 天以上）：決定整趟去哪，放在最前面 -->
+          <div v-if="cityPartners.length" class="mx-auto mt-3 max-w-4xl rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5">
+            <SecondCityPicker
+              :city-name="firstCityName"
+              :partners="cityPartners"
+              :second-city="secondCity"
+              :first-nights="firstCityNights"
+              :second-nights="secondCityNights"
+              @select="(id) => selectSecondCity(id as BaseCityId | null)"
+              @adjust="adjustFirstCityNights"
+            />
+          </div>
+
           <!-- 進出機場與住宿安排（北海道、四國 5 天以上）：決定整趟住哪裡，放在最前面 -->
           <div v-if="multiBaseCity" class="mx-auto mt-3 max-w-4xl rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5">
             <HotelBasePicker
@@ -446,6 +469,7 @@ function clearFilters() {
               :days="selectedDays"
               :city-name="selectedCityMeta.shortName"
               :local-route="localRoute"
+              :multi-city="isMultiCity"
               @toggle="toggleMustDo"
             />
           </div>

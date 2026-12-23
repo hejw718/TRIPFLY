@@ -3,6 +3,7 @@
 // 解析不到時回傳 null，呼叫端必須顯示「待確認」，絕不能退回釜山。
 import { shallowReactive } from 'vue'
 import type { CityId, DestinationLookup } from '~/types/travel'
+import { withCombos, type BaseCityId } from '~/data/cityCombos'
 import { CITY_PASSES, CUSTOM_DESTINATION_PASSES } from '~/data/cityPasses'
 import type { ItineraryPassItem } from '~/types/travel'
 
@@ -36,7 +37,7 @@ export interface DestinationProfile {
 }
 
 // 六大內建城市的時區／機場（與 data/places.ts、data/sampleFlights.ts 一致）
-export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = {
+const BASE_DESTINATION_PROFILES: Record<BaseCityId, DestinationProfile> = {
   busan: {
     cityId: 'busan',
     label: '釜山',
@@ -91,15 +92,6 @@ export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = 
     airportName: '四國高松',
     aliases: ['shikoku', '四國', 'takamatsu', '高松', 'tak', '松山', 'matsuyama']
   },
-  'seoul-busan': {
-    cityId: 'seoul-busan',
-    label: '首爾＋釜山',
-    country: '韓國',
-    iana: 'Asia/Seoul',
-    airportCode: 'ICN',
-    airportName: '首爾仁川',
-    aliases: ['seoul-busan', '首爾＋釜山', '首爾釜山']
-  },
   jeju: {
     cityId: 'jeju',
     label: '濟州島',
@@ -123,6 +115,16 @@ export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = 
     aliases: ['hokkaido', '北海道', '札幌', 'sapporo', '函館', 'hakodate', '小樽', 'otaru', '旭川', 'asahikawa', '富良野', 'furano', '美瑛', 'biei', '登別', '洞爺湖', 'cts']
   }
 }
+// 多城市組合：時區、機場跟第一個城市（從第一城進）；名稱「A＋B」
+export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = withCombos(
+  BASE_DESTINATION_PROFILES,
+  (a, b, aId, bId) => ({
+    ...a,
+    cityId: `${aId}-${bId}` as CityId,
+    label: `${a.label}＋${b.label}`,
+    aliases: [`${aId}-${bId}`, `${a.label}＋${b.label}`, `${a.label}${b.label}`]
+  })
+)
 
 // 常見自訂目的地（時區與機場代碼為公開事實；未列出的地名回傳 null，
 // 由呼叫端顯示「待確認」，不得退回釜山預設）

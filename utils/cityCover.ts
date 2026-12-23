@@ -1,7 +1,8 @@
 import type { CityId } from '~/types/travel'
+import { withCombos, type BaseCityId } from '~/data/cityCombos'
 
 // 各城市精選旅遊氛圍封面圖（Unsplash 高畫質實景），首頁與行程攻略列表共用
-export const CITY_COVER_IMAGES: Record<CityId, string> = {
+const BASE_COVER_IMAGES: Record<BaseCityId, string> = {
   tokyo: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=80',
   kansai: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80',
   busan: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gamcheon_Culture_Village.jpg?width=1200',
@@ -9,9 +10,10 @@ export const CITY_COVER_IMAGES: Record<CityId, string> = {
   okinawa: 'https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=900&q=80',
   shikoku: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=900&q=80',
   jeju: 'https://commons.wikimedia.org/wiki/Special:FilePath/Seongsan_Ilchulbong_01.jpg?width=1200',
-  'seoul-busan': 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=900&q=80',
   hokkaido: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Hakodate_night_view.jpg?width=1200'
 }
+// 多城市組合用第一個城市的封面
+export const CITY_COVER_IMAGES: Record<CityId, string> = withCombos(BASE_COVER_IMAGES, (first) => first)
 
 export function getCityCover(cityId: CityId): string {
   return CITY_COVER_IMAGES[cityId] || CITY_COVER_IMAGES.tokyo

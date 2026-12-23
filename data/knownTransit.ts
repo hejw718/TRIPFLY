@@ -48,6 +48,22 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'seoul-myeongdong', b: 'busan-blueline-mipo', transitMinutes: 215, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 295 },
   { a: 'seoul-myeongdong', b: 'busan-gamcheon', transitMinutes: 200, transitLine: 'KTX 首爾→釜山＋市區接駁（估算，訂票查 Korail）', carMinutes: 280 },
 
+  // 東京＋京阪神跨城市（多城市行程）：東京⇄新大阪 のぞみ 2 小時 30 分內、東京⇄京都約 2 小時 8–15 分
+  // （2026-12-23 ekitan、JR 東海），加兩端市區接駁與候車估算門到門；開車約 500 公里估 6 小時以上
+  { a: 'tokyo-ueno', b: 'kansai-umeda', transitMinutes: 185, transitLine: '新幹線東京→新大阪＋市區接駁（估算，訂票查 JR 東海）', carMinutes: 380 },
+  { a: 'tokyo-ueno', b: 'kansai-namba', transitMinutes: 195, transitLine: '新幹線東京→新大阪＋地鐵御堂筋線（估算，訂票查 JR 東海）', carMinutes: 390 },
+  { a: 'tokyo-ueno', b: 'kansai-kiyomizu', transitMinutes: 180, transitLine: '新幹線東京→京都＋公車／計程車（估算，訂票查 JR 東海）', carMinutes: 370 },
+  { a: 'tokyo-ueno', b: 'kansai-fushimi-inari', transitMinutes: 175, transitLine: '新幹線東京→京都＋JR 奈良線（估算，訂票查 JR 東海）', carMinutes: 370 },
+  { a: 'tokyo-station', b: 'kansai-umeda', transitMinutes: 170, transitLine: '新幹線東京→新大阪＋JR 到大阪站（估算，訂票查 JR 東海）', carMinutes: 370 },
+  { a: 'tokyo-station', b: 'kansai-kiyomizu', transitMinutes: 165, transitLine: '新幹線東京→京都＋公車／計程車（估算，訂票查 JR 東海）', carMinutes: 360 },
+
+  // 京阪神＋四國跨城市：新大阪→岡山新幹線轉快速マリンライナー到高松，最快約 1 小時 51 分（2026-12-23 ekitan），
+  // 加市區接駁估算門到門；開車經明石海峽大橋約 2 小時半
+  { a: 'kansai-namba', b: 'shikoku-tamamo-park', transitMinutes: 150, transitLine: '御堂筋線到新大阪→新幹線到岡山→快速マリンライナー到高松（估算）', carMinutes: 170 },
+  { a: 'kansai-umeda', b: 'shikoku-tamamo-park', transitMinutes: 140, transitLine: 'JR 到新大阪→新幹線到岡山→快速マリンライナー到高松（估算）', carMinutes: 165 },
+  { a: 'kansai-kiyomizu', b: 'shikoku-tamamo-park', transitMinutes: 165, transitLine: '京都→新幹線到岡山→快速マリンライナー到高松（估算）', carMinutes: 190 },
+  { a: 'kansai-namba', b: 'shikoku-ritsurin', transitMinutes: 165, transitLine: '新大阪→新幹線到岡山→快速マリンライナー到高松→琴電到栗林公園（估算）', carMinutes: 175 },
+
   // ==================== 京阪神 ====================
   { a: 'kansai-kix', b: 'kansai-namba', transitMinutes: 34, transitLine: '南海電鐵 Rapi:t 特急', carMinutes: 48 },
   { a: 'kansai-kix', b: 'kansai-umeda', transitMinutes: 50, transitLine: 'JR HARUKA 關西機場特快', carMinutes: 55 },

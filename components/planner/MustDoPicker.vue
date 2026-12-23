@@ -17,14 +17,16 @@ const props = defineProps<{
   cityName: string;
   /** 只排當地：每天都是完整天 */
   localRoute?: boolean;
+  /** 兩城市行程：換城市那天不算完整天 */
+  multiCity?: boolean;
 }>();
 defineEmits<{ toggle: [id: string] }>();
 
 const fullOptions = computed(() => props.options.filter((o) => o.kind !== "halfDay"));
 const halfOptions = computed(() => props.options.filter((o) => o.kind === "halfDay"));
 const fullDays = computed(() => mustDoFullDays(props.options, props.selectedIds));
-const room = computed(() => mustDoFullDayRoom(props.days, props.localRoute));
-const hint = computed(() => mustDoCapacityHint(props.days, fullDays.value, room.value));
+const room = computed(() => mustDoFullDayRoom(props.days, props.localRoute, props.multiCity));
+const hint = computed(() => mustDoCapacityHint(props.days, fullDays.value, room.value, props.multiCity));
 const isLocked = (opt: MustDoOption) => mustDoLocked(opt, props.selectedIds, fullDays.value, room.value);
 const isOn = (opt: MustDoOption) => props.selectedIds.includes(opt.id);
 const fullNote = computed(() => {

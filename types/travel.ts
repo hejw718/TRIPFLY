@@ -2,7 +2,9 @@
 
 import type { AffiliateProvider } from '~/config/affiliates'
 
-export type CityId = 'busan' | 'seoul' | 'seoul-busan' | 'kansai' | 'tokyo' | 'shikoku' | 'okinawa' | 'jeju' | 'hokkaido'
+// A-B 是多城市組合（data/cityCombos.ts）：A 進 B 出
+export type CityId = 'busan' | 'seoul' | 'kansai' | 'tokyo' | 'shikoku' | 'okinawa' | 'jeju' | 'hokkaido'
+  | 'seoul-busan' | 'busan-seoul' | 'tokyo-kansai' | 'kansai-tokyo' | 'kansai-shikoku' | 'shikoku-kansai'
 
 export type PlaceCategory = '景點' | '交通樞紐' | '美食商圈' | '海景散步' | '住宿區域' | '文化古蹟' | '知名餐廳' | '自然景觀' | '文化體驗'
 

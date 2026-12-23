@@ -1,6 +1,7 @@
 import type { CityId, PlaceCategory } from '~/types/travel'
 import { summarizeWeekdayDescriptions } from '~/utils/openHours'
 import { enforceRateLimit } from '~/server/utils/rateLimit'
+import { withCombos, type BaseCityId } from '~/data/cityCombos'
 
 export interface GeocodeCandidate {
   name: string
@@ -26,7 +27,7 @@ interface GeocodeCacheRecord {
 
 const STORAGE_PREFIX = 'geocode:'
 
-const CITY_SEARCH_CONTEXT: Record<CityId, { suffix: string; viewbox: string }> = {
+const BASE_SEARCH_CONTEXT: Record<BaseCityId, { suffix: string; viewbox: string }> = {
   busan: { suffix: 'Busan South Korea', viewbox: '128.80,35.35,129.30,34.95' },
   seoul: { suffix: 'Seoul South Korea', viewbox: '126.35,37.70,127.20,37.40' },
   kansai: { suffix: 'Osaka Kyoto Kobe Japan', viewbox: '135.05,35.15,135.95,34.35' },
@@ -34,9 +35,15 @@ const CITY_SEARCH_CONTEXT: Record<CityId, { suffix: string; viewbox: string }> =
   okinawa: { suffix: 'Okinawa Japan', viewbox: '127.55,26.85,128.20,26.05' },
   shikoku: { suffix: 'Takamatsu Matsuyama Kagawa Ehime Japan', viewbox: '132.60,34.55,134.45,33.75' },
   jeju: { suffix: 'Jeju South Korea', viewbox: '126.10,33.60,127.00,33.10' },
-  'seoul-busan': { suffix: 'Seoul Busan South Korea', viewbox: '126.35,37.70,129.30,34.95' },
   hokkaido: { suffix: 'Sapporo Hakodate Hokkaido Japan', viewbox: '139.90,44.10,143.10,41.55' }
 }
+// 多城市組合：兩城名稱都帶、範圍取兩城外框（viewbox 是 西,北,東,南）
+const CITY_SEARCH_CONTEXT: Record<CityId, { suffix: string; viewbox: string }> = withCombos(BASE_SEARCH_CONTEXT, (a, b) => {
+  const [aw, an, ae, as] = a.viewbox.split(',').map(Number)
+  const [bw, bn, be, bs] = b.viewbox.split(',').map(Number)
+  const box = [Math.min(aw, bw), Math.max(an, bn), Math.max(ae, be), Math.min(as, bs)]
+  return { suffix: `${a.suffix.replace(/ (South Korea|Japan)$/, '')} ${b.suffix}`, viewbox: box.map((n) => n.toFixed(2)).join(',') }
+})
 
 // 依 OpenStreetMap 類別自動推斷站內分類與合理停留時間
 function inferCategoryAndStay(

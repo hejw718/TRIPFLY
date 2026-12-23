@@ -72,6 +72,7 @@ import {
 } from "~/utils/scheduleDelay";
 import { getPlaceById } from "~/data/places";
 import {
+  BUILTIN_DESTINATION_PROFILES,
   isKnownDestination,
   registerDestinationLookup,
   resolveDestinationCountry,
@@ -2332,10 +2333,12 @@ const dayTimeSummary = computed(() => {
   let travelMinutes = 0;
   let totalKm = 0;
   let gapMinutes = 0;
+  let longestLegMinutes = 0;
   for (let i = 0; i < places.length - 1; i++) {
     const seg = getSegmentBetween(i);
     if (!seg) continue;
     travelMinutes += seg.minutes || 0;
+    longestLegMinutes = Math.max(longestLegMinutes, seg.minutes || 0);
     totalKm += seg.distanceKm || 0;
     const depart = delayedStops.value[i]?.actualEndMin;
     const arrive = delayedStops.value[i + 1]?.actualStartMin;
@@ -2343,24 +2346,24 @@ const dayTimeSummary = computed(() => {
       gapMinutes += segmentTimeAccounting(depart, arrive, seg.minutes).gapMinutes;
     }
   }
+  // 換住宿日（早上的住宿和晚上的不同，例如東京→京阪神、札幌→函館）：
+  // 換城市那段車程是必要的，拉車提醒不算它
+  const first = places[0];
+  const last = places[places.length - 1];
+  const isMoveDay = !!first && !!last && isHotelNode(first) && isHotelNode(last) && first.id !== last.id;
   return {
     stayHours: (stayMinutes / 60).toFixed(1),
     travelMinutes,
+    avoidableTravelMinutes: isMoveDay ? travelMinutes - longestLegMinutes : travelMinutes,
     totalKm: Number(totalKm.toFixed(1)),
     gapMinutes,
   };
 });
 
-const cityNameMap: Record<Place["cityId"], string> = {
-  busan: "釜山",
-  seoul: "首爾",
-  kansai: "京阪神",
-  tokyo: "東京",
-  okinawa: "沖繩",
-  shikoku: "四國",
-  jeju: "濟州島",
-  "seoul-busan": "首爾＋釜山",
-};
+// 城市名稱跟目的地資料同一份（含多城市組合「東京＋京阪神」、北海道）
+const cityNameMap = Object.fromEntries(
+  Object.entries(BUILTIN_DESTINATION_PROFILES).map(([id, profile]) => [id, profile.label]),
+) as Record<Place["cityId"], string>;
 
 
 function isMealNode(place: Place): boolean {
@@ -3254,7 +3257,7 @@ const showDaySummaryDetail = ref(false);
 // 拉車提醒併入摘要條：順路分數高就只說拉車偏久，不說繞路，避免文案矛盾
 const dayTravelWarning = computed(() => {
   if (currentDayPlaces.value.length < 2) return "";
-  if (dayTimeSummary.value.travelMinutes >= DAY_TRAVEL_WARNING_MINUTES) return "拉車偏久";
+  if (dayTimeSummary.value.avoidableTravelMinutes >= DAY_TRAVEL_WARNING_MINUTES) return "拉車偏久";
   if (efficiency.value.score < 65) return "可能繞路";
   return "";
 });

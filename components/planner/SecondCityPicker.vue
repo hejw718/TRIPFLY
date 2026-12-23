@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed } from "vue";
+
+// 新建行程「再去一個城市」（data/cityCombos.ts）：只列陸路接得上的城市，第一城進、第二城出；
+// 選了以後兩城各住幾晚先自動分，使用者可以加減（總晚數不變，一邊多一晚另一邊就少一晚）
+const props = defineProps<{
+  cityName: string;
+  partners: Array<{ cityId: string; name: string; transfer: string }>;
+  secondCity: string | null;
+  firstNights: number;
+  secondNights: number;
+}>();
+const emit = defineEmits<{
+  select: [cityId: string | null];
+  adjust: [delta: -1 | 1];
+}>();
+
+const chosen = computed(() => props.partners.find((p) => p.cityId === props.secondCity) || null);
+const rows = computed(() =>
+  chosen.value
+    ? [
+        { key: "first", name: props.cityName, nights: props.firstNights, delta: 1 as const },
+        { key: "second", name: chosen.value.name, nights: props.secondNights, delta: -1 as const },
+      ]
+    : [],
+);
+</script>
+
+<template>
+  <fieldset v-if="partners.length" class="min-w-0" data-testid="second-city-picker">
+    <legend class="text-card font-bold text-[#1E3240]">再去一個城市</legend>
+    <p class="text-desc mt-0.5 text-[#7B91A1]">
+      <template v-if="chosen">{{ cityName }}進、{{ chosen.name }}出，中間搭{{ chosen.transfer }}</template>
+      <template v-else>{{ cityName }}進、另一個城市出，中間搭車換城市</template>
+    </p>
+
+    <div class="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="再去一個城市">
+      <button
+        type="button"
+        role="radio"
+        class="text-body min-h-11 rounded-full border px-4 transition-colors"
+        :class="!chosen ? 'border-[#4A6B5D] bg-[#E3ECE6] font-medium text-[#1E3240]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#9DB8A8]'"
+        :aria-checked="!chosen"
+        data-testid="second-city-none"
+        @click="emit('select', null)"
+      >
+        只去{{ cityName }}
+      </button>
+      <button
+        v-for="p in partners"
+        :key="p.cityId"
+        type="button"
+        role="radio"
+        class="text-body min-h-11 rounded-full border px-4 transition-colors"
+        :class="secondCity === p.cityId ? 'border-[#4A6B5D] bg-[#E3ECE6] font-medium text-[#1E3240]' : 'border-[#D7E1E8] bg-white text-[#5D7485] hover:border-[#9DB8A8]'"
+        :aria-checked="secondCity === p.cityId"
+        :data-testid="`second-city-${p.cityId}`"
+        @click="emit('select', p.cityId)"
+      >
+        ＋{{ p.name }}
+      </button>
+    </div>
+
+    <div v-if="chosen" class="mt-3 divide-y divide-[#E6EEF3] rounded-xl border border-[#D7E1E8] bg-white px-3">
+      <div
+        v-for="row in rows"
+        :key="row.key"
+        class="flex min-h-12 items-center justify-between gap-3"
+        :data-testid="`nights-${row.key}`"
+      >
+        <span class="text-body font-medium text-[#1E3240]">{{ row.name }}</span>
+        <span class="flex items-center gap-1">
+          <button
+            type="button"
+            class="text-section flex h-11 w-11 items-center justify-center rounded-full text-[#4A6B5D] disabled:text-[#C9D6DF]"
+            :aria-label="`${row.name}少住一晚`"
+            :disabled="row.nights <= 1"
+            @click="emit('adjust', row.delta === 1 ? -1 : 1)"
+          >
+            −
+          </button>
+          <span class="text-body w-12 text-center font-semibold text-[#1E3240]">{{ row.nights }} 晚</span>
+          <button
+            type="button"
+            class="text-section flex h-11 w-11 items-center justify-center rounded-full text-[#4A6B5D] disabled:text-[#C9D6DF]"
+            :aria-label="`${row.name}多住一晚`"
+            :disabled="(row.key === 'first' ? secondNights : firstNights) <= 1"
+            @click="emit('adjust', row.delta)"
+          >
+            ＋
+          </button>
+        </span>
+      </div>
+    </div>
+  </fieldset>
+</template>

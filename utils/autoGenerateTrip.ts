@@ -22,7 +22,6 @@ export const AUTO_TRIP_CITIES: Array<{
 }> = [
   { id: 'busan', code: 'PUS', label: '韓國・釜山', shortName: '釜山', hint: '海景膠囊列車、山城與夜市' },
   { id: 'seoul', code: 'ICN', label: '韓國・首爾', shortName: '首爾', hint: '明洞聖水洞咖啡、選物與韓屋' },
-  { id: 'seoul-busan', code: 'ICN→PUS', label: '韓國・首爾＋釜山', shortName: '首爾＋釜山', hint: '首爾進釜山出，KTX 換城市兩邊都玩' },
   { id: 'kansai', code: 'KIX', label: '日本・京阪神', shortName: '京阪神', hint: '大阪難波、京都古蹟與神戶港' },
   { id: 'tokyo', code: 'NRT', label: '日本・東京', shortName: '東京', hint: '淺草晴空塔、澀谷新宿與迪士尼' },
   { id: 'okinawa', code: 'OKA', label: '日本・沖繩', shortName: '沖繩', hint: '美麗海水族館、美國村與自駕' },
@@ -62,6 +61,7 @@ export { isTransitHubSight } from '~/utils/transitHub'
 import { isTransitHubSight } from '~/utils/transitHub'
 import { dayTripAreaAt, type DayTripArea } from '~/data/dayTripAreas'
 import { multiBaseCityFor, planBases, type HotelSwitchChoice } from '~/data/multiBaseCities'
+import { clampFirstNights, comboParts, defaultFirstNights, MULTI_CITY_MIN_DAYS } from '~/data/cityCombos'
 
 export interface AutoGenerateTripInput {
   cityId: CityId
@@ -85,6 +85,8 @@ export interface AutoGenerateTripInput {
   avoidSignatures?: string[]
   /** 多據點城市（北海道、四國）住宿安排：auto 看進出機場（同一區住一個地方、不同區沿路換） */
   hotelSwitch?: HotelSwitchChoice
+  /** 多城市（tokyo-kansai）：第一城住幾晚；沒給照兩邊能玩的量自動分 */
+  firstCityNights?: number
 }
 
 /**
@@ -536,6 +538,10 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const hotelForDay = (idx: number) => opts.hotelByDay?.[idx] ?? hotelPlace
   const nightHotelForDay = (idx: number) =>
     idx + 1 < daysCount ? hotelForDay(idx + 1) : hotelForDay(idx)
+  /** 多城市的換城市日：半天在新幹線／KTX 上，不排樂園、近郊一日遊，也不算完整天
+   *  （北海道札幌→函館維持原本排法，不套用） */
+  const isMoveDayIdx = (idx: number) =>
+    !!opts.cityByDay && nightHotelForDay(idx)?.id !== hotelForDay(idx)?.id
   const allHotels = [...new Set([hotelPlace, ...(opts.hotelByDay || [])].filter(Boolean))] as Place[]
   const wishlistIds = opts.wishlistIds || new Set<string>()
   const weekdayChars = ['日', '一', '二', '三', '四', '五', '六']
@@ -801,8 +807,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     return !perDay.some((d, i) => i !== idx && d.some((q) => q.id !== p.id && areaOf(q) === area))
   }
 
+  // 名字沒有「樂園」的（首爾、釜山樂天世界）看「主題樂園」標籤
   const isThemePark = (p: Place) =>
-    (/環球影城|迪士尼|USJ|主題樂園|樂園|海洋公園|太陽世界|Sun World/i.test(p.name) &&
+    ((/環球影城|迪士尼|USJ|主題樂園|樂園|海洋公園|太陽世界|Sun World/i.test(p.name) || p.tags?.includes('主題樂園')) &&
       (p.stayMinutes || 0) >= 240) ||
     (p.stayMinutes || 0) >= 360
   const isBigSight = (p: Place) => (p.stayMinutes || 0) >= 180 || isParkLikePlace(p)
@@ -936,14 +943,16 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   )
   let autoParkRoom = Math.max(
     0,
-    fullDayIdxs.length - wishExcursionDays - wishBigDays - rankedParks.filter((p) => wishlistIds.has(p.id)).length
+    fullDayIdxs.filter((d) => !isMoveDayIdx(d)).length - wishExcursionDays - wishBigDays - rankedParks.filter((p) => wishlistIds.has(p.id)).length
   )
+  // 兩個城市：自動最多挑 1 個樂園（東京＋京阪神 6 天不要迪士尼、環球都排，城市本身反而沒玩到）；自己勾的照排
+  if (opts.cityByDay) autoParkRoom = Math.min(autoParkRoom, 1)
   const chosenParks = rankedParks.filter((p) => wishlistIds.has(p.id) || autoParkRoom-- > 0)
   const parkDayIdx = new Set<number>()
   chosenParks.forEach((p, i) => {
     const idx = fullDayIdxs.find(
-      (d, di) => di >= Math.min(i, fullDayIdxs.length - 1) && allowedOnDay(p, d) && !parkDayIdx.has(d)
-    ) ?? fullDayIdxs.find((d) => allowedOnDay(p, d) && !parkDayIdx.has(d))
+      (d, di) => di >= Math.min(i, fullDayIdxs.length - 1) && allowedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d)
+    ) ?? fullDayIdxs.find((d) => allowedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d))
     if (idx == null || parkDayIdx.has(idx)) return
     pushBeforeAirport(perDay[idx], p)
     if (travelFromHotel(p) > 45) dayStartTimes[idx] = '08:30'
@@ -995,7 +1004,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 近郊日挑哪天：當地（跟挑午餐同一個範圍）有開的午餐店優先
   // （美瑛洋食 Junpei 週一公休，週一去美瑛就沒午餐）
   const freeFullDay = (p: Place, set: Place[] = [p]) => {
-    const days = fullDayIdxs.filter((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && allowedOnDay(p, d))
+    const days = fullDayIdxs.filter((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && !isMoveDayIdx(d) && allowedOnDay(p, d))
     if (!areaOf(p) || days.length < 2) return days[0]
     const center = meanLatLng(set)
     if (!center) return days[0]
@@ -1037,7 +1046,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 短行程（京阪神 4、5 天）留給京都這類市區代表區。
   // 住處附近能玩的不多（札幌住 7 天，市區＋小樽大約 3 天就逛完）：
   // 剩下排不滿的完整天也換成一日遊（最多 3 天），不要留整天只有餐廳
-  const regularFullDays = fullDayIdxs.filter((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d))
+  // 多城市的換城市日半天在路上，不算完整天（東京＋京阪神不要因此多排姬路、把京都擠掉）
+  const regularFullDays = fullDayIdxs.filter((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && !isMoveDayIdx(d))
   if (!dayTripDayIdx.size && regularFullDays.length >= 3 && daysCount > 1) {
     // 一個完整天實際排得下約 7 小時的停留（札幌市區一天排 6 站）；夜景是晚上加排的，不算白天的量
     const DAY_MINUTES = 7 * 60
@@ -1154,8 +1164,17 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const median = dists[Math.floor(dists.length / 2)]
     return median <= 12
   })()
+  // 兩個城市的換城市日：拖著行李到新城市，只排當晚住宿 20km 內的站（到京阪神先玩大阪、
+  // 京都留給整天；從京都折回難波住宿公式會估成 2 小時）。北海道札幌→函館沿路站不受影響
+  const MOVE_DAY_NEAR_KM = 20
+  const moveDayTooFar = (p: Place, idx: number) => {
+    if (!isMoveDayIdx(idx)) return false
+    const night = nightHotelForDay(idx)
+    return Boolean(night) && distKm(night!, p) > MOVE_DAY_NEAR_KM
+  }
   const buildCluster = (seed: Place, pool: Place[], idx: number): { set: Place[]; score: number } | null => {
     const cap = travelCapForDay(idx) + (wishlistIds.has(seed.id) ? 60 : 0)
+    if (moveDayTooFar(seed, idx)) return null
     if (routeTravel([seed], idx) > cap) return null
     const set = [seed]
     let staySum = seed.stayMinutes || 90
@@ -1164,7 +1183,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       if (set.length >= maxFullSights) break
       const bigCount = set.filter(isBigSight).length
       const candidates = pool
-        .filter((p) => !set.includes(p))
+        .filter((p) => !set.includes(p) && !moveDayTooFar(p, idx))
         // 近郊區一區一天：奈良日不混大阪城、市區日不帶神戶站
         .filter((p) => areaOf(p) === areaOf(seed))
         // 換住宿日放寬到 28km：金刀比羅宮到栗林公園約 24km，移動日順路串得起來
@@ -2494,6 +2513,25 @@ function generatedDaysOutput(
   })
 }
 
+/** 這個城市的主要國際機場站（第一個機場站點） */
+function firstAirportOf(cityId: CityId): Place | null {
+  return getPlacesByCity(cityId).find((p) => p.category === '交通樞紐' || p.tags.includes('機場')) || null
+}
+
+/** 城市能玩的量：景點停留時間加總（樂園、專程一日遊也算，餐廳和交通樞紐不算），單站最多算 4 小時 */
+function cityPlayMinutes(cityId: CityId): number {
+  return getPlacesByCity(cityId)
+    .filter((p) => p.category !== '知名餐廳' && p.category !== '交通樞紐')
+    .reduce((sum, p) => sum + Math.min(240, p.stayMinutes || 60), 0)
+}
+
+/** 多城市：第一城建議住幾晚（建立行程畫面與生成共用） */
+export function suggestFirstCityNights(cityId: CityId, days: number): number {
+  const parts = comboParts(cityId)
+  if (!parts) return 0
+  return defaultFirstNights(days, cityPlayMinutes(parts[0]), cityPlayMinutes(parts[1]))
+}
+
 function buildAutoGeneratedTripOnce(rawInput: AutoGenerateTripInput): PlannerState {
   const isLocal = rawInput.tripKind === 'local'
   const state = buildAutoGeneratedTripInner(
@@ -2679,7 +2717,6 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
       : profile?.airportToCityMinutes ?? 30
     const arrivalBufferNote = `抵達緩衝估算：入境／通關＋領行李約 ${IMMIGRATION_MIN} 分鐘、機場到市區約 ${airportToHotelMin} 分鐘、寄放行李 ${LUGGAGE_DROP_MIN} 分鐘（多數飯店 15:00 後才能入住，先寄放再出門）`
     const result = generateDaysFromPool({
-    startDate: input.startDate,
       startDate: input.startDate,
       localRoute: isLocal,
       sights,
@@ -2747,11 +2784,9 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
 
   // 內建城市：喜好／成員／風格排名與口袋名單決定池子優先序，
   // 之後與自訂城市走同一條生成管線
-  // 首爾＋釜山跨城市：兩城池子合併，首爾進、釜山出，KTX 換城市
-  const isSeoulBusan = input.cityId === 'seoul-busan'
-  const rawCityPlaces = isSeoulBusan
-    ? [...getPlacesByCity('seoul'), ...getPlacesByCity('busan')]
-    : getPlacesByCity(input.cityId)
+  // 多城市（data/cityCombos.ts）：兩城池子合併，第一城進、第二城出，中間陸路換城市
+  const combo = comboParts(input.cityId)
+  const rawCityPlaces = getPlacesByCity(input.cityId)
   // 多據點城市（北海道、四國）：進出機場與住宿安排決定每天住哪一區（data/multiBaseCities）。
   // 自己填了飯店就尊重單據點，不擅自換住宿
   const multiBase = multiBaseCityFor(input.cityId)
@@ -2767,18 +2802,18 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
   }
   const firstAirport =
     rawCityPlaces.find((p) => p.category === '交通樞紐' || p.tags.includes('機場')) || null
-  const airport = isSeoulBusan
-    ? rawCityPlaces.find((p) => p.id === 'seoul-incheon-airport') || null
+  const airport = combo
+    ? firstAirportOf(combo[0])
     : basePlan
       ? regionAirportPlace(basePlan.regionByDay[0], input.flight?.outboundToCode)
       : firstAirport
-  const departureAirport: Place | null | undefined = isSeoulBusan
-    ? rawCityPlaces.find((p) => p.id === 'busan-gimhae-airport') || null
+  const departureAirport: Place | null | undefined = combo
+    ? firstAirportOf(combo[1])
     : basePlan
       ? regionAirportPlace(basePlan.regionByDay[daysCount - 1], input.flight?.returnFromCode)
       : undefined
   // 多據點城市沒排到的機場站也不當景點（四國從松山進出時，高松機場不該被當景點排進去）
-  const nonAirportPool = rawCityPlaces.filter((p) => p.id !== airport?.id && p.id !== departureAirport?.id && !(multiBase && p.category === '交通樞紐' && /機場/.test(p.name)) && p.category !== '知名餐廳')
+  const nonAirportPool = rawCityPlaces.filter((p) => p.id !== airport?.id && p.id !== departureAirport?.id && !((multiBase || combo) && p.category === '交通樞紐' && /機場/.test(p.name)) && p.category !== '知名餐廳')
   const rankedByTags = rankPlacesByInterestTags(nonAirportPool, input.interestIds)
   const recommendedPool = rankByMembersAndStyles(rankedByTags)
 
@@ -2802,30 +2837,34 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
   // 沒選飯店用虛線佔位卡：座標在交通樞紐（順路計算正常），不顯示真實飯店名
   const mainPlaceholder =
     daysCount > 1 && !isLocal
-      ? buildPlaceholderHotel(isSeoulBusan ? 'seoul' : input.cityId, sights.find((p) => p.lat && p.lng))
+      ? buildPlaceholderHotel(combo ? combo[0] : input.cityId, sights.find((p) => p.lat && p.lng))
       : null
   // 多據點：第二區的佔位住宿（函館、松山）跟主據點同一張卡、換座標與名稱
   const secondRegionHotel: Place | null =
     multiBase?.regions[1].hotel && mainPlaceholder ? { ...mainPlaceholder, ...multiBase.regions[1].hotel } : mainPlaceholder
   const regionHotel = (region: 0 | 1): Place | null => (region === 1 ? secondRegionHotel : mainPlaceholder)
   const hotelPlace = input.hotel || (basePlan ? regionHotel(basePlan.regionByDay[0]) : mainPlaceholder)
-  const busanHotel: Place | null =
-    isSeoulBusan && !input.hotel && !isLocal && daysCount >= 3
-      ? buildPlaceholderHotel('busan')
+  // 第二城的佔位住宿；自己填了飯店就尊重單據點，不擅自換
+  const secondCityHotel: Place | null =
+    combo && !input.hotel && !isLocal && daysCount >= MULTI_CITY_MIN_DAYS
+      ? buildPlaceholderHotel(combo[1])
       : null
-  const transportMode = defaultTransportModeForCity(input.cityId, input.members)
-  // 首爾晚數：總晚數一半進位（5 日 2＋2、6 日 3＋2），其餘釜山
-  const seoulNights = Math.ceil((daysCount - 1) / 2)
-  const hotelByDay: Array<Place | null> | undefined = busanHotel
+  // 多城市換城市靠鐵路，整趟預設大眾運輸（四國→京阪神不要整趟計程車）
+  const transportMode = combo ? 'transit' : defaultTransportModeForCity(input.cityId, input.members)
+  // 第一城住幾晚：使用者調過就照調的，沒調照兩邊能玩的量分
+  const firstNights = secondCityHotel
+    ? clampFirstNights(input.firstCityNights ?? suggestFirstCityNights(input.cityId, daysCount), daysCount)
+    : 0
+  const hotelByDay: Array<Place | null> | undefined = secondCityHotel
     ? Array.from({ length: daysCount }, (_, idx) =>
-        // 換城市日早上從首爾出發（KTX 上午移動、下午玩釜山），晚上住釜山
-        idx <= seoulNights ? hotelPlace : busanHotel
+        // 換城市日早上從第一城出發（上午搭車、下午玩第二城），晚上住第二城
+        idx <= firstNights ? hotelPlace : secondCityHotel
       )
     : basePlan?.switches
       ? basePlan.regionByDay.map((r) => regionHotel(r))
       : undefined
-  const cityByDay: Array<string | undefined> | undefined = busanHotel
-    ? Array.from({ length: daysCount }, (_, idx) => (idx < seoulNights ? 'seoul' : 'busan'))
+  const cityByDay: Array<string | undefined> | undefined = secondCityHotel && combo
+    ? Array.from({ length: daysCount }, (_, idx) => (idx < firstNights ? combo[0] : combo[1]))
     : undefined
   const result = generateDaysFromPool({
     startDate: input.startDate,

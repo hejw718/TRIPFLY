@@ -1,7 +1,8 @@
 import type { CityId, ItineraryPassItem } from '~/types/travel'
+import { withCombos, type BaseCityId } from '~/data/cityCombos'
 
 // 六大熱門城市通用交通套票庫（工作台與公開行程共用，確保每個城市皆有實戰票券）
-export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
+const BASE_CITY_PASSES: Record<BaseCityId, ItineraryPassItem[]> = {
   busan: [
     {
       id: 'pass-busan-vbp',
@@ -296,9 +297,9 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
     }
   ]
 }
+// 多城市組合：兩城票券合併（例如 AREX 進首爾、Visit Busan Pass 玩釜山）
+export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = withCombos(BASE_CITY_PASSES, (a, b) => [...a, ...b])
 
-// 首爾＋釜山跨城市：兩城票券合併（AREX 進首爾、Visit Busan Pass 玩釜山）
-CITY_PASSES['seoul-busan'] = [...CITY_PASSES.seoul, ...CITY_PASSES.busan]
 
 // 自訂目的地票券庫：內建六城以外，凡是目的地解析／推薦景點池支援的
 // 城市與地區都要有代表性票券，不能因為 customDestination 就整片空白。

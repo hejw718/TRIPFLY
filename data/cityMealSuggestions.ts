@@ -1,8 +1,8 @@
-import type { CityId } from "~/types/travel";
+import { withCombos, type BaseCityId } from "~/data/cityCombos";
 
 // 各城市在地早・午・晚餐快速推薦範本（可一鍵填入並自由修改）
-export const CITY_MEAL_SUGGESTIONS: Record<
-  CityId,
+const BASE_MEAL_SUGGESTIONS: Record<
+  BaseCityId,
   { breakfast: string; lunch: string; dinner: string }
 > = {
   busan: {
@@ -35,11 +35,6 @@ export const CITY_MEAL_SUGGESTIONS: Record<
     lunch: "琴平讃岐手打烏龍麵",
     dinner: "高松名物骨付鳥或道後溫泉會席",
   },
-  'seoul-busan': {
-    breakfast: "明洞 ISAAC 吐司 / 西面豬肉湯飯",
-    lunch: "廣藏市場綠豆餅 / 札嘎其海鮮市場",
-    dinner: "弘大韓式烤肉 / 廣安里海景烤肉",
-  },
   jeju: {
     breakfast: "宇進醒酒湯 / 姐妹麵條黑豬肉湯麵",
     lunch: "西歸浦白帶魚料理或城山鮑魚石鍋飯",
@@ -51,3 +46,5 @@ export const CITY_MEAL_SUGGESTIONS: Record<
     dinner: "成吉思汗烤羊肉或迴轉壽司",
   },
 };
+// 多城市組合用第一個城市的（自己再改）
+export const CITY_MEAL_SUGGESTIONS = withCombos(BASE_MEAL_SUGGESTIONS, (first) => first);

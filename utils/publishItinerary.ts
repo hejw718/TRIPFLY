@@ -14,7 +14,7 @@ import { carryEditorialFields, DEFAULT_COMMUNITY_FAQS } from '~/utils/editorialI
 import { getPlaceById } from '~/data/places'
 import { computeDayTimeline, estimateTravelMinutes, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
 import { buildTicketTrial } from '~/utils/ticketTrial'
-import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
+import { BUILTIN_DESTINATION_PROFILES, getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { cleanOpenHours } from '~/utils/openHours'
 import { sanitizePartyMembers } from '~/utils/partyLabel'
 import type {
@@ -59,17 +59,6 @@ export interface PublishPayload {
   days: PlannerDayData[]
 }
 
-const CITY_META: Record<CityId, { cityName: string; country: string }> = {
-  busan: { cityName: '釜山', country: '韓國' },
-  seoul: { cityName: '首爾', country: '韓國' },
-  kansai: { cityName: '京阪神', country: '日本' },
-  tokyo: { cityName: '東京', country: '日本' },
-  okinawa: { cityName: '沖繩', country: '日本' },
-  shikoku: { cityName: '四國', country: '日本' },
-  jeju: { cityName: '濟州島', country: '韓國' },
-  'seoul-busan': { cityName: '首爾＋釜山', country: '韓國' },
-  hokkaido: { cityName: '北海道', country: '日本' }
-}
 
 const MODE_LABELS = {
   walk: '步行',
@@ -199,10 +188,10 @@ export function buildCommunityItinerary(
   now: Date,
   existing?: PublicItinerary
 ): PublicItinerary {
-  const cityId: CityId = body.cityId && CITY_META[body.cityId] ? body.cityId : 'busan'
+  const cityId: CityId = body.cityId && BUILTIN_DESTINATION_PROFILES[body.cityId] ? body.cityId : 'busan'
   const meta = {
-    cityName: cleanText(body.cityName, 40) || cleanText(body.customDestination, 40) || CITY_META[cityId].cityName,
-    country: cleanText(body.country, 40) || resolveDestinationCountry(cityId, body.customDestination) || (body.customDestination?.trim() ? '' : CITY_META[cityId].country)
+    cityName: cleanText(body.cityName, 40) || cleanText(body.customDestination, 40) || BUILTIN_DESTINATION_PROFILES[cityId].label,
+    country: cleanText(body.country, 40) || resolveDestinationCountry(cityId, body.customDestination) || (body.customDestination?.trim() ? '' : BUILTIN_DESTINATION_PROFILES[cityId].country)
   }
   const title = cleanText(body.title, 60)
   // 站方上稿的篇：署名維持後台設定的站方名稱（例如直直走編輯部），不被發布者暱稱蓋掉

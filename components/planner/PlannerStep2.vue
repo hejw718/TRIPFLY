@@ -15,6 +15,7 @@ import PlannerTodoList from "~/components/planner/PlannerTodoList.vue";
 import PlannerHotelBookingSheet from "~/components/planner/PlannerHotelBookingSheet.vue";
 import { cancelDeadlineStatus, hotelBookingSummary, telHref } from "~/utils/hotelBooking";
 import type { HotelBookingPrivate, HotelStayItem, Place, PlannerState } from "~/types/travel";
+import { firstCityOf, type BaseCityId } from "~/data/cityCombos";
 
 const props = defineProps<{
   state: PlannerState;
@@ -58,7 +59,7 @@ const membersForPanel = computed(
 );
 
 // 各城市 Trip.com 高分潤訂房、機票與租車導購連結（僅在「尚未填寫」該項目時才出現推薦）
-const CITY_TRIP_HOTEL_URLS: Record<Place["cityId"], string> = {
+const CITY_TRIP_HOTEL_URLS: Record<BaseCityId, string> = {
   busan: "https://tw.trip.com/hotels/busan-hotels-list-252/",
   seoul: "https://tw.trip.com/hotels/seoul-hotels-list-234/",
   kansai: "https://tw.trip.com/hotels/osaka-hotels-list-219/",
@@ -67,7 +68,6 @@ const CITY_TRIP_HOTEL_URLS: Record<Place["cityId"], string> = {
   shikoku: "https://tw.trip.com/hotels/matsuyama-hotels-list-1071/",
   // 濟州島清單頁 id 未查證，不編造，連通用訂房搜尋
   jeju: "https://tw.trip.com/hotels/",
-  "seoul-busan": "https://tw.trip.com/hotels/seoul-hotels-list-234/",
   // 北海道清單頁 id 未查證，不編造，連通用訂房搜尋
   hokkaido: "https://tw.trip.com/hotels/",
 };
@@ -83,7 +83,7 @@ const cityHotelAffiliateUrl = computed(() => {
   }
   return buildAffiliateUrl(
     "Trip.com",
-    CITY_TRIP_HOTEL_URLS[props.state.cityId] || "https://tw.trip.com/hotels/",
+    CITY_TRIP_HOTEL_URLS[firstCityOf(props.state.cityId)] || "https://tw.trip.com/hotels/",
     `planner_hotel_${props.state.cityId}`,
   );
 });
@@ -106,7 +106,7 @@ const cityCarAffiliateUrl = computed(() =>
 
 // 大眾運輸模式下，自動對應各城市的機場快線／專車接送推薦
 const CITY_AIRPORT_TRANSIT_OFFER: Record<
-  Place["cityId"],
+  BaseCityId,
   { title: string; subtitle: string; url: string }
 > = {
   busan: {
@@ -139,11 +139,6 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
     subtitle: "不自駕暢遊高松、琴平與道後溫泉必備",
     url: "https://www.kkday.com/zh-tw/product/22003",
   },
-  "seoul-busan": {
-    title: "仁川機場 AREX 直達列車",
-    subtitle: "43 分鐘直達首爾站，全車對號座免擠普通車",
-    url: "https://www.klook.com/zh-TW/activity/1163-airport-railroad-express-arex-seoul/",
-  },
   hokkaido: {
     title: "新千歲機場 JR 快速 Airport",
     subtitle: "約 37 分鐘直達札幌站，特急全車指定席要先劃位",
@@ -157,7 +152,7 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
 };
 
 const cityAirportTransitUrl = computed(() => {
-  const offer = CITY_AIRPORT_TRANSIT_OFFER[props.state.cityId];
+  const offer = CITY_AIRPORT_TRANSIT_OFFER[firstCityOf(props.state.cityId)];
   // 只連直達商品頁；分類頁（機場接送列表等）不給連結
   if (!offer || !isDirectAffiliateProductUrl(offer.url)) return null;
   const provider = offer.url.includes("klook")
@@ -629,10 +624,10 @@ const hasFlightData = computed(() => {
                 </span>
               </div>
               <p class="font-semibold text-[#1E3240] leading-snug">
-                {{ CITY_AIRPORT_TRANSIT_OFFER[state.cityId]?.title }}
+                {{ CITY_AIRPORT_TRANSIT_OFFER[firstCityOf(state.cityId)]?.title }}
               </p>
               <p class="text-desc text-[#7B91A1]">
-                {{ CITY_AIRPORT_TRANSIT_OFFER[state.cityId]?.subtitle }}
+                {{ CITY_AIRPORT_TRANSIT_OFFER[firstCityOf(state.cityId)]?.subtitle }}
               </p>
             </div>
 

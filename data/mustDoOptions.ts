@@ -2,6 +2,7 @@
 // 具體地點用勾的，比搜尋框好認；勾到的地點併進必去清單（wishlist），排行程照必去處理
 // （近郊區自動變一日遊、主題樂園自己一天）。人工挑，每城 6–9 個，沒有清單的城市維持「想玩的類型」。
 import type { CityId } from '~/types/travel'
+import { comboParts } from '~/data/cityCombos'
 
 export type MustDoKind = 'fullDay' | 'dayTrip' | 'halfDay'
 
@@ -43,7 +44,7 @@ const MUST_DO_BY_CITY: Partial<Record<CityId, MustDoOption[]>> = {
   ],
   seoul: [
     { id: 'seoul-everland', label: '愛寶樂園', placeId: 'seoul-everland', kind: 'fullDay' },
-    { id: 'seoul-lotte-world', label: '樂天世界', placeId: 'seoul-lotte-world', kind: 'halfDay' },
+    { id: 'seoul-lotte-world', label: '樂天世界', placeId: 'seoul-lotte-world', kind: 'fullDay' },
     { id: 'seoul-gyeongbokgung', label: '景福宮韓服', placeId: 'seoul-gyeongbokgung', kind: 'halfDay' },
     { id: 'seoul-namsan', label: 'N 首爾塔', placeId: 'seoul-namsan-tower', kind: 'halfDay' },
     { id: 'seoul-seongsu', label: '聖水洞', placeId: 'seoul-seongsu', kind: 'halfDay' },
@@ -54,6 +55,9 @@ const MUST_DO_BY_CITY: Partial<Record<CityId, MustDoOption[]>> = {
 }
 
 export function mustDoOptionsFor(cityId: CityId | string | null | undefined): MustDoOption[] {
+  // 多城市組合：兩城的清單接在一起（先去的城市在前）
+  const parts = comboParts(cityId)
+  if (parts) return [...mustDoOptionsFor(parts[0]), ...mustDoOptionsFor(parts[1])]
   return (cityId && MUST_DO_BY_CITY[cityId as CityId]) || []
 }
 
@@ -65,9 +69,10 @@ export function mustDoFullDays(options: MustDoOption[], selectedIds: string[]): 
 /**
  * 整天行程名額：抵達日、回程日通常只剩半天（搭機），完整天＝天數 − 2；
  * 只排當地（人已經在當地）每天都是完整天。
+ * 兩城市行程再扣換城市那天（半天在新幹線／KTX 上，不排樂園、近郊一日遊）。
  */
-export function mustDoFullDayRoom(days: number, localRoute = false): number {
-  return localRoute ? days : Math.max(0, days - 2)
+export function mustDoFullDayRoom(days: number, localRoute = false, multiCity = false): number {
+  return localRoute ? days : Math.max(0, days - 2 - (multiCity ? 1 : 0))
 }
 
 /** 名額用完：還沒勾的整天選項鎖住不能勾（半天的不鎖） */
@@ -79,10 +84,16 @@ export function mustDoLocked(option: MustDoOption, selectedIds: string[], fullDa
  * 天數提醒：名額內告訴使用者其他天自動排；先勾再把天數改少超過名額時提醒自己拿掉（不自動取消）。
  * 回傳 null 代表沒選整天行程。
  */
-export function mustDoCapacityHint(days: number, fullDays: number, room = mustDoFullDayRoom(days)): { over: boolean; text: string } | null {
+export function mustDoCapacityHint(
+  days: number,
+  fullDays: number,
+  room = mustDoFullDayRoom(days),
+  multiCity = false
+): { over: boolean; text: string } | null {
   if (fullDays === 0) return null
   if (fullDays > room) {
-    return { over: true, text: `${days} 天扣掉抵達和回程只有 ${room} 個完整天，整天行程選了 ${fullDays} 個，請拿掉 ${fullDays - room} 個或加天數` }
+    const minus = multiCity ? '抵達、回程和換城市那天' : '抵達和回程'
+    return { over: true, text: `${days} 天扣掉${minus}只有 ${room} 個完整天，整天行程選了 ${fullDays} 個，請拿掉 ${fullDays - room} 個或加天數` }
   }
   const rest = days - fullDays
   const full = fullDays >= room ? '，整天行程名額已用完' : ''

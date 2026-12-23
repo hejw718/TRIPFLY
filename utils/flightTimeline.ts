@@ -56,14 +56,15 @@ export function flightEventsForDay(
 ): FlightTimelineEvent[] {
   if (!flight) return []
   const events: FlightTimelineEvent[] = []
-  const dest = (cityName || '').trim()
+  // 多城市（東京＋京阪神）：去程抵達第一城、回程從第二城出發
+  const [arriveCity, leaveCity = arriveCity] = (cityName || '').trim().split('＋')
 
   if (dayNumber === 1) {
     const departTime = isHhmm(flight.outboundDepartTime) ? flight.outboundDepartTime : undefined
     const arriveTime = isHhmm(flight.arrivalTime) ? flight.arrivalTime : undefined
     if (true) {
       const fromLabel = label(flight.outboundFromName, flight.outboundFromCode, '桃園')
-      const toLabel = label(flight.outboundToName, flight.outboundToCode, dest || '目的地')
+      const toLabel = label(flight.outboundToName, flight.outboundToCode, arriveCity || '目的地')
       const parts: string[] = []
       if (departTime) parts.push(`${departTime} ${fromLabel} 出發`)
       if (arriveTime) parts.push(`${arriveTime} 抵達 ${toLabel}`)
@@ -87,7 +88,7 @@ export function flightEventsForDay(
     const departTime = isHhmm(flight.departureTime) ? flight.departureTime : undefined
     const arriveTime = isHhmm(flight.returnArrivalTime) ? flight.returnArrivalTime : undefined
     if (true) {
-      const fromLabel = label(flight.returnFromName, flight.returnFromCode, dest || '目的地')
+      const fromLabel = label(flight.returnFromName, flight.returnFromCode, leaveCity || '目的地')
       const toLabel = label(flight.returnToName, flight.returnToCode, '桃園')
       const parts: string[] = []
       if (departTime) parts.push(`${departTime} ${fromLabel} 出發`)

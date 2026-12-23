@@ -1,6 +1,6 @@
 import { getPlaceById } from '~/data/places'
 import { isPlaceholderHotelPlace } from '~/data/sampleHotels'
-import { getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
+import { BUILTIN_DESTINATION_PROFILES, getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { formatOpenHoursLabel } from '~/utils/openHours'
 import { isLocalPlan } from '~/utils/tripKind'
 import { countTripStops } from '~/utils/myTrips'
@@ -27,18 +27,6 @@ import type {
   PlannerDayData,
   PlannerState
 } from '~/types/travel'
-
-const CITY_LABELS: Record<string, string> = {
-  busan: '釜山',
-  seoul: '首爾',
-  jeju: '濟州島',
-  kansai: '京阪神',
-  tokyo: '東京',
-  okinawa: '沖繩',
-  shikoku: '四國',
-  'seoul-busan': '首爾＋釜山',
-  hokkaido: '北海道'
-}
 
 export interface TripExportStop {
   /** 在原始 day.placeIds 中的索引（供出門手冊對齊延誤與鎖定狀態） */
@@ -123,7 +111,7 @@ export function transportModeLabelZh(mode: PlannerState['transportMode']): '自�
 export function resolveTripCityLabel(state: PlannerState, explicitLabel?: string): string {
   if (explicitLabel?.trim()) return explicitLabel.trim()
   if (state.customDestination?.trim()) return state.customDestination.trim()
-  return CITY_LABELS[state.cityId] || '自由行'
+  return BUILTIN_DESTINATION_PROFILES[state.cityId]?.label || '自由行'
 }
 
 function resolvePlaceFromState(state: PlannerState, id: string): Place | undefined {

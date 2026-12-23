@@ -5,6 +5,8 @@
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import MustDoPicker from '~/components/planner/MustDoPicker.vue'
 import HotelBasePicker from '~/components/planner/HotelBasePicker.vue'
+import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
+import type { BaseCityId } from '~/data/cityCombos'
 import Time24Input from '~/components/ui/Time24Input.vue'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
@@ -34,6 +36,14 @@ const {
   selectedMustDoIds,
   mustDoOptions,
   multiBaseCity,
+  cityPartners,
+  firstCityName,
+  secondCity,
+  isMultiCity,
+  firstCityNights,
+  secondCityNights,
+  selectSecondCity,
+  adjustFirstCityNights,
   arrivalAirportCode,
   departureAirportCode,
   setArrivalAirport,
@@ -371,6 +381,18 @@ async function generateAutoTrip() {
               </div>
             </div>
 
+            <!-- 再去一個城市（陸路接得上的組合，3 天以上） -->
+            <SecondCityPicker
+              v-if="cityPartners.length"
+              :city-name="firstCityName"
+              :partners="cityPartners"
+              :second-city="secondCity"
+              :first-nights="firstCityNights"
+              :second-nights="secondCityNights"
+              @select="(id) => selectSecondCity(id as BaseCityId | null)"
+              @adjust="adjustFirstCityNights"
+            />
+
             <!-- 進出機場與住宿安排（北海道、四國 5 天以上） -->
             <HotelBasePicker
               v-if="multiBaseCity"
@@ -407,6 +429,7 @@ async function generateAutoTrip() {
               :days="selectedDays"
               :city-name="selectedCityMeta.shortName"
               :local-route="localRoute"
+              :multi-city="isMultiCity"
               @toggle="toggleMustDo"
             />
             <!-- 想玩的類型 -->
