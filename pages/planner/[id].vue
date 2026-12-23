@@ -3735,6 +3735,8 @@ const {
           :meetup-text="currentMeetupText"
           :transport-mode="currentDay?.transportMode || state.transportMode"
           @update:transport-mode="currentDay && (currentDay.transportMode = $event as typeof state.transportMode)"
+          :day-title="currentDay?.title"
+          @update:day-title="currentDay && (currentDay.title = $event)"
           @open-meetup="showMeetupSheet = true"
           @duplicate-day="duplicateCurrentDay"
           @add-day="addDay"

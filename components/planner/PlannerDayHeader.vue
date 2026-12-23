@@ -14,6 +14,8 @@ const props = defineProps<{
   readonly: boolean;
   meetupText?: string;
   transportMode?: string;
+  /** 當日小標（公開頁大標題）；空字串＝用預設產生 */
+  dayTitle?: string;
   /** 依喜好自動排出來的行程：標題列給「換一組」 */
   canRegenerate?: boolean;
   regenerating?: boolean;
@@ -25,6 +27,7 @@ const emit = defineEmits<{
   "add-day": [];
   "open-meetup": [];
   "update:transportMode": [value: string];
+  "update:dayTitle": [value: string];
   regenerate: [];
 }>();
 
@@ -69,7 +72,18 @@ const nonDefaultModeLabel = () =>
     <span v-if="dateLabel" class="text-desc whitespace-nowrap text-[#7B91A1]">{{ dateLabel }}</span>
     <!-- 手機的「時間軸 (N)」分頁已有站數，這裡只在桌機顯示，讓出位置給換一組／票券試算 -->
     <span class="text-desc hidden whitespace-nowrap text-[#7B91A1] sm:inline">{{ stopCount }} 站</span>
-    <span class="min-w-0 flex-1"></span>
+    <input
+      v-if="hasDay"
+      :value="dayTitle || ''"
+      :disabled="readonly"
+      maxlength="50"
+      data-testid="day-title-input"
+      aria-label="這天的小標"
+      placeholder="這天的小標（例：海雲台看海）"
+      class="text-body h-[38px] min-w-[10rem] flex-1 rounded-full border border-dashed border-[#C9D6DF] bg-transparent px-3 text-[#1E3240] outline-none placeholder:text-[#7B91A1] focus:border-[#4A6B5D]"
+      @input="$emit('update:dayTitle', ($event.target as HTMLInputElement).value)"
+    >
+    <span v-else class="min-w-0 flex-1"></span>
     <button
       v-if="canRegenerate"
       type="button"
