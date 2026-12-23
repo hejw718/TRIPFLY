@@ -145,7 +145,7 @@ onMounted(() => {
     </div>
 
     <!-- 風格標籤：單排、窄螢幕可橫滑；選中＝深底白字＋色點（跟主按鈕同調） -->
-    <div class="-mx-5 mt-3 overflow-x-auto px-5 pb-1 no-scrollbar md:mx-0 md:px-0">
+    <div class="-mx-5 mt-3 overflow-x-auto px-5 pb-1 no-scrollbar md:-mx-12 md:overflow-visible md:px-0">
       <div class="mx-auto flex w-max flex-nowrap items-center gap-1.5" role="radiogroup" aria-label="手冊風格預覽">
         <button
           v-for="l in looks"
