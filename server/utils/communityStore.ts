@@ -50,8 +50,19 @@ export async function saveCommunityItinerary(
   }
 
   const existing = await readCommunityItineraries(event)
-  // 最新分享的行程排在最前面；公開投稿不設 TTL，永久保留
-  const updated = [entry, ...existing.filter((item) => item.slug !== entry.slug)]
+  // 最新分享的行程排在最前面；公開投稿不設 TTL，永久保留。
+  // 重新公開改了 slug（城市段更正）時，舊 slug 那筆要一起拿掉，
+  // 不然列表會出現同一篇兩次、舊篇還停在舊內容。
+  const aliases = new Set(entry.slugAliases || [])
+  const updated = [
+    entry,
+    ...existing.filter(
+      (item) =>
+        item.slug !== entry.slug &&
+        !aliases.has(item.slug) &&
+        !(entry.sourcePlannerId && item.sourcePlannerId === entry.sourcePlannerId)
+    )
+  ]
 
   if (kv) {
     await kv.put(STORAGE_KEY, JSON.stringify(updated))
@@ -88,7 +99,11 @@ export async function findPublicItineraryBySlug(
   event?: H3Event
 ): Promise<PublicItinerary | undefined> {
   const all = await getAllPublicItineraries(event)
-  return all.find((item) => item.slug === slug && !item.hidden)
+  // 先認正式 slug；找不到再認舊 slug 別名（城市段更正前的連結不斷）
+  return (
+    all.find((item) => item.slug === slug && !item.hidden) ||
+    all.find((item) => !item.hidden && item.slugAliases?.includes(slug))
+  )
 }
 
 
@@ -175,6 +190,7 @@ export async function deleteCommunityByNickname(
 // 重新公開時還原（見 itineraries.post）。只記後台欄位，不記行程內容。
 export interface UnpublishedCarry extends ReturnType<typeof carryEditorialFields> {
   slug: string
+  slugAliases?: string[]
   publishedAt?: string
   ownerUserId?: string
 }
@@ -201,8 +217,8 @@ async function smallRemove(key: string, event?: H3Event): Promise<void> {
 
 export async function rememberUnpublishedCarry(item: PublicItinerary, event?: H3Event): Promise<void> {
   const fields = carryEditorialFields(item)
-  if (!item.sourcePlannerId || !Object.keys(fields).length) return
-  const value: UnpublishedCarry = { ...fields, slug: item.slug, publishedAt: item.publishedAt, ownerUserId: item.ownerUserId }
+  if (!item.sourcePlannerId || (!Object.keys(fields).length && !item.slugAliases?.length)) return
+  const value: UnpublishedCarry = { ...fields, slug: item.slug, slugAliases: item.slugAliases, publishedAt: item.publishedAt, ownerUserId: item.ownerUserId }
   // 記不起來就算了：下架本身不能因此失敗
   await smallPut(carryKey(item.sourcePlannerId), value, CARRY_TTL_SECONDS, event).catch(() => {})
 }

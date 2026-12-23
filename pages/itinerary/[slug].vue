@@ -74,6 +74,14 @@ if (fetchError.value || !itinerary.value) {
   });
 }
 
+// 舊 slug（城市段更正前分享出去的連結）轉到正式 slug，query 原樣保留
+if (itinerary.value.slug !== slug.value) {
+  await navigateTo(
+    { path: `/itinerary/${itinerary.value.slug}`, query: route.query },
+    { replace: true, redirectCode: 301 },
+  );
+}
+
 // 登機證與時差：站方攻略照舊；社群行程作者有填航班才顯示，沒填不拿示範航班冒充；
 // 當地路線（一日遊、Pass 路線）跟航班無關，不顯示
 const isLocalRoute = computed(() => isLocalItinerary(itinerary.value));

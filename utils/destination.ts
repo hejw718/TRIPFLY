@@ -377,6 +377,38 @@ export function resolveDestinationProfile(
   return best || lookedUpProfiles.get(name) || null
 }
 
+/**
+ * 公開 slug 用的目的地段：內建城市用 cityId，自訂目的地用它自己的英文名
+ * （福岡 fukuoka、名古屋 nagoya），絕不拿預設 cityId（busan）充數——
+ * 福岡攻略曾因此變成 community-busan-5d-…。
+ * 自訂目的地解析不到時：英文名直接 slug 化，中文名用 'custom'，也不退回釜山。
+ * 沒填自訂目的地但標題看得出是自訂城市（匯入／複製丟了 customDestination）時用標題推。
+ */
+export function resolveDestinationSlug(
+  cityId: CityId,
+  customDestination?: string | null,
+  title?: string | null
+): string {
+  const profileSlug = (profile: DestinationProfile): string => {
+    if (profile.cityId !== 'custom') return profile.cityId
+    // 別名裡第一個夠長的英文名就是城市英文名（機場代碼只有 3 碼，排除）
+    const english = profile.aliases
+      .map((a) => normalizeDestinationName(a))
+      .find((a) => /^[a-z]{4,}$/.test(a))
+    return english || 'custom'
+  }
+  const custom = (customDestination || '').trim()
+  if (custom) {
+    const profile = resolveDestinationProfile(custom)
+    if (profile) return profileSlug(profile)
+    const ascii = normalizeDestinationName(custom)
+    return /^[a-z][a-z0-9]*$/.test(ascii) ? ascii : 'custom'
+  }
+  const fromTitle = title ? resolveDestinationProfile(title) : null
+  if (fromTitle && fromTitle.cityId === 'custom') return profileSlug(fromTitle)
+  return cityId
+}
+
 // ── 名單查不到時 AI 查得的目的地（見 server/api/destination-profile.post.ts）──
 // 以目的地文字為鍵登記在記憶體；用 shallowReactive，登記後畫面上的時差、機場、幣別會自動更新。
 const lookedUpProfiles = shallowReactive(new Map<string, DestinationProfile>())

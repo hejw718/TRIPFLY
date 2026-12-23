@@ -189,6 +189,8 @@ export interface PartyMembers {
 
 export interface PublicItinerary {
   slug: string
+  /** 舊 slug（重新公開時城市段更正過）：舊連結照樣打得開，canonical 指向新 slug */
+  slugAliases?: string[]
   title: string
   seoTitle: string
   seoDescription: string

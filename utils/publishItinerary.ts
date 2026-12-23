@@ -14,7 +14,7 @@ import { carryEditorialFields, DEFAULT_COMMUNITY_FAQS } from '~/utils/editorialI
 import { getPlaceById } from '~/data/places'
 import { computeDayTimeline, estimateTravelMinutes, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
 import { buildTicketTrial } from '~/utils/ticketTrial'
-import { BUILTIN_DESTINATION_PROFILES, getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
+import { BUILTIN_DESTINATION_PROFILES, getRecommendedPassesFor, resolveDestinationCountry, resolveDestinationSlug } from '~/utils/destination'
 import { cleanOpenHours } from '~/utils/openHours'
 import { sanitizePartyMembers } from '~/utils/partyLabel'
 import type {
@@ -493,22 +493,26 @@ export function buildCommunityItinerary(
   const budgetTwd = Number(body.budgetTwd)
   const today = taipeiToday(now)
 
-  // 自訂目的地用地區 slug（北九州→kyushu），不要拿預設城市充數；
-  // 既有 slug 地區不符時換掉地區段、保留後綴，避免網址誤導。
-  const regionSlug = /九州|kyushu/i.test(`${body.customDestination || ''} ${title}`)
-    ? 'kyushu'
-    : /北海道|hokkaido/i.test(`${body.customDestination || ''} ${title}`)
-      ? 'hokkaido'
-      : /四國|shikoku/i.test(`${body.customDestination || ''} ${title}`)
-        ? 'shikoku'
-        : cityId
+  // slug 城市段用目的地自己的 slug（福岡 fukuoka、北九州 kyushu），
+  // 不要拿預設 cityId 充數（自訂城市 cityId 停在 busan，福岡曾變 community-busan-…）。
+  // 既有 slug 城市段不符時換掉、保留天數與後綴；舊 slug 留作別名，舊連結不斷。
+  const regionSlug = resolveDestinationSlug(cityId, body.customDestination, title)
   const existingSlug = existing?.slug
   const slug = existingSlug
-    ? existingSlug.replace(/^community-[a-z]+-/, `community-${regionSlug}-`)
+    ? existingSlug.replace(/^community-.+?-(\d+d-)/, `community-${regionSlug}-$1`)
     : `community-${regionSlug}-${nonEmptyDays.length}d-${now.getTime().toString(36)}`
+  const slugAliases = [
+    ...new Set([
+      ...(existingSlug && existingSlug !== slug ? [existingSlug] : []),
+      ...(existing?.slugAliases || [])
+    ])
+  ]
+    .filter((alias) => alias !== slug && /^[a-z0-9-]+$/.test(alias))
+    .slice(0, 10)
 
   return {
     slug,
+    ...(slugAliases.length ? { slugAliases } : {}),
     title,
     seoTitle: `${title}｜${authorName} 分享的 ${meta.cityName} ${nonEmptyDays.length} 日行程`,
     seoDescription:
