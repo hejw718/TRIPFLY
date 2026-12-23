@@ -154,7 +154,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
     travelStyle: '新手首選・都會＋古都',
     heroGradient: 'from-rose-600 via-orange-500 to-amber-500',
     highlights: ['全程住難波免天天換飯店', '京都一日：伏見稻荷＋三十三間堂＋清水寺', '環球影城全日、大阪城市區一天排完'],
-    totalBudgetTwd: 'NT$ 9,380 / 人（交通 NT$ 1,380 ＋ 餐飲門票 NT$ 8,000，不含機票住宿；以 ¥1≈NT$0.2 粗估）',
+    totalBudgetTwd: 'NT$ 9,130 / 人（交通 NT$ 1,380 ＋ 餐飲門票 NT$ 7,750，不含機票住宿；以 ¥1≈NT$0.2 粗估）',
     transportMode: '大眾運輸',
     flight: { outboundAirline: '長榮航空 EVA Air', returnAirline: '長榮航空 EVA Air', outboundFlightNo: 'BR132', returnFlightNo: 'BR131', arrivalTime: '12:10', departureTime: '13:10' },
     updatedAt: '2026-12-23',
@@ -372,14 +372,14 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         title: '難波早餐 → 10:40 抵達關西機場返程',
         summary: 'BR131 約 13:10 起飛，提早 2.5 小時到機場：只排早餐，不排景點，10:00 從難波搭車。',
         estimatedTransportTwd: 300,
-        estimatedFoodTicketTwd: 500,
+        estimatedFoodTicketTwd: 250,
         stops: [
           {
-            placeId: 'kansai-ichiran-dotonbori',
+            placeId: 'kansai-komeda-namba',
             startTime: '08:30',
             endTime: '09:30',
             stayMinutes: 60,
-            note: '退房後在道頓堀吃一蘭拉麵當早餐（24 小時營業），09:30 回飯店拿行李；商店多半 10:00 才開，這天不要排採買，伴手禮前一天先買好。',
+            note: '退房後到南海難波站樓下的客美多吃早餐（07:00 開，11:00 前點咖啡送吐司），吃完直接上樓搭車；商店多半 10:00 才開，這天不要排採買，伴手禮前一天先買好。551 蓬萊本店 10:00 才開，趕車這天吃不到，前一天先買。',
             transportHint: '10:00 南海難波站搭 Rapi:t 特急約 34–38 分鐘到關西機場'
           },
           {
