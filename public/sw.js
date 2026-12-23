@@ -1,5 +1,5 @@
-// 輕量 PWA Service Worker（v4）：出門手冊離線可開
-// - 頁面導覽（含 /trip/* 手冊）：網路優先，成功就更新快取，離線回快取
+// 輕量 PWA Service Worker（v5，快取名稱維持 v4 保留既有離線頁）：出門手冊離線可開
+// - 頁面導覽（含 /trip/* 手冊）：網路優先，成功就更新快取，離線或伺服器 5xx 回快取
 // - /_nuxt/ 雜湊資產、字體、圖示：快取優先（檔名含雜湊，部署後新檔名自然換新）
 // - GET /api/trips/<id>：網路優先並快取，離線時手冊還拿得到行程資料
 // - 永不快取：非 GET、跨網域、其他 API、網址帶 key/token 的請求、帶共編金鑰標頭的請求（回應含私人資料）
@@ -72,13 +72,18 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 頁面導覽：網路優先，離線回快取（忽略查詢字串找同一頁）
+  // 頁面導覽：網路優先，離線或伺服器 5xx 回快取（忽略查詢字串找同一頁）。
+  // 部署當下 Worker 偶爾回 500 時，舊快取頁＋同批雜湊資產還能開，不要直接丟錯誤頁。
+  const cachedPage = async () =>
+    (await caches.match(event.request)) ||
+    (await caches.match(event.request, { ignoreSearch: true }))
   event.respondWith(
     fetch(event.request)
-      .then((res) => putInCache(event.request, res))
-      .catch(async () =>
-        (await caches.match(event.request)) ||
-        (await caches.match(event.request, { ignoreSearch: true }))
-      )
+      .then(async (res) => {
+        if (res.ok) return putInCache(event.request, res)
+        if (res.status >= 500) return (await cachedPage()) || res
+        return res
+      })
+      .catch(cachedPage)
   )
 })

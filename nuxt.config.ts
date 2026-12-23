@@ -4,6 +4,10 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   modules: ['@nuxtjs/tailwindcss'],
   css: ['~/assets/css/main.css'],
+  // CSS 走外部雜湊檔（瀏覽器/SW 快取），不要每份 HTML 內嵌 330KB entry styles：
+  // 動態 SSR 頁（planner/my-trips）曾因此在 Worker 資源上限邊緣回 500，
+  // 公開頁靠 ISR 快取才沒事。外部 CSS 首次多一個請求，之後快取命中。
+  features: { inlineStyles: false },
 
   runtimeConfig: {
     // 伺服器端專用密鑰（絕不暴露到前端）：供精準即時交通路線、地點搜尋與 Google OAuth 登入使用
@@ -112,7 +116,12 @@ export default defineNuxtConfig({
     '/itinerary/shikoku-5-days-family': { redirect: { to: '/itinerary/shikoku-3-days-family', statusCode: 301 } },
     '/itinerary/**': { isr: 60 },
     '/guides/**': { isr: 3600 },
-    '/planner/**': { ssr: true },
+    // 規劃器與我的行程的資料都在這台裝置／登入帳號（localStorage＋API），
+    // SSR 只能先產一份空殼再等前端換成真資料，還要 Worker 每次跑完整個
+    // 規劃器 bundle 渲染 340KB HTML，線上曾因此回 500（公開頁靠 ISR 快取沒事）。
+    // 這兩頁不需要 SEO（我的行程 noindex、規劃器標題通用），改前端渲染避開。
+    '/planner/**': { ssr: false },
+    '/my-trips': { ssr: false },
     '/trip/**': { ssr: true }
   },
 

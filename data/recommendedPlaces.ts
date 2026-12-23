@@ -44,15 +44,6 @@ function seed(
 // 內建六城以外的熱門複合目的地推薦池。目的地寫成
 // 「日本北九州（熊本・長崎・佐世保・福岡）」時，依文字中各城市
 // 出現的順序合併，不再因為 customDestination 就整片空白。
-/** 依 id 查推薦池站點（交通路段表端點座標／最近車站用；不含 cityId，呼叫端只讀座標與站名） */
-export function getRecommendedPlaceById(id: string): RecommendedPlaceSeed | undefined {
-  for (const group of RECOMMENDED_GROUPS) {
-    const hit = group.places.find((place) => place.id === id)
-    if (hit) return hit
-  }
-  return undefined
-}
-
 const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
   {
     aliases: ['熊本', 'kumamoto', '阿蘇', 'aso'],
@@ -151,6 +142,16 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
 ]
+
+/** 依 id 查推薦池站點（交通路段表端點座標／最近車站用；不含 cityId，呼叫端只讀座標與站名）。
+ * 放在 RECOMMENDED_GROUPS 之後定義，避免 chunk 初始化順序不同時踩到 TDZ。 */
+export function getRecommendedPlaceById(id: string): RecommendedPlaceSeed | undefined {
+  for (const group of RECOMMENDED_GROUPS) {
+    const hit = group.places.find((place) => place.id === id)
+    if (hit) return hit
+  }
+  return undefined
+}
 
 const BUILTIN_ALIAS_POOLS: Array<{ aliases: string[]; cityId: CityId }> = [
   { aliases: ['釜山', 'busan', '慶州', 'gyeongju'], cityId: 'busan' },
