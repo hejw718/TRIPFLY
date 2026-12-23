@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { findKnownTransitSegment, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
 import { getPlaceById } from '~/data/places'
-import { estimateTravelMinutes } from '~/utils/routeMath'
+import { getRecommendedPlaceById } from '~/data/recommendedPlaces'
+import { resolveSegmentDisplay } from '~/utils/segmentDisplay'
+import { makePlace } from './fixtures'
+import { estimateTravelMinutes, specificTransitLabel } from '~/utils/routeMath'
 
 // 查表改用索引加速自動生成：結果要跟以前逐筆 find 一模一樣（雙向、同一對取第一筆）
 describe('常見路段查表索引', () => {
@@ -49,5 +52,57 @@ describe('大眾運輸線路名不混計程車', () => {
     const est = estimateTravelMinutes(getPlaceById('busan-gamcheon')!, getPlaceById('busan-nampo')!)
     expect(est.modeLabel).not.toContain('計程車')
     expect(est.modeLabel).toContain('社區小巴')
+  })
+})
+
+// 2026-12-23 福岡攻略截圖：糸島三段全寫「大眾運輸 1小時30分」，誰知道怎麼移動。
+// 福岡站點在自訂城市推薦池（kyushu-*），路段表端點要查得到座標才借得到線路名。
+describe('福岡已知路線線路名', () => {
+  const rec = (id: string) => {
+    const seed = getRecommendedPlaceById(id)!
+    return { ...seed, cityId: 'busan' as const, country: '日本' }
+  }
+  it('博多住宿 → 櫻井神社（自訂站）寫出 West Coast Liner 直達巴士', () => {
+    const hotel = makePlace('custom-toyoko-hakata', 33.5895, 130.4205, { name: '住宿：東橫INN 博多口站前' })
+    const shrine = makePlace('custom-sakurai-shrine', 33.6283, 130.2125, { name: '櫻井神社' })
+    const est = estimateTravelMinutes(hotel, shrine)
+    expect(est.modeLabel).toContain('West Coast Liner')
+    expect(est.modeLabel).toContain('博多巴士總站')
+    expect(est.modeLabel).not.toBe('大眾運輸')
+  })
+  it('牡蠣小屋 → 二見浦寫出昭和巴士轉乘，上下車站是巴士站', () => {
+    const seg = resolveSegmentDisplay({
+      from: rec('kyushu-itoshima-oyster'),
+      to: rec('kyushu-futamigaura'),
+      dayTransportMode: 'transit'
+    })
+    expect(seg.modeLabel).toContain('昭和巴士')
+    expect(seg.stationText).toContain('岐志巴士站上車')
+    expect(seg.stationText).toContain('二見浦・月與太陽糸島茶房前巴士站下車')
+  })
+  it('博多 → 太宰府寫出旅人直達巴士與乘車處', () => {
+    const est = estimateTravelMinutes(rec('kyushu-canal-city'), rec('kyushu-dazaifu'))
+    expect(est.modeLabel).toContain('旅人')
+    expect(est.modeLabel).toContain('11 號乘車處')
+    expect(est.isVerified).toBe(true)
+  })
+  it('沒有已知路線的路段才退回大眾運輸泛稱', () => {
+    const a = makePlace('custom-nowhere-a', 33.59, 130.42, { name: '某處' })
+    const b = makePlace('custom-nowhere-b', 33.65, 130.3, { name: '另一處' })
+    expect(estimateTravelMinutes(a, b).modeLabel).toBe('大眾運輸')
+  })
+})
+
+describe('公開快照泛稱標籤補具體搭法', () => {
+  it('存的是大眾運輸、有已知路線就換具體線路名', () => {
+    const hotel = makePlace('custom-toyoko-hakata2', 33.5895, 130.4205, { name: '住宿：東橫INN 博多口站前' })
+    const shrine = makePlace('custom-sakurai-shrine2', 33.6283, 130.2125, { name: '櫻井神社' })
+    expect(specificTransitLabel(hotel, shrine, '大眾運輸')).toContain('West Coast Liner')
+  })
+  it('存的已是具體線路名就不動；沒已知路線保留泛稱', () => {
+    const a = makePlace('custom-nowhere-c', 33.59, 130.42, { name: '某處' })
+    const b = makePlace('custom-nowhere-d', 33.65, 130.3, { name: '另一處' })
+    expect(specificTransitLabel(a, b, '昭和巴士')).toBe('昭和巴士')
+    expect(specificTransitLabel(a, b, '大眾運輸')).toBe('大眾運輸')
   })
 })

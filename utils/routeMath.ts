@@ -1,5 +1,11 @@
 import { findKnownTransitSegment, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
 import { getPlaceById } from '~/data/places'
+import { getRecommendedPlaceById } from '~/data/recommendedPlaces'
+
+// 路段表端點可能在自訂城市推薦池（福岡 kyushu-*），不在內建 PLACES 裡也要查得到座標／站名
+function getKnownPlaceById(id: string) {
+  return getPlaceById(id) ?? getRecommendedPlaceById(id)
+}
 import { resolveDestinationProfile } from '~/utils/destination'
 import { parseTripTheme } from '~/utils/tripTheme'
 import { sanitizeMeetup } from '~/utils/dayMeetup'
@@ -170,7 +176,7 @@ function knownEndpoints() {
     for (const id of [entry.a, entry.b]) {
       if (seen.has(id)) continue
       seen.add(id)
-      const p = getPlaceById(id)
+      const p = getKnownPlaceById(id)
       if (p) out.push({ id, lat: p.lat, lng: p.lng })
     }
   }
@@ -195,7 +201,7 @@ function directionalKnownTransitLabel(
   const match = label.match(/(至|直達)([^\s／/→，、]+)/)
   if (!match || /^(列車|特急|快速|巴士|公車|機場巴士)/.test(match[2])) return label
   const dest = match[2].replace(/站$/, '')
-  const matchedTo = getPlaceById(matchedToId)
+  const matchedTo = getKnownPlaceById(matchedToId)
   const destTexts = [to.name, to.nearestStation, matchedTo?.name, matchedTo?.nearestStation]
     .filter((text): text is string => Boolean(text))
   const destCores = destTexts.flatMap((text) =>
@@ -232,6 +238,13 @@ function knownCandidateIds(place: Place): string[] {
   if (candidateCache.size > 5000) candidateCache.clear()
   candidateCache.set(key, out)
   return out
+}
+
+/** 快照存的泛稱標籤（大眾運輸）沒有搭法資訊：有已知路線就換成具體線路名，沒有才保留泛稱 */
+export function specificTransitLabel(from: Place, to: Place, storedLabel: string): string {
+  if (!/^(大眾運輸|地鐵 \/ 大眾運輸|地鐵)$/.test(storedLabel.trim())) return storedLabel
+  const est = estimateTravelMinutes(from, to, 'transit')
+  return est.isVerified && est.modeLabel !== '大眾運輸' ? est.modeLabel : storedLabel
 }
 
 export function estimateTravelMinutes(
@@ -305,7 +318,7 @@ export function estimateTravelMinutes(
         const nameRadiusKm = known.nameRadiusKm ?? 0.6
         const nearEnough = (place: Place, id: string) => {
           if (place.id === id) return true
-          const cand = getPlaceById(id)
+          const cand = getKnownPlaceById(id)
           return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= nameRadiusKm
         }
         knownExact = nearEnough(from, fromId) && nearEnough(to, toId)

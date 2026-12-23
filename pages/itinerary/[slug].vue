@@ -13,6 +13,7 @@ import { shouldShowBoardingPass } from "~/data/sampleFlights";
 import { PUBLIC_ITINERARIES } from "~/data/itineraries";
 import { pickRelatedItineraries } from "~/utils/relatedItineraries";
 import { getPlaceById } from "~/data/places";
+import { getRecommendedPlaceById } from "~/data/recommendedPlaces";
 import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
 import { buildHotelSearchUrl, directTicketLinksFor, type AffiliateProvider } from "~/config/affiliates";
@@ -25,6 +26,7 @@ import {
   describeSegmentPlain,
   encodePlannerSharePayload,
   estimateTravelMinutes,
+  specificTransitLabel,
   formatDurationZh,
   inferStopMealLabel,
   isAirportPlace,
@@ -225,7 +227,8 @@ function handleSelectMapPlace(place: Place) {
 function resolveStopPlace(placeId: string): Place | undefined {
   return (
     itinerary.value?.customPlaces?.find((place) => place.id === placeId) ||
-    getPlaceById(placeId)
+    getPlaceById(placeId) ||
+    (getRecommendedPlaceById(placeId) as Place | undefined)
   );
 }
 
@@ -581,7 +584,11 @@ function getNextSegmentHint(
     const fromPlace = resolveStopPlace(stops[index].placeId);
     const toPlace = resolveStopPlace(stops[index + 1].placeId);
     return {
-      modeLabel: actual.modeLabel,
+      // 舊快照只存泛稱「大眾運輸」時，有已知路線就補具體搭法（糸島直達巴士那種）
+      modeLabel:
+        fromPlace && toPlace
+          ? specificTransitLabel(fromPlace, toPlace, actual.modeLabel)
+          : actual.modeLabel,
       minutes: actual.minutes,
       gapMinutes: actual.gapMinutes,
       distanceKm: null as number | null,

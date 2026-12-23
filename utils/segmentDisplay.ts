@@ -1,5 +1,6 @@
 import type { Place, SegmentOverride } from '~/types/travel'
 import { getPlaceById, PLACES } from '~/data/places'
+import { getRecommendedPlaceById } from '~/data/recommendedPlaces'
 import { CITY_HUB_NAMES, isPlaceholderHotelPlace } from '~/data/sampleHotels'
 import {
   calculateDistanceKm,
@@ -72,7 +73,7 @@ function verifiedStationFor(place: Place): string {
   }
   if (own) return own
 
-  const builtin = getPlaceById(place.id)
+  const builtin = getPlaceById(place.id) ?? getRecommendedPlaceById(place.id)
   if (builtin?.nearestStation) return builtin.nearestStation
 
   // 被拆成單站複本的內建站 id 會變；名稱與座標都對得上才認回資料庫那筆，

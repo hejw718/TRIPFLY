@@ -44,6 +44,15 @@ function seed(
 // 內建六城以外的熱門複合目的地推薦池。目的地寫成
 // 「日本北九州（熊本・長崎・佐世保・福岡）」時，依文字中各城市
 // 出現的順序合併，不再因為 customDestination 就整片空白。
+/** 依 id 查推薦池站點（交通路段表端點座標／最近車站用；不含 cityId，呼叫端只讀座標與站名） */
+export function getRecommendedPlaceById(id: string): RecommendedPlaceSeed | undefined {
+  for (const group of RECOMMENDED_GROUPS) {
+    const hit = group.places.find((place) => place.id === id)
+    if (hit) return hit
+  }
+  return undefined
+}
+
 const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
   {
     aliases: ['熊本', 'kumamoto', '阿蘇', 'aso'],
@@ -76,11 +85,11 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
   {
     aliases: ['福岡', 'fukuoka', '博多', 'hakata', '太宰府', 'dazaifu'],
     places: [
-      seed('kyushu-dazaifu', '太宰府天滿宮', '福岡', '文化古蹟', 33.5213, 130.5351, 105, '學問之神總本宮，參道美食與梅枝餅值得一起逛。', ['必去', '神社', '美食']),
-      seed('kyushu-ohori-park', '大濠公園', '福岡', '海景散步', 33.5864, 130.3794, 75, '湖畔步道與福岡城跡相鄰，適合放慢步調。', ['公園', '散步']),
-      seed('kyushu-canal-city', '博多運河城', '福岡', '美食商圈', 33.5897, 130.4112, 120, '購物、餐飲與拉麵競技場集中，雨天也好安排。', ['購物', '美食']),
-      seed('kyushu-fukuoka-tower', '福岡塔', '福岡', '海景散步', 33.5933, 130.3514, 75, '百道海濱地標，可與海濱公園一起安排。', ['展望台', '海景']),
-      seed('kyushu-kushida-shrine', '櫛田神社', '福岡', '文化古蹟', 33.5928, 130.4103, 45, '博多總鎮守，鄰近川端通商店街。', ['神社', '歷史']),
+      seed('kyushu-dazaifu', '太宰府天滿宮', '福岡', '文化古蹟', 33.5213, 130.5351, 105, '學問之神總本宮，參道美食與梅枝餅值得一起逛。', ['必去', '神社', '美食'], 500, '日本', { nearestStation: '太宰府站（西鐵太宰府線）', checkedAt: '2026-12-23' }),
+      seed('kyushu-ohori-park', '大濠公園', '福岡', '海景散步', 33.5864, 130.3794, 75, '湖畔步道與福岡城跡相鄰，適合放慢步調。', ['公園', '散步'], 500, '日本', { nearestStation: '大濠公園站（福岡地鐵空港線）', checkedAt: '2026-12-23' }),
+      seed('kyushu-canal-city', '博多運河城', '福岡', '美食商圈', 33.5897, 130.4112, 120, '購物、餐飲與拉麵競技場集中，雨天也好安排。', ['購物', '美食'], 500, '日本', { nearestStation: '櫛田神社前站（福岡地鐵七隈線）', checkedAt: '2026-12-23' }),
+      seed('kyushu-fukuoka-tower', '福岡塔', '福岡', '海景散步', 33.5933, 130.3514, 75, '百道海濱地標，可與海濱公園一起安排。', ['展望台', '海景'], 500, '日本', { nearestStation: '西新站（福岡地鐵空港線）轉巴士', checkedAt: '2026-12-23' }),
+      seed('kyushu-kushida-shrine', '櫛田神社', '福岡', '文化古蹟', 33.5928, 130.4103, 45, '博多總鎮守，鄰近川端通商店街。', ['神社', '歷史'], 500, '日本', { nearestStation: '櫛田神社前站（福岡地鐵七隈線）', checkedAt: '2026-12-23' }),
       // 2026-12-23 補池：逐家查證營業／公休（福岡市・各官網／觀光協會資料）
       seed('kyushu-nakasu-yatai', '中洲屋台街', '福岡', '美食商圈', 33.5915, 130.4055, 90, '那珂川沿岸屋台，拉麵燒鳥配夜景，晚上才出攤。', ['屋台', '夜景', '美食'], 700, '日本', { openHours: '18:00–翌01:00（各攤不同，週日多休）', checkedAt: '2026-12-23', localName: '中洲屋台', nearestStation: '中洲川端站（福岡地鐵空港線）', bestTime: 'evening', tips: '先看料金表再入座，雨天強風可能休攤' }),
       seed('kyushu-kawabata', '川端通商店街', '福岡', '美食商圈', 33.592, 130.4108, 60, '博多最古老商店街，櫛田神社旁吃小吃買伴手禮。', ['商店街', '伴手禮'], 400, '日本', { openHours: '10:00–19:00（各店不同）', checkedAt: '2026-12-23', localName: '川端通商店街', nearestStation: '櫛田神社前站（福岡地鐵七隈線）' }),
@@ -89,8 +98,8 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
       seed('kyushu-hakozaki', '筥崎宮', '福岡', '文化古蹟', 33.6153, 130.4258, 45, '日本三大八幡宮之一，離博多不遠順路參拜。', ['神社', '歷史'], 0, '日本', { openHours: '自由參拜（社務所 09:00–17:00）', checkedAt: '2026-12-23', localName: '筥崎宮', localAddress: '福岡県福岡市東区箱崎1-22-1', nearestStation: '箱崎宮前站（福岡地鐵箱崎線）' }),
       seed('kyushu-uminonakamichi', '海之中道海濱公園', '福岡', '自然景觀', 33.6588, 130.3535, 240, '近郊約15公里，博多搭JR約40分。花海動物租單車，排大半天。', ['近郊', '親子', '公園'], 100, '日本', { openHours: '09:30–17:30（11–2月至17:00，冬季多週二休園）', checkedAt: '2026-12-23', localName: '国営海の中道海浜公園', nearestStation: '海之中道站（JR香椎線）', tips: '休園日多，出發前看官網開園日曆' }),
       seed('kyushu-yanagawa', '柳川遊船', '福岡', '文化體驗', 33.162, 130.402, 180, '近郊約50公里，天神搭西鐵約50分。撐篙遊護城河約1小時，下船吃蒸籠鰻魚飯。', ['近郊', '遊船'], 450, '日本', { openHours: '09:10–15:30 受理（12–2月暖桌船）', checkedAt: '2026-12-23', localName: '柳川川下り', nearestStation: '西鐵柳川站（西鐵天神大牟田線）' }),
-      seed('kyushu-itoshima-oyster', '糸島牡蠣小屋（岐志漁港）', '福岡', '知名餐廳', 33.553, 130.187, 90, '近郊約30公里，冬季限定烤牡蠣，賣完就收。', ['近郊', '海鮮', '冬季限定'], 800, '日本', { openHours: '10:00–16:00（10月–翌年4月）', checkedAt: '2026-12-23', localName: '岐志漁港 牡蠣小屋', openMonths: [10, 11, 12, 1, 2, 3, 4], tips: '午餐時段排，太晚到牡蠣可能賣完' }),
-      seed('kyushu-futamigaura', '櫻井二見浦夫婦岩', '福岡', '海景散步', 33.64, 130.205, 60, '近郊約25公里，白色鳥居配夫婦岩，糸島海岸線順路。', ['近郊', '海景', '夕陽'], 0, '日本', { openHours: '全天開放', checkedAt: '2026-12-23', localName: '桜井二見ヶ浦', bestTime: 'evening' }),
+      seed('kyushu-itoshima-oyster', '糸島牡蠣小屋（岐志漁港）', '福岡', '知名餐廳', 33.553, 130.187, 90, '近郊約30公里，冬季限定烤牡蠣，賣完就收。', ['近郊', '海鮮', '冬季限定'], 800, '日本', { openHours: '10:00–16:00（10月–翌年4月）', checkedAt: '2026-12-23', localName: '岐志漁港 牡蠣小屋', openMonths: [10, 11, 12, 1, 2, 3, 4], tips: '午餐時段排，太晚到牡蠣可能賣完', nearestStation: '岐志巴士站（昭和巴士）' }),
+      seed('kyushu-futamigaura', '櫻井二見浦夫婦岩', '福岡', '海景散步', 33.64, 130.205, 60, '近郊約25公里，白色鳥居配夫婦岩，糸島海岸線順路。', ['近郊', '海景', '夕陽'], 0, '日本', { openHours: '全天開放', checkedAt: '2026-12-23', localName: '桜井二見ヶ浦', bestTime: 'evening', nearestStation: '二見浦・月與太陽糸島茶房前巴士站（昭和巴士）' }),
       seed('kyushu-miyajidake', '宮地嶽神社', '福岡', '文化古蹟', 33.773, 130.487, 75, '近郊約30公里，JR福間站轉巴士約5分。光之道只在2月和10月特定日子。', ['近郊', '神社', '夕陽'], 0, '日本', { openHours: '自由參拜', checkedAt: '2026-12-23', localName: '宮地嶽神社', localAddress: '福岡県福津市宮司元町7-1', nearestStation: '福間站（JR鹿兒島本線）', bestTime: 'evening' })
     ]
   },
