@@ -106,6 +106,7 @@ import { usePlannerHotels } from "~/composables/usePlannerHotels";
 import { usePlannerFlight } from "~/composables/usePlannerFlight";
 import { usePlannerBookingImport } from "~/composables/usePlannerBookingImport";
 import { buildDaySanityAlerts, type SanityAlert } from "~/utils/daySanityAlerts";
+import { checkTripBeforePublish } from "~/utils/publishChecks";
 import { usePlannerAdjustDay } from "~/composables/usePlannerAdjustDay";
 import { useDestinationClock, usePlannerTimeline } from "~/composables/usePlannerTimeline";
 import { usePlannerStopInsert } from "~/composables/usePlannerStopInsert";
@@ -692,6 +693,18 @@ const publishAuthor = ref("");
 const publishStyle = ref("");
 const publishSummary = ref("");
 const publishConsent = ref(false);
+const publishChecksConfirmed = ref(false);
+// 發布前自動檢查（utils/publishChecks）：面板打開才跑，error 需勾確認才放行
+const publishCheckIssues = computed(() =>
+  showPublishPanel.value
+    ? checkTripBeforePublish({
+        state: state.value,
+        resolvePlace: (id) => resolvePlaceById(id) || null,
+        publishTexts: [publishSummary.value, publishStyle.value],
+      })
+    : [],
+);
+const publishCheckErrors = computed(() => publishCheckIssues.value.filter((i) => i.level === "error"));
 const publishing = ref(false);
 const publishError = ref("");
 const publishedSlug = ref("");
@@ -812,6 +825,10 @@ async function handlePublishPublic() {
   }
   if (!publishAuthor.value.trim()) {
     publishError.value = "請填寫作者署名（暱稱），公開頁會顯示這個名字。";
+    return;
+  }
+  if (publishCheckErrors.value.length > 0 && !publishChecksConfirmed.value) {
+    publishError.value = "發布前檢查有問題要先看：修好，或勾「我知道，還是要公開」。";
     return;
   }
   publishError.value = "";
@@ -4528,6 +4545,20 @@ const {
           />
         </div>
 
+        <div v-if="publishCheckIssues.length" class="rounded-xl border border-[#E8D9B8] bg-[#FFF8E8] px-3.5 py-3">
+          <p class="text-desc font-medium text-[#8A5A00]">發布前檢查</p>
+          <ul class="mt-1.5 space-y-1">
+            <li v-for="(issue, i) in publishCheckIssues.slice(0, 12)" :key="i" class="text-desc break-words" :class="issue.level === 'error' ? 'text-[#B84A27]' : 'text-[#8A5A00]'">
+              {{ issue.level === 'error' ? '✕' : '⚠️' }} {{ issue.message }}
+            </li>
+            <li v-if="publishCheckIssues.length > 12" class="text-desc text-[#8A5A00]">…另外還有 {{ publishCheckIssues.length - 12 }} 項</li>
+          </ul>
+          <label v-if="publishCheckErrors.length" class="text-desc mt-2 flex cursor-pointer items-start gap-2.5 text-[#3C5464]">
+            <input v-model="publishChecksConfirmed" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#4A6B5D]" />
+            <span>我知道上面有問題，還是要公開</span>
+          </label>
+        </div>
+
         <label class="text-desc flex items-start gap-2.5 cursor-pointer text-[#3C5464]">
           <input
             v-model="publishConsent"
@@ -4560,7 +4591,7 @@ const {
           </button>
           <button
             type="button"
-            :disabled="totalStopsCount === 0 || !publishConsent || !publishAuthor.trim() || publishing"
+            :disabled="totalStopsCount === 0 || !publishConsent || !publishAuthor.trim() || publishing || (publishCheckErrors.length > 0 && !publishChecksConfirmed)"
             class="btn btn-brand btn-pill inline-flex items-center gap-1.5 font-medium disabled:opacity-60 btn-sm btn-h-sm"
             :aria-busy="publishing"
             @click="handlePublishPublic"
