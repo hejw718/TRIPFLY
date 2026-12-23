@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
-import TripCreatorForm from "~/components/planner/TripCreatorForm.vue";
-import { TRIP_CREATOR_KEY } from "~/composables/useTripCreator";
+import CreateTripSheet from "~/components/planner/CreateTripSheet.vue";
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
 import ItineraryFilters from '~/components/itinerary/ItineraryFilters.vue'
 import {
@@ -106,18 +105,8 @@ onActivated(() => {
   myTrips.value = listMyTrips()
 })
 
-// 建立行程的狀態與表單跟「我的行程」新增彈窗共用（useTripCreator ＋ TripCreatorForm）
-const creator = useTripCreator({
-  initialCity: 'shikoku',
-  initialDays: 5,
-  syncCityWithRecommendation: true
-})
-provide(TRIP_CREATOR_KEY, creator)
-const { selectedCity, isCustomDestination, familyMembers, selectedCityMeta, generating: generatingTrip } = creator
-
-async function handleWizardGenerate() {
-  await creator.generateTrip({ analyticsMode: 'wizard' })
-}
+// 建立行程跟「我的行程」同一個入口：點了拉起新增彈窗（依喜好自動排／貼上檢查／空白開始）
+const showCreateTrip = ref(false)
 
 // 下半部公開行程誌清單（站方精選 ＋ 旅人公開分享）
 const { data: allItineraries } = await useFetch<PublicItinerary[]>('/api/itineraries', {
@@ -165,34 +154,21 @@ function clearFilters() {
 
         <!-- 路線線條動畫：每個目的地專屬場景；切換不捲動、不加框線 -->
         <div class="mx-auto mt-3 aspect-[640/204] w-full max-w-[400px] sm:mt-5 sm:max-w-lg">
-          <RouteLineAnimation :city-id="isCustomDestination ? 'other' : selectedCity" :members="familyMembers" class="w-full" />
+          <RouteLineAnimation city-id="busan" class="w-full" />
         </div>
 
-        <!-- 建立行程表單（跟新增彈窗同一份）：點城市就選好，上方動畫跟著換 -->
-        <div class="mx-auto mt-4 max-w-4xl sm:mt-6">
-          <TripCreatorForm id-prefix="home" illustrated @submit="handleWizardGenerate" />
+        <!-- 主行動：拉起跟「我的行程」一樣的新增彈窗 -->
+        <div class="mt-5 flex justify-center sm:mt-8">
+          <button
+            type="button"
+            data-testid="home-create-trip"
+            class="btn btn-brand btn-pill btn-lg btn-h-lg w-full max-w-[280px] gap-2"
+            @click="showCreateTrip = true"
+          >
+            開始排行程
+            <ArrowRightIcon />
+          </button>
         </div>
-
-          <!-- 主行動：選完目的地、日期、喜好，一路往下按產生 -->
-          <div class="mx-auto mt-3 max-w-4xl">
-            <button
-              type="button"
-              :disabled="generatingTrip"
-              class="btn btn-brand btn-pill btn-lg w-full btn-h-lg"
-              @click="handleWizardGenerate"
-            >
-              {{ generatingTrip ? '規劃中...' : isCustomDestination ? `開始建立${selectedCityMeta.shortName}行程` : `依喜好排${selectedCityMeta.shortName}行程` }}
-            </button>
-            <button
-              type="button"
-              class="text-desc mt-0.5 flex h-8 w-full items-center justify-center gap-1 text-[#5D7485] transition-colors hover:text-[#1E3240]"
-              @click="creator.startBlank()"
-            >
-              或從空白開始排
-              <ArrowRightIcon />
-            </button>
-          </div>
-
       </div>
     </section>
 
@@ -271,5 +247,6 @@ function clearFilters() {
       </div>
 
     </section>
+    <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
   </div>
 </template>
