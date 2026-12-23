@@ -1166,6 +1166,23 @@ const RAW_PLACES: Place[] = [
     }
   },
   {
+    // 從松山進出（高松進、松山出）時的機場站；座標 OSM 松山空港 aerodrome，2026-12-23 查
+    id: 'shikoku-matsuyama-airport',
+    name: '松山機場（MYJ）',
+    cityId: 'shikoku',
+    cityName: '四國',
+    country: '日本',
+    category: '交通樞紐',
+    lat: 33.8273,
+    lng: 132.7013,
+    stayMinutes: 60,
+    openHours: '',
+    summary: '愛媛縣門戶，機場利木津巴士直達 JR 松山站與道後溫泉。',
+    estimatedCostTwd: 220,
+    tags: ['機場', '利木津巴士'],
+    checkedAt: '2026-12-23'
+  },
+  {
     id: 'shikoku-ritsurin',
     name: '栗林公園（米其林三星庭園）',
     cityId: 'shikoku',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import MustDoPicker from "~/components/planner/MustDoPicker.vue";
+import HotelBasePicker from "~/components/planner/HotelBasePicker.vue";
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
@@ -130,6 +131,13 @@ const {
   selectedStyleIds,
   selectedMustDoIds,
   mustDoOptions,
+  multiBaseCity,
+  arrivalAirportCode,
+  departureAirportCode,
+  setArrivalAirport,
+  setDepartureAirport,
+  effectiveHotelSwitch,
+  chooseHotelSwitch,
   flightArrivalTime,
   flightDepartureTime,
   hasKnownFlight,
@@ -415,6 +423,20 @@ function clearFilters() {
           </div>
 
         </div>
+
+          <!-- 進出機場與住宿安排（北海道、四國 5 天以上）：決定整趟住哪裡，放在最前面 -->
+          <div v-if="multiBaseCity" class="mx-auto mt-3 max-w-4xl rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5">
+            <HotelBasePicker
+              :city="multiBaseCity"
+              :days="selectedDays"
+              :arrival-code="arrivalAirportCode"
+              :departure-code="departureAirportCode"
+              :choice="effectiveHotelSwitch"
+              @update:arrival-code="setArrivalAirport"
+              @update:departure-code="setDepartureAirport"
+              @choose="chooseHotelSwitch"
+            />
+          </div>
 
           <!-- 這趟最想做的事：具體地點用勾的，放在喜好卡外面不用展開就看得到（東京、京阪神、首爾） -->
           <div v-if="mustDoOptions.length" class="mx-auto mt-3 max-w-4xl rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5">

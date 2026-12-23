@@ -4,6 +4,7 @@
 // 手機底部彈窗、桌機置中視窗；首頁選目的地＋日期的流程不經過這裡，不多一道手續。
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import MustDoPicker from '~/components/planner/MustDoPicker.vue'
+import HotelBasePicker from '~/components/planner/HotelBasePicker.vue'
 import Time24Input from '~/components/ui/Time24Input.vue'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
@@ -32,6 +33,13 @@ const {
   selectedStyleIds,
   selectedMustDoIds,
   mustDoOptions,
+  multiBaseCity,
+  arrivalAirportCode,
+  departureAirportCode,
+  setArrivalAirport,
+  setDepartureAirport,
+  effectiveHotelSwitch,
+  chooseHotelSwitch,
   flightArrivalTime,
   flightDepartureTime,
   localRoute,
@@ -362,6 +370,19 @@ async function generateAutoTrip() {
                 <FlightPresetPicker :arrival="flightArrivalTime" :departure="flightDepartureTime" @pick="(a, d) => { flightArrivalTime = a; flightDepartureTime = d }" />
               </div>
             </div>
+
+            <!-- 進出機場與住宿安排（北海道、四國 5 天以上） -->
+            <HotelBasePicker
+              v-if="multiBaseCity"
+              :city="multiBaseCity"
+              :days="selectedDays"
+              :arrival-code="arrivalAirportCode"
+              :departure-code="departureAirportCode"
+              :choice="effectiveHotelSwitch"
+              @update:arrival-code="setArrivalAirport"
+              @update:departure-code="setDepartureAirport"
+              @choose="chooseHotelSwitch"
+            />
 
             <!-- 旅遊風格 -->
             <div class="space-y-2.5">

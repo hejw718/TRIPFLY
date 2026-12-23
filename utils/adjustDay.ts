@@ -4,7 +4,7 @@
 import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
 import { reorderSlotsByIds } from '~/utils/dayEdits'
 import { isLocatedPlace } from '~/utils/farStop'
-import { calculateDistanceKm, estimateTravelMinutes, suggestOptimizedDayOrder } from '~/utils/routeMath'
+import { calculateDistanceKm, estimateTravelMinutes, meanLatLng, suggestOptimizedDayOrder } from '~/utils/routeMath'
 
 type TravelMode = PlannerState['transportMode']
 export interface DaySlot {
@@ -77,12 +77,7 @@ export function nearbyUnusedPlaces(input: {
   filter?: (place: Place) => boolean
 }): Place[] {
   const located = input.dayPlaces.filter((p) => isLocatedPlace(p))
-  const center = located.length
-    ? {
-        lat: located.reduce((s, p) => s + p.lat, 0) / located.length,
-        lng: located.reduce((s, p) => s + p.lng, 0) / located.length,
-      }
-    : null
+  const center = meanLatLng(located)
   return input.pool
     .filter(
       (p) => !input.usedIds.has(p.id) && !input.isBaseStop(p) && (!input.filter || input.filter(p)),

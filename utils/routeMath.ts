@@ -100,6 +100,15 @@ export function calculateDistanceKm(
   return Number((earthRadiusKm * c).toFixed(2))
 }
 
+/** 一組站的中心點（經緯度平均）；空的回 null */
+export function meanLatLng(points: Array<{ lat: number; lng: number }>): { lat: number; lng: number } | null {
+  if (!points.length) return null
+  return {
+    lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
+    lng: points.reduce((sum, p) => sum + p.lng, 0) / points.length
+  }
+}
+
 // 實際道路比直線長：全站統一用「路程（直線 × 1.35 迂迴係數）」顯示距離，
 // 不再混用直線距離與路程——否則同一段路會出現兩種數字，頁首總計也會對不上各段加總。
 // 注意：即時路況 API（Kakao / Google / ODsay）與 OSRM 地圖幾何雖有真實路程，
@@ -1424,12 +1433,21 @@ export function encodePlannerSharePayload(state: PlannerState): string {
     th: state.handbookTheme || undefined,
     sd: state.startDate || undefined,
     m: state.transportMode,
+    // 當地端的抵達／回程機場（多據點城市選了不同機場進出）跟著走，否則航班卡只剩「當地」
     f: state.flight
       ? [
           state.flight.arrivalTime,
           state.flight.departureTime,
           state.flight.outboundFlightNo || '',
-          state.flight.returnFlightNo || ''
+          state.flight.returnFlightNo || '',
+          ...(state.flight.outboundToCode || state.flight.outboundToName || state.flight.returnFromCode || state.flight.returnFromName
+            ? [
+                state.flight.outboundToCode || '',
+                state.flight.outboundToName || '',
+                state.flight.returnFromCode || '',
+                state.flight.returnFromName || ''
+              ]
+            : [])
         ]
       : undefined,
     ht: state.hotel
@@ -1595,7 +1613,11 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
               arrivalTime: String(parsed.f[0]),
               departureTime: String(parsed.f[1]),
               outboundFlightNo: parsed.f[2] ? String(parsed.f[2]) : undefined,
-              returnFlightNo: parsed.f[3] ? String(parsed.f[3]) : undefined
+              returnFlightNo: parsed.f[3] ? String(parsed.f[3]) : undefined,
+              ...(parsed.f[4] ? { outboundToCode: String(parsed.f[4]).slice(0, 8) } : {}),
+              ...(parsed.f[5] ? { outboundToName: String(parsed.f[5]).slice(0, 40) } : {}),
+              ...(parsed.f[6] ? { returnFromCode: String(parsed.f[6]).slice(0, 8) } : {}),
+              ...(parsed.f[7] ? { returnFromName: String(parsed.f[7]).slice(0, 40) } : {})
             }
           : undefined,
       hotel:

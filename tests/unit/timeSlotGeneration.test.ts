@@ -25,7 +25,9 @@ function generate(cityId: CityId, cityShortName: string, seed: number | undefine
     travelStyleIds: ['classic'],
     flight: { arrivalTime: '14:00', departureTime: '14:00' },
     wishlist: [],
-    variantSeed: seed
+    variantSeed: seed,
+    // 北海道照 QA 回饋當時的排法（札幌 → 函館 → 札幌）驗時段
+    ...(cityId === 'hokkaido' ? { hotelSwitch: 'switch' as const } : {})
   })
 }
 
