@@ -25,7 +25,16 @@ export const DAY_TRIP_AREAS: DayTripArea[] = [
   // 比叡山延曆寺在圈外（約 4.96km）不誤圈；住京都市區時依通用規則（住宿 15km 內）不當近郊日
   { id: 'kansai-kyoto-north', label: '京都北山・大原貴船', lat: 35.1, lng: 135.8, radiusKm: 4.5, excursion: true }, // 跟團直達商品頁未查證到，不掛 tourKeyword
   { id: 'tokyo-fuji', label: '富士山・河口湖', lat: 35.4983, lng: 138.7688, radiusKm: 12, excursion: true, tourKeyword: '富士山 一日遊' },
-  { id: 'tokyo-enoshima', label: '江之島・鎌倉', lat: 35.3095, lng: 139.51, radiusKm: 8, excursion: true, tourKeyword: '鎌倉 江之島 一日遊' }
+  { id: 'tokyo-enoshima', label: '江之島・鎌倉', lat: 35.3095, lng: 139.51, radiusKm: 8, excursion: true, tourKeyword: '鎌倉 江之島 一日遊' },
+  // 北海道（2026-12-23）：小樽離札幌 JR 約 35 分，當市區延伸日整區同一天即可（excursion false）；
+  // 旭川／美瑛富良野／登別洞爺都要專程搭特急，excursion 一日遊、當地午餐。
+  // 半徑取捨：旭川區圈動物園＋市區＋上野農場，不圈到美瑛（拼布之路在圈外）；
+  // 美瑛富良野區中心取兩地之間、半徑 35km 圈進青池到麓鄉之森，旭川市區站在圈外；
+  // 登別洞爺區中心取兩溫泉之間，尼克斯／時代村在登別站側也圈進來（同區同一天、不混札幌函館市區）
+  { id: 'hokkaido-otaru', label: '小樽', lat: 43.1988, lng: 141.0029, radiusKm: 10, excursion: false },
+  { id: 'hokkaido-asahikawa', label: '旭川', lat: 43.8, lng: 142.4, radiusKm: 18, excursion: true },
+  { id: 'hokkaido-biei-furano', label: '美瑛・富良野', lat: 43.45, lng: 142.42, radiusKm: 35, excursion: true },
+  { id: 'hokkaido-noboribetsu-toya', label: '登別・洞爺湖', lat: 42.53, lng: 140.98, radiusKm: 16, excursion: true }
 ]
 
 /** 座標落在哪個近郊區（中心點＋半徑） */

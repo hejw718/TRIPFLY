@@ -95,6 +95,20 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
     },
     areaNote: "JR 高松站步行 1 分・對面即高松港，跳島與搭 JR 最省力",
   },
+  hokkaido: {
+    place: {
+      id: "hotel-sample-hokkaido-jr-tower",
+      cityId: "hokkaido",
+      name: "JR 札幌日航飯店（JR Tower Hotel Nikko Sapporo）",
+      category: "住宿區域",
+      lat: 43.0686,
+      lng: 141.3507,
+      stayMinutes: 30,
+      openHours: "15:00 入住 / 11:00 退房",
+      summary: "JR 札幌站直結，機場快速列車與往小樽、旭川、函館的特急都在同一棟樓下出發。",
+    },
+    areaNote: "JR 札幌站直結・機場與跨城特急都從這裡出發",
+  },
   jeju: {
     place: {
       id: "hotel-sample-jeju-maison-glad",
@@ -120,6 +134,7 @@ export const CITY_HUB_NAMES: Record<string, string> = {
   okinawa: "縣廳前站",
   shikoku: "高松站",
   jeju: "濟州市中心",
+  hokkaido: "札幌站",
 };
 
 export function isPlaceholderHotelId(id: string | undefined | null): boolean {

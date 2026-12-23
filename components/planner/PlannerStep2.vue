@@ -68,6 +68,8 @@ const CITY_TRIP_HOTEL_URLS: Record<Place["cityId"], string> = {
   // 濟州島清單頁 id 未查證，不編造，連通用訂房搜尋
   jeju: "https://tw.trip.com/hotels/",
   "seoul-busan": "https://tw.trip.com/hotels/seoul-hotels-list-234/",
+  // 北海道清單頁 id 未查證，不編造，連通用訂房搜尋
+  hokkaido: "https://tw.trip.com/hotels/",
 };
 
 const cityHotelAffiliateUrl = computed(() => {
@@ -141,6 +143,11 @@ const CITY_AIRPORT_TRANSIT_OFFER: Record<
     title: "仁川機場 AREX 直達列車",
     subtitle: "43 分鐘直達首爾站，全車對號座免擠普通車",
     url: "https://www.klook.com/zh-TW/activity/1163-airport-railroad-express-arex-seoul/",
+  },
+  hokkaido: {
+    title: "新千歲機場 JR 快速 Airport",
+    subtitle: "約 37 分鐘直達札幌站，特急全車指定席要先劃位",
+    url: "https://tw.trip.com/airport-transfers/",
   },
   jeju: {
     title: "濟州機場巴士 / 計程車進市區",

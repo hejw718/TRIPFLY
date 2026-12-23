@@ -292,6 +292,40 @@ export const CITY_SAMPLE_FLIGHTS: Record<CityId, CitySampleFlightPair> = {
       arriveTime: '21:05' // 實際飛行 3h 00m（-1h 時差）
     }
   },
+  hokkaido: {
+    outbound: {
+      direction: 'outbound',
+      directionLabel: '去程 OUTBOUND',
+      airline: '中華航空 China Airlines',
+      flightNo: 'CI130',
+      fromCode: 'TPE',
+      fromName: '台北桃園',
+      fromTerminal: 'T2',
+      fromTzOffset: 8,
+      departTime: '08:35',
+      toCode: 'CTS',
+      toName: '新千歲機場',
+      toTerminal: '國際航廈',
+      toTzOffset: 9,
+      arriveTime: '13:20' // 2026-12 班表查證，實際飛行約 3h45m（+1h 時差）
+    },
+    returnLeg: {
+      direction: 'return',
+      directionLabel: '回程 RETURN',
+      airline: '中華航空 China Airlines',
+      flightNo: 'CI131',
+      fromCode: 'CTS',
+      fromName: '新千歲機場',
+      fromTerminal: '國際航廈',
+      fromTzOffset: 9,
+      departTime: '14:40',
+      toCode: 'TPE',
+      toName: '台北桃園',
+      toTerminal: 'T2',
+      toTzOffset: 8,
+      arriveTime: '18:15' // 2026-12 班表查證，實際飛行約 4h35m（-1h 時差）
+    }
+  },
   jeju: {
     outbound: {
       direction: 'outbound',

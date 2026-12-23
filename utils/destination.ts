@@ -108,6 +108,19 @@ export const BUILTIN_DESTINATION_PROFILES: Record<CityId, DestinationProfile> = 
     airportCode: 'CJU',
     airportName: '濟州國際機場',
     aliases: ['jeju', '濟州', '濟州島', 'cju']
+  },
+  hokkaido: {
+    cityId: 'hokkaido',
+    label: '北海道',
+    country: '日本',
+    iana: 'Asia/Tokyo',
+    airportCode: 'CTS',
+    airportName: '新千歲機場',
+    airportLat: 42.7867,
+    airportLng: 141.6811,
+    airportToCityMinutes: 50,
+    airportToCityLabel: 'JR 快速 Airport',
+    aliases: ['hokkaido', '北海道', '札幌', 'sapporo', '函館', 'hakodate', '小樽', 'otaru', '旭川', 'asahikawa', '富良野', 'furano', '美瑛', 'biei', '登別', '洞爺湖', 'cts']
   }
 }
 
@@ -154,15 +167,6 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     airportLat: 35.8941,
     airportLng: 128.6589,
     aliases: ['大邱', 'daegu', 'tae']
-  },
-  {
-    cityId: 'custom', label: '北海道', country: '日本', iana: 'Asia/Tokyo',
-    airportCode: 'CTS', airportName: '新千歲機場',
-    airportToCityMinutes: 60,
-    airportToCityLabel: 'JR 快速 Airport',
-    airportLat: 42.7867,
-    airportLng: 141.6811,
-    aliases: ['北海道', 'hokkaido', '札幌', 'sapporo', 'cts']
   },
   {
     cityId: 'custom', label: '名古屋', country: '日本', iana: 'Asia/Tokyo',

@@ -82,7 +82,7 @@ const customDestinationInfo = computed(() => {
         <!-- 6 大熱門日韓城市 ＋ 自訂全球任何國家／城市 -->
         <div class="space-y-2.5">
           <p class="text-desc font-medium text-[#1E3240]">目的地城市（支援全世界任何國家）</p>
-          <div class="grid grid-cols-3 sm:grid-cols-7 gap-2">
+          <div class="grid grid-cols-3 sm:grid-cols-8 gap-2">
             <button
               v-for="city in [
                 { id: 'busan', label: '釜山' },
@@ -91,6 +91,7 @@ const customDestinationInfo = computed(() => {
                 { id: 'tokyo', label: '東京' },
                 { id: 'okinawa', label: '沖繩' },
                 { id: 'shikoku', label: '四國' },
+                { id: 'hokkaido', label: '北海道' },
               ]"
               :key="`step1-city-${city.id}`"
               type="button"

@@ -127,14 +127,6 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
       seed('nz-hamilton-gardens', '漢密爾頓花園', '漢密爾頓', '景點', -37.8057, 175.3053, 120, '多座主題花園，奧克蘭與羅托魯瓦之間順路。', ['花園', '散步'], 400, '紐西蘭')
     ]
   },
-  {
-    aliases: ['北海道', 'hokkaido', '札幌', 'sapporo', '小樽', 'otaru', '函館', 'hakodate'],
-    places: [
-      seed('hokkaido-odori-park', '大通公園', '札幌', '景點', 43.0611, 141.3564, 75, '札幌市中心軸線，鄰近電視塔與狸小路。', ['公園', '散步']),
-      seed('hokkaido-otaru-canal', '小樽運河', '小樽', '海景散步', 43.1988, 141.0029, 105, '運河倉庫街與堺町通甜點店集中。', ['運河', '美食', '散步']),
-      seed('hokkaido-mount-hakodate', '函館山夜景', '函館', '海景散步', 41.7592, 140.7044, 90, '俯瞰函館港與市區燈火，傍晚前往。', ['夜景', '展望台'])
-    ]
-  }
 ]
 
 const BUILTIN_ALIAS_POOLS: Array<{ aliases: string[]; cityId: CityId }> = [
@@ -143,7 +135,8 @@ const BUILTIN_ALIAS_POOLS: Array<{ aliases: string[]; cityId: CityId }> = [
   { aliases: ['京阪神', '關西', 'kansai', '大阪', 'osaka', '京都', 'kyoto', '神戶', 'kobe', '奈良', 'nara'], cityId: 'kansai' },
   { aliases: ['東京', 'tokyo', '橫濱', 'yokohama', '鎌倉', 'kamakura'], cityId: 'tokyo' },
   { aliases: ['沖繩', 'okinawa', '那霸', 'naha'], cityId: 'okinawa' },
-  { aliases: ['四國', 'shikoku', '高松', 'takamatsu', '松山', 'matsuyama', '德島', 'tokushima', '高知', 'kochi'], cityId: 'shikoku' }
+  { aliases: ['四國', 'shikoku', '高松', 'takamatsu', '松山', 'matsuyama', '德島', 'tokushima', '高知', 'kochi'], cityId: 'shikoku' },
+  { aliases: ['北海道', 'hokkaido', '札幌', 'sapporo', '小樽', 'otaru', '函館', 'hakodate', '旭川', 'asahikawa', '富良野', 'furano', '美瑛', 'biei', '登別', '洞爺湖'], cityId: 'hokkaido' }
 ]
 
 function normalize(raw: string): string {

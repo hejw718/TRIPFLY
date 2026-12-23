@@ -45,4 +45,9 @@ export const CITY_MEAL_SUGGESTIONS: Record<
     lunch: "西歸浦白帶魚料理或城山鮑魚石鍋飯",
     dinner: "濟州黑豬肉烤肉",
   },
+  hokkaido: {
+    breakfast: "函館朝市海鮮丼 / 二條市場",
+    lunch: "札幌湯咖哩或味噌拉麵",
+    dinner: "成吉思汗烤羊肉或迴轉壽司",
+  },
 };

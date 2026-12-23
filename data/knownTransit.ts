@@ -152,7 +152,28 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'tokyo-ueno', b: 'tokyo-kamakura-daibutsu', transitMinutes: 90, transitLine: '上野⇄長谷：上野東京線＋戶塚換橫須賀線到鎌倉，換江之電到長谷（長谷站步行約 7 - 10 分）', carMinutes: 90, nameRadiusKm: 1 },
   { a: 'okinawa-kouri-island', b: 'okinawa-parco-city', transitMinutes: 80, transitLine: '路線巴士南下至浦添（建議自駕）', carMinutes: 55 },
   { a: 'okinawa-world', b: 'okinawa-naha-airport', transitMinutes: 50, transitLine: '83 號公車 → 單軌至那霸機場', carMinutes: 35 },
-  { a: 'shikoku-matsuyama-castle', b: 'shikoku-takamatsu-airport', transitMinutes: 170, transitLine: '路面電車 → JR 特急 → 高松機場巴士', carMinutes: 135 }
+  { a: 'shikoku-matsuyama-castle', b: 'shikoku-takamatsu-airport', transitMinutes: 170, transitLine: '路面電車 → JR 特急 → 高松機場巴士', carMinutes: 135 },
+  // 北海道跨城（2026-12-23 查證班次量級後估算門到門：札幌⇄函館特急北斗號約 3.5–4 小時、
+  // 札幌⇄小樽快速約 32–45 分、札幌⇄旭川特急約 85 分、札幌⇄登別溫泉特急＋巴士約 97 分、
+  // 札幌⇄洞爺湖溫泉特急＋巴士約 125 分、旭川站⇄旭山動物園巴士約 40 分；非實測）
+  { a: 'hokkaido-odori-park', b: 'hokkaido-hakodate-asaichi', transitMinutes: 240, transitLine: '札幌⇄函館：JR 特急北斗號約 3.5–4 小時（全車指定席先劃位）', carMinutes: 265, nameRadiusKm: 1.5 },
+  { a: 'hokkaido-odori-park', b: 'hokkaido-goryokaku', transitMinutes: 245, transitLine: '札幌⇄函館：JR 特急北斗號＋市電（全車指定席先劃位）', carMinutes: 260, nameRadiusKm: 1.5 },
+  { a: 'hokkaido-hakodate-asaichi', b: 'hokkaido-goryokaku', transitMinutes: 35, transitLine: '函館市電＋步行', carMinutes: 20 },
+  { a: 'hokkaido-hakodate-asaichi', b: 'hokkaido-mount-hakodate', transitMinutes: 25, transitLine: '函館市電＋步行上坡', carMinutes: 12 },
+  { a: 'hokkaido-odori-park', b: 'hokkaido-otaru-canal', transitMinutes: 50, transitLine: '札幌⇄小樽：JR 快速列車約 35 分＋兩端步行', carMinutes: 45, nameRadiusKm: 1.5 },
+  { a: 'hokkaido-otaru-canal', b: 'hokkaido-tenguyama-ropeway', transitMinutes: 30, transitLine: '小樽站前巴士約 17–20 分＋步行', carMinutes: 15 },
+  { a: 'hokkaido-odori-park', b: 'hokkaido-asahiyama-zoo', transitMinutes: 135, transitLine: '札幌⇄旭川：JR 特急約 85 分＋旭川站巴士約 40 分', carMinutes: 130, nameRadiusKm: 1.5 },
+  { a: 'hokkaido-asahiyama-zoo', b: 'hokkaido-ramen-village', transitMinutes: 45, transitLine: '旭山動物園⇄拉麵村：巴士經旭川站轉乘', carMinutes: 25 },
+  { a: 'hokkaido-asahiyama-zoo', b: 'hokkaido-tokiwa-park', transitMinutes: 45, transitLine: '旭山動物園⇄旭川市區：巴士約 40 分', carMinutes: 20 },
+  { a: 'hokkaido-odori-park', b: 'hokkaido-aoiike', transitMinutes: 170, transitLine: '札幌⇄美瑛：JR 特急＋巴士（班次少，先查時刻）', carMinutes: 150, nameRadiusKm: 1.5 },
+  { a: 'hokkaido-odori-park', b: 'hokkaido-farm-tomita', transitMinutes: 155, transitLine: '札幌⇄富良野：JR 轉乘或高速巴士（先查時刻）', carMinutes: 140, nameRadiusKm: 1.5 },
+  { a: 'hokkaido-farm-tomita', b: 'hokkaido-ningle-terrace', transitMinutes: 35, transitLine: '中富良野⇄富良野市區：JR 富良野線＋巴士', carMinutes: 20 },
+  { a: 'hokkaido-shikisai', b: 'hokkaido-aoiike', transitMinutes: 35, transitLine: '美瑛丘陵移動：巴士班次少，建議自駕或計程車', carMinutes: 20 },
+  { a: 'hokkaido-aoiike', b: 'hokkaido-shirahige-falls', transitMinutes: 25, transitLine: '白金青池⇄白鬚瀑布：道北巴士同一條線', carMinutes: 12 },
+  { a: 'hokkaido-odori-park', b: 'hokkaido-jigokudani', transitMinutes: 105, transitLine: '札幌⇄登別溫泉：JR 特急＋巴士約 15 分', carMinutes: 85, nameRadiusKm: 1.5 },
+  { a: 'hokkaido-odori-park', b: 'hokkaido-lake-toya', transitMinutes: 145, transitLine: '札幌⇄洞爺湖溫泉：JR 特急＋巴士約 20 分', carMinutes: 130, nameRadiusKm: 1.5 },
+  { a: 'hokkaido-jigokudani', b: 'hokkaido-lake-toya', transitMinutes: 85, transitLine: '登別溫泉⇄洞爺湖溫泉：巴士轉乘（班次少，先查時刻）', carMinutes: 60 },
+  { a: 'hokkaido-odori-park', b: 'hokkaido-moiwa', transitMinutes: 35, transitLine: '市電＋免費接駁至藻岩山纜車站', carMinutes: 20 }
 ]
 
 // 雙向索引（a|b 與 b|a），自動生成每次排程會查上萬次；同一對有多筆時保留第一筆（跟以前 find 一樣）

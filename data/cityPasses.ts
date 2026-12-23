@@ -229,6 +229,49 @@ export const CITY_PASSES: Record<CityId, ItineraryPassItem[]> = {
       url: 'https://tw.trip.com/carhire/'
     }
   ],
+  hokkaido: [
+    {
+      id: 'pass-hokkaido-jr',
+      name: 'JR 北海道鐵路周遊券',
+      provider: 'KKday',
+      tag: '北海道跨城必買',
+      useDays: '跨城移動日',
+      priceText: 'NT$ 4,200 起',
+      reason: '涵蓋札幌、小樽、函館、旭川等 JR 特急，札幌⇄函館來回就接近回本，特急全車指定席要先劃位。',
+      url: 'https://www.kkday.com/'
+    },
+    {
+      id: 'pass-sapporo-subway',
+      name: '札幌地鐵一日券',
+      provider: 'Klook',
+      tag: '札幌市區搭到飽',
+      useDays: '札幌市區日',
+      priceText: 'NT$ 175 起',
+      reason: '札幌市營地鐵全線一日無限搭，假日有更便宜的版本，市區跑多個點划算。',
+      url: 'https://www.klook.com/'
+    },
+    {
+      id: 'pass-hakodate-tram',
+      name: '函館市電一日券',
+      provider: 'Klook',
+      tag: '函館市區移動',
+      useDays: '函館市區日',
+      priceText: 'NT$ 130 起',
+      reason: '函館市電全線一日搭到飽，函館山纜車口、五稜郭、朝市都靠它串。',
+      url: 'https://www.klook.com/'
+    },
+    {
+      id: 'pass-hokkaido-car',
+      kind: 'rental-car',
+      name: '北海道租車比價（含中文導航）',
+      provider: 'Trip.com',
+      tag: '自駕首選',
+      useDays: '全程彈性',
+      priceText: '每日 NT$ 1,580 起',
+      reason: '富良野、美瑛、洞爺湖等郊區自駕最順，冬季雪駕需評估經驗。',
+      url: 'https://tw.trip.com/carhire/'
+    }
+  ],
   jeju: [
     {
       id: 'pass-jeju-car',
