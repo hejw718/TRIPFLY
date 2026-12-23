@@ -59,17 +59,21 @@ export interface ResolvedSegmentDisplay extends TravelEstimate {
  */
 function verifiedStationFor(place: Place): string {
   const own = (place.nearestStation || '').trim()
+  // 佔位住宿的車站必須跟名稱裡的樞紐一致：自訂城市（福岡）cityId 可能是
+  // 預設值，舊資料帶著別城市樞紐（西面站）時不能照顯示，跨城市污染。
+  if (isPlaceholderHotelPlace(place)) {
+    const namedHub = place.name.match(/暫以(.+站)出發/)?.[1]?.trim()
+    if (namedHub) return namedHub
+    // 名稱是「暫以 XX 市中心出發」：不是樞紐站出發，不用 cityId 猜樞紐
+    if (/市中心出發/.test(place.name)) return ''
+    const hub = CITY_HUB_NAMES[place.cityId]
+    if (hub?.endsWith('站')) return hub
+    return ''
+  }
   if (own) return own
 
   const builtin = getPlaceById(place.id)
   if (builtin?.nearestStation) return builtin.nearestStation
-
-  if (isPlaceholderHotelPlace(place)) {
-    const namedHub = place.name.match(/暫以(.+站)出發/)?.[1]?.trim()
-    if (namedHub) return namedHub
-    const hub = CITY_HUB_NAMES[place.cityId]
-    if (hub?.endsWith('站')) return hub
-  }
 
   // 被拆成單站複本的內建站 id 會變；名稱與座標都對得上才認回資料庫那筆，
   // 避免同名不同地點或使用者改過座標時寫錯站。

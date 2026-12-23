@@ -33,6 +33,31 @@ describe('交通段上下車站', () => {
     expect(seg2.stationText).toBe('原宿站（JR 山手線）下車')
   })
 
+  // 2026-12-23 福岡截圖：住宿出發顯示「西面站上車→西新站」，西面是釜山站。
+  // 自訂城市 cityId 是預設 busan，顯示層不能用 cityId 猜樞紐跨城市污染。
+  it('自訂城市佔位住宿不用預設 cityId 樞紐（福岡不寫西面站）', () => {
+    const momochi = makePlace('kyushu-momochi', 33.595, 130.3525, {
+      name: '百道海濱公園',
+      nearestStation: '西新站（福岡地鐵空港線）'
+    })
+    const legacy = makePlace('hotel-placeholder-busan', 33.59, 130.42, {
+      name: '住宿（暫以福岡市中心出發）',
+      cityId: 'busan',
+      nearestStation: '西面站'
+    })
+    const seg = resolveSegmentDisplay({ from: legacy, to: momochi, dayTransportMode: 'transit' })
+    expect(seg.stationText).not.toContain('西面')
+    expect(seg.stationText).toContain('西新站')
+    const hakata = makePlace('hotel-placeholder-custom', 33.5902, 130.4207, {
+      name: '住宿（暫以博多站出發）',
+      cityId: 'busan',
+      nearestStation: '西面站'
+    })
+    expect(
+      resolveSegmentDisplay({ from: hakata, to: momochi, dayTransportMode: 'transit' }).stationText
+    ).toContain('博多站上車')
+  })
+
   it('兩端都沒車站資料就不寫，不猜', () => {
     const seg = resolveSegmentDisplay({ from: noStation, to: makePlace('t-none2', 35.68, 139.72), dayTransportMode: 'transit' })
     expect(seg.stationText).toBe('')
