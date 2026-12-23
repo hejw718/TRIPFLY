@@ -523,6 +523,19 @@ const LUGGAGE_DROP_MIN = 30
 const MORNING_PREP_MIN = 15
 export const DAY_TRIP_NOTE = '近郊一日遊：早上出發、傍晚回市區吃晚餐，交通時間是參考值，出發前查一下班次'
 
+/** 兩個名字是不是同一個地方（去掉括號後互相包含，或開頭 3 字相同）：
+ *  「築地場外市場」＝「築地場外市場與銀座百貨街」，「橋村炸雞（弘大店）」≠「弘大商圈」 */
+export function samePlaceName(a: string, b: string): boolean {
+  const clean = (x: string) => x.replace(/[（(].*?[）)]/g, '').trim()
+  const ca = clean(a)
+  const cb = clean(b)
+  if (!ca || !cb) return false
+  if (ca.includes(cb) || cb.includes(ca)) return true
+  let common = 0
+  while (common < Math.min(ca.length, cb.length) && ca[common] === cb[common]) common++
+  return common >= 3
+}
+
 export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysResult {
   const { daysCount, flight, mode, members } = opts
   // 只排當地：第一天不是「下午才落地」、最後一天也不是「要趕去機場」，每天都是完整天
@@ -600,14 +613,21 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
     Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 &&
     !(p.lat === 0 && p.lng === 0)
-  const sanitizePool = (pool: Place[], taken: Place[]): Place[] => {
+  // 座標幾乎重疊（30 公尺內）當成同一個地方只留一個。餐廳跟已排的景點／住宿比時還要名字也像：
+  // 同一棟樓、同一條街上的店（橋村炸雞離弘大商圈 20 公尺）是不同地方，不能刪
+  const sanitizePool = (pool: Place[], taken: Place[], takenNeedsSameName = false): Place[] => {
     const kept: Place[] = []
-    const overlaps = (p: Place, list: Place[]) =>
-      list.some((q) => q.id !== p.id && calculateDistanceKm(p.lat, p.lng, q.lat, q.lng) < 0.03)
+    const overlaps = (p: Place, list: Place[], needSameName = false) =>
+      list.some(
+        (q) =>
+          q.id !== p.id &&
+          calculateDistanceKm(p.lat, p.lng, q.lat, q.lng) < 0.03 &&
+          (!needSameName || samePlaceName(p.name, q.name))
+      )
     for (const p of pool) {
       if (!hasValidCoord(p)) continue
       if (kept.some((q) => q.id === p.id)) continue
-      if (overlaps(p, taken) && !wishlistIds.has(p.id)) continue
+      if (overlaps(p, taken, takenNeedsSameName) && !wishlistIds.has(p.id)) continue
       if (overlaps(p, kept)) {
         if (!wishlistIds.has(p.id)) continue
         // 口袋站座標與先保留的非口袋站重疊：換掉先保留的那站
@@ -624,7 +644,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   }
   const basePlaces = [airportPlace, departureAirportPlace, ...allHotels].filter((p): p is Place => Boolean(p))
   const sights = sanitizePool(opts.sights, basePlaces)
-  const restaurants = sanitizePool(opts.restaurants, [...basePlaces, ...sights])
+  const restaurants = sanitizePool(opts.restaurants, [...basePlaces, ...sights], true)
   const timelineMode = mode === 'transit' ? 'transit' : 'car'
   const toMin = (hhmm?: string, fallback = 14 * 60) => {
     if (!hhmm) return fallback
@@ -968,6 +988,10 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     0,
     fullDayIdxs.filter((d) => !isMoveDayIdx(d)).length - wishExcursionDays - wishBigDays - rankedParks.filter((p) => wishlistIds.has(p.id)).length
   )
+  // 沒帶小孩、也沒選親子同樂，完整天又只有 3 天以內：自動最多挑 1 個樂園
+  // （首爾 5 天不要愛寶、樂天世界都排，3 個完整天被吃掉 2 天）。自己勾的照排
+  const familyTrip = members.kids + members.toddlers + (members.teens || 0) > 0 || opts.travelStyleIds?.includes('family')
+  if (!familyTrip && fullDayIdxs.filter((d) => !isMoveDayIdx(d)).length <= 3) autoParkRoom = Math.min(autoParkRoom, 1)
   // 兩個城市：自動最多挑 1 個樂園（東京＋京阪神 6 天不要迪士尼、環球都排，城市本身反而沒玩到）；自己勾的照排
   if (opts.cityByDay) autoParkRoom = Math.min(autoParkRoom, 1)
   const chosenParks = rankedParks.filter((p) => wishlistIds.has(p.id) || autoParkRoom-- > 0)
@@ -981,11 +1005,13 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (travelFromHotel(p) > 45) dayStartTimes[idx] = '08:30'
     parkDayIdx.add(idx)
   })
-  // 樂園裡面的站（黃金橋在巴拿山裡）不要在別天重複排
+  // 樂園裡面的站（AI 給的巴拿山池子會把黃金橋另列一站）不要在別天重複排。
+  // 內建資料庫的站都是查證過的獨立景點，不套這條：海東龍宮寺離釜山樂天世界 1.3 公里、
+  // 樂天世界塔離蠶室樂天世界 400 公尺，都是要另外排的
   let remaining = sights.filter(
     (p) =>
       !chosenParks.includes(p) &&
-      !chosenParks.some((park) => distKm(park, p) < 1.5)
+      !(!getPlaceById(p.id) && chosenParks.some((park) => distKm(park, p) < 1.5))
   )
   const takeFromRemaining = (p: Place) => {
     remaining = remaining.filter((q) => q.id !== p.id)
@@ -1389,16 +1415,6 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       (p) => p.lat && p.lng && !isBasePlace(p)
     )
     return meanLatLng(located)
-  }
-  const samePlaceName = (a: string, b: string) => {
-    const clean = (x: string) => x.replace(/[（(].*?[）)]/g, '').trim()
-    const ca = clean(a)
-    const cb = clean(b)
-    if (!ca || !cb) return false
-    if (ca.includes(cb) || cb.includes(ca)) return true
-    let common = 0
-    while (common < Math.min(ca.length, cb.length) && ca[common] === cb[common]) common++
-    return common >= 3
   }
   const pickRestaurant = (dayPlaces: Place[], tag: string, exclude?: Set<string>, idx = 0) => {
     const center = dayCentroid(dayPlaces)
@@ -1884,6 +1900,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 就近補小站填到去機場前；補了會趕不上飛機或擠掉午餐就不補 ----
   if (edgeDays) {
     const idx = daysCount - 1
+    const mealCountOf = (list: Place[]) => list.filter((p) => p.category === '知名餐廳' || p.id.startsWith('meal-')).length
     // 沒有機場站（自訂城市機場座標未查證）時，結束時間要再扣去機場的路
     const endLimit = departureAirportPlace ? airportTarget : airportTarget - 30
     const tried = new Set<string>()
@@ -1922,7 +1939,11 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         fin.some((p) => p.id === candidate.id) &&
         after.sights > stats.sights &&
         after.end <= endLimit &&
-        (!stats.hasLunch || after.hasLunch)
+        (!stats.hasLunch || after.hasLunch) &&
+        // 補小站不能擠掉已排的餐，也不能讓移動超過警告線（不然下一步減站會把餐刪掉：
+        // 濟州 21:00 起飛補了城山日出峰，減站刪掉的是午餐）
+        mealCountOf(fin) >= mealCountOf(perDay[idx]) &&
+        (after.segmentTravel < DAY_TRAVEL_WARNING_MINUTES || after.segmentTravel <= stats.segmentTravel)
       ) {
         perDay[idx] = fin
         takeFromRemaining(candidate)
@@ -1979,6 +2000,13 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
             )
         )
       if (!removable.length) break
+      // 回程日只剩一餐時先減景點，不要把唯一一餐減掉
+      if (isLast) {
+        const meals = removable.filter(({ p }) => p.category === '知名餐廳' || p.id.startsWith('meal-'))
+        const others = removable.filter((r) => !meals.includes(r))
+        const mealsOnDay = perDay[idx].filter((p) => p.category === '知名餐廳' || p.id.startsWith('meal-')).length
+        if (mealsOnDay <= 1 && others.length) removable.splice(0, removable.length, ...others)
+      }
       const center = dayCentroid(perDay[idx])
       removable.sort((a, b) => {
         const da = center ? calculateDistanceKm(center.lat, center.lng, a.p.lat, a.p.lng) : 0
@@ -2202,20 +2230,24 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         after.sights === 0
       ) {
         const near = hotelForDay(idx)
+        // 傍晚後才起飛，出門時間會往後挪到近中午：這一餐是午餐，不是早餐
+        const lateFlight = depMin >= 17 * 60
         if (near) {
           const card: Place = {
             ...near,
-            id: `meal-breakfast-free-d${idx + 1}`,
-            name: '早餐：住宿附近找吃的',
+            id: `meal-${lateFlight ? 'lunch' : 'breakfast'}-free-d${idx + 1}`,
+            name: lateFlight ? '午餐：住宿附近找吃的' : '早餐：住宿附近找吃的',
             localName: undefined,
             localAddress: undefined,
             category: '知名餐廳',
             stayMinutes: 45,
             openHours: '',
-            summary: '回程時間不夠跑遠吃，退房後在住宿附近吃個早餐再去機場，或點這站換成想吃的店。',
+            summary: lateFlight
+              ? '附近排得進的景點和餐廳都用完了，退房後在住宿附近吃午餐再去機場，或點這站換成想吃的店。'
+              : '回程時間不夠跑遠吃，退房後在住宿附近吃個早餐再去機場，或點這站換成想吃的店。',
             tips: undefined,
             bookingUrl: undefined,
-            tags: ['早餐'],
+            tags: [lateFlight ? '午餐' : '早餐'],
             estimatedCostTwd: 0
           }
           const cur = perDay[idx]
@@ -2450,6 +2482,14 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   }
   // 時段守門挪過站之後再守一次回程界線，生成結果以這次為準
   applyReturnGate()
+  // 回程日最後沒有任何一餐（被減站、公休、守門拿掉）：一定要明說，不能默默整天沒吃
+  if (edgeDays && daysCount > 1) {
+    const idx = daysCount - 1
+    const hasMeal = perDay[idx].some((p) => p.category === '知名餐廳' || p.id.startsWith('meal-'))
+    if (!hasMeal && !mealShortfallNotes[idx]) {
+      mealShortfallNotes[idx] = '回程日沒排到餐，建議出發前在住宿附近吃，或到機場再吃'
+    }
+  }
 
   // 必去口袋沒排進去一定要明說：哪個、為什麼，不能默默消失
   const placedIds = new Set(perDay.flat().map((p) => p.id))

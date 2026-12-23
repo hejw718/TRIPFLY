@@ -152,8 +152,15 @@ export function openHoursClash(
 export function parseClosedWeekdays(openHours?: string | null): string[] {
   const raw = String(openHours || '')
   if (/可能公休|公休[^，。；)]*確認|確認[^，。；)]*公休/.test(raw)) return []
-  const m = raw.match(/((?:週|星期)[一二三四五六日天](?:[、，,／/及和](?:週|星期)?[一二三四五六日天])*)\s*(?:公休|休息|休館|休園|定休)/)
+  // 「週三、週日休」這種只寫一個「休」的，只在營業時間是主時段（數字開頭）時才算：
+  // 「境內自由參拜（交流館 … 週二休）」休的是附屬設施，景點本身天天能去
+  const re = /^\d/.test(raw.trim())
+    ? /((?:週|星期)[一二三四五六日天](?:[、，,／/及和](?:週|星期)?[一二三四五六日天])*)\s*(?:公休|休息|休館|休園|定休|休(?!市))/
+    : /((?:週|星期)[一二三四五六日天](?:[、，,／/及和](?:週|星期)?[一二三四五六日天])*)\s*(?:公休|休息|休館|休園|定休)/
+  const m = raw.match(re)
   if (!m) return []
+  // 「每月第 2 個週二公休」是每月一次，不是每週都休
+  if (/(?:第\s*\S{1,2}\s*個|最後一個)\s*$/.test(raw.slice(0, m.index))) return []
   const days = [...m[1].matchAll(/[一二三四五六日天]/g)].map((x) => (x[0] === '天' ? '日' : x[0]))
   return [...new Set(days)]
 }
