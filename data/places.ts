@@ -1003,9 +1003,13 @@ const RAW_PLACES: Place[] = [
     lng: 139.8804,
     stayMinutes: 450,
     openHours: '09:00 - 21:00',
-    summary: '親子與情侶必訪全日夢幻樂園，搭 JR 京葉線至舞濱站直達。',
+    summary: '陸地和海洋選一邊玩一整天就好，搭 JR 京葉線到舞濱站，陸地走路約 7 分鐘，海洋再轉迪士尼度假區線。',
+    // 2026-12-23 查東京迪士尼度假區官方 DPA 與交通頁：美女與野獸 ¥2,500／人，
+    // 入園後用官方 App 購買、數量有限；舞濱站步行至陸地約 7 分鐘，海洋轉度假區線。
+    tips: '去陸地先搶美女與野獸的 DPA（迪士尼尊享卡），入園後在官方 App 買，¥2,500／人，數量有限賣完就沒了；先把 App 和 MyDisney 帳號弄好，進園不要邊走邊登入。',
     estimatedCostTwd: 2400,
     tags: ['主題樂園', '親子', '必訪'],
+    checkedAt: '2026-12-23',
     affiliate: {
       id: 'aff-tokyo-disney',
       provider: 'KKday',
@@ -2112,7 +2116,9 @@ export const PLACES: Place[] = RAW_PLACES.map((p) => {
     ...p,
     tags: [...p.tags, ...scene.filter((t) => !p.tags.includes(t))],
     ...(local ? { localName: local.localName, localAddress: local.localAddress } : {}),
-    ...(local?.localAddress ? { checkedAt: local.checkedAt || '2026-12-14' } : {})
+    ...(local?.localAddress
+      ? { checkedAt: [p.checkedAt, local.checkedAt || '2026-12-14'].filter(Boolean).sort().at(-1) }
+      : {})
   }
 })
 
