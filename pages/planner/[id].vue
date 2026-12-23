@@ -1390,8 +1390,13 @@ function countPlaceIdUsages(placeId: string): number {
   return count;
 }
 
-// 近郊一日遊日（富士山、鎌倉江之島、姬路、有馬）：日標題下給一條跟團一日遊比價
-const currentDayTourHint = computed(() => dayTourHint(currentDayPlaces.value)?.hint ?? null);
+// 近郊一日遊日（富士山、鎌倉江之島、姬路、有馬）：第一個進入近郊區的站卡裡給一條跟團一日遊比價
+const currentDayTour = computed(() => dayTourHint(currentDayPlaces.value));
+// 交通段底下一行就好：區名已在上面的交通路線名裡，不重複寫
+const DAY_TOUR_LABEL = "不想自己轉車？跟團一日遊・三家比價看看";
+function trackDayTourClick(provider: string) {
+  trackEvent("click_affiliate", { offer_id: "stop_hint_day-tour", provider, source_page: `planner_day_tour:${state.value.cityId}` });
+}
 
 const currentDayPlaces = computed<Place[]>(() => {
   if (!currentDay.value) return [];
@@ -3702,24 +3707,6 @@ const {
     <div v-if="plannerStep === 3" class="w-full min-w-0 max-w-full space-y-4 pb-6">
       <!-- 天數頁籤與當日開跑時間條：手機分兩列（日期＋票券試算／開跑＋複製＋新增），
            按鈕可換行，絕不把整頁撐出水平捲動；桌機維持單列 -->
-      <div
-        v-if="canRegenerate"
-        class="flex items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-white px-3.5 py-2"
-        data-testid="auto-generate-bar"
-      >
-        <p class="text-desc min-w-0 flex-1 text-[#5D7485]">依喜好自動排的，不喜歡就換一組</p>
-        <button
-          type="button"
-          class="text-desc inline-flex h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-3.5 font-medium text-[#385347] transition-colors hover:bg-[#D5E4DA] disabled:opacity-60"
-          :disabled="regenerating"
-          :aria-busy="regenerating"
-          data-testid="regenerate-trip"
-          @click="handleRegenerate"
-        >
-          <LoadingSpinner v-if="regenerating" size="sm" label="" />
-          {{ regenerating ? "排行程中…" : "↻ 換一組" }}
-        </button>
-      </div>
       <div ref="step3TopRef">
         <PlannerDayHeader
           :day-number="currentDay?.dayNumber || 1"
@@ -3738,6 +3725,9 @@ const {
           @open-meetup="showMeetupSheet = true"
           @duplicate-day="duplicateCurrentDay"
           @add-day="addDay"
+          :can-regenerate="canRegenerate"
+          :regenerating="regenerating"
+          @regenerate="handleRegenerate"
         />
         <PlannerMeetupSheet
           :open="showMeetupSheet"
@@ -3748,13 +3738,6 @@ const {
           @close="showMeetupSheet = false"
           @save="saveCurrentDayMeetup"
         />
-        <div v-if="currentDayTourHint" class="mt-2 px-1" data-testid="day-tour-links">
-          <AffiliateCompareButtons
-            :label="`${currentDayTourHint.label}・三家比價看看`"
-            :links="ticketCompareLinks(currentDayTourHint.searchKeyword)"
-            @click="trackEvent('click_affiliate', { offer_id: `stop_hint_${currentDayTourHint.ruleId}`, provider: $event, source_page: `planner_day_tour:${state.cityId}` })"
-          />
-        </div>
       </div>
 
       <!-- 手機／平板專屬 Step 3 分頁列（時間軸｜地圖｜加景點，一指秒切免狂滑；
@@ -3989,7 +3972,30 @@ const {
           @open-segment="openSegmentSheet"
           @select-segment-mode="setSegmentMode"
           @append-airport="appendReturnAirport"
-        />
+        >
+          <!-- 近郊日跟團比價：掛在「往近郊區」那段交通底下，跟自己轉車擺在同一個決定點；
+               第一站就在近郊區（前面沒有交通段）才退回放進站卡 -->
+          <template #segment-extra="{ idx }">
+            <div v-if="currentDayTour && currentDayTour.stopIdx === idx + 1" class="pb-1" data-testid="day-tour-links">
+              <AffiliateCompareButtons
+                inline
+                :label="DAY_TOUR_LABEL"
+                :links="ticketCompareLinks(currentDayTour.hint.searchKeyword)"
+                @click="trackDayTourClick"
+              />
+            </div>
+          </template>
+          <template #stop-extra="{ idx }">
+            <div v-if="currentDayTour && currentDayTour.stopIdx === 0 && idx === 0" class="mt-1.5" data-testid="day-tour-links">
+              <AffiliateCompareButtons
+                inline
+                :label="DAY_TOUR_LABEL"
+                :links="ticketCompareLinks(currentDayTour.hint.searchKeyword)"
+                @click="trackDayTourClick"
+              />
+            </div>
+          </template>
+        </PlannerTimelineList>
       </section>
 
       <!-- 右側：真實街道地圖與景點資料庫 -->

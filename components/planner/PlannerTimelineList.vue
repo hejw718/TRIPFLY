@@ -126,7 +126,9 @@ const emit = defineEmits<{
         @dragover="(i, e) => emit('dragover', i, e)"
         @drop="emit('drop', $event)"
         @dragend="emit('dragend')"
-      />
+      >
+        <slot name="stop-extra" :row="row" :idx="idx" />
+      </PlannerStopCard>
 
       <!-- 拖曳下方落點指示線 -->
       <div
@@ -148,7 +150,9 @@ const emit = defineEmits<{
         :naver-url="row.naverUrl"
         @open="emit('openSegment', $event)"
         @select-mode="(i, mode) => emit('selectSegmentMode', i, mode)"
-      />
+      >
+        <slot name="segment-extra" :row="row" :idx="idx" />
+      </PlannerSegmentConnector>
     </div>
 
     <button

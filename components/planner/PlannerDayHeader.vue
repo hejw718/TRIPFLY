@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import Time24Input from "~/components/ui/Time24Input.vue";
+import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 
-defineProps<{
+const props = defineProps<{
   dayNumber: number;
   dateLabel?: string;
   stopCount: number;
@@ -12,15 +14,52 @@ defineProps<{
   readonly: boolean;
   meetupText?: string;
   transportMode?: string;
+  /** 依喜好自動排出來的行程：標題列給「換一組」 */
+  canRegenerate?: boolean;
+  regenerating?: boolean;
 }>();
-defineEmits<{
+const emit = defineEmits<{
   "open-ticket-sheet": [];
   "update:startTime": [value: string];
   "duplicate-day": [];
   "add-day": [];
   "open-meetup": [];
   "update:transportMode": [value: string];
+  regenerate: [];
 }>();
+
+const MODES = [
+  { id: "transit", label: "大眾運輸" },
+  { id: "car", label: "自駕" },
+  { id: "taxi", label: "計程車" },
+];
+
+// 交通方式、複製今天不常改：收進「⋯」選單；不是大眾運輸時按鈕上直接寫出來
+const menuOpen = ref(false);
+const menuRoot = ref<HTMLElement | null>(null);
+function onDocumentClick(event: MouseEvent) {
+  if (menuOpen.value && menuRoot.value && !menuRoot.value.contains(event.target as Node)) menuOpen.value = false;
+}
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") menuOpen.value = false;
+}
+onMounted(() => {
+  document.addEventListener("click", onDocumentClick);
+  document.addEventListener("keydown", onKeydown);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("click", onDocumentClick);
+  document.removeEventListener("keydown", onKeydown);
+});
+function pickMode(id: string) {
+  emit("update:transportMode", id);
+}
+function duplicate() {
+  menuOpen.value = false;
+  emit("duplicate-day");
+}
+const nonDefaultModeLabel = () =>
+  props.transportMode && props.transportMode !== "transit" ? MODES.find((m) => m.id === props.transportMode)?.label : "";
 </script>
 
 <template>
@@ -28,8 +67,22 @@ defineEmits<{
   <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
     <span class="text-card whitespace-nowrap font-bold text-[#1E3240]">D{{ dayNumber }}</span>
     <span v-if="dateLabel" class="text-desc whitespace-nowrap text-[#7B91A1]">{{ dateLabel }}</span>
-    <span class="text-desc whitespace-nowrap text-[#7B91A1]">{{ stopCount }} 站</span>
+    <!-- 手機的「時間軸 (N)」分頁已有站數，這裡只在桌機顯示，讓出位置給換一組／票券試算 -->
+    <span class="text-desc hidden whitespace-nowrap text-[#7B91A1] sm:inline">{{ stopCount }} 站</span>
     <span class="min-w-0 flex-1"></span>
+    <button
+      v-if="canRegenerate"
+      type="button"
+      class="text-desc inline-flex h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D] disabled:opacity-60"
+      :disabled="regenerating"
+      :aria-busy="regenerating"
+      title="依喜好自動排的，不喜歡就換一組"
+      data-testid="regenerate-trip"
+      @click="$emit('regenerate')"
+    >
+      <LoadingSpinner v-if="regenerating" size="sm" label="" />
+      {{ regenerating ? "排行程中…" : "↻ 換一組" }}
+    </button>
     <button
       v-if="hasStops"
       type="button"
@@ -69,22 +122,43 @@ defineEmits<{
     >
       📍 {{ meetupText || "＋ 集合時間地點" }}
     </button>
-    <!-- 手機：交通方式一組分段按鈕佔滿一排的左邊，複製今天在右；新增一天交給底部天數列的「＋ 一天」 -->
-    <div v-if="hasDay" class="flex h-[38px] min-w-[13.5rem] flex-1 items-center gap-0.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] p-0.5 sm:min-w-0 sm:flex-none" role="group" aria-label="這天的主要移動方式">
-      <button v-for="m in [{id:'transit',label:'大眾運輸'},{id:'car',label:'自駕'},{id:'taxi',label:'計程車'}]" :key="m.id" type="button" :disabled="readonly"
-        class="text-desc h-full min-w-0 flex-1 whitespace-nowrap rounded-full px-2.5 transition-colors sm:flex-none"
-        :class="transportMode === m.id ? 'bg-[#1E3240] text-white' : 'text-[#5D7485] enabled:hover:text-[#1E3240]'"
-        :aria-pressed="transportMode === m.id"
-        @click="$emit('update:transportMode', m.id)">{{ m.label }}</button>
-    </div>
-    <button
-      v-if="!readonly && stopCount > 0"
-      type="button"
-      class="text-desc h-[38px] shrink-0 whitespace-nowrap rounded-full px-3 border border-[#D7E1E8] bg-[#F4F7F9] text-[#5D7485] hover:border-[#4A6B5D] hover:text-[#4A6B5D] transition-colors"
-      @click="$emit('duplicate-day')"
-    >
-      複製今天
-    </button>
+    <span v-if="hasDay" ref="menuRoot" class="relative inline-flex shrink-0">
+      <button
+        type="button"
+        class="text-desc inline-flex h-[38px] min-w-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-[#5D7485] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D]"
+        aria-haspopup="menu"
+        :aria-expanded="menuOpen"
+        :aria-label="`這天的更多設定（交通方式${nonDefaultModeLabel() ? `：${nonDefaultModeLabel()}` : ''}、複製今天）`"
+        data-testid="day-more-menu"
+        @click.stop="menuOpen = !menuOpen"
+      >
+        <span v-if="nonDefaultModeLabel()">{{ nonDefaultModeLabel() }}</span>
+        <span aria-hidden="true">⋯</span>
+      </button>
+      <span
+        v-if="menuOpen"
+        role="menu"
+        class="absolute right-0 top-full z-40 mt-1 block w-[15rem] rounded-xl border border-[#D7E1E8] bg-white p-2 shadow-xl"
+      >
+        <span class="text-mini block px-1 pb-1 text-[#7B91A1]">這天的主要移動方式</span>
+        <span class="flex h-[38px] items-center gap-0.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] p-0.5" role="group" aria-label="這天的主要移動方式">
+          <button v-for="m in MODES" :key="m.id" type="button" :disabled="readonly"
+            class="text-desc h-full min-w-0 flex-1 whitespace-nowrap rounded-full px-2 transition-colors"
+            :class="transportMode === m.id ? 'bg-[#1E3240] text-white' : 'text-[#5D7485] enabled:hover:text-[#1E3240]'"
+            :aria-pressed="transportMode === m.id"
+            @click="pickMode(m.id)">{{ m.label }}</button>
+        </span>
+        <button
+          v-if="!readonly && stopCount > 0"
+          type="button"
+          role="menuitem"
+          class="text-desc mt-2 block w-full rounded-lg px-2 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9]"
+          @click="duplicate"
+        >
+          複製今天
+        </button>
+      </span>
+    </span>
     <button
       v-if="!readonly"
       type="button"

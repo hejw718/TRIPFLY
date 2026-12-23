@@ -218,6 +218,8 @@ defineEmits<{
           </span>
         </p>
 
+        <!-- 站點附加資訊（例：近郊一日遊的跟團比價），由時間軸外層決定放哪一站 -->
+        <slot />
       </div>
     </div>
     <button v-if="!readonly" type="button" class="shrink-0 rounded-full border border-[#E6EEF3] bg-transparent px-3 font-medium text-[#8FA4B3] transition-colors hover:border-[#1E3240] hover:bg-white hover:text-[#1E3240] btn-h-sm" @click="$emit('open', idx)">調整 <ChevronIcon /></button>
