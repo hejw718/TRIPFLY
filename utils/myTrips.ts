@@ -408,3 +408,19 @@ export function notifyMyTripsChanged(): void {
     // 忽略
   }
 }
+
+/** 從這台裝置移除行程（草稿＋共編金鑰），並通知導覽徽章重算；store 可注入（測試用） */
+export function removeLocalTrips(
+  ids: string[],
+  store: Pick<Storage, 'removeItem'> | null | undefined = typeof localStorage === 'undefined' ? null : localStorage
+): void {
+  for (const id of ids) {
+    try {
+      store?.removeItem(`tripfly_planner_v2_${id}`)
+      store?.removeItem(`tripfly_edit_key_${id}`)
+    } catch {
+      // 忽略無痕模式錯誤
+    }
+  }
+  notifyMyTripsChanged()
+}

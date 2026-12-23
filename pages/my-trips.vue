@@ -4,11 +4,12 @@ import {
   formatLastEdited,
   isPureEmptyAccountRecord,
   listMyTrips,
-  notifyMyTripsChanged,
+  removeLocalTrips,
   refreshMyTripsFromCloud,
   scanEmptyDrafts,
   type MyTripSummary,
 } from '~/utils/myTrips'
+import { preferredScrollBehavior } from '~/utils/motion'
 import { coverPlaceholder, getDestinationCover, inferDestinationLabel } from '~/utils/cityCover'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 import ManualCopySheet from '~/components/ui/ManualCopySheet.vue'
@@ -144,8 +145,7 @@ async function handlePendingConfirm() {
   if (pending) {
     await pending.action()
     await nextTick()
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+    window.scrollTo({ top: 0, behavior: preferredScrollBehavior() })
   }
 }
 
@@ -190,13 +190,7 @@ function handleDeleteTrip(trip: MyTripSummary, options: { justUnpublished?: bool
     copy.message,
     copy.confirmLabel,
     async () => {
-      try {
-        localStorage.removeItem(`tripfly_planner_v2_${trip.id}`)
-        localStorage.removeItem(`tripfly_edit_key_${trip.id}`)
-      } catch {
-        // 忽略無痕模式錯誤
-      }
-      notifyMyTripsChanged()
+      removeLocalTrips([trip.id])
       await removeTripFromAccount(trip.id, { remember: true })
       trips.value = trips.value.filter((item) => item.id !== trip.id)
     },
@@ -217,15 +211,7 @@ function handleCleanupEmptyDrafts() {
     `有 ${scan.ids.length} 份空行程（0 站、未命名、還沒填任何內容）會被刪除，之後就找不回來了。已分享、上架中和有內容的行程不會被動到。`,
     `清理 ${scan.ids.length} 份`,
     async () => {
-      for (const id of scan.ids) {
-        try {
-          localStorage.removeItem(`tripfly_planner_v2_${id}`)
-          localStorage.removeItem(`tripfly_edit_key_${id}`)
-        } catch {
-          // 忽略無痕模式錯誤
-        }
-      }
-      notifyMyTripsChanged()
+      removeLocalTrips(scan.ids)
       for (const id of scan.accountIds) {
         await removeTripFromAccount(id)
       }

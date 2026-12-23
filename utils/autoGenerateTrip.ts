@@ -1,4 +1,4 @@
-import { getPlacesByCity } from '~/data/places'
+import { getPlaceById, getPlacesByCity } from '~/data/places'
 import {
   defaultTransportModeForCity,
   rankPlacesByInterestTags,
@@ -75,6 +75,10 @@ export interface AutoGenerateTripInput {
   flight?: FlightSchedule
   /** 當地路線（一日遊、Pass 路線）：不帶航班、不放住宿與機場站 */
   tripKind?: 'local'
+  /** 換一組的種子（見 GeneratePoolOptions.variantSeed） */
+  variantSeed?: number
+  /** 最近排過的站序（plannerDaysSignature）：同條件再排時盡量避開，不要連續兩次一樣 */
+  avoidSignatures?: string[]
 }
 
 /**
@@ -410,6 +414,25 @@ export interface GeneratePoolOptions {
   startDate?: string
   /** 沒有機場站時，抵達緩衝拆分說明（寫進住宿卡備註） */
   arrivalBufferNote?: string
+  /** 換一組：非 0 時在「差不多好」的選擇之間用這個種子挑；0／未給＝固定挑最好的（舊行為） */
+  variantSeed?: number
+}
+
+/** 可重現的亂數（mulberry32）：同一個種子每次都排出同一組，QA 回報第幾組能重現 */
+export function createVariantRng(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** 新的一組種子（1 ~ 2^31），0 保留給「固定挑最好的」 */
+export function newVariantSeed(): number {
+  return 1 + Math.floor(Math.random() * 0x7ffffffe)
 }
 
 export interface GeneratedDaysResult {
@@ -507,6 +530,34 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const depMin = toMin(flight?.departureTime)
   const airportDeadline = depMin - AIRPORT_ARRIVAL_BUFFER_MINUTES // 起飛前 2.5 小時到機場
   const airportTarget = airportDeadline - 30 // 生成目標再提早半小時，不壓線
+  // 換一組：只在「差不多好」的選擇之間換，品質不掉；沒給種子就固定挑最好的
+  const rng = opts.variantSeed ? createVariantRng(opts.variantSeed) : null
+  const wishCount = (set: Place[]) => set.filter((p) => wishlistIds.has(p.id)).length
+  // 抵達日、回程日照優先序挑站：換一組時在相近名次之間輕微洗牌（最多往前後挪幾名，不會跳到排很後面的站）；
+  // 許願池的站不動，固定排在前面
+  const variantOrder = (list: Place[]): Place[] => {
+    if (!rng) return [...list]
+    return list
+      .map((p, i) => ({ p, key: wishlistIds.has(p.id) ? i - 1000 : i + rng() * 4 }))
+      .sort((a, b) => a.key - b.key)
+      .map((x) => x.p)
+  }
+  const pickNearBestCluster = (
+    clusters: Array<{ set: Place[]; score: number }>,
+    best: { set: Place[]; score: number }
+  ) => {
+    if (!rng) return best
+    const margin = Math.max(5, Math.abs(best.score) * 0.15)
+    const seen = new Set<string>()
+    const near = clusters.filter((c) => {
+      if (c.score < best.score - margin || wishCount(c.set) < wishCount(best.set)) return false
+      const key = c.set.map((p) => p.id).sort().join(',')
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    return near.length ? near[Math.floor(rng() * near.length)] : best
+  }
   // 同一次生成裡同一對地點會被問上千次（分群、排序、補站都在算），記起來
   const travelMemo = new Map<string, number>()
   const travel = (a: Place, b: Place) => {
@@ -805,7 +856,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     // 先嚴格挑（不衝大景點、離住宿 30 分內）；挑不到又有整個下午時放寬一次
     // （45 分內、3 小時內的景點），不要中午落地卻只排一頓晚餐
     const relaxedPass = (relaxed: boolean) => {
-      for (const sight of [...remaining]) {
+      for (const sight of variantOrder(remaining)) {
         if (!allowedOnDay(sight, 0)) continue
         const chosen = daySights(0)
         if (chosen.length >= cap) break
@@ -841,7 +892,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     // 傍晚後起飛：上午到去機場前有大半天，多排一站，不要 11 點就整段空白
     const cap = depMin >= 18 * 60 ? 3 : depMin >= 16 * 60 ? 2 : 1
     let load = 0
-    for (const sight of [...remaining]) {
+    for (const sight of variantOrder(remaining)) {
       if (!allowedOnDay(sight, idx)) continue
       const chosen = daySights(idx)
       if (chosen.length >= cap) break
@@ -987,11 +1038,15 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     // 同一天飛進飛出的 1 天行程時間太短不聚攏；只排當地的一日遊是整整一天，照完整天排
     if (parkDayIdx.has(idx) || dayTripDayIdx.has(idx) || (daysCount === 1 && !local)) continue
     let best: { set: Place[]; score: number } | null = null
+    const clusters: Array<{ set: Place[]; score: number }> = []
     for (const seed of remaining.filter((p) => allowedOnDay(p, idx))) {
       const cluster = buildCluster(seed, remaining.filter((p) => allowedOnDay(p, idx)), idx)
-      if (cluster && (!best || cluster.score > best.score)) best = cluster
+      if (!cluster) continue
+      clusters.push(cluster)
+      if (!best || cluster.score > best.score) best = cluster
     }
     if (!best) continue
+    if (rng) best = pickNearBestCluster(clusters, best)
     for (const p of best.set) {
       pushBeforeAirport(perDay[idx], p)
       takeFromRemaining(p)
@@ -1133,6 +1188,19 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     })
     const tagged = near.filter((r) => (r.tags || []).includes(tag)).sort(byRank)
     const any = near.sort(byRank)
+    const ranked = tagged.length ? tagged : any
+    if (rng && ranked.length > 1) {
+      // 換一組：同級（咖啡、許願池、一人／長輩加分都一樣）又只遠 3 公里內的前四家輪流
+      const top = ranked[0]
+      const peers = ranked.slice(0, 4).filter(
+        (r) =>
+          cafePenalty(r) === cafePenalty(top) &&
+          wishlistIds.has(r.id) === wishlistIds.has(top.id) &&
+          sceneBonus(r) === sceneBonus(top) &&
+          distToCenter(r) - distToCenter(top) <= 3
+      )
+      return peers[Math.floor(rng() * peers.length)] || top
+    }
     return tagged[0] || any[0] || null
   }
   // 午餐插在同一區的兩站中間（大須觀音 → 名古屋站吃飯 → 大須商店街）會回頭，
@@ -2089,13 +2157,93 @@ function generatedDaysOutput(
   })
 }
 
-export function buildAutoGeneratedTrip(rawInput: AutoGenerateTripInput): PlannerState {
+function buildAutoGeneratedTripOnce(rawInput: AutoGenerateTripInput): PlannerState {
   const isLocal = rawInput.tripKind === 'local'
   const state = buildAutoGeneratedTripInner(
     isLocal ? { ...rawInput, flight: undefined, hotel: null } : rawInput,
     isLocal
   )
   return isLocal ? { ...state, tripKind: 'local' } : state
+}
+
+/** 生成結果的品質（換一組的守門用）：景點數、餐數、整趟移動分鐘 */
+export function generatedTripQuality(state: PlannerState): { sights: number; meals: number; travel: number; emptyDays: number } {
+  const byId = new Map((state.customPlaces || []).map((p) => [p.id, p] as [string, Place]))
+  const mode = state.transportMode || 'transit'
+  let sights = 0
+  let meals = 0
+  let travel = 0
+  let emptyDays = 0
+  for (const day of state.days) {
+    const places = day.placeIds.map((id) => byId.get(id) || getPlaceById(id)).filter((p): p is Place => Boolean(p))
+    const before = sights
+    for (const p of places) {
+      if (isMealPlace(p) || /找吃的/.test(p.name)) meals++
+      else if (p.category !== '住宿區域' && !/機場|空港/.test(p.name)) sights++
+    }
+    if (sights === before) emptyDays++
+    for (let i = 1; i < places.length; i++) travel += estimateTravelMinutes(places[i - 1], places[i], mode).minutes
+  }
+  return { sights, meals, travel, emptyDays }
+}
+
+const VARIANT_TRIES = 12
+
+/** 生成條件（存進行程給換一組用、也當「同條件」的比對鍵）：不含 AI 景點池、種子、避開清單 */
+export function autoGenerateConditions(input: AutoGenerateTripInput | Record<string, unknown>): Record<string, unknown> {
+  // 傳生成輸入或已存的條件都可以：拿掉一樣的欄位，結果一樣
+  const { aiPlaces: _ai, variantSeed: _seed, avoidSignatures: _avoid, ...rest } = input as Record<string, unknown>
+  return JSON.parse(JSON.stringify(rest))
+}
+
+/**
+ * 整份行程的站序（比對兩組排法一不一樣、排完之後有沒有被改過）。
+ * 規劃器載入時會把住宿、機場複製成每站自己的一份（id 每次不同），所以一律用名稱＋座標比，
+ * 內建景點也查出名稱來比，不然剛排好什麼都沒動也會被當成「改過」
+ */
+export function plannerDaysSignature(state: Pick<PlannerState, 'days' | 'customPlaces'>): string {
+  const custom = new Map((state.customPlaces || []).map((p) => [p.id, p] as [string, Place]))
+  const key = (id: string) => {
+    const p = custom.get(id) || getPlaceById(id)
+    return p ? `${p.name}@${p.lat.toFixed(4)},${p.lng.toFixed(4)}` : id
+  }
+  return state.days.map((d) => d.placeIds.map(key).join('>')).join('|')
+}
+
+/**
+ * 依喜好自動排。帶 variantSeed（換一組）時：在差不多好的選擇之間換，
+ * 但排出來的景點、餐數不能比固定版少、整趟移動不能多超過 15%；
+ * 換幾個種子都不合格就用固定版（state.autoGenerate.seed 會是 0，畫面據此說「能換的不多」）。
+ */
+export function buildAutoGeneratedTrip(rawInput: AutoGenerateTripInput): PlannerState {
+  const meta = autoGenerateConditions(rawInput)
+  const withMeta = (state: PlannerState, seed: number): PlannerState => ({
+    ...state,
+    autoGenerate: { seed, input: meta, sig: plannerDaysSignature(state) }
+  })
+  const base = buildAutoGeneratedTripOnce({ ...rawInput, variantSeed: 0 })
+  if (!rawInput.variantSeed) return withMeta(base, 0)
+  const q0 = generatedTripQuality(base)
+  const avoid = new Set(rawInput.avoidSignatures || [])
+  const baseSig = plannerDaysSignature(base)
+  const rng = createVariantRng(rawInput.variantSeed)
+  let seed = rawInput.variantSeed
+  // 合格但最近排過的先留著：真的換不出新的，至少給一組合格的
+  let fallback: { state: PlannerState; seed: number } | null = null
+  for (let i = 0; i < VARIANT_TRIES; i++) {
+    const trial = buildAutoGeneratedTripOnce({ ...rawInput, variantSeed: seed })
+    const sig = plannerDaysSignature(trial)
+    const q = generatedTripQuality(trial)
+    const good = q.sights >= q0.sights && q.meals >= q0.meals && q.emptyDays <= q0.emptyDays && q.travel <= q0.travel * 1.15 + 20
+    if (good && sig !== baseSig) {
+      if (!avoid.has(sig)) return withMeta(trial, seed)
+      fallback ||= { state: trial, seed }
+    }
+    seed = 1 + Math.floor(rng() * 0x7ffffffe)
+  }
+  // 固定版沒排過就給固定版；都排過了才回最近排過的合格版
+  if (!avoid.has(baseSig) || !fallback) return withMeta(base, 0)
+  return withMeta(fallback.state, fallback.seed)
 }
 
 /** 自訂城市的機場站（機場座標查證過的目的地才有）；生成與改班機補排共用 */
@@ -2207,7 +2355,8 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
       airportToCityMinutes: airportToHotelMin,
       members: input.members,
       travelStyleIds: input.travelStyleIds,
-      maxSightsPerDay: maxStopsPerDay
+      maxSightsPerDay: maxStopsPerDay,
+      variantSeed: input.variantSeed
     })
     return {
       id: `trip-${Date.now().toString(36)}`,
@@ -2354,7 +2503,8 @@ function buildAutoGeneratedTripInner(input: AutoGenerateTripInput, isLocal: bool
     members: input.members,
     travelStyleIds: input.travelStyleIds,
     maxSightsPerDay: maxStopsPerDay,
-    wishlistIds
+    wishlistIds,
+    variantSeed: input.variantSeed
   })
   return {
     id: `trip-${Date.now().toString(36)}`,

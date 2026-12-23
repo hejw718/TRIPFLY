@@ -182,37 +182,37 @@ export interface UnpublishedCarry extends ReturnType<typeof carryEditorialFields
 const carryKey = (plannerId: string) => `community-carry:${plannerId}`
 const CARRY_TTL_SECONDS = 60 * 60 * 24 * 180
 
+// 小筆資料：Cloudflare 上走 KV，本機／Node 走 Nitro storage
+async function smallGet<T>(key: string, event?: H3Event): Promise<T | null> {
+  const kv = getCloudflareKv(event)
+  return ((kv ? await kv.get(key, 'json') : await useStorage('data').getItem(key)) as T | null) ?? null
+}
+async function smallPut(key: string, value: unknown, ttlSeconds: number, event?: H3Event): Promise<void> {
+  const kv = getCloudflareKv(event)
+  if (kv) await kv.put(key, JSON.stringify(value), { expirationTtl: ttlSeconds })
+  else await useStorage('data').setItem(key, value as never)
+}
+async function smallRemove(key: string, event?: H3Event): Promise<void> {
+  const kv = getCloudflareKv(event)
+  // 真的 KV 有 delete；沒有就寫成 null 讓它 1 分鐘後過期（讀取時 null 視為沒有）
+  if (kv) await (kv.delete ? kv.delete(key) : kv.put(key, 'null', { expirationTtl: 60 }))
+  else await useStorage('data').removeItem(key)
+}
+
 export async function rememberUnpublishedCarry(item: PublicItinerary, event?: H3Event): Promise<void> {
   const fields = carryEditorialFields(item)
   if (!item.sourcePlannerId || !Object.keys(fields).length) return
   const value: UnpublishedCarry = { ...fields, slug: item.slug, publishedAt: item.publishedAt, ownerUserId: item.ownerUserId }
-  try {
-    const kv = getCloudflareKv(event)
-    if (kv) await kv.put(carryKey(item.sourcePlannerId), JSON.stringify(value), { expirationTtl: CARRY_TTL_SECONDS })
-    else await useStorage('data').setItem(carryKey(item.sourcePlannerId), value)
-  } catch {
-    // 記不起來就算了：下架本身不能因此失敗
-  }
+  // 記不起來就算了：下架本身不能因此失敗
+  await smallPut(carryKey(item.sourcePlannerId), value, CARRY_TTL_SECONDS, event).catch(() => {})
 }
 
 export async function readUnpublishedCarry(plannerId: string, event?: H3Event): Promise<UnpublishedCarry | null> {
   if (!plannerId) return null
-  try {
-    const kv = getCloudflareKv(event)
-    const raw = kv ? await kv.get(carryKey(plannerId), 'json') : await useStorage('data').getItem(carryKey(plannerId))
-    return raw && typeof raw === 'object' && typeof (raw as UnpublishedCarry).slug === 'string' ? (raw as UnpublishedCarry) : null
-  } catch {
-    return null
-  }
+  const raw = await smallGet<UnpublishedCarry>(carryKey(plannerId), event).catch(() => null)
+  return raw && typeof raw === 'object' && typeof raw.slug === 'string' ? raw : null
 }
 
 export async function clearUnpublishedCarry(plannerId: string, event?: H3Event): Promise<void> {
-  try {
-    const kv = getCloudflareKv(event)
-    // 真的 KV 有 delete；沒有就寫成 null 讓它 1 分鐘後過期（讀取時 null 視為沒有）
-    if (kv) await (kv.delete ? kv.delete(carryKey(plannerId)) : kv.put(carryKey(plannerId), 'null', { expirationTtl: 60 }))
-    else await useStorage('data').removeItem(carryKey(plannerId))
-  } catch {
-    // 忽略
-  }
+  await smallRemove(carryKey(plannerId), event).catch(() => {})
 }

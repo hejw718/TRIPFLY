@@ -453,6 +453,8 @@ export interface PlannerState {
   startDateIsDefault?: boolean // 出發日期是系統先補的預設值（原文沒寫、使用者還沒改），畫面要標「預設日期，可改」；使用者一改日期就清掉
   travelStyles?: string[] // 旅遊風格（慢旅放鬆/美食吃貨…），建立時選、之後可改
   transportMode: 'transit' | 'car' | 'taxi'
+  /** 依喜好自動排出來的：當時的條件與這組的種子（0＝固定版），規劃器「換一組」用同條件換種子重排 */
+  autoGenerate?: { seed: number; input: Record<string, unknown>; /** 排出來當下的站序，用來判斷之後有沒有改過 */ sig?: string }
   /**
    * 行程類型：'local'＝當地路線（一日遊、Pass 路線），不排航班和住宿——
    * 不帶預設航班、不塞住宿／機場站、不提醒補機場與住宿。沒填＝一般旅程。

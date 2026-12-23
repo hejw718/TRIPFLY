@@ -183,30 +183,30 @@ describe('貼上自己排好的行程：建成整份行程', () => {
   })
 })
 
-describe('趕不上指定時間（巴士、訂位）', () => {
-  function alertsFor(plan: PlannerState, dayIdx: number) {
-    const byId = new Map((plan.customPlaces || []).map((p) => [p.id, p] as [string, Place]))
-    const day = plan.days[dayIdx]
-    const places = day.placeIds.map((id) => byId.get(id)!)
-    const tl = computeDayTimeline(places, day.dayNumber, 'transit', plan.flight, day.stayOverrides, day.startTime, day.stopStartOverrides, day.segmentOverrides)
-    const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
-    const stops = tl.map((t) => ({ actualStartMin: toMin(t.arrivalTime), actualEndMin: toMin(t.departTime) }))
-    return buildDaySanityAlerts({
-      places,
-      stops,
-      day,
-      totalDays: plan.days.length,
-      seniors: 0,
-      isReadonly: false,
-      stayHours: '0',
-      getStopDisplayName: (p) => p.name,
-      getHoursConflict: () => null,
-      getSegment: () => ({ distanceKm: 1, minutes: 10 }),
-      isHotelNode: (p) => p.category === '住宿區域',
-      gapsBefore: tl.map((t) => t.gapMinutesBefore || 0),
-    })
-  }
+/** 跟規劃器時間軸上方同一套健檢：算某一天的提醒 */
+function alertsFor(plan: PlannerState, dayIdx: number) {
+  const byId = new Map((plan.customPlaces || []).map((p) => [p.id, p] as [string, Place]))
+  const day = plan.days[dayIdx]
+  const places = day.placeIds.map((id) => byId.get(id)!)
+  const tl = computeDayTimeline(places, day.dayNumber, 'transit', plan.flight, day.stayOverrides, day.startTime, day.stopStartOverrides, day.segmentOverrides)
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
+  return buildDaySanityAlerts({
+    places,
+    stops: tl.map((t) => ({ actualStartMin: toMin(t.arrivalTime), actualEndMin: toMin(t.departTime) })),
+    day,
+    totalDays: plan.days.length,
+    seniors: 0,
+    isReadonly: false,
+    stayHours: '0',
+    getStopDisplayName: (p) => p.name,
+    getHoursConflict: () => null,
+    getSegment: () => ({ distanceKm: 1, minutes: 10 }),
+    isHotelNode: (p) => p.category === '住宿區域',
+    gapsBefore: tl.map((t) => t.gapMinutesBefore || 0),
+  })
+}
 
+describe('趕不上指定時間（巴士、訂位）', () => {
   it('照原文排：D1 落地後接得上 14:30 的巴士', () => {
     const plan = makeState({})
     applyOwnTripToPlan(plan, build().result)
@@ -238,27 +238,6 @@ describe('QA 回報：檢查要抓到的問題', () => {
     raw.days[1].stops[0] = { ...raw.days[1].stops[0], timeOfDay: 'morning' }
     return raw
   }
-  function alerts(plan: PlannerState, dayIdx: number) {
-    const byId = new Map((plan.customPlaces || []).map((p) => [p.id, p] as [string, Place]))
-    const day = plan.days[dayIdx]
-    const places = day.placeIds.map((id) => byId.get(id)!)
-    const tl = computeDayTimeline(places, day.dayNumber, 'transit', plan.flight, day.stayOverrides, day.startTime, day.stopStartOverrides, day.segmentOverrides)
-    const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
-    return buildDaySanityAlerts({
-      places,
-      stops: tl.map((t) => ({ actualStartMin: toMin(t.arrivalTime), actualEndMin: toMin(t.departTime) })),
-      day,
-      totalDays: plan.days.length,
-      seniors: 0,
-      isReadonly: false,
-      stayHours: '0',
-      getStopDisplayName: (p) => p.name,
-      getHoursConflict: () => null,
-      getSegment: () => ({ distanceKm: 1, minutes: 10 }),
-      isHotelNode: (p) => p.category === '住宿區域',
-      gapsBefore: tl.map((t) => t.gapMinutesBefore || 0),
-    })
-  }
   function planFrom(raw: unknown) {
     const plan = makeState({})
     applyOwnTripToPlan(plan, buildOwnTripFromText(selectionFrom(sanitizeRouteTextExtract(raw, 'own')!), ctx))
@@ -281,7 +260,7 @@ describe('QA 回報：檢查要抓到的問題', () => {
 
   it('樂園只排 1.5 小時：點名提醒建議停留 6 小時', () => {
     const plan = planFrom(qaRaw())
-    const short = alerts(plan, 4).filter((a) => a.id.startsWith('short-stay'))
+    const short = alertsFor(plan, 4).filter((a) => a.id.startsWith('short-stay'))
     expect(short).toHaveLength(1)
     expect(short[0].title).toContain('吉卜力公園')
     expect(short[0].title).toContain('6小時')
@@ -291,12 +270,12 @@ describe('QA 回報：檢查要抓到的問題', () => {
     const raw = qaRaw()
     delete raw.days[4].stops[0].stayMinutes
     const plan = planFrom(raw)
-    expect(alerts(plan, 4).filter((a) => a.id.startsWith('short-stay'))).toEqual([])
+    expect(alertsFor(plan, 4).filter((a) => a.id.startsWith('short-stay'))).toEqual([])
   })
 
   it('原文寫「早上」卻排到中午才開始：提醒時段對不上（QA 案例：預設排到 11:4x）', () => {
     const plan = planFrom(qaRaw())
-    const hint = alerts(plan, 1).filter((a) => a.id.startsWith('time-hint'))
+    const hint = alertsFor(plan, 1).filter((a) => a.id.startsWith('time-hint'))
     expect(hint).toHaveLength(1)
     expect(hint[0].title).toContain('新穗高纜車')
     expect(hint[0].title).toMatch(/早上，目前排到 11:\d\d/)
@@ -305,7 +284,7 @@ describe('QA 回報：檢查要抓到的問題', () => {
   it('把這天提早出發、早上就到：不提醒', () => {
     const plan = planFrom(qaRaw())
     plan.days[1].startTime = '07:00'
-    expect(alerts(plan, 1).filter((a) => a.id.startsWith('time-hint'))).toEqual([])
+    expect(alertsFor(plan, 1).filter((a) => a.id.startsWith('time-hint'))).toEqual([])
   })
 
   it('趕不上的說明：到達時間＝指定時間＋晚了幾分鐘，跟時間軸一致', () => {
@@ -313,7 +292,7 @@ describe('QA 回報：檢查要抓到的問題', () => {
     const d3 = plan.days[2]
     const village = d3.placeIds.findIndex((id) => plan.customPlaces!.find((p) => p.id === id)?.name === '合掌村')
     d3.stayOverrides = { ...(d3.stayOverrides || {}), [village]: 540 }
-    const missed = alerts(plan, 2).find((a) => a.id.startsWith('fixed-start-missed'))!
+    const missed = alertsFor(plan, 2).find((a) => a.id.startsWith('fixed-start-missed'))!
     const m = missed.detail!.match(/(\d{2}):(\d{2}) 才會到，晚了 (?:(\d+) 小時)? ?(?:(\d+) 分鐘)?/)!
     expect(m).toBeTruthy()
     const arrive = Number(m[1]) * 60 + Number(m[2])

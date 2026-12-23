@@ -3,7 +3,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
 import type { AccountTripRecord, AuthUser, PublishedRecord } from '~/composables/useAuth'
-import { blankPlannerPath, findReusableBlankDraftId, hasSubstantiveContent, listMyTrips, notifyMyTripsChanged } from '~/utils/myTrips'
+import { blankPlannerPath, findReusableBlankDraftId, hasSubstantiveContent, listMyTrips, removeLocalTrips } from '~/utils/myTrips'
 import {
   mergeSavedTrips,
   removeTripConfirmCopy,
@@ -219,16 +219,10 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
 
   function doDeleteSavedTrip(targetId: string) {
     if (!isClient()) return
-    try {
-      storage()?.removeItem(`tripfly_planner_v2_${targetId}`)
-      storage()?.removeItem(`tripfly_edit_key_${targetId}`)
-    } catch {
-      // 忽略
-    }
     // 帳號刪除是非同步的：先在畫面上拿掉，不等 API 回應，
     // 否則清單裡還有剛刪的那份，刪目前行程會跳回它自己（還可能被自動存檔救回來）
     accountTrips.value = accountTrips.value.filter((t) => t.id !== targetId)
-    notifyMyTripsChanged()
+    removeLocalTrips([targetId], storage())
     void opts.removeTripFromAccount(targetId, { remember: true })
     refreshSavedTripsList()
     if (targetId === activeTripId()) {

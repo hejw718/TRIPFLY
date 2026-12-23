@@ -1447,6 +1447,8 @@ export function encodePlannerSharePayload(state: PlannerState): string {
     mb: state.members || undefined,
     dr: state.dismissedRouteDays?.length ? state.dismissedRouteDays : undefined,
     tk: state.tripKind === 'local' ? 'local' : undefined,
+    // 自動排的條件與種子：規劃器「換一組」用
+    ag: state.autoGenerate || undefined,
     hs:
       state.hotels && state.hotels.length > 0
         ? state.hotels.map((h) => ({
@@ -1621,6 +1623,10 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
       travelStyles: Array.isArray(parsed.ts) ? parsed.ts.map(String) : undefined,
       dismissedRouteDays: Array.isArray(parsed.dr) ? parsed.dr.map(String) : undefined,
       tripKind: parsed.tk === 'local' ? 'local' : undefined,
+      autoGenerate:
+        parsed.ag && typeof parsed.ag === 'object' && Number.isFinite(parsed.ag.seed) && parsed.ag.input && typeof parsed.ag.input === 'object'
+          ? { seed: Number(parsed.ag.seed), input: parsed.ag.input, ...(typeof parsed.ag.sig === 'string' ? { sig: parsed.ag.sig } : {}) }
+          : undefined,
       members: parsed.mb && typeof parsed.mb === 'object' ? parsed.mb : undefined,
       hotels: Array.isArray(parsed.hs)
         ? parsed.hs.map(
