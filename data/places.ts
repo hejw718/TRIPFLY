@@ -1721,7 +1721,30 @@ const RAW_PLACES: Place[] = [
   { id: 'kansai-kiou-dotonbori', name: '九州らーめん亀王 道頓堀店（番茄起司拉麵）', nearestStation: '難波站（大阪地鐵御堂筋線）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 34.668594, lng: 135.499491, stayMinutes: 60, openHours: '11:00 起，營業至深夜（年中無休）', summary: '道頓堀的番茄拉麵名店，濃厚番茄湯加起司、辣度可選，吃完麵把飯拌進湯裡像燉飯。', tips: '平日開到凌晨 2:30、週五至週日與假日前一天到凌晨 4:30，出發前建議確認', estimatedCostTwd: 240, tags: ['午餐', '晚餐', '拉麵'] },
   // ごちそう焼むすびおにまる 京都四条河原町店：官網 onimaru-net.com 載下京區御旅宮本町7；
   // 營業 10:00-21:00 每日、二樓可內用（多來源一致，2026-12-23 查證）
-  { id: 'kansai-onimaru-kawaramachi', name: 'おにまる 京都四条河原町店（烤飯糰）', nearestStation: '京都河原町站（阪急）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.003862, lng: 135.767305, stayMinutes: 45, openHours: '10:00 - 21:00', summary: '河原町的烤飯糰專賣，鰻魚、午餐肉蛋等配料堆在炭烤飯糰上，二樓可內用配熱茶。', tips: '二樓內用座位；尖峰要排隊，外帶也方便', estimatedCostTwd: 220, tags: ['午餐', '晚餐', '飯糰'] }
+  { id: 'kansai-onimaru-kawaramachi', name: 'おにまる 京都四条河原町店（烤飯糰）', nearestStation: '京都河原町站（阪急）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.003862, lng: 135.767305, stayMinutes: 45, openHours: '10:00 - 21:00', summary: '河原町的烤飯糰專賣，鰻魚、午餐肉蛋等配料堆在炭烤飯糰上，二樓可內用配熱茶。', tips: '二樓內用座位；尖峰要排隊，外帶也方便', estimatedCostTwd: 220, tags: ['午餐', '晚餐', '飯糰'] },
+  // 京都北山・市區補站 2026-12-23 查證補入（來源線索：Threads @wangyuanyuan4053 12/17 京都三日，
+  // 逐站對官方／京都觀光 Navi 核對後重寫；市區已有站不重複，嵯峨野小火車屬預約制交通體驗、
+  // 冬季停駛，已含在嵐山站敘述不另設站）
+  // 琉璃光院：官方 rurikoin.komyoji.com／京都觀光 Navi 載春夏秋特別拝観限定
+  // （2026 年 4/15–5/31、7/1–8/17、10/1–12/13，10:00–17:00、16:30 最後入場，拝観料 ¥2,000；
+  // 秋季紅葉尖峰 11/13–12/6 需事前預約，其餘期間免預約），座標由地址定位（2026-12-23 查證）
+  { id: 'kansai-rurikoin', name: '琉璃光院（八瀨）', nearestStation: '八瀬比叡山口站（叡山電車）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '文化古蹟', lat: 35.063636, lng: 135.808535, stayMinutes: 60, openHours: '10:00 - 17:00（僅春夏秋特別拝観期間，16:30 最後入場）', summary: '八瀨山腳的寺院，書院桌面倒映窗外楓樹與苔庭是招牌畫面，青楓季和紅葉季都值得專程來。', tips: '只在春夏秋特別拝観期間開放，期間外不開放，去之前先查官方日期；秋季紅葉尖峰要事前預約，拝観料 ¥2,000', estimatedCostTwd: 400, tags: ['京都', '寺廟', '賞楓', '庭園'], localName: '瑠璃光院', localAddress: '京都府京都市左京区上高野東山55', checkedAt: '2026-12-23', openMonths: [4, 5, 7, 8, 10, 11, 12] },
+  // 三千院：官方 sanzenin.or.jp 載 3–10 月 9:00–17:00、11 月 8:45–16:45、12–2 月 9:00–16:30，
+  // 無休、拝観料 ¥700，京都バス「大原」下車步行約 10 分（2026-12-23 查證）
+  { id: 'kansai-sanzenin', name: '大原三千院', nearestStation: '大原巴士站（京都巴士）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '文化古蹟', lat: 35.119286, lng: 135.834438, stayMinutes: 90, openHours: '09:00 - 17:00（11月 08:45 - 16:45、12–2月至 16:30）', summary: '大原山里的天台宗門跡寺院，杉木林下的苔庭和童子地藏慢慢看，往生極樂院有國寶阿彌陀三尊。', tips: '京都站搭巴士約 70 分、國際會館站轉巴士約 20 分；參道是上坡，拝観料 ¥700', estimatedCostTwd: 140, tags: ['京都', '寺廟', '庭園', '賞楓'], localName: '三千院', localAddress: '京都府京都市左京区大原来迎院町540', checkedAt: '2026-12-23' },
+  // 貴船神社：官方 kifunejinja.jp 載本宮 5/1–11/30 6:00–20:00、12/1–4/30 6:00–18:00，
+  // 授與所 9:00–17:00、參拜免費；貴船口站轉京都バス 33 系統「貴船」下車步行約 5 分（2026-12-23 查證）
+  { id: 'kansai-kifune-jinja', name: '貴船神社', nearestStation: '貴船口站（叡山電車）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '文化古蹟', lat: 35.122002, lng: 135.762976, stayMinutes: 75, openHours: '06:00 - 20:00（12–4月至 18:00，授與所 09:00 - 17:00）', summary: '貴船川旁的水神總本宮，朱紅燈籠石階是招牌，水占卜把籤紙放進水裡字才浮出來。', tips: '貴船口站轉巴士到「貴船」下車步行約 5 分，步行上山約 30 分；石階多，穿好走的鞋；本宮、結社、奧宮三社巡完約 1.5 小時', estimatedCostTwd: 100, tags: ['京都', '神社', '賞楓'], localName: '貴船神社', localAddress: '京都府京都市左京区鞍馬貴船町180', checkedAt: '2026-12-23' },
+  // 志野松門：大原勝林院町109，古民家野菜午餐；商家列表載 11:00–14:30、週三休
+  // （官網 sino-shoumon.com 未載時間，部分來源寫法不同，tips 提醒確認；2026-12-23 查證）
+  { id: 'kansai-ohara-shino-shoumon', name: '志野松門（大原野菜午餐）', nearestStation: '大原巴士站（京都巴士）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '知名餐廳', lat: 35.120513, lng: 135.830499, stayMinutes: 60, openHours: '11:00 - 14:30（週三公休）', summary: '三千院附近古民家餐廳，用大原當地野菜做午餐定食，逛完三千院順路吃。', tips: '週三公休；營業時間各來源寫法不一，出發前建議確認', estimatedCostTwd: 400, tags: ['午餐', '大原'], localName: '志野松門', localAddress: '京都府京都市左京区大原勝林院町109', checkedAt: '2026-12-23' },
+  // 北野天滿宮：官方 kitanotenmangu.or.jp 載境內參拜免費、開門約 7:00–17:00（季節與活動日不同），
+  // 梅苑・楓苑為季節限定另收費；嵐電北野白梅町站步行約 5 分（2026-12-23 查證）
+  { id: 'kansai-kitano-tenmangu', name: '北野天滿宮', nearestStation: '北野白梅町站（嵐電）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '文化古蹟', lat: 35.030418, lng: 135.735725, stayMinutes: 60, openHours: '07:00 - 17:00（季節與活動日不同）', summary: '學問之神菅原道真的總本社，摸撫牛求聰明，2–3 月梅苑、秋天楓苑都是季節限定。', tips: '境內參拜免費，梅苑和楓苑另收費；每月 25 日有天神市集；和金閣寺同一帶可串連', estimatedCostTwd: 0, tags: ['京都', '神社', '賞梅', '賞楓'], localName: '北野天満宮', localAddress: '京都府京都市上京区馬喰町', checkedAt: '2026-12-23' },
+  // 花見小路：祇園主街（東山區祇園町南側），石板路茶屋街景，座標由地址定位（2026-12-23 查證）
+  { id: 'kansai-hanamikoji', name: '祇園花見小路', nearestStation: '祇園四條站（京阪）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '海景散步', lat: 35.002206, lng: 135.774744, stayMinutes: 45, openHours: '全天可散步', summary: '祇園的石板主街，兩旁茶屋格子窗和燈籠，傍晚燈亮時最有味道，運氣好能遇見藝妓。', tips: '茶屋是會員制不能隨意進去，巷弄多為私人道路，拍照先看告示、不要追著藝妓拍', estimatedCostTwd: 0, tags: ['京都', '祇園', '老街', '夜景'], localName: '花見小路', localAddress: '京都府京都市東山区祇園町南側', checkedAt: '2026-12-23' },
+  // 鴨川四條大橋河岸：橋座標北緯35度0分13.84秒 東経135度46分17.52秒換算（2026-12-23 查證）
+  { id: 'kansai-kamogawa-shijo', name: '鴨川河岸（四條大橋）', nearestStation: '祇園四條站（京阪）', cityId: 'kansai', cityName: '京阪神', country: '日本', category: '海景散步', lat: 35.003844, lng: 135.771533, stayMinutes: 45, openHours: '全天可散步', summary: '四條大橋下河岸草地，傍晚坐在河邊看東山和先斗町燈火，是京都人日常的散步路線。', tips: '夏天先斗町一側有納涼床；河岸風大，傍晚帶件外套', estimatedCostTwd: 0, tags: ['京都', '散步', '夜景'], localName: '鴨川・四条大橋', localAddress: '京都府京都市東山区四条大橋', checkedAt: '2026-12-23' }
 ]
 
 // 場景標籤對照（2026-12-14 依設施性質標：博物館／百貨／室內樂園=雨天室內，

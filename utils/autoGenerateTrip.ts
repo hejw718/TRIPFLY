@@ -484,10 +484,22 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     d.setDate(d.getDate() + idx)
     return weekdayChars[d.getDay()]
   }
+  const monthOfDay = (idx: number): number | null => {
+    if (!opts.startDate) return null
+    const d = new Date(`${opts.startDate}T00:00:00`)
+    if (Number.isNaN(d.getTime())) return null
+    d.setDate(d.getDate() + idx)
+    return d.getMonth() + 1
+  }
   const allowedOnDay = (p: Place, idx: number) => {
     // 近郊區獨佔：口袋站也一樣，不然指定的市區站會被塞進奈良日
     if (!areaAllowed(p, idx)) return false
     if (wishlistIds.has(p.id)) return true
+    // 季節限定站（琉璃光院只開春夏秋特別拝観）：閉院月份不自動排入
+    if (p.openMonths?.length) {
+      const m = monthOfDay(idx)
+      if (m != null && !p.openMonths.includes(m)) return false
+    }
     if (opts.cityByDay?.[idx] && p.cityId !== opts.cityByDay[idx]) return false
     // 當天公休的站不自動排入（韓國超市每月公休不套每週判定）
     if (!isKoreanMonthlyClosedStore(p.name) && isClosedOnWeekday(p.openHours, weekdayOfDay(idx))) return false
@@ -692,7 +704,12 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     const key = `${p.id}|${p.lat}|${p.lng}`
     if (areaMemo.has(key)) return areaMemo.get(key)!
     const hit = dayTripAreaAt(p.lat, p.lng)
-    const area = hit && !allHotels.some((h) => calculateDistanceKm(hit.lat, hit.lng, h.lat, h.lng) < 15) ? hit : null
+    // 口袋指定了該區的站就照近郊日排：住京都指定三千院時若把區失效，
+    // 聚落移動上限會把種子拒掉、指定的站整趟默默消失
+    const wishedInArea = hit != null && sights.some(
+      (q) => wishlistIds.has(q.id) && calculateDistanceKm(hit.lat, hit.lng, q.lat, q.lng) <= hit.radiusKm
+    )
+    const area = hit && (wishedInArea || !allHotels.some((h) => calculateDistanceKm(hit.lat, hit.lng, h.lat, h.lng) < 15)) ? hit : null
     areaMemo.set(key, area)
     return area
   }

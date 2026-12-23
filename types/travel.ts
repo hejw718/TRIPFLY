@@ -56,6 +56,8 @@ export interface Place {
   cityTransferLabel?: string
   /** 最近車站（含線路，如「澀谷站（JR 山手線）」），查證過才填，查不到留空不猜 */
   nearestStation?: string
+  /** 只在特定月份開放（琉璃光院春夏秋特別拝観這類）；自動排避開閉院月份，口袋指定仍排、靠 tips 警告查日期 */
+  openMonths?: number[]
 }
 
 export interface ItineraryStop {
