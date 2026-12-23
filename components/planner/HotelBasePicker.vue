@@ -39,7 +39,7 @@ const options = computed(() => [
         <span class="text-label mb-1 block text-[#7B91A1]">抵達機場</span>
         <span class="relative block">
           <select
-            class="input input-sm w-full appearance-none pr-8"
+            class="text-body input input-sm w-full appearance-none pr-8"
             :value="arrivalCode"
             data-testid="arrival-airport"
             @change="$emit('update:arrivalCode', ($event.target as HTMLSelectElement).value)"
@@ -53,7 +53,7 @@ const options = computed(() => [
         <span class="text-label mb-1 block text-[#7B91A1]">回程機場</span>
         <span class="relative block">
           <select
-            class="input input-sm w-full appearance-none pr-8"
+            class="text-body input input-sm w-full appearance-none pr-8"
             :value="departureCode"
             data-testid="departure-airport"
             @change="$emit('update:departureCode', ($event.target as HTMLSelectElement).value)"

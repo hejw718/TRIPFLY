@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
   <article v-if="guide" class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-12">
     <!-- 頂部麵包屑與城市切換 -->
     <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-      <nav aria-label="麵包屑" class="font-mono-num text-[11px] uppercase tracking-[0.14em] text-[#7B91A1] flex items-center gap-2">
+      <nav aria-label="麵包屑" class="font-mono-num text-mini uppercase tracking-[0.14em] text-[#7B91A1] flex items-center gap-2">
         <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
         <span>/</span>
         <NuxtLink to="/guides" class="hover:text-[#1E3240] transition-colors">GUIDES</NuxtLink>
@@ -240,13 +240,13 @@ onBeforeUnmount(() => {
     <!-- 標題區塊 ＋ 實景封面大圖 -->
     <header class="border-b border-[#D7E1E8] pb-7 space-y-5">
       <div class="space-y-3">
-        <p class="font-mono-num text-xs font-semibold text-[#4A6B5D] tracking-wider">
+        <p class="font-mono-num text-label font-semibold text-[#4A6B5D] tracking-wider">
           {{ guide.country }} · {{ guide.airportName }}
         </p>
-        <h1 class="font-editorial text-2xl sm:text-4xl font-bold text-[#1E3240] leading-[1.25] max-w-4xl">
+        <h1 class="font-editorial text-page font-bold text-[#1E3240] max-w-4xl">
           {{ guide.seoTitle }}
         </h1>
-        <p class="text-sm sm:text-[15px] text-[#5D7485] leading-relaxed max-w-3xl">
+        <p class="text-body text-[#5D7485] max-w-3xl">
           {{ guide.intro }}
         </p>
       </div>
@@ -274,8 +274,8 @@ onBeforeUnmount(() => {
       aria-label="交通指南快速跳轉"
       class="sticky top-[97px] sm:top-[105px] md:top-[72px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#F4F7F9]/95 backdrop-blur border-y border-[#D7E1E8]"
     >
-      <div class="flex items-center gap-5 overflow-x-auto py-3 text-xs">
-        <span class="text-[11px] tracking-wider text-[#8FA4B3] shrink-0">
+      <div class="flex items-center gap-5 overflow-x-auto py-3 text-label">
+        <span class="text-mini tracking-wider text-[#8FA4B3] shrink-0">
           快速跳轉
         </span>
         <button
@@ -305,10 +305,10 @@ onBeforeUnmount(() => {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
       <div class="lg:col-span-8 space-y-10">
         <!-- 路線計算小工具 -->
-        <section id="estimator" class="paper-panel p-6 sm:p-7 space-y-5 scroll-mt-32">
+        <section id="estimator" class="paper-panel p-4 sm:p-7 space-y-5 scroll-mt-32">
           <div class="border-b border-[#D7E1E8] pb-3.5 flex items-center justify-between gap-3">
             <div>
-              <h2 class="font-editorial text-lg sm:text-xl font-bold text-[#1E3240] mt-1 whitespace-nowrap">
+              <h2 class="font-editorial text-section font-bold text-[#1E3240] mt-1 whitespace-nowrap">
                 {{ guide.cityName }}移動時間試算
               </h2>
             </div>
@@ -323,13 +323,13 @@ onBeforeUnmount(() => {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="calc-from" class="block font-mono-num text-[11px] uppercase tracking-wider text-[#7B91A1] mb-1.5">
+              <label for="calc-from" class="block text-label text-[#7B91A1] mb-1.5">
                 出發點
               </label>
               <select
                 id="calc-from"
                 v-model="fromId"
-                class="select w-full"
+                class="select text-body w-full"
               >
                 <option v-for="place in cityPlaces" :key="`from-${place.id}`" :value="place.id">
                   {{ place.name }}
@@ -337,13 +337,13 @@ onBeforeUnmount(() => {
               </select>
             </div>
             <div>
-              <label for="calc-to" class="block font-mono-num text-[11px] uppercase tracking-wider text-[#7B91A1] mb-1.5">
+              <label for="calc-to" class="block text-label text-[#7B91A1] mb-1.5">
                 目的地
               </label>
               <select
                 id="calc-to"
                 v-model="toId"
-                class="select w-full"
+                class="select text-body w-full"
               >
                 <option v-for="place in cityPlaces" :key="`to-${place.id}`" :value="place.id">
                   {{ place.name }}
@@ -354,37 +354,38 @@ onBeforeUnmount(() => {
 
           <div
             v-if="routeCalcResult"
-            class="border border-[#D7E1E8] bg-[#F4F7F9] p-5 space-y-4"
+            class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9] p-4 sm:p-5 space-y-4"
           >
-            <div class="grid grid-cols-3 divide-x divide-[#D7E1E8] text-center">
-              <div class="px-2">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">路程</p>
-                <p class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 whitespace-nowrap">
+            <!-- 手機三欄放不下「約 17.4 公里」會疊字：手機一列一項（標籤左、數字右），平板以上三欄 -->
+            <dl class="divide-y divide-[#D7E1E8] sm:grid sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:text-center">
+              <div class="flex items-baseline justify-between gap-3 py-2 first:pt-0 sm:block sm:px-2 sm:py-0">
+                <dt class="text-label text-[#7B91A1]">路程</dt>
+                <dd class="font-mono-num text-card font-semibold text-[#1E3240] sm:mt-1 whitespace-nowrap">
                   約 {{ (liveCar?.distanceKm || routeCalcResult.transit.distanceKm).toFixed(1) }} 公里
-                </p>
+                </dd>
               </div>
-              <div class="px-2">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#4A6B5D]">大眾運輸</p>
-                <p class="font-mono-num text-base sm:text-lg font-semibold text-[#4A6B5D] mt-1 whitespace-nowrap">
+              <div class="flex items-baseline justify-between gap-3 py-2 sm:block sm:px-2 sm:py-0">
+                <dt class="text-label text-[#4A6B5D]">大眾運輸</dt>
+                <dd class="font-mono-num text-card font-semibold text-[#4A6B5D] sm:mt-1 whitespace-nowrap">
                   約 {{ formatDurationZh(liveTransit?.minutes || routeCalcResult.preset?.minutes || routeCalcResult.transit.minutes) }}
-                </p>
+                </dd>
               </div>
-              <div class="px-2">
-                <p class="font-mono-num text-[10px] uppercase tracking-wider text-[#7B91A1]">開車</p>
-                <p class="font-mono-num text-base sm:text-lg font-semibold text-[#1E3240] mt-1 whitespace-nowrap">
+              <div class="flex items-baseline justify-between gap-3 py-2 last:pb-0 sm:block sm:px-2 sm:py-0">
+                <dt class="text-label text-[#7B91A1]">開車</dt>
+                <dd class="font-mono-num text-card font-semibold text-[#1E3240] sm:mt-1 whitespace-nowrap">
                   約 {{ formatDurationZh(liveCar?.minutes || routeCalcResult.car.minutes) }}
-                </p>
+                </dd>
               </div>
-            </div>
+            </dl>
 
-            <p class="text-[11px] text-[#7B91A1]">
+            <p class="text-mini text-[#7B91A1]">
               <template v-if="liveLoading">查詢即時路線中…</template>
               <template v-else-if="liveTransit || liveCar">時間為即時路線查詢結果，實際依路況與班次。</template>
               <template v-else>路程以直線距離 × 1.35 估算，時間含等車與轉乘，實際依路況與班次。</template>
             </p>
             <div
               v-if="routeCalcResult.preset"
-              class="border-t border-[#D7E1E8] pt-3.5 text-xs text-[#3C5464] flex flex-wrap items-center justify-between gap-2"
+              class="border-t border-[#D7E1E8] pt-3.5 text-desc text-[#3C5464] flex flex-wrap items-center justify-between gap-2"
             >
               <span><strong>建議路線：</strong>{{ routeCalcResult.preset.recommendedLine }}</span>
               <span class="font-mono-num font-semibold text-[#B84A27]">
@@ -393,52 +394,30 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <p v-else class="text-xs text-[#7B91A1]">請選擇兩個不同的地點以試算移動時間。</p>
+          <p v-else class="text-desc text-[#7B91A1]">請選擇兩個不同的地點以試算移動時間。</p>
         </section>
 
         <!-- 機場進城方式 ＋ 路線示意圖 -->
         <section id="airport" class="space-y-5 scroll-mt-32">
-          <h2 class="font-editorial text-2xl font-bold text-[#1E3240]">
+          <h2 class="font-editorial text-section font-bold text-[#1E3240]">
             {{ guide.airportName }} 至市區交通方式
           </h2>
 
-          <!-- 機場到市區方式一覽：一般排版列，不用絕對定位圖，文字不重疊不截斷 -->
-          <div class="rounded-2xl bg-white border border-[#D7E1E8] p-4 sm:p-5 space-y-3">
-            <div class="rounded-xl bg-[#1E3240] px-4 py-3 text-white">
-              <p class="text-sm font-bold leading-snug">{{ guide.airportName }}</p>
-              <p class="font-mono-num text-[10px] uppercase tracking-[0.14em] text-[#A8C2D1]">機場</p>
-            </div>
-            <ul class="space-y-2">
-              <li
-                v-for="(opt, i) in guide.airportRoutes.slice(0, 3)"
-                :key="`diag-${i}`"
-                class="rounded-xl border bg-[#F4F7F9]/70 px-4 py-3"
-                :class="i === 0 ? 'border-[#4A6B5D]/50' : 'border-[#D7E1E8]'"
-              >
-                <p class="text-sm font-semibold leading-snug text-[#1E3240]">
-                  <span class="mr-1.5 text-[#4A6B5D]" aria-hidden="true">↓</span>{{ opt.name }}
-                </p>
-                <p class="mt-1 pl-5 font-mono-num text-xs leading-relaxed text-[#4A6B5D]">
-                  約 {{ formatDurationZh(opt.durationMinutes) }} · {{ opt.costText }}
-                </p>
-              </li>
-            </ul>
-          </div>
-
+          <!-- 每種方式一張卡；之前上面還有一份「方式一覽」列表，跟下面卡片內容重複，拿掉 -->
           <div class="space-y-4">
             <div
               v-for="opt in guide.airportRoutes"
               :key="opt.name"
-              class="paper-panel p-6 space-y-3"
+              class="paper-panel p-4 sm:p-6 space-y-3"
             >
               <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6EEF3] pb-3">
-                <h3 class="text-base font-bold text-[#1E3240]">{{ opt.name }}</h3>
-                <span class="font-mono-num text-xs font-semibold text-[#4A6B5D]">
+                <h3 class="text-card font-bold text-[#1E3240]">{{ opt.name }}</h3>
+                <span class="font-mono-num text-desc font-semibold text-[#4A6B5D]">
                   約 {{ formatDurationZh(opt.durationMinutes) }} · {{ opt.costText }}
                 </span>
               </div>
-              <p class="text-xs text-[#7B91A1]">發車頻率：{{ opt.frequency }}</p>
-              <p class="text-sm text-[#3C5464] leading-relaxed">
+              <p class="text-desc text-[#7B91A1]">發車頻率：{{ opt.frequency }}</p>
+              <p class="text-body text-[#3C5464]">
                 <strong class="text-[#1E3240]">適合對象：</strong>{{ opt.bestFor }}
               </p>
 
@@ -455,35 +434,35 @@ onBeforeUnmount(() => {
         <section
           v-if="guide.areas?.length"
           id="areas"
-          class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32"
+          class="paper-panel p-4 sm:p-7 space-y-4 scroll-mt-32"
         >
-          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">住哪一區比較順路</h2>
+          <h2 class="font-editorial text-section font-bold text-[#1E3240]">住哪一區比較順路</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div
               v-for="area in guide.areas"
               :key="area.name"
               class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-1.5"
             >
-              <h3 class="text-sm font-semibold text-[#1E3240]">{{ area.name }}</h3>
-              <p class="text-xs text-[#5D7485] leading-relaxed">{{ area.note }}</p>
+              <h3 class="text-card font-semibold text-[#1E3240]">{{ area.name }}</h3>
+              <p class="text-desc text-[#5D7485]">{{ area.note }}</p>
             </div>
           </div>
         </section>
 
         <!-- 交通卡比較（手機版圓角卡片零橫向捲動；電腦版完整比較表） -->
-        <section id="passes" class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32">
-          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">交通卡與周遊券比較</h2>
+        <section id="passes" class="paper-panel p-4 sm:p-7 space-y-4 scroll-mt-32">
+          <h2 class="font-editorial text-section font-bold text-[#1E3240]">交通卡與周遊券比較</h2>
 
           <!-- 手機版卡片視圖 -->
           <div class="space-y-3 md:hidden">
             <div
               v-for="pass in guide.passes"
               :key="`m-pass-${pass.name}`"
-              class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-2 text-xs"
+              class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-2 text-desc"
             >
-              <div class="flex items-baseline justify-between gap-2">
-                <h3 class="text-sm font-semibold text-[#1E3240]">{{ pass.name }}</h3>
-                <span class="font-mono-num shrink-0 text-[#4A6B5D] font-semibold">{{ pass.priceText }}</span>
+              <div class="space-y-0.5">
+                <h3 class="text-card font-semibold text-[#1E3240]">{{ pass.name }}</h3>
+                <p class="font-mono-num text-[#4A6B5D] font-semibold">{{ pass.priceText }}</p>
               </div>
               <p class="text-[#3C5464]"><strong>涵蓋：</strong>{{ pass.coverage }}</p>
               <p class="text-[#5D7485]"><strong>適合：</strong>{{ pass.recommendedIf }}</p>
@@ -508,9 +487,9 @@ onBeforeUnmount(() => {
 
           <!-- 桌面版表格視圖 -->
           <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <table class="w-full text-left border-collapse text-desc">
               <thead>
-                <tr class="border-b border-[#1E3240] font-mono-num text-[11px] uppercase tracking-wider text-[#7B91A1]">
+                <tr class="border-b border-[#1E3240] text-mini uppercase tracking-wider text-[#7B91A1]">
                   <th class="py-3 pr-4 font-semibold">票券</th>
                   <th class="py-3 pr-4 font-semibold">參考售價</th>
                   <th class="py-3 pr-4 font-semibold">涵蓋範圍</th>
@@ -553,26 +532,26 @@ onBeforeUnmount(() => {
         <section
           v-if="cityCoupons.length > 0"
           id="coupons"
-          class="paper-panel p-6 sm:p-7 space-y-4 scroll-mt-32"
+          class="paper-panel p-4 sm:p-7 space-y-4 scroll-mt-32"
         >
-          <h2 class="font-editorial text-xl font-bold text-[#1E3240]">購物優惠券與退稅</h2>
+          <h2 class="font-editorial text-section font-bold text-[#1E3240]">購物優惠券與退稅</h2>
           <div class="space-y-3">
             <div
               v-for="coupon in cityCoupons"
               :key="coupon.id"
-              class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-2 text-xs"
+              class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9]/60 p-4 space-y-2 text-desc"
             >
-              <h3 class="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#1E3240]">
+              <h3 class="flex flex-wrap items-center gap-2 text-card font-semibold text-[#1E3240]">
                 {{ coupon.store }}
-                <span class="rounded-full bg-[#E6EEF3] px-2 py-0.5 text-[11px] font-medium text-[#3C5464]">
+                <span class="rounded-full bg-[#E6EEF3] px-2 py-0.5 text-mini font-medium text-[#3C5464]">
                   {{ coupon.label || '優惠券' }}
                 </span>
               </h3>
-              <p class="text-sm text-[#3C5464] leading-relaxed">{{ coupon.benefit }}</p>
-              <p class="text-[#5D7485] leading-relaxed"><strong>怎麼用：</strong>{{ coupon.howToUse }}</p>
-              <p v-if="coupon.note" class="text-[#5D7485] leading-relaxed">{{ coupon.note }}</p>
+              <p class="text-body text-[#3C5464]">{{ coupon.benefit }}</p>
+              <p class="text-[#5D7485]"><strong>怎麼用：</strong>{{ coupon.howToUse }}</p>
+              <p v-if="coupon.note" class="text-[#5D7485]">{{ coupon.note }}</p>
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span class="font-mono-num text-[11px] text-[#7B91A1]">
+                <span class="font-mono-num text-mini text-[#7B91A1]">
                   <template v-if="coupon.expiresAt">
                     有效期限至 {{ coupon.expiresAt.replaceAll('-', '/') }}
                   </template>
@@ -593,7 +572,7 @@ onBeforeUnmount(() => {
 
         <!-- 常見問題：預設收合，只佔一行，點了才展開答案 -->
         <section id="guide-faq" class="paper-panel px-4 sm:px-5 scroll-mt-32">
-          <h2 class="pt-3 text-xs font-bold tracking-wide text-[#5D7485]">
+          <h2 class="pt-4 pb-1 font-editorial text-section font-bold text-[#1E3240]">
             交通常見問題
           </h2>
           <div class="divide-y divide-[#D7E1E8]">
@@ -603,12 +582,12 @@ onBeforeUnmount(() => {
               class="group"
             >
               <summary
-                class="cursor-pointer min-h-[44px] py-2 font-semibold text-sm text-[#1E3240] flex items-center justify-between gap-3 list-none"
+                class="cursor-pointer min-h-[44px] py-2 font-semibold text-card text-[#1E3240] flex items-center justify-between gap-3 list-none"
               >
                 <span>{{ faq.question }}</span>
                 <ChevronIcon class="shrink-0 text-[#7B91A1] group-open:rotate-180" />
               </summary>
-              <p class="pb-3 text-sm text-[#5D7485] leading-relaxed">
+              <p class="pb-3 text-body text-[#5D7485]">
                 {{ faq.answer }}
               </p>
             </details>
@@ -624,10 +603,10 @@ onBeforeUnmount(() => {
         />
 
         <div class="paper-panel p-5 space-y-3">
-          <h3 class="font-editorial text-base font-bold text-[#1E3240]">
+          <h3 class="font-editorial text-card font-bold text-[#1E3240]">
             把查好的景點排進每日動線
           </h3>
-          <p class="text-xs text-[#5D7485] leading-relaxed">
+          <p class="text-desc text-[#5D7485]">
             免登入直接開啟我的行程，自由拖曳調整順序並檢視是否繞路。
           </p>
           <NuxtLink
