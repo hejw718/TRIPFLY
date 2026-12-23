@@ -18,6 +18,7 @@ import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
 import { buildHotelSearchUrl, directTicketLinksFor, type AffiliateProvider } from "~/config/affiliates";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
 import { stopAffiliateHintsForDay, type StopAffiliateHint } from "~/utils/stopAffiliateHints";
+import { collectStopTicketSummary } from "~/utils/itineraryTicketSummary";
 import { resolveDestinationProfile } from "~/utils/destination";
 import {
   airportWaitSummary,
@@ -136,7 +137,7 @@ function updateActiveTabOnScroll() {
   itinerary.value.days.forEach((d) => {
     sectionIds.push(`day-${d.dayNumber}`);
   });
-  if (itinerary.value.recommendedPasses.length > 0) {
+  if (displayPasses.value.length > 0 || stopTicketSummary.value.length > 0 || esimGroups.value.length > 0) {
     sectionIds.push("passes");
   }
   sectionIds.push("faq");
@@ -413,6 +414,28 @@ useHead(() => {
 const displayPasses = computed<ItineraryPassItem[]>(() =>
   (itinerary.value?.recommendedPasses || []).map(displayPass),
 );
+
+// 單點景點票彙整：快照只存周遊券，膠囊列車／纜車／水族館這類票
+// 依實際站點即時推導（與站卡同一套規則），舊快照不用重新發布。
+const stopTicketSummary = computed(() =>
+  itinerary.value
+    ? collectStopTicketSummary({
+        days: itinerary.value.days,
+        cityName: itinerary.value.cityName,
+        passes: displayPasses.value,
+        subId: `itinerary_stop_ticket_${slug.value}`,
+        resolvePlace: resolveStopPlace,
+      })
+    : [],
+);
+
+function handleStopTicketClick(key: string, provider: AffiliateProvider) {
+  trackEvent("click_affiliate", {
+    offer_id: `stop_ticket_${key}`,
+    provider,
+    source_page: `itinerary_stop_ticket:${slug.value}`,
+  });
+}
 
 // 套票適用天數判斷與範本複製邏輯共用 utils/copyItinerary
 function getPassesForDay(dayNumber: number): ItineraryPassItem[] {
@@ -1378,7 +1401,7 @@ const otherItineraries = computed(() =>
           DAY {{ String(day.dayNumber).padStart(2, "0") }}
         </button>
         <button
-          v-if="itinerary.recommendedPasses.length > 0 || esimGroups.length > 0"
+          v-if="displayPasses.length > 0 || stopTicketSummary.length > 0 || esimGroups.length > 0"
           type="button"
           class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
           :class="
@@ -1759,7 +1782,7 @@ const otherItineraries = computed(() =>
 
         <!-- 行前票券與網卡：eSIM 網卡固定最上，交通／門票卡接後，同一區同一種卡片樣式 -->
         <section
-          v-if="itinerary.recommendedPasses.length > 0 || esimGroups.length > 0"
+          v-if="displayPasses.length > 0 || stopTicketSummary.length > 0 || esimGroups.length > 0"
           id="passes"
           class="paper-panel p-6 sm:p-8 space-y-5 scroll-mt-32"
         >
@@ -1875,6 +1898,34 @@ const otherItineraries = computed(() =>
                   <span class="text-[#7B91A1]">哪裡買</span><br />{{ passBuyWhere(rawPass.name) }}
                 </p>
               </div>
+            </div>
+
+            <!-- 單點景點票：站卡有票券連結的景點，彙整區也要收進來 -->
+            <div
+              v-for="item in stopTicketSummary"
+              :key="`stop-ticket-${item.key}`"
+              class="py-5 first:pt-0 last:pb-0 flex flex-col gap-3"
+            >
+              <div class="min-w-0 space-y-1.5">
+                <div class="text-desc flex flex-wrap items-center gap-2">
+                  <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">
+                    {{ item.dayNumbers.map((d) => `Day ${d}`).join(" · ") }} 使用
+                  </span>
+                  <span class="text-[#B84A27] font-semibold">單點門票</span>
+                </div>
+                <h3 class="text-card font-bold text-[#1E3240]">
+                  {{ item.label }}
+                </h3>
+                <p class="text-desc text-[#5D7485] leading-relaxed">
+                  用在{{ item.stopName }}，只限這個景點。
+                </p>
+              </div>
+              <AffiliateCompareButtons
+                class="w-full sm:max-w-sm"
+                label="三家比價看看"
+                :links="item.links"
+                @click="handleStopTicketClick(item.key, $event as AffiliateProvider)"
+              />
             </div>
 
           </div>

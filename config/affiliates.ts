@@ -468,6 +468,12 @@ const DIRECT_TICKET_PRODUCTS: Array<{
     ['Klook', 'https://www.klook.com/activity/598-osaka-aquarium-kaiyukan-japan/'],
     ['KKday', 'https://www.kkday.com/en/product/4849-osaka-aquarium-kaiyukan-ticket']
   ]),
+  // SEA LIFE 釜山水族館（2026-12-23 查證直達商品頁；官網另有售票，
+  // 平台商品含水族館單票與 Brickman 套票選項，購買時看清方案）
+  P(/(?=.*(sea\s*life|水族館))(釜山|海雲台|busan)/i, [
+    ['Klook', 'https://www.klook.com/en-CA/activity/1251-sea-life-aquarium-busan/'],
+    ['KKday', 'https://www.kkday.com/en/product/2880-sea-life-busan-aquarium-tickets-korea']
+  ]),
   P(/首爾塔|n seoul tower/i, [
     ['Klook', 'https://www.klook.com/zh-TW/activity/412-n-seoul-tower-seoul/'],
     ['KKday', 'https://www.kkday.com/en/product/2768-n-seoul-tower-observatory-ticket-south-korea']

@@ -55,7 +55,11 @@ const RULES: HintRule[] = [
     keywords: ["水族館"],
     label: "水族館門票",
     actionLabel: "查看票價",
-    keyword: ({ stopName }) => `${cleanStopName(stopName)} 門票`.trim(),
+    keyword: ({ stopName, cityName }) =>
+      // SEA LIFE 有釜山／首爾 COEX 等不同館，關鍵字帶城市才不會連錯館
+      /sea\s*life/i.test(stopName) && cityName
+        ? `${cityName} ${cleanStopName(stopName)} 門票`.trim()
+        : `${cleanStopName(stopName)} 門票`.trim(),
   },
   {
     id: "tower",
