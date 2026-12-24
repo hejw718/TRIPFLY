@@ -44,6 +44,8 @@ export interface SplitExpense {
   shares?: Record<string, number>
   /** 收據逐項：有的話照每項的人分，稅／服務費／折扣（總額和各項合計的差）按各人小計比例攤 */
   items?: SplitItem[]
+  /** 誰記的（記帳的人有認領身分才有）：旅伴打開時提醒「阿花新增了 2 筆」 */
+  addedBy?: string
   /** 消費日期 YYYY-MM-DD（收據上的日期或記帳當天；舊帳沒有就看 createdAt） */
   date?: string
   createdAt: string
@@ -181,6 +183,7 @@ export function sanitizeSplitBook(raw: unknown): SplitBook {
       if (items) expense.items = items
       const shares = items ? undefined : cleanShares(x.shares, among)
       if (shares) expense.shares = shares
+      if (typeof x.addedBy === 'string' && memberIds.has(x.addedBy)) expense.addedBy = x.addedBy
       const date = cleanDate(x.date)
       if (date) expense.date = date
       return expense
@@ -210,8 +213,8 @@ export type SplitAction =
   | { action: 'addMember'; name: string }
   | { action: 'renameMember'; memberId: string; name: string }
   | { action: 'removeMember'; memberId: string }
-  | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; shares?: Record<string, number>; date?: string }
-  | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; shares?: Record<string, number>; date?: string }
+  | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; shares?: Record<string, number>; date?: string; addedBy?: string }
+  | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; shares?: Record<string, number>; date?: string; addedBy?: string }
   | { action: 'removeExpense'; expenseId: string }
   | { action: 'repay'; from: string; to: string; amountTwd: number }
   | { action: 'undoRepay'; repayId: string }
@@ -246,6 +249,7 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
     if (items) expense.items = items
     const shares = items ? undefined : cleanShares(a.shares, among)
     if (shares) expense.shares = shares
+    if (typeof a.addedBy === 'string' && memberIds.has(a.addedBy)) expense.addedBy = a.addedBy
     const date = cleanDate(a.date)
     if (date) expense.date = date
     return expense
@@ -298,7 +302,11 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
       if (idx < 0) return fail('這筆帳可能被別人刪掉了。', 404)
       const e = expenseFrom()
       if ('ok' in e) return e
-      book.expenses[idx] = { ...e, id: book.expenses[idx].id, createdAt: book.expenses[idx].createdAt }
+      // 改帳不換記帳人（提醒只看新增的）
+      const prev = book.expenses[idx]
+      book.expenses[idx] = { ...e, id: prev.id, createdAt: prev.createdAt }
+      if (prev.addedBy) book.expenses[idx].addedBy = prev.addedBy
+      else delete book.expenses[idx].addedBy
       break
     }
     case 'removeExpense': {

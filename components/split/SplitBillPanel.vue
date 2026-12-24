@@ -12,7 +12,8 @@ import SplitSettleView from "~/components/split/SplitSettleView.vue";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
 import { useSplitBook } from "~/composables/useSplitBook";
 import { mySettlement } from "~/utils/mySplitBooks";
-import { isSplitSettled, type SplitExpense } from "~/utils/splitBill";
+import { isSplitSettled, type SplitAction, type SplitExpense } from "~/utils/splitBill";
+import { markSplitSeen, parseSplitSeen, SPLIT_SEEN_PREFIX, unseenExpenses, unseenNotice } from "~/utils/splitSeen";
 import { groupExpensesByDate, splitDateRangeLabel } from "~/utils/splitViews";
 
 const props = defineProps<{
@@ -53,6 +54,43 @@ async function syncMine() {
   await mine.saveBook({ id: props.bookId, editKey: props.editKey, memberId });
 }
 
+// ── 記帳通知：上次之後旅伴新增的帳（這台裝置記得看過哪些），總覽卡下面提醒、列表上加綠點 ──
+const newIds = ref<Set<string>>(new Set());
+const notice = ref("");
+const seenReady = ref(false);
+let ownChange = false;
+function saveSeen() {
+  if (!book.value) return;
+  try { localStorage.setItem(SPLIT_SEEN_PREFIX + props.bookId, JSON.stringify(markSplitSeen(book.value))); } catch { /* 無痕模式 */ }
+}
+function checkSeen() {
+  if (!book.value || !seenReady.value) return;
+  if (ownChange) {
+    // 自己剛記的不提醒
+    ownChange = false;
+    saveSeen();
+    return;
+  }
+  let seen = null;
+  try { seen = parseSplitSeen(localStorage.getItem(SPLIT_SEEN_PREFIX + props.bookId)); } catch { /* 無痕模式 */ }
+  const fresh = unseenExpenses(book.value, seen, meId.value);
+  if (fresh.length) {
+    newIds.value = new Set([...newIds.value, ...fresh.map((e) => e.id)]);
+    const stillThere = book.value.expenses.filter((e) => newIds.value.has(e.id));
+    notice.value = unseenNotice(book.value, stillThere);
+  }
+  saveSeen();
+}
+watch(book, checkSeen);
+/** 自己的動作（記帳、改帳、還款…）：送出後的變化不算通知；新增的帳記上是誰記的 */
+async function sendOwn(action: SplitAction): Promise<boolean> {
+  ownChange = true;
+  const body = action.action === "addExpense" && meId.value ? { ...action, addedBy: meId.value } : action;
+  const ok = await split.send(body);
+  if (!ok) ownChange = false;
+  return ok;
+}
+
 // ── 分頁 ──
 const tab = ref<"list" | "settle">("list");
 
@@ -79,13 +117,19 @@ const membersOpen = ref(false);
 let timer: ReturnType<typeof setInterval> | null = null;
 onMounted(async () => {
   await split.refresh();
-  void syncMine();
+  await syncMine();
+  seenReady.value = true;
+  checkSeen();
   timer = setInterval(() => {
     if (document.visibilityState === "visible" && !busy.value && !formOpen.value) void split.refresh({ silent: true });
   }, 30000);
 });
 onBeforeUnmount(() => { if (timer) clearInterval(timer); });
-watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(syncMine); });
+watch(() => [props.bookId, props.editKey], () => {
+  newIds.value = new Set();
+  notice.value = "";
+  void split.refresh().then(syncMine);
+});
 </script>
 
 <template>
@@ -143,6 +187,14 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(syn
     </div>
 
     <template v-else>
+      <!-- 記帳通知 -->
+      <div v-if="notice" class="text-desc flex items-center gap-2 rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" role="status" data-testid="split-notice">
+        <span class="h-2 w-2 shrink-0 rounded-full bg-[#4A6B5D]" aria-hidden="true"></span>
+        <span class="min-w-0 flex-1">{{ notice }}</span>
+        <button v-if="tab !== 'list'" type="button" class="shrink-0 font-medium underline-offset-2 hover:underline" @click="tab = 'list'">看帳目</button>
+        <button type="button" class="-my-1 -mr-1 shrink-0 rounded-full px-2 py-1 text-[#566C7C] hover:text-[#1E3240]" aria-label="關掉提醒" @click="notice = ''">×</button>
+      </div>
+
       <!-- 分頁 -->
       <div class="grid grid-cols-2 rounded-full bg-[#E9EFF3] p-1" role="tablist" aria-label="分帳內容">
         <button
@@ -159,13 +211,13 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(syn
       </div>
 
       <template v-if="tab === 'list'">
-        <SplitExpenseList v-if="book.expenses.length" :book="book" @edit="editExpense" />
+        <SplitExpenseList v-if="book.expenses.length" :book="book" :new-ids="newIds" @edit="editExpense" />
         <div v-else class="rounded-[20px] border border-dashed border-[#D7E1E8] bg-white px-5 py-8 text-center">
           <p class="text-body text-[#1E3240]">還沒有帳</p>
           <p class="text-desc mt-1 text-[#566C7C]">按下面「記一筆」，或直接拍收據，品項會自動翻成中文。</p>
         </div>
       </template>
-      <SplitSettleView v-else :book="book" :me-id="meId" :busy="busy" :send="split.send" />
+      <SplitSettleView v-else :book="book" :me-id="meId" :busy="busy" :send="sendOwn" />
 
       <!-- 底部固定動作列 -->
       <div class="sticky bottom-3 z-10 flex gap-2 rounded-full border border-[#E6EEF3] bg-white/95 p-1.5 shadow-lg backdrop-blur" data-testid="split-actions">
@@ -186,13 +238,13 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(syn
           :book-id="bookId"
           :me-id="meId"
           :busy="busy"
-          :send="split.send"
+          :send="sendOwn"
           :read-receipt="split.readReceipt"
           @done="formOpen = false"
         />
       </div>
     </BottomSheet>
-    <SplitMembersSheet :open="membersOpen" :book="book" :busy="busy" :send="split.send" @close="membersOpen = false" />
+    <SplitMembersSheet :open="membersOpen" :book="book" :busy="busy" :send="sendOwn" @close="membersOpen = false" />
   </template>
 </div>
 </template>

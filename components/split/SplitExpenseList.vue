@@ -5,7 +5,7 @@ import SplitAvatar from "~/components/split/SplitAvatar.vue";
 import { expenseTwd, type SplitBook, type SplitExpense } from "~/utils/splitBill";
 import { groupExpensesByDate } from "~/utils/splitViews";
 
-const props = defineProps<{ book: SplitBook }>();
+const props = defineProps<{ book: SplitBook; /** 上次之後旅伴新增的（加綠點） */ newIds?: Set<string> }>();
 const emit = defineEmits<{ edit: [SplitExpense] }>();
 
 const twd = (n: number) => `NT$ ${Math.round(n).toLocaleString()}`;
@@ -33,7 +33,7 @@ const localText = (e: SplitExpense) => (e.currency === "local" ? `${e.amount.toL
         <button type="button" class="flex w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-[#F7FAFB]" @click="emit('edit', e)">
           <SplitAvatar :name="nameOf(e.paidBy)" :index="memberIndex(e.paidBy)" />
           <span class="min-w-0 flex-1">
-            <span class="text-body block truncate text-[#1E3240]">{{ e.title || "一筆花費" }}</span>
+            <span class="text-body block truncate text-[#1E3240]"><span v-if="newIds?.has(e.id)" class="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#4A6B5D] align-middle" role="img" aria-label="新的"></span>{{ e.title || "一筆花費" }}</span>
             <span class="text-desc block truncate text-[#566C7C]">{{ subline(e) }}</span>
           </span>
           <span class="shrink-0 text-right">

@@ -1,5 +1,6 @@
 // 「我的帳本」與「我是誰」：登入後帳號記住開過的分帳本（換裝置也找得到）和自己是哪位成員。
 // 沒登入也能認領，只記在這台裝置（localStorage）。
+import { latestOthersAddedAt } from '~/utils/splitSeen'
 import { expenseDate, isSplitSettled, settleUp, splitTotalTwd, type SplitBook, type SplitTransfer } from '~/utils/splitBill'
 
 export interface MySplitBook {
@@ -23,6 +24,8 @@ export interface MySplitBookSummary {
   /** 我（有認領才有）要給、要收的合計 */
   myPayTwd: number
   myReceiveTwd: number
+  /** 最新一筆別人記的帳的時間：跟這台裝置看過的比，判斷「有新帳」 */
+  lastOthersAddedAt: string
 }
 
 export type MySplitBookWithSummary = MySplitBook & { summary?: MySplitBookSummary | null }
@@ -78,5 +81,6 @@ export function splitBookSummary(book: SplitBook, memberId?: string): MySplitBoo
     settled: isSplitSettled(book),
     myPayTwd: me ? sum(transfers.filter((t) => t.from === me)) : 0,
     myReceiveTwd: me ? sum(transfers.filter((t) => t.to === me)) : 0,
+    lastOthersAddedAt: latestOthersAddedAt(book, me),
   }
 }

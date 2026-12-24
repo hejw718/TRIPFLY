@@ -58,7 +58,6 @@ export function useSplitBook(options: {
     }
   }
 
-  /** 收據照片（已縮圖的 data URL；長收據可多張＝同一張收據）交給伺服器辨識；失敗回錯誤代碼 */
   /** 讀收據照片：回傳每張收據一份（幾張照片可能是同一張長收據，也可能是不同收據） */
   async function readReceipt(images: string[]): Promise<{ extracts: ReceiptExtract[]; source: string }> {
     try {
