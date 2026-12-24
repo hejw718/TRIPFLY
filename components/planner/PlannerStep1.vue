@@ -3,6 +3,8 @@
 import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
+import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
+import { MULTI_CITY_MIN_DAYS, comboIdFor, comboParts, comboPartners } from '~/data/cityCombos'
 import type { Place, PlannerState } from '~/types/travel'
 import {
   getDestinationTimezoneInfo,
@@ -41,6 +43,25 @@ function commitDestination() {
   if (next === (props.state.customDestination || '').trim()) return
   emit('changeCustomDestination', next)
   destDraft.value = props.state.customDestination || ''
+}
+
+// 多城市：cityId 是「A-B」組合代號（data/cityCombos.ts），格子亮第一城，第二城在「再去一個城市」選
+const firstCityId = computed(() => comboParts(props.state.cityId)?.[0] ?? props.state.cityId)
+const secondCityId = computed(() => comboParts(props.state.cityId)?.[1] ?? null)
+const cityShortName = (id: string) => AUTO_TRIP_CITIES.find((c) => c.id === id)?.shortName || id
+const cityPartners = computed(() =>
+  !props.isCustomDestination && props.state.days.length >= MULTI_CITY_MIN_DAYS
+    ? comboPartners(firstCityId.value).map((p) => ({ ...p, name: cityShortName(p.cityId) }))
+    : []
+)
+function pickCity(cityId: string) {
+  // 點已選的第一城不動，免得把第二城清掉
+  if (!props.isCustomDestination && cityId === firstCityId.value) return
+  emit('switchCity', cityId as Place['cityId'])
+}
+function pickSecondCity(cityId: string | null) {
+  const next = cityId ? comboIdFor(firstCityId.value, cityId) : firstCityId.value
+  if (next && next !== props.state.cityId) emit('switchCity', next as Place['cityId'])
 }
 
 const TRANSPORT_MODES = [
@@ -92,12 +113,12 @@ const customDestinationInfo = computed(() => {
               :disabled="readonly"
               class="text-desc h-11 rounded-xl border transition-colors"
               :class="
-                !isCustomDestination && state.cityId === city.id
+                !isCustomDestination && firstCityId === city.id
                   ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]'
                   : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'
               "
-              :aria-pressed="!isCustomDestination && state.cityId === city.id"
-              @click="emit('switchCity', city.id as Place['cityId'])"
+              :aria-pressed="!isCustomDestination && firstCityId === city.id"
+              @click="pickCity(city.id)"
             >
               {{ city.shortName }}
             </button>
@@ -172,6 +193,17 @@ const customDestinationInfo = computed(() => {
             </div>
           </div>
           <p v-if="state.startDateIsDefault" class="text-desc mt-1.5 text-[#8A5A00]" data-testid="start-date-default">你貼的行程沒寫出發日，先用預設日期，改成你的出發日就好。</p>
+        </div>
+
+        <!-- 再去一個城市（陸路接得上的組合，3 天以上）：跟建立新行程同一個元件；晚數照第 2 步的住宿 -->
+        <div v-if="cityPartners.length" class="rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5">
+          <SecondCityPicker
+            :city-name="cityShortName(firstCityId)"
+            :partners="cityPartners"
+            :second-city="secondCityId"
+            nights-hint="每個城市住幾晚，到第 2 步填住宿時決定。"
+            @select="pickSecondCity"
+          />
         </div>
 
         <!-- 旅遊風格：建立時選的帶進來，這裡可改，不用重選 -->

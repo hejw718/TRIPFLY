@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-// 新建行程「再去一個城市」（data/cityCombos.ts）：只列陸路接得上的城市，第一城進、第二城出；
+// 新建行程與規劃器第 1 步共用「再去一個城市」（data/cityCombos.ts）：只列陸路接得上的城市，第一城進、第二城出；
 // 選了以後兩城各住幾晚先自動分，使用者可以加減（總晚數不變，一邊多一晚另一邊就少一晚）
 const props = defineProps<{
   cityName: string;
   partners: Array<{ cityId: string; name: string; transfer: string }>;
   secondCity: string | null;
-  firstNights: number;
-  secondNights: number;
+  firstNights?: number;
+  secondNights?: number;
+  /** 不在這裡分晚數時顯示的說明（規劃器第 1 步：晚數照第 2 步的住宿） */
+  nightsHint?: string;
 }>();
 const emit = defineEmits<{
   select: [cityId: string | null];
@@ -17,10 +19,10 @@ const emit = defineEmits<{
 
 const chosen = computed(() => props.partners.find((p) => p.cityId === props.secondCity) || null);
 const rows = computed(() =>
-  chosen.value
+  chosen.value && !props.nightsHint
     ? [
-        { key: "first", name: props.cityName, nights: props.firstNights, delta: 1 as const },
-        { key: "second", name: chosen.value.name, nights: props.secondNights, delta: -1 as const },
+        { key: "first", name: props.cityName, nights: props.firstNights ?? 0, delta: 1 as const },
+        { key: "second", name: chosen.value.name, nights: props.secondNights ?? 0, delta: -1 as const },
       ]
     : [],
 );
@@ -61,7 +63,8 @@ const rows = computed(() =>
       </button>
     </div>
 
-    <div v-if="chosen" class="mt-3 divide-y divide-[#E6EEF3] rounded-xl border border-[#D7E1E8] bg-white px-3">
+    <p v-if="chosen && nightsHint" class="text-desc mt-2 text-[#566C7C]">{{ nightsHint }}</p>
+    <div v-if="rows.length" class="mt-3 divide-y divide-[#E6EEF3] rounded-xl border border-[#D7E1E8] bg-white px-3">
       <div
         v-for="row in rows"
         :key="row.key"
@@ -84,7 +87,7 @@ const rows = computed(() =>
             type="button"
             class="text-section flex h-11 w-11 items-center justify-center rounded-full text-[#4A6B5D] disabled:text-[#C9D6DF]"
             :aria-label="`${row.name}多住一晚`"
-            :disabled="(row.key === 'first' ? secondNights : firstNights) <= 1"
+            :disabled="(row.key === 'first' ? secondNights ?? 0 : firstNights ?? 0) <= 1"
             @click="emit('adjust', row.delta)"
           >
             ＋
