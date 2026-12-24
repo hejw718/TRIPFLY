@@ -1,5 +1,6 @@
 // 每天的標題自動跟著內容走：「第 2 天（海雲台藍線公園＋CLUB D OASIS）」。
 // 自動排行程產生時、規劃器裡改了景點之後都用這一套；使用者自己取的標題不動。
+import { shortPlaceName } from './placeName'
 import type { FlightSchedule, Place } from '~/types/travel'
 
 // 當天標題講去哪：取當天前兩個景點（不算住宿、機場車站、餐廳），
@@ -7,7 +8,7 @@ import type { FlightSchedule, Place } from '~/types/travel'
 export function dayHighlightLabel(dayPlaces: Place[]): string {
   const names = dayPlaces
     .filter((p) => !['住宿區域', '交通樞紐', '知名餐廳'].includes(p.category) && !p.id.startsWith('meal-'))
-    .map((p) => p.name.replace(/（[^）]*）|\([^)]*\)/g, '').trim())
+    .map((p) => shortPlaceName(p.name))
     .filter((name, i, all) => name && all.indexOf(name) === i)
   return names.slice(0, 2).join('＋')
 }

@@ -1,4 +1,5 @@
 import type { DayMeetup, PlannerState } from '~/types/travel'
+import { shortPlaceName } from './placeName'
 
 // 每日集合時間＋地點：手冊、分享連結、LINE／列印會帶；公開攻略不帶（發布是白名單）。
 export const MEETUP_PLACE_MAX_CHARS = 60
@@ -49,6 +50,6 @@ export function meetupLabel(m: DayMeetup | undefined, fallbackTime?: string): st
 /** 地點快選：當天早上住的飯店大廳、第一站（去重） */
 export function meetupPlaceSuggestions(opts: { hotelName?: string; firstStopName?: string }): string[] {
   const hotel = opts.hotelName?.trim()
-  const list = [hotel ? `${hotel} 大廳` : '飯店大廳', opts.firstStopName?.trim() || '']
+  const list = [hotel ? `${hotel} 大廳` : '飯店大廳', opts.firstStopName ? shortPlaceName(opts.firstStopName) : '']
   return [...new Set(list.filter(Boolean))]
 }

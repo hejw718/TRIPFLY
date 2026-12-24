@@ -78,6 +78,10 @@ describe('顯示文字、地點快選', () => {
     expect(meetupPlaceSuggestions({ hotelName: 'Hotel K', firstStopName: '伏見稻荷' })).toEqual(['Hotel K 大廳', '伏見稻荷'])
     expect(meetupPlaceSuggestions({})).toEqual(['飯店大廳'])
     expect(meetupPlaceSuggestions({ firstStopName: '飯店大廳' })).toEqual(['飯店大廳'])
+    expect(meetupPlaceSuggestions({ firstStopName: '釜山樂天世界（Lotte World Adventure Busan）' })).toEqual([
+      '飯店大廳',
+      '釜山樂天世界',
+    ])
   })
 })
 

@@ -3,6 +3,8 @@
 // 把總額拆成早餐／午餐／下午茶／晚餐／門票・體驗，讓人看得出錢花在哪。
 // 拆項加總永遠等於每日總額；金額是粗估，頁面需標明「每人估算」與依據。
 
+import { shortPlaceName } from './placeName'
+
 export interface DayBudgetStopInput {
   name: string
   category?: string
@@ -25,10 +27,6 @@ function startHour(startTime?: string): number | null {
   if (!startTime) return null
   const h = Number(startTime.split(':')[0])
   return Number.isNaN(h) ? null : h
-}
-
-function shortName(name: string): string {
-  return name.replace(/（[^）]*）/g, '').trim()
 }
 
 interface Bucket {
@@ -54,7 +52,7 @@ export function dayBudgetBreakdown(
   for (const stop of stops) {
     const text = `${stop.name} ${stop.category || ''} ${(stop.tags || []).join(' ')} ${stop.note || ''}`
     const hour = startHour(stop.startTime)
-    const name = shortName(stop.name)
+    const name = shortPlaceName(stop.name)
 
     if (TICKET_RE.test(text)) {
       // 門票・體驗用站點本身的估算成本當權重，沒有就抓一個常見票價量級；
@@ -137,7 +135,7 @@ export interface PlannerDayCost {
 export function plannerDayCost(stops: PlannerCostStop[]): PlannerDayCost {
   const items = stops
     .filter((s) => (s.estimatedCostTwd || 0) > 0)
-    .map((s) => ({ name: shortName(s.name), amountTwd: Math.round(s.estimatedCostTwd!) }))
+    .map((s) => ({ name: shortPlaceName(s.name), amountTwd: Math.round(s.estimatedCostTwd!) }))
   const totalTwd = Math.round(items.reduce((sum, s) => sum + s.amountTwd, 0) / 10) * 10
   const unpricedCount = stops.filter((s) => !s.verified && !((s.estimatedCostTwd || 0) > 0)).length
   return { totalTwd, unpricedCount, items }
