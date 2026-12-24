@@ -1,0 +1,117 @@
+<script setup lang="ts">
+// 結算：怎麼還錢（最少轉帳筆數）→ 結算圖 → 每個人的明細 → 匯率。
+import { computed, ref, watch } from "vue";
+import SplitAvatar from "~/components/split/SplitAvatar.vue";
+import SplitSettleImage from "~/components/split/SplitSettleImage.vue";
+import { settleUp, type SplitAction, type SplitBook, type SplitExpense } from "~/utils/splitBill";
+import { memberDetail, splitDateLabel } from "~/utils/splitViews";
+
+const props = defineProps<{ book: SplitBook; meId: string; send: (action: SplitAction) => Promise<boolean> }>();
+
+const twd = (n: number) => `NT$ ${Math.round(n).toLocaleString()}`;
+const memberIndex = (id: string) => props.book.members.findIndex((m) => m.id === id);
+const transfers = computed(() => settleUp(props.book));
+const isMulti = computed(() => props.book.localCode !== "TWD");
+
+// ── 每個人的明細：點名字展開 ──
+const openMemberId = ref("");
+const memberRows = computed(() => props.book.members.map((m) => ({ member: m, detail: memberDetail(props.book, m.id) })));
+/** 某人明細按日期分組（只列他有分到的；他先付的錢在標題列） */
+function personDays(lines: ReturnType<typeof memberDetail>["lines"]) {
+  const out: { date: string; label: string; lines: typeof lines }[] = [];
+  for (const line of lines.filter((l) => l.shareLocal > 0)) {
+    const last = out[out.length - 1];
+    if (last && last.date === line.date) last.lines.push(line);
+    else out.push({ date: line.date, label: splitDateLabel(line.date), lines: [line] });
+  }
+  return out;
+}
+const localFmt = (n: number, e: SplitExpense) =>
+  e.currency === "local" ? `${Math.round(n).toLocaleString()} ${props.book.localLabel}` : twd(n);
+
+// ── 匯率：誰都能改成自己實際換到的 ──
+const rateInput = ref("");
+watch(() => props.book.rateToTwd, (r) => { rateInput.value = r ? String(r) : ""; }, { immediate: true });
+async function saveRate() {
+  if (Number(rateInput.value) === props.book.rateToTwd) return;
+  await props.send({ action: "setInfo", rateToTwd: Number(rateInput.value) });
+}
+</script>
+
+<template>
+<div class="space-y-5">
+  <!-- 怎麼還錢 -->
+  <section class="space-y-2" data-testid="split-settle">
+    <h3 class="text-label px-1 font-bold text-[#1E3240]">怎麼還錢</h3>
+    <div class="rounded-[20px] border border-[#E6EEF3] bg-white p-3.5">
+      <ul v-if="transfers.length" class="space-y-2.5">
+        <li v-for="(t, i) in transfers" :key="i" class="flex items-center gap-2">
+          <SplitAvatar :name="t.fromName" :index="memberIndex(t.from)" size="sm" />
+          <span class="text-body font-medium text-[#1E3240]">{{ t.fromName }}</span>
+          <span class="text-desc text-[#566C7C]" aria-label="給">→</span>
+          <SplitAvatar :name="t.toName" :index="memberIndex(t.to)" size="sm" />
+          <span class="text-body min-w-0 flex-1 truncate font-medium text-[#1E3240]">{{ t.toName }}</span>
+          <span class="text-body font-mono-num shrink-0 font-bold text-[#1E3240]">{{ twd(t.amountTwd) }}</span>
+        </li>
+      </ul>
+      <p v-else class="text-body text-[#566C7C]">大家都打平了，不用轉帳。</p>
+      <div class="mt-3 border-t border-[#F0F4F7] pt-3">
+        <SplitSettleImage :book="book" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 每個人 -->
+  <section class="space-y-2" data-testid="split-people">
+    <h3 class="text-label px-1 font-bold text-[#1E3240]">每個人花了多少</h3>
+    <ul class="overflow-hidden rounded-[20px] border border-[#E6EEF3] bg-white">
+      <li v-for="(row, i) in memberRows" :key="row.member.id" :class="i ? 'border-t border-[#F0F4F7]' : ''">
+        <button
+          type="button"
+          class="flex w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-[#F7FAFB]"
+          :aria-expanded="openMemberId === row.member.id"
+          @click="openMemberId = openMemberId === row.member.id ? '' : row.member.id"
+        >
+          <SplitAvatar :name="row.member.name" :index="memberIndex(row.member.id)" />
+          <span class="min-w-0 flex-1">
+            <span class="text-body block truncate font-medium text-[#1E3240]">{{ row.member.name }}<span v-if="meId === row.member.id" class="font-normal text-[#566C7C]">（我）</span></span>
+            <span class="text-desc font-mono-num block text-[#566C7C]">先付 {{ twd(row.detail.paidTwd) }}</span>
+          </span>
+          <span class="shrink-0 text-right">
+            <span class="text-body font-mono-num block font-semibold text-[#1E3240]">{{ twd(row.detail.shareTwd) }}</span>
+            <span class="text-desc block text-[#566C7C]">該分 {{ openMemberId === row.member.id ? "▴" : "▾" }}</span>
+          </span>
+        </button>
+        <div v-if="openMemberId === row.member.id" class="space-y-2.5 bg-[#F7FAFB] px-3.5 py-3" data-testid="split-person-detail">
+          <p v-if="!personDays(row.detail.lines).length" class="text-desc text-[#566C7C]">還沒有 {{ row.member.name }} 要分的帳。</p>
+          <div v-for="day in personDays(row.detail.lines)" :key="day.date" class="space-y-1">
+            <p class="text-desc font-medium text-[#566C7C]">{{ day.label }}</p>
+            <div v-for="line in day.lines" :key="line.expense.id">
+              <p class="text-body flex items-baseline justify-between gap-3 text-[#1E3240]">
+                <span class="min-w-0 truncate">{{ line.expense.title || "一筆花費" }}</span>
+                <span class="font-mono-num shrink-0">{{ localFmt(line.shareLocal, line.expense) }}</span>
+              </p>
+              <ul v-if="line.items.length" class="text-desc mt-0.5 space-y-0.5 border-l-2 border-[#E3ECE6] pl-2.5 text-[#566C7C]">
+                <li v-for="(it, j) in line.items" :key="j" class="flex justify-between gap-3">
+                  <span class="min-w-0 truncate">{{ it.name }}<template v-if="it.sharedWith > 1">・{{ it.sharedWith }} 人分</template></span>
+                  <span class="font-mono-num shrink-0">{{ Math.round(it.mineLocal).toLocaleString() }}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- 匯率 -->
+  <section v-if="isMulti" class="space-y-1 px-1">
+    <label class="text-desc flex flex-wrap items-center gap-1.5 text-[#566C7C]">
+      匯率 1 {{ book.localLabel }} =
+      <input v-model="rateInput" type="text" inputmode="decimal" class="text-body input input-sm w-24 font-mono-num" aria-label="匯率" data-testid="split-rate" @change="saveRate" />
+      台幣
+    </label>
+    <p class="text-desc text-[#566C7C]">可以改成你們實際換到的匯率，改了所有人的換算都會跟著變。</p>
+  </section>
+</div>
+</template>
