@@ -35,7 +35,7 @@ const remove = (name: string) => { names.value = names.value.filter((n) => n !==
   <ul v-if="names.length" class="flex flex-wrap gap-1.5" aria-label="已加入的人">
     <li v-for="(n, i) in names" :key="n" class="text-desc inline-flex items-center gap-1.5 rounded-full bg-[#EEF3F6] py-1 pl-1 pr-1 text-[#1E3240]">
       <SplitAvatar :name="n" :index="i" size="sm" />
-      {{ n }}<span v-if="meName && n === meName" class="text-[#566C7C]">（我）</span>
+      <span>{{ n }}<span v-if="meName && n === meName" class="text-[#566C7C]">（我）</span></span>
       <button type="button" class="flex h-6 w-6 items-center justify-center rounded-full text-[#566C7C] hover:bg-white hover:text-[#9A3E20]" :aria-label="`拿掉 ${n}`" @click="remove(n)">×</button>
     </li>
   </ul>
