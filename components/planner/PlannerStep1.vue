@@ -60,8 +60,7 @@ const customDestinationInfo = computed(() => {
     <section class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-5">
         <div>
-          <p class="text-mini font-mono-num text-[#4A6B5D] font-semibold">STEP 01</p>
-          <h2 class="text-section font-bold text-[#1E3240] mt-0.5">選擇目的地、日期與移動方式</h2>
+          <h2 class="text-section font-bold text-[#1E3240]">選擇目的地、日期與移動方式</h2>
           <p class="text-desc text-[#566C7C] mt-1">
             先決定要去哪裡玩幾天，系統會自動套用對應的時差與交通計算規則。
           </p>

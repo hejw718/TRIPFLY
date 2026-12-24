@@ -217,8 +217,7 @@ const hasFlightData = computed(() => {
   <section class="space-y-5 pb-6">
     <div class="paper-panel p-5 sm:p-6 space-y-4">
       <div>
-        <p class="text-mini font-mono-num text-[#4A6B5D] font-semibold">STEP 02</p>
-        <h2 class="text-section font-bold text-[#1E3240] mt-0.5">{{ isLocal ? "喜好與移動方式（選填，可略過）" : "喜好・班機・住宿（選填，可略過）" }}</h2>
+        <h2 class="text-section font-bold text-[#1E3240]">{{ isLocal ? "喜好與移動方式（選填，可略過）" : "喜好・班機・住宿（選填，可略過）" }}</h2>
         <p class="text-desc text-[#566C7C] mt-1">
           <template v-if="isLocal">只排當地：不排航班和住宿，直接去排景點就好。</template>
           <template v-else>支援填入一間或多間飯店（可直接貼 Google Maps 分享連結），也能先略過直接去排景點。</template>

@@ -3541,7 +3541,7 @@ function onAlertAction(key: "rain-swap") {
             @keydown.enter.prevent
           />
           <p class="text-desc flex w-full flex-wrap items-center gap-x-1 text-[#566C7C]">
-            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden min-w-0 sm:inline"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true" :class="isReadonly ? '' : 'hidden sm:inline'">・</span><span class="whitespace-nowrap" :class="isReadonly ? '' : 'hidden sm:inline'">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true">・</span><span class="whitespace-nowrap">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap"><span class="hidden sm:inline">已自動</span>儲存 {{ lastSavedAt }}</span></template>
+            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden min-w-0 sm:inline"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true" :class="isReadonly ? '' : 'hidden sm:inline'">・</span><span class="whitespace-nowrap" :class="isReadonly ? '' : 'hidden sm:inline'">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap"><span class="hidden sm:inline">已自動</span>儲存 {{ lastSavedAt }}</span></template>
           </p>
         </div>
 
@@ -3659,7 +3659,6 @@ function onAlertAction(key: "rain-swap") {
       <!-- 動作列：手機一排等寬（跟下面 STEP 四格對齊），復原收進「更多」；桌機照舊靠左排 -->
       <div class="flex items-center gap-1.5 sm:flex-wrap sm:gap-2">
         <button
-          v-if="plannerStep !== 4"
           type="button"
           class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-1 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
           :class="totalStopsCount === 0 ? 'opacity-60' : ''"
@@ -3674,7 +3673,6 @@ function onAlertAction(key: "rain-swap") {
         </button>
 
         <button
-          v-if="plannerStep !== 4"
           type="button"
           class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto max-sm:text-label inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-1 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
           :disabled="creatingCloudTrip"
@@ -3687,7 +3685,7 @@ function onAlertAction(key: "rain-swap") {
         </button>
 
         <button
-          v-if="plannerStep !== 4 && !isReadonly"
+          v-if="!isReadonly"
           type="button"
           class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto sm:shrink-0 max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] text-[#1E3240] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
           data-testid="open-wish-pool"
@@ -3708,11 +3706,10 @@ function onAlertAction(key: "rain-swap") {
           ↶ 復原
         </button>
 
-        <div class="relative sm:flex-none sm:basis-auto sm:shrink-0" :class="plannerStep === 4 ? 'ml-auto shrink-0' : 'min-w-0 flex-1 basis-0'">
+        <div class="relative min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto sm:shrink-0">
           <button
             type="button"
-            class="w-full max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] font-medium sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
-            :class="plannerStep === 4 ? 'px-3.5' : 'px-1'"
+            class="w-full max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showMoreActions"
             @click="showMoreActions = !showMoreActions"
           >
@@ -3771,12 +3768,12 @@ function onAlertAction(key: "rain-swap") {
 
       <div
         v-if="authLoaded && !authUser && !isReadonly && totalStopsCount > 0 && !guestSavePromptDismissed"
-        class="text-desc relative flex items-center gap-2 rounded-2xl border border-[#E1EAF0] bg-[#F8FAFB] py-1.5 pl-3.5 pr-10 text-[#566C7C] sm:flex-wrap sm:py-2.5"
+        class="text-desc flex items-center gap-2 text-[#566C7C]"
       >
         <span class="min-w-0 flex-1 sm:min-w-[200px]"><span class="sm:hidden">登入保存，換手機也找得到</span><span class="hidden sm:inline">登入後這份行程會存進你的帳號，換手機也找得到。</span></span>
         <button
           type="button"
-          class="shrink-0 rounded-full border border-[#D7E1E8] bg-white px-3 sm:px-4 font-medium text-[#566C7C] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-sm"
+          class="shrink-0 font-medium text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]"
           @click="loginWithGoogle()"
         >
           <span class="sm:hidden">登入</span><span class="hidden sm:inline">用 Google 登入保存</span>
@@ -3784,7 +3781,7 @@ function onAlertAction(key: "rain-swap") {
         <button
           type="button"
           aria-label="關閉提示"
-          class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#A9BCC8] transition-colors hover:text-[#1E3240]"
+          class="-mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8FA4B3] transition-colors hover:text-[#1E3240]"
           @click="guestSavePromptDismissed = true"
         >
           ✕
@@ -4414,7 +4411,6 @@ function onAlertAction(key: "rain-swap") {
     <section v-if="plannerStep === 4" class="space-y-5 pb-6">
       <!-- 精簡摘要卡：一句話結論 -->
       <div class="paper-panel p-5 sm:p-6 space-y-2">
-        <p class="text-mini font-mono-num text-[#4A6B5D] font-semibold">STEP 04</p>
         <h2 class="text-section font-bold text-[#1E3240]">{{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前還有 ${readinessFixCount} 件事要確認` : "行程準備完成" }}</h2>
         <p v-if="totalStopsCount === 0" class="text-desc text-[#566C7C]">
           這份行程目前 0 站，先回時間軸加入至少 1 個景點，才能公開分享。
@@ -4527,10 +4523,10 @@ function onAlertAction(key: "rain-swap") {
             v-if="plannerStep > 1 && plannerStep !== 3"
             type="button"
             class="shrink-0 w-[104px] sm:w-[176px] rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] font-medium transition-colors btn-h-md whitespace-nowrap"
-            :title="plannerStep === 4 ? '回到第 3 步修改景點' : '上一步：目的地與日期'"
+            :title="plannerStep === 4 ? '上一步：時間軸' : '上一步：目的地與日期'"
             @click="goToPlannerStep((plannerStep - 1) as PlannerStep)"
           >
-            {{ plannerStep === 4 ? '← 回時間軸' : '← 上一步' }}
+            ← 上一步
           </button>
           <div v-if="plannerStep !== 3" class="flex-1 min-w-0"></div>
           <div v-if="plannerStep === 3" class="relative flex-1 min-w-0">

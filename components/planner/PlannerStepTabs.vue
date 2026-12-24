@@ -9,7 +9,8 @@ defineProps<{
 defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
 </script>
 
-<!-- 手機一排四格（只放步驟號＋短名，不佔掉半個螢幕）；桌機維持完整標題 -->
+<!-- 手機一排四格（只放步驟號＋短名，不佔掉半個螢幕）；桌機維持完整標題。
+     ✓ 只標「填了東西」的步驟：02 有班機或住宿、03 有景點（01 一定有目的地，不標） -->
 <template>
 <button
   v-for="item in steps"
@@ -38,8 +39,7 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
   </div>
   <span
     v-if="
-      (item.step === 1 && hasFlight) ||
-      (item.step === 2 && hasHotel) ||
+      (item.step === 2 && (hasFlight || hasHotel)) ||
       (item.step === 3 && hasStops)
     "
     class="absolute right-1 top-1 h-3.5 w-3.5 sm:static sm:h-5 sm:w-5 shrink-0 rounded-full flex items-center justify-center"
