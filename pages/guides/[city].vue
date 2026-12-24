@@ -6,6 +6,7 @@ import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { estimateTravelMinutes, formatDurationZh } from '~/utils/routeMath'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { activeCoupons, couponHref } from '~/data/koreaCoupons'
+import { breadcrumbDestinationLabel } from '~/utils/breadcrumbLabel'
 
 const route = useRoute()
 const { trackEvent } = useAnalytics()
@@ -212,12 +213,12 @@ onBeforeUnmount(() => {
   <article v-if="guide" class="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-12">
     <!-- 頂部麵包屑與城市切換 -->
     <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-      <nav aria-label="麵包屑" class="font-mono-num text-mini uppercase tracking-[0.14em] text-[#566C7C] flex items-center gap-2">
-        <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
-        <span>/</span>
-        <NuxtLink to="/guides" class="hover:text-[#1E3240] transition-colors">GUIDES</NuxtLink>
-        <span>/</span>
-        <span class="text-[#1E3240]">{{ guide.cityName }}</span>
+      <nav aria-label="麵包屑" class="font-mono-num text-mini tracking-[0.08em] text-[#566C7C] flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap">
+        <NuxtLink to="/" class="shrink-0 hover:text-[#1E3240]">首頁</NuxtLink>
+        <span class="shrink-0" aria-hidden="true">/</span>
+        <NuxtLink to="/guides" class="shrink-0 hover:text-[#1E3240] transition-colors">城市攻略</NuxtLink>
+        <span class="shrink-0" aria-hidden="true">/</span>
+        <span class="min-w-0 truncate text-[#1E3240]" :title="guide.cityName">{{ breadcrumbDestinationLabel(guide.cityName) }}</span>
       </nav>
 
       <div class="flex gap-2">

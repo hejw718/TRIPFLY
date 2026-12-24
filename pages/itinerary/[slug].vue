@@ -41,6 +41,7 @@ import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { getItineraryCover } from "~/utils/itineraryCover";
 import { isDayTripItinerary, isLocalItinerary } from "~/utils/tripKind";
 import { partyLabelForItinerary } from "~/utils/partyLabel";
+import { breadcrumbDestinationLabel } from "~/utils/breadcrumbLabel";
 import { dayBudgetBreakdown } from "~/utils/dayBudget";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import { passBuyWhere } from "~/utils/passBuyWhere";
@@ -1211,13 +1212,13 @@ const hasSameRegionRelated = computed(() =>
     <div class="mb-5 space-y-3">
       <nav
         aria-label="麵包屑"
-        class="font-mono-num text-mini uppercase tracking-[0.14em] text-[#566C7C] flex items-center gap-2"
+        class="font-mono-num text-mini tracking-[0.08em] text-[#566C7C] flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap"
       >
-        <NuxtLink to="/" class="hover:text-[#1E3240]">HOME</NuxtLink>
-        <span>/</span>
-        <NuxtLink to="/itinerary" class="hover:text-[#1E3240] transition-colors">行程攻略</NuxtLink>
-        <span>/</span>
-        <span class="text-[#1E3240]">{{ itinerary.cityName }}</span>
+        <NuxtLink to="/" class="shrink-0 hover:text-[#1E3240]">首頁</NuxtLink>
+        <span class="shrink-0" aria-hidden="true">/</span>
+        <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#1E3240] transition-colors">行程攻略</NuxtLink>
+        <span class="shrink-0" aria-hidden="true">/</span>
+        <span class="min-w-0 truncate text-[#1E3240]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
       </nav>
       <p class="text-xs text-[#566C7C]">
         {{ itinerary.authorName || "直直走" }} 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
