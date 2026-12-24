@@ -479,6 +479,15 @@ const DIRECT_TICKET_PRODUCTS: Array<{
     ['KKday', 'https://www.kkday.com/en/product/2768-n-seoul-tower-observatory-ticket-south-korea']
   ]),
   P(/晴空塔|skytree/i, [['Klook', 'https://www.klook.com/en-US/activity/41352-tokyo-skytree/']]),
+  // 福岡塔／九州國立博物館（2026-12-24 查證直達商品頁）
+  P(/福岡塔|fukuoka tower/i, [
+    ['Klook', 'https://www.klook.com/activity/19854-tower-entrance-ticket-fukuoka/'],
+    ['KKday', 'https://www.kkday.com/en/product/18813-japan-fukuoka-tower-e-ticket']
+  ]),
+  P(/九州國立博物館|kyushu national museum/i, [
+    ['Klook', 'https://www.klook.com/activity/35833-kyushu-national-museum-admission/'],
+    ['KKday', 'https://www.kkday.com/en/product/568052']
+  ]),
   P(/梅田藍天|空中庭園展望台/, [
     ['Klook', 'https://www.klook.com/en-US/activity/35861-umeda-sky-building-kuchu-teien-observatory-ticket/']
   ]),

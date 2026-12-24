@@ -65,6 +65,26 @@ describe('公開頁單點景點票彙整', () => {
     expect(items.map((item) => item.label)).toEqual(['水族館門票', '天空膠囊列車票券'])
   })
 
+  it('福岡：福岡塔與九州國立博物館都進彙整，Klook／KKday 直達', () => {
+    const items = collectStopTicketSummary({
+      days: [
+        day(2, [{ placeId: 'kyushu-fukuoka-tower', name: '福岡塔' }]),
+        day(4, [{ placeId: 'kyushu-kyushu-national-museum', name: '九州國立博物館' }]),
+      ],
+      cityName: '福岡',
+      passes: [],
+    })
+    expect(items.map((item) => item.label)).toEqual(['展望台門票', '博物館門票'])
+    expect(items.map((item) => item.dayNumbers)).toEqual([[2], [4]])
+    for (const item of items) {
+      expect(item.links.map((link) => link.provider)).toEqual(['Klook', 'KKday'])
+    }
+    expect(decodeURIComponent(items[0].links[0].url)).toContain('activity/19854-tower-entrance-ticket-fukuoka')
+    expect(items[0].links[1].url).toContain('product/18813-japan-fukuoka-tower-e-ticket')
+    expect(decodeURIComponent(items[1].links[0].url)).toContain('activity/35833-kyushu-national-museum-admission')
+    expect(items[1].links[1].url).toContain('product/568052')
+  })
+
   it('餐廳備註提到景點不收，同票券多天出現只列一次', () => {
     const items = collectStopTicketSummary({
       days: [

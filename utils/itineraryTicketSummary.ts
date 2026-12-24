@@ -18,6 +18,7 @@ const TICKET_RULE_IDS = new Set([
   'theme-park',
   'aquarium',
   'tower',
+  'museum',
   'sky-capsule',
   'beach-train',
   'cable-car',

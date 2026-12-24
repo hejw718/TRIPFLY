@@ -63,8 +63,16 @@ const RULES: HintRule[] = [
   },
   {
     id: "tower",
-    keywords: ["首爾塔", "展望台", "晴空塔", "SKY"],
+    keywords: ["首爾塔", "福岡塔", "展望台", "晴空塔", "SKY"],
     label: "展望台門票",
+    actionLabel: "查看票價",
+    keyword: ({ stopName }) => `${cleanStopName(stopName)} 門票`.trim(),
+  },
+  {
+    // 只收已查證有直達商品的博物館，泛稱博物館不推（多數現場買即可）
+    id: "museum",
+    keywords: ["九州國立博物館"],
+    label: "博物館門票",
     actionLabel: "查看票價",
     keyword: ({ stopName }) => `${cleanStopName(stopName)} 門票`.trim(),
   },
