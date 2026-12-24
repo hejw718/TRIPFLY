@@ -70,13 +70,26 @@ export interface ReceiptCurrencyFit {
   extract: ReceiptExtract
   /** 這筆要用帳本的哪個幣別；undefined＝看不出來，維持表單目前的選擇 */
   currency?: 'local' | 'TWD'
-  /** 有換算或對不上時給使用者看的一句話；沒事是空字串 */
+  /** 換成台幣時用的幣別和匯率（畫面上可以改匯率重算） */
+  fx?: { label: string; rateToTwd: number }
+  /** 查不到匯率時的提醒；沒事是空字串 */
   note: string
+}
+
+/** 收據金額照匯率換成台幣（整數，至少 1） */
+export function convertReceiptToTwd(ex: ReceiptExtract, rateToTwd: number): ReceiptExtract {
+  const toTwd = (n: number) => Math.max(1, Math.round(n * rateToTwd))
+  return {
+    ...ex,
+    currency: 'TWD',
+    items: ex.items.map((it) => ({ ...it, amount: toTwd(it.amount) })),
+    total: ex.total === undefined ? undefined : toTwd(ex.total),
+  }
 }
 
 /**
  * 收據幣別對到帳本：帳本只記「當地幣＋台幣」。收據是第三種幣別（例如台幣帳本拍到韓幣收據）時，
- * 用內建約略匯率換成台幣並說明；查不到匯率就不換、只提醒確認，不能把韓幣金額直接當台幣記。
+ * 用內建約略匯率換成台幣（畫面上可改匯率）；查不到匯率就不換、只提醒確認，不能把韓幣金額直接當台幣記。
  */
 export function fitReceiptCurrency(
   ex: ReceiptExtract,
@@ -91,16 +104,11 @@ export function fitReceiptCurrency(
   if (!known || !(known.rateToTwd > 0)) {
     return { extract: ex, note: `這張收據看起來是 ${code}，帳本沒有這個幣別，金額沒有換算，記之前確認一下。` }
   }
-  const toTwd = (n: number) => Math.max(1, Math.round(n * known.rateToTwd))
   return {
-    extract: {
-      ...ex,
-      currency: 'TWD',
-      items: ex.items.map((it) => ({ ...it, amount: toTwd(it.amount) })),
-      total: ex.total === undefined ? undefined : toTwd(ex.total),
-    },
+    extract: convertReceiptToTwd(ex, known.rateToTwd),
     currency: 'TWD',
-    note: `${known.label}收據已用約 1 ${known.label} = ${known.rateToTwd} 台幣換成台幣，跟刷卡金額可能有差，可以直接改。`,
+    fx: { label: known.label, rateToTwd: known.rateToTwd },
+    note: '',
   }
 }
 

@@ -3,6 +3,7 @@
 import { computed, ref } from "vue";
 import { deliverPng, renderElementToPng } from "~/utils/exportTripImage";
 import { settleUp, splitBalances, splitTotalTwd, type SplitBook } from "~/utils/splitBill";
+import { fxLabel } from "~/utils/fxDisplay";
 import { groupExpensesByDate, splitDateRangeLabel } from "~/utils/splitViews";
 
 const props = defineProps<{ book: SplitBook }>();
@@ -92,7 +93,7 @@ async function generate() {
       </template>
 
       <div class="my-4 border-t border-dashed border-[#C9D5DD]"></div>
-      <p v-if="isMulti" class="text-mini text-[#566C7C]">以 1 {{ book.localLabel }} = {{ book.rateToTwd }} 台幣換算</p>
+      <p v-if="isMulti" class="text-mini text-[#566C7C]">以 {{ fxLabel(book.rateToTwd, book.localLabel) }} 換算</p>
       <p class="text-mini mt-1 text-[#566C7C]">直直走 SmoothWay・旅行分帳</p>
     </div>
   </div>

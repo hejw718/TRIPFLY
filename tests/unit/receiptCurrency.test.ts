@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitReceiptCurrency, type ReceiptExtract } from '~/utils/receiptImport'
+import { convertReceiptToTwd, fitReceiptCurrency, type ReceiptExtract } from '~/utils/receiptImport'
 
 const rates = [
   { code: 'TWD', label: '台幣', rateToTwd: 1 },
@@ -25,8 +25,8 @@ describe('fitReceiptCurrency', () => {
     expect(r.currency).toBe('TWD')
     expect(r.extract.total).toBe(1598)
     expect(r.extract.items.map((i) => i.amount)).toEqual([846, 752])
-    expect(r.note).toContain('韓幣')
-    expect(r.note).toContain('0.0235')
+    expect(r.fx).toEqual({ label: '韓幣', rateToTwd: 0.0235 })
+    expect(r.note).toBe('')
   })
 
   it('韓幣帳本拍到日幣收據：換成台幣', () => {
@@ -48,5 +48,11 @@ describe('fitReceiptCurrency', () => {
     const r = fitReceiptCurrency({ ...krw, currency: undefined }, 'TWD', rates)
     expect(r.currency).toBeUndefined()
     expect(r.note).toBe('')
+  })
+
+  it('改匯率重算：1 台幣 = 40 韓幣', () => {
+    const ex = convertReceiptToTwd(krw, 1 / 40)
+    expect(ex.total).toBe(1700)
+    expect(ex.items.map((i) => i.amount)).toEqual([900, 800])
   })
 })

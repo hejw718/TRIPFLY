@@ -51,8 +51,8 @@ describe('dayTransportCost', () => {
       ],
       busan,
     )
-    // 1,600 + 計程車 4,800+4×750=7,800 → ₩9,400 × 0.0235 ≈ 221
-    expect(cost).toEqual({ amountTwd: 221, legCount: 2, unpricedCount: 2 })
+    // 1,600 + 計程車 4,800+4×750=7,800 → ₩9,400 × 0.025（1 台幣 = 40 韓幣）= 235
+    expect(cost).toEqual({ amountTwd: 235, legCount: 2, unpricedCount: 2 })
   })
   it('沒有票價資料的目的地全部算沒資料', () => {
     const cost = dayTransportCost([leg({ fromCity: '台北', toCity: '台北' })], { cityId: 'busan', customDestination: '冰島', placeHint: '冰島' })

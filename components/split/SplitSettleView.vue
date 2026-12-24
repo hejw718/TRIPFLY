@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 import SplitAvatar from "~/components/split/SplitAvatar.vue";
 import SplitSettleImage from "~/components/split/SplitSettleImage.vue";
 import { isSplitSettled, settleUp, type SplitAction, type SplitBook, type SplitExpense, type SplitTransfer } from "~/utils/splitBill";
+import { fxFromInput, fxInputValue, fxPerTwd } from "~/utils/fxDisplay";
 import { memberDetail, splitDateLabel } from "~/utils/splitViews";
 
 const props = defineProps<{ book: SplitBook; meId: string; busy: boolean; send: (action: SplitAction) => Promise<boolean> }>();
@@ -41,11 +42,15 @@ const localFmt = (n: number, e: SplitExpense) =>
   e.currency === "local" ? `${Math.round(n).toLocaleString()} ${props.book.localLabel}` : twd(n);
 
 // ── 匯率：誰都能改成自己實際換到的 ──
+// 照台灣人習慣的方向輸入：韓幣寫「1 台幣 = 40 韓幣」，日幣寫「1 日幣 = 0.21 台幣」（見 utils/fxDisplay.ts）
 const rateInput = ref("");
-watch(() => props.book.rateToTwd, (r) => { rateInput.value = r ? String(r) : ""; }, { immediate: true });
+const ratePerTwd = computed(() => fxPerTwd(props.book.rateToTwd));
+watch(() => props.book.rateToTwd, (r) => { rateInput.value = fxInputValue(r); }, { immediate: true });
 async function saveRate() {
-  if (Number(rateInput.value) === props.book.rateToTwd) return;
-  await props.send({ action: "setInfo", rateToTwd: Number(rateInput.value) });
+  const rate = fxFromInput(rateInput.value, ratePerTwd.value);
+  if (rate === null) { rateInput.value = fxInputValue(props.book.rateToTwd); return; }
+  if (rateInput.value === fxInputValue(props.book.rateToTwd)) return;
+  await props.send({ action: "setInfo", rateToTwd: rate });
 }
 </script>
 
@@ -139,9 +144,9 @@ async function saveRate() {
   <!-- 匯率 -->
   <section v-if="isMulti" class="space-y-1 px-1">
     <label class="text-desc flex flex-wrap items-center gap-1.5 text-[#566C7C]">
-      匯率 1 {{ book.localLabel }} =
+      匯率 {{ ratePerTwd ? "1 台幣" : `1 ${book.localLabel}` }} =
       <input v-model="rateInput" type="text" inputmode="decimal" class="text-body input input-sm w-24 font-mono-num" aria-label="匯率" data-testid="split-rate" @change="saveRate" />
-      台幣
+      {{ ratePerTwd ? book.localLabel : "台幣" }}
     </label>
     <p class="text-desc text-[#566C7C]">可以改成你們實際換到的匯率，改了所有人的換算都會跟著變。</p>
   </section>

@@ -667,7 +667,7 @@ export function getRecommendedPassesFor(
 
 const COUNTRY_CURRENCIES: Record<string, { code: string; label: string; rateToTwd: number }> = {
   日本: { code: 'JPY', label: '日幣', rateToTwd: 0.21 },
-  韓國: { code: 'KRW', label: '韓幣', rateToTwd: 0.0235 },
+  韓國: { code: 'KRW', label: '韓幣', rateToTwd: 0.025 },
   台灣: { code: 'TWD', label: '台幣', rateToTwd: 1 },
   泰國: { code: 'THB', label: '泰銖', rateToTwd: 0.92 },
   越南: { code: 'VND', label: '越南盾', rateToTwd: 0.0013 },

@@ -6,7 +6,8 @@ import SplitAvatar from "~/components/split/SplitAvatar.vue";
 import SplitReceiptItems, { type ItemDraft } from "~/components/split/SplitReceiptItems.vue";
 import { compressImageFile } from "~/utils/imageCompress";
 import { listKnownCurrencies } from "~/utils/destination";
-import { RECEIPT_MAX_PHOTOS, fitReceiptCurrency, receiptTitle, type ReceiptExtract } from "~/utils/receiptImport";
+import { fxFromInput, fxInputValue, fxPerTwd } from "~/utils/fxDisplay";
+import { RECEIPT_MAX_PHOTOS, convertReceiptToTwd, fitReceiptCurrency, receiptTitle, type ReceiptExtract } from "~/utils/receiptImport";
 import { SPLIT_MAX_SHARE, type SplitAction, type SplitBook, type SplitExpense } from "~/utils/splitBill";
 import { expenseDate, localYmd } from "~/utils/splitViews";
 
@@ -40,8 +41,12 @@ const date = ref(localYmd());
 const receiptReading = ref(false);
 const receiptProgress = ref("");
 const receiptError = ref("");
-/** 收據幣別換算說明（例如韓幣收據換成台幣） */
+/** 查不到匯率時的提醒 */
 const receiptNote = ref("");
+/** 收據是帳本沒有的幣別、已換成台幣：記原始金額，改匯率時整張重算 */
+interface ReceiptFx { label: string; rateToTwd: number; original: ReceiptExtract }
+const receiptFx = ref<ReceiptFx | null>(null);
+const fxInput = ref("");
 
 function reset() {
   editingId.value = null;
@@ -58,6 +63,7 @@ function reset() {
   items.value = null;
   receiptError.value = "";
   receiptNote.value = "";
+  receiptFx.value = null;
   receiptQueue.value = [];
   receiptTotal.value = 0;
 }
@@ -112,7 +118,7 @@ const RECEIPT_ERROR: Record<string, string> = {
   "no-items": "沒在照片裡找到品項。拍正一點、整張收據入鏡再試一次，或改手動逐項輸入。",
 };
 /** 讀出好幾張收據時各記一筆：讀好的排隊，記完一筆自動帶下一張 */
-interface ReceiptDraft { items: ItemDraft[]; amount: string; currency?: "local" | "TWD"; title: string; date?: string; note: string }
+interface ReceiptDraft { items: ItemDraft[]; amount: string; currency?: "local" | "TWD"; title: string; date?: string; note: string; fx: ReceiptFx | null }
 const receiptQueue = ref<ReceiptDraft[]>([]);
 const receiptTotal = ref(0);
 
@@ -130,15 +136,28 @@ const toDrafts = (ex: ReceiptExtract): ItemDraft[] =>
 const draftsSum = (list: ItemDraft[]) => Math.round(list.reduce((sum, it) => sum + (Number(it.amount) || 0), 0) * 100) / 100;
 const knownCurrencies = listKnownCurrencies();
 function draftFrom(raw: ReceiptExtract): ReceiptDraft {
-  const { extract: ex, currency: cur, note } = fitReceiptCurrency(raw, props.book.localCode, knownCurrencies);
+  const { extract: ex, currency: cur, note, fx } = fitReceiptCurrency(raw, props.book.localCode, knownCurrencies);
   const list = toDrafts(ex);
-  return { items: list, amount: String(ex.total ?? draftsSum(list)), currency: cur, title: receiptTitle(ex.items), date: ex.date, note };
+  return { items: list, amount: String(ex.total ?? draftsSum(list)), currency: cur, title: receiptTitle(ex.items), date: ex.date, note, fx: fx ? { ...fx, original: raw } : null };
+}
+/** 改收據匯率：用原始金額整張重算，品項分給誰不變 */
+function applyReceiptFx() {
+  const fx = receiptFx.value;
+  if (!fx || !items.value) return;
+  const rate = fxFromInput(fxInput.value, fxPerTwd(fx.rateToTwd));
+  if (rate === null) { fxInput.value = fxInputValue(fx.rateToTwd); return; }
+  const ex = convertReceiptToTwd(fx.original, rate);
+  items.value = items.value.map((it, i) => (ex.items[i] ? { ...it, amount: String(ex.items[i].amount) } : it));
+  amount.value = String(ex.total ?? draftsSum(items.value));
+  receiptFx.value = { ...fx, rateToTwd: rate };
 }
 function loadDraft(d: ReceiptDraft) {
   items.value = d.items;
   amount.value = d.amount;
   if (d.currency) currency.value = d.currency;
   receiptNote.value = d.note;
+  receiptFx.value = d.fx;
+  fxInput.value = d.fx ? fxInputValue(d.fx.rateToTwd) : "";
   if (d.date) date.value = d.date;
   if (!title.value) title.value = d.title;
 }
@@ -288,6 +307,14 @@ defineExpose({ reset, edit, readReceipts });
   <p v-if="receiptReading" class="text-desc text-[#566C7C]">{{ receiptProgress }}</p>
   <p v-if="receiptError" class="text-desc text-[#9A3E20]" role="alert">{{ receiptError }}</p>
   <p v-if="receiptNote" class="text-desc rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" role="status" data-testid="split-receipt-note">{{ receiptNote }}</p>
+  <div v-if="receiptFx" class="text-desc space-y-1.5 rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" role="status" data-testid="split-receipt-fx">
+    <p>{{ receiptFx.label }}收據已換成台幣，匯率可以改成你實際刷到的。</p>
+    <label class="flex flex-wrap items-center gap-1.5">
+      <template v-if="fxPerTwd(receiptFx.rateToTwd)">1 台幣 =</template><template v-else>1 {{ receiptFx.label }} =</template>
+      <input v-model="fxInput" type="text" inputmode="decimal" class="text-body input input-sm w-24 font-mono-num" aria-label="收據匯率" data-testid="split-receipt-rate" @change="applyReceiptFx" />
+      {{ fxPerTwd(receiptFx.rateToTwd) ? receiptFx.label : "台幣" }}
+    </label>
+  </div>
 
   <!-- 誰付的 -->
   <div class="space-y-1.5">
