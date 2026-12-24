@@ -607,31 +607,33 @@ async function handlePendingConfirm() {
   });
 }
 
-function removeLastDay() {
-  if (isReadonly.value || state.value.days.length <= 1) return;
-  const lastDay = state.value.days[state.value.days.length - 1];
+// 第 1 步選天數：一次改成 N 天。減掉的天數有站點時先問一次（列出會一起刪掉幾站），空天直接減
+function setDayCount(count: number) {
+  if (isReadonly.value) return;
+  const target = Math.min(14, Math.max(1, Math.round(count)));
+  const current = state.value.days.length;
+  if (target === current) return;
+  if (target > current) {
+    pushUndoSnapshot();
+    for (let n = current + 1; n <= target; n++) {
+      state.value.days.push({ dayNumber: n, title: `第 ${n} 天探索路線`, placeIds: [] });
+    }
+    return;
+  }
+  const removed = state.value.days.slice(target);
+  const stopCount = removed.reduce((sum, d) => sum + countDayStops(d, state.value.customPlaces), 0);
   const doRemove = () => {
     pushUndoSnapshot();
-    state.value.days.pop();
-    if (activeDayIndex.value >= state.value.days.length) {
-      activeDayIndex.value = state.value.days.length - 1;
-    }
+    state.value.days.splice(target);
+    if (activeDayIndex.value >= target) activeDayIndex.value = target - 1;
   };
-  // 最後一天還有站點時，減天數等於刪掉那天的行程，要先確認；空天直接減
-  const lastDayStopCount = countDayStops(lastDay, state.value.customPlaces);
-  if (lastDay && lastDayStopCount > 0) {
-    askConfirm(
-      `刪除第 ${state.value.days.length} 天？`,
-      `第 ${state.value.days.length} 天還有 ${lastDayStopCount} 個站點，刪除後這些站點會一起不見。`,
-      "刪除",
-      doRemove,
-      { scrollTopAfter: true },
-    );
+  if (stopCount > 0) {
+    const range = removed.length > 1 ? `第 ${target + 1}–${current} 天` : `第 ${current} 天`;
+    askConfirm(`改成 ${target} 天？`, `${range}還有 ${stopCount} 個站點，改了之後這些站點會一起不見。`, "改成 " + target + " 天", doRemove);
     return;
   }
   doRemove();
 }
-
 
 // DAY 頁籤橫向捲動：選中的那天自動捲到完整可見（置中），不要被右邊切掉。
 // 只捲頁籤容器本身，不用 scrollIntoView，避免連帶把整頁垂直捲動一起拉走。
@@ -3837,7 +3839,7 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
     <!-- ==================== STEP 1：基本設定 ==================== -->
-    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" @toggle-style="toggleTravelStyle" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @add-day="addDay" @remove-day="removeLastDay" />
+    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" @toggle-style="toggleTravelStyle" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" />
     <!-- ==================== STEP 2：喜好・班機・住宿 ==================== -->
     <PlannerStep2
       v-if="plannerStep === 2"

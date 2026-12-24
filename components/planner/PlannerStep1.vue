@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // STEP 1：目的地、日期與移動方式（自規劃器主檔拆出）
-import { TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
+import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
+import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
+import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import type { Place, PlannerState } from '~/types/travel'
 import {
   getDestinationTimezoneInfo,
@@ -20,8 +22,7 @@ const emit = defineEmits<{
   (e: 'switchCity', id: Place['cityId']): void
   (e: 'enableCustom'): void
   (e: 'changeCustomDestination', value: string): void
-  (e: 'addDay'): void
-  (e: 'removeDay'): void
+  (e: 'setDays', count: number): void
 }>()
 
 // 自訂目的地輸入：打完（離開輸入框或按 Enter）才送出，由規劃器決定要不要先確認
@@ -35,10 +36,23 @@ watch(
   }
 )
 function commitDestination() {
+  if (props.readonly) return
   const next = destDraft.value.trim()
   if (next === (props.state.customDestination || '').trim()) return
   emit('changeCustomDestination', next)
   destDraft.value = props.state.customDestination || ''
+}
+
+const TRANSPORT_MODES = [
+  { id: 'transit', label: '大眾運輸' },
+  { id: 'car', label: '自駕' },
+  { id: 'taxi', label: '計程車' },
+] as const
+
+function onDaysChange(ev: Event) {
+  emit('setDays', Number((ev.target as HTMLSelectElement).value))
+  // 要確認才刪天數時先跳回目前天數，確認後 state 變了再跟著更新
+  ;(ev.target as HTMLSelectElement).value = String(props.state.days.length)
 }
 
 // 自訂目的地解析結果：顯示「已解析：時區／機場」或「查無」提示
@@ -57,19 +71,113 @@ const customDestinationInfo = computed(() => {
 </script>
 
 <template>
+    <!-- 目的地、日期的版面跟「建立新行程」裡的表單一樣（components/planner/TripCreatorForm.vue），改一邊要兩邊一起改 -->
     <section class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-5">
         <div>
-          <h2 class="text-section font-bold text-[#1E3240]">選擇目的地、日期與移動方式</h2>
+          <h2 class="text-section font-bold text-[#1E3240]">目的地與日期</h2>
           <p class="text-desc text-[#566C7C] mt-1">
             先決定要去哪裡玩幾天，系統會自動套用對應的時差與交通計算規則。
           </p>
         </div>
 
+        <!-- 目的地 -->
+        <div>
+          <h3 class="text-card font-bold text-[#1E3240]">選目的地</h3>
+          <div class="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-9" role="group" aria-label="選擇目的地">
+            <button
+              v-for="city in AUTO_TRIP_CITIES"
+              :key="`step1-city-${city.id}`"
+              type="button"
+              :disabled="readonly"
+              class="text-desc h-11 rounded-xl border transition-colors"
+              :class="
+                !isCustomDestination && state.cityId === city.id
+                  ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]'
+                  : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'
+              "
+              :aria-pressed="!isCustomDestination && state.cityId === city.id"
+              @click="emit('switchCity', city.id as Place['cityId'])"
+            >
+              {{ city.shortName }}
+            </button>
+            <button
+              type="button"
+              :disabled="readonly"
+              class="text-desc col-span-2 h-11 rounded-xl border border-dashed transition-colors sm:col-span-1"
+              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#4A6B5D]/60 bg-white text-[#4A6B5D]'"
+              :aria-pressed="isCustomDestination"
+              @click="emit('enableCustom')"
+            >
+              ＋ 其他國家
+            </button>
+          </div>
+
+          <!-- 其他國家：輸入想去的國家或城市；打完（Enter、選建議或離開輸入框）才送出 -->
+          <div v-if="isCustomDestination" class="mt-2.5 space-y-1.5" @focusout="commitDestination">
+            <label for="custom-dest-input" class="sr-only">輸入想去的國家或城市</label>
+            <CitySuggestInput
+              v-model="destDraft"
+              input-id="custom-dest-input"
+              @enter="commitDestination"
+              @pick="nextTick(commitDestination)"
+            />
+            <p v-if="customDestinationInfo && customDestinationInfo.profile" class="text-desc text-[#385347]">
+              已解析：{{ customDestinationInfo.profile.label }} ·
+              {{ customDestinationInfo.tz.label
+              }}<template v-if="customDestinationInfo.airport?.code">
+                · {{ customDestinationInfo.airport.name }}（{{ customDestinationInfo.airport.code }}）</template
+              ><span v-if="customDestinationInfo.profile.aiLookup" class="text-[#566C7C]">
+                ・名單裡沒有，這是 AI 查到的資料，請確認時差與機場是否正確</span>
+            </p>
+            <p v-else-if="customDestinationInfo && destinationLookupStatus === 'loading'" class="text-desc text-[#566C7C]">
+              名單裡沒有「{{ customDestinationInfo.raw }}」，正在查詢時區、機場與幣別…
+            </p>
+            <p v-else-if="customDestinationInfo" class="text-desc text-[#B84A27]">
+              查無「{{ customDestinationInfo.raw }}」的時區與機場，時差與登機證將顯示「待確認」，不會沿用釜山設定；可改填國家或主要城市名（例如「紐西蘭」）。
+            </p>
+          </div>
+        </div>
+
+        <!-- 日期與天數 -->
+        <div>
+          <div class="rounded-[20px] border border-[#C9D6DF] bg-white p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]">
+            <div class="grid grid-cols-2 items-center divide-x divide-[#E6EEF3]">
+              <div class="px-3 py-2 sm:px-5 sm:py-2.5">
+                <label for="step1-date" class="text-label block text-[#566C7C]">出發日期</label>
+                <input
+                  id="step1-date"
+                  v-model="state.startDate"
+                  :disabled="readonly"
+                  type="date"
+                  class="text-body mt-0.5 h-9 w-full cursor-pointer bg-transparent font-mono-num text-[#1E3240] focus:outline-none"
+                  @change="state.startDateIsDefault = false"
+                />
+              </div>
+              <div class="px-3 py-2 sm:px-5 sm:py-2.5">
+                <label for="step1-days" class="text-label block text-[#566C7C]">天數</label>
+                <div class="relative">
+                  <select
+                    id="step1-days"
+                    :value="state.days.length"
+                    :disabled="readonly"
+                    class="text-body mt-0.5 h-9 w-full min-w-0 cursor-pointer appearance-none bg-transparent pl-0.5 pr-6 font-mono-num text-[#1E3240] focus:outline-none"
+                    @change="onDaysChange"
+                  >
+                    <option v-for="d in 14" :key="d" :value="d">{{ d }} 天 {{ d - 1 }} 夜</option>
+                  </select>
+                  <ChevronIcon class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#566C7C]" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <p v-if="state.startDateIsDefault" class="text-desc mt-1.5 text-[#8A5A00]" data-testid="start-date-default">你貼的行程沒寫出發日，先用預設日期，改成你的出發日就好。</p>
+        </div>
+
         <!-- 旅遊風格：建立時選的帶進來，這裡可改，不用重選 -->
-        <div class="space-y-2.5">
-          <p class="text-desc font-medium text-[#1E3240]">旅遊風格（可複選）</p>
-          <div class="flex flex-wrap gap-2">
+        <div>
+          <h3 class="text-card font-bold text-[#1E3240]">旅遊風格<span class="text-desc ml-1 font-normal text-[#566C7C]">（可複選）</span></h3>
+          <div class="mt-2 flex flex-wrap gap-2">
             <label v-for="style in TRAVEL_STYLES" :key="style.id" class="chip">
               <input type="checkbox" :checked="state.travelStyles?.includes(style.id)" :disabled="readonly" class="chip-input" @change="emit('toggleStyle', style.id)" />
               <span>{{ state.travelStyles?.includes(style.id) ? '✓' : '+' }}</span>
@@ -78,180 +186,28 @@ const customDestinationInfo = computed(() => {
           </div>
         </div>
 
-        <!-- 6 大熱門日韓城市 ＋ 自訂全球任何國家／城市 -->
-        <div class="space-y-2.5">
-          <p class="text-desc font-medium text-[#1E3240]">目的地城市（支援全世界任何國家）</p>
-          <div class="grid grid-cols-3 sm:grid-cols-8 gap-2">
+        <!-- 主要移動方式 -->
+        <div>
+          <h3 class="text-card font-bold text-[#1E3240]">主要移動方式</h3>
+          <div class="mt-2 grid grid-cols-3 gap-1.5 sm:max-w-md" role="group" aria-label="主要移動方式">
             <button
-              v-for="city in [
-                { id: 'busan', label: '釜山' },
-                { id: 'seoul', label: '首爾' },
-                { id: 'kansai', label: '京阪神' },
-                { id: 'tokyo', label: '東京' },
-                { id: 'okinawa', label: '沖繩' },
-                { id: 'shikoku', label: '四國' },
-                { id: 'hokkaido', label: '北海道' },
-              ]"
-              :key="`step1-city-${city.id}`"
+              v-for="mode in TRANSPORT_MODES"
+              :key="mode.id"
               type="button"
               :disabled="readonly"
-              class="btn-h-md btn-h-rect whitespace-nowrap border font-medium transition-colors"
+              class="text-desc h-11 rounded-xl border transition-colors"
               :class="
-                !isCustomDestination && state.cityId === city.id
-                  ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                  : 'bg-[#F4F7F9] text-[#566C7C] border-[#D7E1E8] hover:border-[#1E3240]'
+                state.transportMode === mode.id
+                  ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]'
+                  : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'
               "
-              @click="emit('switchCity', city.id as Place['cityId'])"
+              :aria-pressed="state.transportMode === mode.id"
+              @click="state.transportMode = mode.id"
             >
-              {{ city.label }}
+              {{ mode.label }}
             </button>
-            <button
-              type="button"
-              :disabled="readonly"
-              class="col-span-3 sm:col-span-1 border px-2 font-medium transition-colors btn-h-md"
-              :class="
-                isCustomDestination
-                  ? 'bg-[#4A6B5D] text-white border-[#4A6B5D]'
-                  : 'bg-white border-dashed border-[#4A6B5D]/60 text-[#4A6B5D] hover:bg-[#E3ECE6]/50'
-              "
-              @click="emit('enableCustom')"
-            >
-              ＋ 其他國家
-            </button>
-          </div>
-
-          <div
-            v-if="isCustomDestination"
-            class="text-desc rounded-xl bg-[#E3ECE6]/45 border border-[#4A6B5D]/30 p-3 space-y-1.5"
-          >
-            <label for="custom-dest-input" class="block font-medium text-[#385347]">
-              輸入任何想去的國家或城市（全球搜尋與 Google Maps 連結皆支援）
-            </label>
-            <input
-              id="custom-dest-input"
-              v-model="destDraft"
-              :disabled="readonly"
-              @change="commitDestination"
-              @keydown.enter.prevent="commitDestination"
-              type="text"
-              placeholder="例如：泰國曼谷、越南峴港、法國巴黎、冰島、台南..."
-              class="text-body input input-sm w-full"
-            />
-            <p
-              v-if="customDestinationInfo && customDestinationInfo.profile"
-              class="text-desc text-[#385347]"
-            >
-              已解析：{{ customDestinationInfo.profile.label }} ·
-              {{ customDestinationInfo.tz.label
-              }}<template v-if="customDestinationInfo.airport?.code">
-                · {{ customDestinationInfo.airport.name }}（{{ customDestinationInfo.airport.code }}）</template
-              ><span v-if="customDestinationInfo.profile.aiLookup" class="text-[#566C7C]">
-                ・名單裡沒有，這是 AI 查到的資料，請確認時差與機場是否正確</span>
-            </p>
-            <p
-              v-else-if="customDestinationInfo && destinationLookupStatus === 'loading'"
-              class="text-desc text-[#566C7C]"
-            >
-              名單裡沒有「{{ customDestinationInfo.raw }}」，正在查詢時區、機場與幣別…
-            </p>
-            <p
-              v-else-if="customDestinationInfo"
-              class="text-desc text-[#B84A27]"
-            >
-              查無「{{ customDestinationInfo.raw }}」的時區與機場，時差與登機證將顯示「待確認」，不會沿用釜山設定；可改填國家或主要城市名（例如「紐西蘭」）。
-            </p>
-          </div>
-        </div>
-
-        <!-- 出發日期、天數、交通方式 -->
-        <div class="text-desc grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="space-y-1.5">
-            <label class="block font-medium text-[#1E3240]">出發日期<span v-if="state.startDateIsDefault" class="ml-1.5 font-normal text-[#8A5A00]" data-testid="start-date-default">（預設日期，可改）</span></label>
-            <input
-            aria-label="出發日期"
-              v-model="state.startDate"
-              :disabled="readonly"
-              type="date"
-              class="input input-sm w-full"
-              @change="state.startDateIsDefault = false"
-            />
-            <p v-if="state.startDateIsDefault" class="text-desc text-[#8A5A00]">你貼的行程沒寫出發日，先用這個預設日期，改成你的出發日就好。</p>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block font-medium text-[#1E3240]">旅遊天數</label>
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                :disabled="readonly || state.days.length <= 1"
-                class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] disabled:opacity-30 btn-h-sm btn-icon-sm"
-                @click="emit('removeDay')"
-              >
-                −
-              </button>
-              <span class="text-card flex-1 text-center font-mono-num font-semibold text-[#1E3240]">
-                {{ state.days.length }} 天
-              </span>
-              <button
-                type="button"
-                :disabled="readonly || state.days.length >= 14"
-                class="border border-[#C9D6DF] bg-white hover:border-[#1E3240] disabled:opacity-30 btn-h-sm btn-icon-sm"
-                @click="emit('addDay')"
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block font-medium text-[#1E3240]">主要移動方式</label>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                :disabled="readonly"
-                class="btn-h-md btn-h-rect whitespace-nowrap border font-medium transition-colors"
-                :class="
-                  state.transportMode === 'transit'
-                    ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                    : 'bg-[#F4F7F9] text-[#566C7C] border-[#D7E1E8]'
-                "
-                @click="state.transportMode = 'transit'"
-              >
-                大眾運輸
-              </button>
-              <button
-                type="button"
-                :disabled="readonly"
-                class="btn-h-md btn-h-rect border font-medium transition-colors"
-                :class="
-                  state.transportMode === 'car'
-                    ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                    : 'bg-[#F4F7F9] text-[#566C7C] border-[#D7E1E8]'
-                "
-                @click="state.transportMode = 'car'"
-              >
-                自駕
-              </button>
-              <button
-                type="button"
-                :disabled="readonly"
-                class="btn-h-md btn-h-rect border font-medium transition-colors"
-                :class="
-                  state.transportMode === 'taxi'
-                    ? 'bg-[#1E3240] text-white border-[#1E3240]'
-                    : 'bg-[#F4F7F9] text-[#566C7C] border-[#D7E1E8]'
-                "
-                @click="state.transportMode = 'taxi'"
-              >
-                計程車
-              </button>
-            </div>
           </div>
         </div>
       </div>
-
-
     </section>
-
-    <!-- ==================== STEP 2：住宿與租車（選填，支援多間飯店） ==================== -->
 </template>

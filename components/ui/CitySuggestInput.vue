@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 自訂目的地輸入：打字即時跳出城市建議，點選帶入；也可以自己打沒列出的城市
 const props = defineProps<{ modelValue: string; inputId?: string; placeholder?: string }>()
-const emit = defineEmits<{ (e: 'update:modelValue', v: string): void; (e: 'enter'): void }>()
+const emit = defineEmits<{ (e: 'update:modelValue', v: string): void; (e: 'enter'): void; (e: 'pick', v: string): void }>()
 const POPULAR = [
   '新加坡', '泰國曼谷', '泰國清邁', '越南河內', '越南胡志明市', '越南峴港', '越南富國島',
   '馬來西亞吉隆坡', '印尼巴厘島', '菲律賓宿霧', '日本北海道', '日本名古屋', '日本福岡',
@@ -16,6 +16,7 @@ const suggestions = computed(() => {
 })
 function pick(city: string) {
   emit('update:modelValue', city)
+  emit('pick', city)
   open.value = false
 }
 
