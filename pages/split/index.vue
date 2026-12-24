@@ -2,9 +2,9 @@
 // 開一本新的分帳本：不用先排行程，填名字、選幣別就能開始
 import { computed, onMounted, ref } from "vue";
 import SplitBookList from "~/components/split/SplitBookList.vue";
+import SplitMemberChips from "~/components/split/SplitMemberChips.vue";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
 import { listKnownCurrencies } from "~/utils/destination";
-import { parseMemberNames } from "~/utils/splitBill";
 import { SPLIT_KEY_STORAGE_PREFIX } from "~/utils/splitLinks";
 
 useSeoMeta({ title: "旅行分帳", description: "跟旅伴一起記帳、自動算出誰該給誰多少，不用先排行程。" });
@@ -21,11 +21,10 @@ onMounted(async () => {
 const myBooks = computed(() => mine.books.value);
 const title = ref("");
 const code = ref("TWD");
-const names = ref("");
+const names = ref<string[]>([]);
 const busy = ref(false);
 const error = ref("");
 
-const memberList = computed(() => parseMemberNames(names.value));
 
 async function create() {
   busy.value = true;
@@ -34,7 +33,7 @@ async function create() {
   try {
     const res = await $fetch<{ id: string; editKey: string }>("/api/split", {
       method: "POST",
-      body: { title: title.value, localCode: c?.code, localLabel: c?.label, rateToTwd: c?.rateToTwd, members: memberList.value },
+      body: { title: title.value, localCode: c?.code, localLabel: c?.label, rateToTwd: c?.rateToTwd, members: names.value },
     });
     try { localStorage.setItem(SPLIT_KEY_STORAGE_PREFIX + res.id, res.editKey); } catch { /* 無痕模式 */ }
     await navigateTo(`/split/${res.id}#key=${encodeURIComponent(res.editKey)}`);
@@ -73,11 +72,10 @@ async function create() {
         </select>
         <span class="text-desc block text-[#566C7C]">選外幣的話，每筆可以記外幣或台幣，結算一律換成台幣。</span>
       </label>
-      <label class="block space-y-1">
-        <span class="text-label block font-medium text-[#1E3240]">一起分帳的人<span class="font-normal text-[#566C7C]">（之後也能加）</span></span>
-        <input v-model="names" type="text" class="text-body input w-full" placeholder="名字用空白或逗號分開，例如：小明 阿花" data-testid="split-create-names" />
-        <span v-if="memberList.length" class="text-desc block text-[#566C7C]">{{ memberList.length }} 人：{{ memberList.join("、") }}</span>
-      </label>
+      <div class="space-y-1">
+        <p class="text-label font-medium text-[#1E3240]">一起分帳的人<span class="font-normal text-[#566C7C]">（之後也能加）</span></p>
+        <SplitMemberChips v-model="names" testid="split-create-names" />
+      </div>
       <p v-if="error" class="text-desc text-[#9A3E20]" role="alert">{{ error }}</p>
       <div class="flex justify-end">
         <button type="submit" class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm" :disabled="busy" data-testid="split-create-submit">開始分帳</button>

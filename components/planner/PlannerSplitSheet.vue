@@ -4,6 +4,7 @@
 import { computed, ref, watch } from "vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import SplitBillPanel from "~/components/split/SplitBillPanel.vue";
+import SplitMemberChips from "~/components/split/SplitMemberChips.vue";
 import SplitShareButton from "~/components/split/SplitShareButton.vue";
 import { savedWishNickname } from "~/composables/useTripWishes";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
@@ -30,10 +31,9 @@ const error = ref("");
 // 開帳本前先帶入成員：自己（許願池暱稱或帳號暱稱）＋許願池留過名字的旅伴，可以再改
 const { nickname: accountNickname } = useAuth();
 const mine = useMySplitBooks();
-const names = ref("");
+const names = ref<string[]>([]);
 const suggested = ref(0);
 const myName = () => parseMemberNames(savedWishNickname() || accountNickname.value || "")[0] || "";
-const memberList = computed(() => parseMemberNames(names.value));
 
 const messageOf = (e: unknown) =>
   (e as { data?: { statusMessage?: string } })?.data?.statusMessage || "連不上伺服器，稍後再試一次。";
@@ -55,10 +55,10 @@ async function load() {
     const res = await $fetch<{ link: Link | null; suggestedMembers?: string[] }>(url(), { headers: tripReadHeaders(props.tripEditKey) });
     link.value = res.link;
     if (res.link) remember(res.link);
-    else if (!names.value) {
+    else if (!names.value.length) {
       const list = parseMemberNames([myName(), ...(res.suggestedMembers || [])].join(" "));
       suggested.value = list.filter((n) => n !== myName()).length;
-      names.value = list.join(" ");
+      names.value = list;
     }
   } catch (e) {
     error.value = messageOf(e);
@@ -73,7 +73,7 @@ async function createBook() {
   try {
     const res = await $fetch<{ link: Link; book?: SplitBook }>(url(), {
       method: "POST",
-      body: { ...props.defaults, members: memberList.value },
+      body: { ...props.defaults, members: names.value },
       headers: tripReadHeaders(props.tripEditKey),
     });
     // 名單裡有自己就直接認領，總覽卡馬上告訴你要給／收多少
@@ -102,14 +102,11 @@ const shareUrl = computed(() => (link.value && import.meta.client ? splitShareUr
     <div v-if="!link && !loading && !error" class="space-y-3">
       <h3 class="text-card font-bold text-[#1E3240]">分帳</h3>
       <p class="text-body text-[#566C7C]">開一本這趟的分帳本，旅伴用共編連結打開就能一起記帳，自動算出誰該給誰多少。</p>
-      <label class="block space-y-1">
-        <span class="text-label block font-medium text-[#1E3240]">一起分帳的人<span class="font-normal text-[#566C7C]">（之後也能加）</span></span>
-        <input v-model="names" type="text" class="text-body input w-full" placeholder="名字用空白或逗號分開，例如：小明 阿花" data-testid="split-trip-names" />
-        <span class="text-desc block text-[#566C7C]">
-          <template v-if="memberList.length">{{ memberList.length }} 人：{{ memberList.join("、") }}</template>
-          <template v-if="suggested">{{ memberList.length ? "・" : "" }}從許願池帶入，可以再改</template>
-        </span>
-      </label>
+      <div class="space-y-1">
+        <p class="text-label font-medium text-[#1E3240]">一起分帳的人<span class="font-normal text-[#566C7C]">（之後也能加）</span></p>
+        <SplitMemberChips v-model="names" :me-name="myName()" testid="split-trip-names" />
+        <p v-if="suggested" class="text-desc text-[#566C7C]">已從許願池帶入旅伴，不對可以按 × 拿掉。</p>
+      </div>
       <button type="button" class="btn btn-brand btn-pill btn-sm btn-h-sm font-medium" data-testid="split-create-for-trip" @click="createBook">開始分帳</button>
     </div>
 
