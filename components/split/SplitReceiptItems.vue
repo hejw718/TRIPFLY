@@ -136,7 +136,7 @@ const fmtShare = (n: number) => (wholeOnly.value ? Math.round(n) : fmt(n)).toLoc
   <div class="text-desc space-y-0.5 rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#566C7C]" data-testid="split-items-summary">
     <p>各項合計 <span class="font-mono-num text-[#1E3240]">{{ subtotal.toLocaleString() }} {{ unitLabel }}</span></p>
     <p v-if="diff > 0">稅／服務費 <span class="font-mono-num text-[#1E3240]">+{{ diff.toLocaleString() }}</span>，按每人點的比例分</p>
-    <p v-else-if="diff < 0">折扣 <span class="font-mono-num text-[#1E3240]">{{ diff.toLocaleString() }}</span>，按每人點的比例扣</p>
+    <p v-else-if="diff < 0">折扣／退稅 <span class="font-mono-num text-[#1E3240]">{{ diff.toLocaleString() }}</span>，按每人點的比例扣</p>
     <p v-if="perPerson.length" class="pt-1 text-[#1E3240]">
       <span v-for="(p, i) in perPerson" :key="p.name"><template v-if="i">・</template>{{ p.name }} <span class="font-mono-num">{{ fmtShare(p.local) }}</span><span v-if="showTwd" class="font-mono-num text-[#566C7C]">（{{ fmtTwd(p.local * rate) }}）</span></span>
     </p>
