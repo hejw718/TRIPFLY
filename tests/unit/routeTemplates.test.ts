@@ -30,6 +30,9 @@ describe('路線範本', () => {
     expect(findRouteTemplate('hokkaido', 3, 'CTS')?.id).toBe('hokkaido-72h-food')
     expect(findRouteTemplate('hokkaido', 3)).toBeNull()
     expect(findRouteTemplateForDestination('福岡', 4)?.id).toBe('fukuoka-4d')
+    // 京都範本只套自訂目的地，京阪神按鈕 4 天不劫持成京都-only
+    expect(findRouteTemplateForDestination('京都', 4)?.id).toBe('kyoto-4d')
+    expect(findRouteTemplate('kansai', 4)).toBeNull()
   })
 
   it('沖繩 3 天先套範本排法再微調', () => {
@@ -61,5 +64,16 @@ describe('路線範本', () => {
     expect(trip.days[0].placeIds).toContain('kyushu-kushida-shrine')
     expect(trip.days[1].placeIds).toContain('kyushu-fukuoka-tower')
     expect(trip.days[2].placeIds).toContain('kyushu-dazaifu')
+  })
+
+  it('京都自訂目的地 4 天套京都範本（東山→嵐山→伏見宇治→北邊收尾）', () => {
+    const trip = gen({ cityId: 'kansai', cityShortName: '京都', customDestination: '京都', days: 4,
+      startDate: '2027-04-08', flight: { arrivalTime: '10:00', departureTime: '18:00' } })
+    expect(trip.days[0].placeIds).toContain('kansai-kiyomizu')
+    expect(trip.days[1].placeIds).toContain('kansai-tenryuji')
+    expect(trip.days[2].placeIds).toContain('kansai-byodoin')
+    // 回程日北邊站依航班時間由回程守門刪減（京都到關西機場遠），不硬塞
+    const all = trip.days.flatMap((d) => d.placeIds).filter((id) => !id.startsWith('hotel-') && id !== 'kansai-kix')
+    expect(new Set(all).size).toBe(all.length)
   })
 })

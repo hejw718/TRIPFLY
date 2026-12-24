@@ -203,6 +203,59 @@ export const ROUTE_TEMPLATES: RouteTemplate[] = [
         ]
       }
     ]
+  },
+  {
+    // 京都 4 天：東山 → 嵐山 → 伏見宇治 → 北邊市中心收尾（來源原序伏見宇治在
+    // 最後一天，回程日從宇治趕關西機場太趕，查證重排把市中心放回程日）。排法來自 Threads
+    // 懶人包（@wang.wang998），站點查證補池後串成四天，住四條河原町一帶。
+    // 只套自訂目的地「京都」：京阪神按鈕的 4 天照舊大阪京都混排，不劫持。
+    id: 'kyoto-4d',
+    cityId: 'kansai',
+    days: 4,
+    style: 'classic',
+    source: 'https://www.threads.com/@wang.wang998/post/DhUN2NSEvFT',
+    destinationName: '京都',
+    dayPlans: [
+      {
+        title: '東山老街', lodgingArea: '四條河原町', lodgingLat: 35.0037, lodgingLng: 135.7683,
+        stops: [
+          { placeId: 'kansai-kiyomizu', stayMinutes: 120 },
+          { placeId: 'kansai-yasaka', stayMinutes: 45 },
+          { placeId: 'kansai-hanamikoji', stayMinutes: 45 },
+          { placeId: 'kansai-kamogawa-shijo', stayMinutes: 30 }
+        ]
+      },
+      {
+        title: '嵐山一日', lodgingArea: '四條河原町', lodgingLat: 35.0037, lodgingLng: 135.7683,
+        stops: [
+          { placeId: 'kansai-arashiyama', stayMinutes: 90 },
+          { placeId: 'kansai-tenryuji', stayMinutes: 60 },
+          { placeId: 'kansai-nonomiya', stayMinutes: 20 },
+          { placeId: 'kansai-sagano-tofu', meal: 'lunch' },
+          { placeId: 'kansai-arabica-arashiyama', stayMinutes: 30 },
+          { placeId: 'kansai-daiichi-asahi', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '伏見與宇治', lodgingArea: '四條河原町', lodgingLat: 35.0037, lodgingLng: 135.7683,
+        stops: [
+          { placeId: 'kansai-fushimi-inari', stayMinutes: 75 },
+          { placeId: 'kansai-gekkeikan', stayMinutes: 60 },
+          { placeId: 'kansai-byodoin', stayMinutes: 75 },
+          { placeId: 'kansai-nakamura-tokichi', stayMinutes: 45 },
+          { placeId: 'kansai-shinpuku-saikan', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '北邊與市中心', lodgingArea: '四條河原町', lodgingLat: 35.0037, lodgingLng: 135.7683,
+        stops: [
+          { placeId: 'kansai-kinkakuji', stayMinutes: 60 },
+          { placeId: 'kansai-kitano-tenmangu', stayMinutes: 60 },
+          { placeId: 'kansai-nijo-castle', stayMinutes: 90 },
+          { placeId: 'kansai-kyoto-gosho', stayMinutes: 60 }
+        ]
+      }
+    ]
   }
 
 ]
