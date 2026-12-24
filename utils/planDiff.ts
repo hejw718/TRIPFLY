@@ -57,7 +57,7 @@ function dayDifference(a: PlannerDayData | undefined, b: PlannerDayData | undefi
   if (!same(a.placeIds, b.placeIds)) return '景點'
   if (!same(a.meals, b.meals)) return '餐食'
   if (!same(a.stopNotes, b.stopNotes) || !same(a.stopNameOverrides, b.stopNameOverrides)) return '備註'
-  if (!same(a.meetup, b.meetup)) return '集合時間'
+  if (!same(a.meetup, b.meetup)) return '集合地點'
   return '時間與交通'
 }
 

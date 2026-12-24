@@ -338,7 +338,7 @@ export function buildTripExportModel(
     return {
       dayNumber,
       title: day.title || `第 ${dayNumber} 天`,
-      meetupText: meetupLabel(sanitizeMeetup(day.meetup)),
+      meetupText: meetupLabel(sanitizeMeetup(day.meetup), rawTimeline[0]?.arrivalTime),
       dateLabel: dateInfo?.shortLabel || '',
       // formatTripDayDate 只回傳 shortLabel / weekdayChar；ISO 日期另外算
       isoDate: tripDayDateString(state.startDate, dayNumber) || '',

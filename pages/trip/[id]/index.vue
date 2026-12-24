@@ -1067,7 +1067,8 @@ onBeforeUnmount(() => {
           <div class="min-w-0">
             <p class="text-label font-semibold text-[#385347]">D{{ currentDay?.dayNumber || activeDayIndex + 1 }} 集合</p>
             <p class="text-card font-bold text-[#1E3240] break-words">
-              <span v-if="currentMeetup.time" class="font-mono-num mr-2">{{ currentMeetup.time }}</span>
+              <!-- 沒另外存集合時間就用這天的出發時間（規劃器只問幾點出發、在哪集合） -->
+              <span v-if="currentMeetup.time || dayTimeline[0]?.arrivalTime" class="font-mono-num mr-2">{{ currentMeetup.time || dayTimeline[0]?.arrivalTime }}</span>
               <span v-if="currentMeetup.place">{{ currentMeetup.place }}</span>
             </p>
           </div>

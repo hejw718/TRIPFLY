@@ -3,7 +3,6 @@ import {
   MEETUP_PLACE_MAX_CHARS,
   meetupLabel,
   meetupPlaceSuggestions,
-  meetupTimeWarning,
   sanitizeDayMeetups,
   sanitizeMeetup,
 } from '~/utils/dayMeetup'
@@ -63,19 +62,17 @@ describe('sanitizeDayMeetups', () => {
   })
 })
 
-describe('顯示文字、提醒、地點快選', () => {
+describe('顯示文字、地點快選', () => {
   it('meetupLabel 三種組合', () => {
     expect(meetupLabel({ time: '08:30', place: '大廳' })).toBe('08:30 集合・大廳')
     expect(meetupLabel({ time: '08:30' })).toBe('08:30 集合')
     expect(meetupLabel({ place: '大廳' })).toBe('集合：大廳')
     expect(meetupLabel(undefined)).toBe('')
   })
-  it('集合比第一站晚才提醒，算出差幾分鐘', () => {
-    expect(meetupTimeWarning({ time: '09:45' }, '08:30')).toContain('晚 75 分鐘')
-    expect(meetupTimeWarning({ time: '08:00' }, '08:30')).toBe('')
-    expect(meetupTimeWarning({ time: '08:30' }, '08:30')).toBe('')
-    expect(meetupTimeWarning({ place: 'A' }, '08:30')).toBe('')
-    expect(meetupTimeWarning({ time: '09:00' }, undefined)).toBe('')
+  it('meetupLabel 沒存集合時間時用這天出發時間補；存過的舊時間優先', () => {
+    expect(meetupLabel({ place: '大廳' }, '10:00')).toBe('10:00 集合・大廳')
+    expect(meetupLabel({ time: '08:30', place: '大廳' }, '10:00')).toBe('08:30 集合・大廳')
+    expect(meetupLabel(undefined, '10:00')).toBe('')
   })
   it('地點快選：飯店大廳、第一站、車站剪票口，去重', () => {
     expect(meetupPlaceSuggestions({ hotelName: 'Hotel K', firstStopName: '伏見稻荷' })).toEqual([
@@ -122,9 +119,9 @@ describe('集合資訊在各處的流向', () => {
     expect(lines[i + 1]).toBe('📍 08:30 集合・飯店大廳')
   })
 
-  it('衝突比對：集合不同列出「D1 集合時間」', () => {
+  it('衝突比對：集合不同列出「D1 集合地點」', () => {
     expect(describePlanDifferences(planWithMeetup(), planWithMeetup({ time: '09:00', place: '飯店大廳' }))).toEqual([
-      'D1 集合時間',
+      'D1 集合地點',
     ])
     expect(describePlanDifferences(planWithMeetup(), planWithMeetup())).toEqual([])
   })

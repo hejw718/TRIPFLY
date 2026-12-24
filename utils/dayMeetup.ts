@@ -33,26 +33,17 @@ export function sanitizeDayMeetups(plan: PlannerState): PlannerState {
   }
 }
 
-/** 顯示用文字：「08:30 集合・飯店大廳」「08:30 集合」「集合：飯店大廳」 */
-export function meetupLabel(m: DayMeetup | undefined): string {
+/**
+ * 顯示用文字：「08:30 集合・飯店大廳」「08:30 集合」「集合：飯店大廳」。
+ * 規劃器已不另外問集合時間（跟出發時間分不清），沒存時間時用 fallbackTime（這天的出發時間）補上。
+ */
+export function meetupLabel(m: DayMeetup | undefined, fallbackTime?: string): string {
   if (!m) return ''
-  if (m.time && m.place) return `${m.time} 集合・${m.place}`
-  if (m.time) return `${m.time} 集合`
+  const time = m.time || (m.place ? fallbackTime : '') || ''
+  if (time && m.place) return `${time} 集合・${m.place}`
+  if (time) return `${time} 集合`
   if (m.place) return `集合：${m.place}`
   return ''
-}
-
-function toMin(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number)
-  return h * 60 + m
-}
-
-/** 集合時間比第一站開始時間晚時提醒（可能本來就約在第一站，所以只提醒不擋） */
-export function meetupTimeWarning(m: DayMeetup | undefined, firstStopStart: string | undefined): string {
-  if (!m?.time || !firstStopStart || !HHMM.test(firstStopStart)) return ''
-  const diff = toMin(m.time) - toMin(firstStopStart)
-  if (diff <= 0) return ''
-  return `比第一站開始時間（${firstStopStart}）晚 ${diff} 分鐘，確認一下是不是約在第一站碰面`
 }
 
 /** 地點快選：當天早上住的飯店大廳、第一站、車站剪票口（去重，最多 3 個） */

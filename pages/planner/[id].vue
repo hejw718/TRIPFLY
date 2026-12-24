@@ -2786,10 +2786,6 @@ const currentMeetupChipText = computed(() => {
   if (m.place) return time ? `${time} 在${m.place}集合` : `${m.place}集合`;
   return time ? `${time} 集合` : "";
 });
-const meetupFirstStopStart = computed(() => {
-  const first = delayedStops.value[0];
-  return first ? minutesToHhmm(first.actualStartMin) : undefined;
-});
 const meetupSuggestions = computed(() => {
   const dayNum = currentDay.value?.dayNumber || 1;
   // 早上從前一晚住的飯店出發；第一天沒有前一晚就用當晚飯店
@@ -3856,7 +3852,6 @@ const {
           :day-number="currentDay?.dayNumber || 1"
           :meetup="currentDay?.meetup"
           :suggestions="meetupSuggestions"
-          :first-stop-start="meetupFirstStopStart"
           :start-time="effectiveCurrentDayStartTime"
           @close="showMeetupSheet = false"
           @save="saveCurrentDayMeetup"
