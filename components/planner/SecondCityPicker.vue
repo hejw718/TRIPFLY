@@ -36,12 +36,13 @@ const rows = computed(() =>
       <template v-else>{{ cityName }}進、另一個城市出，中間搭車換城市</template>
     </p>
 
-    <div class="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="再去一個城市">
+    <!-- 單選用跟目的地一樣的方塊，兩格對齊目的地的四欄格線 -->
+    <div class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="radiogroup" aria-label="再去一個城市">
       <button
         type="button"
         role="radio"
-        class="text-body min-h-11 rounded-full border px-4 transition-colors"
-        :class="!chosen ? 'border-[#4A6B5D] bg-[#E3ECE6] font-medium text-[#1E3240]' : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#9DB8A8]'"
+        class="text-desc h-11 rounded-xl border px-3 transition-colors"
+        :class="!chosen ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
         :aria-checked="!chosen"
         data-testid="second-city-none"
         @click="emit('select', null)"
@@ -53,8 +54,8 @@ const rows = computed(() =>
         :key="p.cityId"
         type="button"
         role="radio"
-        class="text-body min-h-11 rounded-full border px-4 transition-colors"
-        :class="secondCity === p.cityId ? 'border-[#4A6B5D] bg-[#E3ECE6] font-medium text-[#1E3240]' : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#9DB8A8]'"
+        class="text-desc h-11 rounded-xl border px-3 transition-colors"
+        :class="secondCity === p.cityId ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
         :aria-checked="secondCity === p.cityId"
         :data-testid="`second-city-${p.cityId}`"
         @click="emit('select', p.cityId)"

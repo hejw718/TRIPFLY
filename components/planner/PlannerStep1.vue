@@ -92,14 +92,12 @@ const customDestinationInfo = computed(() => {
 </script>
 
 <template>
-    <!-- 目的地、日期的版面跟「建立新行程」裡的表單一樣（components/planner/TripCreatorForm.vue），改一邊要兩邊一起改 -->
+    <!-- 目的地、日期的版面跟「建立新行程」裡的表單一樣（components/planner/TripCreatorForm.vue），改一邊要兩邊一起改。
+         這裡已經在大卡片裡，所以裡面不再套 20px 卡片（日期群組用 rounded-xl），單選一律用 rounded-xl 方塊、複選用膠囊 chip -->
     <section class="space-y-5 pb-6">
-      <div class="paper-panel p-5 sm:p-6 space-y-5">
+      <div class="paper-panel p-5 sm:p-6 space-y-6">
         <div>
           <h2 class="text-section font-bold text-[#1E3240]">目的地與日期</h2>
-          <p class="text-desc text-[#566C7C] mt-1">
-            先決定要去哪裡玩幾天，系統會自動套用對應的時差與交通計算規則。
-          </p>
         </div>
 
         <!-- 目的地 -->
@@ -162,7 +160,7 @@ const customDestinationInfo = computed(() => {
 
         <!-- 日期與天數 -->
         <div>
-          <div class="rounded-[20px] border border-[#C9D6DF] bg-white p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]">
+          <div class="rounded-xl border border-[#D7E1E8] bg-white">
             <div class="grid grid-cols-2 items-center divide-x divide-[#E6EEF3]">
               <div class="px-3 py-2 sm:px-5 sm:py-2.5">
                 <label for="step1-date" class="text-label block text-[#566C7C]">出發日期</label>
@@ -196,7 +194,7 @@ const customDestinationInfo = computed(() => {
         </div>
 
         <!-- 再去一個城市（陸路接得上的組合，3 天以上）：跟建立新行程同一個元件；晚數照第 2 步的住宿 -->
-        <div v-if="cityPartners.length" class="rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5">
+        <div v-if="cityPartners.length">
           <SecondCityPicker
             :city-name="cityShortName(firstCityId)"
             :partners="cityPartners"
