@@ -6,9 +6,11 @@ import { getCloudflareKv } from '~/server/utils/cloudflareKv'
 import { secureRandomToken } from '~/server/utils/tripStore'
 import { SPLIT_KEY_HEADER } from '~/utils/splitLinks'
 import { sanitizeSplitBook, type SplitBook } from '~/utils/splitBill'
+import { isSameMySplitBook, upsertMySplitBook, type MySplitBook } from '~/utils/mySplitBooks'
 
 const PREFIX = 'split-book:'
 const TRIP_LINK_PREFIX = 'cloud-trip-split:'
+const USER_BOOKS_PREFIX = 'user_split_books:v1:'
 // 跟雲端行程一樣留 180 天，每次寫入刷新
 const TTL_SECONDS = 60 * 60 * 24 * 180
 
@@ -63,4 +65,30 @@ export async function readTripSplitLink(tripId: string, event?: H3Event): Promis
 
 export async function writeTripSplitLink(tripId: string, link: { id: string; editKey: string }, event?: H3Event): Promise<void> {
   await writeJson(TRIP_LINK_PREFIX + tripId, link, event)
+}
+
+// ── 帳號的「我的帳本」：登入者開過的帳本（含金鑰，換裝置也打得開）和自己是哪位成員 ──
+export async function listUserSplitBooks(userSub: string, event?: H3Event): Promise<MySplitBook[]> {
+  const raw = await readJson<unknown>(USER_BOOKS_PREFIX + userSub, event)
+  return Array.isArray(raw) ? (raw as MySplitBook[]).filter((b) => b && typeof b.id === 'string' && typeof b.editKey === 'string') : []
+}
+
+/** 記進帳號：跟原本一樣就不寫（只是打開看看不吃 KV 寫入額度） */
+export async function saveUserSplitBook(
+  userSub: string,
+  input: { id: string; editKey: string; title: string; memberId?: string },
+  event?: H3Event,
+): Promise<MySplitBook[]> {
+  const list = await listUserSplitBooks(userSub, event)
+  if (isSameMySplitBook(list.find((b) => b.id === input.id), input)) return list
+  const next = upsertMySplitBook(list, input)
+  await writeJson(USER_BOOKS_PREFIX + userSub, next, event)
+  return next
+}
+
+export async function removeUserSplitBook(userSub: string, id: string, event?: H3Event): Promise<MySplitBook[]> {
+  const list = await listUserSplitBooks(userSub, event)
+  const next = list.filter((b) => b.id !== id)
+  if (next.length !== list.length) await writeJson(USER_BOOKS_PREFIX + userSub, next, event)
+  return next
 }

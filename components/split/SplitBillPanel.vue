@@ -2,7 +2,9 @@
 // 分帳本畫面（模組）：獨立頁 /split/[id] 與規劃器的「分帳」面板共用同一個元件。
 // 少打字：誰付的、分給誰都用點的；金額之外只有品項選填。
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
+import { useMySplitBooks } from "~/composables/useMySplitBooks";
 import { useSplitBook } from "~/composables/useSplitBook";
+import { mySettlement } from "~/utils/mySplitBooks";
 import { expenseTwd, type SplitExpense } from "~/utils/splitBill";
 
 const props = defineProps<{
@@ -21,6 +23,30 @@ const nameOf = (id: string) => book.value?.members.find((m) => m.id === id)?.nam
 const usedMemberIds = computed(
   () => new Set((book.value?.expenses || []).flatMap((e) => [e.paidBy, ...e.among])),
 );
+
+// ── 我是誰：記帳時預設我付的、結算挑出跟我有關的（沒登入記在這台裝置，登入後換裝置也記得）──
+const mine = useMySplitBooks();
+const meId = ref("");
+const me = computed(() => book.value?.members.find((m) => m.id === meId.value) || null);
+const mySettle = computed(() => (me.value ? mySettlement(transfers.value, me.value.id) : null));
+function setMe(memberId: string) {
+  meId.value = memberId;
+  mine.setLocalMe(props.bookId, memberId);
+  void mine.saveBook({ id: props.bookId, editKey: props.editKey, memberId });
+  if (!editingId.value && !amount.value) resetForm();
+}
+async function syncMine() {
+  meId.value = mine.localMe(props.bookId);
+  const saved = (await mine.loadBooks()).find((b) => b.id === props.bookId);
+  if (!meId.value && saved?.memberId) {
+    meId.value = saved.memberId;
+    mine.setLocalMe(props.bookId, saved.memberId);
+  }
+  // 打開就記進我的帳本（沒登入會略過）；這台裝置認領過、帳號還沒記的一起帶上
+  const memberId = meId.value && !saved?.memberId ? meId.value : undefined;
+  await mine.saveBook({ id: props.bookId, editKey: props.editKey, memberId });
+  if (!editingId.value && !amount.value) resetForm();
+}
 
 // ── 成員 ──
 const newMember = ref("");
@@ -46,7 +72,7 @@ function resetForm() {
   const members = book.value?.members || [];
   let last = "";
   try { last = localStorage.getItem(LAST_PAYER_KEY + props.bookId) || ""; } catch { /* 無痕模式 */ }
-  paidBy.value = members.some((m) => m.id === last) ? last : members[0]?.id || "";
+  paidBy.value = me.value?.id || (members.some((m) => m.id === last) ? last : members[0]?.id || "");
   among.value = members.map((m) => m.id);
 }
 // 成員變了（旅伴加人）：表單還沒動過才重設，避免打到一半被洗掉
@@ -105,12 +131,13 @@ let timer: ReturnType<typeof setInterval> | null = null;
 onMounted(async () => {
   await split.refresh();
   resetForm();
+  void syncMine();
   timer = setInterval(() => {
     if (document.visibilityState === "visible" && !busy.value) void split.refresh({ silent: true });
   }, 30000);
 });
 onBeforeUnmount(() => { if (timer) clearInterval(timer); });
-watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(resetForm); });
+watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(resetForm).then(syncMine); });
 </script>
 
 <template>
@@ -123,6 +150,17 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
     <div class="flex items-baseline justify-between gap-3">
       <h2 class="text-section min-w-0 truncate font-bold text-[#1E3240]">{{ book.title }}</h2>
       <p class="text-desc shrink-0 text-[#566C7C]">共 <span class="font-mono-num font-semibold text-[#1E3240]">{{ twd(totalTwd) }}</span></p>
+    </div>
+
+    <!-- 我的結算 -->
+    <div v-if="me && mySettle" class="flex items-start justify-between gap-3 rounded-xl border border-[#C5D8CC] bg-[#E3ECE6]/55 px-3 py-2.5" data-testid="split-me">
+      <div class="min-w-0 space-y-0.5">
+        <p class="text-desc text-[#4A6B5D]">我是 {{ me.name }}</p>
+        <p v-for="p in mySettle.pay" :key="`p-${p.name}`" class="text-body text-[#1E3240]">你要給 <span class="font-medium">{{ p.name }}</span> <span class="font-mono-num font-semibold">{{ twd(p.amountTwd) }}</span></p>
+        <p v-for="r in mySettle.receive" :key="`r-${r.name}`" class="text-body text-[#1E3240]"><span class="font-medium">{{ r.name }}</span> 要給你 <span class="font-mono-num font-semibold">{{ twd(r.amountTwd) }}</span></p>
+        <p v-if="!mySettle.pay.length && !mySettle.receive.length" class="text-body text-[#1E3240]">{{ book.expenses.length ? "你目前打平，不用給也不用收。" : "記帳後這裡會告訴你要給誰多少。" }}</p>
+      </div>
+      <button type="button" class="text-desc shrink-0 rounded-full px-1 py-1 text-[#566C7C] hover:text-[#1E3240] hover:underline" @click="setMe('')">不是你？</button>
     </div>
 
     <!-- 成員 -->
@@ -160,6 +198,20 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
     </section>
 
     <p v-if="!book.members.length" class="text-desc text-[#566C7C]">先加入一起分帳的人，就可以開始記帳。</p>
+
+    <!-- 認領身分：還沒選才出現，選完就收起來 -->
+    <section v-else-if="!me" class="space-y-2 rounded-xl border border-[#E6EEF3] bg-white px-3 py-2.5" data-testid="split-claim">
+      <p class="text-desc text-[#566C7C]">你是哪一位？選了之後記帳會預設你付的，也會直接告訴你要給誰多少。</p>
+      <div class="flex flex-wrap gap-1.5">
+        <button
+          v-for="m in book.members"
+          :key="m.id"
+          type="button"
+          class="text-desc rounded-full border border-[#D7E1E8] px-3 py-1.5 text-[#1E3240] hover:border-[#4A6B5D]"
+          @click="setMe(m.id)"
+        >我是 {{ m.name }}</button>
+      </div>
+    </section>
 
     <!-- 記一筆 -->
     <form v-else class="space-y-3 rounded-[20px] border border-[#E6EEF3] bg-white p-4" data-testid="split-form" @submit.prevent="submitExpense">
