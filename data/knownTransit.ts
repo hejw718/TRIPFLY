@@ -225,7 +225,23 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kyushu-dazaifu', b: 'kyushu-dazaifu-approach', transitMinutes: 5, transitLine: '步行', carMinutes: 4, nameRadiusKm: 1.5 },
   { a: 'kyushu-dazaifu-approach', b: 'kyushu-kyushu-national-museum', transitMinutes: 10, transitLine: '步行', carMinutes: 6, nameRadiusKm: 1.5 },
   { a: 'kyushu-tenjin', b: 'kyushu-kawabata', transitMinutes: 12, transitLine: '天神⇄川端通地鐵空港線', carMinutes: 10, nameRadiusKm: 1.5 },
-  { a: 'kyushu-kawabata', b: 'kyushu-fukuoka-airport', transitMinutes: 20, transitLine: '川端通⇄機場地鐵空港線', carMinutes: 18, nameRadiusKm: 1.5 }
+  { a: 'kyushu-kawabata', b: 'kyushu-fukuoka-airport', transitMinutes: 20, transitLine: '川端通⇄機場地鐵空港線', carMinutes: 18, nameRadiusKm: 1.5 },
+
+  // 北九州真實行程（JJJ 2026-09-27–10-03）移動段具體搭法，2026-12-24 查證：
+  // 長崎⇄佐世保 JR 快速 Seaside Liner 直達約 1.5–2 小時；長崎⇄博多西九州新幹線
+  // 海鷗號到武雄溫泉同月台轉特急接力海鷗號約 1 小時 20 分起；
+  // 博多⇄南藏院 JR 福北ゆたか線（篠栗線）到城戶南藏院前約 24–27 分＋步行 3 分。
+  // 分鐘數對齊行程既有 segmentOverrides，不動時間軸；端點是該行程自訂站 id。
+  { a: 'kyushu-kumamoto-station', b: 'kyushu-nagasaki-station', transitMinutes: 106, transitLine: '九州新幹線→新鳥栖轉特急接力海鷗號→武雄溫泉轉西九州新幹線', carMinutes: 150 },
+  { a: 'stop-kansai-mxk7fre7-1-4e7', b: 'kyushu-sasebo-station', transitMinutes: 122, transitLine: 'JR 快速海濱快線直達佐世保', carMinutes: 95 },
+  { a: 'stop-kansai-mxk7fre7-2-a9m', b: 'stop-kansai-mxu5z8cz-1-grb', transitMinutes: 124, transitLine: 'JR 快速海濱快線回長崎站，轉巴士上稻佐山', carMinutes: 100 },
+  { a: 'stop-kansai-mxk7fre7-4-4ht', b: 'kyushu-hakata-station', transitMinutes: 92, transitLine: '西九州新幹線海鷗號→武雄溫泉同月台轉特急接力海鷗號到博多', carMinutes: 150 },
+  { a: 'stop-kansai-mxk7fre7-5-rpo', b: 'kyushu-kokura-station', transitMinutes: 20, transitLine: '山陽新幹線博多→小倉', carMinutes: 65 },
+  { a: 'kyushu-yasaka', b: 'kyushu-mojiko', transitMinutes: 15, transitLine: '步行回小倉站，JR 鹿兒島本線到門司港', carMinutes: 20 },
+  { a: 'kyushu-mojiko', b: 'kyushu-ryuen', transitMinutes: 15, transitLine: 'JR 鹿兒島本線門司港→小倉', carMinutes: 20 },
+  { a: 'kyushu-ryuen', b: 'stop-kansai-mxk7fre7-6-sfw', transitMinutes: 30, transitLine: '小倉站搭山陽新幹線回博多', carMinutes: 65 },
+  { a: 'stop-kansai-mxk7fre7-7-nyl', b: 'kyushu-nanzoin', transitMinutes: 25, transitLine: 'JR 福北ゆたか線（篠栗線）到城戶南藏院前，步行 3 分', carMinutes: 30 },
+  { a: 'kyushu-nanzoin', b: 'kyushu-tenjin-lunch', transitMinutes: 40, transitLine: 'JR 篠栗線回博多，轉地鐵空港線到天神', carMinutes: 35 }
 ]
 
 // 路段端點不一定是可排入行程的景點（機場、天神一帶、參道）：
