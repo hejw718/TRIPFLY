@@ -3,6 +3,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
 import type { AccountTripRecord, AuthUser, PublishedRecord } from '~/composables/useAuth'
+import { isSameAccountTripSummary } from '~/utils/accountTripSync'
 import { blankPlannerPath, findReusableBlankDraftId, hasSubstantiveContent, listMyTrips, removeLocalTrips } from '~/utils/myTrips'
 import {
   mergeSavedTrips,
@@ -36,7 +37,7 @@ export interface PlannerTripsSwitcherOptions {
   fetchPublished: () => Promise<unknown>
   unpublishItinerary: (slug: string) => Promise<boolean>
   syncTripToAccount: (
-    record: Omit<AccountTripRecord, 'updatedAt'>,
+    record: Omit<AccountTripRecord, 'updatedAt'> & { updatedAt?: string },
     options?: { restore?: boolean },
   ) => Promise<unknown>
   removeTripFromAccount: (tripId: string, options?: { remember?: boolean }) => Promise<unknown>
@@ -121,8 +122,12 @@ export function usePlannerTripsSwitcher(opts: PlannerTripsSwitcherOptions) {
       daysCount: state.value.days.length,
       stopsCount: totalStopsCount.value,
       startDate: state.value.startDate,
+      // 編輯時間用行程本身的，不用打開的時間：只是開來看不算編輯
+      updatedAt: state.value.updatedAt || undefined,
       substantive: hasSubstantive.value || undefined,
     }
+    // 摘要跟帳號清單裡的一模一樣（只是開頁看一眼）：不送、不寫雲端、不動排序
+    if (!options.restore && isSameAccountTripSummary(accountTrips.value.find((t) => t.id === record.id), record)) return
     if (options.restore) void opts.syncTripToAccount(record, { restore: true })
     else void opts.syncTripToAccount(record)
   }

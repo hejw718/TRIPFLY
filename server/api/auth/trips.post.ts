@@ -27,7 +27,11 @@ export default defineEventHandler(async (event) => {
     stopsCount: Math.max(0, Math.min(300, Number(body.stopsCount) || 0)),
     startDate: typeof body.startDate === 'string' ? body.startDate.trim().slice(0, 16) : undefined,
     substantive: body.substantive === true ? true : undefined,
-    updatedAt: new Date().toISOString(),
+    // 編輯時間以行程本身為準（前端帶 state.updatedAt）；沒帶或不合理才用現在
+    updatedAt: (() => {
+      const t = typeof body.updatedAt === 'string' ? Date.parse(body.updatedAt) : NaN
+      return Number.isFinite(t) && t <= Date.now() + 60_000 ? new Date(t).toISOString() : new Date().toISOString()
+    })(),
   }
 
   // restore：使用者用共編連結重新打開等明確動作，才把移除過的行程加回帳號

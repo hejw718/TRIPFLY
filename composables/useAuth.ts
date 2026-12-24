@@ -107,7 +107,7 @@ export function useAuth() {
 
   /** restore：使用者明確重新打開（共編連結）時才把以前移除過的行程加回帳號；自動同步不帶 */
   async function syncTripToAccount(
-    record: Omit<AccountTripRecord, 'updatedAt'>,
+    record: Omit<AccountTripRecord, 'updatedAt'> & { updatedAt?: string },
     options: { restore?: boolean } = {},
   ) {
     if (!user.value || !record.id || record.id === 'new') return

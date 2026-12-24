@@ -68,3 +68,23 @@ describe('帳號行程清單：使用者主動移除後，別台裝置的自動�
     expect((await getRemovedTripMarks(event, sub)).map((m) => m.id)).toEqual(['t1'])
   })
 })
+
+describe('帳號行程清單：開頁看一眼不算編輯', () => {
+  it('摘要完全相同再同步：不重排、編輯時間不變', async () => {
+    const sub = newUser()
+    await upsertUserTripRecord(event, sub, rec('a'))
+    await upsertUserTripRecord(event, sub, { ...rec('b'), updatedAt: '2026-12-02T00:00:00.000Z' })
+    const again = await upsertUserTripRecord(event, sub, rec('a'))
+    expect(ids(again.trips)).toEqual(['b', 'a'])
+    expect(again.trips.find((t) => t.id === 'a')?.updatedAt).toBe('2026-12-01T00:00:00.000Z')
+  })
+
+  it('真的編輯（時間或站數變）才更新並排到最前', async () => {
+    const sub = newUser()
+    await upsertUserTripRecord(event, sub, rec('a'))
+    await upsertUserTripRecord(event, sub, rec('b'))
+    const edited = await upsertUserTripRecord(event, sub, { ...rec('a'), stopsCount: 6, updatedAt: '2026-12-03T00:00:00.000Z' })
+    expect(ids(edited.trips)).toEqual(['a', 'b'])
+    expect(edited.trips[0].updatedAt).toBe('2026-12-03T00:00:00.000Z')
+  })
+})

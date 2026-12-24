@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { getCookie, setCookie, deleteCookie, getRequestURL } from 'h3'
+import { isSameAccountTripSummary } from '~/utils/accountTripSync'
 
 export interface SessionUser {
   sub: string
@@ -318,6 +319,10 @@ export async function upsertUserTripRecord(
     // 使用者移除過：自動同步不加回；明確重新打開才加回並清掉紀錄
     if (!options.restore) return { trips: list, skipped: true }
     await saveRemovedTripMarks(event, userSub, marks.filter((m) => m.id !== record.id))
+  }
+  // 摘要完全沒變（只是開頁看一眼的自動同步）：不寫 KV、不重排、編輯時間不動
+  if (!options.restore && isSameAccountTripSummary(list.find((item) => item.id === record.id), record)) {
+    return { trips: list, skipped: false }
   }
   const filtered = list.filter((item) => item.id !== record.id)
   const next = [record, ...filtered].slice(0, 50)
