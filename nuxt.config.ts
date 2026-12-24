@@ -122,6 +122,9 @@ export default defineNuxtConfig({
     // 這兩頁不需要 SEO（我的行程 noindex、規劃器標題通用），改前端渲染避開。
     '/planner/**': { ssr: false },
     '/my-trips': { ssr: false },
+    // 分帳本：資料要分帳金鑰（#key= 只在瀏覽器）才讀得到，伺服器先渲染沒有意義
+    '/split': { ssr: false },
+    '/split/**': { ssr: false },
     '/trip/**': { ssr: true }
   },
 

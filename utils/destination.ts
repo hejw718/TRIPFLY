@@ -691,6 +691,13 @@ const COUNTRY_CURRENCIES: Record<string, { code: string; label: string; rateToTw
   美國: { code: 'USD', label: '美金', rateToTwd: 32 },
   加拿大: { code: 'CAD', label: '加幣', rateToTwd: 23 }
 }
+/** 所有內建幣別（去重，台幣在最前面）：分帳本選幣別用 */
+export function listKnownCurrencies(): Array<{ code: string; label: string; rateToTwd: number }> {
+  const seen = new Map<string, { code: string; label: string; rateToTwd: number }>()
+  for (const c of Object.values(COUNTRY_CURRENCIES)) if (!seen.has(c.code)) seen.set(c.code, c)
+  return [...seen.values()].sort((a, b) => (a.code === 'TWD' ? -1 : b.code === 'TWD' ? 1 : 0))
+}
+
 /** 依行程實際國家取幣別；自訂目的地解析不到回傳 null，不套日幣／韓幣。 */
 export function getDestinationCurrency(cityId: CityId, customDestination?: string | null, countryHint?: string | null) {
   const country = countryHint?.trim() || resolveDestinationCountry(cityId, customDestination)

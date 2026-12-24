@@ -31,7 +31,7 @@ export async function requireTripEditor(event: H3Event): Promise<string> {
   const id = String(getRouterParam(event, 'id') || '').trim().toLowerCase()
   if (!id) throw createError({ statusCode: 400, statusMessage: '缺少行程代碼。' })
   const editKey = String(getRequestHeader(event, TRIP_EDIT_KEY_HEADER) || '').trim()
-  if (!editKey) throw createError({ statusCode: 403, statusMessage: '要用共編連結打開才能看許願池。' })
+  if (!editKey) throw createError({ statusCode: 403, statusMessage: '要用共編連結打開才看得到。' })
   const trip = await verifyCloudTripEditKey(id, editKey, event)
   if (!trip) throw createError({ statusCode: 403, statusMessage: '共編金鑰無效，或行程已不存在。' })
   return id

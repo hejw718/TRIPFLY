@@ -54,6 +54,7 @@ import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import PlannerWishPoolSheet from "~/components/planner/PlannerWishPoolSheet.vue";
+import PlannerSplitSheet from "~/components/planner/PlannerSplitSheet.vue";
 import { useTripWishes } from "~/composables/useTripWishes";
 import { useDayWeather } from "~/composables/useDayWeather";
 import { rainAlert } from "~/utils/dayWeather";
@@ -82,6 +83,7 @@ import {
   isKnownDestination,
   registerDestinationLookup,
   resolveDestinationCountry,
+  getDestinationCurrency,
 } from "~/utils/destination";
 import {
   TRAVEL_STYLES,
@@ -2984,6 +2986,12 @@ async function copyCloudLink(type: "trip" | "collab") {
 // ── 許願池（入口在「分享與共編」旁，只給可編輯的人；資料見 composables/useTripWishes.ts）──
 // 旅伴用共編連結打開就能丟想去的地方、按 +1；排進行程走一般加站流程
 // （重複先問、遠站先問、可復原、插到最順的位置）。
+// ── 分帳（入口在「更多」；帳本是獨立資料，行程只掛代碼，見 components/planner/PlannerSplitSheet.vue）──
+const showSplitSheet = ref(false);
+const splitDefaults = computed(() => {
+  const c = getDestinationCurrency(state.value.cityId, state.value.customDestination);
+  return { title: state.value.title || "旅行分帳", localCode: c?.code, localLabel: c?.label, rateToTwd: c?.rateToTwd };
+});
 const showWishPool = ref(false);
 const wishNotice = ref("");
 const tripWishes = useTripWishes({ tripId: cloudTripId, editKey: cloudEditKey });
@@ -3731,6 +3739,15 @@ function onAlertAction(key: "rain-swap") {
             >
               <span>傳給旅伴</span>
               <ExternalIcon />
+            </button>
+            <button
+              v-if="!isReadonly"
+              type="button"
+              class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9]"
+              data-testid="open-split"
+              @click="showMoreActions = false; showSplitSheet = true"
+            >
+              分帳
             </button>
             <button
               v-if="!isReadonly"
@@ -4765,6 +4782,15 @@ function onAlertAction(key: "rain-swap") {
       @close="manualCopy = null"
     />
 
+    <PlannerSplitSheet
+      v-if="!isReadonly"
+      :open="showSplitSheet"
+      :trip-id="cloudTripId"
+      :trip-edit-key="cloudEditKey"
+      :ensure-cloud="ensureCloudTrip"
+      :defaults="splitDefaults"
+      @close="showSplitSheet = false"
+    />
     <PlannerWishPoolSheet
       v-model:nickname="wishNickname"
       :open="showWishPool"

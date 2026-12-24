@@ -34,7 +34,7 @@ const MAX_PLAN_BYTES = 120 * 1024
 const MAX_DAYS_ALLOWED = 21
 
 // 使用 Web Crypto API 密碼學安全亂數，防止 ID 與共編金鑰被預測
-function secureRandomToken(length: number): string {
+export function secureRandomToken(length: number): string {
   // 與前端判斷「可能是雲端行程」共用同一份字元集（utils/cloudTripId.ts）
   const chars = CLOUD_TRIP_ID_CHARS
   const bytes = new Uint8Array(length)
