@@ -4,10 +4,10 @@ import TripFullImageCard, { type ImageCardTheme } from '~/components/planner/Tri
 import { exportTripToExcel } from '~/utils/exportExcel'
 import { copyText } from '~/utils/clipboard'
 import {
+  deliverPng,
   isMobileOrInAppBrowser,
   renderElementToPng,
-  triggerPngDownload,
-  tryNativeSharePng
+  triggerPngDownload
 } from '~/utils/exportTripImage'
 import { encodePlannerSharePayload } from '~/utils/routeMath'
 import {
@@ -259,25 +259,14 @@ async function handleExportPng() {
       ...(seasonCard.value ? { season_card: `${seasonCard.value.season}-${seasonCard.value.style}` } : {})
     })
 
-    // 行動裝置優先呼叫原生分享（可直接傳 LINE 或存相簿）
-    if (isMobileOrInAppBrowser()) {
-      const shareResult = await tryNativeSharePng(blob, fileName, labels.shareTitle)
-      if (shareResult === 'shared') {
-        pngDoneMessage.value = '已開啟分享選單，可直接傳到 LINE 或存入相簿'
-        return
-      }
-      if (shareResult === 'cancelled') {
-        pngDoneMessage.value = '圖片已產生，下方長按圖片也可儲存或轉傳'
-        return
-      }
-      // 不支援 navigator.share（例如 LINE 內建瀏覽器）：保留下方圖片預覽與長按提示
-      pngDoneMessage.value = '圖片已產生，請長按下方圖片儲存到相簿或轉傳 LINE'
-      return
-    }
-
-    // 桌機直接下載 PNG
-    triggerPngDownload(dataUrl, fileName)
-    pngDoneMessage.value = labels.doneMessage
+    // 行動裝置優先呼叫原生分享（可直接傳 LINE 或存相簿）；不支援（例如 LINE 內建瀏覽器）留預覽長按；桌機下載
+    const delivered = await deliverPng(blob, dataUrl, fileName, labels.shareTitle)
+    pngDoneMessage.value = {
+      shared: '已開啟分享選單，可直接傳到 LINE 或存入相簿',
+      cancelled: '圖片已產生，下方長按圖片也可儲存或轉傳',
+      preview: '圖片已產生，請長按下方圖片儲存到相簿或轉傳 LINE',
+      downloaded: labels.doneMessage,
+    }[delivered]
   } catch {
     actionError.value = '圖片產生失敗，預覽還在，請再按一次儲存／分享。'
   } finally {

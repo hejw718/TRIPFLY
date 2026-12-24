@@ -3,6 +3,8 @@
 // 行程可以掛一本（只存帳本代碼＋金鑰在行程旁，共編的人才拿得到）。
 // 金額：每筆可記當地幣或台幣，結算一律換台幣（匯率存在帳本裡，誰都能改）。
 
+import { cleanDate } from '~/utils/bookingImport'
+
 export const SPLIT_MAX_MEMBERS = 20
 export const SPLIT_MAX_EXPENSES = 500
 export const SPLIT_NAME_MAX = 12
@@ -38,6 +40,8 @@ export interface SplitExpense {
   among: string[]
   /** 收據逐項：有的話照每項的人分，稅／服務費／折扣（總額和各項合計的差）按各人小計比例攤 */
   items?: SplitItem[]
+  /** 消費日期 YYYY-MM-DD（收據上的日期或記帳當天；舊帳沒有就看 createdAt） */
+  date?: string
   createdAt: string
 }
 
@@ -148,6 +152,8 @@ export function sanitizeSplitBook(raw: unknown): SplitBook {
         createdAt: typeof x.createdAt === 'string' ? x.createdAt.slice(0, 30) : new Date(0).toISOString(),
       }
       if (items) expense.items = items
+      const date = cleanDate(x.date)
+      if (date) expense.date = date
       return expense
     })
     .filter((e): e is SplitExpense => Boolean(e))
@@ -163,8 +169,8 @@ export type SplitAction =
   | { action: 'addMember'; name: string }
   | { action: 'renameMember'; memberId: string; name: string }
   | { action: 'removeMember'; memberId: string }
-  | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[] }
-  | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[] }
+  | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; date?: string }
+  | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; date?: string }
   | { action: 'removeExpense'; expenseId: string }
 
 export type SplitActionResult = { ok: true; book: SplitBook } | { ok: false; status: number; message: string }
@@ -195,6 +201,8 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
       createdAt: new Date().toISOString(),
     }
     if (items) expense.items = items
+    const date = cleanDate(a.date)
+    if (date) expense.date = date
     return expense
   }
 

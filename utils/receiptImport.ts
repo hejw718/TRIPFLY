@@ -1,5 +1,6 @@
 // 收據辨識：把收據照片交給 Gemini 讀出每一項（品名翻成繁體中文、保留原文）與總額。
 // 照片只在那次請求裡用來辨識，不存；回傳一律經 sanitizeReceiptExtract 整理，只留品名、金額。
+import { cleanDate } from '~/utils/bookingImport'
 import { SPLIT_AMOUNT_MAX, SPLIT_ITEM_MAX, SPLIT_MAX_ITEMS } from '~/utils/splitBill'
 
 export interface ReceiptItem {
@@ -14,6 +15,8 @@ export interface ReceiptExtract {
   items: ReceiptItem[]
   /** 實付總額（含稅、服務費、折扣後）；讀不到為 undefined */
   total?: number
+  /** 收據日期 YYYY-MM-DD */
+  date?: string
 }
 
 const text = (v: unknown, max: number) =>
@@ -45,6 +48,8 @@ export function sanitizeReceiptExtract(raw: unknown): ReceiptExtract {
   if (total !== null) out.total = total
   const currency = typeof r.currency === 'string' ? r.currency.trim().toUpperCase() : ''
   if (/^[A-Z]{3}$/.test(currency)) out.currency = currency
+  const date = cleanDate(r.date)
+  if (date) out.date = date
   return out
 }
 
@@ -70,9 +75,9 @@ export function receiptTitle(items: { name: string }[]): string {
 
 /** 給 Gemini 的指示：只要品項和金額，不要個資 */
 export const RECEIPT_EXTRACT_PROMPT = `這是台灣旅客在國外（或台灣）拿到的收據照片，可能是日文、韓文、英文或其他語言。如果有好幾張照片，是同一張長收據分段拍的，請照順序合併成一份，上下重疊拍到的同一行只算一次。請讀出每一個購買品項，只回 JSON 物件，不要其他文字：
-{"currency":"收據幣別 ISO 4217 三碼，例如 JPY、KRW；看不出來就留空字串","items":[{"name":"品名翻成台灣常用的繁體中文，簡短好懂（20 字內）；品牌名用台灣常見寫法或保留英文，例如 Torriden 玻尿酸精華、生啤酒","original":"收據上的原文品名","amount":"這一項實際要付的金額：以收據最右邊的「金額」欄為準（常常已經是店內特價後的價格，不要用單價×數量重算），再扣掉屬於這項的折價券或優惠（例如金額欄 15,700、它的折價券 -780，就填 14920）；數字，不要貨幣符號"}],"total":"實際付款金額，數字：含服務費、扣掉整張收據的折扣和即時退稅（tax refund／택스리펀드／免稅即退）之後，真正刷卡或付現的金額（例如卡片簽單的「승인금액」）；這張照片沒拍到總額就留空字串"}
+{"currency":"收據幣別 ISO 4217 三碼，例如 JPY、KRW；看不出來就留空字串","items":[{"name":"品名翻成台灣常用的繁體中文，簡短好懂（20 字內）；品牌名用台灣常見寫法或保留英文，例如 Torriden 玻尿酸精華、生啤酒","original":"收據上的原文品名","amount":"這一項實際要付的金額：以收據最右邊的「金額」欄為準（常常已經是店內特價後的價格，不要用單價×數量重算），再扣掉屬於這項的折價券或優惠（例如金額欄 15,700、它的折價券 -780，就填 14920）；數字，不要貨幣符號"}],"date":"收據上的消費日期 YYYY-MM-DD；看不到就留空字串","total":"收據上印的實際付款金額，數字：真正刷卡或付現的那個數字（例如「승인금액」「クレジット」「お支払」「合計」），已經含服務費、扣掉折扣和即時退稅；照收據印的填，不要自己加減。「免税額」「Tax exemption」只是說明省了多少稅，不要拿來扣。這張照片沒拍到總額就留空字串"}
 規則：
-- 照片可能是斜的或彎的，右邊金額欄看起來會跟左邊品名差半行到一行。請照收據的排列對應：每一項通常是「編號＋品名」一行、「條碼＋單價＋數量＋金額」一行，下面可能再接「折價券＋負數金額」一行，折價券屬於它上面那一項。
+- 照片可能是斜的或彎的，右邊金額欄看起來會跟左邊品名差半行到一行。請先看懂這張收據的排版再對應：各店不同，條碼（JAN／商品編號）可能在品名上面也可能在下面，數量×單價可能另起一行；同一家店的每一項排版都一樣，用這個規律把金額、折價券對到正確的品項（折價券通常緊接在它的品項後面）。
 - 收據的品名常被截斷，同一個品名出現好幾次是不同商品，每一項都要列出來，不要合併。
 - 條碼、商品編號、單價欄、數量欄、「1+1」「2+1」這類促銷標示都不是品項。
 - 已經扣進某一項的折價券不要再另外列；稅金、服務費、整張收據的折扣、找零、付款方式、小計這類行不要放進 items，只反映在 total。

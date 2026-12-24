@@ -170,3 +170,21 @@ export function triggerPngDownload(dataUrl: string, fileName: string): void {
   link.click()
   document.body.removeChild(link)
 }
+
+/**
+ * 產好的 PNG 交給使用者：手機先開原生分享（可直接傳 LINE／存相簿），不支援就留預覽讓他長按；桌機直接下載。
+ * 回傳 shared＝已開分享、cancelled＝使用者取消、preview＝請長按預覽圖、downloaded＝已下載。
+ */
+export async function deliverPng(
+  blob: Blob,
+  dataUrl: string,
+  fileName: string,
+  shareTitle: string
+): Promise<'shared' | 'cancelled' | 'preview' | 'downloaded'> {
+  if (isMobileOrInAppBrowser()) {
+    const result = await tryNativeSharePng(blob, fileName, shareTitle)
+    return result === 'unsupported' ? 'preview' : result
+  }
+  triggerPngDownload(dataUrl, fileName)
+  return 'downloaded'
+}

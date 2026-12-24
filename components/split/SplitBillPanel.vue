@@ -3,8 +3,10 @@
 // 少打字：誰付的、分給誰都用點的；金額之外只有品項選填。
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
 import SplitReceiptItems, { type ItemDraft } from "~/components/split/SplitReceiptItems.vue";
+import SplitSettleImage from "~/components/split/SplitSettleImage.vue";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
 import { compressImageFile } from "~/utils/imageCompress";
+import { expenseDate, groupExpensesByDate, localYmd, memberDetail, splitDateLabel } from "~/utils/splitViews";
 import { appendReceiptItems, receiptTitle, type ReceiptExtract } from "~/utils/receiptImport";
 import { useSplitBook } from "~/composables/useSplitBook";
 import { mySettlement } from "~/utils/mySplitBooks";
@@ -69,6 +71,8 @@ const paidBy = ref("");
 const among = ref<string[]>([]);
 /** 收據逐項；null＝平均分 */
 const items = ref<ItemDraft[] | null>(null);
+/** 消費日期：預設今天，收據讀得到日期就用收據的 */
+const date = ref(localYmd());
 const receiptReading = ref(false);
 const receiptError = ref("");
 const formUntouched = () => !editingId.value && !amount.value && !items.value;
@@ -77,6 +81,7 @@ function resetForm() {
   editingId.value = null;
   amount.value = "";
   title.value = "";
+  date.value = localYmd();
   const members = book.value?.members || [];
   let last = "";
   try { last = localStorage.getItem(LAST_PAYER_KEY + props.bookId) || ""; } catch { /* 無痕模式 */ }
@@ -104,6 +109,7 @@ function startEdit(e: SplitExpense) {
   currency.value = e.currency;
   paidBy.value = e.paidBy;
   among.value = [...e.among];
+  date.value = expenseDate(e) || localYmd();
   items.value = e.items ? e.items.map((it) => ({ name: it.name, original: it.original, amount: String(it.amount), among: [...it.among] })) : null;
   receiptError.value = "";
 }
@@ -121,7 +127,7 @@ const MAX_RECEIPT_PHOTOS = 4;
 const MAX_BATCH_RECEIPTS = 10;
 const receiptProgress = ref("");
 /** 多張收據各記一筆：讀好的排隊，記完一筆自動帶下一張 */
-interface ReceiptDraft { items: ItemDraft[]; amount: string; currency?: "local" | "TWD"; title: string }
+interface ReceiptDraft { items: ItemDraft[]; amount: string; currency?: "local" | "TWD"; title: string; date?: string }
 const receiptQueue = ref<ReceiptDraft[]>([]);
 
 function pickImages(ev: Event, max: number): File[] {
@@ -148,12 +154,13 @@ function currencyOf(ex: ReceiptExtract): "local" | "TWD" | undefined {
 }
 function draftFrom(ex: ReceiptExtract): ReceiptDraft {
   const list = toDrafts(ex);
-  return { items: list, amount: String(ex.total ?? draftsSum(list)), currency: currencyOf(ex), title: receiptTitle(ex.items) };
+  return { items: list, amount: String(ex.total ?? draftsSum(list)), currency: currencyOf(ex), title: receiptTitle(ex.items), date: ex.date };
 }
 function loadDraft(d: ReceiptDraft) {
   items.value = d.items;
   amount.value = d.amount;
   if (d.currency) currency.value = d.currency;
+  if (d.date) date.value = d.date;
   if (!title.value) title.value = d.title;
 }
 async function withReceiptReading(label: string, run: () => Promise<void>) {
@@ -228,8 +235,8 @@ const validItems = computed(() =>
 const itemsOk = computed(() => validItems.value.length > 0 && validItems.value.every((it) => it.amount > 0 && it.among.length > 0));
 async function submitExpense() {
   const payload = items.value
-    ? { title: title.value, amount: amount.value, currency: currency.value, paidBy: paidBy.value, among: [...new Set(validItems.value.flatMap((it) => it.among))], items: validItems.value }
-    : { title: title.value, amount: amount.value, currency: currency.value, paidBy: paidBy.value, among: among.value };
+    ? { title: title.value, amount: amount.value, currency: currency.value, paidBy: paidBy.value, among: [...new Set(validItems.value.flatMap((it) => it.among))], items: validItems.value, date: date.value }
+    : { title: title.value, amount: amount.value, currency: currency.value, paidBy: paidBy.value, among: among.value, date: date.value };
   const ok = editingId.value
     ? await split.send({ action: "updateExpense", expenseId: editingId.value, ...payload })
     : await split.send({ action: "addExpense", ...payload });
@@ -260,7 +267,26 @@ async function saveRate() {
   await split.send({ action: "setInfo", rateToTwd: Number(rateInput.value) });
 }
 
-const expensesNewestFirst = computed(() => [...(book.value?.expenses || [])].reverse());
+const dayGroups = computed(() => (book.value ? groupExpensesByDate(book.value) : []));
+
+// ── 每個人的明細：點名字展開，看他買了哪些、每筆分多少 ──
+const openMemberId = ref("");
+const memberRows = computed(() => {
+  const b = book.value;
+  return b ? b.members.map((m) => ({ member: m, detail: memberDetail(b, m.id) })) : [];
+});
+/** 某人明細按日期分組（只列他有分到的；他先付的錢已經在標題列的「付」） */
+const personDays = (lines: ReturnType<typeof memberDetail>["lines"]) => {
+  const out: { date: string; label: string; lines: typeof lines }[] = [];
+  for (const line of lines.filter((l) => l.shareLocal > 0)) {
+    const last = out[out.length - 1];
+    if (last && last.date === line.date) last.lines.push(line);
+    else out.push({ date: line.date, label: splitDateLabel(line.date), lines: [line] });
+  }
+  return out;
+};
+const localFmt = (n: number, e: SplitExpense) =>
+  e.currency === "local" && book.value ? `${Math.round(n).toLocaleString()} ${book.value.localLabel}` : twd(n);
 
 // 開著時每 30 秒看一下旅伴有沒有新記帳（分頁在背景就不抓）
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -379,6 +405,7 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
             @click="currency = c"
           >{{ c === "local" ? book.localLabel : "台幣" }}</button>
         </div>
+        <input v-model="date" type="date" class="text-body input input-sm w-40" aria-label="日期" data-testid="split-date" />
       </div>
       <div v-if="!items" class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label class="btn btn-pill btn-sm btn-h-sm cursor-pointer font-medium" :class="receiptReading ? 'pointer-events-none opacity-60' : ''">
@@ -469,25 +496,68 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
         <input v-model="rateInput" type="text" inputmode="decimal" class="text-body input input-sm w-24 font-mono-num" aria-label="匯率" @change="saveRate" />
         台幣換算，匯率可以改
       </p>
+      <SplitSettleImage :book="book" />
     </section>
 
-    <!-- 帳目 -->
-    <section v-if="book.expenses.length" class="space-y-2">
-      <h3 class="text-label font-medium text-[#1E3240]">帳目（{{ book.expenses.length }} 筆，點一下可以改）</h3>
+    <!-- 每個人 -->
+    <section v-if="book.expenses.length" class="space-y-2" data-testid="split-people">
+      <h3 class="text-label font-medium text-[#1E3240]">每個人的明細</h3>
       <ul class="divide-y divide-[#F0F4F7] rounded-xl border border-[#E6EEF3] bg-white">
-        <li v-for="e in expensesNewestFirst" :key="e.id">
-          <button type="button" class="flex w-full items-start justify-between gap-3 px-3 py-2 text-left hover:bg-[#F4F7F9]" :class="editingId === e.id ? 'bg-[#F4F7F9]' : ''" @click="startEdit(e)">
-            <span class="min-w-0">
-              <span class="text-body block truncate text-[#1E3240]">{{ e.title || "一筆花費" }}</span>
-              <span class="text-desc block text-[#566C7C]">{{ nameOf(e.paidBy) }} 付・{{ e.items ? `逐項 ${e.items.length} 項` : e.among.length === book.members.length ? "全部人分" : `${e.among.length} 人分` }}</span>
-            </span>
-            <span class="shrink-0 text-right">
-              <span class="text-body font-mono-num block text-[#1E3240]">{{ fmtAmount(e) }}</span>
-              <span v-if="e.currency === 'local'" class="text-desc font-mono-num block text-[#566C7C]">≈ {{ twd(expenseTwd(book, e)) }}</span>
-            </span>
+        <li v-for="row in memberRows" :key="row.member.id">
+          <button
+            type="button"
+            class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-[#F4F7F9]"
+            :aria-expanded="openMemberId === row.member.id"
+            @click="openMemberId = openMemberId === row.member.id ? '' : row.member.id"
+          >
+            <span class="text-body min-w-0 truncate font-medium text-[#1E3240]">{{ row.member.name }}<span v-if="me?.id === row.member.id" class="text-desc font-normal text-[#566C7C]">（我）</span></span>
+            <span class="text-desc font-mono-num shrink-0 text-[#566C7C]">付 {{ twd(row.detail.paidTwd) }}・分 {{ twd(row.detail.shareTwd) }} {{ openMemberId === row.member.id ? "▴" : "▾" }}</span>
           </button>
+          <div v-if="openMemberId === row.member.id" class="space-y-2 bg-[#F8FAFB] px-3 py-2" data-testid="split-person-detail">
+            <p v-if="!row.detail.lines.length" class="text-desc text-[#566C7C]">還沒有 {{ row.member.name }} 要分的帳。</p>
+            <div v-for="day in personDays(row.detail.lines)" :key="day.date" class="space-y-1">
+              <p class="text-desc font-medium text-[#566C7C]">{{ day.label }}</p>
+              <div v-for="line in day.lines" :key="line.expense.id">
+                <p class="text-body flex items-baseline justify-between gap-3 text-[#1E3240]">
+                  <span class="min-w-0 truncate">{{ line.expense.title || "一筆花費" }}</span>
+                  <span class="font-mono-num shrink-0">{{ localFmt(line.shareLocal, line.expense) }}</span>
+                </p>
+                <ul v-if="line.items.length" class="text-desc mt-0.5 space-y-0.5 border-l-2 border-[#E3ECE6] pl-2.5 text-[#566C7C]">
+                  <li v-for="(it, i) in line.items" :key="i" class="flex justify-between gap-3">
+                    <span class="min-w-0 truncate">{{ it.name }}<template v-if="it.sharedWith > 1">・{{ it.sharedWith }} 人分</template></span>
+                    <span class="font-mono-num shrink-0">{{ Math.round(it.mineLocal).toLocaleString() }}</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </li>
       </ul>
+    </section>
+
+    <!-- 帳目（按日期分組） -->
+    <section v-if="book.expenses.length" class="space-y-2">
+      <h3 class="text-label font-medium text-[#1E3240]">帳目（{{ book.expenses.length }} 筆，點一下可以改）</h3>
+      <div v-for="g in dayGroups" :key="g.date" class="space-y-1" data-testid="split-day-group">
+        <p class="text-desc flex justify-between gap-3 px-1 text-[#566C7C]">
+          <span class="font-medium text-[#1E3240]">{{ g.label }}</span>
+          <span class="font-mono-num">{{ g.expenses.length }} 筆・{{ twd(g.totalTwd) }}</span>
+        </p>
+        <ul class="divide-y divide-[#F0F4F7] rounded-xl border border-[#E6EEF3] bg-white">
+          <li v-for="e in g.expenses" :key="e.id">
+            <button type="button" class="flex w-full items-start justify-between gap-3 px-3 py-2 text-left hover:bg-[#F4F7F9]" :class="editingId === e.id ? 'bg-[#F4F7F9]' : ''" @click="startEdit(e)">
+              <span class="min-w-0">
+                <span class="text-body block truncate text-[#1E3240]">{{ e.title || "一筆花費" }}</span>
+                <span class="text-desc block text-[#566C7C]">{{ nameOf(e.paidBy) }} 付・{{ e.items ? `逐項 ${e.items.length} 項` : e.among.length === book.members.length ? "全部人分" : `${e.among.length} 人分` }}</span>
+              </span>
+              <span class="shrink-0 text-right">
+                <span class="text-body font-mono-num block text-[#1E3240]">{{ fmtAmount(e) }}</span>
+                <span v-if="e.currency === 'local'" class="text-desc font-mono-num block text-[#566C7C]">≈ {{ twd(expenseTwd(book, e)) }}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
     </section>
   </template>
 </div>
