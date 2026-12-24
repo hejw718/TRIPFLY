@@ -36,6 +36,8 @@ export default defineNuxtConfig({
   },
 
   app: {
+    // 換頁淡入淡出（樣式在 main.css 的 .page-*）：舊頁先淡出、新頁稍微上滑淡入，不會硬切
+    pageTransition: { name: 'page', mode: 'out-in' },
     head: {
       htmlAttrs: {
         lang: 'zh-Hant'

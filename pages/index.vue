@@ -166,31 +166,35 @@ function clearFilters() {
               <ArrowRightIcon />
             </button>
             <p class="text-mini text-[#566C7C]">4 款手冊風格＋季節裝飾・免登入</p>
-            <NuxtLink
-              to="/split"
-              data-testid="home-split"
-              class="inline-flex h-9 items-center text-desc font-medium text-[#4A6B5D] hover:text-[#1E3240]"
-            >
-              只要跟旅伴分帳？開一本帳本 →
-            </NuxtLink>
           </div>
 
-          <!-- 回訪：接著改最近的行程 -->
-          <NuxtLink
-            v-if="myTrips.length > 0"
-            :to="`/planner/${myTrips[0].id}`"
-            class="mx-auto mt-4 flex max-w-[360px] items-center justify-between gap-3 rounded-2xl border border-[#C5D8CC] bg-[#E3ECE6]/55 px-4 py-2.5 text-left md:mx-0"
-            data-testid="home-continue-trip"
-          >
-            <span class="min-w-0">
-              <span class="block text-mini text-[#4A6B5D]">繼續編輯</span>
-              <span class="block truncate text-desc font-bold text-[#1E3240]">{{ myTrips[0].title }}</span>
-            </span>
-            <ArrowRightIcon />
-          </NuxtLink>
-          <NuxtLink v-if="myTrips.length > 1" to="/my-trips" class="mt-2 inline-flex h-9 items-center text-desc font-medium text-[#4A6B5D] hover:text-[#1E3240]">
-            我的行程（{{ myTrips.length }} 份）→
-          </NuxtLink>
+          <!-- 次要入口：同一張卡、同一種樣式（我的行程在上方導覽列已有，不重複） -->
+          <div class="mx-auto mt-5 max-w-[360px] overflow-hidden rounded-[20px] border border-[#E6EEF3] bg-[#F7FAFB] text-left md:mx-0">
+            <NuxtLink
+              v-if="myTrips.length > 0"
+              :to="`/planner/${myTrips[0].id}`"
+              class="flex items-center gap-3 px-4 py-3 hover:bg-[#EEF3F6]"
+              data-testid="home-continue-trip"
+            >
+              <span class="min-w-0 flex-1">
+                <span class="block text-mini text-[#566C7C]">繼續編輯</span>
+                <span class="block truncate text-desc font-bold text-[#1E3240]">{{ myTrips[0].title }}</span>
+              </span>
+              <ArrowRightIcon class="shrink-0 text-[#566C7C]" />
+            </NuxtLink>
+            <NuxtLink
+              to="/split"
+              class="flex items-center gap-3 px-4 py-3 hover:bg-[#EEF3F6]"
+              :class="myTrips.length > 0 ? 'border-t border-[#E6EEF3]' : ''"
+              data-testid="home-split"
+            >
+              <span class="min-w-0 flex-1">
+                <span class="block text-mini text-[#566C7C]">只要跟旅伴分帳</span>
+                <span class="block truncate text-desc font-bold text-[#1E3240]">開一本帳本，拍收據自動分</span>
+              </span>
+              <ArrowRightIcon class="shrink-0 text-[#566C7C]" />
+            </NuxtLink>
+          </div>
         </div>
 
         <div class="hidden md:block">

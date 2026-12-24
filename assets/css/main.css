@@ -569,3 +569,27 @@ input[type="date"] {
   animation: none !important;
   transition: none !important;
 }
+
+/* 換頁過場（nuxt.config 的 app.pageTransition）：出場要快、進場稍慢，總長約 0.3 秒 */
+.page-leave-active {
+  transition: opacity 0.12s ease-in;
+}
+.page-enter-active {
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+}
+.page-leave-to,
+.page-enter-from {
+  opacity: 0;
+}
+.page-enter-from {
+  transform: translateY(6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+  .page-enter-from {
+    transform: none;
+  }
+}
