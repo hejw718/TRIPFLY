@@ -92,7 +92,7 @@ describe('swapDayContents', () => {
     expect(a.stopNotes).toEqual({ 0: '早餐在飯店' })
     expect(b.stopNotes).toEqual({ 2: 'c 的備註' })
     expect(b.stopStartOverrides).toEqual({ 1: '10:00' })
-    expect(a.tickets).toEqual({ 1: { purchased: true } })
+    expect(a.tickets).toEqual({ 1: { purchased: true, movedFromDay: 3 } })
     // b→c 那段跟著走；住宿→第一站、最後一站→住宿換了鄰居，丟掉
     expect(b.segmentOverrides).toEqual({ 1: { mode: 'walk' } })
     expect(a.segmentOverrides).toBeUndefined()
@@ -103,6 +103,19 @@ describe('swapDayContents', () => {
     swapDayContents(a, b, isBase)
     expect(a.title).toBe('第 2 天探索路線')
     expect(b.title).toBe('第 3 天')
+  })
+  it('已訂的站換到別天記下原本第幾天；換回原本那天就清掉；沒訂的不記', () => {
+    const a = day(2, ['hotelA', 'b', 'c'], { tickets: { 1: { purchased: false, ticketUrl: 'x' }, 2: { purchased: false, entryTime: '10:00' } } })
+    const b = day(3, ['hotelA', 'd'])
+    const c = day(4, ['hotelA', 'e'])
+    swapDayContents(a, b, isBase)
+    expect(b.tickets).toEqual({ 1: { purchased: false, ticketUrl: 'x' }, 2: { purchased: false, entryTime: '10:00', movedFromDay: 2 } })
+    // 再換一次到第 4 天：記最早那天
+    swapDayContents(b, c, isBase)
+    expect(c.tickets?.[2]?.movedFromDay).toBe(2)
+    // 換回第 2 天：不用提醒
+    swapDayContents(c, a, isBase)
+    expect(a.tickets?.[2]).toEqual({ purchased: false, entryTime: '10:00' })
   })
   it('不能換時不動', () => {
     const a = day(2, ['hotelA', 'b'])

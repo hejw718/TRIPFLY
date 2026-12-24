@@ -325,6 +325,7 @@ export interface PlaceTicketInfo {
   note?: string // 訂單編號或兌換備註（例如 "掃 QR 直接入場"）
   ticketUrl?: string // 購買／電子憑證網址（點擊直接開啟票券頁）
   priceLocal?: number // 選填：當地幣別已付金額（匯出 Excel 自動代入）
+  movedFromDay?: number // 整天對調後原本在第幾天：還沒確認改好預約日期前，規劃器在這站提醒
 }
 
 export type StopMealTag = 'breakfast' | 'lunch' | 'tea' | 'dinner' | 'supper' | 'none'

@@ -194,6 +194,11 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
 
     <!-- 票券／預約 -->
     <div class="space-y-2">
+      <!-- 整天對調把已訂的站換到別天：提醒去改預約日期，改好才按掉 -->
+      <div v-if="ticket?.movedFromDay" class="flex flex-wrap items-center gap-2 rounded-xl border border-[#C97355]/40 bg-[#FDF6F3] px-3 py-2" data-testid="ticket-moved-notice">
+        <span class="text-desc flex-1 text-[#9A3E20]">原本排在 D{{ ticket.movedFromDay }}，記得改預約日期</span>
+        <button type="button" class="text-desc rounded-full border border-[#C97355]/50 bg-white px-3 py-1.5 font-medium text-[#9A3E20]" @click="emit('updateTicket', { movedFromDay: undefined })">已改好</button>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <span v-if="ticket?.purchased && ticket?.note" class="text-desc rounded-lg text-[#4A6B5D] bg-[#E3ECE6]/70 px-2 py-1">{{ ticket?.note }}</span>
         <span v-if="ticket?.purchased && ticket?.priceLocal" class="text-desc font-mono-num rounded-lg text-[#566C7C] bg-[#F4F7F9] border border-[#E6EEF3] px-2 py-1">已付 {{ ticket?.priceLocal?.toLocaleString() }}</span>

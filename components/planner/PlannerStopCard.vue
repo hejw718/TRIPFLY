@@ -147,6 +147,15 @@ defineEmits<{
             ✓ {{ ticket?.entryTime ? `已預約 ${ticket?.entryTime}` : "已購票" }}
           </span>
           <button
+            v-if="ticket?.movedFromDay"
+            type="button"
+            class="text-mini rounded-full border border-[#C97355]/50 bg-[#FDF6F3] px-2 py-0.5 font-medium text-[#9A3E20] hover:bg-[#FBE9E1]"
+            data-testid="ticket-moved-chip"
+            @click.stop="$emit('open', idx)"
+          >
+            原訂 D{{ ticket.movedFromDay }}・記得改日期
+          </button>
+          <button
             v-if="ticketTag"
             type="button"
             class="text-mini rounded-full border px-2 py-0.5 font-medium transition-colors"

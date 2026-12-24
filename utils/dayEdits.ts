@@ -1,4 +1,4 @@
-import type { PlannerState } from '~/types/travel'
+import type { PlaceTicketInfo, PlannerState } from '~/types/travel'
 
 type PlannerDay = PlannerState['days'][number]
 
@@ -249,7 +249,8 @@ export function swapDayContents(
     target.stayOverrides = pick('stayOverrides')
     target.stopStartOverrides = pick('stopStartOverrides')
     target.stopMealOverrides = pick('stopMealOverrides')
-    target.tickets = pick('tickets')
+    target.tickets = pick<PlaceTicketInfo>('tickets')
+    markMovedBookings(target, sources, (s) => src(s).dayNumber)
     target.segmentOverrides = pickSegments('segmentOverrides')
     target.segmentPasses = pickSegments('segmentPasses')
   }
@@ -264,6 +265,23 @@ export function swapDayContents(
   a.title = renumberDayTitle(a.title, a.dayNumber)
   b.title = renumberDayTitle(b.title, b.dayNumber)
   return { aSources, bSources }
+}
+
+/**
+ * 已購票／有預約時段的站換到別天：記下原本是第幾天，規劃器在那站提醒「記得改預約日期」，
+ * 使用者按「已改好」才清掉。連換兩次記最早那天；換回原本那天就不用提醒。
+ */
+function markMovedBookings(target: PlannerDay, sources: StopSource[], dayOf: (s: StopSource) => number) {
+  if (!target.tickets) return
+  sources.forEach((s, i) => {
+    const t = target.tickets?.[i]
+    if (!t || !(t.purchased || t.entryTime)) return
+    const from = dayOf(s)
+    if (from === target.dayNumber) return
+    const original = t.movedFromDay ?? from
+    if (original === target.dayNumber) delete t.movedFromDay
+    else t.movedFromDay = original
+  })
 }
 
 const DEFAULT_TITLE_RE = /^第\s*\d+\s*天/
