@@ -166,6 +166,13 @@ function clearFilters() {
               <ArrowRightIcon />
             </button>
             <p class="text-mini text-[#566C7C]">4 款手冊風格＋季節裝飾・免登入</p>
+            <NuxtLink
+              to="/split"
+              data-testid="home-split"
+              class="inline-flex h-9 items-center text-desc font-medium text-[#4A6B5D] hover:text-[#1E3240]"
+            >
+              只要跟旅伴分帳？開一本帳本 →
+            </NuxtLink>
           </div>
 
           <!-- 回訪：接著改最近的行程 -->

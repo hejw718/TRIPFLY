@@ -39,7 +39,9 @@ const navItems = computed(() => [
     to: '/my-trips',
     matchPrefixes: ['/my-trips', '/planner'],
     badge: savedTripsCount.value
-  }
+  },
+  // 分帳不用先有行程，獨立入口
+  { label: '分帳', to: '/split', matchPrefixes: ['/split'] }
 ])
 
 function isNavActive(item: { to: string; matchPrefixes: string[] }): boolean {
@@ -215,10 +217,10 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 行程攻略 / 我的行程） -->
+      <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 行程攻略 / 我的行程 / 分帳） -->
       <nav
         v-if="!isPlannerRoute"
-        class="md:hidden border-t border-[#EEF3F6] bg-white/80 grid grid-cols-3 text-center"
+        class="md:hidden border-t border-[#EEF3F6] bg-white/80 grid grid-cols-4 text-center"
         aria-label="行動版主導覽"
       >
         <NuxtLink
@@ -319,6 +321,11 @@ onBeforeUnmount(() => {
             <li>
               <NuxtLink to="/my-trips" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 我的行程（全部列表）
+              </NuxtLink>
+            </li>
+            <li>
+              <NuxtLink to="/split" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
+                旅行分帳（不用排行程也能用）
               </NuxtLink>
             </li>
             <li>
