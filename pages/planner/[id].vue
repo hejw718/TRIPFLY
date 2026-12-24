@@ -3608,11 +3608,12 @@ const {
           <span v-if="openWishCount" class="font-mono-num rounded-full bg-[#4A6B5D] px-1.5 text-mini leading-5 text-white" :aria-label="`${openWishCount} 個還沒排`">{{ openWishCount }}</span>
         </button>
 
+        <!-- 手機收進「更多」；.btn-h-sm 會蓋掉 hidden 的 display，所以用 !important 藏 -->
         <button
           v-if="!isReadonly && undoStack.length > 0"
           type="button"
           title="復原上一步（Ctrl+Z）"
-          class="hidden sm:inline-block shrink-0 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+          class="max-sm:!hidden shrink-0 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
           @click="handleUndo"
         >
           ↶ 復原
