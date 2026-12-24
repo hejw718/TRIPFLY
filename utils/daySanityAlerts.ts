@@ -3,6 +3,7 @@ import type { Place, PlannerState } from '~/types/travel'
 import { findFarStops, FAR_STOP_THRESHOLD_KM } from '~/utils/farStop'
 import {
   airportWaitSummary,
+  estimateTravelMinutes,
   formatDurationZh,
   isAirportPlace,
   isHotelPlace,
@@ -43,6 +44,41 @@ export interface DaySanityInput {
   getHoursConflict: (place: Place, idx: number) => string | null
   getSegment: (idx: number) => { distanceKm: number; minutes: number } | null
   isHotelNode: (place: Place) => boolean
+  /** 這天的主要移動方式；只有大眾運輸要檢查末班車（沒給就不檢查） */
+  transportMode?: 'transit' | 'car' | 'taxi'
+}
+
+/** 23:00 以後才搭大眾運輸回住宿就提醒末班車（各地末班時間不同、沒有逐線資料，所以只說「可能」） */
+export const LAST_TRAIN_WARN_MIN = 23 * 60
+/** 住宿在這個路程內算走得回去，不提醒 */
+const WALKABLE_KM = 1.5
+
+/**
+ * 回住宿那段：從哪一站、幾點離開、要多久。
+ * - 最後一站是住宿：用時間軸上那一段（尊重手動改的交通方式與分鐘）
+ * - 否則（一般天骨架只有早上出發的住宿）：從最後一站估算回當天住宿的大眾運輸時間
+ * 沒有住宿（當地路線）、最後一站是機場、這段改搭計程車／自駕／步行，就不算。
+ */
+export function returnToLodgingLeg(
+  input: Pick<DaySanityInput, 'places' | 'stops' | 'day' | 'getSegment' | 'isHotelNode'>
+): { fromIdx: number; departMin: number; minutes: number; km: number } | null {
+  const { places, stops } = input
+  const n = places.length
+  if (n < 2 || stops.length !== n) return null
+  const last = places[n - 1]
+  if (isAirportPlace(last)) return null
+  if (input.isHotelNode(last)) {
+    const mode = input.day?.segmentOverrides?.[n - 2]?.mode
+    if (mode && mode !== 'transit') return null
+    const seg = input.getSegment(n - 2)
+    if (!seg) return null
+    return { fromIdx: n - 2, departMin: stops[n - 1].actualStartMin - seg.minutes, minutes: seg.minutes, km: seg.distanceKm }
+  }
+  const lodging = places.find((p) => input.isHotelNode(p))
+  if (!lodging) return null
+  const est = estimateTravelMinutes(last, lodging, 'transit')
+  if (est.isCapped && est.distanceKm === 0) return null // 座標有問題，算不出來就不亂講
+  return { fromIdx: n - 1, departMin: stops[n - 1].actualEndMin, minutes: est.minutes, km: est.distanceKm }
 }
 
 export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
@@ -111,6 +147,10 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
     }
   }
 
+  // 2a. 末班車：搭大眾運輸、23:00 後才離開最後一站回住宿，住宿又不在走路範圍
+  const returnLeg = input.transportMode === 'transit' ? returnToLodgingLeg(input) : null
+  const lastTrainRisk = Boolean(returnLeg && returnLeg.km > WALKABLE_KM && returnLeg.departMin >= LAST_TRAIN_WARN_MIN)
+
   // 2. 行程排到深夜（23:30 後）或跨午夜
   if (lastStop.actualEndMin >= 23 * 60 + 30) {
     const overMidnight = lastStop.actualEndMin >= 24 * 60
@@ -118,8 +158,19 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
       id: 'too-late',
       level: 'error',
       title: overMidnight ? '行程已爆到隔天凌晨！' : '行程排到深夜（超過 23:30）',
-      detail: `最後一站「${getStopDisplayName(lastPlace, places.length - 1)}」結束時間為 ${minutesToHhmm(lastStop.actualEndMin)}，建議減少 1–2 站或提早出發。`,
+      detail:
+        `最後一站「${getStopDisplayName(lastPlace, places.length - 1)}」結束時間為 ${minutesToHhmm(lastStop.actualEndMin)}，建議減少 1–2 站或提早出發。` +
+        // 已經在叫你減站了，末班車併在同一則講，不另外再跳一則
+        (lastTrainRisk ? `回住宿搭車約 ${formatDurationZh(returnLeg!.minutes)}，這個時間部分路線可能已收班。` : ''),
       stopIdx: stops.length - 1,
+    })
+  } else if (lastTrainRisk && returnLeg) {
+    alerts.push({
+      id: 'last-train',
+      level: 'warn',
+      title: '回住宿可能趕不上末班車',
+      detail: `約 ${minutesToHhmm(returnLeg.departMin)} 離開「${getStopDisplayName(places[returnLeg.fromIdx], returnLeg.fromIdx)}」，搭大眾運輸回住宿約 ${formatDurationZh(returnLeg.minutes)}。部分路線這個時間可能已收班，出發前先查末班車；趕不上就改搭計程車，或把這站排早一點。`,
+      stopIdx: returnLeg.fromIdx,
     })
   }
 

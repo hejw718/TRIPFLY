@@ -192,3 +192,44 @@ describe('buildDaySanityAlerts', () => {
     expect(alerts.map((a) => [a.id, a.stopIdx])).toEqual([['unlocated', 2]])
   })
 })
+
+describe('末班車', () => {
+  // 住宿在西面，海雲台約 10 公里外；廣安里海邊離住宿也有幾公里
+  const hotel = makePlace('h', 35.1568, 129.0558, { name: '住宿', category: '住宿區域' })
+  const nearHotel = makePlace('n', 35.1572, 129.0565, { name: '樓下宵夜' })
+  const transit = { transportMode: 'transit' as const }
+
+  it('23:00 後才離開最後一站、住宿走不回去：提醒查末班車', () => {
+    const alerts = buildDaySanityAlerts(input([hotel, busanB, busanA], [['09:30', '09:45'], ['19:00', '21:00'], ['21:30', '23:10']], transit))
+    const a = alerts.find((x) => x.id === 'last-train')
+    expect(a).toMatchObject({ level: 'warn', title: '回住宿可能趕不上末班車', stopIdx: 2 })
+    expect(a!.detail).toContain('23:10 離開「海雲台」')
+    expect(a!.detail).toContain('可能已收班')
+  })
+
+  it('最後一站就是住宿：用時間軸那一段的分鐘算離開時間', () => {
+    const places = [hotel, busanA, hotel]
+    const times: Array<[string, string]> = [['09:30', '09:45'], ['20:00', '22:50'], ['23:30', '23:45']]
+    const getSegment = (idx: number) => (idx === 1 ? { distanceKm: 12, minutes: 40 } : { distanceKm: 3, minutes: 15 })
+    // 23:30 到住宿、車程 40 分 → 22:50 離開，還沒到 23:00
+    expect(ids(buildDaySanityAlerts(input(places, times, { ...transit, getSegment })))).not.toContain('last-train')
+    const later: Array<[string, string]> = [['09:30', '09:45'], ['20:00', '23:05'], ['23:45', '23:59']]
+    // 到住宿 23:45 已觸發「排到深夜」，末班車併進那則，不另外跳
+    const alerts = buildDaySanityAlerts(input(places, later, { ...transit, getSegment }))
+    expect(ids(alerts)).not.toContain('last-train')
+    expect(alerts.find((x) => x.id === 'too-late')!.detail).toContain('可能已收班')
+  })
+
+  it('不提醒：計程車／自駕、這段改搭計程車、住宿就在附近、太早、沒有住宿', () => {
+    const late: Array<[string, string]> = [['09:30', '09:45'], ['19:00', '21:00'], ['21:30', '23:10']]
+    expect(ids(buildDaySanityAlerts(input([hotel, busanB, busanA], late, { transportMode: 'taxi' })))).not.toContain('last-train')
+    expect(ids(buildDaySanityAlerts(input([hotel, busanB, busanA], late)))).not.toContain('last-train')
+    expect(ids(buildDaySanityAlerts(input([hotel, busanB, nearHotel], late, transit)))).not.toContain('last-train')
+    const early: Array<[string, string]> = [['09:30', '09:45'], ['19:00', '20:00'], ['20:30', '22:30']]
+    expect(ids(buildDaySanityAlerts(input([hotel, busanB, busanA], early, transit)))).not.toContain('last-train')
+    expect(ids(buildDaySanityAlerts(input([busanC, busanB, busanA], late, transit)))).not.toContain('last-train')
+    const toHotel: Array<[string, string]> = [['09:30', '09:45'], ['20:00', '23:10'], ['23:20', '23:29']]
+    const taxiLeg = { ...transit, day: { dayNumber: 1, segmentOverrides: { 1: { mode: 'taxi' as const } } } }
+    expect(ids(buildDaySanityAlerts(input([hotel, busanA, hotel], toHotel, taxiLeg)))).not.toContain('last-train')
+  })
+})

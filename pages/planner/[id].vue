@@ -2098,6 +2098,7 @@ const daySanityAlerts = computed<SanityAlert[]>(() =>
     getSegment: getSegmentBetween,
     isHotelNode,
     gapsBefore: currentDayTimeline.value.map((t) => t.gapMinutesBefore || 0),
+    transportMode: currentDay.value?.transportMode || state.value.transportMode,
   }),
 );
 
