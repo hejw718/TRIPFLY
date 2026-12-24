@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Place } from '~/types/travel'
-import { buildDaySanityAlerts, type DaySanityInput } from '~/utils/daySanityAlerts'
+import { buildDaySanityAlerts, shortHoursConflict, type DaySanityInput } from '~/utils/daySanityAlerts'
 import { farStopInfo, findFarStops, isLocatedPlace, isTransportHubPlace } from '~/utils/farStop'
 import { makePlace } from './fixtures'
 
@@ -134,9 +134,9 @@ describe('buildDaySanityAlerts', () => {
 
   it('排到 23:30 後或跨午夜', () => {
     const late = buildDaySanityAlerts(input([busanA], [['20:00', '23:40']]))
-    expect(late[0]).toMatchObject({ id: 'too-late', title: '行程排到深夜（超過 23:30）' })
+    expect(late[0]).toMatchObject({ id: 'too-late', title: '排到深夜' })
     const over = buildDaySanityAlerts(input([busanA], [['20:00', '24:30']]))
-    expect(over[0].title).toBe('行程已爆到隔天凌晨！')
+    expect(over[0].title).toBe('排到隔天凌晨')
   })
 
   it('有長輩同行才提醒階梯多的站', () => {
@@ -164,8 +164,8 @@ describe('buildDaySanityAlerts', () => {
       }),
     )
     expect(alerts).toHaveLength(1)
-    expect(alerts[0]).toMatchObject({ id: 'open-hours', stopIdx: 1, title: '有 2 站時間要調整（營業時間、公休或時段）' })
-    expect(alerts[0].detail).toBe('「廣安里」今天公休；「南浦洞」今天公休。請調整順序或縮短停留。')
+    expect(alerts[0]).toMatchObject({ id: 'open-hours', stopIdx: 1, title: '2 站營業時間對不上' })
+    expect(alerts[0].detail).toBe('「廣安里」今天公休；「南浦洞」今天公休。請調順序或縮短停留。')
   })
 
   it('塞太滿：8 個景點或停留滿 12 小時；機場與飯店不算景點', () => {
@@ -202,15 +202,12 @@ describe('末班車', () => {
   it('23:00 後才離開最後一站、住宿走不回去：提醒查末班車', () => {
     const alerts = buildDaySanityAlerts(input([hotel, busanB, busanA], [['09:30', '09:45'], ['19:00', '21:00'], ['21:30', '23:10']], transit))
     const a = alerts.find((x) => x.id === 'last-train')
-    expect(a).toMatchObject({ level: 'warn', title: '回住宿可能趕不上末班車', stopIdx: 2 })
+    expect(a).toMatchObject({ level: 'warn', title: '可能趕不上末班車', stopIdx: 2 })
     expect(a!.detail).toContain('23:10 離開「海雲台」')
     expect(a!.detail).toContain('可能已收班')
     // 畫面用分項：一行一件事，建議另放
-    expect(a!.items).toEqual([
-      { label: '23:10 離開', text: '海雲台', stopIdx: 2 },
-      { label: '回住宿', text: expect.stringContaining('部分路線可能已收班') },
-    ])
-    expect(a!.tip).toContain('先查末班車')
+    expect(a!.items).toEqual([{ label: '海雲台', text: expect.stringMatching(/^23:10 離開，回住宿約 /), stopIdx: 2 }])
+    expect(a!.tip).toBe('先查末班車或改搭計程車')
   })
 
   it('營業時間衝突一站一行', () => {
@@ -220,8 +217,15 @@ describe('末班車', () => {
       })
     )
     const a = alerts.find((x) => x.id === 'open-hours')!
-    expect(a.items).toEqual([{ label: '廣安里', text: '尚未開門：16:00 才營業（目前排 10:30 抵達）', stopIdx: 1 }])
-    expect(a.tip).toBe('調整順序或縮短停留')
+    expect(a.items).toEqual([{ label: '廣安里', text: '16:00 才開門，排 10:30 到', stopIdx: 1 }])
+    expect(a.tip).toBe('調順序或縮短停留')
+  })
+
+  it('營業時間衝突短版：認得的格式縮短，其他照原文', () => {
+    expect(shortHoursConflict('超過營業時間：此處 19:00 打烊（目前排到 20:13）')).toBe('19:00 關門，排到 20:13')
+    expect(shortHoursConflict('注意：當日為週三，此景點可能公休')).toBe('週三可能公休')
+    expect(shortHoursConflict('注意：此地點已歇業')).toBe('已歇業')
+    expect(shortHoursConflict('注意：夜景建議天黑後再去')).toBe('夜景建議天黑後再去')
   })
 
   it('最後一站就是住宿：用時間軸那一段的分鐘算離開時間', () => {

@@ -52,6 +52,22 @@ export interface DaySanityInput {
   transportMode?: 'transit' | 'car' | 'taxi'
 }
 
+/**
+ * 營業時間衝突的短版（提醒清單一站一行用）：「19:00 關門，排到 20:13」。
+ * 認不得的格式只去掉「注意：」開頭，照原文顯示。
+ */
+export function shortHoursConflict(text: string): string {
+  const t = text.trim()
+  let m = t.match(/尚未開門：此處\s*(\d{1,2}:\d{2})\s*才營業（目前排\s*(\d{1,2}:\d{2})\s*抵達）/)
+  if (m) return `${m[1]} 才開門，排 ${m[2]} 到`
+  m = t.match(/超過營業時間：此處\s*(\d{1,2}:\d{2})\s*打烊（目前排到\s*(\d{1,2}:\d{2})）/)
+  if (m) return `${m[1]} 關門，排到 ${m[2]}`
+  m = t.match(/當日為週(.)，此景點可能公休/)
+  if (m) return `週${m[1]}可能公休`
+  if (/已歇業/.test(t)) return '已歇業'
+  return t.replace(/^注意：/, '')
+}
+
 /** 23:00 以後才搭大眾運輸回住宿就提醒末班車（各地末班時間不同、沒有逐線資料，所以只說「可能」） */
 export const LAST_TRAIN_WARN_MIN = 23 * 60
 /** 住宿在這個路程內算走得回去，不提醒 */
@@ -161,30 +177,33 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
     alerts.push({
       id: 'too-late',
       level: 'error',
-      title: overMidnight ? '行程已爆到隔天凌晨！' : '行程排到深夜（超過 23:30）',
+      title: overMidnight ? '排到隔天凌晨' : '排到深夜',
       detail:
         `最後一站「${getStopDisplayName(lastPlace, places.length - 1)}」結束時間為 ${minutesToHhmm(lastStop.actualEndMin)}，建議減少 1–2 站或提早出發。` +
         // 已經在叫你減站了，末班車併在同一則講，不另外再跳一則
         (lastTrainRisk ? `回住宿搭車約 ${formatDurationZh(returnLeg!.minutes)}，這個時間部分路線可能已收班。` : ''),
       stopIdx: stops.length - 1,
       items: [
-        { label: `${minutesToHhmm(lastStop.actualEndMin)} 結束`, text: getStopDisplayName(lastPlace, places.length - 1), stopIdx: stops.length - 1 },
-        ...(lastTrainRisk ? [{ label: '回住宿', text: `大眾運輸約 ${formatDurationZh(returnLeg!.minutes)}，部分路線可能已收班` }] : []),
+        { label: getStopDisplayName(lastPlace, places.length - 1), text: `${minutesToHhmm(lastStop.actualEndMin)} 才結束`, stopIdx: stops.length - 1 },
+        ...(lastTrainRisk ? [{ label: '回住宿', text: `搭車約 ${formatDurationZh(returnLeg!.minutes)}，可能已收班` }] : []),
       ],
-      tip: '減少 1–2 站或提早出發',
+      tip: '減 1–2 站或提早出發',
     })
   } else if (lastTrainRisk && returnLeg) {
     alerts.push({
       id: 'last-train',
       level: 'warn',
-      title: '回住宿可能趕不上末班車',
+      title: '可能趕不上末班車',
       detail: `約 ${minutesToHhmm(returnLeg.departMin)} 離開「${getStopDisplayName(places[returnLeg.fromIdx], returnLeg.fromIdx)}」，搭大眾運輸回住宿約 ${formatDurationZh(returnLeg.minutes)}。部分路線這個時間可能已收班，出發前先查末班車；趕不上就改搭計程車，或把這站排早一點。`,
       stopIdx: returnLeg.fromIdx,
       items: [
-        { label: `${minutesToHhmm(returnLeg.departMin)} 離開`, text: getStopDisplayName(places[returnLeg.fromIdx], returnLeg.fromIdx), stopIdx: returnLeg.fromIdx },
-        { label: '回住宿', text: `大眾運輸約 ${formatDurationZh(returnLeg.minutes)}，部分路線可能已收班` },
+        {
+          label: getStopDisplayName(places[returnLeg.fromIdx], returnLeg.fromIdx),
+          text: `${minutesToHhmm(returnLeg.departMin)} 離開，回住宿約 ${formatDurationZh(returnLeg.minutes)}`,
+          stopIdx: returnLeg.fromIdx,
+        },
       ],
-      tip: '先查末班車；趕不上就搭計程車，或把這站排早一點',
+      tip: '先查末班車或改搭計程車',
     })
   }
 
@@ -227,14 +246,14 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
   const hoursConflicts: Array<{ label: string; text: string; stopIdx: number }> = []
   places.forEach((p, idx) => {
     const conflict = input.getHoursConflict(p, idx)
-    if (conflict) hoursConflicts.push({ label: getStopDisplayName(p, idx), text: conflict.replace(/此處\s*/, ''), stopIdx: idx })
+    if (conflict) hoursConflicts.push({ label: getStopDisplayName(p, idx), text: shortHoursConflict(conflict), stopIdx: idx })
   })
   if (hoursConflicts.length > 0) {
-    const tip = '調整順序或縮短停留'
+    const tip = '調順序或縮短停留'
     alerts.push({
       id: 'open-hours',
       level: 'warn',
-      title: `有 ${hoursConflicts.length} 站時間要調整（營業時間、公休或時段）`,
+      title: `${hoursConflicts.length} 站營業時間對不上`,
       detail: `${hoursConflicts.map((c) => `「${c.label}」${c.text}`).join('；')}。請${tip}。`,
       stopIdx: hoursConflicts[0].stopIdx,
       items: hoursConflicts,

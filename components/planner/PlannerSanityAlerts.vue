@@ -15,6 +15,8 @@ defineProps<{
 }>();
 
 import { ref } from "vue";
+// 標題後面直接接建議（「2 站營業時間對不上，調順序或縮短停留」），不另佔一行
+const headline = (a: SanityAlertItem) => (a.tip ? `${a.title}，${a.tip}` : a.title);
 const expanded = ref(false);
 const emit = defineEmits<{
   (e: "jump-stop", stopIdx: number): void;
@@ -31,7 +33,7 @@ const emit = defineEmits<{
   >
     <button type="button" class="flex min-h-9 w-full items-center justify-between gap-2 py-1 text-left leading-snug" :aria-expanded="expanded" @click="expanded = !expanded">
       <span class="text-desc min-w-0 break-words font-semibold text-[#1E3240]">
-        ⚠ {{ alerts[0].title }}<span v-if="alerts.length > 1" class="font-normal text-[#566C7C]">・共 {{ alerts.length }} 項待確認</span>
+        ⚠ {{ alerts.length > 1 ? `這天有 ${alerts.length} 件事要注意` : headline(alerts[0]) }}
       </span>
       <span class="text-desc shrink-0 text-[#566C7C]">{{ expanded ? "收合" : "查看" }}</span>
     </button>
@@ -53,29 +55,24 @@ const emit = defineEmits<{
               class="font-medium"
               :class="alert.level === 'error' ? 'text-[#9A3E20]' : 'text-[#1E3240]'"
             >
-              {{ alert.title }}
+              {{ headline(alert) }}
             </p>
-            <!-- 有分項就一行一項（名稱在左、狀況在右／下），建議放最後；沒有分項才顯示整段說明 -->
-            <template v-if="alert.items?.length">
-              <ul class="space-y-1">
-                <li v-for="(item, i) in alert.items" :key="i" class="flex items-start justify-between gap-3">
-                  <span class="min-w-0">
-                    <span class="block text-[#1E3240]">{{ item.label }}</span>
-                    <span class="block text-[#566C7C]">{{ item.text }}</span>
-                  </span>
-                  <button
-                    v-if="typeof item.stopIdx === 'number'"
-                    type="button"
-                    class="shrink-0 text-[#566C7C] underline underline-offset-4 hover:text-[#1E3240]"
-                    @click="emit('jump-stop', item.stopIdx)"
-                  >
-                    看這站
-                  </button>
-                </li>
-              </ul>
-              <p v-if="alert.tip" class="text-[#385347]">→ {{ alert.tip }}</p>
-            </template>
-            <p v-else class="text-desc text-[#566C7C]">
+            <!-- 分項：寫成一句「站名：問題」，問題上色讓眼睛先看到；整行點了跳到那站 -->
+            <ul v-if="alert.items?.length" class="space-y-0.5">
+              <li v-for="(item, i) in alert.items" :key="i">
+                <button
+                  v-if="typeof item.stopIdx === 'number'"
+                  type="button"
+                  class="flex w-full items-start gap-2 rounded-lg py-0.5 text-left hover:bg-[#F4F7F9]"
+                  @click="emit('jump-stop', item.stopIdx)"
+                >
+                  <span class="min-w-0 flex-1"><span class="text-[#566C7C]">{{ item.label }}：</span><span class="inline-block font-medium" :class="alert.level === 'error' ? 'text-[#9A3E20]' : 'text-[#8A4A0C]'">{{ item.text }}</span></span>
+                  <span class="shrink-0 text-[#566C7C]" aria-hidden="true">›</span>
+                </button>
+                <p v-else class="py-0.5"><span class="text-[#566C7C]">{{ item.label }}：</span><span class="inline-block font-medium" :class="alert.level === 'error' ? 'text-[#9A3E20]' : 'text-[#8A4A0C]'">{{ item.text }}</span></p>
+              </li>
+            </ul>
+            <p v-if="!alert.items?.length" class="text-desc text-[#566C7C]">
               {{ alert.detail }}
             </p>
           </div>
@@ -95,7 +92,7 @@ const emit = defineEmits<{
             class="text-desc text-[#566C7C] hover:text-[#1E3240] underline underline-offset-4"
             @click="emit('jump-stop', alert.stopIdx)"
           >
-            查看
+            看這站
           </button>
         </div>
       </li>
