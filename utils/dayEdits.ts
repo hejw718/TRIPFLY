@@ -142,3 +142,165 @@ export function moveStopBetweenDays(
   if (carried.ticket !== undefined) to.tickets = { ...to.tickets, [at]: carried.ticket }
   return { fromOrder, toOrder, insertedAt: at }
 }
+
+/**
+ * 固定站（機場、住宿）的身分：同一間住宿每天的站 id 可能不同（載入時會複製成各自的站），
+ * 所以用呼叫端給的 key（例如名稱＋座標）比對；不是固定站回傳 null。
+ */
+export type BaseKey = (id: string) => string | null
+
+/**
+ * 一天頭尾的固定站（機場、住宿）各有幾站；中間才是可以整段搬走的行程內容。
+ * 只有一站固定站時算在開頭（一般天的骨架就是「住宿 → 景點…」）。
+ */
+export function dayBaseSpan(placeIds: string[], baseKey: BaseKey): { lead: number; trail: number } {
+  const isBase = (id: string) => baseKey(id) !== null
+  let lead = 0
+  while (lead < placeIds.length && isBase(placeIds[lead])) lead++
+  let trail = 0
+  while (trail < placeIds.length - lead && isBase(placeIds[placeIds.length - 1 - trail])) trail++
+  return { lead, trail }
+}
+
+/** 早上從哪出發、晚上睡哪（沒有收尾住宿＝睡出發那間）；當地路線沒有固定站就是空字串 */
+function dayLodging(placeIds: string[], baseKey: BaseKey) {
+  const { lead, trail } = dayBaseSpan(placeIds, baseKey)
+  const leadKeys = placeIds.slice(0, lead).map((id) => baseKey(id)!)
+  const night = trail ? baseKey(placeIds[placeIds.length - 1])! : leadKeys[leadKeys.length - 1] || ''
+  return { leadKey: leadKeys.join('>'), night, lead, trail }
+}
+
+/**
+ * 兩天能不能整天對調：早上出發的固定站一樣、晚上住同一間，而且至少一天有行程內容。
+ * 抵達日、回程日、換住宿日的頭尾跟一般天不同，自然不會被選進來；住不同區的天也不行（換過去會跨區通勤）。
+ */
+export function canSwapDayContents(a: PlannerDay, b: PlannerDay, baseKey: BaseKey): boolean {
+  if (a === b) return false
+  const la = dayLodging(a.placeIds, baseKey)
+  const lb = dayLodging(b.placeIds, baseKey)
+  if (la.leadKey !== lb.leadKey || la.night !== lb.night) return false
+  return a.placeIds.length - la.lead - la.trail + (b.placeIds.length - lb.lead - lb.trail) > 0
+}
+
+/**
+ * 整天對調時，這天的行程內容（不含頭尾固定站）有沒有已購票或預約時段：日期跟著變，要提醒改預約。
+ * 指定開始時間不算：自動排行程本來就會幫夜景、樂園等站定時間，算進來每次都會提醒、變成雜訊。
+ */
+export function dayContentHasBookings(day: PlannerDay, baseKey: BaseKey): boolean {
+  const { lead, trail } = dayBaseSpan(day.placeIds, baseKey)
+  const end = day.placeIds.length - trail
+  for (let i = lead; i < end; i++) {
+    const t = day.tickets?.[i]
+    if (t && (t.purchased || t.entryTime)) return true
+  }
+  return false
+}
+
+type StopSource = { fromA: boolean; idx: number }
+
+/**
+ * 整天對調：兩天的頭尾固定站留在原位，中間的行程內容整段交換。
+ * 跟著內容走的：逐站資料（名稱、備註、停留、指定時間、餐別、票券）、內容之間的交通段、
+ * 當天標題、出發時間、三餐、集合、交通套票、這天的移動方式。
+ * 固定站與內容交界的交通段（例如住宿 → 第一站）換了鄰居，丟掉讓它重算。
+ * 會直接修改 a、b；回傳兩天各自每一格的來源，讓呼叫端搬鎖定。不能換時回傳 null。
+ */
+export function swapDayContents(
+  a: PlannerDay,
+  b: PlannerDay,
+  baseKey: BaseKey
+): { aSources: StopSource[]; bSources: StopSource[] } | null {
+  if (!canSwapDayContents(a, b, baseKey)) return null
+  const sa = dayBaseSpan(a.placeIds, baseKey)
+  const sb = dayBaseSpan(b.placeIds, baseKey)
+  const range = (fromA: boolean, start: number, end: number): StopSource[] =>
+    Array.from({ length: Math.max(0, end - start) }, (_, k) => ({ fromA, idx: start + k }))
+  const aLen = a.placeIds.length
+  const bLen = b.placeIds.length
+  const aSources = [...range(true, 0, sa.lead), ...range(false, sb.lead, bLen - sb.trail), ...range(true, aLen - sa.trail, aLen)]
+  const bSources = [...range(false, 0, sb.lead), ...range(true, sa.lead, aLen - sa.trail), ...range(false, bLen - sb.trail, bLen)]
+  const oldA = JSON.parse(JSON.stringify(a)) as PlannerDay
+  const oldB = JSON.parse(JSON.stringify(b)) as PlannerDay
+
+  const build = (target: PlannerDay, sources: StopSource[]) => {
+    const src = (s: StopSource) => (s.fromA ? oldA : oldB)
+    const pick = <T>(key: 'stopNameOverrides' | 'stopNotes' | 'stayOverrides' | 'stopStartOverrides' | 'stopMealOverrides' | 'tickets') => {
+      const next: Record<number, T> = {}
+      sources.forEach((s, i) => {
+        const v = (src(s)[key] as Record<number, T> | undefined)?.[s.idx]
+        if (v !== undefined) next[i] = v
+      })
+      return Object.keys(next).length > 0 ? next : undefined
+    }
+    const pickSegments = <T>(key: 'segmentOverrides' | 'segmentPasses') => {
+      const next: Record<number, T> = {}
+      for (let i = 0; i + 1 < sources.length; i++) {
+        const x = sources[i]
+        const y = sources[i + 1]
+        if (x.fromA !== y.fromA || y.idx !== x.idx + 1) continue
+        const v = (src(x)[key] as Record<number, T> | undefined)?.[x.idx]
+        if (v !== undefined) next[i] = v
+      }
+      return Object.keys(next).length > 0 ? next : undefined
+    }
+    target.placeIds = sources.map((s) => src(s).placeIds[s.idx])
+    target.stopNameOverrides = pick('stopNameOverrides')
+    target.stopNotes = pick('stopNotes')
+    target.stayOverrides = pick('stayOverrides')
+    target.stopStartOverrides = pick('stopStartOverrides')
+    target.stopMealOverrides = pick('stopMealOverrides')
+    target.tickets = pick('tickets')
+    target.segmentOverrides = pickSegments('segmentOverrides')
+    target.segmentPasses = pickSegments('segmentPasses')
+  }
+  build(a, aSources)
+  build(b, bSources)
+  // 跟著內容走的整天設定（dayNumber 留在原位）
+  for (const key of ['title', 'startTime', 'passIds', 'meals', 'meetup', 'transportMode'] as const) {
+    ;(a as unknown as Record<string, unknown>)[key] = oldB[key]
+    ;(b as unknown as Record<string, unknown>)[key] = oldA[key]
+  }
+  // 預設標題「第 N 天…」的天數跟著位置改，不然第 2 天會寫「第 3 天」
+  a.title = renumberDayTitle(a.title, a.dayNumber)
+  b.title = renumberDayTitle(b.title, b.dayNumber)
+  return { aSources, bSources }
+}
+
+const DEFAULT_TITLE_RE = /^第\s*\d+\s*天/
+
+/** 標題開頭是系統給的「第 N 天」：只是天數，不是內容 */
+export function isDefaultDayTitle(title: string | undefined): boolean {
+  return !title || /^第\s*\d+\s*天$/.test(title.trim())
+}
+
+function renumberDayTitle(title: string, dayNumber: number): string {
+  return typeof title === 'string' ? title.replace(DEFAULT_TITLE_RE, `第 ${dayNumber} 天`) : title
+}
+
+/** 對調後把兩天的鎖定站 index 換到新位置（純函式） */
+export function swapLockedIndices(
+  aLocked: number[],
+  bLocked: number[],
+  sources: { aSources: StopSource[]; bSources: StopSource[] }
+): { a: number[]; b: number[] } {
+  const map = (list: StopSource[]) =>
+    list.flatMap((s, i) => ((s.fromA ? aLocked : bLocked).includes(s.idx) ? [i] : []))
+  return { a: map(sources.aSources), b: map(sources.bSources) }
+}
+
+/**
+ * 「已確認就照這樣排」的順路簽名（d天數:站序）：對調後內容換到另一天，
+ * 原本確認過的那天要換成新天數＋新站序，不然對調完又跳順路建議。
+ */
+export function swapDismissedRouteSigs(
+  list: string[] | undefined,
+  before: { a: string; b: string },
+  after: { a: string; b: string }
+): string[] | undefined {
+  if (!list?.length) return list
+  const hadA = list.includes(before.a)
+  const hadB = list.includes(before.b)
+  if (!hadA && !hadB) return list
+  const rest = list.filter((s) => s !== before.a && s !== before.b)
+  return [...rest, ...(hadB ? [after.a] : []), ...(hadA ? [after.b] : [])]
+}

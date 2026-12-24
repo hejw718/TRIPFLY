@@ -10,6 +10,8 @@ defineProps<{
   swapBatchCount: number;
   rainSwapCount: number;
   hasRouteImprovement: boolean;
+  /** 可以整天對調的其他天（早上出發、晚上住宿都一樣） */
+  daySwapTargets: Array<{ dayNumber: number; title: string }>;
 }>();
 defineEmits<{
   close: [];
@@ -18,6 +20,7 @@ defineEmits<{
   "swap-batch": [];
   "rain-swap": [];
   reorder: [];
+  "day-swap": [dayNumber: number];
 }>();
 </script>
 
@@ -70,7 +73,25 @@ defineEmits<{
         <span class="text-desc block font-medium text-[#1E3240]">只重排順路順序</span>
         <span class="text-desc mt-0.5 block text-[#566C7C]">景點不變，換順序少走一點路</span>
       </button>
-      <p v-if="!overfull && !hasRouteImprovement" class="text-desc text-[#566C7C]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
+      <div v-if="daySwapTargets.length" class="rounded-xl border border-[#D7E1E8] p-3" data-testid="day-swap">
+        <p class="text-desc font-medium text-[#1E3240]">跟別天整天對調</p>
+        <p class="text-desc mt-0.5 text-[#566C7C]">住宿不變，景點、餐廳、出發時間和備註整天交換，可復原</p>
+        <div class="mt-2 space-y-1.5">
+          <button
+            v-for="d in daySwapTargets"
+            :key="d.dayNumber"
+            type="button"
+            class="text-desc flex w-full items-center gap-2 rounded-xl border border-[#D7E1E8] px-3 py-2 text-left hover:border-[#4A6B5D]/50 hover:bg-[#F4F7F9]"
+            :data-testid="`day-swap-${d.dayNumber}`"
+            @click="$emit('day-swap', d.dayNumber)"
+          >
+            <span class="shrink-0 font-semibold text-[#1E3240]">D{{ d.dayNumber }}</span>
+            <span class="min-w-0 flex-1 truncate text-[#566C7C]">{{ d.title }}</span>
+            <span class="shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-0.5 font-medium text-[#385347]">對調</span>
+          </button>
+        </div>
+      </div>
+      <p v-if="!overfull && !hasRouteImprovement && swapBatchCount > 0" class="text-desc text-[#566C7C]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
     </div>
 </BottomSheet>
 </template>

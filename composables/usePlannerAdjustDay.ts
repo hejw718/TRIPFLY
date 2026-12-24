@@ -10,7 +10,17 @@ import {
   planSwapBatch,
   slimMoveInsertAt,
 } from "~/utils/adjustDay";
-import { moveStopBetweenDays } from "~/utils/dayEdits";
+import {
+  canSwapDayContents,
+  isDefaultDayTitle,
+  dayContentHasBookings,
+  moveStopBetweenDays,
+  swapDayContents,
+  swapDismissedRouteSigs,
+  swapLockedIndices,
+} from "~/utils/dayEdits";
+import { isPlaceholderHotelId } from "~/data/sampleHotels";
+import type { StopLockSnapshot } from "~/composables/usePlannerStopLocks";
 import { isTransportHubPlace } from "~/utils/farStop";
 import { isAirportPlace } from "~/utils/routeMath";
 
@@ -34,6 +44,8 @@ export function usePlannerAdjustDay(options: {
   remapStopLocks: (newOrderOldIndices: number[]) => void;
   remapStoredStopLocks: (dayNumber: number, newOrderOldIndices: number[]) => void;
   showActionToast: (message: string, canUndo?: boolean) => void;
+  captureStopLocks: () => StopLockSnapshot;
+  restoreStopLocks: (snapshot: StopLockSnapshot) => void;
 }) {
   const {
     state,
@@ -187,8 +199,54 @@ export function usePlannerAdjustDay(options: {
     );
   }
 
+  // ── 整天對調：頭尾固定站（機場、住宿）留在原位，中間行程內容整段交換（規則見 utils/dayEdits.ts） ──
+  // 同一間住宿每天的站 id 可能不同（載入時複製成各自的站），用名稱＋座標認是不是同一間
+  function baseKey(id: string): string | null {
+    const place = resolvePlaceById(id);
+    if (!place) return isPlaceholderHotelId(id) ? id : null;
+    if (!isAirportPlace(place) && !isHotelNode(place) && !isPlaceholderHotelId(id)) return null;
+    return `${place.name}|${place.lat.toFixed(4)}|${place.lng.toFixed(4)}`;
+  }
+
+  const daySwapTargets = computed(() => {
+    const day = currentDay.value;
+    if (!day || isReadonly.value) return [];
+    return state.value.days
+      .filter((d) => canSwapDayContents(day, d, baseKey))
+      .map((d) => ({
+        dayNumber: d.dayNumber,
+        // 「第 3 天」這種預設標題只是重複天數，按鈕上不顯示
+        title: isDefaultDayTitle(d.title)
+          ? ""
+          : d.title.replace(/^第\s*\d+\s*天/, "").trim().replace(/^（(.*)）$/, "$1"),
+      }));
+  });
+
+  function applyDaySwap(dayNumber: number) {
+    const a = currentDay.value;
+    const b = state.value.days.find((d) => d.dayNumber === dayNumber);
+    if (isReadonly.value || !a || !b || !canSwapDayContents(a, b, baseKey)) return;
+    pushUndoSnapshot();
+    const hasBookings = dayContentHasBookings(a, baseKey) || dayContentHasBookings(b, baseKey);
+    const sig = (d: PlannerDay) => `d${d.dayNumber}:${d.placeIds.join(">")}`;
+    const before = { a: sig(a), b: sig(b) };
+    const locks = options.captureStopLocks();
+    const sources = swapDayContents(a, b, baseKey);
+    if (!sources) return;
+    const moved = swapLockedIndices(locks[a.dayNumber] || [], locks[b.dayNumber] || [], sources);
+    options.restoreStopLocks({ ...locks, [a.dayNumber]: moved.a, [b.dayNumber]: moved.b });
+    state.value.dismissedRouteDays = swapDismissedRouteSigs(state.value.dismissedRouteDays, before, { a: sig(a), b: sig(b) });
+    finish(
+      hasBookings
+        ? `已把 D${a.dayNumber} 和 D${b.dayNumber} 對調・有已購票或預約的站，記得改日期`
+        : `已把 D${a.dayNumber} 和 D${b.dayNumber} 對調`,
+    );
+  }
+
   return {
     showAdjustDaySheet,
+    daySwapTargets,
+    applyDaySwap,
     dayEndMin,
     dayOverfull,
     slimCandidates,

@@ -111,3 +111,34 @@ export function dayBudgetBreakdown(
     }))
     .filter((item) => item.amountTwd > 0)
 }
+
+export interface PlannerCostStop {
+  name: string
+  estimatedCostTwd?: number
+  /** 查證過的資料庫景點：估價 0 代表免費；自己加、AI 給的站估價 0 代表不知道 */
+  verified: boolean
+}
+
+export interface PlannerDayCost {
+  /** 已排站點的門票＋餐廳估算（每人、台幣，取整到 10 元） */
+  totalTwd: number
+  /** 沒有價格資料、沒算進去的站數 */
+  unpricedCount: number
+  /** 有估價的站，照當天順序 */
+  items: Array<{ name: string; amountTwd: number }>
+}
+
+/**
+ * 規劃器每天的花費估算（每人）：逐站列出估價再加總。
+ * 公開攻略頁的 dayBudgetBreakdown 是把作者寫的每日總額按餐別權重拆開；
+ * 規劃器沒有總額，但每站有自己的估價，直接逐站列比較準。
+ * 只算站點本身（門票、餐廳），不含交通、住宿、機票；呼叫端先排除機場、住宿與交通假站。
+ */
+export function plannerDayCost(stops: PlannerCostStop[]): PlannerDayCost {
+  const items = stops
+    .filter((s) => (s.estimatedCostTwd || 0) > 0)
+    .map((s) => ({ name: shortName(s.name), amountTwd: Math.round(s.estimatedCostTwd!) }))
+  const totalTwd = Math.round(items.reduce((sum, s) => sum + s.amountTwd, 0) / 10) * 10
+  const unpricedCount = stops.filter((s) => !s.verified && !((s.estimatedCostTwd || 0) > 0)).length
+  return { totalTwd, unpricedCount, items }
+}

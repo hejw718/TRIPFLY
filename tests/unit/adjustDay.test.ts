@@ -191,6 +191,8 @@ function setup(dayPlaces: Place[][], pool: Place[] = []) {
     remapStopLocks: vi.fn(),
     remapStoredStopLocks: vi.fn(),
     showActionToast: vi.fn(),
+    captureStopLocks: vi.fn(() => ({ 1: [2] }) as Record<number, number[]>),
+    restoreStopLocks: vi.fn(),
   }
   const api = usePlannerAdjustDay({
     state,
@@ -238,6 +240,25 @@ describe('usePlannerAdjustDay', () => {
     expect(deps.remapStopLocks).toHaveBeenCalledTimes(1)
     expect(deps.remapStoredStopLocks.mock.calls[0][0]).toBe(3)
     expect(deps.showActionToast).toHaveBeenCalledWith('已更新今日行程，移到 D3', true)
+  })
+
+  it('整天對調：只列同住宿的天，換完鎖定跟著站走、提醒改預約', () => {
+    const hotelB = { ...hotel, id: 'hotelB', name: '另一間飯店', lat: 35.2 }
+    const { api, state, deps } = setup([
+      [hotel, spot('a', 129), spot('b', 129.01)],
+      [hotel, spot('c', 129.02)],
+      [hotelB, spot('d', 129.03)],
+    ])
+    state.value.days[0].tickets = { 1: { purchased: true } }
+    expect(api.daySwapTargets.value.map((d) => d.dayNumber)).toEqual([2])
+    api.applyDaySwap(3)
+    expect(deps.pushUndoSnapshot).not.toHaveBeenCalled()
+    api.applyDaySwap(2)
+    expect(state.value.days[0].placeIds).toEqual(['hotel', 'c'])
+    expect(state.value.days[1].placeIds).toEqual(['hotel', 'a', 'b'])
+    expect(deps.pushUndoSnapshot).toHaveBeenCalledTimes(1)
+    expect(deps.restoreStopLocks).toHaveBeenCalledWith({ 1: [], 2: [2] })
+    expect(deps.showActionToast).toHaveBeenCalledWith('已把 D1 和 D2 對調・有已購票或預約的站，記得改日期', true)
   })
 
   it('沒有可換的景點時只提示，不存復原點也不動行程', () => {

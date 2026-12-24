@@ -71,6 +71,7 @@ import {
   stopStayLabel,
 } from "~/utils/scheduleDelay";
 import { getPlaceById } from "~/data/places";
+import { plannerDayCost } from "~/utils/dayBudget";
 import {
   BUILTIN_DESTINATION_PROFILES,
   isKnownDestination,
@@ -2483,6 +2484,19 @@ const tripDayPlaces = computed<Place[][]>(() =>
 );
 const scheduledDaysByName = computed(() => scheduledDayNumbersByName(tripDayPlaces.value));
 
+// 花費估算（每人）：逐站加估價，不含交通、住宿、機票（見 utils/dayBudget.ts plannerDayCost）
+function dayCostFor(placeIds: string[]) {
+  return plannerDayCost(
+    placeIds.flatMap((id) => {
+      const place = resolvePlaceById(id);
+      if (!place || isAirportPlace(place) || isHotelNode(place) || isTransitPlaceholderPlace(place)) return [];
+      return [{ name: place.name, estimatedCostTwd: place.estimatedCostTwd, verified: Boolean(getPlaceById(id)) }];
+    }),
+  );
+}
+const currentDayCost = computed(() => dayCostFor(currentDay.value?.placeIds || []));
+const tripCostTwd = computed(() => state.value.days.reduce((sum, d) => sum + dayCostFor(d.placeIds).totalTwd, 0));
+
 // STEP 4：出發前還要處理的事（重複的站、排太晚、沒住宿的晚上、預估的班機）
 const readinessIssues = computed<ReadinessIssue[]>(() => {
   if (plannerStep.value !== 4) return [];
@@ -3322,9 +3336,11 @@ onBeforeUnmount(() => {
   }
 });
 
-// 調整今日選單：瘦身／換一批／雨天換室內（見 composables/usePlannerAdjustDay.ts）
+// 調整今日選單：瘦身／換一批／雨天換室內／整天對調（見 composables/usePlannerAdjustDay.ts）
 const {
   showAdjustDaySheet,
+  daySwapTargets,
+  applyDaySwap,
   dayEndMin,
   dayOverfull,
   slimCandidates,
@@ -3350,6 +3366,8 @@ const {
   remapStopLocks,
   remapStoredStopLocks,
   showActionToast,
+  captureStopLocks,
+  restoreStopLocks,
 });
 
 </script>
@@ -3906,7 +3924,9 @@ const {
           :score="efficiency.score"
           :travel-warning="dayTravelWarning"
           :summary="dayTimeSummary"
-          :can-adjust="!isReadonly && currentDayPlaces.length >= 3"
+          :can-adjust="!isReadonly && (currentDayPlaces.length >= 3 || daySwapTargets.length > 0)"
+          :day-cost="currentDayCost"
+          :trip-cost-twd="tripCostTwd"
           :has-route-suggestion="routeSuggestion.hasImprovement && !routeSuggestionDismissed && !isReadonly"
           @adjust="showAdjustDaySheet = true"
         />
@@ -4126,7 +4146,9 @@ const {
           :swap-batch-count="swapBatchCount"
           :rain-swap-count="rainSwapTargets.length"
           :has-route-improvement="routeSuggestion.hasImprovement"
+          :day-swap-targets="daySwapTargets"
           @close="showAdjustDaySheet = false"
+          @day-swap="applyDaySwap"
           @slim-move="applySlimMove"
           @slim-remove="applySlimRemove"
           @swap-batch="applySwapBatch"
