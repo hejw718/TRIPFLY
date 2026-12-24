@@ -2,7 +2,9 @@
 // 分帳本畫面（模組）：獨立頁 /split/[id] 與規劃器的「分帳」面板共用同一個元件。
 // 少打字：誰付的、分給誰都用點的；金額之外只有品項選填。
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
+import SplitReceiptItems, { type ItemDraft } from "~/components/split/SplitReceiptItems.vue";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
+import { compressImageFile } from "~/utils/imageCompress";
 import { useSplitBook } from "~/composables/useSplitBook";
 import { mySettlement } from "~/utils/mySplitBooks";
 import { expenseTwd, type SplitExpense } from "~/utils/splitBill";
@@ -33,7 +35,7 @@ function setMe(memberId: string) {
   meId.value = memberId;
   mine.setLocalMe(props.bookId, memberId);
   void mine.saveBook({ id: props.bookId, editKey: props.editKey, memberId });
-  if (!editingId.value && !amount.value) resetForm();
+  if (formUntouched()) resetForm();
 }
 async function syncMine() {
   meId.value = mine.localMe(props.bookId);
@@ -45,7 +47,7 @@ async function syncMine() {
   // 打開就記進我的帳本（沒登入會略過）；這台裝置認領過、帳號還沒記的一起帶上
   const memberId = meId.value && !saved?.memberId ? meId.value : undefined;
   await mine.saveBook({ id: props.bookId, editKey: props.editKey, memberId });
-  if (!editingId.value && !amount.value) resetForm();
+  if (formUntouched()) resetForm();
 }
 
 // ── 成員 ──
@@ -64,6 +66,11 @@ const title = ref("");
 const currency = ref<"local" | "TWD">("local");
 const paidBy = ref("");
 const among = ref<string[]>([]);
+/** 收據逐項；null＝平均分 */
+const items = ref<ItemDraft[] | null>(null);
+const receiptReading = ref(false);
+const receiptError = ref("");
+const formUntouched = () => !editingId.value && !amount.value && !items.value;
 
 function resetForm() {
   editingId.value = null;
@@ -74,12 +81,14 @@ function resetForm() {
   try { last = localStorage.getItem(LAST_PAYER_KEY + props.bookId) || ""; } catch { /* 無痕模式 */ }
   paidBy.value = me.value?.id || (members.some((m) => m.id === last) ? last : members[0]?.id || "");
   among.value = members.map((m) => m.id);
+  items.value = null;
+  receiptError.value = "";
 }
 // 成員變了（旅伴加人）：表單還沒動過才重設，避免打到一半被洗掉
 watch(
   () => book.value?.members.map((m) => m.id).join(","),
   () => {
-    if (!editingId.value && !amount.value) resetForm();
+    if (formUntouched()) resetForm();
   },
 );
 watch(isMulti, (multi) => { currency.value = multi ? "local" : "TWD"; }, { immediate: true });
@@ -94,9 +103,61 @@ function startEdit(e: SplitExpense) {
   currency.value = e.currency;
   paidBy.value = e.paidBy;
   among.value = [...e.among];
+  items.value = e.items ? e.items.map((it) => ({ name: it.name, original: it.original, amount: String(it.amount), among: [...it.among] })) : null;
+  receiptError.value = "";
 }
+
+// ── 收據逐項 ──
+const allMemberIds = () => (book.value?.members || []).map((m) => m.id);
+const RECEIPT_ERROR: Record<string, string> = {
+  "no-key": "收據辨識暫時不能用，可以改手動逐項輸入。",
+  "rate-limited": "辨識次數太多了，過一小時再試，或先手動逐項輸入。",
+  "bad-image": "這張照片讀不出來，換一張 JPG 或 PNG 再試。",
+};
+async function onReceipt(ev: Event) {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file || !book.value) return;
+  receiptReading.value = true;
+  receiptError.value = "";
+  try {
+    let image: string;
+    try { image = await compressImageFile(file, 2000); } catch { throw new Error("bad-image"); }
+    const res = await split.readReceipt(image);
+    if (!res.extract) throw new Error(res.source);
+    if (!res.extract.items.length) {
+      receiptError.value = "沒在照片裡找到品項。拍正一點、整張收據入鏡再試一次，或改手動逐項輸入。";
+      return;
+    }
+    const ids = allMemberIds();
+    items.value = res.extract.items.map((it) => ({ name: it.name, original: it.original, amount: String(it.amount), among: [...ids] }));
+    const subtotal = res.extract.items.reduce((sum, it) => sum + it.amount, 0);
+    amount.value = String(res.extract.total ?? Math.round(subtotal * 100) / 100);
+    if (res.extract.currency === "TWD") currency.value = "TWD";
+    else if (res.extract.currency && res.extract.currency === book.value.localCode) currency.value = "local";
+    if (!title.value) {
+      const first = res.extract.items[0].name;
+      title.value = res.extract.items.length > 1 ? `${first}等 ${res.extract.items.length} 項` : first;
+    }
+  } catch (e) {
+    receiptError.value = RECEIPT_ERROR[(e as Error).message] || "辨識失敗了，換一張清楚一點的照片再試，或改手動逐項輸入。";
+  } finally {
+    receiptReading.value = false;
+  }
+}
+function startManualItems() {
+  receiptError.value = "";
+  items.value = [{ name: title.value, amount: amount.value, among: [...among.value] }];
+}
+const validItems = computed(() =>
+  (items.value || []).map((it) => ({ name: it.name, original: it.original, amount: Number(String(it.amount).replace(/,/g, "")), among: it.among })),
+);
+const itemsOk = computed(() => validItems.value.length > 0 && validItems.value.every((it) => it.amount > 0 && it.among.length > 0));
 async function submitExpense() {
-  const payload = { title: title.value, amount: amount.value, currency: currency.value, paidBy: paidBy.value, among: among.value };
+  const payload = items.value
+    ? { title: title.value, amount: amount.value, currency: currency.value, paidBy: paidBy.value, among: [...new Set(validItems.value.flatMap((it) => it.among))], items: validItems.value }
+    : { title: title.value, amount: amount.value, currency: currency.value, paidBy: paidBy.value, among: among.value };
   const ok = editingId.value
     ? await split.send({ action: "updateExpense", expenseId: editingId.value, ...payload })
     : await split.send({ action: "addExpense", ...payload });
@@ -108,10 +169,12 @@ async function removeEditing() {
   if (!editingId.value) return;
   if (await split.send({ action: "removeExpense", expenseId: editingId.value })) resetForm();
 }
-const canSubmit = computed(() => Number(amount.value) > 0 && Boolean(paidBy.value) && among.value.length > 0 && !busy.value);
+const canSubmit = computed(
+  () => Number(amount.value) > 0 && Boolean(paidBy.value) && (items.value ? itemsOk.value : among.value.length > 0) && !busy.value,
+);
 const sharePreview = computed(() => {
   const n = Number(amount.value);
-  if (!(n > 0) || !among.value.length || !book.value) return "";
+  if (items.value || !(n > 0) || !among.value.length || !book.value) return "";
   const each = (currency.value === "local" ? n * book.value.rateToTwd : n) / among.value.length;
   return `每人約 ${twd(each)}`;
 });
@@ -222,8 +285,8 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
           type="text"
           inputmode="decimal"
           class="text-body input w-36 font-mono-num"
-          placeholder="金額"
-          aria-label="金額"
+          :placeholder="items ? '收據總額' : '金額'"
+          :aria-label="items ? '收據總額' : '金額'"
           data-testid="split-amount"
         />
         <div v-if="isMulti" class="inline-flex rounded-full border border-[#D7E1E8] p-0.5" role="group" aria-label="幣別">
@@ -238,6 +301,15 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
           >{{ c === "local" ? book.localLabel : "台幣" }}</button>
         </div>
       </div>
+      <div v-if="!items" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <label class="btn btn-pill btn-sm btn-h-sm cursor-pointer font-medium" :class="receiptReading ? 'pointer-events-none opacity-60' : ''">
+          {{ receiptReading ? "讀收據中…" : "拍收據逐項分" }}
+          <input type="file" accept="image/*" class="sr-only" data-testid="split-receipt-input" :disabled="receiptReading" @change="onReceipt" />
+        </label>
+        <button type="button" class="text-desc rounded-full px-1 py-1 text-[#4A6B5D] hover:underline" @click="startManualItems">手動逐項</button>
+      </div>
+      <p v-if="receiptReading" class="text-desc text-[#566C7C]">正在讀收據、把品名翻成中文…</p>
+      <p v-if="receiptError" class="text-desc text-[#9A3E20]" role="alert">{{ receiptError }}</p>
       <input v-model="title" type="text" class="text-body input w-full" maxlength="40" placeholder="買了什麼（選填，例如晚餐、計程車）" aria-label="品項" />
 
       <div class="space-y-1">
@@ -255,7 +327,21 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
         </div>
       </div>
 
-      <div class="space-y-1">
+      <div v-if="items" class="space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-label text-[#566C7C]">每一項是誰的</p>
+          <button type="button" class="text-desc rounded-full px-1 py-1 text-[#566C7C] hover:text-[#1E3240] hover:underline" @click="items = null">改回平均分</button>
+        </div>
+        <SplitReceiptItems
+          v-model:items="items"
+          :members="book.members"
+          :total="Number(amount) || 0"
+          :unit-label="currency === 'local' ? book.localLabel : '台幣'"
+          :rate="currency === 'local' ? book.rateToTwd : 1"
+        />
+      </div>
+
+      <div v-else class="space-y-1">
         <p class="text-label text-[#566C7C]">分給誰<span v-if="sharePreview" class="ml-2 font-mono-num">{{ sharePreview }}</span></p>
         <div class="flex flex-wrap gap-1.5">
           <button
@@ -305,7 +391,7 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
           <button type="button" class="flex w-full items-start justify-between gap-3 px-3 py-2 text-left hover:bg-[#F4F7F9]" :class="editingId === e.id ? 'bg-[#F4F7F9]' : ''" @click="startEdit(e)">
             <span class="min-w-0">
               <span class="text-body block truncate text-[#1E3240]">{{ e.title || "一筆花費" }}</span>
-              <span class="text-desc block text-[#566C7C]">{{ nameOf(e.paidBy) }} 付・{{ e.among.length === book.members.length ? "全部人分" : `${e.among.length} 人分` }}</span>
+              <span class="text-desc block text-[#566C7C]">{{ nameOf(e.paidBy) }} 付・{{ e.items ? `逐項 ${e.items.length} 項` : e.among.length === book.members.length ? "全部人分" : `${e.among.length} 人分` }}</span>
             </span>
             <span class="shrink-0 text-right">
               <span class="text-body font-mono-num block text-[#1E3240]">{{ fmtAmount(e) }}</span>

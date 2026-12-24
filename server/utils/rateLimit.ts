@@ -59,6 +59,8 @@ export const AI_HOURLY_LIMIT_PER_IP: Record<string, number> = {
   'city-places': 10,
   'destination-profile': 20,
   'parse-booking': 10,
+  // 收據：一餐一張，一群人可能共用同一個網路
+  'parse-receipt': 30,
   // 貼上行程：海巡訪客第一次用就會整理＋改一改再整理，門檻太低會直接撞牆；全站每天上限仍擋成本
   'parse-route-text': 20,
   'place-hours': 100

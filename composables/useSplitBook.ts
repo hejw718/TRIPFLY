@@ -1,5 +1,6 @@
 import { computed, ref, type Ref } from "vue";
 import { settleUp, splitBalances, splitTotalTwd, type SplitAction, type SplitBook } from "~/utils/splitBill";
+import type { ReceiptExtract } from "~/utils/receiptImport";
 import { SPLIT_KEY_HEADER } from "~/utils/splitLinks";
 
 type BookResponse = { book: SplitBook };
@@ -57,9 +58,22 @@ export function useSplitBook(options: {
     }
   }
 
+  /** 收據照片（已縮圖的 data URL）交給伺服器辨識；失敗回錯誤代碼 */
+  async function readReceipt(image: string): Promise<{ extract: ReceiptExtract | null; source: string }> {
+    try {
+      return await $fetch<{ extract: ReceiptExtract | null; source: string }>(`${url()}/receipt`, {
+        method: "POST",
+        body: { image },
+        headers: headers(),
+      });
+    } catch (e) {
+      return { extract: null, source: (e as { statusCode?: number })?.statusCode === 429 ? "rate-limited" : "gemini-error" };
+    }
+  }
+
   const balances = computed(() => (book.value ? splitBalances(book.value) : []));
   const transfers = computed(() => (book.value ? settleUp(book.value) : []));
   const totalTwd = computed(() => (book.value ? splitTotalTwd(book.value) : 0));
 
-  return { book, loading, busy, error, available, refresh, send, balances, transfers, totalTwd };
+  return { book, loading, busy, error, available, refresh, send, readReceipt, balances, transfers, totalTwd };
 }

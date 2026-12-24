@@ -9,6 +9,17 @@ export const SPLIT_NAME_MAX = 12
 export const SPLIT_TITLE_MAX = 40
 export const SPLIT_ITEM_MAX = 40
 export const SPLIT_AMOUNT_MAX = 1_000_000_000
+export const SPLIT_MAX_ITEMS = 60
+
+/** 收據逐項：每一項是誰的（多人＝那幾個人平分這一項） */
+export interface SplitItem {
+  /** 中文品名 */
+  name: string
+  /** 收據上的原文（看得懂外文的人對得上） */
+  original?: string
+  amount: number
+  among: string[]
+}
 
 export interface SplitMember {
   id: string
@@ -23,8 +34,10 @@ export interface SplitExpense {
   /** 這筆用的幣別：當地幣或台幣 */
   currency: 'local' | 'TWD'
   paidBy: string
-  /** 分給哪些人（平均分） */
+  /** 分給哪些人（平均分）；有逐項時是各項的人合起來 */
   among: string[]
+  /** 收據逐項：有的話照每項的人分，稅／服務費／折扣（總額和各項合計的差）按各人小計比例攤 */
+  items?: SplitItem[]
   createdAt: string
 }
 
@@ -59,6 +72,27 @@ function cleanRate(v: unknown): number | null {
   const n = Number(v)
   return Number.isFinite(n) && n > 0 && n < 1000 ? n : null
 }
+
+/** 逐項整理：壞的項目、指到不存在成員的人丟掉；整理完沒有就回 undefined */
+function cleanItems(v: unknown, memberIds: Set<string>): SplitItem[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const items = v
+    .map((it) => {
+      const x = (it || {}) as Record<string, unknown>
+      const amount = cleanAmount(x.amount)
+      const among = [...new Set((Array.isArray(x.among) ? x.among : []).filter((m): m is string => typeof m === 'string' && memberIds.has(m)))]
+      if (amount === null || !among.length) return null
+      const item: SplitItem = { name: cleanText(x.name, SPLIT_ITEM_MAX) || '品項', amount, among }
+      const original = cleanText(x.original, SPLIT_ITEM_MAX)
+      if (original && original !== item.name) item.original = original
+      return item
+    })
+    .filter((it): it is SplitItem => Boolean(it))
+    .slice(0, SPLIT_MAX_ITEMS)
+  return items.length ? items : undefined
+}
+
+const itemsAmong = (items: SplitItem[]) => [...new Set(items.flatMap((it) => it.among))]
 
 export function emptySplitBook(init: { title?: string; localCode?: string; localLabel?: string; rateToTwd?: number } = {}): SplitBook {
   const code = /^[A-Z]{3}$/.test(init.localCode || '') ? init.localCode! : 'TWD'
@@ -101,9 +135,10 @@ export function sanitizeSplitBook(raw: unknown): SplitBook {
       const id = typeof x.id === 'string' && ID_RE.test(x.id) ? x.id : ''
       const amount = cleanAmount(x.amount)
       const paidBy = typeof x.paidBy === 'string' && memberIds.has(x.paidBy) ? x.paidBy : ''
-      const among = [...new Set((Array.isArray(x.among) ? x.among : []).filter((m): m is string => typeof m === 'string' && memberIds.has(m)))]
+      const items = cleanItems(x.items, memberIds)
+      const among = items ? itemsAmong(items) : [...new Set((Array.isArray(x.among) ? x.among : []).filter((m): m is string => typeof m === 'string' && memberIds.has(m)))]
       if (!id || amount === null || !paidBy || among.length === 0) return null
-      return {
+      const expense: SplitExpense = {
         id,
         title: cleanText(x.title, SPLIT_ITEM_MAX),
         amount,
@@ -111,7 +146,9 @@ export function sanitizeSplitBook(raw: unknown): SplitBook {
         paidBy,
         among,
         createdAt: typeof x.createdAt === 'string' ? x.createdAt.slice(0, 30) : new Date(0).toISOString(),
-      } satisfies SplitExpense
+      }
+      if (items) expense.items = items
+      return expense
     })
     .filter((e): e is SplitExpense => Boolean(e))
     .slice(0, SPLIT_MAX_EXPENSES)
@@ -119,13 +156,15 @@ export function sanitizeSplitBook(raw: unknown): SplitBook {
   return book
 }
 
+export type SplitItemInput = { name: string; original?: string; amount: number | string; among: string[] }
+
 export type SplitAction =
   | { action: 'setInfo'; title?: string; rateToTwd?: number }
   | { action: 'addMember'; name: string }
   | { action: 'renameMember'; memberId: string; name: string }
   | { action: 'removeMember'; memberId: string }
-  | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[] }
-  | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[] }
+  | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[] }
+  | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[] }
   | { action: 'removeExpense'; expenseId: string }
 
 export type SplitActionResult = { ok: true; book: SplitBook } | { ok: false; status: number; message: string }
@@ -142,9 +181,11 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
     if (amount === null) return fail('金額要填大於 0 的數字。')
     const paidBy = typeof a.paidBy === 'string' && memberIds.has(a.paidBy) ? a.paidBy : ''
     if (!paidBy) return fail('選一下是誰付的。')
-    const among = [...new Set((Array.isArray(a.among) ? a.among : []).filter((m): m is string => typeof m === 'string' && memberIds.has(m)))]
+    const items = cleanItems(a.items, memberIds)
+    if (Array.isArray(a.items) && a.items.length && !items) return fail('每一項都要有金額，也要選是誰的。')
+    const among = items ? itemsAmong(items) : [...new Set((Array.isArray(a.among) ? a.among : []).filter((m): m is string => typeof m === 'string' && memberIds.has(m)))]
     if (!among.length) return fail('至少選一個人來分。')
-    return {
+    const expense: SplitExpense = {
       id: newSplitId('e'),
       title: cleanText(a.title, SPLIT_ITEM_MAX),
       amount,
@@ -153,6 +194,8 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
       among,
       createdAt: new Date().toISOString(),
     }
+    if (items) expense.items = items
+    return expense
   }
 
   switch (a.action) {
@@ -221,6 +264,29 @@ export function expenseTwd(book: SplitBook, e: SplitExpense): number {
   return e.currency === 'local' ? e.amount * book.rateToTwd : e.amount
 }
 
+/**
+ * 這筆每個人該分多少（跟這筆同幣別）。
+ * 沒逐項：平均分。有逐項：每項照那幾個人平分，總額跟各項合計的差（稅、服務費、折扣）按各人小計比例攤。
+ */
+export function expenseShares(e: Pick<SplitExpense, 'amount' | 'among' | 'items'>): Map<string, number> {
+  const out = new Map<string, number>()
+  const itemsSum = (e.items || []).reduce((sum, it) => sum + it.amount, 0)
+  if (!e.items?.length || itemsSum <= 0) {
+    for (const m of e.among) out.set(m, (out.get(m) || 0) + e.amount / e.among.length)
+    return out
+  }
+  const factor = e.amount / itemsSum
+  for (const it of e.items) {
+    for (const m of it.among) out.set(m, (out.get(m) || 0) + (it.amount / it.among.length) * factor)
+  }
+  return out
+}
+
+/** 各項合計（沒逐項回 0） */
+export function itemsSubtotal(items: Pick<SplitItem, 'amount'>[] | undefined): number {
+  return Math.round((items || []).reduce((sum, it) => sum + it.amount, 0) * 100) / 100
+}
+
 export interface SplitBalance {
   memberId: string
   name: string
@@ -235,9 +301,9 @@ export function splitBalances(book: SplitBook): SplitBalance[] {
   const paid = new Map<string, number>()
   const share = new Map<string, number>()
   for (const e of book.expenses) {
-    const twd = expenseTwd(book, e)
-    paid.set(e.paidBy, (paid.get(e.paidBy) || 0) + twd)
-    for (const m of e.among) share.set(m, (share.get(m) || 0) + twd / e.among.length)
+    const rate = e.currency === 'local' ? book.rateToTwd : 1
+    paid.set(e.paidBy, (paid.get(e.paidBy) || 0) + e.amount * rate)
+    for (const [m, v] of expenseShares(e)) share.set(m, (share.get(m) || 0) + v * rate)
   }
   return book.members.map((m) => {
     const p = paid.get(m.id) || 0

@@ -3,8 +3,8 @@
 // 只留格式正確的欄位，且不含姓名、訂位代號等個資（提示也要求模型不要回）。
 import { readBody } from 'h3'
 import { BOOKING_EXTRACT_PROMPT, parseImageDataUrl, sanitizeBookingExtract } from '~/utils/bookingImport'
-import { geminiResponseText } from '~/utils/aiJson'
-import { enforceRateLimit, reserveAiQuota } from '~/server/utils/rateLimit'
+import { enforceRateLimit } from '~/server/utils/rateLimit'
+import { geminiJsonFromImages } from '~/server/utils/geminiImage'
 
 const MAX_IMAGES = 3
 
@@ -17,42 +17,7 @@ export default defineEventHandler(async (event) => {
   const images = list.map(parseImageDataUrl)
   if (images.some((x) => !x)) return { extract: null, source: 'bad-image' }
 
-  const cfEnv = (event?.context as any)?.cloudflare?.env || {}
-  const apiKey = String(cfEnv.GEMINI_API_KEY || (globalThis as any).process?.env?.GEMINI_API_KEY || '').trim()
-  if (!apiKey) return { extract: null, source: 'no-key' }
-  if (!(await reserveAiQuota(event, 'parse-booking'))) return { extract: null, source: 'rate-limited' }
-  const model = String(cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()
-
-  let raw: unknown = null
-  try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 30000)
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              ...images.map((img) => ({ inlineData: { mimeType: img!.mimeType, data: img!.data } })),
-              { text: BOOKING_EXTRACT_PROMPT }
-            ]
-          }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0 }
-        }),
-        signal: controller.signal
-      }
-    ).finally(() => clearTimeout(timer))
-    if (!res.ok) {
-      await res.text().catch(() => '')
-      return { extract: null, source: 'gemini-error', status: res.status }
-    }
-    const text = geminiResponseText(await res.json()).trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
-    raw = JSON.parse(text || 'null')
-  } catch {
-    return { extract: null, source: 'gemini-error' }
-  }
-
-  return { extract: sanitizeBookingExtract(raw), source: 'gemini' }
+  const result = await geminiJsonFromImages(event, images as { mimeType: string; data: string }[], BOOKING_EXTRACT_PROMPT, 'parse-booking')
+  if (!result.ok) return { extract: null, source: result.source, status: result.status }
+  return { extract: sanitizeBookingExtract(result.raw), source: 'gemini' }
 })

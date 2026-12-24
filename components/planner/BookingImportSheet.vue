@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 訂位截圖匯入：選機票／訂房確認截圖 → 交給 /api/parse-booking 辨識 → 預覽勾選 → 套用。
 // 截圖在瀏覽器先縮到長邊 1600px 的 JPEG 再上傳，只用來辨識，伺服器不保存。
+import { compressImageFile } from "~/utils/imageCompress";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import type { BookingImportSelection } from "~/composables/usePlannerBookingImport";
 import {
@@ -59,28 +60,6 @@ function reset() {
   if (fileInput.value) fileInput.value.value = "";
 }
 
-/** 縮圖：長邊 1600px、JPEG 0.82，截圖上的字還看得清楚，檔案約幾百 KB */
-async function compressImage(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("no-canvas");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.82);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 const ERROR_TEXT: Record<string, string> = {
   "no-key": "截圖辨識暫時無法使用，請手動填寫。",
   "rate-limited": "辨識次數太多了，請過一小時再試，或先手動填寫。",
@@ -100,7 +79,7 @@ async function onFiles(ev: Event) {
   try {
     let images: string[];
     try {
-      images = await Promise.all(files.map(compressImage));
+      images = await Promise.all(files.map((f) => compressImageFile(f)));
     } catch {
       throw new Error("bad-image");
     }
