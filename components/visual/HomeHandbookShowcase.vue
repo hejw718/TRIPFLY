@@ -11,17 +11,28 @@ import { SEASON_LABEL, decorSeasonFor, type BookSeason } from '~/utils/bookSeaso
 import { seasonCssVars } from '~/utils/seasonPalette'
 import { loadHuninnFont } from '~/utils/loadHuninnFont'
 import type { Trinket } from '~/utils/tripTrinkets'
+import { getPlaceById } from '~/data/places'
+import { estimateTravelMinutes } from '~/utils/routeMath'
 
 type LookId = 'season' | TripThemeId
 
 // 釜山一天：金海機場 → 西面 → 廣安里 → 海雲台（經度由西往東，實際就是順路）
-const STOPS = [
-  { short: '金海機場', name: '金海國際機場', lat: 35.1795, lng: 128.9382, time: '14:00', tag: '機場' },
-  { short: '西面', name: '西面商圈與地下街', lat: 35.1578, lng: 129.0596, time: '15:30', tag: '' },
-  { short: '廣安里', name: '廣安里海水浴場與大橋夜景', lat: 35.1532, lng: 129.1186, time: '17:30', tag: '夜景' },
-  { short: '海雲台', name: '味贊王鹽烤肉（海雲台）', lat: 35.1635, lng: 129.1605, time: '19:00', tag: '晚餐' }
+// 店名與座標直接取 data/places，不另抄一份；時間為示意
+const STOP_META = [
+  { id: 'busan-gimhae-airport', short: '金海機場', time: '14:00', tag: '機場' },
+  { id: 'busan-seomyeon', short: '西面', time: '15:30', tag: '' },
+  { id: 'busan-gwangalli', short: '廣安里', time: '17:30', tag: '夜景' },
+  { id: 'busan-matchandeul', short: '海雲台', time: '19:00', tag: '晚餐' }
 ]
+const PLACES = STOP_META.map((m) => getPlaceById(m.id)!)
+const STOPS = STOP_META.map((m, i) => ({ ...m, name: PLACES[i].name, lat: PLACES[i].lat, lng: PLACES[i].lng }))
 const MESSY_ORDER = [0, 2, 1, 3] // 亂排：先衝廣安里再折回西面，再去海雲台
+// 亂排多花的車程：用規劃器同一套移動時間估算（estimateTravelMinutes）算兩種順序的總和，不寫死
+const totalTravelMinutes = (order: number[]) =>
+  order.slice(1).reduce((sum, to, k) => sum + estimateTravelMinutes(PLACES[order[k]], PLACES[to]).minutes, 0)
+const SAVED_MINUTES = totalTravelMinutes(MESSY_ORDER) - totalTravelMinutes([0, 1, 2, 3])
+// 資料變動算出來 ≤ 0 就不顯示分鐘數，只講順不順
+const savedText = SAVED_MINUTES > 0 ? `約 ${SAVED_MINUTES} 分鐘` : ''
 const W = 320
 const H = 128
 const lngs = STOPS.map((s) => s.lng)
@@ -118,8 +129,8 @@ onMounted(() => {
 
           <!-- 迷你路線圖：亂排（灰虛線，輕脈動）vs 直直走（實線，進場描繪） -->
           <div class="hs-map relative mx-4 mt-2 rounded-xl border border-[#D7E1E8] bg-white">
-            <div class="flex items-center justify-between gap-2 px-3 pt-2">
-              <span class="hs-status inline-flex items-center rounded-full px-2 py-0.5 text-mini font-semibold transition-colors duration-300" :class="smooth ? 'bg-[#E3ECE6] text-[#2F6B4F]' : 'bg-[#FDF0E4] text-[#9A5B1E]'">{{ smooth ? '已順路・省 45 分鐘' : '⚠ 亂排繞路・多花 45 分鐘' }}</span>
+            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 pt-2">
+              <span class="hs-status inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-mini font-semibold transition-colors duration-300" :class="smooth ? 'bg-[#E3ECE6] text-[#2F6B4F]' : 'bg-[#FDF0E4] text-[#9A5B1E]'">{{ smooth ? (savedText ? `✓ 省下${savedText}` : '✓ 已順路') : (savedText ? `⚠ 多繞${savedText}` : '⚠ 亂排會來回跑') }}</span>
               <button type="button" role="switch" :aria-checked="smooth" aria-label="一鍵順路" class="hs-toggle inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-mini font-semibold transition-colors duration-200" :class="smooth ? 'border-[#1E3240] bg-[#1E3240] text-white' : 'border-[#D7E1E8] bg-white text-[#1E3240]'" @click="toggleSmooth">
                 一鍵順路
                 <span class="relative inline-block h-4 w-7 rounded-full transition-colors duration-200" :class="smooth ? 'bg-[#7FB69E]' : 'bg-[#D7E1E8]'"><span class="hs-knob absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all duration-200" :class="smooth ? 'left-[14px]' : 'left-0.5'" /></span>
@@ -135,9 +146,9 @@ onMounted(() => {
                 <text :x="p.x" :y="p.y - 13" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3240">{{ STOPS[i].short }}</text>
               </g>
             </svg>
-            <div class="flex items-center gap-3 border-t border-[#E6EEF3] px-3 py-1.5 text-mini">
-              <span class="inline-flex items-center gap-1 font-bold text-[#1E3240]"><span class="inline-block h-[3px] w-4 rounded bg-[#1E3240]" />直直走・不走回頭路</span>
-              <span class="inline-flex items-center gap-1 text-[#566C7C]"><span class="inline-block w-4 border-t-2 border-dashed border-[#B8C4CD]" />亂排會來回跑</span>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-[#E6EEF3] px-3 py-1.5 text-mini">
+              <span class="inline-flex items-center gap-1 whitespace-nowrap font-bold text-[#1E3240]"><span class="inline-block h-[3px] w-4 rounded bg-[#1E3240]" />直直走・不走回頭路</span>
+              <span class="inline-flex items-center gap-1 whitespace-nowrap text-[#566C7C]"><span class="inline-block w-4 border-t-2 border-dashed" :class="smooth ? 'border-[#D3DCE3]' : 'border-[#C47B3A]'" />亂排會來回跑</span>
             </div>
           </div>
 

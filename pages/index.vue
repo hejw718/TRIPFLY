@@ -165,7 +165,7 @@ function clearFilters() {
               開始排行程
               <ArrowRightIcon />
             </button>
-            <p class="text-mini text-[#566C7C]">5 款手冊風格＋季節裝飾・免登入</p>
+            <p class="text-mini text-[#566C7C]">4 款手冊風格＋季節裝飾・免登入</p>
           </div>
 
           <!-- 回訪：接著改最近的行程 -->
