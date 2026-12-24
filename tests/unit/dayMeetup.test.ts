@@ -74,14 +74,10 @@ describe('顯示文字、地點快選', () => {
     expect(meetupLabel({ time: '08:30', place: '大廳' }, '10:00')).toBe('08:30 集合・大廳')
     expect(meetupLabel(undefined, '10:00')).toBe('')
   })
-  it('地點快選：飯店大廳、第一站、車站剪票口，去重', () => {
-    expect(meetupPlaceSuggestions({ hotelName: 'Hotel K', firstStopName: '伏見稻荷' })).toEqual([
-      'Hotel K 大廳',
-      '伏見稻荷',
-      '車站剪票口',
-    ])
-    expect(meetupPlaceSuggestions({})).toEqual(['飯店大廳', '車站剪票口'])
-    expect(meetupPlaceSuggestions({ firstStopName: '車站剪票口' })).toEqual(['飯店大廳', '車站剪票口'])
+  it('地點快選：飯店大廳、第一站，去重', () => {
+    expect(meetupPlaceSuggestions({ hotelName: 'Hotel K', firstStopName: '伏見稻荷' })).toEqual(['Hotel K 大廳', '伏見稻荷'])
+    expect(meetupPlaceSuggestions({})).toEqual(['飯店大廳'])
+    expect(meetupPlaceSuggestions({ firstStopName: '飯店大廳' })).toEqual(['飯店大廳'])
   })
 })
 

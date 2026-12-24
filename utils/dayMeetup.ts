@@ -46,9 +46,9 @@ export function meetupLabel(m: DayMeetup | undefined, fallbackTime?: string): st
   return ''
 }
 
-/** 地點快選：當天早上住的飯店大廳、第一站、車站剪票口（去重，最多 3 個） */
+/** 地點快選：當天早上住的飯店大廳、第一站（去重） */
 export function meetupPlaceSuggestions(opts: { hotelName?: string; firstStopName?: string }): string[] {
   const hotel = opts.hotelName?.trim()
-  const list = [hotel ? `${hotel} 大廳` : '飯店大廳', opts.firstStopName?.trim() || '', '車站剪票口']
-  return [...new Set(list.filter(Boolean))].slice(0, 3)
+  const list = [hotel ? `${hotel} 大廳` : '飯店大廳', opts.firstStopName?.trim() || '']
+  return [...new Set(list.filter(Boolean))]
 }
