@@ -63,21 +63,30 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
       詳情 {{ showDetail ? "▴" : "▾" }}
     </button>
   </div>
-  <div v-if="showDetail" class="text-desc mt-2 space-y-1 border-t border-[#E6EEF3] pt-2 text-[#566C7C]">
-    <p>移動總計 {{ formatDurationZh(summary.travelMinutes) }}（{{ summary.totalKm }} km）<template v-if="summary.gapMinutes > 0">，中間空出 {{ formatDurationZh(summary.gapMinutes) }}</template></p>
-    <p>當日停留 {{ summary.stayHours }} 小時（不含住宿過夜／等飛機）</p>
-    <div v-if="dayCost && (dayCost.totalTwd > 0 || dayCost.unpricedCount > 0)" data-testid="day-cost">
-      <p>
-        <template v-if="dayCost.totalTwd > 0">今天門票和餐廳約 <span class="font-mono-num whitespace-nowrap font-semibold text-[#1E3240]">{{ twd(dayCost.totalTwd) }} / 人</span></template>
-        <template v-else>這天的站還沒有價格資料</template>
-      </p>
-      <p v-if="dayCost.items.length" class="text-mini">
-        {{ [...dayCost.items].sort((x, y) => y.amountTwd - x.amountTwd).slice(0, 3).map((i) => `${i.name} ${twd(i.amountTwd)}`).join("、") }}<template v-if="dayCost.items.length > 3"> 等 {{ dayCost.items.length }} 站</template>
-      </p>
-      <p v-if="tripCostTwd && tripCostTwd > dayCost.totalTwd">整趟目前約 <span class="font-mono-num whitespace-nowrap">{{ twd(tripCostTwd) }} / 人</span></p>
-      <p class="text-mini">
-        每人粗估，只算排進行程的站，不含交通、住宿、機票<template v-if="dayCost.unpricedCount > 0">；另有 {{ dayCost.unpricedCount }} 站沒有價格資料，沒算進去</template>
-      </p>
+  <!-- 詳情：像收據一樣一行一項，左邊項目、右邊數值靠右對齊，全部同一個字級 -->
+  <div v-if="showDetail" class="text-desc mt-2 space-y-2 border-t border-[#E6EEF3] pt-2 text-[#566C7C]">
+    <dl class="space-y-1">
+      <div class="flex justify-between gap-4"><dt>移動</dt><dd class="font-mono-num text-[#1E3240]">{{ formatDurationZh(summary.travelMinutes) }}・{{ summary.totalKm }} km</dd></div>
+      <div v-if="summary.gapMinutes > 0" class="flex justify-between gap-4"><dt>空檔</dt><dd class="font-mono-num text-[#1E3240]">{{ formatDurationZh(summary.gapMinutes) }}</dd></div>
+      <div class="flex justify-between gap-4"><dt>停留<span class="text-[#566C7C]">（不含過夜、等飛機）</span></dt><dd class="font-mono-num text-[#1E3240]">{{ summary.stayHours }} 小時</dd></div>
+    </dl>
+    <!-- 花費收據：每站一行，虛線下合計與整趟 -->
+    <div v-if="dayCost && (dayCost.totalTwd > 0 || dayCost.unpricedCount > 0)" class="rounded-xl border border-[#E6EEF3] bg-white px-3 py-2" data-testid="day-cost">
+      <p class="text-[#1E3240]">花費估算（每人）</p>
+      <ul class="mt-1 space-y-0.5">
+        <li v-for="(item, i) in dayCost.items" :key="i" class="flex justify-between gap-4">
+          <span class="min-w-0 truncate">{{ item.name }}</span>
+          <span class="font-mono-num shrink-0">{{ twd(item.amountTwd) }}</span>
+        </li>
+        <li v-if="dayCost.unpricedCount > 0" class="flex justify-between gap-4">
+          <span>另 {{ dayCost.unpricedCount }} 站沒有價格資料</span><span class="shrink-0">—</span>
+        </li>
+      </ul>
+      <div class="mt-1.5 space-y-0.5 border-t border-dashed border-[#C9D6DF] pt-1.5 text-[#1E3240]">
+        <p class="flex justify-between gap-4 font-semibold"><span>今天合計</span><span class="font-mono-num">約 {{ twd(dayCost.totalTwd) }}</span></p>
+        <p v-if="tripCostTwd && tripCostTwd > dayCost.totalTwd" class="flex justify-between gap-4"><span>整趟目前</span><span class="font-mono-num">約 {{ twd(tripCostTwd) }}</span></p>
+      </div>
+      <p class="mt-1.5">只算門票和餐廳，不含交通、住宿、機票</p>
     </div>
     <p v-if="hasRouteSuggestion">
       下方有更順的順序建議，可點「套用更順順序」一鍵調整。
