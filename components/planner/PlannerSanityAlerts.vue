@@ -12,14 +12,15 @@ export interface SanityAlertItem {
   source?: string;
 }
 
-defineProps<{
+const props = defineProps<{
   alerts: SanityAlertItem[];
 }>();
 
-import { ref } from "vue";
+import { computed, ref } from "vue";
 // 標題後面直接接建議（「2 站營業時間對不上，調順序或縮短停留」），不另佔一行
 const headline = (a: SanityAlertItem) => (a.tip ? `${a.title}，${a.tip}` : a.title);
 const expanded = ref(false);
+const collapsedActions = computed(() => props.alerts.filter((a) => a.action));
 const emit = defineEmits<{
   (e: "jump-stop", stopIdx: number): void;
   (e: "remove-stop", stopIdx: number): void;
@@ -34,12 +35,27 @@ const emit = defineEmits<{
     role="alert"
     aria-live="polite"
   >
-    <button type="button" class="flex min-h-9 w-full items-center justify-between gap-2 py-1 text-left leading-snug" :aria-expanded="expanded" @click="expanded = !expanded">
-      <span class="text-desc min-w-0 break-words font-semibold text-[#1E3240]">
-        ⚠ {{ alerts.length > 1 ? `這天有 ${alerts.length} 件事要注意` : headline(alerts[0]) }}
-      </span>
-      <span class="text-desc shrink-0 text-[#566C7C]">{{ expanded ? "收合" : "查看" }}</span>
-    </button>
+    <div class="flex items-center gap-2">
+      <button type="button" class="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-2 py-1 text-left leading-snug" :aria-expanded="expanded" @click="expanded = !expanded">
+        <span class="text-desc min-w-0 break-words font-semibold text-[#1E3240]">
+          ⚠ {{ alerts.length > 1 ? `這天有 ${alerts.length} 件事要注意` : headline(alerts[0]) }}
+        </span>
+        <span class="text-desc shrink-0 text-[#566C7C]">{{ expanded ? "收合" : "查看" }}</span>
+      </button>
+      <!-- 收合時一鍵處理（下雨換室內）也露出來，不用先展開 -->
+      <template v-if="!expanded">
+        <button
+          v-for="alert in collapsedActions"
+          :key="alert.id"
+          type="button"
+          class="text-desc shrink-0 rounded-full border border-[#4A6B5D]/50 bg-white px-3 py-1 font-medium text-[#385347] hover:bg-[#E3ECE6]"
+          :data-testid="`alert-action-${alert.action!.key}`"
+          @click="emit('action', alert.action!.key)"
+        >
+          {{ alert.action!.label }}
+        </button>
+      </template>
+    </div>
     <ul v-if="expanded" class="mt-1 divide-y divide-[#F0F4F7] border-t border-[#EDF2F6] pt-1">
       <li
         v-for="alert in alerts"
