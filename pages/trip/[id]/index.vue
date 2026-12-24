@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useDayWeather } from "~/composables/useDayWeather";
+import { WEATHER_SOURCE, isRainyDay, rainAmountText } from "~/utils/dayWeather";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { useTripPwaManifest } from "~/composables/usePwaManifest";
 import { normalizeTicketUrl } from '~/utils/sharedLinks'
@@ -188,6 +190,16 @@ const currentMeetup = computed(() => sanitizeMeetup(currentDay.value?.meetup));
 const currentDayPlaces = computed<Place[]>(
   () => activeExportDay.value?.rawPlaces || [],
 );
+
+// 當天白天預報會下雨就在手冊最上面提醒帶傘（跟規劃器同一套，utils/dayWeather.ts）
+const { summary: currentDayWeather } = useDayWeather({
+  startDate: computed(() => state.value?.startDate),
+  dayNumber: computed(() => currentDay.value?.dayNumber || activeDayIndex.value + 1),
+  cityId: computed(() => state.value?.cityId),
+  customDestination: computed(() => state.value?.customDestination),
+  places: currentDayPlaces,
+});
+const rainyToday = computed(() => (isRainyDay(currentDayWeather.value) ? currentDayWeather.value : null));
 
 const allHotels = computed<HotelStayItem[]>(
   () => exportModel.value?.hotels || [],
@@ -1071,6 +1083,20 @@ onBeforeUnmount(() => {
               <span v-if="currentMeetup.time || dayTimeline[0]?.arrivalTime" class="font-mono-num mr-2">{{ currentMeetup.time || dayTimeline[0]?.arrivalTime }}</span>
               <span v-if="currentMeetup.place">{{ currentMeetup.place }}</span>
             </p>
+          </div>
+        </div>
+
+        <!-- ⓪-2 當天預報會下雨（出發前 9 天內才查；旅伴在手冊改不了行程，只提醒帶傘） -->
+        <div
+          v-if="rainyToday"
+          data-testid="handbook-weather"
+          class="flex items-center gap-3 rounded-2xl border border-[#B45309]/25 bg-[#FDF6EC] px-4 py-3"
+        >
+          <span class="text-section shrink-0" aria-hidden="true">☔</span>
+          <div class="min-w-0">
+            <p class="text-label font-semibold text-[#8A4A0C]">D{{ currentDay?.dayNumber || activeDayIndex + 1 }} 預報會下雨</p>
+            <p class="text-body font-bold text-[#1E3240] break-words">{{ rainAmountText(rainyToday) }}，記得帶傘</p>
+            <p class="text-mini text-[#566C7C]">{{ WEATHER_SOURCE }}</p>
           </div>
         </div>
 

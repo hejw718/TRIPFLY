@@ -55,7 +55,8 @@ import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteCompari
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import PlannerWishPoolSheet from "~/components/planner/PlannerWishPoolSheet.vue";
 import { useTripWishes } from "~/composables/useTripWishes";
-import { usePlannerWeather } from "~/composables/usePlannerWeather";
+import { useDayWeather } from "~/composables/useDayWeather";
+import { rainAlert } from "~/utils/dayWeather";
 const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/planner/OwnedPassSourceForm.vue"));
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
@@ -3433,12 +3434,16 @@ const {
 });
 
 // 天氣：這天預報會下雨就加一則提醒，有戶外站可一鍵換室內（utils/dayWeather.ts）
-const { weatherAlert } = usePlannerWeather({
-  state,
-  currentDay,
-  currentDayPlaces,
-  outdoorNames: computed(() => rainSwapTargets.value.map((p) => shortPlaceName(p.name))),
+const { summary: currentDayWeather } = useDayWeather({
+  startDate: computed(() => state.value.startDate),
+  dayNumber: computed(() => currentDay.value?.dayNumber || 1),
+  cityId: computed(() => state.value.cityId),
+  customDestination: computed(() => state.value.customDestination),
+  places: currentDayPlaces,
 });
+const weatherAlert = computed(() =>
+  rainAlert(currentDayWeather.value, rainSwapTargets.value.map((p) => shortPlaceName(p.name))),
+);
 const allDayAlerts = computed<SanityAlert[]>(() =>
   weatherAlert.value ? [...daySanityAlerts.value, weatherAlert.value] : daySanityAlerts.value,
 );

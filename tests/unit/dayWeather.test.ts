@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   compactForecastPoints,
   isWithinForecast,
+  isRainyDay,
   rainAlert,
+  rainAmountText,
   summarizeDayWeather,
   tripDayYmd,
   type ForecastPoint,
@@ -77,6 +79,15 @@ describe('rainAlert', () => {
     expect(a.tip).toBe('記得帶傘')
     expect(a.action).toBeUndefined()
     expect(a.items).toEqual([{ label: '白天', text: '雨量約 2 mm' }])
+  })
+})
+
+describe('手冊用的文字', () => {
+  it('到 1 mm 才算下雨；雨量與氣溫文字跟規劃器同一套', () => {
+    expect(isRainyDay({ rainMm: 0.9 })).toBe(false)
+    expect(isRainyDay(null)).toBe(false)
+    expect(isRainyDay({ rainMm: 1 })).toBe(true)
+    expect(rainAmountText({ rainMm: 6.5, minTemp: 4, maxTemp: 4 })).toBe('雨量約 7 mm・4°C')
   })
 })
 

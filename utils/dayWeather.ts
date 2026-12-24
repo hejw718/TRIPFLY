@@ -79,15 +79,25 @@ export const RAIN_ALERT_MM = 1
 
 export const WEATHER_SOURCE = '天氣資料：挪威氣象局（MET Norway）'
 
-/** 會下雨才回提醒；outdoorNames 是還沒標「雨天室內」、可以換成室內景點的站 */
-export function rainAlert(summary: DayWeatherSummary | null, outdoorNames: string[]): SanityAlert | null {
-  if (!summary || summary.rainMm < RAIN_ALERT_MM) return null
+/** 「雨量約 7 mm・3–5°C」：規劃器提醒與出門手冊共用 */
+export function rainAmountText(summary: DayWeatherSummary): string {
   const temp =
     typeof summary.minTemp === 'number' && typeof summary.maxTemp === 'number'
       ? `・${summary.minTemp === summary.maxTemp ? summary.maxTemp : `${summary.minTemp}–${summary.maxTemp}`}°C`
       : ''
+  return `雨量約 ${Math.max(1, Math.round(summary.rainMm))} mm${temp}`
+}
+
+/** 白天會下雨嗎（雨量到門檻） */
+export function isRainyDay(summary: DayWeatherSummary | null): summary is DayWeatherSummary {
+  return Boolean(summary && summary.rainMm >= RAIN_ALERT_MM)
+}
+
+/** 會下雨才回提醒；outdoorNames 是還沒標「雨天室內」、可以換成室內景點的站 */
+export function rainAlert(summary: DayWeatherSummary | null, outdoorNames: string[]): SanityAlert | null {
+  if (!isRainyDay(summary)) return null
   const items: NonNullable<SanityAlert['items']> = [
-    { label: '白天', text: `雨量約 ${Math.max(1, Math.round(summary.rainMm))} mm${temp}` },
+    { label: '白天', text: rainAmountText(summary) },
   ]
   if (outdoorNames.length) items.push({ label: '可換室內', text: outdoorNames.join('、') })
   return {
