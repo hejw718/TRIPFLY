@@ -117,26 +117,38 @@ export interface PlannerCostStop {
   verified: boolean
 }
 
+/** 一天的交通費（每人、台幣）：搭車、計程車有估價的段加總；走路不算段，自駕不算 */
+export interface PlannerTransportCost {
+  amountTwd: number
+  /** 算進去的段數 */
+  legCount: number
+  /** 要搭車但查不到票價（跨城、機場、沒有票價資料的城市）的段數 */
+  unpricedCount: number
+}
+
 export interface PlannerDayCost {
-  /** 已排站點的門票＋餐廳估算（每人、台幣，取整到 10 元） */
+  /** 已排站點的門票＋餐廳＋交通估算（每人、台幣，取整到 10 元） */
   totalTwd: number
   /** 沒有價格資料、沒算進去的站數 */
   unpricedCount: number
   /** 有估價的站，照當天順序 */
   items: Array<{ name: string; amountTwd: number }>
+  /** 交通費；呼叫端沒給就不顯示 */
+  transport?: PlannerTransportCost
 }
 
 /**
  * 規劃器每天的花費估算（每人）：逐站列出估價再加總。
  * 公開攻略頁的 dayBudgetBreakdown 是把作者寫的每日總額按餐別權重拆開；
  * 規劃器沒有總額，但每站有自己的估價，直接逐站列比較準。
- * 只算站點本身（門票、餐廳），不含交通、住宿、機票；呼叫端先排除機場、住宿與交通假站。
+ * 站點本身（門票、餐廳）加上呼叫端算好的交通費，不含住宿、機票；呼叫端先排除機場、住宿與交通假站。
  */
-export function plannerDayCost(stops: PlannerCostStop[]): PlannerDayCost {
+export function plannerDayCost(stops: PlannerCostStop[], transport?: PlannerTransportCost): PlannerDayCost {
   const items = stops
     .filter((s) => (s.estimatedCostTwd || 0) > 0)
     .map((s) => ({ name: shortPlaceName(s.name), amountTwd: Math.round(s.estimatedCostTwd!) }))
-  const totalTwd = Math.round(items.reduce((sum, s) => sum + s.amountTwd, 0) / 10) * 10
+  const stopsTwd = items.reduce((sum, s) => sum + s.amountTwd, 0)
+  const totalTwd = Math.round((stopsTwd + (transport?.amountTwd || 0)) / 10) * 10
   const unpricedCount = stops.filter((s) => !s.verified && !((s.estimatedCostTwd || 0) > 0)).length
-  return { totalTwd, unpricedCount, items }
+  return { totalTwd, unpricedCount, items, ...(transport ? { transport } : {}) }
 }

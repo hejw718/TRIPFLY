@@ -14,7 +14,7 @@ import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import { normalizeTicketUrl } from "~/utils/sharedLinks";
 import { classifyPass, passCoversStop, stopTicketPillLabel } from "~/utils/ticketBinding";
-import { buildTicketTrial } from "~/utils/ticketTrial";
+import { buildTicketTrial, type TrialSegment } from "~/utils/ticketTrial";
 import { effectiveSegmentMode } from "~/utils/liveTransit";
 
 type PlannerDay = PlannerState["days"][number];
@@ -412,21 +412,9 @@ export function usePlannerPasses(options: {
     });
   }
 
-  const ticketTrial = computed(() => {
-    const stops = state.value.days.flatMap((day) =>
-      placesForDay(day).map((place, index) => ({
-        dayNumber: day.dayNumber,
-        index,
-        placeId: place.id,
-        name: place.name,
-        category: place.category,
-        tags: place.tags,
-        note: day.stopNotes?.[index] || "",
-        estimatedCostTwd: place.estimatedCostTwd,
-        purchased: Boolean(day.tickets?.[index]?.purchased),
-      })),
-    );
-    const segments = state.value.days.flatMap((day) => {
+  // 整趟每一段交通（票券試算、規劃器交通費共用同一份）
+  const tripSegments = computed<TrialSegment[]>(() =>
+    state.value.days.flatMap((day) => {
       const places = placesForDay(day);
       return places.slice(0, -1).map((from, index) => {
         const to = places[index + 1];
@@ -461,11 +449,27 @@ export function usePlannerPasses(options: {
           markedPassId: day.segmentPasses?.[index],
         };
       });
-    });
+    }),
+  );
+
+  const ticketTrial = computed(() => {
+    const stops = state.value.days.flatMap((day) =>
+      placesForDay(day).map((place, index) => ({
+        dayNumber: day.dayNumber,
+        index,
+        placeId: place.id,
+        name: place.name,
+        category: place.category,
+        tags: place.tags,
+        note: day.stopNotes?.[index] || "",
+        estimatedCostTwd: place.estimatedCostTwd,
+        purchased: Boolean(day.tickets?.[index]?.purchased),
+      })),
+    );
     return buildTicketTrial({
       passes: cityRecommendedPasses.value,
       stops,
-      segments,
+      segments: tripSegments.value,
       ownedPassIds: state.value.ownedPassIds || [],
     });
   });
@@ -607,6 +611,7 @@ export function usePlannerPasses(options: {
     getSegmentTicketLabel,
     getStopTicketPass,
     getStopTicketTag,
+    tripSegments,
     eligibleSegmentIndicesForPass,
     eligiblePassesForSegment,
     setSegmentPass,

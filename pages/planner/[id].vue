@@ -72,6 +72,7 @@ import {
 } from "~/utils/scheduleDelay";
 import { getPlaceById } from "~/data/places";
 import { plannerDayCost } from "~/utils/dayBudget";
+import { dayTransportCost } from "~/utils/transitFare";
 import { autoDayTitle, dayTitleBody, shouldAutoRetitle } from "~/utils/autoDayTitle";
 import {
   BUILTIN_DESTINATION_PROFILES,
@@ -2518,19 +2519,6 @@ function resetDayTitleIfEmpty() {
   currentDay.value.title = autoDayTitles.value[activeDayIndex.value] || `第 ${currentDay.value.dayNumber} 天`;
 }
 
-// 花費估算（每人）：逐站加估價，不含交通、住宿、機票（見 utils/dayBudget.ts plannerDayCost）
-function dayCostFor(placeIds: string[]) {
-  return plannerDayCost(
-    placeIds.flatMap((id) => {
-      const place = resolvePlaceById(id);
-      if (!place || isAirportPlace(place) || isHotelNode(place) || isTransitPlaceholderPlace(place)) return [];
-      return [{ name: place.name, estimatedCostTwd: place.estimatedCostTwd, verified: Boolean(getPlaceById(id)) }];
-    }),
-  );
-}
-const currentDayCost = computed(() => dayCostFor(currentDay.value?.placeIds || []));
-const tripCostTwd = computed(() => state.value.days.reduce((sum, d) => sum + dayCostFor(d.placeIds).totalTwd, 0));
-
 // STEP 4：出發前還要處理的事（重複的站、排太晚、沒住宿的晚上、預估的班機）
 const readinessIssues = computed<ReadinessIssue[]>(() => {
   if (plannerStep.value !== 4) return [];
@@ -3225,6 +3213,7 @@ const {
   plannerEsimGroups,
   ticketCompareLinks,
   ownedTicketsSummary,
+  tripSegments,
 } = usePlannerPasses({
   state,
   currentDay,
@@ -3239,6 +3228,31 @@ const {
   getOwnedPassLink,
   getOwnedPassSource,
 });
+
+// 每天的交通費：整趟每一段交通（跟票券試算同一份）依城市票價粗估
+const transportCostByDay = computed(() => {
+  const ctx = {
+    cityId: state.value.cityId,
+    customDestination: state.value.customDestination,
+    placeHint: `${currentCityLabel.value} ${state.value.customDestination || ""}`,
+  };
+  const byDay = new Map<number, typeof tripSegments.value>();
+  for (const seg of tripSegments.value) byDay.set(seg.dayNumber, [...(byDay.get(seg.dayNumber) || []), seg]);
+  return new Map([...byDay].map(([dayNumber, segs]) => [dayNumber, dayTransportCost(segs, ctx)]));
+});
+function dayCostFor(day: { dayNumber: number; placeIds: string[] } | undefined) {
+  if (!day) return plannerDayCost([]);
+  return plannerDayCost(
+    day.placeIds.flatMap((id) => {
+      const place = resolvePlaceById(id);
+      if (!place || isAirportPlace(place) || isHotelNode(place) || isTransitPlaceholderPlace(place)) return [];
+      return [{ name: place.name, estimatedCostTwd: place.estimatedCostTwd, verified: Boolean(getPlaceById(id)) }];
+    }),
+    transportCostByDay.value.get(day.dayNumber),
+  );
+}
+const currentDayCost = computed(() => dayCostFor(currentDay.value));
+const tripCostTwd = computed(() => state.value.days.reduce((sum, d) => sum + dayCostFor(d).totalTwd, 0));
 
 // 右欄「本路線常用票券」每列的狀態（PlannerCityPasses 用）
 const cityPassRows = computed(() =>
