@@ -6,6 +6,8 @@ export interface SanityAlertItem {
   detail: string;
   stopIdx?: number;
   removeStopIdx?: number;
+  items?: Array<{ label: string; text: string; stopIdx?: number }>;
+  tip?: string;
 }
 
 defineProps<{
@@ -39,13 +41,13 @@ const emit = defineEmits<{
         :key="alert.id"
         class="py-2 first:pt-0.5 last:pb-0 flex items-start justify-between gap-3"
       >
-        <div class="flex items-start gap-2.5 min-w-0">
+        <div class="flex min-w-0 flex-1 items-start gap-2.5">
           <span
             class="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0"
             :class="alert.level === 'error' ? 'bg-[#B84A27]' : 'bg-[#B45309]'"
             aria-hidden="true"
           />
-          <div class="min-w-0 space-y-0.5">
+          <div class="min-w-0 flex-1 space-y-1">
             <p
               v-if="alerts.length > 1"
               class="font-medium"
@@ -53,7 +55,27 @@ const emit = defineEmits<{
             >
               {{ alert.title }}
             </p>
-            <p class="text-desc text-[#566C7C]">
+            <!-- 有分項就一行一項（名稱在左、狀況在右／下），建議放最後；沒有分項才顯示整段說明 -->
+            <template v-if="alert.items?.length">
+              <ul class="space-y-1">
+                <li v-for="(item, i) in alert.items" :key="i" class="flex items-start justify-between gap-3">
+                  <span class="min-w-0">
+                    <span class="block text-[#1E3240]">{{ item.label }}</span>
+                    <span class="block text-[#566C7C]">{{ item.text }}</span>
+                  </span>
+                  <button
+                    v-if="typeof item.stopIdx === 'number'"
+                    type="button"
+                    class="shrink-0 text-[#566C7C] underline underline-offset-4 hover:text-[#1E3240]"
+                    @click="emit('jump-stop', item.stopIdx)"
+                  >
+                    看這站
+                  </button>
+                </li>
+              </ul>
+              <p v-if="alert.tip" class="text-[#385347]">→ {{ alert.tip }}</p>
+            </template>
+            <p v-else class="text-desc text-[#566C7C]">
               {{ alert.detail }}
             </p>
           </div>
@@ -68,7 +90,7 @@ const emit = defineEmits<{
             移除此站
           </button>
           <button
-            v-else-if="typeof alert.stopIdx === 'number'"
+            v-else-if="typeof alert.stopIdx === 'number' && !alert.items?.length"
             type="button"
             class="text-desc text-[#566C7C] hover:text-[#1E3240] underline underline-offset-4"
             @click="emit('jump-stop', alert.stopIdx)"

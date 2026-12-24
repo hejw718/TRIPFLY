@@ -205,6 +205,23 @@ describe('末班車', () => {
     expect(a).toMatchObject({ level: 'warn', title: '回住宿可能趕不上末班車', stopIdx: 2 })
     expect(a!.detail).toContain('23:10 離開「海雲台」')
     expect(a!.detail).toContain('可能已收班')
+    // 畫面用分項：一行一件事，建議另放
+    expect(a!.items).toEqual([
+      { label: '23:10 離開', text: '海雲台', stopIdx: 2 },
+      { label: '回住宿', text: expect.stringContaining('部分路線可能已收班') },
+    ])
+    expect(a!.tip).toContain('先查末班車')
+  })
+
+  it('營業時間衝突一站一行', () => {
+    const alerts = buildDaySanityAlerts(
+      input([busanA, busanB], [['09:00', '10:00'], ['10:30', '11:30']], {
+        getHoursConflict: (p) => (p.id === 'b' ? '尚未開門：此處 16:00 才營業（目前排 10:30 抵達）' : null),
+      })
+    )
+    const a = alerts.find((x) => x.id === 'open-hours')!
+    expect(a.items).toEqual([{ label: '廣安里', text: '尚未開門：16:00 才營業（目前排 10:30 抵達）', stopIdx: 1 }])
+    expect(a.tip).toBe('調整順序或縮短停留')
   })
 
   it('最後一站就是住宿：用時間軸那一段的分鐘算離開時間', () => {

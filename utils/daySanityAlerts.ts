@@ -21,6 +21,10 @@ export interface SanityAlert {
   detail: string
   stopIdx?: number
   removeStopIdx?: number
+  /** 分項：一站一行（名稱＋狀況），畫面優先顯示這個，不再把好幾站擠成一段 */
+  items?: Array<{ label: string; text: string; stopIdx?: number }>
+  /** 建議怎麼做（一句），畫面放在最後一行 */
+  tip?: string
 }
 
 export interface DaySanityInput {
@@ -163,6 +167,11 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
         // 已經在叫你減站了，末班車併在同一則講，不另外再跳一則
         (lastTrainRisk ? `回住宿搭車約 ${formatDurationZh(returnLeg!.minutes)}，這個時間部分路線可能已收班。` : ''),
       stopIdx: stops.length - 1,
+      items: [
+        { label: `${minutesToHhmm(lastStop.actualEndMin)} 結束`, text: getStopDisplayName(lastPlace, places.length - 1), stopIdx: stops.length - 1 },
+        ...(lastTrainRisk ? [{ label: '回住宿', text: `大眾運輸約 ${formatDurationZh(returnLeg!.minutes)}，部分路線可能已收班` }] : []),
+      ],
+      tip: '減少 1–2 站或提早出發',
     })
   } else if (lastTrainRisk && returnLeg) {
     alerts.push({
@@ -171,6 +180,11 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
       title: '回住宿可能趕不上末班車',
       detail: `約 ${minutesToHhmm(returnLeg.departMin)} 離開「${getStopDisplayName(places[returnLeg.fromIdx], returnLeg.fromIdx)}」，搭大眾運輸回住宿約 ${formatDurationZh(returnLeg.minutes)}。部分路線這個時間可能已收班，出發前先查末班車；趕不上就改搭計程車，或把這站排早一點。`,
       stopIdx: returnLeg.fromIdx,
+      items: [
+        { label: `${minutesToHhmm(returnLeg.departMin)} 離開`, text: getStopDisplayName(places[returnLeg.fromIdx], returnLeg.fromIdx), stopIdx: returnLeg.fromIdx },
+        { label: '回住宿', text: `大眾運輸約 ${formatDurationZh(returnLeg.minutes)}，部分路線可能已收班` },
+      ],
+      tip: '先查末班車；趕不上就搭計程車，或把這站排早一點',
     })
   }
 
@@ -210,22 +224,21 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
   }
 
   // 3. 營業時間衝突或當日公休（彙總直接點名）
-  const hoursConflicts: string[] = []
-  let firstConflictIdx: number | undefined
+  const hoursConflicts: Array<{ label: string; text: string; stopIdx: number }> = []
   places.forEach((p, idx) => {
     const conflict = input.getHoursConflict(p, idx)
-    if (conflict) {
-      hoursConflicts.push(`「${getStopDisplayName(p, idx)}」${conflict}`)
-      if (firstConflictIdx === undefined) firstConflictIdx = idx
-    }
+    if (conflict) hoursConflicts.push({ label: getStopDisplayName(p, idx), text: conflict.replace(/此處\s*/, ''), stopIdx: idx })
   })
   if (hoursConflicts.length > 0) {
+    const tip = '調整順序或縮短停留'
     alerts.push({
       id: 'open-hours',
       level: 'warn',
       title: `有 ${hoursConflicts.length} 站時間要調整（營業時間、公休或時段）`,
-      detail: `${hoursConflicts.join('；')}。請調整順序或縮短停留。`,
-      stopIdx: firstConflictIdx,
+      detail: `${hoursConflicts.map((c) => `「${c.label}」${c.text}`).join('；')}。請${tip}。`,
+      stopIdx: hoursConflicts[0].stopIdx,
+      items: hoursConflicts,
+      tip,
     })
   }
 
