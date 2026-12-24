@@ -2778,7 +2778,14 @@ function addDay() {
 
 // ── 每日集合時間＋地點 ──
 const showMeetupSheet = ref(false);
-const currentMeetupText = computed(() => meetupLabel(sanitizeMeetup(currentDay.value?.meetup)));
+// 頁首出發鈕後半段：只講集合在哪（集合時間跟出發不同才另外寫），出發時間前面已經寫了
+const currentMeetupChipText = computed(() => {
+  const m = sanitizeMeetup(currentDay.value?.meetup);
+  if (!m) return "";
+  const time = m.time && m.time !== effectiveCurrentDayStartTime.value ? m.time : "";
+  if (m.place) return time ? `${time} 在${m.place}集合` : `${m.place}集合`;
+  return time ? `${time} 集合` : "";
+});
 const meetupFirstStopStart = computed(() => {
   const first = delayedStops.value[0];
   return first ? minutesToHhmm(first.actualStartMin) : undefined;
@@ -2798,16 +2805,25 @@ const meetupSuggestions = computed(() => {
       : undefined;
   return meetupPlaceSuggestions({ hotelName, firstStopName });
 });
-function saveCurrentDayMeetup(meetup: DayMeetup | undefined) {
+function saveCurrentDayMeetup(meetup: DayMeetup | undefined, startTime?: string) {
   showMeetupSheet.value = false;
   const day = currentDay.value;
   if (isReadonly.value || !day) return;
   const next = sanitizeMeetup(meetup);
-  if (meetupLabel(next) === meetupLabel(sanitizeMeetup(day.meetup))) return;
+  const meetupChanged = meetupLabel(next) !== meetupLabel(sanitizeMeetup(day.meetup));
+  const startChanged = Boolean(startTime) && startTime !== effectiveCurrentDayStartTime.value;
+  if (!meetupChanged && !startChanged) return;
   pushUndoSnapshot();
-  if (next) day.meetup = next;
-  else delete day.meetup;
-  showActionToast(next ? `D${day.dayNumber} ${meetupLabel(next)}` : `已清除 D${day.dayNumber} 的集合資訊`, true);
+  if (startChanged) effectiveCurrentDayStartTime.value = startTime!;
+  if (meetupChanged) {
+    if (next) day.meetup = next;
+    else delete day.meetup;
+  }
+  const parts = [
+    ...(startChanged ? [`${startTime} 出發`] : []),
+    ...(meetupChanged ? [next ? meetupLabel(next) : "已清除集合資訊"] : []),
+  ];
+  showActionToast(`D${day.dayNumber} ${parts.join("・")}`, true);
 }
 
 function duplicateCurrentDay() {
@@ -3822,8 +3838,7 @@ const {
           :start-time="effectiveCurrentDayStartTime"
           :readonly="isReadonly"
           @open-ticket-sheet="openTicketSheet()"
-          @update:start-time="effectiveCurrentDayStartTime = $event"
-          :meetup-text="currentMeetupText"
+          :meetup-text="currentMeetupChipText"
           :transport-mode="currentDay?.transportMode || state.transportMode"
           @update:transport-mode="currentDay && (currentDay.transportMode = $event as typeof state.transportMode)"
           :day-title="dayTitleBody(currentDay?.title)"
@@ -3842,6 +3857,7 @@ const {
           :meetup="currentDay?.meetup"
           :suggestions="meetupSuggestions"
           :first-stop-start="meetupFirstStopStart"
+          :start-time="effectiveCurrentDayStartTime"
           @close="showMeetupSheet = false"
           @save="saveCurrentDayMeetup"
         />

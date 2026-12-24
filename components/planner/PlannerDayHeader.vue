@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import Time24Input from "~/components/ui/Time24Input.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
@@ -22,7 +21,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   "open-ticket-sheet": [];
-  "update:startTime": [value: string];
   "duplicate-day": [];
   "add-day": [];
   "open-meetup": [];
@@ -113,33 +111,17 @@ const nonDefaultModeLabel = () =>
   </div>
 
   <div class="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:w-auto">
-    <label
-      v-if="hasDay"
-      class="text-mini h-[38px] shrink-0 flex items-center gap-2 rounded-full bg-[#F4F7F9] border border-[#D7E1E8] px-3 font-mono-num text-[#566C7C]"
-      title="設定本日第一站開始時間（精準到分鐘；D1 預設同步去程班機落地時間）"
-    >
-      <span class="whitespace-nowrap shrink-0"><span class="hidden sm:inline">D{{ dayNumber }} </span>開跑</span>
-      <Time24Input
-        :model-value="startTime"
-        :disabled="readonly"
-        aria-label="開跑時間（24 小時制）"
-        class="text-body w-[52px] rounded-full bg-transparent text-center font-semibold text-[#1E3240] outline-none"
-        @update:model-value="$emit('update:startTime', $event)"
-      />
-    </label>
+    <!-- 出發＋集合合成一顆：幾點出發（時間軸起點）、在哪集合（手冊最上面），點了在同一個面板改 -->
     <button
-      v-if="hasDay && (!readonly || meetupText)"
+      v-if="hasDay"
       type="button"
       data-testid="meetup-button"
       :disabled="readonly"
-      :title="meetupText ? `D${dayNumber} ${meetupText}` : '設定這天幾點、在哪裡集合（會顯示在出門手冊最上面）'"
-      class="text-desc h-[38px] min-w-[8rem] max-w-full flex-1 truncate whitespace-nowrap rounded-full px-3 transition-colors disabled:cursor-default sm:min-w-0 sm:flex-none sm:shrink"
-      :class="meetupText
-        ? 'border border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] font-medium enabled:hover:bg-[#D5E4DA]'
-        : 'border border-dashed border-[#C9D6DF] text-[#566C7C] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
+      :title="props.readonly ? undefined : '設定這天幾點出發、在哪裡集合'"
+      class="text-desc h-[38px] min-w-0 max-w-full flex-1 truncate whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-left text-[#1E3240] transition-colors enabled:hover:border-[#4A6B5D] disabled:cursor-default sm:flex-none"
       @click="$emit('open-meetup')"
     >
-      📍 {{ meetupText || "＋ 集合時間地點" }}
+      <span class="font-mono-num font-semibold">{{ startTime }}</span> 出發<template v-if="meetupText"><span class="text-[#566C7C]">・</span>{{ meetupText }}</template><span v-else-if="!readonly" class="text-[#566C7C]">・＋集合點</span>
     </button>
     <span v-if="hasDay" ref="menuRoot" class="relative inline-flex shrink-0">
       <button
