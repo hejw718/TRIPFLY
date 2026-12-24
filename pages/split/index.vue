@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 開一本新的分帳本：不用先排行程，填名字、選幣別就能開始
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import SplitBookList from "~/components/split/SplitBookList.vue";
 import SplitMemberChips from "~/components/split/SplitMemberChips.vue";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
@@ -19,6 +19,19 @@ onMounted(async () => {
   authReady.value = true;
 });
 const myBooks = computed(() => mine.books.value);
+
+// 開新帳本：已經有帳本的人先收起來（主要是回來看帳），按「＋ 開新帳本」才展開；
+// 帳本頁的「＋ 開新帳本」帶 ?new=1 直接展開
+const route = useRoute();
+const hasBooks = computed(() => authReady.value && myBooks.value.length > 0);
+const creating = ref(route.query.new === "1");
+const formRef = ref<HTMLFormElement | null>(null);
+async function openCreate() {
+  creating.value = true;
+  await nextTick();
+  formRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+  formRef.value?.querySelector("input")?.focus({ preventScroll: true });
+}
 const title = ref("");
 const code = ref("TWD");
 const names = ref<string[]>([]);
@@ -52,7 +65,10 @@ async function create() {
 
     <!-- 我的帳本：登入後換裝置也找得到 -->
     <section v-if="authReady && myBooks.length" class="mt-6 space-y-2" data-testid="my-split-books">
-      <h2 class="text-label font-medium text-[#1E3240]">我的帳本</h2>
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-label font-medium text-[#1E3240]">我的帳本</h2>
+        <button v-if="!creating" type="button" class="text-desc text-[#566C7C] hover:text-[#1E3240]" data-testid="split-open-create" @click="openCreate">＋ 開新帳本</button>
+      </div>
       <SplitBookList :books="myBooks" @remove="mine.removeBook" />
       <p class="text-desc text-[#566C7C]">移除只是不列在這裡，帳本本身還在，旅伴照樣能用。</p>
     </section>
@@ -60,7 +76,17 @@ async function create() {
       <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="loginWithGoogle('/split')">用 Google 登入</button>，開過的帳本換手機也找得到。不登入也能用。
     </p>
 
-    <form class="mt-6 space-y-4 rounded-[20px] border border-[#E6EEF3] bg-white p-5" data-testid="split-create" @submit.prevent="create">
+    <form
+      v-if="authReady && (!hasBooks || creating)"
+      ref="formRef"
+      class="mt-6 scroll-mt-20 space-y-4 rounded-[20px] border border-[#E6EEF3] bg-white p-5"
+      data-testid="split-create"
+      @submit.prevent="create"
+    >
+      <div v-if="hasBooks" class="flex items-center justify-between gap-2">
+        <h2 class="text-card font-bold text-[#1E3240]">開新帳本</h2>
+        <button type="button" class="text-desc text-[#566C7C] hover:text-[#1E3240]" @click="creating = false">取消</button>
+      </div>
       <label class="block space-y-1">
         <span class="text-label block font-medium text-[#1E3240]">帳本名稱<span class="font-normal text-[#566C7C]">（選填）</span></span>
         <input v-model="title" type="text" maxlength="40" class="text-body input w-full" placeholder="例如：釜山 5 天" />

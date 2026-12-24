@@ -39,7 +39,7 @@ const shareUrl = computed(() => (editKey.value && import.meta.client ? splitShar
 <template>
   <div class="mx-auto w-full min-w-0 max-w-lg px-4 pb-16 pt-6">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <NuxtLink to="/split" class="text-desc text-[#566C7C] hover:text-[#1E3240]">＋ 開新帳本</NuxtLink>
+      <NuxtLink to="/split?new=1" class="text-desc text-[#566C7C] hover:text-[#1E3240]">＋ 開新帳本</NuxtLink>
       <SplitShareButton v-if="shareUrl" :url="shareUrl" />
     </div>
     <SplitBillPanel v-if="ready && editKey" :book-id="bookId" :edit-key="editKey" />
