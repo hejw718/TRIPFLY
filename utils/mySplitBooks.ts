@@ -1,6 +1,6 @@
 // 「我的帳本」與「我是誰」：登入後帳號記住開過的分帳本（換裝置也找得到）和自己是哪位成員。
 // 沒登入也能認領，只記在這台裝置（localStorage）。
-import type { SplitTransfer } from '~/utils/splitBill'
+import { expenseDate, isSplitSettled, settleUp, splitTotalTwd, type SplitBook, type SplitTransfer } from '~/utils/splitBill'
 
 export interface MySplitBook {
   id: string
@@ -10,6 +10,22 @@ export interface MySplitBook {
   memberId?: string
   updatedAt: string
 }
+
+/** 我的帳本列表上每本的狀態（伺服器讀帳本算好；帳本過期或金鑰換了是 null） */
+export interface MySplitBookSummary {
+  totalTwd: number
+  memberCount: number
+  expenseCount: number
+  /** 第一筆、最後一筆的日期 YYYY-MM-DD（沒有就空字串） */
+  firstDate: string
+  lastDate: string
+  settled: boolean
+  /** 我（有認領才有）要給、要收的合計 */
+  myPayTwd: number
+  myReceiveTwd: number
+}
+
+export type MySplitBookWithSummary = MySplitBook & { summary?: MySplitBookSummary | null }
 
 export const MY_SPLIT_BOOKS_LIMIT = 50
 export const SPLIT_ME_STORAGE_PREFIX = 'tripfly_split_me_'
@@ -45,5 +61,22 @@ export function mySettlement(transfers: SplitTransfer[], meId: string): {
   return {
     pay: transfers.filter((t) => t.from === meId).map((t) => ({ name: t.toName, amountTwd: t.amountTwd })),
     receive: transfers.filter((t) => t.to === meId).map((t) => ({ name: t.fromName, amountTwd: t.amountTwd })),
+  }
+}
+
+export function splitBookSummary(book: SplitBook, memberId?: string): MySplitBookSummary {
+  const transfers = settleUp(book)
+  const dates = book.expenses.map(expenseDate).filter(Boolean).sort()
+  const me = memberId && book.members.some((m) => m.id === memberId) ? memberId : ''
+  const sum = (list: SplitTransfer[]) => list.reduce((n, t) => n + t.amountTwd, 0)
+  return {
+    totalTwd: splitTotalTwd(book),
+    memberCount: book.members.length,
+    expenseCount: book.expenses.length,
+    firstDate: dates[0] || '',
+    lastDate: dates[dates.length - 1] || '',
+    settled: isSplitSettled(book),
+    myPayTwd: me ? sum(transfers.filter((t) => t.from === me)) : 0,
+    myReceiveTwd: me ? sum(transfers.filter((t) => t.to === me)) : 0,
   }
 }

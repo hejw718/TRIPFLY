@@ -12,8 +12,8 @@ import SplitSettleView from "~/components/split/SplitSettleView.vue";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
 import { useSplitBook } from "~/composables/useSplitBook";
 import { mySettlement } from "~/utils/mySplitBooks";
-import type { SplitExpense } from "~/utils/splitBill";
-import { groupExpensesByDate } from "~/utils/splitViews";
+import { isSplitSettled, type SplitExpense } from "~/utils/splitBill";
+import { groupExpensesByDate, splitDateRangeLabel } from "~/utils/splitViews";
 
 const props = defineProps<{
   bookId: string;
@@ -23,13 +23,12 @@ const props = defineProps<{
 const split = useSplitBook({ bookId: toRef(props, "bookId"), editKey: toRef(props, "editKey") });
 const { book, busy, error, loading, transfers, totalTwd } = split;
 
+const settled = computed(() => (book.value ? isSplitSettled(book.value) : false));
 const twd = (n: number) => `NT$ ${Math.round(n).toLocaleString()}`;
 const memberIndex = (id: string) => book.value?.members.findIndex((m) => m.id === id) ?? 0;
 const dateRange = computed(() => {
   const days = book.value ? groupExpensesByDate(book.value).filter((g) => g.date) : [];
-  if (!days.length) return "";
-  const short = (label: string) => label.replace(/（.）$/, "");
-  return days.length === 1 ? days[0].label : `${short(days[days.length - 1].label)}–${short(days[0].label)}`;
+  return splitDateRangeLabel(days[days.length - 1]?.date || "", days[0]?.date || "");
 });
 
 // ── 我是誰：記帳預設我付的、總覽直接告訴我要給／收多少（沒登入記在這台裝置，登入後換裝置也記得）──
@@ -106,7 +105,7 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(syn
           @click="membersOpen = true"
         >{{ book.members.length }} 人 ›</button>
       </div>
-      <p class="text-desc mt-3 text-white/75">總花費</p>
+      <p class="text-desc mt-3 flex items-center gap-2 text-white/75">總花費<span v-if="settled" class="rounded-full bg-[#BFE3CF] px-2 py-0.5 font-medium text-[#1E3240]" data-testid="split-settled-badge">✓ 已結清</span></p>
       <p class="font-mono-num text-page font-bold leading-tight">{{ twd(totalTwd) }}</p>
       <p v-if="book.expenses.length" class="text-desc text-white/75">{{ dateRange }}<template v-if="dateRange">・</template>{{ book.expenses.length }} 筆</p>
 
@@ -119,7 +118,7 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(syn
           </div>
           <p v-for="p in mySettle.pay" :key="`p-${p.name}`" class="text-body mt-1">你要給 <span class="font-bold">{{ p.name }}</span> <span class="font-mono-num font-bold text-[#FFD9C7]">{{ twd(p.amountTwd) }}</span></p>
           <p v-for="r in mySettle.receive" :key="`r-${r.name}`" class="text-body mt-1"><span class="font-bold">{{ r.name }}</span> 要給你 <span class="font-mono-num font-bold text-[#BFE3CF]">{{ twd(r.amountTwd) }}</span></p>
-          <p v-if="!mySettle.pay.length && !mySettle.receive.length" class="text-body mt-1">{{ book.expenses.length ? "你目前打平，不用給也不用收。" : "記帳後這裡會告訴你要給誰多少。" }}</p>
+          <p v-if="!mySettle.pay.length && !mySettle.receive.length" class="text-body mt-1">{{ !book.expenses.length ? "記帳後這裡會告訴你要給誰多少。" : settled && book.repayments.length ? "都還清了，不用給也不用收。" : "你目前打平，不用給也不用收。" }}</p>
         </div>
         <!-- 認領身分 -->
         <div v-else data-testid="split-claim">
@@ -166,7 +165,7 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(syn
           <p class="text-desc mt-1 text-[#566C7C]">按下面「記一筆」，或直接拍收據，品項會自動翻成中文。</p>
         </div>
       </template>
-      <SplitSettleView v-else :book="book" :me-id="meId" :send="split.send" />
+      <SplitSettleView v-else :book="book" :me-id="meId" :busy="busy" :send="split.send" />
 
       <!-- 底部固定動作列 -->
       <div class="sticky bottom-3 z-10 flex gap-2 rounded-full border border-[#E6EEF3] bg-white/95 p-1.5 shadow-lg backdrop-blur" data-testid="split-actions">

@@ -12,6 +12,7 @@ export const SPLIT_TITLE_MAX = 40
 export const SPLIT_ITEM_MAX = 40
 export const SPLIT_AMOUNT_MAX = 1_000_000_000
 export const SPLIT_MAX_ITEMS = 60
+export const SPLIT_MAX_REPAYMENTS = 200
 
 /** 收據逐項：每一項是誰的（多人＝那幾個人平分這一項） */
 export interface SplitItem {
@@ -45,6 +46,15 @@ export interface SplitExpense {
   createdAt: string
 }
 
+/** 照結算建議轉帳後按「已還」記下來（台幣）：from 還給 to，只影響誰欠誰，不算花費 */
+export interface SplitRepayment {
+  id: string
+  from: string
+  to: string
+  amountTwd: number
+  createdAt: string
+}
+
 export interface SplitBook {
   title: string
   /** 當地幣別；台幣行程就是 TWD（只用一種幣別） */
@@ -54,6 +64,7 @@ export interface SplitBook {
   rateToTwd: number
   members: SplitMember[]
   expenses: SplitExpense[]
+  repayments: SplitRepayment[]
   updatedAt: string
 }
 
@@ -62,7 +73,7 @@ const cleanText = (v: unknown, max: number) =>
 
 const ID_RE = /^[a-z]{1,4}-[a-z0-9]{4,24}$/
 
-export function newSplitId(prefix: 'm' | 'e'): string {
+export function newSplitId(prefix: 'm' | 'e' | 'r'): string {
   return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
 }
 
@@ -107,6 +118,7 @@ export function emptySplitBook(init: { title?: string; localCode?: string; local
     rateToTwd: code === 'TWD' ? 1 : cleanRate(init.rateToTwd) ?? 1,
     members: [],
     expenses: [],
+    repayments: [],
     updatedAt: new Date().toISOString(),
   }
 }
@@ -158,6 +170,18 @@ export function sanitizeSplitBook(raw: unknown): SplitBook {
     })
     .filter((e): e is SplitExpense => Boolean(e))
     .slice(0, SPLIT_MAX_EXPENSES)
+  book.repayments = (Array.isArray(r.repayments) ? r.repayments : [])
+    .map((p) => {
+      const x = (p || {}) as Record<string, unknown>
+      const id = typeof x.id === 'string' && ID_RE.test(x.id) ? x.id : ''
+      const from = typeof x.from === 'string' && memberIds.has(x.from) ? x.from : ''
+      const to = typeof x.to === 'string' && memberIds.has(x.to) ? x.to : ''
+      const amount = cleanAmount(x.amountTwd)
+      if (!id || !from || !to || from === to || amount === null) return null
+      return { id, from, to, amountTwd: Math.round(amount), createdAt: typeof x.createdAt === 'string' ? x.createdAt.slice(0, 30) : new Date(0).toISOString() }
+    })
+    .filter((p): p is SplitRepayment => Boolean(p && p.amountTwd > 0))
+    .slice(-SPLIT_MAX_REPAYMENTS)
   if (typeof r.updatedAt === 'string') book.updatedAt = r.updatedAt.slice(0, 30)
   return book
 }
@@ -172,6 +196,8 @@ export type SplitAction =
   | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; date?: string }
   | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; date?: string }
   | { action: 'removeExpense'; expenseId: string }
+  | { action: 'repay'; from: string; to: string; amountTwd: number }
+  | { action: 'undoRepay'; repayId: string }
 
 export type SplitActionResult = { ok: true; book: SplitBook } | { ok: false; status: number; message: string }
 
@@ -235,7 +261,7 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
     }
     case 'removeMember': {
       const id = a.memberId
-      if (book.expenses.some((e) => e.paidBy === id || e.among.includes(id as string))) {
+      if (book.expenses.some((e) => e.paidBy === id || e.among.includes(id as string)) || book.repayments.some((p) => p.from === id || p.to === id)) {
         return fail('這個人已經有帳目，先把相關的帳刪掉或改掉。', 409)
       }
       book.members = book.members.filter((m) => m.id !== id)
@@ -258,6 +284,20 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
     }
     case 'removeExpense': {
       book.expenses = book.expenses.filter((x) => x.id !== a.expenseId)
+      break
+    }
+    case 'repay': {
+      const from = typeof a.from === 'string' && memberIds.has(a.from) ? a.from : ''
+      const to = typeof a.to === 'string' && memberIds.has(a.to) ? a.to : ''
+      const amount = cleanAmount(a.amountTwd)
+      if (!from || !to || from === to) return fail('找不到這兩個人，可能被刪掉了。', 404)
+      if (amount === null || Math.round(amount) < 1) return fail('金額要大於 0。')
+      if (book.repayments.length >= SPLIT_MAX_REPAYMENTS) return fail(`最多記 ${SPLIT_MAX_REPAYMENTS} 筆還款。`)
+      book.repayments.push({ id: newSplitId('r'), from, to, amountTwd: Math.round(amount), createdAt: new Date().toISOString() })
+      break
+    }
+    case 'undoRepay': {
+      book.repayments = book.repayments.filter((p) => p.id !== a.repayId)
       break
     }
     default:
@@ -313,10 +353,16 @@ export function splitBalances(book: SplitBook): SplitBalance[] {
     paid.set(e.paidBy, (paid.get(e.paidBy) || 0) + e.amount * rate)
     for (const [m, v] of expenseShares(e)) share.set(m, (share.get(m) || 0) + v * rate)
   }
+  // 已還的錢只影響誰欠誰：還錢的人少欠、收錢的人少收
+  const repaid = new Map<string, number>()
+  for (const r of book.repayments) {
+    repaid.set(r.from, (repaid.get(r.from) || 0) + r.amountTwd)
+    repaid.set(r.to, (repaid.get(r.to) || 0) - r.amountTwd)
+  }
   return book.members.map((m) => {
     const p = paid.get(m.id) || 0
     const s = share.get(m.id) || 0
-    return { memberId: m.id, name: m.name, paidTwd: Math.round(p), shareTwd: Math.round(s), netTwd: Math.round(p - s) }
+    return { memberId: m.id, name: m.name, paidTwd: Math.round(p), shareTwd: Math.round(s), netTwd: Math.round(p - s + (repaid.get(m.id) || 0)) }
   })
 }
 
@@ -352,4 +398,35 @@ export function settleUp(book: SplitBook): SplitTransfer[] {
 /** 整本總花費（台幣） */
 export function splitTotalTwd(book: SplitBook): number {
   return Math.round(book.expenses.reduce((sum, e) => sum + expenseTwd(book, e), 0))
+}
+
+/** 已結清：有記帳、而且照建議都還完了（或本來就打平） */
+export function isSplitSettled(book: SplitBook): boolean {
+  return book.expenses.length > 0 && settleUp(book).length === 0
+}
+
+export function localYmd(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** 這筆算哪一天：有填日期用日期，舊帳用記帳時間（這台裝置的時區） */
+export function expenseDate(e: Pick<SplitExpense, 'date' | 'createdAt'>): string {
+  if (e.date) return e.date
+  const t = Date.parse(e.createdAt)
+  return Number.isFinite(t) && t > 0 ? localYmd(new Date(t)) : ''
+}
+
+/** 「小明 阿花,大雄」→ 名字清單（去重、最多 20 人）；建帳本的輸入框共用 */
+export function parseMemberNames(text: string): string[] {
+  return [...new Set(text.split(/[\s,，、]+/).map((n) => cleanText(n, SPLIT_NAME_MAX)).filter(Boolean))].slice(0, SPLIT_MAX_MEMBERS)
+}
+
+/** 開新帳本（獨立開或從行程開）：基本資料＋一開始就加入的人 */
+export function newSplitBookWithMembers(body: Record<string, unknown>): SplitBook {
+  let book = emptySplitBook(body as never)
+  for (const name of Array.isArray(body.members) ? body.members.slice(0, SPLIT_MAX_MEMBERS) : []) {
+    const r = applySplitAction(book, { action: 'addMember', name })
+    if (r.ok) book = r.book
+  }
+  return book
 }

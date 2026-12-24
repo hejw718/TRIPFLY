@@ -33,6 +33,12 @@ export function sanitizeWishBy(raw: unknown): string {
   return cleanText(raw, WISH_BY_MAX) || WISH_DEFAULT_BY
 }
 
+/** 許願池留過的暱稱（先留的在前、不含預設的「旅伴」）：從行程開分帳本時當成員建議 */
+export function wishNicknames(wishes: Pick<TripWish, 'by' | 'createdAt'>[]): string[] {
+  const sorted = [...wishes].sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt)))
+  return [...new Set(sorted.map((w) => (w.by || '').trim()).filter((n) => n && n !== WISH_DEFAULT_BY))]
+}
+
 /** 從搜尋選到的地點取快照；名稱空白或座標不合理回 null */
 export function sanitizeWishPlace(raw: unknown): TripWishPlace | null {
   if (!raw || typeof raw !== 'object') return null

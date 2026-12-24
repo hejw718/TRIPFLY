@@ -8,7 +8,7 @@ import type { SplitAction, SplitBook } from "~/utils/splitBill";
 const props = defineProps<{ open: boolean; book: SplitBook; busy: boolean; send: (action: SplitAction) => Promise<boolean> }>();
 const emit = defineEmits<{ close: [] }>();
 
-const used = computed(() => new Set(props.book.expenses.flatMap((e) => [e.paidBy, ...e.among])));
+const used = computed(() => new Set([...props.book.expenses.flatMap((e) => [e.paidBy, ...e.among]), ...props.book.repayments.flatMap((r) => [r.from, r.to])]));
 const newMember = ref("");
 async function add() {
   const name = newMember.value.trim();

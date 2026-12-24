@@ -3,15 +3,26 @@
 import { computed, ref, watch } from "vue";
 import SplitAvatar from "~/components/split/SplitAvatar.vue";
 import SplitSettleImage from "~/components/split/SplitSettleImage.vue";
-import { settleUp, type SplitAction, type SplitBook, type SplitExpense } from "~/utils/splitBill";
+import { isSplitSettled, settleUp, type SplitAction, type SplitBook, type SplitExpense, type SplitTransfer } from "~/utils/splitBill";
 import { memberDetail, splitDateLabel } from "~/utils/splitViews";
 
-const props = defineProps<{ book: SplitBook; meId: string; send: (action: SplitAction) => Promise<boolean> }>();
+const props = defineProps<{ book: SplitBook; meId: string; busy: boolean; send: (action: SplitAction) => Promise<boolean> }>();
 
 const twd = (n: number) => `NT$ ${Math.round(n).toLocaleString()}`;
 const memberIndex = (id: string) => props.book.members.findIndex((m) => m.id === id);
 const transfers = computed(() => settleUp(props.book));
 const isMulti = computed(() => props.book.localCode !== "TWD");
+
+// ── 已還：轉帳完按一下記下來，結算就扣掉；按錯可以復原 ──
+const settled = computed(() => isSplitSettled(props.book));
+const nameOf = (id: string) => props.book.members.find((m) => m.id === id)?.name || "";
+const repayments = computed(() => [...props.book.repayments].reverse());
+const markPaid = (t: SplitTransfer) => props.send({ action: "repay", from: t.from, to: t.to, amountTwd: t.amountTwd });
+const undoRepay = (id: string) => props.send({ action: "undoRepay", repayId: id });
+const shortDate = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${d.getMonth() + 1}/${d.getDate()}`;
+};
 
 // ── 每個人的明細：點名字展開 ──
 const openMemberId = ref("");
@@ -51,11 +62,32 @@ async function saveRate() {
           <span class="text-desc text-[#566C7C]" aria-label="給">→</span>
           <SplitAvatar :name="t.toName" :index="memberIndex(t.to)" size="sm" />
           <span class="text-body min-w-0 flex-1 truncate font-medium text-[#1E3240]">{{ t.toName }}</span>
-          <span class="text-body font-mono-num shrink-0 font-bold text-[#1E3240]">{{ twd(t.amountTwd) }}</span>
+          <span class="shrink-0 text-right">
+            <span class="text-body font-mono-num block font-bold text-[#1E3240]">{{ twd(t.amountTwd) }}</span>
+            <button
+              type="button"
+              class="text-desc rounded-full font-medium text-[#4A6B5D] underline-offset-2 hover:underline disabled:opacity-50"
+              :disabled="busy"
+              data-testid="split-mark-paid"
+              @click="markPaid(t)"
+            >標記已還</button>
+          </span>
         </li>
       </ul>
-      <p v-else class="text-body text-[#566C7C]">大家都打平了，不用轉帳。</p>
-      <div class="mt-3 border-t border-[#F0F4F7] pt-3">
+      <div v-else-if="settled && book.repayments.length" class="flex items-center gap-2" data-testid="split-settled">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3ECE6] text-[#4A6B5D]" aria-hidden="true">✓</span>
+        <span class="text-body font-medium text-[#1E3240]">已結清，大家都不欠了</span>
+      </div>
+      <p v-else class="text-body text-[#566C7C]">{{ book.expenses.length ? "大家都打平了，不用轉帳。" : "記帳後這裡會算出誰該給誰多少。" }}</p>
+      <!-- 已還紀錄 -->
+      <div v-if="repayments.length" class="mt-3 space-y-1.5 border-t border-[#F0F4F7] pt-3" data-testid="split-repayments">
+        <p class="text-desc font-medium text-[#566C7C]">已還</p>
+        <p v-for="r in repayments" :key="r.id" class="text-desc flex items-center gap-2 text-[#566C7C]">
+          <span class="min-w-0 flex-1 truncate">✓ {{ nameOf(r.from) }} → {{ nameOf(r.to) }}<span class="font-mono-num">・{{ twd(r.amountTwd) }}</span>・{{ shortDate(r.createdAt) }}</span>
+          <button type="button" class="shrink-0 rounded-full px-1 underline-offset-2 hover:text-[#1E3240] hover:underline disabled:opacity-50" :disabled="busy" :aria-label="`復原 ${nameOf(r.from)} 還給 ${nameOf(r.to)} 的紀錄`" @click="undoRepay(r.id)">復原</button>
+        </p>
+      </div>
+      <div v-if="book.expenses.length" class="mt-3 border-t border-[#F0F4F7] pt-3">
         <SplitSettleImage :book="book" />
       </div>
     </div>

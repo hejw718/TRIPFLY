@@ -17,6 +17,11 @@ function storage(): Storage | null {
   }
 }
 
+/** 這台裝置在許願池留過的暱稱（分帳從行程開帳本時拿來當「我」） */
+export function savedWishNickname(): string {
+  return storage()?.getItem(NICK_KEY)?.slice(0, WISH_BY_MAX) || "";
+}
+
 /** 這台裝置的匿名投票代碼（隨機，不是個資）：同一台按 +1 只算一票 */
 export function deviceVoterId(): string {
   const s = storage();
@@ -43,7 +48,7 @@ export function useTripWishes(options: {
   const error = ref("");
   const loaded = ref(false);
   const voterId = ref("");
-  const nickname = ref(storage()?.getItem(NICK_KEY)?.slice(0, WISH_BY_MAX) || "");
+  const nickname = ref(savedWishNickname());
 
   const available = computed(() => Boolean(options.tripId.value && options.editKey.value));
   const sorted = computed(() => sortWishes(wishes.value));

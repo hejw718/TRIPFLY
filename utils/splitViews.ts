@@ -1,23 +1,22 @@
 // 分帳本的檢視：帳目按日期分組、某個人的明細（買了哪些、每項分多少）。只做計算，畫面在 SplitBillPanel。
 import { formatTripDayDate } from '~/utils/routeMath'
-import { expenseShares, expenseTwd, type SplitBook, type SplitExpense } from '~/utils/splitBill'
+import { expenseDate, expenseShares, expenseTwd, type SplitBook, type SplitExpense } from '~/utils/splitBill'
 
-export function localYmd(d = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-/** 這筆算哪一天：有填日期用日期，舊帳用記帳時間（這台裝置的時區） */
-export function expenseDate(e: Pick<SplitExpense, 'date' | 'createdAt'>): string {
-  if (e.date) return e.date
-  const t = Date.parse(e.createdAt)
-  return Number.isFinite(t) && t > 0 ? localYmd(new Date(t)) : ''
-}
+export { expenseDate, localYmd } from '~/utils/splitBill'
 
 /** 「9/9（二）」；沒日期顯示「沒有日期」 */
 export function splitDateLabel(ymd: string): string {
   const m = ymd.match(/^\d{4}-(\d{2})-(\d{2})$/)
   const info = m ? formatTripDayDate(ymd, 1) : null
   return m && info ? `${Number(m[1])}/${Number(m[2])}（${info.weekdayChar}）` : '沒有日期'
+}
+
+/** 日期範圍：同一天「9/9（三）」、跨天「9/9–9/12」；沒日期空字串 */
+export function splitDateRangeLabel(first: string, last: string): string {
+  if (!first) return ''
+  if (!last || first === last) return splitDateLabel(first)
+  const short = (ymd: string) => splitDateLabel(ymd).replace(/（.）$/, '')
+  return `${short(first)}–${short(last)}`
 }
 
 export interface ExpenseDayGroup {

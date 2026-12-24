@@ -3,7 +3,7 @@
 import { computed, ref } from "vue";
 import { deliverPng, renderElementToPng } from "~/utils/exportTripImage";
 import { settleUp, splitBalances, splitTotalTwd, type SplitBook } from "~/utils/splitBill";
-import { groupExpensesByDate } from "~/utils/splitViews";
+import { groupExpensesByDate, splitDateRangeLabel } from "~/utils/splitViews";
 
 const props = defineProps<{ book: SplitBook }>();
 
@@ -11,12 +11,7 @@ const twd = (n: number) => `NT$ ${Math.round(n).toLocaleString()}`;
 const transfers = computed(() => settleUp(props.book));
 const balances = computed(() => splitBalances(props.book).filter((b) => b.paidTwd || b.shareTwd));
 const days = computed(() => [...groupExpensesByDate(props.book)].reverse().filter((g) => g.date));
-const dateRange = computed(() => {
-  const list = days.value;
-  if (!list.length) return "";
-  const short = (label: string) => label.replace(/（.）$/, "");
-  return list.length === 1 ? list[0].label : `${short(list[0].label)}–${short(list[list.length - 1].label)}`;
-});
+const dateRange = computed(() => splitDateRangeLabel(days.value[0]?.date || "", days.value[days.value.length - 1]?.date || ""));
 const isMulti = computed(() => props.book.localCode !== "TWD");
 
 const cardRef = ref<HTMLElement | null>(null);
@@ -74,7 +69,7 @@ async function generate() {
           <span class="font-mono-num font-bold">{{ twd(t.amountTwd) }}</span>
         </li>
       </ul>
-      <p v-else class="text-body mt-2 text-[#566C7C]">大家都打平了，不用轉帳。</p>
+      <p v-else class="text-body mt-2 text-[#566C7C]">{{ book.repayments.length ? "✓ 已結清，大家都還完了。" : "大家都打平了，不用轉帳。" }}</p>
 
       <div class="my-4 border-t border-dashed border-[#C9D5DD]"></div>
       <p class="text-label flex justify-between font-bold"><span>每個人</span><span class="text-desc font-normal text-[#566C7C]">先付／該分</span></p>

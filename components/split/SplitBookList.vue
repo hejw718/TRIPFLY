@@ -1,0 +1,65 @@
+<script setup lang="ts">
+// 我的帳本列表（分帳首頁）：每本一眼看到「我要給／收多少」，已結清的收進最下面。
+import { computed } from "vue";
+import type { MySplitBookWithSummary } from "~/utils/mySplitBooks";
+import { splitDateRangeLabel } from "~/utils/splitViews";
+
+const props = defineProps<{ books: MySplitBookWithSummary[] }>();
+const emit = defineEmits<{ remove: [id: string] }>();
+
+const open = computed(() => props.books.filter((b) => !b.summary?.settled));
+const settled = computed(() => props.books.filter((b) => b.summary?.settled));
+const twd = (n: number) => `NT$ ${Math.round(n).toLocaleString()}`;
+
+function meta(b: MySplitBookWithSummary): string {
+  const s = b.summary;
+  if (s === null) return "可能超過 180 天沒使用，或連結換了";
+  if (!s) return "";
+  return [splitDateRangeLabel(s.firstDate, s.lastDate), `${s.memberCount} 人`].filter(Boolean).join("・");
+}
+
+type Status = { label: string; amount?: string; tone: "pay" | "receive" | "done" | "muted" };
+function status(b: MySplitBookWithSummary): Status | null {
+  const s = b.summary;
+  if (s === null) return { label: "找不到這本", tone: "muted" };
+  if (!s) return null;
+  if (s.settled) return { label: "✓ 已結清", tone: "done" };
+  if (!s.expenseCount) return { label: "還沒記帳", tone: "muted" };
+  if (s.myPayTwd) return { label: "你要給", amount: twd(s.myPayTwd), tone: "pay" };
+  if (s.myReceiveTwd) return { label: "你要收", amount: twd(s.myReceiveTwd), tone: "receive" };
+  return { label: "總花費", amount: twd(s.totalTwd), tone: "muted" };
+}
+const toneClass = { pay: "text-[#9A3E20]", receive: "text-[#4A6B5D]", done: "text-[#4A6B5D]", muted: "text-[#566C7C]" } as const;
+</script>
+
+<template>
+<div class="space-y-3">
+  <template v-for="(group, gi) in [{ key: 'open', list: open }, { key: 'settled', list: settled }]" :key="group.key">
+    <component
+      :is="group.key === 'settled' ? 'details' : 'div'"
+      v-if="group.list.length"
+      :class="group.key === 'settled' ? 'group' : ''"
+      :data-testid="`my-split-books-${group.key}`"
+    >
+      <summary v-if="group.key === 'settled'" class="text-desc cursor-pointer list-none px-1 py-1 text-[#566C7C] hover:text-[#1E3240]">
+        已結清 {{ group.list.length }} 本 <span class="inline-block transition-transform group-open:rotate-180">▾</span>
+      </summary>
+      <ul class="divide-y divide-[#F0F4F7] overflow-hidden rounded-[20px] border border-[#E6EEF3] bg-white" :class="gi ? 'mt-2' : ''">
+        <li v-for="b in group.list" :key="b.id" class="flex items-center">
+          <NuxtLink :to="`/split/${b.id}`" class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 hover:bg-[#F7FAFB]">
+            <span class="min-w-0 flex-1">
+              <span class="text-body block truncate font-medium" :class="group.key === 'settled' ? 'text-[#566C7C]' : 'text-[#1E3240]'">{{ b.title }}</span>
+              <span v-if="meta(b)" class="text-desc block truncate text-[#566C7C]">{{ meta(b) }}</span>
+            </span>
+            <span v-if="status(b)" class="shrink-0 text-right">
+              <span class="text-desc block" :class="status(b)!.amount ? 'text-[#566C7C]' : toneClass[status(b)!.tone]">{{ status(b)!.label }}</span>
+              <span v-if="status(b)!.amount" class="text-body font-mono-num block font-bold" :class="toneClass[status(b)!.tone]">{{ status(b)!.amount }}</span>
+            </span>
+          </NuxtLink>
+          <button type="button" class="text-desc mr-1 shrink-0 rounded-full px-2 py-2 text-[#566C7C] hover:text-[#9A3E20]" :aria-label="`從我的帳本移除 ${b.title}`" @click="emit('remove', b.id)">×</button>
+        </li>
+      </ul>
+    </component>
+  </template>
+</div>
+</template>

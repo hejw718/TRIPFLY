@@ -6,7 +6,7 @@ import { getCloudflareKv } from '~/server/utils/cloudflareKv'
 import { secureRandomToken } from '~/server/utils/tripStore'
 import { SPLIT_KEY_HEADER } from '~/utils/splitLinks'
 import { sanitizeSplitBook, type SplitBook } from '~/utils/splitBill'
-import { isSameMySplitBook, upsertMySplitBook, type MySplitBook } from '~/utils/mySplitBooks'
+import { isSameMySplitBook, splitBookSummary, upsertMySplitBook, type MySplitBook, type MySplitBookWithSummary } from '~/utils/mySplitBooks'
 
 const PREFIX = 'split-book:'
 const TRIP_LINK_PREFIX = 'cloud-trip-split:'
@@ -91,4 +91,13 @@ export async function removeUserSplitBook(userSub: string, id: string, event?: H
   const next = list.filter((b) => b.id !== id)
   if (next.length !== list.length) await writeJson(USER_BOOKS_PREFIX + userSub, next, event)
   return next
+}
+
+/** 我的帳本列表加上每本的狀態（總花費、我要給／收、結清沒）；讀不到或金鑰換了是 null */
+export async function withSplitBookSummaries(list: MySplitBook[], event?: H3Event): Promise<MySplitBookWithSummary[]> {
+  return Promise.all(list.map(async (b) => {
+    const record = await readJson<SplitRecord>(PREFIX + b.id, event).catch(() => null)
+    if (!record || record.editKey !== b.editKey) return { ...b, summary: null }
+    return { ...b, summary: splitBookSummary(sanitizeSplitBook(record.book), b.memberId) }
+  }))
 }
