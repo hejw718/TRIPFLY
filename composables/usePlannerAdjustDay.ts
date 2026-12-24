@@ -22,7 +22,7 @@ import { isPlaceholderHotelId } from "~/data/sampleHotels";
 import { dayTitleBody } from "~/utils/autoDayTitle";
 import type { StopLockSnapshot } from "~/composables/usePlannerStopLocks";
 import { isTransportHubPlace } from "~/utils/farStop";
-import { isAirportPlace } from "~/utils/routeMath";
+import { formatTripDayDate, isAirportPlace } from "~/utils/routeMath";
 
 type PlannerDay = PlannerState["days"][number];
 
@@ -184,12 +184,16 @@ export function usePlannerAdjustDay(options: {
     }
     pushUndoSnapshot();
     // 換掉的位置 oldIdx 記 -1：舊景點的備註、票券、停留、前後交通段不留給新景點
+    const dateInfo = formatTripDayDate(state.value.startDate, currentDay.value.dayNumber);
     const { slots, swapped } = planRainSwap({
       placeIds: currentDay.value.placeIds,
       places,
       fixedStarts: fixedStarts(),
       indoorPool,
       isBaseStop,
+      slotTimes: delayedStops.value.map((s) => ({ startMin: s.actualStartMin, endMin: s.actualEndMin })),
+      month: dateInfo?.month,
+      weekdayChar: dateInfo?.weekdayChar,
     });
     currentDay.value.placeIds = slots.map((slot) => slot.id);
     if (swapped) remapDayIndexMaps(currentDay.value, slots.map((slot) => slot.oldIdx));

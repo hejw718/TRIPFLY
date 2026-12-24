@@ -172,6 +172,57 @@ describe('utils/adjustDay', () => {
       ['fixed', 5],
     ])
   })
+  it('雨天換室內挑那個時段有開、沒公休的；都對不上才用最近的', () => {
+    const places = [spot('hotel', 129.0, { category: '住宿區域' }), spot('park', 129.01), spot('beach', 129.02)]
+    const pool = [
+      spot('lateMall', 129.0, { tags: ['雨天室內'], openHours: '10:30–20:00', stayMinutes: 90 }),
+      spot('wedClosed', 129.0, { tags: ['雨天室內'], openHours: '09:00–18:00（週三公休）', stayMinutes: 60 }),
+      spot('museum', 129.0, { tags: ['雨天室內'], openHours: '09:00–18:00', stayMinutes: 60 }),
+    ]
+    const { slots } = planRainSwap({
+      placeIds: places.map((p) => p.id),
+      places,
+      fixedStarts: {},
+      indoorPool: pool,
+      isBaseStop: isBase,
+      slotTimes: [{ startMin: 540 }, { startMin: 600 }, { startMin: 19 * 60 + 30 }],
+      weekdayChar: '三',
+    })
+    // 10:00：lateMall 還沒開、wedClosed 週三公休 → museum；19:30 剩下的都對不上（lateMall 20:00 關、wedClosed 公休）→ 用最近的 lateMall
+    expect(slots.map((s) => s.id)).toEqual(['hotel', 'museum', 'lateMall'])
+  })
+  it('雨天換室內優先挑停留不比原本久的', () => {
+    const places = [spot('hotel', 129.0, { category: '住宿區域' }), spot('park', 129.01)]
+    const pool = [
+      spot('bigMuseum', 129.0, { tags: ['雨天室內'], openHours: '09:00–18:00', stayMinutes: 180 }),
+      spot('gallery', 129.0, { tags: ['雨天室內'], openHours: '09:00–18:00', stayMinutes: 60 }),
+    ]
+    const { slots } = planRainSwap({
+      placeIds: places.map((p) => p.id),
+      places,
+      fixedStarts: {},
+      indoorPool: pool,
+      isBaseStop: isBase,
+      slotTimes: [{ startMin: 540, endMin: 555 }, { startMin: 600, endMin: 690 }],
+    })
+    expect(slots.map((s) => s.id)).toEqual(['hotel', 'gallery'])
+  })
+  it('有開的都比原本久時挑停留最短的', () => {
+    const places = [spot('hotel', 129.0, { category: '住宿區域' }), spot('park', 129.01)]
+    const pool = [
+      spot('mall', 129.0, { tags: ['雨天室內'], openHours: '09:00–22:00', stayMinutes: 150 }),
+      spot('museum', 129.0, { tags: ['雨天室內'], openHours: '09:00–22:00', stayMinutes: 90 }),
+    ]
+    const { slots } = planRainSwap({
+      placeIds: places.map((p) => p.id),
+      places,
+      fixedStarts: {},
+      indoorPool: pool,
+      isBaseStop: isBase,
+      slotTimes: [{ startMin: 540, endMin: 555 }, { startMin: 600, endMin: 660 }],
+    })
+    expect(slots.map((s) => s.id)).toEqual(['hotel', 'museum'])
+  })
 })
 
 function setup(dayPlaces: Place[][], pool: Place[] = []) {

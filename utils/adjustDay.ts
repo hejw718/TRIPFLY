@@ -4,6 +4,7 @@
 import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
 import { reorderSlotsByIds } from '~/utils/dayEdits'
 import { isLocatedPlace } from '~/utils/farStop'
+import { isClosedOnWeekday, openHoursClash } from '~/utils/openHours'
 import { calculateDistanceKm, estimateTravelMinutes, meanLatLng, suggestOptimizedDayOrder } from '~/utils/routeMath'
 
 type TravelMode = PlannerState['transportMode']
@@ -183,25 +184,47 @@ export function findRainSwapTargets(
   return places.filter((p, idx) => !isRainKeepStop(p, idx, fixedStarts, isBaseStop))
 }
 
-/** 雨天換室內：依序把戶外站換成 indoorPool，餐食、指定時間與起終點保留 */
+/**
+ * 雨天換室內：把戶外站換成 indoorPool（近的在前），餐食、指定時間與起終點保留。
+ * 給了 slotTimes 就挑那個時段有開的（原本那站幾點開始＋新站停留，不在公休日），
+ * 而且優先挑停留不比原本久的（都比較久就挑最短的），免得整天往後推、後面的站超過營業時間；
+ * 都對不上才退而用最近的，畫面的營業時間提醒會照常標出來。
+ */
 export function planRainSwap(input: {
   placeIds: string[]
   places: Place[]
   fixedStarts: Record<number, string>
   indoorPool: Place[]
   isBaseStop: IsBaseStop
+  /** 每站原本的開始、結束時間（分鐘，與 places 同順序） */
+  slotTimes?: Array<{ startMin: number; endMin?: number }>
+  /** 這天的月份（季節營業時間）與星期（公休） */
+  month?: number | null
+  weekdayChar?: string | null
 }): { slots: DaySlot[]; swapped: number } {
-  let cursor = 0
+  const remaining = [...input.indoorPool]
+  const fits = (p: Place, startMin: number) =>
+    !openHoursClash(p.openHours, startMin, startMin + (p.stayMinutes || 60), input.month) &&
+    !isClosedOnWeekday(p.openHours, input.weekdayChar)
   let swapped = 0
   const slots = input.placeIds.map((id, idx) => {
-    if (
-      isRainKeepStop(input.places[idx], idx, input.fixedStarts, input.isBaseStop) ||
-      cursor >= input.indoorPool.length
-    ) {
+    if (isRainKeepStop(input.places[idx], idx, input.fixedStarts, input.isBaseStop) || !remaining.length) {
       return { id, oldIdx: idx }
     }
+    const slot = input.slotTimes?.[idx]
+    let pick = 0
+    if (slot) {
+      const oldStay = typeof slot.endMin === 'number' ? slot.endMin - slot.startMin : Infinity
+      const stay = (p: Place) => p.stayMinutes || 60
+      const open = remaining.map((p, i) => ({ p, i })).filter(({ p }) => fits(p, slot.startMin))
+      // 有開的裡面：停留不比原本久的取最近；都比較久就取停留最短的；都沒開就取最近的
+      const short = open.find(({ p }) => stay(p) <= oldStay)
+      const shortest = open.reduce<(typeof open)[number] | undefined>((a, b) => (!a || stay(b.p) < stay(a.p) ? b : a), undefined)
+      pick = (short || shortest)?.i ?? 0
+    }
+    const [place] = remaining.splice(pick, 1)
     swapped++
-    return { id: input.indoorPool[cursor++].id, oldIdx: -1 }
+    return { id: place.id, oldIdx: -1 }
   })
   return { slots, swapped }
 }
