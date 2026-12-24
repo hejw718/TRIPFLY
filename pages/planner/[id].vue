@@ -14,6 +14,8 @@ const TripExportModal = defineAsyncComponent(() => import("~/components/planner/
 import PlannerAdjustDaySheet from "~/components/planner/PlannerAdjustDaySheet.vue";
 import PlannerPlaceholderHotelSheet from "~/components/planner/PlannerPlaceholderHotelSheet.vue";
 import PlannerStepTabs from "~/components/planner/PlannerStepTabs.vue";
+import PlannerTodoList from "~/components/planner/PlannerTodoList.vue";
+import PlannerPrivateNote from "~/components/planner/PlannerPrivateNote.vue";
 import PlannerDayHeader from "~/components/planner/PlannerDayHeader.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import { dayTourHint } from "~/utils/stopAffiliateHints";
@@ -4499,6 +4501,10 @@ function onAlertAction(key: "rain-swap") {
         @update-link="updateOwnedPassLink"
         @toggle-detail="togglePassDetail"
       />
+
+      <!-- 出發前準備：代辦清單、私人備註（只有擁有者與共編者看得到；原本在第 2 步，跟班機住宿無關） -->
+      <PlannerTodoList v-if="!isReadonly" :state="state" />
+      <PlannerPrivateNote v-if="!isReadonly" :state="state" />
 
       <!-- 分享與匯出攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
       <section class="space-y-3">
