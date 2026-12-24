@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applySplitAction, emptySplitBook, expenseShares, sanitizeSplitBook, settleUp, splitBalances, type SplitBook } from '~/utils/splitBill'
-import { appendReceiptItems, receiptTitle, sanitizeReceiptExtract } from '~/utils/receiptImport'
+import { receiptTitle, sanitizeReceiptExtract, sanitizeReceiptExtracts } from '~/utils/receiptImport'
 
 function bookWith3(): { book: SplitBook; a: string; b: string; c: string } {
   let book = emptySplitBook({ title: '首爾', localCode: 'KRW', localLabel: '韓元', rateToTwd: 0.025 })
@@ -105,18 +105,20 @@ describe('sanitizeReceiptExtract', () => {
   })
 })
 
-describe('appendReceiptItems（長收據分段拍）', () => {
-  const it3 = (n: string, a: number) => ({ name: n, original: n, amount: a })
-  it('重疊的行不重複', () => {
-    const a = [it3('A', 1), it3('B', 2), it3('C', 3)]
-    const b = [it3('B', 2), it3('C', 3), it3('D', 4)]
-    expect(appendReceiptItems(a, b).map((x) => x.name)).toEqual(['A', 'B', 'C', 'D'])
+describe('sanitizeReceiptExtracts（一次多張照片）', () => {
+  it('分出幾張收據就回幾份，沒有品項的丟掉', () => {
+    const out = sanitizeReceiptExtracts({ receipts: [
+      { currency: 'KRW', items: [{ name: '面膜', amount: 12000 }], total: 12000 },
+      { items: [] },
+      { currency: 'KRW', items: [{ name: '炸雞', amount: 23000 }, { name: '啤酒', amount: 5000 }], total: '28,000', date: '2026-12-21' },
+    ] })
+    expect(out.map((r) => [r.items.length, r.total])).toEqual([[1, 12000], [2, 28000]])
+    expect(out[1].date).toBe('2026-12-21')
   })
-  it('沒重疊就直接接', () => {
-    expect(appendReceiptItems([it3('A', 1)], [it3('B', 2)]).map((x) => x.name)).toEqual(['A', 'B'])
-  })
-  it('同名不同價不算重疊', () => {
-    expect(appendReceiptItems([it3('A', 1)], [it3('A', 2)])).toHaveLength(2)
+  it('舊格式（直接一份收據）也收；亂回應回空陣列', () => {
+    expect(sanitizeReceiptExtracts({ items: [{ name: '燒酒', amount: 5000 }] })).toHaveLength(1)
+    expect(sanitizeReceiptExtracts(null)).toEqual([])
+    expect(sanitizeReceiptExtracts({ receipts: 'x' })).toEqual([])
   })
 })
 

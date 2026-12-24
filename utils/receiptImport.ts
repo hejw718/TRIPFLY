@@ -53,18 +53,17 @@ export function sanitizeReceiptExtract(raw: unknown): ReceiptExtract {
   return out
 }
 
+/** 一次可以選好幾張照片：辨識會自己分出幾張收據 */
+export const RECEIPT_MAX_PHOTOS = 8
+
 /**
- * 長收據分段拍：新的一段接在後面，跟前一段重疊的那幾行（拍照時上下重疊）不重複。
- * 從最長的重疊開始找：前一段最後 k 行跟新一段最前 k 行（原文或品名＋金額）一樣就跳過。
+ * 整理辨識結果：{"receipts":[…]}，每張收據一份；沒有品項的丟掉。
+ * 舊格式（直接一份收據）也收。
  */
-export function appendReceiptItems<T extends { name: string; original?: string; amount: number }>(existing: T[], incoming: T[]): T[] {
-  const key = (it: T) => `${it.original || it.name}|${it.amount}`
-  for (let k = Math.min(existing.length, incoming.length); k > 0; k--) {
-    const tail = existing.slice(-k).map(key).join('\n')
-    const head = incoming.slice(0, k).map(key).join('\n')
-    if (tail === head) return [...existing, ...incoming.slice(k)]
-  }
-  return [...existing, ...incoming]
+export function sanitizeReceiptExtracts(raw: unknown): ReceiptExtract[] {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const list = Array.isArray(r.receipts) ? r.receipts : Array.isArray(raw) ? raw : [raw]
+  return list.slice(0, RECEIPT_MAX_PHOTOS).map(sanitizeReceiptExtract).filter((x) => x.items.length > 0)
 }
 
 /** 收據帶出的帳目名稱：「烤五花肉等 3 項」 */
@@ -74,8 +73,14 @@ export function receiptTitle(items: { name: string }[]): string {
 }
 
 /** 給 Gemini 的指示：只要品項和金額，不要個資 */
-export const RECEIPT_EXTRACT_PROMPT = `這是台灣旅客在國外（或台灣）拿到的收據照片，可能是日文、韓文、英文或其他語言。如果有好幾張照片，是同一張長收據分段拍的，請照順序合併成一份，上下重疊拍到的同一行只算一次。請讀出每一個購買品項，只回 JSON 物件，不要其他文字：
-{"currency":"收據幣別 ISO 4217 三碼，例如 JPY、KRW；看不出來就留空字串","items":[{"name":"品名翻成台灣常用的繁體中文，簡短好懂（20 字內）；品牌名用台灣常見寫法或保留英文，例如 Torriden 玻尿酸精華、生啤酒","original":"收據上的原文品名","amount":"這一項實際要付的金額：以收據最右邊的「金額」欄為準（常常已經是店內特價後的價格，不要用單價×數量重算），再扣掉屬於這項的折價券或優惠（例如金額欄 15,700、它的折價券 -780，就填 14920）；數字，不要貨幣符號"}],"date":"收據上的消費日期 YYYY-MM-DD；看不到就留空字串","total":"收據上印的實際付款金額，數字：真正刷卡或付現的那個數字（例如「승인금액」「クレジット」「お支払」「合計」），已經含服務費、扣掉折扣和即時退稅；照收據印的填，不要自己加減。「免税額」「Tax exemption」只是說明省了多少稅，不要拿來扣。這張照片沒拍到總額就留空字串"}
+export const RECEIPT_EXTRACT_PROMPT = `這是台灣旅客在國外（或台灣）拿到的收據照片，可能是日文、韓文、英文或其他語言。照片可能不只一張，也可能一張照片裡有好幾張收據，請先分出有幾張收據：
+- 同一張長收據分段拍的（同一家店、同一筆交易、內容上下接續，常常只有最後一段有總額）合併成一份，照順序接起來，上下重疊拍到的同一行只算一次。
+- 不同店、或同一家店但不同筆交易（各自有自己的總額、時間或交易序號）分開，各算一份。
+- 照照片順序排。
+請讀出每一張收據的每一個購買品項，只回 JSON 物件，不要其他文字：
+{"receipts":[收據物件, …]}
+每個收據物件的格式：
+{"currency":"收據幣別 ISO 4217 三碼，例如 JPY、KRW；看不出來就留空字串","items":[{"name":"品名翻成台灣常用的繁體中文，簡短好懂（20 字內）；品牌名用台灣常見寫法或保留英文，例如 Torriden 玻尿酸精華、生啤酒","original":"收據上的原文品名","amount":"這一項實際要付的金額：以收據最右邊的「金額」欄為準（常常已經是店內特價後的價格，不要用單價×數量重算），再扣掉屬於這項的折價券或優惠（例如金額欄 15,700、它的折價券 -780，就填 14920）；數字，不要貨幣符號"}],"date":"收據上的消費日期 YYYY-MM-DD；看不到就留空字串","total":"收據上印的實際付款金額，數字：真正刷卡或付現的那個數字（例如「승인금액」「クレジット」「お支払」「合計」），已經含服務費、扣掉折扣和即時退稅；照收據印的填，不要自己加減。「免税額」「Tax exemption」只是說明省了多少稅，不要拿來扣。這張收據沒拍到總額就留空字串"}
 規則：
 - 照片可能是斜的或彎的，右邊金額欄看起來會跟左邊品名差半行到一行。請先看懂這張收據的排版再對應：各店不同，條碼（JAN／商品編號）可能在品名上面也可能在下面，數量×單價可能另起一行；同一家店的每一項排版都一樣，用這個規律把金額、折價券對到正確的品項（折價券通常緊接在它的品項後面）。
 - 收據的品名常被截斷，同一個品名出現好幾次是不同商品，每一項都要列出來，不要合併。

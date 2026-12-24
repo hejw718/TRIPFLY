@@ -70,7 +70,7 @@ function onQuickReceipt(ev: Event) {
   const input = ev.target as HTMLInputElement;
   const files = Array.from(input.files || []).filter((f) => f.type.startsWith("image/"));
   input.value = "";
-  if (files.length) void openForm((f) => { f.reset(); void f.readOneReceipt(files); });
+  if (files.length) void openForm((f) => { f.reset(); void f.readReceipts(files); });
 }
 
 const membersOpen = ref(false);

@@ -59,15 +59,16 @@ export function useSplitBook(options: {
   }
 
   /** 收據照片（已縮圖的 data URL；長收據可多張＝同一張收據）交給伺服器辨識；失敗回錯誤代碼 */
-  async function readReceipt(images: string[]): Promise<{ extract: ReceiptExtract | null; source: string }> {
+  /** 讀收據照片：回傳每張收據一份（幾張照片可能是同一張長收據，也可能是不同收據） */
+  async function readReceipt(images: string[]): Promise<{ extracts: ReceiptExtract[]; source: string }> {
     try {
-      return await $fetch<{ extract: ReceiptExtract | null; source: string }>(`${url()}/receipt`, {
+      return await $fetch<{ extracts: ReceiptExtract[]; source: string }>(`${url()}/receipt`, {
         method: "POST",
         body: { images },
         headers: headers(),
       });
     } catch (e) {
-      return { extract: null, source: (e as { statusCode?: number })?.statusCode === 429 ? "rate-limited" : "gemini-error" };
+      return { extracts: [], source: (e as { statusCode?: number })?.statusCode === 429 ? "rate-limited" : "gemini-error" };
     }
   }
 
