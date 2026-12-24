@@ -128,6 +128,7 @@ import { bestInsertIndex, scheduledDayNumbersByName, scheduledDaysOf } from "~/u
 import { suggestWishDay, wishToPlace } from "~/utils/tripWishes";
 import { flightSummaryLabel, tripReadinessIssues, type ReadinessIssue } from "~/utils/tripReadiness";
 import { localPlanRemovals, toLocalPlan } from "~/utils/localPlan";
+import { comboParts } from "~/data/cityCombos";
 import {
   DAY_TRAVEL_WARNING_MINUTES,
   calculateDistanceKm,
@@ -2843,11 +2844,44 @@ function duplicateCurrentDay() {
 function switchCity(cityId: Place["cityId"]) {
   if (isReadonly.value) return;
   if (cityId === state.value.cityId && !state.value.customDestination?.trim()) return;
+  // 同一個第一城、只是加減或換第二城（data/cityCombos.ts）：還是同一趟，不建議另開新行程
+  if (!state.value.customDestination?.trim() && changeSecondCity(cityId)) return;
   requestDestinationChange(cityNameMap[cityId] || "新目的地", () => {
     state.value.cityId = cityId;
     state.value.customDestination = undefined;
     showCustomDestinationInput.value = false;
   });
+}
+
+/** 加減或換第二城：加城市直接套用（排好的站不動）；拿掉或換掉第二城時，那個城市的站和住宿不會自動刪，先講清楚 */
+function changeSecondCity(cityId: Place["cityId"]): boolean {
+  const oldParts = comboParts(state.value.cityId);
+  const newParts = comboParts(cityId);
+  const oldFirst = oldParts?.[0] ?? state.value.cityId;
+  const newFirst = newParts?.[0] ?? cityId;
+  if (oldFirst !== newFirst) return false;
+  const apply = () => {
+    const oldLabel = currentCityLabel.value;
+    state.value.cityId = cityId;
+    state.value.title = retitleForDestination(state.value.title, oldLabel, currentCityLabel.value);
+  };
+  const dropped = oldParts?.[1];
+  const stops = totalStopsCount.value;
+  if (!dropped || stops === 0) {
+    apply();
+    return true;
+  }
+  const droppedName = cityNameMap[dropped] || dropped;
+  const added = newParts?.[1];
+  const title = added ? `改成去${cityNameMap[added] || added}？` : `只去${cityNameMap[newFirst] || newFirst}？`;
+  askConfirm(
+    title,
+    `已經排好的${droppedName}景點和住宿會留著，不會自動拿掉；不要的話到時間軸和第 2 步自己刪。`,
+    added ? "改城市" : "拿掉" + droppedName,
+    apply,
+    { tone: "primary", cancelLabel: "取消" },
+  );
+  return true;
 }
 
 function changeCustomDestination(value: string) {
