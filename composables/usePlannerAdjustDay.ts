@@ -12,7 +12,6 @@ import {
 } from "~/utils/adjustDay";
 import {
   canSwapDayContents,
-  isDefaultDayTitle,
   dayContentHasBookings,
   moveStopBetweenDays,
   swapDayContents,
@@ -20,6 +19,7 @@ import {
   swapLockedIndices,
 } from "~/utils/dayEdits";
 import { isPlaceholderHotelId } from "~/data/sampleHotels";
+import { dayTitleBody } from "~/utils/autoDayTitle";
 import type { StopLockSnapshot } from "~/composables/usePlannerStopLocks";
 import { isTransportHubPlace } from "~/utils/farStop";
 import { isAirportPlace } from "~/utils/routeMath";
@@ -216,9 +216,7 @@ export function usePlannerAdjustDay(options: {
       .map((d) => ({
         dayNumber: d.dayNumber,
         // 「第 3 天」這種預設標題只是重複天數，按鈕上不顯示
-        title: isDefaultDayTitle(d.title)
-          ? ""
-          : d.title.replace(/^第\s*\d+\s*天/, "").trim().replace(/^（(.*)）$/, "$1"),
+        title: dayTitleBody(d.title),
       }));
   });
 

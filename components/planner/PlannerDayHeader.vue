@@ -28,6 +28,8 @@ const emit = defineEmits<{
   "open-meetup": [];
   "update:transportMode": [value: string];
   "update:dayTitle": [value: string];
+  /** 輸入框離開時：清空就換回自動標題 */
+  "commit-day-title": [];
   regenerate: [];
 }>();
 
@@ -78,11 +80,14 @@ const nonDefaultModeLabel = () =>
       :disabled="readonly"
       maxlength="50"
       data-testid="day-title-input"
-      aria-label="這天的小標"
-      placeholder="這天的小標（例：海雲台看海）"
-      class="text-body h-[38px] min-w-[10rem] flex-1 rounded-full border border-dashed border-[#C9D6DF] bg-transparent px-3 text-[#1E3240] outline-none placeholder:text-[#566C7C] focus:border-[#4A6B5D]"
+      aria-label="這天的小標（依景點自動命名，可以改）"
+      placeholder="加景點後自動命名"
+      title="依當天景點自動命名；想自己取就直接改，清空會回到自動"
+      class="text-body h-[38px] min-w-[10rem] flex-1 truncate rounded-full border border-transparent bg-transparent pl-2 pr-8 font-medium text-[#1E3240] outline-none placeholder:font-normal placeholder:text-[#566C7C] hover:border-[#D7E1E8] focus:border-[#4A6B5D] focus:bg-white disabled:opacity-100"
       @input="$emit('update:dayTitle', ($event.target as HTMLInputElement).value)"
+      @change="$emit('commit-day-title')"
     >
+    <span v-if="hasDay && !readonly" class="-ml-8 pointer-events-none text-[#8FA4B3]" aria-hidden="true">✎</span>
     <span v-else class="min-w-0 flex-1"></span>
     <button
       v-if="canRegenerate"

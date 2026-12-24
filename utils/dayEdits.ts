@@ -268,11 +268,6 @@ export function swapDayContents(
 
 const DEFAULT_TITLE_RE = /^第\s*\d+\s*天/
 
-/** 標題開頭是系統給的「第 N 天」：只是天數，不是內容 */
-export function isDefaultDayTitle(title: string | undefined): boolean {
-  return !title || /^第\s*\d+\s*天$/.test(title.trim())
-}
-
 function renumberDayTitle(title: string, dayNumber: number): string {
   return typeof title === 'string' ? title.replace(DEFAULT_TITLE_RE, `第 ${dayNumber} 天`) : title
 }

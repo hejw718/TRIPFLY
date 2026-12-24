@@ -72,6 +72,7 @@ import {
 } from "~/utils/scheduleDelay";
 import { getPlaceById } from "~/data/places";
 import { plannerDayCost } from "~/utils/dayBudget";
+import { autoDayTitle, dayTitleBody, shouldAutoRetitle } from "~/utils/autoDayTitle";
 import {
   BUILTIN_DESTINATION_PROFILES,
   isKnownDestination,
@@ -2485,6 +2486,38 @@ const tripDayPlaces = computed<Place[][]>(() =>
 );
 const scheduledDaysByName = computed(() => scheduledDayNumbersByName(tripDayPlaces.value));
 
+// ── 每天標題跟著內容自動換（規則見 utils/autoDayTitle.ts）──
+// 景點一改就換成新標題；使用者自己取的不動。只在內容真的變動時改，開頁載入不算編輯。
+const autoDayTitles = computed(() =>
+  state.value.days.map((d, i) =>
+    autoDayTitle({
+      dayNumber: d.dayNumber,
+      totalDays: state.value.days.length,
+      places: tripDayPlaces.value[i] || [],
+      flight: state.value.tripKind === "local" ? undefined : state.value.flight,
+    }),
+  ),
+);
+watch(
+  () => ({ id: state.value.id, titles: autoDayTitles.value }),
+  (next, prev) => {
+    if (isReadonly.value || !prev || prev.id !== next.id) return;
+    state.value.days.forEach((d, i) => {
+      const auto = next.titles[i];
+      if (auto !== prev.titles[i] && d.title !== auto && shouldAutoRetitle(d.title, prev.titles[i])) d.title = auto;
+    });
+  },
+);
+// 頁首小標：清空就回到自動標題
+function updateDayTitle(value: string) {
+  if (!currentDay.value) return;
+  currentDay.value.title = value;
+}
+function resetDayTitleIfEmpty() {
+  if (!currentDay.value || currentDay.value.title.trim()) return;
+  currentDay.value.title = autoDayTitles.value[activeDayIndex.value] || `第 ${currentDay.value.dayNumber} 天`;
+}
+
 // 花費估算（每人）：逐站加估價，不含交通、住宿、機票（見 utils/dayBudget.ts plannerDayCost）
 function dayCostFor(placeIds: string[]) {
   return plannerDayCost(
@@ -3793,8 +3826,9 @@ const {
           :meetup-text="currentMeetupText"
           :transport-mode="currentDay?.transportMode || state.transportMode"
           @update:transport-mode="currentDay && (currentDay.transportMode = $event as typeof state.transportMode)"
-          :day-title="currentDay?.title"
-          @update:day-title="currentDay && (currentDay.title = $event)"
+          :day-title="dayTitleBody(currentDay?.title)"
+          @update:day-title="updateDayTitle"
+          @commit-day-title="resetDayTitleIfEmpty"
           @open-meetup="showMeetupSheet = true"
           @duplicate-day="duplicateCurrentDay"
           @add-day="addDay"
