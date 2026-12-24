@@ -8,6 +8,8 @@ export interface SanityAlertItem {
   removeStopIdx?: number;
   items?: Array<{ label: string; text: string; stopIdx?: number }>;
   tip?: string;
+  action?: { key: "rain-swap"; label: string };
+  source?: string;
 }
 
 defineProps<{
@@ -21,6 +23,7 @@ const expanded = ref(false);
 const emit = defineEmits<{
   (e: "jump-stop", stopIdx: number): void;
   (e: "remove-stop", stopIdx: number): void;
+  (e: "action", key: "rain-swap"): void;
 }>();
 </script>
 
@@ -72,14 +75,24 @@ const emit = defineEmits<{
                 <p v-else class="py-0.5"><span class="text-[#566C7C]">{{ item.label }}：</span><span class="inline-block font-medium" :class="alert.level === 'error' ? 'text-[#9A3E20]' : 'text-[#8A4A0C]'">{{ item.text }}</span></p>
               </li>
             </ul>
-            <p v-if="!alert.items?.length" class="text-desc text-[#566C7C]">
+            <p v-if="!alert.items?.length && alert.detail" class="text-desc text-[#566C7C]">
               {{ alert.detail }}
             </p>
+            <p v-if="alert.source" class="text-mini text-[#566C7C]">{{ alert.source }}</p>
           </div>
         </div>
         <div class="shrink-0 flex items-center gap-2 pt-0.5">
           <button
-            v-if="typeof alert.removeStopIdx === 'number'"
+            v-if="alert.action"
+            type="button"
+            class="text-desc rounded-full border border-[#4A6B5D]/50 bg-white px-3 py-1 font-medium text-[#385347] hover:bg-[#E3ECE6]"
+            :data-testid="`alert-action-${alert.action.key}`"
+            @click="emit('action', alert.action.key)"
+          >
+            {{ alert.action.label }}
+          </button>
+          <button
+            v-else-if="typeof alert.removeStopIdx === 'number'"
             type="button"
             class="text-desc font-medium text-[#B84A27] hover:text-[#9A3E20] underline underline-offset-4"
             @click="emit('remove-stop', alert.removeStopIdx)"

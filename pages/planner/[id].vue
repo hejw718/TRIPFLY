@@ -55,6 +55,7 @@ import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteCompari
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import PlannerWishPoolSheet from "~/components/planner/PlannerWishPoolSheet.vue";
 import { useTripWishes } from "~/composables/useTripWishes";
+import { usePlannerWeather } from "~/composables/usePlannerWeather";
 const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/planner/OwnedPassSourceForm.vue"));
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
@@ -73,6 +74,7 @@ import {
 import { getPlaceById } from "~/data/places";
 import { plannerDayCost } from "~/utils/dayBudget";
 import { dayTransportCost } from "~/utils/transitFare";
+import { shortPlaceName } from "~/utils/placeName";
 import { autoDayTitle, dayTitleBody, shouldAutoRetitle } from "~/utils/autoDayTitle";
 import {
   BUILTIN_DESTINATION_PROFILES,
@@ -3430,6 +3432,20 @@ const {
   restoreStopLocks,
 });
 
+// 天氣：這天預報會下雨就加一則提醒，有戶外站可一鍵換室內（utils/dayWeather.ts）
+const { weatherAlert } = usePlannerWeather({
+  state,
+  currentDay,
+  currentDayPlaces,
+  outdoorNames: computed(() => rainSwapTargets.value.map((p) => shortPlaceName(p.name))),
+});
+const allDayAlerts = computed<SanityAlert[]>(() =>
+  weatherAlert.value ? [...daySanityAlerts.value, weatherAlert.value] : daySanityAlerts.value,
+);
+function onAlertAction(key: "rain-swap") {
+  if (key === "rain-swap") applyRainSwap();
+}
+
 </script>
 
 <template>
@@ -3970,8 +3986,9 @@ const {
 
         <!-- 行程合理性檢查（抽離至 PlannerSanityAlerts.vue） -->
         <PlannerSanityAlerts
-          :alerts="daySanityAlerts"
+          :alerts="allDayAlerts"
           @jump-stop="jumpToAlertStop"
+          @action="onAlertAction"
           @remove-stop="removePlaceAt"
         />
 

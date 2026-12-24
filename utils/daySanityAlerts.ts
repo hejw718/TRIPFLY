@@ -25,6 +25,10 @@ export interface SanityAlert {
   items?: Array<{ label: string; text: string; stopIdx?: number }>
   /** 建議怎麼做（一句），畫面放在最後一行 */
   tip?: string
+  /** 一鍵處理（例如下雨換室內），畫面放在右側按鈕 */
+  action?: { key: 'rain-swap'; label: string }
+  /** 資料出處（天氣），小字放最後 */
+  source?: string
 }
 
 export interface DaySanityInput {
