@@ -15,6 +15,7 @@ const nameOf = (id: string) => props.book.members.find((m) => m.id === id)?.name
 const subline = (e: SplitExpense) => {
   const who = `${nameOf(e.paidBy)}付`;
   if (e.items) return `${who}・逐項 ${e.items.length} 項`;
+  if (e.shares) return `${who}・${e.among.length} 人按份分`;
   return e.among.length === props.book.members.length ? `${who}・大家分` : `${who}・${e.among.length} 人分`;
 };
 const localText = (e: SplitExpense) => (e.currency === "local" ? `${e.amount.toLocaleString()} ${props.book.localLabel}` : "");

@@ -6,7 +6,7 @@ import SplitAvatar from "~/components/split/SplitAvatar.vue";
 import SplitReceiptItems, { type ItemDraft } from "~/components/split/SplitReceiptItems.vue";
 import { compressImageFile } from "~/utils/imageCompress";
 import { RECEIPT_MAX_PHOTOS, receiptTitle, type ReceiptExtract } from "~/utils/receiptImport";
-import type { SplitAction, SplitBook, SplitExpense } from "~/utils/splitBill";
+import { SPLIT_MAX_SHARE, type SplitAction, type SplitBook, type SplitExpense } from "~/utils/splitBill";
 import { expenseDate, localYmd } from "~/utils/splitViews";
 
 const props = defineProps<{
@@ -30,6 +30,8 @@ const title = ref("");
 const currency = ref<"local" | "TWD">(isMulti.value ? "local" : "TWD");
 const paidBy = ref("");
 const among = ref<string[]>([]);
+/** 不平均分：每個人幾份（0＝這筆沒他）；null＝平均分 */
+const shares = ref<Record<string, number> | null>(null);
 /** 收據逐項；null＝平均分 */
 const items = ref<ItemDraft[] | null>(null);
 /** 消費日期：預設今天，收據讀得到日期就用收據的 */
@@ -49,6 +51,7 @@ function reset() {
   try { last = localStorage.getItem(LAST_PAYER_KEY + props.bookId) || ""; } catch { /* 無痕模式 */ }
   paidBy.value = members.some((m) => m.id === props.meId) ? props.meId : members.some((m) => m.id === last) ? last : members[0]?.id || "";
   among.value = members.map((m) => m.id);
+  shares.value = null;
   items.value = null;
   receiptError.value = "";
   receiptQueue.value = [];
@@ -62,12 +65,38 @@ function edit(e: SplitExpense) {
   currency.value = e.currency;
   paidBy.value = e.paidBy;
   among.value = [...e.among];
+  shares.value = e.shares ? Object.fromEntries(props.book.members.map((m) => [m.id, e.among.includes(m.id) ? e.shares![m.id] ?? 1 : 0])) : null;
   date.value = expenseDate(e) || localYmd();
   items.value = e.items ? e.items.map((it) => ({ name: it.name, original: it.original, amount: String(it.amount), among: [...it.among] })) : null;
 }
 
 function toggleAmong(id: string) {
   among.value = among.value.includes(id) ? among.value.filter((x) => x !== id) : [...among.value, id];
+}
+
+// ── 不平均分：照份數（例如住 3 晚和 1 晚的人填 3 份、1 份）──
+function startShares() {
+  shares.value = Object.fromEntries(props.book.members.map((m) => [m.id, among.value.includes(m.id) ? 1 : 0]));
+}
+function stopShares() {
+  if (shares.value) among.value = props.book.members.filter((m) => (shares.value![m.id] || 0) > 0).map((m) => m.id);
+  shares.value = null;
+}
+function stepShare(id: string, delta: number) {
+  if (!shares.value) return;
+  shares.value = { ...shares.value, [id]: Math.min(SPLIT_MAX_SHARE, Math.max(0, (shares.value[id] || 0) + delta)) };
+}
+/** 實際分到的人（份數模式看份數 > 0） */
+const sharingIds = computed(() =>
+  shares.value ? props.book.members.filter((m) => (shares.value![m.id] || 0) > 0).map((m) => m.id) : among.value,
+);
+const totalShares = computed(() => sharingIds.value.reduce((sum, id) => sum + (shares.value?.[id] ?? 1), 0));
+/** 份數模式每個人分到多少台幣（金額還沒填回 0） */
+function shareTwd(id: string): number {
+  const n = Number(amount.value);
+  const w = shares.value?.[id] ?? 0;
+  if (!(n > 0) || !w || !totalShares.value) return 0;
+  return ((currency.value === "local" ? n * props.book.rateToTwd : n) * w) / totalShares.value;
 }
 
 // ── 收據 ──
@@ -160,7 +189,8 @@ function skipQueued() {
 }
 function startManualItems() {
   receiptError.value = "";
-  items.value = [{ name: title.value, amount: amount.value, among: [...among.value] }];
+  items.value = [{ name: title.value, amount: amount.value, among: [...sharingIds.value] }];
+  shares.value = null;
 }
 
 // ── 送出 ──
@@ -169,11 +199,11 @@ const validItems = computed(() =>
 );
 const itemsOk = computed(() => validItems.value.length > 0 && validItems.value.every((it) => it.amount > 0 && it.among.length > 0));
 const canSubmit = computed(
-  () => Number(amount.value) > 0 && Boolean(paidBy.value) && (items.value ? itemsOk.value : among.value.length > 0) && !props.busy,
+  () => Number(amount.value) > 0 && Boolean(paidBy.value) && (items.value ? itemsOk.value : sharingIds.value.length > 0) && !props.busy,
 );
 const sharePreview = computed(() => {
   const n = Number(amount.value);
-  if (items.value || !(n > 0) || !among.value.length) return "";
+  if (items.value || shares.value || !(n > 0) || !among.value.length) return "";
   const each = (currency.value === "local" ? n * props.book.rateToTwd : n) / among.value.length;
   return `每人約 ${twd(each)}`;
 });
@@ -181,7 +211,9 @@ async function submit() {
   const base = { title: title.value, amount: amount.value, currency: currency.value, paidBy: paidBy.value, date: date.value };
   const payload = items.value
     ? { ...base, among: [...new Set(validItems.value.flatMap((it) => it.among))], items: validItems.value }
-    : { ...base, among: among.value };
+    : shares.value
+      ? { ...base, among: sharingIds.value, shares: Object.fromEntries(sharingIds.value.map((id) => [id, shares.value![id]])) }
+      : { ...base, among: among.value };
   const ok = editingId.value
     ? await props.send({ action: "updateExpense", expenseId: editingId.value, ...payload })
     : await props.send({ action: "addExpense", ...payload });
@@ -283,22 +315,49 @@ defineExpose({ reset, edit, readReceipts });
       :rate="currency === 'local' ? book.rateToTwd : 1"
     />
   </div>
-  <div v-else class="space-y-1.5">
-    <p class="text-label flex items-baseline justify-between gap-2 font-medium text-[#1E3240]">
-      分給誰
-      <span v-if="sharePreview" class="text-desc font-mono-num font-normal text-[#566C7C]">{{ sharePreview }}</span>
-    </p>
-    <div class="flex flex-wrap gap-1.5">
+  <div v-else class="space-y-1.5" data-testid="split-among">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-label font-medium text-[#1E3240]">分給誰</p>
       <button
-        v-for="m in book.members"
-        :key="m.id"
         type="button"
-        class="text-desc inline-flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-3"
-        :class="among.includes(m.id) ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4A3E]' : 'border-[#D7E1E8] bg-white text-[#566C7C]'"
-        :aria-pressed="among.includes(m.id)"
-        @click="toggleAmong(m.id)"
-      ><SplitAvatar :name="m.name" :index="memberIndex(m.id)" size="sm" />{{ m.name }}</button>
+        class="text-desc text-[#566C7C] hover:text-[#1E3240] hover:underline"
+        data-testid="split-shares-toggle"
+        @click="shares ? stopShares() : startShares()"
+      >{{ shares ? "改回平均分" : "不平均分" }}</button>
     </div>
+
+    <!-- 平均分：點選誰有份 -->
+    <template v-if="!shares">
+      <div class="flex flex-wrap gap-1.5">
+        <button
+          v-for="m in book.members"
+          :key="m.id"
+          type="button"
+          class="text-desc inline-flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-3"
+          :class="among.includes(m.id) ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4A3E]' : 'border-[#D7E1E8] bg-white text-[#566C7C]'"
+          :aria-pressed="among.includes(m.id)"
+          @click="toggleAmong(m.id)"
+        ><SplitAvatar :name="m.name" :index="memberIndex(m.id)" size="sm" />{{ m.name }}</button>
+      </div>
+      <p v-if="sharePreview" class="text-desc font-mono-num text-[#566C7C]">{{ sharePreview }}</p>
+    </template>
+
+    <!-- 不平均分：每個人幾份，0 份＝這筆沒他 -->
+    <template v-else>
+      <ul class="overflow-hidden rounded-xl border border-[#E6EEF3]" data-testid="split-shares">
+        <li v-for="(m, i) in book.members" :key="m.id" class="flex items-center gap-2.5 px-3 py-2" :class="i ? 'border-t border-[#F0F4F7]' : ''">
+          <SplitAvatar :name="m.name" :index="memberIndex(m.id)" size="sm" />
+          <span class="text-body min-w-0 flex-1 truncate" :class="shares[m.id] ? 'text-[#1E3240]' : 'text-[#566C7C]'">{{ m.name }}</span>
+          <span class="inline-flex shrink-0 items-center rounded-full bg-[#EEF3F6]">
+            <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-[#1E3240] hover:bg-white disabled:opacity-40" :disabled="!shares[m.id]" :aria-label="`${m.name} 少一份`" @click="stepShare(m.id, -1)">−</button>
+            <span class="text-desc font-mono-num w-10 text-center text-[#1E3240]" aria-live="polite">{{ shares[m.id] || 0 }} 份</span>
+            <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-[#1E3240] hover:bg-white" :aria-label="`${m.name} 多一份`" @click="stepShare(m.id, 1)">+</button>
+          </span>
+          <span class="text-desc font-mono-num min-w-[4.5rem] shrink-0 whitespace-nowrap text-right text-[#566C7C]">{{ shares[m.id] && shareTwd(m.id) ? twd(shareTwd(m.id)) : "—" }}</span>
+        </li>
+      </ul>
+      <p class="text-desc text-[#566C7C]">住 3 晚填 3 份、住 1 晚填 1 份；0 份＝這筆沒他。</p>
+    </template>
   </div>
 
   <div class="flex items-center gap-2 border-t border-[#EEF3F6] pt-3">

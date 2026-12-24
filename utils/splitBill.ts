@@ -13,6 +13,7 @@ export const SPLIT_ITEM_MAX = 40
 export const SPLIT_AMOUNT_MAX = 1_000_000_000
 export const SPLIT_MAX_ITEMS = 60
 export const SPLIT_MAX_REPAYMENTS = 200
+export const SPLIT_MAX_SHARE = 99
 
 /** 收據逐項：每一項是誰的（多人＝那幾個人平分這一項） */
 export interface SplitItem {
@@ -39,6 +40,8 @@ export interface SplitExpense {
   paidBy: string
   /** 分給哪些人（平均分）；有逐項時是各項的人合起來 */
   among: string[]
+  /** 不平均分：每個人幾份（沒寫的算 1 份）；沒有＝平均分。有逐項時不用 */
+  shares?: Record<string, number>
   /** 收據逐項：有的話照每項的人分，稅／服務費／折扣（總額和各項合計的差）按各人小計比例攤 */
   items?: SplitItem[]
   /** 消費日期 YYYY-MM-DD（收據上的日期或記帳當天；舊帳沒有就看 createdAt） */
@@ -107,6 +110,18 @@ function cleanItems(v: unknown, memberIds: Set<string>): SplitItem[] | undefined
   return items.length ? items : undefined
 }
 
+/** 份數整理：只留分到的人、1～99 的整數，沒寫的補 1；大家都 1 份就是平均分（回 undefined） */
+function cleanShares(v: unknown, among: string[]): Record<string, number> | undefined {
+  if (!v || typeof v !== 'object') return undefined
+  const raw = v as Record<string, unknown>
+  const out: Record<string, number> = {}
+  for (const m of among) {
+    const n = Math.round(Number(raw[m] ?? 1))
+    out[m] = Number.isFinite(n) ? Math.min(SPLIT_MAX_SHARE, Math.max(1, n)) : 1
+  }
+  return among.some((m) => out[m] !== 1) ? out : undefined
+}
+
 const itemsAmong = (items: SplitItem[]) => [...new Set(items.flatMap((it) => it.among))]
 
 export function emptySplitBook(init: { title?: string; localCode?: string; localLabel?: string; rateToTwd?: number } = {}): SplitBook {
@@ -164,6 +179,8 @@ export function sanitizeSplitBook(raw: unknown): SplitBook {
         createdAt: typeof x.createdAt === 'string' ? x.createdAt.slice(0, 30) : new Date(0).toISOString(),
       }
       if (items) expense.items = items
+      const shares = items ? undefined : cleanShares(x.shares, among)
+      if (shares) expense.shares = shares
       const date = cleanDate(x.date)
       if (date) expense.date = date
       return expense
@@ -193,8 +210,8 @@ export type SplitAction =
   | { action: 'addMember'; name: string }
   | { action: 'renameMember'; memberId: string; name: string }
   | { action: 'removeMember'; memberId: string }
-  | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; date?: string }
-  | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; date?: string }
+  | { action: 'addExpense'; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; shares?: Record<string, number>; date?: string }
+  | { action: 'updateExpense'; expenseId: string; title?: string; amount: number | string; currency: 'local' | 'TWD'; paidBy: string; among: string[]; items?: SplitItemInput[]; shares?: Record<string, number>; date?: string }
   | { action: 'removeExpense'; expenseId: string }
   | { action: 'repay'; from: string; to: string; amountTwd: number }
   | { action: 'undoRepay'; repayId: string }
@@ -227,6 +244,8 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
       createdAt: new Date().toISOString(),
     }
     if (items) expense.items = items
+    const shares = items ? undefined : cleanShares(a.shares, among)
+    if (shares) expense.shares = shares
     const date = cleanDate(a.date)
     if (date) expense.date = date
     return expense
@@ -314,13 +333,16 @@ export function expenseTwd(book: SplitBook, e: SplitExpense): number {
 
 /**
  * 這筆每個人該分多少（跟這筆同幣別）。
- * 沒逐項：平均分。有逐項：每項照那幾個人平分，總額跟各項合計的差（稅、服務費、折扣）按各人小計比例攤。
+ * 沒逐項：平均分（有份數就照份數）。有逐項：每項照那幾個人平分，總額跟各項合計的差（稅、服務費、折扣）按各人小計比例攤。
  */
-export function expenseShares(e: Pick<SplitExpense, 'amount' | 'among' | 'items'>): Map<string, number> {
+export function expenseShares(e: Pick<SplitExpense, 'amount' | 'among' | 'items' | 'shares'>): Map<string, number> {
   const out = new Map<string, number>()
   const itemsSum = (e.items || []).reduce((sum, it) => sum + it.amount, 0)
   if (!e.items?.length || itemsSum <= 0) {
-    for (const m of e.among) out.set(m, (out.get(m) || 0) + e.amount / e.among.length)
+    // 平均分，或照份數分（沒寫的算 1 份）
+    const weight = (m: string) => e.shares?.[m] ?? 1
+    const totalWeight = e.among.reduce((sum, m) => sum + weight(m), 0)
+    for (const m of e.among) out.set(m, (out.get(m) || 0) + (e.amount * weight(m)) / totalWeight)
     return out
   }
   const factor = e.amount / itemsSum
