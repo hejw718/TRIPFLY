@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
 import SplitReceiptItems, { type ItemDraft } from "~/components/split/SplitReceiptItems.vue";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
 import { compressImageFile } from "~/utils/imageCompress";
+import { appendReceiptItems, receiptTitle, type ReceiptExtract } from "~/utils/receiptImport";
 import { useSplitBook } from "~/composables/useSplitBook";
 import { mySettlement } from "~/utils/mySplitBooks";
 import { expenseTwd, type SplitExpense } from "~/utils/splitBill";
@@ -113,38 +114,109 @@ const RECEIPT_ERROR: Record<string, string> = {
   "no-key": "收據辨識暫時不能用，可以改手動逐項輸入。",
   "rate-limited": "辨識次數太多了，過一小時再試，或先手動逐項輸入。",
   "bad-image": "這張照片讀不出來，換一張 JPG 或 PNG 再試。",
+  "too-many": "同一張收據最多 4 張照片。",
+  "no-items": "沒在照片裡找到品項。拍正一點、整張收據入鏡再試一次，或改手動逐項輸入。",
 };
-async function onReceipt(ev: Event) {
+const MAX_RECEIPT_PHOTOS = 4;
+const MAX_BATCH_RECEIPTS = 10;
+const receiptProgress = ref("");
+/** 多張收據各記一筆：讀好的排隊，記完一筆自動帶下一張 */
+interface ReceiptDraft { items: ItemDraft[]; amount: string; currency?: "local" | "TWD"; title: string }
+const receiptQueue = ref<ReceiptDraft[]>([]);
+
+function pickImages(ev: Event, max: number): File[] {
   const input = ev.target as HTMLInputElement;
-  const file = input.files?.[0];
+  const files = Array.from(input.files || []).filter((f) => f.type.startsWith("image/")).slice(0, max);
   input.value = "";
-  if (!file || !book.value) return;
+  return files;
+}
+/** 幾張照片＝同一張收據（長收據分段拍） */
+async function readReceiptFiles(files: File[]): Promise<ReceiptExtract> {
+  let images: string[];
+  try { images = await Promise.all(files.map((f) => compressImageFile(f, 2400))); } catch { throw new Error("bad-image"); }
+  const res = await split.readReceipt(images);
+  if (!res.extract) throw new Error(res.source);
+  if (!res.extract.items.length) throw new Error("no-items");
+  return res.extract;
+}
+const toDrafts = (ex: ReceiptExtract): ItemDraft[] =>
+  ex.items.map((it) => ({ name: it.name, original: it.original, amount: String(it.amount), among: allMemberIds() }));
+const draftsSum = (list: ItemDraft[]) => Math.round(list.reduce((sum, it) => sum + (Number(it.amount) || 0), 0) * 100) / 100;
+function currencyOf(ex: ReceiptExtract): "local" | "TWD" | undefined {
+  if (ex.currency === "TWD") return "TWD";
+  return ex.currency && ex.currency === book.value?.localCode ? "local" : undefined;
+}
+function draftFrom(ex: ReceiptExtract): ReceiptDraft {
+  const list = toDrafts(ex);
+  return { items: list, amount: String(ex.total ?? draftsSum(list)), currency: currencyOf(ex), title: receiptTitle(ex.items) };
+}
+function loadDraft(d: ReceiptDraft) {
+  items.value = d.items;
+  amount.value = d.amount;
+  if (d.currency) currency.value = d.currency;
+  if (!title.value) title.value = d.title;
+}
+async function withReceiptReading(label: string, run: () => Promise<void>) {
+  if (!book.value) return;
   receiptReading.value = true;
+  receiptProgress.value = label;
   receiptError.value = "";
   try {
-    let image: string;
-    try { image = await compressImageFile(file, 2000); } catch { throw new Error("bad-image"); }
-    const res = await split.readReceipt(image);
-    if (!res.extract) throw new Error(res.source);
-    if (!res.extract.items.length) {
-      receiptError.value = "沒在照片裡找到品項。拍正一點、整張收據入鏡再試一次，或改手動逐項輸入。";
-      return;
-    }
-    const ids = allMemberIds();
-    items.value = res.extract.items.map((it) => ({ name: it.name, original: it.original, amount: String(it.amount), among: [...ids] }));
-    const subtotal = res.extract.items.reduce((sum, it) => sum + it.amount, 0);
-    amount.value = String(res.extract.total ?? Math.round(subtotal * 100) / 100);
-    if (res.extract.currency === "TWD") currency.value = "TWD";
-    else if (res.extract.currency && res.extract.currency === book.value.localCode) currency.value = "local";
-    if (!title.value) {
-      const first = res.extract.items[0].name;
-      title.value = res.extract.items.length > 1 ? `${first}等 ${res.extract.items.length} 項` : first;
-    }
+    await run();
   } catch (e) {
     receiptError.value = RECEIPT_ERROR[(e as Error).message] || "辨識失敗了，換一張清楚一點的照片再試，或改手動逐項輸入。";
   } finally {
     receiptReading.value = false;
+    receiptProgress.value = "";
   }
+}
+async function onReceipt(ev: Event) {
+  const files = pickImages(ev, MAX_RECEIPT_PHOTOS);
+  if (!files.length) return;
+  await withReceiptReading("正在讀收據、把品名翻成中文…", async () => loadDraft(draftFrom(await readReceiptFiles(files))));
+}
+/** 長收據補拍下一段：接在後面、重疊的行不重複；這段有總額就用這段的 */
+async function onReceiptMore(ev: Event) {
+  const files = pickImages(ev, MAX_RECEIPT_PHOTOS);
+  if (!files.length) return;
+  await withReceiptReading("正在讀下一段…", async () => {
+    const ex = await readReceiptFiles(files);
+    const wrap = (list: ItemDraft[]) => list.map((d) => ({ name: d.name, original: d.original, amount: Number(d.amount) || 0, d }));
+    const merged = appendReceiptItems(wrap(items.value || []), wrap(toDrafts(ex))).map((x) => x.d);
+    items.value = merged;
+    amount.value = String(ex.total ?? draftsSum(merged));
+    title.value = receiptTitle(merged);
+  });
+}
+/** 多張收據各記一筆：一張一張讀，讀好的排隊確認 */
+async function onReceiptBatch(ev: Event) {
+  const files = pickImages(ev, MAX_BATCH_RECEIPTS);
+  if (!files.length) return;
+  await withReceiptReading("", async () => {
+    const drafts: ReceiptDraft[] = [];
+    let failed = 0;
+    for (let i = 0; i < files.length; i++) {
+      receiptProgress.value = `正在讀第 ${i + 1}／${files.length} 張收據…`;
+      try {
+        drafts.push(draftFrom(await readReceiptFiles([files[i]])));
+      } catch (e) {
+        if ((e as Error).message === "rate-limited" || (e as Error).message === "no-key") throw e;
+        failed++;
+      }
+    }
+    if (!drafts.length) throw new Error("no-items");
+    loadDraft(drafts[0]);
+    receiptQueue.value = drafts.slice(1);
+    if (failed) receiptError.value = `有 ${failed} 張讀不出來，可以手動補記。`;
+  });
+}
+function nextQueued() {
+  const next = receiptQueue.value.shift();
+  if (next) loadDraft(next);
+}
+function skipQueued() {
+  resetForm();
+  nextQueued();
 }
 function startManualItems() {
   receiptError.value = "";
@@ -164,6 +236,7 @@ async function submitExpense() {
   if (!ok) return;
   try { localStorage.setItem(LAST_PAYER_KEY + props.bookId, paidBy.value); } catch { /* 存不了沒關係 */ }
   resetForm();
+  nextQueued();
 }
 async function removeEditing() {
   if (!editingId.value) return;
@@ -263,7 +336,7 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
     <p v-if="!book.members.length" class="text-desc text-[#566C7C]">先加入一起分帳的人，就可以開始記帳。</p>
 
     <!-- 認領身分：還沒選才出現，選完就收起來 -->
-    <section v-else-if="!me" class="space-y-2 rounded-xl border border-[#E6EEF3] bg-white px-3 py-2.5" data-testid="split-claim">
+    <section v-if="book.members.length && !me" class="space-y-2 rounded-xl border border-[#E6EEF3] bg-white px-3 py-2.5" data-testid="split-claim">
       <p class="text-desc text-[#566C7C]">你是哪一位？選了之後記帳會預設你付的，也會直接告訴你要給誰多少。</p>
       <div class="flex flex-wrap gap-1.5">
         <button
@@ -277,8 +350,14 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
     </section>
 
     <!-- 記一筆 -->
-    <form v-else class="space-y-3 rounded-[20px] border border-[#E6EEF3] bg-white p-4" data-testid="split-form" @submit.prevent="submitExpense">
-      <h3 class="text-label font-medium text-[#1E3240]">{{ editingId ? "修改這筆" : "記一筆" }}</h3>
+    <form v-if="book.members.length" class="space-y-3 rounded-[20px] border border-[#E6EEF3] bg-white p-4" data-testid="split-form" @submit.prevent="submitExpense">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-label font-medium text-[#1E3240]">{{ editingId ? "修改這筆" : "記一筆" }}</h3>
+        <p v-if="receiptQueue.length" class="text-desc flex items-center gap-2 text-[#4A6B5D]" data-testid="split-receipt-queue">
+          後面還有 {{ receiptQueue.length }} 張收據
+          <button type="button" class="rounded-full px-1 text-[#566C7C] hover:text-[#1E3240] hover:underline" @click="skipQueued">略過這張</button>
+        </p>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <input
           v-model="amount"
@@ -304,11 +383,16 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
       <div v-if="!items" class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label class="btn btn-pill btn-sm btn-h-sm cursor-pointer font-medium" :class="receiptReading ? 'pointer-events-none opacity-60' : ''">
           {{ receiptReading ? "讀收據中…" : "拍收據逐項分" }}
-          <input type="file" accept="image/*" class="sr-only" data-testid="split-receipt-input" :disabled="receiptReading" @change="onReceipt" />
+          <input type="file" accept="image/*" multiple class="sr-only" data-testid="split-receipt-input" :disabled="receiptReading" @change="onReceipt" />
         </label>
         <button type="button" class="text-desc rounded-full px-1 py-1 text-[#4A6B5D] hover:underline" @click="startManualItems">手動逐項</button>
+        <label class="text-desc cursor-pointer rounded-full px-1 py-1 text-[#4A6B5D] hover:underline" :class="receiptReading ? 'pointer-events-none opacity-60' : ''">
+          多張收據各記一筆
+          <input type="file" accept="image/*" multiple class="sr-only" data-testid="split-receipt-batch" :disabled="receiptReading" @change="onReceiptBatch" />
+        </label>
       </div>
-      <p v-if="receiptReading" class="text-desc text-[#566C7C]">正在讀收據、把品名翻成中文…</p>
+      <p v-if="!items && !receiptReading" class="text-desc -mt-1 text-[#566C7C]">長收據可以分段拍，一次選最多 4 張照片。</p>
+      <p v-if="receiptReading" class="text-desc text-[#566C7C]">{{ receiptProgress }}</p>
       <p v-if="receiptError" class="text-desc text-[#9A3E20]" role="alert">{{ receiptError }}</p>
       <input v-model="title" type="text" class="text-body input w-full" maxlength="40" placeholder="買了什麼（選填，例如晚餐、計程車）" aria-label="品項" />
 
@@ -339,6 +423,10 @@ watch(() => [props.bookId, props.editKey], () => { void split.refresh().then(res
           :unit-label="currency === 'local' ? book.localLabel : '台幣'"
           :rate="currency === 'local' ? book.rateToTwd : 1"
         />
+        <label class="text-desc inline-flex cursor-pointer rounded-full px-1 py-1 font-medium text-[#4A6B5D] hover:underline" :class="receiptReading ? 'pointer-events-none opacity-60' : ''">
+          ＋ 補拍下一段（收據太長拍不完）
+          <input type="file" accept="image/*" multiple class="sr-only" data-testid="split-receipt-more" :disabled="receiptReading" @change="onReceiptMore" />
+        </label>
       </div>
 
       <div v-else class="space-y-1">

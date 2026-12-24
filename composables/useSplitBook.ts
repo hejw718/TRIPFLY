@@ -58,12 +58,12 @@ export function useSplitBook(options: {
     }
   }
 
-  /** 收據照片（已縮圖的 data URL）交給伺服器辨識；失敗回錯誤代碼 */
-  async function readReceipt(image: string): Promise<{ extract: ReceiptExtract | null; source: string }> {
+  /** 收據照片（已縮圖的 data URL；長收據可多張＝同一張收據）交給伺服器辨識；失敗回錯誤代碼 */
+  async function readReceipt(images: string[]): Promise<{ extract: ReceiptExtract | null; source: string }> {
     try {
       return await $fetch<{ extract: ReceiptExtract | null; source: string }>(`${url()}/receipt`, {
         method: "POST",
-        body: { image },
+        body: { images },
         headers: headers(),
       });
     } catch (e) {

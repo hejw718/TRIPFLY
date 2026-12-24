@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 收據逐項分：每一項點選是誰的（預設大家分），稅／服務費／折扣（總額跟各項合計的差）按比例攤。
 // 品名顯示中文、下面小字留原文，看得懂外文的人對得上收據。
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { expenseShares, itemsSubtotal, type SplitMember } from "~/utils/splitBill";
 
 export interface ItemDraft {
@@ -36,6 +36,14 @@ function toggle(i: number, memberId: string) {
   const among = props.items[i].among;
   patch(i, { among: among.includes(memberId) ? among.filter((x) => x !== memberId) : [...among, memberId] });
 }
+// 快速指定：先選人，再點品項就整項歸給他（各買各的購物收據不用一項一項取消勾選）
+const quickMember = ref("");
+const quickName = computed(() => props.members.find((m) => m.id === quickMember.value)?.name || "");
+function onRowClick(i: number, ev: MouseEvent) {
+  if (!quickMember.value) return;
+  if ((ev.target as HTMLElement).closest("input, button")) return;
+  patch(i, { among: [quickMember.value] });
+}
 function addItem() {
   emit("update:items", [...props.items, { name: "", amount: "", among: props.members.map((m) => m.id) }]);
 }
@@ -55,12 +63,38 @@ const perPerson = computed(() => {
   return props.members.filter((m) => shares.has(m.id)).map((m) => ({ name: m.name, local: shares.get(m.id) || 0 }));
 });
 const showTwd = computed(() => props.rate !== 1);
+// 韓元、日圓這種沒有小數的收據，每人金額也顯示整數
+const wholeOnly = computed(() => parsed.value.every((it) => Number.isInteger(it.amount)) && Number.isInteger(props.total));
+const fmtShare = (n: number) => (wholeOnly.value ? Math.round(n) : fmt(n)).toLocaleString();
 </script>
 
 <template>
 <div class="space-y-2" data-testid="split-items">
+  <div v-if="members.length > 1 && items.length > 1" class="space-y-1 rounded-xl border border-dashed border-[#C5D8CC] px-2.5 py-2" data-testid="split-quick">
+    <p class="text-desc text-[#566C7C]">
+      <template v-if="quickName">點品項就整項歸給 <span class="font-medium text-[#1E3240]">{{ quickName }}</span>，再點一次名字結束</template>
+      <template v-else>各買各的？先點一個人，再點他的品項</template>
+    </p>
+    <div class="flex flex-wrap gap-1">
+      <button
+        v-for="m in members"
+        :key="m.id"
+        type="button"
+        class="text-desc rounded-full border px-2.5 py-1"
+        :class="quickMember === m.id ? 'border-[#1E3240] bg-[#1E3240] text-white' : 'border-[#D7E1E8] bg-white text-[#566C7C]'"
+        :aria-pressed="quickMember === m.id"
+        @click="quickMember = quickMember === m.id ? '' : m.id"
+      >{{ m.name }}</button>
+    </div>
+  </div>
   <ul class="space-y-2">
-    <li v-for="(it, i) in items" :key="i" class="space-y-1.5 rounded-xl border border-[#E6EEF3] bg-[#F8FAFB] p-2.5">
+    <li
+      v-for="(it, i) in items"
+      :key="i"
+      class="space-y-1.5 rounded-xl border bg-[#F8FAFB] p-2.5"
+      :class="quickMember ? 'cursor-pointer border-[#C5D8CC] hover:bg-[#EEF4F0]' : 'border-[#E6EEF3]'"
+      @click="onRowClick(i, $event)"
+    >
       <div class="flex items-center gap-1.5">
         <input
           :value="it.name"
@@ -104,7 +138,7 @@ const showTwd = computed(() => props.rate !== 1);
     <p v-if="diff > 0">稅／服務費 <span class="font-mono-num text-[#1E3240]">+{{ diff.toLocaleString() }}</span>，按每人點的比例分</p>
     <p v-else-if="diff < 0">折扣 <span class="font-mono-num text-[#1E3240]">{{ diff.toLocaleString() }}</span>，按每人點的比例扣</p>
     <p v-if="perPerson.length" class="pt-1 text-[#1E3240]">
-      <span v-for="(p, i) in perPerson" :key="p.name"><template v-if="i">・</template>{{ p.name }} <span class="font-mono-num">{{ fmt(p.local).toLocaleString() }}</span><span v-if="showTwd" class="font-mono-num text-[#566C7C]">（{{ fmtTwd(p.local * rate) }}）</span></span>
+      <span v-for="(p, i) in perPerson" :key="p.name"><template v-if="i">・</template>{{ p.name }} <span class="font-mono-num">{{ fmtShare(p.local) }}</span><span v-if="showTwd" class="font-mono-num text-[#566C7C]">（{{ fmtTwd(p.local * rate) }}）</span></span>
     </p>
   </div>
 </div>

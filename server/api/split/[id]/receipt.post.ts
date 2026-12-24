@@ -7,14 +7,20 @@ import { enforceRateLimit } from '~/server/utils/rateLimit'
 import { geminiJsonFromImages } from '~/server/utils/geminiImage'
 import { requireSplitEditor, splitKeyFrom } from '~/server/utils/splitBookStore'
 
+const MAX_IMAGES = 4
+
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'cache-control', 'no-store')
   enforceRateLimit(event, 'parse-receipt', 10, 60 * 1000)
   await requireSplitEditor(event, String(getRouterParam(event, 'id') || ''), splitKeyFrom(event))
-  const body = await readBody<{ image?: unknown }>(event).catch(() => null)
-  const image = parseImageDataUrl(body?.image)
-  if (!image) return { extract: null, source: 'bad-image' }
-  const result = await geminiJsonFromImages(event, [image], RECEIPT_EXTRACT_PROMPT, 'parse-receipt')
+  // 長收據可以分段拍，一次最多 4 張當同一張收據
+  const body = await readBody<{ images?: unknown[] }>(event).catch(() => null)
+  const list = Array.isArray(body?.images) ? body!.images : []
+  if (!list.length) return { extract: null, source: 'bad-image' }
+  if (list.length > MAX_IMAGES) return { extract: null, source: 'too-many' }
+  const images = list.map(parseImageDataUrl)
+  if (images.some((x) => !x)) return { extract: null, source: 'bad-image' }
+  const result = await geminiJsonFromImages(event, images as { mimeType: string; data: string }[], RECEIPT_EXTRACT_PROMPT, 'parse-receipt')
   if (!result.ok) return { extract: null, source: result.source }
   return { extract: sanitizeReceiptExtract(result.raw), source: 'gemini' }
 })

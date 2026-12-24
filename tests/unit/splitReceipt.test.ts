@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applySplitAction, emptySplitBook, expenseShares, sanitizeSplitBook, settleUp, splitBalances, type SplitBook } from '~/utils/splitBill'
-import { sanitizeReceiptExtract } from '~/utils/receiptImport'
+import { appendReceiptItems, receiptTitle, sanitizeReceiptExtract } from '~/utils/receiptImport'
 
 function bookWith3(): { book: SplitBook; a: string; b: string; c: string } {
   let book = emptySplitBook({ title: '首爾', localCode: 'KRW', localLabel: '韓元', rateToTwd: 0.025 })
@@ -102,5 +102,28 @@ describe('sanitizeReceiptExtract', () => {
   it('亂七八糟的回應不會壞', () => {
     expect(sanitizeReceiptExtract(null)).toEqual({ items: [] })
     expect(sanitizeReceiptExtract({ items: 'x', total: 'abc', currency: 'yen!' })).toEqual({ items: [] })
+  })
+})
+
+describe('appendReceiptItems（長收據分段拍）', () => {
+  const it3 = (n: string, a: number) => ({ name: n, original: n, amount: a })
+  it('重疊的行不重複', () => {
+    const a = [it3('A', 1), it3('B', 2), it3('C', 3)]
+    const b = [it3('B', 2), it3('C', 3), it3('D', 4)]
+    expect(appendReceiptItems(a, b).map((x) => x.name)).toEqual(['A', 'B', 'C', 'D'])
+  })
+  it('沒重疊就直接接', () => {
+    expect(appendReceiptItems([it3('A', 1)], [it3('B', 2)]).map((x) => x.name)).toEqual(['A', 'B'])
+  })
+  it('同名不同價不算重疊', () => {
+    expect(appendReceiptItems([it3('A', 1)], [it3('A', 2)])).toHaveLength(2)
+  })
+})
+
+describe('receiptTitle', () => {
+  it('一項用品名，多項加「等 N 項」', () => {
+    expect(receiptTitle([{ name: '燒酒' }])).toBe('燒酒')
+    expect(receiptTitle([{ name: '燒酒' }, { name: '冷麵' }])).toBe('燒酒等 2 項')
+    expect(receiptTitle([])).toBe('')
   })
 })
