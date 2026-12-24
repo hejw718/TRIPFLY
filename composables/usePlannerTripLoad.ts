@@ -38,6 +38,9 @@ export interface PlannerTripLoadOptions {
   cloudStorageMode: Ref<CloudStorageMode>
   skipNextSync: () => void
   isSkippingNextSync: () => boolean
+  /** 載入雲端內容後記已同步基準，開頁不觸發回存 */
+  markSyncedContent: (plan: PlannerState) => void
+  hasUnsyncedChanges: () => boolean
   scheduleCloudSync: () => void
   accountTrips: Ref<AccountTripRecord[]>
   fetchAuthMe: () => Promise<unknown>
@@ -144,6 +147,7 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
       if (!notes || cloudTripId.value !== id || state.value.privateNotes) return
       opts.skipNextSync()
       state.value = { ...state.value, privateNotes: notes }
+      opts.markSyncedContent(state.value)
     } catch {
       // 抓不到就算了：備註留在雲端，下次打開再拿
     }
@@ -198,6 +202,8 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
             opts.skipNextSync()
             state.value = res.plan
           }
+          // 記雲端那份為已同步基準：沒接回修改時開頁不回存；接回時內容不同，照常重送
+          opts.markSyncedContent(res.plan)
           cloudTripId.value = res.id
           cloudVersion.value = restore ? restore.baseVersion : res.version
           cloudStorageMode.value = res.storageMode
@@ -287,7 +293,7 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
       // 5 秒內不重複蓋，避免 deep watch 迴圈
       const current = now()
       const nowMs = current.getTime()
-      if (!opts.isSkippingNextSync() && (!val.updatedAt || nowMs - Date.parse(val.updatedAt) > 5000)) {
+      if (!opts.isSkippingNextSync() && (!cloudTripId.value || opts.hasUnsyncedChanges()) && (!val.updatedAt || nowMs - Date.parse(val.updatedAt) > 5000)) {
         val.updatedAt = new Date(nowMs).toISOString()
       }
       const storageId = cloudTripId.value || plannerId.value

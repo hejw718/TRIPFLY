@@ -191,6 +191,25 @@ describe('scheduleCloudSync：編輯後自動回存', () => {
     expect(onSynced).toHaveBeenCalledTimes(1)
   })
 
+  it('載入雲端後記已同步基準：開頁變動不回存，真的改了才寫', async () => {
+    const { sync, state } = setup()
+    connect(sync)
+    sync.markSyncedContent(state.value)
+    expect(sync.hasUnsyncedChanges()).toBe(false)
+    // 開頁造成的變動（同內容換物件、只蓋編輯時間）不排程寫入
+    state.value = { ...withStops(['a', 'b']), updatedAt: new Date().toISOString() }
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(fetchMock).not.toHaveBeenCalled()
+    // 真的編輯才寫
+    state.value = withStops(['a', 'b', 'c'])
+    expect(sync.hasUnsyncedChanges()).toBe(true)
+    fetchMock.mockResolvedValue({ conflict: false, trip: { version: 2, storageMode: 'memory' } })
+    sync.scheduleCloudSync()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('載入資料造成的變動略過一次，下一次才回存', async () => {
     const { sync } = setup()
     connect(sync)

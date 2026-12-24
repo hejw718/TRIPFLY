@@ -131,6 +131,8 @@ function setupLoad(opts: {
   const deps = {
     onRestoredUnsynced: vi.fn(),
     skipNextSync: vi.fn(() => { skipping = true }),
+    markSyncedContent: vi.fn(),
+    hasUnsyncedChanges: vi.fn(() => true),
     scheduleCloudSync: vi.fn(),
     syncCurrentTripToGoogleAccount: vi.fn(),
     refreshSavedTripsList: vi.fn(),

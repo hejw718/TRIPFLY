@@ -260,6 +260,8 @@ const {
   startRemoteWatch,
   skipNextSync,
   isSkippingNextSync,
+  markSyncedContent,
+  hasUnsyncedChanges,
   flushScheduledSync,
 } = usePlannerCloudSync({
   state,
@@ -694,6 +696,7 @@ const publishStyle = ref("");
 const publishSummary = ref("");
 const publishConsent = ref(false);
 const publishChecksConfirmed = ref(false);
+const publishChecksExpanded = ref(false);
 // 發布前自動檢查（utils/publishChecks）：面板打開才跑，error 需勾確認才放行
 const publishCheckIssues = computed(() =>
   showPublishPanel.value
@@ -1074,6 +1077,8 @@ const { isInitialLoading, lastSavedAt, loadInitialTrip } = usePlannerTripLoad({
   cloudStorageMode,
   skipNextSync,
   isSkippingNextSync,
+  markSyncedContent,
+  hasUnsyncedChanges,
   scheduleCloudSync,
   accountTrips,
   fetchAuthMe,
@@ -4548,10 +4553,14 @@ const {
         <div v-if="publishCheckIssues.length" class="rounded-xl border border-[#E8D9B8] bg-[#FFF8E8] px-3.5 py-3">
           <p class="text-desc font-medium text-[#8A5A00]">發布前檢查</p>
           <ul class="mt-1.5 space-y-1">
-            <li v-for="(issue, i) in publishCheckIssues.slice(0, 12)" :key="i" class="text-desc break-words" :class="issue.level === 'error' ? 'text-[#B84A27]' : 'text-[#8A5A00]'">
+            <li v-for="(issue, i) in publishChecksExpanded ? publishCheckIssues : publishCheckIssues.slice(0, 12)" :key="i" class="text-desc break-words" :class="issue.level === 'error' ? 'text-[#B84A27]' : 'text-[#8A5A00]'">
               {{ issue.level === 'error' ? '✕' : '⚠️' }} {{ issue.message }}
             </li>
-            <li v-if="publishCheckIssues.length > 12" class="text-desc text-[#8A5A00]">…另外還有 {{ publishCheckIssues.length - 12 }} 項</li>
+            <li v-if="publishCheckIssues.length > 12">
+              <button type="button" class="text-desc font-medium text-[#8A5A00] underline underline-offset-2" @click="publishChecksExpanded = !publishChecksExpanded">
+                {{ publishChecksExpanded ? '收起' : `…另外還有 ${publishCheckIssues.length - 12} 項，展開全部` }}
+              </button>
+            </li>
           </ul>
           <label v-if="publishCheckErrors.length" class="text-desc mt-2 flex cursor-pointer items-start gap-2.5 text-[#3C5464]">
             <input v-model="publishChecksConfirmed" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#4A6B5D]" />

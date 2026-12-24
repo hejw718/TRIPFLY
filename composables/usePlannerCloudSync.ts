@@ -145,6 +145,14 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
   function isSkippingNextSync() {
     return skipNext
   }
+  // 載入雲端行程後記下已同步基準：之後開頁造成的狀態變動（補備註、還原權限、重算）
+  // 內容跟雲端一樣就不回存、不蓋編輯時間；真的改了才寫
+  function markSyncedContent(plan: PlannerState = state.value) {
+    lastSyncedContent = contentOf(plan)
+  }
+  function hasUnsyncedChanges() {
+    return lastSyncedContent === null || contentOf(state.value) !== lastSyncedContent
+  }
   function cancelScheduledSync() {
     if (syncTimer) clearTimeout(syncTimer)
     syncTimer = null
@@ -436,6 +444,8 @@ export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
     startRemoteWatch,
     skipNextSync,
     isSkippingNextSync,
+    markSyncedContent,
+    hasUnsyncedChanges,
     cancelScheduledSync,
     flushScheduledSync
   }
