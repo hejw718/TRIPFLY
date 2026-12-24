@@ -5,7 +5,8 @@ import { computed, ref, watch } from "vue";
 import SplitAvatar from "~/components/split/SplitAvatar.vue";
 import SplitReceiptItems, { type ItemDraft } from "~/components/split/SplitReceiptItems.vue";
 import { compressImageFile } from "~/utils/imageCompress";
-import { RECEIPT_MAX_PHOTOS, receiptTitle, type ReceiptExtract } from "~/utils/receiptImport";
+import { listKnownCurrencies } from "~/utils/destination";
+import { RECEIPT_MAX_PHOTOS, fitReceiptCurrency, receiptTitle, type ReceiptExtract } from "~/utils/receiptImport";
 import { SPLIT_MAX_SHARE, type SplitAction, type SplitBook, type SplitExpense } from "~/utils/splitBill";
 import { expenseDate, localYmd } from "~/utils/splitViews";
 
@@ -39,6 +40,8 @@ const date = ref(localYmd());
 const receiptReading = ref(false);
 const receiptProgress = ref("");
 const receiptError = ref("");
+/** 收據幣別換算說明（例如韓幣收據換成台幣） */
+const receiptNote = ref("");
 
 function reset() {
   editingId.value = null;
@@ -54,6 +57,7 @@ function reset() {
   shares.value = null;
   items.value = null;
   receiptError.value = "";
+  receiptNote.value = "";
   receiptQueue.value = [];
   receiptTotal.value = 0;
 }
@@ -108,7 +112,7 @@ const RECEIPT_ERROR: Record<string, string> = {
   "no-items": "沒在照片裡找到品項。拍正一點、整張收據入鏡再試一次，或改手動逐項輸入。",
 };
 /** 讀出好幾張收據時各記一筆：讀好的排隊，記完一筆自動帶下一張 */
-interface ReceiptDraft { items: ItemDraft[]; amount: string; currency?: "local" | "TWD"; title: string; date?: string }
+interface ReceiptDraft { items: ItemDraft[]; amount: string; currency?: "local" | "TWD"; title: string; date?: string; note: string }
 const receiptQueue = ref<ReceiptDraft[]>([]);
 const receiptTotal = ref(0);
 
@@ -124,18 +128,17 @@ async function readReceiptFiles(files: File[]): Promise<ReceiptExtract[]> {
 const toDrafts = (ex: ReceiptExtract): ItemDraft[] =>
   ex.items.map((it) => ({ name: it.name, original: it.original, amount: String(it.amount), among: allMemberIds() }));
 const draftsSum = (list: ItemDraft[]) => Math.round(list.reduce((sum, it) => sum + (Number(it.amount) || 0), 0) * 100) / 100;
-function currencyOf(ex: ReceiptExtract): "local" | "TWD" | undefined {
-  if (ex.currency === "TWD") return "TWD";
-  return ex.currency && ex.currency === props.book.localCode ? "local" : undefined;
-}
-function draftFrom(ex: ReceiptExtract): ReceiptDraft {
+const knownCurrencies = listKnownCurrencies();
+function draftFrom(raw: ReceiptExtract): ReceiptDraft {
+  const { extract: ex, currency: cur, note } = fitReceiptCurrency(raw, props.book.localCode, knownCurrencies);
   const list = toDrafts(ex);
-  return { items: list, amount: String(ex.total ?? draftsSum(list)), currency: currencyOf(ex), title: receiptTitle(ex.items), date: ex.date };
+  return { items: list, amount: String(ex.total ?? draftsSum(list)), currency: cur, title: receiptTitle(ex.items), date: ex.date, note };
 }
 function loadDraft(d: ReceiptDraft) {
   items.value = d.items;
   amount.value = d.amount;
   if (d.currency) currency.value = d.currency;
+  receiptNote.value = d.note;
   if (d.date) date.value = d.date;
   if (!title.value) title.value = d.title;
 }
@@ -284,6 +287,7 @@ defineExpose({ reset, edit, readReceipts });
   </div>
   <p v-if="receiptReading" class="text-desc text-[#566C7C]">{{ receiptProgress }}</p>
   <p v-if="receiptError" class="text-desc text-[#9A3E20]" role="alert">{{ receiptError }}</p>
+  <p v-if="receiptNote" class="text-desc rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" role="status" data-testid="split-receipt-note">{{ receiptNote }}</p>
 
   <!-- 誰付的 -->
   <div class="space-y-1.5">

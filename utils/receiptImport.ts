@@ -66,6 +66,44 @@ export function sanitizeReceiptExtracts(raw: unknown): ReceiptExtract[] {
   return list.slice(0, RECEIPT_MAX_PHOTOS).map(sanitizeReceiptExtract).filter((x) => x.items.length > 0)
 }
 
+export interface ReceiptCurrencyFit {
+  extract: ReceiptExtract
+  /** 這筆要用帳本的哪個幣別；undefined＝看不出來，維持表單目前的選擇 */
+  currency?: 'local' | 'TWD'
+  /** 有換算或對不上時給使用者看的一句話；沒事是空字串 */
+  note: string
+}
+
+/**
+ * 收據幣別對到帳本：帳本只記「當地幣＋台幣」。收據是第三種幣別（例如台幣帳本拍到韓幣收據）時，
+ * 用內建約略匯率換成台幣並說明；查不到匯率就不換、只提醒確認，不能把韓幣金額直接當台幣記。
+ */
+export function fitReceiptCurrency(
+  ex: ReceiptExtract,
+  localCode: string,
+  rates: Array<{ code: string; label: string; rateToTwd: number }>,
+): ReceiptCurrencyFit {
+  const code = ex.currency
+  if (!code) return { extract: ex, note: '' }
+  if (code === 'TWD') return { extract: ex, currency: 'TWD', note: '' }
+  if (code === localCode) return { extract: ex, currency: 'local', note: '' }
+  const known = rates.find((r) => r.code === code)
+  if (!known || !(known.rateToTwd > 0)) {
+    return { extract: ex, note: `這張收據看起來是 ${code}，帳本沒有這個幣別，金額沒有換算，記之前確認一下。` }
+  }
+  const toTwd = (n: number) => Math.max(1, Math.round(n * known.rateToTwd))
+  return {
+    extract: {
+      ...ex,
+      currency: 'TWD',
+      items: ex.items.map((it) => ({ ...it, amount: toTwd(it.amount) })),
+      total: ex.total === undefined ? undefined : toTwd(ex.total),
+    },
+    currency: 'TWD',
+    note: `${known.label}收據已用約 1 ${known.label} = ${known.rateToTwd} 台幣換成台幣，跟刷卡金額可能有差，可以直接改。`,
+  }
+}
+
 /** 收據帶出的帳目名稱：「烤五花肉等 3 項」 */
 export function receiptTitle(items: { name: string }[]): string {
   if (!items.length) return ''
