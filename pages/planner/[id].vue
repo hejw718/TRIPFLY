@@ -1202,8 +1202,52 @@ onMounted(async () => {
   // 共編：旅伴的修改自動帶進來（沒有雲端行程時每次檢查都直接略過）
   stopRemoteWatch = startRemoteWatch();
   void openAddRouteFromQuery();
+  addPlaceFromQuery();
   openOwnImportFromQuery();
 });
+
+// 從站點總覽「加進我的行程」進來：?addPlace=<placeId>
+// 跟 addFrom 不同——那是整天攻略，這是單一站點。
+// 放哪天交給 suggestWishDay（跟口袋清單同一套：先挑排得下、離當天其他站最近的），
+// 插在那天的哪個位置交給 addPlaceToCurrentDay（bestInsertIndex + 可復原的 toast）。
+function stripAddPlaceQuery() {
+  if (!import.meta.client) return;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("addPlace")) return;
+  url.searchParams.delete("addPlace");
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
+}
+function addPlaceFromQuery() {
+  const placeId = typeof route.query.addPlace === "string" ? route.query.addPlace : "";
+  if (!placeId) return;
+  if (isReadonly.value) {
+    stripAddPlaceQuery();
+    showActionToast("這份行程是唯讀的，沒辦法加入");
+    return;
+  }
+  const place = resolvePlaceById(placeId);
+  if (!place) {
+    stripAddPlaceQuery();
+    showActionToast("找不到這個站點，可能已經更新了");
+    return;
+  }
+  if (!state.value.days.length) {
+    stripAddPlaceQuery();
+    showActionToast("這份行程還沒有天數，先設好日期再加站點");
+    return;
+  }
+  const suggestion = suggestWishDay(tripDayPlaces.value, place, (dayIndex) =>
+    wishFitsDay(dayIndex, place),
+  );
+  activeDayIndex.value = Math.min(
+    Math.max(0, suggestion?.dayIndex ?? activeDayIndex.value),
+    state.value.days.length - 1,
+  );
+  if (plannerStep.value !== 3) plannerStep.value = 3;
+  syncPlannerStepQuery(3, "replace");
+  addPlaceToCurrentDay(placeId);
+  stripAddPlaceQuery();
+}
 
 // 從攻略「把這天加到我的行程」進來：?addFrom=<slug>&addDay=<n>，開面板選放哪天
 const addRouteDay = ref<RouteDay | null>(null);

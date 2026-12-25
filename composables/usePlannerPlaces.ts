@@ -3,7 +3,7 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import type { Place, PlannerState } from '~/types/travel'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
-import { getRecommendedPlacesForDestination } from '~/data/recommendedPlaces'
+import { getRecommendedPlacesForDestination, getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 import { isPlaceholderHotelId } from '~/data/sampleHotels'
 import { aiPlacesFor, mergeAiPlaces } from '~/utils/aiCityPlaces'
 import { fetchAiCityPlaces } from '~/utils/autoGenerateTrip'
@@ -17,7 +17,12 @@ export function usePlannerPlaceCatalog(state: Ref<PlannerState>) {
     }
     const matchedStay = state.value.hotels?.find((h) => h.place.id === id)
     if (matchedStay) return matchedStay.place
-    return state.value.customPlaces?.find((p) => p.id === id) || getPlaceById(id)
+    return (
+      state.value.customPlaces?.find((p) => p.id === id) ||
+      getPlaceById(id) ||
+      // 推薦池的站（橫濱、春日部…）不在 PLACES：站點總覽「加進我的行程」會帶這種 id 進來
+      getRecommendedPoolPlaces().find((p) => p.id === id)
+    )
   }
 
   // 景點池（換站、換一批、下雨換室內用）：自訂城市只用自己的 AI 景點，絕不撈借用 cityId 的內建城市景點

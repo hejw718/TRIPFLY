@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
+import PoolAddToTripSheet from '~/components/pool/PoolAddToTripSheet.vue'
 import {
   allPoolPlaces,
   filterPool,
@@ -14,6 +16,16 @@ import {
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
 
 const props = defineProps<{ slug: string }>()
+
+// 「加進我的行程」：行程清單在 localStorage，所以選完行程才導過去，
+// 由規劃器的 ?addPlace= 決定放哪天、插哪個位置（跟口袋清單同一套邏輯）。
+const addingPlace = ref<{ id: string; name: string; cityId: string } | null>(null)
+function pickTripForPlace(tripId: string) {
+  const place = addingPlace.value
+  addingPlace.value = null
+  if (!place) return
+  void navigateTo(`/planner/${tripId}?addPlace=${encodeURIComponent(place.id)}&step=3`)
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -211,16 +223,33 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
             :key="t"
             class="rounded-full bg-[#F4F7F9] px-2.5 py-0.5 text-mini text-[#566C7C]"
           >{{ t }}</span>
-          <a
-            v-if="buildPlaceMapLink(p)"
-            :href="buildPlaceMapLink(p)!.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="ml-auto text-label font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-          >在地圖開啟 ↗</a>
+          <span class="ml-auto flex items-center gap-3">
+            <a
+              v-if="buildPlaceMapLink(p)"
+              :href="buildPlaceMapLink(p)!.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-label font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+            >在地圖開啟 ↗</a>
+            <button
+              type="button"
+              class="h-9 shrink-0 rounded-full border border-[#4A6B5D] px-4 text-label font-medium text-[#4A6B5D] transition-colors hover:bg-[#4A6B5D] hover:text-white"
+              @click="addingPlace = { id: p.id, name: p.name, cityId: String(p.cityId || '') }"
+            >
+              加進我的行程
+            </button>
+          </span>
         </div>
       </article>
     </div>
     <p v-else class="mt-10 text-center text-desc text-[#8FA4B3]">這個城市沒有符合的站，換個關鍵字試試。</p>
+
+    <PoolAddToTripSheet
+      :open="Boolean(addingPlace)"
+      :place-name="addingPlace?.name || ''"
+      :place-city-id="addingPlace?.cityId || ''"
+      @close="addingPlace = null"
+      @pick="pickTripForPlace"
+    />
   </div>
 </template>
