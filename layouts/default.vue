@@ -319,6 +319,11 @@ onBeforeUnmount(() => {
               </NuxtLink>
             </li>
             <li>
+              <NuxtLink to="/pool" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
+                景點與餐廳池
+              </NuxtLink>
+            </li>
+            <li>
               <NuxtLink to="/my-trips" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
                 我的行程（全部列表）
               </NuxtLink>
