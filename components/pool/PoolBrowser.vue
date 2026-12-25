@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import BottomSheet from '~/components/ui/BottomSheet.vue'
-import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import PoolAddToTripSheet from '~/components/pool/PoolAddToTripSheet.vue'
 import PoolPlaceCard from '~/components/pool/PoolPlaceCard.vue'
 import {
@@ -9,6 +7,7 @@ import {
   filterPool,
   parsePoolKind,
   poolCities,
+  poolKindCounts,
   splitPoolByArea,
   type PoolKind,
   type PoolPlace
@@ -79,10 +78,15 @@ const grouped = computed(() =>
   query.value.trim() ? { city: rows.value, areas: [] as Array<{ label: string; rows: PoolPlace[] }> } : splitPoolByArea(rows.value)
 )
 
-// 換城市是導覽不是篩選：麵包屑與大標已經講了現在在哪，所以收成一顆按鈕，
-// 21 個城市放抽屜裡挑，頁面不會被推下去。以前攤成 8 個 chip ＋「顯示全部」
-// 佔掉四分之一屏，第一張卡片被擠到摺線以下。
-const showCities = ref(false)
+// 分類膠囊上的數字：先看到「正餐 40」才知道值不值得點進去
+const kindCounts = computed(() => poolKindCounts(ALL_PLACES, props.slug))
+const KINDS = [
+  { id: 'all', label: '全部', icon: '' },
+  { id: 'spot', label: '景點', icon: '◉' },
+  { id: 'meal', label: '正餐', icon: '🍽' },
+  { id: 'snack', label: '點心咖啡', icon: '☕' },
+  { id: 'transit', label: '交通樞紐', icon: '🚆' },
+] as const
 </script>
 
 <template>
@@ -98,50 +102,49 @@ const showCities = ref(false)
       class="mt-6 h-11 w-full rounded-full border border-[#D7E1E8] bg-white px-5 text-body text-[#1E3240]"
     >
 
-    <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-      <div role="radiogroup" aria-label="景點餐廳種類" class="flex rounded-full border border-[#D7E1E8] bg-white p-1">
-        <button
-          v-for="k in ([['all', '全部'], ['spot', '景點'], ['meal', '正餐'], ['snack', '點心咖啡']] as const)"
-          :key="k[0]"
-          type="button"
-          role="radio"
-          :aria-checked="kind === k[0]"
-          class="h-8 rounded-full px-4 text-label transition-colors"
-          :class="kind === k[0] ? 'bg-[#4A6B5D] text-white' : 'text-[#566C7C]'"
-          @click="kind = k[0]"
-        >
-          {{ k[1] }}
-        </button>
-      </div>
+    <!-- 分類膠囊帶數字：橫向捲動，窄螢幕不換行擠成三排 -->
+    <div
+      role="radiogroup"
+      aria-label="景點餐廳種類"
+      class="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+    >
       <button
+        v-for="k in KINDS"
+        :key="k.id"
         type="button"
-        class="inline-flex h-9 items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-4 text-label text-[#566C7C] transition-colors hover:border-[#7B91A1]"
-        :aria-expanded="showCities"
-        aria-controls="pool-city-list"
-        @click="showCities = !showCities"
+        role="radio"
+        :aria-checked="kind === k.id"
+        :disabled="k.id !== 'all' && kindCounts[k.id] === 0"
+        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-label transition-colors disabled:opacity-40"
+        :class="kind === k.id
+          ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
+          : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
+        @click="kind = k.id"
       >
-        換城市
-        <ChevronIcon :open="showCities" />
+        <span v-if="k.icon" aria-hidden="true">{{ k.icon }}</span>
+        {{ k.label }}
+        <span class="font-mono-num" :class="kind === k.id ? 'text-white/75' : 'text-[#8FA4B3]'">
+          {{ kindCounts[k.id] }}
+        </span>
       </button>
     </div>
 
-    <div v-if="city" class="mt-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <p class="text-label text-[#566C7C]">
-        <span class="font-medium text-[#1E3240]">{{ city.cityName }} {{ city.total }} 個</span>
-        ・正餐 {{ city.restaurants }}・點心咖啡 {{ city.snacks }}
-        <template v-if="rows.length !== city.total">
-          <span class="ml-2 font-medium text-[#1E3240]">篩出 {{ rows.length }} 個</span>
-        </template>
+    <div v-if="city" class="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#566C7C]">
+      <p>
+        共 <span class="font-mono-num font-medium text-[#1E3240]">{{ rows.length }}</span> 個地點
+        <template v-if="rows.length !== city.total">（{{ city.cityName }}共 {{ city.total }} 個）</template>
       </p>
+      <span aria-hidden="true">・</span>
       <!-- 查證日期是給在意資料新舊的人看的，降成一個小開關，不佔一組膠囊 -->
       <button
         type="button"
         :aria-pressed="newestFirst"
-        class="text-label underline-offset-2 transition-colors hover:underline"
+        class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
         :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#8FA4B3]'"
         @click="newestFirst = !newestFirst"
       >
-        {{ newestFirst ? '✓ 依查證日期排序' : '依查證日期排序' }}
+        {{ newestFirst ? '依查證日期排序' : '依清單順序' }}
+        <span aria-hidden="true">⇅</span>
       </button>
     </div>
 
@@ -161,39 +164,6 @@ const showCities = ref(false)
       </section>
     </template>
     <p v-else class="mt-10 text-center text-desc text-[#8FA4B3]">這個城市沒有符合的景點餐廳，換個關鍵字試試。</p>
-
-    <BottomSheet :open="showCities" label="換一個城市" panel-class="max-w-lg" @close="showCities = false">
-      <div class="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-1">
-        <div class="shrink-0">
-          <h2 class="text-card font-bold text-[#1E3240]">換一個城市</h2>
-          <p class="mt-0.5 text-desc text-[#566C7C]">數字是那個城市收錄的景點餐廳數。</p>
-        </div>
-        <nav
-          aria-label="城市"
-          class="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1"
-          data-scroll-lock-allow
-        >
-          <ul class="grid grid-cols-2 gap-2">
-            <li v-for="c in cities" :key="c.slug">
-              <NuxtLink
-                :to="{ path: `/pool/${c.slug}`, query: filterQuery }"
-                :aria-current="c.slug === slug ? 'page' : undefined"
-                class="flex h-11 items-center justify-between gap-2 rounded-2xl border px-4 text-label transition-colors"
-                :class="c.slug === slug
-                  ? 'border-[#1E3240] bg-[#1E3240] text-white'
-                  : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
-                @click="showCities = false"
-              >
-                <span class="truncate">{{ c.cityName }}</span>
-                <span class="font-mono-num shrink-0" :class="c.slug === slug ? 'text-white/70' : 'text-[#8FA4B3]'">
-                  {{ c.total }}
-                </span>
-              </NuxtLink>
-            </li>
-          </ul>
-        </nav>
-      </div>
-    </BottomSheet>
 
     <PoolAddToTripSheet
       :open="Boolean(addingPlace)"

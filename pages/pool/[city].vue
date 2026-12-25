@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PoolBrowser from '~/components/pool/PoolBrowser.vue'
+import PoolCitySwitcher from '~/components/pool/PoolCitySwitcher.vue'
 import { allPoolPlaces, poolCities } from '~/utils/poolBrowse'
 import { getOgCoverImage } from '~/utils/cityCover'
 
@@ -78,7 +79,10 @@ useHead({
       <span aria-hidden="true"> / </span>
       <span>{{ city.cityName }}</span>
     </p>
-    <h1 class="mt-2 text-page font-bold text-[#1E3240]">{{ city.cityName }}景點餐廳清單</h1>
+    <h1 class="mt-2 flex flex-wrap items-center gap-x-1 text-page font-bold text-[#1E3240]">
+      <PoolCitySwitcher :slug="slug" :city-name="city.cityName" />
+      <span>景點餐廳清單</span>
+    </h1>
     <p class="mt-2 text-desc text-[#566C7C]">
       想去的先挑，看到喜歡的直接加進你的行程。{{ city.cityName }}共 {{ city.total }} 個，營業時間附查證日期。
     </p>

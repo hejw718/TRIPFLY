@@ -6,8 +6,7 @@ import {
   parsePoolKind,
   poolCities,
   resolvePoolSlug,
-  stayLabel
-} from '~/utils/poolBrowse'
+  stayLabel, poolKindCounts } from '~/utils/poolBrowse'
 
 const ALL = allPoolPlaces()
 
@@ -28,18 +27,30 @@ describe('poolBrowse', () => {
     expect(cities.find((c) => c.cityName === '名古屋・犬山')?.slug).toBe('nagoya')
   })
 
-  it('正餐、點心、景點三邊互斥，加起來等於總數', () => {
+  it('正餐、點心、景點、交通樞紐四邊互斥，加起來等於總數', () => {
     const city = poolCities(ALL)[0]
-    const meals = filterPool(ALL, { slug: city.slug, kind: 'meal', query: '' })
-    const snacks = filterPool(ALL, { slug: city.slug, kind: 'snack', query: '' })
-    const spots = filterPool(ALL, { slug: city.slug, kind: 'spot', query: '' })
+    const of = (kind: 'meal' | 'snack' | 'spot' | 'transit') =>
+      filterPool(ALL, { slug: city.slug, kind, query: '' })
+    const [meals, snacks, spots, transit] = (['meal', 'snack', 'spot', 'transit'] as const).map(of)
     expect(meals.every((p) => p.category === '知名餐廳')).toBe(true)
     expect(snacks.every((p) => p.category !== '知名餐廳' && isPoolSnack(p))).toBe(true)
-    expect(spots.every((p) => p.category !== '知名餐廳' && !isPoolSnack(p))).toBe(true)
-    // 一站只會落在一邊，不重複也不漏
-    expect(meals.length + snacks.length + spots.length).toBe(city.total)
+    expect(transit.every((p) => p.category === '交通樞紐')).toBe(true)
+    // 機場車站是進出的點不是「想去哪」的候選，所以從景點裡分出來自成一類
+    expect(spots.every((p) => p.category !== '知名餐廳' && !isPoolSnack(p) && p.category !== '交通樞紐')).toBe(true)
+    // 一個地點只會落在一邊，不重複也不漏
+    expect(meals.length + snacks.length + spots.length + transit.length).toBe(city.total)
     expect(meals.length).toBe(city.restaurants)
     expect(snacks.length).toBe(city.snacks)
+  })
+
+  it('膠囊上的數字跟實際篩出來的一致', () => {
+    for (const city of poolCities(ALL).slice(0, 5)) {
+      const counts = poolKindCounts(ALL, city.slug)
+      expect(counts.all).toBe(city.total)
+      for (const kind of ['spot', 'meal', 'snack', 'transit'] as const) {
+        expect(counts[kind]).toBe(filterPool(ALL, { slug: city.slug, kind, query: '' }).length)
+      }
+    }
   })
 
   it('搜尋比對名稱、標籤與車站，最新查證排序', () => {

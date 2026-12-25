@@ -3,13 +3,13 @@ import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 import type { Place } from '~/types/travel'
 import { dayTripAreaAt } from '~/data/dayTripAreas'
 
-export type PoolKind = 'all' | 'spot' | 'meal' | 'snack'
+export type PoolKind = 'all' | 'spot' | 'meal' | 'snack' | 'transit'
 
 /** 舊網址的 ?kind=restaurant 等於現在的 meal，已經發出去的連結不要壞 */
 export function parsePoolKind(raw: unknown): PoolKind {
   const v = Array.isArray(raw) ? raw[0] : raw
   if (v === 'restaurant' || v === 'meal') return 'meal'
-  if (v === 'snack' || v === 'spot') return v
+  if (v === 'snack' || v === 'spot' || v === 'transit') return v
   return 'all'
 }
 
@@ -92,6 +92,42 @@ export function isPoolRestaurant(place: PoolPlace): boolean {
   return place.category === '知名餐廳'
 }
 
+/** 機場與車站自己一類：它們是進出的點，不是「想去哪」的候選 */
+export function isPoolTransit(place: Pick<Place, 'category'>): boolean {
+  return place.category === '交通樞紐'
+}
+
+/** 卡片右上的分類徽章：種類＋更細的那一層（料理／古蹟類型），兩者相同就只寫一個 */
+export function poolBadgeLabel(place: PoolPlace): string {
+  const kind = isPoolTransit(place)
+    ? '交通樞紐'
+    : isPoolRestaurant(place)
+      ? '正餐'
+      : isPoolSnack(place)
+        ? '點心咖啡'
+        : '景點'
+  // 餐飲看料理標籤（午晚餐是時段不是料理），景點看 category（文化古蹟、自然景觀…）
+  const detail =
+    isPoolRestaurant(place) || isPoolSnack(place)
+      ? (place.tags || []).find((t) => !/^(早|午|晚)餐$/.test(t) && t !== place.cityName && t.length <= 6)
+      : place.category
+  return detail && detail !== kind ? `${kind}・${detail}` : kind
+}
+
+/** 分類膠囊上的數字。四類互斥，加起來等於全部 */
+export function poolKindCounts(places: PoolPlace[], slug: string): Record<PoolKind, number> {
+  const counts: Record<PoolKind, number> = { all: 0, spot: 0, meal: 0, snack: 0, transit: 0 }
+  for (const p of places) {
+    if (p.poolSlug !== slug) continue
+    counts.all += 1
+    if (isPoolTransit(p)) counts.transit += 1
+    else if (isPoolRestaurant(p)) counts.meal += 1
+    else if (isPoolSnack(p)) counts.snack += 1
+    else counts.spot += 1
+  }
+  return counts
+}
+
 /** 城市清單依站數由多到少（以前是資料插入順序，等於隨機） */
 export function poolCities(places: PoolPlace[]): PoolCity[] {
   const map = new Map<string, PoolCity>()
@@ -152,9 +188,10 @@ export function filterPool(
   const q = opts.query.trim().toLowerCase()
   const rows = places.filter((p) => {
     if (p.poolSlug !== opts.slug) return false
-    if (opts.kind === 'meal' && !isPoolRestaurant(p)) return false
-    if (opts.kind === 'snack' && !isPoolSnack(p)) return false
-    if (opts.kind === 'spot' && (isPoolRestaurant(p) || isPoolSnack(p))) return false
+    if (opts.kind === 'transit' && !isPoolTransit(p)) return false
+    if (opts.kind === 'meal' && (isPoolTransit(p) || !isPoolRestaurant(p))) return false
+    if (opts.kind === 'snack' && (isPoolTransit(p) || !isPoolSnack(p))) return false
+    if (opts.kind === 'spot' && (isPoolTransit(p) || isPoolRestaurant(p) || isPoolSnack(p))) return false
     if (!q) return true
     // 卡片上看得到的都要搜得到：車站、城市名也進搜尋範圍
     const hay = [

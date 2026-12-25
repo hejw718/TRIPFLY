@@ -406,12 +406,15 @@ export type FlightTimeNoteKind = 'sample' | 'estimated-depart' | 'estimated-arri
 
 /**
  * 公開攻略的讀者不是訂票的人：「訂好票再填」對他沒意義，改成說明這個時間怎麼來的。
+ * 講時間的來源，不講作者做了什麼——新建行程本來就只問「去程抵達」與「回程起飛」
+ * 這兩個排首尾日要用的時間，寫成「作者只填了起飛時間」等於怪他沒填一個
+ * 我們沒給他填的欄位，而且讀者要知道的是這個數字能不能信，不是誰的責任。
  */
 export function flightTimeNoteForReader(kind?: FlightTimeNoteKind): string | undefined {
-  if (kind === 'sample') return '作者沒填航班，這是示範時間'
-  if (kind === 'estimated-depart') return '作者只填了抵達時間，起飛時間是推算的'
-  if (kind === 'estimated-arrive') return '作者只填了起飛時間，抵達時間是推算的'
-  if (kind === 'missing') return '作者沒填這段航班時間'
+  if (kind === 'sample') return '這是示範時間，不是作者的航班'
+  if (kind === 'estimated-depart') return '起飛時間依飛行時間往回推算'
+  if (kind === 'estimated-arrive') return '抵達時間依飛行時間推算'
+  if (kind === 'missing') return '這段航班沒有時間'
   return undefined
 }
 
