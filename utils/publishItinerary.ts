@@ -14,6 +14,7 @@ import { carryEditorialFields, DEFAULT_COMMUNITY_FAQS } from '~/utils/editorialI
 import { getPlaceById } from '~/data/places'
 import { computeDayTimeline, estimateTravelMinutes, inferStopMealLabel, isAirportPlace } from '~/utils/routeMath'
 import { buildTicketTrial } from '~/utils/ticketTrial'
+import { classifyPass, isStoredValueCard, shortPassName } from '~/utils/ticketBinding'
 import { BUILTIN_DESTINATION_PROFILES, getRecommendedPassesFor, resolveDestinationCountry, resolveDestinationSlug } from '~/utils/destination'
 import { cleanOpenHours } from '~/utils/openHours'
 import { sanitizePartyMembers } from '~/utils/partyLabel'
@@ -459,6 +460,24 @@ export function buildCommunityItinerary(
         row && (row.verdictTone === 'worth' || row.verdictTone === 'close') && row.coveredCount > 0
           ? row.verdict
           : null
+      // 無限搭通票沒回本時改推同行程的儲值卡，數字用引擎的試算
+      if (
+        !verdict && row && row.verdictTone === 'single' && row.coveredCount > 0 &&
+        classifyPass(pass) === 'transport-pass' && !isStoredValueCard(pass) &&
+        row.singleBuyEstimateTwd !== null && row.passPriceTwd !== null
+      ) {
+        const stored = allPasses.find((p) => isStoredValueCard(p))
+        if (stored) {
+          return {
+            ...pass,
+            name: stored.name,
+            tag: '這趟單買比較划算',
+            priceText: '依儲值金額',
+            useDays: '全程通用',
+            reason: `這趟市區搭乘約 ${row.coveredCount} 段，單買約 NT$${row.singleBuyEstimateTwd.toLocaleString()}，${pass.name} NT$${row.passPriceTwd.toLocaleString()} 起不划算；用${shortPassName(stored)}逐段扣款就好。`
+          }
+        }
+      }
       return {
         ...pass,
         useDays: days.length ? days.map((d) => `Day ${d}`).join(' · ') : '全程通用',

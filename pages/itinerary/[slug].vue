@@ -935,31 +935,9 @@ function passSegments(pass: ItineraryPassItem): { days: PublicItinerary["days"];
   };
 }
 
-const isAirportName = (n: string) => /機場|airport/i.test(n);
-const isWalkOrTaxi = (modeLabel: string) =>
-  (/步行/.test(modeLabel) && !/地鐵|公車|線/.test(modeLabel)) || /計程車|自駕/.test(modeLabel);
-
-/** 已精準綁到這張市區交通卡的段數（機場段、步行與計程車段本來就不會綁進來）。 */
-function transitSegmentsForPass(pass: ItineraryPassItem): PassSegment[] {
-  return passSegments(pass).segments.filter(
-    (sg) => !isAirportName(sg.from) && !isAirportName(sg.to) && !isWalkOrTaxi(sg.modeLabel),
-  );
-}
-
-// 首爾地鐵單程約韓幣 1,550（交通卡價），用來跟氣候同行卡比價。
-const SEOUL_SINGLE_FARE_KRW = 1550;
-
-function climateCardMath(pass: ItineraryPassItem): { rides: number; singleTotal: number; cardPrice: number } | null {
-  if (!/氣候同行卡/.test(pass.name)) return null;
-  const priceMatch = pass.priceText.replace(/,/g, "").match(/(\d{4,})/);
-  const cardPrice = priceMatch ? Number(priceMatch[1]) : 10000;
-  const rides = transitSegmentsForPass(pass).length;
-  return { rides, singleTotal: rides * SEOUL_SINGLE_FARE_KRW, cardPrice };
-}
-
 // 套票文案跟著實際動線走（舊快照存的 tag/reason 也在這裡校正）：
 // - WOWPASS 在計程車／自駕為主的行程講換匯刷卡，不寫「地鐵公車必備」
-// - 氣候同行卡段數太少不划算時，改推 WOWPASS／T-money 逐段扣款並把帳算給使用者看
+// 無限搭通票不回本時改推儲值卡，已移到 publishItinerary 用引擎的試算寫進快照
 function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
   // 舊快照 reason 寫死的「涵蓋 N 處」跟去重後明細對齊，不再各說各話
   if (classifyPass(pass) === "attraction-pass" && /涵蓋\s*\d+\s*處/.test(pass.reason || "")) {
@@ -967,16 +945,6 @@ function displayPass(pass: ItineraryPassItem): ItineraryPassItem {
     if (coverage) {
       pass = { ...pass, reason: pass.reason.replace(/涵蓋\s*\d+\s*處/, `涵蓋 ${coverage.items.length} 處`) };
     }
-  }
-  const math = climateCardMath(pass);
-  if (math && math.singleTotal < math.cardPrice) {
-    return {
-      ...pass,
-      name: "WOWPASS 交通卡（或 T-money）",
-      tag: "這趟單買比較划算",
-      priceText: "依儲值金額",
-      reason: `這趟市區搭乘約 ${math.rides} 段，單買約韓幣 ${math.singleTotal.toLocaleString()}，氣候同行卡韓幣 ${math.cardPrice.toLocaleString()} 起不划算；用 WOWPASS 或 T-money 逐段扣款就好，還能換匯刷卡。`,
-    };
   }
   const mode = itinerary.value?.transportMode || "";
   const transitMain = mode.includes("大眾運輸") || mode.includes("地鐵") || mode.includes("公車");
@@ -1058,11 +1026,7 @@ function passCoverage(pass: ItineraryPassItem): { label: string; items: string[]
     }
     segments = best;
   }
-  const math = climateCardMath(pass);
-  const note =
-    math && math.singleTotal >= math.cardPrice
-      ? `涵蓋上面這些市區移動，不用再逐段買票。市區搭乘約 ${math.rides} 段，單買約韓幣 ${math.singleTotal.toLocaleString()}，氣候同行卡韓幣 ${math.cardPrice.toLocaleString()} 起，省約韓幣 ${(math.singleTotal - math.cardPrice).toLocaleString()}。`
-      : passCoverageNote(pass);
+  const note = passCoverageNote(pass);
   return {
     label: `用在 ${dayLabelOf(segments.map((segment) => segment.day))}・共 ${segments.length} 段移動`,
     // 全部列出精準路段，不只列頭尾兩段；租車行程尤其需要看完整自駕範圍。
