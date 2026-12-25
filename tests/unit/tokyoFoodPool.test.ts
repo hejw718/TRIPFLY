@@ -67,3 +67,36 @@ describe('東京美食補池 2026-12-25', () => {
     expect(pool.find((x) => x.id === 'tokyo-asakusa-imahan')).toBeTruthy()
   })
 })
+
+describe('東京免預約 12 家補池 2026-12-25', () => {
+  const pool = getPlacesByCity('tokyo')
+  const mains = ['tokyo-roast-beef-ohno', 'tokyo-menchirashi', 'tokyo-asakusa-ushimitsu', 'tokyo-center-beef', 'tokyo-masuya-ikebukuro']
+  const sweets = ['tokyo-sidewalk-stand', 'tokyo-shirotae', 'tokyo-jiichiro-kitte', 'tokyo-long-track-foods']
+
+  it('新增 9 家都在池、已查證、有車站與地址', () => {
+    for (const id of [...mains, ...sweets]) {
+      const p = pool.find((x) => x.id === id)
+      expect(p, id).toBeTruthy()
+      expect(p!.checkedAt, id).toBe('2026-12-25')
+      expect(p!.nearestStation, id).toBeTruthy()
+      expect(p!.localAddress, id).toBeTruthy()
+    }
+  })
+
+  it('正餐歸知名餐廳、甜點咖啡歸景點不掛正餐標籤', () => {
+    for (const id of mains) expect(pool.find((x) => x.id === id)!.category, id).toBe('知名餐廳')
+    for (const id of sweets) {
+      const p = pool.find((x) => x.id === id)!
+      expect(p.category, id).toBe('景點')
+      expect(p.tags, id).not.toContain('午餐')
+      expect(p.tags, id).not.toContain('晚餐')
+    }
+  })
+
+  it('ます家只掛晚餐、鎌倉冰淇淋三明治有季節守門', () => {
+    const masuya = pool.find((x) => x.id === 'tokyo-masuya-ikebukuro')!
+    expect(masuya.tags).toContain('晚餐')
+    expect(masuya.tags).not.toContain('午餐')
+    expect(pool.find((x) => x.id === 'tokyo-long-track-foods')!.openMonths).toEqual([5, 6, 7, 8, 9, 10])
+  })
+})
