@@ -1,11 +1,14 @@
 import type { CityGuide } from '~/types/travel'
 
 // 城市交通與票券懶人包（承接高轉換導購搜尋詞）
-// 首爾資料 2026-12-11 查證：AREX 直達 ₩13,000／43 分（T1）、普通車 ₩4,750 起、
-// 機場巴士 ₩17,000–18,000、氣候同行卡短期 1–7 日 ₩5,000–20,000（另加卡片 ₩3,000，
-// 仁川機場站只能下車不能上車、新盆唐線不含）、Discover Seoul Pass 官方現行
-// Pick 3 ₩49,000 起／72 小時 ₩90,000／120 小時 ₩130,000（24／48 小時官方已停售）。
-// 價格會變，文案一律標「約」，出發前以官方公告為準。
+// 2026-12-25 官方查證：釜山交通公社／釜山市政府／Visit Busan Pass 官網
+// （輕軌轉乘 ₩1,600–1,800、巴士 1 號 ₩9,500 往機張末班 21:40・只到萇山 16:50、
+// 2 號 ₩6,000 末班 21:30、Pass 24H ₩55,000／48H ₩85,000、免費 34+ 處）；
+// 首爾市政府／AREX／Discover Seoul Pass 官網（直達 ₩13,000、普通 T1 ₩4,750／T2 ₩5,350、
+// 氣候同行卡仁川機場只能下車不能上車、DSP Pick 3 含 Theme Park ₩70,000）；
+// 南海電鐵／JR 西日本／KATE／SURUTTO KANSAI（Rapi:t 數位票 ¥1,410 最快 34 分、
+// HARUKA 京都優惠票 2026-11-01 起 ¥2,700、大阪周遊卡 ¥3,500／¥5,000、
+// Kansai Railway Pass LITE ¥5,200／¥6,500）。價格會變，出發前以官方公告為準。
 export const CITY_GUIDES: CityGuide[] = [
   {
     citySlug: 'busan',
@@ -30,14 +33,14 @@ export const CITY_GUIDES: CityGuide[] = [
         name: '機場巴士 1 號（海雲台・機張）',
         durationMinutes: 60,
         costText: '約 ₩9,500，自由座、不收現金',
-        frequency: '末班約 21:30，之後只剩輕軌與計程車',
+        frequency: '往機張末班 21:40；只到萇山的班次末班 16:50，晚到要看目的地牌',
         bestFor: '住海雲台、機張不想轉車。分「장산행」與「기장행」，去 OSIRIA、Ananti 只有機張行會到；先在「버스타고」App 買 QR 票或 1 樓櫃檯買'
       },
       {
         name: '機場巴士 2 號（西面・釜田）',
         durationMinutes: 50,
         costText: '約 ₩6,000，自由座、不收現金',
-        frequency: '末班約 21:30，之後只剩輕軌與計程車',
+        frequency: '約 60–80 分鐘一班，機場出發末班 21:30',
         bestFor: '住西面一帶。注意 2 號沒有停釜山站，別照舊時刻表在釜山站等'
       },
       {
@@ -48,30 +51,30 @@ export const CITY_GUIDES: CityGuide[] = [
         bestFor: '紅眼班機、帶長輩小孩或大件行李同行',
         affiliate: {
           id: 'aff-guide-busan-transfer',
-          provider: 'Klook',
+          provider: 'KKday',
           badge: '多人最省力',
           title: '金海機場 ⇄ 釜山市區／海雲台專車接送',
           subtitle: '中文司機溝通無障礙，點對點直達飯店門口',
           priceText: 'NT$ 1,150 / 車起',
           ctaLabel: '查詢接送價格',
-          url: 'https://www.klook.com/'
+          url: 'https://www.kkday.com/zh-tw/product/18410'
         }
       }
     ],
     passes: [
       {
         name: 'Visit Busan Pass（24H / 48H）',
-        priceText: 'NT$ 1,280 / NT$ 1,920',
-        coverage: '30+ 付費景點免費入場（海岸列車、X the SKY、松島纜車、樂天世界等）',
+        priceText: '24H ₩55,000／48H ₩85,000（平台約 NT$ 1,280 起／NT$ 1,900 起）',
+        coverage: '免費 34+ 處＋折扣 150+ 處（海岸列車、X the SKY、松島纜車、樂天世界等）；太宗台 Danubi 列車、鑽石灣遊艇等 4 處 2027 年起退出免費清單',
         recommendedIf: '兩天內安排 3 個以上門票景點，幾乎保證回本',
-        affiliateUrl: 'https://www.kkday.com/'
+        affiliateUrl: 'https://www.klook.com/zh-TW/activity/84003-visit-busan-pass/'
       },
       {
         name: 'T-money / WOWPASS 儲值卡',
         priceText: '空卡約 NT$ 100（隨儲隨用）',
         coverage: '全韓國地鐵、公車、計程車與便利商店小額支付',
         recommendedIf: '行程以散步、咖啡廳、美食與逛街為主，門票景點少於 2 個',
-        affiliateUrl: 'https://www.klook.com/'
+        affiliateUrl: 'https://www.klook.com/zh-TW/activity/84049-wowpass-card-korea/'
       }
     ],
     quickPairs: [
@@ -80,7 +83,7 @@ export const CITY_GUIDES: CityGuide[] = [
         toPlaceId: 'busan-seomyeon',
         recommendedLine: '金海輕軌（沙上站轉乘）→ 地鐵 2 號線',
         minutes: 35,
-        fareText: 'KRW 2,200'
+        fareText: '交通卡 ₩1,600'
       },
       {
         fromPlaceId: 'busan-seomyeon',
@@ -101,12 +104,12 @@ export const CITY_GUIDES: CityGuide[] = [
       {
         question: '金海機場進市區，最容易搭錯的是什麼？',
         answer:
-          '機場巴士只有 2 條：1 號走海雲台・機張（約 ₩9,500）、2 號走西面・釜田（約 ₩6,000），2 號不停釜山站。1 號還分長山行與機張行，去 OSIRIA、Ananti 只有機張行會到。巴士自由座、不收現金，先在「버스타고」App 買 QR 票或到 1 樓櫃檯買，末班約 21:30。搭輕軌則認「사상행」往沙上，約 7 分鐘轉地鐵 2 號線。'
+          '機場巴士只有 2 條：1 號走海雲台・機張（約 ₩9,500）、2 號走西面・釜田（約 ₩6,000），2 號不停釜山站。1 號還分長山行與機張行，去 OSIRIA、Ananti 只有機張行會到。巴士自由座、不收現金，先在「버스타고」App 買 QR 票、機場 1 樓發券機買，或有空位時刷交通卡上車。末班 1 號往機張 21:40（只到萇山 16:50）、2 號 21:30。搭輕軌則認「사상행」往沙上，約 7 分鐘轉地鐵 2 號線。'
       },
       {
         question: '釜山搭計程車貴嗎？適合短程代步嗎？',
         answer:
-          '釜山計程車起跳價相當親民，3 人同行時從甘川洞到南浦洞或海雲台到廣安里搭計程車，平均每人不到 NT$ 80，非常推薦用來節省轉乘時間。'
+          '中型計程車起跳 ₩4,800（2 公里），深夜 23:00–04:00 加收 20% 以上。3 人同行時從甘川洞到南浦洞或海雲台到廣安里搭計程車，平均每人不到 NT$ 80，非常推薦用來節省轉乘時間。'
       },
       {
         question: 'Visit Busan Pass 可以免費搭天空膠囊列車嗎？',
@@ -151,20 +154,20 @@ export const CITY_GUIDES: CityGuide[] = [
           subtitle: '43 分鐘直達首爾站，全車對號座、行李架不用搶',
           priceText: '約 ₩13,000',
           ctaLabel: '查詢 AREX 票價',
-          url: 'https://www.klook.com/'
+          url: 'https://www.klook.com/zh-TW/activity/1163-airport-railroad-express-arex-seoul/'
         }
       },
       {
         name: 'AREX 普通車（仁川 → 弘大／首爾站）',
         durationMinutes: 59,
-        costText: '約 ₩4,750 起（刷 T-money／WOWPASS，第 2 航廈約 ₩5,350）',
+        costText: '第 1 航廈 ₩4,750／第 2 航廈 ₩5,350（刷 T-money／WOWPASS，到首爾站）',
         frequency: '約每 5–10 分鐘一班',
-        bestFor: '住弘大最方便，弘益大學站直接下車不用轉；預算優先也選這個，是最便宜的進城方式'
+        bestFor: '住弘大最方便，弘益大學站直接下車不用轉（第 2 航廈到首爾站約 66 分鐘）；預算優先也選這個，是最便宜的進城方式'
       },
       {
         name: '機場巴士（仁川 → 明洞／江南／蠶室）',
         durationMinutes: 70,
-        costText: '約 ₩17,000–18,000',
+        costText: '約 ₩17,000–18,000（經金浦機場的路線約 ₩16,000）',
         frequency: '熱門路線約每 15–30 分鐘一班，塞車會更久',
         bestFor: '行李多、住明洞或江南飯店附近，巴士停飯店門口或街口，不用搬行李上下地鐵'
       },
@@ -206,23 +209,23 @@ export const CITY_GUIDES: CityGuide[] = [
         name: '氣候同行卡（短期 1／2／3／5／7 日）',
         priceText: '約 ₩5,000／8,000／10,000／15,000／20,000（卡片另約 ₩3,000）',
         coverage:
-          '首爾市區地鐵＋首爾市公車無限搭。注意：仁川機場站只能下車、不能上車（進城那段要另外付），新盆唐線、機場巴士也不含',
+          '首爾市區地鐵＋首爾市公車無限搭。注意：仁川機場站只能下車、不能上車（進城那段要另外付），新盆唐線、GTX、機場巴士也不含；儲值當天就啟用，不能先買好之後再開',
         recommendedIf: '每天搭 3 趟以上地鐵或公車，3 日券約搭 7 趟就回本；主要在首爾市區移動的人',
-        affiliateUrl: 'https://www.kkday.com/'
+        affiliateUrl: 'https://english.seoul.go.kr/policy/transportation/climate-card'
       },
       {
         name: 'T-money / WOWPASS 儲值卡',
         priceText: '空卡約 ₩3,000 起（隨儲隨用）',
         coverage: '全韓國地鐵、公車、計程車都能刷，WOWPASS 還能當韓元消費卡和換匯',
         recommendedIf: '每天只搭 1–2 趟、會去首爾以外的地方，或想一張卡走全韓國',
-        affiliateUrl: 'https://www.klook.com/'
+        affiliateUrl: 'https://www.klook.com/zh-TW/activity/84049-wowpass-card-korea/'
       },
       {
         name: 'Discover Seoul Pass 首爾轉轉卡',
-        priceText: 'Pick 3 約 ₩49,000 起／72 小時約 ₩90,000／120 小時約 ₩130,000',
-        coverage: '景福宮、N 首爾塔、樂天世界等熱門景點免費或折扣（依官方清單，24／48 小時官方已停售）',
+        priceText: 'Pick 3 ₩49,000／Pick 3 Theme Park ₩70,000／72 小時 ₩90,000／120 小時 ₩130,000',
+        coverage: '景福宮、N 首爾塔、樂天世界等熱門景點免費或折扣（依官方清單，24／48 小時已停售；Pick 3 首次使用起 5 天內用完，Theme Park 版含樂天世界／愛寶樂園／首爾樂園擇一）',
         recommendedIf: '兩三天內要跑樂天世界、展望台這類門票貴的景點，先把想去的門票加總再決定',
-        affiliateUrl: 'https://www.klook.com/'
+        affiliateUrl: 'https://www.kkday.com/zh-tw/product/12827-korea-discover-seoul-pass-card-version'
       }
     ],
     quickPairs: [
@@ -276,9 +279,9 @@ export const CITY_GUIDES: CityGuide[] = [
       {
         name: '南海電鐵 Rapi:t 特急列車',
         durationMinutes: 34,
-        costText: '約 NT$ 295（線上預購優惠價）',
-        frequency: '每 30 分鐘一班',
-        bestFor: '住宿難波、心齋橋、日本橋，全車對號座最舒適',
+        costText: '數位票 ¥1,410（普通座，約 NT$ 295 起）',
+        frequency: '每 30 分鐘一班，最快 34 分鐘（不是每班都 34 分）',
+        bestFor: '住宿難波、心齋橋、日本橋，全車對號座最舒適；現場買特急券會比數位票貴',
         affiliate: {
           id: 'aff-guide-rapit',
           provider: 'Klook',
@@ -287,13 +290,13 @@ export const CITY_GUIDES: CityGuide[] = [
           subtitle: '免排隊現場買票，34 分鐘直達南海難波站',
           priceText: 'NT$ 295 起',
           ctaLabel: '立即預訂',
-          url: 'https://www.klook.com/'
+          url: 'https://www.klook.com/zh-TW/activity/599-nankai-line-airport-express-osaka/'
         }
       },
       {
         name: 'JR 關西機場特快 HARUKA',
         durationMinutes: 75,
-        costText: '約 NT$ 460（外國旅客優惠票）',
+        costText: '外國旅客優惠單程票：京都 ¥2,700／大阪 ¥1,900／天王寺 ¥1,600（2026-11-01 起新價）',
         frequency: '每 30 分鐘一班',
         bestFor: '直奔京都車站、天王寺或大阪梅田，免轉車最省心',
         affiliate: {
@@ -301,16 +304,16 @@ export const CITY_GUIDES: CityGuide[] = [
           provider: 'KKday',
           badge: '直達京都首選',
           title: 'JR HARUKA 關西機場特急單程票',
-          subtitle: '外國人專屬優惠價，75 分鐘直達京都車站',
-          priceText: 'NT$ 460 起',
+          subtitle: '外國旅客優惠票，約 75 分鐘直達京都車站',
+          priceText: '京都 ¥2,700',
           ctaLabel: '查看優惠',
-          url: 'https://www.kkday.com/'
+          url: 'https://www.kkday.com/en/product/18940-kansai-airport-haruka-ticket-japan'
         }
       },
       {
         name: '機場利木津巴士',
         durationMinutes: 60,
-        costText: '約 NT$ 380',
+        costText: '大阪站前（梅田）¥1,800／京都 ¥2,800（約 85–90 分鐘）',
         frequency: '每 20–30 分鐘一班',
         bestFor: '直達梅田、環球影城周邊飯店門口，有專人搬行李'
       }
@@ -318,17 +321,24 @@ export const CITY_GUIDES: CityGuide[] = [
     passes: [
       {
         name: 'ICOCA（Apple Pay 手機感應）',
-        priceText: '免押金隨儲隨用',
-        coverage: '幾乎涵蓋全關西 JR、私鐵、地鐵與公車',
+        priceText: '實體卡 ¥2,000（含 ¥500 押金、¥1,500 可用）；Apple Pay 加入免押金',
+        coverage: '幾乎涵蓋全關西 JR、私鐵、地鐵與公車；實體卡購買與加值只收現金',
         recommendedIf: '行程彈性、不想被特定鐵路公司限制的新手首選',
-        affiliateUrl: 'https://www.klook.com/'
+        affiliateUrl: 'https://www.klook.com/zh-TW/activity/1754-icoca-ic-card-osaka/'
       },
       {
         name: '大阪周遊卡（1 日／2 日）',
-        priceText: 'NT$ 720 起',
-        coverage: '大阪市營地鐵無限搭 ＋ 40 個熱門免費景點（大阪城、聖瑪麗亞號等）',
+        priceText: '1 日 ¥3,500／2 日 ¥5,000（電子票，無兒童價）',
+        coverage: 'Osaka Metro、大阪 City Bus 與市區主要私鐵區間無限搭 ＋ 約 40 處景點免費入場一次（大阪城、聖瑪麗亞號等）',
         recommendedIf: '安排 1–2 天密集玩大阪市區付費景點',
-        affiliateUrl: 'https://www.kkday.com/'
+        affiliateUrl: 'https://www.kkday.com/en/product/12156-osaka-amazing-pass-e-ticket-japan'
+      },
+      {
+        name: 'Kansai Railway Pass LITE（關西鐵路卡）',
+        priceText: '2 日 ¥5,200／3 日 ¥6,500（連續天數，電子 QR 票）',
+        coverage: '關西地區地鐵與私鐵無限搭；不含 JR、京都市營地下鐵、嵐電與巴士，指定席特急另付',
+        recommendedIf: '跨大阪、京都、神戶、奈良多日長距離搭私鐵；只玩大阪加一天京都，刷 ICOCA 通常更省',
+        affiliateUrl: 'https://www.surutto.com/kansai_rwpl/en/krp.html'
       }
     ],
     quickPairs: [
@@ -337,7 +347,7 @@ export const CITY_GUIDES: CityGuide[] = [
         toPlaceId: 'kansai-namba',
         recommendedLine: '南海電鐵 Rapi:t 特急',
         minutes: 34,
-        fareText: 'JPY 1,490'
+        fareText: '數位票 ¥1,410'
       },
       {
         fromPlaceId: 'kansai-namba',
@@ -379,12 +389,12 @@ export const CITY_GUIDES: CityGuide[] = [
       {
         question: '京都市區移動，搭巴士還是電車？',
         answer:
-          '電車打頭陣、巴士補最後一段。伏見稻荷從京都站搭 JR 奈良線 ¥150 約 5 分，嵐山搭 JR 嵯峨野線 ¥240 快速約 11 分；清水寺和祇園從京都站搭 JR 到東福寺換京阪，共 ¥330，清水五條站下車再走約 25 分；金閣寺搭地鐵烏丸線到北大路，換 204／205 號巴士，共 ¥490。市巴士均一區間 ¥230 便宜，但旺季塞車又擠，時間很難抓。離開京都：大阪 JR ¥580、神戶三宮 JR ¥1,110、奈良近鐵 ¥760（JR ¥720 但車站離奈良公園比較遠）、關西機場はるか自由席 ¥3,060（外國旅客優惠票 ¥2,700）。票價 2026 年 12 月查證，出發前再確認。'
+          '電車打頭陣、巴士補最後一段。伏見稻荷從京都站搭 JR 奈良線 ¥150 約 5 分，嵐山搭 JR 嵯峨野線 ¥240 快速約 11 分；清水寺和祇園從京都站搭 JR 到東福寺換京阪，共 ¥330，清水五條站下車再走約 25 分；金閣寺搭地鐵烏丸線到北大路，換 204／205 號巴士，共 ¥490。市巴士均一區間 ¥230 便宜，但旺季塞車又擠，時間很難抓。離開京都：大阪 JR ¥580、神戶三宮 JR ¥1,110、奈良近鐵 ¥760（JR ¥720 但車站離奈良公園比較遠）、關西機場はるか外國旅客優惠單程票 ¥2,700（2026-11-01 起）。票價 2026 年 12 月查證，出發前再確認。'
       },
       {
         question: '現在去關西還需要買關西周遊卡（KTP）嗎？',
         answer:
-          '新版關西鐵路卡（Kansai Railway Pass）較適合跨大阪、京都、神戶、奈良多日長距離搭私鐵的行程；若只玩大阪加一天京都，直接刷手機 ICOCA 往往更省錢省腦。'
+          '現在賣的是 Kansai Railway Pass LITE，2 日 ¥5,200／3 日 ¥6,500，搭關西地鐵與私鐵，不含 JR、京都市營地下鐵和巴士。跨大阪、京都、神戶、奈良多日長距離搭私鐵才划算；只玩大阪加一天京都，直接刷手機 ICOCA 往往更省錢省腦。'
       }
     ]
   }
