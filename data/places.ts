@@ -1508,6 +1508,26 @@ const RAW_PLACES: Place[] = [
     estimatedCostTwd: 1100,
     tags: ['購物', '親子', '美食']
   },
+  {
+    id: 'okinawa-ashibinaa',
+    name: '沖繩 Outlet Mall Ashibinaa',
+    nearestStation: 'アウトレットモールあしびなー前巴士站（95 號／TK02）',
+    cityId: 'okinawa',
+    cityName: '沖繩',
+    country: '日本',
+    category: '美食商圈',
+    lat: 26.1591,
+    lng: 127.6576,
+    stayMinutes: 150,
+    openHours: '10:00 - 20:00（年中無休，餐廳依各店）',
+    summary: '日本最南端的 outlet，離那霸機場最近的大型購物點，排抵達日或回程日順路逛剛好。',
+    tips: '機場搭 95 號巴士約 18 分直達；回機場末班 95 號 20:32、TK02 平日 19:57，逛到打烊別錯過',
+    estimatedCostTwd: 1500,
+    tags: ['購物', 'outlet', '親子'],
+    localName: '沖縄アウトレットモール あしびなー',
+    localAddress: '沖縄県豊見城市豊崎1-188',
+    checkedAt: '2026-12-26'
+  },
   // ==================== 韓國・濟州島 ====================
   // 座標於 2026-12-13 以 OpenStreetMap 查證
   {
@@ -2078,6 +2098,7 @@ const SCENE_TAGS_BY_ID: Record<string, string[]> = {
   'shikoku-matsuyama-castle': ['長輩好走'],
   'okinawa-churaumi': ['雨天室內', '長輩好走', '推車友善'],
   'okinawa-parco-city': ['雨天室內', '推車友善'],
+  'okinawa-ashibinaa': ['雨天室內', '推車友善'],
   'jeju-osulloc': ['雨天室內', '推車友善'],
   'jeju-cheonjiyeon': ['長輩好走'],
   // 一人友善：一人份麵食／湯飯／拉麵吧台

@@ -174,6 +174,13 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'okinawa-churaumi', b: 'okinawa-junglia', transitMinutes: 40, transitLine: '奧利安本部飯店搭園方接駁巴士', carMinutes: 30 },
   { a: 'okinawa-kokusai-dori', b: 'okinawa-kouri-island', transitMinutes: 135, transitLine: 'TK06 巴士⇄古宇利島', carMinutes: 100, nameRadiusKm: 1.5 },
   { a: 'okinawa-naha-airport', b: 'okinawa-kouri-island', transitMinutes: 135, transitLine: 'TK06 巴士⇄古宇利島', carMinutes: 100, nameRadiusKm: 1.5 },
+  // Ashibinaa 2026-12-26 查證（Ashibinaa 官網交通頁 ashibinaa.com/page/access.html：
+  // 機場 95 番約 18 分、TK02 ウミカジライナー繞瀨長島約 30 分、自駕約 15 分；
+  // 縣廳北口 56 號約 35 分（Yahoo 路線情報 2026-12-10 班次實查）、國際通入口 TK02 直達約 42 分；
+  // 瀨長島⇄Ashibinaa TK02 時刻表站間約 10 分、自駕約 10 分（沖繩觀光情報おきなわ物語））
+  { a: 'okinawa-naha-airport', b: 'okinawa-ashibinaa', transitMinutes: 20, transitLine: '那霸巴士 95 號直達（約 18 分）', carMinutes: 15, nameRadiusKm: 1.5 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-ashibinaa', transitMinutes: 40, transitLine: '縣廳北口搭琉球巴士 56 號／國際通入口 TK02 直達', carMinutes: 25, nameRadiusKm: 1.5 },
+  { a: 'okinawa-senagajima', b: 'okinawa-ashibinaa', transitMinutes: 12, transitLine: 'TK02 ウミカジライナー（約 10 分）', carMinutes: 10 },
   // 範本行程補齊路段
   { a: 'kansai-kiyomizu', b: 'kansai-usj', transitMinutes: 65, transitLine: '京阪本線 → JR 環狀線／夢咲線', carMinutes: 55 },
   { a: 'kansai-usj', b: 'kansai-osaka-castle', transitMinutes: 35, transitLine: 'JR 夢咲線 → 環狀線至大阪城公園', carMinutes: 25 },
