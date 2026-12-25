@@ -8,7 +8,12 @@ import type { CityGuide } from '~/types/travel'
 // 氣候同行卡仁川機場只能下車不能上車、DSP Pick 3 含 Theme Park ₩70,000）；
 // 南海電鐵／JR 西日本／KATE／SURUTTO KANSAI（Rapi:t 數位票 ¥1,410 最快 34 分、
 // HARUKA 京都優惠票 2026-11-01 起 ¥2,700、大阪周遊卡 ¥3,500／¥5,000、
-// Kansai Railway Pass LITE ¥5,200／¥6,500）。價格會變，出發前以官方公告為準。
+// Kansai Railway Pass LITE ¥5,200／¥6,500）。
+// 2026-12-26 官方查證東京／四國：京成 Skyliner ¥2,580（線上 ¥2,310）、N'EX 東京 ¥3,140
+// 來回 ¥5,200、TYO-NRT ¥1,500、地鐵券與 JR 東京廣域券 2026-03-14 新價
+// （¥1,000／1,500／2,000、¥16,000）；高松機場巴士 ¥1,300、松山利木津道後 ¥1,200、
+// ALL SHIKOKU 2026-12-01 新價 3 日 ¥15,000／7 日 ¥23,000、琴電フリー與伊予鐵 1Day。
+// 價格會變，出發前以官方公告為準。
 export const CITY_GUIDES: CityGuide[] = [
   {
     citySlug: 'busan',
@@ -421,17 +426,17 @@ export const CITY_GUIDES: CityGuide[] = [
       { name: '東京站・銀座', note: '轉車最方便，往迪士尼、鎌倉、富士山都順；住宿偏商務價。' }
     ],
     passes: [
-      { name: '東京地鐵券（24／48／72 小時）', priceText: '¥1,000／¥1,500／¥2,000（2026-03-14 起新價）', coverage: '東京 Metro 9 線＋都營地鐵 4 線無限搭，不含 JR；連續小時計，不是自然日', recommendedIf: '一天搭 4 趟以上地鐵、行程都在地鐵沿線；主要搭 JR 山手線就別買', affiliateUrl: 'https://www.kkday.com/zh-tw/product/5989-24-48-72-hr-tokyo-subway-ticket-japan' },
+      { name: '東京地鐵券（24／48／72 小時）', priceText: '¥1,000／¥1,500／¥2,000（2026-03-14 起新價）', coverage: '東京 Metro 9 線＋都營地鐵 4 線無限搭，不含 JR；連續小時計，不是自然日', recommendedIf: '一天搭 5 趟以上地鐵、行程都在地鐵沿線；主要搭 JR 山手線就別買', affiliateUrl: 'https://www.kkday.com/zh-tw/product/5989-24-48-72-hr-tokyo-subway-ticket-japan' },
       { name: 'Suica / Welcome Suica', priceText: 'Welcome Suica 無押金、28 天有效；一般 Suica 押金 ¥500', coverage: '電車、地鐵、巴士、便利商店都能刷', recommendedIf: '大多數人的首選，搭多少付多少，不用算回本', affiliateUrl: 'https://www.klook.com/activity/16917-suica-ic-card-tokyo/' },
       { name: 'JR 東京廣域周遊券（3 日）', priceText: '¥16,000（連續 3 天，2026-03-14 起新價）', coverage: 'JR 東日本線含新幹線特急指定席、東京單軌、富士急行等；不能搭東海道新幹線', recommendedIf: '3 天內要跑富士山、輕井澤、日光這類遠程，單買車票加總超過 ¥16,000 再買', affiliateUrl: 'https://www.jreast.co.jp/zh-CHT/multi/pass/tokyowidepass.html' }
     ],
     quickPairs: [
-      { fromPlaceId: 'tokyo-asakusa', toPlaceId: 'tokyo-disney', recommendedLine: '淺草線到東銀座轉有樂町線到新木場，再轉 JR 京葉線到舞濱', minutes: 55, fareText: '約 ¥500' },
-      { fromPlaceId: 'tokyo-asakusa', toPlaceId: 'tokyo-ikebukuro', recommendedLine: '銀座線到上野轉 JR 山手線', minutes: 35, fareText: '約 ¥300' }
+      { fromPlaceId: 'tokyo-asakusa', toPlaceId: 'tokyo-disney', recommendedLine: '淺草線到東銀座轉有樂町線到新木場，再轉 JR 京葉線到舞濱', minutes: 55, fareText: '約 ¥550' },
+      { fromPlaceId: 'tokyo-asakusa', toPlaceId: 'tokyo-ikebukuro', recommendedLine: '銀座線到上野轉 JR 山手線', minutes: 35, fareText: '¥390' }
     ],
     faqs: [
       { question: '成田機場搭 Skyliner 還是 N’EX？', answer: '看住哪。住上野、淺草搭 Skyliner，最快 36 分到日暮里；住東京站、新宿、澀谷搭 N’EX 直達不用轉。兩台都全車指定席，拖大行李都舒服。' },
-      { question: '東京地鐵券划算嗎？', answer: '24 小時 ¥1,000，一天搭 4 趟以上地鐵才回本，而且不含 JR。行程主要在山手線沿線（新宿、澀谷、池袋、上野）就刷 Suica，不要硬買。' },
+      { question: '東京地鐵券划算嗎？', answer: '24 小時 ¥1,000，一天搭 5–6 趟地鐵才回本，而且不含 JR。行程主要在山手線沿線（新宿、澀谷、池袋、上野）就刷 Suica，不要硬買。' },
       { question: '去迪士尼怎麼搭？', answer: '搭 JR 京葉線到舞濱站，陸地步行約 7 分鐘、海洋再轉迪士尼度假區線。開園前 30 分鐘到入口排隊，入園先用官方 App 買 DPA，待到閉園看煙火再走。' }
     ]
   },
@@ -483,7 +488,7 @@ export const CITY_GUIDES: CityGuide[] = [
     airportRoutes: [
       { name: '高松機場巴士（機場 → 高松站）', durationMinutes: 45, costText: '高松站 ¥1,300／瓦町 ¥1,000', frequency: '配合航班發車，每月時刻會變', bestFor: '住高松站、瓦町、栗林公園一帶；回程有些班次不經瓦町，先看時刻表' },
       { name: '松山機場利木津巴士（機場 → 道後溫泉）', durationMinutes: 40, costText: 'JR 松山站 ¥1,000／道後溫泉 ¥1,200（無現金便宜 ¥20）', frequency: '不是每班都到道後溫泉，上車前看車頭終點', bestFor: '住道後溫泉直達最省事；一般路線巴士較便宜但慢，JR 松山站 ¥530' },
-      { name: 'JR 特急（高松 ⇄ 松山）', durationMinutes: 150, costText: '依指定席與距離，Pass 含普通車指定席', frequency: 'しおかぜ號約每小時一班', bestFor: '高松進松山出、或兩邊都玩，搭特急串起來不用走回頭路' }
+      { name: 'JR 特急（高松 ⇄ 松山）', durationMinutes: 150, costText: '依指定席與距離，Pass 含普通車指定席', frequency: 'いしづち號約每小時一班', bestFor: '高松進松山出、或兩邊都玩，搭特急串起來不用走回頭路' }
     ],
     areas: [
       { name: '高松站・瓦町', note: '栗林公園、琴平、小豆島渡輪都從這裡出發，住宿和吃喝最集中。' },
@@ -498,11 +503,11 @@ export const CITY_GUIDES: CityGuide[] = [
     quickPairs: [
       { fromPlaceId: 'shikoku-takamatsu-airport', toPlaceId: 'shikoku-ritsurin', recommendedLine: '機場巴士到栗林公園前下車', minutes: 23, fareText: '¥1,000' },
       { fromPlaceId: 'shikoku-matsuyama-airport', toPlaceId: 'shikoku-dogo-onsen', recommendedLine: '利木津巴士直達道後溫泉站前', minutes: 40, fareText: '¥1,200' },
-      { fromPlaceId: 'shikoku-ritsurin', toPlaceId: 'shikoku-kotohira', recommendedLine: '琴電栗林公園站搭琴平線到琴電琴平', minutes: 60, fareText: '約 ¥650' }
+      { fromPlaceId: 'shikoku-ritsurin', toPlaceId: 'shikoku-kotohira', recommendedLine: '琴電栗林公園站搭琴平線到琴電琴平', minutes: 60, fareText: '¥760' }
     ],
     faqs: [
-      { question: 'ALL SHIKOKU Rail Pass 還划算嗎？', answer: '2026-12-01 起 3 日 ¥15,000、7 日 ¥23,000，含特急普通車指定席和琴電，但伊予鐵道和小豆島渡輪已經退出。跨城市多段特急才划算，只玩高松或只玩松山就單買。' },
-      { question: '高松到松山怎麼去？', answer: '搭 JR 特急しおかぜ號約 2 小時半，沿瀨戶內海走。住宿高松和松山各排幾晚，不要當天來回。' },
+      { question: 'ALL SHIKOKU Rail Pass 還划算嗎？', answer: '2026-12-01 起 3 日 ¥15,000、7 日 ¥23,000，含特急普通車指定席和琴電，但不包含伊予鐵道和小豆島渡輪。跨城市多段特急才划算，只玩高松或只玩松山就單買。' },
+      { question: '高松到松山怎麼去？', answer: '搭 JR 特急いしづち號約 2 小時半，沿瀨戶內海走。住宿高松和松山各排幾晚，不要當天來回。' },
       { question: 'JR 松山站和松山市站一樣嗎？', answer: '不一樣。JR 松山站是 JR 的站，松山市站是伊予鐵道的站，兩站步行約 15 分鐘或搭路面電車，轉車要留時間。' }
     ]
   }
