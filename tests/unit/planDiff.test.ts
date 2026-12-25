@@ -45,6 +45,11 @@ describe('describePlanDifferences：共編衝突時兩邊哪裡不一樣', () =>
     expect(describePlanDifferences(mine, theirs)).toEqual(['航班', '住宿', '已買的票券'])
   })
 
+  it('季節裝飾改了看得到名稱', () => {
+    const theirs = { ...base(), handbookSeasonStyle: 'off' as const }
+    expect(describePlanDifferences(base(), theirs)).toEqual(['季節裝飾'])
+  })
+
   it('只差在沒列名的欄位：至少回「其他設定」，不會說沒差異', () => {
     const theirs = { ...base(), dismissedRouteDays: ['d1:a>b'] }
     expect(describePlanDifferences(base(), theirs)).toEqual(['其他設定'])

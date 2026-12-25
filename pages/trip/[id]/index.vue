@@ -19,7 +19,7 @@ import PictureBookSheet from "~/components/planner/PictureBookSheet.vue";
 import SeasonDecor from "~/components/planner/SeasonDecor.vue";
 import ThemeBand from "~/components/planner/ThemeBand.vue";
 import { SEASON_LABEL, decorSeasonFor } from "~/utils/bookSeason";
-import { readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from "~/utils/seasonStyle";
+import { readSeasonStyleLocal, resolveSeasonStyle, saveSeasonStyle, seasonStyleToValue, type SeasonCard, type SeasonCardStyle } from "~/utils/seasonStyle";
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
 import { DEFAULT_TRIP_THEME, parseTripTheme, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
 import { pickTripTrinkets } from "~/utils/tripTrinkets";
@@ -86,16 +86,16 @@ const handbookTheme = computed<TripThemeId>(
   () => resolveHandbookTheme({ query: route.query.theme, local: localTheme.value, saved: state.value?.handbookTheme }) || DEFAULT_TRIP_THEME,
 );
 const isPicturebookTheme = computed(() => handbookTheme.value === "crayon");
-// 季節裝飾看出發日月份（冬天整季都是聖誕老公公那套），每種風格都套；預設繪本風，記在這台裝置（圖卡另外選）
+// 季節裝飾看出發日月份（冬天整季都是聖誕老公公那套），每種風格都套；
+// 款式跟風格同三層來源：網址 ?season= ＞ 這台裝置 ＞ 行程存的，沒選過預設繪本風
 const handbookSeason = computed(() => (state.value ? decorSeasonFor(state.value.startDate) : null));
-const seasonStyle = ref<SeasonCardStyle | null>(null);
+const localSeasonStyle = ref<string | null>(null);
+const seasonStyle = computed<SeasonCardStyle | null>(() =>
+  resolveSeasonStyle({ query: route.query.season, local: localSeasonStyle.value, saved: state.value?.handbookSeasonStyle }),
+);
 const handbookSeasonCard = computed<SeasonCard | null>(() =>
   handbookSeason.value && seasonStyle.value ? { season: handbookSeason.value, style: seasonStyle.value } : null,
 );
-function setSeasonStyle(style: SeasonCardStyle | null) {
-  seasonStyle.value = style;
-  saveSeasonStyle("handbook", tripId.value, style);
-}
 const showStyleSheet = ref(false);
 const savingTheme = ref(false);
 watch(handbookTheme, (t) => { if (t === "crayon") loadHuninnFont(); }, { immediate: true });
@@ -724,7 +724,7 @@ function rememberLocalTheme(theme: TripThemeId | "") {
   }
 }
 
-async function saveThemeToCloud(theme: TripThemeId): Promise<boolean> {
+async function saveAppearanceToCloud(patch: Partial<PlannerState>): Promise<boolean> {
   // 版本衝突（旅伴剛改過）就拿最新版再存一次
   for (let attempt = 0; attempt < 2; attempt++) {
     if (!state.value || cloudVersion.value === null) return false;
@@ -732,11 +732,11 @@ async function saveThemeToCloud(theme: TripThemeId): Promise<boolean> {
       `/api/trips/${encodeURIComponent(tripId.value)}`,
       {
         method: "PUT",
-        body: { editKey: localEditKey.value, version: cloudVersion.value, plan: { ...state.value, handbookTheme: theme } },
+        body: { editKey: localEditKey.value, version: cloudVersion.value, plan: { ...state.value, ...patch } },
       },
     );
     if (!res?.conflict && res?.trip) {
-      state.value = { ...state.value, handbookTheme: theme };
+      state.value = { ...state.value, ...patch };
       cloudVersion.value = res.trip.version;
       return true;
     }
@@ -762,7 +762,7 @@ async function setHandbookTheme(theme: TripThemeId) {
   rememberLocalTheme(theme);
   savingTheme.value = true;
   try {
-    const saved = await saveThemeToCloud(theme);
+    const saved = await saveAppearanceToCloud({ handbookTheme: theme });
     if (saved) {
       rememberLocalTheme("");
       showToast(`已換成「${tripThemeLabel(theme)}」，旅伴打開也是這個風格`);
@@ -773,6 +773,38 @@ async function setHandbookTheme(theme: TripThemeId) {
     showToast(`已換成「${tripThemeLabel(theme)}」，但沒存到雲端（可能離線），只改這台裝置`);
   } finally {
     savingTheme.value = false;
+  }
+}
+
+// 選季節款式比照風格：有共編金鑰存進雲端行程，旅伴打開同一個款式（選「不用」也一樣）；
+// 沒有金鑰只記在這台裝置
+async function setSeasonStyle(style: SeasonCardStyle | null) {
+  if (!state.value) return;
+  if (route.query.season) {
+    void router.replace({ query: { ...route.query, season: seasonStyleToValue(style) } });
+  }
+  const canSaveToCloud = Boolean(localEditKey.value) && cloudVersion.value !== null;
+  if (!canSaveToCloud) {
+    if (style === seasonStyle.value) return;
+    localSeasonStyle.value = seasonStyleToValue(style);
+    saveSeasonStyle(tripId.value, style);
+    showToast("季節裝飾只改這台裝置的外觀");
+    return;
+  }
+  if (style === resolveSeasonStyle({ saved: state.value.handbookSeasonStyle }) && !localSeasonStyle.value) return;
+  localSeasonStyle.value = seasonStyleToValue(style);
+  saveSeasonStyle(tripId.value, style);
+  try {
+    const saved = await saveAppearanceToCloud({ handbookSeasonStyle: seasonStyleToValue(style) });
+    if (saved) {
+      localSeasonStyle.value = null;
+      saveSeasonStyle(tripId.value, "");
+      showToast("季節裝飾已存好，旅伴打開也是這個款式");
+    } else {
+      showToast("旅伴正在改行程，季節裝飾先只換這台，等一下再選一次");
+    }
+  } catch {
+    showToast("季節裝飾沒存到雲端（可能離線），只改這台裝置");
   }
 }
 
@@ -894,7 +926,7 @@ onMounted(async () => {
   // 檢查本機是否有此行程的編輯權限
   try {
     localTheme.value = localStorage.getItem(`tripfly_handbook_theme_${tripId.value}`) || "";
-    seasonStyle.value = readSeasonStyle("handbook", tripId.value);
+    localSeasonStyle.value = readSeasonStyleLocal(tripId.value);
     const savedKey = localStorage.getItem(`tripfly_edit_key_${tripId.value}`) || "";
     localEditKey.value = savedKey;
     const hasLocalDraft = Boolean(localStorage.getItem(`tripfly_planner_v2_${tripId.value}`));
@@ -1656,8 +1688,10 @@ onBeforeUnmount(() => {
       :state="state"
       :city-label="cityLabel"
       :initial-theme="handbookTheme"
+      :initial-season-style="seasonStyle"
       :handbook-url="cloudHandbookUrl"
       @update:theme="setHandbookTheme"
+      @update:season-style="setSeasonStyle"
       @close="showExportModal = false"
     />
   </div>

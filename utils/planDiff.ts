@@ -19,6 +19,7 @@ const TOP_LABELS: Array<[keyof PlannerState | Array<keyof PlannerState>, string]
   ['ownedPassIds', '已買的票券'],
   ['customPlaces', '自訂景點'],
   ['handbookTheme', '手冊風格'],
+  ['handbookSeasonStyle', '季節裝飾'],
 ]
 
 /** 去掉空值（undefined／null／''／[]／{}），兩邊一個沒填、一個填空的不算不一樣 */

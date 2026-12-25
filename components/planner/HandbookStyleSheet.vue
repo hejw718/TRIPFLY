@@ -92,7 +92,6 @@ const THEME_THUMB_STICKER = {
             <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#566C7C]'">{{ opt.label }}</span>
           </button>
         </div>
-        <p class="mt-1.5 text-mini text-[#566C7C]">只改這台手機的手冊；傳給旅伴的圖片在「傳給旅伴」另外選</p>
       </template>
     </div>
   </BottomSheet>

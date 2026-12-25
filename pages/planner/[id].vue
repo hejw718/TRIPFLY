@@ -4525,6 +4525,7 @@ function onAlertAction(key: "rain-swap") {
           :city-label="currentCityLabel"
           :handbook-url="cloudTripId ? tripGuideShareUrl : ''"
           @update:theme="(t) => { if (!isReadonly) state.handbookTheme = t; }"
+          @update:season-style="(s) => { if (!isReadonly) state.handbookSeasonStyle = s ?? 'off'; }"
         >
           <template #share-links>
             <div v-if="creatingCloudTrip" class="py-3.5">

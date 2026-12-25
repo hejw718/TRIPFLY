@@ -48,6 +48,24 @@ describe('buildHandbookShareUrl', () => {
       buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'blueprint', savedTheme: 'crayon', encode })
     ).toBe('https://x/trip/a1?theme=blueprint')
   })
+  it('雲端行程：季節款式跟行程存的不同才加 ?season=，與 theme 正確串接', () => {
+    expect(
+      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'bento', season: null, encode })
+    ).toBe('https://x/trip/a1?season=off')
+    expect(
+      buildHandbookShareUrl('https://x', {
+        tripId: 'a1', cloudUrl: 'https://x/trip/a1?day=2', theme: 'blueprint', savedTheme: 'crayon',
+        season: 'sticker', savedSeason: 'off', encode
+      })
+    ).toBe('https://x/trip/a1?day=2&theme=blueprint&season=sticker')
+    // 跟行程存的一樣（含沒存過＝繪本風）就不加
+    expect(
+      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'bento', season: 'cozy', encode })
+    ).toBe('https://x/trip/a1')
+    expect(
+      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'bento', season: null, savedSeason: 'off', encode })
+    ).toBe('https://x/trip/a1')
+  })
   it('沒有雲端：用 ?data= 快照', () => {
     expect(buildHandbookShareUrl('https://x', { tripId: 'local 1', theme: 'crayon', encode })).toBe('https://x/trip/local%201?data=TOKEN')
   })
@@ -59,5 +77,9 @@ describe('分享快照帶著手冊風格', () => {
     expect(withTheme?.handbookTheme).toBe('squishy')
     const without = decodePlannerSharePayload(encodePlannerSharePayload(makeState()), 'x')
     expect(without?.handbookTheme).toBeUndefined()
+    // 季節款式（含明確不用）一起帶；舊快照沒有 ss 安靜落回未設定
+    const off = decodePlannerSharePayload(encodePlannerSharePayload(makeState({ handbookSeasonStyle: 'off' })), 'x')
+    expect(off?.handbookSeasonStyle).toBe('off')
+    expect(without?.handbookSeasonStyle).toBeUndefined()
   })
 })

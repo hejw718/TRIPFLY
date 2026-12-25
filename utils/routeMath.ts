@@ -12,6 +12,7 @@ function getKnownPlaceById(id: string) {
 }
 import { resolveDestinationProfile } from '~/utils/destination'
 import { parseTripTheme } from '~/utils/tripTheme'
+import { parseSeasonStyle } from '~/utils/seasonStyle'
 import { sanitizeMeetup } from '~/utils/dayMeetup'
 import type { FlightSchedule, Place, PlannerState, SegmentOverride, StopMealTag } from '~/types/travel'
 
@@ -1503,6 +1504,7 @@ export function encodePlannerSharePayload(state: PlannerState): string {
     // 自訂目的地必須一起編碼，否則分享／複製後會掉回 cityId 的釜山預設
     cd: state.customDestination?.trim() || undefined,
     th: state.handbookTheme || undefined,
+    ss: state.handbookSeasonStyle || undefined,
     sd: state.startDate || undefined,
     m: state.transportMode,
     // 當地端的抵達／回程機場（多據點城市選了不同機場進出）跟著走，否則航班卡只剩「當地」
@@ -1677,6 +1679,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
       cityId: parsed.c || 'busan',
       customDestination: typeof parsed.cd === 'string' ? parsed.cd : undefined,
       handbookTheme: parseTripTheme(parsed.th) || undefined,
+      handbookSeasonStyle: parseSeasonStyle(parsed.ss),
       startDate: typeof parsed.sd === 'string' ? parsed.sd : undefined,
       transportMode: parsed.m === 'car' ? 'car' : parsed.m === 'taxi' ? 'taxi' : 'transit',
       flight:

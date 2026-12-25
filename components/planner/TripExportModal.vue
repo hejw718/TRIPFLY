@@ -18,7 +18,7 @@ import {
 import type { PlannerState } from '~/types/travel'
 import { DEFAULT_TRIP_THEME, THEME_PAPER_BG, TRIP_THEME_OPTIONS, buildHandbookShareUrl, parseTripTheme, type TripThemeId } from '~/utils/tripTheme'
 import { SEASON_LABEL, decorSeasonFor } from '~/utils/bookSeason'
-import { SEASON_STYLE_OPTIONS, readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle } from '~/utils/seasonStyle'
+import { SEASON_STYLE_OPTIONS, readSeasonStyleLocal, resolveSeasonStyle, saveSeasonStyle, seasonStyleToValue, type SeasonCard, type SeasonCardStyle } from '~/utils/seasonStyle'
 
 const props = withDefaults(
   defineProps<{
@@ -28,6 +28,8 @@ const props = withDefaults(
     state: PlannerState
     cityLabel?: string
     initialTheme?: TripThemeId | null
+    /** 手冊頁目前套用的季節款式（含網址 ?season=）；規劃器不傳，讀裝置與行程存的 */
+    initialSeasonStyle?: SeasonCardStyle | null
     /** 雲端手冊網址（規劃器傳入）：有就分享這個，旅伴看到的會跟著編輯更新 */
     handbookUrl?: string
   }>(),
@@ -36,6 +38,7 @@ const props = withDefaults(
     inline: false,
     cityLabel: '',
     initialTheme: null,
+    initialSeasonStyle: undefined,
     handbookUrl: ''
   }
 )
@@ -44,6 +47,8 @@ const emit = defineEmits<{
   (e: 'close'): void
   /** 選了風格：規劃器／手冊頁存進行程 handbookTheme，旅伴打開手冊就是這個風格 */
   (e: 'update:theme', theme: TripThemeId): void
+  /** 選了季節款式：存進行程 handbookSeasonStyle，手冊與圖片同一個款式 */
+  (e: 'update:season-style', style: SeasonCardStyle | null): void
 }>()
 
 const router = useRouter()
@@ -63,18 +68,32 @@ watch(
 function selectTheme(theme: TripThemeId) {
   selectedTheme.value = theme
   emit('update:theme', theme)
-  // 點了風格就是想看那個樣子：這次的圖片先不套季節款（手冊上的季節裝飾不動）
-  seasonChoice.value = null
 }
-// 季節圖卡（看出發日月份）：預設不用、照常駐風格；選了就記在這台裝置（跟手冊的季節裝飾各記各的）
+// 季節裝飾（看出發日月份）跟手冊同一個款式：網址／手冊頁目前的 ＞ 這台裝置 ＞ 行程存的，
+// 沒選過預設繪本風。圖片版面擠到要縮字（超長行程全程圖）時先讓位，手冊上還是有
 const decorSeason = computed(() => decorSeasonFor(props.state.startDate))
 const seasonChoice = ref<SeasonCardStyle | null>(null)
-const seasonCard = computed<SeasonCard | null>(() =>
-  decorSeason.value && seasonChoice.value ? { season: decorSeason.value, style: seasonChoice.value } : null
+const seasonSuppressedForLongTrip = computed(
+  () =>
+    Boolean(seasonChoice.value) &&
+    !isDayMode.value &&
+    (model.value.daysCount > 8 || model.value.totalStops > 60)
 )
+const seasonCard = computed<SeasonCard | null>(() =>
+  decorSeason.value && seasonChoice.value && !seasonSuppressedForLongTrip.value
+    ? { season: decorSeason.value, style: seasonChoice.value }
+    : null
+)
+function refreshSeasonChoice() {
+  seasonChoice.value =
+    props.initialSeasonStyle !== undefined
+      ? props.initialSeasonStyle
+      : resolveSeasonStyle({ local: readSeasonStyleLocal(props.state.id), saved: props.state.handbookSeasonStyle })
+}
 function selectSeasonStyle(style: SeasonCardStyle | null) {
   seasonChoice.value = style
-  saveSeasonStyle('card', props.state.id, style)
+  saveSeasonStyle(props.state.id, style)
+  emit('update:season-style', style)
 }
 const captureHostRef = ref<HTMLElement | null>(null)
 const captureCardRef = ref<InstanceType<typeof TripFullImageCard> | null>(null)
@@ -97,8 +116,8 @@ function measurePreview() {
 }
 
 const isActive = computed(() => props.inline || props.open)
-// 每次打開面板讀這台裝置選過的季節款式（手冊頁可能剛換過）
-watch(isActive, (active) => { if (active) seasonChoice.value = readSeasonStyle('card', props.state.id) }, { immediate: true })
+// 每次打開面板重讀季節款式（手冊頁可能剛換過）
+watch(isActive, (active) => { if (active) refreshSeasonChoice() }, { immediate: true })
 
 async function setupPreviewObserver() {
   await nextTick()
@@ -280,7 +299,14 @@ function currentHandbookUrl(): string {
     cloudUrl: props.handbookUrl || undefined,
     theme: selectedTheme.value,
     savedTheme: props.state.handbookTheme,
-    encode: () => encodePlannerSharePayload({ ...props.state, handbookTheme: selectedTheme.value })
+    season: seasonChoice.value,
+    savedSeason: props.state.handbookSeasonStyle,
+    encode: () =>
+      encodePlannerSharePayload({
+        ...props.state,
+        handbookTheme: selectedTheme.value,
+        handbookSeasonStyle: seasonStyleToValue(seasonChoice.value)
+      })
   })
 }
 
@@ -478,9 +504,9 @@ function handleOpenPrintPage() {
         </button>
         <span class="text-desc text-[#566C7C]">手冊和圖片一起換</span>
       </div>
-      <!-- 季節圖卡：只影響圖片，手冊的季節裝飾另外選 -->
+      <!-- 季節裝飾：手冊與圖片同一個款式，選了存進行程旅伴也看得到 -->
       <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}圖卡`" data-testid="season-style-picker">
-        <span class="text-desc mr-1 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}圖卡</span>
+        <span class="text-desc mr-1 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}裝飾</span>
         <button
           v-for="opt in SEASON_STYLE_OPTIONS"
           :key="opt.label"
@@ -579,7 +605,7 @@ function handleOpenPrintPage() {
             >
               {{
                 isVeryLongTrip
-                  ? '天數和站點很多，全程圖會很長、字會明顯縮小；改用一天一張或傳連結會更清楚。'
+                  ? '天數和站點很多，全程圖會很長、字會明顯縮小，季節裝飾先不套在圖片上（手冊上還是有）；改用一天一張或傳連結會更清楚。'
                   : '天數較多，全程圖的字會自動縮小一點，放大看還是清楚的。'
               }}
             </p>

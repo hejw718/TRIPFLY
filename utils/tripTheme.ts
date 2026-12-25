@@ -1,3 +1,5 @@
+import { resolveSeasonStyle, seasonStyleToValue, type SeasonCardStyle } from '~/utils/seasonStyle'
+
 /**
  * 出門手冊、全程一張圖與 AI prompt 共用的風格主題。
  * 匯出彈窗選一次，手冊連結用 ?theme= 帶著走；沒有參數的舊連結維持原樣。
@@ -70,7 +72,8 @@ export function resolveHandbookTheme(input: {
 
 /**
  * 「分享手冊連結」的網址。雲端行程分享雲端網址（旅伴看到的跟著編輯更新），
- * 選的風格跟行程存的不同時才加 ?theme=；沒有雲端時用 ?data= 快照（快照裡已帶風格）。
+ * 選的風格／季節款式跟行程存的不同時才加 ?theme=／?season=，確保旅伴看到選的樣子；
+ * 沒有雲端時用 ?data= 快照（快照裡已帶風格與季節款式）。
  */
 export function buildHandbookShareUrl(
   origin: string,
@@ -79,13 +82,22 @@ export function buildHandbookShareUrl(
     cloudUrl?: string
     theme: TripThemeId
     savedTheme?: string | null
+    season?: SeasonCardStyle | null
+    savedSeason?: unknown
     encode: () => string
   }
 ): string {
   if (input.cloudUrl) {
-    if (input.theme === (parseTripTheme(input.savedTheme) || DEFAULT_TRIP_THEME)) return input.cloudUrl
+    const params: string[] = []
+    if (input.theme !== (parseTripTheme(input.savedTheme) || DEFAULT_TRIP_THEME)) {
+      params.push(`theme=${encodeURIComponent(input.theme)}`)
+    }
+    if (input.season !== undefined && input.season !== resolveSeasonStyle({ saved: input.savedSeason })) {
+      params.push(`season=${seasonStyleToValue(input.season)}`)
+    }
+    if (!params.length) return input.cloudUrl
     const sep = input.cloudUrl.includes('?') ? '&' : '?'
-    return `${input.cloudUrl}${sep}theme=${encodeURIComponent(input.theme)}`
+    return `${input.cloudUrl}${sep}${params.join('&')}`
   }
   return `${origin}/trip/${encodeURIComponent(input.tripId)}?data=${encodeURIComponent(input.encode())}`
 }

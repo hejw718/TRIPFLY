@@ -459,7 +459,8 @@ export interface PlannerState {
   cityId: CityId
   customDestination?: string // 自訂其他國家／城市名稱（例如 "泰國曼谷"、"法國巴黎"），有填時啟用全球搜尋
   customDestinationLookup?: DestinationLookup // 名單查不到時 AI 查得的時區／機場／國家／幣別
-  handbookTheme?: 'bento' | 'squishy' | 'blueprint' | 'crayon' // 出門手冊風格（手冊頁或匯出面板選，旅伴打開同一個風格）；舊存檔的舊代號由 parseTripTheme 對應
+  handbookTheme?: 'bento' | 'squishy' | 'blueprint' | 'crayon' | 'sticker-journal' | 'washi' | 'korean-diary' // 出門手冊風格（手冊頁或匯出面板選，旅伴打開同一個風格）；舊存檔的舊代號由 parseTripTheme 對應
+  handbookSeasonStyle?: 'cozy' | 'sticker' | 'off' // 季節裝飾款式（手冊頁或匯出面板選，旅伴打開同一個款式）；'off'＝不用，沒選過預設繪本風
   startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
   startDateIsDefault?: boolean // 出發日期是系統先補的預設值（原文沒寫、使用者還沒改），畫面要標「預設日期，可改」；使用者一改日期就清掉
   travelStyles?: string[] // 旅遊風格（慢旅放鬆/美食吃貨…），建立時選、之後可改
