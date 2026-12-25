@@ -18,7 +18,12 @@ export interface ReadinessIssue {
 export interface ReadinessDay {
   places: Place[]
   /** 與 places 同順序的抵達／離開時間（HH:MM，跨午夜會繞回 00:xx） */
-  timeline: Array<{ arrivalTime: string; departTime: string }>
+  timeline: Array<{
+    arrivalTime: string
+    departTime: string
+    /** computeDayTimeline 的未繞回分鐘；有的話優先採用 */
+    departMin?: number
+  }>
 }
 
 /** 最後一站在這之後才結束就算排太晚 */
@@ -26,6 +31,13 @@ export const LATE_END_MIN = 23 * 60
 
 /** 逐站把繞回午夜的時間接續起來，回傳每站離開時間（分鐘，可超過 1440） */
 function unwrapDepartMinutes(timeline: ReadinessDay['timeline']): number[] {
+  // computeDayTimeline 本來就握有未繞回的分鐘，有就直接用。
+  // 下面的回推只看「時間有沒有變小」，會把使用者指定的較早開始時間
+  // （例如第 2 站訂位 09:00、排在 11:30 的站之前）誤判成跨到隔天，
+  // 讓早上就結束的一天跳出「排到隔天 11:00」。
+  if (timeline.length > 0 && timeline.every((slot) => typeof slot.departMin === 'number')) {
+    return timeline.map((slot) => slot.departMin as number)
+  }
   const out: number[] = []
   let offset = 0
   let last = -1

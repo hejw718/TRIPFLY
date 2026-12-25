@@ -192,7 +192,13 @@ export function computeDelayedSchedule(
 // 輔助：從景點陣列與 timeline 建立 BaseScheduleStop[]
 export function buildBaseStopsFromTimeline(
   places: Place[],
-  timeline: Array<{ arrivalTime: string; departTime: string; stayMinutes: number }>,
+  timeline: Array<{
+    arrivalTime: string
+    departTime: string
+    stayMinutes: number
+    /** computeDayTimeline 的未繞回分鐘；跨午夜時才有正確的日偏移 */
+    arrivalMin?: number
+  }>,
   transportMode: 'transit' | 'car' | 'taxi',
   segmentOverrides?: Record<number, SegmentOverride>
 ): BaseScheduleStop[] {
@@ -214,7 +220,13 @@ export function buildBaseStopsFromTimeline(
     return {
       index: idx,
       place,
-      baseStartMin: slot ? hhmmToMinutes(slot.arrivalTime) : 9 * 60 + idx * 120,
+      // 讀未繞回的分鐘，否則跨午夜的站會被讀成凌晨的小數值：
+      // 鎖定站會算出 1440 分鐘的假衝突，「排到隔天凌晨」的提醒也會消失
+      baseStartMin: slot
+        ? typeof slot.arrivalMin === 'number'
+          ? slot.arrivalMin
+          : hhmmToMinutes(slot.arrivalTime)
+        : 9 * 60 + idx * 120,
       stayMinutes: slot ? slot.stayMinutes : place.stayMinutes || 60,
       travelToNextMinutes
     }

@@ -1116,6 +1116,14 @@ export interface TimelineItem {
   departTime: string
   stayMinutes: number
   gapMinutesBefore: number
+  /**
+   * 未繞回午夜的原始分鐘（跨日會大於 1440）。
+   * arrivalTime／departTime 是顯示字串，已對 1440 取模，
+   * 反解析回分鐘會把「隔天 02:18」讀成「當天 02:18」，
+   * 因此需要分鐘的下游（延誤引擎、當日提醒）一律讀這兩個欄位。
+   */
+  arrivalMin: number
+  departMin: number
 }
 
 // 依據每日出發時間、各站停留時間（支援自訂覆寫）、各站指定開始時間與站間交通／空檔覆寫，即時計算每一站的預估抵達與離開時刻
@@ -1198,6 +1206,7 @@ export function computeDayTimeline(
       lunchAnchored = true
     }
 
+    const arrivalMin = cursorMin
     const arrivalTime = formatMinutesToTime(cursorMin)
     const isReturnAirportStop =
       isAirportPlace(place) && idx > 0 && idx === places.length - 1
@@ -1258,7 +1267,7 @@ export function computeDayTimeline(
       cursorMin = departMin + travelMin + extraBuffer
     }
 
-    return { arrivalTime, departTime, stayMinutes: stayMin, gapMinutesBefore }
+    return { arrivalTime, departTime, stayMinutes: stayMin, gapMinutesBefore, arrivalMin, departMin }
   })
 }
 
