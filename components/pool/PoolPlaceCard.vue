@@ -10,6 +10,8 @@
 import { computed } from 'vue'
 import { isPoolRestaurant, isPoolSnack, poolAreaLabel, poolBadgeLabel, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
+import { isPaidAttractionStop } from '~/utils/ticketBinding'
+import { directTicketLinksFor } from '~/config/affiliates'
 import { stopStickerUrl } from '~/utils/stopSticker'
 
 const props = defineProps<{ place: PoolPlace }>()
@@ -27,6 +29,27 @@ const badgeClass = computed(() =>
       ? 'bg-[#FFF4E0] text-[#8A6A1E]'
       : 'bg-[#EAF2EE] text-[#4A6B5D]'
 )
+// 需購票與購票連結是兩件事：101 個需購票的地點裡只有 18 個有直達商品頁，
+// 所以「需購票」一律標出來（那本身就是要先知道的事），連結有才給，
+// 沒有不用搜尋頁充數（跟 config/affiliates 開頭那條原則一致）。
+const needsTicket = computed(() =>
+  isPaidAttractionStop({
+    placeId: props.place.id,
+    name: props.place.name,
+    category: props.place.category,
+    tags: props.place.tags,
+  })
+)
+const ticketLinks = computed(() =>
+  needsTicket.value
+    ? directTicketLinksFor(
+        props.place.name,
+        `pool_${props.place.poolSlug}`,
+        props.place.affiliate ? { provider: props.place.affiliate.provider, url: props.place.affiliate.url } : null
+      )
+    : []
+)
+
 const hasDetails = computed(
   () => Boolean(props.place.openHours) || props.place.estimatedCostTwd > 0 || Boolean(buildPlaceMapLink(props.place))
 )
@@ -79,7 +102,25 @@ const hoursLine = computed(() => {
         <p class="mt-2 text-desc text-[#33475B]">{{ place.summary }}</p>
         <p v-if="place.tips" class="mt-1.5 text-desc text-[#4A6B5D]">{{ place.tips }}</p>
 
-        <p v-if="stayLabel(place.stayMinutes) || hoursLine" class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
+        <p v-if="needsTicket" class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label">
+          <span class="inline-flex items-center gap-1.5 text-[#9A5B1E]">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
+            需購票
+          </span>
+          <template v-if="ticketLinks.length">
+            <span aria-hidden="true" class="text-[#D7E1E8]">|</span>
+            <a
+              v-for="link in ticketLinks"
+              :key="link.provider"
+              :href="link.url"
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              class="font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+            >{{ link.provider }} 購票 ↗</a>
+          </template>
+        </p>
+
+        <p v-if="stayLabel(place.stayMinutes) || hoursLine" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
           <span v-if="stayLabel(place.stayMinutes)" class="inline-flex items-center gap-1.5">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
             約 {{ stayLabel(place.stayMinutes) }}

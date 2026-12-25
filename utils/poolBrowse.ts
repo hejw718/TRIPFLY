@@ -33,6 +33,8 @@ export interface PoolCity {
   checked: number
   /** 最近一次查證日期，sitemap lastmod 用 */
   latestCheckedAt: string
+  /** 內建城市才有：清單卡用它挑城市插畫；自訂目的地是 undefined，插畫走通用款 */
+  cityId?: string
 }
 
 const BUILTIN_LABELS: Record<string, string> = {
@@ -136,6 +138,7 @@ export function poolCities(places: PoolPlace[]): PoolCity[] {
       slug: p.poolSlug,
       cityName: p.poolCityName,
       country: p.country,
+      cityId: p.cityId,
       total: 0,
       restaurants: 0,
       snacks: 0,
