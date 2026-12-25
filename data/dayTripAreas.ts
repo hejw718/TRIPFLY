@@ -26,6 +26,10 @@ export const DAY_TRIP_AREAS: DayTripArea[] = [
   { id: 'kansai-kyoto-north', label: '京都北山・大原貴船', lat: 35.1, lng: 135.8, radiusKm: 4.5, excursion: true }, // 跟團直達商品頁未查證到，不掛 tourKeyword
   { id: 'tokyo-fuji', label: '富士山・河口湖', lat: 35.4983, lng: 138.7688, radiusKm: 12, excursion: true, tourKeyword: '富士山 一日遊' },
   { id: 'tokyo-enoshima', label: '江之島・鎌倉', lat: 35.3095, lng: 139.51, radiusKm: 8, excursion: true, tourKeyword: '鎌倉 江之島 一日遊' },
+  // 橫濱（2026-12-25 建池後補）：距東京市區約 33km、東急東橫線約 30 分，
+  // 屬市區電車就到的代表區（同奈良、神戶），整區同一天、不跟市區混排，但不自動搶天數。
+  // 中心取 23 站重心，半徑 6km（最遠一站 3.71km，10km 內不會誤圈其他東京景點，只圈到 tokyo-yokohama 自己）
+  { id: 'tokyo-yokohama', label: '橫濱', lat: 35.4467, lng: 139.6403, radiusKm: 6, excursion: false },
   // 北海道（2026-12-23）：小樽離札幌 JR 約 35 分，當市區延伸日整區同一天即可（excursion false）；
   // 旭川／美瑛富良野／登別洞爺都要專程搭特急，excursion 一日遊、當地午餐。
   // 半徑取捨：旭川區圈動物園＋市區＋上野農場，不圈到美瑛（拼布之路在圈外）；

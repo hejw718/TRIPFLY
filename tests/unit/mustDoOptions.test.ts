@@ -39,9 +39,49 @@ describe('這趟最想做的事（勾選清單）', () => {
       for (const o of mustDoOptionsFor(c)) {
         const trip = gen(c, 5, [o.placeId])
         const all = trip.days.flatMap((d) => d.placeIds)
-        expect(all, `${c} ${o.label}`).toContain(o.placeId)
+        // 衛星區錨點（橫濱港未來）勾了會整組載入細池、錨點本身移除，
+        // 排到該組任一站就算滿足，不能只驗錨點 id 在不在
+        if (o.placeId === 'tokyo-yokohama') {
+          expect(all.some((id) => id.startsWith('yokohama-')), `${c} ${o.label}`).toBe(true)
+        } else {
+          expect(all, `${c} ${o.label}`).toContain(o.placeId)
+        }
       }
     }
+  })
+
+  it('勾橫濱必去：橫濱站集中在中間某一天、至少 3 站、不混市區、不留概括站', () => {
+    const trip = gen('tokyo', 5, ['tokyo-yokohama'])
+    const all = trip.days.flatMap((d) => d.placeIds)
+    expect(all).not.toContain('tokyo-yokohama')
+    const yokohamaDayIdxs = trip.days
+      .map((d, i) => (d.placeIds.some((id) => id.startsWith('yokohama-')) ? i : -1))
+      .filter((i) => i >= 0)
+    expect(yokohamaDayIdxs).toHaveLength(1)
+    const idx = yokohamaDayIdxs[0]
+    // 不是抵達日也不是回程日：11:00 落地成田不衝橫濱
+    expect(idx).toBeGreaterThan(0)
+    expect(idx).toBeLessThan(trip.days.length - 1)
+    const day = trip.days[idx]
+    const yokohamaSights = day.placeIds.filter((id) => id.startsWith('yokohama-'))
+    expect(yokohamaSights.length).toBeGreaterThanOrEqual(3)
+    // 那天的景點全部是橫濱站（餐廳可以是橫濱的，住宿／機場不算）
+    const citySights = day.placeIds.filter(
+      (id) => id.startsWith('tokyo-') && getPlaceById(id)?.category !== '知名餐廳'
+    )
+    expect(citySights).toEqual([])
+    // 排進去了就不要再跳「你指定的橫濱港未來沒排進去」
+    expect(trip.generationNotes ?? []).toEqual([])
+    // 排進去的橫濱站要進 customPlaces，規劃器才解得出 id
+    for (const id of yokohamaSights) {
+      expect(trip.customPlaces?.some((p) => p.id === id), id).toBe(true)
+    }
+  })
+
+  it('沒勾橫濱：東京行程不載入橫濱細池', () => {
+    const trip = gen('tokyo', 5, [])
+    const all = trip.days.flatMap((d) => d.placeIds)
+    expect(all.some((id) => id.startsWith('yokohama-'))).toBe(false)
   })
 
   it('必去被抵達日收尾刪掉要救回別天（東京 5 天 teamLab 原本整趟消失）', () => {

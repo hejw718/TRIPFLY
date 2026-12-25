@@ -8,6 +8,9 @@ type RecommendedPlaceSeed = Omit<Place, 'cityId' | 'country'> & {
 interface RecommendedPlaceGroup {
   aliases: string[]
   places: RecommendedPlaceSeed[]
+  /** 這組同時是某內建城市的衛星區：使用者把 anchorPlaceIds 裡的地點選為必去時，
+   *  整組併入該城市的池（沒勾就完全不載入，不放大生成器的輸入池） */
+  satelliteOf?: { cityId: CityId; anchorPlaceIds: string[] }
 }
 
 function seed(
@@ -149,6 +152,8 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     // 比照名古屋新建組，逐家查證官方營業／公休。咖啡甜點歸景點、正餐知名餐廳。
     // 地標塔 Sky Garden 2025-12-31 起大規模修繕停業至 2028 年後，不入池。
     aliases: ['橫濱', 'yokohama'],
+    // 東京行程勾「橫濱港未來」必去時整組併入東京池，取代那個 240 分的概括站
+    satelliteOf: { cityId: 'tokyo', anchorPlaceIds: ['tokyo-yokohama'] },
     places: [
       seed('yokohama-akarenga', '橫濱紅磚倉庫', '橫濱', '美食商圈', 35.4526, 139.6428, 90, '港邊紅磚倉庫改的商場，雜貨甜點餐廳集中，晚上點燈好看。', ['必去', '購物', '夜景'], 500, '日本', { openHours: '1 號館 10:00–19:00，2 號館 11:00–20:00（法定點檢日休）', checkedAt: '2026-12-25', localName: '横浜赤レンガ倉庫', localAddress: '神奈川県横浜市中区新港1-1', nearestStation: '馬車道站（港未來線）', tips: '聖誕市集期間人很多，傍晚先到' }),
       seed('yokohama-air-cabin', 'YOKOHAMA AIR CABIN 纜車', '橫濱', '景點', 35.4535, 139.6345, 30, '櫻木町到運河公園的都市纜車，單程約 5 分，夜景最美。', ['纜車', '夜景'], 200, '日本', { openHours: '10:00–21:00（週末與特定日延至 22:00，運休日看官網）', checkedAt: '2026-12-25', localName: 'YOKOHAMA AIR CABIN', nearestStation: '櫻木町站（JR 根岸線）', bestTime: 'evening', tips: '單程大人 ¥1,000、來回 ¥1,800；和摩天輪有套票' }),
@@ -220,6 +225,35 @@ export function getRecommendedPoolPlaces(): Place[] {
       country: place.country || '日本'
     }))
   )
+}
+
+/** 必去清單命中衛星區錨點的組：回傳命中的錨點 id 與整組站點（補上 cityId／country）。
+ *  沒命中回空陣列——內建城市沒勾就不讀推薦池，行為跟以前完全一樣。 */
+export interface SatelliteGroupHit {
+  anchorIds: string[]
+  places: Place[]
+}
+
+export function satelliteGroupsForWishlist(
+  cityId: CityId,
+  wishlistIds: Iterable<string>
+): SatelliteGroupHit[] {
+  const wished = new Set(wishlistIds)
+  const hits: SatelliteGroupHit[] = []
+  for (const group of RECOMMENDED_GROUPS) {
+    if (!group.satelliteOf || group.satelliteOf.cityId !== cityId) continue
+    const anchorIds = group.satelliteOf.anchorPlaceIds.filter((id) => wished.has(id))
+    if (!anchorIds.length) continue
+    hits.push({
+      anchorIds,
+      places: group.places.map((place) => ({ ...place, cityId, country: place.country || '日本' }))
+    })
+  }
+  return hits
+}
+
+export function satellitePlacesForWishlist(cityId: CityId, wishlistIds: Iterable<string>): Place[] {
+  return satelliteGroupsForWishlist(cityId, wishlistIds).flatMap((hit) => hit.places)
 }
 
 const BUILTIN_ALIAS_POOLS: Array<{ aliases: string[]; cityId: CityId }> = [
