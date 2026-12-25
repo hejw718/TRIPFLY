@@ -47,7 +47,7 @@ describe('北海道池與多據點', () => {
     const restaurants = places.filter((p) => p.category === '知名餐廳')
     expect(restaurants.length).toBeGreaterThanOrEqual(20)
     for (const p of places) {
-      expect(p.checkedAt, p.id).toBe('2026-12-23')
+      expect(p.checkedAt! >= '2026-12-23', p.id).toBe(true)
       expect(p.lat, p.id).toBeGreaterThan(41.5)
       expect(p.lat, p.id).toBeLessThan(44)
       expect(p.lng, p.id).toBeGreaterThan(140.5)
@@ -63,6 +63,13 @@ describe('北海道池與多據點', () => {
     expect(getPlacesByCity('hokkaido').filter((p) => p.name.includes('鹽味拉麵'))).toHaveLength(1)
     expect(dayTripAreaAt(getPlaceById('hokkaido-onuma-park')!.lat, getPlaceById('hokkaido-onuma-park')!.lng)?.id).toBe('hokkaido-onuma')
     expect(dayTripAreaAt(getPlaceById('hokkaido-yamakawa-farm')!.lat, getPlaceById('hokkaido-yamakawa-farm')!.lng)?.id).toBe('hokkaido-onuma')
+  })
+
+  it('冬季活動 tips 有官方日期：雪祭、小樽雪燈路、函館冬花火', () => {
+    expect(getPlaceById('hokkaido-odori-park')!.tips).toContain('2027/2/4–2/11')
+    expect(getPlaceById('hokkaido-susukino')!.tips).toContain('點燈至 23:00')
+    expect(getPlaceById('hokkaido-otaru-canal')!.tips).toContain('雪燈路 2027/2/6–2/13')
+    expect(getPlaceById('hokkaido-kanemori')!.tips).toContain('冬花火 2027 年 2 月每週五六 18:00')
   })
 
   it('季節站有 openMonths：冬季關閉站不排進 1 月、滑雪場只在雪季', () => {

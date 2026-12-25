@@ -329,29 +329,35 @@ onBeforeUnmount(() => {
               <label for="calc-from" class="block text-label text-[#566C7C] mb-1.5">
                 出發點
               </label>
-              <select
-                id="calc-from"
-                v-model="fromId"
-                class="select text-body w-full"
-              >
-                <option v-for="place in cityPlaces" :key="`from-${place.id}`" :value="place.id">
-                  {{ place.name }}
-                </option>
-              </select>
+              <span class="relative block">
+                <select
+                  id="calc-from"
+                  v-model="fromId"
+                  class="text-body input w-full appearance-none pr-8"
+                >
+                  <option v-for="place in cityPlaces" :key="`from-${place.id}`" :value="place.id">
+                    {{ place.name }}
+                  </option>
+                </select>
+                <ChevronIcon class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#566C7C]" />
+              </span>
             </div>
             <div>
               <label for="calc-to" class="block text-label text-[#566C7C] mb-1.5">
                 目的地
               </label>
-              <select
-                id="calc-to"
-                v-model="toId"
-                class="select text-body w-full"
-              >
-                <option v-for="place in cityPlaces" :key="`to-${place.id}`" :value="place.id">
-                  {{ place.name }}
-                </option>
-              </select>
+              <span class="relative block">
+                <select
+                  id="calc-to"
+                  v-model="toId"
+                  class="text-body input w-full appearance-none pr-8"
+                >
+                  <option v-for="place in cityPlaces" :key="`to-${place.id}`" :value="place.id">
+                    {{ place.name }}
+                  </option>
+                </select>
+                <ChevronIcon class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#566C7C]" />
+              </span>
             </div>
           </div>
 
