@@ -8,7 +8,7 @@
 // 2. 「想不想去」階段看得到的只有：最近車站、停留時間、營業時間。
 //    花費與完整營業時間收進 details——那是「決定要去了，確認一下」才看的。
 import { computed } from 'vue'
-import { isPoolRestaurant, isPoolSnack, poolAreaLabel, poolBadgeLabel, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
+import { isPoolRestaurant, isPoolSnack, poolAreaLabel, poolBadgeLabel, poolHoursShort, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
 import { isPaidAttractionStop } from '~/utils/ticketBinding'
 import { directTicketLinksFor } from '~/config/affiliates'
@@ -55,7 +55,7 @@ const hasDetails = computed(
 )
 /** 營業時間接查證日期：同一件事的兩半，分兩行看起來像兩個資訊 */
 const hoursLine = computed(() => {
-  const hours = props.place.openHours?.trim()
+  const hours = poolHoursShort(props.place.openHours)
   const checked = props.place.checkedAt ? `查證 ${props.place.checkedAt}` : ''
   if (hours && checked) return `${hours}（${checked}）`
   return hours || checked
@@ -127,7 +127,7 @@ const hoursLine = computed(() => {
           </span>
           <span v-if="stayLabel(place.stayMinutes) && hoursLine" aria-hidden="true">・</span>
           <!-- 查證日期是可信度註腳不是挑選依據，所以貼在營業時間後面，不自成一項 -->
-          <span v-if="hoursLine" class="min-w-0 truncate text-[#8FA4B3]">{{ hoursLine }}</span>
+          <span v-if="hoursLine" class="text-[#8FA4B3]">{{ hoursLine }}</span>
         </p>
       </div>
     </div>

@@ -119,3 +119,16 @@ describe('停留時間標籤', () => {
     expect(stayLabel(-30)).toBe('')
   })
 })
+
+describe('卡片上的營業時間短版', () => {
+  it('一長串只留第一段時間，不截斷成半句話', async () => {
+    const { poolHoursShort } = await import('~/utils/poolBrowse')
+    expect(poolHoursShort('境內全天開放；本堂 06:00–17:00（查證）')).toBe('06:00–17:00')
+    expect(poolHoursShort('11:30 - 13:30／16:30 - 21:00（週三公休）')).toBe('11:30–13:30')
+    expect(poolHoursShort('24 小時營業')).toBe('24 小時')
+    expect(poolHoursShort('全天開放')).toBe('全天開放')
+    expect(poolHoursShort('各店不同')).toBe('')
+    expect(poolHoursShort('')).toBe('')
+    expect(poolHoursShort(undefined)).toBe('')
+  })
+})

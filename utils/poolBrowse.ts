@@ -116,6 +116,21 @@ export function poolBadgeLabel(place: PoolPlace): string {
   return detail && detail !== kind ? `${kind}・${detail}` : kind
 }
 
+/**
+ * 卡片上那一行只放第一段時間：完整營業時間常常一長串（「境內全天開放；
+ * 本堂 06:00–17:00（…）」），整串塞進卡片會被截斷成半句話。
+ * 完整版在卡片底部的「營業時間與花費」裡。
+ */
+export function poolHoursShort(openHours?: string): string {
+  const text = (openHours || '').trim()
+  if (!text) return ''
+  if (/24\s*小時/.test(text)) return '24 小時'
+  const m = text.match(/(\d{1,2}:\d{2})\s*[-–—~至]\s*(\d{1,2}:\d{2})/)
+  if (m) return `${m[1]}–${m[2]}`
+  if (/全天|全日/.test(text)) return '全天開放'
+  return ''
+}
+
 /** 分類膠囊上的數字。四類互斥，加起來等於全部 */
 export function poolKindCounts(places: PoolPlace[], slug: string): Record<PoolKind, number> {
   const counts: Record<PoolKind, number> = { all: 0, spot: 0, meal: 0, snack: 0, transit: 0 }
