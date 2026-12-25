@@ -27,6 +27,9 @@ defineEmits<{
 <template>
 <!-- 調整今日選單 -->
 <BottomSheet  :open="open" label="調整今日" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="$emit('close')">
+    <!-- 鎖背景捲動是用全域 touchmove preventDefault，可捲區要標 data-scroll-lock-allow 放行，
+         不然手機上這張 sheet 自己滑不動（面板是 max-h-[92dvh] overflow-y-auto） -->
+    <div data-scroll-lock-allow>
     <div class="flex items-center justify-between">
       <p class="text-card font-bold text-[#1E3240]">調整今日</p>
       <button type="button" class="text-[#8FA4B3]" aria-label="關閉" @click="$emit('close')">×</button>
@@ -92,6 +95,7 @@ defineEmits<{
         </div>
       </div>
       <p v-if="!overfull && !hasRouteImprovement && swapBatchCount > 0" class="text-desc text-[#566C7C]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
+    </div>
     </div>
 </BottomSheet>
 </template>

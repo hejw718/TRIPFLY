@@ -94,7 +94,8 @@ const kmText = (km: number) => (km < 1 ? `${Math.round(km * 1000)} 公尺` : `${
       <p v-if="notice" class="text-desc mb-2 shrink-0 rounded-lg bg-[#E3ECE6] px-3 py-2 text-[#385347]" role="status">{{ notice }}</p>
       <p v-if="error" class="text-desc mb-2 shrink-0 rounded-lg bg-[#FBEDE7] px-3 py-2 text-[#B84A27]" role="alert">{{ error }}</p>
 
-      <div class="-mx-5 min-h-0 flex-1 overflow-y-auto border-t border-[#E6EEF3] px-5" :aria-busy="loading || busy">
+      <!-- 可捲區要標 data-scroll-lock-allow，不然會被鎖背景的全域 touchmove 擋掉 -->
+      <div data-scroll-lock-allow class="-mx-5 min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-[#E6EEF3] px-5" :aria-busy="loading || busy">
         <p v-if="loading && !wishes.length" class="text-desc py-8 text-center text-[#566C7C]">載入中…</p>
         <p v-else-if="!wishes.length" class="text-desc py-8 text-center text-[#566C7C]">還沒有人提議。<br>先丟一個想去的地方，再把共編連結傳給旅伴。</p>
         <ul v-else class="divide-y divide-[#E6EEF3]" data-testid="wish-list">

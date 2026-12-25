@@ -4,9 +4,11 @@ import { formatDurationShortZh } from '~/utils/routeMath'
 import type { TripExportDay, TripExportModel, TripExportStop } from '~/utils/tripExportModel'
 import type { TripThemeId } from '~/utils/tripTheme'
 import { loadHuninnFont } from '~/utils/loadHuninnFont'
+import SeasonDecor from '~/components/planner/SeasonDecor.vue'
 import SeasonTripCard from '~/components/planner/SeasonTripCard.vue'
 import StyleTripCard from '~/components/planner/StyleTripCard.vue'
 import type { SeasonCard } from '~/utils/seasonStyle'
+import { seasonCssVars } from '~/utils/seasonPalette'
 import { pickTripTrinkets } from '~/utils/tripTrinkets'
 
 export type ImageCardTheme = TripThemeId
@@ -17,13 +19,16 @@ const props = withDefaults(
     theme?: ImageCardTheme
     /** 只畫這一天（一天一張）；不給就畫全程 */
     dayNumber?: number | null
-    /** 聖誕款式（聖誕期間的行程才給）：有給就用聖誕圖卡，蓋過一般風格 */
+    /** 季節款式（依出發日月份）：預設只當裝飾層加在主題卡的頭尾，跟出門手冊一致 */
     seasonCard?: SeasonCard | null
+    /** 改用「季節版圖卡」：整張換成節慶設計，主題不套用（匯出面板的開關） */
+    seasonFullCard?: boolean
   }>(),
   {
     theme: 'bento',
     dayNumber: null,
-    seasonCard: null
+    seasonCard: null,
+    seasonFullCard: false
   }
 )
 
@@ -213,7 +218,9 @@ function mapLayoutForDay(day: TripExportDay) {
 
 <template>
   <!-- 全程一張長圖：固定 390px 設計寬（2x 轉 PNG = 780px），純 CSS + inline SVG -->
-  <div v-if="seasonCard" class="w-[390px] box-border select-none" data-testid="season-trip-card">
+  <!-- 季節版圖卡：整張換掉主題，要勾了才用。預設走下面的「主題為底＋季節裝飾」，
+       跟出門手冊同一套疊加規則（手冊是整頁套主題、季節只裝飾頭尾） -->
+  <div v-if="seasonCard && seasonFullCard" class="w-[390px] box-border select-none" data-testid="season-trip-card">
     <SeasonTripCard
       :season="seasonCard.season"
       :variant="seasonCard.style"
@@ -228,7 +235,13 @@ function mapLayoutForDay(day: TripExportDay) {
       :segment-text="segmentText"
     />
   </div>
-  <div v-else-if="isMapRoute" class="bp-card w-[390px] box-border select-none p-5 text-white" data-style-card="blueprint">
+  <div
+    v-else-if="isMapRoute"
+    class="bp-card w-[390px] box-border select-none p-5 text-white"
+    data-style-card="blueprint"
+    :style="seasonCard ? seasonCssVars(seasonCard.season, seasonCard.style) : undefined"
+  >
+    <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="top" />
     <!-- 03 順路藍圖註解：深海藍精密網格、白色技術線、螢光黃圈註；每天一張實際路線圖＋距離刻度 -->
     <header class="pb-3 border-b border-dashed border-white/50">
       <span class="inline-block rounded-[4px] bg-[#FBE14A] px-2 py-0.5 font-mono-num text-[10px] font-extrabold tracking-[0.14em] text-[#14437A]">03 / BLUEPRINT</span>
@@ -323,8 +336,14 @@ function mapLayoutForDay(day: TripExportDay) {
     <footer class="mt-5 pt-2.5 flex items-center justify-between border-t border-dashed border-white/50 text-[10px] text-white/80">
       <span class="font-semibold">直直走 SmoothWay</span><span>時間、距離為估算參考</span>
     </footer>
+    <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="bottom" />
   </div>
-  <div v-else class="w-[390px] box-border select-none">
+  <div
+    v-else
+    class="w-[390px] box-border select-none"
+    :style="seasonCard ? seasonCssVars(seasonCard.season, seasonCard.style) : undefined"
+  >
+    <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="top" />
     <StyleTripCard
       :theme="theme === 'blueprint' ? 'bento' : theme"
       :city-label="model.cityLabel"
@@ -338,6 +357,7 @@ function mapLayoutForDay(day: TripExportDay) {
       :flight-hint="flightHintForDay"
       :segment-text="segmentText"
     />
+    <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="bottom" />
   </div>
 </template>
 

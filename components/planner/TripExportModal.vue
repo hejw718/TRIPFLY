@@ -73,6 +73,21 @@ function selectTheme(theme: TripThemeId) {
 // 沒選過預設繪本風。圖片版面擠到要縮字（超長行程全程圖）時先讓位，手冊上還是有
 const decorSeason = computed(() => decorSeasonFor(props.state.startDate))
 const seasonChoice = ref<SeasonCardStyle | null>(null)
+
+// 「季節版圖卡」：整張換成節慶設計、不套主題。預設關——
+// 預設走「主題為底＋季節裝飾頭尾」，跟出門手冊同一套疊加規則，
+// 不然使用者選的風格在手冊看得到、在分享圖裡卻消失（7 款塌成 2 款）。
+// 只影響匯出的圖，所以記在這台裝置就好。
+const SEASON_FULL_KEY = (tripId: string) => `tripfly_season_full_card_${tripId}`
+const seasonFullCard = ref(false)
+function toggleSeasonFullCard() {
+  seasonFullCard.value = !seasonFullCard.value
+  try {
+    localStorage.setItem(SEASON_FULL_KEY(props.state.id), seasonFullCard.value ? '1' : '0')
+  } catch {
+    // 無痕模式忽略
+  }
+}
 const seasonSuppressedForLongTrip = computed(
   () =>
     Boolean(seasonChoice.value) &&
@@ -85,6 +100,11 @@ const seasonCard = computed<SeasonCard | null>(() =>
     : null
 )
 function refreshSeasonChoice() {
+  try {
+    seasonFullCard.value = localStorage.getItem(SEASON_FULL_KEY(props.state.id)) === '1'
+  } catch {
+    seasonFullCard.value = false
+  }
   seasonChoice.value =
     props.initialSeasonStyle !== undefined
       ? props.initialSeasonStyle
@@ -257,7 +277,9 @@ async function handleExportPng() {
       throw new Error('找不到行程卡渲染區域')
     }
 
-    const bgColor = seasonCard.value ? '#FFFFFF' : (THEME_PAPER_BG[selectedTheme.value] ?? '#FFFFFF')
+    // 只有整張換成季節卡時才用白底；裝飾層模式仍然跟著主題的紙張底色
+    const bgColor =
+      seasonCard.value && seasonFullCard.value ? '#FFFFFF' : (THEME_PAPER_BG[selectedTheme.value] ?? '#FFFFFF')
     const labels = pngLabels.value
     const fileName = buildSafeFileName(labels.fileSuffix)
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
@@ -524,6 +546,16 @@ function handleOpenPrintPage() {
           {{ opt.label }}
         </button>
       </div>
+      <!-- 預設是「主題為底＋季節裝飾」，跟出門手冊一致；勾了才整張換成節慶設計 -->
+      <label v-if="seasonChoice" class="text-desc mt-2 flex items-start gap-2 text-[#566C7C]">
+        <input
+          type="checkbox"
+          class="mt-0.5 h-4 w-4 shrink-0 rounded border-[#D7E1E8]"
+          :checked="seasonFullCard"
+          @change="toggleSeasonFullCard"
+        >
+        <span>用季節版圖卡（整張換成節慶設計，不套用上面選的風格）</span>
+      </label>
 
       <div class="mt-4" :class="inline ? 'lg:mt-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8' : ''">
         <!-- 左：動作清單 -->
@@ -721,11 +753,13 @@ function handleOpenPrintPage() {
                 :style="{ transform: `scale(${previewScale})` }"
               >
                 <TripFullImageCard
-                  :key="`${selectedTheme}-${seasonCard ? `${seasonCard.season}-${seasonCard.style}` : ''}-${cardDayNumber ?? 'full'}`"
+                  :key="`${selectedTheme}-${seasonCard ? `${seasonCard.season}-${seasonCard.style}` : ''}-${seasonFullCard ? 'full-card' : 'decor'}-${cardDayNumber ?? 'full'}`"
                   :model="model"
                   :theme="selectedTheme"
                   :day-number="cardDayNumber"
                   :season-card="seasonCard"
+        :season-full-card="seasonFullCard"
+                  :season-full-card="seasonFullCard"
                 />
               </div>
             </div>

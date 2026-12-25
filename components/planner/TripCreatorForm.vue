@@ -10,6 +10,7 @@ import Time24Input from '~/components/ui/Time24Input.vue'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
+import TripCreatorSection from '~/components/planner/TripCreatorSection.vue'
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
@@ -79,6 +80,16 @@ const {
 } = creator
 
 const showPreferences = ref(false)
+const showTripFacts = ref(false)
+
+// 收合時的現況：沒填就寫「未填」，使用者不展開也知道還缺什麼。
+// 這是拆兩塊的重點：藏起來沒關係，藏得讓人以為沒東西要填才是問題。
+const tripFactTags = computed<string[]>(() => {
+  if (localRoute.value) return ['只排當地，不排航班住宿']
+  const tags = [`班機：${flightArrivalTime.value || flightDepartureTime.value ? '已填' : '未填'}`]
+  if (canPickHotel.value) tags.push(`飯店：${selectedHotel.value ? '已選' : '未填'}`)
+  return tags
+})
 const id = (name: string) => `${props.idPrefix}-${name}`
 const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5'
 </script>
@@ -239,37 +250,24 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
       />
     </div>
 
-    <!-- 喜好（選填）：預設收合，收合時用小標籤看得到選了什麼 -->
-    <div class="overflow-hidden rounded-[20px] border border-[#CFE0D6] bg-gradient-to-br from-[#EFF6F1] via-[#F5FAF6] to-white text-left shadow-[0_2px_14px_rgba(74,107,93,0.07)]">
-      <button
-        type="button"
-        class="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white/50 sm:px-5"
-        :aria-expanded="showPreferences"
-        data-testid="preferences-toggle"
-        @click="showPreferences = !showPreferences"
-      >
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#4A6B5D]/10 text-[#4A6B5D]" aria-hidden="true">
+    <!-- 兩塊皆預設收合，共用 TripCreatorSection，收合時用小標籤看得到現況。
+         為什麼要拆：原本七樣東西全擠在一個叫「喜好設定」的收合區，
+         使用者看到「喜好」兩個字就整區跳過，連帶把班機和飯店也跳過了。 -->
+    <TripCreatorSection
+      title="喜好設定"
+      badge="選填"
+      :subtitle="mustDoOptions.length || isCustomDestination ? '風格・同行成員，選了排得更準' : '風格・類型・同行成員，選了排得更準'"
+      :open="showPreferences"
+      :tags="preferenceTags"
+      testid="preferences-toggle"
+      @toggle="showPreferences = !showPreferences"
+    >
+      <template #icon>
           <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3.5 13.8 9l5.7 2-5.7 2L12 18.5 10.2 13l-5.7-2 5.7-2L12 3.5Z" />
             <path d="M19 3v3M17.5 4.5h3M5 17v3M3.5 18.5h3" />
           </svg>
-        </span>
-        <span class="min-w-0 flex-1">
-          <span class="flex items-center gap-2">
-            <span class="text-card font-semibold text-[#1E3240]">喜好設定</span>
-            <span class="text-mini rounded-full bg-white/80 px-2 py-px font-medium text-[#4A6B5D] ring-1 ring-[#CFE0D6]">選填</span>
-          </span>
-          <span class="text-desc mt-0.5 block text-[#6B8577]">
-            {{ mustDoOptions.length || isCustomDestination ? '風格・同行成員・班機' : '風格・類型・同行成員・班機' }}，選了排得更準
-          </span>
-          <span v-if="!showPreferences && preferenceTags.length" class="mt-2 flex max-h-[52px] flex-wrap gap-1 overflow-hidden">
-            <span v-for="tag in preferenceTags" :key="tag" class="text-label rounded-full bg-white px-2 py-0.5 text-[#4A6B5D] ring-1 ring-[#D9E7DE]">{{ tag }}</span>
-          </span>
-        </span>
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#4A6B5D] shadow-sm ring-1 ring-[#D9E7DE]"><ChevronIcon :open="showPreferences" /></span>
-      </button>
-
-      <div v-if="showPreferences" class="space-y-4 border-t border-[#DCE9E0] bg-white/60 px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
+      </template>
         <!-- 旅遊風格 -->
         <div class="space-y-2">
           <p class="text-label text-[#566C7C]">旅遊風格（可複選，影響步調與景點）</p>
@@ -350,6 +348,22 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
           </div>
         </div>
 
+    </TripCreatorSection>
+
+    <TripCreatorSection
+      title="班機與住宿"
+      badge="選填"
+      subtitle="填了第一天跟最後一天才排得準"
+      :open="showTripFacts"
+      :tags="tripFactTags"
+      testid="trip-facts-toggle"
+      @toggle="showTripFacts = !showTripFacts"
+    >
+      <template #icon>
+          <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.2 3.3a1.3 1.3 0 0 1 2.3 0L15 9.3l5.6 1.4a1 1 0 0 1 .4 1.7l-3.6 3 1 5.4a1 1 0 0 1-1.5 1l-4.6-2.8-4.6 2.8a1 1 0 0 1-1.5-1l1-5.4-3.6-3a1 1 0 0 1 .4-1.7L9.3 9.3Z" />
+          </svg>
+      </template>
         <!-- 當地路線：一日遊、Pass 路線不排航班和住宿 -->
         <label class="flex items-start gap-2.5 rounded-xl border border-[#D7E1E8] bg-white px-3 py-2.5">
           <input v-model="localRoute" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#4A6B5D]">
@@ -393,7 +407,6 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
           <p class="text-desc text-[#566C7C]">還沒訂機票？先選大概時段估算（訂好再改）：</p>
           <FlightPresetPicker :arrival="flightArrivalTime" :departure="flightDepartureTime" @pick="(a, d) => { flightArrivalTime = a; flightDepartureTime = d }" />
         </div>
-      </div>
-    </div>
+    </TripCreatorSection>
   </div>
 </template>
