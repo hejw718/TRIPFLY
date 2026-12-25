@@ -352,6 +352,70 @@ export const ROUTE_TEMPLATES: RouteTemplate[] = [
         ]
       }
     ]
+  },
+  {
+    // 東京 5 天富士山：新宿吃逛住西口（隔天富士回遊）→ 河口湖租車環湖住湖畔
+    // → Lawson 與下吉田、御殿場 outlet 回新宿吃一蘭、住五反田 → 澀谷表參道
+    // 原宿＋聖誕市集（11–12 月才排）→ 成田二航慢慢逛。排法來自使用者
+    // 2026-12-26 貼入的東京五天四夜遊記（threads.com 分享，原文連結未附），
+    // 站點逐家查證補池後重排；飯店只記住宿區不記店名。
+    id: 'tokyo-5d-fuji',
+    cityId: 'tokyo',
+    days: 5,
+    style: 'classic',
+    source: 'threads.com 東京五天四夜遊記（使用者 2026-12-26 貼入，原文連結未附）',
+    dayPlans: [
+      {
+        title: '新宿吃逛', lodgingArea: '新宿西口', lodgingLat: 35.695, lodgingLng: 139.6973, lodgingStation: '新宿西口站（都營大江戶線）',
+        stops: [
+          { placeId: 'tokyo-kamotonegi-shinjuku', meal: 'lunch' },
+          { placeId: 'tokyo-shinjuku', stayMinutes: 150 },
+          { placeId: 'tokyo-daikoku-shinjuku', stayMinutes: 40 },
+          { placeId: 'tokyo-gyutan-ara-shinjuku', meal: 'dinner' }
+        ]
+      },
+      {
+        // 富士回遊新宿直達河口湖全車指定席，提前一個月訂；環湖租車約 6 小時
+        title: '河口湖環湖', lodgingArea: '河口湖', lodgingLat: 35.504, lodgingLng: 138.768, lodgingStation: '河口湖站（富士急行線）',
+        stops: [
+          { placeId: 'tokyo-fuji-oshino', stayMinutes: 40 },
+          { placeId: 'tokyo-fuji-kosaku', meal: 'lunch' },
+          { placeId: 'tokyo-fuji-yamanakako', stayMinutes: 30 },
+          { placeId: 'tokyo-fuji-oishi-park', stayMinutes: 40 },
+          { placeId: 'tokyo-fuji-montbell', stayMinutes: 30 },
+          { placeId: 'tokyo-fuji-music-forest', stayMinutes: 60 },
+          { placeId: 'tokyo-fuji-apple-pie-lab', stayMinutes: 20 },
+          // 住湖畔溫泉旅館多半房內用餐；沒訂餐的人回河口湖站前吃天丼
+          { placeId: 'tokyo-fuji-idaten', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '下吉田與御殿場', lodgingArea: '五反田', lodgingLat: 35.6252, lodgingLng: 139.7254, lodgingStation: '五反田站（JR 山手線）',
+        stops: [
+          { placeId: 'tokyo-fuji-lawson', stayMinutes: 20 },
+          { placeId: 'tokyo-fuji-shimoyoshida-honcho', stayMinutes: 45 },
+          // outlet 內美食街吃午餐，不另外拉去別處找餐廳
+          { placeId: 'tokyo-gotemba-outlets', stayMinutes: 180, meal: 'lunch' },
+          { placeId: 'tokyo-ichiran-shinjuku', meal: 'dinner' }
+        ]
+      },
+      {
+        // 聖誕市集 openMonths 11–12，非季節自動跳過不硬排
+        title: '澀谷表參道原宿', lodgingArea: '五反田', lodgingLat: 35.6252, lodgingLng: 139.7254, lodgingStation: '五反田站（JR 山手線）',
+        stops: [
+          { placeId: 'tokyo-shibuya', stayMinutes: 120 },
+          { placeId: 'tokyo-meiji-harajuku', stayMinutes: 120 },
+          { placeId: 'tokyo-tonkatsu-jp', meal: 'lunch' },
+          { placeId: 'tokyo-ebisu-christmas-marche', stayMinutes: 45 },
+          { placeId: 'tokyo-roppongi-christmas-market', stayMinutes: 60 },
+          { placeId: 'tokyo-yoroniku-ebisu', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '成田慢慢逛', lodgingArea: '五反田', lodgingLat: 35.6252, lodgingLng: 139.7254, lodgingStation: '五反田站（JR 山手線）',
+        stops: []
+      }
+    ]
   }
 
 ]

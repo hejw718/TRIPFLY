@@ -2186,9 +2186,12 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (isReturnDay(idx)) continue
     if (parkDayIdx.has(idx) || dayTripDayIdx.has(idx)) continue
     const stats = dayStats(idx)
+    // 範本明標的餐（outlet 美食街午餐、河口湖餺飥午餐）時段被長移動擠偏也算有餐，
+    // 不要再誤報「就近找吃的」
+    const tplMeals = templateMealsByDay.get(idx)
     const missing = [
-      ...(idx > 0 && !stats.hasLunch ? ['午餐'] : []),
-      ...(!stats.hasDinner ? ['晚餐'] : [])
+      ...(idx > 0 && !stats.hasLunch && !tplMeals?.has('lunch') ? ['午餐'] : []),
+      ...(!stats.hasDinner && !tplMeals?.has('dinner') ? ['晚餐'] : [])
     ]
     if (missing.length) {
       mealShortfallNotes[idx] = `附近餐廳資料不足，${missing.join('、')}就近找吃的（可點新增站點補上）`

@@ -39,6 +39,25 @@ describe('路線範本', () => {
     expect(findRouteTemplateForDestination('大阪', 3)?.id).toBe('osaka-3d')
     expect(findRouteTemplate('kansai', 3)).toBeNull()
     expect(findRouteTemplateForDestination('名古屋', 5)?.id).toBe('nagoya-5d')
+    expect(findRouteTemplate('tokyo', 5)?.id).toBe('tokyo-5d-fuji')
+  })
+
+  it('東京 5 天套富士山範本（新宿→河口湖住一晚→御殿場→澀谷原宿）', () => {
+    const trip = gen({ cityId: 'tokyo', cityShortName: '東京', days: 5,
+      startDate: '2027-12-10', flight: { arrivalTime: '10:00', departureTime: '18:00' } })
+    expect(trip.days[0].placeIds).toContain('tokyo-kamotonegi-shinjuku')
+    expect(trip.days[1].placeIds).toContain('tokyo-fuji-oshino')
+    expect(trip.days[1].placeIds).toContain('tokyo-fuji-oishi-park')
+    expect(trip.days[2].placeIds).toContain('tokyo-gotemba-outlets')
+    expect(trip.days[3].placeIds).toContain('tokyo-shibuya')
+    expect(trip.days[3].placeIds).toContain('tokyo-ebisu-christmas-marche')
+    const all = trip.days.flatMap((d) => d.placeIds).filter((id) => !id.startsWith('hotel-') && !id.includes('airport'))
+    expect(new Set(all).size).toBe(all.length)
+    // 非聖誕季不排聖誕市集
+    const spring = gen({ cityId: 'tokyo', cityShortName: '東京', days: 5,
+      startDate: '2027-04-08', flight: { arrivalTime: '10:00', departureTime: '18:00' } })
+    expect(spring.days.flatMap((d) => d.placeIds)).not.toContain('tokyo-ebisu-christmas-marche')
+    expect(spring.days.flatMap((d) => d.placeIds)).not.toContain('tokyo-roppongi-christmas-market')
   })
 
   it('沖繩 3 天先套範本排法再微調', () => {

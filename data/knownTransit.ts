@@ -220,6 +220,14 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   // 近郊一日遊 2026-12-23 查證（富士急高速巴士官網、ekitan）；上野端加山手線到新宿約 25 分（估算）
   { a: 'tokyo-shinjuku', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 105, transitLine: '新宿⇄河口湖：Busta 新宿高速巴士約 1 小時 45 分（或富士回遊號約 1 小時 53 分）', carMinutes: 100, nameRadiusKm: 1.5 },
   { a: 'tokyo-ueno', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 135, transitLine: '上野⇄河口湖：山手線＋新宿 Busta 高速巴士（巴士約 1 小時 45 分）', carMinutes: 115, nameRadiusKm: 1.5 },
+  // 東京 5 天富士山範本 2026-12-26 查證（富士急 G ライナー河口湖⇄御殿場 outlet
+  // 約 60–70 分 ¥2,300 班次少要預約；outlet⇄バスタ新宿直達巴士約 100 分；
+  // 富士回遊新宿⇄河口湖約 1 小時 54 分全車指定席 ¥4,200，富士急行官方）
+  { a: 'tokyo-fuji-kawaguchiko-station', b: 'tokyo-gotemba-outlets', transitMinutes: 70, transitLine: '河口湖站富士急 G 線巴士直達御殿場 outlet（約 60 - 70 分，班次少先預約）', carMinutes: 50, nameRadiusKm: 1.5 },
+  { a: 'tokyo-gotemba-outlets', b: 'tokyo-shinjuku', transitMinutes: 105, transitLine: '御殿場 outlet 直達巴士至 Busta 新宿（約 100 分，末班先查時刻表）', carMinutes: 90, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-oshino', b: 'tokyo-fuji-yamanakako', transitMinutes: 45, transitLine: '忍野八海路線巴士至山中湖（班次少先查時刻表）', carMinutes: 20, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-kawaguchiko-station', b: 'tokyo-fuji-music-forest', transitMinutes: 25, transitLine: '河口湖周遊巴士紅線至音樂與森之美術館', carMinutes: 12, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-oishi-park', b: 'tokyo-fuji-music-forest', transitMinutes: 12, transitLine: '河口湖周遊巴士紅線（大石公園往河口湖站方向）', carMinutes: 6, nameRadiusKm: 1.5 },
   { a: 'tokyo-shinjuku', b: 'tokyo-enoshima', transitMinutes: 80, transitLine: '新宿⇄江之島：小田急到片瀨江之島（浪漫特快約 62 分，下車步行過橋上島）', carMinutes: 75, nameRadiusKm: 1.5 },
   { a: 'tokyo-ueno', b: 'tokyo-enoshima', transitMinutes: 105, transitLine: '上野⇄江之島：山手線＋新宿換小田急到片瀨江之島（下車步行過橋上島）', carMinutes: 90, nameRadiusKm: 1.5 },
   // 鎌倉 2026-12-23 查證（鶴岡八幡宮／高德院／長谷寺官網步行時間、江之電；新宿→鎌倉湘南新宿線約 61 分、
