@@ -133,6 +133,21 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
     if (sane.corrected) modeLabel = `${modeLabel}（距離異常，時間待確認）`
   }
 
+  // 主標籤還是泛稱、但兩端查證車站括號裡是同一條線：把線名升成主標籤
+  // （上野站（JR 山手線）→ 澀谷站（JR 山手線）就講「JR 山手線直達」），
+  // 不要讓讀者只看到「大眾運輸」還要自己猜搭什麼。兩端都是巴士站牌講巴士。
+  if (!live && modeLabel.trim() === '大眾運輸') {
+    const fromSt = verifiedStationFor(from)
+    const toSt = verifiedStationFor(to)
+    const lineOf = (s: string) => s.match(/[（(]([^）)]+)[）)]/)?.[1]?.trim() || ''
+    const fromLine = lineOf(fromSt)
+    if (fromLine && fromLine === lineOf(toSt) && !/巴士|公車|轉|→/.test(fromLine)) {
+      modeLabel = `${fromLine}直達`
+    } else if (/巴士|公車/.test(fromSt) && /巴士|公車/.test(toSt)) {
+      modeLabel = '巴士'
+    }
+  }
+
   const liveMinutes = live?.minutes
   const liveDiffMinutes = typeof liveMinutes === 'number' ? liveMinutes - minutes : undefined
   // 今天的路況對未來日期沒有意義：不是行程當天就不跳差異提示、不提供套用，只保留車資參考

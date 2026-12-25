@@ -7,7 +7,7 @@ import {
   recommendByFamily,
   type FamilyComposition
 } from '~/utils/familyRecommender'
-import { AIRPORT_ARRIVAL_BUFFER_MINUTES, calculateDistanceKm, computeDayTimeline, DAY_TRAVEL_WARNING_MINUTES, estimateTravelMinutes, inferStopMealLabel, isMealPlace, meanLatLng, isParkLikePlace, isStairsHeavyPlace, suggestOptimizedDayOrder } from '~/utils/routeMath'
+import { AIRPORT_ARRIVAL_BUFFER_MINUTES, calculateDistanceKm, computeDayTimeline, DAY_TRAVEL_WARNING_MINUTES, estimateTravelMinutes, inferStopMealLabel, isMealPlace, meanLatLng, isParkLikePlace, isStairsHeavyPlace, isThemeParkPlace, PARK_QUEUE_EARLY_MIN, suggestOptimizedDayOrder } from '~/utils/routeMath'
 import { buildPlaceholderHotel } from '~/data/sampleHotels'
 import { autoDayTitle } from '~/utils/autoDayTitle'
 // 舊的匯入點（測試與其他檔案從這裡拿），實作搬到 utils/autoDayTitle.ts
@@ -187,7 +187,9 @@ export function finalizeGeneratedDay(
       const hotelIds = new Set(Array.isArray(hotelId) ? hotelId : hotelId ? [hotelId] : [])
       // 後面只剩夜景站也算最後一站（晚餐後再上山看夜景）
       const isLastNonBase = list.slice(i + 1).every((p) => airportIdSet.has(p.id) || hotelIds.has(p.id) || bestTimeOf(p) === 'evening')
-      if (arr < openMin && !(isLastNonBase && openMin - arr <= 180)) {
+      // 主題樂園開園前到場排隊是刻意的（迪士尼 08:30 到、09:00 開），不算衝突
+      const parkQueueEarly = isThemeParkPlace(list[i]) && openMin - arr <= PARK_QUEUE_EARLY_MIN
+      if (arr < openMin && !parkQueueEarly && !(isLastNonBase && openMin - arr <= 180)) {
         return { idx: i, kind: 'early' as const, openMin, closeMin, arr, dep }
       }
       if (dep > closeMin) return { idx: i, kind: 'late' as const, openMin, closeMin, arr, dep }
@@ -890,10 +892,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     })
   }
   // 名字沒有「樂園」的（首爾、釜山樂天世界）看「主題樂園」標籤
-  const isThemePark = (p: Place) =>
-    ((/環球影城|迪士尼|USJ|主題樂園|樂園|海洋公園|太陽世界|Sun World/i.test(p.name) || p.tags?.includes('主題樂園')) &&
-      (p.stayMinutes || 0) >= 240) ||
-    (p.stayMinutes || 0) >= 360
+  const isThemePark = isThemeParkPlace
   const isBigSight = (p: Place) => (p.stayMinutes || 0) >= 180 || isParkLikePlace(p)
   const partySize =
     members.adults + members.seniors + (members.teens || 0) + members.kids + members.toddlers
@@ -976,10 +975,13 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (opts.travelStyleIds?.includes('nature') && /動物|植物|花園/.test(p.name)) score += 2
     return score
   }
-  const parkCloseMin = (p: Place) => {
+  const parkHoursMin = (p: Place) => {
     const m = (p.openHours || '').match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
-    return m ? Number(m[3]) * 60 + Number(m[4]) : null
+    return m
+      ? { open: Number(m[1]) * 60 + Number(m[2]), close: Number(m[3]) * 60 + Number(m[4]) }
+      : null
   }
+  const parkCloseMin = (p: Place) => parkHoursMin(p)?.close ?? null
   const parkFeasible = (p: Place) => {
     const close = parkCloseMin(p)
     if (close == null) return true
@@ -1047,7 +1049,21 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     ) ?? fullDayIdxs.find((d) => allowedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d))
     if (idx == null || parkDayIdx.has(idx)) return
     pushBeforeAirport(perDay[idx], p)
-    if (travelFromHotel(p) > 45) dayStartTimes[idx] = '08:30'
+    // 樂園本來就要早一點去：開園前 30 分到入口排隊，待到閉園看完夜間秀／煙火再走。
+    // 出發時間用開園倒推（車程＋住宿準備），停留拉到閉園；09:30 才出門、
+    // 17:50 就離園去市區吃晚餐是錯的排法（2026-12-25 使用者糾正）。
+    const hours = parkHoursMin(p)
+    if (hours && hours.close > hours.open) {
+      const arriveAt = hours.open - 30
+      const departHotel = Math.max(5 * 60 + 30, arriveAt - travelFromHotel(p) - MORNING_PREP_MIN)
+      dayStartTimes[idx] =
+        `${String(Math.floor(departHotel / 60)).padStart(2, '0')}:${String(departHotel % 60).padStart(2, '0')}`
+      const pos = perDay[idx].indexOf(p)
+      const stay = Math.max(p.stayMinutes || 0, hours.close - arriveAt)
+      dayStayOverrides[idx] = { ...(dayStayOverrides[idx] || {}), [pos]: stay }
+    } else if (travelFromHotel(p) > 45) {
+      dayStartTimes[idx] = '08:30'
+    }
     parkDayIdx.add(idx)
   })
   // 樂園裡面的站（AI 給的巴拿山池子會把黃金橋另列一站）不要在別天重複排。
@@ -1744,6 +1760,72 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (wantDinner && !hasFoodSightMeal && !tplMeals?.has('dinner')) addMeal(dayPlaces, idx, '晚餐')
   })
 
+  // 早餐具名：完整天早上要有店家，不要只有「住宿附近找吃的」或整段空白。
+  // 只挑標了「早餐」的真店（24 小時拉麵不是早餐），離住宿或第一站近的優先；
+  // 提早出門吃，塞不下（午餐被擠晚、結束超時）就不硬排，也不編造店家。
+  perDay.forEach((dayPlaces, idx) => {
+    if (idx === 0 || isReturnDay(idx) || parkDayIdx.has(idx) || dayTripDayIdx.has(idx)) return
+    if (templateMealsByDay.has(idx)) return
+    // 只在密集城市大眾運輸、且當天本來就有餘裕時排：北海道這種長距離天
+    // 硬塞早餐會把午餐與夜景擠掉，得不償失
+    if (!denseCity || mode !== 'transit') return
+    if (timelineEnd(dayPlaces, idx) > 20 * 60 + 30) return
+    const firstSight = dayPlaces.find((p) => !isBasePlace(p))
+    if (!firstSight) return
+    const hotel = hotelForDay(idx)
+    const candidates = restaurants
+      .filter(
+        (r) =>
+          (r.tags || []).includes('早餐') &&
+          !usedR.has(r.id) &&
+          allowedOnDay(r, idx) &&
+          mealHoursOk(r, '早餐') &&
+          !dayPlaces.some((p) => p.id === r.id)
+      )
+      .map((r) => ({
+        r,
+        d: Math.min(hotel ? distKm(hotel, r) : 99, distKm(firstSight, r))
+      }))
+      .filter(({ d }) => d <= (denseCity ? 6 : 12))
+      .sort((a, b) => a.d - b.d)
+    for (const { r } of candidates.slice(0, 4)) {
+      const insertAt = dayPlaces.findIndex((p) => !isBasePlace(p))
+      const trial = [...dayPlaces.slice(0, insertAt), r, ...dayPlaces.slice(insertAt)]
+      const prevStart = dayStartTimes[idx]
+      // 提早出門：早餐約 08:00–09:00 吃，不擠掉原本景點時間
+      const startMin = Math.max(7 * 60, (prevStart ? toMin(prevStart) : 9 * 60 + 30) - 90)
+      dayStartTimes[idx] =
+        `${String(Math.floor(startMin / 60)).padStart(2, '0')}:${String(startMin % 60).padStart(2, '0')}`
+      const tl = timelineOfDay(trial, idx)
+      const arr = toMin(tl[insertAt]?.arrivalTime, 0)
+      const end = timelineEnd(trial, idx)
+      const lunchIdx = trial.findIndex(
+        (p, i) => i > insertAt && p.category === '知名餐廳' && toMin(tl[i]?.arrivalTime, 0) >= 10 * 60 + 30
+      )
+      const lunchArr = lunchIdx >= 0 ? toMin(tl[lunchIdx]?.arrivalTime, 0) : null
+      const { open } = openClose(r)
+      if (
+        arr >= 6 * 60 + 30 &&
+        arr <= 10 * 60 &&
+        (open == null || arr >= open - 5) &&
+        end <= 21 * 60 &&
+        (lunchArr == null || lunchArr <= 13 * 60 + 30)
+      ) {
+        dayPlaces.splice(insertAt, 0, r)
+        // 早餐吃 45 分就走，不要用餐廳預設停留把上午吃掉
+        const shifted: Record<number, number> = {}
+        for (const [k, v] of Object.entries(dayStayOverrides[idx] || {})) {
+          shifted[Number(k) >= insertAt ? Number(k) + 1 : Number(k)] = v
+        }
+        shifted[insertAt] = 45
+        dayStayOverrides[idx] = shifted
+        usedR.add(r.id)
+        return
+      }
+      dayStartTimes[idx] = prevStart
+    }
+  })
+
   const assignedBeforeFinalize = new Set(perDay.flat().map((p) => p.id))
   for (let i = 0; i < perDay.length; i++) {
     perDay[i] = finalizeDay(perDay[i], i)
@@ -2223,6 +2305,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       const tl = timelineOfDay(places, idx)
       const early = places.findIndex((p, i) => {
         if (i === 0 || isBasePlace(p) || !tl[i]) return false
+        // 樂園開園前排隊是刻意的，不要順延出門把早到排隊「修」掉
+        if (isThemeParkPlace(p)) return false
         const open = openMinOf(p)
         if (open == null) return false
         const diff = open - toMin(tl[i].arrivalTime, 0)
@@ -2372,11 +2456,32 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       continue
     }
     const isPark = parkDayIdx.has(idx)
-    // 1) 午餐太晚：挪回中午
-    if (!isPark) {
+    // 1) 午餐太晚：挪回中午。餐廳被排到下午（15:50 才吃ほうとう）沒有午餐標籤，
+    // 也要挪，不然完整天被判沒午餐、讀者照著走餓到下午。
+    if (!isPark && idx > 0) {
       const stats = dayStats(idx)
       const li = stats.labels.indexOf('午餐')
       if (li > 0 && startsOf(perDay[idx], idx)[li] > 14 * 60 + 30) moveToLunchSlot(idx, perDay[idx][li])
+      else if (li < 0) {
+        const starts = startsOf(perDay[idx], idx)
+        const afternoonMeal = perDay[idx].find(
+          (p, i) => p.category === '知名餐廳' && starts[i] >= 14 * 60 + 30 && starts[i] < 17 * 60
+        )
+        if (afternoonMeal && !moveToLunchSlot(idx, afternoonMeal)) {
+          // 午餐挪到第一站前會太早到（變早餐）：晚點出門再挪，挪不動還原
+          const prevStart = dayStartTimes[idx]
+          const baseStart = prevStart ? toMin(prevStart) : 9 * 60 + 30
+          let moved = false
+          for (const shift of [30, 60, 90]) {
+            dayStartTimes[idx] = minutesToHhmm(baseStart + shift)
+            if (moveToLunchSlot(idx, afternoonMeal)) {
+              moved = true
+              break
+            }
+          }
+          if (!moved) dayStartTimes[idx] = prevStart
+        }
+      }
     }
     // 2) 兩頓晚餐：第一家挪去當午餐（這天沒午餐時），不然拿掉，還回餐廳池
     for (let guard = 0; guard < 2; guard++) {
@@ -2412,8 +2517,11 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         }
       }
     }
-    // 3) 該有晚餐卻沒有：先找沒用過的店，再不行放「住宿附近找吃的」
-    const wantDinner = idx > 0 || !flight?.arrivalTime || arrMin + arrivalBufferMin <= 20 * 60
+    // 3) 該有晚餐卻沒有：先找沒用過的店，再不行放「住宿附近找吃的」。
+    // 樂園待到閉園（19:00 後）晚餐在園內，不再補市區晚餐。
+    const wantDinner =
+      (idx > 0 || !flight?.arrivalTime || arrMin + arrivalBufferMin <= 20 * 60) &&
+      !(isPark && timelineEnd(perDay[idx], idx) >= 19 * 60)
     if (!wantDinner || dayStats(idx).hasDinner) continue
     const cur = perDay[idx]
     const curOv = dayStayOverrides[idx]
@@ -2670,7 +2778,14 @@ function generatedDaysOutput(
     }
     if (parkDayIdx.has(idx)) {
       const parkIdx = dayPlaces.findIndex((p) => chosenParks.includes(p))
-      if (parkIdx >= 0) stopNotes[parkIdx] = '午餐在園內解決，傍晚回市區吃晚餐'
+      if (parkIdx >= 0) {
+        const park = dayPlaces[parkIdx]
+        // 迪士尼重要資訊直接寫進生成備註（2026-12-25 使用者要求）：
+        // 早到排隊、入園先買 DPA、餐廳預約、待到煙火，缺一項都是白去
+        stopNotes[parkIdx] = /迪士尼/.test(park.name)
+          ? '開園前 30 分到入口排隊；入園先用官方 App 買 DPA（陸地先搶美女與野獸，數量有限賣完就沒了，App 與 MyDisney 帳號先弄好）；午餐晚餐都在園內，想坐下來好好吃先預約優先入席餐廳（用餐日前 1 個月日本時間 10:00 開放，沒訂到就用 App 行動點餐避開尖峰）；待到閉園，夜間遊行與煙火提早卡位，煙火看當日公告與天候'
+          : '開園前到入口排隊，午餐晚餐都在園內，待到閉園看完夜間秀／煙火再回住宿'
+      }
     }
     if (dayTripDayIdx.has(idx)) {
       const firstSightIdx = dayPlaces.findIndex(

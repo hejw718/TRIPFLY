@@ -106,7 +106,10 @@ describe('交通段上下車站', () => {
     // 借到上野→淺草的分鐘數也不能套「銀座線直達」線路名（銀座線不到押上）
     expect(out.modeLabel).not.toContain('銀座線')
     const back = resolveSegmentDisplay({ from: skytree, to: hotel, dayTransportMode: 'transit' })
-    expect(back.stationText).toContain('押上（晴空塔前）站（東京地鐵半藏門線）上車')
+    // 2026-12-25 補查證段：押上淺草線到淺草換銀座線至上野，標籤寫明換乘、站名不重複線名
+    expect(back.modeLabel).toContain('淺草線')
+    expect(back.modeLabel).toContain('銀座線')
+    expect(back.stationText).toContain('押上（晴空塔前）站上車')
     expect(back.stationText).toContain('上野站下車')
   })
 

@@ -65,10 +65,13 @@ describe('自動生成分區與餐食', () => {
     }
   })
 
-  it('海巡補池後：首爾完整天有晚餐、沖繩 6 日無空天、東京樂園日有晚餐', () => {
+  it('海巡補池後：首爾完整天有晚餐（樂園日園內）、沖繩 6 日無空天、東京樂園待到閉園', () => {
     const seoul = generate('seoul', '首爾', 5)
     for (const day of seoul.days.slice(1, -1)) {
-      expect(Object.values(day.stopMealOverrides || {}), `首爾 D${day.dayNumber}`).toContain('dinner')
+      const isParkDay = Object.values(day.stopNotes || {}).join('').includes('園內')
+      if (!isParkDay) {
+        expect(Object.values(day.stopMealOverrides || {}), `首爾 D${day.dayNumber}`).toContain('dinner')
+      }
     }
     const okinawa = generate('okinawa', '沖繩', 6)
     for (const day of okinawa.days.slice(1, -1)) {
@@ -76,7 +79,8 @@ describe('自動生成分區與餐食', () => {
     }
     const tokyo = generate('tokyo', '東京', 4)
     const parkDay = tokyo.days.find((d) => d.placeIds.includes('tokyo-disney'))!
-    expect(Object.values(parkDay.stopMealOverrides || {})).toContain('dinner')
+    // 迪士尼待到閉園看煙火、晚餐在園內，不接市區晚餐（2026-12-25 使用者糾正）
+    expect(Object.values(parkDay.stopNotes || {}).join('')).toContain('煙火')
   })
 
   it('東京 4 日經典打卡：完整天一區一天、西側排得進去、回程日不空白', () => {
@@ -277,7 +281,9 @@ describe('自動生成分區與餐食', () => {
         .filter((id) => !id.startsWith('hotel') && !id.includes('airport') && !id.endsWith('-icn') && !id.endsWith('-pus'))
       expect(new Set(sightIds).size, name).toBe(sightIds.length)
       for (const day of trip.days.slice(1, -1)) {
-        expect(day.placeIds.length, `${name} D${day.dayNumber}`).toBeGreaterThanOrEqual(3)
+        // 樂園日獨占整天：住宿＋樂園 2 站就是完整的一天
+        const isParkDay = Object.values(day.stopNotes || {}).join('').includes('園內')
+        expect(day.placeIds.length, `${name} D${day.dayNumber}`).toBeGreaterThanOrEqual(isParkDay ? 2 : 3)
       }
     }
   })
@@ -351,6 +357,8 @@ describe('自訂城市生成品質（名古屋 6 日、經典打卡、12:25 落�
         const m = (p.openHours || '').match(/^(\d{1,2}):(\d{2})/)
         if (!m || isBase(p) || /^00:00/.test(p.openHours)) return
         const diff = Number(m[1]) * 60 + Number(m[2]) - toMin(tl[i].arrivalTime)
+        // 主題樂園開園前到場排隊是刻意的，不算早到衝突
+        if (/樂園|迪士尼|環球|吉卜力公園/.test(p.name)) return
         expect(diff > 0 && diff <= 60, `D${day.dayNumber} ${p.name} ${tl[i].arrivalTime}`).toBe(false)
       })
     }

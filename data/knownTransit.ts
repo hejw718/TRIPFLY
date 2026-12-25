@@ -142,6 +142,23 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'tokyo-skytree', b: 'tokyo-tsukiji', transitMinutes: 25, transitLine: '淺草線至東銀座步行築地', carMinutes: 20 },
   { a: 'tokyo-tsukiji', b: 'tokyo-meiji-harajuku', transitMinutes: 30, transitLine: '日比谷線 → 千代田線至明治神宮前', carMinutes: 25 },
   { a: 'tokyo-shibuya', b: 'tokyo-ueno', transitMinutes: 30, transitLine: 'JR 山手線直達上野', carMinutes: 30 },
+  // 東京市區樞紐補段 2026-12-25 查證：迪士尼⇄押上 NAVITIME 舞濱→八丁堀京葉線、
+  // 八丁堀→人形町日比谷線、人形町→押上淺草線；押上⇄上野淺草線到淺草換銀座線約 25 分；
+  // 上野⇄銀座銀座線直達；銀座⇄成田銀座線到淺草換京成 Access 特急（京成官網淺草約 50 分）
+  { a: 'tokyo-disney', b: 'tokyo-skytree', transitMinutes: 50, transitLine: '京葉線舞濱→八丁堀換日比谷線→人形町換淺草線至押上', carMinutes: 35, nameRadiusKm: 1.5 },
+  { a: 'tokyo-skytree', b: 'tokyo-ueno', transitMinutes: 25, transitLine: '淺草線押上→淺草換銀座線至上野', carMinutes: 20, nameRadiusKm: 1.5 },
+  { a: 'tokyo-ueno', b: 'tokyo-kagari-ginza', transitMinutes: 18, transitLine: '東京 Metro 銀座線直達銀座', carMinutes: 16, nameRadiusKm: 1.5 },
+  { a: 'tokyo-kagari-ginza', b: 'tokyo-narita-airport', transitMinutes: 80, transitLine: '銀座線至淺草換京成 Access 特急至成田機場', carMinutes: 70, nameRadiusKm: 1.5 },
+  // 富士山周遊巴士 2026-12-25 查證（富士急巴士周遊線）：河口湖站⇄大石公園紅線約 25–30 分、
+  // 大石公園⇄纜車紅線約 15 分、纜車⇄忍野八海先紅線回河口湖站換路線巴士約 45 分、
+  // 忍野八海⇄新倉山路線巴士至下吉田約 25 分再步行、河口湖站⇄忍野八海約 30 分
+  { a: 'tokyo-fuji-kawaguchiko-station', b: 'tokyo-fuji-oishi-park', transitMinutes: 30, transitLine: '河口湖周遊巴士紅線至河口湖自然生活館', carMinutes: 15, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-oishi-park', b: 'tokyo-fuji-ropeway', transitMinutes: 18, transitLine: '河口湖周遊巴士紅線至遊覽船・纜車入口', carMinutes: 10, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-ropeway', b: 'tokyo-fuji-oshino', transitMinutes: 50, transitLine: '周遊巴士紅線回河口湖站換路線巴士至忍野八海', carMinutes: 25, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-oshino', b: 'tokyo-fuji-arakura', transitMinutes: 35, transitLine: '路線巴士至下吉田站步行上新倉山', carMinutes: 15, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-kawaguchiko-station', b: 'tokyo-fuji-oshino', transitMinutes: 35, transitLine: '路線巴士河口湖站至忍野八海', carMinutes: 20, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-arakura', b: 'tokyo-fuji-kawaguchiko-station', transitMinutes: 25, transitLine: '下吉田站富士急行線至河口湖站', carMinutes: 15, nameRadiusKm: 1.5 },
+  { a: 'tokyo-fuji-oishi-park', b: 'tokyo-ueno', transitMinutes: 165, transitLine: '周遊巴士紅線回河口湖站換高速巴士回新宿，再山手線至上野', carMinutes: 130, nameRadiusKm: 2.5 },
   { a: 'seoul-namsan-tower', b: 'seoul-gyeongbokgung', transitMinutes: 25, transitLine: '南山纜車下山 → 地鐵 3 號線', carMinutes: 18 },
   { a: 'seoul-gwangjang', b: 'seoul-seongsu', transitMinutes: 20, transitLine: '地鐵 1 號線轉 2 號線至聖水', carMinutes: 18 },
   { a: 'seoul-seongsu', b: 'seoul-gangnam-beauty', transitMinutes: 35, transitLine: '地鐵 2 號線轉盆唐線至狎鷗亭羅德奧', carMinutes: 28 },

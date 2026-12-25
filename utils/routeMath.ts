@@ -219,9 +219,10 @@ function directionalKnownTransitLabel(
   )
   if (destCores.some((core) => core.includes(dest) || dest.includes(core))) return label
 
-  // 借鄰近地點的配對、或轉乘鏈反向：線路順序不保證成立，寧可講泛稱。
-  const exactIds = from.id === matchedFromId && to.id === matchedToId
-  if (!exactIds || label.includes('→') || label.includes('轉')) return '大眾運輸'
+  // 轉乘鏈反向：線路順序不保證成立，寧可講泛稱。單線直達就改寫目的地：
+  // 住宿佔位卡借上野端點查到「山手線直達上野」，反向是「直達澀谷」，
+  // 兩端都認得準（nearEnough）時這句話成立，不要退回泛稱。
+  if (label.includes('→') || label.includes('轉')) return '大眾運輸'
 
   const station = (to.nearestStation || matchedTo?.nearestStation || '')
     .replace(/（[^）]*）\s*$/, '')
@@ -335,29 +336,43 @@ export function estimateTravelMinutes(
   let matchedFromId = from.id
   let matchedToId = to.id
   const walkable = roadKm < 1.1
-  if (!known) outer: for (const fromId of knownCandidateIds(from)) {
-    for (const toId of knownCandidateIds(to)) {
-      if (fromId === toId) continue
-      const candidate = findKnownTransitSegment(fromId, toId)
-      if (!candidate) continue
-      // 借的端點離實際地點夠近（住宿佔位卡就在上野站旁 0.4km）時，
-      // 線路名仍然成立；離超過 0.6km（路段可自訂範圍）的是別的地點的路線，不套名
-      const nameRadiusKm = candidate.nameRadiusKm ?? 0.6
-      const nearEnough = (place: Place, id: string) => {
-        if (place.id === id) return true
-        const cand = getKnownPlaceById(id)
-        return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= nameRadiusKm
+  if (!known) {
+    // 逐一試配對，優先兩端都認得準（線路名成立）的；第一個借到的配對
+    // 若有一端太遠（上野→銀座天婦羅先借到上野→築地），不要就此停手
+    // 退回泛稱，後面可能有認得準的配對（上野→銀座）。
+    let fallback: {
+      candidate: NonNullable<ReturnType<typeof findKnownTransitSegment>>
+      fromId: string
+      toId: string
+    } | null = null
+    outer: for (const fromId of knownCandidateIds(from)) {
+      for (const toId of knownCandidateIds(to)) {
+        if (fromId === toId) continue
+        const candidate = findKnownTransitSegment(fromId, toId)
+        if (!candidate) continue
+        const nameRadiusKm = candidate.nameRadiusKm ?? 0.6
+        const nearEnough = (place: Place, id: string) => {
+          if (place.id === id) return true
+          const cand = getKnownPlaceById(id)
+          return cand != null && calculateDistanceKm(place.lat, place.lng, cand.lat, cand.lng) <= nameRadiusKm
+        }
+        const exact = nearEnough(from, fromId) && nearEnough(to, toId)
+        if (walkable && !(candidate.transitLine.startsWith('步行') && exact)) continue
+        if (exact) {
+          known = candidate
+          knownExact = true
+          matchedFromId = fromId
+          matchedToId = toId
+          break outer
+        }
+        if (!fallback) fallback = { candidate, fromId, toId }
       }
-      const exact = nearEnough(from, fromId) && nearEnough(to, toId)
-      // 步行距離內不借大眾運輸路線（松島相隔 100 公尺的設施不能借成公車段）；
-      // 但路段表明寫「步行」且兩端都認得準時就寫步行，不要退回泛稱
-      // （福岡櫛田神社→運河城、太宰府參道→博物館都是這種短段）
-      if (walkable && !(candidate.transitLine.startsWith('步行') && exact)) continue
-      known = candidate
-      knownExact = exact
-      matchedFromId = fromId
-      matchedToId = toId
-      break outer
+    }
+    if (!known && fallback) {
+      known = fallback.candidate
+      knownExact = false
+      matchedFromId = fallback.fromId
+      matchedToId = fallback.toId
     }
   }
   if (known) {
@@ -1039,6 +1054,18 @@ export function isStairsHeavyPlace(place: Place): boolean {
   const text = `${place.name} ${place.summary || ''} ${(place.tags || []).join(' ')}`
   return /金刀比羅|785\s*階|石階|階梯|爬坡|登山步道|陡坡/.test(text)
 }
+
+/** 全日主題樂園（迪士尼／環球／樂天世界這類）：開園前到場排隊、待到閉園看夜間秀是正常排法 */
+export function isThemeParkPlace(place: Place): boolean {
+  return (
+    ((/環球影城|迪士尼|USJ|主題樂園|樂園|海洋公園|太陽世界|Sun World/i.test(place.name) ||
+      (place.tags || []).includes('主題樂園')) &&
+      (place.stayMinutes || 0) >= 240) ||
+    (place.stayMinutes || 0) >= 360
+  )
+}
+/** 樂園開園前多久到場排隊不算「還沒開門就到」的衝突 */
+export const PARK_QUEUE_EARLY_MIN = 60
 
 // 樂園／水族館／展望台這類「一進去就半天」的站：抵達日不要落地就衝
 export function isParkLikePlace(place: Place): boolean {

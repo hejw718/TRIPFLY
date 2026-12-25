@@ -146,6 +146,8 @@ import {
   inferStopMealLabel,
   isAirportPlace,
   isHotelPlace,
+  isThemeParkPlace,
+  PARK_QUEUE_EARLY_MIN,
   returnBaseLegLabel,
   isTransitPlaceholderPlace,
   segmentTimeAccounting,
@@ -1525,6 +1527,10 @@ function getOpenHoursConflict(place: Place, idx: number): string | null {
   const stop = delayedStops.value[idx];
   if (!stop) return null;
   const clash = openHoursClash(place.openHours, stop.actualStartMin, stop.actualEndMin, currentDayDateInfo.value?.month);
+  // 主題樂園開園前到場排隊是正常排法，不跳「尚未開門」黃字
+  if (clash?.kind === "early" && isThemeParkPlace(place) && clash.openMin - stop.actualStartMin <= PARK_QUEUE_EARLY_MIN) {
+    return timeSlotWarning(place, stop.actualStartMin);
+  }
   if (!clash) return timeSlotWarning(place, stop.actualStartMin);
   if (clash.kind === "early") {
     return `尚未開門：此處 ${minutesToHhmm(clash.openMin)} 才營業（目前排 ${minutesToHhmm(stop.actualStartMin)} 抵達）`;
@@ -1582,7 +1588,11 @@ function hoursClashesIfInserted(trial: Place[], insertedAt: number, day = curren
     if (!Number.isFinite(rawStart) || !Number.isFinite(rawEnd)) return;
     const start = monotonic(rawStart);
     const end = monotonic(rawEnd);
-    const clash = openHoursClash(place.openHours, start, end, month);
+    const rawClash = openHoursClash(place.openHours, start, end, month);
+    const clash =
+      rawClash?.kind === "early" && isThemeParkPlace(place) && rawClash.openMin - start <= PARK_QUEUE_EARLY_MIN
+        ? null
+        : rawClash;
     const slot = clash ? null : timeSlotWarning(place, start);
     if (!clash && !slot) return;
     seen[place.id] = (seen[place.id] || 0) + 1;

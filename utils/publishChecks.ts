@@ -8,7 +8,10 @@ import {
   inferStopMealLabel,
   isAirportPlace,
   isHotelPlace,
+  isThemeParkPlace,
+  PARK_QUEUE_EARLY_MIN,
 } from '~/utils/routeMath'
+import { resolveSegmentDisplay } from '~/utils/segmentDisplay'
 import { isClosedOnWeekday, isKoreanMonthlyClosedStore, openHoursClash } from '~/utils/openHours'
 import { timeSlotWarning } from '~/utils/timeSlot'
 import { minutesToHhmm } from '~/utils/scheduleDelay'
@@ -130,7 +133,11 @@ export function checkTripBeforePublish(input: PublishCheckInput): PublishCheckIs
       if (clash?.kind === 'late') {
         issues.push({ level: 'error', dayNumber, message: `Day ${dayNumber}「${place.name}」${minutesToHhmm(start)} 才到，但 ${minutesToHhmm(clash.closeMin)} 就關了` })
       } else if (clash?.kind === 'early') {
-        issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber}「${place.name}」${minutesToHhmm(start)} 就到，但 ${minutesToHhmm(clash.openMin)} 才開` })
+        // 主題樂園開園前到場排隊是正常排法（迪士尼 08:30 到排 09:00 開園），不警告
+        const parkQueue = isThemeParkPlace(place) && clash.openMin - start <= PARK_QUEUE_EARLY_MIN
+        if (!parkQueue) {
+          issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber}「${place.name}」${minutesToHhmm(start)} 就到，但 ${minutesToHhmm(clash.openMin)} 才開` })
+        }
       } else {
         const slot = timeSlotWarning(place, start)
         if (slot) issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber}「${place.name}」${slot}` })
@@ -155,15 +162,20 @@ export function checkTripBeforePublish(input: PublishCheckInput): PublishCheckIs
       }
     })
 
-    // 完整天午晚餐齊、餐食有店名
+    // 餐食有店名：任何一天都算（回程日泛稱早餐以前漏檢）
+    const genericMeal = resolved.find((p) => GENERIC_MEAL_RE.test(p.name || ''))
+    if (genericMeal) {
+      issues.push({ level: 'error', dayNumber, message: `Day ${dayNumber} 餐食沒有店名（「${genericMeal.name}」），補一家店再發布` })
+    }
+    // 完整天午晚餐齊；樂園待整天時午晚餐在園內，不算缺餐
     if (isFullDay && sights.length > 0) {
       const labels = resolved.map((p, idx) => inferStopMealLabel(p, starts[idx], day.stopMealOverrides?.[idx]))
-      const genericMeal = resolved.find((p) => GENERIC_MEAL_RE.test(p.name || ''))
-      if (genericMeal) {
-        issues.push({ level: 'error', dayNumber, message: `Day ${dayNumber} 餐食沒有店名（「${genericMeal.name}」），補一家店再發布` })
-      }
-      if (!labels.includes('午餐')) issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber} 完整天沒有午餐` })
-      if (!labels.includes('晚餐')) issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber} 完整天沒有晚餐` })
+      const parkIdx = resolved.findIndex((p) => isThemeParkPlace(p))
+      const parkLunch =
+        parkIdx >= 0 && starts[parkIdx] <= 12 * 60 && ends[parkIdx] >= 13 * 60
+      const parkDinner = parkIdx >= 0 && ends[parkIdx] >= 19 * 60
+      if (!labels.includes('午餐') && !parkLunch) issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber} 完整天沒有午餐` })
+      if (!labels.includes('晚餐') && !parkDinner) issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber} 完整天沒有晚餐` })
     }
 
     // 移動段具體交通：大眾運輸泛稱且距離不短
@@ -174,9 +186,26 @@ export function checkTripBeforePublish(input: PublishCheckInput): PublishCheckIs
         const to = resolved[i + 1]
         if (day.segmentOverrides?.[i]?.mode && day.segmentOverrides[i].mode !== 'transit') continue
         const est = estimateTravelMinutes(from, to, 'transit')
-        if (/^大眾運輸/.test(est.modeLabel) && est.distanceKm >= 3) {
-          issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber}「${from.name}」到「${to.name}」移動段只寫大眾運輸，沒寫搭什麼` })
-        }
+        if (!/^大眾運輸/.test(est.modeLabel) || est.distanceKm < 3) continue
+        // 用讀者實際看到的顯示判斷：主標籤泛稱、但上下車站寫明同一條線，
+        // 照著搭得出來就不警告；站名缺一端或兩端不同線又沒寫怎麼換，才警告。
+        const display = resolveSegmentDisplay({
+          from,
+          to,
+          dayTransportMode: 'transit',
+          override: day.segmentOverrides?.[i],
+        })
+        if (!/^大眾運輸/.test(display.modeLabel)) continue
+        const stationText = display.stationText || ''
+        const lineOf = (s: string) => s.match(/[（(]([^）)]+)[）)]/)?.[1]?.trim() || ''
+        const [fromStation, toStation] = stationText.split('→').map((s) => s.trim())
+        const sameLine =
+          Boolean(fromStation && toStation) &&
+          lineOf(fromStation) !== '' &&
+          lineOf(fromStation) === lineOf(toStation)
+        const bothBus = /巴士|公車/.test(stationText) && Boolean(fromStation && toStation)
+        if (sameLine || bothBus) continue
+        issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber}「${from.name}」到「${to.name}」移動段只寫大眾運輸，沒寫搭什麼` })
       }
     }
 
