@@ -3,7 +3,7 @@ import type {
   PassCategory,
   TransportOperator,
 } from '~/types/travel'
-import { classifyPass } from '~/utils/ticketBinding'
+import { classifyPass, isStoredValueCard } from '~/utils/ticketBinding'
 
 // 票券試算規則：每張券能搭哪些營運商、有效幾天、跟誰互斥、歸哪一區。
 // validDays 對齊 priceText 起價對應的版本（例如 JR 九州券 NT$3,100 起
@@ -197,19 +197,23 @@ const RULES: Record<string, Partial<PassRule>> = {
   'pass-iceland-flybus': { validDays: 1, validOperators: ['CITY_BUS', 'HIGHWAY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '單程車票', pricePerSegment: true },
 }
 
-function isStoredValueCard(pass: ItineraryPassItem): boolean {
-  return /wowpass|t-money|儲值卡|icoca|suica|pasmo|at hop|snapper|metrocard|bee card|rabbit|navigo|悠遊卡/i.test(
-    pass.name,
-  )
-}
-
 function parseValidDaysFromName(pass: ItineraryPassItem): number {
   const text = `${pass.name} ${pass.useDays || ''}`
-  const dayMatch = text.match(/(\d+)\s*(?:日券|日票|天券|days?)/i)
-  if (dayMatch) return Math.max(1, Number(dayMatch[1]))
-  if (/48\s*H/i.test(text)) return 2
-  if (/72\s*H/i.test(text)) return 3
-  return 1
+  // priceText 是「起」價＝最短天數那一版，天數也要取最短的
+  const days: number[] = []
+  for (const m of text.matchAll(
+    /((?:\d+\s*[/／、~～–—-]\s*)*\d+)\s*(?:日券|日票|天券|日|days?)/gi,
+  )) {
+    for (const piece of m[1].split(/[/／、~～–—-]/)) {
+      const n = Number(piece.trim())
+      if (Number.isFinite(n)) days.push(n)
+    }
+  }
+  for (const m of text.matchAll(/(\d+)\s*H\b/gi)) {
+    days.push(Math.ceil(Number(m[1]) / 24))
+  }
+  const valid = days.filter((d) => Number.isFinite(d) && d > 0)
+  return valid.length ? Math.max(1, Math.min(...valid)) : 1
 }
 
 export function resolvePassRule(pass: ItineraryPassItem): PassRule {

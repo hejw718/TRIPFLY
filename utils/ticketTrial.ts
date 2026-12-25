@@ -10,6 +10,7 @@ import {
   passCoversStop,
   passCoverageNote,
   shortPassName,
+  isStoredValueCard,
 } from '~/utils/ticketBinding'
 import { classifyLeg } from '~/utils/legOperator'
 import { getDestinationCurrency } from '~/utils/destination'
@@ -188,12 +189,6 @@ function segmentFareEstimate(
   if (km > 30) return 420
   if (km > 15) return 160
   return 60
-}
-
-function isStoredValueCard(pass: ItineraryPassItem): boolean {
-  return /wowpass|t-money|儲值卡|icoca|suica|pasmo|at hop|snapper|metrocard|bee card|rabbit|navigo|悠遊卡/i.test(
-    pass.name,
-  )
 }
 
 interface EnrichedSegment extends TrialSegment {

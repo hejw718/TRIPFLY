@@ -46,18 +46,19 @@ export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): str
     [/jr\s*西日本/i, 'JR西日本券'],
     [/jr\s*東日本/i, 'JR東日本券'],
     [/jr\s*全國/i, 'JR全國券'],
+    // 單軌與 KORAIL 必須排在 JR 之前：rail 是子字串，會吃掉 Yui Rail 與 KORAIL
+    [/單軌|yui rail|monorail/i, '單軌電車券'],
+    [/korail/i, 'KORAIL PASS'],
     [/\bjr\b|-jr|鐵路周遊券|rail/i, 'JR PASS'],
     [/arex/i, 'AREX'],
     [/rapi:t/i, 'Rapi:t'],
     [/skyliner/i, 'Skyliner'],
     [/subway/i, 'Tokyo Subway'],
     [/京阪/, '京阪電車券'],
-    [/單軌|yui rail|monorail/i, '單軌電車券'],
     [/visit busan/i, 'Visit Busan Pass'],
     [/discover seoul/i, 'Discover Seoul Pass'],
     [/大阪周遊|amazing pass/i, '大阪周遊卡'],
     [/sunq/i, 'SUNQ巴士券'],
-    [/korail/i, 'KORAIL PASS'],
     [/福岡地鐵/, '福岡地鐵券'],
     [/太宰府/, '太宰府套票'],
     [/熊本市電/, '熊本市電券'],
@@ -104,6 +105,20 @@ export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): str
     }
   }
   return pass.name.split(/[（(/]/)[0].trim() || pass.name
+}
+
+/** 儲值卡（逐段扣款）判斷的唯一一份；也看 reason（胡志明地鐵卡名稱沒寫儲值卡） */
+export function isStoredValueCard(
+  pass: Pick<ItineraryPassItem, 'name'> & { reason?: string },
+): boolean {
+  if (
+    /wowpass|t-money|儲值卡|icoca|suica|pasmo|at hop|snapper|metrocard|bee card|rabbit|navigo|悠遊卡/i.test(
+      pass.name,
+    )
+  ) {
+    return true
+  }
+  return /先儲值|逐段扣款/.test(pass.reason || '')
 }
 
 const ATTRACTION_COVERAGE: Array<{
@@ -268,7 +283,7 @@ export function passCoverageNote(pass: ItineraryPassItem): string {
       return '只涵蓋上面這些機場往返接送，其他移動不包含。'
     default:
       // 儲值卡不是周遊券：逐段扣款，不能套「期間不用再逐段買票」。
-      if (/wowpass|t-money|儲值卡/i.test(pass.name)) {
+      if (isStoredValueCard(pass)) {
         return '先儲值再逐段扣款，搭幾段扣幾段；餘額不足再儲值就好，不用先買周遊券。'
       }
       return `涵蓋上面這些移動，期間不用再逐段買票。票價 ${pass.priceText}。`

@@ -6,7 +6,7 @@ import type { Place, PlannerState } from '~/types/travel'
 import type { PersonalTicket } from '~/utils/personalTickets'
 import { makePlace, makeState } from './fixtures'
 
-const VBP = 'pass-busan-vbp' // 景點周遊券（2 日）
+const VBP = 'pass-busan-vbp' // 景點周遊券；起價是 24H 版，所以 validDays=1
 const WOW = 'pass-busan-wowpass' // 市區交通卡（1 日）
 
 function setup(overrides: Partial<PlannerState> = {}, segments: Array<PlannerPassSegment | null> = []) {
@@ -140,7 +140,9 @@ describe('usePlannerPasses', () => {
 
   it('多日券一鍵排入連續天數，再點一次整趟取消', () => {
     const { api, state } = setup()
-    const pass = api.cityRecommendedPasses.value.find((p) => p.id === VBP)!
+    const vbp = api.cityRecommendedPasses.value.find((p) => p.id === VBP)!
+    expect(api.passRangeButtonLabel({ pass: vbp, suggestedDayNumbers: [] })).toBe('＋ 排入 D1 使用')
+    const pass = { ...vbp, validDays: 2 }
     const row = { pass, suggestedDayNumbers: [] }
     expect(api.passRangeButtonLabel(row)).toBe('＋ 排入 D1–D2 使用')
     api.togglePassRange(row)
