@@ -261,7 +261,7 @@ const transportSummary = computed(() => {
   <section class="space-y-5 pb-6">
     <div class="paper-panel p-5 sm:p-6 space-y-4">
       <div>
-        <h2 class="text-section font-bold text-[#1E3240]">{{ isLocal ? "喜好與移動方式（選填，可略過）" : "喜好・班機・住宿（選填，可略過）" }}</h2>
+        <h2 class="text-section font-bold text-[#1E3240]">{{ isLocal ? "同行成員與行程設定（選填，可略過）" : "成員・班機・住宿（選填，可略過）" }}</h2>
         <p class="text-desc text-[#566C7C] mt-1">
           <template v-if="isLocal">只排當地：不排航班和住宿，直接去排景點就好。</template>
           <template v-else>都可以先略過，直接去排景點。</template>

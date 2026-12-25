@@ -2885,6 +2885,35 @@ export function generatedTripQuality(state: PlannerState): { sights: number; mea
 
 const VARIANT_TRIES = 12
 
+/**
+ * 「換一組」要用的生成條件。
+ *
+ * state.autoGenerate.input 是「建立當下」的快照，不會跟著 STEP 1、2 的修改更新，
+ * 直接拿來重排會把天數、日期、成員、風格都打回建立時的值。
+ * 這裡把使用者改得到的條件從現在的 state 覆寫回去。
+ *
+ * 飯店跟航班不重骰：帶現在的值進生成器，排出來才是同一間、同一班。
+ * tripKind 跟 flight 故意不用 ?? 備援：undefined 代表使用者把它關掉了，落回舊值會讓它復活。
+ */
+export function regenerateInputFrom(
+  saved: AutoGenerateTripInput,
+  state: Pick<
+    PlannerState,
+    'startDate' | 'days' | 'members' | 'travelStyles' | 'tripKind' | 'flight' | 'hotel' | 'hotels'
+  >
+): AutoGenerateTripInput {
+  return {
+    ...saved,
+    startDate: state.startDate || saved.startDate,
+    days: state.days.length || saved.days,
+    members: state.members ?? saved.members,
+    travelStyleIds: state.travelStyles ?? saved.travelStyleIds,
+    tripKind: state.tripKind,
+    flight: state.flight,
+    hotel: state.hotels?.[0]?.place ?? state.hotel ?? saved.hotel ?? null
+  }
+}
+
 /** 生成條件（存進行程給換一組用、也當「同條件」的比對鍵）：不含 AI 景點池、種子、避開清單 */
 export function autoGenerateConditions(input: AutoGenerateTripInput | Record<string, unknown>): Record<string, unknown> {
   // 傳生成輸入或已存的條件都可以：拿掉一樣的欄位，結果一樣

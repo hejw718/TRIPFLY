@@ -94,6 +94,7 @@ import {
   fetchAiCityPlaces,
   newVariantSeed,
   plannerDaysSignature,
+  regenerateInputFrom,
   type AutoGenerateTripInput,
 } from "~/utils/autoGenerateTrip";
 import { preferredScrollBehavior } from "~/utils/motion";
@@ -449,12 +450,14 @@ watch(activeDayIndex, () => {
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
 });
 
-// 只排當地（一日遊、Pass 路線）沒有班機住宿，第二步只剩喜好與移動方式
+// 只排當地（一日遊、Pass 路線）沒有班機住宿，第二步只剩成員與行程設定
 const PLANNER_STEPS = computed(() => [
-  { step: 1 as const, short: "目的地日期", title: "目的地與日期" },
+  // 標題照每一步實際的內容寫：STEP 1 除了目的地日期還有旅遊風格與移動方式；
+  // STEP 2 沒有「喜好」（喜好只在建立表單問，規劃器沒有編輯入口），移動方式也在 STEP 1。
+  { step: 1 as const, short: "目的地日期", title: "目的地、日期與移動方式" },
   state.value.tripKind === "local"
-    ? { step: 2 as const, short: "喜好", title: "喜好與移動方式" }
-    : { step: 2 as const, short: "班機住宿", title: "喜好・班機・住宿" },
+    ? { step: 2 as const, short: "成員設定", title: "同行成員與行程設定" }
+    : { step: 2 as const, short: "班機住宿", title: "成員・班機・住宿" },
   { step: 3 as const, short: "時間軸", title: "時間軸排程" },
   { step: 4 as const, short: "傳給旅伴", title: "傳給旅伴" },
 ]);
@@ -1002,7 +1005,9 @@ async function doRegenerate() {
   if (!meta) return;
   regenerating.value = true;
   try {
-    const input = meta.input as unknown as AutoGenerateTripInput;
+    // 條件從現在的 state 重建（見 regenerateInputFrom）：meta.input 是建立當下的快照，
+    // 直接拿來用會把 STEP 1、2 改過的天數、日期、成員、風格都打回建立時的值。
+    const input = regenerateInputFrom(meta.input as unknown as AutoGenerateTripInput, state.value);
     // 自訂目的地的景點池伺服器有快取：重抓拿到同一池，只換排法
     const aiPlaces = input.customDestination ? await fetchAiCityPlaces(input.customDestination) : undefined;
     const current = plannerDaysSignature(state.value);
@@ -1019,8 +1024,9 @@ async function doRegenerate() {
       return;
     }
     pushUndoSnapshot();
-    // 只換排出來的內容；這份行程的 id、名稱、雲端共編、匯入檢查等設定都留著
-    const { id: _id, title: _title, ...generated } = next;
+    // 只換排出來的內容；這份行程的 id、名稱、雲端共編、匯入檢查等設定都留著。
+    // transportMode 也要留：生成器會依目的地自己算一個，會把使用者在 STEP 1 選的蓋掉。
+    const { id: _id, title: _title, transportMode: _mode, ...generated } = next;
     state.value = { ...state.value, ...generated };
     rememberGeneration(next);
     activeDayIndex.value = 0;
