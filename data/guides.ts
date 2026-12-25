@@ -462,7 +462,7 @@ export const CITY_GUIDES: CityGuide[] = [
     ],
     quickPairs: [
       { fromPlaceId: 'okinawa-naha-airport', toPlaceId: 'okinawa-kokusai-dori', recommendedLine: '單軌電車到縣廳前或牧志站', minutes: 15, fareText: '¥290–320' },
-      { fromPlaceId: 'okinawa-kokusai-dori', toPlaceId: 'okinawa-churaumi', recommendedLine: '高速巴士 117 號美麗海直行，或自駕走高速公路', minutes: 135, fareText: '巴士 ¥2,880' },
+      { fromPlaceId: 'okinawa-kokusai-dori', toPlaceId: 'okinawa-churaumi', recommendedLine: '高速巴士 117 號美麗海直行，或自駕走高速公路', minutes: 130, fareText: '巴士 ¥2,770（旭橋・那霸巴士總站上車）' },
       { fromPlaceId: 'okinawa-kokusai-dori', toPlaceId: 'okinawa-american-village', recommendedLine: '路線巴士 28／29 號往北谷，或自駕約 40 分鐘', minutes: 60, fareText: '巴士約 ¥700' }
     ],
     faqs: [

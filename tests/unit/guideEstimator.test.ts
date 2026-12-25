@@ -22,6 +22,22 @@ describe('攻略頁移動時間試算', () => {
     )
     expect(offenders).toEqual([])
   })
+  it('起點不是機場的 quickPair，不能照抄機場路線的分鐘數與票價', () => {
+    const fareNumbers = (text: string) => (text.match(/[\d,]{3,}/g) || []).map((n) => n.replace(/,/g, ''))
+    const copied: string[] = []
+    for (const guide of CITY_GUIDES as any[]) {
+      for (const pair of guide.quickPairs || []) {
+        const from = getPlaceById(pair.fromPlaceId)
+        if (/機場|airport/i.test(from?.name || '')) continue
+        for (const route of guide.airportRoutes || []) {
+          const sameMinutes = route.durationMinutes === pair.minutes
+          const sharedFare = fareNumbers(route.costText).some((n) => fareNumbers(pair.fareText).includes(n))
+          if (sameMinutes && sharedFare) copied.push(`${guide.cityName}: ${from?.name}`)
+        }
+      }
+    }
+    expect(copied).toEqual([])
+  })
   it('quickPairs 的地點 id 都查得到', () => {
     const missing: string[] = []
     for (const guide of CITY_GUIDES as any[]) {
