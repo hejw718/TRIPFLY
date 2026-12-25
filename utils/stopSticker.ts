@@ -1,0 +1,62 @@
+/**
+ * 貼紙手帳風格的站卡貼圖：依站點名稱／分類／標籤關鍵字配 public/illustrations/stickers/ 的 AI 貼圖。
+ * 配不到回 null（不顯示、不破圖）；順序由具體到泛用，先命中的算。
+ */
+const RULES: Array<[string, RegExp]> = [
+  ['airplane', /機場|空港|airport/i],
+  ['theme-park', /樂天世界|環球影城|迪士尼|主題樂園|遊樂園|樂園|摩天輪|lotter? ?world|universal|disney/i],
+  ['castle', /城堡|天守|姬路城|大阪城|熊本城|松山城|首里城/],
+  ['aquarium', /水族館|海洋館|aquarium/i],
+  ['cable-car', /纜車|空中纜車|ropeway|cable ?car/i],
+  ['torii', /神社|鳥居|神宮|大社/],
+  ['onsen', /溫泉|湯屋|足湯|onsen/i],
+  ['spa', /汗蒸|桑拿|三溫暖|spa|찜질/i],
+  ['beach', /海灘|沙灘|海水浴場|海邊|beach/i],
+  ['night-city', /夜景|展望台|觀景台|塔$|skytree|晴空塔|東京鐵塔|南山塔/i],
+  ['market', /市場|夜市|屋台|攤販/],
+  ['shopping', /商圈|商店街|地下街|百貨|購物|outlet|免稅|唐吉訶德|donki/i],
+  ['gift-shop', /伴手禮|紀念品|禮品|雜貨/],
+  ['train', /車站|地鐵|電車|火車|輕軌|站前/],
+  ['bus', /巴士|公車|客運/],
+  ['taxi', /計程車|taxi/i],
+  ['hotel', /飯店|酒店|旅館|民宿|住宿|hotel|inn/i],
+  ['pork-soup', /豬肉湯飯|湯飯|돼지국밥|국밥/],
+  ['cold-noodle', /冷麵|냉면|밀면|蕎麥|そば|烏龍|うどん/],
+  ['ramen', /拉麵|ラーメン|ramen|刀削麵|麵線/i],
+  ['sushi', /壽司|寿司|sushi|刺身|生魚片/],
+  ['yakiniku', /燒肉|焼肉|烤肉|烤腸|곱창|막창|壽喜燒|すき焼き/],
+  ['bakery', /麵包|烘焙|可頌|吐司|bakery|パン/],
+  ['ice-cream', /冰淇淋|霜淇淋|雪糕|ice ?cream/i],
+  ['bubble-tea', /珍珠奶茶|手搖|奶茶|bubble ?tea/i],
+  ['coffee', /咖啡|cafe|coffee|喫茶/i],
+  ['laser-tag', /雷射|laser|射擊|電玩|遊戲場|arcade/i],
+  ['camera', /拍照|攝影|打卡牆/],
+  ['christmas-tree', /聖誕|christmas/i],
+  ['penguin', /企鵝|penguin/i],
+  ['snowman', /雪人|滑雪|雪場|ski/i],
+  ['suitcase', /行李|寄放|置物櫃/],
+  ['map', /遊客中心|觀光案內|資訊中心/],
+  ['umbrella', /雨天|室內景點/]
+]
+
+export function stopStickerUrl(stop: {
+  displayName: string
+  isAirport?: boolean
+  isHotel?: boolean
+  place?: { name?: string; category?: string; tags?: string[]; summary?: string }
+}): string | null {
+  if (stop.isAirport) return '/illustrations/stickers/airplane.webp'
+  if (stop.isHotel) return '/illustrations/stickers/hotel.webp'
+  const text = [
+    stop.displayName,
+    stop.place?.name || '',
+    stop.place?.category || '',
+    ...(stop.place?.tags || [])
+  ].join(' ')
+  for (const [name, re] of RULES) {
+    if (re.test(text)) return `/illustrations/stickers/${name}.webp`
+  }
+  // 餐廳類配不到種類就用市場攤位當泛用美食貼圖；其他配不到不顯示
+  if (stop.place?.category === '知名餐廳') return '/illustrations/stickers/market.webp'
+  return null
+}

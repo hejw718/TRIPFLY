@@ -7,6 +7,7 @@
 import type { TripExportDay, TripExportStop } from '~/utils/tripExportModel'
 import { TRINKET_STICKER, type Trinket } from '~/utils/tripTrinkets'
 import ThemeSticker from '~/components/planner/ThemeSticker.vue'
+import { stopStickerUrl } from '~/utils/stopSticker'
 
 export type StyleCardTheme = 'bento' | 'squishy' | 'crayon' | 'sticker-journal' | 'washi' | 'korean-diary'
 
@@ -187,8 +188,21 @@ const rowPad = computed(() => (props.dense === 2 ? 'py-1.5' : props.dense === 1 
               <span class="rounded-full px-2 py-px font-mono-num text-[11px] font-extrabold" :style="{ backgroundColor: newTheme.tag }">{{ stop.time.arrivalTime }}–{{ stop.time.departTime }}</span>
               <span v-if="stop.badge" class="rounded-full px-2 py-px text-[10px] font-extrabold" :style="{ backgroundColor: newTheme.tag }">{{ stop.badge }}</span>
             </div>
-            <p class="mt-1 font-extrabold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
-            <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug break-words" :style="{ color: newTheme.sub }">{{ stop.note }}</p>
+            <div class="flex items-start gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="mt-1 font-extrabold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
+                <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug break-words" :style="{ color: newTheme.sub }">{{ stop.note }}</p>
+              </div>
+              <img
+                v-if="theme === 'sticker-journal' && stopStickerUrl(stop)"
+                :src="stopStickerUrl(stop)!"
+                alt=""
+                aria-hidden="true"
+                class="nt-stop-sticker"
+                loading="lazy"
+                @error="($event.target as HTMLImageElement).style.display = 'none'"
+              />
+            </div>
           </div>
           <p v-if="stop.segmentToNext" class="py-1 pl-4 text-[10px] font-semibold" :style="{ color: newTheme.sub }">↓ {{ segmentText(stop) }}</p>
         </li>
@@ -355,6 +369,14 @@ const rowPad = computed(() => (props.dense === 2 ? 'py-1.5' : props.dense === 1 
 .nt-tape-r { right: -14px; transform: rotate(32deg); background: repeating-linear-gradient(45deg, rgba(168, 230, 207, 0.55) 0 8px, rgba(255, 255, 255, 0.55) 8px 16px); }
 .st-washi .nt-tape-l { background: rgba(143, 169, 152, 0.5); }
 .st-washi .nt-tape-r { background: rgba(201, 168, 106, 0.5); }
+.nt-stop-sticker {
+  width: 64px;
+  height: 56px;
+  object-fit: contain;
+  flex-shrink: 0;
+  transform: rotate(3deg);
+  filter: drop-shadow(0 2px 3px rgba(138, 90, 59, 0.25));
+}
 .nt-card-tape {
   position: absolute;
   top: -8px;
