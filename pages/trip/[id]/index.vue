@@ -23,6 +23,7 @@ import { readSeasonStyle, saveSeasonStyle, type SeasonCard, type SeasonCardStyle
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
 import { DEFAULT_TRIP_THEME, parseTripTheme, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
 import { pickTripTrinkets } from "~/utils/tripTrinkets";
+import { stopStickerUrl } from "~/utils/stopSticker";
 import { seasonCssVars } from "~/utils/seasonPalette";
 import { flightEventsForDay } from "~/utils/flightTimeline";
 import { loadPersonalTickets, savePersonalTickets, fetchAccountTickets, pushAccountTickets, mergePersonalTickets } from "~/utils/personalTickets";
@@ -62,6 +63,7 @@ import {
   formatTripDayDate,
   inferStopMealLabel,
   isAirportPlace,
+  isHotelPlace,
   segmentTimeAccounting,
 } from "~/utils/routeMath";
 import type { HotelBookingPrivate, HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState, SegmentOverride } from "~/types/travel";
@@ -586,6 +588,17 @@ function getStopDisplayName(place: Place, idx: number): string {
   // 規劃時的住宿佔位（「住宿（暫以市中心出發）」）給旅伴看會以為住那裡
   if (isPlaceholderHotelPlace(place)) return "住宿（還沒訂）";
   return activeExportDay.value?.stops[idx]?.displayName || place.name;
+}
+
+// 貼紙手帳：站卡右側大貼圖，依站名/分類配圖（與全程一張圖同一套 stopStickerUrl）；配不到回 null 不顯示
+function getStopStickerUrl(place: Place, idx: number): string | null {
+  if (handbookTheme.value !== "sticker-journal") return null;
+  return stopStickerUrl({
+    displayName: getStopDisplayName(place, idx),
+    isAirport: isAirportPlace(place),
+    isHotel: isHotelPlace(place) || isPlaceholderHotelPlace(place),
+    place,
+  });
 }
 
 // 當地語言名稱：站名裡已經包含（例如「姐妹麵條（자매국수・黑豬肉湯麵）」）就不再重複一行
@@ -1174,15 +1187,21 @@ onBeforeUnmount(() => {
           >
           <div
             :id="`trip-stop-${idx}`"
-            class="rounded-2xl bg-white border p-4 space-y-2.5 transition-colors scroll-mt-20"
-            :class="
+            class="relative rounded-2xl bg-white border p-4 space-y-2.5 transition-colors scroll-mt-20"
+            :class="[
               highlightedStopIndex === idx
                 ? 'border-[#4A6B5D] bg-[#E3ECE6]/40'
-                : 'border-[#D7E1E8]'
-            "
+                : 'border-[#D7E1E8]',
+              handbookTheme === 'sticker-journal'
+                ? idx % 2 === 0
+                  ? 'hb-sticker-card -rotate-[0.5deg]'
+                  : 'hb-sticker-card rotate-[0.5deg]'
+                : '',
+            ]"
           >
+            <span v-if="handbookTheme === 'sticker-journal'" class="hb-sticker-tape" aria-hidden="true" />
             <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0 space-y-1">
+              <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span
                     v-if="delayedStops[idx]"
@@ -1248,6 +1267,20 @@ onBeforeUnmount(() => {
                 </p>
               </div>
 
+              <div
+                v-if="getStopStickerUrl(place, idx) || (isFocusStop(idx) && placeMapLink(place))"
+                class="flex shrink-0 flex-col items-end gap-2"
+              >
+                <img
+                  v-if="getStopStickerUrl(place, idx)"
+                  :src="getStopStickerUrl(place, idx)!"
+                  alt=""
+                  aria-hidden="true"
+                  class="hb-stop-sticker"
+                  :class="idx % 2 === 0 ? 'rotate-[4deg]' : '-rotate-[4deg]'"
+                  loading="lazy"
+                  @error="($event.target as HTMLImageElement).style.display = 'none'"
+                />
               <a
                 v-if="isFocusStop(idx) && placeMapLink(place)"
                 :href="placeMapLink(place)?.url"
@@ -1258,6 +1291,7 @@ onBeforeUnmount(() => {
               >
                 {{ placeMapLink(place)?.label || "地圖" }} <ExternalIcon />
               </a>
+              </div>
             </div>
 
             <!-- 票券直達與備註 -->
@@ -1741,6 +1775,19 @@ onBeforeUnmount(() => {
   box-shadow: 0 3px 10px rgba(138, 90, 59, 0.16);
 }
 .handbook-theme-sticker-journal :deep(.sticky) { background-color: rgb(251 243 228 / 0.96); }
+/* 貼紙手帳版式區別：站卡交替微旋轉、紙膠帶角、大貼圖（其他風格不套） */
+.hb-sticker-card { box-shadow: 0 4px 14px rgba(138, 90, 59, 0.18); }
+.hb-sticker-tape {
+  position: absolute; top: -9px; left: 22px; width: 72px; height: 20px;
+  background: repeating-linear-gradient(45deg, rgba(244, 167, 195, 0.55) 0 6px, rgba(255, 228, 196, 0.55) 6px 12px);
+  border-left: 1px dashed rgba(138, 90, 59, 0.25); border-right: 1px dashed rgba(138, 90, 59, 0.25);
+  transform: rotate(-3deg); pointer-events: none; z-index: 1;
+}
+.hb-stop-sticker {
+  width: 72px; height: 72px; object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(92, 64, 51, 0.28));
+  pointer-events: none; user-select: none;
+}
 /* 06 日式和紙：米色纖維、鼠尾草綠框、淡金點綴 */
 .handbook-theme-washi {
   background:
