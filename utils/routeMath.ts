@@ -563,6 +563,8 @@ export function describeSegmentShort(input: {
   minutes?: number
   distanceKm?: number | null
   isVerified?: boolean
+  /** false：距離另外給（手冊時間軸窄螢幕放不下，分開才能只藏距離） */
+  includeDistance?: boolean
 }): string {
   const label = (input.modeLabel || '')
     .replace(/（(?:估算|即時路況|最多[^）]*)[^）]*）/g, '')
@@ -573,10 +575,16 @@ export function describeSegmentShort(input: {
   if (typeof input.minutes === 'number' && input.minutes > 0) {
     parts.push(`${input.isVerified ? '' : '約 '}${formatDurationZh(input.minutes)}`)
   }
-  if (typeof input.distanceKm === 'number' && input.distanceKm > 0) {
+  if (input.includeDistance !== false && typeof input.distanceKm === 'number' && input.distanceKm > 0) {
     parts.push(`${input.distanceKm.toFixed(1)} 公里`)
   }
   return parts.join('・')
+}
+
+/** 站間距離單獨一段（含前置「・」），給放不下時可以整段藏掉的版面用 */
+export function segmentDistanceSuffix(distanceKm?: number | null): string {
+  if (typeof distanceKm !== 'number' || !(distanceKm > 0)) return ''
+  return `・${distanceKm.toFixed(1)} 公里`
 }
 
 // 判斷該地點是否為機場／主要出入境交通樞紐

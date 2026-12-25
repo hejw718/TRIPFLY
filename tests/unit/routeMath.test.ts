@@ -6,6 +6,7 @@ import {
   formatMinutesToTime,
   formatTripDayDate,
   sanitizeSegmentMinutes,
+  segmentDistanceSuffix,
   tripDayDateString
 } from '~/utils/routeMath'
 import { makePlace } from './fixtures'
@@ -156,5 +157,30 @@ describe('describeSegmentShort', () => {
   it('已驗證不加「約」，步行可達改成步行，斜線換成「或」', () => {
     expect(describeSegmentShort({ modeLabel: '步行可達', minutes: 6, isVerified: true })).toBe('步行・6 分鐘')
     expect(describeSegmentShort({ modeLabel: '公車／計程車', minutes: 0, distanceKm: null })).toBe('公車 或 計程車')
+  })
+  it('includeDistance: false 時距離要留給呼叫端自己排版', () => {
+    // 手冊時間軸那一行在 390px 放不下，距離得能單獨藏起來
+    expect(
+      describeSegmentShort({ modeLabel: '計程車（估算）', minutes: 14, distanceKm: 3.24, includeDistance: false })
+    ).toBe('計程車・約 14 分鐘')
+    // 沒給 includeDistance 時維持原本行為，其他呼叫端不受影響
+    expect(describeSegmentShort({ modeLabel: '計程車（估算）', minutes: 14, distanceKm: 3.24 })).toBe(
+      '計程車・約 14 分鐘・3.2 公里'
+    )
+  })
+})
+
+describe('segmentDistanceSuffix', () => {
+  it('帶前置「・」，沒有距離就回空字串', () => {
+    expect(segmentDistanceSuffix(3.24)).toBe('・3.2 公里')
+    expect(segmentDistanceSuffix(0)).toBe('')
+    expect(segmentDistanceSuffix(null)).toBe('')
+    expect(segmentDistanceSuffix(undefined)).toBe('')
+  })
+  it('接回 describeSegmentShort 要跟原本的整句一字不差', () => {
+    const input = { modeLabel: '計程車（估算）', minutes: 14, distanceKm: 3.24 }
+    expect(describeSegmentShort({ ...input, includeDistance: false }) + segmentDistanceSuffix(input.distanceKm)).toBe(
+      describeSegmentShort(input)
+    )
   })
 })

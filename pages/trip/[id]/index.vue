@@ -59,6 +59,7 @@ import {
   airportWaitSummary,
   decodePlannerSharePayload,
   describeSegmentShort,
+  segmentDistanceSuffix,
   encodePlannerSharePayload,
   formatDurationZh,
   formatTripDayDate,
@@ -613,12 +614,21 @@ function getStopLocalName(place: Place, idx: number): string {
 function getSegmentShortText(idx: number): string {
   const seg = getSegmentBetween(idx);
   if (!seg) return "";
+  // 距離不併進來：那一行在 390px 上放不下（方式＋分鐘＋公里＋票券膠囊約 334px，
+  // 可用只有約 322px），換行會讓中間那條虛線從兩行之間穿過去。
+  // 公里數比分鐘數次要，所以窄螢幕只藏距離。
   return describeSegmentShort({
     modeLabel: seg.modeLabel,
     minutes: seg.minutes,
     distanceKm: seg.distanceKm,
     isVerified: seg.isVerified,
+    includeDistance: false,
   });
+}
+
+/** 站間距離（含前置「・」）：窄螢幕藏起來，sm 以上才顯示 */
+function getSegmentDistanceText(idx: number): string {
+  return segmentDistanceSuffix(getSegmentBetween(idx)?.distanceKm);
 }
 
 function getStopNote(idx: number): string {
@@ -638,14 +648,6 @@ function getStopCategoryPill(place: Place, idx: number): { icon: string; label: 
   const label = stopCategoryLabel({ mealLabel, name: getStopDisplayName(place, idx), category: place.category });
   if (!label) return null;
   return { icon: stopCategoryIcon({ mealLabel, name: getStopDisplayName(place, idx), category: place.category }), label };
-}
-
-function getSegmentVehicleEmoji(idx: number): string {
-  const mode = getSegmentBetween(idx)?.displayMode || "transit";
-  if (mode === "walk") return "🚶";
-  if (mode === "car") return "🚗";
-  if (mode === "taxi") return "🚕";
-  return "🚃";
 }
 
 function getStopTicket(idx: number): PlaceTicketInfo | undefined {
@@ -1447,9 +1449,9 @@ onBeforeUnmount(() => {
             <TimelineConnector>
               <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
             </TimelineConnector>
-            <div class="relative flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-mini leading-relaxed text-[#566C7C]">
+            <div class="relative flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-2 font-mono-num text-mini leading-relaxed text-[#566C7C]">
               <span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-1/2 -z-0 border-t border-dashed border-[#C9D6DF]" />
-              <span class="relative min-w-0 max-w-full break-words bg-[#FBF3E4]/80 px-1 font-sans text-label leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentShortText(idx) }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
+              <span class="relative min-w-0 max-w-full break-words bg-[#FBF3E4]/80 px-1.5 font-sans text-label leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentShortText(idx) }}<span v-if="getSegmentDistanceText(idx)" class="hidden sm:inline">{{ getSegmentDistanceText(idx) }}</span><template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
               <button
                 v-if="getSegmentTicketLabel(idx)"
                 type="button"
@@ -1457,7 +1459,6 @@ onBeforeUnmount(() => {
                 :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#566C7C]' : 'bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]'"
                 @click="openSegmentTicketSheet(idx)"
               >{{ getSegmentTicketLabel(idx) }}</button>
-              <span aria-hidden="true" class="relative ml-auto shrink-0 bg-[#FBF3E4]/80 px-1 text-base leading-none">{{ getSegmentVehicleEmoji(idx) }}</span>
             </div>
           </div>
           </template>
