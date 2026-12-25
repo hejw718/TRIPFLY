@@ -72,6 +72,25 @@ describe('北海道池與多據點', () => {
     expect(getPlaceById('hokkaido-kanemori')!.tips).toContain('冬花火 2027 年 2 月每週五六 18:00')
   })
 
+  it('札幌路線補池：三市場入庫當早午餐、已入池四站查證更新', () => {
+    for (const id of ['hokkaido-nijo-market', 'hokkaido-jogai-market', 'hokkaido-otaru-sankaku']) {
+      const place = getPlaceById(id)!
+      expect(place, id).toBeTruthy()
+      expect(place.category).toBe('知名餐廳')
+      expect(place.tags).toContain('午餐')
+      expect(place.tags).not.toContain('晚餐')
+      expect(place.checkedAt).toBe('2026-12-26')
+    }
+    expect(getPlaceById('hokkaido-jogai-market')!.nearestStation).toContain('二十四軒')
+    expect(getPlaceById('hokkaido-otaru-sankaku')!.nearestStation).toContain('小樽站')
+    for (const id of ['hokkaido-odori-park', 'hokkaido-susukino', 'hokkaido-tanukikoji', 'hokkaido-jingu']) {
+      expect(getPlaceById(id)!.checkedAt, id).toBe('2026-12-26')
+    }
+    expect(getPlaceById('hokkaido-susukino')!.summary).toContain('NIKKA')
+    // JR INN 是飯店不入景點池，避免被排成景點
+    expect(getPlacesByCity('hokkaido').some((place) => place.name.includes('JR INN'))).toBe(false)
+  })
+
   it('季節站有 openMonths：冬季關閉站不排進 1 月、滑雪場只在雪季', () => {
     expect(getPlaceById('hokkaido-kaze-garden')!.openMonths).not.toContain(1)
     expect(getPlaceById('hokkaido-goro-stone-house')!.openMonths).not.toContain(1)
