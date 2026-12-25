@@ -118,6 +118,10 @@ export default defineNuxtConfig({
     '/itinerary/shikoku-5-days-family': { redirect: { to: '/itinerary/shikoku-3-days-family', statusCode: 301 } },
     '/itinerary/**': { isr: 60 },
     '/guides/**': { isr: 3600 },
+    // 景點池只有 commit 才會變、沒有使用者資料，全站最該快取；
+    // 沒快取時每次請求都在 Worker SSR 91 張卡＋整包地點資料，跟規劃器同一個 500 模式
+    '/pool': { isr: 3600 },
+    '/pool/**': { isr: 3600 },
     // 規劃器與我的行程的資料都在這台裝置／登入帳號（localStorage＋API），
     // SSR 只能先產一份空殼再等前端換成真資料，還要 Worker 每次跑完整個
     // 規劃器 bundle 渲染 340KB HTML，線上曾因此回 500（公開頁靠 ISR 快取沒事）。

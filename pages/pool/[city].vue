@@ -1,0 +1,84 @@
+<script setup lang="ts">
+import PoolBrowser from '~/components/pool/PoolBrowser.vue'
+import { allPoolPlaces, poolCities } from '~/utils/poolBrowse'
+
+const route = useRoute()
+const slug = String(route.params.city || '')
+const places = allPoolPlaces()
+const city = poolCities(places).find((c) => c.slug === slug)
+
+if (!city) {
+  throw createError({ statusCode: 404, statusMessage: '找不到這個城市的景點池' })
+}
+
+const runtimeConfig = useRuntimeConfig()
+const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
+const pageUrl = `${siteUrl}/pool/${slug}`
+const cityPlaces = places.filter((p) => p.poolSlug === slug)
+
+useSeoMeta({
+  title: `${city.cityName}景點與餐廳池｜${city.total} 個站點`,
+  description: `${city.cityName} ${city.total} 個景點與餐廳（餐廳 ${city.restaurants} 家），附簡介、營業時間與最近車站，${city.checked} 站標了查證日期。直直走自動排行程從這裡挑站。`,
+  ogTitle: `${city.cityName}景點與餐廳池 — 直直走 SmoothWay`,
+  ogDescription: `${city.cityName} ${city.total} 個站點，附營業時間與查證日期。`,
+  ogUrl: pageUrl,
+  ogType: 'website'
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: pageUrl }],
+  script: [
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: `${city.cityName}景點與餐廳池`,
+        url: pageUrl,
+        numberOfItems: cityPlaces.length,
+        itemListElement: cityPlaces.map((p, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          item: {
+            '@type': 'Place',
+            name: p.name,
+            description: p.summary,
+            geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lng },
+            ...(p.localAddress ? { address: p.localAddress } : {}),
+            ...(p.tags.length ? { keywords: p.tags.join(', ') } : {})
+          }
+        }))
+      })
+    },
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '首頁', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: '景點與餐廳池', item: `${siteUrl}/pool` },
+          { '@type': 'ListItem', position: 3, name: city.cityName, item: pageUrl }
+        ]
+      })
+    }
+  ]
+})
+</script>
+
+<template>
+  <div class="mx-auto max-w-5xl px-5 py-10 sm:px-8">
+    <p class="text-label text-[#8FA4B3]">
+      <NuxtLink to="/" class="hover:underline">首頁</NuxtLink>
+      <span aria-hidden="true"> / </span>
+      <NuxtLink to="/pool" class="hover:underline">景點與餐廳池</NuxtLink>
+      <span aria-hidden="true"> / </span>
+      <span>{{ city.cityName }}</span>
+    </p>
+    <h1 class="mt-2 text-page font-bold text-[#1E3240]">{{ city.cityName }}景點與餐廳池</h1>
+    <p class="mt-2 text-desc text-[#566C7C]">
+      自動排行程從這裡挑站。{{ city.cityName }}共 {{ city.total }} 站，營業時間附查證日期。
+    </p>
+    <PoolBrowser :slug="slug" />
+  </div>
+</template>

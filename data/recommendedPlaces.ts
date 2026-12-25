@@ -6,6 +6,9 @@ type RecommendedPlaceSeed = Omit<Place, 'cityId' | 'country'> & {
 }
 
 interface RecommendedPlaceGroup {
+  /** 池子頁路由 slug（/pool/yokohama），顯示名用 label */
+  slug: string
+  label: string
   aliases: string[]
   places: RecommendedPlaceSeed[]
   /** 這組同時是某內建城市的衛星區：使用者把 anchorPlaceIds 裡的地點選為必去時，
@@ -49,6 +52,7 @@ function seed(
 // 出現的順序合併，不再因為 customDestination 就整片空白。
 const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
   {
+    slug: 'kumamoto', label: '熊本',
     aliases: ['熊本', 'kumamoto', '阿蘇', 'aso'],
     places: [
       seed('kyushu-kumamoto-castle', '熊本城', '熊本', '文化古蹟', 32.8062, 130.7058, 120, '熊本代表地標，可與櫻之馬場城彩苑一起順路安排。', ['必去', '城堡', '歷史']),
@@ -58,6 +62,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'nagasaki', label: '長崎',
     aliases: ['長崎', 'nagasaki'],
     places: [
       seed('kyushu-glover-garden', '哥拉巴園', '長崎', '文化古蹟', 32.7337, 129.8695, 105, '南山手洋館群與港景，鄰近大浦天主堂。', ['必去', '歷史', '港景']),
@@ -68,6 +73,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'sasebo', label: '佐世保',
     aliases: ['佐世保', 'sasebo'],
     places: [
       seed('kyushu-huis-ten-bosch', '豪斯登堡', '佐世保', '景點', 33.0863, 129.7892, 360, '歐式街景與運河主題園區，適合安排大半天至整天。', ['主題樂園', '親子', '夜景'], 1800),
@@ -77,6 +83,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'fukuoka', label: '福岡',
     aliases: ['福岡', 'fukuoka', '博多', 'hakata', '太宰府', 'dazaifu'],
     places: [
       seed('kyushu-dazaifu', '太宰府天滿宮', '福岡', '文化古蹟', 33.5213, 130.5351, 105, '學問之神總本宮，參道美食與梅枝餅值得一起逛。', ['必去', '神社', '美食'], 500, '日本', { nearestStation: '太宰府站（西鐵太宰府線）', checkedAt: '2026-12-23' }),
@@ -99,6 +106,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'kitakyushu', label: '北九州',
     aliases: ['小倉', 'kokura', '門司港', 'mojiko', 'kitakyushu'],
     places: [
       seed('kyushu-kokura-castle', '小倉城', '北九州', '文化古蹟', 33.8841, 130.8743, 90, '小倉市中心城堡，可與旦過市場順路安排。', ['城堡', '歷史']),
@@ -107,6 +115,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'beppu-yufuin', label: '別府・由布院',
     aliases: ['別府', 'beppu', '由布院', '湯布院', 'yufuin', '大分', 'oita'],
     places: [
       seed('kyushu-beppu-jigoku', '別府地獄巡禮', '別府', '景點', 33.3164, 131.4781, 150, '海地獄等溫泉景觀集中，適合自駕或巴士串聯。', ['溫泉', '必去']),
@@ -114,6 +123,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'kagoshima', label: '鹿兒島',
     aliases: ['鹿兒島', 'kagoshima', '櫻島', 'sakurajima'],
     places: [
       seed('kyushu-senganen', '仙巖園', '鹿兒島', '文化古蹟', 31.6171, 130.5774, 105, '借景櫻島與錦江灣的日式庭園。', ['庭園', '歷史', '海景']),
@@ -123,6 +133,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
   {
     // 2026-12-25 建池：名古屋原本無池（自訂目的地走 AI），依美食合輯線索逐家查證官方
     // ＋補核心景點讓生成能排完整天。咖啡甜點歸景點、正餐知名餐廳。
+    slug: 'nagoya', label: '名古屋・犬山',
     aliases: ['名古屋', 'nagoya', '犬山', 'inuyama'],
     places: [
       seed('nagoya-castle', '名古屋城', '名古屋', '文化古蹟', 35.1856, 136.8997, 105, '金鯱地標，天守不能上、看本丸御殿，16:30 就關門排上午。', ['必去', '城堡', '歷史'], 200, '日本', { openHours: '09:00–16:30（本丸御殿入場至 16:00，12/29–1/1 休園）', checkedAt: '2026-12-25', localName: '名古屋城', localAddress: '愛知県名古屋市中区本丸1-1', nearestStation: '名古屋城站（地鐵名城線）', tips: '大人 ¥1,000（2026-10 起），天守閣閉館中' }),
@@ -151,6 +162,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     // 2026-12-25 建池：橫濱原本只有東京池一個泛用站（tokyo-yokohama），
     // 比照名古屋新建組，逐家查證官方營業／公休。咖啡甜點歸景點、正餐知名餐廳。
     // 地標塔 Sky Garden 2025-12-31 起大規模修繕停業至 2028 年後，不入池。
+    slug: 'yokohama', label: '橫濱',
     aliases: ['橫濱', 'yokohama'],
     // 東京行程勾「橫濱港未來」必去時整組併入東京池，取代那個 240 分的概括站
     satelliteOf: { cityId: 'tokyo', anchorPlaceIds: ['tokyo-yokohama'] },
@@ -181,6 +193,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'auckland', label: '奧克蘭',
     aliases: ['奧克蘭', 'auckland'],
     places: [
       seed('nz-sky-tower', '奧克蘭天空塔', '奧克蘭', '景點', -36.8484, 174.7622, 90, '奧克蘭市中心地標，可俯瞰海港與市區。', ['展望台', '必去'], 900, '紐西蘭'),
@@ -189,6 +202,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'rotorua', label: '羅托魯瓦',
     aliases: ['羅托魯瓦', 'rotorua'],
     places: [
       seed('nz-te-puia', '蒂普亞 Te Puia', '羅托魯瓦', '文化古蹟', -38.163, 176.2517, 150, '間歇泉、地熱景觀與毛利文化體驗。', ['毛利文化', '地熱', '必去'], 1700, '紐西蘭'),
@@ -197,6 +211,7 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    slug: 'hobbiton-waitomo', label: '哈比村・懷托摩',
     aliases: ['哈比村', 'hobbiton', '懷托摩', 'waitomo', '漢密爾頓', 'hamilton'],
     places: [
       seed('nz-hobbiton', '哈比人村 Hobbiton', '瑪塔瑪塔', '景點', -37.8722, 175.6829, 150, '魔戒與哈比人電影場景，需預約導覽時段。', ['電影場景', '必去', '預約'], 2300, '紐西蘭'),
@@ -216,12 +231,19 @@ export function getRecommendedPlaceById(id: string): RecommendedPlaceSeed | unde
   return undefined
 }
 
-/** 池子瀏覽頁用：推薦池全部站點，以城市名分組（名古屋、橫濱、福岡…） */
-export function getRecommendedPoolPlaces(): Place[] {
+/** 池子瀏覽頁用：推薦池全部站點，帶路由 slug 與顯示名（名古屋・犬山、橫濱…）。
+ *  不再把城市名塞進 cityId 假裝是 CityId——那欄位只給內建城市用。 */
+export type RecommendedPoolPlace = Omit<Place, 'cityId'> & {
+  poolSlug: string
+  poolCityName: string
+}
+
+export function getRecommendedPoolPlaces(): RecommendedPoolPlace[] {
   return RECOMMENDED_GROUPS.flatMap((group) =>
     group.places.map((place) => ({
       ...place,
-      cityId: place.cityName as CityId,
+      poolSlug: group.slug,
+      poolCityName: group.label,
       country: place.country || '日本'
     }))
   )

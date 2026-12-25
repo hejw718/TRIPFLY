@@ -1,5 +1,6 @@
 import { getAllPublicItineraries } from '~/server/utils/communityStore'
 import { CITY_GUIDES } from '~/data/guides'
+import { allPoolPlaces, poolCities } from '~/utils/poolBrowse'
 
 // 自動生成標準 sitemap.xml（使用正式網域，包含站方精選、旅人公開投稿與城市交通指南）
 export default defineEventHandler(async (event) => {
@@ -38,7 +39,21 @@ export default defineEventHandler(async (event) => {
     priority: '0.85'
   }))
 
-  const allUrls = [...staticUrls, ...itineraryUrls, ...guideUrls]
+  const poolCityList = poolCities(allPoolPlaces())
+  const poolUrls = [
+    {
+      loc: `${siteUrl}/pool`,
+      lastmod: poolCityList.map((c) => c.latestCheckedAt).sort().at(-1) || '2026-12-10',
+      priority: '0.8'
+    },
+    ...poolCityList.map((city) => ({
+      loc: `${siteUrl}/pool/${city.slug}`,
+      lastmod: city.latestCheckedAt || '2026-12-10',
+      priority: '0.75'
+    }))
+  ]
+
+  const allUrls = [...staticUrls, ...itineraryUrls, ...guideUrls, ...poolUrls]
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
