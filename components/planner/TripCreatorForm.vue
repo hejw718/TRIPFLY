@@ -353,7 +353,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
     <TripCreatorSection
       title="班機與住宿"
       badge="選填"
-      subtitle="填了第一天跟最後一天才排得準"
+      subtitle="班機・飯店，填了首尾兩天才排得準"
       :open="showTripFacts"
       :tags="tripFactTags"
       testid="trip-facts-toggle"
@@ -361,7 +361,8 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
     >
       <template #icon>
           <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10.2 3.3a1.3 1.3 0 0 1 2.3 0L15 9.3l5.6 1.4a1 1 0 0 1 .4 1.7l-3.6 3 1 5.4a1 1 0 0 1-1.5 1l-4.6-2.8-4.6 2.8a1 1 0 0 1-1.5-1l1-5.4-3.6-3a1 1 0 0 1 .4-1.7L9.3 9.3Z" />
+            <path d="M3.4 11.2 20.3 3.7a.6.6 0 0 1 .8.8l-7.5 16.9a.6.6 0 0 1-1.1 0L9.8 14 3.4 11.3a.6.6 0 0 1 0-.1Z" />
+            <path d="M20.6 4.1 9.8 14" />
           </svg>
       </template>
         <!-- 當地路線：一日遊、Pass 路線不排航班和住宿 -->

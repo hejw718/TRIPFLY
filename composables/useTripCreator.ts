@@ -297,9 +297,9 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     if (m.toddlers) parts.push(`小小孩 ${m.toddlers}`)
     tags.push(parts.join('・'))
     if (selectedWishlist.value.length) tags.push(`必去 ${selectedWishlist.value.length} 處`)
-    if (localRoute.value) tags.push('只排當地')
-    else if (canPickHotel.value && selectedHotel.value) tags.push('已選飯店')
-    if (hasKnownFlight.value) tags.push('已有班機')
+    // 班機、飯店、只排當地不列在這裡：
+    // 2026-12-25 建立表單拆成「喜好設定」與「班機與住宿」兩區後，
+    // 那三項是第二區的 tripFactTags 在負責，兩邊都列會重複而且講法不一致。
     return tags
   })
 
