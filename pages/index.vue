@@ -234,9 +234,9 @@ const pasteEntry = ref(false)
       <div class="mx-auto grid max-w-5xl gap-8 px-5 py-10 sm:px-8 md:grid-cols-2">
         <NuxtLink to="/pool" class="group block">
           <p class="text-mini font-medium text-[#9FB4A8]">還在想去哪</p>
-          <p class="mt-2 text-page font-bold">522 站</p>
-          <p class="mt-1 text-desc leading-relaxed text-[#C7D3DB]">21 個城市的景點與餐廳，410 站標了最後查證日期。看到喜歡的，直接加進你的行程。</p>
-          <span class="mt-3 inline-block text-label font-medium text-white underline-offset-4 group-hover:underline">逛站點 →</span>
+          <p class="mt-2 text-page font-bold">522 個景點餐廳</p>
+          <p class="mt-1 text-desc leading-relaxed text-[#C7D3DB]">21 個城市的景點與餐廳，410 個標了最後查證日期。看到喜歡的，直接加進你的行程。</p>
+          <span class="mt-3 inline-block text-label font-medium text-white underline-offset-4 group-hover:underline">想去的先挑 →</span>
         </NuxtLink>
         <NuxtLink to="/guides" class="group block">
           <p class="text-mini font-medium text-[#9FB4A8]">出發前先搞懂</p>

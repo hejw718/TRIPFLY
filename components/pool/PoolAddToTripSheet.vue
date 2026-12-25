@@ -55,7 +55,7 @@ const sorted = computed(() =>
       </div>
 
       <p v-if="loaded && !sorted.length" class="text-desc rounded-2xl bg-[#F4F7F9] px-4 py-3 text-[#566C7C]">
-        這台裝置上還沒有行程。先建一份，再回來加站點。
+        這台裝置上還沒有行程。先建一份，再回來把想去的加進來。
       </p>
 
       <div v-else class="max-h-[50vh] space-y-2 overflow-y-auto overscroll-contain" data-scroll-lock-allow>

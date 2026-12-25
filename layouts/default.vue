@@ -34,7 +34,7 @@ function scanLocalSavedTrips() {
 const navItems = computed(() => [
   { label: '首頁', to: '/', matchPrefixes: [] as string[] },
   { label: '行程攻略', to: '/itinerary', matchPrefixes: ['/itinerary'] },
-  { label: '站點', to: '/pool', matchPrefixes: ['/pool'] },
+  { label: '景點餐廳', to: '/pool', matchPrefixes: ['/pool'] },
   {
     label: '我的行程',
     to: '/my-trips',
@@ -321,7 +321,7 @@ onBeforeUnmount(() => {
             </li>
             <li>
               <NuxtLink to="/pool" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                景點與餐廳池
+                景點餐廳清單
               </NuxtLink>
             </li>
             <li>

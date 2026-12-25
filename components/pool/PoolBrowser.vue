@@ -131,7 +131,7 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
     </nav>
 
     <div class="mt-4 flex flex-wrap items-center gap-2">
-      <div role="radiogroup" aria-label="站點種類" class="flex rounded-full border border-[#D7E1E8] bg-white p-1">
+      <div role="radiogroup" aria-label="景點餐廳種類" class="flex rounded-full border border-[#D7E1E8] bg-white p-1">
         <button
           v-for="k in ([['all', '全部'], ['spot', '景點'], ['meal', '正餐'], ['snack', '點心咖啡']] as const)"
           :key="k[0]"
@@ -145,12 +145,12 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
           {{ k[1] }}
         </button>
       </div>
-      <label class="sr-only" for="pool-search">搜尋站點</label>
+      <label class="sr-only" for="pool-search">搜尋景點餐廳</label>
       <input
         id="pool-search"
         v-model="query"
         type="search"
-        aria-label="搜尋站點"
+        aria-label="搜尋景點餐廳"
         placeholder="搜名稱、車站、料理、關鍵字"
         class="h-10 min-w-44 flex-1 rounded-full border border-[#D7E1E8] bg-white px-4 text-body text-[#1E3240]"
       >
@@ -180,10 +180,10 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
     </div>
 
     <p v-if="city" class="mt-5 text-label text-[#566C7C]">
-      <span class="font-medium text-[#1E3240]">{{ city.cityName }} {{ city.total }} 站</span>
+      <span class="font-medium text-[#1E3240]">{{ city.cityName }} {{ city.total }} 個</span>
       ・正餐 {{ city.restaurants }}・點心咖啡 {{ city.snacks }}
       <template v-if="rows.length !== city.total">
-        <span class="ml-2 font-medium text-[#1E3240]">篩出 {{ rows.length }} 站</span>
+        <span class="ml-2 font-medium text-[#1E3240]">篩出 {{ rows.length }} 個</span>
       </template>
     </p>
 
@@ -196,13 +196,13 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
       <!-- 近郊：要跑出市區排一整天，跟市區順路的站分開看 -->
       <section v-for="area in grouped.areas" :key="area.label" class="mt-8">
         <h2 class="text-section font-bold text-[#1E3240]">{{ area.label }}</h2>
-        <p class="mt-1 text-label text-[#566C7C]">跑出市區・{{ area.rows.length }} 站，通常排一整天</p>
+        <p class="mt-1 text-label text-[#566C7C]">跑出市區・{{ area.rows.length }} 個，通常排一整天</p>
         <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <PoolPlaceCard v-for="p in area.rows" :key="p.id" :place="p" @add="startAdd" />
         </div>
       </section>
     </template>
-    <p v-else class="mt-10 text-center text-desc text-[#8FA4B3]">這個城市沒有符合的站，換個關鍵字試試。</p>
+    <p v-else class="mt-10 text-center text-desc text-[#8FA4B3]">這個城市沒有符合的景點餐廳，換個關鍵字試試。</p>
 
     <PoolAddToTripSheet
       :open="Boolean(addingPlace)"

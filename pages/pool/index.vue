@@ -19,10 +19,10 @@ const runtimeConfig = useRuntimeConfig()
 const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
 
 useSeoMeta({
-  title: '景點與餐廳池',
-  description: `直直走 ${cities.length} 個城市、${total} 個景點與餐廳站點：名稱、簡介、營業時間與查證日期，自動排行程就是從這裡挑站。`,
-  ogTitle: '景點與餐廳池 — 直直走 SmoothWay',
-  ogDescription: `${cities.length} 個城市、${total} 個站點，自動排行程從這裡挑站。`,
+  title: '景點餐廳清單',
+  description: `直直走 ${cities.length} 個城市、${total} 個景點餐廳：想去的先挑，附簡介、營業時間與查證日期，看到喜歡的直接加進你的行程。`,
+  ogTitle: '景點餐廳清單 — 直直走 SmoothWay',
+  ogDescription: `${cities.length} 個城市、${total} 個景點餐廳，想去的先挑。`,
   ogUrl: `${siteUrl}/pool`,
   ogType: 'website'
 })
@@ -33,9 +33,9 @@ useHead({
 
 <template>
   <div class="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-    <h1 class="text-page font-bold text-[#1E3240]">景點與餐廳池</h1>
+    <h1 class="text-page font-bold text-[#1E3240]">景點餐廳清單</h1>
     <p class="mt-2 text-desc text-[#566C7C]">
-      自動排行程從這裡挑站。{{ cities.length }} 個城市、共 {{ total }} 站，選城市看補了哪些、簡介怎麼寫，營業時間附查證日期。
+      想去的先挑。{{ cities.length }} 個城市、共 {{ total }} 個景點餐廳，選城市看有哪些，營業時間附查證日期，看到喜歡的直接加進你的行程。
     </p>
 
     <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -47,7 +47,7 @@ useHead({
       >
         <span class="text-card font-bold text-[#1E3240]">{{ c.cityName }}</span>
         <span class="mt-1 block text-label text-[#566C7C]">
-          {{ c.country }}・{{ c.total }} 站・正餐 {{ c.restaurants }}・點心 {{ c.snacks }}
+          {{ c.country }}・{{ c.total }} 個・正餐 {{ c.restaurants }}・點心 {{ c.snacks }}
         </span>
       </NuxtLink>
     </div>
