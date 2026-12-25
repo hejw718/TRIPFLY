@@ -2,12 +2,14 @@
 // 首頁個人化帶（client-only，首頁用 defineAsyncComponent 載入，不進 SSR bundle）。
 // 卡片語言規則：白卡＝現在要處理（出發前待辦／進行中），米色＝已結束的回憶收尾，
 // 深色只給探索區（站點池／懶人包）。不畫假進度條、不報站數這種產品數字。
-import { computed, onActivated, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { listMyTrips } from '~/utils/myTrips'
 import { tripReadinessIssues, type ReadinessIssue } from '~/utils/tripReadiness'
 import { computeDayTimeline } from '~/utils/routeMath'
 import { buildDayStops, readLockedStopIndices } from '~/utils/dayStops'
+import { tripReadHeaders } from '~/utils/privateNotes'
 import {
+  addDaysToDateStr,
   evaluateJourneyProgressForDate,
   getDestinationNow,
   minutesToHhmm,
@@ -25,6 +27,35 @@ function refresh() {
   now.value = new Date()
   trips.value = listMyTrips()
 }
+// 本機＋帳號合併（導覽徽章與行程切換器本來就這樣，只有這條帶子之前漏了）
+const { accountTrips } = useAuth()
+type BandTrip = {
+  id: string
+  title: string
+  cityId: string
+  startDate?: string
+  endDate?: string
+  accountOnly?: boolean
+  editKey?: string
+}
+const allTrips = computed<BandTrip[]>(() => {
+  const local: BandTrip[] = trips.value.map((t) => ({
+    id: t.id, title: t.title, cityId: String(t.cityId || ''), startDate: t.startDate, endDate: t.endDate
+  }))
+  const seen = new Set(local.map((t) => t.id))
+  const remote: BandTrip[] = (accountTrips.value || [])
+    .filter((a) => a.id && a.startDate && !seen.has(a.id))
+    .map((a) => ({
+      id: a.id,
+      title: a.title,
+      cityId: String(a.cityId || ''),
+      startDate: a.startDate,
+      endDate: addDaysToDateStr(a.startDate as string, Math.max(1, a.daysCount || 1) - 1) || undefined,
+      accountOnly: true,
+      editKey: a.editKey
+    }))
+  return [...local, ...remote]
+})
 function onVisible() {
   if (!document.hidden) refresh()
 }
@@ -41,7 +72,7 @@ type Phase = 'before' | 'during' | 'after'
 
 // 先用裝置日期挑出「是哪一份行程」。這一步只是選擇，差一天不會挑到別份。
 const candidate = computed(() => {
-  const list = trips.value
+  const list = allTrips.value
   const d = deviceToday.value
   const during = list.find((t) => t.startDate && t.endDate && t.startDate <= d && d <= t.endDate)
   if (during) return during
@@ -53,16 +84,39 @@ const candidate = computed(() => {
   return past || list[0] || null
 })
 
-/** 本機草稿只讀一次：待辦要用，判斷目的地時區的自訂目的地也要用 */
+/** 帳號行程這台沒草稿、還沒結束：抓一次雲端那份並快取，之後待辦與下一站都算得出來 */
+const fetchedPlans = ref<Record<string, PlannerState>>({})
+const fetching = new Set<string>()
+watch(
+  () => candidate.value,
+  (c) => {
+    if (!import.meta.client || !c?.accountOnly || !c.startDate) return
+    if (c.endDate && c.endDate < deviceToday.value) return
+    if (fetching.has(c.id) || fetchedPlans.value[c.id]) return
+    fetching.add(c.id)
+    $fetch<{ plan: PlannerState }>(`/api/trips/${encodeURIComponent(c.id)}`, {
+      headers: tripReadHeaders(c.editKey)
+    })
+      .then((res) => {
+        if (!res?.plan) return
+        fetchedPlans.value = { ...fetchedPlans.value, [c.id]: res.plan }
+        try {
+          localStorage.setItem(`tripfly_planner_v2_${c.id}`, JSON.stringify(res.plan))
+        } catch { /* 存不下就算了，這次仍算得出來 */ }
+      })
+      .catch(() => { /* 抓不到維持原本文案 */ })
+  },
+  { immediate: true }
+)
+
 const localState = computed<PlannerState | null>(() => {
   const id = candidate.value?.id
   if (!id) return null
   try {
     const raw = localStorage.getItem(`tripfly_planner_v2_${id}`)
-    return raw ? (JSON.parse(raw) as PlannerState) : null
-  } catch {
-    return null
-  }
+    if (raw) return JSON.parse(raw) as PlannerState
+  } catch { /* 壞草稿當沒有 */ }
+  return fetchedPlans.value[id] || null
 })
 
 /**

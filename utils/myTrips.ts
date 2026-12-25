@@ -1,6 +1,7 @@
 // 我的行程清單：掃描這台裝置存過的所有規劃器（本機草稿＋已建立雲端共編的行程）。
 // 沒有帳號系統，雲端行程靠本機存的 edit key 認領；用共編連結開啟過的行程
 // 會在開啟時存一份本機副本，所以也會出現在這裡。
+import { addDaysToDateStr } from './scheduleDelay'
 import type { CityId, PlannerState } from '~/types/travel'
 import { BUILTIN_DESTINATION_PROFILES } from '~/utils/destination'
 import { isPlaceholderHotelId, isPlaceholderHotelPlace } from '~/data/sampleHotels'
@@ -256,14 +257,9 @@ export function findSimilarTrip(
   return best?.trip || null
 }
 
+/** 日期加天數全站只留一個定義（utils/scheduleDelay），免得兩處算出不同的結束日 */
 function addDays(dateStr: string, days: number): string | undefined {
-  const d = new Date(`${dateStr}T00:00:00`)
-  if (Number.isNaN(d.getTime())) return undefined
-  d.setDate(d.getDate() + days)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  return addDaysToDateStr(dateStr, days) ?? undefined
 }
 
 export function listMyTrips(): MyTripSummary[] {

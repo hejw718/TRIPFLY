@@ -191,7 +191,7 @@ const pasteEntry = ref(false)
       </div>
     </section>
 
-    <HomeTripBand v-if="mounted && myTrips.length" />
+    <HomeTripBand v-if="mounted" />
 
     <!-- ==================== 2. 精選行程誌（手機一欄、桌機兩兩一排） ==================== -->
     <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 pt-6 pb-10 sm:pt-8 sm:pb-16">
