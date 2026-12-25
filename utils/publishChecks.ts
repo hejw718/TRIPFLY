@@ -35,11 +35,6 @@ const GENERIC_MEAL_RE = /自己找|就近找吃的|當地找吃的|附近找吃�
 const ENGLISH_HOURS_RE = /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Mo|Tu|We|Th|Fr|Sa|Su)\b\s*[-–—,]|\b\d{1,2}:\d{2}\s*(AM|PM)\b/i
 const PRIVATE_RE = /待分攤|訂房者|到店付|線上刷卡|刷卡|確認碼|訂單編號/
 
-function hhmmToMin(t: string): number {
-  const m = /^(\d{1,2}):(\d{2})/.exec(t || '')
-  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN
-}
-
 export function checkTripBeforePublish(input: PublishCheckInput): PublishCheckIssue[] {
   const { state } = input
   const issues: PublishCheckIssue[] = []

@@ -62,7 +62,9 @@ export function flightEventsForDay(
   if (dayNumber === 1) {
     const departTime = isHhmm(flight.outboundDepartTime) ? flight.outboundDepartTime : undefined
     const arriveTime = isHhmm(flight.arrivalTime) ? flight.arrivalTime : undefined
-    if (true) {
+    // 時間與班號都沒有就不產生事件（見上面的註解）。有班號沒時間的人要看到
+    // 「時間待填」那一行，所以班號也算數。
+    if (departTime || arriveTime || flight.outboundFlightNo?.trim() || flight.outboundAirline?.trim()) {
       const fromLabel = label(flight.outboundFromName, flight.outboundFromCode, '桃園')
       const toLabel = label(flight.outboundToName, flight.outboundToCode, arriveCity || '目的地')
       const parts: string[] = []
@@ -87,7 +89,7 @@ export function flightEventsForDay(
   if (dayNumber === totalDays) {
     const departTime = isHhmm(flight.departureTime) ? flight.departureTime : undefined
     const arriveTime = isHhmm(flight.returnArrivalTime) ? flight.returnArrivalTime : undefined
-    if (true) {
+    if (departTime || arriveTime || flight.returnFlightNo?.trim() || flight.returnAirline?.trim()) {
       const fromLabel = label(flight.returnFromName, flight.returnFromCode, leaveCity || '目的地')
       const toLabel = label(flight.returnToName, flight.returnToCode, '桃園')
       const parts: string[] = []
