@@ -1486,8 +1486,32 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       tag === '晚餐' && lastSight
         ? distToCenter(r) + distKm(lastSight, r)
         : distToCenter(r)
+    // 餐點種類多元不重複：整趟已排過的料理種類降權（壽喜燒吃兩次、拉麵連三天都不好），
+    // 種類從店名/標籤/簡介判斷；同種類只降權不排除，池子小或就近只有那家時照排
+    const CUISINES: Array<[string, RegExp]> = [
+      ['壽喜燒', /壽喜燒|すき焼き/], ['拉麵', /拉麵|ラーメン|ramen/i], ['燒肉', /燒肉|焼肉|烤肉/],
+      ['壽司', /壽司|寿司|sushi/i], ['豬排', /豬排|とんかつ|カツ丼/], ['烏龍麵', /烏龍|うどん/],
+      ['蕎麥麵', /蕎麥|そば/], ['天婦羅', /天婦羅|天ぷら|てんぷら/], ['鰻魚', /鰻|うなぎ/],
+      ['咖哩', /咖哩|カレー|curry/i], ['丼飯', /丼/], ['鍋物', /鍋|しゃぶ|涮/],
+      ['串燒', /串燒|焼き鳥|串かつ|串炸/], ['居酒屋', /居酒屋/], ['海鮮', /海鮮|刺身|生魚片/],
+      ['湯飯', /湯飯|국밥/], ['烤腸', /烤腸|곱창|막창/], ['炸雞', /炸雞|치킨/],
+      ['冷麵', /冷麵|냉면|밀면/], ['披薩', /披薩|pizza/i], ['漢堡', /漢堡|burger/i],
+      ['咖啡甜點', /cafe|coffee|咖啡|甜點|蛋糕/i], ['早餐吐司', /吐司|三明治|法式吐司/],
+    ]
+    const cuisineOf = (r: Place) => {
+      const text = `${r.name} ${(r.tags || []).join(' ')} ${r.summary || ''}`
+      return CUISINES.find(([, re]) => re.test(text))?.[0] || ''
+    }
+    const usedCuisines = new Set(
+      perDay.flat().filter((p) => p.category === '知名餐廳').map(cuisineOf).filter(Boolean)
+    )
+    const cuisinePenalty = (r: Place) => {
+      const c = cuisineOf(r)
+      return c && usedCuisines.has(c) && !wishlistIds.has(r.id) ? 1 : 0
+    }
     const byRank = (a: Place, b: Place) =>
       cafePenalty(a) - cafePenalty(b) ||
+      cuisinePenalty(a) - cuisinePenalty(b) ||
       Number(wishlistIds.has(b.id)) - Number(wishlistIds.has(a.id)) ||
       sceneBonus(b) - sceneBonus(a) ||
       distScore(a) - distScore(b)
