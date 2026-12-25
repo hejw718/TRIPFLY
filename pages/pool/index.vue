@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import { allPoolPlaces, poolCities, resolvePoolSlug } from '~/utils/poolBrowse'
-import { DEFAULT_OG_IMAGE } from '~/utils/cityCover'
+import { DEFAULT_OG_IMAGE, getDestinationCover } from '~/utils/cityCover'
 
 const route = useRoute()
 const places = allPoolPlaces()
@@ -125,9 +124,14 @@ const visibleCities = computed(() => {
         :to="`/pool/${c.slug}`"
         class="group overflow-hidden rounded-[20px] border border-[#D7E1E8] bg-white transition-colors hover:border-[#7B91A1]"
       >
-        <!-- 原創城市插畫（五座有專屬畫面，其餘走通用款）。資料裡沒有實景照片，不拿別人的圖充數 -->
-        <div class="relative h-36 w-full">
-          <CityEditorialIllustration :city-id="(c.cityId as never)" variant="hero" />
+        <!-- 城市封面實景照（跟首頁、攻略列表同一套 cityCover）；沒有對應封面的城市走品牌色佔位 -->
+        <div class="relative h-36 w-full overflow-hidden bg-[#EEF1F7]">
+          <img
+            :src="getDestinationCover(c.cityName, c.cityId as never)"
+            :alt="`${c.cityName}封面`"
+            loading="lazy"
+            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          >
           <span class="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-mini text-[#1E3240] shadow-sm">
             <span aria-hidden="true">{{ flagOf(c.country) }}</span>{{ c.country }}
           </span>
