@@ -944,6 +944,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     (members.seniors > 0 && (p.tags || []).includes('長輩好走') ? 8 : 0) +
     (members.toddlers > 0 && (p.tags || []).includes('推車友善') ? 6 : 0) -
     ((p.tags || []).some((t) => /咖啡|甜點|抹茶|鯛魚燒|小吃/.test(t)) ? 3 : 0) -
+    // 博物館／美術館／水族館是專門興趣與雨天備案：沒選文化／親子玩法時降權，
+    // 不要擠掉經典打卡的代表區（2026-12-26 室內補池後東京西側整區消失實測）
+    ((p.tags || []).some((t) => /博物館|美術館|水族館/.test(t)) && !matchesStyle(p) && !wishlistIds.has(p.id) ? 5 : 0) -
     // 微型小店（停留 ≤30 分的小吃/伴手禮/小社）是順路加站，不是完整天的錨點；
     // 不降權會一區塞滿小店、擠掉西側這類代表區（淺草逛吃補池後實測）
     ((p.stayMinutes || 0) <= 30 &&
