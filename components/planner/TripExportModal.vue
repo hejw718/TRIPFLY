@@ -758,7 +758,6 @@ function handleOpenPrintPage() {
                   :theme="selectedTheme"
                   :day-number="cardDayNumber"
                   :season-card="seasonCard"
-        :season-full-card="seasonFullCard"
                   :season-full-card="seasonFullCard"
                 />
               </div>
@@ -793,6 +792,7 @@ function handleOpenPrintPage() {
         :theme="selectedTheme"
         :day-number="cardDayNumber"
         :season-card="seasonCard"
+        :season-full-card="seasonFullCard"
       />
     </div>
   </component>
