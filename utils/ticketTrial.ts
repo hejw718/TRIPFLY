@@ -15,7 +15,7 @@ import {
 import { classifyLeg } from '~/utils/legOperator'
 import { getDestinationCurrency } from '~/utils/destination'
 import { transitFareLocal, type FareContext } from '~/utils/transitFare'
-import { resolvePassRule, type PassRule } from '~/utils/passRules'
+import { resolvePassRule, type PassRule, type PassBox } from '~/utils/passRules'
 import { isAirportSegmentByName } from '~/utils/segmentPassLabel'
 
 // 票券試算（主流程先排再算）：行程排好後，依實際站點／路段精準綁定，
@@ -189,6 +189,23 @@ function segmentFareEstimate(
   if (km > 30) return 420
   if (km > 15) return 160
   return 60
+}
+
+function segmentInPassBox(
+  segment: Pick<TrialSegment, 'fromLat' | 'fromLng' | 'toLat' | 'toLng'>,
+  box: PassBox | undefined,
+): boolean {
+  if (!box) return true
+  const ends: Array<[number | undefined, number | undefined]> = [
+    [segment.fromLat, segment.fromLng],
+    [segment.toLat, segment.toLng],
+  ]
+  for (const [lat, lng] of ends) {
+    if (typeof lat !== 'number' || typeof lng !== 'number') return true
+    if (lat < box.latMin || lat > box.latMax) return false
+    if (lng < box.lngMin || lng > box.lngMax) return false
+  }
+  return true
 }
 
 interface EnrichedSegment extends TrialSegment {
@@ -388,6 +405,7 @@ export function buildTicketTrial(input: {
       ) {
         return true
       }
+      if (!segmentInPassBox(segment, rule.box)) return false
       if (segment.routeKey && rule.excludedRouteKeys.includes(segment.routeKey)) return false
       if (rule.validOperators.includes(segment.operator)) return true
       // 替代搭法只認跨城替代（JR ↔ 高速巴士）；市區段的公車替代

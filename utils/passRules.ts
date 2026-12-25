@@ -10,8 +10,17 @@ import { classifyPass, isStoredValueCard } from '~/utils/ticketBinding'
 // 是北九州 3 日券），不用短天數的價格去算長天數的車資。
 // 票券資料本身有填規則欄位時以資料為準，這裡是其餘目的地的補齊表。
 
+export interface PassBox {
+  latMin: number
+  latMax: number
+  lngMin: number
+  lngMax: number
+}
+
 export interface PassRule {
   validDays: number
+  /** 城市券只在自己的城市有效；座標缺漏的路段不套用 */
+  box?: PassBox
   validOperators: TransportOperator[]
   excludedRouteKeys: string[]
   mutualExclusionGroup?: string
@@ -152,18 +161,24 @@ const RULES: Record<string, Partial<PassRule>> = {
   },
   // ── 市區一日券／私鐵券（補漏）──
   'pass-tokyo-subway': {
+    // 東京 23 區（與 transitFare 同框）
+    box: { latMin: 35.53, latMax: 35.83, lngMin: 139.56, lngMax: 139.93 },
     validDays: 1,
     validOperators: ['SUBWAY'],
     category: 'SUPPLEMENT_PASS',
     versionLabel: '以 24 小時券試算',
   },
   'pass-kansai-keihan': {
+    // 京阪線京都⇄大阪
+    box: { latMin: 34.6, latMax: 35.08, lngMin: 135.4, lngMax: 135.82 },
     validDays: 1,
     validOperators: ['PRIVATE_RAIL'],
     category: 'SUPPLEMENT_PASS',
     versionLabel: '以 1 日券試算',
   },
   'pass-kamakura-enoden': {
+    // 鎌倉・江之島沿線
+    box: { latMin: 35.26, latMax: 35.38, lngMin: 139.44, lngMax: 139.59 },
     validDays: 1,
     validOperators: ['PRIVATE_RAIL'],
     category: 'SUPPLEMENT_PASS',
@@ -177,6 +192,8 @@ const RULES: Record<string, Partial<PassRule>> = {
   },
   // 氣候同行卡是無限搭通票不是儲值卡：起價 1 日券＋空卡費，用 1 天視窗
   'pass-seoul-climate': {
+    // 首爾市（依站點座標推得）
+    box: { latMin: 37.47, latMax: 37.62, lngMin: 126.79, lngMax: 127.14 },
     validDays: 1,
     validOperators: ['SUBWAY', 'CITY_BUS'],
     category: 'SUPPLEMENT_PASS',
@@ -189,18 +206,18 @@ const RULES: Record<string, Partial<PassRule>> = {
     category: 'SUPPLEMENT_PASS',
     versionLabel: '以 2 日券試算',
   },
-  'pass-sapporo-subway': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-hakodate-tram': { validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-nagoya-subway': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-hiroshima-tram': { validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-okayama-tram': { validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-sendai-subway': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-yokohama-subway': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-bangkok-bts': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-hcmc-metro': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-taipei-mrt': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-kaohsiung-mrt': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
-  'pass-tainan-bus': { validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-sapporo-subway': { box: { latMin: 42.99, latMax: 43.13, lngMin: 141.23, lngMax: 141.41 }, validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-hakodate-tram': { box: { latMin: 41.72, latMax: 41.84, lngMin: 140.67, lngMax: 140.79 }, validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-nagoya-subway': { box: { latMin: 34.84, latMax: 35.27, lngMin: 136.69, lngMax: 137.13 }, validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-hiroshima-tram': { box: { latMin: 34.3, latMax: 34.48, lngMin: 132.35, lngMax: 132.58 }, validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-okayama-tram': { box: { latMin: 34.58, latMax: 34.76, lngMin: 133.82, lngMax: 134.02 }, validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-sendai-subway': { box: { latMin: 38.17, latMax: 38.36, lngMin: 140.78, lngMax: 140.99 }, validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-yokohama-subway': { box: { latMin: 35.38, latMax: 35.51, lngMin: 139.58, lngMax: 139.7 }, validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-bangkok-bts': { box: { latMin: 13.6, latMax: 13.95, lngMin: 100.33, lngMax: 100.7 }, validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-hcmc-metro': { box: { latMin: 10.68, latMax: 10.9, lngMin: 106.58, lngMax: 106.82 }, validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-taipei-mrt': { box: { latMin: 24.93, latMax: 25.21, lngMin: 121.38, lngMax: 121.68 }, validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-kaohsiung-mrt': { box: { latMin: 22.52, latMax: 22.78, lngMin: 120.2, lngMax: 120.42 }, validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
+  'pass-tainan-bus': { box: { latMin: 22.9, latMax: 23.12, lngMin: 120.1, lngMax: 120.35 }, validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
   // ── 機場列車（補漏，單段）──
   'pass-seoul-arex': { validDays: 1, validOperators: ['AIRPORT_RAIL'], category: 'SUPPLEMENT_PASS', versionLabel: '單程車票', pricePerSegment: true },
   'pass-kansai-rapit': { validDays: 1, validOperators: ['AIRPORT_RAIL', 'PRIVATE_RAIL'], category: 'SUPPLEMENT_PASS', versionLabel: '單程車票', pricePerSegment: true },
@@ -208,7 +225,7 @@ const RULES: Record<string, Partial<PassRule>> = {
   'pass-nagoya-meitetsu-airport': { validDays: 1, validOperators: ['AIRPORT_RAIL', 'PRIVATE_RAIL'], category: 'SUPPLEMENT_PASS', versionLabel: '單程車票', pricePerSegment: true },
   'pass-bangkok-arl': { validDays: 1, validOperators: ['AIRPORT_RAIL'], category: 'SUPPLEMENT_PASS', versionLabel: '單程車票', pricePerSegment: true },
   'pass-paris-rer-airport': { validDays: 1, validOperators: ['AIRPORT_RAIL', 'JR'], category: 'SUPPLEMENT_PASS', versionLabel: '單程車票', pricePerSegment: true },
-  'pass-iceland-flybus': { validDays: 1, validOperators: ['CITY_BUS', 'HIGHWAY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '單程車票', pricePerSegment: true },
+  'pass-iceland-flybus': { box: { latMin: 63.95, latMax: 64.2, lngMin: -22.7, lngMax: -21.7 }, validDays: 1, validOperators: ['CITY_BUS', 'HIGHWAY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '單程車票', pricePerSegment: true },
 }
 
 function parseValidDaysFromName(pass: ItineraryPassItem): number {
@@ -266,6 +283,7 @@ export function resolvePassRule(pass: ItineraryPassItem): PassRule {
 
   return {
     validDays: pass.validDays ?? registered.validDays ?? fallback.validDays,
+    box: registered.box,
     validOperators: pass.validOperators ?? registered.validOperators ?? fallback.validOperators,
     excludedRouteKeys:
       pass.excludedRouteKeys ?? registered.excludedRouteKeys ?? fallback.excludedRouteKeys,

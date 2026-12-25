@@ -42,15 +42,19 @@ describe('票券試算的單程票價', () => {
     expect(a?.verdictTone).toBe('worth')
   })
 
-  it('官方票價查不到時退回粗估級距，不是算 0', () => {
-    const crossCity = legs(3, 20).map((l) => ({ ...l, toCity: '京阪神', toLat: 34.69, toLng: 135.5 }))
-    expect(subwayRow(crossCity, true)?.singleBuyEstimateTwd ?? 0).toBeGreaterThan(0)
+  it('官方票價查不到級距時退回粗估，不是算 0', () => {
+    expect(subwayRow(legs(3, 60), true)?.singleBuyEstimateTwd ?? 0).toBeGreaterThan(0)
   })
 
-  it('近郊（鎌倉、江之島）不會套到東京 Metro 票價', () => {
+  it('跨城段不再被東京地鐵券認領', () => {
+    const crossCity = legs(3, 20).map((l) => ({ ...l, toCity: '京阪神', toLat: 34.69, toLng: 135.5 }))
+    expect(subwayRow(crossCity, true)?.coveredCount).toBe(0)
+  })
+
+  it('近郊（鎌倉、江之島）不再被東京地鐵券認領', () => {
     const satellite = legs(3, 8).map((l) => ({
       ...l, fromLat: 35.3192, fromLng: 139.5467, toLat: 35.2996, toLng: 139.4817
     }))
-    expect(subwayRow(satellite, true)?.singleBuyEstimateTwd ?? 0).toBeGreaterThan(0)
+    expect(subwayRow(satellite, true)?.coveredCount).toBe(0)
   })
 })
