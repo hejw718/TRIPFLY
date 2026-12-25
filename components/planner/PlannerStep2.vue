@@ -496,8 +496,8 @@ const transportSummary = computed(() => {
 
     </div>
 
-      <!-- 住宿、機場交通兩張卡並排（手機上下排） -->
-      <div class="text-desc grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- 住宿、機場交通兩張卡並排（手機上下排）；items-start 讓收合的那張不被展開的撐高留白 -->
+      <div class="text-desc grid grid-cols-1 items-start md:grid-cols-2 gap-4">
 
         <!-- ② 住宿（支援多間飯店與各自入住／退房天數）；只排當地不顯示 -->
         <div v-if="!isLocal" class="paper-panel p-5 flex flex-col justify-between gap-3">
