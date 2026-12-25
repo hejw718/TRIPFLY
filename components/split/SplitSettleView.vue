@@ -50,7 +50,9 @@ async function saveRate() {
   const rate = fxFromInput(rateInput.value, ratePerTwd.value);
   if (rate === null) { rateInput.value = fxInputValue(props.book.rateToTwd); return; }
   if (rateInput.value === fxInputValue(props.book.rateToTwd)) return;
-  await props.send({ action: "setInfo", rateToTwd: rate });
+  const ok = await props.send({ action: "setInfo", rateToTwd: rate });
+  // 被擋下來（例如已結清）時把輸入框還原，不要停在沒存成功的數字看起來像改好了
+  if (!ok) rateInput.value = fxInputValue(props.book.rateToTwd);
 }
 </script>
 

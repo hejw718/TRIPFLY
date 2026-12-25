@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applySplitAction,
   emptySplitBook,
+  isSplitSettled,
   sanitizeSplitBook,
   settleUp,
   splitBalances,
@@ -152,5 +153,71 @@ describe('分攤進位：各人加總要等於總花費', () => {
   it('差額補在餘數最大的人身上，不會有人被多扣超過 1 元', () => {
     const balances = splitBalances(evenBook(3, 1000))
     expect(balances.map((b) => b.shareTwd).sort((a, b) => b - a)).toEqual([334, 333, 333])
+  })
+})
+
+describe('已結清的帳本鎖住匯率', () => {
+  function settledBook() {
+    let book = emptySplitBook({ title: '東京', localCode: 'JPY', localLabel: '日圓', rateToTwd: 0.21 })
+    for (const name of ['小明', '阿花', '大雄']) {
+      const r = applySplitAction(book, { action: 'addMember', name })
+      if (!r.ok) throw new Error(r.message)
+      book = r.book
+    }
+    const [a, b, c] = book.members.map((m) => m.id)
+    const add = applySplitAction(book, {
+      action: 'addExpense',
+      amount: 10000,
+      currency: 'local',
+      paidBy: a,
+      among: [a, b, c],
+    })
+    if (!add.ok) throw new Error(add.message)
+    book = add.book
+    for (const from of [b, c]) {
+      const r = applySplitAction(book, { action: 'repay', from, to: a, amountTwd: 700 })
+      if (!r.ok) throw new Error(r.message)
+      book = r.book
+    }
+    return book
+  }
+
+  // 花費會照新匯率重算，還款卻已經是固定的台幣數字，
+  // 兩邊一錯開，明明還完的帳又冒出「還要再給 133」。
+  it('結清之後改匯率會被擋下來', () => {
+    const book = settledBook()
+    expect(isSplitSettled(book)).toBe(true)
+    const r = applySplitAction(book, { action: 'setInfo', rateToTwd: 0.25 })
+    expect(r.ok).toBe(false)
+    if (r.ok) return
+    expect(r.status).toBe(409)
+    expect(r.message).toContain('結清')
+  })
+
+  it('填一樣的匯率不算改動，不會被擋', () => {
+    const r = applySplitAction(settledBook(), { action: 'setInfo', rateToTwd: 0.21 })
+    expect(r.ok).toBe(true)
+  })
+
+  it('取消一筆已還之後就能改匯率了', () => {
+    let book = settledBook()
+    const undo = applySplitAction(book, { action: 'undoRepay', repayId: book.repayments[0].id })
+    expect(undo.ok).toBe(true)
+    if (!undo.ok) return
+    book = undo.book
+    expect(isSplitSettled(book)).toBe(false)
+    const r = applySplitAction(book, { action: 'setInfo', rateToTwd: 0.25 })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.book.rateToTwd).toBe(0.25)
+  })
+
+  it('還沒結清的帳本照常改匯率，標題也不受影響', () => {
+    const book = emptySplitBook({ title: '東京', localCode: 'JPY', localLabel: '日圓', rateToTwd: 0.21 })
+    const r = applySplitAction(book, { action: 'setInfo', rateToTwd: 0.25, title: '東京跨年' })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.book.rateToTwd).toBe(0.25)
+    expect(r.book.title).toBe('東京跨年')
   })
 })

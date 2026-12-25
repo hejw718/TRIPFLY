@@ -261,6 +261,11 @@ export function applySplitAction(current: SplitBook, raw: unknown): SplitActionR
       if (a.rateToTwd !== undefined) {
         const rate = cleanRate(a.rateToTwd)
         if (rate === null) return fail('匯率要填大於 0 的數字。')
+        // 已經結清的帳本不讓改匯率：花費會照新匯率重算，還款已經是台幣數字不變，
+        // 兩邊一錯開，大家就又互相欠錢了。錢已經付了，結清就是結清。
+        if (rate !== book.rateToTwd && book.localCode !== 'TWD' && isSplitSettled(book)) {
+          return fail('這本帳已經結清了，改匯率會讓大家又互相欠錢。真的要改，先到結算那裡把一筆「已還」取消。', 409)
+        }
         if (book.localCode !== 'TWD') book.rateToTwd = rate
       }
       break
