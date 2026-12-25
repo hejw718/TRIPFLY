@@ -224,6 +224,11 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kyushu-canal-city', b: 'kyushu-dazaifu', transitMinutes: 45, transitLine: '博多巴士總站搭旅人巴士', carMinutes: 35, nameRadiusKm: 2 },
   { a: 'kyushu-nakasu-yatai', b: 'kyushu-dazaifu', transitMinutes: 40, transitLine: '西鐵電車往太宰府換線', carMinutes: 35, nameRadiusKm: 2 },
   { a: 'kyushu-canal-city', b: 'kyushu-yanagawa', transitMinutes: 75, transitLine: '地鐵到天神換西鐵特急', carMinutes: 60, nameRadiusKm: 2 },
+  // 名古屋⇄犬山（2026-12-25 查證：名鐵快速特急約 26 分 ¥630，一般車免加價；含兩端步行）
+  { a: 'nagoya-unafuji', b: 'nagoya-inuyama-castle', transitMinutes: 50, transitLine: '名鐵名古屋站搭快速特急往犬山，犬山站步行約 15 分', carMinutes: 45, nameRadiusKm: 2 },
+  { a: 'nagoya-unafuji', b: 'nagoya-inuyama-jokamachi', transitMinutes: 45, transitLine: '名鐵名古屋站搭快速特急往犬山，犬山站步行約 10 分', carMinutes: 45, nameRadiusKm: 2 },
+  { a: 'nagoya-houraiken', b: 'nagoya-inuyama-castle', transitMinutes: 60, transitLine: '地鐵到名古屋站換名鐵快速特急往犬山', carMinutes: 50, nameRadiusKm: 2 },
+  { a: 'nagoya-unafuji', b: 'nagoya-railway-park', transitMinutes: 30, transitLine: '名古屋站搭青波線往金城埠頭', carMinutes: 25, nameRadiusKm: 1.5 },
   { a: 'kyushu-canal-city', b: 'kyushu-uminonakamichi', transitMinutes: 45, transitLine: 'JR 到香椎換香椎線', carMinutes: 35, nameRadiusKm: 2 },
   { a: 'kyushu-canal-city', b: 'kyushu-miyajidake', transitMinutes: 60, transitLine: 'JR 到福間換巴士', carMinutes: 45, nameRadiusKm: 2 },
   { a: 'kyushu-canal-city', b: 'kyushu-fukuoka-tower', transitMinutes: 30, transitLine: '地鐵到西新換巴士', carMinutes: 20, nameRadiusKm: 2 },
