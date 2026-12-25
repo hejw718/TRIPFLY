@@ -460,8 +460,8 @@ watch(activeDayIndex, () => {
 
 // 只排當地（一日遊、Pass 路線）沒有班機住宿，第二步只剩成員與行程設定
 const PLANNER_STEPS = computed(() => [
-  // 標題照每一步實際的內容寫：STEP 1 除了目的地日期還有旅遊風格與移動方式；
-  // STEP 2 沒有「喜好」（喜好只在建立表單問，規劃器沒有編輯入口），移動方式也在 STEP 1。
+  // 標題照每一步實際的內容寫：STEP 1 除了目的地日期，還有旅遊風格、想玩的類型與移動方式；
+  // STEP 2 沒有「喜好」——旅遊風格和想玩的類型都在 STEP 1 改，移動方式也在 STEP 1。
   { step: 1 as const, short: "目的地日期", title: "目的地、日期與旅遊偏好" },
   state.value.tripKind === "local"
     ? { step: 2 as const, short: "成員設定", title: "同行成員與行程設定" }
@@ -2553,6 +2553,11 @@ function resetDayTitleIfEmpty() {
   currentDay.value.title = autoDayTitles.value[activeDayIndex.value] || `第 ${currentDay.value.dayNumber} 天`;
 }
 
+// 已經排出行程、而且現在停在 STEP 1／2：使用者是回來「改一件事」，不是在走建立精靈。
+// 這時主要動作是回時間軸看結果，不是再往下一步走——STEP 2 本來就在上方步驟列點一下就到。
+// （建立表單送出後直接落在 STEP 3，所以會停在 1／2 的只有匯入、編輯、fork 這些路徑。）
+const isEditingExistingTrip = computed(() => totalStopsCount.value > 0 && plannerStep.value < 3);
+
 // STEP 4：出發前還要處理的事（重複的站、排太晚、沒住宿的晚上、預估的班機）
 const readinessIssues = computed<ReadinessIssue[]>(() => {
   if (plannerStep.value !== 4) return [];
@@ -4635,10 +4640,10 @@ function onAlertAction(key: "rain-swap") {
             v-if="plannerStep < 4"
             type="button"
             class="h-[42px] shrink-0 w-[104px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
-            :title="plannerStep === 1 ? `下一步：${PLANNER_STEPS[1].title}` : plannerStep === 2 ? '下一步：時間軸' : '下一步：傳給旅伴'"
-            @click="goToPlannerStep((plannerStep + 1) as PlannerStep)"
+            :title="isEditingExistingTrip ? '回時間軸看改動結果' : plannerStep === 1 ? `下一步：${PLANNER_STEPS[1].title}` : plannerStep === 2 ? '下一步：時間軸' : '下一步：傳給旅伴'"
+            @click="goToPlannerStep(isEditingExistingTrip ? 3 : ((plannerStep + 1) as PlannerStep))"
           >
-            下一步 →
+            {{ isEditingExistingTrip ? '回時間軸 →' : '下一步 →' }}
           </button>
           <div v-else class="shrink-0 w-[104px] sm:w-[176px]"></div>
         </div>

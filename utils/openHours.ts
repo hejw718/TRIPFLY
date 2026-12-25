@@ -246,11 +246,18 @@ export function openHoursClash(
       openMin: Number(m[1]) * 60 + Number(m[2]),
       closeMin: Number(m[3]) * 60 + Number(m[4]),
     }))
+    // 跨午夜的時段（居酒屋 17:00–02:00）展開成 17:00–26:00 再判。
+    // 直接丟掉的話，「11:00–14:00、17:00–02:00」的店只剩午餐那段，
+    // 晚上 18:00 去會被說「超過營業時間：14:00 打烊」——店其實正開著。
+    // 收起來（closeMin === openMin）的畸形時段仍然濾掉。
+    .map((r) => (r.closeMin < r.openMin ? { ...r, closeMin: r.closeMin + 1440 } : r))
     .filter((r) => r.closeMin > r.openMin)
     .sort((a, b) => a.openMin - b.openMin)
   if (!ranges.length) return null
   for (const r of ranges) {
     if (startMin >= r.openMin && endMin <= r.closeMin) return null
+    // 站的分鐘數還落在凌晨（沒有跨過 1440）時，對照前一天那段跨午夜營業
+    if (r.closeMin > 1440 && startMin + 1440 >= r.openMin && endMin + 1440 <= r.closeMin) return null
   }
   const next = ranges.find((r) => startMin < r.openMin)
   if (next) return { kind: 'early', openMin: next.openMin, closeMin: next.closeMin }

@@ -726,6 +726,8 @@ function parseOpenHoursWindow(openHours?: string): { openMin: number; closeMin: 
       openMin: Number(m[1]) * 60 + Number(m[2]),
       closeMin: Number(m[3]) * 60 + Number(m[4]),
     }))
+    // 跨午夜（17:00–02:00）展開成 26 點制，不然最晚關門只剩午餐段、晚上排它被罰分
+    .map((r) => (r.closeMin < r.openMin ? { ...r, closeMin: r.closeMin + 1440 } : r))
     .filter((r) => r.closeMin > r.openMin)
   if (!ranges.length) return null
   return {

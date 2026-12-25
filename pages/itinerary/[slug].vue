@@ -539,7 +539,8 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
 
   showCopyModal.value = false;
   const token = encodePlannerSharePayload(state);
-  router.push(`/planner/${state.id}?data=${token}`);
+  // 匯入後直接看時間軸：那是使用者要的東西，行程設定在上方步驟列點一下就到
+  router.push(`/planner/${state.id}?data=${token}&step=3`);
 }
 
 // 「把這天加到我的行程」：選自己的行程 → 到規劃器選放第幾天；或只用這天開新行程
@@ -572,7 +573,7 @@ function newTripFromDay() {
   insertRouteDay(plan, route, { mode: "new-end" });
   trackEvent("add_day_to_trip", { slug: itinerary.value.slug, day: dayNumber, target: "new" });
   addDayNumber.value = null;
-  router.push(`/planner/${plan.id}?data=${encodePlannerSharePayload(plan)}`);
+  router.push(`/planner/${plan.id}?data=${encodePlannerSharePayload(plan)}&step=3`);
 }
 
 function getNextSegmentHint(

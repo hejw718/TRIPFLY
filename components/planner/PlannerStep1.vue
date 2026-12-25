@@ -67,19 +67,22 @@ function pickSecondCity(cityId: string | null) {
   if (next && next !== props.state.cityId) emit('switchCity', next as Place['cityId'])
 }
 
-// 想玩的類型：跟建立表單同一份標籤來源、同一個顯示條件。
-// 有勾選清單的城市（東京、京阪神、首爾）建立時問的是「必去」不是「類型」，
-// 這裡跟著不顯示，避免同一件事兩個地方勾。
+// 想玩的類型：跟建立表單同一份標籤來源，但顯示條件不同。
+// 建立表單對有勾選清單的城市（東京、京阪神、首爾）問的是「必去」不是「類型」，
+// 避免同一時間問兩次——那在建立當下是對的。
+// 規劃器這裡不跟著擋：
+//   1. interestIds 走的是主生成路徑 rankPlacesByInterestTags，不分城市。
+//      擋掉等於讓最熱門的三個城市摸不到一個有效的控制項，
+//      按「換一組」只能靠亂數，不能說「這次我想多看寺廟」。
+//   2. 必去是「這幾個指定地點」，類型是「我偏好哪一類」，不是同一件事；
+//      使用者這時候必去已經選完了，再給類型是補充不是重複。
 const travelMonth = computed(() => {
   const m = Number(props.state.startDate?.split('-')[1])
   return Number.isNaN(m) || m < 1 || m > 12 ? 4 : m
 })
-const showInterests = computed(
-  () => !props.isCustomDestination && !mustDoOptionsFor(props.state.cityId).length
-)
-const interestTags = computed(() =>
-  showInterests.value ? getAvailableInterestTags(travelMonth.value, props.state.cityId) : []
-)
+/** 建立時問過必去的城市：標題下加一行，說明這裡不是要你重選 */
+const hasMustDoList = computed(() => mustDoOptionsFor(props.state.cityId).length > 0)
+const interestTags = computed(() => getAvailableInterestTags(travelMonth.value, props.state.cityId))
 
 const TRANSPORT_MODES = [
   { id: 'transit', label: '大眾運輸' },
@@ -239,6 +242,7 @@ const customDestinationInfo = computed(() => {
         <!-- 想玩的類型：建立時選的帶進來，這裡可改，不用重選（跟旅遊風格一致） -->
         <div v-if="interestTags.length">
           <h3 class="text-card font-bold text-[#1E3240]">想玩的類型<span class="text-desc ml-1 font-normal text-[#566C7C]">（可複選）</span></h3>
+          <p v-if="hasMustDoList" class="text-desc mt-0.5 text-[#566C7C]">你選的必去照排，這裡是其餘空檔要偏向哪一類</p>
           <div class="mt-2 flex flex-wrap gap-2">
             <label v-for="tag in interestTags" :key="`interest-${tag.id}`" class="chip">
               <input type="checkbox" :checked="state.interestIds?.includes(tag.id)" :disabled="readonly" class="chip-input" @change="emit('toggleInterest', tag.id)" />

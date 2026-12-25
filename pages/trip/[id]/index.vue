@@ -826,16 +826,16 @@ async function setSeasonStyle(style: SeasonCardStyle | null) {
 
 function handleReturnToEdit() {
   if (localEditKey.value) {
-    router.push(`/planner/${tripId.value}#key=${encodeURIComponent(localEditKey.value)}`);
+    router.push(`/planner/${tripId.value}?step=3#key=${encodeURIComponent(localEditKey.value)}`);
     return;
   }
-  router.push(`/planner/${tripId.value}`);
+  router.push(`/planner/${tripId.value}?step=3`);
 }
 
 function handleForkToMyPlanner() {
   if (!state.value) return;
   const token = encodePlannerSharePayload(state.value);
-  router.push(`/planner/fork-${Date.now().toString(36)}?data=${token}`);
+  router.push(`/planner/fork-${Date.now().toString(36)}?data=${token}&step=3`);
 }
 
 async function handleInstallPwa() {

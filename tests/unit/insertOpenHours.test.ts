@@ -25,10 +25,28 @@ describe('openHoursClash：跟時間軸警告同一套判定', () => {
     expect(openHoursClash('11:30 - 14:30／17:00 - 23:00', 15 * 60, 16 * 60)?.kind).toBe('early')
     expect(openHoursClash('11:30 - 14:30／17:00 - 23:00', 22 * 60, 23 * 60 + 30)?.kind).toBe('late')
   })
-  it('沒資料、24 小時、跨午夜都不算衝突', () => {
+  it('沒資料、24 小時不算衝突', () => {
     expect(openHoursClash('', 0, 100)).toBeNull()
     expect(openHoursClash('24 小時', 0, 100)).toBeNull()
-    expect(openHoursClash('18:00-02:00', 17 * 60, 23 * 60)).toBeNull()
+  })
+  it('跨午夜營業展開成 26 點制再判，不是整段跳過', () => {
+    // 17:00–02:00 的居酒屋：晚上去沒問題
+    expect(openHoursClash('17:00-02:00', 18 * 60, 20 * 60)).toBeNull()
+    // 凌晨去也沒問題（跨午夜的站，分鐘數已經大於 1440）
+    expect(openHoursClash('17:00-02:00', 24 * 60 + 18, 25 * 60 + 18)).toBeNull()
+    // 早上去是真的沒開，要說「尚未開門」，不是沉默
+    expect(openHoursClash('17:00-02:00', 10 * 60, 11 * 60)?.kind).toBe('early')
+    // 18:00 開門卻排 17:00 抵達：早到一小時，要報
+    expect(openHoursClash('18:00-02:00', 17 * 60, 23 * 60)?.kind).toBe('early')
+  })
+  it('分段營業的第二段跨午夜，晚上去不會被誤判成午餐時段打烊', () => {
+    const izakaya = '11:00-14:00、17:00-02:00'
+    // 修正前：第二段被 closeMin > openMin 濾掉，只剩 11:00–14:00，
+    // 晚上 18:00 去會被說「超過營業時間：14:00 打烊」
+    expect(openHoursClash(izakaya, 18 * 60, 20 * 60)).toBeNull()
+    expect(openHoursClash(izakaya, 12 * 60, 13 * 60)).toBeNull()
+    // 午休時段仍然要報
+    expect(openHoursClash(izakaya, 15 * 60, 16 * 60)?.kind).toBe('early')
   })
 })
 
