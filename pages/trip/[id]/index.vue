@@ -38,6 +38,7 @@ import {
   stopTicketPillLabel,
 } from "~/utils/ticketBinding";
 import { formatOpenHoursLabel } from "~/utils/openHours";
+import { splitStopNote, stopCategoryIcon, stopCategoryLabel } from "~/utils/stopNoteSections";
 import {
   buildBaseStopsFromTimeline,
   computeDelayedSchedule,
@@ -630,6 +631,21 @@ function getStopMealLabel(place: Place, idx: number): string | null {
     delayedStops.value[idx]?.actualStartMin,
     currentDay.value?.stopMealOverrides?.[idx],
   );
+}
+
+function getStopCategoryPill(place: Place, idx: number): { icon: string; label: string } | null {
+  const mealLabel = getStopMealLabel(place, idx);
+  const label = stopCategoryLabel({ mealLabel, name: getStopDisplayName(place, idx), category: place.category });
+  if (!label) return null;
+  return { icon: stopCategoryIcon({ mealLabel, name: getStopDisplayName(place, idx), category: place.category }), label };
+}
+
+function getSegmentVehicleEmoji(idx: number): string {
+  const mode = getSegmentBetween(idx)?.displayMode || "transit";
+  if (mode === "walk") return "🚶";
+  if (mode === "car") return "🚗";
+  if (mode === "taxi") return "🚕";
+  return "🚃";
 }
 
 function getStopTicket(idx: number): PlaceTicketInfo | undefined {
@@ -1237,7 +1253,7 @@ onBeforeUnmount(() => {
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span
                     v-if="delayedStops[idx]"
-                    class="font-mono-num text-mini font-semibold px-2 py-0.5 rounded-md border"
+                    class="font-mono-num text-mini font-semibold px-2.5 py-0.5 rounded-full border"
                     :class="
                       delayedStops[idx].delayAddedMin > 0
                         ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
@@ -1248,10 +1264,10 @@ onBeforeUnmount(() => {
                     {{ idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin) }}
                   </span>
                   <span
-                    v-if="getStopMealLabel(place, idx)"
-                    class="rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 text-mini font-medium"
+                    v-if="getStopCategoryPill(place, idx)"
+                    class="inline-flex items-center gap-1 rounded-full border border-[#C97355]/40 bg-[#FDF6F3] text-[#9A3E20] px-2.5 py-0.5 text-mini font-medium"
                   >
-                    {{ getStopMealLabel(place, idx) }}
+                    <span aria-hidden="true">{{ getStopCategoryPill(place, idx)?.icon }}</span>{{ getStopCategoryPill(place, idx)?.label }}
                   </span>
                   <span
                     v-if="getStopTicket(idx)?.purchased"
@@ -1285,18 +1301,29 @@ onBeforeUnmount(() => {
                 <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
                 <p
                   v-if="delayedStops[idx]"
-                  class="font-mono-num text-xs text-[#566C7C] flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+                  class="font-mono-num text-mini text-[#8FA4B3] flex flex-wrap items-center gap-x-2.5 gap-y-0.5"
                 >
-                  <span>{{ getStopStayLabel(idx) }}</span>
+                  <span class="inline-flex items-center gap-1"><span aria-hidden="true">⏱️</span>{{ getStopStayLabel(idx) }}</span>
                   <span v-if="delayedStops[idx].delayAddedMin > 0" class="text-[#B85D3B] font-semibold">比原訂晚 {{ formatDurationZh(delayedStops[idx].delayAddedMin) }}</span>
-                  <span v-if="formatOpenHoursLabel(place.openHours)" class="text-[#8FA4B3]">· {{ formatOpenHoursLabel(place.openHours) }}</span>
+                  <span v-if="formatOpenHoursLabel(place.openHours)" class="inline-flex items-center gap-1"><span aria-hidden="true">🕒</span>{{ formatOpenHoursLabel(place.openHours) }}</span>
                 </p>
-                <p
+                <div
                   v-if="getStopNote(idx)"
-                  class="text-xs text-[#385347] bg-[#E3ECE6]/55 border-l-2 border-[#4A6B5D] px-2.5 py-1.5 rounded-r-lg leading-relaxed"
+                  class="text-desc text-[#385347] bg-[#FBF6EC] rounded-xl px-3.5 py-3 leading-relaxed space-y-2.5"
                 >
-                  {{ getStopNote(idx) }}
-                </p>
+                  <div v-if="splitStopNote(getStopNote(idx)).planning.length">
+                    <p class="font-semibold text-[#1E3240]">💡 規劃筆記</p>
+                    <ul class="mt-1 space-y-1 pl-4 list-disc marker:text-[#C9A86A]">
+                      <li v-for="(line, li) in splitStopNote(getStopNote(idx)).planning" :key="`p-${li}`">{{ line }}</li>
+                    </ul>
+                  </div>
+                  <div v-if="splitStopNote(getStopNote(idx)).transport.length">
+                    <p class="font-semibold text-[#1E3240]">🚇 交通移動</p>
+                    <ul class="mt-1 space-y-1 pl-4 list-disc marker:text-[#4A6B5D]">
+                      <li v-for="(line, li) in splitStopNote(getStopNote(idx)).transport" :key="`t-${li}`">{{ line }}</li>
+                    </ul>
+                  </div>
+                </div>
               </div>
 
               <div
@@ -1347,7 +1374,7 @@ onBeforeUnmount(() => {
 
             <!-- 非目前／下一站只留一顆調整鈕，其餘收進抽屜 -->
             <div v-if="delayedStops[idx] && !isFocusStop(idx)" class="flex justify-end pt-1 border-t border-[#F0F4F7]">
-              <button type="button" class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-mini text-[#566C7C] h-9" @click="stopSheetIdx = idx">調整</button>
+              <button type="button" class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-mini text-[#566C7C] h-9" @click="stopSheetIdx = idx">✏️ 調整</button>
             </div>
             <!-- 目前／下一站：延誤順延與鎖定快捷鍵 -->
             <div v-if="delayedStops[idx] && isFocusStop(idx)" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F4F7] text-mini">
@@ -1420,8 +1447,9 @@ onBeforeUnmount(() => {
             <TimelineConnector>
               <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
             </TimelineConnector>
-            <div class="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-mini leading-relaxed text-[#566C7C]">
-              <span class="min-w-0 max-w-full break-words font-sans text-label leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentShortText(idx) }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
+            <div class="relative flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-1.5 font-mono-num text-mini leading-relaxed text-[#566C7C]">
+              <span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-1/2 -z-0 border-t border-dashed border-[#C9D6DF]" />
+              <span class="relative min-w-0 max-w-full break-words bg-[#FBF3E4]/80 px-1 font-sans text-label leading-snug text-[#385347] [overflow-wrap:anywhere]">{{ getSegmentShortText(idx) }}<template v-if="getSegmentAccountingText(idx)">{{ getSegmentAccountingText(idx) }}</template></span>
               <button
                 v-if="getSegmentTicketLabel(idx)"
                 type="button"
@@ -1429,6 +1457,7 @@ onBeforeUnmount(() => {
                 :class="getSegmentTicketLabel(idx) === '單程票' ? 'bg-[#EEF3F6] text-[#566C7C]' : 'bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]'"
                 @click="openSegmentTicketSheet(idx)"
               >{{ getSegmentTicketLabel(idx) }}</button>
+              <span aria-hidden="true" class="relative ml-auto shrink-0 bg-[#FBF3E4]/80 px-1 text-base leading-none">{{ getSegmentVehicleEmoji(idx) }}</span>
             </div>
           </div>
           </template>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import { formatDurationZh } from "~/utils/routeMath";
+import { stopCategoryIcon } from "~/utils/stopNoteSections";
 import type { Place, PlaceTicketInfo } from "~/types/travel";
 
 defineProps<{
@@ -125,14 +125,12 @@ defineEmits<{
               :aria-label="`餐別標籤：${mealLabel || '無'}，點按修改`"
               @click.stop="$emit('open', idx)"
             >
-              {{ mealLabel || "＋餐別" }}
+              <span v-if="mealLabel" aria-hidden="true">{{ stopCategoryIcon({ mealLabel }) }} </span>{{ mealLabel || "＋餐別" }}
             </button>
             <span
               v-else
               class="text-mini rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 font-medium"
-            >
-              {{ mealLabel }}
-            </span>
+            ><span aria-hidden="true">{{ stopCategoryIcon({ mealLabel }) }} </span>{{ mealLabel }}</span>
           </span>
           <span
             v-else-if="isHotel"
@@ -231,7 +229,7 @@ defineEmits<{
         <slot />
       </div>
     </div>
-    <button v-if="!readonly" type="button" class="shrink-0 rounded-full border border-[#E6EEF3] bg-transparent px-3 font-medium text-[#8FA4B3] transition-colors hover:border-[#1E3240] hover:bg-white hover:text-[#1E3240] btn-h-sm" @click="$emit('open', idx)">調整 <ChevronIcon /></button>
+    <button v-if="!readonly" type="button" class="shrink-0 rounded-full border border-[#E6EEF3] bg-transparent px-3 font-medium text-[#8FA4B3] transition-colors hover:border-[#1E3240] hover:bg-white hover:text-[#1E3240] btn-h-sm" @click="$emit('open', idx)">✏️ 調整</button>
   </div>
 </div>
 </template>
