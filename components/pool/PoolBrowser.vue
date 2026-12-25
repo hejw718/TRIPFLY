@@ -2,24 +2,25 @@
 import { ref } from 'vue'
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import PoolAddToTripSheet from '~/components/pool/PoolAddToTripSheet.vue'
+import PoolPlaceCard from '~/components/pool/PoolPlaceCard.vue'
 import {
   allPoolPlaces,
   filterPool,
-  isPoolRestaurant,
-  isPoolSnack,
   parsePoolKind,
-  poolAreaLabel,
   poolCities,
-  stayLabel,
-  type PoolKind
+  splitPoolByArea,
+  type PoolKind,
+  type PoolPlace
 } from '~/utils/poolBrowse'
-import { buildPlaceMapLink } from '~/utils/placeMapLink'
 
 const props = defineProps<{ slug: string }>()
 
 // 「加進我的行程」：行程清單在 localStorage，所以選完行程才導過去，
 // 由規劃器的 ?addPlace= 決定放哪天、插哪個位置（跟口袋清單同一套邏輯）。
 const addingPlace = ref<{ id: string; name: string; cityId: string } | null>(null)
+function startAdd(place: PoolPlace) {
+  addingPlace.value = { id: place.id, name: place.name, cityId: String(place.cityId || '') }
+}
 function pickTripForPlace(tripId: string) {
   const place = addingPlace.value
   addingPlace.value = null
@@ -71,10 +72,14 @@ const rows = computed(() =>
   })
 )
 
-// 城市 chip 依站數排序，預設只露前 8 大（目前城市不在裡面就補進來），其餘收在「顯示全部」後
+const grouped = computed(() => splitPoolByArea(rows.value))
+
+// 城市 chip 依站數排序，預設只露前 8 大（目前城市不在裡面就補進來），其餘收在「顯示全部」後。
+// 站數太少的不進預設清單：21 個城市裡有 10 個不到 6 站，點進去只會失望。
+const MIN_CHIP_STATIONS = 6
 const showAllCities = ref(false)
 const visibleCities = computed(() => {
-  const top = cities.slice(0, 8)
+  const top = cities.filter((c) => c.total >= MIN_CHIP_STATIONS).slice(0, 8)
   if (city.value && !top.some((c) => c.slug === city.value!.slug)) top.push(city.value)
   return top
 })
@@ -166,82 +171,34 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
           :class="!newestFirst ? 'bg-[#4A6B5D] text-white' : 'text-[#566C7C]'"
           @click="newestFirst = false"
         >
-          池子順序
+          預設順序
         </button>
       </div>
     </div>
 
     <p v-if="city" class="mt-5 text-label text-[#566C7C]">
-      {{ city.country }}・{{ city.cityName }}共 {{ city.total }} 站（正餐 {{ city.restaurants }} 家、點心咖啡 {{ city.snacks }} 家）；目前顯示 {{ rows.length }} 站
+      <span class="font-medium text-[#1E3240]">{{ city.cityName }} {{ city.total }} 站</span>
+      ・正餐 {{ city.restaurants }}・點心咖啡 {{ city.snacks }}
+      <template v-if="rows.length !== city.total">
+        <span class="ml-2 font-medium text-[#1E3240]">篩出 {{ rows.length }} 站</span>
+      </template>
     </p>
 
-    <div v-if="rows.length" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-      <article
-        v-for="p in rows"
-        :key="p.id"
-        class="rounded-[20px] border border-[#D7E1E8] bg-white p-5"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <h2 class="text-card font-bold text-[#1E3240]">{{ p.name }}</h2>
-          <span
-            class="shrink-0 rounded-full px-3 py-1 text-mini"
-            :class="isPoolRestaurant(p)
-              ? 'bg-[#FDF0E6] text-[#9A5B1E]'
-              : isPoolSnack(p)
-                ? 'bg-[#FFF4E0] text-[#8A6A1E]'
-                : 'bg-[#EAF2EE] text-[#4A6B5D]'"
-          >
-            {{ p.category }}
-          </span>
+    <template v-if="rows.length">
+      <!-- 市區 -->
+      <div v-if="grouped.city.length" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <PoolPlaceCard v-for="p in grouped.city" :key="p.id" :place="p" @add="startAdd" />
+      </div>
+
+      <!-- 近郊：要跑出市區排一整天，跟市區順路的站分開看 -->
+      <section v-for="area in grouped.areas" :key="area.label" class="mt-8">
+        <h2 class="text-section font-bold text-[#1E3240]">{{ area.label }}</h2>
+        <p class="mt-1 text-label text-[#566C7C]">跑出市區・{{ area.rows.length }} 站，通常排一整天</p>
+        <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <PoolPlaceCard v-for="p in area.rows" :key="p.id" :place="p" @add="startAdd" />
         </div>
-        <p v-if="p.localName" class="mt-1 text-mini text-[#8FA4B3]">{{ p.localName }}</p>
-        <!-- 近郊：東京池裡有鎌倉、富士、橫濱的站，要跑出市區排一整天 -->
-        <p v-if="poolAreaLabel(p)" class="mt-1 inline-flex rounded-full bg-[#EEF1F7] px-2.5 py-0.5 text-mini text-[#4A5B7A]">
-          近郊・{{ poolAreaLabel(p) }}
-        </p>
-        <p class="mt-2 text-desc text-[#33475B]">{{ p.summary }}</p>
-        <p v-if="p.tips" class="mt-2 text-desc text-[#4A6B5D]">{{ p.tips }}</p>
-        <dl class="mt-3 space-y-1 text-label text-[#566C7C]">
-          <div v-if="stayLabel(p.stayMinutes)" class="flex gap-2">
-            <dt class="shrink-0 font-medium">停留</dt>
-            <dd>約 {{ stayLabel(p.stayMinutes) }}</dd>
-          </div>
-          <div v-if="p.estimatedCostTwd > 0" class="flex gap-2">
-            <dt class="shrink-0 font-medium">花費</dt>
-            <dd>約 NT$ {{ p.estimatedCostTwd.toLocaleString('zh-TW') }}</dd>
-          </div>
-          <div class="flex gap-2"><dt class="shrink-0 font-medium">營業</dt><dd>{{ p.openHours }}</dd></div>
-          <div v-if="p.nearestStation" class="flex gap-2"><dt class="shrink-0 font-medium">車站</dt><dd>{{ p.nearestStation }}</dd></div>
-          <div v-if="p.checkedAt" class="flex gap-2">
-            <dt class="shrink-0 font-medium">查證</dt>
-            <dd>{{ p.checkedAt }}</dd>
-          </div>
-        </dl>
-        <div class="mt-3 flex flex-wrap items-center gap-1.5">
-          <span
-            v-for="t in p.tags"
-            :key="t"
-            class="rounded-full bg-[#F4F7F9] px-2.5 py-0.5 text-mini text-[#566C7C]"
-          >{{ t }}</span>
-          <span class="ml-auto flex items-center gap-3">
-            <a
-              v-if="buildPlaceMapLink(p)"
-              :href="buildPlaceMapLink(p)!.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-label font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-            >在地圖開啟 ↗</a>
-            <button
-              type="button"
-              class="h-9 shrink-0 rounded-full border border-[#4A6B5D] px-4 text-label font-medium text-[#4A6B5D] transition-colors hover:bg-[#4A6B5D] hover:text-white"
-              @click="addingPlace = { id: p.id, name: p.name, cityId: String(p.cityId || '') }"
-            >
-              加進我的行程
-            </button>
-          </span>
-        </div>
-      </article>
-    </div>
+      </section>
+    </template>
     <p v-else class="mt-10 text-center text-desc text-[#8FA4B3]">這個城市沒有符合的站，換個關鍵字試試。</p>
 
     <PoolAddToTripSheet

@@ -120,6 +120,31 @@ export function poolCities(places: PoolPlace[]): PoolCity[] {
   )
 }
 
+/** 市區 / 近郊分段：近郊站要跑出市區排一整天，跟市區順路是兩種決定，不混同一串。 */
+export function splitPoolByArea(rows: PoolPlace[]): {
+  city: PoolPlace[]
+  areas: Array<{ label: string; rows: PoolPlace[] }>
+} {
+  const city: PoolPlace[] = []
+  const byArea = new Map<string, PoolPlace[]>()
+  for (const p of rows) {
+    const label = poolAreaLabel(p)
+    if (!label) {
+      city.push(p)
+      continue
+    }
+    const list = byArea.get(label) || []
+    list.push(p)
+    byArea.set(label, list)
+  }
+  return {
+    city,
+    areas: [...byArea.entries()]
+      .map(([label, list]) => ({ label, rows: list }))
+      .sort((a, b) => b.rows.length - a.rows.length || a.label.localeCompare(b.label))
+  }
+}
+
 export function filterPool(
   places: PoolPlace[],
   opts: { slug: string; kind: PoolKind; query: string; newestFirst?: boolean }
