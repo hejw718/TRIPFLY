@@ -76,3 +76,20 @@ export function getDestinationCover(label: string, cityId?: CityId): string {
   if (!text && cityId) return getCityCover(cityId)
   return coverPlaceholder(text || '直直走')
 }
+
+/**
+ * 分享預覽（og:image）專用：一定要是 https 實景圖，爬蟲抓不到
+ * coverPlaceholder 的 data URI SVG。沒設 og:image 時 Threads／Google
+ * 會自己亂抓頁面上的圖（logo、第一張小圖），預覽看起來就很怪，
+ * 所以每個可分享頁都要給一張。京阪神用伏見稻荷千本鳥居當代表圖
+ * （與京阪神 5 天攻略封面同一張，已在線上用），寬度拉到 OG 建議的 1200。
+ */
+export const DEFAULT_OG_IMAGE =
+  'https://commons.wikimedia.org/wiki/Special:FilePath/Fushimi_Inari_Taisha_Senbon_Torii.jpg?width=1200'
+
+export function getOgCoverImage(label: string, slug?: string): string {
+  if (slug === 'kansai') return DEFAULT_OG_IMAGE
+  const cover = getDestinationCover(label)
+  if (!cover.startsWith('https://')) return DEFAULT_OG_IMAGE
+  return cover.replace('w=900', 'w=1200')
+}

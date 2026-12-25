@@ -36,11 +36,11 @@ onBeforeUnmount(() => {
       role="dialog"
       aria-modal="true"
       :aria-label="label"
-      class="w-full overscroll-contain rounded-t-3xl bg-white shadow-xl sm:rounded-3xl"
+      class="flex max-h-[88svh] w-full flex-col overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-h-[88dvh] sm:rounded-3xl"
       :class="panelClass"
       style="padding-bottom: calc(24px + env(safe-area-inset-bottom))"
     >
-      <div class="flex justify-center pt-2.5 pb-1" aria-hidden="true">
+      <div class="flex shrink-0 justify-center pt-2.5 pb-1" aria-hidden="true">
         <span class="h-1.5 w-10 rounded-full bg-[#D7E1E8]"></span>
       </div>
       <slot />

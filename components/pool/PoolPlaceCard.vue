@@ -76,9 +76,10 @@ const hasDetails = computed(
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="3" width="12" height="13" rx="3" /><path d="M6 10h12M8.5 20l-1.5 2M15.5 20l1.5 2" /><circle cx="9.5" cy="13" r="1" /><circle cx="14.5" cy="13" r="1" /></svg>
         <span class="truncate">{{ place.nearestStation }}</span>
       </span>
-      <!-- 查證日期是這個池子唯一的差異化，要看得見，不能收進摺疊層 -->
-      <span v-if="place.checkedAt" class="font-mono-num inline-flex items-center gap-1.5 text-[#4A6B5D]">
-        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+      <!-- 查證日期是可信度註腳，不是挑選依據：停留與車站才是要拿來決定的，
+           所以比它們小一級、不給強調色，免得三個資訊看起來一樣重要 -->
+      <span v-if="place.checkedAt" class="font-mono-num inline-flex items-center gap-1 text-mini text-[#8FA4B3]">
+        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
         查證 {{ place.checkedAt }}
       </span>
     </p>

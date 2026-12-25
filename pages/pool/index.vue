@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { allPoolPlaces, poolCities, resolvePoolSlug } from '~/utils/poolBrowse'
+import { DEFAULT_OG_IMAGE } from '~/utils/cityCover'
 
 const route = useRoute()
 const places = allPoolPlaces()
@@ -24,7 +25,9 @@ useSeoMeta({
   ogTitle: '景點餐廳清單 — 直直走 SmoothWay',
   ogDescription: `${cities.length} 個城市、${total} 個景點餐廳，想去的先挑。`,
   ogUrl: `${siteUrl}/pool`,
-  ogType: 'website'
+  ogType: 'website',
+  ogImage: DEFAULT_OG_IMAGE,
+  twitterImage: DEFAULT_OG_IMAGE
 })
 useHead({
   link: [{ rel: 'canonical', href: `${siteUrl}/pool` }]

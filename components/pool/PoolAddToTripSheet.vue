@@ -48,8 +48,8 @@ const sorted = computed(() =>
     panel-class="max-w-lg"
     @close="emit('close')"
   >
-    <div class="space-y-3 px-5 pt-1" data-scroll-lock-allow>
-      <div>
+    <div class="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-1">
+      <div class="shrink-0">
         <h2 class="text-card font-bold text-[#1E3240]">加進我的行程</h2>
         <p class="mt-0.5 text-desc text-[#566C7C]">把「{{ placeName }}」加到哪一份？</p>
       </div>
@@ -58,7 +58,7 @@ const sorted = computed(() =>
         這台裝置上還沒有行程。先建一份，再回來把想去的加進來。
       </p>
 
-      <div v-else class="max-h-[50vh] space-y-2 overflow-y-auto overscroll-contain" data-scroll-lock-allow>
+      <div v-else class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain" data-scroll-lock-allow>
         <button
           v-for="t in sorted"
           :key="t.id"
@@ -84,7 +84,7 @@ const sorted = computed(() =>
 
       <NuxtLink
         to="/"
-        class="flex h-11 w-full items-center justify-center rounded-full border border-dashed border-[#C9D6DF] text-label text-[#566C7C] transition-colors hover:border-[#1E3240] hover:text-[#1E3240]"
+        class="flex h-11 w-full shrink-0 items-center justify-center rounded-full border border-dashed border-[#C9D6DF] text-label text-[#566C7C] transition-colors hover:border-[#1E3240] hover:text-[#1E3240]"
       >
         建一份新行程
       </NuxtLink>
