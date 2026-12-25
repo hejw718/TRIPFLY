@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // STEP 1：目的地、日期與移動方式（自規劃器主檔拆出）
-import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
+import { AUTO_TRIP_CITIES, TRAVEL_STYLES, TRIP_DAYS_MAX } from '~/utils/autoGenerateTrip'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
 import { MULTI_CITY_MIN_DAYS, comboIdFor, comboParts, comboPartners } from '~/data/cityCombos'
+import { getAvailableInterestTags } from '~/data/interestTags'
+import { mustDoOptionsFor } from '~/data/mustDoOptions'
 import type { Place, PlannerState } from '~/types/travel'
 import {
   getDestinationTimezoneInfo,
@@ -25,6 +27,7 @@ const emit = defineEmits<{
   (e: 'enableCustom'): void
   (e: 'changeCustomDestination', value: string): void
   (e: 'setDays', count: number): void
+  (e: 'toggleInterest', id: string): void
 }>()
 
 // 自訂目的地輸入：打完（離開輸入框或按 Enter）才送出，由規劃器決定要不要先確認
@@ -64,6 +67,20 @@ function pickSecondCity(cityId: string | null) {
   if (next && next !== props.state.cityId) emit('switchCity', next as Place['cityId'])
 }
 
+// 想玩的類型：跟建立表單同一份標籤來源、同一個顯示條件。
+// 有勾選清單的城市（東京、京阪神、首爾）建立時問的是「必去」不是「類型」，
+// 這裡跟著不顯示，避免同一件事兩個地方勾。
+const travelMonth = computed(() => {
+  const m = Number(props.state.startDate?.split('-')[1])
+  return Number.isNaN(m) || m < 1 || m > 12 ? 4 : m
+})
+const showInterests = computed(
+  () => !props.isCustomDestination && !mustDoOptionsFor(props.state.cityId).length
+)
+const interestTags = computed(() =>
+  showInterests.value ? getAvailableInterestTags(travelMonth.value, props.state.cityId) : []
+)
+
 const TRANSPORT_MODES = [
   { id: 'transit', label: '大眾運輸' },
   { id: 'car', label: '自駕' },
@@ -92,7 +109,10 @@ const customDestinationInfo = computed(() => {
 </script>
 
 <template>
-    <!-- 目的地、日期的版面跟「建立新行程」裡的表單一樣（components/planner/TripCreatorForm.vue），改一邊要兩邊一起改。
+    <!-- 跟「建立新行程」表單（components/planner/TripCreatorForm.vue）是兩份不同的表單，不是入口不同的同一份：
+         重疊的只有「選目的地」與「日期天數」，那兩塊的資料來源（AUTO_TRIP_CITIES、TRIP_DAYS_MAX）已經共用，不會走鐘。
+         其餘各自負責：建立表單有成員、必去、飯店、班機（那些在規劃器是 STEP 2）；
+         這裡有「主要移動方式」，建立表單沒有。改版面時不用兩邊跟著改。
          這裡已經在大卡片裡，所以裡面不再套 20px 卡片（日期群組用 rounded-xl），單選一律用 rounded-xl 方塊、複選用膠囊 chip -->
     <section class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-6">
@@ -183,7 +203,7 @@ const customDestinationInfo = computed(() => {
                     class="text-body mt-0.5 h-9 w-full min-w-0 cursor-pointer appearance-none bg-transparent pl-0.5 pr-6 font-mono-num text-[#1E3240] focus:outline-none"
                     @change="onDaysChange"
                   >
-                    <option v-for="d in 14" :key="d" :value="d">{{ d }} 天 {{ d - 1 }} 夜</option>
+                    <option v-for="d in TRIP_DAYS_MAX" :key="d" :value="d">{{ d }} 天 {{ d - 1 }} 夜</option>
                   </select>
                   <ChevronIcon class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#566C7C]" />
                 </div>
@@ -212,6 +232,19 @@ const customDestinationInfo = computed(() => {
               <input type="checkbox" :checked="state.travelStyles?.includes(style.id)" :disabled="readonly" class="chip-input" @change="emit('toggleStyle', style.id)" />
               <span>{{ state.travelStyles?.includes(style.id) ? '✓' : '+' }}</span>
               <span class="chip-label">{{ style.label }}</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 想玩的類型：建立時選的帶進來，這裡可改，不用重選（跟旅遊風格一致） -->
+        <div v-if="interestTags.length">
+          <h3 class="text-card font-bold text-[#1E3240]">想玩的類型<span class="text-desc ml-1 font-normal text-[#566C7C]">（可複選）</span></h3>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <label v-for="tag in interestTags" :key="`interest-${tag.id}`" class="chip">
+              <input type="checkbox" :checked="state.interestIds?.includes(tag.id)" :disabled="readonly" class="chip-input" @change="emit('toggleInterest', tag.id)" />
+              <span>{{ state.interestIds?.includes(tag.id) ? '✓' : '+' }}</span>
+              <span class="chip-label">{{ tag.label }}</span>
+              <span v-if="tag.seasonalBadge" class="badge badge-success badge-pill badge-sm">{{ tag.seasonalBadge }}</span>
             </label>
           </div>
         </div>

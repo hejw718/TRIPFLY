@@ -345,6 +345,14 @@ function toggleTravelStyle(id: string) {
     ? current.filter((x) => x !== id)
     : [...current, id];
 }
+// STEP1 想玩的類型：建立時選的帶入，這裡可改；影響景點排序，按「換一組」才看得出差別
+function toggleInterest(id: string) {
+  if (isReadonly.value) return;
+  const current = state.value.interestIds || [];
+  state.value.interestIds = current.includes(id)
+    ? current.filter((x) => x !== id)
+    : [...current, id];
+}
 // STEP2 同行成員（家庭角色）：建立時帶入，這裡可改；影響步調與長輩階梯警告
 const MEMBER_ROWS = [
   { key: "adults", label: "大人" },
@@ -454,7 +462,7 @@ watch(activeDayIndex, () => {
 const PLANNER_STEPS = computed(() => [
   // 標題照每一步實際的內容寫：STEP 1 除了目的地日期還有旅遊風格與移動方式；
   // STEP 2 沒有「喜好」（喜好只在建立表單問，規劃器沒有編輯入口），移動方式也在 STEP 1。
-  { step: 1 as const, short: "目的地日期", title: "目的地、日期與移動方式" },
+  { step: 1 as const, short: "目的地日期", title: "目的地、日期與旅遊偏好" },
   state.value.tripKind === "local"
     ? { step: 2 as const, short: "成員設定", title: "同行成員與行程設定" }
     : { step: 2 as const, short: "班機住宿", title: "成員・班機・住宿" },
@@ -3891,7 +3899,7 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
     <!-- ==================== STEP 1：基本設定 ==================== -->
-    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" @toggle-style="toggleTravelStyle" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" />
+    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" />
     <!-- ==================== STEP 2：喜好・班機・住宿 ==================== -->
     <PlannerStep2
       v-if="plannerStep === 2"

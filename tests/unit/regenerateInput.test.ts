@@ -43,6 +43,7 @@ function stateOf(over: Partial<PlannerState> = {}): PlannerState {
     days: [1, 2, 3].map((n) => ({ dayNumber: n, title: `第 ${n} 天`, placeIds: [] })),
     members: { adults: 2, seniors: 0, teens: 0, kids: 0, toddlers: 0 },
     travelStyles: ['classic'],
+    interestIds: ['food'],
     flight: { arrivalTime: '11:00', departureTime: '18:00' },
     hotel: savedHotel,
     ...over
@@ -123,10 +124,24 @@ describe('regenerateInputFrom：換一組要用現在的條件，不是建立當
     expect(regenerateInputFrom(SAVED, stateOf({ days: [] })).days).toBe(3)
   })
 
-  it('沒改到的條件原樣保留（喜好、城市）', () => {
+  it('沒改到的條件原樣保留（城市）', () => {
     const next = regenerateInputFrom(SAVED, stateOf())
-    expect(next.interestIds).toEqual(['food'])
     expect(next.cityId).toBe('tokyo')
     expect(next.cityShortName).toBe('東京')
+  })
+
+  // 喜好現在在 STEP 1 改得到，改了要跟著進生成器，
+  // 不然會變成「改了但換一組沒反應」——跟天數、風格同一類的 bug。
+  it('喜好改過：用現在的', () => {
+    const next = regenerateInputFrom(SAVED, stateOf({ interestIds: ['sakura', 'onsen'] }))
+    expect(next.interestIds).toEqual(['sakura', 'onsen'])
+  })
+
+  it('喜好沒動過：用建立時的', () => {
+    expect(regenerateInputFrom(SAVED, stateOf()).interestIds).toEqual(['food'])
+  })
+
+  it('喜好全取消：是空陣列，不會被建立時的復活', () => {
+    expect(regenerateInputFrom(SAVED, stateOf({ interestIds: [] })).interestIds).toEqual([])
   })
 })

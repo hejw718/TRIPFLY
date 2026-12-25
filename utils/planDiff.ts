@@ -12,6 +12,7 @@ const TOP_LABELS: Array<[keyof PlannerState | Array<keyof PlannerState>, string]
   ['transportMode', '移動方式'],
   ['tripKind', '行程類型'],
   ['travelStyles', '旅遊風格'],
+  ['interestIds', '想玩的類型'],
   ['members', '同行成員'],
   ['flight', '航班'],
   [['hotel', 'hotelNote', 'hotels'], '住宿'],

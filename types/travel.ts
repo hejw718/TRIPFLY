@@ -464,6 +464,7 @@ export interface PlannerState {
   startDate?: string // 出發日期（YYYY-MM-DD），自動推算每日日期與星期
   startDateIsDefault?: boolean // 出發日期是系統先補的預設值（原文沒寫、使用者還沒改），畫面要標「預設日期，可改」；使用者一改日期就清掉
   travelStyles?: string[] // 旅遊風格（慢旅放鬆/美食吃貨…），建立時選、之後可改
+  interestIds?: string[] // 想玩的類型（檔期限定、賞櫻…），建立時選、之後可改；有必去清單的城市（東京、京阪神、首爾）不問這項
   transportMode: 'transit' | 'car' | 'taxi'
   /** 依喜好自動排出來的：當時的條件與這組的種子（0＝固定版），規劃器「換一組」用同條件換種子重排 */
   autoGenerate?: { seed: number; input: Record<string, unknown>; /** 排出來當下的站序，用來判斷之後有沒有改過 */ sig?: string }

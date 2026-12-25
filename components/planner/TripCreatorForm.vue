@@ -14,7 +14,7 @@ import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 import type { BaseCityId } from '~/data/cityCombos'
-import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
+import { AUTO_TRIP_CITIES, TRAVEL_STYLES, TRIP_DAYS_MAX } from '~/utils/autoGenerateTrip'
 
 const props = defineProps<{
   /** 輸入框 id 前綴（首頁、彈窗同時存在時不重複） */
@@ -191,7 +191,7 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
               class="text-body mt-0.5 h-9 w-full min-w-0 cursor-pointer appearance-none bg-transparent pl-0.5 pr-6 font-mono-num text-[#1E3240] focus:outline-none"
               @change="selectDays(Number(($event.target as HTMLSelectElement).value))"
             >
-              <option v-for="d in 14" :key="d" :value="d">{{ d }} 天 {{ Math.max(0, d - 1) }} 夜</option>
+              <option v-for="d in TRIP_DAYS_MAX" :key="d" :value="d">{{ d }} 天 {{ d - 1 }} 夜</option>
             </select>
             <ChevronIcon class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#566C7C]" />
           </div>

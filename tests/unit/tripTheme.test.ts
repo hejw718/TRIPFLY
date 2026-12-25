@@ -82,4 +82,15 @@ describe('分享快照帶著手冊風格', () => {
     expect(off?.handbookSeasonStyle).toBe('off')
     expect(without?.handbookSeasonStyle).toBeUndefined()
   })
+  // 喜好從 2026-12-25 起在 STEP 1 改得到，分享快照要帶著，
+  // 不然對方打開再按「換一組」會用不同的條件重排。
+  it('編碼再解碼保留 interestIds，舊快照沒有 ii 安靜落回未設定', () => {
+    const withIds = decodePlannerSharePayload(
+      encodePlannerSharePayload(makeState({ interestIds: ['sakura', 'onsen'] })),
+      'x'
+    )
+    expect(withIds?.interestIds).toEqual(['sakura', 'onsen'])
+    const without = decodePlannerSharePayload(encodePlannerSharePayload(makeState()), 'x')
+    expect(without?.interestIds).toBeUndefined()
+  })
 })

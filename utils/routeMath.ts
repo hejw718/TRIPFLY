@@ -1538,6 +1538,7 @@ export function encodePlannerSharePayload(state: PlannerState): string {
       : undefined,
     hn: state.hotelNote || undefined,
     ts: state.travelStyles?.length ? state.travelStyles : undefined,
+    ii: state.interestIds?.length ? state.interestIds : undefined,
     mb: state.members || undefined,
     dr: state.dismissedRouteDays?.length ? state.dismissedRouteDays : undefined,
     tk: state.tripKind === 'local' ? 'local' : undefined,
@@ -1720,6 +1721,7 @@ export function decodePlannerSharePayload(token: string, fallbackId: string): Pl
           : undefined,
       hotelNote: typeof parsed.hn === 'string' ? parsed.hn : undefined,
       travelStyles: Array.isArray(parsed.ts) ? parsed.ts.map(String) : undefined,
+      interestIds: Array.isArray(parsed.ii) ? parsed.ii.map(String) : undefined,
       dismissedRouteDays: Array.isArray(parsed.dr) ? parsed.dr.map(String) : undefined,
       tripKind: parsed.tk === 'local' ? 'local' : undefined,
       autoGenerate:
