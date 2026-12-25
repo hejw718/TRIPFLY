@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { PLACES } from '~/data/places'
+import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 import { filterPool, isPoolRestaurant, poolCities, type PoolKind } from '~/utils/poolBrowse'
+
+// 內建城市池＋推薦池（名古屋、橫濱、福岡等自訂目的地池），id 重複以內建為準
+const builtinIds = new Set(PLACES.map((p) => p.id))
+const ALL_PLACES = [...PLACES, ...getRecommendedPoolPlaces().filter((p) => !builtinIds.has(p.id))]
 
 const route = useRoute()
 const router = useRouter()
-const cities = poolCities(PLACES)
+const cities = poolCities(ALL_PLACES)
 
 const cityId = ref(
   cities.some((c) => c.cityId === route.query.city) ? String(route.query.city) : cities[0]?.cityId || ''
@@ -15,7 +20,7 @@ const newestFirst = ref(true)
 
 const city = computed(() => cities.find((c) => c.cityId === cityId.value))
 const rows = computed(() =>
-  filterPool(PLACES, { cityId: cityId.value, kind: kind.value, query: query.value, newestFirst: newestFirst.value })
+  filterPool(ALL_PLACES, { cityId: cityId.value, kind: kind.value, query: query.value, newestFirst: newestFirst.value })
 )
 
 watch(cityId, (id) => router.replace({ query: { ...route.query, city: id } }))

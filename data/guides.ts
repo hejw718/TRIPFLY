@@ -352,9 +352,35 @@ export const CITY_GUIDES: CityGuide[] = [
         recommendedLine: '阪神難波線（西九條轉乘）→ JR 夢咲線',
         minutes: 25,
         fareText: 'JPY 390'
+      },
+      {
+        fromPlaceId: 'kansai-yasaka',
+        toPlaceId: 'kansai-fushimi-inari',
+        recommendedLine: '京阪本線祇園四條→伏見稻荷',
+        minutes: 28,
+        fareText: 'JPY 240'
+      },
+      {
+        fromPlaceId: 'kansai-arashiyama',
+        toPlaceId: 'kansai-fushimi-inari',
+        recommendedLine: 'JR 嵯峨野線至京都（¥240）→ 奈良線至稻荷（¥150）',
+        minutes: 50,
+        fareText: 'JPY 390'
+      },
+      {
+        fromPlaceId: 'kansai-kinkakuji',
+        toPlaceId: 'kansai-arashiyama',
+        recommendedLine: '市巴士 205 至北野白梅町 → 嵐電至嵐山',
+        minutes: 45,
+        fareText: 'JPY 480'
       }
     ],
     faqs: [
+      {
+        question: '京都市區移動，搭巴士還是電車？',
+        answer:
+          '電車打頭陣、巴士補最後一段。伏見稻荷從京都站搭 JR 奈良線 ¥150 約 5 分，嵐山搭 JR 嵯峨野線 ¥240 快速約 11 分；清水寺和祇園從京都站搭 JR 到東福寺換京阪，共 ¥330，清水五條站下車再走約 25 分；金閣寺搭地鐵烏丸線到北大路，換 204／205 號巴士，共 ¥490。市巴士均一區間 ¥230 便宜，但旺季塞車又擠，時間很難抓。離開京都：大阪 JR ¥580、神戶三宮 JR ¥1,110、奈良近鐵 ¥760（JR ¥720 但車站離奈良公園比較遠）、關西機場はるか自由席 ¥3,060（外國旅客優惠票 ¥2,700）。票價 2026 年 12 月查證，出發前再確認。'
+      },
       {
         question: '現在去關西還需要買關西周遊卡（KTP）嗎？',
         answer:

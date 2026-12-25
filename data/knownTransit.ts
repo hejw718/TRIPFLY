@@ -72,7 +72,7 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kansai-namba', b: 'kansai-osaka-castle', transitMinutes: 22, transitLine: '地鐵長堀鶴見綠地線', carMinutes: 16 },
   { a: 'kansai-namba', b: 'kansai-usj', transitMinutes: 25, transitLine: '阪神難波線 → JR 夢咲線', carMinutes: 20 },
   { a: 'kansai-namba', b: 'kansai-fushimi-inari', transitMinutes: 55, transitLine: '御堂筋線 → 京阪本線', carMinutes: 55 },
-  { a: 'kansai-fushimi-inari', b: 'kansai-kiyomizu', transitMinutes: 22, transitLine: '京阪本線至清水五條站', carMinutes: 15 },
+  { a: 'kansai-fushimi-inari', b: 'kansai-kiyomizu', transitMinutes: 22, transitLine: '京阪本線伏見稻荷→清水五條（¥240）步行約 25 分', carMinutes: 15 },
   { a: 'kansai-kiyomizu', b: 'kansai-arashiyama', transitMinutes: 45, transitLine: '阪急京都線 / JR 嵯峨野線', carMinutes: 35 },
   { a: 'kansai-namba', b: 'kansai-nara-park', transitMinutes: 42, transitLine: '近鐵奈良線快速急行直達', carMinutes: 45 },
   // 以下京阪神路段 2026-12-13 上網查證（近鐵／JR 時刻表與路線查詢）：
@@ -86,6 +86,21 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kansai-fushimi-inari', b: 'kansai-kix', transitMinutes: 95, transitLine: 'JR 奈良線至京都 → はるか特急', carMinutes: 90 },
   { a: 'kansai-nara-park', b: 'kansai-kix', transitMinutes: 90, transitLine: '近鐵至大阪難波 → 南海 Rapi:t', carMinutes: 85 },
   { a: 'kansai-namba', b: 'kansai-kobe-harbor', transitMinutes: 50, transitLine: '阪神難波線直通特急', carMinutes: 42 },
+
+  // 京都電車打頭陣 2026-12-25 查證票價（JR 西日本／京阪／近鐵／京都市交通局運賃表與 12 月路線查詢）：
+  // 京都站→稻荷 JR 奈良線 ¥150 約 5 分；京都站→嵯峨嵐山 JR 嵯峨野線 ¥240 快速約 11 分；
+  // 京都站→清水寺／祇園 JR 至東福寺（¥150）換京阪至清水五條／祇園四條（¥180）共 ¥330，清水五條步行約 25 分；
+  // 京都站→金閣寺地鐵烏丸線至北大路（¥260）換市巴士 204/205 至金閣寺道（¥230）共 ¥490；
+  // 離開京都：大阪 JR ¥580、神戶三宮 JR ¥1,110、奈良近鐵 ¥760（JR ¥720 但車站離公園遠）、
+  // 關西機場はるか自由席 ¥3,060（外國旅客優惠票 ¥2,700）。市巴士均一區間 ¥230，旺季塞車時間難抓。
+  { a: 'kansai-yasaka', b: 'kansai-fushimi-inari', transitMinutes: 25, transitLine: '京阪本線祇園四條→伏見稻荷（¥240）', carMinutes: 20 },
+  { a: 'kansai-hanamikoji', b: 'kansai-fushimi-inari', transitMinutes: 25, transitLine: '京阪本線祇園四條→伏見稻荷（¥240）', carMinutes: 20 },
+  { a: 'kansai-kinkakuji', b: 'kansai-kiyomizu', transitMinutes: 40, transitLine: '市巴士 204/205 至北大路 → 地鐵烏丸線至四條 → 207 號巴士至清水道', carMinutes: 30 },
+  { a: 'kansai-kinkakuji', b: 'kansai-arashiyama', transitMinutes: 40, transitLine: '市巴士 205 至北野白梅町 → 嵐電至嵐山', carMinutes: 25 },
+  { a: 'kansai-kinkakuji', b: 'kansai-fushimi-inari', transitMinutes: 45, transitLine: '市巴士 204/205 至北大路 → 地鐵烏丸線至京都 → JR 奈良線至稻荷（¥150）', carMinutes: 35 },
+  { a: 'kansai-umeda', b: 'kansai-kiyomizu', transitMinutes: 70, transitLine: 'JR 新快速大阪→京都（¥580）→ 東福寺換京阪至清水五條（共 ¥330）步行約 25 分', carMinutes: 60 },
+  { a: 'kansai-umeda', b: 'kansai-kinkakuji', transitMinutes: 75, transitLine: 'JR 新快速大阪→京都（¥580）→ 地鐵烏丸線北大路換 204/205 巴士（共 ¥490）', carMinutes: 65 },
+  { a: 'kansai-kobe-harbor', b: 'kansai-kiyomizu', transitMinutes: 95, transitLine: 'JR 新快速三宮→京都（¥1,110）→ 東福寺換京阪至清水五條步行約 25 分', carMinutes: 80 },
 
   // 近郊一日遊 2026-12-23 查證（ekitan 路線查詢、阪急巴士／旅遊站），含車站步行到景點
   { a: 'kansai-umeda', b: 'kansai-himeji-castle', transitMinutes: 80, transitLine: '梅田⇄姬路：JR 新快速約 62 分（姬路站到姬路城步行約 20 分）', carMinutes: 85, nameRadiusKm: 1.5 },
@@ -131,7 +146,7 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kansai-usj', b: 'kansai-osaka-castle', transitMinutes: 35, transitLine: 'JR 夢咲線 → 環狀線至大阪城公園', carMinutes: 25 },
   { a: 'kansai-osaka-castle', b: 'kansai-kobe-harbor', transitMinutes: 55, transitLine: 'JR 環狀線 → 阪神本線至神戶三宮', carMinutes: 45 },
   { a: 'kansai-usj', b: 'kansai-arashiyama', transitMinutes: 75, transitLine: 'JR 夢咲線 → 京都線／嵯峨野線', carMinutes: 60 },
-  { a: 'kansai-arashiyama', b: 'kansai-fushimi-inari', transitMinutes: 50, transitLine: 'JR 嵯峨野線 → 奈良線', carMinutes: 40 },
+  { a: 'kansai-arashiyama', b: 'kansai-fushimi-inari', transitMinutes: 50, transitLine: 'JR 嵯峨野線嵯峨嵐山→京都（¥240）→ 奈良線至稻荷（¥150）', carMinutes: 40 },
   { a: 'kansai-fushimi-inari', b: 'kansai-umeda', transitMinutes: 60, transitLine: '京阪本線 → 御堂筋線至梅田', carMinutes: 55 },
   { a: 'kansai-umeda', b: 'kansai-kobe-harbor', transitMinutes: 40, transitLine: '阪神本線特急至神戶三宮', carMinutes: 40 },
   { a: 'kansai-kobe-harbor', b: 'kansai-kix', transitMinutes: 75, transitLine: '阪神／南海電鐵至關西機場', carMinutes: 65 },
@@ -229,6 +244,24 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'nagoya-unafuji', b: 'nagoya-inuyama-jokamachi', transitMinutes: 45, transitLine: '名鐵名古屋站搭快速特急往犬山，犬山站步行約 10 分', carMinutes: 45, nameRadiusKm: 2 },
   { a: 'nagoya-houraiken', b: 'nagoya-inuyama-castle', transitMinutes: 60, transitLine: '地鐵到名古屋站換名鐵快速特急往犬山', carMinutes: 50, nameRadiusKm: 2 },
   { a: 'nagoya-unafuji', b: 'nagoya-railway-park', transitMinutes: 30, transitLine: '名古屋站搭青波線往金城埠頭', carMinutes: 25, nameRadiusKm: 1.5 },
+  // 東京⇄橫濱（2026-12-25 查證：東京站 JR 東海道線到橫濱約 26 分 ¥530；
+  // 澀谷東急東橫線特急到橫濱約 25–33 分 ¥310，直通港未來線到元町・中華街；
+  // 含兩端步行候車估門到門）
+  { a: 'tokyo-station', b: 'yokohama-akarenga', transitMinutes: 50, transitLine: 'JR 東海道線東京→橫濱，換港未來線到馬車道步行', carMinutes: 45, nameRadiusKm: 2 },
+  { a: 'tokyo-station', b: 'yokohama-chinatown', transitMinutes: 55, transitLine: 'JR 東海道線東京→橫濱，換港未來線到元町・中華街', carMinutes: 50, nameRadiusKm: 2 },
+  { a: 'tokyo-shibuya', b: 'yokohama-chinatown', transitMinutes: 45, transitLine: '東急東橫線特急直通港未來線到元町・中華街（¥540）', carMinutes: 50, nameRadiusKm: 2 },
+  { a: 'tokyo-shibuya', b: 'yokohama-akarenga', transitMinutes: 45, transitLine: '東急東橫線特急直通港未來線到馬車道步行', carMinutes: 45, nameRadiusKm: 2 },
+  { a: 'tokyo-shinjuku', b: 'yokohama-chinatown', transitMinutes: 55, transitLine: 'JR 湘南新宿線新宿→橫濱，換港未來線到元町・中華街', carMinutes: 55, nameRadiusKm: 2 },
+  // 橫濱市內（2026-12-25 查證：港未來線橫濱⇄元町・中華街約 8 分；
+  // 三溪園 JR 根岸站轉市營巴士約 10 分再步行 10 分；其餘步行距離估算）
+  { a: 'yokohama-akarenga', b: 'yokohama-chinatown', transitMinutes: 18, transitLine: '步行經象之鼻公園到中華街', carMinutes: 10, nameRadiusKm: 1.5 },
+  { a: 'yokohama-chinatown', b: 'yokohama-yamashita-park', transitMinutes: 10, transitLine: '步行', carMinutes: 6, nameRadiusKm: 1.5 },
+  { a: 'yokohama-chinatown', b: 'yokohama-motomachi', transitMinutes: 12, transitLine: '步行', carMinutes: 7, nameRadiusKm: 1.5 },
+  { a: 'yokohama-motomachi', b: 'yokohama-harbor-view', transitMinutes: 15, transitLine: '步行爬坡上山手', carMinutes: 8, nameRadiusKm: 1.5 },
+  { a: 'yokohama-akarenga', b: 'yokohama-noge', transitMinutes: 20, transitLine: '步行經汽車道到櫻木町再進野毛', carMinutes: 12, nameRadiusKm: 1.5 },
+  { a: 'yokohama-chinatown', b: 'yokohama-sankeien', transitMinutes: 40, transitLine: 'JR 石川町到根岸，換市營巴士到本牧步行', carMinutes: 20, nameRadiusKm: 2 },
+  { a: 'yokohama-akarenga', b: 'yokohama-sankeien', transitMinutes: 45, transitLine: '港未來線到元町・中華街，換巴士往本牧', carMinutes: 22, nameRadiusKm: 2 },
+  { a: 'yokohama-yoshimuraya', b: 'yokohama-akarenga', transitMinutes: 30, transitLine: '橫濱站換港未來線到馬車道步行', carMinutes: 18, nameRadiusKm: 2 },
   { a: 'kyushu-canal-city', b: 'kyushu-uminonakamichi', transitMinutes: 45, transitLine: 'JR 到香椎換香椎線', carMinutes: 35, nameRadiusKm: 2 },
   { a: 'kyushu-canal-city', b: 'kyushu-miyajidake', transitMinutes: 60, transitLine: 'JR 到福間換巴士', carMinutes: 45, nameRadiusKm: 2 },
   { a: 'kyushu-canal-city', b: 'kyushu-fukuoka-tower', transitMinutes: 30, transitLine: '地鐵到西新換巴士', carMinutes: 20, nameRadiusKm: 2 },

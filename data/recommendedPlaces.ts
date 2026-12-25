@@ -145,6 +145,37 @@ const RECOMMENDED_GROUPS: RecommendedPlaceGroup[] = [
     ]
   },
   {
+    // 2026-12-25 建池：橫濱原本只有東京池一個泛用站（tokyo-yokohama），
+    // 比照名古屋新建組，逐家查證官方營業／公休。咖啡甜點歸景點、正餐知名餐廳。
+    // 地標塔 Sky Garden 2025-12-31 起大規模修繕停業至 2028 年後，不入池。
+    aliases: ['橫濱', 'yokohama'],
+    places: [
+      seed('yokohama-akarenga', '橫濱紅磚倉庫', '橫濱', '美食商圈', 35.4526, 139.6428, 90, '港邊紅磚倉庫改的商場，雜貨甜點餐廳集中，晚上點燈好看。', ['必去', '購物', '夜景'], 500, '日本', { openHours: '1 號館 10:00–19:00，2 號館 11:00–20:00（法定點檢日休）', checkedAt: '2026-12-25', localName: '横浜赤レンガ倉庫', localAddress: '神奈川県横浜市中区新港1-1', nearestStation: '馬車道站（港未來線）', tips: '聖誕市集期間人很多，傍晚先到' }),
+      seed('yokohama-air-cabin', 'YOKOHAMA AIR CABIN 纜車', '橫濱', '景點', 35.4535, 139.6345, 30, '櫻木町到運河公園的都市纜車，單程約 5 分，夜景最美。', ['纜車', '夜景'], 200, '日本', { openHours: '10:00–21:00（週末與特定日延至 22:00，運休日看官網）', checkedAt: '2026-12-25', localName: 'YOKOHAMA AIR CABIN', nearestStation: '櫻木町站（JR 根岸線）', bestTime: 'evening', tips: '單程大人 ¥1,000、來回 ¥1,800；和摩天輪有套票' }),
+      seed('yokohama-cosmo-clock', 'Cosmo Clock 21 摩天輪', '橫濱', '景點', 35.4553, 139.6367, 45, '港未來地標大摩天輪，一圈約 15 分，入夜整座發光。', ['摩天輪', '夜景', '親子'], 200, '日本', { openHours: '11:00–20:00（週末至 21:00、旺季至 22:00，週四多休園）', checkedAt: '2026-12-25', localName: 'コスモクロック21', localAddress: '神奈川県横浜市中区新港2-8-1', nearestStation: '港未來站（港未來線）', bestTime: 'evening', tips: '入園免費、摩天輪 ¥1,000，票券只收現金' }),
+      seed('yokohama-cup-noodles', '合味道紀念館 橫濱', '橫濱', '文化體驗', 35.4558, 139.6395, 105, '自己配料做一杯專屬泡麵，港未來雨天好排。', ['博物館', '親子', '雨天室內'], 200, '日本', { openHours: '10:00–18:00（最後入館 17:00，週二休館）', checkedAt: '2026-12-25', localName: 'カップヌードルミュージアム 横浜', localAddress: '神奈川県横浜市中区新港2-3-4', nearestStation: '港未來站（港未來線）', tips: '入館大人 ¥500，做泡麵另加 ¥500，熱門時段先買附體驗券的票' }),
+      seed('yokohama-anpanman', '橫濱麵包超人博物館', '橫濱', '文化體驗', 35.4655, 139.6225, 150, '帶小小孩的聖地，1 樓商店餐廳免費進、樓上要預約票。', ['親子', '博物館', '雨天室內'], 500, '日本', { openHours: '博物館 10:00–17:00（最後入館 16:00），1 樓商店餐廳至 18:00', checkedAt: '2026-12-25', localName: '横浜アンパンマンこどもミュージアム', localAddress: '神奈川県横浜市西区みなとみらい6-2-9', nearestStation: '新高島站（港未來線）', tips: '2・3 樓要先買指定日期時間的網路票，1 歲以上 ¥2,200 起' }),
+      seed('yokohama-museum-art', '橫濱美術館', '橫濱', '文化古蹟', 35.4572, 139.6308, 90, '港未來的美術館，免費開放區也能坐著休息看作品。', ['美術館', '雨天室內'], 100, '日本', { openHours: '10:00–18:00（最後入館 17:30，週四休館）', checkedAt: '2026-12-25', localName: '横浜美術館', localAddress: '神奈川県横浜市西区みなとみらい3-4-1', nearestStation: '港未來站（港未來線）', tips: '典藏展大人 ¥500，特展另計' }),
+      seed('yokohama-yamashita-park', '山下公園', '橫濱', '海景散步', 35.4458, 139.6512, 60, '面海的公園步道，看冰川丸和港灣，傍晚散步最舒服。', ['海景', '散步', '夜景'], 0, '日本', { openHours: '全天開放', checkedAt: '2026-12-25', localName: '山下公園', nearestStation: '元町・中華街站（港未來線）', bestTime: 'evening' }),
+      seed('yokohama-hikawa-maru', '冰川丸', '橫濱', '文化古蹟', 35.4445, 139.6505, 60, '山下公園旁的退役郵輪，上船看客艙和甲板港景。', ['歷史', '海景'], 60, '日本', { openHours: '10:00–17:00（最後入館 16:30，週一休館）', checkedAt: '2026-12-25', localName: '日本郵船氷川丸', localAddress: '神奈川県横浜市中区山下町山下公園地先', nearestStation: '元町・中華街站（港未來線）', tips: '大人 ¥300，只收現金' }),
+      seed('yokohama-chinatown', '橫濱中華街', '橫濱', '美食商圈', 35.443, 139.6455, 120, '日本最大中華街，肉包小籠包邊走邊吃，正餐具名店也多。', ['美食', '商店街', '必去'], 600, '日本', { openHours: '各店不同（多 11:00–21:00）', checkedAt: '2026-12-25', localName: '横浜中華街', nearestStation: '元町・中華街站（港未來線）', tips: '週末中午人擠人，11 點前或下午來比較好逛' }),
+      seed('yokohama-motomachi', '元町商店街', '橫濱', '美食商圈', 35.4375, 139.65, 75, '洋風商店街，麵包甜點老店集中，中華街逛完順路。', ['商店街', '購物', '甜點'], 400, '日本', { openHours: '各店不同（多 11:00–19:00）', checkedAt: '2026-12-25', localName: '元町商店街', nearestStation: '元町・中華街站（港未來線）' }),
+      seed('yokohama-harbor-view', '港之見丘公園', '橫濱', '海景散步', 35.4345, 139.6545, 60, '山手高台看橫濱港和海灣大橋，玫瑰季特別美。', ['展望台', '海景', '散步'], 0, '日本', { openHours: '全天開放', checkedAt: '2026-12-25', localName: '港の見える丘公園', nearestStation: '元町・中華街站（港未來線）', tips: '從元町爬坡上來約 10 分，穿好走的鞋' }),
+      seed('yokohama-sankeien', '三溪園', '橫濱', '自然景觀', 35.417, 139.6588, 120, '大片日式庭園和古建築，櫻花紅葉季都值得專程來。', ['庭園', '歷史', '散步'], 180, '日本', { openHours: '09:00–17:00（最後入園 16:30，12/26–31 休園）', checkedAt: '2026-12-25', localName: '三溪園', localAddress: '神奈川県横浜市中区本牧三之谷58-1', nearestStation: '根岸站（JR 根岸線）轉巴士', tips: '大人 ¥900；離市區較遠，排上午半天' }),
+      seed('yokohama-noge', '野毛小路', '橫濱', '美食商圈', 35.445, 139.627, 90, '櫻木町旁的居酒屋街，晚上小店一間接一間續攤。', ['居酒屋', '夜間', '美食'], 600, '日本', { openHours: '各店不同（多 16:00–23:00）', checkedAt: '2026-12-25', localName: '野毛小路', nearestStation: '櫻木町站（JR 根岸線）', bestTime: 'evening', tips: '熱門店週末要排，傍晚先到' }),
+      seed('yokohama-osanbashi', '大棧橋國際客船碼頭', '橫濱', '海景散步', 35.4515, 139.6475, 60, '波浪屋頂的碼頭平台，360 度看港未來和海灣大橋。', ['展望台', '海景', '夜景'], 0, '日本', { openHours: '屋頂全天開放', checkedAt: '2026-12-25', localName: '横浜港大さん橋国際客船ターミナル', nearestStation: '日本大通站（港未來線）', bestTime: 'evening' }),
+      seed('yokohama-zounohana', '象之鼻公園', '橫濱', '海景散步', 35.4495, 139.6465, 45, '紅磚倉庫和大棧橋之間的海濱小公園，順路休息看海。', ['海景', '散步'], 0, '日本', { openHours: '全天開放', checkedAt: '2026-12-25', localName: '象の鼻パーク', nearestStation: '日本大通站（港未來線）' }),
+      seed('yokohama-manchinro', '萬珍樓本店（中華街）', '橫濱', '知名餐廳', 35.4433, 139.6443, 90, '中華街廣東料理老店，點心和燒味都穩，適合坐下來好好吃。', ['中式', '午餐', '晚餐'], 800, '日本', { openHours: '平日 11:00–15:00／17:00–22:00，週末 11:00–22:00（週一公休）', checkedAt: '2026-12-25', localName: '萬珍樓本店', localAddress: '神奈川県横浜市中区山下町153', nearestStation: '元町・中華街站（港未來線）', tips: '週末尖峰先訂位' }),
+      seed('yokohama-shatenki', '謝甜記本店（中華粥）', '橫濱', '知名餐廳', 35.4428, 139.6458, 60, '中華街粥專門店，干貝牡蠣熬的粥配梅醬炸雞。', ['中式', '午餐', '晚餐'], 400, '日本', { openHours: '平日 10:00–15:00／17:00–21:00，週末 09:00 起（週二公休）', checkedAt: '2026-12-25', localName: '謝甜記本店', localAddress: '神奈川県横浜市中区山下町165', nearestStation: '元町・中華街站（港未來線）', tips: '不能訂位，尖峰排隊' }),
+      seed('yokohama-shatenki2', '謝甜記貮号店（早餐粥）', '橫濱', '知名餐廳', 35.4418, 139.6448, 60, '早上 8 點半就開的中華粥，早餐吃一碗熱粥剛好。', ['中式', '早餐', '午餐', '晚餐'], 400, '日本', { openHours: '08:30–15:00／17:00–20:30（週五六晚至 21:30，週三公休）', checkedAt: '2026-12-25', localName: '謝甜記貮号店', localAddress: '神奈川県横浜市中区山下町189-9', nearestStation: '元町・中華街站（港未來線）' }),
+      seed('yokohama-sanyo', '野毛三陽', '橫濱', '知名餐廳', 35.4458, 139.6275, 75, '野毛町中華，蒜味煎餃是招牌，配啤酒續攤剛好。', ['餃子', '午餐', '晚餐', '居酒屋'], 400, '日本', { openHours: '週一至週六 11:00–23:30，週日 11:00–22:00（不定休）', checkedAt: '2026-12-25', localName: '三陽', localAddress: '神奈川県横浜市中区野毛町1-38', nearestStation: '櫻木町站（JR 根岸線）', tips: '蒜味很重，隔天有重要行程先想清楚' }),
+      seed('yokohama-suehiro', '野毛末廣（燒鳥）', '橫濱', '知名餐廳', 35.444, 139.626, 75, '野毛燒鳥名店，傍晚開門就排，串燒配雞湯收尾。', ['串燒', '晚餐', '居酒屋'], 600, '日本', { openHours: '週一至週五 16:00–21:30，週六 16:00 起（週日與假日公休）', checkedAt: '2026-12-25', localName: '野毛末広', localAddress: '神奈川県横浜市中区野毛町2-76', nearestStation: '櫻木町站（JR 根岸線）', tips: '週六不能訂位，開門前到' }),
+      seed('yokohama-yoshimuraya', '吉村家（家系拉麵總本山）', '橫濱', '知名餐廳', 35.464, 139.616, 60, '家系拉麵的原點，橫濱站西口走路能到，常排隊。', ['拉麵', '午餐', '晚餐'], 300, '日本', { openHours: '11:00–20:00（週一公休，假日順延）', checkedAt: '2026-12-25', localName: '家系総本山 吉村家', localAddress: '神奈川県横浜市西区岡野1-6-4', nearestStation: '平沼橋站（相鐵線）', tips: '先買食券再排隊，口味濃度油量可選' }),
+      seed('yokohama-jyubankan', '馬車道十番館喫茶室', '橫濱', '景點', 35.4468, 139.6348, 60, '明治風洋館喫茶，厚蛋三明治和維也納咖啡，平日有早餐套餐。', ['咖啡', '甜點', '早餐'], 400, '日本', { openHours: '喫茶 10:00–21:00（無休，年末年始休）', checkedAt: '2026-12-25', localName: '馬車道十番館', localAddress: '神奈川県横浜市中区常盤町5-67', nearestStation: '馬車道站（港未來線）', tips: '早餐套餐只有平日 10:00–12:00，下午常排隊' }),
+      seed('yokohama-mutekiro-cafe', '霧笛樓 Cafe Next-door（元町）', '橫濱', '景點', 35.4378, 139.6488, 60, '元町法式甜點老店的咖啡館，橫濱煉瓦巧克力蛋糕是招牌。', ['咖啡', '甜點'], 400, '日本', { openHours: '11:00–18:30（週一、週四不定休）', checkedAt: '2026-12-25', localName: '霧笛楼 Cafe Next-door', localAddress: '神奈川県横浜市中区元町2-96', nearestStation: '元町・中華街站（港未來線）', tips: '公休不固定，去之前看官網月曆' })
+    ]
+  },
+  {
     aliases: ['奧克蘭', 'auckland'],
     places: [
       seed('nz-sky-tower', '奧克蘭天空塔', '奧克蘭', '景點', -36.8484, 174.7622, 90, '奧克蘭市中心地標，可俯瞰海港與市區。', ['展望台', '必去'], 900, '紐西蘭'),
@@ -180,11 +211,23 @@ export function getRecommendedPlaceById(id: string): RecommendedPlaceSeed | unde
   return undefined
 }
 
+/** 池子瀏覽頁用：推薦池全部站點，以城市名分組（名古屋、橫濱、福岡…） */
+export function getRecommendedPoolPlaces(): Place[] {
+  return RECOMMENDED_GROUPS.flatMap((group) =>
+    group.places.map((place) => ({
+      ...place,
+      cityId: place.cityName as CityId,
+      country: place.country || '日本'
+    }))
+  )
+}
+
 const BUILTIN_ALIAS_POOLS: Array<{ aliases: string[]; cityId: CityId }> = [
   { aliases: ['釜山', 'busan', '慶州', 'gyeongju'], cityId: 'busan' },
   { aliases: ['首爾', 'seoul', '仁川', 'incheon'], cityId: 'seoul' },
   { aliases: ['京阪神', '關西', 'kansai', '大阪', 'osaka', '京都', 'kyoto', '神戶', 'kobe', '奈良', 'nara'], cityId: 'kansai' },
-  { aliases: ['東京', 'tokyo', '橫濱', 'yokohama', '鎌倉', 'kamakura'], cityId: 'tokyo' },
+  // 橫濱 2026-12-25 起有自己的推薦池組，不再整包東京池；打「東京橫濱」會合併兩邊
+  { aliases: ['東京', 'tokyo', '鎌倉', 'kamakura'], cityId: 'tokyo' },
   { aliases: ['沖繩', 'okinawa', '那霸', 'naha'], cityId: 'okinawa' },
   { aliases: ['四國', 'shikoku', '高松', 'takamatsu', '松山', 'matsuyama', '德島', 'tokushima', '高知', 'kochi'], cityId: 'shikoku' },
   { aliases: ['北海道', 'hokkaido', '札幌', 'sapporo', '小樽', 'otaru', '函館', 'hakodate', '旭川', 'asahikawa', '富良野', 'furano', '美瑛', 'biei', '登別', '洞爺湖'], cityId: 'hokkaido' }
