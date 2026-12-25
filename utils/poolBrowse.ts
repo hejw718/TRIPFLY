@@ -1,8 +1,17 @@
 import { PLACES } from '~/data/places'
 import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 import type { Place } from '~/types/travel'
+import { dayTripAreaAt } from '~/data/dayTripAreas'
 
-export type PoolKind = 'all' | 'spot' | 'restaurant'
+export type PoolKind = 'all' | 'spot' | 'meal' | 'snack'
+
+/** 舊網址的 ?kind=restaurant 等於現在的 meal，已經發出去的連結不要壞 */
+export function parsePoolKind(raw: unknown): PoolKind {
+  const v = Array.isArray(raw) ? raw[0] : raw
+  if (v === 'restaurant' || v === 'meal') return 'meal'
+  if (v === 'snack' || v === 'spot') return v
+  return 'all'
+}
 
 /** 池子頁的站點：內建城市與推薦池統一成 poolSlug（路由）＋ poolCityName（顯示名），
  *  不把「橫濱」這種城市名塞進 cityId 假裝是內建 CityId。 */
@@ -16,7 +25,10 @@ export interface PoolCity {
   cityName: string
   country: string
   total: number
+  /** 正餐（category 是知名餐廳） */
   restaurants: number
+  /** 點心・咖啡・小吃：標籤有甜點／小吃／咖啡的非正餐店家 */
+  snacks: number
   /** 有標查證日期的站數（SEO 文案與誠實標示用，不假裝全部查過） */
   checked: number
   /** 最近一次查證日期，sitemap lastmod 用 */
@@ -45,6 +57,37 @@ export function allPoolPlaces(): PoolPlace[] {
   return [...builtin, ...getRecommendedPoolPlaces().filter((p) => !builtinIds.has(p.id))]
 }
 
+/**
+ * 停留時間標籤：未滿一小時寫分鐘，以上換成小時（半小時用 .5）。
+ * 池子裡每一站都有 stayMinutes，是「挑站排行程」最直接用得上的數字。
+ */
+export function stayLabel(minutes: number | undefined): string {
+  if (!Number.isFinite(minutes) || !minutes || minutes <= 0) return ''
+  if (minutes < 60) return `${minutes} 分鐘`
+  const hours = minutes / 60
+  return `${Number.isInteger(hours) ? hours : hours.toFixed(1)} 小時`
+}
+
+/**
+ * 近郊區標籤（江之島・鎌倉、富士山・河口湖…）；市區回 null。
+ * 東京池有不少站其實要跑出市區，標出來瀏覽的人才知道要排一整天。
+ * 用現成的 DAY_TRIP_AREAS，不用新資料。
+ */
+export function poolAreaLabel(place: { lat: number; lng: number }): string | null {
+  return dayTripAreaAt(place.lat, place.lng)?.label ?? null
+}
+
+/**
+ * 點心・咖啡・小吃：標籤有甜點／小吃／咖啡，但 category 不是「知名餐廳」的店家。
+ * 資料裡這些本來被歸在「景點」：東京景點側有不少是仙貝、抹茶冰淇淋、
+ * 可麗餅、喫茶店這類，找景點的人被淹掉、找吃的人又掃不到。
+ */
+const SNACK_TAG = /甜點|小吃|咖啡/
+export function isPoolSnack(place: Pick<Place, 'category' | 'tags'>): boolean {
+  if (place.category === '知名餐廳') return false
+  return (place.tags || []).some((t) => SNACK_TAG.test(t))
+}
+
 export function isPoolRestaurant(place: PoolPlace): boolean {
   return place.category === '知名餐廳'
 }
@@ -59,11 +102,13 @@ export function poolCities(places: PoolPlace[]): PoolCity[] {
       country: p.country,
       total: 0,
       restaurants: 0,
+      snacks: 0,
       checked: 0,
       latestCheckedAt: ''
     }
     entry.total += 1
     if (isPoolRestaurant(p)) entry.restaurants += 1
+    else if (isPoolSnack(p)) entry.snacks += 1
     if (p.checkedAt) {
       entry.checked += 1
       if (p.checkedAt > entry.latestCheckedAt) entry.latestCheckedAt = p.checkedAt
@@ -82,8 +127,9 @@ export function filterPool(
   const q = opts.query.trim().toLowerCase()
   const rows = places.filter((p) => {
     if (p.poolSlug !== opts.slug) return false
-    if (opts.kind === 'restaurant' && !isPoolRestaurant(p)) return false
-    if (opts.kind === 'spot' && isPoolRestaurant(p)) return false
+    if (opts.kind === 'meal' && !isPoolRestaurant(p)) return false
+    if (opts.kind === 'snack' && !isPoolSnack(p)) return false
+    if (opts.kind === 'spot' && (isPoolRestaurant(p) || isPoolSnack(p))) return false
     if (!q) return true
     // 卡片上看得到的都要搜得到：車站、城市名也進搜尋範圍
     const hay = [

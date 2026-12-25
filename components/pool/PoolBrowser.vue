@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
-import { allPoolPlaces, filterPool, isPoolRestaurant, poolCities, type PoolKind } from '~/utils/poolBrowse'
+import {
+  allPoolPlaces,
+  filterPool,
+  isPoolRestaurant,
+  isPoolSnack,
+  parsePoolKind,
+  poolAreaLabel,
+  poolCities,
+  stayLabel,
+  type PoolKind
+} from '~/utils/poolBrowse'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
 
 const props = defineProps<{ slug: string }>()
@@ -13,9 +23,7 @@ const city = computed(() => cities.find((c) => c.slug === props.slug))
 
 // 篩選狀態進網址（kind／q／sort），分享連結與上一頁都能還原；
 // 城市切換走 /pool/[city] 路由本身，天然進歷史紀錄
-const kind = ref<PoolKind>(
-  route.query.kind === 'spot' || route.query.kind === 'restaurant' ? route.query.kind : 'all'
-)
+const kind = ref<PoolKind>(parsePoolKind(route.query.kind))
 const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const newestFirst = ref(route.query.sort !== 'pool')
 
@@ -36,7 +44,7 @@ watch(filterQuery, (q) => {
 watch(
   () => route.query,
   (q) => {
-    kind.value = q.kind === 'spot' || q.kind === 'restaurant' ? q.kind : 'all'
+    kind.value = parsePoolKind(q.kind)
     query.value = typeof q.q === 'string' ? q.q : ''
     newestFirst.value = q.sort !== 'pool'
   }
@@ -105,7 +113,7 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
     <div class="mt-4 flex flex-wrap items-center gap-2">
       <div role="radiogroup" aria-label="站點種類" class="flex rounded-full border border-[#D7E1E8] bg-white p-1">
         <button
-          v-for="k in ([['all', '全部'], ['spot', '景點'], ['restaurant', '餐廳']] as const)"
+          v-for="k in ([['all', '全部'], ['spot', '景點'], ['meal', '正餐'], ['snack', '點心咖啡']] as const)"
           :key="k[0]"
           type="button"
           role="radio"
@@ -152,7 +160,7 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
     </div>
 
     <p v-if="city" class="mt-5 text-label text-[#566C7C]">
-      {{ city.country }}・{{ city.cityName }}共 {{ city.total }} 站，其中餐廳 {{ city.restaurants }} 家；目前顯示 {{ rows.length }} 站
+      {{ city.country }}・{{ city.cityName }}共 {{ city.total }} 站（正餐 {{ city.restaurants }} 家、點心咖啡 {{ city.snacks }} 家）；目前顯示 {{ rows.length }} 站
     </p>
 
     <div v-if="rows.length" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -165,15 +173,31 @@ const restCities = computed(() => cities.filter((c) => !visibleCities.value.some
           <h2 class="text-card font-bold text-[#1E3240]">{{ p.name }}</h2>
           <span
             class="shrink-0 rounded-full px-3 py-1 text-mini"
-            :class="isPoolRestaurant(p) ? 'bg-[#FDF0E6] text-[#9A5B1E]' : 'bg-[#EAF2EE] text-[#4A6B5D]'"
+            :class="isPoolRestaurant(p)
+              ? 'bg-[#FDF0E6] text-[#9A5B1E]'
+              : isPoolSnack(p)
+                ? 'bg-[#FFF4E0] text-[#8A6A1E]'
+                : 'bg-[#EAF2EE] text-[#4A6B5D]'"
           >
             {{ p.category }}
           </span>
         </div>
         <p v-if="p.localName" class="mt-1 text-mini text-[#8FA4B3]">{{ p.localName }}</p>
+        <!-- 近郊：東京池裡有鎌倉、富士、橫濱的站，要跑出市區排一整天 -->
+        <p v-if="poolAreaLabel(p)" class="mt-1 inline-flex rounded-full bg-[#EEF1F7] px-2.5 py-0.5 text-mini text-[#4A5B7A]">
+          近郊・{{ poolAreaLabel(p) }}
+        </p>
         <p class="mt-2 text-desc text-[#33475B]">{{ p.summary }}</p>
         <p v-if="p.tips" class="mt-2 text-desc text-[#4A6B5D]">{{ p.tips }}</p>
         <dl class="mt-3 space-y-1 text-label text-[#566C7C]">
+          <div v-if="stayLabel(p.stayMinutes)" class="flex gap-2">
+            <dt class="shrink-0 font-medium">停留</dt>
+            <dd>約 {{ stayLabel(p.stayMinutes) }}</dd>
+          </div>
+          <div v-if="p.estimatedCostTwd > 0" class="flex gap-2">
+            <dt class="shrink-0 font-medium">花費</dt>
+            <dd>約 NT$ {{ p.estimatedCostTwd.toLocaleString('zh-TW') }}</dd>
+          </div>
           <div class="flex gap-2"><dt class="shrink-0 font-medium">營業</dt><dd>{{ p.openHours }}</dd></div>
           <div v-if="p.nearestStation" class="flex gap-2"><dt class="shrink-0 font-medium">車站</dt><dd>{{ p.nearestStation }}</dd></div>
           <div v-if="p.checkedAt" class="flex gap-2">

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { allPoolPlaces, filterPool, poolCities, resolvePoolSlug } from '~/utils/poolBrowse'
+import {
+  allPoolPlaces,
+  filterPool,
+  isPoolSnack,
+  parsePoolKind,
+  poolCities,
+  resolvePoolSlug,
+  stayLabel
+} from '~/utils/poolBrowse'
 
 const ALL = allPoolPlaces()
 
@@ -20,13 +28,18 @@ describe('poolBrowse', () => {
     expect(cities.find((c) => c.cityName === '名古屋・犬山')?.slug).toBe('nagoya')
   })
 
-  it('餐廳篩選只回知名餐廳，景點不含餐廳', () => {
+  it('正餐、點心、景點三邊互斥，加起來等於總數', () => {
     const city = poolCities(ALL)[0]
-    const food = filterPool(ALL, { slug: city.slug, kind: 'restaurant', query: '' })
-    expect(food.every((p) => p.category === '知名餐廳')).toBe(true)
+    const meals = filterPool(ALL, { slug: city.slug, kind: 'meal', query: '' })
+    const snacks = filterPool(ALL, { slug: city.slug, kind: 'snack', query: '' })
     const spots = filterPool(ALL, { slug: city.slug, kind: 'spot', query: '' })
-    expect(spots.every((p) => p.category !== '知名餐廳')).toBe(true)
-    expect(food.length + spots.length).toBe(city.total)
+    expect(meals.every((p) => p.category === '知名餐廳')).toBe(true)
+    expect(snacks.every((p) => p.category !== '知名餐廳' && isPoolSnack(p))).toBe(true)
+    expect(spots.every((p) => p.category !== '知名餐廳' && !isPoolSnack(p))).toBe(true)
+    // 一站只會落在一邊，不重複也不漏
+    expect(meals.length + snacks.length + spots.length).toBe(city.total)
+    expect(meals.length).toBe(city.restaurants)
+    expect(snacks.length).toBe(city.snacks)
   })
 
   it('搜尋比對名稱、標籤與車站，最新查證排序', () => {
@@ -45,5 +58,53 @@ describe('poolBrowse', () => {
     expect(resolvePoolSlug(ALL, 'tokyo')).toBe('tokyo')
     expect(resolvePoolSlug(ALL, '犬山')).toBe('nagoya')
     expect(resolvePoolSlug(ALL, '不存在的城市')).toBeNull()
+  })
+})
+
+describe('點心與正餐分開', () => {
+  const meal = { category: '知名餐廳', tags: ['午餐', '晚餐', '拉麵'] }
+  const snack = { category: '景點', tags: ['淺草', '甜點', '抹茶'] }
+  const street = { category: '景點', tags: ['淺草', '小吃', '排隊名店'] }
+  const cafe = { category: '景點', tags: ['咖啡', '甜點', '澀谷'] }
+  const spot = { category: '景點', tags: ['必訪', '寺廟'] }
+
+  // 資料裡甜點、小吃、咖啡店本來都歸在「景點」，
+  // 找景點的人被淹掉、找吃的人又掃不到。
+  it('甜點／小吃／咖啡算點心，正餐和真景點都不算', () => {
+    expect(isPoolSnack(snack)).toBe(true)
+    expect(isPoolSnack(street)).toBe(true)
+    expect(isPoolSnack(cafe)).toBe(true)
+    expect(isPoolSnack(meal)).toBe(false)
+    expect(isPoolSnack(spot)).toBe(false)
+  })
+
+  it('知名餐廳就算帶甜點標籤也算正餐，不會兩邊都出現', () => {
+    expect(isPoolSnack({ category: '知名餐廳', tags: ['甜點'] })).toBe(false)
+  })
+
+  it('舊網址的 ?kind=restaurant 還是對應到正餐', () => {
+    expect(parsePoolKind('restaurant')).toBe('meal')
+    expect(parsePoolKind('meal')).toBe('meal')
+    expect(parsePoolKind('snack')).toBe('snack')
+    expect(parsePoolKind('spot')).toBe('spot')
+    expect(parsePoolKind('亂寫')).toBe('all')
+    expect(parsePoolKind(undefined)).toBe('all')
+  })
+})
+
+describe('停留時間標籤', () => {
+  it('未滿一小時寫分鐘，以上換小時，半小時用 .5', () => {
+    expect(stayLabel(20)).toBe('20 分鐘')
+    expect(stayLabel(45)).toBe('45 分鐘')
+    expect(stayLabel(60)).toBe('1 小時')
+    expect(stayLabel(90)).toBe('1.5 小時')
+    expect(stayLabel(240)).toBe('4 小時')
+    expect(stayLabel(450)).toBe('7.5 小時')
+  })
+
+  it('沒有或不合理的值回空字串，畫面那列就不顯示', () => {
+    expect(stayLabel(0)).toBe('')
+    expect(stayLabel(undefined)).toBe('')
+    expect(stayLabel(-30)).toBe('')
   })
 })

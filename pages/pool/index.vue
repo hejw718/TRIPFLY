@@ -47,7 +47,7 @@ useHead({
       >
         <span class="text-card font-bold text-[#1E3240]">{{ c.cityName }}</span>
         <span class="mt-1 block text-label text-[#566C7C]">
-          {{ c.country }}・{{ c.total }} 站・餐廳 {{ c.restaurants }} 家
+          {{ c.country }}・{{ c.total }} 站・正餐 {{ c.restaurants }}・點心 {{ c.snacks }}
         </span>
       </NuxtLink>
     </div>

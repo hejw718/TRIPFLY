@@ -18,7 +18,7 @@ const cityPlaces = places.filter((p) => p.poolSlug === slug)
 
 useSeoMeta({
   title: `${city.cityName}景點與餐廳池｜${city.total} 個站點`,
-  description: `${city.cityName} ${city.total} 個景點與餐廳（餐廳 ${city.restaurants} 家），附簡介、營業時間與最近車站，${city.checked} 站標了查證日期。直直走自動排行程從這裡挑站。`,
+  description: `${city.cityName} ${city.total} 個景點與餐廳（正餐 ${city.restaurants} 家、點心咖啡 ${city.snacks} 家），附簡介、營業時間與最近車站，${city.checked} 站標了查證日期。直直走自動排行程從這裡挑站。`,
   ogTitle: `${city.cityName}景點與餐廳池 — 直直走 SmoothWay`,
   ogDescription: `${city.cityName} ${city.total} 個站點，附營業時間與查證日期。`,
   ogUrl: pageUrl,
