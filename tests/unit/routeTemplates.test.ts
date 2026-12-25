@@ -33,6 +33,9 @@ describe('路線範本', () => {
     // 京都範本只套自訂目的地，京阪神按鈕 4 天不劫持成京都-only
     expect(findRouteTemplateForDestination('京都', 4)?.id).toBe('kyoto-4d')
     expect(findRouteTemplate('kansai', 4)).toBeNull()
+    // 大阪範本只套自訂目的地，京阪神按鈕 3 天不劫持成大阪-only
+    expect(findRouteTemplateForDestination('大阪', 3)?.id).toBe('osaka-3d')
+    expect(findRouteTemplate('kansai', 3)).toBeNull()
   })
 
   it('沖繩 3 天先套範本排法再微調', () => {
@@ -73,6 +76,16 @@ describe('路線範本', () => {
     expect(trip.days[1].placeIds).toContain('kansai-tenryuji')
     expect(trip.days[2].placeIds).toContain('kansai-byodoin')
     // 回程日北邊站依航班時間由回程守門刪減（京都到關西機場遠），不硬塞
+    const all = trip.days.flatMap((d) => d.placeIds).filter((id) => !id.startsWith('hotel-') && id !== 'kansai-kix')
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('大阪自訂目的地 3 天套大阪範本（南邊吃逛→環球→大阪城梅田）', () => {
+    const trip = gen({ cityId: 'kansai', cityShortName: '大阪', customDestination: '大阪', days: 3,
+      startDate: '2027-04-08', flight: { arrivalTime: '10:00', departureTime: '18:00' } })
+    expect(trip.days[0].placeIds).toContain('kansai-tsutenkaku')
+    expect(trip.days[1].placeIds).toContain('kansai-usj')
+    expect(trip.days[2].placeIds).toContain('kansai-osaka-castle')
     const all = trip.days.flatMap((d) => d.placeIds).filter((id) => !id.startsWith('hotel-') && id !== 'kansai-kix')
     expect(new Set(all).size).toBe(all.length)
   })

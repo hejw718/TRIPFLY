@@ -897,6 +897,12 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       }
       if (idx === 0 && farFirstNight && night0) perDay[0].push(night0)
     })
+    // 範本回程日排了站（大阪城＋博物館＋梅田）：提早出門才排得下，
+    // 09:30 出發會被收尾為了趕飛機把範本站刪光（2026-12-25 大阪範本實測）
+    const lastIdx = daysCount - 1
+    if (lastIdx > 0 && perDay[lastIdx].filter((p) => templateSeededIds.has(p.id)).length >= 2) {
+      dayStartTimes[lastIdx] = '08:30'
+    }
   }
   // 名字沒有「樂園」的（首爾、釜山樂天世界）看「主題樂園」標籤
   const isThemePark = isThemeParkPlace
@@ -1055,14 +1061,21 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   if (!familyTrip && fullDayIdxs.filter((d) => !isMoveDayIdx(d)).length <= 3) autoParkRoom = Math.min(autoParkRoom, 1)
   // 兩個城市：自動最多挑 1 個樂園（東京＋京阪神 6 天不要迪士尼、環球都排，城市本身反而沒玩到）；自己勾的照排
   if (opts.cityByDay) autoParkRoom = Math.min(autoParkRoom, 1)
-  const chosenParks = rankedParks.filter((p) => wishlistIds.has(p.id) || (!templateSeededIds.size && autoParkRoom-- > 0))
+  // 範本種的樂園（大阪範本第 2 天環球）也是樂園日：照早到排隊、待到閉園、
+  // 午晚餐算園內，不要被餐食保證當普通天塞市區早餐晚餐（2026-12-25 大阪範本實測）
+  const chosenParks = rankedParks.filter(
+    (p) => wishlistIds.has(p.id) || templateSeededIds.has(p.id) || (!templateSeededIds.size && autoParkRoom-- > 0)
+  )
   const parkDayIdx = new Set<number>()
   chosenParks.forEach((p, i) => {
-    const idx = fullDayIdxs.find(
-      (d, di) => di >= Math.min(i, fullDayIdxs.length - 1) && allowedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d)
-    ) ?? fullDayIdxs.find((d) => allowedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d))
+    const seededIdx = perDay.findIndex((d) => d.some((q) => q.id === p.id))
+    const idx = seededIdx >= 0
+      ? seededIdx
+      : fullDayIdxs.find(
+          (d, di) => di >= Math.min(i, fullDayIdxs.length - 1) && allowedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d)
+        ) ?? fullDayIdxs.find((d) => allowedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d))
     if (idx == null || parkDayIdx.has(idx)) return
-    pushBeforeAirport(perDay[idx], p)
+    if (seededIdx < 0) pushBeforeAirport(perDay[idx], p)
     // 樂園本來就要早一點去：開園前 30 分到入口排隊，待到閉園看完夜間秀／煙火再走。
     // 出發時間用開園倒推（車程＋住宿準備），停留拉到閉園；09:30 才出門、
     // 17:50 就離園去市區吃晚餐是錯的排法（2026-12-25 使用者糾正）。
@@ -1749,11 +1762,15 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         const trials = [
           ...(mealTag === '午餐' ? [lunchTrial] : []),
           [...dayPlaces.slice(0, insertAt), meal, ...dayPlaces.slice(insertAt)],
-          [
-            ...dayPlaces.filter((p) => isBasePlace(p) && p.id !== airportPlace?.id),
-            meal,
-            ...(airportPlace ? [airportPlace] : [])
-          ]
+          // 只剩一餐的 trial 會把整天景點換掉：範本回程日（大阪城＋博物館＋梅田）
+          // 排法已定，午餐塞不下就機場吃，不要為一餐刪光範本站
+          ...(dayPlaces.some((p) => templateSeededIds.has(p.id))
+            ? []
+            : [[
+                ...dayPlaces.filter((p) => isBasePlace(p) && p.id !== airportPlace?.id),
+                meal,
+                ...(airportPlace ? [airportPlace] : [])
+              ]])
         ]
         for (const trial of trials) {
           if (fitsAirport(trial)) {

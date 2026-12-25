@@ -422,6 +422,28 @@ const RAW_PLACES: Place[] = [
     tags: ['美食', '小吃', '步行可達']
   },
   {
+    // 2026-12-25 查官方 tsutenkaku.co.jp：展望台 09:00–21:45（最後入場 21:15）、
+    // 一般＋特別屋外套票成人 ¥1,500、入場時間預約制；堺筋線惠美須町站 3 號出口步行 3 分。
+    id: 'kansai-tsutenkaku',
+    name: '通天閣（新世界展望塔）',
+    nearestStation: '惠美須町站（大阪地鐵堺筋線）',
+    cityId: 'kansai',
+    cityName: '京阪神',
+    country: '日本',
+    category: '景點',
+    lat: 34.6525,
+    lng: 135.5063,
+    stayMinutes: 60,
+    openHours: '09:00 - 21:45（最後入場 21:15）',
+    summary: '新世界的地標展望塔，摸摸幸福之神比利肯的腳底，傍晚燈亮後最有大阪味，周邊串炸店一整排。',
+    tips: '入場時間預約制，傍晚時段容易售完，先在官方線上買票選時段；展望台套票成人 ¥1,500',
+    estimatedCostTwd: 300,
+    tags: ['展望台', '夜景', '新世界'],
+    localName: '通天閣',
+    localAddress: '大阪府大阪市浪速区恵美須東1-18-6',
+    checkedAt: '2026-12-25'
+  },
+  {
     id: 'kansai-umeda',
     name: '梅田百貨商圈與藍天大廈展望台',
     cityId: 'kansai',
@@ -450,6 +472,29 @@ const RAW_PLACES: Place[] = [
     summary: '日本三大名城之一，春天賞櫻與秋天賞銀杏的經典地標。',
     estimatedCostTwd: 180,
     tags: ['歷史', '賞櫻', '長輩好走']
+  },
+  {
+    // 2026-12-25 查官方 osakamushis.jp：09:30–17:00（入館至閉館前 30 分）、
+    // 週二休館（假日順延）、年末年始 12/28–1/4 休、常設展成人 ¥600；
+    // 谷町線／中央線谷町四丁目站 2・9 號出口，就在大阪城公園西南側。
+    id: 'kansai-osaka-history-museum',
+    name: '大阪歷史博物館',
+    nearestStation: '谷町四丁目站（大阪地鐵谷町線／中央線）',
+    cityId: 'kansai',
+    cityName: '京阪神',
+    country: '日本',
+    category: '文化體驗',
+    lat: 34.6819,
+    lng: 135.5208,
+    stayMinutes: 90,
+    openHours: '09:30 - 17:00（入館至 16:30，週二休館）',
+    summary: '難波宮遺址上的高層博物館，從古代宮殿復原一路看到近代大阪街道，10 樓還能俯瞰大阪城。',
+    tips: '週二休館（遇假日順延隔天），年末年始 12/28–1/4 休；常設展成人 ¥600，和大阪城同一天串最順',
+    estimatedCostTwd: 120,
+    tags: ['博物館', '歷史', '雨天室內'],
+    localName: '大阪歴史博物館',
+    localAddress: '大阪府大阪市中央区大手前4-1-32',
+    checkedAt: '2026-12-25'
   },
   {
     id: 'kansai-usj',

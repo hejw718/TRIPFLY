@@ -256,6 +256,44 @@ export const ROUTE_TEMPLATES: RouteTemplate[] = [
         ]
       }
     ]
+  },
+  {
+    // 大阪 3 天：南邊吃逛（黑門→心齋橋道頓堀→通天閣串炸）→ 環球整天 →
+    // 大阪城＋歷史博物館＋梅田收尾。排法來自 Threads 懶人攻略
+    // （@liuyuanyuan5566 大阪 3 天 2 夜），來源把環球放第 3 天，
+    // 回程日玩整天樂園趕不上飛機，查證重排把環球移到完整天第 2 天。
+    // 只套自訂目的地「大阪」：京阪神按鈕的 3 天照舊京阪神混排，不劫持。
+    id: 'osaka-3d',
+    cityId: 'kansai',
+    days: 3,
+    style: 'classic',
+    source: 'https://www.threads.com/@liuyuanyuan5566/post/DhXYfo3Gfgn',
+    destinationName: '大阪',
+    dayPlans: [
+      {
+        title: '南邊吃逛', lodgingArea: '難波', lodgingLat: 34.665, lodgingLng: 135.501,
+        stops: [
+          { placeId: 'kansai-kuromon-food', meal: 'lunch' },
+          { placeId: 'kansai-namba', stayMinutes: 150 },
+          { placeId: 'kansai-tsutenkaku', stayMinutes: 60 },
+          { placeId: 'kansai-daruma', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '環球影城整天', lodgingArea: '難波', lodgingLat: 34.665, lodgingLng: 135.501,
+        stops: [
+          { placeId: 'kansai-usj' }
+        ]
+      },
+      {
+        title: '大阪城與梅田', lodgingArea: '難波', lodgingLat: 34.665, lodgingLng: 135.501,
+        stops: [
+          { placeId: 'kansai-osaka-castle', stayMinutes: 90 },
+          { placeId: 'kansai-osaka-history-museum', stayMinutes: 60 },
+          { placeId: 'kansai-umeda', stayMinutes: 45 }
+        ]
+      }
+    ]
   }
 
 ]
