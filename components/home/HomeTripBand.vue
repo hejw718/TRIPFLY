@@ -2,49 +2,103 @@
 // 首頁個人化帶（client-only，首頁用 defineAsyncComponent 載入，不進 SSR bundle）。
 // 卡片語言規則：白卡＝現在要處理（出發前待辦／進行中），米色＝已結束的回憶收尾，
 // 深色只給探索區（站點池／懶人包）。不畫假進度條、不報站數這種產品數字。
-import { computed } from 'vue'
+import { computed, onActivated, onMounted, onUnmounted, ref } from 'vue'
 import { listMyTrips } from '~/utils/myTrips'
 import { tripReadinessIssues, type ReadinessIssue } from '~/utils/tripReadiness'
 import { computeDayTimeline } from '~/utils/routeMath'
+import { getDestinationNow } from '~/utils/scheduleDelay'
 import { getPlaceById } from '~/data/places'
 import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
-import type { Place, PlannerState } from '~/types/travel'
+import type { CityId, Place, PlannerState } from '~/types/travel'
 
-const trips = listMyTrips()
-const today = new Date()
-const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+// 這個 app 就是給人在路上開著的，所以「今天」不能只在掛載時算一次：
+// PWA 開著過午夜、或從背景切回來，天數都得重算。
+const trips = ref(listMyTrips())
+const now = ref(new Date())
+function refresh() {
+  now.value = new Date()
+  trips.value = listMyTrips()
+}
+function onVisible() {
+  if (!document.hidden) refresh()
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisible))
+onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
+onActivated(refresh)
+
+const deviceToday = computed(() => {
+  const d = now.value
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+})
 
 type Phase = 'before' | 'during' | 'after'
-const trip = computed(() => {
-  // 進行中優先，其次最近的未來，再來最近結束的
-  const during = trips.find((t) => t.startDate && t.endDate && t.startDate <= todayStr && todayStr <= t.endDate)
-  if (during) return { t: during, phase: 'during' as Phase }
-  const future = trips.filter((t) => t.startDate && t.startDate > todayStr)
+
+// 先用裝置日期挑出「是哪一份行程」。這一步只是選擇，差一天不會挑到別份。
+const candidate = computed(() => {
+  const list = trips.value
+  const d = deviceToday.value
+  const during = list.find((t) => t.startDate && t.endDate && t.startDate <= d && d <= t.endDate)
+  if (during) return during
+  const future = list.filter((t) => t.startDate && t.startDate > d)
     .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))[0]
-  if (future) return { t: future, phase: 'before' as Phase }
-  const past = trips.filter((t) => t.endDate && t.endDate < todayStr)
+  if (future) return future
+  const past = list.filter((t) => t.endDate && t.endDate < d)
     .sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)))[0]
-  if (past) return { t: past, phase: 'after' as Phase }
-  return trips[0] ? { t: trips[0], phase: 'before' as Phase } : null
+  return past || list[0] || null
+})
+
+/** 本機草稿只讀一次：待辦要用，判斷目的地時區的自訂目的地也要用 */
+const localState = computed<PlannerState | null>(() => {
+  const id = candidate.value?.id
+  if (!id) return null
+  try {
+    const raw = localStorage.getItem(`tripfly_planner_v2_${id}`)
+    return raw ? (JSON.parse(raw) as PlannerState) : null
+  } catch {
+    return null
+  }
+})
+
+/**
+ * 真正顯示給人看的「今天」用目的地時區算（跟規劃器、出門手冊同一基準），
+ * 不然首頁說第 3 天、點進去規劃器說第 4 天。
+ */
+const todayStr = computed(() => {
+  const cityId = candidate.value?.cityId
+  if (!cityId) return deviceToday.value
+  try {
+    return getDestinationNow(cityId as CityId, now.value, localState.value?.customDestination).dateStr
+  } catch {
+    return deviceToday.value
+  }
+})
+
+// 階段也用目的地日期重算，不然最後一天的午夜前後會提早跳成「旅程結束」
+const trip = computed(() => {
+  const t = candidate.value
+  if (!t) return null
+  const d = todayStr.value
+  if (t.startDate && t.endDate && t.startDate <= d && d <= t.endDate) return { t, phase: 'during' as Phase }
+  if (t.endDate && t.endDate < d) return { t, phase: 'after' as Phase }
+  return { t, phase: 'before' as Phase }
 })
 
 const daysUntil = computed(() => {
   const s = trip.value?.t.startDate
   if (!s) return null
-  return Math.round((new Date(`${s}T00:00:00`).getTime() - new Date(`${todayStr}T00:00:00`).getTime()) / 86400000)
+  return Math.round((new Date(`${s}T00:00:00`).getTime() - new Date(`${todayStr.value}T00:00:00`).getTime()) / 86400000)
 })
 const dayNumberToday = computed(() => {
   const s = trip.value?.t.startDate
   if (!s) return 1
-  return Math.max(1, Math.round((new Date(`${todayStr}T00:00:00`).getTime() - new Date(`${s}T00:00:00`).getTime()) / 86400000) + 1)
+  return Math.max(1, Math.round((new Date(`${todayStr.value}T00:00:00`).getTime() - new Date(`${s}T00:00:00`).getTime()) / 86400000) + 1)
 })
 
 const issues = computed<ReadinessIssue[]>(() => {
   if (!trip.value || trip.value.phase !== 'before') return []
   try {
-    const raw = localStorage.getItem(`tripfly_planner_v2_${trip.value.t.id}`)
-    if (!raw) return []
-    const state = JSON.parse(raw) as PlannerState
+    const state = localState.value
+    if (!state) return []
     const resolve = (id: string): Place | undefined =>
       state.customPlaces?.find((p) => p.id === id) || getPlaceById(id) ||
       getRecommendedPoolPlaces().find((p) => p.id === id)
