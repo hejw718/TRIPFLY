@@ -97,13 +97,33 @@ export function bestInsertIndex(
   return best
 }
 
+// 名稱不去括號：分店名就住在括號裡，去掉會讓星巴克（信義店）跟星巴克（西門店）變同一個
 const normName = (name?: string) => (name || '').replace(/\s+/g, '').toLowerCase()
 
-/** 同一個地點：Google 地點 id 相同，或名稱相同（複本會換 id，但名稱不變） */
+const baseName = (name?: string) => normName(name).replace(/[（(].*?[）)]/g, '')
+const inParens = (name?: string) => (normName(name).match(/[（(](.*?)[）)]/)?.[1] || '')
+
+/**
+ * 同一個地點。判斷有先後：
+ * 1. 兩邊都有 Google 地點 id → 以 id 為準，不同就是不同，不再用名稱猜
+ * 2. 比名稱：括號外的主名要一樣
+ * 3. 兩邊括號裡都有字且不一樣 → 不同（星巴克（信義店）≠ 星巴克（西門店））
+ *    只有一邊有括號 → 同一個（名古屋城 = 名古屋城（天守閣））
+ */
+export function samePlaceIdentity(
+  a: { name: string; googlePlaceId?: string },
+  b: { name: string; googlePlaceId?: string },
+): boolean {
+  if (a.googlePlaceId && b.googlePlaceId) return a.googlePlaceId === b.googlePlaceId
+  const base = baseName(a.name)
+  if (!base || base !== baseName(b.name)) return false
+  const qa = inParens(a.name)
+  const qb = inParens(b.name)
+  return !qa || !qb || qa === qb
+}
+
 export function isSamePlace(a: Place, b: Place): boolean {
-  if (a.googlePlaceId && a.googlePlaceId === b.googlePlaceId) return true
-  const na = normName(a.name)
-  return Boolean(na) && na === normName(b.name)
+  return samePlaceIdentity(a, b)
 }
 
 /** 算不算「排過的景點」：機場、飯店、住宿佔位、空白餐點卡每天都會有，不算 */

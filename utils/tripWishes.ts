@@ -2,7 +2,7 @@
 // 資料存在雲端行程旁的獨立欄位（見 server/utils/tripWishStore.ts），要共編金鑰才讀寫得到。
 import type { Place, TripWish, TripWishPlace } from '~/types/travel'
 import { calculateDistanceKm } from '~/utils/routeMath'
-import { isTrackableStop } from '~/utils/stopPlacement'
+import { isTrackableStop, samePlaceIdentity } from '~/utils/stopPlacement'
 import { cleanOpenHours } from '~/utils/openHours'
 
 export const WISH_MAX_ITEMS = 80
@@ -100,15 +100,17 @@ export function sanitizeWishes(raw: unknown): TripWish[] {
   return out
 }
 
-const normName = (name: string) => name.replace(/[（(].*?[）)]/g, '').replace(/\s+/g, '').toLowerCase()
-
-/** 同一個地點已經有人許過（同 id、同 Google id，或名稱相同）就不再新增，改成幫它 +1 */
+/**
+ * 同一個地點已經有人許過就不再新增，改成幫它 +1。
+ * 判斷有先後：先比 id，再交給 samePlaceIdentity（兩邊都有 Google id 就以 id 為準）。
+ * 以前是 id ‖ googleId ‖ 名稱 的 OR 串，名稱那條會蓋過 Google id，
+ * 而且名稱比對還去掉括號，兩間不同分店的星巴克會被併成同一則，
+ * 後許的那個地點直接被丟掉，只剩幫前一則 +1。
+ */
 export function findSameWish(wishes: TripWish[], place: TripWishPlace): TripWish | undefined {
-  return wishes.find(
-    (w) =>
-      w.place.id === place.id ||
-      (place.googlePlaceId && w.place.googlePlaceId === place.googlePlaceId) ||
-      normName(w.place.name) === normName(place.name),
+  return (
+    wishes.find((w) => w.place.id === place.id) ||
+    wishes.find((w) => samePlaceIdentity(w.place, place))
   )
 }
 
@@ -214,8 +216,13 @@ export function suggestWishDay(
   }
   const all = dayPlaces.map((_, i) => i)
   if (fitsDay) {
-    const roomy = nearestOf(all.filter((i) => fitsDay(i)))
+    const roomyDays = all.filter((i) => fitsDay(i))
+    const roomy = nearestOf(roomyDays)
     if (roomy) return roomy
+    // 排得下、但那天還沒排任何景點 → 沒有可以量距離的錨點。
+    // 以前會掉到下面回「最近的那天」並標 full，等於把空白天藏起來，
+    // 明明有地方排卻跟使用者說排不下。
+    if (roomyDays.length) return { dayIndex: roomyDays[0], nearestName: '', km: 0 }
     const nearest = nearestOf(all)
     return nearest && { ...nearest, full: true }
   }

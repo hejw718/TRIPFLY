@@ -39,7 +39,10 @@ function openRange(p: Place): { open: number; close: number } | null {
 }
 
 const isBase = (p?: Place) => !p || isHotelPlace(p) || isAirportPlace(p) || p.category === '交通樞紐'
-const normName = (n: string) => n.replace(/[（(].*?[）)]/g, '').replace(/\s+/g, '').toLowerCase()
+// 這裡問的是「這天補站時，類似的地點是不是已經排過了」，不是「是不是同一個地點」，
+// 所以刻意去掉括號：淺草寺（雷門）跟淺草寺算同一類，不要重複補。
+// 判斷「是不是同一個地點」請用 stopPlacement 的 samePlaceIdentity。
+  const looseName = (n: string) => n.replace(/[（(].*?[）)]/g, '').replace(/\s+/g, '').toLowerCase()
 
 export interface EdgeRefillResult {
   plan: PlannerState
@@ -67,7 +70,7 @@ export function refillEdgeDaysForFlight(
   const customPlaces = [...(plan.customPlaces || [])]
   const resolve = (id: string) => customPlaces.find((p) => p.id === id) || getPlaceById(id)
   const scheduledNames = new Set(
-    days.flatMap((d) => d.placeIds.map((id) => resolve(id)).filter((p): p is Place => Boolean(p)).map((p) => normName(p.name))),
+    days.flatMap((d) => d.placeIds.map((id) => resolve(id)).filter((p): p is Place => Boolean(p)).map((p) => looseName(p.name))),
   )
   const pool = candidatePool(plan).filter(
     (p) =>
@@ -82,8 +85,8 @@ export function refillEdgeDaysForFlight(
 
   const placesOf = (day: PlannerDay) => day.placeIds.map((id) => resolve(id))
 
-  const take = (p: Place) => scheduledNames.add(normName(p.name))
-  const unused = (p: Place) => !scheduledNames.has(normName(p.name))
+  const take = (p: Place) => scheduledNames.add(looseName(p.name))
+  const unused = (p: Place) => !scheduledNames.has(looseName(p.name))
 
   /** 試著把 place 插在 day 的某個位置，回傳插好的新 day（不檢查） */
   const insertAt = (day: PlannerDay, at: number, placeId: string, meal?: 'lunch', stay?: number): PlannerDay => {
