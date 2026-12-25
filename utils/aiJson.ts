@@ -14,6 +14,11 @@ export async function withOneRetry<T>(
   return fn()
 }
 
+/** Gemini 常把 JSON 包在 ``` 圍籬裡，兩支 API 各自剝過一次，收成一份 */
+export function stripCodeFence(text: string): string {
+  return text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
+}
+
 /** 取出模型回應的文字（略過 thought 部分，多段串起來） */
 export function geminiResponseText(data: any): string {
   const parts: any[] = data?.candidates?.[0]?.content?.parts || []

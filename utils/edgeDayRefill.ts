@@ -6,6 +6,7 @@
 // 過 22:00、或撞營業時間的就不補。規劃頁改班機後呼叫，可復原。
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { customDestinationAirportPlace } from '~/utils/autoGenerateTrip'
+import { openHoursRanges } from '~/utils/openHours'
 import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
 import { dayToStops, stopsToDay } from '~/utils/routeDayInsert'
 import {
@@ -30,16 +31,10 @@ const toMin = (t?: string) => {
 
 function openRange(p: Place): { open: number; close: number } | null {
   if (/24\s*小時/.test(p.openHours || '')) return null
-  const ranges = [...(p.openHours || '').matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
+  const ranges = openHoursRanges(p.openHours)
   if (!ranges.length) return null
-  const open = Math.min(...ranges.map((m) => Number(m[1]) * 60 + Number(m[2])))
-  const close = Math.max(
-    ...ranges.map((m) => {
-      const o = Number(m[1]) * 60 + Number(m[2])
-      const c = Number(m[3]) * 60 + Number(m[4])
-      return c <= o ? c + 1440 : c
-    }),
-  )
+  const open = Math.min(...ranges.map(([o]) => o))
+  const close = Math.max(...ranges.map(([o, c]) => (c <= o ? c + 1440 : c)))
   return { open, close }
 }
 

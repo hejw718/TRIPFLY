@@ -26,6 +26,19 @@ const MONTH_EN_RE = String.raw`(?:January|February|March|April|May|June|July|Aug
  *  → 週日、週二至週四 09:30–17:00；週五至週六 09:30–20:00；最後入場 16:30
  * 只翻譯已知格式，不猜缺漏的星期是否公休；不認得的英文原樣保留，避免把資訊吃掉。
  */
+// 營業時段「10:00-18:00」「11:00～14:00、17:00-22:00」拆成一段段的時分。
+// 這條規則以前被抄在 autoGenerateTrip、edgeDayRefill、routeMath 三個檔案裡，
+// 跨夜那次的修正就漏掉其中一處，所以收成一份。
+const RANGE_RE = /(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g
+
+/** 回傳每段的 [開, 關]，單位是當天分鐘數；沒有時段就回空陣列 */
+export function openHoursRanges(text?: string | null): Array<[number, number]> {
+  return [...String(text || '').matchAll(RANGE_RE)].map((m) => [
+    Number(m[1]) * 60 + Number(m[2]),
+    Number(m[3]) * 60 + Number(m[4]),
+  ])
+}
+
 export function normalizeOpenHoursText(value?: string | null): string {
   let text = String(value || '').trim()
   if (!text) return ''

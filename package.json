@@ -3,13 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/check-imports.mjs && nuxt build",
+    "build": "node scripts/check-imports.mjs && node scripts/check-duplicates.mjs && nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "check:ui": "master-ui check",
     "postinstall": "nuxt prepare",
     "check:imports": "node scripts/check-imports.mjs",
+    "check:duplicates": "node scripts/check-duplicates.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -1,6 +1,6 @@
 // 圖片交給 Gemini 讀成 JSON（訂位截圖、收據共用）：圖片只在這次請求裡用，不存 KV、不寫 log。
 import type { H3Event } from 'h3'
-import { geminiResponseText } from '~/utils/aiJson'
+import { geminiResponseText, stripCodeFence } from '~/utils/aiJson'
 import { reserveAiQuota } from '~/server/utils/rateLimit'
 
 export type GeminiImageResult =
@@ -42,7 +42,7 @@ export async function geminiJsonFromImages(
       await res.text().catch(() => '')
       return { ok: false, source: 'gemini-error', status: res.status }
     }
-    const text = geminiResponseText(await res.json()).trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
+    const text = stripCodeFence(geminiResponseText(await res.json()))
     return { ok: true, raw: JSON.parse(text || 'null') }
   } catch {
     return { ok: false, source: 'gemini-error' }

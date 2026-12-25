@@ -3,7 +3,7 @@
 // 定位不在這裡做（一篇可能二三十站，一次請求查完會超過 Workers 子請求上限），由前端逐站呼叫 /api/geocode。
 import { readBody } from 'h3'
 import { ROUTE_TEXT_LIMITS, ROUTE_TEXT_OWN_PROMPT, ROUTE_TEXT_PROMPT, sanitizeRouteTextExtract } from '~/utils/routeTextImport'
-import { geminiResponseText, withOneRetry } from '~/utils/aiJson'
+import { geminiResponseText, stripCodeFence, withOneRetry } from '~/utils/aiJson'
 import { enforceRateLimit, releaseAiQuota, reserveAiQuotaDetailed } from '~/server/utils/rateLimit'
 
 export default defineEventHandler(async (event) => {
@@ -47,7 +47,7 @@ export default defineEventHandler(async (event) => {
         await res.text().catch(() => '')
         return { ok: false, retryable: res.status === 429 || res.status >= 500, status: res.status }
       }
-      const out = geminiResponseText(await res.json()).trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
+      const out = stripCodeFence(geminiResponseText(await res.json()))
       return { ok: true, value: JSON.parse(out || 'null') }
     } catch {
       // 連線錯誤、逾時、JSON 解析失敗都可能是暫時的

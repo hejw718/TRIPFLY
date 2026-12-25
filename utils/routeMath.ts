@@ -1,6 +1,7 @@
 import { findKnownTransitSegment, KNOWN_ENDPOINT_NAME_ALIASES, KNOWN_TRANSIT_ENDPOINTS, KNOWN_TRANSIT_SEGMENTS } from '~/data/knownTransit'
 import { getPlaceById } from '~/data/places'
 import { getRecommendedPlaceById } from '~/data/recommendedPlaces'
+import { openHoursRanges } from '~/utils/openHours'
 
 // 路段表端點可能在自訂城市推薦池（福岡 kyushu-*），不在內建 PLACES 裡也要查得到座標／站名；
 // 機場／天神一帶這種只供認端點的座標在 KNOWN_TRANSIT_ENDPOINTS，不進推薦池
@@ -729,11 +730,8 @@ function parseOpenHoursWindow(openHours?: string): { openMin: number; closeMin: 
   const raw = (openHours || '').trim()
   if (!raw || /24\s*小時|全天|全日|outdoor/i.test(raw)) return null
   // 分段營業取最早開門～最晚關門，只看第一段會把晚餐店罰分排掉
-  const ranges = [...raw.matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
-    .map((m) => ({
-      openMin: Number(m[1]) * 60 + Number(m[2]),
-      closeMin: Number(m[3]) * 60 + Number(m[4]),
-    }))
+  const ranges = openHoursRanges(raw)
+    .map(([openMin, closeMin]) => ({ openMin, closeMin }))
     // 跨午夜（17:00–02:00）展開成 26 點制，不然最晚關門只剩午餐段、晚上排它被罰分
     .map((r) => (r.closeMin < r.openMin ? { ...r, closeMin: r.closeMin + 1440 } : r))
     .filter((r) => r.closeMin > r.openMin)

@@ -13,7 +13,7 @@ import { autoDayTitle } from '~/utils/autoDayTitle'
 // 舊的匯入點（測試與其他檔案從這裡拿），實作搬到 utils/autoDayTitle.ts
 export { dayHighlightLabel } from '~/utils/autoDayTitle'
 import { resolveDestinationProfile } from '~/utils/destination'
-import { isClosedOnWeekday, isKoreanMonthlyClosedStore, seasonalOpenHours } from '~/utils/openHours'
+import { isClosedOnWeekday, isKoreanMonthlyClosedStore, openHoursRanges, seasonalOpenHours } from '~/utils/openHours'
 import { bestTimeOf, EVENING_FROM_MIN, eveningWaitStarts, MORNING_UNTIL_MIN } from '~/utils/timeSlot'
 import type { CityId, FlightSchedule, Place, PlannerState, StopMealTag } from '~/types/travel'
 
@@ -176,16 +176,10 @@ export function finalizeGeneratedDay(
       // 只看第一段會把晚餐時段的店誤判打烊刪掉（人形町今半 17:00 後被刪）
       // 冬季時段（北海道神宮冬季 16:00 關）照當天月份換掉，不然 16:12 才到也不算衝突
       const hours = seasonalOpenHours(list[i].openHours || '', month)
-      const ranges = [...hours.matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
+      const ranges = openHoursRanges(hours)
       if (!ranges.length || /24\s*小時/.test(hours)) continue
-      const openMin = Math.min(...ranges.map((m) => Number(m[1]) * 60 + Number(m[2])))
-      const closeMin = Math.max(
-        ...ranges.map((m) => {
-          const open = Number(m[1]) * 60 + Number(m[2])
-          const close = Number(m[3]) * 60 + Number(m[4])
-          return close <= open ? close + 24 * 60 : close
-        })
-      )
+      const openMin = Math.min(...ranges.map(([open]) => open))
+      const closeMin = Math.max(...ranges.map(([open, close]) => (close <= open ? close + 24 * 60 : close)))
       const arr = toMin(tl[i].arrivalTime)
       const depRaw = toMin(tl[i].departTime)
       const dep = depRaw < arr ? depRaw + 24 * 60 : depRaw
@@ -376,8 +370,8 @@ export function generatedMealOverrides(
   // 晚餐錨點看店家晚市開門：分段營業 18:00 才開晚市的店（花岡鰻魚），
   // 錨 17:30 會變成還沒開就到、發布檢查跳黃字；錨點取 17:30 與晚市開門較晚者
   const dinnerStartFor = (p: Place): string => {
-    const ranges = [...(p.openHours || '').matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
-      .map((m) => Number(m[1]) * 60 + Number(m[2]))
+    const ranges = openHoursRanges(p.openHours)
+      .map(([open]) => open)
       .filter((open) => open > 15 * 60 && open <= 19 * 60 + 30)
     const startMin = Math.max(17 * 60 + 30, ...ranges)
     return `${String(Math.floor(startMin / 60)).padStart(2, '0')}:${String(startMin % 60).padStart(2, '0')}`
@@ -1001,10 +995,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     return score
   }
   const parkHoursMin = (p: Place) => {
-    const m = (p.openHours || '').match(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/)
-    return m
-      ? { open: Number(m[1]) * 60 + Number(m[2]), close: Number(m[3]) * 60 + Number(m[4]) }
-      : null
+    const [first] = openHoursRanges(p.openHours)
+    return first ? { open: first[0], close: first[1] } : null
   }
   const parkCloseMin = (p: Place) => parkHoursMin(p)?.close ?? null
   const parkFeasible = (p: Place) => {
@@ -1500,11 +1492,11 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const mealShortfallNotes: Array<string | undefined> = Array.from({ length: daysCount }, () => undefined)
   const openClose = (r: Place) => {
     if (/24\s*小時/.test(r.openHours || '')) return { open: 0, close: 24 * 60 }
-    const ranges = [...(r.openHours || '').matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
+    const ranges = openHoursRanges(r.openHours)
     if (!ranges.length) return { open: null as number | null, close: null as number | null }
     return {
-      open: Math.min(...ranges.map((m) => Number(m[1]) * 60 + Number(m[2]))),
-      close: Math.max(...ranges.map((m) => Number(m[3]) * 60 + Number(m[4])))
+      open: Math.min(...ranges.map(([open]) => open)),
+      close: Math.max(...ranges.map(([, close]) => close))
     }
   }
   const mealHoursOk = (r: Place, tag: string) => {
@@ -2348,9 +2340,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 順延後超過 22:00 或趕不上去機場就還原，留給使用者看。
   const openMinOf = (p: Place): number | null => {
     if (/24\s*小時/.test(p.openHours || '')) return null
-    const ranges = [...(p.openHours || '').matchAll(/(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})/g)]
+    const ranges = openHoursRanges(p.openHours)
     if (!ranges.length) return null
-    const open = Math.min(...ranges.map((m) => Number(m[1]) * 60 + Number(m[2])))
+    const open = Math.min(...ranges.map(([o]) => o))
     return open > 0 ? open : null
   }
   const minutesToHhmm = (min: number) =>
