@@ -30,8 +30,7 @@ export function classifyPass(
 }
 
 export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): string {
-  // 先看實際顯示名稱再看 id：底部改推 WOWPASS 時 id 仍是舊的 climate，
-  // 若先比 id，時間軸會寫氣候同行卡、跟底部票券卡互相矛盾。
+  // 先看實際顯示名稱再看 id：id 可能留著舊產品名，先比 id 會讓時間軸跟票券卡寫不一樣。
   const patterns: Array<[RegExp, string]> = [
     [/climate|氣候同行卡/i, '氣候同行卡'],
     [/wowpass/i, 'WOWPASS'],

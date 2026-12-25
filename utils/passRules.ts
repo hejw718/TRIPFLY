@@ -175,6 +175,20 @@ const RULES: Record<string, Partial<PassRule>> = {
     category: 'SUPPLEMENT_PASS',
     versionLabel: '以 1 日券試算',
   },
+  // 氣候同行卡是無限搭通票不是儲值卡：起價 1 日券＋空卡費，用 1 天視窗
+  'pass-seoul-climate': {
+    validDays: 1,
+    validOperators: ['SUBWAY', 'CITY_BUS'],
+    category: 'SUPPLEMENT_PASS',
+    versionLabel: '以 1 日券＋空卡費試算',
+  },
+  // Paris Museum Pass 官方沒有 1 日版，起價那一版本來就是 2 日
+  'pass-paris-museum': {
+    validDays: 2,
+    validOperators: [],
+    category: 'SUPPLEMENT_PASS',
+    versionLabel: '以 2 日券試算',
+  },
   'pass-sapporo-subway': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
   'pass-hakodate-tram': { validDays: 1, validOperators: ['CITY_BUS'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },
   'pass-nagoya-subway': { validDays: 1, validOperators: ['SUBWAY'], category: 'SUPPLEMENT_PASS', versionLabel: '以 1 日券試算' },

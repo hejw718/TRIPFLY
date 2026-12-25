@@ -64,14 +64,28 @@ const BASE_CITY_PASSES: Record<BaseCityId, ItineraryPassItem[]> = {
       url: 'https://www.klook.com/'
     },
     {
+      // 氣候同行卡與 WOWPASS 是兩張實體卡：前者無限搭要算回本，後者逐段扣款
       id: 'pass-seoul-climate',
-      name: '首爾氣候同行卡 / WOWPASS 儲值卡',
+      name: '首爾氣候同行卡（短期 1／2／3／5／7 日）',
       provider: 'KKday',
       tag: '地鐵公車無限搭',
       useDays: '全程通用',
-      priceText: 'NT$ 240 起',
-      reason: '首爾市區地鐵與公車頻繁移動時最划算，短天數選 1/2/3/5 日方案。',
+      // 1 日券韓幣 5,000 ＋ 空卡費韓幣 3,000 ＝ 韓幣 8,000（匯率 0.025）
+      priceText: 'NT$ 200 起',
+      reason:
+        '首爾市區地鐵與市公車無限搭，1 日券韓幣 5,000 另加一次性空卡費韓幣 3,000；仁川機場站只能下車不能上車，新盆唐線、GTX、機場巴士與首爾以外站點不適用。',
       url: 'https://www.kkday.com/'
+    },
+    {
+      id: 'pass-seoul-wowpass',
+      name: 'WOWPASS / T-money 交通儲值卡',
+      provider: 'Klook',
+      tag: '地鐵公車必備',
+      useDays: '全程通用',
+      priceText: 'NT$ 110 起',
+      reason:
+        '先儲值再逐段扣款，首爾地鐵與公車刷卡免找零；氣候同行卡沒回本、或行程會跑到首爾以外時改用這張。',
+      url: 'https://www.klook.com/zh-TW/activity/84049-wowpass-card-korea/'
     },
     {
       id: 'pass-seoul-discover',
@@ -916,12 +930,13 @@ export const CUSTOM_DESTINATION_PASSES: DestinationPassGroup[] = [
         id: 'pass-paris-museum',
         kind: 'attraction-pass',
         coveredPlaceIds: [],
-        name: 'Paris Museum Pass 博物館周遊券',
+        name: 'Paris Museum Pass 博物館周遊券（2／4／6 日）',
         provider: 'Klook',
         tag: '博物館回本',
         useDays: '博物館日',
-        priceText: 'NT$ 2,700 起',
-        reason: '涵蓋羅浮宮、奧賽美術館、凡爾賽宮等，跑兩個以上付費博物館比較容易回本，涵蓋清單與預約規定以官方為準。',
+        // 官方沒有 1 日版，最低門檻就是 2 日券 €85（匯率 34）
+        priceText: 'NT$ 2,890 起',
+        reason: '涵蓋羅浮宮、奧賽美術館、凡爾賽宮等，官方最短是連續 48 小時的 2 日券，只排一天博物館多半不回本；涵蓋清單與預約規定以官方為準。',
         url: 'https://www.klook.com/'
       },
       {
