@@ -1726,6 +1726,50 @@ onBeforeUnmount(() => {
 .handbook-theme-crayon :deep(.sticky) {
   background-color: rgb(255 253 247 / 0.96);
 }
+
+/* 05 貼紙手帳：奶油點點紙、白邊貼紙卡、暖棕線條 */
+.handbook-theme-sticker-journal {
+  background:
+    radial-gradient(circle, rgba(138, 90, 59, 0.13) 1.2px, transparent 1.7px) 0 0 / 18px 18px,
+    #fbf3e4;
+}
+.handbook-theme-sticker-journal :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-sticker-journal :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-sticker-journal :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: #ffffff;
+  border-width: 3px;
+  box-shadow: 0 3px 10px rgba(138, 90, 59, 0.16);
+}
+.handbook-theme-sticker-journal :deep(.sticky) { background-color: rgb(251 243 228 / 0.96); }
+/* 06 日式和紙：米色纖維、鼠尾草綠框、淡金點綴 */
+.handbook-theme-washi {
+  background:
+    repeating-linear-gradient(0deg, rgba(143, 169, 152, 0.07) 0 2px, transparent 2px 7px),
+    #f5efe3;
+}
+.handbook-theme-washi :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-washi :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-washi :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: #b9c4b2;
+  border-radius: 8px 24px 8px 24px;
+  box-shadow: 0 2px 0 rgba(201, 168, 106, 0.35);
+}
+.handbook-theme-washi :deep(.sticky) { background-color: rgb(245 239 227 / 0.96); }
+/* 07 韓系日記：粉彩點點格、圓潤卡片 */
+.handbook-theme-korean-diary {
+  background:
+    radial-gradient(circle, rgba(244, 167, 195, 0.32) 1.3px, transparent 1.8px) 0 0 / 16px 16px,
+    #fff5f8;
+}
+.handbook-theme-korean-diary :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-korean-diary :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-korean-diary :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: #f3d3e0;
+  border-width: 2.5px;
+  border-radius: 26px;
+  box-shadow: 0 3px 0 rgba(244, 167, 195, 0.45);
+}
+.handbook-theme-korean-diary :deep(.sticky) { background-color: rgb(255 245 248 / 0.96); }
 /* 季節裝飾的標題區底色（跟季節圖卡同一套紙張；顏色來自 --sc-* 變數，見 utils/seasonPalette） */
 .season-head-cozy {
   background:

@@ -46,7 +46,7 @@ const scopeLabel = computed(() =>
     : `${props.model.daysCount} 天`
 )
 
-// 順路藍圖要畫每天真實路線（線形在這裡抓），其他三款交給 StyleTripCard
+// 順路藍圖要畫每天真實路線（線形在這裡抓），其他款交給 StyleTripCard
 const isMapRoute = computed(() => props.theme === 'blueprint')
 const trinkets = computed(() => pickTripTrinkets(visibleDays.value, props.model.transportModeLabel))
 
@@ -326,7 +326,7 @@ function mapLayoutForDay(day: TripExportDay) {
   </div>
   <div v-else class="w-[390px] box-border select-none">
     <StyleTripCard
-      :theme="theme === 'squishy' ? 'squishy' : theme === 'crayon' ? 'crayon' : 'bento'"
+      :theme="theme === 'blueprint' ? 'bento' : theme"
       :city-label="model.cityLabel"
       :title="model.title"
       :scope-label="scopeLabel"

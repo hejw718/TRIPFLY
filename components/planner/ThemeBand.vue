@@ -48,6 +48,29 @@ const TRINKET_ICON = TRINKET_STICKER
       <span class="band-note absolute right-1 top-0 rounded-[4px] bg-[#FBE14A] px-1.5 py-px font-mono-num text-[10px] font-extrabold text-[#14437A]">03 / BLUEPRINT・{{ summary }}</span>
     </div>
 
+    <div v-else-if="theme === 'sticker-journal'" class="relative flex h-[60px] items-end justify-between px-1">
+      <span class="band-tape left-2 top-1 -rotate-6 bg-[#F6D27A]/70" />
+      <ThemeSticker name="heartcam" anim="pop" class="h-[48px] w-[48px] -rotate-6" />
+      <ThemeSticker name="bowl" anim="float" :delay="0.4" class="h-[46px] w-[46px]" />
+      <ThemeSticker name="star" anim="pop" :delay="0.8" class="h-[44px] w-[44px] rotate-6" />
+      <span class="band-tape right-2 top-1 rotate-6 bg-[#F4A7C3]/60" />
+    </div>
+
+    <div v-else-if="theme === 'washi'" class="relative flex h-[60px] items-end justify-between px-1">
+      <span class="band-tape left-0 top-2 -rotate-3 bg-[#8FA998]/50" />
+      <ThemeSticker name="flower" anim="wiggle" class="h-[44px] w-[40px]" />
+      <span class="mb-3 rounded-[4px_12px_4px_12px] bg-[#8FA998] px-2.5 py-0.5 text-[11px] font-bold text-white">{{ summary }}</span>
+      <ThemeSticker name="flower" anim="wiggle" :delay="0.6" class="h-[36px] w-[33px]" />
+      <span class="band-tape right-0 top-2 rotate-3 bg-[#C9A86A]/50" />
+    </div>
+
+    <div v-else-if="theme === 'korean-diary'" class="flex h-[60px] items-end justify-between px-1">
+      <ThemeSticker name="cloud" anim="pop" class="h-[42px] w-[50px] -rotate-3" />
+      <ThemeSticker name="heartcam" anim="pop" :delay="0.5" class="h-[46px] w-[46px] rotate-3" />
+      <ThemeSticker name="star" anim="pop" :delay="0.9" class="h-[44px] w-[44px] -rotate-6" />
+      <ThemeSticker name="cloud" anim="pop" :delay="0.3" class="h-[38px] w-[46px] rotate-3" />
+    </div>
+
     <div v-else class="relative flex h-[60px] items-end justify-between">
       <div class="flex items-end gap-1">
         <ThemeSticker name="flower" anim="wiggle" class="h-[40px] w-[36px]" />
@@ -67,6 +90,12 @@ const TRINKET_ICON = TRINKET_STICKER
   border: 1.5px solid #23201c;
   box-shadow: 2px 2px 0 #23201c;
   border-radius: 12px;
+}
+.band-tape {
+  position: absolute;
+  width: 64px;
+  height: 18px;
+  pointer-events: none;
 }
 .band-dash { animation: bandDash 1.6s linear infinite; }
 .band-note { animation: bandPulse 2.4s ease-in-out infinite; }

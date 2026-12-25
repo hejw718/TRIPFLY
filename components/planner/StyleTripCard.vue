@@ -8,7 +8,7 @@ import type { TripExportDay, TripExportStop } from '~/utils/tripExportModel'
 import { TRINKET_STICKER, type Trinket } from '~/utils/tripTrinkets'
 import ThemeSticker from '~/components/planner/ThemeSticker.vue'
 
-export type StyleCardTheme = 'bento' | 'squishy' | 'crayon'
+export type StyleCardTheme = 'bento' | 'squishy' | 'crayon' | 'sticker-journal' | 'washi' | 'korean-diary'
 
 const props = defineProps<{
   theme: StyleCardTheme
@@ -27,6 +27,18 @@ const props = defineProps<{
 const TRINKET_ICON = TRINKET_STICKER
 // 蠟筆：每站框線輪流換顏色
 const CRAYON_COLORS = ['#EF5350', '#FFC107', '#4CAF50', '#29B6F6']
+
+// 05–07 新三款共用版式、只換配色與裝飾：貼紙手帳／日式和紙／韓系日記
+const NEW_THEME = {
+  'sticker-journal': { ink: '#5C4033', sub: '#97795F', pill: '#C96F4A', pillInk: '#FFFFFF', tag: '#F6E3C8', cardBorder: '#E4CDB2', hotel: '#FBF0DC', sticker: 'heartcam' },
+  washi: { ink: '#3F4A3C', sub: '#7A8471', pill: '#8FA998', pillInk: '#FFFFFF', tag: '#E9E4D2', cardBorder: '#D8CFB8', hotel: '#EFF0E4', sticker: 'flower' },
+  'korean-diary': { ink: '#5A4250', sub: '#A07E8F', pill: '#F4A7C3', pillInk: '#FFFFFF', tag: '#DFF5EA', cardBorder: '#F3D3E0', hotel: '#FFF0F5', sticker: 'cloud' }
+} as const
+const newTheme = computed(() =>
+  props.theme === 'sticker-journal' || props.theme === 'washi' || props.theme === 'korean-diary'
+    ? NEW_THEME[props.theme]
+    : null
+)
 
 const nameSize = computed(() => (props.dense === 2 ? 'text-[13px]' : props.dense === 1 ? 'text-[14px]' : 'text-[15px]'))
 const rowPad = computed(() => (props.dense === 2 ? 'py-1.5' : props.dense === 1 ? 'py-2' : 'py-2.5'))
@@ -139,6 +151,58 @@ const rowPad = computed(() => (props.dense === 2 ? 'py-1.5' : props.dense === 1 
     </footer>
   </div>
 
+  <!-- ================= 05–07 貼紙手帳／日式和紙／韓系日記 ================= -->
+  <div
+    v-else-if="newTheme"
+    class="style-card relative overflow-hidden px-5 pt-6 pb-6"
+    :class="`st-${theme}`"
+    :style="{ color: newTheme.ink }"
+    :data-style-card="theme"
+  >
+    <span class="nt-tape nt-tape-l" aria-hidden="true" />
+    <span class="nt-tape nt-tape-r" aria-hidden="true" />
+    <ThemeSticker :name="newTheme.sticker" anim="pop" class="absolute right-4 top-4 h-[46px] w-[46px] rotate-6" />
+    <header>
+      <span class="nt-pill inline-block px-3 py-1 text-[12px] font-extrabold" :style="{ backgroundColor: newTheme.pill, color: newTheme.pillInk }">
+        {{ cityLabel }}・{{ scopeLabel }}
+      </span>
+      <h2 class="mt-2.5 pr-12 text-[23px] font-black leading-tight break-words">{{ title }}</h2>
+      <p class="mt-1 text-[11px] font-semibold" :style="{ color: newTheme.sub }">
+        <template v-if="dateRangeLabel">{{ dateRangeLabel }}・</template>{{ subLabel }}
+      </p>
+    </header>
+
+    <section v-for="day in days" :key="`nt-day-${day.dayNumber}`" class="mt-5">
+      <h3 class="flex items-center gap-2">
+        <span class="nt-pill px-3 py-1 text-[14px] font-black" :style="{ backgroundColor: newTheme.pill, color: newTheme.pillInk }">第 {{ day.dayNumber }} 天</span>
+        <span v-if="day.dateLabel" class="text-[12px] font-bold" :style="{ color: newTheme.sub }">{{ day.dateLabel }}</span>
+      </h3>
+      <p v-if="flightHint(day)" class="mt-2 text-[11px] font-bold" :style="{ color: newTheme.sub }">✈ {{ flightHint(day) }}</p>
+      <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px]">這天尚未安排站點</p>
+      <ol v-else class="mt-2.5 space-y-1">
+        <li v-for="(stop, idx) in day.exportStops" :key="`nt-${day.dayNumber}-${idx}`">
+          <div class="nt-card relative bg-white px-3.5" :class="rowPad" :style="{ borderColor: newTheme.cardBorder }">
+            <span v-if="theme === 'sticker-journal'" class="nt-card-tape" aria-hidden="true" />
+            <div class="flex items-center gap-1.5">
+              <span class="rounded-full px-2 py-px font-mono-num text-[11px] font-extrabold" :style="{ backgroundColor: newTheme.tag }">{{ stop.time.arrivalTime }}–{{ stop.time.departTime }}</span>
+              <span v-if="stop.badge" class="rounded-full px-2 py-px text-[10px] font-extrabold" :style="{ backgroundColor: newTheme.tag }">{{ stop.badge }}</span>
+            </div>
+            <p class="mt-1 font-extrabold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
+            <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug break-words" :style="{ color: newTheme.sub }">{{ stop.note }}</p>
+          </div>
+          <p v-if="stop.segmentToNext" class="py-1 pl-4 text-[10px] font-semibold" :style="{ color: newTheme.sub }">↓ {{ segmentText(stop) }}</p>
+        </li>
+      </ol>
+      <p v-if="day.nightHotel" class="nt-card mt-2 px-3 py-2 text-[12px] break-words" :style="{ backgroundColor: newTheme.hotel, borderColor: newTheme.cardBorder }">
+        <span class="font-extrabold">今晚住這裡：</span>{{ day.nightHotel.place.name }}
+      </p>
+    </section>
+
+    <footer class="mt-5 flex items-center justify-between text-[10px] font-semibold" :style="{ color: newTheme.sub }">
+      <span class="font-extrabold">直直走 SmoothWay</span><span>時間為估算參考</span>
+    </footer>
+  </div>
+
   <!-- ================= 04 童趣蠟筆手帳 ================= -->
   <div v-else class="style-card st-crayon relative overflow-hidden p-4 text-[#3A3226] font-huninn" data-style-card="crayon">
     <div class="crayon-frame relative px-4 pt-[64px] pb-[76px]">
@@ -239,5 +303,66 @@ const rowPad = computed(() => (props.dense === 2 ? 'py-1.5' : props.dense === 1 
   border-width: 2.5px;
   border-style: solid;
   border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
+}
+
+/* 05 貼紙手帳：奶油點點紙、白邊貼紙感卡片、紙膠帶 */
+.st-sticker-journal {
+  background:
+    radial-gradient(circle, rgba(138, 90, 59, 0.14) 1.2px, transparent 1.7px) 0 0 / 18px 18px,
+    #fbf3e4;
+}
+/* 06 日式和紙：米色纖維感、鼠尾草綠＋淡金 */
+.st-washi {
+  background:
+    repeating-linear-gradient(0deg, rgba(143, 169, 152, 0.07) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(90deg, rgba(201, 168, 106, 0.06) 0 2px, transparent 2px 9px),
+    #f5efe3;
+}
+/* 07 韓系日記：粉彩點點格紙 */
+.st-korean-diary {
+  background:
+    radial-gradient(circle, rgba(244, 167, 195, 0.35) 1.3px, transparent 1.8px) 0 0 / 16px 16px,
+    linear-gradient(rgba(168, 230, 207, 0.18) 1px, transparent 1px) 0 0 / 32px 32px,
+    #fff5f8;
+}
+.nt-pill {
+  border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+.st-washi .nt-pill { border-radius: 4px 14px 4px 14px; }
+.nt-card {
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 18px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.06);
+}
+.st-sticker-journal .nt-card {
+  border-width: 3px;
+  border-color: #ffffff !important;
+  box-shadow: 0 3px 8px rgba(138, 90, 59, 0.18);
+}
+.st-washi .nt-card { border-radius: 6px 20px 6px 20px; }
+.st-korean-diary .nt-card { border-radius: 24px; }
+.nt-tape {
+  position: absolute;
+  top: 10px;
+  width: 72px;
+  height: 20px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.nt-tape-l { left: -14px; transform: rotate(-32deg); background: repeating-linear-gradient(45deg, rgba(244, 167, 195, 0.55) 0 8px, rgba(255, 255, 255, 0.55) 8px 16px); }
+.nt-tape-r { right: -14px; transform: rotate(32deg); background: repeating-linear-gradient(45deg, rgba(168, 230, 207, 0.55) 0 8px, rgba(255, 255, 255, 0.55) 8px 16px); }
+.st-washi .nt-tape-l { background: rgba(143, 169, 152, 0.5); }
+.st-washi .nt-tape-r { background: rgba(201, 168, 106, 0.5); }
+.nt-card-tape {
+  position: absolute;
+  top: -8px;
+  right: 14px;
+  width: 44px;
+  height: 14px;
+  transform: rotate(4deg);
+  background: rgba(246, 210, 122, 0.65);
+  pointer-events: none;
 }
 </style>

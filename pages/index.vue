@@ -165,7 +165,7 @@ function clearFilters() {
               開始排行程
               <ArrowRightIcon />
             </button>
-            <p class="text-mini text-[#566C7C]">4 款手冊風格＋季節裝飾・免登入</p>
+            <p class="text-mini text-[#566C7C]">7 款手冊風格＋季節裝飾・免登入</p>
           </div>
 
           <!-- 次要入口：同一張卡、同一種樣式（我的行程在上方導覽列已有，不重複） -->

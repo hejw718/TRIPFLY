@@ -23,7 +23,10 @@ const emit = defineEmits<{
   (e: 'select-season-style', style: SeasonCardStyle | null): void
 }>()
 
-const THEME_THUMB_STICKER = { bento: 'bowl', squishy: 'star', crayon: 'sun' } as const
+const THEME_THUMB_STICKER = {
+  bento: 'bowl', squishy: 'star', crayon: 'sun',
+  'sticker-journal': 'heartcam', washi: 'flower', 'korean-diary': 'cloud'
+} as const
 </script>
 
 <template>

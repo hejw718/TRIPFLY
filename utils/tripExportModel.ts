@@ -464,14 +464,19 @@ export function formatTripAsLineText(model: TripExportModel, handbookUrl?: strin
   return lines.join('\n')
 }
 
-export type AiImagePromptStyle = 'trinket-bento' | 'squishy-sticker' | 'blueprint-route' | 'crayon-kidcore'
+export type AiImagePromptStyle =
+  | 'trinket-bento' | 'squishy-sticker' | 'blueprint-route' | 'crayon-kidcore'
+  | 'sticker-journal' | 'washi-collage' | 'korean-diary'
 
-/** AI Prompt 沒有自己的風格選擇器，直接連動彈窗上方四款常駐風格 */
+/** AI Prompt 沒有自己的風格選擇器，直接連動彈窗上方常駐風格 */
 export const AI_PROMPT_STYLE_BY_THEME: Record<TripThemeId, AiImagePromptStyle> = {
   bento: 'trinket-bento',
   squishy: 'squishy-sticker',
   blueprint: 'blueprint-route',
-  crayon: 'crayon-kidcore'
+  crayon: 'crayon-kidcore',
+  'sticker-journal': 'sticker-journal',
+  washi: 'washi-collage',
+  'korean-diary': 'korean-diary'
 }
 
 export const AI_IMAGE_PROMPT_STYLES: Array<{
@@ -502,6 +507,24 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
     label: '童趣蠟筆手帳',
     description:
       '童趣蠟筆手帳風：溫潤畫紙米色 #FFFDF7，歪歪的手繪不規則圓角框線，高飽和蠟筆色（番茄紅 #EF5350、向日葵黃 #FFC107、草地綠 #4CAF50、天空藍 #29B6F6）；裝飾手繪微笑小太陽、彩色小花、蠟筆塗鴉波浪底線與 Q 版小車子，像小朋友的旅行日記。'
+  },
+  {
+    id: 'sticker-journal',
+    label: '貼紙手帳',
+    description:
+      '貼紙手帳風：奶油色點點紙底 #FBF3E4，暖棕 #8A5A3B 細線條；站卡是白底圓角卡、四角貼半透明紙膠帶，旁邊貼厚白邊裁切貼紙（飛機行李箱、熊兔逛街、湯碗、城堡樂園這類可愛小圖），天數標籤是紅棕色雲朵形貼紙，像親手貼出來的旅行手帳。'
+  },
+  {
+    id: 'washi-collage',
+    label: '日式和紙',
+    description:
+      '日式和紙拼貼風：米色和紙底 #F5EFE3 帶纖維質感，鼠尾草綠 #8FA998 與淡金 #C9A86A 點綴；卡片邊緣是撕紙的不規則毛邊，標籤像小張和紙膠帶，金箔小點與細線裝飾，安靜留白多，像日式手帳拼貼。'
+  },
+  {
+    id: 'korean-diary',
+    label: '韓系日記',
+    description:
+      '韓系可愛日記風：粉彩粉 #FFF5F8 點點格紙底，薄荷綠 #A8E6CF 與粉紅 #F4A7C3 配色；卡片圓潤飽滿、大圓角，標籤是圓滾滾的膠囊，角落貼小小可愛貼紙（雲朵、愛心、星星），像韓系手帳日記。'
   }
 ]
 

@@ -249,4 +249,14 @@ onMounted(() => {
 .hs-crayon { font-family: 'Huninn', 'Noto Sans TC', sans-serif; }
 .hs-crayon .hs-card, .hs-crayon .hs-map { border: 2.5px solid #29b6f6; border-radius: 18px 8px 20px 10px / 10px 18px 8px 18px; }
 .hs-crayon .hs-card:nth-child(2) { border-color: #ef5350; }
+
+/* 05 貼紙手帳：奶油點點、白邊貼紙卡 */
+.hs-sticker-journal { background: radial-gradient(circle, rgba(138,90,59,0.14) 1.2px, transparent 1.7px) 0 0 / 16px 16px, #fbf3e4 !important; }
+.hs-sticker-journal .hs-card, .hs-sticker-journal .hs-map { border: 3px solid #ffffff; border-radius: 18px; box-shadow: 0 3px 8px rgba(138,90,59,0.2); }
+/* 06 日式和紙：米色、鼠尾草綠撕紙感框 */
+.hs-washi { background: #f5efe3 !important; }
+.hs-washi .hs-card, .hs-washi .hs-map { border: 2px solid #b9c4b2; border-radius: 8px 22px 8px 22px; box-shadow: 0 2px 0 rgba(201,168,106,0.4); }
+/* 07 韓系日記：粉彩點點、圓潤粉框 */
+.hs-korean-diary { background: radial-gradient(circle, rgba(244,167,195,0.35) 1.3px, transparent 1.8px) 0 0 / 15px 15px, #fff5f8 !important; }
+.hs-korean-diary .hs-card, .hs-korean-diary .hs-map { border: 2.5px solid #f3d3e0; border-radius: 24px; box-shadow: 0 3px 0 rgba(244,167,195,0.45); }
 </style>

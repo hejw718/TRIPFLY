@@ -2,7 +2,9 @@
  * 出門手冊、全程一張圖與 AI prompt 共用的風格主題。
  * 匯出彈窗選一次，手冊連結用 ?theme= 帶著走；沒有參數的舊連結維持原樣。
  */
-export type TripThemeId = 'bento' | 'squishy' | 'blueprint' | 'crayon'
+export type TripThemeId =
+  | 'bento' | 'squishy' | 'blueprint' | 'crayon'
+  | 'sticker-journal' | 'washi' | 'korean-diary'
 
 /** 沒選過風格時的樣子 */
 export const DEFAULT_TRIP_THEME: TripThemeId = 'bento'
@@ -15,7 +17,10 @@ export const TRIP_THEME_OPTIONS: Array<{
   { id: 'bento', label: '小物標本', dotColor: '#FF6B4A' },
   { id: 'squishy', label: '軟糖貼紙', dotColor: '#FF85A1' },
   { id: 'blueprint', label: '順路藍圖', dotColor: '#14437A' },
-  { id: 'crayon', label: '蠟筆手帳', dotColor: '#FFC107' }
+  { id: 'crayon', label: '蠟筆手帳', dotColor: '#FFC107' },
+  { id: 'sticker-journal', label: '貼紙手帳', dotColor: '#C08552' },
+  { id: 'washi', label: '日式和紙', dotColor: '#8FA998' },
+  { id: 'korean-diary', label: '韓系日記', dotColor: '#F4A7C3' }
 ]
 
 /** 各風格的紙張底色：PNG 匯出底色、換樣子面板縮圖共用 */
@@ -23,7 +28,10 @@ export const THEME_PAPER_BG: Record<TripThemeId, string> = {
   bento: '#FAF6EE',
   squishy: '#FFF4D6',
   blueprint: '#14437A',
-  crayon: '#FFFDF7'
+  crayon: '#FFFDF7',
+  'sticker-journal': '#FBF3E4',
+  washi: '#F5EFE3',
+  'korean-diary': '#FFF5F8'
 }
 
 /**
