@@ -433,6 +433,7 @@ export function buildCommunityItinerary(
   const allPasses = getRecommendedPassesFor(cityId, body.customDestination)
   const trial = buildTicketTrial({
     passes: allPasses,
+    fareContext: { cityId, customDestination: body.customDestination, placeHint: '' },
     stops: trialStops,
     segments: trialSegments,
     ownedPassIds: Array.isArray(body.ownedPassIds) ? body.ownedPassIds : []

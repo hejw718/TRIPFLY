@@ -12,6 +12,8 @@ import {
   shortPassName,
 } from '~/utils/ticketBinding'
 import { classifyLeg } from '~/utils/legOperator'
+import { getDestinationCurrency } from '~/utils/destination'
+import { transitFareLocal, type FareContext } from '~/utils/transitFare'
 import { resolvePassRule, type PassRule } from '~/utils/passRules'
 import { isAirportSegmentByName } from '~/utils/segmentPassLabel'
 
@@ -156,9 +158,24 @@ function stopTicketEstimate(stop: TrialStop): number | null {
   return null
 }
 
-// 交通單程粗估（NT$）：市區一段約 60，跨城特急依距離放大。
-// 只是回本判斷的量級參考，文案一律標「粗估」。
-function segmentFareEstimate(segment: TrialSegment, operator?: TransportOperator): number {
+/**
+ * 交通單程票價（NT$）：有官方票價就以 utils/transitFare 為準（跟每日交通費同一份），
+ * 查不到才退回粗估級距。X 被高估會讓票券顯得比實際更值得買。
+ */
+function segmentFareEstimate(
+  segment: TrialSegment,
+  operator?: TransportOperator,
+  fareContext?: FareContext,
+): number {
+  if (fareContext) {
+    const local = transitFareLocal(segment)
+    if (local) {
+      const currency = getDestinationCurrency(fareContext.cityId, fareContext.customDestination)
+      if (currency && currency.code === local.currency) {
+        return Math.round(local.amount * currency.rateToTwd)
+      }
+    }
+  }
   const km = segment.distanceKm || 0
   if (/機場|airport/i.test(`${segment.fromName} ${segment.toName}`)) {
     // 地鐵進機場（例如福岡機場線）就是市區票價，不能用機場接送量級估。
@@ -335,8 +352,10 @@ export function buildTicketTrial(input: {
   stops: TrialStop[]
   segments: TrialSegment[]
   ownedPassIds?: string[]
+  /** 給了就用官方票價算單程票；沒給維持粗估級距 */
+  fareContext?: FareContext
 }): TicketTrial {
-  const { passes, stops, segments } = input
+  const { passes, stops, segments, fareContext } = input
   const ownedIds = new Set(input.ownedPassIds || [])
   const maxTripDay = Math.max(
     1,
@@ -346,7 +365,7 @@ export function buildTicketTrial(input: {
 
   const enriched: EnrichedSegment[] = segments.map((segment) => {
     const classification = classifyLeg(segment)
-    const fareTwd = segmentFareEstimate(segment, classification.operator)
+    const fareTwd = segmentFareEstimate(segment, classification.operator, fareContext)
     return {
       ...segment,
       key: `${segment.dayNumber}:${segment.index}`,

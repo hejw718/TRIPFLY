@@ -65,3 +65,47 @@ describe('dayTransportCost', () => {
     expect(day.transport?.legCount).toBe(2)
   })
 })
+
+describe('東京的範圍框：近郊不能套東京 Metro 票價', () => {
+  const tokyoLeg = (over: Partial<TransportLeg>): TransportLeg => ({
+    modeLabel: '大眾運輸', distanceKm: 5, fromName: 'A', toName: 'B',
+    fromCity: '東京', toCity: '東京',
+    fromLat: 35.6812, fromLng: 139.7671, toLat: 35.6896, toLng: 139.7006, ...over,
+  })
+
+  it('23 區內照樣算得出票價', () => {
+    expect(transitFareLocal(tokyoLeg({}))).toEqual({ currency: 'JPY', amount: 178 })
+    expect(transitFareLocal(tokyoLeg({ distanceKm: 9 }))).toEqual({ currency: 'JPY', amount: 209 })
+  })
+  it('鎌倉到江之島（江ノ電）不算東京 Metro', () => {
+    expect(transitFareLocal(tokyoLeg({ distanceKm: 8, fromLat: 35.3192, fromLng: 139.5467, toLat: 35.2996, toLng: 139.4817 }))).toBeNull()
+  })
+  it('橫濱市內不算東京 Metro', () => {
+    expect(transitFareLocal(tokyoLeg({ distanceKm: 5, fromLat: 35.4558, fromLng: 139.6317, toLat: 35.4437, toLng: 139.638 }))).toBeNull()
+  })
+  it('河口湖不算東京 Metro', () => {
+    expect(transitFareLocal(tokyoLeg({ distanceKm: 6, fromLat: 35.5006, fromLng: 138.7554, toLat: 35.4876, toLng: 138.7731 }))).toBeNull()
+  })
+  it('沒有座標就不猜', () => {
+    expect(transitFareLocal({ ...tokyoLeg({}), fromLat: undefined, fromLng: undefined })).toBeNull()
+  })
+})
+
+describe('沒有距離就是「不知道」，不是最低票價', () => {
+  it('搭車段：距離缺漏或為 0 都回 null', () => {
+    expect(transitFareLocal(leg({ distanceKm: undefined }))).toBeNull()
+    expect(transitFareLocal(leg({ distanceKm: 0 }))).toBeNull()
+    expect(transitFareLocal(leg({ distanceKm: 5 }))).toEqual({ currency: 'KRW', amount: 1600 })
+  })
+  it('一天的交通費：沒距離的段算進 unpricedCount', () => {
+    const r = dayTransportCost([leg({ distanceKm: 5 }), leg({ distanceKm: 8 }), leg({ distanceKm: undefined })], busan)
+    expect(r.legCount).toBe(2)
+    expect(r.unpricedCount).toBe(1)
+    expect(r.amountTwd).toBe(dayTransportCost([leg({ distanceKm: 5 }), leg({ distanceKm: 8 })], busan).amountTwd)
+  })
+  it('計程車段沒距離也不收起跳價', () => {
+    const taxi = (km?: number) => leg({ modeLabel: '計程車（估算）', distanceKm: km })
+    expect(dayTransportCost([taxi(undefined)], busan)).toEqual({ amountTwd: 0, legCount: 0, unpricedCount: 1 })
+    expect(dayTransportCost([taxi(5)], busan).legCount).toBe(1)
+  })
+})

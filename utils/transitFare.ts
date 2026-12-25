@@ -35,7 +35,8 @@ const SYSTEMS: FareSystem[] = [
   { city: /濟州/, currency: 'KRW', bands: [[30, 1150]] },
   // 東京 Metro：IC 1–6 km ¥178、7–11 ¥209、12–19 ¥252、20–27 ¥293、28–40 ¥324
   // https://www.tokyometro.jp/lang_en/ticket/types/regular/index.html（官網擋自動讀取，數字取自該頁搜尋摘要）
-  { city: /東京/, currency: 'JPY', bands: [[6, 178], [11, 209], [19, 252], [27, 293], [40, 324]] },
+  // 範圍限 23 區：橫濱、鎌倉、江之島、河口湖 cityName 也是「東京」，不能套 Metro 票價
+  { city: /東京/, box: { latMin: 35.53, latMax: 35.83, lngMin: 139.56, lngMax: 139.93 }, currency: 'JPY', bands: [[6, 178], [11, 209], [19, 252], [27, 293], [40, 324]] },
   // 大阪 Metro：3 km ¥190、7 ¥240、13 ¥290、19 ¥340、以上 ¥390（大阪市區範圍）
   // https://subway.osakametro.co.jp/guide/fare/fare/price.php
   { city: /京阪神|大阪/, box: { latMin: 34.57, latMax: 34.76, lngMin: 135.4, lngMax: 135.6 }, currency: 'JPY', bands: [[3, 190], [7, 240], [13, 290], [19, 340], [30, 390]] },
@@ -93,7 +94,9 @@ export function transitFareLocal(leg: TransportLeg): { currency: string; amount:
   // 兩端城市都要屬於同一個票價系統；暫定住宿那類沒寫城市的站看另一端（跨城自然對不上）
   const cities = [leg.fromCity, leg.toCity].filter((c): c is string => Boolean(c?.trim()))
   if (cities.length === 0) return null
-  const km = leg.distanceKm ?? 0
+  // 沒有距離就不是「最低票價」，是「不知道」
+  if (typeof leg.distanceKm !== 'number' || !(leg.distanceKm > 0)) return null
+  const km = leg.distanceKm
   const sys = SYSTEMS.find(
     (s) =>
       cities.every((c) => s.city.test(c)) &&
@@ -115,7 +118,8 @@ export function dayTransportCost(legs: TransportLeg[], ctx: FareContext): Planne
     if (kind === 'walk' || kind === 'car') continue
     let twd: number | null = null
     if (kind === 'taxi') {
-      const fare = estimateTaxiFare(leg.distanceKm ?? 0, ctx.placeHint)
+      const km = typeof leg.distanceKm === 'number' && leg.distanceKm > 0 ? leg.distanceKm : null
+      const fare = km === null ? null : estimateTaxiFare(km, ctx.placeHint)
       twd = fare ? toTwd(TAXI_CURRENCY[fare.symbol] || '', fare.amount) : null
     } else if (kind === 'transit') {
       const fare = transitFareLocal(leg)

@@ -468,6 +468,12 @@ export function usePlannerPasses(options: {
     );
     return buildTicketTrial({
       passes: cityRecommendedPasses.value,
+      // 單程票用官方票價算（跟每日交通費同一份），查不到才退回粗估級距
+      fareContext: {
+        cityId: state.value.cityId,
+        customDestination: state.value.customDestination,
+        placeHint: "",
+      },
       stops,
       segments: tripSegments.value,
       ownedPassIds: state.value.ownedPassIds || [],
