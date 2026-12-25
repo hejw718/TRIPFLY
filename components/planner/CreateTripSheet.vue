@@ -7,7 +7,7 @@ import TripCreatorForm from '~/components/planner/TripCreatorForm.vue'
 import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 
-const props = defineProps<{ open: boolean }>()
+const props = defineProps<{ open: boolean; initialAction?: 'paste' }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const step = ref<'choose' | 'auto'>('choose')
@@ -40,6 +40,7 @@ watch(
   async (open) => {
     if (!import.meta.client) return
     if (open) {
+      if (props.initialAction === 'paste') { startPasteCheck(); return }
       step.value = 'choose'
       creator.resetForm()
       previouslyFocused = document.activeElement as HTMLElement | null

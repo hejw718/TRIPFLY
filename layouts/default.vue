@@ -34,6 +34,7 @@ function scanLocalSavedTrips() {
 const navItems = computed(() => [
   { label: '首頁', to: '/', matchPrefixes: [] as string[] },
   { label: '行程攻略', to: '/itinerary', matchPrefixes: ['/itinerary'] },
+  { label: '站點', to: '/pool', matchPrefixes: ['/pool'] },
   {
     label: '我的行程',
     to: '/my-trips',
@@ -220,7 +221,7 @@ onBeforeUnmount(() => {
       <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 行程攻略 / 我的行程 / 分帳） -->
       <nav
         v-if="!isPlannerRoute"
-        class="md:hidden border-t border-[#EEF3F6] bg-white/80 grid grid-cols-4 text-center"
+        class="md:hidden border-t border-[#EEF3F6] bg-white/80 grid grid-cols-5 text-center"
         aria-label="行動版主導覽"
       >
         <NuxtLink
@@ -234,7 +235,7 @@ onBeforeUnmount(() => {
               : 'border-transparent text-[#566C7C]'
           "
         >
-          <span>{{ item.label }}</span>
+          <span>{{ item.label === '我的行程' ? '行程' : item.label }}</span>
           <span
             v-if="item.badge && item.badge > 0"
             class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-mini leading-none font-semibold"

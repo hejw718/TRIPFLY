@@ -2,13 +2,6 @@
 import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import CreateTripSheet from "~/components/planner/CreateTripSheet.vue";
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
-import ItineraryFilters from '~/components/itinerary/ItineraryFilters.vue'
-import {
-  DEFAULT_ITINERARY_FILTERS,
-  filterItineraries,
-  hasActiveItineraryFilters,
-  type ItineraryFilters as ItineraryFilterState
-} from '~/utils/itineraryFilters'
 import HomeHandbookShowcase from '~/components/visual/HomeHandbookShowcase.vue'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { itinerarySortTime } from '~/utils/publishDate'
@@ -113,28 +106,20 @@ const { data: allItineraries } = await useFetch<PublicItinerary[]>('/api/itinera
   default: () => PUBLIC_ITINERARIES
 })
 
-const filters = ref<ItineraryFilterState>({ ...DEFAULT_ITINERARY_FILTERS })
-
-// 首頁推薦只出現最新六個：先依篩選過濾，再依公開日期（無公開日的用更新日）
-// 新到舊排序取前 6，完整清單在 /itinerary 行程攻略列表頁。
-const filteredItineraries = computed(() => {
-  const list = filterItineraries(
-    allItineraries.value || PUBLIC_ITINERARIES,
-    filters.value
-  )
-  return list
+// 首頁只放最新三篇現成的，篩選留在 /itinerary（篩選器比內容重就拿掉）。
+const filteredItineraries = computed(() =>
+  (allItineraries.value || PUBLIC_ITINERARIES)
     .map((item, index) => ({ item, index }))
-    .sort(
-      (a, b) =>
-        itinerarySortTime(b.item) - itinerarySortTime(a.item) || a.index - b.index
-    )
-    .slice(0, 6)
+    .sort((a, b) => itinerarySortTime(b.item) - itinerarySortTime(a.item) || a.index - b.index)
+    .slice(0, 3)
     .map(({ item }) => item)
-})
+)
 
-function clearFilters() {
-  filters.value = { ...DEFAULT_ITINERARY_FILTERS }
-}
+// 個人化帶 client-only 動態載入：規劃器運算不進首頁 SSR bundle
+const HomeTripBand = defineAsyncComponent(() => import('~/components/home/HomeTripBand.vue'))
+const mounted = ref(false)
+onMounted(() => { mounted.value = true })
+const pasteEntry = ref(false)
 
 
 </script>
@@ -168,24 +153,27 @@ function clearFilters() {
             <p class="text-mini text-[#566C7C]">7 款手冊風格＋季節裝飾・免登入</p>
           </div>
 
+          <button
+            type="button"
+            class="mx-auto mt-4 block w-full max-w-[360px] rounded-[20px] border border-dashed border-[#9FB4A8] bg-[#F7FAF8] px-4 py-3 text-left transition-colors hover:border-[#4A6B5D] md:mx-0"
+            data-testid="home-paste-trip"
+            @click="pasteEntry = true; showCreateTrip = true"
+          >
+            <span class="block text-desc font-bold text-[#1E3240]">已經有行程了？貼進來</span>
+            <span class="mt-0.5 block text-mini leading-relaxed text-[#566C7C]">貼上自己排好的行程，照你的時間、住宿和巴士建好，幫你看哪天太趕、哪段接不上。</span>
+            <span class="mt-2 flex flex-wrap gap-1.5">
+              <span class="rounded-full bg-white px-2.5 py-0.5 text-mini text-[#4A6B5D]">網路行程文字</span>
+              <span class="rounded-full bg-white px-2.5 py-0.5 text-mini text-[#4A6B5D]">IG 連結</span>
+              <span class="rounded-full bg-white px-2.5 py-0.5 text-mini text-[#4A6B5D]">訂房確認信</span>
+            </span>
+          </button>
+
           <!-- 次要入口：同一張卡、同一種樣式（我的行程在上方導覽列已有，不重複） -->
           <div class="mx-auto mt-5 max-w-[360px] overflow-hidden rounded-[20px] border border-[#E6EEF3] bg-[#F7FAFB] text-left md:mx-0">
             <NuxtLink
-              v-if="myTrips.length > 0"
-              :to="`/planner/${myTrips[0].id}`"
-              class="flex items-center gap-3 px-4 py-3 hover:bg-[#EEF3F6]"
-              data-testid="home-continue-trip"
-            >
-              <span class="min-w-0 flex-1">
-                <span class="block text-mini text-[#566C7C]">繼續編輯</span>
-                <span class="block truncate text-desc font-bold text-[#1E3240]">{{ myTrips[0].title }}</span>
-              </span>
-              <ArrowRightIcon class="shrink-0 text-[#566C7C]" />
-            </NuxtLink>
-            <NuxtLink
               to="/split"
               class="flex items-center gap-3 px-4 py-3 hover:bg-[#EEF3F6]"
-              :class="myTrips.length > 0 ? 'border-t border-[#E6EEF3]' : ''"
+              
               data-testid="home-split"
             >
               <span class="min-w-0 flex-1">
@@ -203,37 +191,19 @@ function clearFilters() {
       </div>
     </section>
 
+    <HomeTripBand v-if="mounted && myTrips.length" />
+
     <!-- ==================== 2. 精選行程誌（手機一欄、桌機兩兩一排） ==================== -->
     <section id="itineraries" class="max-w-5xl mx-auto px-5 sm:px-8 pt-6 pb-10 sm:pt-8 sm:pb-16">
       <div class="mb-5 space-y-4 sm:mb-6 sm:space-y-4">
         <div class="space-y-1">
           <p class="text-xs text-[#4A6B5D] font-medium">
-            可直接複製的行程攻略
+            一鍵就有真的行程，複製後隨你改
           </p>
           <h2 class="text-page text-[#1E3240]">
-            沒想法？直接複製別人的
+            複製一篇現成的
           </h2>
         </div>
-
-        <ItineraryFilters
-          :itineraries="allItineraries || PUBLIC_ITINERARIES"
-          :filters="filters"
-          @update:filters="filters = $event"
-        />
-      </div>
-
-      <div v-if="!filteredItineraries.length" class="py-14 text-center">
-        <p class="text-sm text-[#566C7C]">
-          目前沒有符合這個篩選組合的行程，換個地區或天數看看。
-        </p>
-        <button
-          v-if="hasActiveItineraryFilters(filters)"
-          type="button"
-          class="mt-4 inline-flex items-center rounded-full border border-[#1E3240] px-6 font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
-          @click="clearFilters"
-        >
-          清除全部篩選
-        </button>
       </div>
 
       <!-- 全部行程同一種卡：手機一欄、平板兩欄、桌機三欄；篩選更新時卡片依序淡入（TransitionGroup，離場直接移除不閃跳） -->
@@ -258,7 +228,25 @@ function clearFilters() {
       </div>
 
     </section>
-    <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
+
+    <!-- 深色＝探索（還沒決定去哪）；數字 2026-12-25 實數，補池後要更新 -->
+    <section class="bg-[#1A2D34] text-white">
+      <div class="mx-auto grid max-w-5xl gap-8 px-5 py-10 sm:px-8 md:grid-cols-2">
+        <NuxtLink to="/pool" class="group block">
+          <p class="text-mini font-medium text-[#9FB4A8]">還在想去哪</p>
+          <p class="mt-2 text-page font-bold">522 站</p>
+          <p class="mt-1 text-desc leading-relaxed text-[#C7D3DB]">21 個城市的景點與餐廳，410 站標了最後查證日期。看到喜歡的，直接加進你的行程。</p>
+          <span class="mt-3 inline-block text-label font-medium text-white underline-offset-4 group-hover:underline">逛站點 →</span>
+        </NuxtLink>
+        <NuxtLink to="/guides" class="group block">
+          <p class="text-mini font-medium text-[#9FB4A8]">出發前先搞懂</p>
+          <p class="mt-2 text-page font-bold">機場與交通票券懶人包</p>
+          <p class="mt-1 text-desc leading-relaxed text-[#C7D3DB]">進城方式、套票怎麼買才划算，一次看完不用再查十篇。</p>
+          <span class="mt-3 inline-block text-label font-medium text-white underline-offset-4 group-hover:underline">看懶人包 →</span>
+        </NuxtLink>
+      </div>
+    </section>
+    <CreateTripSheet :open="showCreateTrip" :initial-action="pasteEntry ? 'paste' : undefined" @close="showCreateTrip = false; pasteEntry = false" />
   </div>
 </template>
 
