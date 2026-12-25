@@ -1,6 +1,6 @@
 // 分帳本的檢視：帳目按日期分組、某個人的明細（買了哪些、每項分多少）。只做計算，畫面在 SplitBillPanel。
 import { formatTripDayDate } from '~/utils/routeMath'
-import { expenseDate, expenseShares, expenseTwd, type SplitBook, type SplitExpense } from '~/utils/splitBill'
+import { expenseDate, expenseShares, expenseTwd, splitBalances, type SplitBook, type SplitExpense } from '~/utils/splitBill'
 
 export { expenseDate, localYmd } from '~/utils/splitBill'
 
@@ -90,5 +90,10 @@ export function memberDetail(book: SplitBook, memberId: string): MemberDetail {
     })
   }
   lines.sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-  return { paidTwd: Math.round(paidTwd), shareTwd: Math.round(shareTwd), netTwd: Math.round(paidTwd - shareTwd), lines }
+  // 總額跟結算圖片同一份（splitBalances 的最大餘額分配），不要自己 round：
+  // 3 人平分 1000 自己 round 會變 333，跟圖片上的 334 對不起來。
+  const bal = splitBalances(book).find((b) => b.memberId === memberId)
+  const paid = bal ? bal.paidTwd : Math.round(paidTwd)
+  const share = bal ? bal.shareTwd : Math.round(shareTwd)
+  return { paidTwd: paid, shareTwd: share, netTwd: paid - share, lines }
 }

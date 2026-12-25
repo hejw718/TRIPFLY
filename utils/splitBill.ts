@@ -374,6 +374,21 @@ export interface SplitBalance {
   netTwd: number
 }
 
+/**
+ * 小數金額分配成整數，合計完全等於 round(總額)：最大餘額法。
+ * 各自 Math.round 的話，3 人平分 1000 會變成 333×3 = 999，
+ * 而結算圖片上的總花費寫 1000——整組旅伴都會看到對不起來。
+ * 金額都是非負數，所以要補的餘數一定落在 0〜n。
+ */
+function allocateRounded(exact: number[]): number[] {
+  const target = Math.round(exact.reduce((sum, v) => sum + v, 0))
+  const out = exact.map((v) => Math.floor(v))
+  let rest = target - out.reduce((sum, v) => sum + v, 0)
+  const byFrac = exact.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((x, y) => y.frac - x.frac)
+  for (let k = 0; k < byFrac.length && rest > 0; k++, rest--) out[byFrac[k].i] += 1
+  return out
+}
+
 /** 每個人付了多少、該分攤多少（台幣，四捨五入到元） */
 export function splitBalances(book: SplitBook): SplitBalance[] {
   const paid = new Map<string, number>()
@@ -389,11 +404,18 @@ export function splitBalances(book: SplitBook): SplitBalance[] {
     repaid.set(r.from, (repaid.get(r.from) || 0) + r.amountTwd)
     repaid.set(r.to, (repaid.get(r.to) || 0) - r.amountTwd)
   }
-  return book.members.map((m) => {
-    const p = paid.get(m.id) || 0
-    const s = share.get(m.id) || 0
-    return { memberId: m.id, name: m.name, paidTwd: Math.round(p), shareTwd: Math.round(s), netTwd: Math.round(p - s + (repaid.get(m.id) || 0)) }
-  })
+  // 先算精確值再一起分配，不要各自 round（見 allocateRounded）。
+  // 還款本來就是整數，一筆還款對 from 加、對 to 減，全員加總恆為 0。
+  const ids = book.members.map((m) => m.id)
+  const paidTwd = allocateRounded(ids.map((id) => paid.get(id) || 0))
+  const shareTwd = allocateRounded(ids.map((id) => share.get(id) || 0))
+  return book.members.map((m, i) => ({
+    memberId: m.id,
+    name: m.name,
+    paidTwd: paidTwd[i],
+    shareTwd: shareTwd[i],
+    netTwd: paidTwd[i] - shareTwd[i] + Math.round(repaid.get(m.id) || 0)
+  }))
 }
 
 export interface SplitTransfer {

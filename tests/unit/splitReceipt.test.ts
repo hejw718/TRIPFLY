@@ -37,7 +37,10 @@ describe('逐項分帳', () => {
     expect(Math.round(shares.get(c)!)).toBe(13200)
     const bal = splitBalances(r.book)
     expect(bal.find((x) => x.memberId === c)?.shareTwd).toBe(330)
-    expect(settleUp(r.book).map((t) => t.amountTwd).sort()).toEqual([248, 330])
+    // 33000 × 0.025 = 825 台幣，三人應分 247.5 / 247.5 / 330。
+    // 舊做法各自 round 會變成 248+248+330=826，比總額多 1；
+    // 改成最大餘額法後是 248+247+330=825，結算跟著變成 247。
+    expect(settleUp(r.book).map((t) => t.amountTwd).sort()).toEqual([247, 330])
   })
 
   it('折扣（總額比合計少）按比例扣', () => {

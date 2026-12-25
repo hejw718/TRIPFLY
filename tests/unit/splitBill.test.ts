@@ -105,3 +105,52 @@ describe('sanitizeSplitBook', () => {
     expect(sanitizeSplitBook(null).title).toBe('旅行分帳')
   })
 })
+
+describe('分攤進位：各人加總要等於總花費', () => {
+  function evenBook(people: number, amount: number) {
+    const ids = 'abcdefghij'.slice(0, people).split('').map((m) => `m-${m}0000`)
+    return sanitizeSplitBook({
+      title: 't',
+      localCode: 'TWD',
+      localLabel: 'TWD',
+      rateToTwd: 1,
+      members: ids.map((id, i) => ({ id, name: `P${i}` })),
+      expenses: [
+        {
+          id: 'e-x10000',
+          title: 't',
+          amount,
+          currency: 'TWD',
+          paidBy: ids[0],
+          among: ids,
+          createdAt: '2027-01-01T00:00:00Z',
+        },
+      ],
+      repayments: [],
+    })
+  }
+
+  // 各自 Math.round 的話 3 人平分 1000 會變成 333×3＝999，
+  // 但結算圖片上的總花費寫 1000，整組旅伴都看得到對不起來。
+  it.each([
+    [3, 1000],
+    [3, 100],
+    [6, 1000],
+    [7, 1000],
+    [9, 100],
+    [3, 1],
+    [2, 999],
+  ])('%i 人平分 %i 元：分攤與已付加總都等於總額，net 加總為 0', (people, amount) => {
+    const book = evenBook(people, amount)
+    const balances = splitBalances(book)
+    const total = splitTotalTwd(book)
+    expect(balances.reduce((sum, b) => sum + b.shareTwd, 0)).toBe(total)
+    expect(balances.reduce((sum, b) => sum + b.paidTwd, 0)).toBe(total)
+    expect(balances.reduce((sum, b) => sum + b.netTwd, 0)).toBe(0)
+  })
+
+  it('差額補在餘數最大的人身上，不會有人被多扣超過 1 元', () => {
+    const balances = splitBalances(evenBook(3, 1000))
+    expect(balances.map((b) => b.shareTwd).sort((a, b) => b - a)).toEqual([334, 333, 333])
+  })
+})
