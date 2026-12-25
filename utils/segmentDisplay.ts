@@ -65,6 +65,12 @@ function verifiedStationFor(place: Place): string {
   if (isPlaceholderHotelPlace(place)) {
     const namedHub = place.name.match(/暫以(.+站)出發/)?.[1]?.trim()
     if (namedHub) return namedHub
+    // 範本住宿區帶查證車站（榮一帶＋榮站名城線）：車站名跟住宿區對得上才用，
+    // 對不上（舊資料別城市樞紐）照舊不用，防跨城市污染
+    if (own) {
+      const stationBase = own.replace(/[（(].*$/, '').replace(/站$/, '').trim()
+      if (stationBase && place.name.includes(stationBase)) return own
+    }
     // 名稱是「暫以 XX 市中心出發」：不是樞紐站出發，不用 cityId 猜樞紐
     if (/市中心出發/.test(place.name)) return ''
     const hub = CITY_HUB_NAMES[place.cityId]

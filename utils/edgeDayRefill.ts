@@ -216,7 +216,8 @@ export function refillEdgeDaysForFlight(
         stops[dropIdx - 1] = { ...stops[dropIdx - 1], segment: undefined, segmentPass: undefined }
       }
       day = stopsToDay(day, stops)
-      if (!dropped.id.startsWith('meal-')) removedNames.push(dropped.name)
+      // 餐食卡被修剪掉也要明說（早班機趕不上原本的早餐），不能默默消失
+      removedNames.push(dropped.name)
     }
     // 站都移完了還超界，多半是晚班機生成時把開跑挪晚（11:09 出門）：
     // 班機改早後出發時間要跟著提早，不然只剩住宿→機場還是趕不上

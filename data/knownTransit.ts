@@ -244,6 +244,18 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'nagoya-unafuji', b: 'nagoya-inuyama-jokamachi', transitMinutes: 45, transitLine: '名鐵名古屋站搭快速特急往犬山，犬山站步行約 10 分', carMinutes: 45, nameRadiusKm: 2 },
   { a: 'nagoya-houraiken', b: 'nagoya-inuyama-castle', transitMinutes: 60, transitLine: '地鐵到名古屋站換名鐵快速特急往犬山', carMinutes: 50, nameRadiusKm: 2 },
   { a: 'nagoya-unafuji', b: 'nagoya-railway-park', transitMinutes: 30, transitLine: '名古屋站搭青波線往金城埠頭', carMinutes: 25, nameRadiusKm: 1.5 },
+  // 名古屋 5 天範本近郊段（2026-12-25 查證各官方交通頁，含兩端步行候車估門到門）：
+  // 吉卜力公園：榮搭東山線到藤丘約 25 分，換 Linimo 到愛・地球博記念公園約 15 分再步行；
+  // 麵包超人：名古屋站前名鐵巴士中心高速巴士約 50 分到長島溫泉；
+  // 常滑：名鐵常滑線榮／名古屋方向約 40 分，常滑站到中部機場約 5 分
+  { a: 'nagoya-oasis21', b: 'nagoya-ghibli-park', transitMinutes: 60, transitLine: '東山線到藤丘換 Linimo 往愛・地球博記念公園', carMinutes: 40, nameRadiusKm: 2 },
+  { a: 'nagoya-oasis21', b: 'nagoya-anpanman', transitMinutes: 80, transitLine: '地鐵到名古屋站，名鐵巴士中心高速巴士往長島溫泉', carMinutes: 55, nameRadiusKm: 2 },
+  { a: 'nagoya-parco', b: 'nagoya-anpanman', transitMinutes: 80, transitLine: '地鐵到名古屋站，名鐵巴士中心高速巴士往長島溫泉', carMinutes: 55, nameRadiusKm: 1.5 },
+  { a: 'nagoya-oasis21', b: 'nagoya-tokoname', transitMinutes: 55, transitLine: '名鐵常滑線往常滑（金山換車）', carMinutes: 45, nameRadiusKm: 2 },
+  // 熱田午餐後去大須：名鐵神宮前到金山約 4 分，換名城線到上前津步行進大須（2026-12-25 查證估門到門）
+  { a: 'nagoya-miyakishimen', b: 'nagoya-osu', transitMinutes: 30, transitLine: '名鐵神宮前到金山換名城線到上前津，步行進大須', carMinutes: 20, nameRadiusKm: 1 },
+  // 常滑站到中部國際機場名鐵一站約 5 分（2026-12-25 查證，含步行候車）
+  { a: 'nagoya-tokoname', b: 'airport-ngo', transitMinutes: 15, transitLine: '名鐵常滑線常滑站搭一站到中部國際機場', carMinutes: 10, nameRadiusKm: 1 },
   // 東京⇄橫濱（2026-12-25 查證：東京站 JR 東海道線到橫濱約 26 分 ¥530；
   // 澀谷東急東橫線特急到橫濱約 25–33 分 ¥310，直通港未來線到元町・中華街；
   // 含兩端步行候車估門到門）

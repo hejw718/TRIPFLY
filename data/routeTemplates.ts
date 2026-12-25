@@ -19,6 +19,8 @@ export interface RouteTemplateDay {
   /** 住宿區中心座標（佔位住宿順路計算用，非真實飯店） */
   lodgingLat: number
   lodgingLng: number
+  /** 住宿區查證車站（佔位住宿移動段寫得出搭哪條線，如榮站名城線） */
+  lodgingStation?: string
   stops: RouteTemplateStop[]
 }
 export interface RouteTemplate {
@@ -291,6 +293,62 @@ export const ROUTE_TEMPLATES: RouteTemplate[] = [
           { placeId: 'kansai-osaka-castle', stayMinutes: 90 },
           { placeId: 'kansai-osaka-history-museum', stayMinutes: 60 },
           { placeId: 'kansai-umeda', stayMinutes: 45 }
+        ]
+      }
+    ]
+  },
+  {
+    // 名古屋 5 天：城與榮吃逛 → 吉卜力整天 → 麵包超人回榮逛 PARCO 吃燒鳥 →
+    // 熱田大須 → 常滑順路去機場。排法來自 Threads 分享
+    // （@_orangeqq 名古屋 5 天，吉卜力公園＋麵包超人博物館串連），
+    // 站點查證補池後串成五天，住榮。只套自訂目的地「名古屋」。
+    id: 'nagoya-5d',
+    cityId: 'busan',
+    days: 5,
+    style: 'classic',
+    source: 'https://www.threads.com/@_orangeqq/post/DhVcEoGIy9Y',
+    destinationName: '名古屋',
+    dayPlans: [
+      {
+        title: '名古屋城與榮', lodgingArea: '榮', lodgingLat: 35.168, lodgingLng: 136.908, lodgingStation: '榮站（地鐵名城線）',
+        stops: [
+          { placeId: 'nagoya-castle', stayMinutes: 105 },
+          { placeId: 'nagoya-houraiken', meal: 'lunch' },
+          { placeId: 'nagoya-harbs-sakae', stayMinutes: 60 },
+          { placeId: 'nagoya-oasis21', stayMinutes: 45 },
+          { placeId: 'nagoya-yabaton', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '吉卜力公園整天', lodgingArea: '榮', lodgingLat: 35.168, lodgingLng: 136.908, lodgingStation: '榮站（地鐵名城線）',
+        stops: [
+          { placeId: 'nagoya-ghibli-park' },
+          // 吉卜力 17:00 閉園，回榮吃手羽先晚餐（不寫園內晚餐）
+          { placeId: 'nagoya-yamachan', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '麵包超人與榮', lodgingArea: '榮', lodgingLat: 35.168, lodgingLng: 136.908, lodgingStation: '榮站（地鐵名城線）',
+        stops: [
+          { placeId: 'nagoya-anpanman', stayMinutes: 150 },
+          { placeId: 'nagoya-anpanman-peko', meal: 'lunch' },
+          { placeId: 'nagoya-parco', stayMinutes: 45 },
+          { placeId: 'nagoya-senkame', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '熱田與大須', lodgingArea: '榮', lodgingLat: 35.168, lodgingLng: 136.908, lodgingStation: '榮站（地鐵名城線）',
+        stops: [
+          { placeId: 'nagoya-atsuta-jingu', stayMinutes: 75 },
+          { placeId: 'nagoya-miyakishimen', meal: 'lunch' },
+          { placeId: 'nagoya-osu', stayMinutes: 120 },
+          { placeId: 'nagoya-hanaoka', meal: 'dinner' }
+        ]
+      },
+      {
+        title: '常滑去機場', lodgingArea: '榮', lodgingLat: 35.168, lodgingLng: 136.908, lodgingStation: '榮站（地鐵名城線）',
+        stops: [
+          { placeId: 'nagoya-tokoname', stayMinutes: 90 }
         ]
       }
     ]
