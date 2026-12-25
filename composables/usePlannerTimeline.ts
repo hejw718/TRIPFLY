@@ -10,17 +10,13 @@ import type { Place, PlannerState } from "~/types/travel";
 import { inferDestinationText } from "~/utils/destination";
 import {
   airportWaitSummary,
-  computeDayTimeline,
   formatDurationZh,
   isAirportPlace,
   segmentTimeAccounting,
   tripDayDateString,
 } from "~/utils/routeMath";
-import {
-  buildBaseStopsFromTimeline,
-  computeDelayedSchedule,
-  getDestinationNow,
-} from "~/utils/scheduleDelay";
+import { buildDayStops } from '~/utils/dayStops';
+import { getDestinationNow } from "~/utils/scheduleDelay";
 
 type PlannerDay = PlannerState["days"][number];
 
@@ -99,29 +95,22 @@ export function usePlannerTimeline(options: {
 }) {
   const { state, currentDay, currentDayPlaces, lockedStopIndices } = options;
 
-  const currentDayTimeline = computed(() =>
-    computeDayTimeline(
-      currentDayPlaces.value,
-      currentDay.value?.dayNumber || 1,
-      currentDay.value?.transportMode || state.value.transportMode,
-      state.value.flight,
-      currentDay.value?.stayOverrides,
-      currentDay.value?.startTime,
-      currentDay.value?.stopStartOverrides,
-      currentDay.value?.segmentOverrides,
-    ),
+  // 時間軸與套上鎖定後的實際時間都來自 utils/dayStops 的同一條鏈（首頁也呼叫它）
+  const dayStops = computed(() =>
+    buildDayStops({
+      places: currentDayPlaces.value,
+      dayNumber: currentDay.value?.dayNumber || 1,
+      transportMode: currentDay.value?.transportMode || state.value.transportMode,
+      flight: state.value.flight,
+      stayOverrides: currentDay.value?.stayOverrides,
+      startTime: currentDay.value?.startTime,
+      stopStartOverrides: currentDay.value?.stopStartOverrides,
+      segmentOverrides: currentDay.value?.segmentOverrides,
+      lockedStopIndices: lockedStopIndices.value,
+    }),
   );
-
-  // 套上固定行程鎖定後的實際時間（鎖定站維持原訂、前站超時會標衝突）
-  const delayedStops = computed(() => {
-    const baseStops = buildBaseStopsFromTimeline(
-      currentDayPlaces.value,
-      currentDayTimeline.value,
-      currentDay.value?.transportMode || state.value.transportMode,
-      currentDay.value?.segmentOverrides,
-    );
-    return computeDelayedSchedule(baseStops, new Set(lockedStopIndices.value), {});
-  });
+  const currentDayTimeline = computed(() => dayStops.value.timeline);
+  const delayedStops = computed(() => dayStops.value.stops);
 
   // 回程機場等待只在最後一站講一次（僅最後一天、末站是機場時）：
   // 以「抵達機場」（末站開始）到起飛的總時長為準，不再切成停留 90 分＋等待 152 分兩段。

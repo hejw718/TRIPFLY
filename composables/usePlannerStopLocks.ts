@@ -2,6 +2,7 @@
 // 以站點 index 為鍵、每天一份存在 localStorage（tripfly_delay_<行程 id>_d<第幾天>，
 // 沿用舊 key 讓既有鎖定不會消失）；目前這天的狀態放在 ref，換天時重新讀取。
 // 舊版「旅途中手動延誤」已移除：讀到的舊延誤一律忽略，下次存檔時清掉。
+import { delayStorageKey } from '~/utils/dayStops'
 import { computed, ref, watch, type Ref } from 'vue'
 import type { PlannerState } from '~/types/travel'
 import { oldToNewIndexMap } from '~/utils/dayEdits'
@@ -45,7 +46,7 @@ export function usePlannerStopLocks(opts: PlannerStopLocksOptions) {
   const lockedStopIndices = ref<number[]>([])
 
   function keyForDay(dayNumber: number) {
-    return `tripfly_delay_${state.value.id}_d${dayNumber}`
+    return delayStorageKey(state.value.id, dayNumber)
   }
   const lockStorageKey = computed(() => keyForDay(currentDay.value?.dayNumber || 1))
 

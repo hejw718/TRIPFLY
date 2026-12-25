@@ -6,7 +6,13 @@ import { computed, onActivated, onMounted, onUnmounted, ref } from 'vue'
 import { listMyTrips } from '~/utils/myTrips'
 import { tripReadinessIssues, type ReadinessIssue } from '~/utils/tripReadiness'
 import { computeDayTimeline } from '~/utils/routeMath'
-import { getDestinationNow } from '~/utils/scheduleDelay'
+import { buildDayStops, readLockedStopIndices } from '~/utils/dayStops'
+import {
+  evaluateJourneyProgressForDate,
+  getDestinationNow,
+  minutesToHhmm,
+  resolveJourneyDateContext
+} from '~/utils/scheduleDelay'
 import { getPlaceById } from '~/data/places'
 import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 import type { CityId, Place, PlannerState } from '~/types/travel'
@@ -63,15 +69,16 @@ const localState = computed<PlannerState | null>(() => {
  * 真正顯示給人看的「今天」用目的地時區算（跟規劃器、出門手冊同一基準），
  * 不然首頁說第 3 天、點進去規劃器說第 4 天。
  */
-const todayStr = computed(() => {
+const destNow = computed(() => {
   const cityId = candidate.value?.cityId
-  if (!cityId) return deviceToday.value
+  if (!cityId) return null
   try {
-    return getDestinationNow(cityId as CityId, now.value, localState.value?.customDestination).dateStr
+    return getDestinationNow(cityId as CityId, now.value, localState.value?.customDestination)
   } catch {
-    return deviceToday.value
+    return null
   }
 })
+const todayStr = computed(() => destNow.value?.dateStr || deviceToday.value)
 
 // 階段也用目的地日期重算，不然最後一天的午夜前後會提早跳成「旅程結束」
 const trip = computed(() => {
@@ -94,14 +101,56 @@ const dayNumberToday = computed(() => {
   return Math.max(1, Math.round((new Date(`${todayStr.value}T00:00:00`).getTime() - new Date(`${s}T00:00:00`).getTime()) / 86400000) + 1)
 })
 
+function resolverFor(state: PlannerState) {
+  return (id: string): Place | undefined =>
+    state.customPlaces?.find((p) => p.id === id) ||
+    getPlaceById(id) ||
+    getRecommendedPoolPlaces().find((p) => p.id === id)
+}
+
+/** 旅程進行中的「下一站／最晚幾點出發」，跟規劃器同一條鏈（含鎖定） */
+const liveProgress = computed(() => {
+  if (trip.value?.phase !== 'during') return null
+  const state = localState.value
+  const mins = destNow.value?.minutes
+  if (!state || typeof mins !== 'number') return null
+  const dayNumber = dayNumberToday.value
+  const day = state.days?.find((d) => d.dayNumber === dayNumber)
+  if (!day?.placeIds?.length) return null
+  const resolve = resolverFor(state)
+  const places = day.placeIds.map(resolve).filter((p): p is Place => Boolean(p))
+  if (!places.length) return null
+  const { stops } = buildDayStops({
+    places,
+    dayNumber,
+    transportMode: day.transportMode || state.transportMode,
+    flight: state.flight,
+    stayOverrides: day.stayOverrides,
+    startTime: day.startTime,
+    stopStartOverrides: day.stopStartOverrides,
+    segmentOverrides: day.segmentOverrides,
+    lockedStopIndices: readLockedStopIndices(state.id, dayNumber)
+  })
+  if (!stops.length) return null
+  return evaluateJourneyProgressForDate(
+    stops,
+    mins,
+    resolveJourneyDateContext({
+      startDate: trip.value.t.startDate,
+      dayNumber,
+      totalDays: state.days?.length || 1,
+      todayDateStr: todayStr.value
+    }),
+    false
+  )
+})
+
 const issues = computed<ReadinessIssue[]>(() => {
   if (!trip.value || trip.value.phase !== 'before') return []
   try {
     const state = localState.value
     if (!state) return []
-    const resolve = (id: string): Place | undefined =>
-      state.customPlaces?.find((p) => p.id === id) || getPlaceById(id) ||
-      getRecommendedPoolPlaces().find((p) => p.id === id)
+    const resolve = resolverFor(state)
     return tripReadinessIssues({
       days: (state.days || []).map((day) => {
         const places = day.placeIds.map(resolve).filter((p): p is Place => Boolean(p))
@@ -145,7 +194,27 @@ const issues = computed<ReadinessIssue[]>(() => {
       <template v-else-if="trip.phase === 'during'">
         <p class="text-mini font-medium text-[#4A6B5D]">旅行中・第 {{ dayNumberToday }} 天</p>
         <h2 class="mt-1 text-card font-bold text-[#1E3240]">{{ trip.t.title }}</h2>
-        <p class="mt-2 text-desc text-[#566C7C]">今天的站序和最晚出發時間，打開時間軸就看得到。</p>
+        <template v-if="liveProgress && liveProgress.nextStop">
+          <p class="mt-2 text-desc text-[#566C7C]">
+            {{ liveProgress.status === 'in_transit' ? '正在前往' : '現在在' }}
+            <span class="font-medium text-[#1E3240]">{{ liveProgress.currentStop?.place.name }}</span>
+          </p>
+          <p class="mt-2 text-card font-bold text-[#1E3240]">
+            下一站　{{ liveProgress.nextStop.place.name }}
+          </p>
+          <p v-if="liveProgress.latestDepartMin !== null" class="mt-1 flex flex-wrap items-baseline gap-x-2 text-desc text-[#566C7C]">
+            <span>最晚 <span class="font-mono-num font-bold text-[#1E3240]">{{ minutesToHhmm(liveProgress.latestDepartMin) }}</span> 出發</span>
+            <span
+              v-if="liveProgress.minutesUntilLatestDepart !== null"
+              class="font-mono-num rounded-full px-2 py-0.5 text-mini font-semibold"
+              :class="liveProgress.minutesUntilLatestDepart <= 10 ? 'bg-[#FDF0E4] text-[#8A4F15]' : 'bg-[#E3ECE6] text-[#2F6B4F]'"
+            >
+              {{ liveProgress.minutesUntilLatestDepart >= 0 ? `還有 ${liveProgress.minutesUntilLatestDepart} 分` : `已經晚了 ${-liveProgress.minutesUntilLatestDepart} 分` }}
+            </span>
+          </p>
+        </template>
+        <p v-else-if="liveProgress && liveProgress.status === 'after_trip'" class="mt-2 text-desc text-[#566C7C]">今天的行程走完了。</p>
+        <p v-else class="mt-2 text-desc text-[#566C7C]">今天的站序和最晚出發時間，打開時間軸就看得到。</p>
         <NuxtLink :to="`/planner/${trip.t.id}?step=3&day=${dayNumberToday}`" class="mt-4 inline-flex h-10 items-center rounded-full bg-[#4A6B5D] px-5 text-label font-medium text-white">看今天的路線 →</NuxtLink>
       </template>
 
