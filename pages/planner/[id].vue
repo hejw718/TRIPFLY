@@ -1236,17 +1236,35 @@ function addPlaceFromQuery() {
     showActionToast("這份行程還沒有天數，先設好日期再加站點");
     return;
   }
+  // suggestWishDay 在「沒有任何一天排得下」時仍會回最近的那天，只是標 full。
+  // 不看這個旗標就直接插，會把站排到打烊後還一聲不吭
+  //（橫濱紅磚倉庫 20:00 關，被排進 D2 22:23）。
+  // 所以照口袋清單那套：有衝突先問，不要默默做。
   const suggestion = suggestWishDay(tripDayPlaces.value, place, (dayIndex) =>
     wishFitsDay(dayIndex, place),
   );
-  activeDayIndex.value = Math.min(
+  const dayIndex = Math.min(
     Math.max(0, suggestion?.dayIndex ?? activeDayIndex.value),
     state.value.days.length - 1,
   );
+  // 先把人帶到那一天的時間軸，對話框才有上下文
+  activeDayIndex.value = dayIndex;
   if (plannerStep.value !== 3) plannerStep.value = 3;
   syncPlannerStepQuery(3, "replace");
-  addPlaceToCurrentDay(placeId);
   stripAddPlaceQuery();
+
+  const clashes = wishInsertClashes(dayIndex, place) || [];
+  if (!clashes.length) {
+    addPlaceToCurrentDay(placeId);
+    return;
+  }
+  askConfirm(
+    `排進 D${dayIndex + 1} 會超過營業時間`,
+    `${clashSummary(clashes)}。其他天也排不下，排進去後可以縮短停留或拿掉別站。`,
+    `還是排進 D${dayIndex + 1}`,
+    () => addPlaceToCurrentDay(placeId),
+    { tone: "primary", cancelLabel: "先不加", skipScrollRestore: true },
+  );
 }
 
 // 從攻略「把這天加到我的行程」進來：?addFrom=<slug>&addDay=<n>，開面板選放哪天
