@@ -141,6 +141,39 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'okinawa-american-village', b: 'okinawa-churaumi', transitMinutes: 105, transitLine: '高速巴士（建議自駕）', carMinutes: 70 },
   { a: 'okinawa-churaumi', b: 'okinawa-kouri-island', transitMinutes: 45, transitLine: '路線公車（建議自駕）', carMinutes: 30 },
   { a: 'okinawa-kokusai-dori', b: 'okinawa-world', transitMinutes: 45, transitLine: '83 號公車', carMinutes: 28 },
+  // 沖繩補段 2026-12-26 查證（門到門含下車步行；來源為各巴士公司時刻表整理與園方交通頁交叉確認）：
+  // 首里城：單軌牧志→首里 11 分（縣廳前 14 分）＋首里站步行約 15–20 分上坡；
+  // 美麗海：山原急行縣廳北口→記念公園前約 125 分、117 號旭橋出發約 120–135 分，下車步行約 10 分；
+  // 機場→美國村 TK05 直行約 60 分（120 號 64–80 分）；機場→美麗海 117 號 131–147 分＋步行；
+  // 瀨長島 TK02 國際通入口→瀨長島約 30–34 分；
+  // 120 號時刻表（2026-10-19 起）：機場 08:40→美濱美國村入口 09:44→恩納村役場前 10:41→名護 11:30，
+  // 萬座毛在恩納村役場前下車步行約 12 分；那霸巴士總站→恩納村役場前約 90–95 分；
+  // 名護轉 65/66 號本部半島線到記念公園前約 40–50 分、約 1 小時一班；
+  // 琉球村、浜之家（恩納村仲泊）同在 120 號線上，分鐘數依時刻表站間推算；
+  // PARCO CITY⇄美國村 143 號約 36 分；備瀨福木林道在水族館北側步行約 10–15 分；
+  // JUNGLIA：TK06 國際通入口→園區約 105 分、機場→園區約 105 分（班次少），
+  // 園方免費接駁奧利安本部飯店（水族館旁）→JUNGLIA 約 30 分；
+  // 古宇利島 TK06 國際通入口 9:10→SORAHASHI 11:25、機場 11:15→13:30（班次少）。
+  // 自駕分鐘數為各景點官網／旅遊站公布的約略車程，非實測。
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-shurijo', transitMinutes: 30, transitLine: '單軌電車首里站下車步行上坡', carMinutes: 15, nameRadiusKm: 1.5 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-churaumi', transitMinutes: 135, transitLine: '縣廳北口搭山原急行巴士', carMinutes: 105, nameRadiusKm: 1.5 },
+  { a: 'okinawa-naha-airport', b: 'okinawa-american-village', transitMinutes: 65, transitLine: 'TK05 北谷直行巴士', carMinutes: 40, nameRadiusKm: 1.5 },
+  { a: 'okinawa-naha-airport', b: 'okinawa-churaumi', transitMinutes: 145, transitLine: '117 號高速巴士美麗海線', carMinutes: 110, nameRadiusKm: 1.5 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-senagajima', transitMinutes: 35, transitLine: '國際通入口⇄瀨長島 TK02 巴士', carMinutes: 20, nameRadiusKm: 1.5 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-manzamo', transitMinutes: 105, transitLine: '20/120 號巴士恩納村役場前下車步行', carMinutes: 60, nameRadiusKm: 1.5 },
+  { a: 'okinawa-american-village', b: 'okinawa-manzamo', transitMinutes: 70, transitLine: '120 號巴士恩納村役場前下車步行', carMinutes: 35 },
+  { a: 'okinawa-manzamo', b: 'okinawa-churaumi', transitMinutes: 115, transitLine: '120 號名護換 65/66 號巴士', carMinutes: 55 },
+  { a: 'okinawa-american-village', b: 'okinawa-ryukyu-mura', transitMinutes: 40, transitLine: '120 號巴士琉球村站下車', carMinutes: 25 },
+  { a: 'okinawa-ryukyu-mura', b: 'okinawa-manzamo', transitMinutes: 40, transitLine: '120 號巴士恩納村役場前下車步行', carMinutes: 20 },
+  { a: 'okinawa-american-village', b: 'okinawa-hamanoya', transitMinutes: 45, transitLine: '120 號巴士⇄恩納村', carMinutes: 30 },
+  { a: 'okinawa-parco-city', b: 'okinawa-american-village', transitMinutes: 40, transitLine: '143 號巴士⇄北谷', carMinutes: 25 },
+  { a: 'okinawa-churaumi', b: 'okinawa-bise-fukugi', transitMinutes: 15, transitLine: '步行', carMinutes: 5 },
+  { a: 'okinawa-churaumi', b: 'okinawa-nakijin', transitMinutes: 35, transitLine: '山原急行巴士今歸仁城跡入口下車步行', carMinutes: 15 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-junglia', transitMinutes: 110, transitLine: 'TK06 JUNGLIA EXPRESS 巴士', carMinutes: 90, nameRadiusKm: 1.5 },
+  { a: 'okinawa-naha-airport', b: 'okinawa-junglia', transitMinutes: 110, transitLine: 'TK06 JUNGLIA EXPRESS 巴士', carMinutes: 90, nameRadiusKm: 1.5 },
+  { a: 'okinawa-churaumi', b: 'okinawa-junglia', transitMinutes: 40, transitLine: '奧利安本部飯店搭園方接駁巴士', carMinutes: 30 },
+  { a: 'okinawa-kokusai-dori', b: 'okinawa-kouri-island', transitMinutes: 135, transitLine: 'TK06 巴士⇄古宇利島', carMinutes: 100, nameRadiusKm: 1.5 },
+  { a: 'okinawa-naha-airport', b: 'okinawa-kouri-island', transitMinutes: 135, transitLine: 'TK06 巴士⇄古宇利島', carMinutes: 100, nameRadiusKm: 1.5 },
   // 範本行程補齊路段
   { a: 'kansai-kiyomizu', b: 'kansai-usj', transitMinutes: 65, transitLine: '京阪本線 → JR 環狀線／夢咲線', carMinutes: 55 },
   { a: 'kansai-usj', b: 'kansai-osaka-castle', transitMinutes: 35, transitLine: 'JR 夢咲線 → 環狀線至大阪城公園', carMinutes: 25 },
