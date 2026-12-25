@@ -72,7 +72,10 @@ const rows = computed(() =>
   })
 )
 
-const grouped = computed(() => splitPoolByArea(rows.value))
+// 搜尋時不分段：使用者要的是命中，不是分類。
+const grouped = computed(() =>
+  query.value.trim() ? { city: rows.value, areas: [] as Array<{ label: string; rows: PoolPlace[] }> } : splitPoolByArea(rows.value)
+)
 
 // 城市 chip 依站數排序，預設只露前 8 大（目前城市不在裡面就補進來），其餘收在「顯示全部」後。
 // 站數太少的不進預設清單：21 個城市裡有 10 個不到 6 站，點進去只會失望。

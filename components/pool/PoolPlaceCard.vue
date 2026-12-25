@@ -16,23 +16,32 @@ const props = defineProps<{ place: PoolPlace }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
 
 const sticker = computed(() => stopStickerUrl({ displayName: props.place.name, place: props.place }))
+/** 貼紙坐在分類色的底盤上（跟右上分類膠囊同一組色），顏色就等於分類 */
+const tint = computed(() =>
+  isPoolRestaurant(props.place) ? '#FDF0E6' : isPoolSnack(props.place) ? '#FFF4E0' : '#EAF2EE'
+)
 const hasDetails = computed(
-  () => Boolean(props.place.openHours) || props.place.estimatedCostTwd > 0 || Boolean(props.place.checkedAt)
+  () => Boolean(props.place.openHours) || props.place.estimatedCostTwd > 0
 )
 </script>
 
 <template>
   <article class="rounded-[20px] border border-[#D7E1E8] bg-white p-5">
     <div class="flex items-start gap-3">
-      <img
+      <span
         v-if="sticker"
-        :src="sticker"
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        class="h-12 w-12 shrink-0 object-contain"
-        @error="($event.target as HTMLImageElement).style.display = 'none'"
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+        :style="{ backgroundColor: tint }"
       >
+        <img
+          :src="sticker"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          class="h-9 w-9 object-contain"
+          @error="($event.target as HTMLImageElement).style.display = 'none'"
+        >
+      </span>
       <div class="min-w-0 flex-1">
         <div class="flex items-start justify-between gap-3">
           <h2 class="text-card font-bold text-[#1E3240]">{{ place.name }}</h2>
@@ -58,7 +67,7 @@ const hasDetails = computed(
     <p v-if="place.tips" class="mt-2 text-desc text-[#4A6B5D]">{{ place.tips }}</p>
 
     <!-- 想不想去階段看得到的兩件事 -->
-    <p v-if="stayLabel(place.stayMinutes) || place.nearestStation" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-[#566C7C]">
+    <p v-if="stayLabel(place.stayMinutes) || place.nearestStation || place.checkedAt" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-[#566C7C]">
       <span v-if="stayLabel(place.stayMinutes)" class="inline-flex items-center gap-1.5">
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
         約 {{ stayLabel(place.stayMinutes) }}
@@ -66,6 +75,11 @@ const hasDetails = computed(
       <span v-if="place.nearestStation" class="inline-flex min-w-0 items-center gap-1.5">
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="3" width="12" height="13" rx="3" /><path d="M6 10h12M8.5 20l-1.5 2M15.5 20l1.5 2" /><circle cx="9.5" cy="13" r="1" /><circle cx="14.5" cy="13" r="1" /></svg>
         <span class="truncate">{{ place.nearestStation }}</span>
+      </span>
+      <!-- 查證日期是這個池子唯一的差異化，要看得見，不能收進摺疊層 -->
+      <span v-if="place.checkedAt" class="font-mono-num inline-flex items-center gap-1.5 text-[#4A6B5D]">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+        查證 {{ place.checkedAt }}
       </span>
     </p>
 
@@ -79,10 +93,6 @@ const hasDetails = computed(
         <div v-if="place.estimatedCostTwd > 0" class="flex gap-2">
           <dt class="shrink-0 font-medium">花費</dt>
           <dd>約 NT$ {{ place.estimatedCostTwd.toLocaleString('zh-TW') }}</dd>
-        </div>
-        <div v-if="place.checkedAt" class="flex gap-2">
-          <dt class="shrink-0 font-medium">查證</dt>
-          <dd>{{ place.checkedAt }}</dd>
         </div>
       </dl>
     </details>
