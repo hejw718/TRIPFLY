@@ -67,7 +67,7 @@ const hoursLine = computed(() => {
     <div class="flex flex-1 items-start gap-3.5 p-5">
       <span
         v-if="sticker"
-        class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl"
+        class="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl sm:h-28 sm:w-28"
         :style="{ backgroundColor: tint }"
       >
         <img
@@ -75,18 +75,16 @@ const hoursLine = computed(() => {
           alt=""
           aria-hidden="true"
           loading="lazy"
-          class="h-12 w-12 object-contain"
+          class="h-16 w-16 object-contain sm:h-20 sm:w-20"
           @error="($event.target as HTMLImageElement).style.display = 'none'"
         >
       </span>
 
       <div class="min-w-0 flex-1">
-        <div class="flex items-start justify-between gap-3">
-          <h2 class="text-card font-bold text-[#1E3240]">{{ place.name }}</h2>
-          <span class="shrink-0 rounded-full px-3 py-1 text-mini" :class="badgeClass">
-            {{ poolBadgeLabel(place) }}
-          </span>
-        </div>
+        <span class="inline-flex rounded-full px-3 py-1 text-mini" :class="badgeClass">
+          {{ poolBadgeLabel(place) }}
+        </span>
+        <h2 class="mt-1.5 text-card font-bold text-[#1E3240]">{{ place.name }}</h2>
 
         <p v-if="place.nearestStation || poolAreaLabel(place)" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
           <span v-if="place.nearestStation" class="inline-flex min-w-0 items-center gap-1.5">
@@ -103,27 +101,27 @@ const hoursLine = computed(() => {
         <p v-if="place.tips" class="mt-1.5 text-desc text-[#4A6B5D]">{{ place.tips }}</p>
 
         <p v-if="needsTicket" class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label">
-          <span class="inline-flex items-center gap-1.5 text-[#9A5B1E]">
+          <span class="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F7F9] px-2.5 py-1 text-[#33475B]">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
             需購票
           </span>
-          <template v-if="ticketLinks.length">
-            <span aria-hidden="true" class="text-[#D7E1E8]">|</span>
-            <a
-              v-for="link in ticketLinks"
-              :key="link.provider"
-              :href="link.url"
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              class="font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-            >{{ link.provider }} 購票 ↗</a>
-          </template>
+          <a
+            v-for="link in ticketLinks"
+            :key="link.provider"
+            :href="link.url"
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            class="inline-flex items-center rounded-full border px-3 py-1 font-medium transition-colors"
+            :class="link.provider === 'Klook'
+              ? 'border-[#F26B3A] text-[#E85A24] hover:bg-[#FFF1EA]'
+              : 'border-[#2AA8B5] text-[#1E8A96] hover:bg-[#EAF7F8]'"
+          >{{ link.provider }} 購票 ↗</a>
         </p>
 
         <p v-if="stayLabel(place.stayMinutes) || hoursLine" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
           <span v-if="stayLabel(place.stayMinutes)" class="inline-flex items-center gap-1.5">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
-            約 {{ stayLabel(place.stayMinutes) }}
+            建議停留 {{ stayLabel(place.stayMinutes) }}
           </span>
           <span v-if="stayLabel(place.stayMinutes) && hoursLine" aria-hidden="true">・</span>
           <!-- 查證日期是可信度註腳不是挑選依據，所以貼在營業時間後面，不自成一項 -->
