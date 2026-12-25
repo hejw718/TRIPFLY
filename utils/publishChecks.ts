@@ -97,19 +97,12 @@ export function checkTripBeforePublish(input: PublishCheckInput): PublishCheckIs
       day.segmentOverrides,
     )
     const dateInfo = formatTripDayDate(state.startDate, dayNumber)
-    let dayOffset = 0
-    let lastMin = -1
-    const monotonic = (min: number) => {
-      if (min + dayOffset < lastMin) dayOffset += 24 * 60
-      lastMin = min + dayOffset
-      return lastMin
-    }
-    const starts: number[] = []
-    const ends: number[] = []
-    timeline.forEach((t) => {
-      starts.push(monotonic(hhmmToMin(t.arrivalTime)))
-      ends.push(monotonic(hhmmToMin(t.departTime)))
-    })
+    // 分鐘直接讀 TimelineItem 的 arrivalMin／departMin（見 routeMath 的型別註解）。
+    // 以前是把顯示字串反解析回分鐘、再用「比前一站早就 +24 小時」自己還原跨日，
+    // 但手動鎖定的站可以合法地比前一站早，那樣會多加 1440／2880 分，
+    // 讓「還沒開門」被講成「已經打烊」。
+    const starts = timeline.map((t) => t.arrivalMin)
+    const ends = timeline.map((t) => t.departMin)
 
     resolved.forEach((place, idx) => {
       const start = starts[idx]

@@ -1648,22 +1648,16 @@ function hoursClashesIfInserted(trial: Place[], insertedAt: number, day = curren
   const out: HoursClashInfo[] = [];
   const seen: Record<string, number> = {};
   const month = formatTripDayDate(state.value.startDate, day.dayNumber || 1)?.month;
-  // 時間軸顯示過了午夜會從 00:xx 重來：這裡接著往上加（00:37 → 24:37），才不會誤判成「還沒開」
-  let dayOffset = 0;
-  let lastMin = -1;
-  const monotonic = (min: number) => {
-    if (min + dayOffset < lastMin) dayOffset += 24 * 60;
-    lastMin = min + dayOffset;
-    return lastMin;
-  };
+  // 分鐘直接讀 TimelineItem 的 arrivalMin／departMin（見 routeMath 的型別註解）。
+  // 以前是把顯示字串反解析回分鐘、再用「比前一站早就 +24 小時」自己還原跨日，
+  // 但手動鎖定的站可以合法地比前一站早，那樣會多加 1440／2880 分，
+  // 讓「還沒開門」被講成「已經打烊」。
   trial.forEach((place, i) => {
     const t = timeline[i];
     if (!t) return;
-    const rawStart = hhmmToMin(t.arrivalTime);
-    const rawEnd = hhmmToMin(t.departTime);
-    if (!Number.isFinite(rawStart) || !Number.isFinite(rawEnd)) return;
-    const start = monotonic(rawStart);
-    const end = monotonic(rawEnd);
+    const start = t.arrivalMin;
+    const end = t.departMin;
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return;
     const rawClash = openHoursClash(place.openHours, start, end, month);
     const clash =
       rawClash?.kind === "early" && isThemeParkPlace(place) && rawClash.openMin - start <= PARK_QUEUE_EARLY_MIN
