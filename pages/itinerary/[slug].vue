@@ -51,7 +51,7 @@ import {
   dedupeCoveredStops,
   passCoverageNote,
   passCoversStop,
-  stopTicketPillLabel,
+  getStopTicketStatus,
 } from "~/utils/ticketBinding";
 import type {
   ItineraryPassItem,
@@ -670,11 +670,12 @@ function stopTicketTag(
     tags: place?.tags,
     note: stop.note,
   };
-  const pass = displayPasses.value.find((candidate) =>
-    passCoversStop(candidate, stopInfo),
-  );
-  const label = stopTicketPillLabel(pass, stopInfo);
-  return label ? { label, passId: pass?.id } : null;
+  // 看公開攻略的人沒有買任何票（displayPasses 是作者的），所以 activePassIds 傳空：
+  // 主標籤維持「需購票」，作者用的那張降成補充提示「適用：大阪周遊卡」。
+  const status = getStopTicketStatus(stopInfo, displayPasses.value, []);
+  return status.label
+    ? { label: [status.label, status.hint].filter(Boolean).join("・"), passId: status.pass?.id }
+    : null;
 }
 
 // 連接線小標籤：只留方式＋分鐘（完整白話句收進 title），空檔另小字標示，

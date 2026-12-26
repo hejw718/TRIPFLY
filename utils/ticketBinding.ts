@@ -256,17 +256,56 @@ export function isPaidAttractionStop(stop: TicketStopLike): boolean {
   return PAID_ATTRACTION_RE.test(text)
 }
 
-/** 站點票券膠囊：周遊券寫適用，單點門票／未綁票的付費景點寫需購票。 */
-export function stopTicketPillLabel(
-  pass: ItineraryPassItem | null | undefined,
+/**
+ * 這一站的購票狀態。規劃器、行程指南、公開攻略共用這一支——以前三邊各挑各的，
+ * 同一個行程會一邊寫「適用：大阪周遊卡」一邊寫「需購票」。
+ *
+ * 語意：
+ * - 「需購票」是主狀態，代表入場要錢。沒把卡算進行程以前，它不會被取代。
+ * - 「適用：某某卡」是補充提示，代表有工具可以折抵，不是「你已經免費了」。
+ * - 真的把卡算進行程了才蓋掉主狀態，寫「已含於某某卡」，免得使用者重複買票。
+ *
+ * 做不到的一件事：資料分不出「這張卡免費入場」還是「只有折扣」
+ * （coveredPlaceIds 只說涵蓋，沒說涵蓋方式），所以沒有「某某卡折抵」那一種。
+ * 要做的話資料要先多一個欄位。
+ */
+export interface StopTicketStatus {
+  /** 主標籤；免費景點是 null */
+  label: string | null
+  /** 補充提示，接在主標籤後面顯示 */
+  hint?: string
+  /** 命中的那張票，呼叫端要拿去開票券面板 */
+  pass?: ItineraryPassItem
+  /** 使用者是不是真的把這張算進行程了 */
+  active: boolean
+}
+
+export function getStopTicketStatus(
   stop: TicketStopLike,
-): string | null {
-  if (pass && passCoversStop(pass, stop)) {
-    return classifyPass(pass) === 'attraction-pass'
-      ? `適用：${shortPassName(pass)}`
-      : `需購票：${shortPassName(pass)}`
+  candidates: ItineraryPassItem[] = [],
+  activePassIds: string[] = [],
+): StopTicketStatus {
+  const covering = candidates.filter((candidate) => passCoversStop(candidate, stop))
+  const active = covering.find((candidate) => activePassIds.includes(candidate.id))
+  if (active) {
+    return {
+      label:
+        classifyPass(active) === 'attraction-pass'
+          ? `已含於${shortPassName(active)}`
+          : `需購票：${shortPassName(active)}`,
+      pass: active,
+      active: true,
+    }
   }
-  return isPaidAttractionStop(stop) ? '需購票' : null
+  const paid = isPaidAttractionStop(stop)
+  const candidate = covering[0]
+  if (!paid) return { label: null, pass: candidate, active: false }
+  return {
+    label: '需購票',
+    hint: candidate ? `適用：${shortPassName(candidate)}` : undefined,
+    pass: candidate,
+    active: false,
+  }
 }
 
 /** 底部票券卡依類型講清楚涵蓋範圍，不共用同一套交通券文案。 */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dedupeCoveredStops, passCoversStop, stopTicketPillLabel } from '~/utils/ticketBinding'
+import { dedupeCoveredStops, getStopTicketStatus, passCoversStop } from '~/utils/ticketBinding'
 import { dayBudgetBreakdown } from '~/utils/dayBudget'
 import { getItineraryBySlug } from '~/data/itineraries'
 import { matchStopAffiliateHint } from '~/utils/stopAffiliateHints'
@@ -30,7 +30,9 @@ describe('攻略票券標籤校正（2026-12-23）', () => {
       cityName: '釜山'
     })
     expect(hint).toBeNull()
-    expect(stopTicketPillLabel(null, { name: '海雲台豬肉湯飯', category: '餐廳', note: '附近有纜車站' })).toBeNull()
+    expect(
+      getStopTicketStatus({ name: '海雲台豬肉湯飯', category: '餐廳', note: '附近有纜車站' }).label,
+    ).toBeNull()
   })
 
   it('膠囊站本身仍有票券提示', () => {

@@ -35,7 +35,7 @@ import {
   classifyPass,
   passCoverageNote,
   passCoversStop,
-  stopTicketPillLabel,
+  getStopTicketStatus,
 } from "~/utils/ticketBinding";
 import { formatOpenHoursLabel } from "~/utils/openHours";
 import { splitStopNote, stopCategoryIcon, stopCategoryLabel } from "~/utils/stopNoteSections";
@@ -365,13 +365,13 @@ function getStopTicketTag(place: Place, idx: number): string | null {
     tags: place.tags,
     note: getStopNote(idx),
   };
-  const pass = getRecommendedPassesFor(state.value.cityId, state.value.customDestination).find(
-    (candidate) =>
-      passCoversStop(candidate, stopInfo) &&
-      (state.value?.ownedPassIds?.includes(candidate.id) ||
-        currentDay.value?.passIds?.includes(candidate.id)),
+  // 跟規劃器共用同一支，不然兩個畫面會對同一站說相反的話
+  const status = getStopTicketStatus(
+    stopInfo,
+    getRecommendedPassesFor(state.value.cityId, state.value.customDestination),
+    [...(state.value.ownedPassIds || []), ...(currentDay.value?.passIds || [])],
   );
-  return stopTicketPillLabel(pass, stopInfo);
+  return status.label ? [status.label, status.hint].filter(Boolean).join("・") : null;
 }
 
 function openStopTicketSheet(place: Place, idx: number) {
@@ -1281,7 +1281,7 @@ onBeforeUnmount(() => {
                     v-if="getStopTicketTag(place, idx)"
                     type="button"
                     class="rounded-full border px-2 py-0.5 text-mini font-medium transition-colors"
-                    :class="getStopTicketTag(place, idx)?.startsWith('適用') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20]'"
+                    :class="getStopTicketTag(place, idx)?.startsWith('已含於') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20]'"
                     @click="openStopTicketSheet(place, idx)"
                   >
                     {{ getStopTicketTag(place, idx) }}

@@ -157,7 +157,7 @@ defineEmits<{
             v-if="ticketTag"
             type="button"
             class="text-mini rounded-full border px-2 py-0.5 font-medium transition-colors"
-            :class="ticketTag?.startsWith('適用') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
+            :class="ticketTag?.startsWith('已含於') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
             @click.stop="$emit('open-ticket', ticketPassId)"
           >
             {{ ticketTag }}

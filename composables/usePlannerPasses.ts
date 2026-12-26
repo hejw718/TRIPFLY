@@ -13,7 +13,7 @@ import { estimateTravelMinutes } from "~/utils/routeMath";
 import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
 import { inferSegmentPass, segmentTicketLabel } from "~/utils/segmentPassLabel";
 import { normalizeTicketUrl } from "~/utils/sharedLinks";
-import { classifyPass, passCoversStop, stopTicketPillLabel } from "~/utils/ticketBinding";
+import { classifyPass, passCoversStop, getStopTicketStatus } from "~/utils/ticketBinding";
 import { buildTicketTrial, type TrialSegment } from "~/utils/ticketTrial";
 import { effectiveSegmentMode } from "~/utils/liveTransit";
 
@@ -187,22 +187,35 @@ export function usePlannerPasses(options: {
 
   // 站點票券膠囊（不用 emoji）：周遊券涵蓋寫「適用：…」，單點門票與
   // 付費景點寫「需購票…」；點膠囊開票券試算抽屜（先排再算）。
+  /** 真的算進行程的票：自己標了有、或當天掛了這張 */
+  const activePassIds = computed(() => [
+    ...(state.value.ownedPassIds || []),
+    ...(currentDay.value?.passIds || []),
+  ]);
+
+  function stopTicketStatus(place: Place, index: number) {
+    return getStopTicketStatus(
+      stopInfoFor(place, index),
+      cityRecommendedPasses.value,
+      activePassIds.value,
+    );
+  }
+
   function getStopTicketPass(place: Place, index: number): ItineraryPassItem | undefined {
-    const stopInfo = stopInfoFor(place, index);
-    const covering = cityRecommendedPasses.value.filter((candidate) =>
-      passCoversStop(candidate, stopInfo),
-    );
-    return (
-      covering.find(
-        (candidate) =>
-          isPassOwned(candidate.id) || currentDay.value?.passIds?.includes(candidate.id),
-      ) || covering[0]
-    );
+    return stopTicketStatus(place, index).pass;
   }
 
   function getStopTicketTag(place: Place, index: number): string | null {
     if (getStopTicket(index)?.purchased) return null;
-    return stopTicketPillLabel(getStopTicketPass(place, index), stopInfoFor(place, index));
+    const status = stopTicketStatus(place, index);
+    // 主標籤＋補充提示一起顯示：「需購票・適用：大阪周遊卡」
+    return status.label ? [status.label, status.hint].filter(Boolean).join("・") : null;
+  }
+
+  /** 補充提示（「適用：大阪周遊卡」）：主標籤之外的第二段，沒買卡時不取代主標籤 */
+  function getStopTicketHint(place: Place, index: number): string | null {
+    if (getStopTicket(index)?.purchased) return null;
+    return stopTicketStatus(place, index).hint ?? null;
   }
 
   // 只找這張票真正適用的路段：景點票不綁路段、租車只綁自駕、
@@ -617,6 +630,7 @@ export function usePlannerPasses(options: {
     getSegmentTicketLabel,
     getStopTicketPass,
     getStopTicketTag,
+    getStopTicketHint,
     tripSegments,
     eligibleSegmentIndicesForPass,
     eligiblePassesForSegment,
