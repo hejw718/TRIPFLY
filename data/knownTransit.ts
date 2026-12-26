@@ -304,6 +304,16 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'nagoya-miyakishimen', b: 'nagoya-osu', transitMinutes: 30, transitLine: '名鐵神宮前到金山換名城線到上前津，步行進大須', carMinutes: 20, nameRadiusKm: 1 },
   // 常滑站到中部國際機場名鐵一站約 5 分（2026-12-25 查證，含步行候車）
   { a: 'nagoya-tokoname', b: 'airport-ngo', transitMinutes: 15, transitLine: '名鐵常滑線常滑站搭一站到中部國際機場', carMinutes: 10, nameRadiusKm: 1 },
+  // 名古屋近郊（2026-12-26 查證：近鐵特急名古屋→鳥羽約 1 小時 38 分、→五十鈴川約
+  // 1 小時 30 分，五十鈴川站三重交通巴士約 6 分到內宮前；名鐵巴士中心→白川鄉直達
+  // 高速巴士約 2 小時 40 分全席預約；名古屋港水族館名港線名古屋港站步行 5 分。
+  // 含兩端步行候車估門到門）
+  { a: 'nagoya-unafuji', b: 'nagoya-toba-aquarium', transitMinutes: 115, transitLine: '近鐵名古屋站搭特急往鳥羽，鳥羽站步行約 10 分', carMinutes: 105, nameRadiusKm: 2 },
+  { a: 'nagoya-unafuji', b: 'nagoya-ise-naiku', transitMinutes: 115, transitLine: '近鐵特急到五十鈴川，換三重交通巴士到內宮前', carMinutes: 100, nameRadiusKm: 2 },
+  { a: 'nagoya-unafuji', b: 'nagoya-shirakawa-go', transitMinutes: 175, transitLine: '名鐵巴士中心直達高速巴士往白川鄉（全席預約）', carMinutes: 160, nameRadiusKm: 2 },
+  { a: 'nagoya-unafuji', b: 'nagoya-port-aquarium', transitMinutes: 35, transitLine: '地鐵東山線到榮，換名城線往名古屋港步行約 5 分', carMinutes: 25, nameRadiusKm: 2 },
+  { a: 'nagoya-toba-aquarium', b: 'nagoya-ise-naiku', transitMinutes: 60, transitLine: '鳥羽站搭近鐵到五十鈴川，換巴士到內宮前', carMinutes: 35, nameRadiusKm: 1 },
+  { a: 'nagoya-ise-naiku', b: 'nagoya-okage-yokocho', transitMinutes: 10, transitLine: '步行經宇治橋往托福橫丁', carMinutes: 5, nameRadiusKm: 1 },
   // 東京⇄橫濱（2026-12-25 查證：東京站 JR 東海道線到橫濱約 26 分 ¥530；
   // 澀谷東急東橫線特急到橫濱約 25–33 分 ¥310，直通港未來線到元町・中華街；
   // 含兩端步行候車估門到門）

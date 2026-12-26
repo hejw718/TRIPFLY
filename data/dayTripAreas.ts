@@ -40,7 +40,14 @@ export const DAY_TRIP_AREAS: DayTripArea[] = [
   { id: 'hokkaido-biei-furano', label: '美瑛・富良野', lat: 43.45, lng: 142.42, radiusKm: 35, excursion: true },
   { id: 'hokkaido-noboribetsu-toya', label: '登別・洞爺湖', lat: 42.53, lng: 140.98, radiusKm: 16, excursion: true },
   // 大沼離函館市區約 28km、JR 約半小時，整區同一天不混函館市區（2026-12-23 補池）
-  { id: 'hokkaido-onuma', label: '大沼公園', lat: 41.98, lng: 140.675, radiusKm: 6, excursion: true }
+  { id: 'hokkaido-onuma', label: '大沼公園', lat: 41.98, lng: 140.675, radiusKm: 6, excursion: true },
+  // 名古屋近郊（2026-12-26 補池）：伊勢・鳥羽距名古屋市區約 90–110km、近鐵特急
+  // 1.5 小時級，鳥羽水族館＋內宮＋托福橫丁同一區排整天、不混名古屋市區；
+  // 中心取內宮與鳥羽之間、半徑 8km 圈三站（彼此約 11km，excursionSet 同區站距上限 15km 內）。
+  // 白川鄉直達高速巴士約 2 小時 40 分、全席預約，專程一日遊獨佔整天。
+  // 跟團直達商品頁未查證，不掛 tourKeyword
+  { id: 'nagoya-ise-toba', label: '伊勢・鳥羽', lat: 34.468, lng: 136.785, radiusKm: 8, excursion: true },
+  { id: 'nagoya-shirakawa', label: '白川鄉', lat: 36.2572, lng: 136.9063, radiusKm: 4, excursion: true }
 ]
 
 /** 座標落在哪個近郊區（中心點＋半徑） */
