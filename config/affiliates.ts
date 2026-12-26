@@ -479,6 +479,27 @@ const DIRECT_TICKET_PRODUCTS: Array<{
     ['KKday', 'https://www.kkday.com/en/product/2768-n-seoul-tower-observatory-ticket-south-korea']
   ]),
   P(/晴空塔|skytree/i, [['Klook', 'https://www.klook.com/en-US/activity/41352-tokyo-skytree/']]),
+  // 東京池需購票補連結（2026-12-26 查證直達商品頁；淺草文化展望台免費、
+  // 國立博物館／科學博物館／國立新美術館／葛西臨海水族園／河口湖美術館／木之花美術館
+  // 無平台直達單票，不硬湊）
+  P(/teamlab\s*planets/i, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/25300-teamlab-planets-toyosu-tokyo-ticket/'],
+    ['KKday', 'https://www.kkday.com/zh-tw/product/22396-japan-teamlab-planets-tokyo-ticket']
+  ]),
+  P(/富士急樂園|fuji-q/i, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/95879-fujiq-highland-admission-ticket/'],
+    ['KKday', 'https://www.kkday.com/zh-tw/product/20133-fuji-q-highland-e-ticket']
+  ]),
+  P(/陽光水族館|sunshine aquarium/i, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/14547-sunshine-aquarium-ticket-tokyo/'],
+    ['KKday', 'https://www.kkday.com/zh-tw/product/166262-sunshine-aquarium-60-observation-deck-park-ikebukuro-tokyo']
+  ]),
+  P(/音樂與森之美術館|音樂森林美術館/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/138288-yamanashi-kawaguchiko-music-forest-museum-admission-ticket']
+  ]),
+  P(/森美術館|mori art museum/i, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/18946-tokyo-city-view-ticket-roppongi-hills-observatory']
+  ]),
   // 福岡塔／九州國立博物館（2026-12-24 查證直達商品頁）
   P(/福岡塔|fukuoka tower/i, [
     ['Klook', 'https://www.klook.com/activity/19854-tower-entrance-ticket-fukuoka/'],
