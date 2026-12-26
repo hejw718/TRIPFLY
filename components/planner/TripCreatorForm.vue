@@ -258,6 +258,29 @@ function toggleWishPlace(place: Place) {
         :multi-city="isMultiCity"
         @toggle="toggleMustDo"
       />
+      <!-- 「看全部地點」要放在不用展開就看得到的地方：之前放在收合的「喜好設定」區裡，
+           使用者看得到勾選清單、看不到這個入口，等於沒做。勾進必去口袋，跟搜尋框同一份狀態。 -->
+      <button
+        type="button"
+        class="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[#B9C9D4] bg-white text-label text-[#566C7C] transition-colors hover:border-[#7B91A1] hover:text-[#1E3240]"
+        @click="browseOpen = true"
+      >
+        看全部 {{ selectedCityMeta.shortName }}地點<template v-if="selectedWishlist.length">（必去口袋已選 {{ selectedWishlist.length }} 處）</template>
+      </button>
+      <WishPlaceBrowserSheet
+        :open="browseOpen"
+        :city-id="tripCityId"
+        :city-label="selectedCityMeta.shortName"
+        :selected-ids="selectedWishlist.map((item) => item.place.id)"
+        @close="browseOpen = false"
+        @toggle="toggleWishPlace"
+      />
+      <div v-if="selectedWishlist.length > 0" class="flex flex-wrap gap-1.5 pt-2">
+        <span v-for="item in selectedWishlist" :key="`wish-card-${item.place.id}`" class="chip chip-sm">
+          <span class="chip-label">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
+          <button type="button" class="chip-remove" :aria-label="`移除${item.place.name}`" @click="removeWishlistPlace(item.place.id)">×</button>
+        </span>
+      </div>
     </div>
 
     <!-- 兩塊皆預設收合，共用 TripCreatorSection，收合時用小標籤看得到現況。
@@ -350,27 +373,7 @@ function toggleWishPlace(place: Place) {
             :placeholder="`搜尋${selectedCityMeta.shortName}必去地點...`"
             @select="addWishlistPlace"
           />
-          <button
-            type="button"
-            class="flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[#B9C9D4] bg-white text-label text-[#566C7C] transition-colors hover:border-[#7B91A1] hover:text-[#1E3240]"
-            @click="browseOpen = true"
-          >
-            看全部 {{ selectedCityMeta.shortName }}地點
-          </button>
-          <WishPlaceBrowserSheet
-            :open="browseOpen"
-            :city-id="tripCityId"
-            :city-label="selectedCityMeta.shortName"
-            :selected-ids="selectedWishlist.map((item) => item.place.id)"
-            @close="browseOpen = false"
-            @toggle="toggleWishPlace"
-          />
-          <div v-if="selectedWishlist.length > 0" class="flex flex-wrap gap-1.5 pt-1">
-            <span v-for="item in selectedWishlist" :key="`wish-${item.place.id}`" class="chip chip-sm">
-              <span class="chip-label">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
-              <button type="button" class="chip-remove" :aria-label="`移除${item.place.name}`" @click="removeWishlistPlace(item.place.id)">×</button>
-            </span>
-          </div>
+          <!-- 已選 chips 在上方勾選清單卡片裡（不用展開就看得到、能移除），這裡不重複一份 -->
         </div>
 
     </TripCreatorSection>
