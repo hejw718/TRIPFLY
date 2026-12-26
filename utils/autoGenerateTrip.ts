@@ -1070,9 +1070,21 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   if (opts.cityByDay) autoParkRoom = Math.min(autoParkRoom, 1)
   // 範本種的樂園（大阪範本第 2 天環球）也是樂園日：照早到排隊、待到閉園、
   // 午晚餐算園內，不要被餐食保證當普通天塞市區早餐晚餐（2026-12-25 大阪範本實測）
-  const chosenParks = rankedParks.filter(
-    (p) => wishlistIds.has(p.id) || templateSeededIds.has(p.id) || (!templateSeededIds.size && autoParkRoom-- > 0)
-  )
+  // 第二個自動樂園只排必訪級的（愛寶＋樂天）：枚方公園這種在地親子樂園
+  // 沒帶小孩、沒自己勾時不要擠掉京都／奈良近郊日（2026-12-26 補池實測）
+  let parksChosen = 0
+  const chosenParks = rankedParks.filter((p) => {
+    if (wishlistIds.has(p.id) || templateSeededIds.has(p.id)) {
+      parksChosen++
+      return true
+    }
+    if (templateSeededIds.size || autoParkRoom <= 0) return false
+    const isMainPark = (p.tags || []).includes('必訪') || /環球|迪士尼|USJ/.test(p.name)
+    if (parksChosen >= 1 && !familyTrip && getPlaceById(p.id) && !isMainPark) return false
+    autoParkRoom--
+    parksChosen++
+    return true
+  })
   const parkDayIdx = new Set<number>()
   chosenParks.forEach((p, i) => {
     const seededIdx = perDay.findIndex((d) => d.some((q) => q.id === p.id))
@@ -1107,6 +1119,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     (p) =>
       !templateSeededIds.has(p.id) &&
       !chosenParks.includes(p) &&
+      // 沒排到樂園日的主題樂園不要當普通景點偷排進別天（枚方公園擠掉京都日實測）；
+      // 自己勾的必去照排，排不進樂園日也要明說或找位子
+      !(isThemePark(p) && !wishlistIds.has(p.id)) &&
       !(!getPlaceById(p.id) && chosenParks.some((park) => distKm(park, p) < 1.5))
   )
   const takeFromRemaining = (p: Place) => {
@@ -1239,7 +1254,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         if (isBigSight(sight) && !wishlistIds.has(sight.id) && !(relaxed && (sight.stayMinutes || 90) <= 180 && !isThemePark(sight))) continue
         // 口袋名單的遠郊景點也不要塞抵達日（會被收尾刪掉、完整天反而沒排到），留給完整天聚攏
         if (arrMin >= 12 * 60 && travelFromHotel(sight) > (relaxed ? 45 : 30)) continue
-        if (chosen.length && minDistToSet(sight, chosen) > 15) continue
+        // 抵達日第二站留在同一帶：道頓堀再衝天保山是換區，不是輕量
+        if (chosen.length && minDistToSet(sight, chosen) > 6) continue
         // 兩個市場連排（下午茶市場＋晚餐市場）避免
         if (sight.category === '美食商圈' && chosen.some((p) => p.category === '美食商圈')) continue
         const cost = (sight.stayMinutes || 90) + Math.min(90, travelFromHotel(sight))
