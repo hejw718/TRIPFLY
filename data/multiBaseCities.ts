@@ -47,6 +47,27 @@ export const MULTI_BASE_CITIES: Partial<Record<CityId, MultiBaseCity>> = {
     secondNights: (days) => (days >= 10 ? 4 : days >= 8 ? 3 : days >= 6 ? 2 : 1),
     roundTripPlacement: 'middle'
   },
+  // 大阪⇄京都：新快速約 30 分，當天來回成立——但「成立」不等於排得進去。
+  // 分天聚落要求「從住宿來回」不超過當天移動上限（大眾運輸 210 分），而住難波時
+  // 實測金閣寺 244 分、二條城 238 分、清水寺 238 分、嵐山 224 分，全部超標，
+  // 四個都不能當一天的種子。清水寺偶爾出現是搭伏見稻荷（110 分）的便車被收進同團，
+  // 嵐山在西邊 13 公里搭不上任何一團，所以 3～7 天各跑 10 次一次都沒排到。
+  // 京都沒有自己的機場：airports 留空，程式會「那區不放機場站」，進出都走 KIX。
+  kansai: {
+    regions: [
+      { key: 'osaka', label: '大阪', airports: [{ code: 'KIX', name: '關西' }] },
+      {
+        key: 'kyoto',
+        label: '京都',
+        airports: [],
+        hotel: { id: 'hotel-placeholder-kansai-kyoto', name: '住宿（暫以京都站出發）', nearestStation: '京都站', lat: 34.9858, lng: 135.7588 }
+      }
+    ],
+    // 大阪⇄京都只有 30 分鐘，住一晚就划得來，不必像北海道（特急 4 小時）那樣
+    // 住滿兩晚才值得搬行李。5 天給 1 晚＝大阪進出、京都兩天一夜，這是最常見的走法。
+    secondNights: (days) => (days >= 8 ? 4 : days >= 7 ? 3 : days >= 6 ? 2 : 1),
+    roundTripPlacement: 'middle'
+  },
   // 高松⇄松山特急約 2.5 小時
   shikoku: {
     regions: [
@@ -74,6 +95,20 @@ export function showsHotelSwitchOption(cityId: CityId | string | undefined, days
   return Boolean(multiBaseCityFor(cityId)) && days >= MULTI_BASE_MIN_DAYS
 }
 
+/**
+ * 第二據點可以住幾晚：使用者在表單上自己選，沒選就用城市的預設。
+ *
+ * 上限是 days - 3，為了讓最後一晚回到主據點——回程機場在主據點那邊，
+ * 最後一天還在第二據點的話等於帶著行李趕飛機。
+ */
+export function secondNightsRange(
+  city: MultiBaseCity,
+  days: number,
+): { min: number; max: number; fallback: number } {
+  const max = Math.max(1, days - 3)
+  return { min: 1, max, fallback: Math.min(Math.max(1, city.secondNights(days)), max) }
+}
+
 /** 機場代碼屬於哪一區（0 主據點、1 第二據點）；不認得就當主據點 */
 export function regionIndexOfAirport(city: MultiBaseCity, code: string | undefined): 0 | 1 {
   if (code && city.regions[1].airports.some((a) => a.code === code)) return 1
@@ -95,7 +130,9 @@ export function planBases(
   city: MultiBaseCity,
   days: number,
   flight: Pick<FlightSchedule, 'outboundToCode' | 'returnFromCode'> | undefined,
-  choice: HotelSwitchChoice = 'auto'
+  choice: HotelSwitchChoice = 'auto',
+  /** 使用者在表單上選的第二據點晚數；沒給就用城市預設 */
+  secondNightsChoice?: number
 ): BasePlan {
   const inRegion = regionIndexOfAirport(city, flight?.outboundToCode)
   const outRegion = regionIndexOfAirport(city, flight?.returnFromCode)
@@ -104,16 +141,21 @@ export function planBases(
   const wantSwitch = choice === 'switch' || (choice === 'auto' && inRegion !== outRegion)
   if (!wantSwitch) return single()
   const nights = days - 1
+  const range = secondNightsRange(city, days)
+  const secondNights =
+    secondNightsChoice == null
+      ? range.fallback
+      : Math.min(Math.max(Math.round(secondNightsChoice), range.min), range.max)
   if (inRegion !== outRegion) {
     // 沿路換：先住進境那區，最後幾晚住出境那區（第二區晚數照表，從進境區算起時對調）
-    const outNights = outRegion === 1 ? city.secondNights(days) : nights - city.secondNights(days)
+    const outNights = outRegion === 1 ? secondNights : nights - secondNights
     const inNights = nights - outNights
     // 第 idx 天早上的據點：前 inNights 晚住進境區，第 inNights 天早上還在進境區（當天移動）
     return { regionByDay: Array.from({ length: days }, (_, idx) => (idx <= inNights ? inRegion : outRegion)), switches: true }
   }
   // 同機場進出卻選換住宿：另一區插在中間或最後一晚前
   const other: 0 | 1 = inRegion === 0 ? 1 : 0
-  const otherNights = inRegion === 0 ? city.secondNights(days) : nights - city.secondNights(days)
+  const otherNights = inRegion === 0 ? secondNights : nights - secondNights
   const beforeNights =
     city.roundTripPlacement === 'middle' ? Math.ceil((nights - otherNights) / 2) : nights - otherNights - 1
   return {

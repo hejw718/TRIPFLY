@@ -12,11 +12,16 @@ const props = defineProps<{
   departureCode: string;
   /** 目前生效的安排（auto 已換算成 single／switch） */
   choice: "single" | "switch";
+  /** 第二據點可選的晚數（已扣掉「最後一晚要回主據點」） */
+  nightsOptions: number[];
+  /** 目前生效的第二據點晚數 */
+  nights: number;
 }>();
 defineEmits<{
   "update:arrivalCode": [code: string];
   "update:departureCode": [code: string];
   choose: [choice: "single" | "switch"];
+  chooseNights: [nights: number];
 }>();
 
 const airports = computed(() => baseAirportOptions(props.city));
@@ -93,6 +98,34 @@ const options = computed(() => [
           :class="choice === opt.key ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white' : 'border-[#C9D6DF] bg-white text-transparent'"
         >✓</span>
       </label>
+    </div>
+
+    <!-- 住幾晚：選了換宿才問。晚數寫死在城市設定時，「京都兩天一夜」這種很常見的
+         走法表達不出來，只能整段照表住滿 -->
+    <div v-if="props.choice === 'switch' && props.nightsOptions.length > 1" class="mt-3">
+      <p class="text-label font-semibold text-[#1E3240]">
+        在{{ props.city.regions[1].label }}住幾晚
+      </p>
+      <div class="mt-2 flex flex-wrap gap-1.5" role="radiogroup" :aria-label="`在${props.city.regions[1].label}住幾晚`">
+        <label
+          v-for="n in props.nightsOptions"
+          :key="n"
+          class="cursor-pointer rounded-full border px-3.5 py-2 text-label transition-colors focus-within:ring-2 focus-within:ring-[#4A6B5D]/50"
+          :class="props.nights === n
+            ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#1E3240]'
+            : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#9DB8A8]'"
+          :data-testid="`second-nights-${n}`"
+        >
+          <input
+            type="radio"
+            name="second-base-nights"
+            class="sr-only"
+            :checked="props.nights === n"
+            @change="$emit('chooseNights', n)"
+          />
+          {{ n }} 晚<template v-if="n === 1">（{{ props.city.regions[1].label }}兩天一夜）</template>
+        </label>
+      </div>
     </div>
   </fieldset>
 </template>
