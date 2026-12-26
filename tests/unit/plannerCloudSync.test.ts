@@ -243,7 +243,7 @@ describe('scheduleCloudSync：編輯後自動回存', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('預設停手 5 秒才送：1.2 秒內連改不會每次都寫', async () => {
+  it('預設停手 20 秒才送：連改不會每次都寫', async () => {
     const state = ref<PlannerState>(withStops(['a']))
     const sync = usePlannerCloudSync({
       state,
@@ -254,13 +254,18 @@ describe('scheduleCloudSync：編輯後自動回存', () => {
     })
     connect(sync)
     fetchMock.mockResolvedValue({ conflict: false, trip: { version: 2, storageMode: 'memory' } })
+    // 連改 5 次、每次間隔 6 秒：防抖一直被往後推，一次都沒寫
     for (let i = 0; i < 5; i++) {
       state.value = withStops(['a', `x${i}`])
       sync.scheduleCloudSync()
-      await vi.advanceTimersByTimeAsync(1500)
+      await vi.advanceTimersByTimeAsync(6000)
     }
     expect(fetchMock).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(5000)
+    // 停手後再 6 秒：舊的 5 秒預設到這裡早就送出了，確認真的拉長到 20 秒
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(fetchMock).not.toHaveBeenCalled()
+    // 停手滿 20 秒才送，而且只送一次
+    await vi.advanceTimersByTimeAsync(14000)
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 

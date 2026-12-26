@@ -104,6 +104,15 @@ const baseName = (name?: string) => normName(name).replace(/[（(].*?[）)]/g, '
 const inParens = (name?: string) => (normName(name).match(/[（(](.*?)[）)]/)?.[1] || '')
 
 /**
+ * 產生器刻意放在前一站座標上的卡：未填住宿的佔位卡、「住宿附近找吃的」那一餐。
+ * 它們 0 公里是對的，不是沒定位，所以健檢不該叫使用者去貼 Google Maps 連結。
+ */
+export function isColocatedByDesign(place?: { id?: string; name?: string } | null): boolean {
+  if (!place) return false
+  return isPlaceholderHotelPlace(place) || /^meal-(breakfast|lunch)-free-d\d+$/.test(place.id || '')
+}
+
+/**
  * 同一個地點。判斷有先後：
  * 1. 兩邊都有 Google 地點 id → 以 id 為準，不同就是不同，不再用名稱猜
  * 2. 比名稱：括號外的主名要一樣

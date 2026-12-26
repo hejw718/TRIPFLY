@@ -1,6 +1,7 @@
 // 行程合理性即時健檢：有不合理處直接在時間軸上方醒目飆出警告（沒有問題時完全隱藏）
 import type { Place, PlannerState } from '~/types/travel'
 import { findFarStops, FAR_STOP_THRESHOLD_KM } from '~/utils/farStop'
+import { isColocatedByDesign } from '~/utils/stopPlacement'
 import {
   airportWaitSummary,
   estimateTravelMinutes,
@@ -349,10 +350,13 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
   }
 
   // 6. 有未定位的手動站點（座標與前一站重疊 0 km）
+  //    產生器自己放在飯店座標上的卡不算：那是刻意的，叫使用者去貼 Google Maps
+  //    連結等於罵他沒做好一件他從來沒做過的事。
   let unlocatedCount = 0
   let firstUnlocatedIdx: number | undefined
   for (let i = 0; i < places.length - 1; i++) {
     const seg = input.getSegment(i)
+    if (isColocatedByDesign(places[i + 1])) continue
     if (seg && seg.distanceKm === 0 && seg.minutes === 0 && places[i].id !== places[i + 1].id) {
       unlocatedCount += 1
       if (firstUnlocatedIdx === undefined) firstUnlocatedIdx = i + 1

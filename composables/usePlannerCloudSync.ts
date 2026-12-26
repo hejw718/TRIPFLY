@@ -87,9 +87,11 @@ export function withFormerId(list: string[] | undefined, id: string): string[] |
 
 export function usePlannerCloudSync(opts: PlannerCloudSyncOptions) {
   const { state, isReadonly, draftSaveActivated, plannerStep } = opts
-  // 停手 5 秒才回存：改十次只寫一次雲端（1.2 秒時每停一下就寫，KV 寫入量太大）。
-  // 等待中的修改已先留本機備份，關掉頁面重開會補送；切到背景／離開規劃器時立刻送
-  const debounceMs = opts.debounceMs ?? 5000
+  // 停手 20 秒才回存：連續編輯 20 分鐘從約 240 次寫入降到約 60 次。
+  // 等待中的修改已先留本機備份（頁面 deep watch 先存本機才呼叫這裡），
+  // 關掉頁面重開會補送；切到背景／離開規劃器時立刻送，不等防抖。
+  // 代價是共編：旅伴本來就 20 秒輪詢一次，看到對方的改動會從約 25 秒變成約 40 秒。
+  const debounceMs = opts.debounceMs ?? 20000
   const storage = () => opts.storage ?? (import.meta.client ? localStorage : null)
 
   // 本機草稿升級成雲端行程後：雲端那份已存好，舊草稿收掉（不然「切換行程」「我的行程」會有兩份一樣的，
