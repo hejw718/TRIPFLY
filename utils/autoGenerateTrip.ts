@@ -7,7 +7,7 @@ import {
   recommendByFamily,
   type FamilyComposition
 } from '~/utils/familyRecommender'
-import { AIRPORT_ARRIVAL_BUFFER_MINUTES, calculateDistanceKm, computeDayTimeline, DAY_TRAVEL_WARNING_MINUTES, estimateTravelMinutes, inferStopMealLabel, isMealPlace, meanLatLng, isParkLikePlace, isStairsHeavyPlace, isThemeParkPlace, PARK_QUEUE_EARLY_MIN, suggestOptimizedDayOrder } from '~/utils/routeMath'
+import { AIRPORT_ARRIVAL_BUFFER_MINUTES, calculateDistanceKm, computeDayTimeline, DAY_TRAVEL_WARNING_MINUTES, estimateTravelMinutes, inferStopMealLabel, isMealPlace, meanLatLng, isParkLikePlace, isStairsHeavyPlace, isThemeParkPlace, arriveEarlyMinOf, earlyArrivalGraceMin, suggestOptimizedDayOrder } from '~/utils/routeMath'
 import { buildPlaceholderHotel } from '~/data/sampleHotels'
 import { autoDayTitle } from '~/utils/autoDayTitle'
 // 舊的匯入點（測試與其他檔案從這裡拿），實作搬到 utils/autoDayTitle.ts
@@ -192,7 +192,7 @@ export function finalizeGeneratedDay(
         && (isThemeParkPlace(list[i])
           || (openMin >= 15 * 60 && (isMealPlace(list[i]) || bestTimeOf(list[i]) === 'evening')))
       // 主題樂園開園前到場排隊是刻意的（迪士尼 08:30 到、09:00 開），不算衝突
-      const parkQueueEarly = isThemeParkPlace(list[i]) && openMin - arr <= PARK_QUEUE_EARLY_MIN
+      const parkQueueEarly = openMin - arr <= earlyArrivalGraceMin(list[i])
       if (arr < openMin && !parkQueueEarly && !(isLastNonBase && openMin - arr <= 180)) {
         return { idx: i, kind: 'early' as const, openMin, closeMin, arr, dep }
       }
@@ -1088,7 +1088,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     // 17:50 就離園去市區吃晚餐是錯的排法（2026-12-25 使用者糾正）。
     const hours = parkHoursMin(p)
     if (hours && hours.close > hours.open) {
-      const arriveAt = hours.open - 30
+      const arriveAt = hours.open - arriveEarlyMinOf(p)
       const departHotel = Math.max(5 * 60 + 30, arriveAt - travelFromHotel(p) - MORNING_PREP_MIN)
       dayStartTimes[idx] =
         `${String(Math.floor(departHotel / 60)).padStart(2, '0')}:${String(departHotel % 60).padStart(2, '0')}`

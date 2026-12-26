@@ -63,7 +63,9 @@ export interface DaySanityInput {
  */
 export function shortHoursConflict(text: string): string {
   const t = text.trim()
-  let m = t.match(/尚未開門：此處\s*(\d{1,2}:\d{2})\s*才營業（目前排\s*(\d{1,2}:\d{2})\s*抵達）/)
+  let m = t.match(/錯過營業時段：此處\s*(\d{1,2}:\d{2})\s*剛結束，下一段\s*(\d{1,2}:\d{2})\s*才開（目前排\s*(\d{1,2}:\d{2})\s*抵達）/)
+  if (m) return `${m[1]} 剛收，排 ${m[3]} 到`
+  m = t.match(/尚未開門：此處\s*(\d{1,2}:\d{2})\s*才營業（目前排\s*(\d{1,2}:\d{2})\s*抵達）/)
   if (m) return `${m[1]} 才開門，排 ${m[2]} 到`
   m = t.match(/超過營業時間：此處\s*(\d{1,2}:\d{2})\s*打烊（目前排到\s*(\d{1,2}:\d{2})）/)
   if (m) return `${m[1]} 關門，排到 ${m[2]}`

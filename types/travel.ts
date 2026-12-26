@@ -64,6 +64,13 @@ export interface Place {
   openMonths?: number[]
   /** 適合的時段：morning（朝市，中午前收）、evening（夜景，天黑後才值得上山）；沒填＝什麼時段都行，見 utils/timeSlot.ts */
   bestTime?: 'morning' | 'evening'
+  /**
+   * 開門前幾分鐘就該到：排隊、領整理券、搶位。存「比開門早幾分」而不是絕對時間，
+   * 因為開門時間會隨季節變（旭山動物園夏 09:30／冬 10:30），偏移才跟得上。
+   * 只在早到能換到具體好處時才填；「賣完為止」是「當天早點去」，不是這個欄位。
+   * 預約制／時段制（teamLab、展望台）早到沒用，留空。
+   */
+  arriveEarlyMin?: number
 }
 
 export interface ItineraryStop {

@@ -329,13 +329,14 @@ const RAW_PLACES: Place[] = [
     lat: 37.5111,
     lng: 127.0982,
     stayMinutes: 360,
+    arriveEarlyMin: 30,
     openHours: '10:00 - 21:00',
     summary: '大型室內外主題樂園加上樂天世界塔展望台，親子放電與賞櫻名所。',
     estimatedCostTwd: 1350,
     tags: ['親子', '主題樂園', '必訪']
   },
 
-  { id: 'seoul-everland', name: '愛寶樂園（Everland）', nearestStation: '前垈・愛寶樂園站（愛寶線）轉免費接駁車', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.2919736, lng: 127.2026173, stayMinutes: 450, openHours: '10:00 - 20:00（依日期不同，出發前看官網當日營業時間）', summary: '韓國最大主題樂園，有動物園 Safari 與熊貓館；首爾市區單程約 1 - 1.5 小時，排一整天。', tips: '盆唐線器興站轉愛寶線到終點，再搭免費接駁車；也可搭市區直達接駁巴士', estimatedCostTwd: 1600, tags: ['主題樂園', '親子', '必訪'] },
+  { id: 'seoul-everland', name: '愛寶樂園（Everland）', nearestStation: '前垈・愛寶樂園站（愛寶線）轉免費接駁車', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.2919736, lng: 127.2026173, stayMinutes: 450, arriveEarlyMin: 30, openHours: '10:00 - 20:00（依日期不同，出發前看官網當日營業時間）', summary: '韓國最大主題樂園，有動物園 Safari 與熊貓館；首爾市區單程約 1 - 1.5 小時，排一整天。', tips: '盆唐線器興站轉愛寶線到終點，再搭免費接駁車；也可搭市區直達接駁巴士', estimatedCostTwd: 1600, tags: ['主題樂園', '親子', '必訪'] },
   { id: 'seoul-changdeokgung', name: '昌德宮', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '文化古蹟', lat: 37.5794, lng: 126.9910, stayMinutes: 90, openHours: '09:00 - 17:30（季節不同至 18:30，週一公休）', summary: '世界遺產古宮，保存最完整，後苑要另外預約，景福宮旁順路一起看。', tips: '週一公休；後苑另購票預約；穿韓服免費', estimatedCostTwd: 75, tags: ['古蹟', '世界遺產', '必訪'] },
   { id: 'seoul-bukchon', name: '北村韓屋村', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5826, lng: 126.9831, stayMinutes: 60, openHours: '09:00 - 17:00（居民區，請小聲）', summary: '景福宮與昌德宮之間的韓屋巷弄，坡道回望南山塔是招牌畫面。', tips: '居民區保持安靜；週日部分巷弄限制參觀', estimatedCostTwd: 0, tags: ['韓屋', '散步', '經典'] },
   { id: 'seoul-ikseon', name: '益善洞韓屋街', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5745, lng: 126.9897, stayMinutes: 60, openHours: '10:00 - 22:00（各店不同）', summary: '韓屋改的咖啡廳與小店巷弄，鍾路三街站旁，晚上氣氛更好。', estimatedCostTwd: 300, tags: ['咖啡', '韓屋', '散步'] },
@@ -506,6 +507,7 @@ const RAW_PLACES: Place[] = [
     lat: 34.6654,
     lng: 135.4323,
     stayMinutes: 420,
+    arriveEarlyMin: 30,
     openHours: '08:30 - 21:00（依每日公告）',
     summary: '超級任天堂世界、哈利波特魔法世界與小小兵樂園，建議整日安排。',
     estimatedCostTwd: 2600,
@@ -1056,6 +1058,7 @@ const RAW_PLACES: Place[] = [
     lat: 35.6329,
     lng: 139.8804,
     stayMinutes: 450,
+    arriveEarlyMin: 30,
     openHours: '09:00 - 21:00',
     summary: '陸地和海洋選一邊玩一整天就好，搭 JR 京葉線到舞濱站，陸地走路約 7 分鐘，海洋再轉迪士尼度假區線。',
     // 2026-12-23 查東京迪士尼度假區官方 DPA 與交通頁：美女與野獸 ¥2,500／人，
@@ -1670,7 +1673,7 @@ const RAW_PLACES: Place[] = [
   // Skyline Luge 釜山：機張海岸路205，Luge 10:00–18:00（17:15 最後售票）；Pass 免費 Luge 2 次或 Hyfly 1 次二選一
   { id: 'busan-skyline-luge', name: 'Skyline Luge 斜坡滑車（機張）', localName: '스카이라인 루지 부산', localAddress: '부산 기장군 기장읍 기장해안로 205', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.1941, lng: 129.2191, stayMinutes: 75, openHours: '斜坡滑車 10:00 - 18:00（17:15 最後售票，每月調整）', summary: '海邊山坡上的無動力斜坡滑車，搭纜椅上山再一路滑下來，大人小孩都愛。', tips: 'Visit Busan Pass 二選一：Luge 2 次或 Hyfly 滑索 1 次', estimatedCostTwd: 590, tags: ['親子', '戶外', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // 樂天世界釜山：機張邑東釜山觀光路42，10:00 起售票至閉園前 1 小時（閉園時間依季節）
-  { id: 'busan-lotte-world', name: '釜山樂天世界（Lotte World Adventure Busan）', localName: '롯데월드 어드벤처 부산', localAddress: '부산 기장군 기장읍 동부산관광로 42', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.1973, lng: 129.2143, stayMinutes: 300, openHours: '10:00 起（閉園時間依季節，請看官網）', summary: '東釜山觀光園區的戶外主題樂園，童話城堡與刺激設施，可加購 Magic Pass 少排隊。', tips: 'Visit Busan Pass 免費一日券；現場可加購 Magic Pass（2 次 15,000、4 次 27,000 韓元）', estimatedCostTwd: 1100, tags: ['親子', '主題樂園', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
+  { id: 'busan-lotte-world', name: '釜山樂天世界（Lotte World Adventure Busan）', localName: '롯데월드 어드벤처 부산', localAddress: '부산 기장군 기장읍 동부산관광로 42', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.1973, lng: 129.2143, stayMinutes: 300, arriveEarlyMin: 30, openHours: '10:00 起（閉園時間依季節，請看官網）', summary: '東釜山觀光園區的戶外主題樂園，童話城堡與刺激設施，可加購 Magic Pass 少排隊。', tips: 'Visit Busan Pass 免費一日券；現場可加購 Magic Pass（2 次 15,000、4 次 27,000 韓元）', estimatedCostTwd: 1100, tags: ['親子', '主題樂園', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // Running Man 體驗館：釜山鎮區中央大路672 三井塔 10 樓，11:00–20:00（19:00 最後入場）
   { id: 'busan-running-man', name: 'Running Man 體驗館（西面三井塔）', localName: '런닝맨 부산', localAddress: '부산 부산진구 중앙대로 672, 삼정타워 10층', cityId: 'busan', cityName: '釜山', country: '韓國', category: '文化體驗', lat: 35.153, lng: 129.0596, stayMinutes: 75, openHours: '11:00 - 20:00（19:00 最後入場）', summary: '韓綜 Running Man 主題的闖關體驗館，撕名牌、機關關卡，朋友一起玩最熱鬧。', tips: 'Visit Busan Pass 免費入場；週末假日可能提早停止售票', estimatedCostTwd: 500, tags: ['雨天室內', 'Visit Busan Pass'], checkedAt: '2026-12-21' },
   // 雷射槍 三井塔店：三井塔 9 樓 908 號，11:00–22:00，Pass 免費 2 場
@@ -1751,7 +1754,7 @@ const RAW_PLACES: Place[] = [
   { id: 'seoul-seongsu-gamjatang', name: '松林馬鈴薯湯（聖水）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.543045, lng: 127.054459, stayMinutes: 75, openHours: '24 小時', summary: '聖水洞 24 小時馬鈴薯排骨湯，一人份湯飯也有。', tips: '全員到齊才入座', estimatedCostTwd: 300, tags: ['午餐', '晚餐', '一人友善'] },
   { id: 'seoul-solsot-hannam', name: 'SOLSOT 釜飯（漢南店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.537046, lng: 127.001665, stayMinutes: 60, openHours: '11:30 - 21:00（L.O. 20:30）', summary: '漢南洞釜飯專賣，牛排與鯛魚干貝釜飯是招牌。', tips: '下午可能休息，尖峰常候位', estimatedCostTwd: 420, tags: ['午餐', '晚餐'] },
   { id: 'seoul-jojo-kalguksu', name: 'JOJO 蛤蜊刀削麵（聖水店）', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.545206, lng: 127.056813, stayMinutes: 60, openHours: '10:00 - 21:30（L.O. 21:00）', summary: '聖水蛤蜊刀削麵配海鮮蔥餅，清爽順口。', tips: '尖峰候位長，建議先抽號', estimatedCostTwd: 300, tags: ['午餐', '晚餐', '一人友善'] },
-  { id: 'okinawa-junglia', name: 'JUNGLIA 沖繩主題樂園', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '景點', lat: 26.642643, lng: 127.971904, stayMinutes: 300, openHours: '10:00 - 17:00（依日期變動，出發前查官方日曆）', summary: '沖繩北部大型主題樂園，叢林探險設施與表演，全日行程。', tips: '熱門設施需整理券，先裝官方 App；票價出發前確認', estimatedCostTwd: 1800, tags: ['主題樂園', '全日行程', '親子'] },
+  { id: 'okinawa-junglia', name: 'JUNGLIA 沖繩主題樂園', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '景點', lat: 26.642643, lng: 127.971904, stayMinutes: 300, arriveEarlyMin: 30, openHours: '10:00 - 17:00（依日期變動，出發前查官方日曆）', summary: '沖繩北部大型主題樂園，叢林探險設施與表演，全日行程。', tips: '熱門設施需整理券，先裝官方 App；票價出發前確認', estimatedCostTwd: 1800, tags: ['主題樂園', '全日行程', '親子'] },
   { id: 'okinawa-shurijo', name: '首里城公園', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '文化古蹟', lat: 26.217395, lng: 127.718537, stayMinutes: 120, openHours: '08:30 - 18:00（4 - 11 月至 19:00）', summary: '琉球王國王城遺址，正殿已重新公開，紅牆與石門是那霸代表景觀。', tips: '進正殿內部需預約時段票，不另收費', estimatedCostTwd: 220, tags: ['世界遺產', '歷史', '那霸'] },
   { id: 'okinawa-shikinaen', name: '識名園', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '文化古蹟', lat: 26.204425, lng: 127.715335, stayMinutes: 60, openHours: '09:00 - 17:30（4 - 9 月至 18:00，最終入園閉園前 30 分鐘，週三公休）', summary: '琉球王家別邸庭園，池塘與六角堂是招牌，首里城南方約 2 公里，世界遺產。', tips: '週三公休（逢假日改翌日）；最終入園為閉園前 30 分鐘', estimatedCostTwd: 80, tags: ['世界遺產', '庭園', '那霸'] },
   { id: 'okinawa-tamaudun', name: '玉陵', cityId: 'okinawa', cityName: '沖繩', country: '日本', category: '文化古蹟', lat: 26.218326, lng: 127.714476, stayMinutes: 45, openHours: '09:00 - 18:00（最終入園 17:30，年中無休）', summary: '第二尚氏王統的石造陵墓，世界遺產，就在首里城對面，順路一起看。', tips: '年中無休；最終入園 17:30', estimatedCostTwd: 60, tags: ['世界遺產', '歷史', '那霸'] },
@@ -2091,7 +2094,7 @@ const RAW_PLACES: Place[] = [
   // 抓不到逐站資料，品質無法逐站核對），挑富士五湖缺站逐站查官方後重寫。
   // 富士急官方月曆：時間依日期（12 月平日 10:00-17:00、週末 9:00-18:00）、
   // 休園不定期（2027/1 月休 13、14、20、21、27、28 日）；入園免費、一日券另計
-  { id: 'tokyo-fuji-fujiq', name: '富士急樂園（Fuji-Q Highland）', nearestStation: '富士急樂園站（富士急行線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.48695, lng: 138.780556, stayMinutes: 360, openHours: '09:00 - 17:00（依日期不同，休園不定期，出發前查官方月曆）', summary: '富士山腳下的刺激型樂園，FUJIYAMA、高飛車等雲霄飛車出名，也有湯瑪士樂園給小孩；入園免費、設施逐項或一日券。', tips: '休園日不定期、設施常輪流停駛，先查官方月曆；排這站就當半天到整天，別再塞河口湖環湖', estimatedCostTwd: 1400, tags: ['富士山', '主題樂園', '親子'], localName: '富士急ハイランド', localAddress: '山梨県富士吉田市新西原5-6-1', checkedAt: '2026-12-26' },
+  { id: 'tokyo-fuji-fujiq', name: '富士急樂園（Fuji-Q Highland）', nearestStation: '富士急樂園站（富士急行線）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '景點', lat: 35.48695, lng: 138.780556, stayMinutes: 360, arriveEarlyMin: 30, openHours: '09:00 - 17:00（依日期不同，休園不定期，出發前查官方月曆）', summary: '富士山腳下的刺激型樂園，FUJIYAMA、高飛車等雲霄飛車出名，也有湯瑪士樂園給小孩；入園免費、設施逐項或一日券。', tips: '休園日不定期、設施常輪流停駛，先查官方月曆；排這站就當半天到整天，別再塞河口湖環湖', estimatedCostTwd: 1400, tags: ['富士山', '主題樂園', '親子'], localName: '富士急ハイランド', localAddress: '山梨県富士吉田市新西原5-6-1', checkedAt: '2026-12-26' },
   // 北口本宮：山梨縣官方觀光載祈禱受付 9:00-16:00 頃、年中無休、
   // 富士山站步行 20 分或巴士淺間神社前下車即達（2026-12-26 查證）
   { id: 'tokyo-fuji-kitaguchi-sengen', name: '北口本宮冨士淺間神社', nearestStation: '淺間神社前巴士站（富士急巴士）', cityId: 'tokyo', cityName: '東京', country: '日本', category: '文化古蹟', lat: 35.47075, lng: 138.792417, stayMinutes: 60, openHours: '境內全天（授與所 08:30 - 17:00，年中無休）', summary: '富士山吉田口登山道的起點，杉木參道又長又安靜，世界遺產構成資產，登山季前很多人來祈願。', tips: '富士山站步行約 20 分、巴士淺間神社前下車就到；參道是碎石路，穿好走的鞋', estimatedCostTwd: 0, tags: ['富士山', '神社', '歷史'], localName: '北口本宮冨士浅間神社', localAddress: '山梨県富士吉田市上吉田5558', checkedAt: '2026-12-26' },

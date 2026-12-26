@@ -1076,6 +1076,27 @@ export function isThemeParkPlace(place: Place): boolean {
 /** 樂園開園前多久到場排隊不算「還沒開門就到」的衝突 */
 export const PARK_QUEUE_EARLY_MIN = 60
 
+/**
+ * 這一站建議開門前幾分鐘到（排隊、領整理券）。這是「目標值」：
+ * 產生器用它倒推出發時間。沒上稿的主題樂園沿用 30 分，跟產生器原本寫死的值一樣。
+ */
+export function arriveEarlyMinOf(place: Place): number {
+  if (place.arriveEarlyMin != null) return Math.max(0, place.arriveEarlyMin)
+  return isThemeParkPlace(place) ? PARK_QUEUE_EARLY_DEFAULT_MIN : 0
+}
+
+/** 沒上稿的主題樂園：開園前 30 分到入口排隊 */
+export const PARK_QUEUE_EARLY_DEFAULT_MIN = 30
+
+/**
+ * 早到幾分鐘以內算刻意、不跳「尚未開門」。這是「容許值」，比目標值寬：
+ * 產生器瞄準的是目標值，但車程是估的，抓太緊會因為估算誤差忽亮忽暗。
+ * 沒上稿的樂園維持原本的 60 分。
+ */
+export function earlyArrivalGraceMin(place: Place): number {
+  return Math.max(arriveEarlyMinOf(place), isThemeParkPlace(place) ? PARK_QUEUE_EARLY_MIN : 0)
+}
+
 // 樂園／水族館／展望台這類「一進去就半天」的站：抵達日不要落地就衝
 export function isParkLikePlace(place: Place): boolean {
   const text = `${place.name} ${place.category} ${(place.tags || []).join(' ')}`

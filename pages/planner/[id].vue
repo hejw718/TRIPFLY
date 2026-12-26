@@ -147,8 +147,7 @@ import {
   inferStopMealLabel,
   isAirportPlace,
   isHotelPlace,
-  isThemeParkPlace,
-  PARK_QUEUE_EARLY_MIN,
+  earlyArrivalGraceMin,
   returnBaseLegLabel,
   isTransitPlaceholderPlace,
   segmentTimeAccounting,
@@ -1603,12 +1602,16 @@ function getOpenHoursConflict(place: Place, idx: number): string | null {
   const stop = delayedStops.value[idx];
   if (!stop) return null;
   const clash = openHoursClash(place.openHours, stop.actualStartMin, stop.actualEndMin, currentDayDateInfo.value?.month);
-  // 主題樂園開園前到場排隊是正常排法，不跳「尚未開門」黃字
-  if (clash?.kind === "early" && isThemeParkPlace(place) && clash.openMin - stop.actualStartMin <= PARK_QUEUE_EARLY_MIN) {
+  // 開門前到場排隊是正常排法（樂園、要領整理券的店），不跳「尚未開門」黃字
+  if (clash?.kind === "early" && clash.openMin - stop.actualStartMin <= earlyArrivalGraceMin(place)) {
     return timeSlotWarning(place, stop.actualStartMin);
   }
   if (!clash) return timeSlotWarning(place, stop.actualStartMin);
   if (clash.kind === "early") {
+    // 分段營業卡在中間：講「剛結束」而不是「尚未開門」（自由軒午餐 14:00 收、14:15 到）
+    if (clash.prevCloseMin != null) {
+      return `錯過營業時段：此處 ${minutesToHhmm(clash.prevCloseMin)} 剛結束，下一段 ${minutesToHhmm(clash.openMin)} 才開（目前排 ${minutesToHhmm(stop.actualStartMin)} 抵達）`;
+    }
     return `尚未開門：此處 ${minutesToHhmm(clash.openMin)} 才營業（目前排 ${minutesToHhmm(stop.actualStartMin)} 抵達）`;
   }
   return `超過營業時間：此處 ${minutesToHhmm(clash.closeMin)} 打烊（目前排到 ${minutesToHhmm(stop.actualEndMin)}）`;
@@ -1660,7 +1663,7 @@ function hoursClashesIfInserted(trial: Place[], insertedAt: number, day = curren
     if (!Number.isFinite(start) || !Number.isFinite(end)) return;
     const rawClash = openHoursClash(place.openHours, start, end, month);
     const clash =
-      rawClash?.kind === "early" && isThemeParkPlace(place) && rawClash.openMin - start <= PARK_QUEUE_EARLY_MIN
+      rawClash?.kind === "early" && rawClash.openMin - start <= earlyArrivalGraceMin(place)
         ? null
         : rawClash;
     const slot = clash ? null : timeSlotWarning(place, start);

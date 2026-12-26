@@ -9,7 +9,7 @@ import {
   isAirportPlace,
   isHotelPlace,
   isThemeParkPlace,
-  PARK_QUEUE_EARLY_MIN,
+  earlyArrivalGraceMin,
 } from '~/utils/routeMath'
 import { resolveSegmentDisplay } from '~/utils/segmentDisplay'
 import { isClosedOnWeekday, isKoreanMonthlyClosedStore, openHoursClash } from '~/utils/openHours'
@@ -121,9 +121,8 @@ export function checkTripBeforePublish(input: PublishCheckInput): PublishCheckIs
       if (clash?.kind === 'late') {
         issues.push({ level: 'error', dayNumber, message: `Day ${dayNumber}「${place.name}」${minutesToHhmm(start)} 才到，但 ${minutesToHhmm(clash.closeMin)} 就關了` })
       } else if (clash?.kind === 'early') {
-        // 主題樂園開園前到場排隊是正常排法（迪士尼 08:30 到排 09:00 開園），不警告
-        const parkQueue = isThemeParkPlace(place) && clash.openMin - start <= PARK_QUEUE_EARLY_MIN
-        if (!parkQueue) {
+        // 開門前到場排隊是正常排法（迪士尼 08:30 到排 09:00 開園），不警告
+        if (clash.openMin - start > earlyArrivalGraceMin(place)) {
           issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber}「${place.name}」${minutesToHhmm(start)} 就到，但 ${minutesToHhmm(clash.openMin)} 才開` })
         }
       } else {

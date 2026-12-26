@@ -1,134 +1,92 @@
 import type { H3Event } from 'h3'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
-import { getCloudflareKv, isCloudflareRuntime } from '~/server/utils/cloudflareKv'
+import { getCloudflareD1 } from '~/server/utils/cloudflareD1'
+import { getCloudflareKv } from '~/server/utils/cloudflareKv'
+import { createCommunityD1Backend } from '~/server/utils/communityStoreD1'
+import { createCommunityKvBackend } from '~/server/utils/communityStoreKv'
 import type { PublicItinerary } from '~/types/travel'
-import { applyEditorialPatch, carryEditorialFields, type EditorialPatch } from '~/utils/editorialItinerary'
+import { carryEditorialFields, type EditorialPatch } from '~/utils/editorialItinerary'
 
 /**
- * 旅人公開投稿儲存。
- *
- * 正式站（Cloudflare Pages）必須存進 TRIPS_KV（與雲端共編行程同一個
- * KV namespace，binding 名稱 TRIPS_KV），別人開公開連結、首頁列表才看得到。
- * 之前只用 useStorage('data')：Cloudflare 上沒有掛 Nitro storage mount，
- * 它只是單一 isolate 的記憶體，投稿當下同一個瀏覽器看得到，換瀏覽器就 404。
- *
- * 本機開發 / Node 部署沒有 KV binding，退回 Nitro storage（.data 檔案）。
- * 若跑在 Cloudflare 卻沒綁 TRIPS_KV，投稿直接失敗並回報，不假裝成功。
+ * 旅人公開投稿儲存的對外入口：綁了 D1（TRIPS_DB）就走 D1，沒綁照舊走 KV／Nitro storage，
+ * 所以後台還沒建資料庫也不會壞掉。兩套實作各自一個檔，這裡只負責挑一套與組合站方精選。
  */
-const STORAGE_KEY = 'community-itineraries'
 
-export type CommunityStorageMode = 'cloudflare-kv' | 'nitro-storage'
+export type CommunityStorageMode = 'cloudflare-d1' | 'cloudflare-kv' | 'nitro-storage'
 
-export async function readCommunityItineraries(
-  event?: H3Event
-): Promise<PublicItinerary[]> {
-  const kv = getCloudflareKv(event)
-  if (kv) {
-    const list = await kv.get(STORAGE_KEY, 'json')
-    return Array.isArray(list) ? (list as PublicItinerary[]) : []
-  }
-  try {
-    const storage = useStorage('data')
-    const list = await storage.getItem<PublicItinerary[]>(STORAGE_KEY)
-    return Array.isArray(list) ? list : []
-  } catch {
-    return []
-  }
+interface CommunityBackend {
+  mode: CommunityStorageMode
+  list: () => Promise<PublicItinerary[]>
+  listVisible: () => Promise<PublicItinerary[]>
+  findBySlug: (slug: string) => Promise<PublicItinerary | undefined>
+  findByAlias: (slug: string) => Promise<PublicItinerary | undefined>
+  save: (entry: PublicItinerary) => Promise<void>
+  remove: (slug: string) => Promise<boolean>
+  update: (slug: string, patch: EditorialPatch) => Promise<PublicItinerary | null>
+  removeByAuthor: (
+    normalizedNickname: string,
+    normalize: (name: string) => string
+  ) => Promise<number>
+}
+
+function pickBackend(event?: H3Event): CommunityBackend {
+  const db = getCloudflareD1(event)
+  return db ? createCommunityD1Backend(db) : createCommunityKvBackend(event)
+}
+
+export async function readCommunityItineraries(event?: H3Event): Promise<PublicItinerary[]> {
+  return pickBackend(event).list()
 }
 
 export async function saveCommunityItinerary(
   entry: PublicItinerary,
   event?: H3Event
 ): Promise<{ entry: PublicItinerary; storageMode: CommunityStorageMode }> {
-  const kv = getCloudflareKv(event)
-  if (!kv && isCloudflareRuntime(event)) {
-    throw createError({
-      statusCode: 503,
-      statusMessage:
-        '公開投稿暫時無法儲存：伺服器尚未綁定 TRIPS_KV，請聯絡站方檢查 Cloudflare Pages 的 KV binding。'
-    })
-  }
-
-  const existing = await readCommunityItineraries(event)
-  // 最新分享的行程排在最前面；公開投稿不設 TTL，永久保留。
-  // 重新公開改了 slug（城市段更正）時，舊 slug 那筆要一起拿掉，
-  // 不然列表會出現同一篇兩次、舊篇還停在舊內容。
-  const aliases = new Set(entry.slugAliases || [])
-  const updated = [
-    entry,
-    ...existing.filter(
-      (item) =>
-        item.slug !== entry.slug &&
-        !aliases.has(item.slug) &&
-        !(entry.sourcePlannerId && item.sourcePlannerId === entry.sourcePlannerId)
-    )
-  ]
-
-  if (kv) {
-    await kv.put(STORAGE_KEY, JSON.stringify(updated))
-  } else {
-    const storage = useStorage('data')
-    await storage.setItem(STORAGE_KEY, updated)
-  }
-
-  // 寫後讀回驗證：真的存進去了才回成功，避免假成功、換瀏覽器 404
-  const readBack = await readCommunityItineraries(event)
-  if (!readBack.some((item) => item.slug === entry.slug)) {
-    throw createError({
-      statusCode: 503,
-      statusMessage: '公開投稿儲存失敗，請稍後再試一次。'
-    })
-  }
-
-  return {
-    entry,
-    storageMode: kv ? 'cloudflare-kv' : 'nitro-storage'
-  }
+  const backend = pickBackend(event)
+  await backend.save(entry)
+  return { entry, storageMode: backend.mode }
 }
 
-export async function getAllPublicItineraries(
-  event?: H3Event
-): Promise<PublicItinerary[]> {
-  const community = await readCommunityItineraries(event)
+export async function getAllPublicItineraries(event?: H3Event): Promise<PublicItinerary[]> {
   // 管理員隱藏的投稿不進公開列表（資料保留，可再顯示回來）
-  return [...community.filter((item) => !item.hidden), ...PUBLIC_ITINERARIES]
+  return [...(await pickBackend(event).listVisible()), ...PUBLIC_ITINERARIES]
 }
 
 export async function findPublicItineraryBySlug(
   slug: string,
   event?: H3Event
 ): Promise<PublicItinerary | undefined> {
-  const all = await getAllPublicItineraries(event)
-  // 先認正式 slug；找不到再認舊 slug 別名（城市段更正前的連結不斷）
+  const backend = pickBackend(event)
+  // 先認正式 slug（投稿優先於站方精選）；找不到再認舊 slug 別名，城市段更正前的連結不斷
   return (
-    all.find((item) => item.slug === slug && !item.hidden) ||
-    all.find((item) => !item.hidden && item.slugAliases?.includes(slug))
+    (await backend.findBySlug(slug)) ||
+    PUBLIC_ITINERARIES.find((item) => item.slug === slug) ||
+    (await backend.findByAlias(slug)) ||
+    PUBLIC_ITINERARIES.find((item) => item.slugAliases?.includes(slug))
   )
 }
 
+/** 下架一篇旅人投稿（權限檢查在 API 層做，這裡只刪資料） */
+export async function deleteCommunityItinerary(slug: string, event?: H3Event): Promise<boolean> {
+  return pickBackend(event).remove(slug)
+}
 
-/** 下架一篇旅人投稿（權限檢查在 API 層做，這裡只刪資料並寫後驗證） */
-export async function deleteCommunityItinerary(
+/** 管理員改暱稱／隱藏／顯示／站方上稿欄位（權限與欄位檢查在 API 層） */
+export async function updateCommunityItinerary(
   slug: string,
+  patch: EditorialPatch,
   event?: H3Event
-): Promise<boolean> {
-  const existing = await readCommunityItineraries(event)
-  if (!existing.some((item) => item.slug === slug)) return false
-  const updated = existing.filter((item) => item.slug !== slug)
-  const kv = getCloudflareKv(event)
-  if (!kv && isCloudflareRuntime(event)) {
-    throw createError({
-      statusCode: 503,
-      statusMessage: '下架暫時無法儲存：伺服器尚未綁定 TRIPS_KV，請聯絡站方。'
-    })
-  }
-  if (kv) {
-    await kv.put(STORAGE_KEY, JSON.stringify(updated))
-  } else {
-    await useStorage('data').setItem(STORAGE_KEY, updated)
-  }
-  const readBack = await readCommunityItineraries(event)
-  return !readBack.some((item) => item.slug === slug)
+): Promise<PublicItinerary | null> {
+  return pickBackend(event).update(slug, patch)
+}
+
+/** 封鎖暱稱時一併下架該暱稱的全部投稿，回傳下架篇數 */
+export async function deleteCommunityByNickname(
+  normalizedNickname: string,
+  normalize: (name: string) => string,
+  event?: H3Event
+): Promise<number> {
+  return pickBackend(event).removeByAuthor(normalizedNickname, normalize)
 }
 
 /**
@@ -140,54 +98,11 @@ export function stripOwnerUserId<T extends PublicItinerary>(item: T): T {
   return rest as T
 }
 
-async function writeCommunityList(list: PublicItinerary[], event?: H3Event): Promise<void> {
-  const kv = getCloudflareKv(event)
-  if (!kv && isCloudflareRuntime(event)) {
-    throw createError({
-      statusCode: 503,
-      statusMessage: '暫時無法儲存：伺服器尚未綁定 TRIPS_KV，請聯絡站方。'
-    })
-  }
-  if (kv) await kv.put(STORAGE_KEY, JSON.stringify(list))
-  else await useStorage('data').setItem(STORAGE_KEY, list)
-}
-
-/** 管理員改暱稱／隱藏／顯示／站方上稿欄位（權限與欄位檢查在 API 層） */
-export async function updateCommunityItinerary(
-  slug: string,
-  patch: EditorialPatch,
-  event?: H3Event
-): Promise<PublicItinerary | null> {
-  const existing = await readCommunityItineraries(event)
-  const idx = existing.findIndex((item) => item.slug === slug)
-  if (idx < 0) return null
-  const updated = applyEditorialPatch(existing[idx], patch)
-  const next = [...existing]
-  next[idx] = updated
-  await writeCommunityList(next, event)
-  const readBack = await readCommunityItineraries(event)
-  return readBack.find((item) => item.slug === slug) || null
-}
-
-/** 封鎖暱稱時一併下架該暱稱的全部投稿，回傳下架篇數 */
-export async function deleteCommunityByNickname(
-  normalizedNickname: string,
-  normalize: (name: string) => string,
-  event?: H3Event
-): Promise<number> {
-  const existing = await readCommunityItineraries(event)
-  const kept = existing.filter(
-    (item) => normalize(item.authorName || '') !== normalizedNickname
-  )
-  const removed = existing.length - kept.length
-  if (removed > 0) await writeCommunityList(kept, event)
-  return removed
-}
-
 // ---- 下架後重新公開：保留後台設定 ----
 // 下架是整篇刪掉；同一份行程重新公開會變成全新一篇，後台勾的 Pass 路線、站方上稿、
 // 站方署名、說明、常見問題、封面就全沒了，網址也換掉。下架時先把這些記在來源行程 id 底下，
 // 重新公開時還原（見 itineraries.post）。只記後台欄位，不記行程內容。
+// 這是「一把 key 一小筆、有 TTL」的資料，沒有同時寫同一把 key 的問題，繼續放 KV。
 export interface UnpublishedCarry extends ReturnType<typeof carryEditorialFields> {
   slug: string
   slugAliases?: string[]

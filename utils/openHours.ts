@@ -248,7 +248,7 @@ export function openHoursClash(
   endMin: number,
   /** 這天的月份：有季節時段（冬季 16:00 關）就照當季判定 */
   month?: number | null,
-): { kind: 'early' | 'late'; openMin: number; closeMin: number } | null {
+): { kind: 'early' | 'late'; openMin: number; closeMin: number; prevCloseMin?: number } | null {
   const raw = seasonalOpenHours(openHours, month).trim()
   if (!raw) return null
   if (/24\s*小時|全天|全日|outdoor/i.test(raw)) return null
@@ -273,7 +273,14 @@ export function openHoursClash(
     if (r.closeMin > 1440 && startMin + 1440 >= r.openMin && endMin + 1440 <= r.closeMin) return null
   }
   const next = ranges.find((r) => startMin < r.openMin)
-  if (next) return { kind: 'early', openMin: next.openMin, closeMin: next.closeMin }
+  if (next) {
+    // 分段營業的店剛好卡在中間（午餐 11:30-14:00 的店 14:15 到）：
+    // 只說「17:00 才營業」會讓人以為是晚餐店，要連「午餐時段剛結束」一起講。
+    const prev = [...ranges].reverse().find((r) => r.closeMin <= startMin && r.closeMin <= 1440)
+    return prev
+      ? { kind: 'early', openMin: next.openMin, closeMin: next.closeMin, prevCloseMin: prev.closeMin }
+      : { kind: 'early', openMin: next.openMin, closeMin: next.closeMin }
+  }
   const last = ranges[ranges.length - 1]
   return { kind: 'late', openMin: last.openMin, closeMin: last.closeMin }
 }
