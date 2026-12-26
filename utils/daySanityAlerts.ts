@@ -323,17 +323,43 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
     })
   })
 
-  // 4. 單日景點塞太滿（扣掉機場／飯店／純交通假站超過 7 站，或總停留超過 12 小時）
-  const sightCount = places.filter(
-    // 交通樞紐（貼上行程的巴士上下車站）不是景點，不算站數
-    (p) => !isAirportPlace(p) && !input.isHotelNode(p) && !isTransitPlaceholderPlace(p) && p.category !== '交通樞紐',
-  ).length
-  if (sightCount >= 8 || Number(input.stayHours) >= 12) {
+  // 4. 走得比待得久的站（原本是數站數，但站數本身不是問題：東京富士五湖那天
+  //    8 站裡有 2 餐、總停留才 6.3 小時，重的是移動 6.7 小時。而且「建議拆成
+  //    兩天」對換宿日是錯的建議，拆開不會少走任何一段路。改成點名不划算的站。）
+  const poorValueStops: Array<{ idx: number; travel: number; stay: number }> = []
+  // 從住宿出發的第一段不算：那是「怎麼到今天的區域」（東京→富士 2 小時 10 分），
+  // 不是某一站的帳。算在第一站頭上就會變成叫人刪掉那站——刪了照樣要走那段路。
+  const firstRealIdx = places.length > 0 && input.isHotelNode(places[0]) ? 2 : 1
+  for (let i = firstRealIdx; i < places.length; i++) {
+    const p = places[i]
+    const st = stops[i]
+    if (!p || !st) continue
+    // 飯店、機場、產生器自己放在前一站座標上的卡不算：到飯店前走一段長路是正常的
+    if (isAirportPlace(p) || input.isHotelNode(p) || isColocatedByDesign(p)) continue
+    const seg = input.getSegment(i - 1)
+    if (!seg || seg.minutes <= 0) continue
+    const stay = st.actualEndMin - st.actualStartMin
+    if (stay > 0 && seg.minutes > stay) poorValueStops.push({ idx: i, travel: seg.minutes, stay })
+  }
+  if (poorValueStops.length >= 3) {
+    const worst = [...poorValueStops].sort((a, b) => b.travel - b.stay - (a.travel - a.stay)).slice(0, 2)
+    const names = worst
+      .map((w) => `「${getStopDisplayName(places[w.idx], w.idx)}」走 ${formatDurationZh(w.travel)}、待 ${formatDurationZh(w.stay)}`)
+      .join('；')
     alerts.push({
       id: 'overpacked',
       level: 'warn',
-      title: `本日行程塞太滿（${sightCount} 站・停留 ${input.stayHours} 小時）`,
-      detail: '單日超過 7 個行程或總停留超過 12 小時，實走時排隊與找路很容易一路延誤，建議拆成兩天。',
+      title: `有 ${poorValueStops.length} 站路上花的時間比待在那裡還多`,
+      detail: `${names}。這類站點刪掉或換成順路的，省下的時間比縮短其他站多；真的想去就把停留拉長，別為了半小時特地跑一趟。`,
+      stopIdx: worst[0]?.idx,
+    })
+  }
+  if (Number(input.stayHours) >= 12) {
+    alerts.push({
+      id: 'overlong',
+      level: 'warn',
+      title: `本日總停留 ${input.stayHours} 小時`,
+      detail: '一天待在景點超過 12 小時，實走時排隊與找路很容易一路延誤，建議把幾站挪到別天。',
     })
   }
 

@@ -168,13 +168,17 @@ describe('buildDaySanityAlerts', () => {
     expect(alerts[0].detail).toBe('「廣安里」今天公休；「南浦洞」今天公休。請調順序或縮短停留。')
   })
 
-  it('塞太滿：8 個景點或停留滿 12 小時；機場與飯店不算景點', () => {
+  // 舊規則是「超過 7 站就警告」。但站數本身不是問題：東京 D2 富士五湖那天
+  // 8 站裡有 2 餐、總停留才 6.3 小時，重的是移動 6.7 小時。現在改成點名
+  // 「走過去比待在那裡還久」的站。
+  it('站數多但每站都待得比車程久：不警告', () => {
     const sights = Array.from({ length: 8 }, (_, i) => makePlace(`s${i}`, 35.1 + i * 0.001, 129, { name: `景點${i}` }))
     const times = sights.map((): [string, string] => ['09:00', '18:00'])
-    expect(ids(buildDaySanityAlerts(input(sights, times)))).toEqual(['overpacked'])
-    const withHotel = [...sights.slice(0, 7), makePlace('h', 35.1, 129, { category: '住宿區域' })]
-    expect(ids(buildDaySanityAlerts(input(withHotel, times)))).toEqual([])
-    expect(ids(buildDaySanityAlerts(input([busanA], [['09:00', '18:00']], { stayHours: '12.0' })))).toEqual(['overpacked'])
+    expect(ids(buildDaySanityAlerts(input(sights, times)))).toEqual([])
+  })
+
+  it('總停留滿 12 小時另外提醒', () => {
+    expect(ids(buildDaySanityAlerts(input([busanA], [['09:00', '18:00']], { stayHours: '12.0' })))).toEqual(['overlong'])
   })
 
   it('交通移動誤建成站點會提醒並可移除', () => {
