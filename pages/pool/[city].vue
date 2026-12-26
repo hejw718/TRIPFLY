@@ -75,17 +75,12 @@ useHead({
     <p class="text-label text-[#8FA4B3]">
       <NuxtLink to="/" class="hover:underline">首頁</NuxtLink>
       <span aria-hidden="true"> / </span>
-      <NuxtLink to="/pool" class="hover:underline">景點餐廳清單</NuxtLink>
+      <NuxtLink to="/pool" class="hover:underline">景點餐廳</NuxtLink>
       <span aria-hidden="true"> / </span>
-      <span>{{ city.cityName }}</span>
-    </p>
-    <h1 class="mt-2 flex flex-wrap items-center gap-x-1 text-page font-bold text-[#1E3240]">
       <PoolCitySwitcher :slug="slug" :city-name="city.cityName" />
-      <span>景點餐廳清單</span>
-    </h1>
-    <p class="mt-2 text-desc text-[#566C7C]">
-      想去的先挑，看到喜歡的直接加進你的行程。{{ city.cityName }}共 {{ city.total }} 個，營業時間附查證日期。
     </p>
-    <PoolBrowser :slug="slug" />
+    <!-- 標題與「幾個地點・怎麼排」同一列：數量與排序是這份清單的狀態，不是另一段說明。
+         城市切換在麵包屑裡（它是位置不是篩選），所以大標只講這頁是什麼。 -->
+    <PoolBrowser :slug="slug" :title="`${city.cityName}景點餐廳清單`" />
   </div>
 </template>

@@ -13,7 +13,7 @@ import {
   type PoolPlace
 } from '~/utils/poolBrowse'
 
-const props = defineProps<{ slug: string }>()
+const props = defineProps<{ slug: string; title: string }>()
 
 // 「加進我的行程」：行程清單在 localStorage，所以選完行程才導過去，
 // 由規劃器的 ?addPlace= 決定放哪天、插哪個位置（跟口袋清單同一套邏輯）。
@@ -91,6 +91,28 @@ const KINDS = [
 
 <template>
   <div>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h1 class="text-page font-bold text-[#1E3240]">{{ props.title }}</h1>
+      <p v-if="city" class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#566C7C]">
+        <span>
+          <span class="font-mono-num font-medium text-[#1E3240]">{{ rows.length }}</span> 個地點
+          <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
+        </span>
+        <span aria-hidden="true">・</span>
+        <!-- 查證日期是給在意資料新舊的人看的，不佔一組膠囊 -->
+        <button
+          type="button"
+          :aria-pressed="newestFirst"
+          class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
+          :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#8FA4B3]'"
+          @click="newestFirst = !newestFirst"
+        >
+          {{ newestFirst ? '依查證日期排序' : '依清單順序' }}
+          <span aria-hidden="true">⇅</span>
+        </button>
+      </p>
+    </div>
+
     <!-- 搜尋放第一順位：上百個的城市只有搜尋撐得住 -->
     <label class="sr-only" for="pool-search">搜尋景點餐廳</label>
     <input
@@ -99,7 +121,7 @@ const KINDS = [
       type="search"
       aria-label="搜尋景點餐廳"
       placeholder="搜名稱、車站、料理、關鍵字"
-      class="mt-6 h-11 w-full rounded-full border border-[#D7E1E8] bg-white px-5 text-body text-[#1E3240]"
+      class="mt-4 h-11 w-full rounded-full border border-[#D7E1E8] bg-white px-5 text-body text-[#1E3240]"
     >
 
     <!-- 分類膠囊帶數字：橫向捲動，窄螢幕不換行擠成三排 -->
@@ -126,25 +148,6 @@ const KINDS = [
         <span class="font-mono-num" :class="kind === k.id ? 'text-white/75' : 'text-[#8FA4B3]'">
           {{ kindCounts[k.id] }}
         </span>
-      </button>
-    </div>
-
-    <div v-if="city" class="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#566C7C]">
-      <p>
-        共 <span class="font-mono-num font-medium text-[#1E3240]">{{ rows.length }}</span> 個地點
-        <template v-if="rows.length !== city.total">（{{ city.cityName }}共 {{ city.total }} 個）</template>
-      </p>
-      <span aria-hidden="true">・</span>
-      <!-- 查證日期是給在意資料新舊的人看的，降成一個小開關，不佔一組膠囊 -->
-      <button
-        type="button"
-        :aria-pressed="newestFirst"
-        class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
-        :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#8FA4B3]'"
-        @click="newestFirst = !newestFirst"
-      >
-        {{ newestFirst ? '依查證日期排序' : '依清單順序' }}
-        <span aria-hidden="true">⇅</span>
       </button>
     </div>
 

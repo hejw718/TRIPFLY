@@ -85,6 +85,7 @@ const hoursLine = computed(() => {
           {{ poolBadgeLabel(place) }}
         </span>
         <h2 class="mt-1.5 text-card font-bold text-[#1E3240]">{{ place.name }}</h2>
+        <p v-if="place.localName" class="mt-0.5 text-label text-[#8FA4B3]">{{ place.localName }}</p>
 
         <p v-if="place.nearestStation || poolAreaLabel(place)" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
           <span v-if="place.nearestStation" class="inline-flex min-w-0 items-center gap-1.5">
@@ -95,7 +96,6 @@ const hoursLine = computed(() => {
             近郊・{{ poolAreaLabel(place) }}
           </span>
         </p>
-        <p v-if="place.localName" class="mt-1 text-mini text-[#8FA4B3]">{{ place.localName }}</p>
 
         <p class="mt-2 text-desc text-[#33475B]">{{ place.summary }}</p>
         <p v-if="place.tips" class="mt-1.5 text-desc text-[#4A6B5D]">{{ place.tips }}</p>
@@ -125,7 +125,10 @@ const hoursLine = computed(() => {
           </span>
           <span v-if="stayLabel(place.stayMinutes) && hoursLine" aria-hidden="true">・</span>
           <!-- 查證日期是可信度註腳不是挑選依據，所以貼在營業時間後面，不自成一項 -->
-          <span v-if="hoursLine" class="text-[#8FA4B3]">{{ hoursLine }}</span>
+          <span v-if="hoursLine" class="inline-flex min-w-0 items-center gap-1.5 text-[#8FA4B3]">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            {{ hoursLine }}
+          </span>
         </p>
       </div>
     </div>
