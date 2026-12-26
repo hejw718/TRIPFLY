@@ -12,9 +12,11 @@ import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import TripCreatorSection from '~/components/planner/TripCreatorSection.vue'
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
+import WishPlaceBrowserSheet from '~/components/planner/WishPlaceBrowserSheet.vue'
 import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 import type { BaseCityId } from '~/data/cityCombos'
+import type { Place } from '~/types/travel'
 import { AUTO_TRIP_CITIES, TRAVEL_STYLES, TRIP_DAYS_MAX } from '~/utils/autoGenerateTrip'
 
 const props = defineProps<{
@@ -92,6 +94,14 @@ const tripFactTags = computed<string[]>(() => {
 })
 const id = (name: string) => `${props.idPrefix}-${name}`
 const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5'
+// 「看全部地點」：搜尋框要先知道搜什麼，這個是用看的。自動生成用不到池子裡
+// 大部分的地點（東京 82 個只用到 36 個），勾選清單每城也只有 5–9 項，
+// 剩下的既不會自動排到、清單裡也沒有。勾進必去口袋就一定會排。
+const browseOpen = ref(false)
+function toggleWishPlace(place: Place) {
+  if (selectedWishlist.value.some((item) => item.place.id === place.id)) removeWishlistPlace(place.id)
+  else addWishlistPlace(place, false)
+}
 </script>
 
 <template>
@@ -339,6 +349,21 @@ const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left
             :exclude-ids="selectedWishlist.map((item) => item.place.id)"
             :placeholder="`搜尋${selectedCityMeta.shortName}必去地點...`"
             @select="addWishlistPlace"
+          />
+          <button
+            type="button"
+            class="flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[#B9C9D4] bg-white text-label text-[#566C7C] transition-colors hover:border-[#7B91A1] hover:text-[#1E3240]"
+            @click="browseOpen = true"
+          >
+            看全部 {{ selectedCityMeta.shortName }}地點
+          </button>
+          <WishPlaceBrowserSheet
+            :open="browseOpen"
+            :city-id="tripCityId"
+            :city-label="selectedCityMeta.shortName"
+            :selected-ids="selectedWishlist.map((item) => item.place.id)"
+            @close="browseOpen = false"
+            @toggle="toggleWishPlace"
           />
           <div v-if="selectedWishlist.length > 0" class="flex flex-wrap gap-1.5 pt-1">
             <span v-for="item in selectedWishlist" :key="`wish-${item.place.id}`" class="chip chip-sm">

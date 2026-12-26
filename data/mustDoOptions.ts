@@ -52,6 +52,53 @@ const MUST_DO_BY_CITY: Partial<Record<CityId, MustDoOption[]>> = {
     { id: 'seoul-gangnam', label: '江南選物', placeId: 'seoul-gangnam-beauty', kind: 'halfDay' },
     { id: 'seoul-hongdae', label: '弘大', placeId: 'seoul-hongdae', kind: 'halfDay' },
   ],
+  // 以下五城原本沒有清單（2026-12-26 補）。缺清單的後果不只是少一個入口：
+  // 這些城市的景點有一大批既不會被自動排到、清單裡也沒有，等於產品上完全碰不到。
+  // 實測 4／5／6／7 天各 5 次：北海道 61 個景點有 32 個從來沒排到、四國 14 個有 8 個
+  // （整個松山側）、沖繩 31 個有 12 個。而「換一組」補不了——東京按 20 次拿到同一份行程。
+  // 勾選會把地點放進必去清單，必去是確定會排進去的（實測 12/12）。
+  hokkaido: [
+    { id: 'hokkaido-asahiyama', label: '旭山動物園', placeId: 'hokkaido-asahiyama-zoo', kind: 'dayTrip' },
+    { id: 'hokkaido-aoiike', label: '美瑛青池', placeId: 'hokkaido-aoiike', kind: 'dayTrip' },
+    { id: 'hokkaido-furano', label: '富良野富田農場', placeId: 'hokkaido-farm-tomita', kind: 'dayTrip' },
+    { id: 'hokkaido-otaru', label: '小樽運河', placeId: 'hokkaido-otaru-canal', kind: 'dayTrip' },
+    { id: 'hokkaido-hakodate-night', label: '函館山夜景', placeId: 'hokkaido-mount-hakodate', kind: 'halfDay' },
+    { id: 'hokkaido-goryokaku', label: '五稜郭', placeId: 'hokkaido-goryokaku', kind: 'halfDay' },
+    { id: 'hokkaido-noboribetsu', label: '登別地獄谷', placeId: 'hokkaido-jigokudani', kind: 'dayTrip' },
+    { id: 'hokkaido-toya', label: '洞爺湖', placeId: 'hokkaido-lake-toya', kind: 'dayTrip' },
+  ],
+  okinawa: [
+    { id: 'okinawa-junglia', label: 'JUNGLIA', placeId: 'okinawa-junglia', kind: 'fullDay' },
+    { id: 'okinawa-churaumi', label: '美麗海水族館', placeId: 'okinawa-churaumi', kind: 'dayTrip' },
+    { id: 'okinawa-shurijo', label: '首里城', placeId: 'okinawa-shurijo', kind: 'halfDay' },
+    { id: 'okinawa-world', label: '玉泉洞', placeId: 'okinawa-world', kind: 'halfDay' },
+    { id: 'okinawa-kouri', label: '古宇利大橋', placeId: 'okinawa-kouri-island', kind: 'halfDay' },
+    { id: 'okinawa-american-village', label: '美國村', placeId: 'okinawa-american-village', kind: 'halfDay' },
+    { id: 'okinawa-manzamo', label: '万座毛', placeId: 'okinawa-manzamo', kind: 'halfDay' },
+  ],
+  busan: [
+    { id: 'busan-blueline', label: '海雲台藍線公園', placeId: 'busan-blueline-mipo', kind: 'halfDay' },
+    { id: 'busan-gamcheon', label: '甘川洞文化村', placeId: 'busan-gamcheon', kind: 'halfDay' },
+    { id: 'busan-haedong', label: '海東龍宮寺', placeId: 'busan-haedong-temple', kind: 'halfDay' },
+    { id: 'busan-gwangalli', label: '廣安里夜景', placeId: 'busan-gwangalli', kind: 'halfDay' },
+    { id: 'busan-nampo', label: '南浦洞・札嘎其', placeId: 'busan-nampo', kind: 'halfDay' },
+    { id: 'busan-jjimjilbang', label: '汗蒸幕', placeId: 'busan-shinsegae', kind: 'halfDay' },
+  ],
+  jeju: [
+    { id: 'jeju-seongsan', label: '城山日出峰', placeId: 'jeju-seongsan', kind: 'dayTrip' },
+    { id: 'jeju-udo', label: '牛島', placeId: 'jeju-udo', kind: 'dayTrip' },
+    { id: 'jeju-seopjikoji', label: '涉地可支', placeId: 'jeju-seopjikoji', kind: 'dayTrip' },
+    { id: 'jeju-hallasan', label: '漢拏山', placeId: 'jeju-hallasan', kind: 'halfDay' },
+    { id: 'jeju-hyeopjae', label: '挾才海水浴場', placeId: 'jeju-hyeopjae', kind: 'halfDay' },
+  ],
+  shikoku: [
+    { id: 'shikoku-dogo', label: '道後溫泉本館', placeId: 'shikoku-dogo-onsen', kind: 'halfDay' },
+    { id: 'shikoku-matsuyama-castle', label: '松山城', placeId: 'shikoku-matsuyama-castle', kind: 'halfDay' },
+    { id: 'shikoku-oboke', label: '大步危遊船', placeId: 'shikoku-oboke', kind: 'halfDay' },
+    { id: 'shikoku-kotohira', label: '金刀比羅宮', placeId: 'shikoku-kotohira', kind: 'halfDay' },
+    { id: 'shikoku-ritsurin', label: '栗林公園', placeId: 'shikoku-ritsurin', kind: 'halfDay' },
+    { id: 'shikoku-shodoshima', label: '小豆島天使之路', placeId: 'shikoku-shodoshima', kind: 'halfDay' },
+  ],
 }
 
 export function mustDoOptionsFor(cityId: CityId | string | null | undefined): MustDoOption[] {
