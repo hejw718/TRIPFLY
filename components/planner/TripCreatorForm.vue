@@ -56,6 +56,8 @@ const {
   secondNightsOptions,
   effectiveSecondBaseNights,
   chooseSecondBaseNights,
+  secondBaseRegionChoice,
+  chooseSecondBaseRegion,
   flightArrivalTime,
   flightDepartureTime,
   localRoute,
@@ -246,10 +248,12 @@ function toggleWishPlace(place: Place) {
         :choice="effectiveHotelSwitch"
         :nights-options="secondNightsOptions"
         :nights="effectiveSecondBaseNights ?? 0"
+        :second-region="secondBaseRegionChoice"
         @update:arrival-code="setArrivalAirport"
         @update:departure-code="setDepartureAirport"
         @choose="chooseHotelSwitch"
         @choose-nights="chooseSecondBaseNights"
+        @choose-region="chooseSecondBaseRegion"
       />
     </div>
 
