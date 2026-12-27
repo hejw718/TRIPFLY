@@ -124,31 +124,36 @@ const KINDS = [
       class="mt-4 h-11 w-full rounded-full border border-[#D7E1E8] bg-white px-5 text-body text-[#1E3240]"
     >
 
-    <!-- 分類膠囊帶數字：橫向捲動，窄螢幕不換行擠成三排 -->
-    <div
-      role="radiogroup"
-      aria-label="景點餐廳種類"
-      class="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
-    >
-      <button
-        v-for="k in KINDS"
-        :key="k.id"
-        type="button"
-        role="radio"
-        :aria-checked="kind === k.id"
-        :disabled="k.id !== 'all' && kindCounts[k.id] === 0"
-        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-label transition-colors disabled:opacity-40"
-        :class="kind === k.id
-          ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
-          : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
-        @click="kind = k.id"
+    <!-- 分類膠囊帶數字：橫向捲動，窄螢幕不換行擠成三排。
+         sticky 貼在固定頁首正下方（手機頁首兩列約 99px、sm 107px、md 起只剩 logo 列 73px，
+         top 各少 1px 讓篩選列上緣藏進頁首底下，不留卡片鑽過去的縫）；
+         搜尋框不一起固定，捲下去只留分類切換。不透明底色蓋住滑過去的卡片。 -->
+    <div class="sticky top-[98px] z-20 -mx-5 mt-3 bg-[#F4F7F9] px-5 py-2 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-[72px]">
+      <div
+        role="radiogroup"
+        aria-label="景點餐廳種類"
+        class="flex gap-2 overflow-x-auto sm:flex-wrap"
       >
-        <span v-if="k.icon" aria-hidden="true">{{ k.icon }}</span>
-        {{ k.label }}
-        <span class="font-mono-num" :class="kind === k.id ? 'text-white/75' : 'text-[#8FA4B3]'">
-          {{ kindCounts[k.id] }}
-        </span>
-      </button>
+        <button
+          v-for="k in KINDS"
+          :key="k.id"
+          type="button"
+          role="radio"
+          :aria-checked="kind === k.id"
+          :disabled="k.id !== 'all' && kindCounts[k.id] === 0"
+          class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-label transition-colors disabled:opacity-40"
+          :class="kind === k.id
+            ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
+            : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
+          @click="kind = k.id"
+        >
+          <span v-if="k.icon" aria-hidden="true">{{ k.icon }}</span>
+          {{ k.label }}
+          <span class="font-mono-num" :class="kind === k.id ? 'text-white/75' : 'text-[#8FA4B3]'">
+            {{ kindCounts[k.id] }}
+          </span>
+        </button>
+      </div>
     </div>
 
     <template v-if="rows.length">
