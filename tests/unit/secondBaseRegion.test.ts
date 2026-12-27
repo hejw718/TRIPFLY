@@ -28,7 +28,7 @@ const perDay = (trip: any): Place[][] => {
 
 describe('選住哪一個第二據點', () => {
   it('京阪神可以住京都或神戶', () => {
-    expect(kansai.regions.map((r) => r.key)).toEqual(['osaka', 'kyoto', 'kobe'])
+    expect(kansai.regions.map((r) => r.key)).toEqual(['osaka', 'kyoto', 'kobe', 'arima', 'nara'])
   })
 
   it('選哪一區就住哪一區的飯店', () => {
@@ -71,9 +71,12 @@ describe('選住哪一個第二據點', () => {
     }
   })
 
-  it('選項文案跟著選的區走', () => {
-    expect(hotelSwitchLabels(kansai, 6, KIX, regionOf('kobe')).switch).toContain('神戶')
-    expect(hotelSwitchLabels(kansai, 6, KIX, regionOf('kyoto')).switch).toContain('京都')
+  it('換飯店卡片文案列出可住的地方', () => {
+    const labels = hotelSwitchLabels(kansai, 6, KIX)
+    expect(labels.switch).toBe('中途換飯店')
+    expect(labels.switchDesc).toContain('京都')
+    expect(labels.switchDesc).toContain('神戶')
+    expect(labels.singleDesc).toBe('不用換飯店')
   })
 
   it('沒指定就是第 1 個，行為跟以前一樣', () => {

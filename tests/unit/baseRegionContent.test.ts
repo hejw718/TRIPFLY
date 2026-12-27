@@ -4,15 +4,15 @@ import { getPlacesByCity } from '~/data/places'
 import { calculateDistanceKm } from '~/utils/routeMath'
 import type { CityId } from '~/types/travel'
 
-// 可住據點的資料必須撐得起一天，不然會變成「睡在那裡卻去別處」。
-// 實測：奈良 12 公里內只有 3 個非餐廳景點，選了住奈良那兩天一個奈良的站
-// 都沒排到，全是京都。那比不給這個選項更糟，所以奈良沒被放進可住清單。
-const MIN_SIGHTS = 5
+// 2026-12-27 靖雯定案：附近景點少的地方（奈良、有馬溫泉、登別）也可以選來住，
+// 表單預覽先提醒那天排得鬆，不再用「不給選」擋。這支測試改釘：
+// 每個第二據點要有佔位住宿、附近至少有 1 個非餐廳景點（完全沒有就不是選項是陷阱）。
+const MIN_SIGHTS = 1
 
 describe('可住據點附近要有足夠的地點', () => {
   const entries = Object.entries(MULTI_BASE_CITIES) as Array<[CityId, (typeof MULTI_BASE_CITIES)[CityId]]>
 
-  it.each(entries)('%s 的每個第二據點都撐得起一天', (cityId, city) => {
+  it.each(entries)('%s 的每個第二據點附近至少有景點', (cityId, city) => {
     const pool = getPlacesByCity(cityId).filter(
       (p) => p.category !== '住宿區域' && p.category !== '交通樞紐'
         && p.category !== '知名餐廳' && p.category !== '美食商圈',

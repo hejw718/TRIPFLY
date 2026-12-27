@@ -42,6 +42,26 @@ export const MULTI_BASE_CITIES: Partial<Record<CityId, MultiBaseCity>> = {
         label: '函館',
         airports: [{ code: 'HKD', name: '函館' }],
         hotel: { id: 'hotel-placeholder-hokkaido-hakodate', name: '住宿（暫以函館站出發）', nearestStation: '函館站', lat: 41.7737, lng: 140.7264 }
+      },
+      // 以下三個是「想住可以選」，不會被自動提議：登別・洞爺湖池子很薄（附近景點少），
+      // 表單上選了會先提醒那天排得鬆；小樽、旭川當天來回成立，住一晚是個人偏好。
+      {
+        key: 'noboribetsu',
+        label: '登別・洞爺湖',
+        airports: [],
+        hotel: { id: 'hotel-placeholder-hokkaido-noboribetsu', name: '住宿（暫以登別溫泉出發）', nearestStation: '登別溫泉', lat: 42.497, lng: 141.145 }
+      },
+      {
+        key: 'otaru',
+        label: '小樽',
+        airports: [],
+        hotel: { id: 'hotel-placeholder-hokkaido-otaru', name: '住宿（暫以小樽站出發）', nearestStation: '小樽站', lat: 43.197, lng: 141.002 }
+      },
+      {
+        key: 'asahikawa',
+        label: '旭川',
+        airports: [],
+        hotel: { id: 'hotel-placeholder-hokkaido-asahikawa', name: '住宿（暫以旭川站出發）', nearestStation: '旭川站', lat: 43.763, lng: 142.358 }
       }
     ],
     secondNights: (days) => (days >= 10 ? 4 : days >= 8 ? 3 : days >= 6 ? 2 : 1),
@@ -66,14 +86,25 @@ export const MULTI_BASE_CITIES: Partial<Record<CityId, MultiBaseCity>> = {
       // 但「去得到」不等於「不想住」——想看神戶港夜景、想泡有馬溫泉的人，
       // 住一晚是合理的，所以讓它可以選。沒有自己的機場，進出都走 KIX。
       //
-      // 奈良沒放進來：池子裡 12 公里內只有 3 個非餐廳景點（奈良公園、中谷堂、
-      // 奈良國立博物館），撐不起一整天。實測住奈良那兩天一個奈良的站都沒排到，
-      // 全是京都——睡在那裡卻去別處，比不給這個選項更糟。下面的測試釘住這條。
+      // 有馬溫泉、奈良池子薄（附近非餐廳景點少），2026-12-27 靖雯定案：
+      // 可以選，但表單預覽要先講那天會排得比較鬆，不再用「不給選」擋。
       {
         key: 'kobe',
         label: '神戶',
         airports: [],
         hotel: { id: 'hotel-placeholder-kansai-kobe', name: '住宿（暫以三宮站出發）', nearestStation: '三ノ宮站', lat: 34.695, lng: 135.195 }
+      },
+      {
+        key: 'arima',
+        label: '有馬溫泉',
+        airports: [],
+        hotel: { id: 'hotel-placeholder-kansai-arima', name: '住宿（暫以有馬溫泉站出發）', nearestStation: '有馬溫泉站', lat: 34.797, lng: 135.248 }
+      },
+      {
+        key: 'nara',
+        label: '奈良',
+        airports: [],
+        hotel: { id: 'hotel-placeholder-kansai-nara', name: '住宿（暫以奈良站出發）', nearestStation: '奈良站', lat: 34.68, lng: 135.819 }
       }
     ],
     // 大阪⇄京都只有 30 分鐘，住一晚就划得來，不必像北海道（特急 4 小時）那樣
@@ -130,6 +161,12 @@ export function regionIndexOfAirport(city: MultiBaseCity, code: string | undefin
   return 0
 }
 
+/** 中途過夜的一段：住哪一區、幾晚。順序就是行程順序。 */
+export interface BaseStay {
+  region: number
+  nights: number
+}
+
 export interface BasePlan {
   /** 每天早上從哪一區出發（0／1）；換住宿那天晚上住下一天的那區 */
   regionByDay: number[]
@@ -149,7 +186,9 @@ export function planBases(
   /** 使用者在表單上選的第二據點晚數；沒給就用城市預設 */
   secondNightsChoice?: number,
   /** 要住哪一個第二據點（regions 的索引）；沒給就用第 1 個 */
-  secondRegionChoice?: number
+  secondRegionChoice?: number,
+  /** 中途過夜的完整安排（可多段）；給了就以它為準，secondNights/Region 只當舊路徑 */
+  stays?: BaseStay[]
 ): BasePlan {
   const inRegion = regionIndexOfAirport(city, flight?.outboundToCode)
   const outRegion = regionIndexOfAirport(city, flight?.returnFromCode)
@@ -162,6 +201,7 @@ export function planBases(
   if (days < MULTI_BASE_MIN_DAYS) return single()
   const wantSwitch = choice === 'switch' || (choice === 'auto' && inRegion !== outRegion)
   if (!wantSwitch) return single()
+  if (stays?.length) return planFromStays(city, days, inRegion, outRegion, stays)
   const nights = days - 1
   const range = secondNightsRange(city, days)
   const secondNights =
@@ -188,6 +228,80 @@ export function planBases(
   }
 }
 
+/**
+ * 依使用者選的過夜段排每晚住哪：頭尾留給進出機場那區。
+ * 同機場進出：中段夾在中間，頭尾盡量平分（頭尾各至少 1 晚）。
+ * 不同機場：先住進境區，中段依序，最後住出境區（出境區段在 stays 裡、排最後）。
+ * 晚數超過可用額度就從最後一段往前裁，裁到 0 的段消失——表單已先擋，這裡是保險。
+ */
+export function baseStaySegments(
+  city: MultiBaseCity,
+  days: number,
+  flight: Pick<FlightSchedule, 'outboundToCode' | 'returnFromCode'> | undefined,
+  stays: BaseStay[]
+): Array<{ region: number; nights: number }> {
+  return segmentsOf(
+    city,
+    days,
+    regionIndexOfAirport(city, flight?.outboundToCode),
+    regionIndexOfAirport(city, flight?.returnFromCode),
+    stays
+  )
+}
+
+function planFromStays(
+  city: MultiBaseCity,
+  days: number,
+  inRegion: number,
+  outRegion: number,
+  stays: BaseStay[]
+): BasePlan {
+  const segs = segmentsOf(city, days, inRegion, outRegion, stays)
+  const nightsSeq = segs.flatMap((s) => Array.from({ length: s.nights }, () => s.region))
+  return { regionByDay: [inRegion, ...nightsSeq].slice(0, days), switches: segs.length > 1 }
+}
+
+function segmentsOf(
+  city: MultiBaseCity,
+  days: number,
+  inRegion: number,
+  outRegion: number,
+  stays: BaseStay[]
+): Array<{ region: number; nights: number }> {
+  const totalNights = days - 1
+  const clean = stays
+    .filter((s) => s.region > 0 && s.region < city.regions.length && s.region !== inRegion && s.nights >= 1)
+    .map((s) => ({ region: s.region, nights: Math.round(s.nights) }))
+  if (inRegion === outRegion) {
+    const budget = Math.max(0, totalNights - 2)
+    let used = 0
+    const mid: Array<{ region: number; nights: number }> = []
+    for (const s of clean) {
+      const n = Math.min(s.nights, budget - used)
+      if (n <= 0) break
+      mid.push({ region: s.region, nights: n })
+      used += n
+    }
+    const rest = totalNights - used
+    const before = Math.floor(rest / 2)
+    return [
+      { region: inRegion, nights: before },
+      ...mid,
+      { region: inRegion, nights: rest - before }
+    ].filter((s) => s.nights > 0)
+  }
+  const budget = Math.max(0, totalNights - 1)
+  let used = 0
+  const mid: Array<{ region: number; nights: number }> = []
+  for (const s of clean) {
+    const n = Math.min(s.nights, budget - used)
+    if (n <= 0) break
+    mid.push({ region: s.region, nights: n })
+    used += n
+  }
+  return [{ region: inRegion, nights: totalNights - used }, ...mid].filter((s) => s.nights > 0)
+}
+
 /** 進出機場選單：新千歲（札幌）、函館 */
 export function baseAirportOptions(city: MultiBaseCity): Array<BaseAirport & { label: string }> {
   return city.regions.flatMap((r) =>
@@ -195,7 +309,7 @@ export function baseAirportOptions(city: MultiBaseCity): Array<BaseAirport & { l
   )
 }
 
-/** 住宿選項的文案：一個地方住到底（札幌）／沿路換住宿（札幌 → 函館） */
+/** 住宿選項的文案：都住大阪（不用換飯店）／中途換飯店（住到京都、神戶…） */
 export function hotelSwitchLabels(
   city: MultiBaseCity,
   days: number,
@@ -204,18 +318,19 @@ export function hotelSwitchLabels(
 ): { single: string; singleDesc: string; switch: string; switchDesc: string; autoChoice: 'single' | 'switch' } {
   const inRegion = regionIndexOfAirport(city, flight?.outboundToCode)
   const outRegion = regionIndexOfAirport(city, flight?.returnFromCode)
-  const route = planBases(city, days, flight, 'switch', undefined, secondRegionChoice).regionByDay
-  const legs = route.filter((r, i) => i === 0 || r !== route[i - 1])
-  const otherRegion = city.regions[route.find((r) => r !== inRegion) ?? (inRegion === 0 ? 1 : 0)].label
+  const others = city.regions.filter((_, i) => i !== inRegion && i !== outRegion).map((r) => r.label)
   return {
     single: `都住${city.regions[inRegion].label}`,
     // 不同機場進出還選都住一區：回程那段長途移動行程裡不排，先講清楚
     singleDesc:
       inRegion === outRegion
-        ? `不用換飯店，${otherRegion}太遠不排`
-        : `不用換飯店，回程當天要自己從${city.regions[inRegion].label}到${city.regions[outRegion].label}機場`,
-    switch: legs.map((r) => city.regions[r].label).join(' → '),
-    switchDesc: legs.length > 2 ? '中途換兩次飯店' : '中途換一次飯店',
+        ? '不用換飯店'
+        : `不換飯店，回程自己到${city.regions[outRegion].label}機場`,
+    switch: inRegion === outRegion ? '中途換飯店' : '沿路換飯店',
+    switchDesc:
+      inRegion === outRegion
+        ? `住到${others.join('、')}`
+        : `最後幾晚住${city.regions[outRegion].label}`,
     autoChoice: inRegion === outRegion ? 'single' : 'switch'
   }
 }

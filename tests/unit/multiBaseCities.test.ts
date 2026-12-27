@@ -57,16 +57,16 @@ describe('住宿選項顯示與文案', () => {
   it('文案照進出機場：同機場預設住一個地方、不同機場預設沿路換', () => {
     expect(hotelSwitchLabels(hokkaido, 7, { outboundToCode: CTS, returnFromCode: CTS })).toMatchObject({
       single: '都住札幌',
-      singleDesc: '不用換飯店，函館太遠不排',
-      switch: '札幌 → 函館 → 札幌',
-      switchDesc: '中途換兩次飯店',
+      singleDesc: '不用換飯店',
+      switch: '中途換飯店',
+      switchDesc: '住到函館、登別・洞爺湖、小樽、旭川',
       autoChoice: 'single'
     })
     expect(hotelSwitchLabels(hokkaido, 7, { outboundToCode: CTS, returnFromCode: HKD })).toMatchObject({
       single: '都住札幌',
-      singleDesc: '不用換飯店，回程當天要自己從札幌到函館機場',
-      switch: '札幌 → 函館',
-      switchDesc: '中途換一次飯店',
+      singleDesc: '不換飯店，回程自己到函館機場',
+      switch: '沿路換飯店',
+      switchDesc: '最後幾晚住函館',
       autoChoice: 'switch'
     })
     expect(baseAirportOptions(hokkaido).map((a) => a.label)).toEqual(['新千歲（札幌）', '函館'])
@@ -90,5 +90,38 @@ describe('建立流程編碼：進出機場跟著進規劃器', () => {
       't'
     )
     expect(plain?.flight).toEqual({ arrivalTime: '14:00', departureTime: '15:00', outboundFlightNo: undefined, returnFlightNo: undefined })
+  })
+})
+
+describe('planBases：中途多段過夜（京都＋神戶）', () => {
+  const kansai = MULTI_BASE_CITIES.kansai!
+  const KIX = { outboundToCode: 'KIX', returnFromCode: 'KIX' }
+  const regionOf = (key: string) => kansai.regions.findIndex((r) => r.key === key)
+
+  it('同機場進出：大阪 1 → 京都 2 → 神戶 1 → 大阪 1', () => {
+    const plan = planBases(kansai, 6, KIX, 'switch', undefined, undefined, [
+      { region: regionOf('kyoto'), nights: 2 },
+      { region: regionOf('kobe'), nights: 1 }
+    ])
+    expect(plan.regionByDay).toEqual([0, 0, 1, 1, 2, 0])
+    expect(plan.switches).toBe(true)
+  })
+
+  it('晚數超過額度就裁掉，頭尾各留 1 晚', () => {
+    const plan = planBases(kansai, 5, KIX, 'switch', undefined, undefined, [
+      { region: regionOf('kyoto'), nights: 9 }
+    ])
+    expect(plan.regionByDay).toEqual([0, 0, 1, 1, 0])
+  })
+
+  it('不同機場：札幌 2 → 登別 1 → 函館 2', () => {
+    const hokkaido = MULTI_BASE_CITIES.hokkaido!
+    const noboribetsu = hokkaido.regions.findIndex((r) => r.key === 'noboribetsu')
+    const hakodate = hokkaido.regions.findIndex((r) => r.key === 'hakodate')
+    const plan = planBases(hokkaido, 6, { outboundToCode: 'CTS', returnFromCode: 'HKD' }, 'switch', undefined, undefined, [
+      { region: noboribetsu, nights: 1 },
+      { region: hakodate, nights: 2 }
+    ])
+    expect(plan.regionByDay).toEqual([0, 0, 0, noboribetsu, hakodate, hakodate])
   })
 })
