@@ -62,7 +62,8 @@ export const DAY_TRIP_AREAS: DayTripArea[] = [
   // 跟團直達商品頁未查證，不掛 tourKeyword
   { id: 'okayama-hiroshima', label: '廣島', lat: 34.397, lng: 132.457, radiusKm: 6, excursion: true },
   { id: 'okayama-miyajima', label: '宮島', lat: 34.296, lng: 132.322, radiusKm: 4, excursion: true },
-  { id: 'okayama-onomichi', label: '尾道', lat: 34.408, lng: 133.196, radiusKm: 5, excursion: true }
+  { id: 'okayama-onomichi', label: '尾道', lat: 34.408, lng: 133.196, radiusKm: 5, excursion: true },
+  { id: 'busan-gyeongju', label: '慶州', lat: 35.8347, lng: 129.219, radiusKm: 14, excursion: true }
 ]
 
 /** 座標落在哪個近郊區（中心點＋半徑） */

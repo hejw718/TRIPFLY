@@ -75,7 +75,10 @@ describe('京阪神多據點（大阪 ⇄ 京都）', () => {
       for (const w of want) if (names.some((n) => n.includes(w))) hits.set(w, hits.get(w)! + 1)
     }
     for (const w of want) expect(hits.get(w), `${w} 只中 ${hits.get(w)}/${runs}`).toBeGreaterThanOrEqual(2)
-  })
+    // 跑 8 次生成。京阪神換宿單次約 570ms（2026-12-28 量；不換宿是 186ms），
+    // 8 次就貼著 vitest 預設的 5 秒，池子一長就會超時——不是這條邏輯壞了。
+    // 次數不能減，命中率要夠多次才有意義。
+  }, 20000)
 
   it('住京都之後，本來永遠排不到的三個站排得進去了', () => {
     const want = ['金閣寺', '二條城', '嵐山渡月橋']
@@ -85,7 +88,8 @@ describe('京阪神多據點（大阪 ⇄ 京都）', () => {
       for (const w of want) if (names.some((n) => n.includes(w))) hit.add(w)
     }
     expect([...hit].sort()).toEqual(want.slice().sort())
-  })
+    // 6 次生成約 3.4 秒，目前還在預設上限內，但離得不遠，一併給足。
+  }, 20000)
 
   it('預設（不換宿）行為沒被改動：仍然住大阪', () => {
     const trip = gen(6)
@@ -106,5 +110,6 @@ describe('京阪神多據點（大阪 ⇄ 京都）', () => {
       return ids.size
     }
     expect(distinct('switch')).toBeGreaterThan(distinct())
-  })
+    // 兩組各 5 次、共 10 次生成，約 5.7 秒，同上。
+  }, 20000)
 })

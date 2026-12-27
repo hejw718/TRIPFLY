@@ -39,11 +39,21 @@ describe('splitPoolByArea：市區與近郊分開', () => {
     }
   })
 
+  // 2026-12-27：慶州補進 DAY_TRIP_AREAS 之後，釜山不再是「沒有近郊區的城市」。
+  // 原本這條拿釜山當那個範例，所以改用首爾，另外補一條釘住釜山的新樣子。
   it('沒有近郊站的城市只會有市區段', () => {
+    const seoul = allPoolPlaces().filter((p) => p.poolSlug === 'seoul')
+    const { city, areas } = splitPoolByArea(seoul)
+    expect(city).toHaveLength(seoul.length)
+    expect(areas).toHaveLength(0)
+  })
+
+  it('釜山只有慶州一個近郊區，其餘都是市區', () => {
     const busan = allPoolPlaces().filter((p) => p.poolSlug === 'busan')
     const { city, areas } = splitPoolByArea(busan)
-    expect(city).toHaveLength(busan.length)
-    expect(areas).toHaveLength(0)
+    expect(areas.map((a) => a.label)).toEqual(['慶州'])
+    expect(city.length + areas[0].rows.length).toBe(busan.length)
+    expect(areas[0].rows.every((p) => p.id.startsWith('busan-gyeongju'))).toBe(true)
   })
 
   it('空清單不會壞', () => {
