@@ -121,6 +121,12 @@ export const MULTI_BASE_CITIES: Partial<Record<CityId, MultiBaseCity>> = {
         label: '松山',
         airports: [{ code: 'MYJ', name: '松山' }],
         hotel: { id: 'hotel-placeholder-shikoku-matsuyama', name: '住宿（暫以松山站出發）', nearestStation: '松山站', lat: 33.8404, lng: 132.7717 }
+      },
+      {
+        key: 'kochi',
+        label: '高知',
+        airports: [{ code: 'KCZ', name: '高知龍馬' }],
+        hotel: { id: 'hotel-placeholder-shikoku-kochi', name: '住宿（暫以高知站出發）', nearestStation: '高知站', lat: 33.5670, lng: 133.5436 }
       }
     ],
     secondNights: (days) => (days >= 7 ? 3 : days >= 5 ? 2 : 1),
