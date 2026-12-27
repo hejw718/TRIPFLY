@@ -1,0 +1,20 @@
+/** tips 拆成短句條列：資料用「；」「。」分隔，卡片逐行顯示，手機才好讀。
+ *  不要把一坨細節塞成一段（銀山溫泉 257 字那種）。
+ *  單段還是太長時再用「，」拆，避免一行塞滿。 */
+export function tipLines(tips?: string | null): string[] {
+  if (!tips) return []
+  const lines: string[] = []
+  for (const seg of tips.split(/[；。]/)) {
+    const s = seg.trim()
+    if (!s) continue
+    if (s.length <= 45) {
+      lines.push(s)
+    } else {
+      for (const part of s.split(/[，、]/)) {
+        const p = part.trim()
+        if (p) lines.push(p)
+      }
+    }
+  }
+  return lines
+}

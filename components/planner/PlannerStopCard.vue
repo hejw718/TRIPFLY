@@ -3,6 +3,7 @@ import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import { formatDurationZh } from "~/utils/routeMath";
 import { stopCategoryIcon } from "~/utils/stopNoteSections";
+import { tipLines } from "~/utils/tipLines";
 import type { Place, PlaceTicketInfo } from "~/types/travel";
 
 defineProps<{
@@ -174,7 +175,7 @@ defineEmits<{
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
           <p v-else-if="note" class="text-desc w-full text-[#566C7C]">{{ note }}</p>
           <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#566C7C]">{{ place.summary }}</p>
-          <p v-if="place.tips" class="text-desc w-full text-[#7A4A12]">⚠️ {{ place.tips }}</p>
+          <div v-if="place.tips" class="text-desc w-full text-[#7A4A12]"><p v-for="(line, i) in tipLines(place.tips)" :key="i">⚠️ {{ line }}</p></div>
           <a
             v-if="place.bookingUrl"
             :href="place.bookingUrl"

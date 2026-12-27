@@ -7,6 +7,7 @@ import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import type { Place, PlaceTicketInfo, StopMealTag } from "~/types/travel";
 import { formatOpenHoursLabel } from "~/utils/openHours";
+import { tipLines } from "~/utils/tipLines";
 import { minutesToHhmm, type ComputedDelayStop } from "~/utils/scheduleDelay";
 
 export interface HoursCorrectionForm {
@@ -169,7 +170,7 @@ const STOP_MEAL_OPTIONS: Array<{ value: StopMealTag | "auto"; label: string }> =
         </div>
       </div>
       <p v-if="place.summary" class="text-desc text-[#566C7C]">{{ place.summary.includes("座標暫設") || place.summary.includes("手動自訂加入的口袋地點") ? "還沒定位，先用前一站附近估算。補上定位後交通時間會準一點。" : place.summary }}</p>
-      <p v-if="place.tips" class="text-desc rounded-lg bg-[#FDF3E7] px-2.5 py-2 text-[#7A4A12]">⚠️ {{ place.tips }}</p>
+      <div v-if="place.tips" class="text-desc rounded-lg bg-[#FDF3E7] px-2.5 py-2 text-[#7A4A12]"><p v-for="(line, i) in tipLines(place.tips)" :key="i">⚠️ {{ line }}</p></div>
       <a v-if="place.bookingUrl" :href="place.bookingUrl" target="_blank" rel="noopener noreferrer" class="text-desc inline-block rounded-full border border-[#B84A27] px-3.5 py-1.5 font-medium text-[#B84A27]">官方訂位 <ExternalIcon /></a>
       <div v-if="openHoursConflict" class="text-desc rounded-lg bg-[#FFF7ED] border border-[#EA580C]/40 px-3 py-1.5 text-[#9A3412]">⚠ {{ openHoursConflict }}</div>
       <div v-if="(delayedStop?.conflictWithNextMin ?? 0) > 0" class="text-desc rounded-lg bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[#9A3E20]">⚠ 時間衝突：此站結束加上移動時間，將超過下一站固定行程 {{ delayedStop?.conflictWithNextMin }} 分鐘（固定行程已維持原訂時間，請自行決定是否縮短停留或調整順序）。</div>

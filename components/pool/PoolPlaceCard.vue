@@ -14,6 +14,7 @@ import { isPaidAttractionStop } from '~/utils/ticketBinding'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { stopStickerUrl } from '~/utils/stopSticker'
 import { PLACE_PHOTOS } from '~/data/placePhotos'
+import { tipLines } from '~/utils/tipLines'
 
 const props = defineProps<{ place: PoolPlace }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
@@ -104,7 +105,9 @@ const hoursLine = computed(() => {
         <p class="mt-1.5 text-desc text-[#33475B]">{{ place.summary }}</p>
         <p v-if="place.tips" class="mt-2.5 flex gap-2 rounded-xl bg-[#F4F7F9] px-3.5 py-2.5 text-desc text-[#566C7C]">
           <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#E8A33D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3Z" /></svg>
-          <span>{{ place.tips }}</span>
+          <span class="min-w-0">
+            <span v-for="(line, i) in tipLines(place.tips)" :key="i" class="block">{{ line }}</span>
+          </span>
         </p>
 
         <p class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
