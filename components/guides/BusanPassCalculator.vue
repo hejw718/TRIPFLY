@@ -1,0 +1,121 @@
+<script setup lang="ts">
+import ExternalIcon from '~/components/ui/ExternalIcon.vue'
+import { directTicketLinksFor } from '~/config/affiliates'
+import {
+  busanPassCalcPlaces,
+  calcBusanPass,
+  type BusanPassPace,
+} from '~/utils/busanPassCalc'
+
+// 釜山攻略頁互動：勾想去的景點，馬上看買哪張 Pass 划算（或不用買）。
+const places = busanPassCalcPlaces()
+const selected = ref<string[]>([
+  'busan-cheongsapo-beach-train',
+  'busan-x-the-sky',
+  'busan-songdo-cable',
+])
+const pace = ref<BusanPassPace>('48h')
+const paces: Array<{ id: BusanPassPace; label: string }> = [
+  { id: '24h', label: '24 小時衝完' },
+  { id: '48h', label: '48 小時慢慢玩' },
+  { id: 'slow', label: '不趕，分散好幾天' },
+]
+
+const result = computed(() => calcBusanPass(selected.value, pace.value))
+const buyLinks = directTicketLinksFor('Visit Busan Pass（24H / 48H）', 'guide_busan_pass_calc')
+
+function toggle(id: string) {
+  selected.value = selected.value.includes(id)
+    ? selected.value.filter((item) => item !== id)
+    : [...selected.value, id]
+}
+</script>
+
+<template>
+  <div class="rounded-xl border border-[#D7E1E8] bg-white p-4 sm:p-5 space-y-4">
+    <div class="space-y-1">
+      <h3 class="text-card font-semibold text-[#1E3240]">釜山 Pass 划不划算？勾勾看</h3>
+      <p class="text-desc text-[#566C7C]">還沒排行程，先算買不買 Pass。勾選不會建立行程；排行程後系統會依你的站點再自動算一次。門票粗估，Pass 是官方價。</p>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button
+        v-for="place in places"
+        :key="place.id"
+        type="button"
+        class="min-h-[44px] rounded-full border px-3.5 py-2 text-desc transition-colors"
+        :class="
+          selected.includes(place.id)
+            ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
+            : 'border-[#D7E1E8] bg-white text-[#3C5464]'
+        "
+        :aria-pressed="selected.includes(place.id)"
+        @click="toggle(place.id)"
+      >
+        {{ place.name }} · 約 NT${{ place.estimateTwd.toLocaleString() }}
+      </button>
+    </div>
+
+    <div class="flex flex-wrap gap-2" role="group" aria-label="玩的節奏">
+      <button
+        v-for="item in paces"
+        :key="item.id"
+        type="button"
+        class="min-h-[44px] rounded-full border px-3.5 py-2 text-desc transition-colors"
+        :class="
+          pace === item.id
+            ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
+            : 'border-[#D7E1E8] bg-white text-[#3C5464]'
+        "
+        :aria-pressed="pace === item.id"
+        @click="pace = item.id"
+      >
+        {{ item.label }}
+      </button>
+    </div>
+
+    <div v-if="selected.length === 0" class="text-desc text-[#566C7C]">
+      先勾幾個想去的景點，我再幫你算。
+    </div>
+    <div v-else class="space-y-2">
+      <p class="text-desc text-[#3C5464]">
+        全單買約 <strong class="font-mono-num">NT${{ result.singleTotalTwd.toLocaleString() }}</strong>
+      </p>
+      <div
+        v-for="row in result.rows"
+        :key="row.variant.id"
+        class="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl px-3.5 py-2.5 text-desc"
+        :class="result.best?.variant.id === row.variant.id ? 'bg-[#EAF2EC] text-[#1E3240]' : 'bg-[#F4F7F9] text-[#566C7C]'"
+      >
+        <strong>{{ row.variant.label }}</strong>
+        <span class="font-mono-num">約 NT${{ row.totalTwd.toLocaleString() }}</span>
+        <span v-if="row.savingsTwd > 0" class="font-semibold text-[#4A6B5D]">
+          省約 NT${{ row.savingsTwd.toLocaleString() }}
+        </span>
+        <span v-else>比單買貴，不用買這張</span>
+        <span v-if="result.best?.variant.id === row.variant.id" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 text-mini font-semibold text-white">
+          最划算
+        </span>
+        <span class="w-full text-mini">{{ row.variant.note }} · ₩{{ row.variant.priceKrw.toLocaleString() }}</span>
+      </div>
+      <p v-if="!result.best" class="text-desc font-semibold text-[#1E3240]">
+        這樣玩不用買 Pass，單買門票就好。
+      </p>
+      <div v-else-if="buyLinks.length" class="flex flex-wrap items-center gap-2 pt-1">
+        <a
+          v-for="link in buyLinks"
+          :key="link.provider"
+          :href="link.url"
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="btn btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
+        >
+          {{ link.provider }} 買 {{ result.best.variant.label }} <ExternalIcon />
+        </a>
+      </div>
+      <p class="text-mini text-[#566C7C]">
+        Pass 不含地鐵公車。機場進市區搭輕軌刷 T-money 就好，上面「機場到市區」有比法。
+      </p>
+    </div>
+  </div>
+</template>

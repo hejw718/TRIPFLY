@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
+import BusanPassCalculator from '~/components/guides/BusanPassCalculator.vue'
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { formatDurationZh } from '~/utils/routeMath'
 import { directTicketLinksFor } from '~/config/affiliates'
@@ -277,6 +278,8 @@ onBeforeUnmount(() => {
         <!-- 交通卡比較（手機版圓角卡片零橫向捲動；電腦版完整比較表） -->
         <section id="passes" class="paper-panel p-4 sm:p-7 space-y-4 scroll-mt-32">
           <h2 class="font-editorial text-section font-bold text-[#1E3240]">交通卡與周遊券比較</h2>
+
+          <BusanPassCalculator v-if="citySlug === 'busan'" />
 
           <!-- 手機版卡片視圖 -->
           <div class="space-y-3 md:hidden">

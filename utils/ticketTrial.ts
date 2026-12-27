@@ -114,6 +114,16 @@ const TICKET_ESTIMATE_TWD: Record<string, number> = {
   'busan-shinsegae': 590,
   // 官網單買價：Luge 2 趟 25,000 韓元
   'busan-skyline-luge': 590,
+  // 2026-12 官方門票粗估（韓元換算約略）：海岸列車全站券、ARTE、X the SKY、
+  // CLUB D OASIS、樂天世界、Running Man、雷射槍對戰
+  'busan-cheongsapo-beach-train': 370,
+  'busan-arte-museum': 510,
+  'busan-x-the-sky': 670,
+  'busan-club-d-oasis': 760,
+  'busan-lotte-world': 1130,
+  'busan-running-man': 440,
+  'busan-songdo-laser-arena': 350,
+  'busan-samjeong-laser-arena': 350,
   'seoul-gyeongbokgung': 70,
   'seoul-namsan-tower': 480,
   'seoul-lotte-world': 1350,
@@ -150,7 +160,8 @@ export function parsePassPriceTwd(priceText: string): number | null {
   return match ? Math.round(Number(match[1])) : null
 }
 
-function stopTicketEstimate(stop: TrialStop): number | null {
+/** 單站門票粗估（NT$）；攻略頁票券試算與行程試算共用同一份估值 */
+export function estimateStopTicketTwd(stop: TrialStop): number | null {
   if (TICKET_ESTIMATE_TWD[stop.placeId]) return TICKET_ESTIMATE_TWD[stop.placeId]
   // 未知站點用站點預估花費的一半粗估門票，避免把餐飲購物全算進去。
   if (stop.estimatedCostTwd && stop.estimatedCostTwd > 0) {
@@ -445,7 +456,7 @@ export function buildTicketTrial(input: {
       })
       const window = bestWindow(
         eligibleStops,
-        (stop) => stopTicketEstimate(stop) || 0,
+        (stop) => estimateStopTicketTwd(stop) || 0,
         rule.validDays,
         maxTripDay,
       )
@@ -453,7 +464,7 @@ export function buildTicketTrial(input: {
       label = suggestedLabel(window)
       if (window) suggestedDayNumbers = Array.from({ length: window.endDay - window.startDay + 1 }, (_, i) => window.startDay + i)
       const estimates = coveredStops
-        .map(stopTicketEstimate)
+        .map(estimateStopTicketTwd)
         .filter((value): value is number => value !== null)
       singleBuyEstimateTwd = estimates.length
         ? estimates.reduce((sum, value) => sum + value, 0)
@@ -690,7 +701,7 @@ export function buildTicketTrial(input: {
         name: stop.name,
         dayNumbers: [stop.dayNumber],
         purchased: Boolean(stop.purchased),
-        estimateTwd: stopTicketEstimate(stop),
+        estimateTwd: estimateStopTicketTwd(stop),
       })
     }
   }
