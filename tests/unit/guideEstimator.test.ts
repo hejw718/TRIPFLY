@@ -67,3 +67,59 @@ describe('日本免稅新制（2026-11-01 先付後退）', () => {
     expect(shikokuFaq.answer).toContain('不在 Visit Japan Web')
   })
 })
+
+import { getPlacesByCity } from '~/data/places'
+import { estimatorPlaces, isEstimatorPlace, suggestedRoute } from '~/utils/guideEstimator'
+import { estimateTravelMinutes } from '~/utils/routeMath'
+
+describe('試算下拉只留景點與交通樞紐（六城）', () => {
+  it('六個城市攻略的下拉都沒有餐廳與點心小店，機場車站保留', () => {
+    for (const guide of CITY_GUIDES as any[]) {
+      const list = estimatorPlaces(getPlacesByCity(guide.cityId))
+      expect(list.length, guide.cityName).toBeGreaterThan(1)
+      for (const place of list) {
+        expect(place.category, `${guide.cityName} ${place.name}`).not.toBe('知名餐廳')
+        expect(isEstimatorPlace(place)).toBe(true)
+      }
+    }
+    expect(isEstimatorPlace({ category: '交通樞紐', tags: [], name: '關西國際機場（KIX）' })).toBe(true)
+    expect(isEstimatorPlace({ category: '知名餐廳', tags: ['晚餐'], name: '某拉麵' })).toBe(false)
+    expect(isEstimatorPlace({ category: '景點', tags: ['咖啡'], name: '某咖啡店' })).toBe(false)
+    expect(isEstimatorPlace({ category: '文化古蹟', tags: [], name: '清水寺' })).toBe(true)
+  })
+
+  it('建議路線只給有依據的，沒有就回 null 走誠實說明', () => {
+    expect(suggestedRoute({ recommendedLine: '南海電鐵 Rapi:t 特急', fareText: '數位票 ¥1,410' }, null))
+      .toEqual({ label: '南海電鐵 Rapi:t 特急', fareText: '數位票 ¥1,410' })
+    expect(suggestedRoute(null, { modeLabel: '地鐵 2 號線直達', isVerified: true }))
+      .toEqual({ label: '地鐵 2 號線直達' })
+    expect(suggestedRoute(null, { modeLabel: '大眾運輸', isVerified: false })).toBeNull()
+    expect(suggestedRoute(null, { modeLabel: '大眾運輸', isVerified: true })).toBeNull()
+    expect(suggestedRoute(undefined, undefined)).toBeNull()
+  })
+
+  it('涵蓋率盤點（印出，不擋）', () => {
+    for (const guide of CITY_GUIDES as any[]) {
+      const list = estimatorPlaces(getPlacesByCity(guide.cityId))
+      const all = getPlacesByCity(guide.cityId)
+      let total = 0
+      let covered = 0
+      for (const from of list) {
+        for (const to of list) {
+          if (from.id === to.id) continue
+          total += 1
+          const preset = (guide.quickPairs || []).find(
+            (p: any) =>
+              (p.fromPlaceId === from.id && p.toPlaceId === to.id) ||
+              (p.fromPlaceId === to.id && p.toPlaceId === from.id)
+          )
+          if (suggestedRoute(preset, estimateTravelMinutes(from, to, 'transit'))) covered += 1
+        }
+      }
+      console.log(
+        `[coverage] ${guide.cityName}: 下拉 ${list.length}/${all.length} 個地點，組合 ${total}，有建議路線 ${covered}（${((covered / total) * 100).toFixed(1)}%）`
+      )
+      expect(total).toBeGreaterThan(0)
+    }
+  })
+})

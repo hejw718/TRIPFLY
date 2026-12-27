@@ -7,6 +7,7 @@ import { estimateTravelMinutes, formatDurationZh } from '~/utils/routeMath'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { activeCoupons, couponHref } from '~/data/koreaCoupons'
 import { breadcrumbDestinationLabel } from '~/utils/breadcrumbLabel'
+import { estimatorPlaces, mapsDirectionsUrl, suggestedRoute } from '~/utils/guideEstimator'
 
 const route = useRoute()
 const { trackEvent } = useAnalytics()
@@ -51,7 +52,8 @@ useHead(() => {
   }
 })
 
-const cityPlaces = computed(() => (guide.value ? getPlacesByCity(guide.value.cityId) : []))
+// 試算下拉只留景點與交通樞紐，餐廳小店拿掉（六城同一元件）
+const cityPlaces = computed(() => (guide.value ? estimatorPlaces(getPlacesByCity(guide.value.cityId)) : []))
 const fromId = ref(cityPlaces.value[0]?.id || '')
 const toId = ref(cityPlaces.value[1]?.id || '')
 
@@ -76,7 +78,7 @@ const routeCalcResult = computed(() => {
   const transit = estimateTravelMinutes(from, to, 'transit')
   const car = estimateTravelMinutes(from, to, 'car')
 
-  return { from, to, preset, transit, car }
+  return { from, to, preset, transit, car, suggested: suggestedRoute(preset, transit), mapsUrl: mapsDirectionsUrl(from, to) }
 })
 
 // 即時路線 API：韓國大眾運輸 ODsay、計程車 Kakao，其他地區 Google Routes；
@@ -310,14 +312,14 @@ onBeforeUnmount(() => {
         <!-- 路線計算小工具 -->
         <section id="estimator" class="paper-panel p-4 sm:p-7 space-y-5 scroll-mt-32">
           <div class="border-b border-[#D7E1E8] pb-3.5 flex items-center justify-between gap-3">
-            <div>
-              <h2 class="font-editorial text-section font-bold text-[#1E3240] mt-1 whitespace-nowrap">
+            <div class="min-w-0 flex-1">
+              <h2 class="font-editorial text-section font-bold text-[#1E3240] mt-1 leading-snug break-words">
                 {{ guide.cityName }}移動時間試算
               </h2>
             </div>
             <button
               type="button"
-              class="shrink-0 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] px-3 transition-colors btn-h-sm"
+              class="shrink-0 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] px-3 transition-colors btn-h-sm"
               @click="swapCalcPoints"
             >
               ⇄ 互換起訖
@@ -393,13 +395,25 @@ onBeforeUnmount(() => {
               <template v-else>路程以直線距離 × 1.35 估算，時間含等車與轉乘，實際依路況與班次。</template>
             </p>
             <div
-              v-if="routeCalcResult.preset"
+              v-if="routeCalcResult.suggested"
               class="border-t border-[#D7E1E8] pt-3.5 text-desc text-[#3C5464] flex flex-wrap items-center justify-between gap-2"
             >
-              <span><strong>建議路線：</strong>{{ routeCalcResult.preset.recommendedLine }}</span>
-              <span class="font-mono-num font-semibold text-[#B84A27]">
-                {{ routeCalcResult.preset.fareText }}
+              <span><strong>建議路線：</strong>{{ routeCalcResult.suggested.label }}</span>
+              <span v-if="routeCalcResult.suggested.fareText" class="font-mono-num font-semibold text-[#B84A27]">
+                {{ routeCalcResult.suggested.fareText }}
               </span>
+            </div>
+            <div
+              v-else
+              class="border-t border-[#D7E1E8] pt-3.5 text-desc text-[#3C5464] flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>這段還沒有整理好的建議路線，上面的時間是估算。</span>
+              <a
+                :href="routeCalcResult.mapsUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-[#4A6B5D] underline underline-offset-2"
+              >用地圖查班次 ↗</a>
             </div>
           </div>
 
