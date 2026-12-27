@@ -1,16 +1,21 @@
 import type { CityId } from '~/types/travel'
 import { withCombos, type BaseCityId } from '~/data/cityCombos'
 
-// 各城市精選旅遊氛圍封面圖（Unsplash 高畫質實景），首頁與行程攻略列表共用
+// 各城市封面：2026-12-28 全面換近年明亮實景（Wikimedia Commons，CC0/CC BY/
+// CC BY-SA，逐張目視確認地標），壓 960px WebP 放 public/covers/pool-<slug>.webp，
+// 首頁、攻略列表與景點餐廳清單共用。出處檔名見 DESTINATION_COVERS 各行註解與
+// git 歷史；作者署名：東京 Alexkom000、京阪神 Don Ramey Logan、釜山 Brit in Seoul、
+// 首爾 Basile Morin、沖繩 Kugel~commonswiki、四國 Wei-Te Wong、濟州 David Lee、
+// 北海道/熊本/名古屋 ノボホショコロトソ 等（完整清單在 commit 說明）。
 const BASE_COVER_IMAGES: Record<BaseCityId, string> = {
-  tokyo: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=80',
-  kansai: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=80',
-  busan: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gamcheon_Culture_Village.jpg?width=1200',
-  seoul: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=900&q=80',
-  okinawa: 'https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=900&q=80',
-  shikoku: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=900&q=80',
-  jeju: 'https://commons.wikimedia.org/wiki/Special:FilePath/Seongsan_Ilchulbong_01.jpg?width=1200',
-  hokkaido: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Hakodate_night_view.jpg?width=1200'
+  tokyo: '/covers/pool-tokyo.webp',
+  kansai: '/covers/pool-kansai.webp',
+  busan: '/covers/pool-busan.webp',
+  seoul: '/covers/pool-seoul.webp',
+  okinawa: '/covers/pool-okinawa.webp',
+  shikoku: '/covers/pool-shikoku.webp',
+  jeju: '/covers/pool-jeju.webp',
+  hokkaido: '/covers/pool-hokkaido.webp'
 }
 // 多城市組合用第一個城市的封面
 export const CITY_COVER_IMAGES: Record<CityId, string> = withCombos(BASE_COVER_IMAGES, (first) => first)
@@ -23,41 +28,47 @@ export function getCityCover(cityId: CityId): string {
 // 行程仍是 busan），只用 cityId 會把紐西蘭卡片套成釜山甘川洞。
 // 先依目的地／標題文字找封面；找不到就用品牌色佔位圖，不拿別的城市充數。
 const DESTINATION_COVERS: [RegExp, string, string][] = [
-  [/紐西蘭|纽西兰|new\s*zealand|auckland|奧克蘭|奥克兰|rotorua|羅托魯瓦|罗托鲁瓦|hobbiton|哈比村|waitomo|懷托摩|queenstown|皇后鎮|christchurch|基督城|wellington|威靈頓|tekapo|蒂卡波/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Lake_Tekapo_2020.jpg?width=1200', '紐西蘭'],
+  [/紐西蘭|纽西兰|new\s*zealand|queenstown|皇后鎮|christchurch|基督城|wellington|威靈頓|tekapo|蒂卡波/i,
+    '/covers/pool-hobbiton-waitomo.webp', '紐西蘭'],
   [/北海道|札幌|函館|小樽|旭川|富良野|美瑛|登別|洞爺|hokkaido|sapporo|hakodate|otaru/i, CITY_COVER_IMAGES.hokkaido, '北海道'],
   [/濟州|jeju/i, CITY_COVER_IMAGES.jeju, '濟州島'],
   [/釜山|busan/i, CITY_COVER_IMAGES.busan, '釜山'],
   [/首爾|seoul/i, CITY_COVER_IMAGES.seoul, '首爾'],
   [/沖繩|okinawa/i, CITY_COVER_IMAGES.okinawa, '沖繩'],
   [/四國|高松|松山|道後|shikoku/i, CITY_COVER_IMAGES.shikoku, '四國'],
-  // 推薦池城市各自的封面（Wikimedia Commons 實景，2026-12-27 補齊；沒補的走品牌色佔位）
+  // 推薦池城市各自的封面（2026-12-28 換近年明亮實景，本地 WebP；沒補的走品牌色佔位）
   [/名古屋|犬山|nagoya|inuyama/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Nagoya%20Castle(Larger).jpg?width=1200', '名古屋'],
+    '/covers/pool-nagoya.webp', '名古屋'],
   [/橫濱|yokohama/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Minato%20Mirai%20-%20Yokohama%20Skyline%20March%202025.jpg?width=1200', '橫濱'],
+    '/covers/pool-yokohama.webp', '橫濱'],
   [/岡山|倉敷|廣島|宮島|尾道|福山|okayama|kurashiki|hiroshima|miyajima|onomichi|fukuyama/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Okayama%20Korakuen%2001.jpg?width=1200', '岡山・倉敷'],
+    '/covers/pool-okayama.webp', '岡山・倉敷'],
   [/銀山溫泉|ginzan/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Architecture%20of%20Ginzan%20Onsen.jpg?width=1200', '銀山溫泉'],
+    '/covers/pool-ginzan.webp', '銀山溫泉'],
   [/別府|由布院|beppu|yufuin/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Umi%20Jigoku.jpg?width=1200', '別府・由布院'],
+    '/covers/pool-beppu-yufuin.webp', '別府・由布院'],
   [/鹿兒島|櫻島|kagoshima|sakurajima/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Sakurajima55.jpg?width=1200', '鹿兒島'],
+    '/covers/pool-kagoshima.webp', '鹿兒島'],
   [/熊本|kumamoto/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Kumamoto%20Castle%2002n3200.jpg?width=1200', '熊本'],
+    '/covers/pool-kumamoto.webp', '熊本'],
   [/長崎|nagasaki/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Night%20View%20of%20Nagasaki.jpg?width=1200', '長崎'],
+    '/covers/pool-nagasaki.webp', '長崎'],
   [/佐世保|sasebo/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Sasebo%20Port.jpg?width=1200', '佐世保'],
+    '/covers/pool-sasebo.webp', '佐世保'],
   [/奧克蘭|auckland/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Auckland%20Skyline%20as%20seen%20from%20Devonport%2020100128%203.jpg?width=1200', '奧克蘭'],
+    '/covers/pool-auckland.webp', '奧克蘭'],
   [/羅托魯瓦|rotorua/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Blue%20Bath%20Rotorua.jpg?width=1200', '羅托魯瓦'],
+    '/covers/pool-rotorua.webp', '羅托魯瓦'],
   [/哈比村|懷托摩|hobbiton|waitomo/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Hobbiton.jpg?width=1200', '哈比村・懷托摩'],
-  [/九州|福岡|博多|熊本|長崎|佐世保|小倉|fukuoka|hakata|kumamoto|nagasaki|sasebo|kokura|kyushu/i,
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Fukuoka_Tower_and_Momochi_Seaside_Park.jpg?width=1200', '北九州'],
+    '/covers/pool-hobbiton-waitomo.webp', '哈比村・懷托摩'],
+  [/北九州|門司港|小倉|kitakyushu|mojiko|kokura/i,
+    '/covers/pool-kitakyushu.webp', '北九州'],
+  [/春日部|kasukabe/i,
+    '/covers/pool-kasukabe.webp', '春日部'],
+  [/福岡|博多|fukuoka|hakata/i,
+    '/covers/pool-fukuoka.webp', '福岡'],
+  [/九州|kyushu/i,
+    '/covers/pool-fukuoka.webp', '北九州'],
   [/京都|大阪|神戶|京阪神|關西|kyoto|osaka|kobe|kansai/i, CITY_COVER_IMAGES.kansai, '京阪神'],
   [/東京|tokyo/i, CITY_COVER_IMAGES.tokyo, '東京'],
   [/台灣|台北|台中|台南|高雄|澎湖|宜蘭|台東|花蓮|墾丁|taiwan|taipei/i,
@@ -115,6 +126,7 @@ export const DEFAULT_OG_IMAGE =
 export function getOgCoverImage(label: string, slug?: string): string {
   if (slug === 'kansai') return DEFAULT_OG_IMAGE
   const cover = getDestinationCover(label)
+  if (cover.startsWith('/covers/')) return `https://tripfly.pages.dev${cover}`
   if (!cover.startsWith('https://')) return DEFAULT_OG_IMAGE
   return cover.replace('w=900', 'w=1200')
 }

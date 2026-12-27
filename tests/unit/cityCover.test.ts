@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_OG_IMAGE, getOgCoverImage } from '~/utils/cityCover'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { DEFAULT_OG_IMAGE, getDestinationCover, getOgCoverImage } from '~/utils/cityCover'
 import { allPoolPlaces, poolCities } from '~/utils/poolBrowse'
 
 describe('getOgCoverImage', () => {
@@ -12,6 +14,14 @@ describe('getOgCoverImage', () => {
     for (const c of poolCities(allPoolPlaces())) {
       const img = getOgCoverImage(c.cityName, c.slug)
       expect(img, c.cityName).toMatch(/^https:\/\//)
+    }
+  })
+
+  it('每個清單城市封面都是本地近年實景圖，檔案真的存在', () => {
+    for (const c of poolCities(allPoolPlaces())) {
+      const cover = getDestinationCover(c.cityName, c.cityId as never)
+      expect(cover, c.cityName).toBe(`/covers/pool-${c.slug}.webp`)
+      expect(existsSync(join(process.cwd(), 'public', cover)), cover).toBe(true)
     }
   })
 
