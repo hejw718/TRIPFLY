@@ -445,6 +445,13 @@ const DIRECT_TICKET_PRODUCTS: Array<{
     ['KKday', 'https://www.kkday.com/en/product/602883'],
     ['Trip.com', 'https://www.trip.com/things-to-do/detail/100161757/']
   ]),
+  // 奧克蘭（2026-12-27 查證 Klook 商品頁）
+  P(/奧克蘭博物館|auckland museum/i, [
+    ['Klook', 'https://www.klook.com/activity/17842-war-memorial-museum-ticket-auckland/']
+  ]),
+  P(/奧克蘭天空塔|sky tower/i, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/2213-sky-tower-auckland/']
+  ]),
   P(/哈比人村|哈比村|hobbiton/i, [
     ['Klook', 'https://www.klook.com/en-AU/activity/96027-hobbiton-guided-day-tour/'],
     ['KKday', 'https://www.kkday.com/en-au/product/9606-hobbiton-movie-set-tour-new-zealand']

@@ -249,6 +249,8 @@ export function isPaidAttractionStop(stop: TicketStopLike): boolean {
   // 餐廳站不標需購票；備註提到附近景點也不算這一站要買票，只看站名／類別／標籤。
   if (/餐廳|美食|咖啡|甜點|小吃|燒肉|拉麵|湯飯/.test(`${stop.category || ''} ${(stop.tags || []).join(' ')}`)) return false
   const text = `${stop.name} ${stop.category || ''} ${(stop.tags || []).join(' ')}`
+  // 名稱像付費景點但實際免費的：伊甸山（展望台標籤誤觸）、淺草文化觀光中心展望台
+  if (/伊甸山|Mt Eden|淺草文化觀光中心/i.test(stop.name)) return false
   // 商圈、市場、神社與免費海景不因名稱裡有景點字樣就硬標需購票。
   if (/商圈|市場|購物|百貨|神社|寺廟|海灘|大橋與蝦蝦飯/.test(text) && !/水族館|樂園|展望台|纜車|玉泉洞/.test(text)) {
     return false
