@@ -60,6 +60,25 @@ describe('福岡補池 2026-12-23', () => {
     expect(yufuin.some((p) => p.id === 'kyushu-cucuchi-yufuin')).toBe(true)
     expect(yufuin.some((p) => p.id === 'kyushu-telato-yufuin')).toBe(true)
   })
+  it('2026-12-28 第二批入池、心得併入、由布院不混市區', () => {
+    const ids = ['kyushu-espresso-hakata','kyushu-tateru-hakata','kyushu-nikuichi-yakuin','kyushu-fullfull-tenjin','kyushu-dondon-haruyoshi','kyushu-hanamidori-hakata']
+    for (const id of ids) {
+      const p = pool.find((x) => x.id === id)
+      expect(p, id).toBeTruthy()
+      expect(p!.checkedAt).toBe('2026-12-28')
+      expect(p!.nearestStation).toBeTruthy()
+      expect(p!.tips).toContain('\n')
+      expect(p!.summary).not.toMatch(/我想|我都|我會/)
+    }
+    expect(pool.find((p) => p.id === 'kyushu-fullfull-tenjin')!.category).toBe('景點')
+    expect(pool.find((p) => p.id === 'kyushu-kanetora-tenjin')!.tips).toContain('下午四點')
+    expect(pool.find((p) => p.id === 'kyushu-menya-ishii')!.tips).toContain('炸蝦才是本體')
+    expect(pool.find((p) => p.id === 'kyushu-itookashi')!.tips).toContain('生魚片')
+    expect(pool.some((p) => p.id === 'kyushu-mabushi-shin-yufuin')).toBe(false)
+    const yufuin = getRecommendedPlacesForDestination('kansai', '由布院')
+    expect(yufuin.some((p) => p.id === 'kyushu-kichigo-yufuin')).toBe(true)
+    expect(yufuin.some((p) => p.id === 'kyushu-mabushi-shin-yufuin')).toBe(true)
+  })
   it('牡蠣小屋只在冬季月份、屋台傍晚', () => {
     expect(pool.find((p) => p.id === 'kyushu-itoshima-oyster')!.openMonths).toEqual([10, 11, 12, 1, 2, 3, 4])
     expect(pool.find((p) => p.id === 'kyushu-nakasu-yatai')!.bestTime).toBe('evening')
