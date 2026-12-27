@@ -210,13 +210,13 @@ function createDefaultState(id: string): PlannerState {
     startDate: defaultDate,
     transportMode: "transit",
     hotels: [],
-    days: [
-      {
-        dayNumber: 1,
-        title: "第 1 天",
-        placeIds: [],
-      },
-    ],
+    // 3 天跟建立表單的 initialDays 對齊：原本這裡是 1 天，同一個 app
+    // 兩條路給兩個答案，而且 1 天的空白行程短到滑兩下就進網站頁尾。
+    days: Array.from({ length: 3 }, (_, i) => ({
+      dayNumber: i + 1,
+      title: `第 ${i + 1} 天`,
+      placeIds: [],
+    })),
   };
 }
 
@@ -3963,7 +3963,7 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
     <!-- ==================== STEP 1：基本設定 ==================== -->
-    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" />
+    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" :is-auto-generated="Boolean(state.autoGenerate?.input)" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" />
     <!-- ==================== STEP 2：喜好・班機・住宿 ==================== -->
     <PlannerStep2
       v-if="plannerStep === 2"

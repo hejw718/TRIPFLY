@@ -13,11 +13,14 @@ import { buildPlaceMapLink } from '~/utils/placeMapLink'
 import { isPaidAttractionStop } from '~/utils/ticketBinding'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { stopStickerUrl } from '~/utils/stopSticker'
+import { PLACE_PHOTOS } from '~/data/placePhotos'
 
 const props = defineProps<{ place: PoolPlace }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
 
 const sticker = computed(() => stopStickerUrl({ displayName: props.place.name, place: props.place }))
+const photo = computed(() => PLACE_PHOTOS[props.place.id])
+const mapLink = computed(() => buildPlaceMapLink(props.place))
 /** 貼紙坐在分類色的底盤上（跟右上分類膠囊同一組色），顏色就等於分類 */
 const tint = computed(() =>
   isPoolRestaurant(props.place) ? '#FDF0E6' : isPoolSnack(props.place) ? '#FFF4E0' : '#EAF2EE'
@@ -64,10 +67,18 @@ const hoursLine = computed(() => {
 
 <template>
   <article class="flex flex-col rounded-[20px] border border-[#D7E1E8] bg-white">
-    <div class="flex flex-1 items-start gap-3.5 p-5">
+    <div class="flex flex-1 items-start gap-3.5 p-5 pb-4">
+      <img
+        v-if="photo"
+        :src="photo"
+        :alt="`${place.name}照片`"
+        loading="lazy"
+        class="h-28 w-28 shrink-0 rounded-2xl object-cover sm:h-32 sm:w-32"
+        @error="($event.target as HTMLImageElement).style.display = 'none'"
+      >
       <span
-        v-if="sticker"
-        class="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl sm:h-28 sm:w-28"
+        v-else-if="sticker"
+        class="flex h-28 w-28 shrink-0 items-center justify-center rounded-2xl sm:h-32 sm:w-32"
         :style="{ backgroundColor: tint }"
       >
         <img
@@ -75,7 +86,7 @@ const hoursLine = computed(() => {
           alt=""
           aria-hidden="true"
           loading="lazy"
-          class="h-16 w-16 object-contain sm:h-20 sm:w-20"
+          class="h-20 w-20 object-contain sm:h-24 sm:w-24"
           @error="($event.target as HTMLImageElement).style.display = 'none'"
         >
       </span>
@@ -86,71 +97,77 @@ const hoursLine = computed(() => {
         </span>
         <h2 class="mt-1.5 text-card font-bold text-[#1E3240]">{{ place.name }}</h2>
         <p v-if="place.localName" class="mt-0.5 text-label text-[#8FA4B3]">{{ place.localName }}</p>
-
-        <p v-if="place.nearestStation || poolAreaLabel(place)" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
-          <span v-if="place.nearestStation" class="inline-flex min-w-0 items-center gap-1.5">
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="3" width="12" height="13" rx="3" /><path d="M6 10h12M8.5 20l-1.5 2M15.5 20l1.5 2" /><circle cx="9.5" cy="13" r="1" /><circle cx="14.5" cy="13" r="1" /></svg>
-            <span class="truncate">{{ place.nearestStation }}</span>
-          </span>
-          <span v-if="poolAreaLabel(place)" class="inline-flex rounded-full bg-[#EEF1F7] px-2.5 py-0.5 text-mini text-[#4A5B7A]">
-            近郊・{{ poolAreaLabel(place) }}
-          </span>
-        </p>
-
-        <p class="mt-2 text-desc text-[#33475B]">{{ place.summary }}</p>
+        <p class="mt-1.5 text-desc text-[#33475B]">{{ place.summary }}</p>
         <p v-if="place.tips" class="mt-1.5 text-desc text-[#4A6B5D]">{{ place.tips }}</p>
 
-        <p v-if="needsTicket" class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label">
-          <span class="inline-flex items-center gap-1.5 rounded-lg bg-[#F4F7F9] px-2.5 py-1 text-[#33475B]">
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
-            需購票
-          </span>
-          <a
-            v-for="link in ticketLinks"
-            :key="link.provider"
-            :href="link.url"
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            class="inline-flex items-center rounded-full border px-3 py-1 font-medium transition-colors"
-            :class="link.provider === 'Klook'
-              ? 'border-[#F26B3A] text-[#E85A24] hover:bg-[#FFF1EA]'
-              : 'border-[#2AA8B5] text-[#1E8A96] hover:bg-[#EAF7F8]'"
-          >{{ link.provider }} 購票 ↗</a>
-        </p>
-
-        <p v-if="stayLabel(place.stayMinutes) || hoursLine" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
+        <p class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
           <span v-if="stayLabel(place.stayMinutes)" class="inline-flex items-center gap-1.5">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
             建議停留 {{ stayLabel(place.stayMinutes) }}
           </span>
-          <span v-if="stayLabel(place.stayMinutes) && hoursLine" aria-hidden="true">・</span>
-          <!-- 查證日期是可信度註腳不是挑選依據，所以貼在營業時間後面，不自成一項 -->
-          <span v-if="hoursLine" class="inline-flex min-w-0 items-center gap-1.5 text-[#8FA4B3]">
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-            {{ hoursLine }}
+          <template v-if="needsTicket || (!isPoolRestaurant(place) && place.estimatedCostTwd === 0)">
+            <span v-if="stayLabel(place.stayMinutes)" aria-hidden="true">・</span>
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
+              {{ needsTicket ? '需購票' : '免費' }}
+            </span>
+          </template>
+          <span v-if="poolAreaLabel(place)" class="inline-flex rounded-full bg-[#EEF1F7] px-2.5 py-0.5 text-mini text-[#4A5B7A]">
+            近郊・{{ poolAreaLabel(place) }}
           </span>
         </p>
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-3 border-t border-[#EEF1F7] px-5 py-3">
-      <details v-if="hasDetails" class="min-w-0 text-label text-[#566C7C]">
-        <summary class="cursor-pointer list-none font-medium text-[#4A6B5D] underline-offset-2 hover:underline">
+    <p v-if="mapLink || ticketLinks.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-5 pb-4 text-label">
+      <a
+        v-if="mapLink"
+        :href="mapLink.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1 font-medium text-[#4A6B5D] hover:underline"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" /><circle cx="12" cy="10" r="2.6" /></svg>
+        在地圖開啟 ↗
+      </a>
+      <template v-for="link in ticketLinks" :key="link.provider">
+        <span aria-hidden="true" class="text-[#C9D6DF]">・</span>
+        <a
+          :href="link.url"
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="font-medium hover:underline"
+          :class="link.provider === 'Klook' ? 'text-[#E85A24]' : link.provider === 'KKday' ? 'text-[#1E8A96]' : 'text-[#4A6BA5]'"
+        >{{ link.provider }} 購票 ↗</a>
+      </template>
+    </p>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF1F7] px-5 py-3">
+      <details v-if="hasDetails" class="contents text-label text-[#566C7C]">
+        <summary class="cursor-pointer list-none font-medium text-[#1E3240] underline-offset-2 hover:underline">
           營業時間與花費
         </summary>
-        <dl class="mt-2 space-y-1">
-          <div v-if="place.openHours" class="flex gap-2"><dt class="shrink-0 font-medium">營業</dt><dd>{{ place.openHours }}</dd></div>
-          <div v-if="place.estimatedCostTwd > 0" class="flex gap-2">
-            <dt class="shrink-0 font-medium">花費</dt>
+        <dl class="order-3 w-full space-y-1.5 rounded-xl bg-[#F4F7F9] px-4 py-3">
+          <div v-if="place.openHours" class="flex gap-3">
+            <dt class="flex shrink-0 items-center gap-1.5 font-medium">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
+              營業
+            </dt>
+            <dd>{{ place.openHours }}<span v-if="place.checkedAt" class="text-[#8FA4B3]">（查證 {{ place.checkedAt }}）</span></dd>
+          </div>
+          <div v-if="place.estimatedCostTwd > 0" class="flex gap-3">
+            <dt class="flex shrink-0 items-center gap-1.5 font-medium">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
+              花費
+            </dt>
             <dd>約 NT$ {{ place.estimatedCostTwd.toLocaleString('zh-TW') }}</dd>
           </div>
-          <div v-if="buildPlaceMapLink(place)" class="pt-0.5">
-            <a
-              :href="buildPlaceMapLink(place)!.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
-            >在地圖開啟 ↗</a>
+          <div v-if="place.nearestStation" class="flex gap-3">
+            <dt class="flex shrink-0 items-center gap-1.5 font-medium">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="3" width="12" height="13" rx="3" /><path d="M6 10h12M8.5 20l-1.5 2M15.5 20l1.5 2" /><circle cx="9.5" cy="13" r="1" /><circle cx="14.5" cy="13" r="1" /></svg>
+              車站
+            </dt>
+            <dd>{{ place.nearestStation }}</dd>
           </div>
         </dl>
       </details>
@@ -158,7 +175,7 @@ const hoursLine = computed(() => {
 
       <button
         type="button"
-        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#4A6B5D] px-5 text-label font-medium text-white transition-colors hover:bg-[#3C5A4D]"
+        class="order-2 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#4A6B5D] px-5 text-label font-medium text-white transition-colors hover:bg-[#3C5A4D]"
         @click="emit('add', place)"
       >
         ＋ 加進行程
