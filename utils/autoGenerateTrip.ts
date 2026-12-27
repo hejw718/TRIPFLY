@@ -594,6 +594,28 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
    */
   const isBaseSwitchDay = (idx: number) => nightHotelForDay(idx)?.id !== hotelForDay(idx)?.id
   const allHotels = [...new Set([hotelPlace, ...(opts.hotelByDay || [])].filter(Boolean))] as Place[]
+  /**
+   * 多據點：整天型的大景點要排在離它最近的那個住宿的日子。
+   *
+   * 沒有這條會出現「住京都那天整天在大阪玩環球影城」——那一晚的飯店等於白換。
+   * 實測京阪神 6 天的 8 種過夜組合，5 組把 USJ 排在早上從京都或神戶出發的那天。
+   *
+   * 只擋會吃掉一整天的站（樂園、近郊區）。一般景點不擋：大阪⇄京都 30 分鐘，
+   * 住京都那天去大阪看個城是合理的，擋掉反而讓池子更窄。
+   */
+  const baseAlignedOnDay = (p: Place, idx: number): boolean => {
+    if (allHotels.length < 2) return true
+    let want = allHotels[0]
+    let bestKm = Infinity
+    for (const h of allHotels) {
+      const km = calculateDistanceKm(h.lat, h.lng, p.lat, p.lng)
+      if (km < bestKm) {
+        bestKm = km
+        want = h
+      }
+    }
+    return hotelForDay(idx)?.id === want.id
+  }
   const wishlistIds = opts.wishlistIds || new Set<string>()
   const weekdayChars = ['日', '一', '二', '三', '四', '五', '六']
   const weekdayOfDay = (idx: number): string | null => {
@@ -1110,10 +1132,14 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
           (d, di) =>
             di >= Math.min(i, fullDayIdxs.length - 1) &&
             allowedOnDay(p, d) &&
+            baseAlignedOnDay(p, d) &&
             !parkDayIdx.has(d) &&
             !isMoveDayIdx(d) &&
             !isBaseSwitchDay(d)
-        ) ?? fullDayIdxs.find((d) => allowedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d) && !isBaseSwitchDay(d))
+        ) ?? fullDayIdxs.find((d) => allowedOnDay(p, d) && baseAlignedOnDay(p, d) && !parkDayIdx.has(d) && !isMoveDayIdx(d) && !isBaseSwitchDay(d))
+        // 排不進自己那一區就不排。住京都 3 晚的 6 天行程裡沒有任何一天是
+        // 「大阪＋非換宿日」，硬塞等於那天睡京都卻整天在大阪，
+        // 不如把這一格讓給京都的景點（實測讓出後站數反而變多）。
     if (idx == null || parkDayIdx.has(idx)) return
     if (seededIdx < 0) pushBeforeAirport(perDay[idx], p)
     // 樂園本來就要早一點去：開園前 30 分到入口排隊，待到閉園看完夜間秀／煙火再走。
@@ -1185,7 +1211,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 近郊日挑哪天：當地（跟挑午餐同一個範圍）有開的午餐店優先
   // （美瑛洋食 Junpei 週一公休，週一去美瑛就沒午餐）
   const freeFullDay = (p: Place, set: Place[] = [p]) => {
-    const days = fullDayIdxs.filter((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && !isMoveDayIdx(d) && !isBaseSwitchDay(d) && allowedOnDay(p, d))
+    // 近郊區同樣只排在它自己那一區的日子，排不進就不排
+    const days = fullDayIdxs.filter((d) => !parkDayIdx.has(d) && !dayTripDayIdx.has(d) && !isMoveDayIdx(d) && !isBaseSwitchDay(d) && allowedOnDay(p, d) && baseAlignedOnDay(p, d))
     if (!areaOf(p) || days.length < 2) return days[0]
     const center = meanLatLng(set)
     if (!center) return days[0]
@@ -2612,6 +2639,35 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         } else {
           dayStayOverrides[idx] = prevOv
         }
+      }
+    }
+    // 2.7) 沒午餐：放一張自由午餐卡。
+    // 晚餐一直有「住宿附近找吃的」的退路，午餐沒有，所以附近排得進的店
+    // 一家都搭不上時間時，那天就真的只剩早餐和晚餐。
+    // 實測 7 天冬季換宿行程：札幌→函館特急 4 小時那天整段卡在車上，
+    // 札幌市區那天五站全被景點和早晚餐佔滿，兩天都沒有午餐。
+    if (!isPark && idx > 0 && idx < daysCount - 1 && !dayStats(idx).hasLunch) {
+      const moveDay = isBaseSwitchDay(idx)
+      const near = hotelForDay(idx) || nightHotelForDay(idx)
+      if (near) {
+        const card: Place = {
+          ...near,
+          id: `meal-lunch-free-d${idx + 1}`,
+          name: moveDay ? '午餐：路上吃' : '午餐：這附近找吃的',
+          localName: undefined,
+          localAddress: undefined,
+          category: '知名餐廳',
+          stayMinutes: 45,
+          openHours: '',
+          summary: moveDay
+            ? '這天大半時間在移動：車站的便當、月台的立食，或到了再找。點這站可以換成想吃的店。'
+            : '附近排得進的店這幾天都排過了：在這一帶找家喜歡的，或點這站換成想吃的餐廳。',
+          tips: undefined,
+          bookingUrl: undefined,
+          tags: ['午餐'],
+          estimatedCostTwd: 0
+        }
+        if (moveToLunchSlot(idx, card)) extraPlaces.push(card)
       }
     }
     // 3) 該有晚餐卻沒有：先找沒用過的店，再不行放「住宿附近找吃的」。

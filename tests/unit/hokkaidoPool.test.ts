@@ -121,10 +121,15 @@ describe('北海道池與多據點', () => {
       expect(day.placeIds.length).toBeGreaterThanOrEqual(2)
       expect(endMinutes(day)).toBeLessThanOrEqual(22 * 60)
     }
-    for (const day of trip.days.slice(1, -1)) {
+    for (const [i, day] of trip.days.slice(1, -1).entries()) {
       const meals = Object.values(day.stopMealOverrides || {})
-      expect(meals).toContain('lunch')
-      expect(meals).toContain('dinner')
+      // 待超過 2 小時的園區（登別尼克斯、伊達時代村都是 150 分）裡面就有餐廳，
+      // 那天的午餐在園內吃，不該再硬塞一站——生成器對樂園日本來就是這樣豁免的。
+      const bigVenue = day.placeIds
+        .map((id) => getPlaceById(id))
+        .some((p) => (p?.stayMinutes ?? 0) >= 120)
+      if (!bigVenue) expect(meals, `第 ${i + 2} 天`).toContain('lunch')
+      expect(meals, `第 ${i + 2} 天`).toContain('dinner')
     }
     // 函館站點只出現在住函館前後的移動／函館日，不和札幌市區同日折返
     const hakodateIds = new Set(getPlacesByCity('hokkaido').filter((p) => p.tags.includes('函館')).map((p) => p.id))

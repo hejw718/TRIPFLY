@@ -55,15 +55,37 @@ describe('換住宿日不排樂園與近郊一日遊', () => {
     }
   })
 
-  it('環球影城沒有因為避開搬家日就整趟消失', () => {
+  /**
+   * 這條原本斷言「每種晚數都排得到環球影城」，那是在多據點對齊（baseAlignedOnDay）
+   * 做出來之前寫的——當時的「沒消失」正是靠把 USJ 硬塞進京都日達成的，
+   * 睡在京都卻整天在大阪，那是錯的行程。
+   *
+   * 現在的規則是「排不進自己那一區就不排」。京都住滿上限（days - 3）時
+   * 中間每一個非換宿日都在京都，大阪一天都不剩，USJ 本來就不該出現：
+   *   5 天京都 2 晚＝D1 抵達大阪、D2 搬去京都、D3 京都整天、D4 搬回大阪、D5 回程
+   * 讓出那一格之後站數反而變多，空出來的時間被京都的景點填滿了。
+   */
+  it('環球影城只排在排得出完整大阪日的組合，而且不排在從京都出發的那天', () => {
+    const kyotoHotelId = MULTI_BASE_CITIES.kansai!.regions.find((r) => r.key === 'kyoto')!.hotel!.id
+    let everScheduled = false
     for (const days of [5, 6, 7]) {
       const { min, max } = secondNightsRange(MULTI_BASE_CITIES.kansai!, days)
       for (let n = min; n <= max; n++) {
-        const trip = gen('kansai', days, n)
-        const names = dayPlaces(trip, 'kansai').flat().map((p) => p.name)
-        expect(names.some((x) => x.includes('環球影城')), `${days} 天住 ${n} 晚`).toBe(true)
+        const perDay = dayPlaces(gen('kansai', days, n), 'kansai')
+        const has = perDay.flat().some((p) => p.name.includes('環球影城'))
+        if (has) everScheduled = true
+        // 京都住滿上限時中間沒有大阪日，這時沒有 USJ 才是對的
+        if (n < max) expect(has, `${days} 天住 ${n} 晚應該排得到 USJ`).toBe(true)
+        perDay.forEach((d, idx) => {
+          if (!d.some((p) => p.name.includes('環球影城'))) return
+          const start = idx === 0
+            ? null
+            : [...perDay[idx - 1]].reverse().find((p) => p.category === '住宿區域')
+          expect(start?.id, `USJ 排在第 ${idx + 1} 天但早上從京都出發`).not.toBe(kyotoHotelId)
+        })
       }
     }
+    expect(everScheduled, 'USJ 整組都排不到就是擋過頭').toBe(true)
   })
 
   it('北海道沒被動到：換住宿的行程照樣每天有站', () => {
