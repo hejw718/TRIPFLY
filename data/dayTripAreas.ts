@@ -47,7 +47,12 @@ export const DAY_TRIP_AREAS: DayTripArea[] = [
   // 白川鄉直達高速巴士約 2 小時 40 分、全席預約，專程一日遊獨佔整天。
   // 跟團直達商品頁未查證，不掛 tourKeyword
   { id: 'nagoya-ise-toba', label: '伊勢・鳥羽', lat: 34.468, lng: 136.785, radiusKm: 8, excursion: true },
-  { id: 'nagoya-shirakawa', label: '白川鄉', lat: 36.2572, lng: 136.9063, radiusKm: 4, excursion: true }
+  { id: 'nagoya-shirakawa', label: '白川鄉', lat: 36.2572, lng: 136.9063, radiusKm: 4, excursion: true },
+  // 天橋立・伊根（2026-12-27 補池）：京都特急／高速巴士約 2 小時、大阪高速巴士
+  // 約 2 小時 40 分，整天專程；中心取沙洲與伊根之間、半徑 10km 圈進文珠側
+  // （View Land／智恩寺）、傘松公園與伊根舟屋。美山在南丹山區不同方向，不圈。
+  // 跟團直達商品頁未查證，不掛 tourKeyword
+  { id: 'kansai-amanohashidate', label: '天橋立・伊根', lat: 35.612, lng: 135.237, radiusKm: 10, excursion: true }
 ]
 
 /** 座標落在哪個近郊區（中心點＋半徑） */

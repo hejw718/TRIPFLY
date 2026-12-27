@@ -41,6 +41,7 @@ const MUST_DO_BY_CITY: Partial<Record<CityId, MustDoOption[]>> = {
     { id: 'kansai-himeji', label: '姬路城', placeId: 'kansai-himeji-castle', kind: 'dayTrip' },
     { id: 'kansai-arima', label: '有馬溫泉', placeId: 'kansai-arima-onsen', kind: 'dayTrip' },
     { id: 'kansai-osaka-castle', label: '大阪城', placeId: 'kansai-osaka-castle', kind: 'halfDay' },
+    { id: 'kansai-amanohashidate', label: '天橋立・伊根', placeId: 'kansai-amanohashidate', kind: 'dayTrip' },
   ],
   seoul: [
     { id: 'seoul-everland', label: '愛寶樂園', placeId: 'seoul-everland', kind: 'fullDay' },

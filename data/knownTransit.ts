@@ -107,6 +107,15 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'kansai-namba', b: 'kansai-himeji-castle', transitMinutes: 105, transitLine: '難波⇄姬路：御堂筋線＋梅田換 JR 新快速（姬路站到姬路城步行約 20 分）', carMinutes: 95, nameRadiusKm: 1.5 },
   { a: 'kansai-umeda', b: 'kansai-arima-onsen', transitMinutes: 65, transitLine: '梅田⇄有馬溫泉：阪急高速巴士約 1 小時（或電車經三宮換神戶電鐵）', carMinutes: 50, nameRadiusKm: 1.5 },
   { a: 'kansai-namba', b: 'kansai-arima-onsen', transitMinutes: 90, transitLine: '難波⇄有馬溫泉：阪神＋神戶地鐵＋神戶電鐵（有馬溫泉站步行約 5 分）', carMinutes: 60, nameRadiusKm: 1.5 },
+  // 天橋立・伊根 2026-12-27 查證（丹海巴士／京都丹後鐵道／天橋立観光協会）：
+  // 京都站特急橋立號直達約 2 小時、高速巴士京都線約 2 小時 5 分；
+  // 大阪梅田高速巴士大阪線直達天橋立站約 160 分；天橋立站→伊根巴士約 50 分
+  { a: 'kansai-umeda', b: 'kansai-amanohashidate', transitMinutes: 170, transitLine: '梅田⇄天橋立：丹海高速巴士大阪線直達天橋立站約 160 分（或京都站換特急橋立號約 2 小時）', carMinutes: 150, nameRadiusKm: 1.5 },
+  { a: 'kansai-namba', b: 'kansai-amanohashidate', transitMinutes: 185, transitLine: '難波⇄天橋立：到梅田搭丹海高速巴士大阪線直達約 160 分', carMinutes: 160, nameRadiusKm: 1.5 },
+  { a: 'kansai-amanohashidate', b: 'kansai-ine-funaya', transitMinutes: 55, transitLine: '天橋立站搭丹海巴士往伊根約 50 分，伊根灣めぐり・日出下車', carMinutes: 40, nameRadiusKm: 1.5 },
+  { a: 'kansai-amanohashidate-viewland', b: 'kansai-ine-funaya', transitMinutes: 60, transitLine: '天橋立站搭丹海巴士往伊根約 50 分，伊根灣めぐり・日出下車', carMinutes: 45, nameRadiusKm: 1.5 },
+  { a: 'kansai-amanohashidate', b: 'kansai-kasamatsu-park', transitMinutes: 35, transitLine: '文珠⇄府中：觀光船約 12 分或巴士繞行，步行沙洲全程約 50 分', carMinutes: 15, nameRadiusKm: 1.5 },
+  { a: 'kansai-umeda', b: 'kansai-umeda-sky', transitMinutes: 12, transitLine: '大阪站／梅田站步行約 10 分', carMinutes: 8, nameRadiusKm: 1.5 },
 
   // ==================== 東京 ====================
   { a: 'tokyo-narita-airport', b: 'tokyo-ueno', transitMinutes: 36, transitLine: '京成電鐵 Skyliner 特急', carMinutes: 65 },
