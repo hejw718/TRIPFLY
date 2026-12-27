@@ -81,12 +81,12 @@ const hoursLine = computed(() => {
         :src="photo"
         :alt="`${place.name}照片`"
         loading="lazy"
-        class="h-44 w-full object-cover sm:h-52"
+        class="aspect-[16/10] w-full object-cover"
         @error="photoFailed = true"
       >
       <span
         v-else
-        class="flex h-44 w-full items-center justify-center sm:h-52"
+        class="flex aspect-[16/10] w-full items-center justify-center"
         :style="{ backgroundColor: tint }"
       >
         <img
