@@ -434,7 +434,7 @@ async function copyCollabLink(trip: MyTripSummary) {
             <img
               :src="tripCover(trip)"
               :alt="`${trip.destination}行程封面`"
-              class="h-32 w-full object-cover"
+              class="aspect-[16/10] w-full object-cover"
               loading="lazy"
               @error="handleCoverError($event, trip)"
             />
