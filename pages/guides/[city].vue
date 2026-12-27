@@ -2,6 +2,8 @@
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import BusanPassCalculator from '~/components/guides/BusanPassCalculator.vue'
+import CityDecisionFlow from '~/components/guides/CityDecisionFlow.vue'
+import { cityDecisionConfigFor } from '~/data/cityDecision'
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { formatDurationZh } from '~/utils/routeMath'
 import { directTicketLinksFor } from '~/config/affiliates'
@@ -55,6 +57,9 @@ useHead(() => {
 const cityCoupons = computed(() =>
   activeCoupons().filter((coupon) => coupon.cities.includes(citySlug.value))
 )
+
+// 三步決策模組（有設定才顯示，釜山先上；其他城市加 data/cityDecision.ts 一筆即可）
+const decisionConfig = computed(() => cityDecisionConfigFor(citySlug.value))
 
 function handlePassClick(passName: string) {
   trackEvent('click_affiliate', {
@@ -182,6 +187,11 @@ onBeforeUnmount(() => {
       </figure>
     </header>
 
+    <!-- 三步決策：住哪區→Pass 試算→優惠 FAQ→排進行程 -->
+    <div v-if="decisionConfig" class="my-8">
+      <CityDecisionFlow :guide="guide" :config="decisionConfig" :coupons="cityCoupons" />
+    </div>
+
     <!-- 首屏下方廣告 -->
     <div class="my-8">
       <AdsAdSlot
@@ -280,7 +290,8 @@ onBeforeUnmount(() => {
         <section id="passes" class="paper-panel p-4 sm:p-7 space-y-4 scroll-mt-32">
           <h2 class="font-editorial text-section font-bold text-[#1E3240]">交通卡與周遊券比較</h2>
 
-          <BusanPassCalculator v-if="citySlug === 'busan'" />
+          <!-- 已有三步決策模組的城市，試算在模組 STEP 2，這裡不重複放 -->
+          <BusanPassCalculator v-if="citySlug === 'busan' && !decisionConfig" />
 
           <!-- 手機版卡片視圖 -->
           <div class="space-y-3 md:hidden">

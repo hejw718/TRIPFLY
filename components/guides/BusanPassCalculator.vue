@@ -8,6 +8,9 @@ import {
 } from '~/utils/busanPassCalc'
 
 // 釜山攻略頁互動：勾想去的景點，馬上看買哪張 Pass 划算（或不用買）。
+// embedded：放進三步決策模組時標題由外層出，這裡不重複；勾選同步給外層排進行程。
+const props = defineProps<{ embedded?: boolean }>()
+const emit = defineEmits<{ (e: 'update:selected', ids: string[]): void }>()
 const places = busanPassCalcPlaces()
 const selected = ref<string[]>([
   'busan-cheongsapo-beach-train',
@@ -28,12 +31,15 @@ function toggle(id: string) {
   selected.value = selected.value.includes(id)
     ? selected.value.filter((item) => item !== id)
     : [...selected.value, id]
+  emit('update:selected', [...selected.value])
 }
+
+onMounted(() => emit('update:selected', [...selected.value]))
 </script>
 
 <template>
   <div class="rounded-xl border border-[#D7E1E8] bg-white p-4 sm:p-5 space-y-4">
-    <div class="space-y-1">
+    <div v-if="!props.embedded" class="space-y-1">
       <h3 class="text-card font-semibold text-[#1E3240]">釜山 Pass 划不划算？勾勾看</h3>
       <p class="text-desc text-[#566C7C]">還沒排行程，先算買不買 Pass。勾選不會建立行程；排行程後系統會依你的站點再自動算一次。門票粗估，Pass 是官方價。</p>
     </div>
@@ -113,7 +119,7 @@ function toggle(id: string) {
           {{ link.provider }} 買 {{ result.best.variant.label }} <ExternalIcon />
         </a>
       </div>
-      <p class="text-mini text-[#566C7C]">
+      <p v-if="!props.embedded" class="text-mini text-[#566C7C]">
         Pass 不含地鐵公車。機場進市區搭輕軌刷 T-money 就好，上面「機場到市區」有比法。
       </p>
     </div>
