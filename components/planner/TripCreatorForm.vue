@@ -223,6 +223,16 @@ function toggleWishPlace(place: Place) {
       </div>
     </div>
 
+    <!-- 行程類型：只排當地會關掉航班、住宿與機場安排，是決定整趟形狀的選擇，
+         放在日期天數下面直接看得到，不要藏進「班機與住宿」的收合區 -->
+    <label class="flex cursor-pointer items-start gap-2.5 rounded-[20px] border border-[#D7E1E8] bg-white px-4 py-3.5">
+      <input v-model="localRoute" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#4A6B5D]">
+      <span class="min-w-0">
+        <span class="text-body block font-medium text-[#1E3240]">只排當地（一日遊、Pass 路線）</span>
+        <span class="text-desc block text-[#566C7C]">不排航班和住宿，人已經在當地或從別的城市過來玩</span>
+      </span>
+    </label>
+
     <!-- 再去一個城市（陸路接得上的組合，3 天以上）：決定整趟去哪，放在最前面 -->
     <div v-if="cityPartners.length" :class="cardClass">
       <SecondCityPicker
@@ -399,15 +409,6 @@ function toggleWishPlace(place: Place) {
             <path d="M20.6 4.1 9.8 14" />
           </svg>
       </template>
-        <!-- 當地路線：一日遊、Pass 路線不排航班和住宿 -->
-        <label class="flex items-start gap-2.5 rounded-xl border border-[#D7E1E8] bg-white px-3 py-2.5">
-          <input v-model="localRoute" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#4A6B5D]">
-          <span class="min-w-0">
-            <span class="text-body block font-medium text-[#1E3240]">只排當地（一日遊、Pass 路線）</span>
-            <span class="text-desc block text-[#566C7C]">不排航班和住宿，人已經在當地或從別的城市過來玩</span>
-          </span>
-        </label>
-
         <!-- 下榻飯店：兩個城市各放一間暫定住宿，不給填 -->
         <div v-if="canPickHotel" class="space-y-2">
           <div class="flex items-center justify-between">
