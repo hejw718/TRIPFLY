@@ -17,6 +17,13 @@
 // 七輪鍋實拍（檔名未標分店、座標在薄野各店一帶，不宣稱本店），裁掉人臉與強光後
 // 壓 960px WebP q78 放 public/place-photos/。
 export const PLACE_PHOTOS: Record<string, string> = {
+  "kyushu-aso": "/place-photos/kyushu-aso.webp",
+  "kyushu-dejima": "/place-photos/kyushu-dejima.webp",
+  "kyushu-sasebo-gobangai": "/place-photos/kyushu-sasebo-gobangai.webp",
+  "kyushu-tenkaiho": "/place-photos/kyushu-tenkaiho.webp",
+  "nz-hamilton-gardens": "/place-photos/nz-hamilton-gardens.webp",
+  "nz-redwoods": "/place-photos/nz-redwoods.webp",
+  "nz-sky-tower": "/place-photos/nz-sky-tower.webp",
   "seoul-myeongdong": "/place-photos/seoul-myeongdong.webp",
   "seoul-hangang-banpo": "/place-photos/seoul-hangang-banpo.webp",
   "busan-cheongsapo-beach-train": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Cheongsapo.jpg/960px-Cheongsapo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
