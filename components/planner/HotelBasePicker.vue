@@ -188,20 +188,27 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
             {{ row.label }}
             <span v-if="row.isOutRegion" class="text-mini text-[#8FA4B3]">回程機場</span>
           </span>
-          <div class="flex gap-1" role="radiogroup" :aria-label="`${row.label}住幾晚`">
+          <div class="flex items-center gap-1" :aria-label="`${row.label}住幾晚`">
             <button
-              v-for="n in maxNightsFor(row)"
-              :key="n"
               type="button"
-              class="flex h-[30px] min-w-[38px] items-center justify-center rounded-full border px-2 text-label tabular-nums transition-colors"
-              :class="row.nights === n
-                ? 'border-[#4A6B5D] bg-[#E3ECE6] font-semibold text-[#1E3240]'
-                : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#9DB8A8]'"
-              :aria-pressed="row.nights === n"
-              :data-testid="`base-nights-${city.regions[row.region].key}-${n}`"
-              @click="setNights(row.region, n)"
+              class="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-body text-[#566C7C] transition-colors disabled:opacity-35"
+              :disabled="row.nights <= 1"
+              :aria-label="`${row.label}少住一晚`"
+              :data-testid="`base-nights-minus-${city.regions[row.region].key}`"
+              @click="setNights(row.region, row.nights - 1)"
             >
-              {{ row.nights === n ? `${n} 晚` : n }}
+              −
+            </button>
+            <span class="min-w-[44px] text-center text-label font-semibold tabular-nums text-[#1E3240]">{{ row.nights }} 晚</span>
+            <button
+              type="button"
+              class="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-body text-[#566C7C] transition-colors disabled:opacity-35"
+              :disabled="row.nights >= maxNightsFor(row)"
+              :aria-label="`${row.label}多住一晚`"
+              :data-testid="`base-nights-plus-${city.regions[row.region].key}`"
+              @click="setNights(row.region, row.nights + 1)"
+            >
+              ＋
             </button>
           </div>
           <button
