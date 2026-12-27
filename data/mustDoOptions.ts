@@ -84,6 +84,10 @@ const MUST_DO_BY_CITY: Partial<Record<CityId, MustDoOption[]>> = {
     { id: 'busan-gwangalli', label: '廣安里夜景', placeId: 'busan-gwangalli', kind: 'halfDay' },
     { id: 'busan-nampo', label: '南浦洞・札嘎其', placeId: 'busan-nampo', kind: 'halfDay' },
     { id: 'busan-jjimjilbang', label: '汗蒸幕', placeId: 'busan-shinsegae', kind: 'halfDay' },
+    // 慶州（池子 2026-12-27 補齊，歸釜山池）：單程約 1 小時，整天來回。
+    // 沒有這一行的話慶州在表單上完全沒有入口，使用者只能從「看全部地點」
+    // 自己翻到佛國寺才勾得到，等於這一整區藏起來。
+    { id: 'busan-gyeongju', label: '慶州佛國寺', placeId: 'busan-gyeongju-bulguksa', kind: 'dayTrip' },
   ],
   jeju: [
     { id: 'jeju-seongsan', label: '城山日出峰', placeId: 'jeju-seongsan', kind: 'dayTrip' },

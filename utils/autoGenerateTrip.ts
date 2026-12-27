@@ -603,6 +603,50 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
    * 只擋會吃掉一整天的站（樂園、近郊區）。一般景點不擋：大阪⇄京都 30 分鐘，
    * 住京都那天去大阪看個城是合理的，擋掉反而讓池子更窄。
    */
+  /**
+   * 住 A 的那天不要跑去 B 的地盤。
+   *
+   * 擋的是「這個站離當天的住宿，比離另一個據點遠很多」。不是比絕對距離——
+   * 近郊一日遊（札幌去富良野 110km）離自己的據點最近，差值 0，不受影響。
+   *
+   * 75 公里是量出來的，不是估的。各城跨據點的差值：
+   *   關西   最遠 61km（京都↔神戶）——住京都去神戶吃飯很正常，要放行
+   *   四國   住高知去松山 78km、高松↔松山 130km
+   *   北海道 函館↔札幌 153km
+   * 61 和 78 之間是一道乾淨的縫，界線放在中間。
+   *
+   * 換宿日早上在 A、晚上在 B，兩邊的地盤都算數。
+   */
+  const BASE_TERRITORY_SLACK_KM = 75
+  /**
+   * 第二條：單純離睡覺的地方太遠也不排。
+   *
+   * 只有「有更近的據點」擋不住一種情況——那個區根本沒有據點。
+   * 四國高松進高知出時松山不是據點，對松山城來說最近的據點就是高知（78km），
+   * 差值 0，第一條放行，結果排出「住高知、整天在松山」。
+   *
+   * 70 公里：京都↔神戶 61km 要過，高知→松山 78km 要擋。
+   * 近郊區裡的站不受這條限制——那本來就是整天專程去再回來的（札幌去富良野 110km）。
+   */
+  const BASE_FAR_KM = 70
+  const inBaseTerritory = (p: Place, idx: number): boolean => {
+    if (allHotels.length < 2) return true
+    let nearest = Infinity
+    for (const h of allHotels) {
+      const km = calculateDistanceKm(h.lat, h.lng, p.lat, p.lng)
+      if (km < nearest) nearest = km
+    }
+    const isExcursion = dayTripAreaAt(p.lat, p.lng) != null
+    for (const h of [hotelForDay(idx), nightHotelForDay(idx)]) {
+      if (!h) continue
+      const mine = calculateDistanceKm(h.lat, h.lng, p.lat, p.lng)
+      if (mine - nearest > BASE_TERRITORY_SLACK_KM) continue
+      if (!isExcursion && mine > BASE_FAR_KM) continue
+      return true
+    }
+    return false
+  }
+
   const baseAlignedOnDay = (p: Place, idx: number): boolean => {
     if (allHotels.length < 2) return true
     let want = allHotels[0]
@@ -656,6 +700,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     // 多城市：口袋站也只排在它那城的日子（環球影城不會排到東京那幾天）
     if (opts.cityByDay?.[idx] && cityOfPlace(p) !== opts.cityByDay[idx]) return false
     if (wishlistIds.has(p.id)) return true
+    // 多據點：住函館那天不要排到札幌的店（單程 250km，一整天都在車上）
+    if (!inBaseTerritory(p, idx)) return false
     // 季節限定站（琉璃光院只開春夏秋特別拝観）：閉院月份不自動排入
     if (p.openMonths?.length) {
       const m = monthOfDay(idx)
@@ -2859,16 +2905,30 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       const p = poolById.get(id)
       const name = p?.name || id
       const slot = p && slotDroppedIds.has(id) ? bestTimeOf(p) : null
+      // 同一個近郊區只排一天。登別・洞爺湖是同一區但兩邊相距 28 公里，
+      // 兩個都勾時後到的那個排不進去——說「天數排不下」會誤導（8 天也一樣排不進），
+      // 真正的原因是那一區的那一天已經被另一邊佔滿了。
+      const area = p ? areaOf(p) : null
+      const areaMate = area
+        ? perDay.flat().find((q) => q.id !== id && areaOf(q)?.label === area.label)
+        : null
       const reason = !p
         ? '不在景點資料裡，這次沒排進去'
-        : slot === 'evening'
+        : areaMate
+          ? `和「${areaMate.name}」同屬「${area!.label}」一帶，那一帶只排一天，`
+            + `兩邊相距 ${Math.round(calculateDistanceKm(p.lat, p.lng, areaMate.lat, areaMate.lng))} 公里塞不進同一天`
+          : slot === 'evening'
           ? '要天黑後去，這趟排得到它的那天晚上趕不回住宿'
           : slot === 'morning'
             ? '要早上去，這趟排得到它的那天早上到不了'
             : isFarFromHotel(p)
           ? '離住宿太遠，要獨佔一整天，這趟天數排不下'
           : '這趟天數排不進去'
-      return `你指定的「${name}」沒排進去：${reason}，可以加天數或從景點庫手動加入`
+      // 同區衝突加天數沒用（實測 6／8／10 天都一樣），別給錯的建議
+      const advice = areaMate
+        ? '想兩邊都去的話，手動把它加到另一天'
+        : '可以加天數或從景點庫手動加入'
+      return `你指定的「${name}」沒排進去：${reason}，${advice}`
     })
   // 回程守門減掉的非口袋站也要明說（口袋站上面已經講了，不重複）
   const trimmedNonWishlist = returnTrimmedNames.filter(
