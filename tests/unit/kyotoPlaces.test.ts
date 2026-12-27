@@ -42,3 +42,42 @@ describe('京都地點資料庫', () => {
     expect(kimono.bookingUrl).toBe('https://booking.rikokimono.com/gion/')
   })
 })
+
+const KYOTO_FOOD_20261228 = [
+  'kansai-hitsuji-donut', 'kansai-takohai-nishiki', 'kansai-yukou-kawaramachi',
+  'kansai-issunbousi', 'kansai-maccha-house-sannenzaka', 'kansai-giwon-komori',
+  'kansai-panel-cafe-kyoto', 'kansai-toripaitan-jun-shijo', 'kansai-waon-onigiri',
+  'kansai-mogmog-bakery-uji', 'kansai-matcha-republic-uji', 'kansai-menya-inoichi'
+]
+
+describe('京都美食 15 家（2026-12-28）', () => {
+  it('新增 12 家資料完整、座標在京都宇治、文案不用公式句型', () => {
+    for (const id of KYOTO_FOOD_20261228) {
+      const place = getPlaceById(id)
+      expect(place, id).toBeTruthy()
+      expect(place!.cityId).toBe('kansai')
+      expect(place!.lat).toBeGreaterThan(34.85)
+      expect(place!.lat).toBeLessThan(35.05)
+      expect(place!.lng).toBeGreaterThan(135.7)
+      expect(place!.lng).toBeLessThan(135.85)
+      expect(place!.localName).toBeTruthy()
+      expect(place!.localAddress).toContain('京都')
+      expect(place!.checkedAt).toBe('2026-12-28')
+      expect(place!.summary).not.toMatch(/我想|我都|我會/)
+    }
+  })
+
+  it('拉麵飯糰是正餐，甜點咖啡歸景點', () => {
+    const meals = KYOTO_FOOD_20261228.filter((id) => getPlaceById(id)!.category === '知名餐廳')
+    expect(meals).toEqual([
+      'kansai-yukou-kawaramachi', 'kansai-issunbousi',
+      'kansai-toripaitan-jun-shijo', 'kansai-waon-onigiri', 'kansai-menya-inoichi'
+    ])
+  })
+
+  it('中村藤吉併入聖代偏甜、茶凍推薦心得', () => {
+    const tokichi = getPlaceById('kansai-nakamura-tokichi')!
+    expect(tokichi.tips).toContain('偏甜')
+    expect(tokichi.tips).toContain('茶凍')
+  })
+})
