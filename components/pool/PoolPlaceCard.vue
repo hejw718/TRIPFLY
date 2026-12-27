@@ -66,18 +66,22 @@ const hoursLine = computed(() => {
 </script>
 
 <template>
-  <article class="flex flex-col rounded-[20px] border border-[#D7E1E8] bg-white">
-    <div class="flex flex-1 items-start gap-3.5 p-5 pb-4">
+  <article class="flex flex-col overflow-hidden rounded-[20px] border border-[#D7E1E8] bg-white">
+    <div v-if="photo" class="relative">
       <img
-        v-if="photo"
         :src="photo"
         :alt="`${place.name}照片`"
         loading="lazy"
-        class="h-28 w-28 shrink-0 rounded-2xl object-cover sm:h-32 sm:w-32"
+        class="h-44 w-full object-cover sm:h-52"
         @error="($event.target as HTMLImageElement).style.display = 'none'"
       >
+      <span class="absolute left-4 top-4 inline-flex rounded-full bg-white/90 px-3 py-1 text-mini text-[#33475B] backdrop-blur">
+        {{ poolBadgeLabel(place) }}
+      </span>
+    </div>
+    <div class="flex flex-1 items-start gap-3.5 p-5 pb-4">
       <span
-        v-else-if="sticker"
+        v-if="!photo && sticker"
         class="flex h-28 w-28 shrink-0 items-center justify-center rounded-2xl sm:h-32 sm:w-32"
         :style="{ backgroundColor: tint }"
       >
@@ -92,13 +96,16 @@ const hoursLine = computed(() => {
       </span>
 
       <div class="min-w-0 flex-1">
-        <span class="inline-flex rounded-full px-3 py-1 text-mini" :class="badgeClass">
+        <span v-if="!photo" class="inline-flex rounded-full px-3 py-1 text-mini" :class="badgeClass">
           {{ poolBadgeLabel(place) }}
         </span>
         <h2 class="mt-1.5 text-card font-bold text-[#1E3240]">{{ place.name }}</h2>
         <p v-if="place.localName" class="mt-0.5 text-label text-[#8FA4B3]">{{ place.localName }}</p>
         <p class="mt-1.5 text-desc text-[#33475B]">{{ place.summary }}</p>
-        <p v-if="place.tips" class="mt-1.5 text-desc text-[#4A6B5D]">{{ place.tips }}</p>
+        <p v-if="place.tips" class="mt-2.5 flex gap-2 rounded-xl bg-[#F4F7F9] px-3.5 py-2.5 text-desc text-[#566C7C]">
+          <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#E8A33D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3Z" /></svg>
+          <span>{{ place.tips }}</span>
+        </p>
 
         <p class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
           <span v-if="stayLabel(place.stayMinutes)" class="inline-flex items-center gap-1.5">
