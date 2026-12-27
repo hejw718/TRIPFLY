@@ -138,7 +138,16 @@ export function buildPlaceMapLink(
       androidIntentUrl: buildNaverAndroidIntentUrl(place) || undefined,
     }
   }
-  const query = hasCoords(place) ? `${name} ${place.lat},${place.lng}` : name
+  // Google Maps 查詢優先用當地語言名稱＋地址（查證過才填，最準）；
+  // 中文名帶括號註記（如「橋立大丸本店（海鮮丼）」）再加座標常查不到/查錯
+  // （使用者 2026-12-28 實測橋立大丸、志野松門兩家），退回時先去掉括號註記。
+  const localName = (place.localName || '').trim()
+  const localAddress = (place.localAddress || '').trim()
+  const cleanName = name.replace(/[（(【\[][^）)】\]]*[）)】\]]/g, '').replace(/\s+/g, ' ').trim() || name
+  const query =
+    localName && localAddress
+      ? `${localName} ${localAddress}`
+      : localAddress || (hasCoords(place) ? `${cleanName} ${place.lat},${place.lng}` : cleanName)
   return {
     url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
     label: 'Google Maps',

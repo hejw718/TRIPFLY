@@ -62,6 +62,34 @@ describe('韓國站點 Naver 連結（座標定位，不用中文名搜尋）', 
     expect(url).toContain(`S.browser_fallback_url=${encodeURIComponent('https://map.naver.com/p/?c=129.02898,35.09876,17,0,0,0,dh')}`)
   })
 
+  it('日本站有當地名＋地址：用當地名＋地址查，不用中文括號名＋座標', () => {
+    // 使用者 2026-12-28 實測：橋立大丸本店（海鮮丼）、志野松門（大原野菜午餐）舊連結查不到
+    const daimaru = buildPlaceMapLink({
+      name: '橋立大丸本店（海鮮丼）', country: '日本', lat: 35.5575, lng: 135.1838,
+      localName: '橋立大丸本店', localAddress: '京都府宮津市文珠475',
+    })
+    expect(daimaru?.url).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('橋立大丸本店 京都府宮津市文珠475')}`,
+    )
+    const shoumon = buildPlaceMapLink({
+      name: '志野松門（大原野菜午餐）', country: '日本', lat: 35.120513, lng: 135.830499,
+      localName: '志野松門', localAddress: '京都府京都市左京区大原勝林院町109',
+    })
+    expect(shoumon?.url).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('志野松門 京都府京都市左京区大原勝林院町109')}`,
+    )
+  })
+
+  it('日本站沒當地地址：去掉括號註記再加座標', () => {
+    const link = buildPlaceMapLink({ name: '某拉麵（醬油）', country: '日本', lat: 35.0, lng: 135.7 })
+    expect(link?.url).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('某拉麵 35,135.7')}`,
+    )
+    const noCoords = buildPlaceMapLink({ name: '某咖啡 (手沖)', country: '日本' })
+    expect(noCoords?.url).toContain(encodeURIComponent('某咖啡'))
+    expect(noCoords?.url).not.toContain(encodeURIComponent('手沖'))
+  })
+
   it('沒座標不給 App 連結，退回網頁搜尋', () => {
     expect(buildNaverAppUrl({ name: '南浦參雞湯', country: '韓國' })).toBeNull()
     expect(buildNaverAndroidIntentUrl({ name: '南浦參雞湯', country: '韓國' })).toBeNull()
