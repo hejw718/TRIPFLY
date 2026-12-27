@@ -115,17 +115,23 @@ const hoursLine = computed(() => {
           </span>
         </p>
 
-        <p class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
+        <!-- 停留列放地圖（位置資訊放一起），需購票／免費移到下一列跟購票連結放一起 -->
+        <p v-if="stayLabel(place.stayMinutes) || mapLink || poolAreaLabel(place)" class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-[#566C7C]">
           <span v-if="stayLabel(place.stayMinutes)" class="inline-flex items-center gap-1.5">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
             建議停留 {{ stayLabel(place.stayMinutes) }}
           </span>
-          <template v-if="needsTicket || freeAdmission">
+          <template v-if="mapLink">
             <span v-if="stayLabel(place.stayMinutes)" aria-hidden="true">・</span>
-            <span class="inline-flex items-center gap-1.5">
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
-              {{ needsTicket ? '需購票' : '免費' }}
-            </span>
+            <a
+              :href="mapLink.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 font-medium text-[#4A6B5D] hover:underline"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" /><circle cx="12" cy="10" r="2.6" /></svg>
+              在地圖開啟 ↗
+            </a>
           </template>
           <span v-if="poolAreaLabel(place)" class="inline-flex rounded-full bg-[#EEF1F7] px-2.5 py-0.5 text-mini text-[#4A5B7A]">
             近郊・{{ poolAreaLabel(place) }}
@@ -134,19 +140,13 @@ const hoursLine = computed(() => {
       </div>
     </div>
 
-    <p v-if="mapLink || ticketLinks.length || place.bookingUrl" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-5 pb-4 text-label">
-      <a
-        v-if="mapLink"
-        :href="mapLink.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex items-center gap-1 font-medium text-[#4A6B5D] hover:underline"
-      >
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" /><circle cx="12" cy="10" r="2.6" /></svg>
-        在地圖開啟 ↗
-      </a>
+    <p v-if="needsTicket || freeAdmission || ticketLinks.length || place.bookingUrl" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-5 pb-4 text-label">
+      <span v-if="needsTicket || freeAdmission" class="inline-flex items-center gap-1.5 text-[#566C7C]">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
+        {{ needsTicket ? '需購票' : '免費' }}
+      </span>
       <template v-if="place.bookingUrl">
-        <span v-if="mapLink" aria-hidden="true" class="text-[#C9D6DF]">・</span>
+        <span v-if="needsTicket || freeAdmission" aria-hidden="true" class="text-[#C9D6DF]">・</span>
         <a
           :href="place.bookingUrl"
           target="_blank"
@@ -154,8 +154,8 @@ const hoursLine = computed(() => {
           class="font-medium text-[#B84A27] hover:underline"
         >CatchTable 抽號／訂位 ↗</a>
       </template>
-      <template v-for="link in ticketLinks" :key="link.provider">
-        <span aria-hidden="true" class="text-[#C9D6DF]">・</span>
+      <template v-for="(link, i) in ticketLinks" :key="link.provider">
+        <span v-if="needsTicket || freeAdmission || place.bookingUrl || i > 0" aria-hidden="true" class="text-[#C9D6DF]">・</span>
         <a
           :href="link.url"
           target="_blank"
