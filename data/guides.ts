@@ -32,9 +32,9 @@ export const CITY_GUIDES: CityGuide[] = [
     cityId: 'busan',
     cityName: '釜山',
     country: '韓國',
-    seoTitle: '釜山交通與票券懶人包：金海機場到市區、釜山通行證比較與路線試算',
+    seoTitle: '釜山交通與票券懶人包：金海機場到市區、釜山通行證比較',
     seoDescription:
-      '整理金海國際機場到西面與海雲台最快交通方式、Visit Busan Pass 划算度比較表，附互動路線移動時間試算工具。',
+      '整理金海國際機場到西面與海雲台最快交通方式、Visit Busan Pass 划算度比較表。',
     intro:
       '釜山景點橫跨東西兩側（甘川洞在西、海雲台在東），選對機場進城方式與交通票券，能直接省下 1.5 小時以上的移動與排隊時間。',
     airportName: '金海國際機場（PUS）',
@@ -92,29 +92,6 @@ export const CITY_GUIDES: CityGuide[] = [
         coverage: '全韓國地鐵、公車、計程車與便利商店小額支付',
         recommendedIf: '行程以散步、咖啡廳、美食與逛街為主，門票景點少於 2 個',
         affiliateUrl: 'https://www.klook.com/zh-TW/activity/84049-wowpass-card-korea/'
-      }
-    ],
-    quickPairs: [
-      {
-        fromPlaceId: 'busan-gimhae-airport',
-        toPlaceId: 'busan-seomyeon',
-        recommendedLine: '金海輕軌（沙上站轉乘）→ 地鐵 2 號線',
-        minutes: 35,
-        fareText: '交通卡 ₩1,600'
-      },
-      {
-        fromPlaceId: 'busan-seomyeon',
-        toPlaceId: 'busan-gamcheon',
-        recommendedLine: '地鐵 1 號線（土城站）→ 社區小巴 2 / 2-2 號',
-        minutes: 32,
-        fareText: 'KRW 1,800'
-      },
-      {
-        fromPlaceId: 'busan-nampo',
-        toPlaceId: 'busan-blueline-mipo',
-        recommendedLine: '地鐵 1 號線（西面轉乘）→ 地鐵 2 號線至中洞站',
-        minutes: 52,
-        fareText: 'KRW 1,800'
       }
     ],
     faqs: [
@@ -245,29 +222,6 @@ export const CITY_GUIDES: CityGuide[] = [
         affiliateUrl: 'https://www.kkday.com/zh-tw/product/12827-korea-discover-seoul-pass-card-version'
       }
     ],
-    quickPairs: [
-      {
-        fromPlaceId: 'seoul-incheon-airport',
-        toPlaceId: 'seoul-hongdae',
-        recommendedLine: 'AREX 普通車直達弘益大學站，不用轉車',
-        minutes: 52,
-        fareText: '約 ₩4,650'
-      },
-      {
-        fromPlaceId: 'seoul-incheon-airport',
-        toPlaceId: 'seoul-myeongdong',
-        recommendedLine: '機場巴士直達明洞，或 AREX 直達首爾站再轉地鐵 4 號線',
-        minutes: 70,
-        fareText: '巴士約 ₩17,000 起'
-      },
-      {
-        fromPlaceId: 'seoul-myeongdong',
-        toPlaceId: 'seoul-gyeongbokgung',
-        recommendedLine: '地鐵 4 號線（忠武路轉乘）→ 3 號線景福宮站',
-        minutes: 20,
-        fareText: '約 ₩1,550'
-      }
-    ],
     faqs: [
       {
         question: '氣候同行卡可以從仁川機場搭進市區嗎？',
@@ -288,7 +242,7 @@ export const CITY_GUIDES: CityGuide[] = [
     country: '日本',
     seoTitle: '關西機場到大阪難波、京都交通比較：南海電鐵 vs HARUKA 與周遊券攻略',
     seoDescription:
-      '一次看懂關西國際機場進市區最佳選擇、大阪周遊卡與關西鐵路卡比較，附京阪神熱門景點移動時間試算。',
+      '一次看懂關西國際機場進市區最佳選擇、大阪周遊卡與關西鐵路卡比較。',
     intro:
       '關西私鐵與 JR 路線交織，只要先確認住宿位置（難波／梅田／京都），就能在 1 分鐘內決定最適合的機場特快車與交通卡。',
     airportName: '關西國際機場（KIX）',
@@ -365,50 +319,6 @@ export const CITY_GUIDES: CityGuide[] = [
         affiliateUrl: 'https://www.klook.com/zh-TW/activity/3277-5-day-kansai-wide-area-jr-pass/'
       }
     ],
-    quickPairs: [
-      {
-        fromPlaceId: 'kansai-kix',
-        toPlaceId: 'kansai-namba',
-        recommendedLine: '南海電鐵 Rapi:t 特急',
-        minutes: 34,
-        fareText: '數位票 ¥1,410'
-      },
-      {
-        fromPlaceId: 'kansai-namba',
-        toPlaceId: 'kansai-fushimi-inari',
-        recommendedLine: '御堂筋線（淀屋橋轉乘）→ 京阪本線',
-        minutes: 55,
-        fareText: 'JPY 660'
-      },
-      {
-        fromPlaceId: 'kansai-namba',
-        toPlaceId: 'kansai-usj',
-        recommendedLine: '阪神難波線（西九條轉乘）→ JR 夢咲線',
-        minutes: 25,
-        fareText: 'JPY 390'
-      },
-      {
-        fromPlaceId: 'kansai-yasaka',
-        toPlaceId: 'kansai-fushimi-inari',
-        recommendedLine: '京阪本線祇園四條→伏見稻荷',
-        minutes: 28,
-        fareText: 'JPY 240'
-      },
-      {
-        fromPlaceId: 'kansai-arashiyama',
-        toPlaceId: 'kansai-fushimi-inari',
-        recommendedLine: 'JR 嵯峨野線至京都（¥240）→ 奈良線至稻荷（¥150）',
-        minutes: 50,
-        fareText: 'JPY 390'
-      },
-      {
-        fromPlaceId: 'kansai-kinkakuji',
-        toPlaceId: 'kansai-arashiyama',
-        recommendedLine: '市巴士 205 至北野白梅町 → 嵐電至嵐山',
-        minutes: 45,
-        fareText: 'JPY 480'
-      }
-    ],
     faqs: [
       {
         question: '京都市區移動，搭巴士還是電車？',
@@ -459,10 +369,6 @@ export const CITY_GUIDES: CityGuide[] = [
       { name: 'Suica / Welcome Suica', priceText: 'Welcome Suica 無押金、28 天有效；一般 Suica 押金 ¥500', coverage: '電車、地鐵、巴士、便利商店都能刷', recommendedIf: '大多數人的首選，搭多少付多少，不用算回本', affiliateUrl: 'https://www.klook.com/activity/16917-suica-ic-card-tokyo/' },
       { name: 'JR 東京廣域周遊券（3 日）', priceText: '¥16,000（連續 3 天，2026-03-14 起新價）', coverage: 'JR 東日本線含新幹線特急指定席、東京單軌、富士急行等；不能搭東海道新幹線', recommendedIf: '3 天內要跑富士山、輕井澤、日光這類遠程，單買車票加總超過 ¥16,000 再買', affiliateUrl: 'https://www.jreast.co.jp/zh-CHT/multi/pass/tokyowidepass.html' }
     ],
-    quickPairs: [
-      { fromPlaceId: 'tokyo-asakusa', toPlaceId: 'tokyo-disney', recommendedLine: '淺草線到東銀座轉有樂町線到新木場，再轉 JR 京葉線到舞濱', minutes: 55, fareText: '約 ¥550' },
-      { fromPlaceId: 'tokyo-asakusa', toPlaceId: 'tokyo-ikebukuro', recommendedLine: '銀座線到上野轉 JR 山手線', minutes: 35, fareText: '¥390' }
-    ],
     faqs: [
       { question: '成田機場搭 Skyliner 還是 N’EX？', answer: '看住哪。住上野、淺草搭 Skyliner，最快 36 分到日暮里；住東京站、新宿、澀谷搭 N’EX 直達不用轉。兩台都全車指定席，拖大行李都舒服。' },
       { question: '東京地鐵券划算嗎？', answer: '24 小時 ¥1,000，一天搭 5–6 趟地鐵才回本，而且不含 JR。行程主要在山手線沿線（新宿、澀谷、池袋、上野）就刷 Suica，不要硬買。' },
@@ -496,11 +402,6 @@ export const CITY_GUIDES: CityGuide[] = [
       { name: '沖繩路線巴士周遊券', priceText: '1 日 ¥2,900／3 日 ¥5,800（加單軌 1 日 ¥3,500／¥6,400）', coverage: '4 家公司本島一般路線巴士無限搭；不含 111／117 高速巴士、利木津巴士', recommendedIf: '不開車、天天搭長程路線巴士；去美麗海搭 117 號要另外付', affiliateUrl: 'https://www.okinawapass.com/' },
       { name: 'OKICA', priceText: '押金 ¥500，買 ¥1,000 實際可用 ¥500', coverage: '單軌＋本島路線巴士；與 Suica 不互通，縣外不能用', recommendedIf: '天天搭路線巴士才值得買；只搭單軌用 Suica 或信用卡感應就夠', affiliateUrl: 'https://www.yui-rail.co.jp/ticketinfo-ticket/ticketinfo/okica/' }
     ],
-    quickPairs: [
-      { fromPlaceId: 'okinawa-naha-airport', toPlaceId: 'okinawa-kokusai-dori', recommendedLine: '單軌電車到縣廳前或牧志站', minutes: 15, fareText: '¥290–320' },
-      { fromPlaceId: 'okinawa-kokusai-dori', toPlaceId: 'okinawa-churaumi', recommendedLine: '高速巴士 117 號美麗海直行，或自駕走高速公路', minutes: 130, fareText: '巴士 ¥2,770（旭橋・那霸巴士總站上車）' },
-      { fromPlaceId: 'okinawa-kokusai-dori', toPlaceId: 'okinawa-american-village', recommendedLine: '路線巴士 28／29 號往北谷，或自駕約 40 分鐘', minutes: 60, fareText: '巴士約 ¥700' }
-    ],
     faqs: [
       { question: '沖繩需要租車嗎？', answer: '只玩那霸市區不用，單軌加步行就夠。要去美麗海、古宇利島、美國村、恩納，自駕最自由；不開車用 117 號高速巴士和路線巴士也能到，但班次要先查好。' },
       { question: '台灣駕照可以在沖繩開車嗎？', answer: '要帶台灣駕照正本＋官方日文譯本＋護照，台灣國際駕照在日本不適用。譯本出發前在監理站辦最保險，所有要開車的人都要登記，6 歲以下小孩要兒童座椅。' },
@@ -531,11 +432,6 @@ export const CITY_GUIDES: CityGuide[] = [
       { name: 'ALL SHIKOKU Rail Pass（3／7 日）', priceText: '3 日 ¥15,000／7 日 ¥23,000（2026-12-01 起新價，4／5 日已停售）', coverage: 'JR 四國、土佐黑潮鐵道特急普通車指定席，琴電、とさでん全線；不含伊予鐵道、小豆島渡輪、巴士', recommendedIf: '3 天內跨高松、松山、琴平多段特急；只玩一座城市刷 IC 卡就好', affiliateUrl: 'https://www.jr-shikoku.co.jp/global/en/' },
       { name: '琴電全線フリーきっぷ', priceText: '紙本 1 日 ¥1,600／數位 24 小時 ¥1,500／48 小時 ¥2,800', coverage: '琴電琴平線、長尾線、志度線全線；不含 JR 與巴士', recommendedIf: '高松築港⇄琴平來回 ¥1,560，數位 24 小時券剛好回本，有中途下車更划算', affiliateUrl: 'https://www.kotoden.co.jp/' },
       { name: '伊予鐵道 1Day 數位票', priceText: '市內＋郊外電車 ¥2,000／市內電車＋機場利木津 ¥2,300', coverage: '松山市內路面電車與郊外電車；不含少爺列車，ALL SHIKOKU Pass 也不含伊予鐵道', recommendedIf: '松山加道後溫泉一天跑多趟，或機場進出加市區移動同一天', affiliateUrl: 'https://ticket.jorudan.co.jp/iyotetsu/tram/en/' }
-    ],
-    quickPairs: [
-      { fromPlaceId: 'shikoku-takamatsu-airport', toPlaceId: 'shikoku-ritsurin', recommendedLine: '機場巴士到栗林公園前下車', minutes: 23, fareText: '¥1,000' },
-      { fromPlaceId: 'shikoku-matsuyama-airport', toPlaceId: 'shikoku-dogo-onsen', recommendedLine: '利木津巴士直達道後溫泉站前', minutes: 40, fareText: '¥1,200' },
-      { fromPlaceId: 'shikoku-ritsurin', toPlaceId: 'shikoku-kotohira', recommendedLine: '琴電栗林公園站搭琴平線到琴電琴平', minutes: 60, fareText: '¥760' }
     ],
     faqs: [
       { question: 'ALL SHIKOKU Rail Pass 還划算嗎？', answer: '2026-12-01 起 3 日 ¥15,000、7 日 ¥23,000，含特急普通車指定席和琴電，但不包含伊予鐵道和小豆島渡輪。跨城市多段特急才划算，只玩高松或只玩松山就單買。' },

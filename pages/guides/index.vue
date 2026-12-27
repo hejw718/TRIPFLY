@@ -47,7 +47,7 @@ useHead({
             <CityEditorialIllustration :city-id="guide.cityId" variant="mini" />
           </div>
         </div>
-        <span class="text-xs text-[#4A6B5D] pt-2 border-t border-dashed border-[#D7E1E8]">查看比較表與時間試算 →</span>
+        <span class="text-xs text-[#4A6B5D] pt-2 border-t border-dashed border-[#D7E1E8]">查看機場交通與票券比較 →</span>
       </NuxtLink>
     </div>
   </div>

@@ -2,12 +2,10 @@
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
-import { getPlaceById, getPlacesByCity } from '~/data/places'
-import { estimateTravelMinutes, formatDurationZh } from '~/utils/routeMath'
+import { formatDurationZh } from '~/utils/routeMath'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { activeCoupons, couponHref } from '~/data/koreaCoupons'
 import { breadcrumbDestinationLabel } from '~/utils/breadcrumbLabel'
-import { estimatorPlaces, mapsDirectionsUrl, suggestedRoute } from '~/utils/guideEstimator'
 
 const route = useRoute()
 const { trackEvent } = useAnalytics()
@@ -52,84 +50,6 @@ useHead(() => {
   }
 })
 
-// 試算下拉只留景點與交通樞紐，餐廳小店拿掉（六城同一元件）
-const cityPlaces = computed(() => (guide.value ? estimatorPlaces(getPlacesByCity(guide.value.cityId)) : []))
-const fromId = ref(cityPlaces.value[0]?.id || '')
-const toId = ref(cityPlaces.value[1]?.id || '')
-
-watch(cityPlaces, (list) => {
-  if (list.length >= 2) {
-    fromId.value = list[0].id
-    toId.value = list[1].id
-  }
-})
-
-const routeCalcResult = computed(() => {
-  const from = getPlaceById(fromId.value)
-  const to = getPlaceById(toId.value)
-  if (!from || !to || from.id === to.id) return null
-
-  const preset = guide.value?.quickPairs.find(
-    (p) =>
-      (p.fromPlaceId === from.id && p.toPlaceId === to.id) ||
-      (p.fromPlaceId === to.id && p.toPlaceId === from.id)
-  )
-
-  const transit = estimateTravelMinutes(from, to, 'transit')
-  const car = estimateTravelMinutes(from, to, 'car')
-
-  return { from, to, preset, transit, car, suggested: suggestedRoute(preset, transit), mapsUrl: mapsDirectionsUrl(from, to) }
-})
-
-// 即時路線 API：韓國大眾運輸 ODsay、計程車 Kakao，其他地區 Google Routes；
-// 都沒設定/失敗時退回 OSRM 真實道路距離＋估算，並標示估算。結果快取在本頁。
-interface LiveRoute { minutes: number; distanceKm: number; summaryLabel?: string; provider?: string }
-const liveTransit = ref<LiveRoute | null>(null)
-const liveCar = ref<LiveRoute | null>(null)
-const liveLoading = ref(false)
-const liveCache = new Map<string, { transit: LiveRoute | null; car: LiveRoute | null }>()
-
-watch([fromId, toId], async ([f, t]) => {
-  liveTransit.value = null
-  liveCar.value = null
-  const from = getPlaceById(f)
-  const to = getPlaceById(t)
-  if (!from || !to || from.id === to.id || !import.meta.client) return
-  const cacheKey = `${from.id}->${to.id}`
-  const cached = liveCache.get(cacheKey)
-  if (cached) {
-    liveTransit.value = cached.transit
-    liveCar.value = cached.car
-    return
-  }
-  liveLoading.value = true
-  const segment = { key: 'calc', fromLat: from.lat, fromLng: from.lng, toLat: to.lat, toLng: to.lng }
-  try {
-    const [transitRes, carRes] = await Promise.all([
-      $fetch<any>('/api/transit-route', { method: 'POST', body: { mode: 'transit', segments: [segment] } }).catch(() => null),
-      $fetch<any>('/api/transit-route', { method: 'POST', body: { mode: 'car', segments: [segment] } }).catch(() => null),
-    ])
-    let transit: LiveRoute | null = transitRes?.results?.calc || null
-    let car: LiveRoute | null = carRes?.results?.calc || null
-    if (!car) {
-      // OSRM 免金鑰真實道路：距離與車程（無即時路況）
-      const osrm = await $fetch<any>('/api/route-geometry', {
-        query: { points: `${from.lat},${from.lng}|${to.lat},${to.lng}` },
-      }).catch(() => null)
-      if (osrm?.ok && osrm.durationMinutes) {
-        car = { minutes: osrm.durationMinutes, distanceKm: osrm.distanceKm, provider: 'osrm' }
-      }
-    }
-    if (fromId.value === f && toId.value === t) {
-      liveTransit.value = transit
-      liveCar.value = car
-      liveCache.set(cacheKey, { transit, car })
-    }
-  } finally {
-    liveLoading.value = false
-  }
-}, { immediate: true })
-
 // 韓國購物優惠券（釜山／首爾指南共用資料，過期的自動隱藏）
 const cityCoupons = computed(() =>
   activeCoupons().filter((coupon) => coupon.cities.includes(citySlug.value))
@@ -142,12 +62,6 @@ function handlePassClick(passName: string) {
   })
 }
 
-function swapCalcPoints() {
-  const prevFrom = fromId.value
-  fromId.value = toId.value
-  toId.value = prevFrom
-}
-
 const GUIDE_COVER_IMAGES: Record<string, string> = {
   busan: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gamcheon_Culture_Village.jpg?width=1200',
   kansai: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80',
@@ -157,7 +71,7 @@ const GUIDE_COVER_IMAGES: Record<string, string> = {
   shikoku: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dogo-onsen_Honkan.jpg?width=1200'
 }
 
-const activeGuideTab = ref('estimator')
+const activeGuideTab = ref('airport')
 const isGuideProgrammaticScroll = ref(false)
 let guideScrollLockTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -179,7 +93,7 @@ function jumpToGuideSection(id: string) {
 
 function updateActiveGuideTabOnScroll() {
   if (!import.meta.client || isGuideProgrammaticScroll.value) return
-  const sectionIds = ['estimator', 'airport', 'areas', 'passes', 'coupons', 'guide-faq']
+  const sectionIds = ['airport', 'areas', 'passes', 'coupons', 'guide-faq']
 
   const nearBottom =
     window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80
@@ -285,7 +199,6 @@ onBeforeUnmount(() => {
         </span>
         <button
           v-for="tab in [
-            { id: 'estimator', label: '路線時間試算' },
             { id: 'airport', label: '機場到市區' },
             ...(guide.areas?.length ? [{ id: 'areas', label: '住哪一區' }] : []),
             { id: 'passes', label: '交通票券比較' },
@@ -309,117 +222,6 @@ onBeforeUnmount(() => {
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
       <div class="lg:col-span-8 space-y-10">
-        <!-- 路線計算小工具 -->
-        <section id="estimator" class="paper-panel p-4 sm:p-7 space-y-5 scroll-mt-32">
-          <div class="border-b border-[#D7E1E8] pb-3.5 flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-              <h2 class="font-editorial text-section font-bold text-[#1E3240] mt-1 leading-snug break-words">
-                {{ guide.cityName }}移動時間試算
-              </h2>
-            </div>
-            <button
-              type="button"
-              class="shrink-0 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#1E3240] px-3 transition-colors btn-h-sm"
-              @click="swapCalcPoints"
-            >
-              ⇄ 互換起訖
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="calc-from" class="block text-label text-[#566C7C] mb-1.5">
-                出發點
-              </label>
-              <span class="relative block">
-                <select
-                  id="calc-from"
-                  v-model="fromId"
-                  class="text-body input w-full appearance-none pr-8"
-                >
-                  <option v-for="place in cityPlaces" :key="`from-${place.id}`" :value="place.id">
-                    {{ place.name }}
-                  </option>
-                </select>
-                <ChevronIcon class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#566C7C]" />
-              </span>
-            </div>
-            <div>
-              <label for="calc-to" class="block text-label text-[#566C7C] mb-1.5">
-                目的地
-              </label>
-              <span class="relative block">
-                <select
-                  id="calc-to"
-                  v-model="toId"
-                  class="text-body input w-full appearance-none pr-8"
-                >
-                  <option v-for="place in cityPlaces" :key="`to-${place.id}`" :value="place.id">
-                    {{ place.name }}
-                  </option>
-                </select>
-                <ChevronIcon class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#566C7C]" />
-              </span>
-            </div>
-          </div>
-
-          <div
-            v-if="routeCalcResult"
-            class="rounded-xl border border-[#D7E1E8] bg-[#F4F7F9] p-4 sm:p-5 space-y-4"
-          >
-            <!-- 手機三欄放不下「約 17.4 公里」會疊字：手機一列一項（標籤左、數字右），平板以上三欄 -->
-            <dl class="divide-y divide-[#D7E1E8] sm:grid sm:grid-cols-3 sm:divide-y-0 sm:divide-x sm:text-center">
-              <div class="flex items-baseline justify-between gap-3 py-2 first:pt-0 sm:block sm:px-2 sm:py-0">
-                <dt class="text-label text-[#566C7C]">路程</dt>
-                <dd class="font-mono-num text-card font-semibold text-[#1E3240] sm:mt-1 whitespace-nowrap">
-                  約 {{ (liveCar?.distanceKm || routeCalcResult.transit.distanceKm).toFixed(1) }} 公里
-                </dd>
-              </div>
-              <div class="flex items-baseline justify-between gap-3 py-2 sm:block sm:px-2 sm:py-0">
-                <dt class="text-label text-[#4A6B5D]">大眾運輸</dt>
-                <dd class="font-mono-num text-card font-semibold text-[#4A6B5D] sm:mt-1 whitespace-nowrap">
-                  約 {{ formatDurationZh(liveTransit?.minutes || routeCalcResult.preset?.minutes || routeCalcResult.transit.minutes) }}
-                </dd>
-              </div>
-              <div class="flex items-baseline justify-between gap-3 py-2 last:pb-0 sm:block sm:px-2 sm:py-0">
-                <dt class="text-label text-[#566C7C]">開車</dt>
-                <dd class="font-mono-num text-card font-semibold text-[#1E3240] sm:mt-1 whitespace-nowrap">
-                  約 {{ formatDurationZh(liveCar?.minutes || routeCalcResult.car.minutes) }}
-                </dd>
-              </div>
-            </dl>
-
-            <p class="text-mini text-[#566C7C]">
-              <template v-if="liveLoading">查詢即時路線中…</template>
-              <template v-else-if="liveTransit || liveCar">時間為即時路線查詢結果，實際依路況與班次。</template>
-              <template v-else>路程以直線距離 × 1.35 估算，時間含等車與轉乘，實際依路況與班次。</template>
-            </p>
-            <div
-              v-if="routeCalcResult.suggested"
-              class="border-t border-[#D7E1E8] pt-3.5 text-desc text-[#3C5464] flex flex-wrap items-center justify-between gap-2"
-            >
-              <span><strong>建議路線：</strong>{{ routeCalcResult.suggested.label }}</span>
-              <span v-if="routeCalcResult.suggested.fareText" class="font-mono-num font-semibold text-[#B84A27]">
-                {{ routeCalcResult.suggested.fareText }}
-              </span>
-            </div>
-            <div
-              v-else
-              class="border-t border-[#D7E1E8] pt-3.5 text-desc text-[#3C5464] flex flex-wrap items-center justify-between gap-2"
-            >
-              <span>這段還沒有整理好的建議路線，上面的時間是估算。</span>
-              <a
-                :href="routeCalcResult.mapsUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="font-semibold text-[#4A6B5D] underline underline-offset-2"
-              >用地圖查班次 ↗</a>
-            </div>
-          </div>
-
-          <p v-else class="text-desc text-[#566C7C]">請選擇兩個不同的地點以試算移動時間。</p>
-        </section>
-
         <!-- 機場進城方式 ＋ 路線示意圖 -->
         <section id="airport" class="space-y-5 scroll-mt-32">
           <h2 class="font-editorial text-section font-bold text-[#1E3240]">

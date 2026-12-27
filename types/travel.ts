@@ -277,13 +277,6 @@ export interface CityGuide {
   /** 住宿／逛街區域簡介（選填，沒有就不顯示） */
   areas?: Array<{ name: string; note: string }>
   passes: PassComparison[]
-  quickPairs: Array<{
-    fromPlaceId: string
-    toPlaceId: string
-    recommendedLine: string
-    minutes: number
-    fareText: string
-  }>
   faqs: FaqItem[]
 }
 
