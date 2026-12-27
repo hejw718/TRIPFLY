@@ -2,6 +2,8 @@
  * 貼紙手帳風格的站卡貼圖：依站點名稱／分類／標籤關鍵字配 public/illustrations/stickers/ 的 AI 貼圖。
  * 配不到回 null（不顯示、不破圖）；順序由具體到泛用，先命中的算。
  */
+import { isPlaceAreaName } from '~/utils/placeAreaName'
+
 const RULES: Array<[string, RegExp]> = [
   ['airplane', /機場|空港|airport/i],
   ['theme-park', /樂天世界|環球影城|迪士尼|主題樂園|遊樂園|樂園|摩天輪|lotter? ?world|universal|disney/i],
@@ -47,14 +49,22 @@ export function stopStickerUrl(stop: {
 }): string | null {
   if (stop.isAirport) return '/illustrations/stickers/airplane.webp'
   if (stop.isHotel) return '/illustrations/stickers/hotel.webp'
-  const text = [
-    stop.displayName,
-    stop.place?.name || '',
-    stop.place?.category || '',
-    ...(stop.place?.tags || [])
-  ].join(' ')
+  // 先看站名與分類，tags 只當補充：tags 是情境描述不是本業，
+  // 星空圖書館 tags 有「咖啡」就配咖啡杯、海灘 tags 有「咖啡廳」也一樣，
+  // 是 2026-12-27 全站盤點抓到的錯配。泛用情境標籤（雨天室內、伴手禮、
+  // 購物、拍照）不從 tags 觸發；咖啡只給真的賣咖啡的店（餐廳／美食商圈／
+  // 景點類的小店），街區、圖書館、公園這種「一區」不算。
+  const nameText = [stop.displayName, stop.place?.name || '', stop.place?.category || ''].join(' ')
   for (const [name, re] of RULES) {
-    if (re.test(text)) return `/illustrations/stickers/${name}.webp`
+    if (re.test(nameText)) return `/illustrations/stickers/${name}.webp`
+  }
+  const TAG_SKIP = new Set(['umbrella', 'gift-shop', 'camera', 'shopping'])
+  const isAreaName = isPlaceAreaName(nameText)
+  const tagText = (stop.place?.tags || []).join(' ')
+  for (const [name, re] of RULES) {
+    if (TAG_SKIP.has(name)) continue
+    if (name === 'coffee' && (isAreaName || !['知名餐廳', '美食商圈', '景點'].includes(stop.place?.category || ''))) continue
+    if (re.test(tagText)) return `/illustrations/stickers/${name}.webp`
   }
   // 餐廳類配不到種類就用市場攤位當泛用美食貼圖；其他配不到不顯示
   if (stop.place?.category === '知名餐廳') return '/illustrations/stickers/market.webp'

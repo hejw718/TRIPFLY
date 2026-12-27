@@ -2,6 +2,7 @@ import { PLACES } from '~/data/places'
 import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 import type { Place } from '~/types/travel'
 import { dayTripAreaAt } from '~/data/dayTripAreas'
+import { isPlaceAreaName } from '~/utils/placeAreaName'
 
 export type PoolKind = 'all' | 'spot' | 'meal' | 'snack' | 'transit'
 
@@ -80,15 +81,20 @@ export function poolAreaLabel(place: { lat: number; lng: number }): string | nul
 }
 
 /**
- * 點心・咖啡・小吃：標籤有甜點／小吃／咖啡，但 category 不是「知名餐廳」的店家。
+ * 點心・咖啡・小吃：category 是「景點」但其實是甜點／小吃／咖啡店家。
  * 資料裡這些本來被歸在「景點」：東京景點側有不少是仙貝、抹茶冰淇淋、
  * 可麗餅、喫茶店這類，找景點的人被淹掉、找吃的人又掃不到。
+ *
+ * 只看 tags 會誤標（2026-12-27 全站盤點 78 筆裡 18 筆不是店家）：
+ * 廣安里海灘、淺草寺、星空圖書館、黑門市場、聖水洞商圈都因為 tags 有
+ * 「咖啡／小吃」被標成點心咖啡。所以 category 不是「景點」的一律不算
+ * （海景散步、文化古蹟、美食商圈、自然景觀本身就是分類），
+ * 名稱是街區／市場／公園／圖書館這種「一區」而不是「一家店」的也不算。
  */
 const SNACK_TAG = /甜點|小吃|咖啡/
-export function isPoolSnack(place: Pick<Place, 'category' | 'tags'>): boolean {
-  // 點心店在資料裡歸「景點」；美食商圈、海景散步這類是街區／景點本身，
-  // 就算標籤帶咖啡（街上有咖啡廳）也不是一家點心店，不要被標籤蓋掉。
+export function isPoolSnack(place: Pick<Place, 'category' | 'tags'> & { name?: string }): boolean {
   if (place.category !== '景點') return false
+  if (isPlaceAreaName(place.name)) return false
   return (place.tags || []).some((t) => SNACK_TAG.test(t))
 }
 
@@ -110,11 +116,22 @@ export function poolBadgeLabel(place: PoolPlace): string {
       : isPoolSnack(place)
         ? '點心咖啡'
         : '景點'
-  // 餐飲看料理標籤（午晚餐是時段不是料理），景點看 category（文化古蹟、自然景觀…）
+  // 餐飲看料理標籤：午晚餐是時段、場景標籤（雨天室內／一人友善…）是情境、
+  // 地名（淺草／函館）是位置，都不是料理，挑到會變成「正餐・一人友善」這種徽章。
+  // 點心先挑甜點／咖啡這類本業標籤，不要被排在前面的地名搶走。
+  const SCENE_OR_GENERIC = /^(雨天室內|一人友善|長輩好走|推車友善|必訪|必吃|排隊名店|老店|打卡|購物|夜景|親子|拍照|免費|伴手禮)$/
+  const cuisineTags = (place.tags || []).filter(
+    (t) => !/^(早|午|晚)餐$/.test(t) && !SCENE_OR_GENERIC.test(t) && t !== place.cityName && t.length <= 6
+  )
+  // 正餐細項只認料理字眼：標籤裡只有時段＋地名（湯豆腐嵯峨野只有「嵐山」）
+  // 就只寫「正餐」，不要拿地名充料理。
+  const CUISINE_TAG = /海鮮|拉麵|居酒屋|烤肉|燒肉|豬排|烏龍|壽司|咖哩|壽喜燒|中式|洋食|天婦羅|鰻魚|成吉思汗|燒鳥|蕎麥|串燒|披薩|湯飯|排骨|黑豬|阿古豬|飯糰|螃蟹|炸雞|鄉土料理|漢堡|啤酒|海膽|涮涮鍋|丼|和牛|牛排|定食|飯捲|韓定食|咖啡|小吃|湯|麵|鍋|餃|餅/
   const detail =
-    isPoolRestaurant(place) || isPoolSnack(place)
-      ? (place.tags || []).find((t) => !/^(早|午|晚)餐$/.test(t) && t !== place.cityName && t.length <= 6)
-      : place.category
+    isPoolSnack(place)
+      ? cuisineTags.find((t) => SNACK_TAG.test(t)) || cuisineTags[0]
+      : isPoolRestaurant(place)
+        ? cuisineTags.find((t) => CUISINE_TAG.test(t))
+        : place.category
   return detail && detail !== kind ? `${kind}・${detail}` : kind
 }
 

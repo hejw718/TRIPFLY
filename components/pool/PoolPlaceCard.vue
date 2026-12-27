@@ -2,12 +2,12 @@
 // 景點餐廳清單的一張卡。市區段與近郊段共用，所以抽出來，不要兩邊各寫一份 markup。
 //
 // 版面取捨：
-// 1. 左上配一張貼紙（stopStickerUrl，跟出門手冊同一套規則與同一批圖檔）。
-//    五百多張全文字卡沒有視覺錨點，掃視時眼睛沒有落點；貼紙是現成的，不用新素材。
-//    （資料裡沒有實景照片也沒有星等評價，所以這裡放的是插畫，不是 Google 照片。）
+// 1. 橫幅實景照優先（data/placePhotos.ts，Wikimedia 條目主圖／座標查圖），
+//    沒照片或載入失敗才用貼紙橫幅（stopStickerUrl，跟出門手冊同一套規則）。
+//    餐廳只放條目對得上的照片，不拿附近街景冒充店面。
 // 2. 「想不想去」階段看得到的只有：最近車站、停留時間、營業時間。
 //    花費與完整營業時間收進 details——那是「決定要去了，確認一下」才看的。
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { isPoolRestaurant, isPoolSnack, poolAreaLabel, poolBadgeLabel, poolHoursShort, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
 import { isPaidAttractionStop } from '~/utils/ticketBinding'
@@ -19,7 +19,9 @@ const props = defineProps<{ place: PoolPlace }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
 
 const sticker = computed(() => stopStickerUrl({ displayName: props.place.name, place: props.place }))
-const photo = computed(() => PLACE_PHOTOS[props.place.id])
+// 實景照優先，沒照片（或照片載入失敗）才用貼紙橫幅，不要留空白橫幅
+const photoFailed = ref(false)
+const photo = computed(() => (photoFailed.value ? undefined : PLACE_PHOTOS[props.place.id]))
 const mapLink = computed(() => buildPlaceMapLink(props.place))
 /** 貼紙坐在分類色的底盤上（跟右上分類膠囊同一組色），顏色就等於分類 */
 const tint = computed(() =>
@@ -74,7 +76,7 @@ const hoursLine = computed(() => {
         :alt="`${place.name}照片`"
         loading="lazy"
         class="h-44 w-full object-cover sm:h-52"
-        @error="($event.target as HTMLImageElement).style.display = 'none'"
+        @error="photoFailed = true"
       >
       <span
         v-else
