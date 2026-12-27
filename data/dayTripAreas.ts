@@ -52,7 +52,17 @@ export const DAY_TRIP_AREAS: DayTripArea[] = [
   // 約 2 小時 40 分，整天專程；中心取沙洲與伊根之間、半徑 10km 圈進文珠側
   // （View Land／智恩寺）、傘松公園與伊根舟屋。美山在南丹山區不同方向，不圈。
   // 跟團直達商品頁未查證，不掛 tourKeyword
-  { id: 'kansai-amanohashidate', label: '天橋立・伊根', lat: 35.612, lng: 135.237, radiusKm: 10, excursion: true }
+  { id: 'kansai-amanohashidate', label: '天橋立・伊根', lat: 35.612, lng: 135.237, radiusKm: 10, excursion: true },
+  // 岡山一帶（2026-12-27 建池）：住岡山站，廣島・宮島與尾道・福山都是新幹線／JR
+  // 專程一日遊，整天獨佔、不混岡山倉敷市區、不排抵達回程日。兩區中心取兩地之間、
+  // 半徑 10km 圈進兩端（原爆圓頂館⇄嚴島神社約 16km、尾道⇄福山城約 17km，
+  // 同區站距上限 15km 讓生成自然拆成各自一天，不硬塞同一天）。
+  // 倉敷離岡山站 JR 約 17 分、福山新幹線約 20 分，屬市區延伸半天到一天，不圈近郊區；
+  // 廣島／宮島／尾道各自一區專程一天（同日硬塞廣島＋宮島正是海巡帖被留言說太趕的排法）。
+  // 跟團直達商品頁未查證，不掛 tourKeyword
+  { id: 'okayama-hiroshima', label: '廣島', lat: 34.397, lng: 132.457, radiusKm: 6, excursion: true },
+  { id: 'okayama-miyajima', label: '宮島', lat: 34.296, lng: 132.322, radiusKm: 4, excursion: true },
+  { id: 'okayama-onomichi', label: '尾道', lat: 34.408, lng: 133.196, radiusKm: 5, excursion: true }
 ]
 
 /** 座標落在哪個近郊區（中心點＋半徑） */

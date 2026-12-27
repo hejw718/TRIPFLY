@@ -36,6 +36,8 @@ const DESTINATION_COVERS: [RegExp, string, string][] = [
     'https://commons.wikimedia.org/wiki/Special:FilePath/Nagoya%20Castle(Larger).jpg?width=1200', '名古屋'],
   [/橫濱|yokohama/i,
     'https://commons.wikimedia.org/wiki/Special:FilePath/Minato%20Mirai%20-%20Yokohama%20Skyline%20March%202025.jpg?width=1200', '橫濱'],
+  [/岡山|倉敷|廣島|宮島|尾道|福山|okayama|kurashiki|hiroshima|miyajima|onomichi|fukuyama/i,
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Okayama%20Korakuen%2001.jpg?width=1200', '岡山・倉敷'],
   [/銀山溫泉|ginzan/i,
     'https://commons.wikimedia.org/wiki/Special:FilePath/Architecture%20of%20Ginzan%20Onsen.jpg?width=1200', '銀山溫泉'],
   [/別府|由布院|beppu|yufuin/i,

@@ -194,6 +194,18 @@ export const CUSTOM_DESTINATION_PROFILES: DestinationProfile[] = [
     aliases: ['名古屋', 'nagoya', 'ngo']
   },
   {
+    // 岡山桃太郎機場（OKJ）2026-12-27 查證機場官網：岡山站西口利木津巴士
+    // 約 30 分、成人 ¥1,000，國際線到著有臨時便。倉敷打進來也走 OKJ，
+    // 廣島維持自己的 HIJ profile（下一筆），不要被岡山 alias 搶走。
+    cityId: 'custom', label: '岡山', country: '日本', iana: 'Asia/Tokyo',
+    airportCode: 'OKJ', airportName: '岡山桃太郎機場',
+    airportToCityMinutes: 30,
+    airportToCityLabel: '機場利木津巴士',
+    airportLat: 34.757,
+    airportLng: 133.855,
+    aliases: ['岡山', 'okayama', 'okj', '倉敷', 'kurashiki', '尾道', 'onomichi', '福山', 'fukuyama']
+  },
+  {
     cityId: 'custom', label: '廣島', country: '日本', iana: 'Asia/Tokyo',
     airportCode: 'HIJ', airportName: '廣島機場',
     airportToCityMinutes: 60,

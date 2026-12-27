@@ -323,6 +323,20 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'nagoya-unafuji', b: 'nagoya-port-aquarium', transitMinutes: 35, transitLine: '地鐵東山線到榮，換名城線往名古屋港步行約 5 分', carMinutes: 25, nameRadiusKm: 2 },
   { a: 'nagoya-toba-aquarium', b: 'nagoya-ise-naiku', transitMinutes: 60, transitLine: '鳥羽站搭近鐵到五十鈴川，換巴士到內宮前', carMinutes: 35, nameRadiusKm: 1 },
   { a: 'nagoya-ise-naiku', b: 'nagoya-okage-yokocho', transitMinutes: 10, transitLine: '步行經宇治橋往托福橫丁', carMinutes: 5, nameRadiusKm: 1 },
+  // 岡山一帶（2026-12-27 查證：岡山站 JR 山陽本線到倉敷約 17 分、吉備線到吉備津
+  // 約 17 分班次約 1 小時 1 班；山陽新幹線岡山→廣島約 35 分、岡山→福山約 20 分；
+  // 廣島站 JR 山陽本線到宮島口約 30 分換渡輪約 10 分，廣島電鐵 2・6 號線到
+  // 原爆圓頂館前約 20 分；福山⇄尾道 JR 山陽本線約 20 分。含兩端步行候車估門到門）
+  { a: 'okayama-azuma-sushi', b: 'okayama-kurashiki-bikan', transitMinutes: 45, transitLine: '岡山站 JR 山陽本線到倉敷，步行約 15 分進美觀地區', carMinutes: 40, nameRadiusKm: 2 },
+  { a: 'okayama-azuma-sushi', b: 'okayama-kibitsu', transitMinutes: 40, transitLine: '岡山站 JR 吉備線到吉備津，步行約 10 分（班次約 1 小時 1 班）', carMinutes: 30, nameRadiusKm: 2 },
+  { a: 'okayama-azuma-sushi', b: 'okayama-atomic-dome', transitMinutes: 75, transitLine: '岡山站山陽新幹線到廣島，換廣島電鐵 2・6 號線到原爆圓頂館前', carMinutes: 170, nameRadiusKm: 2 },
+  { a: 'okayama-azuma-sushi', b: 'okayama-itsukushima', transitMinutes: 105, transitLine: '岡山站山陽新幹線到廣島，換 JR 山陽本線到宮島口，渡輪到宮島步行', carMinutes: 190, nameRadiusKm: 2 },
+  { a: 'okayama-atomic-dome', b: 'okayama-itsukushima', transitMinutes: 70, transitLine: '原爆圓頂館前搭廣島電鐵回廣島站，換 JR 到宮島口，渡輪到宮島', carMinutes: 45, nameRadiusKm: 1.5 },
+  { a: 'okayama-azuma-sushi', b: 'okayama-senkoji', transitMinutes: 85, transitLine: '岡山站山陽新幹線到福山，換 JR 山陽本線到尾道，步行到纜車站', carMinutes: 95, nameRadiusKm: 2 },
+  { a: 'okayama-azuma-sushi', b: 'okayama-fukuyama-castle', transitMinutes: 40, transitLine: '岡山站山陽新幹線到福山，北口步行約 5 分', carMinutes: 75, nameRadiusKm: 2 },
+  { a: 'okayama-senkoji', b: 'okayama-fukuyama-castle', transitMinutes: 50, transitLine: '尾道站 JR 山陽本線到福山，北口步行約 5 分', carMinutes: 40, nameRadiusKm: 1.5 },
+  { a: 'okayama-korakuen', b: 'okayama-castle', transitMinutes: 12, transitLine: '步行過月見橋', carMinutes: 8, nameRadiusKm: 1 },
+  { a: 'okayama-kurashiki-bikan', b: 'okayama-mitsui-outlet', transitMinutes: 25, transitLine: '步行回倉敷站，北口進 Outlet', carMinutes: 12, nameRadiusKm: 1 },
   // 東京⇄橫濱（2026-12-25 查證：東京站 JR 東海道線到橫濱約 26 分 ¥530；
   // 澀谷東急東橫線特急到橫濱約 25–33 分 ¥310，直通港未來線到元町・中華街；
   // 含兩端步行候車估門到門）
