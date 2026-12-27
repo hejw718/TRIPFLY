@@ -10,7 +10,7 @@
 import { computed, ref } from 'vue'
 import { isPoolRestaurant, isPoolSnack, poolAreaLabel, poolBadgeLabel, poolHoursShort, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
-import { isPaidAttractionStop } from '~/utils/ticketBinding'
+import { hasFreeAdmissionSignal, isPaidAttractionStop } from '~/utils/ticketBinding'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { stopStickerUrl } from '~/utils/stopSticker'
 import { PLACE_PHOTOS } from '~/data/placePhotos'
@@ -38,13 +38,18 @@ const badgeClass = computed(() =>
 // 需購票與購票連結是兩件事：101 個需購票的地點裡只有 18 個有直達商品頁，
 // 所以「需購票」一律標出來（那本身就是要先知道的事），連結有才給，
 // 沒有不用搜尋頁充數（跟 config/affiliates 開頭那條原則一致）。
-const needsTicket = computed(() =>
-  isPaidAttractionStop({
-    placeId: props.place.id,
-    name: props.place.name,
-    category: props.place.category,
-    tags: props.place.tags,
-  })
+const ticketStop = computed(() => ({
+  placeId: props.place.id,
+  name: props.place.name,
+  category: props.place.category,
+  tags: props.place.tags,
+  estimatedCostTwd: props.place.estimatedCostTwd,
+}))
+const needsTicket = computed(() => isPaidAttractionStop(ticketStop.value))
+// 入場免費就明寫免費（溫泉街散步、展望台免費，纜車／試飲另計寫在提醒裡），
+// 不要需購票拿掉後什麼都不寫，讓人猜到底要不要錢
+const freeAdmission = computed(
+  () => !needsTicket.value && !isPoolRestaurant(props.place) && hasFreeAdmissionSignal(ticketStop.value)
 )
 const ticketLinks = computed(() =>
   needsTicket.value
@@ -115,7 +120,7 @@ const hoursLine = computed(() => {
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
             建議停留 {{ stayLabel(place.stayMinutes) }}
           </span>
-          <template v-if="needsTicket || (!isPoolRestaurant(place) && place.estimatedCostTwd === 0)">
+          <template v-if="needsTicket || freeAdmission">
             <span v-if="stayLabel(place.stayMinutes)" aria-hidden="true">・</span>
             <span class="inline-flex items-center gap-1.5">
               <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>

@@ -668,6 +668,7 @@ function stopTicketTag(
     name: stop.name || place?.name || stop.placeId,
     category: stop.category || place?.category,
     tags: place?.tags,
+    estimatedCostTwd: place?.estimatedCostTwd,
     note: stop.note,
   };
   // 看公開攻略的人沒有買任何票（displayPasses 是作者的），所以 activePassIds 傳空：

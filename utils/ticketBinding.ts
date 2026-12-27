@@ -7,6 +7,8 @@ export interface TicketStopLike {
   category?: string
   tags?: string[]
   note?: string
+  /** 資料庫地點的花費估計；0 代表入場免費（自訂站的 0 是未知，不算） */
+  estimatedCostTwd?: number
 }
 
 // 票券先分類，再決定綁站點還是路段、用哪套文案。
@@ -245,12 +247,23 @@ export function passCoversStop(
 const PAID_ATTRACTION_RE =
   /樂園|迪士尼|環球影城|\bUSJ\b|水族館|展望台|澀谷\s*SKY|SHIBUYA SKY|晴空塔|纜車|天空膠囊|海岸列車|汗蒸幕|Spa Land|溫泉|博物館|美術館|玉泉洞|沖繩世界|文化王國|鐘乳石|大阪城|松山城|首爾塔|南山塔|海洋塔|熊本城|小倉城|名古屋城|豪斯登堡|哈比人村|哈比村|螢火蟲洞|蒂普亞|Te Puia|巴拿山|大皇宮|羅浮宮|凡爾賽宮|奧賽|天空塔|Sky Tower|哥拉巴園|地獄巡禮|仙巖園/i
 
+/**
+ * 入場免費的明確訊號。展望台、溫泉、博物館不必然收費（高松 Symbol Tower
+ * 展望空間、銀山溫泉街、國立中央博物館常設展都免費），關鍵字只能猜，
+ * 資料裡寫明的免費要贏過猜測，不然卡片會一邊寫（免費）一邊標需購票。
+ */
+export function hasFreeAdmissionSignal(stop: TicketStopLike): boolean {
+  if ((stop.tags || []).some((tag) => tag === '免費' || tag === '免費景點')) return true
+  if (/免費|無料/.test(stop.name)) return true
+  const id = stop.placeId || stop.id || ''
+  return stop.estimatedCostTwd === 0 && Boolean(id) && !id.startsWith('custom-')
+}
+
 export function isPaidAttractionStop(stop: TicketStopLike): boolean {
   // 餐廳站不標需購票；備註提到附近景點也不算這一站要買票，只看站名／類別／標籤。
   if (/餐廳|美食|咖啡|甜點|小吃|燒肉|拉麵|湯飯/.test(`${stop.category || ''} ${(stop.tags || []).join(' ')}`)) return false
+  if (hasFreeAdmissionSignal(stop)) return false
   const text = `${stop.name} ${stop.category || ''} ${(stop.tags || []).join(' ')}`
-  // 名稱像付費景點但實際免費的：伊甸山（展望台標籤誤觸）、淺草文化觀光中心展望台
-  if (/伊甸山|Mt Eden|淺草文化觀光中心/i.test(stop.name)) return false
   // 商圈、市場、神社與免費海景不因名稱裡有景點字樣就硬標需購票。
   if (/商圈|市場|購物|百貨|神社|寺廟|海灘|大橋與蝦蝦飯/.test(text) && !/水族館|樂園|展望台|纜車|玉泉洞/.test(text)) {
     return false

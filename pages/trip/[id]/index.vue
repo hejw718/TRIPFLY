@@ -363,6 +363,7 @@ function getStopTicketTag(place: Place, idx: number): string | null {
     name: getStopDisplayName(place, idx),
     category: place.category,
     tags: place.tags,
+    estimatedCostTwd: place.estimatedCostTwd,
     note: getStopNote(idx),
   };
   // 跟規劃器共用同一支，不然兩個畫面會對同一站說相反的話
@@ -382,6 +383,7 @@ function openStopTicketSheet(place: Place, idx: number) {
     name: getStopDisplayName(place, idx),
     category: place.category,
     tags: place.tags,
+    estimatedCostTwd: place.estimatedCostTwd,
     note: getStopNote(idx),
   };
   const pass = getRecommendedPassesFor(state.value.cityId, state.value.customDestination).find(

@@ -5,7 +5,13 @@ import { directTicketLinksFor, isDirectAffiliateProductUrl } from '~/config/affi
 
 const ALL = allPoolPlaces()
 const paid = ALL.filter((p) =>
-  isPaidAttractionStop({ placeId: p.id, name: p.name, category: p.category, tags: p.tags }),
+  isPaidAttractionStop({
+    placeId: p.id,
+    name: p.name,
+    category: p.category,
+    tags: p.tags,
+    estimatedCostTwd: p.estimatedCostTwd,
+  }),
 )
 const linksFor = (p: (typeof ALL)[number]) =>
   directTicketLinksFor(p.name, `pool_${p.poolSlug}`, p.affiliate ? { provider: p.affiliate.provider, url: p.affiliate.url } : null)
