@@ -12,6 +12,10 @@
 // 人群、開港博物館老船、水原美術館貨車、鄭智英咖啡夜廟）。
 // 2026-12-28 舊圖第二批：2012 年前舊圖逐張找近年 Commons 圖目視確認換新，
 // 找不到且舊圖錯主體/太舊的退回貼紙；江南林蔭道換 2017 新沙洞林蔭道街景。
+// 2026-12-28 成吉思汗だるま補圖：Commons「Yakiniku on braziers at 成吉思汗 だるま
+// in Sapporo, Japan (244)」Savannah Rivka 2019-07-31 拍、CC BY-SA 4.0，だるま吧台
+// 七輪鍋實拍（檔名未標分店、座標在薄野各店一帶，不宣稱本店），裁掉人臉與強光後
+// 壓 960px WebP q78 放 public/place-photos/。
 export const PLACE_PHOTOS: Record<string, string> = {
   "seoul-myeongdong": "/place-photos/seoul-myeongdong.webp",
   "seoul-hangang-banpo": "/place-photos/seoul-hangang-banpo.webp",
@@ -41,6 +45,7 @@ export const PLACE_PHOTOS: Record<string, string> = {
   "hokkaido-asari-station": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Ishikari_Bay_20190102.jpg/960px-Ishikari_Bay_20190102.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "hokkaido-bear-park": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Noboribetsu_Bear_Park_ropeway_entrance_2025.jpg/960px-Noboribetsu_Bear_Park_ropeway_entrance_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "hokkaido-beer-museum": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Facade_of_Old_Sapporo_Factory_-_Now_Sapporo_Beer_Museum_-_Sapporo_-_Hokkaido_-_Japan_-_01_%2847971117886%29.jpg/960px-Facade_of_Old_Sapporo_Factory_-_Now_Sapporo_Beer_Museum_-_Sapporo_-_Hokkaido_-_Japan_-_01_%2847971117886%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "hokkaido-daruma": "/place-photos/hokkaido-daruma.webp",
   "hokkaido-date-jidaimura": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Noboribetsu_Date_Jidaimura.jpg/960px-Noboribetsu_Date_Jidaimura.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
   "hokkaido-farm-tomita": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/140726_Farm_Tomita_Nakafurano_Hokkaido_Japan01s3.jpg/960px-140726_Farm_Tomita_Nakafurano_Hokkaido_Japan01s3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "hokkaido-gensen-park": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/%E6%B3%89%E6%BA%90%E5%85%AC%E5%9C%92_201406.JPG/960px-%E6%B3%89%E6%BA%90%E5%85%AC%E5%9C%92_201406.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
