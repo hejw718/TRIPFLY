@@ -77,9 +77,6 @@ const visibleCities = computed(() => {
       <li class="rounded-full border border-[#D7E1E8] bg-white px-3.5 py-1.5 text-label text-[#1E3240]">
         <span class="font-mono-num font-medium">{{ total }}</span> 個景點餐廳
       </li>
-      <li class="rounded-full border border-[#D7E1E8] bg-white px-3.5 py-1.5 text-label text-[#566C7C]">
-        營業時間定期查證
-      </li>
     </ul>
     <p class="mt-2.5 text-desc text-[#566C7C]">
       想去的先挑！選城市看推薦景點與美食，看到喜歡的直接加進行程。
