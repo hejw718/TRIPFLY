@@ -16,6 +16,13 @@ describe('stopStickerUrl 貼紙手帳配圖', () => {
     expect(stopStickerUrl({ displayName: '一蘭拉麵' })).toContain('ramen')
     expect(stopStickerUrl({ displayName: '松島纜車' })).toContain('cable-car')
   })
+  it('COEX 星空圖書館不是咖啡店，不配咖啡貼紙', () => {
+    const url = stopStickerUrl({
+      displayName: 'COEX 星空圖書館',
+      place: { name: 'COEX 星空圖書館', category: '景點', tags: ['地標', '雨天室內'] },
+    })
+    expect(url).not.toContain('coffee')
+  })
   it('餐廳配不到種類用市場圖，其他配不到不顯示', () => {
     expect(stopStickerUrl({ displayName: '某食堂', place: { category: '知名餐廳' } })).toContain('market')
     expect(stopStickerUrl({ displayName: '不知名小地方' })).toBeNull()

@@ -6,7 +6,7 @@ import {
   parsePoolKind,
   poolCities,
   resolvePoolSlug,
-  stayLabel, poolKindCounts } from '~/utils/poolBrowse'
+  stayLabel, poolKindCounts, poolBadgeLabel } from '~/utils/poolBrowse'
 
 const ALL = allPoolPlaces()
 
@@ -87,6 +87,17 @@ describe('點心與正餐分開', () => {
     expect(isPoolSnack(cafe)).toBe(true)
     expect(isPoolSnack(meal)).toBe(false)
     expect(isPoolSnack(spot)).toBe(false)
+  })
+
+  it('街區／真景點帶咖啡標籤不是點心店（COEX 星空圖書館曾被標成點心咖啡）', () => {
+    expect(isPoolSnack({ category: '美食商圈', tags: ['購物', '咖啡', '散步'] })).toBe(false)
+    expect(isPoolSnack({ category: '海景散步', tags: ['海景', '散步', '咖啡'] })).toBe(false)
+    for (const id of ['seoul-starfield-library', 'seoul-ikseon', 'busan-huinnyeoul']) {
+      const place = ALL.find((p) => p.id === id)!
+      expect(place, id).toBeTruthy()
+      expect(isPoolSnack(place), id).toBe(false)
+      expect(poolBadgeLabel(place), id).not.toContain('點心咖啡')
+    }
   })
 
   it('知名餐廳就算帶甜點標籤也算正餐，不會兩邊都出現', () => {

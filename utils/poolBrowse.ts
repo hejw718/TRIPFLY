@@ -86,7 +86,9 @@ export function poolAreaLabel(place: { lat: number; lng: number }): string | nul
  */
 const SNACK_TAG = /甜點|小吃|咖啡/
 export function isPoolSnack(place: Pick<Place, 'category' | 'tags'>): boolean {
-  if (place.category === '知名餐廳') return false
+  // 點心店在資料裡歸「景點」；美食商圈、海景散步這類是街區／景點本身，
+  // 就算標籤帶咖啡（街上有咖啡廳）也不是一家點心店，不要被標籤蓋掉。
+  if (place.category !== '景點') return false
   return (place.tags || []).some((t) => SNACK_TAG.test(t))
 }
 
