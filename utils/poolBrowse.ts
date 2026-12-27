@@ -149,11 +149,115 @@ export function poolHoursShort(openHours?: string): string {
   return ''
 }
 
-/** 分類膠囊上的數字。三類互斥，加起來等於全部 */
-export function poolKindCounts(places: PoolPlace[], slug: string): Record<PoolKind, number> {
+/**
+ * 地區篩選：大城市池混了好幾個聚落（京阪神有大阪、京都、神戶・有馬、奈良、宇治，
+ * 東京混橫濱鎌倉與富士山…），只靠分類膠囊滑不到也分不出來。
+ * 依座標分區、由上而下第一個命中的算，每區最後一個是兜底，
+ * 所以一城的地點恰好被分完、不重複不漏（測試釘住）。
+ * 釜山、濟州這類單一聚落不分區，膠囊列不出現。
+ */
+export interface PoolRegion {
+  id: string
+  label: string
+}
+
+type RegionDef = PoolRegion & { match: (p: Pick<Place, 'lat' | 'lng'>) => boolean }
+
+const POOL_REGION_DEFS: Record<string, RegionDef[]> = {
+  kansai: [
+    { id: 'nara', label: '奈良', match: (p) => p.lat < 34.75 && p.lng >= 135.8 },
+    // 宇治以外，姬路與天橋立・伊根這種要專程跑的近郊也歸這區
+    { id: 'uji', label: '宇治・近郊', match: (p) => p.lng < 135 || p.lat > 35.4 || (p.lat < 34.92 && p.lng >= 135.79) },
+    { id: 'kobe-arima', label: '神戶・有馬', match: (p) => p.lng < 135.35 },
+    { id: 'kyoto', label: '京都', match: (p) => p.lat >= 34.92 },
+    { id: 'osaka', label: '大阪', match: () => true }
+  ],
+  tokyo: [
+    { id: 'fuji', label: '富士山・河口湖', match: (p) => p.lng < 139.1 },
+    { id: 'yokohama-kamakura', label: '橫濱・鎌倉', match: (p) => p.lat < 35.55 },
+    { id: 'tokyo-city', label: '東京市區', match: () => true }
+  ],
+  hokkaido: [
+    { id: 'hakodate', label: '函館・大沼', match: (p) => p.lat < 42 },
+    { id: 'noboribetsu-toya', label: '登別・洞爺湖', match: (p) => p.lat < 43 },
+    { id: 'asahikawa', label: '旭川', match: (p) => p.lat >= 43.65 },
+    { id: 'furano-biei', label: '富良野・美瑛', match: (p) => p.lng > 142.2 },
+    { id: 'otaru', label: '小樽', match: (p) => p.lng < 141.15 },
+    { id: 'sapporo', label: '札幌', match: () => true }
+  ],
+  seoul: [
+    { id: 'incheon', label: '仁川・松島', match: (p) => p.lng < 126.8 },
+    // 水原以外，愛寶樂園這種首爾近郊也歸這區
+    { id: 'suwon', label: '水原・近郊', match: (p) => p.lat < 37.45 },
+    { id: 'seoul-city', label: '首爾市區', match: () => true }
+  ],
+  shikoku: [
+    { id: 'kochi', label: '高知', match: (p) => p.lat < 33.7 },
+    { id: 'matsuyama', label: '松山・道後', match: (p) => p.lng < 133 },
+    { id: 'takamatsu', label: '高松・小豆島', match: (p) => p.lat >= 34.2 },
+    { id: 'oboke-kotohira', label: '大步危・金刀比羅', match: () => true }
+  ],
+  okinawa: [
+    { id: 'okinawa-north', label: '北部・名護', match: (p) => p.lat >= 26.5 },
+    { id: 'okinawa-central', label: '中部・美國村', match: (p) => p.lat >= 26.26 },
+    { id: 'okinawa-south', label: '那霸・南部', match: () => true }
+  ]
+}
+
+/** 膠囊顯示順序跟判定順序分開：判定要先抓小聚落，顯示照旅人熟悉的大小排 */
+const POOL_REGION_ORDER: Record<string, string[]> = {
+  kansai: ['osaka', 'kyoto', 'kobe-arima', 'nara', 'uji'],
+  tokyo: ['tokyo-city', 'yokohama-kamakura', 'fuji'],
+  hokkaido: ['sapporo', 'otaru', 'hakodate', 'noboribetsu-toya', 'furano-biei', 'asahikawa'],
+  seoul: ['seoul-city', 'incheon', 'suwon'],
+  shikoku: ['takamatsu', 'matsuyama', 'kochi', 'oboke-kotohira'],
+  okinawa: ['okinawa-south', 'okinawa-central', 'okinawa-north']
+}
+
+export function poolRegionsFor(slug: string): PoolRegion[] {
+  const defs = POOL_REGION_DEFS[slug]
+  if (!defs) return []
+  const byId = new Map(defs.map((d) => [d.id, { id: d.id, label: d.label }]))
+  return (POOL_REGION_ORDER[slug] || defs.map((d) => d.id)).map((id) => byId.get(id)!).filter(Boolean)
+}
+
+/** 地點歸哪一區；沒分區的城市回 null */
+export function poolRegionId(place: PoolPlace): string | null {
+  const defs = POOL_REGION_DEFS[place.poolSlug]
+  if (!defs) return null
+  return defs.find((d) => d.match(place))?.id ?? null
+}
+
+/** 地區膠囊上的數字（可先套分類，數字跟點下去看到的一致） */
+export function poolRegionCounts(
+  places: PoolPlace[],
+  slug: string,
+  kind: PoolKind = 'all'
+): Record<string, number> {
+  const counts: Record<string, number> = { all: 0 }
+  for (const r of poolRegionsFor(slug)) counts[r.id] = 0
+  for (const p of places) {
+    if (p.poolSlug !== slug) continue
+    if (kind === 'meal' && !isPoolRestaurant(p)) continue
+    if (kind === 'snack' && !isPoolSnack(p)) continue
+    if (kind === 'spot' && (isPoolRestaurant(p) || isPoolSnack(p))) continue
+    counts.all += 1
+    const id = poolRegionId(p)
+    if (id) counts[id] += 1
+  }
+  return counts
+}
+
+/** 分類膠囊上的數字。三類互斥，加起來等於全部（可先套地區） */
+export function poolKindCounts(
+  places: PoolPlace[],
+  slug: string,
+  region?: string
+): Record<PoolKind, number> {
   const counts: Record<PoolKind, number> = { all: 0, spot: 0, meal: 0, snack: 0 }
   for (const p of places) {
     if (p.poolSlug !== slug) continue
+    if (region && region !== 'all' && poolRegionId(p) !== region) continue
     counts.all += 1
     if (isPoolRestaurant(p)) counts.meal += 1
     else if (isPoolSnack(p)) counts.snack += 1
@@ -218,11 +322,12 @@ export function splitPoolByArea(rows: PoolPlace[]): {
 
 export function filterPool(
   places: PoolPlace[],
-  opts: { slug: string; kind: PoolKind; query: string; newestFirst?: boolean }
+  opts: { slug: string; kind: PoolKind; query: string; newestFirst?: boolean; region?: string }
 ): PoolPlace[] {
   const q = opts.query.trim().toLowerCase()
   const rows = places.filter((p) => {
     if (p.poolSlug !== opts.slug) return false
+    if (opts.region && opts.region !== 'all' && poolRegionId(p) !== opts.region) return false
     if (opts.kind === 'meal' && !isPoolRestaurant(p)) return false
     if (opts.kind === 'snack' && !isPoolSnack(p)) return false
     if (opts.kind === 'spot' && (isPoolRestaurant(p) || isPoolSnack(p))) return false

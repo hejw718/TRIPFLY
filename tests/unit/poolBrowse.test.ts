@@ -5,6 +5,9 @@ import {
   isPoolSnack,
   parsePoolKind,
   poolCities,
+  poolRegionCounts,
+  poolRegionId,
+  poolRegionsFor,
   resolvePoolSlug,
   stayLabel, poolKindCounts, poolBadgeLabel } from '~/utils/poolBrowse'
 
@@ -62,6 +65,42 @@ describe('poolBrowse', () => {
     const byStation = filterPool(ALL, { slug: 'yokohama', kind: 'all', query: '港未來' })
     expect(byStation.length).toBeGreaterThan(0)
     expect(byStation.every((p) => p.poolSlug === 'yokohama')).toBe(true)
+  })
+
+  it('六城地區篩選：每區計數加起來等於全城，不重複不漏', () => {
+    for (const slug of ['kansai', 'tokyo', 'hokkaido', 'seoul', 'shikoku', 'okinawa']) {
+      const regions = poolRegionsFor(slug)
+      expect(regions.length, slug).toBeGreaterThan(1)
+      const counts = poolRegionCounts(ALL, slug)
+      const total = ALL.filter((p) => p.poolSlug === slug).length
+      expect(counts.all, slug).toBe(total)
+      expect(regions.reduce((sum, r) => sum + counts[r.id], 0), slug).toBe(total)
+      for (const r of regions) {
+        expect(counts[r.id], `${slug}/${r.label}`).toBeGreaterThan(0)
+        expect(
+          filterPool(ALL, { slug, kind: 'all', query: '', region: r.id }).length,
+          `${slug}/${r.label}`
+        ).toBe(counts[r.id])
+      }
+    }
+    // 單一聚落不分區
+    expect(poolRegionsFor('busan')).toEqual([])
+    expect(poolRegionsFor('jeju')).toEqual([])
+  })
+
+  it('地區歸屬對得上地名，分類可疊加', () => {
+    const regionOf = (id: string) => poolRegionId(ALL.find((p) => p.id === id)!)
+    expect(regionOf('kansai-arima-onsen')).toBe('kobe-arima')
+    expect(regionOf('kansai-nara-park')).toBe('nara')
+    expect(regionOf('kansai-byodoin')).toBe('uji')
+    expect(regionOf('kansai-kiyomizu')).toBe('kyoto')
+    expect(regionOf('kansai-osaka-castle')).toBe('osaka')
+    // 京都的正餐：地區＋分類疊加，數字跟膠囊一致
+    const kyotoMeals = filterPool(ALL, { slug: 'kansai', kind: 'meal', query: '', region: 'kyoto' })
+    expect(kyotoMeals.length).toBeGreaterThan(0)
+    expect(kyotoMeals.every((p) => poolRegionId(p) === 'kyoto' && p.category === '知名餐廳')).toBe(true)
+    expect(poolKindCounts(ALL, 'kansai', 'kyoto').meal).toBe(kyotoMeals.length)
+    expect(poolRegionCounts(ALL, 'kansai', 'meal').kyoto).toBe(kyotoMeals.length)
   })
 
   it('舊網址 city 參數轉 slug', () => {

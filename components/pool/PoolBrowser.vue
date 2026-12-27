@@ -8,6 +8,8 @@ import {
   parsePoolKind,
   poolCities,
   poolKindCounts,
+  poolRegionCounts,
+  poolRegionsFor,
   splitPoolByArea,
   type PoolKind,
   type PoolPlace
@@ -39,12 +41,20 @@ const city = computed(() => cities.find((c) => c.slug === props.slug))
 // 篩選狀態進網址（kind／q／sort），分享連結與上一頁都能還原；
 // 城市切換走 /pool/[city] 路由本身，天然進歷史紀錄
 const kind = ref<PoolKind>(parsePoolKind(route.query.kind))
+// 地區篩選（京阪神分大阪／京都／神戶・有馬…）：沒分區的城市 regions 是空的，膠囊列不出現
+const regions = poolRegionsFor(props.slug)
+function parseRegion(raw: unknown): string {
+  const v = Array.isArray(raw) ? raw[0] : raw
+  return typeof v === 'string' && regions.some((r) => r.id === v) ? v : 'all'
+}
+const region = ref(parseRegion(route.query.area))
 const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 // 預設用清單本身的順序。依查證日期排是給在意資料新舊的人看的，不是旅人第一眼要的
 const newestFirst = ref(route.query.sort === 'checked')
 
 const filterQuery = computed(() => ({
   ...(kind.value !== 'all' ? { kind: kind.value } : {}),
+  ...(region.value !== 'all' ? { area: region.value } : {}),
   ...(query.value.trim() ? { q: query.value.trim() } : {}),
   ...(newestFirst.value ? { sort: 'checked' } : {})
 }))
@@ -53,6 +63,7 @@ watch(filterQuery, (q) => {
   const current = { ...route.query }
   const same =
     (current.kind || undefined) === q.kind &&
+    (current.area || undefined) === q.area &&
     (current.q || undefined) === q.q &&
     (current.sort || undefined) === q.sort
   if (!same) router.replace({ query: q })
@@ -61,6 +72,7 @@ watch(
   () => route.query,
   (q) => {
     kind.value = parsePoolKind(q.kind)
+    region.value = parseRegion(q.area)
     query.value = typeof q.q === 'string' ? q.q : ''
     newestFirst.value = q.sort === 'checked'
   }
@@ -70,6 +82,7 @@ const rows = computed(() =>
   filterPool(ALL_PLACES, {
     slug: props.slug,
     kind: kind.value,
+    region: region.value,
     query: query.value,
     newestFirst: newestFirst.value
   })
@@ -80,8 +93,9 @@ const grouped = computed(() =>
   query.value.trim() ? { city: rows.value, areas: [] as Array<{ label: string; rows: PoolPlace[] }> } : splitPoolByArea(rows.value)
 )
 
-// 分類膠囊上的數字：先看到「正餐 40」才知道值不值得點進去
-const kindCounts = computed(() => poolKindCounts(ALL_PLACES, props.slug))
+// 膠囊上的數字跟點下去看到的一致：分類數字先套地區、地區數字先套分類
+const kindCounts = computed(() => poolKindCounts(ALL_PLACES, props.slug, region.value))
+const regionCounts = computed(() => poolRegionCounts(ALL_PLACES, props.slug, kind.value))
 const KINDS = [
   { id: 'all', label: '全部', icon: '' },
   { id: 'spot', label: '景點', icon: '◉' },
@@ -152,6 +166,32 @@ const KINDS = [
           {{ k.label }}
           <span class="font-mono-num" :class="kind === k.id ? 'text-white/75' : 'text-[#8FA4B3]'">
             {{ kindCounts[k.id] }}
+          </span>
+        </button>
+      </div>
+      <!-- 地區膠囊：跟分類疊加（京都的正餐、神戶・有馬的景點），一樣橫滑不換行 -->
+      <div
+        v-if="regions.length"
+        role="radiogroup"
+        aria-label="地區"
+        class="mt-2 flex gap-2 overflow-x-auto sm:flex-wrap"
+      >
+        <button
+          v-for="r in [{ id: 'all', label: '全部地區' }, ...regions]"
+          :key="r.id"
+          type="button"
+          role="radio"
+          :aria-checked="region === r.id"
+          :disabled="r.id !== 'all' && regionCounts[r.id] === 0"
+          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-label transition-colors disabled:opacity-40"
+          :class="region === r.id
+            ? 'border-[#1E3240] bg-[#1E3240] text-white'
+            : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
+          @click="region = r.id"
+        >
+          {{ r.label }}
+          <span class="font-mono-num" :class="region === r.id ? 'text-white/75' : 'text-[#8FA4B3]'">
+            {{ regionCounts[r.id] }}
           </span>
         </button>
       </div>
