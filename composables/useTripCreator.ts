@@ -166,9 +166,13 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     secondBaseRegionChoice.value = 1
     baseStaysChoice.value = null
   })
+  // 改進出機場：使用者排好的過夜安排盡量留著，只拿掉跟新進境區重疊的那段；
+  // 整組重置會讓人以為自己剛排的東西被吃掉。沒手動選過（auto）照舊跟著機場建議。
   watch([arrivalAirportCode, departureAirportCode], () => {
-    hotelSwitchChoice.value = 'auto'
-    baseStaysChoice.value = null
+    if (!multiBaseCity.value || !baseStaysChoice.value) return
+    const inRegion = regionIndexOfAirport(multiBaseCity.value, effectiveArrivalCode.value)
+    const kept = baseStaysChoice.value.filter((s) => s.region !== inRegion)
+    baseStaysChoice.value = kept.length ? kept : null
   })
   function chooseHotelSwitch(choice: 'single' | 'switch') {
     hotelSwitchChoice.value = choice
@@ -206,7 +210,20 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   const baseStaysChoice = ref<BaseStay[] | null>(null)
   const effectiveBaseStays = computed<BaseStay[]>(() => {
     if (!multiBaseCity.value) return []
-    if (baseStaysChoice.value) return baseStaysChoice.value
+    if (baseStaysChoice.value) {
+      // 天數改少時晚數額度跟著縮：從最後一段往前砍，畫面與生成用同一份
+      const inR = regionIndexOfAirport(multiBaseCity.value, effectiveArrivalCode.value)
+      const outR = regionIndexOfAirport(multiBaseCity.value, effectiveDepartureCode.value)
+      let budget = Math.max(1, selectedDays.value - 1 - (inR === outR ? 2 : 1))
+      const clamped: BaseStay[] = []
+      for (const stay of baseStaysChoice.value) {
+        if (budget <= 0) break
+        const nights = Math.min(stay.nights, budget)
+        clamped.push({ region: stay.region, nights })
+        budget -= nights
+      }
+      return clamped
+    }
     const inRegion = regionIndexOfAirport(multiBaseCity.value, effectiveArrivalCode.value)
     const outRegion = regionIndexOfAirport(multiBaseCity.value, effectiveDepartureCode.value)
     const region = inRegion !== outRegion ? outRegion : 1

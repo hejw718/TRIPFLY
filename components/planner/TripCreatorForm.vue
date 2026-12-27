@@ -256,6 +256,7 @@ function toggleWishPlace(place: Place) {
         :choice="effectiveHotelSwitch"
         :stays="effectiveBaseStays"
         :sight-counts="baseRegionSightCounts"
+        :hotel-filled="Boolean(selectedHotel)"
         @update:arrival-code="setArrivalAirport"
         @update:departure-code="setDepartureAirport"
         @choose="chooseHotelSwitch"

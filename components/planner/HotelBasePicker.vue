@@ -22,6 +22,8 @@ const props = defineProps<{
   choice: "single" | "switch";
   stays: BaseStay[];
   sightCounts: Record<number, number>;
+  /** 已填下榻飯店：生成會整趟住那間，換飯店選項先停用並講清楚 */
+  hotelFilled?: boolean;
 }>();
 const emit = defineEmits<{
   "update:arrivalCode": [code: string];
@@ -140,10 +142,13 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
       </label>
       <label
         class="flex min-h-[60px] cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors focus-within:ring-2 focus-within:ring-[#4A6B5D]/50"
-        :class="choice === 'switch' ? 'border-[#4A6B5D] bg-[#E3ECE6]' : 'border-[#D7E1E8] bg-white hover:border-[#9DB8A8]'"
+        :class="[
+          choice === 'switch' && !hotelFilled ? 'border-[#4A6B5D] bg-[#E3ECE6]' : 'border-[#D7E1E8] bg-white hover:border-[#9DB8A8]',
+          hotelFilled ? 'cursor-not-allowed opacity-45' : '',
+        ]"
         data-testid="hotel-base-switch"
       >
-        <input type="radio" name="hotel-base-choice" class="sr-only" :checked="choice === 'switch'" @change="$emit('choose', 'switch')" />
+        <input type="radio" name="hotel-base-choice" class="sr-only" :checked="choice === 'switch' && !hotelFilled" :disabled="hotelFilled" @change="$emit('choose', 'switch')" />
         <span class="min-w-0">
           <span class="text-body block font-medium text-[#1E3240]">{{ labels.switch }}</span>
         </span>
@@ -155,7 +160,10 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
       </label>
     </div>
 
-    <div v-if="choice === 'switch'">
+    <p v-if="hotelFilled" class="text-desc mt-2 text-[#566C7C]">
+      你已填下榻飯店，這趟會整趟住那間。想中途換飯店，先到下面「班機與住宿」把飯店清除。
+    </p>
+    <div v-if="choice === 'switch' && !hotelFilled">
       <div class="mt-3.5 h-px bg-[#E6EDF1]" />
       <p class="text-label mt-3.5 font-semibold text-[#1E3240]">
         {{ sameAirport ? "想過夜的地方" : "中途還想住哪裡" }}
