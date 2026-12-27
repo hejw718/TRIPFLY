@@ -126,7 +126,7 @@ const hoursLine = computed(() => {
       </div>
     </div>
 
-    <p v-if="mapLink || ticketLinks.length" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-5 pb-4 text-label">
+    <p v-if="mapLink || ticketLinks.length || place.bookingUrl" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-5 pb-4 text-label">
       <a
         v-if="mapLink"
         :href="mapLink.url"
@@ -137,6 +137,15 @@ const hoursLine = computed(() => {
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" /><circle cx="12" cy="10" r="2.6" /></svg>
         在地圖開啟 ↗
       </a>
+      <template v-if="place.bookingUrl">
+        <span v-if="mapLink" aria-hidden="true" class="text-[#C9D6DF]">・</span>
+        <a
+          :href="place.bookingUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-[#B84A27] hover:underline"
+        >CatchTable 抽號／訂位 ↗</a>
+      </template>
       <template v-for="link in ticketLinks" :key="link.provider">
         <span aria-hidden="true" class="text-[#C9D6DF]">・</span>
         <a
