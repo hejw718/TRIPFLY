@@ -61,91 +61,60 @@ const visibleCities = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-    <p class="text-label text-[#8FA4B3]">
-      <NuxtLink to="/" class="hover:underline">首頁</NuxtLink>
-      <span aria-hidden="true"> / </span>
-      <span>景點餐廳清單</span>
-    </p>
-    <h1 class="mt-2 text-page font-bold text-[#1E3240]">景點餐廳清單</h1>
-
-    <!-- 規模先講清楚：點進某個城市前要知道這裡有多少東西 -->
-    <ul class="mt-3 flex flex-wrap gap-2">
-      <li class="rounded-full border border-[#D7E1E8] bg-white px-3.5 py-1.5 text-label text-[#1E3240]">
-        <span class="font-mono-num font-medium">{{ cities.length }}</span> 個城市
-      </li>
-      <li class="rounded-full border border-[#D7E1E8] bg-white px-3.5 py-1.5 text-label text-[#1E3240]">
-        <span class="font-mono-num font-medium">{{ total }}</span> 個景點餐廳
-      </li>
-    </ul>
-    <p class="mt-2.5 text-desc text-[#566C7C]">
-      想去的先挑！選城市看推薦景點與美食，看到喜歡的直接加進行程。
+  <div class="mx-auto max-w-5xl px-5 py-8 sm:px-8">
+    <h1 class="text-page font-bold text-[#1E3240]">景點餐廳清單</h1>
+    <p class="mt-1.5 text-body text-[#566C7C]">
+      <span class="font-mono-num">{{ cities.length }}</span> 個城市・<span class="font-mono-num">{{ total }}</span> 個景點餐廳
     </p>
 
-    <label class="sr-only" for="pool-city-search">搜尋城市</label>
-    <input
-      id="pool-city-search"
-      v-model="cityQuery"
-      type="search"
-      placeholder="搜尋城市（如：東京、北海道、首爾…）"
-      class="mt-5 h-11 w-full rounded-full border border-[#D7E1E8] bg-white px-5 text-body text-[#1E3240]"
-    >
-
-    <div
-      role="radiogroup"
-      aria-label="國家"
-      class="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
-    >
-      <button
-        v-for="c in countryChips"
-        :key="c.id"
-        type="button"
-        role="radio"
-        :aria-checked="country === c.id"
-        class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-label transition-colors"
-        :class="country === c.id
-          ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
-          : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
-        @click="country = c.id"
+    <!-- 搜尋＋國家篩選同一顆膠囊 -->
+    <div class="mt-4 flex h-12 items-center rounded-full border border-[#D7E1E8] bg-white pl-4 pr-2">
+      <svg aria-hidden="true" class="h-[18px] w-[18px] shrink-0 text-[#8FA4B3]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+      </svg>
+      <label class="sr-only" for="pool-city-search">搜尋城市</label>
+      <input
+        id="pool-city-search"
+        v-model="cityQuery"
+        type="search"
+        placeholder="搜尋城市名稱、地區"
+        class="min-w-0 flex-1 bg-transparent px-2.5 text-body text-[#1E3240] outline-none placeholder:text-[#8FA4B3]"
       >
-        <span v-if="c.flag" aria-hidden="true">{{ c.flag }}</span>
-        {{ c.label }}
-        <span class="font-mono-num" :class="country === c.id ? 'text-white/75' : 'text-[#8FA4B3]'">{{ c.count }}</span>
-      </button>
+      <span aria-hidden="true" class="h-6 w-px shrink-0 bg-[#E6EEF3]" />
+      <label class="sr-only" for="pool-country">國家</label>
+      <span class="relative shrink-0">
+        <select
+          id="pool-country"
+          v-model="country"
+          class="cursor-pointer appearance-none bg-transparent py-2 pl-3 pr-7 text-body text-[#1E3240] outline-none"
+        >
+          <option value="all">國家</option>
+          <option v-for="c in countryChips.slice(1)" :key="c.id" :value="c.id">{{ c.label }}</option>
+        </select>
+        <svg aria-hidden="true" class="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#566C7C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </span>
     </div>
 
-    <div v-if="visibleCities.length" class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div v-if="visibleCities.length" class="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
       <NuxtLink
         v-for="c in visibleCities"
         :key="c.slug"
         :to="`/pool/${c.slug}`"
-        class="group overflow-hidden rounded-[20px] border border-[#D7E1E8] bg-white transition-colors hover:border-[#7B91A1]"
+        class="group relative block aspect-[4/3] overflow-hidden rounded-[20px] bg-[#EEF1F7]"
       >
-        <!-- 城市封面實景照（跟首頁、攻略列表同一套 cityCover）；沒有對應封面的城市走品牌色佔位 -->
-        <div class="relative h-36 w-full overflow-hidden bg-[#EEF1F7]">
-          <img
-            :src="getDestinationCover(c.cityName, c.cityId as never)"
-            :alt="`${c.cityName}封面`"
-            loading="lazy"
-            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          >
-          <span class="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-mini text-[#1E3240] shadow-sm">
-            <span aria-hidden="true">{{ flagOf(c.country) }}</span>{{ c.country }}
-          </span>
-        </div>
-        <div class="flex items-center gap-3 px-4 py-3.5">
-          <div class="min-w-0 flex-1">
-            <p class="text-card font-bold text-[#1E3240]">{{ c.cityName }}</p>
-            <p class="mt-0.5 text-label text-[#566C7C]">
-              <span class="font-mono-num">{{ c.total }}</span> 個地點
-            </p>
-            <p class="mt-1 text-label text-[#566C7C]">
-              🍽 正餐 <span class="font-mono-num">{{ c.restaurants }}</span>
-              ・☕ 點心 <span class="font-mono-num">{{ c.snacks }}</span>
-            </p>
-          </div>
-          <span aria-hidden="true" class="shrink-0 text-[#8FA4B3] transition-colors group-hover:text-[#1E3240]">›</span>
-        </div>
+        <img
+          :src="getDestinationCover(c.cityName, c.cityId as never)"
+          :alt="`${c.cityName}封面`"
+          loading="lazy"
+          class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        >
+        <span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" />
+        <span class="absolute bottom-3 left-3.5 text-white">
+          <span class="text-section block font-bold leading-tight drop-shadow">{{ c.cityName }}</span>
+          <span class="text-label mt-0.5 block drop-shadow"><span class="font-mono-num">{{ c.total }}</span> 個地點</span>
+        </span>
       </NuxtLink>
     </div>
     <p v-else class="mt-10 text-center text-desc text-[#8FA4B3]">沒有符合的城市，換個關鍵字試試。</p>
