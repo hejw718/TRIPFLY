@@ -248,6 +248,14 @@ function parsePlannerStepQuery(value: unknown): PlannerStep | null {
   return n === 1 || n === 2 || n === 3 || n === 4 ? (n as PlannerStep) : null;
 }
 const plannerStep = ref<PlannerStep>(parsePlannerStepQuery(route.query.step) ?? 1);
+// GA 漏斗：每進一個步驟記一次（同一步連續觸發不重複），看使用者卡在哪一步
+let lastTrackedPlannerStep = 0;
+watch(plannerStep, (step) => {
+  if (!import.meta.client || step === lastTrackedPlannerStep) return;
+  lastTrackedPlannerStep = step;
+  trackEvent("planner_step_view", { step, city: state.value?.cityId || "", days: state.value?.days?.length || 0 });
+  if (step === 4) trackEvent("handbook_view", { source: "planner_step4", city: state.value?.cityId || "" });
+}, { immediate: true });
 
 // 延遲存檔：空白開始先不寫本機、不計入「我的行程」份數；
 // 第一個實質編輯（加第 1 站／改標題／改日期／選目的地等）才正式存檔。
@@ -3097,6 +3105,7 @@ async function copyCloudLink(type: "trip" | "collab") {
   const url = type === "trip" ? tripGuideShareUrl.value : collabEditShareUrl.value;
   if (!url || !import.meta.client) return;
   if (await copyText(url)) {
+    trackEvent("trip_share", { method: type === "trip" ? "copy_handbook_link" : "copy_collab_link", city: state.value.cityId });
     copiedLinkType.value = type;
     setTimeout(() => {
       if (copiedLinkType.value === type) copiedLinkType.value = "";

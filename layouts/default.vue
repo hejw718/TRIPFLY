@@ -372,7 +372,7 @@ onBeforeUnmount(() => {
     </button>
 
     <!-- 建立新行程：依喜好自動排或空白開始 -->
-    <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
+    <CreateTripSheet :open="showCreateTrip" entry="header_nav" @close="showCreateTrip = false" />
 
     <!-- 手機版底部固定錨點廣告 -->
     <AdsMobileAnchorAd />

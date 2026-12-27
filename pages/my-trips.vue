@@ -33,6 +33,7 @@ const manualCopyText = ref('')
 const openMenuTripId = ref('')
 // 「＋ 新增行程」先選建立方式：依喜好自動排或空白開始
 const showCreateTrip = ref(false)
+const createEntry = ref('my_trips')
 const {
   user: authUser,
   loaded: authLoaded,
@@ -301,7 +302,7 @@ async function copyCollabLink(trip: MyTripSummary) {
           v-if="loaded && trips.length > 0"
           type="button"
           class="btn btn-brand btn-pill shrink-0 inline-flex items-center font-medium btn-h-md"
-          @click="showCreateTrip = true"
+          @click="createEntry = 'my_trips'; showCreateTrip = true"
         >
           ＋ 新增行程
         </button>
@@ -374,7 +375,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         <button
           type="button"
           class="btn btn-brand btn-pill inline-flex items-center font-medium btn-h-md"
-          @click="showCreateTrip = true"
+          @click="createEntry = 'my_trips_empty'; showCreateTrip = true"
         >
           ＋ 新增行程
         </button>
@@ -575,7 +576,7 @@ async function copyCollabLink(trip: MyTripSummary) {
     />
 
     <!-- 建立新行程：依喜好自動排或空白開始 -->
-    <CreateTripSheet :open="showCreateTrip" @close="showCreateTrip = false" />
+    <CreateTripSheet :open="showCreateTrip" :entry="createEntry" @close="showCreateTrip = false" />
 
     <!-- 刪除／下架等破壞性操作確認 -->
     <ManualCopySheet :text="manualCopyText" title="請手動複製共編連結" @close="manualCopyText = ''" />

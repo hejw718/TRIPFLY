@@ -137,7 +137,7 @@ function measurePreview() {
 
 const isActive = computed(() => props.inline || props.open)
 // 每次打開面板重讀季節款式（手冊頁可能剛換過）
-watch(isActive, (active) => { if (active) refreshSeasonChoice() }, { immediate: true })
+watch(isActive, (active) => { if (active) { refreshSeasonChoice(); if (!props.inline) trackEvent('handbook_view', { source: 'export_modal', city: props.state.cityId || '' }) } }, { immediate: true })
 
 async function setupPreviewObserver() {
   await nextTick()

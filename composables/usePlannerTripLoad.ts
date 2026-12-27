@@ -13,6 +13,7 @@ import { restorePersonalTicketFields } from '~/utils/personalTicketFields'
 import { normalizeLoadedPlan } from '~/utils/normalizeLoadedPlan'
 import { draftFingerprint, parseIncomingEditKey } from '~/utils/savedTrips'
 import { mayBeCloudTripId } from '~/utils/cloudTripId'
+import { useAnalytics } from '~/composables/useAnalytics'
 
 type PlannerStep = 1 | 2 | 3 | 4
 
@@ -278,6 +279,8 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
     return 'local'
   }
 
+  const { trackEvent } = useAnalytics()
+  let saveTracked = false
   watch(
     state,
     (val) => {
@@ -300,6 +303,11 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
       try {
         storage()?.setItem(`tripfly_planner_v2_${storageId}`, JSON.stringify(val))
         lastSavedAt.value = formatHhmm(current)
+        // 自動存檔每改一次就跑，GA 只記這次開啟的第一次實質存檔
+        if (!saveTracked && hasMeaningfulEdit(val)) {
+          saveTracked = true
+          trackEvent('trip_save', { city: val.cityId || '', days: val.days?.length || 0, cloud: cloudTripId.value ? 1 : 0 })
+        }
         opts.refreshSavedTripsList()
       } catch {
         // 忽略容量限制錯誤

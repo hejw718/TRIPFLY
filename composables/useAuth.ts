@@ -37,6 +37,8 @@ export function useAuth() {
   const published = useState<PublishedRecord[]>('tripfly_auth_published', () => [])
   const isAdmin = useState<boolean>('tripfly_auth_is_admin', () => false)
 
+  const { trackEvent } = useAnalytics()
+
   async function fetchMe(force = false) {
     if (loaded.value && !force) return
     try {
@@ -49,6 +51,11 @@ export function useAuth() {
       }>('/api/auth/me')
       configured.value = Boolean(res?.configured)
       user.value = res?.user || null
+      // 剛從 Google 登入跳回來（loginWithGoogle 有留旗標）才算登入成功，一般開頁不重複計
+      if (import.meta.client && user.value && sessionStorage.getItem('tripfly_login_pending')) {
+        sessionStorage.removeItem('tripfly_login_pending')
+        trackEvent('login_success', { method: 'google' })
+      }
       nickname.value = typeof res?.nickname === 'string' ? res.nickname : ''
       accountTrips.value = Array.isArray(res?.trips) ? res.trips : []
       isAdmin.value = Boolean(res?.isAdmin)
@@ -64,6 +71,8 @@ export function useAuth() {
 
   function loginWithGoogle(returnTo?: string) {
     if (!import.meta.client) return
+    trackEvent('login_click', { method: 'google', placement: window.location.pathname.split('/')[1] || 'home' })
+    try { sessionStorage.setItem('tripfly_login_pending', '1') } catch { /* 略過 */ }
     const target = returnTo || `${window.location.pathname}${window.location.search}${window.location.hash}`
     window.location.href = `/api/auth/google?returnTo=${encodeURIComponent(target)}`
   }

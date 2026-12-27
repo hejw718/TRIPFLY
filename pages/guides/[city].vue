@@ -117,6 +117,7 @@ function updateActiveGuideTabOnScroll() {
 
 onMounted(() => {
   if (!import.meta.client) return
+  trackEvent('guide_view', { guide_type: 'city_guide', city: String(route.params.city || '') })
   updateActiveGuideTabOnScroll()
   window.addEventListener('scroll', updateActiveGuideTabOnScroll, { passive: true })
 })

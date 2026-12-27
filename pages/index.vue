@@ -246,7 +246,7 @@ const pasteEntry = ref(false)
         </NuxtLink>
       </div>
     </section>
-    <CreateTripSheet :open="showCreateTrip" :initial-action="pasteEntry ? 'paste' : undefined" @close="showCreateTrip = false; pasteEntry = false" />
+    <CreateTripSheet :open="showCreateTrip" :entry="pasteEntry ? 'home_paste' : 'home_hero'" :initial-action="pasteEntry ? 'paste' : undefined" @close="showCreateTrip = false; pasteEntry = false" />
   </div>
 </template>
 

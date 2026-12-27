@@ -48,6 +48,7 @@ const props = defineProps<{
   /** 目前這份行程的出發日期：原文沒寫日期時預覽要說清楚會先用這個預設日期 */
   currentStartDate?: string;
 }>();
+const { trackEvent } = useAnalytics();
 const emit = defineEmits<{
   close: [];
   apply: [selection: RouteTextImportSelection];
@@ -104,6 +105,7 @@ async function parse() {
   if (!t || tooLong.value) return;
   const id = ++runId;
   phase.value = "reading";
+  trackEvent("import_start", { source: isOwn.value ? "own_trip" : "guide_text" });
   try {
     const res = await $fetch<{ extract: RouteTextExtract | null; source: string; retryAfterSec?: number }>("/api/parse-route-text", {
       method: "POST",
@@ -118,6 +120,7 @@ async function parse() {
         errorMessage.value = ERROR_TEXT[res?.source] || "整理失敗，你貼的文字還在，再按一次試試。";
       }
       phase.value = "error";
+      trackEvent("import_fail", { reason: String(res?.source || "parse_failed") });
       return;
     }
     extract.value = res.extract;
@@ -129,6 +132,7 @@ async function parse() {
       ? "按太快了，稍等一下再試，你貼的文字還在。"
       : "連線逾時，你貼的文字還在，再按一次試試。";
     phase.value = "error";
+    trackEvent("import_fail", { reason: status === 429 ? "rate_limited" : "network" });
   }
 }
 

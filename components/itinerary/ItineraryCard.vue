@@ -68,6 +68,7 @@ function copyTrip() {
   if (copied.value) return
   const state = buildPlannerStateFromItinerary(props.trip)
   trackEvent('copy_itinerary', { slug: props.trip.slug, city: props.trip.cityId, source: 'card' })
+  trackEvent('trip_create_start', { entry: 'guide_card_copy', city: props.trip.cityId })
   copied.value = true
   const token = encodePlannerSharePayload(state)
   // 先讓「已複製」回饋被看到，再進規劃器

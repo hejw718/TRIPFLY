@@ -114,6 +114,7 @@ function handleBack() {
 }
 
 onMounted(async () => {
+  trackEvent('handbook_view', { source: 'print' })
   await loadTripForPrint()
   if (route.query.auto === '1' && state.value) {
     await nextTick()

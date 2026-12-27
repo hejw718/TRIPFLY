@@ -187,6 +187,7 @@ watch(activeQuickTab, (tab) => {
 
 onMounted(() => {
   if (!import.meta.client) return;
+  trackEvent("guide_view", { guide_type: "itinerary", city: itinerary.value?.cityId || "" });
   // 深連結 ?day=N：打開直接捲到該天（不平滑，避免從頁首滑很久）；
   // 格式錯誤或超出範圍就照常開頁
   const deepDay = parseDayQuery(
@@ -536,6 +537,7 @@ function confirmCopyToPlanner(skipPersonalInfo = false) {
     slug: itinerary.value.slug,
     city: itinerary.value.cityId,
   });
+  trackEvent("trip_create_start", { entry: "guide_copy", city: itinerary.value.cityId });
 
   showCopyModal.value = false;
   const token = encodePlannerSharePayload(state);
@@ -572,6 +574,7 @@ function newTripFromDay() {
   } as typeof base;
   insertRouteDay(plan, route, { mode: "new-end" });
   trackEvent("add_day_to_trip", { slug: itinerary.value.slug, day: dayNumber, target: "new" });
+  trackEvent("trip_create_start", { entry: "guide_day_new", city: itinerary.value.cityId });
   addDayNumber.value = null;
   router.push(`/planner/${plan.id}?data=${encodePlannerSharePayload(plan)}&step=3`);
 }

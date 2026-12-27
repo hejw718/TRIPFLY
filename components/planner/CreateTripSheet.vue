@@ -7,13 +7,14 @@ import TripCreatorForm from '~/components/planner/TripCreatorForm.vue'
 import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 
-const props = defineProps<{ open: boolean; initialAction?: 'paste' }>()
+const props = defineProps<{ open: boolean; initialAction?: 'paste'; entry?: string }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const step = ref<'choose' | 'auto'>('choose')
 const closeButtonRef = ref<HTMLButtonElement | null>(null)
 let previouslyFocused: HTMLElement | null = null
 
+const { trackEvent } = useAnalytics()
 const creator = useTripCreator({
   initialCity: 'busan',
   initialDays: 3,
@@ -40,6 +41,7 @@ watch(
   async (open) => {
     if (!import.meta.client) return
     if (open) {
+      trackEvent('trip_create_start', { entry: props.entry || (props.initialAction === 'paste' ? 'home_paste' : 'create_sheet') })
       if (props.initialAction === 'paste') { startPasteCheck(); return }
       step.value = 'choose'
       creator.resetForm()
@@ -64,10 +66,12 @@ onBeforeUnmount(() => {
 })
 
 function startBlank() {
+  trackEvent('trip_create_method', { entry: props.entry || 'create_sheet', method: 'blank' })
   creator.startBlank({ track: true, beforeNavigate: close })
 }
 
 function startPasteCheck() {
+  trackEvent('trip_create_method', { entry: props.entry || 'create_sheet', method: 'paste' })
   creator.startPasteCheck({ beforeNavigate: close })
 }
 
@@ -130,7 +134,7 @@ async function generateAutoTrip() {
           <button
             type="button"
             class="flex w-full items-center gap-3 rounded-2xl border border-[#B9CFC2] bg-[#EFF5F1] px-4 py-4 text-left transition-colors hover:border-[#4A6B5D]"
-            @click="step = 'auto'"
+            @click="step = 'auto'; trackEvent('trip_create_method', { entry: props.entry || 'create_sheet', method: 'auto' })"
           >
             <span class="flex-1">
               <span class="text-card block font-semibold text-[#1E3240]">

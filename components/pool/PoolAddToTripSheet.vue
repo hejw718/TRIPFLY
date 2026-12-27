@@ -14,6 +14,7 @@ const props = defineProps<{
   placeCityId: string;
 }>();
 const emit = defineEmits<{ (e: "close"): void; (e: "pick", tripId: string): void }>();
+const { trackEvent } = useAnalytics();
 
 const trips = ref<MyTripSummary[]>([]);
 const loaded = ref(false);
@@ -84,6 +85,7 @@ const sorted = computed(() =>
 
       <NuxtLink
         to="/"
+        @click="trackEvent('trip_create_start', { entry: 'pool_new_trip' })"
         class="flex h-11 w-full shrink-0 items-center justify-center rounded-full border border-dashed border-[#C9D6DF] text-label text-[#566C7C] transition-colors hover:border-[#1E3240] hover:text-[#1E3240]"
       >
         建一份新行程

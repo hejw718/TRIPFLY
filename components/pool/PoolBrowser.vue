@@ -14,6 +14,7 @@ import {
 } from '~/utils/poolBrowse'
 
 const props = defineProps<{ slug: string; title: string }>()
+const { trackEvent } = useAnalytics()
 
 // 「加進我的行程」：行程清單在 localStorage，所以選完行程才導過去，
 // 由規劃器的 ?addPlace= 決定放哪天、插哪個位置（跟口袋清單同一套邏輯）。
@@ -25,6 +26,7 @@ function pickTripForPlace(tripId: string) {
   const place = addingPlace.value
   addingPlace.value = null
   if (!place) return
+  trackEvent('pool_add_to_trip', { city: props.slug, place_city: place.cityId })
   void navigateTo(`/planner/${tripId}?addPlace=${encodeURIComponent(place.id)}&step=3`)
 }
 
