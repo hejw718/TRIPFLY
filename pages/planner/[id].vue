@@ -4088,6 +4088,23 @@ function onAlertAction(key: "rain-swap") {
           </ul>
         </section>
 
+        <!-- 換據點建議：不是「沒排進去」，是「可以更順」，所以綠底不是黃底，
+             而且發布檢查不擋 -->
+        <section
+          v-if="state.stayAdvices?.length"
+          data-testid="stay-advices"
+          class="rounded-2xl border border-[#DCE6E0] bg-[#F2F6F4] px-4 py-3"
+          aria-label="換據點建議"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-card font-bold text-[#1E3240]">換個地方住會更順</p>
+            <button type="button" class="text-desc shrink-0 text-[#566C7C] underline underline-offset-4" @click="state.stayAdvices = undefined">知道了</button>
+          </div>
+          <ul class="mt-1 space-y-0.5">
+            <li v-for="(n, i) in state.stayAdvices" :key="i" class="text-desc break-words text-[#4A6B5D]">💡 {{ n }}</li>
+          </ul>
+        </section>
+
         <!-- 貼上排好的行程後：整份每天的檢查結果 -->
         <section
           v-if="importCheck"

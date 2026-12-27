@@ -51,7 +51,11 @@ describe('住宿選項顯示與文案', () => {
     expect(showsHotelSwitchOption('hokkaido', 5)).toBe(true)
     expect(showsHotelSwitchOption('hokkaido', 4)).toBe(false)
     expect(showsHotelSwitchOption('shikoku', 7)).toBe(true)
-    expect(showsHotelSwitchOption('tokyo', 7)).toBe(false)
+    // 東京 2026-12-27 加了河口湖據點，所以現在也會問
+    expect(showsHotelSwitchOption('tokyo', 7)).toBe(true)
+    expect(showsHotelSwitchOption('tokyo', 4)).toBe(false)
+    // 沒有第二據點的城市仍然不問
+    expect(showsHotelSwitchOption('busan', 7)).toBe(false)
   })
 
   it('文案照進出機場：同機場預設住一個地方、不同機場預設沿路換', () => {

@@ -33,6 +33,26 @@ export interface MultiBaseCity {
 export const MULTI_BASE_MIN_DAYS = 5
 
 export const MULTI_BASE_CITIES: Partial<Record<CityId, MultiBaseCity>> = {
+  // 河口湖：東京往富士五湖單程約 2 小時 15 分，當天來回玩不完。
+  // 這一帶 12 公里內有 21 個非餐廳景點（大石公園、忍野八海、新倉山淺間、
+  // 富士急樂園、西湖療癒之里…），撐得起住一到兩晚，而且池裡本來就有河口湖站。
+  // 同機場進出預設不換，要換才換——auto 的行程完全不受影響。
+  tokyo: {
+    regions: [
+      { key: 'tokyo', label: '東京', airports: [{ code: 'NRT', name: '成田' }] },
+      {
+        key: 'kawaguchiko',
+        label: '河口湖',
+        airports: [],
+        hotel: { id: 'hotel-placeholder-tokyo-kawaguchiko', name: '住宿（暫以河口湖站出發）', nearestStation: '河口湖站', lat: 35.5009, lng: 138.7556 }
+      }
+    ],
+    // 至少 2 晚。實測只給 1 晚時那一晚會落在換宿日上——那天整天還在東京，
+    // 隔天就搬回來，大石公園根本沒排進去，等於白換一次飯店。
+    // 2 晚才會長出一個完整的河口湖日。
+    secondNights: (days) => (days >= 10 ? 3 : 2),
+    roundTripPlacement: 'middle'
+  },
   // 札幌⇄函館特急單程約 3.5–4 小時，當天來回不成立
   hokkaido: {
     regions: [
