@@ -85,7 +85,6 @@ const KINDS = [
   { id: 'spot', label: '景點', icon: '◉' },
   { id: 'meal', label: '正餐', icon: '🍽' },
   { id: 'snack', label: '點心咖啡', icon: '☕' },
-  { id: 'transit', label: '交通樞紐', icon: '🚆' },
 ] as const
 </script>
 

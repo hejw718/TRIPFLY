@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { allPoolPlaces, isPoolSnack, poolBadgeLabel } from '~/utils/poolBrowse'
 import { stopStickerUrl } from '~/utils/stopSticker'
 import { PLACE_PHOTOS } from '~/data/placePhotos'
+import { PLACES } from '~/data/places'
+import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 
 const ALL = allPoolPlaces()
 const byId = (id: string) => ALL.find((p) => p.id === id)!
@@ -60,7 +62,8 @@ describe('清單卡分類標籤全站盤點（2026-12-27）', () => {
   })
 
   it('照片 id 都對得到地點，覆蓋率不倒退', () => {
-    const ids = new Set(ALL.map((p) => p.id))
+    // 照片 id 對全部地點資料（機場已不進清單，但照片對照留著無害）
+    const ids = new Set([...PLACES, ...getRecommendedPoolPlaces()].map((p) => p.id))
     for (const id of Object.keys(PLACE_PHOTOS)) expect(ids.has(id), id).toBe(true)
     const nonRestaurant = ALL.filter((p) => p.category !== '知名餐廳')
     const covered = nonRestaurant.filter((p) => PLACE_PHOTOS[p.id]).length

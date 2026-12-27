@@ -27,18 +27,18 @@ describe('poolBrowse', () => {
     expect(cities.find((c) => c.cityName === '名古屋・犬山')?.slug).toBe('nagoya')
   })
 
-  it('正餐、點心、景點、交通樞紐四邊互斥，加起來等於總數', () => {
+  it('清單不出現機場車站，正餐、點心、景點三邊互斥，加起來等於總數', () => {
+    // 機場是進出的點不是「想去哪」的候選，清單頁整類拿掉（資料保留給生成）
+    expect(ALL.every((p) => p.category !== '交通樞紐')).toBe(true)
     const city = poolCities(ALL)[0]
-    const of = (kind: 'meal' | 'snack' | 'spot' | 'transit') =>
+    const of = (kind: 'meal' | 'snack' | 'spot') =>
       filterPool(ALL, { slug: city.slug, kind, query: '' })
-    const [meals, snacks, spots, transit] = (['meal', 'snack', 'spot', 'transit'] as const).map(of)
+    const [meals, snacks, spots] = (['meal', 'snack', 'spot'] as const).map(of)
     expect(meals.every((p) => p.category === '知名餐廳')).toBe(true)
     expect(snacks.every((p) => p.category !== '知名餐廳' && isPoolSnack(p))).toBe(true)
-    expect(transit.every((p) => p.category === '交通樞紐')).toBe(true)
-    // 機場車站是進出的點不是「想去哪」的候選，所以從景點裡分出來自成一類
-    expect(spots.every((p) => p.category !== '知名餐廳' && !isPoolSnack(p) && p.category !== '交通樞紐')).toBe(true)
+    expect(spots.every((p) => p.category !== '知名餐廳' && !isPoolSnack(p))).toBe(true)
     // 一個地點只會落在一邊，不重複也不漏
-    expect(meals.length + snacks.length + spots.length + transit.length).toBe(city.total)
+    expect(meals.length + snacks.length + spots.length).toBe(city.total)
     expect(meals.length).toBe(city.restaurants)
     expect(snacks.length).toBe(city.snacks)
   })
@@ -47,7 +47,7 @@ describe('poolBrowse', () => {
     for (const city of poolCities(ALL).slice(0, 5)) {
       const counts = poolKindCounts(ALL, city.slug)
       expect(counts.all).toBe(city.total)
-      for (const kind of ['spot', 'meal', 'snack', 'transit'] as const) {
+      for (const kind of ['spot', 'meal', 'snack'] as const) {
         expect(counts[kind]).toBe(filterPool(ALL, { slug: city.slug, kind, query: '' }).length)
       }
     }
@@ -109,6 +109,8 @@ describe('點心與正餐分開', () => {
     expect(parsePoolKind('meal')).toBe('meal')
     expect(parsePoolKind('snack')).toBe('snack')
     expect(parsePoolKind('spot')).toBe('spot')
+    // 交通樞紐分類已拿掉，舊連結退回全部，不要壞掉
+    expect(parsePoolKind('transit')).toBe('all')
     expect(parsePoolKind('亂寫')).toBe('all')
     expect(parsePoolKind(undefined)).toBe('all')
   })
