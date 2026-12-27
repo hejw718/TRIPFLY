@@ -2,7 +2,7 @@
 // 建立行程的條件表單：首頁和「我的行程」新增彈窗共用這一份，順序、摺疊、字級都一樣。
 // 狀態在外層 useTripCreator（provide TRIP_CREATOR_KEY），這裡只呈現；
 // 產生按鈕、空白開始留給外層（首頁跟著表單往下、彈窗固定在底部）。
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import MustDoPicker from '~/components/planner/MustDoPicker.vue'
 import HotelBasePicker from '~/components/planner/HotelBasePicker.vue'
 import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
@@ -16,6 +16,7 @@ import WishPlaceBrowserSheet from '~/components/planner/WishPlaceBrowserSheet.vu
 import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 import type { BaseCityId } from '~/data/cityCombos'
+import { multiBaseCityFor, MULTI_BASE_MIN_DAYS } from '~/data/multiBaseCities'
 import type { Place } from '~/types/travel'
 import { AUTO_TRIP_CITIES, TRAVEL_STYLES, TRIP_DAYS_MAX } from '~/utils/autoGenerateTrip'
 
@@ -58,6 +59,7 @@ const {
   baseRegionSightCounts,
   flightArrivalTime,
   flightDepartureTime,
+  flightTimeTouched,
   localRoute,
   cityAvailableTags,
   selectedCityMeta,
@@ -91,9 +93,21 @@ const showTripFacts = ref(false)
 // 這是拆兩塊的重點：藏起來沒關係，藏得讓人以為沒東西要填才是問題。
 const tripFactTags = computed<string[]>(() => {
   if (localRoute.value) return ['只排當地，不排航班住宿']
-  const tags = [`班機：${flightArrivalTime.value || flightDepartureTime.value ? '已填' : '未填'}`]
+  const tags = [`班機：${flightTimeTouched.value ? '已填' : '午去午回估算'}`]
   if (canPickHotel.value) tags.push(`飯店：${selectedHotel.value ? '已選' : '未填'}`)
   return tags
+})
+// 住宿卡沒出現時講原因，不要讓人猜：天數不夠／選了第二城
+const multiBaseCapable = computed(() =>
+  !isCustomDestination.value && !localRoute.value ? multiBaseCityFor(selectedCity.value) : null)
+const stayHint = computed(() => {
+  if (!multiBaseCapable.value || multiBaseCity.value) return ''
+  if (isMultiCity.value) return '兩個城市的行程照兩城分晚數，不再另外選中途過夜的地方。'
+  if (selectedDays.value < MULTI_BASE_MIN_DAYS) {
+    const places = multiBaseCapable.value.regions.slice(1).map((r) => r.label).join('、')
+    return `${MULTI_BASE_MIN_DAYS} 天以上可以選中途換飯店，住${places}。`
+  }
+  return ''
 })
 const id = (name: string) => `${props.idPrefix}-${name}`
 const cardClass = 'rounded-[20px] border border-[#D7E1E8] bg-white p-4 text-left sm:p-5'
@@ -263,6 +277,8 @@ function toggleWishPlace(place: Place) {
         @update-stays="updateBaseStays"
       />
     </div>
+
+    <p v-if="stayHint" class="text-desc px-1 text-[#566C7C]">{{ stayHint }}</p>
 
     <!-- 這趟最想做的事：具體地點用勾的，不用展開就看得到（東京、京阪神、首爾） -->
     <div v-if="mustDoOptions.length" :class="cardClass">

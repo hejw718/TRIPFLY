@@ -78,6 +78,15 @@ function toggleRegion(index: number) {
 function setNights(region: number, nights: number) {
   emit("updateStays", props.stays.map((s) => (s.region === region ? { ...s, nights } : s)));
 }
+function moveStay(region: number, delta: -1 | 1) {
+  const mid = props.stays.filter((s) => sameAirport.value || s.region !== outRegion.value);
+  const tail = props.stays.filter((s) => !sameAirport.value && s.region === outRegion.value);
+  const at = mid.findIndex((s) => s.region === region);
+  const to = at + delta;
+  if (at < 0 || to < 0 || to >= mid.length) return;
+  [mid[at], mid[to]] = [mid[to], mid[at]];
+  emit("updateStays", [...mid, ...tail]);
+}
 function removeStay(region: number) {
   emit("updateStays", props.stays.filter((s) => s.region !== region));
 }
@@ -191,7 +200,7 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
       </p>
 
       <div class="mt-3 flex flex-col gap-2">
-        <div v-for="row in stayRows" :key="row.region" class="flex items-center gap-2">
+        <div v-for="(row, rowIdx) in stayRows" :key="row.region" class="flex items-center gap-2">
           <span class="text-body min-w-0 flex-1 text-[#1E3240]">
             {{ row.label }}
             <span v-if="row.isOutRegion" class="text-mini text-[#8FA4B3]">回程機場</span>
@@ -219,6 +228,24 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
               ＋
             </button>
           </div>
+          <span v-if="stayRows.length > 1 && !row.isOutRegion" class="flex shrink-0 flex-col">
+            <button
+              type="button"
+              class="flex h-[15px] w-[22px] items-center justify-center text-mini text-[#8FA4B3] disabled:opacity-25"
+              :disabled="rowIdx === 0"
+              :aria-label="`${row.label}往前排`"
+              :data-testid="`base-move-up-${city.regions[row.region].key}`"
+              @click="moveStay(row.region, -1)"
+            >▲</button>
+            <button
+              type="button"
+              class="flex h-[15px] w-[22px] items-center justify-center text-mini text-[#8FA4B3] disabled:opacity-25"
+              :disabled="rowIdx >= stayRows.filter((r) => !r.isOutRegion).length - 1"
+              :aria-label="`${row.label}往後排`"
+              :data-testid="`base-move-down-${city.regions[row.region].key}`"
+              @click="moveStay(row.region, 1)"
+            >▼</button>
+          </span>
           <button
             type="button"
             class="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[#8FA4B3]"

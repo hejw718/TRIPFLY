@@ -82,6 +82,9 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   // 班機時間預設午去午回估算；已訂直接改時間框，還沒訂點快選時段
   const flightArrivalTime = ref('14:00')
   const flightDepartureTime = ref('14:00')
+  /** 使用者真的改過班機時間（預設 14:00 是估算，不要在標籤上冒充已填） */
+  const flightTimeTouched = ref(false)
+  watch([flightArrivalTime, flightDepartureTime], () => { flightTimeTouched.value = true })
 
   // 當地路線（一日遊、Pass 路線）：不排航班和住宿
   const localRoute = ref(false)
@@ -465,6 +468,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     hotelSwitchChoice.value = 'auto'
     flightArrivalTime.value = '14:00'
     flightDepartureTime.value = '14:00'
+    flightTimeTouched.value = false
     localRoute.value = false
     selectedWishlist.value = []
     selectedHotel.value = null
@@ -598,6 +602,7 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     baseRegionSightCounts,
     flightArrivalTime,
     flightDepartureTime,
+    flightTimeTouched,
     hasKnownFlight,
     currentFlightPayload,
     travelMonth,
