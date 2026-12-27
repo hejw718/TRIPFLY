@@ -67,38 +67,36 @@ const hoursLine = computed(() => {
 
 <template>
   <article class="flex flex-col overflow-hidden rounded-[20px] border border-[#D7E1E8] bg-white">
-    <div v-if="photo" class="relative">
+    <div class="relative">
       <img
+        v-if="photo"
         :src="photo"
         :alt="`${place.name}照片`"
         loading="lazy"
         class="h-44 w-full object-cover sm:h-52"
         @error="($event.target as HTMLImageElement).style.display = 'none'"
       >
+      <span
+        v-else
+        class="flex h-44 w-full items-center justify-center sm:h-52"
+        :style="{ backgroundColor: tint }"
+      >
+        <img
+          v-if="sticker"
+          :src="sticker"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          class="h-28 w-28 object-contain sm:h-32 sm:w-32"
+          @error="($event.target as HTMLImageElement).style.display = 'none'"
+        >
+      </span>
       <span class="absolute left-4 top-4 inline-flex rounded-full bg-white/90 px-3 py-1 text-mini text-[#33475B] backdrop-blur">
         {{ poolBadgeLabel(place) }}
       </span>
     </div>
     <div class="flex flex-1 items-start gap-3.5 p-5 pb-4">
-      <span
-        v-if="!photo && sticker"
-        class="flex h-28 w-28 shrink-0 items-center justify-center rounded-2xl sm:h-32 sm:w-32"
-        :style="{ backgroundColor: tint }"
-      >
-        <img
-          :src="sticker"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          class="h-20 w-20 object-contain sm:h-24 sm:w-24"
-          @error="($event.target as HTMLImageElement).style.display = 'none'"
-        >
-      </span>
-
       <div class="min-w-0 flex-1">
-        <span v-if="!photo" class="inline-flex rounded-full px-3 py-1 text-mini" :class="badgeClass">
-          {{ poolBadgeLabel(place) }}
-        </span>
         <h2 class="mt-1.5 text-card font-bold text-[#1E3240]">{{ place.name }}</h2>
         <p v-if="place.localName" class="mt-0.5 text-label text-[#8FA4B3]">{{ place.localName }}</p>
         <p class="mt-1.5 text-desc text-[#33475B]">{{ place.summary }}</p>
