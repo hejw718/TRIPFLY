@@ -29,6 +29,37 @@ describe('福岡補池 2026-12-23', () => {
       expect(ids.filter((x) => x === id)).toHaveLength(1)
     }
   })
+  it('2026-12-27 美食紀錄 7 家入池、點心不當正餐', () => {
+    const ids = ['kyushu-saigonoitteki', 'kyushu-komeraku-hakata', 'kyushu-nikuichi-hakata', 'kyushu-im-donut-tenjin', 'kyushu-hachibei-hakata', 'kyushu-tyson-hakata', 'kyushu-teradaya-dazaifu']
+    for (const id of ids) {
+      const p = pool.find((x) => x.id === id)
+      expect(p, id).toBeTruthy()
+      expect(p!.checkedAt).toBe('2026-12-27')
+      expect(p!.nearestStation).toBeTruthy()
+      expect(p!.openHours).not.toBe('依官方公告')
+    }
+    expect(pool.find((p) => p.id === 'kyushu-im-donut-tenjin')!.category).toBe('景點')
+    expect(pool.find((p) => p.id === 'kyushu-teradaya-dazaifu')!.category).toBe('景點')
+    expect(pool.find((p) => p.id === 'kyushu-nikuichi-hakata')!.tips).toContain('TableCheck')
+  })
+  it('2026-12-27 追加美食入池、點心歸景點、由布院不混市區', () => {
+    const ids = ['kyushu-itookashi','kyushu-sushikin','kyushu-kanetora-tenjin','kyushu-torimabushi','kyushu-tsuboya-nakasu','kyushu-bread-espresso-hakata','kyushu-sansui-coffee','kyushu-mignon-hakata','kyushu-little-stand-daimyo','kyushu-and-locals-ohori','kyushu-fuk-coffee','kyushu-jiichiro-hakata','kyushu-umeyama-teppei','kyushu-genki-ippai','kyushu-daitoen-gion','kyushu-tenzan-dazaifu','kyushu-oigen-dazaifu','kyushu-kawaya-gion','kyushu-menya-ishii','kyushu-shinshin-tenjin','kyushu-dacomecca','kyushu-shokudo-owan','kyushu-kisuimaru-nakasu','kyushu-bikkuritei-akasaka','kyushu-yamaya-zen']
+    for (const id of ids) {
+      const p = pool.find((x) => x.id === id)
+      expect(p, id).toBeTruthy()
+      expect(p!.checkedAt).toBe('2026-12-27')
+      expect(p!.nearestStation).toBeTruthy()
+      expect(p!.tips).toContain('\n')
+    }
+    for (const id of ['kyushu-mignon-hakata','kyushu-fuk-coffee','kyushu-dacomecca','kyushu-tenzan-dazaifu']) {
+      expect(pool.find((p) => p.id === id)!.category).toBe('景點')
+    }
+    expect(pool.find((p) => p.id === 'kyushu-fuk-coffee')!.tips).toContain('CHAI LATTE不要點')
+    expect(pool.some((p) => p.id === 'kyushu-cucuchi-yufuin')).toBe(false)
+    const yufuin = getRecommendedPlacesForDestination('kansai', '由布院')
+    expect(yufuin.some((p) => p.id === 'kyushu-cucuchi-yufuin')).toBe(true)
+    expect(yufuin.some((p) => p.id === 'kyushu-telato-yufuin')).toBe(true)
+  })
   it('牡蠣小屋只在冬季月份、屋台傍晚', () => {
     expect(pool.find((p) => p.id === 'kyushu-itoshima-oyster')!.openMonths).toEqual([10, 11, 12, 1, 2, 3, 4])
     expect(pool.find((p) => p.id === 'kyushu-nakasu-yatai')!.bestTime).toBe('evening')
