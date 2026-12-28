@@ -1,30 +1,16 @@
 <script setup lang="ts">
-// STEP2 同行成員（家庭角色）：收合摘要，展開調整；影響步調與長輩階梯警告
+// STEP2 同行成員（家庭角色）：直接攤開調整（2026-12-28 拿掉收合）；影響步調與長輩階梯警告
 import { FAMILY_MEMBER_ROWS } from '~/utils/familyRecommender'
 const props = defineProps<{ members?: Record<string, number>; readonly?: boolean }>()
 const emit = defineEmits<{ (e: 'adjust', key: string, delta: number): void }>()
 // 稱呼與年紀跟建立表單同一份
 const MEMBER_ROWS = FAMILY_MEMBER_ROWS
-const summary = computed(() => {
-  const m = props.members || {}
-  const parts: string[] = []
-  if (m.adults) parts.push(`${m.adults} 位大人`)
-  if (m.seniors) parts.push(`阿公阿嬤 ${m.seniors} 位`)
-  if (m.teens) parts.push(`青少年 ${m.teens} 位`)
-  if (m.kids) parts.push(`小朋友 ${m.kids} 位`)
-  if (m.toddlers) parts.push(`小小孩 ${m.toddlers} 位`)
-  return parts.join('、') || '2 位大人'
-})
 const count = (key: string) => props.members?.[key] ?? (key === 'adults' ? 2 : 0)
 </script>
 
 <template>
-  <div class="paper-panel p-3.5 space-y-2.5">
-    <details>
-      <summary class="text-card cursor-pointer list-none font-bold text-[#1E3240]">
-        同行成員 <span class="text-desc ml-1 font-normal text-[#566C7C]">{{ summary }}・點此調整</span>
-      </summary>
-      <p class="text-desc mt-1 text-[#566C7C]">影響步調；有阿公阿嬤會避開階梯多的站</p>
+  <div class="space-y-2" data-testid="members-panel">
+      <h3 class="text-card font-bold text-[#1E3240]">同行成員 <span class="text-desc font-normal text-[#566C7C]">影響步調；有阿公阿嬤會避開階梯多的站</span></h3>
       <div class="divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
         <div v-for="row in MEMBER_ROWS" :key="row.key" class="flex h-11 items-center justify-between gap-3 px-3.5">
           <p class="text-desc whitespace-nowrap text-[#1E3240]">{{ row.label }} <span class="text-mini text-[#566C7C]">{{ row.ages }}</span></p>
@@ -35,6 +21,5 @@ const count = (key: string) => props.members?.[key] ?? (key === 'adults' ? 2 : 0
           </div>
         </div>
       </div>
-    </details>
   </div>
 </template>

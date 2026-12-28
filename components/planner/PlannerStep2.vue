@@ -5,7 +5,6 @@
 import TripKindPicker from "~/components/ui/TripKindPicker.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
-import PlannerSectionToggle from "~/components/planner/PlannerSectionToggle.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import PlannerMembersPanel from "~/components/planner/PlannerMembersPanel.vue";
@@ -213,35 +212,7 @@ const hasFlightData = computed(() => {
   );
 });
 
-// Step 2 四區收合：填過的預設展開、空的收合（沿用 flightDetailsOpen 的慣例），
-// 回頭編輯的人不會覺得資料不見了；摘要行讓收起來的區塊也看得出填了沒。
-const membersOpen = ref(false);
-const flightOpen = ref(hasFlightDetails() || Boolean(props.state.flight));
-const hotelOpen = ref(props.allHotels.length > 0);
-const transportOpen = ref(Boolean(props.state.carRental));
-
-const membersSummary = computed(() => {
-  const m = membersForPanel.value;
-  const total = m ? Object.values(m).reduce((sum, n) => sum + (Number(n) || 0), 0) : 0;
-  const kind = isLocal.value ? "只排當地" : "一般旅程";
-  return total > 0 ? `${total} 人 · ${kind}` : kind;
-});
-
-const flightSummary = computed(() => {
-  const f = props.state.flight;
-  if (!f || !hasFlightData.value) return "未填";
-  const parts = [
-    f.arrivalTime ? `抵達 ${f.arrivalTime}` : "",
-    f.departureTime ? `回程 ${f.departureTime}` : "",
-  ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "已填";
-});
-
-const hotelSummary = computed(() =>
-  props.allHotels.length > 0 ? `共 ${props.allHotels.length} 間` : "未填",
-);
-
-// 機場交通卡兩個分支（機場進城／租車）共用一個收合標題；
+// 機場交通卡兩個分支（機場進城／租車）共用一個標題；
 // 分支條件抽成 computed，標題跟內容就不會各判各的。
 const showAirportTransit = computed(
   () =>
@@ -252,10 +223,6 @@ const showAirportTransit = computed(
     !isLocal.value,
 );
 const transportLabel = computed(() => (showAirportTransit.value ? "機場進城" : "租車"));
-const transportSummary = computed(() => {
-  if (showAirportTransit.value) return "大眾運輸模式";
-  return props.state.carRental ? "已填寫" : "未填";
-});
 </script>
 
 <template>
@@ -270,14 +237,7 @@ const transportSummary = computed(() => {
         </p>
       </div>
 
-      <PlannerSectionToggle
-        label="同行成員與行程類型"
-        :summary="membersSummary"
-        :open="membersOpen"
-        data-testid="members-section-toggle"
-        @toggle="membersOpen = !membersOpen"
-      />
-      <div v-show="membersOpen" class="space-y-4">
+      <div class="space-y-5">
         <PlannerMembersPanel :members="membersForPanel" :readonly="readonly" @adjust="(key, delta) => emit('adjustMember', key, delta)" />
 
         <!-- 行程類型：一般旅程，或只排當地（一日遊、Pass 路線，不排航班住宿） -->
@@ -308,15 +268,8 @@ const transportSummary = computed(() => {
     <!-- 去回程航班（選填）：先選大概時段（或截圖自動填），登機證就是摘要；班號、起降時間、行李要填再展開。
          只排當地不顯示 -->
     <div v-if="!isLocal" class="paper-panel p-5 sm:p-6 space-y-4">
-      <PlannerSectionToggle
-        label="去回程航班"
-        hint="（選填）"
-        :summary="flightSummary"
-        :open="flightOpen"
-        data-testid="flight-section-toggle"
-        @toggle="flightOpen = !flightOpen"
-      >
-        <template #action>
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-card font-bold text-[#1E3240]">去回程航班 <span class="text-desc font-normal text-[#566C7C]">選填</span></h3>
           <button
             v-if="state.flight && hasFlightData && !readonly"
             type="button"
@@ -325,9 +278,8 @@ const transportSummary = computed(() => {
           >
             清除航班
           </button>
-        </template>
-      </PlannerSectionToggle>
-      <div v-show="flightOpen" class="space-y-4">
+      </div>
+      <div class="space-y-4">
         <button
           v-if="!readonly"
           type="button"
@@ -472,19 +424,13 @@ const transportSummary = computed(() => {
 
     </div>
 
-      <!-- 住宿、機場交通兩張卡並排（手機上下排）；items-start 讓收合的那張不被展開的撐高留白 -->
-      <div class="text-desc grid grid-cols-1 items-start md:grid-cols-2 gap-4">
+      <!-- 住宿、機場交通兩張卡並排（手機上下排），桌機兩張一樣高 -->
+      <div class="text-desc grid grid-cols-1 md:grid-cols-2 gap-4">
 
         <!-- ② 住宿（支援多間飯店與各自入住／退房天數）；只排當地不顯示 -->
         <div v-if="!isLocal" class="paper-panel p-5 flex flex-col justify-between gap-3">
-          <PlannerSectionToggle
-            label="住宿"
-            :summary="hotelSummary"
-            :open="hotelOpen"
-            data-testid="hotel-section-toggle"
-            @toggle="hotelOpen = !hotelOpen"
-          />
-          <div v-show="hotelOpen" class="space-y-1.5">
+          <h3 class="text-card font-bold text-[#1E3240]">住宿 <span class="text-desc font-normal text-[#566C7C]">選填</span></h3>
+          <div class="space-y-1.5">
             <!-- 多間飯店列表 -->
             <ul v-if="allHotels.length > 0" class="space-y-2">
               <li
@@ -667,14 +613,8 @@ const transportSummary = computed(() => {
 
         <!-- ③ 依移動模式智慧切換：自駕模式顯示「租車」，大眾運輸模式顯示「機場交通／接送」 -->
         <div class="paper-panel p-5 flex flex-col justify-between gap-3">
-          <PlannerSectionToggle
-            :label="transportLabel"
-            :summary="transportSummary"
-            :open="transportOpen"
-            data-testid="transport-section-toggle"
-            @toggle="transportOpen = !transportOpen"
-          />
-          <div v-show="transportOpen" class="flex flex-1 flex-col justify-between gap-3">
+          <h3 class="text-card font-bold text-[#1E3240]">{{ transportLabel }} <span class="text-desc font-normal text-[#566C7C]">選填</span></h3>
+          <div class="flex flex-1 flex-col justify-between gap-3">
             <!-- 情境 A：大眾運輸模式且未填租車 → 顯示實用的機場快線／接送（自訂目的地無內建機場交通，不顯示釜山方案） -->
             <template v-if="showAirportTransit">
               <div class="space-y-1">
