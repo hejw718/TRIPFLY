@@ -164,8 +164,8 @@ onBeforeUnmount(() => {
 
     <!-- 標題區塊：釜山用城市插畫主視覺（左文右圖），其他城市實景封面 -->
     <header
-      class="guide-hero -mx-5 px-5 pb-8 pt-2 sm:-mx-8 sm:px-8"
-      :class="heroIllustration ? 'grid items-center gap-6 sm:grid-cols-[1.15fr_0.85fr]' : 'space-y-6'"
+      class="guide-hero -mx-5 px-5 pt-2 sm:-mx-8 sm:px-8"
+      :class="heroIllustration ? 'grid grid-cols-[1fr_auto] items-center gap-4 pb-5 sm:grid-cols-[1.3fr_0.7fr] sm:gap-6 sm:pb-8' : 'space-y-6 pb-8'"
     >
       <div class="space-y-3">
         <p v-if="!heroIllustration" class="flex flex-wrap gap-1.5">
@@ -184,14 +184,14 @@ onBeforeUnmount(() => {
       </div>
       <figure
         v-if="heroIllustration"
-        class="doodle-card flex items-center justify-center bg-[#F6F1E7] px-6 py-5"
+        class="doodle-card flex items-center justify-center bg-[#F6F1E7] px-3 py-3 sm:px-5 sm:py-4"
       >
         <img
           :src="heroIllustration"
           :alt="`${guide.cityName}城市插畫：廣安大橋、燈塔與彩色屋`"
           width="420"
           height="315"
-          class="w-full max-w-[360px]"
+          class="w-[118px] sm:w-full sm:max-w-[260px]"
         />
       </figure>
       <figure v-else class="overflow-hidden rounded-[24px] border-[1.5px] border-[#3D2C24] bg-[#EDE6DA] shadow-[0_3px_0_#3D2C24]">
