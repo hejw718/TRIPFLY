@@ -72,12 +72,12 @@ const hasDetails = computed(
         :src="photo"
         :alt="`${place.name}照片`"
         loading="lazy"
-        class="aspect-[16/10] w-full object-cover"
+        class="aspect-[16/9] w-full object-cover"
         @error="photoFailed = true"
       >
       <span
         v-else
-        class="flex aspect-[16/10] w-full items-center justify-center"
+        class="flex h-28 w-full items-center justify-center"
         :style="{ backgroundColor: tint }"
       >
         <img
@@ -86,19 +86,19 @@ const hasDetails = computed(
           alt=""
           aria-hidden="true"
           loading="lazy"
-          class="h-24 w-24 object-contain sm:h-28 sm:w-28"
+          class="h-20 w-20 object-contain"
           @error="($event.target as HTMLImageElement).style.display = 'none'"
         >
       </span>
-      <span class="absolute left-3 top-3 inline-flex max-w-[calc(100%-24px)] truncate rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
+      <span class="absolute left-3 top-2.5 inline-flex max-w-[calc(100%-24px)] truncate rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
         {{ poolBadgeLabel(place) }}・脆友推薦
       </span>
     </div>
 
-    <div class="flex flex-1 flex-col p-4 pb-3">
+    <div class="flex flex-1 flex-col px-4 pt-3 pb-2.5">
       <h3 class="text-card font-bold text-[#3D2C24]">{{ place.name }}</h3>
       <p v-if="pitch" class="mt-1 line-clamp-2 text-desc text-[#54473F]">{{ pitch }}</p>
-      <p v-if="metaParts.length" class="mt-2 truncate text-mini text-[#736862]">
+      <p v-if="metaParts.length" class="mt-1.5 truncate text-mini text-[#736862]">
         {{ metaParts.join(' · ') }}
       </p>
     </div>

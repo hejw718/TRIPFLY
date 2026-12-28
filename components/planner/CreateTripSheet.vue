@@ -33,6 +33,14 @@ function close() {
   emit('close')
 }
 
+function onKeydown(event: KeyboardEvent) {
+  if (!props.open || step.value !== 'auto') return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    goBack()
+  }
+}
+
 watch(
   () => props.open,
   async (open) => {
@@ -43,14 +51,20 @@ watch(
       step.value = 'choose'
       creator.resetForm()
       previouslyFocused = document.activeElement as HTMLElement | null
+      document.addEventListener('keydown', onKeydown)
       await nextTick()
       closeButtonRef.value?.focus({ preventScroll: true })
     } else {
+      document.removeEventListener('keydown', onKeydown)
       previouslyFocused?.focus?.({ preventScroll: true })
       previouslyFocused = null
     }
   }
 )
+
+onBeforeUnmount(() => {
+  if (import.meta.client) document.removeEventListener('keydown', onKeydown)
+})
 
 function startBlank() {
   trackEvent('trip_create_method', { entry: props.entry || 'create_sheet', method: 'blank' })
@@ -71,6 +85,7 @@ async function generateAutoTrip() {
   <BottomSheet
     :open="open"
     label="建立新行程"
+    :close-on-esc="step === 'choose'"
     :panel-class="step === 'auto' ? 'h-[92%] overflow-hidden sm:h-[min(86dvh,720px)] sm:max-w-lg' : 'overflow-hidden sm:max-w-lg'"
     @close="close"
   >

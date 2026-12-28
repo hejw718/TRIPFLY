@@ -262,7 +262,7 @@ onMounted(() => {
       </p>
     </div>
 
-    <!-- 搜尋框 -->
+    <!-- 搜尋框：乾淨細框，不跟頁首黑線打架 -->
     <label class="sr-only" for="pool-search">搜尋景點餐廳</label>
     <input
       id="pool-search"
@@ -270,11 +270,11 @@ onMounted(() => {
       type="search"
       aria-label="搜尋景點餐廳"
       placeholder="搜名稱、車站、料理、關鍵字"
-      class="mt-4 h-11 w-full rounded-full border-[1.5px] border-[#3D2C24] bg-white px-5 text-body text-[#3D2C24] shadow-[0_2px_0_#3D2C24] focus:outline-none focus:ring-2 focus:ring-[#5E806C]/40"
+      class="mt-3 h-10 w-full rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-4 text-body text-[#3D2C24] focus:border-[#3D2C24] focus:outline-none"
     >
 
-    <!-- 分類與場景膠囊（sticky） -->
-    <div class="sticky top-[98px] z-20 -mx-5 mt-4 border-y-[1.5px] border-[#3D2C24] bg-[#FAF8F3] px-5 py-2.5 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-[72px]">
+    <!-- 分類與場景膠囊（只黏這一排，避免手機 sticky 吃掉 1/3 螢幕） -->
+    <div class="sticky top-[98px] z-20 -mx-5 mt-2.5 border-b border-[#EDE6DA] bg-[#FAF8F3] px-5 py-2 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-[72px]">
       <div
         role="radiogroup"
         aria-label="景點餐廳分類與情境"
@@ -297,31 +297,31 @@ onMounted(() => {
           </span>
         </button>
       </div>
+    </div>
 
-      <!-- 地區膠囊：跟分類／場景疊加 -->
-      <div
-        v-if="regions.length"
-        role="radiogroup"
-        aria-label="地區"
-        class="mt-2 flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
+    <!-- 地區膠囊：不在精選首屏跟分類擠成兩排；切分類或捲到地區清單才需要篩地區 -->
+    <div
+      v-if="regions.length && !isFeaturedLanding"
+      role="radiogroup"
+      aria-label="地區"
+      class="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
+    >
+      <button
+        v-for="r in [{ id: 'all', label: '全部地區' }, ...regions]"
+        :key="r.id"
+        type="button"
+        role="radio"
+        :aria-checked="region === r.id"
+        :disabled="r.id !== 'all' && regionCounts[r.id] === 0"
+        class="chip-filter disabled:opacity-40"
+        :class="region === r.id ? 'chip-filter-active' : ''"
+        @click="setRegion(r.id)"
       >
-        <button
-          v-for="r in [{ id: 'all', label: '全部地區' }, ...regions]"
-          :key="r.id"
-          type="button"
-          role="radio"
-          :aria-checked="region === r.id"
-          :disabled="r.id !== 'all' && regionCounts[r.id] === 0"
-          class="chip-filter disabled:opacity-40"
-          :class="region === r.id ? 'chip-filter-active' : ''"
-          @click="setRegion(r.id)"
-        >
-          {{ r.label }}
-          <span class="font-mono-num text-mini" :class="region === r.id ? 'text-[#4A6B5D]' : 'text-[#736862]'">
-            {{ regionCounts[r.id] }}
-          </span>
-        </button>
-      </div>
+        {{ r.label }}
+        <span class="font-mono-num text-mini" :class="region === r.id ? 'text-[#4A6B5D]' : 'text-[#736862]'">
+          {{ regionCounts[r.id] }}
+        </span>
+      </button>
     </div>
 
     <!-- 本週脆友推薦（只在精選狀態、無搜尋、無地區篩選時出現；無副標、無日期句） -->
@@ -365,8 +365,33 @@ onMounted(() => {
         <span class="font-mono-num text-label text-[#736862]">{{ rows.length }} 個</span>
       </div>
 
+      <!-- 精選頁的地區快速篩選放「全部地點・照地區找」標題下方，不搶首屏 -->
+      <div
+        v-if="regions.length && isFeaturedLanding"
+        role="radiogroup"
+        aria-label="地區"
+        class="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
+      >
+        <button
+          v-for="r in [{ id: 'all', label: '全部地區' }, ...regions]"
+          :key="r.id"
+          type="button"
+          role="radio"
+          :aria-checked="region === r.id"
+          :disabled="r.id !== 'all' && regionCounts[r.id] === 0"
+          class="chip-filter disabled:opacity-40"
+          :class="region === r.id ? 'chip-filter-active' : ''"
+          @click="setRegion(r.id)"
+        >
+          {{ r.label }}
+          <span class="font-mono-num text-mini" :class="region === r.id ? 'text-[#4A6B5D]' : 'text-[#736862]'">
+            {{ regionCounts[r.id] }}
+          </span>
+        </button>
+      </div>
+
       <!-- 市區（依地區分組；無地區定義的城市整城一組） -->
-      <div v-if="cityRegionGroups.length" :class="isFeaturedLanding ? 'mt-4 space-y-6' : 'mt-4 space-y-6'">
+      <div v-if="cityRegionGroups.length" class="mt-4 space-y-6">
         <section v-for="group in cityRegionGroups" :key="group.id">
           <div v-if="group.label" class="mb-2.5 flex items-baseline justify-between gap-2">
             <h3 class="text-card font-bold text-[#3D2C24]">{{ group.label }}</h3>
@@ -403,16 +428,18 @@ onMounted(() => {
     </template>
     <p v-else class="mt-10 text-center text-desc text-[#A89C90]">這個城市沒有符合的景點餐廳，換個關鍵字試試。</p>
 
-    <!-- 底部黏性 CTA：不擋最後一張卡（上方已留 pb-24） -->
-    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <NuxtLink
-        :to="bottomCtaHref"
-        data-testid="pool-bottom-cta"
-        class="btn-ink doodle-press pointer-events-auto h-11 px-6 text-label shadow-[0_3px_0_#3D2C24,0_8px_20px_rgba(61,44,36,0.18)]"
-        @click="onBottomCtaClick"
-      >
-        挑好了？把想吃的丟進來排順 →
-      </NuxtLink>
+    <!-- 底部貼底導流列：獨立白底＋頂線，不浮在卡片中間壓圖 -->
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-[#3D2C24] bg-[#FAF8F3] px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+      <div class="mx-auto flex max-w-5xl justify-center">
+        <NuxtLink
+          :to="bottomCtaHref"
+          data-testid="pool-bottom-cta"
+          class="btn-ink doodle-press h-10 w-full max-w-md px-5 text-label"
+          @click="onBottomCtaClick"
+        >
+          挑好了？把想吃的丟進來排順 →
+        </NuxtLink>
+      </div>
     </div>
 
     <PoolAddToTripSheet

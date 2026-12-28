@@ -125,13 +125,14 @@ function pickSingleWeek(
     const bRecent = recentPenalty.get(b.id) ?? 0
     if (aRecent !== bRecent) return aRecent - bRecent
 
-    const aFresh = isFreshThisWeek(a) ? 0 : 1
-    const bFresh = isFreshThisWeek(b) ? 0 : 1
-    if (aFresh !== bFresh) return aFresh - bFresh
-
+    // 大卡沒實景照會變成一大片空底＋小貼紙，所以有實景照的優先於沒照片的
     const aPhoto = photoIds.has(a.id) ? 0 : 1
     const bPhoto = photoIds.has(b.id) ? 0 : 1
     if (aPhoto !== bPhoto) return aPhoto - bPhoto
+
+    const aFresh = isFreshThisWeek(a) ? 0 : 1
+    const bFresh = isFreshThisWeek(b) ? 0 : 1
+    if (aFresh !== bFresh) return aFresh - bFresh
 
     return (randById.get(a.id) ?? 0) - (randById.get(b.id) ?? 0)
   }

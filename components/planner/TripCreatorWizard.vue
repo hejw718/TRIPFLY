@@ -626,7 +626,7 @@ function shortcut() {
         <!-- 8 總覽：每一列點了回去改 -->
         <section v-else key="review" data-testid="wizard-review">
           <h3 class="text-section font-bold text-[#3D2C24]">確認一下，就幫你排</h3>
-          <ul class="mt-3 divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#E3DACB] bg-white">
+          <ul class="mt-3 divide-y divide-[#EDE6DA] overflow-hidden rounded-xl border-[1.5px] border-[#DDD3C4] bg-white">
             <li v-for="id in steps.filter((s) => s !== 'review')" :key="`review-${id}`">
               <button
                 type="button"
@@ -644,10 +644,13 @@ function shortcut() {
       </Transition>
     </div>
 
-    <!-- 底部：主要按鈕固定；看過目的地和日期後，隨時可以直接排 -->
-    <div v-show="!keyboardOpen" class="flex shrink-0 items-center gap-3 border-t border-[#EDE6DA] bg-white px-5 py-3.5">
+    <!-- 底部：主要按鈕固定；鍵盤打開時壓縮內距但維持可見可點 -->
+    <div
+      class="flex shrink-0 items-center gap-3 border-t border-[#EDE6DA] bg-white px-5"
+      :class="keyboardOpen ? 'py-2' : 'py-3.5'"
+    >
       <button
-        v-if="canShortcut"
+        v-if="canShortcut && !keyboardOpen"
         type="button"
         class="text-desc shrink-0 text-[#736862] underline underline-offset-2 hover:text-[#3D2C24]"
         :disabled="generating"
@@ -659,7 +662,8 @@ function shortcut() {
       <button
         type="button"
         :disabled="generating || !canContinue"
-        class="btn btn-brand btn-pill btn-lg btn-h-lg flex-1"
+        class="btn-ink doodle-press flex-1 text-body"
+        :class="keyboardOpen ? 'h-10' : 'h-12'"
         data-testid="wizard-primary"
         @click="primary"
       >
@@ -670,18 +674,14 @@ function shortcut() {
 </template>
 
 <style scoped>
-/* 換題：淡出淡入＋往左滑一點，看得出「下一題」；不喜歡動畫的人直接換 */
+/* 換題只用純 opacity 淡入淡出，避免 iOS Safari 搭配外層捲動／鍵盤調整時 transform 產生殘影疊加 */
 .wizard-q-enter-active,
 .wizard-q-leave-active {
-  transition: opacity 0.16s ease, transform 0.16s ease;
+  transition: opacity 0.14s ease;
 }
-.wizard-q-enter-from {
-  opacity: 0;
-  transform: translateX(12px);
-}
+.wizard-q-enter-from,
 .wizard-q-leave-to {
   opacity: 0;
-  transform: translateX(-12px);
 }
 @media (prefers-reduced-motion: reduce) {
   .wizard-q-enter-active,
