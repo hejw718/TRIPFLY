@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
       <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 行程攻略 / 我的行程 / 分帳） -->
       <nav
         v-if="!isPlannerRoute"
-        class="md:hidden border-t border-[#EDE6DA] bg-white grid grid-cols-5 gap-1 px-2 py-1.5 text-center"
+        class="md:hidden border-t border-[#EDE6DA] bg-white grid grid-cols-5 gap-1 px-4 py-1.5 text-center"
         aria-label="行動版主導覽"
       >
         <NuxtLink
@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
 
     <!-- 文創手帳風頁尾：暖米白底＋頂部 1.5px 炭褐線，只列主要入口與條款 -->
     <footer class="w-full min-w-0 max-w-full border-t-[1.5px] border-[#3D2C24] bg-[#FAF8F3]" :class="isHomePage ? '' : 'mt-10'">
-      <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 sm:px-8" :class="isPlannerRoute ? 'py-6' : 'py-10'">
+      <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 sm:px-8" :class="isPlannerRoute ? 'py-6' : 'pb-20 pt-10 sm:py-10'">
         <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div class="space-y-1.5">
             <div class="flex items-baseline gap-2">

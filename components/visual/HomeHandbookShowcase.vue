@@ -38,6 +38,21 @@ const barcodeRects = (() => {
 })()
 
 const trackRef = ref<HTMLElement | null>(null)
+const activePoster = ref(0)
+function onTrackScroll() {
+  const el = trackRef.value
+  if (!el) return
+  const card = el.querySelector<HTMLElement>('.showcase-poster')
+  const step = card ? card.offsetWidth + 16 : 268
+  activePoster.value = Math.min(POSTERS.length - 1, Math.max(0, Math.round(el.scrollLeft / step)))
+}
+function goPoster(i: number) {
+  const el = trackRef.value
+  if (!el) return
+  const card = el.querySelector<HTMLElement>('.showcase-poster')
+  const step = card ? card.offsetWidth + 16 : 268
+  el.scrollTo({ left: i * step, behavior: 'smooth' })
+}
 const previewPoster = ref<ShowcasePoster | null>(null)
 
 function scrollTrack(dir: -1 | 1) {
@@ -84,6 +99,7 @@ function startWithPoster() {
     <div
       ref="trackRef"
       class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-1 no-scrollbar sm:gap-5"
+      @scroll.passive="onTrackScroll"
     >
       <button
         v-for="p in POSTERS"
@@ -333,6 +349,21 @@ function startWithPoster() {
           </div>
         </div>
       </button>
+    </div>
+
+    <!-- 進度指示：現在看到第幾款，點了可跳過去 -->
+    <div class="flex items-center justify-center gap-1.5 pt-2" role="tablist" aria-label="手冊風格進度">
+      <button
+        v-for="(p, i) in POSTERS"
+        :key="`dot-${p.id}`"
+        type="button"
+        role="tab"
+        :aria-selected="activePoster === i"
+        :aria-label="`看第 ${i + 1} 款：${p.name}`"
+        class="h-2 rounded-full transition-all"
+        :class="activePoster === i ? 'w-6 bg-[#F5E6C4]' : 'w-2 bg-[#FAF8F3]/35 hover:bg-[#FAF8F3]/60'"
+        @click="goPoster(i)"
+      />
     </div>
 
     <!-- 點任一張成品圖放大預覽（使用共用的 BottomSheet，禁止手刻 fixed） -->

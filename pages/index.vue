@@ -201,27 +201,27 @@ const pasteEntry = ref(false)
       <div class="grid grid-cols-2 gap-3 sm:gap-4">
         <button
           type="button"
-          class="flex items-center gap-3 rounded-[20px] bg-[#F6F1E7] px-4 py-3.5 text-left transition-colors hover:bg-[#F1E9D8]"
+          class="flex items-center gap-2.5 rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#F1E4C8] px-3 py-3 text-left shadow-[3px_3px_0_#3D2C24] transition-colors hover:bg-[#EAD9B8] sm:gap-3 sm:px-4 sm:py-3.5"
           data-testid="home-paste-trip"
           @click="pasteEntry = true; showCreateTrip = true"
         >
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E26D5C] text-white" aria-hidden="true">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#3D2C24] bg-[#E26D5C] text-white sm:h-11 sm:w-11" aria-hidden="true">
             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
           </span>
           <span class="min-w-0">
-            <span class="block truncate text-card font-bold">我已經有行程</span>
-            <span class="block truncate text-mini text-[#736862]">貼上連結，幫你整理</span>
+            <span class="block text-[15px] font-black leading-snug text-[#3D2C24] sm:text-card">我已經有行程</span>
+            <span class="block text-mini font-semibold leading-snug text-[#5C4A3F]">貼上連結，幫你整理</span>
           </span>
         </button>
         <NuxtLink
           to="/split"
-          class="flex items-center gap-3 rounded-[20px] bg-[#F6F1E7] px-4 py-3.5 transition-colors hover:bg-[#F1E9D8]"
+          class="flex items-center gap-2.5 rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#DCEFE0] px-3 py-3 shadow-[3px_3px_0_#3D2C24] transition-colors hover:bg-[#CBE3D2] sm:gap-3 sm:px-4 sm:py-3.5"
           data-testid="home-split"
         >
-          <img src="/illustrations/home/split.webp" alt="" width="420" height="315" loading="lazy" decoding="async" class="h-9 w-11 shrink-0 object-contain" />
+          <img src="/illustrations/home/split.webp" alt="" width="420" height="315" loading="lazy" decoding="async" class="h-10 w-11 shrink-0 object-contain sm:h-11 sm:w-12" />
           <span class="min-w-0">
-            <span class="block truncate text-card font-bold">旅遊分帳</span>
-            <span class="block truncate text-mini text-[#736862]">拍收據、輕鬆分帳</span>
+            <span class="block text-[15px] font-black leading-snug text-[#3D2C24] sm:text-card">旅遊分帳</span>
+            <span class="block text-mini font-semibold leading-snug text-[#5C4A3F]">拍收據、輕鬆分帳</span>
           </span>
         </NuxtLink>
       </div>
@@ -270,7 +270,7 @@ const pasteEntry = ref(false)
     </section>
 
     <!-- 6. 出發前先搞懂：城市交通橫滑小卡 -->
-    <section class="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
+    <section class="mx-auto max-w-6xl px-5 pb-20 sm:px-8 sm:pb-12">
       <div class="mb-4 flex items-baseline gap-4">
         <h2 class="text-page font-black">出發前先搞懂</h2>
         <NuxtLink to="/guides" class="ml-auto shrink-0 text-label font-bold text-[#2E5244] underline-offset-4 hover:underline">

@@ -95,11 +95,11 @@ function copyTrip() {
 
     <div class="flex flex-1 flex-col px-4 pt-3 pb-4" :class="compact ? 'max-sm:px-3 max-sm:pb-3' : ''">
       <!-- ② 目的地・天數 -->
-      <p class="truncate text-mini text-[#736862]" data-testid="cover-destination">
+      <p class="text-mini leading-snug text-[#736862]" data-testid="cover-destination">
         {{ destinationLine }}<template v-if="trip.authorName"> · {{ trip.authorName }}</template>
       </p>
       <!-- ③ 主標（連結撐滿整張卡） -->
-      <h3 class="itinerary-card-title mt-1 line-clamp-2 min-h-[2.9em] break-words">
+      <h3 class="itinerary-card-title mt-1 line-clamp-2 min-h-[2.9em] break-words" :class="compact ? 'max-sm:line-clamp-3 max-sm:min-h-[4.2em]' : ''">
         <NuxtLink :to="`/itinerary/${trip.slug}`" class="after:absolute after:inset-0 after:content-['']">{{ trip.title }}</NuxtLink>
       </h3>
       <!-- ④ 一句話亮點 -->
@@ -131,6 +131,9 @@ function copyTrip() {
   transition: transform 300ms ease-out;
 }
 .itin-card:hover .itin-cover { transform: scale(1.03); }
+@media (max-width: 639px) {
+  .itinerary-card-title { font-size: 15px; line-height: 1.4; }
+}
 /* 複製按鈕：按下微縮、變色 */
 .copy-btn { transition: background-color 160ms ease-out, transform 120ms ease-out; }
 .copy-btn:active { transform: scale(0.95); }
