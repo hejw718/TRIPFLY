@@ -182,7 +182,7 @@ const pasteEntry = ref(false)
               <path d="M6 52 C 90 6, 210 58, 306 12" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" />
               <circle cx="52" cy="30" r="5" fill="#E26D5C" />
             </svg>
-            <img src="/illustrations/ip-samoyed-wave.webp" alt="" width="508" height="796" decoding="async" class="mx-auto block w-full pt-4 object-contain sm:pt-6" />
+            <img src="/illustrations/ip-samoyed-wave.webp" alt="" width="528" height="850" decoding="async" class="mx-auto block w-full pt-4 object-contain sm:pt-6" />
           </div>
         </div>
 

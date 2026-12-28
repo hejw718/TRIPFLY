@@ -38,7 +38,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
 </script>
 
 <template>
-  <div class="rounded-xl border border-[#DDD3C4] bg-white p-4 sm:p-5 space-y-4">
+  <div class="space-y-4 rounded-[20px] bg-[#F6F1E7] p-4 sm:p-5">
     <div v-if="!props.embedded" class="space-y-1">
       <h3 class="text-card font-semibold text-[#3D2C24]">釜山 Pass 划不划算？勾勾看</h3>
       <p class="text-desc text-[#736862]">還沒排行程，先算買不買 Pass。勾選不會建立行程；排行程後系統會依你的站點再自動算一次。門票粗估，Pass 是官方價。</p>
@@ -49,11 +49,11 @@ onMounted(() => emit('update:selected', [...selected.value]))
         v-for="place in places"
         :key="place.id"
         type="button"
-        class="min-h-[44px] rounded-full border px-3.5 py-2 text-desc transition-colors"
+        class="min-h-[44px] rounded-full border-[1.5px] px-3.5 py-2 text-desc transition-colors"
         :class="
           selected.includes(place.id)
-            ? 'border-[#3D2C24] bg-[#233034] text-[#FAF8F3]'
-            : 'border-[#DDD3C4] bg-white text-[#54473F]'
+            ? 'border-[#3D2C24] bg-[#233034] font-bold text-[#FAF8F3] shadow-[0_2px_0_#3D2C24]'
+            : 'border-[#3D2C24] bg-white font-medium text-[#54473F] hover:bg-[#FAF8F3]'
         "
         :aria-pressed="selected.includes(place.id)"
         @click="toggle(place.id)"
@@ -67,11 +67,11 @@ onMounted(() => emit('update:selected', [...selected.value]))
         v-for="item in paces"
         :key="item.id"
         type="button"
-        class="min-h-[44px] rounded-full border px-3.5 py-2 text-desc transition-colors"
+        class="min-h-[44px] rounded-full border-[1.5px] px-3.5 py-2 text-desc transition-colors"
         :class="
           pace === item.id
-            ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
-            : 'border-[#DDD3C4] bg-white text-[#54473F]'
+            ? 'border-[#5E806C] bg-[#DCEFE0] font-bold text-[#3D2C24]'
+            : 'border-transparent font-medium text-[#736862] hover:text-[#3D2C24]'
         "
         :aria-pressed="pace === item.id"
         @click="pace = item.id"
@@ -90,8 +90,8 @@ onMounted(() => emit('update:selected', [...selected.value]))
       <div
         v-for="row in result.rows"
         :key="row.variant.id"
-        class="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl px-3.5 py-2.5 text-desc"
-        :class="result.best?.variant.id === row.variant.id ? 'bg-[#EAF2EC] text-[#3D2C24]' : 'bg-[#FAF8F3] text-[#736862]'"
+        class="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[16px] px-3.5 py-2.5 text-desc"
+        :class="result.best?.variant.id === row.variant.id ? 'border-[1.5px] border-[#5E806C] bg-white text-[#3D2C24]' : 'bg-white/60 text-[#736862]'"
       >
         <strong>{{ row.variant.label }}</strong>
         <span class="font-mono-num">約 NT${{ row.totalTwd.toLocaleString() }}</span>
