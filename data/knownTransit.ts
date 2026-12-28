@@ -359,12 +359,12 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   // 江之電鎌倉→長谷約 5 分 ¥200、長谷→鎌倉高校前約 14 分 ¥220、高校前→江之島約 4 分 ¥200、
   // 江之島→藤澤約 10 分 ¥220、のりおりくん一日券 ¥800 四趟以上才划算；
   // 上野→北千住日比谷線換東武伊勢崎線急行到春日部約 43-51 分 ¥610-640，含換乘候車估門到門）
-  { a: 'tokyo-station', b: 'tokyo-kamakura-komachi', transitMinutes: 70, transitLine: 'JR 橫須賀線東京站直達鎌倉（約 60 分 ¥1,040），東口步行進小町通', carMinutes: 90, nameRadiusKm: 1.5 },
-  { a: 'tokyo-kamakura-komachi', b: 'tokyo-kamakura-tsurugaoka', transitMinutes: 12, transitLine: '沿小町通步行往鶴岡八幡宮', carMinutes: 8, nameRadiusKm: 1 },
-  { a: 'tokyo-kamakura-komachi', b: 'tokyo-kamakura-daibutsu', transitMinutes: 25, transitLine: '鎌倉站搭江之電到長谷（約 5 分），步行約 7-10 分到大佛', carMinutes: 15, nameRadiusKm: 1 },
-  { a: 'tokyo-kamakura-daibutsu', b: 'tokyo-kamakura-kokomae', transitMinutes: 30, transitLine: '長谷站搭江之電往藤澤到鎌倉高校前（約 14 分 ¥220）', carMinutes: 15, nameRadiusKm: 1 },
-  { a: 'tokyo-kamakura-kokomae', b: 'tokyo-enoshima', transitMinutes: 25, transitLine: '江之電鎌倉高校前→江之島約 4 分，江之島站步行約 15 分上島', carMinutes: 12, nameRadiusKm: 1.5 },
-  { a: 'tokyo-kamakura-komachi', b: 'tokyo-kamakura-kokomae', transitMinutes: 35, transitLine: '鎌倉站搭江之電往藤澤到鎌倉高校前（約 19 分 ¥260）', carMinutes: 25, nameRadiusKm: 1 },
+  { a: 'tokyo-station', b: 'tokyo-kamakura-komachi', transitMinutes: 70, transitLine: '東京⇄鎌倉：JR 橫須賀線直達約 60 分 ¥1,040（鎌倉站東口步行進小町通）', carMinutes: 90, nameRadiusKm: 1.5 },
+  { a: 'tokyo-kamakura-komachi', b: 'tokyo-kamakura-tsurugaoka', transitMinutes: 12, transitLine: '小町通⇄鶴岡八幡宮：沿小町通步行', carMinutes: 8, nameRadiusKm: 1 },
+  { a: 'tokyo-kamakura-komachi', b: 'tokyo-kamakura-daibutsu', transitMinutes: 25, transitLine: '鎌倉⇄長谷：江之電約 5 分 ¥200（長谷站步行約 7-10 分到大佛）', carMinutes: 15, nameRadiusKm: 1 },
+  { a: 'tokyo-kamakura-daibutsu', b: 'tokyo-kamakura-kokomae', transitMinutes: 30, transitLine: '長谷⇄鎌倉高校前：江之電約 14 分 ¥220', carMinutes: 15, nameRadiusKm: 1 },
+  { a: 'tokyo-kamakura-kokomae', b: 'tokyo-enoshima', transitMinutes: 25, transitLine: '鎌倉高校前⇄江之島：江之電約 4 分（江之島站步行約 15 分上島）', carMinutes: 12, nameRadiusKm: 1.5 },
+  { a: 'tokyo-kamakura-komachi', b: 'tokyo-kamakura-kokomae', transitMinutes: 35, transitLine: '鎌倉⇄鎌倉高校前：江之電約 19 分 ¥260', carMinutes: 25, nameRadiusKm: 1 },
   { a: 'tokyo-ueno', b: 'kasukabe-cinema-studio', transitMinutes: 60, transitLine: '日比谷線到北千住，換東武伊勢崎線急行到春日部，步行約 4 分到 LaLa Garden', carMinutes: 70, nameRadiusKm: 2 },
   { a: 'tokyo-ueno', b: 'kasukabe-station', transitMinutes: 55, transitLine: '日比谷線到北千住，換東武伊勢崎線急行到春日部（約 43-51 分）', carMinutes: 70, nameRadiusKm: 2 },
   { a: 'kasukabe-station', b: 'kasukabe-cinema-studio', transitMinutes: 8, transitLine: '步行約 4 分到 LaLa Garden 春日部', carMinutes: 5, nameRadiusKm: 1 },
