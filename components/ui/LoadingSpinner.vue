@@ -27,28 +27,11 @@ withDefaults(
     :aria-label="label || '載入中…'"
   >
     <div class="loading-spinner__inner">
-      <!-- 全頁載入或大型載入：直直走專屬 Q 版小電車沿虛線軌道前進 -->
-      <svg
-        v-if="overlay || size === 'lg'"
-        viewBox="0 0 140 60"
-        class="loading-spinner__train-svg"
-        fill="none"
-        aria-hidden="true"
-      >
-        <line x1="8" y1="50" x2="132" y2="50" stroke="#DDD3C4" stroke-width="2" stroke-linecap="round" />
-        <line x1="8" y1="50" x2="132" y2="50" stroke="#5E806C" stroke-width="2.5" stroke-dasharray="8 8" stroke-linecap="round" class="loading-train-track" />
-        <circle cx="34" cy="24" r="3.5" fill="#DCEFE0" stroke="#3D2C24" stroke-width="1.4" class="loading-train-puff-1" />
-        <circle cx="28" cy="20" r="2.5" fill="#F5E6C4" stroke="#3D2C24" stroke-width="1.2" class="loading-train-puff-2" />
-        <g class="loading-train-body">
-          <rect x="42" y="16" width="56" height="28" rx="9" fill="#DCEFE0" stroke="#3D2C24" stroke-width="2.4" />
-          <rect x="49" y="22" width="12" height="10" rx="2.5" fill="#FAF8F3" stroke="#3D2C24" stroke-width="2" />
-          <rect x="65" y="22" width="12" height="10" rx="2.5" fill="#FAF8F3" stroke="#3D2C24" stroke-width="2" />
-          <rect x="81" y="22" width="11" height="10" rx="2.5" fill="#F5E6C4" stroke="#3D2C24" stroke-width="2" />
-          <line x1="44" y1="37" x2="96" y2="37" stroke="#E26D5C" stroke-width="2.4" />
-          <circle cx="54" cy="45" r="4" fill="#3D2C24" />
-          <circle cx="86" cy="45" r="4" fill="#3D2C24" />
-        </g>
-      </svg>
+      <!-- 全頁載入或大型載入：薩摩耶 IP 走路姿勢沿虛線前進 -->
+      <span v-if="overlay || size === 'lg'" class="loading-spinner__ip" aria-hidden="true">
+        <img src="/illustrations/ip-samoyed-walk.webp" alt="" width="553" height="764" decoding="async" class="loading-spinner__ip-img" />
+        <span class="loading-spinner__ip-track" />
+      </span>
 
       <!-- 按鈕內／小型行內載入：維持俐落圓環不撐高按鈕 -->
       <span v-else class="loading-spinner__ring" aria-hidden="true">
@@ -99,6 +82,34 @@ withDefaults(
   box-shadow: 3px 3px 0 #3d2c24;
 }
 
+.loading-spinner__ip {
+  position: relative;
+  display: block;
+  width: 6.5rem;
+}
+.loading-spinner__ip-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: loading-ip-bob 0.55s ease-in-out infinite;
+}
+.loading-spinner__ip-track {
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background-image: linear-gradient(to right, #5e806c 55%, transparent 45%);
+  background-size: 16px 3px;
+  animation: loading-ip-track 0.8s linear infinite;
+}
+@keyframes loading-ip-bob {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-5px) rotate(1deg); }
+}
+@keyframes loading-ip-track {
+  from { background-position-x: 0; }
+  to { background-position-x: -16px; }
+}
 .loading-spinner__train-svg {
   width: 8.5rem;
   height: 3.75rem;
@@ -216,6 +227,8 @@ withDefaults(
 
 @media (prefers-reduced-motion: reduce) {
   .loading-spinner__ring,
+  .loading-spinner__ip-img,
+  .loading-spinner__ip-track,
   .loading-train-body,
   .loading-train-track,
   .loading-train-puff-1,

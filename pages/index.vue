@@ -176,16 +176,13 @@ const pasteEntry = ref(false)
               <span>5 款手冊風格</span>
             </p>
           </div>
-          <!-- 右側氛圍：既有城市插畫＋行李箱，路線虛線串起來，不用 AI 圖充版面 -->
-          <div class="relative hidden w-[42%] max-w-[380px] shrink-0 self-center min-[480px]:block" aria-hidden="true">
-            <svg class="absolute -top-6 left-0 w-full text-[#B9A88F]" viewBox="0 0 320 60" fill="none">
+          <!-- 右側 IP：湯圓化薩摩耶舉手迎接，路線虛線＋圖釘串氛圍 -->
+          <div class="relative w-[34%] max-w-[150px] shrink-0 self-center sm:w-[36%] sm:max-w-[300px]" aria-hidden="true">
+            <svg class="absolute -top-5 left-0 w-full text-[#B9A88F] sm:-top-7" viewBox="0 0 320 60" fill="none">
               <path d="M6 52 C 90 6, 210 58, 306 12" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" />
               <circle cx="52" cy="30" r="5" fill="#E26D5C" />
             </svg>
-            <div class="flex items-end justify-between pt-8">
-              <img src="/illustrations/home/suitcase.webp" alt="" width="420" height="315" decoding="async" class="w-[46%] object-contain" />
-              <img src="/illustrations/cities/kansai.webp" alt="" width="420" height="315" decoding="async" class="w-[52%] object-contain" />
-            </div>
+            <img src="/illustrations/ip-samoyed-wave.webp" alt="" width="508" height="796" decoding="async" class="mx-auto block w-full pt-4 object-contain sm:pt-6" />
           </div>
         </div>
 

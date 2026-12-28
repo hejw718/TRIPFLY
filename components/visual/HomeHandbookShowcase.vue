@@ -373,7 +373,8 @@ function startWithPoster() {
       max-width="440px"
       @close="previewPoster = null"
     >
-      <div v-if="previewPoster" data-scroll-lock-allow class="space-y-4 overflow-y-auto overscroll-contain pb-2">
+      <div v-if="previewPoster" class="flex min-h-0 flex-1 flex-col px-4">
+        <div data-scroll-lock-allow class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
         <div class="mx-auto w-full max-w-[370px] overflow-hidden rounded-[22px] border-2 border-[#3D2C24] shadow-[0_4px_0_#3D2C24]">
           <!-- 重用同款 100% 原尺寸預覽 -->
           <div v-if="previewPoster.id === 'papercut'" class="flex flex-col bg-[#F3EFE6] text-[#2F3530]">
@@ -499,9 +500,10 @@ function startWithPoster() {
           </div>
         </div>
 
+        </div>
         <button
           type="button"
-          class="btn-ink doodle-press h-12 w-full text-body font-bold"
+          class="btn-ink doodle-press mt-3 h-12 w-full shrink-0 text-body font-bold"
           @click="startWithPoster"
         >
           免費做我的出門手冊
