@@ -38,9 +38,15 @@ describe('慶州在必去清單裡', () => {
     const withGyeongju = days.filter((d) => d.some((p) => p.id.startsWith('busan-gyeongju')))
     expect(withGyeongju.length, '慶州應該集中在一天').toBe(1)
 
+    // 那天不該混進釜山市區的「景點」。餐廳不算：出發前在飯店附近吃早餐、
+    // 回程進市區吃晚餐都是對的——實測 D3 第 1 站就是西面市場的早餐，
+    // 第 2 站才是佛國寺。這條原本連早餐都擋，比後來寫的 gyeongjuDayTrip
+    // 還嚴，兩條標準不一致，錯的是這條。
     const day = withGyeongju[0]
     const strays = day.filter(
-      (p) => p.category !== '住宿區域' && p.category !== '交通樞紐' && !p.id.startsWith('busan-gyeongju')
+      (p) => p.category !== '住宿區域' && p.category !== '交通樞紐'
+        && p.category !== '知名餐廳' && p.category !== '美食商圈'
+        && !p.id.startsWith('busan-gyeongju')
     )
     expect(strays.map((p) => p.name), '慶州那天混到釜山市區的站').toEqual([])
     expect(day.filter((p) => p.id.startsWith('busan-gyeongju')).length).toBeGreaterThanOrEqual(4)
