@@ -26,6 +26,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <!-- Teleport 到 body：頁面轉場的 transform 會讓 fixed 以轉場容器為基準，sheet 會錯位 -->
+  <Teleport to="body">
   <div
     v-if="open"
     class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#233034]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
@@ -46,4 +48,5 @@ onBeforeUnmount(() => {
       <slot />
     </div>
   </div>
+  </Teleport>
 </template>

@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from "vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import SplitBookList from "~/components/split/SplitBookList.vue";
 import SplitCreateForm from "~/components/split/SplitCreateForm.vue";
+import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import { useMySplitBooks } from "~/composables/useMySplitBooks";
 
 useSeoMeta({ title: "旅行分帳", description: "跟旅伴一起記帳、自動算出誰該給誰多少，不用先排行程。" });
@@ -28,7 +29,12 @@ const creating = ref(route.query.new === "1");
     <h1 class="text-page font-bold text-[#3D2C24]">旅行分帳</h1>
     <p class="text-body mt-1 text-[#736862]">跟旅伴一起記帳，自動算出誰該給誰多少。不用先排行程，開好把連結傳給大家就能一起記。</p>
 
-    <template v-if="authReady">
+    <!-- 載入中先給走路薩摩耶，不要只有標題、內容突然跳出來 -->
+    <div v-if="!authReady" class="flex justify-center py-14">
+      <LoadingSpinner size="lg" label="打開帳本中…" />
+    </div>
+
+    <template v-else>
       <!-- 我的帳本：登入後換裝置也找得到 -->
       <section v-if="myBooks.length" class="mt-6 space-y-2" data-testid="my-split-books">
         <div class="flex items-center justify-between gap-2">

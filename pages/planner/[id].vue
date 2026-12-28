@@ -1358,6 +1358,16 @@ function openRouteTextImport(mode: "guide" | "own") {
   routeTextMode.value = mode;
   showRouteTextImport.value = true;
 }
+// 從首頁「我已經有行程」(?import=own) 進來：取消且還沒建任何站就回首頁，
+// 不要把人丟在剛建的空白 Step1（還多一份空白草稿要清）
+const openedViaOwnImport = ref(false);
+function closeRouteTextImport() {
+  showRouteTextImport.value = false;
+  if (openedViaOwnImport.value && totalStopsCount.value === 0 && !state.value.draftTouched) {
+    openedViaOwnImport.value = false;
+    router.push("/");
+  }
+}
 const routeTextExistingPoints = computed(() => tripDayPlaces.value.flat().filter((p) => !isAirportPlace(p)));
 function applyRouteTextImport(sel: RouteTextImportSelection) {
   if (isReadonly.value) return;
@@ -1486,6 +1496,7 @@ function openOwnImportFromQuery() {
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
   if (isReadonly.value) return;
   trackEvent("paste_check_open", { source: typeof route.query.utm_campaign === "string" ? route.query.utm_campaign : "create" });
+  openedViaOwnImport.value = true;
   openRouteTextImport("own");
 }
 onBeforeUnmount(() => stopRemoteWatch?.());
@@ -3617,7 +3628,7 @@ function onAlertAction(key: "rain-swap") {
 
 <template>
   <div
-    class="w-full min-w-0 max-w-6xl mx-auto px-3.5 sm:px-8 pt-6 sm:pt-8 pb-3 sm:pb-4 space-y-5 sm:space-y-6 [overflow-anchor:none]"
+    class="w-full min-w-0 max-w-6xl mx-auto px-3.5 sm:px-8 pt-6 sm:pt-8 pb-28 space-y-5 sm:space-y-6 [overflow-anchor:none]"
     :aria-busy="isInitialLoading"
   >
     <!-- 初始載入：雲端行程還沒回來前不要露出預設的半成品時間軸；
@@ -4712,7 +4723,7 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
       <!-- 四步共用底部固定列：下一步永遠在右下同位置同尺寸；左邊 STEP3 放天數切換、其他步放上一步 -->
-      <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#DDD3C4] bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
+      <div class="fixed inset-x-0 bottom-0 z-[45] border-t-[1.5px] border-[#3D2C24] bg-white shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
         <div class="max-w-6xl mx-auto px-3 sm:px-8 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
           <button
             v-if="plannerStep > 1 && plannerStep !== 3"
@@ -4940,7 +4951,7 @@ function onAlertAction(key: "rain-swap") {
       :own-geo-context="ownGeoContext"
       :current-trip-id="plannerId"
       :current-start-date="state.startDate"
-      @close="showRouteTextImport = false"
+      @close="closeRouteTextImport"
       @apply="applyRouteTextImport"
       @apply-own="applyOwnTripImport"
     />

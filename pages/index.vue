@@ -3,6 +3,7 @@ import ArrowRightIcon from "~/components/ui/ArrowRightIcon.vue";
 import CreateTripSheet from "~/components/planner/CreateTripSheet.vue";
 import ItineraryCard from '~/components/itinerary/ItineraryCard.vue'
 import HomeHandbookShowcase from '~/components/visual/HomeHandbookShowcase.vue'
+import LoadingSpinner from '~/components/ui/LoadingSpinner.vue'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { CITY_GUIDE_LINKS } from '~/data/guideLinks'
 import { CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
@@ -140,6 +141,21 @@ const HomeTripBand = defineAsyncComponent(() => import('~/components/home/HomeTr
 const mounted = ref(false)
 onMounted(() => { mounted.value = true })
 const pasteEntry = ref(false)
+// 已有行程：直接開貼上檢查，不經建立 sheet（sheet 閃一下又跳 planner 會重疊錯位）
+const pasteCreator = useTripCreator({ initialCity: 'busan', initialDays: 3, syncCityWithRecommendation: false })
+// 兩個入口行為一致：點了先出走路薩摩耶 loading，再轉頁，不突然白閃跳走
+const entryLoadingLabel = ref('')
+function startPasteFromHome() {
+  if (entryLoadingLabel.value) return
+  entryLoadingLabel.value = '打開貼上行程…'
+  trackEvent('trip_create_start', { entry: 'home_paste' })
+  pasteCreator.startPasteCheck({ source: 'home_paste' })
+}
+function goSplitFromHome() {
+  if (entryLoadingLabel.value) return
+  entryLoadingLabel.value = '打開旅遊分帳…'
+  router.push('/split')
+}
 
 
 </script>
@@ -200,7 +216,7 @@ const pasteEntry = ref(false)
           type="button"
           class="flex items-center gap-2.5 rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#F1E4C8] px-3 py-3 text-left shadow-[3px_3px_0_#3D2C24] transition-colors hover:bg-[#EAD9B8] sm:gap-3 sm:px-4 sm:py-3.5"
           data-testid="home-paste-trip"
-          @click="pasteEntry = true; showCreateTrip = true"
+          @click="startPasteFromHome"
         >
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#3D2C24] bg-[#E26D5C] text-white sm:h-11 sm:w-11" aria-hidden="true">
             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
@@ -210,17 +226,18 @@ const pasteEntry = ref(false)
             <span class="block text-mini font-semibold leading-snug text-[#5C4A3F]">貼上連結，幫你整理</span>
           </span>
         </button>
-        <NuxtLink
-          to="/split"
+        <button
+          type="button"
           class="flex items-center gap-2.5 rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#DCEFE0] px-3 py-3 shadow-[3px_3px_0_#3D2C24] transition-colors hover:bg-[#CBE3D2] sm:gap-3 sm:px-4 sm:py-3.5"
           data-testid="home-split"
+          @click="goSplitFromHome"
         >
           <img src="/illustrations/home/split.webp" alt="" width="420" height="315" loading="lazy" decoding="async" class="h-10 w-11 shrink-0 object-contain sm:h-11 sm:w-12" />
           <span class="min-w-0">
             <span class="block text-[15px] font-black leading-snug text-[#3D2C24] sm:text-card">旅遊分帳</span>
             <span class="block text-mini font-semibold leading-snug text-[#5C4A3F]">拍收據、輕鬆分帳</span>
           </span>
-        </NuxtLink>
+        </button>
       </div>
     </section>
 
@@ -286,6 +303,8 @@ const pasteEntry = ref(false)
         </NuxtLink>
       </div>
     </section>
+
+    <LoadingSpinner v-if="entryLoadingLabel" overlay opaque size="lg" :label="entryLoadingLabel" />
 
     <CreateTripSheet :open="showCreateTrip" :entry="pasteEntry ? 'home_paste' : 'home_hero'" :initial-action="pasteEntry ? 'paste' : undefined" @close="showCreateTrip = false; pasteEntry = false" />
   </div>

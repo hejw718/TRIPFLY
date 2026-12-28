@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
 
     <!-- 文創手帳風頁尾：暖米白底＋頂部 1.5px 炭褐線，只列主要入口與條款 -->
     <footer class="w-full min-w-0 max-w-full border-t-[1.5px] border-[#3D2C24] bg-[#FAF8F3]" :class="isHomePage ? '' : 'mt-10'">
-      <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 sm:px-8" :class="isPlannerRoute ? 'py-6' : 'pb-20 pt-10 sm:py-10'">
+      <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 sm:px-8" :class="isPlannerRoute ? 'pb-28 pt-6' : 'pb-20 pt-10 sm:py-10'">
         <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div class="space-y-1.5">
             <div class="flex items-baseline gap-2">
