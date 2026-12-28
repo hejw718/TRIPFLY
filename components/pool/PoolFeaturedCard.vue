@@ -16,6 +16,7 @@ const props = defineProps<{ place: PoolPlace }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
 
 const SCENE_SET = new Set<string>(SCENE_TAGS)
+const expanded = ref(false)
 const photoFailed = ref(false)
 const photo = computed(() => (photoFailed.value ? undefined : PLACE_PHOTOS[props.place.id]))
 const sticker = computed(() => stopStickerUrl({ displayName: props.place.name, place: props.place }))
@@ -112,64 +113,73 @@ const hasDetails = computed(
       </p>
     </div>
 
-    <div class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#D9CFC0] px-4 py-3">
-      <details v-if="hasDetails" class="contents text-label text-[#736862]">
-        <summary class="cursor-pointer list-none font-semibold text-[#3D2C24] underline-offset-2 hover:underline">
-          營業與詳情
-        </summary>
-        <div class="order-3 w-full space-y-2 rounded-xl bg-[#FAF8F3] px-3.5 py-3 text-desc text-[#54473F]">
-          <p v-if="place.tips" class="space-y-0.5">
-            <span v-for="(line, i) in tipLines(place.tips)" :key="i" class="block">{{ line }}</span>
-          </p>
-          <dl class="space-y-1 text-mini text-[#736862]">
-            <div v-if="place.openHours" class="flex gap-2">
-              <dt class="shrink-0 font-semibold text-[#3D2C24]">營業</dt>
-              <dd>{{ place.openHours }}</dd>
-            </div>
-            <div v-if="place.estimatedCostTwd > 0" class="flex gap-2">
-              <dt class="shrink-0 font-semibold text-[#3D2C24]">花費</dt>
-              <dd>約 NT$ {{ place.estimatedCostTwd.toLocaleString('zh-TW') }}</dd>
-            </div>
-            <div v-if="needsTicket || freeAdmission" class="flex gap-2">
-              <dt class="shrink-0 font-semibold text-[#3D2C24]">門票</dt>
-              <dd>{{ needsTicket ? '需購票' : '免費' }}</dd>
-            </div>
-          </dl>
-          <div v-if="mapLink || place.bookingUrl || ticketLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">
-            <a
-              v-if="mapLink"
-              :href="mapLink.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-mini font-semibold text-[#4A6B5D] hover:underline"
-            >在地圖開啟 ↗</a>
-            <a
-              v-if="place.bookingUrl"
-              :href="place.bookingUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center rounded-full border border-[#3D2C24]/30 bg-[#F6F1E7] px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]"
-            >CatchTable 抽號／訂位 ↗</a>
-            <a
-              v-for="link in ticketLinks"
-              :key="link.provider"
-              :href="link.url"
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0]/70 px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]"
-            >{{ link.provider }} 購票 ↗</a>
-          </div>
-        </div>
-      </details>
+    <div class="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-[#D9CFC0] px-4 py-3">
+      <button
+        v-if="hasDetails"
+        type="button"
+        :aria-expanded="expanded"
+        class="inline-flex h-10 items-center gap-1 text-label font-semibold text-[#3D2C24] underline-offset-2 hover:underline"
+        @click="expanded = !expanded"
+      >
+        <span>{{ expanded ? '收起詳情' : '營業與詳情' }}</span>
+        <span aria-hidden="true" class="text-mini text-[#736862]">{{ expanded ? '▴' : '▾' }}</span>
+      </button>
       <span v-else />
 
       <button
         type="button"
-        class="btn-ink doodle-press order-2 h-10 px-4 text-label"
+        class="btn-ink doodle-press h-10 px-4 text-label"
         @click="emit('add', place)"
       >
         ＋ 加進行程
       </button>
+    </div>
+
+    <div
+      v-if="hasDetails && expanded"
+      class="space-y-2 border-t border-dashed border-[#D9CFC0] bg-[#FAF8F3] px-4 py-3 text-desc text-[#54473F]"
+    >
+      <p v-if="place.tips" class="space-y-0.5">
+        <span v-for="(line, i) in tipLines(place.tips)" :key="i" class="block">{{ line }}</span>
+      </p>
+      <dl class="space-y-1 text-mini text-[#736862]">
+        <div v-if="place.openHours" class="flex gap-2">
+          <dt class="shrink-0 font-semibold text-[#3D2C24]">營業</dt>
+          <dd>{{ place.openHours }}</dd>
+        </div>
+        <div v-if="place.estimatedCostTwd > 0" class="flex gap-2">
+          <dt class="shrink-0 font-semibold text-[#3D2C24]">花費</dt>
+          <dd>約 NT$ {{ place.estimatedCostTwd.toLocaleString('zh-TW') }}</dd>
+        </div>
+        <div v-if="needsTicket || freeAdmission" class="flex gap-2">
+          <dt class="shrink-0 font-semibold text-[#3D2C24]">門票</dt>
+          <dd>{{ needsTicket ? '需購票' : '免費' }}</dd>
+        </div>
+      </dl>
+      <div v-if="mapLink || place.bookingUrl || ticketLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">
+        <a
+          v-if="mapLink"
+          :href="mapLink.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-mini font-semibold text-[#4A6B5D] hover:underline"
+        >{{ mapLink.label }} ↗</a>
+        <a
+          v-if="place.bookingUrl"
+          :href="place.bookingUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center rounded-full border border-[#3D2C24]/30 bg-[#F6F1E7] px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]"
+        >CatchTable 抽號／訂位 ↗</a>
+        <a
+          v-for="link in ticketLinks"
+          :key="link.provider"
+          :href="link.url"
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0]/70 px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]"
+        >{{ link.provider }} 購票 ↗</a>
+      </div>
     </div>
   </article>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PoolAddToTripSheet from '~/components/pool/PoolAddToTripSheet.vue'
 import PoolFeaturedCard from '~/components/pool/PoolFeaturedCard.vue'
 import PoolSlimCard from '~/components/pool/PoolSlimCard.vue'
@@ -228,6 +228,7 @@ function onBottomCtaClick() {
 }
 
 onMounted(() => {
+  document.documentElement.style.setProperty('--floating-copy-h', '64px')
   if (isFeaturedLanding.value && weeklyPicks.value.length > 0) {
     trackEvent('pool_weekly_view', {
       city: props.slug,
@@ -235,6 +236,9 @@ onMounted(() => {
       count: weeklyPicks.value.length
     })
   }
+})
+onBeforeUnmount(() => {
+  document.documentElement.style.removeProperty('--floating-copy-h')
 })
 </script>
 
