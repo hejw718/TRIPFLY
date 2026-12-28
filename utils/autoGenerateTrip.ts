@@ -68,6 +68,24 @@ import { dayTripAreaAt, type DayTripArea } from '~/data/dayTripAreas'
 import { MULTI_BASE_MIN_DAYS, multiBaseCityFor, planBases, regionIndexOfAirport, type HotelSwitchChoice } from '~/data/multiBaseCities'
 import { midBaseAdviceFor, stayAdviceFor } from '~/utils/stayAdvice'
 import { clampFirstNights, comboParts, defaultFirstNights, MULTI_CITY_MIN_DAYS } from '~/data/cityCombos'
+import {
+  mealHoursOk as mealHoursOkOf,
+  minDistToSet,
+  monthOfDay as monthOfDayOf,
+  nearestChain as nearestChainOf,
+  openClose,
+  parkCloseMin,
+  parkHoursMin,
+  parkFeasible as parkFeasibleOf,
+  parkScore as parkScoreOf,
+  pickNearBestCluster as pickNearBestClusterOf,
+  samePlaceName,
+  sanitizePool as sanitizePoolOf,
+  variantOrder as variantOrderOf,
+  weekdayOfDay as weekdayOfDayOf,
+  weightOf as weightOfPlace
+} from '~/utils/generateDaysHelpers'
+export { samePlaceName } from '~/utils/generateDaysHelpers'
 
 /**
  * 建立表單與規劃器 STEP 1 的天數上限（兩邊必須一致，不要再各寫一次 14）。
@@ -552,19 +570,6 @@ const LUGGAGE_DROP_MIN = 30
 const MORNING_PREP_MIN = 15
 export const DAY_TRIP_NOTE = '近郊一日遊：早上出發、傍晚回市區吃晚餐，交通時間是參考值，出發前查一下班次'
 
-/** 兩個名字是不是同一個地方（去掉括號後互相包含，或開頭 3 字相同）：
- *  「築地場外市場」＝「築地場外市場與銀座百貨街」，「橋村炸雞（弘大店）」≠「弘大商圈」 */
-export function samePlaceName(a: string, b: string): boolean {
-  const clean = (x: string) => x.replace(/[（(].*?[）)]/g, '').trim()
-  const ca = clean(a)
-  const cb = clean(b)
-  if (!ca || !cb) return false
-  if (ca.includes(cb) || cb.includes(ca)) return true
-  let common = 0
-  while (common < Math.min(ca.length, cb.length) && ca[common] === cb[common]) common++
-  return common >= 3
-}
-
 export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysResult {
   const { daysCount, flight, mode, members } = opts
   // 只排當地：第一天不是「下午才落地」、最後一天也不是「要趕去機場」，每天都是完整天
@@ -662,21 +667,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     return hotelForDay(idx)?.id === want.id
   }
   const wishlistIds = opts.wishlistIds || new Set<string>()
-  const weekdayChars = ['日', '一', '二', '三', '四', '五', '六']
-  const weekdayOfDay = (idx: number): string | null => {
-    if (!opts.startDate) return null
-    const d = new Date(`${opts.startDate}T00:00:00`)
-    if (Number.isNaN(d.getTime())) return null
-    d.setDate(d.getDate() + idx)
-    return weekdayChars[d.getDay()]
-  }
-  const monthOfDay = (idx: number): number | null => {
-    if (!opts.startDate) return null
-    const d = new Date(`${opts.startDate}T00:00:00`)
-    if (Number.isNaN(d.getTime())) return null
-    d.setDate(d.getDate() + idx)
-    return d.getMonth() + 1
-  }
+  const weekdayOfDay = (idx: number) => weekdayOfDayOf(opts.startDate, idx)
+  const monthOfDay = (idx: number) => monthOfDayOf(opts.startDate, idx)
   // 多城市：站屬於哪一城。搜尋框加的點 cityId 是組合代號（tokyo-kansai），看離哪城住宿近
   const tripCities = [...new Set((opts.cityByDay || []).filter((c): c is string => Boolean(c)))]
   const placeCityCache = new Map<string, string>()
@@ -712,43 +704,8 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
     if (!isKoreanMonthlyClosedStore(p.name) && isClosedOnWeekday(p.openHours, weekdayOfDay(idx))) return false
     return true
   }
-  // 池子座標衛生：AI 偶爾給兩站同一組座標（或沒給座標），排進去就會出現
-  // 0 分 0km 段＋「尚未取得真實座標」橫幅，生成自己生出警告。進管線前先過濾
-  // 無效座標，並把與已保留站（或機場／住宿）座標幾乎重疊的後到站丟掉；
-  // 口袋名單是使用者指定要去的，保留並讓重疊的非口袋站讓路。
-  const hasValidCoord = (p: Place) =>
-    Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
-    Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 &&
-    !(p.lat === 0 && p.lng === 0)
-  // 座標幾乎重疊（30 公尺內）當成同一個地方只留一個。餐廳跟已排的景點／住宿比時還要名字也像：
-  // 同一棟樓、同一條街上的店（橋村炸雞離弘大商圈 20 公尺）是不同地方，不能刪
-  const sanitizePool = (pool: Place[], taken: Place[], takenNeedsSameName = false): Place[] => {
-    const kept: Place[] = []
-    const overlaps = (p: Place, list: Place[], needSameName = false) =>
-      list.some(
-        (q) =>
-          q.id !== p.id &&
-          calculateDistanceKm(p.lat, p.lng, q.lat, q.lng) < 0.03 &&
-          (!needSameName || samePlaceName(p.name, q.name))
-      )
-    for (const p of pool) {
-      if (!hasValidCoord(p)) continue
-      if (kept.some((q) => q.id === p.id)) continue
-      if (overlaps(p, taken, takenNeedsSameName) && !wishlistIds.has(p.id)) continue
-      if (overlaps(p, kept)) {
-        if (!wishlistIds.has(p.id)) continue
-        // 口袋站座標與先保留的非口袋站重疊：換掉先保留的那站
-        for (let i = kept.length - 1; i >= 0; i--) {
-          if (calculateDistanceKm(p.lat, p.lng, kept[i].lat, kept[i].lng) < 0.03 && !wishlistIds.has(kept[i].id)) {
-            kept.splice(i, 1)
-          }
-        }
-        if (overlaps(p, kept)) continue
-      }
-      kept.push(p)
-    }
-    return kept
-  }
+  const sanitizePool = (pool: Place[], taken: Place[], takenNeedsSameName = false) =>
+    sanitizePoolOf(pool, taken, wishlistIds, takenNeedsSameName)
   const basePlaces = [airportPlace, departureAirportPlace, ...allHotels].filter((p): p is Place => Boolean(p))
   const sights = sanitizePool(opts.sights, basePlaces)
   const restaurants = sanitizePool(opts.restaurants, [...basePlaces, ...sights], true)
@@ -765,31 +722,11 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 換一組：只在「差不多好」的選擇之間換，品質不掉；沒給種子就固定挑最好的
   const rng = opts.variantSeed ? createVariantRng(opts.variantSeed) : null
   const wishCount = (set: Place[]) => set.filter((p) => wishlistIds.has(p.id)).length
-  // 抵達日、回程日照優先序挑站：換一組時在相近名次之間輕微洗牌（最多往前後挪幾名，不會跳到排很後面的站）；
-  // 許願池的站不動，固定排在前面
-  const variantOrder = (list: Place[]): Place[] => {
-    if (!rng) return [...list]
-    return list
-      .map((p, i) => ({ p, key: wishlistIds.has(p.id) ? i - 1000 : i + rng() * 4 }))
-      .sort((a, b) => a.key - b.key)
-      .map((x) => x.p)
-  }
+  const variantOrder = (list: Place[]) => variantOrderOf(list, rng, wishlistIds)
   const pickNearBestCluster = (
     clusters: Array<{ set: Place[]; score: number }>,
     best: { set: Place[]; score: number }
-  ) => {
-    if (!rng) return best
-    const margin = Math.max(5, Math.abs(best.score) * 0.15)
-    const seen = new Set<string>()
-    const near = clusters.filter((c) => {
-      if (c.score < best.score - margin || wishCount(c.set) < wishCount(best.set)) return false
-      const key = c.set.map((p) => p.id).sort().join(',')
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
-    return near.length ? near[Math.floor(rng() * near.length)] : best
-  }
+  ) => pickNearBestClusterOf(clusters, best, rng, wishlistIds)
   // 同一次生成裡同一對地點會被問上千次（分群、排序、補站都在算），記起來
   const travelMemo = new Map<string, number>()
   const travel = (a: Place, b: Place) => {
@@ -1000,100 +937,14 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   const isBigSight = (p: Place) => (p.stayMinutes || 0) >= 180 || isParkLikePlace(p)
   const partySize =
     members.adults + members.seniors + (members.teens || 0) + members.kids + members.toddlers
-  // 權重看站點本身（分類／停留長度／標籤），不看資料庫順序：
-  // 照順序算的話新補入的地點永遠墊底，京都新點搶不過大阪老站點。
-  // 咖啡甜點是配角（串在主景點旁邊），權重低於文化自然主景點。
-  const categoryWeight: Record<string, number> = {
-    '文化古蹟': 16,
-    '自然景觀': 14,
-    '海景散步': 12,
-    '文化體驗': 12,
-    '景點': 10,
-    '美食商圈': 8
-  }
-  // 選了玩法（經典打卡＝城、塔、地標）：符合的站加權，代表地標要排得進去，
-  // 不要被一堆同分的市區小站擠掉
   const styleKeywords = TRAVEL_STYLES.filter((st) => opts.travelStyleIds?.includes(st.id)).flatMap((st) => st.keywords)
-  const matchesStyle = (p: Place) =>
-    styleKeywords.some(
-      (k) => p.name.includes(k) || p.category.includes(k) || (p.tags || []).some((t) => t.includes(k))
-    )
-  const weightOf = (p: Place) =>
-    (wishlistIds.has(p.id) ? 60 : 0) +
-    (matchesStyle(p) ? 6 : 0) +
-    (categoryWeight[p.category] ?? 8) +
-    ((p.stayMinutes || 0) >= 180 ? 6 : (p.stayMinutes || 0) >= 120 ? 4 : (p.stayMinutes || 0) >= 90 ? 2 : 0) +
-    ((p.tags || []).some((t) => t === '必訪' || t === '必去') ? 8 : 0) +
-    ((p.tags || []).includes('世界遺產') ? 8 : 0) +
-    // 帶長輩優先長輩好走（與階梯扣分並存）、帶幼兒優先推車友善
-    (members.seniors > 0 && (p.tags || []).includes('長輩好走') ? 8 : 0) +
-    (members.toddlers > 0 && (p.tags || []).includes('推車友善') ? 6 : 0) -
-    ((p.tags || []).some((t) => /咖啡|甜點|抹茶|鯛魚燒|小吃/.test(t)) ? 3 : 0) -
-    // 博物館／美術館／水族館是專門興趣與雨天備案：沒選文化／親子玩法時降權，
-    // 不要擠掉經典打卡的代表區（2026-12-26 室內補池後東京西側整區消失實測）
-    ((p.tags || []).some((t) => /博物館|美術館|水族館/.test(t)) && !matchesStyle(p) && !wishlistIds.has(p.id) ? 5 : 0) -
-    // 微型小店（停留 ≤30 分的小吃/伴手禮/小社）是順路加站，不是完整天的錨點；
-    // 不降權會一區塞滿小店、擠掉西側這類代表區（淺草逛吃補池後實測）
-    ((p.stayMinutes || 0) <= 30 &&
-    !(p.tags || []).some((t) => t === '必訪' || t === '必去' || t === '地標')
-      ? 9
-      : 0) -
-    // 購物商圈站價值低於文化自然景點，避免完整天全排逛街、漏掉京都這類代表區；
-    // 但必訪地標（澀谷 SKY、明治神宮這類順便能逛的）不要被購物標籤扣掉，
-    // 否則東京西側整區輸給東側、4 天完全排不進去
-    (((p.tags || []).some((t) => /購物|百貨/.test(t)) || p.name.includes('商圈')) &&
-    !(p.tags || []).some((t) => t === '必訪' || t === '必去' || t === '地標' || t === '世界遺產')
-      ? 6
-      : 0)
-  // 一組景點的移動總量：住宿出發、最近鄰串連、再回住宿（返宿段算進預算）
-  // 住宿出發、每次走最近（分鐘）的下一站：回傳站序與移動總量（含返宿）
-  const nearestChain = (set: Place[], idx = 0): { order: Place[]; total: number } => {
-    const rest = [...set]
-    const order: Place[] = []
-    let cursor: Place | null = hotelForDay(idx)
-    let total = 0
-    while (rest.length) {
-      let bestI = 0
-      let bestT = Infinity
-      rest.forEach((p, i) => {
-        const t = cursor ? travel(cursor, p) : 0
-        if (t < bestT) { bestT = t; bestI = i }
-      })
-      total += bestT
-      cursor = rest.splice(bestI, 1)[0]
-      order.push(cursor)
-    }
-    const nightHotel = nightHotelForDay(idx)
-    if (nightHotel && cursor) total += travel(cursor, nightHotel)
-    return { order, total }
-  }
+  const weightOf = (p: Place) => weightOfPlace(p, { wishlistIds, styleKeywords, members })
+  const nearestChain = (set: Place[], idx = 0) =>
+    nearestChainOf(set, hotelForDay(idx), nightHotelForDay(idx), travel)
   const routeTravel = (set: Place[], idx = 0): number => (set.length ? nearestChain(set, idx).total : 0)
-  const minDistToSet = (p: Place, set: Place[]) =>
-    set.length ? Math.min(...set.map((q) => distKm(p, q))) : 0
-
   // ---- 樂園日：真正全日樂園獨占完整天，先看玩不玩得完 ----
-  const parkScore = (p: Place) => {
-    let score = wishlistIds.has(p.id) ? 10 : 0
-    const kids = members.kids + members.toddlers + (members.teens || 0)
-    if (kids > 0 && /動物|樂園|環球|迪士尼|水族/.test(p.name)) score += 3
-    if (members.seniors > 0 && /環球|迪士尼|雲霄|刺激/.test(p.name)) score -= 2
-    if (opts.travelStyleIds?.includes('classic') && /環球|迪士尼|USJ/.test(p.name)) score += 2
-    if (opts.travelStyleIds?.includes('family') && /動物|水族|樂園/.test(p.name)) score += 2
-    if (opts.travelStyleIds?.includes('nature') && /動物|植物|花園/.test(p.name)) score += 2
-    return score
-  }
-  const parkHoursMin = (p: Place) => {
-    const [first] = openHoursRanges(p.openHours)
-    return first ? { open: first[0], close: first[1] } : null
-  }
-  const parkCloseMin = (p: Place) => parkHoursMin(p)?.close ?? null
-  const parkFeasible = (p: Place) => {
-    const close = parkCloseMin(p)
-    if (close == null) return true
-    const t = travelFromHotel(p)
-    const start = t > 45 ? 8 * 60 + 30 : 9 * 60 + 30
-    return start + MORNING_PREP_MIN + t + 180 <= close
-  }
+  const parkScore = (p: Place) => parkScoreOf(p, { wishlistIds, members, travelStyleIds: opts.travelStyleIds })
+  const parkFeasible = (p: Place) => parkFeasibleOf(p, travelFromHotel(p), MORNING_PREP_MIN)
   const fullDayIdxs = Array.from({ length: daysCount }, (_, i) => i).filter(
     (i) => daysCount === 1 || local || (i > 0 && i < daysCount - 1)
   )
@@ -1611,23 +1462,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 用同區市場小吃類站當餐食，再不行誠實標示，不硬塞遠店、不編造店家 ----
   const usedR = new Set<string>(perDay.flat().filter((p) => p.category === '知名餐廳').map((p) => p.id))
   const mealShortfallNotes: Array<string | undefined> = Array.from({ length: daysCount }, () => undefined)
-  const openClose = (r: Place) => {
-    if (/24\s*小時/.test(r.openHours || '')) return { open: 0, close: 24 * 60 }
-    const ranges = openHoursRanges(r.openHours)
-    if (!ranges.length) return { open: null as number | null, close: null as number | null }
-    return {
-      open: Math.min(...ranges.map(([open]) => open)),
-      close: Math.max(...ranges.map(([, close]) => close))
-    }
-  }
-  const mealHoursOk = (r: Place, tag: string) => {
-    const { open, close } = openClose(r)
-    if (tag === '晚餐' && close != null && close < 19 * 60) return false
-    if (tag === '午餐' && ((close != null && close < 11 * 60 + 30) || (open != null && open > 12 * 60))) return false
-    if (tag === '晚餐' && open != null && open > 18 * 60) return false
-    if (tag === '早餐' && open != null && open > 10 * 60 + 30) return false
-    return true
-  }
+  const mealHoursOk = mealHoursOkOf
   const dayCentroid = (dayPlaces: Place[]) => {
     // 住宿不算進聚落中心：住難波玩京都時中心被住宿拉偏，
     // 午餐會挑到離景點遠、離住宿近的店（嵐山湯豆腐配祇園景點）
