@@ -24,8 +24,9 @@ export default defineNuxtConfig({
       cartoApiKey: process.env.NUXT_PUBLIC_CARTO_API_KEY || 'cb1_5o3j_1_a3c4c446fb1ff91a29867bd7',
       // Google Tag Manager 容器 ID
       gtmId: process.env.NUXT_PUBLIC_GTM_ID || 'GTM-W66NHL7Z',
-      // Google Analytics 4 評估 ID（若已透過 GTM 載入 GA4 可留空）
-      gaMeasurementId: process.env.NUXT_PUBLIC_GA_MEASUREMENT_ID || '',
+      // Google Analytics 4 評估 ID：自訂漏斗事件用 gtag 直送（GTM 容器沒有對應代碼，
+      // 只推 dataLayer 事件不會進 GA，2026-12-28 查證），所以預設要填、不能留空
+      gaMeasurementId: process.env.NUXT_PUBLIC_GA_MEASUREMENT_ID || 'G-PV0P6JNHB8',
       // Google AdSense 發布商 ID（例如 ca-pub-xxxxxxxxxxxxxxxx）與各版位 Slot ID
       adsenseClientId: process.env.NUXT_PUBLIC_ADSENSE_CLIENT_ID || '',
       adsenseSlotHero: process.env.NUXT_PUBLIC_ADSENSE_SLOT_HERO || '',

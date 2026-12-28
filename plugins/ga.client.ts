@@ -61,7 +61,9 @@ export default defineNuxtPlugin(() => {
       gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
       document.head.appendChild(gaScript)
       win.gtag?.('js', new Date())
-      win.gtag?.('config', measurementId, { send_page_view: true })
+      // page_view 由 GTM 容器送（一直有在進 GA）；gtag 直送只負責自訂事件，
+      // send_page_view 開著會跟 GTM 重複計。沒有 GTM 時才由 gtag 送 page_view。
+      win.gtag?.('config', measurementId, { send_page_view: !gtmId })
     }
   }
 
@@ -83,7 +85,7 @@ export default defineNuxtPlugin(() => {
         page_title: document.title
       })
     }
-    if (measurementId && typeof win.gtag === 'function') {
+    if (!gtmId && measurementId && typeof win.gtag === 'function') {
       win.gtag('event', 'page_view', {
         page_path: to.fullPath,
         page_location: window.location.href,
