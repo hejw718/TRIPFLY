@@ -39,19 +39,19 @@ const shareUrl = computed(() => (editKey.value && import.meta.client ? splitShar
 <template>
   <div class="mx-auto w-full min-w-0 max-w-lg px-4 pb-16 pt-6">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <NuxtLink to="/split?new=1" class="text-desc text-[#566C7C] hover:text-[#1E3240]">＋ 開新帳本</NuxtLink>
+      <NuxtLink to="/split?new=1" class="text-desc text-[#736862] hover:text-[#3D2C24]">＋ 開新帳本</NuxtLink>
       <SplitShareButton v-if="shareUrl" :url="shareUrl" />
     </div>
     <SplitBillPanel v-if="ready && editKey" :book-id="bookId" :edit-key="editKey" />
-    <div v-else-if="ready" class="space-y-3 rounded-[20px] border border-[#E6EEF3] bg-white p-5">
-      <p class="text-body text-[#1E3240]">要用旅伴傳給你的分帳連結打開，才看得到這本帳。</p>
-      <p v-if="!mine.user.value" class="text-desc text-[#566C7C]">
+    <div v-else-if="ready" class="space-y-3 rounded-[20px] border border-[#EDE6DA] bg-white p-5">
+      <p class="text-body text-[#3D2C24]">要用旅伴傳給你的分帳連結打開，才看得到這本帳。</p>
+      <p v-if="!mine.user.value" class="text-desc text-[#736862]">
         之前在別的手機登入開過？
         <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="login">用 Google 登入</button>
         就找得到。
       </p>
     </div>
-    <p v-if="ready && editKey && !mine.user.value" class="text-desc mt-4 text-center text-[#566C7C]" data-testid="split-login-hint">
+    <p v-if="ready && editKey && !mine.user.value" class="text-desc mt-4 text-center text-[#736862]" data-testid="split-login-hint">
       <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="login">用 Google 登入</button>，換手機也找得到這本帳和你的身分。
     </p>
   </div>

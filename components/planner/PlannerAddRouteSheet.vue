@@ -53,9 +53,9 @@ const summary = computed(() => {
 <BottomSheet :open="open && !!route" label="加入攻略的一天" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="emit('close')">
   <div v-if="route" class="space-y-4" data-scroll-lock-allow data-testid="add-route-sheet">
     <div>
-      <h3 class="text-card font-bold text-[#1E3240]">加入：{{ route.title }}</h3>
-      <p class="text-desc mt-0.5 break-words text-[#566C7C]">來自「{{ route.sourceTitle }}」DAY {{ String(route.dayNumber).padStart(2, "0") }}・{{ route.stops.length }} 站</p>
-      <p class="text-desc mt-1 break-words text-[#566C7C]">{{ route.places.map((p) => p.name).join(" → ") }}</p>
+      <h3 class="text-card font-bold text-[#3D2C24]">加入：{{ route.title }}</h3>
+      <p class="text-desc mt-0.5 break-words text-[#736862]">來自「{{ route.sourceTitle }}」DAY {{ String(route.dayNumber).padStart(2, "0") }}・{{ route.stops.length }} 站</p>
+      <p class="text-desc mt-1 break-words text-[#736862]">{{ route.places.map((p) => p.name).join(" → ") }}</p>
     </div>
 
     <p v-if="destinationMismatch" role="status" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
@@ -63,7 +63,7 @@ const summary = computed(() => {
     </p>
 
     <div class="space-y-1.5">
-      <span class="text-label block font-medium text-[#1E3240]">放到哪一天</span>
+      <span class="text-label block font-medium text-[#3D2C24]">放到哪一天</span>
       <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="放到哪一天">
         <button
           v-for="(label, i) in dayLabels"
@@ -74,11 +74,11 @@ const summary = computed(() => {
           :data-testid="`add-route-day-${i}`"
           class="text-desc rounded-full border px-3 py-1.5 transition-colors"
           :class="choice === String(i)
-            ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347] font-semibold'
-            : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D]'"
+            ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347] font-semibold'
+            : 'border-[#DDD3C4] text-[#736862] hover:border-[#4A6B5D]'"
           @click="choice = String(i)"
         >
-          {{ label }}<span class="ml-1 text-[#566C7C]">{{ dayStopCounts[i] ? `${dayStopCounts[i]} 站` : "空" }}</span>
+          {{ label }}<span class="ml-1 text-[#736862]">{{ dayStopCounts[i] ? `${dayStopCounts[i]} 站` : "空" }}</span>
         </button>
         <button
           type="button"
@@ -87,8 +87,8 @@ const summary = computed(() => {
           data-testid="add-route-day-new"
           class="text-desc rounded-full border border-dashed px-3 py-1.5 transition-colors"
           :class="choice === 'new-end'
-            ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347] font-semibold'
-            : 'border-[#C9D6DF] text-[#566C7C] hover:border-[#4A6B5D]'"
+            ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347] font-semibold'
+            : 'border-[#CFC3B1] text-[#736862] hover:border-[#4A6B5D]'"
           @click="choice = 'new-end'"
         >
           ＋ 新增一天
@@ -97,7 +97,7 @@ const summary = computed(() => {
     </div>
 
     <div v-if="pickedHasStops" class="space-y-1.5">
-      <span class="text-label block font-medium text-[#1E3240]">這天已經有景點</span>
+      <span class="text-label block font-medium text-[#3D2C24]">這天已經有景點</span>
       <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="取代或接在後面">
         <button
           v-for="opt in ([['append', '接在後面'], ['replace', '取代這天']] as const)"
@@ -108,8 +108,8 @@ const summary = computed(() => {
           :aria-checked="dayMode === opt[0]"
           class="text-desc rounded-full border px-3 py-1.5 transition-colors"
           :class="dayMode === opt[0]
-            ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347] font-semibold'
-            : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D]'"
+            ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347] font-semibold'
+            : 'border-[#DDD3C4] text-[#736862] hover:border-[#4A6B5D]'"
           @click="dayMode = opt[0]"
         >
           {{ opt[1] }}
@@ -119,7 +119,7 @@ const summary = computed(() => {
 
     <p class="text-desc text-[#385347]" data-testid="add-route-summary">{{ summary }}</p>
 
-    <div class="flex flex-wrap items-center gap-2 border-t border-[#E6EEF3] pt-3">
+    <div class="flex flex-wrap items-center gap-2 border-t border-[#EDE6DA] pt-3">
       <span class="flex-1"></span>
       <button type="button" class="btn btn-pill font-medium btn-sm btn-h-sm" @click="emit('close')">取消</button>
       <button

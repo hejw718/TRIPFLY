@@ -51,33 +51,33 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
 <BottomSheet :open="open" label="訂房資料" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="emit('close')">
   <div class="space-y-4" data-scroll-lock-allow data-testid="hotel-booking-sheet">
     <div>
-      <h3 class="text-card font-bold text-[#1E3240]">🔒 訂房資料</h3>
-      <p class="text-desc mt-0.5 break-words text-[#566C7C]">{{ hotelName }}</p>
+      <h3 class="text-card font-bold text-[#3D2C24]">🔒 訂房資料</h3>
+      <p class="text-desc mt-0.5 break-words text-[#736862]">{{ hotelName }}</p>
       <p class="text-desc mt-1 text-[#4A6B5D]">只有你和共編的人看得到；公開攻略、分享連結、只能看的手冊都不會出現。</p>
     </div>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <label class="block space-y-1">
-        <span class="text-label block font-medium text-[#1E3240]">房型</span>
+        <span class="text-label block font-medium text-[#3D2C24]">房型</span>
         <input v-model="draft.roomType" type="text" class="text-body input w-full" :maxlength="HOTEL_BOOKING_TEXT_MAX" aria-label="房型" placeholder="例如：雙人房 2 小床" />
       </label>
       <label class="block space-y-1">
-        <span class="text-label block font-medium text-[#1E3240]">金額</span>
+        <span class="text-label block font-medium text-[#3D2C24]">金額</span>
         <input v-model="draft.amount" type="text" class="text-body input w-full" :maxlength="HOTEL_BOOKING_TEXT_MAX" aria-label="金額" placeholder="例如：¥32,000（含稅）" />
       </label>
       <label class="block space-y-1">
-        <span class="text-label block font-medium text-[#1E3240]">訂房人</span>
+        <span class="text-label block font-medium text-[#3D2C24]">訂房人</span>
         <input v-model="draft.booker" type="text" class="text-body input w-full" :maxlength="HOTEL_BOOKING_TEXT_MAX" aria-label="訂房人" placeholder="例如：小明" />
       </label>
       <label class="block space-y-1">
-        <span class="text-label block font-medium text-[#1E3240]">飯店電話</span>
+        <span class="text-label block font-medium text-[#3D2C24]">飯店電話</span>
         <input v-model="draft.phone" type="tel" inputmode="tel" class="text-body input w-full font-mono-num" :maxlength="HOTEL_BOOKING_PHONE_MAX" aria-label="飯店電話" placeholder="例如：+81 6-1234-5678" />
       </label>
     </div>
 
     <div class="space-y-1.5">
       <label class="block space-y-1">
-        <span class="text-label block font-medium text-[#1E3240]">付款方式</span>
+        <span class="text-label block font-medium text-[#3D2C24]">付款方式</span>
         <input v-model="draft.payment" type="text" class="text-body input w-full" :maxlength="HOTEL_BOOKING_TEXT_MAX" aria-label="付款方式" placeholder="例如：到店付款、信用卡已付" />
       </label>
       <div class="flex flex-wrap gap-1.5">
@@ -87,8 +87,8 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
           type="button"
           class="text-desc rounded-full border px-3 py-1.5 transition-colors"
           :class="draft.payment.trim() === opt
-            ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
-            : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
+            ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347]'
+            : 'border-[#DDD3C4] text-[#736862] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
           @click="draft.payment = opt"
         >
           {{ opt }}
@@ -97,14 +97,14 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
     </div>
 
     <div class="space-y-1">
-      <span class="text-label block font-medium text-[#1E3240]">免費取消期限</span>
+      <span class="text-label block font-medium text-[#3D2C24]">免費取消期限</span>
       <div class="flex flex-wrap items-center gap-2">
         <input v-model="draft.cancelDate" type="date" class="text-body input w-44" aria-label="免費取消期限日期" />
         <Time24Input v-model="draft.cancelTime" aria-label="免費取消期限時間（24 小時制，選填）" placeholder="時間（選填）" class="text-body input w-32 font-mono-num" />
         <button
           v-if="draft.cancelDate || draft.cancelTime"
           type="button"
-          class="text-desc text-[#566C7C] underline-offset-2 hover:underline"
+          class="text-desc text-[#736862] underline-offset-2 hover:underline"
           @click="draft.cancelDate = ''; draft.cancelTime = ''"
         >
           清除期限
@@ -115,17 +115,17 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
         v-else-if="cancelHint"
         role="status"
         class="text-desc"
-        :class="cancelHint.tone === 'past' ? 'text-[#566C7C]' : cancelHint.tone === 'soon' ? 'text-[#B84A27] font-semibold' : 'text-[#4A6B5D]'"
+        :class="cancelHint.tone === 'past' ? 'text-[#736862]' : cancelHint.tone === 'soon' ? 'text-[#B84A27] font-semibold' : 'text-[#4A6B5D]'"
       >
         {{ cancelHint.text }}
       </p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 border-t border-[#E6EEF3] pt-3">
+    <div class="flex flex-wrap items-center gap-2 border-t border-[#EDE6DA] pt-3">
       <button
         v-if="hasSaved"
         type="button"
-        class="text-desc rounded-full px-1 py-1.5 text-[#566C7C] underline-offset-2 hover:text-[#B5483B] hover:underline"
+        class="text-desc rounded-full px-1 py-1.5 text-[#736862] underline-offset-2 hover:text-[#B5483B] hover:underline"
         @click="emit('save', undefined)"
       >
         清除這間的訂房資料

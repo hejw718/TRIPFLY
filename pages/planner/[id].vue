@@ -3665,14 +3665,14 @@ function onAlertAction(key: "rain-swap") {
     <!-- 唯讀分享模式提示條 -->
     <div
       v-if="isReadonly"
-      class="bg-[#E3ECE6] border border-[#4A6B5D]/30 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      class="bg-[#DCEFE0] border border-[#4A6B5D]/30 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <p class="text-desc text-[#4A6B5D] font-medium">
         這是旅伴分享給你的行程表（目前僅供瀏覽）。想調整順序或加景點，點旁邊就能存一份自己改。
       </p>
       <button
         type="button"
-        class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-4 transition-colors btn-h-sm"
+        class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#FAF8F3] font-medium px-4 transition-colors btn-h-sm"
         @click="handleForkReadonly"
       >
         複製一份自己改
@@ -3691,10 +3691,10 @@ function onAlertAction(key: "rain-swap") {
             v-model="state.title"
             :disabled="isReadonly"
             rows="1"
-            class="input-display text-page w-full resize-none overflow-hidden [field-sizing:content] font-editorial font-bold text-[#1E3240] bg-transparent border-b border-transparent hover:border-[#C9D6DF] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
+            class="input-display text-page w-full resize-none overflow-hidden [field-sizing:content] font-editorial font-bold text-[#3D2C24] bg-transparent border-b border-transparent hover:border-[#CFC3B1] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
             @keydown.enter.prevent
           />
-          <p class="text-desc flex w-full flex-wrap items-center gap-x-1 text-[#566C7C]">
+          <p class="text-desc flex w-full flex-wrap items-center gap-x-1 text-[#736862]">
             <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden min-w-0 sm:inline"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true" :class="isReadonly ? '' : 'hidden sm:inline'">・</span><span class="whitespace-nowrap" :class="isReadonly ? '' : 'hidden sm:inline'">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap"><span class="hidden sm:inline">已自動</span>儲存 {{ lastSavedAt }}</span></template>
           </p>
         </div>
@@ -3703,7 +3703,7 @@ function onAlertAction(key: "rain-swap") {
         <div v-if="!isReadonly" class="relative order-2 shrink-0 pt-1 sm:order-1 sm:self-end sm:pt-0">
           <button
             type="button"
-            class="text-desc inline-flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] px-3 font-medium text-[#3C5464] hover:text-[#1E3240] transition-colors btn-h-sm whitespace-nowrap"
+            class="text-desc inline-flex items-center gap-1 rounded-full border border-[#DDD3C4] bg-white hover:border-[#3D2C24] px-3 font-medium text-[#54473F] hover:text-[#3D2C24] transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showTripsSwitcher"
             @click="toggleTripsSwitcher"
           >
@@ -3714,13 +3714,13 @@ function onAlertAction(key: "rain-swap") {
 
           <div
             v-if="showTripsSwitcher"
-            class="text-desc absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#D7E1E8] shadow-xl py-2 z-40"
+            class="text-desc absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#DDD3C4] shadow-xl py-2 z-40"
           >
-            <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#E6EEF3]">
-              <span class="font-semibold text-[#1E3240]">我的行程</span>
+            <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#EDE6DA]">
+              <span class="font-semibold text-[#3D2C24]">我的行程</span>
               <button
                 type="button"
-                class="text-[#566C7C] hover:text-[#1E3240] btn-h-sm btn-icon-sm"
+                class="text-[#736862] hover:text-[#3D2C24] btn-h-sm btn-icon-sm"
                 aria-label="關閉行程切換"
                 @click="showTripsSwitcher = false; openTripMenuId = ''"
               >
@@ -3728,14 +3728,14 @@ function onAlertAction(key: "rain-swap") {
               </button>
             </div>
 
-            <ul class="max-h-64 overflow-y-auto divide-y divide-[#F0F4F7]">
+            <ul class="max-h-64 overflow-y-auto divide-y divide-[#F4F0E8]">
               <li
                 v-for="trip in savedTripsList"
                 :key="`saved-trip-${trip.id}`"
-                class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-2 hover:bg-[#F4F7F9] transition-colors"
+                class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-2 hover:bg-[#FAF8F3] transition-colors"
                 :class="
                   trip.id === (cloudTripId || plannerId)
-                    ? 'bg-[#E3ECE6]/45'
+                    ? 'bg-[#DCEFE0]/45'
                     : ''
                 "
               >
@@ -3744,7 +3744,7 @@ function onAlertAction(key: "rain-swap") {
                   class="flex-1 min-w-0 text-left space-y-0.5"
                   @click="switchToSavedTrip(trip.id)"
                 >
-                  <p class="font-semibold text-[#1E3240] min-w-0 break-words flex items-center gap-1.5">
+                  <p class="font-semibold text-[#3D2C24] min-w-0 break-words flex items-center gap-1.5">
                     <span class="min-w-0 break-words">{{ trip.title }}</span>
                     <span
                       v-if="trip.id === (cloudTripId || plannerId)"
@@ -3753,7 +3753,7 @@ function onAlertAction(key: "rain-swap") {
                       目前
                     </span>
                   </p>
-                  <p class="text-desc font-mono-num text-[#566C7C]">
+                  <p class="text-desc font-mono-num text-[#736862]">
                     {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
                     <span v-if="trip.startDate"> · {{ trip.startDate }}</span>
                     <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
@@ -3762,7 +3762,7 @@ function onAlertAction(key: "rain-swap") {
                 <!-- 移除收進 ⋯（與我的行程頁一致），不在每列直接放 ×，避免切換行程時誤觸 -->
                 <button
                   type="button"
-                  class="shrink-0 inline-flex items-center justify-center rounded-full text-base leading-none text-[#566C7C] hover:bg-[#E6EEF3] hover:text-[#1E3240] btn-h-sm btn-icon-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+                  class="shrink-0 inline-flex items-center justify-center rounded-full text-base leading-none text-[#736862] hover:bg-[#EDE6DA] hover:text-[#3D2C24] btn-h-sm btn-icon-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
                   :aria-label="`「${trip.title}」的更多操作`"
                   aria-haspopup="menu"
                   :aria-expanded="openTripMenuId === trip.id"
@@ -3774,7 +3774,7 @@ function onAlertAction(key: "rain-swap") {
                 <div
                   v-if="openTripMenuId === trip.id"
                   role="menu"
-                  class="basis-full mt-2 overflow-hidden rounded-xl border border-[#D7E1E8] bg-white"
+                  class="basis-full mt-2 overflow-hidden rounded-xl border border-[#DDD3C4] bg-white"
                 >
                   <button
                     type="button"
@@ -3790,10 +3790,10 @@ function onAlertAction(key: "rain-swap") {
               </li>
             </ul>
 
-            <div class="px-3 pt-2 mt-1 border-t border-[#E6EEF3] space-y-2">
+            <div class="px-3 pt-2 mt-1 border-t border-[#EDE6DA] space-y-2">
               <NuxtLink
                 to="/my-trips"
-                class="flex w-full items-center justify-center rounded-full border border-[#1E3240] font-semibold text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
+                class="flex w-full items-center justify-center rounded-full border border-[#3D2C24] font-semibold text-[#3D2C24] transition-colors hover:bg-[#233034] hover:text-white btn-h-md"
                 @click="showTripsSwitcher = false"
               >
                 查看全部我的行程 <ArrowRightIcon />
@@ -3828,7 +3828,7 @@ function onAlertAction(key: "rain-swap") {
 
         <button
           type="button"
-          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto max-sm:text-label inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] disabled:opacity-60 text-[#1E3240] font-medium px-1 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
+          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto max-sm:text-label inline-flex items-center justify-center gap-1.5 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] disabled:opacity-60 text-[#3D2C24] font-medium px-1 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
           @click="handleShareReadonly"
@@ -3841,7 +3841,7 @@ function onAlertAction(key: "rain-swap") {
         <button
           v-if="!isReadonly"
           type="button"
-          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto sm:shrink-0 max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#1E3240]/25 bg-white hover:border-[#1E3240] text-[#1E3240] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto sm:shrink-0 max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#3D2C24] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
           data-testid="open-wish-pool"
           @click="openWishPool"
         >
@@ -3854,7 +3854,7 @@ function onAlertAction(key: "rain-swap") {
           v-if="!isReadonly && undoStack.length > 0"
           type="button"
           title="復原上一步（Ctrl+Z）"
-          class="max-sm:!hidden shrink-0 rounded-full border border-[#D7E1E8] bg-white hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+          class="max-sm:!hidden shrink-0 rounded-full border border-[#DDD3C4] bg-white hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
           @click="handleUndo"
         >
           ↶ 復原
@@ -3863,7 +3863,7 @@ function onAlertAction(key: "rain-swap") {
         <div class="relative min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto sm:shrink-0">
           <button
             type="button"
-            class="w-full max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#D7E1E8] bg-[#F4F7F9] hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+            class="w-full max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#DDD3C4] bg-[#FAF8F3] hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showMoreActions"
             @click="showMoreActions = !showMoreActions"
           >
@@ -3873,19 +3873,19 @@ function onAlertAction(key: "rain-swap") {
 
           <div
             v-if="showMoreActions"
-            class="text-desc absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#D7E1E8] shadow-lg py-1.5 z-30"
+            class="text-desc absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#DDD3C4] shadow-lg py-1.5 z-30"
           >
             <button
               v-if="!isReadonly && undoStack.length > 0"
               type="button"
-              class="sm:hidden w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] border-b border-[#E6EEF3] mb-1"
+              class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] border-b border-[#EDE6DA] mb-1"
               @click="showMoreActions = false; handleUndo()"
             >
               ↶ 復原上一步
             </button>
             <button
               type="button"
-              class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
+              class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between"
               @click="showMoreActions = false; goToPlannerStep(4)"
             >
               <span>傳給旅伴</span>
@@ -3894,7 +3894,7 @@ function onAlertAction(key: "rain-swap") {
             <button
               v-if="!isReadonly"
               type="button"
-              class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9]"
+              class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3]"
               data-testid="open-split"
               @click="showMoreActions = false; showSplitSheet = true"
             >
@@ -3903,7 +3903,7 @@ function onAlertAction(key: "rain-swap") {
             <button
               v-if="!isReadonly"
               type="button"
-              class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
+              class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between"
               @click="setTripTransportMode(state.transportMode === 'transit' ? 'taxi' : state.transportMode === 'taxi' ? 'car' : 'transit'); showMoreActions = false"
             >
               <span>改為{{ state.transportMode === 'transit' ? '計程車' : state.transportMode === 'taxi' ? '自駕' : '大眾運輸' }}</span>
@@ -3911,7 +3911,7 @@ function onAlertAction(key: "rain-swap") {
             <button
               v-if="!isReadonly"
               type="button"
-              class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#E3ECE6]/50 border-t border-[#E6EEF3] mt-1 pt-2"
+              class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#DCEFE0]/50 border-t border-[#EDE6DA] mt-1 pt-2"
               @click="showMoreActions = false; togglePublishPanel()"
             >
               {{ showPublishPanel ? '收合' : '公開到行程攻略' }}
@@ -3922,12 +3922,12 @@ function onAlertAction(key: "rain-swap") {
 
       <div
         v-if="authLoaded && !authUser && !isReadonly && totalStopsCount > 0 && !guestSavePromptDismissed"
-        class="text-desc flex items-center gap-2 text-[#566C7C]"
+        class="text-desc flex items-center gap-2 text-[#736862]"
       >
         <span class="min-w-0 flex-1 sm:min-w-[200px]"><span class="sm:hidden">登入保存，換手機也找得到</span><span class="hidden sm:inline">登入後這份行程會存進你的帳號，換手機也找得到。</span></span>
         <button
           type="button"
-          class="shrink-0 font-medium text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]"
+          class="shrink-0 font-medium text-[#4A6B5D] underline underline-offset-4 hover:text-[#3D2C24]"
           @click="loginWithGoogle()"
         >
           <span class="sm:hidden">登入</span><span class="hidden sm:inline">用 Google 登入保存</span>
@@ -3935,7 +3935,7 @@ function onAlertAction(key: "rain-swap") {
         <button
           type="button"
           aria-label="關閉提示"
-          class="-mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8FA4B3] transition-colors hover:text-[#1E3240]"
+          class="-mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#A89C90] transition-colors hover:text-[#3D2C24]"
           @click="guestSavePromptDismissed = true"
         >
           ✕
@@ -3945,7 +3945,7 @@ function onAlertAction(key: "rain-swap") {
       <!-- 公開分享投稿成功通知 -->
       <div
         v-if="publishedSlug"
-        class="text-desc bg-[#E3ECE6] border border-[#4A6B5D]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+        class="text-desc bg-[#DCEFE0] border border-[#4A6B5D]/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
       >
         <span class="text-[#4A6B5D] font-medium">
           已公開刊登至「行程攻略」，其他旅人現在可以瀏覽並複製你的路線！
@@ -3953,13 +3953,13 @@ function onAlertAction(key: "rain-swap") {
         <div class="flex items-center gap-3 shrink-0">
           <NuxtLink
             :to="`/itinerary/${publishedSlug}`"
-            class="font-semibold text-[#1E3240] underline underline-offset-4 hover:text-[#4A6B5D]"
+            class="font-semibold text-[#3D2C24] underline underline-offset-4 hover:text-[#4A6B5D]"
           >
             查看公開頁面 →
           </NuxtLink>
           <NuxtLink
             to="/itinerary"
-            class="text-[#566C7C] underline underline-offset-4 hover:text-[#1E3240]"
+            class="text-[#736862] underline underline-offset-4 hover:text-[#3D2C24]"
           >
             看全部行程
           </NuxtLink>
@@ -3968,7 +3968,7 @@ function onAlertAction(key: "rain-swap") {
 
       <p
         v-if="shareMessage"
-        class="text-desc text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-3.5 py-2"
+        class="text-desc text-[#4A6B5D] bg-[#DCEFE0] border border-[#4A6B5D]/25 px-3.5 py-2"
       >
         {{ shareMessage }}
       </p>
@@ -3977,7 +3977,7 @@ function onAlertAction(key: "rain-swap") {
       <nav
         ref="plannerStepsRef"
         aria-label="行程規劃步驟"
-        class="pt-3 border-t border-[#E6EEF3] grid grid-cols-4 gap-1.5 sm:gap-2 scroll-mt-32"
+        class="pt-3 border-t border-[#EDE6DA] grid grid-cols-4 gap-1.5 sm:gap-2 scroll-mt-32"
       >
         <PlannerStepTabs
           :steps="PLANNER_STEPS"
@@ -4110,8 +4110,8 @@ function onAlertAction(key: "rain-swap") {
           aria-label="必去景點提醒"
         >
           <div class="flex items-start justify-between gap-2">
-            <p class="text-card font-bold text-[#1E3240]">有必去景點沒排進去</p>
-            <button type="button" class="text-desc shrink-0 text-[#566C7C] underline underline-offset-4" @click="state.generationNotes = undefined">知道了</button>
+            <p class="text-card font-bold text-[#3D2C24]">有必去景點沒排進去</p>
+            <button type="button" class="text-desc shrink-0 text-[#736862] underline underline-offset-4" @click="state.generationNotes = undefined">知道了</button>
           </div>
           <ul class="mt-1 space-y-0.5">
             <li v-for="(n, i) in state.generationNotes" :key="i" class="text-desc break-words text-[#8A5A00]">⚠️ {{ n }}</li>
@@ -4127,8 +4127,8 @@ function onAlertAction(key: "rain-swap") {
           aria-label="換據點建議"
         >
           <div class="flex items-start justify-between gap-2">
-            <p class="text-card font-bold text-[#1E3240]">換個地方住會更順</p>
-            <button type="button" class="text-desc shrink-0 text-[#566C7C] underline underline-offset-4" @click="state.stayAdvices = undefined">知道了</button>
+            <p class="text-card font-bold text-[#3D2C24]">換個地方住會更順</p>
+            <button type="button" class="text-desc shrink-0 text-[#736862] underline underline-offset-4" @click="state.stayAdvices = undefined">知道了</button>
           </div>
           <ul class="mt-1 space-y-0.5">
             <li v-for="(n, i) in state.stayAdvices" :key="i" class="text-desc break-words text-[#4A6B5D]">💡 {{ n }}</li>
@@ -4145,15 +4145,15 @@ function onAlertAction(key: "rain-swap") {
           aria-label="行程檢查結果"
         >
           <div class="flex items-start justify-between gap-2">
-            <p class="text-card font-bold text-[#1E3240]">
+            <p class="text-card font-bold text-[#3D2C24]">
               {{ importCheckIssueDays.length ? `檢查結果：${importCheckIssueDays.length} 天要注意` : "檢查結果：沒發現大問題" }}
             </p>
-            <button type="button" class="text-desc shrink-0 text-[#566C7C] underline underline-offset-4" @click="importCheck = null">收起</button>
+            <button type="button" class="text-desc shrink-0 text-[#736862] underline underline-offset-4" @click="importCheck = null">收起</button>
           </div>
           <p v-if="!importCheckIssueDays.length" class="text-desc mt-1 text-[#385347]">每天的交通段都接得上，也沒有排到打烊或公休。改了行程，每天上方會即時提醒。</p>
           <ul v-if="importCheckIssueDays.length" class="mt-2 space-y-2" data-testid="import-check-days">
             <li v-for="d in importCheckIssueDays" :key="d.dayIndex">
-              <p class="text-label font-bold text-[#1E3240]">D{{ state.days[d.dayIndex]?.dayNumber ?? d.dayIndex + 1 }}</p>
+              <p class="text-label font-bold text-[#3D2C24]">D{{ state.days[d.dayIndex]?.dayNumber ?? d.dayIndex + 1 }}</p>
               <ul class="mt-0.5 space-y-0.5">
                 <li v-for="a in d.alerts" :key="a.id">
                   <button
@@ -4169,9 +4169,9 @@ function onAlertAction(key: "rain-swap") {
             </li>
           </ul>
           <div v-if="importFilledNotes.length" class="mt-3 rounded-xl bg-white/70 px-3 py-2" data-testid="import-filled-notes">
-            <p class="text-label font-bold text-[#1E3240]">系統先補上的（原文沒寫）</p>
+            <p class="text-label font-bold text-[#3D2C24]">系統先補上的（原文沒寫）</p>
             <ul class="mt-0.5 space-y-0.5">
-              <li v-for="(n, i) in importFilledNotes" :key="i" class="text-desc break-words text-[#566C7C]">・{{ n }}</li>
+              <li v-for="(n, i) in importFilledNotes" :key="i" class="text-desc break-words text-[#736862]">・{{ n }}</li>
             </ul>
           </div>
         </section>
@@ -4235,14 +4235,14 @@ function onAlertAction(key: "rain-swap") {
         <!-- 套用後的還原提示條 -->
         <div
           v-else-if="!isReadonly && canUndoOptimizedOrder"
-          class="text-desc bg-[#E3ECE6] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3"
+          class="text-desc bg-[#DCEFE0] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3"
         >
           <span class="text-[#4A6B5D] font-medium">
             已套用最佳順路順序，地圖與移動時間已同步更新。
           </span>
           <button
             type="button"
-            class="text-[#1E3240] underline underline-offset-4 hover:text-[#B84A27]"
+            class="text-[#3D2C24] underline underline-offset-4 hover:text-[#B84A27]"
             @click="undoOptimizedOrder"
           >
             還原原本順序
@@ -4254,10 +4254,10 @@ function onAlertAction(key: "rain-swap") {
           v-if="currentDayPlaces.length === 0"
           class="paper-panel p-8 sm:p-12 text-center space-y-2 border-dashed"
         >
-          <p class="text-card font-semibold text-[#1E3240]">
+          <p class="text-card font-semibold text-[#3D2C24]">
             這天還沒安排景點
           </p>
-          <p v-if="!isReadonly" class="text-desc text-[#566C7C]">
+          <p v-if="!isReadonly" class="text-desc text-[#736862]">
             加入景點後，移動時間會自動算好。
           </p>
           <button
@@ -4272,7 +4272,7 @@ function onAlertAction(key: "rain-swap") {
             <button
               type="button"
               data-testid="route-text-open-empty"
-              class="text-desc text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]"
+              class="text-desc text-[#4A6B5D] underline underline-offset-4 hover:text-[#3D2C24]"
               @click="openRouteTextImport('guide')"
             >
               或貼上網路上看到的行程，自動分天加進來
@@ -4282,7 +4282,7 @@ function onAlertAction(key: "rain-swap") {
             <button
               type="button"
               data-testid="route-text-own-open-empty"
-              class="text-desc text-[#4A6B5D] underline underline-offset-4 hover:text-[#1E3240]"
+              class="text-desc text-[#4A6B5D] underline underline-offset-4 hover:text-[#3D2C24]"
               @click="openRouteTextImport('own')"
             >
               已經自己排好了？貼上來幫你檢查
@@ -4451,11 +4451,11 @@ function onAlertAction(key: "rain-swap") {
        <Transition name="sheet">
         <BottomSheet :open="sheetStopIdx !== null || sheetSegmentIdx !== null" :label="sheetStopIdx !== null ? '編輯站點' : '編輯交通段'" panel-class="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-lg" @close="closeEditSheet">
             <div class="flex items-center gap-2 px-5 pt-4 pb-2">
-              <h2 class="text-section font-editorial flex-1 min-w-0 break-words font-bold text-[#1E3240]">
+              <h2 class="text-section font-editorial flex-1 min-w-0 break-words font-bold text-[#3D2C24]">
                 <template v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]">{{ getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx) }}</template>
                 <template v-else-if="sheetSegmentIdx !== null">交通：{{ currentDayPlaces[sheetSegmentIdx] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx], sheetSegmentIdx) : '' }} → {{ currentDayPlaces[sheetSegmentIdx + 1] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx + 1], sheetSegmentIdx + 1) : '' }}</template>
               </h2>
-              <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="closeEditSheet">×</button>
+              <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-[#54473F]" @click="closeEditSheet">×</button>
             </div>
 
             <div v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]" data-scroll-lock-allow class="flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
@@ -4584,13 +4584,13 @@ function onAlertAction(key: "rain-swap") {
     <section v-if="plannerStep === 4" class="space-y-5 pb-6">
       <!-- 精簡摘要卡：一句話結論 -->
       <div class="paper-panel p-5 sm:p-6 space-y-2">
-        <h2 class="text-section font-bold text-[#1E3240]">{{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前還有 ${readinessFixCount} 件事要確認` : "行程準備完成" }}</h2>
-        <p v-if="totalStopsCount === 0" class="text-desc text-[#566C7C]">
+        <h2 class="text-section font-bold text-[#3D2C24]">{{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前還有 ${readinessFixCount} 件事要確認` : "行程準備完成" }}</h2>
+        <p v-if="totalStopsCount === 0" class="text-desc text-[#736862]">
           這份行程目前 0 站，先回時間軸加入至少 1 個景點，才能公開分享。
           <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="goToPlannerStep(3)">去加景點 →</button>
         </p>
-        <p v-else class="text-desc text-[#3C5464]">{{ step4SummaryText }}</p>
-        <p class="text-desc text-[#566C7C]">
+        <p v-else class="text-desc text-[#54473F]">{{ step4SummaryText }}</p>
+        <p class="text-desc text-[#736862]">
           {{ currentCityLabel }} · {{ state.days.length }} 天 · 共 {{ totalStopsCount }} 站
           <template v-if="state.flight"> · {{ flightSummaryLabel(state.flight) }}</template>
           <template v-if="allHotels.length > 0"> · 住宿 {{ allHotels.length }} 間</template>
@@ -4600,13 +4600,13 @@ function onAlertAction(key: "rain-swap") {
             <button
               type="button"
               class="flex w-full items-start gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left"
-              :class="issue.level === 'fix' ? 'border-[#F0D9B5] bg-[#FFF8EC]' : 'border-[#E6EEF3] bg-[#F7FAFB]'"
+              :class="issue.level === 'fix' ? 'border-[#F0D9B5] bg-[#FFF8EC]' : 'border-[#EDE6DA] bg-[#FBF9F5]'"
               @click="goToReadinessIssue(issue)"
             >
               <span aria-hidden="true" class="text-desc mt-0.5">{{ issue.level === 'fix' ? '⚠️' : 'ℹ️' }}</span>
               <span class="min-w-0 flex-1">
-                <span class="text-card block font-semibold text-[#1E3240]">{{ issue.title }}</span>
-                <span class="text-desc block text-[#566C7C]">{{ issue.detail }}</span>
+                <span class="text-card block font-semibold text-[#3D2C24]">{{ issue.title }}</span>
+                <span class="text-desc block text-[#736862]">{{ issue.detail }}</span>
               </span>
               <span class="text-desc shrink-0 self-center font-medium text-[#4A6B5D]">{{ issue.goTo.step === 2 ? '去填' : `看 D${issue.goTo.dayIndex + 1}` }} →</span>
             </button>
@@ -4643,7 +4643,7 @@ function onAlertAction(key: "rain-swap") {
 
       <!-- 分享與匯出攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
       <section class="space-y-3">
-        <h3 class="text-section font-editorial font-bold text-[#1E3240] px-1">傳給旅伴</h3>
+        <h3 class="text-section font-editorial font-bold text-[#3D2C24] px-1">傳給旅伴</h3>
         <TripExportModal
           inline
           :state="state"
@@ -4658,12 +4658,12 @@ function onAlertAction(key: "rain-swap") {
             </div>
             <div v-else-if="collabEditShareUrl" class="flex items-center justify-between gap-3 py-3.5">
               <div class="min-w-0">
-                <p class="text-card font-bold text-[#1E3240]">邀旅伴一起改</p>
-                <p class="text-desc text-[#566C7C]">免登入一起改，只傳給信任的旅伴</p>
+                <p class="text-card font-bold text-[#3D2C24]">邀旅伴一起改</p>
+                <p class="text-desc text-[#736862]">免登入一起改，只傳給信任的旅伴</p>
               </div>
               <button
                 type="button"
-                class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
+                class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#A89C90]"
                 :aria-label="`複製共編連結 ${collabEditShareUrl}`"
                 @click="copyCloudLink('collab')"
               >
@@ -4674,14 +4674,14 @@ function onAlertAction(key: "rain-swap") {
           <template #publish>
             <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
               <div class="min-w-0">
-                <p class="text-card font-bold text-[#1E3240]">公開到行程攻略</p>
-                <p class="text-desc text-[#566C7C]">
+                <p class="text-card font-bold text-[#3D2C24]">公開到行程攻略</p>
+                <p class="text-desc text-[#736862]">
                   {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到行程攻略給大家看，只顯示暱稱" }}
                 </p>
               </div>
               <button
                 type="button"
-                class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6] disabled:cursor-not-allowed disabled:opacity-50"
+                class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#A89C90] disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="totalStopsCount === 0 && !ownPublishedSlug"
                 :aria-expanded="showPublishPanel"
                 @click="togglePublishPanel"
@@ -4695,12 +4695,12 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
       <!-- 四步共用底部固定列：下一步永遠在右下同位置同尺寸；左邊 STEP3 放天數切換、其他步放上一步 -->
-      <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#D7E1E8] bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
+      <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#DDD3C4] bg-white/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
         <div class="max-w-6xl mx-auto px-3 sm:px-8 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
           <button
             v-if="plannerStep > 1 && plannerStep !== 3"
             type="button"
-            class="shrink-0 w-[104px] sm:w-[176px] rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] font-medium transition-colors btn-h-md whitespace-nowrap"
+            class="shrink-0 w-[104px] sm:w-[176px] rounded-full border border-[#CFC3B1] bg-white hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] font-medium transition-colors btn-h-md whitespace-nowrap"
             :title="plannerStep === 4 ? '上一步：時間軸' : '上一步：目的地與日期'"
             @click="goToPlannerStep((plannerStep - 1) as PlannerStep)"
           >
@@ -4721,8 +4721,8 @@ function onAlertAction(key: "rain-swap") {
               class="h-[38px] min-w-[38px] shrink-0 whitespace-nowrap font-mono-num px-2 sm:px-2.5 border transition-colors"
               :class="
                 activeDayIndex === idx
-                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-                  : 'bg-white text-[#566C7C] border-[#D7E1E8] hover:border-[#1E3240]'
+                  ? 'bg-[#233034] text-[#FAF8F3] border-[#3D2C24]'
+                  : 'bg-white text-[#736862] border-[#DDD3C4] hover:border-[#3D2C24]'
               "
               :aria-current="activeDayIndex === idx ? 'true' : undefined"
               :aria-label="formatTripDayDate(state.startDate, day.dayNumber) ? `D${day.dayNumber} ${formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel}` : `D${day.dayNumber}`"
@@ -4734,7 +4734,7 @@ function onAlertAction(key: "rain-swap") {
             <button
               v-if="!isReadonly"
               type="button"
-              class="text-desc h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#C9D6DF] text-[#566C7C] hover:border-[#1E3240] hover:text-[#1E3240] transition-colors"
+              class="text-desc h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#CFC3B1] text-[#736862] hover:border-[#3D2C24] hover:text-[#3D2C24] transition-colors"
               @click="addDay"
             >
               + 一天
@@ -4759,7 +4759,7 @@ function onAlertAction(key: "rain-swap") {
     <Teleport to="body">
       <div
         v-if="actionToast"
-        class="text-desc fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] inset-x-4 mx-auto w-fit z-50 rounded-full bg-[#1E3240] text-white pl-5 pr-2 py-2 shadow-lg flex items-center gap-3"
+        class="text-desc fixed bottom-[calc(1.5rem+var(--planner-bottom-bar-h,0px))] inset-x-4 mx-auto w-fit z-50 rounded-full bg-[#233034] text-white pl-5 pr-2 py-2 shadow-lg flex items-center gap-3"
       >
         <!-- 以前用 left-1/2＋位移置中，瀏覽器只給半個螢幕寬，訊息會擠成三行；改成左右留 1rem、w-fit 置中 -->
         <span class="min-w-0">{{ actionToast.message }}</span>
@@ -4780,24 +4780,24 @@ function onAlertAction(key: "rain-swap") {
         <BottomSheet :open="showPublishPanel && !isReadonly" label="公開到行程攻略" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
             <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
               <div class="min-w-0">
-                <h2 class="text-card font-editorial font-bold text-[#1E3240]">公開到行程攻略</h2>
-                <p v-if="authLoaded && !authUser" class="text-desc mt-0.5 text-[#566C7C]">不用登入也能發布</p>
+                <h2 class="text-card font-editorial font-bold text-[#3D2C24]">公開到行程攻略</h2>
+                <p v-if="authLoaded && !authUser" class="text-desc mt-0.5 text-[#736862]">不用登入也能發布</p>
               </div>
-              <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#D7E1E8] text-[#566C7C]" @click="showPublishPanel = false">×</button>
+              <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#DDD3C4] text-[#736862]" @click="showPublishPanel = false">×</button>
             </div>
             <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pt-3 pb-6">
 
         <!-- 軟提示：不登入也能發布，登入只是之後能更新／下架、暱稱會記住 -->
         <div
           v-if="authLoaded && !authUser"
-          class="text-desc flex flex-wrap items-center gap-2 bg-white border border-[#D7E1E8] px-3.5 py-2.5 text-[#3C5464]"
+          class="text-desc flex flex-wrap items-center gap-2 bg-white border border-[#DDD3C4] px-3.5 py-2.5 text-[#54473F]"
         >
           <span class="flex-1 min-w-[200px]">
             登入後可以之後更新或下架這篇，暱稱也會記住。不登入也可以直接發布。
           </span>
           <button
             type="button"
-            class="shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-medium text-[#566C7C] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-sm"
+            class="shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-medium text-[#736862] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24] btn-h-sm"
             @click="loginForPublish"
           >
             用 Google 登入
@@ -4806,7 +4806,7 @@ function onAlertAction(key: "rain-swap") {
 
         <div class="text-desc grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="text-label block font-mono-num text-[#566C7C] mb-1">
+            <label class="text-label block font-mono-num text-[#736862] mb-1">
               作者署名（暱稱）<span class="text-[#B84A27]">＊必填</span>
               <span v-if="authUser" class="normal-case">・已記住，下次自動帶入</span>
             </label>
@@ -4820,7 +4820,7 @@ function onAlertAction(key: "rain-swap") {
             />
           </div>
           <div>
-            <label class="text-label block font-mono-num text-[#566C7C] mb-1">
+            <label class="text-label block font-mono-num text-[#736862] mb-1">
               旅遊風格標籤（可多個，用、分隔）
             </label>
             <input
@@ -4834,7 +4834,7 @@ function onAlertAction(key: "rain-swap") {
         </div>
 
         <div class="text-desc">
-          <label class="text-label block font-mono-num text-[#566C7C] mb-1">
+          <label class="text-label block font-mono-num text-[#736862] mb-1">
             一句話推薦心得或亮點（選填）
           </label>
           <input
@@ -4858,13 +4858,13 @@ function onAlertAction(key: "rain-swap") {
               </button>
             </li>
           </ul>
-          <label v-if="publishCheckErrors.length" class="text-desc mt-2 flex cursor-pointer items-start gap-2.5 text-[#3C5464]">
+          <label v-if="publishCheckErrors.length" class="text-desc mt-2 flex cursor-pointer items-start gap-2.5 text-[#54473F]">
             <input v-model="publishChecksConfirmed" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#4A6B5D]" />
             <span>我知道上面有問題，還是要公開</span>
           </label>
         </div>
 
-        <label class="text-desc flex items-start gap-2.5 cursor-pointer text-[#3C5464]">
+        <label class="text-desc flex items-start gap-2.5 cursor-pointer text-[#54473F]">
           <input
             v-model="publishConsent"
             type="checkbox"
@@ -4889,7 +4889,7 @@ function onAlertAction(key: "rain-swap") {
           </button>
           <button
             type="button"
-            class="border border-[#C9D6DF] bg-white px-3.5 text-[#566C7C] hover:border-[#1E3240] btn-h-sm"
+            class="border border-[#CFC3B1] bg-white px-3.5 text-[#736862] hover:border-[#3D2C24] btn-h-sm"
             @click="showPublishPanel = false"
           >
             取消

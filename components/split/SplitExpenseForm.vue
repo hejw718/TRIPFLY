@@ -259,10 +259,10 @@ defineExpose({ reset, edit, readReceipts });
 <template>
 <form class="space-y-4" data-testid="split-form" @submit.prevent="submit">
   <div class="flex items-center justify-between gap-2">
-    <h3 class="text-card font-bold text-[#1E3240]">{{ editingId ? "修改這筆" : "記一筆" }}</h3>
+    <h3 class="text-card font-bold text-[#3D2C24]">{{ editingId ? "修改這筆" : "記一筆" }}</h3>
     <p v-if="receiptTotal > 1" class="text-desc flex items-center gap-2 text-[#4A6B5D]" data-testid="split-receipt-queue">
       第 {{ receiptTotal - receiptQueue.length }}／{{ receiptTotal }} 張收據
-      <button type="button" class="rounded-full px-1 text-[#566C7C] hover:text-[#1E3240] hover:underline" @click="skipQueued">略過這張</button>
+      <button type="button" class="rounded-full px-1 text-[#736862] hover:text-[#3D2C24] hover:underline" @click="skipQueued">略過這張</button>
     </p>
   </div>
 
@@ -278,13 +278,13 @@ defineExpose({ reset, edit, readReceipts });
         :aria-label="items ? '收據總額' : '金額'"
         data-testid="split-amount"
       />
-      <div v-if="isMulti" class="inline-flex shrink-0 rounded-full bg-[#EEF3F6] p-0.5" role="group" aria-label="幣別">
+      <div v-if="isMulti" class="inline-flex shrink-0 rounded-full bg-[#F2EDE4] p-0.5" role="group" aria-label="幣別">
         <button
           v-for="c in (['local', 'TWD'] as const)"
           :key="c"
           type="button"
           class="text-desc rounded-full px-3 py-1.5"
-          :class="currency === c ? 'bg-white font-medium text-[#1E3240] shadow-sm' : 'text-[#566C7C]'"
+          :class="currency === c ? 'bg-white font-medium text-[#3D2C24] shadow-sm' : 'text-[#736862]'"
           :aria-pressed="currency === c"
           @click="currency = c"
         >{{ c === "local" ? book.localLabel : "台幣" }}</button>
@@ -299,12 +299,12 @@ defineExpose({ reset, edit, readReceipts });
   <!-- 收據 -->
   <div v-if="!items" class="flex flex-wrap items-center gap-x-4 gap-y-1">
     <label class="text-desc cursor-pointer font-medium text-[#4A6B5D] hover:underline" :class="receiptReading ? 'pointer-events-none opacity-60' : ''">
-      拍收據逐項分<span class="font-normal text-[#566C7C]">（可一次選多張）</span>
+      拍收據逐項分<span class="font-normal text-[#736862]">（可一次選多張）</span>
       <input type="file" accept="image/*" multiple class="sr-only" data-testid="split-receipt-input" :disabled="receiptReading" @change="onReceipt" />
     </label>
-    <button type="button" class="text-desc text-[#566C7C] hover:underline" @click="startManualItems">手動逐項</button>
+    <button type="button" class="text-desc text-[#736862] hover:underline" @click="startManualItems">手動逐項</button>
   </div>
-  <p v-if="receiptReading" class="text-desc text-[#566C7C]">{{ receiptProgress }}</p>
+  <p v-if="receiptReading" class="text-desc text-[#736862]">{{ receiptProgress }}</p>
   <p v-if="receiptError" class="text-desc text-[#9A3E20]" role="alert">{{ receiptError }}</p>
   <p v-if="receiptNote" class="text-desc rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" role="status" data-testid="split-receipt-note">{{ receiptNote }}</p>
   <div v-if="receiptFx" class="text-desc space-y-1.5 rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" role="status" data-testid="split-receipt-fx">
@@ -318,14 +318,14 @@ defineExpose({ reset, edit, readReceipts });
 
   <!-- 誰付的 -->
   <div class="space-y-1.5">
-    <p class="text-label font-medium text-[#1E3240]">誰付的</p>
+    <p class="text-label font-medium text-[#3D2C24]">誰付的</p>
     <div class="flex flex-wrap gap-1.5">
       <button
         v-for="m in book.members"
         :key="m.id"
         type="button"
         class="text-desc inline-flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-3"
-        :class="paidBy === m.id ? 'border-[#1E3240] bg-[#1E3240] text-white' : 'border-[#D7E1E8] bg-white text-[#3C5464]'"
+        :class="paidBy === m.id ? 'border-[#3D2C24] bg-[#233034] text-white' : 'border-[#DDD3C4] bg-white text-[#54473F]'"
         :aria-pressed="paidBy === m.id"
         @click="paidBy = m.id"
       ><SplitAvatar :name="m.name" :index="memberIndex(m.id)" size="sm" />{{ m.name }}</button>
@@ -335,8 +335,8 @@ defineExpose({ reset, edit, readReceipts });
   <!-- 分給誰／逐項 -->
   <div v-if="items" class="space-y-1.5">
     <div class="flex items-center justify-between gap-2">
-      <p class="text-label font-medium text-[#1E3240]">每一項是誰的</p>
-      <button type="button" class="text-desc text-[#566C7C] hover:text-[#1E3240] hover:underline" @click="items = null">改回平均分</button>
+      <p class="text-label font-medium text-[#3D2C24]">每一項是誰的</p>
+      <button type="button" class="text-desc text-[#736862] hover:text-[#3D2C24] hover:underline" @click="items = null">改回平均分</button>
     </div>
     <SplitReceiptItems
       v-model:items="items"
@@ -348,10 +348,10 @@ defineExpose({ reset, edit, readReceipts });
   </div>
   <div v-else class="space-y-1.5" data-testid="split-among">
     <div class="flex items-center justify-between gap-2">
-      <p class="text-label font-medium text-[#1E3240]">分給誰</p>
+      <p class="text-label font-medium text-[#3D2C24]">分給誰</p>
       <button
         type="button"
-        class="text-desc text-[#566C7C] hover:text-[#1E3240] hover:underline"
+        class="text-desc text-[#736862] hover:text-[#3D2C24] hover:underline"
         data-testid="split-shares-toggle"
         @click="shares ? stopShares() : startShares()"
       >{{ shares ? "改回平均分" : "不平均分" }}</button>
@@ -365,34 +365,34 @@ defineExpose({ reset, edit, readReceipts });
           :key="m.id"
           type="button"
           class="text-desc inline-flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-3"
-          :class="among.includes(m.id) ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4A3E]' : 'border-[#D7E1E8] bg-white text-[#566C7C]'"
+          :class="among.includes(m.id) ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#2F4A3E]' : 'border-[#DDD3C4] bg-white text-[#736862]'"
           :aria-pressed="among.includes(m.id)"
           @click="toggleAmong(m.id)"
         ><SplitAvatar :name="m.name" :index="memberIndex(m.id)" size="sm" />{{ m.name }}</button>
       </div>
-      <p v-if="sharePreview" class="text-desc font-mono-num text-[#566C7C]">{{ sharePreview }}</p>
+      <p v-if="sharePreview" class="text-desc font-mono-num text-[#736862]">{{ sharePreview }}</p>
     </template>
 
     <!-- 不平均分：每個人幾份，0 份＝這筆沒他 -->
     <template v-else>
-      <ul class="overflow-hidden rounded-xl border border-[#E6EEF3]" data-testid="split-shares">
-        <li v-for="(m, i) in book.members" :key="m.id" class="flex items-center gap-2.5 px-3 py-2" :class="i ? 'border-t border-[#F0F4F7]' : ''">
+      <ul class="overflow-hidden rounded-xl border border-[#EDE6DA]" data-testid="split-shares">
+        <li v-for="(m, i) in book.members" :key="m.id" class="flex items-center gap-2.5 px-3 py-2" :class="i ? 'border-t border-[#F4F0E8]' : ''">
           <SplitAvatar :name="m.name" :index="memberIndex(m.id)" size="sm" />
-          <span class="text-body min-w-0 flex-1 truncate" :class="shares[m.id] ? 'text-[#1E3240]' : 'text-[#566C7C]'">{{ m.name }}</span>
-          <span class="inline-flex shrink-0 items-center rounded-full bg-[#EEF3F6]">
-            <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-[#1E3240] hover:bg-white disabled:opacity-40" :disabled="!shares[m.id]" :aria-label="`${m.name} 少一份`" @click="stepShare(m.id, -1)">−</button>
-            <span class="text-desc font-mono-num w-10 text-center text-[#1E3240]" aria-live="polite">{{ shares[m.id] || 0 }} 份</span>
-            <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-[#1E3240] hover:bg-white" :aria-label="`${m.name} 多一份`" @click="stepShare(m.id, 1)">+</button>
+          <span class="text-body min-w-0 flex-1 truncate" :class="shares[m.id] ? 'text-[#3D2C24]' : 'text-[#736862]'">{{ m.name }}</span>
+          <span class="inline-flex shrink-0 items-center rounded-full bg-[#F2EDE4]">
+            <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-[#3D2C24] hover:bg-white disabled:opacity-40" :disabled="!shares[m.id]" :aria-label="`${m.name} 少一份`" @click="stepShare(m.id, -1)">−</button>
+            <span class="text-desc font-mono-num w-10 text-center text-[#3D2C24]" aria-live="polite">{{ shares[m.id] || 0 }} 份</span>
+            <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-[#3D2C24] hover:bg-white" :aria-label="`${m.name} 多一份`" @click="stepShare(m.id, 1)">+</button>
           </span>
-          <span class="text-desc font-mono-num min-w-[4.5rem] shrink-0 whitespace-nowrap text-right text-[#566C7C]">{{ shares[m.id] && shareTwd(m.id) ? twd(shareTwd(m.id)) : "—" }}</span>
+          <span class="text-desc font-mono-num min-w-[4.5rem] shrink-0 whitespace-nowrap text-right text-[#736862]">{{ shares[m.id] && shareTwd(m.id) ? twd(shareTwd(m.id)) : "—" }}</span>
         </li>
       </ul>
-      <p class="text-desc text-[#566C7C]">住 3 晚填 3 份、住 1 晚填 1 份；0 份＝這筆沒他。</p>
+      <p class="text-desc text-[#736862]">住 3 晚填 3 份、住 1 晚填 1 份；0 份＝這筆沒他。</p>
     </template>
   </div>
 
-  <div class="flex items-center gap-2 border-t border-[#EEF3F6] pt-3">
-    <button v-if="editingId" type="button" class="text-desc text-[#566C7C] hover:text-[#9A3E20] hover:underline" @click="remove">刪除這筆</button>
+  <div class="flex items-center gap-2 border-t border-[#F2EDE4] pt-3">
+    <button v-if="editingId" type="button" class="text-desc text-[#736862] hover:text-[#9A3E20] hover:underline" @click="remove">刪除這筆</button>
     <span class="flex-1"></span>
     <button type="button" class="btn btn-pill btn-sm btn-h-sm font-medium" @click="emit('done')">取消</button>
     <button type="submit" class="btn btn-brand btn-pill btn-sm btn-h-sm px-6 font-medium" :disabled="!canSubmit" data-testid="split-submit">

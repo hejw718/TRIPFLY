@@ -46,12 +46,12 @@ function save() {
 <BottomSheet :open="open" :label="`D${dayNumber} 出發與集合`" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="emit('close')">
   <div class="space-y-4" data-scroll-lock-allow data-testid="meetup-sheet">
     <div>
-      <h3 class="text-card font-bold text-[#1E3240]">D{{ dayNumber }} 出發與集合</h3>
-      <p class="text-desc mt-0.5 text-[#566C7C]">出發時間是這天時間軸的起點；填了集合地點，出門手冊最上面會寫「幾點在哪出發」給旅伴看。</p>
+      <h3 class="text-card font-bold text-[#3D2C24]">D{{ dayNumber }} 出發與集合</h3>
+      <p class="text-desc mt-0.5 text-[#736862]">出發時間是這天時間軸的起點；填了集合地點，出門手冊最上面會寫「幾點在哪出發」給旅伴看。</p>
     </div>
 
     <label class="block space-y-1">
-      <span class="text-label block font-medium text-[#1E3240]">幾點出發</span>
+      <span class="text-label block font-medium text-[#3D2C24]">幾點出發</span>
       <Time24Input
         v-model="start"
         aria-label="出發時間（24 小時制）"
@@ -63,7 +63,7 @@ function save() {
 
     <div class="space-y-1.5">
       <label class="block space-y-1">
-        <span class="text-label block font-medium text-[#1E3240]">在哪集合<span class="font-normal text-[#566C7C]">（選填）</span></span>
+        <span class="text-label block font-medium text-[#3D2C24]">在哪集合<span class="font-normal text-[#736862]">（選填）</span></span>
         <input
           v-model="place"
           type="text"
@@ -80,8 +80,8 @@ function save() {
           type="button"
           class="text-desc max-w-full truncate rounded-full border px-3 py-1.5 transition-colors"
           :class="place.trim() === s
-            ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
-            : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
+            ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347]'
+            : 'border-[#DDD3C4] text-[#736862] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'"
           @click="place = s"
         >
           {{ s }}
@@ -89,11 +89,11 @@ function save() {
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 border-t border-[#E6EEF3] pt-3">
+    <div class="flex flex-wrap items-center gap-2 border-t border-[#EDE6DA] pt-3">
       <button
         v-if="hasSaved"
         type="button"
-        class="text-desc rounded-full px-1 py-1.5 text-[#566C7C] underline-offset-2 hover:text-[#B5483B] hover:underline"
+        class="text-desc rounded-full px-1 py-1.5 text-[#736862] underline-offset-2 hover:text-[#B5483B] hover:underline"
         @click="emit('save', undefined, start)"
       >
         清除集合地點

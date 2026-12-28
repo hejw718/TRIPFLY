@@ -66,19 +66,19 @@ function placeCoveringPassLabel(place: Place): string | null {
 <template>
   <div class="paper-panel p-5 space-y-3.5">
       <div
-        class="flex items-baseline justify-between gap-2 border-b border-[#D7E1E8] pb-3"
+        class="flex items-baseline justify-between gap-2 border-b border-[#DDD3C4] pb-3"
       >
-        <h2 class="text-card font-semibold tracking-wide text-[#1E3240]">
+        <h2 class="text-card font-semibold tracking-wide text-[#3D2C24]">
           {{ cityLabel }} 景點資料庫
         </h2>
-        <span class="text-mini font-mono-num text-[#566C7C]">
+        <span class="text-mini font-mono-num text-[#736862]">
           {{ places.length }} PLACES
         </span>
       </div>
 
       <p
         v-if="aiStatus === 'loading'"
-        class="text-desc text-[#566C7C] bg-[#F4F7F9] border border-[#D7E1E8] px-2.5 py-1.5"
+        class="text-desc text-[#736862] bg-[#FAF8F3] border border-[#DDD3C4] px-2.5 py-1.5"
       >
         正在請 AI 挑選{{ cityLabel }}的景點與餐廳，約需 10–20 秒…
       </p>
@@ -109,10 +109,10 @@ function placeCoveringPassLabel(place: Place): string | null {
         v-if="!readonly"
         type="button"
         data-testid="route-text-open"
-        class="text-desc flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-[#C9D6DF] px-3 py-2.5 text-left text-[#385347] hover:border-[#4A6B5D]"
+        class="text-desc flex w-full items-center justify-between gap-2 rounded-xl border border-dashed border-[#CFC3B1] px-3 py-2.5 text-left text-[#385347] hover:border-[#4A6B5D]"
         @click="emit('importRouteText')"
       >
-        <span><span class="font-medium text-[#1E3240]">📋 貼上整篇網路行程</span><span class="block text-[#566C7C]">好幾天的也可以，自動分天、用地址找位置</span></span>
+        <span><span class="font-medium text-[#3D2C24]">📋 貼上整篇網路行程</span><span class="block text-[#736862]">好幾天的也可以，自動分天、用地址找位置</span></span>
         <span aria-hidden="true">→</span>
       </button>
 
@@ -126,7 +126,7 @@ function placeCoveringPassLabel(place: Place): string | null {
 
       <p
         v-if="geocodeFeedback"
-        class="text-desc text-[#4A6B5D] bg-[#E3ECE6] border border-[#4A6B5D]/25 px-2.5 py-1.5"
+        class="text-desc text-[#4A6B5D] bg-[#DCEFE0] border border-[#4A6B5D]/25 px-2.5 py-1.5"
       >
         {{ geocodeFeedback }}
       </p>
@@ -140,8 +140,8 @@ function placeCoveringPassLabel(place: Place): string | null {
           class="px-2 border transition-colors btn-h-sm"
           :class="
             activePlaceCategory === cat
-              ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-              : 'bg-white text-[#566C7C] border-[#D7E1E8] hover:border-[#1E3240]'
+              ? 'bg-[#233034] text-[#FAF8F3] border-[#3D2C24]'
+              : 'bg-white text-[#736862] border-[#DDD3C4] hover:border-[#3D2C24]'
           "
           @click="activePlaceCategory = cat"
         >
@@ -154,8 +154,8 @@ function placeCoveringPassLabel(place: Place): string | null {
           class="px-2 border transition-colors btn-h-sm"
           :class="
             activePlaceCategory === `pass:${pass.id}`
-              ? 'bg-[#4A6B5D] text-[#F4F7F9] border-[#4A6B5D]'
-              : 'bg-[#E3ECE6]/60 text-[#385347] border-[#4A6B5D]/40 hover:border-[#4A6B5D]'
+              ? 'bg-[#4A6B5D] text-[#FAF8F3] border-[#4A6B5D]'
+              : 'bg-[#DCEFE0]/60 text-[#385347] border-[#4A6B5D]/40 hover:border-[#4A6B5D]'
           "
           @click="activePlaceCategory = activePlaceCategory === `pass:${pass.id}` ? 'all' : `pass:${pass.id}`"
         >
@@ -171,8 +171,8 @@ function placeCoveringPassLabel(place: Place): string | null {
           class="px-2 border transition-colors btn-h-sm rounded-full"
           :class="
             activeSceneTag === tag
-              ? 'bg-[#4A6B5D] text-[#F4F7F9] border-[#4A6B5D]'
-              : 'bg-white text-[#566C7C] border-[#D7E1E8] hover:border-[#4A6B5D]'
+              ? 'bg-[#4A6B5D] text-[#FAF8F3] border-[#4A6B5D]'
+              : 'bg-white text-[#736862] border-[#DDD3C4] hover:border-[#4A6B5D]'
           "
           @click="activeSceneTag = activeSceneTag === tag ? '' : tag"
         >
@@ -191,15 +191,15 @@ function placeCoveringPassLabel(place: Place): string | null {
       <!-- 當搜尋關鍵字不在本地庫時，直接提供免 Key 線上真實定位並加入按鈕 -->
       <div
         v-if="searchQuery.trim() && places.length === 0"
-        class="border border-dashed border-[#C9D6DF] bg-[#F4F7F9] p-3.5 text-center space-y-2.5"
+        class="border border-dashed border-[#CFC3B1] bg-[#FAF8F3] p-3.5 text-center space-y-2.5"
       >
-        <p class="text-desc text-[#566C7C]">
-          本地庫尚無「<strong class="text-[#1E3240]">{{ searchQuery.trim() }}</strong>」
+        <p class="text-desc text-[#736862]">
+          本地庫尚無「<strong class="text-[#3D2C24]">{{ searchQuery.trim() }}</strong>」
         </p>
         <button
           type="button"
           :disabled="geocodingCustom"
-          class="btn-h-md btn-h-rect w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium transition-colors disabled:opacity-50"
+          class="btn-h-md btn-h-rect w-full bg-[#4A6B5D] hover:bg-[#3A574B] text-[#FAF8F3] font-medium transition-colors disabled:opacity-50"
           @click="emit('searchAndAdd')"
         >
           {{
@@ -210,25 +210,25 @@ function placeCoveringPassLabel(place: Place): string | null {
         </button>
       </div>
 
-      <ul class="divide-y divide-[#E6EEF3] max-h-72 overflow-y-auto pr-1">
+      <ul class="divide-y divide-[#EDE6DA] max-h-72 overflow-y-auto pr-1">
         <li
           v-for="place in places"
           :key="place.id"
           class="py-2.5 flex items-center justify-between gap-3"
         >
           <div class="min-w-0">
-            <p class="text-card font-semibold text-[#1E3240] min-w-0 break-words">
+            <p class="text-card font-semibold text-[#3D2C24] min-w-0 break-words">
               {{ place.name }}
               <span
                 v-if="placeCoveringPassLabel(place)"
-                class="text-mini ml-1 inline-block rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-1.5 py-px align-middle font-medium text-[#385347]"
+                class="text-mini ml-1 inline-block rounded-full border border-[#4A6B5D]/40 bg-[#DCEFE0] px-1.5 py-px align-middle font-medium text-[#385347]"
               >{{ placeCoveringPassLabel(place) }}</span>
               <span
                 v-if="scheduledLabel(place)"
-                class="text-mini ml-1 inline-block rounded-full bg-[#1E3240] px-1.5 py-px align-middle font-medium text-white"
+                class="text-mini ml-1 inline-block rounded-full bg-[#233034] px-1.5 py-px align-middle font-medium text-white"
               >{{ scheduledLabel(place) }}</span>
             </p>
-            <p class="text-desc font-mono-num text-[#566C7C] mt-0.5">
+            <p class="text-desc font-mono-num text-[#736862] mt-0.5">
               {{ place.cityName }} · {{ displayCategoryLabel(place.category) ? `${displayCategoryLabel(place.category)} · ` : "" }}建議待 {{ formatDurationZh(place.stayMinutes) }}<template v-if="sceneTagsOf(place).length"> · {{ sceneTagsOf(place).join("・") }}</template>
             </p>
           </div>

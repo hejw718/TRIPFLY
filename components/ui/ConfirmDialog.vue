@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-[80] flex items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+      class="fixed inset-0 z-[80] flex items-center justify-center bg-[#233034]/45 backdrop-blur-[2px] p-4"
       @click.self="emit('cancel')"
     >
       <div
@@ -106,16 +106,16 @@ onBeforeUnmount(() => {
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
-        class="w-full max-w-sm rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden"
+        class="w-full max-w-sm rounded-2xl bg-white border border-[#DDD3C4] shadow-xl overflow-hidden"
       >
         <div class="px-5 pt-5 pb-4 space-y-2">
           <h2
             id="confirm-dialog-title"
-            class="font-editorial text-base font-bold text-[#1E3240]"
+            class="font-editorial text-base font-bold text-[#3D2C24]"
           >
             {{ title }}
           </h2>
-          <p id="confirm-dialog-message" class="text-sm leading-relaxed text-[#566C7C]">
+          <p id="confirm-dialog-message" class="text-sm leading-relaxed text-[#736862]">
             {{ message }}
           </p>
         </div>
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
           <button
             ref="cancelButtonRef"
             type="button"
-            class="flex-1 rounded-full border border-[#C9D6DF] bg-white font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
+            class="flex-1 rounded-full border border-[#CFC3B1] bg-white font-medium text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24] btn-h-md"
             @click="emit('cancel')"
           >
             {{ cancelLabel }}
@@ -131,7 +131,7 @@ onBeforeUnmount(() => {
           <button
             v-if="secondaryLabel"
             type="button"
-            class="flex-1 rounded-full border border-[#4A6B5D]/50 bg-white font-medium text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]/50 btn-h-md"
+            class="flex-1 rounded-full border border-[#4A6B5D]/50 bg-white font-medium text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#DCEFE0]/50 btn-h-md"
             @click="emit('secondary')"
           >
             {{ secondaryLabel }}

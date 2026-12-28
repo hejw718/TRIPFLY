@@ -78,10 +78,10 @@ function copyTrip() {
 
 <template>
   <article
-    class="itin-card group relative flex w-full min-w-0 max-w-full flex-col overflow-hidden rounded-[20px] border border-[#D7E1E8] bg-white"
+    class="itin-card doodle-card doodle-press group relative flex w-full min-w-0 max-w-full flex-col overflow-hidden"
   >
     <!-- ① 封面：畫面保持乾淨，只放天數 -->
-    <div class="relative aspect-[4/3] w-full overflow-hidden bg-[#E6EEF3] sm:aspect-[16/10]">
+    <div class="relative aspect-[4/3] w-full overflow-hidden border-b-[1.5px] border-[#3D2C24] bg-[#F2EFE9] sm:aspect-[16/10]">
       <img
         ref="coverImg"
         :src="coverSrc"
@@ -90,12 +90,12 @@ function copyTrip() {
         loading="lazy"
         @error="onCoverError"
       >
-      <span class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-label font-semibold text-[#1E3240]">{{ daysLabel }}</span>
+      <span class="absolute right-3 top-3 rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-label font-bold text-[#3D2C24]">{{ daysLabel }}</span>
     </div>
 
     <div class="flex flex-1 flex-col px-4 pt-3 pb-4">
       <!-- ② 目的地・天數 -->
-      <p class="truncate text-mini text-[#566C7C]" data-testid="cover-destination">
+      <p class="truncate text-mini text-[#736862]" data-testid="cover-destination">
         {{ destinationLine }}<template v-if="trip.authorName"> · {{ trip.authorName }}</template>
       </p>
       <!-- ③ 主標（連結撐滿整張卡） -->
@@ -103,38 +103,28 @@ function copyTrip() {
         <NuxtLink :to="`/itinerary/${trip.slug}`" class="after:absolute after:inset-0 after:content-['']">{{ trip.title }}</NuxtLink>
       </h3>
       <!-- ④ 一句話亮點 -->
-      <p class="mt-1 line-clamp-2 min-h-[3.2em] text-desc text-[#566C7C]">{{ pitch }}</p>
+      <p class="mt-1 line-clamp-2 min-h-[3.2em] text-desc text-[#736862]">{{ pitch }}</p>
 
-      <!-- ⑤ 路線摘要＋複製行程 -->
-      <div class="mt-auto flex items-center justify-between gap-3 border-t border-[#EDF2F6] pt-3">
-        <p class="min-w-0 truncate text-mini text-[#566C7C]">
-          {{ routePreview.join(' → ') }}<template v-if="stopsCount > routePreview.length"> 等 {{ stopsCount }} 站</template>
-        </p>
-        <button
-          type="button"
-          class="copy-btn relative z-10 inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-4 text-desc font-semibold"
-          :class="copied ? 'bg-[#4A6B5D] text-white' : 'bg-[#1E3240] text-white hover:bg-[#2C4558]'"
-          :aria-live="copied ? 'polite' : undefined"
-          data-testid="card-copy-trip"
-          @click="copyTrip"
-        >
-          {{ copied ? '✓ 已複製到行程' : '複製行程' }}
-        </button>
-      </div>
+      <!-- ⑤ 路線摘要＋底部全寬「複製行程」 -->
+      <p class="mt-auto truncate border-t border-dashed border-[#D9CFC0] pt-3 text-mini text-[#736862]">
+        {{ routePreview.join(' → ') }}<template v-if="stopsCount > routePreview.length"> 等 {{ stopsCount }} 站</template>
+      </p>
+      <button
+        type="button"
+        class="copy-btn relative z-10 mt-3 inline-flex h-10 w-full items-center justify-center gap-1 rounded-full border-[1.5px] border-[#3D2C24] text-desc font-bold"
+        :class="copied ? 'bg-[#DCEFE0] text-[#3D2C24]' : 'bg-[#233034] text-white hover:bg-[#2E3E43]'"
+        :aria-live="copied ? 'polite' : undefined"
+        data-testid="card-copy-trip"
+        @click="copyTrip"
+      >
+        {{ copied ? '✓ 已複製到行程' : '複製行程' }}
+      </button>
     </div>
   </article>
 </template>
 
 <style scoped>
-/* 卡片微浮＋陰影加深；封面輕微放大（不蓋字） */
-.itin-card {
-  transition: transform 220ms ease-out, box-shadow 220ms ease-out, border-color 220ms ease-out;
-}
-.itin-card:hover {
-  transform: translateY(-4px);
-  border-color: #94a8b6;
-  box-shadow: 0 14px 28px rgba(30, 50, 64, 0.12);
-}
+/* 卡片 hover 下壓（main.css 的 doodle-press）；封面輕微放大（不蓋字） */
 .itin-cover {
   /* 各來源照片色調不一（陰天、正午、夜拍）：統一稍微提亮加飽和，列表看起來是同一套 */
   filter: saturate(1.12) contrast(1.04) brightness(1.03);
@@ -145,7 +135,7 @@ function copyTrip() {
 .copy-btn { transition: background-color 160ms ease-out, transform 120ms ease-out; }
 .copy-btn:active { transform: scale(0.95); }
 @media (prefers-reduced-motion: reduce) {
-  .itin-card, .itin-cover, .copy-btn { transition: none; }
-  .itin-card:hover, .itin-card:hover .itin-cover, .copy-btn:active { transform: none; }
+  .itin-cover, .copy-btn { transition: none; }
+  .itin-card:hover .itin-cover, .copy-btn:active { transform: none; }
 }
 </style>

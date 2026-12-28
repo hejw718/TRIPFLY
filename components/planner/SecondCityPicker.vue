@@ -30,8 +30,8 @@ const rows = computed(() =>
 
 <template>
   <fieldset v-if="partners.length" class="min-w-0" data-testid="second-city-picker">
-    <legend class="text-card font-bold text-[#1E3240]">再去一個城市</legend>
-    <p class="text-desc mt-0.5 text-[#566C7C]">
+    <legend class="text-card font-bold text-[#3D2C24]">再去一個城市</legend>
+    <p class="text-desc mt-0.5 text-[#736862]">
       <template v-if="chosen">{{ cityName }}進、{{ chosen.name }}出，中間搭{{ chosen.transfer }}</template>
       <template v-else>{{ cityName }}進、另一個城市出，中間搭車換城市</template>
     </p>
@@ -42,7 +42,7 @@ const rows = computed(() =>
         type="button"
         role="radio"
         class="text-desc h-11 rounded-xl border px-3 transition-colors"
-        :class="!chosen ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
+        :class="!chosen ? 'border-[#4A6B5D] bg-[#DCEFE0] font-bold text-[#3D2C24]' : 'border-[#E3DACB] bg-[#FAF8F3] text-[#736862]'"
         :aria-checked="!chosen"
         data-testid="second-city-none"
         @click="emit('select', null)"
@@ -55,7 +55,7 @@ const rows = computed(() =>
         type="button"
         role="radio"
         class="text-desc h-11 rounded-xl border px-3 transition-colors"
-        :class="secondCity === p.cityId ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
+        :class="secondCity === p.cityId ? 'border-[#4A6B5D] bg-[#DCEFE0] font-bold text-[#3D2C24]' : 'border-[#E3DACB] bg-[#FAF8F3] text-[#736862]'"
         :aria-checked="secondCity === p.cityId"
         :data-testid="`second-city-${p.cityId}`"
         @click="emit('select', p.cityId)"
@@ -64,29 +64,29 @@ const rows = computed(() =>
       </button>
     </div>
 
-    <p v-if="chosen && nightsHint" class="text-desc mt-2 text-[#566C7C]">{{ nightsHint }}</p>
-    <div v-if="rows.length" class="mt-3 divide-y divide-[#E6EEF3] rounded-xl border border-[#D7E1E8] bg-white px-3">
+    <p v-if="chosen && nightsHint" class="text-desc mt-2 text-[#736862]">{{ nightsHint }}</p>
+    <div v-if="rows.length" class="mt-3 divide-y divide-[#EDE6DA] rounded-xl border border-[#DDD3C4] bg-white px-3">
       <div
         v-for="row in rows"
         :key="row.key"
         class="flex min-h-12 items-center justify-between gap-3"
         :data-testid="`nights-${row.key}`"
       >
-        <span class="text-body font-medium text-[#1E3240]">{{ row.name }}</span>
+        <span class="text-body font-medium text-[#3D2C24]">{{ row.name }}</span>
         <span class="flex items-center gap-1">
           <button
             type="button"
-            class="text-section flex h-11 w-11 items-center justify-center rounded-full text-[#4A6B5D] disabled:text-[#C9D6DF]"
+            class="text-section flex h-11 w-11 items-center justify-center rounded-full text-[#4A6B5D] disabled:text-[#CFC3B1]"
             :aria-label="`${row.name}少住一晚`"
             :disabled="row.nights <= 1"
             @click="emit('adjust', row.delta === 1 ? -1 : 1)"
           >
             −
           </button>
-          <span class="text-body w-12 text-center font-semibold text-[#1E3240]">{{ row.nights }} 晚</span>
+          <span class="text-body w-12 text-center font-semibold text-[#3D2C24]">{{ row.nights }} 晚</span>
           <button
             type="button"
-            class="text-section flex h-11 w-11 items-center justify-center rounded-full text-[#4A6B5D] disabled:text-[#C9D6DF]"
+            class="text-section flex h-11 w-11 items-center justify-center rounded-full text-[#4A6B5D] disabled:text-[#CFC3B1]"
             :aria-label="`${row.name}多住一晚`"
             :disabled="(row.key === 'first' ? secondNights ?? 0 : firstNights ?? 0) <= 1"
             @click="emit('adjust', row.delta)"

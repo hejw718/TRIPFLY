@@ -36,24 +36,24 @@ async function create() {
 
 <template>
 <form class="space-y-4" data-testid="split-create" @submit.prevent="create">
-  <h3 class="text-card font-bold text-[#1E3240]">開新帳本</h3>
+  <h3 class="text-card font-bold text-[#3D2C24]">開新帳本</h3>
   <label class="block space-y-1">
-    <span class="text-label block font-medium text-[#1E3240]">帳本名稱<span class="font-normal text-[#566C7C]">（選填）</span></span>
+    <span class="text-label block font-medium text-[#3D2C24]">帳本名稱<span class="font-normal text-[#736862]">（選填）</span></span>
     <input v-model="title" type="text" maxlength="40" class="text-body input w-full" placeholder="例如：釜山 5 天" />
   </label>
   <label class="block space-y-1">
-    <span class="text-label block font-medium text-[#1E3240]">在當地用什麼錢</span>
+    <span class="text-label block font-medium text-[#3D2C24]">在當地用什麼錢</span>
     <select v-model="code" class="text-body input w-full" aria-label="幣別">
       <option v-for="c in currencies" :key="c.code" :value="c.code">{{ c.label }}（{{ c.code }}）</option>
     </select>
-    <span class="text-desc block text-[#566C7C]">選外幣的話，每筆可以記外幣或台幣，結算一律換成台幣。</span>
+    <span class="text-desc block text-[#736862]">選外幣的話，每筆可以記外幣或台幣，結算一律換成台幣。</span>
   </label>
   <div class="space-y-1">
-    <p class="text-label font-medium text-[#1E3240]">一起分帳的人<span class="font-normal text-[#566C7C]">（之後也能加）</span></p>
+    <p class="text-label font-medium text-[#3D2C24]">一起分帳的人<span class="font-normal text-[#736862]">（之後也能加）</span></p>
     <SplitMemberChips v-model="names" testid="split-create-names" />
   </div>
   <p v-if="error" class="text-desc text-[#9A3E20]" role="alert">{{ error }}</p>
-  <div class="flex items-center gap-2 border-t border-[#EEF3F6] pt-3">
+  <div class="flex items-center gap-2 border-t border-[#F2EDE4] pt-3">
     <span class="flex-1"></span>
     <button type="button" class="btn btn-pill btn-sm btn-h-sm font-medium" @click="emit('cancel')">取消</button>
     <button type="submit" class="btn btn-brand btn-pill btn-sm btn-h-sm px-6 font-medium" :disabled="busy" data-testid="split-create-submit">開始分帳</button>

@@ -7,7 +7,7 @@ defineProps<{ event: FlightTimelineEvent }>()
 
 <template>
   <div
-    class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-3 overflow-visible rounded-2xl border border-dashed border-[#4A6B5D]/50 bg-[#E3ECE6]/45 px-4 py-3.5"
+    class="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-3 overflow-visible rounded-2xl border border-dashed border-[#4A6B5D]/50 bg-[#DCEFE0]/45 px-4 py-3.5"
     :aria-label="`${event.title} ${event.airline || ''} ${event.flightNo || ''} ${event.detail}`"
   >
     <span
@@ -21,7 +21,7 @@ defineProps<{ event: FlightTimelineEvent }>()
 
     <div class="grid min-w-0 content-start gap-y-1">
       <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
-        <p class="text-card flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 font-bold text-[#1E3240]">
+        <p class="text-card flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 font-bold text-[#3D2C24]">
           <span class="whitespace-nowrap">{{ event.title }}</span>
           <span
             v-if="event.airline || event.flightNo"
@@ -33,16 +33,16 @@ defineProps<{ event: FlightTimelineEvent }>()
         <!-- 只有一個時間時 detail 已寫「12:30 抵達 首爾」，右上角不再重複同一時間 -->
         <p
           v-if="event.departTime && event.arriveTime"
-          class="text-card font-mono-num whitespace-nowrap text-right font-bold text-[#1E3240]"
+          class="text-card font-mono-num whitespace-nowrap text-right font-bold text-[#3D2C24]"
         >
           {{ event.departTime }}–{{ event.arriveTime }}
         </p>
       </div>
 
-      <p v-if="event.detail" class="text-desc min-w-0 break-words pb-0.5 text-[#3C5464]">
+      <p v-if="event.detail" class="text-desc min-w-0 break-words pb-0.5 text-[#54473F]">
         {{ event.detail }}
       </p>
-      <p v-if="event.deadlineText" class="text-desc min-w-0 break-words pb-0.5 text-[#566C7C]">
+      <p v-if="event.deadlineText" class="text-desc min-w-0 break-words pb-0.5 text-[#736862]">
         {{ event.deadlineText }}
       </p>
     </div>

@@ -25,28 +25,28 @@ const creating = ref(route.query.new === "1");
 
 <template>
   <div class="mx-auto w-full min-w-0 max-w-lg px-4 pb-16 pt-8">
-    <h1 class="text-page font-bold text-[#1E3240]">旅行分帳</h1>
-    <p class="text-body mt-1 text-[#566C7C]">跟旅伴一起記帳，自動算出誰該給誰多少。不用先排行程，開好把連結傳給大家就能一起記。</p>
+    <h1 class="text-page font-bold text-[#3D2C24]">旅行分帳</h1>
+    <p class="text-body mt-1 text-[#736862]">跟旅伴一起記帳，自動算出誰該給誰多少。不用先排行程，開好把連結傳給大家就能一起記。</p>
 
     <template v-if="authReady">
       <!-- 我的帳本：登入後換裝置也找得到 -->
       <section v-if="myBooks.length" class="mt-6 space-y-2" data-testid="my-split-books">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-label font-medium text-[#1E3240]">我的帳本</h2>
-          <button type="button" class="text-desc text-[#566C7C] hover:text-[#1E3240]" data-testid="split-open-create" @click="creating = true">＋ 開新帳本</button>
+          <h2 class="text-label font-medium text-[#3D2C24]">我的帳本</h2>
+          <button type="button" class="text-desc text-[#736862] hover:text-[#3D2C24]" data-testid="split-open-create" @click="creating = true">＋ 開新帳本</button>
         </div>
         <SplitBookList :books="myBooks" @remove="mine.removeBook" />
-        <p class="text-desc text-[#566C7C]">移除只是不列在這裡，帳本本身還在，旅伴照樣能用。</p>
+        <p class="text-desc text-[#736862]">移除只是不列在這裡，帳本本身還在，旅伴照樣能用。</p>
       </section>
 
       <!-- 還沒有帳本 -->
       <div v-else class="mt-6 rounded-[20px] border border-dashed border-[#C5D8CC] bg-white p-5 text-center" data-testid="split-empty">
-        <p class="text-body text-[#1E3240]">還沒有帳本</p>
-        <p class="text-desc mt-1 text-[#566C7C]">開一本，把連結傳給旅伴，大家都能記帳。</p>
+        <p class="text-body text-[#3D2C24]">還沒有帳本</p>
+        <p class="text-desc mt-1 text-[#736862]">開一本，把連結傳給旅伴，大家都能記帳。</p>
         <button type="button" class="btn btn-brand btn-pill btn-sm btn-h-sm mt-3 font-medium" data-testid="split-open-create" @click="creating = true">＋ 開新帳本</button>
       </div>
 
-      <p v-if="!mine.user.value" class="text-desc mt-4 text-[#566C7C]" data-testid="split-index-login">
+      <p v-if="!mine.user.value" class="text-desc mt-4 text-[#736862]" data-testid="split-index-login">
         <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="loginWithGoogle('/split')">用 Google 登入</button>，開過的帳本換手機也找得到。不登入也能用。
       </p>
     </template>

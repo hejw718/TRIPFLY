@@ -19,8 +19,8 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
   class="relative flex flex-col items-center justify-start rounded-xl border px-1 py-1.5 text-center transition-all sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-2.5 sm:text-left"
   :class="
     plannerStep === item.step
-      ? 'bg-[#1E3240] text-white border-[#1E3240] shadow-xs'
-      : 'bg-[#F4F7F9]/70 text-[#566C7C] border-[#D7E1E8] hover:border-[#7B91A1] hover:bg-white'
+      ? 'bg-[#233034] text-white border-[#3D2C24] shadow-xs'
+      : 'bg-[#FAF8F3]/70 text-[#736862] border-[#DDD3C4] hover:border-[#93877C] hover:bg-white'
   "
   :aria-current="plannerStep === item.step ? 'step' : undefined"
   @click="$emit('select', item.step)"
@@ -28,7 +28,7 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
   <div class="w-full min-w-0 sm:w-auto">
     <p
       class="text-mini font-mono-num"
-      :class="plannerStep === item.step ? 'text-[#A8C4D4]' : 'text-[#8FA4B3]'"
+      :class="plannerStep === item.step ? 'text-[#A8C4D4]' : 'text-[#A89C90]'"
     >
       <span class="hidden sm:inline">STEP </span>0{{ item.step }}
     </p>
@@ -46,7 +46,7 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
     :class="
       plannerStep === item.step
         ? 'bg-[#4A6B5D] text-white'
-        : 'bg-[#E3ECE6] text-[#4A6B5D]'
+        : 'bg-[#DCEFE0] text-[#4A6B5D]'
     "
     aria-label="已填"
   >

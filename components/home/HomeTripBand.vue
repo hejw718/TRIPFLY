@@ -144,6 +144,21 @@ const trip = computed(() => {
   return { t, phase: 'before' as Phase }
 })
 
+// 首屏下方雙卡：左＝出發前／旅行中那份，右＝最近一趟已結束的（收尾：手冊、分帳）。
+// 主卡本身就是已結束的話只放一張，不重複。
+const pastTrip = computed<BandTrip | null>(() => {
+  const main = trip.value
+  if (!main || main.phase === 'after') return null
+  const d = deviceToday.value
+  return allTrips.value
+    .filter((t) => t.id !== main.t.id && t.endDate && t.endDate < d)
+    .sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)))[0] || null
+})
+const cards = computed(() => {
+  if (!trip.value) return []
+  return pastTrip.value ? [trip.value, { t: pastTrip.value, phase: 'after' as Phase }] : [trip.value]
+})
+
 const daysUntil = computed(() => {
   const s = trip.value?.t.startDate
   if (!s) return null
@@ -225,63 +240,67 @@ const issues = computed<ReadinessIssue[]>(() => {
 </script>
 
 <template>
-  <section v-if="trip" class="mx-auto max-w-5xl px-5 pt-5 sm:px-8">
-    <div
-      class="rounded-[20px] border p-5"
-      :class="trip.phase === 'after' ? 'border-[#E8DFC8] bg-[#FBF6E9]' : 'border-[#D7E1E8] bg-white'"
-    >
-      <template v-if="trip.phase === 'before'">
-        <p class="text-mini font-medium text-[#4A6B5D]">
-          {{ daysUntil === 0 ? '今天出發' : daysUntil === 1 ? '明天出發' : daysUntil ? `還有 ${daysUntil} 天` : '下一趟' }}
-        </p>
-        <h2 class="mt-1 text-card font-bold text-[#1E3240]">{{ trip.t.title }}</h2>
-        <ul v-if="issues.length" class="mt-3 space-y-2">
-          <li v-for="issue in issues" :key="issue.id" class="flex gap-2.5 text-desc text-[#33475B]">
-            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :class="issue.level === 'fix' ? 'bg-[#D98E4A]' : 'bg-[#B9C6CF]'" />
-            <span><span class="font-medium text-[#1E3240]">{{ issue.title }}</span><span v-if="issue.detail" class="block text-mini text-[#566C7C]">{{ issue.detail }}</span></span>
-          </li>
-        </ul>
-        <p v-else class="mt-2 text-desc text-[#566C7C]">都排好了，出發前再看一次手冊就好。</p>
-        <NuxtLink :to="`/planner/${trip.t.id}?step=3`" class="mt-4 inline-flex h-10 items-center rounded-full bg-[#4A6B5D] px-5 text-label font-medium text-white">打開行程 →</NuxtLink>
-      </template>
-
-      <template v-else-if="trip.phase === 'during'">
-        <p class="text-mini font-medium text-[#4A6B5D]">旅行中・第 {{ dayNumberToday }} 天</p>
-        <h2 class="mt-1 text-card font-bold text-[#1E3240]">{{ trip.t.title }}</h2>
-        <template v-if="liveProgress && liveProgress.nextStop">
-          <p class="mt-2 text-desc text-[#566C7C]">
-            {{ liveProgress.status === 'in_transit' ? '正在前往' : '現在在' }}
-            <span class="font-medium text-[#1E3240]">{{ liveProgress.currentStop?.place.name }}</span>
+  <section v-if="cards.length" class="mx-auto max-w-5xl px-5 pt-6 sm:px-8" data-testid="home-trip-band">
+    <div class="grid gap-4" :class="cards.length > 1 ? 'md:grid-cols-2' : ''">
+      <div
+        v-for="c in cards"
+        :key="c.t.id"
+        class="doodle-card p-5"
+        :class="c.phase === 'after' ? '!bg-[#F6F1E7]' : ''"
+      >
+        <template v-if="c.phase === 'before'">
+          <p class="inline-block rounded-full bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
+            {{ daysUntil === 0 ? '今天出發' : daysUntil === 1 ? '明天出發' : daysUntil ? `還有 ${daysUntil} 天` : '下一趟' }}
           </p>
-          <p class="mt-2 text-card font-bold text-[#1E3240]">
-            下一站　{{ liveProgress.nextStop.place.name }}
-          </p>
-          <p v-if="liveProgress.latestDepartMin !== null" class="mt-1 flex flex-wrap items-baseline gap-x-2 text-desc text-[#566C7C]">
-            <span>最晚 <span class="font-mono-num font-bold text-[#1E3240]">{{ minutesToHhmm(liveProgress.latestDepartMin) }}</span> 出發</span>
-            <span
-              v-if="liveProgress.minutesUntilLatestDepart !== null"
-              class="font-mono-num rounded-full px-2 py-0.5 text-mini font-semibold"
-              :class="liveProgress.minutesUntilLatestDepart <= 10 ? 'bg-[#FDF0E4] text-[#8A4F15]' : 'bg-[#E3ECE6] text-[#2F6B4F]'"
-            >
-              {{ liveProgress.minutesUntilLatestDepart >= 0 ? `還有 ${liveProgress.minutesUntilLatestDepart} 分` : `已經晚了 ${-liveProgress.minutesUntilLatestDepart} 分` }}
-            </span>
-          </p>
+          <h2 class="mt-2 text-card font-bold text-[#3D2C24]">{{ c.t.title }}</h2>
+          <ul v-if="issues.length" class="mt-3 space-y-2">
+            <li v-for="issue in issues" :key="issue.id" class="flex gap-2.5 text-desc text-[#3D2C24]">
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :class="issue.level === 'fix' ? 'bg-[#E26D5C]' : 'bg-[#D9CFC0]'" />
+              <span><span class="font-medium">{{ issue.title }}</span><span v-if="issue.detail" class="block text-mini text-[#736862]">{{ issue.detail }}</span></span>
+            </li>
+          </ul>
+          <p v-else class="mt-2 text-desc text-[#736862]">都排好了，出發前再看一次手冊就好。</p>
+          <NuxtLink :to="`/planner/${c.t.id}?step=3`" class="btn-ink doodle-press mt-4 h-10 px-5 text-label">打開行程 →</NuxtLink>
         </template>
-        <p v-else-if="liveProgress && liveProgress.status === 'after_trip'" class="mt-2 text-desc text-[#566C7C]">今天的行程走完了。</p>
-        <p v-else class="mt-2 text-desc text-[#566C7C]">今天的站序和最晚出發時間，打開時間軸就看得到。</p>
-        <NuxtLink :to="`/planner/${trip.t.id}?step=3&day=${dayNumberToday}`" class="mt-4 inline-flex h-10 items-center rounded-full bg-[#4A6B5D] px-5 text-label font-medium text-white">看今天的路線 →</NuxtLink>
-      </template>
 
-      <template v-else>
-        <p class="text-mini font-medium text-[#8A6A1E]">旅程結束</p>
-        <h2 class="mt-1 text-card font-bold text-[#1E3240]">{{ trip.t.title }}</h2>
-        <p class="mt-2 text-desc text-[#566C7C]">手冊還在，帳還沒分完的話也在這裡收尾。</p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <NuxtLink :to="`/planner/${trip.t.id}?step=4`" class="inline-flex h-10 items-center rounded-full bg-[#1E3240] px-5 text-label font-medium text-white">看手冊</NuxtLink>
-          <NuxtLink to="/split" class="inline-flex h-10 items-center rounded-full border border-[#C9D6DF] px-5 text-label font-medium text-[#33475B]">分帳收尾</NuxtLink>
-          <NuxtLink :to="`/planner/${trip.t.id}?step=4`" class="inline-flex h-10 items-center rounded-full border border-[#C9D6DF] px-5 text-label font-medium text-[#33475B]">公開分享</NuxtLink>
-        </div>
-      </template>
+        <template v-else-if="c.phase === 'during'">
+          <p class="inline-block rounded-full bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">旅行中・第 {{ dayNumberToday }} 天</p>
+          <h2 class="mt-2 text-card font-bold text-[#3D2C24]">{{ c.t.title }}</h2>
+          <template v-if="liveProgress && liveProgress.nextStop">
+            <p class="mt-2 text-desc text-[#736862]">
+              {{ liveProgress.status === 'in_transit' ? '正在前往' : '現在在' }}
+              <span class="font-medium text-[#3D2C24]">{{ liveProgress.currentStop?.place.name }}</span>
+            </p>
+            <p class="mt-2 text-card font-bold text-[#3D2C24]">
+              下一站　{{ liveProgress.nextStop.place.name }}
+            </p>
+            <p v-if="liveProgress.latestDepartMin !== null" class="mt-1 flex flex-wrap items-baseline gap-x-2 text-desc text-[#736862]">
+              <span>最晚 <span class="font-mono-num font-bold text-[#3D2C24]">{{ minutesToHhmm(liveProgress.latestDepartMin) }}</span> 出發</span>
+              <span
+                v-if="liveProgress.minutesUntilLatestDepart !== null"
+                class="font-mono-num rounded-full px-2 py-0.5 text-mini font-semibold text-[#3D2C24]"
+                :class="liveProgress.minutesUntilLatestDepart <= 10 ? 'bg-[#FBE1DC]' : 'bg-[#DCEFE0]'"
+              >
+                {{ liveProgress.minutesUntilLatestDepart >= 0 ? `還有 ${liveProgress.minutesUntilLatestDepart} 分` : `已經晚了 ${-liveProgress.minutesUntilLatestDepart} 分` }}
+              </span>
+            </p>
+          </template>
+          <p v-else-if="liveProgress && liveProgress.status === 'after_trip'" class="mt-2 text-desc text-[#736862]">今天的行程走完了。</p>
+          <p v-else class="mt-2 text-desc text-[#736862]">今天的站序和最晚出發時間，打開時間軸就看得到。</p>
+          <NuxtLink :to="`/planner/${c.t.id}?step=3&day=${dayNumberToday}`" class="btn-ink doodle-press mt-4 h-10 px-5 text-label">看今天的路線 →</NuxtLink>
+        </template>
+
+        <template v-else>
+          <p class="inline-block rounded-full bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">旅程結束</p>
+          <h2 class="mt-2 text-card font-bold text-[#3D2C24]">{{ c.t.title }}</h2>
+          <p class="mt-2 text-desc text-[#736862]">手冊還在，帳還沒分完的話也在這裡收尾。</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <NuxtLink :to="`/planner/${c.t.id}?step=4`" class="btn-ink doodle-press h-10 px-5 text-label">看手冊</NuxtLink>
+            <NuxtLink to="/split" class="btn-line h-10 px-5 text-label">分帳收尾</NuxtLink>
+            <NuxtLink :to="`/planner/${c.t.id}?step=4`" class="btn-line h-10 px-5 text-label">公開分享</NuxtLink>
+          </div>
+        </template>
+      </div>
     </div>
   </section>
 </template>

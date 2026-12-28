@@ -28,14 +28,14 @@ const keepQuery = computed(() => {
       @click="open = true"
     >
       {{ props.cityName }}
-      <ChevronIcon :open="open" class="text-[#8FA4B3]" />
+      <ChevronIcon :open="open" class="text-[#A89C90]" />
     </button>
 
     <BottomSheet :open="open" label="換一個城市" panel-class="max-w-lg" @close="open = false">
       <div class="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-1">
         <div class="shrink-0">
-          <h2 class="text-card font-bold text-[#1E3240]">換一個城市</h2>
-          <p class="mt-0.5 text-desc text-[#566C7C]">數字是那個城市收錄的地點數。</p>
+          <h2 class="text-card font-bold text-[#3D2C24]">換一個城市</h2>
+          <p class="mt-0.5 text-desc text-[#736862]">數字是那個城市收錄的地點數。</p>
         </div>
         <nav
           aria-label="城市"
@@ -49,12 +49,12 @@ const keepQuery = computed(() => {
                 :aria-current="c.slug === props.slug ? 'page' : undefined"
                 class="flex h-11 items-center justify-between gap-2 rounded-2xl border px-4 text-label transition-colors"
                 :class="c.slug === props.slug
-                  ? 'border-[#1E3240] bg-[#1E3240] text-white'
-                  : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
+                  ? 'border-[#3D2C24] bg-[#233034] text-white'
+                  : 'border-[#DDD3C4] bg-white text-[#3D2C24] hover:border-[#93877C]'"
                 @click="open = false"
               >
                 <span class="truncate">{{ c.cityName }}</span>
-                <span class="font-mono-num shrink-0" :class="c.slug === props.slug ? 'text-white/70' : 'text-[#8FA4B3]'">
+                <span class="font-mono-num shrink-0" :class="c.slug === props.slug ? 'text-white/70' : 'text-[#A89C90]'">
                   {{ c.total }}
                 </span>
               </NuxtLink>

@@ -96,25 +96,25 @@ const shareUrl = computed(() => (link.value && import.meta.client ? splitShareUr
 <template>
 <BottomSheet :open="open" label="分帳" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="emit('close')">
   <div class="space-y-4" data-scroll-lock-allow data-testid="split-sheet">
-    <p v-if="loading && !link" class="text-body text-[#566C7C]">準備分帳本…</p>
+    <p v-if="loading && !link" class="text-body text-[#736862]">準備分帳本…</p>
     <p v-if="error" class="text-desc rounded-xl border border-[#C97355]/40 bg-[#FDF6F3] px-3 py-2 text-[#9A3E20]" role="alert">{{ error }}</p>
 
     <div v-if="!link && !loading && !error" class="space-y-3">
-      <h3 class="text-card font-bold text-[#1E3240]">分帳</h3>
-      <p class="text-body text-[#566C7C]">開一本這趟的分帳本，旅伴用共編連結打開就能一起記帳，自動算出誰該給誰多少。</p>
+      <h3 class="text-card font-bold text-[#3D2C24]">分帳</h3>
+      <p class="text-body text-[#736862]">開一本這趟的分帳本，旅伴用共編連結打開就能一起記帳，自動算出誰該給誰多少。</p>
       <div class="space-y-1">
-        <p class="text-label font-medium text-[#1E3240]">一起分帳的人<span class="font-normal text-[#566C7C]">（之後也能加）</span></p>
+        <p class="text-label font-medium text-[#3D2C24]">一起分帳的人<span class="font-normal text-[#736862]">（之後也能加）</span></p>
         <SplitMemberChips v-model="names" :me-name="myName()" testid="split-trip-names" />
-        <p v-if="suggested" class="text-desc text-[#566C7C]">已從許願池帶入旅伴，不對可以按 × 拿掉。</p>
+        <p v-if="suggested" class="text-desc text-[#736862]">已從許願池帶入旅伴，不對可以按 × 拿掉。</p>
       </div>
       <button type="button" class="btn btn-brand btn-pill btn-sm btn-h-sm font-medium" data-testid="split-create-for-trip" @click="createBook">開始分帳</button>
     </div>
 
     <template v-if="link">
       <SplitBillPanel :book-id="link.id" :edit-key="link.editKey" />
-      <div class="flex flex-wrap items-center gap-2 border-t border-[#E6EEF3] pt-3">
+      <div class="flex flex-wrap items-center gap-2 border-t border-[#EDE6DA] pt-3">
         <SplitShareButton :url="shareUrl" />
-        <a :href="shareUrl" target="_blank" rel="noopener" class="text-desc text-[#566C7C] underline-offset-2 hover:text-[#1E3240] hover:underline">在新分頁打開</a>
+        <a :href="shareUrl" target="_blank" rel="noopener" class="text-desc text-[#736862] underline-offset-2 hover:text-[#3D2C24] hover:underline">在新分頁打開</a>
       </div>
     </template>
   </div>

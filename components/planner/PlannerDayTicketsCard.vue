@@ -42,7 +42,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
 
 <template>
   <div
-    class="text-desc bg-[#E3ECE6] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-3.5 py-2.5 space-y-1.5"
+    class="text-desc bg-[#DCEFE0] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-3.5 py-2.5 space-y-1.5"
   >
       <div class="flex items-center justify-between gap-2">
         <span class="text-mini font-mono-num uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">
@@ -59,7 +59,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
         </button>
       </div>
 
-      <p v-if="rows.length === 0" class="text-desc text-[#566C7C]">
+      <p v-if="rows.length === 0" class="text-desc text-[#736862]">
         今天還沒有標記使用票券。
       </p>
       <div v-else class="space-y-1.5">
@@ -68,7 +68,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
           <div
             class="text-desc flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2"
           >
-            <span class="min-w-0 flex-1 font-semibold text-[#1E3240]">{{ pass.name }}</span>
+            <span class="min-w-0 flex-1 font-semibold text-[#3D2C24]">{{ pass.name }}</span>
             <span
               v-if="owned"
               class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white"
@@ -87,7 +87,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
             <button
               v-else-if="owned && !readonly"
               type="button"
-              class="shrink-0 text-[#566C7C] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
+              class="shrink-0 text-[#736862] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
               @click.prevent="emit('openTicket', pass.id)"
             >
               補貼連結
@@ -105,7 +105,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
             <button
               v-if="!readonly"
               type="button"
-              class="shrink-0 text-[#566C7C] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
+              class="shrink-0 text-[#736862] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
               aria-label="取消標記此套票"
               @click.prevent="emit('unmark', pass.id)"
             >
@@ -128,8 +128,8 @@ const showAll = defineModel<boolean>("showAll", { required: true });
           <span v-else class="text-desc font-mono-num shrink-0 font-semibold text-[#B84A27]">
             套票
           </span>
-          <span class="min-w-0 flex-1 font-medium text-[#1E3240]">{{ item.title }}</span>
-          <span v-if="item.entryTime" class="text-desc font-mono-num shrink-0 bg-[#E3ECE6] px-1.5 py-0.5 text-[#4A6B5D]">
+          <span class="min-w-0 flex-1 font-medium text-[#3D2C24]">{{ item.title }}</span>
+          <span v-if="item.entryTime" class="text-desc font-mono-num shrink-0 bg-[#DCEFE0] px-1.5 py-0.5 text-[#4A6B5D]">
             {{ item.entryTime }}
           </span>
           <span class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購<template v-if="item.source">・{{ item.source }}</template></span>
@@ -145,7 +145,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
           <button
             v-else-if="item.passId && !readonly"
             type="button"
-            class="shrink-0 text-[#566C7C] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
+            class="shrink-0 text-[#736862] underline-offset-2 hover:text-[#4A6B5D] hover:underline"
             @click.prevent="emit('openTicket', item.passId)"
           >
             補貼連結

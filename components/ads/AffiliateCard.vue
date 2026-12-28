@@ -27,28 +27,28 @@ function handleClick() {
 </script>
 
 <template>
-  <div v-if="isDirect" class="bg-[#F4F7F9] border border-[#D7E1E8] border-l-[3px] border-l-[#B84A27] px-4 py-3.5">
+  <div v-if="isDirect" class="bg-[#FAF8F3] border border-[#DDD3C4] border-l-[3px] border-l-[#B84A27] px-4 py-3.5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
         <div class="flex items-center gap-2 text-mini">
           <span class="font-semibold text-[#B84A27] tracking-wide">
             {{ offer.badge }}
           </span>
-          <span class="text-[#C9D6DF]">|</span>
-          <span class="font-mono-num text-[#566C7C]">
+          <span class="text-[#CFC3B1]">|</span>
+          <span class="font-mono-num text-[#736862]">
             {{ offer.provider }}
           </span>
         </div>
-        <h4 class="text-sm font-semibold text-[#1E3240] leading-snug">
+        <h4 class="text-sm font-semibold text-[#3D2C24] leading-snug">
           {{ offer.title }}
         </h4>
-        <p class="text-xs text-[#566C7C] leading-relaxed">
+        <p class="text-xs text-[#736862] leading-relaxed">
           {{ offer.subtitle }}
         </p>
       </div>
 
       <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0">
-        <span class="font-mono-num text-sm font-semibold text-[#1E3240]">
+        <span class="font-mono-num text-sm font-semibold text-[#3D2C24]">
           {{ offer.priceText }}
         </span>
         <a

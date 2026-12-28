@@ -51,42 +51,42 @@ const showKind = computed(() => visibleOptions.value.kind.length > 1)
       type="button"
       :aria-pressed="filters.scene === opt.id"
       class="scene-chip inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-desc"
-      :class="filters.scene === opt.id ? 'border-[#1E3240] bg-[#1E3240] font-semibold text-white' : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#94A8B6] hover:bg-[#F4F7F9]'"
+      :class="filters.scene === opt.id ? 'border-[#3D2C24] bg-[#233034] font-semibold text-white' : 'border-[#DDD3C4] bg-white text-[#3D2C24] hover:border-[#A89C90] hover:bg-[#FAF8F3]'"
       @click="toggleScene(opt.id)"
     >
       {{ opt.label }}
-      <span class="font-mono-num text-mini" :class="filters.scene === opt.id ? 'text-white/80' : 'text-[#566C7C]'">{{ opt.count }}</span>
+      <span class="font-mono-num text-mini" :class="filters.scene === opt.id ? 'text-white/80' : 'text-[#736862]'">{{ opt.count }}</span>
     </button>
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    <label class="flex items-center gap-1.5 text-sm text-[#566C7C]">
+    <label class="flex items-center gap-1.5 text-sm text-[#736862]">
       地區
       <select
         :value="filters.region"
         aria-label="地區篩選"
-        class="btn-h-sm border border-[#D7E1E8] bg-white px-2 text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
+        class="btn-h-sm border border-[#DDD3C4] bg-white px-2 text-[#3D2C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
         @change="select({ region: ($event.target as HTMLSelectElement).value })"
       >
         <option v-for="opt in visibleOptions.region" :key="`region-${opt.id}`" :value="opt.id">{{ opt.label }}</option>
       </select>
     </label>
-    <label class="flex items-center gap-1.5 text-sm text-[#566C7C]">
+    <label class="flex items-center gap-1.5 text-sm text-[#736862]">
       天數
       <select
         :value="filters.days"
         aria-label="天數篩選"
-        class="btn-h-sm border border-[#D7E1E8] bg-white px-2 text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
+        class="btn-h-sm border border-[#DDD3C4] bg-white px-2 text-[#3D2C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
         @change="select({ days: ($event.target as HTMLSelectElement).value as ItineraryDaysFilter })"
       >
         <option v-for="opt in visibleOptions.days" :key="`days-${opt.id}`" :value="opt.id">{{ opt.label }}</option>
       </select>
     </label>
-    <label v-if="showKind" class="flex items-center gap-1.5 text-sm text-[#566C7C]">
+    <label v-if="showKind" class="flex items-center gap-1.5 text-sm text-[#736862]">
       類型
       <select
         :value="filters.kind"
         aria-label="類型篩選"
-        class="btn-h-sm border border-[#D7E1E8] bg-white px-2 text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
+        class="btn-h-sm border border-[#DDD3C4] bg-white px-2 text-[#3D2C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]"
         @change="select({ kind: ($event.target as HTMLSelectElement).value as ItineraryKindFilter })"
       >
         <option v-for="opt in visibleOptions.kind" :key="`kind-${opt.id}`" :value="opt.id">{{ opt.label }}</option>

@@ -91,12 +91,12 @@ function applyTemplate() {
 <template>
   <div id="trip-todos" class="paper-panel p-5 sm:p-6 space-y-3" data-testid="trip-todos">
     <div class="flex items-baseline justify-between gap-2">
-      <h3 class="text-card font-bold text-[#1E3240]">🔒 代辦清單</h3>
-      <span v-if="todos.length" class="text-desc font-mono-num text-[#566C7C]">完成 {{ doneCount }}／{{ todos.length }}</span>
+      <h3 class="text-card font-bold text-[#3D2C24]">🔒 代辦清單</h3>
+      <span v-if="todos.length" class="text-desc font-mono-num text-[#736862]">完成 {{ doneCount }}／{{ todos.length }}</span>
     </div>
-    <p class="text-desc text-[#566C7C]">出發前要辦的事。跟私人備註一樣，只有你和共編旅伴看得到。</p>
+    <p class="text-desc text-[#736862]">出發前要辦的事。跟私人備註一樣，只有你和共編旅伴看得到。</p>
 
-    <ul v-if="todos.length" class="divide-y divide-[#E6EEF3]">
+    <ul v-if="todos.length" class="divide-y divide-[#EDE6DA]">
       <li v-for="t in todos" :key="t.id" class="flex items-center gap-2 py-1.5">
         <label class="flex min-h-[40px] min-w-0 flex-1 cursor-pointer items-center gap-3">
           <input
@@ -107,12 +107,12 @@ function applyTemplate() {
           />
           <span
             class="text-body min-w-0 break-words"
-            :class="t.done ? 'text-[#9AA9B5] line-through' : 'text-[#1E3240]'"
+            :class="t.done ? 'text-[#9AA9B5] line-through' : 'text-[#3D2C24]'"
           >{{ t.text }}</span>
         </label>
         <button
           type="button"
-          class="btn-icon-sm text-desc text-[#566C7C] hover:bg-[#F4F7F9] hover:text-[#B84A27]"
+          class="btn-icon-sm text-desc text-[#736862] hover:bg-[#FAF8F3] hover:text-[#B84A27]"
           :aria-label="`刪除「${t.text}」`"
           @click="remove(t.id)"
         >
@@ -134,7 +134,7 @@ function applyTemplate() {
       />
       <button
         type="button"
-        class="text-desc shrink-0 bg-[#1E3240] px-4 font-semibold text-white disabled:opacity-40 btn-h-md"
+        class="text-desc shrink-0 bg-[#233034] px-4 font-semibold text-white disabled:opacity-40 btn-h-md"
         :disabled="!draft.trim()"
         @click="add"
       >
@@ -144,7 +144,7 @@ function applyTemplate() {
 
     <button
       type="button"
-      class="text-desc font-medium text-[#385347] underline decoration-[#C5D8CC] underline-offset-4 hover:text-[#1E3240]"
+      class="text-desc font-medium text-[#385347] underline decoration-[#C5D8CC] underline-offset-4 hover:text-[#3D2C24]"
       @click="applyTemplate"
     >
       ＋ 套用出發前準備範本

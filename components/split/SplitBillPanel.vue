@@ -134,12 +134,12 @@ watch(() => [props.bookId, props.editKey], () => {
 
 <template>
 <div class="space-y-4" data-testid="split-panel">
-  <p v-if="loading && !book" class="text-body text-[#566C7C]">載入分帳本…</p>
+  <p v-if="loading && !book" class="text-body text-[#736862]">載入分帳本…</p>
   <p v-if="error" class="text-desc rounded-xl border border-[#C97355]/40 bg-[#FDF6F3] px-3 py-2 text-[#9A3E20]" role="alert">{{ error }}</p>
 
   <template v-if="book">
     <!-- 總覽卡 -->
-    <section class="rounded-[20px] bg-[#1E3240] p-5 text-white" data-testid="split-summary">
+    <section class="rounded-[20px] bg-[#233034] p-5 text-white" data-testid="split-summary">
       <div class="flex items-start justify-between gap-3">
         <h2 class="text-card min-w-0 truncate font-bold">{{ book.title }}</h2>
         <button
@@ -149,7 +149,7 @@ watch(() => [props.bookId, props.editKey], () => {
           @click="membersOpen = true"
         >{{ book.members.length }} 人 ›</button>
       </div>
-      <p class="text-desc mt-3 flex items-center gap-2 text-white/75">總花費<span v-if="settled" class="rounded-full bg-[#BFE3CF] px-2 py-0.5 font-medium text-[#1E3240]" data-testid="split-settled-badge">✓ 已結清</span></p>
+      <p class="text-desc mt-3 flex items-center gap-2 text-white/75">總花費<span v-if="settled" class="rounded-full bg-[#BFE3CF] px-2 py-0.5 font-medium text-[#3D2C24]" data-testid="split-settled-badge">✓ 已結清</span></p>
       <p class="font-mono-num text-page font-bold leading-tight">{{ twd(totalTwd) }}</p>
       <p v-if="book.expenses.length" class="text-desc text-white/75">{{ dateRange }}<template v-if="dateRange">・</template>{{ book.expenses.length }} 筆</p>
 
@@ -182,7 +182,7 @@ watch(() => [props.bookId, props.editKey], () => {
 
     <!-- 還沒有人 -->
     <div v-if="!book.members.length" class="rounded-[20px] border border-dashed border-[#C5D8CC] bg-white p-5 text-center">
-      <p class="text-body text-[#1E3240]">先加入一起分帳的人</p>
+      <p class="text-body text-[#3D2C24]">先加入一起分帳的人</p>
       <button type="button" class="btn btn-brand btn-pill btn-sm btn-h-sm mt-3 font-medium" @click="membersOpen = true">加人</button>
     </div>
 
@@ -192,7 +192,7 @@ watch(() => [props.bookId, props.editKey], () => {
         <span class="h-2 w-2 shrink-0 rounded-full bg-[#4A6B5D]" aria-hidden="true"></span>
         <span class="min-w-0 flex-1">{{ notice }}</span>
         <button v-if="tab !== 'list'" type="button" class="shrink-0 font-medium underline-offset-2 hover:underline" @click="tab = 'list'">看帳目</button>
-        <button type="button" class="-my-1 -mr-1 shrink-0 rounded-full px-2 py-1 text-[#566C7C] hover:text-[#1E3240]" aria-label="關掉提醒" @click="notice = ''">×</button>
+        <button type="button" class="-my-1 -mr-1 shrink-0 rounded-full px-2 py-1 text-[#736862] hover:text-[#3D2C24]" aria-label="關掉提醒" @click="notice = ''">×</button>
       </div>
 
       <!-- 分頁 -->
@@ -203,7 +203,7 @@ watch(() => [props.bookId, props.editKey], () => {
           type="button"
           role="tab"
           class="text-body rounded-full py-1.5"
-          :class="tab === t[0] ? 'bg-white font-bold text-[#1E3240] shadow-sm' : 'text-[#566C7C]'"
+          :class="tab === t[0] ? 'bg-white font-bold text-[#3D2C24] shadow-sm' : 'text-[#736862]'"
           :aria-selected="tab === t[0]"
           :data-testid="`split-tab-${t[0]}`"
           @click="tab = t[0]"
@@ -212,15 +212,15 @@ watch(() => [props.bookId, props.editKey], () => {
 
       <template v-if="tab === 'list'">
         <SplitExpenseList v-if="book.expenses.length" :book="book" :new-ids="newIds" @edit="editExpense" />
-        <div v-else class="rounded-[20px] border border-dashed border-[#D7E1E8] bg-white px-5 py-8 text-center">
-          <p class="text-body text-[#1E3240]">還沒有帳</p>
-          <p class="text-desc mt-1 text-[#566C7C]">按下面「記一筆」，或直接拍收據，品項會自動翻成中文。</p>
+        <div v-else class="rounded-[20px] border border-dashed border-[#DDD3C4] bg-white px-5 py-8 text-center">
+          <p class="text-body text-[#3D2C24]">還沒有帳</p>
+          <p class="text-desc mt-1 text-[#736862]">按下面「記一筆」，或直接拍收據，品項會自動翻成中文。</p>
         </div>
       </template>
       <SplitSettleView v-else :book="book" :me-id="meId" :busy="busy" :send="sendOwn" />
 
       <!-- 底部固定動作列 -->
-      <div class="sticky bottom-3 z-10 flex gap-2 rounded-full border border-[#E6EEF3] bg-white/95 p-1.5 shadow-lg backdrop-blur" data-testid="split-actions">
+      <div class="sticky bottom-3 z-10 flex gap-2 rounded-full border border-[#EDE6DA] bg-white/95 p-1.5 shadow-lg backdrop-blur" data-testid="split-actions">
         <label class="btn btn-pill btn-h-sm inline-flex cursor-pointer items-center gap-1.5 px-4 font-medium" data-testid="split-quick-receipt">
           <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
           拍收據

@@ -123,10 +123,10 @@ function setRegion(id: string) {
 <template>
   <div>
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h1 class="text-page font-bold text-[#1E3240]">{{ props.title }}</h1>
-      <p v-if="city" class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#566C7C]">
+      <h1 class="text-page font-bold text-[#3D2C24]">{{ props.title }}</h1>
+      <p v-if="city" class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#736862]">
         <span>
-          <span class="font-mono-num font-medium text-[#1E3240]">{{ rows.length }}</span> 個地點
+          <span class="font-mono-num font-medium text-[#3D2C24]">{{ rows.length }}</span> 個地點
           <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
         </span>
         <span aria-hidden="true">・</span>
@@ -135,7 +135,7 @@ function setRegion(id: string) {
           type="button"
           :aria-pressed="newestFirst"
           class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
-          :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#8FA4B3]'"
+          :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
           @click="newestFirst = !newestFirst"
         >
           {{ newestFirst ? '依查證日期排序' : '依清單順序' }}
@@ -152,14 +152,14 @@ function setRegion(id: string) {
       type="search"
       aria-label="搜尋景點餐廳"
       placeholder="搜名稱、車站、料理、關鍵字"
-      class="mt-4 h-11 w-full rounded-full border border-[#D7E1E8] bg-white px-5 text-body text-[#1E3240]"
+      class="mt-4 h-11 w-full rounded-full border border-[#DDD3C4] bg-white px-5 text-body text-[#3D2C24]"
     >
 
     <!-- 分類膠囊帶數字：橫向捲動，窄螢幕不換行擠成三排。
          sticky 貼在固定頁首正下方（手機頁首兩列約 99px、sm 107px、md 起只剩 logo 列 73px，
          top 各少 1px 讓篩選列上緣藏進頁首底下，不留卡片鑽過去的縫）；
          搜尋框不一起固定，捲下去只留分類切換。不透明底色蓋住滑過去的卡片。 -->
-    <div class="sticky top-[98px] z-20 -mx-5 mt-3 bg-[#F4F7F9] px-5 py-2 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-[72px]">
+    <div class="sticky top-[98px] z-20 -mx-5 mt-3 bg-[#FAF8F3] px-5 py-2 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-[72px]">
       <div
         role="radiogroup"
         aria-label="景點餐廳種類"
@@ -175,12 +175,12 @@ function setRegion(id: string) {
           class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-label transition-colors disabled:opacity-40"
           :class="kind === k.id
             ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
-            : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
+            : 'border-[#DDD3C4] bg-white text-[#3D2C24] hover:border-[#93877C]'"
           @click="setKind(k.id)"
         >
           <span v-if="k.icon" aria-hidden="true">{{ k.icon }}</span>
           {{ k.label }}
-          <span class="font-mono-num" :class="kind === k.id ? 'text-white/75' : 'text-[#8FA4B3]'">
+          <span class="font-mono-num" :class="kind === k.id ? 'text-white/75' : 'text-[#A89C90]'">
             {{ kindCounts[k.id] }}
           </span>
         </button>
@@ -201,12 +201,12 @@ function setRegion(id: string) {
           :disabled="r.id !== 'all' && regionCounts[r.id] === 0"
           class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-label transition-colors disabled:opacity-40"
           :class="region === r.id
-            ? 'border-[#1E3240] bg-[#1E3240] text-white'
-            : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
+            ? 'border-[#3D2C24] bg-[#233034] text-white'
+            : 'border-[#DDD3C4] bg-white text-[#3D2C24] hover:border-[#93877C]'"
           @click="setRegion(r.id)"
         >
           {{ r.label }}
-          <span class="font-mono-num" :class="region === r.id ? 'text-white/75' : 'text-[#8FA4B3]'">
+          <span class="font-mono-num" :class="region === r.id ? 'text-white/75' : 'text-[#A89C90]'">
             {{ regionCounts[r.id] }}
           </span>
         </button>
@@ -221,14 +221,14 @@ function setRegion(id: string) {
 
       <!-- 近郊：要跑出市區排一整天，跟市區順路的站分開看 -->
       <section v-for="area in grouped.areas" :key="area.label" class="mt-8">
-        <h2 class="text-section font-bold text-[#1E3240]">{{ area.label }}</h2>
-        <p class="mt-1 text-label text-[#566C7C]">跑出市區・{{ area.rows.length }} 個，通常排一整天</p>
+        <h2 class="text-section font-bold text-[#3D2C24]">{{ area.label }}</h2>
+        <p class="mt-1 text-label text-[#736862]">跑出市區・{{ area.rows.length }} 個，通常排一整天</p>
         <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <PoolPlaceCard v-for="p in area.rows" :key="p.id" :place="p" @add="startAdd" />
         </div>
       </section>
     </template>
-    <p v-else class="mt-10 text-center text-desc text-[#8FA4B3]">這個城市沒有符合的景點餐廳，換個關鍵字試試。</p>
+    <p v-else class="mt-10 text-center text-desc text-[#A89C90]">這個城市沒有符合的景點餐廳，換個關鍵字試試。</p>
 
     <PoolAddToTripSheet
       :open="Boolean(addingPlace)"

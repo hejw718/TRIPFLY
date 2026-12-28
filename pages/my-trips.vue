@@ -278,13 +278,13 @@ async function copyCollabLink(trip: MyTripSummary) {
   <div class="mx-auto w-full min-w-0 max-w-5xl px-4 pb-16 pt-8 sm:px-8">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-[#1E3240]">
+        <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-[#3D2C24]">
           我的行程
-          <span v-if="loaded" class="font-mono-num text-base text-[#566C7C]">
+          <span v-if="loaded" class="font-mono-num text-base text-[#736862]">
             （{{ trips.length }} 份）
           </span>
         </h1>
-        <p class="mt-1 text-sm text-[#566C7C]">
+        <p class="mt-1 text-sm text-[#736862]">
           最近編輯的排最前面。<template v-if="authUser">已登入{{ nickname ? `，公開分享署名「${nickname}」` : '' }}，換手機也找得到。</template>
         </p>
       </div>
@@ -292,7 +292,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         <button
           v-if="loaded && emptyDraftCount > 0"
           type="button"
-          class="btn btn-pill shrink-0 inline-flex items-center font-medium btn-h-md text-[#566C7C]"
+          class="btn btn-pill shrink-0 inline-flex items-center font-medium btn-h-md text-[#736862]"
           @click="handleCleanupEmptyDrafts"
         >
           清理空行程（{{ emptyDraftCount }} 份）
@@ -312,14 +312,14 @@ async function copyCollabLink(trip: MyTripSummary) {
     <!-- 訪客軟提示（有行程時）：不登入也能排，登入後換手機也找得到 -->
     <div
       v-if="authLoaded && !authUser && loaded && trips.length > 0"
-      class="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 py-3 text-sm text-[#3C5464]"
+      class="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#DDD3C4] bg-[#FAF8F3] px-4 py-3 text-sm text-[#54473F]"
     >
       <span class="min-w-0 flex-1 basis-56">
         現在只看得到這台裝置存的行程。登入後行程會存進你的帳號，換手機也找得到。
       </span>
       <button
         type="button"
-        class="shrink-0 rounded-full border border-[#C9D6DF] bg-white px-5 font-medium text-[#1E3240] transition-colors hover:border-[#1E3240] btn-h-md"
+        class="shrink-0 rounded-full border border-[#CFC3B1] bg-white px-5 font-medium text-[#3D2C24] transition-colors hover:border-[#3D2C24] btn-h-md"
         @click="loginWithGoogle('/my-trips')"
       >
         用 Google 登入
@@ -334,7 +334,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         v-model="searchQuery"
         type="search"
         placeholder="搜尋行程名稱或目的地，例如：釜山、四國"
-        class="min-h-[44px] min-w-0 flex-1 basis-64 rounded-full border border-[#C9D6DF] bg-white px-5 py-2.5 text-sm text-[#1E3240] placeholder:text-[#8FA4B3] focus:border-[#1E3240] focus:outline-none"
+        class="min-h-[44px] min-w-0 flex-1 basis-64 rounded-full border border-[#CFC3B1] bg-white px-5 py-2.5 text-sm text-[#3D2C24] placeholder:text-[#A89C90] focus:border-[#3D2C24] focus:outline-none"
       />
       <!-- 上架狀態篩選：有上架過的行程才需要分（全部都沒上架時篩選沒意義） -->
       <div v-if="authUser && publishedCount > 0" class="flex flex-wrap gap-2" role="group" aria-label="依上架狀態篩選">
@@ -349,8 +349,8 @@ async function copyCollabLink(trip: MyTripSummary) {
           class="rounded-full px-4 font-medium transition-colors btn-h-sm"
           :class="
             statusFilter === option.value
-              ? 'bg-[#1E3240] text-white'
-              : 'border border-[#C9D6DF] bg-white text-[#3C5464] hover:border-[#1E3240]'
+              ? 'bg-[#233034] text-white'
+              : 'border border-[#CFC3B1] bg-white text-[#54473F] hover:border-[#3D2C24]'
           "
           :aria-pressed="statusFilter === option.value"
           @click="statusFilter = option.value"
@@ -363,12 +363,14 @@ async function copyCollabLink(trip: MyTripSummary) {
     <!-- 空狀態 -->
     <div
       v-if="loaded && trips.length === 0"
-      class="mt-8 paper-panel px-6 py-12 text-center space-y-3"
+      class="mt-8 paper-panel px-6 py-10 text-center space-y-3"
     >
-      <p class="font-editorial text-lg font-bold text-[#1E3240]">
+      <!-- 空行李箱：一看就知道「還沒裝東西」 -->
+      <img src="/illustrations/home/suitcase.webp" alt="" width="420" height="315" decoding="async" class="mx-auto block h-24 w-auto object-contain" />
+      <p class="font-editorial text-lg font-bold text-[#3D2C24]">
         還沒有存過的行程
       </p>
-      <p class="text-sm text-[#566C7C]">
+      <p class="text-sm text-[#736862]">
         依同行成員和想玩的類型自動排，或從空白開始排都可以。
       </p>
       <div class="flex flex-wrap justify-center gap-2.5 pt-1">
@@ -381,7 +383,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         </button>
         <NuxtLink
           to="/itinerary"
-          class="inline-flex items-center rounded-full border border-[#1E3240] px-6 font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
+          class="inline-flex items-center rounded-full border border-[#3D2C24] px-6 font-medium text-[#3D2C24] transition-colors hover:bg-[#233034] hover:text-white btn-h-md"
         >
           看行程攻略 →
         </NuxtLink>
@@ -391,14 +393,14 @@ async function copyCollabLink(trip: MyTripSummary) {
     <!-- 訪客軟提示（空狀態）：輕量化放卡片下方，畫面只留一顆深色主按鈕 -->
     <div
       v-if="authLoaded && !authUser && loaded && trips.length === 0"
-      class="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 py-3 text-sm text-[#3C5464]"
+      class="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#DDD3C4] bg-[#FAF8F3] px-4 py-3 text-sm text-[#54473F]"
     >
       <span class="min-w-0 flex-1 basis-56">
         免登入就能先排。登入後行程會存進你的帳號，換手機也找得到。
       </span>
       <button
         type="button"
-        class="shrink-0 rounded-full border border-[#C9D6DF] bg-white px-5 font-medium text-[#1E3240] transition-colors hover:border-[#1E3240] btn-h-md"
+        class="shrink-0 rounded-full border border-[#CFC3B1] bg-white px-5 font-medium text-[#3D2C24] transition-colors hover:border-[#3D2C24] btn-h-md"
         @click="loginWithGoogle('/my-trips')"
       >
         用 Google 登入
@@ -408,7 +410,7 @@ async function copyCollabLink(trip: MyTripSummary) {
     <!-- 搜尋無結果 -->
     <p
       v-else-if="loaded && trips.length > 0 && filteredTrips.length === 0"
-      class="mt-8 text-center text-sm text-[#566C7C]"
+      class="mt-8 text-center text-sm text-[#736862]"
     >
       {{
         searchQuery.trim()
@@ -458,7 +460,7 @@ async function copyCollabLink(trip: MyTripSummary) {
           <!-- 例外狀態才標：只存在這台裝置（沒登入、沒上雲端）換手機會找不到 -->
           <span
             v-if="!trip.isCloud"
-            class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-mini font-medium text-[#566C7C] shadow"
+            class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-mini font-medium text-[#736862] shadow"
           >
             只在這台裝置
           </span>
@@ -467,7 +469,7 @@ async function copyCollabLink(trip: MyTripSummary) {
           <div class="relative flex items-start gap-2">
             <NuxtLink
               :to="`/planner/${trip.id}`"
-              class="min-w-0 flex-1 font-editorial text-base font-bold leading-snug text-[#1E3240] line-clamp-2 hover:text-[#4A6B5D]"
+              class="min-w-0 flex-1 font-editorial text-base font-bold leading-snug text-[#3D2C24] line-clamp-2 hover:text-[#4A6B5D]"
               :title="trip.title"
             >
               {{ trip.title }}
@@ -475,7 +477,7 @@ async function copyCollabLink(trip: MyTripSummary) {
             <!-- 刪除收進 ⋯ 選單，避免滿版紅字按鈕佔高度又容易誤觸 -->
             <button
               type="button"
-              class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg leading-none text-[#566C7C] transition-colors hover:bg-[#F4F7F9] hover:text-[#1E3240] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+              class="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg leading-none text-[#736862] transition-colors hover:bg-[#FAF8F3] hover:text-[#3D2C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
               :aria-label="`「${trip.title}」的更多操作`"
               aria-haspopup="menu"
               :aria-expanded="openMenuTripId === trip.id"
@@ -487,7 +489,7 @@ async function copyCollabLink(trip: MyTripSummary) {
             <div
               v-if="openMenuTripId === trip.id"
               role="menu"
-              class="absolute right-0 top-9 z-20 min-w-[168px] overflow-hidden rounded-2xl border border-[#D7E1E8] bg-white py-1 shadow-lg"
+              class="absolute right-0 top-9 z-20 min-w-[168px] overflow-hidden rounded-2xl border border-[#DDD3C4] bg-white py-1 shadow-lg"
             >
               <button
                 type="button"
@@ -502,10 +504,10 @@ async function copyCollabLink(trip: MyTripSummary) {
             </div>
           </div>
 
-          <p class="font-mono-num text-xs text-[#566C7C]">
+          <p class="font-mono-num text-xs text-[#736862]">
             {{ dateRangeLabel(trip) }} · {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
           </p>
-          <p class="text-xs text-[#566C7C]">
+          <p class="text-xs text-[#736862]">
             {{ formatLastEdited(trip.updatedAt) }}
           </p>
 
@@ -513,20 +515,20 @@ async function copyCollabLink(trip: MyTripSummary) {
           <div class="mt-auto flex gap-2 pt-3">
             <NuxtLink
               :to="`/planner/${trip.id}`"
-              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[#1E3240] px-3 font-medium text-white transition-colors hover:bg-[#4A6B5D] btn-h-md"
+              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[#233034] px-3 font-medium text-white transition-colors hover:bg-[#4A6B5D] btn-h-md"
             >
               開啟行程
             </NuxtLink>
             <NuxtLink
               :to="`/trip/${trip.id}`"
-              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
+              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[#CFC3B1] bg-white px-3 font-medium text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24] btn-h-md"
             >
               旅行手冊
             </NuxtLink>
             <button
               v-if="trip.isCloud"
               type="button"
-              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[#C9D6DF] bg-white px-3 font-medium text-[#3C5464] transition-colors hover:border-[#1E3240] hover:text-[#1E3240] btn-h-md"
+              class="inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[#CFC3B1] bg-white px-3 font-medium text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24] btn-h-md"
               :aria-label="`複製「${trip.title}」的共編連結`"
               @click="copyCollabLink(trip)"
             >
@@ -539,8 +541,8 @@ async function copyCollabLink(trip: MyTripSummary) {
 
     <!-- 我公開分享過的行程：可下架 -->
     <section v-if="authUser && myPublished.length > 0" class="mt-6">
-      <h2 class="font-editorial text-base font-bold text-[#1E3240]">我公開分享的行程</h2>
-      <ul class="mt-2 divide-y divide-[#E6EEF3] overflow-hidden rounded-2xl border border-[#D7E1E8] bg-white">
+      <h2 class="font-editorial text-base font-bold text-[#3D2C24]">我公開分享的行程</h2>
+      <ul class="mt-2 divide-y divide-[#EDE6DA] overflow-hidden rounded-2xl border border-[#DDD3C4] bg-white">
         <li
           v-for="item in myPublished"
           :key="item.slug"
@@ -548,11 +550,11 @@ async function copyCollabLink(trip: MyTripSummary) {
         >
           <NuxtLink
             :to="`/itinerary/${item.slug}`"
-            class="min-w-0 flex-1 basis-44 font-medium text-[#1E3240] hover:text-[#4A6B5D]"
+            class="min-w-0 flex-1 basis-44 font-medium text-[#3D2C24] hover:text-[#4A6B5D]"
           >
             {{ item.title }}
           </NuxtLink>
-          <span class="text-xs text-[#566C7C]">署名 {{ item.authorName }}</span>
+          <span class="text-xs text-[#736862]">署名 {{ item.authorName }}</span>
           <button
             type="button"
             :disabled="unpublishingSlug === item.slug"

@@ -25,20 +25,20 @@ const localText = (e: SplitExpense) => (e.currency === "local" ? `${e.amount.toL
 <div class="space-y-4">
   <section v-for="g in groups" :key="g.date" class="space-y-1.5" data-testid="split-day-group">
     <p class="flex items-baseline justify-between gap-3 px-1">
-      <span class="text-label font-bold text-[#1E3240]">{{ g.label }}</span>
-      <span class="text-desc font-mono-num text-[#566C7C]">{{ twd(g.totalTwd) }}</span>
+      <span class="text-label font-bold text-[#3D2C24]">{{ g.label }}</span>
+      <span class="text-desc font-mono-num text-[#736862]">{{ twd(g.totalTwd) }}</span>
     </p>
-    <ul class="overflow-hidden rounded-[20px] border border-[#E6EEF3] bg-white">
-      <li v-for="(e, i) in g.expenses" :key="e.id" :class="i ? 'border-t border-[#F0F4F7]' : ''">
-        <button type="button" class="flex w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-[#F7FAFB]" @click="emit('edit', e)">
+    <ul class="overflow-hidden rounded-[20px] border border-[#EDE6DA] bg-white">
+      <li v-for="(e, i) in g.expenses" :key="e.id" :class="i ? 'border-t border-[#F4F0E8]' : ''">
+        <button type="button" class="flex w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-[#FBF9F5]" @click="emit('edit', e)">
           <SplitAvatar :name="nameOf(e.paidBy)" :index="memberIndex(e.paidBy)" />
           <span class="min-w-0 flex-1">
-            <span class="text-body block truncate text-[#1E3240]"><span v-if="newIds?.has(e.id)" class="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#4A6B5D] align-middle" role="img" aria-label="新的"></span>{{ e.title || "一筆花費" }}</span>
-            <span class="text-desc block truncate text-[#566C7C]">{{ subline(e) }}</span>
+            <span class="text-body block truncate text-[#3D2C24]"><span v-if="newIds?.has(e.id)" class="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#4A6B5D] align-middle" role="img" aria-label="新的"></span>{{ e.title || "一筆花費" }}</span>
+            <span class="text-desc block truncate text-[#736862]">{{ subline(e) }}</span>
           </span>
           <span class="shrink-0 text-right">
-            <span class="text-body font-mono-num block font-semibold text-[#1E3240]">{{ twd(expenseTwd(book, e)) }}</span>
-            <span v-if="localText(e)" class="text-desc font-mono-num block text-[#566C7C]">{{ localText(e) }}</span>
+            <span class="text-body font-mono-num block font-semibold text-[#3D2C24]">{{ twd(expenseTwd(book, e)) }}</span>
+            <span v-if="localText(e)" class="text-desc font-mono-num block text-[#736862]">{{ localText(e) }}</span>
           </span>
         </button>
       </li>

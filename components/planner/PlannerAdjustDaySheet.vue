@@ -31,19 +31,19 @@ defineEmits<{
          不然手機上這張 sheet 自己滑不動（面板是 max-h-[92dvh] overflow-y-auto） -->
     <div data-scroll-lock-allow>
     <div class="flex items-center justify-between">
-      <p class="text-card font-bold text-[#1E3240]">調整今日</p>
-      <button type="button" class="text-[#8FA4B3]" aria-label="關閉" @click="$emit('close')">×</button>
+      <p class="text-card font-bold text-[#3D2C24]">調整今日</p>
+      <button type="button" class="text-[#A89C90]" aria-label="關閉" @click="$emit('close')">×</button>
     </div>
     <div class="mt-3 space-y-2">
       <template v-if="overfull && slimCandidates.length">
         <p class="text-card font-semibold text-[#B84A27]">幫我瘦身（今天排到 {{ dayEndLabel }}）</p>
-        <div v-for="c in slimCandidates" :key="c.idx" class="rounded-xl border border-[#E6EEF3] p-3 space-y-2">
-          <p class="text-desc font-medium text-[#1E3240]">{{ c.name }}</p>
+        <div v-for="c in slimCandidates" :key="c.idx" class="rounded-xl border border-[#EDE6DA] p-3 space-y-2">
+          <p class="text-desc font-medium text-[#3D2C24]">{{ c.name }}</p>
           <div class="flex flex-wrap gap-2">
             <button v-if="emptiestOtherDay" type="button" class="text-desc rounded-full border border-[#4A6B5D]/40 px-3 py-1.5 font-medium text-[#385347]" @click="$emit('slim-move', c.idx)">
               移到 D{{ emptiestOtherDay.dayNumber }}・預計結束縮短至 {{ c.endAfterLabel }}
             </button>
-            <button type="button" class="text-desc rounded-full border border-[#D7E1E8] px-3 py-1.5 font-medium text-[#B84A27]" @click="$emit('slim-remove', c.idx)">
+            <button type="button" class="text-desc rounded-full border border-[#DDD3C4] px-3 py-1.5 font-medium text-[#B84A27]" @click="$emit('slim-remove', c.idx)">
               直接移除・預計結束縮短至 {{ c.endAfterLabel }}
             </button>
           </div>
@@ -52,49 +52,49 @@ defineEmits<{
       <button
         v-if="swapBatchCount > 0"
         type="button"
-        class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
+        class="w-full rounded-xl border border-[#DDD3C4] p-3 text-left hover:border-[#4A6B5D]/50"
         @click="$emit('swap-batch')"
       >
-        <span class="text-desc block font-medium text-[#1E3240]">換一批今天的景點</span>
-        <span class="text-desc mt-0.5 block text-[#566C7C]">保留住宿、機場與鎖定站，其餘 {{ swapBatchCount }} 站換成同區順路景點</span>
+        <span class="text-desc block font-medium text-[#3D2C24]">換一批今天的景點</span>
+        <span class="text-desc mt-0.5 block text-[#736862]">保留住宿、機場與鎖定站，其餘 {{ swapBatchCount }} 站換成同區順路景點</span>
       </button>
       <button
         v-if="rainSwapCount > 0"
         type="button"
-        class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
+        class="w-full rounded-xl border border-[#DDD3C4] p-3 text-left hover:border-[#4A6B5D]/50"
         @click="$emit('rain-swap')"
       >
-        <span class="text-desc block font-medium text-[#1E3240]">下雨天換室內</span>
-        <span class="text-desc mt-0.5 block text-[#566C7C]">戶外站換成同區室內景點，餐食與鎖定站保留，可復原</span>
+        <span class="text-desc block font-medium text-[#3D2C24]">下雨天換室內</span>
+        <span class="text-desc mt-0.5 block text-[#736862]">戶外站換成同區室內景點，餐食與鎖定站保留，可復原</span>
       </button>
       <button
         v-if="hasRouteImprovement"
         type="button"
-        class="w-full rounded-xl border border-[#D7E1E8] p-3 text-left hover:border-[#4A6B5D]/50"
+        class="w-full rounded-xl border border-[#DDD3C4] p-3 text-left hover:border-[#4A6B5D]/50"
         @click="$emit('reorder')"
       >
-        <span class="text-desc block font-medium text-[#1E3240]">只重排順路順序</span>
-        <span class="text-desc mt-0.5 block text-[#566C7C]">景點不變，換順序少走一點路</span>
+        <span class="text-desc block font-medium text-[#3D2C24]">只重排順路順序</span>
+        <span class="text-desc mt-0.5 block text-[#736862]">景點不變，換順序少走一點路</span>
       </button>
-      <div v-if="daySwapTargets.length" class="rounded-xl border border-[#D7E1E8] p-3" data-testid="day-swap">
-        <p class="text-desc font-medium text-[#1E3240]">跟別天整天對調</p>
-        <p class="text-desc mt-0.5 text-[#566C7C]">住宿不變，景點、餐廳、出發時間和備註整天交換，可復原</p>
+      <div v-if="daySwapTargets.length" class="rounded-xl border border-[#DDD3C4] p-3" data-testid="day-swap">
+        <p class="text-desc font-medium text-[#3D2C24]">跟別天整天對調</p>
+        <p class="text-desc mt-0.5 text-[#736862]">住宿不變，景點、餐廳、出發時間和備註整天交換，可復原</p>
         <div class="mt-2 space-y-1.5">
           <button
             v-for="d in daySwapTargets"
             :key="d.dayNumber"
             type="button"
-            class="text-desc flex w-full items-center gap-2 rounded-xl border border-[#D7E1E8] px-3 py-2 text-left hover:border-[#4A6B5D]/50 hover:bg-[#F4F7F9]"
+            class="text-desc flex w-full items-center gap-2 rounded-xl border border-[#DDD3C4] px-3 py-2 text-left hover:border-[#4A6B5D]/50 hover:bg-[#FAF8F3]"
             :data-testid="`day-swap-${d.dayNumber}`"
             @click="$emit('day-swap', d.dayNumber)"
           >
-            <span class="shrink-0 font-semibold text-[#1E3240]">D{{ d.dayNumber }}</span>
-            <span class="min-w-0 flex-1 truncate text-[#566C7C]">{{ d.title }}</span>
+            <span class="shrink-0 font-semibold text-[#3D2C24]">D{{ d.dayNumber }}</span>
+            <span class="min-w-0 flex-1 truncate text-[#736862]">{{ d.title }}</span>
             <span class="shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-0.5 font-medium text-[#385347]">對調</span>
           </button>
         </div>
       </div>
-      <p v-if="!overfull && !hasRouteImprovement && swapBatchCount > 0" class="text-desc text-[#566C7C]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
+      <p v-if="!overfull && !hasRouteImprovement && swapBatchCount > 0" class="text-desc text-[#736862]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
     </div>
     </div>
 </BottomSheet>

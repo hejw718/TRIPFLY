@@ -72,7 +72,7 @@ const lit = computed(() => progress.value > 0.35)
     <!-- 底線 -->
     <span
       class="absolute bottom-0 left-1/2 top-0 -translate-x-1/2"
-      :class="strong ? 'w-0.5 bg-[#C9D6DF]' : 'w-px bg-[#C9D6DF]'"
+      :class="strong ? 'w-0.5 bg-[#CFC3B1]' : 'w-px bg-[#CFC3B1]'"
     />
     <!-- 捲動畫下來的綠線 -->
     <span
@@ -83,7 +83,7 @@ const lit = computed(() => progress.value > 0.35)
     <!-- 方式圖示圓圈：線畫到就亮起 -->
     <span
       class="absolute left-1/2 top-[22px] flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border text-[#4A6B5D] transition-colors duration-300"
-      :class="lit ? 'border-[#4A6B5D] bg-[#E3ECE6]' : 'border-[#4A6B5D]/35 bg-white'"
+      :class="lit ? 'border-[#4A6B5D] bg-[#DCEFE0]' : 'border-[#4A6B5D]/35 bg-white'"
     >
       <slot />
     </span>

@@ -61,13 +61,13 @@ const statusBadge = computed(() => {
         >{{ row.suggestedDaysLabel }}</span>
         <span
           v-if="row.versionLabel"
-          class="rounded-full bg-[#E6EEF3] px-2.5 py-0.5 font-medium text-[#4A6B5D]"
+          class="rounded-full bg-[#EDE6DA] px-2.5 py-0.5 font-medium text-[#4A6B5D]"
         >{{ row.versionLabel }}</span>
         <span v-if="statusBadge" class="font-semibold text-[#B84A27]">{{ statusBadge }}</span>
       </div>
-      <h4 class="text-card break-words font-bold text-[#1E3240]">{{ row.pass.name }}</h4>
-      <p class="text-desc font-mono-num font-semibold text-[#1E3240]">{{ row.pass.priceText }}</p>
-      <p class="text-desc text-[#566C7C]">{{ row.verdict }}</p>
+      <h4 class="text-card break-words font-bold text-[#3D2C24]">{{ row.pass.name }}</h4>
+      <p class="text-desc font-mono-num font-semibold text-[#3D2C24]">{{ row.pass.priceText }}</p>
+      <p class="text-desc text-[#736862]">{{ row.verdict }}</p>
 
       <template v-if="row.coveredCount > 0">
         <button
@@ -80,7 +80,7 @@ const statusBadge = computed(() => {
         </button>
         <div
           v-if="expanded"
-          class="text-desc rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#566C7C]"
+          class="text-desc rounded-xl bg-[#FAF8F3] px-3 py-2 text-[#736862]"
         >
           <p v-if="row.coveredStops.length > 0">
             {{ row.coveredStops.map((stop) => `D${stop.dayNumber} ${stop.name}`).join("・") }}
@@ -95,7 +95,7 @@ const statusBadge = computed(() => {
       <button
         type="button"
         class="text-desc inline-flex items-center rounded-full border px-3 py-1 font-medium transition-colors"
-        :class="owned ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
+        :class="owned ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347]' : 'border-[#CFC3B1] bg-white text-[#3D2C24] hover:border-[#4A6B5D]'"
         @click="$emit('toggle-owned')"
       >
         {{ owned ? "✓ 已購買" : "我已購買" }}
@@ -118,9 +118,9 @@ const statusBadge = computed(() => {
       />
       <p
         v-else
-        class="text-desc rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-[#566C7C]"
+        class="text-desc rounded-lg bg-[#F2EDE4] px-3 py-1.5 text-[#736862]"
       >
-        <span class="text-[#566C7C]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
+        <span class="text-[#736862]">哪裡買</span><br />{{ passBuyWhere(row.pass.name) }}
       </p>
     </div>
   </div>

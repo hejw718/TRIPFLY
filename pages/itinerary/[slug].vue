@@ -1182,21 +1182,21 @@ const hasSameRegionRelated = computed(() =>
     <div class="mb-5 space-y-3">
       <nav
         aria-label="麵包屑"
-        class="font-mono-num text-mini tracking-[0.08em] text-[#566C7C] flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap"
+        class="font-mono-num text-mini tracking-[0.08em] text-[#736862] flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap"
       >
-        <NuxtLink to="/" class="shrink-0 hover:text-[#1E3240]">首頁</NuxtLink>
+        <NuxtLink to="/" class="shrink-0 hover:text-[#3D2C24]">首頁</NuxtLink>
         <span class="shrink-0" aria-hidden="true">/</span>
-        <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#1E3240] transition-colors">行程攻略</NuxtLink>
+        <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#3D2C24] transition-colors">行程攻略</NuxtLink>
         <span class="shrink-0" aria-hidden="true">/</span>
-        <span class="min-w-0 truncate text-[#1E3240]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
+        <span class="min-w-0 truncate text-[#3D2C24]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
       </nav>
-      <p class="text-xs text-[#566C7C]">
+      <p class="text-xs text-[#736862]">
         {{ itinerary.authorName || "直直走" }} 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
       </p>
     </div>
 
     <!-- 雜誌專欄文章式表頭（無漸層色塊） -->
-    <header class="border-b border-[#1E3240] pb-8">
+    <header class="border-b border-[#3D2C24] pb-8">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
         <div class="lg:col-span-8 space-y-3">
           <p
@@ -1208,21 +1208,21 @@ const hasSameRegionRelated = computed(() =>
             {{ itinerary.travelStyle }}<template v-if="partyLabelForItinerary(itinerary)"> · {{ partyLabelForItinerary(itinerary) }}</template>
           </p>
           <h1
-            class="font-editorial text-2xl sm:text-4xl font-bold text-[#1E3240] leading-[1.25]"
+            class="font-editorial text-2xl sm:text-4xl font-bold text-[#3D2C24] leading-[1.25]"
           >
             {{ itinerary.title }}
           </h1>
           <p
-            class="text-sm sm:text-desc text-[#566C7C] leading-relaxed max-w-2xl"
+            class="text-sm sm:text-desc text-[#736862] leading-relaxed max-w-2xl"
           >
             {{ itinerary.seoDescription }}
           </p>
-          <p class="font-mono-num text-mini text-[#566C7C] flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p class="font-mono-num text-mini text-[#736862] flex flex-wrap items-center gap-x-2 gap-y-1">
             <span><template v-if="publishDateLabel">{{ publishDateLabel }} 公開 · </template>更新於 {{ itinerary.updatedAt }} · 站點與營業時間皆為當地時間 · 票價與營業時間以官方最新公告為準</span>
             <a
               v-if="itinerary.isCommunity && !itinerary.editorial"
               :href="`mailto:smoothwaytw@gmail.com?subject=${encodeURIComponent('回報異常行程：' + itinerary.slug)}`"
-              class="text-[#8FA4B3] hover:text-[#B84A27] underline underline-offset-4"
+              class="text-[#A89C90] hover:text-[#B84A27] underline underline-offset-4"
             >
               回報不當內容
             </a>
@@ -1251,35 +1251,35 @@ const hasSameRegionRelated = computed(() =>
 
       <!-- 關鍵資訊橫列 -->
       <dl
-        class="mt-8 pt-5 border-t border-[#D7E1E8] grid grid-cols-2 md:grid-cols-3 gap-5 text-xs"
+        class="mt-8 pt-5 border-t border-[#DDD3C4] grid grid-cols-2 md:grid-cols-3 gap-5 text-xs"
       >
         <div v-if="itinerary.totalBudgetTwd">
           <dt
-            class="text-mini tracking-wider text-[#566C7C]"
+            class="text-mini tracking-wider text-[#736862]"
           >
             預估預算
           </dt>
-          <dd class="font-semibold text-[#1E3240] mt-1">
+          <dd class="font-semibold text-[#3D2C24] mt-1">
             {{ itinerary.totalBudgetTwd }}
           </dd>
         </div>
         <div>
           <dt
-            class="text-mini tracking-wider text-[#566C7C]"
+            class="text-mini tracking-wider text-[#736862]"
           >
             主要交通
           </dt>
-          <dd class="font-semibold text-[#1E3240] mt-1">
+          <dd class="font-semibold text-[#3D2C24] mt-1">
             {{ itinerary.transportMode }}
           </dd>
         </div>
         <div>
           <dt
-            class="text-mini tracking-wider text-[#566C7C]"
+            class="text-mini tracking-wider text-[#736862]"
           >
             最後更新
           </dt>
-          <dd class="font-mono-num font-semibold text-[#1E3240] mt-1">
+          <dd class="font-mono-num font-semibold text-[#3D2C24] mt-1">
             {{ itinerary.updatedAt }}
           </dd>
         </div>
@@ -1289,18 +1289,18 @@ const hasSameRegionRelated = computed(() =>
     <!-- 作者筆記卡片 -->
     <section
       v-if="itinerary.authorBio"
-      class="mt-6 rounded-2xl bg-[#E3ECE6]/55 border border-[#C5D8CC] px-5 py-4 flex items-start gap-3.5"
+      class="mt-6 rounded-2xl bg-[#DCEFE0]/55 border border-[#C5D8CC] px-5 py-4 flex items-start gap-3.5"
       aria-label="作者筆記"
     >
       <div
-        class="shrink-0 h-10 w-10 rounded-full bg-[#1E3240] text-white flex items-center justify-center text-sm font-semibold"
+        class="shrink-0 h-10 w-10 rounded-full bg-[#233034] text-white flex items-center justify-center text-sm font-semibold"
         aria-hidden="true"
       >
         {{ (itinerary.authorName || "走").slice(0, 1) }}
       </div>
       <div class="space-y-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-semibold text-[#1E3240]">
+          <span class="font-semibold text-[#3D2C24]">
             {{ itinerary.authorName || "直直走" }}
           </span>
           <span
@@ -1319,7 +1319,7 @@ const hasSameRegionRelated = computed(() =>
     </section>
 
     <!-- 行程實景封面大圖（供讀者視覺預覽與 SEO 圖片索引） -->
-    <figure class="mt-8 rounded-2xl overflow-hidden border border-[#D7E1E8] bg-[#E6EEF3]">
+    <figure class="mt-8 rounded-2xl overflow-hidden border border-[#DDD3C4] bg-[#EDE6DA]">
       <div class="aspect-[21/9] sm:aspect-[24/9] w-full overflow-hidden">
         <img
           ref="heroCoverImg"
@@ -1337,8 +1337,8 @@ const hasSameRegionRelated = computed(() =>
     </div>
 
     <!-- 作者航班已併入下方逐日時間序；登機證區塊社群行程有填航班也顯示 -->
-    <details v-if="showBoardingPass" open class="my-6 rounded-2xl bg-white border border-[#D7E1E8] px-5 py-3.5 group">
-      <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#1E3240]">
+    <details v-if="showBoardingPass" open class="my-6 rounded-2xl bg-white border border-[#DDD3C4] px-5 py-3.5 group">
+      <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#3D2C24]">
         <div class="flex items-center gap-2">
           <span class="badge badge-pill badge-sm">
             航班
@@ -1346,9 +1346,9 @@ const hasSameRegionRelated = computed(() =>
           <span>登機證與時差</span>
         </div>
         <span class="font-mono-num text-mini text-[#4A6B5D] group-open:hidden">展開 <ChevronIcon /></span>
-        <span class="font-mono-num text-mini text-[#566C7C] hidden group-open:inline">收合 <ChevronIcon :open="true" /></span>
+        <span class="font-mono-num text-mini text-[#736862] hidden group-open:inline">收合 <ChevronIcon :open="true" /></span>
       </summary>
-      <div class="pt-4 mt-3 border-t border-[#E6EEF3]">
+      <div class="pt-4 mt-3 border-t border-[#EDE6DA]">
         <BoardingPassCards
           :city-id="itinerary.cityId"
           :flight="itinerary.flight"
@@ -1365,7 +1365,7 @@ const hasSameRegionRelated = computed(() =>
     <nav
       id="itinerary-quick-nav"
       aria-label="行程段落快速跳轉"
-      class="sticky top-[97px] sm:top-[105px] md:top-[72px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#F4F7F9]/95 backdrop-blur border-y border-[#D7E1E8]"
+      class="sticky top-[97px] sm:top-[105px] md:top-[72px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#FAF8F3]/95 backdrop-blur border-y border-[#DDD3C4]"
     >
       <div class="flex items-center gap-5 overflow-x-auto py-3 text-xs">
         <button
@@ -1374,8 +1374,8 @@ const hasSameRegionRelated = computed(() =>
           class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
           :class="
             activeQuickTab === 'route-overview'
-              ? 'border-[#4A6B5D] text-[#1E3240] font-semibold'
-              : 'border-transparent text-[#566C7C] hover:text-[#1E3240]'
+              ? 'border-[#4A6B5D] text-[#3D2C24] font-semibold'
+              : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
           "
           @click="jumpToSection('route-overview')"
         >
@@ -1389,8 +1389,8 @@ const hasSameRegionRelated = computed(() =>
           class="font-mono-num whitespace-nowrap pb-0.5 border-b-2 transition-colors"
           :class="
             activeQuickTab === `day-${day.dayNumber}`
-              ? 'border-[#4A6B5D] text-[#1E3240] font-semibold'
-              : 'border-transparent text-[#566C7C] hover:text-[#1E3240]'
+              ? 'border-[#4A6B5D] text-[#3D2C24] font-semibold'
+              : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
           "
           @click="jumpToSection(`day-${day.dayNumber}`, day.dayNumber)"
         >
@@ -1402,8 +1402,8 @@ const hasSameRegionRelated = computed(() =>
           class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
           :class="
             activeQuickTab === 'passes'
-              ? 'border-[#4A6B5D] text-[#1E3240] font-semibold'
-              : 'border-transparent text-[#566C7C] hover:text-[#1E3240]'
+              ? 'border-[#4A6B5D] text-[#3D2C24] font-semibold'
+              : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
           "
           data-quick-tab="passes"
           @click="jumpToSection('passes')"
@@ -1415,8 +1415,8 @@ const hasSameRegionRelated = computed(() =>
           class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
           :class="
             activeQuickTab === 'faq'
-              ? 'border-[#4A6B5D] text-[#1E3240] font-semibold'
-              : 'border-transparent text-[#566C7C] hover:text-[#1E3240]'
+              ? 'border-[#4A6B5D] text-[#3D2C24] font-semibold'
+              : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
           "
           data-quick-tab="faq"
           @click="jumpToSection('faq')"
@@ -1436,8 +1436,8 @@ const hasSameRegionRelated = computed(() =>
               class="font-mono-num px-2.5 border transition-colors btn-h-sm"
               :class="
                 selectedMapDay === 'all'
-                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-                  : 'bg-white text-[#566C7C] border-[#D7E1E8] hover:border-[#1E3240]'
+                  ? 'bg-[#233034] text-[#FAF8F3] border-[#3D2C24]'
+                  : 'bg-white text-[#736862] border-[#DDD3C4] hover:border-[#3D2C24]'
               "
               @click="selectedMapDay = 'all'"
             >
@@ -1450,8 +1450,8 @@ const hasSameRegionRelated = computed(() =>
               class="font-mono-num px-2.5 border transition-colors btn-h-sm"
               :class="
                 selectedMapDay === day.dayNumber
-                  ? 'bg-[#1E3240] text-[#F4F7F9] border-[#1E3240]'
-                  : 'bg-white text-[#566C7C] border-[#D7E1E8] hover:border-[#1E3240]'
+                  ? 'bg-[#233034] text-[#FAF8F3] border-[#3D2C24]'
+                  : 'bg-white text-[#736862] border-[#DDD3C4] hover:border-[#3D2C24]'
               "
               @click="selectedMapDay = day.dayNumber"
             >
@@ -1482,7 +1482,7 @@ const hasSameRegionRelated = computed(() =>
             class="paper-panel p-6 sm:p-8 scroll-mt-32"
           >
             <div
-              class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 border-b border-[#D7E1E8] pb-5 mb-7"
+              class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 border-b border-[#DDD3C4] pb-5 mb-7"
             >
               <div>
                 <span
@@ -1491,19 +1491,19 @@ const hasSameRegionRelated = computed(() =>
                   DAY {{ String(day.dayNumber).padStart(2, "0") }}
                 </span>
                 <h2
-                  class="font-editorial text-xl font-bold text-[#1E3240] mt-1"
+                  class="font-editorial text-xl font-bold text-[#3D2C24] mt-1"
                 >
                   {{ day.title }}
                 </h2>
                 <p
-                  class="text-xs sm:text-sm text-[#566C7C] mt-1.5 leading-relaxed"
+                  class="text-xs sm:text-sm text-[#736862] mt-1.5 leading-relaxed"
                 >
                   {{ day.summary }}
                 </p>
                 <button
                   type="button"
                   data-testid="add-day-button"
-                  class="text-desc mt-3 inline-flex items-center gap-1 rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-3.5 py-1.5 font-medium text-[#385347] transition-colors hover:bg-[#D5E4DA]"
+                  class="text-desc mt-3 inline-flex items-center gap-1 rounded-full border border-[#4A6B5D]/40 bg-[#DCEFE0] px-3.5 py-1.5 font-medium text-[#385347] transition-colors hover:bg-[#D5E4DA]"
                   @click="addDayNumber = day.dayNumber"
                 >
                   ＋ 把這天加到我的行程
@@ -1511,7 +1511,7 @@ const hasSameRegionRelated = computed(() =>
               </div>
               <div
                 v-if="day.estimatedTransportTwd !== undefined || day.estimatedFoodTicketTwd !== undefined"
-                class="shrink-0 font-mono-num text-mini text-[#566C7C] sm:text-right space-y-0.5"
+                class="shrink-0 font-mono-num text-mini text-[#736862] sm:text-right space-y-0.5"
               >
                 <p class="text-mini">每人估算・不含機票住宿</p>
                 <p v-if="day.estimatedTransportTwd !== undefined">交通 <span class="whitespace-nowrap">NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</span></p>
@@ -1531,7 +1531,7 @@ const hasSameRegionRelated = computed(() =>
                 class="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-5 scroll-mt-36 transition-colors"
                 :class="
                   highlightedPlaceId === item.stop.placeId
-                    ? 'bg-[#E3ECE6] -mx-3 px-3 py-2'
+                    ? 'bg-[#DCEFE0] -mx-3 px-3 py-2'
                     : ''
                 "
               >
@@ -1542,17 +1542,17 @@ const hasSameRegionRelated = computed(() =>
                     {{ String(item.stopIdx + 1).padStart(2, "0") }}
                   </span>
                   <span
-                    class="font-mono-num text-sm font-semibold text-[#1E3240] whitespace-nowrap"
+                    class="font-mono-num text-sm font-semibold text-[#3D2C24] whitespace-nowrap"
                   >
                     {{ item.stop.startTime }}<template v-if="stopEndTimeLabel(day, item.stopIdx)">–{{ stopEndTimeLabel(day, item.stopIdx) }}</template>
                   </span>
-                  <span class="font-mono-num text-mini text-[#8FA4B3] whitespace-nowrap">
+                  <span class="font-mono-num text-mini text-[#A89C90] whitespace-nowrap">
                     {{ stopStayLabelPublic(day, item.stopIdx) }}
                   </span>
                 </div>
 
                 <div
-                  class="sm:col-span-10 pb-6 border-l border-[#D7E1E8] pl-5 space-y-3"
+                  class="sm:col-span-10 pb-6 border-l border-[#DDD3C4] pl-5 space-y-3"
                   :class="
                     item.stopIdx === day.stops.length - 1
                       ? 'border-l-transparent pb-0'
@@ -1561,7 +1561,7 @@ const hasSameRegionRelated = computed(() =>
                 >
                   <div class="space-y-1.5">
                     <div class="flex items-baseline gap-2.5 flex-wrap">
-                      <h3 class="min-w-0 max-w-full break-words leading-snug text-base font-bold text-[#1E3240]">
+                      <h3 class="min-w-0 max-w-full break-words leading-snug text-base font-bold text-[#3D2C24]">
                         {{ item.stop.name || resolveStopPlace(item.stop.placeId)?.name || "自訂站點" }}
                       </h3>
                       <PlaceMapLink
@@ -1582,7 +1582,7 @@ const hasSameRegionRelated = computed(() =>
                       <button
                         v-if="stopTicketTag(day, item.stopIdx)?.passId"
                         type="button"
-                        class="rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] px-2 py-0.5 text-mini font-medium text-[#385347] transition-colors hover:bg-[#D5E4DA]"
+                        class="rounded-full border border-[#4A6B5D]/40 bg-[#DCEFE0] px-2 py-0.5 text-mini font-medium text-[#385347] transition-colors hover:bg-[#D5E4DA]"
                         @click="jumpToSection(`pass-${stopTicketTag(day, item.stopIdx)!.passId}`)"
                       >
                         {{ stopTicketTag(day, item.stopIdx)?.label }}
@@ -1597,28 +1597,28 @@ const hasSameRegionRelated = computed(() =>
                     <!-- 分類＋營業時間敘述放第二行，不跟站名和地圖膠囊擠同一行 -->
                     <p
                       v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) || formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours)"
-                      class="text-mini leading-relaxed text-[#566C7C] break-words"
+                      class="text-mini leading-relaxed text-[#736862] break-words"
                     >
-                      <span v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)">{{ displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) }}</span><span v-if="formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours)" class="text-[#8FA4B3]"><template v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)"> · </template>{{ formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours) }}</span>
+                      <span v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)">{{ displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category) }}</span><span v-if="formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours)" class="text-[#A89C90]"><template v-if="displayCategoryLabel(item.stop.category || resolveStopPlace(item.stop.placeId)?.category)"> · </template>{{ formatOpenHoursLabel(item.stop.openHours || resolveStopPlace(item.stop.placeId)?.openHours) }}</span>
                     </p>
                     <ShoppingCouponHint
                       :name="`${item.stop.name || ''} ${resolveStopPlace(item.stop.placeId)?.name || ''}`"
                     />
-                    <p v-if="item.stop.note" class="text-sm text-[#3C5464] leading-relaxed whitespace-pre-line">
+                    <p v-if="item.stop.note" class="text-sm text-[#54473F] leading-relaxed whitespace-pre-line">
                       {{ item.stop.note }}
                     </p>
                     <p
                       v-if="item.stop.insiderTip"
-                      class="text-xs text-[#566C7C] leading-relaxed pl-3 border-l border-[#C5D8CC]"
+                      class="text-xs text-[#736862] leading-relaxed pl-3 border-l border-[#C5D8CC]"
                     >
                       {{ item.stop.insiderTip }}
                     </p>
                     <p v-if="item.stop.officialBookingUrl" class="pt-0.5 text-mini leading-relaxed">
-                      <span class="text-[#566C7C]">需提前預約：</span><a
+                      <span class="text-[#736862]">需提前預約：</span><a
                         :href="item.stop.officialBookingUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex items-center gap-0.5 py-0.5 font-medium text-[#385347] underline decoration-[#C5D8CC] underline-offset-2 transition-colors hover:text-[#1E3240] hover:decoration-[#4A6B5D]"
+                        class="inline-flex items-center gap-0.5 py-0.5 font-medium text-[#385347] underline decoration-[#C5D8CC] underline-offset-2 transition-colors hover:text-[#3D2C24] hover:decoration-[#4A6B5D]"
                       >{{ item.stop.officialBookingLabel || "官方預約" }}<ExternalIcon /></a>
                     </p>
                     <div
@@ -1642,7 +1642,7 @@ const hasSameRegionRelated = computed(() =>
 
                   <div
                     v-if="item.stopIdx === day.stops.length - 1 && lastAirportWaitPublic(day)"
-                    class="pt-2 border-t border-dashed border-[#E6EEF3] text-mini leading-relaxed"
+                    class="pt-2 border-t border-dashed border-[#EDE6DA] text-mini leading-relaxed"
                   >
                     <p class="text-[#385347]">✈ {{ lastAirportWaitPublic(day) }}</p>
                   </div>
@@ -1661,12 +1661,12 @@ const hasSameRegionRelated = computed(() =>
                     <button
                       v-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel && segmentConnectorLabel(day, item.stopIdx)?.passId"
                       type="button"
-                      class="shrink-0 whitespace-nowrap rounded-full bg-[#E3ECE6] px-1.5 py-0.5 text-mini font-medium leading-none text-[#385347] transition-colors hover:bg-[#D5E4DA]"
+                      class="shrink-0 whitespace-nowrap rounded-full bg-[#DCEFE0] px-1.5 py-0.5 text-mini font-medium leading-none text-[#385347] transition-colors hover:bg-[#D5E4DA]"
                       @click="jumpToSection(`pass-${segmentConnectorLabel(day, item.stopIdx)!.passId}`)"
                     >{{ segmentConnectorLabel(day, item.stopIdx)?.ticketLabel }}</button>
                     <span
                       v-else-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel"
-                      class="shrink-0 whitespace-nowrap rounded-full bg-[#EEF3F6] px-1.5 py-0.5 text-mini font-medium leading-none text-[#566C7C]"
+                      class="shrink-0 whitespace-nowrap rounded-full bg-[#F2EDE4] px-1.5 py-0.5 text-mini font-medium leading-none text-[#736862]"
                     >{{ segmentConnectorLabel(day, item.stopIdx)?.ticketLabel }}</span>
                   </div>
                 </div>
@@ -1677,16 +1677,16 @@ const hasSameRegionRelated = computed(() =>
             <!-- 當日小結與住宿建議（讓每一天都有清楚收尾） -->
             <div
               v-if="(day.estimatedTransportTwd !== undefined && day.estimatedFoodTicketTwd !== undefined) || day.stayHotel || !itinerary.isCommunity"
-              class="mt-6 pt-4 border-t border-dashed border-[#D7E1E8] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"
+              class="mt-6 pt-4 border-t border-dashed border-[#DDD3C4] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"
             >
               <div
                 v-if="day.estimatedTransportTwd !== undefined && day.estimatedFoodTicketTwd !== undefined"
-                class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
+                class="rounded-xl border border-[#DDD3C4] bg-white px-4 py-3"
               >
-                <p class="text-mini text-[#566C7C]">
+                <p class="text-mini text-[#736862]">
                   第 {{ day.dayNumber }} 天預算小計（每人估算）
                 </p>
-                <p class="font-mono-num text-[#1E3240] mt-0.5">
+                <p class="font-mono-num text-[#3D2C24] mt-0.5">
                   交通 <span class="whitespace-nowrap">NT$ {{ day.estimatedTransportTwd.toLocaleString() }}</span> ＋ 餐飲門票 <span class="whitespace-nowrap">NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</span> ＝
                   <strong class="whitespace-nowrap text-[#4A6B5D]">NT$ {{ (day.estimatedTransportTwd + day.estimatedFoodTicketTwd).toLocaleString() }}</strong>
                 </p>
@@ -1694,72 +1694,72 @@ const hasSameRegionRelated = computed(() =>
                   <summary class="cursor-pointer text-mini font-medium text-[#4A6B5D] underline-offset-4 hover:underline">
                     餐飲門票 <span class="whitespace-nowrap">NT$ {{ day.estimatedFoodTicketTwd.toLocaleString() }}</span> 怎麼估的？
                   </summary>
-                  <ul class="mt-1.5 space-y-1 text-mini leading-relaxed text-[#566C7C]">
+                  <ul class="mt-1.5 space-y-1 text-mini leading-relaxed text-[#736862]">
                     <li
                       v-for="budgetItem in dayBudgetItems(day)"
                       :key="budgetItem.label"
                       class="flex items-baseline justify-between gap-3"
                     >
                       <span class="min-w-0">
-                        {{ budgetItem.label }}<span v-if="budgetItem.detail" class="text-[#8FA4B3]">（{{ budgetItem.detail }}）</span>
+                        {{ budgetItem.label }}<span v-if="budgetItem.detail" class="text-[#A89C90]">（{{ budgetItem.detail }}）</span>
                       </span>
                       <span class="font-mono-num shrink-0 whitespace-nowrap">約 NT$ {{ budgetItem.amountTwd.toLocaleString() }}</span>
                     </li>
                   </ul>
-                  <p class="mt-1.5 text-mini leading-relaxed text-[#8FA4B3]">
+                  <p class="mt-1.5 text-mini leading-relaxed text-[#A89C90]">
                     每人估算，依當天站點與用餐時段粗估拆分，不含機票住宿，實際依消費為準。
                   </p>
                 </details>
               </div>
               <div
                 v-if="!isLocalRoute && itinerary.days.length === 1 && !day.stayHotel"
-                class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
+                class="rounded-xl border border-[#DDD3C4] bg-white px-4 py-3"
               >
-                <p class="text-mini text-[#566C7C] font-medium">
+                <p class="text-mini text-[#736862] font-medium">
                   一日來回・無須住宿
                 </p>
-                <p class="font-semibold text-[#1E3240] mt-0.5">
+                <p class="font-semibold text-[#3D2C24] mt-0.5">
                   當天往返，不用訂飯店
                 </p>
-                <p class="text-[#566C7C] text-mini mt-0.5 leading-snug">
+                <p class="text-[#736862] text-mini mt-0.5 leading-snug">
                   回程航班建議提早 2.5 小時抵達機場辦理退稅與報到。
                 </p>
               </div>
               <div
                 v-else-if="!isLocalRoute && itinerary.days.length > 1 && dayIndex === itinerary.days.length - 1"
-                class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
+                class="rounded-xl border border-[#DDD3C4] bg-white px-4 py-3"
               >
-                <p class="text-mini text-[#566C7C] font-medium">
+                <p class="text-mini text-[#736862] font-medium">
                   返程日・無須住宿
                 </p>
-                <p class="font-semibold text-[#1E3240] mt-0.5">
+                <p class="font-semibold text-[#3D2C24] mt-0.5">
                   整理行李前往機場搭機返台
                 </p>
-                <p class="text-[#566C7C] text-mini mt-0.5 leading-snug">
+                <p class="text-[#736862] text-mini mt-0.5 leading-snug">
                   國際線建議提早 2.5 小時抵達機場辦理退稅與報到。
                 </p>
               </div>
               <div
                 v-else-if="day.stayHotel || (!isLocalRoute && !itinerary.isCommunity && !itinerary.customDestination && SAMPLE_CITY_HOTELS[itinerary.cityId])"
-                class="rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
+                class="rounded-xl border border-[#DDD3C4] bg-white px-4 py-3"
               >
-                <p class="text-mini text-[#566C7C] font-medium">
+                <p class="text-mini text-[#736862] font-medium">
                   今晚住這裡
                 </p>
-                <p class="font-semibold text-[#1E3240] mt-0.5">
+                <p class="font-semibold text-[#3D2C24] mt-0.5">
                   {{ day.stayHotel?.name || `${stayAreaForDay(day) || '市中心'}一帶住宿` }}
                 </p>
                 <p
                   v-if="day.stayHotel?.areaNote || (!itinerary.isCommunity && !itinerary.customDestination)"
-                  class="text-[#566C7C] text-mini mt-0.5 leading-snug"
+                  class="text-[#736862] text-mini mt-0.5 leading-snug"
                 >
                   {{ day.stayHotel?.areaNote || SAMPLE_CITY_HOTELS[itinerary.cityId]?.areaNote || CITY_STAY_TIPS[itinerary.cityId] || "建議住主要車站周邊，隔日出發最省時。" }}
                 </p>
-                <p v-if="stayAreaForDay(day) && !day.stayHotel?.areaNote" class="text-mini text-[#566C7C] mt-1.5">
+                <p v-if="stayAreaForDay(day) && !day.stayHotel?.areaNote" class="text-mini text-[#736862] mt-1.5">
                   這天住哪最順：{{ stayAreaForDay(day) }}一帶，隔天出發不繞路。
                 </p>
                 <AffiliateCompareButtons
-                  class="mt-2.5 border-t border-[#E6EEF3] pt-2"
+                  class="mt-2.5 border-t border-[#EDE6DA] pt-2"
                   bare
                   label="三家比價看看"
                   :links="hotelCompareLinks(day.stayHotel?.name || `${stayAreaForDay(day) || '市中心'}飯店`)"
@@ -1783,26 +1783,26 @@ const hasSameRegionRelated = computed(() =>
           class="paper-panel p-6 sm:p-8 space-y-5 scroll-mt-32"
         >
           <div
-            class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#D7E1E8] pb-4"
+            class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#DDD3C4] pb-4"
           >
             <div>
-              <h2 class="font-editorial text-xl font-bold text-[#1E3240]">
+              <h2 class="font-editorial text-xl font-bold text-[#3D2C24]">
                 行前票券與網卡
               </h2>
-              <p class="text-xs text-[#566C7C] mt-1">
+              <p class="text-xs text-[#736862] mt-1">
                 只列這趟實際會用到的交通、門票與上網
               </p>
             </div>
             <NuxtLink
               v-if="itinerary.recommendedPasses.length > 0"
               :to="relatedGuideHref"
-              class="text-xs font-medium text-[#566C7C] hover:text-[#1E3240] underline underline-offset-4"
+              class="text-xs font-medium text-[#736862] hover:text-[#3D2C24] underline underline-offset-4"
             >
               {{ relatedGuide ? "完整票券比較表 →" : "交通懶人包列表 →" }}
             </NuxtLink>
           </div>
 
-          <div class="divide-y divide-[#D7E1E8]">
+          <div class="divide-y divide-[#DDD3C4]">
             <!-- eSIM 網卡：固定放最上，樣式與票券卡一致 -->
             <div
               v-for="(group, groupIdx) in esimGroups"
@@ -1813,16 +1813,16 @@ const hasSameRegionRelated = computed(() =>
               <div class="space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2 text-mini">
                   <span
-                    class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold"
+                    class="font-mono-num rounded-full bg-[#EDE6DA] px-2.5 py-0.5 text-[#4A6B5D] font-semibold"
                   >
                     eSIM
                   </span>
                   <span class="text-[#B84A27] font-semibold">出發前先買</span>
                 </div>
-                <h3 class="text-sm sm:text-base font-bold text-[#1E3240]">
+                <h3 class="text-sm sm:text-base font-bold text-[#3D2C24]">
                   {{ group.country }} eSIM 先買好
                 </h3>
-                <p class="text-xs text-[#566C7C] leading-relaxed">
+                <p class="text-xs text-[#736862] leading-relaxed">
                   手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。
                 </p>
               </div>
@@ -1844,13 +1844,13 @@ const hasSameRegionRelated = computed(() =>
               :id="`pass-${rawPass.id}`"
               :key="rawPass.id"
               class="scroll-mt-44 py-5 first:pt-0 last:pb-0 flex flex-col gap-3 transition-colors duration-500"
-              :class="highlightedPassId === rawPass.id ? '-mx-2 px-2 rounded-xl bg-[#E3ECE6] ring-2 ring-[#4A6B5D]/50' : ''"
+              :class="highlightedPassId === rawPass.id ? '-mx-2 px-2 rounded-xl bg-[#DCEFE0] ring-2 ring-[#4A6B5D]/50' : ''"
             >
               <!-- 單欄：價格與購買資訊接在說明下面，不推到最右邊 -->
               <div class="min-w-0 space-y-1.5">
                 <div class="flex flex-wrap items-center gap-2 text-mini">
                   <span
-                    class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold"
+                    class="font-mono-num rounded-full bg-[#EDE6DA] px-2.5 py-0.5 text-[#4A6B5D] font-semibold"
                   >
                     {{ formatUseDays(rawPass.useDays, passCoverage(rawPass)?.days) }}
                   </span>
@@ -1858,15 +1858,15 @@ const hasSameRegionRelated = computed(() =>
                     rawPass.tag
                   }}</span>
                 </div>
-                <h3 class="text-sm sm:text-base font-bold text-[#1E3240]">
+                <h3 class="text-sm sm:text-base font-bold text-[#3D2C24]">
                   {{ rawPass.name }}
                 </h3>
-                <p class="text-xs text-[#566C7C] leading-relaxed">
+                <p class="text-xs text-[#736862] leading-relaxed">
                   {{ rawPass.reason }}
                 </p>
                 <div
                   v-if="passCoverage(rawPass)"
-                  class="rounded-xl bg-[#F4F7F9] px-3 py-2 text-mini leading-relaxed text-[#566C7C]"
+                  class="rounded-xl bg-[#FAF8F3] px-3 py-2 text-mini leading-relaxed text-[#736862]"
                 >
                   <p class="font-semibold text-[#4A6B5D]">
                     {{ passCoverage(rawPass)!.label }}
@@ -1879,7 +1879,7 @@ const hasSameRegionRelated = computed(() =>
 
               <div class="flex w-full flex-col items-start gap-2 sm:max-w-sm">
                 <span
-                  class="font-mono-num text-sm font-semibold text-[#1E3240]"
+                  class="font-mono-num text-sm font-semibold text-[#3D2C24]"
                 >
                   {{ rawPass.priceText }}
                 </span>
@@ -1890,8 +1890,8 @@ const hasSameRegionRelated = computed(() =>
                   :links="getPassProviderLinks(rawPass)"
                   @click="handlePassClick(rawPass, $event as AffiliateProvider)"
                 />
-                <p v-else class="w-full rounded-lg bg-[#EEF3F6] px-3 py-1.5 text-mini leading-relaxed text-[#566C7C]">
-                  <span class="text-[#566C7C]">哪裡買</span><br />{{ passBuyWhere(rawPass.name) }}
+                <p v-else class="w-full rounded-lg bg-[#F2EDE4] px-3 py-1.5 text-mini leading-relaxed text-[#736862]">
+                  <span class="text-[#736862]">哪裡買</span><br />{{ passBuyWhere(rawPass.name) }}
                 </p>
               </div>
             </div>
@@ -1904,15 +1904,15 @@ const hasSameRegionRelated = computed(() =>
             >
               <div class="min-w-0 space-y-1.5">
                 <div class="text-desc flex flex-wrap items-center gap-2">
-                  <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">
+                  <span class="font-mono-num rounded-full bg-[#EDE6DA] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">
                     {{ item.dayNumbers.map((d) => `Day ${d}`).join(" · ") }} 使用
                   </span>
                   <span class="text-[#B84A27] font-semibold">單點門票</span>
                 </div>
-                <h3 class="text-card font-bold text-[#1E3240]">
+                <h3 class="text-card font-bold text-[#3D2C24]">
                   {{ item.label }}
                 </h3>
-                <p class="text-desc text-[#566C7C] leading-relaxed">
+                <p class="text-desc text-[#736862] leading-relaxed">
                   用在{{ item.stopName }}，只限這個景點。
                 </p>
               </div>
@@ -1931,23 +1931,23 @@ const hasSameRegionRelated = computed(() =>
         <section id="faq" class="paper-panel overflow-hidden scroll-mt-32">
           <!-- FAQ：預設收合，只佔一行，點了才展開答案 -->
           <div class="px-4 sm:px-5">
-            <h2 class="pt-3 text-xs font-bold tracking-wide text-[#566C7C]">
+            <h2 class="pt-3 text-xs font-bold tracking-wide text-[#736862]">
               常見問題
             </h2>
-            <div class="divide-y divide-[#D7E1E8]">
+            <div class="divide-y divide-[#DDD3C4]">
               <details
                 v-for="faq in itinerary.faqs"
                 :key="faq.question"
                 class="group"
               >
                 <summary
-                  class="cursor-pointer min-h-[44px] py-2 font-semibold text-sm text-[#1E3240] flex items-center justify-between gap-3 list-none"
+                  class="cursor-pointer min-h-[44px] py-2 font-semibold text-sm text-[#3D2C24] flex items-center justify-between gap-3 list-none"
                 >
                   <span>{{ faq.question }}</span>
-                  <ChevronIcon class="shrink-0 text-[#566C7C] group-open:rotate-180" />
+                  <ChevronIcon class="shrink-0 text-[#736862] group-open:rotate-180" />
                 </summary>
                 <div class="pb-3 space-y-2">
-                  <p class="text-sm text-[#566C7C] leading-relaxed">
+                  <p class="text-sm text-[#736862] leading-relaxed">
                     {{ faq.answer }}
                   </p>
                   <AffiliateCompareButtons
@@ -1964,10 +1964,10 @@ const hasSameRegionRelated = computed(() =>
         </section>
 
         <!-- 延伸閱讀：用一條分隔線跟本文區隔，不再包灰底框（桌機看起來像被框住） -->
-        <section class="mt-16 space-y-4 border-t border-[#D7E1E8] pt-8">
+        <section class="mt-16 space-y-4 border-t border-[#DDD3C4] pt-8">
           <div>
-            <h2 class="font-editorial text-lg font-bold text-[#1E3240]">更多行程攻略</h2>
-            <p class="mt-1 text-mini text-[#566C7C]">
+            <h2 class="font-editorial text-lg font-bold text-[#3D2C24]">更多行程攻略</h2>
+            <p class="mt-1 text-mini text-[#736862]">
               {{ hasSameRegionRelated ? "同地區的其他排法優先，看到喜歡的可以直接複製修改。" : `${itinerary.country || "這個地區"}還沒有其他排法，先看看其他地方的熱門路線。` }}
             </p>
           </div>
@@ -1977,14 +1977,14 @@ const hasSameRegionRelated = computed(() =>
               v-for="other in otherItineraries"
               :key="other.slug"
               :to="`/itinerary/${other.slug}`"
-              class="w-[72%] shrink-0 snap-start rounded-2xl border border-[#D7E1E8] bg-white p-4 transition-colors hover:border-[#94A8B6] sm:w-auto"
+              class="w-[72%] shrink-0 snap-start rounded-2xl border border-[#DDD3C4] bg-white p-4 transition-colors hover:border-[#A89C90] sm:w-auto"
             >
-              <span class="font-mono-num rounded-full bg-[#E3ECE6] px-2 py-0.5 text-mini font-semibold text-[#385347]">
+              <span class="font-mono-num rounded-full bg-[#DCEFE0] px-2 py-0.5 text-mini font-semibold text-[#385347]">
                 {{ other.country }} · {{ other.cityName }} {{ other.daysCount }}D
               </span>
               <span class="mt-2.5 flex items-start gap-2">
-                <span class="min-w-0 flex-1 text-sm font-semibold leading-snug text-[#1E3240]">{{ other.title }}</span>
-                <span aria-hidden="true" class="shrink-0 text-[#566C7C]">→</span>
+                <span class="min-w-0 flex-1 text-sm font-semibold leading-snug text-[#3D2C24]">{{ other.title }}</span>
+                <span aria-hidden="true" class="shrink-0 text-[#736862]">→</span>
               </span>
             </NuxtLink>
           </div>
@@ -2028,22 +2028,22 @@ const hasSameRegionRelated = computed(() =>
     <Teleport to="body">
       <div
         v-if="showCopyModal"
-        class="fixed inset-0 z-50 flex touch-none items-center justify-center bg-[#1E3240]/45 backdrop-blur-[2px] p-4"
+        class="fixed inset-0 z-50 flex touch-none items-center justify-center bg-[#233034]/45 backdrop-blur-[2px] p-4"
         role="dialog"
         aria-modal="true"
         aria-labelledby="copy-modal-title"
         @click.self="showCopyModal = false"
       >
-        <div class="w-full max-w-md rounded-2xl bg-white border border-[#D7E1E8] shadow-xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-[#E6EEF3] flex items-center justify-between gap-3">
+        <div class="w-full max-w-md rounded-2xl bg-white border border-[#DDD3C4] shadow-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-[#EDE6DA] flex items-center justify-between gap-3">
             <div>
-              <h2 id="copy-modal-title" class="text-base font-bold text-[#1E3240] mt-0.5">
+              <h2 id="copy-modal-title" class="text-base font-bold text-[#3D2C24] mt-0.5">
                 複製到我的行程
               </h2>
             </div>
             <button
               type="button"
-              class="rounded-full border border-[#D7E1E8] text-[#566C7C] hover:text-[#1E3240] hover:border-[#1E3240] flex items-center justify-center btn-h-sm btn-icon-sm"
+              class="rounded-full border border-[#DDD3C4] text-[#736862] hover:text-[#3D2C24] hover:border-[#3D2C24] flex items-center justify-center btn-h-sm btn-icon-sm"
               aria-label="關閉視窗"
               @click="showCopyModal = false"
             >
@@ -2052,13 +2052,13 @@ const hasSameRegionRelated = computed(() =>
           </div>
 
           <div class="p-5 space-y-4 text-xs">
-            <p class="text-[#566C7C] leading-relaxed">
-              已為你複製這篇攻略的<strong class="text-[#1E3240]">景點順序、停留時間與交通方式</strong>。出發日期與航班不會沿用作者資料，可以先填入你的資訊，或直接略過進去再填。
+            <p class="text-[#736862] leading-relaxed">
+              已為你複製這篇攻略的<strong class="text-[#3D2C24]">景點順序、停留時間與交通方式</strong>。出發日期與航班不會沿用作者資料，可以先填入你的資訊，或直接略過進去再填。
             </p>
 
             <!-- 出發日期 -->
             <div class="space-y-1.5">
-              <label for="copy-start-date" class="block font-medium text-[#1E3240]">
+              <label for="copy-start-date" class="block font-medium text-[#3D2C24]">
                 出發日期（選填）
               </label>
               <input
@@ -2070,13 +2070,13 @@ const hasSameRegionRelated = computed(() =>
             </div>
 
             <!-- 去回程航班（選填）；只排當地的行程不需要航班 -->
-            <div v-if="!isLocalRoute" class="space-y-2 pt-1 border-t border-[#E6EEF3]">
-              <p class="font-medium text-[#1E3240]">
+            <div v-if="!isLocalRoute" class="space-y-2 pt-1 border-t border-[#EDE6DA]">
+              <p class="font-medium text-[#3D2C24]">
                 去回程航班（選填，不填可留空）
               </p>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label for="copy-ob-no" class="block text-mini text-[#566C7C] mb-1">
+                  <label for="copy-ob-no" class="block text-mini text-[#736862] mb-1">
                     去程班號
                   </label>
                   <input
@@ -2088,7 +2088,7 @@ const hasSameRegionRelated = computed(() =>
                   />
                 </div>
                 <div>
-                  <label for="copy-arr-time" class="block text-mini text-[#566C7C] mb-1">
+                  <label for="copy-arr-time" class="block text-mini text-[#736862] mb-1">
                     當地落地時間
                   </label>
                   <Time24Input
@@ -2099,7 +2099,7 @@ const hasSameRegionRelated = computed(() =>
                   />
                 </div>
                 <div>
-                  <label for="copy-ret-no" class="block text-mini text-[#566C7C] mb-1">
+                  <label for="copy-ret-no" class="block text-mini text-[#736862] mb-1">
                     回程班號
                   </label>
                   <input
@@ -2111,7 +2111,7 @@ const hasSameRegionRelated = computed(() =>
                   />
                 </div>
                 <div>
-                  <label for="copy-dep-time" class="block text-mini text-[#566C7C] mb-1">
+                  <label for="copy-dep-time" class="block text-mini text-[#736862] mb-1">
                     回程起飛時間
                   </label>
                   <Time24Input
@@ -2125,10 +2125,10 @@ const hasSameRegionRelated = computed(() =>
             </div>
           </div>
 
-          <div class="px-5 py-3.5 bg-[#F4F7F9] border-t border-[#E6EEF3] flex flex-col sm:flex-row sm:items-center justify-end gap-2">
+          <div class="px-5 py-3.5 bg-[#FAF8F3] border-t border-[#EDE6DA] flex flex-col sm:flex-row sm:items-center justify-end gap-2">
             <button
               type="button"
-              class="rounded-full border border-[#C9D6DF] bg-white hover:border-[#1E3240] text-[#566C7C] hover:text-[#1E3240] px-4 font-medium transition-colors btn-h-sm"
+              class="rounded-full border border-[#CFC3B1] bg-white hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] px-4 font-medium transition-colors btn-h-sm"
               @click="confirmCopyToPlanner(true)"
             >
               先略過，直接進入

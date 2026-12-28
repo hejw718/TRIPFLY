@@ -104,7 +104,7 @@ onMounted(() => {
 <template>
   <div ref="root" class="mx-auto w-full max-w-[360px] text-left">
     <div
-      class="hs-book relative overflow-hidden rounded-[20px] border border-[#D7E1E8] shadow-[0_12px_32px_rgba(30,50,64,0.14)]"
+      class="hs-book relative overflow-hidden rounded-[24px] border-2 border-[#3D2C24] shadow-[0_4px_0_#3D2C24]"
       :class="[`hs-${look}`, { 'hs-in': entered }]"
       :style="look === 'season' && season ? seasonCssVars(season, 'cozy') : { backgroundColor: THEME_PAPER_BG[theme] }"
       aria-hidden="true"
@@ -171,17 +171,17 @@ onMounted(() => {
       </Transition>
     </div>
 
-    <!-- 風格標籤：單排、窄螢幕可橫滑；選中＝深底白字＋色點（跟主按鈕同調） -->
-    <div class="-mx-5 mt-3 overflow-x-auto px-5 pb-1 no-scrollbar md:-mx-12 md:overflow-visible md:px-0">
-      <div class="mx-auto flex w-max flex-nowrap items-center gap-1.5" role="radiogroup" aria-label="手冊風格預覽">
+    <!-- 風格標籤：手機單排可橫滑、桌機換行置中（不超出右欄）；選中＝深森林炭底白字＋色點（跟主按鈕同調），未選＝炭褐線框膠囊 -->
+    <div class="-mx-5 mt-3 overflow-x-auto px-5 pb-1 no-scrollbar md:mx-0 md:overflow-visible md:px-0">
+      <div class="mx-auto flex w-max flex-nowrap items-center gap-1.5 md:w-auto md:flex-wrap md:justify-center" role="radiogroup" aria-label="手冊風格預覽">
         <button
           v-for="l in looks"
           :key="l.id"
           type="button"
           role="radio"
           :aria-checked="look === l.id"
-          class="hs-chip inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-mini"
-          :class="look === l.id ? 'border-[#1E3240] bg-[#1E3240] font-semibold text-white' : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#94A8B6] hover:bg-[#F4F7F9]'"
+          class="hs-chip inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[#3D2C24] px-3 text-mini"
+          :class="look === l.id ? 'bg-[#233034] font-bold text-white' : 'bg-white text-[#3D2C24] hover:bg-[#FAF8F3]'"
           @click="pick(l.id)"
         >
           <span class="inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: l.dot }" />{{ l.label }}

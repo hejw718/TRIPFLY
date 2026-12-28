@@ -48,18 +48,18 @@ defineEmits<{
   class="paper-panel relative px-3 py-2 sm:px-4 transition-all duration-150 scroll-mt-28"
   :class="[
     !readonly
-      ? 'cursor-grab active:cursor-grabbing hover:border-[#1E3240]'
+      ? 'cursor-grab active:cursor-grabbing hover:border-[#3D2C24]'
       : '',
     dragging ? 'opacity-40 scale-[0.99] border-dashed border-[#4A6B5D]' : '',
     highlighted
-      ? 'border-[#4A6B5D] bg-[#E3ECE6]'
+      ? 'border-[#4A6B5D] bg-[#DCEFE0]'
       : '',
     isPlaceholder
-      ? 'border-dashed border-[#8FA4B3] bg-[#F4F7F9]/70'
+      ? 'border-dashed border-[#A89C90] bg-[#FAF8F3]/70'
       : isMeal
-      ? 'border-l-[3px] border-l-[#B84A27] bg-[#F4F7F9]'
+      ? 'border-l-[3px] border-l-[#B84A27] bg-[#FAF8F3]'
       : isHotel
-        ? 'border-l-[3px] border-l-[#4A6B5D] bg-[#E3ECE6]'
+        ? 'border-l-[3px] border-l-[#4A6B5D] bg-[#DCEFE0]'
         : '',
   ]"
   @dragstart="$emit('dragstart', idx, $event)"
@@ -72,7 +72,7 @@ defineEmits<{
       <!-- 六點拖曳把手 SVG（僅桌機行前規劃模式顯示，手機由 ↑↓ 快捷排序更順手） -->
       <div
         v-if="!readonly"
-        class="hidden sm:block pt-1 text-[#8FA4B3] shrink-0"
+        class="hidden sm:block pt-1 text-[#A89C90] shrink-0"
         aria-hidden="true"
       >
         <svg
@@ -104,7 +104,7 @@ defineEmits<{
             :class="
               delayedStop.delayAddedMin > 0
                 ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
-                : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
+                : 'bg-[#EDE6DA] border-[#DDD3C4] text-[#3D2C24]'
             "
           >
             {{ startLabel }} –
@@ -122,7 +122,7 @@ defineEmits<{
               v-if="!readonly"
               type="button"
               class="text-mini rounded-full border px-2 py-0.5 font-medium transition-colors"
-              :class="mealLabel ? 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]' : 'border-dashed border-[#C9D6DF] text-[#8FA4B3] hover:text-[#566C7C]'"
+              :class="mealLabel ? 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]' : 'border-dashed border-[#CFC3B1] text-[#A89C90] hover:text-[#736862]'"
               :aria-label="`餐別標籤：${mealLabel || '無'}，點按修改`"
               @click.stop="$emit('open', idx)"
             >
@@ -135,13 +135,13 @@ defineEmits<{
           </span>
           <span
             v-else-if="isHotel"
-            class="text-desc font-mono-num bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
+            class="text-desc font-mono-num bg-[#4A6B5D] text-[#FAF8F3] px-2 py-0.5 font-semibold"
           >
             住宿
           </span>
           <span
             v-if="ticket?.purchased"
-            class="text-desc font-mono-num bg-[#4A6B5D] text-[#F4F7F9] px-2 py-0.5 font-semibold"
+            class="text-desc font-mono-num bg-[#4A6B5D] text-[#FAF8F3] px-2 py-0.5 font-semibold"
           >
             ✓ {{ ticket?.entryTime ? `已預約 ${ticket?.entryTime}` : "已購票" }}
           </span>
@@ -158,23 +158,23 @@ defineEmits<{
             v-if="ticketTag"
             type="button"
             class="text-mini rounded-full border px-2 py-0.5 font-medium transition-colors"
-            :class="ticketTag?.startsWith('已含於') ? 'border-[#4A6B5D]/40 bg-[#E3ECE6] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
+            :class="ticketTag?.startsWith('已含於') ? 'border-[#4A6B5D]/40 bg-[#DCEFE0] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
             @click.stop="$emit('open-ticket', ticketPassId)"
           >
             {{ ticketTag }}
           </button>
           <h3
-            class="text-card w-full min-w-0 max-w-full break-words font-bold text-[#1E3240] cursor-pointer"
+            class="text-card w-full min-w-0 max-w-full break-words font-bold text-[#3D2C24] cursor-pointer"
             @click="isPlaceholder ? $emit('open-placeholder') : $emit('open', idx)"
           >
             {{ displayName }}
           </h3>
           <!-- 暫定住宿也要露出備註：抵達日的「先到住宿寄放行李」說明這 30 分鐘在做什麼 -->
-          <p v-if="isPlaceholder && note" class="text-desc w-full text-[#566C7C]">{{ note }}</p>
-          <p v-if="isPlaceholder" class="text-desc w-full text-[#566C7C]">點此填入你的飯店，路線與時間會更準</p>
+          <p v-if="isPlaceholder && note" class="text-desc w-full text-[#736862]">{{ note }}</p>
+          <p v-if="isPlaceholder" class="text-desc w-full text-[#736862]">點此填入你的飯店，路線與時間會更準</p>
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
-          <p v-else-if="note" class="text-desc w-full text-[#566C7C]">{{ note }}</p>
-          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#566C7C]">{{ place.summary }}</p>
+          <p v-else-if="note" class="text-desc w-full text-[#736862]">{{ note }}</p>
+          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#736862]">{{ place.summary }}</p>
           <div v-if="place.tips" class="text-desc w-full text-[#7A4A12]"><p v-for="(line, i) in tipLines(place.tips)" :key="i">⚠️ {{ line }}</p></div>
           <a
             v-if="place.bookingUrl"
@@ -206,7 +206,7 @@ defineEmits<{
             :href="ticketUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2 transition-colors btn-h-sm"
+            class="inline-flex items-center gap-1 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#FAF8F3] font-medium px-2 transition-colors btn-h-sm"
           >
             開啟票券 <ExternalIcon />
           </a>
@@ -215,7 +215,7 @@ defineEmits<{
         <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
         <p
           v-if="delayedStop"
-          class="text-desc mt-0.5 font-mono-num text-[#566C7C] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+          class="text-desc mt-0.5 font-mono-num text-[#736862] flex flex-wrap items-center gap-x-2 gap-y-0.5"
         >
           <span>{{ stayLabel }}</span>
           <span
@@ -230,7 +230,7 @@ defineEmits<{
         <slot />
       </div>
     </div>
-    <button v-if="!readonly" type="button" class="shrink-0 rounded-full border border-[#E6EEF3] bg-transparent px-3 font-medium text-[#8FA4B3] transition-colors hover:border-[#1E3240] hover:bg-white hover:text-[#1E3240] btn-h-sm" @click="$emit('open', idx)">✏️ 調整</button>
+    <button v-if="!readonly" type="button" class="shrink-0 rounded-full border border-[#EDE6DA] bg-transparent px-3 font-medium text-[#A89C90] transition-colors hover:border-[#3D2C24] hover:bg-white hover:text-[#3D2C24] btn-h-sm" @click="$emit('open', idx)">✏️ 調整</button>
   </div>
 </div>
 </template>

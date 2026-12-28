@@ -51,11 +51,11 @@ const sorted = computed(() =>
   >
     <div class="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-1">
       <div class="shrink-0">
-        <h2 class="text-card font-bold text-[#1E3240]">加進我的行程</h2>
-        <p class="mt-0.5 text-desc text-[#566C7C]">把「{{ placeName }}」加到哪一份？</p>
+        <h2 class="text-card font-bold text-[#3D2C24]">加進我的行程</h2>
+        <p class="mt-0.5 text-desc text-[#736862]">把「{{ placeName }}」加到哪一份？</p>
       </div>
 
-      <p v-if="loaded && !sorted.length" class="text-desc rounded-2xl bg-[#F4F7F9] px-4 py-3 text-[#566C7C]">
+      <p v-if="loaded && !sorted.length" class="text-desc rounded-2xl bg-[#FAF8F3] px-4 py-3 text-[#736862]">
         這台裝置上還沒有行程。先建一份，再回來把想去的加進來。
       </p>
 
@@ -64,12 +64,12 @@ const sorted = computed(() =>
           v-for="t in sorted"
           :key="t.id"
           type="button"
-          class="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 py-3 text-left transition-colors hover:border-[#1E3240]"
+          class="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#DDD3C4] bg-white px-4 py-3 text-left transition-colors hover:border-[#3D2C24]"
           @click="emit('pick', t.id)"
         >
           <span class="min-w-0">
-            <span class="block truncate text-body font-medium text-[#1E3240]">{{ t.title }}</span>
-            <span class="text-mini text-[#566C7C]">
+            <span class="block truncate text-body font-medium text-[#3D2C24]">{{ t.title }}</span>
+            <span class="text-mini text-[#736862]">
               {{ t.destination }}・{{ t.daysCount }} 天・{{ t.stopsCount }} 站
               <template v-if="t.startDate">・{{ t.startDate }}</template>
             </span>
@@ -86,7 +86,7 @@ const sorted = computed(() =>
       <NuxtLink
         to="/"
         @click="trackEvent('trip_create_start', { entry: 'pool_new_trip' })"
-        class="flex h-11 w-full shrink-0 items-center justify-center rounded-full border border-dashed border-[#C9D6DF] text-label text-[#566C7C] transition-colors hover:border-[#1E3240] hover:text-[#1E3240]"
+        class="flex h-11 w-full shrink-0 items-center justify-center rounded-full border border-dashed border-[#CFC3B1] text-label text-[#736862] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24]"
       >
         建一份新行程
       </NuxtLink>

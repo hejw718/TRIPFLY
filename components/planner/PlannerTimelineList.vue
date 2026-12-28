@@ -89,7 +89,7 @@ const emit = defineEmits<{
       <button
         v-if="idx > 0 && !readonly"
         type="button"
-        class="text-desc mx-auto flex items-center gap-1 rounded-full border border-[#D7E1E8] bg-white px-2.5 py-0.5 font-medium text-[#566C7C] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
+        class="text-desc mx-auto flex items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-2.5 py-0.5 font-medium text-[#736862] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
         :aria-label="`在第 ${idx} 站和第 ${idx + 1} 站之間加一站`"
         @click="emit('openAdd', idx)"
       >
@@ -158,7 +158,7 @@ const emit = defineEmits<{
     <button
       v-if="!readonly"
       type="button"
-      class="text-desc flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#E3ECE6]/50 px-4 py-3.5 font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#E3ECE6]"
+      class="text-desc flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#DCEFE0]/50 px-4 py-3.5 font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#DCEFE0]"
       @click="emit('openAdd', rows.length)"
     >
       ＋ 加景點
@@ -170,7 +170,7 @@ const emit = defineEmits<{
       class="text-desc ml-[18px] sm:ml-[20px] pl-3 border-l-2 border-[#4A6B5D] py-1.5"
     >
       <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
-      <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#566C7C]'">
+      <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#736862]'">
         {{ lastAirportWait.suggestionText }}
       </p>
     </div>
@@ -180,14 +180,14 @@ const emit = defineEmits<{
     <!-- 最後一天若缺少回程機場，提供一鍵補上返程機場按鈕 -->
     <div
       v-if="!readonly && missingAirportName"
-      class="text-desc border border-dashed border-[#C9D6DF] bg-[#F4F7F9] px-4 py-3 flex items-center justify-between gap-3"
+      class="text-desc border border-dashed border-[#CFC3B1] bg-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-3"
     >
-      <span class="text-[#566C7C]">
+      <span class="text-[#736862]">
         最後一天尚未安排前往 <strong>{{ missingAirportName }}</strong>
       </span>
       <button
         type="button"
-        class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-[#F4F7F9] font-medium px-3 transition-colors btn-h-sm"
+        class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-[#FAF8F3] font-medium px-3 transition-colors btn-h-sm"
         @click="emit('appendAirport')"
       >
         + 補上回程機場

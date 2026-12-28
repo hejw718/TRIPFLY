@@ -90,36 +90,36 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-clip pb-14 md:pb-0">
-    <!-- 北歐霧藍清爽導覽列 -->
-    <header class="sticky top-0 z-30 w-full min-w-0 max-w-full border-b border-[#E6EEF3]/70 bg-white/85 backdrop-blur-md">
+  <div class="flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-clip bg-[#FAF8F3] pb-14 md:pb-0">
+    <!-- 文創手帳風導覽列：白底＋底部 1.5px 炭褐線 -->
+    <header class="sticky top-0 z-30 w-full min-w-0 max-w-full border-b-[1.5px] border-[#3D2C24] bg-white">
       <div class="mx-auto flex h-16 w-full min-w-0 max-w-5xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
         <NuxtLink :to="isPlannerRoute ? '/my-trips' : '/'" class="flex shrink-0 flex-col items-start justify-center gap-1 group whitespace-nowrap leading-none" aria-label="直直走 SmoothWay 首頁">
-          <span class="text-[20px] sm:text-[21px] font-medium leading-none tracking-[0.08em] text-[#1E3240] whitespace-nowrap">
+          <span class="text-[20px] sm:text-[21px] font-medium leading-none tracking-[0.08em] font-bold text-[#3D2C24] whitespace-nowrap">
             直直走
           </span>
           <!-- logo 組字（品牌圖形，不套字級表） -->
-          <span class="font-mono-num text-[9px] sm:text-[10px] leading-none uppercase tracking-[0.34em] text-[#566C7C] group-hover:text-[#4A6B5D] transition-colors whitespace-nowrap">
+          <span class="font-mono-num text-[9px] sm:text-[10px] leading-none uppercase tracking-[0.34em] text-[#736862] group-hover:text-[#3D2C24] transition-colors whitespace-nowrap">
             SMOOTHWAY
           </span>
         </NuxtLink>
 
-        <nav v-if="!isPlannerRoute" class="hidden md:flex items-center gap-7" aria-label="主導覽選單">
+        <nav v-if="!isPlannerRoute" class="hidden md:flex items-center gap-1.5" aria-label="主導覽選單">
           <NuxtLink
             v-for="item in navItems"
             :key="item.label"
             :to="item.to"
-            class="inline-flex items-center gap-1.5 text-label tracking-wide transition-colors py-1 border-b"
+            class="inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] px-3.5 text-label tracking-wide transition-colors"
             :class="
               isNavActive(item)
-                ? 'border-[#1E3240] text-[#1E3240] font-medium'
-                : 'border-transparent text-[#566C7C] hover:text-[#1E3240]'
+                ? 'border-[#5E806C] bg-[#DCEFE0] text-[#3D2C24] font-bold'
+                : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
             "
           >
             <span>{{ item.label }}</span>
             <span
               v-if="item.badge && item.badge > 0"
-              class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-mini leading-none font-semibold"
+              class="font-mono-num rounded-full bg-[#F5E6C4] text-[#3D2C24] px-1.5 py-0.5 text-mini leading-none font-semibold"
             >
               {{ item.badge }}
             </span>
@@ -130,12 +130,12 @@ onBeforeUnmount(() => {
         <div v-if="isPlannerRoute" class="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
           <NuxtLink
             to="/my-trips"
-            class="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-white px-3.5 text-label font-medium text-[#3C5464] transition-colors hover:border-[#4A6B5D] hover:text-[#1E3240]"
+            class="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#DDD3C4] bg-white px-3.5 text-label font-medium text-[#54473F] transition-colors hover:border-[#4A6B5D] hover:text-[#3D2C24]"
           >
             <span aria-hidden="true">‹</span>
             <span>我的行程</span>
           </NuxtLink>
-          <span class="hidden whitespace-nowrap text-mini text-[#566C7C] min-[440px]:inline">編輯會自動儲存</span>
+          <span class="hidden whitespace-nowrap text-mini text-[#736862] min-[440px]:inline">編輯會自動儲存</span>
         </div>
 
         <!-- 新增行程／登入等寬等高（首頁／我的行程藏新增行程、登入後換頭像則維持自然寬） -->
@@ -146,11 +146,12 @@ onBeforeUnmount(() => {
           <button
             v-if="!hideHeaderCreateTrip"
             type="button"
-            class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#C9DDD2] bg-[#EAF2EE] text-mini sm:text-sm font-medium text-[#2F5546] transition-colors hover:bg-[#DDEBE3]"
+            class="btn-line h-9 whitespace-nowrap text-mini sm:text-sm"
             :class="authUser ? 'px-4' : 'w-full px-2'"
             @click="showCreateTrip = true"
           >
-            ＋ 新增行程
+            <svg aria-hidden="true" class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            新增行程
           </button>
           <!-- Google 登入（選用，登入後跨裝置同步所有行程） -->
           <div v-if="authUser" class="relative">
@@ -178,11 +179,11 @@ onBeforeUnmount(() => {
 
             <div
               v-if="showAccountMenu"
-              class="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#D7E1E8] shadow-xl p-3 z-40 text-xs space-y-2.5"
+              class="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#DDD3C4] shadow-xl p-3 z-40 text-xs space-y-2.5"
             >
-              <div class="pb-2 border-b border-[#E6EEF3] space-y-0.5">
-                <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ authUser.name }}</p>
-                <p class="text-mini text-[#566C7C] min-w-0 break-words">{{ authUser.email }}</p>
+              <div class="pb-2 border-b border-[#EDE6DA] space-y-0.5">
+                <p class="font-semibold text-[#3D2C24] min-w-0 break-words">{{ authUser.name }}</p>
+                <p class="text-mini text-[#736862] min-w-0 break-words">{{ authUser.email }}</p>
                 <p class="text-mini text-[#4A6B5D] pt-0.5">
                   已登入 · 雲端同步 {{ accountTrips.length }} 份行程
                 </p>
@@ -202,7 +203,7 @@ onBeforeUnmount(() => {
           <button
             v-else
             type="button"
-            class="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-transparent hover:bg-[#F4F7F9] px-2 text-label sm:text-sm text-[#566C7C] transition-colors"
+            class="btn-line h-9 whitespace-nowrap px-2 text-label sm:text-sm"
             :class="isHomePage ? 'px-4' : 'w-full'"
             title="使用 Google 帳號登入，換手機也能同步所有行程"
             @click="loginWithGoogle()"
@@ -221,24 +222,24 @@ onBeforeUnmount(() => {
       <!-- 手機版常駐清爽導覽列（不用找漢堡選單，一秒切換首頁 / 行程攻略 / 我的行程 / 分帳） -->
       <nav
         v-if="!isPlannerRoute"
-        class="md:hidden border-t border-[#EEF3F6] bg-white/80 grid grid-cols-5 text-center"
+        class="md:hidden border-t border-[#EDE6DA] bg-white grid grid-cols-5 gap-1 px-2 py-1.5 text-center"
         aria-label="行動版主導覽"
       >
         <NuxtLink
           v-for="item in navItems"
           :key="`mobile-${item.label}`"
           :to="item.to"
-          class="py-2 text-xs transition-colors flex items-center justify-center gap-1 border-b"
+          class="flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] text-xs transition-colors"
           :class="
             isNavActive(item)
-              ? 'border-[#4A6B5D] text-[#1E3240] font-medium'
-              : 'border-transparent text-[#566C7C]'
+              ? 'border-[#5E806C] bg-[#DCEFE0] text-[#3D2C24] font-bold'
+              : 'border-transparent text-[#736862]'
           "
         >
           <span>{{ item.label === '我的行程' ? '行程' : item.label }}</span>
           <span
             v-if="item.badge && item.badge > 0"
-            class="font-mono-num rounded-full bg-[#E3ECE6] text-[#4A6B5D] px-1.5 py-0.5 text-mini leading-none font-semibold"
+            class="font-mono-num rounded-full bg-[#F5E6C4] text-[#3D2C24] px-1.5 py-0.5 text-mini leading-none font-semibold"
           >
             {{ item.badge }}
           </span>
@@ -246,115 +247,40 @@ onBeforeUnmount(() => {
       </nav>
     </header>
 
-    <!-- 主內容區 -->
-    <main class="w-full min-w-0 max-w-full flex-1">
+    <!-- 主內容區：其他頁還是原本的霧藍灰底（還沒換文創風）；外層米白只露在頁尾下方廣告留白，跟頁尾同色 -->
+    <main class="w-full min-w-0 max-w-full flex-1 bg-[#FAF8F3]">
       <slot />
     </main>
 
-    <!-- 北歐霧藍清爽頁尾 -->
-    <footer class="mt-10 w-full min-w-0 max-w-full border-t border-[#D7E1E8] bg-white">
-      <div class="mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-8 px-4 text-sm sm:px-8 md:grid-cols-12" :class="isPlannerRoute ? 'py-8' : 'py-14'">
-        <div class="md:col-span-5 space-y-3">
-          <div class="flex items-baseline gap-2">
-            <span class="text-lg tracking-[0.06em] text-[#1E3240]">直直走</span>
-            <span class="font-mono-num text-mini tracking-[0.2em] text-[#566C7C]">SMOOTHWAY</span>
-          </div>
-          <p class="text-xs text-[#566C7C] leading-relaxed max-w-sm">
-            直直走由熱愛自由行的小團隊維護，幫你順路排程、不走回頭路。行程攻略都在這裡，免登入就能排行程，還能邀旅伴共編、匯出 Excel。
-          </p>
-          <div class="pt-1 space-y-1 text-xs text-[#566C7C]">
-            <p class="font-medium text-[#1E3240]">聯絡與問題回報</p>
-            <p>
-              發現景點停業、路線建議或使用問題？歡迎來信
-              <a
-                href="mailto:smoothwaytw@gmail.com?subject=直直走%20使用回饋"
-                class="text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
-              >
-                smoothwaytw@gmail.com
-              </a>
+    <!-- 文創手帳風頁尾：暖米白底＋頂部 1.5px 炭褐線，只列主要入口與條款 -->
+    <footer class="w-full min-w-0 max-w-full border-t-[1.5px] border-[#3D2C24] bg-[#FAF8F3]" :class="isHomePage ? '' : 'mt-10'">
+      <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 sm:px-8" :class="isPlannerRoute ? 'py-6' : 'py-10'">
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div class="space-y-1.5">
+            <div class="flex items-baseline gap-2">
+              <span class="text-lg font-bold tracking-[0.06em] text-[#3D2C24]">直直走</span>
+              <span class="font-mono-num text-mini tracking-[0.2em] text-[#736862]">SMOOTHWAY</span>
+            </div>
+            <p class="max-w-sm text-mini leading-relaxed text-[#736862]">
+              幫你順路排程、不走回頭路。發現景點停業或使用問題，來信
+              <a href="mailto:smoothwaytw@gmail.com?subject=直直走%20使用回饋" class="text-[#3D2C24] underline underline-offset-4">smoothwaytw@gmail.com</a>
             </p>
           </div>
+          <nav aria-label="頁尾連結" class="flex flex-wrap gap-x-5 gap-y-2 text-label font-medium text-[#3D2C24]">
+            <NuxtLink to="/guides" class="underline-offset-4 hover:underline">交通攻略</NuxtLink>
+            <NuxtLink to="/itinerary" class="underline-offset-4 hover:underline">行程攻略</NuxtLink>
+            <NuxtLink to="/pool" class="underline-offset-4 hover:underline">景點池</NuxtLink>
+            <NuxtLink to="/split" class="underline-offset-4 hover:underline">分帳</NuxtLink>
+          </nav>
         </div>
-
-        <div class="md:col-span-4 space-y-2.5">
-          <p class="text-xs font-semibold text-[#566C7C]">
-            精選行程攻略
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#E5DDD0] pt-4">
+          <p class="text-mini text-[#736862]">
+            透過連結訂購就是支持直直走繼續免費做下去，價格跟自己去買一樣。
           </p>
-          <ul class="space-y-2 text-xs text-[#3C5464]">
-            <li>
-              <NuxtLink to="/itinerary/busan-1-day-express" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                釜山一日快閃購物與海景路線
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/itinerary/kansai-5-days-classic" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                大阪＋京都 5 天 4 夜新手經典路線
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/itinerary/shikoku-3-days-family" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                四國 3 天 2 夜孝親溫泉慢旅
-              </NuxtLink>
-            </li>
-          </ul>
+          <NuxtLink to="/privacy" class="text-mini text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline">隱私權政策</NuxtLink>
+          <NuxtLink to="/terms" class="text-mini text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline">服務條款</NuxtLink>
+          <NuxtLink v-if="isAdmin" to="/admin" class="text-mini font-semibold text-[#3D2C24] underline-offset-4 hover:underline">管理後台</NuxtLink>
         </div>
-
-        <div class="md:col-span-3 space-y-2.5">
-          <p class="text-xs font-semibold text-[#566C7C]">
-            交通與工具
-          </p>
-          <ul class="space-y-2 text-xs text-[#3C5464]">
-            <li>
-              <NuxtLink to="/guides" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                機場與交通・城市攻略
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/guides/busan" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                釜山機場與交通票券比較
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/guides/osaka-kyoto" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                關西機場至大阪／京都交通比較
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/pool" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                景點餐廳清單
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/my-trips" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                我的行程（全部列表）
-              </NuxtLink>
-            </li>
-            <li>
-              <NuxtLink to="/split" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                旅行分帳（不用排行程也能用）
-              </NuxtLink>
-            </li>
-            <li>
-              <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer" class="hover:text-[#4A6B5D] underline-offset-4 hover:underline">
-                Sitemap XML
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="mx-auto flex w-full min-w-0 max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-8 sm:px-8">
-        <p class="text-mini text-[#9DB2C0]">
-          喜歡這份行程的話，透過連結訂購就是支持直直走繼續免費做下去，價格跟自己去買一樣。
-        </p>
-        <NuxtLink to="/privacy" class="text-mini text-[#566C7C] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
-          隱私權政策
-        </NuxtLink>
-        <NuxtLink to="/terms" class="text-mini text-[#566C7C] underline-offset-4 hover:text-[#4A6B5D] hover:underline">
-          服務條款
-        </NuxtLink>
-        <NuxtLink v-if="isAdmin" to="/admin" class="text-mini font-semibold text-[#4A6B5D] underline-offset-4 hover:underline">
-          管理後台
-        </NuxtLink>
       </div>
     </footer>
 
@@ -363,7 +289,7 @@ onBeforeUnmount(() => {
       v-show="showBackToTop"
       type="button"
       :class="isPlannerRoute ? 'hidden sm:inline-flex' : 'inline-flex'"
-      class="fixed right-5 z-30 print:hidden h-10 w-10 items-center justify-center rounded-full border border-[#D7E1E8] bg-white/90 text-[#3C5464] shadow-sm backdrop-blur transition-colors hover:bg-white bottom-[calc(1.25rem+env(safe-area-inset-bottom)+var(--planner-bottom-bar-h,0px)+var(--floating-copy-h,0px))]"
+      class="fixed right-5 z-30 print:hidden h-10 w-10 items-center justify-center rounded-full border border-[#DDD3C4] bg-white/90 text-[#54473F] shadow-sm backdrop-blur transition-colors hover:bg-white bottom-[calc(1.25rem+env(safe-area-inset-bottom)+var(--planner-bottom-bar-h,0px)+var(--floating-copy-h,0px))]"
       aria-label="回到頁面頂部"
       title="回到頂部"
       @click="scrollToTop"

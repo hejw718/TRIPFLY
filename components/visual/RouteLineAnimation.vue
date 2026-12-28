@@ -40,7 +40,7 @@ const THEMES: Record<string, SceneTheme> = {
   busan: {
     bg: '#D7E9F2', skyline: '#2E6E8E', ground: '#A9CBDD', accessory: 'cap',
     outfits: ['#2E6E8E', '#E8836B', '#F2C879', '#4A6B5D', '#7FB3C8'],
-    pants: ['#1E3240', '#5D7485', '#8A5A44', '#2E4A5E', '#6B7F5E']
+    pants: ['#3D2C24', '#6E625B', '#8A5A44', '#2E4A5E', '#6B7F5E']
   },
   seoul: {
     bg: '#F6DFC8', skyline: '#7A4A3A', ground: '#E4B98F', accessory: 'scarf',
@@ -245,15 +245,15 @@ const overflowCount = computed(() => Math.max(0, totalMembers.value - 8))
 
       <!-- 釜山：海鷗＋小船 -->
       <g v-if="scene === 'busan'">
-        <g class="route-line__gull route-line__gull--a" stroke="#5D7485" stroke-width="2" stroke-linecap="round">
+        <g class="route-line__gull route-line__gull--a" stroke="#6E625B" stroke-width="2" stroke-linecap="round">
           <path d="M0 0 q7 -7 14 0 q7 -7 14 0" />
         </g>
-        <g class="route-line__gull route-line__gull--b" stroke="#5D7485" stroke-width="2" stroke-linecap="round">
+        <g class="route-line__gull route-line__gull--b" stroke="#6E625B" stroke-width="2" stroke-linecap="round">
           <path d="M0 0 q6 -6 12 0 q6 -6 12 0" />
         </g>
         <g class="route-line__boat">
-          <path d="M492 178 h44 l-7 10 h-30 Z" fill="#FFFFFF" stroke="#1E3240" stroke-width="2" stroke-linejoin="round" />
-          <path d="M514 178 V158 M514 160 l14 14 h-14" stroke="#1E3240" stroke-width="2" stroke-linejoin="round" />
+          <path d="M492 178 h44 l-7 10 h-30 Z" fill="#FFFFFF" stroke="#3D2C24" stroke-width="2" stroke-linejoin="round" />
+          <path d="M514 178 V158 M514 160 l14 14 h-14" stroke="#3D2C24" stroke-width="2" stroke-linejoin="round" />
           <path d="M514 158 l12 3 l-12 3 Z" fill="#E8836B" />
         </g>
       </g>
@@ -294,11 +294,11 @@ const overflowCount = computed(() => Math.max(0, totalMembers.value - 8))
           <circle :cx="x - 21" cy="93" r="3.4" fill="#B87A4A" stroke="none" />
         </g>
         <g class="route-line__shisa">
-          <circle cx="596" cy="168" r="11" fill="#FFFFFF" stroke="#1E3240" stroke-width="2" />
-          <circle cx="592" cy="165" r="1.8" fill="#1E3240" />
-          <circle cx="600" cy="165" r="1.8" fill="#1E3240" />
-          <path d="M590 174 q6 4 12 0 M588 158 l-4 -7 M604 158 l4 -7" stroke="#1E3240" stroke-width="2" stroke-linecap="round" />
-          <path d="M586 186 h20 l-3 -8 h-14 Z" fill="#D8F0E8" stroke="#1E3240" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="596" cy="168" r="11" fill="#FFFFFF" stroke="#3D2C24" stroke-width="2" />
+          <circle cx="592" cy="165" r="1.8" fill="#3D2C24" />
+          <circle cx="600" cy="165" r="1.8" fill="#3D2C24" />
+          <path d="M590 174 q6 4 12 0 M588 158 l-4 -7 M604 158 l4 -7" stroke="#3D2C24" stroke-width="2" stroke-linecap="round" />
+          <path d="M586 186 h20 l-3 -8 h-14 Z" fill="#D8F0E8" stroke="#3D2C24" stroke-width="2" stroke-linejoin="round" />
         </g>
         <g v-for="(x, i) in [52, 168, 452]" :key="x" class="route-line__hibiscus" :style="{ animationDelay: `${i * 0.6}s`, transformOrigin: `${x}px 186px` }">
           <g :transform="`translate(${x} 186)`" fill="#E84A6B">
@@ -377,23 +377,23 @@ const overflowCount = computed(() => Math.max(0, totalMembers.value - 8))
         <g v-for="(fig, i) in figures" :key="`${fig.kind}-${i}`" :transform="`translate(${fig.x} 158) scale(${fig.scale})`">
           <g class="route-line__walker" :style="{ animationDelay: `${fig.delay}s` }">
             <!-- 背包（四國登山／小孩） -->
-            <rect v-if="theme.accessory === 'backpack' || fig.kind === 'teen' || fig.kind === 'kid' || fig.kind === 'toddler'" x="-8" y="-17" width="5.5" height="8" rx="2" :fill="fig.kind === 'teen' ? '#5B6ABF' : fig.kind === 'kid' || fig.kind === 'toddler' ? '#F2C879' : fig.outfit" stroke="#1E3240" stroke-width="1.1" opacity="0.92" />
+            <rect v-if="theme.accessory === 'backpack' || fig.kind === 'teen' || fig.kind === 'kid' || fig.kind === 'toddler'" x="-8" y="-17" width="5.5" height="8" rx="2" :fill="fig.kind === 'teen' ? '#5B6ABF' : fig.kind === 'kid' || fig.kind === 'toddler' ? '#F2C879' : fig.outfit" stroke="#3D2C24" stroke-width="1.1" opacity="0.92" />
             <!-- 腿 -->
             <path class="route-line__leg route-line__leg--a" :style="{ animationDelay: `${fig.delay}s` }" d="M0 -8 L-3.5 0" :stroke="fig.pants" stroke-width="2.6" stroke-linecap="round" />
             <path class="route-line__leg route-line__leg--b" :style="{ animationDelay: `${fig.delay}s` }" d="M0 -8 L3.5 0" :stroke="fig.pants" stroke-width="2.6" stroke-linecap="round" />
             <!-- 上衣 -->
-            <path d="M-3.4 -17.5 h6.8 l1 9.5 h-8.8 Z" :fill="fig.outfit" stroke="#1E3240" stroke-width="1.1" stroke-linejoin="round" />
+            <path d="M-3.4 -17.5 h6.8 l1 9.5 h-8.8 Z" :fill="fig.outfit" stroke="#3D2C24" stroke-width="1.1" stroke-linejoin="round" />
             <!-- 手臂 -->
             <path class="route-line__arm" :style="{ animationDelay: `${fig.delay}s` }" d="M2.8 -16 L6 -10.5" :stroke="fig.outfit" stroke-width="2.4" stroke-linecap="round" />
             <!-- 頭 -->
-            <circle cx="0" cy="-21.5" r="3.8" :fill="fig.skin" stroke="#1E3240" stroke-width="1.1" />
+            <circle cx="0" cy="-21.5" r="3.8" :fill="fig.skin" stroke="#3D2C24" stroke-width="1.1" />
             <path d="M-3.8 -22.5 q3.8 -3.4 7.6 0 l0 -1.2 q-3.8 -2.6 -7.6 0 Z" :fill="fig.hair" />
             <!-- 配件依目的地 -->
             <g v-if="theme.accessory === 'cap'">
-              <path d="M-4 -23.5 q4 -3.6 8 0 Z" :fill="fig.outfit" stroke="#1E3240" stroke-width="1" />
+              <path d="M-4 -23.5 q4 -3.6 8 0 Z" :fill="fig.outfit" stroke="#3D2C24" stroke-width="1" />
               <path d="M3.6 -23.2 h4.4" :stroke="fig.outfit" stroke-width="2.2" stroke-linecap="round" />
             </g>
-            <rect v-else-if="theme.accessory === 'scarf'" x="-3.6" y="-18.6" width="7.2" height="2.6" rx="1.3" :fill="['#E8A2B4', '#F2C879', '#7FB3C8'][i % 3]" stroke="#1E3240" stroke-width="0.8" />
+            <rect v-else-if="theme.accessory === 'scarf'" x="-3.6" y="-18.6" width="7.2" height="2.6" rx="1.3" :fill="['#E8A2B4', '#F2C879', '#7FB3C8'][i % 3]" stroke="#3D2C24" stroke-width="0.8" />
             <g v-else-if="theme.accessory === 'camera'">
               <rect x="-3" y="-14.5" width="6" height="4.6" rx="1.2" fill="#2E2A26" />
               <circle cx="0" cy="-12.2" r="1.6" fill="#B9D9E8" />
@@ -421,7 +421,7 @@ const overflowCount = computed(() => Math.max(0, totalMembers.value - 8))
             <path v-if="fig.kind === 'senior'" d="M6.5 -11 V0 M6.5 -11 q3.2 -1 3.2 2" stroke="#8A6B44" stroke-width="1.8" stroke-linecap="round" />
           </g>
         </g>
-        <text v-if="overflowCount > 0" :x="figures.length * 19 + 2" y="152" font-size="11" fill="#5D7485">+{{ overflowCount }}</text>
+        <text v-if="overflowCount > 0" :x="figures.length * 19 + 2" y="152" font-size="11" fill="#6E625B">+{{ overflowCount }}</text>
       </g>
     </svg>
   </div>

@@ -50,12 +50,12 @@ onBeforeUnmount(() => {
     />
     <ul
       v-if="open && suggestions.length"
-      class="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-[#D7E1E8] bg-white shadow-xl"
+      class="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-[#DDD3C4] bg-white shadow-xl"
     >
       <li v-for="city in suggestions" :key="city">
         <button
           type="button"
-          class="flex h-11 w-full items-center px-4 text-left text-sm text-[#1E3240] hover:bg-[#F4F7F9]"
+          class="flex h-11 w-full items-center px-4 text-left text-sm text-[#3D2C24] hover:bg-[#FAF8F3]"
           @mousedown.prevent="pick(city)"
         >
           📍 {{ city }}

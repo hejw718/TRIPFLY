@@ -173,65 +173,65 @@ const canApply = computed(
   <BottomSheet :open="open" label="用訂位截圖自動填" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="emit('close')">
     <div class="space-y-4" data-scroll-lock-allow>
       <div>
-        <h3 class="text-card font-bold text-[#1E3240]">用訂位截圖自動填</h3>
-        <p class="text-desc mt-0.5 text-[#566C7C]">
+        <h3 class="text-card font-bold text-[#3D2C24]">用訂位截圖自動填</h3>
+        <p class="text-desc mt-0.5 text-[#736862]">
           選機票或訂房確認的截圖（最多 {{ MAX_FILES }} 張），自動讀出班號、時間、飯店與入住日期，確認後再填入。
         </p>
       </div>
 
       <div v-if="phase === 'pick' || phase === 'error'" class="space-y-3">
-        <label class="flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-[#D7E1E8] px-4 py-6 text-center hover:border-[#4A6B5D]">
+        <label class="flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-[#DDD3C4] px-4 py-6 text-center hover:border-[#4A6B5D]">
           <span class="text-2xl" aria-hidden="true">📷</span>
-          <span class="text-card font-semibold text-[#1E3240]">選擇截圖</span>
-          <span class="text-desc text-[#566C7C]">航空公司 App、訂房網站、確認信的畫面都可以</span>
+          <span class="text-card font-semibold text-[#3D2C24]">選擇截圖</span>
+          <span class="text-desc text-[#736862]">航空公司 App、訂房網站、確認信的畫面都可以</span>
           <input ref="fileInput" data-testid="booking-import-file" type="file" accept="image/*" multiple class="sr-only" @change="onFiles" />
         </label>
         <p v-if="phase === 'error'" role="alert" class="text-desc rounded-xl bg-[#FDF1EC] px-3 py-2 text-[#B84A27]">{{ errorMessage }}</p>
-        <p class="text-desc text-[#566C7C]">
+        <p class="text-desc text-[#736862]">
           🔒 截圖只用來辨識，不會保存。姓名、訂位代號、護照號碼等個人資料不會被讀進行程。
         </p>
       </div>
 
-      <div v-else-if="phase === 'reading'" class="text-desc flex flex-col items-center gap-2 py-8 text-[#566C7C]" aria-live="polite">
-        <span class="h-6 w-6 animate-spin rounded-full border-2 border-[#D7E1E8] border-t-[#4A6B5D]" aria-hidden="true"></span>
+      <div v-else-if="phase === 'reading'" class="text-desc flex flex-col items-center gap-2 py-8 text-[#736862]" aria-live="polite">
+        <span class="h-6 w-6 animate-spin rounded-full border-2 border-[#DDD3C4] border-t-[#4A6B5D]" aria-hidden="true"></span>
         正在讀取截圖…
       </div>
 
       <div v-else-if="phase === 'result' && extract" class="text-desc space-y-3">
-        <p class="text-desc text-[#566C7C]">讀到這些資料，勾選要填入的項目：</p>
+        <p class="text-desc text-[#736862]">讀到這些資料，勾選要填入的項目：</p>
 
-        <label v-if="legs.outbound" class="flex items-start gap-2 rounded-xl border border-[#E6EEF3] p-3">
+        <label v-if="legs.outbound" class="flex items-start gap-2 rounded-xl border border-[#EDE6DA] p-3">
           <input v-model="useOutbound" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#4A6B5D]" />
           <span class="min-w-0">
-            <span class="block font-semibold text-[#1E3240]">去程</span>
-            <span class="text-desc block break-words text-[#566C7C]">{{ legLabel(legs.outbound) }}</span>
+            <span class="block font-semibold text-[#3D2C24]">去程</span>
+            <span class="text-desc block break-words text-[#736862]">{{ legLabel(legs.outbound) }}</span>
           </span>
         </label>
-        <label v-if="legs.inbound" class="flex items-start gap-2 rounded-xl border border-[#E6EEF3] p-3">
+        <label v-if="legs.inbound" class="flex items-start gap-2 rounded-xl border border-[#EDE6DA] p-3">
           <input v-model="useReturn" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#4A6B5D]" />
           <span class="min-w-0">
-            <span class="block font-semibold text-[#1E3240]">回程</span>
-            <span class="text-desc block break-words text-[#566C7C]">{{ legLabel(legs.inbound) }}</span>
+            <span class="block font-semibold text-[#3D2C24]">回程</span>
+            <span class="text-desc block break-words text-[#736862]">{{ legLabel(legs.inbound) }}</span>
           </span>
         </label>
-        <p v-if="extract.baggageNote && (legs.outbound || legs.inbound)" class="text-desc text-[#566C7C]">行李：{{ extract.baggageNote }}</p>
+        <p v-if="extract.baggageNote && (legs.outbound || legs.inbound)" class="text-desc text-[#736862]">行李：{{ extract.baggageNote }}</p>
 
-        <label v-if="suggestedStartDate" class="flex items-start gap-2 rounded-xl border border-[#E6EEF3] p-3">
+        <label v-if="suggestedStartDate" class="flex items-start gap-2 rounded-xl border border-[#EDE6DA] p-3">
           <input v-model="useStartDate" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#4A6B5D]" />
           <span class="min-w-0">
-            <span class="block font-semibold text-[#1E3240]">出發日期改成 {{ suggestedStartDate }}</span>
-            <span class="text-desc block text-[#566C7C]">{{ startDate ? `行程目前是 ${startDate}` : '行程還沒設定出發日期' }}</span>
+            <span class="block font-semibold text-[#3D2C24]">出發日期改成 {{ suggestedStartDate }}</span>
+            <span class="text-desc block text-[#736862]">{{ startDate ? `行程目前是 ${startDate}` : '行程還沒設定出發日期' }}</span>
           </span>
         </label>
 
-        <label v-for="(h, i) in extract.hotels" :key="`${h.name}-${i}`" class="flex items-start gap-2 rounded-xl border border-[#E6EEF3] p-3">
+        <label v-for="(h, i) in extract.hotels" :key="`${h.name}-${i}`" class="flex items-start gap-2 rounded-xl border border-[#EDE6DA] p-3">
           <input v-model="hotelChecked[i]" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#4A6B5D]" />
           <span class="min-w-0">
-            <span class="block break-words font-semibold text-[#1E3240]">🏨 {{ h.name }}</span>
-            <span class="text-desc block break-words text-[#566C7C]">{{ stayLabel(i) }}</span>
+            <span class="block break-words font-semibold text-[#3D2C24]">🏨 {{ h.name }}</span>
+            <span class="text-desc block break-words text-[#736862]">{{ stayLabel(i) }}</span>
             <span v-if="bookingPreview(h)" data-testid="import-booking-preview" class="text-desc mt-1 block break-words text-[#385347]">
               {{ bookingPreview(h) }}
-              <span class="block text-[#566C7C]">存進「🔒 訂房資料」，只有你和共編的人看得到</span>
+              <span class="block text-[#736862]">存進「🔒 訂房資料」，只有你和共編的人看得到</span>
             </span>
           </span>
         </label>
@@ -241,7 +241,7 @@ const canApply = computed(
           <template v-else>截圖的旅程是 {{ daysMismatch }} 天，行程目前是 {{ daysCount }} 天；需要的話到第一步調整天數。</template>
         </p>
 
-        <div class="flex flex-wrap justify-end gap-2 border-t border-[#E6EEF3] pt-3">
+        <div class="flex flex-wrap justify-end gap-2 border-t border-[#EDE6DA] pt-3">
           <button type="button" class="btn btn-quiet btn-sm btn-pill" :disabled="applying" @click="reset">重新選截圖</button>
           <button
             type="button"

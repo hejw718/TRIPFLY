@@ -51,8 +51,8 @@ const links = [
   <div class="mx-auto w-full min-w-0 max-w-md px-5 py-12 sm:px-8">
     <div class="text-center">
       <p class="text-xs font-medium tracking-[0.2em] text-[#4A6B5D]">SmoothWay</p>
-      <h1 class="mt-1 text-3xl font-bold text-[#1E3240]">直直走</h1>
-      <p class="mt-3 text-sm leading-relaxed text-[#566C7C]">
+      <h1 class="mt-1 text-3xl font-bold text-[#3D2C24]">直直走</h1>
+      <p class="mt-3 text-sm leading-relaxed text-[#736862]">
         把你的行程丟進來排順，不走回頭路
       </p>
     </div>
@@ -68,13 +68,13 @@ const links = [
         :rel="link.external ? 'noopener' : undefined"
         class="block rounded-2xl border px-5 py-4 text-center transition"
         :class="link.primary
-          ? 'border-[#1E3240] bg-[#1E3240] text-white hover:bg-[#2A4356]'
-          : 'border-[#D8E2E8] bg-white text-[#1E3240] hover:border-[#4A6B5D]'"
+          ? 'border-[#3D2C24] bg-[#233034] text-white hover:bg-[#2A4356]'
+          : 'border-[#D8E2E8] bg-white text-[#3D2C24] hover:border-[#4A6B5D]'"
       >
         <span class="block text-base font-semibold">{{ link.title }}</span>
         <span
           class="mt-1 block text-xs"
-          :class="link.primary ? 'text-white/70' : 'text-[#566C7C]'"
+          :class="link.primary ? 'text-white/70' : 'text-[#736862]'"
         >{{ link.desc }}</span>
       </component>
     </div>

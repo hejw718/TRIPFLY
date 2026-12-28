@@ -41,7 +41,7 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
 <template>
 <div class="text-desc paper-panel px-3.5 py-2">
   <div class="flex items-center gap-2">
-    <p class="min-w-0 flex-1 truncate text-[#566C7C]">
+    <p class="min-w-0 flex-1 truncate text-[#736862]">
       <template v-if="stopCount >= 2">
         <template v-if="overfull">
           <span class="font-semibold text-[#B84A27]">⚠️ 排太滿（至 {{ dayEndLabel }}）</span>
@@ -57,7 +57,7 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
     <button
       v-if="canAdjust"
       type="button"
-      class="text-desc shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-1 font-medium text-[#4A6B5D] hover:bg-[#E3ECE6]"
+      class="text-desc shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-1 font-medium text-[#4A6B5D] hover:bg-[#DCEFE0]"
       @click="emit('adjust')"
     >
       調整今日
@@ -72,15 +72,15 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
     </button>
   </div>
   <!-- 詳情：像收據一樣一行一項，左邊項目、右邊數值靠右對齊，全部同一個字級 -->
-  <div v-if="showDetail" class="text-desc mt-2 space-y-2 border-t border-[#E6EEF3] pt-2 text-[#566C7C]">
+  <div v-if="showDetail" class="text-desc mt-2 space-y-2 border-t border-[#EDE6DA] pt-2 text-[#736862]">
     <dl class="space-y-1">
-      <div class="flex justify-between gap-4"><dt>移動</dt><dd class="font-mono-num text-[#1E3240]">{{ formatDurationZh(summary.travelMinutes) }}・{{ summary.totalKm }} km</dd></div>
-      <div v-if="summary.gapMinutes > 0" class="flex justify-between gap-4"><dt>空檔</dt><dd class="font-mono-num text-[#1E3240]">{{ formatDurationZh(summary.gapMinutes) }}</dd></div>
-      <div class="flex justify-between gap-4"><dt>停留<span class="text-[#566C7C]">（不含過夜、等飛機）</span></dt><dd class="font-mono-num text-[#1E3240]">{{ summary.stayHours }} 小時</dd></div>
+      <div class="flex justify-between gap-4"><dt>移動</dt><dd class="font-mono-num text-[#3D2C24]">{{ formatDurationZh(summary.travelMinutes) }}・{{ summary.totalKm }} km</dd></div>
+      <div v-if="summary.gapMinutes > 0" class="flex justify-between gap-4"><dt>空檔</dt><dd class="font-mono-num text-[#3D2C24]">{{ formatDurationZh(summary.gapMinutes) }}</dd></div>
+      <div class="flex justify-between gap-4"><dt>停留<span class="text-[#736862]">（不含過夜、等飛機）</span></dt><dd class="font-mono-num text-[#3D2C24]">{{ summary.stayHours }} 小時</dd></div>
     </dl>
     <!-- 花費收據：每站一行，虛線下合計與整趟 -->
-    <div v-if="dayCost && (dayCost.totalTwd > 0 || unpricedText)" class="rounded-xl border border-[#E6EEF3] bg-white px-3 py-2" data-testid="day-cost">
-      <p class="text-[#1E3240]">花費估算（每人）</p>
+    <div v-if="dayCost && (dayCost.totalTwd > 0 || unpricedText)" class="rounded-xl border border-[#EDE6DA] bg-white px-3 py-2" data-testid="day-cost">
+      <p class="text-[#3D2C24]">花費估算（每人）</p>
       <ul class="mt-1 space-y-0.5">
         <li v-for="(item, i) in dayCost.items" :key="i" class="flex justify-between gap-4">
           <span class="min-w-0 truncate">{{ item.name }}</span>
@@ -94,7 +94,7 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
           <span>另 {{ unpricedText }}沒有價格資料</span><span class="shrink-0">—</span>
         </li>
       </ul>
-      <div class="mt-1.5 space-y-0.5 border-t border-dashed border-[#C9D6DF] pt-1.5 text-[#1E3240]">
+      <div class="mt-1.5 space-y-0.5 border-t border-dashed border-[#CFC3B1] pt-1.5 text-[#3D2C24]">
         <p class="flex justify-between gap-4 font-semibold"><span>今天合計</span><span class="font-mono-num">約 {{ twd(dayCost.totalTwd) }}</span></p>
         <p v-if="tripCostTwd && tripCostTwd > dayCost.totalTwd" class="flex justify-between gap-4"><span>整趟目前</span><span class="font-mono-num">約 {{ twd(tripCostTwd) }}</span></p>
       </div>

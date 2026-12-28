@@ -22,10 +22,10 @@ defineExpose({ el: root });
 <template>
 <div
   ref="root"
-  class="lg:hidden sticky top-[65px] sm:top-[73px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#F4F7F9]/95 backdrop-blur-sm scroll-mt-[73px] sm:scroll-mt-[81px]"
+  class="lg:hidden sticky top-[65px] sm:top-[73px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#FAF8F3]/95 backdrop-blur-sm scroll-mt-[73px] sm:scroll-mt-[81px]"
 >
   <div
-    class="text-desc grid gap-1 rounded-full border border-[#D7E1E8] bg-white p-[3px] font-medium shadow-sm"
+    class="text-desc grid gap-1 rounded-full border border-[#DDD3C4] bg-white p-[3px] font-medium shadow-sm"
     :class="showPlacesTab ? 'grid-cols-3' : 'grid-cols-2'"
   >
     <button
@@ -33,8 +33,8 @@ defineExpose({ el: root });
       class="h-8 rounded-full transition-colors"
       :class="
         tab === 'timeline'
-          ? 'bg-[#1E3240] text-white'
-          : 'text-[#566C7C] hover:text-[#1E3240]'
+          ? 'bg-[#233034] text-white'
+          : 'text-[#736862] hover:text-[#3D2C24]'
       "
       @click="emit('select', 'timeline')"
     >
@@ -45,8 +45,8 @@ defineExpose({ el: root });
       class="h-8 rounded-full transition-colors"
       :class="
         tab === 'map'
-          ? 'bg-[#1E3240] text-white'
-          : 'text-[#566C7C] hover:text-[#1E3240]'
+          ? 'bg-[#233034] text-white'
+          : 'text-[#736862] hover:text-[#3D2C24]'
       "
       @click="emit('select', 'map')"
     >
@@ -59,7 +59,7 @@ defineExpose({ el: root });
       :class="
         tab === 'places'
           ? 'bg-[#4A6B5D] text-white'
-          : 'text-[#566C7C] hover:text-[#1E3240]'
+          : 'text-[#736862] hover:text-[#3D2C24]'
       "
       @click="emit('select', 'places')"
     >

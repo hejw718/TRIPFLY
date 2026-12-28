@@ -28,8 +28,8 @@ watch(
 <template>
   <BottomSheet :open="Boolean(text)" label="手動複製" panel-class="sm:max-w-md" @close="emit('close')">
     <div class="space-y-3 px-5 pb-1 pt-2">
-      <h2 class="text-base font-bold text-[#1E3240]">{{ title || "沒辦法自動複製" }}</h2>
-      <p class="text-xs leading-relaxed text-[#566C7C]">
+      <h2 class="text-base font-bold text-[#3D2C24]">{{ title || "沒辦法自動複製" }}</h2>
+      <p class="text-xs leading-relaxed text-[#736862]">
         這個瀏覽器不讓網頁自動複製。下面已經幫你全選，長按（電腦按 Ctrl+C／⌘C）就能複製。
       </p>
       <textarea
@@ -38,14 +38,14 @@ watch(
         readonly
         rows="3"
         aria-label="要複製的內容"
-        class="w-full resize-none rounded-xl border border-[#D7E1E8] bg-[#F4F7F9] p-3 text-base leading-relaxed sm:text-xs text-[#1E3240] break-all"
+        class="w-full resize-none rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] p-3 text-base leading-relaxed sm:text-xs text-[#3D2C24] break-all"
         @focus="selectAll"
         @click="selectAll"
       ></textarea>
       <div class="flex justify-end">
         <button
           type="button"
-          class="h-9 rounded-full bg-[#1E3240] px-5 text-xs font-semibold text-white hover:bg-[#2C4556]"
+          class="h-9 rounded-full bg-[#233034] px-5 text-xs font-semibold text-white hover:bg-[#2C4556]"
           @click="emit('close')"
         >
           好

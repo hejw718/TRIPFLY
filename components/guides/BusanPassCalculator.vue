@@ -38,10 +38,10 @@ onMounted(() => emit('update:selected', [...selected.value]))
 </script>
 
 <template>
-  <div class="rounded-xl border border-[#D7E1E8] bg-white p-4 sm:p-5 space-y-4">
+  <div class="rounded-xl border border-[#DDD3C4] bg-white p-4 sm:p-5 space-y-4">
     <div v-if="!props.embedded" class="space-y-1">
-      <h3 class="text-card font-semibold text-[#1E3240]">釜山 Pass 划不划算？勾勾看</h3>
-      <p class="text-desc text-[#566C7C]">還沒排行程，先算買不買 Pass。勾選不會建立行程；排行程後系統會依你的站點再自動算一次。門票粗估，Pass 是官方價。</p>
+      <h3 class="text-card font-semibold text-[#3D2C24]">釜山 Pass 划不划算？勾勾看</h3>
+      <p class="text-desc text-[#736862]">還沒排行程，先算買不買 Pass。勾選不會建立行程；排行程後系統會依你的站點再自動算一次。門票粗估，Pass 是官方價。</p>
     </div>
 
     <div class="flex flex-wrap gap-2">
@@ -52,8 +52,8 @@ onMounted(() => emit('update:selected', [...selected.value]))
         class="min-h-[44px] rounded-full border px-3.5 py-2 text-desc transition-colors"
         :class="
           selected.includes(place.id)
-            ? 'border-[#1E3240] bg-[#1E3240] text-[#F4F7F9]'
-            : 'border-[#D7E1E8] bg-white text-[#3C5464]'
+            ? 'border-[#3D2C24] bg-[#233034] text-[#FAF8F3]'
+            : 'border-[#DDD3C4] bg-white text-[#54473F]'
         "
         :aria-pressed="selected.includes(place.id)"
         @click="toggle(place.id)"
@@ -71,7 +71,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
         :class="
           pace === item.id
             ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
-            : 'border-[#D7E1E8] bg-white text-[#3C5464]'
+            : 'border-[#DDD3C4] bg-white text-[#54473F]'
         "
         :aria-pressed="pace === item.id"
         @click="pace = item.id"
@@ -80,18 +80,18 @@ onMounted(() => emit('update:selected', [...selected.value]))
       </button>
     </div>
 
-    <div v-if="selected.length === 0" class="text-desc text-[#566C7C]">
+    <div v-if="selected.length === 0" class="text-desc text-[#736862]">
       先勾幾個想去的景點，我再幫你算。
     </div>
     <div v-else class="space-y-2">
-      <p class="text-desc text-[#3C5464]">
+      <p class="text-desc text-[#54473F]">
         全單買約 <strong class="font-mono-num">NT${{ result.singleTotalTwd.toLocaleString() }}</strong>
       </p>
       <div
         v-for="row in result.rows"
         :key="row.variant.id"
         class="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl px-3.5 py-2.5 text-desc"
-        :class="result.best?.variant.id === row.variant.id ? 'bg-[#EAF2EC] text-[#1E3240]' : 'bg-[#F4F7F9] text-[#566C7C]'"
+        :class="result.best?.variant.id === row.variant.id ? 'bg-[#EAF2EC] text-[#3D2C24]' : 'bg-[#FAF8F3] text-[#736862]'"
       >
         <strong>{{ row.variant.label }}</strong>
         <span class="font-mono-num">約 NT${{ row.totalTwd.toLocaleString() }}</span>
@@ -104,7 +104,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
         </span>
         <span class="w-full text-mini">{{ row.variant.note }} · ₩{{ row.variant.priceKrw.toLocaleString() }}</span>
       </div>
-      <p v-if="!result.best" class="text-desc font-semibold text-[#1E3240]">
+      <p v-if="!result.best" class="text-desc font-semibold text-[#3D2C24]">
         這樣玩不用買 Pass，單買門票就好。
       </p>
       <div v-else-if="buyLinks.length" class="flex flex-wrap items-center gap-2 pt-1">
@@ -119,7 +119,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
           {{ link.provider }} 買 {{ result.best.variant.label }} <ExternalIcon />
         </a>
       </div>
-      <p v-if="!props.embedded" class="text-mini text-[#566C7C]">
+      <p v-if="!props.embedded" class="text-mini text-[#736862]">
         Pass 不含地鐵公車。機場進市區搭輕軌刷 T-money 就好，上面「機場到市區」有比法。
       </p>
     </div>

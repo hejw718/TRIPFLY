@@ -28,6 +28,7 @@ import type { Place } from '~/types/travel'
 import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
 import { formatPartyLabel } from '~/utils/partyLabel'
 import { returnDateFor } from '~/utils/tripDateRange'
+import { CITY_ILLUSTRATIONS, OTHER_DESTINATION_ILLUSTRATION } from '~/data/cityIllustrations'
 
 const emit = defineEmits<{ submit: []; exit: [] }>()
 
@@ -281,7 +282,7 @@ function shortcut() {
           v-for="(id, i) in steps"
           :key="`bar-${id}`"
           class="h-1 flex-1 rounded-full transition-colors"
-          :class="i <= stepIndex ? 'bg-[#4A6B5D]' : 'bg-[#E6EEF3]'"
+          :class="i <= stepIndex ? 'bg-[#4A6B5D]' : 'bg-[#EDE6DA]'"
         />
       </div>
     </div>
@@ -294,7 +295,7 @@ function shortcut() {
           v-for="id in answeredChips"
           :key="`chip-${id}`"
           type="button"
-          class="text-label shrink-0 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-2.5 py-1 text-[#3C5464] hover:border-[#4A6B5D]"
+          class="text-label shrink-0 whitespace-nowrap rounded-full border border-[#DDD3C4] bg-[#FAF8F3] px-2.5 py-1 text-[#54473F] hover:border-[#4A6B5D]"
           :aria-label="`改${STEP_TITLE[id]}：${answers[id]}`"
           @click="goTo(id)"
         >
@@ -305,22 +306,23 @@ function shortcut() {
       <Transition name="wizard-q" mode="out-in">
         <!-- 1 目的地 -->
         <section v-if="current === 'dest'" key="dest" data-testid="wizard-dest">
-          <h3 class="text-section font-bold text-[#1E3240]">想去哪裡？</h3>
-          <!-- 城市插畫卡：看圖找城市比讀字快。插畫 public/illustrations/cities/*.webp（站方用 AI 生成、透明底，
-               2026-12-28 裁好；東京燈籠原本的字有錯，已塗掉不放字） -->
+          <h3 class="text-section font-bold text-[#3D2C24]">想去哪裡？</h3>
+          <!-- 城市插畫卡：看圖找城市比讀字快。插畫清單在 data/cityIllustrations.ts；還沒有圖的城市只放名字，
+               名字撐滿卡片置中（同一排卡片等高，不留空白圖框） -->
           <div class="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="選擇目的地">
             <button
               v-for="city in AUTO_TRIP_CITIES"
               :key="city.id"
               type="button"
               class="flex flex-col overflow-hidden rounded-xl border text-left transition-colors"
-              :class="!isCustomDestination && selectedCity === city.id ? 'border-[#4A6B5D] bg-[#E3ECE6] ring-1 ring-[#4A6B5D]/40' : 'border-[#DCE5EC] bg-[#F4F7F9] hover:border-[#7B91A1]'"
+              :class="!isCustomDestination && selectedCity === city.id ? 'border-[#4A6B5D] bg-[#DCEFE0] ring-1 ring-[#4A6B5D]/40' : 'border-[#E3DACB] bg-[#FAF8F3] hover:border-[#93877C]'"
               :aria-pressed="!isCustomDestination && selectedCity === city.id"
               :data-testid="`dest-${city.id}`"
               @click="selectCity(city.id)"
             >
               <img
-                :src="`/illustrations/cities/${city.id}.webp`"
+                v-if="CITY_ILLUSTRATIONS[city.id]"
+                :src="CITY_ILLUSTRATIONS[city.id]"
                 alt=""
                 width="420"
                 height="315"
@@ -328,39 +330,42 @@ function shortcut() {
                 class="block aspect-[4/3] w-full object-contain px-1.5 pt-1.5"
               />
               <span
-                class="text-desc block px-2 py-1.5 text-center"
-                :class="!isCustomDestination && selectedCity === city.id ? 'font-bold text-[#1E3240]' : 'text-[#3C5464]'"
+                class="flex flex-1 items-center justify-center px-2 py-1.5 text-center"
+                :class="[
+                  CITY_ILLUSTRATIONS[city.id] ? 'text-desc' : 'text-card',
+                  !isCustomDestination && selectedCity === city.id ? 'font-bold text-[#3D2C24]' : 'text-[#54473F]'
+                ]"
               >{{ city.shortName }}</span>
             </button>
             <button
               type="button"
               class="flex flex-col overflow-hidden rounded-xl border border-dashed text-left transition-colors"
-              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6] ring-1 ring-[#4A6B5D]/40' : 'border-[#4A6B5D]/60 bg-[#F4F7F9] hover:border-[#4A6B5D]'"
+              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#DCEFE0] ring-1 ring-[#4A6B5D]/40' : 'border-[#4A6B5D]/60 bg-[#FAF8F3] hover:border-[#4A6B5D]'"
               :aria-pressed="isCustomDestination"
               data-testid="dest-custom"
               @click="selectCustomDestination"
             >
               <img
-                src="/illustrations/cities/custom.webp"
+                :src="OTHER_DESTINATION_ILLUSTRATION"
                 alt=""
                 width="420"
                 height="315"
                 decoding="async"
                 class="block aspect-[4/3] w-full object-contain px-1.5 pt-1.5"
               />
-              <span class="text-desc block px-2 py-1.5 text-center" :class="isCustomDestination ? 'font-bold text-[#1E3240]' : 'text-[#4A6B5D]'">其他國家</span>
+              <span class="text-desc block px-2 py-1.5 text-center" :class="isCustomDestination ? 'font-bold text-[#3D2C24]' : 'text-[#4A6B5D]'">其他國家</span>
             </button>
           </div>
           <div v-if="isCustomDestination" class="mt-3">
             <label for="wizard-custom-destination" class="sr-only">輸入想去的國家或城市</label>
             <CitySuggestInput input-id="wizard-custom-destination" v-model="customDestination" @enter="next" />
-            <p class="text-desc mt-1.5 text-[#566C7C]">會自動挑知名景點和餐廳，進去再調整。</p>
+            <p class="text-desc mt-1.5 text-[#736862]">會自動挑知名景點和餐廳，進去再調整。</p>
           </div>
         </section>
 
         <!-- 2 日期 -->
         <section v-else-if="current === 'dates'" key="dates" data-testid="wizard-dates">
-          <h3 class="text-section font-bold text-[#1E3240]">哪天出發、哪天回來？</h3>
+          <h3 class="text-section font-bold text-[#3D2C24]">哪天出發、哪天回來？</h3>
           <DateRangeCalendar
             class="mt-3"
             :start-date="startDate"
@@ -372,7 +377,7 @@ function shortcut() {
 
         <!-- 3 機票飯店 -->
         <section v-else-if="current === 'booked'" key="booked" class="space-y-3" data-testid="wizard-booked">
-          <h3 class="text-section font-bold text-[#1E3240]">機票和飯店訂好了嗎？</h3>
+          <h3 class="text-section font-bold text-[#3D2C24]">機票和飯店訂好了嗎？</h3>
           <div class="grid gap-1.5" role="radiogroup" aria-label="機票和飯店訂好了嗎">
             <button
               v-for="opt in ([
@@ -385,12 +390,12 @@ function shortcut() {
               role="radio"
               :aria-checked="bookedChoice === opt.id"
               class="text-desc min-h-11 rounded-xl border px-3 py-2 text-left transition-colors"
-              :class="bookedChoice === opt.id ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
+              :class="bookedChoice === opt.id ? 'border-[#4A6B5D] bg-[#DCEFE0] font-bold text-[#3D2C24]' : 'border-[#E3DACB] bg-[#FAF8F3] text-[#736862]'"
               :data-testid="`booked-${opt.id}`"
               @click="chooseBooked(opt.id)"
             >
               <span class="block">{{ opt.label }}</span>
-              <span class="text-mini block font-normal text-[#566C7C]">{{ opt.hint }}</span>
+              <span class="text-mini block font-normal text-[#736862]">{{ opt.hint }}</span>
             </button>
           </div>
 
@@ -408,30 +413,30 @@ function shortcut() {
             <div v-else class="rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" data-testid="creator-booking-summary">
               <div class="flex items-start justify-between gap-2">
                 <p class="text-label">已讀訂位截圖，建好行程後自動填進去</p>
-                <button type="button" class="text-label shrink-0 text-[#566C7C] underline hover:text-[#1E3240]" @click="clearCreatorBookingImport">不要用</button>
+                <button type="button" class="text-label shrink-0 text-[#736862] underline hover:text-[#3D2C24]" @click="clearCreatorBookingImport">不要用</button>
               </div>
               <ul class="text-desc mt-1 space-y-0.5">
                 <li v-for="line in bookingImportSummary" :key="line" class="break-words">{{ line }}</li>
               </ul>
             </div>
             <template v-if="!bookingImport">
-              <p class="text-label text-[#566C7C]">沒有截圖？自己填：</p>
+              <p class="text-label text-[#736862]">沒有截圖？自己填：</p>
               <div class="grid grid-cols-2 gap-2">
                 <label class="block">
-                  <span class="text-label mb-1 block text-[#566C7C]">去程抵達</span>
+                  <span class="text-label mb-1 block text-[#736862]">去程抵達</span>
                   <Time24Input v-model="flightArrivalTime" class="input input-sm w-full rounded-xl" aria-label="去程抵達時間" />
                 </label>
                 <label class="block">
-                  <span class="text-label mb-1 block text-[#566C7C]">回程起飛</span>
+                  <span class="text-label mb-1 block text-[#736862]">回程起飛</span>
                   <Time24Input v-model="flightDepartureTime" class="input input-sm w-full rounded-xl" aria-label="回程起飛時間" />
                 </label>
               </div>
               <div v-if="canPickHotel" class="space-y-1">
                 <div class="flex items-center justify-between">
-                  <p class="text-label text-[#566C7C]">下榻飯店</p>
-                  <button v-if="selectedHotel" type="button" class="text-label text-[#566C7C] underline hover:text-[#1E3240]" @click="clearHotel">清除</button>
+                  <p class="text-label text-[#736862]">下榻飯店</p>
+                  <button v-if="selectedHotel" type="button" class="text-label text-[#736862] underline hover:text-[#3D2C24]" @click="clearHotel">清除</button>
                 </div>
-                <div v-if="selectedHotel" class="text-desc min-w-0 break-words rounded-xl border border-[#C5D8CC] bg-[#E3ECE6]/70 px-3 py-2 text-[#1E3240]">
+                <div v-if="selectedHotel" class="text-desc min-w-0 break-words rounded-xl border border-[#C5D8CC] bg-[#DCEFE0]/70 px-3 py-2 text-[#3D2C24]">
                   {{ selectedHotel.name }}
                 </div>
                 <PlaceAutocomplete
@@ -447,7 +452,7 @@ function shortcut() {
 
           <!-- 還沒訂：抓大概時段 -->
           <div v-else-if="bookedChoice === 'notyet'" class="space-y-2 pt-1">
-            <p class="text-label text-[#566C7C]">大概什麼時段的班機？</p>
+            <p class="text-label text-[#736862]">大概什麼時段的班機？</p>
             <FlightPresetPicker :arrival="flightArrivalTime" :departure="flightDepartureTime" @pick="(a, d) => { flightArrivalTime = a; flightDepartureTime = d }" />
           </div>
 
@@ -464,29 +469,29 @@ function shortcut() {
 
         <!-- 4 同行成員 -->
         <section v-else-if="current === 'party'" key="party" data-testid="wizard-party">
-          <h3 class="text-section font-bold text-[#1E3240]">跟誰去？</h3>
-          <p class="text-desc mt-1 text-[#566C7C]">有阿公阿嬤會避開階梯多的站。</p>
-          <div class="mt-3 overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
+          <h3 class="text-section font-bold text-[#3D2C24]">跟誰去？</h3>
+          <p class="text-desc mt-1 text-[#736862]">有阿公阿嬤會避開階梯多的站。</p>
+          <div class="mt-3 overflow-hidden rounded-xl border border-[#E3DACB] bg-white">
             <div
               v-for="row in familyRows"
               :key="row.key"
               class="flex h-11 items-center justify-between gap-3 border-b border-[#EDF2F5] px-3.5 last:border-b-0"
             >
-              <p class="text-desc whitespace-nowrap text-[#1E3240]">{{ row.label }} <span v-if="row.ages" class="text-mini text-[#566C7C]">{{ row.ages }}</span></p>
+              <p class="text-desc whitespace-nowrap text-[#3D2C24]">{{ row.label }} <span v-if="row.ages" class="text-mini text-[#736862]">{{ row.ages }}</span></p>
               <div class="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
-                  class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num hover:border-[#1E3240] disabled:opacity-30"
+                  class="btn-h-sm btn-icon-sm rounded-full border border-[#DDD3C4] bg-[#FAF8F3] font-mono-num hover:border-[#3D2C24] disabled:opacity-30"
                   :disabled="familyMembers[row.key] === 0 || familyRec.totalMembers <= 1"
                   :aria-label="`減少${row.label}`"
                   @click="adjustMember(row.key, -1)"
                 >
                   −
                 </button>
-                <span class="text-desc font-mono-num w-5 text-center text-[#1E3240]">{{ familyMembers[row.key] }}</span>
+                <span class="text-desc font-mono-num w-5 text-center text-[#3D2C24]">{{ familyMembers[row.key] }}</span>
                 <button
                   type="button"
-                  class="btn-h-sm btn-icon-sm rounded-full border border-[#D7E1E8] bg-[#F4F7F9] font-mono-num hover:border-[#1E3240]"
+                  class="btn-h-sm btn-icon-sm rounded-full border border-[#DDD3C4] bg-[#FAF8F3] font-mono-num hover:border-[#3D2C24]"
                   :aria-label="`增加${row.label}`"
                   @click="adjustMember(row.key, 1)"
                 >
@@ -499,13 +504,13 @@ function shortcut() {
 
         <!-- 5 怎麼移動（預設照目的地） -->
         <section v-else-if="current === 'move'" key="move" data-testid="wizard-move">
-          <h3 class="text-section font-bold text-[#1E3240]">在{{ selectedCityMeta.shortName }}怎麼移動？</h3>
+          <h3 class="text-section font-bold text-[#3D2C24]">在{{ selectedCityMeta.shortName }}怎麼移動？</h3>
           <TransportModePicker class="mt-3" illustrated :model-value="transportMode" @update:model-value="selectTransportMode" />
         </section>
 
         <!-- 6 城市和住宿（用得到才問） -->
         <section v-else-if="current === 'route'" key="route" class="space-y-6" data-testid="wizard-route">
-          <h3 class="text-section font-bold text-[#1E3240]">城市和住宿怎麼安排？</h3>
+          <h3 class="text-section font-bold text-[#3D2C24]">城市和住宿怎麼安排？</h3>
           <SecondCityPicker
             v-if="cityPartners.length"
             :city-name="firstCityName"
@@ -531,14 +536,14 @@ function shortcut() {
             @choose="chooseHotelSwitch"
             @update-stays="updateBaseStays"
           />
-          <p v-if="stayHint" class="text-desc text-[#566C7C]">{{ stayHint }}</p>
+          <p v-if="stayHint" class="text-desc text-[#736862]">{{ stayHint }}</p>
         </section>
 
         <!-- 7 最想做的事（都選填） -->
         <section v-else-if="current === 'wants'" key="wants" class="space-y-6" data-testid="wizard-wants">
           <div>
-            <h3 class="text-section font-bold text-[#1E3240]">這趟最想做什麼？</h3>
-            <p class="text-desc mt-1 text-[#566C7C]">可以不選，交給我們排。</p>
+            <h3 class="text-section font-bold text-[#3D2C24]">這趟最想做什麼？</h3>
+            <p class="text-desc mt-1 text-[#736862]">可以不選，交給我們排。</p>
           </div>
 
           <div v-if="mustDoOptions.length">
@@ -553,7 +558,7 @@ function shortcut() {
             />
             <button
               type="button"
-              class="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#B9C9D4] bg-white text-label text-[#566C7C] transition-colors hover:border-[#7B91A1] hover:text-[#1E3240]"
+              class="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#B9C9D4] bg-white text-label text-[#736862] transition-colors hover:border-[#93877C] hover:text-[#3D2C24]"
               @click="browseOpen = true"
             >
               看全部 {{ selectedCityMeta.shortName }}地點<template v-if="selectedWishlist.length">（必去口袋已選 {{ selectedWishlist.length }} 處）</template>
@@ -569,7 +574,7 @@ function shortcut() {
           </div>
 
           <div v-else-if="!isCustomDestination">
-            <p class="text-card font-bold text-[#1E3240]">{{ travelMonth }} 月想玩的類型 <span class="text-desc font-normal text-[#566C7C]">可複選</span></p>
+            <p class="text-card font-bold text-[#3D2C24]">{{ travelMonth }} 月想玩的類型 <span class="text-desc font-normal text-[#736862]">可複選</span></p>
             <div class="mt-2 flex flex-wrap content-start gap-2">
               <label v-for="tag in cityAvailableTags" :key="`tag-${tag.id}`" class="chip">
                 <input type="checkbox" :checked="selectedInterestIds.includes(tag.id)" class="chip-input" @change="toggleInterestTag(tag.id)" />
@@ -581,7 +586,7 @@ function shortcut() {
           </div>
 
           <div>
-            <p class="text-card font-bold text-[#1E3240]">旅遊風格 <span class="text-desc font-normal text-[#566C7C]">可複選</span></p>
+            <p class="text-card font-bold text-[#3D2C24]">旅遊風格 <span class="text-desc font-normal text-[#736862]">可複選</span></p>
             <div class="mt-2 flex flex-wrap gap-2">
               <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip">
                 <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
@@ -592,7 +597,7 @@ function shortcut() {
           </div>
 
           <div v-if="!isCustomDestination">
-            <p class="text-card font-bold text-[#1E3240]">必去口袋景點 <span class="text-desc font-normal text-[#566C7C]">一定會排進去</span></p>
+            <p class="text-card font-bold text-[#3D2C24]">必去口袋景點 <span class="text-desc font-normal text-[#736862]">一定會排進去</span></p>
             <PlaceAutocomplete
               class="mt-2"
               :city-id="tripCityId"
@@ -612,17 +617,17 @@ function shortcut() {
 
         <!-- 8 總覽：每一列點了回去改 -->
         <section v-else key="review" data-testid="wizard-review">
-          <h3 class="text-section font-bold text-[#1E3240]">確認一下，就幫你排</h3>
-          <ul class="mt-3 divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
+          <h3 class="text-section font-bold text-[#3D2C24]">確認一下，就幫你排</h3>
+          <ul class="mt-3 divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#E3DACB] bg-white">
             <li v-for="id in steps.filter((s) => s !== 'review')" :key="`review-${id}`">
               <button
                 type="button"
-                class="flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-[#F4F7F9]"
+                class="flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-[#FAF8F3]"
                 :data-testid="`review-${id}`"
                 @click="editFromReview(id)"
               >
-                <span class="text-label w-20 shrink-0 text-[#566C7C]">{{ STEP_TITLE[id] }}</span>
-                <span class="text-desc min-w-0 flex-1 break-words text-[#1E3240]">{{ answers[id] }}</span>
+                <span class="text-label w-20 shrink-0 text-[#736862]">{{ STEP_TITLE[id] }}</span>
+                <span class="text-desc min-w-0 flex-1 break-words text-[#3D2C24]">{{ answers[id] }}</span>
                 <span class="text-label shrink-0 text-[#4A6B5D]">改</span>
               </button>
             </li>
@@ -632,11 +637,11 @@ function shortcut() {
     </div>
 
     <!-- 底部：主要按鈕固定；看過目的地和日期後，隨時可以直接排 -->
-    <div class="flex items-center gap-3 border-t border-[#E6EEF3] px-5 py-3.5">
+    <div class="flex items-center gap-3 border-t border-[#EDE6DA] px-5 py-3.5">
       <button
         v-if="canShortcut"
         type="button"
-        class="text-desc shrink-0 text-[#566C7C] underline underline-offset-2 hover:text-[#1E3240]"
+        class="text-desc shrink-0 text-[#736862] underline underline-offset-2 hover:text-[#3D2C24]"
         :disabled="generating"
         data-testid="wizard-shortcut"
         @click="shortcut"

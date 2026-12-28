@@ -75,14 +75,14 @@ function submitSelected() {
 </script>
 
 <template>
-  <div class="text-desc border border-[#D7E1E8] bg-[#F8FAFB] p-3 space-y-2.5">
+  <div class="text-desc border border-[#DDD3C4] bg-[#F8FAFB] p-3 space-y-2.5">
     <div class="flex items-center justify-between gap-2">
-      <span class="font-medium text-[#1E3240]">
+      <span class="font-medium text-[#3D2C24]">
         從 IG 貼文／攻略文字匯入
       </span>
       <button
         type="button"
-        class="text-desc font-medium text-[#4A6B5D] hover:text-[#1E3240] underline underline-offset-4"
+        class="text-desc font-medium text-[#4A6B5D] hover:text-[#3D2C24] underline underline-offset-4"
         @click="showPanel = !showPanel"
       >
         {{ showPanel ? "收合" : "展開貼上" }} <ChevronIcon :open="showPanel" />
@@ -100,7 +100,7 @@ function submitSelected() {
       <button
         type="button"
         :disabled="loading || !rawText.trim()"
-        class="btn-h-md btn-h-rect w-full bg-[#1E3240] hover:bg-[#314A5C] text-white font-medium transition-colors disabled:opacity-40"
+        class="btn-h-md btn-h-rect w-full bg-[#233034] hover:bg-[#314A5C] text-white font-medium transition-colors disabled:opacity-40"
         @click="parseText"
       >
         {{ loading ? "正在解析並比對座標…" : "解析成口袋站點" }}
@@ -109,12 +109,12 @@ function submitSelected() {
         {{ message }}
       </p>
 
-      <div v-if="candidates.length > 0" class="space-y-2 pt-1 border-t border-[#E6EEF3]">
+      <div v-if="candidates.length > 0" class="space-y-2 pt-1 border-t border-[#EDE6DA]">
         <ul class="space-y-1.5 max-h-52 overflow-y-auto pr-1">
           <li
             v-for="(cand, cIdx) in candidates"
             :key="`ig-cand-${cIdx}`"
-            class="flex items-start gap-2 bg-white border border-[#E6EEF3] p-2"
+            class="flex items-start gap-2 bg-white border border-[#EDE6DA] p-2"
           >
             <input
               v-model="cand.selected"
@@ -125,14 +125,14 @@ function submitSelected() {
               <input
                 v-model="cand.name"
                 type="text"
-                class="text-body w-full font-medium text-[#1E3240] bg-transparent border-b border-transparent focus:border-[#4A6B5D] focus:outline-none"
+                class="text-body w-full font-medium text-[#3D2C24] bg-transparent border-b border-transparent focus:border-[#4A6B5D] focus:outline-none"
               />
-              <p v-if="cand.note" class="text-desc text-[#566C7C] min-w-0 break-words">
+              <p v-if="cand.note" class="text-desc text-[#736862] min-w-0 break-words">
                 {{ cand.note }}
               </p>
               <p
                 class="text-desc"
-                :class="cand.located ? 'text-[#4A6B5D]' : 'text-[#8FA4B3]'"
+                :class="cand.located ? 'text-[#4A6B5D]' : 'text-[#A89C90]'"
               >
                 {{ cand.located ? "已取得座標" : "加入後可補 Google Maps 連結" }}
               </p>

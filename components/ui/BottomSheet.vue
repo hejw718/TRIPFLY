@@ -28,7 +28,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+    class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#233034]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
     @click.self="emit('close')"
   >
     <div
@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
       style="padding-bottom: calc(24px + env(safe-area-inset-bottom))"
     >
       <div class="flex shrink-0 justify-center pt-2.5 pb-1" aria-hidden="true">
-        <span class="h-1.5 w-10 rounded-full bg-[#D7E1E8]"></span>
+        <span class="h-1.5 w-10 rounded-full bg-[#DDD3C4]"></span>
       </div>
       <slot />
     </div>

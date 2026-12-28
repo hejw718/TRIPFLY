@@ -22,10 +22,10 @@ const privateNoteText = computed<string>({
 <template>
   <div id="private-notes" class="paper-panel p-5 sm:p-6 space-y-2" data-testid="private-notes">
     <div class="flex items-baseline justify-between gap-2">
-      <h3 class="text-card font-bold text-[#1E3240]">🔒 私人備註</h3>
-      <span class="text-desc font-mono-num text-[#566C7C]">{{ privateNoteText.length }}／{{ PRIVATE_NOTE_MAX_CHARS }}</span>
+      <h3 class="text-card font-bold text-[#3D2C24]">🔒 私人備註</h3>
+      <span class="text-desc font-mono-num text-[#736862]">{{ privateNoteText.length }}／{{ PRIVATE_NOTE_MAX_CHARS }}</span>
     </div>
-    <p class="text-desc text-[#566C7C]">
+    <p class="text-desc text-[#736862]">
       只有你和拿到共編連結的旅伴看得到；不會出現在公開攻略、手冊連結、分享圖片和網址裡。
     </p>
     <textarea

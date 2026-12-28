@@ -25,20 +25,20 @@ function onReturn(ev: Event) {
 
 <template>
   <div>
-    <div class="grid grid-cols-2 items-center divide-x divide-[#E6EEF3] rounded-xl border border-[#D7E1E8] bg-white">
+    <div class="grid grid-cols-2 items-center divide-x divide-[#EDE6DA] rounded-xl border border-[#DDD3C4] bg-white">
       <div class="px-3 py-2 sm:px-5 sm:py-2.5">
-        <label :for="id('start')" class="text-label block text-[#566C7C]">出發日期</label>
+        <label :for="id('start')" class="text-label block text-[#736862]">出發日期</label>
         <input
           :id="id('start')"
           :value="startDate"
           type="date"
           :disabled="disabled"
-          class="text-body mt-0.5 h-9 w-full cursor-pointer bg-transparent font-mono-num text-[#1E3240] focus:outline-none"
+          class="text-body mt-0.5 h-9 w-full cursor-pointer bg-transparent font-mono-num text-[#3D2C24] focus:outline-none"
           @change="onStart"
         />
       </div>
       <div class="px-3 py-2 sm:px-5 sm:py-2.5">
-        <label :for="id('return')" class="text-label block text-[#566C7C]">回程日期</label>
+        <label :for="id('return')" class="text-label block text-[#736862]">回程日期</label>
         <input
           :id="id('return')"
           :value="returnDate"
@@ -46,12 +46,12 @@ function onReturn(ev: Event) {
           :min="startDate"
           :max="maxReturn"
           :disabled="disabled"
-          class="text-body mt-0.5 h-9 w-full cursor-pointer bg-transparent font-mono-num text-[#1E3240] focus:outline-none"
+          class="text-body mt-0.5 h-9 w-full cursor-pointer bg-transparent font-mono-num text-[#3D2C24] focus:outline-none"
           data-testid="trip-return-date"
           @change="onReturn"
         />
       </div>
     </div>
-    <p class="text-desc mt-1.5 text-[#566C7C]" data-testid="trip-days-label">共 {{ daysNightsLabel(days) }}<span v-if="days >= TRIP_DAYS_MAX">（最多 {{ TRIP_DAYS_MAX }} 天）</span></p>
+    <p class="text-desc mt-1.5 text-[#736862]" data-testid="trip-days-label">共 {{ daysNightsLabel(days) }}<span v-if="days >= TRIP_DAYS_MAX">（最多 {{ TRIP_DAYS_MAX }} 天）</span></p>
   </div>
 </template>

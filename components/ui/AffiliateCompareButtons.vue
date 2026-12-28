@@ -30,9 +30,9 @@ defineEmits<{
   <div
     v-if="links.length > 0"
     class="text-desc"
-    :class="inline ? 'flex flex-wrap items-center gap-x-2 gap-y-0.5' : bare ? '' : 'rounded-lg bg-[#EEF3F6] px-3 py-1.5'"
+    :class="inline ? 'flex flex-wrap items-center gap-x-2 gap-y-0.5' : bare ? '' : 'rounded-lg bg-[#F2EDE4] px-3 py-1.5'"
   >
-    <div class="break-words text-[#566C7C]">{{ displayLabel }}</div>
+    <div class="break-words text-[#736862]">{{ displayLabel }}</div>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span
         v-for="(link, idx) in links"
@@ -43,12 +43,12 @@ defineEmits<{
           :href="link.url"
           target="_blank"
           rel="noopener noreferrer sponsored"
-          class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap py-0.5 font-medium text-[#385347] underline decoration-[#C5D8CC] underline-offset-2 transition-colors hover:text-[#1E3240] hover:decoration-[#4A6B5D]"
+          class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap py-0.5 font-medium text-[#385347] underline decoration-[#C5D8CC] underline-offset-2 transition-colors hover:text-[#3D2C24] hover:decoration-[#4A6B5D]"
           @click="$emit('click', link.provider)"
         >
           {{ link.provider }}<ExternalIcon />
         </a>
-        <span v-if="idx < links.length - 1" aria-hidden="true" class="shrink-0 text-[#C9D6DF]">・</span>
+        <span v-if="idx < links.length - 1" aria-hidden="true" class="shrink-0 text-[#CFC3B1]">・</span>
       </span>
     </div>
   </div>

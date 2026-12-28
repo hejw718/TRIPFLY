@@ -87,15 +87,15 @@ useHead(() => ({
         <p class="text-xs text-[#4A6B5D] font-medium">
           可直接複製的行程攻略
         </p>
-        <h1 class="text-page text-[#1E3240]">
+        <h1 class="text-page text-[#3D2C24]">
           行程攻略
         </h1>
-        <p class="text-xs sm:text-label text-[#566C7C] leading-relaxed">
+        <p class="text-xs sm:text-label text-[#736862] leading-relaxed">
           全部 {{ filteredItineraries.length }} 份公開行程，最新公開的排最前面。
         </p>
-        <p class="text-xs text-[#566C7C]">
+        <p class="text-xs text-[#736862]">
           機場交通、票券與購物優惠券整理在
-          <NuxtLink to="/guides" class="text-[#4A6B5D] font-medium underline underline-offset-4 hover:text-[#1E3240]">城市攻略</NuxtLink>。
+          <NuxtLink to="/guides" class="text-[#4A6B5D] font-medium underline underline-offset-4 hover:text-[#3D2C24]">城市攻略</NuxtLink>。
         </p>
       </div>
 
@@ -119,13 +119,13 @@ useHead(() => ({
       />
     </div>
     <div v-else class="py-16 text-center">
-      <p class="text-sm text-[#566C7C]">
+      <p class="text-sm text-[#736862]">
         目前沒有符合這個篩選組合的行程，換個地區或天數看看。
       </p>
       <button
         v-if="hasActiveItineraryFilters(filters)"
         type="button"
-        class="mt-4 inline-flex items-center rounded-full border border-[#1E3240] px-6 font-medium text-[#1E3240] transition-colors hover:bg-[#1E3240] hover:text-white btn-h-md"
+        class="mt-4 inline-flex items-center rounded-full border border-[#3D2C24] px-6 font-medium text-[#3D2C24] transition-colors hover:bg-[#233034] hover:text-white btn-h-md"
         @click="clearFilters"
       >
         清除全部篩選

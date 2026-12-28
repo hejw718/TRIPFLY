@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 全站唯一展開/下拉圖示：12px、stroke 1.5、currentColor，open 時旋轉 180°
+// 全站唯一展開/下拉圖示：12px、stroke 2、currentColor，open 時旋轉 180°
 withDefaults(defineProps<{ open?: boolean }>(), { open: false });
 </script>
 
@@ -11,7 +11,7 @@ withDefaults(defineProps<{ open?: boolean }>(), { open: false });
     viewBox="0 0 12 12"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.5"
+    stroke-width="2"
     stroke-linecap="round"
     stroke-linejoin="round"
   >

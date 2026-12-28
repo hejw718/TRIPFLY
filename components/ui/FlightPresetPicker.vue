@@ -21,7 +21,7 @@ const PERIOD_LABEL = { morning: '早上', day: '白天', night: '晚上' } as co
       :key="preset.id"
       type="button"
       class="rounded-xl border px-2.5 py-1.5 text-left"
-      :class="arrival === preset.arrival && departure === preset.departure ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#4A6B5D]/50'"
+      :class="arrival === preset.arrival && departure === preset.departure ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347]' : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#4A6B5D]/50'"
       @click="emit('pick', preset.arrival, preset.departure)"
     >
       <span class="text-desc block font-medium">{{ preset.label }}</span>

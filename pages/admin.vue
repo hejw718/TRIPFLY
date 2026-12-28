@@ -221,7 +221,7 @@ function formatDate(iso: string) {
 
 <template>
   <main class="mx-auto w-full min-w-0 max-w-3xl px-4 py-8 sm:px-6">
-    <h1 class="text-2xl font-bold text-[#1E3240]">
+    <h1 class="text-2xl font-bold text-[#3D2C24]">
       管理後台
     </h1>
     <p class="mt-1 text-sm text-[#5B7183]">
@@ -235,8 +235,8 @@ function formatDate(iso: string) {
       載入中…
     </div>
 
-    <div v-else-if="!authUser" class="mt-8 rounded-2xl border border-[#D7E1E8] bg-white p-5">
-      <p class="text-sm text-[#3C5464]">
+    <div v-else-if="!authUser" class="mt-8 rounded-2xl border border-[#DDD3C4] bg-white p-5">
+      <p class="text-sm text-[#54473F]">
         請先用管理員 Google 帳號登入。
       </p>
       <button
@@ -248,7 +248,7 @@ function formatDate(iso: string) {
       </button>
     </div>
 
-    <div v-else-if="!isAdmin" class="mt-8 rounded-2xl border border-[#D7E1E8] bg-white p-5 text-sm text-[#3C5464]">
+    <div v-else-if="!isAdmin" class="mt-8 rounded-2xl border border-[#DDD3C4] bg-white p-5 text-sm text-[#54473F]">
       目前登入的帳號（{{ authUser.email }}）沒有管理權限。
     </div>
 
@@ -261,10 +261,10 @@ function formatDate(iso: string) {
         v-model="searchQuery"
         type="search"
         placeholder="搜尋標題、暱稱或 slug"
-        class="mt-6 h-11 w-full rounded-full border border-[#D7E1E8] bg-white px-4 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+        class="mt-6 h-11 w-full rounded-full border border-[#DDD3C4] bg-white px-4 text-sm text-[#3D2C24] outline-none focus:border-[#4A6B5D]"
       >
 
-      <p class="mt-4 text-xs text-[#566C7C]">
+      <p class="mt-4 text-xs text-[#736862]">
         共 {{ filtered.length }} 篇旅人投稿
       </p>
 
@@ -272,14 +272,14 @@ function formatDate(iso: string) {
         <li
           v-for="item in filtered"
           :key="item.slug"
-          class="rounded-2xl border border-[#D7E1E8] bg-white p-4"
+          class="rounded-2xl border border-[#DDD3C4] bg-white p-4"
           :class="item.hidden ? 'opacity-60' : ''"
         >
           <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <NuxtLink
               :to="`/itinerary/${item.slug}`"
               target="_blank"
-              class="min-w-0 break-words font-semibold text-[#1E3240] underline-offset-4 hover:underline"
+              class="min-w-0 break-words font-semibold text-[#3D2C24] underline-offset-4 hover:underline"
             >
               {{ item.title }}
             </NuxtLink>
@@ -289,7 +289,7 @@ function formatDate(iso: string) {
             <span v-if="item.editorial" class="badge badge-success badge-pill badge-sm">站方上稿</span>
             <span v-if="item.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm">Pass 路線</span>
           </div>
-          <p class="mt-1 text-xs text-[#566C7C]">
+          <p class="mt-1 text-xs text-[#736862]">
             {{ item.cityName }}・{{ item.daysCount }} 天・發布 {{ formatDate(item.publishedAt || item.updatedAt) }}・{{ item.hasOwner ? '已綁帳號' : '訪客發布' }}
           </p>
 
@@ -299,7 +299,7 @@ function formatDate(iso: string) {
               type="text"
               maxlength="20"
               aria-label="作者暱稱"
-              class="h-9 min-w-0 flex-1 rounded-full border border-[#D7E1E8] px-3 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+              class="h-9 min-w-0 flex-1 rounded-full border border-[#DDD3C4] px-3 text-sm text-[#3D2C24] outline-none focus:border-[#4A6B5D]"
             >
             <button
               type="button"
@@ -315,7 +315,7 @@ function formatDate(iso: string) {
             <button
               type="button"
               :disabled="busySlug === item.slug"
-              class="h-9 rounded-full bg-[#EEF3F1] px-3 text-xs font-semibold text-[#3C5464] disabled:opacity-40"
+              class="h-9 rounded-full bg-[#EEF3F1] px-3 text-xs font-semibold text-[#54473F] disabled:opacity-40"
               @click="patchItem(item, { hidden: !item.hidden })"
             >
               {{ item.hidden ? '顯示回來' : '隱藏' }}
@@ -348,9 +348,9 @@ function formatDate(iso: string) {
 
           <div
             v-if="openEditorial === item.slug && editorialDrafts[item.slug]"
-            class="mt-3 space-y-3 rounded-xl border border-[#D7E1E8] bg-[#F7FAF9] p-3"
+            class="mt-3 space-y-3 rounded-xl border border-[#DDD3C4] bg-[#F7FAF9] p-3"
           >
-            <label class="flex items-center gap-2 text-sm text-[#1E3240]">
+            <label class="flex items-center gap-2 text-sm text-[#3D2C24]">
               <input
                 v-model="editorialDrafts[item.slug].editorial"
                 type="checkbox"
@@ -359,7 +359,7 @@ function formatDate(iso: string) {
               >
               站方上稿（可用站方名稱署名、不顯示「回報不當內容」、複製時票券不預設已購）
             </label>
-            <label class="flex items-center gap-2 text-sm text-[#1E3240]">
+            <label class="flex items-center gap-2 text-sm text-[#3D2C24]">
               <input v-model="editorialDrafts[item.slug].pass" type="checkbox" class="h-4 w-4 accent-[#4A6B5D]">
               Pass 路線（列表標籤＋可篩選）
             </label>
@@ -369,7 +369,7 @@ function formatDate(iso: string) {
                 v-model="editorialDrafts[item.slug].authorName"
                 type="text"
                 maxlength="20"
-                class="h-9 w-full rounded-full border border-[#D7E1E8] bg-white px-3 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+                class="h-9 w-full rounded-full border border-[#DDD3C4] bg-white px-3 text-sm text-[#3D2C24] outline-none focus:border-[#4A6B5D]"
               >
             </label>
             <label class="block space-y-1">
@@ -378,7 +378,7 @@ function formatDate(iso: string) {
                 v-model="editorialDrafts[item.slug].authorBio"
                 rows="3"
                 maxlength="600"
-                class="w-full rounded-xl border border-[#D7E1E8] bg-white px-3 py-2 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+                class="w-full rounded-xl border border-[#DDD3C4] bg-white px-3 py-2 text-sm text-[#3D2C24] outline-none focus:border-[#4A6B5D]"
               />
             </label>
             <label class="block space-y-1">
@@ -389,11 +389,11 @@ function formatDate(iso: string) {
                 inputmode="url"
                 maxlength="500"
                 placeholder="https://commons.wikimedia.org/wiki/Special:FilePath/檔名.jpg?width=1200"
-                class="h-9 w-full rounded-full border border-[#D7E1E8] bg-white px-3 text-sm text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+                class="h-9 w-full rounded-full border border-[#DDD3C4] bg-white px-3 text-sm text-[#3D2C24] outline-none focus:border-[#4A6B5D]"
               >
             </label>
             <div v-if="editorialDrafts[item.slug].coverImageUrl.trim()" class="space-y-1">
-              <div class="aspect-[16/10] w-full max-w-xs overflow-hidden rounded-xl bg-[#E6EEF3]">
+              <div class="aspect-[16/10] w-full max-w-xs overflow-hidden rounded-xl bg-[#EDE6DA]">
                 <img
                   v-show="!coverPreviewFailed"
                   :src="editorialDrafts[item.slug].coverImageUrl.trim()"
@@ -411,9 +411,9 @@ function formatDate(iso: string) {
                 v-model="editorialDrafts[item.slug].faqText"
                 rows="8"
                 placeholder="Q：24H 和 48H 要買哪一種？&#10;A：……&#10;&#10;Q：Pass 什麼時候開始計時？&#10;A：……"
-                class="w-full rounded-xl border border-[#D7E1E8] bg-white px-3 py-2 font-mono text-xs text-[#1E3240] outline-none focus:border-[#4A6B5D]"
+                class="w-full rounded-xl border border-[#DDD3C4] bg-white px-3 py-2 font-mono text-xs text-[#3D2C24] outline-none focus:border-[#4A6B5D]"
               />
-              <span class="text-xs text-[#566C7C]">讀到 {{ faqPreview.length }} 題</span>
+              <span class="text-xs text-[#736862]">讀到 {{ faqPreview.length }} 題</span>
             </label>
             <div class="flex flex-wrap gap-2">
               <button
@@ -426,7 +426,7 @@ function formatDate(iso: string) {
               </button>
               <button
                 type="button"
-                class="h-9 rounded-full bg-[#EEF3F1] px-4 text-xs font-semibold text-[#3C5464]"
+                class="h-9 rounded-full bg-[#EEF3F1] px-4 text-xs font-semibold text-[#54473F]"
                 @click="openEditorial = ''"
               >
                 取消
@@ -436,23 +436,23 @@ function formatDate(iso: string) {
         </li>
       </ul>
 
-      <h2 class="mt-10 text-lg font-bold text-[#1E3240]">
+      <h2 class="mt-10 text-lg font-bold text-[#3D2C24]">
         已封鎖暱稱
       </h2>
-      <p v-if="!blocked.length" class="mt-2 text-sm text-[#566C7C]">
+      <p v-if="!blocked.length" class="mt-2 text-sm text-[#736862]">
         目前沒有封鎖任何暱稱。
       </p>
       <ul v-else class="mt-3 space-y-2">
         <li
           v-for="entry in blocked"
           :key="entry.nickname"
-          class="flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7E1E8] bg-white px-4 py-3"
+          class="flex flex-wrap items-center gap-2 rounded-2xl border border-[#DDD3C4] bg-white px-4 py-3"
         >
-          <span class="min-w-0 break-words text-sm font-semibold text-[#1E3240]">{{ entry.nickname }}</span>
-          <span class="text-xs text-[#566C7C]">{{ formatDate(entry.blockedAt) }} 封鎖</span>
+          <span class="min-w-0 break-words text-sm font-semibold text-[#3D2C24]">{{ entry.nickname }}</span>
+          <span class="text-xs text-[#736862]">{{ formatDate(entry.blockedAt) }} 封鎖</span>
           <button
             type="button"
-            class="ml-auto h-9 rounded-full bg-[#EEF3F1] px-3 text-xs font-semibold text-[#3C5464]"
+            class="ml-auto h-9 rounded-full bg-[#EEF3F1] px-3 text-xs font-semibold text-[#54473F]"
             @click="unblock(entry)"
           >
             解除封鎖

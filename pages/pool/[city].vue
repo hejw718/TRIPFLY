@@ -72,7 +72,7 @@ useHead({
 
 <template>
   <div class="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-    <p class="text-label text-[#8FA4B3]">
+    <p class="text-label text-[#A89C90]">
       <NuxtLink to="/" class="hover:underline">首頁</NuxtLink>
       <span aria-hidden="true"> / </span>
       <NuxtLink to="/pool" class="hover:underline">景點餐廳</NuxtLink>

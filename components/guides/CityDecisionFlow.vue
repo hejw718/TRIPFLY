@@ -90,7 +90,7 @@ async function buildTrip() {
         :class="
           step === item.id
             ? 'border-[#2F5D4A] bg-[#2F5D4A] font-semibold text-white'
-            : 'border-[#D7E1E8] bg-white text-[#566C7C]'
+            : 'border-[#DDD3C4] bg-white text-[#736862]'
         "
         @click="goStep(item.id)"
       >
@@ -101,14 +101,14 @@ async function buildTrip() {
     <!-- STEP 1：住哪區 → 機場交通推薦 -->
     <div v-if="step === 1" class="space-y-4">
       <div class="space-y-1">
-        <h2 class="font-editorial text-section font-bold text-[#1E3240]">
+        <h2 class="font-editorial text-section font-bold text-[#3D2C24]">
           {{ guide.cityName }}怎麼從機場到飯店？
         </h2>
-        <p class="text-desc text-[#566C7C]">選好住哪一區，我幫你挑最順的進城方式。</p>
+        <p class="text-desc text-[#736862]">選好住哪一區，我幫你挑最順的進城方式。</p>
       </div>
 
       <div class="space-y-2">
-        <p class="text-label font-semibold text-[#1E3240]">你住哪一區？</p>
+        <p class="text-label font-semibold text-[#3D2C24]">你住哪一區？</p>
         <div class="flex flex-wrap gap-2">
           <button
             v-for="area in config.stayAreas"
@@ -117,8 +117,8 @@ async function buildTrip() {
             class="min-h-[44px] rounded-full border px-4 py-2 text-desc transition-colors"
             :class="
               selectedAreaId === area.id
-                ? 'border-[#1E3240] bg-[#1E3240] font-semibold text-[#F4F7F9]'
-                : 'border-[#D7E1E8] bg-white text-[#3C5464]'
+                ? 'border-[#3D2C24] bg-[#233034] font-semibold text-[#FAF8F3]'
+                : 'border-[#DDD3C4] bg-white text-[#54473F]'
             "
             :aria-pressed="selectedAreaId === area.id"
             @click="selectArea(area.id)"
@@ -126,7 +126,7 @@ async function buildTrip() {
             {{ area.label }}
           </button>
         </div>
-        <p v-if="selectedArea" class="text-desc text-[#566C7C]">{{ selectedArea.note }}</p>
+        <p v-if="selectedArea" class="text-desc text-[#736862]">{{ selectedArea.note }}</p>
       </div>
 
       <div
@@ -134,18 +134,18 @@ async function buildTrip() {
         class="rounded-xl border border-[#E8D9B8] bg-[#FBF6E9] p-4 space-y-2"
       >
         <p class="text-mini font-semibold tracking-wider text-[#8A6D2F]">推薦這樣搭</p>
-        <h3 class="text-card font-bold text-[#1E3240]">{{ recommendedRoute.name }}</h3>
+        <h3 class="text-card font-bold text-[#3D2C24]">{{ recommendedRoute.name }}</h3>
         <p class="font-mono-num text-desc font-semibold text-[#4A6B5D]">
           約 {{ formatDurationZh(recommendedRoute.durationMinutes) }} · {{ recommendedRoute.costText }}
         </p>
-        <p class="text-desc text-[#566C7C]">{{ recommendedRoute.frequency }}</p>
-        <p class="text-body text-[#3C5464]">{{ selectedArea.reason }}</p>
+        <p class="text-desc text-[#736862]">{{ recommendedRoute.frequency }}</p>
+        <p class="text-body text-[#54473F]">{{ selectedArea.reason }}</p>
       </div>
 
       <div v-if="alternativeRoutes.length" class="space-y-2">
         <button
           type="button"
-          class="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#D7E1E8] bg-white px-4 text-desc text-[#3C5464]"
+          class="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-4 text-desc text-[#54473F]"
           :aria-expanded="showAlternatives"
           @click="showAlternatives = !showAlternatives"
         >
@@ -156,13 +156,13 @@ async function buildTrip() {
           <div
             v-for="route in alternativeRoutes"
             :key="route.name"
-            class="rounded-xl bg-[#F4F7F9] px-4 py-3 space-y-1"
+            class="rounded-xl bg-[#FAF8F3] px-4 py-3 space-y-1"
           >
-            <p class="text-desc font-semibold text-[#1E3240]">{{ route.name }}</p>
+            <p class="text-desc font-semibold text-[#3D2C24]">{{ route.name }}</p>
             <p class="font-mono-num text-desc text-[#4A6B5D]">
               約 {{ formatDurationZh(route.durationMinutes) }} · {{ route.costText }}
             </p>
-            <p class="text-desc text-[#566C7C]">{{ route.bestFor }}</p>
+            <p class="text-desc text-[#736862]">{{ route.bestFor }}</p>
           </div>
         </div>
       </div>
@@ -174,18 +174,18 @@ async function buildTrip() {
       >
         下一步：要不要買 Pass →
       </button>
-      <p class="text-center text-mini text-[#566C7C]">選的住宿區會帶進後面的行程</p>
+      <p class="text-center text-mini text-[#736862]">選的住宿區會帶進後面的行程</p>
     </div>
 
     <!-- STEP 2：Pass 試算（既有引擎） -->
     <div v-else-if="step === 2" class="space-y-4">
       <div class="space-y-1">
-        <h2 class="font-editorial text-section font-bold text-[#1E3240]">這趟要不要買 Pass？</h2>
-        <p class="text-desc text-[#566C7C]">勾想去的景點，我直接算最省的方案。門票粗估，Pass 是官方價。</p>
+        <h2 class="font-editorial text-section font-bold text-[#3D2C24]">這趟要不要買 Pass？</h2>
+        <p class="text-desc text-[#736862]">勾想去的景點，我直接算最省的方案。門票粗估，Pass 是官方價。</p>
       </div>
 
       <div class="space-y-2">
-        <p class="text-label font-semibold text-[#1E3240]">1. 玩幾天？</p>
+        <p class="text-label font-semibold text-[#3D2C24]">1. 玩幾天？</p>
         <div class="flex flex-wrap gap-2">
           <button
             v-for="days in dayOptions"
@@ -195,7 +195,7 @@ async function buildTrip() {
             :class="
               creator.selectedDays.value === days
                 ? 'border-[#4A6B5D] bg-[#4A6B5D] font-semibold text-white'
-                : 'border-[#D7E1E8] bg-white text-[#3C5464]'
+                : 'border-[#DDD3C4] bg-white text-[#54473F]'
             "
             :aria-pressed="creator.selectedDays.value === days"
             @click="creator.selectDays(days)"
@@ -206,7 +206,7 @@ async function buildTrip() {
       </div>
 
       <div class="space-y-2">
-        <p class="text-label font-semibold text-[#1E3240]">2. 想去哪些要門票的景點？</p>
+        <p class="text-label font-semibold text-[#3D2C24]">2. 想去哪些要門票的景點？</p>
         <BusanPassCalculator
           v-if="config.passCalculator === 'busan'"
           embedded
@@ -226,8 +226,8 @@ async function buildTrip() {
     <!-- STEP 3：購物優惠、FAQ、一鍵排進行程 -->
     <div v-else class="space-y-4">
       <div class="space-y-1">
-        <h2 class="font-editorial text-section font-bold text-[#1E3240]">購物優惠 &amp; 實用補充</h2>
-        <p class="text-desc text-[#566C7C]">合作優惠券，逛街前先領起來。</p>
+        <h2 class="font-editorial text-section font-bold text-[#3D2C24]">購物優惠 &amp; 實用補充</h2>
+        <p class="text-desc text-[#736862]">合作優惠券，逛街前先領起來。</p>
       </div>
 
       <div v-if="coupons.length" class="space-y-2">
@@ -237,33 +237,33 @@ async function buildTrip() {
           :href="couponHref(coupon, 'guide_decision')"
           target="_blank"
           rel="noopener noreferrer"
-          class="flex min-h-[44px] items-center gap-3 rounded-xl border border-[#D7E1E8] bg-white px-4 py-3"
+          class="flex min-h-[44px] items-center gap-3 rounded-xl border border-[#DDD3C4] bg-white px-4 py-3"
         >
           <span class="min-w-0 flex-1 space-y-0.5">
-            <span class="block text-card font-semibold text-[#1E3240]">{{ coupon.store }}</span>
-            <span class="block text-desc text-[#566C7C]">{{ coupon.benefit }}</span>
+            <span class="block text-card font-semibold text-[#3D2C24]">{{ coupon.store }}</span>
+            <span class="block text-desc text-[#736862]">{{ coupon.benefit }}</span>
           </span>
-          <ExternalIcon class="shrink-0 text-[#566C7C]" />
+          <ExternalIcon class="shrink-0 text-[#736862]" />
         </a>
       </div>
-      <p v-else class="text-desc text-[#566C7C]">目前沒有還沒過期的購物優惠券，下面 FAQ 先看。</p>
+      <p v-else class="text-desc text-[#736862]">目前沒有還沒過期的購物優惠券，下面 FAQ 先看。</p>
 
       <div class="space-y-1">
-        <h3 class="text-card font-semibold text-[#1E3240]">常見問題</h3>
-        <div class="divide-y divide-[#D7E1E8]">
+        <h3 class="text-card font-semibold text-[#3D2C24]">常見問題</h3>
+        <div class="divide-y divide-[#DDD3C4]">
           <details v-for="faq in guide.faqs.slice(0, 3)" :key="faq.question" class="group">
             <summary
-              class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-2 text-card font-semibold text-[#1E3240]"
+              class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-2 text-card font-semibold text-[#3D2C24]"
             >
               <span>{{ faq.question }}</span>
-              <ChevronIcon class="shrink-0 text-[#566C7C] group-open:rotate-180" />
+              <ChevronIcon class="shrink-0 text-[#736862] group-open:rotate-180" />
             </summary>
-            <p class="pb-3 text-body text-[#566C7C]">{{ faq.answer }}</p>
+            <p class="pb-3 text-body text-[#736862]">{{ faq.answer }}</p>
           </details>
         </div>
       </div>
 
-      <div class="rounded-xl bg-[#F4F7F9] px-4 py-3 text-desc text-[#3C5464]">
+      <div class="rounded-xl bg-[#FAF8F3] px-4 py-3 text-desc text-[#54473F]">
         住{{ selectedArea?.label }} · {{ creator.selectedDays.value }} 天
         <template v-if="selectedPlaceIds.length">· 已勾 {{ selectedPlaceIds.length }} 個景點</template>
         <template v-if="recommendedRoute">· 進城搭{{ recommendedRoute.name }}</template>
@@ -277,7 +277,7 @@ async function buildTrip() {
       >
         {{ creator.generating.value ? '排程中...' : '把選好的排成每天的行程 →' }}
       </button>
-      <p class="text-center text-mini text-[#566C7C]">剛才選的住宿區與景點會帶進去，日期和成員進去再改</p>
+      <p class="text-center text-mini text-[#736862]">剛才選的住宿區與景點會帶進去，日期和成員進去再改</p>
     </div>
   </section>
 </template>

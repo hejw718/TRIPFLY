@@ -33,11 +33,11 @@ const THEME_THUMB_STICKER = {
   <BottomSheet :open="open" label="換樣子" panel-class="sm:max-w-md" @close="emit('close')">
     <div class="px-5 pt-1" data-testid="handbook-style-sheet">
       <div class="flex items-center justify-between gap-3">
-        <h2 class="text-card font-bold text-[#1E3240]">換樣子</h2>
-        <button type="button" aria-label="關閉" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="emit('close')">×</button>
+        <h2 class="text-card font-bold text-[#3D2C24]">換樣子</h2>
+        <button type="button" aria-label="關閉" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-[#54473F]" @click="emit('close')">×</button>
       </div>
 
-      <p class="mt-3 text-label font-semibold text-[#3C5464]">手冊風格</p>
+      <p class="mt-3 text-label font-semibold text-[#54473F]">手冊風格</p>
       <div class="mt-2 grid grid-cols-4 gap-2" role="radiogroup" aria-label="手冊風格">
         <button
           v-for="opt in TRIP_THEME_OPTIONS"
@@ -51,7 +51,7 @@ const THEME_THUMB_STICKER = {
         >
           <span
             class="flex h-14 w-full items-center justify-center rounded-xl border-2 transition-colors"
-            :class="theme === opt.id ? 'border-[#1E3240]' : 'border-[#D7E1E8]'"
+            :class="theme === opt.id ? 'border-[#3D2C24]' : 'border-[#DDD3C4]'"
             :style="{ backgroundColor: THEME_PAPER_BG[opt.id] }"
           >
             <svg v-if="opt.id === 'blueprint'" viewBox="0 0 48 24" class="h-7 w-12" aria-hidden="true">
@@ -62,7 +62,7 @@ const THEME_THUMB_STICKER = {
             </svg>
             <ThemeSticker v-else :name="THEME_THUMB_STICKER[opt.id]" class="h-9 w-9" />
           </span>
-          <span class="text-desc" :class="theme === opt.id ? 'font-bold text-[#1E3240]' : 'text-[#566C7C]'">{{ opt.label }}</span>
+          <span class="text-desc" :class="theme === opt.id ? 'font-bold text-[#3D2C24]' : 'text-[#736862]'">{{ opt.label }}</span>
         </button>
       </div>
 
@@ -80,16 +80,16 @@ const THEME_THUMB_STICKER = {
           >
             <span
               class="relative block h-14 w-full overflow-hidden rounded-xl border-2 transition-colors"
-              :class="seasonStyle === opt.id ? 'border-[#B5432E]' : 'border-[#D7E1E8]'"
-              :style="{ backgroundColor: opt.id ? seasonPalette(season, opt.id).bg1 : '#F4F7F9' }"
+              :class="seasonStyle === opt.id ? 'border-[#B5432E]' : 'border-[#DDD3C4]'"
+              :style="{ backgroundColor: opt.id ? seasonPalette(season, opt.id).bg1 : '#FAF8F3' }"
             >
               <!-- 縮圖直接縮小頁尾插畫（390 寬）放進格子，不另外畫一套 -->
               <span v-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.3]">
                 <SeasonDecor :season="season" :variant="opt.id" part="bottom" />
               </span>
-              <span v-else class="flex h-full items-center justify-center text-desc text-[#566C7C]">無裝飾</span>
+              <span v-else class="flex h-full items-center justify-center text-desc text-[#736862]">無裝飾</span>
             </span>
-            <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#566C7C]'">{{ opt.label }}</span>
+            <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#736862]'">{{ opt.label }}</span>
           </button>
         </div>
       </template>

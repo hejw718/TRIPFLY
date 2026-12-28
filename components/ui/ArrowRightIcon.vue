@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 全站唯一「前往」箭頭：12px、stroke 1.5、currentColor，與 ChevronIcon / ExternalIcon 同規格
+// 全站唯一「前往」箭頭：12px、stroke 2、currentColor，與 ChevronIcon 同規格（圓頭圓角，Lucide 線條感）
 </script>
 
 <template>
@@ -9,7 +9,7 @@
     viewBox="0 0 12 12"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.5"
+    stroke-width="2"
     stroke-linecap="round"
     stroke-linejoin="round"
   >

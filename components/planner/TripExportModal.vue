@@ -463,12 +463,12 @@ function handleOpenPrintPage() {
     <!-- 頂部標題列（攤平模式由分頁標題承擔，不重複） -->
     <div v-if="!inline" class="flex items-center justify-between gap-3 px-5 pt-1 pb-3 border-b border-[#E5ECEF]">
       <div class="min-w-0">
-        <h2 class="text-card font-bold text-[#1E3240] truncate">傳給旅伴</h2>
-        <p class="text-desc text-[#566C7C] truncate">{{ model.title }}</p>
+        <h2 class="text-card font-bold text-[#3D2C24] truncate">傳給旅伴</h2>
+        <p class="text-desc text-[#736862] truncate">{{ model.title }}</p>
       </div>
       <button
         type="button"
-        class="text-desc h-[34px] px-3 rounded-full border border-[#D7E1E8] font-medium text-[#566C7C] hover:text-[#1E3240] shrink-0"
+        class="text-desc h-[34px] px-3 rounded-full border border-[#DDD3C4] font-medium text-[#736862] hover:text-[#3D2C24] shrink-0"
         aria-label="關閉"
         @click="emit('close')"
       >
@@ -498,7 +498,7 @@ function handleOpenPrintPage() {
         :value="copyFallbackText"
         readonly
         rows="8"
-        class="text-desc mb-4 w-full rounded-xl border border-[#D7E1E8] bg-white px-3.5 py-2.5 text-[#1E3240]"
+        class="text-desc mb-4 w-full rounded-xl border border-[#DDD3C4] bg-white px-3.5 py-2.5 text-[#3D2C24]"
         aria-label="手動複製內容"
         @focus="($event.target as HTMLTextAreaElement).select()"
         @click="($event.target as HTMLTextAreaElement).select()"
@@ -506,7 +506,7 @@ function handleOpenPrintPage() {
 
       <!-- 風格：手冊連結、全程圖片、AI 指令共用 -->
       <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="選個樣子">
-        <span class="text-desc mr-1 text-[#566C7C]">選個樣子</span>
+        <span class="text-desc mr-1 text-[#736862]">選個樣子</span>
         <button
           v-for="opt in themeOptions"
           :key="opt.id"
@@ -516,15 +516,15 @@ function handleOpenPrintPage() {
           class="text-desc inline-flex items-center gap-1.5 h-8 px-3 rounded-full border transition-colors"
           :class="
             selectedTheme === opt.id
-              ? 'border-[#1E3240] bg-[#1E3240] text-white font-semibold'
-              : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#94A8B6]'
+              ? 'border-[#3D2C24] bg-[#233034] text-white font-semibold'
+              : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#A89C90]'
           "
           @click="selectTheme(opt.id)"
         >
           <span class="inline-block w-2 h-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
           <span>{{ opt.label }}</span>
         </button>
-        <span class="text-desc text-[#566C7C]">手冊和圖片一起換</span>
+        <span class="text-desc text-[#736862]">手冊和圖片一起換</span>
       </div>
       <!-- 季節裝飾：手冊與圖片同一個款式，選了存進行程旅伴也看得到 -->
       <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}圖卡`" data-testid="season-style-picker">
@@ -539,7 +539,7 @@ function handleOpenPrintPage() {
           :class="
             seasonChoice === opt.id
               ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
-              : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#94A8B6]'
+              : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#A89C90]'
           "
           @click="selectSeasonStyle(opt.id)"
         >
@@ -547,10 +547,10 @@ function handleOpenPrintPage() {
         </button>
       </div>
       <!-- 預設是「主題為底＋季節裝飾」，跟出門手冊一致；勾了才整張換成節慶設計 -->
-      <label v-if="seasonChoice" class="text-desc mt-2 flex items-start gap-2 text-[#566C7C]">
+      <label v-if="seasonChoice" class="text-desc mt-2 flex items-start gap-2 text-[#736862]">
         <input
           type="checkbox"
-          class="mt-0.5 h-4 w-4 shrink-0 rounded border-[#D7E1E8]"
+          class="mt-0.5 h-4 w-4 shrink-0 rounded border-[#DDD3C4]"
           :checked="seasonFullCard"
           @change="toggleSeasonFullCard"
         >
@@ -562,8 +562,8 @@ function handleOpenPrintPage() {
         <div class="divide-y divide-[#E5ECEF]">
           <div class="flex items-center justify-between gap-3 py-3.5 first:pt-0">
             <div class="min-w-0">
-              <p class="text-card font-bold text-[#1E3240]">傳連結給旅伴看</p>
-              <p class="text-desc text-[#566C7C]">
+              <p class="text-card font-bold text-[#3D2C24]">傳連結給旅伴看</p>
+              <p class="text-desc text-[#736862]">
                 {{ sharedLinkMessage || '點開就能看，你改行程他那邊也會更新，沒網路也打得開' }}
               </p>
             </div>
@@ -582,14 +582,14 @@ function handleOpenPrintPage() {
           <div class="py-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-desc font-bold text-[#1E3240]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '存成圖片' }}</p>
-                <p class="text-desc text-[#566C7C]">
+                <p class="text-desc font-bold text-[#3D2C24]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '存成圖片' }}</p>
+                <p class="text-desc text-[#736862]">
                   {{ pngDoneMessage || (isDayMode ? '一天一張圖，傳 LINE 或貼限動' : '一張長圖，傳 LINE 或貼限動') }}
                 </p>
               </div>
               <button
                 type="button"
-                class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6] disabled:opacity-60"
+                class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#A89C90] disabled:opacity-60"
                 :disabled="generatingPng || model.days.length === 0"
                 @click="handleExportPng"
               >
@@ -606,15 +606,15 @@ function handleOpenPrintPage() {
                 class="text-desc h-7 px-3 rounded-full border whitespace-nowrap transition-colors"
                 :class="
                   imageMode === opt.id
-                    ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
-                    : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#94A8B6]'
+                    ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#2F4B3F] font-semibold'
+                    : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#A89C90]'
                 "
                 @click="imageMode = opt.id"
               >
                 {{ opt.label }}
               </button>
               <template v-if="isDayMode && model.days.length > 1">
-                <span class="mx-0.5 h-4 w-px bg-[#D7E1E8]" aria-hidden="true" />
+                <span class="mx-0.5 h-4 w-px bg-[#DDD3C4]" aria-hidden="true" />
                 <button
                   v-for="day in model.days"
                   :key="`export-day-tab-${day.dayNumber}`"
@@ -622,8 +622,8 @@ function handleOpenPrintPage() {
                   class="text-desc h-7 px-2.5 rounded-full border whitespace-nowrap transition-colors"
                   :class="
                     selectedDayNumber === day.dayNumber
-                      ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#2F4B3F] font-semibold'
-                      : 'border-[#D7E1E8] bg-white text-[#566C7C]'
+                      ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#2F4B3F] font-semibold'
+                      : 'border-[#DDD3C4] bg-white text-[#736862]'
                   "
                   @click="selectedDayNumber = day.dayNumber"
                 >
@@ -644,7 +644,7 @@ function handleOpenPrintPage() {
             <!-- iOS Safari / LINE 內建瀏覽器備援：產好的 PNG 直接顯示，長按就能存相簿或轉傳 -->
             <div
               v-if="previewPngUrl"
-              class="rounded-2xl border border-[#D7E1E8] bg-[#F7FAFB] p-3 space-y-2 text-center"
+              class="rounded-2xl border border-[#DDD3C4] bg-[#FBF9F5] p-3 space-y-2 text-center"
             >
               <p class="text-desc font-medium text-[#385347]">長按下方圖片即可儲存到相簿或轉傳 LINE</p>
               <img
@@ -654,7 +654,7 @@ function handleOpenPrintPage() {
               />
               <button
                 type="button"
-                class="text-desc inline-flex items-center justify-center h-8 px-3.5 rounded-full border border-[#D7E1E8] bg-white font-medium text-[#1E3240]"
+                class="text-desc inline-flex items-center justify-center h-8 px-3.5 rounded-full border border-[#DDD3C4] bg-white font-medium text-[#3D2C24]"
                 @click="triggerPngDownload(previewPngUrl, previewPngFileName)"
               >
                 重新下載檔案
@@ -664,14 +664,14 @@ function handleOpenPrintPage() {
 
           <div class="flex items-center justify-between gap-3 py-3.5">
             <div class="min-w-0">
-              <p class="text-card font-bold text-[#1E3240]">複製文字版</p>
-              <p class="text-desc text-[#566C7C]">
+              <p class="text-card font-bold text-[#3D2C24]">複製文字版</p>
+              <p class="text-desc text-[#736862]">
                 {{ copiedText ? '✓ 複製好了，貼到 LINE 就好' : '貼到 LINE 群組，大家直接看' }}
               </p>
             </div>
             <button
               type="button"
-              class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
+              class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#A89C90]"
               @click="handleCopyLineText"
             >
               {{ copiedText ? '✓ 已複製' : '複製' }}
@@ -681,12 +681,12 @@ function handleOpenPrintPage() {
           <div class="py-3.5 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-card font-bold text-[#1E3240]">更多</p>
-                <p class="text-desc text-[#566C7C]">Excel・列印／PDF・AI 指令</p>
+                <p class="text-card font-bold text-[#3D2C24]">更多</p>
+                <p class="text-desc text-[#736862]">Excel・列印／PDF・AI 指令</p>
               </div>
               <button
                 type="button"
-                class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240] transition-colors hover:border-[#94A8B6]"
+                class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#A89C90]"
                 :aria-expanded="showOtherFormats"
                 @click="showOtherFormats = !showOtherFormats"
               >
@@ -697,7 +697,7 @@ function handleOpenPrintPage() {
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
-                  class="text-desc h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] font-semibold text-[#1E3240] transition-colors disabled:opacity-60"
+                  class="text-desc h-9 px-3 rounded-full border border-[#DDD3C4] bg-white hover:bg-[#FBF9F5] font-semibold text-[#3D2C24] transition-colors disabled:opacity-60"
                   :disabled="exportingExcel"
                   @click="handleExportExcel"
                 >
@@ -705,21 +705,21 @@ function handleOpenPrintPage() {
                 </button>
                 <button
                   type="button"
-                  class="text-desc h-9 px-3 rounded-full border border-[#D7E1E8] bg-white hover:bg-[#F7FAFB] font-semibold text-[#1E3240] transition-colors"
+                  class="text-desc h-9 px-3 rounded-full border border-[#DDD3C4] bg-white hover:bg-[#FBF9F5] font-semibold text-[#3D2C24] transition-colors"
                   @click="handleOpenPrintPage"
                 >
                   列印／存成 PDF
                 </button>
               </div>
-              <div class="flex items-center justify-between gap-3 rounded-xl bg-[#F7FAFB] px-3 py-2.5">
-                <p class="text-desc min-w-0 text-[#3C5464]">
+              <div class="flex items-center justify-between gap-3 rounded-xl bg-[#FBF9F5] px-3 py-2.5">
+                <p class="text-desc min-w-0 text-[#54473F]">
                   {{
                     '想要這種風格的圖？複製指令貼給 Gemini'
                   }}
                 </p>
                 <button
                   type="button"
-                  class="text-desc h-9 shrink-0 rounded-full border border-[#D7E1E8] bg-white px-4 font-semibold text-[#1E3240]"
+                  class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24]"
                   @click="handleCopyAiPrompt"
                 >
                   {{ copiedPrompt ? '✓ 已複製' : '複製指令' }}
@@ -736,10 +736,10 @@ function handleOpenPrintPage() {
         <div v-if="model.days.length" class="mt-4 space-y-2" :class="inline ? 'lg:mt-0' : ''">
           <div
             ref="previewHostRef"
-            class="relative select-none [-webkit-user-select:none] rounded-2xl border border-[#E5ECEF] bg-[#F7FAFB] px-4 pt-3 pb-3 overflow-hidden"
+            class="relative select-none [-webkit-user-select:none] rounded-2xl border border-[#E5ECEF] bg-[#FBF9F5] px-4 pt-3 pb-3 overflow-hidden"
             :class="previewExpanded ? '' : 'max-h-[460px]'"
           >
-            <p class="text-desc mb-2 text-[#566C7C]">圖片預覽</p>
+            <p class="text-desc mb-2 text-[#736862]">圖片預覽</p>
             <div
               class="mx-auto"
               :style="{
@@ -764,12 +764,12 @@ function handleOpenPrintPage() {
             </div>
             <div
               v-if="!previewExpanded"
-              class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F7FAFB] to-transparent"
+              class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FBF9F5] to-transparent"
             />
           </div>
           <button
             type="button"
-            class="text-desc w-full h-9 rounded-full border border-[#D7E1E8] bg-white font-semibold text-[#1E3240]"
+            class="text-desc w-full h-9 rounded-full border border-[#DDD3C4] bg-white font-semibold text-[#3D2C24]"
             :aria-expanded="previewExpanded"
             @click="previewExpanded = !previewExpanded"
           >

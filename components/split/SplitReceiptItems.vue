@@ -71,8 +71,8 @@ const fmtShare = (n: number) => (wholeOnly.value ? Math.round(n) : fmt(n)).toLoc
 <template>
 <div class="space-y-2" data-testid="split-items">
   <div v-if="members.length > 1 && items.length > 1" class="space-y-1 rounded-xl border border-dashed border-[#C5D8CC] px-2.5 py-2" data-testid="split-quick">
-    <p class="text-desc text-[#566C7C]">
-      <template v-if="quickName">點品項就整項歸給 <span class="font-medium text-[#1E3240]">{{ quickName }}</span>，再點一次名字結束</template>
+    <p class="text-desc text-[#736862]">
+      <template v-if="quickName">點品項就整項歸給 <span class="font-medium text-[#3D2C24]">{{ quickName }}</span>，再點一次名字結束</template>
       <template v-else>各買各的？先點一個人，再點他的品項</template>
     </p>
     <div class="flex flex-wrap gap-1">
@@ -81,7 +81,7 @@ const fmtShare = (n: number) => (wholeOnly.value ? Math.round(n) : fmt(n)).toLoc
         :key="m.id"
         type="button"
         class="text-desc rounded-full border px-2.5 py-1"
-        :class="quickMember === m.id ? 'border-[#1E3240] bg-[#1E3240] text-white' : 'border-[#D7E1E8] bg-white text-[#566C7C]'"
+        :class="quickMember === m.id ? 'border-[#3D2C24] bg-[#233034] text-white' : 'border-[#DDD3C4] bg-white text-[#736862]'"
         :aria-pressed="quickMember === m.id"
         @click="quickMember = quickMember === m.id ? '' : m.id"
       >{{ m.name }}</button>
@@ -92,7 +92,7 @@ const fmtShare = (n: number) => (wholeOnly.value ? Math.round(n) : fmt(n)).toLoc
       v-for="(it, i) in items"
       :key="i"
       class="space-y-1.5 rounded-xl border bg-[#F8FAFB] p-2.5"
-      :class="quickMember ? 'cursor-pointer border-[#C5D8CC] hover:bg-[#EEF4F0]' : 'border-[#E6EEF3]'"
+      :class="quickMember ? 'cursor-pointer border-[#C5D8CC] hover:bg-[#EEF4F0]' : 'border-[#EDE6DA]'"
       @click="onRowClick(i, $event)"
     >
       <div class="flex items-center gap-1.5">
@@ -114,16 +114,16 @@ const fmtShare = (n: number) => (wholeOnly.value ? Math.round(n) : fmt(n)).toLoc
           :aria-label="`第 ${i + 1} 項金額`"
           @input="patch(i, { amount: ($event.target as HTMLInputElement).value })"
         />
-        <button type="button" class="text-desc shrink-0 rounded-full px-1.5 py-1 text-[#566C7C] hover:text-[#9A3E20]" :aria-label="`刪除第 ${i + 1} 項`" @click="removeItem(i)">×</button>
+        <button type="button" class="text-desc shrink-0 rounded-full px-1.5 py-1 text-[#736862] hover:text-[#9A3E20]" :aria-label="`刪除第 ${i + 1} 項`" @click="removeItem(i)">×</button>
       </div>
-      <p v-if="it.original" class="text-desc truncate text-[#566C7C]">收據上：{{ it.original }}</p>
+      <p v-if="it.original" class="text-desc truncate text-[#736862]">收據上：{{ it.original }}</p>
       <div class="flex flex-wrap gap-1">
         <button
           v-for="m in members"
           :key="m.id"
           type="button"
           class="text-desc rounded-full border px-2.5 py-1"
-          :class="it.among.includes(m.id) ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#566C7C]'"
+          :class="it.among.includes(m.id) ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347]' : 'border-[#DDD3C4] bg-white text-[#736862]'"
           :aria-pressed="it.among.includes(m.id)"
           @click="toggle(i, m.id)"
         >{{ m.name }}</button>
@@ -133,12 +133,12 @@ const fmtShare = (n: number) => (wholeOnly.value ? Math.round(n) : fmt(n)).toLoc
   </ul>
   <button type="button" class="text-desc rounded-full px-1 py-1 font-medium text-[#4A6B5D] hover:underline" @click="addItem">＋ 加一項</button>
 
-  <div class="text-desc space-y-0.5 rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#566C7C]" data-testid="split-items-summary">
-    <p>各項合計 <span class="font-mono-num text-[#1E3240]">{{ subtotal.toLocaleString() }} {{ unitLabel }}</span></p>
-    <p v-if="diff > 0">稅／服務費 <span class="font-mono-num text-[#1E3240]">+{{ diff.toLocaleString() }}</span>，按每人點的比例分</p>
-    <p v-else-if="diff < 0">折扣／退稅 <span class="font-mono-num text-[#1E3240]">{{ diff.toLocaleString() }}</span>，按每人點的比例扣</p>
-    <p v-if="perPerson.length" class="pt-1 text-[#1E3240]">
-      <span v-for="(p, i) in perPerson" :key="p.name"><template v-if="i">・</template>{{ p.name }} <span class="font-mono-num">{{ fmtShare(p.local) }}</span><span v-if="showTwd" class="font-mono-num text-[#566C7C]">（{{ fmtTwd(p.local * rate) }}）</span></span>
+  <div class="text-desc space-y-0.5 rounded-xl bg-[#FAF8F3] px-3 py-2 text-[#736862]" data-testid="split-items-summary">
+    <p>各項合計 <span class="font-mono-num text-[#3D2C24]">{{ subtotal.toLocaleString() }} {{ unitLabel }}</span></p>
+    <p v-if="diff > 0">稅／服務費 <span class="font-mono-num text-[#3D2C24]">+{{ diff.toLocaleString() }}</span>，按每人點的比例分</p>
+    <p v-else-if="diff < 0">折扣／退稅 <span class="font-mono-num text-[#3D2C24]">{{ diff.toLocaleString() }}</span>，按每人點的比例扣</p>
+    <p v-if="perPerson.length" class="pt-1 text-[#3D2C24]">
+      <span v-for="(p, i) in perPerson" :key="p.name"><template v-if="i">・</template>{{ p.name }} <span class="font-mono-num">{{ fmtShare(p.local) }}</span><span v-if="showTwd" class="font-mono-num text-[#736862]">（{{ fmtTwd(p.local * rate) }}）</span></span>
     </p>
   </div>
 </div>

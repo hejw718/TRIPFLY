@@ -33,10 +33,10 @@ const remove = (name: string) => { names.value = names.value.filter((n) => n !==
 <template>
 <div class="space-y-2" :data-testid="testid">
   <ul v-if="names.length" class="flex flex-wrap gap-1.5" aria-label="已加入的人">
-    <li v-for="(n, i) in names" :key="n" class="text-desc inline-flex items-center gap-1.5 rounded-full bg-[#EEF3F6] py-1 pl-1 pr-1 text-[#1E3240]">
+    <li v-for="(n, i) in names" :key="n" class="text-desc inline-flex items-center gap-1.5 rounded-full bg-[#F2EDE4] py-1 pl-1 pr-1 text-[#3D2C24]">
       <SplitAvatar :name="n" :index="i" size="sm" />
-      <span>{{ n }}<span v-if="meName && n === meName" class="text-[#566C7C]">（我）</span></span>
-      <button type="button" class="flex h-6 w-6 items-center justify-center rounded-full text-[#566C7C] hover:bg-white hover:text-[#9A3E20]" :aria-label="`拿掉 ${n}`" @click="remove(n)">×</button>
+      <span>{{ n }}<span v-if="meName && n === meName" class="text-[#736862]">（我）</span></span>
+      <button type="button" class="flex h-6 w-6 items-center justify-center rounded-full text-[#736862] hover:bg-white hover:text-[#9A3E20]" :aria-label="`拿掉 ${n}`" @click="remove(n)">×</button>
     </li>
   </ul>
   <div v-if="!full" class="flex items-center gap-2">
@@ -55,6 +55,6 @@ const remove = (name: string) => { names.value = names.value.filter((n) => n !==
     />
     <button type="button" class="btn btn-pill btn-sm btn-h-sm shrink-0 font-medium" :disabled="!draft.trim()" :data-testid="testid ? `${testid}-add` : undefined" @click="commit">加入</button>
   </div>
-  <p v-else class="text-desc text-[#566C7C]">最多 {{ SPLIT_MAX_MEMBERS }} 人。</p>
+  <p v-else class="text-desc text-[#736862]">最多 {{ SPLIT_MAX_MEMBERS }} 人。</p>
 </div>
 </template>

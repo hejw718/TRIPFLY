@@ -24,10 +24,10 @@ defineProps<{
     >
       {{ check.roleLabel }}
     </span>
-    <span class="text-desc font-mono-num text-[#566C7C]">
+    <span class="text-desc font-mono-num text-[#736862]">
       {{ check.timelineText }}
     </span>
   </div>
-  <p v-if="check.message" class="text-[#3C5464]">{{ check.message }}</p>
+  <p v-if="check.message" class="text-[#54473F]">{{ check.message }}</p>
 </div>
 </template>

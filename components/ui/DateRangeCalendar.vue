@@ -81,32 +81,32 @@ const shortDate = (d: string) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice
 <template>
   <div>
     <!-- 目前選的區間 -->
-    <div class="flex items-center gap-2 rounded-xl border border-[#D7E1E8] bg-white px-3.5 py-2.5" data-testid="range-summary">
+    <div class="flex items-center gap-2 rounded-xl border border-[#DDD3C4] bg-white px-3.5 py-2.5" data-testid="range-summary">
       <span class="min-w-0 flex-1">
-        <span class="text-label block text-[#566C7C]">出發</span>
-        <span class="text-body font-mono-num block text-[#1E3240]">{{ shortDate(startDate) }}</span>
+        <span class="text-label block text-[#736862]">出發</span>
+        <span class="text-body font-mono-num block text-[#3D2C24]">{{ shortDate(startDate) }}</span>
       </span>
-      <span class="text-[#7B91A1]" aria-hidden="true">→</span>
+      <span class="text-[#93877C]" aria-hidden="true">→</span>
       <span class="min-w-0 flex-1">
-        <span class="text-label block text-[#566C7C]">回程</span>
-        <span class="text-body font-mono-num block" :class="phase === 'end' ? 'text-[#7B91A1]' : 'text-[#1E3240]'">
+        <span class="text-label block text-[#736862]">回程</span>
+        <span class="text-body font-mono-num block" :class="phase === 'end' ? 'text-[#93877C]' : 'text-[#3D2C24]'">
           {{ phase === 'end' ? '點日曆選' : shortDate(returnDate) }}
         </span>
       </span>
     </div>
-    <p class="text-desc mt-1.5 text-[#566C7C]" data-testid="trip-days-label" aria-live="polite">
+    <p class="text-desc mt-1.5 text-[#736862]" data-testid="trip-days-label" aria-live="polite">
       <template v-if="phase === 'end'">再點回程那天（最多 {{ TRIP_DAYS_MAX }} 天）</template>
       <template v-else>共 {{ daysNightsLabel(days) }}</template>
     </p>
 
     <!-- 月曆 -->
-    <div class="mt-3 rounded-xl border border-[#D7E1E8] bg-white p-3">
+    <div class="mt-3 rounded-xl border border-[#DDD3C4] bg-white p-3">
       <div class="flex items-center justify-between">
-        <button type="button" class="btn-icon-sm inline-flex items-center justify-center rounded-full text-[#3C5464] hover:bg-[#F4F7F9] disabled:opacity-30" :disabled="!canGoPrev" aria-label="上個月" @click="shiftMonth(-1)">‹</button>
-        <p class="text-card font-bold text-[#1E3240]">{{ monthLabel }}</p>
-        <button type="button" class="btn-icon-sm inline-flex items-center justify-center rounded-full text-[#3C5464] hover:bg-[#F4F7F9]" aria-label="下個月" @click="shiftMonth(1)">›</button>
+        <button type="button" class="btn-icon-sm inline-flex items-center justify-center rounded-full text-[#54473F] hover:bg-[#FAF8F3] disabled:opacity-30" :disabled="!canGoPrev" aria-label="上個月" @click="shiftMonth(-1)">‹</button>
+        <p class="text-card font-bold text-[#3D2C24]">{{ monthLabel }}</p>
+        <button type="button" class="btn-icon-sm inline-flex items-center justify-center rounded-full text-[#54473F] hover:bg-[#FAF8F3]" aria-label="下個月" @click="shiftMonth(1)">›</button>
       </div>
-      <div class="text-mini mt-2 grid grid-cols-7 text-center text-[#566C7C]" aria-hidden="true">
+      <div class="text-mini mt-2 grid grid-cols-7 text-center text-[#736862]" aria-hidden="true">
         <span v-for="w in WEEK" :key="w">{{ w }}</span>
       </div>
       <div class="mt-1 grid grid-cols-7 gap-y-1" role="grid" :aria-label="monthLabel">
@@ -115,9 +115,9 @@ const shortDate = (d: string) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice
           <button
             v-else
             type="button"
-            class="text-desc font-mono-num h-10 transition-colors disabled:text-[#C9D6DF]"
+            class="text-desc font-mono-num h-10 transition-colors disabled:text-[#CFC3B1]"
             :class="[
-              isStart(d) || isEnd(d) ? 'rounded-full bg-[#4A6B5D] font-bold text-white' : inRange(d) ? 'bg-[#E3ECE6] text-[#1E3240]' : 'rounded-full text-[#1E3240] enabled:hover:bg-[#F4F7F9]',
+              isStart(d) || isEnd(d) ? 'rounded-full bg-[#4A6B5D] font-bold text-white' : inRange(d) ? 'bg-[#DCEFE0] text-[#3D2C24]' : 'rounded-full text-[#3D2C24] enabled:hover:bg-[#FAF8F3]',
               d === today && !isStart(d) && !isEnd(d) ? 'underline underline-offset-4' : ''
             ]"
             :disabled="isDisabled(d)"

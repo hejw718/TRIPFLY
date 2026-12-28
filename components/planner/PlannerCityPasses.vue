@@ -35,21 +35,21 @@ const { trackEvent } = useAnalytics();
 
 <template>
   <div class="paper-panel p-5 space-y-3.5">
-      <div class="border-b border-[#D7E1E8] pb-2.5 space-y-1">
+      <div class="border-b border-[#DDD3C4] pb-2.5 space-y-1">
         <p
           class="text-mini font-mono-num uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
         >
           票券整理 · {{ cityLabel }}
         </p>
-        <h2 class="text-card font-semibold text-[#1E3240]">
+        <h2 class="text-card font-semibold text-[#3D2C24]">
           本路線常用票券
         </h2>
-        <p class="text-desc text-[#566C7C]">
+        <p class="text-desc text-[#736862]">
           依站點／路段精準標記：景點票只綁付費站點，交通票只綁適用路段。
         </p>
       </div>
 
-      <ul class="divide-y divide-[#E6EEF3]">
+      <ul class="divide-y divide-[#EDE6DA]">
         <li
           v-for="{ pass, usedSegments, owned, ownedLink, buyUrl, markedToday } in rows"
           :key="`planner-pass-${pass.id}`"
@@ -57,10 +57,10 @@ const { trackEvent } = useAnalytics();
         >
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-card font-semibold text-[#1E3240]">
+              <p class="text-card font-semibold text-[#3D2C24]">
                 {{ pass.name }}
               </p>
-              <p class="text-desc font-mono-num text-[#566C7C] mt-0.5">
+              <p class="text-desc font-mono-num text-[#736862] mt-0.5">
                 {{ pass.provider }} · {{ pass.priceText }}
                 <span
                   v-if="usedSegments > 0"
@@ -75,13 +75,13 @@ const { trackEvent } = useAnalytics();
               :href="normalizeTicketUrl(ownedLink)"
               target="_blank"
               rel="noopener noreferrer"
-              class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#F4F7F9] font-medium px-2.5 transition-colors btn-h-sm"
+              class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#FAF8F3] font-medium px-2.5 transition-colors btn-h-sm"
             >
               開啟票券 <ExternalIcon />
             </a>
             <span
               v-else-if="owned"
-              class="text-desc shrink-0 bg-[#E3ECE6] border border-[#4A6B5D]/40 text-[#4A6B5D] font-semibold px-2 py-1"
+              class="text-desc shrink-0 bg-[#DCEFE0] border border-[#4A6B5D]/40 text-[#4A6B5D] font-semibold px-2 py-1"
             >
               ✓ 已持有
             </span>
@@ -122,7 +122,7 @@ const { trackEvent } = useAnalytics();
               :class="
                 owned
                   ? 'text-[#4A6B5D] font-semibold'
-                  : 'text-[#566C7C] hover:text-[#1E3240]'
+                  : 'text-[#736862] hover:text-[#3D2C24]'
               "
               @click="emit('toggleOwned', pass.id)"
             >
@@ -133,8 +133,8 @@ const { trackEvent } = useAnalytics();
               class="shrink-0 border font-medium px-2.5 transition-colors btn-h-sm"
               :class="
                 markedToday
-                  ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#4A6B5D] hover:border-[#B84A27] hover:text-[#B84A27]'
-                  : 'border-[#C9D6DF] bg-white text-[#1E3240] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
+                  ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#4A6B5D] hover:border-[#B84A27] hover:text-[#B84A27]'
+                  : 'border-[#CFC3B1] bg-white text-[#3D2C24] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
               "
               @click="emit('toggleOnDay', pass.id)"
             >

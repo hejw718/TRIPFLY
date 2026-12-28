@@ -44,7 +44,7 @@ function status(b: MySplitBookWithSummary): Status | null {
   if (s.myReceiveTwd) return { label: "你要收", amount: twd(s.myReceiveTwd), tone: "receive" };
   return { label: "總花費", amount: twd(s.totalTwd), tone: "muted" };
 }
-const toneClass = { pay: "text-[#9A3E20]", receive: "text-[#4A6B5D]", done: "text-[#4A6B5D]", muted: "text-[#566C7C]" } as const;
+const toneClass = { pay: "text-[#9A3E20]", receive: "text-[#4A6B5D]", done: "text-[#4A6B5D]", muted: "text-[#736862]" } as const;
 </script>
 
 <template>
@@ -56,25 +56,25 @@ const toneClass = { pay: "text-[#9A3E20]", receive: "text-[#4A6B5D]", done: "tex
       :class="group.key === 'settled' ? 'group' : ''"
       :data-testid="`my-split-books-${group.key}`"
     >
-      <summary v-if="group.key === 'settled'" class="text-desc cursor-pointer list-none px-1 py-1 text-[#566C7C] hover:text-[#1E3240]">
+      <summary v-if="group.key === 'settled'" class="text-desc cursor-pointer list-none px-1 py-1 text-[#736862] hover:text-[#3D2C24]">
         已結清 {{ group.list.length }} 本 <span class="inline-block transition-transform group-open:rotate-180">▾</span>
       </summary>
-      <ul class="divide-y divide-[#F0F4F7] overflow-hidden rounded-[20px] border border-[#E6EEF3] bg-white" :class="gi ? 'mt-2' : ''">
+      <ul class="divide-y divide-[#F4F0E8] overflow-hidden rounded-[20px] border border-[#EDE6DA] bg-white" :class="gi ? 'mt-2' : ''">
         <li v-for="b in group.list" :key="b.id" class="flex items-center">
-          <NuxtLink :to="`/split/${b.id}`" class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 hover:bg-[#F7FAFB]">
+          <NuxtLink :to="`/split/${b.id}`" class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 hover:bg-[#FBF9F5]">
             <span class="min-w-0 flex-1">
-              <span class="text-body flex items-center gap-2 font-medium" :class="group.key === 'settled' ? 'text-[#566C7C]' : 'text-[#1E3240]'">
+              <span class="text-body flex items-center gap-2 font-medium" :class="group.key === 'settled' ? 'text-[#736862]' : 'text-[#3D2C24]'">
                 <span class="min-w-0 truncate">{{ b.title }}</span>
-                <span v-if="hasNew(b)" class="text-mini inline-flex shrink-0 items-center gap-1 rounded-full bg-[#E3ECE6] px-2 py-0.5 font-medium text-[#2F4A3E]" data-testid="split-book-new"><span class="h-1.5 w-1.5 rounded-full bg-[#4A6B5D]" aria-hidden="true"></span>有新帳</span>
+                <span v-if="hasNew(b)" class="text-mini inline-flex shrink-0 items-center gap-1 rounded-full bg-[#DCEFE0] px-2 py-0.5 font-medium text-[#2F4A3E]" data-testid="split-book-new"><span class="h-1.5 w-1.5 rounded-full bg-[#4A6B5D]" aria-hidden="true"></span>有新帳</span>
               </span>
-              <span v-if="meta(b)" class="text-desc block truncate text-[#566C7C]">{{ meta(b) }}</span>
+              <span v-if="meta(b)" class="text-desc block truncate text-[#736862]">{{ meta(b) }}</span>
             </span>
             <span v-if="status(b)" class="shrink-0 text-right">
-              <span class="text-desc block" :class="status(b)!.amount ? 'text-[#566C7C]' : toneClass[status(b)!.tone]">{{ status(b)!.label }}</span>
+              <span class="text-desc block" :class="status(b)!.amount ? 'text-[#736862]' : toneClass[status(b)!.tone]">{{ status(b)!.label }}</span>
               <span v-if="status(b)!.amount" class="text-body font-mono-num block font-bold" :class="toneClass[status(b)!.tone]">{{ status(b)!.amount }}</span>
             </span>
           </NuxtLink>
-          <button type="button" class="text-desc mr-1 shrink-0 rounded-full px-2 py-2 text-[#566C7C] hover:text-[#9A3E20]" :aria-label="`從我的帳本移除 ${b.title}`" @click="emit('remove', b.id)">×</button>
+          <button type="button" class="text-desc mr-1 shrink-0 rounded-full px-2 py-2 text-[#736862] hover:text-[#9A3E20]" :aria-label="`從我的帳本移除 ${b.title}`" @click="emit('remove', b.id)">×</button>
         </li>
       </ul>
     </component>

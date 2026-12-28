@@ -53,11 +53,11 @@ function track(offerId: string, provider: string) {
   v-if="primaryRows.length > 0 || alternativeRows.length > 0"
   class="paper-panel p-5 sm:p-6 space-y-3"
 >
-  <div class="border-b border-[#D7E1E8] pb-3">
-    <h3 class="text-section font-editorial font-bold text-[#1E3240]">主力跨城交通（擇一）</h3>
-    <p class="text-desc text-[#566C7C] mt-1">{{ alternativeRows.length > 0 ? "跨城移動靠這一張就夠，另一種搭法不用重複買" : "跨城移動靠這一張就夠" }}</p>
+  <div class="border-b border-[#DDD3C4] pb-3">
+    <h3 class="text-section font-editorial font-bold text-[#3D2C24]">主力跨城交通（擇一）</h3>
+    <p class="text-desc text-[#736862] mt-1">{{ alternativeRows.length > 0 ? "跨城移動靠這一張就夠，另一種搭法不用重複買" : "跨城移動靠這一張就夠" }}</p>
   </div>
-  <div class="divide-y divide-[#D7E1E8]">
+  <div class="divide-y divide-[#DDD3C4]">
     <Step4PassCard
       v-for="row in primaryRows"
       :key="`step4-primary-${row.pass.id}`"
@@ -84,7 +84,7 @@ function track(offerId: string, provider: string) {
     >
       改搭另一種？查看{{ alternativeRows.map((row) => shortPassName(row.pass)).join("、") }}比較 {{ showAlternativePasses ? "▴" : "▾" }}
     </button>
-    <div v-if="showAlternativePasses" class="divide-y divide-[#D7E1E8]">
+    <div v-if="showAlternativePasses" class="divide-y divide-[#DDD3C4]">
       <Step4PassCard
         v-for="row in alternativeRows"
         :key="`step4-alt-${row.pass.id}`"
@@ -110,11 +110,11 @@ function track(offerId: string, provider: string) {
   v-if="supplementRows.length > 0 || singleTickets.length > 0 || notWorthRows.length > 0 || esimGroups.length > 0 || essentialRows.length > 0"
   class="paper-panel p-5 sm:p-6 space-y-3"
 >
-  <div class="border-b border-[#D7E1E8] pb-3">
-    <h3 class="text-section font-editorial font-bold text-[#1E3240]">票券與行前準備</h3>
-    <p class="text-desc text-[#566C7C] mt-1">主力交通沒涵蓋到的門票、車票，加上出發前要先備好的</p>
+  <div class="border-b border-[#DDD3C4] pb-3">
+    <h3 class="text-section font-editorial font-bold text-[#3D2C24]">票券與行前準備</h3>
+    <p class="text-desc text-[#736862] mt-1">主力交通沒涵蓋到的門票、車票，加上出發前要先備好的</p>
   </div>
-  <div class="divide-y divide-[#D7E1E8]">
+  <div class="divide-y divide-[#DDD3C4]">
     <Step4PassCard
       v-for="row in supplementRows"
       :key="`step4-supplement-${row.pass.id}`"
@@ -138,15 +138,15 @@ function track(offerId: string, provider: string) {
     >
       <div class="space-y-1.5 min-w-0">
         <div class="text-desc flex flex-wrap items-center gap-2">
-          <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">{{ item.dayNumbers.map((d) => `D${d}`).join("、") }}</span>
+          <span class="font-mono-num rounded-full bg-[#EDE6DA] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">{{ item.dayNumbers.map((d) => `D${d}`).join("、") }}</span>
           <span class="text-[#B84A27] font-semibold">單點門票</span>
           <span v-if="item.purchased" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
         </div>
-        <h4 class="text-card font-bold text-[#1E3240] break-words">{{ item.name }}門票</h4>
-        <p class="text-desc text-[#566C7C]">只限這個景點入場，其他站點不包含。</p>
+        <h4 class="text-card font-bold text-[#3D2C24] break-words">{{ item.name }}門票</h4>
+        <p class="text-desc text-[#736862]">只限這個景點入場，其他站點不包含。</p>
       </div>
       <div class="flex w-full flex-col items-start gap-2 sm:max-w-sm">
-        <span v-if="item.estimateTwd" class="text-card font-mono-num font-semibold text-[#1E3240]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
+        <span v-if="item.estimateTwd" class="text-card font-mono-num font-semibold text-[#3D2C24]">約 NT${{ item.estimateTwd.toLocaleString() }}</span>
         <AffiliateCompareButtons
           v-if="!item.purchased"
           class="w-full"
@@ -163,11 +163,11 @@ function track(offerId: string, provider: string) {
     >
       <div class="space-y-1 min-w-0">
         <div class="text-desc flex flex-wrap items-center gap-2">
-          <span class="font-mono-num rounded-full bg-[#E6EEF3] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">eSIM</span>
+          <span class="font-mono-num rounded-full bg-[#EDE6DA] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">eSIM</span>
           <span class="text-[#B84A27] font-semibold">出發前先買</span>
         </div>
-        <h4 class="text-card font-bold text-[#1E3240]">{{ group.country }} eSIM 先買好</h4>
-        <p class="text-desc text-[#566C7C]">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
+        <h4 class="text-card font-bold text-[#3D2C24]">{{ group.country }} eSIM 先買好</h4>
+        <p class="text-desc text-[#736862]">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
       </div>
       <AffiliateCompareButtons
         class="w-full sm:max-w-sm"
@@ -197,13 +197,13 @@ function track(offerId: string, provider: string) {
   <template v-if="notWorthRows.length > 0">
     <button
       type="button"
-      class="text-desc w-full text-left font-medium text-[#566C7C] underline-offset-2 hover:underline"
+      class="text-desc w-full text-left font-medium text-[#736862] underline-offset-2 hover:underline"
       :aria-expanded="showNotWorthPasses"
       @click="showNotWorthPasses = !showNotWorthPasses"
     >
       其他未回本票券（{{ notWorthRows.length }} 張，單買就好）{{ showNotWorthPasses ? "▴" : "▾" }}
     </button>
-    <div v-if="showNotWorthPasses" class="divide-y divide-[#D7E1E8]">
+    <div v-if="showNotWorthPasses" class="divide-y divide-[#DDD3C4]">
       <Step4PassCard
         v-for="row in notWorthRows"
         :key="`step4-notworth-${row.pass.id}`"

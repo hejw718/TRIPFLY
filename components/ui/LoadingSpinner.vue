@@ -41,7 +41,7 @@ withDefaults(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #1e3240;
+  color: #3d2c24;
 }
 
 .loading-spinner--overlay {
@@ -53,7 +53,7 @@ withDefaults(
 }
 
 .loading-spinner--opaque {
-  background: #f4f7f9;
+  background: #faf8f3;
   backdrop-filter: none;
 }
 
@@ -67,7 +67,7 @@ withDefaults(
   flex-direction: column;
   gap: 0.875rem;
   padding: 1.5rem 1.75rem;
-  border: 1px solid #d7e1e8;
+  border: 1px solid #ddd3c4;
   border-radius: 1.25rem;
   background: #fff;
   box-shadow: 0 16px 40px rgb(30 50 64 / 12%);
@@ -81,7 +81,7 @@ withDefaults(
   border-style: solid;
   border-color: rgb(74 107 93 / 22%);
   border-top-color: #4a6b5d;
-  border-right-color: #1e3240;
+  border-right-color: #3d2c24;
   animation: loading-spinner-spin 0.8s linear infinite;
 }
 

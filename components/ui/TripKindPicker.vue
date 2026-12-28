@@ -19,12 +19,12 @@ const KINDS = [
       :aria-checked="local === kind.local"
       :disabled="disabled"
       class="text-desc min-h-11 rounded-xl border px-3 py-2 text-left transition-colors"
-      :class="local === kind.local ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
+      :class="local === kind.local ? 'border-[#4A6B5D] bg-[#DCEFE0] font-bold text-[#3D2C24]' : 'border-[#E3DACB] bg-[#FAF8F3] text-[#736862]'"
       :data-testid="kind.local ? 'trip-kind-local' : 'trip-kind-normal'"
       @click="emit('update:local', kind.local)"
     >
       <span class="block">{{ kind.label }}</span>
-      <span class="text-mini block font-normal text-[#566C7C]">{{ kind.hint }}</span>
+      <span class="text-mini block font-normal text-[#736862]">{{ kind.hint }}</span>
     </button>
   </div>
 </template>

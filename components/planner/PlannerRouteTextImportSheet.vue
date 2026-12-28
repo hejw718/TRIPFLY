@@ -356,12 +356,12 @@ function dayOptionLabel(i: number) {
   <BottomSheet :open="open" :label="isOwn ? '貼上排好的行程' : '貼上網路行程'" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-xl" @close="emit('close')">
     <div class="space-y-4" data-scroll-lock-allow data-testid="route-text-sheet" :data-mode="isOwn ? 'own' : 'guide'">
       <div v-if="isOwn">
-        <h3 class="text-card font-bold text-[#1E3240]">貼上你排好的行程，幫你檢查</h3>
-        <p class="text-desc mt-0.5 text-[#566C7C]">照你寫的時間建好每一天，住宿、航班、巴士和火車時刻都保留，再幫你看哪天太趕、哪段接不上、有沒有遇到打烊或公休。</p>
+        <h3 class="text-card font-bold text-[#3D2C24]">貼上你排好的行程，幫你檢查</h3>
+        <p class="text-desc mt-0.5 text-[#736862]">照你寫的時間建好每一天，住宿、航班、巴士和火車時刻都保留，再幫你看哪天太趕、哪段接不上、有沒有遇到打烊或公休。</p>
       </div>
       <div v-else>
-        <h3 class="text-card font-bold text-[#1E3240]">貼上網路行程</h3>
-        <p class="text-desc mt-0.5 text-[#566C7C]">從部落格、IG、Threads 複製整篇行程貼上，會自動分天、用文章裡的地址找位置，你再挑要加哪些。住宿和機場不會加進來。</p>
+        <h3 class="text-card font-bold text-[#3D2C24]">貼上網路行程</h3>
+        <p class="text-desc mt-0.5 text-[#736862]">從部落格、IG、Threads 複製整篇行程貼上，會自動分天、用文章裡的地址找位置，你再挑要加哪些。住宿和機場不會加進來。</p>
       </div>
 
       <!-- 貼文字 -->
@@ -377,11 +377,11 @@ function dayOptionLabel(i: number) {
           class="text-body input w-full resize-y"
         />
         <div class="flex items-center justify-between gap-2">
-          <span class="text-desc" :class="tooLong ? 'text-[#9A3E20]' : 'text-[#566C7C]'">{{ text.length }} / {{ ROUTE_TEXT_LIMITS.maxChars }} 字</span>
-          <span class="text-desc text-[#566C7C]">文字會交給 AI 整理，本站不保存</span>
+          <span class="text-desc" :class="tooLong ? 'text-[#9A3E20]' : 'text-[#736862]'">{{ text.length }} / {{ ROUTE_TEXT_LIMITS.maxChars }} 字</span>
+          <span class="text-desc text-[#736862]">文字會交給 AI 整理，本站不保存</span>
         </div>
         <p v-if="phase === 'error'" role="alert" data-testid="route-text-error" class="text-desc rounded-xl bg-[#FDF0EC] px-3 py-2 text-[#9A3E20]">{{ errorMessage }}</p>
-        <div class="flex justify-end gap-2 border-t border-[#E6EEF3] pt-3">
+        <div class="flex justify-end gap-2 border-t border-[#EDE6DA] pt-3">
           <button type="button" class="btn btn-pill font-medium btn-sm btn-h-sm" @click="emit('close')">取消</button>
           <button
             type="button"
@@ -397,18 +397,18 @@ function dayOptionLabel(i: number) {
 
       <!-- 整理中／定位中 -->
       <div v-else-if="phase === 'reading' || phase === 'locating'" class="space-y-3 py-6 text-center" role="status" data-testid="route-text-progress">
-        <p class="text-body text-[#1E3240]">{{ phase === "reading" ? "正在整理成每天的行程…" : `正在找地點位置 ${locateDone} / ${locateTotal}` }}</p>
-        <p v-if="phase === 'reading'" class="text-desc text-[#566C7C]">長一點的行程大約要 20–40 秒</p>
-        <div v-if="phase === 'locating'" class="mx-auto h-1.5 w-48 overflow-hidden rounded-full bg-[#E6EEF3]">
+        <p class="text-body text-[#3D2C24]">{{ phase === "reading" ? "正在整理成每天的行程…" : `正在找地點位置 ${locateDone} / ${locateTotal}` }}</p>
+        <p v-if="phase === 'reading'" class="text-desc text-[#736862]">長一點的行程大約要 20–40 秒</p>
+        <div v-if="phase === 'locating'" class="mx-auto h-1.5 w-48 overflow-hidden rounded-full bg-[#EDE6DA]">
           <div class="h-full bg-[#4A6B5D] transition-all" :style="{ width: `${locateTotal ? (locateDone / locateTotal) * 100 : 0}%` }" />
         </div>
-        <button type="button" class="text-desc text-[#566C7C] underline underline-offset-4" @click="reset()">取消，回去改文字</button>
+        <button type="button" class="text-desc text-[#736862] underline underline-offset-4" @click="reset()">取消，回去改文字</button>
       </div>
 
       <!-- 預覽：自己的行程（整份建好拿去檢查） -->
       <template v-else-if="phase === 'preview' && extract && isOwn">
-        <p class="text-desc text-[#566C7C]">{{ extract.title ? `「${extract.title}」` : "" }}{{ extract.destination ? `${extract.destination}・` : "" }}{{ extract.days.length }} 天</p>
-        <p v-if="extract.startDate" class="text-desc text-[#566C7C]" data-testid="route-text-start-date">出發日期：{{ extract.startDate }}（原文寫的）</p>
+        <p class="text-desc text-[#736862]">{{ extract.title ? `「${extract.title}」` : "" }}{{ extract.destination ? `${extract.destination}・` : "" }}{{ extract.days.length }} 天</p>
+        <p v-if="extract.startDate" class="text-desc text-[#736862]" data-testid="route-text-start-date">出發日期：{{ extract.startDate }}（原文寫的）</p>
         <p v-else class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]" data-testid="route-text-start-date-default">
           原文沒寫出發日期，先用預設日期{{ currentStartDate ? ` ${currentStartDate}` : "" }}建好，之後到 STEP 01 改成你的出發日。
         </p>
@@ -420,12 +420,12 @@ function dayOptionLabel(i: number) {
           <NuxtLink :to="`/planner/${duplicateTrip.id}`" class="font-medium underline underline-offset-4" @click="emit('close')">打開那份</NuxtLink>，或照樣建立新的一份。
         </div>
 
-        <div v-if="extract.flight" class="rounded-2xl border border-[#E6EEF3] p-3" data-testid="route-text-flight">
-          <p class="text-card font-bold text-[#1E3240]">✈️ 航班</p>
-          <p v-if="extract.flight.arrivalTime" class="text-body text-[#1E3240]">
+        <div v-if="extract.flight" class="rounded-2xl border border-[#EDE6DA] p-3" data-testid="route-text-flight">
+          <p class="text-card font-bold text-[#3D2C24]">✈️ 航班</p>
+          <p v-if="extract.flight.arrivalTime" class="text-body text-[#3D2C24]">
             去程 {{ extract.flight.arrivalTime }} 落地{{ extract.flight.arrivalAirport ? `・${extract.flight.arrivalAirport.name}` : "" }}{{ extract.flight.outboundFlightNo ? `（${extract.flight.outboundFlightNo}）` : "" }}
           </p>
-          <p v-if="extract.flight.departureTime" class="text-body text-[#1E3240]">
+          <p v-if="extract.flight.departureTime" class="text-body text-[#3D2C24]">
             回程 {{ extract.flight.departureTime }} 起飛{{ extract.flight.departureAirport ? `・${extract.flight.departureAirport.name}` : "" }}{{ extract.flight.returnFlightNo ? `（${extract.flight.returnFlightNo}）` : "" }}
           </p>
           <p v-else class="text-desc text-[#8A5A00]" data-testid="route-text-return-missing">
@@ -433,43 +433,43 @@ function dayOptionLabel(i: number) {
           </p>
         </div>
 
-        <div v-for="(day, di) in extract.days" :key="di" class="rounded-2xl border border-[#E6EEF3] p-3" data-testid="route-text-day">
-          <p class="text-card min-w-0 break-words font-bold text-[#1E3240]">第 {{ di + 1 }} 天{{ day.title ? `｜${day.title}` : "" }}</p>
-          <p v-if="!day.stops.length" class="text-desc mt-1 text-[#566C7C]">這天沒有寫到地點</p>
+        <div v-for="(day, di) in extract.days" :key="di" class="rounded-2xl border border-[#EDE6DA] p-3" data-testid="route-text-day">
+          <p class="text-card min-w-0 break-words font-bold text-[#3D2C24]">第 {{ di + 1 }} 天{{ day.title ? `｜${day.title}` : "" }}</p>
+          <p v-if="!day.stops.length" class="text-desc mt-1 text-[#736862]">這天沒有寫到地點</p>
           <ul class="mt-2 space-y-1.5">
             <li v-for="(stop, si) in day.stops" :key="si">
               <label class="flex items-start gap-2">
                 <input v-model="checked[di][si]" type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-[#4A6B5D]" :data-testid="`route-text-stop-${di}-${si}`" />
                 <span class="min-w-0 flex-1">
                   <template v-if="stop.kind === 'transit'">
-                    <span class="text-body break-words font-medium text-[#1E3240]" data-testid="route-text-transit">
+                    <span class="text-body break-words font-medium text-[#3D2C24]" data-testid="route-text-transit">
                       {{ stop.transitMode === "train" ? "🚆" : stop.transitMode === "ferry" ? "⛴️" : "🚌" }}
                       <span class="font-mono-num">{{ stop.startTime }}</span>{{ stop.endTime ? `–${stop.endTime}` : "" }}
                       {{ stop.lineName || `${stop.name} → ${stop.to?.name || "?"}` }}
                     </span>
-                    <span class="text-desc block break-words text-[#566C7C]">
+                    <span class="text-desc block break-words text-[#736862]">
                       {{ stop.name }} 上車（<span :class="locLabel(locations[di]?.[si]).tone">{{ locLabel(locations[di]?.[si]).text }}</span>）<template v-if="stop.to"> → {{ stop.to.name }} 下車（<span :class="locLabel(extraLocations[`to-${di}-${si}`]).tone">{{ locLabel(extraLocations[`to-${di}-${si}`]).text }}</span>）</template>
                     </span>
-                    <span class="text-desc block text-[#566C7C]">時間照你寫的固定，前面的站排太久會提醒趕不上</span>
+                    <span class="text-desc block text-[#736862]">時間照你寫的固定，前面的站排太久會提醒趕不上</span>
                   </template>
                   <template v-else>
-                    <span class="text-body break-words font-medium text-[#1E3240]"><span v-if="stop.startTime" class="font-mono-num">{{ stop.startTime }} </span>{{ stop.name }}</span>
+                    <span class="text-body break-words font-medium text-[#3D2C24]"><span v-if="stop.startTime" class="font-mono-num">{{ stop.startTime }} </span>{{ stop.name }}</span>
                     <span v-if="stop.optional" class="text-mini ml-1.5 rounded-full bg-[#F1ECFA] px-2 py-0.5 text-[#5B4A86]">{{ stop.group }}</span>
                     <span class="text-desc block break-words" :class="locLabel(locations[di]?.[si]).tone" data-testid="route-text-loc">
                       📍 {{ locLabel(locations[di]?.[si]).text }}<template v-if="locations[di]?.[si] && !locations[di]![si]!.approximate">・{{ locations[di]![si]!.displayAddress || stop.address || "" }}</template>
                     </span>
                   </template>
-                  <span v-if="stop.note" class="text-desc block break-words text-[#566C7C]">{{ stop.note }}</span>
+                  <span v-if="stop.note" class="text-desc block break-words text-[#736862]">{{ stop.note }}</span>
                 </span>
               </label>
             </li>
           </ul>
-          <p v-if="day.hotel" class="text-desc mt-2 break-words rounded-xl bg-[#F4F7F9] px-3 py-2 text-[#1E3240]" data-testid="route-text-hotel">
+          <p v-if="day.hotel" class="text-desc mt-2 break-words rounded-xl bg-[#FAF8F3] px-3 py-2 text-[#3D2C24]" data-testid="route-text-hotel">
             🏨 今晚住 {{ day.hotel.name }}（<span :class="locLabel(hotelLocation(di)).tone">{{ locLabel(hotelLocation(di)).text }}</span>）
           </p>
           <details v-if="day.tips.length" class="mt-2">
-            <summary class="text-desc cursor-pointer text-[#566C7C]">沒有具體地點的內容（{{ day.tips.length }}，不會建成站）</summary>
-            <ul class="text-desc mt-1 list-disc space-y-0.5 pl-5 text-[#566C7C]">
+            <summary class="text-desc cursor-pointer text-[#736862]">沒有具體地點的內容（{{ day.tips.length }}，不會建成站）</summary>
+            <ul class="text-desc mt-1 list-disc space-y-0.5 pl-5 text-[#736862]">
               <li v-for="(tip, ti) in day.tips" :key="ti">{{ tip }}</li>
             </ul>
           </details>
@@ -478,10 +478,10 @@ function dayOptionLabel(i: number) {
         <p class="text-desc text-[#385347]" data-testid="route-text-summary">
           會建立 {{ ownSummary.days }} 天、{{ ownSummary.stops }} 站<template v-if="ownSummary.transit">、{{ ownSummary.transit }} 段固定時間交通</template><template v-if="ownSummary.hotels">、{{ ownSummary.hotels }} 間住宿</template><template v-if="extract.flight">和航班</template>，建好馬上幫你檢查。
         </p>
-        <p class="text-desc text-[#566C7C]">貼的是別人的攻略、只想挑景點？改用規劃器「加景點 → 貼上整篇網路行程」。</p>
+        <p class="text-desc text-[#736862]">貼的是別人的攻略、只想挑景點？改用規劃器「加景點 → 貼上整篇網路行程」。</p>
 
-        <div class="flex flex-wrap items-center gap-2 border-t border-[#E6EEF3] pt-3">
-          <button type="button" class="text-desc text-[#566C7C] underline underline-offset-4" @click="reset()">重新貼</button>
+        <div class="flex flex-wrap items-center gap-2 border-t border-[#EDE6DA] pt-3">
+          <button type="button" class="text-desc text-[#736862] underline underline-offset-4" @click="reset()">重新貼</button>
           <span class="flex-1"></span>
           <button type="button" class="btn btn-pill font-medium btn-sm btn-h-sm" @click="emit('close')">取消</button>
           <button
@@ -498,15 +498,15 @@ function dayOptionLabel(i: number) {
 
       <!-- 預覽 -->
       <template v-else-if="phase === 'preview' && extract">
-        <p v-if="extract.title" class="text-desc text-[#566C7C]">「{{ extract.title }}」{{ extract.destination ? `・${extract.destination}` : "" }}・{{ extract.days.length }} 天</p>
+        <p v-if="extract.title" class="text-desc text-[#736862]">「{{ extract.title }}」{{ extract.destination ? `・${extract.destination}` : "" }}・{{ extract.days.length }} 天</p>
         <p v-if="distanceWarning" role="status" data-testid="route-text-far" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
           ⚠️ 這篇行程的地點離你這份行程約 {{ distanceWarning }} 公里，確認一下是不是要加進這份行程。
         </p>
 
-        <div v-for="(day, di) in extract.days" :key="di" class="rounded-2xl border border-[#E6EEF3] p-3" data-testid="route-text-day">
+        <div v-for="(day, di) in extract.days" :key="di" class="rounded-2xl border border-[#EDE6DA] p-3" data-testid="route-text-day">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-card min-w-0 break-words font-bold text-[#1E3240]">第 {{ di + 1 }} 天{{ day.title ? `｜${day.title}` : "" }}</p>
-            <label class="text-desc flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[#566C7C]">
+            <p class="text-card min-w-0 break-words font-bold text-[#3D2C24]">第 {{ di + 1 }} 天{{ day.title ? `｜${day.title}` : "" }}</p>
+            <label class="text-desc flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[#736862]">
               放到
               <select v-model="dayTargets[di]" class="input text-desc h-9 w-auto py-0" :data-testid="`route-text-target-${di}`" :aria-label="`第 ${di + 1} 天放到哪裡`">
                 <option v-for="(_, i) in dayLabels" :key="i" :value="`d${i}`">{{ dayOptionLabel(i) }}</option>
@@ -520,26 +520,26 @@ function dayOptionLabel(i: number) {
               <label class="flex items-start gap-2">
                 <input v-model="checked[di][si]" type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-[#4A6B5D]" :disabled="dayTargets[di] === 'skip'" :data-testid="`route-text-stop-${di}-${si}`" />
                 <span class="min-w-0 flex-1">
-                  <span class="text-body break-words font-medium text-[#1E3240]">{{ stop.name }}</span>
+                  <span class="text-body break-words font-medium text-[#3D2C24]">{{ stop.name }}</span>
                   <span v-if="stop.optional" class="text-mini ml-1.5 rounded-full bg-[#F1ECFA] px-2 py-0.5 text-[#5B4A86]">{{ stop.group }}</span>
                   <span v-if="locations[di]?.[si]?.approximate" class="text-desc block text-[#8A5A00]" data-testid="route-text-approx">📍 AI 推估的位置，出發前確認一下</span>
-                  <span v-else-if="locations[di]?.[si]" class="text-desc block break-words text-[#566C7C]">📍 {{ locations[di][si]!.displayAddress || stop.address || "已找到位置" }}</span>
+                  <span v-else-if="locations[di]?.[si]" class="text-desc block break-words text-[#736862]">📍 {{ locations[di][si]!.displayAddress || stop.address || "已找到位置" }}</span>
                   <span v-else class="text-desc block text-[#9A6A00]" data-testid="route-text-unlocated">⚠️ 找不到位置，加入後可補 Google Maps 連結</span>
-                  <span v-if="stop.note" class="text-desc block break-words text-[#566C7C]">{{ stop.note }}</span>
+                  <span v-if="stop.note" class="text-desc block break-words text-[#736862]">{{ stop.note }}</span>
                 </span>
               </label>
             </li>
           </ul>
           <details v-if="day.tips.length" class="mt-2">
-            <summary class="text-desc cursor-pointer text-[#566C7C]">沒有具體地點的建議（{{ day.tips.length }}，不會加入）</summary>
-            <ul class="text-desc mt-1 list-disc space-y-0.5 pl-5 text-[#566C7C]">
+            <summary class="text-desc cursor-pointer text-[#736862]">沒有具體地點的建議（{{ day.tips.length }}，不會加入）</summary>
+            <ul class="text-desc mt-1 list-disc space-y-0.5 pl-5 text-[#736862]">
               <li v-for="(tip, ti) in day.tips" :key="ti">{{ tip }}</li>
             </ul>
           </details>
         </div>
 
         <div v-if="anyOccupiedTarget" class="space-y-1.5">
-          <span class="text-label block font-medium text-[#1E3240]">放到已經有景點的天</span>
+          <span class="text-label block font-medium text-[#3D2C24]">放到已經有景點的天</span>
           <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="接在後面或取代">
             <button
               v-for="opt in ([['append', '接在後面'], ['replace', '取代那天的景點']] as const)"
@@ -550,8 +550,8 @@ function dayOptionLabel(i: number) {
               :aria-checked="occupiedMode === opt[0]"
               class="text-desc rounded-full border px-3 py-1.5 transition-colors"
               :class="occupiedMode === opt[0]
-                ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347] font-semibold'
-                : 'border-[#D7E1E8] text-[#566C7C] hover:border-[#4A6B5D]'"
+                ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347] font-semibold'
+                : 'border-[#DDD3C4] text-[#736862] hover:border-[#4A6B5D]'"
               @click="occupiedMode = opt[0]"
             >
               {{ opt[1] }}
@@ -564,8 +564,8 @@ function dayOptionLabel(i: number) {
           <template v-else>還沒選任何站。</template>
         </p>
 
-        <div class="flex flex-wrap items-center gap-2 border-t border-[#E6EEF3] pt-3">
-          <button type="button" class="text-desc text-[#566C7C] underline underline-offset-4" @click="reset()">重新貼</button>
+        <div class="flex flex-wrap items-center gap-2 border-t border-[#EDE6DA] pt-3">
+          <button type="button" class="text-desc text-[#736862] underline underline-offset-4" @click="reset()">重新貼</button>
           <span class="flex-1"></span>
           <button type="button" class="btn btn-pill font-medium btn-sm btn-h-sm" @click="emit('close')">取消</button>
           <button

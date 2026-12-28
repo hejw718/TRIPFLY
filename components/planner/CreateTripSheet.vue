@@ -90,7 +90,7 @@ async function generateAutoTrip() {
    <Transition name="sheet">
     <div
       v-if="open"
-      class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      class="fixed inset-0 z-[70] flex items-end justify-center bg-[#233034]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       @click.self="close"
     >
       <div
@@ -105,19 +105,19 @@ async function generateAutoTrip() {
           <button
             v-if="step === 'auto'"
             type="button"
-            class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464] transition-colors hover:border-[#1E3240]"
+            class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-[#54473F] transition-colors hover:border-[#3D2C24]"
             aria-label="上一題"
             @click="goBack"
           >
             <span class="inline-flex rotate-90"><ChevronIcon /></span>
           </button>
-          <h2 class="text-section font-editorial flex-1 font-bold text-[#1E3240]">
+          <h2 class="text-section font-editorial flex-1 font-bold text-[#3D2C24]">
             {{ step === 'choose' ? '建立新行程' : '依喜好自動排' }}
           </h2>
           <button
             ref="closeButtonRef"
             type="button"
-            class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464] transition-colors hover:border-[#1E3240]"
+            class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-[#54473F] transition-colors hover:border-[#3D2C24]"
             aria-label="關閉"
             @click="close"
           >
@@ -143,10 +143,10 @@ async function generateAutoTrip() {
             @click="step = 'auto'; trackEvent('trip_create_method', { entry: props.entry || 'create_sheet', method: 'auto' })"
           >
             <span class="flex-1">
-              <span class="text-card block font-semibold text-[#1E3240]">
+              <span class="text-card block font-semibold text-[#3D2C24]">
                 依喜好自動排
               </span>
-              <span class="text-desc mt-0.5 block text-[#566C7C]">
+              <span class="text-desc mt-0.5 block text-[#736862]">
                 回答幾個問題（去哪、哪天、跟誰），依你們的步調自動產出順路行程。
               </span>
             </span>
@@ -158,41 +158,41 @@ async function generateAutoTrip() {
           <button
             type="button"
             data-testid="create-paste-check"
-            class="flex w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 py-4 text-left transition-colors hover:border-[#1E3240]"
+            class="flex w-full items-center gap-3 rounded-2xl border border-[#DDD3C4] bg-white px-4 py-4 text-left transition-colors hover:border-[#3D2C24]"
             @click="startPasteCheck"
           >
             <span class="flex-1">
-              <span class="text-card block font-semibold text-[#1E3240]">
+              <span class="text-card block font-semibold text-[#3D2C24]">
                 我已經有行程，貼上來檢查
               </span>
-              <span class="text-desc mt-0.5 block text-[#566C7C]">
+              <span class="text-desc mt-0.5 block text-[#736862]">
                 貼上自己排好的行程，照你的時間、住宿和巴士建好，幫你看哪天太趕、哪段接不上。
               </span>
             </span>
-            <span class="inline-flex text-[#566C7C]">
+            <span class="inline-flex text-[#736862]">
               <ArrowRightIcon />
             </span>
           </button>
 
           <button
             type="button"
-            class="flex w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 py-4 text-left transition-colors hover:border-[#1E3240]"
+            class="flex w-full items-center gap-3 rounded-2xl border border-[#DDD3C4] bg-white px-4 py-4 text-left transition-colors hover:border-[#3D2C24]"
             @click="startBlank"
           >
             <span class="flex-1">
-              <span class="text-card block font-semibold text-[#1E3240]">
+              <span class="text-card block font-semibold text-[#3D2C24]">
                 空白開始
               </span>
-              <span class="text-desc mt-0.5 block text-[#566C7C]">
+              <span class="text-desc mt-0.5 block text-[#736862]">
                 自己選目的地和天數，一站一站慢慢排。
               </span>
             </span>
-            <span class="inline-flex text-[#566C7C]">
+            <span class="inline-flex text-[#736862]">
               <ArrowRightIcon />
             </span>
           </button>
 
-          <p class="text-desc pt-1 text-center text-[#566C7C]">
+          <p class="text-desc pt-1 text-center text-[#736862]">
             免登入就能排，登入後換手機也找得到。
           </p>
         </div>

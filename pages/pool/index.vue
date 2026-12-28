@@ -62,14 +62,14 @@ const visibleCities = computed(() => {
 
 <template>
   <div class="mx-auto max-w-5xl px-5 py-8 sm:px-8">
-    <h1 class="text-page font-bold text-[#1E3240]">景點餐廳清單</h1>
-    <p class="mt-1.5 text-body text-[#566C7C]">
+    <h1 class="text-page font-bold text-[#3D2C24]">景點餐廳清單</h1>
+    <p class="mt-1.5 text-body text-[#736862]">
       <span class="font-mono-num">{{ cities.length }}</span> 個城市・<span class="font-mono-num">{{ total }}</span> 個景點餐廳
     </p>
 
     <!-- 搜尋＋國家篩選同一顆膠囊 -->
-    <div class="mt-4 flex h-12 items-center rounded-full border border-[#D7E1E8] bg-white pl-4 pr-2">
-      <svg aria-hidden="true" class="h-[18px] w-[18px] shrink-0 text-[#8FA4B3]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <div class="mt-4 flex h-12 items-center rounded-full border border-[#DDD3C4] bg-white pl-4 pr-2">
+      <svg aria-hidden="true" class="h-[18px] w-[18px] shrink-0 text-[#A89C90]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
       </svg>
       <label class="sr-only" for="pool-city-search">搜尋城市</label>
@@ -78,20 +78,20 @@ const visibleCities = computed(() => {
         v-model="cityQuery"
         type="search"
         placeholder="搜尋城市名稱、地區"
-        class="min-w-0 flex-1 bg-transparent px-2.5 text-body text-[#1E3240] outline-none placeholder:text-[#8FA4B3]"
+        class="min-w-0 flex-1 bg-transparent px-2.5 text-body text-[#3D2C24] outline-none placeholder:text-[#A89C90]"
       >
-      <span aria-hidden="true" class="h-6 w-px shrink-0 bg-[#E6EEF3]" />
+      <span aria-hidden="true" class="h-6 w-px shrink-0 bg-[#EDE6DA]" />
       <label class="sr-only" for="pool-country">國家</label>
       <span class="relative shrink-0">
         <select
           id="pool-country"
           v-model="country"
-          class="cursor-pointer appearance-none bg-transparent py-2 pl-3 pr-7 text-body text-[#1E3240] outline-none"
+          class="cursor-pointer appearance-none bg-transparent py-2 pl-3 pr-7 text-body text-[#3D2C24] outline-none"
         >
           <option value="all">國家</option>
           <option v-for="c in countryChips.slice(1)" :key="c.id" :value="c.id">{{ c.label }}</option>
         </select>
-        <svg aria-hidden="true" class="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#566C7C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg aria-hidden="true" class="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#736862]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </span>
@@ -117,6 +117,6 @@ const visibleCities = computed(() => {
         </span>
       </NuxtLink>
     </div>
-    <p v-else class="mt-10 text-center text-desc text-[#8FA4B3]">沒有符合的城市，換個關鍵字試試。</p>
+    <p v-else class="mt-10 text-center text-desc text-[#A89C90]">沒有符合的城市，換個關鍵字試試。</p>
   </div>
 </template>

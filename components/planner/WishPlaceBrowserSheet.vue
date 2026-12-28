@@ -53,18 +53,18 @@ const KINDS = [
   >
     <div class="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-1">
       <div class="shrink-0">
-        <h2 class="text-card font-bold text-[#1E3240]">
+        <h2 class="text-card font-bold text-[#3D2C24]">
           {{ props.cityLabel }}全部地點
-          <span class="text-label font-mono-num font-normal text-[#8FA4B3]">{{ counts.all }}</span>
+          <span class="text-label font-mono-num font-normal text-[#A89C90]">{{ counts.all }}</span>
         </h2>
-        <p class="mt-0.5 text-desc text-[#566C7C]">勾起來的一定會排進去，其他天自動排。</p>
+        <p class="mt-0.5 text-desc text-[#736862]">勾起來的一定會排進去，其他天自動排。</p>
       </div>
 
       <div class="shrink-0 space-y-2">
         <input
           v-model="keyword"
           type="search"
-          class="h-11 w-full rounded-2xl border border-[#D7E1E8] bg-white px-4 text-label text-[#1E3240] placeholder:text-[#8FA4B3] focus:border-[#7B91A1] focus:outline-none"
+          class="h-11 w-full rounded-2xl border border-[#DDD3C4] bg-white px-4 text-label text-[#3D2C24] placeholder:text-[#A89C90] focus:border-[#93877C] focus:outline-none"
           :placeholder="`在 ${counts.all} 個地點裡找…`"
           :aria-label="`搜尋${props.cityLabel}地點`"
         />
@@ -75,8 +75,8 @@ const KINDS = [
             type="button"
             class="h-9 rounded-full border px-3.5 text-label transition-colors"
             :class="kind === k.id
-              ? 'border-[#1E3240] bg-[#1E3240] text-white'
-              : 'border-[#D7E1E8] bg-white text-[#566C7C] hover:border-[#7B91A1]'"
+              ? 'border-[#3D2C24] bg-[#233034] text-white'
+              : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#93877C]'"
             :aria-pressed="kind === k.id"
             @click="kind = k.id"
           >
@@ -90,11 +90,11 @@ const KINDS = [
         class="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2"
         data-scroll-lock-allow
       >
-        <p v-if="!shown.length" class="py-8 text-center text-desc text-[#8FA4B3]">
+        <p v-if="!shown.length" class="py-8 text-center text-desc text-[#A89C90]">
           沒有符合的地點，換個字看看
         </p>
         <div v-for="[category, items] in groups" :key="category" class="pt-3 first:pt-0">
-          <p class="px-1 pb-1.5 text-mini font-semibold text-[#8FA4B3]">
+          <p class="px-1 pb-1.5 text-mini font-semibold text-[#A89C90]">
             {{ category }}
             <span class="font-mono-num font-normal">{{ items.length }}</span>
           </p>
@@ -104,21 +104,21 @@ const KINDS = [
                 type="button"
                 class="flex w-full items-center gap-3 rounded-2xl border px-4 py-2.5 text-left transition-colors"
                 :class="isOn(p)
-                  ? 'border-[#1E3240] bg-[#F2F6F4]'
-                  : 'border-[#D7E1E8] bg-white hover:border-[#7B91A1]'"
+                  ? 'border-[#3D2C24] bg-[#F2F6F4]'
+                  : 'border-[#DDD3C4] bg-white hover:border-[#93877C]'"
                 :aria-pressed="isOn(p)"
                 @click="emit('toggle', p)"
               >
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-label text-[#1E3240]">{{ shortName(p.name) }}</span>
-                  <span class="block truncate text-mini text-[#8FA4B3]">
+                  <span class="block truncate text-label text-[#3D2C24]">{{ shortName(p.name) }}</span>
+                  <span class="block truncate text-mini text-[#A89C90]">
                     停留約 {{ p.stayMinutes }} 分
                     <template v-if="(p.tags || []).length">・{{ (p.tags || []).slice(0, 2).join("・") }}</template>
                   </span>
                 </span>
                 <span
                   class="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-white"
-                  :class="isOn(p) ? 'border-[#1E3240] bg-[#1E3240]' : 'border-[#D7E1E8] bg-white'"
+                  :class="isOn(p) ? 'border-[#3D2C24] bg-[#233034]' : 'border-[#DDD3C4] bg-white'"
                   aria-hidden="true"
                 >
                   <svg v-if="isOn(p)" viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3">
@@ -134,7 +134,7 @@ const KINDS = [
       <div class="shrink-0 pb-1">
         <button
           type="button"
-          class="h-12 w-full rounded-2xl bg-[#1E3240] text-label font-semibold text-white transition-colors hover:bg-[#2A4454]"
+          class="h-12 w-full rounded-2xl bg-[#233034] text-label font-semibold text-white transition-colors hover:bg-[#2A4454]"
           @click="emit('close')"
         >
           完成<template v-if="props.selectedIds.length">（已選 {{ props.selectedIds.length }} 處）</template>
