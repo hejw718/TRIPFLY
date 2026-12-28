@@ -99,7 +99,6 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
 <template>
   <fieldset class="min-w-0" data-testid="hotel-base-picker">
     <legend class="text-card font-bold text-[#1E3240]">進出機場與住宿</legend>
-    <p class="text-desc mt-0.5 text-[#566C7C]">同一個機場進出就住一個地方；不同機場就沿路換住宿</p>
 
     <div class="mt-3 grid grid-cols-2 gap-2">
       <label class="block">

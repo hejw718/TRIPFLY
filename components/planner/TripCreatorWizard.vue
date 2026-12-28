@@ -252,6 +252,24 @@ const STEP_TITLE: Record<StepId, string> = {
   wants: '最想做的事',
   review: ''
 }
+/**
+ * 上方小標籤用的短寫法：單排塞得下（東京・5 天・14:00 進出・2大1小），不把題目往下擠。
+ * 完整說法在總覽頁（answers）。
+ */
+const chipText = computed<Record<StepId, string>>(() => {
+  const m = familyMembers
+  const young = m.teens + m.kids + m.toddlers
+  const party = `${m.adults}大${m.seniors ? `${m.seniors}長輩` : ''}${young ? `${young}小` : ''}`
+  const arr = flightArrivalTime.value
+  const dep = flightDepartureTime.value
+  return {
+    ...answers.value,
+    dates: `${selectedDays.value} 天`,
+    booked: localRoute.value ? '只排當地' : bookingImport.value ? '已訂・截圖' : arr === dep ? `${arr} 進出` : `${arr} 到・${dep} 回`,
+    party,
+    route: isMultiCity.value ? selectedCityMeta.value.shortName : multiBaseCity.value ? (effectiveHotelSwitch.value === 'switch' ? '換飯店' : '住一間') : `只去${firstCityName.value}`
+  }
+})
 /** 上方小標籤：目前這題之前答過的（總覽頁本身就列全部，不再重複） */
 const answeredChips = computed<StepId[]>(() =>
   current.value === 'review' ? [] : steps.value.filter((id, i) => i < stepIndex.value && visited.value.has(id))
@@ -289,16 +307,17 @@ function shortcut() {
 
     <div data-scroll-lock-allow class="flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-3 text-left" data-testid="wizard-body">
       <!-- 答過的題目：點了回去改 -->
-      <div v-if="answeredChips.length" class="mb-4 flex flex-wrap gap-1.5" data-testid="wizard-answers">
+      <!-- 一排就好：塞不下就左右滑，不長成好幾排把題目往下推 -->
+      <div v-if="answeredChips.length" class="-mx-5 mb-4 flex gap-1.5 no-scrollbar overflow-x-auto px-5" data-testid="wizard-answers">
         <button
           v-for="id in answeredChips"
           :key="`chip-${id}`"
           type="button"
-          class="text-label max-w-full truncate rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-2.5 py-1 text-[#3C5464] hover:border-[#4A6B5D]"
+          class="text-label shrink-0 whitespace-nowrap rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-2.5 py-1 text-[#3C5464] hover:border-[#4A6B5D]"
           :aria-label="`改${STEP_TITLE[id]}：${answers[id]}`"
           @click="goTo(id)"
         >
-          {{ answers[id] }}
+          {{ chipText[id] }}
         </button>
       </div>
 
@@ -347,7 +366,7 @@ function shortcut() {
           <div v-if="isCustomDestination" class="mt-3">
             <label for="wizard-custom-destination" class="sr-only">輸入想去的國家或城市</label>
             <CitySuggestInput input-id="wizard-custom-destination" v-model="customDestination" @enter="next" />
-            <p class="text-desc mt-1.5 text-[#566C7C]">輸入城市後會自動挑知名景點與餐廳排進行程，進去再自己調整。</p>
+            <p class="text-desc mt-1.5 text-[#566C7C]">會自動挑知名景點和餐廳，進去再調整。</p>
           </div>
         </section>
 
@@ -370,7 +389,7 @@ function shortcut() {
             <button
               v-for="opt in ([
                 { id: 'booked', label: '訂好了', hint: '傳訂位截圖自動填，或自己填時間和飯店' },
-                { id: 'notyet', label: '還沒訂', hint: '先抓大概的班機時段，訂好再改' },
+                { id: 'notyet', label: '還沒訂', hint: '先估時段，之後可改' },
                 { id: 'local', label: '只排當地', hint: '一日遊、Pass 路線，不排航班住宿' }
               ] as const)"
               :key="opt.id"
@@ -458,14 +477,14 @@ function shortcut() {
         <!-- 4 同行成員 -->
         <section v-else-if="current === 'party'" key="party" data-testid="wizard-party">
           <h3 class="text-section font-bold text-[#1E3240]">跟誰去？</h3>
-          <p class="text-desc mt-1 text-[#566C7C]">照成員調整每天的步調；有阿公阿嬤會避開階梯多的站。</p>
+          <p class="text-desc mt-1 text-[#566C7C]">有阿公阿嬤會避開階梯多的站。</p>
           <div class="mt-3 overflow-hidden rounded-xl border border-[#DCE5EC] bg-white">
             <div
               v-for="row in familyRows"
               :key="row.key"
               class="flex h-11 items-center justify-between gap-3 border-b border-[#EDF2F5] px-3.5 last:border-b-0"
             >
-              <p class="text-desc whitespace-nowrap text-[#1E3240]">{{ row.label }} <span class="text-mini text-[#566C7C]">{{ row.ages }}</span></p>
+              <p class="text-desc whitespace-nowrap text-[#1E3240]">{{ row.label }} <span v-if="row.ages" class="text-mini text-[#566C7C]">{{ row.ages }}</span></p>
               <div class="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
@@ -493,7 +512,6 @@ function shortcut() {
         <!-- 5 怎麼移動（預設照目的地；點了就下一題） -->
         <section v-else-if="current === 'move'" key="move" data-testid="wizard-move">
           <h3 class="text-section font-bold text-[#1E3240]">在{{ selectedCityMeta.shortName }}怎麼移動？</h3>
-          <p class="text-desc mt-1 text-[#566C7C]">整趟每天都照這個排，之後某一天不一樣再改那天。</p>
           <TransportModePicker class="mt-3" illustrated :model-value="transportMode" @update:model-value="pickTransport" />
         </section>
 
@@ -532,7 +550,7 @@ function shortcut() {
         <section v-else-if="current === 'wants'" key="wants" class="space-y-6" data-testid="wizard-wants">
           <div>
             <h3 class="text-section font-bold text-[#1E3240]">這趟最想做什麼？</h3>
-            <p class="text-desc mt-1 text-[#566C7C]">都可以不選，直接下一題就交給我們排。</p>
+            <p class="text-desc mt-1 text-[#566C7C]">可以不選，交給我們排。</p>
           </div>
 
           <div v-if="mustDoOptions.length">
