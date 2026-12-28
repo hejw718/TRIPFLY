@@ -116,6 +116,7 @@ import { usePlannerPasses } from "~/composables/usePlannerPasses";
 import { usePlannerHotels } from "~/composables/usePlannerHotels";
 import { usePlannerFlight } from "~/composables/usePlannerFlight";
 import { usePlannerBookingImport } from "~/composables/usePlannerBookingImport";
+import { takePendingBookingImport } from "~/utils/pendingBookingImport";
 import { buildDaySanityAlerts, type SanityAlert } from "~/utils/daySanityAlerts";
 import { checkTripBeforePublish } from "~/utils/publishChecks";
 import { usePlannerAdjustDay } from "~/composables/usePlannerAdjustDay";
@@ -631,6 +632,16 @@ async function handlePendingConfirm() {
 }
 
 // 第 1 步選天數：一次改成 N 天。減掉的天數有站點時先問一次（列出會一起刪掉幾站），空天直接減
+// 整趟的主要移動方式：每一天一起換（拿掉單天各自的設定），不用一天一天改
+function setTripTransportMode(mode: "transit" | "car" | "taxi") {
+  state.value.transportMode = mode;
+  for (const day of state.value.days) delete day.transportMode;
+}
+const dayModeDiffersSomewhere = computed(() => {
+  const current = currentDay.value?.transportMode || state.value.transportMode;
+  return state.value.days.some((day) => (day.transportMode || state.value.transportMode) !== current);
+});
+
 function setDayCount(count: number) {
   if (isReadonly.value) return;
   const target = Math.min(14, Math.max(1, Math.round(count)));
@@ -1211,7 +1222,15 @@ onMounted(async () => {
   void openAddRouteFromQuery();
   addPlaceFromQuery();
   openOwnImportFromQuery();
+  void applyPendingBookingImport();
 });
+
+// 建立新行程時上傳的訂位截圖：表單只用了日期和班機時間，班號、飯店在這裡用同一套匯入填進去
+async function applyPendingBookingImport() {
+  if (!import.meta.client || isReadonly.value) return;
+  const pending = takePendingBookingImport(state.value.id);
+  if (pending) await applyBookingImport(pending);
+}
 
 // 從站點總覽「加進我的行程」進來：?addPlace=<placeId>
 // 跟 addFrom 不同——那是整天攻略，這是單一站點。
@@ -3885,7 +3904,7 @@ function onAlertAction(key: "rain-swap") {
               v-if="!isReadonly"
               type="button"
               class="w-full px-3.5 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9] flex items-center justify-between"
-              @click="state.transportMode = state.transportMode === 'transit' ? 'taxi' : state.transportMode === 'taxi' ? 'car' : 'transit'; showMoreActions = false"
+              @click="setTripTransportMode(state.transportMode === 'transit' ? 'taxi' : state.transportMode === 'taxi' ? 'car' : 'transit'); showMoreActions = false"
             >
               <span>改為{{ state.transportMode === 'transit' ? '計程車' : state.transportMode === 'taxi' ? '自駕' : '大眾運輸' }}</span>
             </button>
@@ -3972,7 +3991,7 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
     <!-- ==================== STEP 1：基本設定 ==================== -->
-    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" :is-auto-generated="Boolean(state.autoGenerate?.input)" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" />
+    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" :is-auto-generated="Boolean(state.autoGenerate?.input)" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" @set-transport-mode="setTripTransportMode" />
     <!-- ==================== STEP 2：喜好・班機・住宿 ==================== -->
     <PlannerStep2
       v-if="plannerStep === 2"
@@ -4021,6 +4040,8 @@ function onAlertAction(key: "rain-swap") {
           :meetup-text="currentMeetupChipText"
           :transport-mode="currentDay?.transportMode || state.transportMode"
           @update:transport-mode="currentDay && (currentDay.transportMode = $event as typeof state.transportMode)"
+          :can-apply-mode-to-all="dayModeDiffersSomewhere"
+          @apply-mode-to-all="setTripTransportMode(($event || state.transportMode) as typeof state.transportMode)"
           :day-title="dayTitleBody(currentDay?.title)"
           @update:day-title="updateDayTitle"
           @commit-day-title="resetDayTitleIfEmpty"

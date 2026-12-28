@@ -18,6 +18,8 @@ const props = defineProps<{
   /** 依喜好自動排出來的行程：標題列給「換一組」 */
   canRegenerate?: boolean;
   regenerating?: boolean;
+  /** 有別天的交通方式跟這天不一樣：選單給「每天都用這個」 */
+  canApplyModeToAll?: boolean;
 }>();
 const emit = defineEmits<{
   "open-ticket-sheet": [];
@@ -29,6 +31,7 @@ const emit = defineEmits<{
   /** 輸入框離開時：清空就換回自動標題 */
   "commit-day-title": [];
   regenerate: [];
+  "apply-mode-to-all": [value: string];
 }>();
 
 const MODES = [
@@ -56,6 +59,10 @@ onBeforeUnmount(() => {
 });
 function pickMode(id: string) {
   emit("update:transportMode", id);
+}
+function applyModeToAll() {
+  menuOpen.value = false;
+  emit("apply-mode-to-all", props.transportMode || "transit");
 }
 function duplicate() {
   menuOpen.value = false;
@@ -149,6 +156,16 @@ const nonDefaultModeLabel = () =>
             :aria-pressed="transportMode === m.id"
             @click="pickMode(m.id)">{{ m.label }}</button>
         </span>
+        <button
+          v-if="!readonly && canApplyModeToAll"
+          type="button"
+          role="menuitem"
+          class="text-desc mt-2 block w-full rounded-lg px-2 py-2 text-left text-[#1E3240] hover:bg-[#F4F7F9]"
+          data-testid="day-mode-apply-all"
+          @click="applyModeToAll"
+        >
+          每天都用「{{ MODES.find((m) => m.id === transportMode)?.label || '大眾運輸' }}」
+        </button>
         <button
           v-if="!readonly && stopCount > 0"
           type="button"

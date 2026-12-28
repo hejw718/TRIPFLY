@@ -18,6 +18,8 @@ type GeocodeResult = { found: boolean; candidates?: GeocodeCandidate[] };
 export interface BookingImportSelection {
   flightPatch?: Partial<FlightSchedule>;
   startDate?: string;
+  /** 建立新行程時才有：截圖的旅程天數（規劃器裡天數到第 1 步改） */
+  days?: number;
   hotels: HotelExtract[];
 }
 

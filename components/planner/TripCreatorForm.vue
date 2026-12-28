@@ -9,7 +9,9 @@ import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
 import Time24Input from '~/components/ui/Time24Input.vue'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
-import ChevronIcon from '~/components/ui/ChevronIcon.vue'
+import TripDateRangeField from '~/components/ui/TripDateRangeField.vue'
+import TransportModePicker from '~/components/ui/TransportModePicker.vue'
+import BookingImportSheet from '~/components/planner/BookingImportSheet.vue'
 import TripCreatorSection from '~/components/planner/TripCreatorSection.vue'
 import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import WishPlaceBrowserSheet from '~/components/planner/WishPlaceBrowserSheet.vue'
@@ -18,7 +20,7 @@ import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 import type { BaseCityId } from '~/data/cityCombos'
 import { multiBaseCityFor, MULTI_BASE_MIN_DAYS } from '~/data/multiBaseCities'
 import type { Place } from '~/types/travel'
-import { AUTO_TRIP_CITIES, TRAVEL_STYLES, TRIP_DAYS_MAX } from '~/utils/autoGenerateTrip'
+import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
 
 const props = defineProps<{
   /** 輸入框 id 前綴（首頁、彈窗同時存在時不重複） */
@@ -83,8 +85,21 @@ const {
   addWishlistPlace,
   removeWishlistPlace,
   selectHotel,
-  clearHotel
+  clearHotel,
+  transportMode,
+  selectTransportMode,
+  bookingImport,
+  bookingImportSummary,
+  applyCreatorBookingImport,
+  clearCreatorBookingImport
 } = creator
+
+// 訂位截圖：跟規劃器第 2 步同一個匯入視窗，建立時天數跟著截圖改
+const showBookingImport = ref(false)
+function onBookingImport(sel: Parameters<typeof applyCreatorBookingImport>[0]) {
+  applyCreatorBookingImport(sel)
+  showBookingImport.value = false
+}
 
 const showPreferences = ref(false)
 const showTripFacts = ref(false)
@@ -93,6 +108,7 @@ const showTripFacts = ref(false)
 // 這是拆兩塊的重點：藏起來沒關係，藏得讓人以為沒東西要填才是問題。
 const tripFactTags = computed<string[]>(() => {
   if (localRoute.value) return ['只排當地，不排航班住宿']
+  if (bookingImport.value) return ['已讀訂位截圖']
   const tags = [`班機：${flightTimeTouched.value ? '已填' : '午去午回估算'}`]
   if (canPickHotel.value) tags.push(`飯店：${selectedHotel.value ? '已選' : '未填'}`)
   return tags
@@ -208,33 +224,23 @@ function toggleWishPlace(place: Place) {
       </div>
     </div>
 
-    <!-- 日期與天數 -->
-    <div class="rounded-[20px] border border-[#C9D6DF] bg-white p-2 shadow-[0_14px_40px_-24px_rgba(30,50,64,0.22)]">
-      <div class="grid grid-cols-2 items-center divide-x divide-[#E6EEF3]">
-        <div class="px-3 py-2 sm:px-5 sm:py-2.5">
-          <label :for="id('date')" class="text-label block text-[#566C7C]">出發日期</label>
-          <input
-            :id="id('date')"
-            v-model="startDate"
-            type="date"
-            class="text-body mt-0.5 h-9 w-full cursor-pointer bg-transparent font-mono-num text-[#1E3240] focus:outline-none"
-          />
-        </div>
-        <div class="px-3 py-2 sm:px-5 sm:py-2.5">
-          <label :for="id('days')" class="text-label block text-[#566C7C]">天數</label>
-          <div class="relative">
-            <select
-              :id="id('days')"
-              :value="selectedDays"
-              class="text-body mt-0.5 h-9 w-full min-w-0 cursor-pointer appearance-none bg-transparent pl-0.5 pr-6 font-mono-num text-[#1E3240] focus:outline-none"
-              @change="selectDays(Number(($event.target as HTMLSelectElement).value))"
-            >
-              <option v-for="d in TRIP_DAYS_MAX" :key="d" :value="d">{{ d }} 天 {{ d - 1 }} 夜</option>
-            </select>
-            <ChevronIcon class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#566C7C]" />
-          </div>
-        </div>
-      </div>
+    <!-- 出發日期｜回程日期：有日期的人不用自己算天數，下面自動寫「共 N 天 N−1 夜」 -->
+    <div class="text-left">
+      <h2 class="text-card font-bold text-[#1E3240]">日期</h2>
+      <TripDateRangeField
+        class="mt-2"
+        :id-prefix="id('trip')"
+        :start-date="startDate"
+        :days="selectedDays"
+        @update:start-date="(v) => { startDate = v }"
+        @update:days="selectDays"
+      />
+    </div>
+
+    <!-- 主要移動方式：會影響每一天的排法，直接擺出來，不收進選填區（容易略過，進去才發現要一天一天改） -->
+    <div v-if="!isCustomDestination" class="text-left">
+      <h2 class="text-card font-bold text-[#1E3240]">怎麼移動</h2>
+      <TransportModePicker class="mt-2" :model-value="transportMode" @update:model-value="selectTransportMode" />
     </div>
 
     <!-- 行程類型：只排當地會關掉航班、住宿與機場安排，是決定整趟形狀的選擇，
@@ -426,8 +432,39 @@ function toggleWishPlace(place: Place) {
             <path d="M20.6 4.1 9.8 14" />
           </svg>
       </template>
-        <!-- 下榻飯店：兩個城市各放一間暫定住宿，不給填 -->
-        <div v-if="canPickHotel" class="space-y-2">
+        <!-- 已經訂好了：上傳訂位截圖，一次填好日期、班機、飯店（跟規劃器第 2 步同一套） -->
+        <div v-if="!localRoute" class="space-y-2">
+          <button
+            v-if="!bookingImport"
+            type="button"
+            class="text-body flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#4A6B5D]/40 bg-[#F1F6F3] font-medium text-[#2F4A3E] transition-colors hover:border-[#4A6B5D]"
+            data-testid="creator-booking-import"
+            @click="showBookingImport = true"
+          >
+            <span aria-hidden="true">📷</span> 已經訂好了？用訂位截圖自動填
+          </button>
+          <div v-else class="rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" data-testid="creator-booking-summary">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-label">已讀訂位截圖，建好行程後自動填進去</p>
+              <button type="button" class="text-label shrink-0 text-[#566C7C] underline hover:text-[#1E3240]" @click="clearCreatorBookingImport">不要用</button>
+            </div>
+            <ul class="text-desc mt-1 space-y-0.5">
+              <li v-for="line in bookingImportSummary" :key="line" class="break-words">{{ line }}</li>
+            </ul>
+          </div>
+          <BookingImportSheet
+            :open="showBookingImport"
+            :applying="false"
+            :start-date="startDate"
+            :days-count="selectedDays"
+            adjust-days
+            @close="showBookingImport = false"
+            @apply="onBookingImport"
+          />
+        </div>
+
+        <!-- 下榻飯店：兩個城市各放一間暫定住宿，不給填；截圖讀到飯店就用截圖的 -->
+        <div v-if="canPickHotel && !bookingImport?.hotels.length" class="space-y-2">
           <div class="flex items-center justify-between">
             <p class="text-label text-[#566C7C]">下榻飯店（選填）</p>
             <button v-if="selectedHotel" type="button" class="text-label text-[#566C7C] underline hover:text-[#1E3240]" @click="clearHotel">清除</button>

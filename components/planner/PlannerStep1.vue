@@ -2,8 +2,9 @@
 // STEP 1：目的地、日期與移動方式（自規劃器主檔拆出）
 import { AUTO_TRIP_CITIES, TRAVEL_STYLES, TRIP_DAYS_MAX } from '~/utils/autoGenerateTrip'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
-import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
+import TripDateRangeField from '~/components/ui/TripDateRangeField.vue'
+import TransportModePicker from '~/components/ui/TransportModePicker.vue'
 import { MULTI_CITY_MIN_DAYS, comboIdFor, comboParts, comboPartners } from '~/data/cityCombos'
 import { getAvailableInterestTags } from '~/data/interestTags'
 import { mustDoOptionsFor } from '~/data/mustDoOptions'
@@ -35,6 +36,7 @@ const emit = defineEmits<{
   (e: 'enableCustom'): void
   (e: 'changeCustomDestination', value: string): void
   (e: 'setDays', count: number): void
+  (e: 'setTransportMode', mode: 'transit' | 'car' | 'taxi'): void
   (e: 'toggleInterest', id: string): void
 }>()
 
@@ -92,17 +94,7 @@ const travelMonth = computed(() => {
 const hasMustDoList = computed(() => mustDoOptionsFor(props.state.cityId).length > 0)
 const interestTags = computed(() => getAvailableInterestTags(travelMonth.value, props.state.cityId))
 
-const TRANSPORT_MODES = [
-  { id: 'transit', label: '大眾運輸' },
-  { id: 'car', label: '自駕' },
-  { id: 'taxi', label: '計程車' },
-] as const
 
-function onDaysChange(ev: Event) {
-  emit('setDays', Number((ev.target as HTMLSelectElement).value))
-  // 要確認才刪天數時先跳回目前天數，確認後 state 變了再跟著更新
-  ;(ev.target as HTMLSelectElement).value = String(props.state.days.length)
-}
 
 // 自訂目的地解析結果：顯示「已解析：時區／機場」或「查無」提示
 const customDestinationInfo = computed(() => {
@@ -189,38 +181,16 @@ const customDestinationInfo = computed(() => {
           </div>
         </div>
 
-        <!-- 日期與天數 -->
+        <!-- 出發日期｜回程日期（天數自動算） -->
         <div>
-          <div class="rounded-xl border border-[#D7E1E8] bg-white">
-            <div class="grid grid-cols-2 items-center divide-x divide-[#E6EEF3]">
-              <div class="px-3 py-2 sm:px-5 sm:py-2.5">
-                <label for="step1-date" class="text-label block text-[#566C7C]">出發日期</label>
-                <input
-                  id="step1-date"
-                  v-model="state.startDate"
-                  :disabled="readonly"
-                  type="date"
-                  class="text-body mt-0.5 h-9 w-full cursor-pointer bg-transparent font-mono-num text-[#1E3240] focus:outline-none"
-                  @change="state.startDateIsDefault = false"
-                />
-              </div>
-              <div class="px-3 py-2 sm:px-5 sm:py-2.5">
-                <label for="step1-days" class="text-label block text-[#566C7C]">天數</label>
-                <div class="relative">
-                  <select
-                    id="step1-days"
-                    :value="state.days.length"
-                    :disabled="readonly"
-                    class="text-body mt-0.5 h-9 w-full min-w-0 cursor-pointer appearance-none bg-transparent pl-0.5 pr-6 font-mono-num text-[#1E3240] focus:outline-none"
-                    @change="onDaysChange"
-                  >
-                    <option v-for="d in TRIP_DAYS_MAX" :key="d" :value="d">{{ d }} 天 {{ d - 1 }} 夜</option>
-                  </select>
-                  <ChevronIcon class="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#566C7C]" />
-                </div>
-              </div>
-            </div>
-          </div>
+          <TripDateRangeField
+            id-prefix="step1"
+            :start-date="state.startDate || ''"
+            :days="state.days.length"
+            :disabled="readonly"
+            @update:start-date="(v) => { state.startDate = v; state.startDateIsDefault = false }"
+            @update:days="(n) => emit('setDays', n)"
+          />
           <p v-if="state.startDateIsDefault" class="text-desc mt-1.5 text-[#8A5A00]" data-testid="start-date-default">你貼的行程沒寫出發日，先用預設日期，改成你的出發日就好。</p>
         </div>
 
@@ -265,24 +235,8 @@ const customDestinationInfo = computed(() => {
         <!-- 主要移動方式 -->
         <div>
           <h3 class="text-card font-bold text-[#1E3240]">主要移動方式</h3>
-          <div class="mt-2 grid grid-cols-3 gap-1.5 sm:max-w-md" role="group" aria-label="主要移動方式">
-            <button
-              v-for="mode in TRANSPORT_MODES"
-              :key="mode.id"
-              type="button"
-              :disabled="readonly"
-              class="text-desc h-11 rounded-xl border transition-colors"
-              :class="
-                state.transportMode === mode.id
-                  ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]'
-                  : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'
-              "
-              :aria-pressed="state.transportMode === mode.id"
-              @click="state.transportMode = mode.id"
-            >
-              {{ mode.label }}
-            </button>
-          </div>
+          <p class="text-desc mt-0.5 text-[#566C7C]">整趟每一天都用這個；某一天不一樣，到時間軸那天的「⋯」改。</p>
+          <TransportModePicker class="mt-2" :model-value="state.transportMode" :disabled="readonly" @update:model-value="(m) => emit('setTransportMode', m)" />
         </div>
       </div>
     </section>

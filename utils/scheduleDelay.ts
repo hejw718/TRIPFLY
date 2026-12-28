@@ -389,7 +389,7 @@ export interface JourneyDateContext {
   isDayFuture: boolean
 }
 
-function dateStrToUtcDay(dateStr: string): number | null {
+export function dateStrToUtcDay(dateStr: string): number | null {
   const parts = dateStr.split('-').map(Number)
   if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
   return Math.round(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000)

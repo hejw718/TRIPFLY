@@ -19,6 +19,8 @@ const props = defineProps<{
   applying: boolean;
   startDate?: string;
   daysCount: number;
+  /** 建立新行程：天數跟著截圖改（規劃器裡是提醒到第一步改） */
+  adjustDays?: boolean;
 }>();
 const emit = defineEmits<{
   close: [];
@@ -121,6 +123,8 @@ const effectiveStartDate = computed(() =>
 const daysMismatch = computed(() =>
   dates.value.days && dates.value.days !== props.daysCount ? dates.value.days : 0,
 );
+/** 入住第幾天用的行程天數：建立新行程時天數會跟著截圖改 */
+const effectiveDays = computed(() => (props.adjustDays && daysMismatch.value ? daysMismatch.value : props.daysCount));
 
 function legLabel(seg?: FlightSegment) {
   if (!seg) return "";
@@ -132,10 +136,10 @@ function legLabel(seg?: FlightSegment) {
 function stayLabel(i: number) {
   const h = extract.value?.hotels[i];
   if (!h) return "";
-  const stay = hotelStayDays(h, effectiveStartDate.value, props.daysCount);
+  const stay = hotelStayDays(h, effectiveStartDate.value, effectiveDays.value);
   const range = [h.checkInDate, h.checkOutDate].filter(Boolean).map((d) => d!.slice(5).replace("-", "/")).join(" – ");
   const days = stay
-    ? `第 ${stay.checkInDay} 天入住、第 ${Math.min(stay.checkOutDay, props.daysCount + 1)} 天退房`
+    ? `第 ${stay.checkInDay} 天入住、第 ${Math.min(stay.checkOutDay, effectiveDays.value + 1)} 天退房`
     : h.checkInDate
       ? "日期不在行程內，先當整趟都住這間"
       : "截圖沒寫日期，先當整趟都住這間";
@@ -155,12 +159,13 @@ const selection = computed<BookingImportSelection>(() => {
   return {
     flightPatch: Object.keys(patch).length ? patch : undefined,
     startDate: useStartDate.value ? suggestedStartDate.value || undefined : undefined,
+    ...(props.adjustDays && daysMismatch.value ? { days: daysMismatch.value } : {}),
     hotels: ex.hotels.filter((_, i) => hotelChecked.value[i]),
   };
 });
 
 const canApply = computed(
-  () => Boolean(selection.value.flightPatch || selection.value.startDate || selection.value.hotels.length),
+  () => Boolean(selection.value.flightPatch || selection.value.startDate || selection.value.days || selection.value.hotels.length),
 );
 </script>
 
@@ -232,7 +237,8 @@ const canApply = computed(
         </label>
 
         <p v-if="daysMismatch" class="text-desc rounded-xl bg-[#FFF7E6] px-3 py-2 text-[#8A5A00]">
-          截圖的旅程是 {{ daysMismatch }} 天，行程目前是 {{ daysCount }} 天；需要的話到第一步調整天數。
+          <template v-if="adjustDays">截圖的旅程是 {{ daysMismatch }} 天，天數會跟著改成 {{ daysMismatch }} 天 {{ daysMismatch - 1 }} 夜。</template>
+          <template v-else>截圖的旅程是 {{ daysMismatch }} 天，行程目前是 {{ daysCount }} 天；需要的話到第一步調整天數。</template>
         </p>
 
         <div class="flex flex-wrap justify-end gap-2 border-t border-[#E6EEF3] pt-3">
