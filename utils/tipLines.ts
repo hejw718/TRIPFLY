@@ -4,7 +4,7 @@
 export function tipLines(tips?: string | null): string[] {
   if (!tips) return []
   const lines: string[] = []
-  for (const seg of tips.split(/[；。]/)) {
+  for (const seg of tips.split(/[；。\n]/)) {
     const s = seg.trim()
     if (!s) continue
     if (s.length <= 45) {

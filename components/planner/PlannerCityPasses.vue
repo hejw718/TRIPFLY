@@ -45,7 +45,7 @@ const { trackEvent } = useAnalytics();
           本路線常用票券
         </h2>
         <p class="text-desc text-[#736862]">
-          依站點／路段精準標記：景點票只綁付費站點，交通票只綁適用路段。
+          買好的標起來，套用到哪天也一起標。
         </p>
       </div>
 
@@ -70,6 +70,21 @@ const { trackEvent } = useAnalytics();
                 </span>
               </p>
             </div>
+          </div>
+
+          <!-- 已持有此套票時，提供購買／憑證網址輸入欄 -->
+          <div v-if="owned && !readonly" class="pt-0.5">
+            <input
+        aria-label="貼上套票購買／電子憑證網址"
+              :value="ownedLink"
+              type="url"
+              placeholder="貼上憑證網址，之後一鍵開啟"
+              class="text-body input input-sm w-full"
+              @input="emit('updateLink', pass.id, ($event.target as HTMLInputElement).value)"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
             <a
               v-if="owned && normalizeTicketUrl(ownedLink)"
               :href="normalizeTicketUrl(ownedLink)"
@@ -101,22 +116,8 @@ const { trackEvent } = useAnalytics();
             >
               購票 <ExternalIcon />
             </a>
-          </div>
-
-          <!-- 已持有此套票時，提供購買／憑證網址輸入欄 -->
-          <div v-if="owned && !readonly" class="pt-0.5">
-            <input
-        aria-label="貼上套票購買／電子憑證網址"
-              :value="ownedLink"
-              type="url"
-              placeholder="貼上套票購買／電子憑證網址（點右上可直接開啟）"
-              class="text-body input input-sm w-full"
-              @input="emit('updateLink', pass.id, ($event.target as HTMLInputElement).value)"
-            />
-          </div>
-
-          <div v-if="!readonly" class="flex items-center justify-between gap-2">
             <button
+              v-if="!readonly"
               type="button"
               class="text-desc underline underline-offset-2 transition-colors"
               :class="
@@ -129,6 +130,7 @@ const { trackEvent } = useAnalytics();
               {{ owned ? "✓ 我已購買（點此取消）" : "我已購買此套票" }}
             </button>
             <button
+              v-if="!readonly"
               type="button"
               class="shrink-0 border font-medium px-2.5 transition-colors btn-h-sm"
               :class="

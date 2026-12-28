@@ -144,7 +144,7 @@ const advancedSummary = computed(() => {
     </div>
 
     <!-- 既有備註預覽（若有連結可一鍵補定位） -->
-    <div v-if="note" class="text-desc flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#DCEFE0]/55 border-l-2 border-[#4A6B5D] px-3 py-2 text-[#385347]">
+    <div v-if="note" class="text-desc flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#DCEFE0]/55 px-3 py-2 text-[#385347]">
       <span class="min-w-0 break-all">{{ note }}</span>
       <button v-if="!readonly && unlocated && noteHasMapsLink" type="button" :disabled="relocating" class="text-desc shrink-0 font-medium text-[#4A6B5D] underline underline-offset-4 disabled:opacity-50" @click="emit('relocateFromNote', note)">{{ relocating ? "定位中…" : "依此連結補定位" }}</button>
     </div>

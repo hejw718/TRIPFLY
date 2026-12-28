@@ -27,7 +27,7 @@ function handleClick() {
 </script>
 
 <template>
-  <div v-if="isDirect" class="bg-[#FAF8F3] border border-[#DDD3C4] border-l-[3px] border-l-[#B84A27] px-4 py-3.5">
+  <div v-if="isDirect" class="bg-[#FAF8F3] border border-[#DDD3C4] px-4 py-3.5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
         <div class="flex items-center gap-2 text-mini">

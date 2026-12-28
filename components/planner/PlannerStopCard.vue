@@ -6,7 +6,7 @@ import { stopCategoryIcon } from "~/utils/stopNoteSections";
 import { tipLines } from "~/utils/tipLines";
 import type { Place, PlaceTicketInfo } from "~/types/travel";
 
-defineProps<{
+const props = defineProps<{
   place: Place;
   idx: number;
   readonly: boolean;
@@ -39,6 +39,12 @@ defineEmits<{
   drop: [idx: number];
   dragend: [];
 }>();
+// 備註顯示：交通段已寫移動方式，備註裡重複的「移動：…」拿掉；一句一行
+const noteLines = computed(() => {
+  if (!props.note) return []
+  const cleaned = props.note.replace(/移動[:：][^。；\n]*[。；]?/g, '').trim()
+  return tipLines(cleaned)
+})
 </script>
 
 <template>
@@ -57,9 +63,9 @@ defineEmits<{
     isPlaceholder
       ? 'border-dashed border-[#A89C90] bg-[#FAF8F3]/70'
       : isMeal
-      ? 'border-l-[3px] border-l-[#B84A27] bg-[#FAF8F3]'
+      ? 'bg-[#FAF8F3]'
       : isHotel
-        ? 'border-l-[3px] border-l-[#4A6B5D] bg-[#DCEFE0]'
+        ? 'bg-[#DCEFE0]'
         : '',
   ]"
   @dragstart="$emit('dragstart', idx, $event)"
@@ -97,7 +103,7 @@ defineEmits<{
       </span>
 
       <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap pr-14">
           <span
             v-if="delayedStop"
             class="text-desc font-mono-num font-semibold px-2 py-0.5 border"
@@ -170,10 +176,10 @@ defineEmits<{
             {{ displayName }}
           </h3>
           <!-- 暫定住宿也要露出備註：抵達日的「先到住宿寄放行李」說明這 30 分鐘在做什麼 -->
-          <p v-if="isPlaceholder && note" class="text-desc w-full text-[#736862]">{{ note }}</p>
+          <div v-if="isPlaceholder && noteLines.length" class="text-desc w-full text-[#736862]"><p v-for="(line, i) in noteLines" :key="i">{{ line }}</p></div>
           <p v-if="isPlaceholder" class="text-desc w-full text-[#736862]">點此填入你的飯店，路線與時間會更準</p>
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
-          <p v-else-if="note" class="text-desc w-full text-[#736862]">{{ note }}</p>
+          <div v-else-if="noteLines.length" class="text-desc w-full text-[#736862]"><p v-for="(line, i) in noteLines" :key="i">{{ line }}</p></div>
           <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#736862]">{{ place.summary }}</p>
           <div v-if="place.tips" class="text-desc w-full text-[#7A4A12]"><p v-for="(line, i) in tipLines(place.tips)" :key="i">⚠️ {{ line }}</p></div>
           <a
@@ -230,7 +236,7 @@ defineEmits<{
         <slot />
       </div>
     </div>
-    <button v-if="!readonly" type="button" class="shrink-0 rounded-full border border-[#EDE6DA] bg-transparent px-3 font-medium text-[#A89C90] transition-colors hover:border-[#3D2C24] hover:bg-white hover:text-[#3D2C24] btn-h-sm" @click="$emit('open', idx)">✏️ 調整</button>
+    <button v-if="!readonly" type="button" class="absolute right-2 top-1.5 z-10 inline-flex min-h-[32px] items-center px-1.5 text-label font-medium text-[#A89C90] transition-colors hover:text-[#3D2C24]" @click="$emit('open', idx)">✏️ 調整</button>
   </div>
 </div>
 </template>

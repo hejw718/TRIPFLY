@@ -1662,7 +1662,7 @@ onBeforeUnmount(() => {
                 <div
                   v-if="privateBookings[stay.id]"
                   data-testid="handbook-hotel-booking"
-                  class="mt-1.5 space-y-0.5 border-l-2 border-[#4A6B5D]/40 pl-2 text-[#385347]"
+                  class="mt-1.5 space-y-0.5 pl-2 text-[#385347]"
                 >
                   <p v-if="hotelBookingSummary(privateBookings[stay.id])" class="min-w-0 break-words">
                     🔒 {{ hotelBookingSummary(privateBookings[stay.id]) }}

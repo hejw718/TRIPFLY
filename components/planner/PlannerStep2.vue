@@ -472,7 +472,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                     <div
                       v-if="!readonly && hotelBooking(stay.id)"
                       data-testid="hotel-booking-summary"
-                      class="text-desc mt-1 space-y-0.5 border-l-2 border-[#4A6B5D]/40 pl-2 text-[#385347]"
+                      class="text-desc mt-1 space-y-0.5 pl-2 text-[#385347]"
                     >
                       <p v-if="hotelBookingSummary(hotelBooking(stay.id))" class="min-w-0 break-words">
                         🔒 {{ hotelBookingSummary(hotelBooking(stay.id)) }}

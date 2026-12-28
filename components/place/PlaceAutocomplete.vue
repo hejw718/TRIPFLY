@@ -21,6 +21,8 @@ const props = defineProps<{
   // 這趟行程既有的地點（自訂站點＋住宿）：搜尋要找得到，
   // 例如把昨晚住的飯店加成今早早餐站，不必手動新增無座標的自訂地點
   extraPlaces?: Place[]
+  // 加景點 sheet 的 tab：景點只出景點、餐別出餐廳、住宿出住宿（不傳＝全部）
+  kind?: 'spot' | 'breakfast' | 'lunch' | 'dinner' | 'hotel'
 }>()
 
 const emit = defineEmits<{
@@ -59,6 +61,13 @@ function getDistFromAnchor(lat: number, lng: number): number | null {
 }
 
 // 即時過濾本地推薦池；複合目的地拆城市合併，未知自訂目的地才走全球搜尋
+function matchesKind(category: string): boolean {
+  if (!props.kind) return true
+  if (props.kind === 'hotel') return category === '住宿區域'
+  if (props.kind === 'spot') return !['知名餐廳', '住宿區域', '交通樞紐'].includes(category)
+  return category === '知名餐廳' // 早餐/午餐/晚餐
+}
+
 const localMatches = computed(() => {
   const kw = keyword.value.trim()
   const seen = new Set<string>()
@@ -68,7 +77,7 @@ const localMatches = computed(() => {
     ...getRecommendedPlacesForDestination(props.cityId, props.customCity)
   ].filter((p) => {
     const nameKey = p.name.trim().toLowerCase()
-    if (seen.has(p.id) || seenNames.has(nameKey) || props.excludeIds?.includes(p.id) || p.category === '交通樞紐') return false
+    if (seen.has(p.id) || seenNames.has(nameKey) || props.excludeIds?.includes(p.id) || p.category === '交通樞紐' || !matchesKind(p.category)) return false
     seen.add(p.id)
     seenNames.add(nameKey)
     return true
@@ -98,7 +107,7 @@ const localMatches = computed(() => {
 
 // 線上候選同樣依距離由近到遠排序
 const sortedRemoteCandidates = computed(() => {
-  const list = remoteCandidates.value.map((cand) => ({
+  const list = remoteCandidates.value.filter((cand) => matchesKind(cand.category)).map((cand) => ({
     cand,
     distanceKm: getDistFromAnchor(cand.lat, cand.lng)
   }))

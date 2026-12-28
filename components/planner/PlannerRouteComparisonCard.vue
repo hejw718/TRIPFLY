@@ -49,7 +49,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="paper-panel scroll-mt-20 border-l-[3px] border-l-[#B84A27] p-3 space-y-3 sm:p-4">
+  <div class="paper-panel scroll-mt-20 p-3 space-y-3 sm:p-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <p class="text-desc font-mono-num font-semibold text-[#B84A27] tracking-wide">

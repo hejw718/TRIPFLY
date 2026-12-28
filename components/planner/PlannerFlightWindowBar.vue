@@ -13,8 +13,8 @@ defineProps<{
   class="text-desc border px-4 py-3 space-y-1"
   :class="
     check.status === 'warn'
-      ? 'bg-[#FDF6F3] border-[#B84A27]/40 border-l-[3px] border-l-[#B84A27]'
-      : 'bg-[#FCF6EC] border-[#B45309]/40 border-l-[3px] border-l-[#B45309]'
+      ? 'bg-[#FDF6F3] border-[#B84A27]/40'
+      : 'bg-[#FCF6EC] border-[#B45309]/40'
   "
 >
   <div class="flex flex-wrap items-baseline justify-between gap-2">

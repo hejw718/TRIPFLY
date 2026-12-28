@@ -36,8 +36,7 @@ export const CITY_GUIDES: CityGuide[] = [
     seoTitle: '釜山交通與票券懶人包：金海機場到市區、釜山通行證比較',
     seoDescription:
       '整理金海國際機場到西面與海雲台最快交通方式、Visit Busan Pass 划算度比較表。',
-    intro:
-      '釜山景點橫跨東西兩側（甘川洞在西、海雲台在東），選對機場進城方式與交通票券，能直接省下 1.5 小時以上的移動與排隊時間。',
+    intro: '甘川洞在西、海雲台在東。先選住哪區，進城和票券一次搞定。',
     airportName: '金海國際機場（PUS）',
     airportRoutes: [
       {

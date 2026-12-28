@@ -42,7 +42,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
 
 <template>
   <div
-    class="text-desc bg-[#DCEFE0] border border-[#4A6B5D]/30 border-l-[3px] border-l-[#4A6B5D] px-3.5 py-2.5 space-y-1.5"
+    class="text-desc bg-[#DCEFE0] border border-[#4A6B5D]/30 px-3.5 py-2.5 space-y-1.5"
   >
       <div class="flex items-center justify-between gap-2">
         <span class="text-mini font-mono-num uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">

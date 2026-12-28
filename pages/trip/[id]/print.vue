@@ -285,7 +285,7 @@ onMounted(async () => {
                     {{ stop.localLabel }}
                   </p>
 
-                  <p v-if="stop.note" class="text-xs font-medium text-[#171717] bg-[#F5F5F5] px-2 py-1 border-l-2 border-[#171717] break-words print:bg-transparent">
+                  <p v-if="stop.note" class="text-xs font-medium text-[#171717] bg-[#F5F5F5] px-2 py-1 break-words print:bg-transparent">
                     備註：{{ stop.note }}
                   </p>
 

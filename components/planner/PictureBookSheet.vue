@@ -356,7 +356,7 @@ const headerTransportKind = computed(() =>
         class="space-y-4 print:block"
       >
         <!-- 航班卡片 -->
-        <div v-if="showFlightCard" class="rounded-3xl bg-[#B9DAA5]/40 border-[3px] border-l-[10px] border-[#3E3A39] border-l-[#B9DAA5] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2">
+        <div v-if="showFlightCard" class="rounded-3xl bg-[#B9DAA5]/40 border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2">
           <div class="flex items-center justify-between">
             <span class="inline-block rounded-full bg-[#B9DAA5] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
               ✈ 航班資訊
@@ -381,7 +381,7 @@ const headerTransportKind = computed(() =>
         </div>
 
         <!-- 住宿資訊卡片 -->
-        <div v-if="showHotelCard" class="rounded-3xl bg-[#A8D3E6]/40 border-[3px] border-l-[10px] border-[#3E3A39] border-l-[#A8D3E6] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2.5">
+        <div v-if="showHotelCard" class="rounded-3xl bg-[#A8D3E6]/40 border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2.5">
           <span class="inline-block rounded-full bg-[#A8D3E6] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
             🏠 住宿資訊
           </span>
@@ -404,7 +404,7 @@ const headerTransportKind = computed(() =>
         <!-- 使用套票 -->
         <div
           v-if="usedPassesSummary.length > 0"
-          class="rounded-3xl bg-[#B9DAA5]/35 border-[3px] border-l-[10px] border-[#3E3A39] border-l-[#B9DAA5] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2"
+          class="rounded-3xl bg-[#B9DAA5]/35 border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2"
         >
           <span class="inline-block rounded-full bg-[#B9DAA5] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
             本趟票券
@@ -456,7 +456,7 @@ const headerTransportKind = computed(() =>
               aria-hidden="true"
             />
             <div
-              class="rounded-3xl bg-white border-[3px] border-l-[10px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-1.5"
+              class="rounded-3xl bg-white border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-1.5"
               :style="{ borderLeftColor: categoryColor(item) }"
             >
               <div class="flex flex-wrap items-center justify-between gap-2">

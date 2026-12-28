@@ -49,7 +49,8 @@ defineEmits<{
         :near-label="nearPlace?.name"
         :exclude-ids="excludeIds"
         :extra-places="extraPlaces"
-        :placeholder="`搜尋${cityLabel}景點、餐廳或地標…`"
+        :kind="kind"
+        :placeholder="`搜尋${cityLabel}${kind === 'hotel' ? '住宿' : kind === 'spot' ? '景點' : '餐廳'}…`"
         @select="(pl, isCustom) => $emit('select', pl, isCustom)"
       />
       <button v-if="kind !== 'spot' && kind !== 'hotel'" type="button" class="text-desc shrink-0 self-start text-[#736862] underline underline-offset-4" @click="$emit('add-meal-placeholder')">還沒決定餐廳？先放空位</button>

@@ -130,7 +130,7 @@ async function saveRate() {
                 <span class="min-w-0 truncate">{{ line.expense.title || "一筆花費" }}</span>
                 <span class="font-mono-num shrink-0">{{ localFmt(line.shareLocal, line.expense) }}</span>
               </p>
-              <ul v-if="line.items.length" class="text-desc mt-0.5 space-y-0.5 border-l-2 border-[#DCEFE0] pl-2.5 text-[#736862]">
+              <ul v-if="line.items.length" class="text-desc mt-0.5 space-y-0.5 pl-2.5 text-[#736862]">
                 <li v-for="(it, j) in line.items" :key="j" class="flex justify-between gap-3">
                   <span class="min-w-0 truncate">{{ it.name }}<template v-if="it.sharedWith > 1">・{{ it.sharedWith }} 人分</template></span>
                   <span class="font-mono-num shrink-0">{{ Math.round(it.mineLocal).toLocaleString() }}</span>

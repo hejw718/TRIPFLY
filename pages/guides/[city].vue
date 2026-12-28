@@ -9,6 +9,7 @@ import { formatDurationZh } from '~/utils/routeMath'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { activeCoupons, couponHref } from '~/data/koreaCoupons'
 import { breadcrumbDestinationLabel } from '~/utils/breadcrumbLabel'
+import { CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
 
 const route = useRoute()
 const { trackEvent } = useAnalytics()
@@ -68,7 +69,12 @@ function handlePassClick(passName: string) {
   })
 }
 
-// 封面用站內清單同批柔和實景圖，跟輕手帳米白深綠協調（外連高飽和圖會打架）
+// 釜山頁首用站內城市插畫當主視覺（使用者 2026-12-28 指定不要實體圖）；其他城市維持實景封面
+const heroIllustration = computed(() =>
+  citySlug.value === 'busan' ? CITY_ILLUSTRATIONS.busan : undefined
+)
+
+// 其他城市封面用站內清單同批柔和實景圖，跟輕手帳米白深綠協調（外連高飽和圖會打架）
 const GUIDE_COVER_IMAGES: Record<string, string> = {
   busan: '/covers/pool-busan.webp',
   kansai: '/covers/pool-kansai.webp',
@@ -156,10 +162,13 @@ onBeforeUnmount(() => {
 
     </div>
 
-    <!-- 標題區塊 ＋ 實景封面大圖 -->
-    <header class="guide-hero -mx-5 space-y-6 px-5 pb-8 pt-2 sm:-mx-8 sm:px-8">
+    <!-- 標題區塊：釜山用城市插畫主視覺（左文右圖），其他城市實景封面 -->
+    <header
+      class="guide-hero -mx-5 px-5 pb-8 pt-2 sm:-mx-8 sm:px-8"
+      :class="heroIllustration ? 'grid items-center gap-6 sm:grid-cols-[1.15fr_0.85fr]' : 'space-y-6'"
+    >
       <div class="space-y-3">
-        <p class="flex flex-wrap gap-1.5">
+        <p v-if="!heroIllustration" class="flex flex-wrap gap-1.5">
           <span
             v-for="pill in airportPills"
             :key="pill"
@@ -173,7 +182,19 @@ onBeforeUnmount(() => {
           {{ guide.intro }}
         </p>
       </div>
-      <figure class="overflow-hidden rounded-[24px] border-[1.5px] border-[#3D2C24] bg-[#EDE6DA] shadow-[0_3px_0_#3D2C24]">
+      <figure
+        v-if="heroIllustration"
+        class="doodle-card flex items-center justify-center bg-[#F6F1E7] px-6 py-5"
+      >
+        <img
+          :src="heroIllustration"
+          :alt="`${guide.cityName}城市插畫：廣安大橋、燈塔與彩色屋`"
+          width="420"
+          height="315"
+          class="w-full max-w-[360px]"
+        />
+      </figure>
+      <figure v-else class="overflow-hidden rounded-[24px] border-[1.5px] border-[#3D2C24] bg-[#EDE6DA] shadow-[0_3px_0_#3D2C24]">
         <div class="aspect-[16/10] w-full overflow-hidden sm:aspect-[21/9]">
           <img
             :src="GUIDE_COVER_IMAGES[guide.cityId] || GUIDE_COVER_IMAGES.kansai"
@@ -185,12 +206,12 @@ onBeforeUnmount(() => {
     </header>
 
     <!-- 三步決策：住哪區→Pass 試算→優惠 FAQ→排進行程 -->
-    <div v-if="decisionConfig" class="my-8">
+    <div v-if="decisionConfig" class="mb-10 mt-2">
       <CityDecisionFlow :guide="guide" :config="decisionConfig" :coupons="cityCoupons" />
     </div>
 
-    <!-- 首屏下方廣告 -->
-    <div class="my-8">
+    <!-- 首屏下方廣告（有三步決策的城市不放，避免主線被打斷） -->
+    <div v-if="!decisionConfig" class="my-8">
       <AdsAdSlot
         variant="hero-below"
         slot-label="指南頁首屏下方橫幅廣告"
@@ -203,16 +224,13 @@ onBeforeUnmount(() => {
       class="sticky top-[108px] z-20 -mx-5 mb-9 border-y-[1.5px] border-[#3D2C24] bg-[#FAF8F3] px-5 sm:-mx-8 sm:px-8 md:top-[72px]"
     >
       <div class="-mx-5 flex items-center gap-2 overflow-x-auto px-5 py-2.5 text-label no-scrollbar sm:-mx-8 sm:px-8">
-        <span class="text-mini tracking-wider text-[#A89C90] shrink-0">
-          快速跳轉
-        </span>
         <button
           v-for="tab in [
-            { id: 'airport', label: '機場到市區' },
+            { id: 'airport', label: '機場交通' },
             ...(guide.areas?.length ? [{ id: 'areas', label: '住哪一區' }] : []),
-            { id: 'passes', label: '交通票券比較' },
-            ...(cityCoupons.length ? [{ id: 'coupons', label: '購物優惠券' }] : []),
-            { id: 'guide-faq', label: '常見問題' }
+            { id: 'passes', label: '票券' },
+            ...(cityCoupons.length ? [{ id: 'coupons', label: '優惠' }] : []),
+            { id: 'guide-faq', label: 'FAQ' }
           ]"
           :key="tab.id"
           type="button"
@@ -230,12 +248,13 @@ onBeforeUnmount(() => {
     </nav>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-      <div class="lg:col-span-8 space-y-10">
+      <div class="lg:col-span-8 space-y-14">
         <!-- 機場進城方式 ＋ 路線示意圖 -->
-        <section id="airport" class="space-y-5 scroll-mt-40 md:scroll-mt-28">
-          <h2 class="text-section font-black tracking-tight text-[#3D2C24]">
-            {{ guide.airportName }} 至市區交通方式
-          </h2>
+        <component :is="decisionConfig ? 'details' : 'section'" id="airport" class="space-y-5 scroll-mt-40 md:scroll-mt-28">
+          <summary :class="decisionConfig ? 'flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3' : ''">
+            <h2 class="text-section font-black tracking-tight text-[#3D2C24]">機場到市區</h2>
+            <span v-if="decisionConfig" class="shrink-0 text-label font-semibold text-[#4A6B5D]">全部方式展開</span>
+          </summary>
 
           <!-- 每種方式一張卡；之前上面還有一份「方式一覽」列表，跟下面卡片內容重複，拿掉 -->
           <div class="space-y-4">
@@ -262,15 +281,18 @@ onBeforeUnmount(() => {
               />
             </div>
           </div>
-        </section>
+        </component>
 
         <!-- 住哪一區：區域簡介（有資料才顯示） -->
-        <section
+        <component :is="decisionConfig ? 'details' : 'section'"
           v-if="guide.areas?.length"
           id="areas"
           class="space-y-4 scroll-mt-40 md:scroll-mt-28"
         >
-          <h2 class="text-section font-black tracking-tight text-[#3D2C24]">住哪一區比較順路</h2>
+          <summary :class="decisionConfig ? 'flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3' : ''">
+            <h2 class="text-section font-black tracking-tight text-[#3D2C24]">住哪一區</h2>
+            <span v-if="decisionConfig" class="shrink-0 text-label font-semibold text-[#4A6B5D]">各區筆記展開</span>
+          </summary>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div
               v-for="area in guide.areas"
@@ -281,11 +303,14 @@ onBeforeUnmount(() => {
               <p class="text-desc text-[#736862]">{{ area.note }}</p>
             </div>
           </div>
-        </section>
+        </component>
 
         <!-- 交通卡比較（手機版圓角卡片零橫向捲動；電腦版完整比較表） -->
-        <section id="passes" class="space-y-4 scroll-mt-40 md:scroll-mt-28">
-          <h2 class="text-section font-black tracking-tight text-[#3D2C24]">交通卡與周遊券比較</h2>
+        <component :is="decisionConfig ? 'details' : 'section'" id="passes" class="space-y-4 scroll-mt-40 md:scroll-mt-28">
+          <summary :class="decisionConfig ? 'flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3' : ''">
+            <h2 class="text-section font-black tracking-tight text-[#3D2C24]">票券比一比</h2>
+            <span v-if="decisionConfig" class="shrink-0 text-label font-semibold text-[#4A6B5D]">價格表展開</span>
+          </summary>
 
           <!-- 已有三步決策模組的城市，試算在模組 STEP 2，這裡不重複放 -->
           <BusanPassCalculator v-if="citySlug === 'busan' && !decisionConfig" />
@@ -363,15 +388,18 @@ onBeforeUnmount(() => {
               </tbody>
             </table>
           </div>
-        </section>
+        </component>
 
         <!-- 購物優惠券：韓國觀光客優惠，過期自動隱藏 -->
-        <section
+        <component :is="decisionConfig ? 'details' : 'section'"
           v-if="cityCoupons.length > 0"
           id="coupons"
           class="space-y-4 scroll-mt-40 md:scroll-mt-28"
         >
-          <h2 class="text-section font-black tracking-tight text-[#3D2C24]">購物優惠券與退稅</h2>
+          <summary :class="decisionConfig ? 'flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3' : ''">
+            <h2 class="text-section font-black tracking-tight text-[#3D2C24]">優惠券</h2>
+            <span v-if="decisionConfig" class="shrink-0 text-label font-semibold text-[#4A6B5D]">怎麼用展開</span>
+          </summary>
           <div class="space-y-3">
             <div
               v-for="coupon in cityCoupons"
@@ -405,16 +433,16 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
-        </section>
+        </component>
 
         <!-- 常見問題：預設收合，只佔一行，點了才展開答案 -->
         <section id="guide-faq" class="scroll-mt-40 md:scroll-mt-28">
           <h2 class="pb-1 text-section font-black tracking-tight text-[#3D2C24]">
-            交通常見問題
+            常見問題
           </h2>
           <div class="divide-y divide-[#DDD3C4]">
             <details
-              v-for="faq in guide.faqs"
+              v-for="faq in (decisionConfig ? guide.faqs.slice(3) : guide.faqs)"
               :key="faq.question"
               class="group"
             >
@@ -441,10 +469,10 @@ onBeforeUnmount(() => {
 
         <div class="space-y-3 rounded-[28px] bg-[#1E4238] p-6 text-white">
           <h3 class="text-card font-black">
-            把查好的景點排進每日動線
+            排成你的行程
           </h3>
           <p class="text-desc leading-relaxed text-[#D9E2DA]">
-            免登入直接開啟我的行程，自由拖曳調整順序並檢視是否繞路。
+            免登入，順路排好每天動線。
           </p>
           <NuxtLink
             to="/my-trips"
