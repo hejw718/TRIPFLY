@@ -228,11 +228,48 @@ export function poolRegionId(place: PoolPlace): string | null {
   return defs.find((d) => d.match(place))?.id ?? null
 }
 
-/** 地區膠囊上的數字（可先套分類，數字跟點下去看到的一致） */
+export type PoolSceneTagSlug = '' | 'solo' | 'indoor' | 'senior' | 'stroller'
+
+export const POOL_SCENE_TAG_ITEMS: ReadonlyArray<{ slug: Exclude<PoolSceneTagSlug, ''>; label: string }> = [
+  { slug: 'solo', label: '一人友善' },
+  { slug: 'indoor', label: '雨天室內' },
+  { slug: 'senior', label: '長輩好走' },
+  { slug: 'stroller', label: '推車友善' }
+]
+
+const SCENE_TAG_BY_SLUG: Record<Exclude<PoolSceneTagSlug, ''>, string> = {
+  solo: '一人友善',
+  indoor: '雨天室內',
+  senior: '長輩好走',
+  stroller: '推車友善'
+}
+
+export function parsePoolSceneTag(raw: unknown): PoolSceneTagSlug {
+  const v = Array.isArray(raw) ? raw[0] : raw
+  if (v === 'solo' || v === 'indoor' || v === 'senior' || v === 'stroller') return v
+  if (typeof v === 'string') {
+    const hit = POOL_SCENE_TAG_ITEMS.find((item) => item.label === v)
+    if (hit) return hit.slug
+  }
+  return ''
+}
+
+export function poolSceneTagLabel(slug: PoolSceneTagSlug): string {
+  return slug ? SCENE_TAG_BY_SLUG[slug] : ''
+}
+
+export function placeHasSceneTag(place: Pick<Place, 'tags'>, slug: PoolSceneTagSlug): boolean {
+  if (!slug) return true
+  const label = SCENE_TAG_BY_SLUG[slug]
+  return (place.tags || []).includes(label)
+}
+
+/** 地區膠囊上的數字（可先套分類與場景標籤，數字跟點下去看到的一致） */
 export function poolRegionCounts(
   places: PoolPlace[],
   slug: string,
-  kind: PoolKind = 'all'
+  kind: PoolKind = 'all',
+  sceneTag: PoolSceneTagSlug = ''
 ): Record<string, number> {
   const counts: Record<string, number> = { all: 0 }
   for (const r of poolRegionsFor(slug)) counts[r.id] = 0
@@ -241,6 +278,7 @@ export function poolRegionCounts(
     if (kind === 'meal' && !isPoolRestaurant(p)) continue
     if (kind === 'snack' && !isPoolSnack(p)) continue
     if (kind === 'spot' && (isPoolRestaurant(p) || isPoolSnack(p))) continue
+    if (sceneTag && !placeHasSceneTag(p, sceneTag)) continue
     counts.all += 1
     const id = poolRegionId(p)
     if (id) counts[id] += 1
@@ -264,6 +302,49 @@ export function poolKindCounts(
     else counts.spot += 1
   }
   return counts
+}
+
+/** 場景標籤膠囊上的數字（可先套地區，與點下去看到的數量一致） */
+export function poolSceneTagCounts(
+  places: PoolPlace[],
+  slug: string,
+  region?: string
+): Record<Exclude<PoolSceneTagSlug, ''>, number> {
+  const counts: Record<Exclude<PoolSceneTagSlug, ''>, number> = {
+    solo: 0,
+    indoor: 0,
+    senior: 0,
+    stroller: 0
+  }
+  for (const p of places) {
+    if (p.poolSlug !== slug) continue
+    if (region && region !== 'all' && poolRegionId(p) !== region) continue
+    for (const item of POOL_SCENE_TAG_ITEMS) {
+      if ((p.tags || []).includes(item.label)) counts[item.slug] += 1
+    }
+  }
+  return counts
+}
+
+/** 照地區分組（無地區定義的城市整城一組，不硬分） */
+export function groupPoolByRegion(
+  rows: PoolPlace[],
+  slug: string
+): Array<{ id: string; label: string; rows: PoolPlace[] }> {
+  const regions = poolRegionsFor(slug)
+  if (!regions.length) {
+    return rows.length ? [{ id: 'all', label: '', rows }] : []
+  }
+  const byId = new Map<string, PoolPlace[]>()
+  for (const r of regions) byId.set(r.id, [])
+  for (const p of rows) {
+    const rid = poolRegionId(p)
+    const bucket = (rid && byId.get(rid)) || byId.get(regions[0].id)!
+    bucket.push(p)
+  }
+  return regions
+    .map((r) => ({ id: r.id, label: r.label, rows: byId.get(r.id) || [] }))
+    .filter((g) => g.rows.length > 0)
 }
 
 /** 城市清單依站數由多到少（以前是資料插入順序，等於隨機） */
@@ -322,7 +403,14 @@ export function splitPoolByArea(rows: PoolPlace[]): {
 
 export function filterPool(
   places: PoolPlace[],
-  opts: { slug: string; kind: PoolKind; query: string; newestFirst?: boolean; region?: string }
+  opts: {
+    slug: string
+    kind: PoolKind
+    query: string
+    newestFirst?: boolean
+    region?: string
+    sceneTag?: PoolSceneTagSlug
+  }
 ): PoolPlace[] {
   const q = opts.query.trim().toLowerCase()
   const rows = places.filter((p) => {
@@ -331,6 +419,7 @@ export function filterPool(
     if (opts.kind === 'meal' && !isPoolRestaurant(p)) return false
     if (opts.kind === 'snack' && !isPoolSnack(p)) return false
     if (opts.kind === 'spot' && (isPoolRestaurant(p) || isPoolSnack(p))) return false
+    if (opts.sceneTag && !placeHasSceneTag(p, opts.sceneTag)) return false
     if (!q) return true
     // 卡片上看得到的都要搜得到：車站、城市名也進搜尋範圍
     const hay = [

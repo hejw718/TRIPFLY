@@ -1,36 +1,28 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PoolAddToTripSheet from '~/components/pool/PoolAddToTripSheet.vue'
-import PoolPlaceCard from '~/components/pool/PoolPlaceCard.vue'
+import PoolFeaturedCard from '~/components/pool/PoolFeaturedCard.vue'
+import PoolSlimCard from '~/components/pool/PoolSlimCard.vue'
 import {
   allPoolPlaces,
   filterPool,
+  groupPoolByRegion,
   parsePoolKind,
+  parsePoolSceneTag,
   poolCities,
   poolKindCounts,
   poolRegionCounts,
   poolRegionsFor,
+  poolSceneTagCounts,
   splitPoolByArea,
   type PoolKind,
-  type PoolPlace
+  type PoolPlace,
+  type PoolSceneTagSlug
 } from '~/utils/poolBrowse'
+import { getTaipeiWeekTuesday, selectWeeklyPicks } from '~/utils/poolWeeklyPicks'
 
 const props = defineProps<{ slug: string; title: string }>()
 const { trackEvent } = useAnalytics()
-
-// 「加進我的行程」：行程清單在 localStorage，所以選完行程才導過去，
-// 由規劃器的 ?addPlace= 決定放哪天、插哪個位置（跟口袋清單同一套邏輯）。
-const addingPlace = ref<{ id: string; name: string; cityId: string } | null>(null)
-function startAdd(place: PoolPlace) {
-  addingPlace.value = { id: place.id, name: place.name, cityId: String(place.cityId || '') }
-}
-function pickTripForPlace(tripId: string) {
-  const place = addingPlace.value
-  addingPlace.value = null
-  if (!place) return
-  trackEvent('pool_add_to_trip', { city: props.slug, place_city: place.cityId })
-  void navigateTo(`/planner/${tripId}?addPlace=${encodeURIComponent(place.id)}&step=3`)
-}
 
 const route = useRoute()
 const router = useRouter()
@@ -38,10 +30,45 @@ const ALL_PLACES = allPoolPlaces()
 const cities = poolCities(ALL_PLACES)
 const city = computed(() => cities.find((c) => c.slug === props.slug))
 
-// 篩選狀態進網址（kind／q／sort），分享連結與上一頁都能還原；
-// 城市切換走 /pool/[city] 路由本身，天然進歷史紀錄
+// SSR 與 client 共用同一份台北週二日期，確保 hydration 零跳動
+const weekKey = useState<string>(`pool-week-${props.slug}`, () => getTaipeiWeekTuesday())
+const weeklyResult = computed(() =>
+  selectWeeklyPicks(ALL_PLACES, props.slug, { weekKey: weekKey.value })
+)
+const weeklyPicks = computed(() => weeklyResult.value.picks)
+const weeklyPickIds = computed(() => new Set(weeklyPicks.value.map((p) => p.id)))
+const weeklyExpanded = ref(false)
+const INITIAL_FEATURED_COUNT = 4
+const visibleWeeklyPicks = computed(() =>
+  weeklyExpanded.value ? weeklyPicks.value : weeklyPicks.value.slice(0, INITIAL_FEATURED_COUNT)
+)
+
+// 「加進我的行程」：區分精選大卡／瘦卡來源進 GA
+const addingPlace = ref<{ id: string; name: string; cityId: string; cardType: 'featured' | 'slim' } | null>(null)
+function startAdd(place: PoolPlace, cardType: 'featured' | 'slim') {
+  addingPlace.value = {
+    id: place.id,
+    name: place.name,
+    cityId: String(place.cityId || ''),
+    cardType
+  }
+}
+function pickTripForPlace(tripId: string) {
+  const place = addingPlace.value
+  addingPlace.value = null
+  if (!place) return
+  trackEvent('pool_add_to_trip', {
+    city: props.slug,
+    place_city: place.cityId,
+    card_type: place.cardType,
+    is_weekly: weeklyPickIds.value.has(place.id)
+  })
+  void navigateTo(`/planner/${tripId}?addPlace=${encodeURIComponent(place.id)}&step=3`)
+}
+
+// 篩選狀態進網址（kind／tag／area／q／sort），分享連結與既有海巡連結完全相容
 const kind = ref<PoolKind>(parsePoolKind(route.query.kind))
-// 地區篩選（京阪神分大阪／京都／神戶・有馬…）：沒分區的城市 regions 是空的，膠囊列不出現
+const sceneTag = ref<PoolSceneTagSlug>(parsePoolSceneTag(route.query.tag))
 const regions = poolRegionsFor(props.slug)
 function parseRegion(raw: unknown): string {
   const v = Array.isArray(raw) ? raw[0] : raw
@@ -49,11 +76,11 @@ function parseRegion(raw: unknown): string {
 }
 const region = ref(parseRegion(route.query.area))
 const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
-// 預設用清單本身的順序。依查證日期排是給在意資料新舊的人看的，不是旅人第一眼要的
 const newestFirst = ref(route.query.sort === 'checked')
 
 const filterQuery = computed(() => ({
   ...(kind.value !== 'all' ? { kind: kind.value } : {}),
+  ...(sceneTag.value ? { tag: sceneTag.value } : {}),
   ...(region.value !== 'all' ? { area: region.value } : {}),
   ...(query.value.trim() ? { q: query.value.trim() } : {}),
   ...(newestFirst.value ? { sort: 'checked' } : {})
@@ -63,6 +90,7 @@ watch(filterQuery, (q) => {
   const current = { ...route.query }
   const same =
     (current.kind || undefined) === q.kind &&
+    (current.tag || undefined) === q.tag &&
     (current.area || undefined) === q.area &&
     (current.q || undefined) === q.q &&
     (current.sort || undefined) === q.sort
@@ -72,56 +100,147 @@ watch(
   () => route.query,
   (q) => {
     kind.value = parsePoolKind(q.kind)
+    sceneTag.value = parsePoolSceneTag(q.tag)
     region.value = parseRegion(q.area)
     query.value = typeof q.q === 'string' ? q.q : ''
     newestFirst.value = q.sort === 'checked'
   }
 )
 
-const rows = computed(() =>
-  filterPool(ALL_PLACES, {
+// 是否處於「精選」預設落地狀態（無分類、無場景標籤、無搜尋、無地區篩選）
+const isFeaturedLanding = computed(
+  () =>
+    kind.value === 'all' &&
+    !sceneTag.value &&
+    region.value === 'all' &&
+    !query.value.trim()
+)
+
+const rows = computed(() => {
+  const base = filterPool(ALL_PLACES, {
     slug: props.slug,
     kind: kind.value,
+    sceneTag: sceneTag.value,
     region: region.value,
     query: query.value,
     newestFirst: newestFirst.value
   })
+  // 分類／場景落地（例如 ?kind=meal）且非搜尋／最新排序時：本週精選裡符合的置頂
+  if (!isFeaturedLanding.value && !query.value.trim() && !newestFirst.value && weeklyPickIds.value.size > 0) {
+    const featured: PoolPlace[] = []
+    const rest: PoolPlace[] = []
+    for (const p of base) {
+      if (weeklyPickIds.value.has(p.id)) featured.push(p)
+      else rest.push(p)
+    }
+    return [...featured, ...rest]
+  }
+  return base
+})
+
+// 搜尋時不分段；平時先拆市區／近郊，市區內再照地區分組（無地區定義的城市整城一組）
+const splitAreas = computed(() =>
+  query.value.trim()
+    ? { city: rows.value, areas: [] as Array<{ label: string; rows: PoolPlace[] }> }
+    : splitPoolByArea(rows.value)
 )
 
-// 搜尋時不分段：使用者要的是命中，不是分類。
-const grouped = computed(() =>
-  query.value.trim() ? { city: rows.value, areas: [] as Array<{ label: string; rows: PoolPlace[] }> } : splitPoolByArea(rows.value)
-)
+const cityRegionGroups = computed(() => {
+  // 已選單一地區或搜尋時不再重複顯示地區分組標題
+  if (query.value.trim() || region.value !== 'all') {
+    return splitAreas.value.city.length
+      ? [{ id: 'filtered', label: '', rows: splitAreas.value.city }]
+      : []
+  }
+  return groupPoolByRegion(splitAreas.value.city, props.slug)
+})
 
-// 膠囊上的數字跟點下去看到的一致：分類數字先套地區、地區數字先套分類
+// 膠囊數字與點下去看到的數量一致
 const kindCounts = computed(() => poolKindCounts(ALL_PLACES, props.slug, region.value))
-const regionCounts = computed(() => poolRegionCounts(ALL_PLACES, props.slug, kind.value))
-const KINDS = [
-  { id: 'all', label: '全部', icon: '' },
-  { id: 'spot', label: '景點', icon: '◉' },
-  { id: 'meal', label: '正餐', icon: '🍽' },
-  { id: 'snack', label: '點心咖啡', icon: '☕' },
-] as const
+const sceneTagCounts = computed(() => poolSceneTagCounts(ALL_PLACES, props.slug, region.value))
+const regionCounts = computed(() => poolRegionCounts(ALL_PLACES, props.slug, kind.value, sceneTag.value))
 
-// 切換分類／地區回到頂部：篩選列是 sticky 的，人捲到清單中段切換時，
-// 新清單從中段開始看會漏掉前面幾張；回到頂部從第一張看起
+type TopPill =
+  | { key: string; type: 'kind'; id: PoolKind; label: string; count: number }
+  | { key: string; type: 'tag'; id: Exclude<PoolSceneTagSlug, ''>; label: string; count: number }
+
+// 膠囊順序：精選／正餐／點心咖啡／一人友善／景點，其餘場景標籤接在後面橫滑
+const topPills = computed<TopPill[]>(() => [
+  { key: 'kind:all', type: 'kind', id: 'all', label: '精選', count: kindCounts.value.all },
+  { key: 'kind:meal', type: 'kind', id: 'meal', label: '正餐', count: kindCounts.value.meal },
+  { key: 'kind:snack', type: 'kind', id: 'snack', label: '點心咖啡', count: kindCounts.value.snack },
+  { key: 'tag:solo', type: 'tag', id: 'solo', label: '一人友善', count: sceneTagCounts.value.solo },
+  { key: 'kind:spot', type: 'kind', id: 'spot', label: '景點', count: kindCounts.value.spot },
+  { key: 'tag:indoor', type: 'tag', id: 'indoor', label: '雨天室內', count: sceneTagCounts.value.indoor },
+  { key: 'tag:senior', type: 'tag', id: 'senior', label: '長輩好走', count: sceneTagCounts.value.senior },
+  { key: 'tag:stroller', type: 'tag', id: 'stroller', label: '推車友善', count: sceneTagCounts.value.stroller }
+])
+
+function isPillActive(pill: TopPill): boolean {
+  if (pill.type === 'kind') {
+    if (pill.id === 'all') return kind.value === 'all' && !sceneTag.value
+    return kind.value === pill.id && !sceneTag.value
+  }
+  return sceneTag.value === pill.id
+}
+
 function scrollTop() {
   if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
 }
-function setKind(id: PoolKind) {
-  if (kind.value === id) return
-  kind.value = id
+
+function selectTopPill(pill: TopPill) {
+  if (pill.type === 'kind') {
+    kind.value = pill.id
+    sceneTag.value = ''
+  } else {
+    kind.value = 'all'
+    sceneTag.value = sceneTag.value === pill.id ? '' : pill.id
+  }
   scrollTop()
 }
+
 function setRegion(id: string) {
   if (region.value === id) return
   region.value = id
   scrollTop()
 }
+
+function expandWeekly() {
+  weeklyExpanded.value = true
+  trackEvent('pool_weekly_expand', {
+    city: props.slug,
+    week: weekKey.value,
+    count: weeklyPicks.value.length
+  })
+}
+
+function slimBadgeFor(place: PoolPlace): string | undefined {
+  if (!weeklyPickIds.value.has(place.id)) return undefined
+  return isFeaturedLanding.value ? '本週精選' : '脆友推薦'
+}
+
+const bottomCtaHref = '/?import=1&utm_source=pool&utm_medium=internal&utm_campaign=weekly_picks'
+function onBottomCtaClick() {
+  trackEvent('pool_bottom_cta_click', {
+    city: props.slug,
+    week: weekKey.value
+  })
+}
+
+onMounted(() => {
+  if (isFeaturedLanding.value && weeklyPicks.value.length > 0) {
+    trackEvent('pool_weekly_view', {
+      city: props.slug,
+      week: weekKey.value,
+      count: weeklyPicks.value.length
+    })
+  }
+})
 </script>
 
 <template>
-  <div>
+  <div class="pb-24">
+    <!-- 標題列：維持現況，不加副標 -->
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <h1 class="text-page font-bold text-[#3D2C24]">{{ props.title }}</h1>
       <p v-if="city" class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#736862]">
@@ -130,7 +249,6 @@ function setRegion(id: string) {
           <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
         </span>
         <span aria-hidden="true">・</span>
-        <!-- 查證日期是給在意資料新舊的人看的，不佔一組膠囊 -->
         <button
           type="button"
           :aria-pressed="newestFirst"
@@ -138,13 +256,13 @@ function setRegion(id: string) {
           :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
           @click="newestFirst = !newestFirst"
         >
-          {{ newestFirst ? '依查證日期排序' : '依清單順序' }}
+          {{ newestFirst ? '依最新更新' : '依清單順序' }}
           <span aria-hidden="true">⇅</span>
         </button>
       </p>
     </div>
 
-    <!-- 搜尋放第一順位：上百個的城市只有搜尋撐得住 -->
+    <!-- 搜尋框 -->
     <label class="sr-only" for="pool-search">搜尋景點餐廳</label>
     <input
       id="pool-search"
@@ -152,38 +270,35 @@ function setRegion(id: string) {
       type="search"
       aria-label="搜尋景點餐廳"
       placeholder="搜名稱、車站、料理、關鍵字"
-      class="mt-4 h-11 w-full rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-5 text-body text-[#3D2C24] focus:border-[#3D2C24] focus:outline-none"
+      class="mt-4 h-11 w-full rounded-full border-[1.5px] border-[#3D2C24] bg-white px-5 text-body text-[#3D2C24] shadow-[0_2px_0_#3D2C24] focus:outline-none focus:ring-2 focus:ring-[#5E806C]/40"
     >
 
-    <!-- 分類膠囊帶數字：橫向捲動，窄螢幕不換行擠成三排。
-         sticky 貼在固定頁首正下方（手機頁首兩列約 99px、sm 107px、md 起只剩 logo 列 73px，
-         top 各少 1px 讓篩選列上緣藏進頁首底下，不留卡片鑽過去的縫）；
-         搜尋框不一起固定，捲下去只留分類切換。不透明底色蓋住滑過去的卡片。 -->
-    <div class="sticky top-[98px] z-20 -mx-5 mt-3 bg-[#FAF8F3] px-5 py-2 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-[72px]">
+    <!-- 分類與場景膠囊（sticky） -->
+    <div class="sticky top-[98px] z-20 -mx-5 mt-4 border-y-[1.5px] border-[#3D2C24] bg-[#FAF8F3] px-5 py-2.5 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-[72px]">
       <div
         role="radiogroup"
-        aria-label="景點餐廳種類"
+        aria-label="景點餐廳分類與情境"
         class="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
       >
         <button
-          v-for="k in KINDS"
-          :key="k.id"
+          v-for="pill in topPills"
+          :key="pill.key"
           type="button"
           role="radio"
-          :aria-checked="kind === k.id"
-          :disabled="k.id !== 'all' && kindCounts[k.id] === 0"
+          :aria-checked="isPillActive(pill)"
+          :disabled="pill.key !== 'kind:all' && pill.count === 0"
           class="chip-filter disabled:opacity-40"
-          :class="kind === k.id ? 'chip-filter-active' : ''"
-          @click="setKind(k.id)"
+          :class="isPillActive(pill) ? 'chip-filter-active' : ''"
+          @click="selectTopPill(pill)"
         >
-          <span v-if="k.icon" aria-hidden="true">{{ k.icon }}</span>
-          {{ k.label }}
-          <span class="font-mono-num text-mini" :class="kind === k.id ? 'text-[#4A6B5D]' : 'text-[#736862]'">
-            {{ kindCounts[k.id] }}
+          {{ pill.label }}
+          <span class="font-mono-num text-mini" :class="isPillActive(pill) ? 'text-[#4A6B5D]' : 'text-[#736862]'">
+            {{ pill.count }}
           </span>
         </button>
       </div>
-      <!-- 地區膠囊：跟分類疊加（京都的正餐、神戶・有馬的景點），一樣橫滑不換行 -->
+
+      <!-- 地區膠囊：跟分類／場景疊加 -->
       <div
         v-if="regions.length"
         role="radiogroup"
@@ -209,22 +324,96 @@ function setRegion(id: string) {
       </div>
     </div>
 
-    <template v-if="rows.length">
-      <!-- 市區 -->
-      <div v-if="grouped.city.length" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <PoolPlaceCard v-for="p in grouped.city" :key="p.id" :place="p" @add="startAdd" />
+    <!-- 本週脆友推薦（只在精選狀態、無搜尋、無地區篩選時出現；無副標、無日期句） -->
+    <section
+      v-if="isFeaturedLanding && weeklyPicks.length > 0"
+      class="mt-4"
+      data-testid="pool-weekly-section"
+    >
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-section font-bold text-[#3D2C24]">本週脆友推薦</h2>
+        <span class="font-mono-num text-label text-[#736862]">{{ weeklyPicks.length }} 個</span>
       </div>
 
-      <!-- 近郊：要跑出市區排一整天，跟市區順路的站分開看 -->
-      <section v-for="area in grouped.areas" :key="area.label" class="mt-8">
-        <h2 class="text-section font-bold text-[#3D2C24]">{{ area.label }}</h2>
-        <p class="mt-1 text-label text-[#736862]">跑出市區・{{ area.rows.length }} 個，通常排一整天</p>
-        <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <PoolPlaceCard v-for="p in area.rows" :key="p.id" :place="p" @add="startAdd" />
+      <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <PoolFeaturedCard
+          v-for="p in visibleWeeklyPicks"
+          :key="`weekly-${p.id}`"
+          :place="p"
+          @add="(pl) => startAdd(pl, 'featured')"
+        />
+      </div>
+
+      <div v-if="!weeklyExpanded && weeklyPicks.length > INITIAL_FEATURED_COUNT" class="mt-4 text-center">
+        <button
+          type="button"
+          data-testid="pool-weekly-expand"
+          class="btn-line h-10 px-6 text-label font-semibold"
+          @click="expandWeekly"
+        >
+          看全部 {{ weeklyPicks.length }} 個精選
+        </button>
+      </div>
+    </section>
+
+    <!-- 全部地點・照地區找（瘦卡快速掃） -->
+    <template v-if="rows.length">
+      <div v-if="isFeaturedLanding" class="mt-8 flex items-baseline justify-between gap-3">
+        <h2 class="text-section font-bold text-[#3D2C24]">
+          {{ regions.length ? '全部地點・照地區找' : '全部地點' }}
+        </h2>
+        <span class="font-mono-num text-label text-[#736862]">{{ rows.length }} 個</span>
+      </div>
+
+      <!-- 市區（依地區分組；無地區定義的城市整城一組） -->
+      <div v-if="cityRegionGroups.length" :class="isFeaturedLanding ? 'mt-4 space-y-6' : 'mt-4 space-y-6'">
+        <section v-for="group in cityRegionGroups" :key="group.id">
+          <div v-if="group.label" class="mb-2.5 flex items-baseline justify-between gap-2">
+            <h3 class="text-card font-bold text-[#3D2C24]">{{ group.label }}</h3>
+            <span class="font-mono-num text-mini text-[#736862]">{{ group.rows.length }} 個</span>
+          </div>
+          <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            <PoolSlimCard
+              v-for="p in group.rows"
+              :key="p.id"
+              :place="p"
+              :weekly-badge="slimBadgeFor(p)"
+              @add="(pl) => startAdd(pl, 'slim')"
+            />
+          </div>
+        </section>
+      </div>
+
+      <!-- 近郊：要跑出市區排一整天，跟市區分開 -->
+      <section v-for="area in splitAreas.areas" :key="area.label" class="mt-8">
+        <div class="mb-2.5 flex items-baseline justify-between gap-2">
+          <h3 class="text-card font-bold text-[#3D2C24]">{{ area.label }}</h3>
+          <span class="font-mono-num text-mini text-[#736862]">{{ area.rows.length }} 個</span>
+        </div>
+        <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          <PoolSlimCard
+            v-for="p in area.rows"
+            :key="p.id"
+            :place="p"
+            :weekly-badge="slimBadgeFor(p)"
+            @add="(pl) => startAdd(pl, 'slim')"
+          />
         </div>
       </section>
     </template>
     <p v-else class="mt-10 text-center text-desc text-[#A89C90]">這個城市沒有符合的景點餐廳，換個關鍵字試試。</p>
+
+    <!-- 底部黏性 CTA：不擋最後一張卡（上方已留 pb-24） -->
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <NuxtLink
+        :to="bottomCtaHref"
+        data-testid="pool-bottom-cta"
+        class="btn-ink doodle-press pointer-events-auto h-11 px-6 text-label shadow-[0_3px_0_#3D2C24,0_8px_20px_rgba(61,44,36,0.18)]"
+        @click="onBottomCtaClick"
+      >
+        挑好了？把想吃的丟進來排順 →
+      </NuxtLink>
+    </div>
 
     <PoolAddToTripSheet
       :open="Boolean(addingPlace)"
