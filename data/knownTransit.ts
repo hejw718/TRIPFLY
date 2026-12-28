@@ -126,7 +126,7 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'tokyo-ueno', b: 'tokyo-disney', transitMinutes: 35, transitLine: 'JR 山手線 → 京葉線直達舞濱', carMinutes: 30 },
   { a: 'tokyo-meiji-harajuku', b: 'tokyo-shibuya', transitMinutes: 8, transitLine: 'JR 山手線 1 站 / 步行', carMinutes: 8 },
   // 原宿（竹下通）⇄新宿：JR 山手線原宿→新宿 2 站，含步行約 8 分（2026-12-28 查證 JR 路線）
-  { a: 'tokyo-meiji-harajuku', b: 'tokyo-shinjuku', transitMinutes: 8, transitLine: 'JR 山手線原宿→新宿', carMinutes: 10 },
+  { a: 'tokyo-meiji-harajuku', b: 'tokyo-shinjuku', transitMinutes: 8, transitLine: 'JR 山手線原宿→新宿', carMinutes: 10, nameRadiusKm: 1.2 },
   { a: 'tokyo-shibuya', b: 'tokyo-shinjuku', transitMinutes: 10, transitLine: 'JR 山手線 / 埼京線', carMinutes: 14 },
   { a: 'tokyo-ueno', b: 'tokyo-shinjuku', transitMinutes: 25, transitLine: 'JR 山手線 / 中央線', carMinutes: 25 },
 
