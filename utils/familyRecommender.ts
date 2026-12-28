@@ -11,6 +11,19 @@ export interface FamilyComposition {
   toddlers: number // 小小孩
 }
 
+/**
+ * 成員的稱呼與年紀（建立表單、規劃器第 2 步共用）。
+ * 2026-12-28 加年紀：只寫「小朋友」「小小孩」使用者不知道 7 歲算哪個。分界照生成器怎麼用：
+ * 小小孩＝推車、要午睡（未上小學）；小朋友＝小學（日韓交通兒童票也是 6–11 歲）；阿公阿嬤＝避開階梯多的站。
+ */
+export const FAMILY_MEMBER_ROWS: ReadonlyArray<{ key: keyof FamilyComposition; label: string; ages: string }> = [
+  { key: 'adults', label: '大人', ages: '18–64 歲' },
+  { key: 'seniors', label: '阿公阿嬤', ages: '65 歲以上' },
+  { key: 'teens', label: '青少年', ages: '12–17 歲' },
+  { key: 'kids', label: '小朋友', ages: '6–11 歲' },
+  { key: 'toddlers', label: '小小孩', ages: '0–5 歲' }
+]
+
 export interface RecommendedTripItem {
   itinerary: PublicItinerary
   matchScore: number

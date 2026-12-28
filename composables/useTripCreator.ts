@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue'
-import { getAvailableInterestTags, getInterestTagById } from '~/data/interestTags'
+import { getAvailableInterestTags } from '~/data/interestTags'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { mustDoOptionsFor } from '~/data/mustDoOptions'
 import { baseAirportOptions, hotelSwitchLabels, multiBaseCityFor, regionIndexOfAirport, secondNightsRange, showsHotelSwitchOption, type BaseStay, type HotelSwitchChoice } from '~/data/multiBaseCities'
@@ -13,10 +13,9 @@ import {
   defaultStartDate,
   fetchAiCityPlaces,
   suggestFirstCityNights,
-  TRAVEL_STYLES,
   type AutoGenerateTripInput
 } from '~/utils/autoGenerateTrip'
-import { recommendByFamily, type FamilyComposition } from '~/utils/familyRecommender'
+import { FAMILY_MEMBER_ROWS, recommendByFamily, type FamilyComposition } from '~/utils/familyRecommender'
 import { encodePlannerSharePayload } from '~/utils/routeMath'
 import { blankPlannerPath } from '~/utils/myTrips'
 import { recentGenerationSignatures, rememberGeneration } from '~/utils/recentGenerations'
@@ -41,17 +40,8 @@ export interface GenerateTripOverrides {
   beforeNavigate?: () => void
 }
 
-// 成員用家人稱呼，不寫年齡區間
-export const TRIP_CREATOR_FAMILY_ROWS: Array<{
-  key: keyof FamilyComposition
-  label: string
-}> = [
-  { key: 'adults', label: '大人' },
-  { key: 'seniors', label: '阿公阿嬤' },
-  { key: 'teens', label: '青少年' },
-  { key: 'kids', label: '小朋友' },
-  { key: 'toddlers', label: '小小孩' }
-]
+// 成員稱呼＋年紀，跟規劃器第 2 步同一份
+export const TRIP_CREATOR_FAMILY_ROWS = FAMILY_MEMBER_ROWS
 
 /**
  * 首頁與「我的行程」新增彈窗共用的建立／自動生成行程狀態與提交流程。
@@ -86,9 +76,6 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
   // 班機時間預設午去午回估算；已訂直接改時間框，還沒訂點快選時段
   const flightArrivalTime = ref('14:00')
   const flightDepartureTime = ref('14:00')
-  /** 使用者真的改過班機時間（預設 14:00 是估算，不要在標籤上冒充已填） */
-  const flightTimeTouched = ref(false)
-  watch([flightArrivalTime, flightDepartureTime], () => { flightTimeTouched.value = true })
 
   /** 主要移動方式：null＝沒自己選，照目的地預設（換城市會跟著換） */
   const transportModeChoice = ref<'transit' | 'car' | 'taxi' | null>(null)
@@ -404,32 +391,6 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     selectedHotel.value = null
   }
 
-  /** 喜好卡收合時的小標籤：不用展開也看得到選了什麼 */
-  const preferenceTags = computed<string[]>(() => {
-    const tags: string[] = []
-    for (const id of selectedStyleIds.value) {
-      const st = TRAVEL_STYLES.find((x) => x.id === id)
-      if (st) tags.push(st.label)
-    }
-    // 有勾選清單的城市不顯示「想玩的類型」，收合列也不要列出看不到的類型
-    for (const id of mustDoOptions.value.length ? [] : selectedInterestIds.value) {
-      const t = getInterestTagById(id)
-      if (t) tags.push(t.label)
-    }
-    const m = familyMembers
-    const parts = [`大人 ${m.adults}`]
-    if (m.seniors) parts.push(`阿公阿嬤 ${m.seniors}`)
-    if (m.teens) parts.push(`青少年 ${m.teens}`)
-    if (m.kids) parts.push(`小朋友 ${m.kids}`)
-    if (m.toddlers) parts.push(`小小孩 ${m.toddlers}`)
-    tags.push(parts.join('・'))
-    if (selectedWishlist.value.length) tags.push(`必去 ${selectedWishlist.value.length} 處`)
-    // 班機、飯店、只排當地不列在這裡：
-    // 2026-12-25 建立表單拆成「喜好設定」與「班機與住宿」兩區後，
-    // 那三項是第二區的 tripFactTags 在負責，兩邊都列會重複而且講法不一致。
-    return tags
-  })
-
   /** 勾選清單的地點＋搜尋框加的必去，同一個地點只留一次 */
   function mergedWishlist(extra?: Array<{ place: Place; isCustom: boolean }>) {
     const list = [...(extra || [])]
@@ -510,7 +471,6 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     hotelSwitchChoice.value = 'auto'
     flightArrivalTime.value = '14:00'
     flightDepartureTime.value = '14:00'
-    flightTimeTouched.value = false
     localRoute.value = false
     transportModeChoice.value = null
     bookingImport.value = null
@@ -651,7 +611,6 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     baseRegionSightCounts,
     flightArrivalTime,
     flightDepartureTime,
-    flightTimeTouched,
     hasKnownFlight,
     currentFlightPayload,
     transportMode,
@@ -680,7 +639,6 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     removeWishlistPlace,
     selectHotel,
     clearHotel,
-    preferenceTags,
     resetForm,
     startBlank,
     startPasteCheck,

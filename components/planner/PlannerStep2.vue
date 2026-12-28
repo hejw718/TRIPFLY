@@ -2,6 +2,7 @@
 // STEP 2：同行成員、去回程航班、住宿與租車／機場交通（自規劃器主檔拆出）
 // 只負責畫面；改資料的動作（清除航班、加飯店、清除租車…）由規劃器處理，透過事件呼叫。
 // 編輯中的開關與新增飯店暫存值留在規劃器（佔位住宿彈窗也會用），這裡用 v-model 雙向綁定。
+import TripKindPicker from "~/components/ui/TripKindPicker.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import PlannerSectionToggle from "~/components/planner/PlannerSectionToggle.vue";
@@ -282,32 +283,7 @@ const transportSummary = computed(() => {
         <!-- 行程類型：一般旅程，或只排當地（一日遊、Pass 路線，不排航班住宿） -->
         <div class="space-y-2" data-testid="trip-kind">
           <p class="text-card font-bold text-[#1E3240]">行程類型</p>
-          <div class="grid grid-cols-2 gap-1.5 sm:max-w-md" role="radiogroup" aria-label="行程類型">
-            <button
-              type="button"
-              role="radio"
-              :aria-checked="!isLocal"
-              :disabled="readonly"
-              class="text-desc min-h-11 rounded-xl border px-3 py-2 text-left transition-colors"
-              :class="!isLocal ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
-              @click="emit('setTripKind', undefined)"
-            >
-              <span class="block">一般旅程</span>
-              <span class="text-mini block font-normal text-[#566C7C]">含航班、住宿</span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              :aria-checked="isLocal"
-              :disabled="readonly"
-              class="text-desc min-h-11 rounded-xl border px-3 py-2 text-left transition-colors"
-              :class="isLocal ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
-              @click="emit('setTripKind', 'local')"
-            >
-              <span class="block">只排當地</span>
-              <span class="text-mini block font-normal text-[#566C7C]">一日遊、Pass 路線</span>
-            </button>
-          </div>
+          <TripKindPicker :local="isLocal" :disabled="readonly" @update:local="(local) => emit('setTripKind', local ? 'local' : undefined)" />
         </div>
       </div>
     </div>
