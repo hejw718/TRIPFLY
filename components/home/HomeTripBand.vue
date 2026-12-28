@@ -240,12 +240,16 @@ const issues = computed<ReadinessIssue[]>(() => {
 </script>
 
 <template>
-  <section v-if="cards.length" class="mx-auto max-w-5xl px-5 pt-6 sm:px-8" data-testid="home-trip-band">
+  <section v-if="cards.length" class="mx-auto max-w-6xl px-5 pt-9 sm:px-8" data-testid="home-trip-band">
+    <div class="mb-4 flex items-baseline gap-4">
+      <h2 class="text-page font-black text-[#3D2C24]">我的旅遊計畫</h2>
+      <NuxtLink to="/my-trips" class="ml-auto shrink-0 text-label font-bold text-[#2E5244] underline-offset-4 hover:underline">查看全部 →</NuxtLink>
+    </div>
     <div class="grid gap-4" :class="cards.length > 1 ? 'md:grid-cols-2' : ''">
       <div
         v-for="c in cards"
         :key="c.t.id"
-        class="doodle-card p-5"
+        class="rounded-[20px] bg-white p-5 shadow-[0_1px_4px_rgba(61,44,36,0.08)]"
         :class="c.phase === 'after' ? '!bg-[#F6F1E7]' : ''"
       >
         <template v-if="c.phase === 'before'">

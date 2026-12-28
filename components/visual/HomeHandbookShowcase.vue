@@ -55,15 +55,11 @@ function startWithPoster() {
 </script>
 
 <template>
-  <div class="relative rounded-[28px] border-[2.5px] border-[#3D2C24] bg-[#233034] px-4 pb-6 pt-4 shadow-[0_5px_0_#3D2C24] sm:px-6 sm:pb-8">
+  <div class="relative rounded-[28px] bg-[#1E4238] px-4 pb-5 pt-4 sm:px-6 sm:pb-7">
     <!-- 展示檯頂部輕量標題列與桌機左右滑動鍵 -->
     <div class="flex items-center justify-between gap-3 pb-3.5 text-mini font-semibold text-[#FAF8F3]/70">
-      <span class="inline-flex items-center gap-2">
-        <span class="h-2 w-2 rounded-full bg-[#E26D5C]" aria-hidden="true" />
-        <span class="h-2 w-2 rounded-full bg-[#F5E6C4]" aria-hidden="true" />
-        <span class="h-2 w-2 rounded-full bg-[#5E806C]" aria-hidden="true" />
-        <span class="ml-0.5">5 款出門手冊成品實拍（點任一張放大）</span>
-      </span>
+      <span class="text-label font-bold text-[#FAF7F0]">成品手冊長這樣</span>
+      <span class="ml-auto text-mini font-semibold text-[#FAF7F0]/70">5 款風格・點任一張放大</span>
       <div class="hidden items-center gap-1.5 sm:flex">
         <button
           type="button"

@@ -7,6 +7,8 @@ import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { CITY_GUIDE_LINKS } from '~/data/guideLinks'
 import { CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
 import { itinerarySortTime } from '~/utils/publishDate'
+import { allPoolPlaces, poolCities } from '~/utils/poolBrowse'
+import { getItineraryCover } from '~/utils/itineraryCover'
 import { listMyTrips, type MyTripSummary } from '~/utils/myTrips'
 import type { PublicItinerary } from '~/types/travel'
 
@@ -108,14 +110,30 @@ const { data: allItineraries } = await useFetch<PublicItinerary[]>('/api/itinera
   default: () => PUBLIC_ITINERARIES
 })
 
-// 首頁只放最新三篇現成的，篩選留在 /itinerary（篩選器比內容重就拿掉）。
-const filteredItineraries = computed(() =>
-  (allItineraries.value || PUBLIC_ITINERARIES)
+// 首頁放最新四篇、兩個一排，篩選留在 /itinerary（篩選器比內容重就拿掉）。
+const filteredItineraries = computed(() => {
+  const sorted = (allItineraries.value || PUBLIC_ITINERARIES)
     .map((item, index) => ({ item, index }))
     .sort((a, b) => itinerarySortTime(b.item) - itinerarySortTime(a.item) || a.index - b.index)
-    .slice(0, 3)
     .map(({ item }) => item)
-)
+  // 兩個一排並排時封面不可重複（同圖兩張像壞掉）：同封面只留最新一篇，往後補
+  const seenCovers = new Set<string>()
+  const picked: PublicItinerary[] = []
+  for (const item of sorted) {
+    const cover = getItineraryCover(item)
+    if (seenCovers.has(cover)) continue
+    seenCovers.add(cover)
+    picked.push(item)
+    if (picked.length >= 4) break
+  }
+  return picked
+})
+
+// 探索段數字從清單資料實際計算，不寫死（補池後自動跟上）
+const poolPlaces = allPoolPlaces()
+const poolTotal = poolPlaces.length
+const poolCityCount = poolCities(poolPlaces).length
+const poolChecked = poolPlaces.filter((place) => place.checkedAt).length
 
 // 個人化帶 client-only 動態載入：規劃器運算不進首頁 SSR bundle
 const HomeTripBand = defineAsyncComponent(() => import('~/components/home/HomeTripBand.vue'))
@@ -127,141 +145,148 @@ const pasteEntry = ref(false)
 </script>
 
 <template>
-  <div class="home-doodle bg-[#FAF8F3] text-[#3D2C24]">
-    <!-- ==================== 1. 首屏（構圖 A）：不對稱文創抬頭 ＋ 深墨青展示檯實拍 5 款華麗出門手冊 ==================== -->
-    <section class="home-hero-paper border-b-[1.5px] border-[#3D2C24]">
-      <div class="mx-auto max-w-6xl px-4 pb-8 pt-7 sm:px-8 sm:pb-12 sm:pt-11">
-        <!-- 上半部：左巨標、右一句話＋1 顆主按鈕（極簡少字少框） -->
-        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p class="mb-2 inline-flex items-center gap-2 text-mini font-bold tracking-wider text-[#4A6B5D]">
-              <span class="h-2.5 w-2.5 rounded-full border border-[#3D2C24] bg-[#E26D5C]" aria-hidden="true" />
-              免費旅遊行程規劃・免登入
-            </p>
-            <h1 class="text-balance text-[34px] font-black leading-[1.12] tracking-tight text-[#3D2C24] sm:text-[50px]">
-              直直走，<span class="hero-mark-butter">不回頭</span>
+  <div class="home-doodle bg-[#FAF7F0] text-[#3D2C24]">
+    <!-- 1. Hero：左標題副標主按鈕，右既有插畫＋路線虛線（設計圖排版） -->
+    <section class="home-hero-paper">
+      <div class="mx-auto max-w-6xl px-5 pb-6 pt-7 sm:px-8 sm:pb-10 sm:pt-11">
+        <div class="relative flex items-start justify-between gap-2">
+          <div class="relative z-10 min-w-0">
+            <h1 class="text-[40px] font-black leading-[1.15] tracking-tight sm:text-[56px]">
+              直直走，<br>
+              <span class="hero-mark-butter">不回頭。</span>
             </h1>
-          </div>
-
-          <div class="sm:max-w-[350px] sm:text-right">
-            <p class="text-body leading-relaxed text-[#736862]">
-              把自由行排順，一鍵做成可以發限動、帶出門的旅行手冊。
+            <p class="mt-4 text-body leading-relaxed text-[#5C4A3E]">
+              不用再重查地圖、自己美編。<br>
+              把想去的地方交給我們，路線自動排好。
             </p>
-            <div class="mt-4 flex sm:justify-end">
-              <button
-                type="button"
-                data-testid="home-create-trip"
-                class="btn-ink doodle-press h-12 px-7 text-body font-bold"
-                @click="showCreateTrip = true"
-              >
-                免費做我的手冊
-                <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
-              </button>
+            <button
+              type="button"
+              data-testid="home-create-trip"
+              class="btn-ink doodle-press mt-5 h-12 px-7 text-body font-bold"
+              @click="showCreateTrip = true"
+            >
+              開始排行程
+              <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
+            </button>
+            <p class="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-mini font-medium text-[#736862]">
+              <span>免登入</span>
+              <span aria-hidden="true" class="text-[#D9CFC0]">|</span>
+              <span>免費使用</span>
+              <span aria-hidden="true" class="text-[#D9CFC0]">|</span>
+              <span>5 款手冊風格</span>
+            </p>
+          </div>
+          <!-- 右側氛圍：既有城市插畫＋行李箱，路線虛線串起來，不用 AI 圖充版面 -->
+          <div class="relative hidden w-[42%] max-w-[380px] shrink-0 self-center min-[480px]:block" aria-hidden="true">
+            <svg class="absolute -top-6 left-0 w-full text-[#B9A88F]" viewBox="0 0 320 60" fill="none">
+              <path d="M6 52 C 90 6, 210 58, 306 12" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" />
+              <circle cx="52" cy="30" r="5" fill="#E26D5C" />
+            </svg>
+            <div class="flex items-end justify-between pt-8">
+              <img src="/illustrations/home/suitcase.webp" alt="" width="420" height="315" decoding="async" class="w-[46%] object-contain" />
+              <img src="/illustrations/cities/kansai.webp" alt="" width="420" height="315" decoding="async" class="w-[52%] object-contain" />
             </div>
           </div>
         </div>
 
-        <!-- 下半部：深墨青文創展示檯，橫排 5 款原汁原味華麗出門手冊 -->
-        <div class="mt-7 sm:mt-10">
+        <!-- 成品手冊深綠舞台（真實風格預覽，橫滑） -->
+        <div class="mt-7 sm:mt-9">
           <HomeHandbookShowcase @create="showCreateTrip = true" />
         </div>
       </div>
     </section>
 
-    <!-- 2. 我的行程帶（有行程才出現） -->
-    <HomeTripBand v-if="mounted" />
-
-    <!-- 2.5 次要工具入口（已有行程貼進來 ＋ 出國分帳，移出第一屏保持首屏聚焦） -->
-    <section class="mx-auto max-w-5xl px-5 pt-7 sm:px-8 sm:pt-9">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+    <!-- 2. 兩個小入口：左右並排、高度克制 -->
+    <section class="mx-auto max-w-6xl px-5 pt-5 sm:px-8">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
         <button
           type="button"
-          class="flex flex-col rounded-[20px] border-2 border-dashed border-[#3D2C24] bg-white p-4 text-left transition-colors hover:bg-[#FAF8F3]"
+          class="flex items-center gap-3 rounded-[20px] bg-[#F6F1E7] px-4 py-3.5 text-left transition-colors hover:bg-[#F1E9D8]"
           data-testid="home-paste-trip"
           @click="pasteEntry = true; showCreateTrip = true"
         >
-          <span class="block text-card font-bold">已有行程？貼進來</span>
-          <span class="mt-1 block text-desc leading-relaxed text-[#736862]">照你的時間建好，幫你看哪天太趕，也能直接換成手冊圖。</span>
-          <span class="mt-auto flex flex-wrap gap-1.5 pt-3">
-            <span class="rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini">行程文字</span>
-            <span class="rounded-full border border-[#3D2C24] bg-[#DCE7F2] px-2.5 py-0.5 text-mini">IG 連結</span>
-            <span class="rounded-full border border-[#3D2C24] bg-[#DCEFE0] px-2.5 py-0.5 text-mini">訂房信</span>
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E26D5C] text-white" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="block truncate text-card font-bold">我已經有行程</span>
+            <span class="block truncate text-mini text-[#736862]">貼上連結，幫你整理</span>
           </span>
         </button>
         <NuxtLink
           to="/split"
-          class="doodle-card doodle-press flex items-center gap-4 !bg-[#F6F1E7] p-4"
+          class="flex items-center gap-3 rounded-[20px] bg-[#F6F1E7] px-4 py-3.5 transition-colors hover:bg-[#F1E9D8]"
           data-testid="home-split"
         >
-          <img src="/illustrations/home/split.webp" alt="" width="420" height="315" loading="lazy" decoding="async" class="h-16 w-20 shrink-0 object-contain" />
-          <div class="min-w-0">
-            <span class="block text-mini text-[#736862]">只要跟旅伴分帳</span>
-            <span class="mt-0.5 block text-card font-bold">開一本帳本，拍收據自動分 <ArrowRightIcon class="!opacity-100" /></span>
-          </div>
+          <img src="/illustrations/home/split.webp" alt="" width="420" height="315" loading="lazy" decoding="async" class="h-9 w-11 shrink-0 object-contain" />
+          <span class="min-w-0">
+            <span class="block truncate text-card font-bold">旅遊分帳</span>
+            <span class="block truncate text-mini text-[#736862]">拍收據、輕鬆分帳</span>
+          </span>
         </NuxtLink>
       </div>
     </section>
 
-    <!-- ==================== 3. 精選行程（燕麥灰底，左標右連結） ==================== -->
-    <section id="itineraries" class="mt-8 border-y-[1.5px] border-[#3D2C24] bg-[#F2EFE9]">
-      <div class="mx-auto max-w-5xl px-5 pb-10 pt-7 sm:px-8 sm:pb-14 sm:pt-9">
-        <div class="mb-5 flex items-end justify-between gap-4 sm:mb-6">
-          <div class="space-y-1">
-            <p class="text-mini font-medium text-[#736862]">一鍵就有真的行程，複製後隨你改</p>
-            <h2 class="text-page font-bold">複製一篇現成的</h2>
-          </div>
-          <NuxtLink to="/itinerary" class="btn-line h-9 shrink-0 px-4 text-label">
-            看全部行程 <ArrowRightIcon class="!opacity-100" />
+    <!-- 3. 我的旅遊計畫（個人化帶，有行程才出現，不放假資料） -->
+    <HomeTripBand v-if="mounted" />
+
+    <!-- 4. 大家都在排這些：攻略兩個一排 -->
+    <section id="itineraries" class="mx-auto max-w-6xl px-5 pb-4 pt-9 sm:px-8 sm:pt-12">
+      <div class="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 class="text-page font-black">大家都在排這些</h2>
+        <p class="text-desc text-[#736862]">不知道去哪裡？先看看別人怎麼玩。</p>
+        <NuxtLink to="/itinerary" class="ml-auto shrink-0 text-label font-bold text-[#2E5244] underline-offset-4 hover:underline">
+          看全部行程 <ArrowRightIcon class="!opacity-100" />
+        </NuxtLink>
+      </div>
+      <TransitionGroup tag="div" name="card-list" class="grid min-w-0 grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <ItineraryCard
+          v-for="(trip, idx) in filteredItineraries"
+          :key="trip.slug"
+          :trip="trip"
+          :index="idx"
+          compact
+          class="min-w-0"
+          :style="{ '--enter-delay': `${Math.min(idx, 5) * 70}ms` }"
+        />
+      </TransitionGroup>
+    </section>
+
+    <!-- 5. 探索想去的地方（深綠段，數字實際計算） -->
+    <section class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+      <div class="relative overflow-hidden rounded-[28px] bg-[#1E4238] p-6 text-white sm:p-9">
+        <div class="relative z-10 max-w-[560px]">
+          <p class="text-label font-bold text-[#C9D8CE]">探索想去的地方</p>
+          <p class="mt-2 text-[34px] font-black leading-tight sm:text-[44px]">{{ poolTotal }} 個景點餐廳</p>
+          <p class="mt-2 text-desc leading-relaxed text-[#D9E2DA]">
+            {{ poolCityCount }} 個城市，{{ poolChecked }} 個標了查證日期。找到喜歡的地方，直接加入行程。
+          </p>
+          <NuxtLink to="/pool" class="doodle-press mt-5 inline-flex h-11 items-center gap-1.5 rounded-full bg-[#FAF7F0] px-5 text-label font-bold text-[#1E4238]">
+            探索景點餐廳 <ArrowRightIcon class="!opacity-100" />
           </NuxtLink>
         </div>
-
-        <!-- 全部行程同一種卡：手機一欄、平板兩欄、桌機三欄；卡片依序淡入 -->
-        <TransitionGroup tag="div" name="card-list" class="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <ItineraryCard
-            v-for="(trip, idx) in filteredItineraries"
-            :key="trip.slug"
-            :trip="trip"
-            :index="idx"
-            compact
-            class="min-w-0"
-            :style="{ '--enter-delay': `${Math.min(idx, 5) * 70}ms` }"
-          />
-        </TransitionGroup>
+        <img src="/illustrations/home/explore.webp" alt="" width="420" height="315" loading="lazy" decoding="async" aria-hidden="true" class="pointer-events-none absolute -right-3 bottom-0 hidden w-52 object-contain opacity-95 min-[560px]:block sm:w-64" />
       </div>
     </section>
 
-    <!-- ==================== 4. 探索區：深森林炭色大圓角容器（還沒決定去哪） ==================== -->
-    <!-- 數字 2026-12-25 實數，補池後要更新 -->
-    <section class="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
-      <div class="grid gap-8 rounded-[28px] border-[1.5px] border-[#3D2C24] bg-[#233034] p-6 text-white shadow-[0_4px_0_#3D2C24] sm:p-8 md:grid-cols-2 md:gap-10">
-        <div class="flex flex-col">
-          <img src="/illustrations/home/explore.webp" alt="" width="420" height="315" loading="lazy" decoding="async" class="mb-3 block h-24 w-32 rounded-[20px] bg-[#F6F1E7] object-contain p-1.5" />
-          <p class="text-mini font-medium text-[#F5E6C4]">還在想去哪</p>
-          <p class="mt-1.5 text-page font-bold">522 個景點餐廳</p>
-          <p class="mt-1 text-desc leading-relaxed text-[#D9D2C7]">21 個城市的景點與餐廳，410 個標了最後查證日期。看到喜歡的，直接加進你的行程。</p>
-          <NuxtLink to="/pool" class="doodle-press mt-4 inline-flex h-11 w-fit items-center gap-1.5 rounded-full border-[1.5px] border-[#3D2C24] bg-[#FAF8F3] px-5 text-label font-bold text-[#233034] shadow-[0_3px_0_#3D2C24]">
-            想去的先挑 <ArrowRightIcon class="!opacity-100" />
-          </NuxtLink>
-        </div>
-        <div>
-          <p class="text-mini font-medium text-[#F5E6C4]">出發前先搞懂</p>
-          <NuxtLink to="/guides" class="group mt-1.5 inline-flex items-center gap-1.5 text-page font-bold underline-offset-4 hover:underline">
-            機場與交通票券懶人包 <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
-          </NuxtLink>
-          <p class="mt-1 text-desc leading-relaxed text-[#D9D2C7]">進城方式、套票怎麼買才划算，點要去的城市直接看。</p>
-          <!-- 城市小卡：Q 版地標圖（data/cityIllustrations.ts），還沒有圖的城市只放名字置中 -->
-          <div class="mt-4 grid grid-cols-3 gap-2.5" data-testid="home-guide-cities">
-            <NuxtLink
-              v-for="g in CITY_GUIDE_LINKS"
-              :key="g.citySlug"
-              :to="`/guides/${g.citySlug}`"
-              class="doodle-press flex flex-col overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#F6F1E7] text-[#3D2C24] shadow-[0_3px_0_#3D2C24]"
-            >
-              <img v-if="CITY_ILLUSTRATIONS[g.cityId]" :src="CITY_ILLUSTRATIONS[g.cityId]" alt="" width="420" height="315" loading="lazy" decoding="async" class="block aspect-[4/3] w-full object-contain px-1.5 pt-1.5" />
-              <span class="flex flex-1 items-center justify-center pb-1.5 text-center font-bold" :class="CITY_ILLUSTRATIONS[g.cityId] ? 'text-label' : 'text-card'">{{ g.label }}</span>
-            </NuxtLink>
-          </div>
-        </div>
+    <!-- 6. 出發前先搞懂：城市交通橫滑小卡 -->
+    <section class="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
+      <div class="mb-4 flex items-baseline gap-4">
+        <h2 class="text-page font-black">出發前先搞懂</h2>
+        <NuxtLink to="/guides" class="ml-auto shrink-0 text-label font-bold text-[#2E5244] underline-offset-4 hover:underline">
+          全部城市 <ArrowRightIcon class="!opacity-100" />
+        </NuxtLink>
+      </div>
+      <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 no-scrollbar sm:mx-0 sm:px-0" data-testid="home-guide-cities">
+        <NuxtLink
+          v-for="g in CITY_GUIDE_LINKS"
+          :key="g.citySlug"
+          :to="`/guides/${g.citySlug}`"
+          class="w-[104px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-white text-center shadow-[0_1px_4px_rgba(61,44,36,0.08)] transition-transform hover:-translate-y-0.5 sm:w-[128px]"
+        >
+          <img v-if="CITY_ILLUSTRATIONS[g.cityId]" :src="CITY_ILLUSTRATIONS[g.cityId]" alt="" width="420" height="315" loading="lazy" decoding="async" class="block aspect-[4/3] w-full bg-[#F6F1E7] object-contain px-2 pt-2" />
+          <span class="block py-2.5 text-label font-bold">{{ g.label }}交通</span>
+        </NuxtLink>
       </div>
     </section>
 

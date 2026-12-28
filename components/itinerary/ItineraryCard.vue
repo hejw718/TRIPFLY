@@ -93,7 +93,7 @@ function copyTrip() {
       <span class="absolute right-3 top-3 rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-label font-bold text-[#3D2C24]">{{ daysLabel }}</span>
     </div>
 
-    <div class="flex flex-1 flex-col px-4 pt-3 pb-4">
+    <div class="flex flex-1 flex-col px-4 pt-3 pb-4" :class="compact ? 'max-sm:px-3 max-sm:pb-3' : ''">
       <!-- ② 目的地・天數 -->
       <p class="truncate text-mini text-[#736862]" data-testid="cover-destination">
         {{ destinationLine }}<template v-if="trip.authorName"> · {{ trip.authorName }}</template>
@@ -103,16 +103,16 @@ function copyTrip() {
         <NuxtLink :to="`/itinerary/${trip.slug}`" class="after:absolute after:inset-0 after:content-['']">{{ trip.title }}</NuxtLink>
       </h3>
       <!-- ④ 一句話亮點 -->
-      <p class="mt-1 line-clamp-2 min-h-[3.2em] text-desc text-[#736862]">{{ pitch }}</p>
+      <p class="mt-1 line-clamp-2 min-h-[3.2em] text-desc text-[#736862]" :class="compact ? 'max-sm:hidden' : ''">{{ pitch }}</p>
 
       <!-- ⑤ 路線摘要＋底部全寬「複製行程」 -->
-      <p class="mt-auto truncate border-t border-dashed border-[#D9CFC0] pt-3 text-mini text-[#736862]">
+      <p class="mt-auto truncate border-t border-dashed border-[#D9CFC0] pt-3 text-mini text-[#736862]" :class="compact ? 'max-sm:hidden' : ''">
         {{ routePreview.join(' → ') }}<template v-if="stopsCount > routePreview.length"> 等 {{ stopsCount }} 站</template>
       </p>
       <button
         type="button"
         class="copy-btn relative z-10 mt-3 inline-flex h-10 w-full items-center justify-center gap-1 rounded-full border-[1.5px] border-[#3D2C24] text-desc font-bold"
-        :class="copied ? 'bg-[#DCEFE0] text-[#3D2C24]' : 'bg-[#233034] text-white hover:bg-[#2E3E43]'"
+        :class="copied ? 'bg-[#DCEFE0] text-[#3D2C24]' : 'bg-[#1E4238] text-white hover:bg-[#2E5244]'"
         :aria-live="copied ? 'polite' : undefined"
         data-testid="card-copy-trip"
         @click="copyTrip"
