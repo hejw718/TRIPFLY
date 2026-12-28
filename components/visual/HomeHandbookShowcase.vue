@@ -2,7 +2,7 @@
 // 首頁第一屏主視覺：深墨青文創展示檯（構圖 A）
 // 橫排展示 5 款原汁原味的出門手冊成品圖（立體手工剪紙、航空明信片、日系電影劇照、雙段登機證、極簡細線折頁），
 // 點任一張透過 BottomSheet 放大檢視原尺寸成品，並可直接帶入建立行程。
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
 import type { TripThemeId } from '~/utils/tripTheme'
@@ -46,7 +46,8 @@ function onTrackScroll() {
   const step = card ? card.offsetWidth + 16 : 268
   activePoster.value = Math.min(POSTERS.length - 1, Math.max(0, Math.round(el.scrollLeft / step)))
 }
-function goPoster(i: number) {
+function goPoster(i: number, user = false) {
+  if (user) pauseAutoplay()
   const el = trackRef.value
   if (!el) return
   const card = el.querySelector<HTMLElement>('.showcase-poster')
@@ -55,7 +56,23 @@ function goPoster(i: number) {
 }
 const previewPoster = ref<ShowcasePoster | null>(null)
 
+// 自動輪播：3 秒換一款；使用者滑動/點點/開預覽時暫停 8 秒；reduced-motion 與頁面不在前景不播
+let autoTimer: ReturnType<typeof setInterval> | null = null
+let pauseUntil = 0
+function pauseAutoplay() { pauseUntil = Date.now() + 8000 }
+function startAutoplay() {
+  if (typeof window === 'undefined') return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  autoTimer = setInterval(() => {
+    if (document.hidden || previewPoster.value || Date.now() < pauseUntil) return
+    goPoster((activePoster.value + 1) % POSTERS.length)
+  }, 3000)
+}
+onMounted(startAutoplay)
+onBeforeUnmount(() => { if (autoTimer) clearInterval(autoTimer) })
+
 function scrollTrack(dir: -1 | 1) {
+  pauseAutoplay()
   trackRef.value?.scrollBy({ left: dir * 290, behavior: 'smooth' })
 }
 
@@ -73,7 +90,7 @@ function startWithPoster() {
   <div class="relative rounded-[28px] bg-[#1E4238] px-4 pb-5 pt-4 sm:px-6 sm:pb-7">
     <!-- 展示檯頂部輕量標題列與桌機左右滑動鍵 -->
     <div class="flex items-center justify-between gap-3 pb-3.5 text-mini font-semibold text-[#FAF8F3]/70">
-      <span class="text-label font-bold text-[#FAF7F0]">成品手冊長這樣</span>
+      <span class="text-label font-bold text-[#FAF7F0]">手冊做完長這樣</span>
       <span class="ml-auto text-mini font-semibold text-[#FAF7F0]/70">5 款風格・點任一張放大</span>
       <div class="hidden items-center gap-1.5 sm:flex">
         <button
@@ -99,7 +116,7 @@ function startWithPoster() {
     <div
       ref="trackRef"
       class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-1 no-scrollbar sm:gap-5"
-      @scroll.passive="onTrackScroll"
+      @scroll.passive="onTrackScroll" @pointerdown="pauseAutoplay" @touchstart.passive="pauseAutoplay"
     >
       <button
         v-for="p in POSTERS"
@@ -362,7 +379,7 @@ function startWithPoster() {
         :aria-label="`看第 ${i + 1} 款：${p.name}`"
         class="h-2 rounded-full transition-all"
         :class="activePoster === i ? 'w-6 bg-[#F5E6C4]' : 'w-2 bg-[#FAF8F3]/35 hover:bg-[#FAF8F3]/60'"
-        @click="goPoster(i)"
+        @click="goPoster(i, true)"
       />
     </div>
 

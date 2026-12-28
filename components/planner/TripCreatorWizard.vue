@@ -539,54 +539,16 @@ function shortcut() {
           <p v-if="stayHint" class="text-desc text-[#736862]">{{ stayHint }}</p>
         </section>
 
-        <!-- 7 最想做的事（都選填） -->
-        <section v-else-if="current === 'wants'" key="wants" class="space-y-6" data-testid="wizard-wants">
+        <!-- 7 這趟想怎麼玩：風格（偏好）＋想做的事/必去地點（必排）合併成一區 -->
+        <section v-else-if="current === 'wants'" key="wants" data-testid="wizard-wants">
           <div>
-            <h3 class="text-section font-bold text-[#3D2C24]">這趟最想做什麼？</h3>
+            <h3 class="text-section font-bold text-[#3D2C24]">這趟想怎麼玩？</h3>
             <p class="text-desc mt-1 text-[#736862]">可以不選，交給我們排。</p>
           </div>
 
-          <div v-if="mustDoOptions.length">
-            <MustDoPicker
-              :options="mustDoOptions"
-              :selected-ids="selectedMustDoIds"
-              :days="selectedDays"
-              :city-name="selectedCityMeta.shortName"
-              :local-route="localRoute"
-              :multi-city="isMultiCity"
-              @toggle="toggleMustDo"
-            />
-            <button
-              type="button"
-              class="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#B9C9D4] bg-white text-label text-[#736862] transition-colors hover:border-[#93877C] hover:text-[#3D2C24]"
-              @click="browseOpen = true"
-            >
-              看全部 {{ selectedCityMeta.shortName }}地點<template v-if="selectedWishlist.length">（必去口袋已選 {{ selectedWishlist.length }} 處）</template>
-            </button>
-            <WishPlaceBrowserSheet
-              :open="browseOpen"
-              :city-id="tripCityId"
-              :city-label="selectedCityMeta.shortName"
-              :selected-ids="selectedWishlist.map((item) => item.place.id)"
-              @close="browseOpen = false"
-              @toggle="toggleWishPlace"
-            />
-          </div>
-
-          <div v-else-if="!isCustomDestination">
-            <p class="text-card font-bold text-[#3D2C24]">{{ travelMonth }} 月想玩的類型 <span class="text-desc font-normal text-[#736862]">可複選</span></p>
-            <div class="mt-2 flex flex-wrap content-start gap-2">
-              <label v-for="tag in cityAvailableTags" :key="`tag-${tag.id}`" class="chip">
-                <input type="checkbox" :checked="selectedInterestIds.includes(tag.id)" class="chip-input" @change="toggleInterestTag(tag.id)" />
-                <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>
-                <span class="chip-label">{{ tag.label }}</span>
-                <span v-if="tag.seasonalBadge" class="badge badge-success badge-pill badge-sm">{{ tag.seasonalBadge }}</span>
-              </label>
-            </div>
-          </div>
-
-          <div>
-            <p class="text-card font-bold text-[#3D2C24]">旅遊風格 <span class="text-desc font-normal text-[#736862]">可複選</span></p>
+          <div class="mt-4 rounded-2xl border border-[#E3DACB] bg-[#FFFDF9] p-4">
+            <!-- 上：風格偏好，影響整趟怎麼排 -->
+            <p class="text-label font-bold text-[#4A6B5D]">風格偏好 <span class="font-normal text-[#736862]">影響整趟節奏，可複選</span></p>
             <div class="mt-2 flex flex-wrap gap-2">
               <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip">
                 <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
@@ -594,23 +556,67 @@ function shortcut() {
                 <span class="chip-label">{{ style.label }}</span>
               </label>
             </div>
-          </div>
+            <div v-if="!mustDoOptions.length && !isCustomDestination" class="mt-3">
+              <p class="text-desc text-[#736862]">{{ travelMonth }} 月想玩的類型</p>
+              <div class="mt-1.5 flex flex-wrap content-start gap-2">
+                <label v-for="tag in cityAvailableTags" :key="`tag-${tag.id}`" class="chip">
+                  <input type="checkbox" :checked="selectedInterestIds.includes(tag.id)" class="chip-input" @change="toggleInterestTag(tag.id)" />
+                  <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>
+                  <span class="chip-label">{{ tag.label }}</span>
+                  <span v-if="tag.seasonalBadge" class="badge badge-success badge-pill badge-sm">{{ tag.seasonalBadge }}</span>
+                </label>
+              </div>
+            </div>
 
-          <div v-if="!isCustomDestination">
-            <p class="text-card font-bold text-[#3D2C24]">必去口袋景點 <span class="text-desc font-normal text-[#736862]">一定會排進去</span></p>
-            <PlaceAutocomplete
-              class="mt-2"
-              :city-id="tripCityId"
-              :city-label="selectedCityMeta.shortName"
-              :exclude-ids="selectedWishlist.map((item) => item.place.id)"
-              :placeholder="`搜尋${selectedCityMeta.shortName}必去地點...`"
-              @select="addWishlistPlace"
-            />
-            <div v-if="selectedWishlist.length > 0" class="flex flex-wrap gap-1.5 pt-2">
-              <span v-for="item in selectedWishlist" :key="`wish-${item.place.id}`" class="chip chip-sm">
-                <span class="chip-label">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
-                <button type="button" class="chip-remove" :aria-label="`移除${item.place.name}`" @click="removeWishlistPlace(item.place.id)">×</button>
-              </span>
+            <div class="my-4 border-t border-dashed border-[#E3DACB]" />
+
+            <!-- 下：勾了必排進去 -->
+            <p class="text-label font-bold text-[#4A6B5D]">一定排進去 <span class="font-normal text-[#736862]">勾了就排，其他天自動補</span></p>
+
+            <div v-if="mustDoOptions.length" class="mt-2">
+              <MustDoPicker
+                embedded
+                :options="mustDoOptions"
+                :selected-ids="selectedMustDoIds"
+                :days="selectedDays"
+                :city-name="selectedCityMeta.shortName"
+                :local-route="localRoute"
+                :multi-city="isMultiCity"
+                @toggle="toggleMustDo"
+              />
+              <button
+                type="button"
+                class="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#B9C9D4] bg-white text-label text-[#736862] transition-colors hover:border-[#93877C] hover:text-[#3D2C24]"
+                @click="browseOpen = true"
+              >
+                看全部 {{ selectedCityMeta.shortName }}地點<template v-if="selectedWishlist.length">（必去口袋已選 {{ selectedWishlist.length }} 處）</template>
+              </button>
+              <WishPlaceBrowserSheet
+                :open="browseOpen"
+                :city-id="tripCityId"
+                :city-label="selectedCityMeta.shortName"
+                :selected-ids="selectedWishlist.map((item) => item.place.id)"
+                @close="browseOpen = false"
+                @toggle="toggleWishPlace"
+              />
+            </div>
+
+            <div v-if="!isCustomDestination" class="mt-3">
+              <p class="text-desc text-[#736862]">必去地點</p>
+              <PlaceAutocomplete
+                class="mt-1.5"
+                :city-id="tripCityId"
+                :city-label="selectedCityMeta.shortName"
+                :exclude-ids="selectedWishlist.map((item) => item.place.id)"
+                :placeholder="`搜尋${selectedCityMeta.shortName}必去地點...`"
+                @select="addWishlistPlace"
+              />
+              <div v-if="selectedWishlist.length > 0" class="flex flex-wrap gap-1.5 pt-2">
+                <span v-for="item in selectedWishlist" :key="`wish-${item.place.id}`" class="chip chip-sm">
+                  <span class="chip-label">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
+                  <button type="button" class="chip-remove" :aria-label="`移除${item.place.name}`" @click="removeWishlistPlace(item.place.id)">×</button>
+                </span>
+              </div>
             </div>
           </div>
         </section>

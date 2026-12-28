@@ -19,6 +19,8 @@ const props = defineProps<{
   localRoute?: boolean;
   /** 兩城市行程：換城市那天不算完整天 */
   multiCity?: boolean;
+  /** 合併區塊內使用：標題由外層統一給，這裡不重複 */
+  embedded?: boolean;
 }>();
 defineEmits<{ toggle: [id: string] }>();
 
@@ -39,8 +41,8 @@ const fullNote = computed(() => {
 
 <template>
   <fieldset v-if="options.length" class="min-w-0" data-testid="must-do-picker">
-    <legend class="text-card font-bold text-[#3D2C24]">{{ cityName }}這趟最想做的事</legend>
-    <p class="text-desc mt-0.5 text-[#736862]">勾了優先排進去，其他天自動排</p>
+    <legend v-if="!embedded" class="text-card font-bold text-[#3D2C24]">{{ cityName }}這趟最想做的事</legend>
+    <p v-if="!embedded" class="text-desc mt-0.5 text-[#736862]">勾了優先排進去，其他天自動排</p>
 
     <template v-for="group in [{ key: 'full', title: '整天', sub: '樂園・近郊一日遊', items: fullOptions }, { key: 'half', title: '半天', sub: '市區景點', items: halfOptions }]" :key="group.key">
       <div v-if="group.items.length" class="mt-4">
