@@ -45,8 +45,8 @@ export const TRIP_CREATOR_FAMILY_ROWS = FAMILY_MEMBER_ROWS
 
 /**
  * 首頁與「我的行程」新增彈窗共用的建立／自動生成行程狀態與提交流程。
- * 表單畫面也共用 components/planner/TripCreatorForm.vue（provide TRIP_CREATOR_KEY），
- * 外框各自保留：首頁跟著表單往下按產生，彈窗有三選一入口與固定底部按鈕。
+ * 「依喜好自動排」的畫面是 components/planner/TripCreatorWizard.vue（一題一題問，provide TRIP_CREATOR_KEY）；
+ * 城市攻略的 CityDecisionFlow 也用這份狀態，畫面自己做。
  */
 export function useTripCreator(options: UseTripCreatorOptions = {}) {
   const {
@@ -647,5 +647,5 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
 }
 
 export type TripCreator = ReturnType<typeof useTripCreator>
-/** 首頁、新增彈窗把同一份 useTripCreator 交給 TripCreatorForm */
+/** 首頁、新增彈窗把同一份 useTripCreator 交給 TripCreatorWizard */
 export const TRIP_CREATOR_KEY: InjectionKey<TripCreator> = Symbol('tripCreator')

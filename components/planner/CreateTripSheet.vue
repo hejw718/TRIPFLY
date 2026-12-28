@@ -3,7 +3,7 @@
 // 自動產出順路行程，不是複製範本）、我已經有行程（貼上來檢查）或空白開始。
 // 手機底部彈窗、桌機置中視窗；首頁選目的地＋日期的流程不經過這裡，不多一道手續。
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
-import TripCreatorForm from '~/components/planner/TripCreatorForm.vue'
+import TripCreatorWizard from '~/components/planner/TripCreatorWizard.vue'
 import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 
@@ -21,7 +21,12 @@ const creator = useTripCreator({
   syncCityWithRecommendation: false
 })
 provide(TRIP_CREATOR_KEY, creator)
-const { selectedCityMeta, isCustomDestination, generating } = creator
+const wizardRef = ref<InstanceType<typeof TripCreatorWizard> | null>(null)
+/** 標頭返回、Esc：問答中回上一題，第一題再回到選建立方式 */
+function goBack() {
+  if (wizardRef.value) wizardRef.value.back()
+  else step.value = 'choose'
+}
 
 function close() {
   emit('close')
@@ -31,7 +36,7 @@ function onKeydown(event: KeyboardEvent) {
   if (!props.open) return
   if (event.key === 'Escape') {
     event.preventDefault()
-    if (step.value === 'auto') step.value = 'choose'
+    if (step.value === 'auto') goBack()
     else close()
   }
 }
@@ -93,6 +98,7 @@ async function generateAutoTrip() {
         aria-modal="true"
         aria-label="建立新行程"
         class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl"
+        :class="step === 'auto' ? 'h-[86dvh] sm:h-[min(86dvh,720px)]' : ''"
       >
         <!-- 標頭 -->
         <div class="flex items-center gap-2 px-5 pt-5 pb-3">
@@ -100,8 +106,8 @@ async function generateAutoTrip() {
             v-if="step === 'auto'"
             type="button"
             class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464] transition-colors hover:border-[#1E3240]"
-            aria-label="回到建立方式選擇"
-            @click="step = 'choose'"
+            aria-label="上一題"
+            @click="goBack"
           >
             <span class="inline-flex rotate-90"><ChevronIcon /></span>
           </button>
@@ -141,7 +147,7 @@ async function generateAutoTrip() {
                 依喜好自動排
               </span>
               <span class="text-desc mt-0.5 block text-[#566C7C]">
-                選目的地、同行成員和想玩的類型，依你們的步調自動產出順路行程。
+                回答幾個問題（去哪、哪天、跟誰），依你們的步調自動產出順路行程。
               </span>
             </span>
             <span class="inline-flex -rotate-90 text-[#4A6B5D]">
@@ -191,24 +197,8 @@ async function generateAutoTrip() {
           </p>
         </div>
 
-        <!-- 第二步：依喜好自動排的條件 -->
-        <template v-else>
-          <div data-scroll-lock-allow class="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-5">
-            <TripCreatorForm id-prefix="sheet" @submit="generateAutoTrip" />
-          </div>
-
-          <!-- 產生按鈕固定在底部，不用滑到底 -->
-          <div class="border-t border-[#E6EEF3] px-5 py-3.5">
-            <button
-              type="button"
-              :disabled="generating"
-              class="btn btn-brand btn-pill btn-lg btn-h-lg w-full"
-              @click="generateAutoTrip"
-            >
-              {{ generating ? '規劃中...' : isCustomDestination ? `開始建立${selectedCityMeta.shortName}行程` : `依喜好排${selectedCityMeta.shortName}行程` }}
-            </button>
-          </div>
-        </template>
+        <!-- 第二步：依喜好自動排，一題一題問（components/planner/TripCreatorWizard.vue） -->
+        <TripCreatorWizard v-else ref="wizardRef" @submit="generateAutoTrip" @exit="step = 'choose'" />
       </div>
     </div>
    </Transition>

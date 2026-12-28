@@ -112,10 +112,8 @@ const customDestinationInfo = computed(() => {
 </script>
 
 <template>
-    <!-- 跟「建立新行程」表單（components/planner/TripCreatorForm.vue）是兩份不同的表單，不是入口不同的同一份：
-         重疊的只有「選目的地」與「日期天數」，那兩塊的資料來源（AUTO_TRIP_CITIES、TRIP_DAYS_MAX）已經共用，不會走鐘。
-         其餘各自負責：建立表單有成員、必去、飯店、班機（那些在規劃器是 STEP 2）；
-         這裡有「主要移動方式」，建立表單沒有。改版面時不用兩邊跟著改。
+    <!-- 跟「建立新行程」問答（components/planner/TripCreatorWizard.vue）是兩份不同的畫面：建立是一題一題問，
+         這裡是建好後回頭改，全部攤開方便改單一項。重疊的元件（日期區間、移動方式、第二城）共用，不會走鐘。
          這裡已經在大卡片裡，所以裡面不再套 20px 卡片（日期群組用 rounded-xl），單選一律用 rounded-xl 方塊、複選用膠囊 chip -->
     <section class="space-y-5 pb-6">
       <div class="paper-panel p-5 sm:p-6 space-y-6">
