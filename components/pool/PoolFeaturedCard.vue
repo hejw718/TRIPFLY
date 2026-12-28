@@ -98,8 +98,17 @@ const hasDetails = computed(
     <div class="flex flex-1 flex-col px-4 pt-3 pb-2.5">
       <h3 class="text-card font-bold text-[#3D2C24]">{{ place.name }}</h3>
       <p v-if="pitch" class="mt-1 line-clamp-2 text-desc text-[#54473F]">{{ pitch }}</p>
-      <p v-if="metaParts.length" class="mt-1.5 truncate text-mini text-[#736862]">
-        {{ metaParts.join(' · ') }}
+      <p v-if="metaParts.length || mapLink" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-mini text-[#736862]">
+        <span v-if="metaParts.length" class="truncate">{{ metaParts.join(' · ') }}</span>
+        <a
+          v-if="mapLink"
+          :href="mapLink.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#4A6B5D] hover:underline"
+        >
+          {{ mapLink.label }} ↗
+        </a>
       </p>
     </div>
 

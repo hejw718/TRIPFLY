@@ -94,29 +94,40 @@ const ticketLinks = computed(() =>
         >
       </button>
 
-      <!-- 中間三行：店名＋小標 / 一句話 / 車站・停留・種類 -->
-      <button
-        type="button"
-        class="min-w-0 flex-1 text-left"
-        :aria-expanded="expanded"
-        @click="expanded = !expanded"
-      >
-        <div class="flex items-center gap-1.5">
-          <h3 class="truncate text-label font-bold text-[#3D2C24]">{{ place.name }}</h3>
-          <span
-            v-if="weeklyBadge"
-            class="shrink-0 rounded-full border-[1.5px] border-[#5E806C] bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]"
+      <!-- 中間三行：店名＋小標 / 一句話 / 車站・停留・種類＋地圖連結 -->
+      <div class="min-w-0 flex-1">
+        <button
+          type="button"
+          class="block w-full text-left"
+          :aria-expanded="expanded"
+          @click="expanded = !expanded"
+        >
+          <div class="flex items-center gap-1.5">
+            <h3 class="truncate text-label font-bold text-[#3D2C24]">{{ place.name }}</h3>
+            <span
+              v-if="weeklyBadge"
+              class="shrink-0 rounded-full border-[1.5px] border-[#5E806C] bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]"
+            >
+              {{ weeklyBadge }}
+            </span>
+          </div>
+          <p v-if="pitch" class="mt-0.5 truncate text-desc text-[#54473F]">
+            {{ pitch }}
+          </p>
+        </button>
+        <div class="mt-0.5 flex items-center gap-2 text-mini text-[#736862]">
+          <span class="min-w-0 truncate">{{ metaLine }}</span>
+          <a
+            v-if="mapLink"
+            :href="mapLink.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shrink-0 font-semibold text-[#4A6B5D] hover:underline"
           >
-            {{ weeklyBadge }}
-          </span>
+            地圖 ↗
+          </a>
         </div>
-        <p v-if="pitch" class="mt-0.5 truncate text-desc text-[#54473F]">
-          {{ pitch }}
-        </p>
-        <p class="mt-0.5 truncate text-mini text-[#736862]">
-          {{ metaLine }}
-        </p>
-      </button>
+      </div>
 
       <!-- 右側精簡「＋」加進行程 -->
       <button
