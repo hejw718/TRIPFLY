@@ -4,7 +4,8 @@
 // 交通、班機還是會被略過。一題一題問，每題都會看到；有預設的點一下就過。
 // 規則：
 // - 目的地、日期一定會問；之後每題都有預設，隨時可以按「直接幫我排」。
-// - 單選題點了就自動下一題（停一下讓人看到選中）。
+// - 每一題都按「下一題」才換題，點選項只是選（2026-12-28 統一：原本單選題點了自動跳，
+//   有的題要按、有的不用，使用者抓不到規則；點錯也會被帶走）。
 // - 答過的題目變成上方小標籤，點了回去改；改完直接回總覽。
 // - 最後一頁總覽，確認後才排。
 // 狀態都在 useTripCreator（provide TRIP_CREATOR_KEY），這裡只管第幾題。
@@ -103,7 +104,6 @@ const bookedChoice = ref<BookedChoice | null>(localRoute.value ? 'local' : booki
 function chooseBooked(choice: BookedChoice) {
   bookedChoice.value = choice
   localRoute.value = choice === 'local'
-  if (choice === 'local') advanceSoon()
 }
 
 // 第二城／進出機場只在用得到時多問一題（天數夠、城市有組合或多據點）
@@ -158,18 +158,8 @@ function next() {
   const target = list[Math.min(stepIndex.value + 1, list.length - 1)]
   if (target) goTo(target)
 }
-let advanceTimer: ReturnType<typeof setTimeout> | null = null
-/** 單選題：停一下讓人看到選中再換題 */
-function advanceSoon() {
-  if (advanceTimer) clearTimeout(advanceTimer)
-  advanceTimer = setTimeout(() => {
-    advanceTimer = null
-    next()
-  }, 220)
-}
 /** 標頭的返回：第一題再按就回到「選建立方式」 */
 function back() {
-  if (advanceTimer) clearTimeout(advanceTimer)
   if (editingFromReview.value) {
     editingFromReview.value = false
     goTo('review')
@@ -192,14 +182,6 @@ const canContinue = computed(() => {
 // 目的地、日期一定要看過；之後才給「直接幫我排」
 const canShortcut = computed(() => stepIndex.value >= 2 && current.value !== 'review')
 
-function pickCity(cityId: (typeof AUTO_TRIP_CITIES)[number]['id']) {
-  selectCity(cityId)
-  advanceSoon()
-}
-function pickTransport(mode: 'transit' | 'car' | 'taxi') {
-  selectTransportMode(mode)
-  advanceSoon()
-}
 
 const showBookingImport = ref(false)
 function onBookingImport(sel: Parameters<typeof applyCreatorBookingImport>[0]) {
@@ -335,7 +317,7 @@ function shortcut() {
               :class="!isCustomDestination && selectedCity === city.id ? 'border-[#4A6B5D] bg-[#E3ECE6] ring-1 ring-[#4A6B5D]/40' : 'border-[#DCE5EC] bg-[#F4F7F9] hover:border-[#7B91A1]'"
               :aria-pressed="!isCustomDestination && selectedCity === city.id"
               :data-testid="`dest-${city.id}`"
-              @click="pickCity(city.id)"
+              @click="selectCity(city.id)"
             >
               <img
                 :src="`/illustrations/cities/${city.id}.webp`"
@@ -515,10 +497,10 @@ function shortcut() {
           </div>
         </section>
 
-        <!-- 5 怎麼移動（預設照目的地；點了就下一題） -->
+        <!-- 5 怎麼移動（預設照目的地） -->
         <section v-else-if="current === 'move'" key="move" data-testid="wizard-move">
           <h3 class="text-section font-bold text-[#1E3240]">在{{ selectedCityMeta.shortName }}怎麼移動？</h3>
-          <TransportModePicker class="mt-3" illustrated :model-value="transportMode" @update:model-value="pickTransport" />
+          <TransportModePicker class="mt-3" illustrated :model-value="transportMode" @update:model-value="selectTransportMode" />
         </section>
 
         <!-- 6 城市和住宿（用得到才問） -->
