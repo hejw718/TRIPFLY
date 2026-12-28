@@ -186,3 +186,12 @@ describe('福岡攻略市區 9 段泛稱補具體搭法', () => {
     expect(label(rec('kyushu-kawabata'), airport)).toBe('川端通⇄機場地鐵空港線')
   })
 })
+
+// 竹下通（原宿）→新宿曾顯示泛稱「大眾運輸」
+describe('原宿到新宿線路名', () => {
+  it('寫 JR 山手線原宿→新宿約 8 分', () => {
+    const est = estimateTravelMinutes(getPlaceById('tokyo-meiji-harajuku')!, getPlaceById('tokyo-shinjuku')!)
+    expect(est.modeLabel).toContain('JR 山手線原宿→新宿')
+    expect(est.minutes).toBe(8)
+  })
+})

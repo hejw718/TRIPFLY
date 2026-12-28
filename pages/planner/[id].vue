@@ -1843,7 +1843,7 @@ function adjustStopStay(index: number, deltaMinutes: number) {
     currentDay.value.stayOverrides = {};
   }
   const current = getStopStayMinutes(index);
-  const next = Math.max(0, Math.min(600, current + deltaMinutes));
+  const next = Math.max(0, Math.min(900, current + deltaMinutes));
   currentDay.value.stayOverrides[index] = next;
 }
 
@@ -1854,7 +1854,7 @@ function setStopStayExact(index: number, rawMinutes: string) {
   if (!currentDay.value.stayOverrides) {
     currentDay.value.stayOverrides = {};
   }
-  currentDay.value.stayOverrides[index] = Math.max(0, Math.min(600, Math.round(parsed)));
+  currentDay.value.stayOverrides[index] = Math.max(0, Math.min(900, Math.round(parsed)));
 }
 
 function getStopDisplayName(place: Place, index: number): string {

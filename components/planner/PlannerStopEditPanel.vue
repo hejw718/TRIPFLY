@@ -137,7 +137,7 @@ const advancedSummary = computed(() => {
         <span class="text-mini mb-1 block text-[#736862]">停留分鐘</span>
         <span class="flex items-center gap-1">
           <button type="button" class="btn-h-sm shrink-0 rounded-xl border border-[#DDD3C4] bg-white px-2.5 text-desc font-medium text-[#3D2C24]" @click="emit('adjustStay', -5)">−5</button>
-          <input :value="stayMinutes" type="number" min="0" max="600" class="input input-sm w-full text-center font-mono-num" aria-label="停留分鐘" @change="emit('setStayExact', ($event.target as HTMLInputElement).value)" />
+          <input :value="stayMinutes" type="number" min="0" max="900" class="input input-sm w-full text-center font-mono-num" aria-label="停留分鐘" @change="emit('setStayExact', ($event.target as HTMLInputElement).value)" />
           <button type="button" class="btn-h-sm shrink-0 rounded-xl border border-[#DDD3C4] bg-white px-2.5 text-desc font-medium text-[#3D2C24]" @click="emit('adjustStay', 5)">+5</button>
         </span>
       </label>

@@ -104,6 +104,11 @@ describe('sanitizeRouteTextExtract', () => {
     expect(sanitizeRouteTextExtract(null)).toBeNull()
   })
 
+  it('樂園整天停留 750 分不被夾到 600', () => {
+    const ex = sanitizeRouteTextExtract({ days: [{ title: 'D', stops: [{ name: '迪士尼', stayMinutes: 750 }] }] })!
+    expect(ex.days[0].stops[0].stayMinutes).toBe(750)
+  })
+
   it('天數與站數有上限', () => {
     const many = { days: Array.from({ length: 14 }, (_, d) => ({ title: `D${d}`, stops: Array.from({ length: 20 }, (_, i) => ({ name: `s${d}-${i}` })) })) }
     const ex = sanitizeRouteTextExtract(many)!

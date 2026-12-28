@@ -67,7 +67,7 @@ export function sanitizeWishPlace(raw: unknown): TripWishPlace | null {
   if (openHours) out.openHours = openHours
   const nearestStation = cleanText(r.nearestStation, 80)
   if (nearestStation) out.nearestStation = nearestStation
-  if (Number.isFinite(stay) && stay > 0) out.stayMinutes = Math.min(600, Math.round(stay))
+  if (Number.isFinite(stay) && stay > 0) out.stayMinutes = Math.min(900, Math.round(stay))
   if (mapsUrl) out.mapsUrl = mapsUrl
   const gid = cleanText(r.googlePlaceId, 120)
   if (gid) out.googlePlaceId = gid

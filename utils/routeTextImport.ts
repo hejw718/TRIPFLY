@@ -254,8 +254,8 @@ const clean = (v: unknown, max: number): string | undefined => {
 function cleanStay(v: unknown): number | undefined {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN
   if (!Number.isFinite(n) || n <= 0) return undefined
-  // 以 15 分為單位，最多 10 小時
-  return Math.min(600, Math.max(15, Math.round(n / 15) * 15))
+  // 以 15 分為單位，最多 15 小時（樂園整天）
+  return Math.min(900, Math.max(15, Math.round(n / 15) * 15))
 }
 
 function sanitizeStop(raw: unknown, mode: RouteTextMode): RouteTextStop | null {
