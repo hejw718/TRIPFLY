@@ -73,7 +73,7 @@ const nonDefaultModeLabel = () =>
 </script>
 
 <template>
-<div class="paper-panel w-full min-w-0 max-w-full px-3.5 sm:px-4 py-2 space-y-1.5 scroll-mt-32">
+<div class="w-full min-w-0 max-w-full px-1 py-2 space-y-1.5 scroll-mt-32">
   <!-- 第 1 行：D1 日期＋可改小標＋右側「⋯」選單 -->
   <div class="flex w-full min-w-0 items-center gap-2">
     <span class="text-card whitespace-nowrap font-bold text-[#3D2C24]">D{{ dayNumber }}</span>
@@ -88,7 +88,7 @@ const nonDefaultModeLabel = () =>
       aria-label="這天的小標（依景點自動命名，可以改）"
       placeholder="加景點後自動命名"
       title="依當天景點自動命名；想自己取就直接改，清空會回到自動"
-      class="text-desc sm:text-body h-8 min-w-0 flex-1 truncate rounded-full border border-transparent bg-transparent pl-1.5 pr-6 font-medium text-[#3D2C24] outline-none placeholder:font-normal placeholder:text-[#736862] hover:border-[#DDD3C4] focus:border-[#4A6B5D] focus:bg-white disabled:opacity-100"
+      class="text-desc sm:text-body h-8 min-w-0 flex-1 truncate rounded-none border-b border-transparent bg-transparent pl-1.5 pr-6 font-medium text-[#3D2C24] outline-none placeholder:font-normal placeholder:text-[#736862] hover:border-[#DDD3C4] focus:border-[#4A6B5D] focus:bg-white disabled:opacity-100"
       @input="$emit('update:dayTitle', ($event.target as HTMLInputElement).value)"
       @change="$emit('commit-day-title')"
     >
@@ -98,7 +98,7 @@ const nonDefaultModeLabel = () =>
     <span v-if="hasDay" ref="menuRoot" class="relative inline-flex shrink-0">
       <button
         type="button"
-        class="text-desc inline-flex h-8 min-w-8 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-[#DDD3C4] bg-[#FAF8F3] px-2.5 text-[#736862] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D]"
+        class="text-desc inline-flex h-8 min-w-8 items-center justify-center gap-1 whitespace-nowrap px-1 text-[#736862] transition-colors hover:text-[#4A6B5D]"
         aria-haspopup="menu"
         :aria-expanded="menuOpen"
         :aria-label="`這天的更多設定（交通方式${nonDefaultModeLabel() ? `：${nonDefaultModeLabel()}` : ''}、複製今天）`"
@@ -145,14 +145,14 @@ const nonDefaultModeLabel = () =>
   </div>
 
   <!-- 第 2 行：單排緊湊工具條（出發＋換一組＋票券試算；有填長集合點時改在下方獨立無框行，不擠爆工具條） -->
-  <div class="flex w-full min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar">
+  <div class="flex w-full min-w-0 items-center gap-3 overflow-x-auto no-scrollbar">
     <button
       v-if="hasDay"
       type="button"
       data-testid="meetup-button"
       :disabled="readonly"
       :title="props.readonly ? undefined : '設定這天幾點出發、在哪裡集合'"
-      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[#DDD3C4] bg-[#FAF8F3] px-2.5 text-[#3D2C24] transition-colors enabled:hover:border-[#4A6B5D] disabled:cursor-default"
+      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center whitespace-nowrap px-1 font-medium text-[#2F5D4A] underline-offset-4 enabled:hover:underline disabled:cursor-default"
       @click="$emit('open-meetup')"
     >
       <span class="font-mono-num font-semibold">{{ startTime }}</span> 出發<template v-if="!meetupText && !readonly"><span class="text-[#736862]">・＋集合點</span></template>
@@ -160,7 +160,7 @@ const nonDefaultModeLabel = () =>
     <button
       v-if="canRegenerate"
       type="button"
-      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#DDD3C4] bg-white px-2.5 text-[#736862] transition-colors hover:border-[#4A6B5D] hover:text-[#4A6B5D] disabled:opacity-60"
+      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap px-1 text-[#736862] underline-offset-4 transition-colors hover:text-[#4A6B5D] hover:underline disabled:opacity-60"
       :disabled="regenerating"
       :aria-busy="regenerating"
       title="依喜好自動排的，不喜歡就換一組"
@@ -173,7 +173,7 @@ const nonDefaultModeLabel = () =>
     <button
       v-if="hasStops"
       type="button"
-      class="text-mini sm:text-desc h-8 shrink-0 whitespace-nowrap rounded-full border border-[#4A6B5D]/40 bg-[#DCEFE0] px-2.5 font-medium text-[#385347] hover:bg-[#D5E4DA] transition-colors"
+      class="text-mini sm:text-desc h-8 shrink-0 whitespace-nowrap px-1 font-medium text-[#385347] underline-offset-4 hover:underline transition-colors"
       @click="$emit('open-ticket-sheet')"
     >
       票券試算<template v-if="ticketTrialCount > 0">（{{ ticketTrialCount }}）</template>
@@ -181,7 +181,7 @@ const nonDefaultModeLabel = () =>
     <button
       v-if="!readonly"
       type="button"
-      class="text-mini sm:text-desc hidden h-8 shrink-0 whitespace-nowrap rounded-full border border-dashed border-[#CFC3B1] px-2.5 text-[#736862] hover:border-[#3D2C24] hover:text-[#3D2C24] transition-colors sm:inline-flex sm:items-center"
+      class="text-mini sm:text-desc hidden h-8 shrink-0 whitespace-nowrap px-1 text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline transition-colors sm:inline-flex sm:items-center"
       @click="$emit('add-day')"
     >
       + 新增一天

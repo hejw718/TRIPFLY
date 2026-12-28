@@ -3692,7 +3692,7 @@ function onAlertAction(key: "rain-swap") {
 
     <!-- 頂部標頭：手機上標題與切換器同一列、副標只留重點、步驟一排四格，
          讓第一屏就看得到當天行程；桌機切換器在標題上方靠右 -->
-    <section class="paper-panel p-3.5 sm:p-6 space-y-2.5 sm:space-y-4">
+    <section class="px-1 py-3 sm:p-6 space-y-2.5 sm:space-y-4">
       <div class="flex items-start gap-2 sm:flex-col sm:items-stretch sm:gap-1.5">
         <div class="order-1 min-w-0 flex-1 space-y-1 sm:order-2 sm:w-full sm:flex-none sm:space-y-1.5">
           <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
@@ -3714,7 +3714,7 @@ function onAlertAction(key: "rain-swap") {
         <div v-if="!isReadonly" class="relative order-2 shrink-0 pt-1 sm:order-1 sm:self-end sm:pt-0">
           <button
             type="button"
-            class="text-desc inline-flex items-center gap-1 rounded-full border border-[#DDD3C4] bg-white hover:border-[#3D2C24] px-3 font-medium text-[#54473F] hover:text-[#3D2C24] transition-colors btn-h-sm whitespace-nowrap"
+            class="text-desc inline-flex items-center gap-1 px-1 font-medium text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline transition-colors btn-h-sm whitespace-nowrap"
             :aria-expanded="showTripsSwitcher"
             @click="toggleTripsSwitcher"
           >
@@ -3825,7 +3825,7 @@ function onAlertAction(key: "rain-swap") {
       <div class="flex items-center gap-1.5 sm:flex-wrap sm:gap-2">
         <button
           type="button"
-          class="min-w-0 flex-1 sm:flex-none max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#DCEFE0] sm:bg-[#4A6B5D] hover:bg-[#CBE5D1] sm:hover:bg-[#3A574B] disabled:opacity-60 text-[#385347] sm:text-white font-semibold sm:font-medium px-3 sm:px-5 transition-colors h-8 sm:btn-h-sm whitespace-nowrap"
+          class="min-w-0 flex-1 sm:flex-none max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#2F5D4A] hover:bg-[#254B3B] disabled:opacity-60 text-white font-semibold px-3 sm:px-5 transition-colors h-9 sm:btn-h-sm whitespace-nowrap"
           :class="totalStopsCount === 0 ? 'opacity-60' : ''"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
@@ -3874,7 +3874,7 @@ function onAlertAction(key: "rain-swap") {
         <div class="relative shrink-0">
           <button
             type="button"
-            class="max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#DDD3C4] bg-[#FAF8F3] hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] font-medium px-3 sm:px-3.5 transition-colors h-8 sm:btn-h-sm whitespace-nowrap"
+            class="max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1 text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline font-medium transition-colors h-9 sm:btn-h-sm whitespace-nowrap"
             :aria-expanded="showMoreActions"
             @click="showMoreActions = !showMoreActions"
           >

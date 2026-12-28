@@ -16,11 +16,11 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
   v-for="item in steps"
   :key="`step-tab-${item.step}`"
   type="button"
-  class="relative flex items-center justify-center gap-1 rounded-full sm:rounded-xl border px-1.5 h-8 sm:h-auto sm:justify-between sm:gap-2 sm:px-3 sm:py-2.5 text-center sm:text-left transition-all"
+  class="relative flex items-center justify-center gap-1 border-b-2 px-1.5 h-9 sm:h-auto sm:justify-between sm:gap-2 sm:px-3 sm:py-2.5 text-center sm:text-left transition-colors"
   :class="
     plannerStep === item.step
-      ? 'bg-[#233034] text-white border-[#3D2C24]'
-      : 'bg-[#FAF8F3]/70 text-[#736862] border-[#DDD3C4] hover:border-[#93877C] hover:bg-white'
+      ? 'border-[#2F5D4A] font-black text-[#2F5D4A]'
+      : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
   "
   :aria-current="plannerStep === item.step ? 'step' : undefined"
   @click="$emit('select', item.step)"
@@ -28,7 +28,7 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
   <div class="flex items-center gap-1 min-w-0 sm:block sm:w-auto">
     <p
       class="text-mini font-mono-num shrink-0"
-      :class="plannerStep === item.step ? 'text-[#A8C4D4]' : 'text-[#A89C90]'"
+      :class="plannerStep === item.step ? 'text-[#2F5D4A]' : 'text-[#A89C90]'"
     >
       <span class="sm:hidden">{{ item.step }}</span>
       <span class="hidden sm:inline">STEP 0{{ item.step }}</span>

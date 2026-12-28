@@ -22,6 +22,8 @@ import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
 import DateRangeCalendar from '~/components/ui/DateRangeCalendar.vue'
 import TransportModePicker from '~/components/ui/TransportModePicker.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
+import { useVisualViewport } from '~/composables/useVisualViewport'
+const { keyboardOpen } = useVisualViewport()
 import type { BaseCityId } from '~/data/cityCombos'
 import { multiBaseCityFor, MULTI_BASE_MIN_DAYS } from '~/data/multiBaseCities'
 import type { Place } from '~/types/travel'
@@ -548,9 +550,9 @@ function shortcut() {
 
           <div class="mt-4 rounded-2xl border border-[#E3DACB] bg-[#FFFDF9] p-4">
             <!-- 上：風格偏好，影響整趟怎麼排 -->
-            <p class="text-label font-bold text-[#4A6B5D]">風格偏好 <span class="font-normal text-[#736862]">影響整趟節奏，可複選</span></p>
-            <div class="mt-2 flex flex-wrap gap-2">
-              <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip">
+            <p class="text-label font-bold text-[#4A6B5D]">風格偏好 <span class="font-normal text-[#736862]">可複選</span></p>
+            <div class="-mx-4 mt-1.5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+              <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip shrink-0 [height:32px] [min-height:32px]">
                 <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
                 <span>{{ selectedStyleIds.includes(style.id) ? '✓' : '+' }}</span>
                 <span class="chip-label">{{ style.label }}</span>
@@ -558,8 +560,8 @@ function shortcut() {
             </div>
             <div v-if="!mustDoOptions.length && !isCustomDestination" class="mt-3">
               <p class="text-desc text-[#736862]">{{ travelMonth }} 月想玩的類型</p>
-              <div class="mt-1.5 flex flex-wrap content-start gap-2">
-                <label v-for="tag in cityAvailableTags" :key="`tag-${tag.id}`" class="chip">
+              <div class="-mx-4 mt-1.5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+                <label v-for="tag in cityAvailableTags" :key="`tag-${tag.id}`" class="chip shrink-0 [height:32px] [min-height:32px]">
                   <input type="checkbox" :checked="selectedInterestIds.includes(tag.id)" class="chip-input" @change="toggleInterestTag(tag.id)" />
                   <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>
                   <span class="chip-label">{{ tag.label }}</span>
@@ -643,7 +645,7 @@ function shortcut() {
     </div>
 
     <!-- 底部：主要按鈕固定；看過目的地和日期後，隨時可以直接排 -->
-    <div class="flex items-center gap-3 border-t border-[#EDE6DA] px-5 py-3.5">
+    <div v-show="!keyboardOpen" class="flex shrink-0 items-center gap-3 border-t border-[#EDE6DA] bg-white px-5 py-3.5">
       <button
         v-if="canShortcut"
         type="button"

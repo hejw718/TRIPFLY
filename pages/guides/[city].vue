@@ -68,14 +68,22 @@ function handlePassClick(passName: string) {
   })
 }
 
+// 封面用站內清單同批柔和實景圖，跟輕手帳米白深綠協調（外連高飽和圖會打架）
 const GUIDE_COVER_IMAGES: Record<string, string> = {
-  busan: 'https://commons.wikimedia.org/wiki/Special:FilePath/Gamcheon_Culture_Village.jpg?width=1200',
-  kansai: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80',
-  tokyo: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=80',
-  seoul: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1200&q=80',
-  okinawa: 'https://commons.wikimedia.org/wiki/Special:FilePath/Naha_Okinawa_Japan_Shuri-Castle-01.jpg?width=1200',
-  shikoku: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dogo-onsen_Honkan.jpg?width=1200'
+  busan: '/covers/pool-busan.webp',
+  kansai: '/covers/pool-kansai.webp',
+  tokyo: '/covers/pool-tokyo.webp',
+  seoul: '/covers/pool-seoul.webp',
+  okinawa: '/covers/pool-okinawa.webp',
+  shikoku: '/covers/pool-shikoku.webp'
 }
+
+// 機場膠囊拆小顆：國家一顆、每個機場一顆，長名縮短
+const airportPills = computed(() => {
+  if (!guide.value) return []
+  const airports = guide.value.airportName.split('・').map(name => name.replace('國際機場', '機場').trim())
+  return [guide.value.country, ...airports]
+})
 
 const activeGuideTab = ref('airport')
 const isGuideProgrammaticScroll = ref(false)
@@ -146,31 +154,20 @@ onBeforeUnmount(() => {
         <span class="min-w-0 truncate text-[#3D2C24]" :title="guide.cityName">{{ breadcrumbDestinationLabel(guide.cityName) }}</span>
       </nav>
 
-      <div class="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0">
-        <NuxtLink
-          v-for="item in CITY_GUIDES"
-          :key="item.citySlug"
-          :to="`/guides/${item.citySlug}`"
-          class="inline-flex h-9 shrink-0 items-center rounded-full border-[1.5px] px-3.5 text-label transition-colors"
-          :class="
-            item.citySlug === guide.citySlug
-              ? 'border-[#3D2C24] bg-[#233034] font-bold text-[#FAF8F3] shadow-[0_2px_0_#3D2C24]'
-              : 'border-[#3D2C24] bg-white font-medium text-[#54473F] hover:bg-[#FAF8F3]'
-          "
-        >
-          {{ item.cityName }}
-        </NuxtLink>
-      </div>
     </div>
 
     <!-- 標題區塊 ＋ 實景封面大圖 -->
     <header class="guide-hero -mx-5 space-y-6 px-5 pb-8 pt-2 sm:-mx-8 sm:px-8">
       <div class="space-y-3">
-        <p class="inline-flex rounded-full bg-[#DCEFE0] px-3 py-1 font-mono-num text-label font-bold text-[#2E5244]">
-          {{ guide.country }} · {{ guide.airportName }}
+        <p class="flex flex-wrap gap-1.5">
+          <span
+            v-for="pill in airportPills"
+            :key="pill"
+            class="inline-flex rounded-full bg-[#DCEFE0] px-2.5 py-1 font-mono-num text-label font-bold text-[#2E5244]"
+          >{{ pill }}</span>
         </p>
-        <h1 class="max-w-4xl text-[32px] font-black leading-[1.2] tracking-tight text-[#3D2C24] sm:text-[44px]">
-          {{ guide.seoTitle }}
+        <h1 class="max-w-4xl text-[26px] font-black leading-[1.3] tracking-tight text-[#3D2C24] sm:text-[36px]">
+          {{ guide.displayTitle || guide.seoTitle }}
         </h1>
         <p class="max-w-3xl text-body leading-relaxed text-[#5C4A3E]">
           {{ guide.intro }}
@@ -181,7 +178,7 @@ onBeforeUnmount(() => {
           <img
             :src="GUIDE_COVER_IMAGES[guide.cityId] || GUIDE_COVER_IMAGES.kansai"
             :alt="`${guide.cityName}機場交通與票券比較封面`"
-            class="h-full w-full object-cover"
+            class="h-full w-full object-cover saturate-[0.82] sepia-[0.12]"
           />
         </div>
       </figure>
@@ -458,6 +455,21 @@ onBeforeUnmount(() => {
         </div>
       </aside>
     </div>
+
+    <!-- 看其他城市：切換放頁底，不在標題上方搶戲 -->
+    <section class="mt-14 space-y-3">
+      <h2 class="text-section font-black tracking-tight text-[#3D2C24]">看其他城市</h2>
+      <div class="flex flex-wrap gap-2">
+        <NuxtLink
+          v-for="item in CITY_GUIDES.filter(c => c.citySlug !== guide.citySlug)"
+          :key="item.citySlug"
+          :to="`/guides/${item.citySlug}`"
+          class="inline-flex h-10 items-center rounded-full border-[1.5px] border-[#3D2C24] bg-white px-4 text-label font-medium text-[#54473F] transition-colors hover:bg-[#FAF8F3]"
+        >
+          {{ item.cityName }}交通
+        </NuxtLink>
+      </div>
+    </section>
   </article>
 </template>
 

@@ -200,6 +200,8 @@ export interface PublicItinerary {
   slugAliases?: string[]
   title: string
   seoTitle: string
+  /** 頁面大標短版（SEO title 保留完整 seoTitle） */
+  displayTitle?: string
   seoDescription: string
   cityId: CityId
   cityName: string

@@ -4,6 +4,8 @@
 // 才不會漏接捲動鎖定（調整今日選單曾因此背景可滑）。
 import { onBeforeUnmount, watch } from "vue";
 import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
+import { useVisualViewport } from "~/composables/useVisualViewport";
+const vv = useVisualViewport();
 
 const props = defineProps<{
   open: boolean;
@@ -30,7 +32,8 @@ onBeforeUnmount(() => {
   <Teleport to="body">
   <div
     v-if="open"
-    class="fixed inset-0 z-[70] flex touch-none items-end justify-center bg-[#233034]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+    class="fixed inset-x-0 top-0 z-[70] flex h-full touch-none items-end justify-center bg-[#233034]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+    :style="vv.height.value ? { height: `${vv.height.value}px`, transform: `translateY(${vv.offsetTop.value}px)` } : undefined"
     @click.self="emit('close')"
   >
     <div
@@ -38,7 +41,7 @@ onBeforeUnmount(() => {
       role="dialog"
       aria-modal="true"
       :aria-label="label"
-      class="flex max-h-[88svh] w-full flex-col overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-h-[88dvh] sm:rounded-3xl"
+      class="flex max-h-[92%] w-full flex-col overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-h-[88dvh] sm:rounded-3xl"
       :class="panelClass"
       style="padding-bottom: calc(24px + env(safe-area-inset-bottom))"
     >

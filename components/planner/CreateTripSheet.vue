@@ -6,6 +6,8 @@ import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import TripCreatorWizard from '~/components/planner/TripCreatorWizard.vue'
 import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
+import { useVisualViewport } from '~/composables/useVisualViewport'
+const vv = useVisualViewport()
 
 const props = defineProps<{ open: boolean; initialAction?: 'paste'; entry?: string }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
@@ -90,15 +92,16 @@ async function generateAutoTrip() {
    <Transition name="sheet">
     <div
       v-if="open"
-      class="fixed inset-0 z-[70] flex items-end justify-center bg-[#233034]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      class="fixed inset-x-0 top-0 z-[70] flex h-full items-end justify-center bg-[#233034]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      :style="vv.height.value ? { height: `${vv.height.value}px`, transform: `translateY(${vv.offsetTop.value}px)` } : undefined"
       @click.self="close"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="建立新行程"
-        class="flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl"
-        :class="step === 'auto' ? 'h-[86dvh] sm:h-[min(86dvh,720px)]' : ''"
+        class="flex max-h-[94%] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-h-[86dvh] sm:max-w-lg sm:rounded-3xl"
+        :class="step === 'auto' ? 'h-[94%] sm:h-[min(86dvh,720px)]' : ''"
       >
         <!-- 標頭 -->
         <div class="flex items-center gap-2 px-5 pt-5 pb-3">

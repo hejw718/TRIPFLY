@@ -32,6 +32,7 @@ export const CITY_GUIDES: CityGuide[] = [
     cityId: 'busan',
     cityName: '釜山',
     country: '韓國',
+    displayTitle: '釜山交通與票券懶人包',
     seoTitle: '釜山交通與票券懶人包：金海機場到市區、釜山通行證比較',
     seoDescription:
       '整理金海國際機場到西面與海雲台最快交通方式、Visit Busan Pass 划算度比較表。',
@@ -127,6 +128,7 @@ export const CITY_GUIDES: CityGuide[] = [
     cityId: 'seoul',
     cityName: '首爾',
     country: '韓國',
+    displayTitle: '首爾交通與票券懶人包',
     seoTitle: '首爾交通與票券懶人包：仁川／金浦機場到市區、氣候同行卡與購物優惠券',
     seoDescription:
       '整理仁川機場 AREX 直達與普通車、機場巴士到明洞弘大、氣候同行卡與 Discover Seoul Pass 比較，附樂天／新世界／Olive Young 購物優惠與退稅整理。',
@@ -240,6 +242,7 @@ export const CITY_GUIDES: CityGuide[] = [
     cityId: 'kansai',
     cityName: '大阪・京都（京阪神）',
     country: '日本',
+    displayTitle: '關西機場到大阪、京都',
     seoTitle: '關西機場到大阪難波、京都交通比較：南海電鐵 vs HARUKA 與周遊券攻略',
     seoDescription:
       '一次看懂關西國際機場進市區最佳選擇、大阪周遊卡與關西鐵路卡比較。',
@@ -348,6 +351,7 @@ export const CITY_GUIDES: CityGuide[] = [
     cityId: 'tokyo',
     cityName: '東京',
     country: '日本',
+    displayTitle: '東京交通與票券懶人包',
     seoTitle: '東京交通與票券懶人包：成田／羽田機場到市區、地鐵券與廣域周遊券',
     seoDescription: '整理成田機場 Skyliner、N’EX 與巴士，羽田京急與單軌，東京地鐵 24／48／72 小時券和 JR 東京廣域周遊券比較。',
     intro: '東京先看住哪一區：住上野淺草搭 Skyliner，住東京新宿澀谷搭 N’EX，從羽田進出最輕鬆。市區移動刷 Suica 就夠，地鐵券要搭夠趟數才划算。',
@@ -382,6 +386,7 @@ export const CITY_GUIDES: CityGuide[] = [
     cityId: 'okinawa',
     cityName: '沖繩',
     country: '日本',
+    displayTitle: '沖繩交通與票券懶人包',
     seoTitle: '沖繩交通與票券懶人包：那霸機場單軌、租車、巴士周遊券與 OKICA',
     seoDescription: '整理那霸機場單軌電車票價、租車證件與保險、路線巴士周遊券、OKICA 和機場利木津巴士注意事項。',
     intro: '沖繩只玩那霸市區搭單軌就夠，要去美麗海、古宇利島、美國村，自駕最自由；不開車就用高速巴士和周遊券，先看住哪再決定。',
@@ -414,6 +419,7 @@ export const CITY_GUIDES: CityGuide[] = [
     cityId: 'shikoku',
     cityName: '四國',
     country: '日本',
+    displayTitle: '四國交通與票券懶人包',
     seoTitle: '四國交通與票券懶人包：高松／松山機場巴士、ALL SHIKOKU Rail Pass',
     seoDescription: '整理高松機場與松山機場巴士票價、ALL SHIKOKU Rail Pass 3／7 日新價、琴電與伊予鐵道票價。',
     intro: '四國景點分散在高松、松山、琴平、道後溫泉之間，JR 加私鐵串起來最順。先看進出哪個機場，再決定要不要買 ALL SHIKOKU Rail Pass。',

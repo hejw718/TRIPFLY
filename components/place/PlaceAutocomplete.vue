@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
       :class="
         fill
           ? 'mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-[#DDD3C4] bg-white divide-y divide-[#EDF2F5]'
-          : 'absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-[#DDD3C4] bg-white shadow-lg max-h-72 overflow-y-auto divide-y divide-[#EDF2F5]'
+          : 'absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-xl border border-[#DDD3C4] bg-white shadow-lg max-h-[min(18rem,38dvh)] overflow-y-auto divide-y divide-[#EDF2F5]'
       "
     >
       <!-- 若使用者直接貼上 Google Maps 網址或經緯度，直接提供精準加入 -->
