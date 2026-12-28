@@ -190,13 +190,9 @@ function saveHotelBooking(booking: HotelBookingPrivate | undefined) {
   };
 }
 
-// 班機細節（班號、航空公司、機場、起降時間、行李）預設收合；已經填過就展開
-const hasFlightDetails = () => {
-  const f = props.state.flight;
-  // 起降時間也算細節：只填時間沒填班號的人，重新進頁面不能讓填過的時間被收合藏起來
-  return Boolean(f && (f.outboundAirline || f.outboundFlightNo || f.returnFlightNo || f.outboundToName || f.returnFromName || f.baggageNote || f.outboundDepartTime || f.returnArrivalTime));
-};
-const flightDetailsOpen = ref(hasFlightDetails());
+// 班機細節（班號、航空公司、機場、起降時間、行李、訂位代號）一律預設收合，
+// 摘要卡已顯示機場代碼與時間，展開才攤欄位，避免這一區變很長。
+const flightDetailsOpen = ref(false);
 function toggleFlightDetails() {
   if (!flightDetailsOpen.value && !props.state.flight) emit("startEditFlight");
   flightDetailsOpen.value = !flightDetailsOpen.value;
@@ -306,6 +302,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           :custom-destination="effectiveDestinationText"
           :start-date="state.startDate"
           :days-count="state.days.length"
+          compact
         />
 
         <div v-if="!readonly" class="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -316,7 +313,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             data-testid="flight-details-toggle"
             @click="toggleFlightDetails"
           >
-            {{ flightDetailsOpen ? "收合班機細節" : "填班號、起降時間和行李" }}
+            {{ flightDetailsOpen ? "收合班機細節" : "填班號和時間" }}
             <ChevronIcon :open="flightDetailsOpen" />
           </button>
           <a

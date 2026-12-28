@@ -18,6 +18,8 @@ const props = defineProps<{
   audience?: 'owner' | 'reader'
   /** 公開頁社群行程：未填欄位不可用示範航班冒充作者航班 */
   authorOnly?: boolean
+  /** compact：規劃器 Step2 用，去回程各一列（機場代碼＋時間），不顯示時區/航廈/未填紅字 */
+  compact?: boolean
 }>()
 
 // 自訂目的地機場覆寫：解析不到時為 undefined，沿用內建城市示範航班
@@ -74,12 +76,14 @@ const legs = computed(() => [
   {
     ...resolved.value.outbound,
     dateLabel: outboundDateLabel.value,
+    userFlightNo: props.flight?.outboundFlightNo?.trim() || '',
     accentBg: 'bg-[#DCEFE0]/65 text-[#385347]',
     dotColor: 'bg-[#4A6B5D]'
   },
   {
     ...resolved.value.returnLeg,
     dateLabel: returnDateLabel.value,
+    userFlightNo: props.flight?.returnFlightNo?.trim() || '',
     accentBg: 'bg-[#EDE6DA] text-[#736862]',
     dotColor: 'bg-[#93877C]'
   }
@@ -87,7 +91,20 @@ const legs = computed(() => [
 </script>
 
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div v-if="compact" class="grid grid-cols-1 md:grid-cols-2 gap-2">
+    <article v-for="leg in legs" :key="leg.direction" class="rounded-xl bg-[#FFFFFF] border border-[#DDD3C4] px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="rounded-full px-2.5 py-0.5 text-mini tracking-wider" :class="leg.accentBg">{{ leg.direction === 'outbound' ? '去程' : '回程' }}</span>
+        <span class="font-mono-num text-mini text-[#736862]">{{ leg.dateLabel }}<template v-if="leg.userFlightNo"> · {{ leg.userFlightNo }}</template></span>
+      </div>
+      <p class="mt-2 flex items-baseline justify-between gap-2 font-mono-num text-[#3D2C24]">
+        <span><span class="text-lg font-bold">{{ leg.fromCode }}</span> <span class="text-sm">{{ leg.departTime }}</span></span>
+        <span aria-hidden="true" class="text-[#93877C]">→</span>
+        <span class="text-right"><span class="text-lg font-bold">{{ leg.toCode }}</span> <span class="text-sm">{{ leg.arriveTime }}</span></span>
+      </p>
+    </article>
+  </div>
+  <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <article
       v-for="leg in legs"
       :key="leg.direction"

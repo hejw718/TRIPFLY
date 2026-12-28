@@ -1,48 +1,73 @@
 <script setup lang="ts">
-// 航班時段快速選擇（建立問答／規劃器共用一份）。
-// 每個時間前面放早上／白天／晚上的小圖，一眼分得出早去晚回這種組合。
-import { FLIGHT_TIME_PRESETS } from '~/utils/flightPresets'
-defineProps<{ arrival?: string; departure?: string }>()
+// 航班大概時間（建立問答／規劃器共用一份）：去程、回程各一個下拉，省空間。
+// arrival = 去程抵達當地時間，departure = 回程當地起飛時間；訂好票再到班機細節改實際時間。
+const props = defineProps<{ arrival?: string; departure?: string }>()
 const emit = defineEmits<{ (e: 'pick', arrival: string, departure: string): void }>()
 
-/** 11 點前早上、17 點前白天、之後晚上 */
-const periodOf = (time: string): 'morning' | 'day' | 'night' => {
-  const h = Number(time.slice(0, 2))
-  return h < 11 ? 'morning' : h < 17 ? 'day' : 'night'
+const ARRIVAL_OPTIONS = [
+  { value: '06:00', label: '清晨 06:00' },
+  { value: '09:00', label: '早上 09:00' },
+  { value: '12:00', label: '中午 12:00' },
+  { value: '14:00', label: '下午 14:00' },
+  { value: '17:00', label: '傍晚 17:00' },
+  { value: '19:00', label: '晚上 19:00' },
+] as const
+const DEPARTURE_OPTIONS = [
+  { value: '09:00', label: '早上 09:00' },
+  { value: '12:00', label: '中午 12:00' },
+  { value: '14:00', label: '下午 14:00' },
+  { value: '17:00', label: '傍晚 17:00' },
+  { value: '19:00', label: '晚上 19:00' },
+  { value: '21:00', label: '夜晚 21:00' },
+] as const
+
+// 已填的實際時間不在選項裡時多一項顯示它，不會被下拉默默改掉
+const optionsWithCurrent = (
+  options: readonly { value: string; label: string }[],
+  current?: string,
+) =>
+  current && !options.some((o) => o.value === current)
+    ? [{ value: current, label: `目前 ${current}` }, ...options]
+    : [...options]
+
+const arrivalOptions = computed(() => optionsWithCurrent(ARRIVAL_OPTIONS, props.arrival))
+const departureOptions = computed(() => optionsWithCurrent(DEPARTURE_OPTIONS, props.departure))
+
+function pickArrival(event: Event) {
+  emit('pick', (event.target as HTMLSelectElement).value, props.departure || '14:00')
 }
-const PERIOD_LABEL = { morning: '早上', day: '白天', night: '晚上' } as const
+function pickDeparture(event: Event) {
+  emit('pick', props.arrival || '14:00', (event.target as HTMLSelectElement).value)
+}
 </script>
 
 <template>
-  <!-- 兩欄：窄的卡片裡一行一顆會拉很長 -->
-  <div class="grid grid-cols-2 gap-1.5">
-    <button
-      v-for="preset in FLIGHT_TIME_PRESETS"
-      :key="preset.id"
-      type="button"
-      class="rounded-xl border px-2.5 py-1.5 text-left"
-      :class="arrival === preset.arrival && departure === preset.departure ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347]' : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#4A6B5D]/50'"
-      @click="emit('pick', preset.arrival, preset.departure)"
-    >
-      <span class="text-desc block font-medium">{{ preset.label }}</span>
-      <span class="text-label flex items-center gap-1 font-mono-num">
-        <template v-for="(time, i) in [preset.arrival, preset.departure]" :key="i">
-          <span v-if="i" aria-hidden="true">／</span>
-          <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" role="img" :aria-label="PERIOD_LABEL[periodOf(time)]">
-            <template v-if="periodOf(time) === 'morning'">
-              <path d="M3 11.5a5 5 0 0 1 10 0M1.5 11.5h13M8 3.5v1.5M3.6 6.1l1 1M12.4 6.1l-1 1" />
-            </template>
-            <template v-else-if="periodOf(time) === 'day'">
-              <circle cx="8" cy="8" r="3" />
-              <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" />
-            </template>
-            <template v-else>
-              <path d="M12.5 10A5.5 5.5 0 0 1 6 3.5a5.5 5.5 0 1 0 6.5 6.5Z" />
-            </template>
-          </svg>
-          <span>{{ time }}</span>
-        </template>
-      </span>
-    </button>
+  <div class="grid grid-cols-2 gap-2">
+    <label class="block">
+      <span class="text-label mb-1 block text-[#736862]">去程大概抵達</span>
+      <select
+        aria-label="去程大概抵達時間"
+        class="text-body input input-sm w-full"
+        :value="arrival || '14:00'"
+        @change="pickArrival"
+      >
+        <option v-for="option in arrivalOptions" :key="option.value" :value="option.value">
+          {{ option.label }}
+        </option>
+      </select>
+    </label>
+    <label class="block">
+      <span class="text-label mb-1 block text-[#736862]">回程大概起飛</span>
+      <select
+        aria-label="回程大概起飛時間"
+        class="text-body input input-sm w-full"
+        :value="departure || '14:00'"
+        @change="pickDeparture"
+      >
+        <option v-for="option in departureOptions" :key="option.value" :value="option.value">
+          {{ option.label }}
+        </option>
+      </select>
+    </label>
   </div>
 </template>
