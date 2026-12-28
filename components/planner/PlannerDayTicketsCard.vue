@@ -42,16 +42,16 @@ const showAll = defineModel<boolean>("showAll", { required: true });
 
 <template>
   <div
-    class="text-desc bg-[#DCEFE0] border border-[#4A6B5D]/30 px-3.5 py-2.5 space-y-1.5"
+    class="text-desc rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#DCEFE0] px-4 py-3 space-y-2"
   >
       <div class="flex items-center justify-between gap-2">
-        <span class="text-mini font-mono-num uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold">
+        <span class="text-mini font-mono-num uppercase tracking-[0.14em] text-[#3D2C24] font-bold">
           DAY {{ String(dayNumber).padStart(2, "0") }} 使用票券
         </span>
         <button
           v-if="ownedTickets.length > 0"
           type="button"
-          class="text-desc shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+          class="text-desc shrink-0 font-semibold text-[#3D2C24] underline-offset-2 hover:underline"
           :aria-expanded="showAll"
           @click="showAll = !showAll"
         >
@@ -59,19 +59,19 @@ const showAll = defineModel<boolean>("showAll", { required: true });
         </button>
       </div>
 
-      <p v-if="rows.length === 0" class="text-desc text-[#736862]">
+      <p v-if="rows.length === 0" class="text-desc text-[#54473F]">
         今天還沒有標記使用票券。
       </p>
       <div v-else class="space-y-1.5">
         <template v-for="{ pass, owned, source, ticketUrl } in rows" :key="`marked-pass-${pass.id}`">
           <!-- 已購買：顯示已購票標籤，不顯示票價；只有「開啟票券」會連出去 -->
           <div
-            class="text-desc flex items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2"
+            class="text-desc flex items-center gap-2 rounded-xl border border-[#3D2C24]/25 bg-white px-3 py-2"
           >
             <span class="min-w-0 flex-1 font-semibold text-[#3D2C24]">{{ pass.name }}</span>
             <span
               v-if="owned"
-              class="shrink-0 rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white"
+              class="shrink-0 rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]"
             >
               已購票<template v-if="source"> · {{ source }}</template>
             </span>
@@ -80,7 +80,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
               :href="ticketUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+              class="shrink-0 font-semibold text-[#4A6B5D] underline-offset-2 hover:underline"
             >
               開啟憑證 <ExternalIcon />
             </a>
@@ -96,7 +96,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
               <span class="font-mono-num shrink-0 text-[#B84A27]">{{ pass.priceText }}</span>
               <button
                 type="button"
-                class="shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+                class="shrink-0 font-semibold text-[#4A6B5D] underline-offset-2 hover:underline"
                 @click.prevent="emit('openTicket', pass.id)"
               >
                 查看票價
@@ -116,11 +116,11 @@ const showAll = defineModel<boolean>("showAll", { required: true });
       </div>
 
       <!-- 全部票券夾：整趟已購票券（含非當日使用），預設收合 -->
-      <div v-if="showAll && ownedTickets.length > 0" class="space-y-1.5 border-t border-[#4A6B5D]/20 pt-2">
+      <div v-if="showAll && ownedTickets.length > 0" class="space-y-1.5 border-t border-[#3D2C24]/20 pt-2">
         <div
           v-for="item in ownedTickets"
           :key="item.key"
-          class="text-desc flex flex-wrap items-center gap-2 border border-[#4A6B5D]/30 bg-white px-2.5 py-2"
+          class="text-desc flex flex-wrap items-center gap-2 rounded-xl border border-[#3D2C24]/25 bg-white px-3 py-2"
         >
           <span v-if="item.dayNumber" class="text-desc font-mono-num shrink-0 font-semibold text-[#4A6B5D]">
             D{{ item.dayNumber }}

@@ -196,14 +196,14 @@ watch(() => [props.bookId, props.editKey], () => {
       </div>
 
       <!-- 分頁 -->
-      <div class="grid grid-cols-2 rounded-full bg-[#E9EFF3] p-1" role="tablist" aria-label="分帳內容">
+      <div class="grid grid-cols-2 gap-1 rounded-full border-[1.5px] border-[#DDD3C4] bg-[#F2EFE9] p-1" role="tablist" aria-label="分帳內容">
         <button
           v-for="t in ([['list', `帳目${book.expenses.length ? ` ${book.expenses.length}` : ''}`], ['settle', '結算']] as const)"
           :key="t[0]"
           type="button"
           role="tab"
-          class="text-body rounded-full py-1.5"
-          :class="tab === t[0] ? 'bg-white font-bold text-[#3D2C24] shadow-sm' : 'text-[#736862]'"
+          class="text-label h-9 rounded-full border-[1.5px] transition-colors"
+          :class="tab === t[0] ? 'border-[#5E806C] bg-[#DCEFE0] font-bold text-[#3D2C24]' : 'border-transparent font-medium text-[#736862] hover:text-[#3D2C24]'"
           :aria-selected="tab === t[0]"
           :data-testid="`split-tab-${t[0]}`"
           @click="tab = t[0]"

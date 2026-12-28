@@ -11,13 +11,13 @@ const count = (key: string) => props.members?.[key] ?? (key === 'adults' ? 2 : 0
 <template>
   <div class="space-y-2" data-testid="members-panel">
       <h3 class="text-card font-bold text-[#3D2C24]">同行成員 <span class="text-desc font-normal text-[#736862]">影響步調；有阿公阿嬤會避開階梯多的站</span></h3>
-      <div class="divide-y divide-[#EDF2F5] overflow-hidden rounded-xl border border-[#E3DACB] bg-white">
+      <div class="divide-y divide-[#EDE6DA] overflow-hidden rounded-xl border-[1.5px] border-[#DDD3C4] bg-white">
         <div v-for="row in MEMBER_ROWS" :key="row.key" class="flex h-11 items-center justify-between gap-3 px-3.5">
           <p class="text-desc whitespace-nowrap text-[#3D2C24]">{{ row.label }} <span class="text-mini text-[#736862]">{{ row.ages }}</span></p>
           <div class="flex shrink-0 items-center gap-1.5">
-            <button type="button" class="btn-h-sm btn-icon-sm rounded-full border border-[#DDD3C4] bg-[#FAF8F3] font-mono-num disabled:opacity-30" :disabled="readonly || count(row.key) === 0" :aria-label="`減少${row.label}`" @click="emit('adjust', row.key, -1)">−</button>
+            <button type="button" class="btn-line btn-icon-sm font-mono-num disabled:opacity-30" :disabled="readonly || count(row.key) === 0" :aria-label="`減少${row.label}`" @click="emit('adjust', row.key, -1)">−</button>
             <span class="text-desc font-mono-num w-5 text-center text-[#3D2C24]">{{ count(row.key) }}</span>
-            <button type="button" class="btn-h-sm btn-icon-sm rounded-full border border-[#DDD3C4] bg-[#FAF8F3] font-mono-num disabled:opacity-30" :disabled="readonly" :aria-label="`增加${row.label}`" @click="emit('adjust', row.key, 1)">+</button>
+            <button type="button" class="btn-line btn-icon-sm font-mono-num disabled:opacity-30" :disabled="readonly" :aria-label="`增加${row.label}`" @click="emit('adjust', row.key, 1)">+</button>
           </div>
         </div>
       </div>

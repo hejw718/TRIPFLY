@@ -152,7 +152,7 @@ function setRegion(id: string) {
       type="search"
       aria-label="搜尋景點餐廳"
       placeholder="搜名稱、車站、料理、關鍵字"
-      class="mt-4 h-11 w-full rounded-full border border-[#DDD3C4] bg-white px-5 text-body text-[#3D2C24]"
+      class="mt-4 h-11 w-full rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-5 text-body text-[#3D2C24] focus:border-[#3D2C24] focus:outline-none"
     >
 
     <!-- 分類膠囊帶數字：橫向捲動，窄螢幕不換行擠成三排。
@@ -163,7 +163,7 @@ function setRegion(id: string) {
       <div
         role="radiogroup"
         aria-label="景點餐廳種類"
-        class="flex gap-2 overflow-x-auto sm:flex-wrap"
+        class="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
       >
         <button
           v-for="k in KINDS"
@@ -172,15 +172,13 @@ function setRegion(id: string) {
           role="radio"
           :aria-checked="kind === k.id"
           :disabled="k.id !== 'all' && kindCounts[k.id] === 0"
-          class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-label transition-colors disabled:opacity-40"
-          :class="kind === k.id
-            ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
-            : 'border-[#DDD3C4] bg-white text-[#3D2C24] hover:border-[#93877C]'"
+          class="chip-filter disabled:opacity-40"
+          :class="kind === k.id ? 'chip-filter-active' : ''"
           @click="setKind(k.id)"
         >
           <span v-if="k.icon" aria-hidden="true">{{ k.icon }}</span>
           {{ k.label }}
-          <span class="font-mono-num" :class="kind === k.id ? 'text-white/75' : 'text-[#A89C90]'">
+          <span class="font-mono-num text-mini" :class="kind === k.id ? 'text-[#4A6B5D]' : 'text-[#736862]'">
             {{ kindCounts[k.id] }}
           </span>
         </button>
@@ -190,7 +188,7 @@ function setRegion(id: string) {
         v-if="regions.length"
         role="radiogroup"
         aria-label="地區"
-        class="mt-2 flex gap-2 overflow-x-auto sm:flex-wrap"
+        class="mt-2 flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
       >
         <button
           v-for="r in [{ id: 'all', label: '全部地區' }, ...regions]"
@@ -199,14 +197,12 @@ function setRegion(id: string) {
           role="radio"
           :aria-checked="region === r.id"
           :disabled="r.id !== 'all' && regionCounts[r.id] === 0"
-          class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-label transition-colors disabled:opacity-40"
-          :class="region === r.id
-            ? 'border-[#3D2C24] bg-[#233034] text-white'
-            : 'border-[#DDD3C4] bg-white text-[#3D2C24] hover:border-[#93877C]'"
+          class="chip-filter disabled:opacity-40"
+          :class="region === r.id ? 'chip-filter-active' : ''"
           @click="setRegion(r.id)"
         >
           {{ r.label }}
-          <span class="font-mono-num" :class="region === r.id ? 'text-white/75' : 'text-[#A89C90]'">
+          <span class="font-mono-num text-mini" :class="region === r.id ? 'text-[#4A6B5D]' : 'text-[#736862]'">
             {{ regionCounts[r.id] }}
           </span>
         </button>

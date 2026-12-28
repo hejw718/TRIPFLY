@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
 import { noteLines } from "~/utils/tipLines";
+import BottomSheet from "~/components/ui/BottomSheet.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
@@ -2026,124 +2027,114 @@ const hasSameRegionRelated = computed(() =>
       @new-trip="newTripFromDay"
     />
     <!-- 複製到我的行程彈窗：補填自己的出發日與班機（皆可略過） -->
-    <Teleport to="body">
-      <div
-        v-if="showCopyModal"
-        class="fixed inset-0 z-50 flex touch-none items-center justify-center bg-[#233034]/45 backdrop-blur-[2px] p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="copy-modal-title"
-        @click.self="showCopyModal = false"
-      >
-        <div class="w-full max-w-md rounded-2xl bg-white border border-[#DDD3C4] shadow-xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-[#EDE6DA] flex items-center justify-between gap-3">
+    <BottomSheet
+      :open="showCopyModal"
+      label="複製到我的行程"
+      panel-class="overflow-hidden sm:max-w-md"
+      @close="showCopyModal = false"
+    >
+      <div class="flex shrink-0 items-center justify-between gap-3 border-b border-[#EDE6DA] px-5 pt-2 pb-3">
+        <h2 id="copy-modal-title" class="text-card font-bold text-[#3D2C24]">
+          複製到我的行程
+        </h2>
+        <button
+          type="button"
+          class="btn-line btn-icon-sm text-body"
+          aria-label="關閉視窗"
+          @click="showCopyModal = false"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-4 overflow-y-auto overscroll-contain p-5 text-desc" data-scroll-lock-allow>
+        <p class="text-[#736862] leading-relaxed">
+          已為你複製這篇攻略的<strong class="text-[#3D2C24]">景點順序、停留時間與交通方式</strong>。出發日期與航班不會沿用作者資料，可以先填入你的資訊，或直接略過進去再填。
+        </p>
+
+        <!-- 出發日期 -->
+        <div class="space-y-1.5">
+          <label for="copy-start-date" class="block text-label font-semibold text-[#3D2C24]">
+            出發日期（選填）
+          </label>
+          <input
+            id="copy-start-date"
+            v-model="copyStartDate"
+            type="date"
+            class="input input-sm w-full text-body"
+          />
+        </div>
+
+        <!-- 去回程航班（選填）；只排當地的行程不需要航班 -->
+        <div v-if="!isLocalRoute" class="space-y-2 border-t border-[#EDE6DA] pt-3">
+          <p class="text-label font-semibold text-[#3D2C24]">
+            去回程航班（選填，不填可留空）
+          </p>
+          <div class="grid grid-cols-2 gap-2">
             <div>
-              <h2 id="copy-modal-title" class="text-base font-bold text-[#3D2C24] mt-0.5">
-                複製到我的行程
-              </h2>
-            </div>
-            <button
-              type="button"
-              class="rounded-full border border-[#DDD3C4] text-[#736862] hover:text-[#3D2C24] hover:border-[#3D2C24] flex items-center justify-center btn-h-sm btn-icon-sm"
-              aria-label="關閉視窗"
-              @click="showCopyModal = false"
-            >
-              ×
-            </button>
-          </div>
-
-          <div class="p-5 space-y-4 text-xs">
-            <p class="text-[#736862] leading-relaxed">
-              已為你複製這篇攻略的<strong class="text-[#3D2C24]">景點順序、停留時間與交通方式</strong>。出發日期與航班不會沿用作者資料，可以先填入你的資訊，或直接略過進去再填。
-            </p>
-
-            <!-- 出發日期 -->
-            <div class="space-y-1.5">
-              <label for="copy-start-date" class="block font-medium text-[#3D2C24]">
-                出發日期（選填）
+              <label for="copy-ob-no" class="mb-1 block text-mini text-[#736862]">
+                去程班號
               </label>
               <input
-                id="copy-start-date"
-                v-model="copyStartDate"
-                type="date"
-                class="input input-sm w-full text-xs"
+                id="copy-ob-no"
+                v-model="copyOutboundFlightNo"
+                type="text"
+                placeholder="例如 BR198"
+                class="input input-sm w-full text-body"
               />
             </div>
-
-            <!-- 去回程航班（選填）；只排當地的行程不需要航班 -->
-            <div v-if="!isLocalRoute" class="space-y-2 pt-1 border-t border-[#EDE6DA]">
-              <p class="font-medium text-[#3D2C24]">
-                去回程航班（選填，不填可留空）
-              </p>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label for="copy-ob-no" class="block text-mini text-[#736862] mb-1">
-                    去程班號
-                  </label>
-                  <input
-                    id="copy-ob-no"
-                    v-model="copyOutboundFlightNo"
-                    type="text"
-                    placeholder="例如 BR198"
-                    class="input input-sm w-full text-xs"
-                  />
-                </div>
-                <div>
-                  <label for="copy-arr-time" class="block text-mini text-[#736862] mb-1">
-                    當地落地時間
-                  </label>
-                  <Time24Input
-                    id="copy-arr-time"
-                    v-model="copyArrivalTime"
-                   
-                    class="input input-sm w-full text-xs"
-                  />
-                </div>
-                <div>
-                  <label for="copy-ret-no" class="block text-mini text-[#736862] mb-1">
-                    回程班號
-                  </label>
-                  <input
-                    id="copy-ret-no"
-                    v-model="copyReturnFlightNo"
-                    type="text"
-                    placeholder="例如 BR197"
-                    class="input input-sm w-full text-xs"
-                  />
-                </div>
-                <div>
-                  <label for="copy-dep-time" class="block text-mini text-[#736862] mb-1">
-                    回程起飛時間
-                  </label>
-                  <Time24Input
-                    id="copy-dep-time"
-                    v-model="copyDepartureTime"
-                   
-                    class="input input-sm w-full text-xs"
-                  />
-                </div>
-              </div>
+            <div>
+              <label for="copy-arr-time" class="mb-1 block text-mini text-[#736862]">
+                當地落地時間
+              </label>
+              <Time24Input
+                id="copy-arr-time"
+                v-model="copyArrivalTime"
+                class="input input-sm w-full text-body"
+              />
             </div>
-          </div>
-
-          <div class="px-5 py-3.5 bg-[#FAF8F3] border-t border-[#EDE6DA] flex flex-col sm:flex-row sm:items-center justify-end gap-2">
-            <button
-              type="button"
-              class="rounded-full border border-[#CFC3B1] bg-white hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] px-4 font-medium transition-colors btn-h-sm"
-              @click="confirmCopyToPlanner(true)"
-            >
-              先略過，直接進入
-            </button>
-            <button
-              type="button"
-              class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm"
-              @click="confirmCopyToPlanner(false)"
-            >
-              確認建立我的行程 →
-            </button>
+            <div>
+              <label for="copy-ret-no" class="mb-1 block text-mini text-[#736862]">
+                回程班號
+              </label>
+              <input
+                id="copy-ret-no"
+                v-model="copyReturnFlightNo"
+                type="text"
+                placeholder="例如 BR197"
+                class="input input-sm w-full text-body"
+              />
+            </div>
+            <div>
+              <label for="copy-dep-time" class="mb-1 block text-mini text-[#736862]">
+                回程起飛時間
+              </label>
+              <Time24Input
+                id="copy-dep-time"
+                v-model="copyDepartureTime"
+                class="input input-sm w-full text-body"
+              />
+            </div>
           </div>
         </div>
       </div>
-    </Teleport>
+
+      <div class="flex shrink-0 flex-col justify-end gap-2 border-t border-[#EDE6DA] bg-[#FAF8F3] px-5 py-3.5 sm:flex-row sm:items-center">
+        <button
+          type="button"
+          class="btn-line h-10 px-4 text-label"
+          @click="confirmCopyToPlanner(true)"
+        >
+          先略過，直接進入
+        </button>
+        <button
+          type="button"
+          class="btn-ink doodle-press h-10 px-5 text-label"
+          @click="confirmCopyToPlanner(false)"
+        >
+          確認建立我的行程 →
+        </button>
+      </div>
+    </BottomSheet>
   </article>
 </template>

@@ -34,14 +34,14 @@ const { trackEvent } = useAnalytics();
 </script>
 
 <template>
-  <div class="paper-panel p-5 space-y-3.5">
+  <div class="doodle-card-sm p-5 space-y-3.5">
       <div class="border-b border-[#DDD3C4] pb-2.5 space-y-1">
         <p
-          class="text-mini font-mono-num uppercase tracking-[0.16em] text-[#4A6B5D] font-semibold"
+          class="text-mini font-mono-num uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold"
         >
           票券整理 · {{ cityLabel }}
         </p>
-        <h2 class="text-card font-semibold text-[#3D2C24]">
+        <h2 class="text-card font-bold text-[#3D2C24]">
           本路線常用票券
         </h2>
         <p class="text-desc text-[#736862]">
@@ -75,7 +75,7 @@ const { trackEvent } = useAnalytics();
           <!-- 已持有此套票時，提供購買／憑證網址輸入欄 -->
           <div v-if="owned && !readonly" class="pt-0.5">
             <input
-        aria-label="貼上套票購買／電子憑證網址"
+              aria-label="貼上套票購買／電子憑證網址"
               :value="ownedLink"
               type="url"
               placeholder="貼上憑證網址，之後一鍵開啟"
@@ -90,13 +90,13 @@ const { trackEvent } = useAnalytics();
               :href="normalizeTicketUrl(ownedLink)"
               target="_blank"
               rel="noopener noreferrer"
-              class="shrink-0 bg-[#4A6B5D] hover:bg-[#3A574B] text-[#FAF8F3] font-medium px-2.5 transition-colors btn-h-sm"
+              class="btn-ink doodle-press h-9 px-4 text-label"
             >
               開啟票券 <ExternalIcon />
             </a>
             <span
               v-else-if="owned"
-              class="text-desc shrink-0 bg-[#DCEFE0] border border-[#4A6B5D]/40 text-[#4A6B5D] font-semibold px-2 py-1"
+              class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]"
             >
               ✓ 已持有
             </span>
@@ -105,7 +105,7 @@ const { trackEvent } = useAnalytics();
               :href="buyUrl!"
               target="_blank"
               rel="noopener noreferrer sponsored"
-              class="btn btn-pill shrink-0 font-medium btn-sm btn-h-sm"
+              class="btn-ink doodle-press h-9 px-4 text-label"
               @click="
                 trackEvent('click_affiliate', {
                   offer_id: pass.id,
@@ -119,25 +119,19 @@ const { trackEvent } = useAnalytics();
             <button
               v-if="!readonly"
               type="button"
-              class="text-desc underline underline-offset-2 transition-colors"
-              :class="
-                owned
-                  ? 'text-[#4A6B5D] font-semibold'
-                  : 'text-[#736862] hover:text-[#3D2C24]'
-              "
+              class="chip-filter"
+              :class="owned ? 'chip-filter-active' : ''"
+              :aria-pressed="owned"
               @click="emit('toggleOwned', pass.id)"
             >
-              {{ owned ? "✓ 我已購買（點此取消）" : "我已購買此套票" }}
+              {{ owned ? "✓ 我已購買" : "我已購買此套票" }}
             </button>
             <button
               v-if="!readonly"
               type="button"
-              class="shrink-0 border font-medium px-2.5 transition-colors btn-h-sm"
-              :class="
-                markedToday
-                  ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#4A6B5D] hover:border-[#B84A27] hover:text-[#B84A27]'
-                  : 'border-[#CFC3B1] bg-white text-[#3D2C24] hover:border-[#4A6B5D] hover:text-[#4A6B5D]'
-              "
+              class="chip-filter"
+              :class="markedToday ? 'chip-filter-active' : ''"
+              :aria-pressed="markedToday"
               @click="emit('toggleOnDay', pass.id)"
             >
               {{

@@ -15,15 +15,25 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ (e: "close"): void }>();
 
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === "Escape" && props.open) emit("close");
+};
+
 watch(
   () => props.open,
   (open) => {
-    if (open) lockBodyScroll();
-    else unlockBodyScroll();
+    if (open) {
+      lockBodyScroll();
+      if (import.meta.client) window.addEventListener("keydown", onKeydown);
+    } else {
+      unlockBodyScroll();
+      if (import.meta.client) window.removeEventListener("keydown", onKeydown);
+    }
   },
 );
 onBeforeUnmount(() => {
   if (props.open) unlockBodyScroll();
+  if (import.meta.client) window.removeEventListener("keydown", onKeydown);
 });
 </script>
 
@@ -41,7 +51,7 @@ onBeforeUnmount(() => {
       role="dialog"
       aria-modal="true"
       :aria-label="label"
-      class="flex max-h-[92%] w-full flex-col overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-h-[88dvh] sm:rounded-3xl"
+      class="flex max-h-[92%] w-full flex-col overscroll-contain rounded-t-3xl border-t-[1.5px] border-x-[1.5px] border-[#3D2C24] bg-white shadow-[0_6px_24px_rgba(61,44,36,0.22)] sm:max-h-[88dvh] sm:rounded-3xl sm:border-[1.5px] sm:shadow-[0_4px_0_#3D2C24]"
       :class="panelClass"
       style="padding-bottom: calc(24px + env(safe-area-inset-bottom))"
     >

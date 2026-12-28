@@ -30,13 +30,14 @@ defineEmits<{
 <BottomSheet  :open="open" label="新增地點" panel-class="flex h-[88dvh] flex-col overflow-hidden sm:h-[min(88dvh,46rem)] sm:max-w-lg" @close="$emit('close')">
     <div class="flex shrink-0 items-center justify-between px-5 py-4">
       <h3 class="text-card font-bold text-[#3D2C24]">加景點{{ insertIdx > 0 && insertIdx < dayPlacesCount ? `（第 ${insertIdx} 站之後）` : '' }}</h3>
-      <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm rounded-full border border-[#DDD3C4] text-[#736862]" @click="$emit('close')">×</button>
+      <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="$emit('close')">×</button>
     </div>
     <div class="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-6">
       <div class="flex shrink-0 flex-wrap gap-2">
         <button v-for="opt in [{key:'spot',label:'景點'},{key:'breakfast',label:'早餐'},{key:'lunch',label:'午餐'},{key:'dinner',label:'晚餐'},{key:'hotel',label:'住宿'}] as const" :key="opt.key" type="button"
-          class="text-desc rounded-full border px-3.5 py-2 transition-colors"
-          :class="kind === opt.key ? 'border-[#4A6B5D] bg-[#DCEFE0] font-semibold text-[#385347]' : 'border-[#DDD3C4] bg-white text-[#736862]'"
+          class="chip-filter"
+          :class="kind === opt.key ? 'chip-filter-active' : ''"
+          :aria-pressed="kind === opt.key"
           @click="$emit('update:kind', opt.key)">{{ opt.label }}</button>
       </div>
       <PlaceAutocomplete

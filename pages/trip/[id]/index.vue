@@ -1624,19 +1624,18 @@ onBeforeUnmount(() => {
       </div>
     </BottomSheet>
 
-    <Teleport to="body">
-          <Transition name="sheet">
-            <div
-              v-if="showLogisticsSheet && state"
-              class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
-              @click.self="showLogisticsSheet = false"
-            >
-              <div role="dialog" aria-modal="true" aria-label="登機證與住宿" class="flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl sm:max-w-lg sm:rounded-3xl">
-                <div class="flex shrink-0 items-start gap-3 px-5 pt-5 pb-3">
-                  <h2 class="flex-1 text-base font-bold text-[#1E3240]">登機證與住宿</h2>
-                  <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="showLogisticsSheet = false">×</button>
-                </div>
-<div class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-5" data-scroll-lock-allow>
+    <BottomSheet
+      :open="Boolean(showLogisticsSheet && state)"
+      label="登機證與住宿"
+      panel-class="overflow-hidden sm:max-w-lg"
+      @close="showLogisticsSheet = false"
+    >
+      <template v-if="state">
+        <div class="flex shrink-0 items-center gap-3 px-5 pt-2 pb-3">
+          <h2 class="flex-1 text-card font-bold text-[#3D2C24]">登機證與住宿</h2>
+          <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="showLogisticsSheet = false">×</button>
+        </div>
+        <div class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-2" data-scroll-lock-allow>
           <BoardingPassCards
             v-if="state.flight"
             :city-id="state.cityId"
@@ -1648,18 +1647,18 @@ onBeforeUnmount(() => {
             :return-airport-name="returnAirportName"
           />
           <div v-if="allHotels.length > 0" class="space-y-2">
-            <p class="font-mono-num text-mini uppercase tracking-wider text-[#566C7C]">住宿</p>
+            <p class="text-label font-semibold text-[#736862]">住宿</p>
             <div
               v-for="stay in allHotels"
               :key="stay.id"
-              class="rounded-xl bg-white border border-[#D7E1E8] p-3 flex items-center justify-between gap-3 text-xs"
+              class="rounded-xl bg-white border-[1.5px] border-[#DDD3C4] p-3 flex items-center justify-between gap-3 text-desc"
             >
               <div class="min-w-0">
-                <p class="font-semibold text-[#1E3240] min-w-0 break-words">{{ stay.place.name }}</p>
-                <p class="font-mono-num text-mini text-[#566C7C]">
+                <p class="font-bold text-[#3D2C24] min-w-0 break-words">{{ stay.place.name }}</p>
+                <p class="font-mono-num text-mini text-[#736862]">
                   {{ stayDateLabel(stay.checkInDay) }} 入住 → {{ stayDateLabel(stay.checkOutDay) }} 退房
                 </p>
-                <p v-if="stay.note" class="text-mini text-[#566C7C] min-w-0 break-words">{{ stay.note }}</p>
+                <p v-if="stay.note" class="text-mini text-[#736862] min-w-0 break-words">{{ stay.note }}</p>
                 <div
                   v-if="privateBookings[stay.id]"
                   data-testid="handbook-hotel-booking"
@@ -1671,7 +1670,7 @@ onBeforeUnmount(() => {
                   <p
                     v-if="cancelDeadlineStatus(privateBookings[stay.id])"
                     :class="{
-                      'text-[#566C7C]': cancelDeadlineStatus(privateBookings[stay.id])?.tone === 'past',
+                      'text-[#736862]': cancelDeadlineStatus(privateBookings[stay.id])?.tone === 'past',
                       'text-[#B84A27] font-semibold': cancelDeadlineStatus(privateBookings[stay.id])?.tone === 'soon',
                     }"
                   >
@@ -1686,7 +1685,7 @@ onBeforeUnmount(() => {
                     >{{ privateBookings[stay.id].phone }}</a>
                     <span v-else>{{ privateBookings[stay.id].phone }}</span>
                   </p>
-                  <p class="text-mini text-[#566C7C]">只有你和共編的人看得到</p>
+                  <p class="text-mini text-[#736862]">只有你和共編的人看得到</p>
                 </div>
               </div>
               <a
@@ -1695,75 +1694,65 @@ onBeforeUnmount(() => {
                 target="_blank"
                 @click="onPlaceMapClick($event, stay.place)"
                 rel="noopener noreferrer"
-                class="shrink-0 rounded-full border border-[#4A6B5D] text-[#4A6B5D] px-3 font-medium btn-h-sm"
+                class="btn-line h-9 shrink-0 px-3 text-label"
               >
                 {{ placeMapLink(stay.place)?.label || "地圖" }} <ExternalIcon />
               </a>
             </div>
           </div>
         </div>
-              </div>
-            </div>
-          </Transition>
-        </Teleport>
+      </template>
+    </BottomSheet>
 
-    <Teleport to="body">
-      <Transition name="sheet">
-        <div
-          v-if="ticketSheet"
-          class="fixed inset-0 z-[70] flex items-end justify-center bg-[#1E3240]/45 backdrop-blur-[2px] sm:items-center sm:p-4"
-          @click.self="ticketSheet = null"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="票券詳情"
-            class="w-full rounded-t-3xl bg-white p-5 shadow-xl sm:max-w-lg sm:rounded-3xl"
-          >
-            <div class="flex items-start gap-3">
-              <div class="min-w-0 flex-1">
-                <p class="text-mini font-semibold text-[#4A6B5D]">票券詳情</p>
-                <h2 class="mt-1 text-lg font-bold text-[#1E3240]">{{ ticketSheet.title }}</h2>
-              </div>
-              <button
-                type="button"
-                aria-label="關閉"
-                class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]"
-                @click="ticketSheet = null"
-              >
-                ×
-              </button>
-            </div>
-            <div class="mt-4 space-y-3 text-sm leading-relaxed text-[#3C5464]">
-              <p>
-                <span class="rounded-full bg-[#E3ECE6] px-2.5 py-1 text-mini font-medium text-[#385347]">{{ ticketSheet.label }}</span>
-              </p>
-              <p><span class="font-semibold text-[#1E3240]">狀態：</span>{{ ticketSheet.status }}</p>
-              <p v-if="ticketSheet.note">{{ ticketSheet.note }}</p>
-              <label v-if="ticketSheet.passId" class="block">
-                <span class="mb-1 block text-mini text-[#566C7C]">我的憑證連結（只存在這台手機）</span>
-                <input
-                  :value="ticketSheet.url || ''"
-                  type="url"
-                  placeholder="貼上訂單或憑證連結（選填）"
-                  class="input input-sm w-full text-mini"
-                  @change="saveMyTicketLink(ticketSheet.passId, ($event.target as HTMLInputElement).value)"
-                />
-              </label>
-              <a
-                v-if="ticketSheet.url"
-                :href="ticketSheet.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 rounded-full bg-[#4A6B5D] px-4 py-2 font-medium text-white"
-              >
-                開啟票券憑證 <ExternalIcon />
-              </a>
-            </div>
+    <BottomSheet
+      :open="Boolean(ticketSheet)"
+      label="票券詳情"
+      panel-class="sm:max-w-lg"
+      @close="ticketSheet = null"
+    >
+      <div v-if="ticketSheet" class="px-5 pt-2 pb-1">
+        <div class="flex items-start gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-mini font-semibold text-[#4A6B5D]">票券詳情</p>
+            <h2 class="mt-0.5 text-section font-bold text-[#3D2C24]">{{ ticketSheet.title }}</h2>
           </div>
+          <button
+            type="button"
+            aria-label="關閉"
+            class="btn-line btn-icon-sm text-body"
+            @click="ticketSheet = null"
+          >
+            ×
+          </button>
         </div>
-      </Transition>
-    </Teleport>
+        <div class="mt-4 space-y-3 text-desc leading-relaxed text-[#54473F]">
+          <p>
+            <span class="inline-block rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]">{{ ticketSheet.label }}</span>
+          </p>
+          <p><span class="font-bold text-[#3D2C24]">狀態：</span>{{ ticketSheet.status }}</p>
+          <p v-if="ticketSheet.note">{{ ticketSheet.note }}</p>
+          <label v-if="ticketSheet.passId" class="block">
+            <span class="mb-1 block text-mini text-[#736862]">我的憑證連結（只存在這台手機）</span>
+            <input
+              :value="ticketSheet.url || ''"
+              type="url"
+              placeholder="貼上訂單或憑證連結（選填）"
+              class="input input-sm w-full text-body"
+              @change="saveMyTicketLink(ticketSheet.passId, ($event.target as HTMLInputElement).value)"
+            />
+          </label>
+          <a
+            v-if="ticketSheet.url"
+            :href="ticketSheet.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-ink doodle-press h-10 px-5 text-label"
+          >
+            開啟票券憑證 <ExternalIcon />
+          </a>
+        </div>
+      </div>
+    </BottomSheet>
 
     <!-- 共用「分享與匯出」BottomSheet（PNG 圖片／LINE 文字／Excel／A4 列印） -->
     <TripExportModal

@@ -102,23 +102,23 @@ const KINDS = [
             <li v-for="p in items" :key="p.id">
               <button
                 type="button"
-                class="flex w-full items-center gap-3 rounded-2xl border px-4 py-2.5 text-left transition-colors"
+                class="flex w-full items-center gap-3 rounded-xl border-[1.5px] px-4 py-2.5 text-left transition-colors"
                 :class="isOn(p)
-                  ? 'border-[#3D2C24] bg-[#F2F6F4]'
-                  : 'border-[#DDD3C4] bg-white hover:border-[#93877C]'"
+                  ? 'border-[#5E806C] bg-[#DCEFE0]'
+                  : 'border-[#DDD3C4] bg-white hover:border-[#3D2C24]'"
                 :aria-pressed="isOn(p)"
                 @click="emit('toggle', p)"
               >
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-label text-[#3D2C24]">{{ shortName(p.name) }}</span>
-                  <span class="block truncate text-mini text-[#A89C90]">
+                  <span class="block truncate text-label font-semibold text-[#3D2C24]">{{ shortName(p.name) }}</span>
+                  <span class="block truncate text-mini text-[#736862]">
                     停留約 {{ p.stayMinutes }} 分
                     <template v-if="(p.tags || []).length">・{{ (p.tags || []).slice(0, 2).join("・") }}</template>
                   </span>
                 </span>
                 <span
-                  class="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-white"
-                  :class="isOn(p) ? 'border-[#3D2C24] bg-[#233034]' : 'border-[#DDD3C4] bg-white'"
+                  class="grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px] text-white"
+                  :class="isOn(p) ? 'border-[#5E806C] bg-[#4A6B5D]' : 'border-[#DDD3C4] bg-white'"
                   aria-hidden="true"
                 >
                   <svg v-if="isOn(p)" viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3">
@@ -134,7 +134,7 @@ const KINDS = [
       <div class="shrink-0 pb-1">
         <button
           type="button"
-          class="h-12 w-full rounded-2xl bg-[#233034] text-label font-semibold text-white transition-colors hover:bg-[#2A4454]"
+          class="btn-ink doodle-press h-11 w-full text-label"
           @click="emit('close')"
         >
           完成<template v-if="props.selectedIds.length">（已選 {{ props.selectedIds.length }} 處）</template>

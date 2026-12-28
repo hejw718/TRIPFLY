@@ -20,7 +20,13 @@ async function copy() {
 </script>
 
 <template>
-  <button type="button" class="btn btn-pill btn-sm btn-h-sm font-medium" data-testid="split-share" @click="copy">
+  <button
+    type="button"
+    class="h-9 px-4 text-label"
+    :class="copied ? 'inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#5E806C] bg-[#DCEFE0] font-bold text-[#3D2C24]' : 'btn-line'"
+    data-testid="split-share"
+    @click="copy"
+  >
     {{ copied ? "✓ 已複製連結" : "複製分帳連結給旅伴" }}
   </button>
   <ManualCopySheet :text="manual" title="請手動複製分帳連結" @close="manual = ''" />

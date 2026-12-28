@@ -60,27 +60,30 @@ watch(() => props.open, () => (showOther.value = false));
 <template>
 <BottomSheet :open="open" label="把這天加到我的行程" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="emit('close')">
   <div class="space-y-4" data-scroll-lock-allow data-testid="add-day-sheet">
-    <div>
-      <h3 class="text-card font-bold text-[#3D2C24]">把 DAY {{ String(dayNumber).padStart(2, "0") }} 加到我的行程</h3>
-      <p class="text-desc mt-0.5 break-words text-[#736862]">{{ day?.title }}・{{ day?.stops.length || 0 }} 站</p>
-      <p class="text-desc mt-1 text-[#736862]">選一份行程，下一步再選放第幾天、取代或接在後面。</p>
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 class="text-card font-bold text-[#3D2C24]">把 DAY {{ String(dayNumber).padStart(2, "0") }} 加到我的行程</h3>
+        <p class="text-desc mt-0.5 break-words text-[#736862]">{{ day?.title }}・{{ day?.stops.length || 0 }} 站</p>
+        <p class="text-desc mt-1 text-[#736862]">選一份行程，下一步再選放第幾天、取代或接在後面。</p>
+      </div>
+      <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="emit('close')">×</button>
     </div>
 
     <div v-if="grouped.same.length" class="space-y-2">
-      <p class="text-label font-medium text-[#3D2C24]">{{ itinerary.cityName }} 的行程</p>
+      <p class="text-label font-semibold text-[#3D2C24]">{{ itinerary.cityName }} 的行程</p>
       <button
         v-for="t in grouped.same"
         :key="t.id"
         type="button"
         data-testid="add-day-trip"
-        class="flex w-full items-center justify-between gap-3 rounded-xl border border-[#DDD3C4] bg-white px-3.5 py-3 text-left transition-colors hover:border-[#4A6B5D]"
+        class="flex w-full items-center justify-between gap-3 rounded-xl border-[1.5px] border-[#DDD3C4] bg-white px-4 py-3 text-left transition-colors hover:border-[#3D2C24]"
         @click="emit('pickTrip', t.id)"
       >
         <span class="min-w-0">
           <span class="text-body block truncate font-semibold text-[#3D2C24]">{{ t.title }}</span>
-          <span class="text-desc block text-[#736862]">{{ t.daysCount }} 天・{{ t.stopsCount }} 站<template v-if="t.startDate">・{{ t.startDate }} 出發</template></span>
+          <span class="text-mini block text-[#736862]">{{ t.daysCount }} 天・{{ t.stopsCount }} 站<template v-if="t.startDate">・{{ t.startDate }} 出發</template></span>
         </span>
-        <span class="text-desc shrink-0 text-[#4A6B5D]">選這份 →</span>
+        <span class="text-desc shrink-0 font-semibold text-[#4A6B5D]">選這份 →</span>
       </button>
     </div>
     <p v-else class="text-desc rounded-xl bg-[#FAF8F3] px-3 py-2.5 text-[#736862]">
@@ -97,7 +100,7 @@ watch(() => props.open, () => (showOther.value = false));
           :key="t.id"
           type="button"
           data-testid="add-day-trip-other"
-          class="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-[#DDD3C4] bg-white px-3.5 py-3 text-left transition-colors hover:border-[#4A6B5D]"
+          class="flex w-full items-center justify-between gap-3 rounded-xl border-[1.5px] border-dashed border-[#DDD3C4] bg-white px-4 py-3 text-left transition-colors hover:border-[#3D2C24]"
           @click="emit('pickTrip', t.id)"
         >
           <span class="min-w-0">
@@ -110,9 +113,9 @@ watch(() => props.open, () => (showOther.value = false));
     </div>
 
     <div class="flex flex-wrap items-center gap-2 border-t border-[#EDE6DA] pt-3">
-      <button type="button" class="btn btn-pill font-medium btn-sm btn-h-sm" @click="emit('close')">取消</button>
+      <button type="button" class="btn-line h-10 px-4 text-label" @click="emit('close')">取消</button>
       <span class="flex-1"></span>
-      <button type="button" data-testid="add-day-new-trip" class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm" @click="emit('newTrip')">
+      <button type="button" data-testid="add-day-new-trip" class="btn-ink doodle-press h-10 px-5 text-label" @click="emit('newTrip')">
         只用這天開新行程
       </button>
     </div>

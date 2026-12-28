@@ -27,35 +27,34 @@ function handleClick() {
 </script>
 
 <template>
-  <div v-if="isDirect" class="bg-[#FAF8F3] border border-[#DDD3C4] px-4 py-3.5">
+  <div v-if="isDirect" class="doodle-card-sm !bg-[#FAF8F3] px-4 py-3.5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
         <div class="flex items-center gap-2 text-mini">
-          <span class="font-semibold text-[#B84A27] tracking-wide">
+          <span class="rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2 py-0.5 font-bold text-[#3D2C24]">
             {{ offer.badge }}
           </span>
-          <span class="text-[#CFC3B1]">|</span>
           <span class="font-mono-num text-[#736862]">
             {{ offer.provider }}
           </span>
         </div>
-        <h4 class="text-sm font-semibold text-[#3D2C24] leading-snug">
+        <h4 class="text-card font-bold text-[#3D2C24] leading-snug">
           {{ offer.title }}
         </h4>
-        <p class="text-xs text-[#736862] leading-relaxed">
+        <p class="text-desc text-[#736862] leading-relaxed">
           {{ offer.subtitle }}
         </p>
       </div>
 
       <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0">
-        <span class="font-mono-num text-sm font-semibold text-[#3D2C24]">
+        <span class="font-mono-num text-label font-bold text-[#3D2C24]">
           {{ offer.priceText }}
         </span>
         <a
           :href="trackedUrl"
           target="_blank"
           rel="noopener noreferrer sponsored"
-          class="btn btn-pill inline-flex items-center gap-1 font-medium btn-sm btn-h-sm"
+          class="btn-ink doodle-press h-9 px-4 text-label"
           @click="handleClick"
         >
           <span>{{ offer.ctaLabel }}</span>

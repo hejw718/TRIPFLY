@@ -22,7 +22,7 @@ const keepQuery = computed(() => {
   <span class="inline-flex items-center">
     <button
       type="button"
-      class="inline-flex items-center gap-1 rounded-xl px-1.5 py-0.5 transition-colors hover:bg-[#EEF1F7]"
+      class="inline-flex items-center gap-1 rounded-xl px-1.5 py-0.5 transition-colors hover:bg-[#F2EFE9]"
       :aria-expanded="open"
       :aria-label="`目前是${props.cityName}，換一個城市`"
       @click="open = true"
@@ -33,9 +33,12 @@ const keepQuery = computed(() => {
 
     <BottomSheet :open="open" label="換一個城市" panel-class="max-w-lg" @close="open = false">
       <div class="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-1">
-        <div class="shrink-0">
-          <h2 class="text-card font-bold text-[#3D2C24]">換一個城市</h2>
-          <p class="mt-0.5 text-desc text-[#736862]">數字是那個城市收錄的地點數。</p>
+        <div class="flex shrink-0 items-start justify-between gap-3">
+          <div>
+            <h2 class="text-card font-bold text-[#3D2C24]">換一個城市</h2>
+            <p class="mt-0.5 text-desc text-[#736862]">數字是那個城市收錄的地點數。</p>
+          </div>
+          <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="open = false">×</button>
         </div>
         <nav
           aria-label="城市"
@@ -47,14 +50,14 @@ const keepQuery = computed(() => {
               <NuxtLink
                 :to="{ path: `/pool/${c.slug}`, query: keepQuery }"
                 :aria-current="c.slug === props.slug ? 'page' : undefined"
-                class="flex h-11 items-center justify-between gap-2 rounded-2xl border px-4 text-label transition-colors"
+                class="flex h-11 items-center justify-between gap-2 rounded-xl border-[1.5px] px-4 text-label transition-colors"
                 :class="c.slug === props.slug
-                  ? 'border-[#3D2C24] bg-[#233034] text-white'
-                  : 'border-[#DDD3C4] bg-white text-[#3D2C24] hover:border-[#93877C]'"
+                  ? 'border-[#5E806C] bg-[#DCEFE0] font-bold text-[#3D2C24]'
+                  : 'border-[#DDD3C4] bg-white text-[#3D2C24] hover:border-[#3D2C24]'"
                 @click="open = false"
               >
                 <span class="truncate">{{ c.cityName }}</span>
-                <span class="font-mono-num shrink-0" :class="c.slug === props.slug ? 'text-white/70' : 'text-[#A89C90]'">
+                <span class="font-mono-num shrink-0 text-mini" :class="c.slug === props.slug ? 'text-[#4A6B5D]' : 'text-[#736862]'">
                   {{ c.total }}
                 </span>
               </NuxtLink>

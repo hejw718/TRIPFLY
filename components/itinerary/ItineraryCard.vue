@@ -111,8 +111,8 @@ function copyTrip() {
       </p>
       <button
         type="button"
-        class="copy-btn relative z-10 mt-3 inline-flex h-10 w-full items-center justify-center gap-1 rounded-full border-[1.5px] border-[#3D2C24] text-desc font-bold"
-        :class="copied ? 'bg-[#DCEFE0] text-[#3D2C24]' : 'bg-[#1E4238] text-white hover:bg-[#2E5244]'"
+        class="copy-btn relative z-10 mt-3 h-10 w-full text-desc font-bold"
+        :class="copied ? 'inline-flex items-center justify-center gap-1 rounded-full border-[1.5px] border-[#5E806C] bg-[#DCEFE0] text-[#3D2C24]' : 'btn-ink doodle-press'"
         :aria-live="copied ? 'polite' : undefined"
         data-testid="card-copy-trip"
         @click="copyTrip"

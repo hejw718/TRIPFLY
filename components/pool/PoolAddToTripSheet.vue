@@ -50,12 +50,15 @@ const sorted = computed(() =>
     @close="emit('close')"
   >
     <div class="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-1">
-      <div class="shrink-0">
-        <h2 class="text-card font-bold text-[#3D2C24]">加進我的行程</h2>
-        <p class="mt-0.5 text-desc text-[#736862]">把「{{ placeName }}」加到哪一份？</p>
+      <div class="flex shrink-0 items-start justify-between gap-3">
+        <div>
+          <h2 class="text-card font-bold text-[#3D2C24]">加進我的行程</h2>
+          <p class="mt-0.5 text-desc text-[#736862]">把「{{ placeName }}」加到哪一份？</p>
+        </div>
+        <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="emit('close')">×</button>
       </div>
 
-      <p v-if="loaded && !sorted.length" class="text-desc rounded-2xl bg-[#FAF8F3] px-4 py-3 text-[#736862]">
+      <p v-if="loaded && !sorted.length" class="text-desc rounded-xl bg-[#FAF8F3] px-4 py-3 text-[#736862]">
         這台裝置上還沒有行程。先建一份，再回來把想去的加進來。
       </p>
 
@@ -64,11 +67,11 @@ const sorted = computed(() =>
           v-for="t in sorted"
           :key="t.id"
           type="button"
-          class="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#DDD3C4] bg-white px-4 py-3 text-left transition-colors hover:border-[#3D2C24]"
+          class="flex w-full items-center justify-between gap-3 rounded-xl border-[1.5px] border-[#DDD3C4] bg-white px-4 py-3 text-left transition-colors hover:border-[#3D2C24]"
           @click="emit('pick', t.id)"
         >
           <span class="min-w-0">
-            <span class="block truncate text-body font-medium text-[#3D2C24]">{{ t.title }}</span>
+            <span class="block truncate text-body font-semibold text-[#3D2C24]">{{ t.title }}</span>
             <span class="text-mini text-[#736862]">
               {{ t.destination }}・{{ t.daysCount }} 天・{{ t.stopsCount }} 站
               <template v-if="t.startDate">・{{ t.startDate }}</template>
@@ -76,19 +79,20 @@ const sorted = computed(() =>
           </span>
           <span
             v-if="!sameCity(t)"
-            class="shrink-0 rounded-full bg-[#FFF4E0] px-2.5 py-0.5 text-mini text-[#8A6A1E]"
+            class="shrink-0 rounded-full border border-[#3D2C24]/30 bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]"
           >
             不同城市
           </span>
+          <span v-else class="text-desc shrink-0 font-semibold text-[#4A6B5D]">選這份 →</span>
         </button>
       </div>
 
       <NuxtLink
         to="/"
         @click="trackEvent('trip_create_start', { entry: 'pool_new_trip' })"
-        class="flex h-11 w-full shrink-0 items-center justify-center rounded-full border border-dashed border-[#CFC3B1] text-label text-[#736862] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24]"
+        class="btn-line h-11 w-full text-label"
       >
-        建一份新行程
+        ＋ 建一份新行程
       </NuxtLink>
     </div>
   </BottomSheet>

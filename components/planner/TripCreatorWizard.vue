@@ -473,17 +473,17 @@ function shortcut() {
         <section v-else-if="current === 'party'" key="party" data-testid="wizard-party">
           <h3 class="text-section font-bold text-[#3D2C24]">跟誰去？</h3>
           <p class="text-desc mt-1 text-[#736862]">有阿公阿嬤會避開階梯多的站。</p>
-          <div class="mt-3 overflow-hidden rounded-xl border border-[#E3DACB] bg-white">
+          <div class="mt-3 divide-y divide-[#EDE6DA] overflow-hidden rounded-xl border-[1.5px] border-[#DDD3C4] bg-white">
             <div
               v-for="row in familyRows"
               :key="row.key"
-              class="flex h-11 items-center justify-between gap-3 border-b border-[#EDF2F5] px-3.5 last:border-b-0"
+              class="flex h-11 items-center justify-between gap-3 px-3.5"
             >
               <p class="text-desc whitespace-nowrap text-[#3D2C24]">{{ row.label }} <span v-if="row.ages" class="text-mini text-[#736862]">{{ row.ages }}</span></p>
               <div class="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
-                  class="btn-h-sm btn-icon-sm rounded-full border border-[#DDD3C4] bg-[#FAF8F3] font-mono-num hover:border-[#3D2C24] disabled:opacity-30"
+                  class="btn-line btn-icon-sm font-mono-num disabled:opacity-30"
                   :disabled="familyMembers[row.key] === 0 || familyRec.totalMembers <= 1"
                   :aria-label="`減少${row.label}`"
                   @click="adjustMember(row.key, -1)"
@@ -493,7 +493,7 @@ function shortcut() {
                 <span class="text-desc font-mono-num w-5 text-center text-[#3D2C24]">{{ familyMembers[row.key] }}</span>
                 <button
                   type="button"
-                  class="btn-h-sm btn-icon-sm rounded-full border border-[#DDD3C4] bg-[#FAF8F3] font-mono-num hover:border-[#3D2C24]"
+                  class="btn-line btn-icon-sm font-mono-num disabled:opacity-30"
                   :aria-label="`增加${row.label}`"
                   @click="adjustMember(row.key, 1)"
                 >

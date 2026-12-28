@@ -249,14 +249,14 @@ const issues = computed<ReadinessIssue[]>(() => {
       <div
         v-for="c in cards"
         :key="c.t.id"
-        class="rounded-[20px] bg-white p-5 shadow-[0_1px_4px_rgba(61,44,36,0.08)]"
+        class="doodle-card p-5"
         :class="c.phase === 'after' ? '!bg-[#F6F1E7]' : ''"
       >
         <template v-if="c.phase === 'before'">
-          <p class="inline-block rounded-full bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
+          <p class="inline-block rounded-full border-[1.5px] border-[#3D2C24] bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
             {{ daysUntil === 0 ? '今天出發' : daysUntil === 1 ? '明天出發' : daysUntil ? `還有 ${daysUntil} 天` : '下一趟' }}
           </p>
-          <h2 class="mt-2 text-card font-bold text-[#3D2C24]">{{ c.t.title }}</h2>
+          <h2 class="itinerary-card-title mt-2">{{ c.t.title }}</h2>
           <ul v-if="issues.length" class="mt-3 space-y-2">
             <li v-for="issue in issues" :key="issue.id" class="flex gap-2.5 text-desc text-[#3D2C24]">
               <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :class="issue.level === 'fix' ? 'bg-[#E26D5C]' : 'bg-[#D9CFC0]'" />
@@ -268,8 +268,8 @@ const issues = computed<ReadinessIssue[]>(() => {
         </template>
 
         <template v-else-if="c.phase === 'during'">
-          <p class="inline-block rounded-full bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">旅行中・第 {{ dayNumberToday }} 天</p>
-          <h2 class="mt-2 text-card font-bold text-[#3D2C24]">{{ c.t.title }}</h2>
+          <p class="inline-block rounded-full border-[1.5px] border-[#3D2C24] bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">旅行中・第 {{ dayNumberToday }} 天</p>
+          <h2 class="itinerary-card-title mt-2">{{ c.t.title }}</h2>
           <template v-if="liveProgress && liveProgress.nextStop">
             <p class="mt-2 text-desc text-[#736862]">
               {{ liveProgress.status === 'in_transit' ? '正在前往' : '現在在' }}
@@ -282,7 +282,7 @@ const issues = computed<ReadinessIssue[]>(() => {
               <span>最晚 <span class="font-mono-num font-bold text-[#3D2C24]">{{ minutesToHhmm(liveProgress.latestDepartMin) }}</span> 出發</span>
               <span
                 v-if="liveProgress.minutesUntilLatestDepart !== null"
-                class="font-mono-num rounded-full px-2 py-0.5 text-mini font-semibold text-[#3D2C24]"
+                class="font-mono-num rounded-full border-[1.5px] border-[#3D2C24] px-2 py-0.5 text-mini font-semibold text-[#3D2C24]"
                 :class="liveProgress.minutesUntilLatestDepart <= 10 ? 'bg-[#FBE1DC]' : 'bg-[#DCEFE0]'"
               >
                 {{ liveProgress.minutesUntilLatestDepart >= 0 ? `還有 ${liveProgress.minutesUntilLatestDepart} 分` : `已經晚了 ${-liveProgress.minutesUntilLatestDepart} 分` }}
@@ -295,8 +295,8 @@ const issues = computed<ReadinessIssue[]>(() => {
         </template>
 
         <template v-else>
-          <p class="inline-block rounded-full bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">旅程結束</p>
-          <h2 class="mt-2 text-card font-bold text-[#3D2C24]">{{ c.t.title }}</h2>
+          <p class="inline-block rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">旅程結束</p>
+          <h2 class="itinerary-card-title mt-2">{{ c.t.title }}</h2>
           <p class="mt-2 text-desc text-[#736862]">手冊還在，帳還沒分完的話也在這裡收尾。</p>
           <div class="mt-4 flex flex-wrap gap-2">
             <NuxtLink :to="`/planner/${c.t.id}?step=4`" class="btn-ink doodle-press h-10 px-5 text-label">看手冊</NuxtLink>

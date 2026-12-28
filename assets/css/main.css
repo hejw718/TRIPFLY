@@ -252,9 +252,10 @@ textarea::placeholder {
 }
 
 .segmented-item:is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], :has(.segmented-input:checked)) {
-  background: #233034;
-  color: #ffffff;
-  box-shadow: 0 1px 3px rgba(61, 44, 36, .3);
+  background: #dcefe0;
+  color: #3d2c24;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px #5e806c;
 }
 
 .segmented-item:is(:focus-visible, :has(.segmented-input:focus-visible)) {
@@ -280,7 +281,7 @@ textarea::placeholder {
   white-space: nowrap;
   background: #ede6da;
   color: #3d2c24;
-  box-shadow: inset 0 0 0 1px #ddd3c4;
+  box-shadow: inset 0 0 0 1.5px #ddd3c4;
 }
 
 .chip.chip-sm {
@@ -293,14 +294,15 @@ textarea::placeholder {
 
 @media (hover: hover) {
   .chip:has(.chip-input):hover:not(:has(.chip-input:disabled)) {
-    box-shadow: inset 0 0 0 1px #93877c, 0 1px 3px rgba(61, 44, 36, .18);
+    box-shadow: inset 0 0 0 1.5px #3d2c24;
   }
 }
 
 .chip:has(.chip-input:checked) {
-  background: #233034;
-  color: #ffffff;
-  box-shadow: 0 1px 3px rgba(61, 44, 36, .3);
+  background: #dcefe0;
+  color: #3d2c24;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px #5e806c;
 }
 
 .chip:has(.chip-input:focus-visible),
@@ -605,6 +607,12 @@ input[type="date"] {
   background-color: #ffffff;
   box-shadow: 0 3px 0 #3d2c24;
 }
+.doodle-card-sm {
+  border: 1.5px solid #3d2c24;
+  border-radius: 20px;
+  background-color: #ffffff;
+  box-shadow: 0 2px 0 #3d2c24;
+}
 .doodle-press {
   transition: transform 140ms ease-out, box-shadow 140ms ease-out;
 }
@@ -616,7 +624,7 @@ input[type="date"] {
   transform: translateY(3px);
   box-shadow: 0 0 0 #3d2c24;
 }
-/* 主按鈕：深森林炭色膠囊 */
+/* 主按鈕：深森林炭色膠囊（立體手帳風） */
 .btn-ink {
   display: inline-flex;
   align-items: center;
@@ -627,9 +635,15 @@ input[type="date"] {
   background-color: #233034;
   color: #ffffff;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 0 3px 0 #3d2c24;
 }
-/* 線框膠囊（導覽列新增行程／登入） */
+.btn-ink:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* 線框膠囊（次按鈕／導覽列新增行程／登入） */
 .btn-line {
   display: inline-flex;
   align-items: center;
@@ -640,9 +654,46 @@ input[type="date"] {
   background-color: #ffffff;
   color: #3d2c24;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background-color 140ms ease-out;
 }
-.btn-line:hover { background-color: #faf8f3; }
+.btn-line:hover:not(:disabled) { background-color: #faf8f3; }
+.btn-line:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* 全站篩選膠囊統一（2026-12-28：攻略頁／頂部導覽風，36px 高、選中綠框淺綠底＋深褐粗字） */
+.chip-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  border: 1.5px solid #ddd3c4;
+  background-color: #ffffff;
+  color: #54473f;
+  font-size: var(--type-desc);
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+}
+.chip-filter:hover:not(:disabled) {
+  border-color: #3d2c24;
+  color: #3d2c24;
+}
+.chip-filter-active,
+.chip-filter[aria-pressed="true"],
+.chip-filter[aria-selected="true"] {
+  border-color: #5e806c;
+  background-color: #dcefe0;
+  color: #3d2c24;
+  font-weight: 700;
+}
 @media (prefers-reduced-motion: reduce) {
   .doodle-press { transition: none; }
   .doodle-press:hover, .doodle-press:active { transform: none; }

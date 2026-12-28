@@ -74,8 +74,8 @@ const hoursLine = computed(() => {
 </script>
 
 <template>
-  <article class="flex flex-col overflow-hidden rounded-[20px] border border-[#DDD3C4] bg-white">
-    <div class="relative">
+  <article class="doodle-card-sm doodle-press flex flex-col overflow-hidden">
+    <div class="relative border-b-[1.5px] border-[#3D2C24] bg-[#F2EFE9]">
       <img
         v-if="photo"
         :src="photo"
@@ -99,13 +99,13 @@ const hoursLine = computed(() => {
           @error="($event.target as HTMLImageElement).style.display = 'none'"
         >
       </span>
-      <span class="absolute left-4 top-4 inline-flex rounded-full bg-white/90 px-3 py-1 text-mini text-[#54473F] backdrop-blur">
+      <span class="absolute left-3.5 top-3.5 inline-flex rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
         {{ poolBadgeLabel(place) }}
       </span>
     </div>
     <div class="flex flex-1 items-start gap-3.5 p-5 pb-4">
       <div class="min-w-0 flex-1">
-        <h2 class="mt-1.5 text-card font-bold text-[#3D2C24]">{{ place.name }}</h2>
+        <h2 class="mt-1 text-card font-bold text-[#3D2C24]">{{ place.name }}</h2>
         <p v-if="place.localName" class="mt-0.5 text-label text-[#A89C90]">{{ place.localName }}</p>
         <p class="mt-1.5 text-desc text-[#54473F]">{{ place.summary }}</p>
         <p v-if="place.tips" class="mt-2.5 flex gap-2 rounded-xl bg-[#FAF8F3] px-3.5 py-2.5 text-desc text-[#736862]">
@@ -127,48 +127,44 @@ const hoursLine = computed(() => {
               :href="mapLink.url"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 font-medium text-[#4A6B5D] hover:underline"
+              class="inline-flex items-center gap-1 font-semibold text-[#4A6B5D] hover:underline"
             >
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" /><circle cx="12" cy="10" r="2.6" /></svg>
               在地圖開啟 ↗
             </a>
           </template>
-          <span v-if="poolAreaLabel(place)" class="inline-flex rounded-full bg-[#EEF1F7] px-2.5 py-0.5 text-mini text-[#4A5B7A]">
+          <span v-if="poolAreaLabel(place)" class="inline-flex rounded-full bg-[#DCE7F2] px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]">
             近郊・{{ poolAreaLabel(place) }}
           </span>
         </p>
       </div>
     </div>
 
-    <p v-if="needsTicket || freeAdmission || ticketLinks.length || place.bookingUrl" class="flex flex-wrap items-center gap-x-2 gap-y-1 px-5 pb-4 text-label">
+    <div v-if="needsTicket || freeAdmission || ticketLinks.length || place.bookingUrl" class="flex flex-wrap items-center gap-2 px-5 pb-4 text-label">
       <span v-if="needsTicket || freeAdmission" class="inline-flex items-center gap-1.5 text-[#736862]">
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
         {{ needsTicket ? '需購票' : '免費' }}
       </span>
-      <template v-if="place.bookingUrl">
-        <span v-if="needsTicket || freeAdmission" aria-hidden="true" class="text-[#CFC3B1]">・</span>
-        <a
-          :href="place.bookingUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="font-medium text-[#B84A27] hover:underline"
-        >CatchTable 抽號／訂位 ↗</a>
-      </template>
-      <template v-for="(link, i) in ticketLinks" :key="link.provider">
-        <span v-if="needsTicket || freeAdmission || place.bookingUrl || i > 0" aria-hidden="true" class="text-[#CFC3B1]">・</span>
-        <a
-          :href="link.url"
-          target="_blank"
-          rel="noopener noreferrer sponsored"
-          class="font-medium hover:underline"
-          :class="link.provider === 'Klook' ? 'text-[#E85A24]' : link.provider === 'KKday' ? 'text-[#1E8A96]' : 'text-[#4A6BA5]'"
-        >{{ link.provider }} 購票 ↗</a>
-      </template>
-    </p>
+      <a
+        v-if="place.bookingUrl"
+        :href="place.bookingUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center rounded-full border border-[#3D2C24]/30 bg-[#F6F1E7] px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24] hover:border-[#3D2C24]"
+      >CatchTable 抽號／訂位 ↗</a>
+      <a
+        v-for="link in ticketLinks"
+        :key="link.provider"
+        :href="link.url"
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+        class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0]/70 px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24] hover:bg-[#DCEFE0]"
+      >{{ link.provider }} 購票 ↗</a>
+    </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF1F7] px-5 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#D9CFC0] px-5 py-3">
       <details v-if="hasDetails" class="contents text-label text-[#736862]">
-        <summary class="cursor-pointer list-none font-medium text-[#3D2C24] underline-offset-2 hover:underline">
+        <summary class="cursor-pointer list-none font-semibold text-[#3D2C24] underline-offset-2 hover:underline">
           營業時間與花費
         </summary>
         <dl class="order-3 w-full space-y-1.5 rounded-xl bg-[#FAF8F3] px-4 py-3">
@@ -199,7 +195,7 @@ const hoursLine = computed(() => {
 
       <button
         type="button"
-        class="order-2 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#4A6B5D] px-5 text-label font-medium text-white transition-colors hover:bg-[#3C5A4D]"
+        class="btn-ink doodle-press order-2 h-10 px-5 text-label"
         @click="emit('add', place)"
       >
         ＋ 加進行程

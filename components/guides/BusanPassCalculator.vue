@@ -67,12 +67,8 @@ onMounted(() => emit('update:selected', [...selected.value]))
         v-for="item in paces"
         :key="item.id"
         type="button"
-        class="min-h-[44px] rounded-full border-[1.5px] px-3.5 py-2 text-desc transition-colors"
-        :class="
-          pace === item.id
-            ? 'border-[#5E806C] bg-[#DCEFE0] font-bold text-[#3D2C24]'
-            : 'border-transparent font-medium text-[#736862] hover:text-[#3D2C24]'
-        "
+        class="chip-filter"
+        :class="pace === item.id ? 'chip-filter-active' : ''"
         :aria-pressed="pace === item.id"
         @click="pace = item.id"
       >
@@ -90,7 +86,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
       <div
         v-for="row in result.rows"
         :key="row.variant.id"
-        class="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[16px] px-3.5 py-2.5 text-desc"
+        class="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl px-3.5 py-2.5 text-desc"
         :class="result.best?.variant.id === row.variant.id ? 'border-[1.5px] border-[#5E806C] bg-white text-[#3D2C24]' : 'bg-white/60 text-[#736862]'"
       >
         <strong>{{ row.variant.label }}</strong>
@@ -99,7 +95,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
           省約 NT${{ row.savingsTwd.toLocaleString() }}
         </span>
         <span v-else>比單買貴，不用買這張</span>
-        <span v-if="result.best?.variant.id === row.variant.id" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 text-mini font-semibold text-white">
+        <span v-if="result.best?.variant.id === row.variant.id" class="rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
           最划算
         </span>
         <span class="w-full text-mini">{{ row.variant.note }} · ₩{{ row.variant.priceKrw.toLocaleString() }}</span>
@@ -114,7 +110,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
           :href="link.url"
           target="_blank"
           rel="noopener noreferrer sponsored"
-          class="btn btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
+          class="btn-ink doodle-press h-9 px-4 text-label"
         >
           {{ link.provider }} 買 {{ result.best.variant.label }} <ExternalIcon />
         </a>
