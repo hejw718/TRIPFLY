@@ -163,14 +163,7 @@ const ticketLinks = computed(() =>
           <dd>{{ needsTicket ? '需購票' : '免費' }}</dd>
         </div>
       </dl>
-      <div v-if="mapLink || place.bookingUrl || ticketLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">
-        <a
-          v-if="mapLink"
-          :href="mapLink.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-mini font-semibold text-[#4A6B5D] hover:underline"
-        >在地圖開啟 ↗</a>
+      <div v-if="place.bookingUrl || ticketLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">
         <a
           v-if="place.bookingUrl"
           :href="place.bookingUrl"

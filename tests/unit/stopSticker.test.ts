@@ -32,7 +32,8 @@ describe('stopStickerUrl 貼紙手帳配圖', () => {
     for (const n of names) {
       const url = stopStickerUrl({ displayName: n })
       expect(url, n).toBeTruthy()
-      expect(existsSync(join(process.cwd(), 'public', url!)), url!).toBe(true)
+      expect(existsSync(join(process.cwd(), 'public', url!.split('?')[0])), url!).toBe(true)
     }
+    expect(stopStickerUrl({ displayName: '壽司大（豐洲市場）' })).toContain('sushi')
   })
 })

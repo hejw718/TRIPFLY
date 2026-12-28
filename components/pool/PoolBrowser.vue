@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
     >
 
     <!-- 分類與場景膠囊（只黏這一排，避免手機 sticky 吃掉 1/3 螢幕） -->
-    <div class="sticky top-[98px] z-20 -mx-5 mt-2.5 border-b border-[#EDE6DA] bg-[#FAF8F3] px-5 py-2 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-[72px]">
+    <div class="sticky top-[102px] z-20 -mx-5 mt-2.5 border-b border-[#EDE6DA] bg-[#FAF8F3] px-5 py-2 sm:top-[108px] sm:-mx-8 sm:px-8 md:top-[72px]">
       <div
         role="radiogroup"
         aria-label="景點餐廳分類與情境"
