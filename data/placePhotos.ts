@@ -16,12 +16,23 @@
 // in Sapporo, Japan (244)」Savannah Rivka 2019-07-31 拍、CC BY-SA 4.0，だるま吧台
 // 七輪鍋實拍（檔名未標分店、座標在薄野各店一帶，不宣稱本店），裁掉人臉與強光後
 // 壓 960px WebP q78 放 public/place-photos/。
+// 2026-12-28 韓國缺圖批：盤點韓國 199 個地點缺圖 118 個（首爾 68／釜山 38／濟州 12），
+// Naver 只對店面、不用店家與網友上傳圖，部落格／官方圖也不用；逐家找 Commons／Flickr CC
+// 等授權圖，只補到 3 張並逐張目視確認：松島纜車 Commons「Songdo Cloud Trails Skywalk
+// Songdo Beach Busan (45749117341)」bryan... 2018、CC BY-SA 2.0（纜車＋雲橋同框）；
+// 校里飯捲 Commons「Gyori Gimbap Gyeongju」Fred Cherrygarden 2023、CC BY-SA 4.0
+// （同品牌外帶盒實拍、購買分店未註明，不宣稱本店）；順熙家綠豆煎餅 Commons
+// 「Korea GwangjangMarket Eats 01 (13885110035)」Republic of Korea 2014、CC BY-SA 2.0
+// （招牌與圍裙皆為순희네빈대떡，本攤實拍）。其餘 115 個找不到授權清楚的本店／同品牌圖，
+// 維持貼紙，不拿別家或附近街景冒充。Openverse 匿名額度 429，未用。
 export const PLACE_PHOTOS: Record<string, string> = {
   "busan-arte-museum": "/place-photos/busan-arte-museum.webp",
   "busan-blueline-mipo": "/place-photos/busan-blueline-mipo.webp",
+  "busan-gyeongju-gyori-gimbap": "/place-photos/busan-gyeongju-gyori-gimbap.webp",
   "busan-gyeongju-yosukgung": "/place-photos/busan-gyeongju-yosukgung.webp",
   "busan-shinsegae": "/place-photos/busan-shinsegae.webp",
   "busan-skyline-luge": "/place-photos/busan-skyline-luge.webp",
+  "busan-songdo-cable": "/place-photos/busan-songdo-cable.webp",
   "busan-songjeong-soup": "/place-photos/busan-songjeong-soup.webp",
   "busan-x-the-sky": "/place-photos/busan-x-the-sky.webp",
   "hokkaido-aji-no-daio": "/place-photos/hokkaido-aji-no-daio.webp",
@@ -131,6 +142,7 @@ export const PLACE_PHOTOS: Record<string, string> = {
   "seoul-kyochon-hongdae": "/place-photos/seoul-kyochon-hongdae.webp",
   "seoul-london-bagel-dosan": "/place-photos/seoul-london-bagel-dosan.webp",
   "seoul-myeongdong": "/place-photos/seoul-myeongdong.webp",
+  "seoul-soonhee-bindaetteok": "/place-photos/seoul-soonhee-bindaetteok.webp",
   "seoul-hangang-banpo": "/place-photos/seoul-hangang-banpo.webp",
   "busan-cheongsapo-beach-train": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Cheongsapo.jpg/960px-Cheongsapo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "busan-gamcheon": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Gamcheon_Colored_Houses%2C_Busan%2C_Korea.jpg/960px-Gamcheon_Colored_Houses%2C_Busan%2C_Korea.jpg?utm_source=ko.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
