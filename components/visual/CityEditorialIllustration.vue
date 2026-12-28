@@ -232,6 +232,102 @@ defineProps<{
       </g>
     </svg>
 
+    <!-- ==================== 濟州：城山日出峰、石頭爺爺、油菜花田與海浪 ==================== -->
+    <svg
+      v-else-if="cityId === 'jeju'"
+      viewBox="0 0 400 240"
+      class="w-full h-full"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <rect width="400" height="240" fill="#F4F7F9" />
+      <rect width="400" height="150" fill="#DCE6EC" fill-opacity="0.62" />
+      <circle cx="176" cy="54" r="18" fill="#FFFFFF" stroke="#7B91A1" stroke-width="1.2" />
+
+      <!-- 城山日出峰：平頂火山口 -->
+      <path d="M214 152C232 124 246 102 268 98H324C346 102 360 124 378 152H214Z" fill="#D7E1E8" stroke="#4A6B5D" stroke-width="1.2" stroke-linejoin="round" />
+      <path d="M270 106Q296 116 322 106" stroke="#4A6B5D" stroke-width="1" stroke-linecap="round" />
+      <path d="M246 130L254 118M300 126V112M344 130L336 118" stroke="#7B91A1" stroke-width="1" stroke-linecap="round" opacity="0.7" />
+
+      <!-- 石頭爺爺 -->
+      <g stroke="#1E3240" stroke-width="1.3" stroke-linejoin="round">
+        <path d="M68 92C68 76 100 76 100 92H68Z" fill="#DCE6EC" />
+        <path d="M64 92H104" stroke-linecap="round" />
+        <ellipse cx="84" cy="109" rx="14" ry="16" fill="#FFFFFF" />
+        <path d="M66 126Q84 121 102 126L106 176H62L66 126Z" fill="#E6EEF3" />
+        <path d="M74 142Q84 148 94 142M72 156Q84 160 96 154" stroke="#7B91A1" stroke-width="1" stroke-linecap="round" />
+      </g>
+      <circle cx="79" cy="106" r="1.6" fill="#1E3240" />
+      <circle cx="89" cy="106" r="1.6" fill="#1E3240" />
+
+      <!-- 油菜花田 -->
+      <path d="M120 176C150 166 190 166 220 176H120Z" fill="#EADFB8" fill-opacity="0.75" stroke="#4A6B5D" stroke-width="1" />
+      <g fill="#D9C88C">
+        <circle cx="140" cy="172" r="2" /><circle cx="156" cy="169" r="2" /><circle cx="172" cy="168" r="2" />
+        <circle cx="188" cy="169" r="2" /><circle cx="204" cy="172" r="2" /><circle cx="164" cy="174" r="1.6" /><circle cx="196" cy="174" r="1.6" />
+      </g>
+
+      <path d="M20 176H380" stroke="#1E3240" stroke-width="1.3" stroke-linecap="round" />
+      <path d="M28 194C68 186 108 202 148 194C188 186 228 202 268 194C308 186 348 202 380 194" stroke="#587283" stroke-width="1.2" stroke-linecap="round" />
+      <path d="M80 212C120 206 160 218 200 212C240 206 280 218 320 212" stroke="#7B91A1" stroke-width="1" stroke-linecap="round" opacity="0.65" />
+
+      <g v-if="variant !== 'mini'" opacity="0.72">
+        <circle cx="344" cy="54" r="20" stroke="#7B91A1" stroke-width="1" stroke-dasharray="2 2" />
+        <text x="344" y="52" text-anchor="middle" fill="#4A6B5D" font-size="7" letter-spacing="1.5" font-family="Google Sans Flex, sans-serif">CJU</text>
+        <text x="344" y="62" text-anchor="middle" fill="#7B91A1" font-size="6" font-family="Google Sans Flex, sans-serif">JEJU</text>
+      </g>
+    </svg>
+
+    <!-- ==================== 北海道：雪山、小樽運河倉庫、煤氣燈與雪花 ==================== -->
+    <svg
+      v-else-if="cityId === 'hokkaido'"
+      viewBox="0 0 400 240"
+      class="w-full h-full"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <rect width="400" height="240" fill="#F4F7F9" />
+      <rect width="400" height="150" fill="#DCE6EC" fill-opacity="0.7" />
+
+      <!-- 雪山 -->
+      <path d="M40 150L108 82L176 150H40Z" fill="#E6EEF3" stroke="#7B91A1" stroke-width="1.1" stroke-linejoin="round" />
+      <path d="M120 150L200 66L280 150H120Z" fill="#D7E1E8" stroke="#4A6B5D" stroke-width="1.2" stroke-linejoin="round" />
+      <path d="M182 85L200 66L218 85L210 81L202 89L194 81L182 85Z" fill="#FFFFFF" stroke="#4A6B5D" stroke-width="1" stroke-linejoin="round" />
+      <path d="M95 95L108 82L121 95L114 92L108 98L102 92L95 95Z" fill="#FFFFFF" stroke="#7B91A1" stroke-width="1" stroke-linejoin="round" />
+
+      <!-- 小樽運河石造倉庫 -->
+      <g stroke="#1E3240" stroke-width="1.3" stroke-linejoin="round">
+        <path d="M262 124L298 104L334 124H262Z" fill="#DCE6EC" />
+        <rect x="268" y="124" width="60" height="52" fill="#FFFFFF" />
+        <path d="M334 132L360 118L386 132V176H334V132Z" fill="#E6EEF3" />
+      </g>
+      <path d="M280 138H292V150H280ZM304 138H316V150H304ZM350 142H368V154H350Z" stroke="#7B91A1" stroke-width="1" />
+
+      <!-- 煤氣燈 -->
+      <g stroke="#1E3240" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M232 176V122" />
+        <path d="M224 122H240L236 110H228L224 122Z" fill="#FFFFFF" />
+      </g>
+
+      <!-- 運河水面 -->
+      <path d="M20 176H380" stroke="#1E3240" stroke-width="1.3" stroke-linecap="round" />
+      <path d="M40 196C80 190 120 202 160 196C200 190 240 202 280 196C320 190 350 200 376 196" stroke="#587283" stroke-width="1.1" stroke-linecap="round" />
+
+      <!-- 雪花 -->
+      <g stroke="#7B91A1" stroke-width="1" stroke-linecap="round" opacity="0.8">
+        <path d="M60 46V58M54 52H66M56 48L64 56M64 48L56 56" />
+        <path d="M150 34V42M146 38H154" />
+        <path d="M246 48V58M241 53H251M243 50L249 56M249 50L243 56" />
+        <path d="M322 70V78M318 74H326" />
+      </g>
+
+      <g v-if="variant !== 'mini'" opacity="0.72">
+        <circle cx="352" cy="46" r="20" stroke="#7B91A1" stroke-width="1" stroke-dasharray="2 2" />
+        <text x="352" y="44" text-anchor="middle" fill="#4A6B5D" font-size="7" letter-spacing="1.5" font-family="Google Sans Flex, sans-serif">CTS</text>
+        <text x="352" y="54" text-anchor="middle" fill="#7B91A1" font-size="6" font-family="Google Sans Flex, sans-serif">HOKKAIDO</text>
+      </g>
+    </svg>
+
     <!-- ==================== 四國：道後溫泉湯屋、栗林拱橋、瀨戶內海與微煙 ==================== -->
     <svg
       v-else

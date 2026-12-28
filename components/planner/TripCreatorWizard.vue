@@ -18,7 +18,8 @@ import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import Time24Input from '~/components/ui/Time24Input.vue'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
-import TripDateRangeField from '~/components/ui/TripDateRangeField.vue'
+import DateRangeCalendar from '~/components/ui/DateRangeCalendar.vue'
+import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import TransportModePicker from '~/components/ui/TransportModePicker.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 import type { BaseCityId } from '~/data/cityCombos'
@@ -305,26 +306,42 @@ function shortcut() {
         <!-- 1 目的地 -->
         <section v-if="current === 'dest'" key="dest" data-testid="wizard-dest">
           <h3 class="text-section font-bold text-[#1E3240]">想去哪裡？</h3>
-          <div class="mt-3 grid grid-cols-4 gap-1.5" role="group" aria-label="選擇目的地">
+          <!-- 城市插畫卡：看圖找城市比讀字快；插畫是站上自己的（CityEditorialIllustration） -->
+          <div class="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="選擇目的地">
             <button
               v-for="city in AUTO_TRIP_CITIES"
               :key="city.id"
               type="button"
-              class="text-desc h-11 rounded-xl border transition-colors"
-              :class="!isCustomDestination && selectedCity === city.id ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#DCE5EC] bg-[#F4F7F9] text-[#566C7C]'"
+              class="flex flex-col overflow-hidden rounded-xl border text-left transition-colors"
+              :class="!isCustomDestination && selectedCity === city.id ? 'border-[#4A6B5D] bg-[#E3ECE6] ring-1 ring-[#4A6B5D]/40' : 'border-[#DCE5EC] bg-[#F4F7F9] hover:border-[#7B91A1]'"
               :aria-pressed="!isCustomDestination && selectedCity === city.id"
+              :data-testid="`dest-${city.id}`"
               @click="pickCity(city.id)"
             >
-              {{ city.shortName }}
+              <span class="block aspect-[4/3] w-full border-b border-[#E6EEF3] bg-white">
+                <CityEditorialIllustration :city-id="city.id" variant="mini" />
+              </span>
+              <span
+                class="text-desc block px-2 py-1.5 text-center"
+                :class="!isCustomDestination && selectedCity === city.id ? 'font-bold text-[#1E3240]' : 'text-[#3C5464]'"
+              >{{ city.shortName }}</span>
             </button>
             <button
               type="button"
-              class="text-desc col-span-2 h-11 rounded-xl border border-dashed transition-colors"
-              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6] font-bold text-[#1E3240]' : 'border-[#4A6B5D]/60 bg-white text-[#4A6B5D]'"
+              class="flex flex-col overflow-hidden rounded-xl border border-dashed text-left transition-colors"
+              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6] ring-1 ring-[#4A6B5D]/40' : 'border-[#4A6B5D]/60 bg-white hover:bg-[#E3ECE6]/40'"
               :aria-pressed="isCustomDestination"
+              data-testid="dest-custom"
               @click="selectCustomDestination"
             >
-              ＋ 其他國家
+              <span class="flex aspect-[4/3] w-full items-center justify-center border-b border-[#E6EEF3] bg-white">
+                <svg viewBox="0 0 120 60" class="w-4/5" fill="none" aria-hidden="true">
+                  <path d="M8 44 C30 44 36 18 58 18 C80 18 86 36 112 30" stroke="#4A6B5D" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6" />
+                  <circle cx="8" cy="44" r="3.5" fill="#4A6B5D" />
+                  <path d="M104 22v16M96 30h16" stroke="#1E3240" stroke-width="2.5" stroke-linecap="round" />
+                </svg>
+              </span>
+              <span class="text-desc block px-2 py-1.5 text-center" :class="isCustomDestination ? 'font-bold text-[#1E3240]' : 'text-[#4A6B5D]'">其他國家</span>
             </button>
           </div>
           <div v-if="isCustomDestination" class="mt-3">
@@ -337,9 +354,8 @@ function shortcut() {
         <!-- 2 日期 -->
         <section v-else-if="current === 'dates'" key="dates" data-testid="wizard-dates">
           <h3 class="text-section font-bold text-[#1E3240]">哪天出發、哪天回來？</h3>
-          <TripDateRangeField
+          <DateRangeCalendar
             class="mt-3"
-            id-prefix="wizard"
             :start-date="startDate"
             :days="selectedDays"
             @update:start-date="(v) => { startDate = v }"
@@ -478,7 +494,7 @@ function shortcut() {
         <section v-else-if="current === 'move'" key="move" data-testid="wizard-move">
           <h3 class="text-section font-bold text-[#1E3240]">在{{ selectedCityMeta.shortName }}怎麼移動？</h3>
           <p class="text-desc mt-1 text-[#566C7C]">整趟每天都照這個排，之後某一天不一樣再改那天。</p>
-          <TransportModePicker class="mt-3" :model-value="transportMode" @update:model-value="pickTransport" />
+          <TransportModePicker class="mt-3" illustrated :model-value="transportMode" @update:model-value="pickTransport" />
         </section>
 
         <!-- 6 城市和住宿（用得到才問） -->
