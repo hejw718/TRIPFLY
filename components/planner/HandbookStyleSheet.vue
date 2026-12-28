@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// 出門手冊「換樣子」面板：常駐風格＋季節裝飾收在同一個 Bottom Sheet，
-// 不在標題區常駐兩排選單（手機上佔掉一成畫面，旅伴打開先看到一堆設定）。
+// 出門手冊「換樣子」面板：5 款主打風格＋季節裝飾收在同一個 Bottom Sheet
 import BottomSheet from '~/components/ui/BottomSheet.vue'
-import ThemeSticker from '~/components/planner/ThemeSticker.vue'
 import SeasonDecor from '~/components/planner/SeasonDecor.vue'
 import { THEME_PAPER_BG, TRIP_THEME_OPTIONS, type TripThemeId } from '~/utils/tripTheme'
 import { SEASON_LABEL, type BookSeason } from '~/utils/bookSeason'
@@ -23,10 +21,12 @@ const emit = defineEmits<{
   (e: 'select-season-style', style: SeasonCardStyle | null): void
 }>()
 
-const THEME_THUMB_STICKER = {
-  bento: 'bowl', squishy: 'star', crayon: 'sun',
-  'sticker-journal': 'heartcam', washi: 'flower', 'korean-diary': 'cloud'
-} as const
+const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
+  'editorial-line': '/illustrations/themes/editorial-line.jpg',
+  'kawaii-craft': '/illustrations/themes/kawaii-craft.jpg',
+  papercut: '/illustrations/themes/papercut.jpg',
+  cinema: '/illustrations/themes/cinema.jpg'
+}
 </script>
 
 <template>
@@ -38,7 +38,7 @@ const THEME_THUMB_STICKER = {
       </div>
 
       <p class="mt-3 text-label font-semibold text-[#54473F]">手冊風格</p>
-      <div class="mt-2 grid grid-cols-4 gap-2" role="radiogroup" aria-label="手冊風格">
+      <div class="mt-2 grid grid-cols-3 sm:grid-cols-5 gap-2" role="radiogroup" aria-label="手冊風格">
         <button
           v-for="opt in TRIP_THEME_OPTIONS"
           :key="opt.id"
@@ -50,17 +50,26 @@ const THEME_THUMB_STICKER = {
           @click="emit('select-theme', opt.id)"
         >
           <span
-            class="flex h-14 w-full items-center justify-center rounded-xl border-2 transition-colors"
+            class="flex h-14 w-full items-center justify-center overflow-hidden rounded-xl border-2 transition-colors"
             :class="theme === opt.id ? 'border-[#3D2C24]' : 'border-[#DDD3C4]'"
             :style="{ backgroundColor: THEME_PAPER_BG[opt.id] }"
           >
-            <svg v-if="opt.id === 'blueprint'" viewBox="0 0 48 24" class="h-7 w-12" aria-hidden="true">
-              <path d="M4 18 C14 18 14 6 24 6 S34 18 44 18" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="4 3" />
-              <circle cx="4" cy="18" r="3" fill="#FFE14D" />
-              <circle cx="24" cy="6" r="3" fill="#FFFFFF" />
-              <circle cx="44" cy="18" r="3" fill="#FFE14D" />
-            </svg>
-            <ThemeSticker v-else :name="THEME_THUMB_STICKER[opt.id]" class="h-9 w-9" />
+            <img
+              v-if="THEME_THUMB_IMAGE[opt.id]"
+              :src="THEME_THUMB_IMAGE[opt.id]"
+              alt=""
+              aria-hidden="true"
+              class="h-full w-full"
+              :class="opt.id === 'editorial-line' ? 'object-contain mix-blend-multiply p-1' : 'object-cover'"
+            />
+            <span
+              v-else
+              class="flex flex-col items-center justify-center font-mono-num text-[10px] font-black text-[#142E4C]"
+              aria-hidden="true"
+            >
+              <span class="text-[#E85D2A]">✈</span>
+              <span>TPE·KIX</span>
+            </span>
           </span>
           <span class="text-desc" :class="theme === opt.id ? 'font-bold text-[#3D2C24]' : 'text-[#736862]'">{{ opt.label }}</span>
         </button>

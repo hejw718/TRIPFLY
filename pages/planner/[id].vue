@@ -3681,7 +3681,7 @@ function onAlertAction(key: "rain-swap") {
 
     <!-- 頂部標頭：手機上標題與切換器同一列、副標只留重點、步驟一排四格，
          讓第一屏就看得到當天行程；桌機切換器在標題上方靠右 -->
-    <section class="paper-panel p-4 sm:p-6 space-y-3 sm:space-y-4">
+    <section class="paper-panel p-3.5 sm:p-6 space-y-2.5 sm:space-y-4">
       <div class="flex items-start gap-2 sm:flex-col sm:items-stretch sm:gap-1.5">
         <div class="order-1 min-w-0 flex-1 space-y-1 sm:order-2 sm:w-full sm:flex-none sm:space-y-1.5">
           <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
@@ -3810,11 +3810,11 @@ function onAlertAction(key: "rain-swap") {
         </div>
       </div>
 
-      <!-- 動作列：手機一排等寬（跟下面 STEP 四格對齊），復原收進「更多」；桌機照舊靠左排 -->
+      <!-- 動作列：手機精簡成「出門手冊」＋「更多 ▾」（分享共編／許願池收進更多，第一屏不再被 4 顆大膠囊吃滿）；桌機維持完整展開 -->
       <div class="flex items-center gap-1.5 sm:flex-wrap sm:gap-2">
         <button
           type="button"
-          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] disabled:opacity-60 text-white font-medium px-1 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
+          class="min-w-0 flex-1 sm:flex-none max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#DCEFE0] sm:bg-[#4A6B5D] hover:bg-[#CBE5D1] sm:hover:bg-[#3A574B] disabled:opacity-60 text-[#385347] sm:text-white font-semibold sm:font-medium px-3 sm:px-5 transition-colors h-8 sm:btn-h-sm whitespace-nowrap"
           :class="totalStopsCount === 0 ? 'opacity-60' : ''"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
@@ -3823,25 +3823,25 @@ function onAlertAction(key: "rain-swap") {
           @click="handleOpenTripGuide"
         >
           <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
-          {{ creatingCloudTrip ? "準備中…" : "出門手冊" }} <ExternalIcon v-if="!creatingCloudTrip" class="hidden sm:inline-block" />
+          {{ creatingCloudTrip ? "準備中…" : "出門手冊" }} <ExternalIcon v-if="!creatingCloudTrip" />
         </button>
 
         <button
           type="button"
-          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto max-sm:text-label inline-flex items-center justify-center gap-1.5 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] disabled:opacity-60 text-[#3D2C24] font-medium px-1 sm:px-5 transition-colors btn-h-sm whitespace-nowrap"
+          class="max-sm:!hidden sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] disabled:opacity-60 text-[#3D2C24] font-medium px-5 transition-colors btn-h-sm whitespace-nowrap"
           :disabled="creatingCloudTrip"
           :aria-busy="creatingCloudTrip"
           @click="handleShareReadonly"
         >
           <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
           <template v-if="creatingCloudTrip">準備中…</template>
-          <template v-else><span class="sm:hidden">分享共編</span><span class="hidden sm:inline">分享與共編</span></template>
+          <template v-else>分享與共編</template>
         </button>
 
         <button
           v-if="!isReadonly"
           type="button"
-          class="min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto sm:shrink-0 max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#3D2C24] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+          class="max-sm:!hidden sm:shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#3D2C24] font-medium px-3.5 transition-colors btn-h-sm whitespace-nowrap"
           data-testid="open-wish-pool"
           @click="openWishPool"
         >
@@ -3860,14 +3860,15 @@ function onAlertAction(key: "rain-swap") {
           ↶ 復原
         </button>
 
-        <div class="relative min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto sm:shrink-0">
+        <div class="relative shrink-0">
           <button
             type="button"
-            class="w-full max-sm:text-label inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#DDD3C4] bg-[#FAF8F3] hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] font-medium px-1 sm:px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+            class="max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full border border-[#DDD3C4] bg-[#FAF8F3] hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] font-medium px-3 sm:px-3.5 transition-colors h-8 sm:btn-h-sm whitespace-nowrap"
             :aria-expanded="showMoreActions"
             @click="showMoreActions = !showMoreActions"
           >
             更多
+            <span v-if="openWishCount" class="sm:hidden font-mono-num rounded-full bg-[#4A6B5D] px-1.5 text-mini leading-4 text-white">{{ openWishCount }}</span>
             <ChevronIcon :open="showMoreActions" />
           </button>
 
@@ -3875,6 +3876,22 @@ function onAlertAction(key: "rain-swap") {
             v-if="showMoreActions"
             class="text-desc absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#DDD3C4] shadow-lg py-1.5 z-30"
           >
+            <button
+              type="button"
+              class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3]"
+              @click="showMoreActions = false; handleShareReadonly()"
+            >
+              分享與共編
+            </button>
+            <button
+              v-if="!isReadonly"
+              type="button"
+              class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between border-b border-[#EDE6DA] mb-1"
+              @click="showMoreActions = false; openWishPool()"
+            >
+              <span>許願池</span>
+              <span v-if="openWishCount" class="font-mono-num rounded-full bg-[#4A6B5D] px-1.5 text-mini leading-5 text-white">{{ openWishCount }}</span>
+            </button>
             <button
               v-if="!isReadonly && undoStack.length > 0"
               type="button"

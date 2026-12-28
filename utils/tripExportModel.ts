@@ -465,18 +465,15 @@ export function formatTripAsLineText(model: TripExportModel, handbookUrl?: strin
 }
 
 export type AiImagePromptStyle =
-  | 'trinket-bento' | 'squishy-sticker' | 'blueprint-route' | 'crayon-kidcore'
-  | 'sticker-journal' | 'washi-collage' | 'korean-diary'
+  | 'editorial-line' | 'kawaii-craft' | 'papercut' | 'boarding-pass' | 'cinema'
 
 /** AI Prompt 沒有自己的風格選擇器，直接連動彈窗上方常駐風格 */
 export const AI_PROMPT_STYLE_BY_THEME: Record<TripThemeId, AiImagePromptStyle> = {
-  bento: 'trinket-bento',
-  squishy: 'squishy-sticker',
-  blueprint: 'blueprint-route',
-  crayon: 'crayon-kidcore',
-  'sticker-journal': 'sticker-journal',
-  washi: 'washi-collage',
-  'korean-diary': 'korean-diary'
+  'editorial-line': 'editorial-line',
+  'kawaii-craft': 'kawaii-craft',
+  papercut: 'papercut',
+  'boarding-pass': 'boarding-pass',
+  cinema: 'cinema'
 }
 
 export const AI_IMAGE_PROMPT_STYLES: Array<{
@@ -485,46 +482,34 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
   description: string
 }> = [
   {
-    id: 'trinket-bento',
-    label: '小物標本 Bento 冊',
+    id: 'editorial-line',
+    label: '日系極簡手繪細線',
     description:
-      '小物標本 Bento 冊：奶油白 #FAF6EE 淡點點底，炭黑細框 #23201C 加 3px 硬陰影，強調色橘紅 #FF6B4A 與薄荷綠 #10B981；頂部 2×2 Bento 網格放這趟會遇到的小物插畫（例如當地一碗代表美食、交通票卡、代表景點、相機），每格配編號與小標籤，下方是每天一塊的行程時間軸 Bento 格。'
+      '日系極簡手繪線條插畫、炭棕色細線（#3D2C24）、局部低飽和淡彩點綴（鼠尾草綠／暖米／霧橘）、大面積留白、旅遊雜誌插圖風、無陰影去背（Japanese minimalist editorial line art, delicate dark charcoal-brown monoline ink, sparse muted watercolor spot-color accents, flat travel journal sketch）；無厚重卡片框，用極細橫線與超大襯線時刻數字排版。'
   },
   {
-    id: 'squishy-sticker',
-    label: '撞色軟糖貼紙',
+    id: 'kawaii-craft',
+    label: '粗圓線條 Q 版文創',
     description:
-      '撞色軟糖貼紙風：亮鵝黃 #FFF4D6 淡彩斜紋底，桃粉 #FF85A1 與薄荷綠 #7CE2C3 撞色；所有卡片與膠囊標籤是 2.5px 深色粗框 #1E1B18 加立體硬陰影與內側亮面高光，像軟軟的果凍貼紙；四周貼厚白邊 Q 版貼紙（微笑星星、愛心相機、小雲朵、票根徽章）。'
+      '粗圓線條的 Q 版文創風：粗圓深炭褐外框（#3D2C24）配微硬陰影，航空信封紅藍斜紋邊框與右上角鋸齒郵票明信片版型；搭配海藍、珊瑚橘、奶油黃、鼠尾草綠平塗 Q 版旅遊插畫。'
   },
   {
-    id: 'blueprint-route',
-    label: '順路藍圖註解',
+    id: 'papercut',
+    label: '立體手工剪紙',
     description:
-      '順路藍圖註解風：工程藍圖深海藍 #14437A 底配淡白雙層精密網格，白色技術線條，螢光黃 #FBE14A 螢光筆圈註重點；每天畫一條虛線箭頭路線串起站點，轉乘處畫小圓點，旁邊標距離刻度與分鐘數，加手寫註解（例如「順路不回頭」「不趕路 ✓」）。'
+      '立體手工剪紙拼貼風：多層霧面色紙裁切拼貼質感（暖燕麥紙底 #F3EFE6、磚紅、松綠、奶油黃），頂部活頁筆記本孔洞、紙膠帶斜貼主插畫、微斜色紙標籤疊壓在插畫一角，下方為錯落微傾的色紙便條行程卡。'
   },
   {
-    id: 'crayon-kidcore',
-    label: '童趣蠟筆手帳',
+    id: 'boarding-pass',
+    label: '雙段式登機證',
     description:
-      '童趣蠟筆手帳風：溫潤畫紙米色 #FFFDF7，歪歪的手繪不規則圓角框線，高飽和蠟筆色（番茄紅 #EF5350、向日葵黃 #FFC107、草地綠 #4CAF50、天空藍 #29B6F6）；裝飾手繪微笑小太陽、彩色小花、蠟筆塗鴉波浪底線與 Q 版小車子，像小朋友的旅行日記。'
+      '雙段式登機證票根風：深海航空藍標頭（#142E4C）、超大機場代碼與航線虛線、三欄登機資訊格、中間半圓撕票虛線、航班時刻表式行程與底部條碼，點綴國際橘（#E85D2A）。'
   },
   {
-    id: 'sticker-journal',
-    label: '貼紙手帳',
+    id: 'cinema',
+    label: '日系電影劇照',
     description:
-      '貼紙手帳風：奶油色點點紙底 #FBF3E4，暖棕 #8A5A3B 細線條；站卡是白底圓角卡、四角貼半透明紙膠帶，旁邊貼厚白邊裁切貼紙（飛機行李箱、熊兔逛街、湯碗、城堡樂園這類可愛小圖），天數標籤是紅棕色雲朵形貼紙，像親手貼出來的旅行手帳。'
-  },
-  {
-    id: 'washi-collage',
-    label: '日式和紙',
-    description:
-      '日式和紙拼貼風：米色和紙底 #F5EFE3 帶纖維質感，鼠尾草綠 #8FA998 與淡金 #C9A86A 點綴；卡片邊緣是撕紙的不規則毛邊，標籤像小張和紙膠帶，金箔小點與細線裝飾，安靜留白多，像日式手帳拼貼。'
-  },
-  {
-    id: 'korean-diary',
-    label: '韓系日記',
-    description:
-      '韓系可愛日記風：粉彩粉 #FFF5F8 點點格紙底，薄荷綠 #A8E6CF 與粉紅 #F4A7C3 配色；卡片圓潤飽滿、大圓角，標籤是圓滾滾的膠囊，角落貼小小可愛貼紙（雲朵、愛心、星星），像韓系手帳日記。'
+      '日系電影寬銀幕劇照風：滿版貼頂 16:9 溫暖動畫水粉風景劇照（黃昏暖金光影）、底部壓一行白色電影字幕，下方接深色底（#111113）與琥珀金（#E59A4B）的極簡電影場記表行程。'
   }
 ]
 
@@ -534,9 +519,9 @@ export const AI_IMAGE_PROMPT_STYLES: Array<{
  */
 export function formatTripAsAiImagePrompt(
   model: TripExportModel,
-  theme: TripThemeId = 'bento'
+  theme: TripThemeId = 'kawaii-craft'
 ): string {
-  const styleId = AI_PROMPT_STYLE_BY_THEME[theme] || 'trinket-bento'
+  const styleId = AI_PROMPT_STYLE_BY_THEME[theme] || 'kawaii-craft'
   const style =
     AI_IMAGE_PROMPT_STYLES.find((s) => s.id === styleId) || AI_IMAGE_PROMPT_STYLES[0]
   const ratio =

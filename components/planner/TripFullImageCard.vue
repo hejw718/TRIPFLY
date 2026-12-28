@@ -25,7 +25,7 @@ const props = withDefaults(
     seasonFullCard?: boolean
   }>(),
   {
-    theme: 'bento',
+    theme: 'kawaii-craft',
     dayNumber: null,
     seasonCard: null,
     seasonFullCard: false
@@ -52,7 +52,7 @@ const scopeLabel = computed(() =>
 )
 
 // 順路藍圖要畫每天真實路線（線形在這裡抓），其他款交給 StyleTripCard
-const isMapRoute = computed(() => props.theme === 'blueprint')
+const isMapRoute = computed(() => false)
 const trinkets = computed(() => pickTripTrinkets(visibleDays.value, props.model.transportModeLabel))
 
 /** 藍圖每天的距離刻度：交通段距離、分鐘加總（估算值） */
@@ -152,7 +152,7 @@ function loadRouteGeometry() {
 }
 
 watch([isMapRoute, routeSignature], loadRouteGeometry, { immediate: true })
-watch([() => props.theme, () => props.seasonCard], ([t, x]) => { if (t === 'crayon' || x) loadHuninnFont() }, { immediate: true })
+watch([() => props.theme, () => props.seasonCard], ([, x]) => { if (x) loadHuninnFont() }, { immediate: true })
 
 /** 產 PNG 前等線形載入（上限 9 秒，逾時就用當下畫面：直線＋示意標籤） */
 async function waitForRoutes(): Promise<void> {
@@ -244,8 +244,7 @@ function mapLayoutForDay(day: TripExportDay) {
     <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="top" />
     <!-- 03 順路藍圖註解：深海藍精密網格、白色技術線、螢光黃圈註；每天一張實際路線圖＋距離刻度 -->
     <header class="pb-3 border-b border-dashed border-white/50">
-      <span class="inline-block rounded-[4px] bg-[#FBE14A] px-2 py-0.5 font-mono-num text-[10px] font-extrabold tracking-[0.14em] text-[#14437A]">03 / BLUEPRINT</span>
-      <p class="mt-2 text-[12px] font-bold text-[#FBE14A]">
+      <p class="text-[12px] font-bold text-[#FBE14A]">
         {{ model.cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
       </p>
       <h2 class="mt-0.5 text-[21px] font-extrabold leading-snug break-words">{{ model.title }}</h2>
@@ -345,7 +344,7 @@ function mapLayoutForDay(day: TripExportDay) {
   >
     <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="top" />
     <StyleTripCard
-      :theme="theme === 'blueprint' ? 'bento' : theme"
+      :theme="theme"
       :city-label="model.cityLabel"
       :title="model.title"
       :scope-label="scopeLabel"

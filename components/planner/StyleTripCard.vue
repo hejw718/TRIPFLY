@@ -1,15 +1,16 @@
 <script setup lang="ts">
-// 常駐風格行程圖卡（匯出用，固定 390px 設計寬）；順路藍圖要畫每天路線，在 TripFullImageCard 裡。
-//   bento   01 小物標本 Bento 冊：奶油點點底、炭黑細框＋硬陰影、2×2 小物格（依行程挑）、每天一塊 Bento
-//   squishy 02 撞色軟糖貼紙：鵝黃斜紋底、粗黑框＋立體硬陰影＋內側高光、四角厚白邊貼紙彈跳
-//   crayon  04 童趣蠟筆手帳：畫紙米色、歪歪手繪框、蠟筆色、太陽／小花／小車
-// 純 CSS＋inline SVG，不用 backdrop-blur；外層 .is-exporting 時動畫凍結（main.css）。
+// 5 款主打風格行程圖卡（匯出用，固定 390px 設計寬）：
+//   editorial-line 極簡細線（炭棕細線＋淡彩＋無陰影大留白）
+//   kawaii-craft   Q版文創（粗圓線條＋航空明信片）
+//   papercut       立體剪紙（活頁孔洞＋微斜色紙標籤疊壓）
+//   boarding-pass  登機票根（雙段式登機證＋撕票線＋條碼）
+//   cinema         電影劇照（滿版貼頂寬銀幕劇照＋深色場記表）
 import type { TripExportDay, TripExportStop } from '~/utils/tripExportModel'
-import { TRINKET_STICKER, type Trinket } from '~/utils/tripTrinkets'
-import ThemeSticker from '~/components/planner/ThemeSticker.vue'
-import { stopStickerUrl } from '~/utils/stopSticker'
+import type { Trinket } from '~/utils/tripTrinkets'
+import { themeIllustrationUrl } from '~/utils/themeIllustration'
 
-export type StyleCardTheme = 'bento' | 'squishy' | 'crayon' | 'sticker-journal' | 'washi' | 'korean-diary'
+export type StyleCardTheme =
+  | 'editorial-line' | 'kawaii-craft' | 'papercut' | 'boarding-pass' | 'cinema'
 
 const props = defineProps<{
   theme: StyleCardTheme
@@ -20,371 +21,322 @@ const props = defineProps<{
   subLabel: string
   days: TripExportDay[]
   dense: number
-  trinkets: Trinket[]
+  trinkets?: Trinket[]
   flightHint: (day: TripExportDay) => string
   segmentText: (stop: TripExportStop) => string
 }>()
 
-const TRINKET_ICON = TRINKET_STICKER
-// 蠟筆：每站框線輪流換顏色
-const CRAYON_COLORS = ['#EF5350', '#FFC107', '#4CAF50', '#29B6F6']
-
-// 05–07 新三款共用版式、只換配色與裝飾：貼紙手帳／日式和紙／韓系日記
-const NEW_THEME = {
-  'sticker-journal': { ink: '#5C4033', sub: '#97795F', pill: '#C96F4A', pillInk: '#FFFFFF', tag: '#F6E3C8', cardBorder: '#E4CDB2', hotel: '#FBF0DC', sticker: 'heartcam' },
-  washi: { ink: '#3F4A3C', sub: '#7A8471', pill: '#8FA998', pillInk: '#FFFFFF', tag: '#E9E4D2', cardBorder: '#D8CFB8', hotel: '#EFF0E4', sticker: 'flower' },
-  'korean-diary': { ink: '#5A4250', sub: '#A07E8F', pill: '#F4A7C3', pillInk: '#FFFFFF', tag: '#DFF5EA', cardBorder: '#F3D3E0', hotel: '#FFF0F5', sticker: 'cloud' }
-} as const
-const newTheme = computed(() =>
-  props.theme === 'sticker-journal' || props.theme === 'washi' || props.theme === 'korean-diary'
-    ? NEW_THEME[props.theme]
-    : null
-)
-
 const nameSize = computed(() => (props.dense === 2 ? 'text-[13px]' : props.dense === 1 ? 'text-[14px]' : 'text-[15px]'))
 const rowPad = computed(() => (props.dense === 2 ? 'py-1.5' : props.dense === 1 ? 'py-2' : 'py-2.5'))
+const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${props.cityLabel} ${props.title}`))
 </script>
 
 <template>
-  <!-- ================= 01 小物標本 Bento 冊 ================= -->
-  <div v-if="theme === 'bento'" class="style-card st-bento relative p-5 text-[#23201C]" data-style-card="bento">
-    <header>
-      <span class="inline-block rounded-full border-[1.5px] border-[#23201C] bg-[#FF6B4A] px-2.5 py-0.5 font-mono-num text-[10px] font-extrabold tracking-[0.12em] text-[#23201C]">01 / TRINKET BENTO</span>
-      <p class="mt-2 text-[12px] font-bold text-[#0F7A57]">
-        {{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
-      </p>
-      <h2 class="mt-0.5 text-[24px] font-extrabold leading-tight break-words">{{ title }}</h2>
-      <p class="mt-0.5 text-[11px] text-[#6B645C]">{{ subLabel }}</p>
-    </header>
-
-    <!-- 2×2 小物標本 -->
-    <div class="mt-4 grid grid-cols-2 gap-2.5" data-testid="trinket-grid">
-      <div v-for="(t, i) in trinkets" :key="`tk-${i}`" class="bento-box flex items-center gap-2 bg-white px-2.5 py-2">
-        <ThemeSticker :name="TRINKET_ICON[t.kind]" :anim="i % 2 ? 'rock' : 'float'" :delay="i * 0.4" class="h-11 w-11 shrink-0" />
-        <div class="min-w-0">
-          <p class="font-mono-num text-[10px] font-extrabold" :class="i % 2 ? 'text-[#0F7A57]' : 'text-[#C2410C]'">#0{{ i + 1 }}</p>
-          <p class="text-[12px] font-bold leading-snug break-words">{{ t.label }}</p>
-        </div>
-      </div>
-    </div>
-
-    <section v-for="day in days" :key="`bt-day-${day.dayNumber}`" class="bento-box mt-3.5 bg-white p-3.5">
-      <h3 class="flex items-center gap-2">
-        <span class="rounded-full bg-[#23201C] px-2.5 py-0.5 text-[13px] font-extrabold text-white">第 {{ day.dayNumber }} 天</span>
-        <span v-if="day.dateLabel" class="text-[11px] font-bold text-[#6B645C]">{{ day.dateLabel }}</span>
-        <span class="ml-auto font-mono-num text-[10px] font-bold text-[#6B645C]">{{ day.exportStops.length }} 站</span>
-      </h3>
-      <p v-if="flightHint(day)" class="mt-2 rounded-lg bg-[#D1FAE5] px-2.5 py-1.5 text-[11px] font-bold text-[#065F46]">{{ flightHint(day) }}</p>
-      <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px] text-[#6B645C]">這天尚未安排站點</p>
-      <ol v-else class="mt-1">
-        <li v-for="(stop, idx) in day.exportStops" :key="`bt-${day.dayNumber}-${idx}`" class="border-b border-dashed border-[#D9D1C3] last:border-b-0">
-          <div class="grid grid-cols-[78px_1fr] gap-2" :class="rowPad">
-            <p class="font-mono-num text-[11px] font-bold">
-              <span class="mr-1 inline-block h-2 w-2 rounded-full bg-[#FF6B4A] align-middle" />{{ stop.time.arrivalTime }}
-            </p>
-            <div class="min-w-0">
-              <p class="font-bold leading-snug break-words" :class="nameSize">
-                {{ stop.displayName }}
-                <span v-if="stop.badge" class="ml-1 inline-block whitespace-nowrap align-middle rounded-full bg-[#D1FAE5] px-1.5 py-0.5 text-[10px] font-bold text-[#065F46]">{{ stop.badge }}</span>
-              </p>
-              <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug text-[#6B645C] break-words">{{ stop.note }}</p>
-              <p v-if="stop.segmentToNext" class="mt-1 text-[10px] text-[#6B645C]">↓ {{ segmentText(stop) }}</p>
-            </div>
-          </div>
-        </li>
-      </ol>
-      <p v-if="day.nightHotel" class="mt-2 rounded-lg bg-[#FAF6EE] px-3 py-2 text-[12px] break-words">
-        <span class="font-bold">今晚住這裡：</span>{{ day.nightHotel.place.name }}
-      </p>
-    </section>
-
-    <footer class="mt-4 flex items-center justify-between text-[10px] text-[#6B645C]">
-      <span class="font-bold">直直走 SmoothWay</span><span>時間為估算參考</span>
-    </footer>
-  </div>
-
-  <!-- ================= 02 撞色軟糖貼紙 ================= -->
-  <div v-else-if="theme === 'squishy'" class="style-card st-squishy relative overflow-hidden px-5 pt-[78px] pb-[92px] text-[#1E1B18]" data-style-card="squishy">
-    <!-- 四角厚白邊貼紙（上下留白帶，不壓文字） -->
-    <ThemeSticker name="star" anim="pop" class="absolute left-4 top-3 h-[58px] w-[58px] -rotate-6" />
-    <ThemeSticker name="heartcam" anim="pop" :delay="0.5" class="absolute right-5 top-4 h-[56px] w-[56px] rotate-6" />
-    <ThemeSticker name="cloud" anim="pop" :delay="0.9" class="absolute left-[38%] top-2 h-[44px] w-[52px]" />
-    <ThemeSticker name="stub" anim="pop" :delay="0.3" class="absolute bottom-4 left-5 h-[60px] w-[60px] -rotate-12" />
-    <ThemeSticker name="cloud" anim="pop" :delay="1.2" class="absolute bottom-6 right-6 h-[46px] w-[56px]" />
-
-    <header class="text-center">
-      <span class="squishy-pill inline-block bg-[#FF85A1] px-3 py-1 text-[12px] font-extrabold">
-        {{ cityLabel }}・{{ scopeLabel }}
-      </span>
-      <h2 class="mt-2.5 text-[23px] font-black leading-tight break-words">{{ title }}</h2>
-      <p class="mt-1 text-[11px] font-semibold text-[#5A4F45]">
-        <template v-if="dateRangeLabel">{{ dateRangeLabel }}・</template>{{ subLabel }}
-      </p>
-    </header>
-
-    <section v-for="day in days" :key="`sq-day-${day.dayNumber}`" class="mt-5">
-      <h3 class="flex items-center gap-2">
-        <span class="squishy-pill bg-[#7CE2C3] px-3 py-1 text-[14px] font-black">第 {{ day.dayNumber }} 天</span>
-        <span v-if="day.dateLabel" class="text-[12px] font-bold">{{ day.dateLabel }}</span>
-      </h3>
-      <p v-if="flightHint(day)" class="mt-2 text-[11px] font-bold text-[#5A4F45]">✈ {{ flightHint(day) }}</p>
-      <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px]">這天尚未安排站點</p>
-      <ol v-else class="mt-2.5 space-y-1">
-        <li v-for="(stop, idx) in day.exportStops" :key="`sq-${day.dayNumber}-${idx}`">
-          <div class="squishy-card bg-white px-3.5" :class="rowPad">
-            <div class="flex items-center gap-1.5">
-              <span class="rounded-full border-2 border-[#1E1B18] bg-[#FFD6E0] px-2 py-px font-mono-num text-[11px] font-extrabold">{{ stop.time.arrivalTime }}–{{ stop.time.departTime }}</span>
-              <span v-if="stop.badge" class="rounded-full border-2 border-[#1E1B18] bg-[#C9F5E6] px-2 py-px text-[10px] font-extrabold">{{ stop.badge }}</span>
-            </div>
-            <p class="mt-1 font-extrabold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
-            <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug text-[#5A4F45] break-words">{{ stop.note }}</p>
-          </div>
-          <p v-if="stop.segmentToNext" class="py-1 pl-4 text-[10px] font-semibold text-[#5A4F45]">↓ {{ segmentText(stop) }}</p>
-        </li>
-      </ol>
-      <p v-if="day.nightHotel" class="squishy-card mt-2 bg-[#FFF9E8] px-3 py-2 text-[12px] break-words">
-        <span class="font-extrabold">今晚住這裡：</span>{{ day.nightHotel.place.name }}
-      </p>
-    </section>
-
-    <footer class="mt-5 flex items-center justify-between text-[10px] font-semibold text-[#5A4F45]">
-      <span class="font-extrabold">直直走 SmoothWay</span><span>時間為估算參考</span>
-    </footer>
-  </div>
-
-  <!-- ================= 05–07 貼紙手帳／日式和紙／韓系日記 ================= -->
-  <div
-    v-else-if="newTheme"
-    class="style-card relative overflow-hidden px-5 pt-6 pb-6"
-    :class="`st-${theme}`"
-    :style="{ color: newTheme.ink }"
-    :data-style-card="theme"
-  >
-    <span class="nt-tape nt-tape-l" aria-hidden="true" />
-    <span class="nt-tape nt-tape-r" aria-hidden="true" />
-    <ThemeSticker :name="newTheme.sticker" anim="pop" class="absolute right-4 top-4 h-[46px] w-[46px] rotate-6" />
-    <header>
-      <span class="nt-pill inline-block px-3 py-1 text-[12px] font-extrabold" :style="{ backgroundColor: newTheme.pill, color: newTheme.pillInk }">
-        {{ cityLabel }}・{{ scopeLabel }}
-      </span>
-      <h2 class="mt-2.5 pr-12 text-[23px] font-black leading-tight break-words">{{ title }}</h2>
-      <p class="mt-1 text-[11px] font-semibold" :style="{ color: newTheme.sub }">
-        <template v-if="dateRangeLabel">{{ dateRangeLabel }}・</template>{{ subLabel }}
-      </p>
-    </header>
-
-    <section v-for="day in days" :key="`nt-day-${day.dayNumber}`" class="mt-5">
-      <h3 class="flex items-center gap-2">
-        <span class="nt-pill px-3 py-1 text-[14px] font-black" :style="{ backgroundColor: newTheme.pill, color: newTheme.pillInk }">第 {{ day.dayNumber }} 天</span>
-        <span v-if="day.dateLabel" class="text-[12px] font-bold" :style="{ color: newTheme.sub }">{{ day.dateLabel }}</span>
-      </h3>
-      <p v-if="flightHint(day)" class="mt-2 text-[11px] font-bold" :style="{ color: newTheme.sub }">✈ {{ flightHint(day) }}</p>
-      <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px]">這天尚未安排站點</p>
-      <ol v-else class="mt-2.5 space-y-1">
-        <li v-for="(stop, idx) in day.exportStops" :key="`nt-${day.dayNumber}-${idx}`">
-          <div class="nt-card relative bg-white px-3.5" :class="rowPad" :style="{ borderColor: newTheme.cardBorder }">
-            <span v-if="theme === 'sticker-journal'" class="nt-card-tape" aria-hidden="true" />
-            <div class="flex items-center gap-1.5">
-              <span class="rounded-full px-2 py-px font-mono-num text-[11px] font-extrabold" :style="{ backgroundColor: newTheme.tag }">{{ stop.time.arrivalTime }}–{{ stop.time.departTime }}</span>
-              <span v-if="stop.badge" class="rounded-full px-2 py-px text-[10px] font-extrabold" :style="{ backgroundColor: newTheme.tag }">{{ stop.badge }}</span>
-            </div>
-            <div class="flex items-start gap-2">
-              <div class="min-w-0 flex-1">
-                <p class="mt-1 font-extrabold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
-                <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug break-words" :style="{ color: newTheme.sub }">{{ stop.note }}</p>
-              </div>
-              <img
-                v-if="theme === 'sticker-journal' && stopStickerUrl(stop)"
-                :src="stopStickerUrl(stop)!"
-                alt=""
-                aria-hidden="true"
-                class="nt-stop-sticker"
-                loading="lazy"
-                @error="($event.target as HTMLImageElement).style.display = 'none'"
-              />
-            </div>
-          </div>
-          <p v-if="stop.segmentToNext" class="py-1 pl-4 text-[10px] font-semibold" :style="{ color: newTheme.sub }">↓ {{ segmentText(stop) }}</p>
-        </li>
-      </ol>
-      <p v-if="day.nightHotel" class="nt-card mt-2 px-3 py-2 text-[12px] break-words" :style="{ backgroundColor: newTheme.hotel, borderColor: newTheme.cardBorder }">
-        <span class="font-extrabold">今晚住這裡：</span>{{ day.nightHotel.place.name }}
-      </p>
-    </section>
-
-    <footer class="mt-5 flex items-center justify-between text-[10px] font-semibold" :style="{ color: newTheme.sub }">
-      <span class="font-extrabold">直直走 SmoothWay</span><span>時間為估算參考</span>
-    </footer>
-  </div>
-
-  <!-- ================= 04 童趣蠟筆手帳 ================= -->
-  <div v-else class="style-card st-crayon relative overflow-hidden p-4 text-[#3A3226] font-huninn" data-style-card="crayon">
-    <div class="crayon-frame relative px-4 pt-[64px] pb-[76px]">
-      <ThemeSticker name="flower" anim="wiggle" class="absolute left-3 top-3 h-[44px] w-[40px]" />
-      <ThemeSticker name="flower" anim="wiggle" :delay="0.6" class="absolute left-[52px] top-6 h-[30px] w-[28px]" />
-      <ThemeSticker name="sun" class="absolute right-3 top-2 h-[58px] w-[58px]" />
-      <ThemeSticker name="kidcar" anim="wiggle" :delay="0.3" class="absolute bottom-3 left-[38%] h-[56px] w-[64px]" />
-      <ThemeSticker name="flower" anim="wiggle" :delay="1" class="absolute bottom-4 right-5 h-[40px] w-[36px]" />
-
-      <header class="text-center">
-        <p class="text-[12px] font-bold text-[#2E7D32]">
+  <!-- ================= 極簡細線（日系手繪炭棕細線＋淡彩＋無陰影大留白） ================= -->
+  <div v-if="theme === 'editorial-line'" class="style-card bg-[#FAF8F3] p-6 text-[#3D2C24]" data-style-card="editorial-line">
+    <header class="flex items-start justify-between gap-3 border-b border-[#3D2C24]/20 pb-4">
+      <div class="min-w-0 space-y-1">
+        <p class="text-[11px] font-medium tracking-[0.16em] text-[#4A6B5D]">
           {{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
         </p>
-        <h2 class="mt-0.5 text-[22px] font-extrabold leading-snug break-words">{{ title }}</h2>
-        <!-- 蠟筆塗鴉波浪底線 -->
-        <svg viewBox="0 0 200 12" class="mx-auto mt-0.5 h-3 w-[180px]" aria-hidden="true">
-          <path d="M2 7 Q15 1 28 7 T54 7 T80 7 T106 7 T132 7 T158 7 T184 7 T198 6" fill="none" stroke="#EF5350" stroke-width="3.2" stroke-linecap="round" />
-          <path d="M3 9 Q16 4 29 9 T55 9 T81 9 T107 9 T133 9 T159 9 T185 9" fill="none" stroke="#EF5350" stroke-width="1.4" stroke-linecap="round" opacity="0.45" />
-        </svg>
-        <p class="mt-1 text-[11px] text-[#6B5E4E]">{{ subLabel }}</p>
+        <h2 class="font-editorial text-[22px] font-bold leading-snug break-words">{{ title }}</h2>
+        <p class="text-[11px] text-[#736862]">{{ subLabel }}</p>
+      </div>
+      <p class="st-vertical font-editorial shrink-0 border-l border-[#3D2C24]/20 pl-2 text-[11px] text-[#736862]">{{ cityLabel }}紀行</p>
+    </header>
+
+    <div class="my-3 overflow-hidden">
+      <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="h-40 w-full object-contain mix-blend-multiply" />
+    </div>
+
+    <section v-for="day in days" :key="`ed-day-${day.dayNumber}`" class="mt-4 border-t border-[#3D2C24]/15 pt-3">
+      <h3 class="flex items-baseline justify-between gap-2">
+        <span class="font-editorial text-[14px] font-bold">第 {{ day.dayNumber }} 日<template v-if="day.dateLabel">・{{ day.dateLabel }}</template></span>
+        <span class="font-mono-num text-[10px] text-[#736862]">{{ day.exportStops.length }} 站</span>
+      </h3>
+      <p v-if="flightHint(day)" class="mt-1.5 text-[11px] text-[#4A6B5D]">✈ {{ flightHint(day) }}</p>
+      <ol v-if="day.exportStops.length" class="mt-1.5 divide-y divide-[#3D2C24]/12">
+        <li v-for="(stop, idx) in day.exportStops" :key="`ed-${day.dayNumber}-${idx}`" class="grid grid-cols-[64px_1fr] gap-2.5" :class="rowPad">
+          <p class="font-editorial text-[17px] font-bold leading-none text-[#3D2C24]">{{ stop.time.arrivalTime }}</p>
+          <div class="min-w-0">
+            <p class="font-bold leading-snug break-words" :class="nameSize">
+              {{ stop.displayName }}
+              <span v-if="stop.badge" class="ml-1 inline-block rounded-full bg-[#DCEFE0] px-1.5 py-0.5 text-[10px] font-medium text-[#4A6B5D]">{{ stop.badge }}</span>
+            </p>
+            <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug text-[#736862] break-words">{{ stop.note }}</p>
+            <p v-if="stop.segmentToNext" class="mt-1 text-[10px] text-[#736862]">↓ {{ segmentText(stop) }}</p>
+          </div>
+        </li>
+      </ol>
+      <p v-if="day.nightHotel" class="mt-2 rounded-lg bg-[#F2EFE9] px-3 py-1.5 text-[11px] break-words">
+        <span class="text-[#736862]">今晚住這裡：</span><span class="font-medium">{{ day.nightHotel.place.name }}</span>
+      </p>
+    </section>
+
+    <footer class="mt-5 flex items-center justify-between border-t border-[#3D2C24]/15 pt-3 text-[10px] text-[#736862]">
+      <span class="font-editorial font-bold text-[#3D2C24]">直直走 SmoothWay</span><span>時間為估算參考</span>
+    </footer>
+  </div>
+
+  <!-- ================= Q版文創（粗圓線條＋航空明信片雙欄背面感） ================= -->
+  <div v-else-if="theme === 'kawaii-craft'" class="style-card bg-[#FFFDF7] text-[#3D2C24]" data-style-card="kawaii-craft">
+    <div class="kw-airmail" aria-hidden="true" />
+    <div class="p-4 space-y-3.5">
+      <div class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] bg-[#FFFDF7] shadow-[3px_3px_0_#3D2C24]">
+        <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="h-40 w-full object-cover" />
+      </div>
+
+      <header class="grid grid-cols-12 items-start gap-2.5 border-b border-dashed border-[#3D2C24]/25 pb-3">
+        <div class="col-span-8 min-w-0 space-y-1">
+          <span class="inline-block rounded-full border-[1.5px] border-[#3D2C24] bg-[#D7F3F8] px-2 py-0.5 text-[10px] font-extrabold text-[#0E6D80]">{{ cityLabel }}・{{ scopeLabel }}</span>
+          <h2 class="text-[18px] font-black leading-snug break-words">{{ title }}</h2>
+          <p class="text-[11px] text-[#736862]">{{ subLabel }}</p>
+        </div>
+        <div class="col-span-4 flex justify-end">
+          <div class="kw-stamp rotate-2 px-2 py-1.5 text-center">
+            <p class="font-mono-num text-[9px] font-black leading-none">{{ cityLabel }}</p>
+            <p class="mt-1 font-mono-num text-[11px] font-black text-[#F27457]">{{ dateRangeLabel || scopeLabel }}</p>
+          </div>
+        </div>
       </header>
 
-      <section v-for="day in days" :key="`cr-day-${day.dayNumber}`" class="mt-5">
-        <h3 class="flex items-center gap-2">
-          <span class="crayon-pill bg-[#FFC107] px-3 py-0.5 text-[14px] font-extrabold">第 {{ day.dayNumber }} 天</span>
-          <span v-if="day.dateLabel" class="text-[12px] font-bold text-[#6B5E4E]">{{ day.dateLabel }}</span>
+      <section v-for="day in days" :key="`kw-day-${day.dayNumber}`" class="space-y-1.5">
+        <h3 class="flex items-center justify-between text-[12px] font-black">
+          <span class="text-[#0E8FA8]">第 {{ day.dayNumber }} 天<template v-if="day.dateLabel">・{{ day.dateLabel }}</template></span>
+          <span class="font-mono-num text-[10px] text-[#736862]">{{ day.exportStops.length }} 站</span>
         </h3>
-        <p v-if="flightHint(day)" class="mt-2 text-[11px] font-bold text-[#1E6FA0]">✈ {{ flightHint(day) }}</p>
-        <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px]">這天尚未安排站點</p>
-        <ol v-else class="mt-2 space-y-1">
-          <li v-for="(stop, idx) in day.exportStops" :key="`cr-${day.dayNumber}-${idx}`">
-            <div class="crayon-card bg-white px-3.5" :class="rowPad" :style="{ borderColor: CRAYON_COLORS[idx % CRAYON_COLORS.length] }">
-              <p class="font-mono-num text-[11px] font-bold">
-                {{ stop.time.arrivalTime }}–{{ stop.time.departTime }}
-                <span v-if="stop.badge" class="ml-1 inline-block whitespace-nowrap rounded-full bg-[#FFF3C4] px-1.5 py-0.5 text-[10px] font-bold">{{ stop.badge }}</span>
+        <p v-if="flightHint(day)" class="text-[11px] font-bold text-[#0E6D80]">✈ {{ flightHint(day) }}</p>
+        <ol v-if="day.exportStops.length" class="divide-y divide-[#3D2C24]/18 border-y border-[#3D2C24]/25">
+          <li v-for="(stop, idx) in day.exportStops" :key="`kw-${day.dayNumber}-${idx}`" class="flex items-start gap-2.5" :class="rowPad">
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-mono-num font-black text-white" :class="idx % 2 === 0 ? 'bg-[#0E8FA8]' : 'bg-[#F27457]'">{{ idx + 1 }}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-black leading-snug break-words" :class="nameSize">
+                <span class="font-mono-num mr-1 text-[11px] text-[#0E6D80]">{{ stop.time.arrivalTime }}</span>{{ stop.displayName }}
               </p>
-              <p class="mt-0.5 font-bold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
-              <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug text-[#6B5E4E] break-words">{{ stop.note }}</p>
+              <p v-if="stop.note" class="mt-0.5 text-[11px] text-[#736862] break-words">{{ stop.note }}</p>
+              <p v-if="stop.segmentToNext" class="mt-0.5 text-[10px] text-[#736862]">↓ {{ segmentText(stop) }}</p>
             </div>
-            <p v-if="stop.segmentToNext" class="py-1 pl-4 text-[10px] text-[#6B5E4E]">↓ {{ segmentText(stop) }}</p>
           </li>
         </ol>
-        <p v-if="day.nightHotel" class="crayon-card mt-2 bg-[#F1F8E9] px-3 py-2 text-[12px] break-words" style="border-color: #4caf50">
-          <span class="font-bold">今晚住這裡：</span>{{ day.nightHotel.place.name }}
+        <p v-if="day.nightHotel" class="rounded-xl bg-[#F6F1E7] px-3 py-1.5 text-[11px] break-words">
+          <span class="font-bold text-[#736862]">今晚住這裡：</span><span class="font-extrabold">{{ day.nightHotel.place.name }}</span>
         </p>
       </section>
 
-      <footer class="mt-5 flex items-center justify-between text-[10px] text-[#6B5E4E]">
-        <span class="font-bold">直直走 SmoothWay</span><span>時間為估算參考</span>
+      <footer class="flex items-center justify-between pt-1 text-[10px] font-bold text-[#736862]">
+        <span class="text-[#3D2C24]">直直走 SmoothWay</span><span>時間為估算參考</span>
+      </footer>
+    </div>
+    <div class="kw-airmail" aria-hidden="true" />
+  </div>
+
+  <!-- ================= 立體剪紙（活頁孔洞＋微斜色紙標籤疊壓） ================= -->
+  <div v-else-if="theme === 'papercut'" class="style-card bg-[#F3EFE6] text-[#2F3530]" data-style-card="papercut">
+    <div class="pc-holes" aria-hidden="true">
+      <span v-for="n in 8" :key="`ph-${n}`" class="pc-hole" />
+    </div>
+    <div class="p-4 pt-2 space-y-3.5">
+      <div class="relative pb-9">
+        <span class="absolute -top-1 left-12 z-10 h-4 w-16 -rotate-6 bg-[#E6C88B]/85 shadow-sm" aria-hidden="true" />
+        <div class="rounded-xl bg-white p-1.5 shadow-md -rotate-[0.6deg]">
+          <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="h-44 w-full rounded-lg object-cover" />
+        </div>
+        <div class="absolute bottom-0 right-1 z-10 w-[86%] rotate-[0.6deg] rounded-xl bg-[#2E5244] px-3.5 py-2.5 text-[#FAF8F3] shadow-lg">
+          <p class="font-mono-num text-[10px] text-[#E6C88B]">{{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template></p>
+          <h2 class="mt-0.5 text-[15px] font-extrabold leading-snug break-words">{{ title }}</h2>
+        </div>
+      </div>
+
+      <section v-for="day in days" :key="`pc-day-${day.dayNumber}`" class="space-y-2">
+        <h3 class="flex items-center justify-between text-[12px] font-extrabold text-[#2E5244]">
+          <span>第 {{ day.dayNumber }} 天<template v-if="day.dateLabel">・{{ day.dateLabel }}</template></span>
+          <span class="font-mono-num text-[10px] text-[#737A74]">{{ day.exportStops.length }} 站</span>
+        </h3>
+        <p v-if="flightHint(day)" class="text-[11px] font-bold text-[#B8503C]">✈ {{ flightHint(day) }}</p>
+        <ol v-if="day.exportStops.length" class="space-y-1.5">
+          <li v-for="(stop, idx) in day.exportStops" :key="`pc-${day.dayNumber}-${idx}`">
+            <div class="rounded-xl px-3.5 shadow-sm" :class="[rowPad, idx % 2 === 0 ? 'bg-white -rotate-[0.4deg]' : 'bg-[#FBF4E4] rotate-[0.4deg]']">
+              <p class="font-mono-num text-[11px] font-bold" :class="idx % 2 === 0 ? 'text-[#2E5244]' : 'text-[#B8503C]'">
+                {{ stop.time.arrivalTime }}–{{ stop.time.departTime }}
+                <span v-if="stop.badge" class="ml-1 rounded-full bg-[#DFE7E2] px-1.5 py-0.5 text-[10px] text-[#2E5244]">{{ stop.badge }}</span>
+              </p>
+              <p class="mt-0.5 font-extrabold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
+              <p v-if="stop.note" class="mt-0.5 text-[11px] text-[#737A74] break-words">{{ stop.note }}</p>
+            </div>
+            <p v-if="stop.segmentToNext" class="py-0.5 pl-3 text-[10px] text-[#737A74]">↓ {{ segmentText(stop) }}</p>
+          </li>
+        </ol>
+        <p v-if="day.nightHotel" class="rounded-xl bg-[#DFE7E2] px-3 py-1.5 text-[11px] break-words">
+          <span class="font-bold text-[#2E5244]">今晚住這裡：</span>{{ day.nightHotel.place.name }}
+        </p>
+      </section>
+
+      <footer class="flex items-center justify-between pt-1 text-[10px] text-[#737A74]">
+        <span class="font-bold text-[#2F3530]">直直走 SmoothWay</span><span>時間為估算參考</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= 登機票根（雙段式登機證＋半圓撕票虛線＋底部條碼） ================= -->
+  <div v-else-if="theme === 'boarding-pass'" class="style-card bg-[#DDE4EC] p-4 text-[#142E4C]" data-style-card="boarding-pass">
+    <div class="overflow-hidden rounded-2xl border border-[#142E4C]/15 bg-white shadow-md">
+      <div class="flex items-center justify-between bg-[#142E4C] px-4 py-3 text-white">
+        <span class="font-mono-num text-[11px] font-bold tracking-[0.16em]">SMOOTHWAY AIR</span>
+        <span class="font-mono-num text-[11px] font-bold text-[#F59E0B]">{{ scopeLabel }}</span>
+      </div>
+
+      <div class="space-y-3 px-4 py-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="font-mono-num text-[9px] text-[#64748B]">FROM</p>
+            <p class="font-mono-num text-[22px] font-black leading-none">TPE</p>
+          </div>
+          <div class="flex flex-1 flex-col items-center px-2">
+            <span class="text-sm text-[#E85D2A]">✈</span>
+            <div class="my-1 w-full border-t border-dashed border-[#94A3B8]" />
+            <span class="font-mono-num text-[10px] text-[#64748B]">{{ dateRangeLabel || scopeLabel }}</span>
+          </div>
+          <div class="text-right">
+            <p class="font-mono-num text-[9px] text-[#64748B]">DESTINATION</p>
+            <p class="text-[18px] font-black leading-none">{{ cityLabel }}</p>
+          </div>
+        </div>
+        <h2 class="text-[16px] font-extrabold leading-snug break-words">{{ title }}</h2>
+        <p class="text-[11px] text-[#64748B]">{{ subLabel }}</p>
+      </div>
+
+      <div class="bp-tear-line space-y-3 px-4 py-3.5">
+        <section v-for="day in days" :key="`bp2-day-${day.dayNumber}`" class="space-y-1.5">
+          <h3 class="flex items-center justify-between font-mono-num text-[11px] font-extrabold">
+            <span class="rounded bg-[#142E4C] px-2 py-0.5 text-white">DAY {{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template></span>
+            <span class="text-[#64748B]">{{ day.exportStops.length }} 站</span>
+          </h3>
+          <p v-if="flightHint(day)" class="text-[11px] font-semibold text-[#E85D2A]">✈ {{ flightHint(day) }}</p>
+          <ol v-if="day.exportStops.length" class="divide-y divide-dashed divide-[#CBD5E1]">
+            <li v-for="(stop, idx) in day.exportStops" :key="`bp2-${day.dayNumber}-${idx}`" class="flex items-start gap-2.5" :class="rowPad">
+              <span class="font-mono-num shrink-0 pt-0.5 text-[11px] font-black" :class="idx % 2 ? 'text-[#E85D2A]' : 'text-[#142E4C]'">{{ stop.time.arrivalTime }}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-extrabold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
+                <p v-if="stop.note" class="mt-0.5 text-[11px] text-[#64748B] break-words">{{ stop.note }}</p>
+                <p v-if="stop.segmentToNext" class="mt-0.5 text-[10px] text-[#64748B]">↓ {{ segmentText(stop) }}</p>
+              </div>
+            </li>
+          </ol>
+          <p v-if="day.nightHotel" class="rounded-lg bg-[#F8FAFC] px-3 py-1.5 text-[11px] break-words">
+            <span class="font-bold">今晚住這裡：</span>{{ day.nightHotel.place.name }}
+          </p>
+        </section>
+
+        <div class="pt-2 space-y-1">
+          <svg viewBox="0 0 180 24" class="h-6 w-full" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="0" y="0" width="4" height="24" fill="#142E4C" /><rect x="7" y="0" width="2" height="24" fill="#142E4C" /><rect x="13" y="0" width="6" height="24" fill="#142E4C" />
+            <rect x="23" y="0" width="2" height="24" fill="#142E4C" /><rect x="28" y="0" width="4" height="24" fill="#142E4C" /><rect x="36" y="0" width="6" height="24" fill="#142E4C" />
+            <rect x="46" y="0" width="2" height="24" fill="#142E4C" /><rect x="52" y="0" width="4" height="24" fill="#142E4C" /><rect x="60" y="0" width="2" height="24" fill="#142E4C" />
+            <rect x="66" y="0" width="6" height="24" fill="#142E4C" /><rect x="76" y="0" width="4" height="24" fill="#142E4C" /><rect x="84" y="0" width="2" height="24" fill="#142E4C" />
+            <rect x="90" y="0" width="5" height="24" fill="#142E4C" /><rect x="99" y="0" width="2" height="24" fill="#142E4C" /><rect x="105" y="0" width="6" height="24" fill="#142E4C" />
+            <rect x="115" y="0" width="3" height="24" fill="#142E4C" /><rect x="122" y="0" width="2" height="24" fill="#142E4C" /><rect x="128" y="0" width="5" height="24" fill="#142E4C" />
+            <rect x="137" y="0" width="4" height="24" fill="#142E4C" /><rect x="145" y="0" width="2" height="24" fill="#142E4C" /><rect x="151" y="0" width="6" height="24" fill="#142E4C" />
+            <rect x="161" y="0" width="3" height="24" fill="#142E4C" /><rect x="168" y="0" width="2" height="24" fill="#142E4C" /><rect x="174" y="0" width="6" height="24" fill="#142E4C" />
+          </svg>
+          <div class="flex items-center justify-between font-mono-num text-[10px] text-[#64748B]">
+            <span>直直走 SmoothWay</span><span>時間為估算參考</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 電影劇照（滿版貼頂寬銀幕劇照＋白色字幕＋深色場記表） ================= -->
+  <div v-else class="style-card bg-[#111113] text-[#F5F2EB]" data-style-card="cinema">
+    <div class="relative">
+      <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="block h-56 w-full object-cover" />
+      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111113] via-black/60 to-transparent px-4 pb-3 pt-14">
+        <p class="font-mono-num text-[10px] tracking-[0.18em] text-[#E59A4B]">{{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template></p>
+        <h2 class="font-editorial mt-0.5 text-[20px] font-bold leading-snug text-white break-words">{{ title }}</h2>
+        <p class="mt-0.5 text-[11px] text-white/75">{{ subLabel }}</p>
+      </div>
+    </div>
+
+    <div class="space-y-4 px-4 pb-5 pt-2">
+      <section v-for="day in days" :key="`cn-day-${day.dayNumber}`" class="space-y-1.5">
+        <h3 class="flex items-center justify-between font-mono-num text-[11px] font-bold text-[#E59A4B]">
+          <span>SCENE 0{{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template></span>
+          <span class="text-[#8A847C]">{{ day.exportStops.length }} 站</span>
+        </h3>
+        <p v-if="flightHint(day)" class="text-[11px] text-[#E59A4B]">✈ {{ flightHint(day) }}</p>
+        <ol v-if="day.exportStops.length" class="divide-y divide-white/10 border-y border-white/15">
+          <li v-for="(stop, idx) in day.exportStops" :key="`cn-${day.dayNumber}-${idx}`" class="flex items-baseline gap-3" :class="rowPad">
+            <span class="font-mono-num shrink-0 text-[11px] text-[#E59A4B]">{{ stop.time.arrivalTime }}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-editorial font-bold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
+              <p v-if="stop.note" class="mt-0.5 text-[11px] text-[#A19B92] break-words">{{ stop.note }}</p>
+              <p v-if="stop.segmentToNext" class="mt-0.5 text-[10px] text-[#8A847C]">↓ {{ segmentText(stop) }}</p>
+            </div>
+          </li>
+        </ol>
+        <p v-if="day.nightHotel" class="rounded-lg bg-[#1D1C20] px-3 py-1.5 text-[11px] text-[#A19B92] break-words">
+          <span class="font-bold text-[#E59A4B]">今晚住這裡：</span>{{ day.nightHotel.place.name }}
+        </p>
+      </section>
+
+      <footer class="flex items-center justify-between pt-1 font-mono-num text-[10px] text-[#8A847C]">
+        <span>直直走 SmoothWay</span><span>時間為估算參考</span>
       </footer>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* 01 小物標本 */
-.st-bento {
-  background:
-    radial-gradient(circle, rgba(35, 32, 28, 0.09) 1.1px, transparent 1.5px) 0 0 / 18px 18px,
-    #faf6ee;
+/* 5 款主打版型專屬樣式 */
+.font-editorial {
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
 }
-.bento-box {
-  border: 1.5px solid #23201c;
-  box-shadow: 3px 3px 0 #23201c;
-  border-radius: 16px;
+.st-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.2em;
 }
-
-/* 02 撞色軟糖 */
-.st-squishy {
-  background:
-    repeating-linear-gradient(135deg, rgba(255, 133, 161, 0.13) 0 12px, transparent 12px 24px, rgba(124, 226, 195, 0.13) 24px 36px, transparent 36px 48px),
-    #fff4d6;
+.kw-airmail {
+  height: 7px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #0e8fa8 0 12px,
+    #fffdf7 12px 20px,
+    #f27457 20px 32px,
+    #fffdf7 32px 40px
+  );
 }
-.squishy-pill {
-  border: 2.5px solid #1e1b18;
+.kw-stamp {
+  border: 2px dashed #3d2c24;
+  background: #f5e6c4;
+  box-shadow: 2px 2px 0 #3d2c24;
+}
+.pc-holes {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 18px 4px;
+}
+.pc-hole {
+  width: 11px;
+  height: 11px;
   border-radius: 999px;
-  box-shadow: 0 3px 0 #1e1b18, inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  background: #d8d1c4;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.22);
 }
-.squishy-card {
-  border: 2.5px solid #1e1b18;
-  border-radius: 20px;
-  box-shadow: 3px 4px 0 #1e1b18, inset 0 3px 0 rgba(255, 255, 255, 0.9), inset 0 -3px 0 rgba(30, 27, 24, 0.06);
+.bp-tear-line {
+  position: relative;
+  border-top: 2px dashed #cbd5e1;
 }
-
-/* 04 童趣蠟筆 */
-.st-crayon {
-  background: #fffdf7;
-}
-.crayon-frame {
-  border: 3px solid #3a3226;
-  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
-}
-.crayon-pill {
-  border: 2.5px solid #3a3226;
-  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
-}
-.crayon-card {
-  border-width: 2.5px;
-  border-style: solid;
-  border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
-}
-
-/* 05 貼紙手帳：奶油點點紙、白邊貼紙感卡片、紙膠帶 */
-.st-sticker-journal {
-  background:
-    radial-gradient(circle, rgba(138, 90, 59, 0.14) 1.2px, transparent 1.7px) 0 0 / 18px 18px,
-    #fbf3e4;
-}
-/* 06 日式和紙：米色纖維感、鼠尾草綠＋淡金 */
-.st-washi {
-  background:
-    repeating-linear-gradient(0deg, rgba(143, 169, 152, 0.07) 0 2px, transparent 2px 7px),
-    repeating-linear-gradient(90deg, rgba(201, 168, 106, 0.06) 0 2px, transparent 2px 9px),
-    #f5efe3;
-}
-/* 07 韓系日記：粉彩點點格紙 */
-.st-korean-diary {
-  background:
-    radial-gradient(circle, rgba(244, 167, 195, 0.35) 1.3px, transparent 1.8px) 0 0 / 16px 16px,
-    linear-gradient(rgba(168, 230, 207, 0.18) 1px, transparent 1px) 0 0 / 32px 32px,
-    #fff5f8;
-}
-.nt-pill {
+.bp-tear-line::before,
+.bp-tear-line::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+  background: #dde4ec;
 }
-.st-washi .nt-pill { border-radius: 4px 14px 4px 14px; }
-.nt-card {
-  border-width: 2px;
-  border-style: solid;
-  border-radius: 18px;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.06);
-}
-.st-sticker-journal .nt-card {
-  border-width: 3px;
-  border-color: #ffffff !important;
-  box-shadow: 0 3px 8px rgba(138, 90, 59, 0.18);
-}
-.st-washi .nt-card { border-radius: 6px 20px 6px 20px; }
-.st-korean-diary .nt-card { border-radius: 24px; }
-.nt-tape {
-  position: absolute;
-  top: 10px;
-  width: 72px;
-  height: 20px;
-  opacity: 0.75;
-  pointer-events: none;
-}
-.nt-tape-l { left: -14px; transform: rotate(-32deg); background: repeating-linear-gradient(45deg, rgba(244, 167, 195, 0.55) 0 8px, rgba(255, 255, 255, 0.55) 8px 16px); }
-.nt-tape-r { right: -14px; transform: rotate(32deg); background: repeating-linear-gradient(45deg, rgba(168, 230, 207, 0.55) 0 8px, rgba(255, 255, 255, 0.55) 8px 16px); }
-.st-washi .nt-tape-l { background: rgba(143, 169, 152, 0.5); }
-.st-washi .nt-tape-r { background: rgba(201, 168, 106, 0.5); }
-.nt-stop-sticker {
-  width: 64px;
-  height: 56px;
-  object-fit: contain;
-  flex-shrink: 0;
-  transform: rotate(3deg);
-  filter: drop-shadow(0 2px 3px rgba(138, 90, 59, 0.25));
-}
-.nt-card-tape {
-  position: absolute;
-  top: -8px;
-  right: 14px;
-  width: 44px;
-  height: 14px;
-  transform: rotate(4deg);
-  background: rgba(246, 210, 122, 0.65);
-  pointer-events: none;
-}
+.bp-tear-line::before { left: -9px; }
+.bp-tear-line::after { right: -9px; }
 </style>

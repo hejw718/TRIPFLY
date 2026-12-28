@@ -259,11 +259,11 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
           :href="buildGoogleNavUrl(progress.nextStop)"
           target="_blank"
           rel="noopener noreferrer"
-          class="shrink-0 rounded-full px-3.5 transition-colors btn-h-sm"
-          :class="
+          class="shrink-0 rounded-full px-3.5 transition-opacity hover:opacity-90 btn-h-sm font-semibold"
+          :style="
             isUrgent
-              ? 'bg-[#C97355] hover:bg-[#B25E42] text-white'
-              : 'bg-[#233034] hover:bg-[#2E4A5C] text-[#FAF8F3]'
+              ? { backgroundColor: '#C97355', color: '#FFFFFF' }
+              : { backgroundColor: 'var(--hb-nav-bg, #233034)', color: 'var(--hb-nav-ink, #FAF8F3)' }
           "
         >
           導航 <ExternalIcon />

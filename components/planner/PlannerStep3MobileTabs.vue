@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// 手機／平板專屬第 3 步分頁列（時間軸｜地圖｜加景點）。黏在頁首下方，
-// 要維持是第 3 步容器的直接子元素 sticky 才黏得住；頁面切分頁時捲到這裡，用 expose 的 el。
-// 從 pages/planner/[id].vue 拆出，行為不變。
+// 手機／平板專屬第 3 步分頁列（無框底線切換：時間軸｜地圖預覽，右側 ＋加景點）。
 export type Step3Tab = "timeline" | "map" | "places";
 
 defineProps<{
@@ -22,48 +20,39 @@ defineExpose({ el: root });
 <template>
 <div
   ref="root"
-  class="lg:hidden sticky top-[65px] sm:top-[73px] z-20 w-full min-w-0 max-w-full py-1.5 bg-[#FAF8F3]/95 backdrop-blur-sm scroll-mt-[73px] sm:scroll-mt-[81px]"
+  class="lg:hidden sticky top-[65px] sm:top-[73px] z-20 w-full min-w-0 max-w-full bg-[#FAF8F3]/95 backdrop-blur-sm border-b border-[#DDD3C4] px-1 pt-1 scroll-mt-[73px] sm:scroll-mt-[81px]"
 >
-  <div
-    class="text-desc grid gap-1 rounded-full border border-[#DDD3C4] bg-white p-[3px] font-medium shadow-sm"
-    :class="showPlacesTab ? 'grid-cols-3' : 'grid-cols-2'"
-  >
-    <button
-      type="button"
-      class="h-8 rounded-full transition-colors"
-      :class="
-        tab === 'timeline'
-          ? 'bg-[#233034] text-white'
-          : 'text-[#736862] hover:text-[#3D2C24]'
-      "
-      @click="emit('select', 'timeline')"
-    >
-      時間軸 ({{ stopCount }})
-    </button>
-    <button
-      type="button"
-      class="h-8 rounded-full transition-colors"
-      :class="
-        tab === 'map'
-          ? 'bg-[#233034] text-white'
-          : 'text-[#736862] hover:text-[#3D2C24]'
-      "
-      @click="emit('select', 'map')"
-    >
-      地圖預覽
-    </button>
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-5">
+      <button
+        type="button"
+        class="relative pb-2 text-desc transition-colors"
+        :class="tab === 'timeline' ? 'font-bold text-[#3D2C24]' : 'font-medium text-[#736862] hover:text-[#3D2C24]'"
+        @click="emit('select', 'timeline')"
+      >
+        時間軸 ({{ stopCount }})
+        <span v-if="tab === 'timeline'" class="absolute inset-x-0 bottom-0 h-[2.5px] rounded-full bg-[#4A6B5D]" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="relative pb-2 text-desc transition-colors"
+        :class="tab === 'map' ? 'font-bold text-[#3D2C24]' : 'font-medium text-[#736862] hover:text-[#3D2C24]'"
+        @click="emit('select', 'map')"
+      >
+        地圖預覽
+        <span v-if="tab === 'map'" class="absolute inset-x-0 bottom-0 h-[2.5px] rounded-full bg-[#4A6B5D]" aria-hidden="true" />
+      </button>
+    </div>
+
     <button
       v-if="showPlacesTab"
       type="button"
-      class="h-8 rounded-full transition-colors"
-      :class="
-        tab === 'places'
-          ? 'bg-[#4A6B5D] text-white'
-          : 'text-[#736862] hover:text-[#3D2C24]'
-      "
+      class="relative pb-2 text-desc font-bold transition-colors"
+      :class="tab === 'places' ? 'text-[#3D2C24]' : 'text-[#4A6B5D] hover:underline'"
       @click="emit('select', 'places')"
     >
       ＋ 加景點
+      <span v-if="tab === 'places'" class="absolute inset-x-0 bottom-0 h-[2.5px] rounded-full bg-[#4A6B5D]" aria-hidden="true" />
     </button>
   </div>
 </div>

@@ -66,15 +66,14 @@ let autoTimer: ReturnType<typeof setTimeout> | null = null
 function toggleSmooth() { smooth.value = !smooth.value }
 const displayStops = computed(() => (smooth.value ? STOPS : MESSY_ORDER.map((i) => STOPS[i])).slice(0, 2))
 const season = ref<BookSeason | null>(null)
-const look = ref<LookId>('bento')
+const look = ref<LookId>('kawaii-craft')
 const looks = computed(() => [
   ...(season.value ? [{ id: 'season' as LookId, label: `${SEASON_LABEL[season.value]}版`, dot: '#B5432E' }] : []),
   ...TRIP_THEME_OPTIONS.map((o) => ({ id: o.id as LookId, label: o.label, dot: o.dotColor }))
 ])
-const theme = computed<TripThemeId>(() => (look.value === 'season' ? 'bento' : look.value))
+const theme = computed<TripThemeId>(() => (look.value === 'season' ? 'kawaii-craft' : look.value))
 function pick(id: LookId) {
   look.value = id
-  if (id === 'crayon') loadHuninnFont()
 }
 // 進入視口才播進場動畫（路線描繪、站點錯開滑入）；不支援 IO 就直接顯示
 const root = ref<HTMLElement | null>(null)
@@ -231,32 +230,17 @@ onMounted(() => {
 .hs-season .hs-title { color: var(--sc-ink); }
 .hs-season .hs-crumb { color: var(--sc-accent); }
 .hs-season .hs-card, .hs-season .hs-map { border-color: var(--sc-card-line); box-shadow: 0 2px 0 var(--sc-card-shadow); }
-/* 01 小物標本：黑框＋錯位陰影 */
-.hs-bento .hs-card, .hs-bento .hs-map { border: 2px solid #23201c; box-shadow: 3px 3px 0 #23201c; }
-/* 02 軟糖貼紙：厚白邊＋粉色軟陰影 */
-.hs-squishy .hs-card, .hs-squishy .hs-map { border: 3px solid #ffffff; border-radius: 18px; box-shadow: 0 4px 0 #ffb3c6; }
-/* 03 順路藍圖：深藍格線底、白卡藍框 */
-.hs-blueprint {
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
-    #14437a !important;
-}
-.hs-blueprint .hs-title, .hs-blueprint .hs-more { color: #ffffff; }
-.hs-blueprint .hs-crumb { color: #fbe14a; }
-.hs-blueprint .hs-card, .hs-blueprint .hs-map { border: 1.5px solid #9cc3ff; }
-/* 04 蠟筆手帳：圓體、歪歪的彩色框 */
-.hs-crayon { font-family: 'Huninn', 'Noto Sans TC', sans-serif; }
-.hs-crayon .hs-card, .hs-crayon .hs-map { border: 2.5px solid #29b6f6; border-radius: 18px 8px 20px 10px / 10px 18px 8px 18px; }
-.hs-crayon .hs-card:nth-child(2) { border-color: #ef5350; }
-
-/* 05 貼紙手帳：奶油點點、白邊貼紙卡 */
-.hs-sticker-journal { background: radial-gradient(circle, rgba(138,90,59,0.14) 1.2px, transparent 1.7px) 0 0 / 16px 16px, #fbf3e4 !important; }
-.hs-sticker-journal .hs-card, .hs-sticker-journal .hs-map { border: 3px solid #ffffff; border-radius: 18px; box-shadow: 0 3px 8px rgba(138,90,59,0.2); }
-/* 06 日式和紙：米色、鼠尾草綠撕紙感框 */
-.hs-washi { background: #f5efe3 !important; }
-.hs-washi .hs-card, .hs-washi .hs-map { border: 2px solid #b9c4b2; border-radius: 8px 22px 8px 22px; box-shadow: 0 2px 0 rgba(201,168,106,0.4); }
-/* 07 韓系日記：粉彩點點、圓潤粉框 */
-.hs-korean-diary { background: radial-gradient(circle, rgba(244,167,195,0.35) 1.3px, transparent 1.8px) 0 0 / 15px 15px, #fff5f8 !important; }
-.hs-korean-diary .hs-card, .hs-korean-diary .hs-map { border: 2.5px solid #f3d3e0; border-radius: 24px; box-shadow: 0 3px 0 rgba(244,167,195,0.45); }
+/* 5 款主打風格迷你預覽樣式 */
+.hs-editorial-line { background: #faf8f3 !important; }
+.hs-editorial-line .hs-card, .hs-editorial-line .hs-map { border: 1px solid rgba(61, 44, 36, 0.22); box-shadow: none; }
+.hs-kawaii-craft { background: #fffdf7 !important; }
+.hs-kawaii-craft .hs-card, .hs-kawaii-craft .hs-map { border: 2px solid #3d2c24; box-shadow: 3px 3px 0 #3d2c24; }
+.hs-papercut { background: #f3efe6 !important; }
+.hs-papercut .hs-card, .hs-papercut .hs-map { border: 1px solid rgba(47, 53, 48, 0.14); box-shadow: 0 3px 8px rgba(47, 53, 48, 0.1); }
+.hs-boarding-pass { background: #dde4ec !important; }
+.hs-boarding-pass .hs-card, .hs-boarding-pass .hs-map { border: 1.5px solid rgba(20, 46, 76, 0.25); }
+.hs-cinema { background: #111113 !important; }
+.hs-cinema .hs-title, .hs-cinema .hs-more { color: #f5f2eb; }
+.hs-cinema .hs-crumb { color: #e59a4b; }
+.hs-cinema .hs-card, .hs-cinema .hs-map { background: #1d1c20; border: 1px solid rgba(229, 154, 75, 0.35); color: #f5f2eb; }
 </style>

@@ -5,46 +5,90 @@ import { resolveSeasonStyle, seasonStyleToValue, type SeasonCardStyle } from '~/
  * 匯出彈窗選一次，手冊連結用 ?theme= 帶著走；沒有參數的舊連結維持原樣。
  */
 export type TripThemeId =
-  | 'bento' | 'squishy' | 'blueprint' | 'crayon'
-  | 'sticker-journal' | 'washi' | 'korean-diary'
+  | 'editorial-line' | 'kawaii-craft' | 'papercut' | 'boarding-pass' | 'cinema'
 
 /** 沒選過風格時的樣子 */
-export const DEFAULT_TRIP_THEME: TripThemeId = 'bento'
+export const DEFAULT_TRIP_THEME: TripThemeId = 'kawaii-craft'
 
 export const TRIP_THEME_OPTIONS: Array<{
   id: TripThemeId
   label: string
   dotColor: string
 }> = [
-  { id: 'bento', label: '小物標本', dotColor: '#FF6B4A' },
-  { id: 'squishy', label: '軟糖貼紙', dotColor: '#FF85A1' },
-  { id: 'blueprint', label: '順路藍圖', dotColor: '#14437A' },
-  { id: 'crayon', label: '蠟筆手帳', dotColor: '#FFC107' },
-  { id: 'sticker-journal', label: '貼紙手帳', dotColor: '#C08552' },
-  { id: 'washi', label: '日式和紙', dotColor: '#8FA998' },
-  { id: 'korean-diary', label: '韓系日記', dotColor: '#F4A7C3' }
+  { id: 'editorial-line', label: '極簡細線', dotColor: '#5E806C' },
+  { id: 'kawaii-craft', label: 'Q版文創', dotColor: '#F27457' },
+  { id: 'papercut', label: '立體剪紙', dotColor: '#B8503C' },
+  { id: 'boarding-pass', label: '登機票根', dotColor: '#142E4C' },
+  { id: 'cinema', label: '電影劇照', dotColor: '#E59A4B' }
 ]
 
 /** 各風格的紙張底色：PNG 匯出底色、換樣子面板縮圖共用 */
 export const THEME_PAPER_BG: Record<TripThemeId, string> = {
-  bento: '#FAF6EE',
-  squishy: '#FFF4D6',
-  blueprint: '#14437A',
-  crayon: '#FFFDF7',
-  'sticker-journal': '#FBF3E4',
-  washi: '#F5EFE3',
-  'korean-diary': '#FFF5F8'
+  'editorial-line': '#FAF8F3',
+  'kawaii-craft': '#FFFDF7',
+  papercut: '#F3EFE6',
+  'boarding-pass': '#DDE4EC',
+  cinema: '#111113'
+}
+
+export interface HandbookThemeTokens {
+  ink: string
+  sub: string
+  accent: string
+  accentInk: string
+  secondary: string
+  secondarySoft: string
+  navBg: string
+  navInk: string
+  divider: string
+  isDark?: boolean
+}
+
+/** 出門手冊與分享圖共用的主題色票：讓手冊頁不再全部寫死冷灰藍 */
+export const HANDBOOK_THEME_TOKENS: Record<TripThemeId, HandbookThemeTokens> = {
+  'editorial-line': {
+    ink: '#3D2C24', sub: '#736862', accent: '#5E806C', accentInk: '#FAF8F3',
+    secondary: '#4A6B5D', secondarySoft: '#DCEFE0', navBg: '#3D2C24', navInk: '#FAF8F3',
+    divider: 'rgba(61, 44, 36, 0.16)'
+  },
+  'kawaii-craft': {
+    ink: '#3D2C24', sub: '#736862', accent: '#0E8FA8', accentInk: '#FFFFFF',
+    secondary: '#0E6D80', secondarySoft: '#D7F3F8', navBg: '#F27457', navInk: '#FFFFFF',
+    divider: 'rgba(61, 44, 36, 0.18)'
+  },
+  papercut: {
+    ink: '#2F3530', sub: '#737A74', accent: '#B8503C', accentInk: '#FAF8F3',
+    secondary: '#2E5244', secondarySoft: '#DFE7E2', navBg: '#B8503C', navInk: '#FAF8F3',
+    divider: 'rgba(47, 53, 48, 0.16)'
+  },
+  'boarding-pass': {
+    ink: '#142E4C', sub: '#64748B', accent: '#E85D2A', accentInk: '#FFFFFF',
+    secondary: '#142E4C', secondarySoft: '#DCE7F2', navBg: '#E85D2A', navInk: '#FFFFFF',
+    divider: 'rgba(20, 46, 76, 0.16)'
+  },
+  cinema: {
+    ink: '#F5F2EB', sub: '#A19B92', accent: '#E59A4B', accentInk: '#111113',
+    secondary: '#E59A4B', secondarySoft: 'rgba(229, 154, 75, 0.18)', navBg: '#E59A4B', navInk: '#111113',
+    divider: 'rgba(255, 255, 255, 0.16)', isDark: true
+  }
 }
 
 /**
- * 2026-12 換成新四款前存下的風格（行程 handbookTheme、分享連結 ?theme=、裝置設定）照這張表對應：
- * 清爽時間表→小物標本、地圖路線→順路藍圖（一樣畫每天路線）、日系繪本／旅手帳→蠟筆手帳（手繪感）。
+ * 2026-12 換成 5 款主打風格前存下的舊風格（行程 handbookTheme、分享連結 ?theme=、裝置設定）照這張表對應，
+ * 讓所有舊存檔與舊分享連結都能無痛打開。
  */
 const LEGACY_THEME_MAP: Record<string, TripThemeId> = {
-  timetable: 'bento',
-  maproute: 'blueprint',
-  picturebook: 'crayon',
-  journal: 'crayon'
+  bento: 'kawaii-craft',
+  squishy: 'kawaii-craft',
+  crayon: 'kawaii-craft',
+  'sticker-journal': 'kawaii-craft',
+  'korean-diary': 'kawaii-craft',
+  washi: 'editorial-line',
+  blueprint: 'boarding-pass',
+  timetable: 'kawaii-craft',
+  maproute: 'boarding-pass',
+  picturebook: 'kawaii-craft',
+  journal: 'editorial-line'
 }
 
 export function parseTripTheme(value: unknown): TripThemeId | null {
@@ -55,7 +99,7 @@ export function parseTripTheme(value: unknown): TripThemeId | null {
 }
 
 export function tripThemeLabel(theme: TripThemeId): string {
-  return TRIP_THEME_OPTIONS.find((option) => option.id === theme)?.label || '小物標本'
+  return TRIP_THEME_OPTIONS.find((option) => option.id === theme)?.label || 'Q版文創'
 }
 
 /**

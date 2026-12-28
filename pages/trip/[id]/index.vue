@@ -21,7 +21,7 @@ import ThemeBand from "~/components/planner/ThemeBand.vue";
 import { SEASON_LABEL, decorSeasonFor } from "~/utils/bookSeason";
 import { readSeasonStyleLocal, resolveSeasonStyle, saveSeasonStyle, seasonStyleToValue, type SeasonCard, type SeasonCardStyle } from "~/utils/seasonStyle";
 import { loadHuninnFont } from "~/utils/loadHuninnFont";
-import { DEFAULT_TRIP_THEME, parseTripTheme, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
+import { DEFAULT_TRIP_THEME, HANDBOOK_THEME_TOKENS, parseTripTheme, resolveHandbookTheme, tripThemeLabel, type TripThemeId } from "~/utils/tripTheme";
 import { pickTripTrinkets } from "~/utils/tripTrinkets";
 import { stopStickerUrl } from "~/utils/stopSticker";
 import { seasonCssVars } from "~/utils/seasonPalette";
@@ -87,7 +87,7 @@ const localTheme = ref("");
 const handbookTheme = computed<TripThemeId>(
   () => resolveHandbookTheme({ query: route.query.theme, local: localTheme.value, saved: state.value?.handbookTheme }) || DEFAULT_TRIP_THEME,
 );
-const isPicturebookTheme = computed(() => handbookTheme.value === "crayon");
+const isPicturebookTheme = computed(() => false);
 // 季節裝飾看出發日月份（冬天整季都是聖誕老公公那套），每種風格都套；
 // 款式跟風格同三層來源：網址 ?season= ＞ 這台裝置 ＞ 行程存的，沒選過預設繪本風
 const handbookSeason = computed(() => (state.value ? decorSeasonFor(state.value.startDate) : null));
@@ -100,7 +100,6 @@ const handbookSeasonCard = computed<SeasonCard | null>(() =>
 );
 const showStyleSheet = ref(false);
 const savingTheme = ref(false);
-watch(handbookTheme, (t) => { if (t === "crayon") loadHuninnFont(); }, { immediate: true });
 // 名單查不到、由規劃器 AI 查得的目的地資料（時區／機場／幣別）存在行程裡，旅伴打開時登記起來
 watch(
   () => [state.value?.customDestination, state.value?.customDestinationLookup] as const,
@@ -594,15 +593,9 @@ function getStopDisplayName(place: Place, idx: number): string {
   return activeExportDay.value?.stops[idx]?.displayName || place.name;
 }
 
-// 貼紙手帳：站卡右側大貼圖，依站名/分類配圖（與全程一張圖同一套 stopStickerUrl）；配不到回 null 不顯示
-function getStopStickerUrl(place: Place, idx: number): string | null {
-  if (handbookTheme.value !== "sticker-journal") return null;
-  return stopStickerUrl({
-    displayName: getStopDisplayName(place, idx),
-    isAirport: isAirportPlace(place),
-    isHotel: isHotelPlace(place) || isPlaceholderHotelPlace(place),
-    place,
-  });
+// 立體剪紙與 Q版文創：站卡右側大貼圖目前關閉，保留介面相容
+function getStopStickerUrl(_place: Place, _idx: number): string | null {
+  return null;
 }
 
 // 當地語言名稱：站名裡已經包含（例如「姐妹麵條（자매국수・黑豬肉湯麵）」）就不再重複一行
@@ -1013,6 +1006,17 @@ onBeforeUnmount(() => {
     class="max-w-2xl mx-auto min-h-screen flex flex-col pb-safe"
     :class="`handbook-theme handbook-theme-${handbookTheme}`"
     :data-handbook-theme="handbookTheme"
+    :style="{
+      '--hb-ink': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).ink,
+      '--hb-sub': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).sub,
+      '--hb-accent': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).accent,
+      '--hb-accent-ink': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).accentInk,
+      '--hb-secondary': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).secondary,
+      '--hb-secondary-soft': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).secondarySoft,
+      '--hb-nav-bg': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).navBg,
+      '--hb-nav-ink': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).navInk,
+      '--hb-divider': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).divider,
+    }"
   >
     <!-- 載入中 -->
     <LoadingSpinner v-if="loading" overlay size="lg" label="正在載入出門手冊…" />
@@ -1037,90 +1041,117 @@ onBeforeUnmount(() => {
         :data-season="handbookSeasonCard ? `${handbookSeasonCard.season}-${handbookSeasonCard.style}` : undefined"
         :style="handbookSeasonCard ? seasonCssVars(handbookSeasonCard.season, handbookSeasonCard.style) : undefined"
       >
+        <!-- 頂部統一單色細線無框工具列（回編輯／換樣子／傳給旅伴全外露，不搶主角導航按鈕） -->
+        <div
+          class="flex items-center justify-between gap-2 pb-2 border-b border-dashed"
+          :style="{ borderColor: 'var(--hb-divider)', color: 'var(--hb-ink)' }"
+        >
+          <button
+            v-if="canReturnToEdit"
+            type="button"
+            class="inline-flex items-center gap-1 h-8 px-1.5 -ml-1.5 rounded-lg text-desc font-semibold opacity-80 hover:opacity-100 transition-opacity shrink-0"
+            @click="handleReturnToEdit"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>
+            <span>回編輯</span>
+          </button>
+          <button
+            v-else
+            type="button"
+            class="inline-flex items-center gap-1 h-8 px-1.5 -ml-1.5 rounded-lg text-desc font-semibold opacity-85 hover:opacity-100 transition-opacity shrink-0 whitespace-nowrap"
+            @click="handleForkToMyPlanner"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
+            <span>複製自己改</span>
+          </button>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 h-8 px-2 rounded-lg text-desc font-semibold opacity-80 hover:opacity-100 transition-opacity whitespace-nowrap"
+              aria-haspopup="dialog"
+              data-testid="handbook-style-button"
+              @click="showStyleSheet = true"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.7 1.5-1.5 0-.4-.1-.7-.4-1-.3-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-5-4.5-9-10-9Z" /></svg>
+              <span>換樣子</span>
+            </button>
+            <span class="h-3.5 w-px" :style="{ backgroundColor: 'var(--hb-divider)' }" aria-hidden="true" />
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 h-8 px-2 -mr-1.5 rounded-lg text-desc font-bold hover:opacity-80 transition-opacity whitespace-nowrap"
+              @click="showExportModal = true"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
+              <span>傳給旅伴</span>
+            </button>
+          </div>
+        </div>
+
         <!-- 季節裝飾：上緣吊飾／彩旗＋聖誕老公公或雪橇，每種風格都掛（裝飾不吃點擊） -->
         <SeasonDecor v-if="handbookSeasonCard" :season="handbookSeasonCard.season" :variant="handbookSeasonCard.style" part="top" />
-        <!-- 沒有季節裝飾時：該風格的裝飾帶（01 小物格、02 貼紙、03 路線刻度、04 太陽小花） -->
-        <ThemeBand v-else :theme="handbookTheme" :trinkets="handbookTrinkets" :summary="`${state.days.length} 天・${exportModel?.totalStops ?? 0} 站`" />
-        <div class="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-mini font-mono-num text-[#4A6B5D] uppercase tracking-[0.14em]">
-          <!-- 回首頁入口：手冊沒有網站導覽列，品牌名連回 /（原本獨立一排 logo＋回首頁，手機上太佔高度） -->
-          <NuxtLink to="/" class="shrink-0 font-sans font-bold normal-case tracking-[0.06em] text-[#1E3240] underline decoration-[#94A8B6] underline-offset-2" aria-label="直直走 SmoothWay 首頁">直直走</NuxtLink>
+        <!-- 沒有季節裝飾時：該風格的裝飾帶（新 5 款主插畫／01 小物格／02 貼紙／03 路線刻度／04 太陽小花） -->
+        <ThemeBand v-else :theme="handbookTheme" :trinkets="handbookTrinkets" :destination="`${cityLabel} ${state.title}`" :summary="`${state.days.length} 天・${exportModel?.totalStops ?? 0} 站`" />
+        <div
+          class="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-mini font-mono-num uppercase tracking-[0.14em]"
+          :style="{ color: 'var(--hb-secondary)' }"
+        >
+          <!-- 回首頁入口：手冊沒有網站導覽列，品牌名連回 / -->
+          <NuxtLink
+            to="/"
+            class="shrink-0 font-sans font-bold normal-case tracking-[0.06em] underline underline-offset-2"
+            :style="{ color: 'var(--hb-ink)' }"
+            aria-label="直直走 SmoothWay 首頁"
+          >直直走</NuxtLink>
           <span aria-hidden="true">›</span>
           <span class="truncate">{{ cityLabel }} · 出門手冊</span>
           <span v-if="handbookSeasonCard" class="shrink-0 rounded-full bg-[#B5432E] px-2 py-px text-mini font-bold tracking-normal normal-case text-white" data-testid="season-badge">{{ SEASON_LABEL[handbookSeasonCard.season] }}版</span>
         </div>
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <h1 class="text-card sm:text-section font-bold text-[#1E3240] min-w-0 break-words">
-              {{ state.title }}
-            </h1>
-          </div>
-
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              class="btn btn-pill font-medium btn-sm btn-h-sm whitespace-nowrap"
-              @click="showExportModal = true"
-            >
-              傳給旅伴
-            </button>
-            <button
-              v-if="canReturnToEdit"
-              type="button"
-              class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm"
-              @click="handleReturnToEdit"
-            >
-              回編輯
-            </button>
-            <button
-              v-else
-              type="button"
-              class="btn btn-brand btn-pill font-medium btn-sm btn-h-sm whitespace-nowrap"
-              @click="handleForkToMyPlanner"
-            >
-              複製自己改
-            </button>
-          </div>
+        <div class="min-w-0">
+          <h1 class="text-card sm:text-section font-bold min-w-0 break-words" :style="{ color: 'var(--hb-ink)' }">
+            {{ state.title }}
+          </h1>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div v-if="state.flight || allHotels.length > 0" class="pt-0.5">
           <button
-            v-if="state.flight || allHotels.length > 0"
             type="button"
-            class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-[#4A6B5D]/40 bg-[#E3ECE6] pl-4 pr-3 text-label font-medium text-[#385347] btn-h-sm"
+            class="flex min-w-0 w-full items-center justify-between gap-2 rounded-xl border px-3.5 text-label font-medium btn-h-sm transition-opacity hover:opacity-90"
+            :style="{
+              borderColor: 'var(--hb-divider)',
+              backgroundColor: 'var(--hb-secondary-soft)',
+              color: 'var(--hb-secondary)',
+            }"
             @click="showLogisticsSheet = true"
           >
             <span class="truncate">登機證・住宿資訊</span>
             <span aria-hidden="true">›</span>
           </button>
-          <!-- 換樣子：常駐風格＋季節裝飾收進同一個面板，標題區不再常駐兩排選單 -->
-          <button
-            type="button"
-            class="btn btn-pill font-medium btn-sm btn-h-sm ml-auto shrink-0 whitespace-nowrap"
-            aria-haspopup="dialog"
-            data-testid="handbook-style-button"
-            @click="showStyleSheet = true"
-          >
-            <span aria-hidden="true">🎨</span> 換樣子
-          </button>
         </div>
       </header>
 
-      <!-- 吸頂條：只放天數切換（登機證・住宿是另一類內容，放在標題下方，不跟 D1、D2 混在同一排） -->
-      <div class="sticky top-0 z-30 bg-[#F4F7F9]/95 backdrop-blur border-b border-[#D7E1E8] px-4 py-2 flex items-center gap-2">
-        <div class="flex flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <!-- 吸頂條：無框主題色底線天數切換（不再包 5 顆圓框膠囊） -->
+      <div
+        class="sticky top-0 z-30 backdrop-blur border-b px-4 pt-2 flex items-center gap-2"
+        :style="{ borderColor: 'var(--hb-divider)' }"
+      >
+        <div class="flex flex-1 items-center gap-5 overflow-x-auto no-scrollbar">
           <button
             v-for="(day, idx) in state.days"
             :key="`trip-day-${day.dayNumber}`"
             type="button"
-            class="shrink-0 rounded-full px-3 font-mono-num transition-colors btn-h-sm"
-            :class="
-              activeDayIndex === idx
-                ? 'bg-[#1E3240] text-white font-semibold'
-                : 'bg-white border border-[#D7E1E8] text-[#566C7C]'
-            "
+            class="relative shrink-0 pb-2.5 font-mono-num text-desc transition-colors"
+            :class="activeDayIndex === idx ? 'font-extrabold' : 'font-medium'"
+            :style="{ color: activeDayIndex === idx ? 'var(--hb-ink)' : 'var(--hb-sub)' }"
             @click="selectDay(idx)"
           >
             {{ formatDayLabel(day.dayNumber) }}
+            <span
+              v-if="activeDayIndex === idx"
+              class="absolute inset-x-0 bottom-0 h-[3px] rounded-full"
+              :style="{ backgroundColor: 'var(--hb-accent)' }"
+              aria-hidden="true"
+            />
           </button>
         </div>
       </div>
@@ -1177,11 +1208,50 @@ onBeforeUnmount(() => {
           :edit-hotel-url="`/planner/${route.params.id}?step=2`"
         />
 
-        <!-- 時間軸｜地圖 分頁 -->
-        <div class="flex rounded-full border border-[#D7E1E8] bg-white p-1" role="tablist" aria-label="手冊檢視">
-          <button type="button" role="tab" :aria-selected="activeTab === 'timeline'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'timeline' ? 'bg-[#1E3240] text-white' : 'text-[#566C7C]'" @click="activeTab = 'timeline'">時間軸</button>
-          <button type="button" role="tab" :aria-selected="activeTab === 'map'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'map' ? 'bg-[#1E3240] text-white' : 'text-[#566C7C]'" @click="activeTab = 'map'">地圖</button>
-          <button v-if="isPicturebookTheme" type="button" role="tab" :aria-selected="activeTab === 'book'" class="flex-1 rounded-full text-sm font-medium h-9 transition-colors" :class="activeTab === 'book' ? 'bg-[#1E3240] text-white' : 'text-[#566C7C]'" @click="activeTab = 'book'">繪本</button>
+        <!-- 時間軸｜地圖 輕量標題切換列（取代整條大藥丸） -->
+        <div class="flex items-center justify-between gap-2 px-1" role="tablist" aria-label="手冊檢視">
+          <h2 class="text-label font-bold" :style="{ color: 'var(--hb-ink)' }">
+            <template v-if="activeTab === 'timeline'">
+              今日時間軸（共 {{ currentDayPlaces.filter((pl) => !isPlaceholderHotelPlace(pl)).length }} 站・當地時間）
+            </template>
+            <template v-else-if="activeTab === 'map'">
+              今日路線地圖（共 {{ currentDayPlaces.filter((pl) => !isPlaceholderHotelPlace(pl)).length }} 站）
+            </template>
+            <template v-else>全程繪本</template>
+          </h2>
+          <div class="flex items-center gap-3 shrink-0">
+            <button
+              v-if="hasAnyDelay && activeTab === 'timeline'"
+              type="button"
+              class="text-mini font-semibold underline underline-offset-2 text-[#B85D3B]"
+              @click="resetDayDelays"
+            >
+              恢復原訂時間
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'map'"
+              class="inline-flex items-center gap-1 text-desc font-bold hover:underline"
+              :style="{ color: 'var(--hb-secondary)' }"
+              @click="activeTab = activeTab === 'map' ? 'timeline' : 'map'"
+            >
+              <svg v-if="activeTab !== 'map'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" /><line x1="9" x2="9" y1="3" y2="18" /><line x1="15" x2="15" y1="6" y2="21" /></svg>
+              <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6" /><line x1="8" x2="21" y1="12" y2="12" /><line x1="8" x2="21" y1="18" y2="18" /><line x1="3" x2="3.01" y1="6" y2="6" /><line x1="3" x2="3.01" y1="12" y2="12" /><line x1="3" x2="3.01" y1="18" y2="18" /></svg>
+              <span>{{ activeTab === 'map' ? '回時間軸' : '改看地圖' }}</span>
+            </button>
+            <button
+              v-if="isPicturebookTheme"
+              type="button"
+              role="tab"
+              :aria-selected="activeTab === 'book'"
+              class="text-desc font-bold hover:underline"
+              :style="{ color: 'var(--hb-secondary)' }"
+              @click="activeTab = activeTab === 'book' ? 'timeline' : 'book'"
+            >
+              {{ activeTab === 'book' ? '回時間軸' : '繪本' }}
+            </button>
+          </div>
         </div>
 
         <!-- ③ 手繪互動時間地圖 -->
@@ -1210,19 +1280,6 @@ onBeforeUnmount(() => {
         />
 
         <section v-if="activeTab === 'timeline'" class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2 px-1">
-            <h2 class="text-sm font-bold text-[#1E3240]">
-              今日時間軸（共 {{ currentDayPlaces.filter((pl) => !isPlaceholderHotelPlace(pl)).length }} 站・當地時間）
-            </h2>
-            <button
-              v-if="hasAnyDelay"
-              type="button"
-              class="rounded-full border border-[#C97355] bg-[#FDF2EC] text-[#B85D3B] px-2.5 font-medium btn-h-sm"
-              @click="resetDayDelays"
-            >
-              恢復原訂時間
-            </button>
-          </div>
 
           <div
             v-if="currentDayPlaces.length === 0"
@@ -1244,14 +1301,8 @@ onBeforeUnmount(() => {
               highlightedStopIndex === idx
                 ? 'border-[#4A6B5D] bg-[#E3ECE6]/40'
                 : 'border-[#D7E1E8]',
-              handbookTheme === 'sticker-journal'
-                ? idx % 2 === 0
-                  ? 'hb-sticker-card -rotate-[0.5deg]'
-                  : 'hb-sticker-card rotate-[0.5deg]'
-                : '',
             ]"
           >
-            <span v-if="handbookTheme === 'sticker-journal'" class="hb-sticker-tape" aria-hidden="true" />
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -1732,157 +1783,94 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* 各風格只換外觀層（底紋、框線、陰影、字體），版面與功能共用；有框線的卡片才加風格框 */
-/* 01 小物標本：奶油點點底、炭黑細框＋硬陰影 */
-.handbook-theme-bento {
-  background:
-    radial-gradient(circle, rgba(35, 32, 28, 0.08) 1.1px, transparent 1.5px) 0 0 / 18px 18px,
-    #faf6ee;
+/* 新 5 款主打風格外觀層 */
+/* 極簡細線：暖白紙底、炭棕極細線、無陰影留白 */
+.handbook-theme-editorial-line {
+  background: #faf8f3;
 }
-.handbook-theme-bento :deep(main > section[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-bento :deep(main section > div[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-bento :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
-  border-color: #23201c;
-  box-shadow: 3px 3px 0 #23201c;
+.handbook-theme-editorial-line :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-editorial-line :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-editorial-line :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: rgba(61, 44, 36, 0.2);
+  box-shadow: none;
+  background-color: rgba(255, 255, 255, 0.72);
 }
-.handbook-theme-bento :deep(.sticky) {
-  background-color: rgb(250 246 238 / 0.96);
+.handbook-theme-editorial-line :deep(.sticky) {
+  background-color: rgb(250 248 243 / 0.96);
 }
-/* 02 撞色軟糖：鵝黃斜紋底、粗黑框＋立體硬陰影＋內側高光 */
-.handbook-theme-squishy {
-  background:
-    repeating-linear-gradient(135deg, rgba(255, 133, 161, 0.12) 0 12px, transparent 12px 24px, rgba(124, 226, 195, 0.12) 24px 36px, transparent 36px 48px),
-    #fff4d6;
-}
-.handbook-theme-squishy :deep(main > section[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-squishy :deep(main section > div[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-squishy :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
-  border-color: #1e1b18;
-  border-width: 2.5px;
-  box-shadow: 3px 4px 0 #1e1b18, inset 0 3px 0 rgba(255, 255, 255, 0.9);
-}
-.handbook-theme-squishy :deep(.sticky) {
-  background-color: rgb(255 244 214 / 0.96);
-}
-/* 03 順路藍圖：標題區深海藍網格＋白字，內文淡藍方格紙（戶外看得清楚） */
-.handbook-theme-blueprint {
-  background:
-    linear-gradient(rgba(20, 67, 122, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, rgba(20, 67, 122, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
-    #eef4fb;
-}
-.handbook-theme-blueprint :deep(main > section[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-blueprint :deep(main section > div[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-blueprint :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
-  border-color: #14437a;
-}
-.handbook-theme-blueprint :deep(.sticky) {
-  background-color: rgb(238 244 251 / 0.96);
-}
-.hb-head-blueprint {
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 40px 40px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 40px 40px,
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 10px 10px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 10px 10px,
-    #14437a;
-}
-.hb-head-blueprint h1,
-.hb-head-blueprint .text-\[\#1E3240\] {
-  color: #ffffff;
-}
-.hb-head-blueprint .text-\[\#566C7C\] {
-  color: rgb(255 255 255 / 0.82);
-}
-.hb-head-blueprint .text-\[\#4A6B5D\],
-.hb-head-blueprint .text-\[\#B5432E\] {
-  color: #fbe14a;
-}
-.hb-head-blueprint .btn:not(.btn-brand) {
-  background-color: #ffffff;
-  border-color: #ffffff;
-  color: #14437a;
-}
-/* 主按鈕（回編輯／複製自己改）在深藍底上改螢光黃，跟藍圖註記同色；深藍字對比約 8:1 */
-.hb-head-blueprint .btn-brand {
-  --tone: #fbe14a;
-  --tone-ink: #14437a;
-  border-color: #fbe14a;
-}
-/* 04 童趣蠟筆：畫紙米色、圓體、歪歪的蠟筆色框（每張輪流換色） */
-.handbook-theme-crayon {
+
+/* Q版文創：粗圓深炭褐框＋硬陰影＋明信片暖白紙 */
+.handbook-theme-kawaii-craft {
   background: #fffdf7;
-  font-family: 'Huninn', 'Noto Sans TC', sans-serif;
 }
-.handbook-theme-crayon :deep(main > section[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-crayon :deep(main section > div[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-crayon :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
-  border-width: 2.5px;
-  border-color: #29b6f6;
-  border-radius: 22px 10px 26px 12px / 12px 24px 10px 22px;
+.handbook-theme-kawaii-craft :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-kawaii-craft :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-kawaii-craft :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: #3d2c24;
+  border-width: 2px;
+  box-shadow: 3px 3px 0 #3d2c24;
 }
-.handbook-theme-crayon :deep(main section > div[class*="rounded-2xl"][class*="border"]:nth-child(4n + 1)) { border-color: #ef5350; }
-.handbook-theme-crayon :deep(main section > div[class*="rounded-2xl"][class*="border"]:nth-child(4n + 2)) { border-color: #ffc107; }
-.handbook-theme-crayon :deep(main section > div[class*="rounded-2xl"][class*="border"]:nth-child(4n + 3)) { border-color: #4caf50; }
-.handbook-theme-crayon :deep(.sticky) {
+.handbook-theme-kawaii-craft :deep(.sticky) {
   background-color: rgb(255 253 247 / 0.96);
 }
 
-/* 05 貼紙手帳：奶油點點紙、白邊貼紙卡、暖棕線條 */
-.handbook-theme-sticker-journal {
-  background:
-    radial-gradient(circle, rgba(138, 90, 59, 0.13) 1.2px, transparent 1.7px) 0 0 / 18px 18px,
-    #fbf3e4;
+/* 立體剪紙：燕麥色紙底、無粗框線、自然微陰影 */
+.handbook-theme-papercut {
+  background: #f3efe6;
 }
-.handbook-theme-sticker-journal :deep(main > section[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-sticker-journal :deep(main section > div[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-sticker-journal :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
-  border-color: #ffffff;
-  border-width: 3px;
-  box-shadow: 0 3px 10px rgba(138, 90, 59, 0.16);
+.handbook-theme-papercut :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-papercut :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-papercut :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: rgba(47, 53, 48, 0.14);
+  box-shadow: 0 3px 10px rgba(47, 53, 48, 0.08);
 }
-.handbook-theme-sticker-journal :deep(.sticky) { background-color: rgb(251 243 228 / 0.96); }
-/* 貼紙手帳版式區別：站卡交替微旋轉、紙膠帶角、大貼圖（其他風格不套） */
-.hb-sticker-card { box-shadow: 0 4px 14px rgba(138, 90, 59, 0.18); }
-.hb-sticker-tape {
-  position: absolute; top: -9px; left: 22px; width: 72px; height: 20px;
-  background: repeating-linear-gradient(45deg, rgba(244, 167, 195, 0.55) 0 6px, rgba(255, 228, 196, 0.55) 6px 12px);
-  border-left: 1px dashed rgba(138, 90, 59, 0.25); border-right: 1px dashed rgba(138, 90, 59, 0.25);
-  transform: rotate(-3deg); pointer-events: none; z-index: 1;
+.handbook-theme-papercut :deep(.sticky) {
+  background-color: rgb(243 239 230 / 0.96);
 }
-.hb-stop-sticker {
-  width: 72px; height: 72px; object-fit: contain;
-  filter: drop-shadow(0 3px 4px rgba(92, 64, 51, 0.28));
-  pointer-events: none; user-select: none;
+
+/* 登機票根：航站淺藍灰底、航空深藍細框 */
+.handbook-theme-boarding-pass {
+  background: #dde4ec;
 }
-/* 06 日式和紙：米色纖維、鼠尾草綠框、淡金點綴 */
-.handbook-theme-washi {
-  background:
-    repeating-linear-gradient(0deg, rgba(143, 169, 152, 0.07) 0 2px, transparent 2px 7px),
-    #f5efe3;
+.handbook-theme-boarding-pass :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-boarding-pass :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-boarding-pass :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  border-color: rgba(20, 46, 76, 0.22);
+  box-shadow: 0 3px 10px rgba(20, 46, 76, 0.08);
 }
-.handbook-theme-washi :deep(main > section[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-washi :deep(main section > div[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-washi :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
-  border-color: #b9c4b2;
-  border-radius: 8px 24px 8px 24px;
-  box-shadow: 0 2px 0 rgba(201, 168, 106, 0.35);
+.handbook-theme-boarding-pass :deep(.sticky) {
+  background-color: rgb(221 228 236 / 0.96);
 }
-.handbook-theme-washi :deep(.sticky) { background-color: rgb(245 239 227 / 0.96); }
-/* 07 韓系日記：粉彩點點格、圓潤卡片 */
-.handbook-theme-korean-diary {
-  background:
-    radial-gradient(circle, rgba(244, 167, 195, 0.32) 1.3px, transparent 1.8px) 0 0 / 16px 16px,
-    #fff5f8;
+
+/* 電影劇照：深色護眼午夜底、琥珀金細框與亮字 */
+.handbook-theme-cinema {
+  background: #111113;
+  color: #f5f2eb;
 }
-.handbook-theme-korean-diary :deep(main > section[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-korean-diary :deep(main section > div[class*="rounded-2xl"][class*="border"]),
-.handbook-theme-korean-diary :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
-  border-color: #f3d3e0;
-  border-width: 2.5px;
-  border-radius: 26px;
-  box-shadow: 0 3px 0 rgba(244, 167, 195, 0.45);
+.handbook-theme-cinema :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-cinema :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-cinema :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  background-color: #1d1c20;
+  border-color: rgba(229, 154, 75, 0.3);
+  color: #f5f2eb;
 }
-.handbook-theme-korean-diary :deep(.sticky) { background-color: rgb(255 245 248 / 0.96); }
+.handbook-theme-cinema :deep(.text-\[\#1E3240\]),
+.handbook-theme-cinema :deep(.text-\[\#3D2C24\]) {
+  color: #f5f2eb;
+}
+.handbook-theme-cinema :deep(.text-\[\#566C7C\]),
+.handbook-theme-cinema :deep(.text-\[\#736862\]) {
+  color: #a19b92;
+}
+.handbook-theme-cinema :deep(.bg-\[\#FAF8F3\]),
+.handbook-theme-cinema :deep(.bg-\[\#E6EEF3\]) {
+  background-color: #26252b;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.handbook-theme-cinema :deep(.sticky) {
+  background-color: rgb(17 17 19 / 0.96);
+}
+
 /* 季節裝飾的標題區底色（跟季節圖卡同一套紙張；顏色來自 --sc-* 變數，見 utils/seasonPalette） */
 .season-head-cozy {
   background:
