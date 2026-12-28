@@ -102,6 +102,22 @@ const KINDS = [
   { id: 'meal', label: '正餐', icon: '🍽' },
   { id: 'snack', label: '點心咖啡', icon: '☕' },
 ] as const
+
+// 切換分類／地區回到頂部：篩選列是 sticky 的，人捲到清單中段切換時，
+// 新清單從中段開始看會漏掉前面幾張；回到頂部從第一張看起
+function scrollTop() {
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+function setKind(id: PoolKind) {
+  if (kind.value === id) return
+  kind.value = id
+  scrollTop()
+}
+function setRegion(id: string) {
+  if (region.value === id) return
+  region.value = id
+  scrollTop()
+}
 </script>
 
 <template>
@@ -160,7 +176,7 @@ const KINDS = [
           :class="kind === k.id
             ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white'
             : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
-          @click="kind = k.id"
+          @click="setKind(k.id)"
         >
           <span v-if="k.icon" aria-hidden="true">{{ k.icon }}</span>
           {{ k.label }}
@@ -187,7 +203,7 @@ const KINDS = [
           :class="region === r.id
             ? 'border-[#1E3240] bg-[#1E3240] text-white'
             : 'border-[#D7E1E8] bg-white text-[#1E3240] hover:border-[#7B91A1]'"
-          @click="region = r.id"
+          @click="setRegion(r.id)"
         >
           {{ r.label }}
           <span class="font-mono-num" :class="region === r.id ? 'text-white/75' : 'text-[#8FA4B3]'">
