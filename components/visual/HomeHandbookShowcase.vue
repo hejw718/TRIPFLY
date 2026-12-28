@@ -1,246 +1,579 @@
 <script setup lang="ts">
-// 首頁主視覺：一本迷你出門手冊，主打「順路」——
-//   上：迷你路線圖，灰色虛線是「亂排會來回跑」，實線是直直走（西→東一路往前）
-//   下：排好的時間卡；外框預設套當季裝飾，想看其他風格自己點（不自動輪播，不跟主按鈕搶注意力）
-// 站點取自 data/places（座標照實投影），時間為示意；裝飾用手冊頁同一套元件，不另外畫。
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import ThemeBand from '~/components/planner/ThemeBand.vue'
-import SeasonDecor from '~/components/planner/SeasonDecor.vue'
-import { THEME_PAPER_BG, TRIP_THEME_OPTIONS, type TripThemeId } from '~/utils/tripTheme'
-import { SEASON_LABEL, decorSeasonFor, type BookSeason } from '~/utils/bookSeason'
-import { seasonCssVars } from '~/utils/seasonPalette'
-import { loadHuninnFont } from '~/utils/loadHuninnFont'
-import type { Trinket } from '~/utils/tripTrinkets'
-import { getPlaceById } from '~/data/places'
-import { estimateTravelMinutes } from '~/utils/routeMath'
+// 首頁第一屏主視覺：深墨青文創展示檯（構圖 A）
+// 橫排展示 5 款原汁原味的出門手冊成品圖（立體手工剪紙、航空明信片、日系電影劇照、雙段登機證、極簡細線折頁），
+// 點任一張透過 BottomSheet 放大檢視原尺寸成品，並可直接帶入建立行程。
+import { ref } from 'vue'
+import BottomSheet from '~/components/ui/BottomSheet.vue'
+import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
+import type { TripThemeId } from '~/utils/tripTheme'
 
-type LookId = 'season' | TripThemeId
+const emit = defineEmits<{
+  (e: 'create'): void
+}>()
 
-// 釜山一天：金海機場 → 西面 → 廣安里 → 海雲台（經度由西往東，實際就是順路）
-// 店名與座標直接取 data/places，不另抄一份；時間為示意
-const STOP_META = [
-  { id: 'busan-gimhae-airport', short: '金海機場', time: '14:00', tag: '機場' },
-  { id: 'busan-seomyeon', short: '西面', time: '15:30', tag: '' },
-  { id: 'busan-gwangalli', short: '廣安里', time: '17:30', tag: '夜景' },
-  { id: 'busan-matchandeul', short: '海雲台', time: '19:00', tag: '晚餐' }
-]
-const PLACES = STOP_META.map((m) => getPlaceById(m.id)!)
-const STOPS = STOP_META.map((m, i) => ({ ...m, name: PLACES[i].name, lat: PLACES[i].lat, lng: PLACES[i].lng }))
-const MESSY_ORDER = [0, 2, 1, 3] // 亂排：先衝廣安里再折回西面，再去海雲台
-// 亂排多花的車程：用規劃器同一套移動時間估算（estimateTravelMinutes）算兩種順序的總和，不寫死
-const totalTravelMinutes = (order: number[]) =>
-  order.slice(1).reduce((sum, to, k) => sum + estimateTravelMinutes(PLACES[order[k]], PLACES[to]).minutes, 0)
-const SAVED_MINUTES = totalTravelMinutes(MESSY_ORDER) - totalTravelMinutes([0, 1, 2, 3])
-// 資料變動算出來 ≤ 0 就不顯示分鐘數，只講順不順
-const savedText = SAVED_MINUTES > 0 ? `約 ${SAVED_MINUTES} 分鐘` : ''
-const W = 320
-const H = 128
-const lngs = STOPS.map((s) => s.lng)
-const lats = STOPS.map((s) => s.lat)
-const [minLng, maxLng, minLat, maxLat] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)]
-const pts = STOPS.map((s) => ({
-  x: 28 + ((s.lng - minLng) / (maxLng - minLng)) * (W - 56),
-  y: 40 + ((maxLat - s.lat) / (maxLat - minLat)) * (H - 66)
-}))
-const smoothPath = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
-// 亂排：機場 → 先衝廣安里 → 折回西面 → 再往東去海雲台；用往上拱的弧線畫，看得出來回跑
-const messyPath = MESSY_ORDER.slice(1).reduce((d, to, k) => {
-  const a = pts[MESSY_ORDER[k]]
-  const b = pts[to]
-  const lift = k === 1 ? 30 : -26 // 折返那段往下繞，其他往上拱
-  return `${d} Q${((a.x + b.x) / 2).toFixed(1)} ${(Math.min(a.y, b.y) - lift).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
-}, `M${pts[MESSY_ORDER[0]].x.toFixed(1)} ${pts[MESSY_ORDER[0]].y.toFixed(1)}`)
-
-const TRINKETS: Trinket[] = [
-  { kind: 'food', label: '鹽烤肉' },
-  { kind: 'ticket', label: '交通卡' },
-  { kind: 'sight', label: '西面商圈' },
-  { kind: 'camera', label: '廣安大橋' }
-]
-
-// 一鍵順路示範：進站先停留亂排約 0.9 秒，再自動切順路（只自動播一次）；
-// 之後使用者可手動來回切換，每次重播描繪與卡片重排。reduced-motion 直接呈現順路最終狀態。
-const smooth = ref(false)
-const reducedMotion = ref(false)
-let autoTimer: ReturnType<typeof setTimeout> | null = null
-function toggleSmooth() { smooth.value = !smooth.value }
-const displayStops = computed(() => (smooth.value ? STOPS : MESSY_ORDER.map((i) => STOPS[i])).slice(0, 2))
-const season = ref<BookSeason | null>(null)
-const look = ref<LookId>('kawaii-craft')
-const looks = computed(() => [
-  ...(season.value ? [{ id: 'season' as LookId, label: `${SEASON_LABEL[season.value]}版`, dot: '#B5432E' }] : []),
-  ...TRIP_THEME_OPTIONS.map((o) => ({ id: o.id as LookId, label: o.label, dot: o.dotColor }))
-])
-const theme = computed<TripThemeId>(() => (look.value === 'season' ? 'kawaii-craft' : look.value))
-function pick(id: LookId) {
-  look.value = id
+interface ShowcasePoster {
+  id: TripThemeId
+  name: string
+  city: string
 }
-// 進入視口才播進場動畫（路線描繪、站點錯開滑入）；不支援 IO 就直接顯示
-const root = ref<HTMLElement | null>(null)
-const entered = ref(false)
-let io: IntersectionObserver | null = null
-onBeforeUnmount(() => { io?.disconnect(); if (autoTimer) clearTimeout(autoTimer) })
-onMounted(() => {
-  if (typeof IntersectionObserver === 'undefined' || !root.value) entered.value = true
-  else {
-    io = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting) {
-        entered.value = true
-        io?.disconnect()
-      }
-    }, { threshold: 0.3 })
-    io.observe(root.value)
-  }
-  reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reducedMotion.value) smooth.value = true
-  else autoTimer = setTimeout(() => { smooth.value = true }, 900)
-  const d = new Date()
-  season.value = decorSeasonFor(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`)
-  if (season.value) look.value = 'season'
-})
+
+const POSTERS: ShowcasePoster[] = [
+  { id: 'papercut', name: '立體手工剪紙', city: '北海道小樽 6 日' },
+  { id: 'kawaii-craft', name: 'Q 版航空明信片', city: '沖繩自駕 4 日' },
+  { id: 'cinema', name: '日系電影劇照', city: '京都秋日暮色' },
+  { id: 'boarding-pass', name: '雙段式登機證', city: '京阪神 5 日' },
+  { id: 'editorial-line', name: '極簡細線折頁', city: '京都春櫻紀行' }
+]
+
+// 登機證底部條碼線條寬度序列（純裝飾，固定可預期）
+const BARCODE_BARS = [2, 1, 3, 1, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1, 2, 1, 3, 1, 1, 2, 2, 1, 3, 1, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2]
+const barcodeRects = (() => {
+  let x = 0
+  const list: Array<{ x: number; w: number }> = []
+  BARCODE_BARS.forEach((w, i) => {
+    if (i % 2 === 0) list.push({ x, w: w * 2 })
+    x += w * 2.4
+  })
+  return { list, totalW: x }
+})()
+
+const trackRef = ref<HTMLElement | null>(null)
+const previewPoster = ref<ShowcasePoster | null>(null)
+
+function scrollTrack(dir: -1 | 1) {
+  trackRef.value?.scrollBy({ left: dir * 290, behavior: 'smooth' })
+}
+
+function openPreview(p: ShowcasePoster) {
+  previewPoster.value = p
+}
+
+function startWithPoster() {
+  previewPoster.value = null
+  emit('create')
+}
 </script>
 
 <template>
-  <div ref="root" class="mx-auto w-full max-w-[360px] text-left">
-    <div
-      class="hs-book relative overflow-hidden rounded-[24px] border-2 border-[#3D2C24] shadow-[0_4px_0_#3D2C24]"
-      :class="[`hs-${look}`, { 'hs-in': entered }]"
-      :style="look === 'season' && season ? seasonCssVars(season, 'cozy') : { backgroundColor: THEME_PAPER_BG[theme] }"
-      aria-hidden="true"
-    >
-      <!-- 切換風格：整本內頁交叉淡入＋微幅位移（key 換掉就重播路線描繪） -->
-      <Transition name="hs-swap" mode="out-in">
-        <div :key="look">
-          <!-- 頂部裝飾（縮小放進 64px 高的帶子裡，五款同高，下面不跳） -->
-          <div class="relative h-16 overflow-hidden">
-            <div class="absolute left-0 top-0 w-[139%] origin-top-left scale-[0.72]">
-              <div v-if="look === 'season' && season" class="relative h-[90px]">
-                <SeasonDecor :season="season" variant="cozy" part="top" />
-              </div>
-              <div v-else class="px-4 pt-3"><ThemeBand :theme="theme" :trinkets="TRINKETS" summary="1 天・4 站" /></div>
-            </div>
-          </div>
-
-          <div class="px-4">
-            <p class="hs-crumb text-mini font-mono-num text-[#4A6B5D]">釜山 · 第 1 天</p>
-            <p class="hs-title text-card font-bold text-[#1E3240]">落地就出發，一路往東玩</p>
-          </div>
-
-          <!-- 迷你路線圖：亂排（灰虛線，輕脈動）vs 直直走（實線，進場描繪） -->
-          <div class="hs-map relative mx-4 mt-2 rounded-xl border border-[#D7E1E8] bg-white">
-            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 pt-2">
-              <span class="hs-status inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-mini font-semibold transition-colors duration-300" :class="smooth ? 'bg-[#E3ECE6] text-[#2F6B4F]' : 'bg-[#FDF0E4] text-[#9A5B1E]'">{{ smooth ? (savedText ? `✓ 省下${savedText}` : '✓ 已順路') : (savedText ? `⚠ 多繞${savedText}` : '⚠ 亂排會來回跑') }}</span>
-              <button type="button" role="switch" :aria-checked="smooth" aria-label="一鍵順路" class="hs-toggle inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-mini font-semibold transition-colors duration-200" :class="smooth ? 'border-[#1E3240] bg-[#1E3240] text-white' : 'border-[#D7E1E8] bg-white text-[#1E3240]'" @click="toggleSmooth">
-                一鍵順路
-                <span class="relative inline-block h-4 w-7 rounded-full transition-colors duration-200" :class="smooth ? 'bg-[#7FB69E]' : 'bg-[#D7E1E8]'"><span class="hs-knob absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all duration-200" :class="smooth ? 'left-[14px]' : 'left-0.5'" /></span>
-              </button>
-            </div>
-            <svg :viewBox="`0 0 ${W} ${H}`" class="block w-full">
-              <path :d="`M0 ${H - 18} C 90 ${H - 30}, 200 ${H - 6}, ${W} ${H - 26} L ${W} ${H} L 0 ${H} Z`" fill="#DCEBF5" />
-              <path :d="messyPath" class="hs-messy" fill="none" :stroke="smooth ? '#D3DCE3' : '#C47B3A'" stroke-width="2" stroke-dasharray="5 5" />
-              <path v-if="smooth" :key="`smooth-${smooth}`" :d="smoothPath" class="hs-line" fill="none" stroke="#1E3240" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
-              <g v-for="(p, i) in pts" :key="i" class="hs-pin" :style="{ '--d': `${400 + i * 260}ms` }">
-                <circle :cx="p.x" :cy="p.y" r="9" fill="#1E3240" />
-                <text :x="p.x" :y="p.y + 3.5" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">{{ smooth ? i + 1 : MESSY_ORDER.indexOf(i) + 1 }}</text>
-                <text :x="p.x" :y="p.y - 13" text-anchor="middle" font-size="11" font-weight="700" fill="#1E3240">{{ STOPS[i].short }}</text>
-              </g>
-            </svg>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-[#E6EEF3] px-3 py-1.5 text-mini">
-              <span class="inline-flex items-center gap-1 whitespace-nowrap font-bold text-[#1E3240]"><span class="inline-block h-[3px] w-4 rounded bg-[#1E3240]" />直直走・不走回頭路</span>
-              <span class="inline-flex items-center gap-1 whitespace-nowrap text-[#566C7C]"><span class="inline-block w-4 border-t-2 border-dashed" :class="smooth ? 'border-[#D3DCE3]' : 'border-[#C47B3A]'" />亂排會來回跑</span>
-            </div>
-          </div>
-
-          <!-- 排好的時間卡（前兩站）：依序錯開滑入 -->
-          <div class="space-y-2 px-4 pt-2.5 pb-4">
-            <div
-              v-for="(s, i) in displayStops"
-              class="hs-card hs-stagger flex items-center gap-2.5 rounded-xl border border-[#D7E1E8] bg-white px-3 py-2"
-              :style="{ '--d': `${i * 45}ms` }" :key="`${smooth}-${s.name}`"
-            >
-              <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3240] text-mini font-bold text-white">{{ i + 1 }}</span>
-              <div class="min-w-0">
-                <p class="font-mono-num text-mini font-semibold text-[#566C7C]">{{ s.time }}<template v-if="s.tag"> · {{ s.tag }}</template></p>
-                <p class="truncate text-desc font-bold text-[#1E3240]">{{ s.name }}</p>
-              </div>
-            </div>
-            <p class="hs-more hs-stagger text-center text-mini text-[#566C7C]" style="--d: 1060ms">…再 2 站，時間和交通都幫你算好</p>
-          </div>
-        </div>
-      </Transition>
-    </div>
-
-    <!-- 風格標籤：手機單排可橫滑、桌機換行置中（不超出右欄）；選中＝深森林炭底白字＋色點（跟主按鈕同調），未選＝炭褐線框膠囊 -->
-    <div class="-mx-5 mt-3 overflow-x-auto px-5 pb-1 no-scrollbar md:mx-0 md:overflow-visible md:px-0">
-      <div class="mx-auto flex w-max flex-nowrap items-center gap-1.5 md:w-auto md:flex-wrap md:justify-center" role="radiogroup" aria-label="手冊風格預覽">
+  <div class="relative rounded-[28px] border-[2.5px] border-[#3D2C24] bg-[#233034] px-4 pb-6 pt-4 shadow-[0_5px_0_#3D2C24] sm:px-6 sm:pb-8">
+    <!-- 展示檯頂部輕量標題列與桌機左右滑動鍵 -->
+    <div class="flex items-center justify-between gap-3 pb-3.5 text-mini font-semibold text-[#FAF8F3]/70">
+      <span class="inline-flex items-center gap-2">
+        <span class="h-2 w-2 rounded-full bg-[#E26D5C]" aria-hidden="true" />
+        <span class="h-2 w-2 rounded-full bg-[#F5E6C4]" aria-hidden="true" />
+        <span class="h-2 w-2 rounded-full bg-[#5E806C]" aria-hidden="true" />
+        <span class="ml-0.5">5 款出門手冊成品實拍（點任一張放大）</span>
+      </span>
+      <div class="hidden items-center gap-1.5 sm:flex">
         <button
-          v-for="l in looks"
-          :key="l.id"
           type="button"
-          role="radio"
-          :aria-checked="look === l.id"
-          class="hs-chip inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[#3D2C24] px-3 text-mini"
-          :class="look === l.id ? 'bg-[#233034] font-bold text-white' : 'bg-white text-[#3D2C24] hover:bg-[#FAF8F3]'"
-          @click="pick(l.id)"
+          aria-label="往左看手冊"
+          class="flex h-8 w-8 items-center justify-center rounded-full border border-[#FAF8F3]/25 bg-[#FAF8F3]/10 text-[#FAF8F3] transition hover:bg-[#FAF8F3]/20"
+          @click="scrollTrack(-1)"
         >
-          <span class="inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: l.dot }" />{{ l.label }}
+          ←
+        </button>
+        <button
+          type="button"
+          aria-label="往右看手冊"
+          class="flex h-8 w-8 items-center justify-center rounded-full border border-[#FAF8F3]/25 bg-[#FAF8F3]/10 text-[#FAF8F3] transition hover:bg-[#FAF8F3]/20"
+          @click="scrollTrack(1)"
+        >
+          →
         </button>
       </div>
     </div>
+
+    <!-- 5 張等比例原汁原味華麗手冊橫排展示（等高端正、無膠囊、不扇形） -->
+    <div
+      ref="trackRef"
+      class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-1 no-scrollbar sm:gap-5"
+    >
+      <button
+        v-for="p in POSTERS"
+        :key="p.id"
+        type="button"
+        class="showcase-poster group relative shrink-0 snap-center overflow-hidden rounded-[22px] border-[2.5px] border-[#3D2C24] bg-[#FAF8F3] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E6C4]"
+        :aria-label="`放大預覽：${p.name}（${p.city}）`"
+        @click="openPreview(p)"
+      >
+        <div class="poster-scale-box pointer-events-none">
+          <!-- 1. 立體手工剪紙（活頁孔洞＋紙膠帶斜貼＋疊壓色紙＋微斜便條） -->
+          <div v-if="p.id === 'papercut'" class="flex h-full flex-col bg-[#F3EFE6] text-[#2F3530]">
+            <div class="binder-holes">
+              <span v-for="n in 8" :key="n" class="binder-hole" />
+            </div>
+            <div class="flex flex-1 flex-col space-y-3 p-4 pb-5 pt-1.5">
+              <div class="relative pb-9">
+                <span class="absolute -top-1 left-12 z-20 h-4 w-16 -rotate-6 bg-[#E6C88B]/85 shadow-sm" aria-hidden="true" />
+                <div class="-rotate-[0.8deg] rounded-xl bg-white p-1.5 shadow-md">
+                  <img src="/illustrations/themes/papercut.jpg" alt="" class="block h-44 w-full rounded-lg object-cover" loading="eager" decoding="async" />
+                </div>
+                <div class="absolute bottom-0 right-1 z-20 flex w-[84%] rotate-[0.8deg] items-center justify-between gap-2 rounded-xl bg-[#2E5244] px-3.5 py-2.5 text-[#FAF8F3] shadow-lg">
+                  <div class="min-w-0">
+                    <p class="font-mono text-[10px] text-[#E6C88B]">HOKKAIDO・01/15 – 01/20</p>
+                    <p class="truncate text-sm font-extrabold">小樽雪夜運河與湯咖哩</p>
+                  </div>
+                  <span class="shrink-0 font-mono text-xs font-bold text-[#E6C88B]">6D5N</span>
+                </div>
+              </div>
+              <div class="flex-1 space-y-2 pt-0.5">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span class="text-[#2E5244]">第 2 天剪貼筆記</span>
+                  <span class="text-[#737A74]">JR 電車</span>
+                </div>
+                <div class="space-y-2">
+                  <div class="-rotate-[0.6deg] rounded-xl bg-white px-3.5 py-2.5 shadow-sm">
+                    <p class="font-mono text-xs font-bold text-[#2E5244]">13:00 – 16:30</p>
+                    <p class="mt-0.5 text-sm font-extrabold">小樽運河・紅磚倉庫點燈</p>
+                    <p class="text-xs text-[#737A74]">煤氣燈 16:00 點亮・JR 快速 35 分</p>
+                  </div>
+                  <div class="rotate-[0.6deg] rounded-xl bg-[#FBF4E4] px-3.5 py-2.5 shadow-sm">
+                    <p class="font-mono text-xs font-bold text-[#B8503C]">17:30・晚餐</p>
+                    <p class="mt-0.5 text-sm font-extrabold">札幌 Garaku 湯咖哩</p>
+                    <p class="text-xs text-[#737A74]">今晚住大通公園飯店</p>
+                  </div>
+                </div>
+              </div>
+              <div class="flex justify-between pt-1 text-[11px] text-[#737A74]">
+                <span class="font-bold text-[#2F3530]">直直走 SmoothWay</span>
+                <span>時間為估算參考</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Q 版航空明信片（航空斜紋＋Q 版大插畫＋明信片左右雙欄＋鋸齒郵票） -->
+          <div v-else-if="p.id === 'kawaii-craft'" class="flex h-full flex-col justify-between bg-[#FFFDF7] text-[#3D2C24]">
+            <div>
+              <div class="airmail-stripe" />
+              <div class="px-4 pt-3.5">
+                <div class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] bg-[#FFFDF7] shadow-[3px_3px_0_#3D2C24]">
+                  <img src="/illustrations/themes/kawaii-craft.jpg" alt="" class="block h-44 w-full object-cover" loading="eager" decoding="async" />
+                </div>
+              </div>
+              <div class="space-y-3 p-4">
+                <div class="grid grid-cols-12 gap-3 pt-1">
+                  <div class="col-span-7 space-y-2.5 border-r border-dashed border-[#3D2C24]/25 pr-3">
+                    <div>
+                      <p class="font-mono text-[10px] font-extrabold text-[#0E8FA8]">POSTCARD・D2</p>
+                      <p class="mt-0.5 text-sm font-black leading-snug">古宇利大橋＆美國村</p>
+                    </div>
+                    <div class="divide-y divide-[#3D2C24]/20 border-y border-[#3D2C24]/20 text-xs">
+                      <div class="space-y-0.5 py-2">
+                        <p class="font-black text-[#0E8FA8]">10:30 古宇利蝦蝦飯</p>
+                        <p class="text-[11px] text-[#736862]">過橋海景餐車</p>
+                      </div>
+                      <div class="space-y-0.5 py-2">
+                        <p class="font-black text-[#F27457]">16:30 美國村夕陽</p>
+                        <p class="text-[11px] text-[#736862]">今晚住恩納村海濱飯店</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-span-5 flex flex-col justify-between space-y-3">
+                    <div class="postage-stamp w-20 rotate-2 self-end px-2 py-2 text-center">
+                      <p class="font-mono text-[9px] font-black leading-none">OKINAWA</p>
+                      <p class="mt-1 font-mono text-xs font-black text-[#F27457]">06/12</p>
+                      <p class="mt-0.5 font-mono text-[9px] text-[#736862]">4D3N</p>
+                    </div>
+                    <div class="space-y-1.5 pt-2 font-mono text-[10px] text-[#736862]">
+                      <p class="border-b border-[#3D2C24]/25 pb-0.5">TO: 旅伴們</p>
+                      <p class="border-b border-[#3D2C24]/25 pb-0.5">沖繩自駕團</p>
+                      <p class="border-b border-[#3D2C24]/25 pb-0.5">直直走 SmoothWay</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="airmail-stripe" />
+          </div>
+
+          <!-- 3. 日系電影劇照（滿版貼頂暮色大圖＋暗部字幕＋深色場記表） -->
+          <div v-else-if="p.id === 'cinema'" class="flex h-full flex-col bg-[#111113] text-[#F5F2EB]">
+            <div class="relative">
+              <img src="/illustrations/themes/cinema.jpg" alt="" class="block h-64 w-full object-cover" loading="eager" decoding="async" />
+              <div class="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/65 to-transparent" />
+              <div class="absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-[#111113] via-black/60 to-transparent px-4 pb-4 pt-16">
+                <p class="font-mono text-[11px] tracking-[0.2em] text-[#E59A4B]">KYOTO AUTUMN・11/20 – 11/24</p>
+                <p class="font-editorial text-xl font-bold leading-snug text-white">京都暮色：楓紅與白川燈火</p>
+                <p class="font-editorial pt-0.5 text-xs text-white/85">「黃昏點燈時，沿著水岸慢慢走。」</p>
+              </div>
+            </div>
+            <div class="flex flex-1 flex-col justify-between space-y-4 px-4 pb-5 pt-2">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono font-bold text-[#E59A4B]">SCENE 02</span>
+                  <span class="font-mono text-[#8A847C]">2 SCENES</span>
+                </div>
+                <div class="divide-y divide-white/10 border-y border-white/15">
+                  <div class="flex gap-3 py-3">
+                    <span class="shrink-0 font-mono text-xs text-[#E59A4B]">15:30</span>
+                    <div>
+                      <p class="font-editorial text-sm font-bold">祇園白川・楓紅町家散步</p>
+                      <p class="mt-0.5 text-xs text-[#A19B92]">等 16:40 夕陽與燈籠亮起・步行 10 分</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-3 py-3">
+                    <span class="shrink-0 font-mono text-xs text-[#E59A4B]">18:00</span>
+                    <div>
+                      <p class="font-editorial text-sm font-bold">先斗町 鴨川京料理晚餐</p>
+                      <p class="mt-0.5 text-xs text-[#A19B92]">今晚住京都三條町家旅宿</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex justify-between font-mono text-[10px] text-[#8A847C]">
+                <span>A SMOOTHWAY TRAVEL FILM</span>
+                <span>EST. TIME</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. 雙段式登機證（TPE ✈ KIX＋半圓撕票虛線＋底部條碼） -->
+          <div v-else-if="p.id === 'boarding-pass'" class="flex h-full flex-col justify-center bg-[#DDE4EC] p-4 text-[#142E4C]">
+            <div class="overflow-hidden rounded-2xl border border-[#142E4C]/15 bg-white shadow-md">
+              <div class="flex items-center justify-between bg-[#142E4C] px-4 py-3 text-white">
+                <span class="font-mono text-xs font-bold tracking-widest">SMOOTHWAY AIR</span>
+                <span class="font-mono text-xs font-bold text-[#F59E0B]">DAY 3 / 5</span>
+              </div>
+              <div class="space-y-3 px-4 py-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-mono text-[10px] text-[#64748B]">FROM</p>
+                    <p class="font-mono text-2xl font-black leading-none">TPE</p>
+                    <p class="mt-0.5 text-[11px] text-[#64748B]">台北桃園</p>
+                  </div>
+                  <div class="flex flex-1 flex-col items-center px-2">
+                    <span class="text-sm text-[#E85D2A]">✈</span>
+                    <div class="my-1 w-full border-t border-dashed border-[#94A3B8]" />
+                    <span class="font-mono text-[10px] text-[#64748B]">5 天 4 夜</span>
+                  </div>
+                  <div class="text-right">
+                    <p class="font-mono text-[10px] text-[#64748B]">TO</p>
+                    <p class="font-mono text-2xl font-black leading-none">KIX</p>
+                    <p class="mt-0.5 text-[11px] text-[#64748B]">大阪・京都</p>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 text-center">
+                  <div>
+                    <p class="font-mono text-[10px] text-[#64748B]">日期</p>
+                    <p class="font-mono text-xs font-extrabold">12/30</p>
+                  </div>
+                  <div class="border-x border-[#E2E8F0]">
+                    <p class="font-mono text-[10px] text-[#64748B]">最晚出發</p>
+                    <p class="font-mono text-xs font-extrabold text-[#E85D2A]">19:20</p>
+                  </div>
+                  <div>
+                    <p class="font-mono text-[10px] text-[#64748B]">總站數</p>
+                    <p class="font-mono text-xs font-extrabold">2 站</p>
+                  </div>
+                </div>
+              </div>
+              <div class="bp-tear space-y-3 px-4 py-3.5">
+                <div class="divide-y divide-dashed divide-[#CBD5E1]">
+                  <div class="flex gap-2.5 py-2">
+                    <span class="pt-0.5 font-mono text-xs font-black">09:00</span>
+                    <div>
+                      <p class="text-sm font-extrabold">日本環球影城 (USJ)</p>
+                      <p class="text-xs text-[#64748B]">停留至 19:30・電車 25 分</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-2.5 py-2">
+                    <span class="pt-0.5 font-mono text-xs font-black text-[#E85D2A]">19:45</span>
+                    <div>
+                      <p class="text-sm font-extrabold">九州らーめん亀王 道頓堀店</p>
+                      <p class="text-xs text-[#64748B]">今晚住難波道頓堀飯店</p>
+                    </div>
+                  </div>
+                </div>
+                <div class="space-y-1 pt-2">
+                  <svg :viewBox="`0 0 ${barcodeRects.totalW} 28`" class="h-7 w-full" preserveAspectRatio="none" aria-hidden="true">
+                    <rect v-for="(r, idx) in barcodeRects.list" :key="idx" :x="r.x" y="0" :width="r.w" height="28" fill="#142E4C" />
+                  </svg>
+                  <div class="flex justify-between font-mono text-[10px] text-[#64748B]">
+                    <span>SMOOTHWAY-KIX-D03</span>
+                    <span>ESTIMATED TIME</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. 極簡細線折頁（直排「春櫻紀行」＋圖文左右穿插留白） -->
+          <div v-else class="flex h-full flex-col justify-between bg-[#FAF8F3] p-6 text-[#3D2C24]">
+            <div class="space-y-5">
+              <div class="flex items-start justify-between gap-3 border-b border-[#3D2C24]/20 pb-4 pt-1">
+                <div class="space-y-1.5">
+                  <p class="text-[11px] font-medium tracking-[0.2em] text-[#4A6B5D]">KYOTO SPRING・04/02 – 04/06</p>
+                  <p class="font-editorial text-[24px] font-bold leading-[1.25]">哲學之道與鴨川，<br>春櫻慢慢走。</p>
+                </div>
+                <p class="vertical-text font-editorial shrink-0 border-l border-[#3D2C24]/20 py-0.5 pl-2 text-xs text-[#736862]">春櫻紀行</p>
+              </div>
+              <div class="grid grid-cols-12 items-center gap-3">
+                <div class="col-span-6 space-y-1">
+                  <p class="font-editorial text-xl font-bold leading-none">09:00</p>
+                  <p class="pt-0.5 text-sm font-bold">哲學之道・銀閣寺</p>
+                  <p class="text-xs leading-relaxed text-[#736862]">早晨人少，沿櫻花水渠散步 15 分往南禪寺。</p>
+                </div>
+                <div class="col-span-6">
+                  <img src="/illustrations/themes/editorial-line.jpg" alt="" class="h-36 w-full select-none object-contain mix-blend-multiply" loading="lazy" decoding="async" />
+                </div>
+              </div>
+              <hr class="border-[#3D2C24]/15">
+              <div class="grid grid-cols-[68px_1fr] items-start gap-3">
+                <div>
+                  <p class="font-editorial text-xl font-bold leading-none text-[#4A6B5D]">12:00</p>
+                  <p class="mt-1 text-[11px] text-[#4A6B5D]">午餐預約</p>
+                </div>
+                <div class="space-y-0.5">
+                  <p class="text-sm font-bold">南禪寺 順正湯豆腐</p>
+                  <p class="text-xs text-[#736862]">窗邊庭園賞櫻・今晚住京都河原町四條飯店。</p>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-between border-t border-[#3D2C24]/15 pt-3 text-[11px] text-[#736862]">
+              <span class="font-editorial font-bold text-[#3D2C24]">直直走 SmoothWay</span>
+              <span>時間為估算參考</span>
+            </div>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <!-- 點任一張成品圖放大預覽（使用共用的 BottomSheet，禁止手刻 fixed） -->
+    <BottomSheet
+      :open="Boolean(previewPoster)"
+      :title="previewPoster ? `${previewPoster.name}・${previewPoster.city}` : ''"
+      max-width="440px"
+      @close="previewPoster = null"
+    >
+      <div v-if="previewPoster" data-scroll-lock-allow class="space-y-4 overflow-y-auto overscroll-contain pb-2">
+        <div class="mx-auto w-full max-w-[370px] overflow-hidden rounded-[22px] border-2 border-[#3D2C24] shadow-[0_4px_0_#3D2C24]">
+          <!-- 重用同款 100% 原尺寸預覽 -->
+          <div v-if="previewPoster.id === 'papercut'" class="flex flex-col bg-[#F3EFE6] text-[#2F3530]">
+            <div class="binder-holes"><span v-for="n in 8" :key="n" class="binder-hole" /></div>
+            <div class="space-y-3 p-4 pb-5 pt-1.5">
+              <div class="relative pb-9">
+                <span class="absolute -top-1 left-12 z-20 h-4 w-16 -rotate-6 bg-[#E6C88B]/85 shadow-sm" aria-hidden="true" />
+                <div class="-rotate-[0.8deg] rounded-xl bg-white p-1.5 shadow-md">
+                  <img src="/illustrations/themes/papercut.jpg" alt="北海道小樽雪景立體剪紙" class="block h-44 w-full rounded-lg object-cover" />
+                </div>
+                <div class="absolute bottom-0 right-1 z-20 flex w-[84%] rotate-[0.8deg] items-center justify-between gap-2 rounded-xl bg-[#2E5244] px-3.5 py-2.5 text-[#FAF8F3] shadow-lg">
+                  <div class="min-w-0">
+                    <p class="font-mono text-[10px] text-[#E6C88B]">HOKKAIDO・01/15 – 01/20</p>
+                    <p class="truncate text-sm font-extrabold">小樽雪夜運河與湯咖哩</p>
+                  </div>
+                  <span class="shrink-0 font-mono text-xs font-bold text-[#E6C88B]">6D5N</span>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div class="-rotate-[0.6deg] rounded-xl bg-white px-3.5 py-2.5 shadow-sm">
+                  <p class="font-mono text-xs font-bold text-[#2E5244]">13:00 – 16:30</p>
+                  <p class="mt-0.5 text-sm font-extrabold">小樽運河・紅磚倉庫點燈</p>
+                  <p class="text-xs text-[#737A74]">煤氣燈 16:00 點亮・JR 快速 35 分</p>
+                </div>
+                <div class="rotate-[0.6deg] rounded-xl bg-[#FBF4E4] px-3.5 py-2.5 shadow-sm">
+                  <p class="font-mono text-xs font-bold text-[#B8503C]">17:30・晚餐</p>
+                  <p class="mt-0.5 text-sm font-extrabold">札幌 Garaku 湯咖哩</p>
+                  <p class="text-xs text-[#737A74]">今晚住大通公園飯店</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="previewPoster.id === 'kawaii-craft'" class="bg-[#FFFDF7] text-[#3D2C24]">
+            <div class="airmail-stripe" />
+            <div class="px-4 pt-3.5">
+              <div class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] shadow-[3px_3px_0_#3D2C24]">
+                <img src="/illustrations/themes/kawaii-craft.jpg" alt="沖繩海島 Q 版文創插畫" class="block h-44 w-full object-cover" />
+              </div>
+            </div>
+            <div class="grid grid-cols-12 gap-3 p-4">
+              <div class="col-span-7 space-y-2 border-r border-dashed border-[#3D2C24]/25 pr-3">
+                <p class="font-mono text-[10px] font-extrabold text-[#0E8FA8]">POSTCARD・D2</p>
+                <p class="text-sm font-black">古宇利大橋＆美國村</p>
+                <div class="divide-y divide-[#3D2C24]/20 border-y border-[#3D2C24]/20 text-xs">
+                  <div class="py-2"><p class="font-black text-[#0E8FA8]">10:30 古宇利蝦蝦飯</p><p class="text-[11px] text-[#736862]">過橋海景餐車</p></div>
+                  <div class="py-2"><p class="font-black text-[#F27457]">16:30 美國村夕陽</p><p class="text-[11px] text-[#736862]">今晚住恩納村海濱飯店</p></div>
+                </div>
+              </div>
+              <div class="col-span-5 flex flex-col justify-between">
+                <div class="postage-stamp w-20 rotate-2 self-end px-2 py-2 text-center">
+                  <p class="font-mono text-[9px] font-black leading-none">OKINAWA</p>
+                  <p class="mt-1 font-mono text-xs font-black text-[#F27457]">06/12</p>
+                  <p class="mt-0.5 font-mono text-[9px] text-[#736862]">4D3N</p>
+                </div>
+                <div class="space-y-1.5 pt-2 font-mono text-[10px] text-[#736862]">
+                  <p class="border-b border-[#3D2C24]/25 pb-0.5">TO: 旅伴們</p>
+                  <p class="border-b border-[#3D2C24]/25 pb-0.5">沖繩自駕團</p>
+                </div>
+              </div>
+            </div>
+            <div class="airmail-stripe" />
+          </div>
+
+          <div v-else-if="previewPoster.id === 'cinema'" class="bg-[#111113] text-[#F5F2EB]">
+            <div class="relative">
+              <img src="/illustrations/themes/cinema.jpg" alt="京都秋日暮色動畫電影劇照" class="block h-60 w-full object-cover" />
+              <div class="absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-[#111113] via-black/60 to-transparent px-4 pb-4 pt-14">
+                <p class="font-mono text-[11px] tracking-[0.2em] text-[#E59A4B]">KYOTO AUTUMN・11/20 – 11/24</p>
+                <p class="font-editorial text-xl font-bold text-white">京都暮色：楓紅與白川燈火</p>
+                <p class="font-editorial text-xs text-white/85">「黃昏點燈時，沿著水岸慢慢走。」</p>
+              </div>
+            </div>
+            <div class="divide-y divide-white/10 px-4 pb-4 pt-1">
+              <div class="flex gap-3 py-2.5"><span class="font-mono text-xs text-[#E59A4B]">15:30</span><div><p class="font-editorial text-sm font-bold">祇園白川・楓紅町家散步</p><p class="text-xs text-[#A19B92]">等 16:40 夕陽與燈籠亮起</p></div></div>
+              <div class="flex gap-3 py-2.5"><span class="font-mono text-xs text-[#E59A4B]">18:00</span><div><p class="font-editorial text-sm font-bold">先斗町 鴨川京料理晚餐</p><p class="text-xs text-[#A19B92]">今晚住京都三條町家旅宿</p></div></div>
+            </div>
+          </div>
+
+          <div v-else-if="previewPoster.id === 'boarding-pass'" class="bg-[#DDE4EC] p-4 text-[#142E4C]">
+            <div class="overflow-hidden rounded-2xl border border-[#142E4C]/15 bg-white shadow-md">
+              <div class="flex items-center justify-between bg-[#142E4C] px-4 py-3 text-white">
+                <span class="font-mono text-xs font-bold tracking-widest">SMOOTHWAY AIR</span>
+                <span class="font-mono text-xs font-bold text-[#F59E0B]">DAY 3 / 5</span>
+              </div>
+              <div class="space-y-3 px-4 py-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div><p class="font-mono text-[10px] text-[#64748B]">FROM</p><p class="font-mono text-2xl font-black leading-none">TPE</p></div>
+                  <div class="flex flex-1 flex-col items-center px-2"><span class="text-sm text-[#E85D2A]">✈</span><div class="my-1 w-full border-t border-dashed border-[#94A3B8]" /></div>
+                  <div class="text-right"><p class="font-mono text-[10px] text-[#64748B]">TO</p><p class="font-mono text-2xl font-black leading-none">KIX</p></div>
+                </div>
+              </div>
+              <div class="bp-tear space-y-2.5 px-4 py-3.5">
+                <div class="divide-y divide-dashed divide-[#CBD5E1]">
+                  <div class="flex gap-2.5 py-2"><span class="font-mono text-xs font-black">09:00</span><div><p class="text-sm font-extrabold">日本環球影城 (USJ)</p><p class="text-xs text-[#64748B]">停留至 19:30・電車 25 分</p></div></div>
+                  <div class="flex gap-2.5 py-2"><span class="font-mono text-xs font-black text-[#E85D2A]">19:45</span><div><p class="text-sm font-extrabold">九州らーめん亀王 道頓堀店</p><p class="text-xs text-[#64748B]">今晚住難波道頓堀飯店</p></div></div>
+                </div>
+                <svg :viewBox="`0 0 ${barcodeRects.totalW} 28`" class="h-7 w-full pt-1" preserveAspectRatio="none" aria-hidden="true">
+                  <rect v-for="(r, idx) in barcodeRects.list" :key="idx" :x="r.x" y="0" :width="r.w" height="28" fill="#142E4C" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="space-y-4 bg-[#FAF8F3] p-5 text-[#3D2C24]">
+            <div class="flex items-start justify-between gap-3 border-b border-[#3D2C24]/20 pb-3">
+              <div>
+                <p class="text-[11px] font-medium tracking-[0.2em] text-[#4A6B5D]">KYOTO SPRING・04/02 – 04/06</p>
+                <p class="font-editorial mt-1 text-[22px] font-bold leading-snug">哲學之道與鴨川，<br>春櫻慢慢走。</p>
+              </div>
+              <p class="vertical-text font-editorial shrink-0 border-l border-[#3D2C24]/20 pl-2 text-xs text-[#736862]">春櫻紀行</p>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-3">
+              <div class="col-span-6 space-y-1">
+                <p class="font-editorial text-xl font-bold">09:00</p>
+                <p class="text-sm font-bold">哲學之道・銀閣寺</p>
+                <p class="text-xs text-[#736862]">早晨人少，沿櫻花水渠散步。</p>
+              </div>
+              <div class="col-span-6">
+                <img src="/illustrations/themes/editorial-line.jpg" alt="京都春櫻手繪插畫" class="h-32 w-full object-contain mix-blend-multiply" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-ink doodle-press h-12 w-full text-body font-bold"
+          @click="startWithPoster"
+        >
+          免費做我的出門手冊
+          <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
+        </button>
+      </div>
+    </BottomSheet>
   </div>
 </template>
 
 <style scoped>
-/* ── 動態參數（時間／曲線／延遲都在這裡調） ──
- * 進場：直直走實線 1.1s 描繪（延遲 300ms）→ 站點圓點依序冒出（--d：400ms 起每站 +260ms）
- *       → 下方時間卡錯開滑入（--d：900ms 起每張 +80ms），亂排虛線 2.4s 輕脈動
- * 換風格：內頁 out 100ms、in 260ms 交叉淡入＋上移 6px；卡片背景色 260ms 漸變
- * 只有 transform／opacity／stroke-dashoffset 在動，不觸發版面重排 */
-.hs-book { transition: background-color 220ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out; }
-.hs-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.hs-line { animation: hs-draw 0.9s cubic-bezier(0.33, 1, 0.68, 1) forwards; }
-.hs-pin, .hs-stagger { opacity: 0; }
-.hs-pin { transform-box: fill-box; transform-origin: center; }
-.hs-in .hs-pin { animation: hs-pop 320ms var(--d) cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-.hs-card { animation: hs-rise 320ms var(--d) ease-out both; }
-.hs-in .hs-stagger { animation: hs-rise 320ms var(--d) ease-out forwards; }
-.hs-in .hs-messy { animation: hs-pulse 2.4s 1.4s ease-in-out infinite; }
-@keyframes hs-draw { to { stroke-dashoffset: 0; } }
-@keyframes hs-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
-@keyframes hs-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes hs-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-.hs-swap-enter-active { transition: opacity 260ms ease-out, transform 260ms ease-out; }
-.hs-swap-leave-active { transition: opacity 100ms ease-in; }
-.hs-swap-enter-from { opacity: 0; transform: translateY(6px); }
-.hs-swap-leave-to { opacity: 0; }
-/* 風格標籤：hover 微幅上浮、按下回彈 */
-.hs-chip { transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 160ms ease-out; }
-.hs-chip:hover { transform: translateY(-1px); }
-.hs-chip:active { transform: scale(0.96); }
-@media (prefers-reduced-motion: reduce) {
-  .hs-book, .hs-chip, .hs-swap-enter-active, .hs-swap-leave-active { transition: none; }
-  .hs-line { stroke-dashoffset: 0; }
-  .hs-pin, .hs-stagger { opacity: 1; }
-  .hs-line, .hs-card, .hs-in .hs-pin, .hs-in .hs-stagger, .hs-in .hs-messy { animation: none; }
-  .hs-status, .hs-toggle, .hs-knob { transition: none; }
-  .hs-chip:hover, .hs-chip:active { transform: none; }
+/* 固定等比例縮放：原版 370×540 縮放到 252×368（手機）／ 266×388（桌機），確保 5 款細節 100% 不跑版、絕不忽高忽低 */
+.showcase-poster {
+  width: 252px;
+  height: 368px;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.3), 0 5px 0 rgba(18, 24, 26, 0.92);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* 季節：紙張底色與字色來自 --sc-*（跟手冊同一套） */
-.hs-season { background: linear-gradient(180deg, var(--sc-bg1), var(--sc-bg2)); }
-.hs-season .hs-title { color: var(--sc-ink); }
-.hs-season .hs-crumb { color: var(--sc-accent); }
-.hs-season .hs-card, .hs-season .hs-map { border-color: var(--sc-card-line); box-shadow: 0 2px 0 var(--sc-card-shadow); }
-/* 5 款主打風格迷你預覽樣式 */
-.hs-editorial-line { background: #faf8f3 !important; }
-.hs-editorial-line .hs-card, .hs-editorial-line .hs-map { border: 1px solid rgba(61, 44, 36, 0.22); box-shadow: none; }
-.hs-kawaii-craft { background: #fffdf7 !important; }
-.hs-kawaii-craft .hs-card, .hs-kawaii-craft .hs-map { border: 2px solid #3d2c24; box-shadow: 3px 3px 0 #3d2c24; }
-.hs-papercut { background: #f3efe6 !important; }
-.hs-papercut .hs-card, .hs-papercut .hs-map { border: 1px solid rgba(47, 53, 48, 0.14); box-shadow: 0 3px 8px rgba(47, 53, 48, 0.1); }
-.hs-boarding-pass { background: #dde4ec !important; }
-.hs-boarding-pass .hs-card, .hs-boarding-pass .hs-map { border: 1.5px solid rgba(20, 46, 76, 0.25); }
-.hs-cinema { background: #111113 !important; }
-.hs-cinema .hs-title, .hs-cinema .hs-more { color: #f5f2eb; }
-.hs-cinema .hs-crumb { color: #e59a4b; }
-.hs-cinema .hs-card, .hs-cinema .hs-map { background: #1d1c20; border: 1px solid rgba(229, 154, 75, 0.35); color: #f5f2eb; }
+.showcase-poster:hover {
+  transform: translateY(-6px);
+}
+.poster-scale-box {
+  width: 370px;
+  height: 540px;
+  transform: scale(0.681);
+  transform-origin: top left;
+}
+@media (min-width: 640px) {
+  .showcase-poster {
+    width: 266px;
+    height: 388px;
+  }
+  .poster-scale-box {
+    transform: scale(0.719);
+  }
+}
+
+.font-editorial {
+  font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', Georgia, serif;
+}
+.vertical-text {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.2em;
+}
+.airmail-stripe {
+  height: 7px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #0e8fa8 0 12px,
+    #fffdf7 12px 20px,
+    #f27457 20px 32px,
+    #fffdf7 32px 40px
+  );
+}
+.postage-stamp {
+  border: 2px dashed #3d2c24;
+  background: #f5e6c4;
+  box-shadow: 2px 2px 0 #3d2c24;
+}
+.binder-holes {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 18px 4px;
+}
+.binder-hole {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #d8d1c4;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.22);
+}
+.bp-tear {
+  position: relative;
+  border-top: 2px dashed #cbd5e1;
+}
+.bp-tear::before,
+.bp-tear::after {
+  content: '';
+  position: absolute;
+  top: -11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #dde4ec;
+}
+.bp-tear::before {
+  left: -26px;
+}
+.bp-tear::after {
+  right: -26px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-poster {
+    transition: none;
+  }
+  .showcase-poster:hover {
+    transform: none;
+  }
+}
 </style>

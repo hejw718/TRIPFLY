@@ -128,69 +128,79 @@ const pasteEntry = ref(false)
 
 <template>
   <div class="home-doodle bg-[#FAF8F3] text-[#3D2C24]">
-    <!-- ==================== 1. 首屏：手機單欄（標題→迷你手冊→按鈕→兩張小卡），桌機 Bento 雙欄 ==================== -->
-    <section class="border-b-[1.5px] border-[#3D2C24] bg-gradient-to-b from-white to-[#FAF8F3]">
-      <div class="mx-auto max-w-5xl px-5 pb-8 pt-6 sm:px-8 sm:pt-10 md:grid md:grid-cols-2 md:items-center md:gap-12 md:py-10">
-        <div class="text-center md:text-left">
-          <h1>
-            <span class="block text-balance text-[30px] font-bold leading-[1.25] sm:text-5xl">直直走，不回頭</span>
-            <span class="mt-2.5 block text-label font-normal leading-relaxed text-[#736862] sm:text-body">不用再重查地圖、自己美編。路線自動排順，一鍵變身專屬出門手冊。</span>
-          </h1>
-
-          <!-- 手機：迷你手冊夾在標題和按鈕中間；桌機移到右欄 -->
-          <div class="mt-5 md:hidden">
-            <HomeHandbookShowcase />
+    <!-- ==================== 1. 首屏（構圖 A）：不對稱文創抬頭 ＋ 深墨青展示檯實拍 5 款華麗出門手冊 ==================== -->
+    <section class="home-hero-paper border-b-[1.5px] border-[#3D2C24]">
+      <div class="mx-auto max-w-6xl px-4 pb-8 pt-7 sm:px-8 sm:pb-12 sm:pt-11">
+        <!-- 上半部：左巨標、右一句話＋1 顆主按鈕（極簡少字少框） -->
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="mb-2 inline-flex items-center gap-2 text-mini font-bold tracking-wider text-[#4A6B5D]">
+              <span class="h-2.5 w-2.5 rounded-full border border-[#3D2C24] bg-[#E26D5C]" aria-hidden="true" />
+              免費旅遊行程規劃・免登入
+            </p>
+            <h1 class="text-balance text-[34px] font-black leading-[1.12] tracking-tight text-[#3D2C24] sm:text-[50px]">
+              直直走，<span class="hero-mark-butter">不回頭</span>
+            </h1>
           </div>
 
-          <div class="mt-6 flex flex-col items-center gap-2 sm:mt-8 md:items-start">
-            <button
-              type="button"
-              data-testid="home-create-trip"
-              class="btn-ink doodle-press h-14 w-full max-w-[300px] px-8 text-body"
-              @click="showCreateTrip = true"
-            >
-              開始排行程
-              <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
-            </button>
-            <p class="text-mini text-[#736862]">7 款手冊風格＋季節裝飾・免登入</p>
-          </div>
-
-          <!-- 次要入口：左右兩張小卡（虛線＝可以貼進來；暖米＝另一個工具） -->
-          <div class="mx-auto mt-6 grid max-w-[440px] grid-cols-2 gap-3 text-left md:mx-0">
-            <button
-              type="button"
-              class="flex flex-col rounded-[24px] border-2 border-dashed border-[#3D2C24] bg-white p-3.5 text-left transition-colors hover:bg-[#FAF8F3]"
-              data-testid="home-paste-trip"
-              @click="pasteEntry = true; showCreateTrip = true"
-            >
-              <span class="block text-desc font-bold">已有行程？貼進來</span>
-              <span class="mt-1 block text-mini leading-relaxed text-[#736862]">照你的時間建好，幫你看哪天太趕。</span>
-              <span class="mt-auto flex flex-wrap gap-1 pt-2.5">
-                <span class="rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2 py-0.5 text-mini">行程文字</span>
-                <span class="rounded-full border border-[#3D2C24] bg-[#DCE7F2] px-2 py-0.5 text-mini">IG 連結</span>
-                <span class="rounded-full border border-[#3D2C24] bg-[#DCEFE0] px-2 py-0.5 text-mini">訂房信</span>
-              </span>
-            </button>
-            <NuxtLink
-              to="/split"
-              class="doodle-card doodle-press flex flex-col !bg-[#F6F1E7] p-3.5"
-              data-testid="home-split"
-            >
-              <img src="/illustrations/home/split.webp" alt="" width="420" height="315" decoding="async" class="mx-auto -mt-1 block h-16 w-auto object-contain" />
-              <span class="mt-1 block text-mini text-[#736862]">只要跟旅伴分帳</span>
-              <span class="block text-desc font-bold">開一本帳本，拍收據自動分 <ArrowRightIcon class="!opacity-100" /></span>
-            </NuxtLink>
+          <div class="sm:max-w-[350px] sm:text-right">
+            <p class="text-body leading-relaxed text-[#736862]">
+              把自由行排順，一鍵做成可以發限動、帶出門的旅行手冊。
+            </p>
+            <div class="mt-4 flex sm:justify-end">
+              <button
+                type="button"
+                data-testid="home-create-trip"
+                class="btn-ink doodle-press h-12 px-7 text-body font-bold"
+                @click="showCreateTrip = true"
+              >
+                免費做我的手冊
+                <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="hidden md:block">
-          <HomeHandbookShowcase />
+        <!-- 下半部：深墨青文創展示檯，橫排 5 款原汁原味華麗出門手冊 -->
+        <div class="mt-7 sm:mt-10">
+          <HomeHandbookShowcase @create="showCreateTrip = true" />
         </div>
       </div>
     </section>
 
     <!-- 2. 我的行程帶（有行程才出現） -->
     <HomeTripBand v-if="mounted" />
+
+    <!-- 2.5 次要工具入口（已有行程貼進來 ＋ 出國分帳，移出第一屏保持首屏聚焦） -->
+    <section class="mx-auto max-w-5xl px-5 pt-7 sm:px-8 sm:pt-9">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <button
+          type="button"
+          class="flex flex-col rounded-[20px] border-2 border-dashed border-[#3D2C24] bg-white p-4 text-left transition-colors hover:bg-[#FAF8F3]"
+          data-testid="home-paste-trip"
+          @click="pasteEntry = true; showCreateTrip = true"
+        >
+          <span class="block text-card font-bold">已有行程？貼進來</span>
+          <span class="mt-1 block text-desc leading-relaxed text-[#736862]">照你的時間建好，幫你看哪天太趕，也能直接換成手冊圖。</span>
+          <span class="mt-auto flex flex-wrap gap-1.5 pt-3">
+            <span class="rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini">行程文字</span>
+            <span class="rounded-full border border-[#3D2C24] bg-[#DCE7F2] px-2.5 py-0.5 text-mini">IG 連結</span>
+            <span class="rounded-full border border-[#3D2C24] bg-[#DCEFE0] px-2.5 py-0.5 text-mini">訂房信</span>
+          </span>
+        </button>
+        <NuxtLink
+          to="/split"
+          class="doodle-card doodle-press flex items-center gap-4 !bg-[#F6F1E7] p-4"
+          data-testid="home-split"
+        >
+          <img src="/illustrations/home/split.webp" alt="" width="420" height="315" loading="lazy" decoding="async" class="h-16 w-20 shrink-0 object-contain" />
+          <div class="min-w-0">
+            <span class="block text-mini text-[#736862]">只要跟旅伴分帳</span>
+            <span class="mt-0.5 block text-card font-bold">開一本帳本，拍收據自動分 <ArrowRightIcon class="!opacity-100" /></span>
+          </div>
+        </NuxtLink>
+      </div>
+    </section>
 
     <!-- ==================== 3. 精選行程（燕麥灰底，左標右連結） ==================== -->
     <section id="itineraries" class="mt-8 border-y-[1.5px] border-[#3D2C24] bg-[#F2EFE9]">
@@ -267,6 +277,27 @@ const pasteEntry = ref(false)
 .card-list-move { transition: transform 240ms ease-out; }
 /* 文創手帳風：首頁字距 0.02em（卡片／按鈕樣式在 main.css 的 doodle-* / btn-ink / btn-line） */
 .home-doodle { letter-spacing: 0.02em; }
+.home-hero-paper {
+  background-color: #FAF8F3;
+  background-image: radial-gradient(rgba(61, 44, 36, 0.085) 1.1px, transparent 1.1px);
+  background-size: 22px 22px;
+}
+.hero-mark-butter {
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+}
+.hero-mark-butter::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: 3px;
+  height: 12px;
+  background: #F5E6C4;
+  border-radius: 999px;
+  z-index: -1;
+}
 @media (prefers-reduced-motion: reduce) {
   .card-list-enter-active, .card-list-move { transition: none; }
 }

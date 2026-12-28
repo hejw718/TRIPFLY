@@ -1,7 +1,7 @@
 <template>
   <div>
-    <!-- 換頁時頂部的品牌綠進度條，避免跳轉時畫面看起來沒反應 -->
-    <NuxtLoadingIndicator color="#4A6B5D" :height="3" :throttle="200" />
+    <!-- 換頁時頂部有感漸層進度條（4px、50ms 即刻反應，避免手機上像沒按到） -->
+    <NuxtLoadingIndicator color="repeating-linear-gradient(to right, #5E806C 0%, #E26D5C 50%, #5E806C 100%)" :height="4" :throttle="50" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
