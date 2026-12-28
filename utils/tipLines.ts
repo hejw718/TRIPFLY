@@ -18,3 +18,11 @@ export function tipLines(tips?: string | null): string[] {
   }
   return lines
 }
+
+/** 站點備註顯示：一句一行；交通段已寫移動方式，備註裡重複的「移動：…」拿掉。
+ *  planner 站卡、公開行程頁、手冊共用同一邏輯，不要各寫一份。 */
+export function noteLines(note?: string | null): string[] {
+  if (!note) return []
+  const cleaned = note.replace(/移動[:：][^。；\n]*[。；]?/g, '').trim()
+  return tipLines(cleaned)
+}

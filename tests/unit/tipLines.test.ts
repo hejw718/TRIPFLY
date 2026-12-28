@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tipLines } from '~/utils/tipLines'
+import { noteLines, tipLines } from '~/utils/tipLines'
 import { PLACES } from '~/data/places'
 import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 
@@ -12,6 +12,14 @@ describe('tipLines', () => {
     ])
     expect(tipLines('')).toEqual([])
     expect(tipLines(undefined)).toEqual([])
+  })
+
+  it('備註一句一行，重複的移動段拿掉', () => {
+    expect(noteLines('這天以中午前落地為範例，航班時間不同就整段往後推。入境、領行李抓1小時，不要一落地就排滿。移動：成田機場站上車，搭京成 Skyliner，約40分鐘。')).toEqual([
+      '這天以中午前落地為範例，航班時間不同就整段往後推',
+      '入境、領行李抓1小時，不要一落地就排滿',
+    ])
+    expect(noteLines('')).toEqual([])
   })
 
   it('池子 tips 不再一坨：資訊可以多，但一行只講一件事', () => {

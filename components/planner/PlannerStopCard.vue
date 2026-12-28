@@ -3,7 +3,7 @@ import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import { formatDurationZh } from "~/utils/routeMath";
 import { stopCategoryIcon } from "~/utils/stopNoteSections";
-import { tipLines } from "~/utils/tipLines";
+import { noteLines as toNoteLines, tipLines } from "~/utils/tipLines";
 import type { Place, PlaceTicketInfo } from "~/types/travel";
 
 const props = defineProps<{
@@ -40,11 +40,7 @@ defineEmits<{
   dragend: [];
 }>();
 // 備註顯示：交通段已寫移動方式，備註裡重複的「移動：…」拿掉；一句一行
-const noteLines = computed(() => {
-  if (!props.note) return []
-  const cleaned = props.note.replace(/移動[:：][^。；\n]*[。；]?/g, '').trim()
-  return tipLines(cleaned)
-})
+const noteLines = computed(() => toNoteLines(props.note))
 </script>
 
 <template>

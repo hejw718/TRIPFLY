@@ -489,7 +489,7 @@ const headerTransportKind = computed(() =>
               <h3 class="text-base font-bold text-[#3E3A39]">
                 {{ item.place.name }}
               </h3>
-              <p class="text-xs text-[#3E3A39]/80 leading-relaxed">
+              <p class="text-xs text-[#3E3A39]/80 leading-relaxed whitespace-pre-line">
                 {{ item.place.summary }}
               </p>
 

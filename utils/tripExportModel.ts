@@ -5,6 +5,7 @@ import { formatOpenHoursLabel } from '~/utils/openHours'
 import { isLocalPlan } from '~/utils/tripKind'
 import { countTripStops } from '~/utils/myTrips'
 import { meetupLabel, sanitizeMeetup } from '~/utils/dayMeetup'
+import { noteLines } from '~/utils/tipLines'
 import { buildPlaceMapLink, type PlaceMapLink } from '~/utils/placeMapLink'
 import {
   computeDayTimeline,
@@ -429,8 +430,8 @@ export function formatTripAsLineText(model: TripExportModel, handbookUrl?: strin
             ? `${stop.time.arrivalTime}–${stop.time.departTime}`
             : ''
         lines.push(`${timeRange} ${tag}${stop.displayName}`.trim())
-        if (stop.note) {
-          lines.push(`   備註：${stop.note}`)
+        for (const line of noteLines(stop.note)) {
+          lines.push(`   備註：${line}`)
         }
         if (stop.segmentToNext) {
           const passText = stop.segmentPass

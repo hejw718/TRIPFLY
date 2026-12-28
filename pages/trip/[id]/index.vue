@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useDayWeather } from "~/composables/useDayWeather";
+import { noteLines } from "~/utils/tipLines";
 import { WEATHER_SOURCE, isRainyDay, rainAmountText } from "~/utils/dayWeather";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { useTripPwaManifest } from "~/composables/usePwaManifest";
@@ -218,7 +219,7 @@ const picturebookDays = computed(() =>
       place: {
         ...stop.place,
         name: stop.displayName,
-        summary: stop.note || stop.place.summary || "",
+        summary: noteLines(stop.note).join("\n") || stop.place.summary || "",
       },
       time: {
         arrivalTime: stop.time.arrivalTime,

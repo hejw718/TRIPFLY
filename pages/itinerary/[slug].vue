@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
+import { noteLines } from "~/utils/tipLines";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
@@ -1604,12 +1605,12 @@ const hasSameRegionRelated = computed(() =>
                     <ShoppingCouponHint
                       :name="`${item.stop.name || ''} ${resolveStopPlace(item.stop.placeId)?.name || ''}`"
                     />
-                    <p v-if="item.stop.note" class="text-sm text-[#54473F] leading-relaxed whitespace-pre-line">
-                      {{ item.stop.note }}
-                    </p>
+                    <div v-if="noteLines(item.stop.note).length" class="text-sm text-[#54473F] leading-relaxed">
+                      <p v-for="(line, li) in noteLines(item.stop.note)" :key="li">{{ line }}</p>
+                    </div>
                     <p
                       v-if="item.stop.insiderTip"
-                      class="text-xs text-[#736862] leading-relaxed pl-3 border-l border-[#C5D8CC]"
+                      class="text-xs text-[#736862] leading-relaxed"
                     >
                       {{ item.stop.insiderTip }}
                     </p>
