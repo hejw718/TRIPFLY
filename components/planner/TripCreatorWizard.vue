@@ -19,7 +19,6 @@ import Time24Input from '~/components/ui/Time24Input.vue'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
 import DateRangeCalendar from '~/components/ui/DateRangeCalendar.vue'
-import CityEditorialIllustration from '~/components/visual/CityEditorialIllustration.vue'
 import TransportModePicker from '~/components/ui/TransportModePicker.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
 import type { BaseCityId } from '~/data/cityCombos'
@@ -325,7 +324,8 @@ function shortcut() {
         <!-- 1 目的地 -->
         <section v-if="current === 'dest'" key="dest" data-testid="wizard-dest">
           <h3 class="text-section font-bold text-[#1E3240]">想去哪裡？</h3>
-          <!-- 城市插畫卡：看圖找城市比讀字快；插畫是站上自己的（CityEditorialIllustration） -->
+          <!-- 城市插畫卡：看圖找城市比讀字快。插畫 public/illustrations/cities/*.webp（站方用 AI 生成、透明底，
+               2026-12-28 裁好；東京燈籠原本的字有錯，已塗掉不放字） -->
           <div class="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="選擇目的地">
             <button
               v-for="city in AUTO_TRIP_CITIES"
@@ -337,9 +337,14 @@ function shortcut() {
               :data-testid="`dest-${city.id}`"
               @click="pickCity(city.id)"
             >
-              <span class="block aspect-[4/3] w-full border-b border-[#E6EEF3] bg-white">
-                <CityEditorialIllustration :city-id="city.id" variant="mini" />
-              </span>
+              <img
+                :src="`/illustrations/cities/${city.id}.webp`"
+                alt=""
+                width="420"
+                height="315"
+                decoding="async"
+                class="block aspect-[4/3] w-full object-contain px-1.5 pt-1.5"
+              />
               <span
                 class="text-desc block px-2 py-1.5 text-center"
                 :class="!isCustomDestination && selectedCity === city.id ? 'font-bold text-[#1E3240]' : 'text-[#3C5464]'"
@@ -348,18 +353,19 @@ function shortcut() {
             <button
               type="button"
               class="flex flex-col overflow-hidden rounded-xl border border-dashed text-left transition-colors"
-              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6] ring-1 ring-[#4A6B5D]/40' : 'border-[#4A6B5D]/60 bg-white hover:bg-[#E3ECE6]/40'"
+              :class="isCustomDestination ? 'border-[#4A6B5D] bg-[#E3ECE6] ring-1 ring-[#4A6B5D]/40' : 'border-[#4A6B5D]/60 bg-[#F4F7F9] hover:border-[#4A6B5D]'"
               :aria-pressed="isCustomDestination"
               data-testid="dest-custom"
               @click="selectCustomDestination"
             >
-              <span class="flex aspect-[4/3] w-full items-center justify-center border-b border-[#E6EEF3] bg-white">
-                <svg viewBox="0 0 120 60" class="w-4/5" fill="none" aria-hidden="true">
-                  <path d="M8 44 C30 44 36 18 58 18 C80 18 86 36 112 30" stroke="#4A6B5D" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6" />
-                  <circle cx="8" cy="44" r="3.5" fill="#4A6B5D" />
-                  <path d="M104 22v16M96 30h16" stroke="#1E3240" stroke-width="2.5" stroke-linecap="round" />
-                </svg>
-              </span>
+              <img
+                src="/illustrations/cities/custom.webp"
+                alt=""
+                width="420"
+                height="315"
+                decoding="async"
+                class="block aspect-[4/3] w-full object-contain px-1.5 pt-1.5"
+              />
               <span class="text-desc block px-2 py-1.5 text-center" :class="isCustomDestination ? 'font-bold text-[#1E3240]' : 'text-[#4A6B5D]'">其他國家</span>
             </button>
           </div>
