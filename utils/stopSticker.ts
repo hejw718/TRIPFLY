@@ -4,44 +4,9 @@
  */
 import { isPlaceAreaName } from '~/utils/placeAreaName'
 
-/** 已換成新版 Q 版粗圓線條插畫的貼紙，帶 ?v=2 避開瀏覽器／CDN 舊圖快取 */
-const V2_STICKERS = new Set([
-  'airplane',
-  'hotel',
-  'train',
-  'bus',
-  'taxi',
-  'suitcase',
-  'theme-park',
-  'castle',
-  'aquarium',
-  'cable-car',
-  'torii',
-  'onsen',
-  'spa',
-  'beach',
-  'night-city',
-  'shopping',
-  'gift-shop',
-  'camera',
-  'coffee',
-  'ramen',
-  'sushi',
-  'yakiniku',
-  'bakery',
-  'ice-cream',
-  'pork-soup',
-  'cold-noodle',
-  'market',
-  'bubble-tea',
-  'fried-chicken',
-  'katsu',
-  'pancake',
-  'matcha'
-])
-
+/** 全部 40 張貼紙皆已換成新版 Q 版粗圓線條插畫，統一帶 ?v=2 避開瀏覽器／CDN 舊圖快取 */
 function stickerPath(name: string): string {
-  return `/illustrations/stickers/${name}.webp${V2_STICKERS.has(name) ? '?v=2' : ''}`
+  return `/illustrations/stickers/${name}.webp?v=2`
 }
 
 const RULES: Array<[string, RegExp]> = [
