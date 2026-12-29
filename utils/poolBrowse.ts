@@ -1,8 +1,10 @@
 import { PLACES } from '~/data/places'
+import { PLACE_PHOTOS } from '~/data/placePhotos'
 import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 import type { Place } from '~/types/travel'
 import { dayTripAreaAt } from '~/data/dayTripAreas'
 import { isPlaceAreaName } from '~/utils/placeAreaName'
+import { formatDurationZh } from '~/utils/routeMath'
 import { matchesSearch } from '~/utils/searchText'
 
 export type PoolKind = 'all' | 'spot' | 'meal' | 'snack'
@@ -67,14 +69,41 @@ export function allPoolPlaces(): PoolPlace[] {
 }
 
 /**
- * 停留時間標籤：未滿一小時寫分鐘，以上換成小時（半小時用 .5）。
- * 池子裡每一站都有 stayMinutes，是「挑站排行程」最直接用得上的數字。
+ * 停留時間標籤：與全站 formatDurationZh 一致（未滿 1 小時寫「45 分鐘」，以上寫「1小時15分」），
+ * 避免出現「1.3 小時」「1.7 小時」這種小數小時。
  */
 export function stayLabel(minutes: number | undefined): string {
   if (!Number.isFinite(minutes) || !minutes || minutes <= 0) return ''
-  if (minutes < 60) return `${minutes} 分鐘`
-  const hours = minutes / 60
-  return `${Number.isInteger(hours) ? hours : hours.toFixed(1)} 小時`
+  return formatDurationZh(minutes)
+}
+
+/**
+ * 卡片清單顯示名稱（不改資料本體，避免影響行程生成）：
+ * 廣藏市場在池子裡同時有商圈版與正餐版，清單顯示層區分用途。
+ */
+const POOL_DISPLAY_NAME_OVERRIDES: Record<string, string> = {
+  'seoul-gwangjang': '廣藏市場邊走邊吃'
+}
+export function poolDisplayName(place: Pick<Place, 'id' | 'name'>): string {
+  return POOL_DISPLAY_NAME_OVERRIDES[place.id] || place.name
+}
+
+/**
+ * 車站短寫法（瘦卡與大卡 meta 行用）：
+ * 保留「站名＋出口」（去掉括號內冗長路線名與步行分鐘），避免把後面的種類切掉。
+ */
+export function poolShortStation(nearestStation?: string): string {
+  const raw = (nearestStation || '').trim()
+  if (!raw) return ''
+  // 多站並列只留第一站（「孔德站（5／6號線）／麻浦站（5號線）」→「孔德站」）
+  const first = raw.split(/\s*[／/]\s*(?=[^）)]*站)/)[0] || raw
+  // 去掉括號內的路線名（如「（2號線）」），保留出口資訊（「聖水站 2號出口」）
+  const compact = first
+    .replace(/[（(][^）)]*線[^）)]*[）)]/g, '')
+    .replace(/步行約?\s*\d+\s*分(鐘)?/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return compact || raw
 }
 
 /**
@@ -113,25 +142,24 @@ export function isPoolTransit(place: Pick<Place, 'category'>): boolean {
   return place.category === '交通樞紐'
 }
 
-/** 卡片右上的分類徽章：種類＋更細的那一層（料理／古蹟類型），兩者相同就只寫一個 */
+/** 卡片右上的分類徽章：種類＋更細的那一層（料理／古蹟類型），去重複字（不出現「點心咖啡・咖啡」） */
 export function poolBadgeLabel(place: PoolPlace): string {
-  const kind = isPoolRestaurant(place) ? '正餐' : isPoolSnack(place) ? '點心咖啡' : '景點'
-  // 餐飲看料理標籤：午晚餐是時段、場景標籤（雨天室內／一人友善…）是情境、
-  // 地名（淺草／函館）是位置，都不是料理，挑到會變成「正餐・一人友善」這種徽章。
-  // 點心先挑甜點／咖啡這類本業標籤，不要被排在前面的地名搶走。
   const SCENE_OR_GENERIC = /^(雨天室內|一人友善|長輩好走|推車友善|必訪|必吃|排隊名店|老店|打卡|購物|夜景|親子|拍照|免費|伴手禮)$/
   const cuisineTags = (place.tags || []).filter(
     (t) => !/^(早|午|晚)餐$/.test(t) && !SCENE_OR_GENERIC.test(t) && t !== place.cityName && t.length <= 6
   )
-  // 正餐細項只認料理字眼：標籤裡只有時段＋地名（湯豆腐嵯峨野只有「嵐山」）
-  // 就只寫「正餐」，不要拿地名充料理。
+  if (isPoolSnack(place)) {
+    const snackDetail = cuisineTags.find((t) => SNACK_TAG.test(t)) || cuisineTags[0]
+    if (!snackDetail || snackDetail === '點心咖啡') return '點心咖啡'
+    // 咖啡／甜點／小吃本身已清楚，不重複冠上「點心咖啡・」
+    if (/^(咖啡|甜點|小吃)$/.test(snackDetail)) return snackDetail
+    return `點心・${snackDetail}`
+  }
+  const kind = isPoolRestaurant(place) ? '正餐' : '景點'
   const CUISINE_TAG = /海鮮|拉麵|居酒屋|烤肉|燒肉|豬排|烏龍|壽司|咖哩|壽喜燒|中式|洋食|天婦羅|鰻魚|成吉思汗|燒鳥|蕎麥|串燒|披薩|湯飯|排骨|黑豬|阿古豬|飯糰|螃蟹|炸雞|鄉土料理|漢堡|啤酒|海膽|涮涮鍋|丼|和牛|牛排|定食|飯捲|韓定食|咖啡|小吃|湯|麵|鍋|餃|餅/
-  const detail =
-    isPoolSnack(place)
-      ? cuisineTags.find((t) => SNACK_TAG.test(t)) || cuisineTags[0]
-      : isPoolRestaurant(place)
-        ? cuisineTags.find((t) => CUISINE_TAG.test(t))
-        : place.category
+  const detail = isPoolRestaurant(place)
+    ? cuisineTags.find((t) => CUISINE_TAG.test(t))
+    : place.category
   return detail && detail !== kind ? `${kind}・${detail}` : kind
 }
 
@@ -160,43 +188,53 @@ export function poolHoursShort(openHours?: string): string {
 export interface PoolRegion {
   id: string
   label: string
+  /** 是否為近郊／衛星聚落（本週精選抽選合計上限 2 個，不反客為主排擠主城市） */
+  isSuburb?: boolean
 }
 
 type RegionDef = PoolRegion & { match: (p: Pick<Place, 'lat' | 'lng'>) => boolean }
 
 const POOL_REGION_DEFS: Record<string, RegionDef[]> = {
   kansai: [
-    { id: 'nara', label: '奈良', match: (p) => p.lat < 34.75 && p.lng >= 135.8 },
+    { id: 'nara', label: '奈良', isSuburb: true, match: (p) => p.lat < 34.75 && p.lng >= 135.8 },
     // 宇治以外，姬路與天橋立・伊根這種要專程跑的近郊也歸這區
-    { id: 'uji', label: '宇治・近郊', match: (p) => p.lng < 135 || p.lat > 35.4 || (p.lat < 34.92 && p.lng >= 135.79) },
+    { id: 'uji', label: '宇治・近郊', isSuburb: true, match: (p) => p.lng < 135 || p.lat > 35.4 || (p.lat < 34.92 && p.lng >= 135.79) },
     { id: 'kobe-arima', label: '神戶・有馬', match: (p) => p.lng < 135.35 },
     { id: 'kyoto', label: '京都', match: (p) => p.lat >= 34.92 },
     { id: 'osaka', label: '大阪', match: () => true }
   ],
   tokyo: [
-    { id: 'fuji', label: '富士山・河口湖', match: (p) => p.lng < 139.1 },
-    { id: 'yokohama-kamakura', label: '橫濱・鎌倉', match: (p) => p.lat < 35.55 },
+    { id: 'fuji', label: '富士山・河口湖', isSuburb: true, match: (p) => p.lng < 139.1 },
+    { id: 'yokohama-kamakura', label: '橫濱・鎌倉', isSuburb: true, match: (p) => p.lat < 35.55 },
     { id: 'tokyo-city', label: '東京市區', match: () => true }
   ],
   hokkaido: [
     { id: 'hakodate', label: '函館・大沼', match: (p) => p.lat < 42 },
-    { id: 'noboribetsu-toya', label: '登別・洞爺湖', match: (p) => p.lat < 43 },
+    { id: 'noboribetsu-toya', label: '登別・洞爺湖', isSuburb: true, match: (p) => p.lat < 43 },
     { id: 'asahikawa', label: '旭川', match: (p) => p.lat >= 43.65 },
-    { id: 'furano-biei', label: '富良野・美瑛', match: (p) => p.lng > 142.2 },
-    { id: 'otaru', label: '小樽', match: (p) => p.lng < 141.15 },
+    { id: 'furano-biei', label: '富良野・美瑛', isSuburb: true, match: (p) => p.lng > 142.2 },
+    { id: 'otaru', label: '小樽', isSuburb: true, match: (p) => p.lng < 141.15 },
     { id: 'sapporo', label: '札幌', match: () => true }
   ],
+  // 首爾市區切 7 個子分區（每區 7–17 個，無一區 >30），仁川・松島與水原・近郊排在後面
   seoul: [
-    { id: 'incheon', label: '仁川・松島', match: (p) => p.lng < 126.8 },
+    { id: 'incheon', label: '仁川・松島', isSuburb: true, match: (p) => p.lng < 126.8 },
     // 水原以外，愛寶樂園這種首爾近郊也歸這區
-    { id: 'suwon', label: '水原・近郊', match: (p) => p.lat < 37.45 },
-    { id: 'seoul-city', label: '首爾市區', match: () => true }
+    { id: 'suwon', label: '水原・近郊', isSuburb: true, match: (p) => p.lat < 37.45 },
+    { id: 'seoul-seongsu', label: '聖水・首爾林', match: (p) => p.lng >= 127.03 && p.lat >= 37.535 && p.lat < 37.555 },
+    // 江南・新沙・狎鷗亭・瑞草＋蠶室・松坡（樂天世界等）
+    { id: 'seoul-gangnam', label: '江南・新沙・蠶室', match: (p) => p.lat < 37.535 && p.lng >= 126.99 },
+    { id: 'seoul-hongdae', label: '弘大・延南・合井・望遠', match: (p) => p.lat >= 37.545 && p.lng >= 126.89 && p.lng < 126.945 },
+    { id: 'seoul-yongsan', label: '汝矣島・龍山・麻浦', match: (p) => p.lng < 126.89 || (p.lat < 37.55 && p.lng < 127.015) },
+    { id: 'seoul-dongdaemun', label: '東大門・新堂・藥水', match: (p) => p.lng >= 127.005 && p.lat >= 37.555 },
+    { id: 'seoul-jongno', label: '鐘路・景福宮・北村・益善洞', match: (p) => p.lat >= 37.5685 },
+    { id: 'seoul-myeongdong', label: '明洞・乙支路・南山', match: () => true }
   ],
   shikoku: [
     { id: 'kochi', label: '高知', match: (p) => p.lat < 33.7 },
     { id: 'matsuyama', label: '松山・道後', match: (p) => p.lng < 133 },
     { id: 'takamatsu', label: '高松・小豆島', match: (p) => p.lat >= 34.2 },
-    { id: 'oboke-kotohira', label: '大步危・金刀比羅', match: () => true }
+    { id: 'oboke-kotohira', label: '大步危・金刀比羅', isSuburb: true, match: () => true }
   ],
   okinawa: [
     { id: 'okinawa-north', label: '北部・名護', match: (p) => p.lat >= 26.5 },
@@ -210,7 +248,17 @@ const POOL_REGION_ORDER: Record<string, string[]> = {
   kansai: ['osaka', 'kyoto', 'kobe-arima', 'nara', 'uji'],
   tokyo: ['tokyo-city', 'yokohama-kamakura', 'fuji'],
   hokkaido: ['sapporo', 'otaru', 'hakodate', 'noboribetsu-toya', 'furano-biei', 'asahikawa'],
-  seoul: ['seoul-city', 'incheon', 'suwon'],
+  seoul: [
+    'seoul-hongdae',
+    'seoul-myeongdong',
+    'seoul-jongno',
+    'seoul-seongsu',
+    'seoul-gangnam',
+    'seoul-yongsan',
+    'seoul-dongdaemun',
+    'incheon',
+    'suwon'
+  ],
   shikoku: ['takamatsu', 'matsuyama', 'kochi', 'oboke-kotohira'],
   okinawa: ['okinawa-south', 'okinawa-central', 'okinawa-north']
 }
@@ -218,8 +266,22 @@ const POOL_REGION_ORDER: Record<string, string[]> = {
 export function poolRegionsFor(slug: string): PoolRegion[] {
   const defs = POOL_REGION_DEFS[slug]
   if (!defs) return []
-  const byId = new Map(defs.map((d) => [d.id, { id: d.id, label: d.label }]))
+  const byId = new Map(defs.map((d) => [d.id, { id: d.id, label: d.label, isSuburb: d.isSuburb }]))
   return (POOL_REGION_ORDER[slug] || defs.map((d) => d.id)).map((id) => byId.get(id)!).filter(Boolean)
+}
+
+/** 判斷該地區是否為近郊／衛星聚落 */
+export function isSuburbRegion(slug: string, regionId: string | null): boolean {
+  if (!regionId) return false
+  const defs = POOL_REGION_DEFS[slug]
+  return Boolean(defs?.find((d) => d.id === regionId)?.isSuburb)
+}
+
+/** 該城市主聚落有幾個分區（>= 4 代表已切市區子分區，抽選單子分區上限改 3） */
+export function mainRegionCount(slug: string): number {
+  const defs = POOL_REGION_DEFS[slug]
+  if (!defs) return 0
+  return defs.filter((d) => !d.isSuburb).length
 }
 
 /** 地點歸哪一區；沒分區的城市回 null */
@@ -327,14 +389,30 @@ export function poolSceneTagCounts(
   return counts
 }
 
-/** 照地區分組（無地區定義的城市整城一組，不硬分） */
+/** 組內預設排序：正餐與點心咖啡在前、景點在後，同類依有無實景照、再依名稱穩定排序 */
+export function sortPoolGroupRows(rows: PoolPlace[]): PoolPlace[] {
+  const kindRank = (p: PoolPlace) => (isPoolRestaurant(p) ? 0 : isPoolSnack(p) ? 1 : 2)
+  return [...rows].sort((a, b) => {
+    const ka = kindRank(a)
+    const kb = kindRank(b)
+    if (ka !== kb) return ka - kb
+    const pa = PLACE_PHOTOS[a.id] ? 0 : 1
+    const pb = PLACE_PHOTOS[b.id] ? 0 : 1
+    if (pa !== pb) return pa - pb
+    return a.name.localeCompare(b.name, 'zh-Hant')
+  })
+}
+
+/** 照地區分組（無地區定義的城市整城一組，不硬分）；預設組內吃的前、景點後 */
 export function groupPoolByRegion(
   rows: PoolPlace[],
-  slug: string
+  slug: string,
+  opts: { keepOrder?: boolean } = {}
 ): Array<{ id: string; label: string; rows: PoolPlace[] }> {
+  const finalize = (list: PoolPlace[]) => (opts.keepOrder ? list : sortPoolGroupRows(list))
   const regions = poolRegionsFor(slug)
   if (!regions.length) {
-    return rows.length ? [{ id: 'all', label: '', rows }] : []
+    return rows.length ? [{ id: 'all', label: '', rows: finalize(rows) }] : []
   }
   const byId = new Map<string, PoolPlace[]>()
   for (const r of regions) byId.set(r.id, [])
@@ -344,7 +422,7 @@ export function groupPoolByRegion(
     bucket.push(p)
   }
   return regions
-    .map((r) => ({ id: r.id, label: r.label, rows: byId.get(r.id) || [] }))
+    .map((r) => ({ id: r.id, label: r.label, rows: finalize(byId.get(r.id) || []) }))
     .filter((g) => g.rows.length > 0)
 }
 

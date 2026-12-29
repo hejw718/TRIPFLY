@@ -3,6 +3,7 @@ import {
   allPoolPlaces,
   isPoolRestaurant,
   isPoolSnack,
+  isSuburbRegion,
   poolRegionId,
   poolRegionsFor,
   type PoolPlace
@@ -85,6 +86,26 @@ describe('selectWeeklyPicks', () => {
       expect(meals + snacks + spots, slug).toBe(12)
       // 吃的（正餐＋點心）盡量維持 10 個
       expect(meals + snacks, slug).toBeGreaterThanOrEqual(8)
+    }
+  })
+
+  it('主聚落不被地區上限排擠，且點心咖啡不歸零（首爾、東京、京阪神、釜山）', () => {
+    for (const weekKey of ['2026-12-22', '2026-12-29']) {
+      // 首爾：市區 >= 10、點心咖啡 = 4、近郊合計 <= 2、同一市區子分區 <= 3
+      const seoul = selectWeeklyPicks(ALL, 'seoul', { weekKey })
+      expect(seoul.picks.length).toBe(12)
+      const seoulSuburbs = seoul.picks.filter((p) => isSuburbRegion('seoul', poolRegionId(p))).length
+      const seoulSnacks = seoul.picks.filter(isPoolSnack).length
+      expect(seoulSuburbs, `seoul/${weekKey} 近郊上限`).toBeLessThanOrEqual(2)
+      expect(12 - seoulSuburbs, `seoul/${weekKey} 市區至少 10`).toBeGreaterThanOrEqual(10)
+      expect(seoulSnacks, `seoul/${weekKey} 點心咖啡`).toBe(4)
+
+      // 東京：主聚落東京市區不被地區上限擠去近郊
+      const tokyo = selectWeeklyPicks(ALL, 'tokyo', { weekKey })
+      expect(tokyo.picks.length).toBe(12)
+      const tokyoSuburbs = tokyo.picks.filter((p) => isSuburbRegion('tokyo', poolRegionId(p))).length
+      expect(tokyoSuburbs, `tokyo/${weekKey} 近郊上限`).toBeLessThanOrEqual(2)
+      expect(tokyo.picks.filter(isPoolSnack).length, `tokyo/${weekKey} 點心咖啡`).toBeGreaterThanOrEqual(1)
     }
   })
 

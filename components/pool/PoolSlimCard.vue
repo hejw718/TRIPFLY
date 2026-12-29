@@ -6,7 +6,15 @@ import { computed, ref } from 'vue'
 import { PLACE_PHOTOS } from '~/data/placePhotos'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
-import { isPoolRestaurant, isPoolSnack, poolBadgeLabel, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
+import {
+  isPoolRestaurant,
+  isPoolSnack,
+  poolBadgeLabel,
+  poolDisplayName,
+  poolShortStation,
+  stayLabel,
+  type PoolPlace
+} from '~/utils/poolBrowse'
 import { dedupPoolTipLines } from '~/utils/poolWeeklyPicks'
 import { stopStickerUrl } from '~/utils/stopSticker'
 import { hasFreeAdmissionSignal, isPaidAttractionStop } from '~/utils/ticketBinding'
@@ -27,18 +35,20 @@ const tint = computed(() =>
   isPoolRestaurant(props.place) ? '#FDF0E6' : isPoolSnack(props.place) ? '#FFF4E0' : '#EAF2EE'
 )
 
+const displayName = computed(() => poolDisplayName(props.place))
+const badgeLabel = computed(() => poolBadgeLabel(props.place))
+const shortStation = computed(() => poolShortStation(props.place.nearestStation))
+const stayText = computed(() => stayLabel(props.place.stayMinutes))
+const priceText = computed(() =>
+  (isPoolRestaurant(props.place) || isPoolSnack(props.place)) && props.place.estimatedCostTwd > 0
+    ? `約 NT$${props.place.estimatedCostTwd.toLocaleString('zh-TW')}`
+    : ''
+)
+
 const summaryText = computed(() => (props.place.summary || props.place.tips || '').trim())
 const extraTipLines = computed(() =>
   props.place.tips ? dedupPoolTipLines(props.place.summary, tipLines(props.place.tips)) : []
 )
-const metaLine = computed(() => {
-  const parts: string[] = []
-  if (props.place.nearestStation) parts.push(props.place.nearestStation)
-  const stay = stayLabel(props.place.stayMinutes)
-  if (stay) parts.push(stay)
-  parts.push(poolBadgeLabel(props.place))
-  return parts.join(' · ')
-})
 
 const mapLink = computed(() => buildPlaceMapLink(props.place))
 const ticketStop = computed(() => ({
@@ -75,13 +85,13 @@ const ticketLinks = computed(() =>
         class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-[1.5px] border-[#3D2C24]"
         :style="!photo ? { backgroundColor: tint } : undefined"
         :aria-expanded="expanded"
-        :aria-label="`${place.name}，展開營業與詳情`"
+        :aria-label="`${displayName}，展開營業與詳情`"
         @click="expanded = !expanded"
       >
         <img
           v-if="photo"
           :src="photo"
-          :alt="`${place.name}照片`"
+          :alt="`${displayName}照片`"
           loading="lazy"
           class="h-full w-full object-cover"
           @error="photoFailed = true"
@@ -106,7 +116,7 @@ const ticketLinks = computed(() =>
           @click="expanded = !expanded"
         >
           <div class="flex items-center gap-1.5">
-            <h3 class="truncate text-label font-bold text-[#3D2C24]">{{ place.name }}</h3>
+            <h3 class="truncate text-label font-bold text-[#3D2C24]">{{ displayName }}</h3>
             <span
               v-if="weeklyBadge"
               class="shrink-0 rounded-full border-[1.5px] border-[#5E806C] bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]"
@@ -118,28 +128,35 @@ const ticketLinks = computed(() =>
             {{ summaryText }}
           </p>
         </button>
-        <div class="mt-0.5 flex items-center gap-2 text-mini text-[#736862]">
-          <span class="min-w-0 truncate">{{ metaLine }}</span>
+        <!-- 車站優先截斷，確保價格、停留與種類不被切掉 -->
+        <div class="mt-0.5 flex items-center gap-x-1.5 gap-y-0.5 text-mini text-[#736862]">
+          <span v-if="shortStation" class="min-w-0 truncate" :title="place.nearestStation">{{ shortStation }}</span>
+          <span v-if="shortStation && (priceText || stayText || badgeLabel)" aria-hidden="true" class="shrink-0">·</span>
+          <span v-if="priceText" class="shrink-0 font-mono-num font-semibold text-[#3D2C24]">{{ priceText }}</span>
+          <span v-if="priceText && (stayText || badgeLabel)" aria-hidden="true" class="shrink-0">·</span>
+          <span v-if="stayText" class="shrink-0">{{ stayText }}</span>
+          <span v-if="stayText && badgeLabel" aria-hidden="true" class="shrink-0">·</span>
+          <span class="shrink-0">{{ badgeLabel }}</span>
           <a
             v-if="mapLink"
             :href="mapLink.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="shrink-0 font-semibold text-[#4A6B5D] hover:underline"
+            class="ml-0.5 shrink-0 font-semibold text-[#4A6B5D] hover:underline"
           >
             地圖 ↗
           </a>
         </div>
       </div>
 
-      <!-- 右側精簡「＋」加進行程 -->
+      <!-- 右側「＋ 加入」按鈕（讓新訪客一眼看懂不是展開，而是加進行程） -->
       <button
         type="button"
-        class="btn-ink doodle-press btn-icon-sm text-card"
-        :aria-label="`把「${place.name}」加進行程`"
+        class="btn-ink doodle-press h-8 shrink-0 px-2.5 text-mini font-bold whitespace-nowrap"
+        :aria-label="`把「${displayName}」加進行程`"
         @click="emit('add', place)"
       >
-        ＋
+        ＋ 加入
       </button>
     </div>
 

@@ -155,14 +155,51 @@ describe('點心與正餐分開', () => {
   })
 })
 
+describe('首爾市區子分區與資料完整性', () => {
+  it('首爾市區子分區每區 5–25 個、無一區超過 30、不重複不漏', () => {
+    const regions = poolRegionsFor('seoul')
+    const counts = poolRegionCounts(ALL, 'seoul')
+    expect(regions.length).toBeGreaterThanOrEqual(7)
+    for (const r of regions) {
+      expect(counts[r.id], r.label).toBeGreaterThanOrEqual(5)
+      expect(counts[r.id], r.label).toBeLessThanOrEqual(25)
+    }
+  })
+
+  it('首爾清單所有地點皆有最近車站，且全韓國無「水仁盆唐線」缺中點寫法', () => {
+    const seoulPlaces = ALL.filter((p) => p.poolSlug === 'seoul')
+    const missing = seoulPlaces.filter((p) => !p.nearestStation?.trim()).map((p) => p.name)
+    expect(missing).toEqual([])
+    const koreaPlaces = ALL.filter((p) => p.country === '韓國')
+    const badLine = koreaPlaces
+      .filter((p) => (p.nearestStation || '').includes('水仁盆唐線'))
+      .map((p) => p.name)
+    expect(badLine).toEqual([])
+  })
+
+  it('分類修正：勳勳糖餅與鄭智英咖啡歸點心咖啡，都市吧歸正餐，Thanks Oat 不歸咖啡，徽章無重複字', () => {
+    const byId = (id: string) => ALL.find((p) => p.id === id)!
+    expect(isPoolSnack(byId('seoul-hoonhoon-hotteok'))).toBe(true)
+    expect(isPoolSnack(byId('seoul-suwon-jungjiyoung-coffee'))).toBe(true)
+    expect(byId('seoul-dosibar').category).toBe('知名餐廳')
+    expect(poolBadgeLabel(byId('seoul-thanks-oat'))).not.toContain('咖啡')
+    for (const p of ALL.filter((x) => x.poolSlug === 'seoul')) {
+      const badge = poolBadgeLabel(p)
+      expect(badge, p.name).not.toContain('點心咖啡・咖啡')
+      expect(badge, p.name).not.toContain('點心咖啡・甜點')
+    }
+  })
+})
+
 describe('停留時間標籤', () => {
-  it('未滿一小時寫分鐘，以上換小時，半小時用 .5', () => {
+  it('未滿一小時寫分鐘，以上與 formatDurationZh 一致（無小數小時）', () => {
     expect(stayLabel(20)).toBe('20 分鐘')
     expect(stayLabel(45)).toBe('45 分鐘')
-    expect(stayLabel(60)).toBe('1 小時')
-    expect(stayLabel(90)).toBe('1.5 小時')
-    expect(stayLabel(240)).toBe('4 小時')
-    expect(stayLabel(450)).toBe('7.5 小時')
+    expect(stayLabel(60)).toBe('1小時')
+    expect(stayLabel(75)).toBe('1小時15分')
+    expect(stayLabel(90)).toBe('1小時30分')
+    expect(stayLabel(240)).toBe('4小時')
+    expect(stayLabel(450)).toBe('7小時30分')
   })
 
   it('沒有或不合理的值回空字串，畫面那列就不顯示', () => {

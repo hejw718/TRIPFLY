@@ -7,5 +7,8 @@
 export const PLACE_AREA_NAME = /圖書館|韓屋街|中華街|咖啡街|商店街|市場|商圈|公園|文化村|住宅區|海水浴場/
 
 export function isPlaceAreaName(name: string | undefined | null): boolean {
-  return !!name && PLACE_AREA_NAME.test(name)
+  if (!name) return false
+  // 剝除括號內的位置備註（例如「勳勳糖餅（望遠市場）」主體是糖餅店，不是市場商圈）
+  const mainName = name.replace(/[（(][^）)]*[）)]/g, '').trim()
+  return PLACE_AREA_NAME.test(mainName)
 }

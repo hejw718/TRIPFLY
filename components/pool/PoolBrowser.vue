@@ -154,21 +154,23 @@ const cityRegionGroups = computed(() => {
       ? [{ id: 'filtered', label: '', rows: splitAreas.value.city }]
       : []
   }
-  return groupPoolByRegion(splitAreas.value.city, props.slug)
+  return groupPoolByRegion(splitAreas.value.city, props.slug, { keepOrder: newestFirst.value })
 })
 
 // 膠囊數字與點下去看到的數量一致
 const kindCounts = computed(() => poolKindCounts(ALL_PLACES, props.slug, region.value))
 const sceneTagCounts = computed(() => poolSceneTagCounts(ALL_PLACES, props.slug, region.value))
 const regionCounts = computed(() => poolRegionCounts(ALL_PLACES, props.slug, kind.value, sceneTag.value))
+// 數量為 0 的地區膠囊直接隱藏，不留停用的死按鈕
+const visibleRegions = computed(() => regions.filter((r) => (regionCounts.value[r.id] || 0) > 0))
 
 type TopPill =
   | { key: string; type: 'kind'; id: PoolKind; label: string; count: number }
   | { key: string; type: 'tag'; id: Exclude<PoolSceneTagSlug, ''>; label: string; count: number }
 
-// 膠囊順序：精選／正餐／點心咖啡／一人友善／景點，其餘場景標籤接在後面橫滑
+// 膠囊順序：全部／正餐／點心咖啡／一人友善／景點，其餘場景標籤接在後面橫滑
 const topPills = computed<TopPill[]>(() => [
-  { key: 'kind:all', type: 'kind', id: 'all', label: '精選', count: kindCounts.value.all },
+  { key: 'kind:all', type: 'kind', id: 'all', label: '全部', count: kindCounts.value.all },
   { key: 'kind:meal', type: 'kind', id: 'meal', label: '正餐', count: kindCounts.value.meal },
   { key: 'kind:snack', type: 'kind', id: 'snack', label: '點心咖啡', count: kindCounts.value.snack },
   { key: 'tag:solo', type: 'tag', id: 'solo', label: '一人友善', count: sceneTagCounts.value.solo },
@@ -245,7 +247,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="pb-24">
+  <div class="pb-6">
     <!-- 標題列：維持現況，不加副標 -->
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <h1 class="text-page font-bold text-[#3D2C24]">{{ props.title }}</h1>
@@ -262,7 +264,7 @@ onBeforeUnmount(() => {
           :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
           @click="newestFirst = !newestFirst"
         >
-          {{ newestFirst ? '依最新更新' : '依清單順序' }}
+          {{ newestFirst ? '最新加入' : '照地區排' }}
           <span aria-hidden="true">⇅</span>
         </button>
       </p>
@@ -305,21 +307,20 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- 地區膠囊：不在精選首屏跟分類擠成兩排；切分類或捲到地區清單才需要篩地區 -->
+    <!-- 地區膠囊：不在精選首屏跟分類擠成兩排；切分類或捲到地區清單才需要篩地區（0 筆的地區不顯示） -->
     <div
-      v-if="regions.length && !isFeaturedLanding"
+      v-if="visibleRegions.length && !isFeaturedLanding"
       role="radiogroup"
       aria-label="地區"
       class="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
     >
       <button
-        v-for="r in [{ id: 'all', label: '全部地區' }, ...regions]"
+        v-for="r in [{ id: 'all', label: '全部地區' }, ...visibleRegions]"
         :key="r.id"
         type="button"
         role="radio"
         :aria-checked="region === r.id"
-        :disabled="r.id !== 'all' && regionCounts[r.id] === 0"
-        class="chip-filter disabled:opacity-40"
+        class="chip-filter"
         :class="region === r.id ? 'chip-filter-active' : ''"
         @click="setRegion(r.id)"
       >
@@ -371,21 +372,20 @@ onBeforeUnmount(() => {
         <span class="font-mono-num text-label text-[#736862]">{{ rows.length }} 個</span>
       </div>
 
-      <!-- 精選頁的地區快速篩選放「全部地點・照地區找」標題下方，不搶首屏 -->
+      <!-- 精選頁的地區快速篩選放「全部地點・照地區找」標題下方，不搶首屏（0 筆的地區不顯示） -->
       <div
-        v-if="regions.length && isFeaturedLanding"
+        v-if="visibleRegions.length && isFeaturedLanding"
         role="radiogroup"
         aria-label="地區"
         class="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
       >
         <button
-          v-for="r in [{ id: 'all', label: '全部地區' }, ...regions]"
+          v-for="r in [{ id: 'all', label: '全部地區' }, ...visibleRegions]"
           :key="r.id"
           type="button"
           role="radio"
           :aria-checked="region === r.id"
-          :disabled="r.id !== 'all' && regionCounts[r.id] === 0"
-          class="chip-filter disabled:opacity-40"
+          class="chip-filter"
           :class="region === r.id ? 'chip-filter-active' : ''"
           @click="setRegion(r.id)"
         >
@@ -434,8 +434,8 @@ onBeforeUnmount(() => {
     </template>
     <p v-else class="mt-10 text-center text-desc text-[#A89C90]">這個城市沒有符合的景點餐廳，換個關鍵字試試。</p>
 
-    <!-- 底部貼底導流列：獨立白底＋頂線，不浮在卡片中間壓圖 -->
-    <div class="fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-[#3D2C24] bg-[#FAF8F3] px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+    <!-- 底部導流列：改為 sticky bottom-0，滑到底自然隨容器結束露出頁尾，不蓋住最後一張卡與頁尾連結 -->
+    <div class="sticky bottom-0 z-20 -mx-5 mt-8 border-t border-[#3D2C24]/20 bg-[#FAF8F3]/95 px-5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:px-8">
       <div class="mx-auto flex max-w-5xl justify-center">
         <NuxtLink
           :to="bottomCtaHref"

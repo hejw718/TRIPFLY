@@ -2,6 +2,8 @@ import { PLACE_PHOTOS } from '~/data/placePhotos'
 import {
   isPoolRestaurant,
   isPoolSnack,
+  isSuburbRegion,
+  mainRegionCount,
   poolRegionId,
   type PoolPlace
 } from '~/utils/poolBrowse'
@@ -11,6 +13,8 @@ export const WEEKLY_PICK_MEAL_TARGET = 6
 export const WEEKLY_PICK_SNACK_TARGET = 4
 export const WEEKLY_PICK_FOOD_TARGET = 10
 export const WEEKLY_PICK_MAX_PER_REGION = 5
+export const WEEKLY_PICK_MAX_PER_SUBREGION = 3
+export const WEEKLY_PICK_MAX_SUBURB = 2
 export const WEEKLY_PICK_COOLDOWN_WEEKS = 3
 
 const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000
@@ -125,14 +129,13 @@ function pickSingleWeek(
     const bRecent = recentPenalty.get(b.id) ?? 0
     if (aRecent !== bRecent) return aRecent - bRecent
 
-    // 大卡沒實景照會變成一大片空底＋小貼紙，所以有實景照的優先於沒照片的
-    const aPhoto = photoIds.has(a.id) ? 0 : 1
-    const bPhoto = photoIds.has(b.id) ? 0 : 1
-    if (aPhoto !== bPhoto) return aPhoto - bPhoto
-
     const aFresh = isFreshThisWeek(a) ? 0 : 1
     const bFresh = isFreshThisWeek(b) ? 0 : 1
     if (aFresh !== bFresh) return aFresh - bFresh
+
+    const aPhoto = photoIds.has(a.id) ? 0 : 1
+    const bPhoto = photoIds.has(b.id) ? 0 : 1
+    if (aPhoto !== bPhoto) return aPhoto - bPhoto
 
     return (randById.get(a.id) ?? 0) - (randById.get(b.id) ?? 0)
   }
@@ -152,36 +155,61 @@ function pickSingleWeek(
   const picked: PoolPlace[] = []
   const pickedIds = new Set<string>()
   const regionCount = new Map<string, number>()
+  let suburbCount = 0
 
-  const canTake = (p: PoolPlace, enforceRegionCap: boolean): boolean => {
+  const mainCount = mainRegionCount(slug)
+  // 已切市區子分區的城市（如首爾 7 區）單子分區最多 3；
+  // 單一主聚落（如東京只有 tokyo-city）主聚落不封頂，避免把主城市擠去近郊；
+  // 多主城（如京阪神：大阪／京都／神戶）沿用 maxPerRegion（預設 5）。
+  const effectiveMainCap =
+    mainCount >= 4 ? WEEKLY_PICK_MAX_PER_SUBREGION : mainCount === 1 ? Infinity : maxPerRegion
+
+  type ConstraintMode = 'strict' | 'relax-main-cap' | 'none'
+
+  const canTake = (p: PoolPlace, mode: ConstraintMode): boolean => {
     if (pickedIds.has(p.id)) return false
-    if (!enforceRegionCap) return true
+    if (mode === 'none') return true
     const rid = poolRegionId(p)
     if (!rid) return true
-    return (regionCount.get(rid) || 0) < maxPerRegion
+    if (isSuburbRegion(slug, rid)) {
+      return suburbCount < WEEKLY_PICK_MAX_SUBURB
+    }
+    if (mode === 'strict' && Number.isFinite(effectiveMainCap)) {
+      return (regionCount.get(rid) || 0) < effectiveMainCap
+    }
+    return true
   }
 
   const take = (p: PoolPlace) => {
     picked.push(p)
     pickedIds.add(p.id)
     const rid = poolRegionId(p)
-    if (rid) regionCount.set(rid, (regionCount.get(rid) || 0) + 1)
+    if (rid) {
+      regionCount.set(rid, (regionCount.get(rid) || 0) + 1)
+      if (isSuburbRegion(slug, rid)) suburbCount += 1
+    }
   }
 
-  const takeFrom = (list: PoolPlace[], count: number, enforceRegionCap: boolean): number => {
+  // 在同一個類別內優先守全部約束（近郊 <= 2 ＋ 市區子分區上限）；
+  // 若該類還有貨但被地區上限卡住，先放寬市區子分區上限、最後才放寬近郊上限，
+  // 確保約束優先序：1. 組成（正餐6／點心4／景點2） > 2. 主城市佔大半 > 3. 地區分散。
+  const takeFromWithPriority = (list: PoolPlace[], targetCount: number): number => {
     let taken = 0
-    for (const p of list) {
-      if (taken >= count || picked.length >= targetTotal) break
-      if (!canTake(p, enforceRegionCap)) continue
-      take(p)
-      taken += 1
+    for (const mode of ['strict', 'relax-main-cap', 'none'] as const) {
+      for (const p of list) {
+        if (taken >= targetCount || picked.length >= targetTotal) break
+        if (!canTake(p, mode)) continue
+        take(p)
+        taken += 1
+      }
+      if (taken >= targetCount || picked.length >= targetTotal) break
     }
     return taken
   }
 
-  // 第一輪（嚴格遵守地區上限）：正餐 6、點心咖啡 4
-  const mealGot = takeFrom(buckets.meal, WEEKLY_PICK_MEAL_TARGET, true)
-  const snackGot = takeFrom(buckets.snack, WEEKLY_PICK_SNACK_TARGET, true)
+  // 1. 先保證組成：正餐 6、點心咖啡 4
+  const mealGot = takeFromWithPriority(buckets.meal, WEEKLY_PICK_MEAL_TARGET)
+  const snackGot = takeFromWithPriority(buckets.snack, WEEKLY_PICK_SNACK_TARGET)
 
   // 吃的若不足 10，用另一種吃的補滿至 10
   const foodNeed = Math.min(WEEKLY_PICK_FOOD_TARGET, targetTotal) - (mealGot + snackGot)
@@ -189,25 +217,19 @@ function pickSingleWeek(
     const remainingFood = [...buckets.meal, ...buckets.snack]
       .filter((p) => !pickedIds.has(p.id))
       .sort(rankComparator)
-    takeFrom(remainingFood, foodNeed, true)
+    takeFromWithPriority(remainingFood, foodNeed)
   }
 
   // 景點補 2（或補滿剩餘名額）
   const spotNeed = targetTotal - picked.length
   if (spotNeed > 0) {
-    takeFrom(buckets.spot, spotNeed, true)
+    takeFromWithPriority(buckets.spot, spotNeed)
   }
 
-  // 若景點也不夠，用剩餘任何類別補滿（仍守地區上限）
+  // 若景點也不夠，用剩餘任何類別補滿
   if (picked.length < targetTotal) {
     const rest = ordered.filter((p) => !pickedIds.has(p.id)).sort(rankComparator)
-    takeFrom(rest, targetTotal - picked.length, true)
-  }
-
-  // 最後兜底：若因某區占比過高（例如單區佔 90%）導致嚴格上限抽不滿 12 個，才放寬地區上限補齊
-  if (picked.length < targetTotal) {
-    const rest = ordered.filter((p) => !pickedIds.has(p.id)).sort(rankComparator)
-    takeFrom(rest, targetTotal - picked.length, false)
+    takeFromWithPriority(rest, targetTotal - picked.length)
   }
 
   return picked

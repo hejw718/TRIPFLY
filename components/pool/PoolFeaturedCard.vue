@@ -6,7 +6,15 @@ import { SCENE_TAGS } from '~/data/places'
 import { PLACE_PHOTOS } from '~/data/placePhotos'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
-import { isPoolRestaurant, isPoolSnack, poolBadgeLabel, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
+import {
+  isPoolRestaurant,
+  isPoolSnack,
+  poolBadgeLabel,
+  poolDisplayName,
+  poolShortStation,
+  stayLabel,
+  type PoolPlace
+} from '~/utils/poolBrowse'
 import { dedupPoolTipLines } from '~/utils/poolWeeklyPicks'
 import { stopStickerUrl } from '~/utils/stopSticker'
 import { hasFreeAdmissionSignal, isPaidAttractionStop } from '~/utils/ticketBinding'
@@ -24,19 +32,48 @@ const tint = computed(() =>
   isPoolRestaurant(props.place) ? '#FDF0E6' : isPoolSnack(props.place) ? '#FFF4E0' : '#EAF2EE'
 )
 
+const displayName = computed(() => poolDisplayName(props.place))
+const badgeLabel = computed(() => poolBadgeLabel(props.place))
+
+// 無實景照時的招牌字卡設定：依料理類型分底色與招牌大字，避免同屏出現大片空白＋重複貼紙
+const signatureCard = computed(() => {
+  const text = `${props.place.name} ${props.place.summary || ''} ${(props.place.tags || []).join(' ')}`
+  const rules: Array<{ re: RegExp; dish: string; bg: string; accent: string }> = [
+    { re: /炸雞|치킨/, dish: '韓式炸雞', bg: '#FCEAD8', accent: '#B84A27' },
+    { re: /煎餅|綠豆煎餅|糖餅/, dish: '現煎餅點', bg: '#FBF0D9', accent: '#9A5B13' },
+    { re: /烤肉|燒肉|牛腸|烤腸|五花肉|排骨|里脊|黑豚|炭烤/, dish: '炭火烤肉', bg: '#FBE8E2', accent: '#9A3E20' },
+    { re: /湯飯|雪濃湯|牛肉湯|蔘雞湯|一隻雞|馬鈴薯湯|辣雞湯|釜飯/, dish: '暖胃湯鍋', bg: '#F8EFE2', accent: '#7A4B2A' },
+    { re: /刀削麵|拉麵|炸醬麵|冷麵|麵疙瘩|餃子/, dish: '招牌麵食', bg: '#F6EFE6', accent: '#5C4A3E' },
+    { re: /醬蟹|烤貝|海鮮|章魚|鰻魚|壽司/, dish: '海味料理', bg: '#E6F1F5', accent: '#2A556B' },
+    { re: /可頌|貝果|bagel|吐司|麵包|蛋糕|派|糯米糕|甜點|優格|gelato|冰淇淋/i, dish: '人氣甜點', bg: '#FFF1DE', accent: '#8F4D2A' },
+    { re: /咖啡|cafe|coffee|烘焙/i, dish: '人氣咖啡', bg: '#EFE9E1', accent: '#4E3B31' }
+  ]
+  const hit = rules.find((r) => r.re.test(text))
+  // 嘗試從 summary 抽出最吸睛的前段招牌詞（最多 12 字），抽不到就用分類招牌名
+  const rawFirst = (props.place.summary || '').split(/[，,。；;、\n]/)[0]?.trim() || ''
+  const headline =
+    rawFirst.length >= 3 && rawFirst.length <= 12
+      ? rawFirst
+      : hit?.dish || badgeLabel.value
+  return {
+    headline,
+    bg: hit?.bg || tint.value,
+    accent: hit?.accent || '#4A6B5D'
+  }
+})
+
 const summaryText = computed(() => (props.place.summary || props.place.tips || '').trim())
 const extraTipLines = computed(() =>
   props.place.tips ? dedupPoolTipLines(props.place.summary, tipLines(props.place.tips)) : []
 )
 const sceneLabels = computed(() => (props.place.tags || []).filter((t) => SCENE_SET.has(t)))
-const metaParts = computed(() => {
-  const parts: string[] = []
-  if (props.place.nearestStation) parts.push(props.place.nearestStation)
-  const stay = stayLabel(props.place.stayMinutes)
-  if (stay) parts.push(`建議停留 ${stay}`)
-  for (const tag of sceneLabels.value.slice(0, 2)) parts.push(tag)
-  return parts
-})
+const shortStation = computed(() => poolShortStation(props.place.nearestStation))
+const stayText = computed(() => stayLabel(props.place.stayMinutes))
+const priceText = computed(() =>
+  (isPoolRestaurant(props.place) || isPoolSnack(props.place)) && props.place.estimatedCostTwd > 0
+    ? `約 NT$${props.place.estimatedCostTwd.toLocaleString('zh-TW')}`
+    : ''
+)
 
 const mapLink = computed(() => buildPlaceMapLink(props.place))
 const ticketStop = computed(() => ({
@@ -76,36 +113,52 @@ const hasDetails = computed(
       <img
         v-if="photo"
         :src="photo"
-        :alt="`${place.name}照片`"
+        :alt="`${displayName}照片`"
         loading="lazy"
         class="aspect-[16/9] w-full object-cover"
         @error="photoFailed = true"
       >
-      <span
+      <!-- 無實景照時改用「招牌字卡」版式：緊湊高度＋貼紙圖示＋招牌大字，不留大片空底 -->
+      <div
         v-else
-        class="flex h-28 w-full items-center justify-center"
-        :style="{ backgroundColor: tint }"
+        class="flex min-h-[104px] items-center gap-3.5 px-4 pb-3.5 pt-10"
+        :style="{ backgroundColor: signatureCard.bg }"
       >
-        <img
-          v-if="sticker"
-          :src="sticker"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          class="h-20 w-20 object-contain"
-          @error="($event.target as HTMLImageElement).style.display = 'none'"
-        >
-      </span>
+        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-[1.5px] border-[#3D2C24]/25 bg-white/80 p-1.5">
+          <img
+            v-if="sticker"
+            :src="sticker"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            class="h-full w-full object-contain"
+            @error="($event.target as HTMLImageElement).style.display = 'none'"
+          >
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-section font-black leading-tight tracking-tight" :style="{ color: signatureCard.accent }">
+            {{ signatureCard.headline }}
+          </p>
+          <p v-if="priceText || shortStation" class="mt-1 truncate text-mini font-semibold text-[#5C4A3E]">
+            <span v-if="priceText">{{ priceText }}</span>
+            <template v-if="priceText && shortStation"> · </template>
+            <span v-if="shortStation">{{ shortStation }}</span>
+          </p>
+        </div>
+      </div>
       <span class="absolute left-3 top-2.5 inline-flex max-w-[calc(100%-24px)] truncate rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
-        {{ poolBadgeLabel(place) }}・脆友推薦
+        {{ badgeLabel }}・脆友推薦
       </span>
     </div>
 
     <div class="flex flex-1 flex-col px-4 pt-3 pb-2.5">
-      <h3 class="text-card font-bold text-[#3D2C24]">{{ place.name }}</h3>
+      <h3 class="text-card font-bold text-[#3D2C24]">{{ displayName }}</h3>
       <p v-if="summaryText" class="mt-1 text-desc text-[#54473F]" :class="expanded ? '' : 'line-clamp-2'">{{ summaryText }}</p>
-      <p v-if="metaParts.length || mapLink" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-mini text-[#736862]">
-        <span v-if="metaParts.length" class="truncate">{{ metaParts.join(' · ') }}</span>
+      <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-mini text-[#736862]">
+        <span v-if="shortStation" class="max-w-[14rem] truncate font-medium text-[#54473F]" :title="place.nearestStation">{{ shortStation }}</span>
+        <span v-if="priceText" class="shrink-0 font-mono-num font-bold text-[#3D2C24]">{{ priceText }}</span>
+        <span v-if="stayText" class="shrink-0">建議停留 {{ stayText }}</span>
+        <span v-for="tag in sceneLabels.slice(0, 2)" :key="tag" class="shrink-0">{{ tag }}</span>
         <a
           v-if="mapLink"
           :href="mapLink.url"
@@ -115,7 +168,7 @@ const hasDetails = computed(
         >
           {{ mapLink.label }} ↗
         </a>
-      </p>
+      </div>
     </div>
 
     <div class="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-[#D9CFC0] px-4 py-3">
