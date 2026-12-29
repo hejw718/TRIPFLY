@@ -31,6 +31,7 @@ const THEME_ILLUSTRATIONS: Record<
   'kawaii-craft': {
     default: '/illustrations/themes/kawaii-craft.jpg',
     japan: '/illustrations/themes/kawaii-craft-japan.jpg',
+    korea: '/illustrations/themes/kawaii-craft-korea.jpg',
     island: '/illustrations/themes/kawaii-craft.jpg'
   },
   papercut: {
