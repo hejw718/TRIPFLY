@@ -2,6 +2,9 @@
 import ExternalIcon from '~/components/ui/ExternalIcon.vue'
 import { directTicketLinksFor } from '~/config/affiliates'
 import {
+  BIG5_LIMIT_A,
+  BIG5_LIMIT_B,
+  BUSAN_PASS_KRW_PER_TWD,
   busanPassCalcPlaces,
   calcBusanPass,
   type BusanPassPace,
@@ -41,8 +44,27 @@ const buyLinks = directTicketLinksFor('Visit Busan Pass（24H / 48H）', 'guide_
 const selectedCountA = computed(() => groupA.filter((p) => selected.value.includes(p.id)).length)
 const selectedCountB = computed(() => groupB.filter((p) => selected.value.includes(p.id)).length)
 
+const paceMeta = computed(() => {
+  if (pace.value === '24h') {
+    return {
+      label: '24H 衝完',
+      hint: '24 小時內跑完可三張一起比（24H／48H／BIG5）。',
+    }
+  }
+  if (pace.value === '48h') {
+    return {
+      label: '48H 慢慢玩',
+      hint: '24H 限時卡時間不夠，以下只比對 48H 與 BIG5。',
+    }
+  }
+  return {
+    label: '分散好幾天',
+    hint: '跨多天行程不適用 24H／48H 限時卡，僅比對 180 天效期的 BIG5。',
+  }
+})
+
 // 24H / 48H 現實可行性提示（不擋試算，誠實提醒跑不跑得完）
-const WEST_IDS = new Set(['busan-songdo-cable', 'busan-arte-museum', 'busan-laser-songdo'])
+const WEST_IDS = new Set(['busan-songdo-cable', 'busan-arte-museum', 'busan-songdo-laser-arena'])
 const EAST_IDS = new Set(['busan-x-the-sky', 'busan-club-d-oasis', 'busan-lotte-world', 'busan-skyline-luge', 'busan-cheongsapo-beach-train'])
 const feasibilityHint = computed(() => {
   const n = selected.value.length
@@ -101,8 +123,8 @@ onMounted(() => emit('update:selected', [...selected.value]))
         <!-- A 組與 B 組各自成段，項目不加外框，僅選中浮出淡鼠尾草綠底 -->
         <div
           v-for="section in [
-            { key: 'A', badge: 'A 組', desc: '高價熱門・BIG5 最多挑 2', count: selectedCountA, list: groupA, pillClass: 'bg-[#F5E6C4]' },
-            { key: 'B', badge: 'B 組', desc: '人氣體驗・BIG5 最多挑 3', count: selectedCountB, list: groupB, pillClass: 'bg-[#DCE7F2]' },
+            { key: 'A', badge: 'A 組', desc: `高價熱門・BIG5 最多挑 ${BIG5_LIMIT_A}`, count: selectedCountA, limit: BIG5_LIMIT_A, list: groupA, pillClass: 'bg-[#F5E6C4]' },
+            { key: 'B', badge: 'B 組', desc: `人氣體驗・BIG5 最多挑 ${BIG5_LIMIT_B}`, count: selectedCountB, limit: BIG5_LIMIT_B, list: groupB, pillClass: 'bg-[#DCE7F2]' },
           ]"
           :key="section.key"
           class="space-y-1.5"
@@ -114,15 +136,21 @@ onMounted(() => emit('update:selected', [...selected.value]))
               </span>
               <span class="font-medium text-[#736862]">{{ section.desc }}</span>
             </span>
-            <span class="font-mono-num shrink-0 text-[#736862]">已勾 {{ section.count }}</span>
+            <span
+              class="font-mono-num shrink-0"
+              :class="section.count > section.limit ? 'font-bold text-[#8C3B2B]' : 'text-[#736862]'"
+            >
+              已勾 {{ section.count }}<template v-if="section.count > section.limit">（超出 BIG5 上限 {{ section.limit }}）</template>
+            </span>
           </div>
 
-          <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             <button
               v-for="place in section.list"
               :key="place.id"
               type="button"
-              class="flex min-h-[40px] items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors"
+              :title="place.name"
+              class="flex min-h-[42px] items-start justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors"
               :class="
                 selected.includes(place.id)
                   ? 'bg-[#DCEFE0] text-[#3D2C24]'
@@ -131,9 +159,9 @@ onMounted(() => emit('update:selected', [...selected.value]))
               :aria-pressed="selected.includes(place.id)"
               @click="toggle(place.id)"
             >
-              <span class="flex min-w-0 items-center gap-2">
+              <span class="flex min-w-0 items-start gap-2">
                 <span
-                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold leading-none"
+                  class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold leading-none"
                   :class="
                     selected.includes(place.id)
                       ? 'border-[#3D2C24] bg-[#233034] text-white'
@@ -143,12 +171,12 @@ onMounted(() => emit('update:selected', [...selected.value]))
                 >
                   ✓
                 </span>
-                <span class="truncate text-desc" :class="selected.includes(place.id) ? 'font-bold text-[#3D2C24]' : 'font-medium'">
+                <span class="text-desc leading-snug" :class="selected.includes(place.id) ? 'font-bold text-[#3D2C24]' : 'font-medium'">
                   {{ place.name }}
                 </span>
               </span>
-              <span class="font-mono-num shrink-0 text-mini" :class="selected.includes(place.id) ? 'font-semibold text-[#3D2C24]' : 'text-[#736862]'">
-                ${{ place.estimateTwd.toLocaleString() }}
+              <span class="font-mono-num mt-0.5 shrink-0 text-mini" :class="selected.includes(place.id) ? 'font-semibold text-[#3D2C24]' : 'text-[#736862]'">
+                NT${{ place.estimateTwd.toLocaleString() }}
               </span>
             </button>
           </div>
@@ -175,12 +203,17 @@ onMounted(() => emit('update:selected', [...selected.value]))
         </div>
       </div>
 
-      <!-- 右半 5 欄：全屏唯一主角框「即時試算收據卡」（內部只用虛線分隔，零框中框） -->
-      <div class="doodle-card space-y-3.5 p-5 lg:col-span-5">
+      <!-- 右半 5 欄：全屏唯一主角框「即時試算收據卡」（桌機 sticky 跟隨、內部只用虛線分隔，零框中框） -->
+      <div class="doodle-card space-y-3.5 p-5 lg:sticky lg:top-20 lg:col-span-5">
         <div class="flex items-start justify-between gap-2 border-b border-dashed border-[#D9CFC0] pb-3">
           <div class="min-w-0">
-            <p class="text-mini font-bold tracking-wider text-[#4A6B5D]">即時試算結論</p>
-            <h3 class="mt-0.5 text-section font-black leading-snug text-[#3D2C24]">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <p class="text-mini font-bold tracking-wider text-[#4A6B5D]">即時試算結論</p>
+              <span class="rounded-full bg-[#F2EFE9] px-2 py-0.5 text-mini font-semibold text-[#5C4A3E]">
+                {{ paceMeta.label }}
+              </span>
+            </div>
+            <h3 class="mt-1 text-section font-black leading-snug text-[#3D2C24]">
               <template v-if="selected.length === 0">先勾幾個想去的景點</template>
               <template v-else-if="result.best">
                 建議買 {{ result.best.variant.label }}，省約 NT${{ result.best.savingsTwd.toLocaleString() }}
@@ -196,6 +229,11 @@ onMounted(() => emit('update:selected', [...selected.value]))
           </span>
         </div>
 
+        <!-- 連動節奏的時限說明 -->
+        <p class="rounded-xl bg-[#F6F1E7] px-3 py-2 text-mini leading-relaxed text-[#5C4A3E]">
+          {{ paceMeta.hint }}
+        </p>
+
         <p v-if="selected.length === 0" class="text-desc text-[#736862]">
           左邊勾選想去的點，這裡會馬上算出 BIG5 / 24H / 48H 哪張最省。
         </p>
@@ -206,24 +244,47 @@ onMounted(() => emit('update:selected', [...selected.value]))
             <strong class="font-mono-num shrink-0 text-card text-[#3D2C24]">NT${{ result.singleTotalTwd.toLocaleString() }}</strong>
           </div>
 
-          <div class="divide-y divide-dashed divide-[#E5DDD0] border-y border-dashed border-[#E5DDD0]">
+          <div class="space-y-1.5 border-y border-dashed border-[#E5DDD0] py-2">
             <div
               v-for="row in result.rows"
               :key="row.variant.id"
-              class="py-2.5 text-desc"
-              :class="result.best?.variant.id === row.variant.id ? 'text-[#3D2C24]' : 'text-[#736862]'"
+              class="rounded-xl px-2.5 py-2 text-desc transition-colors"
+              :class="
+                result.best?.variant.id === row.variant.id
+                  ? 'bg-[#DCEFE0]/70 text-[#3D2C24]'
+                  : 'text-[#736862]'
+              "
             >
               <div class="flex items-baseline justify-between gap-2">
-                <strong :class="result.best?.variant.id === row.variant.id ? 'text-[#3D2C24]' : 'font-semibold text-[#54473F]'">
-                  {{ row.variant.label }}
-                </strong>
-                <span class="font-mono-num font-bold">約 NT${{ row.totalTwd.toLocaleString() }}</span>
+                <div class="flex items-center gap-1.5">
+                  <strong :class="result.best?.variant.id === row.variant.id ? 'text-[#3D2C24]' : 'font-semibold text-[#54473F]'">
+                    {{ row.variant.label }}
+                  </strong>
+                  <span
+                    v-if="result.best?.variant.id === row.variant.id"
+                    class="rounded-full bg-[#233034] px-1.5 py-0.5 text-[11px] font-bold leading-none text-[#FAF8F3]"
+                  >
+                    推薦
+                  </span>
+                </div>
+                <span class="font-mono-num font-bold">
+                  約 NT${{ row.totalTwd.toLocaleString() }}
+                </span>
               </div>
               <div class="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-mini">
-                <span>{{ row.variant.note }}（₩{{ row.variant.priceKrw.toLocaleString() }}）</span>
+                <span>
+                  {{ row.variant.note }}（₩{{ row.variant.priceKrw.toLocaleString() }} ≈ NT${{ row.variant.priceTwd.toLocaleString() }}）
+                </span>
                 <span v-if="row.savingsTwd > 0" class="font-bold text-[#4A6B5D]">省約 NT${{ row.savingsTwd.toLocaleString() }}</span>
                 <span v-else>比單買貴</span>
               </div>
+              <!-- BIG5 超額提示 -->
+              <p
+                v-if="row.variant.id === 'big5' && row.extraCount > 0"
+                class="mt-1.5 rounded-lg bg-[#FDF3F0] px-2.5 py-1.5 text-mini leading-relaxed text-[#8C3B2B]"
+              >
+                ⚠️ 超出 BIG5 額度（A 組上限 {{ BIG5_LIMIT_A }}／B 組上限 {{ BIG5_LIMIT_B }}），超出額度部分（{{ row.extraCount }} 站，約 NT${{ row.extraCostTwd.toLocaleString() }}）須另行單買，已計入上方總計。
+              </p>
             </div>
           </div>
 
@@ -233,6 +294,10 @@ onMounted(() => emit('update:selected', [...selected.value]))
             class="rounded-xl bg-[#FDF3F0] px-3 py-2 text-mini leading-relaxed text-[#8C3B2B]"
           >
             ⚠️ {{ feasibilityHint }}
+          </p>
+
+          <p class="text-mini leading-relaxed text-[#736862]">
+            ※ 參考匯率以 1 NT$ ≈ {{ BUSAN_PASS_KRW_PER_TWD }} 韓元估算，實際售價依購票平台為準。
           </p>
 
           <div class="flex flex-col gap-2 pt-1">

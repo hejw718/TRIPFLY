@@ -81,7 +81,7 @@ export const CITY_GUIDES: CityGuide[] = [
     passes: [
       {
         name: 'Visit Busan Pass（24H / 48H）',
-        priceText: '24H ₩55,000／48H ₩85,000（平台約 NT$ 1,280 起／NT$ 1,900 起）',
+        priceText: '24H ₩55,000／48H ₩85,000（約 NT$1,280／NT$1,980，依 1 NT$≈43 韓元估算）',
         coverage: '免費 34+ 處＋折扣 150+ 處（海岸列車、X the SKY、松島纜車、樂天世界等）；太宗台 Danubi 列車、鑽石灣遊艇等 4 處 2027 年起退出免費清單',
         recommendedIf: '兩天內安排 3 個以上門票景點，幾乎保證回本',
         affiliateUrl: 'https://www.klook.com/zh-TW/activity/84003-visit-busan-pass/'

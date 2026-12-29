@@ -42,4 +42,18 @@ describe('釜山 Pass 試算', () => {
     )
     expect(result.best?.variant.id).toBe('24h')
   })
+
+  it('BIG5 超過 A2 或 B3 上限時，回報超額站數與另行單買金額', () => {
+    const result = calcBusanPass(
+      ['busan-lotte-world', 'busan-x-the-sky', 'busan-club-d-oasis', 'busan-songdo-cable'],
+      'slow',
+    )
+    const big5 = result.rows[0]
+    expect(big5.variant.id).toBe('big5')
+    expect(big5.excessA).toBe(1)
+    expect(big5.excessB).toBe(0)
+    expect(big5.extraCount).toBe(1)
+    expect(big5.extraCostTwd).toBeGreaterThan(0)
+    expect(big5.totalTwd).toBe(big5.variant.priceTwd + big5.extraCostTwd)
+  })
 })
