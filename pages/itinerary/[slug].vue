@@ -331,6 +331,15 @@ const publishDateLabel = computed(() =>
   itinerary.value ? formatPublishDate(itinerary.value) : "",
 );
 
+// 自動生成的 SEO 罐頭描述（如「XXX 分享的 東京 5 日行程安排，附完整逐日動線與時間。」）
+// 跟大標題與作者列重複，頁首不再印出；人工撰寫的簡介才顯示。
+const showHeroDescription = computed(() => {
+  const desc = (itinerary.value?.seoDescription || "").trim();
+  if (!desc) return false;
+  if (/分享的 .+ 日行程安排/.test(desc)) return false;
+  return true;
+});
+
 useSeoMeta({
   title: () => itinerary.value?.seoTitle || "公開行程攻略",
   description: () => itinerary.value?.seoDescription || "",
@@ -1171,40 +1180,28 @@ const hasSameRegionRelated = computed(() =>
 
 <template>
   <article v-if="itinerary" class="max-w-5xl mx-auto px-5 sm:px-8 pt-8 pb-28">
-    <!-- 麵包屑與頁面定位說明（一眼區分「範本行程」與「我的行程」） -->
-    <div class="mb-5 space-y-3">
-      <nav
-        aria-label="麵包屑"
-        class="font-mono-num text-mini tracking-[0.08em] text-[#736862] flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap"
-      >
-        <NuxtLink to="/" class="shrink-0 hover:text-[#3D2C24]">首頁</NuxtLink>
-        <span class="shrink-0" aria-hidden="true">/</span>
-        <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#3D2C24] transition-colors">行程靈感</NuxtLink>
-        <span class="shrink-0" aria-hidden="true">/</span>
-        <span class="min-w-0 truncate text-[#3D2C24]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
-      </nav>
-      <p class="text-desc text-[#736862]">
-        <a
-          v-if="resolveAuthorThreadsUrl(itinerary.authorName)"
-          :href="resolveAuthorThreadsUrl(itinerary.authorName)!"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="font-semibold text-[#4A6B5D] hover:underline"
-        >{{ (itinerary.authorName || "直直走").trim() }} ↗</a>
-        <template v-else>{{ itinerary.authorName || "直直走" }}</template> 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
-      </p>
-    </div>
+    <!-- 麵包屑 -->
+    <nav
+      aria-label="麵包屑"
+      class="mb-4 font-mono-num text-mini tracking-[0.08em] text-[#736862] flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap"
+    >
+      <NuxtLink to="/" class="shrink-0 hover:text-[#3D2C24]">首頁</NuxtLink>
+      <span class="shrink-0" aria-hidden="true">/</span>
+      <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#3D2C24] transition-colors">行程靈感</NuxtLink>
+      <span class="shrink-0" aria-hidden="true">/</span>
+      <span class="min-w-0 truncate text-[#3D2C24]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
+    </nav>
 
     <!-- 頁首表頭：與全站文創手帳風對齊 -->
     <header class="pb-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-        <div class="lg:col-span-8 space-y-2.5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+        <div class="lg:col-span-8 space-y-2">
           <p
             class="font-mono-num text-mini text-[#4A6B5D] font-bold tracking-wider"
           >
             <span v-if="itinerary.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm mr-1.5 align-middle">Pass 路線</span>
             <span v-else-if="isDayTripItinerary(itinerary)" class="badge badge-info badge-pill badge-sm mr-1.5 align-middle">一日遊</span>
-            {{ itinerary.daysCount }} 天行程 ·
+            {{ itinerary.daysCount }} 天 ·
             {{ itinerary.travelStyle }}<template v-if="partyLabelForItinerary(itinerary)"> · {{ partyLabelForItinerary(itinerary) }}</template>
           </p>
           <h1
@@ -1213,18 +1210,30 @@ const hasSameRegionRelated = computed(() =>
             {{ itinerary.title }}
           </h1>
           <p
+            v-if="showHeroDescription"
             class="text-desc text-[#736862] leading-relaxed max-w-2xl"
           >
             {{ itinerary.seoDescription }}
           </p>
-          <p class="font-mono-num text-mini text-[#736862] flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span><template v-if="publishDateLabel">{{ publishDateLabel }} 公開 · </template>更新於 {{ itinerary.updatedAt }} · 站點與營業時間皆為當地時間 · 票價與營業時間以官方最新公告為準</span>
+          <p class="text-mini text-[#736862] flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+            <span>
+              <a
+                v-if="resolveAuthorThreadsUrl(itinerary.authorName)"
+                :href="resolveAuthorThreadsUrl(itinerary.authorName)!"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-[#4A6B5D] hover:underline"
+              >{{ (itinerary.authorName || "直直走").trim() }} ↗</a>
+              <template v-else>{{ itinerary.authorName || "直直走" }}</template> 分享
+            </span>
+            <span aria-hidden="true">·</span>
+            <span class="font-mono-num"><template v-if="itinerary.startDate">{{ itinerary.startDate }} 出發 · </template>{{ itinerary.updatedAt }} 更新</span>
             <a
               v-if="itinerary.isCommunity && !itinerary.editorial"
               :href="`mailto:smoothwaytw@gmail.com?subject=${encodeURIComponent('回報異常行程：' + itinerary.slug)}`"
               class="text-[#A89C90] hover:text-[#B84A27] underline underline-offset-4"
             >
-              回報不當內容
+              回報
             </a>
           </p>
         </div>
@@ -1249,38 +1258,27 @@ const hasSameRegionRelated = computed(() =>
         </div>
       </div>
 
-      <!-- 關鍵資訊橫列：無框暖米帶 -->
+      <!-- 關鍵資訊橫列：不重複顯示更新日期，只放旅人決策重點 -->
       <dl
-        class="mt-6 rounded-2xl bg-[#F2EFE9] px-5 py-4 grid grid-cols-2 md:grid-cols-3 gap-5 text-desc"
+        class="mt-5 rounded-2xl bg-[#F2EFE9] px-5 py-3.5 grid gap-4 text-desc"
+        :class="itinerary.totalBudgetTwd ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'"
       >
         <div v-if="itinerary.totalBudgetTwd">
-          <dt
-            class="text-mini tracking-wider text-[#736862]"
-          >
-            預估預算
-          </dt>
-          <dd class="font-semibold text-[#3D2C24] mt-1">
+          <dt class="text-mini text-[#736862]">預估預算</dt>
+          <dd class="font-semibold text-[#3D2C24] mt-0.5">
             {{ itinerary.totalBudgetTwd }}
           </dd>
         </div>
         <div>
-          <dt
-            class="text-mini tracking-wider text-[#736862]"
-          >
-            主要交通
-          </dt>
-          <dd class="font-semibold text-[#3D2C24] mt-1">
+          <dt class="text-mini text-[#736862]">主要交通</dt>
+          <dd class="font-semibold text-[#3D2C24] mt-0.5">
             {{ itinerary.transportMode }}
           </dd>
         </div>
-        <div>
-          <dt
-            class="text-mini tracking-wider text-[#736862]"
-          >
-            最後更新
-          </dt>
-          <dd class="font-mono-num font-semibold text-[#3D2C24] mt-1">
-            {{ itinerary.updatedAt }}
+        <div class="col-span-full sm:col-span-1">
+          <dt class="text-mini text-[#736862]">時間參考</dt>
+          <dd class="text-mini text-[#3D2C24] mt-0.5">
+            皆為當地時間，營業與票價以官方為準
           </dd>
         </div>
       </dl>

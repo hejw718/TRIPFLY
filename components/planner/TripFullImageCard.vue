@@ -23,12 +23,15 @@ const props = withDefaults(
     seasonCard?: SeasonCard | null
     /** 改用「季節版圖卡」：整張換成節慶設計，主題不套用（匯出面板的開關） */
     seasonFullCard?: boolean
+    /** 彈窗預覽用：隨外層容器自適應寬度（避免窄手機螢幕右側被裁切），匯出 PNG 仍維持 390px */
+    fluid?: boolean
   }>(),
   {
     theme: 'kawaii-craft',
     dayNumber: null,
     seasonCard: null,
-    seasonFullCard: false
+    seasonFullCard: false,
+    fluid: false
   }
 )
 
@@ -219,7 +222,7 @@ function mapLayoutForDay(day: TripExportDay) {
 <template>
   <!-- 全程一張長圖：固定 390px 設計寬（2x 轉 PNG = 780px），純 CSS + inline SVG -->
   <!-- 季節限定與 5 款主打風格互斥：選季節限定時整張走 SeasonTripCard，不再把季節插畫疊在主打風格上 -->
-  <div v-if="seasonCard" class="w-[390px] box-border select-none" data-testid="season-trip-card">
+  <div v-if="seasonCard" :class="fluid ? 'w-full max-w-[390px]' : 'w-[390px]'" class="box-border select-none" data-testid="season-trip-card">
     <SeasonTripCard
       :season="seasonCard.season"
       :variant="seasonCard.style"
@@ -236,7 +239,8 @@ function mapLayoutForDay(day: TripExportDay) {
   </div>
   <div
     v-else-if="isMapRoute"
-    class="bp-card w-[390px] box-border select-none p-5 text-white"
+    :class="fluid ? 'w-full max-w-[390px]' : 'w-[390px]'"
+    class="bp-card box-border select-none p-5 text-white"
     data-style-card="blueprint"
     :style="seasonCard ? seasonCssVars(seasonCard.season, seasonCard.style) : undefined"
   >
@@ -338,7 +342,8 @@ function mapLayoutForDay(day: TripExportDay) {
   </div>
   <div
     v-else
-    class="w-[390px] box-border select-none"
+    :class="fluid ? 'w-full max-w-[390px]' : 'w-[390px]'"
+    class="box-border select-none"
   >
     <StyleTripCard
       :theme="theme"

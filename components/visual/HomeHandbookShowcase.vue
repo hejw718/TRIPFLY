@@ -91,6 +91,7 @@ const previewItinerary = computed(() =>
 const previewModel = computed(() => {
   if (!previewItinerary.value) return null
   const state = buildPlannerStateFromItinerary(previewItinerary.value)
+  state.title = previewItinerary.value.title
   return buildTripExportModel(state, previewItinerary.value.cityName)
 })
 
@@ -450,7 +451,7 @@ function startWithPoster() {
             v-if="previewModel"
             class="mx-auto w-full max-w-[390px] overflow-hidden rounded-[22px] border-[1.5px] border-[#3D2C24] shadow-[0_4px_0_#3D2C24]"
           >
-            <TripFullImageCard :model="previewModel" :theme="previewPoster.id" />
+            <TripFullImageCard :model="previewModel" :theme="previewPoster.id" fluid />
           </div>
         </div>
 
