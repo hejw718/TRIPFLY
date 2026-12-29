@@ -25,9 +25,22 @@ const creating = ref(route.query.new === "1");
 </script>
 
 <template>
-  <div class="mx-auto w-full min-w-0 max-w-lg px-4 pb-16 pt-8">
-    <h1 class="text-page font-bold text-[#3D2C24]">旅行分帳</h1>
-    <p class="text-body mt-1 text-[#736862]">跟旅伴一起記帳，自動算出誰該給誰多少。不用先排行程，開好把連結傳給大家就能一起記。</p>
+  <div class="mx-auto w-full min-w-0 max-w-5xl px-5 pb-16 pt-8 sm:px-8">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-page font-bold text-[#3D2C24]">旅行分帳</h1>
+        <p class="mt-1.5 text-body text-[#736862]">跟旅伴一起記帳，自動算出誰該給誰多少。不用先排行程，開好把連結傳給大家就能一起記。</p>
+      </div>
+      <button
+        v-if="authReady && myBooks.length"
+        type="button"
+        class="btn-ink doodle-press h-10 shrink-0 px-5 text-label"
+        data-testid="split-open-create"
+        @click="creating = true"
+      >
+        ＋ 開新帳本
+      </button>
+    </div>
 
     <!-- 載入中先給走路薩摩耶，不要只有標題、內容突然跳出來 -->
     <div v-if="!authReady" class="flex justify-center py-14">
@@ -36,19 +49,16 @@ const creating = ref(route.query.new === "1");
 
     <template v-else>
       <!-- 我的帳本：登入後換裝置也找得到 -->
-      <section v-if="myBooks.length" class="mt-6 space-y-2" data-testid="my-split-books">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-label font-medium text-[#3D2C24]">我的帳本</h2>
-          <button type="button" class="text-desc text-[#736862] hover:text-[#3D2C24]" data-testid="split-open-create" @click="creating = true">＋ 開新帳本</button>
-        </div>
+      <section v-if="myBooks.length" class="mt-6 space-y-2.5" data-testid="my-split-books">
+        <h2 class="text-label font-semibold text-[#3D2C24]">我的帳本</h2>
         <SplitBookList :books="myBooks" @remove="mine.removeBook" />
         <p class="text-desc text-[#736862]">移除只是不列在這裡，帳本本身還在，旅伴照樣能用。</p>
       </section>
 
       <!-- 還沒有帳本 -->
-      <div v-else class="mt-6 rounded-[20px] border-[1.5px] border-dashed border-[#3D2C24] bg-white p-6 text-center" data-testid="split-empty">
-        <p class="text-body font-bold text-[#3D2C24]">還沒有帳本</p>
-        <p class="text-desc mt-1 text-[#736862]">開一本，把連結傳給旅伴，大家都能記帳。</p>
+      <div v-else class="mt-6 rounded-[20px] border-[1.5px] border-dashed border-[#3D2C24] bg-white px-6 py-10 text-center" data-testid="split-empty">
+        <p class="text-section font-bold text-[#3D2C24]">還沒有帳本</p>
+        <p class="text-desc mt-1.5 text-[#736862]">開一本，把連結傳給旅伴，大家都能記帳。</p>
         <button type="button" class="btn-ink doodle-press mt-4 h-10 px-6 text-label font-bold" data-testid="split-open-create" @click="creating = true">＋ 開新帳本</button>
       </div>
 

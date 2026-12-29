@@ -273,16 +273,16 @@ async function copyCollabLink(trip: MyTripSummary) {
 </script>
 
 <template>
-  <div class="mx-auto w-full min-w-0 max-w-5xl px-4 pb-16 pt-8 sm:px-8">
+  <div class="mx-auto w-full min-w-0 max-w-5xl px-5 pb-16 pt-8 sm:px-8">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="font-editorial text-page font-bold text-[#3D2C24]">
+        <h1 class="text-page font-bold text-[#3D2C24]">
           我的行程
-          <span v-if="loaded" class="font-mono-num text-card text-[#736862]">
+          <span v-if="loaded" class="font-mono-num text-card font-medium text-[#736862]">
             （{{ trips.length }} 份）
           </span>
         </h1>
-        <p class="mt-1 text-desc text-[#736862]">
+        <p class="mt-1.5 text-body text-[#736862]">
           最近編輯的排最前面。<template v-if="authUser">已登入{{ nickname ? `，公開分享署名「${nickname}」` : '' }}，換手機也找得到。</template>
         </p>
       </div>
