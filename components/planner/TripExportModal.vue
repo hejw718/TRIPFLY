@@ -68,6 +68,12 @@ watch(
 function selectTheme(theme: TripThemeId) {
   selectedTheme.value = theme
   emit('update:theme', theme)
+  // 選 5 款主打風格時自動關閉季節限定，兩者互斥不疊加打架
+  if (seasonChoice.value !== null) {
+    seasonChoice.value = null
+    saveSeasonStyle(props.state.id, null)
+    emit('update:season-style', null)
+  }
 }
 // 季節裝飾（看出發日月份）跟手冊同一個款式：網址／手冊頁目前的 ＞ 這台裝置 ＞ 行程存的，
 // 沒選過預設繪本風。圖片版面擠到要縮字（超長行程全程圖）時先讓位，手冊上還是有
@@ -279,7 +285,7 @@ async function handleExportPng() {
 
     // 只有整張換成季節卡時才用白底；裝飾層模式仍然跟著主題的紙張底色
     const bgColor =
-      seasonCard.value && seasonFullCard.value ? '#FFFFFF' : (THEME_PAPER_BG[selectedTheme.value] ?? '#FFFFFF')
+      seasonCard.value ? '#FFFFFF' : (THEME_PAPER_BG[selectedTheme.value] ?? '#FFFFFF')
     const labels = pngLabels.value
     const fileName = buildSafeFileName(labels.fileSuffix)
     const { blob, dataUrl } = await renderElementToPng(targetEl, fileName, {
@@ -504,7 +510,7 @@ function handleOpenPrintPage() {
         @click="($event.target as HTMLTextAreaElement).select()"
       />
 
-      <!-- 風格：手冊連結、全程圖片、AI 指令共用 -->
+      <!-- 風格與季節限定互斥單選：手冊連結、全程圖片、AI 指令共用 -->
       <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="選個樣子">
         <span class="text-desc mr-1 text-[#736862]">選個樣子</span>
         <button
@@ -512,10 +518,10 @@ function handleOpenPrintPage() {
           :key="opt.id"
           type="button"
           role="radio"
-          :aria-checked="selectedTheme === opt.id"
+          :aria-checked="!seasonChoice && selectedTheme === opt.id"
           class="text-desc inline-flex items-center gap-1.5 h-8 px-3 rounded-full border transition-colors"
           :class="
-            selectedTheme === opt.id
+            !seasonChoice && selectedTheme === opt.id
               ? 'border-[#3D2C24] bg-[#233034] text-white font-semibold'
               : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#A89C90]'
           "
@@ -526,11 +532,11 @@ function handleOpenPrintPage() {
         </button>
         <span class="text-desc text-[#736862]">手冊和圖片一起換</span>
       </div>
-      <!-- 季節裝飾：手冊與圖片同一個款式，選了存進行程旅伴也看得到 -->
-      <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}圖卡`" data-testid="season-style-picker">
-        <span class="text-desc mr-1 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}裝飾</span>
+      <!-- 季節限定：獨立節慶設計（與上面 5 款互斥，點了整張換成季節版） -->
+      <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}限定`" data-testid="season-style-picker">
+        <span class="text-desc mr-1 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}限定</span>
         <button
-          v-for="opt in SEASON_STYLE_OPTIONS"
+          v-for="opt in SEASON_STYLE_OPTIONS.filter((o) => o.id !== null)"
           :key="opt.label"
           type="button"
           role="radio"
@@ -546,16 +552,6 @@ function handleOpenPrintPage() {
           {{ opt.label }}
         </button>
       </div>
-      <!-- 預設是「主題為底＋季節裝飾」，跟出門手冊一致；勾了才整張換成節慶設計 -->
-      <label v-if="seasonChoice" class="text-desc mt-2 flex items-start gap-2 text-[#736862]">
-        <input
-          type="checkbox"
-          class="mt-0.5 h-4 w-4 shrink-0 rounded border-[#DDD3C4]"
-          :checked="seasonFullCard"
-          @change="toggleSeasonFullCard"
-        >
-        <span>用季節版圖卡（整張換成節慶設計，不套用上面選的風格）</span>
-      </label>
 
       <div class="mt-4" :class="inline ? 'lg:mt-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8' : ''">
         <!-- 左：動作清單 -->

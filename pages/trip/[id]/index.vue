@@ -761,24 +761,46 @@ async function saveAppearanceToCloud(patch: Partial<PlannerState>): Promise<bool
 
 async function setHandbookTheme(theme: TripThemeId) {
   if (!state.value || savingTheme.value) return;
-  if (route.query.theme) {
-    void router.replace({ query: { ...route.query, theme } });
+  const clearingSeason = Boolean(seasonStyle.value);
+  if (route.query.theme || (clearingSeason && route.query.season)) {
+    void router.replace({
+      query: {
+        ...route.query,
+        ...(route.query.theme ? { theme } : {}),
+        ...(clearingSeason && route.query.season ? { season: "off" } : {}),
+      },
+    });
   }
   const canSaveToCloud = Boolean(localEditKey.value) && cloudVersion.value !== null;
   if (!canSaveToCloud) {
-    if (theme === handbookTheme.value) return;
+    if (theme === handbookTheme.value && !clearingSeason) return;
     rememberLocalTheme(theme);
+    if (clearingSeason) {
+      localSeasonStyle.value = "off";
+      saveSeasonStyle(tripId.value, null);
+    }
     showToast(`已換成「${tripThemeLabel(theme)}」，只改這台裝置的外觀`);
     return;
   }
-  if (theme === (parseTripTheme(state.value.handbookTheme) || DEFAULT_TRIP_THEME) && !localTheme.value) return;
+  if (theme === (parseTripTheme(state.value.handbookTheme) || DEFAULT_TRIP_THEME) && !localTheme.value && !clearingSeason) return;
   // 先換外觀；存進雲端後清掉裝置設定，之後在規劃器改風格才不會被這台的舊選擇蓋掉
   rememberLocalTheme(theme);
+  if (clearingSeason) {
+    localSeasonStyle.value = "off";
+    saveSeasonStyle(tripId.value, null);
+  }
   savingTheme.value = true;
   try {
-    const saved = await saveAppearanceToCloud({ handbookTheme: theme });
+    const saved = await saveAppearanceToCloud({
+      handbookTheme: theme,
+      ...(clearingSeason ? { handbookSeasonStyle: "off" } : {}),
+    });
     if (saved) {
       rememberLocalTheme("");
+      if (clearingSeason) {
+        localSeasonStyle.value = null;
+        saveSeasonStyle(tripId.value, "");
+      }
       showToast(`已換成「${tripThemeLabel(theme)}」，旅伴打開也是這個風格`);
     } else {
       showToast("旅伴正在改行程，風格先只換這台，等一下再選一次");

@@ -44,14 +44,14 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
           :key="opt.id"
           type="button"
           role="radio"
-          :aria-checked="theme === opt.id"
+          :aria-checked="!seasonStyle && theme === opt.id"
           :disabled="savingTheme"
           class="flex flex-col items-center gap-1 disabled:opacity-60"
           @click="emit('select-theme', opt.id)"
         >
           <span
             class="flex h-14 w-full items-center justify-center overflow-hidden rounded-xl border-2 transition-colors"
-            :class="theme === opt.id ? 'border-[#3D2C24]' : 'border-[#DDD3C4]'"
+            :class="!seasonStyle && theme === opt.id ? 'border-[#3D2C24]' : 'border-[#DDD3C4]'"
             :style="{ backgroundColor: THEME_PAPER_BG[opt.id] }"
           >
             <img
@@ -71,15 +71,15 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
               <span>TPE·KIX</span>
             </span>
           </span>
-          <span class="text-desc" :class="theme === opt.id ? 'font-bold text-[#3D2C24]' : 'text-[#736862]'">{{ opt.label }}</span>
+          <span class="text-desc" :class="!seasonStyle && theme === opt.id ? 'font-bold text-[#3D2C24]' : 'text-[#736862]'">{{ opt.label }}</span>
         </button>
       </div>
 
       <template v-if="season">
-        <p class="mt-4 text-label font-semibold text-[#B5432E]">{{ SEASON_LABEL[season] }}裝飾</p>
-        <div class="mt-2 grid grid-cols-3 gap-2" role="radiogroup" :aria-label="`${SEASON_LABEL[season]}裝飾`" data-testid="season-style-picker">
+        <p class="mt-4 text-label font-semibold text-[#B5432E]">{{ SEASON_LABEL[season] }}限定</p>
+        <div class="mt-2 grid grid-cols-2 gap-2" role="radiogroup" :aria-label="`${SEASON_LABEL[season]}限定`" data-testid="season-style-picker">
           <button
-            v-for="opt in SEASON_STYLE_OPTIONS"
+            v-for="opt in SEASON_STYLE_OPTIONS.filter((o) => o.id !== null)"
             :key="opt.label"
             type="button"
             role="radio"

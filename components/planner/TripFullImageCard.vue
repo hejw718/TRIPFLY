@@ -218,9 +218,8 @@ function mapLayoutForDay(day: TripExportDay) {
 
 <template>
   <!-- 全程一張長圖：固定 390px 設計寬（2x 轉 PNG = 780px），純 CSS + inline SVG -->
-  <!-- 季節版圖卡：整張換掉主題，要勾了才用。預設走下面的「主題為底＋季節裝飾」，
-       跟出門手冊同一套疊加規則（手冊是整頁套主題、季節只裝飾頭尾） -->
-  <div v-if="seasonCard && seasonFullCard" class="w-[390px] box-border select-none" data-testid="season-trip-card">
+  <!-- 季節限定與 5 款主打風格互斥：選季節限定時整張走 SeasonTripCard，不再把季節插畫疊在主打風格上 -->
+  <div v-if="seasonCard" class="w-[390px] box-border select-none" data-testid="season-trip-card">
     <SeasonTripCard
       :season="seasonCard.season"
       :variant="seasonCard.style"
@@ -340,9 +339,7 @@ function mapLayoutForDay(day: TripExportDay) {
   <div
     v-else
     class="w-[390px] box-border select-none"
-    :style="seasonCard ? seasonCssVars(seasonCard.season, seasonCard.style) : undefined"
   >
-    <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="top" />
     <StyleTripCard
       :theme="theme"
       :city-label="model.cityLabel"
@@ -356,7 +353,6 @@ function mapLayoutForDay(day: TripExportDay) {
       :flight-hint="flightHintForDay"
       :segment-text="segmentText"
     />
-    <SeasonDecor v-if="seasonCard" :season="seasonCard.season" :variant="seasonCard.style" part="bottom" />
   </div>
 </template>
 

@@ -17,16 +17,16 @@ describe('parseSeasonStyle', () => {
   })
 })
 
-describe('resolveSeasonStyle：網址 > 這台裝置 > 行程存的 > 預設繪本風', () => {
+describe('resolveSeasonStyle：網址 > 這台裝置 > 行程存的 > 預設不套季節版', () => {
   it('三層優先序', () => {
     expect(resolveSeasonStyle({ query: 'sticker', local: 'cozy', saved: 'off' })).toBe('sticker')
     expect(resolveSeasonStyle({ local: 'sticker', saved: 'cozy' })).toBe('sticker')
     expect(resolveSeasonStyle({ saved: 'sticker' })).toBe('sticker')
-    expect(resolveSeasonStyle({})).toBe('cozy')
+    expect(resolveSeasonStyle({})).toBeNull()
     expect(resolveSeasonStyle({ query: '亂寫', saved: 'sticker' })).toBe('sticker')
   })
 
-  it('明確選「不用」解析成 null，不落回預設（旅伴打開不能變回繪本風）', () => {
+  it('明確選「不用」解析成 null，不往下找（旅伴打開不能變回季節版）', () => {
     expect(resolveSeasonStyle({ query: 'off', local: 'cozy', saved: 'cozy' })).toBeNull()
     expect(resolveSeasonStyle({ local: 'off', saved: 'cozy' })).toBeNull()
     expect(resolveSeasonStyle({ saved: 'off' })).toBeNull()

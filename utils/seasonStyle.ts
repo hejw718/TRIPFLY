@@ -37,8 +37,8 @@ export function seasonStyleToValue(style: SeasonCardStyle | null): SeasonStyleVa
 
 /**
  * 實際套用的季節款式：網址 ?season= 優先，其次這台裝置選過的，
- * 再來行程存的（作者選的，旅伴打開也一樣）；都沒有預設繪本風。
- * 任一層是 'off' 就回 null，不再往下找——那是明確關掉。
+ * 再來行程存的（作者選的，旅伴打開也一樣）；都沒有回 null（預設套 5 款主打風格，不跟季節限定衝突）。
+ * 任一層是 'off' 也回 null，不再往下找。
  */
 export function resolveSeasonStyle(input: {
   query?: unknown
@@ -48,7 +48,7 @@ export function resolveSeasonStyle(input: {
   const value =
     parseSeasonStyle(input.query) ?? parseSeasonStyle(input.local) ?? parseSeasonStyle(input.saved)
   if (value === 'off') return null
-  return value ?? DEFAULT_SEASON_STYLE
+  return value ?? null
 }
 
 // 這台裝置的選擇沿用舊 key，既有使用者手冊上選過的款式原封不動保留
