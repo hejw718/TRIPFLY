@@ -268,14 +268,14 @@ function goSplitFromHome() {
 
     <!-- 5. 探索想去的地方（深綠段，數字實際計算） -->
     <section class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
-      <div class="relative overflow-hidden rounded-[28px] bg-[#1E4238] p-6 text-white sm:p-9">
+      <div class="relative overflow-hidden rounded-[28px] border-[1.5px] border-[#3D2C24] bg-[#1E4238] p-6 text-white shadow-[0_4px_0_#3D2C24] sm:p-9">
         <div class="relative z-10 max-w-[560px]">
           <p class="text-label font-bold text-[#C9D8CE]">探索想去的地方</p>
           <p class="mt-2 text-[34px] font-black leading-tight sm:text-[44px]">{{ poolTotal }} 個景點餐廳</p>
           <p class="mt-2 text-desc leading-relaxed text-[#D9E2DA]">
             {{ poolCityCount }} 個城市，{{ poolChecked }} 個標了查證日期。找到喜歡的地方，直接加入行程。
           </p>
-          <NuxtLink to="/pool" class="doodle-press mt-5 inline-flex h-11 items-center gap-1.5 rounded-full bg-[#FAF7F0] px-5 text-label font-bold text-[#1E4238]">
+          <NuxtLink to="/pool" class="doodle-press mt-5 inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-[#3D2C24] bg-[#FAF7F0] px-5 text-label font-bold text-[#1E4238] shadow-[0_3px_0_#3D2C24]">
             探索景點餐廳 <ArrowRightIcon class="!opacity-100" />
           </NuxtLink>
         </div>
@@ -291,12 +291,12 @@ function goSplitFromHome() {
           全部城市 <ArrowRightIcon class="!opacity-100" />
         </NuxtLink>
       </div>
-      <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-6 sm:gap-4 sm:overflow-visible sm:px-0" data-testid="home-guide-cities">
+      <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-6 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-1" data-testid="home-guide-cities">
         <NuxtLink
           v-for="g in CITY_GUIDE_LINKS"
           :key="g.citySlug"
           :to="`/guides/${g.citySlug}`"
-          class="w-[104px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-white text-center shadow-[0_1px_4px_rgba(61,44,36,0.08)] transition-transform hover:-translate-y-0.5 sm:w-auto"
+          class="doodle-press w-[104px] shrink-0 snap-start overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-white text-center shadow-[0_3px_0_#3D2C24] sm:w-auto"
         >
           <img v-if="CITY_ILLUSTRATIONS[g.cityId]" :src="CITY_ILLUSTRATIONS[g.cityId]" alt="" width="420" height="315" loading="lazy" decoding="async" class="block aspect-[4/3] w-full bg-[#F6F1E7] object-contain px-2 pt-2" />
           <span class="block py-2.5 text-label font-bold">{{ g.label }}交通</span>

@@ -89,7 +89,7 @@ function startWithPoster() {
 </script>
 
 <template>
-  <div class="relative rounded-[28px] bg-[#1E4238] px-4 pb-5 pt-4 sm:px-6 sm:pb-7">
+  <div class="relative rounded-[28px] border-[1.5px] border-[#3D2C24] bg-[#1E4238] px-4 pb-5 pt-4 shadow-[0_4px_0_#3D2C24] sm:px-6 sm:pb-7">
     <!-- 展示檯頂部輕量標題列與桌機左右滑動鍵 -->
     <div class="flex items-center justify-between gap-3 pb-3.5 text-mini font-semibold text-[#FAF8F3]/70">
       <span class="text-label font-bold text-[#FAF7F0]">手冊做完長這樣</span>
