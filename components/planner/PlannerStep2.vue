@@ -264,12 +264,12 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
       </button>
     </div>
 
-    <!-- 2. 桌機 2 欄並排：左「去回程航班＋機場交通／租車」× 右「住宿」（手機維持 航班 → 住宿 → 機場交通 順序） -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+    <!-- 2. 桌機 2 欄並排：左「去回程航班」× 右「住宿＋機場交通／租車」，兩欄高度自然平衡不再留大白洞 -->
+    <div :class="isLocal ? 'space-y-5' : 'grid grid-cols-1 lg:grid-cols-2 gap-5 items-start'">
 
     <!-- 去回程航班（選填）：先選大概時段（或截圖自動填），登機證就是摘要；班號、起降時間、行李要填再展開。
          只排當地不顯示 -->
-    <div v-if="!isLocal" class="paper-panel p-5 sm:p-6 space-y-4 lg:col-start-1">
+    <div v-if="!isLocal" class="paper-panel p-5 sm:p-6 space-y-4">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-card font-bold text-[#3D2C24]">去回程航班 <span class="text-desc font-normal text-[#736862]">選填</span></h3>
           <button
@@ -427,19 +427,21 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
 
     </div>
 
-        <!-- ② 住宿（支援多間飯店與各自入住／退房天數）；桌機放右欄跟左邊班機並排對照 -->
-        <div v-if="!isLocal" class="text-desc paper-panel p-5 sm:p-6 flex flex-col justify-between gap-3 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+    <!-- 右欄容器：住宿 ＋ 機場進城／租車（與左欄航班高度平衡） -->
+    <div class="space-y-5">
+        <!-- ② 住宿（支援多間飯店與各自入住／退房天數） -->
+        <div v-if="!isLocal" class="text-desc paper-panel p-5 sm:p-6 flex flex-col justify-between gap-3">
           <h3 class="text-card font-bold text-[#3D2C24]">住宿 <span class="text-desc font-normal text-[#736862]">選填</span></h3>
-          <div class="space-y-1.5">
+          <div class="space-y-2">
             <!-- 多間飯店列表 -->
             <ul v-if="allHotels.length > 0" class="space-y-2">
               <li
                 v-for="stay in allHotels"
                 :key="stay.id"
-                class="border px-2.5 py-2 space-y-1 transition-colors"
+                class="rounded-xl border px-3 py-2.5 space-y-1 transition-colors"
                 :class="
                   tonightHotelId === stay.id
-                    ? 'border-[#4A6B5D]/40 bg-[#DCEFE0]'
+                    ? 'border-[#5E806C]/50 bg-[#DCEFE0]/65'
                     : 'border-[#DDD3C4] bg-[#FAF8F3]'
                 "
               >
@@ -463,7 +465,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                         "
                         class="text-[#4A6B5D] font-semibold ml-1"
                       >
-                        · 今晚下榻
+                        · 今晚住這裡
                       </span>
                     </p>
                     <p v-if="stay.note" class="text-desc text-[#736862] min-w-0 break-words">
@@ -541,9 +543,9 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             </p>
 
             <!-- 新增一間飯店表單 -->
-            <div v-if="showHotelEditor && !readonly" class="space-y-2 pt-1 border-t border-[#DDD3C4]">
+            <div v-if="showHotelEditor && !readonly" class="space-y-2 pt-2 border-t border-[#EDE6DA]">
               <div class="text-desc grid grid-cols-2 gap-1.5 font-mono-num">
-                <label class="flex items-center justify-between border border-[#CFC3B1] bg-[#FAF8F3] px-2 py-1 text-[#736862]">
+                <label class="flex items-center justify-between rounded-xl border border-[#CFC3B1] bg-[#FAF8F3] px-3 py-1.5 text-[#736862]">
                   <span>入住</span>
                   <select v-model.number="newHotelCheckInDay" class="bg-transparent text-[#3D2C24] font-semibold focus:outline-none">
                     <option v-for="d in state.days" :key="`ci-${d.dayNumber}`" :value="d.dayNumber">
@@ -551,7 +553,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                     </option>
                   </select>
                 </label>
-                <label class="flex items-center justify-between border border-[#CFC3B1] bg-[#FAF8F3] px-2 py-1 text-[#736862]">
+                <label class="flex items-center justify-between rounded-xl border border-[#CFC3B1] bg-[#FAF8F3] px-3 py-1.5 text-[#736862]">
                   <span>退房</span>
                   <select v-model.number="newHotelCheckOutDay" class="bg-transparent text-[#3D2C24] font-semibold focus:outline-none">
                     <option v-for="n in state.days.length" :key="`co-${n + 1}`" :value="n + 1">
@@ -600,7 +602,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               <template v-else-if="!readonly">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 border border-[#CFC3B1] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] text-[#736862] px-2.5 btn-h-sm"
+                  class="inline-flex items-center gap-1 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#3D2C24] font-medium px-3.5 transition-colors btn-h-sm"
                   :aria-expanded="showHotelEditor"
                   @click="showHotelEditor = !showHotelEditor"
                 >
@@ -611,8 +613,8 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           </div>
         </div>
 
-        <!-- ③ 依移動模式智慧切換：自駕模式顯示「租車」，大眾運輸模式顯示「機場交通／接送」；桌機收在左欄航班下方 -->
-        <div class="text-desc paper-panel p-5 flex flex-col justify-between gap-3 lg:col-start-1">
+        <!-- ③ 依移動模式智慧切換：自駕模式顯示「租車」，大眾運輸模式顯示「機場交通／接送」；放右欄住宿下方讓左右平衡 -->
+        <div class="text-desc paper-panel p-5 sm:p-6 flex flex-col justify-between gap-3">
           <h3 class="text-card font-bold text-[#3D2C24]">{{ transportLabel }} <span class="text-desc font-normal text-[#736862]">選填</span></h3>
           <div class="flex flex-1 flex-col justify-between gap-3">
             <!-- 情境 A：大眾運輸模式且未填租車 → 顯示實用的機場快線／接送（自訂目的地無內建機場交通，不顯示釜山方案） -->
@@ -730,14 +732,14 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 <template v-else-if="!readonly">
                   <button
                     type="button"
-                    class="border border-[#CFC3B1] bg-white hover:border-[#3D2C24] text-[#736862] px-2.5 btn-h-sm"
+                    class="rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#3D2C24] font-medium px-3.5 transition-colors btn-h-sm"
                     @click="showCarEditor = !showCarEditor"
                   >
                     {{ showCarEditor ? "完成" : "編輯" }}
                   </button>
                   <button
                     type="button"
-                    class="text-[#736862] hover:text-[#B84A27] px-1.5 btn-h-sm"
+                    class="text-[#736862] hover:text-[#B84A27] px-2 btn-h-sm"
                     @click="emit('clearCarRental')"
                   >
                     清除
@@ -747,6 +749,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             </template>
           </div>
         </div>
+    </div>
       </div>
 
     <PlannerHotelBookingSheet
