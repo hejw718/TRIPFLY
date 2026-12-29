@@ -388,11 +388,25 @@ function startWithPoster() {
     <!-- 點任一張成品圖放大預覽（使用共用的 BottomSheet，禁止手刻 fixed） -->
     <BottomSheet
       :open="Boolean(previewPoster)"
-      :title="previewPoster ? `${previewPoster.name}・${previewPoster.city}` : ''"
-      max-width="440px"
+      :label="previewPoster ? `${previewPoster.name}・${previewPoster.city}` : '出門手冊風格預覽'"
+      panel-class="sm:max-w-[440px]"
       @close="previewPoster = null"
     >
       <div v-if="previewPoster" class="flex min-h-0 flex-1 flex-col px-4">
+        <div class="mb-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="truncate text-card font-bold text-[#3D2C24]">{{ previewPoster.name }}</h3>
+            <p class="text-mini text-[#736862]">{{ previewPoster.city }} 範例・排完行程一鍵切換</p>
+          </div>
+          <button
+            type="button"
+            aria-label="關閉預覽"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#3D2C24]/25 bg-white text-body text-[#3D2C24] hover:bg-[#F2EFE9]"
+            @click="previewPoster = null"
+          >
+            ×
+          </button>
+        </div>
         <div data-scroll-lock-allow class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
         <div class="mx-auto w-full max-w-[370px] overflow-hidden rounded-[22px] border-2 border-[#3D2C24] shadow-[0_4px_0_#3D2C24]">
           <!-- 重用同款 100% 原尺寸預覽 -->
@@ -522,7 +536,7 @@ function startWithPoster() {
         </div>
         <button
           type="button"
-          class="btn-ink doodle-press mt-3 h-12 w-full shrink-0 text-body font-bold"
+          class="btn-ink doodle-press mx-auto mt-3 h-11 w-full max-w-[370px] shrink-0 text-body font-bold"
           @click="startWithPoster"
         >
           免費做我的出門手冊
