@@ -217,8 +217,8 @@ function startWithPoster() {
             <div>
               <div class="airmail-stripe" />
               <div class="px-4 pt-3.5">
-                <div class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] bg-[#FFFDF7] shadow-[3px_3px_0_#3D2C24]">
-                  <img src="/illustrations/themes/kawaii-craft.jpg" alt="" class="block h-44 w-full object-cover" loading="eager" decoding="async" />
+                <div class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] bg-[#FFFDF7] p-1.5 shadow-[3px_3px_0_#3D2C24]">
+                  <img src="/illustrations/themes/kawaii-craft.jpg" alt="" class="block h-44 w-full object-contain" loading="eager" decoding="async" />
                 </div>
               </div>
               <div class="space-y-3 p-4">
@@ -431,7 +431,7 @@ function startWithPoster() {
       panel-class="sm:max-w-[440px]"
       @close="previewPoster = null"
     >
-      <div v-if="previewPoster" class="flex min-h-0 flex-1 flex-col px-4">
+      <div v-if="previewPoster" class="flex min-h-0 flex-1 flex-col px-4 pt-1">
         <div class="mb-2.5 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <h3 class="truncate text-card font-bold text-[#3D2C24]">{{ previewPoster.name }}</h3>

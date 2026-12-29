@@ -85,8 +85,8 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
   <div v-else-if="theme === 'kawaii-craft'" class="style-card bg-[#FFFDF7] text-[#3D2C24]" data-style-card="kawaii-craft">
     <div class="kw-airmail" aria-hidden="true" />
     <div class="p-4 space-y-3.5">
-      <div class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] bg-[#FFFDF7] shadow-[3px_3px_0_#3D2C24]">
-        <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="h-40 w-full object-cover" />
+      <div class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] bg-[#FFFDF7] p-1.5 shadow-[3px_3px_0_#3D2C24]">
+        <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="block h-44 w-full object-contain" />
       </div>
 
       <header class="grid grid-cols-12 items-start gap-2.5 border-b border-dashed border-[#3D2C24]/25 pb-3">
