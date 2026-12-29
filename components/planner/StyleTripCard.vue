@@ -57,7 +57,10 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
       <p v-if="flightHint(day)" class="mt-1.5 text-[11px] text-[#4A6B5D]">✈ {{ flightHint(day) }}</p>
       <ol v-if="day.exportStops.length" class="mt-1.5 divide-y divide-[#3D2C24]/12">
         <li v-for="(stop, idx) in day.exportStops" :key="`ed-${day.dayNumber}-${idx}`" class="grid grid-cols-[64px_1fr] gap-2.5" :class="rowPad">
-          <p class="font-editorial text-[17px] font-bold leading-none text-[#3D2C24]">{{ stop.time.arrivalTime }}</p>
+          <div class="leading-none">
+            <p class="font-editorial text-[17px] font-bold text-[#3D2C24]">{{ stop.time.arrivalTime }}</p>
+            <p v-if="stop.time.departTime && stop.time.departTime !== stop.time.arrivalTime" class="mt-1 font-mono-num text-[10px] text-[#736862]">– {{ stop.time.departTime }}</p>
+          </div>
           <div class="min-w-0">
             <p class="font-bold leading-snug break-words" :class="nameSize">
               {{ stop.displayName }}
@@ -111,7 +114,7 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
             <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-mono-num font-black text-white" :class="idx % 2 === 0 ? 'bg-[#0E8FA8]' : 'bg-[#F27457]'">{{ idx + 1 }}</span>
             <div class="min-w-0 flex-1">
               <p class="font-black leading-snug break-words" :class="nameSize">
-                <span class="font-mono-num mr-1 text-[11px] text-[#0E6D80]">{{ stop.time.arrivalTime }}</span>{{ stop.displayName }}
+                <span class="font-mono-num mr-1.5 text-[11px] text-[#0E6D80]">{{ stop.time.arrivalTime }}<template v-if="stop.time.departTime && stop.time.departTime !== stop.time.arrivalTime">–{{ stop.time.departTime }}</template></span>{{ stop.displayName }}
               </p>
               <p v-if="stop.note" class="mt-0.5 text-[11px] text-[#736862] break-words">{{ stop.note }}</p>
               <p v-if="stop.segmentToNext" class="mt-0.5 text-[10px] text-[#736862]">↓ {{ segmentText(stop) }}</p>
@@ -214,7 +217,10 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
           <p v-if="flightHint(day)" class="text-[11px] font-semibold text-[#E85D2A]">✈ {{ flightHint(day) }}</p>
           <ol v-if="day.exportStops.length" class="divide-y divide-dashed divide-[#CBD5E1]">
             <li v-for="(stop, idx) in day.exportStops" :key="`bp2-${day.dayNumber}-${idx}`" class="flex items-start gap-2.5" :class="rowPad">
-              <span class="font-mono-num shrink-0 pt-0.5 text-[11px] font-black" :class="idx % 2 ? 'text-[#E85D2A]' : 'text-[#142E4C]'">{{ stop.time.arrivalTime }}</span>
+              <div class="w-11 shrink-0 pt-0.5 font-mono-num leading-tight">
+                <p class="text-[11px] font-black" :class="idx % 2 ? 'text-[#E85D2A]' : 'text-[#142E4C]'">{{ stop.time.arrivalTime }}</p>
+                <p v-if="stop.time.departTime && stop.time.departTime !== stop.time.arrivalTime" class="mt-0.5 text-[10px] text-[#64748B]">–{{ stop.time.departTime }}</p>
+              </div>
               <div class="min-w-0 flex-1">
                 <p class="font-extrabold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
                 <p v-if="stop.note" class="mt-0.5 text-[11px] text-[#64748B] break-words">{{ stop.note }}</p>
@@ -265,8 +271,11 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
         </h3>
         <p v-if="flightHint(day)" class="text-[11px] text-[#E59A4B]">✈ {{ flightHint(day) }}</p>
         <ol v-if="day.exportStops.length" class="divide-y divide-white/10 border-y border-white/15">
-          <li v-for="(stop, idx) in day.exportStops" :key="`cn-${day.dayNumber}-${idx}`" class="flex items-baseline gap-3" :class="rowPad">
-            <span class="font-mono-num shrink-0 text-[11px] text-[#E59A4B]">{{ stop.time.arrivalTime }}</span>
+          <li v-for="(stop, idx) in day.exportStops" :key="`cn-${day.dayNumber}-${idx}`" class="flex items-start gap-3" :class="rowPad">
+            <div class="w-11 shrink-0 pt-0.5 font-mono-num leading-tight">
+              <p class="text-[11px] text-[#E59A4B]">{{ stop.time.arrivalTime }}</p>
+              <p v-if="stop.time.departTime && stop.time.departTime !== stop.time.arrivalTime" class="mt-0.5 text-[10px] text-[#8A847C]">–{{ stop.time.departTime }}</p>
+            </div>
             <div class="min-w-0 flex-1">
               <p class="font-editorial font-bold leading-snug break-words" :class="nameSize">{{ stop.displayName }}</p>
               <p v-if="stop.note" class="mt-0.5 text-[11px] text-[#A19B92] break-words">{{ stop.note }}</p>
