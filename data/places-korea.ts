@@ -618,6 +618,12 @@ export const RAW_PLACES_KOREA: Place[] = [
   { id: 'busan-having-moment', name: 'Having Moment（白淺灘文化村）', nearestStation: '公車白淺灘文化村站下車步行約 1 分鐘', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.079808, lng: 129.043748, stayMinutes: 60, openHours: '10:00 - 20:00（L.O. 19:30，臨時公休看 IG）', summary: '白淺灘旁海景咖啡廳，黑芝麻奶油拿鐵是招牌，逛完村子來坐一下。', tips: '南浦站 6 號出口轉公車約 12 分鐘\n部分來源寫 09:00 開門，以 10:00 到比較保險', estimatedCostTwd: 280, tags: ['咖啡', '甜點', '海景'], localName: '해빙모먼트', checkedAt: '2026-12-28' },
   { id: 'busan-60chicken-seomyeon', name: '60炸雞（西面店）', nearestStation: '田浦站（2號線）步行約 6 分鐘', cityId: 'busan', cityName: '釜山', country: '韓國', category: '知名餐廳', lat: 35.154804, lng: 129.067337, stayMinutes: 75, openHours: '平日 15:00 - 22:35、週末 12:00 - 22:35', summary: '皮薄酥脆的 CCC 炸雞配三種沾醬，醃蘿蔔解膩，點來配啤酒剛好。', tips: '平日下午 3 點才開\nCCC 炸雞附三種沾醬，約 ₩24,900（參考）', estimatedCostTwd: 600, tags: ['晚餐', '炸雞'], localName: '60계치킨 부산서면점', checkedAt: '2026-12-28' },
   { id: 'busan-your-type-jeonpo', name: 'Your Type（田浦店）', nearestStation: '田浦站（2號線）4號出口步行約 3 分鐘', cityId: 'busan', cityName: '釜山', country: '韓國', category: '景點', lat: 35.151744, lng: 129.066571, stayMinutes: 75, openHours: '平日 09:00 - 17:30、週末 09:00 - 18:30', summary: '美式鄉村風早午餐，培根可麗餅是招牌，在田浦慢慢吃一頓剛好。', tips: '一人一主餐\n現場候位，沒有專用停車場\n打烊時間來源不一，傍晚前到比較保險', estimatedCostTwd: 400, tags: ['咖啡', '甜點', '早餐'], localName: '유어타입 전포직영점', checkedAt: '2026-12-28' },
+  // 每週海巡補池 2026-12-29：濟州 25 個最薄，Threads 濟州必吃串留言候選逐家查證
+  // （倫敦貝果濟州店、제주삼춘座標查不到準確值，未入池）
+  { id: 'jeju-abebe-bakery', name: 'Abebe Bakery（東門市場奶油甜甜圈）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '景點', lat: 33.512678, lng: 126.528697, stayMinutes: 30, openHours: '09:30 - 20:30', summary: '東門市場 12 號門旁買奶油甜甜圈，牛島花生和青橘口味帶著走，逛市場順路買。', tips: '熱門口味晚去可能賣完\n以外帶為主', estimatedCostTwd: 180, tags: ['麵包', '甜點', '伴手禮'], localName: '아베베베이커리', checkedAt: '2026-12-29' },
+  { id: 'jeju-kihoe', name: '機會生魚片 기회횟집（七星街）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.516139, lng: 126.524962, stayMinutes: 90, openHours: '16:00 - 24:00（週三公休）', summary: '七星街一帶晚餐吃生魚片，鰲蝦和綜合生魚片一起點，鮑魚石鍋飯收尾。', tips: '只做晚餐\n週三公休，出發前先確認', estimatedCostTwd: 900, tags: ['晚餐', '海鮮'], localName: '기회횟집', checkedAt: '2026-12-29' },
+  { id: 'jeju-neoreul-wihoe', name: '為了你生魚片 너를위회（龍頭岩海岸）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.516532, lng: 126.515196, stayMinutes: 90, openHours: '11:00 - 22:00（最後點餐 21:00）', summary: '機場附近海岸邊吃生魚片，窗外看海，抵達或回程前排這餐順路。', tips: '打烊時間來源有到 23:00 的版本，晚到先確認', estimatedCostTwd: 900, tags: ['午餐', '晚餐', '海鮮', '海景'], localName: '너를위회', checkedAt: '2026-12-29' },
+  { id: 'jeju-don-bellong', name: 'Don Bellong 돈벨롱 黑豬肉（四季海邊）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.227988, lng: 126.304257, stayMinutes: 90, openHours: '11:30 - 22:30', summary: '四季海邊黑豬肉拼盤配海景，冷麵一起點，西南海岸這餐慢慢吃。', tips: '晚餐尖峰先確認候位', estimatedCostTwd: 800, tags: ['午餐', '晚餐', '黑豬肉', '海景'], localName: '돈벨롱', checkedAt: '2026-12-29' },
 ]
 
 // 場景標籤對照（依設施性質標，不確定者不標）
@@ -735,4 +741,9 @@ export const LOCAL_INFO_BY_ID_KOREA: Record<string, { localName: string; localAd
   'busan-having-moment': { localName: '해빙모먼트', localAddress: '부산광역시 영도구 절영로 196', checkedAt: '2026-12-28' },
   'busan-60chicken-seomyeon': { localName: '60계치킨 부산서면점', localAddress: '부산광역시 부산진구 서전로68번길 65', checkedAt: '2026-12-28' },
   'busan-your-type-jeonpo': { localName: '유어타입 전포직영점', localAddress: '부산광역시 부산진구 동성로15번길 33 2층', checkedAt: '2026-12-28' },
+  // 每週海巡補池 2026-12-29 查證地址
+  'jeju-abebe-bakery': { localName: '아베베베이커리', localAddress: '제주특별자치도 제주시 동문로6길 4', checkedAt: '2026-12-29' },
+  'jeju-kihoe': { localName: '기회횟집', localAddress: '제주특별자치도 제주시 중앙로 23', checkedAt: '2026-12-29' },
+  'jeju-neoreul-wihoe': { localName: '너를위회', localAddress: '제주특별자치도 제주시 서해안로 484', checkedAt: '2026-12-29' },
+  'jeju-don-bellong': { localName: '돈벨롱', localAddress: '제주특별자치도 서귀포시 안덕면 형제해안로 22', checkedAt: '2026-12-29' },
 }
