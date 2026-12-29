@@ -27,9 +27,12 @@ withDefaults(
     :aria-label="label || '載入中…'"
   >
     <div class="loading-spinner__inner">
-      <!-- 全頁載入或大型載入：薩摩耶 IP 走路姿勢沿虛線前進 -->
+      <!-- 全頁載入或大型載入：薩摩耶 IP 去背走路動畫；減少動態時改靜態圖 -->
       <span v-if="overlay || size === 'lg'" class="loading-spinner__ip" aria-hidden="true">
-        <img src="/illustrations/ip-samoyed-walk.webp" alt="" width="553" height="764" decoding="async" class="loading-spinner__ip-img" />
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="/illustrations/ip-samoyed-walk.webp" />
+          <img src="/illustrations/ip-samoyed-walk-animated.webp" alt="" width="200" height="268" decoding="async" class="loading-spinner__ip-img" />
+        </picture>
         <span class="loading-spinner__ip-track" />
       </span>
 
@@ -86,7 +89,6 @@ withDefaults(
   display: block;
   width: 100%;
   height: auto;
-  animation: loading-ip-bob 0.55s ease-in-out infinite;
 }
 .loading-spinner__ip-track {
   display: block;
@@ -96,10 +98,6 @@ withDefaults(
   background-image: linear-gradient(to right, #5e806c 55%, transparent 45%);
   background-size: 16px 3px;
   animation: loading-ip-track 0.8s linear infinite;
-}
-@keyframes loading-ip-bob {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-5px) rotate(1deg); }
 }
 @keyframes loading-ip-track {
   from { background-position-x: 0; }
