@@ -5,8 +5,8 @@ import { stopStickerUrl } from '../../utils/stopSticker'
 
 describe('stopStickerUrl 貼紙手帳配圖', () => {
   it('機場／住宿優先', () => {
-    expect(stopStickerUrl({ displayName: '金海國際機場', isAirport: true })).toBe('/illustrations/stickers/airplane.webp')
-    expect(stopStickerUrl({ displayName: '某飯店', isHotel: true })).toBe('/illustrations/stickers/hotel.webp')
+    expect(stopStickerUrl({ displayName: '金海國際機場', isAirport: true })).toBe('/illustrations/stickers/airplane.webp?v=2')
+    expect(stopStickerUrl({ displayName: '某飯店', isHotel: true })).toBe('/illustrations/stickers/hotel.webp?v=2')
   })
   it('依名稱關鍵字配圖', () => {
     expect(stopStickerUrl({ displayName: '釜山樂天世界' })).toContain('theme-park')

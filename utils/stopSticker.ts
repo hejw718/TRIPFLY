@@ -6,6 +6,8 @@ import { isPlaceAreaName } from '~/utils/placeAreaName'
 
 /** 已換成新版 Q 版粗圓線條插畫的貼紙，帶 ?v=2 避開瀏覽器／CDN 舊圖快取 */
 const V2_STICKERS = new Set([
+  'airplane',
+  'hotel',
   'train',
   'taxi',
   'suitcase',
