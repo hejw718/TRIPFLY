@@ -1183,7 +1183,14 @@ const hasSameRegionRelated = computed(() =>
         <span class="min-w-0 truncate text-[#3D2C24]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
       </nav>
       <p class="text-xs text-[#736862]">
-        {{ itinerary.authorName || "直直走" }} 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
+        <a
+          v-if="itinerary.authorName && /^@[a-zA-Z0-9._]{1,30}$/.test(itinerary.authorName.trim())"
+          :href="`https://www.threads.net/${itinerary.authorName.trim()}`"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-semibold text-[#4A6B5D] hover:underline"
+        >{{ itinerary.authorName.trim() }} ↗</a>
+        <template v-else>{{ itinerary.authorName || "直直走" }}</template> 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
       </p>
     </div>
 
@@ -1292,7 +1299,16 @@ const hasSameRegionRelated = computed(() =>
       </div>
       <div class="space-y-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-semibold text-[#3D2C24]">
+          <a
+            v-if="itinerary.authorName && /^@[a-zA-Z0-9._]{1,30}$/.test(itinerary.authorName.trim())"
+            :href="`https://www.threads.net/${itinerary.authorName.trim()}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-semibold text-[#4A6B5D] hover:underline"
+          >
+            {{ itinerary.authorName.trim() }} ↗
+          </a>
+          <span v-else class="font-semibold text-[#3D2C24]">
             {{ itinerary.authorName || "直直走" }}
           </span>
           <span

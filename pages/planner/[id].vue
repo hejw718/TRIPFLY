@@ -742,6 +742,31 @@ const publishSummary = ref("");
 const publishConsent = ref(false);
 const publishChecksConfirmed = ref(false);
 const publishChecksExpanded = ref(false);
+// 公開到「行程靈感」的 3 個品質門檻：
+// 1. 至少 3 個實際景點或餐廳（不含機場與住宿／住宿佔位）
+// 2. 留一句心得或適合誰（至少 10 字）
+// 3. 建議把系統預設標題（如「1月沖繩 3 日客製路線」）改成更有吸引力的標題（軟提醒，不硬擋）
+const publishRealStopsCount = computed(() => {
+  let count = 0;
+  for (const day of state.value.days) {
+    for (const id of day.placeIds) {
+      const place = resolvePlaceById(id);
+      if (!place) continue;
+      if (returnBaseLegLabel(place)) continue;
+      count += 1;
+    }
+  }
+  return count;
+});
+const publishHasCustomTitle = computed(() => {
+  const title = (state.value.title || "").trim();
+  if (!title) return false;
+  return !/^\d+月.+\d+\s*日客製路線$/.test(title);
+});
+const publishHasSummary = computed(() => publishSummary.value.trim().length >= 10);
+const publishMeetsMinimum = computed(
+  () => publishRealStopsCount.value >= 3 && publishHasSummary.value,
+);
 // 發布前自動檢查（utils/publishChecks）：面板打開才跑，error 需勾確認才放行
 const publishCheckIssues = computed(() =>
   showPublishPanel.value
@@ -4852,23 +4877,47 @@ function onAlertAction(key: "rain-swap") {
       <!-- 作者自願公開分享表單 -->
       <Teleport to="body">
        <Transition name="sheet">
-        <BottomSheet :open="showPublishPanel && !isReadonly" label="公開到行程攻略" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
+        <BottomSheet :open="showPublishPanel && !isReadonly" label="分享到行程靈感" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
             <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
               <div class="min-w-0">
-                <h2 class="text-card font-editorial font-bold text-[#3D2C24]">公開到行程攻略</h2>
-                <p v-if="authLoaded && !authUser" class="text-desc mt-0.5 text-[#736862]">不用登入也能發布</p>
+                <h2 class="text-card font-bold text-[#3D2C24]">分享到行程靈感</h2>
+                <p class="text-desc mt-0.5 text-[#736862]">幫下個去{{ currentCityLabel }}的人省時間，不用登入也能分享</p>
               </div>
               <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#DDD3C4] text-[#736862]" @click="showPublishPanel = false">×</button>
             </div>
             <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pt-3 pb-6">
 
+        <!-- 隱私保證：解除最常見的「怕訂房代號或私密筆記外流」顧慮 -->
+        <div class="rounded-xl border border-[#5E806C]/35 bg-[#DCEFE0]/55 px-3.5 py-2.5 text-mini leading-relaxed text-[#2F5241]">
+          <span class="font-bold">🔒 隱私保證：</span>你的私人備註、訂房代號、個人票券與共編連結絕不會公開，大家只看得到路線與署名。
+        </div>
+
+        <!-- 3 個品質門檻檢查清單：擋掉空白／半成品，讓每篇公開行程都值得參考 -->
+        <div class="rounded-xl border border-[#EDE6DA] bg-[#FAF8F3] px-3.5 py-3 space-y-1.5 text-mini">
+          <p class="font-bold text-[#3D2C24]">公開前檢查（讓其他旅人真的能照著走）</p>
+          <ul class="space-y-1">
+            <li class="flex items-center gap-2" :class="publishRealStopsCount >= 3 ? 'text-[#4A6B5D]' : 'text-[#B84A27] font-semibold'">
+              <span aria-hidden="true">{{ publishRealStopsCount >= 3 ? '✓' : '○' }}</span>
+              <span>至少 3 個實際景點或餐廳（目前 {{ publishRealStopsCount }} 個，不含機場與住宿）</span>
+            </li>
+            <li class="flex items-center gap-2" :class="publishHasSummary ? 'text-[#4A6B5D]' : 'text-[#B84A27] font-semibold'">
+              <span aria-hidden="true">{{ publishHasSummary ? '✓' : '○' }}</span>
+              <span>留一句心得或適合誰（至少 10 字，目前已寫 {{ publishSummary.trim().length }} 字）</span>
+            </li>
+            <li class="flex items-center gap-2" :class="publishHasCustomTitle ? 'text-[#4A6B5D]' : 'text-[#736862]'">
+              <span aria-hidden="true">{{ publishHasCustomTitle ? '✓' : '💡' }}</span>
+              <span>{{ publishHasCustomTitle ? '已自訂清楚的行程標題' : '建議把預設標題改得更吸引人（例如「沖繩 3 天親子不自駕」）' }}</span>
+            </li>
+          </ul>
+        </div>
+
         <!-- 軟提示：不登入也能發布，登入只是之後能更新／下架、暱稱會記住 -->
         <div
           v-if="authLoaded && !authUser"
-          class="text-desc flex flex-wrap items-center gap-2 bg-white border border-[#DDD3C4] px-3.5 py-2.5 text-[#54473F]"
+          class="text-desc flex flex-wrap items-center gap-2 rounded-xl bg-white border border-[#DDD3C4] px-3.5 py-2.5 text-[#54473F]"
         >
           <span class="flex-1 min-w-[200px]">
-            登入後可以之後更新或下架這篇，暱稱也會記住。不登入也可以直接發布。
+            登入後可以之後更新或下架這篇，暱稱也會記住。不登入也可以直接分享。
           </span>
           <button
             type="button"
@@ -4882,15 +4931,15 @@ function onAlertAction(key: "rain-swap") {
         <div class="text-desc grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="text-label block font-mono-num text-[#736862] mb-1">
-              作者署名（暱稱）<span class="text-[#B84A27]">＊必填</span>
-              <span v-if="authUser" class="normal-case">・已記住，下次自動帶入</span>
+              署名（暱稱或 @Threads 帳號）<span class="text-[#B84A27]">＊必填</span>
+              <span v-if="authUser" class="normal-case">・已記住</span>
             </label>
             <input
-            aria-label="作者署名（暱稱）"
+            aria-label="作者署名（暱稱或 Threads 帳號）"
               v-model="publishAuthor"
               type="text"
               required
-              placeholder="例如：JJJ（公開頁會顯示這個名字）"
+              placeholder="填 @帳號 可直接連到你的 Threads"
               class="text-body input input-sm w-full"
             />
           </div>
@@ -4902,7 +4951,7 @@ function onAlertAction(key: "rain-swap") {
             aria-label="旅遊風格標籤"
               v-model="publishStyle"
               type="text"
-              placeholder="例如：一日快閃、醫美、購物、西面南浦"
+              placeholder="例如：一日快閃、美食、購物、親子"
               class="text-body input input-sm w-full"
             />
           </div>
@@ -4910,13 +4959,14 @@ function onAlertAction(key: "rain-swap") {
 
         <div class="text-desc">
           <label class="text-label block font-mono-num text-[#736862] mb-1">
-            一句話推薦心得或亮點（選填）
+            一句話心得或這趟適合誰 <span class="text-[#B84A27]">＊必填（至少 10 字）</span>
           </label>
           <input
-            aria-label="一句話推薦心得或亮點（選填）"
+            aria-label="一句話心得或這趟適合誰"
             v-model="publishSummary"
             type="text"
-            placeholder="例如：帶爸媽實測完全不趕路，下午剛好銜接海景夕陽！"
+            required
+            placeholder="例如：帶爸媽走完全不趕路，下午剛好銜接海景夕陽！"
             class="text-body input input-sm w-full"
           />
         </div>
@@ -4945,7 +4995,7 @@ function onAlertAction(key: "rain-swap") {
             type="checkbox"
             class="mt-0.5 accent-[#4A6B5D] h-4 w-4 shrink-0"
           />
-          <span>我願意公開分享這份行程，並同意刊登於首頁「行程攻略」供其他旅人瀏覽與一鍵複製修改。</span>
+          <span>我願意公開分享這份行程，並同意刊登於「行程靈感」供其他旅人瀏覽與一鍵複製修改。</span>
         </label>
 
         <p v-if="publishError" class="text-desc text-[#B84A27] font-medium">
@@ -4964,20 +5014,20 @@ function onAlertAction(key: "rain-swap") {
           </button>
           <button
             type="button"
-            class="border border-[#CFC3B1] bg-white px-3.5 text-[#736862] hover:border-[#3D2C24] btn-h-sm"
+            class="rounded-full border border-[#CFC3B1] bg-white px-4 text-[#736862] hover:border-[#3D2C24] btn-h-sm"
             @click="showPublishPanel = false"
           >
             取消
           </button>
           <button
             type="button"
-            :disabled="totalStopsCount === 0 || !publishConsent || !publishAuthor.trim() || publishing || (publishCheckErrors.length > 0 && !publishChecksConfirmed)"
-            class="btn btn-brand btn-pill inline-flex items-center gap-1.5 font-medium disabled:opacity-60 btn-sm btn-h-sm"
+            :disabled="!publishMeetsMinimum || !publishConsent || !publishAuthor.trim() || publishing || (publishCheckErrors.length > 0 && !publishChecksConfirmed)"
+            class="btn-ink doodle-press inline-flex items-center gap-1.5 px-5 text-label disabled:opacity-50 btn-h-sm"
             :aria-busy="publishing"
             @click="handlePublishPublic"
           >
             <LoadingSpinner v-if="publishing" size="sm" label="" />
-            {{ publishing ? "刊登中…" : "確認公開刊登" }}
+            {{ publishing ? "刊登中…" : ownPublishedSlug ? "更新公開內容" : "分享到行程靈感" }}
           </button>
         </div>
             </div>
