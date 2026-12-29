@@ -138,9 +138,9 @@ function track(offerId: string, provider: string) {
     >
       <div class="space-y-1.5 min-w-0">
         <div class="text-desc flex flex-wrap items-center gap-2">
-          <span class="font-mono-num rounded-full bg-[#EDE6DA] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">{{ item.dayNumbers.map((d) => `D${d}`).join("、") }}</span>
+          <span class="font-mono-num rounded-full bg-[#DCEFE0] px-2.5 py-0.5 font-bold text-[#3D2C24]">{{ item.dayNumbers.map((d) => `D${d}`).join("、") }}</span>
           <span class="text-[#B84A27] font-semibold">單點門票</span>
-          <span v-if="item.purchased" class="rounded-full bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">已購票</span>
+          <span v-if="item.purchased" class="rounded-full bg-[#233034] px-2 py-0.5 font-semibold text-[#FAF8F3]">已購票</span>
         </div>
         <h4 class="text-card font-bold text-[#3D2C24] break-words">{{ item.name }}門票</h4>
         <p class="text-desc text-[#736862]">只限這個景點入場，其他站點不包含。</p>
@@ -163,7 +163,7 @@ function track(offerId: string, provider: string) {
     >
       <div class="space-y-1 min-w-0">
         <div class="text-desc flex flex-wrap items-center gap-2">
-          <span class="font-mono-num rounded-full bg-[#EDE6DA] px-2.5 py-0.5 text-[#4A6B5D] font-semibold">eSIM</span>
+          <span class="font-mono-num rounded-full bg-[#DCEFE0] px-2.5 py-0.5 font-bold text-[#3D2C24]">eSIM</span>
           <span class="text-[#B84A27] font-semibold">出發前先買</span>
         </div>
         <h4 class="text-card font-bold text-[#3D2C24]">{{ group.country }} eSIM 先買好</h4>

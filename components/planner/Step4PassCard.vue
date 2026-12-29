@@ -57,11 +57,11 @@ const statusBadge = computed(() => {
       <div class="text-desc flex flex-wrap items-center gap-1.5">
         <span
           v-if="row.suggestedDaysLabel"
-          class="rounded-full bg-[#4A6B5D] px-2.5 py-0.5 font-semibold text-white"
+          class="rounded-full bg-[#DCEFE0] px-2.5 py-0.5 font-bold text-[#3D2C24]"
         >{{ row.suggestedDaysLabel }}</span>
         <span
           v-if="row.versionLabel"
-          class="rounded-full bg-[#EDE6DA] px-2.5 py-0.5 font-medium text-[#4A6B5D]"
+          class="rounded-full bg-[#F2EFE9] px-2.5 py-0.5 font-medium text-[#54473F]"
         >{{ row.versionLabel }}</span>
         <span v-if="statusBadge" class="font-semibold text-[#B84A27]">{{ statusBadge }}</span>
       </div>
