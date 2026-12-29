@@ -7,11 +7,22 @@ import {
   type BusanPassPace,
 } from '~/utils/busanPassCalc'
 
-// 釜山攻略頁互動：勾想去的景點，馬上看買哪張 Pass 划算（或不用買）。
-// embedded：放進三步決策模組時標題由外層出，這裡不重複；勾選同步給外層排進行程。
-const props = defineProps<{ embedded?: boolean }>()
-const emit = defineEmits<{ (e: 'update:selected', ids: string[]): void }>()
+// 釜山攻略頁「Pass 划不划算」試算：
+// 左半依 BIG5 A 組（高價熱門，最多挑 2）／B 組（人氣體驗，最多挑 3）無框勾選清單，
+// 右半為全區唯一主角框「即時試算收據卡」，並誠實提示 24H / 48H 現實可行性（樂天世界、站數、跨東西釜山）。
+const props = defineProps<{
+  embedded?: boolean
+  building?: boolean
+}>()
+const emit = defineEmits<{
+  (e: 'update:selected', ids: string[]): void
+  (e: 'build-trip'): void
+}>()
+
 const places = busanPassCalcPlaces()
+const groupA = places.filter((p) => p.group === 'A')
+const groupB = places.filter((p) => p.group === 'B')
+
 const selected = ref<string[]>([
   'busan-cheongsapo-beach-train',
   'busan-x-the-sky',
@@ -19,13 +30,36 @@ const selected = ref<string[]>([
 ])
 const pace = ref<BusanPassPace>('48h')
 const paces: Array<{ id: BusanPassPace; label: string }> = [
-  { id: '24h', label: '24 小時衝完' },
-  { id: '48h', label: '48 小時慢慢玩' },
-  { id: 'slow', label: '不趕，分散好幾天' },
+  { id: '24h', label: '24H 衝完' },
+  { id: '48h', label: '48H 慢慢玩' },
+  { id: 'slow', label: '分散好幾天' },
 ]
 
 const result = computed(() => calcBusanPass(selected.value, pace.value))
 const buyLinks = directTicketLinksFor('Visit Busan Pass（24H / 48H）', 'guide_busan_pass_calc')
+
+const selectedCountA = computed(() => groupA.filter((p) => selected.value.includes(p.id)).length)
+const selectedCountB = computed(() => groupB.filter((p) => selected.value.includes(p.id)).length)
+
+// 24H / 48H 現實可行性提示（不擋試算，誠實提醒跑不跑得完）
+const WEST_IDS = new Set(['busan-songdo-cable', 'busan-arte-museum', 'busan-laser-songdo'])
+const EAST_IDS = new Set(['busan-x-the-sky', 'busan-club-d-oasis', 'busan-lotte-world', 'busan-skyline-luge', 'busan-cheongsapo-beach-train'])
+const feasibilityHint = computed(() => {
+  const n = selected.value.length
+  if (n === 0) return ''
+  const hasLotte = selected.value.includes('busan-lotte-world')
+  const hasWest = selected.value.some((id) => WEST_IDS.has(id))
+  const hasEast = selected.value.some((id) => EAST_IDS.has(id))
+  if (pace.value === '24h') {
+    if (hasLotte && n >= 3) return '含樂天世界（通常要半天以上），24 小時內跑完全部會非常趕，建議改看 48H 或 BIG5。'
+    if (n >= 5) return `24 小時內跑 ${n} 個點（含排隊與車程）通常跑不完，實際省下的可能比試算少。`
+    if (hasWest && hasEast && n >= 3) return '勾選跨了東西釜山（單趟車程約 1 小時），24H 記得排同一方向才跑得完。'
+  } else if (pace.value === '48h') {
+    if (n >= 7) return `48 小時內跑 ${n} 個門票點會很緊湊，建議保留移動與吃飯緩衝。`
+    if (hasLotte && n >= 5) return '含樂天世界會吃掉大半天，48H 記得把其他景點集中排在另半天與隔天。'
+  }
+  return ''
+})
 
 function toggle(id: string) {
   selected.value = selected.value.includes(id)
@@ -34,127 +68,205 @@ function toggle(id: string) {
   emit('update:selected', [...selected.value])
 }
 
+function clearAll() {
+  selected.value = []
+  emit('update:selected', [])
+}
+
 onMounted(() => emit('update:selected', [...selected.value]))
 </script>
 
 <template>
-  <div class="space-y-3 rounded-[20px] border-[1.5px] border-[#3D2C24]/20 bg-[#F6F1E7] p-3.5 sm:p-4">
+  <div class="space-y-4">
     <div v-if="!props.embedded" class="space-y-1">
-      <h3 class="text-card font-semibold text-[#3D2C24]">釜山 Pass 划不划算？勾勾看</h3>
-      <p class="text-desc text-[#736862]">還沒排行程，先算買不買 Pass。勾選不會建立行程；排行程後系統會依你的站點再自動算一次。門票粗估，Pass 是官方價。</p>
+      <h3 class="text-card font-bold text-[#3D2C24]">釜山 Pass 划不划算？勾勾看</h3>
+      <p class="text-desc text-[#736862]">門票為粗估、Pass 為官方價，勾完右邊即時算結果。</p>
     </div>
 
-    <!-- 景點勾選：桌機 3 欄緊湊勾選表（左勾選＋名稱、右價格），整區一屏看光 -->
-    <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-      <button
-        v-for="place in places"
-        :key="place.id"
-        type="button"
-        class="flex min-h-[38px] items-center justify-between gap-2 rounded-xl border-[1.5px] px-2.5 py-1.5 text-left transition-colors"
-        :class="
-          selected.includes(place.id)
-            ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24]'
-            : 'border-[#DDD3C4] bg-white text-[#54473F] hover:border-[#3D2C24]/50'
-        "
-        :aria-pressed="selected.includes(place.id)"
-        @click="toggle(place.id)"
-      >
-        <span class="flex min-w-0 items-center gap-1.5">
-          <span
-            class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold leading-none"
-            :class="
-              selected.includes(place.id)
-                ? 'border-[#3D2C24] bg-[#233034] text-white'
-                : 'border-[#B8AEA0] bg-white text-transparent'
-            "
-            aria-hidden="true"
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <!-- 左半 7 欄：無外框 A / B 分組勾選清單 ＋ 玩的節奏 -->
+      <div class="space-y-4 lg:col-span-7">
+        <div class="flex items-baseline justify-between gap-2">
+          <p class="text-desc font-semibold text-[#5C4A3E]">勾選想去的門票景點（已依 BIG5 分組）</p>
+          <button
+            v-if="selected.length > 0"
+            type="button"
+            class="shrink-0 text-mini text-[#736862] underline underline-offset-4 hover:text-[#3D2C24]"
+            @click="clearAll"
           >
-            ✓
-          </span>
-          <span class="truncate text-mini sm:text-desc" :class="selected.includes(place.id) ? 'font-bold text-[#3D2C24]' : 'font-medium'">
-            {{ place.name }}
-          </span>
-        </span>
-        <span class="font-mono-num shrink-0 text-mini" :class="selected.includes(place.id) ? 'font-semibold text-[#3D2C24]' : 'text-[#736862]'">
-          ${{ place.estimateTwd.toLocaleString() }}
-        </span>
-      </button>
-    </div>
-
-    <!-- 玩的節奏：與標題同行排緊湊 -->
-    <div class="flex flex-wrap items-center gap-2 border-t border-dashed border-[#D9CFC0] pt-3" role="group" aria-label="玩的節奏">
-      <span class="text-mini font-semibold text-[#5C4A3E]">玩的節奏</span>
-      <button
-        v-for="item in paces"
-        :key="item.id"
-        type="button"
-        class="chip-filter"
-        :class="pace === item.id ? 'chip-filter-active' : ''"
-        :aria-pressed="pace === item.id"
-        @click="pace = item.id"
-      >
-        {{ item.label }}
-      </button>
-    </div>
-
-    <!-- 試算結果：先給一句結論，下面雙欄並排對照 -->
-    <div class="space-y-2 border-t border-dashed border-[#D9CFC0] pt-3">
-      <p v-if="selected.length === 0" class="text-desc text-[#736862]">
-        先勾幾個想去的景點，我再幫你算。
-      </p>
-      <template v-else>
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <p class="text-card font-bold text-[#3D2C24]">
-            <template v-if="result.best">
-              建議買 {{ result.best.variant.label }}，省約 NT${{ result.best.savingsTwd.toLocaleString() }}
-            </template>
-            <template v-else>
-              這樣玩不用買 Pass，單買門票就好
-            </template>
-          </p>
-          <p class="font-mono-num text-mini text-[#736862]">
-            已選 {{ selected.length }} 站・全單買約 NT${{ result.singleTotalTwd.toLocaleString() }}
-          </p>
+            清除勾選
+          </button>
         </div>
 
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div
-            v-for="row in result.rows"
-            :key="row.variant.id"
-            class="flex flex-col justify-between gap-0.5 rounded-xl px-3 py-2 text-desc"
-            :class="result.best?.variant.id === row.variant.id ? 'border-[1.5px] border-[#5E806C] bg-white text-[#3D2C24]' : 'border border-[#E5DDD0] bg-white/70 text-[#736862]'"
-          >
-            <div class="flex flex-wrap items-center gap-2">
-              <strong class="text-[#3D2C24]">{{ row.variant.label }}</strong>
-              <span class="font-mono-num">約 NT${{ row.totalTwd.toLocaleString() }}</span>
-              <span v-if="result.best?.variant.id === row.variant.id" class="ml-auto rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2 py-0.5 text-mini font-bold text-[#3D2C24]">
-                最划算
+        <!-- A 組與 B 組各自成段，項目不加外框，僅選中浮出淡鼠尾草綠底 -->
+        <div
+          v-for="section in [
+            { key: 'A', badge: 'A 組', desc: '高價熱門・BIG5 最多挑 2', count: selectedCountA, list: groupA, pillClass: 'bg-[#F5E6C4]' },
+            { key: 'B', badge: 'B 組', desc: '人氣體驗・BIG5 最多挑 3', count: selectedCountB, list: groupB, pillClass: 'bg-[#DCE7F2]' },
+          ]"
+          :key="section.key"
+          class="space-y-1.5"
+        >
+          <div class="flex items-center justify-between gap-2 text-mini">
+            <span class="inline-flex items-center gap-1.5 font-bold text-[#3D2C24]">
+              <span class="rounded px-1.5 py-0.5 text-mini font-black text-[#3D2C24]" :class="section.pillClass">
+                {{ section.badge }}
               </span>
-            </div>
-            <p class="text-mini">
-              <span v-if="row.savingsTwd > 0" class="font-semibold text-[#4A6B5D]">省約 NT${{ row.savingsTwd.toLocaleString() }}</span>
-              <span v-else>比單買貴，不用買這張</span>
-              · {{ row.variant.note }}（₩{{ row.variant.priceKrw.toLocaleString() }}）
-            </p>
+              <span class="font-medium text-[#736862]">{{ section.desc }}</span>
+            </span>
+            <span class="font-mono-num shrink-0 text-[#736862]">已勾 {{ section.count }}</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            <button
+              v-for="place in section.list"
+              :key="place.id"
+              type="button"
+              class="flex min-h-[40px] items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors"
+              :class="
+                selected.includes(place.id)
+                  ? 'bg-[#DCEFE0] text-[#3D2C24]'
+                  : 'bg-transparent text-[#54473F] hover:bg-[#F2EFE9]'
+              "
+              :aria-pressed="selected.includes(place.id)"
+              @click="toggle(place.id)"
+            >
+              <span class="flex min-w-0 items-center gap-2">
+                <span
+                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold leading-none"
+                  :class="
+                    selected.includes(place.id)
+                      ? 'border-[#3D2C24] bg-[#233034] text-white'
+                      : 'border-[#B8AEA0] bg-white text-transparent'
+                  "
+                  aria-hidden="true"
+                >
+                  ✓
+                </span>
+                <span class="truncate text-desc" :class="selected.includes(place.id) ? 'font-bold text-[#3D2C24]' : 'font-medium'">
+                  {{ place.name }}
+                </span>
+              </span>
+              <span class="font-mono-num shrink-0 text-mini" :class="selected.includes(place.id) ? 'font-semibold text-[#3D2C24]' : 'text-[#736862]'">
+                ${{ place.estimateTwd.toLocaleString() }}
+              </span>
+            </button>
           </div>
         </div>
 
-        <div v-if="result.best && buyLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">
-          <a
-            v-for="link in buyLinks"
-            :key="link.provider"
-            :href="link.url"
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            class="btn-ink doodle-press h-9 px-4 text-label"
+        <!-- 玩的節奏：無外框橫排 -->
+        <div class="flex flex-wrap items-center gap-2 border-t border-dashed border-[#D9CFC0] pt-3" role="group" aria-label="玩的節奏">
+          <span class="text-label font-semibold text-[#5C4A3E]">玩的節奏</span>
+          <button
+            v-for="item in paces"
+            :key="item.id"
+            type="button"
+            class="h-8 rounded-full px-3.5 text-label transition-colors"
+            :class="
+              pace === item.id
+                ? 'bg-[#233034] font-bold text-[#FAF8F3]'
+                : 'bg-[#F2EFE9] font-medium text-[#54473F] hover:bg-[#E7E1D6]'
+            "
+            :aria-pressed="pace === item.id"
+            @click="pace = item.id"
           >
-            {{ link.provider }} 買 {{ result.best.variant.label }} <ExternalIcon />
-          </a>
+            {{ item.label }}
+          </button>
         </div>
-        <p v-if="!props.embedded" class="text-mini text-[#736862]">
-          Pass 不含地鐵公車。機場進市區搭輕軌刷 T-money 就好，上面「機場到市區」有比法。
+      </div>
+
+      <!-- 右半 5 欄：全屏唯一主角框「即時試算收據卡」（內部只用虛線分隔，零框中框） -->
+      <div class="doodle-card space-y-3.5 p-5 lg:col-span-5">
+        <div class="flex items-start justify-between gap-2 border-b border-dashed border-[#D9CFC0] pb-3">
+          <div class="min-w-0">
+            <p class="text-mini font-bold tracking-wider text-[#4A6B5D]">即時試算結論</p>
+            <h3 class="mt-0.5 text-section font-black leading-snug text-[#3D2C24]">
+              <template v-if="selected.length === 0">先勾幾個想去的景點</template>
+              <template v-else-if="result.best">
+                建議買 {{ result.best.variant.label }}，省約 NT${{ result.best.savingsTwd.toLocaleString() }}
+              </template>
+              <template v-else>不用買 Pass，單買門票就好</template>
+            </h3>
+          </div>
+          <span
+            v-if="selected.length > 0 && result.best"
+            class="shrink-0 rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]"
+          >
+            最划算
+          </span>
+        </div>
+
+        <p v-if="selected.length === 0" class="text-desc text-[#736862]">
+          左邊勾選想去的點，這裡會馬上算出 BIG5 / 24H / 48H 哪張最省。
         </p>
-      </template>
+
+        <template v-else>
+          <div class="flex items-baseline justify-between gap-2 text-desc text-[#54473F]">
+            <span>已選 A 組 {{ selectedCountA }} ＋ B 組 {{ selectedCountB }}・單買約</span>
+            <strong class="font-mono-num shrink-0 text-card text-[#3D2C24]">NT${{ result.singleTotalTwd.toLocaleString() }}</strong>
+          </div>
+
+          <div class="divide-y divide-dashed divide-[#E5DDD0] border-y border-dashed border-[#E5DDD0]">
+            <div
+              v-for="row in result.rows"
+              :key="row.variant.id"
+              class="py-2.5 text-desc"
+              :class="result.best?.variant.id === row.variant.id ? 'text-[#3D2C24]' : 'text-[#736862]'"
+            >
+              <div class="flex items-baseline justify-between gap-2">
+                <strong :class="result.best?.variant.id === row.variant.id ? 'text-[#3D2C24]' : 'font-semibold text-[#54473F]'">
+                  {{ row.variant.label }}
+                </strong>
+                <span class="font-mono-num font-bold">約 NT${{ row.totalTwd.toLocaleString() }}</span>
+              </div>
+              <div class="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-mini">
+                <span>{{ row.variant.note }}（₩{{ row.variant.priceKrw.toLocaleString() }}）</span>
+                <span v-if="row.savingsTwd > 0" class="font-bold text-[#4A6B5D]">省約 NT${{ row.savingsTwd.toLocaleString() }}</span>
+                <span v-else>比單買貴</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 24H / 48H 現實可行性提示 -->
+          <p
+            v-if="feasibilityHint"
+            class="rounded-xl bg-[#FDF3F0] px-3 py-2 text-mini leading-relaxed text-[#8C3B2B]"
+          >
+            ⚠️ {{ feasibilityHint }}
+          </p>
+
+          <div class="flex flex-col gap-2 pt-1">
+            <div v-if="result.best && buyLinks.length" class="grid grid-cols-2 gap-2">
+              <a
+                v-for="(link, idx) in buyLinks"
+                :key="link.provider"
+                :href="link.url"
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                class="h-10 text-label font-bold"
+                :class="idx === 0 ? 'btn-ink doodle-press' : 'btn-line doodle-press'"
+              >
+                {{ link.provider }} 買 {{ result.best.variant.label }} <ExternalIcon />
+              </a>
+            </div>
+            <button
+              v-if="props.embedded"
+              type="button"
+              :disabled="props.building"
+              class="h-10 w-full text-label font-bold"
+              :class="result.best && buyLinks.length ? 'text-[#4A6B5D] hover:underline' : 'btn-ink doodle-press'"
+              @click="emit('build-trip')"
+            >
+              {{ props.building ? '排程中...' : `把這 ${selected.length} 站排進釜山行程 →` }}
+            </button>
+          </div>
+        </template>
+      </div>
     </div>
+
+    <!-- 輕量補充：Pass 不含地鐵公車（無外框暖米帶） -->
+    <p class="rounded-xl bg-[#F2EFE9] px-4 py-2.5 text-mini leading-relaxed text-[#5C4A3E]">
+      <strong class="text-[#3D2C24]">搭地鐵公車另外刷卡：</strong>釜山 Pass 不含交通，機場便利商店買 T-money 空卡加值，或辦 WOWPASS（換匯＋刷卡＋交通卡）即可。
+    </p>
   </div>
 </template>

@@ -182,16 +182,17 @@ onBeforeUnmount(() => {
           {{ guide.intro }}
         </p>
       </div>
+      <!-- 去背 Q 版城市插畫直接呈現，不包外框 -->
       <figure
         v-if="heroIllustration"
-        class="doodle-card flex items-center justify-center bg-[#F6F1E7] px-3 py-3 sm:px-5 sm:py-4"
+        class="flex items-center justify-center"
       >
         <img
           :src="heroIllustration"
-          :alt="`${guide.cityName}城市插畫：廣安大橋、燈塔與彩色屋`"
+          :alt="`${guide.cityName}城市插畫`"
           width="420"
           height="315"
-          class="w-[118px] sm:w-full sm:max-w-[260px]"
+          class="w-[96px] sm:w-[148px] object-contain select-none"
         />
       </figure>
       <figure v-else class="overflow-hidden rounded-[24px] border-[1.5px] border-[#3D2C24] bg-[#EDE6DA] shadow-[0_3px_0_#3D2C24]">
@@ -205,18 +206,58 @@ onBeforeUnmount(() => {
       </figure>
     </header>
 
-    <!-- 三步決策：住哪區→Pass 試算→優惠 FAQ→排進行程 -->
-    <div v-if="decisionConfig" class="mb-10 mt-2">
-      <CityDecisionFlow :guide="guide" :config="decisionConfig" :coupons="cityCoupons" />
-    </div>
+    <!-- 主工作台（如釜山）：單欄滿寬、三個平行獨立分頁，不再重複列下方備查與孤單側邊欄 -->
+    <template v-if="decisionConfig">
+      <div class="mt-2">
+        <CityDecisionFlow :guide="guide" :config="decisionConfig" :coupons="cityCoupons" />
+      </div>
 
-    <!-- 首屏下方廣告（有三步決策的城市不放，避免主線被打斷） -->
-    <div v-if="!decisionConfig" class="my-8">
-      <AdsAdSlot
-        variant="hero-below"
-        slot-label="指南頁首屏下方橫幅廣告"
-      />
-    </div>
+      <!-- 頁尾精簡收尾：常見問題 ＋ 一行式深墨綠排行程導流條 -->
+      <section id="guide-faq" class="mt-10 border-t border-dashed border-[#D9CFC0] pt-6">
+        <h2 class="pb-1 text-section font-black tracking-tight text-[#3D2C24]">
+          常見問題
+        </h2>
+        <div class="divide-y divide-[#DDD3C4]">
+          <details
+            v-for="faq in guide.faqs"
+            :key="faq.question"
+            class="group"
+          >
+            <summary
+              class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-card font-semibold text-[#3D2C24]"
+            >
+              <span>{{ faq.question }}</span>
+              <ChevronIcon class="shrink-0 text-[#736862] transition-transform group-open:rotate-180" />
+            </summary>
+            <p class="pb-3 text-body text-[#736862]">
+              {{ faq.answer }}
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#1E4238] px-5 py-4 text-white shadow-[0_3px_0_#3D2C24]">
+        <div>
+          <p class="text-card font-black">查完交通和票券了？直接把{{ guide.cityName }}排順</p>
+          <p class="mt-0.5 text-desc text-[#D9E2DA]">免登入，幫你把順路路線跟每日交通一次算好。</p>
+        </div>
+        <NuxtLink
+          to="/my-trips"
+          class="doodle-press inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#3D2C24] bg-[#FAF7F0] px-5 text-label font-bold text-[#1E4238] shadow-[0_2px_0_#3D2C24]"
+        >
+          前往我的行程 →
+        </NuxtLink>
+      </div>
+    </template>
+
+    <!-- 首屏下方廣告（無獨立工作台的城市維持原完整閱讀版） -->
+    <template v-else>
+      <div class="my-8">
+        <AdsAdSlot
+          variant="hero-below"
+          slot-label="指南頁首屏下方橫幅廣告"
+        />
+      </div>
 
     <!-- 吸頂式快速跳轉頁籤列：已有上方三步決策卡的城市不重複放第二條頁籤列，避免上下動線打架 -->
     <nav
@@ -485,6 +526,7 @@ onBeforeUnmount(() => {
         </div>
       </aside>
     </div>
+    </template>
 
     <!-- 看其他城市：切換放頁底，不在標題上方搶戲 -->
     <section class="mt-14 space-y-3">

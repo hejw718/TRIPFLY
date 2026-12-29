@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// 多城市共用三步決策模組：住哪區→機場交通、要不要買 Pass、優惠與 FAQ→排進行程。
-// 畫面邏輯共用，城市差異全走 data/cityDecision.ts 設定＋CityGuide 既有資料；
-// Pass 試算接既有引擎元件，排進行程接既有 useTripCreator 建立流程。
+// 城市交通與票券主工作台（版本 A 極簡去框版）：
+// 三個獨立平行功能分頁（Pass 試算｜機場到市區｜購物優惠），不強迫 1→2→3 順序，
+// 頂部採無框底線頁籤，避免框中框；資料全部只出現一次，不再在下方重複折疊。
 import BusanPassCalculator from '~/components/guides/BusanPassCalculator.vue'
-import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import ExternalIcon from '~/components/ui/ExternalIcon.vue'
+import AdsAffiliateCard from '~/components/ads/AffiliateCard.vue'
 import type { CityDecisionConfig } from '~/data/cityDecision'
 import { couponHref, type KoreaCoupon } from '~/data/koreaCoupons'
 import type { CityGuide } from '~/types/travel'
@@ -29,10 +29,10 @@ const creator = useTripCreator({
   syncCityWithRecommendation: false,
 })
 
-const step = ref<1 | 2 | 3>(1)
+type TabId = 'pass' | 'airport' | 'coupons'
+const activeTab = ref<TabId>('pass')
 const selectedAreaId = ref(props.config.stayAreas[0]?.id || '')
 const selectedPlaceIds = ref<string[]>([])
-const showAlternatives = ref(false)
 
 const selectedArea = computed(
   () => props.config.stayAreas.find((area) => area.id === selectedAreaId.value) || props.config.stayAreas[0],
@@ -43,22 +43,16 @@ const recommendedRoute = computed(() =>
 const alternativeRoutes = computed(() =>
   selectedArea.value ? decisionAlternativeRoutes(props.guide, selectedArea.value) : [],
 )
-const dayOptions = [2, 3, 4, 5, 6]
 
-const steps = [
-  { id: 1 as const, label: '機場到市區' },
-  { id: 2 as const, label: '要不要買 Pass' },
-  { id: 3 as const, label: '購物優惠' },
-]
+const tabs = computed(() => [
+  { id: 'pass' as const, label: '釜山 Pass 試算' },
+  { id: 'airport' as const, label: '機場到市區' },
+  ...(props.coupons.length > 0 ? [{ id: 'coupons' as const, label: '購物優惠', count: props.coupons.length }] : []),
+])
 
-function goStep(next: 1 | 2 | 3) {
-  step.value = next
-  trackEvent('city_decision_step', { city: props.config.citySlug, step: next })
-}
-
-function selectArea(id: string) {
-  selectedAreaId.value = id
-  showAlternatives.value = false
+function selectTab(tab: TabId) {
+  activeTab.value = tab
+  trackEvent('city_decision_step', { city: props.config.citySlug, step: tab })
 }
 
 async function buildTrip() {
@@ -77,193 +71,157 @@ async function buildTrip() {
 </script>
 
 <template>
-  <section class="doodle-card space-y-4 p-4 sm:p-6" aria-label="交通與票券小工具">
-    <!-- 獨立平行功能分頁（不強迫 1→2→3 順序，不同受眾直接切自己要查的項目） -->
-    <div class="flex flex-wrap gap-2 border-b border-[#EDE6DA] pb-3.5" role="tablist" aria-label="功能切換">
+  <section class="space-y-6" aria-label="交通與票券查詢">
+    <!-- 頁面唯一的主分頁列：極簡無框底線頁籤（零多餘方塊框，不同受眾直接切換） -->
+    <div class="flex items-center gap-6 overflow-x-auto border-b border-[#DDD3C4] no-scrollbar" role="tablist" aria-label="查詢項目">
       <button
-        v-for="item in steps"
-        :key="item.id"
+        v-for="tab in tabs"
+        :key="tab.id"
         type="button"
         role="tab"
-        :aria-selected="step === item.id"
-        class="inline-flex h-9 items-center rounded-full border-[1.5px] px-4 text-label transition-colors"
+        :aria-selected="activeTab === tab.id"
+        class="relative inline-flex shrink-0 items-center gap-1.5 pb-3 pt-1 text-body transition-colors"
         :class="
-          step === item.id
-            ? 'border-[#5E806C] bg-[#DCEFE0] font-bold text-[#3D2C24]'
-            : 'border-transparent font-medium text-[#736862] hover:bg-[#FAF8F3] hover:text-[#3D2C24]'
+          activeTab === tab.id
+            ? 'font-black text-[#3D2C24]'
+            : 'font-medium text-[#736862] hover:text-[#3D2C24]'
         "
-        @click="goStep(item.id)"
+        @click="selectTab(tab.id)"
       >
-        {{ item.label }}
+        <span>{{ tab.label }}</span>
+        <span
+          v-if="tab.count"
+          class="font-mono-num rounded-full bg-[#F5E6C4] px-1.5 py-0.5 text-mini font-bold leading-none text-[#3D2C24]"
+        >
+          {{ tab.count }}
+        </span>
+        <span
+          v-if="activeTab === tab.id"
+          class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]"
+          aria-hidden="true"
+        />
       </button>
     </div>
 
-    <!-- STEP 1：住哪區 → 機場交通推薦 -->
-    <div v-if="step === 1" class="space-y-4">
-      <div class="space-y-1">
-        <h2 class="text-section font-black tracking-tight text-[#3D2C24]">
-          {{ guide.cityName }}怎麼從機場到飯店？
-        </h2>
-        <p class="text-desc text-[#736862]">選好住哪一區，我幫你挑最順的進城方式。</p>
-      </div>
-
-      <div class="space-y-2">
-        <p class="text-label font-semibold text-[#3D2C24]">你住哪一區？</p>
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="area in config.stayAreas"
-            :key="area.id"
-            type="button"
-            class="min-h-[44px] rounded-full border-[1.5px] px-4 py-2 text-desc transition-colors"
-            :class="
-              selectedAreaId === area.id
-                ? 'border-[#3D2C24] bg-[#233034] font-bold text-[#FAF8F3] shadow-[0_2px_0_#3D2C24]'
-                : 'border-[#3D2C24] bg-white font-medium text-[#54473F] hover:bg-[#FAF8F3]'
-            "
-            :aria-pressed="selectedAreaId === area.id"
-            @click="selectArea(area.id)"
-          >
-            {{ area.label }}
-          </button>
-        </div>
-        <p v-if="selectedArea" class="text-desc text-[#736862]">{{ selectedArea.note }}</p>
-      </div>
-
-      <div
-        v-if="recommendedRoute && selectedArea"
-        class="space-y-2 rounded-[20px] bg-[#F6F1E7] p-4 sm:p-5"
-      >
-        <p class="inline-flex rounded-full bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#7A4B2A]">推薦這樣搭</p>
-        <h3 class="text-card font-bold text-[#3D2C24]">{{ recommendedRoute.name }}</h3>
-        <p class="font-mono-num text-desc font-semibold text-[#4A6B5D]">
-          約 {{ formatDurationZh(recommendedRoute.durationMinutes) }} · {{ recommendedRoute.costText }}
-        </p>
-        <p class="text-desc text-[#736862]">{{ recommendedRoute.frequency }}</p>
-        <p class="text-body text-[#54473F]">{{ selectedArea.reason }}</p>
-      </div>
-
-      <div v-if="alternativeRoutes.length" class="space-y-2">
-        <button
-          type="button"
-          class="flex min-h-[44px] w-full items-center justify-between rounded-full border-[1.5px] border-[#3D2C24] bg-white px-4 text-desc font-medium text-[#54473F]"
-          :aria-expanded="showAlternatives"
-          @click="showAlternatives = !showAlternatives"
-        >
-          <span>查看其他 {{ alternativeRoutes.length }} 種交通</span>
-          <ChevronIcon class="shrink-0 transition-transform" :class="showAlternatives ? 'rotate-180' : ''" />
-        </button>
-        <div v-if="showAlternatives" class="space-y-2">
-          <div
-            v-for="route in alternativeRoutes"
-            :key="route.name"
-            class="space-y-1 rounded-[20px] bg-[#F2EFE9] px-4 py-3"
-          >
-            <p class="text-desc font-semibold text-[#3D2C24]">{{ route.name }}</p>
-            <p class="font-mono-num text-desc text-[#4A6B5D]">
-              約 {{ formatDurationZh(route.durationMinutes) }} · {{ route.costText }}
-            </p>
-            <p class="text-desc text-[#736862]">{{ route.bestFor }}</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <p class="text-mini text-[#736862]">還沒排行程？可以把住宿區直接帶進去開始排。</p>
-        <button
-          type="button"
-          :disabled="creator.generating.value"
-          class="btn-line doodle-press h-9 shrink-0 px-4 text-label font-semibold"
-          @click="buildTrip"
-        >
-          {{ creator.generating.value ? '排程中...' : `以${selectedArea?.label || guide.cityName}為住宿排行程 →` }}
-        </button>
-      </div>
-    </div>
-
-    <!-- 分頁 2：Pass 試算（一屏看完，只留跟 Pass 有關的景點與節奏） -->
-    <div v-else-if="step === 2" class="space-y-3">
-      <div>
-        <h2 class="text-section font-black tracking-tight text-[#3D2C24]">這趟要不要買 Pass？</h2>
-        <p class="text-mini text-[#736862]">勾想去的景點直接算最省方案（門票粗估，Pass 為官方價）。</p>
-      </div>
-
+    <!-- 分頁 1：釜山 Pass 試算（一屏看完：左無框 A/B 分組勾選 × 右主角收據卡） -->
+    <div v-if="activeTab === 'pass'">
       <BusanPassCalculator
         v-if="config.passCalculator === 'busan'"
         embedded
+        :building="creator.generating.value"
         @update:selected="selectedPlaceIds = $event"
+        @build-trip="buildTrip"
       />
+    </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-        <p class="text-mini text-[#736862]">
-          <template v-if="selectedPlaceIds.length">已勾 {{ selectedPlaceIds.length }} 個景點，可直接帶進每天動線。</template>
-          <template v-else>想直接排進行程也可以一鍵帶入。</template>
-        </p>
+    <!-- 分頁 2：機場到市區（選住哪區 → 左推薦主卡 × 右全部替代方式直接比，不藏折疊） -->
+    <div v-else-if="activeTab === 'airport'" class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="選擇住宿區域">
+        <span class="text-label font-semibold text-[#5C4A3E]">你住哪一區</span>
         <button
+          v-for="area in config.stayAreas"
+          :key="area.id"
           type="button"
-          :disabled="creator.generating.value"
-          class="btn-ink doodle-press h-9 shrink-0 px-4 text-label font-bold"
-          @click="buildTrip"
+          class="h-9 rounded-full px-4 text-desc transition-colors"
+          :class="
+            selectedAreaId === area.id
+              ? 'bg-[#233034] font-bold text-[#FAF8F3]'
+              : 'bg-[#F2EFE9] font-medium text-[#54473F] hover:bg-[#E7E1D6]'
+          "
+          :aria-pressed="selectedAreaId === area.id"
+          @click="selectedAreaId = area.id"
         >
-          {{ creator.generating.value ? '排程中...' : '把勾選景點排進行程 →' }}
+          {{ area.label }}
         </button>
+      </div>
+
+      <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <!-- 左 6 欄：最推薦的搭法（主角卡） -->
+        <div
+          v-if="recommendedRoute && selectedArea"
+          class="doodle-card flex flex-col justify-between gap-4 !bg-[#F6F1E7] p-5 lg:col-span-6"
+        >
+          <div class="space-y-2">
+            <span class="inline-block rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
+              最推薦這樣搭
+            </span>
+            <h2 class="text-section font-black text-[#3D2C24]">{{ recommendedRoute.name }}</h2>
+            <p class="font-mono-num text-desc font-bold text-[#4A6B5D]">
+              約 {{ formatDurationZh(recommendedRoute.durationMinutes) }} · {{ recommendedRoute.costText }}
+            </p>
+            <p class="text-desc text-[#736862]">{{ recommendedRoute.frequency }}</p>
+            <p class="pt-1 text-body leading-relaxed text-[#3D2C24]">{{ selectedArea.reason }}</p>
+            <AdsAffiliateCard
+              v-if="recommendedRoute.affiliate"
+              :offer="recommendedRoute.affiliate"
+              :source-page="`guide:${guide.citySlug}`"
+            />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#D9CFC0] pt-3">
+            <span class="text-mini text-[#736862]">{{ selectedArea.note }}</span>
+            <button
+              type="button"
+              :disabled="creator.generating.value"
+              class="btn-line doodle-press h-9 shrink-0 px-4 text-label font-bold"
+              @click="buildTrip"
+            >
+              {{ creator.generating.value ? '排程中...' : `住${selectedArea.label}開始排行程 →` }}
+            </button>
+          </div>
+        </div>
+
+        <!-- 右 6 欄：其他進城方式直接分隔線條列比較（無多餘方框） -->
+        <div class="lg:col-span-6">
+          <p class="mb-2 text-label font-semibold text-[#736862]">其他進城方式比較</p>
+          <div class="divide-y divide-dashed divide-[#DDD3C4] border-y border-dashed border-[#DDD3C4]">
+            <div v-for="route in alternativeRoutes" :key="route.name" class="space-y-1 py-3.5">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 class="text-card font-bold text-[#3D2C24]">{{ route.name }}</h3>
+                <span class="font-mono-num text-desc font-semibold text-[#4A6B5D]">
+                  約 {{ formatDurationZh(route.durationMinutes) }} · {{ route.costText }}
+                </span>
+              </div>
+              <p class="text-mini text-[#736862]">{{ route.frequency }}</p>
+              <p class="text-desc text-[#54473F]">{{ route.bestFor }}</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- STEP 3：購物優惠、FAQ、一鍵排進行程 -->
-    <div v-else class="space-y-4">
-      <div class="space-y-1">
-        <h2 class="text-section font-black tracking-tight text-[#3D2C24]">購物優惠 &amp; 實用補充</h2>
-        <p class="text-desc text-[#736862]">合作優惠券，逛街前先領起來。</p>
-      </div>
-
-      <div v-if="coupons.length" class="space-y-2">
-        <a
-          v-for="coupon in coupons"
-          :key="coupon.id"
-          :href="couponHref(coupon, 'guide_decision')"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="flex min-h-[44px] items-center gap-3 rounded-[20px] bg-[#F6F1E7] px-4 py-3 transition-colors hover:bg-[#F1E4C8]"
-        >
-          <span class="min-w-0 flex-1 space-y-0.5">
-            <span class="block text-card font-semibold text-[#3D2C24]">{{ coupon.store }}</span>
-            <span class="block text-desc text-[#736862]">{{ coupon.benefit }}</span>
+    <!-- 分頁 3：購物優惠券（雙欄乾淨列表） -->
+    <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div
+        v-for="coupon in coupons"
+        :key="coupon.id"
+        class="doodle-card flex flex-col justify-between gap-3 p-4 sm:p-5"
+      >
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-card font-bold text-[#3D2C24]">{{ coupon.store }}</h3>
+            <span class="rounded-full bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
+              {{ coupon.label || '優惠券' }}
+            </span>
+          </div>
+          <p class="text-body font-semibold text-[#4A6B5D]">{{ coupon.benefit }}</p>
+          <p class="text-desc text-[#54473F]">{{ coupon.howToUse }}</p>
+          <p v-if="coupon.note" class="text-mini text-[#736862]">{{ coupon.note }}</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#D9CFC0] pt-3">
+          <span class="font-mono-num text-mini text-[#736862]">
+            <template v-if="coupon.expiresAt">至 {{ coupon.expiresAt.replaceAll('-', '/') }}</template>
+            <template v-else>以官方頁面為準</template>
           </span>
-          <ExternalIcon class="shrink-0 text-[#736862]" />
-        </a>
-      </div>
-      <p v-else class="text-desc text-[#736862]">目前沒有還沒過期的購物優惠券，下面 FAQ 先看。</p>
-
-      <div class="space-y-1">
-        <h3 class="text-card font-semibold text-[#3D2C24]">常見問題</h3>
-        <div class="divide-y divide-[#DDD3C4]">
-          <details v-for="faq in guide.faqs.slice(0, 3)" :key="faq.question" class="group">
-            <summary
-              class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-2 text-card font-semibold text-[#3D2C24]"
-            >
-              <span>{{ faq.question }}</span>
-              <ChevronIcon class="shrink-0 text-[#736862] group-open:rotate-180" />
-            </summary>
-            <p class="pb-3 text-body text-[#736862]">{{ faq.answer }}</p>
-          </details>
+          <a
+            :href="couponHref(coupon, 'guide_decision')"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-ink doodle-press inline-flex h-8 items-center gap-1 px-4 text-mini font-bold"
+          >
+            {{ coupon.ctaText || '領取優惠券' }} <ExternalIcon />
+          </a>
         </div>
       </div>
-
-      <div class="rounded-[20px] bg-[#DCEFE0] px-4 py-3 text-desc font-medium text-[#2E5244]">
-        住{{ selectedArea?.label }} · {{ creator.selectedDays.value }} 天
-        <template v-if="selectedPlaceIds.length">· 已勾 {{ selectedPlaceIds.length }} 個景點</template>
-        <template v-if="recommendedRoute">· 進城搭{{ recommendedRoute.name }}</template>
-      </div>
-
-      <button
-        type="button"
-        :disabled="creator.generating.value"
-        class="btn-ink doodle-press h-12 w-full text-body"
-        @click="buildTrip"
-      >
-        {{ creator.generating.value ? '排程中...' : '把選好的排成每天的行程 →' }}
-      </button>
-      <p class="text-center text-mini text-[#736862]">剛才選的住宿區與景點會帶進去，日期和成員進去再改</p>
     </div>
   </section>
 </template>
