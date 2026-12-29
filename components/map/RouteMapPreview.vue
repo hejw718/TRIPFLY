@@ -21,6 +21,8 @@ const props = defineProps<{
   hideList?: boolean
   /** 窄欄（規劃頁地圖欄）：桌機左右並排時導航按鈕改用短標籤，完整說明放 title */
   compactLinks?: boolean
+  /** 規劃器右側主角框：套用炭褐實線框＋微偏移陰影（doodle-card） */
+  heroCard?: boolean
 }>()
 
 // 地圖上顯示的停留分鐘：優先用當日實際排定的，否則用地點預設值
@@ -389,12 +391,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="paper-panel p-4 space-y-3">
+  <div :class="heroCard ? 'doodle-card p-4 space-y-3' : 'paper-panel p-4 space-y-3'">
     <div class="flex items-baseline justify-between gap-2">
-      <h3 class="text-xs font-semibold tracking-wide text-[#1C1917]">
+      <h3 class="text-label font-black tracking-wide text-[#3D2C24]">
         {{ title || '街道動線地圖' }}
       </h3>
-      <span class="font-mono-num text-mini text-[#78716C]">
+      <span class="font-mono-num text-mini font-semibold text-[#736862]">
         {{ displayStopCount }} 站
       </span>
     </div>
@@ -402,10 +404,10 @@ onBeforeUnmount(() => {
     <!-- 雙線對比圖例 -->
     <div
       v-if="compareMapPlaces.length > 1"
-      class="flex flex-wrap items-center gap-4 text-mini bg-[#FAF8F5] border border-[#E7E2D9] px-3 py-1.5"
+      class="flex flex-wrap items-center gap-4 rounded-xl bg-[#FAF8F3] border border-[#DDD3C4] px-3 py-1.5 text-mini"
     >
-      <span class="flex items-center gap-1.5 text-[#1E4D40] font-medium">
-        <span class="inline-block w-4 h-0.5 bg-[#1E4D40]" />
+      <span class="flex items-center gap-1.5 text-[#4A6B5D] font-medium">
+        <span class="inline-block w-4 h-0.5 bg-[#4A6B5D]" />
         建議更順動線
       </span>
       <span class="flex items-center gap-1.5 text-[#B84A27]">
@@ -415,7 +417,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 真實街道地圖畫布（固定高度避免畫面位移） -->
-    <div class="relative border border-[#E7E2D9] bg-[#F4F0E8] overflow-hidden">
+    <div class="relative rounded-2xl border border-[#3D2C24]/15 bg-[#F4F0E8] overflow-hidden">
       <div
         v-if="mapPlaces.length === 0"
         class="h-[248px] flex items-center justify-center px-4 text-center text-xs text-[#78716C]"

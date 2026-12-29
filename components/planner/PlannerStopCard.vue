@@ -102,11 +102,11 @@ const noteLines = computed(() => toNoteLines(props.note))
         <div class="flex items-center gap-2 flex-wrap pr-14">
           <span
             v-if="delayedStop"
-            class="text-desc font-mono-num font-semibold px-2 py-0.5 border"
+            class="text-desc font-mono-num font-semibold rounded-lg px-2 py-0.5 border"
             :class="
               delayedStop.delayAddedMin > 0
                 ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
-                : 'bg-[#EDE6DA] border-[#DDD3C4] text-[#3D2C24]'
+                : 'bg-[#F6F1E7] border-[#E5DDD0] text-[#3D2C24]'
             "
           >
             {{ startLabel }} –
@@ -137,13 +137,13 @@ const noteLines = computed(() => toNoteLines(props.note))
           </span>
           <span
             v-else-if="isHotel"
-            class="text-desc font-mono-num bg-[#4A6B5D] text-[#FAF8F3] px-2 py-0.5 font-semibold"
+            class="text-mini font-mono-num rounded-full bg-[#DCEFE0] text-[#2F5241] px-2.5 py-0.5 font-bold"
           >
             住宿
           </span>
           <span
             v-if="ticket?.purchased"
-            class="text-desc font-mono-num bg-[#4A6B5D] text-[#FAF8F3] px-2 py-0.5 font-semibold"
+            class="text-mini font-mono-num rounded-full bg-[#DCEFE0] text-[#2F5241] px-2.5 py-0.5 font-bold"
           >
             ✓ {{ ticket?.entryTime ? `已預約 ${ticket?.entryTime}` : "已購票" }}
           </span>

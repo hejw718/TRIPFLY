@@ -3690,260 +3690,264 @@ function onAlertAction(key: "rain-swap") {
       </button>
     </div>
 
-    <!-- 頂部標頭：手機上標題與切換器同一列、副標只留重點、步驟一排四格，
-         讓第一屏就看得到當天行程；桌機切換器在標題上方靠右 -->
-    <section class="px-1 py-3 sm:p-6 space-y-2.5 sm:space-y-4">
-      <div class="flex items-start gap-2 sm:flex-col sm:items-stretch sm:gap-1.5">
-        <div class="order-1 min-w-0 flex-1 space-y-1 sm:order-2 sm:w-full sm:flex-none sm:space-y-1.5">
-          <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
-          <label for="trip-title" class="sr-only">行程名稱</label>
-          <textarea
-            id="trip-title"
-            v-model="state.title"
-            :disabled="isReadonly"
-            rows="1"
-            class="input-display text-page w-full resize-none overflow-hidden [field-sizing:content] font-editorial font-bold text-[#3D2C24] bg-transparent border-b border-transparent hover:border-[#CFC3B1] focus:border-[#4A6B5D] focus:outline-none pb-1 disabled:opacity-90"
-            @keydown.enter.prevent
-          />
+    <!-- 頂部標頭：桌機左標題＋切換行程膠囊、右動作按鈕同一行，第一屏更緊湊；手機標題與切換同列、動作精簡 -->
+    <section class="px-1 py-3 sm:px-2 sm:py-4 space-y-3 sm:space-y-4">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-start gap-2 sm:items-center sm:gap-2.5">
+            <div class="min-w-0 flex-1 sm:flex-initial">
+              <h1 class="sr-only">{{ state.title }} — 我的行程</h1>
+              <label for="trip-title" class="sr-only">行程名稱</label>
+              <textarea
+                id="trip-title"
+                v-model="state.title"
+                :disabled="isReadonly"
+                rows="1"
+                class="input-display text-page w-full resize-none overflow-hidden [field-sizing:content] font-bold text-[#3D2C24] bg-transparent border-b border-transparent hover:border-[#CFC3B1] focus:border-[#3D2C24] focus:outline-none pb-0.5 disabled:opacity-90"
+                @keydown.enter.prevent
+              />
+            </div>
+
+            <!-- 多行程切換：收進標題旁的輕暖米膠囊，不再單獨佔一整行高度 -->
+            <div v-if="!isReadonly" class="relative shrink-0 pt-0.5 sm:pt-0">
+              <button
+                type="button"
+                class="text-mini sm:text-desc inline-flex items-center gap-1 rounded-full bg-[#F2EFE9] hover:bg-[#E7E1D6] px-3 py-1 font-semibold text-[#5C4A3E] hover:text-[#3D2C24] transition-colors whitespace-nowrap"
+                :aria-expanded="showTripsSwitcher"
+                @click="toggleTripsSwitcher"
+              >
+                <span class="sm:hidden" :aria-label="`切換行程（${savedTripsList.length} 份）`">切換</span>
+                <span class="hidden sm:inline">切換行程 ({{ savedTripsList.length }})</span>
+                <ChevronIcon :open="showTripsSwitcher" />
+              </button>
+
+              <div
+                v-if="showTripsSwitcher"
+                class="text-desc absolute right-0 sm:left-0 sm:right-auto top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#DDD3C4] shadow-xl py-2 z-40"
+              >
+                <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#EDE6DA]">
+                  <span class="font-semibold text-[#3D2C24]">我的行程</span>
+                  <button
+                    type="button"
+                    class="text-[#736862] hover:text-[#3D2C24] btn-h-sm btn-icon-sm"
+                    aria-label="關閉行程切換"
+                    @click="showTripsSwitcher = false; openTripMenuId = ''"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <ul class="max-h-64 overflow-y-auto divide-y divide-[#F4F0E8]">
+                  <li
+                    v-for="trip in savedTripsList"
+                    :key="`saved-trip-${trip.id}`"
+                    class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-2 hover:bg-[#FAF8F3] transition-colors"
+                    :class="
+                      trip.id === (cloudTripId || plannerId)
+                        ? 'bg-[#DCEFE0]/45'
+                        : ''
+                    "
+                  >
+                    <button
+                      type="button"
+                      class="flex-1 min-w-0 text-left space-y-0.5"
+                      @click="switchToSavedTrip(trip.id)"
+                    >
+                      <p class="font-semibold text-[#3D2C24] min-w-0 break-words flex items-center gap-1.5">
+                        <span class="min-w-0 break-words">{{ trip.title }}</span>
+                        <span
+                          v-if="trip.id === (cloudTripId || plannerId)"
+                          class="text-mini shrink-0 rounded-full bg-[#233034] text-[#FAF8F3] px-1.5 py-0.5"
+                        >
+                          目前
+                        </span>
+                      </p>
+                      <p class="text-desc font-mono-num text-[#736862]">
+                        {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
+                        <span v-if="trip.startDate"> · {{ trip.startDate }}</span>
+                        <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
+                      </p>
+                    </button>
+                    <!-- 移除收進 ⋯（與我的行程頁一致），不在每列直接放 ×，避免切換行程時誤觸 -->
+                    <button
+                      type="button"
+                      class="shrink-0 inline-flex items-center justify-center rounded-full text-base leading-none text-[#736862] hover:bg-[#EDE6DA] hover:text-[#3D2C24] btn-h-sm btn-icon-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+                      :aria-label="`「${trip.title}」的更多操作`"
+                      aria-haspopup="menu"
+                      :aria-expanded="openTripMenuId === trip.id"
+                      @click.stop="toggleTripMenu(trip.id)"
+                      @keydown.escape="openTripMenuId = ''"
+                    >
+                      ⋯
+                    </button>
+                    <div
+                      v-if="openTripMenuId === trip.id"
+                      role="menu"
+                      class="basis-full mt-2 overflow-hidden rounded-xl border border-[#DDD3C4] bg-white"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        class="text-desc flex min-h-[40px] w-full items-center px-3 text-left font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
+                        :aria-label="`從我的行程移除「${trip.title}」`"
+                        @click.stop="deleteSavedTrip(trip.id)"
+                        @keydown.escape="openTripMenuId = ''"
+                      >
+                        從我的行程移除
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+
+                <div class="px-3 pt-2 mt-1 border-t border-[#EDE6DA] space-y-2">
+                  <NuxtLink
+                    to="/my-trips"
+                    class="flex w-full items-center justify-center rounded-full border border-[#3D2C24] font-semibold text-[#3D2C24] transition-colors hover:bg-[#233034] hover:text-white btn-h-md"
+                    @click="showTripsSwitcher = false"
+                  >
+                    查看全部我的行程 <ArrowRightIcon />
+                  </NuxtLink>
+                  <button
+                    type="button"
+                    class="btn btn-brand btn-pill w-full font-medium btn-sm btn-h-sm"
+                    @click="createBrandNewTrip"
+                  >
+                    ＋ 新增一份全新空白行程
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <p class="text-desc flex w-full flex-wrap items-center gap-x-1 text-[#736862]">
-            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden min-w-0 sm:inline"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true" :class="isReadonly ? '' : 'hidden sm:inline'">・</span><span class="whitespace-nowrap" :class="isReadonly ? '' : 'hidden sm:inline'">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap"><span class="hidden sm:inline">已自動</span>儲存 {{ lastSavedAt }}</span></template>
+            <span class="whitespace-nowrap">{{ currentCityLabel }}</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ state.days.length }} 天</span><span aria-hidden="true">・</span><span class="whitespace-nowrap">{{ totalStopsCount }} 站</span><template v-if="travelStyleLabels.length"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden min-w-0 sm:inline"><span v-for="(styleLabel, styleIdx) in travelStyleLabels" :key="styleLabel" class="whitespace-nowrap">{{ styleLabel }}{{ styleIdx < travelStyleLabels.length - 1 ? '、' : '' }}</span></span></template><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">{{ state.transportMode === 'car' ? '自駕' : state.transportMode === 'taxi' ? '計程車' : '大眾運輸' }}</span><span aria-hidden="true" :class="isReadonly ? '' : 'hidden sm:inline'">・</span><span class="whitespace-nowrap" :class="isReadonly ? '' : 'hidden sm:inline'">{{ isReadonly ? '只能看' : '可編輯' }}</span><template v-if="!isReadonly && cloudTripId && cloudEditKey"><span aria-hidden="true" class="hidden sm:inline">・</span><span class="hidden whitespace-nowrap sm:inline">可共編</span></template><template v-if="cloudSyncStatus === 'conflict'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#B84A27]">有修改還沒同步</span></template><template v-else-if="cloudSyncStatus === 'synced'"><span aria-hidden="true">・</span><span class="whitespace-nowrap font-medium text-[#4A6B5D]">已同步</span></template><template v-else-if="cloudSyncStatus === 'syncing'"><span aria-hidden="true">・</span><span class="whitespace-nowrap">同步中…</span></template><template v-else-if="lastSavedAt"><span aria-hidden="true">・</span><span class="whitespace-nowrap"><span class="hidden sm:inline">已自動</span>儲存 {{ lastSavedAt }}</span></template>
           </p>
         </div>
 
-        <!-- 多行程切換：標題上方靠右的安靜小按鈕，不擠壓標題 -->
-        <div v-if="!isReadonly" class="relative order-2 shrink-0 pt-1 sm:order-1 sm:self-end sm:pt-0">
+        <!-- 動作列：桌機靠右對齊標題列，手機維持「出門手冊」＋「更多 ▾」精簡版 -->
+        <div class="flex shrink-0 items-center gap-1.5 sm:flex-wrap sm:gap-2">
           <button
             type="button"
-            class="text-desc inline-flex items-center gap-1 px-1 font-medium text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline transition-colors btn-h-sm whitespace-nowrap"
-            :aria-expanded="showTripsSwitcher"
-            @click="toggleTripsSwitcher"
+            class="min-w-0 flex-1 sm:flex-none max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#233034] hover:bg-[#192428] disabled:opacity-60 text-[#FAF8F3] font-bold px-3.5 sm:px-5 transition-colors h-9 sm:btn-h-sm whitespace-nowrap"
+            :class="totalStopsCount === 0 ? 'opacity-60' : ''"
+            :disabled="creatingCloudTrip"
+            :aria-busy="creatingCloudTrip"
+            :aria-disabled="totalStopsCount === 0 ? 'true' : undefined"
+            :title="totalStopsCount === 0 ? '先加入至少 1 個景點，出門手冊才有內容' : undefined"
+            @click="handleOpenTripGuide"
           >
-            <span class="sm:hidden" :aria-label="`切換行程（${savedTripsList.length} 份）`">切換</span>
-            <span class="hidden sm:inline">切換行程（{{ savedTripsList.length }} 份）</span>
-            <ChevronIcon :open="showTripsSwitcher" />
+            <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
+            {{ creatingCloudTrip ? "準備中…" : "出門手冊" }} <ExternalIcon v-if="!creatingCloudTrip" />
           </button>
 
-          <div
-            v-if="showTripsSwitcher"
-            class="text-desc absolute right-0 top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#DDD3C4] shadow-xl py-2 z-40"
-          >
-            <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#EDE6DA]">
-              <span class="font-semibold text-[#3D2C24]">我的行程</span>
-              <button
-                type="button"
-                class="text-[#736862] hover:text-[#3D2C24] btn-h-sm btn-icon-sm"
-                aria-label="關閉行程切換"
-                @click="showTripsSwitcher = false; openTripMenuId = ''"
-              >
-                ×
-              </button>
-            </div>
-
-            <ul class="max-h-64 overflow-y-auto divide-y divide-[#F4F0E8]">
-              <li
-                v-for="trip in savedTripsList"
-                :key="`saved-trip-${trip.id}`"
-                class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-2 hover:bg-[#FAF8F3] transition-colors"
-                :class="
-                  trip.id === (cloudTripId || plannerId)
-                    ? 'bg-[#DCEFE0]/45'
-                    : ''
-                "
-              >
-                <button
-                  type="button"
-                  class="flex-1 min-w-0 text-left space-y-0.5"
-                  @click="switchToSavedTrip(trip.id)"
-                >
-                  <p class="font-semibold text-[#3D2C24] min-w-0 break-words flex items-center gap-1.5">
-                    <span class="min-w-0 break-words">{{ trip.title }}</span>
-                    <span
-                      v-if="trip.id === (cloudTripId || plannerId)"
-                      class="text-mini shrink-0 rounded-full bg-[#4A6B5D] text-white px-1.5 py-0.5"
-                    >
-                      目前
-                    </span>
-                  </p>
-                  <p class="text-desc font-mono-num text-[#736862]">
-                    {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
-                    <span v-if="trip.startDate"> · {{ trip.startDate }}</span>
-                    <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
-                  </p>
-                </button>
-                <!-- 移除收進 ⋯（與我的行程頁一致），不在每列直接放 ×，避免切換行程時誤觸 -->
-                <button
-                  type="button"
-                  class="shrink-0 inline-flex items-center justify-center rounded-full text-base leading-none text-[#736862] hover:bg-[#EDE6DA] hover:text-[#3D2C24] btn-h-sm btn-icon-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
-                  :aria-label="`「${trip.title}」的更多操作`"
-                  aria-haspopup="menu"
-                  :aria-expanded="openTripMenuId === trip.id"
-                  @click.stop="toggleTripMenu(trip.id)"
-                  @keydown.escape="openTripMenuId = ''"
-                >
-                  ⋯
-                </button>
-                <div
-                  v-if="openTripMenuId === trip.id"
-                  role="menu"
-                  class="basis-full mt-2 overflow-hidden rounded-xl border border-[#DDD3C4] bg-white"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class="text-desc flex min-h-[40px] w-full items-center px-3 text-left font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
-                    :aria-label="`從我的行程移除「${trip.title}」`"
-                    @click.stop="deleteSavedTrip(trip.id)"
-                    @keydown.escape="openTripMenuId = ''"
-                  >
-                    從我的行程移除
-                  </button>
-                </div>
-              </li>
-            </ul>
-
-            <div class="px-3 pt-2 mt-1 border-t border-[#EDE6DA] space-y-2">
-              <NuxtLink
-                to="/my-trips"
-                class="flex w-full items-center justify-center rounded-full border border-[#3D2C24] font-semibold text-[#3D2C24] transition-colors hover:bg-[#233034] hover:text-white btn-h-md"
-                @click="showTripsSwitcher = false"
-              >
-                查看全部我的行程 <ArrowRightIcon />
-              </NuxtLink>
-              <button
-                type="button"
-                class="btn btn-brand btn-pill w-full font-medium btn-sm btn-h-sm"
-                @click="createBrandNewTrip"
-              >
-                ＋ 新增一份全新空白行程
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 動作列：手機精簡成「出門手冊」＋「更多 ▾」（分享共編／許願池收進更多，第一屏不再被 4 顆大膠囊吃滿）；桌機維持完整展開 -->
-      <div class="flex items-center gap-1.5 sm:flex-wrap sm:gap-2">
-        <button
-          type="button"
-          class="min-w-0 flex-1 sm:flex-none max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#2F5D4A] hover:bg-[#254B3B] disabled:opacity-60 text-white font-semibold px-3 sm:px-5 transition-colors h-9 sm:btn-h-sm whitespace-nowrap"
-          :class="totalStopsCount === 0 ? 'opacity-60' : ''"
-          :disabled="creatingCloudTrip"
-          :aria-busy="creatingCloudTrip"
-          :aria-disabled="totalStopsCount === 0 ? 'true' : undefined"
-          :title="totalStopsCount === 0 ? '先加入至少 1 個景點，出門手冊才有內容' : undefined"
-          @click="handleOpenTripGuide"
-        >
-          <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
-          {{ creatingCloudTrip ? "準備中…" : "出門手冊" }} <ExternalIcon v-if="!creatingCloudTrip" />
-        </button>
-
-        <button
-          type="button"
-          class="max-sm:!hidden sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] disabled:opacity-60 text-[#3D2C24] font-medium px-5 transition-colors btn-h-sm whitespace-nowrap"
-          :disabled="creatingCloudTrip"
-          :aria-busy="creatingCloudTrip"
-          @click="handleShareReadonly"
-        >
-          <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
-          <template v-if="creatingCloudTrip">準備中…</template>
-          <template v-else>分享與共編</template>
-        </button>
-
-        <button
-          v-if="!isReadonly"
-          type="button"
-          class="max-sm:!hidden sm:shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#3D2C24] font-medium px-3.5 transition-colors btn-h-sm whitespace-nowrap"
-          data-testid="open-wish-pool"
-          @click="openWishPool"
-        >
-          許願池
-          <span v-if="openWishCount" class="font-mono-num rounded-full bg-[#4A6B5D] px-1.5 text-mini leading-5 text-white" :aria-label="`${openWishCount} 個還沒排`">{{ openWishCount }}</span>
-        </button>
-
-        <!-- 手機收進「更多」；.btn-h-sm 會蓋掉 hidden 的 display，所以用 !important 藏 -->
-        <button
-          v-if="!isReadonly && undoStack.length > 0"
-          type="button"
-          title="復原上一步（Ctrl+Z）"
-          class="max-sm:!hidden shrink-0 rounded-full border border-[#DDD3C4] bg-white hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
-          @click="handleUndo"
-        >
-          ↶ 復原
-        </button>
-
-        <div class="relative shrink-0">
           <button
             type="button"
-            class="max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1 text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline font-medium transition-colors h-9 sm:btn-h-sm whitespace-nowrap"
-            :aria-expanded="showMoreActions"
-            @click="showMoreActions = !showMoreActions"
+            class="max-sm:!hidden sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#3D2C24] bg-white hover:bg-[#F6F1E7] disabled:opacity-60 text-[#3D2C24] font-bold px-4 transition-colors btn-h-sm whitespace-nowrap"
+            :disabled="creatingCloudTrip"
+            :aria-busy="creatingCloudTrip"
+            @click="handleShareReadonly"
           >
-            更多
-            <span v-if="openWishCount" class="sm:hidden font-mono-num rounded-full bg-[#4A6B5D] px-1.5 text-mini leading-4 text-white">{{ openWishCount }}</span>
-            <ChevronIcon :open="showMoreActions" />
+            <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
+            <template v-if="creatingCloudTrip">準備中…</template>
+            <template v-else>分享與共編</template>
           </button>
 
-          <div
-            v-if="showMoreActions"
-            class="text-desc absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#DDD3C4] shadow-lg py-1.5 z-30"
+          <button
+            v-if="!isReadonly"
+            type="button"
+            class="max-sm:!hidden sm:shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F2EFE9] hover:bg-[#E7E1D6] text-[#3D2C24] font-bold px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+            data-testid="open-wish-pool"
+            @click="openWishPool"
           >
+            許願池
+            <span v-if="openWishCount" class="font-mono-num rounded-full bg-[#233034] px-1.5 text-mini leading-5 text-[#FAF8F3]" :aria-label="`${openWishCount} 個還沒排`">{{ openWishCount }}</span>
+          </button>
+
+          <!-- 手機收進「更多」；.btn-h-sm 會蓋掉 hidden 的 display，所以用 !important 藏 -->
+          <button
+            v-if="!isReadonly && undoStack.length > 0"
+            type="button"
+            title="復原上一步（Ctrl+Z）"
+            class="max-sm:!hidden shrink-0 rounded-full border border-[#DDD3C4] bg-white hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] px-3.5 transition-colors btn-h-sm whitespace-nowrap"
+            @click="handleUndo"
+          >
+            ↶ 復原
+          </button>
+
+          <div class="relative shrink-0">
             <button
               type="button"
-              class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3]"
-              @click="showMoreActions = false; handleShareReadonly()"
+              class="max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full px-2.5 text-[#736862] hover:bg-[#F2EFE9] hover:text-[#3D2C24] font-semibold transition-colors h-9 sm:btn-h-sm whitespace-nowrap"
+              :aria-expanded="showMoreActions"
+              @click="showMoreActions = !showMoreActions"
             >
-              分享與共編
+              更多
+              <span v-if="openWishCount" class="sm:hidden font-mono-num rounded-full bg-[#233034] px-1.5 text-mini leading-4 text-[#FAF8F3]">{{ openWishCount }}</span>
+              <ChevronIcon :open="showMoreActions" />
             </button>
-            <button
-              v-if="!isReadonly"
-              type="button"
-              class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between border-b border-[#EDE6DA] mb-1"
-              @click="showMoreActions = false; openWishPool()"
+
+            <div
+              v-if="showMoreActions"
+              class="text-desc absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#DDD3C4] shadow-lg py-1.5 z-30"
             >
-              <span>許願池</span>
-              <span v-if="openWishCount" class="font-mono-num rounded-full bg-[#4A6B5D] px-1.5 text-mini leading-5 text-white">{{ openWishCount }}</span>
-            </button>
-            <button
-              v-if="!isReadonly && undoStack.length > 0"
-              type="button"
-              class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] border-b border-[#EDE6DA] mb-1"
-              @click="showMoreActions = false; handleUndo()"
-            >
-              ↶ 復原上一步
-            </button>
-            <button
-              type="button"
-              class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between"
-              @click="showMoreActions = false; goToPlannerStep(4)"
-            >
-              <span>傳給旅伴</span>
-              <ExternalIcon />
-            </button>
-            <button
-              v-if="!isReadonly"
-              type="button"
-              class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3]"
-              data-testid="open-split"
-              @click="showMoreActions = false; showSplitSheet = true"
-            >
-              分帳
-            </button>
-            <button
-              v-if="!isReadonly"
-              type="button"
-              class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between"
-              @click="setTripTransportMode(state.transportMode === 'transit' ? 'taxi' : state.transportMode === 'taxi' ? 'car' : 'transit'); showMoreActions = false"
-            >
-              <span>改為{{ state.transportMode === 'transit' ? '計程車' : state.transportMode === 'taxi' ? '自駕' : '大眾運輸' }}</span>
-            </button>
-            <button
-              v-if="!isReadonly"
-              type="button"
-              class="w-full px-3.5 py-2 text-left text-[#385347] hover:bg-[#DCEFE0]/50 border-t border-[#EDE6DA] mt-1 pt-2"
-              @click="showMoreActions = false; togglePublishPanel()"
-            >
-              {{ showPublishPanel ? '收合' : '公開到行程攻略' }}
-            </button>
+              <button
+                type="button"
+                class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3]"
+                @click="showMoreActions = false; handleShareReadonly()"
+              >
+                分享與共編
+              </button>
+              <button
+                v-if="!isReadonly"
+                type="button"
+                class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between border-b border-[#EDE6DA] mb-1"
+                @click="showMoreActions = false; openWishPool()"
+              >
+                <span>許願池</span>
+                <span v-if="openWishCount" class="font-mono-num rounded-full bg-[#233034] px-1.5 text-mini leading-5 text-[#FAF8F3]">{{ openWishCount }}</span>
+              </button>
+              <button
+                v-if="!isReadonly && undoStack.length > 0"
+                type="button"
+                class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] border-b border-[#EDE6DA] mb-1"
+                @click="showMoreActions = false; handleUndo()"
+              >
+                ↶ 復原上一步
+              </button>
+              <button
+                type="button"
+                class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between"
+                @click="showMoreActions = false; goToPlannerStep(4)"
+              >
+                <span>傳給旅伴</span>
+                <ExternalIcon />
+              </button>
+              <button
+                v-if="!isReadonly"
+                type="button"
+                class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3]"
+                data-testid="open-split"
+                @click="showMoreActions = false; showSplitSheet = true"
+              >
+                分帳
+              </button>
+              <button
+                v-if="!isReadonly"
+                type="button"
+                class="w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3] flex items-center justify-between"
+                @click="setTripTransportMode(state.transportMode === 'transit' ? 'taxi' : state.transportMode === 'taxi' ? 'car' : 'transit'); showMoreActions = false"
+              >
+                <span>改為{{ state.transportMode === 'transit' ? '計程車' : state.transportMode === 'taxi' ? '自駕' : '大眾運輸' }}</span>
+              </button>
+              <button
+                v-if="!isReadonly"
+                type="button"
+                class="w-full px-3.5 py-2 text-left text-[#4A6B5D] hover:bg-[#DCEFE0]/50 border-t border-[#EDE6DA] mt-1 pt-2"
+                @click="showMoreActions = false; togglePublishPanel()"
+              >
+                {{ showPublishPanel ? '收合' : '公開到精選行程' }}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -4723,12 +4727,12 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
       <!-- 四步共用底部固定列：下一步永遠在右下同位置同尺寸；左邊 STEP3 放天數切換、其他步放上一步 -->
-      <div class="fixed inset-x-0 bottom-0 z-[45] border-t-[1.5px] border-[#3D2C24] bg-white shadow-[0_-4px_16px_rgba(30,50,64,0.08)] print:hidden">
+      <div class="fixed inset-x-0 bottom-0 z-[45] border-t border-[#3D2C24]/20 bg-[#FAF8F3]/95 backdrop-blur shadow-[0_-4px_16px_rgba(61,44,36,0.06)] print:hidden">
         <div class="max-w-6xl mx-auto px-3 sm:px-8 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center gap-2.5">
           <button
             v-if="plannerStep > 1 && plannerStep !== 3"
             type="button"
-            class="shrink-0 w-[104px] sm:w-[176px] rounded-full border border-[#CFC3B1] bg-white hover:border-[#3D2C24] text-[#736862] hover:text-[#3D2C24] font-medium transition-colors btn-h-md whitespace-nowrap"
+            class="shrink-0 w-[104px] sm:w-[176px] rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#5C4A3E] hover:text-[#3D2C24] font-semibold transition-colors btn-h-md whitespace-nowrap"
             :title="plannerStep === 4 ? '上一步：時間軸' : '上一步：目的地與日期'"
             @click="goToPlannerStep((plannerStep - 1) as PlannerStep)"
           >
@@ -4739,18 +4743,18 @@ function onAlertAction(key: "rain-swap") {
           <nav
             ref="bottomDayTabsRef"
             aria-label="切換天數"
-            class="flex w-full min-w-0 touch-pan-x items-center gap-1 sm:gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pl-1 pr-10 scroll-pl-1 [-webkit-overflow-scrolling:touch]"
+            class="flex w-full min-w-0 touch-pan-x items-center gap-1.5 overflow-x-auto overscroll-x-contain no-scrollbar pl-1 pr-10 scroll-pl-1 [-webkit-overflow-scrolling:touch]"
           >
             <button
               v-for="(day, idx) in state.days"
               :key="`bottom-day-tab-${day.dayNumber}`"
               :data-day-tab-idx="idx"
               type="button"
-              class="h-[38px] min-w-[38px] shrink-0 whitespace-nowrap font-mono-num px-2 sm:px-2.5 border transition-colors"
+              class="h-[36px] min-w-[40px] shrink-0 whitespace-nowrap rounded-full font-mono-num px-3 border text-label font-bold transition-colors"
               :class="
                 activeDayIndex === idx
-                  ? 'bg-[#233034] text-[#FAF8F3] border-[#3D2C24]'
-                  : 'bg-white text-[#736862] border-[#DDD3C4] hover:border-[#3D2C24]'
+                  ? 'bg-[#233034] text-[#FAF8F3] border-[#233034]'
+                  : 'bg-white text-[#5C4A3E] border-[#3D2C24]/20 hover:border-[#3D2C24] hover:bg-[#F2EFE9]'
               "
               :aria-current="activeDayIndex === idx ? 'true' : undefined"
               :aria-label="formatTripDayDate(state.startDate, day.dayNumber) ? `D${day.dayNumber} ${formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel}` : `D${day.dayNumber}`"
@@ -4762,18 +4766,18 @@ function onAlertAction(key: "rain-swap") {
             <button
               v-if="!isReadonly"
               type="button"
-              class="text-desc h-[38px] shrink-0 whitespace-nowrap px-2.5 border border-dashed border-[#CFC3B1] text-[#736862] hover:border-[#3D2C24] hover:text-[#3D2C24] transition-colors"
+              class="text-label h-[36px] shrink-0 whitespace-nowrap rounded-full px-3 border border-dashed border-[#3D2C24]/30 text-[#736862] hover:border-[#3D2C24] hover:bg-[#F2EFE9] hover:text-[#3D2C24] transition-colors"
               @click="addDay"
             >
               + 一天
             </button>
           </nav>
-          <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"></div>
+          <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#FAF8F3] to-transparent"></div>
           </div>
           <button
             v-if="plannerStep < 4"
             type="button"
-            class="h-[42px] shrink-0 w-[104px] sm:w-[176px] rounded-full bg-[#4A6B5D] hover:bg-[#3A574B] text-white font-medium transition-colors whitespace-nowrap"
+            class="h-[42px] shrink-0 w-[104px] sm:w-[176px] rounded-full bg-[#233034] hover:bg-[#192428] text-[#FAF8F3] font-bold transition-colors whitespace-nowrap"
             :title="isEditingExistingTrip ? '回時間軸看改動結果' : plannerStep === 1 ? `下一步：${PLANNER_STEPS[1].title}` : plannerStep === 2 ? '下一步：時間軸' : '下一步：傳給旅伴'"
             @click="goToPlannerStep(isEditingExistingTrip ? 3 : ((plannerStep + 1) as PlannerStep))"
           >

@@ -76,8 +76,8 @@ const nonDefaultModeLabel = () =>
 <div class="w-full min-w-0 max-w-full px-1 py-2 space-y-1.5 scroll-mt-32">
   <!-- 第 1 行：D1 日期＋可改小標＋右側「⋯」選單 -->
   <div class="flex w-full min-w-0 items-center gap-2">
-    <span class="text-card whitespace-nowrap font-bold text-[#3D2C24]">D{{ dayNumber }}</span>
-    <span v-if="dateLabel" class="text-mini sm:text-desc whitespace-nowrap text-[#736862]">{{ dateLabel }}</span>
+    <span class="text-mini sm:text-label whitespace-nowrap rounded-full bg-[#233034] px-2.5 py-0.5 font-mono-num font-black text-[#FAF8F3]">D{{ dayNumber }}</span>
+    <span v-if="dateLabel" class="text-mini sm:text-desc whitespace-nowrap font-semibold text-[#3D2C24]">{{ dateLabel }}</span>
     <span class="text-desc hidden whitespace-nowrap text-[#736862] sm:inline">{{ stopCount }} 站</span>
     <input
       v-if="hasDay"
@@ -145,22 +145,22 @@ const nonDefaultModeLabel = () =>
   </div>
 
   <!-- 第 2 行：單排緊湊工具條（出發＋換一組＋票券試算；有填長集合點時改在下方獨立無框行，不擠爆工具條） -->
-  <div class="flex w-full min-w-0 items-center gap-3 overflow-x-auto no-scrollbar">
+  <div class="flex w-full min-w-0 items-center gap-2 overflow-x-auto no-scrollbar">
     <button
       v-if="hasDay"
       type="button"
       data-testid="meetup-button"
       :disabled="readonly"
       :title="props.readonly ? undefined : '設定這天幾點出發、在哪裡集合'"
-      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center whitespace-nowrap px-1 font-medium text-[#2F5D4A] underline-offset-4 enabled:hover:underline disabled:cursor-default"
+      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-[#F2EFE9] px-3 font-medium text-[#4A6B5D] transition-colors enabled:hover:bg-[#E7E1D6] disabled:cursor-default"
       @click="$emit('open-meetup')"
     >
-      <span class="font-mono-num font-semibold">{{ startTime }}</span> 出發<template v-if="!meetupText && !readonly"><span class="text-[#736862]">・＋集合點</span></template>
+      <span class="font-mono-num font-bold">{{ startTime }}</span> 出發<template v-if="!meetupText && !readonly"><span class="text-[#736862]">・＋集合點</span></template>
     </button>
     <button
       v-if="canRegenerate"
       type="button"
-      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap px-1 text-[#736862] underline-offset-4 transition-colors hover:text-[#4A6B5D] hover:underline disabled:opacity-60"
+      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[#5C4A3E] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24] disabled:opacity-60"
       :disabled="regenerating"
       :aria-busy="regenerating"
       title="依喜好自動排的，不喜歡就換一組"
@@ -173,15 +173,15 @@ const nonDefaultModeLabel = () =>
     <button
       v-if="hasStops"
       type="button"
-      class="text-mini sm:text-desc h-8 shrink-0 whitespace-nowrap px-1 font-medium text-[#385347] underline-offset-4 hover:underline transition-colors"
+      class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 font-semibold text-[#3D2C24] transition-colors hover:bg-[#F2EFE9]"
       @click="$emit('open-ticket-sheet')"
     >
-      票券試算<template v-if="ticketTrialCount > 0">（{{ ticketTrialCount }}）</template>
+      <span>票券試算</span><span v-if="ticketTrialCount > 0" class="font-mono-num rounded-full bg-[#F5E6C4] px-1.5 py-0.5 text-mini font-bold leading-none text-[#3D2C24]">{{ ticketTrialCount }}</span>
     </button>
     <button
       v-if="!readonly"
       type="button"
-      class="text-mini sm:text-desc hidden h-8 shrink-0 whitespace-nowrap px-1 text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline transition-colors sm:inline-flex sm:items-center"
+      class="text-mini sm:text-desc hidden h-8 shrink-0 whitespace-nowrap rounded-full px-2.5 text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24] sm:inline-flex sm:items-center"
       @click="$emit('add-day')"
     >
       + 新增一天

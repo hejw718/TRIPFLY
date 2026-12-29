@@ -30,6 +30,7 @@ const dayLabel = computed(() => `DAY ${String(props.dayNumber).padStart(2, "0")}
       :title="showOptimized ? `${dayLabel} 動線差異對比` : `${dayLabel} 即時動線`"
       :travel-mode="transportMode"
       compact-links
+      hero-card
       @select-place="(place, index) => emit('selectPlace', place, index)"
     />
   </div>

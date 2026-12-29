@@ -39,16 +39,19 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
 </script>
 
 <template>
-<div class="text-desc paper-panel px-3.5 py-2">
+<div class="text-desc rounded-2xl bg-[#F2EFE9] px-4 py-2.5">
   <div class="flex items-center gap-2">
-    <p class="min-w-0 flex-1 truncate text-[#736862]">
+    <p class="min-w-0 flex-1 truncate text-[#5C4A3E]">
       <template v-if="stopCount >= 2">
         <template v-if="overfull">
-          <span class="font-semibold text-[#B84A27]">⚠️ 排太滿（至 {{ dayEndLabel }}）</span>
+          <span class="font-bold text-[#B84A27]">⚠️ 排太滿（至 {{ dayEndLabel }}）</span>
           <span aria-hidden="true">・</span>移動 {{ formatDurationZh(summary.travelMinutes) }} ({{ summary.totalKm }}km)
         </template>
         <template v-else>
-          <span class="font-semibold" :class="score >= 85 ? 'text-[#4A6B5D]' : score >= 65 ? 'text-[#B45309]' : 'text-[#B84A27]'">順路 {{ score }} 分</span>
+          <span
+            class="inline-flex items-center rounded-full px-2 py-0.5 text-mini font-bold"
+            :class="score >= 85 ? 'bg-[#DCEFE0] text-[#2F5241]' : score >= 65 ? 'bg-[#F5E6C4] text-[#3D2C24]' : 'bg-[#FDE8E6] text-[#B84A27]'"
+          >順路 {{ score }} 分</span>
           <span aria-hidden="true">・</span>移動 {{ formatDurationZh(summary.travelMinutes) }} ({{ summary.totalKm }}km)<template v-if="travelWarning"><span aria-hidden="true">・</span><span class="font-medium text-[#B45309]">⚠️ {{ travelWarning }}</span></template>
         </template>
       </template>
@@ -57,14 +60,14 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
     <button
       v-if="canAdjust"
       type="button"
-      class="text-desc shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-1 font-medium text-[#4A6B5D] hover:bg-[#DCEFE0]"
+      class="text-mini sm:text-desc shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-3 py-1 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24] hover:bg-[#FAF8F3]"
       @click="emit('adjust')"
     >
       調整今日
     </button>
     <button
       type="button"
-      class="text-desc shrink-0 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+      class="text-mini sm:text-desc shrink-0 font-medium text-[#5C4A3E] underline-offset-2 hover:text-[#3D2C24] hover:underline"
       :aria-expanded="showDetail"
       @click="showDetail = !showDetail"
     >
