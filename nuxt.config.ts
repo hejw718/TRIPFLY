@@ -45,7 +45,10 @@ export default defineNuxtConfig({
       },
       titleTemplate: '%s — 直直走 SmoothWay',
       link: [
-        { rel: 'icon', type: 'image/png', href: '/icons/icon-192.png' },
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/icons/favicon-32.png' },
+        { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/icons/favicon-16.png' },
+        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icons/icon-192.png' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/icons/apple-touch-icon.png' },
         // ZevHei 字體 CSS 231KB 不擋首屏渲染：preload 後 onload 轉 stylesheet，
         // font-display: swap 已在字體 CSS 內，先用系統字體顯示再換上
