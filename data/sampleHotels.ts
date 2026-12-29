@@ -105,9 +105,9 @@ export const SAMPLE_CITY_HOTELS: Record<string, SampleCityHotel> = {
       lng: 141.3507,
       stayMinutes: 30,
       openHours: "15:00 入住 / 11:00 退房",
-      summary: "JR 札幌站直結，機場快速列車與往小樽、旭川、函館的特急都在同一棟樓下出發。",
+      summary: "就在 JR 札幌站裡面，機場快速列車與往小樽、旭川、函館的特急都在同一棟樓下出發。",
     },
-    areaNote: "JR 札幌站直結・機場與跨城特急都從這裡出發",
+    areaNote: "JR 札幌站裡面・機場與跨城特急都從這裡出發",
   },
   jeju: {
     place: {
