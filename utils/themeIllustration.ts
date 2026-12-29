@@ -37,7 +37,8 @@ const THEME_ILLUSTRATIONS: Record<
   papercut: {
     default: '/illustrations/themes/papercut.jpg',
     japan: '/illustrations/themes/papercut.jpg',
-    korea: '/illustrations/themes/papercut-korea.jpg'
+    korea: '/illustrations/themes/papercut-korea.jpg',
+    island: '/illustrations/themes/papercut-island.jpg'
   },
   cinema: {
     default: '/illustrations/themes/cinema.jpg',

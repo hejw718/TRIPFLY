@@ -21,7 +21,9 @@ const V2_STICKERS = new Set([
   'market',
   'bubble-tea',
   'fried-chicken',
-  'katsu'
+  'katsu',
+  'pancake',
+  'matcha'
 ])
 
 function stickerPath(name: string): string {
@@ -41,7 +43,9 @@ const RULES: Array<[string, RegExp]> = [
   ['night-city', /夜景|展望台|觀景台|塔$|skytree|晴空塔|東京鐵塔|南山塔/i],
   // 具體料理排在市場之前：「壽司大（豐洲市場）」應配壽司，不是市場攤位；
   // 甜點小吃排在海鮮之前：「丸燒章魚仙貝」應配點心，不是壽司
-  ['bakery', /麵包|烘焙|可頌|吐司|貝果|bagel|pie|蛋糕|糖餅|糯米糕|綠豆煎餅|煎餅|仙貝|餅乾|麻糬|抹茶|泡芙|鬆餅|布丁|鯛魚燒|可麗餅|大福|和菓子|甜點|bakery|パン/i],
+  ['pancake', /糖餅|綠豆煎餅|煎餅|蔥餅|海鮮煎餅|호떡|빈대떡|鬆餅/i],
+  ['matcha', /抹茶|茶寮|聖代|白玉|蕨餅|和菓子|大福|麻糬|紅豆/i],
+  ['bakery', /麵包|烘焙|可頌|吐司|貝果|bagel|pie|蛋糕|糯米糕|仙貝|餅乾|泡芙|布丁|鯛魚燒|可麗餅|甜點|bakery|パン/i],
   ['ice-cream', /冰淇淋|霜淇淋|雪糕|gelato|優格|oat|ice ?cream/i],
   ['bubble-tea', /珍珠奶茶|手搖|奶茶|bubble ?tea/i],
   ['coffee', /咖啡|cafe|coffee|喫茶|烘焙行宮/i],

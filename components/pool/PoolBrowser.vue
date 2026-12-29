@@ -24,6 +24,7 @@ import {
   type PoolSubKind
 } from '~/utils/poolBrowse'
 import { getTaipeiWeekTuesday, selectWeeklyPicks } from '~/utils/poolWeeklyPicks'
+import { resolveAuthorThreadsUrl } from '~/utils/authorLink'
 
 const props = defineProps<{ slug: string; title: string }>()
 const { trackEvent } = useAnalytics()
@@ -117,11 +118,8 @@ const SUBMISSION_KIND_LABEL: Record<'meal' | 'snack' | 'spot', string> = {
   spot: '景點'
 }
 function threadsProfileUrl(authorName: string): string | null {
-  const clean = (authorName || '').trim()
-  if (/^@[a-zA-Z0-9._]{1,30}$/.test(clean)) {
-    return `https://www.threads.net/${clean}`
-  }
-  return null
+  if (!(authorName || '').trim()) return null
+  return resolveAuthorThreadsUrl(authorName)
 }
 
 const filterQuery = computed(() => ({

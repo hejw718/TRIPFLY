@@ -34,6 +34,7 @@ import {
   isAirportPlace,
 } from "~/utils/routeMath";
 import { formatPublishDate, itineraryPublishDate } from "~/utils/publishDate";
+import { resolveAuthorInitial, resolveAuthorThreadsUrl } from "~/utils/authorLink";
 import { parseDayQuery, withDayQuery } from "~/utils/deepLinkDay";
 import { buildPlannerStateFromItinerary, passesForDay } from "~/utils/copyItinerary";
 import { extractRouteDay, insertRouteDay } from "~/utils/routeDayInsert";
@@ -1182,14 +1183,14 @@ const hasSameRegionRelated = computed(() =>
         <span class="shrink-0" aria-hidden="true">/</span>
         <span class="min-w-0 truncate text-[#3D2C24]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
       </nav>
-      <p class="text-xs text-[#736862]">
+      <p class="text-desc text-[#736862]">
         <a
-          v-if="itinerary.authorName && /^@[a-zA-Z0-9._]{1,30}$/.test(itinerary.authorName.trim())"
-          :href="`https://www.threads.net/${itinerary.authorName.trim()}`"
+          v-if="resolveAuthorThreadsUrl(itinerary.authorName)"
+          :href="resolveAuthorThreadsUrl(itinerary.authorName)!"
           target="_blank"
           rel="noopener noreferrer"
           class="font-semibold text-[#4A6B5D] hover:underline"
-        >{{ itinerary.authorName.trim() }} ↗</a>
+        >{{ (itinerary.authorName || "直直走").trim() }} ↗</a>
         <template v-else>{{ itinerary.authorName || "直直走" }}</template> 分享<template v-if="itinerary.startDate">・{{ itinerary.startDate }} 出發</template>・可直接複製
       </p>
     </div>
@@ -1295,18 +1296,18 @@ const hasSameRegionRelated = computed(() =>
         class="shrink-0 h-10 w-10 rounded-full bg-[#233034] text-white flex items-center justify-center text-sm font-semibold"
         aria-hidden="true"
       >
-        {{ (itinerary.authorName || "走").slice(0, 1) }}
+        {{ resolveAuthorInitial(itinerary.authorName) }}
       </div>
       <div class="space-y-1 min-w-0">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-mini">
           <a
-            v-if="itinerary.authorName && /^@[a-zA-Z0-9._]{1,30}$/.test(itinerary.authorName.trim())"
-            :href="`https://www.threads.net/${itinerary.authorName.trim()}`"
+            v-if="resolveAuthorThreadsUrl(itinerary.authorName)"
+            :href="resolveAuthorThreadsUrl(itinerary.authorName)!"
             target="_blank"
             rel="noopener noreferrer"
             class="font-semibold text-[#4A6B5D] hover:underline"
           >
-            {{ itinerary.authorName.trim() }} ↗
+            {{ (itinerary.authorName || "直直走").trim() }} ↗
           </a>
           <span v-else class="font-semibold text-[#3D2C24]">
             {{ itinerary.authorName || "直直走" }}
