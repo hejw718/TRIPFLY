@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
       mapUrl: item.mapUrl || '',
       reason: item.reason,
       authorName: item.authorName || '',
+      photoDataUrl: item.photoDataUrl || '',
       createdAt: item.createdAt
     }))
   return { items: approved }

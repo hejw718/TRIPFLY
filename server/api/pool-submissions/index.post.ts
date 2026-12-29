@@ -34,6 +34,7 @@ export default defineEventHandler(async (event) => {
     mapUrl?: string
     reason?: string
     authorName?: string
+    photoDataUrl?: string
   }>(event).catch(() => null)
 
   const citySlug = String(body?.citySlug || '').trim().toLowerCase().slice(0, 40)
@@ -43,6 +44,13 @@ export default defineEventHandler(async (event) => {
   const authorName = String(body?.authorName || '').trim().slice(0, 40)
   const stationRaw = String(body?.station || '').trim().slice(0, 240)
   const explicitMapUrl = String(body?.mapUrl || '').trim().slice(0, 400)
+  const photoRaw = String(body?.photoDataUrl || '').trim()
+  const photoDataUrl =
+    photoRaw &&
+    /^data:image\/(jpeg|jpg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(photoRaw) &&
+    photoRaw.length <= 280_000
+      ? photoRaw
+      : ''
 
   if (!citySlug || !name || !reason) {
     throw createError({
@@ -76,6 +84,7 @@ export default defineEventHandler(async (event) => {
     ...(mapUrl ? { mapUrl } : {}),
     reason,
     ...(authorName ? { authorName } : {}),
+    ...(photoDataUrl ? { photoDataUrl } : {}),
     status: 'pending',
     createdAt: new Date().toISOString()
   }

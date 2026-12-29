@@ -55,6 +55,7 @@ interface AdminPoolSubmission {
   mapUrl?: string
   reason: string
   authorName?: string
+  photoDataUrl?: string
   status: 'pending' | 'approved' | 'rejected'
   createdAt: string
 }
@@ -531,6 +532,9 @@ function formatDate(iso: string) {
             <span class="ml-auto text-xs text-[#736862]">{{ formatDate(sub.createdAt) }}</span>
           </div>
           <p class="mt-1.5 text-sm text-[#54473F]">{{ sub.reason }}</p>
+          <div v-if="sub.photoDataUrl" class="mt-2 max-w-xs overflow-hidden rounded-xl border border-[#EDE6DA] bg-[#FAF8F3] p-1">
+            <img :src="sub.photoDataUrl" :alt="`${sub.name}投稿照片`" class="max-h-44 w-full rounded-lg object-contain">
+          </div>
           <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#736862]">
             <span v-if="sub.station">車站：{{ sub.station }}</span>
             <a

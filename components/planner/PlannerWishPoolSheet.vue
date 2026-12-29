@@ -137,7 +137,7 @@ const kmText = (km: number) => (km < 1 ? `${Math.round(km * 1000)} 公尺` : `${
             <button
               type="button"
               class="text-desc inline-flex shrink-0 items-center rounded-full border px-3 font-semibold transition-colors btn-h-sm"
-              :class="hasVoted(wish) ? 'border-[#4A6B5D] bg-[#4A6B5D] text-white' : 'border-[#DDD3C4] bg-white text-[#385347] hover:bg-[#FAF8F3]'"
+              :class="hasVoted(wish) ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24]' : 'border-[#DDD3C4] bg-white text-[#54473F] hover:border-[#3D2C24] hover:text-[#3D2C24]'"
               :aria-pressed="hasVoted(wish)"
               :aria-label="`${hasVoted(wish) ? '取消想去' : '我也想去'}「${wish.place.name}」，目前 ${wish.voterIds.length} 人想去`"
               :disabled="busy"

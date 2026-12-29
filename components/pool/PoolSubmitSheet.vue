@@ -2,6 +2,7 @@
 // 景點餐廳頁「我要投稿」抽屜：免登入、預設帶入當下城市，審核通過後顯示在該城市清單頁。
 import { ref, watch } from 'vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
+import { compressImageFile } from '~/utils/imageCompress'
 
 const props = defineProps<{
   open: boolean
@@ -15,9 +16,42 @@ const kind = ref<'meal' | 'snack' | 'spot'>('meal')
 const station = ref('')
 const reason = ref('')
 const authorName = ref('')
+const photoDataUrl = ref('')
+const compressingPhoto = ref(false)
+const fileInputRef = ref<HTMLInputElement | null>(null)
 const submitting = ref(false)
 const submitted = ref(false)
 const errorText = ref('')
+
+async function onPickPhoto(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    errorText.value = '請選擇圖片檔案（JPG、PNG 或 WebP）。'
+    return
+  }
+  compressingPhoto.value = true
+  errorText.value = ''
+  try {
+    // 保留原長寬比、長邊縮至 720px，若仍偏大再降到 520px，確保輕量不超上限
+    let compressed = await compressImageFile(file, 720)
+    if (compressed.length > 260_000) {
+      compressed = await compressImageFile(file, 520)
+    }
+    photoDataUrl.value = compressed
+  } catch {
+    errorText.value = '照片處理失敗，請換一張試試。'
+  } finally {
+    compressingPhoto.value = false
+    input.value = ''
+  }
+}
+
+function clearPhoto() {
+  photoDataUrl.value = ''
+  if (fileInputRef.value) fileInputRef.value.value = ''
+}
 
 const KIND_OPTIONS: Array<{ id: 'meal' | 'snack' | 'spot'; label: string }> = [
   { id: 'meal', label: '正餐' },
@@ -55,13 +89,15 @@ async function handleSubmit() {
         kind: kind.value,
         station: station.value.trim(),
         reason: cleanReason,
-        authorName: authorName.value.trim()
+        authorName: authorName.value.trim(),
+        photoDataUrl: photoDataUrl.value || undefined
       }
     })
     submitted.value = true
     name.value = ''
     station.value = ''
     reason.value = ''
+    clearPhoto()
   } catch (err: any) {
     errorText.value = err?.data?.statusMessage || err?.statusMessage || '送出失敗，請稍後再試。'
   } finally {
@@ -178,6 +214,54 @@ async function handleSubmit() {
           placeholder="一句話分享為什麼推、必點品項或排隊提醒"
           class="mt-1 w-full rounded-xl border-[1.5px] border-[#DDD3C4] bg-white px-3.5 py-2.5 text-base text-[#3D2C24] placeholder:text-[#A89C90] focus:border-[#3D2C24] focus:outline-none"
         />
+      </div>
+
+      <div>
+        <span class="block text-label font-bold text-[#3D2C24]">
+          附上實景照 <span class="font-normal text-[#736862]">（選填，1 張，直照橫照都會自動置中不變形）</span>
+        </span>
+        <input
+          ref="fileInputRef"
+          type="file"
+          accept="image/*"
+          class="sr-only"
+          @change="onPickPhoto"
+        >
+        <div v-if="photoDataUrl" class="mt-1.5 space-y-2">
+          <div class="relative overflow-hidden rounded-xl border-[1.5px] border-[#3D2C24] bg-[#F2EFE9]">
+            <img
+              :src="photoDataUrl"
+              alt="投稿照片預覽"
+              class="h-36 w-full object-cover object-center"
+            >
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="btn-line h-8 px-3 text-mini font-semibold"
+              @click="fileInputRef?.click()"
+            >
+              換一張
+            </button>
+            <button
+              type="button"
+              class="h-8 px-2 text-mini font-semibold text-[#736862] hover:text-[#B84A27]"
+              @click="clearPhoto"
+            >
+              移除照片
+            </button>
+          </div>
+        </div>
+        <button
+          v-else
+          type="button"
+          :disabled="compressingPhoto"
+          class="mt-1.5 flex h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-[#CFC3B1] bg-white text-label font-semibold text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24] disabled:opacity-50"
+          @click="fileInputRef?.click()"
+        >
+          <span aria-hidden="true">📷</span>
+          <span>{{ compressingPhoto ? '處理照片中…' : '從相簿選一張食物或店面照' }}</span>
+        </button>
       </div>
 
       <div>

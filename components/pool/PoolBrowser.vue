@@ -94,9 +94,11 @@ interface ApprovedSubmission {
   mapUrl: string
   reason: string
   authorName: string
+  photoDataUrl?: string
   createdAt: string
 }
 const approvedSubmissions = ref<ApprovedSubmission[]>([])
+const expandedSubmissionPhotoId = ref('')
 const visibleSubmissions = computed(() => {
   const q = query.value.trim().toLowerCase()
   return approvedSubmissions.value.filter((item) => {
@@ -536,47 +538,78 @@ onBeforeUnmount(() => {
         <article
           v-for="sub in visibleSubmissions"
           :key="sub.id"
-          class="doodle-card-sm px-4 py-3"
+          class="doodle-card-sm overflow-hidden px-3.5 py-3"
         >
-          <div class="flex items-start justify-between gap-2">
-            <h3 class="text-label font-bold text-[#3D2C24]">{{ sub.name }}</h3>
-            <span class="shrink-0 rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]">
-              {{ SUBMISSION_KIND_LABEL[sub.kind] }}
-            </span>
+          <div class="flex items-start gap-3">
+            <!-- 有實景照時與內建瘦卡一樣固定正方形置中裁切（直照橫照都不變形），點開可看原比例全圖 -->
+            <button
+              v-if="sub.photoDataUrl"
+              type="button"
+              class="relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-xl border-[1.5px] border-[#3D2C24] bg-[#F2EFE9]"
+              :aria-expanded="expandedSubmissionPhotoId === sub.id"
+              :aria-label="`展開「${sub.name}」實景照片`"
+              @click="expandedSubmissionPhotoId = expandedSubmissionPhotoId === sub.id ? '' : sub.id"
+            >
+              <img
+                :src="sub.photoDataUrl"
+                :alt="`${sub.name}照片`"
+                loading="lazy"
+                class="h-full w-full object-cover object-center"
+              >
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-label font-bold text-[#3D2C24]">{{ sub.name }}</h3>
+                <span class="shrink-0 rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]">
+                  {{ SUBMISSION_KIND_LABEL[sub.kind] }}
+                </span>
+              </div>
+              <p class="mt-1 text-desc text-[#54473F]">{{ sub.reason }}</p>
+              <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-mini text-[#736862]">
+                <span v-if="sub.station" class="inline-flex items-center gap-0.5 font-medium text-[#3D2C24]">
+                  <svg class="h-3 w-3 shrink-0 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
+                    <circle cx="12" cy="10" r="2.5" />
+                  </svg>
+                  <span>{{ sub.station }}</span>
+                </span>
+                <a
+                  v-if="sub.mapUrl"
+                  :href="sub.mapUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-semibold text-[#4A6B5D] hover:underline"
+                >
+                  Google Maps ↗
+                </a>
+                <a
+                  v-if="sub.authorName && threadsProfileUrl(sub.authorName)"
+                  :href="threadsProfileUrl(sub.authorName)!"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="ml-auto inline-flex items-center gap-0.5 rounded-full bg-[#F6F1E7] px-2.5 py-0.5 font-semibold text-[#3D2C24] hover:bg-[#EDE4D3]"
+                >
+                  由 {{ sub.authorName }} 推薦 ↗
+                </a>
+                <span
+                  v-else-if="sub.authorName"
+                  class="ml-auto inline-flex items-center rounded-full bg-[#F6F1E7] px-2.5 py-0.5 font-medium text-[#54473F]"
+                >
+                  由 {{ sub.authorName }} 推薦
+                </span>
+              </div>
+            </div>
           </div>
-          <p class="mt-1 text-desc text-[#54473F]">{{ sub.reason }}</p>
-          <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-mini text-[#736862]">
-            <span v-if="sub.station" class="inline-flex items-center gap-0.5 font-medium text-[#3D2C24]">
-              <svg class="h-3 w-3 shrink-0 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
-                <circle cx="12" cy="10" r="2.5" />
-              </svg>
-              <span>{{ sub.station }}</span>
-            </span>
-            <a
-              v-if="sub.mapUrl"
-              :href="sub.mapUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-semibold text-[#4A6B5D] hover:underline"
+          <!-- 點縮圖原地展開完整原比例照片（直照橫照都不切頭） -->
+          <div
+            v-if="sub.photoDataUrl && expandedSubmissionPhotoId === sub.id"
+            class="mt-3 overflow-hidden rounded-xl border border-[#EDE6DA] bg-[#FAF8F3] p-1.5"
+          >
+            <img
+              :src="sub.photoDataUrl"
+              :alt="`${sub.name}完整照片`"
+              class="mx-auto max-h-64 w-full rounded-lg object-contain"
             >
-              Google Maps ↗
-            </a>
-            <a
-              v-if="sub.authorName && threadsProfileUrl(sub.authorName)"
-              :href="threadsProfileUrl(sub.authorName)!"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="ml-auto inline-flex items-center gap-0.5 rounded-full bg-[#F6F1E7] px-2.5 py-0.5 font-semibold text-[#3D2C24] hover:bg-[#EDE4D3]"
-            >
-              由 {{ sub.authorName }} 推薦 ↗
-            </a>
-            <span
-              v-else-if="sub.authorName"
-              class="ml-auto inline-flex items-center rounded-full bg-[#F6F1E7] px-2.5 py-0.5 font-medium text-[#54473F]"
-            >
-              由 {{ sub.authorName }} 推薦
-            </span>
           </div>
         </article>
       </div>

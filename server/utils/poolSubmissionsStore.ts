@@ -14,6 +14,7 @@ export interface PoolSubmission {
   mapUrl?: string
   reason: string
   authorName?: string
+  photoDataUrl?: string
   status: PoolSubmissionStatus
   createdAt: string
   reviewedAt?: string
