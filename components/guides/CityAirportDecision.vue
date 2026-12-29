@@ -97,10 +97,10 @@ async function handleBuildTrip() {
     </div>
 
     <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-      <!-- 左 6 欄：最推薦的搭法（主角卡） -->
+      <!-- 左 6 欄：最推薦的搭法（主角卡，桌機版捲動比較右側方案時固定跟隨） -->
       <div
         v-if="recommendedRoute && selectedArea"
-        class="doodle-card flex flex-col justify-between gap-4 !bg-[#F6F1E7] p-5 lg:col-span-6"
+        class="doodle-card flex flex-col justify-between gap-4 !bg-[#F6F1E7] p-5 lg:sticky lg:top-24 lg:col-span-6"
       >
         <div class="space-y-2">
           <span class="inline-block rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">

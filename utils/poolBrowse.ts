@@ -11,6 +11,7 @@ export type PoolKind = 'all' | 'spot' | 'meal' | 'snack'
 
 export type PoolSubKind =
   | ''
+  | 'breakfast'
   | 'bbq'
   | 'noodle'
   | 'soup'
@@ -25,14 +26,34 @@ export interface PoolSubKindOption {
   count: number
 }
 
-const MEAL_SUB_RULES: Array<{ id: Exclude<PoolSubKind, ''>; label: string; re: RegExp }> = [
+/** 自動判斷是否早上 10:30 前就開門（24 小時營業，或 openHours 最早開門時間 <= 10:30） */
+export function opensBefore1030(place: Pick<PoolPlace, 'openHours'>): boolean {
+  const raw = (place.openHours || '').trim()
+  if (!raw) return false
+  if (/24\s*(小時|h|hr)|全天/i.test(raw)) return true
+  let earliest = Number.POSITIVE_INFINITY
+  // 抓「HH:MM -」「HH:MM–」「HH:MM~」「HH:MM〜」「HH:MM 起」等開門時間，避免誤抓打烊時間
+  const re = /(\d{1,2}):(\d{2})\s*(?:[-–—~〜]|起)/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(raw)) !== null) {
+    const hh = Number(m[1])
+    const mm = Number(m[2])
+    if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+      const mins = hh * 60 + mm
+      if (mins < earliest) earliest = mins
+    }
+  }
+  return earliest <= 10 * 60 + 30
+}
+
+const MEAL_SUB_RULES: Array<{ id: Exclude<PoolSubKind, '' | 'breakfast'>; label: string; re: RegExp }> = [
   { id: 'bbq', label: '烤肉・炸排', re: /烤肉|燒肉|牛腸|烤腸|五花肉|排骨|里脊|黑豚|炭烤|炸豬排|炸牛排|漢堡排|牛排|炸雞|치킨/i },
   { id: 'noodle', label: '拉麵・麵食', re: /拉麵|刀削麵|烏龍麵|蕎麥麵|沾麵|炸醬麵|冷麵|麵疙瘩|餃子|拌麵/i },
   { id: 'soup', label: '湯鍋・飯類', re: /湯飯|雪濃湯|牛肉湯|蔘雞湯|一隻雞|馬鈴薯湯|辣雞湯|釜飯|石鍋拌飯|丼飯|豬腳|定食|壽喜燒|涮涮鍋|鍋/i },
   { id: 'seafood', label: '海鮮・壽司', re: /壽司|生魚片|刺身|海鮮|醬蟹|烤貝|章魚|鰻魚|蟹|牡蠣|鮪魚/i }
 ]
 
-const SNACK_SUB_RULES: Array<{ id: Exclude<PoolSubKind, ''>; label: string; re: RegExp }> = [
+const SNACK_SUB_RULES: Array<{ id: Exclude<PoolSubKind, '' | 'breakfast'>; label: string; re: RegExp }> = [
   { id: 'cafe', label: '咖啡・茶飲', re: /咖啡|cafe|coffee|烘焙|茶寮|抹茶|拿鐵/i },
   { id: 'dessert', label: '甜點・冰品', re: /甜點|蛋糕|布丁|泡芙|麻糬|冰淇淋|gelato|雪花冰|刨冰|聖代|優格|派|大福|和菓子|鯛魚燒|可麗餅/i },
   { id: 'bakery', label: '麵包・小吃', re: /麵包|可頌|貝果|bagel|吐司|餅乾|仙貝|糖餅|煎餅|小吃|市場|年糕|飯糰/i }
@@ -41,6 +62,7 @@ const SNACK_SUB_RULES: Array<{ id: Exclude<PoolSubKind, ''>; label: string; re: 
 export function parsePoolSubKind(raw: unknown): PoolSubKind {
   const v = Array.isArray(raw) ? raw[0] : raw
   if (
+    v === 'breakfast' ||
     v === 'bbq' ||
     v === 'noodle' ||
     v === 'soup' ||
@@ -54,13 +76,13 @@ export function parsePoolSubKind(raw: unknown): PoolSubKind {
   return ''
 }
 
-export function poolSubKindOf(place: PoolPlace, kind: 'meal' | 'snack'): Exclude<PoolSubKind, ''> | '' {
+export function poolSubKindOf(place: PoolPlace, kind: 'meal' | 'snack'): Exclude<PoolSubKind, '' | 'breakfast'> | '' {
   const text = `${place.name} ${(place.tags || []).join(' ')} ${place.summary || ''}`
   const rules = kind === 'meal' ? MEAL_SUB_RULES : SNACK_SUB_RULES
   return rules.find((r) => r.re.test(text))?.id || ''
 }
 
-/** 指定城市＋地區＋分類下，回傳有 ≥2 家店的料理細項（避免出現 1 筆的空泛按鈕） */
+/** 指定城市＋地區＋分類下，回傳有 ≥2 家店的料理細項（含自動判斷 10:30 前開門的「有早餐」） */
 export function poolSubKindOptions(
   places: PoolPlace[],
   slug: string,
@@ -70,17 +92,25 @@ export function poolSubKindOptions(
   if (kind !== 'meal' && kind !== 'snack') return []
   const rules = kind === 'meal' ? MEAL_SUB_RULES : SNACK_SUB_RULES
   const counts = new Map<Exclude<PoolSubKind, ''>, number>()
+  let breakfastCount = 0
   for (const p of places) {
     if (p.poolSlug !== slug) continue
     if (region && region !== 'all' && poolRegionId(p) !== region) continue
     if (kind === 'meal' && !isPoolRestaurant(p)) continue
     if (kind === 'snack' && !isPoolSnack(p)) continue
+    if (opensBefore1030(p)) breakfastCount += 1
     const sub = poolSubKindOf(p, kind)
     if (sub) counts.set(sub, (counts.get(sub) || 0) + 1)
   }
-  return rules
-    .map((r) => ({ id: r.id, label: r.label, count: counts.get(r.id) || 0 }))
-    .filter((o) => o.count >= 2)
+  const out: PoolSubKindOption[] = []
+  if (breakfastCount >= 2) {
+    out.push({ id: 'breakfast', label: '10:30 前有開', count: breakfastCount })
+  }
+  for (const r of rules) {
+    const count = counts.get(r.id) || 0
+    if (count >= 2) out.push({ id: r.id, label: r.label, count })
+  }
+  return out
 }
 
 /** 舊網址的 ?kind=restaurant 等於現在的 meal，已經發出去的連結不要壞 */
@@ -574,7 +604,11 @@ export function filterPool(
     if (opts.kind === 'snack' && !isPoolSnack(p)) return false
     if (opts.kind === 'spot' && (isPoolRestaurant(p) || isPoolSnack(p))) return false
     if (opts.subKind && (opts.kind === 'meal' || opts.kind === 'snack')) {
-      if (poolSubKindOf(p, opts.kind) !== opts.subKind) return false
+      if (opts.subKind === 'breakfast') {
+        if (!opensBefore1030(p)) return false
+      } else if (poolSubKindOf(p, opts.kind) !== opts.subKind) {
+        return false
+      }
     }
     if (opts.sceneTag && !placeHasSceneTag(p, opts.sceneTag)) return false
     if (!q) return true
