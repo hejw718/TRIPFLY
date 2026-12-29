@@ -74,7 +74,8 @@ withDefaults(
   gap: 0.625rem;
 }
 
-.loading-spinner--overlay .loading-spinner__inner {
+.loading-spinner--overlay .loading-spinner__inner,
+.loading-spinner--lg .loading-spinner__inner {
   flex-direction: column;
   gap: 0.75rem;
   padding: 1rem 1.5rem;
