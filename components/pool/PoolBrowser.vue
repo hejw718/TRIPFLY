@@ -657,7 +657,7 @@ onBeforeUnmount(() => {
             漏掉你心目中的{{ city?.cityName || '' }}第一名了嗎？
           </p>
           <p class="mt-0.5 text-mini text-[#736862]">
-            免登入 30 秒推一間，入選可掛上你的 @Threads 帳號幫下個旅人不踩雷。
+            免登入 30 秒推一間，確認上架後會掛上你的 @Threads 帳號，幫下個旅人不踩雷。
           </p>
         </div>
         <button

@@ -512,232 +512,234 @@ function handleOpenPrintPage() {
         @click="($event.target as HTMLTextAreaElement).select()"
       />
 
-      <!-- 風格與季節限定互斥單選：手冊連結、全程圖片、AI 指令共用 -->
-      <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="選個樣子">
-        <span class="text-desc mr-1 text-[#736862]">選個樣子</span>
-        <button
-          v-for="opt in themeOptions"
-          :key="opt.id"
-          type="button"
-          role="radio"
-          :aria-checked="!seasonChoice && selectedTheme === opt.id"
-          class="text-desc inline-flex items-center gap-1.5 h-8 px-3 rounded-full border transition-colors"
-          :class="
-            !seasonChoice && selectedTheme === opt.id
-              ? 'border-[#3D2C24] bg-[#233034] text-white font-semibold'
-              : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#A89C90]'
-          "
-          @click="selectTheme(opt.id)"
-        >
-          <span class="inline-block w-2 h-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
-          <span>{{ opt.label }}</span>
-        </button>
-        <span class="text-desc text-[#736862]">手冊和圖片一起換</span>
-      </div>
-      <!-- 季節限定：獨立節慶設計（與上面 5 款互斥，點了整張換成季節版） -->
-      <div v-if="decorSeason" class="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}限定`" data-testid="season-style-picker">
-        <span class="text-desc mr-1 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}限定</span>
-        <button
-          v-for="opt in SEASON_STYLE_OPTIONS.filter((o) => o.id !== null)"
-          :key="opt.label"
-          type="button"
-          role="radio"
-          :aria-checked="seasonChoice === opt.id"
-          class="text-desc inline-flex items-center h-8 px-3 rounded-full border transition-colors"
-          :class="
-            seasonChoice === opt.id
-              ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
-              : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#A89C90]'
-          "
-          @click="selectSeasonStyle(opt.id)"
-        >
-          {{ opt.label }}
-        </button>
-      </div>
-
-      <!-- 單欄由上而下：圖片預覽置頂方便看風格，下方動作列滿寬不再被擠成窄直排 -->
-      <div class="mt-4 space-y-4">
-        <!-- 圖片預覽；截圖走離屏原尺寸節點，不截這裡 -->
-        <div v-if="model.days.length" class="space-y-2">
-          <div
-            ref="previewHostRef"
-            class="relative select-none [-webkit-user-select:none] overflow-hidden rounded-2xl border border-[#EDE6DA] bg-[#FAF8F3] px-4 pt-3 pb-3"
-            :class="previewExpanded ? '' : 'max-h-[320px]'"
-          >
-            <p class="text-mini mb-2 font-medium text-[#736862]">圖片預覽</p>
-            <div
-              class="mx-auto"
-              :style="{
-                width: `${390 * previewScale}px`,
-                height: previewCardHeight ? `${previewCardHeight * previewScale}px` : undefined
-              }"
-            >
-              <div
-                ref="previewCardRef"
-                class="origin-top-left"
-                :style="{ transform: `scale(${previewScale})` }"
-              >
-                <TripFullImageCard
-                  :key="`${selectedTheme}-${seasonCard ? `${seasonCard.season}-${seasonCard.style}` : ''}-${seasonFullCard ? 'full-card' : 'decor'}-${cardDayNumber ?? 'full'}`"
-                  :model="model"
-                  :theme="selectedTheme"
-                  :day-number="cardDayNumber"
-                  :season-card="seasonCard"
-                  :season-full-card="seasonFullCard"
-                />
-              </div>
-            </div>
-            <div
-              v-if="!previewExpanded"
-              class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#FAF8F3] to-transparent"
-            />
+      <!-- 單欄由高頻到低頻：① 傳連結 → ② 選樣子＋預覽＋存成圖片 → ③ 共編 → ④ 文字版 → ⑤ 更多（收合） -->
+      <div class="divide-y divide-[#EDE6DA]">
+        <!-- 1. 最高頻主動作：傳連結給旅伴看 -->
+        <div class="flex items-center justify-between gap-3 pb-4">
+          <div class="min-w-0">
+            <p class="text-card font-bold text-[#3D2C24]">傳連結給旅伴看</p>
+            <p class="text-desc text-[#736862]">
+              {{ sharedLinkMessage || '點開就能看，你改行程他那邊也會更新，沒網路也打得開' }}
+            </p>
           </div>
           <button
             type="button"
-            class="text-desc h-9 w-full rounded-full border border-[#DDD3C4] bg-white font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-            :aria-expanded="previewExpanded"
-            @click="previewExpanded = !previewExpanded"
+            class="btn-ink doodle-press h-9 shrink-0 px-4 text-desc"
+            @click="handleShareHandbookLink"
           >
-            {{ previewExpanded ? '收合預覽' : '展開完整預覽' }}
+            複製連結
           </button>
         </div>
 
-        <!-- 動作清單 -->
-        <div class="divide-y divide-[#EDE6DA]">
-          <div class="flex items-center justify-between gap-3 py-3.5 first:pt-0">
+        <!-- 2. 選個樣子 ＋ 圖片預覽 ＋ 存成圖片（三個連在一起，換風格→看預覽→存圖一氣呵成） -->
+        <div class="py-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-card font-bold text-[#3D2C24]">傳連結給旅伴看</p>
+              <p class="text-card font-bold text-[#3D2C24]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '選個樣子・存成圖片' }}</p>
               <p class="text-desc text-[#736862]">
-                {{ sharedLinkMessage || '點開就能看，你改行程他那邊也會更新，沒網路也打得開' }}
+                {{ pngDoneMessage || (isDayMode ? '一天一張圖，手冊和圖片一起換樣子' : '一張長圖，手冊和圖片一起換樣子') }}
               </p>
             </div>
             <button
               type="button"
-              class="btn-ink doodle-press h-9 shrink-0 px-4 text-desc"
-              @click="handleShareHandbookLink"
+              class="btn-line doodle-press h-9 shrink-0 px-4 text-desc font-semibold disabled:opacity-60"
+              :disabled="generatingPng || model.days.length === 0"
+              @click="handleExportPng"
             >
-              複製連結
+              {{ generatingPng ? '產生中…' : '儲存圖片' }}
             </button>
           </div>
 
-          <!-- 規劃器傳入：共編連結 -->
-          <slot name="share-links" />
-
-          <div class="py-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-card font-bold text-[#3D2C24]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '存成圖片' }}</p>
-                <p class="text-desc text-[#736862]">
-                  {{ pngDoneMessage || (isDayMode ? '一天一張圖，傳 LINE 或貼限動' : '一張長圖，傳 LINE 或貼限動') }}
-                </p>
-              </div>
-              <button
-                type="button"
-                class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24] disabled:opacity-60"
-                :disabled="generatingPng || model.days.length === 0"
-                @click="handleExportPng"
-              >
-                {{ generatingPng ? '產生中…' : '儲存' }}
-              </button>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="圖片形式">
-              <button
-                v-for="opt in imageModeOptions"
-                :key="opt.id"
-                type="button"
-                role="radio"
-                :aria-checked="imageMode === opt.id"
-                class="text-desc h-7 px-3 rounded-full border whitespace-nowrap transition-colors"
-                :class="
-                  imageMode === opt.id
-                    ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24] font-semibold'
-                    : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#3D2C24]'
-                "
-                @click="imageMode = opt.id"
-              >
-                {{ opt.label }}
-              </button>
-              <template v-if="isDayMode && model.days.length > 1">
-                <span class="mx-0.5 h-4 w-px bg-[#DDD3C4]" aria-hidden="true" />
-                <button
-                  v-for="day in model.days"
-                  :key="`export-day-tab-${day.dayNumber}`"
-                  type="button"
-                  class="text-desc h-7 px-2.5 rounded-full border whitespace-nowrap transition-colors"
-                  :class="
-                    selectedDayNumber === day.dayNumber
-                      ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24] font-semibold'
-                      : 'border-[#DDD3C4] bg-white text-[#736862]'
-                  "
-                  @click="selectedDayNumber = day.dayNumber"
-                >
-                  第 {{ day.dayNumber }} 天
-                </button>
-              </template>
-            </div>
-            <p
-              v-if="isLongTrip"
-              class="text-desc rounded-xl bg-[#FDF6EC] border border-[#E8D9BC] px-3 py-2 font-medium text-[#7A5A1E]"
+          <!-- 風格與季節限定互斥單選 -->
+          <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="選個樣子">
+            <button
+              v-for="opt in themeOptions"
+              :key="opt.id"
+              type="button"
+              role="radio"
+              :aria-checked="!seasonChoice && selectedTheme === opt.id"
+              class="text-desc inline-flex items-center gap-1.5 h-8 px-3 rounded-full border transition-colors"
+              :class="
+                !seasonChoice && selectedTheme === opt.id
+                  ? 'border-[#3D2C24] bg-[#233034] text-white font-semibold'
+                  : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#3D2C24]'
+              "
+              @click="selectTheme(opt.id)"
             >
-              {{
-                isVeryLongTrip
-                  ? '天數和站點很多，全程圖會很長、字會明顯縮小，季節裝飾先不套在圖片上（手冊上還是有）；改用一天一張或傳連結會更清楚。'
-                  : '天數較多，全程圖的字會自動縮小一點，放大看還是清楚的。'
-              }}
-            </p>
-            <!-- iOS Safari / LINE 內建瀏覽器備援：產好的 PNG 直接顯示，長按就能存相簿或轉傳 -->
-            <div
-              v-if="previewPngUrl"
-              class="rounded-2xl border border-[#DDD3C4] bg-[#FBF9F5] p-3 space-y-2 text-center"
+              <span class="inline-block w-2 h-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
+              <span>{{ opt.label }}</span>
+            </button>
+          </div>
+          <div v-if="decorSeason" class="flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}限定`" data-testid="season-style-picker">
+            <span class="text-mini mr-0.5 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}限定</span>
+            <button
+              v-for="opt in SEASON_STYLE_OPTIONS.filter((o) => o.id !== null)"
+              :key="opt.label"
+              type="button"
+              role="radio"
+              :aria-checked="seasonChoice === opt.id"
+              class="text-desc inline-flex items-center h-8 px-3 rounded-full border transition-colors"
+              :class="
+                seasonChoice === opt.id
+                  ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
+                  : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#3D2C24]'
+              "
+              @click="selectSeasonStyle(opt.id)"
             >
-              <p class="text-desc font-medium text-[#385347]">長按下方圖片即可儲存到相簿或轉傳 LINE</p>
-              <img
-                :src="previewPngUrl"
-                :alt="pngLabels.alt"
-                class="mx-auto w-full max-w-[320px] rounded-xl shadow-sm border border-[#EDE6DA]"
-              />
-              <button
-                type="button"
-                class="text-desc inline-flex items-center justify-center h-8 px-3.5 rounded-full border border-[#DDD3C4] bg-white font-medium text-[#3D2C24]"
-                @click="triggerPngDownload(previewPngUrl, previewPngFileName)"
-              >
-                重新下載檔案
-              </button>
-            </div>
+              {{ opt.label }}
+            </button>
           </div>
 
-          <div class="flex items-center justify-between gap-3 py-3.5">
+          <!-- 全程一張／一天一張切換 -->
+          <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="圖片形式">
+            <button
+              v-for="opt in imageModeOptions"
+              :key="opt.id"
+              type="button"
+              role="radio"
+              :aria-checked="imageMode === opt.id"
+              class="text-desc h-7 px-3 rounded-full border whitespace-nowrap transition-colors"
+              :class="
+                imageMode === opt.id
+                  ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24] font-semibold'
+                  : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#3D2C24]'
+              "
+              @click="imageMode = opt.id"
+            >
+              {{ opt.label }}
+            </button>
+            <template v-if="isDayMode && model.days.length > 1">
+              <span class="mx-0.5 h-4 w-px bg-[#DDD3C4]" aria-hidden="true" />
+              <button
+                v-for="day in model.days"
+                :key="`export-day-tab-${day.dayNumber}`"
+                type="button"
+                class="text-desc h-7 px-2.5 rounded-full border whitespace-nowrap transition-colors"
+                :class="
+                  selectedDayNumber === day.dayNumber
+                    ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24] font-semibold'
+                    : 'border-[#DDD3C4] bg-white text-[#736862]'
+                "
+                @click="selectedDayNumber = day.dayNumber"
+              >
+                第 {{ day.dayNumber }} 天
+              </button>
+            </template>
+          </div>
+
+          <!-- 精簡圖片預覽（預設 240px 高不霸佔整屏，可一鍵展開完整預覽） -->
+          <div v-if="model.days.length" class="space-y-2">
+            <div
+              ref="previewHostRef"
+              class="relative select-none [-webkit-user-select:none] overflow-hidden rounded-2xl border border-[#EDE6DA] bg-[#FAF8F3] px-3 pt-2.5 pb-2.5"
+              :class="previewExpanded ? '' : 'max-h-[240px]'"
+            >
+              <div
+                class="mx-auto"
+                :style="{
+                  width: `${390 * previewScale}px`,
+                  height: previewCardHeight ? `${previewCardHeight * previewScale}px` : undefined
+                }"
+              >
+                <div
+                  ref="previewCardRef"
+                  class="origin-top-left"
+                  :style="{ transform: `scale(${previewScale})` }"
+                >
+                  <TripFullImageCard
+                    :key="`${selectedTheme}-${seasonCard ? `${seasonCard.season}-${seasonCard.style}` : ''}-${seasonFullCard ? 'full-card' : 'decor'}-${cardDayNumber ?? 'full'}`"
+                    :model="model"
+                    :theme="selectedTheme"
+                    :day-number="cardDayNumber"
+                    :season-card="seasonCard"
+                    :season-full-card="seasonFullCard"
+                  />
+                </div>
+              </div>
+              <div
+                v-if="!previewExpanded"
+                class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#FAF8F3] to-transparent"
+              />
+            </div>
+            <button
+              type="button"
+              class="text-mini h-8 w-full rounded-full border border-[#DDD3C4] bg-white font-semibold text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24]"
+              :aria-expanded="previewExpanded"
+              @click="previewExpanded = !previewExpanded"
+            >
+              {{ previewExpanded ? '收合預覽 ▴' : '展開完整預覽 ▾' }}
+            </button>
+          </div>
+
+          <p
+            v-if="isLongTrip"
+            class="text-desc rounded-xl bg-[#FDF6EC] border border-[#E8D9BC] px-3 py-2 font-medium text-[#7A5A1E]"
+          >
+            {{
+              isVeryLongTrip
+                ? '天數和站點很多，全程圖會很長、字會明顯縮小，季節裝飾先不套在圖片上（手冊上還是有）；改用一天一張或傳連結會更清楚。'
+                : '天數較多，全程圖的字會自動縮小一點，放大看還是清楚的。'
+            }}
+          </p>
+          <!-- iOS Safari / LINE 內建瀏覽器備援：產好的 PNG 直接顯示，長按就能存相簿或轉傳 -->
+          <div
+            v-if="previewPngUrl"
+            class="rounded-2xl border border-[#DDD3C4] bg-[#FBF9F5] p-3 space-y-2 text-center"
+          >
+            <p class="text-desc font-medium text-[#385347]">長按下方圖片即可儲存到相簿或轉傳 LINE</p>
+            <img
+              :src="previewPngUrl"
+              :alt="pngLabels.alt"
+              class="mx-auto w-full max-w-[320px] rounded-xl shadow-sm border border-[#EDE6DA]"
+            />
+            <button
+              type="button"
+              class="text-desc inline-flex items-center justify-center h-8 px-3.5 rounded-full border border-[#DDD3C4] bg-white font-medium text-[#3D2C24]"
+              @click="triggerPngDownload(previewPngUrl, previewPngFileName)"
+            >
+              重新下載檔案
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. 規劃器傳入：邀旅伴一起改（共編連結） -->
+        <slot name="share-links" />
+
+        <!-- 4. 複製文字版 -->
+        <div class="flex items-center justify-between gap-3 py-3.5">
+          <div class="min-w-0">
+            <p class="text-card font-bold text-[#3D2C24]">複製文字版</p>
+            <p class="text-desc text-[#736862]">
+              {{ copiedText ? '✓ 複製好了，貼到 LINE 就好' : '貼到 LINE 群組，大家直接看' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            @click="handleCopyLineText"
+          >
+            {{ copiedText ? '✓ 已複製' : '複製' }}
+          </button>
+        </div>
+
+        <!-- 5. 低頻功能全部收進「更多」：公開到精選行程、Excel、列印／PDF -->
+        <div class="pt-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-card font-bold text-[#3D2C24]">複製文字版</p>
-              <p class="text-desc text-[#736862]">
-                {{ copiedText ? '✓ 複製好了，貼到 LINE 就好' : '貼到 LINE 群組，大家直接看' }}
-              </p>
+              <p class="text-card font-bold text-[#3D2C24]">更多</p>
+              <p class="text-desc text-[#736862]">公開行程・Excel・列印／PDF</p>
             </div>
             <button
               type="button"
               class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-              @click="handleCopyLineText"
+              :aria-expanded="showOtherFormats"
+              @click="showOtherFormats = !showOtherFormats"
             >
-              {{ copiedText ? '✓ 已複製' : '複製' }}
+              {{ showOtherFormats ? '收合' : '展開' }}
             </button>
           </div>
-
-          <div class="py-3.5 space-y-3">
-            <div class="flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-card font-bold text-[#3D2C24]">更多</p>
-                <p class="text-desc text-[#736862]">Excel・列印／PDF</p>
-              </div>
-              <button
-                type="button"
-                class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-                :aria-expanded="showOtherFormats"
-                @click="showOtherFormats = !showOtherFormats"
-              >
-                {{ showOtherFormats ? '收合' : '展開' }}
-              </button>
-            </div>
-            <div v-if="showOtherFormats" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div v-if="showOtherFormats" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 class="text-desc h-9 px-3 rounded-full border border-[#DDD3C4] bg-white hover:bg-[#FAF8F3] font-semibold text-[#3D2C24] transition-colors disabled:opacity-60"
@@ -754,10 +756,11 @@ function handleOpenPrintPage() {
                 列印／存成 PDF
               </button>
             </div>
+            <!-- 規劃器傳入：公開到精選行程（低頻，收在更多裡） -->
+            <div class="border-t border-[#EDE6DA]">
+              <slot name="publish" />
+            </div>
           </div>
-
-          <!-- 規劃器傳入：公開到行程攻略 -->
-          <slot name="publish" />
         </div>
       </div>
     </div>
