@@ -522,9 +522,13 @@ textarea::placeholder {
   }
 }
 
-/* 錨點／scrollIntoView 避開 sticky header（手機含次導覽約 97px） */
+/* 錨點／scrollIntoView 避開 sticky header（手機含次導覽約 97px）；
+ * scrollbar-gutter: stable 預留捲軸空間，避免展開區塊或開關彈窗時整個網頁左右跳動；
+ * overflow-anchor: none 防止瀏覽器展開手風琴時自動拉動捲軸位置。 */
 html {
   scroll-padding-top: 105px;
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
 }
 @media (min-width: 640px) {
   html { scroll-padding-top: 113px; }

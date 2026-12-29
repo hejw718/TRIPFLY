@@ -28,7 +28,10 @@ export function lockBodyScroll() {
     bodyOverscroll: body.style.overscrollBehavior,
     htmlOverscroll: html.style.overscrollBehavior,
   };
-  if (scrollbarWidth > 0) {
+  // 若 html 已啟用 scrollbar-gutter: stable，瀏覽器會固定保留捲軸寬度，
+  // 不需再補 body padding-right（否則開關彈窗時會反而往左多跳一次）
+  const hasStableGutter = getComputedStyle(html).scrollbarGutter?.includes("stable");
+  if (scrollbarWidth > 0 && !hasStableGutter) {
     const currentPadding = Number.parseFloat(getComputedStyle(body).paddingRight) || 0;
     body.style.paddingRight = `${currentPadding + scrollbarWidth}px`;
   }

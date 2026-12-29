@@ -41,7 +41,9 @@ const THEME_ILLUSTRATIONS: Record<
   },
   cinema: {
     default: '/illustrations/themes/cinema.jpg',
-    japan: '/illustrations/themes/cinema.jpg'
+    japan: '/illustrations/themes/cinema.jpg',
+    korea: '/illustrations/themes/cinema-korea.jpg',
+    island: '/illustrations/themes/cinema-island.jpg'
   }
 }
 

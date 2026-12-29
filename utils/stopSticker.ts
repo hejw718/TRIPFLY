@@ -17,7 +17,11 @@ const V2_STICKERS = new Set([
   'bakery',
   'ice-cream',
   'pork-soup',
-  'cold-noodle'
+  'cold-noodle',
+  'market',
+  'bubble-tea',
+  'fried-chicken',
+  'katsu'
 ])
 
 function stickerPath(name: string): string {
@@ -45,7 +49,9 @@ const RULES: Array<[string, RegExp]> = [
   ['cold-noodle', /冷麵|냉면|밀면|蕎麥|そば|烏龍|うどん/],
   ['ramen', /拉麵|ラーメン|ramen|刀削麵|炸醬麵|麵線|餃子|湯麵|拌麵/i],
   ['sushi', /壽司|寿司|sushi|刺身|生魚片|醬蟹|烤貝|章魚|鰻魚|海鮮/],
-  ['yakiniku', /燒肉|焼肉|烤肉|烤腸|牛腸|곱창|막창|壽喜燒|すき焼き|排骨|豬腳|菜包肉|白切肉|炭烤|辣炒雞排|辣雞腳|炸雞|里脊|黑豚/],
+  ['fried-chicken', /炸雞|치킨|辣雞腳/],
+  ['katsu', /炸豬排|炸牛排|豬排|とんかつ|かつ|katsu/i],
+  ['yakiniku', /燒肉|焼肉|烤肉|烤腸|牛腸|곱창|막창|壽喜燒|すき焼き|排骨|豬腳|菜包肉|白切肉|炭烤|辣炒雞排|里脊|黑豚/],
   ['market', /市場|夜市|屋台|攤販/],
   ['shopping', /商圈|商店街|地下街|百貨|購物|outlet|免稅|唐吉訶德|donki/i],
   ['gift-shop', /伴手禮|紀念品|禮品|雜貨/],
