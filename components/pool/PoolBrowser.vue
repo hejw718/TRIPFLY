@@ -3,21 +3,25 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PoolAddToTripSheet from '~/components/pool/PoolAddToTripSheet.vue'
 import PoolFeaturedCard from '~/components/pool/PoolFeaturedCard.vue'
 import PoolSlimCard from '~/components/pool/PoolSlimCard.vue'
+import PoolSubmitSheet from '~/components/pool/PoolSubmitSheet.vue'
 import {
   allPoolPlaces,
   filterPool,
   groupPoolByRegion,
   parsePoolKind,
   parsePoolSceneTag,
+  parsePoolSubKind,
   poolCities,
   poolKindCounts,
   poolRegionCounts,
   poolRegionsFor,
   poolSceneTagCounts,
+  poolSubKindOptions,
   splitPoolByArea,
   type PoolKind,
   type PoolPlace,
-  type PoolSceneTagSlug
+  type PoolSceneTagSlug,
+  type PoolSubKind
 } from '~/utils/poolBrowse'
 import { getTaipeiWeekTuesday, selectWeeklyPicks } from '~/utils/poolWeeklyPicks'
 
@@ -66,8 +70,9 @@ function pickTripForPlace(tripId: string) {
   void navigateTo(`/planner/${tripId}?addPlace=${encodeURIComponent(place.id)}&step=3`)
 }
 
-// 篩選狀態進網址（kind／tag／area／q／sort），分享連結與既有海巡連結完全相容
+// 篩選狀態進網址（kind／sub／tag／area／q／sort），分享連結與既有海巡連結完全相容
 const kind = ref<PoolKind>(parsePoolKind(route.query.kind))
+const subKind = ref<PoolSubKind>(parsePoolSubKind(route.query.sub))
 const sceneTag = ref<PoolSceneTagSlug>(parsePoolSceneTag(route.query.tag))
 const regions = poolRegionsFor(props.slug)
 function parseRegion(raw: unknown): string {
@@ -77,9 +82,42 @@ function parseRegion(raw: unknown): string {
 const region = ref(parseRegion(route.query.area))
 const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const newestFirst = ref(route.query.sort === 'checked')
+const submitOpen = ref(false)
+
+interface ApprovedSubmission {
+  id: string
+  citySlug: string
+  cityName: string
+  name: string
+  kind: 'meal' | 'snack' | 'spot'
+  station: string
+  mapUrl: string
+  reason: string
+  authorName: string
+  createdAt: string
+}
+const approvedSubmissions = ref<ApprovedSubmission[]>([])
+const visibleSubmissions = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  return approvedSubmissions.value.filter((item) => {
+    if (kind.value !== 'all' && item.kind !== kind.value) return false
+    if (sceneTag.value) return false
+    if (q) {
+      const hay = `${item.name} ${item.station} ${item.reason} ${item.authorName}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+})
+const SUBMISSION_KIND_LABEL: Record<'meal' | 'snack' | 'spot', string> = {
+  meal: '正餐',
+  snack: '點心咖啡',
+  spot: '景點'
+}
 
 const filterQuery = computed(() => ({
   ...(kind.value !== 'all' ? { kind: kind.value } : {}),
+  ...(subKind.value && (kind.value === 'meal' || kind.value === 'snack') ? { sub: subKind.value } : {}),
   ...(sceneTag.value ? { tag: sceneTag.value } : {}),
   ...(region.value !== 'all' ? { area: region.value } : {}),
   ...(query.value.trim() ? { q: query.value.trim() } : {}),
@@ -90,6 +128,7 @@ watch(filterQuery, (q) => {
   const current = { ...route.query }
   const same =
     (current.kind || undefined) === q.kind &&
+    (current.sub || undefined) === q.sub &&
     (current.tag || undefined) === q.tag &&
     (current.area || undefined) === q.area &&
     (current.q || undefined) === q.q &&
@@ -100,6 +139,7 @@ watch(
   () => route.query,
   (q) => {
     kind.value = parsePoolKind(q.kind)
+    subKind.value = parsePoolSubKind(q.sub)
     sceneTag.value = parsePoolSceneTag(q.tag)
     region.value = parseRegion(q.area)
     query.value = typeof q.q === 'string' ? q.q : ''
@@ -107,10 +147,11 @@ watch(
   }
 )
 
-// 是否處於「精選」預設落地狀態（無分類、無場景標籤、無搜尋、無地區篩選）
+// 是否處於「精選」預設落地狀態（無分類、無細項、無場景標籤、無搜尋、無地區篩選）
 const isFeaturedLanding = computed(
   () =>
     kind.value === 'all' &&
+    !subKind.value &&
     !sceneTag.value &&
     region.value === 'all' &&
     !query.value.trim()
@@ -120,6 +161,7 @@ const rows = computed(() => {
   const base = filterPool(ALL_PLACES, {
     slug: props.slug,
     kind: kind.value,
+    subKind: subKind.value,
     sceneTag: sceneTag.value,
     region: region.value,
     query: query.value,
@@ -163,6 +205,10 @@ const sceneTagCounts = computed(() => poolSceneTagCounts(ALL_PLACES, props.slug,
 const regionCounts = computed(() => poolRegionCounts(ALL_PLACES, props.slug, kind.value, sceneTag.value))
 // 數量為 0 的地區膠囊直接隱藏，不留停用的死按鈕
 const visibleRegions = computed(() => regions.filter((r) => (regionCounts.value[r.id] || 0) > 0))
+// 點選正餐／點心咖啡時才展開料理細項（只顯示該城市有 2 家以上的項目）
+const subKindOptions = computed(() =>
+  sceneTag.value ? [] : poolSubKindOptions(ALL_PLACES, props.slug, kind.value, region.value)
+)
 
 type TopPill =
   | { key: string; type: 'kind'; id: PoolKind; label: string; count: number }
@@ -193,6 +239,7 @@ function scrollTop() {
 }
 
 function selectTopPill(pill: TopPill) {
+  subKind.value = ''
   if (pill.type === 'kind') {
     kind.value = pill.id
     sceneTag.value = ''
@@ -203,9 +250,14 @@ function selectTopPill(pill: TopPill) {
   scrollTop()
 }
 
+function selectSubKind(id: PoolSubKind) {
+  subKind.value = subKind.value === id ? '' : id
+}
+
 function setRegion(id: string) {
   if (region.value === id) return
   region.value = id
+  subKind.value = ''
   scrollTop()
 }
 
@@ -240,6 +292,12 @@ onMounted(() => {
       count: weeklyPicks.value.length
     })
   }
+  // 讀取已審核通過的旅人投稿，豐富這個城市的口袋名單
+  $fetch<{ items?: ApprovedSubmission[] }>(`/api/pool-submissions?city=${encodeURIComponent(props.slug)}`)
+    .then((res) => {
+      if (Array.isArray(res?.items)) approvedSubmissions.value = res.items
+    })
+    .catch(() => {})
 })
 onBeforeUnmount(() => {
   document.documentElement.style.removeProperty('--floating-copy-h')
@@ -248,38 +306,75 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pb-6">
-    <!-- 標題列：維持現況，不加副標 -->
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h1 class="text-page font-bold text-[#3D2C24]">{{ props.title }}</h1>
-      <p v-if="city" class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#736862]">
-        <span>
-          <span class="font-mono-num font-medium text-[#3D2C24]">{{ rows.length }}</span> 個地點
-          <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
-        </span>
-        <span aria-hidden="true">・</span>
-        <button
-          type="button"
-          :aria-pressed="newestFirst"
-          class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
-          :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
-          @click="newestFirst = !newestFirst"
-        >
-          {{ newestFirst ? '最新加入' : '照地區排' }}
-          <span aria-hidden="true">⇅</span>
-        </button>
-      </p>
+    <!-- 標題列 + 我要投稿入口 -->
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 class="text-page font-bold text-[#3D2C24]">{{ props.title }}</h1>
+        <p v-if="city" class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#736862]">
+          <span>
+            <span class="font-mono-num font-medium text-[#3D2C24]">{{ rows.length }}</span> 個地點
+            <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
+          </span>
+          <span aria-hidden="true">・</span>
+          <button
+            type="button"
+            :aria-pressed="newestFirst"
+            class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
+            :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
+            @click="newestFirst = !newestFirst"
+          >
+            {{ newestFirst ? '最新加入' : '照地區排' }}
+            <span aria-hidden="true">⇅</span>
+          </button>
+        </p>
+      </div>
+      <button
+        type="button"
+        class="btn-line doodle-press inline-flex h-9 shrink-0 items-center gap-1.5 px-3.5 text-label font-semibold"
+        @click="submitOpen = true"
+      >
+        <span aria-hidden="true">✍️</span>
+        <span>我要投稿</span>
+      </button>
     </div>
 
-    <!-- 搜尋框：乾淨細框，不跟頁首黑線打架 -->
-    <label class="sr-only" for="pool-search">搜尋景點餐廳</label>
-    <input
-      id="pool-search"
-      v-model="query"
-      type="search"
-      aria-label="搜尋景點餐廳"
-      placeholder="搜名稱、車站、料理、關鍵字"
-      class="mt-3 h-10 w-full rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-4 text-body text-[#3D2C24] focus:border-[#3D2C24] focus:outline-none"
-    >
+    <!-- 搜尋框 + 地區／主要車站下拉選單（同行，一進來就能選住處附近） -->
+    <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div class="relative flex-1">
+        <label class="sr-only" for="pool-search">搜尋景點餐廳</label>
+        <input
+          id="pool-search"
+          v-model="query"
+          type="search"
+          aria-label="搜尋景點餐廳"
+          placeholder="搜店名、站名、料理、關鍵字"
+          class="h-10 w-full rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-4 text-body text-[#3D2C24] focus:border-[#3D2C24] focus:outline-none"
+        >
+      </div>
+
+      <div v-if="visibleRegions.length" class="relative shrink-0 sm:w-56">
+        <label class="sr-only" for="pool-region-select">篩選地區或主要車站</label>
+        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </svg>
+        <select
+          id="pool-region-select"
+          :value="region"
+          aria-label="篩選地區或主要車站"
+          class="h-10 w-full cursor-pointer appearance-none rounded-full border-[1.5px] border-[#3D2C24] bg-[#F6F1E7] pl-9 pr-9 text-label font-semibold text-[#3D2C24] focus:outline-none"
+          @change="setRegion(($event.target as HTMLSelectElement).value)"
+        >
+          <option value="all">全部地區（{{ regionCounts.all }}）</option>
+          <option v-for="r in visibleRegions" :key="r.id" :value="r.id">
+            {{ r.label }}（{{ regionCounts[r.id] }}）
+          </option>
+        </select>
+        <svg class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3D2C24]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
+    </div>
 
     <!-- 分類與場景膠囊（只黏這一排，高度對齊手機頁首 108px 留乾淨上距） -->
     <div class="sticky top-[108px] z-20 -mx-5 mt-2.5 border-b border-[#EDE6DA] bg-[#FAF8F3] px-5 py-2.5 sm:top-[112px] sm:-mx-8 sm:px-8 md:top-[72px]">
@@ -303,6 +398,39 @@ onBeforeUnmount(() => {
           <span class="font-mono-num text-mini" :class="isPillActive(pill) ? 'text-[#4A6B5D]' : 'text-[#736862]'">
             {{ pill.count }}
           </span>
+        </button>
+      </div>
+
+      <!-- 第二排料理細項：只有點進「正餐」或「點心咖啡」且有 ≥2 家店時才展開，平常不佔首屏 -->
+      <div
+        v-if="subKindOptions.length"
+        role="radiogroup"
+        aria-label="料理細項"
+        class="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap"
+      >
+        <span class="shrink-0 text-mini font-semibold text-[#736862]">細項：</span>
+        <button
+          type="button"
+          role="radio"
+          :aria-checked="!subKind"
+          class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-3 text-mini font-semibold transition-colors"
+          :class="!subKind ? 'bg-[#3D2C24] text-[#FAF8F3]' : 'bg-[#F2EFE9] text-[#54473F] hover:bg-[#E7E0D4]'"
+          @click="subKind = ''"
+        >
+          全部{{ kind === 'meal' ? '正餐' : '點心咖啡' }}
+        </button>
+        <button
+          v-for="opt in subKindOptions"
+          :key="opt.id"
+          type="button"
+          role="radio"
+          :aria-checked="subKind === opt.id"
+          class="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-3 text-mini font-semibold transition-colors"
+          :class="subKind === opt.id ? 'bg-[#3D2C24] text-[#FAF8F3]' : 'bg-[#F2EFE9] text-[#54473F] hover:bg-[#E7E0D4]'"
+          @click="selectSubKind(opt.id)"
+        >
+          <span>{{ opt.label }}</span>
+          <span class="font-mono-num opacity-75">{{ opt.count }}</span>
         </button>
       </div>
     </div>
@@ -432,7 +560,62 @@ onBeforeUnmount(() => {
         </div>
       </section>
     </template>
-    <p v-else class="mt-10 text-center text-desc text-[#A89C90]">這個城市沒有符合的景點餐廳，換個關鍵字試試。</p>
+    <div
+      v-else
+      class="mt-10 rounded-[20px] border border-dashed border-[#D9CFC0] bg-[#F6F1E7]/60 px-5 py-8 text-center"
+    >
+      <p class="text-desc text-[#736862]">這個城市沒有符合的景點餐廳，換個地區或關鍵字試試。</p>
+      <button
+        type="button"
+        class="btn-line doodle-press mt-3 inline-flex h-9 items-center gap-1.5 px-4 text-label font-semibold"
+        @click="submitOpen = true"
+      >
+        <span aria-hidden="true">✍️</span>
+        <span>沒看到你的愛店？點這裡投稿</span>
+      </button>
+    </div>
+
+    <!-- 已審核通過的旅人投稿口袋名單（有核准資料才顯示，豐富這頁內容） -->
+    <section v-if="visibleSubmissions.length" class="mt-8">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-section font-bold text-[#3D2C24]">旅人投稿口袋名單</h2>
+        <span class="font-mono-num text-label text-[#736862]">{{ visibleSubmissions.length }} 個</span>
+      </div>
+      <div class="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+        <article
+          v-for="sub in visibleSubmissions"
+          :key="sub.id"
+          class="doodle-card-sm px-4 py-3"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-label font-bold text-[#3D2C24]">{{ sub.name }}</h3>
+            <span class="shrink-0 rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]">
+              {{ SUBMISSION_KIND_LABEL[sub.kind] }}・旅人投稿
+            </span>
+          </div>
+          <p class="mt-1 text-desc text-[#54473F]">{{ sub.reason }}</p>
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-mini text-[#736862]">
+            <span v-if="sub.station" class="inline-flex items-center gap-0.5 font-medium text-[#3D2C24]">
+              <svg class="h-3 w-3 shrink-0 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <span>{{ sub.station }}</span>
+            </span>
+            <a
+              v-if="sub.mapUrl"
+              :href="sub.mapUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-[#4A6B5D] hover:underline"
+            >
+              Google Maps ↗
+            </a>
+            <span v-if="sub.authorName" class="ml-auto text-[#736862]">by {{ sub.authorName }}</span>
+          </div>
+        </article>
+      </div>
+    </section>
 
     <!-- 底部導流列：改為 sticky bottom-0，滑到底自然隨容器結束露出頁尾，不蓋住最後一張卡與頁尾連結 -->
     <div class="sticky bottom-0 z-20 -mx-5 mt-8 border-t border-[#3D2C24]/20 bg-[#FAF8F3]/95 px-5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:px-8">
@@ -454,6 +637,13 @@ onBeforeUnmount(() => {
       :place-city-id="addingPlace?.cityId || ''"
       @close="addingPlace = null"
       @pick="pickTripForPlace"
+    />
+
+    <PoolSubmitSheet
+      :open="submitOpen"
+      :city-slug="props.slug"
+      :city-name="city?.cityName || props.slug"
+      @close="submitOpen = false"
     />
   </div>
 </template>

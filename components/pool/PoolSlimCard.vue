@@ -79,10 +79,10 @@ const ticketLinks = computed(() =>
     data-testid="pool-slim-card"
   >
     <div class="flex items-center gap-3 px-3 py-2.5">
-      <!-- 左側小圖或貼紙 -->
+      <!-- 左側小圖或貼紙（固定正方形不壓扁） -->
       <button
         type="button"
-        class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-[1.5px] border-[#3D2C24]"
+        class="relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-xl border-[1.5px] border-[#3D2C24]"
         :style="!photo ? { backgroundColor: tint } : undefined"
         :aria-expanded="expanded"
         :aria-label="`${displayName}，展開營業與詳情`"
@@ -128,14 +128,24 @@ const ticketLinks = computed(() =>
             {{ summaryText }}
           </p>
         </button>
-        <!-- 車站優先截斷，確保價格、停留與種類不被切掉 -->
+        <!-- 車站與花費是挑吃的重點；有花費的餐廳／點心正面不擠停留時間（收進展開詳情），景點沒花費才在正面顯示停留 -->
         <div class="mt-0.5 flex items-center gap-x-1.5 gap-y-0.5 text-mini text-[#736862]">
-          <span v-if="shortStation" class="min-w-0 truncate" :title="place.nearestStation">{{ shortStation }}</span>
-          <span v-if="shortStation && (priceText || stayText || badgeLabel)" aria-hidden="true" class="shrink-0">·</span>
+          <span
+            v-if="shortStation"
+            class="inline-flex min-w-0 items-center gap-0.5 font-medium text-[#3D2C24]"
+            :title="place.nearestStation"
+          >
+            <svg class="h-3 w-3 shrink-0 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            <span class="truncate">{{ shortStation }}</span>
+          </span>
+          <span v-if="shortStation && (priceText || (!priceText && stayText) || badgeLabel)" aria-hidden="true" class="shrink-0">·</span>
           <span v-if="priceText" class="shrink-0 font-mono-num font-semibold text-[#3D2C24]">{{ priceText }}</span>
-          <span v-if="priceText && (stayText || badgeLabel)" aria-hidden="true" class="shrink-0">·</span>
-          <span v-if="stayText" class="shrink-0">{{ stayText }}</span>
-          <span v-if="stayText && badgeLabel" aria-hidden="true" class="shrink-0">·</span>
+          <span v-if="priceText && badgeLabel" aria-hidden="true" class="shrink-0">·</span>
+          <span v-if="!priceText && stayText" class="shrink-0">{{ stayText }}</span>
+          <span v-if="!priceText && stayText && badgeLabel" aria-hidden="true" class="shrink-0">·</span>
           <span class="shrink-0">{{ badgeLabel }}</span>
           <a
             v-if="mapLink"
@@ -176,6 +186,10 @@ const ticketLinks = computed(() =>
         <div v-if="place.estimatedCostTwd > 0" class="flex gap-2">
           <dt class="shrink-0 font-semibold text-[#3D2C24]">花費</dt>
           <dd>約 NT$ {{ place.estimatedCostTwd.toLocaleString('zh-TW') }}</dd>
+        </div>
+        <div v-if="priceText && stayText" class="flex gap-2">
+          <dt class="shrink-0 font-semibold text-[#3D2C24]">停留</dt>
+          <dd>建議約 {{ stayText }}</dd>
         </div>
         <div v-if="needsTicket || freeAdmission" class="flex gap-2">
           <dt class="shrink-0 font-semibold text-[#3D2C24]">門票</dt>

@@ -45,10 +45,38 @@ interface BlockedNickname {
   blockedAt: string
   blockedBy: string
 }
+interface AdminPoolSubmission {
+  id: string
+  citySlug: string
+  cityName: string
+  name: string
+  kind: 'meal' | 'snack' | 'spot'
+  station?: string
+  mapUrl?: string
+  reason: string
+  authorName?: string
+  status: 'pending' | 'approved' | 'rejected'
+  createdAt: string
+}
 
 const { user: authUser, isAdmin, loaded: authLoaded, fetchMe, loginWithGoogle } = useAuth()
 const itineraries = ref<AdminItinerary[]>([])
 const blocked = ref<BlockedNickname[]>([])
+const poolSubmissions = ref<AdminPoolSubmission[]>([])
+const busySubId = ref('')
+const pendingSubmissionCount = computed(
+  () => poolSubmissions.value.filter((s) => s.status === 'pending').length,
+)
+const SUB_KIND_LABEL: Record<'meal' | 'snack' | 'spot', string> = {
+  meal: '正餐',
+  snack: '點心咖啡',
+  spot: '景點',
+}
+const SUB_STATUS_LABEL: Record<'pending' | 'approved' | 'rejected', string> = {
+  pending: '待審核',
+  approved: '已上架',
+  rejected: '已退回',
+}
 const loading = ref(true)
 const errorText = ref('')
 const busySlug = ref('')
@@ -121,12 +149,16 @@ async function load() {
   loading.value = true
   errorText.value = ''
   try {
-    const res = await $fetch<{
-      itineraries: AdminItinerary[]
-      blockedNicknames: BlockedNickname[]
-    }>('/api/admin/itineraries')
+    const [res, subRes] = await Promise.all([
+      $fetch<{
+        itineraries: AdminItinerary[]
+        blockedNicknames: BlockedNickname[]
+      }>('/api/admin/itineraries'),
+      $fetch<{ items: AdminPoolSubmission[] }>('/api/admin/pool-submissions').catch(() => ({ items: [] })),
+    ])
     itineraries.value = res.itineraries || []
     blocked.value = res.blockedNicknames || []
+    poolSubmissions.value = subRes.items || []
     renameDrafts.value = Object.fromEntries(
       itineraries.value.map((item) => [item.slug, item.authorName]),
     )
@@ -135,6 +167,37 @@ async function load() {
       err?.data?.statusMessage || err?.statusMessage || '載入失敗，請確認已用管理員帳號登入。'
   } finally {
     loading.value = false
+  }
+}
+
+async function reviewSubmission(item: AdminPoolSubmission, status: 'approved' | 'rejected' | 'pending') {
+  busySubId.value = item.id
+  try {
+    const res = await $fetch<{ item?: AdminPoolSubmission }>(
+      `/api/admin/pool-submissions/${encodeURIComponent(item.id)}`,
+      { method: 'PATCH', body: { status } },
+    )
+    if (res?.item) Object.assign(item, res.item)
+  } catch (err: any) {
+    window.alert(err?.data?.statusMessage || '更新投稿狀態失敗，請稍後再試。')
+  } finally {
+    busySubId.value = ''
+  }
+}
+
+async function deleteSubmission(item: AdminPoolSubmission) {
+  if (!window.confirm(`確定刪除投稿「${item.name}」？`)) return
+  busySubId.value = item.id
+  try {
+    await $fetch(`/api/admin/pool-submissions/${encodeURIComponent(item.id)}`, {
+      method: 'PATCH',
+      body: { delete: true },
+    })
+    poolSubmissions.value = poolSubmissions.value.filter((s) => s.id !== item.id)
+  } catch (err: any) {
+    window.alert(err?.data?.statusMessage || '刪除失敗，請稍後再試。')
+  } finally {
+    busySubId.value = ''
   }
 }
 
@@ -432,6 +495,82 @@ function formatDate(iso: string) {
                 取消
               </button>
             </div>
+          </div>
+        </li>
+      </ul>
+
+      <h2 class="mt-10 flex items-center gap-2 text-lg font-bold text-[#3D2C24]">
+        <span>景點餐廳投稿審核</span>
+        <span
+          v-if="pendingSubmissionCount > 0"
+          class="rounded-full bg-[#F5E6C4] px-2.5 py-0.5 text-xs font-bold text-[#3D2C24]"
+        >
+          {{ pendingSubmissionCount }} 筆待審
+        </span>
+      </h2>
+      <p v-if="!poolSubmissions.length" class="mt-2 text-sm text-[#736862]">
+        目前還沒有旅人投稿景點或餐廳。
+      </p>
+      <ul v-else class="mt-3 space-y-3">
+        <li
+          v-for="sub in poolSubmissions"
+          :key="sub.id"
+          class="rounded-2xl border border-[#DDD3C4] bg-white px-4 py-3.5"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-bold text-[#3D2C24]">{{ sub.name }}</span>
+            <span class="rounded-full bg-[#F2EFE9] px-2 py-0.5 text-xs font-semibold text-[#54473F]">
+              {{ sub.cityName }} · {{ SUB_KIND_LABEL[sub.kind] }}
+            </span>
+            <span
+              class="rounded-full px-2 py-0.5 text-xs font-semibold"
+              :class="sub.status === 'approved' ? 'bg-[#DCEFE0] text-[#3D2C24]' : sub.status === 'rejected' ? 'bg-[#FCECE8] text-[#9A3E20]' : 'bg-[#F5E6C4] text-[#3D2C24]'"
+            >
+              {{ SUB_STATUS_LABEL[sub.status] }}
+            </span>
+            <span class="ml-auto text-xs text-[#736862]">{{ formatDate(sub.createdAt) }}</span>
+          </div>
+          <p class="mt-1.5 text-sm text-[#54473F]">{{ sub.reason }}</p>
+          <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#736862]">
+            <span v-if="sub.station">車站：{{ sub.station }}</span>
+            <a
+              v-if="sub.mapUrl"
+              :href="sub.mapUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-[#4A6B5D] hover:underline"
+            >
+              地圖連結 ↗
+            </a>
+            <span v-if="sub.authorName">投稿人：{{ sub.authorName }}</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button
+              v-if="sub.status !== 'approved'"
+              type="button"
+              :disabled="busySubId === sub.id"
+              class="h-8 rounded-full bg-[#4A6B5D] px-3.5 text-xs font-semibold text-white disabled:opacity-40"
+              @click="reviewSubmission(sub, 'approved')"
+            >
+              通過並上架到 {{ sub.cityName }}
+            </button>
+            <button
+              v-if="sub.status !== 'rejected'"
+              type="button"
+              :disabled="busySubId === sub.id"
+              class="h-8 rounded-full bg-[#F2EFE9] px-3.5 text-xs font-semibold text-[#54473F] disabled:opacity-40"
+              @click="reviewSubmission(sub, 'rejected')"
+            >
+              退回
+            </button>
+            <button
+              type="button"
+              :disabled="busySubId === sub.id"
+              class="h-8 rounded-full bg-[#FCECE8] px-3.5 text-xs font-semibold text-[#9A3E20] disabled:opacity-40"
+              @click="deleteSubmission(sub)"
+            >
+              刪除
+            </button>
           </div>
         </li>
       </ul>

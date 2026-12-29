@@ -114,7 +114,12 @@ const hasDetails = computed(
 </script>
 
 <template>
-  <article class="doodle-card-sm doodle-press flex flex-col overflow-hidden" data-testid="pool-featured-card">
+  <article
+    class="doodle-card-sm doodle-press flex flex-col overflow-hidden"
+    :class="hasDetails ? 'cursor-pointer' : ''"
+    data-testid="pool-featured-card"
+    @click="hasDetails && (expanded = !expanded)"
+  >
     <div class="relative border-b-[1.5px] border-[#3D2C24] bg-[#F2EFE9]">
       <img
         v-if="photo"
@@ -153,8 +158,18 @@ const hasDetails = computed(
     <div class="flex flex-1 flex-col px-4 pt-3 pb-2.5">
       <h3 class="text-card font-bold text-[#3D2C24]">{{ displayName }}</h3>
       <p v-if="summaryText" class="mt-1 text-desc text-[#54473F]" :class="expanded ? '' : 'line-clamp-2'">{{ summaryText }}</p>
-      <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-mini text-[#736862]">
-        <span v-if="shortStation" class="max-w-[14rem] truncate font-medium text-[#54473F]" :title="place.nearestStation">{{ shortStation }}</span>
+      <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-mini text-[#736862]">
+        <span
+          v-if="shortStation"
+          class="inline-flex max-w-[15rem] items-center gap-1 rounded-md bg-[#F2EFE9] px-2 py-0.5 font-semibold text-[#3D2C24]"
+          :title="place.nearestStation"
+        >
+          <svg class="h-3.5 w-3.5 shrink-0 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+          <span class="truncate">{{ shortStation }}</span>
+        </span>
         <span v-if="priceText" class="shrink-0 font-mono-num font-bold text-[#3D2C24]">{{ priceText }}</span>
         <span v-if="stayText" class="shrink-0">建議停留 {{ stayText }}</span>
         <span v-for="tag in sceneLabels.slice(0, 2)" :key="tag" class="shrink-0">{{ tag }}</span>
@@ -164,6 +179,7 @@ const hasDetails = computed(
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex shrink-0 items-center gap-0.5 font-semibold text-[#4A6B5D] hover:underline"
+          @click.stop
         >
           {{ mapLink.label }} ↗
         </a>
@@ -176,7 +192,7 @@ const hasDetails = computed(
         type="button"
         :aria-expanded="expanded"
         class="inline-flex h-10 items-center gap-1 text-label font-semibold text-[#3D2C24] underline-offset-2 hover:underline"
-        @click="expanded = !expanded"
+        @click.stop="expanded = !expanded"
       >
         <span>{{ expanded ? '收起詳情' : '營業與詳情' }}</span>
         <span aria-hidden="true" class="text-mini text-[#736862]">{{ expanded ? '▴' : '▾' }}</span>
@@ -186,7 +202,7 @@ const hasDetails = computed(
       <button
         type="button"
         class="btn-ink doodle-press h-10 px-4 text-label"
-        @click="emit('add', place)"
+        @click.stop="emit('add', place)"
       >
         ＋ 加進行程
       </button>
@@ -194,7 +210,8 @@ const hasDetails = computed(
 
     <div
       v-if="hasDetails && expanded"
-      class="space-y-2 border-t border-dashed border-[#D9CFC0] bg-[#FAF8F3] px-4 py-3 text-desc text-[#54473F]"
+      class="cursor-auto space-y-2 border-t border-dashed border-[#D9CFC0] bg-[#FAF8F3] px-4 py-3 text-desc text-[#54473F]"
+      @click.stop
     >
       <p v-if="extraTipLines.length" class="space-y-0.5">
         <span v-for="(line, i) in extraTipLines" :key="i" class="block">{{ line }}</span>
