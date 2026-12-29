@@ -2,6 +2,7 @@
 import ExternalIcon from '~/components/ui/ExternalIcon.vue'
 import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import CityDecisionFlow from '~/components/guides/CityDecisionFlow.vue'
+import CityAirportDecision from '~/components/guides/CityAirportDecision.vue'
 import { cityDecisionConfigFor } from '~/data/cityDecision'
 import { CITY_GUIDES, getCityGuideBySlug } from '~/data/guides'
 import { formatDurationZh } from '~/utils/routeMath'
@@ -59,8 +60,9 @@ const cityCoupons = computed(() =>
   activeCoupons().filter((coupon) => coupon.cities.includes(citySlug.value))
 )
 
-// 互動決策工作台（有設定時顯示，例如釜山含 Pass 試算；其他城市走同一套無框底線分頁）
+// 互動決策設定（全 6 城都有住宿區對照；含 Pass 試算的釜山走 CityDecisionFlow）
 const decisionConfig = computed(() => cityDecisionConfigFor(citySlug.value))
+const hasPassCalculator = computed(() => Boolean(decisionConfig.value?.passCalculator))
 
 // 全部 6 個城市統一使用去背 Q 版城市插畫（不包外框）
 const heroIllustration = computed(() =>
@@ -144,7 +146,7 @@ function handlePassClick(passName: string) {
     </header>
 
     <!-- 主工作台 A：含互動 Pass 試算的城市（如釜山） -->
-    <div v-if="decisionConfig" class="mt-2">
+    <div v-if="decisionConfig && hasPassCalculator" class="mt-2">
       <CityDecisionFlow :guide="guide" :config="decisionConfig" :coupons="cityCoupons" />
     </div>
 
@@ -180,30 +182,37 @@ function handlePassClick(passName: string) {
         </button>
       </div>
 
-      <!-- 分頁 1：機場到市區 -->
-      <div v-if="activeTab === 'airport'" class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div
-          v-for="opt in guide.airportRoutes"
-          :key="opt.name"
-          class="doodle-card flex flex-col justify-between gap-3 p-5"
-        >
-          <div class="space-y-2">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-dashed border-[#D9CFC0] pb-2.5">
-              <h2 class="text-card font-bold text-[#3D2C24]">{{ opt.name }}</h2>
-              <span class="font-mono-num text-desc font-bold text-[#4A6B5D]">
-                約 {{ formatDurationZh(opt.durationMinutes) }} · {{ opt.costText }}
-              </span>
+      <!-- 分頁 1：機場到市區（全 6 城統一共用「選住哪一區 → 左推薦主卡 × 右其他方式比較」） -->
+      <div v-if="activeTab === 'airport'">
+        <CityAirportDecision
+          v-if="decisionConfig"
+          :guide="guide"
+          :config="decisionConfig"
+        />
+        <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div
+            v-for="opt in guide.airportRoutes"
+            :key="opt.name"
+            class="doodle-card flex flex-col justify-between gap-3 p-5"
+          >
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-dashed border-[#D9CFC0] pb-2.5">
+                <h2 class="text-card font-bold text-[#3D2C24]">{{ opt.name }}</h2>
+                <span class="font-mono-num text-desc font-bold text-[#4A6B5D]">
+                  約 {{ formatDurationZh(opt.durationMinutes) }} · {{ opt.costText }}
+                </span>
+              </div>
+              <p class="text-mini text-[#736862]">發車頻率：{{ opt.frequency }}</p>
+              <p class="text-desc leading-relaxed text-[#54473F]">
+                <strong class="text-[#3D2C24]">適合對象：</strong>{{ opt.bestFor }}
+              </p>
             </div>
-            <p class="text-mini text-[#736862]">發車頻率：{{ opt.frequency }}</p>
-            <p class="text-desc leading-relaxed text-[#54473F]">
-              <strong class="text-[#3D2C24]">適合對象：</strong>{{ opt.bestFor }}
-            </p>
+            <AdsAffiliateCard
+              v-if="opt.affiliate"
+              :offer="opt.affiliate"
+              :source-page="`guide:${guide.citySlug}`"
+            />
           </div>
-          <AdsAffiliateCard
-            v-if="opt.affiliate"
-            :offer="opt.affiliate"
-            :source-page="`guide:${guide.citySlug}`"
-          />
         </div>
       </div>
 

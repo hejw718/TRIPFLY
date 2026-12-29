@@ -2,9 +2,13 @@
 // 首頁第一屏主視覺：深墨青文創展示檯（構圖 A）
 // 橫排展示 5 款原汁原味的出門手冊成品圖（立體手工剪紙、航空明信片、日系電影劇照、雙段登機證、極簡細線折頁），
 // 點任一張透過 BottomSheet 放大檢視原尺寸成品，並可直接帶入建立行程。
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import ArrowRightIcon from '~/components/ui/ArrowRightIcon.vue'
+import TripFullImageCard from '~/components/planner/TripFullImageCard.vue'
+import { getItineraryBySlug } from '~/data/itineraries'
+import { buildPlannerStateFromItinerary } from '~/utils/copyItinerary'
+import { buildTripExportModel } from '~/utils/tripExportModel'
 import type { TripThemeId } from '~/utils/tripTheme'
 
 const emit = defineEmits<{
@@ -15,14 +19,15 @@ interface ShowcasePoster {
   id: TripThemeId
   name: string
   city: string
+  itinerarySlug: string
 }
 
 const POSTERS: ShowcasePoster[] = [
-  { id: 'papercut', name: '立體手工剪紙', city: '北海道小樽 6 日' },
-  { id: 'kawaii-craft', name: 'Q 版航空明信片', city: '沖繩自駕 4 日' },
-  { id: 'cinema', name: '日系電影劇照', city: '京都秋日暮色' },
-  { id: 'boarding-pass', name: '雙段式登機證', city: '京阪神 5 日' },
-  { id: 'editorial-line', name: '極簡細線折頁', city: '京都春櫻紀行' }
+  { id: 'papercut', name: '立體手工剪紙', city: '東京 5 天 4 夜', itinerarySlug: 'tokyo-5-days-first-time' },
+  { id: 'kawaii-craft', name: 'Q 版航空明信片', city: '沖繩自駕 4 日', itinerarySlug: 'okinawa-4-days-family' },
+  { id: 'cinema', name: '日系電影劇照', city: '四國 3 日慢旅', itinerarySlug: 'shikoku-3-days-family' },
+  { id: 'boarding-pass', name: '雙段式登機證', city: '京阪神 5 日', itinerarySlug: 'kansai-5-days-classic' },
+  { id: 'editorial-line', name: '極簡細線折頁', city: '首爾 4 日漫步', itinerarySlug: 'seoul-4-days-girls-shopping' }
 ]
 
 // 登機證底部條碼線條寬度序列（純裝飾，固定可預期）
@@ -55,6 +60,14 @@ function goPoster(i: number, user = false) {
   el.scrollTo({ left: i * step, behavior: 'smooth' })
 }
 const previewPoster = ref<ShowcasePoster | null>(null)
+const previewItinerary = computed(() =>
+  previewPoster.value ? getItineraryBySlug(previewPoster.value.itinerarySlug) : null
+)
+const previewModel = computed(() => {
+  if (!previewItinerary.value) return null
+  const state = buildPlannerStateFromItinerary(previewItinerary.value)
+  return buildTripExportModel(state, previewItinerary.value.cityName)
+})
 
 // 自動輪播：僅手機窄螢幕每 3 秒換一款（桌機一次已露出多張，自動捲動容易把最左張切半，改由左右箭頭切換）；
 // 使用者滑動/點點/開預覽時暫停 8 秒；reduced-motion 與頁面不在前景不播
@@ -408,140 +421,33 @@ function startWithPoster() {
           </button>
         </div>
         <div data-scroll-lock-allow class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
-        <div class="mx-auto w-full max-w-[370px] overflow-hidden rounded-[22px] border-2 border-[#3D2C24] shadow-[0_4px_0_#3D2C24]">
-          <!-- 重用同款 100% 原尺寸預覽 -->
-          <div v-if="previewPoster.id === 'papercut'" class="flex flex-col bg-[#F3EFE6] text-[#2F3530]">
-            <div class="binder-holes"><span v-for="n in 8" :key="n" class="binder-hole" /></div>
-            <div class="space-y-3 p-4 pb-5 pt-1.5">
-              <div class="relative pb-9">
-                <span class="absolute -top-1 left-12 z-20 h-4 w-16 -rotate-6 bg-[#E6C88B]/85 shadow-sm" aria-hidden="true" />
-                <div class="-rotate-[0.8deg] rounded-xl bg-white p-1.5 shadow-md">
-                  <img src="/illustrations/themes/papercut.jpg" alt="北海道小樽雪景立體剪紙" class="block h-44 w-full rounded-lg object-cover" />
-                </div>
-                <div class="absolute bottom-0 right-1 z-20 flex w-[84%] rotate-[0.8deg] items-center justify-between gap-2 rounded-xl bg-[#2E5244] px-3.5 py-2.5 text-[#FAF8F3] shadow-lg">
-                  <div class="min-w-0">
-                    <p class="font-mono text-[10px] text-[#E6C88B]">HOKKAIDO・01/15 – 01/20</p>
-                    <p class="truncate text-sm font-extrabold">小樽雪夜運河與湯咖哩</p>
-                  </div>
-                  <span class="shrink-0 font-mono text-xs font-bold text-[#E6C88B]">6D5N</span>
-                </div>
-              </div>
-              <div class="space-y-2">
-                <div class="-rotate-[0.6deg] rounded-xl bg-white px-3.5 py-2.5 shadow-sm">
-                  <p class="font-mono text-xs font-bold text-[#2E5244]">13:00 – 16:30</p>
-                  <p class="mt-0.5 text-sm font-extrabold">小樽運河・紅磚倉庫點燈</p>
-                  <p class="text-xs text-[#737A74]">煤氣燈 16:00 點亮・JR 快速 35 分</p>
-                </div>
-                <div class="rotate-[0.6deg] rounded-xl bg-[#FBF4E4] px-3.5 py-2.5 shadow-sm">
-                  <p class="font-mono text-xs font-bold text-[#B8503C]">17:30・晚餐</p>
-                  <p class="mt-0.5 text-sm font-extrabold">札幌 Garaku 湯咖哩</p>
-                  <p class="text-xs text-[#737A74]">今晚住大通公園飯店</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div v-else-if="previewPoster.id === 'kawaii-craft'" class="bg-[#FFFDF7] text-[#3D2C24]">
-            <div class="airmail-stripe" />
-            <div class="px-4 pt-3.5">
-              <div class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] shadow-[3px_3px_0_#3D2C24]">
-                <img src="/illustrations/themes/kawaii-craft.jpg" alt="沖繩海島 Q 版文創插畫" class="block h-44 w-full object-cover" />
-              </div>
-            </div>
-            <div class="grid grid-cols-12 gap-3 p-4">
-              <div class="col-span-7 space-y-2 border-r border-dashed border-[#3D2C24]/25 pr-3">
-                <p class="font-mono text-[10px] font-extrabold text-[#0E8FA8]">POSTCARD・D2</p>
-                <p class="text-sm font-black">古宇利大橋＆美國村</p>
-                <div class="divide-y divide-[#3D2C24]/20 border-y border-[#3D2C24]/20 text-xs">
-                  <div class="py-2"><p class="font-black text-[#0E8FA8]">10:30 古宇利蝦蝦飯</p><p class="text-[11px] text-[#736862]">過橋海景餐車</p></div>
-                  <div class="py-2"><p class="font-black text-[#F27457]">16:30 美國村夕陽</p><p class="text-[11px] text-[#736862]">今晚住恩納村海濱飯店</p></div>
-                </div>
-              </div>
-              <div class="col-span-5 flex flex-col justify-between">
-                <div class="postage-stamp w-20 rotate-2 self-end px-2 py-2 text-center">
-                  <p class="font-mono text-[9px] font-black leading-none">OKINAWA</p>
-                  <p class="mt-1 font-mono text-xs font-black text-[#F27457]">06/12</p>
-                  <p class="mt-0.5 font-mono text-[9px] text-[#736862]">4D3N</p>
-                </div>
-                <div class="space-y-1.5 pt-2 font-mono text-[10px] text-[#736862]">
-                  <p class="border-b border-[#3D2C24]/25 pb-0.5">TO: 旅伴們</p>
-                  <p class="border-b border-[#3D2C24]/25 pb-0.5">沖繩自駕團</p>
-                </div>
-              </div>
-            </div>
-            <div class="airmail-stripe" />
-          </div>
-
-          <div v-else-if="previewPoster.id === 'cinema'" class="bg-[#111113] text-[#F5F2EB]">
-            <div class="relative">
-              <img src="/illustrations/themes/cinema.jpg" alt="京都秋日暮色動畫電影劇照" class="block h-60 w-full object-cover" />
-              <div class="absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-[#111113] via-black/60 to-transparent px-4 pb-4 pt-14">
-                <p class="font-mono text-[11px] tracking-[0.2em] text-[#E59A4B]">KYOTO AUTUMN・11/20 – 11/24</p>
-                <p class="font-editorial text-xl font-bold text-white">京都暮色：楓紅與白川燈火</p>
-                <p class="font-editorial text-xs text-white/85">「黃昏點燈時，沿著水岸慢慢走。」</p>
-              </div>
-            </div>
-            <div class="divide-y divide-white/10 px-4 pb-4 pt-1">
-              <div class="flex gap-3 py-2.5"><span class="font-mono text-xs text-[#E59A4B]">15:30</span><div><p class="font-editorial text-sm font-bold">祇園白川・楓紅町家散步</p><p class="text-xs text-[#A19B92]">等 16:40 夕陽與燈籠亮起</p></div></div>
-              <div class="flex gap-3 py-2.5"><span class="font-mono text-xs text-[#E59A4B]">18:00</span><div><p class="font-editorial text-sm font-bold">先斗町 鴨川京料理晚餐</p><p class="text-xs text-[#A19B92]">今晚住京都三條町家旅宿</p></div></div>
-            </div>
-          </div>
-
-          <div v-else-if="previewPoster.id === 'boarding-pass'" class="bg-[#DDE4EC] p-4 text-[#142E4C]">
-            <div class="overflow-hidden rounded-2xl border border-[#142E4C]/15 bg-white shadow-md">
-              <div class="flex items-center justify-between bg-[#142E4C] px-4 py-3 text-white">
-                <span class="font-mono text-xs font-bold tracking-widest">SMOOTHWAY AIR</span>
-                <span class="font-mono text-xs font-bold text-[#F59E0B]">DAY 3 / 5</span>
-              </div>
-              <div class="space-y-3 px-4 py-3.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div><p class="font-mono text-[10px] text-[#64748B]">FROM</p><p class="font-mono text-2xl font-black leading-none">TPE</p></div>
-                  <div class="flex flex-1 flex-col items-center px-2"><span class="text-sm text-[#E85D2A]">✈</span><div class="my-1 w-full border-t border-dashed border-[#94A3B8]" /></div>
-                  <div class="text-right"><p class="font-mono text-[10px] text-[#64748B]">TO</p><p class="font-mono text-2xl font-black leading-none">KIX</p></div>
-                </div>
-              </div>
-              <div class="bp-tear space-y-2.5 px-4 py-3.5">
-                <div class="divide-y divide-dashed divide-[#CBD5E1]">
-                  <div class="flex gap-2.5 py-2"><span class="font-mono text-xs font-black">09:00</span><div><p class="text-sm font-extrabold">日本環球影城 (USJ)</p><p class="text-xs text-[#64748B]">停留至 19:30・電車 25 分</p></div></div>
-                  <div class="flex gap-2.5 py-2"><span class="font-mono text-xs font-black text-[#E85D2A]">19:45</span><div><p class="text-sm font-extrabold">九州らーめん亀王 道頓堀店</p><p class="text-xs text-[#64748B]">今晚住難波道頓堀飯店</p></div></div>
-                </div>
-                <svg :viewBox="`0 0 ${barcodeRects.totalW} 28`" class="h-7 w-full pt-1" preserveAspectRatio="none" aria-hidden="true">
-                  <rect v-for="(r, idx) in barcodeRects.list" :key="idx" :x="r.x" y="0" :width="r.w" height="28" fill="#142E4C" />
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <div v-else class="space-y-4 bg-[#FAF8F3] p-5 text-[#3D2C24]">
-            <div class="flex items-start justify-between gap-3 border-b border-[#3D2C24]/20 pb-3">
-              <div>
-                <p class="text-[11px] font-medium tracking-[0.2em] text-[#4A6B5D]">KYOTO SPRING・04/02 – 04/06</p>
-                <p class="font-editorial mt-1 text-[22px] font-bold leading-snug">哲學之道與鴨川，<br>春櫻慢慢走。</p>
-              </div>
-              <p class="vertical-text font-editorial shrink-0 border-l border-[#3D2C24]/20 pl-2 text-xs text-[#736862]">春櫻紀行</p>
-            </div>
-            <div class="grid grid-cols-12 items-center gap-3">
-              <div class="col-span-6 space-y-1">
-                <p class="font-editorial text-xl font-bold">09:00</p>
-                <p class="text-sm font-bold">哲學之道・銀閣寺</p>
-                <p class="text-xs text-[#736862]">早晨人少，沿櫻花水渠散步。</p>
-              </div>
-              <div class="col-span-6">
-                <img src="/illustrations/themes/editorial-line.jpg" alt="京都春櫻手繪插畫" class="h-32 w-full object-contain mix-blend-multiply" />
-              </div>
-            </div>
+          <!-- 直接以站內真實精選行程渲染完整多天出門手冊成品（上下可滑看完整行程） -->
+          <div
+            v-if="previewModel"
+            class="mx-auto w-full max-w-[390px] overflow-hidden rounded-[22px] border-[1.5px] border-[#3D2C24] shadow-[0_4px_0_#3D2C24]"
+          >
+            <TripFullImageCard :model="previewModel" :theme="previewPoster.id" />
           </div>
         </div>
 
+        <div class="mx-auto mt-3 flex w-full max-w-[390px] shrink-0 flex-col gap-2">
+          <button
+            type="button"
+            class="btn-ink doodle-press h-11 w-full text-body font-bold"
+            @click="startWithPoster"
+          >
+            免費做我的出門手冊
+            <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
+          </button>
+          <NuxtLink
+            v-if="previewItinerary"
+            :to="`/itinerary/${previewItinerary.slug}`"
+            class="text-center text-desc font-semibold text-[#4A6B5D] underline-offset-4 hover:underline"
+            @click="previewPoster = null"
+          >
+            看這份「{{ previewItinerary.cityName }} {{ previewItinerary.daysCount }} 天」完整行程 →
+          </NuxtLink>
         </div>
-        <button
-          type="button"
-          class="btn-ink doodle-press mx-auto mt-3 h-11 w-full max-w-[370px] shrink-0 text-body font-bold"
-          @click="startWithPoster"
-        >
-          免費做我的出門手冊
-          <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
-        </button>
       </div>
     </BottomSheet>
   </div>
