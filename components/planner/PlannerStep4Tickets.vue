@@ -54,7 +54,7 @@ function track(offerId: string, provider: string) {
   class="paper-panel p-5 sm:p-6 space-y-3"
 >
   <div class="border-b border-[#DDD3C4] pb-3">
-    <h3 class="text-section font-editorial font-bold text-[#3D2C24]">主力跨城交通（擇一）</h3>
+    <h3 class="text-section font-bold text-[#3D2C24]">主力跨城交通（擇一）</h3>
     <p class="text-desc text-[#736862] mt-1">{{ alternativeRows.length > 0 ? "跨城移動靠這一張就夠，另一種搭法不用重複買" : "跨城移動靠這一張就夠" }}</p>
   </div>
   <div class="divide-y divide-[#DDD3C4]">
@@ -111,7 +111,7 @@ function track(offerId: string, provider: string) {
   class="paper-panel p-5 sm:p-6 space-y-3"
 >
   <div class="border-b border-[#DDD3C4] pb-3">
-    <h3 class="text-section font-editorial font-bold text-[#3D2C24]">票券與行前準備</h3>
+    <h3 class="text-section font-bold text-[#3D2C24]">票券與行前準備</h3>
     <p class="text-desc text-[#736862] mt-1">主力交通沒涵蓋到的門票、車票，加上出發前要先備好的</p>
   </div>
   <div class="divide-y divide-[#DDD3C4]">

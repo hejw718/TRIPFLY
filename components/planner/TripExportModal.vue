@@ -25,6 +25,8 @@ const props = withDefaults(
     open?: boolean
     /** Step4 攤平模式：不開 Bottom Sheet，內容直接渲染在分頁主畫面 */
     inline?: boolean
+    /** Step4 右欄主角框：套用炭褐實線框＋微偏移陰影（doodle-card） */
+    heroCard?: boolean
     state: PlannerState
     cityLabel?: string
     initialTheme?: TripThemeId | null
@@ -463,7 +465,7 @@ function handleOpenPrintPage() {
     :open="open"
     label="傳給旅伴"
     panel-class="max-w-xl max-h-[88vh] flex flex-col"
-    :class="inline ? 'paper-panel w-full overflow-hidden' : undefined"
+    :class="inline ? (heroCard ? 'doodle-card w-full overflow-hidden' : 'paper-panel w-full overflow-hidden') : undefined"
     @close="emit('close')"
   >
     <!-- 頂部標題列（攤平模式由分頁標題承擔，不重複） -->

@@ -3451,6 +3451,22 @@ function togglePassDetail(passId: string) {
   expandedPassDetailIds.value = next;
 }
 const showAlternativePasses = ref(false);
+const step4LeftTab = ref<'tickets' | 'prep'>('tickets');
+const step4MobileTab = ref<'share' | 'tickets' | 'prep'>('share');
+const step4TicketBadgeCount = computed(
+  () =>
+    step4PrimaryRows.value.length +
+    step4SupplementRows.value.length +
+    step4EssentialRows.value.length +
+    ticketTrial.value.singleTickets.length +
+    (plannerEsimGroups.value.length > 0 ? 1 : 0)
+);
+const step4TodoBadge = computed(() => {
+  const todos = state.privateNotes?.todos || [];
+  if (!todos.length) return '';
+  const done = todos.filter((t) => t.done).length;
+  return `${done}/${todos.length}`;
+});
 const showNotWorthPasses = ref(false);
 
 function openTicketSheet(passId?: string | null) {
@@ -4612,118 +4628,232 @@ function onAlertAction(key: "rain-swap") {
        </Transition>
       </Teleport>
 
-    <!-- ==================== STEP 4：票券試算與分享匯出（唯一輸出與分享區） ==================== -->
+    <!-- ==================== STEP 4：傳給旅伴與行前準備（桌機雙欄：左行前分頁 × 右 sticky 傳給旅伴主角框） ==================== -->
     <section v-if="plannerStep === 4" class="space-y-5 pb-6">
-      <!-- 精簡摘要卡：一句話結論 -->
-      <div class="paper-panel p-5 sm:p-6 space-y-2">
-        <h2 class="text-section font-bold text-[#3D2C24]">{{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前還有 ${readinessFixCount} 件事要確認` : "行程準備完成" }}</h2>
-        <p v-if="totalStopsCount === 0" class="text-desc text-[#736862]">
-          這份行程目前 0 站，先回時間軸加入至少 1 個景點，才能公開分享。
-          <button type="button" class="font-medium text-[#4A6B5D] underline underline-offset-4" @click="goToPlannerStep(3)">去加景點 →</button>
-        </p>
-        <p v-else class="text-desc text-[#54473F]">{{ step4SummaryText }}</p>
-        <p class="text-desc text-[#736862]">
-          {{ currentCityLabel }} · {{ state.days.length }} 天 · 共 {{ totalStopsCount }} 站
-          <template v-if="state.flight"> · {{ flightSummaryLabel(state.flight) }}</template>
-          <template v-if="allHotels.length > 0"> · 住宿 {{ allHotels.length }} 間</template>
-        </p>
-        <ul v-if="totalStopsCount > 0 && readinessIssues.length" class="mt-1 space-y-2" data-testid="readiness-issues">
+      <!-- 1. 頂部精簡出發前狀態帶（不再佔一大張白卡） -->
+      <div
+        class="rounded-2xl border px-4 py-3.5 space-y-2.5"
+        :class="
+          totalStopsCount === 0 || readinessFixCount > 0
+            ? 'border-[#F0D9B5] bg-[#FFF8EC]'
+            : 'border-[#5E806C]/30 bg-[#DCEFE0]/50'
+        "
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="rounded-full px-2.5 py-0.5 text-mini font-bold"
+                :class="
+                  totalStopsCount === 0 || readinessFixCount > 0
+                    ? 'bg-[#F5E6C4] text-[#3D2C24]'
+                    : 'bg-[#233034] text-[#FAF8F3]'
+                "
+              >
+                {{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前 ${readinessFixCount} 件事待確認` : "行程準備完成" }}
+              </span>
+              <span class="text-mini text-[#5C4A3E]">
+                {{ currentCityLabel }} · {{ state.days.length }} 天 · 共 {{ totalStopsCount }} 站<template v-if="state.flight"> · {{ flightSummaryLabel(state.flight) }}</template><template v-if="allHotels.length > 0"> · 住宿 {{ allHotels.length }} 間</template>
+              </span>
+            </div>
+            <p v-if="totalStopsCount === 0" class="text-desc text-[#736862]">
+              這份行程目前 0 站，先回時間軸加入至少 1 個景點，才能公開分享。
+              <button type="button" class="font-semibold text-[#4A6B5D] underline underline-offset-4" @click="goToPlannerStep(3)">去加景點 →</button>
+            </p>
+            <p v-else class="text-desc text-[#54473F]">{{ step4SummaryText }}</p>
+          </div>
+        </div>
+
+        <ul v-if="totalStopsCount > 0 && readinessIssues.length" class="space-y-1.5" data-testid="readiness-issues">
           <li v-for="issue in readinessIssues" :key="issue.id">
             <button
               type="button"
-              class="flex w-full items-start gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left"
-              :class="issue.level === 'fix' ? 'border-[#F0D9B5] bg-[#FFF8EC]' : 'border-[#EDE6DA] bg-[#FBF9F5]'"
+              class="flex w-full items-start gap-2.5 rounded-xl border bg-white/85 px-3 py-2 text-left transition-colors hover:bg-white"
+              :class="issue.level === 'fix' ? 'border-[#F0D9B5]' : 'border-[#EDE6DA]'"
               @click="goToReadinessIssue(issue)"
             >
               <span aria-hidden="true" class="text-desc mt-0.5">{{ issue.level === 'fix' ? '⚠️' : 'ℹ️' }}</span>
               <span class="min-w-0 flex-1">
-                <span class="text-card block font-semibold text-[#3D2C24]">{{ issue.title }}</span>
-                <span class="text-desc block text-[#736862]">{{ issue.detail }}</span>
+                <span class="text-label block font-bold text-[#3D2C24]">{{ issue.title }}</span>
+                <span class="text-mini block text-[#736862]">{{ issue.detail }}</span>
               </span>
-              <span class="text-desc shrink-0 self-center font-medium text-[#4A6B5D]">{{ issue.goTo.step === 2 ? '去填' : `看 D${issue.goTo.dayIndex + 1}` }} →</span>
+              <span class="text-mini shrink-0 self-center font-bold text-[#4A6B5D]">{{ issue.goTo.step === 2 ? '去填' : `看 D${issue.goTo.dayIndex + 1}` }} →</span>
             </button>
           </li>
         </ul>
       </div>
 
-      <!-- 票券區：主力跨城交通（擇一）＋票券與行前準備（見 PlannerStep4Tickets.vue） -->
-      <PlannerStep4Tickets
-        v-if="totalStopsCount > 0"
-        v-model:show-alternative-passes="showAlternativePasses"
-        v-model:show-not-worth-passes="showNotWorthPasses"
-        :city-id="state.cityId"
-        :readonly="isReadonly"
-        :primary-rows="step4PrimaryRows"
-        :alternative-rows="step4AlternativeRows"
-        :supplement-rows="step4SupplementRows"
-        :essential-rows="step4EssentialRows"
-        :not-worth-rows="step4NotWorthRows"
-        :single-tickets="ticketTrial.singleTickets"
-        :esim-groups="plannerEsimGroups"
-        :owned-pass-ids="state.ownedPassIds || []"
-        :personal-tickets="personalTickets"
-        :expanded-ids="expandedPassDetailIds"
-        @toggle-owned="togglePassOwned"
-        @update-source="updateOwnedPassSource"
-        @update-link="updateOwnedPassLink"
-        @toggle-detail="togglePassDetail"
-      />
-
-      <!-- 出發前準備：代辦清單、私人備註（只有擁有者與共編者看得到；原本在第 2 步，跟班機住宿無關） -->
-      <PlannerTodoList v-if="!isReadonly" :state="state" />
-      <PlannerPrivateNote v-if="!isReadonly" :state="state" />
-
-      <!-- 分享與匯出攤平在分頁主畫面：風格選擇→手冊/唯讀/共編連結→全程圖片→其他匯出，不再多一層彈窗 -->
-      <section class="space-y-3">
-        <h3 class="text-section font-editorial font-bold text-[#3D2C24] px-1">傳給旅伴</h3>
-        <TripExportModal
-          inline
-          :state="state"
-          :city-label="currentCityLabel"
-          :handbook-url="cloudTripId ? tripGuideShareUrl : ''"
-          @update:theme="(t) => { if (!isReadonly) state.handbookTheme = t; }"
-          @update:season-style="(s) => { if (!isReadonly) state.handbookSeasonStyle = s ?? 'off'; }"
+      <!-- 手機專用無框底線分頁：預設先露出「傳給旅伴」，不用往下滑 5 大塊才找得到分享鈕 -->
+      <div class="flex lg:hidden items-center gap-6 overflow-x-auto border-b border-[#DDD3C4] no-scrollbar" role="tablist" aria-label="出發前準備與分享">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="step4MobileTab === 'share'"
+          class="relative shrink-0 pb-2.5 pt-1 text-body transition-colors"
+          :class="step4MobileTab === 'share' ? 'font-black text-[#3D2C24]' : 'font-medium text-[#736862]'"
+          @click="step4MobileTab = 'share'"
         >
-          <template #share-links>
-            <div v-if="creatingCloudTrip" class="py-3.5">
-              <LoadingSpinner size="sm" label="正在準備共編連結…" />
-            </div>
-            <div v-else-if="collabEditShareUrl" class="flex items-center justify-between gap-3 py-3.5">
-              <div class="min-w-0">
-                <p class="text-card font-bold text-[#3D2C24]">邀旅伴一起改</p>
-                <p class="text-desc text-[#736862]">免登入一起改，只傳給信任的旅伴</p>
+          傳給旅伴
+          <span v-if="step4MobileTab === 'share'" class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]" aria-hidden="true" />
+        </button>
+        <button
+          v-if="totalStopsCount > 0"
+          type="button"
+          role="tab"
+          :aria-selected="step4MobileTab === 'tickets'"
+          class="relative inline-flex shrink-0 items-center gap-1.5 pb-2.5 pt-1 text-body transition-colors"
+          :class="step4MobileTab === 'tickets' ? 'font-black text-[#3D2C24]' : 'font-medium text-[#736862]'"
+          @click="step4MobileTab = 'tickets'; step4LeftTab = 'tickets'"
+        >
+          <span>票券與 eSIM</span>
+          <span v-if="step4TicketBadgeCount > 0" class="font-mono-num rounded-full bg-[#F5E6C4] px-1.5 py-0.5 text-mini font-bold leading-none text-[#3D2C24]">{{ step4TicketBadgeCount }}</span>
+          <span v-if="step4MobileTab === 'tickets'" class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]" aria-hidden="true" />
+        </button>
+        <button
+          v-if="!isReadonly"
+          type="button"
+          role="tab"
+          :aria-selected="step4MobileTab === 'prep'"
+          class="relative inline-flex shrink-0 items-center gap-1.5 pb-2.5 pt-1 text-body transition-colors"
+          :class="step4MobileTab === 'prep' ? 'font-black text-[#3D2C24]' : 'font-medium text-[#736862]'"
+          @click="step4MobileTab = 'prep'; step4LeftTab = 'prep'"
+        >
+          <span>代辦與備註</span>
+          <span v-if="step4TodoBadge" class="font-mono-num rounded-full bg-[#F2EFE9] px-1.5 py-0.5 text-mini font-semibold leading-none text-[#736862]">{{ step4TodoBadge }}</span>
+          <span v-if="step4MobileTab === 'prep'" class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]" aria-hidden="true" />
+        </button>
+      </div>
+
+      <!-- 2. 主工作區：桌機左 7 欄（行前準備無框分頁）× 右 5 欄（Sticky 炭褐實線主角框：傳給旅伴） -->
+      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <!-- 左欄 7：票券與 eSIM ／ 代辦清單與私人備註 -->
+        <div
+          class="min-w-0 space-y-4 lg:col-span-7"
+          :class="step4MobileTab !== 'share' ? 'block' : 'hidden lg:block'"
+        >
+          <!-- 桌機左欄無框底線分頁 -->
+          <div
+            v-if="totalStopsCount > 0 && !isReadonly"
+            class="hidden lg:flex items-center gap-6 border-b border-[#DDD3C4]"
+            role="tablist"
+            aria-label="行前準備項目"
+          >
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="step4LeftTab === 'tickets'"
+              class="relative inline-flex shrink-0 items-center gap-1.5 pb-3 pt-1 text-body transition-colors"
+              :class="step4LeftTab === 'tickets' ? 'font-black text-[#3D2C24]' : 'font-medium text-[#736862] hover:text-[#3D2C24]'"
+              @click="step4LeftTab = 'tickets'"
+            >
+              <span>票券與 eSIM</span>
+              <span v-if="step4TicketBadgeCount > 0" class="font-mono-num rounded-full bg-[#F5E6C4] px-1.5 py-0.5 text-mini font-bold leading-none text-[#3D2C24]">{{ step4TicketBadgeCount }}</span>
+              <span v-if="step4LeftTab === 'tickets'" class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="step4LeftTab === 'prep'"
+              class="relative inline-flex shrink-0 items-center gap-1.5 pb-3 pt-1 text-body transition-colors"
+              :class="step4LeftTab === 'prep' ? 'font-black text-[#3D2C24]' : 'font-medium text-[#736862] hover:text-[#3D2C24]'"
+              @click="step4LeftTab = 'prep'"
+            >
+              <span>代辦清單與私人備註</span>
+              <span v-if="step4TodoBadge" class="font-mono-num rounded-full bg-[#F2EFE9] px-1.5 py-0.5 text-mini font-semibold leading-none text-[#736862]">{{ step4TodoBadge }}</span>
+              <span v-if="step4LeftTab === 'prep'" class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]" aria-hidden="true" />
+            </button>
+          </div>
+
+          <!-- 左分頁 1：票券區 -->
+          <div v-if="totalStopsCount > 0" :class="step4LeftTab === 'tickets' ? 'space-y-4' : 'hidden'">
+            <PlannerStep4Tickets
+              v-model:show-alternative-passes="showAlternativePasses"
+              v-model:show-not-worth-passes="showNotWorthPasses"
+              :city-id="state.cityId"
+              :readonly="isReadonly"
+              :primary-rows="step4PrimaryRows"
+              :alternative-rows="step4AlternativeRows"
+              :supplement-rows="step4SupplementRows"
+              :essential-rows="step4EssentialRows"
+              :not-worth-rows="step4NotWorthRows"
+              :single-tickets="ticketTrial.singleTickets"
+              :esim-groups="plannerEsimGroups"
+              :owned-pass-ids="state.ownedPassIds || []"
+              :personal-tickets="personalTickets"
+              :expanded-ids="expandedPassDetailIds"
+              @toggle-owned="togglePassOwned"
+              @update-source="updateOwnedPassSource"
+              @update-link="updateOwnedPassLink"
+              @toggle-detail="togglePassDetail"
+            />
+          </div>
+
+          <!-- 左分頁 2：代辦清單與私人備註（僅擁有者與共編者可見） -->
+          <div v-if="!isReadonly" :class="step4LeftTab === 'prep' || totalStopsCount === 0 ? 'space-y-4' : 'hidden'">
+            <PlannerTodoList :state="state" />
+            <PlannerPrivateNote :state="state" />
+          </div>
+        </div>
+
+        <!-- 右欄 5：全頁唯一主角框（doodle-card 炭褐實線框＋sticky 跟隨） -->
+        <aside
+          class="min-w-0 space-y-2.5 lg:col-span-5 lg:sticky lg:top-20"
+          :class="step4MobileTab === 'share' ? 'block' : 'hidden lg:block'"
+        >
+          <div class="flex items-baseline justify-between px-1">
+            <h3 class="text-section font-bold text-[#3D2C24]">傳給旅伴</h3>
+            <span class="rounded-full bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#2F5241]">免登入可看</span>
+          </div>
+          <TripExportModal
+            inline
+            hero-card
+            :state="state"
+            :city-label="currentCityLabel"
+            :handbook-url="cloudTripId ? tripGuideShareUrl : ''"
+            @update:theme="(t) => { if (!isReadonly) state.handbookTheme = t; }"
+            @update:season-style="(s) => { if (!isReadonly) state.handbookSeasonStyle = s ?? 'off'; }"
+          >
+            <template #share-links>
+              <div v-if="creatingCloudTrip" class="py-3.5">
+                <LoadingSpinner size="sm" label="正在準備共編連結…" />
               </div>
-              <button
-                type="button"
-                class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#A89C90]"
-                :aria-label="`複製共編連結 ${collabEditShareUrl}`"
-                @click="copyCloudLink('collab')"
-              >
-                {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製" }}
-              </button>
-            </div>
-          </template>
-          <template #publish>
-            <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
-              <div class="min-w-0">
-                <p class="text-card font-bold text-[#3D2C24]">公開到行程攻略</p>
-                <p class="text-desc text-[#736862]">
-                  {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到行程攻略給大家看，只顯示暱稱" }}
-                </p>
+              <div v-else-if="collabEditShareUrl" class="flex items-center justify-between gap-3 py-3.5">
+                <div class="min-w-0">
+                  <p class="text-card font-bold text-[#3D2C24]">邀旅伴一起改</p>
+                  <p class="text-desc text-[#736862]">免登入一起改，只傳給信任的旅伴</p>
+                </div>
+                <button
+                  type="button"
+                  class="text-desc h-9 shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-4 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+                  :aria-label="`複製共編連結 ${collabEditShareUrl}`"
+                  @click="copyCloudLink('collab')"
+                >
+                  {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製" }}
+                </button>
               </div>
-              <button
-                type="button"
-                class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#A89C90] disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="totalStopsCount === 0 && !ownPublishedSlug"
-                :aria-expanded="showPublishPanel"
-                @click="togglePublishPanel"
-              >
-                {{ showPublishPanel ? "收合" : ownPublishedSlug ? "更新" : "公開" }}
-              </button>
-            </div>
-          </template>
-        </TripExportModal>
-      </section>
+            </template>
+            <template #publish>
+              <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
+                <div class="min-w-0">
+                  <p class="text-card font-bold text-[#3D2C24]">公開到精選行程</p>
+                  <p class="text-desc text-[#736862]">
+                    {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到精選行程給大家看，只顯示暱稱" }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="text-desc h-9 shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-4 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24] disabled:cursor-not-allowed disabled:opacity-50"
+                  :disabled="totalStopsCount === 0 && !ownPublishedSlug"
+                  :aria-expanded="showPublishPanel"
+                  @click="togglePublishPanel"
+                >
+                  {{ showPublishPanel ? "收合" : ownPublishedSlug ? "更新" : "公開" }}
+                </button>
+              </div>
+            </template>
+          </TripExportModal>
+        </aside>
+      </div>
     </section>
 
       <!-- 四步共用底部固定列：下一步永遠在右下同位置同尺寸；左邊 STEP3 放天數切換、其他步放上一步 -->
