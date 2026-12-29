@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BottomSheet from '~/components/ui/BottomSheet.vue'
+import SeasonDecor from '~/components/planner/SeasonDecor.vue'
 import TripFullImageCard, { type ImageCardTheme } from '~/components/planner/TripFullImageCard.vue'
 import { exportTripToExcel } from '~/utils/exportExcel'
 import { copyText } from '~/utils/clipboard'
@@ -19,6 +20,14 @@ import type { PlannerState } from '~/types/travel'
 import { DEFAULT_TRIP_THEME, THEME_PAPER_BG, TRIP_THEME_OPTIONS, buildHandbookShareUrl, parseTripTheme, type TripThemeId } from '~/utils/tripTheme'
 import { SEASON_LABEL, decorSeasonFor } from '~/utils/bookSeason'
 import { SEASON_STYLE_OPTIONS, readSeasonStyleLocal, resolveSeasonStyle, saveSeasonStyle, seasonStyleToValue, type SeasonCard, type SeasonCardStyle } from '~/utils/seasonStyle'
+import { seasonPalette } from '~/utils/seasonPalette'
+
+const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
+  'editorial-line': '/illustrations/themes/editorial-line.jpg',
+  'kawaii-craft': '/illustrations/themes/kawaii-craft.jpg',
+  papercut: '/illustrations/themes/papercut.jpg',
+  cinema: '/illustrations/themes/cinema.jpg'
+}
 
 const props = withDefaults(
   defineProps<{
@@ -531,13 +540,13 @@ function handleOpenPrintPage() {
           </button>
         </div>
 
-        <!-- 2. 選個樣子 ＋ 圖片預覽 ＋ 存成圖片（三個連在一起，換風格→看預覽→存圖一氣呵成） -->
+        <!-- 2. 選個樣子・存成圖片：左選（手機1排／桌機2排上下捲動）× 右即時預覽畫面 -->
         <div class="py-4 space-y-3">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
               <p class="text-card font-bold text-[#3D2C24]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '選個樣子・存成圖片' }}</p>
               <p class="text-desc text-[#736862]">
-                {{ pngDoneMessage || (isDayMode ? '一天一張圖，手冊和圖片一起換樣子' : '一張長圖，手冊和圖片一起換樣子') }}
+                {{ pngDoneMessage || '左邊挑風格，右邊即時預覽，手冊和圖片一起換' }}
               </p>
             </div>
             <button
@@ -547,46 +556,6 @@ function handleOpenPrintPage() {
               @click="handleExportPng"
             >
               {{ generatingPng ? '產生中…' : '儲存圖片' }}
-            </button>
-          </div>
-
-          <!-- 風格與季節限定互斥單選 -->
-          <div class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="選個樣子">
-            <button
-              v-for="opt in themeOptions"
-              :key="opt.id"
-              type="button"
-              role="radio"
-              :aria-checked="!seasonChoice && selectedTheme === opt.id"
-              class="text-desc inline-flex items-center gap-1.5 h-8 px-3 rounded-full border transition-colors"
-              :class="
-                !seasonChoice && selectedTheme === opt.id
-                  ? 'border-[#3D2C24] bg-[#233034] text-white font-semibold'
-                  : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#3D2C24]'
-              "
-              @click="selectTheme(opt.id)"
-            >
-              <span class="inline-block w-2 h-2 rounded-full" :style="{ backgroundColor: opt.dotColor }" />
-              <span>{{ opt.label }}</span>
-            </button>
-          </div>
-          <div v-if="decorSeason" class="flex flex-wrap items-center gap-1.5" role="radiogroup" :aria-label="`${SEASON_LABEL[decorSeason]}限定`" data-testid="season-style-picker">
-            <span class="text-mini mr-0.5 text-[#B5432E] font-semibold">{{ SEASON_LABEL[decorSeason] }}限定</span>
-            <button
-              v-for="opt in SEASON_STYLE_OPTIONS.filter((o) => o.id !== null)"
-              :key="opt.label"
-              type="button"
-              role="radio"
-              :aria-checked="seasonChoice === opt.id"
-              class="text-desc inline-flex items-center h-8 px-3 rounded-full border transition-colors"
-              :class="
-                seasonChoice === opt.id
-                  ? 'border-[#B5432E] bg-[#B5432E] text-white font-semibold'
-                  : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#3D2C24]'
-              "
-              @click="selectSeasonStyle(opt.id)"
-            >
-              {{ opt.label }}
             </button>
           </div>
 
@@ -627,48 +596,144 @@ function handleOpenPrintPage() {
             </template>
           </div>
 
-          <!-- 精簡圖片預覽（預設 240px 高不霸佔整屏，可一鍵展開完整預覽） -->
-          <div v-if="model.days.length" class="space-y-2">
+          <!-- 左選風格（手機 1 排、桌機 2 排，固定高上下捲動不爆版）× 右側即時預覽畫面 -->
+          <div class="flex items-stretch gap-2.5 rounded-2xl border border-[#EDE6DA] bg-[#FAF8F3] p-2.5 sm:gap-3 sm:p-3">
+            <!-- 左側縮圖選擇欄 -->
             <div
-              ref="previewHostRef"
-              class="relative select-none [-webkit-user-select:none] overflow-hidden rounded-2xl border border-[#EDE6DA] bg-[#FAF8F3] px-3 pt-2.5 pb-2.5"
-              :class="previewExpanded ? '' : 'max-h-[240px]'"
+              data-scroll-lock-allow
+              class="h-[330px] w-[88px] shrink-0 overflow-y-auto overscroll-contain pr-1 sm:w-[178px]"
+              role="radiogroup"
+              aria-label="選個樣子"
+              data-testid="season-style-picker"
             >
+              <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                <!-- 5 款主打風格 -->
+                <button
+                  v-for="opt in themeOptions"
+                  :key="opt.id"
+                  type="button"
+                  role="radio"
+                  :aria-checked="!seasonChoice && selectedTheme === opt.id"
+                  class="flex flex-col items-center gap-1 rounded-xl p-1 text-center transition-all"
+                  :class="
+                    !seasonChoice && selectedTheme === opt.id
+                      ? 'bg-white shadow-sm ring-1 ring-[#3D2C24]'
+                      : 'hover:bg-white/70'
+                  "
+                  @click="selectTheme(opt.id)"
+                >
+                  <span
+                    class="flex h-12 w-full items-center justify-center overflow-hidden rounded-lg border transition-colors"
+                    :class="!seasonChoice && selectedTheme === opt.id ? 'border-[#3D2C24]' : 'border-[#E6DDD0]'"
+                    :style="{ backgroundColor: THEME_PAPER_BG[opt.id] }"
+                  >
+                    <img
+                      v-if="THEME_THUMB_IMAGE[opt.id]"
+                      :src="THEME_THUMB_IMAGE[opt.id]"
+                      alt=""
+                      aria-hidden="true"
+                      class="h-full w-full"
+                      :class="opt.id === 'editorial-line' ? 'object-contain mix-blend-multiply p-0.5' : 'object-cover'"
+                    />
+                    <span
+                      v-else
+                      class="flex flex-col items-center justify-center font-mono-num text-[10px] font-black leading-tight text-[#142E4C]"
+                      aria-hidden="true"
+                    >
+                      <span class="text-[#E85D2A]">✈</span>
+                      <span>TPE·KIX</span>
+                    </span>
+                  </span>
+                  <span
+                    class="w-full truncate text-mini leading-tight"
+                    :class="!seasonChoice && selectedTheme === opt.id ? 'font-bold text-[#3D2C24]' : 'font-medium text-[#736862]'"
+                  >
+                    {{ opt.label }}
+                  </span>
+                </button>
+
+                <!-- 季節限定：直接接在同清單裡並掛上小角標，未來新增再多款也不佔額外高度 -->
+                <template v-if="decorSeason">
+                  <button
+                    v-for="opt in SEASON_STYLE_OPTIONS.filter((o) => o.id !== null)"
+                    :key="`season-${opt.label}`"
+                    type="button"
+                    role="radio"
+                    :aria-checked="seasonChoice === opt.id"
+                    class="relative flex flex-col items-center gap-1 rounded-xl p-1 text-center transition-all"
+                    :class="
+                      seasonChoice === opt.id
+                        ? 'bg-white shadow-sm ring-1 ring-[#B5432E]'
+                        : 'hover:bg-white/70'
+                    "
+                    @click="selectSeasonStyle(opt.id)"
+                  >
+                    <span class="pointer-events-none absolute right-1 top-1 z-10 rounded-full bg-[#B5432E] px-1.5 py-px text-[10px] font-bold leading-tight text-white">
+                      {{ SEASON_LABEL[decorSeason] }}
+                    </span>
+                    <span
+                      class="relative block h-12 w-full overflow-hidden rounded-lg border transition-colors"
+                      :class="seasonChoice === opt.id ? 'border-[#B5432E]' : 'border-[#E6DDD0]'"
+                      :style="{ backgroundColor: opt.id ? seasonPalette(decorSeason, opt.id).bg1 : '#FAF8F3' }"
+                    >
+                      <span v-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.24]">
+                        <SeasonDecor :season="decorSeason" :variant="opt.id" part="bottom" />
+                      </span>
+                    </span>
+                    <span
+                      class="w-full truncate text-mini leading-tight"
+                      :class="seasonChoice === opt.id ? 'font-bold text-[#B5432E]' : 'font-medium text-[#736862]'"
+                    >
+                      {{ opt.label }}
+                    </span>
+                  </button>
+                </template>
+              </div>
+            </div>
+
+            <!-- 右側即時圖片預覽（截圖走離屏原尺寸節點，不截這裡） -->
+            <div v-if="model.days.length" class="flex min-w-0 flex-1 flex-col">
               <div
-                class="mx-auto"
-                :style="{
-                  width: `${390 * previewScale}px`,
-                  height: previewCardHeight ? `${previewCardHeight * previewScale}px` : undefined
-                }"
+                ref="previewHostRef"
+                class="relative select-none [-webkit-user-select:none] overflow-hidden rounded-xl border border-[#E6DDD0] bg-white px-2 pt-2 pb-2"
+                :class="previewExpanded ? '' : 'h-[294px]'"
               >
                 <div
-                  ref="previewCardRef"
-                  class="origin-top-left"
-                  :style="{ transform: `scale(${previewScale})` }"
+                  class="mx-auto"
+                  :style="{
+                    width: `${390 * previewScale}px`,
+                    height: previewCardHeight ? `${previewCardHeight * previewScale}px` : undefined
+                  }"
                 >
-                  <TripFullImageCard
-                    :key="`${selectedTheme}-${seasonCard ? `${seasonCard.season}-${seasonCard.style}` : ''}-${seasonFullCard ? 'full-card' : 'decor'}-${cardDayNumber ?? 'full'}`"
-                    :model="model"
-                    :theme="selectedTheme"
-                    :day-number="cardDayNumber"
-                    :season-card="seasonCard"
-                    :season-full-card="seasonFullCard"
-                  />
+                  <div
+                    ref="previewCardRef"
+                    class="origin-top-left"
+                    :style="{ transform: `scale(${previewScale})` }"
+                  >
+                    <TripFullImageCard
+                      :key="`${selectedTheme}-${seasonCard ? `${seasonCard.season}-${seasonCard.style}` : ''}-${seasonFullCard ? 'full-card' : 'decor'}-${cardDayNumber ?? 'full'}`"
+                      :model="model"
+                      :theme="selectedTheme"
+                      :day-number="cardDayNumber"
+                      :season-card="seasonCard"
+                      :season-full-card="seasonFullCard"
+                    />
+                  </div>
                 </div>
+                <div
+                  v-if="!previewExpanded"
+                  class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent"
+                />
               </div>
-              <div
-                v-if="!previewExpanded"
-                class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#FAF8F3] to-transparent"
-              />
+              <button
+                type="button"
+                class="mt-2 h-7 w-full rounded-full border border-[#DDD3C4] bg-white text-mini font-semibold text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24]"
+                :aria-expanded="previewExpanded"
+                @click="previewExpanded = !previewExpanded"
+              >
+                {{ previewExpanded ? '收合預覽 ▴' : '展開完整預覽 ▾' }}
+              </button>
             </div>
-            <button
-              type="button"
-              class="text-mini h-8 w-full rounded-full border border-[#DDD3C4] bg-white font-semibold text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24]"
-              :aria-expanded="previewExpanded"
-              @click="previewExpanded = !previewExpanded"
-            >
-              {{ previewExpanded ? '收合預覽 ▴' : '展開完整預覽 ▾' }}
-            </button>
           </div>
 
           <p

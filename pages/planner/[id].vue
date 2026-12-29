@@ -4642,11 +4642,11 @@ function onAlertAction(key: "rain-swap") {
         </button>
       </div>
 
-      <!-- 2. 主工作區：桌機左 7 欄（行前準備無框分頁）× 右 5 欄（Sticky 炭褐實線主角框：傳給旅伴） -->
+      <!-- 2. 主工作區：桌機左 7 欄主角（傳給旅伴）× 右 5 欄（票券與 eSIM ／ 代辦清單與私人備註） -->
       <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-        <!-- 左欄 7：票券與 eSIM ／ 代辦清單與私人備註 -->
+        <!-- 右欄 5（桌機 order-2）：票券與 eSIM ／ 代辦清單與私人備註 -->
         <div
-          class="min-w-0 space-y-4 lg:col-span-7"
+          class="min-w-0 space-y-4 lg:order-2 lg:col-span-5"
           :class="step4MobileTab !== 'share' ? 'block' : 'hidden lg:block'"
         >
           <!-- 桌機左欄無框底線分頁 -->
@@ -4713,9 +4713,9 @@ function onAlertAction(key: "rain-swap") {
           </div>
         </div>
 
-        <!-- 右欄 5：全頁唯一主角框（doodle-card 炭褐實線框＋sticky 跟隨） -->
+        <!-- 左欄 7（桌機 order-1）：全頁主角框「傳給旅伴」（左選風格 × 右即時預覽） -->
         <aside
-          class="min-w-0 space-y-2.5 lg:col-span-5 lg:sticky lg:top-20"
+          class="min-w-0 space-y-2.5 lg:order-1 lg:col-span-7"
           :class="step4MobileTab === 'share' ? 'block' : 'hidden lg:block'"
         >
           <div class="flex items-baseline justify-between px-1">
