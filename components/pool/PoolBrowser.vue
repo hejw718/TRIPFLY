@@ -339,7 +339,7 @@ onBeforeUnmount(() => {
         <span class="font-mono-num text-label text-[#736862]">{{ weeklyPicks.length }} 個</span>
       </div>
 
-      <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="mt-3 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <PoolFeaturedCard
           v-for="p in visibleWeeklyPicks"
           :key="`weekly-${p.id}`"
@@ -401,7 +401,7 @@ onBeforeUnmount(() => {
             <h3 class="text-card font-bold text-[#3D2C24]">{{ group.label }}</h3>
             <span class="font-mono-num text-mini text-[#736862]">{{ group.rows.length }} 個</span>
           </div>
-          <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+          <div class="grid grid-cols-1 items-start gap-2.5 md:grid-cols-2">
             <PoolSlimCard
               v-for="p in group.rows"
               :key="p.id"
@@ -419,7 +419,7 @@ onBeforeUnmount(() => {
           <h3 class="text-card font-bold text-[#3D2C24]">{{ area.label }}</h3>
           <span class="font-mono-num text-mini text-[#736862]">{{ area.rows.length }} 個</span>
         </div>
-        <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+        <div class="grid grid-cols-1 items-start gap-2.5 md:grid-cols-2">
           <PoolSlimCard
             v-for="p in area.rows"
             :key="p.id"

@@ -96,7 +96,7 @@ const showBoardingPass = computed(() =>
 );
 
 const selectedMapDay = ref<number | "all">(1);
-const activeQuickTab = ref<string>("passes");
+const activeQuickTab = ref<string>("route-overview");
 const highlightedPlaceId = ref<string | null>(null);
 const highlightedPassId = ref<string | null>(null);
 let passHighlightTimer: ReturnType<typeof setTimeout> | null = null;
@@ -178,12 +178,15 @@ function updateActiveTabOnScroll() {
 }
 
 // 目前段落的標籤自動捲進標籤列可視範圍（D7 這種在畫面外的也要跟上）
+// 只水平捲動標籤列容器本身，絕不使用 scrollIntoView，避免進頁或切換時連帶把整頁垂直往下滑
 watch(activeQuickTab, (tab) => {
   if (!import.meta.client) return;
   nextTick(() => {
-    document
-      .querySelector(`[data-quick-tab="${tab}"]`)
-      ?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    const tabEl = document.querySelector<HTMLElement>(`[data-quick-tab="${tab}"]`);
+    const container = tabEl?.parentElement;
+    if (!tabEl || !container) return;
+    const targetLeft = tabEl.offsetLeft - (container.clientWidth - tabEl.clientWidth) / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   });
 });
 
@@ -321,19 +324,6 @@ const ogImageUrl = computed(() =>
   itinerary.value
     ? getItineraryCover(itinerary.value)
     : CITY_OG_IMAGES.kansai,
-);
-// 後台自訂封面讀不到時，頁面大圖退回預設封面（不留破圖）
-const heroCoverFailed = ref(false);
-const heroCoverImg = ref<HTMLImageElement | null>(null);
-// SSR 輸出的圖在 hydration 前就載入失敗時 @error 不會觸發，掛載後補檢查一次
-onMounted(() => {
-  const img = heroCoverImg.value;
-  if (img && img.complete && img.naturalWidth === 0) heroCoverFailed.value = true;
-});
-const heroCoverSrc = computed(() =>
-  heroCoverFailed.value && itinerary.value
-    ? getItineraryCover({ ...itinerary.value, coverImageUrl: undefined })
-    : ogImageUrl.value,
 );
 
 const publishDateLabel = computed(() =>
@@ -1320,21 +1310,8 @@ const hasSameRegionRelated = computed(() =>
       </div>
     </section>
 
-    <!-- 行程實景封面大圖（供讀者視覺預覽與 SEO 圖片索引） -->
-    <figure class="mt-8 rounded-2xl overflow-hidden border border-[#DDD3C4] bg-[#EDE6DA]">
-      <div class="aspect-[21/9] sm:aspect-[24/9] w-full overflow-hidden">
-        <img
-          ref="heroCoverImg"
-          :src="heroCoverSrc"
-          :alt="`${itinerary.cityName}自由行：${itinerary.title}`"
-          class="h-full w-full object-cover"
-          @error="heroCoverFailed = true"
-        />
-      </div>
-    </figure>
-
     <!-- 廣告版位 1：行程總覽下方（首屏下方橫幅） -->
-    <div class="my-8">
+    <div class="my-6">
       <AdsAdSlot variant="hero-below" slot-label="首屏下方橫幅廣告" />
     </div>
 
