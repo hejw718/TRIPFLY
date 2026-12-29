@@ -1187,12 +1187,12 @@ const hasSameRegionRelated = computed(() =>
       </p>
     </div>
 
-    <!-- 雜誌專欄文章式表頭（無漸層色塊） -->
-    <header class="border-b border-[#3D2C24] pb-8">
+    <!-- 頁首表頭：與全站文創手帳風對齊 -->
+    <header class="pb-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-        <div class="lg:col-span-8 space-y-3">
+        <div class="lg:col-span-8 space-y-2.5">
           <p
-            class="font-mono-num text-xs text-[#4A6B5D] font-semibold tracking-wider"
+            class="font-mono-num text-mini text-[#4A6B5D] font-bold tracking-wider"
           >
             <span v-if="itinerary.routeKind === 'pass'" class="badge badge-info badge-pill badge-sm mr-1.5 align-middle">Pass 路線</span>
             <span v-else-if="isDayTripItinerary(itinerary)" class="badge badge-info badge-pill badge-sm mr-1.5 align-middle">一日遊</span>
@@ -1200,12 +1200,12 @@ const hasSameRegionRelated = computed(() =>
             {{ itinerary.travelStyle }}<template v-if="partyLabelForItinerary(itinerary)"> · {{ partyLabelForItinerary(itinerary) }}</template>
           </p>
           <h1
-            class="font-editorial text-2xl sm:text-4xl font-bold text-[#3D2C24] leading-[1.25]"
+            class="text-page sm:text-3xl font-black text-[#3D2C24] leading-snug tracking-tight"
           >
             {{ itinerary.title }}
           </h1>
           <p
-            class="text-sm sm:text-desc text-[#736862] leading-relaxed max-w-2xl"
+            class="text-desc text-[#736862] leading-relaxed max-w-2xl"
           >
             {{ itinerary.seoDescription }}
           </p>
@@ -1227,23 +1227,23 @@ const hasSameRegionRelated = computed(() =>
           <button
             ref="topCopyBtn"
             type="button"
-            class="btn btn-brand btn-pill w-full sm:w-auto lg:w-full font-medium btn-h-md"
+            class="btn-ink doodle-press h-11 w-full sm:w-auto lg:w-full px-5 text-label font-bold"
             @click="handleCopyToPlanner"
           >
             複製到我的行程 →
           </button>
           <NuxtLink
             :to="relatedGuideHref"
-            class="btn btn-pill w-full min-w-0 truncate sm:w-auto lg:w-full text-center font-medium btn-h-md"
+            class="btn-line doodle-press h-11 w-full min-w-0 truncate sm:w-auto lg:w-full px-5 text-center text-label font-bold"
           >
-            {{ relatedGuide ? (itinerary.cityName.length <= 6 ? `${itinerary.cityName}機場與交通票券懶人包` : "機場與交通票券懶人包") : "機場與交通懶人包列表" }}
+            {{ relatedGuide ? (itinerary.cityName.length <= 6 ? `${itinerary.cityName}交通與票券懶人包` : "交通與票券懶人包") : "交通與票券懶人包" }}
           </NuxtLink>
         </div>
       </div>
 
-      <!-- 關鍵資訊橫列 -->
+      <!-- 關鍵資訊橫列：無框暖米帶 -->
       <dl
-        class="mt-8 pt-5 border-t border-[#DDD3C4] grid grid-cols-2 md:grid-cols-3 gap-5 text-xs"
+        class="mt-6 rounded-2xl bg-[#F2EFE9] px-5 py-4 grid grid-cols-2 md:grid-cols-3 gap-5 text-desc"
       >
         <div v-if="itinerary.totalBudgetTwd">
           <dt
@@ -1340,21 +1340,21 @@ const hasSameRegionRelated = computed(() =>
       </div>
     </details>
 
-    <!-- 吸頂式快速跳轉頁籤列（Quick Jump Tabs） -->
+    <!-- 吸頂式快速跳轉頁籤列（無框底線分頁，與全站統一粗炭褐底線） -->
     <nav
       id="itinerary-quick-nav"
       aria-label="行程段落快速跳轉"
-      class="sticky top-[97px] sm:top-[105px] md:top-[72px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#FAF8F3]/95 backdrop-blur border-y border-[#DDD3C4]"
+      class="sticky top-[97px] sm:top-[105px] md:top-[72px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#FAF8F3]/95 backdrop-blur border-b border-[#DDD3C4]"
     >
-      <div class="flex items-center gap-5 overflow-x-auto py-3 text-xs">
+      <div class="flex items-center gap-6 overflow-x-auto no-scrollbar pt-2 text-label">
         <button
           type="button"
           data-quick-tab="route-overview"
-          class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
+          class="whitespace-nowrap pb-2.5 border-b-[3px] transition-colors"
           :class="
             activeQuickTab === 'route-overview'
-              ? 'border-[#4A6B5D] text-[#3D2C24] font-semibold'
-              : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
+              ? 'border-[#3D2C24] text-[#3D2C24] font-black'
+              : 'border-transparent text-[#736862] font-medium hover:text-[#3D2C24]'
           "
           @click="jumpToSection('route-overview')"
         >
@@ -1365,11 +1365,11 @@ const hasSameRegionRelated = computed(() =>
           :key="`quick-day-${day.dayNumber}`"
           :data-quick-tab="`day-${day.dayNumber}`"
           type="button"
-          class="font-mono-num whitespace-nowrap pb-0.5 border-b-2 transition-colors"
+          class="font-mono-num whitespace-nowrap pb-2.5 border-b-[3px] transition-colors"
           :class="
             activeQuickTab === `day-${day.dayNumber}`
-              ? 'border-[#4A6B5D] text-[#3D2C24] font-semibold'
-              : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
+              ? 'border-[#3D2C24] text-[#3D2C24] font-black'
+              : 'border-transparent text-[#736862] font-medium hover:text-[#3D2C24]'
           "
           @click="jumpToSection(`day-${day.dayNumber}`, day.dayNumber)"
         >
@@ -1378,11 +1378,11 @@ const hasSameRegionRelated = computed(() =>
         <button
           v-if="displayPasses.length > 0 || stopTicketSummary.length > 0 || esimGroups.length > 0"
           type="button"
-          class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
+          class="whitespace-nowrap pb-2.5 border-b-[3px] transition-colors"
           :class="
             activeQuickTab === 'passes'
-              ? 'border-[#4A6B5D] text-[#3D2C24] font-semibold'
-              : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
+              ? 'border-[#3D2C24] text-[#3D2C24] font-black'
+              : 'border-transparent text-[#736862] font-medium hover:text-[#3D2C24]'
           "
           data-quick-tab="passes"
           @click="jumpToSection('passes')"
@@ -1391,11 +1391,11 @@ const hasSameRegionRelated = computed(() =>
         </button>
         <button
           type="button"
-          class="whitespace-nowrap pb-0.5 border-b-2 transition-colors"
+          class="whitespace-nowrap pb-2.5 border-b-[3px] transition-colors"
           :class="
             activeQuickTab === 'faq'
-              ? 'border-[#4A6B5D] text-[#3D2C24] font-semibold'
-              : 'border-transparent text-[#736862] hover:text-[#3D2C24]'
+              ? 'border-[#3D2C24] text-[#3D2C24] font-black'
+              : 'border-transparent text-[#736862] font-medium hover:text-[#3D2C24]'
           "
           data-quick-tab="faq"
           @click="jumpToSection('faq')"
@@ -1412,25 +1412,25 @@ const hasSameRegionRelated = computed(() =>
           <div class="flex flex-wrap gap-1.5">
             <button
               type="button"
-              class="font-mono-num px-2.5 border transition-colors btn-h-sm"
+              class="font-mono-num h-8 rounded-full px-3.5 text-label font-bold border transition-colors"
               :class="
                 selectedMapDay === 'all'
-                  ? 'bg-[#233034] text-[#FAF8F3] border-[#3D2C24]'
-                  : 'bg-white text-[#736862] border-[#DDD3C4] hover:border-[#3D2C24]'
+                  ? 'bg-[#233034] text-[#FAF8F3] border-[#233034]'
+                  : 'bg-white text-[#5C4A3E] border-[#3D2C24]/20 hover:border-[#3D2C24]'
               "
               @click="selectedMapDay = 'all'"
             >
-              ALL
+              全部天數
             </button>
             <button
               v-for="day in itinerary.days"
               :key="`map-tab-${day.dayNumber}`"
               type="button"
-              class="font-mono-num px-2.5 border transition-colors btn-h-sm"
+              class="font-mono-num h-8 rounded-full px-3.5 text-label font-bold border transition-colors"
               :class="
                 selectedMapDay === day.dayNumber
-                  ? 'bg-[#233034] text-[#FAF8F3] border-[#3D2C24]'
-                  : 'bg-white text-[#736862] border-[#DDD3C4] hover:border-[#3D2C24]'
+                  ? 'bg-[#233034] text-[#FAF8F3] border-[#233034]'
+                  : 'bg-white text-[#5C4A3E] border-[#3D2C24]/20 hover:border-[#3D2C24]'
               "
               @click="selectedMapDay = day.dayNumber"
             >
@@ -1442,6 +1442,7 @@ const hasSameRegionRelated = computed(() =>
             :places="mapPlaces"
             :stay-minutes-by-index="mapStayMinutes"
             hide-list
+            hero-card
             :title="
               selectedMapDay === 'all'
                 ? '行程路線總覽'
@@ -1470,7 +1471,7 @@ const hasSameRegionRelated = computed(() =>
                   DAY {{ String(day.dayNumber).padStart(2, "0") }}
                 </span>
                 <h2
-                  class="font-editorial text-xl font-bold text-[#3D2C24] mt-1"
+                  class="text-section font-black text-[#3D2C24] mt-1"
                 >
                   {{ day.title }}
                 </h2>
@@ -1765,7 +1766,7 @@ const hasSameRegionRelated = computed(() =>
             class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#DDD3C4] pb-4"
           >
             <div>
-              <h2 class="font-editorial text-xl font-bold text-[#3D2C24]">
+              <h2 class="text-section font-black text-[#3D2C24]">
                 行前票券與網卡
               </h2>
               <p class="text-xs text-[#736862] mt-1">
@@ -1942,10 +1943,10 @@ const hasSameRegionRelated = computed(() =>
           </div>
         </section>
 
-        <!-- 延伸閱讀：用一條分隔線跟本文區隔，不再包灰底框（桌機看起來像被框住） -->
+        <!-- 延伸閱讀：用一條分隔線跟本文區隔，卡片對齊精選行程文創框 -->
         <section class="mt-16 space-y-4 border-t border-[#DDD3C4] pt-8">
           <div>
-            <h2 class="font-editorial text-lg font-bold text-[#3D2C24]">更多行程攻略</h2>
+            <h2 class="text-section font-black text-[#3D2C24]">更多精選行程</h2>
             <p class="mt-1 text-mini text-[#736862]">
               {{ hasSameRegionRelated ? "同地區的其他排法優先，看到喜歡的可以直接複製修改。" : `${itinerary.country || "這個地區"}還沒有其他排法，先看看其他地方的熱門路線。` }}
             </p>
@@ -1956,7 +1957,7 @@ const hasSameRegionRelated = computed(() =>
               v-for="other in otherItineraries"
               :key="other.slug"
               :to="`/itinerary/${other.slug}`"
-              class="w-[72%] shrink-0 snap-start rounded-2xl border border-[#DDD3C4] bg-white p-4 transition-colors hover:border-[#A89C90] sm:w-auto"
+              class="doodle-card-sm doodle-press w-[72%] shrink-0 snap-start p-4 sm:w-auto"
             >
               <span class="font-mono-num rounded-full bg-[#DCEFE0] px-2 py-0.5 text-mini font-semibold text-[#385347]">
                 {{ other.country }} · {{ other.cityName }} {{ other.daysCount }}D
@@ -1988,7 +1989,7 @@ const hasSameRegionRelated = computed(() =>
     <button
       v-if="!showCopyModal && showFloatingCopy"
       type="button"
-      class="fixed right-5 z-30 btn btn-brand btn-pill text-sm font-medium h-11 px-4 shadow-md bottom-[calc(1.25rem+env(safe-area-inset-bottom))]"
+      class="fixed right-5 z-30 btn-ink doodle-press h-11 px-5 text-label font-bold shadow-lg bottom-[calc(1.25rem+env(safe-area-inset-bottom))]"
       @click="handleCopyToPlanner"
     >
       複製到我的行程 →
