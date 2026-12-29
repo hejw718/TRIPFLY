@@ -77,24 +77,24 @@ async function buildTrip() {
 </script>
 
 <template>
-  <section class="doodle-card space-y-5 p-4 sm:p-7" aria-label="三步決策">
-    <!-- 三步頁籤 -->
-    <div class="flex flex-wrap gap-2" role="tablist" aria-label="決策步驟">
+  <section class="doodle-card space-y-4 p-4 sm:p-6" aria-label="交通與票券小工具">
+    <!-- 獨立平行功能分頁（不強迫 1→2→3 順序，不同受眾直接切自己要查的項目） -->
+    <div class="flex flex-wrap gap-2 border-b border-[#EDE6DA] pb-3.5" role="tablist" aria-label="功能切換">
       <button
         v-for="item in steps"
         :key="item.id"
         type="button"
         role="tab"
         :aria-selected="step === item.id"
-        class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border-[1.5px] px-4 text-label transition-colors"
+        class="inline-flex h-9 items-center rounded-full border-[1.5px] px-4 text-label transition-colors"
         :class="
           step === item.id
             ? 'border-[#5E806C] bg-[#DCEFE0] font-bold text-[#3D2C24]'
-            : 'border-transparent font-medium text-[#736862] hover:text-[#3D2C24]'
+            : 'border-transparent font-medium text-[#736862] hover:bg-[#FAF8F3] hover:text-[#3D2C24]'
         "
         @click="goStep(item.id)"
       >
-        <span class="font-mono-num text-mini font-bold" aria-hidden="true">{{ item.id }}</span>{{ item.label }}
+        {{ item.label }}
       </button>
     </div>
 
@@ -167,60 +167,46 @@ async function buildTrip() {
         </div>
       </div>
 
-      <button
-        type="button"
-        class="btn-ink doodle-press h-12 w-full text-body"
-        @click="goStep(2)"
-      >
-        下一步：要不要買 Pass →
-      </button>
-      <p class="text-center text-mini text-[#736862]">選的住宿區會帶進後面的行程</p>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <p class="text-mini text-[#736862]">還沒排行程？可以把住宿區直接帶進去開始排。</p>
+        <button
+          type="button"
+          :disabled="creator.generating.value"
+          class="btn-line doodle-press h-9 shrink-0 px-4 text-label font-semibold"
+          @click="buildTrip"
+        >
+          {{ creator.generating.value ? '排程中...' : `以${selectedArea?.label || guide.cityName}為住宿排行程 →` }}
+        </button>
+      </div>
     </div>
 
-    <!-- STEP 2：Pass 試算（既有引擎） -->
-    <div v-else-if="step === 2" class="space-y-4">
-      <div class="space-y-1">
+    <!-- 分頁 2：Pass 試算（一屏看完，只留跟 Pass 有關的景點與節奏） -->
+    <div v-else-if="step === 2" class="space-y-3">
+      <div>
         <h2 class="text-section font-black tracking-tight text-[#3D2C24]">這趟要不要買 Pass？</h2>
-        <p class="text-desc text-[#736862]">勾想去的景點，我直接算最省的方案。門票粗估，Pass 是官方價。</p>
+        <p class="text-mini text-[#736862]">勾想去的景點直接算最省方案（門票粗估，Pass 為官方價）。</p>
       </div>
 
-      <div class="space-y-2">
-        <p class="text-label font-semibold text-[#3D2C24]">1. 玩幾天？</p>
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="days in dayOptions"
-            :key="days"
-            type="button"
-            class="min-h-[44px] min-w-[52px] rounded-full border-[1.5px] px-3 text-desc transition-colors"
-            :class="
-              creator.selectedDays.value === days
-                ? 'border-[#3D2C24] bg-[#233034] font-bold text-[#FAF8F3] shadow-[0_2px_0_#3D2C24]'
-                : 'border-[#3D2C24] bg-white font-medium text-[#54473F] hover:bg-[#FAF8F3]'
-            "
-            :aria-pressed="creator.selectedDays.value === days"
-            @click="creator.selectDays(days)"
-          >
-            {{ days }} 天
-          </button>
-        </div>
-      </div>
+      <BusanPassCalculator
+        v-if="config.passCalculator === 'busan'"
+        embedded
+        @update:selected="selectedPlaceIds = $event"
+      />
 
-      <div class="space-y-2">
-        <p class="text-label font-semibold text-[#3D2C24]">2. 想去哪些要門票的景點？</p>
-        <BusanPassCalculator
-          v-if="config.passCalculator === 'busan'"
-          embedded
-          @update:selected="selectedPlaceIds = $event"
-        />
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <p class="text-mini text-[#736862]">
+          <template v-if="selectedPlaceIds.length">已勾 {{ selectedPlaceIds.length }} 個景點，可直接帶進每天動線。</template>
+          <template v-else>想直接排進行程也可以一鍵帶入。</template>
+        </p>
+        <button
+          type="button"
+          :disabled="creator.generating.value"
+          class="btn-ink doodle-press h-9 shrink-0 px-4 text-label font-bold"
+          @click="buildTrip"
+        >
+          {{ creator.generating.value ? '排程中...' : '把勾選景點排進行程 →' }}
+        </button>
       </div>
-
-      <button
-        type="button"
-        class="btn-ink doodle-press h-12 w-full text-body"
-        @click="goStep(3)"
-      >
-        下一步：購物優惠與 FAQ →
-      </button>
     </div>
 
     <!-- STEP 3：購物優惠、FAQ、一鍵排進行程 -->

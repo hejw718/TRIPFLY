@@ -38,19 +38,19 @@ onMounted(() => emit('update:selected', [...selected.value]))
 </script>
 
 <template>
-  <div class="space-y-5 rounded-[20px] border-[1.5px] border-[#3D2C24]/20 bg-[#F6F1E7] p-4 sm:p-5">
+  <div class="space-y-3 rounded-[20px] border-[1.5px] border-[#3D2C24]/20 bg-[#F6F1E7] p-3.5 sm:p-4">
     <div v-if="!props.embedded" class="space-y-1">
       <h3 class="text-card font-semibold text-[#3D2C24]">釜山 Pass 划不划算？勾勾看</h3>
       <p class="text-desc text-[#736862]">還沒排行程，先算買不買 Pass。勾選不會建立行程；排行程後系統會依你的站點再自動算一次。門票粗估，Pass 是官方價。</p>
     </div>
 
-    <!-- 景點勾選：整齊雙欄清單（左勾選＋名稱、右靠右價格），告別長短不一的膠囊亂堆 -->
-    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <!-- 景點勾選：桌機 3 欄緊湊勾選表（左勾選＋名稱、右價格），整區一屏看光 -->
+    <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
       <button
         v-for="place in places"
         :key="place.id"
         type="button"
-        class="flex min-h-[46px] items-center justify-between gap-2.5 rounded-xl border-[1.5px] px-3 py-2 text-left transition-colors"
+        class="flex min-h-[38px] items-center justify-between gap-2 rounded-xl border-[1.5px] px-2.5 py-1.5 text-left transition-colors"
         :class="
           selected.includes(place.id)
             ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24]'
@@ -59,7 +59,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
         :aria-pressed="selected.includes(place.id)"
         @click="toggle(place.id)"
       >
-        <span class="flex min-w-0 items-center gap-2">
+        <span class="flex min-w-0 items-center gap-1.5">
           <span
             class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold leading-none"
             :class="
@@ -71,42 +71,40 @@ onMounted(() => emit('update:selected', [...selected.value]))
           >
             ✓
           </span>
-          <span class="truncate text-desc" :class="selected.includes(place.id) ? 'font-bold text-[#3D2C24]' : 'font-medium'">
+          <span class="truncate text-mini sm:text-desc" :class="selected.includes(place.id) ? 'font-bold text-[#3D2C24]' : 'font-medium'">
             {{ place.name }}
           </span>
         </span>
         <span class="font-mono-num shrink-0 text-mini" :class="selected.includes(place.id) ? 'font-semibold text-[#3D2C24]' : 'text-[#736862]'">
-          約 NT${{ place.estimateTwd.toLocaleString() }}
+          ${{ place.estimateTwd.toLocaleString() }}
         </span>
       </button>
     </div>
 
-    <!-- 玩的節奏：與景點清單明確分隔 -->
-    <div class="space-y-2 border-t border-dashed border-[#D9CFC0] pt-4">
-      <p class="text-label font-semibold text-[#3D2C24]">玩的節奏</p>
-      <div class="flex flex-wrap gap-2" role="group" aria-label="玩的節奏">
-        <button
-          v-for="item in paces"
-          :key="item.id"
-          type="button"
-          class="chip-filter"
-          :class="pace === item.id ? 'chip-filter-active' : ''"
-          :aria-pressed="pace === item.id"
-          @click="pace = item.id"
-        >
-          {{ item.label }}
-        </button>
-      </div>
+    <!-- 玩的節奏：與標題同行排緊湊 -->
+    <div class="flex flex-wrap items-center gap-2 border-t border-dashed border-[#D9CFC0] pt-3" role="group" aria-label="玩的節奏">
+      <span class="text-mini font-semibold text-[#5C4A3E]">玩的節奏</span>
+      <button
+        v-for="item in paces"
+        :key="item.id"
+        type="button"
+        class="chip-filter"
+        :class="pace === item.id ? 'chip-filter-active' : ''"
+        :aria-pressed="pace === item.id"
+        @click="pace = item.id"
+      >
+        {{ item.label }}
+      </button>
     </div>
 
-    <!-- 試算結果：先給一句結論，再列各方案數字 -->
-    <div class="space-y-2.5 border-t border-dashed border-[#D9CFC0] pt-4">
+    <!-- 試算結果：先給一句結論，下面雙欄並排對照 -->
+    <div class="space-y-2 border-t border-dashed border-[#D9CFC0] pt-3">
       <p v-if="selected.length === 0" class="text-desc text-[#736862]">
         先勾幾個想去的景點，我再幫你算。
       </p>
       <template v-else>
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <p class="text-body font-bold text-[#3D2C24]">
+          <p class="text-card font-bold text-[#3D2C24]">
             <template v-if="result.best">
               建議買 {{ result.best.variant.label }}，省約 NT${{ result.best.savingsTwd.toLocaleString() }}
             </template>
@@ -114,7 +112,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
               這樣玩不用買 Pass，單買門票就好
             </template>
           </p>
-          <p class="font-mono-num text-desc text-[#736862]">
+          <p class="font-mono-num text-mini text-[#736862]">
             已選 {{ selected.length }} 站・全單買約 NT${{ result.singleTotalTwd.toLocaleString() }}
           </p>
         </div>
@@ -123,7 +121,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
           <div
             v-for="row in result.rows"
             :key="row.variant.id"
-            class="flex flex-col justify-between gap-1 rounded-xl px-3.5 py-2.5 text-desc"
+            class="flex flex-col justify-between gap-0.5 rounded-xl px-3 py-2 text-desc"
             :class="result.best?.variant.id === row.variant.id ? 'border-[1.5px] border-[#5E806C] bg-white text-[#3D2C24]' : 'border border-[#E5DDD0] bg-white/70 text-[#736862]'"
           >
             <div class="flex flex-wrap items-center gap-2">
@@ -141,7 +139,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
           </div>
         </div>
 
-        <div v-if="result.best && buyLinks.length" class="flex flex-wrap items-center gap-2 pt-1">
+        <div v-if="result.best && buyLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">
           <a
             v-for="link in buyLinks"
             :key="link.provider"
