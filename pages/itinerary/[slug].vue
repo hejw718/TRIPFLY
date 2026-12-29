@@ -1178,7 +1178,7 @@ const hasSameRegionRelated = computed(() =>
       >
         <NuxtLink to="/" class="shrink-0 hover:text-[#3D2C24]">首頁</NuxtLink>
         <span class="shrink-0" aria-hidden="true">/</span>
-        <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#3D2C24] transition-colors">精選行程</NuxtLink>
+        <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#3D2C24] transition-colors">行程靈感</NuxtLink>
         <span class="shrink-0" aria-hidden="true">/</span>
         <span class="min-w-0 truncate text-[#3D2C24]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
       </nav>
@@ -1946,7 +1946,7 @@ const hasSameRegionRelated = computed(() =>
         <!-- 延伸閱讀：用一條分隔線跟本文區隔，卡片對齊精選行程文創框 -->
         <section class="mt-16 space-y-4 border-t border-[#DDD3C4] pt-8">
           <div>
-            <h2 class="text-section font-black text-[#3D2C24]">更多精選行程</h2>
+            <h2 class="text-section font-black text-[#3D2C24]">更多行程靈感</h2>
             <p class="mt-1 text-mini text-[#736862]">
               {{ hasSameRegionRelated ? "同地區的其他排法優先，看到喜歡的可以直接複製修改。" : `${itinerary.country || "這個地區"}還沒有其他排法，先看看其他地方的熱門路線。` }}
             </p>

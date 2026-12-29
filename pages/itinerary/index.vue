@@ -17,10 +17,10 @@ const siteUrl = String(
 ).replace(/\/+$/, '')
 
 useSeoMeta({
-  title: '行程攻略｜日韓自由行順路路線',
+  title: '行程靈感｜日韓自由行順路路線',
   description:
-    '全部公開行程攻略：編輯與旅人公開分享的釜山、首爾、京阪神、東京、沖繩、四國順路路線，依公開日期最新排序，可依地區與天數篩選，一鍵複製到自己的行程修改。',
-  ogTitle: '行程攻略 — 直直走 SmoothWay',
+    '全部公開行程靈感：直直走小隊與旅人公開分享的釜山、首爾、京阪神、東京、沖繩、四國順路路線，依公開日期最新排序，可依地區與天數篩選，一鍵複製到自己的行程修改。',
+  ogTitle: '行程靈感 — 直直走 SmoothWay',
   ogDescription:
     '編輯與旅人公開分享的日韓自由行順路攻略，最新公開排最前面，可直接複製修改。',
   ogUrl: `${siteUrl}/itinerary`,
@@ -65,7 +65,7 @@ useHead(() => ({
       innerHTML: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'ItemList',
-        name: '行程攻略',
+        name: '行程靈感',
         url: `${siteUrl}/itinerary`,
         numberOfItems: filteredItineraries.value.length,
         itemListElement: filteredItineraries.value.map((item, idx) => ({
@@ -85,7 +85,7 @@ useHead(() => ({
     <div class="mb-6 space-y-4">
       <div>
         <h1 class="text-page font-bold text-[#3D2C24]">
-          精選行程
+          行程靈感
         </h1>
         <p class="mt-1.5 text-body text-[#736862]">
           <span class="font-mono-num">{{ filteredItineraries.length }}</span> 份可直接複製的公開行程・機場與票券整理在

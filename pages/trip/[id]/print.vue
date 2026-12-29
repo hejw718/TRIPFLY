@@ -32,6 +32,7 @@ useHead(() => ({
 }))
 
 async function loadTripForPrint() {
+  const printLoadStartedAt = Date.now()
   loading.value = true
   loadError.value = ''
 
@@ -88,6 +89,10 @@ async function loadTripForPrint() {
 
   if (!state.value) {
     loadError.value = '找不到這份行程資料，請回到規劃器或出門手冊再試一次。'
+  }
+  const remain = 1000 - (Date.now() - printLoadStartedAt)
+  if (remain > 0) {
+    await new Promise((resolve) => setTimeout(resolve, remain))
   }
   loading.value = false
 }

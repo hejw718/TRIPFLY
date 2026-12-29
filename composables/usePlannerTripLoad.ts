@@ -154,13 +154,25 @@ export function usePlannerTripLoad(opts: PlannerTripLoadOptions) {
     }
   }
 
+  const MIN_OVERLAY_MS = 1000
+  let loadStartedAt = 0
+
   function finishLoading(options?: { stripData?: boolean }) {
     opts.setInitialPlannerStep(totalStopsCount.value > 0 ? 3 : 1, options)
-    isInitialLoading.value = false
+    const elapsed = loadStartedAt ? Date.now() - loadStartedAt : MIN_OVERLAY_MS
+    const remain = MIN_OVERLAY_MS - elapsed
+    if (remain > 0 && typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        isInitialLoading.value = false
+      }, remain)
+    } else {
+      isInitialLoading.value = false
+    }
   }
 
   /** 回傳資料來源：cloud（雲端行程）、data（網址帶入）、local（本機存檔或全新空白） */
   async function loadInitialTrip(): Promise<'cloud' | 'data' | 'local'> {
+    loadStartedAt = Date.now()
     const loc = opts.readLocation()
     const id = plannerId.value
     const incomingKey = parseIncomingEditKey(loc.hash, loc.queryKey)

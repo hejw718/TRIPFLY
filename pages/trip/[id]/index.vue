@@ -931,6 +931,7 @@ function handleVisibilityChange() {
 }
 
 onMounted(async () => {
+  const handbookLoadStartedAt = Date.now();
   clockTimer = setInterval(() => {
     nowTick.value = Date.now();
   }, 30_000);
@@ -1014,6 +1015,10 @@ onMounted(async () => {
     }
     loadCurrentDayDelayState();
     void cacheHandbookForOffline();
+  }
+  const remain = 1000 - (Date.now() - handbookLoadStartedAt);
+  if (remain > 0) {
+    await new Promise((resolve) => setTimeout(resolve, remain));
   }
   loading.value = false;
 });

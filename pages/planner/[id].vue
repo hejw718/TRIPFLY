@@ -3879,7 +3879,7 @@ function onAlertAction(key: "rain-swap") {
                 class="w-full px-3.5 py-2 text-left text-[#4A6B5D] hover:bg-[#DCEFE0]/50 border-t border-[#EDE6DA] mt-1 pt-2"
                 @click="showMoreActions = false; togglePublishPanel()"
               >
-                {{ showPublishPanel ? '收合' : '公開到精選行程' }}
+                {{ showPublishPanel ? '收合' : '分享到行程靈感' }}
               </button>
             </div>
           </div>
@@ -4748,9 +4748,9 @@ function onAlertAction(key: "rain-swap") {
             <template #publish>
               <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
                 <div class="min-w-0">
-                  <p class="text-card font-bold text-[#3D2C24]">公開到精選行程</p>
+                  <p class="text-card font-bold text-[#3D2C24]">分享到行程靈感</p>
                   <p class="text-desc text-[#736862]">
-                    {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到精選行程給大家看，只顯示暱稱" }}
+                    {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到行程靈感給大家參考，只顯示暱稱" }}
                   </p>
                 </div>
                 <button

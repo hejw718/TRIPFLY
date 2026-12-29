@@ -73,19 +73,14 @@ withDefaults(
 
 .loading-spinner--overlay .loading-spinner__inner {
   flex-direction: column;
-  gap: 0.625rem;
-  min-width: 14rem;
-  padding: 1.25rem 1.75rem;
-  border: 2px solid #3d2c24;
-  border-radius: 1.25rem;
-  background: #ffffff;
-  box-shadow: 3px 3px 0 #3d2c24;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
 }
 
 .loading-spinner__ip {
   position: relative;
   display: block;
-  width: 6.5rem;
+  width: 7.25rem;
 }
 .loading-spinner__ip-img {
   display: block;

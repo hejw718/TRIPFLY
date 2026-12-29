@@ -379,7 +379,7 @@ async function copyCollabLink(trip: MyTripSummary) {
           to="/itinerary"
           class="btn-line h-11 px-6 text-label"
         >
-          看精選行程 →
+          看行程靈感 →
         </NuxtLink>
       </div>
     </div>

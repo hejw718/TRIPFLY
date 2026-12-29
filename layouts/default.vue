@@ -33,7 +33,7 @@ function scanLocalSavedTrips() {
 // 「我的行程」一律進列表頁，不要直跳某一篇，否則其他行程找不到入口；
 // 點左上 Logo 回首頁，頂部導覽維持 5 格不擠爆，並統一全站用詞
 const navItems = computed(() => [
-  { label: '精選行程', mobileLabel: '精選', to: '/itinerary', matchPrefixes: ['/itinerary'] },
+  { label: '行程靈感', mobileLabel: '靈感', to: '/itinerary', matchPrefixes: ['/itinerary'] },
   { label: '交通票券', mobileLabel: '交通', to: '/guides', matchPrefixes: ['/guides'] },
   { label: '景點餐廳', mobileLabel: '景點', to: '/pool', matchPrefixes: ['/pool'] },
   {
@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
             </p>
           </div>
           <nav aria-label="頁尾連結" class="flex flex-wrap gap-x-5 gap-y-2 text-label font-medium text-[#3D2C24]">
-            <NuxtLink to="/itinerary" class="underline-offset-4 hover:underline">精選行程</NuxtLink>
+            <NuxtLink to="/itinerary" class="underline-offset-4 hover:underline">行程靈感</NuxtLink>
             <NuxtLink to="/guides" class="underline-offset-4 hover:underline">交通票券</NuxtLink>
             <NuxtLink to="/pool" class="underline-offset-4 hover:underline">景點餐廳</NuxtLink>
             <NuxtLink to="/split" class="underline-offset-4 hover:underline">分帳</NuxtLink>
