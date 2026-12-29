@@ -218,8 +218,9 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <!-- 吸頂式快速跳轉頁籤列 -->
+    <!-- 吸頂式快速跳轉頁籤列：已有上方三步決策卡的城市不重複放第二條頁籤列，避免上下動線打架 -->
     <nav
+      v-if="!decisionConfig"
       aria-label="交通指南快速跳轉"
       class="sticky top-[108px] z-20 -mx-5 mb-9 border-y-[1.5px] border-[#3D2C24] bg-[#FAF8F3] px-5 sm:-mx-8 sm:px-8 md:top-[72px]"
     >
@@ -247,128 +248,121 @@ onBeforeUnmount(() => {
       </div>
     </nav>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-      <div class="lg:col-span-8 space-y-14">
-        <!-- 機場進城方式 ＋ 路線示意圖 -->
-        <component :is="decisionConfig ? 'details' : 'section'" id="airport" class="space-y-5 scroll-mt-40 md:scroll-mt-28">
-          <summary :class="decisionConfig ? 'flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3' : ''">
-            <h2 class="text-section font-black tracking-tight text-[#3D2C24]">機場到市區</h2>
-            <span v-if="decisionConfig" class="shrink-0 text-label font-semibold text-[#4A6B5D]">全部方式展開</span>
-          </summary>
-
-          <!-- 每種方式一張卡；之前上面還有一份「方式一覽」列表，跟下面卡片內容重複，拿掉 -->
-          <div class="space-y-4">
-            <div
-              v-for="opt in guide.airportRoutes"
-              :key="opt.name"
-              class="space-y-3 rounded-[20px] bg-white p-4 shadow-[0_1px_4px_rgba(61,44,36,0.08)] sm:p-6"
-            >
-              <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#EDE6DA] pb-3">
-                <h3 class="text-card font-bold text-[#3D2C24]">{{ opt.name }}</h3>
-                <span class="font-mono-num text-desc font-semibold text-[#4A6B5D]">
-                  約 {{ formatDurationZh(opt.durationMinutes) }} · {{ opt.costText }}
-                </span>
-              </div>
-              <p class="text-desc text-[#736862]">發車頻率：{{ opt.frequency }}</p>
-              <p class="text-body text-[#54473F]">
-                <strong class="text-[#3D2C24]">適合對象：</strong>{{ opt.bestFor }}
-              </p>
-
-              <AdsAffiliateCard
-                v-if="opt.affiliate"
-                :offer="opt.affiliate"
-                :source-page="`guide:${guide.citySlug}`"
-              />
-            </div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-8" :class="decisionConfig ? 'space-y-8' : 'space-y-12'">
+        <div :class="decisionConfig ? 'space-y-3' : 'space-y-12'">
+          <div v-if="decisionConfig" class="space-y-0.5">
+            <h2 class="text-section font-bold text-[#3D2C24]">完整交通與票券備查</h2>
+            <p class="text-desc text-[#736862]">想看全部路線、票券價格或優惠券明細，點下面任一項展開。</p>
           </div>
-        </component>
 
-        <!-- 住哪一區：區域簡介（有資料才顯示） -->
-        <component :is="decisionConfig ? 'details' : 'section'"
-          v-if="guide.areas?.length"
-          id="areas"
-          class="space-y-4 scroll-mt-40 md:scroll-mt-28"
-        >
-          <summary :class="decisionConfig ? 'flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3' : ''">
-            <h2 class="text-section font-black tracking-tight text-[#3D2C24]">住哪一區</h2>
-            <span v-if="decisionConfig" class="shrink-0 text-label font-semibold text-[#4A6B5D]">各區筆記展開</span>
-          </summary>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div
-              v-for="area in guide.areas"
-              :key="area.name"
-              class="space-y-1.5 rounded-[20px] bg-[#F6F1E7] p-4"
+          <div :class="decisionConfig ? 'divide-y divide-[#EDE6DA] overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-white shadow-[0_3px_0_#3D2C24]' : 'space-y-12'">
+            <!-- 機場進城方式 -->
+            <component
+              :is="decisionConfig ? 'details' : 'section'"
+              id="airport"
+              class="group scroll-mt-40 md:scroll-mt-28"
+              :class="decisionConfig ? '' : 'space-y-5'"
             >
-              <h3 class="text-card font-semibold text-[#3D2C24]">{{ area.name }}</h3>
-              <p class="text-desc text-[#736862]">{{ area.note }}</p>
-            </div>
-          </div>
-        </component>
-
-        <!-- 交通卡比較（手機版圓角卡片零橫向捲動；電腦版完整比較表） -->
-        <component :is="decisionConfig ? 'details' : 'section'" id="passes" class="space-y-4 scroll-mt-40 md:scroll-mt-28">
-          <summary :class="decisionConfig ? 'flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3' : ''">
-            <h2 class="text-section font-black tracking-tight text-[#3D2C24]">票券比一比</h2>
-            <span v-if="decisionConfig" class="shrink-0 text-label font-semibold text-[#4A6B5D]">價格表展開</span>
-          </summary>
-
-          <!-- 已有三步決策模組的城市，試算在模組 STEP 2，這裡不重複放 -->
-          <BusanPassCalculator v-if="citySlug === 'busan' && !decisionConfig" />
-
-          <!-- 手機版卡片視圖 -->
-          <div class="space-y-3 md:hidden">
-            <div
-              v-for="pass in guide.passes"
-              :key="`m-pass-${pass.name}`"
-              class="space-y-2 rounded-[20px] bg-white p-4 text-desc shadow-[0_1px_4px_rgba(61,44,36,0.08)]"
-            >
-              <div class="space-y-0.5">
-                <h3 class="text-card font-semibold text-[#3D2C24]">{{ pass.name }}</h3>
-                <p class="font-mono-num text-[#4A6B5D] font-semibold">{{ pass.priceText }}</p>
-              </div>
-              <p class="text-[#54473F]"><strong>涵蓋：</strong>{{ pass.coverage }}</p>
-              <p class="text-[#736862]"><strong>適合：</strong>{{ pass.recommendedIf }}</p>
-              <div
-                v-if="directTicketLinksFor(pass.name, `guide_${citySlug}`).length > 0"
-                class="flex flex-wrap items-center gap-2 pt-1"
+              <summary
+                :class="decisionConfig ? 'flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#FAF8F3]' : ''"
               >
-                <a
-                  v-for="link in directTicketLinksFor(pass.name, `guide_${citySlug}`)"
-                  :key="link.provider"
-                  :href="link.url"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  class="btn btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
-                  @click="handlePassClick(`${pass.name}_${link.provider}`)"
-                >
-                  {{ link.provider }} <ExternalIcon />
-                </a>
-              </div>
-            </div>
-          </div>
+                <h2 :class="decisionConfig ? 'text-card font-bold text-[#3D2C24]' : 'text-section font-black tracking-tight text-[#3D2C24]'">機場到市區</h2>
+                <span v-if="decisionConfig" class="inline-flex shrink-0 items-center gap-1.5 text-label font-semibold text-[#4A6B5D]">
+                  共 {{ guide.airportRoutes.length }} 種方式
+                  <ChevronIcon class="text-[#736862] transition-transform group-open:rotate-180" />
+                </span>
+              </summary>
 
-          <!-- 桌面版表格視圖 -->
-          <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse text-desc">
-              <thead>
-                <tr class="border-b border-[#3D2C24] text-mini uppercase tracking-wider text-[#736862]">
-                  <th class="py-3 pr-4 font-semibold">票券</th>
-                  <th class="py-3 pr-4 font-semibold">參考售價</th>
-                  <th class="py-3 pr-4 font-semibold">涵蓋範圍</th>
-                  <th class="py-3 pr-4 font-semibold">適合對象</th>
-                  <th class="py-3 font-semibold text-right">連結</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#DDD3C4]">
-                <tr v-for="pass in guide.passes" :key="pass.name">
-                  <td class="py-4 pr-4 font-semibold text-[#3D2C24] whitespace-nowrap">{{ pass.name }}</td>
-                  <td class="py-4 pr-4 font-mono-num text-[#B84A27] font-semibold whitespace-nowrap">{{ pass.priceText }}</td>
-                  <td class="py-4 pr-4 text-[#54473F]">{{ pass.coverage }}</td>
-                  <td class="py-4 pr-4 text-[#736862]">{{ pass.recommendedIf }}</td>
-                  <td class="py-4 text-right whitespace-nowrap">
+              <div class="space-y-3" :class="decisionConfig ? 'border-t border-[#EDE6DA] bg-[#FAF8F3]/70 p-4 sm:p-5' : ''">
+                <div
+                  v-for="opt in guide.airportRoutes"
+                  :key="opt.name"
+                  class="space-y-2.5 rounded-[16px] border border-[#E5DDD0] bg-white p-4 sm:p-5"
+                >
+                  <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#EDE6DA] pb-2.5">
+                    <h3 class="text-card font-bold text-[#3D2C24]">{{ opt.name }}</h3>
+                    <span class="font-mono-num text-desc font-semibold text-[#4A6B5D]">
+                      約 {{ formatDurationZh(opt.durationMinutes) }} · {{ opt.costText }}
+                    </span>
+                  </div>
+                  <p class="text-desc text-[#736862]">發車頻率：{{ opt.frequency }}</p>
+                  <p class="text-body text-[#54473F]">
+                    <strong class="text-[#3D2C24]">適合對象：</strong>{{ opt.bestFor }}
+                  </p>
+
+                  <AdsAffiliateCard
+                    v-if="opt.affiliate"
+                    :offer="opt.affiliate"
+                    :source-page="`guide:${guide.citySlug}`"
+                  />
+                </div>
+              </div>
+            </component>
+
+            <!-- 住哪一區：區域簡介（有資料才顯示） -->
+            <component
+              :is="decisionConfig ? 'details' : 'section'"
+              v-if="guide.areas?.length"
+              id="areas"
+              class="group scroll-mt-40 md:scroll-mt-28"
+              :class="decisionConfig ? '' : 'space-y-4'"
+            >
+              <summary
+                :class="decisionConfig ? 'flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#FAF8F3]' : ''"
+              >
+                <h2 :class="decisionConfig ? 'text-card font-bold text-[#3D2C24]' : 'text-section font-black tracking-tight text-[#3D2C24]'">住哪一區</h2>
+                <span v-if="decisionConfig" class="inline-flex shrink-0 items-center gap-1.5 text-label font-semibold text-[#4A6B5D]">
+                  共 {{ guide.areas.length }} 區
+                  <ChevronIcon class="text-[#736862] transition-transform group-open:rotate-180" />
+                </span>
+              </summary>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" :class="decisionConfig ? 'border-t border-[#EDE6DA] bg-[#FAF8F3]/70 p-4 sm:p-5' : ''">
+                <div
+                  v-for="area in guide.areas"
+                  :key="area.name"
+                  class="space-y-1.5 rounded-[16px] border border-[#E5DDD0] bg-[#F6F1E7] p-4"
+                >
+                  <h3 class="text-card font-semibold text-[#3D2C24]">{{ area.name }}</h3>
+                  <p class="text-desc text-[#736862]">{{ area.note }}</p>
+                </div>
+              </div>
+            </component>
+
+            <!-- 交通卡比較（全裝置統一乾淨卡片，避免窄欄硬塞 5 欄表格把文字壓成直排破版） -->
+            <component
+              :is="decisionConfig ? 'details' : 'section'"
+              id="passes"
+              class="group scroll-mt-40 md:scroll-mt-28"
+              :class="decisionConfig ? '' : 'space-y-4'"
+            >
+              <summary
+                :class="decisionConfig ? 'flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#FAF8F3]' : ''"
+              >
+                <h2 :class="decisionConfig ? 'text-card font-bold text-[#3D2C24]' : 'text-section font-black tracking-tight text-[#3D2C24]'">票券比一比</h2>
+                <span v-if="decisionConfig" class="inline-flex shrink-0 items-center gap-1.5 text-label font-semibold text-[#4A6B5D]">
+                  共 {{ guide.passes.length }} 張票券
+                  <ChevronIcon class="text-[#736862] transition-transform group-open:rotate-180" />
+                </span>
+              </summary>
+
+              <div class="space-y-3" :class="decisionConfig ? 'border-t border-[#EDE6DA] bg-[#FAF8F3]/70 p-4 sm:p-5' : ''">
+                <!-- 已有三步決策模組的城市，試算在模組 STEP 2，這裡不重複放 -->
+                <BusanPassCalculator v-if="citySlug === 'busan' && !decisionConfig" />
+
+                <div
+                  v-for="pass in guide.passes"
+                  :key="pass.name"
+                  class="space-y-2 rounded-[16px] border border-[#E5DDD0] bg-white p-4 text-desc"
+                >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0 space-y-0.5">
+                      <h3 class="text-card font-bold text-[#3D2C24]">{{ pass.name }}</h3>
+                      <p class="font-mono-num font-semibold text-[#B84A27]">{{ pass.priceText }}</p>
+                    </div>
                     <div
                       v-if="directTicketLinksFor(pass.name, `guide_${citySlug}`).length > 0"
-                      class="inline-flex items-center gap-1.5"
+                      class="flex flex-wrap items-center gap-1.5"
                     >
                       <a
                         v-for="link in directTicketLinksFor(pass.name, `guide_${citySlug}`)"
@@ -376,64 +370,72 @@ onBeforeUnmount(() => {
                         :href="link.url"
                         target="_blank"
                         rel="noopener noreferrer sponsored"
-                        class="btn btn-pill inline-flex font-medium btn-sm btn-h-sm"
+                        class="btn-line inline-flex h-8 items-center gap-1 px-3 text-mini font-semibold"
                         @click="handlePassClick(`${pass.name}_${link.provider}`)"
                       >
                         {{ link.provider }} <ExternalIcon />
                       </a>
                     </div>
-                    <span v-else class="text-[#736862]">—</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </component>
-
-        <!-- 購物優惠券：韓國觀光客優惠，過期自動隱藏 -->
-        <component :is="decisionConfig ? 'details' : 'section'"
-          v-if="cityCoupons.length > 0"
-          id="coupons"
-          class="space-y-4 scroll-mt-40 md:scroll-mt-28"
-        >
-          <summary :class="decisionConfig ? 'flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3' : ''">
-            <h2 class="text-section font-black tracking-tight text-[#3D2C24]">優惠券</h2>
-            <span v-if="decisionConfig" class="shrink-0 text-label font-semibold text-[#4A6B5D]">怎麼用展開</span>
-          </summary>
-          <div class="space-y-3">
-            <div
-              v-for="coupon in cityCoupons"
-              :key="coupon.id"
-              class="space-y-2 rounded-[20px] bg-white p-4 text-desc shadow-[0_1px_4px_rgba(61,44,36,0.08)]"
-            >
-              <h3 class="flex flex-wrap items-center gap-2 text-card font-semibold text-[#3D2C24]">
-                {{ coupon.store }}
-                <span class="rounded-full bg-[#F5E6C4] px-2 py-0.5 text-mini font-bold text-[#54473F]">
-                  {{ coupon.label || '優惠券' }}
-                </span>
-              </h3>
-              <p class="text-body text-[#54473F]">{{ coupon.benefit }}</p>
-              <p class="text-[#736862]"><strong>怎麼用：</strong>{{ coupon.howToUse }}</p>
-              <p v-if="coupon.note" class="text-[#736862]">{{ coupon.note }}</p>
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span class="font-mono-num text-mini text-[#736862]">
-                  <template v-if="coupon.expiresAt">
-                    有效期限至 {{ coupon.expiresAt.replaceAll('-', '/') }}
-                  </template>
-                  <template v-else>長期制度，以官方頁面為準</template>
-                </span>
-                <a
-                  :href="couponHref(coupon, 'guide_coupon')"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn-brand btn-pill inline-flex items-center gap-1 btn-sm btn-h-sm"
-                >
-                  {{ coupon.ctaText || '看優惠券' }} <ExternalIcon />
-                </a>
+                  </div>
+                  <p class="text-[#54473F]"><strong class="text-[#3D2C24]">涵蓋：</strong>{{ pass.coverage }}</p>
+                  <p class="text-[#736862]"><strong class="text-[#3D2C24]">適合：</strong>{{ pass.recommendedIf }}</p>
+                </div>
               </div>
-            </div>
+            </component>
+
+            <!-- 購物優惠券：韓國觀光客優惠，過期自動隱藏 -->
+            <component
+              :is="decisionConfig ? 'details' : 'section'"
+              v-if="cityCoupons.length > 0"
+              id="coupons"
+              class="group scroll-mt-40 md:scroll-mt-28"
+              :class="decisionConfig ? '' : 'space-y-4'"
+            >
+              <summary
+                :class="decisionConfig ? 'flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#FAF8F3]' : ''"
+              >
+                <h2 :class="decisionConfig ? 'text-card font-bold text-[#3D2C24]' : 'text-section font-black tracking-tight text-[#3D2C24]'">優惠券</h2>
+                <span v-if="decisionConfig" class="inline-flex shrink-0 items-center gap-1.5 text-label font-semibold text-[#4A6B5D]">
+                  共 {{ cityCoupons.length }} 張
+                  <ChevronIcon class="text-[#736862] transition-transform group-open:rotate-180" />
+                </span>
+              </summary>
+              <div class="space-y-3" :class="decisionConfig ? 'border-t border-[#EDE6DA] bg-[#FAF8F3]/70 p-4 sm:p-5' : ''">
+                <div
+                  v-for="coupon in cityCoupons"
+                  :key="coupon.id"
+                  class="space-y-2 rounded-[16px] border border-[#E5DDD0] bg-white p-4 text-desc"
+                >
+                  <h3 class="flex flex-wrap items-center gap-2 text-card font-semibold text-[#3D2C24]">
+                    {{ coupon.store }}
+                    <span class="rounded-full bg-[#F5E6C4] px-2 py-0.5 text-mini font-bold text-[#54473F]">
+                      {{ coupon.label || '優惠券' }}
+                    </span>
+                  </h3>
+                  <p class="text-body text-[#54473F]">{{ coupon.benefit }}</p>
+                  <p class="text-[#736862]"><strong>怎麼用：</strong>{{ coupon.howToUse }}</p>
+                  <p v-if="coupon.note" class="text-[#736862]">{{ coupon.note }}</p>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span class="font-mono-num text-mini text-[#736862]">
+                      <template v-if="coupon.expiresAt">
+                        有效期限至 {{ coupon.expiresAt.replaceAll('-', '/') }}
+                      </template>
+                      <template v-else>長期制度，以官方頁面為準</template>
+                    </span>
+                    <a
+                      :href="couponHref(coupon, 'guide_coupon')"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="btn-ink doodle-press inline-flex h-8 items-center gap-1 px-3.5 text-mini font-bold"
+                    >
+                      {{ coupon.ctaText || '看優惠券' }} <ExternalIcon />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </component>
           </div>
-        </component>
+        </div>
 
         <!-- 常見問題：預設收合，只佔一行，點了才展開答案 -->
         <section id="guide-faq" class="scroll-mt-40 md:scroll-mt-28">
@@ -467,7 +469,7 @@ onBeforeUnmount(() => {
           slot-label="指南頁固定側邊欄 300×250"
         />
 
-        <div class="space-y-3 rounded-[28px] bg-[#1E4238] p-6 text-white">
+        <div class="space-y-3 rounded-[24px] border-[1.5px] border-[#3D2C24] bg-[#1E4238] p-6 text-white shadow-[0_4px_0_#3D2C24]">
           <h3 class="text-card font-black">
             排成你的行程
           </h3>
