@@ -68,8 +68,8 @@ const visibleCities = computed(() => {
       <span class="font-mono-num">{{ cities.length }}</span> 個城市・<span class="font-mono-num">{{ total }}</span> 個景點餐廳
     </p>
 
-    <!-- 搜尋＋國家篩選同一顆膠囊 -->
-    <div class="mt-4 flex h-12 items-center rounded-full border border-[#DDD3C4] bg-white pl-4 pr-2">
+    <!-- 搜尋＋國家篩選同一顆文創膠囊（與 /itinerary 篩選卡同套炭褐細框＋硬陰影） -->
+    <div class="mt-4 flex h-12 items-center rounded-full border-[1.5px] border-[#3D2C24] bg-white pl-4 pr-2 shadow-[0_3px_0_#3D2C24]">
       <svg aria-hidden="true" class="h-[18px] w-[18px] shrink-0 text-[#A89C90]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
       </svg>
@@ -98,12 +98,12 @@ const visibleCities = computed(() => {
       </span>
     </div>
 
-    <div v-if="visibleCities.length" class="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
+    <div v-if="visibleCities.length" class="mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5">
       <NuxtLink
         v-for="c in visibleCities"
         :key="c.slug"
         :to="`/pool/${c.slug}`"
-        class="group relative block aspect-[4/3] overflow-hidden rounded-[20px] bg-[#EEF1F7]"
+        class="doodle-press group relative block aspect-[4/3] overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#EEF1F7] shadow-[0_4px_0_#3D2C24]"
       >
         <img
           :src="getDestinationCover(c.cityName, c.cityId as never)"

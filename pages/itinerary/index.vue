@@ -81,21 +81,15 @@ useHead(() => ({
 </script>
 
 <template>
-  <section class="max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
-    <div class="mb-8 space-y-5">
-      <div class="space-y-1">
-        <p class="text-xs text-[#4A6B5D] font-medium">
-          可直接複製的行程攻略
-        </p>
-        <h1 class="text-page text-[#3D2C24]">
+  <section class="mx-auto max-w-5xl px-5 py-8 sm:px-8">
+    <div class="mb-6 space-y-4">
+      <div>
+        <h1 class="text-page font-bold text-[#3D2C24]">
           行程攻略
         </h1>
-        <p class="text-xs sm:text-label text-[#736862] leading-relaxed">
-          全部 {{ filteredItineraries.length }} 份公開行程，最新公開的排最前面。
-        </p>
-        <p class="text-xs text-[#736862]">
-          機場交通、票券與購物優惠券整理在
-          <NuxtLink to="/guides" class="text-[#4A6B5D] font-medium underline underline-offset-4 hover:text-[#3D2C24]">城市攻略</NuxtLink>。
+        <p class="mt-1.5 text-body text-[#736862]">
+          <span class="font-mono-num">{{ filteredItineraries.length }}</span> 份可直接複製的公開行程・機場與票券整理在
+          <NuxtLink to="/guides" class="font-semibold text-[#4A6B5D] underline underline-offset-4 hover:text-[#3D2C24]">城市攻略</NuxtLink>
         </p>
       </div>
 
