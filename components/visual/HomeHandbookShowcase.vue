@@ -181,27 +181,27 @@ function startWithPoster() {
                 </div>
                 <div class="absolute bottom-0 right-1 z-20 flex w-[84%] rotate-[0.8deg] items-center justify-between gap-2 rounded-xl bg-[#2E5244] px-3.5 py-2.5 text-[#FAF8F3] shadow-lg">
                   <div class="min-w-0">
-                    <p class="font-mono text-[10px] text-[#E6C88B]">HOKKAIDO・01/15 – 01/20</p>
-                    <p class="truncate text-sm font-extrabold">小樽雪夜運河與湯咖哩</p>
+                    <p class="font-mono text-[10px] text-[#E6C88B]">TOKYO・5 天 4 夜</p>
+                    <p class="truncate text-sm font-extrabold">東京新手順路攻略</p>
                   </div>
-                  <span class="shrink-0 font-mono text-xs font-bold text-[#E6C88B]">6D5N</span>
+                  <span class="shrink-0 font-mono text-xs font-bold text-[#E6C88B]">5D4N</span>
                 </div>
               </div>
               <div class="flex-1 space-y-2 pt-0.5">
                 <div class="flex items-center justify-between text-xs font-bold">
-                  <span class="text-[#2E5244]">第 2 天剪貼筆記</span>
-                  <span class="text-[#737A74]">JR 電車</span>
+                  <span class="text-[#2E5244]">第 1 天剪貼筆記</span>
+                  <span class="text-[#737A74]">大眾運輸</span>
                 </div>
                 <div class="space-y-2">
                   <div class="-rotate-[0.6deg] rounded-xl bg-white px-3.5 py-2.5 shadow-sm">
-                    <p class="font-mono text-xs font-bold text-[#2E5244]">13:00 – 16:30</p>
-                    <p class="mt-0.5 text-sm font-extrabold">小樽運河・紅磚倉庫點燈</p>
-                    <p class="text-xs text-[#737A74]">煤氣燈 16:00 點亮・JR 快速 35 分</p>
+                    <p class="font-mono text-xs font-bold text-[#2E5244]">14:30 – 15:45</p>
+                    <p class="mt-0.5 text-sm font-extrabold">上野阿美橫丁・藥妝採買</p>
+                    <p class="text-xs text-[#737A74]">飯店寄放行李・銀座線 5 分往淺草</p>
                   </div>
                   <div class="rotate-[0.6deg] rounded-xl bg-[#FBF4E4] px-3.5 py-2.5 shadow-sm">
-                    <p class="font-mono text-xs font-bold text-[#B8503C]">17:30・晚餐</p>
-                    <p class="mt-0.5 text-sm font-extrabold">札幌 Garaku 湯咖哩</p>
-                    <p class="text-xs text-[#737A74]">今晚住大通公園飯店</p>
+                    <p class="font-mono text-xs font-bold text-[#B8503C]">16:00 – 18:00</p>
+                    <p class="mt-0.5 text-sm font-extrabold">淺草寺・晴空塔夜景</p>
+                    <p class="text-xs text-[#737A74]">今晚住上野周邊飯店</p>
                   </div>
                 </div>
               </div>
@@ -263,30 +263,30 @@ function startWithPoster() {
               <img src="/illustrations/themes/cinema.jpg" alt="" class="block h-64 w-full object-cover" loading="eager" decoding="async" />
               <div class="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/65 to-transparent" />
               <div class="absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-[#111113] via-black/60 to-transparent px-4 pb-4 pt-16">
-                <p class="font-mono text-[11px] tracking-[0.2em] text-[#E59A4B]">KYOTO AUTUMN・11/20 – 11/24</p>
-                <p class="font-editorial text-xl font-bold leading-snug text-white">京都暮色：楓紅與白川燈火</p>
-                <p class="font-editorial pt-0.5 text-xs text-white/85">「黃昏點燈時，沿著水岸慢慢走。」</p>
+                <p class="font-mono text-[11px] tracking-[0.2em] text-[#E59A4B]">SHIKOKU・3 天 2 夜</p>
+                <p class="font-editorial text-xl font-bold leading-snug text-white">四國慢旅：高松與道後溫泉</p>
+                <p class="font-editorial pt-0.5 text-xs text-white/85">「帶長輩不趕路，栗林公園品茶泡名湯。」</p>
               </div>
             </div>
             <div class="flex flex-1 flex-col justify-between space-y-4 px-4 pb-5 pt-2">
               <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs">
                   <span class="font-mono font-bold text-[#E59A4B]">SCENE 02</span>
-                  <span class="font-mono text-[#8A847C]">2 SCENES</span>
+                  <span class="font-mono text-[#8A847C]">3 DAYS</span>
                 </div>
                 <div class="divide-y divide-white/10 border-y border-white/15">
                   <div class="flex gap-3 py-3">
-                    <span class="shrink-0 font-mono text-xs text-[#E59A4B]">15:30</span>
+                    <span class="shrink-0 font-mono text-xs text-[#E59A4B]">10:00</span>
                     <div>
-                      <p class="font-editorial text-sm font-bold">祇園白川・楓紅町家散步</p>
-                      <p class="mt-0.5 text-xs text-[#A19B92]">等 16:40 夕陽與燈籠亮起・步行 10 分</p>
+                      <p class="font-editorial text-sm font-bold">琴平表參道・讃岐烏龍麵</p>
+                      <p class="mt-0.5 text-xs text-[#A19B92]">依長輩體力輕鬆逛表參道</p>
                     </div>
                   </div>
                   <div class="flex gap-3 py-3">
-                    <span class="shrink-0 font-mono text-xs text-[#E59A4B]">18:00</span>
+                    <span class="shrink-0 font-mono text-xs text-[#E59A4B]">15:30</span>
                     <div>
-                      <p class="font-editorial text-sm font-bold">先斗町 鴨川京料理晚餐</p>
-                      <p class="mt-0.5 text-xs text-[#A19B92]">今晚住京都三條町家旅宿</p>
+                      <p class="font-editorial text-sm font-bold">松山道後溫泉街</p>
+                      <p class="mt-0.5 text-xs text-[#A19B92]">今晚住道後溫泉區旅館</p>
                     </div>
                   </div>
                 </div>
@@ -368,35 +368,35 @@ function startWithPoster() {
             </div>
           </div>
 
-          <!-- 5. 極簡細線折頁（直排「春櫻紀行」＋圖文左右穿插留白） -->
+          <!-- 5. 極簡細線折頁（直排「首爾漫步」＋韓國手繪插畫＋對齊首爾 4 日精選） -->
           <div v-else class="flex h-full flex-col justify-between bg-[#FAF8F3] p-6 text-[#3D2C24]">
             <div class="space-y-5">
               <div class="flex items-start justify-between gap-3 border-b border-[#3D2C24]/20 pb-4 pt-1">
                 <div class="space-y-1.5">
-                  <p class="text-[11px] font-medium tracking-[0.2em] text-[#4A6B5D]">KYOTO SPRING・04/02 – 04/06</p>
-                  <p class="font-editorial text-[24px] font-bold leading-[1.25]">哲學之道與鴨川，<br>春櫻慢慢走。</p>
+                  <p class="text-[11px] font-medium tracking-[0.2em] text-[#4A6B5D]">SEOUL・4 天 3 夜</p>
+                  <p class="font-editorial text-[24px] font-bold leading-[1.25]">聖水洞與弘大，<br>首爾慢慢逛。</p>
                 </div>
-                <p class="vertical-text font-editorial shrink-0 border-l border-[#3D2C24]/20 py-0.5 pl-2 text-xs text-[#736862]">春櫻紀行</p>
+                <p class="vertical-text font-editorial shrink-0 border-l border-[#3D2C24]/20 py-0.5 pl-2 text-xs text-[#736862]">首爾漫步</p>
               </div>
               <div class="grid grid-cols-12 items-center gap-3">
                 <div class="col-span-6 space-y-1">
-                  <p class="font-editorial text-xl font-bold leading-none">09:00</p>
-                  <p class="pt-0.5 text-sm font-bold">哲學之道・銀閣寺</p>
-                  <p class="text-xs leading-relaxed text-[#736862]">早晨人少，沿櫻花水渠散步 15 分往南禪寺。</p>
+                  <p class="font-editorial text-xl font-bold leading-none">11:00</p>
+                  <p class="pt-0.5 text-sm font-bold">聖水洞咖啡街</p>
+                  <p class="text-xs leading-relaxed text-[#736862]">潮牌選物與紅磚工廠咖啡廳一次逛足。</p>
                 </div>
                 <div class="col-span-6">
-                  <img src="/illustrations/themes/editorial-line.jpg" alt="" class="h-36 w-full select-none object-contain mix-blend-multiply" loading="lazy" decoding="async" />
+                  <img src="/illustrations/themes/editorial-line-korea.jpg" alt="" class="h-36 w-full select-none object-contain mix-blend-multiply" loading="lazy" decoding="async" />
                 </div>
               </div>
               <hr class="border-[#3D2C24]/15">
               <div class="grid grid-cols-[68px_1fr] items-start gap-3">
                 <div>
-                  <p class="font-editorial text-xl font-bold leading-none text-[#4A6B5D]">12:00</p>
-                  <p class="mt-1 text-[11px] text-[#4A6B5D]">午餐預約</p>
+                  <p class="font-editorial text-xl font-bold leading-none text-[#4A6B5D]">15:30</p>
+                  <p class="mt-1 text-[11px] text-[#4A6B5D]">選物散步</p>
                 </div>
                 <div class="space-y-0.5">
-                  <p class="text-sm font-bold">南禪寺 順正湯豆腐</p>
-                  <p class="text-xs text-[#736862]">窗邊庭園賞櫻・今晚住京都河原町四條飯店。</p>
+                  <p class="text-sm font-bold">江南林蔭道・弘大美食</p>
+                  <p class="text-xs text-[#736862]">順路不回頭・今晚住弘大商圈飯店。</p>
                 </div>
               </div>
             </div>
