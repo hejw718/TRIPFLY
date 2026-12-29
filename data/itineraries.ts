@@ -70,7 +70,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '08:30',
             endTime: '09:20',
             stayMinutes: 50,
-            note: '06:10 抵達金海機場，搭輕軌轉地鐵 2 號線約 1 小時到西面（或計程車約 30 分鐘）；08:30–09:20 先在西面豬肉湯飯一條街吃熱呼呼早餐（地下街 10:30 才開，早上先吃湯飯並寄放行李最省時）。',
+            note: '搭輕軌轉地鐵 2 號線約 1 小時到西面（或計程車約 30 分鐘）；先在西面豬肉湯飯一條街吃熱呼呼早餐並寄放行李最省時（地下街 10:30 才開）。',
             insiderTip:
               '松亭三代豬肉湯飯 08:30 去幾乎免排隊，記得把桌上的蝦醬加一小匙提鮮、韭菜整把拌進熱湯裡；大件行李可以直接鎖在西面站地下連通道寄物櫃。',
             transportHint: '09:20 搭地鐵 1 號線往土城站約 15 分鐘，轉乘綠色小巴上山共約 30 分鐘'
@@ -80,7 +80,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '09:50',
             endTime: '11:20',
             stayMinutes: 90,
-            note: '09:50–11:20 趁上午光線好且團客較少時逛甘川洞文化村，和小王子合照約留 90 分鐘。',
+            note: '趁上午光線好且團客較少時逛甘川洞文化村，和小王子合照約留 90 分鐘。',
             insiderTip:
               '小王子雕像 10:30 後很容易排 30–40 分鐘，如果不想等，往前多走 30 公尺的觀景平台側拍整片彩色屋海景幾乎免排隊；記得穿好走防滑的鞋，下坡樓梯偏陡。',
             transportHint: '11:20 搭社區小巴下山至札嘎其或南浦站約 20 分鐘'
@@ -90,7 +90,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '11:45',
             endTime: '13:45',
             stayMinutes: 120,
-            note: '11:45–13:45 午餐吃札嘎其海鮮或南浦洞 BIFF 廣場黑糖餅，順逛光復路與樂天百貨。',
+            note: '午餐吃札嘎其海鮮或南浦洞 BIFF 廣場黑糖餅，順逛光復路與樂天百貨。',
             insiderTip:
               'BIFF 廣場元祖種子黑糖餅剛起鍋非常燙口，記得跟老闆要紙杯裝；如果這段想省體力，3 人以上從南浦洞直接叫 Uber 去海雲台比轉地鐵快 20 分鐘。',
             transportHint: '13:45 搭計程車或地鐵 1 號線轉 2 號線至中洞／海雲台約 55 分鐘'
@@ -100,7 +100,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '15:00',
             endTime: '17:00',
             stayMinutes: 120,
-            note: '15:00–17:00 搭乘尾浦往青沙浦天空膠囊列車，下午順光拍海景超美，可順喝青沙浦海景咖啡。',
+            note: '搭乘尾浦往青沙浦天空膠囊列車，下午順光拍海景超美，可順喝青沙浦海景咖啡。',
             insiderTip:
               '夕陽前 15:30–17:00 時段一定要提前 2 週的週二 13:00 上網搶，現場幾乎買不到；車廂內沒有冷氣只有小氣窗，天氣熱記得帶手持電扇。',
             transportHint: '17:00 搭公車或計程車前往廣安里海水浴場約 25 分鐘'
@@ -110,7 +110,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '17:45',
             endTime: '19:30',
             stayMinutes: 105,
-            note: '17:45–19:30 在廣安里海景餐廳看日落與廣安大橋點燈夜景，週六還可卡位免費無人機秀。',
+            note: '在廣安里海景餐廳看日落與廣安大橋點燈夜景，週六還可卡位免費無人機秀。',
             insiderTip:
               '週六無人機秀前半小時沙灘就會站滿人，想坐著吹冷氣看，推薦提早 45 分鐘找二樓面海咖啡廳點杯飲料卡窗邊位，視野比擠在沙灘上好很多。',
             transportHint: '19:30 搭計程車往金海機場約 50 分鐘，20:30 前抵達（22:30 班機，提早 2 小時報到）；搭地鐵轉輕軌約 1 小時 10 分鐘，要再提早出發'
@@ -210,7 +210,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '12:10',
             endTime: '13:10',
             stayMinutes: 60,
-            note: 'BR132 約 12:10 抵達（班機時刻依季節調整，出發前查航空公司）；入境領行李約抓 60 分鐘，午餐先在機上或機場簡單吃。',
+            note: '入境領行李約抓 60 分鐘，午餐先在機上或機場簡單吃，再搭南海電鐵進難波。',
             transportHint: '南海電鐵 Rapi:t 特急約 34–38 分鐘直達南海難波站，步行到飯店放行李'
           },
           {
@@ -247,7 +247,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '09:15',
             endTime: '10:45',
             stayMinutes: 90,
-            note: '08:00 難波出發：地鐵御堂筋線到淀屋橋（¥190）轉京阪本線到伏見稻荷站（¥480），含轉乘約 1 小時 15 分鐘。早上先拍千本鳥居，往上走過奧社奉拜所人潮就少很多，不用爬到山頂。',
+            note: '從難波搭地鐵御堂筋線到淀屋橋（¥190）轉京阪本線至伏見稻荷站（¥480），含轉乘約 1 小時 15 分。先拍千本鳥居，往上走過奧社奉拜所人潮就少很多，不用爬到山頂。',
             insiderTip: '伏見稻荷全天開放、免門票；想拍空景就早點到，參道小吃留到下山再買。',
             transportHint: '京阪本線伏見稻荷站 → 七條站，步行約 7 分鐘到三十三間堂，共約 25 分鐘'
           },
@@ -281,7 +281,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '17:30',
             endTime: '18:30',
             stayMinutes: 60,
-            note: '晚餐在京都河原町吃拉麵，吃完從祇園四條站搭京阪本線回淀屋橋（¥490、約 50 分鐘）轉地鐵回難波，約 19:45 到飯店。'
+            note: '晚餐在京都河原町吃拉麵，吃完從祇園四條站搭京阪本線回淀屋橋（¥490、約 50 分鐘）轉地鐵回難波飯店。'
           }
         ]
       },
@@ -301,7 +301,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
             startTime: '08:30',
             endTime: '19:00',
             stayMinutes: 630,
-            note: '07:45 前從難波出發（阪神難波線到西九條轉 JR 夢咲線到環球城站，約 30 分鐘），08:30 前到大門排安檢；整日玩超級任天堂世界、哈利波特與小小兵樂園，午餐在園內吃。1 日券大人 ¥8,400–11,900 依日期不同，預算以平日約 ¥9,400 粗估，買票前看官方價格日曆，任天堂世界人多時要另外抽整理券。',
+            note: '從難波搭阪神難波線到西九條轉 JR 夢咲線至環球城站（約 30 分鐘），建議開園前 30 分到大門排安檢；整日玩超級任天堂世界、哈利波特與小小兵樂園，午餐在園內吃。1 日券大人 ¥8,400–11,900 依日期不同，預算以平日約 ¥9,400 粗估，買票前看官方價格日曆，任天堂世界人多時要另外抽整理券。',
             insiderTip: '開園時間每天不同，出發前查官方公告；表定開園前常提早放人，提早到比買快速通關更划算。',
             transportHint: '19:00 離園，JR 夢咲線轉阪神難波線回難波約 30 分鐘'
           },
@@ -385,7 +385,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'kansai-kix',
             startTime: '10:40',
-            note: '10:40 抵達機場辦理登機與退稅，13:10 起飛前 2.5 小時到；班機時刻依季節調整，自己的班機再晚也照起飛前 2.5 小時回推從難波出發的時間。'
+            note: '建議起飛前 2.5 小時抵機場辦理登機與退稅；班機時刻依季節調整，照自己班機起飛時間回推從難波出發即可。'
           }
         ]
       }
@@ -496,7 +496,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           {
             placeId: 'shikoku-kotohira',
             startTime: '09:30',
-            note: '高松搭 JR 土讚線約 1 小時到琴平站（車程已含在出發時間裡，08:30 前離開飯店）；在金刀比羅宮表參道逛特色商店與吃手工烏龍麵當午餐，依長輩體力決定是否往上走。',
+            note: '高松搭 JR 土讚線約 1 小時到琴平站；在金刀比羅宮表參道逛特色商店與吃手工烏龍麵當午餐，依長輩體力決定是否往上走。',
             transportHint: '搭 JR 特急石鎚／潮風號約 2 小時 15 分抵達松山'
           },
           {
@@ -596,7 +596,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         },
         stops: [
           { placeId: 'tokyo-narita-airport', startTime: '12:30', note: '搭京成 Skyliner 41 分鐘直達上野。' },
-          { placeId: 'tokyo-ueno', startTime: '14:30', note: '飯店寄放行李，阿美橫丁快速採買藥妝，15:45 出發往淺草（銀座線約 5 分鐘）。' },
+          { placeId: 'tokyo-ueno', startTime: '14:30', note: '飯店寄放行李，阿美橫丁快速採買藥妝，逛完搭銀座線往淺草（約 5 分鐘）。' },
           { placeId: 'tokyo-asakusa', startTime: '16:30', note: '拍雷門燈籠與仲見世通散步。' },
           { placeId: 'tokyo-skytree', startTime: '18:30', note: '晴空塔夜景與 Solamachi 晚餐。' }
         ]
@@ -652,8 +652,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         estimatedTransportTwd: 520,
         estimatedFoodTicketTwd: 800,
         stops: [
-          { placeId: 'tokyo-ueno', startTime: '10:00', note: '阿美橫丁商店 10:00 後陸續開門，最後採購零食與伴手禮，11:15 前回飯店拿行李。' },
-          { placeId: 'tokyo-narita-airport', startTime: '12:30', note: '11:30 從京成上野搭 Skyliner 約 41 分鐘，12:15 前後抵達成田機場報到返程。' }
+          { placeId: 'tokyo-ueno', startTime: '10:00', note: '阿美橫丁商店 10:00 後陸續開門，最後採購零食與伴手禮再回飯店拿行李。' },
+          { placeId: 'tokyo-narita-airport', startTime: '12:30', note: '從京成上野搭 Skyliner 約 41 分鐘抵達成田機場辦理報到返程。' }
         ]
       }
     ],
@@ -735,7 +735,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           areaNote: '就在美國村裡，晚上逛完直接休息，隔天北上美麗海水族館不繞路'
         },
         stops: [
-          { placeId: 'okinawa-naha-airport', startTime: '11:50', note: '11:50 抵達那霸，領行李後搭接駁車至租車中心取車並確認兒童座椅。' },
+          { placeId: 'okinawa-naha-airport', startTime: '11:50', note: '入境領行李後搭免費接駁車至租車中心取車並確認兒童座椅。' },
           { placeId: 'okinawa-senagajima', startTime: '13:30', note: '吃海景鬆餅看飛機起降，距離機場僅 15 分鐘。' },
           { placeId: 'okinawa-american-village', startTime: '16:30', note: '瀨長島開車往北約 45 分鐘到美國村，逛日落海灘，晚餐在美國村吃塔可飯或牛排，晚上住美國村裡的坎帕納船舶飯店。' }
         ]
@@ -751,7 +751,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           areaNote: '續住美國村，北部玩完回來休息，隔天再南下那霸'
         },
         stops: [
-          { placeId: 'okinawa-churaumi', startTime: '09:30', note: '美國村開車北上約 1 小時 30 分鐘（08:00 出發），看黑潮之海餵食秀與免費戶外海豚劇場；門票預算以預購電子票估計，現場價較高。' },
+          { placeId: 'okinawa-churaumi', startTime: '09:30', note: '美國村開車北上約 1 小時 30 分鐘，看黑潮之海餵食秀與免費戶外海豚劇場；門票預算以預購電子票估計，現場價較高。' },
           { placeId: 'okinawa-kouri-island', startTime: '14:30', note: '水族館開車約 40 分鐘橫越古宇利大橋，品嚐人氣蒜香蝦蝦飯當午餐（下午人潮較少）；傍晚開車約 1 小時 30 分鐘回美國村吃晚餐休息。' }
         ]
       },
@@ -777,8 +777,8 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         estimatedTransportTwd: 450,
         estimatedFoodTicketTwd: 1000,
         stops: [
-          { placeId: 'okinawa-world', startTime: '09:00', endTime: '10:00', stayMinutes: 60, note: '開園先看玉泉洞精華，帶長輩與小孩放慢腳步；太鼓秀依場次取捨，10:00 出發還車。' },
-          { placeId: 'okinawa-naha-airport', startTime: '10:40', note: '預留加油、還車與接駁緩衝，10:40 抵達機場辦理登機；13:10 起飛，提早 2.5 小時到。' }
+          { placeId: 'okinawa-world', startTime: '09:00', endTime: '10:00', stayMinutes: 60, note: '開園先看玉泉洞精華，帶長輩與小孩放慢腳步；太鼓秀依場次取捨，逛完直接出發還車。' },
+          { placeId: 'okinawa-naha-airport', startTime: '10:40', note: '預留加油、還車與接駁緩衝，建議起飛前 2.5 小時抵達機場辦理登機。' }
         ]
       }
     ],
@@ -966,7 +966,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           areaNote: '西面站步行 3 分・1・2 號線交會，往返南浦與海雲台都免轉車'
         },
         stops: [
-          { placeId: 'busan-haedong-temple', startTime: '09:00', note: '西面搭地鐵轉公車約 1 小時（08:00 出發），早點到避開團客，海崖寺廟超震撼。' },
+          { placeId: 'busan-haedong-temple', startTime: '09:00', note: '西面搭地鐵轉公車約 1 小時，早點到避開團客，海崖寺廟超震撼。' },
           { placeId: 'busan-blueline-mipo', startTime: '11:30', note: '龍宮寺搭公車或計程車約 25 分鐘到尾浦，午餐先在海雲台吃豬肉湯飯或海鮮麵，再預約天空膠囊列車一路看海（膠囊 Pass 不含、另外買票）。', officialBookingUrl: 'https://www.bluelinepark.com/eng/booking.do', officialBookingLabel: '天空膠囊官方預約' },
           { placeId: 'busan-shinsegae', startTime: '14:30', note: '新世界百貨 Spa Land 汗蒸幕吃烤蛋喝甜米釀。' },
           { placeId: 'busan-gwangalli', startTime: '19:00', note: '沙灘海景咖啡廳看廣安大橋點燈；無人機秀只有週六晚上有，排這天是週六才看得到。' }
@@ -1068,7 +1068,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
           areaNote: '南海難波站步行 3 分・全程住難波免換飯店，環球影城、京都、神戶都順路'
         },
         stops: [
-          { placeId: 'kansai-arashiyama', startTime: '08:30', note: '07:15 從難波出發（地鐵到梅田轉阪急，或 JR 大阪站轉嵯峨野線，約 1 小時 15 分鐘），拍渡月橋、竹林小徑與 % Arabica 咖啡，午餐在嵐山吃湯豆腐或蕎麥麵。' },
+          { placeId: 'kansai-arashiyama', startTime: '08:30', note: '從難波出發（地鐵到梅田轉阪急，或 JR 大阪站轉嵯峨野線，約 1 小時 15 分鐘），拍渡月橋、竹林小徑與 % Arabica 咖啡，午餐在嵐山吃湯豆腐或蕎麥麵。' },
           { placeId: 'kansai-fushimi-inari', startTime: '13:30', note: '千本鳥居散步並品嚐稻荷壽司。' },
           { placeId: 'kansai-umeda', startTime: '17:30', note: '伏見稻荷搭京阪電車回淀屋橋轉地鐵到梅田約 1 小時，梅田百貨購物＋藍天大廈空中庭園看夕陽夜景，晚餐在梅田吃。' }
         ]
@@ -1081,7 +1081,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
         estimatedFoodTicketTwd: 2600,
         stops: [
           { placeId: 'kansai-kobe-harbor', startTime: '10:00', note: '難波搭阪神電車約 45 分鐘到神戶三宮，步行或搭市區巴士到美利堅公園散步，預約中午神戶牛套餐最划算；行李先寄放在難波站或飯店。' },
-          { placeId: 'kansai-kix', startTime: '15:30', note: '神戶搭阪神電車回難波領行李（約 45 分鐘，13:30 前離開神戶），再搭南海電鐵特急 34 分鐘到關西機場。' }
+          { placeId: 'kansai-kix', startTime: '15:30', note: '神戶搭阪神電車回難波領行李（約 45 分鐘），再搭南海電鐵特急 34 分鐘到關西機場辦理報到。' }
         ]
       }
     ],
