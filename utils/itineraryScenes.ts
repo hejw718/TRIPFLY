@@ -61,6 +61,7 @@ export function itineraryScenes(trip: PublicItinerary): Set<ItinerarySceneId> {
 
 /** 卡片上的一句話亮點：順路就先講順路，再接作者寫的第一個亮點（沒有就用旅遊風格） */
 export function itineraryPitch(trip: PublicItinerary): string {
-  const first = trip.highlights?.[0] || trip.travelStyle
+  // 心得與站方說明擇一：有站方說明就用說明，不再顯示心得（highlights[0]）
+  const first = trip.authorBio || trip.highlights?.[0] || trip.travelStyle
   return itineraryScenes(trip).has('smooth') ? `每天動線都順路，${first}` : first
 }

@@ -334,6 +334,8 @@ const publishDateLabel = computed(() =>
 // 自動生成的 SEO 罐頭描述（如「XXX 分享的 東京 5 日行程安排，附完整逐日動線與時間。」）
 // 跟大標題與作者列重複，頁首不再印出；人工撰寫的簡介才顯示。
 const showHeroDescription = computed(() => {
+  // 心得與站方說明擇一：有站方說明（作者卡顯示）就不在標題下重複顯示心得
+  if (itinerary.value?.authorBio) return false;
   const desc = (itinerary.value?.seoDescription || "").trim();
   if (!desc) return false;
   if (/分享的 .+ 日行程安排/.test(desc)) return false;

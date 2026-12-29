@@ -43,6 +43,15 @@ describe('itineraryScenes', () => {
     expect(itineraryScenes(mk([0, 3, 1, 2])).has('smooth')).toBe(false)
     expect(itineraryPitch(mk([0, 1, 2, 3]))).toMatch(/^每天動線都順路，/)
   })
+
+  it('心得與站方說明擇一：有說明時卡片亮點用說明、不用心得', () => {
+    const base = PUBLIC_ITINERARIES[0]
+    const withBio = { ...base, authorBio: '站方說明短版', highlights: ['公開心得長版'] }
+    expect(itineraryPitch(withBio)).toContain('站方說明短版')
+    expect(itineraryPitch(withBio)).not.toContain('公開心得長版')
+    const noBio = { ...base, authorBio: undefined, highlights: ['公開心得長版'] }
+    expect(itineraryPitch(noBio)).toContain('公開心得長版')
+  })
 })
 
 describe('情境篩選跟下拉一起用', () => {
