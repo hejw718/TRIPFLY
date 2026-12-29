@@ -9,6 +9,7 @@ import {
   scanEmptyDrafts,
   type MyTripSummary,
 } from '~/utils/myTrips'
+import { matchesSearch } from '~/utils/searchText'
 import { preferredScrollBehavior } from '~/utils/motion'
 import { coverPlaceholder, getDestinationCover, inferDestinationLabel } from '~/utils/cityCover'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
@@ -224,15 +225,12 @@ function handleCleanupEmptyDrafts() {
 }
 
 const filteredTrips = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
+  const q = searchQuery.value.trim()
   return trips.value.filter((trip) => {
     if (statusFilter.value === 'published' && !publishedIds.value.has(trip.id)) return false
     if (statusFilter.value === 'unpublished' && publishedIds.value.has(trip.id)) return false
     if (!q) return true
-    return (
-      trip.title.toLowerCase().includes(q) ||
-      trip.destination.toLowerCase().includes(q)
-    )
+    return matchesSearch(`${trip.title} ${trip.destination}`, q)
   })
 })
 

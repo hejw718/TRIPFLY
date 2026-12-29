@@ -3,6 +3,7 @@ import { getRecommendedPoolPlaces } from '~/data/recommendedPlaces'
 import type { Place } from '~/types/travel'
 import { dayTripAreaAt } from '~/data/dayTripAreas'
 import { isPlaceAreaName } from '~/utils/placeAreaName'
+import { matchesSearch } from '~/utils/searchText'
 
 export type PoolKind = 'all' | 'spot' | 'meal' | 'snack'
 
@@ -412,7 +413,7 @@ export function filterPool(
     sceneTag?: PoolSceneTagSlug
   }
 ): PoolPlace[] {
-  const q = opts.query.trim().toLowerCase()
+  const q = opts.query.trim()
   const rows = places.filter((p) => {
     if (p.poolSlug !== opts.slug) return false
     if (opts.region && opts.region !== 'all' && poolRegionId(p) !== opts.region) return false
@@ -433,8 +434,7 @@ export function filterPool(
       ...p.tags
     ]
       .join(' ')
-      .toLowerCase()
-    return hay.includes(q)
+    return matchesSearch(hay, q)
   })
   if (opts.newestFirst) {
     return [...rows].sort((a, b) => (b.checkedAt || '').localeCompare(a.checkedAt || ''))

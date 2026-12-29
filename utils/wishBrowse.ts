@@ -1,5 +1,6 @@
 import { getPlacesByCity } from '~/data/places'
 import type { CityId, Place } from '~/types/travel'
+import { matchesSearch } from '~/utils/searchText'
 
 // 新建行程「看全部地點」的篩選。放在這裡而不是元件裡，是因為這個專案的測試跑在
 // node 環境、沒有元件測試，邏輯留在 .vue 裡就等於沒被測到——而這種篩選錯了
@@ -29,16 +30,12 @@ export function wishBrowseFilter(
   opts: { kind?: WishBrowseKind; keyword?: string } = {},
 ): Place[] {
   const kind = opts.kind ?? 'all'
-  const q = (opts.keyword || '').trim().toLowerCase()
+  const q = (opts.keyword || '').trim()
   return places.filter((p) => {
     if (kind === 'sight' && isFoodPlace(p)) return false
     if (kind === 'food' && !isFoodPlace(p)) return false
     if (!q) return true
-    return (
-      p.name.toLowerCase().includes(q) ||
-      p.category.includes(q) ||
-      (p.tags || []).some((t) => t.toLowerCase().includes(q))
-    )
+    return matchesSearch([p.name, p.category, ...(p.tags || [])].join(' '), q)
   })
 }
 

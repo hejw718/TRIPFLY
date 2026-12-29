@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { matchesSearch } from '~/utils/searchText'
 import { allPoolPlaces, poolCities, resolvePoolSlug } from '~/utils/poolBrowse'
 import { DEFAULT_OG_IMAGE, getDestinationCover } from '~/utils/cityCover'
 
@@ -51,11 +52,11 @@ const countryChips = computed(() => {
   ]
 })
 const visibleCities = computed(() => {
-  const q = cityQuery.value.trim().toLowerCase()
+  const q = cityQuery.value.trim()
   return cities.filter((c) => {
     if (country.value !== 'all' && c.country !== country.value) return false
     if (!q) return true
-    return `${c.cityName} ${c.slug} ${c.country}`.toLowerCase().includes(q)
+    return matchesSearch(`${c.cityName} ${c.slug} ${c.country}`, q)
   })
 })
 </script>
