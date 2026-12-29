@@ -3559,11 +3559,12 @@ const showAllOwnedTickets = ref(false);
 
 // 順路／移動摘要條詳情折疊，預設收合
 const showDaySummaryDetail = ref(false);
-// 拉車提醒併入摘要條：順路分數高就只說拉車偏久，不說繞路，避免文案矛盾
+// 拉車提醒併入摘要條：順路分數高就只說拉車偏久，不說繞路，避免文案矛盾；
+// 真的繞路時直接講出哪一段折返，不讓使用者自己猜
 const dayTravelWarning = computed(() => {
   if (currentDayPlaces.value.length < 2) return "";
   if (dayTimeSummary.value.avoidableTravelMinutes >= DAY_TRAVEL_WARNING_MINUTES) return "拉車偏久";
-  if (efficiency.value.score < 65) return "可能繞路";
+  if (efficiency.value.score < 65) return efficiency.value.detourDetail || "可能繞路";
   return "";
 });
 

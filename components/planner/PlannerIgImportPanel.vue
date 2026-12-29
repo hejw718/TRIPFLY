@@ -75,14 +75,15 @@ function submitSelected() {
 </script>
 
 <template>
-  <div class="text-desc border border-[#DDD3C4] bg-[#F8FAFB] p-3 space-y-2.5">
+  <div class="text-desc rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] p-3.5 space-y-2.5">
     <div class="flex items-center justify-between gap-2">
-      <span class="font-medium text-[#3D2C24]">
-        從 IG 貼文／攻略文字匯入
+      <span class="text-label font-bold text-[#3D2C24]">
+        從 IG 貼文／店名清單一次加到今天
       </span>
       <button
         type="button"
-        class="text-desc font-medium text-[#4A6B5D] hover:text-[#3D2C24] underline underline-offset-4"
+        data-testid="ig-import-toggle"
+        class="text-mini font-semibold text-[#4A6B5D] hover:text-[#3D2C24] underline underline-offset-4"
         @click="showPanel = !showPanel"
       >
         {{ showPanel ? "收合" : "展開貼上" }} <ChevronIcon :open="showPanel" />

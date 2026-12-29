@@ -635,14 +635,29 @@ export function evaluateDayEfficiency(places: Place[]): {
   score: number
   label: string
   tone: 'emerald' | 'amber' | 'rose'
+  /** 最大折返段的白話說明（例：「北谷美國村來回折返」），讓摘要條不再只寫抽象的「可能繞路」 */
+  detourDetail?: string
 } {
   if (places.length <= 1) {
     return { totalKm: 0, score: 100, label: '極順路', tone: 'emerald' }
   }
 
+  // 若最後一站就在當日住宿 2 公里內（例如玩完郊區順路回飯店旁吃晚餐），
+  // 視為順路回住宿，不當成市區折返繞路扣分
+  const stayBase = places.find((p) => isHotelPlace(p))
+  const lastPlace = places[places.length - 1]
+  const lastNearStay = Boolean(
+    stayBase &&
+    lastPlace &&
+    stayBase !== lastPlace &&
+    !isBasePlace(lastPlace) &&
+    calculateDistanceKm(stayBase.lat, stayBase.lng, lastPlace.lat, lastPlace.lng) <= 2
+  )
+
   let totalKm = 0
   let sightseeingKm = 0
   let backtrackPenalty = 0
+  let worstBacktrack = { penalty: 0, pivotName: '', nextName: '' }
 
   for (let i = 0; i < places.length - 1; i++) {
     // 頁首「移動總計」與各段顯示一律用路程，否則總計（直線加總）會對不上各段（路程）
@@ -659,22 +674,22 @@ export function evaluateDayEfficiency(places: Place[]): {
       places[i + 1].lng
     )
 
-    // 從機場／飯店出發、最後回飯店／回機場都屬於必要聯外交通，
+    // 從機場／飯店出發、最後回飯店／回機場（或順路回飯店 2km 內吃晚餐）都屬於必要聯外交通，
     // 不計入市區長距離扣分（例如博多住宿、去小倉玩一天再回來）
     const isBaseLeg =
       (i === 0 && isBasePlace(places[0])) ||
-      (i === places.length - 2 && isBasePlace(places[places.length - 1]))
+      (i === places.length - 2 && (isBasePlace(lastPlace) || lastNearStay))
     if (!isBaseLeg) {
       sightseeingKm += segKm
     }
   }
 
   // 檢查相鄰三點夾角是否形成明顯折返，但排除「從機場／飯店出發」與
-  // 「最後回飯店／回機場」的必要方向轉換——回住宿本來就會往回走，不扣分
+  // 「最後回飯店／回機場（或回住宿 2km 內）」的必要方向轉換——回住宿本來就會往回走，不扣分
   for (let i = 0; i < places.length - 2; i++) {
     const isLeavingBase = i === 0 && isBasePlace(places[0])
     const isReturningToBase =
-      i === places.length - 3 && isBasePlace(places[places.length - 1])
+      i === places.length - 3 && (isBasePlace(lastPlace) || lastNearStay)
     if (isLeavingBase || isReturningToBase) continue
     // 任一段是跨城市長途（>30 公里）時，方向轉換是抵達／離開樞紐的必然結果，
     // 不算市區折返（例如博多搭車到小倉站，再往西南走去旦過市場）
@@ -695,7 +710,15 @@ export function evaluateDayEfficiency(places: Place[]): {
         // 市區 1–2 公里轉個方向（海灘回市區吃午餐）不是走回頭路，
         // 跟郊區來回 10 公里同扣 18 分會把排得好好的市區日打成「可能繞路」。
         const retracedKm = Math.min(leg1Km, leg2Km) * -cosAngle
-        backtrackPenalty += Math.min(18, Math.round(retracedKm * 4))
+        const pen = Math.min(18, Math.round(retracedKm * 4))
+        backtrackPenalty += pen
+        if (pen > worstBacktrack.penalty) {
+          worstBacktrack = {
+            penalty: pen,
+            pivotName: places[i + 1].name,
+            nextName: places[i + 2].name
+          }
+        }
       }
     }
   }
@@ -707,13 +730,21 @@ export function evaluateDayEfficiency(places: Place[]): {
     sightseeingKm > 15 ? Math.min(25, Math.round((sightseeingKm - 15) * 2.5)) : 0
   const score = Math.max(40, Math.min(100, 100 - backtrackPenalty - distancePenalty))
 
+  const shortStopName = (raw: string) => raw.replace(/[（(][^）)]*[）)]/g, '').trim().slice(0, 10)
+  const detourDetail =
+    worstBacktrack.penalty >= 6
+      ? `${shortStopName(worstBacktrack.pivotName)} → ${shortStopName(worstBacktrack.nextName)}折返`
+      : distancePenalty >= 15
+        ? '跨區距離偏長'
+        : undefined
+
   if (score >= 85) {
     return { totalKm: Number(totalKm.toFixed(1)), score, label: '動線非常順路', tone: 'emerald' }
   }
   if (score >= 68) {
-    return { totalKm: Number(totalKm.toFixed(1)), score, label: '順路度良好', tone: 'amber' }
+    return { totalKm: Number(totalKm.toFixed(1)), score, label: '順路度良好', tone: 'amber', detourDetail }
   }
-  return { totalKm: Number(totalKm.toFixed(1)), score, label: '略有回頭路，建議微調順序', tone: 'rose' }
+  return { totalKm: Number(totalKm.toFixed(1)), score, label: '略有回頭路，建議微調順序', tone: 'rose', detourDetail }
 }
 
 export interface OptimizeDayOrderOptions {
