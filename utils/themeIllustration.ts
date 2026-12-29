@@ -26,7 +26,8 @@ const THEME_ILLUSTRATIONS: Record<
   'editorial-line': {
     default: '/illustrations/themes/editorial-line.jpg',
     japan: '/illustrations/themes/editorial-line.jpg',
-    korea: '/illustrations/themes/editorial-line-korea.jpg'
+    korea: '/illustrations/themes/editorial-line-korea.jpg',
+    island: '/illustrations/themes/editorial-line-island.jpg'
   },
   'kawaii-craft': {
     default: '/illustrations/themes/kawaii-craft.jpg',
