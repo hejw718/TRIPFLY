@@ -221,3 +221,28 @@ describe('卡片上的營業時間短版', () => {
     expect(poolHoursShort(undefined)).toBe('')
   })
 })
+
+describe('搜尋時膠囊數字與實際清單一致', () => {
+  it('搜尋關鍵字與料理細項會同步縮減分類、細項與地區膠囊數字，不出現有數字沒店家', async () => {
+    const { poolSubKindOptions } = await import('~/utils/poolBrowse')
+    const q = '湯咖哩'
+    const kinds = poolKindCounts(ALL, 'hokkaido', 'all', q)
+    const filteredAll = filterPool(ALL, { slug: 'hokkaido', kind: 'all', query: q })
+    const filteredMeal = filterPool(ALL, { slug: 'hokkaido', kind: 'meal', query: q })
+    expect(kinds.all).toBe(filteredAll.length)
+    expect(kinds.meal).toBe(filteredMeal.length)
+
+    const regionWithBreakfast = poolRegionCounts(ALL, 'hokkaido', 'meal', '', 'breakfast', q)
+    const filteredBreakfast = filterPool(ALL, {
+      slug: 'hokkaido',
+      kind: 'meal',
+      subKind: 'breakfast',
+      query: q
+    })
+    expect(regionWithBreakfast.all).toBe(filteredBreakfast.length)
+
+    const subs = poolSubKindOptions(ALL, 'hokkaido', 'meal', 'all', q, 'breakfast')
+    const breakfastOpt = subs.find((s) => s.id === 'breakfast')
+    expect(breakfastOpt?.count).toBe(filteredBreakfast.length)
+  })
+})

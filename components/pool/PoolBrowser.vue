@@ -206,15 +206,17 @@ const cityRegionGroups = computed(() => {
   return groupPoolByRegion(splitAreas.value.city, props.slug, { keepOrder: newestFirst.value })
 })
 
-// 膠囊數字與點下去看到的數量一致
-const kindCounts = computed(() => poolKindCounts(ALL_PLACES, props.slug, region.value))
-const sceneTagCounts = computed(() => poolSceneTagCounts(ALL_PLACES, props.slug, region.value))
-const regionCounts = computed(() => poolRegionCounts(ALL_PLACES, props.slug, kind.value, sceneTag.value))
-// 數量為 0 的地區膠囊直接隱藏，不留停用的死按鈕
-const visibleRegions = computed(() => regions.filter((r) => (regionCounts.value[r.id] || 0) > 0))
-// 點選正餐／點心咖啡時才展開料理細項（只顯示該城市有 2 家以上的項目）
+// 膠囊數字與點下去看到的數量一致（搜尋詞與料理細項一併套用，避免「有數字沒店家」）
+const kindCounts = computed(() => poolKindCounts(ALL_PLACES, props.slug, region.value, query.value))
+const sceneTagCounts = computed(() => poolSceneTagCounts(ALL_PLACES, props.slug, region.value, query.value))
+const regionCounts = computed(() =>
+  poolRegionCounts(ALL_PLACES, props.slug, kind.value, sceneTag.value, subKind.value, query.value)
+)
+// 數量為 0 的地區膠囊直接隱藏，不留停用的死按鈕（但若目前正選中該地區則保留以便取消）
+const visibleRegions = computed(() => regions.filter((r) => (regionCounts.value[r.id] || 0) > 0 || region.value === r.id))
+// 點選正餐／點心咖啡時才展開料理細項（平常顯示 ≥2 家；搜尋中顯示 ≥1 家）
 const subKindOptions = computed(() =>
-  sceneTag.value ? [] : poolSubKindOptions(ALL_PLACES, props.slug, kind.value, region.value)
+  sceneTag.value ? [] : poolSubKindOptions(ALL_PLACES, props.slug, kind.value, region.value, query.value, subKind.value)
 )
 
 type TopPill =

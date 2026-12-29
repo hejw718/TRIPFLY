@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { matchesSearch } from '~/utils/searchText'
 import { allPoolPlaces, poolCities, resolvePoolSlug } from '~/utils/poolBrowse'
 import { DEFAULT_OG_IMAGE, getDestinationCover } from '~/utils/cityCover'
@@ -39,8 +39,28 @@ useHead({
 const FLAGS: Record<string, string> = { 日本: '🇯🇵', 韓國: '🇰🇷', 台灣: '🇹🇼', 紐西蘭: '🇳🇿' }
 const flagOf = (country: string) => FLAGS[country] || '🌏'
 
-const cityQuery = ref('')
-const country = ref('all')
+const router = useRouter()
+const cityQuery = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const country = ref(typeof route.query.country === 'string' ? route.query.country : 'all')
+watch([cityQuery, country], ([qRaw, c]) => {
+  const q = qRaw.trim()
+  const next: Record<string, string> = {
+    ...(q ? { q } : {}),
+    ...(c && c !== 'all' ? { country: c } : {})
+  }
+  const curQ = typeof route.query.q === 'string' ? route.query.q : undefined
+  const curC = typeof route.query.country === 'string' ? route.query.country : undefined
+  if (curQ !== next.q || curC !== next.country) {
+    void router.replace({ query: next })
+  }
+})
+watch(
+  () => route.query,
+  (q) => {
+    cityQuery.value = typeof q.q === 'string' ? q.q : ''
+    country.value = typeof q.country === 'string' ? q.country : 'all'
+  }
+)
 const countryChips = computed(() => {
   const counts = new Map<string, number>()
   for (const c of cities) counts.set(c.country, (counts.get(c.country) || 0) + 1)

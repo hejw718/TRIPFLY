@@ -82,12 +82,14 @@ export function poolSubKindOf(place: PoolPlace, kind: 'meal' | 'snack'): Exclude
   return rules.find((r) => r.re.test(text))?.id || ''
 }
 
-/** 指定城市＋地區＋分類下，回傳有 ≥2 家店的料理細項（含自動判斷 10:30 前開門的「有早餐」） */
+/** 指定城市＋地區＋分類＋搜尋詞下，回傳符合的料理細項（平常顯示 ≥2 家；搜尋中顯示 ≥1 家，且保留目前選中的細項讓使用者看得出為何是 0） */
 export function poolSubKindOptions(
   places: PoolPlace[],
   slug: string,
   kind: PoolKind,
-  region?: string
+  region?: string,
+  query?: string,
+  activeSubKind?: PoolSubKind
 ): PoolSubKindOption[] {
   if (kind !== 'meal' && kind !== 'snack') return []
   const rules = kind === 'meal' ? MEAL_SUB_RULES : SNACK_SUB_RULES
@@ -98,17 +100,19 @@ export function poolSubKindOptions(
     if (region && region !== 'all' && poolRegionId(p) !== region) continue
     if (kind === 'meal' && !isPoolRestaurant(p)) continue
     if (kind === 'snack' && !isPoolSnack(p)) continue
+    if (!matchesPoolQuery(p, query)) continue
     if (opensBefore1030(p)) breakfastCount += 1
     const sub = poolSubKindOf(p, kind)
     if (sub) counts.set(sub, (counts.get(sub) || 0) + 1)
   }
+  const minCount = (query || '').trim() ? 1 : 2
   const out: PoolSubKindOption[] = []
-  if (breakfastCount >= 2) {
+  if (breakfastCount >= minCount || activeSubKind === 'breakfast') {
     out.push({ id: 'breakfast', label: '10:30 前有開', count: breakfastCount })
   }
   for (const r of rules) {
     const count = counts.get(r.id) || 0
-    if (count >= 2) out.push({ id: r.id, label: r.label, count })
+    if (count >= minCount || activeSubKind === r.id) out.push({ id: r.id, label: r.label, count })
   }
   return out
 }
@@ -431,12 +435,30 @@ export function placeHasSceneTag(place: Pick<Place, 'tags'>, slug: PoolSceneTagS
   return (place.tags || []).includes(label)
 }
 
-/** 地區膠囊上的數字（可先套分類與場景標籤，數字跟點下去看到的一致） */
+function matchesPoolQuery(p: PoolPlace, query?: string): boolean {
+  const q = (query || '').trim()
+  if (!q) return true
+  const hay = [
+    p.name,
+    p.localName || '',
+    p.summary,
+    p.tips || '',
+    p.category,
+    p.nearestStation || '',
+    p.cityName,
+    ...p.tags
+  ].join(' ')
+  return matchesSearch(hay, q)
+}
+
+/** 地區膠囊上的數字（套用分類、場景標籤、料理細項與搜尋詞，數字跟點下去看到的一致） */
 export function poolRegionCounts(
   places: PoolPlace[],
   slug: string,
   kind: PoolKind = 'all',
-  sceneTag: PoolSceneTagSlug = ''
+  sceneTag: PoolSceneTagSlug = '',
+  subKind: PoolSubKind = '',
+  query?: string
 ): Record<string, number> {
   const counts: Record<string, number> = { all: 0 }
   for (const r of poolRegionsFor(slug)) counts[r.id] = 0
@@ -445,7 +467,15 @@ export function poolRegionCounts(
     if (kind === 'meal' && !isPoolRestaurant(p)) continue
     if (kind === 'snack' && !isPoolSnack(p)) continue
     if (kind === 'spot' && (isPoolRestaurant(p) || isPoolSnack(p))) continue
+    if (subKind && (kind === 'meal' || kind === 'snack')) {
+      if (subKind === 'breakfast') {
+        if (!opensBefore1030(p)) continue
+      } else if (poolSubKindOf(p, kind) !== subKind) {
+        continue
+      }
+    }
     if (sceneTag && !placeHasSceneTag(p, sceneTag)) continue
+    if (!matchesPoolQuery(p, query)) continue
     counts.all += 1
     const id = poolRegionId(p)
     if (id) counts[id] += 1
@@ -453,16 +483,18 @@ export function poolRegionCounts(
   return counts
 }
 
-/** 分類膠囊上的數字。三類互斥，加起來等於全部（可先套地區） */
+/** 分類膠囊上的數字。三類互斥，加起來等於全部（套用地區與搜尋詞） */
 export function poolKindCounts(
   places: PoolPlace[],
   slug: string,
-  region?: string
+  region?: string,
+  query?: string
 ): Record<PoolKind, number> {
   const counts: Record<PoolKind, number> = { all: 0, spot: 0, meal: 0, snack: 0 }
   for (const p of places) {
     if (p.poolSlug !== slug) continue
     if (region && region !== 'all' && poolRegionId(p) !== region) continue
+    if (!matchesPoolQuery(p, query)) continue
     counts.all += 1
     if (isPoolRestaurant(p)) counts.meal += 1
     else if (isPoolSnack(p)) counts.snack += 1
@@ -471,11 +503,12 @@ export function poolKindCounts(
   return counts
 }
 
-/** 場景標籤膠囊上的數字（可先套地區，與點下去看到的數量一致） */
+/** 場景標籤膠囊上的數字（套用地區與搜尋詞，與點下去看到的數量一致） */
 export function poolSceneTagCounts(
   places: PoolPlace[],
   slug: string,
-  region?: string
+  region?: string,
+  query?: string
 ): Record<Exclude<PoolSceneTagSlug, ''>, number> {
   const counts: Record<Exclude<PoolSceneTagSlug, ''>, number> = {
     solo: 0,
@@ -486,6 +519,7 @@ export function poolSceneTagCounts(
   for (const p of places) {
     if (p.poolSlug !== slug) continue
     if (region && region !== 'all' && poolRegionId(p) !== region) continue
+    if (!matchesPoolQuery(p, query)) continue
     for (const item of POOL_SCENE_TAG_ITEMS) {
       if ((p.tags || []).includes(item.label)) counts[item.slug] += 1
     }
