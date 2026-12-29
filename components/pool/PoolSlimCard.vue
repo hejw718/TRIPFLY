@@ -129,10 +129,10 @@ const ticketLinks = computed(() =>
           </p>
         </button>
         <!-- 車站與花費是挑吃的重點；有花費的餐廳／點心正面不擠停留時間（收進展開詳情），景點沒花費才在正面顯示停留 -->
-        <div class="mt-0.5 flex items-center gap-x-1.5 gap-y-0.5 text-mini text-[#736862]">
+        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-mini text-[#736862]">
           <span
             v-if="shortStation"
-            class="inline-flex min-w-0 items-center gap-0.5 font-medium text-[#3D2C24]"
+            class="inline-flex max-w-[10rem] shrink-0 items-center gap-0.5 font-medium text-[#3D2C24]"
             :title="place.nearestStation"
           >
             <svg class="h-3 w-3 shrink-0 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -141,18 +141,15 @@ const ticketLinks = computed(() =>
             </svg>
             <span class="truncate">{{ shortStation }}</span>
           </span>
-          <span v-if="shortStation && (priceText || (!priceText && stayText) || badgeLabel)" aria-hidden="true" class="shrink-0">·</span>
           <span v-if="priceText" class="shrink-0 font-mono-num font-semibold text-[#3D2C24]">{{ priceText }}</span>
-          <span v-if="priceText && badgeLabel" aria-hidden="true" class="shrink-0">·</span>
           <span v-if="!priceText && stayText" class="shrink-0">{{ stayText }}</span>
-          <span v-if="!priceText && stayText && badgeLabel" aria-hidden="true" class="shrink-0">·</span>
-          <span class="shrink-0">{{ badgeLabel }}</span>
+          <span v-if="badgeLabel" class="shrink-0">{{ badgeLabel }}</span>
           <a
             v-if="mapLink"
             :href="mapLink.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="ml-0.5 shrink-0 font-semibold text-[#4A6B5D] hover:underline"
+            class="shrink-0 font-semibold text-[#4A6B5D] hover:underline"
           >
             地圖 ↗
           </a>

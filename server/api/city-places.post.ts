@@ -69,7 +69,9 @@ export default defineEventHandler(async (event) => {
   const apiKey = String(cfEnv.GEMINI_API_KEY || process.env.GEMINI_API_KEY || '').trim()
   if (!apiKey) return { places: [], source: 'no-key' }
   if (!(await reserveAiQuota(event, 'city-places'))) return { places: [], source: 'rate-limited' }
-  const model = String(cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()
+  const primaryModel = String(cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()
+  // 主模型偶發 503 過載或 429／逾時時，自動切備援模型重試，避免自訂國家產出 0 站空白行程
+  const candidateModels = [...new Set([primaryModel, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'])]
 
   const prompt = `你是旅遊編輯。請列出「${destination}」最值得去的景點與知名餐廳，給第一次去的台灣旅客。
 要求：
@@ -82,42 +84,54 @@ export default defineEventHandler(async (event) => {
 
   let drafts: AiPlaceDraft[] = []
   let truncated = false
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 25000)
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          // 30 筆中文資料很長，放寬輸出上限，避免回到一半被截斷
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 16384 }
-        }),
-        signal: controller.signal
+  let lastError: Record<string, any> = { places: [], source: 'gemini-error' }
+
+  for (let i = 0; i < candidateModels.length; i++) {
+    const model = candidateModels[i]
+    if (i > 0) await new Promise((r) => setTimeout(r, 400))
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), i === 0 ? 20000 : 18000)
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            // 30 筆中文資料很長，放寬輸出上限，避免回到一半被截斷
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 16384 }
+          }),
+          signal: controller.signal
+        }
+      )
+      if (!res.ok) {
+        await res.text().catch(() => '')
+        lastError = { places: [], source: 'gemini-error', status: res.status }
+        // 400/401/403 屬設定或權限錯誤，不必重試其他模型
+        if (res.status === 400 || res.status === 401 || res.status === 403) break
+        continue
       }
-    )
-    if (!res.ok) {
-      await res.text().catch(() => '')
-      return { places: [], source: 'gemini-error', status: res.status }
-    }
-    const data: any = await res.json()
-    const parsed = parseAiJsonArray(geminiResponseText(data))
-    if (!parsed) {
-      return {
-        places: [],
-        source: 'gemini-parse-error',
-        finishReason: String(data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || '')
+      const data: any = await res.json()
+      const parsed = parseAiJsonArray(geminiResponseText(data))
+      if (!parsed || !parsed.items.length) {
+        lastError = {
+          places: [],
+          source: 'gemini-parse-error',
+          finishReason: String(data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || '')
+        }
+        continue
       }
+      drafts = parsed.items as AiPlaceDraft[]
+      truncated = parsed.truncated
+      break
+    } catch (err: any) {
+      lastError = { places: [], source: err?.name === 'AbortError' ? 'gemini-timeout' : 'gemini-fetch-error' }
+    } finally {
+      clearTimeout(timer)
     }
-    drafts = parsed.items as AiPlaceDraft[]
-    truncated = parsed.truncated
-  } catch (err: any) {
-    return { places: [], source: err?.name === 'AbortError' ? 'gemini-timeout' : 'gemini-fetch-error' }
-  } finally {
-    clearTimeout(timer)
   }
+  if (!drafts.length) return lastError
 
   // 座標由 Gemini 直接給（逐一查地圖太慢），用全體中位數當城市中心驗證：
   // 離中心超過 100km 的視為給錯座標丟掉；沒給座標的才查地圖補
