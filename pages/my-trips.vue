@@ -332,7 +332,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         v-model="searchQuery"
         type="search"
         placeholder="搜尋行程名稱或目的地，例如：釜山、四國"
-        class="min-h-[44px] min-w-0 flex-1 basis-64 rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-5 py-2.5 text-body text-[#3D2C24] placeholder:text-[#A89C90] focus:border-[#3D2C24] focus:outline-none"
+        class="min-h-[44px] min-w-0 flex-1 basis-64 rounded-full border-[1.5px] border-[#3D2C24] bg-white px-5 py-2.5 text-body text-[#3D2C24] shadow-[0_3px_0_#3D2C24] placeholder:text-[#A89C90] focus:outline-none focus:ring-2 focus:ring-[#4A6B5D]/40"
       />
       <!-- 上架狀態篩選：有上架過的行程才需要分（全部都沒上架時篩選沒意義） -->
       <div v-if="authUser && publishedCount > 0" class="flex flex-wrap gap-2" role="group" aria-label="依上架狀態篩選">
@@ -424,6 +424,7 @@ async function copyCollabLink(trip: MyTripSummary) {
         v-for="trip in filteredTrips"
         :key="trip.id"
         class="doodle-card doodle-press flex min-w-0 flex-col overflow-hidden"
+        :class="openMenuTripId === trip.id ? 'relative z-20' : ''"
       >
         <div class="relative border-b-[1.5px] border-[#3D2C24] bg-[#F2EFE9]">
           <NuxtLink :to="`/planner/${trip.id}`" class="block" tabindex="-1" aria-hidden="true">
@@ -490,7 +491,7 @@ async function copyCollabLink(trip: MyTripSummary) {
                 role="menuitem"
                 class="flex min-h-[44px] w-full items-center px-4 text-left text-desc font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
                 :aria-label="`從我的行程移除「${trip.title}」`"
-                @click="handleDeleteTrip(trip)"
+                @click.stop="handleDeleteTrip(trip)"
                 @keydown.escape="openMenuTripId = ''"
               >
                 從我的行程移除

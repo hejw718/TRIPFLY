@@ -46,10 +46,10 @@ const creating = ref(route.query.new === "1");
       </section>
 
       <!-- 還沒有帳本 -->
-      <div v-else class="mt-6 rounded-[20px] border border-dashed border-[#C5D8CC] bg-white p-5 text-center" data-testid="split-empty">
-        <p class="text-body text-[#3D2C24]">還沒有帳本</p>
+      <div v-else class="mt-6 rounded-[20px] border-[1.5px] border-dashed border-[#3D2C24] bg-white p-6 text-center" data-testid="split-empty">
+        <p class="text-body font-bold text-[#3D2C24]">還沒有帳本</p>
         <p class="text-desc mt-1 text-[#736862]">開一本，把連結傳給旅伴，大家都能記帳。</p>
-        <button type="button" class="btn btn-brand btn-pill btn-sm btn-h-sm mt-3 font-medium" data-testid="split-open-create" @click="creating = true">＋ 開新帳本</button>
+        <button type="button" class="btn-ink doodle-press mt-4 h-10 px-6 text-label font-bold" data-testid="split-open-create" @click="creating = true">＋ 開新帳本</button>
       </div>
 
       <p v-if="!mine.user.value" class="text-desc mt-4 text-[#736862]" data-testid="split-index-login">

@@ -59,7 +59,7 @@ const toneClass = { pay: "text-[#9A3E20]", receive: "text-[#4A6B5D]", done: "tex
       <summary v-if="group.key === 'settled'" class="text-desc cursor-pointer list-none px-1 py-1 text-[#736862] hover:text-[#3D2C24]">
         已結清 {{ group.list.length }} 本 <span class="inline-block transition-transform group-open:rotate-180">▾</span>
       </summary>
-      <ul class="divide-y divide-[#F4F0E8] overflow-hidden rounded-[20px] border border-[#EDE6DA] bg-white" :class="gi ? 'mt-2' : ''">
+      <ul class="divide-y divide-[#EDE6DA] overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-white shadow-[0_3px_0_#3D2C24]" :class="gi ? 'mt-2' : ''">
         <li v-for="b in group.list" :key="b.id" class="flex items-center">
           <NuxtLink :to="`/split/${b.id}`" class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 hover:bg-[#FBF9F5]">
             <span class="min-w-0 flex-1">
