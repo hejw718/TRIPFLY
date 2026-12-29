@@ -3773,6 +3773,7 @@ function onAlertAction(key: "rain-swap") {
           </button>
 
           <button
+            v-if="plannerStep !== 4"
             type="button"
             class="max-sm:!hidden sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[#3D2C24] bg-white hover:bg-[#F6F1E7] disabled:opacity-60 text-[#3D2C24] font-bold px-4 transition-colors btn-h-sm whitespace-nowrap"
             :disabled="creatingCloudTrip"
@@ -3823,6 +3824,7 @@ function onAlertAction(key: "rain-swap") {
               class="text-desc absolute right-0 mt-2 w-52 rounded-xl bg-white border border-[#DDD3C4] shadow-lg py-1.5 z-30"
             >
               <button
+                v-if="plannerStep !== 4"
                 type="button"
                 class="sm:hidden w-full px-3.5 py-2 text-left text-[#3D2C24] hover:bg-[#FAF8F3]"
                 @click="showMoreActions = false; handleShareReadonly()"
