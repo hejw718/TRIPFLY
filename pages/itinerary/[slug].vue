@@ -1361,9 +1361,9 @@ const hasSameRegionRelated = computed(() =>
     <nav
       id="itinerary-quick-nav"
       aria-label="行程段落快速跳轉"
-      class="sticky top-[97px] sm:top-[105px] md:top-[72px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#FAF8F3]/95 backdrop-blur border-b border-[#DDD3C4]"
+      class="sticky top-[110px] sm:top-[118px] md:top-[73px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 mb-8 bg-[#FAF8F3]/95 backdrop-blur border-b border-[#DDD3C4]"
     >
-      <div class="flex items-center gap-6 overflow-x-auto no-scrollbar pt-2 text-label">
+      <div class="flex items-center gap-6 overflow-x-auto no-scrollbar pt-2.5 text-label">
         <button
           type="button"
           data-quick-tab="route-overview"
