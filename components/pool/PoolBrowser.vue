@@ -314,45 +314,36 @@ onBeforeUnmount(() => {
 <template>
   <div class="pb-6">
     <!-- 標題列 + 我要投稿入口（手機版把地點數/排序與投稿按鈕排同行，省掉一整行高度） -->
-    <div class="mt-0.5 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-2">
-      <div class="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3">
-        <h1 class="text-page font-bold text-[#3D2C24]">{{ props.title }}</h1>
-        <div class="flex items-center justify-between gap-2">
-          <p v-if="city" class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-label text-[#736862]">
-            <span>
-              <span class="font-mono-num font-medium text-[#3D2C24]">{{ rows.length }}</span> 個地點
-              <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
-            </span>
-            <span aria-hidden="true">・</span>
-            <button
-              type="button"
-              :aria-pressed="newestFirst"
-              class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
-              :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
-              @click="newestFirst = !newestFirst"
-            >
-              {{ newestFirst ? '最新加入' : '照地區排' }}
-              <span aria-hidden="true">⇅</span>
-            </button>
-          </p>
+    <div class="mt-0.5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-2">
+      <h1 class="text-page font-bold text-[#3D2C24]">{{ props.title }}</h1>
+      <div class="flex items-center justify-between gap-2 sm:flex-1">
+        <p v-if="city" class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-label text-[#736862]">
+          <span>
+            <span class="font-mono-num font-medium text-[#3D2C24]">{{ rows.length }}</span> 個地點
+            <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
+          </span>
+          <span aria-hidden="true">・</span>
           <button
             type="button"
-            class="btn-line doodle-press inline-flex h-8 shrink-0 items-center gap-1 px-2.5 text-mini font-semibold sm:hidden"
-            @click="submitOpen = true"
+            :aria-pressed="newestFirst"
+            class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
+            :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
+            @click="newestFirst = !newestFirst"
           >
-            <span aria-hidden="true">✍️</span>
-            <span>推愛店</span>
+            {{ newestFirst ? '最新加入' : '照地區排' }}
+            <span aria-hidden="true">⇅</span>
           </button>
-        </div>
+        </p>
+        <button
+          type="button"
+          class="btn-line doodle-press h-8 shrink-0 gap-1 px-2.5 text-mini font-semibold sm:ml-auto sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-label"
+          @click="submitOpen = true"
+        >
+          <span aria-hidden="true">✍️</span>
+          <span class="sm:hidden">推愛店</span>
+          <span class="hidden sm:inline">推一間私藏愛店</span>
+        </button>
       </div>
-      <button
-        type="button"
-        class="btn-line doodle-press hidden h-9 shrink-0 items-center gap-1.5 px-3.5 text-label font-semibold sm:inline-flex"
-        @click="submitOpen = true"
-      >
-        <span aria-hidden="true">✍️</span>
-        <span>推一間私藏愛店</span>
-      </button>
     </div>
 
     <!-- 搜尋框 + 地區／主要車站下拉選單（手機與桌機都排同行，省掉一排高度） -->
