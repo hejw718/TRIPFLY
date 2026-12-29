@@ -56,7 +56,8 @@ function goPoster(i: number, user = false) {
 }
 const previewPoster = ref<ShowcasePoster | null>(null)
 
-// 自動輪播：3 秒換一款；使用者滑動/點點/開預覽時暫停 8 秒；reduced-motion 與頁面不在前景不播
+// 自動輪播：僅手機窄螢幕每 3 秒換一款（桌機一次已露出多張，自動捲動容易把最左張切半，改由左右箭頭切換）；
+// 使用者滑動/點點/開預覽時暫停 8 秒；reduced-motion 與頁面不在前景不播
 let autoTimer: ReturnType<typeof setInterval> | null = null
 let pauseUntil = 0
 function pauseAutoplay() { pauseUntil = Date.now() + 8000 }
@@ -64,6 +65,7 @@ function startAutoplay() {
   if (typeof window === 'undefined') return
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   autoTimer = setInterval(() => {
+    if (window.innerWidth >= 640) return
     if (document.hidden || previewPoster.value || Date.now() < pauseUntil) return
     goPoster((activePoster.value + 1) % POSTERS.length)
   }, 3000)
@@ -122,7 +124,7 @@ function startWithPoster() {
         v-for="p in POSTERS"
         :key="p.id"
         type="button"
-        class="showcase-poster group relative shrink-0 snap-center overflow-hidden rounded-[22px] border-[2.5px] border-[#3D2C24] bg-[#FAF8F3] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E6C4]"
+        class="showcase-poster group relative shrink-0 snap-start overflow-hidden rounded-[22px] border-[2.5px] border-[#3D2C24] bg-[#FAF8F3] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E6C4]"
         :aria-label="`放大預覽：${p.name}（${p.city}）`"
         @click="openPreview(p)"
       >

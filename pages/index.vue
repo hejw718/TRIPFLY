@@ -164,14 +164,14 @@ function goSplitFromHome() {
   <div class="home-doodle bg-[#FAF7F0] text-[#3D2C24]">
     <!-- 1. Hero：左標題副標主按鈕，右既有插畫＋路線虛線（設計圖排版） -->
     <section class="home-hero-paper">
-      <div class="mx-auto max-w-6xl px-5 pb-6 pt-7 sm:px-8 sm:pb-10 sm:pt-11">
-        <div class="relative flex items-start justify-between gap-2">
+      <div class="mx-auto max-w-6xl px-5 pb-6 pt-6 sm:px-8 sm:pb-10 sm:pt-7">
+        <div class="relative flex items-start justify-between gap-2 md:mx-auto md:max-w-4xl md:items-center md:gap-10">
           <div class="relative z-10 min-w-0">
-            <h1 class="text-[40px] font-black leading-[1.15] tracking-tight sm:text-[56px]">
+            <h1 class="text-[40px] font-black leading-[1.15] tracking-tight sm:text-[52px]">
               直直走，<br>
               <span class="hero-mark-butter">不回頭。</span>
             </h1>
-            <p class="mt-4 text-body leading-relaxed text-[#5C4A3E]">
+            <p class="mt-3.5 text-body leading-relaxed text-[#5C4A3E]">
               不用再重查地圖、自己美編。<br>
               把想去的地方交給我們，路線自動排好。
             </p>
@@ -184,7 +184,7 @@ function goSplitFromHome() {
               開始排行程
               <ArrowRightIcon class="!h-3.5 !w-3.5 !opacity-100" />
             </button>
-            <p class="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-mini font-medium text-[#736862]">
+            <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-mini font-medium text-[#736862]">
               <span>免登入</span>
               <span aria-hidden="true" class="text-[#D9CFC0]">|</span>
               <span>免費使用</span>
@@ -193,17 +193,17 @@ function goSplitFromHome() {
             </p>
           </div>
           <!-- 右側 IP：湯圓化薩摩耶舉手迎接，路線虛線＋圖釘串氛圍 -->
-          <div class="relative w-[34%] max-w-[150px] shrink-0 self-center sm:w-[36%] sm:max-w-[300px]" aria-hidden="true">
-            <svg class="absolute -top-5 left-0 w-full text-[#B9A88F] sm:-top-7" viewBox="0 0 320 60" fill="none">
+          <div class="relative w-[34%] max-w-[150px] shrink-0 self-center sm:w-[32%] sm:max-w-[232px]" aria-hidden="true">
+            <svg class="absolute -top-5 left-0 w-full text-[#B9A88F] sm:-top-6" viewBox="0 0 320 60" fill="none">
               <path d="M6 52 C 90 6, 210 58, 306 12" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" />
               <circle cx="52" cy="30" r="5" fill="#E26D5C" />
             </svg>
-            <img src="/illustrations/ip-samoyed-wave.webp" alt="" width="532" height="828" decoding="async" class="mx-auto block w-full pt-4 object-contain sm:pt-6" />
+            <img src="/illustrations/ip-samoyed-wave.webp" alt="" width="532" height="828" decoding="async" class="mx-auto block w-full pt-4 object-contain sm:pt-5" />
           </div>
         </div>
 
         <!-- 成品手冊深綠舞台（真實風格預覽，橫滑） -->
-        <div class="mt-7 sm:mt-9">
+        <div class="mt-6 sm:mt-5">
           <HomeHandbookShowcase @create="showCreateTrip = true" />
         </div>
       </div>
@@ -279,7 +279,7 @@ function goSplitFromHome() {
             探索景點餐廳 <ArrowRightIcon class="!opacity-100" />
           </NuxtLink>
         </div>
-        <img src="/illustrations/home/explore.webp" alt="" width="420" height="315" loading="lazy" decoding="async" aria-hidden="true" class="pointer-events-none absolute -right-3 bottom-0 hidden w-52 object-contain opacity-95 min-[560px]:block sm:w-64" />
+        <img src="/illustrations/home/explore.webp" alt="" width="420" height="315" loading="lazy" decoding="async" aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 hidden w-48 -translate-y-1/2 object-contain opacity-95 min-[560px]:block sm:right-8 sm:w-60" />
       </div>
     </section>
 
@@ -291,12 +291,12 @@ function goSplitFromHome() {
           全部城市 <ArrowRightIcon class="!opacity-100" />
         </NuxtLink>
       </div>
-      <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 no-scrollbar sm:mx-0 sm:px-0" data-testid="home-guide-cities">
+      <div class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-6 sm:gap-4 sm:overflow-visible sm:px-0" data-testid="home-guide-cities">
         <NuxtLink
           v-for="g in CITY_GUIDE_LINKS"
           :key="g.citySlug"
           :to="`/guides/${g.citySlug}`"
-          class="w-[104px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-white text-center shadow-[0_1px_4px_rgba(61,44,36,0.08)] transition-transform hover:-translate-y-0.5 sm:w-[128px]"
+          class="w-[104px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-white text-center shadow-[0_1px_4px_rgba(61,44,36,0.08)] transition-transform hover:-translate-y-0.5 sm:w-auto"
         >
           <img v-if="CITY_ILLUSTRATIONS[g.cityId]" :src="CITY_ILLUSTRATIONS[g.cityId]" alt="" width="420" height="315" loading="lazy" decoding="async" class="block aspect-[4/3] w-full bg-[#F6F1E7] object-contain px-2 pt-2" />
           <span class="block py-2.5 text-label font-bold">{{ g.label }}交通</span>
