@@ -551,7 +551,7 @@ function shortcut() {
           <div class="mt-4 rounded-2xl border border-[#E3DACB] bg-[#FFFDF9] p-4">
             <!-- 上：風格偏好，影響整趟怎麼排 -->
             <p class="text-label font-bold text-[#4A6B5D]">風格偏好 <span class="font-normal text-[#736862]">可複選</span></p>
-            <div class="-mx-4 mt-1.5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+            <div class="-mx-4 mt-1 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-4 py-1.5 no-scrollbar">
               <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip shrink-0 [height:32px] [min-height:32px]">
                 <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
                 <span>{{ selectedStyleIds.includes(style.id) ? '✓' : '+' }}</span>
@@ -560,7 +560,7 @@ function shortcut() {
             </div>
             <div v-if="!mustDoOptions.length && !isCustomDestination" class="mt-3">
               <p class="text-desc text-[#736862]">{{ travelMonth }} 月想玩的類型</p>
-              <div class="-mx-4 mt-1.5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+              <div class="-mx-4 mt-1 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-4 py-1.5 no-scrollbar">
                 <label v-for="tag in cityAvailableTags" :key="`tag-${tag.id}`" class="chip shrink-0 [height:32px] [min-height:32px]">
                   <input type="checkbox" :checked="selectedInterestIds.includes(tag.id)" class="chip-input" @change="toggleInterestTag(tag.id)" />
                   <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>

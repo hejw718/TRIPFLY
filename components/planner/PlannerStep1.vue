@@ -207,7 +207,7 @@ const customDestinationInfo = computed(() => {
           <h3 class="text-card font-bold text-[#3D2C24]">這趟想怎麼玩<span class="text-desc ml-1 font-normal text-[#736862]">（可複選）</span></h3>
           <p class="text-desc mt-0.5 text-[#736862]">你選的必去照排，這裡是其餘空檔要偏向哪一種</p>
           <p class="text-label mt-3 font-bold text-[#4A6B5D]">風格偏好</p>
-          <div class="-mx-4 mt-1.5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+          <div class="-mx-4 mt-1 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-4 py-1.5 no-scrollbar">
             <label v-for="style in TRAVEL_STYLES" :key="style.id" class="chip shrink-0 [height:32px] [min-height:32px]">
               <input type="checkbox" :checked="state.travelStyles?.includes(style.id)" :disabled="readonly" class="chip-input" @change="emit('toggleStyle', style.id)" />
               <span>{{ state.travelStyles?.includes(style.id) ? '✓' : '+' }}</span>
@@ -216,7 +216,7 @@ const customDestinationInfo = computed(() => {
           </div>
           <template v-if="interestTags.length">
             <p class="text-label mt-4 font-bold text-[#4A6B5D]">想玩的類型</p>
-            <div class="-mx-4 mt-1.5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+            <div class="-mx-4 mt-1 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-4 py-1.5 no-scrollbar">
               <label v-for="tag in interestTags" :key="`interest-${tag.id}`" class="chip shrink-0 [height:32px] [min-height:32px]">
                 <input type="checkbox" :checked="state.interestIds?.includes(tag.id)" :disabled="readonly" class="chip-input" @change="emit('toggleInterest', tag.id)" />
                 <span>{{ state.interestIds?.includes(tag.id) ? '✓' : '+' }}</span>
