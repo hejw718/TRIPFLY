@@ -217,9 +217,7 @@ function startWithPoster() {
           <div v-else-if="p.id === 'kawaii-craft'" class="flex h-full flex-col justify-between bg-[#FFFDF7] text-[#3D2C24]">
             <div>
               <div class="airmail-stripe" />
-              <div class="px-3 pt-2.5">
-                <img src="/illustrations/themes/kawaii-craft.jpg" alt="" class="block h-44 w-full object-contain mix-blend-multiply" loading="eager" decoding="async" />
-              </div>
+              <img src="/illustrations/themes/kawaii-craft.jpg" alt="" class="block h-44 w-full object-cover mix-blend-multiply" loading="eager" decoding="async" />
               <div class="space-y-3 p-4">
                 <div class="grid grid-cols-12 gap-3 pt-1">
                   <div class="col-span-7 space-y-2.5 border-r border-dashed border-[#3D2C24]/25 pr-3">

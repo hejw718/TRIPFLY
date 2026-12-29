@@ -84,10 +84,8 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
   <!-- ================= Q版文創（粗圓線條＋航空明信片雙欄背面感） ================= -->
   <div v-else-if="theme === 'kawaii-craft'" class="style-card bg-[#FFFDF7] text-[#3D2C24]" data-style-card="kawaii-craft">
     <div class="kw-airmail" aria-hidden="true" />
-    <div class="p-4 space-y-3.5">
-      <div v-if="heroIllustration" class="-mx-1">
-        <img :src="heroIllustration" alt="" aria-hidden="true" class="block h-44 w-full object-contain mix-blend-multiply" />
-      </div>
+    <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="block w-full h-auto mix-blend-multiply" />
+    <div class="p-4 pt-3 space-y-3.5">
 
       <header class="grid grid-cols-12 items-start gap-2.5 border-b border-dashed border-[#3D2C24]/25 pb-3">
         <div class="col-span-8 min-w-0 space-y-1">
