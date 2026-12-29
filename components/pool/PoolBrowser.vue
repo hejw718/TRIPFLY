@@ -142,7 +142,7 @@ const rows = computed(() => {
 // 不再用近郊半徑重複拆第二次（避免山中湖／御殿場超出河口湖 12km 圓半徑，畫面上出現兩個「富士山・河口湖」）。
 // 沒定義地區分組的城市（如釜山、濟州島）才用 splitPoolByArea 拆市區與近郊。
 const splitAreas = computed(() =>
-  query.value.trim() || regions.value.length > 0
+  query.value.trim() || regions.length > 0
     ? { city: rows.value, areas: [] as Array<{ label: string; rows: PoolPlace[] }> }
     : splitPoolByArea(rows.value)
 )
