@@ -521,32 +521,15 @@ function handleOpenPrintPage() {
         @click="($event.target as HTMLTextAreaElement).select()"
       />
 
-      <!-- 單欄由高頻到低頻：① 傳連結 → ② 選樣子＋預覽＋存成圖片 → ③ 共編 → ④ 文字版 → ⑤ 更多（收合） -->
+      <!-- 精簡四層：① 挑個樣子・存成圖片 → ② 傳連結給旅伴（看／共編並排）→ ③ 公開到精選行程（外露）→ ④ 其他格式一排 -->
       <div class="divide-y divide-[#EDE6DA]">
-        <!-- 1. 最高頻主動作：傳連結給旅伴看 -->
-        <div class="flex items-center justify-between gap-3 pb-4">
-          <div class="min-w-0">
-            <p class="text-card font-bold text-[#3D2C24]">傳連結給旅伴看</p>
-            <p class="text-desc text-[#736862]">
-              {{ sharedLinkMessage || '點開就能看，你改行程他那邊也會更新，沒網路也打得開' }}
-            </p>
-          </div>
-          <button
-            type="button"
-            class="btn-ink doodle-press h-9 shrink-0 px-4 text-desc"
-            @click="handleShareHandbookLink"
-          >
-            複製連結
-          </button>
-        </div>
-
-        <!-- 2. 選個樣子・存成圖片：左選（手機1排／桌機2排上下捲動）× 右即時預覽畫面 -->
-        <div class="py-4 space-y-3">
+        <!-- 1. 挑個樣子・存成圖片：左選（手機1排／桌機2排上下捲動）× 右即時預覽畫面 -->
+        <div class="pb-4 space-y-3">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-card font-bold text-[#3D2C24]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '選個樣子・存成圖片' }}</p>
+              <p class="text-card font-bold text-[#3D2C24]">{{ isDayMode ? `存成圖片（第 ${selectedDayNumber} 天）` : '挑個樣子・存成圖片' }}</p>
               <p class="text-desc text-[#736862]">
-                {{ pngDoneMessage || '左邊挑風格，右邊即時預覽，手冊和圖片一起換' }}
+                {{ pngDoneMessage || '手冊和圖片一起換樣子' }}
               </p>
             </div>
             <button
@@ -767,65 +750,54 @@ function handleOpenPrintPage() {
           </div>
         </div>
 
-        <!-- 3. 規劃器傳入：邀旅伴一起改（共編連結） -->
-        <slot name="share-links" />
-
-        <!-- 4. 複製文字版 -->
-        <div class="flex items-center justify-between gap-3 py-3.5">
-          <div class="min-w-0">
-            <p class="text-card font-bold text-[#3D2C24]">複製文字版</p>
+        <!-- 2. 傳連結給旅伴（手冊連結與共編連結並排，一句話看懂差別） -->
+        <div class="py-4 space-y-2.5">
+          <div>
+            <p class="text-card font-bold text-[#3D2C24]">傳連結給旅伴</p>
             <p class="text-desc text-[#736862]">
-              {{ copiedText ? '✓ 複製好了，貼到 LINE 就好' : '貼到 LINE 群組，大家直接看' }}
+              {{ sharedLinkMessage || '手冊連結只能看且會自動更新；共編連結可免登入一起改' }}
             </p>
           </div>
-          <button
-            type="button"
-            class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-            @click="handleCopyLineText"
-          >
-            {{ copiedText ? '✓ 已複製' : '複製' }}
-          </button>
-        </div>
-
-        <!-- 5. 低頻功能全部收進「更多」：公開到精選行程、Excel、列印／PDF -->
-        <div class="pt-3.5 space-y-3">
-          <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-card font-bold text-[#3D2C24]">更多</p>
-              <p class="text-desc text-[#736862]">公開行程・Excel・列印／PDF</p>
-            </div>
+          <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="text-desc h-9 shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-              :aria-expanded="showOtherFormats"
-              @click="showOtherFormats = !showOtherFormats"
+              class="btn-ink doodle-press h-10 flex-1 min-w-[140px] px-4 text-label"
+              @click="handleShareHandbookLink"
             >
-              {{ showOtherFormats ? '收合' : '展開' }}
+              複製手冊連結
             </button>
+            <slot name="share-links" />
           </div>
-          <div v-if="showOtherFormats" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                class="text-desc h-9 px-3 rounded-full border border-[#DDD3C4] bg-white hover:bg-[#FAF8F3] font-semibold text-[#3D2C24] transition-colors disabled:opacity-60"
-                :disabled="exportingExcel"
-                @click="handleExportExcel"
-              >
-                {{ exportingExcel ? '產生 Excel 中…' : exportedExcelDone ? '✓ 已下載 Excel' : '下載 Excel' }}
-              </button>
-              <button
-                type="button"
-                class="text-desc h-9 px-3 rounded-full border border-[#DDD3C4] bg-white hover:bg-[#FAF8F3] font-semibold text-[#3D2C24] transition-colors"
-                @click="handleOpenPrintPage"
-              >
-                列印／存成 PDF
-              </button>
-            </div>
-            <!-- 規劃器傳入：公開到精選行程（低頻，收在更多裡） -->
-            <div class="border-t border-[#EDE6DA]">
-              <slot name="publish" />
-            </div>
-          </div>
+        </div>
+
+        <!-- 3. 公開到精選行程（外露不折疊，直接從這裡公開／更新） -->
+        <slot name="publish" />
+
+        <!-- 4. 其他匯出格式：一排輕量小按鈕，不佔多行說明 -->
+        <div class="pt-3.5 flex flex-wrap items-center gap-2">
+          <span class="text-mini font-semibold text-[#736862]">其他格式</span>
+          <button
+            type="button"
+            class="h-8 rounded-full border border-[#DDD3C4] bg-white px-3 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            @click="handleCopyLineText"
+          >
+            {{ copiedText ? '✓ 已複製純文字' : '複製純文字' }}
+          </button>
+          <button
+            type="button"
+            class="h-8 rounded-full border border-[#DDD3C4] bg-white px-3 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24] disabled:opacity-60"
+            :disabled="exportingExcel"
+            @click="handleExportExcel"
+          >
+            {{ exportingExcel ? '產生中…' : exportedExcelDone ? '✓ 已下載 Excel' : '下載 Excel' }}
+          </button>
+          <button
+            type="button"
+            class="h-8 rounded-full border border-[#DDD3C4] bg-white px-3 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            @click="handleOpenPrintPage"
+          >
+            列印／PDF
+          </button>
         </div>
       </div>
     </div>

@@ -4732,23 +4732,18 @@ function onAlertAction(key: "rain-swap") {
             @update:season-style="(s) => { if (!isReadonly) state.handbookSeasonStyle = s ?? 'off'; }"
           >
             <template #share-links>
-              <div v-if="creatingCloudTrip" class="py-3.5">
-                <LoadingSpinner size="sm" label="正在準備共編連結…" />
+              <div v-if="creatingCloudTrip" class="inline-flex h-10 items-center px-2">
+                <LoadingSpinner size="sm" label="準備共編連結…" />
               </div>
-              <div v-else-if="collabEditShareUrl" class="flex items-center justify-between gap-3 py-3.5">
-                <div class="min-w-0">
-                  <p class="text-card font-bold text-[#3D2C24]">邀旅伴一起改</p>
-                  <p class="text-desc text-[#736862]">免登入一起改，只傳給信任的旅伴</p>
-                </div>
-                <button
-                  type="button"
-                  class="text-desc h-9 shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-4 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-                  :aria-label="`複製共編連結 ${collabEditShareUrl}`"
-                  @click="copyCloudLink('collab')"
-                >
-                  {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製" }}
-                </button>
-              </div>
+              <button
+                v-else-if="collabEditShareUrl"
+                type="button"
+                class="btn-line doodle-press h-10 flex-1 min-w-[140px] px-4 text-label font-semibold"
+                :aria-label="`複製共編連結 ${collabEditShareUrl}`"
+                @click="copyCloudLink('collab')"
+              >
+                {{ copiedLinkType === "collab" ? "✓ 已複製共編連結" : "複製共編連結" }}
+              </button>
             </template>
             <template #publish>
               <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
