@@ -55,6 +55,7 @@ import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
+import PlannerTripSwitcherSheet from "~/components/planner/PlannerTripSwitcherSheet.vue";
 import PlannerWishPoolSheet from "~/components/planner/PlannerWishPoolSheet.vue";
 import PlannerSplitSheet from "~/components/planner/PlannerSplitSheet.vue";
 import { useTripWishes } from "~/composables/useTripWishes";
@@ -3725,8 +3726,8 @@ function onAlertAction(key: "rain-swap") {
               />
             </div>
 
-            <!-- 多行程切換：收進標題旁的輕暖米膠囊，不再單獨佔一整行高度 -->
-            <div v-if="!isReadonly" class="relative shrink-0 pt-0.5 sm:pt-0">
+            <!-- 多行程切換：點擊開啟全站統一的 BottomSheet（含搜尋框與並排底部按鈕） -->
+            <div v-if="!isReadonly" class="shrink-0 pt-0.5 sm:pt-0">
               <button
                 type="button"
                 class="text-mini sm:text-desc inline-flex items-center gap-1 rounded-full bg-[#F2EFE9] hover:bg-[#E7E1D6] px-3 py-1 font-semibold text-[#5C4A3E] hover:text-[#3D2C24] transition-colors whitespace-nowrap"
@@ -3738,101 +3739,15 @@ function onAlertAction(key: "rain-swap") {
                 <ChevronIcon :open="showTripsSwitcher" />
               </button>
 
-              <div
-                v-if="showTripsSwitcher"
-                class="text-desc absolute right-0 sm:left-0 sm:right-auto top-full mt-2 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl bg-white border border-[#DDD3C4] shadow-xl py-2 z-40"
-              >
-                <div class="px-3.5 py-1.5 flex items-center justify-between border-b border-[#EDE6DA]">
-                  <span class="font-semibold text-[#3D2C24]">我的行程</span>
-                  <button
-                    type="button"
-                    class="text-[#736862] hover:text-[#3D2C24] btn-h-sm btn-icon-sm"
-                    aria-label="關閉行程切換"
-                    @click="showTripsSwitcher = false; openTripMenuId = ''"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <ul class="max-h-64 overflow-y-auto divide-y divide-[#F4F0E8]">
-                  <li
-                    v-for="trip in savedTripsList"
-                    :key="`saved-trip-${trip.id}`"
-                    class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-2 hover:bg-[#FAF8F3] transition-colors"
-                    :class="
-                      trip.id === (cloudTripId || plannerId)
-                        ? 'bg-[#DCEFE0]/45'
-                        : ''
-                    "
-                  >
-                    <button
-                      type="button"
-                      class="flex-1 min-w-0 text-left space-y-0.5"
-                      @click="switchToSavedTrip(trip.id)"
-                    >
-                      <p class="font-semibold text-[#3D2C24] min-w-0 break-words flex items-center gap-1.5">
-                        <span class="min-w-0 break-words">{{ trip.title }}</span>
-                        <span
-                          v-if="trip.id === (cloudTripId || plannerId)"
-                          class="text-mini shrink-0 rounded-full bg-[#233034] text-[#FAF8F3] px-1.5 py-0.5"
-                        >
-                          目前
-                        </span>
-                      </p>
-                      <p class="text-desc font-mono-num text-[#736862]">
-                        {{ trip.daysCount }} 天 · {{ trip.stopsCount }} 站
-                        <span v-if="trip.startDate"> · {{ trip.startDate }}</span>
-                        <span v-if="trip.isCloud" class="text-[#4A6B5D] ml-1">☁</span>
-                      </p>
-                    </button>
-                    <!-- 移除收進 ⋯（與我的行程頁一致），不在每列直接放 ×，避免切換行程時誤觸 -->
-                    <button
-                      type="button"
-                      class="shrink-0 inline-flex items-center justify-center rounded-full text-base leading-none text-[#736862] hover:bg-[#EDE6DA] hover:text-[#3D2C24] btn-h-sm btn-icon-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
-                      :aria-label="`「${trip.title}」的更多操作`"
-                      aria-haspopup="menu"
-                      :aria-expanded="openTripMenuId === trip.id"
-                      @click.stop="toggleTripMenu(trip.id)"
-                      @keydown.escape="openTripMenuId = ''"
-                    >
-                      ⋯
-                    </button>
-                    <div
-                      v-if="openTripMenuId === trip.id"
-                      role="menu"
-                      class="basis-full mt-2 overflow-hidden rounded-xl border border-[#DDD3C4] bg-white"
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        class="text-desc flex min-h-[40px] w-full items-center px-3 text-left font-medium text-[#B84A27] transition-colors hover:bg-[#FBF1ED] focus-visible:outline-none focus-visible:bg-[#FBF1ED]"
-                        :aria-label="`從我的行程移除「${trip.title}」`"
-                        @click.stop="deleteSavedTrip(trip.id)"
-                        @keydown.escape="openTripMenuId = ''"
-                      >
-                        從我的行程移除
-                      </button>
-                    </div>
-                  </li>
-                </ul>
-
-                <div class="px-3 pt-2 mt-1 border-t border-[#EDE6DA] space-y-2">
-                  <NuxtLink
-                    to="/my-trips"
-                    class="flex w-full items-center justify-center rounded-full border border-[#3D2C24] font-semibold text-[#3D2C24] transition-colors hover:bg-[#233034] hover:text-white btn-h-md"
-                    @click="showTripsSwitcher = false"
-                  >
-                    查看全部我的行程 <ArrowRightIcon />
-                  </NuxtLink>
-                  <button
-                    type="button"
-                    class="btn btn-brand btn-pill w-full font-medium btn-sm btn-h-sm"
-                    @click="createBrandNewTrip"
-                  >
-                    ＋ 新增一份全新空白行程
-                  </button>
-                </div>
-              </div>
+              <PlannerTripSwitcherSheet
+                :open="showTripsSwitcher"
+                :trips="savedTripsList"
+                :current-trip-id="cloudTripId || plannerId"
+                @close="showTripsSwitcher = false; openTripMenuId = ''"
+                @select="switchToSavedTrip"
+                @delete="deleteSavedTrip"
+                @create="createBrandNewTrip"
+              />
             </div>
           </div>
 
