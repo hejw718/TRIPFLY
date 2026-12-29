@@ -31,8 +31,18 @@ useSeoMeta({
   ogImage: DEFAULT_OG_IMAGE,
   twitterImage: DEFAULT_OG_IMAGE
 })
-useHead({
-  link: [{ rel: 'canonical', href: `${siteUrl}/pool` }]
+useHead(() => {
+  const qs = new URLSearchParams()
+  if (import.meta.client) {
+    for (const [k, v] of Object.entries(route.query)) {
+      const val = Array.isArray(v) ? v[0] : v
+      if (typeof val === 'string' && val) qs.set(k, val)
+    }
+  }
+  const canonicalHref = qs.toString() ? `${siteUrl}/pool?${qs.toString()}` : `${siteUrl}/pool`
+  return {
+    link: [{ rel: 'canonical', href: canonicalHref }]
+  }
 })
 
 // 國家膠囊依實際資料算，不寫死：池子目前沒有台灣，寫死會出現一個永遠 0 的分頁

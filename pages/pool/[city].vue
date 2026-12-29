@@ -29,9 +29,18 @@ useSeoMeta({
   twitterImage: getOgCoverImage(city.cityName, slug)
 })
 
-useHead({
-  link: [{ rel: 'canonical', href: pageUrl }],
-  script: [
+useHead(() => {
+  const qs = new URLSearchParams()
+  if (import.meta.client) {
+    for (const [k, v] of Object.entries(route.query)) {
+      const val = Array.isArray(v) ? v[0] : v
+      if (typeof val === 'string' && val) qs.set(k, val)
+    }
+  }
+  const canonicalHref = qs.toString() ? `${pageUrl}?${qs.toString()}` : pageUrl
+  return {
+    link: [{ rel: 'canonical', href: canonicalHref }],
+    script: [
     {
       type: 'application/ld+json',
       innerHTML: JSON.stringify({
@@ -65,8 +74,9 @@ useHead({
           { '@type': 'ListItem', position: 3, name: city.cityName, item: pageUrl }
         ]
       })
-    }
-  ]
+      }
+    ]
+  }
 })
 </script>
 
