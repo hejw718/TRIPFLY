@@ -11,6 +11,7 @@ import { breadcrumbDestinationLabel } from '~/utils/breadcrumbLabel'
 import { CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
 
 const route = useRoute()
+const router = useRouter()
 const { trackEvent } = useAnalytics()
 
 const citySlug = computed(() => String(route.params.city || ''))
@@ -67,8 +68,6 @@ const heroIllustration = computed(() =>
 )
 
 type GuideTabId = 'airport' | 'passes' | 'areas' | 'coupons'
-const activeTab = ref<GuideTabId>('airport')
-
 const guideTabs = computed(() => {
   if (!guide.value) return []
   return [
@@ -79,10 +78,27 @@ const guideTabs = computed(() => {
   ]
 })
 
-// 切換城市時重置分頁到第一個
-watch(citySlug, () => {
-  activeTab.value = 'airport'
-})
+function parseGuideTab(raw: unknown): GuideTabId {
+  const v = Array.isArray(raw) ? raw[0] : raw
+  if (typeof v === 'string' && guideTabs.value.some((t) => t.id === v)) return v as GuideTabId
+  return 'airport'
+}
+
+const activeTab = ref<GuideTabId>(parseGuideTab(route.query.tab))
+
+function selectGuideTab(tab: GuideTabId) {
+  activeTab.value = tab
+  if (route.query.tab !== tab) {
+    void router.replace({ query: { ...route.query, tab } })
+  }
+}
+
+watch(
+  () => [citySlug.value, route.query.tab],
+  () => {
+    activeTab.value = parseGuideTab(route.query.tab)
+  },
+)
 
 function handlePassClick(passName: string) {
   trackEvent('click_affiliate', {
@@ -147,7 +163,7 @@ function handlePassClick(passName: string) {
               ? 'font-black text-[#3D2C24]'
               : 'font-medium text-[#736862] hover:text-[#3D2C24]'
           "
-          @click="activeTab = tab.id"
+          @click="selectGuideTab(tab.id)"
         >
           <span>{{ tab.label }}</span>
           <span

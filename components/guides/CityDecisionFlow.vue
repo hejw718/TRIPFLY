@@ -22,6 +22,8 @@ const props = defineProps<{
   coupons: KoreaCoupon[]
 }>()
 
+const route = useRoute()
+const router = useRouter()
 const { trackEvent } = useAnalytics()
 const creator = useTripCreator({
   initialCity: props.config.cityId,
@@ -30,9 +32,28 @@ const creator = useTripCreator({
 })
 
 type TabId = 'pass' | 'airport' | 'coupons'
-const activeTab = ref<TabId>('pass')
+const tabs = computed(() => [
+  { id: 'pass' as const, label: '釜山 Pass 試算' },
+  { id: 'airport' as const, label: '機場到市區' },
+  ...(props.coupons.length > 0 ? [{ id: 'coupons' as const, label: '購物優惠', count: props.coupons.length }] : []),
+])
+
+function parseTab(raw: unknown): TabId {
+  const v = Array.isArray(raw) ? raw[0] : raw
+  if (typeof v === 'string' && tabs.value.some((t) => t.id === v)) return v as TabId
+  return 'pass'
+}
+
+const activeTab = ref<TabId>(parseTab(route.query.tab))
 const selectedAreaId = ref(props.config.stayAreas[0]?.id || '')
 const selectedPlaceIds = ref<string[]>([])
+
+watch(
+  () => route.query.tab,
+  (raw) => {
+    activeTab.value = parseTab(raw)
+  },
+)
 
 const selectedArea = computed(
   () => props.config.stayAreas.find((area) => area.id === selectedAreaId.value) || props.config.stayAreas[0],
@@ -44,14 +65,11 @@ const alternativeRoutes = computed(() =>
   selectedArea.value ? decisionAlternativeRoutes(props.guide, selectedArea.value) : [],
 )
 
-const tabs = computed(() => [
-  { id: 'pass' as const, label: '釜山 Pass 試算' },
-  { id: 'airport' as const, label: '機場到市區' },
-  ...(props.coupons.length > 0 ? [{ id: 'coupons' as const, label: '購物優惠', count: props.coupons.length }] : []),
-])
-
 function selectTab(tab: TabId) {
   activeTab.value = tab
+  if (route.query.tab !== tab) {
+    void router.replace({ query: { ...route.query, tab } })
+  }
   trackEvent('city_decision_step', { city: props.config.citySlug, step: tab })
 }
 
