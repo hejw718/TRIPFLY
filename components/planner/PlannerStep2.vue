@@ -223,22 +223,25 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
 
 <template>
   <section class="space-y-5 pb-6">
-    <div class="paper-panel p-5 sm:p-6 space-y-4">
-      <div>
-        <h2 class="text-section font-bold text-[#3D2C24]">{{ isLocal ? "同行成員與行程設定（可在這裡補或修改）" : "成員・班機・住宿（可在這裡補或修改）" }}</h2>
-        <p class="text-desc text-[#736862] mt-1">
+    <!-- 1. 頂部輕量暖米設定帶：同行成員 ＋ 行程類型（不再佔滿一整張白卡） -->
+    <div class="rounded-2xl bg-[#F2EFE9] px-4 py-4 sm:px-5 space-y-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+        <h2 class="text-card font-bold text-[#3D2C24]">{{ isLocal ? "同行成員與行程設定" : "成員・班機・住宿" }}</h2>
+        <p class="text-mini text-[#736862]">
           <template v-if="isLocal">只排當地：不排航班和住宿，直接去排景點就好。</template>
           <template v-else>都可以先略過，直接去排景點。</template>
-          <span v-if="travelStyleLabels.length" class="block mt-1">已選風格：{{ travelStyleLabels.join('、') }}（在第一步可改）</span>
+          <span v-if="travelStyleLabels.length"> · 已選：{{ travelStyleLabels.join('、') }}</span>
         </p>
       </div>
 
-      <div class="space-y-5">
-        <PlannerMembersPanel :members="membersForPanel" :readonly="readonly" @adjust="(key, delta) => emit('adjustMember', key, delta)" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-7">
+          <PlannerMembersPanel :members="membersForPanel" :readonly="readonly" @adjust="(key, delta) => emit('adjustMember', key, delta)" />
+        </div>
 
         <!-- 行程類型：一般旅程，或只排當地（一日遊、Pass 路線，不排航班住宿） -->
-        <div class="space-y-2" data-testid="trip-kind">
-          <p class="text-card font-bold text-[#3D2C24]">行程類型</p>
+        <div class="lg:col-span-5 space-y-1.5" data-testid="trip-kind">
+          <p class="text-label font-bold text-[#5C4A3E]">行程類型</p>
           <TripKindPicker :local="isLocal" :disabled="readonly" @update:local="(local) => emit('setTripKind', local ? 'local' : undefined)" />
         </div>
       </div>
@@ -261,9 +264,12 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
       </button>
     </div>
 
+    <!-- 2. 桌機 2 欄並排：左「去回程航班＋機場交通／租車」× 右「住宿」（手機維持 航班 → 住宿 → 機場交通 順序） -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+
     <!-- 去回程航班（選填）：先選大概時段（或截圖自動填），登機證就是摘要；班號、起降時間、行李要填再展開。
          只排當地不顯示 -->
-    <div v-if="!isLocal" class="paper-panel p-5 sm:p-6 space-y-4">
+    <div v-if="!isLocal" class="paper-panel p-5 sm:p-6 space-y-4 lg:col-start-1">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-card font-bold text-[#3D2C24]">去回程航班 <span class="text-desc font-normal text-[#736862]">選填</span></h3>
           <button
@@ -421,11 +427,8 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
 
     </div>
 
-      <!-- 住宿、機場交通兩張卡並排（手機上下排），桌機兩張一樣高 -->
-      <div class="text-desc grid grid-cols-1 md:grid-cols-2 gap-4">
-
-        <!-- ② 住宿（支援多間飯店與各自入住／退房天數）；只排當地不顯示 -->
-        <div v-if="!isLocal" class="paper-panel p-5 flex flex-col justify-between gap-3">
+        <!-- ② 住宿（支援多間飯店與各自入住／退房天數）；桌機放右欄跟左邊班機並排對照 -->
+        <div v-if="!isLocal" class="text-desc paper-panel p-5 sm:p-6 flex flex-col justify-between gap-3 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <h3 class="text-card font-bold text-[#3D2C24]">住宿 <span class="text-desc font-normal text-[#736862]">選填</span></h3>
           <div class="space-y-1.5">
             <!-- 多間飯店列表 -->
@@ -608,8 +611,8 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           </div>
         </div>
 
-        <!-- ③ 依移動模式智慧切換：自駕模式顯示「租車」，大眾運輸模式顯示「機場交通／接送」 -->
-        <div class="paper-panel p-5 flex flex-col justify-between gap-3">
+        <!-- ③ 依移動模式智慧切換：自駕模式顯示「租車」，大眾運輸模式顯示「機場交通／接送」；桌機收在左欄航班下方 -->
+        <div class="text-desc paper-panel p-5 flex flex-col justify-between gap-3 lg:col-start-1">
           <h3 class="text-card font-bold text-[#3D2C24]">{{ transportLabel }} <span class="text-desc font-normal text-[#736862]">選填</span></h3>
           <div class="flex flex-1 flex-col justify-between gap-3">
             <!-- 情境 A：大眾運輸模式且未填租車 → 顯示實用的機場快線／接送（自訂目的地無內建機場交通，不顯示釜山方案） -->
