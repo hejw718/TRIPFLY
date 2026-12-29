@@ -79,8 +79,8 @@ async function handleSubmit() {
   >
     <div class="flex items-center justify-between border-b border-[#EDE6DA] px-5 pt-2 pb-3.5">
       <div>
-        <h2 class="text-card font-bold text-[#3D2C24]">投稿{{ cityName }}口袋名單</h2>
-        <p class="mt-0.5 text-mini text-[#736862]">免登入，推一間你吃過或私藏的好店，審核後收進這頁</p>
+        <h2 class="text-card font-bold text-[#3D2C24]">推一間{{ cityName }}私藏愛店</h2>
+        <p class="mt-0.5 text-mini text-[#736862]">免登入 30 秒，入選會掛上你的 @Threads 帳號，幫下個旅人不踩雷</p>
       </div>
       <button
         type="button"

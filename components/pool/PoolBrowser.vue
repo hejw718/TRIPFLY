@@ -114,6 +114,13 @@ const SUBMISSION_KIND_LABEL: Record<'meal' | 'snack' | 'spot', string> = {
   snack: '點心咖啡',
   spot: '景點'
 }
+function threadsProfileUrl(authorName: string): string | null {
+  const clean = (authorName || '').trim()
+  if (/^@[a-zA-Z0-9._]{1,30}$/.test(clean)) {
+    return `https://www.threads.net/${clean}`
+  }
+  return null
+}
 
 const filterQuery = computed(() => ({
   ...(kind.value !== 'all' ? { kind: kind.value } : {}),
@@ -334,7 +341,7 @@ onBeforeUnmount(() => {
         @click="submitOpen = true"
       >
         <span aria-hidden="true">✍️</span>
-        <span>我要投稿</span>
+        <span>推一間私藏愛店</span>
       </button>
     </div>
 
@@ -491,13 +498,13 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- 全部地點・照地區找（瘦卡快速掃） -->
-    <template v-if="rows.length">
+    <!-- 全部地點・照地區找（瘦卡快速掃；已審核通過的旅人推薦直接併入同一清單，不再另開重複區塊） -->
+    <template v-if="rows.length || visibleSubmissions.length">
       <div v-if="isFeaturedLanding" class="mt-8 flex items-baseline justify-between gap-3">
         <h2 class="text-section font-bold text-[#3D2C24]">
           {{ regions.length ? '全部地點・照地區找' : '全部地點' }}
         </h2>
-        <span class="font-mono-num text-label text-[#736862]">{{ rows.length }} 個</span>
+        <span class="font-mono-num text-label text-[#736862]">{{ rows.length + visibleSubmissions.length }} 個</span>
       </div>
 
       <!-- 精選頁的地區快速篩選放「全部地點・照地區找」標題下方，不搶首屏（0 筆的地區不顯示） -->
@@ -522,6 +529,56 @@ onBeforeUnmount(() => {
             {{ regionCounts[r.id] }}
           </span>
         </button>
+      </div>
+
+      <!-- 最新收錄的旅人推薦（直接併在全部地點清單前排，無需另開重複大標） -->
+      <div v-if="visibleSubmissions.length && region === 'all'" class="mt-4 grid grid-cols-1 items-start gap-2.5 md:grid-cols-2">
+        <article
+          v-for="sub in visibleSubmissions"
+          :key="sub.id"
+          class="doodle-card-sm px-4 py-3"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-label font-bold text-[#3D2C24]">{{ sub.name }}</h3>
+            <span class="shrink-0 rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]">
+              {{ SUBMISSION_KIND_LABEL[sub.kind] }}
+            </span>
+          </div>
+          <p class="mt-1 text-desc text-[#54473F]">{{ sub.reason }}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-mini text-[#736862]">
+            <span v-if="sub.station" class="inline-flex items-center gap-0.5 font-medium text-[#3D2C24]">
+              <svg class="h-3 w-3 shrink-0 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              <span>{{ sub.station }}</span>
+            </span>
+            <a
+              v-if="sub.mapUrl"
+              :href="sub.mapUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-[#4A6B5D] hover:underline"
+            >
+              Google Maps ↗
+            </a>
+            <a
+              v-if="sub.authorName && threadsProfileUrl(sub.authorName)"
+              :href="threadsProfileUrl(sub.authorName)!"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ml-auto inline-flex items-center gap-0.5 rounded-full bg-[#F6F1E7] px-2.5 py-0.5 font-semibold text-[#3D2C24] hover:bg-[#EDE4D3]"
+            >
+              由 {{ sub.authorName }} 推薦 ↗
+            </a>
+            <span
+              v-else-if="sub.authorName"
+              class="ml-auto inline-flex items-center rounded-full bg-[#F6F1E7] px-2.5 py-0.5 font-medium text-[#54473F]"
+            >
+              由 {{ sub.authorName }} 推薦
+            </span>
+          </div>
+        </article>
       </div>
 
       <!-- 市區（依地區分組；無地區定義的城市整城一組） -->
@@ -559,6 +616,26 @@ onBeforeUnmount(() => {
           />
         </div>
       </section>
+
+      <!-- 清單滑完後的輕量推坑提示卡（最想補一間的時機點） -->
+      <div class="mt-8 flex flex-col items-start justify-between gap-3 rounded-[20px] border border-dashed border-[#D9CFC0] bg-[#F6F1E7]/70 px-5 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p class="text-label font-bold text-[#3D2C24]">
+            漏掉你心目中的{{ city?.cityName || '' }}第一名了嗎？
+          </p>
+          <p class="mt-0.5 text-mini text-[#736862]">
+            免登入 30 秒推一間，入選可掛上你的 @Threads 帳號幫下個旅人不踩雷。
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn-line doodle-press inline-flex h-9 shrink-0 items-center gap-1.5 px-4 text-label font-semibold"
+          @click="submitOpen = true"
+        >
+          <span aria-hidden="true">✍️</span>
+          <span>推一間私藏愛店</span>
+        </button>
+      </div>
     </template>
     <div
       v-else
@@ -571,51 +648,9 @@ onBeforeUnmount(() => {
         @click="submitOpen = true"
       >
         <span aria-hidden="true">✍️</span>
-        <span>沒看到你的愛店？點這裡投稿</span>
+        <span>沒看到你的愛店？推一間私藏愛店</span>
       </button>
     </div>
-
-    <!-- 已審核通過的旅人投稿口袋名單（有核准資料才顯示，豐富這頁內容） -->
-    <section v-if="visibleSubmissions.length" class="mt-8">
-      <div class="flex items-baseline justify-between gap-3">
-        <h2 class="text-section font-bold text-[#3D2C24]">旅人投稿口袋名單</h2>
-        <span class="font-mono-num text-label text-[#736862]">{{ visibleSubmissions.length }} 個</span>
-      </div>
-      <div class="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
-        <article
-          v-for="sub in visibleSubmissions"
-          :key="sub.id"
-          class="doodle-card-sm px-4 py-3"
-        >
-          <div class="flex items-start justify-between gap-2">
-            <h3 class="text-label font-bold text-[#3D2C24]">{{ sub.name }}</h3>
-            <span class="shrink-0 rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]">
-              {{ SUBMISSION_KIND_LABEL[sub.kind] }}・旅人投稿
-            </span>
-          </div>
-          <p class="mt-1 text-desc text-[#54473F]">{{ sub.reason }}</p>
-          <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-mini text-[#736862]">
-            <span v-if="sub.station" class="inline-flex items-center gap-0.5 font-medium text-[#3D2C24]">
-              <svg class="h-3 w-3 shrink-0 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
-                <circle cx="12" cy="10" r="2.5" />
-              </svg>
-              <span>{{ sub.station }}</span>
-            </span>
-            <a
-              v-if="sub.mapUrl"
-              :href="sub.mapUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-semibold text-[#4A6B5D] hover:underline"
-            >
-              Google Maps ↗
-            </a>
-            <span v-if="sub.authorName" class="ml-auto text-[#736862]">by {{ sub.authorName }}</span>
-          </div>
-        </article>
-      </div>
-    </section>
 
     <!-- 底部導流列：改為 sticky bottom-0，滑到底自然隨容器結束露出頁尾，不蓋住最後一張卡與頁尾連結 -->
     <div class="sticky bottom-0 z-20 -mx-5 mt-8 border-t border-[#3D2C24]/20 bg-[#FAF8F3]/95 px-5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:px-8">
