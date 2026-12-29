@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
       <nav aria-label="麵包屑" class="font-mono-num text-mini tracking-[0.08em] text-[#736862] flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap">
         <NuxtLink to="/" class="shrink-0 hover:text-[#3D2C24]">首頁</NuxtLink>
         <span class="shrink-0" aria-hidden="true">/</span>
-        <NuxtLink to="/guides" class="shrink-0 hover:text-[#3D2C24] transition-colors">城市攻略</NuxtLink>
+        <NuxtLink to="/guides" class="shrink-0 hover:text-[#3D2C24] transition-colors">交通票券</NuxtLink>
         <span class="shrink-0" aria-hidden="true">/</span>
         <span class="min-w-0 truncate text-[#3D2C24]" :title="guide.cityName">{{ breadcrumbDestinationLabel(guide.cityName) }}</span>
       </nav>

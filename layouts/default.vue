@@ -30,19 +30,21 @@ function scanLocalSavedTrips() {
   localTripIds.value = listMyTrips().map((trip) => trip.id)
 }
 
-// 「我的行程」一律進列表頁，不要直跳某一篇，否則其他行程找不到入口
+// 「我的行程」一律進列表頁，不要直跳某一篇，否則其他行程找不到入口；
+// 點左上 Logo 回首頁，頂部導覽維持 5 格不擠爆，並統一全站用詞
 const navItems = computed(() => [
-  { label: '首頁', to: '/', matchPrefixes: [] as string[] },
-  { label: '行程攻略', to: '/itinerary', matchPrefixes: ['/itinerary'] },
-  { label: '景點餐廳', to: '/pool', matchPrefixes: ['/pool'] },
+  { label: '精選行程', mobileLabel: '精選', to: '/itinerary', matchPrefixes: ['/itinerary'] },
+  { label: '交通票券', mobileLabel: '交通', to: '/guides', matchPrefixes: ['/guides'] },
+  { label: '景點餐廳', mobileLabel: '景點', to: '/pool', matchPrefixes: ['/pool'] },
   {
     label: '我的行程',
+    mobileLabel: '我的',
     to: '/my-trips',
     matchPrefixes: ['/my-trips', '/planner'],
     badge: savedTripsCount.value
   },
   // 分帳不用先有行程，獨立入口
-  { label: '分帳', to: '/split', matchPrefixes: ['/split'] }
+  { label: '分帳', mobileLabel: '分帳', to: '/split', matchPrefixes: ['/split'] }
 ])
 
 function isNavActive(item: { to: string; matchPrefixes: string[] }): boolean {
@@ -236,7 +238,7 @@ onBeforeUnmount(() => {
               : 'border-transparent text-[#736862]'
           "
         >
-          <span>{{ item.label === '我的行程' ? '行程' : item.label }}</span>
+          <span>{{ item.mobileLabel }}</span>
           <span
             v-if="item.badge && item.badge > 0"
             class="font-mono-num rounded-full bg-[#F5E6C4] text-[#3D2C24] px-1.5 py-0.5 text-mini leading-none font-semibold"
@@ -267,9 +269,9 @@ onBeforeUnmount(() => {
             </p>
           </div>
           <nav aria-label="頁尾連結" class="flex flex-wrap gap-x-5 gap-y-2 text-label font-medium text-[#3D2C24]">
-            <NuxtLink to="/guides" class="underline-offset-4 hover:underline">交通攻略</NuxtLink>
-            <NuxtLink to="/itinerary" class="underline-offset-4 hover:underline">行程攻略</NuxtLink>
-            <NuxtLink to="/pool" class="underline-offset-4 hover:underline">景點池</NuxtLink>
+            <NuxtLink to="/itinerary" class="underline-offset-4 hover:underline">精選行程</NuxtLink>
+            <NuxtLink to="/guides" class="underline-offset-4 hover:underline">交通票券</NuxtLink>
+            <NuxtLink to="/pool" class="underline-offset-4 hover:underline">景點餐廳</NuxtLink>
             <NuxtLink to="/split" class="underline-offset-4 hover:underline">分帳</NuxtLink>
           </nav>
         </div>

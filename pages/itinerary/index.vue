@@ -85,11 +85,11 @@ useHead(() => ({
     <div class="mb-6 space-y-4">
       <div>
         <h1 class="text-page font-bold text-[#3D2C24]">
-          行程攻略
+          精選行程
         </h1>
         <p class="mt-1.5 text-body text-[#736862]">
           <span class="font-mono-num">{{ filteredItineraries.length }}</span> 份可直接複製的公開行程・機場與票券整理在
-          <NuxtLink to="/guides" class="font-semibold text-[#4A6B5D] underline underline-offset-4 hover:text-[#3D2C24]">城市攻略</NuxtLink>
+          <NuxtLink to="/guides" class="font-semibold text-[#4A6B5D] underline underline-offset-4 hover:text-[#3D2C24]">交通票券</NuxtLink>
         </p>
       </div>
 

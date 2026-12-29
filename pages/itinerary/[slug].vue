@@ -1178,7 +1178,7 @@ const hasSameRegionRelated = computed(() =>
       >
         <NuxtLink to="/" class="shrink-0 hover:text-[#3D2C24]">首頁</NuxtLink>
         <span class="shrink-0" aria-hidden="true">/</span>
-        <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#3D2C24] transition-colors">行程攻略</NuxtLink>
+        <NuxtLink to="/itinerary" class="shrink-0 hover:text-[#3D2C24] transition-colors">精選行程</NuxtLink>
         <span class="shrink-0" aria-hidden="true">/</span>
         <span class="min-w-0 truncate text-[#3D2C24]" :title="itinerary.cityName">{{ breadcrumbDestinationLabel(itinerary.cityName) }}</span>
       </nav>
