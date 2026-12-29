@@ -44,20 +44,45 @@ const barcodeRects = (() => {
 
 const trackRef = ref<HTMLElement | null>(null)
 const activePoster = ref(0)
+let lockSyncUntil = 0
+
 function onTrackScroll() {
+  if (Date.now() < lockSyncUntil) return
   const el = trackRef.value
   if (!el) return
-  const card = el.querySelector<HTMLElement>('.showcase-poster')
-  const step = card ? card.offsetWidth + 16 : 268
-  activePoster.value = Math.min(POSTERS.length - 1, Math.max(0, Math.round(el.scrollLeft / step)))
+  const cards = Array.from(el.querySelectorAll<HTMLElement>('.showcase-poster'))
+  if (!cards.length) return
+  // 捲到底直接對應最後一張，避免寬螢幕因捲軸提前到底而永遠卡在中間
+  if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) {
+    activePoster.value = cards.length - 1
+    return
+  }
+  const viewCenter = el.scrollLeft + el.clientWidth / 2
+  let bestIdx = 0
+  let bestDist = Infinity
+  cards.forEach((card, idx) => {
+    const center = card.offsetLeft + card.offsetWidth / 2
+    const dist = Math.abs(center - viewCenter)
+    if (dist < bestDist) {
+      bestDist = dist
+      bestIdx = idx
+    }
+  })
+  activePoster.value = bestIdx
 }
+
 function goPoster(i: number, user = false) {
   if (user) pauseAutoplay()
+  activePoster.value = i
+  lockSyncUntil = Date.now() + 500
   const el = trackRef.value
   if (!el) return
-  const card = el.querySelector<HTMLElement>('.showcase-poster')
-  const step = card ? card.offsetWidth + 16 : 268
-  el.scrollTo({ left: i * step, behavior: 'smooth' })
+  const cards = el.querySelectorAll<HTMLElement>('.showcase-poster')
+  const card = cards[i]
+  if (!card) return
+  // 水平捲動讓該張成品圖平滑置中進入視野（不捲動整頁垂直位置）
+  const targetLeft = card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2
+  el.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
 }
 const previewPoster = ref<ShowcasePoster | null>(null)
 const previewItinerary = computed(() =>
@@ -134,12 +159,13 @@ function startWithPoster() {
       @scroll.passive="onTrackScroll" @pointerdown="pauseAutoplay" @touchstart.passive="pauseAutoplay"
     >
       <button
-        v-for="p in POSTERS"
+        v-for="(p, i) in POSTERS"
         :key="p.id"
         type="button"
-        class="showcase-poster group relative shrink-0 snap-start overflow-hidden rounded-[22px] border-[2.5px] border-[#3D2C24] bg-[#FAF8F3] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E6C4]"
+        class="showcase-poster group relative shrink-0 snap-center overflow-hidden rounded-[22px] border-[2.5px] border-[#3D2C24] bg-[#FAF8F3] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5E6C4]"
+        :class="activePoster === i ? 'ring-2 ring-[#F5E6C4] ring-offset-2 ring-offset-[#1E4238]' : ''"
         :aria-label="`放大預覽：${p.name}（${p.city}）`"
-        @click="openPreview(p)"
+        @click="activePoster = i; openPreview(p)"
       >
         <div class="poster-scale-box pointer-events-none">
           <!-- 1. 立體手工剪紙（活頁孔洞＋紙膠帶斜貼＋疊壓色紙＋微斜便條） -->
