@@ -71,7 +71,7 @@ useHead({
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-5 py-10 sm:px-8">
+  <div class="mx-auto max-w-5xl px-5 py-4 sm:px-8 sm:py-8">
     <p class="text-label text-[#A89C90]">
       <NuxtLink to="/" class="hover:underline">首頁</NuxtLink>
       <span aria-hidden="true"> / </span>

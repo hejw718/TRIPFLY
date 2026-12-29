@@ -313,31 +313,41 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pb-6">
-    <!-- 標題列 + 我要投稿入口 -->
-    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <!-- 標題列 + 我要投稿入口（手機版把地點數/排序與投稿按鈕排同行，省掉一整行高度） -->
+    <div class="mt-0.5 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-2">
+      <div class="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3">
         <h1 class="text-page font-bold text-[#3D2C24]">{{ props.title }}</h1>
-        <p v-if="city" class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-label text-[#736862]">
-          <span>
-            <span class="font-mono-num font-medium text-[#3D2C24]">{{ rows.length }}</span> 個地點
-            <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
-          </span>
-          <span aria-hidden="true">・</span>
+        <div class="flex items-center justify-between gap-2">
+          <p v-if="city" class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-label text-[#736862]">
+            <span>
+              <span class="font-mono-num font-medium text-[#3D2C24]">{{ rows.length }}</span> 個地點
+              <template v-if="rows.length !== city.total">（共 {{ city.total }}）</template>
+            </span>
+            <span aria-hidden="true">・</span>
+            <button
+              type="button"
+              :aria-pressed="newestFirst"
+              class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
+              :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
+              @click="newestFirst = !newestFirst"
+            >
+              {{ newestFirst ? '最新加入' : '照地區排' }}
+              <span aria-hidden="true">⇅</span>
+            </button>
+          </p>
           <button
             type="button"
-            :aria-pressed="newestFirst"
-            class="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:underline"
-            :class="newestFirst ? 'font-medium text-[#4A6B5D]' : 'text-[#A89C90]'"
-            @click="newestFirst = !newestFirst"
+            class="btn-line doodle-press inline-flex h-8 shrink-0 items-center gap-1 px-2.5 text-mini font-semibold sm:hidden"
+            @click="submitOpen = true"
           >
-            {{ newestFirst ? '最新加入' : '照地區排' }}
-            <span aria-hidden="true">⇅</span>
+            <span aria-hidden="true">✍️</span>
+            <span>推愛店</span>
           </button>
-        </p>
+        </div>
       </div>
       <button
         type="button"
-        class="btn-line doodle-press inline-flex h-9 shrink-0 items-center gap-1.5 px-3.5 text-label font-semibold"
+        class="btn-line doodle-press hidden h-9 shrink-0 items-center gap-1.5 px-3.5 text-label font-semibold sm:inline-flex"
         @click="submitOpen = true"
       >
         <span aria-hidden="true">✍️</span>
@@ -345,23 +355,23 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <!-- 搜尋框 + 地區／主要車站下拉選單（同行，一進來就能選住處附近） -->
-    <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div class="relative flex-1">
+    <!-- 搜尋框 + 地區／主要車站下拉選單（手機與桌機都排同行，省掉一排高度） -->
+    <div class="mt-2.5 flex items-center gap-2">
+      <div class="relative min-w-0 flex-1">
         <label class="sr-only" for="pool-search">搜尋景點餐廳</label>
         <input
           id="pool-search"
           v-model="query"
           type="search"
           aria-label="搜尋景點餐廳"
-          placeholder="搜店名、站名、料理、關鍵字"
-          class="h-10 w-full rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-4 text-body text-[#3D2C24] focus:border-[#3D2C24] focus:outline-none"
+          placeholder="搜店名、站名、料理"
+          class="h-10 w-full rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-3.5 text-body text-[#3D2C24] focus:border-[#3D2C24] focus:outline-none sm:px-4"
         >
       </div>
 
-      <div v-if="visibleRegions.length" class="relative shrink-0 sm:w-56">
+      <div v-if="visibleRegions.length" class="relative w-[134px] shrink-0 sm:w-56">
         <label class="sr-only" for="pool-region-select">篩選地區或主要車站</label>
-        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A6B5D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A6B5D] sm:left-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z" />
           <circle cx="12" cy="10" r="2.5" />
         </svg>
@@ -369,7 +379,7 @@ onBeforeUnmount(() => {
           id="pool-region-select"
           :value="region"
           aria-label="篩選地區或主要車站"
-          class="h-10 w-full cursor-pointer appearance-none rounded-full border-[1.5px] border-[#3D2C24] bg-[#F6F1E7] pl-9 pr-9 text-label font-semibold text-[#3D2C24] focus:outline-none"
+          class="h-10 w-full cursor-pointer appearance-none rounded-full border-[1.5px] border-[#3D2C24] bg-[#F6F1E7] pl-8 pr-7 text-body font-semibold text-[#3D2C24] focus:outline-none sm:pl-9 sm:pr-9 sm:text-label"
           @change="setRegion(($event.target as HTMLSelectElement).value)"
         >
           <option value="all">全部地區（{{ regionCounts.all }}）</option>
@@ -377,14 +387,14 @@ onBeforeUnmount(() => {
             {{ r.label }}（{{ regionCounts[r.id] }}）
           </option>
         </select>
-        <svg class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3D2C24]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3D2C24] sm:right-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </div>
     </div>
 
     <!-- 分類與場景膠囊（只黏這一排，高度對齊手機頁首 108px 留乾淨上距） -->
-    <div class="sticky top-[108px] z-20 -mx-5 mt-2.5 border-b border-[#EDE6DA] bg-[#FAF8F3] px-5 py-2.5 sm:top-[112px] sm:-mx-8 sm:px-8 md:top-[72px]">
+    <div class="sticky top-[108px] z-20 -mx-5 mt-2 border-b border-[#EDE6DA] bg-[#FAF8F3] px-5 py-2 sm:top-[112px] sm:-mx-8 sm:px-8 sm:py-2.5 md:top-[72px]">
       <div
         role="radiogroup"
         aria-label="景點餐廳分類與情境"
@@ -469,7 +479,7 @@ onBeforeUnmount(() => {
     <!-- 本週脆友推薦（只在精選狀態、無搜尋、無地區篩選時出現；無副標、無日期句） -->
     <section
       v-if="isFeaturedLanding && weeklyPicks.length > 0"
-      class="mt-4"
+      class="mt-3"
       data-testid="pool-weekly-section"
     >
       <div class="flex items-baseline justify-between gap-3">
@@ -477,7 +487,7 @@ onBeforeUnmount(() => {
         <span class="font-mono-num text-label text-[#736862]">{{ weeklyPicks.length }} 個</span>
       </div>
 
-      <div class="mt-3 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+      <div class="mt-2.5 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <PoolFeaturedCard
           v-for="p in visibleWeeklyPicks"
           :key="`weekly-${p.id}`"

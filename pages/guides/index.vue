@@ -34,8 +34,8 @@ useHead({
         :to="`/guides/${guide.citySlug}`"
         class="doodle-card doodle-press group flex flex-col overflow-hidden"
       >
-        <!-- 上半：暖米底置中 Q 版城市地標插畫＋右上城市膠囊（左右對稱、呼應首頁與行程攻略卡結構） -->
-        <div class="relative flex aspect-[16/10] items-center justify-center border-b-[1.5px] border-[#3D2C24] bg-[#F6F1E7] px-6 py-4">
+        <!-- 上半：暖米底滿版置中 Q 版城市地標插畫＋左上城市膠囊 -->
+        <div class="relative aspect-[16/10] overflow-hidden border-b-[1.5px] border-[#3D2C24] bg-[#F6F1E7] p-2">
           <img
             v-if="CITY_ILLUSTRATIONS[guide.cityId]"
             :src="CITY_ILLUSTRATIONS[guide.cityId]"
@@ -44,9 +44,9 @@ useHead({
             height="315"
             loading="lazy"
             decoding="async"
-            class="h-full w-auto max-w-[180px] object-contain transition-transform duration-300 group-hover:scale-105"
+            class="block h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
           />
-          <span class="absolute left-3 top-3 rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
+          <span class="absolute left-3 top-3 z-10 rounded-full border-[1.5px] border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
             {{ guide.country }} · {{ guide.cityName }}
           </span>
         </div>
