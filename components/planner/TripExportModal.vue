@@ -193,6 +193,7 @@ const exportingExcel = ref(false)
 const exportedExcelDone = ref(false)
 const actionError = ref('')
 const previewExpanded = ref(false)
+const zoomPreviewOpen = ref(false)
 const showOtherFormats = ref(false)
 
 // 圖片形式：全程一張長圖（預設）或一天一張；四種風格兩者通用
@@ -678,9 +679,21 @@ function handleOpenPrintPage() {
             <div v-if="model.days.length" class="flex min-w-0 flex-1 flex-col">
               <div
                 ref="previewHostRef"
-                class="relative select-none [-webkit-user-select:none] overflow-hidden rounded-xl border border-[#E6DDD0] bg-white px-2 pt-2 pb-2"
+                role="button"
+                tabindex="0"
+                aria-label="點一下放大預覽行程圖片"
+                class="group relative cursor-zoom-in select-none [-webkit-user-select:none] overflow-hidden rounded-xl border border-[#E6DDD0] bg-white px-2 pt-2 pb-2 transition-colors hover:border-[#3D2C24]"
                 :class="previewExpanded ? '' : 'h-[294px]'"
+                @click="zoomPreviewOpen = true"
+                @keydown.enter.prevent="zoomPreviewOpen = true"
+                @keydown.space.prevent="zoomPreviewOpen = true"
               >
+                <span
+                  aria-hidden="true"
+                  class="pointer-events-none absolute right-2.5 top-2.5 z-10 rounded-full border border-[#3D2C24]/25 bg-[#FAF8F3]/92 px-2 py-0.5 text-mini font-semibold text-[#3D2C24] shadow-sm backdrop-blur-xs"
+                >
+                  放大看
+                </span>
                 <div
                   class="mx-auto"
                   :style="{
@@ -818,5 +831,50 @@ function handleOpenPrintPage() {
         :season-full-card="seasonFullCard"
       />
     </div>
+    <!-- 點右側小預覽後放大看原尺寸（使用共用 BottomSheet，避免手刻 fixed） -->
+    <BottomSheet
+      :open="zoomPreviewOpen"
+      label="放大預覽行程圖片"
+      panel-class="sm:max-w-[440px]"
+      @close="zoomPreviewOpen = false"
+    >
+      <div class="flex min-h-0 flex-1 flex-col px-4 pt-1">
+        <div class="mb-2.5 flex items-center justify-between gap-2">
+          <p class="truncate text-card font-bold text-[#3D2C24]">
+            {{ isDayMode ? `第 ${selectedDayNumber} 天預覽` : '行程圖片預覽' }}
+          </p>
+          <button
+            type="button"
+            aria-label="關閉放大預覽"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#3D2C24]/25 bg-white text-body text-[#3D2C24] hover:bg-[#F2EFE9]"
+            @click="zoomPreviewOpen = false"
+          >
+            ×
+          </button>
+        </div>
+        <div data-scroll-lock-allow class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
+          <div class="mx-auto w-full max-w-[390px] overflow-hidden rounded-[22px] border-[1.5px] border-[#3D2C24] shadow-[0_4px_0_#3D2C24]">
+            <TripFullImageCard
+              :model="model"
+              :theme="selectedTheme"
+              :day-number="cardDayNumber"
+              :season-card="seasonCard"
+              :season-full-card="seasonFullCard"
+              fluid
+            />
+          </div>
+        </div>
+        <div class="mx-auto mt-3 flex w-full max-w-[390px] shrink-0 gap-2">
+          <button
+            type="button"
+            class="btn-ink doodle-press h-11 flex-1 text-body font-bold disabled:opacity-60"
+            :disabled="exportingPng"
+            @click="zoomPreviewOpen = false; handleExportPng()"
+          >
+            {{ exportingPng ? '產生圖片中…' : '儲存圖片' }}
+          </button>
+        </div>
+      </div>
+    </BottomSheet>
   </component>
 </template>
