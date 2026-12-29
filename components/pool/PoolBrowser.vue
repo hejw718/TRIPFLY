@@ -277,8 +277,8 @@ onBeforeUnmount(() => {
       class="mt-3 h-10 w-full rounded-full border-[1.5px] border-[#DDD3C4] bg-white px-4 text-body text-[#3D2C24] focus:border-[#3D2C24] focus:outline-none"
     >
 
-    <!-- 分類與場景膠囊（只黏這一排，避免手機 sticky 吃掉 1/3 螢幕） -->
-    <div class="sticky top-[102px] z-20 -mx-5 mt-2.5 border-b border-[#EDE6DA] bg-[#FAF8F3] px-5 py-2 sm:top-[108px] sm:-mx-8 sm:px-8 md:top-[72px]">
+    <!-- 分類與場景膠囊（只黏這一排，高度對齊手機頁首 108px 留乾淨上距） -->
+    <div class="sticky top-[108px] z-20 -mx-5 mt-2.5 border-b border-[#EDE6DA] bg-[#FAF8F3] px-5 py-2.5 sm:top-[112px] sm:-mx-8 sm:px-8 md:top-[72px]">
       <div
         role="radiogroup"
         aria-label="景點餐廳分類與情境"
