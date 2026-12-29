@@ -57,7 +57,10 @@ const fullNote = computed(() => {
             data-testid="must-do-quota"
           >已選 {{ fullDays }}／{{ room }} 天</span>
         </div>
-        <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div
+          class="mt-2 grid grid-cols-2 gap-2"
+          :class="embedded ? '' : 'sm:grid-cols-3'"
+        >
           <label
             v-for="opt in group.items"
             :key="opt.id"
