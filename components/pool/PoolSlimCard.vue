@@ -7,7 +7,7 @@ import { PLACE_PHOTOS } from '~/data/placePhotos'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
 import { isPoolRestaurant, isPoolSnack, poolBadgeLabel, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
-import { poolShortPitch } from '~/utils/poolWeeklyPicks'
+import { dedupPoolTipLines } from '~/utils/poolWeeklyPicks'
 import { stopStickerUrl } from '~/utils/stopSticker'
 import { hasFreeAdmissionSignal, isPaidAttractionStop } from '~/utils/ticketBinding'
 import { tipLines } from '~/utils/tipLines'
@@ -27,7 +27,10 @@ const tint = computed(() =>
   isPoolRestaurant(props.place) ? '#FDF0E6' : isPoolSnack(props.place) ? '#FFF4E0' : '#EAF2EE'
 )
 
-const pitch = computed(() => poolShortPitch(props.place))
+const summaryText = computed(() => (props.place.summary || props.place.tips || '').trim())
+const extraTipLines = computed(() =>
+  props.place.tips ? dedupPoolTipLines(props.place.summary, tipLines(props.place.tips)) : []
+)
 const metaLine = computed(() => {
   const parts: string[] = []
   if (props.place.nearestStation) parts.push(props.place.nearestStation)
@@ -94,7 +97,7 @@ const ticketLinks = computed(() =>
         >
       </button>
 
-      <!-- 中間三行：店名＋小標 / 一句話 / 車站・停留・種類＋地圖連結 -->
+      <!-- 中間三行：店名＋小標 / 介紹（展開後原地顯示全文） / 車站・停留・種類＋地圖連結 -->
       <div class="min-w-0 flex-1">
         <button
           type="button"
@@ -111,8 +114,8 @@ const ticketLinks = computed(() =>
               {{ weeklyBadge }}
             </span>
           </div>
-          <p v-if="pitch" class="mt-0.5 truncate text-desc text-[#54473F]">
-            {{ pitch }}
+          <p v-if="summaryText" class="mt-0.5 text-desc text-[#54473F]" :class="expanded ? '' : 'truncate'">
+            {{ summaryText }}
           </p>
         </button>
         <div class="mt-0.5 flex items-center gap-2 text-mini text-[#736862]">
@@ -140,14 +143,13 @@ const ticketLinks = computed(() =>
       </button>
     </div>
 
-    <!-- 點開再看：營業時間、花費、完整提醒、地圖與購票 -->
+    <!-- 點開再看：只顯示正面沒有的資訊（去重後提醒、營業時間、花費、訂位購票） -->
     <div
       v-if="expanded"
       class="space-y-2 border-t border-dashed border-[#D9CFC0] bg-[#FAF8F3] px-3.5 py-3 text-desc text-[#54473F] rounded-b-[16px]"
     >
-      <p v-if="place.summary" class="text-[#3D2C24]">{{ place.summary }}</p>
-      <p v-if="place.tips" class="space-y-0.5 text-mini text-[#736862]">
-        <span v-for="(line, i) in tipLines(place.tips)" :key="i" class="block">{{ line }}</span>
+      <p v-if="extraTipLines.length" class="space-y-0.5 text-mini text-[#736862]">
+        <span v-for="(line, i) in extraTipLines" :key="i" class="block">{{ line }}</span>
       </p>
       <dl class="space-y-1 text-mini text-[#736862]">
         <div v-if="place.openHours" class="flex gap-2">

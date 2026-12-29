@@ -7,7 +7,7 @@ import { PLACE_PHOTOS } from '~/data/placePhotos'
 import { directTicketLinksFor } from '~/config/affiliates'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
 import { isPoolRestaurant, isPoolSnack, poolBadgeLabel, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
-import { poolShortPitch } from '~/utils/poolWeeklyPicks'
+import { dedupPoolTipLines } from '~/utils/poolWeeklyPicks'
 import { stopStickerUrl } from '~/utils/stopSticker'
 import { hasFreeAdmissionSignal, isPaidAttractionStop } from '~/utils/ticketBinding'
 import { tipLines } from '~/utils/tipLines'
@@ -24,7 +24,10 @@ const tint = computed(() =>
   isPoolRestaurant(props.place) ? '#FDF0E6' : isPoolSnack(props.place) ? '#FFF4E0' : '#EAF2EE'
 )
 
-const pitch = computed(() => poolShortPitch(props.place))
+const summaryText = computed(() => (props.place.summary || props.place.tips || '').trim())
+const extraTipLines = computed(() =>
+  props.place.tips ? dedupPoolTipLines(props.place.summary, tipLines(props.place.tips)) : []
+)
 const sceneLabels = computed(() => (props.place.tags || []).filter((t) => SCENE_SET.has(t)))
 const metaParts = computed(() => {
   const parts: string[] = []
@@ -60,8 +63,10 @@ const hasDetails = computed(
   () =>
     Boolean(props.place.openHours) ||
     props.place.estimatedCostTwd > 0 ||
-    Boolean(props.place.tips) ||
-    Boolean(mapLink.value)
+    extraTipLines.value.length > 0 ||
+    summaryText.value.length > 36 ||
+    Boolean(props.place.bookingUrl) ||
+    ticketLinks.value.length > 0
 )
 </script>
 
@@ -98,7 +103,7 @@ const hasDetails = computed(
 
     <div class="flex flex-1 flex-col px-4 pt-3 pb-2.5">
       <h3 class="text-card font-bold text-[#3D2C24]">{{ place.name }}</h3>
-      <p v-if="pitch" class="mt-1 line-clamp-2 text-desc text-[#54473F]">{{ pitch }}</p>
+      <p v-if="summaryText" class="mt-1 text-desc text-[#54473F]" :class="expanded ? '' : 'line-clamp-2'">{{ summaryText }}</p>
       <p v-if="metaParts.length || mapLink" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-mini text-[#736862]">
         <span v-if="metaParts.length" class="truncate">{{ metaParts.join(' · ') }}</span>
         <a
@@ -139,8 +144,8 @@ const hasDetails = computed(
       v-if="hasDetails && expanded"
       class="space-y-2 border-t border-dashed border-[#D9CFC0] bg-[#FAF8F3] px-4 py-3 text-desc text-[#54473F]"
     >
-      <p v-if="place.tips" class="space-y-0.5">
-        <span v-for="(line, i) in tipLines(place.tips)" :key="i" class="block">{{ line }}</span>
+      <p v-if="extraTipLines.length" class="space-y-0.5">
+        <span v-for="(line, i) in extraTipLines" :key="i" class="block">{{ line }}</span>
       </p>
       <dl class="space-y-1 text-mini text-[#736862]">
         <div v-if="place.openHours" class="flex gap-2">

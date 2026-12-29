@@ -8,6 +8,7 @@ import {
   type PoolPlace
 } from '~/utils/poolBrowse'
 import {
+  dedupPoolTipLines,
   getTaipeiWeekTuesday,
   poolShortPitch,
   selectWeeklyPicks,
@@ -189,5 +190,11 @@ describe('selectWeeklyPicks', () => {
     )
     const long = '一'.repeat(60)
     expect(poolShortPitch({ summary: long, tips: '' }).length).toBe(42)
+  })
+
+  it('dedupPoolTipLines 過濾掉已出現在 summary 的重複提醒列', () => {
+    const summary = '薄麵衣天婦羅定食約¥1,490有7種炸物，高菜和兩種明太子配飯隨夾，平日傍晚剛開店去免排'
+    const tips = ['平日傍晚剛開店去免排（17:30晚餐時段）', '不能訂位，現場排', '明太子配飯自己夾']
+    expect(dedupPoolTipLines(summary, tips)).toEqual(['不能訂位，現場排', '明太子配飯自己夾'])
   })
 })

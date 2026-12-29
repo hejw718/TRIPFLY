@@ -264,3 +264,20 @@ export function poolShortPitch(place: Pick<PoolPlace, 'summary' | 'tips'>): stri
   const first = raw.split(/[。；;\n]/).map((s) => s.trim()).find(Boolean) || raw
   return first.length > 42 ? `${first.slice(0, 41)}…` : first
 }
+
+/**
+ * 展開詳情區的提醒列去重：過濾掉與上方 summary 已經講過的重複句子（例如兩邊都寫「平日傍晚剛開店」）。
+ */
+export function dedupPoolTipLines(summary: string | undefined, lines: string[]): string[] {
+  const sum = (summary || '').replace(/\s+/g, '')
+  if (!sum) return lines
+  return lines.filter((line) => {
+    const clean = line.replace(/\s+/g, '')
+    if (!clean) return false
+    if (sum.includes(clean)) return false
+    // 前 6 個中文字已完整出現在 summary 裡（如「平日傍晚剛開店…」）視為同句重複
+    const prefix = clean.slice(0, Math.min(6, clean.length))
+    if (prefix.length >= 6 && sum.includes(prefix)) return false
+    return true
+  })
+}
