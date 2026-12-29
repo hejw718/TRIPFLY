@@ -40,7 +40,7 @@ export const RAW_PLACES_KOREA: Place[] = [
     lng: 129.0596,
     stayMinutes: 120,
     openHours: '10:30 - 22:00',
-    summary: '豬肉湯飯我先吃一碗墊胃，平價服飾和美妝旗艦店再慢慢逛，西面這樣排最順。',
+    summary: '豬肉湯飯先吃一碗墊胃，平價服飾和美妝旗艦店再慢慢逛，西面這樣排最順。',
     estimatedCostTwd: 650,
     tags: ['購物', '美食', '住宿首選', '選物', '美妝'],
     affiliate: {
@@ -81,7 +81,7 @@ export const RAW_PLACES_KOREA: Place[] = [
     lng: 129.0289,
     stayMinutes: 120,
     openHours: '09:00 - 21:30',
-    summary: 'BIFF 廣場糖餅我先來一份，札嘎其海鮮市場和光復路購物街接著逛，南浦洞一圈剛好。',
+    summary: 'BIFF 廣場糖餅先來一份，札嘎其海鮮市場和光復路購物街接著逛，南浦洞一圈剛好。',
     estimatedCostTwd: 550,
     tags: ['海鮮', '小吃', '購物']
   },
@@ -152,7 +152,7 @@ export const RAW_PLACES_KOREA: Place[] = [
     lng: 129.1189,
     stayMinutes: 90,
     openHours: '全天開放（週六晚間有無人機燈光秀）',
-    summary: '面海咖啡廳我先坐著等廣安大橋點燈，燈亮再沿海邊吹風散步，收尾剛剛好。',
+    summary: '面海咖啡廳先坐著等廣安大橋點燈，燈亮再沿海邊吹風散步，收尾剛剛好。',
     estimatedCostTwd: 350,
     tags: ['夜景', '咖啡廳', '海灘']
   },
@@ -332,7 +332,7 @@ export const RAW_PLACES_KOREA: Place[] = [
   { id: 'seoul-changdeokgung', name: '昌德宮', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '文化古蹟', lat: 37.5794, lng: 126.9910, stayMinutes: 90, openHours: '09:00 - 17:30（季節不同至 18:30，週一公休）', summary: '後苑要另外預約，先安排好，保存最完整的世界遺產古宮我跟景福宮順路一起看。', tips: '週一公休；後苑另購票預約；穿韓服免費', estimatedCostTwd: 75, tags: ['古蹟', '世界遺產', '必訪'] },
   { id: 'seoul-bukchon', name: '北村韓屋村', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5826, lng: 126.9831, stayMinutes: 60, openHours: '09:00 - 17:00（居民區，請小聲）', summary: '韓屋巷弄夾在景福宮與昌德宮之間，走到坡道回望南山塔，我停下來看那張招牌畫面。', tips: '居民區保持安靜；週日部分巷弄限制參觀', estimatedCostTwd: 0, tags: ['韓屋', '散步', '經典'] },
   { id: 'seoul-ikseon', name: '益善洞韓屋街', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5745, lng: 126.9897, stayMinutes: 60, openHours: '10:00 - 22:00（各店不同）', summary: '韓屋改的咖啡廳和小店藏在巷弄裡，我覺得晚上氣氛更好，傍晚來最對味。', estimatedCostTwd: 300, tags: ['韓屋', '散步'] },
-  { id: 'seoul-ddp', name: '東大門設計廣場 DDP', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5665, lng: 127.0092, stayMinutes: 60, openHours: '10:00 - 20:00', summary: '曲面銀色建築我先繞一圈拍照，再進去看展逛設計商店，東大門順路排。', estimatedCostTwd: 0, tags: ['地標', '展覽', '雨天室內'] },
+  { id: 'seoul-ddp', name: '東大門設計廣場 DDP', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5665, lng: 127.0092, stayMinutes: 60, openHours: '10:00 - 20:00', summary: '曲面銀色建築先繞一圈拍照，再進去看展逛設計商店，東大門順路排。', estimatedCostTwd: 0, tags: ['地標', '展覽', '雨天室內'] },
   { id: 'seoul-starfield-library', name: 'COEX 星空圖書館', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5100, lng: 127.0603, stayMinutes: 45, openHours: '10:30 - 22:00', summary: 'COEX Mall 中央 13 公尺書牆超壯觀，免費入場，雨天備案直接選它。', estimatedCostTwd: 0, tags: ['地標', '雨天室內'] },
   { id: 'seoul-hangang-banpo', name: '盤浦漢江公園', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5105, lng: 126.9960, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '漢江邊先野餐等夕陽，盤浦大橋月光彩虹噴泉我接著等，場次是季節限定先查。', tips: '噴泉場次依季節，先查當天時間', estimatedCostTwd: 0, tags: ['漢江', '野餐', '夜景'] },
   { id: 'seoul-forest', name: '首爾林', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '景點', lat: 37.5444, lng: 127.0374, stayMinutes: 60, openHours: '00:00 - 24:00', summary: '聖水咖啡街逛完我走過來散步，鹿園看看、銀杏道走走，節奏馬上慢下來。', estimatedCostTwd: 0, tags: ['公園', '散步', '自然'] },
@@ -400,13 +400,13 @@ export const RAW_PLACES_KOREA: Place[] = [
   {
     id: 'jeju-hyeopjae', name: '挾才海水浴場', cityId: 'jeju', cityName: '濟州島', country: '韓國',
     category: '自然景觀', lat: 33.3942, lng: 126.2408, stayMinutes: 120,
-    openHours: '全天開放', summary: '日落前我來看夕陽，白沙配碧綠海水，還能遠遠望見飛揚島，超療癒。',
+    openHours: '全天開放', summary: '日落前來看夕陽，白沙配碧綠海水，還能遠遠望見飛揚島，超療癒。',
     estimatedCostTwd: 0, tags: ['海景', '親子']
   },
   {
     id: 'jeju-osulloc', name: '雪綠茶博物館', cityId: 'jeju', cityName: '濟州島', country: '韓國',
     category: '文化體驗', lat: 33.3054, lng: 126.2880, stayMinutes: 90,
-    openHours: '09:00 - 18:00', summary: '綠茶田和茶文化博物館我先逛，抹茶甜點坐下來吃，伴手禮順手帶走。',
+    openHours: '09:00 - 18:00', summary: '綠茶田和茶文化博物館先逛，抹茶甜點坐下來吃，伴手禮順手帶走。',
     estimatedCostTwd: 350, tags: ['美食', '購物', '親子']
   },
   {
@@ -434,13 +434,13 @@ export const RAW_PLACES_KOREA: Place[] = [
   { id: 'seoul-myeongdong-kyoja', name: '明洞餃子', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5626, lng: 126.9856, stayMinutes: 60, openHours: '10:30 - 21:30', summary: '米其林必比登刀削麵加蒸餃，明洞逛街順路我直接進來吃，不用想太多。', estimatedCostTwd: 300, tags: ['午餐', '晚餐'] },
   { id: 'seoul-tosokchon', name: '土俗村蔘雞湯', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5777, lng: 126.9715, stayMinutes: 75, openHours: '10:00 - 22:00', summary: '景福宮旁韓屋蔘雞湯，我愛點整隻的，童子雞燉人蔘糯米，光看就暖。', estimatedCostTwd: 450, tags: ['午餐', '晚餐', '長輩好走'] },
   { id: 'seoul-gwangjang-food', name: '廣藏市場', cityId: 'seoul', cityName: '首爾', country: '韓國', category: '知名餐廳', lat: 37.5698, lng: 127.0007, stayMinutes: 90, openHours: '09:00 - 23:00', summary: '綠豆煎餅、麻藥飯捲、生拌牛肉我直接鎖定，邊走邊吃最過癮。', estimatedCostTwd: 400, tags: ['早餐', '午餐', '在地'] },
-  { id: 'jeju-sukseongdo', name: '熟成到（濟州黑豬肉）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.4852, lng: 126.4851, stayMinutes: 90, openHours: '11:30 - 22:00', summary: '濟州黑豬肉那餐我來這吃熟成烤肉，晚餐早點到，慢慢烤慢慢吃。', estimatedCostTwd: 800, tags: ['午餐', '晚餐', '烤肉'] },
+  { id: 'jeju-sukseongdo', name: '熟成到（濟州黑豬肉）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.4852, lng: 126.4851, stayMinutes: 90, openHours: '11:30 - 22:00', summary: '濟州黑豬肉那餐來這吃熟成烤肉，晚餐早點到，慢慢烤慢慢吃。', estimatedCostTwd: 800, tags: ['午餐', '晚餐', '烤肉'] },
   // 以下餐廳 2026-12-14 查證補入（VisitKorea／官方或多來源一致的營業時間；
   // 座標依地址定位，標「約」者為街區約略位置，供順路計算，非門牌精確點）
   // 宇進醒酒湯：濟州市西沙路11，06:00–22:00（VisitKorea 英文站查證 2026-12-14），座標約
-  { id: 'jeju-woojin', name: '宇進醒酒湯（우진해장국）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.5128, lng: 126.5193, stayMinutes: 60, openHours: '06:00 - 22:00', summary: '老城區名店的蕨菜豬肉醒酒湯濃稠夠味，早餐我來一碗直接醒過來。', estimatedCostTwd: 300, tags: ['早餐', '午餐', '在地'] },
+  { id: 'jeju-woojin', name: '宇進醒酒湯（우진해장국）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.5128, lng: 126.5193, stayMinutes: 60, openHours: '06:00 - 22:00', summary: '老城區名店的蕨菜豬肉醒酒湯濃稠夠味，早餐來一碗直接醒過來。', estimatedCostTwd: 300, tags: ['早餐', '午餐', '在地'] },
   // 十字路食堂：西歸浦市西門路29番街20，07:00–21:40 全年無休（VisitKorea 查證 2026-12-14），座標依地圖資料約
-  { id: 'jeju-negeori', name: '十字路食堂（네거리식당）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.2474, lng: 126.5587, stayMinutes: 75, openHours: '07:00 - 21:40', summary: '偶來市場逛完我來吃白帶魚，再點幾道濟州海鮮家常菜配飯，很下飯。', estimatedCostTwd: 450, tags: ['早餐', '午餐', '晚餐', '在地'] },
+  { id: 'jeju-negeori', name: '十字路食堂（네거리식당）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.2474, lng: 126.5587, stayMinutes: 75, openHours: '07:00 - 21:40', summary: '偶來市場逛完來吃白帶魚，再點幾道濟州海鮮家常菜配飯，很下飯。', estimatedCostTwd: 450, tags: ['早餐', '午餐', '晚餐', '在地'] },
   // 雙胞胎生魚片：西歸浦市西歸洞496-18，11:00–22:00（多來源一致，2026-12-14 查證），座標約
   { id: 'jeju-ssangdungi', name: '雙胞胎生魚片餐廳（쌍둥이횟집）', cityId: 'jeju', cityName: '濟州島', country: '韓國', category: '知名餐廳', lat: 33.2448, lng: 126.5645, stayMinutes: 90, openHours: '11:00 - 22:00', summary: '西歸浦港邊生魚片套餐份量大、附菜多，想吃那天晚餐早點來排隊。', estimatedCostTwd: 900, tags: ['午餐', '晚餐', '海鮮'] },
   // 美味食堂：城山邑東流岩路41，08:30–14:00 週三週日休、賣完提早打烊（2026-12-14 查證），座標為查證精確點
