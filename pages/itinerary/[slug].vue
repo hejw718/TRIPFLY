@@ -321,11 +321,12 @@ const CITY_STAY_TIPS: Record<string, string> = {
   shikoku: "建議搭配高松市區飯店與道後溫泉一泊二食旅館",
 };
 
-const ogImageUrl = computed(() =>
-  itinerary.value
+const ogImageUrl = computed(() => {
+  const raw = itinerary.value
     ? getItineraryCover(itinerary.value)
-    : CITY_OG_IMAGES.kansai,
-);
+    : CITY_OG_IMAGES.kansai;
+  return raw.startsWith("/") ? `${siteUrl}${raw}` : raw;
+});
 
 const publishDateLabel = computed(() =>
   itinerary.value ? formatPublishDate(itinerary.value) : "",
