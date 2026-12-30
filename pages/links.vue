@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { buildAffiliateUrl } from '~/config/affiliates'
+
 const runtimeConfig = useRuntimeConfig()
 const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
 
@@ -26,8 +28,9 @@ const links = [
   {
     title: 'Taiwan PASS 台鐵版 5 折',
     desc: '台鐵 3 日＋捷運＋景區接駁，只賣到 12 月底',
-    href: 'https://affiliate.klook.com/redirect?aid=147447&aff_adid=1652531&k_site=https%3A%2F%2Fs.klook.com%2Fc%2FV3MOEOnPy0',
+    href: buildAffiliateUrl('Klook', 'https://www.klook.com/zh-TW/activity/122041', 'links_taiwan_pass'),
     external: true,
+    sponsored: true,
     primary: false
   },
   {
@@ -65,7 +68,7 @@ const links = [
         :href="link.external ? link.href : undefined"
         :to="link.external ? undefined : link.href"
         :target="link.external ? '_blank' : undefined"
-        :rel="link.external ? 'noopener' : undefined"
+        :rel="link.external ? (link.sponsored ? 'noopener noreferrer sponsored' : 'noopener noreferrer') : undefined"
         class="block rounded-2xl border px-5 py-4 text-center transition"
         :class="link.primary
           ? 'border-[#3D2C24] bg-[#233034] text-white hover:bg-[#2A4356]'
