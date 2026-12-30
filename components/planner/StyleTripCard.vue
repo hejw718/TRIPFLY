@@ -7,7 +7,7 @@
 //   cinema         電影劇照（滿版貼頂寬銀幕劇照＋深色場記表）
 import type { TripExportDay, TripExportStop } from '~/utils/tripExportModel'
 import type { Trinket } from '~/utils/tripTrinkets'
-import { themeIllustrationUrl } from '~/utils/themeIllustration'
+import ThemeBand from '~/components/planner/ThemeBand.vue'
 
 export type StyleCardTheme =
   | 'editorial-line' | 'kawaii-craft' | 'papercut' | 'boarding-pass' | 'cinema'
@@ -28,7 +28,7 @@ const props = defineProps<{
 
 const nameSize = computed(() => (props.dense === 2 ? 'text-[13px]' : props.dense === 1 ? 'text-[14px]' : 'text-[15px]'))
 const rowPad = computed(() => (props.dense === 2 ? 'py-1.5' : props.dense === 1 ? 'py-2' : 'py-2.5'))
-const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${props.cityLabel} ${props.title}`))
+const bandDestination = computed(() => `${props.cityLabel} ${props.title}`)
 </script>
 
 <template>
@@ -45,9 +45,7 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
       <p class="st-vertical font-editorial shrink-0 border-l border-[#3D2C24]/20 pl-2 text-[11px] text-[#736862]">{{ cityLabel }}紀行</p>
     </header>
 
-    <div class="my-3 overflow-hidden">
-      <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="h-40 w-full object-contain mix-blend-multiply" />
-    </div>
+    <ThemeBand theme="editorial-line" variant="card" :summary="scopeLabel" :destination="bandDestination" />
 
     <section v-for="day in days" :key="`ed-day-${day.dayNumber}`" class="mt-4 border-t border-[#3D2C24]/15 pt-3">
       <h3 class="flex items-baseline justify-between gap-2">
@@ -84,7 +82,7 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
   <!-- ================= Q版文創（粗圓線條＋航空明信片雙欄背面感） ================= -->
   <div v-else-if="theme === 'kawaii-craft'" class="style-card bg-[#FFFDF7] text-[#3D2C24]" data-style-card="kawaii-craft">
     <div class="kw-airmail" aria-hidden="true" />
-    <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="block w-full h-auto mix-blend-multiply" />
+    <ThemeBand theme="kawaii-craft" variant="card" :summary="scopeLabel" :destination="bandDestination" />
     <div class="p-4 pt-3 space-y-3.5">
 
       <header class="grid grid-cols-12 items-start gap-2.5 border-b border-dashed border-[#3D2C24]/25 pb-3">
@@ -137,16 +135,14 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
       <span v-for="n in 8" :key="`ph-${n}`" class="pc-hole" />
     </div>
     <div class="p-4 pt-2 space-y-3.5">
-      <div class="relative pb-9">
-        <span class="absolute -top-1 left-12 z-10 h-4 w-16 -rotate-6 bg-[#E6C88B]/85 shadow-sm" aria-hidden="true" />
-        <div class="rounded-xl bg-white p-1.5 shadow-md -rotate-[0.6deg]">
-          <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="h-44 w-full rounded-lg object-cover" />
-        </div>
-        <div class="absolute bottom-0 right-1 z-10 w-[86%] rotate-[0.6deg] rounded-xl bg-[#2E5244] px-3.5 py-2.5 text-[#FAF8F3] shadow-lg">
-          <p class="font-mono-num text-[10px] text-[#E6C88B]">{{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template></p>
-          <h2 class="mt-0.5 text-[15px] font-extrabold leading-snug break-words">{{ title }}</h2>
-        </div>
-      </div>
+      <ThemeBand theme="papercut" variant="card" :summary="scopeLabel" :destination="bandDestination">
+        <template #overlay>
+          <div class="absolute bottom-0 right-1 z-10 w-[86%] rotate-[0.6deg] rounded-xl bg-[#2E5244] px-3.5 py-2.5 text-[#FAF8F3] shadow-lg">
+            <p class="font-mono-num text-[10px] text-[#E6C88B]">{{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template></p>
+            <h2 class="mt-0.5 text-[15px] font-extrabold leading-snug break-words">{{ title }}</h2>
+          </div>
+        </template>
+      </ThemeBand>
 
       <section v-for="day in days" :key="`pc-day-${day.dayNumber}`" class="space-y-2">
         <h3 class="flex items-center justify-between text-[12px] font-extrabold text-[#2E5244]">
@@ -181,10 +177,7 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
   <!-- ================= 登機票根（雙段式登機證＋半圓撕票虛線＋底部條碼） ================= -->
   <div v-else-if="theme === 'boarding-pass'" class="style-card bg-[#DDE4EC] p-4 text-[#142E4C]" data-style-card="boarding-pass">
     <div class="overflow-hidden rounded-2xl border border-[#142E4C]/15 bg-white shadow-md">
-      <div class="flex items-center justify-between bg-[#142E4C] px-4 py-3 text-white">
-        <span class="font-mono-num text-[11px] font-bold tracking-[0.16em]">SMOOTHWAY AIR</span>
-        <span class="font-mono-num text-[11px] font-bold text-[#F59E0B]">{{ scopeLabel }}</span>
-      </div>
+      <ThemeBand theme="boarding-pass" variant="card" :summary="scopeLabel" :destination="bandDestination" />
 
       <div class="space-y-3 px-4 py-3.5">
         <div class="flex items-center justify-between gap-2">
@@ -252,14 +245,13 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, `${pro
 
   <!-- ================= 電影劇照（滿版貼頂寬銀幕劇照＋白色字幕＋深色場記表） ================= -->
   <div v-else class="style-card bg-[#111113] text-[#F5F2EB]" data-style-card="cinema">
-    <div class="relative">
-      <img v-if="heroIllustration" :src="heroIllustration" alt="" aria-hidden="true" class="block h-56 w-full object-cover" />
-      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111113] via-black/60 to-transparent px-4 pb-3 pt-14">
+    <ThemeBand theme="cinema" variant="card" :summary="scopeLabel" :destination="bandDestination">
+      <template #overlay>
         <p class="font-mono-num text-[10px] tracking-[0.18em] text-[#E59A4B]">{{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template></p>
         <h2 class="font-editorial mt-0.5 text-[20px] font-bold leading-snug text-white break-words">{{ title }}</h2>
         <p class="mt-0.5 text-[11px] text-white/75">{{ subLabel }}</p>
-      </div>
-    </div>
+      </template>
+    </ThemeBand>
 
     <div class="space-y-4 px-4 pb-5 pt-2">
       <section v-for="day in days" :key="`cn-day-${day.dayNumber}`" class="space-y-1.5">
