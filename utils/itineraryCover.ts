@@ -13,7 +13,11 @@ const KAWAII_COVERS = {
   shikokuDogo: '/covers/itinerary/shikoku-dogo.webp',
   kyushuFukuoka: '/covers/itinerary/kyushu-fukuoka.webp',
   hokkaidoOtaru: '/covers/itinerary/hokkaido-otaru.webp',
-  defaultSamoyed: '/covers/itinerary/default-samoyed.webp'
+  defaultSamoyed: '/covers/itinerary/default-samoyed.webp',
+  samoyedSpring: '/covers/itinerary/samoyed-spring.webp',
+  samoyedSummer: '/covers/itinerary/samoyed-summer.webp',
+  samoyedAutumn: '/covers/itinerary/samoyed-autumn.webp',
+  samoyedWinter: '/covers/itinerary/samoyed-winter.webp'
 } as const
 
 // 明確指定各篇已知行程封面，確保同城市多篇並排時錯開不同場景
@@ -26,7 +30,7 @@ const ITINERARY_COVERS: Record<string, string> = {
   'community-tokyo-5d-my2hdyut': KAWAII_COVERS.tokyoAsakusa,
   // 釜山：膠囊列車／甘川洞 與 松島纜車夕陽 錯開
   'community-busan-5d-my0xydww': KAWAII_COVERS.busanCapsule,
-  'community-busan-4d-mxzuqybs': KAWAII_COVERS.busanCapsule,
+  'community-busan-4d-mxzuqybs': KAWAII_COVERS.busanSunset,
   'community-busan-2d-mxykz5pp': KAWAII_COVERS.busanCapsule,
   'community-busan-1d-mxzgb006': KAWAII_COVERS.busanSunset,
   'community-busan-2d-mxzg27b8': KAWAII_COVERS.busanSunset,
@@ -112,9 +116,43 @@ function pickKawaiiCoverByContext(
   return null
 }
 
+/** 依行程出發月份或標題季節關鍵字挑選春夏秋冬薩摩耶封面 */
+function pickSeasonalSamoyedCover(
+  trip: Partial<Pick<PublicItinerary, 'title' | 'startDate' | 'visitedDate'>>
+): string {
+  const title = trip.title || ''
+  if (/櫻花|賞櫻|春季|春遊/i.test(title)) return KAWAII_COVERS.samoyedSpring
+  if (/暑假|盛夏|夏日|夏季/i.test(title)) return KAWAII_COVERS.samoyedSummer
+  if (/楓葉|賞楓|銀杏|秋季|秋遊/i.test(title)) return KAWAII_COVERS.samoyedAutumn
+  if (/雪景|玩雪|滑雪|聖誕|跨年|冬季|冬日/i.test(title)) return KAWAII_COVERS.samoyedWinter
+
+  // 優先解析 startDate (YYYY-MM-DD) 或 visitedDate / 標題中的月份（如 9/27、4月）
+  const dateSource = `${trip.startDate || ''} ${trip.visitedDate || ''}`
+  let month: number | null = null
+  const isoMatch = /\b\d{4}-(\d{1,2})(?:-\d{1,2})?\b/.exec(dateSource)
+  if (isoMatch) {
+    month = Number(isoMatch[1])
+  } else {
+    const zhMonth = /(\d{1,2})\s*月/.exec(`${dateSource} ${title}`)
+    if (zhMonth) month = Number(zhMonth[1])
+    else {
+      const slashMonth = /\b(\d{1,2})\/\d{1,2}\b/.exec(title)
+      if (slashMonth) month = Number(slashMonth[1])
+    }
+  }
+
+  if (month && month >= 1 && month <= 12) {
+    if (month >= 3 && month <= 5) return KAWAII_COVERS.samoyedSpring
+    if (month >= 6 && month <= 8) return KAWAII_COVERS.samoyedSummer
+    if (month >= 9 && month <= 11) return KAWAII_COVERS.samoyedAutumn
+    return KAWAII_COVERS.samoyedWinter
+  }
+  return KAWAII_COVERS.defaultSamoyed
+}
+
 export function getItineraryCover(
   trip: Pick<PublicItinerary, 'slug' | 'cityId'> &
-    Partial<Pick<PublicItinerary, 'title' | 'cityName' | 'customDestination' | 'country' | 'coverImageUrl' | 'days'>>
+    Partial<Pick<PublicItinerary, 'title' | 'cityName' | 'customDestination' | 'country' | 'coverImageUrl' | 'days' | 'startDate' | 'visitedDate'>>
 ): string {
   // 2026-12-30：全面統一為 Q 版滿版插畫封面；已知行程對照表優先（覆蓋過去後台存的舊實景圖）
   if (ITINERARY_COVERS[trip.slug]) return ITINERARY_COVERS[trip.slug]
@@ -124,6 +162,6 @@ export function getItineraryCover(
   }
   const kawaii = pickKawaiiCoverByContext(trip)
   if (kawaii) return kawaii
-  // 還沒畫專屬地區圖的新城市／自訂國家行程，統一用薩摩耶旅行預設封面，維持全站同畫風
-  return KAWAII_COVERS.defaultSamoyed
+  // 還沒畫專屬地區圖的新城市／自訂國家行程，依季節自動配春夏秋冬薩摩耶封面
+  return pickSeasonalSamoyedCover(trip)
 }
