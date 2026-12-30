@@ -81,35 +81,37 @@ async function buildTrip() {
 
 <template>
   <section class="space-y-6" aria-label="交通與票券查詢">
-    <!-- 頁面唯一的主分頁列：極簡無框底線頁籤（零多餘方塊框，不同受眾直接切換） -->
-    <div class="flex items-center gap-6 overflow-x-auto border-b border-[#DDD3C4] no-scrollbar" role="tablist" aria-label="查詢項目">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === tab.id"
-        class="relative inline-flex shrink-0 items-center gap-1.5 pb-3 pt-1 text-body transition-colors"
-        :class="
-          activeTab === tab.id
-            ? 'font-black text-[#3D2C24]'
-            : 'font-medium text-[#736862] hover:text-[#3D2C24]'
-        "
-        @click="selectTab(tab.id)"
-      >
-        <span>{{ tab.label }}</span>
-        <span
-          v-if="tab.count"
-          class="font-mono-num rounded-full bg-[#F5E6C4] px-1.5 py-0.5 text-mini font-bold leading-none text-[#3D2C24]"
+    <!-- 頁面唯一的主分頁列：極簡無框底線頁籤（吸頂固定，對齊頁首高度不重疊） -->
+    <div class="sticky top-[110px] sm:top-[118px] md:top-[73px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 bg-[#FAF8F3]/95 backdrop-blur border-b border-[#DDD3C4]">
+      <div class="flex items-center gap-6 overflow-x-auto pt-2 no-scrollbar" role="tablist" aria-label="查詢項目">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === tab.id"
+          class="relative inline-flex shrink-0 items-center gap-1.5 pb-3 pt-1 text-body transition-colors"
+          :class="
+            activeTab === tab.id
+              ? 'font-black text-[#3D2C24]'
+              : 'font-medium text-[#736862] hover:text-[#3D2C24]'
+          "
+          @click="selectTab(tab.id)"
         >
-          {{ tab.count }}
-        </span>
-        <span
-          v-if="activeTab === tab.id"
-          class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]"
-          aria-hidden="true"
-        />
-      </button>
+          <span>{{ tab.label }}</span>
+          <span
+            v-if="tab.count"
+            class="font-mono-num rounded-full bg-[#F5E6C4] px-1.5 py-0.5 text-mini font-bold leading-none text-[#3D2C24]"
+          >
+            {{ tab.count }}
+          </span>
+          <span
+            v-if="activeTab === tab.id"
+            class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
     </div>
 
     <!-- 分頁 1：釜山 Pass 試算（一屏看完：左無框 A/B 分組勾選 × 右主角收據卡） -->

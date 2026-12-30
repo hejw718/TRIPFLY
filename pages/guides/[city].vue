@@ -152,34 +152,38 @@ function handlePassClick(passName: string) {
 
     <!-- 主工作台 B：其他城市（首爾／京阪神／東京／沖繩／四國）共用完全同一套無框底線分頁＋單欄滿寬 -->
     <section v-else class="mt-2 space-y-6" aria-label="交通與票券查詢">
-      <div class="flex items-center gap-6 overflow-x-auto border-b border-[#DDD3C4] no-scrollbar" role="tablist" aria-label="查詢項目">
-        <button
-          v-for="tab in guideTabs"
-          :key="tab.id"
-          type="button"
-          role="tab"
-          :aria-selected="activeTab === tab.id"
-          class="relative inline-flex shrink-0 items-center gap-1.5 pb-3 pt-1 text-body transition-colors"
-          :class="
-            activeTab === tab.id
-              ? 'font-black text-[#3D2C24]'
-              : 'font-medium text-[#736862] hover:text-[#3D2C24]'
-          "
-          @click="selectGuideTab(tab.id)"
-        >
-          <span>{{ tab.label }}</span>
-          <span
-            v-if="tab.count"
-            class="font-mono-num rounded-full bg-[#F5E6C4] px-1.5 py-0.5 text-mini font-bold leading-none text-[#3D2C24]"
+      <div
+        class="sticky top-[110px] sm:top-[118px] md:top-[73px] z-20 -mx-5 sm:-mx-8 px-5 sm:px-8 bg-[#FAF8F3]/95 backdrop-blur border-b border-[#DDD3C4]"
+      >
+        <div class="flex items-center gap-6 overflow-x-auto pt-2 no-scrollbar" role="tablist" aria-label="查詢項目">
+          <button
+            v-for="tab in guideTabs"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === tab.id"
+            class="relative inline-flex shrink-0 items-center gap-1.5 pb-3 pt-1 text-body transition-colors"
+            :class="
+              activeTab === tab.id
+                ? 'font-black text-[#3D2C24]'
+                : 'font-medium text-[#736862] hover:text-[#3D2C24]'
+            "
+            @click="selectGuideTab(tab.id)"
           >
-            {{ tab.count }}
-          </span>
-          <span
-            v-if="activeTab === tab.id"
-            class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]"
-            aria-hidden="true"
-          />
-        </button>
+            <span>{{ tab.label }}</span>
+            <span
+              v-if="tab.count"
+              class="font-mono-num rounded-full bg-[#F5E6C4] px-1.5 py-0.5 text-mini font-bold leading-none text-[#3D2C24]"
+            >
+              {{ tab.count }}
+            </span>
+            <span
+              v-if="activeTab === tab.id"
+              class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
       </div>
 
       <!-- 分頁 1：機場到市區（全 6 城統一共用「選住哪一區 → 左推薦主卡 × 右其他方式比較」） -->

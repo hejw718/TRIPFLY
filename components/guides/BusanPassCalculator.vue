@@ -204,7 +204,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
       </div>
 
       <!-- 右半 5 欄：全屏唯一主角框「即時試算收據卡」（桌機 sticky 跟隨、內部只用虛線分隔，零框中框） -->
-      <div class="doodle-card space-y-3.5 p-5 lg:sticky lg:top-20 lg:col-span-5">
+      <div class="doodle-card space-y-3.5 p-5 lg:sticky lg:top-[136px] lg:col-span-5">
         <div class="flex items-start justify-between gap-2 border-b border-dashed border-[#D9CFC0] pb-3">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5">
