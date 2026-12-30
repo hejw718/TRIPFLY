@@ -26,6 +26,7 @@ const props = defineProps<{
   weeklyBadge?: string
 }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
+const { trackEvent } = useAnalytics()
 
 const expanded = ref(false)
 const photoFailed = ref(false)
@@ -71,6 +72,25 @@ const ticketLinks = computed(() =>
       )
     : []
 )
+// 僅針對有查證直達訂位商品頁的熱門餐廳顯示「線上訂位」
+const diningBookingLinks = computed(() =>
+  !needsTicket.value && (isPoolRestaurant(props.place) || isPoolSnack(props.place))
+    ? directTicketLinksFor(
+        props.place.name,
+        `pool_dining_${props.place.poolSlug}`,
+        props.place.affiliate ? { provider: props.place.affiliate.provider, url: props.place.affiliate.url } : null
+      )
+    : []
+)
+function onAffiliateClick(provider: string, kind: 'ticket' | 'dining') {
+  trackEvent('click_affiliate', {
+    provider,
+    kind,
+    surface: 'pool_slim_card',
+    city: props.place.poolSlug,
+    place: props.place.id
+  })
+}
 </script>
 
 <template>
@@ -153,6 +173,16 @@ const ticketLinks = computed(() =>
           >
             地圖 ↗
           </a>
+          <a
+            v-if="diningBookingLinks.length"
+            :href="diningBookingLinks[0].url"
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            class="shrink-0 font-semibold text-[#4A6B5D] hover:underline"
+            @click="onAffiliateClick(diningBookingLinks[0].provider, 'dining')"
+          >
+            中文訂位 ↗
+          </a>
         </div>
       </div>
 
@@ -193,7 +223,7 @@ const ticketLinks = computed(() =>
           <dd>{{ needsTicket ? (ticketLinks.length ? '需購票' : ticketPurchaseNoteFor(place.name)) : '免費' }}</dd>
         </div>
       </dl>
-      <div v-if="place.bookingUrl || ticketLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">
+      <div v-if="place.bookingUrl || ticketLinks.length || diningBookingLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">
         <a
           v-if="place.bookingUrl"
           :href="place.bookingUrl"
@@ -202,12 +232,22 @@ const ticketLinks = computed(() =>
           class="inline-flex items-center rounded-full border border-[#3D2C24]/30 bg-[#F6F1E7] px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]"
         >CatchTable 抽號／訂位 ↗</a>
         <a
+          v-for="link in diningBookingLinks"
+          :key="`dining-${link.provider}`"
+          :href="link.url"
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0]/70 px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24] hover:bg-[#DCEFE0]"
+          @click="onAffiliateClick(link.provider, 'dining')"
+        >{{ link.provider }} 線上訂位 ↗</a>
+        <a
           v-for="link in ticketLinks"
           :key="link.provider"
           :href="link.url"
           target="_blank"
           rel="noopener noreferrer sponsored"
           class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0]/70 px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]"
+          @click="onAffiliateClick(link.provider, 'ticket')"
         >{{ link.provider }} 購票 ↗</a>
       </div>
     </div>

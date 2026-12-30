@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PoolAddToTripSheet from '~/components/pool/PoolAddToTripSheet.vue'
+import PoolBottomPrepCard from '~/components/pool/PoolBottomPrepCard.vue'
 import PoolFeaturedCard from '~/components/pool/PoolFeaturedCard.vue'
 import PoolSlimCard from '~/components/pool/PoolSlimCard.vue'
 import PoolSubmitSheet from '~/components/pool/PoolSubmitSheet.vue'
@@ -673,6 +674,14 @@ onBeforeUnmount(() => {
           <span>推一間私藏愛店</span>
         </button>
       </div>
+
+      <!-- 全頁最底部淡淡放 1 張行前準備卡，不插在餐廳中間打斷瀏覽 -->
+      <PoolBottomPrepCard
+        v-if="city"
+        :slug="props.slug"
+        :city-name="city.cityName"
+        :country="city.country"
+      />
     </template>
     <div
       v-else

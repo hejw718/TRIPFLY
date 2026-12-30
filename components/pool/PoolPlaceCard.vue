@@ -18,6 +18,7 @@ import { tipLines } from '~/utils/tipLines'
 
 const props = defineProps<{ place: PoolPlace }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
+const { trackEvent } = useAnalytics()
 
 const sticker = computed(() => stopStickerUrl({ displayName: props.place.name, place: props.place }))
 // 實景照優先，沒照片（或照片載入失敗）才用貼紙橫幅，不要留空白橫幅
@@ -60,6 +61,24 @@ const ticketLinks = computed(() =>
       )
     : []
 )
+const diningBookingLinks = computed(() =>
+  !needsTicket.value && (isPoolRestaurant(props.place) || isPoolSnack(props.place))
+    ? directTicketLinksFor(
+        props.place.name,
+        `pool_dining_${props.place.poolSlug}`,
+        props.place.affiliate ? { provider: props.place.affiliate.provider, url: props.place.affiliate.url } : null
+      )
+    : []
+)
+function onAffiliateClick(provider: string, kind: 'ticket' | 'dining') {
+  trackEvent('click_affiliate', {
+    provider,
+    kind,
+    surface: 'pool_place_card',
+    city: props.place.poolSlug,
+    place: props.place.id
+  })
+}
 
 const hasDetails = computed(
   () => Boolean(props.place.openHours) || props.place.estimatedCostTwd > 0 || Boolean(buildPlaceMapLink(props.place))
@@ -140,7 +159,7 @@ const hoursLine = computed(() => {
       </div>
     </div>
 
-    <div v-if="needsTicket || freeAdmission || ticketLinks.length || place.bookingUrl" class="flex flex-wrap items-center gap-2 px-5 pb-4 text-label">
+    <div v-if="needsTicket || freeAdmission || ticketLinks.length || diningBookingLinks.length || place.bookingUrl" class="flex flex-wrap items-center gap-2 px-5 pb-4 text-label">
       <span v-if="needsTicket || freeAdmission" class="inline-flex items-center gap-1.5 text-[#736862]">
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
         {{ needsTicket ? (ticketLinks.length ? '需購票' : ticketPurchaseNoteFor(place.name)) : '免費' }}
@@ -153,12 +172,22 @@ const hoursLine = computed(() => {
         class="inline-flex items-center rounded-full border border-[#3D2C24]/30 bg-[#F6F1E7] px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24] hover:border-[#3D2C24]"
       >CatchTable 抽號／訂位 ↗</a>
       <a
+        v-for="link in diningBookingLinks"
+        :key="`dining-${link.provider}`"
+        :href="link.url"
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+        class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0]/70 px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24] hover:bg-[#DCEFE0]"
+        @click="onAffiliateClick(link.provider, 'dining')"
+      >{{ link.provider }} 線上訂位 ↗</a>
+      <a
         v-for="link in ticketLinks"
         :key="link.provider"
         :href="link.url"
         target="_blank"
         rel="noopener noreferrer sponsored"
         class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0]/70 px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24] hover:bg-[#DCEFE0]"
+        @click="onAffiliateClick(link.provider, 'ticket')"
       >{{ link.provider }} 購票 ↗</a>
     </div>
 

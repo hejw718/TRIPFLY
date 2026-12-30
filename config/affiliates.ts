@@ -627,6 +627,25 @@ const DIRECT_TICKET_PRODUCTS: Array<{
   P(/廣島和平紀念資料館/, [['Klook','https://www.klook.com/zh-TW/activity/106604-hiroshima-peace-memorial-museum-permanent-exhibitions-admission/']]),
   P(/蒂普亞|te puia/i, [['Klook','https://www.klook.com/zh-TW/activity/2216-te-puia-night-cultural-experience-rotorua/'],['KKday','https://www.kkday.com/zh-tw/product/123256-te-puia-tour-maori-culture-experience-pohutu-geyser-haka-dance-rotorua']]),
   P(/波利尼西亞溫泉/, [['Klook','https://www.klook.com/zh-TW/activity/87842-polynesian-spa-geothermal-hot-springs-rotorua-new-zealand/'],['KKday','https://www.kkday.com/en/product/123722-polynesian-spa-rotorua-new-zealand']]),
+
+  // ---- 熱門名店線上訂位（2026-12-30 查證直達商品頁，只放有確認商品 ID 的餐廳）----
+  P(/淺草今半/, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/99123-asakusa-imahan-kokusai-street-head-restaurant-reservation-asakusa/'],
+    ['KKday', 'https://www.kkday.com/zh-tw/product/149414']
+  ]),
+  P(/札幌螃蟹本家/, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/15668-kani-honke-sapporo-hokkaido/'],
+    ['KKday', 'https://www.kkday.com/zh-tw/product/276581']
+  ]),
+  P(/札幌啤酒園/, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/5012-sapporo-beer-garden-hokkaido/']
+  ]),
+  P(/燒肉本部牧場.*國際通/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/141237']
+  ]),
+  P(/燒肉本部牧場.*本部/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/213404']
+  ])
 ]
 
 const COMPARE_PROVIDER_ORDER: AffiliateProvider[] = ['Klook', 'KKday', 'Trip.com']
