@@ -35,6 +35,22 @@ describe('攻略票券標籤校正（2026-12-23）', () => {
     ).toBeNull()
   })
 
+  it('Pass 涵蓋站都要顯示需購票＋適用膠囊，名稱關鍵字猜不到也不能漏', () => {
+    // 2026-12-31 滑車站卡沒膠囊：涵蓋名單有它，但需購票關鍵字沒有斜坡滑車
+    const stops = [
+      { placeId: 'busan-skyline-luge', name: 'Skyline Luge 斜坡滑車（機張）', category: '景點', tags: ['親子', 'Visit Busan Pass'] },
+      { placeId: 'busan-arte-museum', name: 'ARTE MUSEUM 釜山（沉浸式光影展）', category: '景點', tags: ['Visit Busan Pass'] },
+      { placeId: 'busan-running-man', name: 'Running Man 體驗館（西面三井塔）', category: '文化體驗', tags: ['Visit Busan Pass'] },
+      { placeId: 'busan-samjeong-laser-arena', name: '雷射槍對戰 Laser Arena（西面三井塔店）', category: '文化體驗', tags: ['Visit Busan Pass'] },
+      { placeId: 'busan-x-the-sky', name: 'BUSAN X the SKY 觀景台', category: '景點', tags: ['Visit Busan Pass'] },
+    ]
+    for (const stop of stops) {
+      const status = getStopTicketStatus(stop, [vbp], [])
+      expect(status.label, stop.name).toBe('需購票')
+      expect(status.hint, stop.name).toBe('適用：Visit Busan Pass')
+    }
+  })
+
   it('膠囊站本身仍有票券提示', () => {
     const hint = matchStopAffiliateHint({ text: '尾浦天空膠囊列車', stopName: '尾浦天空膠囊列車', cityName: '釜山' })
     expect(hint?.label).toContain('天空膠囊')

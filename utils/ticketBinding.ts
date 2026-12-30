@@ -245,7 +245,7 @@ export function passCoversStop(
 }
 
 const PAID_ATTRACTION_RE =
-  /樂園|迪士尼|環球影城|\bUSJ\b|水族館|展望台|澀谷\s*SKY|SHIBUYA SKY|晴空塔|纜車|天空膠囊|海岸列車|汗蒸幕|Spa Land|溫泉|博物館|美術館|玉泉洞|沖繩世界|文化王國|鐘乳石|大阪城|松山城|首爾塔|南山塔|海洋塔|熊本城|小倉城|名古屋城|豪斯登堡|哈比人村|哈比村|螢火蟲洞|蒂普亞|Te Puia|巴拿山|大皇宮|羅浮宮|凡爾賽宮|奧賽|天空塔|Sky Tower|哥拉巴園|地獄巡禮|仙巖園/i
+  /樂園|迪士尼|環球影城|\bUSJ\b|水族館|展望台|觀景台|澀谷\s*SKY|SHIBUYA SKY|晴空塔|X the SKY|纜車|天空膠囊|海岸列車|汗蒸幕|Spa Land|溫泉|博物館|美術館|ARTE|光影展|玉泉洞|沖繩世界|文化王國|鐘乳石|大阪城|松山城|首爾塔|南山塔|海洋塔|熊本城|小倉城|名古屋城|豪斯登堡|哈比人村|哈比村|螢火蟲洞|蒂普亞|Te Puia|巴拿山|大皇宮|羅浮宮|凡爾賽宮|奧賽|天空塔|Sky Tower|哥拉巴園|地獄巡禮|仙巖園|斜坡滑車|Skyline Luge|Running Man|雷射槍|Laser Arena/i
 
 /**
  * 入場免費的明確訊號。展望台、溫泉、博物館不必然收費（高松 Symbol Tower
@@ -312,8 +312,11 @@ export function getStopTicketStatus(
       active: true,
     }
   }
-  const paid = isPaidAttractionStop(stop)
+  // 有周遊券涵蓋的站本身就是付費景點（滑車、ARTE、雷射槍這類名稱
+  // 關鍵字猜不到的也不能漏標）；明確免費的站不因被涵蓋就變需購票。
   const candidate = covering[0]
+  const paid =
+    isPaidAttractionStop(stop) || (Boolean(candidate) && !hasFreeAdmissionSignal(stop))
   if (!paid) return { label: null, pass: candidate, active: false }
   return {
     label: '需購票',
