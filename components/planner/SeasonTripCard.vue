@@ -105,6 +105,25 @@ const STORYBOOK_SETS: Record<string, StorybookSet> = {
     spot: '/illustrations/season/stickers/sakura-tree.webp',
     cabin: '/illustrations/season/stickers/sakura-ryokan.webp',
   },
+  // 春日郊遊（spring + sticker）：左右交錯 S 形花海踏青步道
+  'spring-sticker': {
+    layout: 'trail',
+    hero: '/illustrations/season/spring-outing-hero.webp',
+    footer: '/illustrations/season/spring-outing-footer.webp',
+    stampEn: 'SPRING',
+    stampZh: '春日郊遊',
+    stampBg: 'rgba(220, 239, 224, 0.85)',
+    dayBarBg: 'rgba(220, 239, 224, 0.7)',
+    dayPillBg: '#5E806C',
+    lineColor: '#5E806C',
+    dotBorder: '#5E806C',
+    plane: '/illustrations/season/stickers/outing-plane.webp',
+    food: '/illustrations/season/stickers/outing-sando.webp',
+    shop: '/illustrations/season/stickers/outing-basket.webp',
+    small: '/illustrations/season/stickers/outing-camera.webp',
+    spot: '/illustrations/season/stickers/outing-tulip.webp',
+    cabin: '/illustrations/season/stickers/outing-cottage.webp',
+  },
 }
 
 const storybookSet = computed(() => STORYBOOK_SETS[`${props.season}-${props.variant}`] || null)

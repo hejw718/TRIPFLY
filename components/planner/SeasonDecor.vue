@@ -33,6 +33,10 @@ const STORYBOOK_ART: Record<string, { hero: string; footer: string }> = {
     hero: '/illustrations/season/spring-sakura-hero.webp',
     footer: '/illustrations/season/spring-sakura-footer.webp',
   },
+  'spring-sticker': {
+    hero: '/illustrations/season/spring-outing-hero.webp',
+    footer: '/illustrations/season/spring-outing-footer.webp',
+  },
 }
 const storybookArt = computed(() => STORYBOOK_ART[`${props.season}-${props.variant}`] || null)
 const particleColor = computed(() => seasonPalette(props.season, props.variant).particle)

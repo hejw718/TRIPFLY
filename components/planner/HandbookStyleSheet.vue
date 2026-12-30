@@ -114,13 +114,20 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
                 aria-hidden="true"
                 class="h-full w-full object-cover"
               />
+              <img
+                v-else-if="season === 'spring' && opt.id === 'sticker'"
+                src="/illustrations/season/spring-outing-hero.webp"
+                alt=""
+                aria-hidden="true"
+                class="h-full w-full object-cover"
+              />
               <span v-else-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.3]">
                 <SeasonDecor :season="season" :variant="opt.id" part="bottom" />
               </span>
               <span v-else class="flex h-full items-center justify-center text-desc text-[#736862]">無裝飾</span>
             </span>
             <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#736862]'">
-              {{ season === 'winter' ? (opt.id === 'cozy' ? '冬日雪景' : '聖誕送禮') : season === 'spring' && opt.id === 'cozy' ? '櫻花野餐' : opt.label }}
+              {{ season === 'winter' ? (opt.id === 'cozy' ? '冬日雪景' : '聖誕送禮') : season === 'spring' ? (opt.id === 'cozy' ? '櫻花野餐' : '春日郊遊') : opt.label }}
             </span>
           </button>
         </div>

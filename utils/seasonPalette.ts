@@ -55,9 +55,9 @@ const PALETTES: PaletteTable = {
       dot: 'rgba(224, 122, 147, 0.1)', timeline: '#F0B8C7', particle: '#F4A6B8'
     },
     sticker: {
-      ink: '#23433A', bg1: '#EEF9F1', bg2: '#F8FDF9', accent: '#2A7553', accent2: '#A93E62', muted: '#4F6E61',
-      seg: '#557366', soft: '#EEF9F1', cardLine: '#A6DBB8', cardShadow: '#D5F0DC', frame1: '#CBEBD6', frame2: '#F28AA5',
-      dot: 'rgba(255, 255, 255, 0.8)', timeline: '#7CC59A', particle: '#F7B6C6'
+      ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F5F2EA', accent: '#4A6B5D', accent2: '#AA4120', muted: '#655A53',
+      seg: '#655A53', soft: '#F1F5EE', cardLine: '#D3DEC9', cardShadow: '#E3ECDC', frame1: '#5E806C', frame2: '#E26D5C',
+      dot: 'rgba(94, 128, 108, 0.08)', timeline: '#5E806C', particle: '#F7B6C6'
     }
   },
   summer: {
