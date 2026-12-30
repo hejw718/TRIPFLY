@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { matchesSearch } from '~/utils/searchText'
 import { allPoolPlaces, poolCities, resolvePoolSlug } from '~/utils/poolBrowse'
 import { DEFAULT_OG_IMAGE, getDestinationCover } from '~/utils/cityCover'
+import { POOL_CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
 import { buildAsciiSearchQuery, decodeCountryQuery, encodeCountryQuery, readSearchQuery } from '~/utils/asciiQuery'
 
 const route = useRoute()
@@ -96,10 +97,26 @@ const visibleCities = computed(() => {
 
 <template>
   <div class="mx-auto max-w-5xl px-5 py-8 sm:px-8">
-    <h1 class="text-page font-bold text-[#3D2C24]">景點餐廳清單</h1>
-    <p class="mt-1.5 text-body text-[#736862]">
-      <span class="font-mono-num">{{ cities.length }}</span> 個城市・<span class="font-mono-num">{{ total }}</span> 個景點餐廳
-    </p>
+    <!-- 頁首比照 /guides：去背薩摩耶小一點直接站米白底，虛線連到腳邊 -->
+    <div class="flex items-end justify-between gap-4">
+      <div class="min-w-0 pb-3">
+        <h1 class="text-page font-bold text-[#3D2C24]">景點餐廳清單</h1>
+        <p class="mt-1.5 text-body text-[#736862]">
+          <span class="font-mono-num">{{ cities.length }}</span> 個城市・<span class="font-mono-num">{{ total }}</span> 個景點餐廳
+        </p>
+        <p class="mt-1.5 text-body text-[#736862]">想吃的先挑，看到喜歡的直接加進你的行程，路線會自動排順。</p>
+        <p class="mt-2 text-label font-bold text-[#4A6B5D]">先挑吃的，再排行程。</p>
+      </div>
+      <img
+        src="/illustrations/pool/samoyed-eat.webp"
+        alt=""
+        width="480"
+        height="640"
+        aria-hidden="true"
+        class="w-24 shrink-0 sm:w-32 lg:w-36"
+      >
+    </div>
+    <div aria-hidden="true" class="border-t-2 border-dotted border-[#5E806C]/60" />
 
     <!-- 搜尋＋國家篩選同一顆文創膠囊（與 /itinerary 篩選卡同套炭褐細框＋硬陰影） -->
     <div class="mt-4 flex h-12 items-center rounded-full border-[1.5px] border-[#3D2C24] bg-white pl-4 pr-2 shadow-[0_3px_0_#3D2C24]">
@@ -136,18 +153,24 @@ const visibleCities = computed(() => {
         v-for="c in visibleCities"
         :key="c.slug"
         :to="`/pool/${c.slug}`"
-        class="doodle-press group relative block aspect-[4/3] overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#EEF1F7] shadow-[0_4px_0_#3D2C24]"
+        class="doodle-press group block overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-[#FAF8F3] shadow-[0_4px_0_#3D2C24]"
       >
-        <img
-          :src="getDestinationCover(c.cityName, c.cityId as never)"
-          :alt="`${c.cityName}封面`"
-          loading="lazy"
-          class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-        >
-        <span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" />
-        <span class="absolute bottom-3 left-3.5 text-white">
-          <span class="text-section block font-bold leading-tight drop-shadow">{{ c.cityName }}</span>
-          <span class="text-label mt-0.5 block drop-shadow"><span class="font-mono-num">{{ c.total }}</span> 個地點</span>
+        <span class="block overflow-hidden">
+          <img
+            :src="POOL_CITY_ILLUSTRATIONS[c.slug] || getDestinationCover(c.cityName, c.cityId as never)"
+            :alt="`${c.cityName}插畫`"
+            width="960"
+            height="540"
+            loading="lazy"
+            class="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          >
+        </span>
+        <span class="flex items-baseline justify-between gap-2 px-3.5 py-2.5">
+          <span class="min-w-0">
+            <span class="text-card block truncate font-bold leading-tight text-[#3D2C24]">{{ c.cityName }}</span>
+            <span class="text-label mt-0.5 block text-[#736862]"><span class="font-mono-num">{{ c.total }}</span> 個地點</span>
+          </span>
+          <span class="text-label shrink-0 font-bold text-[#4A6B5D]">看清單 →</span>
         </span>
       </NuxtLink>
     </div>

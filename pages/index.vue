@@ -6,7 +6,7 @@ import HomeHandbookShowcase from '~/components/visual/HomeHandbookShowcase.vue'
 import LoadingSpinner from '~/components/ui/LoadingSpinner.vue'
 import { PUBLIC_ITINERARIES } from '~/data/itineraries'
 import { CITY_GUIDE_LINKS } from '~/data/guideLinks'
-import { CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
+import { POOL_CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
 import { itinerarySortTime } from '~/utils/publishDate'
 import { allPoolPlaces, poolCities } from '~/utils/poolBrowse'
 import { getItineraryCover } from '~/utils/itineraryCover'
@@ -298,7 +298,7 @@ function goSplitFromHome() {
           :to="`/guides/${g.citySlug}`"
           class="doodle-press w-[104px] shrink-0 snap-start overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-white text-center shadow-[0_3px_0_#3D2C24] sm:w-auto"
         >
-          <img v-if="CITY_ILLUSTRATIONS[g.cityId]" :src="CITY_ILLUSTRATIONS[g.cityId]" alt="" width="420" height="315" loading="lazy" decoding="async" class="block aspect-[4/3] w-full bg-[#F6F1E7] object-contain px-2 pt-2" />
+          <img v-if="POOL_CITY_ILLUSTRATIONS[g.cityId]" :src="POOL_CITY_ILLUSTRATIONS[g.cityId]" alt="" width="960" height="540" loading="lazy" decoding="async" class="block aspect-[4/3] w-full object-cover" />
           <span class="block py-2.5 text-label font-bold">{{ g.label }}交通</span>
         </NuxtLink>
       </div>
