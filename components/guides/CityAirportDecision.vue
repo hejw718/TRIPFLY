@@ -77,30 +77,39 @@ async function handleBuildTrip() {
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="選擇住宿區域">
-      <span class="text-label font-semibold text-[#5C4A3E]">你住哪一區</span>
-      <button
-        v-for="area in config.stayAreas"
-        :key="area.id"
-        type="button"
-        class="h-9 rounded-full px-4 text-desc transition-colors"
-        :class="
-          selectedAreaId === area.id
-            ? 'bg-[#233034] font-bold text-[#FAF8F3]'
-            : 'bg-[#F2EFE9] font-medium text-[#54473F] hover:bg-[#E7E1D6]'
-        "
-        :aria-pressed="selectedAreaId === area.id"
-        @click="selectArea(area.id)"
+    <!-- 吸頂接在分頁列正下方；手機橫滑單行不佔滿畫面，桌機自動換行 -->
+    <div
+      class="sticky top-[156px] sm:top-[164px] md:top-[119px] z-[15] -mx-5 sm:-mx-8 px-5 sm:px-8 py-2.5 bg-[#FAF8F3]/95 backdrop-blur border-b border-[#EDE6DA]"
+    >
+      <div
+        class="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap"
+        role="group"
+        aria-label="選擇住宿區域"
       >
-        {{ area.label }}
-      </button>
+        <span class="shrink-0 whitespace-nowrap text-label font-semibold text-[#5C4A3E]">你住哪一區</span>
+        <button
+          v-for="area in config.stayAreas"
+          :key="area.id"
+          type="button"
+          class="h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-desc transition-colors"
+          :class="
+            selectedAreaId === area.id
+              ? 'bg-[#233034] font-bold text-[#FAF8F3]'
+              : 'bg-[#F2EFE9] font-medium text-[#54473F] hover:bg-[#E7E1D6]'
+          "
+          :aria-pressed="selectedAreaId === area.id"
+          @click="selectArea(area.id)"
+        >
+          {{ area.label }}
+        </button>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
       <!-- 左 6 欄：最推薦的搭法（主角卡，桌機版捲動比較右側方案時固定跟隨） -->
       <div
         v-if="recommendedRoute && selectedArea"
-        class="doodle-card flex flex-col justify-between gap-4 !bg-[#F6F1E7] p-5 lg:sticky lg:top-[136px] lg:col-span-6"
+        class="doodle-card flex flex-col justify-between gap-4 !bg-[#F6F1E7] p-5 lg:sticky lg:top-[192px] lg:col-span-6"
       >
         <div class="space-y-2">
           <span class="inline-block rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
