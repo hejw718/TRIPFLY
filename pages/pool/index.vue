@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { matchesSearch } from '~/utils/searchText'
 import { allPoolPlaces, poolCities, resolvePoolSlug } from '~/utils/poolBrowse'
 import { DEFAULT_OG_IMAGE, getDestinationCover } from '~/utils/cityCover'
+import { buildAsciiSearchQuery, decodeCountryQuery, encodeCountryQuery, readSearchQuery } from '~/utils/asciiQuery'
 
 const route = useRoute()
 const places = allPoolPlaces()
@@ -50,25 +51,27 @@ const FLAGS: Record<string, string> = { 日本: '🇯🇵', 韓國: '🇰🇷', 
 const flagOf = (country: string) => FLAGS[country] || '🌏'
 
 const router = useRouter()
-const cityQuery = ref(typeof route.query.q === 'string' ? route.query.q : '')
-const country = ref(typeof route.query.country === 'string' ? route.query.country : 'all')
+const cityQuery = ref(readSearchQuery(route.query))
+const country = ref(decodeCountryQuery(route.query.country))
 watch([cityQuery, country], ([qRaw, c]) => {
-  const q = qRaw.trim()
+  const encodedCountry = encodeCountryQuery(c)
   const next: Record<string, string> = {
-    ...(q ? { q } : {}),
-    ...(c && c !== 'all' ? { country: c } : {})
+    ...buildAsciiSearchQuery(qRaw),
+    ...(encodedCountry ? { country: encodedCountry } : {})
   }
   const curQ = typeof route.query.q === 'string' ? route.query.q : undefined
+  const curSq = typeof route.query.sq === 'string' ? route.query.sq : undefined
   const curC = typeof route.query.country === 'string' ? route.query.country : undefined
-  if (curQ !== next.q || curC !== next.country) {
+  if (curQ !== next.q || curSq !== next.sq || curC !== next.country) {
     void router.replace({ query: next })
   }
 })
 watch(
   () => route.query,
   (q) => {
-    cityQuery.value = typeof q.q === 'string' ? q.q : ''
-    country.value = typeof q.country === 'string' ? q.country : 'all'
+    const nextQuery = readSearchQuery(q)
+    if (nextQuery !== cityQuery.value.trim()) cityQuery.value = nextQuery
+    country.value = decodeCountryQuery(q.country)
   }
 )
 const countryChips = computed(() => {

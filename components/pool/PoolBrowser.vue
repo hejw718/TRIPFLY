@@ -25,6 +25,7 @@ import {
 } from '~/utils/poolBrowse'
 import { getTaipeiWeekTuesday, selectWeeklyPicks } from '~/utils/poolWeeklyPicks'
 import { resolveAuthorThreadsUrl } from '~/utils/authorLink'
+import { buildAsciiSearchQuery, readSearchQuery } from '~/utils/asciiQuery'
 
 const props = defineProps<{ slug: string; title: string }>()
 const { trackEvent } = useAnalytics()
@@ -81,7 +82,7 @@ function parseRegion(raw: unknown): string {
   return typeof v === 'string' && regions.some((r) => r.id === v) ? v : 'all'
 }
 const region = ref(parseRegion(route.query.area))
-const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const query = ref(readSearchQuery(route.query))
 const newestFirst = ref(route.query.sort === 'checked')
 const submitOpen = ref(false)
 
@@ -127,7 +128,7 @@ const filterQuery = computed(() => ({
   ...(subKind.value && (kind.value === 'meal' || kind.value === 'snack') ? { sub: subKind.value } : {}),
   ...(sceneTag.value ? { tag: sceneTag.value } : {}),
   ...(region.value !== 'all' ? { area: region.value } : {}),
-  ...(query.value.trim() ? { q: query.value.trim() } : {}),
+  ...buildAsciiSearchQuery(query.value),
   ...(newestFirst.value ? { sort: 'checked' } : {})
 }))
 
@@ -139,6 +140,7 @@ watch(filterQuery, (q) => {
     (current.tag || undefined) === q.tag &&
     (current.area || undefined) === q.area &&
     (current.q || undefined) === q.q &&
+    (current.sq || undefined) === q.sq &&
     (current.sort || undefined) === q.sort
   if (!same) router.replace({ query: q })
 })
@@ -149,7 +151,8 @@ watch(
     subKind.value = parsePoolSubKind(q.sub)
     sceneTag.value = parsePoolSceneTag(q.tag)
     region.value = parseRegion(q.area)
-    query.value = typeof q.q === 'string' ? q.q : ''
+    const nextQuery = readSearchQuery(q)
+    if (nextQuery !== query.value.trim()) query.value = nextQuery
     newestFirst.value = q.sort === 'checked'
   }
 )
