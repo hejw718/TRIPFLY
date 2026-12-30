@@ -22,8 +22,8 @@ const heroIllustration = computed(() => themeIllustrationUrl(props.theme, props.
       <img v-if="heroIllustration" :src="heroIllustration" alt="" class="h-36 w-full object-contain mix-blend-multiply" />
     </div>
 
-    <div v-else-if="theme === 'kawaii-craft'" class="overflow-hidden rounded-2xl border-2 border-[#3D2C24] bg-[#FFFDF7] shadow-[3px_3px_0_#3D2C24]">
-      <img v-if="heroIllustration" :src="heroIllustration" alt="" class="h-36 w-full object-cover" />
+    <div v-else-if="theme === 'kawaii-craft'" class="overflow-hidden">
+      <img v-if="heroIllustration" :src="heroIllustration" alt="" class="h-44 sm:h-52 w-full object-contain mix-blend-multiply" />
     </div>
 
     <div v-else-if="theme === 'papercut'" class="relative pt-1">

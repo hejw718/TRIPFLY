@@ -1876,13 +1876,38 @@ onBeforeUnmount(() => {
   color: #f5f2eb;
 }
 .handbook-theme-cinema :deep(.text-\[\#566C7C\]),
-.handbook-theme-cinema :deep(.text-\[\#736862\]) {
-  color: #a19b92;
+.handbook-theme-cinema :deep(.text-\[\#736862\]),
+.handbook-theme-cinema :deep(.text-\[\#8FA4B3\]) {
+  color: #a8a298;
 }
 .handbook-theme-cinema :deep(.bg-\[\#FAF8F3\]),
-.handbook-theme-cinema :deep(.bg-\[\#E6EEF3\]) {
-  background-color: #26252b;
+.handbook-theme-cinema :deep(.bg-\[\#E6EEF3\]),
+.handbook-theme-cinema :deep(.bg-white),
+.handbook-theme-cinema :deep(.bg-\[\#F5EFE6\]),
+.handbook-theme-cinema :deep(.bg-\[\#F2EFE9\]),
+.handbook-theme-cinema :deep(.bg-\[\#EDE6DA\]) {
+  background-color: #27262d;
   border-color: rgba(255, 255, 255, 0.14);
+  color: #e8e2d8;
+}
+.handbook-theme-cinema :deep(.bg-\[\#FBF6EC\]) {
+  background-color: #26232a;
+  border: 1px solid rgba(229, 154, 75, 0.24);
+  color: #e2dcd2;
+}
+.handbook-theme-cinema :deep(.bg-\[\#FBF6EC\] .text-\[\#1E3240\]) {
+  color: #f2c27d;
+}
+.handbook-theme-cinema :deep(.text-\[\#385347\]) {
+  color: #e2dcd2;
+}
+.handbook-theme-cinema :deep(.bg-\[\#DCEFE0\]) {
+  background-color: rgba(94, 128, 108, 0.28);
+  color: #cde8d5;
+}
+.handbook-theme-cinema :deep(.text-\[\#B85D3B\]),
+.handbook-theme-cinema :deep(.text-\[\#B84A27\]) {
+  color: #f2a46f;
 }
 .handbook-theme-cinema :deep(.sticky) {
   background-color: rgb(17 17 19 / 0.96);
