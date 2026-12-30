@@ -693,7 +693,17 @@ function stopTicketTag(
 function segmentConnectorLabel(
   day: PublicItinerary["days"][number],
   index: number,
-): { label: string; gapMinutes: number; title: string; ticketLabel: string | null; passId?: string } | null {
+): {
+  label: string;
+  gapMinutes: number;
+  title: string;
+  ticketLabel: string | null;
+  passId?: string;
+  pass?: ReturnType<typeof segmentPassFor>;
+  buyUrl?: string;
+  buyProvider?: AffiliateProvider;
+  buyLabel?: string;
+} | null {
   const stops = day.stops;
   if (index >= stops.length - 1) return null;
   const hint = getNextSegmentHint(stops, index);
@@ -781,7 +791,18 @@ function segmentConnectorLabel(
   const rawTicketLabel = segmentTicketLabel(ticketMode, pass, modeText);
   const ticketLabel =
     rawTicketLabel === "自駕" && label.startsWith("自駕") ? null : rawTicketLabel;
-  return { label, gapMinutes, title, ticketLabel, passId: pass?.id };
+  const directLink = pass ? getPassProviderLinks(pass)[0] : undefined;
+  return {
+    label,
+    gapMinutes,
+    title,
+    ticketLabel,
+    passId: pass?.id,
+    pass,
+    buyUrl: directLink?.url,
+    buyProvider: directLink?.provider,
+    buyLabel: directLink ? `${directLink.label} ↗` : undefined,
+  };
 }
 
 // 每日餐飲門票拆項（每人估算）：依當天站點與用餐時段拆，總額對齊每日預算
@@ -1732,6 +1753,14 @@ const hasSameRegionRelated = computed(() =>
                       v-else-if="segmentConnectorLabel(day, item.stopIdx)?.ticketLabel"
                       class="shrink-0 whitespace-nowrap rounded-full bg-[#F2EDE4] px-1.5 py-0.5 text-mini font-medium leading-none text-[#736862]"
                     >{{ segmentConnectorLabel(day, item.stopIdx)?.ticketLabel }}</span>
+                    <a
+                      v-if="segmentConnectorLabel(day, item.stopIdx)?.buyUrl"
+                      :href="segmentConnectorLabel(day, item.stopIdx)!.buyUrl"
+                      target="_blank"
+                      rel="noopener noreferrer sponsored"
+                      class="shrink-0 whitespace-nowrap rounded-full border border-[#4A6B5D]/35 bg-white px-2 py-0.5 text-mini font-semibold leading-none text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:bg-[#DCEFE0]"
+                      @click="segmentConnectorLabel(day, item.stopIdx)?.pass && segmentConnectorLabel(day, item.stopIdx)?.buyProvider && handlePassClick(segmentConnectorLabel(day, item.stopIdx)!.pass!, segmentConnectorLabel(day, item.stopIdx)!.buyProvider!)"
+                    >{{ segmentConnectorLabel(day, item.stopIdx)!.buyLabel }}</a>
                   </div>
                 </div>
               </div>

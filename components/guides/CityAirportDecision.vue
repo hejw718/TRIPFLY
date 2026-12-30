@@ -153,6 +153,12 @@ async function handleBuildTrip() {
             </div>
             <p class="text-mini text-[#736862]">{{ route.frequency }}</p>
             <p class="text-desc text-[#54473F]">{{ route.bestFor }}</p>
+            <AdsAffiliateCard
+              v-if="route.affiliate"
+              :offer="route.affiliate"
+              :source-page="`guide:${guide.citySlug}`"
+              class="mt-2"
+            />
           </div>
         </div>
       </div>
