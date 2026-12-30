@@ -6,12 +6,12 @@ describe('航班時間說明（給攻略讀者）', () => {
     const { outbound } = resolveFlightLegs('okinawa', { arrivalTime: '11:50', departureTime: '15:00' })
     expect(outbound.timeNoteKind).toBe('estimated-depart')
     expect(outbound.timeNote).toContain('訂好票再填')
-    expect(flightTimeNoteForReader(outbound.timeNoteKind)).toBe('起飛時間依飛行時間往回推算')
+    expect(flightTimeNoteForReader(outbound.timeNoteKind)).toBe('起飛時間為估算')
   })
   it('只填回程起飛：回程標推算抵達', () => {
     const { returnLeg } = resolveFlightLegs('okinawa', { arrivalTime: '11:50', departureTime: '15:00' })
     expect(returnLeg.timeNoteKind).toBe('estimated-arrive')
-    expect(flightTimeNoteForReader(returnLeg.timeNoteKind)).toBe('抵達時間依飛行時間推算')
+    expect(flightTimeNoteForReader(returnLeg.timeNoteKind)).toBe('抵達時間為估算')
   })
   it('沒填航班是示範；都填了就沒有說明', () => {
     expect(resolveFlightLegs('okinawa').outbound.timeNoteKind).toBe('sample')

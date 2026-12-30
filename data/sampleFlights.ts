@@ -412,8 +412,8 @@ export type FlightTimeNoteKind = 'sample' | 'estimated-depart' | 'estimated-arri
  */
 export function flightTimeNoteForReader(kind?: FlightTimeNoteKind): string | undefined {
   if (kind === 'sample') return '這是示範時間，不是作者的航班'
-  if (kind === 'estimated-depart') return '起飛時間依飛行時間往回推算'
-  if (kind === 'estimated-arrive') return '抵達時間依飛行時間推算'
+  if (kind === 'estimated-depart') return '起飛時間為估算'
+  if (kind === 'estimated-arrive') return '抵達時間為估算'
   if (kind === 'missing') return '這段航班沒有時間'
   return undefined
 }
