@@ -82,9 +82,124 @@ function pickWinterSticker(stop: TripExportStop): string {
 </script>
 
 <template>
-  <!-- ================= 冬日限定（冬日雪景 / 聖誕送禮：無方框＋6 枚去背 Q 版貼紙＋S 形虛線步道） ================= -->
+  <!-- ================= 冬日限定・冬日雪景（雪國旅遊日記：左對齊頁眉＋直向淡冰藍雪線＋左貼紙右敘事） ================= -->
   <div
-    v-if="isWinterStorybook"
+    v-if="isWinterStorybook && isCozy"
+    class="xmas-storybook relative overflow-hidden font-huninn bg-[#F9F6EF] text-[#3D2C24]"
+    data-season-card="winter-cozy"
+    :style="paletteVars"
+  >
+    <!-- 頂部：溫泉薩摩耶＋水豚（無縫融進 #F9F6EF） -->
+    <div class="relative w-full overflow-hidden bg-[#DCE7F2]">
+      <img
+        :src="winterSet.hero"
+        alt=""
+        aria-hidden="true"
+        class="block w-full h-auto"
+      />
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#F9F6EF] to-transparent" />
+    </div>
+
+    <!-- 左對齊日系繪本頁眉＋右側雪花印章 -->
+    <header class="px-5 pt-1.5 pb-3.5 flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-[11px] font-bold tracking-[0.12em] text-[#4A6B5D]">
+          {{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
+        </p>
+        <h2 class="mt-0.5 text-[20px] font-black leading-snug break-words text-[#3D2C24]">{{ title }}</h2>
+        <p class="mt-0.5 text-[11px] text-[#736862]">{{ subLabel }}</p>
+      </div>
+      <div class="shrink-0 rounded-2xl bg-[#DCE7F2]/80 px-2.5 py-1.5 text-center border border-[#3D2C24]/15">
+        <p class="font-mono-num text-[9px] font-black tracking-[0.14em] text-[#4A6B5D]">WINTER</p>
+        <p class="text-[11px] font-bold text-[#3D2C24] mt-0.5">雪國日記</p>
+      </div>
+    </header>
+
+    <!-- 每日直向雪線日記 -->
+    <div class="px-5 pb-3 space-y-4">
+      <section v-for="day in days" :key="`ws-day-${day.dayNumber}`">
+        <div class="flex items-center justify-between rounded-xl bg-[#DCE7F2]/65 px-3 py-1.5">
+          <span class="font-mono-num text-[12px] font-black text-[#3D2C24]">
+            DAY {{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template>
+          </span>
+          <span class="font-mono-num text-[10px] font-bold text-[#4A6B5D]">{{ day.exportStops.length }} 站</span>
+        </div>
+        <p v-if="flightHint(day)" class="mt-1.5 pl-1 text-[11px] font-bold text-[#4A6B5D]">✈ {{ flightHint(day) }}</p>
+        <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px] text-[#736862]">這天尚未安排站點</p>
+
+        <ol v-else class="relative mt-2.5 pl-4 border-l-2 border-[#C6D8E8] ml-1.5">
+          <li
+            v-for="(stop, idx) in day.exportStops"
+            :key="`ws-${day.dayNumber}-${idx}`"
+            class="relative"
+            :class="[
+              dense === 2 ? 'py-2' : 'py-2.5',
+              idx < day.exportStops.length - 1 ? 'border-b border-dashed border-[#3D2C24]/12' : ''
+            ]"
+          >
+            <!-- 雪線上的圓點節點 -->
+            <span
+              aria-hidden="true"
+              class="absolute -left-[22px] top-4 h-2.5 w-2.5 rounded-full border-2 border-[#5E806C] bg-[#FAF8F3]"
+            />
+
+            <div class="flex items-start gap-2.5">
+              <!-- 左：透明去背冬日小貼紙 -->
+              <img
+                :src="pickWinterSticker(stop)"
+                alt=""
+                aria-hidden="true"
+                class="xs-sticker-img shrink-0 object-contain mt-0.5"
+                :class="dense === 2 ? 'w-8 h-8' : 'w-10 h-10'"
+              />
+
+              <!-- 右：時間＋站名＋備註＋交通 -->
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono-num text-[11px] font-extrabold text-[#4A6B5D]">
+                    {{ stop.time.arrivalTime }}<template v-if="stop.time.departTime && stop.time.departTime !== stop.time.arrivalTime">–{{ stop.time.departTime }}</template>
+                  </span>
+                  <span
+                    v-if="stop.badge"
+                    class="rounded-full bg-[#ECE6DA] px-1.5 py-px text-[10px] font-bold text-[#3D2C24]"
+                  >{{ stop.badge }}</span>
+                </div>
+                <p class="mt-0.5 font-black leading-snug break-words text-[#3D2C24]" :class="dense === 2 ? 'text-[13px]' : 'text-[14.5px]'">
+                  {{ stop.displayName }}
+                </p>
+                <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug text-[#736862] break-words">{{ stop.note }}</p>
+                <p v-if="stop.segmentToNext" class="mt-1 text-[10px] font-medium text-[#736862]">↓ {{ segmentText(stop) }}</p>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <!-- 今晚住這裡 -->
+        <div v-if="day.nightHotel" class="mt-2.5 flex items-center gap-2 rounded-xl bg-[#F2ECE0] px-3 py-1.5 text-[12px] text-[#3D2C24]">
+          <img :src="winterSet.cabin" alt="" aria-hidden="true" class="xs-sticker-img w-6 h-6 object-contain shrink-0" />
+          <p class="min-w-0 break-words"><span class="font-bold text-[#4A6B5D]">今晚住這裡：</span><span class="font-bold">{{ day.nightHotel.place.name }}</span></p>
+        </div>
+      </section>
+
+      <footer class="pt-2 flex items-center justify-between text-[10px] font-medium text-[#736862]">
+        <span class="font-bold text-[#3D2C24]">直直走 SmoothWay</span><span>時間為估算參考</span>
+      </footer>
+    </div>
+
+    <!-- 底部：雪人＋拉麵＋雪兔＋橘子籃（無縫融底） -->
+    <div class="w-full overflow-hidden bg-[#F9F6EF]">
+      <img
+        :src="winterSet.footer"
+        alt=""
+        aria-hidden="true"
+        class="block w-full h-auto"
+      />
+    </div>
+  </div>
+
+  <!-- ================= 冬日限定・聖誕送禮（無方框＋6 枚去背 Q 版貼紙＋左右交錯 S 形虛線步道） ================= -->
+  <div
+    v-else-if="isWinterStorybook"
     class="xmas-storybook relative overflow-hidden font-huninn bg-[#F9F6EF] text-[#3D2C24]"
     :data-season-card="`winter-${variant}`"
     :style="paletteVars"
