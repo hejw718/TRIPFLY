@@ -1,9 +1,26 @@
 <script setup lang="ts">
 import CreateTripSheet from '~/components/planner/CreateTripSheet.vue'
 import { listMyTrips, MY_TRIPS_CHANGED_EVENT } from '~/utils/myTrips'
+import { pickDefaultLocaleText } from '~/config/adminLocales'
 
 // 全站共用外框：編輯部極簡導覽列（支援手機版常駐次導覽）、本機已存行程智慧直達與頁尾
 const route = useRoute()
+const { data: siteSettingsRes } = await useAsyncData('public-site-settings', () =>
+  $fetch<{ settings?: Record<string, unknown> }>('/api/site-settings').catch(() => ({ settings: undefined }))
+)
+const siteContactEmail = computed(() =>
+  String(siteSettingsRes.value?.settings?.contactEmail || 'smoothwaytw@gmail.com')
+)
+const siteDisclosure = computed(() =>
+  pickDefaultLocaleText(siteSettingsRes.value?.settings?.affiliateDisclosure) ||
+  '喜歡這份行程的話，透過連結訂購就是支持直直走繼續免費做下去，價格跟自己去買一樣。'
+)
+const siteDefaultDescription = computed(() =>
+  pickDefaultLocaleText(siteSettingsRes.value?.settings?.seoDescription) || ''
+)
+useSeoMeta({
+  description: () => siteDefaultDescription.value || undefined
+})
 
 // 「＋ 新增行程」先選建立方式：依喜好自動排或空白開始
 // 首頁本身就是建立表單、我的行程頁面內也有一顆，藏起全站這顆避免重複入口；
@@ -265,7 +282,7 @@ onBeforeUnmount(() => {
             </div>
             <p class="max-w-sm text-mini leading-relaxed text-[#736862]">
               幫你順路排程、不走回頭路。發現景點停業或使用問題，來信
-              <a href="mailto:smoothwaytw@gmail.com?subject=直直走%20使用回饋" class="text-[#3D2C24] underline underline-offset-4">smoothwaytw@gmail.com</a>
+              <a :href="`mailto:${siteContactEmail}?subject=直直走%20使用回饋`" class="text-[#3D2C24] underline underline-offset-4">{{ siteContactEmail }}</a>
             </p>
           </div>
           <nav aria-label="頁尾連結" class="flex flex-wrap gap-x-5 gap-y-2 text-label font-medium text-[#3D2C24]">
@@ -277,7 +294,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#E5DDD0] pt-4">
           <p class="text-mini text-[#736862]">
-            透過連結訂購就是支持直直走繼續免費做下去，價格跟自己去買一樣。
+            {{ siteDisclosure }}
           </p>
           <NuxtLink to="/privacy" class="text-mini text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline">隱私權政策</NuxtLink>
           <NuxtLink to="/terms" class="text-mini text-[#736862] underline-offset-4 hover:text-[#3D2C24] hover:underline">服務條款</NuxtLink>

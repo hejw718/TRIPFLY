@@ -22,15 +22,13 @@ export function isAdminUser(event: H3Event, user: SessionUser | null): boolean {
 }
 
 export async function requireAdmin(event: H3Event): Promise<SessionUser> {
-  const { getSessionUser } = await import('~/server/utils/authSession')
-  const user = await getSessionUser(event)
-  if (!user) {
-    throw createError({ statusCode: 401, statusMessage: '請先登入。' })
+  const { requireAdminAuth } = await import('~/server/utils/adminAuth')
+  const authed = await requireAdminAuth(event)
+  return {
+    sub: authed.id,
+    email: authed.email,
+    name: authed.name
   }
-  if (!isAdminUser(event, user)) {
-    throw createError({ statusCode: 403, statusMessage: '這個帳號沒有管理權限。' })
-  }
-  return user
 }
 
 /** 暱稱比對正規化：全半形、大小寫、空白與符號差異都視為同一暱稱 */

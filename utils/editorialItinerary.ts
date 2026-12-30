@@ -15,6 +15,8 @@ export const EDITORIAL_LIMITS = {
 } as const
 
 export interface EditorialPatch {
+  title?: string
+  travelStyle?: string
   authorName?: string
   hidden?: boolean
   editorial?: boolean
@@ -28,11 +30,14 @@ export interface EditorialPatch {
   coverImageUrl?: string | null
 }
 
-/** 封面網址只收 https，不收帳密、不收過長網址 */
+/** 封面網址支援站內 /covers/itinerary/、/api/media/ 或 https://，不收帳密與過長網址 */
 export function sanitizeCoverUrl(value: unknown): string | null | undefined {
   const text = String(value ?? '').trim()
   if (!text) return null
   if (text.length > EDITORIAL_LIMITS.coverUrl) return undefined
+  if (text.startsWith('/covers/itinerary/') || text.startsWith('/api/media/')) {
+    return text
+  }
   try {
     const url = new URL(text)
     if (url.protocol !== 'https:' || url.username || url.password) return undefined
@@ -56,6 +61,14 @@ export function sanitizeEditorialPatch(body: unknown): { patch: EditorialPatch; 
   const raw = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
   const patch: EditorialPatch = {}
 
+  if (typeof raw.title === 'string') {
+    const title = raw.title.replace(/\s+/g, ' ').trim().slice(0, 60)
+    if (!title) return { patch, error: '行程標題不可空白。' }
+    patch.title = title
+  }
+  if (typeof raw.travelStyle === 'string') {
+    patch.travelStyle = raw.travelStyle.replace(/\s+/g, ' ').trim().slice(0, 40)
+  }
   if (typeof raw.authorName === 'string') {
     const authorName = raw.authorName.replace(/\s+/g, ' ').trim().slice(0, 20)
     if (!authorName) return { patch, error: '暱稱不可空白。' }
@@ -96,6 +109,16 @@ export function sanitizeEditorialPatch(body: unknown): { patch: EditorialPatch; 
 /** 套用到既有投稿：null／空值代表清掉欄位 */
 export function applyEditorialPatch(item: PublicItinerary, patch: EditorialPatch): PublicItinerary {
   const next: PublicItinerary = { ...item }
+  if (patch.title !== undefined) {
+    const oldTitle = item.title
+    next.title = patch.title
+    if (oldTitle && next.seoTitle.includes(oldTitle)) {
+      next.seoTitle = next.seoTitle.replace(oldTitle, patch.title)
+    }
+  }
+  if (patch.travelStyle !== undefined) {
+    next.travelStyle = patch.travelStyle
+  }
   if (patch.authorName !== undefined) {
     // 發布時用暱稱產生的 SEO 標題、摘要、亮點、票券說明一起換掉，不然改名後舊暱稱還留在頁面上
     const from = item.authorName || ''

@@ -34,8 +34,41 @@ function pickBackend(event?: H3Event): CommunityBackend {
   return db ? createCommunityD1Backend(db) : createCommunityKvBackend(event)
 }
 
+const ORDER_KV_KEY = 'admin:itineraries:order:v1'
+let memoryOrder: string[] = []
+
+async function readItineraryOrder(event?: H3Event): Promise<string[]> {
+  const kv = getCloudflareKv(event)
+  if (kv) {
+    const raw = await kv.get(ORDER_KV_KEY, 'json')
+    return Array.isArray(raw) ? (raw as string[]) : []
+  }
+  return [...memoryOrder]
+}
+
+export async function saveItineraryOrder(slugs: string[], event?: H3Event): Promise<void> {
+  const clean = slugs.map((s) => String(s || '').trim()).filter(Boolean)
+  const kv = getCloudflareKv(event)
+  if (kv) await kv.put(ORDER_KV_KEY, JSON.stringify(clean))
+  else memoryOrder = clean
+}
+
+function sortByOrder(items: PublicItinerary[], order: string[]): PublicItinerary[] {
+  if (!order.length) return items
+  const rank = new Map(order.map((slug, idx) => [slug, idx]))
+  return [...items].sort((a, b) => {
+    const ra = rank.has(a.slug) ? rank.get(a.slug)! : Number.MAX_SAFE_INTEGER
+    const rb = rank.has(b.slug) ? rank.get(b.slug)! : Number.MAX_SAFE_INTEGER
+    return ra - rb
+  })
+}
+
 export async function readCommunityItineraries(event?: H3Event): Promise<PublicItinerary[]> {
-  return pickBackend(event).list()
+  const [list, order] = await Promise.all([
+    pickBackend(event).list(),
+    readItineraryOrder(event)
+  ])
+  return sortByOrder(list, order)
 }
 
 export async function saveCommunityItinerary(
@@ -49,7 +82,11 @@ export async function saveCommunityItinerary(
 
 export async function getAllPublicItineraries(event?: H3Event): Promise<PublicItinerary[]> {
   // 管理員隱藏的投稿不進公開列表（資料保留，可再顯示回來）
-  return [...(await pickBackend(event).listVisible()), ...PUBLIC_ITINERARIES]
+  const [visible, order] = await Promise.all([
+    pickBackend(event).listVisible(),
+    readItineraryOrder(event)
+  ])
+  return [...sortByOrder(visible, order), ...PUBLIC_ITINERARIES]
 }
 
 export async function findPublicItineraryBySlug(

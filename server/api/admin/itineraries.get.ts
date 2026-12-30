@@ -17,6 +17,7 @@ export default defineEventHandler(async (event) => {
       authorName: item.authorName || '',
       cityName: item.cityName,
       daysCount: item.daysCount,
+      travelStyle: item.travelStyle || '',
       publishedAt: item.publishedAt || '',
       updatedAt: item.updatedAt,
       hidden: Boolean(item.hidden),
