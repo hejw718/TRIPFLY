@@ -31,45 +31,51 @@ const isCard = computed(() => props.variant === 'card')
     :aria-hidden="!$slots.overlay ? 'true' : undefined"
     :data-theme-band="theme"
   >
-    <div v-if="theme === 'editorial-line'" class="overflow-hidden" :class="isCard ? 'my-3' : ''">
-      <img
-        v-if="heroIllustration"
-        :src="heroIllustration"
-        alt=""
-        aria-hidden="true"
-        class="w-full object-contain mix-blend-multiply"
-        :class="isCard ? 'h-40' : 'h-36'"
-      />
-    </div>
-
-    <div v-else-if="theme === 'kawaii-craft'" class="overflow-hidden">
+    <div v-if="theme === 'editorial-line'" class="overflow-hidden" :class="isCard ? 'my-3' : '-mx-4 -mt-2'">
       <img
         v-if="heroIllustration"
         :src="heroIllustration"
         alt=""
         aria-hidden="true"
         class="block w-full mix-blend-multiply"
-        :class="isCard ? 'h-auto' : 'h-44 sm:h-52 object-contain'"
+        :class="isCard ? 'h-40 object-contain' : 'h-auto'"
       />
     </div>
 
-    <div v-else-if="theme === 'papercut'" class="relative" :class="isCard ? 'pb-9' : 'pt-1'">
-      <span
-        class="absolute left-12 z-10 h-4 w-16 -rotate-6 bg-[#E6C88B]/85 shadow-sm"
-        :class="isCard ? '-top-1' : '-top-0.5'"
+    <div v-else-if="theme === 'kawaii-craft'" class="overflow-hidden" :class="isCard ? '' : '-mx-4 -mt-2'">
+      <img
+        v-if="heroIllustration"
+        :src="heroIllustration"
+        alt=""
         aria-hidden="true"
+        class="block w-full h-auto mix-blend-multiply"
       />
-      <div class="rounded-xl bg-white p-1.5 shadow-md -rotate-[0.6deg]">
-        <img
-          v-if="heroIllustration"
-          :src="heroIllustration"
-          alt=""
+    </div>
+
+    <div v-else-if="theme === 'papercut'" class="relative" :class="isCard ? 'pb-9' : '-mx-4 -mt-2'">
+      <template v-if="isCard">
+        <span
+          class="absolute -top-1 left-12 z-10 h-4 w-16 -rotate-6 bg-[#E6C88B]/85 shadow-sm"
           aria-hidden="true"
-          class="w-full rounded-lg object-cover"
-          :class="isCard ? 'h-44' : 'h-36'"
         />
-      </div>
-      <slot name="overlay" />
+        <div class="rounded-xl bg-white p-1.5 shadow-md -rotate-[0.6deg]">
+          <img
+            v-if="heroIllustration"
+            :src="heroIllustration"
+            alt=""
+            aria-hidden="true"
+            class="h-44 w-full rounded-lg object-cover"
+          />
+        </div>
+        <slot name="overlay" />
+      </template>
+      <img
+        v-else-if="heroIllustration"
+        :src="heroIllustration"
+        alt=""
+        aria-hidden="true"
+        class="block w-full h-auto"
+      />
     </div>
 
     <div
@@ -88,7 +94,7 @@ const isCard = computed(() => props.variant === 'card')
         alt=""
         aria-hidden="true"
         class="block w-full object-cover"
-        :class="isCard ? 'h-56' : 'h-44'"
+        :class="isCard ? 'h-56' : 'h-auto'"
       />
       <div
         v-if="$slots.overlay"

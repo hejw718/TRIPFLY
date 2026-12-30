@@ -1867,50 +1867,75 @@ onBeforeUnmount(() => {
 .handbook-theme-cinema :deep(main > section[class*="rounded-2xl"][class*="border"]),
 .handbook-theme-cinema :deep(main section > div[class*="rounded-2xl"][class*="border"]),
 .handbook-theme-cinema :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
-  background-color: #1d1c20;
-  border-color: rgba(229, 154, 75, 0.3);
-  color: #f5f2eb;
+  background-color: #1d1c20 !important;
+  border-color: rgba(229, 154, 75, 0.3) !important;
+  color: #f5f2eb !important;
 }
 .handbook-theme-cinema :deep(.text-\[\#1E3240\]),
-.handbook-theme-cinema :deep(.text-\[\#3D2C24\]) {
-  color: #f5f2eb;
+.handbook-theme-cinema :deep(.text-\[\#3D2C24\]),
+.handbook-theme-cinema :deep(.text-\[\#5C4A3D\]) {
+  color: #f5f2eb !important;
 }
 .handbook-theme-cinema :deep(.text-\[\#566C7C\]),
 .handbook-theme-cinema :deep(.text-\[\#736862\]),
 .handbook-theme-cinema :deep(.text-\[\#8FA4B3\]) {
-  color: #a8a298;
+  color: #b4ada2 !important;
 }
 .handbook-theme-cinema :deep(.bg-\[\#FAF8F3\]),
 .handbook-theme-cinema :deep(.bg-\[\#E6EEF3\]),
 .handbook-theme-cinema :deep(.bg-white),
 .handbook-theme-cinema :deep(.bg-\[\#F5EFE6\]),
 .handbook-theme-cinema :deep(.bg-\[\#F2EFE9\]),
-.handbook-theme-cinema :deep(.bg-\[\#EDE6DA\]) {
-  background-color: #27262d;
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #e8e2d8;
+.handbook-theme-cinema :deep(.bg-\[\#EDE6DA\]),
+.handbook-theme-cinema :deep(.bg-\[\#F4F7F9\]),
+.handbook-theme-cinema :deep(.bg-\[\#EEF3F6\]),
+.handbook-theme-cinema :deep(.bg-\[\#E3ECE6\]) {
+  background-color: #27262d !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #f0ebe2 !important;
+}
+.handbook-theme-cinema :deep(.bg-\[\#FBF3E4\]\/80) {
+  background-color: #111113 !important;
+  color: #d6cfc4 !important;
 }
 .handbook-theme-cinema :deep(.bg-\[\#FBF6EC\]) {
-  background-color: #26232a;
-  border: 1px solid rgba(229, 154, 75, 0.24);
-  color: #e2dcd2;
+  background-color: #26232a !important;
+  border: 1px solid rgba(229, 154, 75, 0.24) !important;
+  color: #e2dcd2 !important;
 }
 .handbook-theme-cinema :deep(.bg-\[\#FBF6EC\] .text-\[\#1E3240\]) {
-  color: #f2c27d;
+  color: #f2c27d !important;
 }
-.handbook-theme-cinema :deep(.text-\[\#385347\]) {
-  color: #e2dcd2;
+.handbook-theme-cinema :deep(.bg-\[\#FDF2EC\]) {
+  background-color: rgba(184, 74, 39, 0.22) !important;
+  border-color: rgba(242, 164, 111, 0.45) !important;
+  color: #ffd8be !important;
+}
+.handbook-theme-cinema :deep(.text-\[\#385347\]),
+.handbook-theme-cinema :deep(.text-\[\#4A6B5D\]) {
+  color: #cde8d5 !important;
 }
 .handbook-theme-cinema :deep(.bg-\[\#DCEFE0\]) {
-  background-color: rgba(94, 128, 108, 0.28);
-  color: #cde8d5;
+  background-color: rgba(94, 128, 108, 0.28) !important;
+  color: #cde8d5 !important;
 }
 .handbook-theme-cinema :deep(.text-\[\#B85D3B\]),
-.handbook-theme-cinema :deep(.text-\[\#B84A27\]) {
-  color: #f2a46f;
+.handbook-theme-cinema :deep(.text-\[\#B84A27\]),
+.handbook-theme-cinema :deep(.text-\[\#9A3E20\]) {
+  color: #f2a46f !important;
+}
+.handbook-theme-cinema :deep(.border-\[\#F0F4F7\]),
+.handbook-theme-cinema :deep(.border-\[\#D7E1E8\]),
+.handbook-theme-cinema :deep(.border-\[\#C9D6DF\]),
+.handbook-theme-cinema :deep(.border-\[\#DDD3C4\]) {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+.handbook-theme-cinema :deep(.bg-\[\#1E3240\]) {
+  background-color: #e59a4b !important;
+  color: #111113 !important;
 }
 .handbook-theme-cinema :deep(.sticky) {
-  background-color: rgb(17 17 19 / 0.96);
+  background-color: rgb(17 17 19 / 0.96) !important;
 }
 
 /* 季節裝飾的標題區底色（跟季節圖卡同一套紙張；顏色來自 --sc-* 變數，見 utils/seasonPalette） */

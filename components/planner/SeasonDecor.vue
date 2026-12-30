@@ -91,7 +91,7 @@ const FALL = [
     <img
       :src="storybookArt.hero"
       alt=""
-      class="mx-auto block w-full max-w-[520px] h-auto"
+      class="block w-full h-auto"
     />
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#F9F6EF] to-transparent" />
   </div>
@@ -106,7 +106,7 @@ const FALL = [
       v-if="storybookArt.footer"
       :src="storybookArt.footer"
       alt=""
-      class="mx-auto block w-full max-w-[520px] h-auto"
+      class="block w-full h-auto"
     />
     <div
       v-else-if="storybookArt.footerStickers"
