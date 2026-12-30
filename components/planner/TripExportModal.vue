@@ -585,12 +585,12 @@ function handleOpenPrintPage() {
             <!-- 左側縮圖選擇欄 -->
             <div
               data-scroll-lock-allow
-              class="h-[330px] w-[88px] shrink-0 overflow-y-auto overscroll-contain pr-1 sm:w-[178px]"
+              class="h-[330px] w-[92px] shrink-0 overflow-y-auto overscroll-contain pr-1 sm:w-[184px]"
               role="radiogroup"
               aria-label="選個樣子"
               data-testid="season-style-picker"
             >
-              <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <div class="grid grid-cols-1 gap-1.5 p-1 sm:grid-cols-2">
                 <!-- 5 款主打風格 -->
                 <button
                   v-for="opt in themeOptions"

@@ -53,7 +53,7 @@ watch(
     </div>
 
     <div
-      class="flex gap-2 overflow-x-auto pb-1 -mx-0.5 px-0.5"
+      class="flex gap-2 overflow-x-auto py-1 -mx-1 px-1"
       role="radiogroup"
       aria-label="選擇行程靈感封面"
     >
