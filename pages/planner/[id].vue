@@ -4787,22 +4787,49 @@ function onAlertAction(key: "rain-swap") {
               </button>
             </template>
             <template #publish>
-              <div v-if="!isReadonly" class="flex items-center justify-between gap-3 py-3.5">
-                <div class="min-w-0">
-                  <p class="text-card font-bold text-[#3D2C24]">分享到行程靈感</p>
-                  <p class="text-desc text-[#736862]">
-                    {{ totalStopsCount === 0 && !ownPublishedSlug ? "先加入至少 1 個景點，再公開分享" : "放到行程靈感給大家參考，只顯示暱稱" }}
+              <div v-if="!isReadonly" class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <p class="text-card font-bold text-[#3D2C24]">分享到行程靈感</p>
+                    <span
+                      v-if="ownPublishedSlug"
+                      class="rounded-full bg-[#DCEFE0] px-2 py-0.5 text-mini font-semibold text-[#4A6B5D]"
+                    >
+                      已公開
+                    </span>
+                  </div>
+                  <p class="text-desc text-[#736862] mt-0.5">
+                    <template v-if="ownPublishedSlug">
+                      已刊登給其他旅人參考；有改動行程時可同步更新或下架
+                    </template>
+                    <template v-else-if="publishRealStopsCount < 3">
+                      排滿 3 個景點或餐廳，就能公開給其他旅人參考
+                    </template>
+                    <template v-else>
+                      刊登路線給其他旅人參考複製（不公開私人備註與票券）
+                    </template>
                   </p>
                 </div>
-                <button
-                  type="button"
-                  class="text-desc h-9 shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-4 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24] disabled:cursor-not-allowed disabled:opacity-50"
-                  :disabled="totalStopsCount === 0 && !ownPublishedSlug"
-                  :aria-expanded="showPublishPanel"
-                  @click="togglePublishPanel"
-                >
-                  {{ showPublishPanel ? "收合" : ownPublishedSlug ? "更新" : "公開" }}
-                </button>
+                <div class="flex shrink-0 items-center gap-2">
+                  <a
+                    v-if="ownPublishedSlug"
+                    :href="`/itinerary/${ownPublishedSlug}`"
+                    target="_blank"
+                    rel="noopener"
+                    class="text-desc inline-flex h-9 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D]"
+                  >
+                    查看公開頁 ↗
+                  </a>
+                  <button
+                    type="button"
+                    class="text-desc h-9 shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-4 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24] disabled:cursor-not-allowed disabled:opacity-50"
+                    :disabled="totalStopsCount === 0 && !ownPublishedSlug"
+                    :aria-expanded="showPublishPanel"
+                    @click="togglePublishPanel"
+                  >
+                    {{ ownPublishedSlug ? "更新／下架" : "公開分享" }}
+                  </button>
+                </div>
               </div>
             </template>
           </TripExportModal>
