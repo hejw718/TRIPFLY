@@ -26,27 +26,40 @@ const props = defineProps<{
 }>()
 
 const isCozy = computed(() => props.variant === 'cozy')
-const isWinterStorybook = computed(() => props.season === 'winter')
 const paletteVars = computed(() => seasonCssVars(props.season, props.variant))
 
-const WINTER_STICKER_SETS = {
-  // 聖誕送禮（winter + sticker）
-  sticker: {
-    hero: '/illustrations/season/winter-advent-hero.webp',
-    footer: '/illustrations/season/winter-advent-footer.webp',
-    dayPillBg: '#E26D5C',
-    plane: '/illustrations/season/stickers/xmas-plane.webp',
-    food: '/illustrations/season/stickers/xmas-gingerbread.webp',
-    shop: '/illustrations/season/stickers/xmas-gift.webp',
-    small: '/illustrations/season/stickers/xmas-bell.webp',
-    spot: '/illustrations/season/stickers/xmas-tree.webp',
-    cabin: '/illustrations/season/stickers/xmas-cabin.webp',
-  },
-  // 冬日雪景（winter + cozy）
-  cozy: {
+interface StorybookSet {
+  layout: 'diary' | 'trail'
+  hero: string
+  footer: string
+  stampEn: string
+  stampZh: string
+  stampBg: string
+  dayBarBg: string
+  dayPillBg: string
+  lineColor: string
+  dotBorder: string
+  plane: string
+  food: string
+  shop: string
+  small: string
+  spot: string
+  cabin: string
+}
+
+const STORYBOOK_SETS: Record<string, StorybookSet> = {
+  // 冬日雪景（winter + cozy）：直向淡冰藍雪線日記
+  'winter-cozy': {
+    layout: 'diary',
     hero: '/illustrations/season/winter-snow-hero.webp',
     footer: '/illustrations/season/winter-snow-footer.webp',
+    stampEn: 'WINTER',
+    stampZh: '雪國日記',
+    stampBg: 'rgba(220, 231, 242, 0.8)',
+    dayBarBg: 'rgba(220, 231, 242, 0.65)',
     dayPillBg: '#5E806C',
+    lineColor: '#C6D8E8',
+    dotBorder: '#5E806C',
     plane: '/illustrations/season/stickers/snow-plane.webp',
     food: '/illustrations/season/stickers/snow-ramen.webp',
     shop: '/illustrations/season/stickers/snow-bag.webp',
@@ -54,27 +67,66 @@ const WINTER_STICKER_SETS = {
     spot: '/illustrations/season/stickers/snow-snowman.webp',
     cabin: '/illustrations/season/stickers/snow-cabin.webp',
   },
-} as const
+  // 聖誕送禮（winter + sticker）：左右交錯 S 形紅綠送禮步道
+  'winter-sticker': {
+    layout: 'trail',
+    hero: '/illustrations/season/winter-advent-hero.webp',
+    footer: '/illustrations/season/winter-advent-footer.webp',
+    stampEn: 'XMAS',
+    stampZh: '聖誕送禮',
+    stampBg: 'rgba(245, 230, 196, 0.8)',
+    dayBarBg: 'rgba(245, 230, 196, 0.65)',
+    dayPillBg: '#E26D5C',
+    lineColor: '#E26D5C',
+    dotBorder: '#E26D5C',
+    plane: '/illustrations/season/stickers/xmas-plane.webp',
+    food: '/illustrations/season/stickers/xmas-gingerbread.webp',
+    shop: '/illustrations/season/stickers/xmas-gift.webp',
+    small: '/illustrations/season/stickers/xmas-bell.webp',
+    spot: '/illustrations/season/stickers/xmas-tree.webp',
+    cabin: '/illustrations/season/stickers/xmas-cabin.webp',
+  },
+  // 櫻花野餐（spring + cozy）：直向淡櫻粉賞櫻日記
+  'spring-cozy': {
+    layout: 'diary',
+    hero: '/illustrations/season/spring-sakura-hero.webp',
+    footer: '/illustrations/season/spring-sakura-footer.webp',
+    stampEn: 'SPRING',
+    stampZh: '賞櫻日記',
+    stampBg: 'rgba(252, 230, 236, 0.9)',
+    dayBarBg: 'rgba(252, 230, 236, 0.72)',
+    dayPillBg: '#A83E58',
+    lineColor: '#F0B8C7',
+    dotBorder: '#A83E58',
+    plane: '/illustrations/season/stickers/sakura-plane.webp',
+    food: '/illustrations/season/stickers/sakura-dango.webp',
+    shop: '/illustrations/season/stickers/sakura-bag.webp',
+    small: '/illustrations/season/stickers/sakura-torii.webp',
+    spot: '/illustrations/season/stickers/sakura-tree.webp',
+    cabin: '/illustrations/season/stickers/sakura-ryokan.webp',
+  },
+}
 
-const winterSet = computed(() => WINTER_STICKER_SETS[props.variant])
+const storybookSet = computed(() => STORYBOOK_SETS[`${props.season}-${props.variant}`] || null)
 
-/** 依站點分類與名稱挑選對應的透明去背冬日／聖誕小貼紙 */
-function pickWinterSticker(stop: TripExportStop): string {
-  const set = winterSet.value
+/** 依站點分類與名稱挑選對應的透明去背季節小貼紙 */
+function pickStorybookSticker(stop: TripExportStop): string {
+  const set = storybookSet.value
+  if (!set) return ''
   const text = `${stop.badge || ''} ${stop.displayName || ''} ${stop.note || ''}`
   if (/機場|airport|航班|搭機|返台|抵達/i.test(text) || stop.place?.category === 'transport') {
     return set.plane
   }
-  if (/早餐|午餐|晚餐|下午茶|餐廳|美食|咖啡|甜點|拉麵|燒肉|壽司|參雞湯|egg drop|cafe|coffee/i.test(text) || stop.place?.category === 'food') {
+  if (/早餐|午餐|晚餐|下午茶|餐廳|美食|咖啡|甜點|拉麵|燒肉|壽司|參雞湯|糰子|抹茶|egg drop|cafe|coffee/i.test(text) || stop.place?.category === 'food') {
     return set.food
   }
-  if (/飯店|酒店|民宿|旅宿|青旅|hotel|hostel|inn|resort/i.test(text) || stop.place?.category === 'hotel') {
+  if (/飯店|酒店|民宿|旅宿|青旅|旅館|hotel|hostel|inn|resort/i.test(text) || stop.place?.category === 'hotel') {
     return set.cabin
   }
   if (/免稅|超市|百貨|outlet|購物|商城|藥妝|商店街|市集|市場|唐吉訶德/i.test(text)) {
     return set.shop
   }
-  if (/溫泉|湯屋|泡湯|汗蒸幕|換錢|藥局|便利|寄物|車站|地鐵|取車|還車/i.test(text)) {
+  if (/神社|神宮|寺|大社|鳥居|溫泉|湯屋|泡湯|汗蒸幕|換錢|藥局|便利|寄物|車站|地鐵|取車|還車/i.test(text)) {
     return set.small
   }
   return set.spot
@@ -82,17 +134,17 @@ function pickWinterSticker(stop: TripExportStop): string {
 </script>
 
 <template>
-  <!-- ================= 冬日限定・冬日雪景（雪國旅遊日記：左對齊頁眉＋直向淡冰藍雪線＋左貼紙右敘事） ================= -->
+  <!-- ================= 季節繪本・直向旅遊日記版（冬日雪景 / 櫻花野餐） ================= -->
   <div
-    v-if="isWinterStorybook && isCozy"
+    v-if="storybookSet && storybookSet.layout === 'diary'"
     class="xmas-storybook relative overflow-hidden font-huninn bg-[#F9F6EF] text-[#3D2C24]"
-    data-season-card="winter-cozy"
+    :data-season-card="`${season}-${variant}`"
     :style="paletteVars"
   >
-    <!-- 頂部：溫泉薩摩耶＋水豚（無縫融進 #F9F6EF） -->
+    <!-- 頂部：粗圓 Q 版主視覺（無縫融進 #F9F6EF） -->
     <div class="relative w-full overflow-hidden bg-[#DCE7F2]">
       <img
-        :src="winterSet.hero"
+        :src="storybookSet.hero"
         alt=""
         aria-hidden="true"
         class="block w-full h-auto"
@@ -100,7 +152,7 @@ function pickWinterSticker(stop: TripExportStop): string {
       <div class="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#F9F6EF] to-transparent" />
     </div>
 
-    <!-- 左對齊日系繪本頁眉＋右側雪花印章 -->
+    <!-- 左對齊日系繪本頁眉＋季節小印章 -->
     <header class="px-5 pt-1.5 pb-3.5 flex items-start justify-between gap-3">
       <div class="min-w-0">
         <p class="text-[11px] font-bold tracking-[0.12em] text-[#4A6B5D]">
@@ -109,25 +161,35 @@ function pickWinterSticker(stop: TripExportStop): string {
         <h2 class="mt-0.5 text-[20px] font-black leading-snug break-words text-[#3D2C24]">{{ title }}</h2>
         <p class="mt-0.5 text-[11px] text-[#736862]">{{ subLabel }}</p>
       </div>
-      <div class="shrink-0 rounded-2xl bg-[#DCE7F2]/80 px-2.5 py-1.5 text-center border border-[#3D2C24]/15">
-        <p class="font-mono-num text-[9px] font-black tracking-[0.14em] text-[#4A6B5D]">WINTER</p>
-        <p class="text-[11px] font-bold text-[#3D2C24] mt-0.5">雪國日記</p>
+      <div
+        class="shrink-0 rounded-2xl px-2.5 py-1.5 text-center border border-[#3D2C24]/15"
+        :style="{ backgroundColor: storybookSet.stampBg }"
+      >
+        <p class="font-mono-num text-[9px] font-black tracking-[0.14em]" :style="{ color: storybookSet.dotBorder }">{{ storybookSet.stampEn }}</p>
+        <p class="text-[11px] font-bold text-[#3D2C24] mt-0.5">{{ storybookSet.stampZh }}</p>
       </div>
     </header>
 
-    <!-- 每日直向雪線日記 -->
+    <!-- 每日直向細線日記 -->
     <div class="px-5 pb-3 space-y-4">
       <section v-for="day in days" :key="`ws-day-${day.dayNumber}`">
-        <div class="flex items-center justify-between rounded-xl bg-[#DCE7F2]/65 px-3 py-1.5">
+        <div
+          class="flex items-center justify-between rounded-xl px-3 py-1.5"
+          :style="{ backgroundColor: storybookSet.dayBarBg }"
+        >
           <span class="font-mono-num text-[12px] font-black text-[#3D2C24]">
             DAY {{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template>
           </span>
-          <span class="font-mono-num text-[10px] font-bold text-[#4A6B5D]">{{ day.exportStops.length }} 站</span>
+          <span class="font-mono-num text-[10px] font-bold" :style="{ color: storybookSet.dotBorder }">{{ day.exportStops.length }} 站</span>
         </div>
         <p v-if="flightHint(day)" class="mt-1.5 pl-1 text-[11px] font-bold text-[#4A6B5D]">✈ {{ flightHint(day) }}</p>
         <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px] text-[#736862]">這天尚未安排站點</p>
 
-        <ol v-else class="relative mt-2.5 pl-4 border-l-2 border-[#C6D8E8] ml-1.5">
+        <ol
+          v-else
+          class="relative mt-2.5 pl-4 border-l-2 ml-1.5"
+          :style="{ borderColor: storybookSet.lineColor }"
+        >
           <li
             v-for="(stop, idx) in day.exportStops"
             :key="`ws-${day.dayNumber}-${idx}`"
@@ -137,16 +199,17 @@ function pickWinterSticker(stop: TripExportStop): string {
               idx < day.exportStops.length - 1 ? 'border-b border-dashed border-[#3D2C24]/12' : ''
             ]"
           >
-            <!-- 雪線上的圓點節點 -->
+            <!-- 時間軸圓點節點 -->
             <span
               aria-hidden="true"
-              class="absolute -left-[22px] top-4 h-2.5 w-2.5 rounded-full border-2 border-[#5E806C] bg-[#FAF8F3]"
+              class="absolute -left-[22px] top-4 h-2.5 w-2.5 rounded-full border-2 bg-[#FAF8F3]"
+              :style="{ borderColor: storybookSet.dotBorder }"
             />
 
             <div class="flex items-start gap-2.5">
-              <!-- 左：透明去背冬日小貼紙 -->
+              <!-- 左：透明去背季節小貼紙 -->
               <img
-                :src="pickWinterSticker(stop)"
+                :src="pickStorybookSticker(stop)"
                 alt=""
                 aria-hidden="true"
                 class="xs-sticker-img shrink-0 object-contain mt-0.5"
@@ -156,7 +219,7 @@ function pickWinterSticker(stop: TripExportStop): string {
               <!-- 右：時間＋站名＋備註＋交通 -->
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-mono-num text-[11px] font-extrabold text-[#4A6B5D]">
+                  <span class="font-mono-num text-[11px] font-extrabold" :style="{ color: storybookSet.dotBorder }">
                     {{ stop.time.arrivalTime }}<template v-if="stop.time.departTime && stop.time.departTime !== stop.time.arrivalTime">–{{ stop.time.departTime }}</template>
                   </span>
                   <span
@@ -176,7 +239,7 @@ function pickWinterSticker(stop: TripExportStop): string {
 
         <!-- 今晚住這裡 -->
         <div v-if="day.nightHotel" class="mt-2.5 flex items-center gap-2 rounded-xl bg-[#F2ECE0] px-3 py-1.5 text-[12px] text-[#3D2C24]">
-          <img :src="winterSet.cabin" alt="" aria-hidden="true" class="xs-sticker-img w-6 h-6 object-contain shrink-0" />
+          <img :src="storybookSet.cabin" alt="" aria-hidden="true" class="xs-sticker-img w-6 h-6 object-contain shrink-0" />
           <p class="min-w-0 break-words"><span class="font-bold text-[#4A6B5D]">今晚住這裡：</span><span class="font-bold">{{ day.nightHotel.place.name }}</span></p>
         </div>
       </section>
@@ -186,10 +249,10 @@ function pickWinterSticker(stop: TripExportStop): string {
       </footer>
     </div>
 
-    <!-- 底部：雪人＋拉麵＋雪兔＋橘子籃（無縫融底） -->
+    <!-- 底部插畫（無縫融底） -->
     <div class="w-full overflow-hidden bg-[#F9F6EF]">
       <img
-        :src="winterSet.footer"
+        :src="storybookSet.footer"
         alt=""
         aria-hidden="true"
         class="block w-full h-auto"
@@ -197,17 +260,17 @@ function pickWinterSticker(stop: TripExportStop): string {
     </div>
   </div>
 
-  <!-- ================= 冬日限定・聖誕送禮（無方框＋6 枚去背 Q 版貼紙＋左右交錯 S 形虛線步道） ================= -->
+  <!-- ================= 季節繪本・左右交錯 S 形虛線步道版（聖誕送禮等） ================= -->
   <div
-    v-else-if="isWinterStorybook"
+    v-else-if="storybookSet"
     class="xmas-storybook relative overflow-hidden font-huninn bg-[#F9F6EF] text-[#3D2C24]"
-    :data-season-card="`winter-${variant}`"
+    :data-season-card="`${season}-${variant}`"
     :style="paletteVars"
   >
     <!-- 頂部：粗圓 Q 版主視覺（無縫融進 #F9F6EF） -->
     <div class="relative w-full overflow-hidden bg-[#DCE7F2]">
       <img
-        :src="winterSet.hero"
+        :src="storybookSet.hero"
         alt=""
         aria-hidden="true"
         class="block w-full h-auto"
@@ -231,7 +294,7 @@ function pickWinterSticker(stop: TripExportStop): string {
           <span class="h-px flex-1 border-t border-dashed border-[#3D2C24]/20" />
           <span
             class="inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[11px] font-black text-[#FAF8F3]"
-            :style="{ backgroundColor: winterSet.dayPillBg }"
+            :style="{ backgroundColor: storybookSet.dayPillBg }"
           >
             DAY {{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template>
           </span>
@@ -249,7 +312,7 @@ function pickWinterSticker(stop: TripExportStop): string {
               <!-- 透明去背 Q 版貼紙＋有框圓數字角標 -->
               <div class="relative shrink-0 flex items-center justify-center" :class="dense === 2 ? 'w-11 h-11' : 'w-14 h-14'">
                 <img
-                  :src="pickWinterSticker(stop)"
+                  :src="pickStorybookSticker(stop)"
                   alt=""
                   aria-hidden="true"
                   class="xs-sticker-img object-contain"
@@ -302,7 +365,7 @@ function pickWinterSticker(stop: TripExportStop): string {
 
         <!-- 今晚住這裡（小木屋貼紙） -->
         <div v-if="day.nightHotel" class="mt-2 flex items-center justify-center gap-2 px-3 py-1.5 text-[12px] text-[#3D2C24]">
-          <img :src="winterSet.cabin" alt="" aria-hidden="true" class="xs-sticker-img w-7 h-7 object-contain shrink-0" />
+          <img :src="storybookSet.cabin" alt="" aria-hidden="true" class="xs-sticker-img w-7 h-7 object-contain shrink-0" />
           <p class="min-w-0 break-words"><span class="font-bold text-[#4A6B5D]">今晚住這裡：</span><span class="font-bold">{{ day.nightHotel.place.name }}</span></p>
         </div>
       </section>
@@ -315,7 +378,7 @@ function pickWinterSticker(stop: TripExportStop): string {
     <!-- 底部雪地插畫（無縫融底） -->
     <div class="w-full overflow-hidden bg-[#F9F6EF]">
       <img
-        :src="winterSet.footer"
+        :src="storybookSet.footer"
         alt=""
         aria-hidden="true"
         class="block w-full h-auto"

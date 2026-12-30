@@ -20,17 +20,21 @@ const props = defineProps<{
 
 const ART = { winter: SeasonArtWinter, spring: SeasonArtSpring, summer: SeasonArtSummer, autumn: SeasonArtAutumn }
 const art = computed(() => ART[props.season])
-const isWinterStorybook = computed(() => props.season === 'winter')
-const winterHeroSrc = computed(() =>
-  props.variant === 'cozy'
-    ? '/illustrations/season/winter-snow-hero.webp'
-    : '/illustrations/season/winter-advent-hero.webp'
-)
-const winterFooterSrc = computed(() =>
-  props.variant === 'cozy'
-    ? '/illustrations/season/winter-snow-footer.webp'
-    : '/illustrations/season/winter-advent-footer.webp'
-)
+const STORYBOOK_ART: Record<string, { hero: string; footer: string }> = {
+  'winter-cozy': {
+    hero: '/illustrations/season/winter-snow-hero.webp',
+    footer: '/illustrations/season/winter-snow-footer.webp',
+  },
+  'winter-sticker': {
+    hero: '/illustrations/season/winter-advent-hero.webp',
+    footer: '/illustrations/season/winter-advent-footer.webp',
+  },
+  'spring-cozy': {
+    hero: '/illustrations/season/spring-sakura-hero.webp',
+    footer: '/illustrations/season/spring-sakura-footer.webp',
+  },
+}
+const storybookArt = computed(() => STORYBOOK_ART[`${props.season}-${props.variant}`] || null)
 const particleColor = computed(() => seasonPalette(props.season, props.variant).particle)
 const FALL = [
   { x: 8, d: 0 }, { x: 22, d: 1.6 }, { x: 37, d: 0.8 }, { x: 55, d: 2.4 }, { x: 71, d: 1.1 }, { x: 88, d: 3 }
@@ -39,13 +43,13 @@ const FALL = [
 
 <template>
   <div
-    v-if="part === 'top' && isWinterStorybook"
+    v-if="part === 'top' && storybookArt"
     class="season-decor pointer-events-none relative w-full overflow-hidden print:hidden"
     aria-hidden="true"
-    :data-season-decor="`winter-${variant}-top`"
+    :data-season-decor="`${season}-${variant}-top`"
   >
     <img
-      :src="winterHeroSrc"
+      :src="storybookArt.hero"
       alt=""
       class="mx-auto block w-full max-w-[520px] h-auto"
     />
@@ -53,13 +57,13 @@ const FALL = [
   </div>
 
   <div
-    v-else-if="part === 'bottom' && isWinterStorybook"
+    v-else-if="part === 'bottom' && storybookArt"
     class="season-decor pointer-events-none relative w-full overflow-hidden bg-[#F9F6EF] print:hidden"
     aria-hidden="true"
-    :data-season-decor="`winter-${variant}-bottom`"
+    :data-season-decor="`${season}-${variant}-bottom`"
   >
     <img
-      :src="winterFooterSrc"
+      :src="storybookArt.footer"
       alt=""
       class="mx-auto block w-full max-w-[520px] h-auto"
     />

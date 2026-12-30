@@ -674,6 +674,13 @@ function handleOpenPrintPage() {
                         aria-hidden="true"
                         class="h-full w-full object-cover"
                       />
+                      <img
+                        v-else-if="decorSeason === 'spring' && opt.id === 'cozy'"
+                        src="/illustrations/season/spring-sakura-hero.webp"
+                        alt=""
+                        aria-hidden="true"
+                        class="h-full w-full object-cover"
+                      />
                       <span v-else-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.24]">
                         <SeasonDecor :season="decorSeason" :variant="opt.id" part="bottom" />
                       </span>
@@ -682,7 +689,7 @@ function handleOpenPrintPage() {
                       class="w-full truncate text-mini leading-tight"
                       :class="seasonChoice === opt.id ? 'font-bold text-[#B5432E]' : 'font-medium text-[#736862]'"
                     >
-                      {{ decorSeason === 'winter' ? (opt.id === 'cozy' ? '冬日雪景' : '聖誕送禮') : opt.label }}
+                      {{ decorSeason === 'winter' ? (opt.id === 'cozy' ? '冬日雪景' : '聖誕送禮') : decorSeason === 'spring' && opt.id === 'cozy' ? '櫻花野餐' : opt.label }}
                     </span>
                   </button>
                 </template>

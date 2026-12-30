@@ -50,9 +50,9 @@ const PALETTES: PaletteTable = {
   },
   spring: {
     cozy: {
-      ink: '#3D2B2E', bg1: '#FFF6F4', bg2: '#FDE8EA', accent: '#B03F5B', accent2: '#457237', muted: '#765C62',
-      seg: '#7A5F65', soft: '#FDE8EA', cardLine: '#F4D6DC', cardShadow: '#F0C6CF', frame1: '#E07A93', frame2: '#6A9A5B',
-      dot: 'rgba(224, 122, 147, 0.13)', timeline: '#EDB3C0', particle: '#F4A6B8'
+      ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F7F0EA', accent: '#A83E58', accent2: '#4A6B5D', muted: '#655A53',
+      seg: '#655A53', soft: '#F6ECEE', cardLine: '#EAD5DA', cardShadow: '#F0DCE1', frame1: '#E07A93', frame2: '#5E806C',
+      dot: 'rgba(224, 122, 147, 0.1)', timeline: '#F0B8C7', particle: '#F4A6B8'
     },
     sticker: {
       ink: '#23433A', bg1: '#EEF9F1', bg2: '#F8FDF9', accent: '#2A7553', accent2: '#A93E62', muted: '#4F6E61',
