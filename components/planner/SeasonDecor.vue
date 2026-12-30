@@ -84,7 +84,7 @@ const FALL = [
 <template>
   <div
     v-if="part === 'top' && storybookArt"
-    class="season-decor pointer-events-none relative w-full overflow-hidden print:hidden"
+    class="season-decor pointer-events-none relative -mx-4 overflow-hidden print:hidden"
     aria-hidden="true"
     :data-season-decor="`${season}-${variant}-top`"
   >

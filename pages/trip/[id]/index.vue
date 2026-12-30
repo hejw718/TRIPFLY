@@ -1032,8 +1032,8 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="max-w-2xl mx-auto min-h-screen flex flex-col pb-safe"
-    :class="`handbook-theme handbook-theme-${handbookTheme}`"
-    :data-handbook-theme="handbookTheme"
+    :class="handbookSeasonCard ? 'handbook-theme handbook-theme-season' : `handbook-theme handbook-theme-${handbookTheme}`"
+    :data-handbook-theme="handbookSeasonCard ? `${handbookSeasonCard.season}-${handbookSeasonCard.style}` : handbookTheme"
     :style="{
       '--hb-ink': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).ink,
       '--hb-sub': (HANDBOOK_THEME_TOKENS[handbookTheme] || HANDBOOK_THEME_TOKENS[DEFAULT_TRIP_THEME]).sub,
@@ -1065,7 +1065,7 @@ onBeforeUnmount(() => {
       <!-- 標題列不吸頂，往下滑只留天數切換條 -->
       <header
         class="relative px-4 pt-3 pb-2.5 space-y-2.5"
-        :class="handbookSeasonCard ? (handbookSeasonCard.style === 'cozy' ? 'season-head-cozy !pt-[84px]' : 'season-head-sticker !pt-[100px]') : `hb-head-${handbookTheme}`"
+        :class="handbookSeasonCard ? 'season-head-storybook' : `hb-head-${handbookTheme}`"
         :data-season="handbookSeasonCard ? `${handbookSeasonCard.season}-${handbookSeasonCard.style}` : undefined"
         :style="handbookSeasonCard ? seasonCssVars(handbookSeasonCard.season, handbookSeasonCard.style) : undefined"
       >
@@ -1938,19 +1938,23 @@ onBeforeUnmount(() => {
   background-color: rgb(17 17 19 / 0.96) !important;
 }
 
-/* 季節裝飾的標題區底色（跟季節圖卡同一套紙張；顏色來自 --sc-* 變數，見 utils/seasonPalette） */
-.season-head-cozy {
-  background:
-    radial-gradient(circle, var(--sc-dot) 1.2px, transparent 1.6px) 0 0 / 18px 18px,
-    linear-gradient(180deg, var(--sc-bg1), var(--sc-bg2));
-  border-bottom: 3px dashed var(--sc-frame1);
+/* 四季限定（8 款繪本風格共用）：整頁統一暖米紙底 #F9F6EF，不殘留原本主打風格底色 */
+.handbook-theme-season {
+  background: #f9f6ef;
+  color: #3d2c24;
 }
-.season-head-sticker {
-  background:
-    linear-gradient(var(--sc-dot) 1px, transparent 1px) 0 0 / 22px 22px,
-    linear-gradient(90deg, var(--sc-dot) 1px, transparent 1px) 0 0 / 22px 22px,
-    linear-gradient(180deg, var(--sc-bg1), var(--sc-bg2));
-  border-bottom: 2px solid var(--sc-frame1);
+.handbook-theme-season :deep(main > section[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-season :deep(main section > div[class*="rounded-2xl"][class*="border"]),
+.handbook-theme-season :deep(main section > article[class*="rounded-2xl"][class*="border"]) {
+  background-color: #ffffff;
+  border-color: rgba(61, 44, 36, 0.16);
+  box-shadow: 0 2px 8px rgba(61, 44, 36, 0.05);
+}
+.handbook-theme-season :deep(.sticky) {
+  background-color: rgb(249 246 239 / 0.96);
+}
+.season-head-storybook {
+  background: #f9f6ef;
 }
 @media (prefers-reduced-motion: reduce) {
   .handbook-theme :deep(*) {
