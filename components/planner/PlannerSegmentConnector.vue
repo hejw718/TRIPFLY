@@ -53,10 +53,10 @@ defineEmits<{
         :effective-mode="segment?.displayMode || 'transit'"
         @select="$emit('select-mode', idx, $event)"
       />
-      <span v-else class="text-label inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-semibold text-[#385347] [overflow-wrap:anywhere] sm:min-h-[36px]">
-        <span class="whitespace-nowrap">{{ segment?.modeShort }}</span>
+      <span v-else class="text-label inline-flex min-h-[44px] min-w-0 max-w-full items-center font-semibold leading-snug text-[#385347] break-words [overflow-wrap:anywhere] sm:min-h-[36px]">
+        <span>{{ segment?.modeShort }}</span>
       </span>
-      <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#736862] sm:order-none sm:w-auto sm:flex-1">
+      <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#736862] sm:order-none sm:w-auto sm:min-w-[140px] sm:flex-[1_1_140px]">
         {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
       </span>
       <span

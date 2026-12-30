@@ -56,15 +56,15 @@ onBeforeUnmount(() => {
   <span ref="root" class="relative inline-flex min-w-0 max-w-full shrink">
     <button
       type="button"
-      class="text-desc -ml-1 inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap gap-0.5 px-1 py-1 text-left font-semibold text-[#385347] transition-colors hover:bg-[#DCEFE0]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50"
+      class="text-desc -ml-1 inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-0.5 rounded-md px-1 py-1 text-left font-semibold leading-snug text-[#385347] transition-colors hover:bg-[#DCEFE0]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A6B5D]/50 sm:min-h-[36px]"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-label="`更改交通方式，目前是${props.label}`"
       title="點一下改交通方式"
       @click.stop="open = !open"
     >
-      <span class="whitespace-nowrap">{{ props.label }}</span>
-      <ChevronIcon :open="open" />
+      <span class="min-w-0 break-words [overflow-wrap:anywhere]">{{ props.label }}</span>
+      <ChevronIcon :open="open" class="shrink-0" />
     </button>
 
     <span
