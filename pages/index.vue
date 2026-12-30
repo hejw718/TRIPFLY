@@ -198,7 +198,7 @@ function goSplitFromHome() {
               <path d="M6 52 C 90 6, 210 58, 306 12" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" />
               <circle cx="52" cy="30" r="5" fill="#E26D5C" />
             </svg>
-            <img src="/illustrations/ip-samoyed-wave.webp" alt="" width="532" height="828" decoding="async" class="mx-auto block w-full pt-4 object-contain sm:pt-5" />
+            <img src="/illustrations/ip-samoyed-wave.webp" alt="" width="532" height="828" decoding="async" class="hero-samoyed-float mx-auto block w-full pt-4 object-contain sm:pt-5" />
           </div>
         </div>
 
@@ -339,7 +339,18 @@ function goSplitFromHome() {
   border-radius: 999px;
   z-index: -1;
 }
+/* Hero 薩摩耶：輕輕上下浮＋微微傾，像站在原地打招呼，不搶主按鈕 */
+.hero-samoyed-float {
+  transform-origin: 50% 88%;
+  animation: hero-samoyed-float 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes hero-samoyed-float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-6px) rotate(1deg); }
+}
 @media (prefers-reduced-motion: reduce) {
   .card-list-enter-active, .card-list-move { transition: none; }
+  .hero-samoyed-float { animation: none; }
 }
 </style>
