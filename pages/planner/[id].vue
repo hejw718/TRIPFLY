@@ -768,10 +768,7 @@ watch(showPublishPanel, (open) => {
 const publishConsent = ref(false);
 const publishChecksConfirmed = ref(false);
 const publishChecksExpanded = ref(false);
-// 公開到「行程靈感」的 3 個品質門檻：
-// 1. 至少 3 個實際景點或餐廳（不含機場與住宿／住宿佔位）
-// 2. 留一句心得或適合誰（至少 10 字）
-// 3. 建議把系統預設標題（如「1月沖繩 3 日客製路線」）改成更有吸引力的標題（軟提醒，不硬擋）
+// 公開到「行程靈感」的最低門檻：至少 3 個實際景點或餐廳（不含機場與住宿／住宿佔位）
 const publishRealStopsCount = computed(() => {
   let count = 0;
   for (const day of state.value.days) {
@@ -784,15 +781,7 @@ const publishRealStopsCount = computed(() => {
   }
   return count;
 });
-const publishHasCustomTitle = computed(() => {
-  const title = (state.value.title || "").trim();
-  if (!title) return false;
-  return !/^\d+月.+\d+\s*日客製路線$/.test(title);
-});
-const publishHasSummary = computed(() => publishSummary.value.trim().length >= 10);
-const publishMeetsMinimum = computed(
-  () => publishRealStopsCount.value >= 3 && publishHasSummary.value,
-);
+const publishMeetsMinimum = computed(() => publishRealStopsCount.value >= 3);
 // 發布前自動檢查（utils/publishChecks）：面板打開才跑，error 需勾確認才放行
 const publishCheckIssues = computed(() =>
   showPublishPanel.value
@@ -4919,10 +4908,7 @@ function onAlertAction(key: "rain-swap") {
           v-if="!publishMeetsMinimum"
           class="rounded-xl bg-[#FFF6DF] px-3 py-2 text-mini font-medium text-[#8A5A00]"
         >
-          尚需完成：
-          <template v-if="publishRealStopsCount < 3">至少 3 個景點或餐廳（目前 {{ publishRealStopsCount }} 個）</template>
-          <template v-if="publishRealStopsCount < 3 && !publishHasSummary">、</template>
-          <template v-if="!publishHasSummary">心得至少 10 字（目前 {{ publishSummary.trim().length }} 字）</template>
+          公開至少需要 3 個景點或餐廳（目前 {{ publishRealStopsCount }} 個）
         </p>
 
         <!-- 未登入軟提示 -->
@@ -4969,19 +4955,13 @@ function onAlertAction(key: "rain-swap") {
         </div>
 
         <div class="text-desc">
-          <div class="flex items-baseline justify-between mb-1">
-            <label class="text-mini font-medium text-[#736862]">
-              一句話心得 <span class="text-[#B84A27]">＊</span>
-            </label>
-            <span class="font-mono-num text-mini" :class="publishHasSummary ? 'text-[#4A6B5D]' : 'text-[#736862]'">
-              {{ publishSummary.trim().length }} / 10 字以上
-            </span>
-          </div>
+          <label class="text-mini block font-medium text-[#736862] mb-1">
+            一句話心得（選填）
+          </label>
           <input
-            aria-label="一句話心得或這趟適合誰"
+            aria-label="一句話心得或這趟適合誰（選填）"
             v-model="publishSummary"
             type="text"
-            required
             placeholder="例如：帶爸媽走完全不趕路，下午剛好銜接海景夕陽！"
             class="text-body input input-sm w-full"
           />
