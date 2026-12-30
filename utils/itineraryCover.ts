@@ -9,6 +9,7 @@ const KAWAII_COVERS = {
   busanCapsule: '/covers/itinerary/busan-capsule.webp',
   busanSunset: '/covers/itinerary/busan-sunset.webp',
   busanGamcheon: '/covers/itinerary/busan-gamcheon.webp',
+  busanPrince: '/covers/itinerary/busan-prince.webp',
   busanNightDrone: '/covers/itinerary/busan-night-drone.webp',
   kansaiKyoto: '/covers/itinerary/kansai-kyoto.webp',
   kansaiOsakaKobe: '/covers/itinerary/kansai-osaka-kobe.webp',
@@ -33,12 +34,12 @@ const ITINERARY_COVERS: Record<string, string> = {
   'community-tokyo-6d-my2eraid': KAWAII_COVERS.tokyoFujiLake,
   'tokyo-5-days-first-time': KAWAII_COVERS.tokyoAsakusa,
   'tokyo-3-days-weekend-sprint': KAWAII_COVERS.tokyoAsakusa,
-  // 釜山（4 張錯開：膠囊列車、廣安里夜景無人機、甘川洞彩色階梯、松島夕陽纜車）
+  // 釜山（5 張錯開：膠囊列車、廣安里夜景無人機、甘川洞彩色階梯、甘川洞小王子、松島夕陽纜車）
   'community-busan-5d-my0xydww': KAWAII_COVERS.busanCapsule,
   'community-busan-4d-mxzuqybs': KAWAII_COVERS.busanNightDrone,
   'community-busan-1d-mxzgb006': KAWAII_COVERS.busanGamcheon,
   'community-busan-2d-mxzg27b8': KAWAII_COVERS.busanSunset,
-  'community-busan-2d-mxykz5pp': KAWAII_COVERS.busanCapsule,
+  'community-busan-2d-mxykz5pp': KAWAII_COVERS.busanPrince,
   'community-busan-1d-mxneguss': KAWAII_COVERS.busanGamcheon,
   'busan-1-day-express': KAWAII_COVERS.busanSunset,
   'busan-3-days-ocean-chill': KAWAII_COVERS.busanNightDrone,
@@ -87,6 +88,7 @@ function pickKawaiiCoverByContext(
   }
   if (/釜山|海雲台|廣安|甘川|松島|busan/i.test(text)) {
     if (/無人機|夜景|煙火|廣安里.*夜/i.test(fullText)) return KAWAII_COVERS.busanNightDrone
+    if (/小王子/i.test(fullText)) return KAWAII_COVERS.busanPrince
     if (/甘川|白淺灘|gamcheon/i.test(text)) return KAWAII_COVERS.busanGamcheon
     if (/松島|纜車|夕陽|海灘|songdo/i.test(fullText) && !/膠囊|blueline/i.test(text)) {
       return KAWAII_COVERS.busanSunset
