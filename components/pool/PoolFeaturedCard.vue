@@ -4,7 +4,7 @@
 import { computed, ref } from 'vue'
 import { SCENE_TAGS } from '~/data/places'
 import { PLACE_PHOTOS } from '~/data/placePhotos'
-import { directTicketLinksFor } from '~/config/affiliates'
+import { directTicketLinksFor, ticketPurchaseNoteFor } from '~/config/affiliates'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
 import {
   isPoolRestaurant,
@@ -188,7 +188,7 @@ const hasDetails = computed(
         </div>
         <div v-if="needsTicket || freeAdmission" class="flex gap-2">
           <dt class="shrink-0 font-semibold text-[#3D2C24]">門票</dt>
-          <dd>{{ needsTicket ? '需購票' : '免費' }}</dd>
+          <dd>{{ needsTicket ? (ticketLinks.length ? '需購票' : ticketPurchaseNoteFor(place.name)) : '免費' }}</dd>
         </div>
       </dl>
       <div v-if="place.bookingUrl || ticketLinks.length" class="flex flex-wrap items-center gap-2 pt-0.5">

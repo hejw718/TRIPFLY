@@ -580,7 +580,53 @@ const DIRECT_TICKET_PRODUCTS: Array<{
     ['KKday', 'https://www.kkday.com/en/product/262429'],
     ['Trip.com', 'https://tw.trip.com/things-to-do/detail/62013158/']
   ]),
-  P(/olive young/i, [['Klook', 'https://www.klook.com/activity/126803-olive-young-cash-voucher/']])
+  P(/olive young/i, [['Klook', 'https://www.klook.com/activity/126803-olive-young-cash-voucher/']]),
+  // ---- 需購票補連結（2026-12-30 逐個查證直達商品頁；套票／特展票／通票不列，
+  //      查無直達的在卡片標「現場購票」，不硬湊搜尋頁）----
+  P(/通天閣/, [['Klook','https://www.klook.com/zh-TW/activity/76766-osaka-tsutenkaku-admission-ticket/'],['KKday','https://www.kkday.com/zh-tw/product/174504']]),
+  P(/大阪歷史博物館/, [['Klook','https://www.klook.com/zh-HK/activity/150785-osaka-museum-of-history-ticket/']]),
+  P(/布引香草園/, [['Klook','https://www.klook.com/zh-TW/activity/37865-kobe-nunobiki-herb-gardens-ticket/'],['KKday','https://www.kkday.com/zh-tw/product/138694']]),
+  P(/高知城歷史博物館/, [['KKday','https://www.kkday.com/zh-tw/product/133794']]),
+  P(/坂本龍馬紀念館/, [['Klook','https://www.klook.com/zh-HK/activity/249302-kochi-prefectural-sakamoto-ryoma-memorial-museum/'],['KKday','https://www.kkday.com/zh-tw/product/133761-sakamoto-ryoma-memorial-museum-kochi-japan']]),
+  P(/junglia/i, [['Klook','https://www.klook.com/zh-TW/activity/141671-junglia-okinawa/'],['KKday','https://www.kkday.com/zh-tw/product/265423-okinawa-junglia-ticket']]),
+  P(/沖繩縣立博物館/, [['KKday','https://www.kkday.com/zh-tw/product/139352-okinawa-prefectural-museum-art-museum-ticket-naha']]),
+  P(/東南植物樂園/, [['Klook','https://www.klook.com/zh-TW/activity/13582-southeast-botanical-gardens-e-ticket-okinawa/'],['KKday','https://www.kkday.com/zh-tw/product/31146']]),
+  P(/飛鳥乃湯泉/, [['Klook','https://www.klook.com/zh-TW/activity/137498-dogo-onsen/'],['KKday','https://www.kkday.com/zh-tw/product/124904-dogo-onsen-annex-asuka-no-yu-ticket-private-room-lounge-ehime']]),
+  P(/札幌電視塔/, [['Klook','https://www.klook.com/zh-TW/activity/1304-sapporo-tv-tower-ticket-hokkaido/'],['KKday','https://www.kkday.com/zh-tw/product/23607-sapporo-tv-tower-observation-deck-ticket-japan']]),
+  P(/藻岩山/, [['Klook','https://www.klook.com/zh-TW/activity/99611-mt-moiwa-ropeway/'],['KKday','https://www.kkday.com/zh-tw/product/145835-mt-moiwa-ropeway-mini-cable-car-round-trip-ticket-package-japan']]),
+  P(/天狗山纜車/, [['Klook','https://www.klook.com/zh-TW/activity/50815-mt-tengu-ropeway-otaru/'],['KKday','https://www.kkday.com/zh-tw/product/125844-otaru-tenguyama-ropeway-ticket']]),
+  P(/尼克斯海洋公園/, [['Klook','https://www.klook.com/zh-TW/activity/14723-noboribetsu-marine-park-nixe-admission-ticket-hokkaido/'],['KKday','https://www.kkday.com/zh-tw/product/20514']]),
+  P(/有珠山纜車/, [['Klook','https://www.klook.com/activity/7754-usuzan-ropeway-round-trip-ticket-hokkaido/']]),
+  P(/函館山纜車/, [['KKday','https://www.kkday.com/zh-tw/product/548082']]),
+  P(/aoao/i, [['Klook','https://www.klook.com/zh-TW/activity/106605-aoao-sapporo-aquarium-hokkaido/'],['KKday','https://www.kkday.com/zh-tw/product/488772']]),
+  P(/北海道博物館/, [['Klook','https://www.klook.com/zh-TW/activity/94560-hokkaido-museum-general-exhibition/'],['KKday','https://www.kkday.com/zh-tw/product/170055']]),
+  P(/小樽水族館/, [['KKday','https://www.kkday.com/zh-tw/product/139823-otaru-aquarium-admission-ticket-hokkaido']]),
+  P(/dmm.*水族館/i, [['Klook','https://www.klook.com/zh-TW/activity/55241-dmm-kariyushi-aquarium-ticket-okinawa/'],['KKday','https://www.kkday.com/zh-tw/product/116588-okinawa-dmm-kariyushi-aquarium-ticket-japan']]),
+  P(/國立科學博物館/, [['Klook','https://www.klook.com/zh-TW/activity/38549-national-museum-nature-science-ticket-tokyo/'],['KKday','https://www.kkday.com/zh-tw/product/573902']]),
+  P(/東京國立博物館/, [['Klook','https://www.klook.com/zh-TW/activity/115796-tokyo-national-museum/']]),
+  P(/京都水族館/, [['Klook','https://www.klook.com/zh-TW/activity/15334-aquarium-admission-ticket-kyoto/'],['KKday','https://www.kkday.com/zh-tw/product/149556-kyoto-aquarium-admission-ticket-japan']]),
+  P(/京都鐵道博物館/, [['Klook','https://www.klook.com/zh-TW/activity/27246-kyoto-railway-museum-ticket/'],['KKday','https://www.kkday.com/zh-tw/product/123551-kyoto-railway-museum-tickets-japan']]),
+  P(/奈良國立博物館/, [['KKday','https://www.kkday.com/zh-tw/product/622060']]),
+  P(/枚方公園/, [['Klook','https://www.klook.com/zh-TW/activity/49191-hirakata-park/'],['KKday','https://www.kkday.com/zh-tw/product/145316']]),
+  P(/四國水族館/, [['Klook','https://www.klook.com/activity/74358-shikoku-aquarium/']]),
+  P(/愛寶樂園|everland/i, [['Klook','https://www.klook.com/zh-TW/activity/252-everland-seoul/'],['KKday','https://www.kkday.com/zh-tw/product/2914-everland-theme-park-admission-ticket-korea']]),
+  P(/club d oasis/i, [['Klook','https://www.klook.com/zh-TW/activity/98838-clubd-oasis-spa-water-park-admission-busan/'],['KKday','https://www.kkday.com/zh-tw/product/158792']]),
+  P(/熊本城/, [['Klook','https://www.klook.com/zh-TW/activity/149422-kumamoto-castle-ticket/'],['KKday','https://www.kkday.com/zh-tw/product/270648']]),
+  P(/哥拉巴園/, [['Klook','https://www.klook.com/zh-TW/activity/96420-glover-garden/'],['KKday','https://www.kkday.com/zh-tw/product/185359']]),
+  P(/^出島$/, [['KKday','https://www.kkday.com/zh-tw/product/536464']]),
+  P(/小倉城/, [['KKday','https://www.kkday.com/zh-tw/product/284265']]),
+  P(/別府地獄/, [['Klook','https://www.klook.com/zh-TW/activity/29063-beppu-jigoku-onsen-ticket/'],['KKday','https://www.kkday.com/zh-tw/product/122902-beppu-hell-tour-common-admission-ticket-advance-ticket-japan']]),
+  P(/仙巖園/, [['Klook','https://www.klook.com/zh-TW/activity/38419-sengan-en-garden-ticket-kagoshima/'],['KKday','https://www.kkday.com/zh-tw/product/248971']]),
+  P(/名古屋城/, [['Klook','https://www.klook.com/zh-TW/activity/136815-nagoya-castle-ticket/']]),
+  P(/磁浮.*鐵道館/, [['Klook','https://www.klook.com/zh-TW/activity/142201-scmaglev-and-railway-park-ticket/']]),
+  P(/吉卜力公園/, [['Klook','https://www.klook.com/zh-TW/activity/132673-ghibli-park-ticket/']]),
+  P(/名古屋港水族館/, [['Klook','https://www.klook.com/zh-TW/activity/1759-port-of-nagoya-public-aquarium-nagoya/'],['KKday','https://www.kkday.com/zh-tw/product/4862']]),
+  P(/鳥羽水族館/, [['KKday','https://www.kkday.com/zh-tw/product/139801-mie-toba-aquarium-admission-ticket']]),
+  P(/yokohama air cabin/i, [['KKday','https://www.kkday.com/zh-tw/product/124708-yokohama-air-cabin-cosmo-clock-21-ticket']]),
+  P(/橫濱麵包超人/, [['Klook','https://www.klook.com/zh-HK/activity/181093-yokohama-anpanman-chidlren-museum/']]),
+  P(/廣島和平紀念資料館/, [['Klook','https://www.klook.com/zh-TW/activity/106604-hiroshima-peace-memorial-museum-permanent-exhibitions-admission/']]),
+  P(/蒂普亞|te puia/i, [['Klook','https://www.klook.com/zh-TW/activity/2216-te-puia-night-cultural-experience-rotorua/'],['KKday','https://www.kkday.com/zh-tw/product/123256-te-puia-tour-maori-culture-experience-pohutu-geyser-haka-dance-rotorua']]),
+  P(/波利尼西亞溫泉/, [['Klook','https://www.klook.com/zh-TW/activity/87842-polynesian-spa-geothermal-hot-springs-rotorua-new-zealand/'],['KKday','https://www.kkday.com/en/product/123722-polynesian-spa-rotorua-new-zealand']]),
 ]
 
 const COMPARE_PROVIDER_ORDER: AffiliateProvider[] = ['Klook', 'KKday', 'Trip.com']
@@ -643,4 +689,13 @@ export function buildHotelSearchUrl(
             ? `https://www.kkday.com/zh-tw/product/productlist?keyword=${encoded}`
             : `https://tw.trip.com/hotels/list?keyword=${encoded}${checkIn ? `&checkin=${checkIn}` : ''}${checkOut ? `&checkout=${checkOut}` : ''}`
   return buildAffiliateUrl(provider, baseUrl, subId)
+}
+
+/**
+ * 需購票但沒有直達商品連結時，卡片要誠實講哪裡買，不要只寫需購票讓人猜。
+ * 多數是現場購票；少數指定日期／預約制要先上官網買。
+ */
+export function ticketPurchaseNoteFor(name: string): string {
+  if (/麵包超人|合味道紀念館/.test(name)) return '需購票・先上官網買日期票'
+  return '需購票・現場購票'
 }

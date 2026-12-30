@@ -11,7 +11,7 @@ import { computed, ref } from 'vue'
 import { isPoolRestaurant, isPoolSnack, poolAreaLabel, poolBadgeLabel, poolHoursShort, stayLabel, type PoolPlace } from '~/utils/poolBrowse'
 import { buildPlaceMapLink } from '~/utils/placeMapLink'
 import { hasFreeAdmissionSignal, isPaidAttractionStop } from '~/utils/ticketBinding'
-import { directTicketLinksFor } from '~/config/affiliates'
+import { directTicketLinksFor, ticketPurchaseNoteFor } from '~/config/affiliates'
 import { stopStickerUrl } from '~/utils/stopSticker'
 import { PLACE_PHOTOS } from '~/data/placePhotos'
 import { tipLines } from '~/utils/tipLines'
@@ -35,9 +35,9 @@ const badgeClass = computed(() =>
       ? 'bg-[#FFF4E0] text-[#8A6A1E]'
       : 'bg-[#EAF2EE] text-[#4A6B5D]'
 )
-// 需購票與購票連結是兩件事：101 個需購票的地點裡只有 18 個有直達商品頁，
-// 所以「需購票」一律標出來（那本身就是要先知道的事），連結有才給，
-// 沒有不用搜尋頁充數（跟 config/affiliates 開頭那條原則一致）。
+// 需購票與購票連結是兩件事（2026-12-30 盤點：110 個需購票、70 個有直達商品頁），
+// 有連結給 Klook／KKday 按鈕，沒有的標「現場購票」誠實說明，
+// 不用搜尋頁充數（跟 config/affiliates 開頭那條原則一致）。
 const ticketStop = computed(() => ({
   placeId: props.place.id,
   name: props.place.name,
@@ -143,7 +143,7 @@ const hoursLine = computed(() => {
     <div v-if="needsTicket || freeAdmission || ticketLinks.length || place.bookingUrl" class="flex flex-wrap items-center gap-2 px-5 pb-4 text-label">
       <span v-if="needsTicket || freeAdmission" class="inline-flex items-center gap-1.5 text-[#736862]">
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-6V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" /><path d="M14 4v16" stroke-dasharray="2 2" /></svg>
-        {{ needsTicket ? '需購票' : '免費' }}
+        {{ needsTicket ? (ticketLinks.length ? '需購票' : ticketPurchaseNoteFor(place.name)) : '免費' }}
       </span>
       <a
         v-if="place.bookingUrl"
