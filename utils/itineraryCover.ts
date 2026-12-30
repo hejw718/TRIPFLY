@@ -240,11 +240,9 @@ export function getItineraryCover(
 }
 
 /**
- * 依目前行程排序公開面板的封面候選清單：
- * 1. 系統自動配對的封面排最前
- * 2. 同地區其他場景緊接在後
- * 3. 四季薩摩耶排中段
- * 4. 其他地區放後面，讓使用者也能自由跨選
+ * 依目前行程篩選公開面板的封面候選清單：
+ * 只顯示「該行程所屬地區的封面」＋「中性四季／草帽薩摩耶」，
+ * 避免釜山行程誤選成東京或九州封面；並將系統自動配對的那張排第一。
  */
 export function recommendCoverOptionsForTrip(
   trip: Pick<PublicItinerary, 'slug' | 'cityId'> &
@@ -254,12 +252,17 @@ export function recommendCoverOptionsForTrip(
   const autoOption = ITINERARY_COVER_OPTIONS.find((o) => o.url === autoUrl)
   const primaryRegion = autoOption?.region
 
-  return [...ITINERARY_COVER_OPTIONS].sort((a, b) => {
+  const filtered = ITINERARY_COVER_OPTIONS.filter((o) => {
+    if (o.region === 'general') return true
+    if (primaryRegion && primaryRegion !== 'general') return o.region === primaryRegion
+    return false
+  })
+
+  return filtered.sort((a, b) => {
     const score = (o: ItineraryCoverOption) => {
       if (o.url === autoUrl) return 0
-      if (primaryRegion && primaryRegion !== 'general' && o.region === primaryRegion) return 1
-      if (o.region === 'general') return 2
-      return 3
+      if (o.region !== 'general') return 1
+      return 2
     }
     return score(a) - score(b)
   })

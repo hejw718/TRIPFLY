@@ -4908,86 +4908,75 @@ function onAlertAction(key: "rain-swap") {
             <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
               <div class="min-w-0">
                 <h2 class="text-card font-bold text-[#3D2C24]">分享到行程靈感</h2>
-                <p class="text-desc mt-0.5 text-[#736862]">幫下個去{{ currentCityLabel }}的人省時間，不用登入也能分享</p>
+                <p class="text-mini mt-0.5 text-[#736862]">只公開路線與署名，私人備註、訂房與票券絕不外露</p>
               </div>
               <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#DDD3C4] text-[#736862]" @click="showPublishPanel = false">×</button>
             </div>
-            <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pt-3 pb-6">
+            <div data-scroll-lock-allow class="flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-5 pt-2.5 pb-6">
 
-        <!-- 隱私保證：解除最常見的「怕訂房代號或私密筆記外流」顧慮 -->
-        <div class="rounded-xl border border-[#5E806C]/35 bg-[#DCEFE0]/55 px-3.5 py-2.5 text-mini leading-relaxed text-[#2F5241]">
-          <span class="font-bold">🔒 隱私保證：</span>你的私人備註、訂房代號、個人票券與共編連結絕不會公開，大家只看得到路線與署名。
-        </div>
+        <!-- 只在未達公開門檻時顯示精簡提醒，達標不佔空間 -->
+        <p
+          v-if="!publishMeetsMinimum"
+          class="rounded-xl bg-[#FFF6DF] px-3 py-2 text-mini font-medium text-[#8A5A00]"
+        >
+          尚需完成：
+          <template v-if="publishRealStopsCount < 3">至少 3 個景點或餐廳（目前 {{ publishRealStopsCount }} 個）</template>
+          <template v-if="publishRealStopsCount < 3 && !publishHasSummary">、</template>
+          <template v-if="!publishHasSummary">心得至少 10 字（目前 {{ publishSummary.trim().length }} 字）</template>
+        </p>
 
-        <!-- 3 個品質門檻檢查清單：擋掉空白／半成品，讓每篇公開行程都值得參考 -->
-        <div class="rounded-xl border border-[#EDE6DA] bg-[#FAF8F3] px-3.5 py-3 space-y-1.5 text-mini">
-          <p class="font-bold text-[#3D2C24]">公開前檢查（讓其他旅人真的能照著走）</p>
-          <ul class="space-y-1">
-            <li class="flex items-center gap-2" :class="publishRealStopsCount >= 3 ? 'text-[#4A6B5D]' : 'text-[#B84A27] font-semibold'">
-              <span aria-hidden="true">{{ publishRealStopsCount >= 3 ? '✓' : '○' }}</span>
-              <span>至少 3 個實際景點或餐廳（目前 {{ publishRealStopsCount }} 個，不含機場與住宿）</span>
-            </li>
-            <li class="flex items-center gap-2" :class="publishHasSummary ? 'text-[#4A6B5D]' : 'text-[#B84A27] font-semibold'">
-              <span aria-hidden="true">{{ publishHasSummary ? '✓' : '○' }}</span>
-              <span>留一句心得或適合誰（至少 10 字，目前已寫 {{ publishSummary.trim().length }} 字）</span>
-            </li>
-            <li class="flex items-center gap-2" :class="publishHasCustomTitle ? 'text-[#4A6B5D]' : 'text-[#736862]'">
-              <span aria-hidden="true">{{ publishHasCustomTitle ? '✓' : '💡' }}</span>
-              <span>{{ publishHasCustomTitle ? '已自訂清楚的行程標題' : '建議把預設標題改得更吸引人（例如「沖繩 3 天親子不自駕」）' }}</span>
-            </li>
-          </ul>
-        </div>
-
-        <!-- 軟提示：不登入也能發布，登入只是之後能更新／下架、暱稱會記住 -->
+        <!-- 未登入軟提示 -->
         <div
           v-if="authLoaded && !authUser"
-          class="text-desc flex flex-wrap items-center gap-2 rounded-xl bg-white border border-[#DDD3C4] px-3.5 py-2.5 text-[#54473F]"
+          class="flex items-center justify-between gap-2 rounded-xl bg-[#FAF8F3] border border-[#DDD3C4] px-3 py-2 text-mini text-[#54473F]"
         >
-          <span class="flex-1 min-w-[200px]">
-            登入後可以之後更新或下架這篇，暱稱也會記住。不登入也可以直接分享。
-          </span>
+          <span>免登入即可分享；登入可保留更新與下架權限</span>
           <button
             type="button"
-            class="shrink-0 rounded-full border border-[#DDD3C4] bg-white px-4 font-medium text-[#736862] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24] btn-h-sm"
+            class="shrink-0 rounded-full border border-[#DDD3C4] bg-white px-3 py-1 text-mini font-medium text-[#3D2C24] hover:border-[#3D2C24]"
             @click="loginForPublish"
           >
-            用 Google 登入
+            Google 登入
           </button>
         </div>
 
         <div class="text-desc grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="text-label block font-mono-num text-[#736862] mb-1">
-              署名（暱稱或 @Threads 帳號）<span class="text-[#B84A27]">＊必填</span>
-              <span v-if="authUser" class="normal-case">・已記住</span>
+            <label class="text-mini block font-medium text-[#736862] mb-1">
+              署名 / @Threads <span class="text-[#B84A27]">＊</span>
             </label>
             <input
-            aria-label="作者署名（暱稱或 Threads 帳號）"
+              aria-label="作者署名（暱稱或 Threads 帳號）"
               v-model="publishAuthor"
               type="text"
               required
-              placeholder="填 @帳號 可直接連到你的 Threads"
+              placeholder="暱稱或 @帳號"
               class="text-body input input-sm w-full"
             />
           </div>
           <div>
-            <label class="text-label block font-mono-num text-[#736862] mb-1">
-              旅遊風格標籤（可多個，用、分隔）
+            <label class="text-mini block font-medium text-[#736862] mb-1">
+              風格標籤
             </label>
             <input
-            aria-label="旅遊風格標籤"
+              aria-label="旅遊風格標籤"
               v-model="publishStyle"
               type="text"
-              placeholder="例如：一日快閃、美食、購物、親子"
+              placeholder="例如：一日快閃、美食"
               class="text-body input input-sm w-full"
             />
           </div>
         </div>
 
         <div class="text-desc">
-          <label class="text-label block font-mono-num text-[#736862] mb-1">
-            一句話心得或這趟適合誰 <span class="text-[#B84A27]">＊必填（至少 10 字）</span>
-          </label>
+          <div class="flex items-baseline justify-between mb-1">
+            <label class="text-mini font-medium text-[#736862]">
+              一句話心得 <span class="text-[#B84A27]">＊</span>
+            </label>
+            <span class="font-mono-num text-mini" :class="publishHasSummary ? 'text-[#4A6B5D]' : 'text-[#736862]'">
+              {{ publishSummary.trim().length }} / 10 字以上
+            </span>
+          </div>
           <input
             aria-label="一句話心得或這趟適合誰"
             v-model="publishSummary"
@@ -5021,13 +5010,13 @@ function onAlertAction(key: "rain-swap") {
           </label>
         </div>
 
-        <label class="text-desc flex items-start gap-2.5 cursor-pointer text-[#54473F]">
+        <label class="text-mini flex items-center gap-2 cursor-pointer text-[#54473F]">
           <input
             v-model="publishConsent"
             type="checkbox"
-            class="mt-0.5 accent-[#4A6B5D] h-4 w-4 shrink-0"
+            class="accent-[#4A6B5D] h-4 w-4 shrink-0"
           />
-          <span>我願意公開分享這份行程，並同意刊登於「行程靈感」供其他旅人瀏覽與一鍵複製修改。</span>
+          <span>同意公開於「行程靈感」供其他旅人複製參考</span>
         </label>
 
         <p v-if="publishError" class="text-desc text-[#B84A27] font-medium">

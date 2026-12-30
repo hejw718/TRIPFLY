@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import {
   recommendCoverOptionsForTrip,
   type ItineraryCoverOption
@@ -22,30 +22,34 @@ const options = computed<ItineraryCoverOption[]>(() =>
   recommendCoverOptionsForTrip(props.tripPreview)
 )
 
-const activeUrl = computed(() => props.modelValue || options.value[0]?.url || '')
+const activeUrl = computed(() => {
+  const valid = options.value.some((o) => o.url === props.modelValue)
+  return valid ? props.modelValue : options.value[0]?.url || ''
+})
+
 const activeOption = computed(
   () => options.value.find((o) => o.url === activeUrl.value) || options.value[0]
+)
+
+// 若行程地區變動導致原本選的封面不在候選清單內，自動對齊為該地區預設第一張
+watch(
+  [options, () => props.modelValue],
+  ([list, val]) => {
+    if (list.length > 0 && val && !list.some((o) => o.url === val)) {
+      emit('update:modelValue', list[0]!.url)
+    }
+  },
+  { immediate: true }
 )
 </script>
 
 <template>
-  <div class="rounded-2xl border border-[#DDD3C4] bg-[#FAF8F3] p-3 space-y-2.5">
-    <div class="flex items-center gap-3">
-      <div class="relative h-16 w-[104px] shrink-0 overflow-hidden rounded-xl border-[1.5px] border-[#3D2C24] bg-[#F2EFE9]">
-        <img
-          v-if="activeUrl"
-          :src="activeUrl"
-          :alt="activeOption?.label || '行程封面'"
-          class="h-full w-full object-cover"
-        >
-      </div>
-      <div class="min-w-0 flex-1">
-        <p class="text-label font-semibold text-[#3D2C24]">行程靈感封面</p>
-        <p class="truncate text-desc font-medium text-[#4A6B5D]">
-          {{ activeOption?.label || '預設封面' }}
-        </p>
-        <p class="text-mini text-[#736862]">已依行程自動配好，點下方縮圖可換</p>
-      </div>
+  <div class="space-y-2">
+    <div class="flex items-baseline justify-between gap-2">
+      <span class="text-label font-semibold text-[#3D2C24]">封面圖片</span>
+      <span class="truncate text-mini text-[#4A6B5D] font-medium">
+        {{ activeOption?.label || '預設封面' }}
+      </span>
     </div>
 
     <div
@@ -60,7 +64,7 @@ const activeOption = computed(
         role="radio"
         :aria-checked="activeUrl === opt.url"
         :title="opt.label"
-        class="group relative shrink-0 w-24 rounded-xl border-[1.5px] overflow-hidden text-left transition-all"
+        class="group relative shrink-0 w-28 rounded-xl border-[1.5px] overflow-hidden text-left transition-all"
         :class="activeUrl === opt.url
           ? 'border-[#4A6B5D] ring-2 ring-[#DCEFE0] bg-white'
           : 'border-[#DDD3C4] bg-white hover:border-[#3D2C24]'"
@@ -83,7 +87,7 @@ const activeOption = computed(
           class="truncate px-1.5 py-1 text-mini font-medium"
           :class="activeUrl === opt.url ? 'text-[#4A6B5D]' : 'text-[#736862]'"
         >
-          {{ opt.label }}
+          {{ opt.label.replace(/^[^・]+・/, '') }}
         </p>
       </button>
     </div>
