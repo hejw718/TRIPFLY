@@ -25,6 +25,13 @@
 // 「Korea GwangjangMarket Eats 01 (13885110035)」Republic of Korea 2014、CC BY-SA 2.0
 // （招牌與圍裙皆為순희네빈대떡，本攤實拍）。其餘 115 個找不到授權清楚的本店／同品牌圖，
 // 維持貼紙，不拿別家或附近街景冒充。Openverse 匿名額度 429，未用。
+// 2026-12-30 長崎餐廳批：11 家逐家找 Commons，只補到 3 張目視確認：四海樓強棒麵
+// Commons「Shikairo Nagasaki Japan05s」663highland 2011、CC BY 2.5（本店實拍）；
+// ツル茶ん土耳其飯 Commons「Toruko」Wakakumo、PD（本店實拍，原圖僅 640px 不放大）；
+// 岩崎本舗角煮饅頭 Commons「Nagasaki Kakuni Manjū 20230225 02」先従隗始 2023、CC0
+// （グラバー園店同品牌實拍，不宣稱濱町店）。其餘 8 家（江山樓、吉宗、思案橋拉麵、
+// 一二三亭、海鮮市場長崎港、かにや、福砂屋、松翁軒）無授權清楚的本店／同品牌圖
+// （長崎蛋糕只有無品牌圖、福砂屋松翁軒只有 logo），維持貼紙。Openverse 429 未用。
 export const PLACE_PHOTOS: Record<string, string> = {
   "busan-arte-museum": "/place-photos/busan-arte-museum.webp",
   "busan-blueline-mipo": "/place-photos/busan-blueline-mipo.webp",
@@ -89,10 +96,13 @@ export const PLACE_PHOTOS: Record<string, string> = {
   "kyushu-dejima": "/place-photos/kyushu-dejima.webp",
   "kyushu-hanamidori-hakata": "/place-photos/kyushu-hanamidori-hakata.webp",
   "kyushu-im-donut-tenjin": "/place-photos/kyushu-im-donut-tenjin.webp",
+  "kyushu-iwasaki-honpo": "/place-photos/kyushu-iwasaki-honpo.webp",
   "kyushu-nakasu-yatai": "/place-photos/kyushu-nakasu-yatai.webp",
   "kyushu-sakurai-shrine": "/place-photos/kyushu-sakurai-shrine.webp",
   "kyushu-sasebo-gobangai": "/place-photos/kyushu-sasebo-gobangai.webp",
+  "kyushu-shikairou": "/place-photos/kyushu-shikairou.webp",
   "kyushu-tenkaiho": "/place-photos/kyushu-tenkaiho.webp",
+  "kyushu-tsuruchan": "/place-photos/kyushu-tsuruchan.webp",
   "kyushu-yanagawa": "/place-photos/kyushu-yanagawa.webp",
   "nagoya-ghibli-park": "/place-photos/nagoya-ghibli-park.webp",
   "nagoya-harbs-sakae": "/place-photos/nagoya-harbs-sakae.webp",
