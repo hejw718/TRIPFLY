@@ -56,9 +56,11 @@ export function buildAffiliateUrl(
       case 'Klook':
         if (isConfiguredId(AFFILIATE_CONFIG.klook.aid)) {
           // Klook 官方規範：在 www.klook.com 網址後直接加上 ?aid=xxxx 即可追蹤成效
-          // （s.klook.com 短網址無法追蹤，cap/guest 等子網域一併正規化為 www.klook.com）
+          // （s.klook.com 短網址無法追蹤，cap/guest 等子網域一併正規化為 www.klook.com，
+          // 並統一轉為 /zh-TW/activity/ 繁體中文頁）
           if (url.hostname.endsWith('klook.com') && url.hostname !== 's.klook.com') {
             url.hostname = 'www.klook.com'
+            url.pathname = url.pathname.replace(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?activity\//i, '/zh-TW/activity/')
             url.searchParams.set('aid', AFFILIATE_CONFIG.klook.aid)
             if (isConfiguredId(AFFILIATE_CONFIG.klook.affAdid)) {
               url.searchParams.set('aff_adid', AFFILIATE_CONFIG.klook.affAdid)
@@ -70,6 +72,10 @@ export function buildAffiliateUrl(
         break
       case 'KKday':
         if (isConfiguredId(AFFILIATE_CONFIG.kkday.cid)) {
+          // 統一轉為 /zh-tw/product/ 繁體中文頁
+          if (url.hostname.endsWith('kkday.com')) {
+            url.pathname = url.pathname.replace(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?product\//i, '/zh-tw/product/')
+          }
           url.searchParams.set('cid', AFFILIATE_CONFIG.kkday.cid)
           url.searchParams.set('ud1', cleanSub)
         }
