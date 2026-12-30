@@ -109,10 +109,11 @@ const statusBadge = computed(() => {
         @update-link="$emit('update-link', $event)"
       />
     </div>
-    <div v-if="row.status !== 'overlap' && !owned" class="w-full sm:max-w-sm">
+    <div v-if="row.status !== 'overlap' && !owned" class="w-full">
       <AffiliateCompareButtons
         v-if="compareLinks.length > 0"
         label="三家比價看看"
+        :primary-cta="(row.status === 'primary' || row.verdictTone === 'worth') && compareLinks[0] ? `去 ${compareLinks[0].provider} 看最新票價` : undefined"
         :links="compareLinks"
         @click="$emit('compare-click', $event)"
       />

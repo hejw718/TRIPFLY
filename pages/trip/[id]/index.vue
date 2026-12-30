@@ -8,6 +8,9 @@ import { normalizeTicketUrl } from '~/utils/sharedLinks'
 import BoardingPassCards from "~/components/planner/BoardingPassCards.vue";
 import HandDrawnJourneyMap from "~/components/map/HandDrawnJourneyMap.vue";
 import TripProgressCard from "~/components/planner/TripProgressCard.vue";
+import TripPreDepartureCard, { type PreDepartureItem } from "~/components/trip/TripPreDepartureCard.vue";
+import { buildEsimOfferGroups } from "~/utils/esimOffers";
+import { directTicketLinksFor } from "~/config/affiliates";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import HandbookStyleSheet from "~/components/planner/HandbookStyleSheet.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
@@ -844,6 +847,55 @@ async function setSeasonStyle(style: SeasonCardStyle | null) {
   }
 }
 
+const preDepartureItems = computed<PreDepartureItem[]>(() => {
+  const s = state.value;
+  if (!s) return [];
+  const items: PreDepartureItem[] = [];
+  const owned = new Set(s.ownedPassIds || []);
+
+  // 1. 該國 eSIM（從第一天站點抓國家，有直達商品頁才顯示）
+  const countries = currentDayPlaces.value.map((p) => p.country).filter(Boolean);
+  if (countries.length > 0) {
+    const groups = buildEsimOfferGroups(countries, `trip_predep_${route.params.id}`);
+    const top = groups[0];
+    if (top && top.links[0]) {
+      items.push({
+        id: `predep_esim_${top.country}`,
+        title: `${top.countryLabel} eSIM 網卡（${s.days.length} 天）`,
+        desc: "落地掃碼直接上網・免換實體卡",
+        provider: top.links[0].provider,
+        url: top.links[0].url,
+      });
+    }
+  }
+
+  // 2. 本趟行程用到但尚未勾選「已購買」的套票（已購絕不顯示）
+  const allPasses = getRecommendedPassesFor(s.cityId, s.customDestination);
+  const seenPass = new Set<string>();
+  for (const day of s.days) {
+    for (const pid of day.passIds || []) {
+      if (owned.has(pid) || seenPass.has(pid)) continue;
+      seenPass.add(pid);
+      const pass = allPasses.find((p) => p.id === pid);
+      if (!pass) continue;
+      const links = directTicketLinksFor(pass.name, `trip_predep_pass_${route.params.id}`, pass);
+      if (links[0]) {
+        items.push({
+          id: `predep_pass_${pass.id}`,
+          title: pass.name,
+          desc: "先訂好憑證，到當地不用現場排隊購票",
+          provider: links[0].provider,
+          url: links[0].url,
+        });
+      }
+      if (items.length >= 3) break;
+    }
+    if (items.length >= 3) break;
+  }
+
+  return items;
+});
+
 function handleReturnToEdit() {
   if (localEditKey.value) {
     router.push(`/planner/${tripId.value}?step=3#key=${encodeURIComponent(localEditKey.value)}`);
@@ -1234,6 +1286,13 @@ onBeforeUnmount(() => {
           :journey-context="journeyContext"
           :day-number="currentDay?.dayNumber || 1"
           :edit-hotel-url="`/planner/${route.params.id}?step=2`"
+        />
+
+        <!-- ①-b 出發前還沒買清單（僅第 1 天顯示、已購票券絕不出現、可一鍵永久收起） -->
+        <TripPreDepartureCard
+          v-if="activeDayIndex === 0 && preDepartureItems.length > 0"
+          :trip-id="String(route.params.id || '')"
+          :items="preDepartureItems"
         />
 
         <!-- 時間軸｜地圖 輕量標題切換列（取代整條大藥丸） -->

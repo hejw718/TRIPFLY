@@ -618,7 +618,8 @@ export function buildHotelSearchUrl(
   provider: AffiliateProvider,
   hotelName: string,
   cityName: string,
-  subId = 'tripfly'
+  subId = 'tripfly',
+  dates?: { checkIn?: string; checkOut?: string }
 ): string {
   const cleanHotel = hotelName.replace(/（.*?）|\(.*?\)/g, ' ').trim()
   // 城市名太長（自訂目的地）會稀釋搜尋，飯店名本身已含地名就不加
@@ -626,15 +627,20 @@ export function buildHotelSearchUrl(
     ? `${cleanHotel} ${cityName}`
     : cleanHotel
   const encoded = encodeURIComponent(keyword)
+  const checkIn = dates?.checkIn && /^\d{4}-\d{2}-\d{2}$/.test(dates.checkIn) ? dates.checkIn : ''
+  const checkOut = dates?.checkOut && /^\d{4}-\d{2}-\d{2}$/.test(dates.checkOut) ? dates.checkOut : ''
+  const los = checkIn && checkOut
+    ? Math.max(1, Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000))
+    : 0
   const baseUrl =
     provider === 'Agoda'
-      ? `https://www.agoda.com/zh-tw/search?textToSearch=${encoded}`
+      ? `https://www.agoda.com/zh-tw/search?textToSearch=${encoded}${checkIn ? `&checkIn=${checkIn}` : ''}${los > 0 ? `&los=${los}` : ''}`
       : provider === 'Booking'
-        ? `https://www.booking.com/searchresults.zh-tw.html?ss=${encoded}`
+        ? `https://www.booking.com/searchresults.zh-tw.html?ss=${encoded}${checkIn ? `&checkin=${checkIn}` : ''}${checkOut ? `&checkout=${checkOut}` : ''}`
         : provider === 'Klook'
           ? `https://www.klook.com/zh-TW/search/result/?query=${encoded}`
           : provider === 'KKday'
             ? `https://www.kkday.com/zh-tw/product/productlist?keyword=${encoded}`
-            : `https://tw.trip.com/hotels/list?keyword=${encoded}`
+            : `https://tw.trip.com/hotels/list?keyword=${encoded}${checkIn ? `&checkin=${checkIn}` : ''}${checkOut ? `&checkout=${checkOut}` : ''}`
   return buildAffiliateUrl(provider, baseUrl, subId)
 }

@@ -20,6 +20,7 @@ import { getCityGuideByCityId } from "~/data/guides";
 import { SAMPLE_CITY_HOTELS } from "~/data/sampleHotels";
 import { buildHotelSearchUrl, directTicketLinksFor, type AffiliateProvider } from "~/config/affiliates";
 import { buildEsimOfferGroups } from "~/utils/esimOffers";
+import ItineraryQuickEssentials, { type QuickEssentialItem } from "~/components/itinerary/ItineraryQuickEssentials.vue";
 import { stopAffiliateHintsForDay, type StopAffiliateHint } from "~/utils/stopAffiliateHints";
 import { collectStopTicketSummary } from "~/utils/itineraryTicketSummary";
 import { resolveDestinationProfile } from "~/utils/destination";
@@ -1155,6 +1156,64 @@ const esimGroups = computed(() => {
   return buildEsimOfferGroups([item.country, ...stopCountries], slug.value);
 });
 
+// 公開頁上半部「這趟會用到的票與住」精選 1–3 項，承接不滑到底的搜尋／社群流量
+const quickEssentialItems = computed<QuickEssentialItem[]>(() => {
+  const it = itinerary.value;
+  if (!it) return [];
+  const items: QuickEssentialItem[] = [];
+
+  // 1. 住宿最順區（高分潤訂房）
+  const areaKeyword = (it.cityName || "").trim();
+  if (areaKeyword) {
+    items.push({
+      id: `quick_hotel_${slug.value}`,
+      tag: "住宿最順區",
+      tagTone: "cream",
+      subTag: `${areaKeyword}市中心`,
+      title: `${areaKeyword}周邊高評價飯店`,
+      desc: "依這條路線最順路的區域直接查空房與即時房價",
+      primaryCta: `去 Trip.com 查${areaKeyword}房價`,
+      links: (["Trip.com", "Agoda", "Booking"] as const).map((provider) => ({
+        provider,
+        url: buildHotelSearchUrl(provider, `${areaKeyword}市中心`, areaKeyword, `itinerary_quick_hotel_${slug.value}`),
+      })),
+    });
+  }
+
+  // 2. 這趟最推薦的一張交通／景點套票
+  const topPass = displayPasses.value.find((p) => getPassProviderLinks(p).length > 0);
+  if (topPass) {
+    const links = getPassProviderLinks(topPass);
+    items.push({
+      id: `quick_pass_${topPass.id}`,
+      tag: "這趟用得到",
+      tagTone: "sage",
+      subTag: topPass.priceText || undefined,
+      title: topPass.name,
+      desc: topPass.summary || "這份行程有排到對應路段或景點，先訂好免現場排隊",
+      primaryCta: `去 ${links[0]!.provider} 看最新票價`,
+      links,
+    });
+  }
+
+  // 3. 出發必備 eSIM
+  const topEsim = esimGroups.value[0];
+  if (topEsim && topEsim.links.length > 0) {
+    items.push({
+      id: `quick_esim_${topEsim.country}`,
+      tag: "出發必備",
+      tagTone: "blue",
+      subTag: "免換實體卡",
+      title: `${topEsim.countryLabel}高速 eSIM（${it.days.length} 天）`,
+      desc: "落地掃 QR Code 就有網，不用在機場排隊領卡",
+      primaryCta: `去 ${topEsim.links[0]!.provider} 選天數方案`,
+      links: topEsim.links,
+    });
+  }
+
+  return items;
+});
+
 function handleEsimClick(country: string, provider: AffiliateProvider) {
   trackEvent("click_affiliate", {
     offer_id: `esim_${country}`,
@@ -1469,6 +1528,13 @@ const hasSameRegionRelated = computed(() =>
             @select-place="handleSelectMapPlace"
           />
         </section>
+
+        <!-- 上半部「這趟會用到的票與住宿」：不打擾行程主線，方便 Threads / Google 進來的讀者直接比價 -->
+        <ItineraryQuickEssentials
+          v-if="quickEssentialItems.length > 0"
+          :items="quickEssentialItems"
+          :source-page="`itinerary_quick:${slug}`"
+        />
 
         <!-- 逐日行程（行程優先，讀完動線再看下方套票） -->
         <template

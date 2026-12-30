@@ -4449,6 +4449,8 @@ function onAlertAction(key: "rain-swap") {
           :city-id="state.cityId"
           :city-label="currentCityLabel"
           :custom-city="state.customDestination"
+          :start-date="state.startDate"
+          :days-count="state.days.length"
           v-model:apply-all-days="applyHotelAllDays"
           @close="showPlaceholderHotelSheet = false"
           @select-hotel="setTripHotel"
