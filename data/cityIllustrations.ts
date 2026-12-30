@@ -14,5 +14,15 @@ export const CITY_ILLUSTRATIONS: Partial<Record<CityId, string>> = {
   hokkaido: '/illustrations/cities/hokkaido.webp'
 }
 
+/** /guides 懶人包列表卡片：無主角滿版全景（地標＋該城市交通工具），圖上不放字 */
+export const GUIDE_COVER_ILLUSTRATIONS: Partial<Record<CityId, string>> = {
+  busan: '/illustrations/guides/busan.webp',
+  seoul: '/illustrations/guides/seoul.webp',
+  kansai: '/illustrations/guides/kansai.webp',
+  tokyo: '/illustrations/guides/tokyo.webp',
+  okinawa: '/illustrations/guides/okinawa.webp',
+  shikoku: '/illustrations/guides/shikoku.webp'
+}
+
 /** 「其他國家」用地球儀＋護照圖（護照上原本拼錯的英文已塗掉） */
 export const OTHER_DESTINATION_ILLUSTRATION = '/illustrations/home/globe.webp'
