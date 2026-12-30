@@ -32,6 +32,8 @@
 // （グラバー園店同品牌實拍，不宣稱濱町店）。其餘 8 家（江山樓、吉宗、思案橋拉麵、
 // 一二三亭、海鮮市場長崎港、かにや、福砂屋、松翁軒）無授權清楚的本店／同品牌圖
 // （長崎蛋糕只有無品牌圖、福砂屋松翁軒只有 logo），維持貼紙。Openverse 429 未用。
+// 2026-12-30 使用者實拍：吉宗本店茶碗蒸定食、岩永梅寿軒店門口引換券，
+// 壓 960px WebP q78 放 public/place-photos/。
 export const PLACE_PHOTOS: Record<string, string> = {
   "busan-arte-museum": "/place-photos/busan-arte-museum.webp",
   "busan-blueline-mipo": "/place-photos/busan-blueline-mipo.webp",
@@ -97,12 +99,14 @@ export const PLACE_PHOTOS: Record<string, string> = {
   "kyushu-hanamidori-hakata": "/place-photos/kyushu-hanamidori-hakata.webp",
   "kyushu-im-donut-tenjin": "/place-photos/kyushu-im-donut-tenjin.webp",
   "kyushu-iwasaki-honpo": "/place-photos/kyushu-iwasaki-honpo.webp",
+  "kyushu-iwanaga-baijyuken": "/place-photos/kyushu-iwanaga-baijyuken.webp",
   "kyushu-nakasu-yatai": "/place-photos/kyushu-nakasu-yatai.webp",
   "kyushu-sakurai-shrine": "/place-photos/kyushu-sakurai-shrine.webp",
   "kyushu-sasebo-gobangai": "/place-photos/kyushu-sasebo-gobangai.webp",
   "kyushu-shikairou": "/place-photos/kyushu-shikairou.webp",
   "kyushu-tenkaiho": "/place-photos/kyushu-tenkaiho.webp",
   "kyushu-tsuruchan": "/place-photos/kyushu-tsuruchan.webp",
+  "kyushu-yossou": "/place-photos/kyushu-yossou.webp",
   "kyushu-yanagawa": "/place-photos/kyushu-yanagawa.webp",
   "nagoya-ghibli-park": "/place-photos/nagoya-ghibli-park.webp",
   "nagoya-harbs-sakae": "/place-photos/nagoya-harbs-sakae.webp",
