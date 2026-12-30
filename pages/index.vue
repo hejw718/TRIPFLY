@@ -15,7 +15,7 @@ import type { PublicItinerary } from '~/types/travel'
 
 const runtimeConfig = useRuntimeConfig()
 const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
-const defaultOgImage = 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80'
+const defaultOgImage = `${siteUrl}/og-home.jpg`
 
 useSeoMeta({
   title: '免費旅遊行程規劃，順路排不繞路',
