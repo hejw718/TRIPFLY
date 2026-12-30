@@ -6,7 +6,8 @@ export type AffiliateProvider = 'Trip.com' | 'Klook' | 'KKday' | 'Agoda' | 'Book
 export const AFFILIATE_CONFIG = {
   tripCom: {
     allianceId: '11682231',
-    sid: '338170939'
+    sid: '338170939',
+    sub3: 'D22073172'
   },
   klook: {
     aid: '147447',
@@ -40,9 +41,16 @@ export function buildAffiliateUrl(
     switch (provider) {
       case 'Trip.com':
         if (isConfiguredId(AFFILIATE_CONFIG.tripCom.allianceId) && isConfiguredId(AFFILIATE_CONFIG.tripCom.sid)) {
+          // 統一轉成台灣繁中版 tw.trip.com，避免 id/in/us/sg 等外站子網域跳出外文或外幣
+          if (url.hostname.endsWith('trip.com')) {
+            url.hostname = 'tw.trip.com'
+          }
           url.searchParams.set('Allianceid', AFFILIATE_CONFIG.tripCom.allianceId)
           url.searchParams.set('SID', AFFILIATE_CONFIG.tripCom.sid)
           url.searchParams.set('trip_sub1', cleanSub)
+          if (isConfiguredId(AFFILIATE_CONFIG.tripCom.sub3)) {
+            url.searchParams.set('trip_sub3', AFFILIATE_CONFIG.tripCom.sub3)
+          }
         }
         break
       case 'Klook':
