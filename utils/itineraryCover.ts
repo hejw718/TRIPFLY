@@ -14,6 +14,8 @@ const KAWAII_COVERS = {
   kansaiKyoto: '/covers/itinerary/kansai-kyoto.webp',
   kansaiOsakaKobe: '/covers/itinerary/kansai-osaka-kobe.webp',
   japanRopeway: '/covers/itinerary/japan-ropeway.webp',
+  japanFujiQ: '/covers/itinerary/japan-fujiq.webp',
+  nagoyaLegoland: '/covers/itinerary/nagoya-legoland.webp',
   seoulCity: '/covers/itinerary/seoul-city.webp',
   okinawaOcean: '/covers/itinerary/okinawa-ocean.webp',
   shikokuDogo: '/covers/itinerary/shikoku-dogo.webp',
@@ -25,6 +27,45 @@ const KAWAII_COVERS = {
   samoyedAutumn: '/covers/itinerary/samoyed-autumn.webp',
   samoyedWinter: '/covers/itinerary/samoyed-winter.webp'
 } as const
+
+export interface ItineraryCoverOption {
+  url: string
+  label: string
+  region: 'tokyo' | 'busan' | 'kansai' | 'seoul' | 'okinawa' | 'shikoku' | 'kyushu' | 'hokkaido' | 'nagoya' | 'general'
+}
+
+/** 公開面板可挑的全部站內 Q 版封面清單（白名單） */
+export const ITINERARY_COVER_OPTIONS: readonly ItineraryCoverOption[] = [
+  { url: KAWAII_COVERS.tokyoDisneyFuji, label: '東京・迪士尼與富士山', region: 'tokyo' },
+  { url: KAWAII_COVERS.tokyoAsakusa, label: '東京・淺草雷門與鐵塔', region: 'tokyo' },
+  { url: KAWAII_COVERS.tokyoFujiLake, label: '河口湖・富士山花海', region: 'tokyo' },
+  { url: KAWAII_COVERS.japanFujiQ, label: '富士急樂園・雲霄飛車', region: 'tokyo' },
+  { url: KAWAII_COVERS.busanCapsule, label: '釜山・海雲台膠囊列車', region: 'busan' },
+  { url: KAWAII_COVERS.busanSunset, label: '釜山・松島夕陽纜車', region: 'busan' },
+  { url: KAWAII_COVERS.busanNightDrone, label: '釜山・廣安里夜景無人機', region: 'busan' },
+  { url: KAWAII_COVERS.busanGamcheon, label: '釜山・甘川洞彩色階梯', region: 'busan' },
+  { url: KAWAII_COVERS.busanPrince, label: '釜山・甘川洞小王子', region: 'busan' },
+  { url: KAWAII_COVERS.kansaiKyoto, label: '京都・千本鳥居與小鹿', region: 'kansai' },
+  { url: KAWAII_COVERS.kansaiOsakaKobe, label: '大阪城・神戶港塔', region: 'kansai' },
+  { url: KAWAII_COVERS.japanRopeway, label: '日本・山林纜車古寺', region: 'kansai' },
+  { url: KAWAII_COVERS.seoulCity, label: '首爾・南山塔與聖水洞', region: 'seoul' },
+  { url: KAWAII_COVERS.okinawaOcean, label: '沖繩・古宇利大橋鯨鯊', region: 'okinawa' },
+  { url: KAWAII_COVERS.shikokuDogo, label: '四國・道後溫泉與列車', region: 'shikoku' },
+  { url: KAWAII_COVERS.kyushuFukuoka, label: '九州・博多屋台與阿蘇山', region: 'kyushu' },
+  { url: KAWAII_COVERS.hokkaidoOtaru, label: '北海道・小樽運河雪景', region: 'hokkaido' },
+  { url: KAWAII_COVERS.nagoyaLegoland, label: '名古屋・樂高樂園', region: 'nagoya' },
+  { url: KAWAII_COVERS.samoyedSpring, label: '薩摩耶・春櫻散步', region: 'general' },
+  { url: KAWAII_COVERS.samoyedSummer, label: '薩摩耶・夏日冰飲', region: 'general' },
+  { url: KAWAII_COVERS.samoyedAutumn, label: '薩摩耶・秋日楓葉', region: 'general' },
+  { url: KAWAII_COVERS.samoyedWinter, label: '薩摩耶・冬日雪人', region: 'general' },
+  { url: KAWAII_COVERS.defaultSamoyed, label: '薩摩耶・草帽出發', region: 'general' }
+] as const
+
+const VALID_COVER_SET = new Set<string>(ITINERARY_COVER_OPTIONS.map((o) => o.url))
+
+export function isValidItineraryCoverUrl(url?: string | null): boolean {
+  return typeof url === 'string' && VALID_COVER_SET.has(url.trim())
+}
 
 // 明確指定各篇已知行程封面，確保符合行程亮點且同城市多篇並排時零撞圖
 const ITINERARY_COVERS: Record<string, string> = {
@@ -66,7 +107,13 @@ function pickKawaiiCoverByContext(
   const text = `${trip.title || ''} ${trip.customDestination || ''} ${trip.cityName || ''} ${trip.slug || ''}`
   const fullText = `${text} ${stopNames}`
 
-  // 山林纜車／古寺專線（如比叡山、高野山、箱根纜車）
+  // 專題樂園與山林纜車專線
+  if (/樂高樂園|legoland/i.test(fullText)) {
+    return KAWAII_COVERS.nagoyaLegoland
+  }
+  if (/富士急|fuji[\s-]?q/i.test(fullText)) {
+    return KAWAII_COVERS.japanFujiQ
+  }
   if (/比叡山|八瀨纜車|高野山|鞍馬|貴船|ropeway/i.test(text)) {
     return KAWAII_COVERS.japanRopeway
   }
@@ -153,7 +200,6 @@ function pickSeasonalSamoyedCover(
   if (/楓葉|賞楓|銀杏|秋季|秋遊/i.test(title)) return KAWAII_COVERS.samoyedAutumn
   if (/雪景|玩雪|滑雪|聖誕|跨年|冬季|冬日/i.test(title)) return KAWAII_COVERS.samoyedWinter
 
-  // 優先解析 startDate (YYYY-MM-DD) 或 visitedDate / 標題中的月份（如 9/27、4月）
   const dateSource = `${trip.startDate || ''} ${trip.visitedDate || ''}`
   let month: number | null = null
   const isoMatch = /\b\d{4}-(\d{1,2})(?:-\d{1,2})?\b/.exec(dateSource)
@@ -181,14 +227,40 @@ export function getItineraryCover(
   trip: Pick<PublicItinerary, 'slug' | 'cityId'> &
     Partial<Pick<PublicItinerary, 'title' | 'cityName' | 'customDestination' | 'country' | 'coverImageUrl' | 'days' | 'startDate' | 'visitedDate'>>
 ): string {
-  // 2026-12-30：全面統一為 Q 版滿版插畫封面；已知行程對照表優先（覆蓋過去後台存的舊實景圖）
-  if (ITINERARY_COVERS[trip.slug]) return ITINERARY_COVERS[trip.slug]
-  // 後台自訂新 Q 版封面（若未來管理員指定 /covers/itinerary/）優先
-  if (trip.coverImageUrl && trip.coverImageUrl.includes('/covers/itinerary/')) {
-    return trip.coverImageUrl
+  // 作者或管理員挑的站內 Q 版封面最優先
+  if (isValidItineraryCoverUrl(trip.coverImageUrl)) {
+    return trip.coverImageUrl!.trim()
   }
+  // 已知行程對照表次之（覆蓋過去後台存的舊實景圖）
+  if (ITINERARY_COVERS[trip.slug]) return ITINERARY_COVERS[trip.slug]
   const kawaii = pickKawaiiCoverByContext(trip)
   if (kawaii) return kawaii
   // 還沒畫專屬地區圖的新城市／自訂國家行程，依季節自動配春夏秋冬薩摩耶封面
   return pickSeasonalSamoyedCover(trip)
+}
+
+/**
+ * 依目前行程排序公開面板的封面候選清單：
+ * 1. 系統自動配對的封面排最前
+ * 2. 同地區其他場景緊接在後
+ * 3. 四季薩摩耶排中段
+ * 4. 其他地區放後面，讓使用者也能自由跨選
+ */
+export function recommendCoverOptionsForTrip(
+  trip: Pick<PublicItinerary, 'slug' | 'cityId'> &
+    Partial<Pick<PublicItinerary, 'title' | 'cityName' | 'customDestination' | 'country' | 'coverImageUrl' | 'days' | 'startDate' | 'visitedDate'>>
+): ItineraryCoverOption[] {
+  const autoUrl = getItineraryCover({ ...trip, coverImageUrl: undefined })
+  const autoOption = ITINERARY_COVER_OPTIONS.find((o) => o.url === autoUrl)
+  const primaryRegion = autoOption?.region
+
+  return [...ITINERARY_COVER_OPTIONS].sort((a, b) => {
+    const score = (o: ItineraryCoverOption) => {
+      if (o.url === autoUrl) return 0
+      if (primaryRegion && primaryRegion !== 'general' && o.region === primaryRegion) return 1
+      if (o.region === 'general') return 2
+      return 3
+    }
+    return score(a) - score(b)
+  })
 }

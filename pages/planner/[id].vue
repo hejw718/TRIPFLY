@@ -37,6 +37,8 @@ import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue"
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
 import PlannerStep1 from "~/components/planner/PlannerStep1.vue";
 import PlannerStep2 from "~/components/planner/PlannerStep2.vue";
+import PublishCoverPicker from "~/components/planner/PublishCoverPicker.vue";
+import { getItineraryCover } from "~/utils/itineraryCover";
 import BookingImportSheet from "~/components/planner/BookingImportSheet.vue";
 import PlannerRouteTextImportSheet, { type RouteTextImportSelection } from "~/components/planner/PlannerRouteTextImportSheet.vue";
 import PlannerPlacePicker from "~/components/planner/PlannerPlacePicker.vue";
@@ -739,6 +741,30 @@ function togglePublishPanel() {
 const publishAuthor = ref("");
 const publishStyle = ref("");
 const publishSummary = ref("");
+const publishCoverUrl = ref("");
+const publishCoverTripPreview = computed(() => ({
+  slug: ownPublishedSlug.value || "",
+  cityId: state.value.cityId,
+  title: state.value.title,
+  customDestination: state.value.customDestination,
+  startDate: state.value.startDate,
+  days: state.value.days.map((d) => ({
+    dayNumber: d.dayNumber,
+    title: d.title,
+    summary: "",
+    stops: d.placeIds.map((pid) => ({
+      placeId: pid,
+      name: resolvePlaceById(pid)?.name || pid,
+      timeSlot: "",
+      note: "",
+    })),
+  })),
+}));
+watch(showPublishPanel, (open) => {
+  if (open && !publishCoverUrl.value) {
+    publishCoverUrl.value = getItineraryCover(publishCoverTripPreview.value);
+  }
+});
 const publishConsent = ref(false);
 const publishChecksConfirmed = ref(false);
 const publishChecksExpanded = ref(false);
@@ -926,6 +952,7 @@ async function handlePublishPublic() {
           authorName: publishAuthor.value.trim(),
           summaryNote: publishSummary.value.trim(),
           travelStyle: publishStyle.value.trim() || defaultPublishStyle(),
+          coverImageUrl: publishCoverUrl.value || undefined,
           cityId: state.value.cityId,
           customDestination: state.value.customDestination,
           startDate: state.value.startDate,
@@ -4970,6 +4997,11 @@ function onAlertAction(key: "rain-swap") {
             class="text-body input input-sm w-full"
           />
         </div>
+
+        <PublishCoverPicker
+          v-model="publishCoverUrl"
+          :trip-preview="publishCoverTripPreview"
+        />
 
         <div v-if="publishCheckIssues.length" class="rounded-xl border border-[#E8D9B8] bg-[#FFF8E8] px-3.5 py-3">
           <p class="text-desc font-medium text-[#8A5A00]">發布前檢查</p>

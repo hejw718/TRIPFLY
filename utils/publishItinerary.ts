@@ -1,4 +1,5 @@
 import { carryEditorialFields, DEFAULT_COMMUNITY_FAQS } from '~/utils/editorialItinerary'
+import { isValidItineraryCoverUrl } from '~/utils/itineraryCover'
 // 公開投稿轉換：把規劃器行程原樣快照成公開行程。
 //
 // 鐵則（2026-12-11 事故後訂定）：
@@ -57,6 +58,8 @@ export interface PublishPayload {
   customPlaces?: Place[]
   /** 作者有填總預算（NT$）才顯示；規劃器目前沒有此欄位，通常不傳 */
   budgetTwd?: number
+  /** 作者在公開面板挑選的站內 Q 版封面（只收白名單路徑） */
+  coverImageUrl?: string
   days: PlannerDayData[]
 }
 
@@ -568,8 +571,12 @@ export function buildCommunityItinerary(
     days: formattedDays,
     faqs: DEFAULT_COMMUNITY_FAQS,
     // 管理員在後台補的站方欄位（站方上稿、Pass 路線、說明、常見問題）重新發布時保留；
-    // 署名以這次算出的 authorName 為準（管理員改名時不被舊名蓋回）
+    // 署名以這次算出的 authorName 為準（管理員改名時不被舊名蓋回）；
+    // 作者在公開面板主動挑的站內 Q 版封面優先套用
     ...carryEditorialFields(existing),
+    ...(isValidItineraryCoverUrl(body.coverImageUrl)
+      ? { coverImageUrl: body.coverImageUrl!.trim() }
+      : {}),
     authorName
   }
 }
