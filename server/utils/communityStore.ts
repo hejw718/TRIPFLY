@@ -63,12 +63,43 @@ function sortByOrder(items: PublicItinerary[], order: string[]): PublicItinerary
   })
 }
 
+// 已查證官方時刻表的雲端站方行程補齊（僅在該欄位空白時補上，不覆蓋作者新填的時間）
+// 2026-12-30 查證來源：JAL 官方時刻表（JL802/JL809）、STARLUX 官方時刻表（JX901）
+const KNOWN_COMMUNITY_FLIGHT_PATCHES: Record<
+  string,
+  Partial<NonNullable<PublicItinerary['flight']>>
+> = {
+  'community-tokyo-6d-my8mqoot': {
+    outboundAirline: '日本航空 JAL',
+    outboundDepartTime: '10:55',
+    returnArrivalTime: '21:10'
+  },
+  'community-busan-4d-mxzuqybs': {
+    returnArrivalTime: '14:00'
+  }
+}
+
+function hydrateKnownFlightTimes(item: PublicItinerary): PublicItinerary {
+  const patch = KNOWN_COMMUNITY_FLIGHT_PATCHES[item.slug]
+  if (!patch || !item.flight) return item
+  const f = item.flight
+  return {
+    ...item,
+    flight: {
+      ...f,
+      outboundAirline: f.outboundAirline || patch.outboundAirline,
+      outboundDepartTime: f.outboundDepartTime || patch.outboundDepartTime,
+      returnArrivalTime: f.returnArrivalTime || patch.returnArrivalTime
+    }
+  }
+}
+
 export async function readCommunityItineraries(event?: H3Event): Promise<PublicItinerary[]> {
   const [list, order] = await Promise.all([
     pickBackend(event).list(),
     readItineraryOrder(event)
   ])
-  return sortByOrder(list, order)
+  return sortByOrder(list.map(hydrateKnownFlightTimes), order)
 }
 
 export async function saveCommunityItinerary(
@@ -86,7 +117,7 @@ export async function getAllPublicItineraries(event?: H3Event): Promise<PublicIt
     pickBackend(event).listVisible(),
     readItineraryOrder(event)
   ])
-  return [...sortByOrder(visible, order), ...PUBLIC_ITINERARIES]
+  return [...sortByOrder(visible.map(hydrateKnownFlightTimes), order), ...PUBLIC_ITINERARIES]
 }
 
 export async function findPublicItineraryBySlug(
@@ -95,12 +126,12 @@ export async function findPublicItineraryBySlug(
 ): Promise<PublicItinerary | undefined> {
   const backend = pickBackend(event)
   // 先認正式 slug（投稿優先於站方精選）；找不到再認舊 slug 別名，城市段更正前的連結不斷
-  return (
+  const found =
     (await backend.findBySlug(slug)) ||
     PUBLIC_ITINERARIES.find((item) => item.slug === slug) ||
     (await backend.findByAlias(slug)) ||
     PUBLIC_ITINERARIES.find((item) => item.slugAliases?.includes(slug))
-  )
+  return found ? hydrateKnownFlightTimes(found) : undefined
 }
 
 /** 下架一篇旅人投稿（權限檢查在 API 層做，這裡只刪資料） */
