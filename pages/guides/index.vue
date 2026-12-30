@@ -11,7 +11,9 @@ useSeoMeta({
   ogTitle: '機場與交通票券懶人包 — 直直走 SmoothWay',
   ogDescription: '釜山、首爾、京阪神、東京、沖繩、四國機場到市區交通與交通票券比較。',
   ogUrl: `${siteUrl}/guides`,
-  ogType: 'website'
+  ogType: 'website',
+  ogImage: `${siteUrl}/illustrations/guides/og-guides.jpg`,
+  twitterImage: `${siteUrl}/illustrations/guides/og-guides.jpg`
 })
 
 useHead({

@@ -3,6 +3,7 @@ import PoolBrowser from '~/components/pool/PoolBrowser.vue'
 import PoolCitySwitcher from '~/components/pool/PoolCitySwitcher.vue'
 import { allPoolPlaces, poolCities } from '~/utils/poolBrowse'
 import { getOgCoverImage } from '~/utils/cityCover'
+import { POOL_CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
 
 const route = useRoute()
 const slug = String(route.params.city || '')
@@ -25,8 +26,8 @@ useSeoMeta({
   ogDescription: `${city.cityName} ${city.total} 個景點餐廳，想去的先挑，附營業時間與查證日期。`,
   ogUrl: pageUrl,
   ogType: 'website',
-  ogImage: getOgCoverImage(city.cityName, slug),
-  twitterImage: getOgCoverImage(city.cityName, slug)
+  ogImage: POOL_CITY_ILLUSTRATIONS[slug] ? `${siteUrl}${POOL_CITY_ILLUSTRATIONS[slug]}` : getOgCoverImage(city.cityName, slug),
+  twitterImage: POOL_CITY_ILLUSTRATIONS[slug] ? `${siteUrl}${POOL_CITY_ILLUSTRATIONS[slug]}` : getOgCoverImage(city.cityName, slug)
 })
 
 useHead(() => {

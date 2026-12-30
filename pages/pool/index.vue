@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { matchesSearch } from '~/utils/searchText'
 import { allPoolPlaces, poolCities, resolvePoolSlug } from '~/utils/poolBrowse'
-import { DEFAULT_OG_IMAGE, getDestinationCover } from '~/utils/cityCover'
+import { getDestinationCover } from '~/utils/cityCover'
 import { POOL_CITY_ILLUSTRATIONS } from '~/data/cityIllustrations'
 import { buildAsciiSearchQuery, decodeCountryQuery, encodeCountryQuery, readSearchQuery } from '~/utils/asciiQuery'
 
@@ -30,8 +30,8 @@ useSeoMeta({
   ogDescription: `${cities.length} 個城市、${total} 個景點餐廳，想去的先挑。`,
   ogUrl: `${siteUrl}/pool`,
   ogType: 'website',
-  ogImage: DEFAULT_OG_IMAGE,
-  twitterImage: DEFAULT_OG_IMAGE
+  ogImage: `${siteUrl}/illustrations/pool/og-pool.jpg`,
+  twitterImage: `${siteUrl}/illustrations/pool/og-pool.jpg`
 })
 useHead(() => {
   const qs = new URLSearchParams()

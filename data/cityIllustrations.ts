@@ -26,7 +26,7 @@ export const GUIDE_COVER_ILLUSTRATIONS: Partial<Record<CityId, string>> = {
 
 /** /pool 專屬城市插畫（2026-12-30 使用者核准）：單一主地標＋食物融入場景，
  *  一看就知道地區；總覽城市卡與首頁城市小卡共用，不與 guides 交通圖共用。
- *  key 是 pool slug（與 public/covers/pool-<slug>.webp 同名，og:image 仍用實景照）。 */
+ *  key 是 pool slug，城市內頁 og:image 也用這張插畫。 */
 export const POOL_CITY_ILLUSTRATIONS: Record<string, string> = {
   tokyo: '/illustrations/pool/tokyo.webp',
   seoul: '/illustrations/pool/seoul.webp',
