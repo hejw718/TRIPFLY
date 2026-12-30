@@ -47,14 +47,17 @@ export function buildAffiliateUrl(
         break
       case 'Klook':
         if (isConfiguredId(AFFILIATE_CONFIG.klook.aid)) {
-          const redirectUrl = new URL('https://affiliate.klook.com/redirect')
-          redirectUrl.searchParams.set('aid', AFFILIATE_CONFIG.klook.aid)
-          if (isConfiguredId(AFFILIATE_CONFIG.klook.affAdid)) {
-            redirectUrl.searchParams.set('aff_adid', AFFILIATE_CONFIG.klook.affAdid)
+          // Klook 官方規範：在 www.klook.com 網址後直接加上 ?aid=xxxx 即可追蹤成效
+          // （s.klook.com 短網址無法追蹤，cap/guest 等子網域一併正規化為 www.klook.com）
+          if (url.hostname.endsWith('klook.com') && url.hostname !== 's.klook.com') {
+            url.hostname = 'www.klook.com'
+            url.searchParams.set('aid', AFFILIATE_CONFIG.klook.aid)
+            if (isConfiguredId(AFFILIATE_CONFIG.klook.affAdid)) {
+              url.searchParams.set('aff_adid', AFFILIATE_CONFIG.klook.affAdid)
+            }
+            url.searchParams.set('utm_campaign', cleanSub)
+            return url.toString()
           }
-          redirectUrl.searchParams.set('k_site', baseUrl)
-          redirectUrl.searchParams.set('utm_campaign', cleanSub)
-          return redirectUrl.toString()
         }
         break
       case 'KKday':
@@ -198,7 +201,7 @@ const DIRECT_TICKET_PRODUCTS: Array<{
     ['Trip.com', 'https://sg.trip.com/things-to-do/detail/116648591/']
   ]),
   P(/(?=.*esim)(德國|柏林|慕尼黑|法蘭克福)/i, [
-    ['Klook', 'https://cap.klook.com/en-IN/activity/204745-5g-esim-germany-o2/'],
+    ['Klook', 'https://www.klook.com/en-IN/activity/204745-5g-esim-germany-o2/'],
     ['KKday', 'https://www.kkday.com/en/product/550345'],
     ['Trip.com', 'https://www.trip.com/things-to-do/detail/100911961/']
   ]),
@@ -208,7 +211,7 @@ const DIRECT_TICKET_PRODUCTS: Array<{
     ['Trip.com', 'https://www.trip.com/things-to-do/detail/99975608']
   ]),
   P(/(?=.*esim)(西班牙|巴塞隆納|馬德里)/i, [
-    ['Klook', 'https://guest.klook.com/en-US/activity/163606/'],
+    ['Klook', 'https://www.klook.com/en-US/activity/163606/'],
     ['KKday', 'https://www.kkday.com/en/product/535371'],
     ['Trip.com', 'https://www.trip.com/things-to-do/detail/116650041/']
   ]),
