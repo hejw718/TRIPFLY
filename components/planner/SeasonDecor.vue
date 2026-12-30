@@ -20,7 +20,17 @@ const props = defineProps<{
 
 const ART = { winter: SeasonArtWinter, spring: SeasonArtSpring, summer: SeasonArtSummer, autumn: SeasonArtAutumn }
 const art = computed(() => ART[props.season])
-const isWinterStorybook = computed(() => props.season === 'winter' && props.variant === 'sticker')
+const isWinterStorybook = computed(() => props.season === 'winter')
+const winterHeroSrc = computed(() =>
+  props.variant === 'cozy'
+    ? '/illustrations/season/winter-snow-hero.webp'
+    : '/illustrations/season/winter-advent-hero.webp'
+)
+const winterFooterSrc = computed(() =>
+  props.variant === 'cozy'
+    ? '/illustrations/season/winter-snow-footer.webp'
+    : '/illustrations/season/winter-advent-footer.webp'
+)
 const particleColor = computed(() => seasonPalette(props.season, props.variant).particle)
 const FALL = [
   { x: 8, d: 0 }, { x: 22, d: 1.6 }, { x: 37, d: 0.8 }, { x: 55, d: 2.4 }, { x: 71, d: 1.1 }, { x: 88, d: 3 }
@@ -32,10 +42,10 @@ const FALL = [
     v-if="part === 'top' && isWinterStorybook"
     class="season-decor pointer-events-none relative w-full overflow-hidden print:hidden"
     aria-hidden="true"
-    data-season-decor="winter-sticker-top"
+    :data-season-decor="`winter-${variant}-top`"
   >
     <img
-      src="/illustrations/season/winter-advent-hero.webp"
+      :src="winterHeroSrc"
       alt=""
       class="mx-auto block w-full max-w-[520px] h-auto"
     />
@@ -46,10 +56,10 @@ const FALL = [
     v-else-if="part === 'bottom' && isWinterStorybook"
     class="season-decor pointer-events-none relative w-full overflow-hidden bg-[#F9F6EF] print:hidden"
     aria-hidden="true"
-    data-season-decor="winter-sticker-bottom"
+    :data-season-decor="`winter-${variant}-bottom`"
   >
     <img
-      src="/illustrations/season/winter-advent-footer.webp"
+      :src="winterFooterSrc"
       alt=""
       class="mx-auto block w-full max-w-[520px] h-auto"
     />

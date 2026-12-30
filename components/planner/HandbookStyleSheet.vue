@@ -92,9 +92,16 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
               :class="seasonStyle === opt.id ? 'border-[#B5432E]' : 'border-[#DDD3C4]'"
               :style="{ backgroundColor: opt.id ? seasonPalette(season, opt.id).bg1 : '#FAF8F3' }"
             >
-              <!-- 縮圖直接縮小頁尾插畫（390 寬）放進格子，冬日貼紙手帳改用聖誕老公公雪橇主圖 -->
+              <!-- 縮圖直接縮小頁尾插畫（390 寬）放進格子，冬日兩款改用 Q 版主視覺縮圖 -->
               <img
-                v-if="season === 'winter' && opt.id === 'sticker'"
+                v-if="season === 'winter' && opt.id === 'cozy'"
+                src="/illustrations/season/winter-snow-hero.webp"
+                alt=""
+                aria-hidden="true"
+                class="h-full w-full object-cover"
+              />
+              <img
+                v-else-if="season === 'winter' && opt.id === 'sticker'"
                 src="/illustrations/season/winter-advent-hero.webp"
                 alt=""
                 aria-hidden="true"
@@ -105,7 +112,9 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
               </span>
               <span v-else class="flex h-full items-center justify-center text-desc text-[#736862]">無裝飾</span>
             </span>
-            <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#736862]'">{{ opt.label }}</span>
+            <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#736862]'">
+              {{ season === 'winter' ? (opt.id === 'cozy' ? '冬日雪景' : '聖誕送禮') : opt.label }}
+            </span>
           </button>
         </div>
       </template>

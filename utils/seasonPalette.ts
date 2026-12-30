@@ -38,9 +38,9 @@ type PaletteTable = Record<BookSeason, Record<SeasonCardStyle, SeasonPalette>>
 const PALETTES: PaletteTable = {
   winter: {
     cozy: {
-      ink: '#3B2F2F', bg1: '#FFF9EE', bg2: '#FFF1DC', accent: '#C2412F', accent2: '#2E6F4E', muted: '#7A6A5E',
-      seg: '#7D6753', soft: '#FFF1DC', cardLine: '#F0DFC8', cardShadow: '#EED7B8', frame1: '#D94E41', frame2: '#2E6F4E',
-      dot: 'rgba(232, 168, 56, 0.12)', timeline: '#E3C297', particle: '#E3C297'
+      ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F5EFE3', accent: '#4A6B5D', accent2: '#AA4120', muted: '#655A53',
+      seg: '#655A53', soft: '#F4EFE6', cardLine: '#D8CEC0', cardShadow: '#E6DDD0', frame1: '#5E806C', frame2: '#E26D5C',
+      dot: 'rgba(61, 44, 36, 0.06)', timeline: '#5E806C', particle: '#DCE7F2'
     },
     sticker: {
       ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F5EFE3', accent: '#AA4120', accent2: '#4A6B5D', muted: '#655A53',

@@ -661,7 +661,14 @@ function handleOpenPrintPage() {
                       :style="{ backgroundColor: opt.id ? seasonPalette(decorSeason, opt.id).bg1 : '#FAF8F3' }"
                     >
                       <img
-                        v-if="decorSeason === 'winter' && opt.id === 'sticker'"
+                        v-if="decorSeason === 'winter' && opt.id === 'cozy'"
+                        src="/illustrations/season/winter-snow-hero.webp"
+                        alt=""
+                        aria-hidden="true"
+                        class="h-full w-full object-cover"
+                      />
+                      <img
+                        v-else-if="decorSeason === 'winter' && opt.id === 'sticker'"
                         src="/illustrations/season/winter-advent-hero.webp"
                         alt=""
                         aria-hidden="true"
@@ -675,7 +682,7 @@ function handleOpenPrintPage() {
                       class="w-full truncate text-mini leading-tight"
                       :class="seasonChoice === opt.id ? 'font-bold text-[#B5432E]' : 'font-medium text-[#736862]'"
                     >
-                      {{ opt.label }}
+                      {{ decorSeason === 'winter' ? (opt.id === 'cozy' ? '冬日雪景' : '聖誕送禮') : opt.label }}
                     </span>
                   </button>
                 </template>

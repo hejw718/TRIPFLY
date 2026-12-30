@@ -26,52 +26,73 @@ const props = defineProps<{
 }>()
 
 const isCozy = computed(() => props.variant === 'cozy')
-const isWinterStorybook = computed(() => props.season === 'winter' && props.variant === 'sticker')
+const isWinterStorybook = computed(() => props.season === 'winter')
 const paletteVars = computed(() => seasonCssVars(props.season, props.variant))
 
-const XMAS_STICKERS = {
-  plane: '/illustrations/season/stickers/xmas-plane.webp',
-  gift: '/illustrations/season/stickers/xmas-gift.webp',
-  tree: '/illustrations/season/stickers/xmas-tree.webp',
-  gingerbread: '/illustrations/season/stickers/xmas-gingerbread.webp',
-  bell: '/illustrations/season/stickers/xmas-bell.webp',
-  cabin: '/illustrations/season/stickers/xmas-cabin.webp',
+const WINTER_STICKER_SETS = {
+  // 聖誕送禮（winter + sticker）
+  sticker: {
+    hero: '/illustrations/season/winter-advent-hero.webp',
+    footer: '/illustrations/season/winter-advent-footer.webp',
+    dayPillBg: '#E26D5C',
+    plane: '/illustrations/season/stickers/xmas-plane.webp',
+    food: '/illustrations/season/stickers/xmas-gingerbread.webp',
+    shop: '/illustrations/season/stickers/xmas-gift.webp',
+    small: '/illustrations/season/stickers/xmas-bell.webp',
+    spot: '/illustrations/season/stickers/xmas-tree.webp',
+    cabin: '/illustrations/season/stickers/xmas-cabin.webp',
+  },
+  // 冬日雪景（winter + cozy）
+  cozy: {
+    hero: '/illustrations/season/winter-snow-hero.webp',
+    footer: '/illustrations/season/winter-snow-footer.webp',
+    dayPillBg: '#5E806C',
+    plane: '/illustrations/season/stickers/snow-plane.webp',
+    food: '/illustrations/season/stickers/snow-ramen.webp',
+    shop: '/illustrations/season/stickers/snow-bag.webp',
+    small: '/illustrations/season/stickers/snow-onsen.webp',
+    spot: '/illustrations/season/stickers/snow-snowman.webp',
+    cabin: '/illustrations/season/stickers/snow-cabin.webp',
+  },
 } as const
 
-/** 依站點分類與名稱挑選對應的透明去背聖誕小貼紙 */
-function pickXmasSticker(stop: TripExportStop): string {
+const winterSet = computed(() => WINTER_STICKER_SETS[props.variant])
+
+/** 依站點分類與名稱挑選對應的透明去背冬日／聖誕小貼紙 */
+function pickWinterSticker(stop: TripExportStop): string {
+  const set = winterSet.value
   const text = `${stop.badge || ''} ${stop.displayName || ''} ${stop.note || ''}`
   if (/機場|airport|航班|搭機|返台|抵達/i.test(text) || stop.place?.category === 'transport') {
-    return XMAS_STICKERS.plane
+    return set.plane
   }
   if (/早餐|午餐|晚餐|下午茶|餐廳|美食|咖啡|甜點|拉麵|燒肉|壽司|參雞湯|egg drop|cafe|coffee/i.test(text) || stop.place?.category === 'food') {
-    return XMAS_STICKERS.gingerbread
+    return set.food
   }
   if (/飯店|酒店|民宿|旅宿|青旅|hotel|hostel|inn|resort/i.test(text) || stop.place?.category === 'hotel') {
-    return XMAS_STICKERS.cabin
+    return set.cabin
   }
   if (/免稅|超市|百貨|outlet|購物|商城|藥妝|商店街|市集|市場|唐吉訶德/i.test(text)) {
-    return XMAS_STICKERS.gift
+    return set.shop
   }
-  if (/換錢|藥局|便利|寄物|車站|地鐵|取車|還車/i.test(text)) {
-    return XMAS_STICKERS.bell
+  if (/溫泉|湯屋|泡湯|汗蒸幕|換錢|藥局|便利|寄物|車站|地鐵|取車|還車/i.test(text)) {
+    return set.small
   }
-  return XMAS_STICKERS.tree
+  return set.spot
 }
 </script>
 
 <template>
-  <!-- ================= 冬日限定・聖誕繪本送禮路線（無方框＋6 枚去背 Q 版聖誕貼紙＋S 形虛線步道） ================= -->
+  <!-- ================= 冬日限定（冬日雪景 / 聖誕送禮：無方框＋6 枚去背 Q 版貼紙＋S 形虛線步道） ================= -->
   <div
     v-if="isWinterStorybook"
     class="xmas-storybook relative overflow-hidden font-huninn bg-[#F9F6EF] text-[#3D2C24]"
-    data-season-card="winter-sticker"
+    :data-season-card="`winter-${variant}`"
     :style="paletteVars"
   >
-    <!-- 頂部：粗圓 Q 版聖誕老公公雪橇＋紅鼻子麋鹿（無縫融進 #F9F6EF） -->
+    <!-- 頂部：粗圓 Q 版主視覺（無縫融進 #F9F6EF） -->
     <div class="relative w-full overflow-hidden bg-[#DCE7F2]">
       <img
-        src="/illustrations/season/winter-advent-hero.webp"
+        :src="winterSet.hero"
         alt=""
         aria-hidden="true"
         class="block w-full h-auto"
@@ -93,7 +114,10 @@ function pickXmasSticker(stop: TripExportStop): string {
       <section v-for="day in days" :key="`xs-day-${day.dayNumber}`">
         <div class="pb-2 flex items-center justify-center gap-3">
           <span class="h-px flex-1 border-t border-dashed border-[#3D2C24]/20" />
-          <span class="inline-flex items-center gap-1 rounded-full bg-[#E26D5C] px-3 py-0.5 text-[11px] font-black text-[#FAF8F3]">
+          <span
+            class="inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[11px] font-black text-[#FAF8F3]"
+            :style="{ backgroundColor: winterSet.dayPillBg }"
+          >
             DAY {{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template>
           </span>
           <span class="h-px flex-1 border-t border-dashed border-[#3D2C24]/20" />
@@ -107,10 +131,10 @@ function pickXmasSticker(stop: TripExportStop): string {
               class="flex items-center gap-3 px-2"
               :class="[dense === 2 ? 'py-1.5' : 'py-2', idx % 2 === 1 ? 'flex-row-reverse text-right' : 'text-left']"
             >
-              <!-- 透明去背 Q 版聖誕貼紙＋有框圓數字角標 -->
+              <!-- 透明去背 Q 版貼紙＋有框圓數字角標 -->
               <div class="relative shrink-0 flex items-center justify-center" :class="dense === 2 ? 'w-11 h-11' : 'w-14 h-14'">
                 <img
-                  :src="pickXmasSticker(stop)"
+                  :src="pickWinterSticker(stop)"
                   alt=""
                   aria-hidden="true"
                   class="xs-sticker-img object-contain"
@@ -163,7 +187,7 @@ function pickXmasSticker(stop: TripExportStop): string {
 
         <!-- 今晚住這裡（小木屋貼紙） -->
         <div v-if="day.nightHotel" class="mt-2 flex items-center justify-center gap-2 px-3 py-1.5 text-[12px] text-[#3D2C24]">
-          <img :src="XMAS_STICKERS.cabin" alt="" aria-hidden="true" class="xs-sticker-img w-7 h-7 object-contain shrink-0" />
+          <img :src="winterSet.cabin" alt="" aria-hidden="true" class="xs-sticker-img w-7 h-7 object-contain shrink-0" />
           <p class="min-w-0 break-words"><span class="font-bold text-[#4A6B5D]">今晚住這裡：</span><span class="font-bold">{{ day.nightHotel.place.name }}</span></p>
         </div>
       </section>
@@ -173,10 +197,10 @@ function pickXmasSticker(stop: TripExportStop): string {
       </footer>
     </div>
 
-    <!-- 底部：雪人＋薑餅人＋熱可可雪地（無縫融底） -->
+    <!-- 底部雪地插畫（無縫融底） -->
     <div class="w-full overflow-hidden bg-[#F9F6EF]">
       <img
-        src="/illustrations/season/winter-advent-footer.webp"
+        :src="winterSet.footer"
         alt=""
         aria-hidden="true"
         class="block w-full h-auto"
