@@ -660,7 +660,14 @@ function handleOpenPrintPage() {
                       :class="seasonChoice === opt.id ? 'border-[#B5432E]' : 'border-[#E6DDD0]'"
                       :style="{ backgroundColor: opt.id ? seasonPalette(decorSeason, opt.id).bg1 : '#FAF8F3' }"
                     >
-                      <span v-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.24]">
+                      <img
+                        v-if="decorSeason === 'winter' && opt.id === 'sticker'"
+                        src="/illustrations/season/winter-advent-hero.webp"
+                        alt=""
+                        aria-hidden="true"
+                        class="h-full w-full object-cover"
+                      />
+                      <span v-else-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.24]">
                         <SeasonDecor :season="decorSeason" :variant="opt.id" part="bottom" />
                       </span>
                     </span>

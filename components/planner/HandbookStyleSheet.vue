@@ -92,8 +92,15 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
               :class="seasonStyle === opt.id ? 'border-[#B5432E]' : 'border-[#DDD3C4]'"
               :style="{ backgroundColor: opt.id ? seasonPalette(season, opt.id).bg1 : '#FAF8F3' }"
             >
-              <!-- 縮圖直接縮小頁尾插畫（390 寬）放進格子，不另外畫一套 -->
-              <span v-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.3]">
+              <!-- 縮圖直接縮小頁尾插畫（390 寬）放進格子，冬日貼紙手帳改用聖誕老公公雪橇主圖 -->
+              <img
+                v-if="season === 'winter' && opt.id === 'sticker'"
+                src="/illustrations/season/winter-advent-hero.webp"
+                alt=""
+                aria-hidden="true"
+                class="h-full w-full object-cover"
+              />
+              <span v-else-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.3]">
                 <SeasonDecor :season="season" :variant="opt.id" part="bottom" />
               </span>
               <span v-else class="flex h-full items-center justify-center text-desc text-[#736862]">無裝飾</span>

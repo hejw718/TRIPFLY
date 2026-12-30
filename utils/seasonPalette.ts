@@ -43,9 +43,9 @@ const PALETTES: PaletteTable = {
       dot: 'rgba(232, 168, 56, 0.12)', timeline: '#E3C297', particle: '#E3C297'
     },
     sticker: {
-      ink: '#243B53', bg1: '#EBF6FF', bg2: '#F5FAFF', accent: '#2F6FA3', accent2: '#2C7458', muted: '#536A82',
-      seg: '#556E87', soft: '#EBF6FF', cardLine: '#A8CDE8', cardShadow: '#D8ECFA', frame1: '#C6E0F4', frame2: '#E05A5A',
-      dot: 'rgba(255, 255, 255, 0.75)', timeline: '#3B8C6E', particle: '#A8CDE8'
+      ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F5EFE3', accent: '#AA4120', accent2: '#4A6B5D', muted: '#655A53',
+      seg: '#655A53', soft: '#F4EFE6', cardLine: '#D8CEC0', cardShadow: '#E6DDD0', frame1: '#3D2C24', frame2: '#E26D5C',
+      dot: 'rgba(61, 44, 36, 0.06)', timeline: '#5E806C', particle: '#DCE7F2'
     }
   },
   spring: {

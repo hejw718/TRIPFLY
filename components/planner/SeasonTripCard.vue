@@ -26,11 +26,166 @@ const props = defineProps<{
 }>()
 
 const isCozy = computed(() => props.variant === 'cozy')
+const isWinterStorybook = computed(() => props.season === 'winter' && props.variant === 'sticker')
 const paletteVars = computed(() => seasonCssVars(props.season, props.variant))
+
+const XMAS_STICKERS = {
+  plane: '/illustrations/season/stickers/xmas-plane.webp',
+  gift: '/illustrations/season/stickers/xmas-gift.webp',
+  tree: '/illustrations/season/stickers/xmas-tree.webp',
+  gingerbread: '/illustrations/season/stickers/xmas-gingerbread.webp',
+  bell: '/illustrations/season/stickers/xmas-bell.webp',
+  cabin: '/illustrations/season/stickers/xmas-cabin.webp',
+} as const
+
+/** 依站點分類與名稱挑選對應的透明去背聖誕小貼紙 */
+function pickXmasSticker(stop: TripExportStop): string {
+  const text = `${stop.badge || ''} ${stop.displayName || ''} ${stop.note || ''}`
+  if (/機場|airport|航班|搭機|返台|抵達/i.test(text) || stop.place?.category === 'transport') {
+    return XMAS_STICKERS.plane
+  }
+  if (/早餐|午餐|晚餐|下午茶|餐廳|美食|咖啡|甜點|拉麵|燒肉|壽司|參雞湯|egg drop|cafe|coffee/i.test(text) || stop.place?.category === 'food') {
+    return XMAS_STICKERS.gingerbread
+  }
+  if (/飯店|酒店|民宿|旅宿|青旅|hotel|hostel|inn|resort/i.test(text) || stop.place?.category === 'hotel') {
+    return XMAS_STICKERS.cabin
+  }
+  if (/免稅|超市|百貨|outlet|購物|商城|藥妝|商店街|市集|市場|唐吉訶德/i.test(text)) {
+    return XMAS_STICKERS.gift
+  }
+  if (/換錢|藥局|便利|寄物|車站|地鐵|取車|還車/i.test(text)) {
+    return XMAS_STICKERS.bell
+  }
+  return XMAS_STICKERS.tree
+}
 </script>
 
 <template>
+  <!-- ================= 冬日限定・聖誕繪本送禮路線（無方框＋6 枚去背 Q 版聖誕貼紙＋S 形虛線步道） ================= -->
   <div
+    v-if="isWinterStorybook"
+    class="xmas-storybook relative overflow-hidden font-huninn bg-[#F9F6EF] text-[#3D2C24]"
+    data-season-card="winter-sticker"
+    :style="paletteVars"
+  >
+    <!-- 頂部：粗圓 Q 版聖誕老公公雪橇＋紅鼻子麋鹿（無縫融進 #F9F6EF） -->
+    <div class="relative w-full overflow-hidden bg-[#DCE7F2]">
+      <img
+        src="/illustrations/season/winter-advent-hero.webp"
+        alt=""
+        aria-hidden="true"
+        class="block w-full h-auto"
+      />
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#F9F6EF] to-transparent" />
+    </div>
+
+    <!-- 繪本封面標題區 -->
+    <header class="px-6 pt-1 pb-4 text-center">
+      <p class="text-[11px] font-bold tracking-[0.14em] text-[#4A6B5D]">
+        {{ cityLabel }}・{{ scopeLabel }}<template v-if="dateRangeLabel">・{{ dateRangeLabel }}</template>
+      </p>
+      <h2 class="mt-1 text-[21px] font-black leading-snug break-words text-[#3D2C24]">{{ title }}</h2>
+      <p class="mt-1 text-[11px] text-[#736862]">{{ subLabel }}</p>
+    </header>
+
+    <!-- 每日路線：左右交錯透明去背貼紙＋有框數字角標＋S 形手繪虛線步道（全部無底） -->
+    <div class="px-4 pb-3 space-y-4">
+      <section v-for="day in days" :key="`xs-day-${day.dayNumber}`">
+        <div class="pb-2 flex items-center justify-center gap-3">
+          <span class="h-px flex-1 border-t border-dashed border-[#3D2C24]/20" />
+          <span class="inline-flex items-center gap-1 rounded-full bg-[#E26D5C] px-3 py-0.5 text-[11px] font-black text-[#FAF8F3]">
+            DAY {{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template>
+          </span>
+          <span class="h-px flex-1 border-t border-dashed border-[#3D2C24]/20" />
+        </div>
+        <p v-if="flightHint(day)" class="pb-2 text-center text-[11px] font-bold text-[#4A6B5D]">✈ {{ flightHint(day) }}</p>
+        <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px] text-[#736862]">這天尚未安排站點</p>
+
+        <ol v-else>
+          <li v-for="(stop, idx) in day.exportStops" :key="`xs-${day.dayNumber}-${idx}`">
+            <div
+              class="flex items-center gap-3 px-2"
+              :class="[dense === 2 ? 'py-1.5' : 'py-2', idx % 2 === 1 ? 'flex-row-reverse text-right' : 'text-left']"
+            >
+              <!-- 透明去背 Q 版聖誕貼紙＋有框圓數字角標 -->
+              <div class="relative shrink-0 flex items-center justify-center" :class="dense === 2 ? 'w-11 h-11' : 'w-14 h-14'">
+                <img
+                  :src="pickXmasSticker(stop)"
+                  alt=""
+                  aria-hidden="true"
+                  class="xs-sticker-img object-contain"
+                  :class="dense === 2 ? 'w-10 h-10' : 'w-[52px] h-[52px]'"
+                />
+                <span
+                  class="absolute -bottom-0.5 font-mono-num text-[10px] font-black min-w-[20px] h-[20px] px-1 inline-flex items-center justify-center rounded-full bg-[#FAF8F3] border-[1.5px] border-[#3D2C24] text-[#3D2C24] shadow-[1px_1px_0_#3D2C24]"
+                  :class="idx % 2 === 1 ? '-left-0.5' : '-right-0.5'"
+                >{{ String(idx + 1).padStart(2, '0') }}</span>
+              </div>
+
+              <!-- 乾淨繪本排版文字（無方框） -->
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap" :class="idx % 2 === 1 ? 'justify-end' : 'justify-start'">
+                  <span class="font-mono-num text-[11px] font-extrabold" :style="{ color: idx % 2 === 0 ? '#B84A27' : '#4A6B5D' }">
+                    {{ stop.time.arrivalTime }}<template v-if="stop.time.departTime && stop.time.departTime !== stop.time.arrivalTime">–{{ stop.time.departTime }}</template>
+                  </span>
+                  <span
+                    v-if="stop.badge"
+                    class="rounded-full bg-[#ECE6DA] px-2 py-px text-[10px] font-bold text-[#4A6B5D]"
+                  >{{ stop.badge }}</span>
+                </div>
+                <p class="mt-0.5 font-black leading-snug break-words text-[#3D2C24]" :class="dense === 2 ? 'text-[13px]' : 'text-[15px]'">
+                  {{ stop.displayName }}
+                </p>
+                <p v-if="stop.note" class="mt-0.5 text-[11px] leading-snug text-[#736862] break-words">{{ stop.note }}</p>
+              </div>
+            </div>
+
+            <!-- S 形手繪虛線連接弧＋交通段 -->
+            <div v-if="idx < day.exportStops.length - 1" class="relative h-7 flex items-center justify-center my-0.5">
+              <svg viewBox="0 0 260 28" class="w-[230px] h-7 overflow-visible" aria-hidden="true">
+                <path
+                  :d="idx % 2 === 1 ? 'M210 2 C190 22, 70 6, 50 26' : 'M50 2 C70 22, 190 6, 210 26'"
+                  fill="none"
+                  :stroke="idx % 2 === 0 ? '#E26D5C' : '#5E806C'"
+                  stroke-width="2"
+                  stroke-dasharray="4 5"
+                  stroke-linecap="round"
+                  opacity="0.55"
+                />
+                <circle :cx="idx % 2 === 1 ? 50 : 210" cy="26" r="2.5" :fill="idx % 2 === 0 ? '#E26D5C' : '#5E806C'" opacity="0.65" />
+              </svg>
+              <span v-if="stop.segmentToNext" class="absolute bg-[#F9F6EF]/95 px-2 py-0.5 rounded-full text-[10px] font-medium text-[#736862]">
+                {{ segmentText(stop) }}
+              </span>
+            </div>
+          </li>
+        </ol>
+
+        <!-- 今晚住這裡（小木屋貼紙） -->
+        <div v-if="day.nightHotel" class="mt-2 flex items-center justify-center gap-2 px-3 py-1.5 text-[12px] text-[#3D2C24]">
+          <img :src="XMAS_STICKERS.cabin" alt="" aria-hidden="true" class="xs-sticker-img w-7 h-7 object-contain shrink-0" />
+          <p class="min-w-0 break-words"><span class="font-bold text-[#4A6B5D]">今晚住這裡：</span><span class="font-bold">{{ day.nightHotel.place.name }}</span></p>
+        </div>
+      </section>
+
+      <footer class="px-1 pt-2 flex items-center justify-between text-[10px] font-medium text-[#736862]">
+        <span class="font-bold text-[#3D2C24]">直直走 SmoothWay</span><span>時間為估算參考</span>
+      </footer>
+    </div>
+
+    <!-- 底部：雪人＋薑餅人＋熱可可雪地（無縫融底） -->
+    <div class="w-full overflow-hidden bg-[#F9F6EF]">
+      <img
+        src="/illustrations/season/winter-advent-footer.webp"
+        alt=""
+        aria-hidden="true"
+        class="block w-full h-auto"
+      />
+    </div>
+  </div>
+
+  <div
+    v-else
     class="xmas-card relative overflow-hidden font-huninn"
     :class="isCozy ? 'xmas-cozy' : 'xmas-sticker'"
     :data-season-card="`${season}-${variant}`"
@@ -160,5 +315,14 @@ const paletteVars = computed(() => seasonCssVars(props.season, props.variant))
   background: repeating-linear-gradient(135deg, var(--sc-frame2) 0 7px, #FFFFFF 7px 12px, var(--sc-timeline) 12px 19px, #FFFFFF 19px 24px);
   opacity: 0.85;
   border-radius: 2px;
+}
+
+/* ---------- 冬日限定・聖誕繪本送禮路線 ---------- */
+.xmas-storybook {
+  border: 2px solid #3D2C24;
+  border-radius: 26px;
+}
+.xs-sticker-img {
+  filter: drop-shadow(0 2px 3px rgba(61, 44, 36, 0.14));
 }
 </style>
