@@ -20,7 +20,7 @@ const props = defineProps<{
 
 const ART = { winter: SeasonArtWinter, spring: SeasonArtSpring, summer: SeasonArtSummer, autumn: SeasonArtAutumn }
 const art = computed(() => ART[props.season])
-const STORYBOOK_ART: Record<string, { hero: string; footer: string }> = {
+const STORYBOOK_ART: Record<string, { hero: string; footer?: string; footerStickers?: string[] }> = {
   'winter-cozy': {
     hero: '/illustrations/season/winter-snow-hero.webp',
     footer: '/illustrations/season/winter-snow-footer.webp',
@@ -36,6 +36,42 @@ const STORYBOOK_ART: Record<string, { hero: string; footer: string }> = {
   'spring-sticker': {
     hero: '/illustrations/season/spring-outing-hero.webp',
     footer: '/illustrations/season/spring-outing-footer.webp',
+  },
+  'summer-cozy': {
+    hero: '/illustrations/season/summer-beach-hero.webp',
+    footerStickers: [
+      '/illustrations/stickers/beach.webp',
+      '/illustrations/stickers/ice-cream.webp',
+      '/illustrations/stickers/aquarium.webp',
+      '/illustrations/stickers/umbrella.webp',
+    ],
+  },
+  'summer-sticker': {
+    hero: '/illustrations/season/summer-outing-hero.webp',
+    footerStickers: [
+      '/illustrations/stickers/bubble-tea.webp',
+      '/illustrations/stickers/camera.webp',
+      '/illustrations/stickers/theme-park.webp',
+      '/illustrations/stickers/market.webp',
+    ],
+  },
+  'autumn-cozy': {
+    hero: '/illustrations/season/autumn-maple-hero.webp',
+    footerStickers: [
+      '/illustrations/stickers/torii.webp',
+      '/illustrations/stickers/matcha.webp',
+      '/illustrations/stickers/castle.webp',
+      '/illustrations/stickers/gift-shop.webp',
+    ],
+  },
+  'autumn-sticker': {
+    hero: '/illustrations/season/autumn-stroll-hero.webp',
+    footerStickers: [
+      '/illustrations/stickers/cable-car.webp',
+      '/illustrations/stickers/ramen.webp',
+      '/illustrations/stickers/onsen.webp',
+      '/illustrations/stickers/hotel.webp',
+    ],
   },
 }
 const storybookArt = computed(() => STORYBOOK_ART[`${props.season}-${props.variant}`] || null)
@@ -57,7 +93,7 @@ const FALL = [
       alt=""
       class="mx-auto block w-full max-w-[520px] h-auto"
     />
-    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#F9F6EF] to-transparent" />
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#F9F6EF] to-transparent" />
   </div>
 
   <div
@@ -67,10 +103,24 @@ const FALL = [
     :data-season-decor="`${season}-${variant}-bottom`"
   >
     <img
+      v-if="storybookArt.footer"
       :src="storybookArt.footer"
       alt=""
       class="mx-auto block w-full max-w-[520px] h-auto"
     />
+    <div
+      v-else-if="storybookArt.footerStickers"
+      class="mx-auto flex max-w-[420px] items-end justify-around px-6 pt-2 pb-5"
+    >
+      <img
+        v-for="(src, i) in storybookArt.footerStickers"
+        :key="`sb-f-${i}`"
+        :src="src"
+        alt=""
+        class="h-12 w-12 object-contain"
+        :class="i % 2 === 0 ? '-rotate-3' : 'rotate-3'"
+      />
+    </div>
   </div>
 
   <div

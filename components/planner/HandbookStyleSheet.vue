@@ -92,42 +92,36 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
               :class="seasonStyle === opt.id ? 'border-[#B5432E]' : 'border-[#DDD3C4]'"
               :style="{ backgroundColor: opt.id ? seasonPalette(season, opt.id).bg1 : '#FAF8F3' }"
             >
-              <!-- 縮圖直接縮小頁尾插畫（390 寬）放進格子，冬日與春日櫻花改用 Q 版主視覺縮圖 -->
+              <!-- 四季 8 款統一顯示 Q 版主視覺縮圖 -->
               <img
-                v-if="season === 'winter' && opt.id === 'cozy'"
-                src="/illustrations/season/winter-snow-hero.webp"
+                v-if="opt.id"
+                :src="({
+                  'winter-cozy': '/illustrations/season/winter-snow-hero.webp',
+                  'winter-sticker': '/illustrations/season/winter-advent-hero.webp',
+                  'spring-cozy': '/illustrations/season/spring-sakura-hero.webp',
+                  'spring-sticker': '/illustrations/season/spring-outing-hero.webp',
+                  'summer-cozy': '/illustrations/season/summer-beach-hero.webp',
+                  'summer-sticker': '/illustrations/season/summer-outing-hero.webp',
+                  'autumn-cozy': '/illustrations/season/autumn-maple-hero.webp',
+                  'autumn-sticker': '/illustrations/season/autumn-stroll-hero.webp',
+                } as Record<string, string>)[`${season}-${opt.id}`]"
                 alt=""
                 aria-hidden="true"
                 class="h-full w-full object-cover"
               />
-              <img
-                v-else-if="season === 'winter' && opt.id === 'sticker'"
-                src="/illustrations/season/winter-advent-hero.webp"
-                alt=""
-                aria-hidden="true"
-                class="h-full w-full object-cover"
-              />
-              <img
-                v-else-if="season === 'spring' && opt.id === 'cozy'"
-                src="/illustrations/season/spring-sakura-hero.webp"
-                alt=""
-                aria-hidden="true"
-                class="h-full w-full object-cover"
-              />
-              <img
-                v-else-if="season === 'spring' && opt.id === 'sticker'"
-                src="/illustrations/season/spring-outing-hero.webp"
-                alt=""
-                aria-hidden="true"
-                class="h-full w-full object-cover"
-              />
-              <span v-else-if="opt.id" class="absolute bottom-0 left-1/2 block w-[390px] origin-bottom -translate-x-1/2 scale-[0.3]">
-                <SeasonDecor :season="season" :variant="opt.id" part="bottom" />
-              </span>
               <span v-else class="flex h-full items-center justify-center text-desc text-[#736862]">無裝飾</span>
             </span>
             <span class="text-desc" :class="seasonStyle === opt.id ? 'font-bold text-[#B5432E]' : 'text-[#736862]'">
-              {{ season === 'winter' ? (opt.id === 'cozy' ? '冬日雪景' : '聖誕送禮') : season === 'spring' ? (opt.id === 'cozy' ? '櫻花野餐' : '春日郊遊') : opt.label }}
+              {{ ({
+                'winter-cozy': '冬日雪景',
+                'winter-sticker': '聖誕送禮',
+                'spring-cozy': '櫻花野餐',
+                'spring-sticker': '春日郊遊',
+                'summer-cozy': '夏日海邊',
+                'summer-sticker': '夏日出遊',
+                'autumn-cozy': '秋日賞楓',
+                'autumn-sticker': '秋日漫遊',
+              } as Record<string, string>)[`${season}-${opt.id}`] || opt.label }}
             </span>
           </button>
         </div>

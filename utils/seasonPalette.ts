@@ -62,26 +62,26 @@ const PALETTES: PaletteTable = {
   },
   summer: {
     cozy: {
-      ink: '#2F3A3A', bg1: '#FFFBEA', bg2: '#FFF1C9', accent: '#B44A14', accent2: '#1D716E', muted: '#6A624B',
-      seg: '#6E654C', soft: '#FFF1C9', cardLine: '#F5E2B0', cardShadow: '#F0D48E', frame1: '#F08A3C', frame2: '#2BA3A0',
-      dot: 'rgba(240, 170, 40, 0.15)', timeline: '#EFC673', particle: '#F5C04A'
+      ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F3F7F7', accent: '#126982', accent2: '#AA4120', muted: '#655A53',
+      seg: '#655A53', soft: '#EBF4F6', cardLine: '#C4DFE6', cardShadow: '#D7EBF0', frame1: '#2BA3A0', frame2: '#E26D5C',
+      dot: 'rgba(18, 105, 130, 0.08)', timeline: '#8ED3DF', particle: '#8ED3DF'
     },
     sticker: {
-      ink: '#12384A', bg1: '#E3F7FA', bg2: '#F4FCFD', accent: '#106B8A', accent2: '#B04A1A', muted: '#486A77',
-      seg: '#4D6D7A', soft: '#E3F7FA', cardLine: '#8ED3DF', cardShadow: '#C4ECF2', frame1: '#B8E6EE', frame2: '#FF8A65',
-      dot: 'rgba(255, 255, 255, 0.8)', timeline: '#26A69A', particle: '#8ED3DF'
+      ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F7F4EC', accent: '#AA4120', accent2: '#126982', muted: '#655A53',
+      seg: '#655A53', soft: '#F6EFE6', cardLine: '#E8D5BC', cardShadow: '#F0E3D1', frame1: '#E26D5C', frame2: '#5E806C',
+      dot: 'rgba(226, 109, 92, 0.08)', timeline: '#5E806C', particle: '#F5C04A'
     }
   },
   autumn: {
     cozy: {
-      ink: '#3A2A1E', bg1: '#FFF7EC', bg2: '#F9E6CC', accent: '#A93F1C', accent2: '#5F5A1A', muted: '#735E4A',
-      seg: '#76604B', soft: '#F9E6CC', cardLine: '#EED8BC', cardShadow: '#E6C9A3', frame1: '#C8502A', frame2: '#B9862A',
-      dot: 'rgba(200, 110, 40, 0.12)', timeline: '#DDB384', particle: '#D9783A'
+      ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F6EFE4', accent: '#A8421E', accent2: '#4A6B5D', muted: '#655A53',
+      seg: '#655A53', soft: '#F5ECE0', cardLine: '#E5D0B8', cardShadow: '#EEDEC9', frame1: '#C8502A', frame2: '#B9862A',
+      dot: 'rgba(168, 66, 30, 0.08)', timeline: '#DDB384', particle: '#D9783A'
     },
     sticker: {
-      ink: '#3B2F22', bg1: '#FFF4E2', bg2: '#FFFAF2', accent: '#985316', accent2: '#5E6A1C', muted: '#6A5A45',
-      seg: '#6E5D48', soft: '#FFF4E2', cardLine: '#E4BE82', cardShadow: '#F3DDB5', frame1: '#F0D9B0', frame2: '#E2703A',
-      dot: 'rgba(255, 255, 255, 0.8)', timeline: '#E8B83A', particle: '#E8B83A'
+      ink: '#3D2C24', bg1: '#F9F6EF', bg2: '#F5F0E6', accent: '#8E4E15', accent2: '#4A6B5D', muted: '#655A53',
+      seg: '#655A53', soft: '#F4EDE0', cardLine: '#E2CCA8', cardShadow: '#EDE0C7', frame1: '#B9862A', frame2: '#5E806C',
+      dot: 'rgba(142, 78, 21, 0.08)', timeline: '#C89B54', particle: '#E8B83A'
     }
   }
 }

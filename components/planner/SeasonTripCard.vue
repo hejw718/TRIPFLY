@@ -31,7 +31,8 @@ const paletteVars = computed(() => seasonCssVars(props.season, props.variant))
 interface StorybookSet {
   layout: 'diary' | 'trail'
   hero: string
-  footer: string
+  footer?: string
+  footerStickers?: string[]
   stampEn: string
   stampZh: string
   stampBg: string
@@ -123,6 +124,102 @@ const STORYBOOK_SETS: Record<string, StorybookSet> = {
     small: '/illustrations/season/stickers/outing-camera.webp',
     spot: '/illustrations/season/stickers/outing-tulip.webp',
     cabin: '/illustrations/season/stickers/outing-cottage.webp',
+  },
+  // 夏日海邊（summer + cozy）：直向淡海藍日記
+  'summer-cozy': {
+    layout: 'diary',
+    hero: '/illustrations/season/summer-beach-hero.webp',
+    footerStickers: [
+      '/illustrations/stickers/beach.webp',
+      '/illustrations/stickers/ice-cream.webp',
+      '/illustrations/stickers/aquarium.webp',
+      '/illustrations/stickers/umbrella.webp',
+    ],
+    stampEn: 'SUMMER',
+    stampZh: '夏日海邊',
+    stampBg: 'rgba(218, 240, 247, 0.88)',
+    dayBarBg: 'rgba(218, 240, 247, 0.72)',
+    dayPillBg: '#126982',
+    lineColor: '#9CD2E0',
+    dotBorder: '#126982',
+    plane: '/illustrations/stickers/airplane.webp',
+    food: '/illustrations/stickers/ice-cream.webp',
+    shop: '/illustrations/stickers/shopping.webp',
+    small: '/illustrations/stickers/aquarium.webp',
+    spot: '/illustrations/stickers/beach.webp',
+    cabin: '/illustrations/stickers/hotel.webp',
+  },
+  // 夏日出遊（summer + sticker）：左右交錯 S 形步道
+  'summer-sticker': {
+    layout: 'trail',
+    hero: '/illustrations/season/summer-outing-hero.webp',
+    footerStickers: [
+      '/illustrations/stickers/bubble-tea.webp',
+      '/illustrations/stickers/camera.webp',
+      '/illustrations/stickers/theme-park.webp',
+      '/illustrations/stickers/market.webp',
+    ],
+    stampEn: 'SUMMER',
+    stampZh: '夏日出遊',
+    stampBg: 'rgba(245, 230, 196, 0.85)',
+    dayBarBg: 'rgba(245, 230, 196, 0.7)',
+    dayPillBg: '#E26D5C',
+    lineColor: '#E26D5C',
+    dotBorder: '#E26D5C',
+    plane: '/illustrations/stickers/airplane.webp',
+    food: '/illustrations/stickers/bubble-tea.webp',
+    shop: '/illustrations/stickers/market.webp',
+    small: '/illustrations/stickers/camera.webp',
+    spot: '/illustrations/stickers/theme-park.webp',
+    cabin: '/illustrations/stickers/hotel.webp',
+  },
+  // 秋日賞楓（autumn + cozy）：直向暖楓橘日記
+  'autumn-cozy': {
+    layout: 'diary',
+    hero: '/illustrations/season/autumn-maple-hero.webp',
+    footerStickers: [
+      '/illustrations/stickers/torii.webp',
+      '/illustrations/stickers/matcha.webp',
+      '/illustrations/stickers/castle.webp',
+      '/illustrations/stickers/gift-shop.webp',
+    ],
+    stampEn: 'AUTUMN',
+    stampZh: '賞楓日記',
+    stampBg: 'rgba(246, 226, 206, 0.88)',
+    dayBarBg: 'rgba(246, 226, 206, 0.72)',
+    dayPillBg: '#A8421E',
+    lineColor: '#DFB38A',
+    dotBorder: '#A8421E',
+    plane: '/illustrations/stickers/airplane.webp',
+    food: '/illustrations/stickers/matcha.webp',
+    shop: '/illustrations/stickers/gift-shop.webp',
+    small: '/illustrations/stickers/torii.webp',
+    spot: '/illustrations/stickers/castle.webp',
+    cabin: '/illustrations/stickers/hotel.webp',
+  },
+  // 秋日漫遊（autumn + sticker）：左右交錯 S 形步道
+  'autumn-sticker': {
+    layout: 'trail',
+    hero: '/illustrations/season/autumn-stroll-hero.webp',
+    footerStickers: [
+      '/illustrations/stickers/cable-car.webp',
+      '/illustrations/stickers/ramen.webp',
+      '/illustrations/stickers/onsen.webp',
+      '/illustrations/stickers/hotel.webp',
+    ],
+    stampEn: 'AUTUMN',
+    stampZh: '秋日漫遊',
+    stampBg: 'rgba(245, 230, 196, 0.85)',
+    dayBarBg: 'rgba(245, 230, 196, 0.7)',
+    dayPillBg: '#8E4E15',
+    lineColor: '#8E4E15',
+    dotBorder: '#8E4E15',
+    plane: '/illustrations/stickers/airplane.webp',
+    food: '/illustrations/stickers/ramen.webp',
+    shop: '/illustrations/stickers/shopping.webp',
+    small: '/illustrations/stickers/onsen.webp',
+    spot: '/illustrations/stickers/cable-car.webp',
+    cabin: '/illustrations/stickers/hotel.webp',
   },
 }
 
@@ -268,14 +365,29 @@ function pickStorybookSticker(stop: TripExportStop): string {
       </footer>
     </div>
 
-    <!-- 底部插畫（無縫融底） -->
+    <!-- 底部插畫（無縫融底；無獨立底圖時改用 4 枚同畫風透明貼紙點綴） -->
     <div class="w-full overflow-hidden bg-[#F9F6EF]">
       <img
+        v-if="storybookSet.footer"
         :src="storybookSet.footer"
         alt=""
         aria-hidden="true"
         class="block w-full h-auto"
       />
+      <div
+        v-else-if="storybookSet.footerStickers"
+        class="flex items-end justify-around px-6 pt-1 pb-4"
+        aria-hidden="true"
+      >
+        <img
+          v-for="(src, i) in storybookSet.footerStickers"
+          :key="`d-f-${i}`"
+          :src="src"
+          alt=""
+          class="xs-sticker-img h-11 w-11 object-contain"
+          :class="i % 2 === 0 ? '-rotate-3' : 'rotate-3'"
+        />
+      </div>
     </div>
   </div>
 
@@ -394,14 +506,29 @@ function pickStorybookSticker(stop: TripExportStop): string {
       </footer>
     </div>
 
-    <!-- 底部雪地插畫（無縫融底） -->
+    <!-- 底部雪地插畫（無縫融底；無獨立底圖時改用 4 枚同畫風透明貼紙點綴） -->
     <div class="w-full overflow-hidden bg-[#F9F6EF]">
       <img
+        v-if="storybookSet.footer"
         :src="storybookSet.footer"
         alt=""
         aria-hidden="true"
         class="block w-full h-auto"
       />
+      <div
+        v-else-if="storybookSet.footerStickers"
+        class="flex items-end justify-around px-6 pt-1 pb-4"
+        aria-hidden="true"
+      >
+        <img
+          v-for="(src, i) in storybookSet.footerStickers"
+          :key="`t-f-${i}`"
+          :src="src"
+          alt=""
+          class="xs-sticker-img h-11 w-11 object-contain"
+          :class="i % 2 === 0 ? '-rotate-3' : 'rotate-3'"
+        />
+      </div>
     </div>
   </div>
 
