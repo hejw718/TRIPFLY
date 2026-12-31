@@ -8,6 +8,8 @@ const props = defineProps<{
   stopCount: number;
   hasStops: boolean;
   ticketTrialCount: number;
+  /** 全程自駕／計程車時隱藏票券試算入口 */
+  showTicketTrial?: boolean;
   hasDay: boolean;
   startTime: string;
   readonly: boolean;
@@ -171,7 +173,7 @@ const nonDefaultModeLabel = () =>
       {{ regenerating ? "排行程中…" : "↻ 換一組" }}
     </button>
     <button
-      v-if="hasStops"
+      v-if="hasStops && showTicketTrial !== false"
       type="button"
       class="text-mini sm:text-desc inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 font-semibold text-[#3D2C24] transition-colors hover:bg-[#F2EFE9]"
       @click="$emit('open-ticket-sheet')"

@@ -3422,6 +3422,7 @@ const {
   togglePassRange,
   getPlannerPassUrl,
   ticketTrial,
+  showTicketTrial,
   ticketTrialCount,
   step4PrimaryRows,
   step4AlternativeRows,
@@ -3513,6 +3514,7 @@ const step4TodoBadge = computed(() => {
 const showNotWorthPasses = ref(false);
 
 function openTicketSheet(passId?: string | null) {
+  if (!showTicketTrial.value) return;
   ticketSheetFocusPassId.value = passId || null;
   showTicketSheet.value = true;
   if (passId && import.meta.client) {
@@ -4041,6 +4043,7 @@ function onAlertAction(key: "rain-swap") {
           :stop-count="currentDayStopCount"
           :has-stops="totalStopsCount > 0"
           :ticket-trial-count="ticketTrialCount"
+          :show-ticket-trial="showTicketTrial"
           :has-day="!!currentDay"
           :start-time="effectiveCurrentDayStartTime"
           :readonly="isReadonly"

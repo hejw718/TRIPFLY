@@ -493,11 +493,23 @@ export function usePlannerPasses(options: {
     });
   });
 
+  // 全程自駕／計程車（沒有一天搭大眾運輸）就不顯示票券試算入口：
+  // Enjoy Pass 這類景點券也會被算進來，自駕的人看到只會困惑。
+  // 已購買或已標記的券是使用者自己的資料，照常顯示。
+  const showTicketTrial = computed(() => {
+    if ((state.value.ownedPassIds || []).length > 0) return true;
+    if (state.value.days.some((d) => (d.passIds || []).length > 0)) return true;
+    return state.value.days.some(
+      (d) => (d.transportMode || state.value.transportMode) === "transit",
+    );
+  });
+
   // Step 3 膠囊數字：建議買的券＋單買門票（已購票不算待買）
-  const ticketTrialCount = computed(
-    () =>
-      ticketTrial.value.recommended.length +
-      ticketTrial.value.singleTickets.filter((item) => !item.purchased).length,
+  const ticketTrialCount = computed(() =>
+    showTicketTrial.value
+      ? ticketTrial.value.recommended.length +
+        ticketTrial.value.singleTickets.filter((item) => !item.purchased).length
+      : 0,
   );
 
   // Step 4 採買清單：有涵蓋或已持有的券，依試算排序
@@ -646,6 +658,7 @@ export function usePlannerPasses(options: {
     getPlannerPassUrl,
     placesForDay,
     ticketTrial,
+    showTicketTrial,
     ticketTrialCount,
     step4PassRows,
     step4PrimaryRows,

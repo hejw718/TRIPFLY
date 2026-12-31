@@ -1,5 +1,5 @@
 import type { PlannerState } from '~/types/travel'
-import { updateCloudTrip, validateAndSanitizePlan } from '~/server/utils/tripStore'
+import { TripStorageUnavailableError, updateCloudTrip, validateAndSanitizePlan } from '~/server/utils/tripStore'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -31,13 +31,15 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const result = await updateCloudTrip(
-    id,
-    body.editKey || '',
-    body.version,
-    checked.sanitized,
-    event,
-  )
+  let result
+  try {
+    result = await updateCloudTrip(id, body.editKey || '', body.version, checked.sanitized, event)
+  } catch (err) {
+    if (err instanceof TripStorageUnavailableError) {
+      throw createError({ statusCode: 503, statusMessage: err.message })
+    }
+    throw err
+  }
 
   if (result.status === 'not_found') {
     throw createError({

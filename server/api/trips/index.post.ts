@@ -1,6 +1,6 @@
 import type { PlannerState } from '~/types/travel'
 import { checkSimpleRateLimit } from '~/server/utils/contentModeration'
-import { createCloudTrip, validateAndSanitizePlan } from '~/server/utils/tripStore'
+import { createCloudTrip, TripStorageUnavailableError, validateAndSanitizePlan } from '~/server/utils/tripStore'
 
 export default defineEventHandler(async (event) => {
   const allowed = await checkSimpleRateLimit(event, 'create-cloud-trip', 15, 10 * 60 * 1000)
@@ -27,7 +27,16 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { record, storageMode } = await createCloudTrip(checked.sanitized, event)
+  let created
+  try {
+    created = await createCloudTrip(checked.sanitized, event)
+  } catch (err) {
+    if (err instanceof TripStorageUnavailableError) {
+      throw createError({ statusCode: 503, statusMessage: err.message })
+    }
+    throw err
+  }
+  const { record, storageMode } = created
   return {
     id: record.id,
     editKey: record.editKey,

@@ -25,6 +25,14 @@ export interface PublicCloudTripPayload {
   storageMode: 'cloudflare-kv' | 'memory'
 }
 
+/** KV 寫入失敗（配額用完等）：呼叫端回 503，不要變 500 讓前端以為行程壞了 */
+export class TripStorageUnavailableError extends Error {
+  constructor() {
+    super('雲端儲存暫時無法寫入，請稍後再試；行程已保留在本機。')
+    this.name = 'TripStorageUnavailableError'
+  }
+}
+
 const STORAGE_PREFIX = 'cloud-trip:'
 // 雲端行程保留 180 天，避免過期資料無限累積（每次更新都會刷新 TTL）
 const KV_TTL_SECONDS = 60 * 60 * 24 * 180
@@ -150,7 +158,11 @@ async function writeRawRecord(
   const key = `${STORAGE_PREFIX}${record.id}`
   const kv = getCloudflareKv(event)
   if (kv) {
-    await kv.put(key, JSON.stringify(record), { expirationTtl: KV_TTL_SECONDS })
+    try {
+      await kv.put(key, JSON.stringify(record), { expirationTtl: KV_TTL_SECONDS })
+    } catch {
+      throw new TripStorageUnavailableError()
+    }
     return 'cloudflare-kv'
   }
   const storage = useStorage('data')

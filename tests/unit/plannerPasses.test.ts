@@ -70,6 +70,18 @@ describe('usePlannerPasses', () => {
     expect(api.cityRecommendedPasses.value.map((p) => p.id)).toContain(WOW)
   })
 
+  it('票券試算入口：全程自駕／計程車隱藏，有一天大眾運輸或已購券才顯示', () => {
+    expect(setup().api.showTicketTrial.value).toBe(true)
+    const car = setup({ transportMode: 'car' })
+    car.state.value.days[0].transportMode = 'taxi'
+    expect(car.api.showTicketTrial.value).toBe(false)
+    expect(car.api.ticketTrialCount.value).toBe(0)
+    car.state.value.days[1].transportMode = 'transit'
+    expect(car.api.showTicketTrial.value).toBe(true)
+    const owned = setup({ transportMode: 'car', ownedPassIds: [WOW] })
+    expect(owned.api.showTicketTrial.value).toBe(true)
+  })
+
   it('我已購買：切換 ownedPassIds，唯讀時不動', () => {
     const { api, state, readonly } = setup()
     api.togglePassOwned(WOW)
