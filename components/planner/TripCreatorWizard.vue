@@ -207,7 +207,7 @@ const answers = computed<Record<StepId, string>>(() => {
   const wants: string[] = []
   if (selectedMustDoIds.value.length) wants.push(`最想做 ${selectedMustDoIds.value.length} 項`)
   const extraTypeCount = interestTagsWithoutStyleDuplicates(cityAvailableTags.value).filter((t) => selectedInterestIds.value.includes(t.id)).length
-  if (!mustDoOptions.value.length && !isCustomDestination.value && extraTypeCount) wants.push(`類型 ${extraTypeCount} 項`)
+  if (!isCustomDestination.value && extraTypeCount) wants.push(`類型 ${extraTypeCount} 項`)
   const styleLabels = TRAVEL_STYLES.filter((s) => isMergedStyleChecked(s.id, selectedStyleIds.value, selectedInterestIds.value)).map((s) => s.label)
   if (styleLabels.length) wants.push(styleLabels.join('、'))
   if (selectedWishlist.value.length) wants.push(`必去 ${selectedWishlist.value.length} 處`)
@@ -554,7 +554,7 @@ function shortcut() {
 
           <div class="mt-4 rounded-2xl border border-[#E3DACB] bg-[#FFFDF9] p-4">
             <!-- 上：想多排什麼（偏好，影響整趟怎麼排）。風格跟類型重複的三組只顯示風格，規則見 data/interestTags.ts；
-                 有勾選清單的城市（東京、京阪神、首爾）不另列類型，避免跟下面「一定排進去」重複 -->
+                 季節、在地特色類型跟規劃器第 1 步給一樣的選項（偏好；下面「一定排進去」是指定地點，不是同一件事） -->
             <p class="text-label font-bold text-[#4A6B5D]">想多排什麼 <span class="font-normal text-[#736862]">可複選</span></p>
             <div class="mt-2 flex flex-wrap gap-1.5" data-testid="wizard-prefs">
               <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip [height:36px] [min-height:36px]">
@@ -562,7 +562,7 @@ function shortcut() {
                 <span aria-hidden="true">{{ isMergedStyleChecked(style.id, selectedStyleIds, selectedInterestIds) ? '✓' : '＋' }}</span>
                 <span class="chip-label">{{ style.label }}</span>
               </label>
-              <template v-if="!mustDoOptions.length && !isCustomDestination">
+              <template v-if="!isCustomDestination">
                 <label v-for="tag in interestTagsWithoutStyleDuplicates(cityAvailableTags)" :key="`tag-${tag.id}`" class="chip [height:36px] [min-height:36px]">
                   <input type="checkbox" :checked="selectedInterestIds.includes(tag.id)" class="chip-input" @change="toggleInterestTag(tag.id)" />
                   <span aria-hidden="true">{{ selectedInterestIds.includes(tag.id) ? '✓' : '＋' }}</span>

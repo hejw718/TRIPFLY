@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 攤開的區間日曆：點出發那天、再點回程那天，中間整段標起來，一眼看出幾號到幾號、共幾天。
-// 建立行程問答的日期題用（規劃器第 1 步是回頭改，維持兩個日期框 TripDateRangeField）。
-// 天數上限、日期運算跟 TripDateRangeField 同一套（utils/tripDateRange.ts）。
+// 建立行程問答的日期題、規劃器第 1 步「改日期」共用同一個日曆，兩邊選法一致。
+// 天數上限、日期運算在 utils/tripDateRange.ts。
 import { computed, ref, watch } from 'vue'
 import { addDaysToDateStr, dateStrToUtcDay } from '~/utils/scheduleDelay'
 import { TRIP_DAYS_MAX, daysForRange, daysNightsLabel, returnDateFor } from '~/utils/tripDateRange'

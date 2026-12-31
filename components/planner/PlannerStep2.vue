@@ -22,7 +22,6 @@ const props = defineProps<{
   readonly?: boolean;
   isCustomDestination?: boolean;
   cityLabel: string;
-  travelStyleLabels: string[];
   effectiveDestinationText?: string;
   allHotels: HotelStayItem[];
 }>();
@@ -318,15 +317,11 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
 
 <template>
   <section class="mx-auto max-w-3xl space-y-4 pb-6">
-    <!-- 頁面小標：一句講清楚全部選填 -->
-    <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
-      <h2 class="text-section font-bold text-[#3D2C24]">行前基本資訊</h2>
-      <p class="text-desc text-[#736862]">
-        <template v-if="isLocal">目前已切為「只排當地」，不排班機和住宿。</template>
-        <template v-else>全部都可以先略過，有填的話首尾日時間與路線會更準。</template>
-        <span v-if="travelStyleLabels.length"> · {{ travelStyleLabels.join('、') }}</span>
-      </p>
-    </div>
+    <!-- 一句講清楚全部選填（只給能編輯的人；標題由上方步驟頁籤負責，跟第 1 步一致不另放大標） -->
+    <p v-if="!readonly" class="text-desc text-[#736862]">
+      <template v-if="isLocal">目前已切為「只排當地」，不排班機和住宿。</template>
+      <template v-else>全部都可以先略過，有填的話首尾日時間與路線會更準。</template>
+    </p>
 
     <!-- 主角單張清單卡（全站統一「外層 1 框、內部去框分隔線」原則） -->
     <div class="doodle-card divide-y divide-[#EDE6DA] overflow-hidden">
@@ -374,7 +369,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
       <!-- 第 2 列：去回程班機（只排當地時隱藏） -->
       <div v-if="!isLocal" class="space-y-3 p-4 sm:p-5">
         <!-- 班機：跟住宿、租車同一個樣子。還沒訂＝兩個「大概時段」下拉；訂好了＝「＋ 填班號」，填完顯示登機證＋✎ -->
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center justify-between gap-3">
           <p class="text-mini font-semibold text-[#736862]">去回程班機</p>
           <button
             v-if="!readonly && !flightDetailsOpen"
@@ -677,7 +672,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           </li>
         </ul>
 
-        <p v-if="unbookedNightsText" data-testid="hotel-gap" class="text-desc font-semibold text-[#B84A27]">
+        <p v-if="unbookedNightsText && !readonly" data-testid="hotel-gap" class="text-desc font-semibold text-[#B84A27]">
           {{ unbookedNightsText }}
         </p>
 
@@ -894,6 +889,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
 
     <!-- 底部極簡進階切換：「只排當地」收在這裡，不搶最頂部寶貴版位 -->
     <div
+      v-if="!readonly || isLocal"
       class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F2EFE9] px-4 py-3 text-desc text-[#54473F]"
       data-testid="trip-kind"
     >

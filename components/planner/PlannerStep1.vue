@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // STEP 1：目的地、日期與移動方式（自規劃器主檔拆出）
 import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
-import { TRIP_DAYS_MAX } from '~/utils/tripDateRange'
+import { daysNightsLabel, returnDateFor } from '~/utils/tripDateRange'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import CloseIcon from '~/components/ui/CloseIcon.vue'
 import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
-import TripDateRangeField from '~/components/ui/TripDateRangeField.vue'
+import DateRangeCalendar from '~/components/ui/DateRangeCalendar.vue'
 import TransportModePicker from '~/components/ui/TransportModePicker.vue'
 import { MULTI_CITY_MIN_DAYS, comboIdFor, comboParts, comboPartners } from '~/data/cityCombos'
 import { getAvailableInterestTags, interestTagsWithoutStyleDuplicates, isMergedStyleChecked, toggleMergedStyle } from '~/data/interestTags'
@@ -115,6 +115,23 @@ const destinationLabel = computed(() =>
         .join('＋')
 )
 
+// 日期：已排站時收成一列「3/10（三）– 3/12（五）」，按「改日期」才攤開日曆（跟建立行程問答同一個日曆）；
+// 新行程、或匯入時沒寫出發日（先用預設日期）就直接攤開
+const userOpenedDates = ref(false)
+const datesOpen = computed(() => userOpenedDates.value || !hasStops.value || Boolean(props.state.startDateIsDefault))
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
+function shortDateWithWeekday(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  if (!y || !m || !d) return dateStr
+  return `${m}/${d}（${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}）`
+}
+const dateRangeLabel = computed(() => {
+  const start = props.state.startDate
+  if (!start) return '還沒選'
+  return `${shortDateWithWeekday(start)} – ${shortDateWithWeekday(returnDateFor(start, props.state.days.length))}`
+})
+const TRANSPORT_LABEL = { transit: '大眾運輸', car: '自駕', taxi: '計程車' } as const
+
 // 喜好只在重排時會被讀到：跟這組排法當時的喜好不一樣，就出現「照新喜好重排」
 const prefsKey = () =>
   JSON.stringify([[...(props.state.travelStyles || [])].sort(), [...(props.state.interestIds || [])].sort()])
@@ -170,7 +187,7 @@ const customDestinationInfo = computed(() => {
     <!-- 跟「建立新行程」問答（components/planner/TripCreatorWizard.vue）是兩份不同的畫面：建立是一題一題問，
          這裡是建好後回頭改。版面跟第 2 步同一套：一張卡片、分隔線分區，每區「12px 標題＋16px 內容」，
          按鈕與次要資訊 14px。重疊的元件（日期區間、移動方式、第二城）跟建立問答共用 -->
-    <section class="space-y-5 pb-6">
+    <section class="mx-auto max-w-3xl space-y-5 pb-6">
       <div class="doodle-card divide-y divide-[#EDE6DA] overflow-hidden">
         <!-- 目的地：已排站時收成一列 -->
         <div class="space-y-3 p-4 sm:p-5">
@@ -234,7 +251,6 @@ const customDestinationInfo = computed(() => {
               <CitySuggestInput
                 v-model="destDraft"
                 input-id="custom-dest-input"
-                placeholder="例如：泰國曼谷、紐西蘭"
                 @enter="commitDestination"
                 @pick="nextTick(commitDestination)"
               />
@@ -243,14 +259,13 @@ const customDestinationInfo = computed(() => {
                 {{ customDestinationInfo.tz.label
                 }}<template v-if="customDestinationInfo.airport?.code">
                   · {{ customDestinationInfo.airport.name }}（{{ customDestinationInfo.airport.code }}）</template
-                ><span v-if="customDestinationInfo.profile.aiLookup" class="text-[#736862]">
-                  ・名單裡沒有，這是 AI 查到的資料，請確認時差與機場是否正確</span>
+                ><span v-if="customDestinationInfo.profile.aiLookup" class="text-[#736862]">（AI 查的，請確認）</span>
               </p>
               <p v-else-if="customDestinationInfo && destinationLookupStatus === 'loading'" class="text-desc text-[#736862]">
-                名單裡沒有「{{ customDestinationInfo.raw }}」，正在查詢時區、機場與幣別…
+                正在查「{{ customDestinationInfo.raw }}」的時差和機場…
               </p>
               <p v-else-if="customDestinationInfo" class="text-desc text-[#B84A27]">
-                查無「{{ customDestinationInfo.raw }}」的時區與機場，時差與登機證將顯示「待確認」，不會沿用釜山設定；可改填國家或主要城市名（例如「紐西蘭」）。
+                查不到「{{ customDestinationInfo.raw }}」，時差和機場會先顯示待確認。改填國家或大城市名試試，例如紐西蘭。
               </p>
             </div>
           </template>
@@ -266,17 +281,39 @@ const customDestinationInfo = computed(() => {
           />
         </div>
 
-        <!-- 出發日期｜回程日期（天數自動算） -->
-        <div class="p-4 sm:p-5">
-          <TripDateRangeField
-            id-prefix="step1"
+        <!-- 日期：收合時一列摘要，攤開是跟建立問答同一個區間日曆 -->
+        <div class="space-y-3 p-4 sm:p-5" data-testid="step1-dates">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-mini font-semibold text-[#736862]">日期</p>
+              <p class="mt-0.5 text-card font-bold text-[#3D2C24]">{{ dateRangeLabel }}</p>
+              <p class="text-desc text-[#736862]">共 {{ daysNightsLabel(state.days.length) }}</p>
+            </div>
+            <button
+              v-if="!readonly && !datesOpen"
+              type="button"
+              data-testid="step1-change-dates"
+              class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+              @click="userOpenedDates = true"
+            >
+              改日期
+            </button>
+            <button
+              v-else-if="!readonly && hasStops && userOpenedDates"
+              type="button"
+              class="btn-icon-sm btn-remove shrink-0"
+              aria-label="收起日曆"
+              @click="userOpenedDates = false"
+            ><CloseIcon /></button>
+          </div>
+          <p v-if="state.startDateIsDefault && !readonly" class="text-desc text-[#8A5A00]" data-testid="start-date-default">你貼的行程沒寫出發日，先用預設日期，改成你的出發日就好。</p>
+          <DateRangeCalendar
+            v-if="datesOpen && !readonly"
             :start-date="state.startDate || ''"
             :days="state.days.length"
-            :disabled="readonly"
             @update:start-date="(v) => { state.startDate = v; state.startDateIsDefault = false }"
             @update:days="(n) => emit('setDays', n)"
           />
-          <p v-if="state.startDateIsDefault" class="text-desc mt-1.5 text-[#8A5A00]" data-testid="start-date-default">你貼的行程沒寫出發日，先用預設日期，改成你的出發日就好。</p>
         </div>
 
         <!-- 想多排什麼：只有自動排的行程有（空白開始的沒有地方能重排，改了沒效果）。
@@ -331,13 +368,14 @@ const customDestinationInfo = computed(() => {
           </template>
         </div>
 
-        <!-- 主要移動方式 -->
+        <!-- 主要移動方式：唯讀時只顯示結果，不放按不動的按鈕 -->
         <div class="space-y-2 p-4 sm:p-5">
           <div>
             <p class="text-mini font-semibold text-[#736862]">主要移動方式</p>
-            <p class="text-desc mt-0.5 text-[#736862]">某天不同，到時間軸那天的「⋯」改</p>
+            <p v-if="readonly" class="mt-0.5 text-card font-bold text-[#3D2C24]">{{ TRANSPORT_LABEL[state.transportMode || 'transit'] }}</p>
+            <p v-else class="text-desc mt-0.5 text-[#736862]">某天不同，到時間軸那天的「⋯」改</p>
           </div>
-          <TransportModePicker :model-value="state.transportMode" :disabled="readonly" @update:model-value="(m) => emit('setTransportMode', m)" />
+          <TransportModePicker v-if="!readonly" :model-value="state.transportMode" @update:model-value="(m) => emit('setTransportMode', m)" />
         </div>
       </div>
     </section>

@@ -476,7 +476,7 @@ watch(activeDayIndex, () => {
 const PLANNER_STEPS = computed(() => [
   // 標題照每一步實際的內容寫：STEP 1 除了目的地日期，還有旅遊風格、想玩的類型與移動方式；
   // STEP 2 沒有「喜好」——旅遊風格和想玩的類型都在 STEP 1 改，移動方式也在 STEP 1。
-  { step: 1 as const, short: "目的地", title: "目的地、日期與旅遊偏好" },
+  { step: 1 as const, short: "目的地", title: "目的地、日期與喜好" },
   state.value.tripKind === "local"
     ? { step: 2 as const, short: "成員設定", title: "同行成員與行程設定" }
     : { step: 2 as const, short: "班機住宿", title: "成員・班機・住宿" },
@@ -4121,7 +4121,6 @@ function onAlertAction(key: "rain-swap") {
       :readonly="isReadonly"
       :is-custom-destination="isCustomDestination"
       :city-label="currentCityLabel"
-      :travel-style-labels="travelStyleLabels"
       :effective-destination-text="effectiveDestinationText"
       :all-hotels="allHotels"
       @adjust-member="adjustMember"
