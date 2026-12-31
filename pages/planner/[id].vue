@@ -2348,16 +2348,32 @@ function dismissRouteSuggestion() {
   previewOptimizedOnMap.value = false;
 }
 
-const routeSuggestion = computed(() =>
-  suggestOptimizedDayOrder(currentDayPlaces.value, currentDay.value?.transportMode || state.value.transportMode, {
-    dayNumber: currentDay.value?.dayNumber || 1,
-    flight: state.value.flight,
-    stayOverrides: currentDay.value?.stayOverrides,
-    startTime: currentDay.value?.startTime,
-    lockedIndices: new Set(lockedStopIndices.value),
-    mealOverrides: currentDay.value?.stopMealOverrides,
-  }),
-);
+const routeSuggestion = computed(() => {
+  const raw = suggestOptimizedDayOrder(
+    currentDayPlaces.value,
+    currentDay.value?.transportMode || state.value.transportMode,
+    {
+      dayNumber: currentDay.value?.dayNumber || 1,
+      flight: state.value.flight,
+      stayOverrides: currentDay.value?.stayOverrides,
+      startTime: currentDay.value?.startTime,
+      lockedIndices: new Set(lockedStopIndices.value),
+      mealOverrides: currentDay.value?.stopMealOverrides,
+    },
+  );
+  if (!raw.hasImprovement) return raw;
+  // 1) 實際順路分數不能比原本低（杜絕 93 分按「套用更順順序」反而掉成 89 分）
+  const origRawScore = evaluateDayEfficiency(currentDayPlaces.value).score;
+  const optRawScore = evaluateDayEfficiency(raw.optimizedPlaces).score;
+  if (optRawScore < origRawScore) {
+    return { ...raw, hasImprovement: false };
+  }
+  // 2) 原本就已經 90 分以上且省不到 10 分鐘時，不要跳推薦卡打擾
+  if (origRawScore >= 90 && raw.savedMinutes < 10) {
+    return { ...raw, hasImprovement: false };
+  }
+  return raw;
+});
 
 // 順路評分與更順建議同一把尺：有實質可省路程時用 routeSuggestion 校正後分數，
 // 不會出現「順路 100」同時又跳出「更順走法省 14%」的矛盾畫面
