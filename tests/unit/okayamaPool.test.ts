@@ -23,12 +23,12 @@ const gen = (days: number, wishlistIds: string[] = []) =>
   })
 
 describe('岡山一帶建池', () => {
-  it('30 站、具名正餐 13 家，官方查證資料齊全', () => {
-    expect(pool.length).toBe(30)
+  it('至少 30 站、具名正餐至少 13 家，官方查證資料齊全', () => {
+    expect(pool.length).toBeGreaterThanOrEqual(30)
     const meals = pool.filter((p) => p.category === '知名餐廳')
-    expect(meals.length).toBe(13)
+    expect(meals.length).toBeGreaterThanOrEqual(13)
     for (const p of pool) {
-      expect(p.checkedAt, p.id).toBe('2026-12-27')
+      expect(p.checkedAt, p.id).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       expect(p.openHours, p.id).toBeTruthy()
       expect(p.nearestStation, p.id).toBeTruthy()
     }

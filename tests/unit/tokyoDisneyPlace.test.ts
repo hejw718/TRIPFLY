@@ -5,7 +5,7 @@ describe('東京迪士尼資料 2026-12-23', () => {
   const disney = getPlaceById('tokyo-disney')!
 
   it('DPA 美女與野獸優先、入園後 App 買、官方價 ¥2,500', () => {
-    expect(disney.tips).toContain('先搶美女與野獸的 DPA')
+    expect(disney.tips).toContain('美女與野獸 DPA')
     expect(disney.tips).toContain('入園後在官方 App 買')
     expect(disney.tips).toContain('¥2,500／人')
     expect(disney.tips).toContain('數量有限')

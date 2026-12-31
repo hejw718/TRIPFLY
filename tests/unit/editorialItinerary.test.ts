@@ -168,14 +168,15 @@ describe('後台自訂封面', () => {
     }
   })
 
-  it('列表與攻略頁封面用它，清掉後回到預設；重新發布會保留', async () => {
+  it('列表與攻略頁封面用站內白名單封面，清掉後回到預設；重新發布會保留', async () => {
     const { getItineraryCover } = await import('~/utils/itineraryCover')
     const first = buildCommunityItinerary(payload(), NOW)
     const fallback = getItineraryCover(first)
-    const withCover = applyEditorialPatch(first, { coverImageUrl: 'https://example.com/a.jpg' })
-    expect(getItineraryCover(withCover)).toBe('https://example.com/a.jpg')
+    const customCover = '/covers/itinerary/busan-sunset.webp'
+    const withCover = applyEditorialPatch(first, { coverImageUrl: customCover })
+    expect(getItineraryCover(withCover)).toBe(customCover)
     const again = buildCommunityItinerary(payload(), NOW, withCover)
-    expect(again.coverImageUrl).toBe('https://example.com/a.jpg')
+    expect(again.coverImageUrl).toBe(customCover)
     const cleared = applyEditorialPatch(withCover, { coverImageUrl: null })
     expect(cleared.coverImageUrl).toBeUndefined()
     expect(getItineraryCover(cleared)).toBe(fallback)

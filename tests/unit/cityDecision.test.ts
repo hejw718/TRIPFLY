@@ -9,10 +9,11 @@ import {
 } from '~/utils/cityDecision'
 
 describe('多城市三步決策模組', () => {
-  it('釜山先上，其他城市還沒設定就不顯示', () => {
+  it('已設定的城市回傳決策設定，未設定的城市回傳 null', () => {
     expect(cityDecisionConfigFor('busan')?.cityId).toBe('busan')
-    expect(cityDecisionConfigFor('seoul')).toBeNull()
-    expect(cityDecisionConfigFor('tokyo')).toBeNull()
+    expect(cityDecisionConfigFor('seoul')?.cityId).toBe('seoul')
+    expect(cityDecisionConfigFor('tokyo')?.cityId).toBe('tokyo')
+    expect(cityDecisionConfigFor('unknown-city')).toBeNull()
   })
 
   it('每個住宿區推薦的路線都對得上 guides.ts 查證過的路線（不抄設計圖示意數字）', () => {

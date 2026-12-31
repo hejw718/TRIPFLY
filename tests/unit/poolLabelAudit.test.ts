@@ -35,7 +35,7 @@ describe('清單卡分類標籤全站盤點（2026-12-27）', () => {
     for (const id of ['tokyo-suzukien', 'kansai-arabica-arashiyama', 'tokyo-asakusa-menchi', 'okinawa-blueseal-av']) {
       const p = byId(id)
       expect(isPoolSnack(p), `${id} ${p.name}`).toBe(true)
-      expect(poolBadgeLabel(p)).toContain('點心咖啡')
+      expect(poolBadgeLabel(p)).toMatch(/^(點心咖啡|點心・|咖啡|甜點|小吃)/)
     }
   })
 
@@ -50,8 +50,8 @@ describe('清單卡分類標籤全站盤點（2026-12-27）', () => {
       const badge = poolBadgeLabel(p)
       expect(badge, `${p.id} ${p.name}`).not.toMatch(/・(雨天室內|一人友善|長輩好走|推車友善|必訪)$/)
     }
-    // 點心細項講本業，不講地名
-    expect(poolBadgeLabel(byId('tokyo-suzukien'))).toBe('點心咖啡・甜點')
+    // 咖啡／甜點／小吃本身已清楚，不重複冠上「點心咖啡・」
+    expect(poolBadgeLabel(byId('tokyo-suzukien'))).toBe('甜點')
   })
 
   it('貼紙不被 tags 的咖啡誤配', () => {

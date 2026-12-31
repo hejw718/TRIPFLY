@@ -63,7 +63,7 @@ describe('buildHandbookShareUrl', () => {
   })
   it('雲端行程：季節款式跟行程存的不同才加 ?season=，與 theme 正確串接', () => {
     expect(
-      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'kawaii-craft', season: null, encode })
+      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'kawaii-craft', season: null, savedSeason: 'cozy', encode })
     ).toBe('https://x/trip/a1?season=off')
     expect(
       buildHandbookShareUrl('https://x', {
@@ -72,7 +72,7 @@ describe('buildHandbookShareUrl', () => {
       })
     ).toBe('https://x/trip/a1?day=2&theme=boarding-pass&season=sticker')
     expect(
-      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'kawaii-craft', season: 'cozy', encode })
+      buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'kawaii-craft', season: 'cozy', savedSeason: 'cozy', encode })
     ).toBe('https://x/trip/a1')
     expect(
       buildHandbookShareUrl('https://x', { tripId: 'a1', cloudUrl: 'https://x/trip/a1', theme: 'kawaii-craft', season: null, savedSeason: 'off', encode })

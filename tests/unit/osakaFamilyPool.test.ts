@@ -11,8 +11,8 @@ describe('大阪親子補池', () => {
     expect(hirakata.checkedAt).toBe('2026-12-26')
     expect(hirakata.nearestStation).toContain('枚方公園站')
     expect(hirakata.tips).toContain('2027/1/1 休園')
-    expect(hirakata.tips).toContain('2026/12/19–2027/2/28')
-    expect(hirakata.tips).toContain('不是每天都有')
+    expect(hirakata.tips).toContain('12/19–2/28')
+    expect(hirakata.tips).toContain('不是每天有')
     expect(hirakata.tags).not.toContain('雨天室內')
     expect(isThemeParkPlace(hirakata)).toBe(true)
 

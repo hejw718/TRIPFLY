@@ -188,14 +188,14 @@ describe('自動生成分區與餐食', () => {
 
   it('順路分：跨區折返日不能給高分', () => {
     const byId = new Map(getPlacesByCity('tokyo').map((p) => [p.id, p]))
-    // 2026-12-22 線上實證的折返日：淺草→銀座午餐→鐵塔→豐洲→回淺草晚餐
+    // 跨區折返日：淺草出發 → 銀座午餐 → 折返淺草 → 再去東京鐵塔 → 豐洲（中間來回折返，非順路回飯店）
     const foldDay = [
       'hotel-placeholder-tokyo',
       'tokyo-asakusa',
       'tokyo-kagari-ginza',
+      'tokyo-asakusa-imahan',
       'tokyo-tower',
-      'tokyo-teamlab-planets',
-      'tokyo-asakusa-imahan'
+      'tokyo-teamlab-planets'
     ].map((id) => byId.get(id) || ({ id, name: id, lat: 35.7124, lng: 139.7785 } as Place))
     expect(evaluateDayEfficiency(foldDay).score).toBeLessThan(85)
   })

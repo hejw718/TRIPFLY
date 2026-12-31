@@ -14,7 +14,7 @@ describe('銀山溫泉補池 2026-12-26', () => {
     const street = pool[0]
     // 90 分鐘是自駕接駁回程優先，不是停留上限；花笠路線巴士不適用
     expect(street.tips).toContain('不是停留上限')
-    expect(street.tips).toContain('花笠路線巴士直達')
+    expect(street.tips).toContain('花笠巴士直達')
     expect(street.tips).toContain('不適用 90 分鐘規則')
     expect(street.tips).toContain('¥1,000')
     expect(street.tips).toContain('出發前再看官網')
