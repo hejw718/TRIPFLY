@@ -283,11 +283,14 @@ const customDestinationInfo = computed(() => {
 
         <!-- 日期：收合時一列摘要，攤開是跟建立問答同一個區間日曆 -->
         <div class="space-y-3 p-4 sm:p-5" data-testid="step1-dates">
-          <div class="flex items-start justify-between gap-3">
+          <div class="flex justify-between gap-3" :class="datesOpen && !readonly ? 'items-center' : 'items-start'">
             <div class="min-w-0">
               <p class="text-mini font-semibold text-[#736862]">日期</p>
-              <p class="mt-0.5 text-card font-bold text-[#3D2C24]">{{ dateRangeLabel }}</p>
-              <p class="text-desc text-[#736862]">共 {{ daysNightsLabel(state.days.length) }}</p>
+              <!-- 日曆打開時它自己會顯示出發／回程與天數，這裡不重複 -->
+              <template v-if="readonly || !datesOpen">
+                <p class="mt-0.5 text-card font-bold text-[#3D2C24]">{{ dateRangeLabel }}</p>
+                <p class="text-desc text-[#736862]">共 {{ daysNightsLabel(state.days.length) }}</p>
+              </template>
             </div>
             <button
               v-if="!readonly && !datesOpen"
