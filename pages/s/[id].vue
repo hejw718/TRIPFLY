@@ -39,9 +39,18 @@ const shareDiff = computed(() => data.value?.diff || null)
 const expired = computed(() => Boolean(error.value) || (!pending.value && !plan.value))
 const showOrderDetails = ref(false)
 
+const runtimeConfig = useRuntimeConfig()
+const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
+const shareOgImage = `${siteUrl}/og-home.jpg`
+
 useSeoMeta({
   title: () => (plan.value?.title ? `${plan.value.title}（分享行程）` : '分享行程連結'),
-  description: '直直走 SmoothWay 限時分享的順路行程預覽，點一下就能複製到自己的行程繼續編輯。'
+  description: '直直走 SmoothWay 限時分享的順路行程預覽，點一下就能複製到自己的行程繼續編輯。',
+  ogTitle: () => (plan.value?.title ? `${plan.value.title}（分享行程）` : '分享行程連結'),
+  ogDescription: '直直走 SmoothWay 限時分享的順路行程預覽，點一下就能複製到自己的行程繼續編輯。',
+  ogImage: shareOgImage,
+  twitterCard: 'summary_large_image',
+  twitterImage: shareOgImage
 })
 
 const customPlaceMap = computed(() => {
