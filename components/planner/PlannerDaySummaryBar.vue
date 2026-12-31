@@ -17,6 +17,8 @@ const props = defineProps<{
   canAdjust: boolean;
   /** 下方有更順順序建議卡 */
   hasRouteSuggestion: boolean;
+  /** 這天還沒定位的站數：大於 0 時不打順路分數，改提示先補定位 */
+  unlocatedCount?: number;
   /** 已排站點的花費估算（每人） */
   dayCost?: PlannerDayCost;
   /** 整趟已排站點估算（每人） */
@@ -33,6 +35,8 @@ const unpricedText = computed(() => {
 
 const emit = defineEmits<{
   adjust: [];
+  /** 跳到第一個還沒定位的站、打開補定位 */
+  locate: [];
 }>();
 
 const showDetail = defineModel<boolean>("showDetail", { required: true });
@@ -46,6 +50,14 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
         <template v-if="overfull">
           <span class="font-bold text-[#B84A27]">⚠️ 排太滿（至 {{ dayEndLabel }}）</span>
           <span aria-hidden="true">・</span>移動 {{ formatDurationZh(summary.travelMinutes) }} ({{ summary.totalKm }}km)
+        </template>
+        <template v-else-if="unlocatedCount">
+          <button
+            type="button"
+            class="inline-flex items-center rounded-full border border-[#3D2C24]/35 bg-[#F5E6C4] px-2 py-0.5 text-mini font-bold text-[#3D2C24] hover:border-[#3D2C24]"
+            @click="emit('locate')"
+          >先補定位</button>
+          <span aria-hidden="true">・</span>{{ unlocatedCount }} 站還沒定位，順路分數先不算
         </template>
         <template v-else>
           <span

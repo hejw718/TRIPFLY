@@ -8,12 +8,37 @@ import { invertOrder, orderFromIds } from '~/utils/dayEdits'
 
 type PlannerDay = PlannerState['days'][number]
 
+/** 有更短的走法卻不推薦的原因（規劃器 routeSuggestion 算出） */
+export type RouteSuggestionBlock =
+  | { kind: 'unlocated'; count: number }
+  | { kind: 'small'; savedMinutes: number; savedKm: number }
+  | { kind: 'worse' }
+  | { kind: 'time'; names: string[] }
+
+/** 按「只重排順路順序」卻不換時，照原因直說，不說「已經是最順」 */
+export function reorderBlockNotice(block: RouteSuggestionBlock): string {
+  switch (block.kind) {
+    case 'unlocated':
+      return `有 ${block.count} 站還沒定位，先補定位才排得出最順的順序。`
+    case 'small':
+      return block.savedMinutes >= 1
+        ? `只省 ${block.savedMinutes} 分鐘，維持原樣就好。`
+        : `只少走 ${block.savedKm} 公里，維持原樣就好。`
+    case 'worse':
+      return '換了反而要走回頭路，維持原樣就好。'
+    case 'time':
+      return block.names.length > 0
+        ? `有更短的走法，但會讓${block.names.slice(0, 2).map((n) => `「${n}」`).join('')}排到營業時間或你寫的時段外，維持原樣比較好。`
+        : '有更短的走法，但會多出營業時間或時段的衝突，維持原樣比較好。'
+  }
+}
+
 export interface PlannerStopReorderOptions {
   state: Ref<PlannerState>
   currentDay: Readonly<Ref<PlannerDay | undefined>>
   currentDayPlaces: Readonly<Ref<{ name?: string }[]>>
   isReadonly: Readonly<Ref<boolean>>
-  routeSuggestion: Readonly<Ref<{ hasImprovement: boolean; optimizedPlaces: { id: string }[] }>>
+  routeSuggestion: Readonly<Ref<{ hasImprovement: boolean; optimizedPlaces: { id: string }[]; block?: RouteSuggestionBlock }>>
   efficiency: Readonly<Ref<{ score: number }>>
   /** 這天停留＋移動時間；頁面上宣告得比較晚，用 getter 延後讀取 */
   dayTimeSummary: () => { stayHours?: number | string; travelMinutes?: number }
@@ -130,6 +155,11 @@ export function usePlannerStopReorder(opts: PlannerStopReorderOptions) {
     if (isReadonly.value || !currentDay.value) return
     reorderNotice.value = ''
     if (!routeSuggestion.value.hasImprovement) {
+      const block = routeSuggestion.value.block
+      if (block) {
+        reorderNotice.value = reorderBlockNotice(block)
+        return
+      }
       const summary = opts.dayTimeSummary()
       const totalMin = Number(summary.stayHours || 0) * 60 + (summary.travelMinutes || 0)
       reorderNotice.value =

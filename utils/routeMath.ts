@@ -754,6 +754,11 @@ export interface OptimizeDayOrderOptions {
   startTime?: string
   lockedIndices?: Set<number>
   mealOverrides?: Record<number, StopMealTag>
+  /**
+   * 候選順序可不可以推薦（規劃器用來排除「會多出營業時間／時段衝突」的走法）。
+   * 有給時從最短的候選往下找第一個可以的；都不行就維持原順序。
+   */
+  acceptOrder?: (ordered: Place[]) => boolean
 }
 
 // 解析景點營業時間窗（例如 "10:30 - 22:00"）；24 小時或無法解析時回傳 null
@@ -819,6 +824,8 @@ export function suggestOptimizedDayOrder(
   /** 與更順走法同一把尺的原本評分：能省 14% 路程就不會顯示 100 分 */
   originalScore: number
   savedPercent: number
+  /** 被 acceptOrder 擋掉的最短走法（沒有就不給），用來告訴使用者為什麼不換 */
+  rejectedPlaces?: Place[]
 } {
   const originalEval = evaluateDayEfficiency(places)
   const lockEndBase =
@@ -957,6 +964,19 @@ export function suggestOptimizedDayOrder(
   let bestOrderIdx = [...origOrderIdx]
   let bestCost = origEvalCost.cost
   let bestDist = origEvalCost.dist
+  const acceptOrder = options?.acceptOrder
+  let rejectedOrderIdx: number[] | null = null
+  // 有 acceptOrder 時多留幾組次佳候選，最短那組被擋就往下找（只留比原順序短的）
+  const TOP_KEEP = 20
+  const topCandidates: Array<{ cost: number; dist: number; order: number[] }> = []
+  const keepCandidate = (cost: number, dist: number, order: number[]) => {
+    if (!acceptOrder || cost + 0.05 >= origEvalCost.cost) return
+    let at = topCandidates.findIndex((c) => c.cost > cost)
+    if (at < 0) at = topCandidates.length
+    if (at >= TOP_KEEP) return
+    topCandidates.splice(at, 0, { cost, dist, order: [...order] })
+    if (topCandidates.length > TOP_KEEP) topCandidates.pop()
+  }
 
   if (movableSlots.length <= 7) {
     // 精確回溯搜尋（固定槽位不動，僅重排彈性槽位）
@@ -966,6 +986,7 @@ export function suggestOptimizedDayOrder(
     const dfs = (slotPos: number) => {
       if (slotPos === movableSlots.length) {
         const res = evaluateOrderCost(currentOrder)
+        keepCandidate(res.cost, res.dist, currentOrder)
         if (res.cost + 0.05 < bestCost) {
           bestCost = res.cost
           bestDist = res.dist
@@ -985,6 +1006,16 @@ export function suggestOptimizedDayOrder(
     }
 
     dfs(0)
+    // 最短那組會多出衝突：依序找下一組可以的，都不行就維持原順序
+    if (acceptOrder && bestOrderIdx.some((v, i) => v !== i) && !acceptOrder(bestOrderIdx.map((i) => places[i]))) {
+      rejectedOrderIdx = bestOrderIdx
+      const ok = topCandidates.find(
+        (c) => c.order.some((v, i) => v !== bestOrderIdx[i]) && acceptOrder(c.order.map((i) => places[i])),
+      )
+      bestOrderIdx = ok ? ok.order : [...origOrderIdx]
+      bestCost = ok ? ok.cost : origEvalCost.cost
+      bestDist = ok ? ok.dist : origEvalCost.dist
+    }
   } else {
     // 超過 7 個彈性站點時使用 2-opt 局部優化（僅交換彈性槽位）
     const working = [...origOrderIdx]
@@ -1006,6 +1037,10 @@ export function suggestOptimizedDayOrder(
           cand[slotB] = tmp
           const res = evaluateOrderCost(cand)
           if (res.cost + 0.05 < bestCost) {
+            if (acceptOrder && !acceptOrder(cand.map((i) => places[i]))) {
+              if (!rejectedOrderIdx) rejectedOrderIdx = cand
+              continue
+            }
             bestCost = res.cost
             bestDist = res.dist
             bestOrderIdx = cand
@@ -1060,7 +1095,8 @@ export function suggestOptimizedDayOrder(
     savedMinutes,
     optimizedScore,
     originalScore,
-    savedPercent
+    savedPercent,
+    ...(rejectedOrderIdx ? { rejectedPlaces: rejectedOrderIdx.map((i) => places[i]) } : {})
   }
 }
 

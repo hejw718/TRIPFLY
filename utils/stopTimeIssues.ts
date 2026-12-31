@@ -29,29 +29,32 @@ export function timeHintMiss(place: Place, startMin: number): { label: string; f
   return rule
 }
 
-/** 一整天有幾個時間問題（營業時間或時段算一個，原文時段沒對上另算一個） */
+/** 每一站有幾個時間問題（營業時間或時段算一個，原文時段沒對上另算一個） */
+export function stopTimeIssueCounts(
+  places: Place[],
+  stops: Array<{ actualStartMin: number; actualEndMin: number } | undefined>,
+  month?: number | null,
+): number[] {
+  return places.map((p, idx) => {
+    const s = stops[idx]
+    if (!s) return 0
+    let n = 0
+    if (effectiveHoursClash(p, s.actualStartMin, s.actualEndMin, month) || timeSlotWarning(p, s.actualStartMin)) n += 1
+    if (timeHintMiss(p, s.actualStartMin)) n += 1
+    return n
+  })
+}
+
+/** 一整天有幾個時間問題 */
 export function countStopTimeIssues(
   places: Place[],
   stops: Array<{ actualStartMin: number; actualEndMin: number } | undefined>,
   month?: number | null,
 ): number {
-  let count = 0
-  places.forEach((p, idx) => {
-    const s = stops[idx]
-    if (!s) return
-    if (effectiveHoursClash(p, s.actualStartMin, s.actualEndMin, month) || timeSlotWarning(p, s.actualStartMin)) count += 1
-    if (timeHintMiss(p, s.actualStartMin)) count += 1
-  })
-  return count
+  return stopTimeIssueCounts(places, stops, month).reduce((a, b) => a + b, 0)
 }
 
-/**
- * 照推薦順序重排後，時間問題會不會變多。
- * 用跟真的套用時同一套搬移（remapDayRecords：停留、指定時間、交通段跟著站走），
- * 再用跟時間軸同一條鏈（buildDayStops）排時間，算出來的就是按下去後畫面上會看到的。
- * 鎖定站在推薦時是固定槽位、不會被搬，前後用同一組鎖定索引。
- */
-export function reorderAddsTimeIssues(input: {
+export interface ReorderTimeIssueInput {
   day: PlannerDay
   places: Place[]
   optimizedPlaces: Place[]
@@ -59,14 +62,25 @@ export function reorderAddsTimeIssues(input: {
   flight?: FlightSchedule
   lockedStopIndices?: Iterable<number>
   month?: number | null
-}): boolean {
+}
+
+/**
+ * 照新順序重排前後的時間問題：總數，以及原本沒問題、重排後才出問題的站（給提示點名用）。
+ * 用跟真的套用時同一套搬移（remapDayRecords：停留、指定時間、交通段跟著站走），
+ * 再用跟時間軸同一條鏈（buildDayStops）排時間，算出來的就是按下去後畫面上會看到的。
+ * 鎖定站在推薦時是固定槽位、不會被搬，前後用同一組鎖定索引。
+ * 站點組成不同（不是單純換順序）回傳 null。
+ */
+export function reorderTimeIssueDiff(
+  input: ReorderTimeIssueInput,
+): { before: number; after: number; newlyAffected: Place[] } | null {
   const { day, places, optimizedPlaces } = input
   const order = orderFromIds(day.placeIds, optimizedPlaces.map((p) => p.id))
-  if (!order) return false
+  if (!order) return null
   const trial: PlannerDay = { ...day, placeIds: optimizedPlaces.map((p) => p.id) }
   remapDayRecords(trial, order)
-  const issues = (list: Place[], d: PlannerDay) =>
-    countStopTimeIssues(
+  const counts = (list: Place[], d: PlannerDay) =>
+    stopTimeIssueCounts(
       list,
       buildDayStops({
         places: list,
@@ -81,5 +95,16 @@ export function reorderAddsTimeIssues(input: {
       }).stops,
       input.month,
     )
-  return issues(optimizedPlaces, trial) > issues(places, day)
+  const beforeCounts = counts(places, day)
+  const afterCounts = counts(optimizedPlaces, trial)
+  // order[新位置] = 舊位置：同一站重排前沒問題、重排後才有
+  const newlyAffected = optimizedPlaces.filter((_, newIdx) => afterCounts[newIdx] > beforeCounts[order[newIdx]])
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
+  return { before: sum(beforeCounts), after: sum(afterCounts), newlyAffected }
+}
+
+/** 照推薦順序重排後，時間問題會不會變多 */
+export function reorderAddsTimeIssues(input: ReorderTimeIssueInput): boolean {
+  const diff = reorderTimeIssueDiff(input)
+  return Boolean(diff && diff.after > diff.before)
 }

@@ -18,6 +18,22 @@ export function findStayForPlace(stays: HotelStayItem[], placeId: string): Hotel
   return stays.find((h) => h.id === placeId || h.place.id === placeId);
 }
 
+/**
+ * 飯店改名同步回 Step 2 後，清掉各天這間飯店以前單獨改過的站名，
+ * 不然那幾天的舊名字會蓋掉新名字（整趟同一間、或同一間住好幾晚都適用）。
+ */
+export function clearStayNameOverrides(days: PlannerDay[], placeIds: Iterable<string>): void {
+  const ids = new Set(placeIds);
+  for (const d of days) {
+    const overrides = d.stopNameOverrides;
+    if (!overrides) continue;
+    d.placeIds.forEach((id, i) => {
+      if (ids.has(id)) delete overrides[i];
+    });
+    if (Object.keys(overrides).length === 0) d.stopNameOverrides = undefined;
+  }
+}
+
 // 住宿：多間飯店清單（相容舊版單一 hotel 欄位）、今晚下榻、新增／移除飯店、
 // 範例佔位飯店替換（行程編輯頁用）
 export function usePlannerHotels(options: {

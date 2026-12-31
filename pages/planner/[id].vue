@@ -74,7 +74,7 @@ import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
 import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore, parseClosedWeekdays, isClosedOnWeekday } from "~/utils/openHours";
 import { timeSlotWarning } from "~/utils/timeSlot";
-import { effectiveHoursClash, reorderAddsTimeIssues } from "~/utils/stopTimeIssues";
+import { effectiveHoursClash, reorderAddsTimeIssues, reorderTimeIssueDiff } from "~/utils/stopTimeIssues";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { countTripStops, countDayStops } from "~/utils/myTrips";
 import {
@@ -114,12 +114,12 @@ import {
 import { passBuyWhere } from "~/utils/passBuyWhere";
 import { resolveSegmentDisplay } from "~/utils/segmentDisplay";
 import { isPlaceholderHotelPlace } from "~/data/sampleHotels";
-import { usePlannerStopReorder } from "~/composables/usePlannerStopReorder";
+import { usePlannerStopReorder, type RouteSuggestionBlock } from "~/composables/usePlannerStopReorder";
 import { usePlannerStopLocks, type StopLockSnapshot } from "~/composables/usePlannerStopLocks";
 import { useAiCityPlacesLoader, usePlannerPlaceCatalog } from "~/composables/usePlannerPlaces";
 import { usePersonalTickets } from "~/composables/usePersonalTickets";
 import { usePlannerPasses } from "~/composables/usePlannerPasses";
-import { findStayForPlace, usePlannerHotels } from "~/composables/usePlannerHotels";
+import { clearStayNameOverrides, findStayForPlace, usePlannerHotels } from "~/composables/usePlannerHotels";
 import { usePlannerFlight } from "~/composables/usePlannerFlight";
 import { usePlannerBookingImport } from "~/composables/usePlannerBookingImport";
 import { takePendingBookingImport } from "~/utils/pendingBookingImport";
@@ -1913,9 +1913,7 @@ function updateStopDisplayName(index: number, value: string) {
   const matchedStay = place ? findStayForPlace(allHotels.value, place.id) : undefined;
   if (matchedStay && trimmed) {
     updateHotelStay(matchedStay.id, { name: trimmed });
-    if (currentDay.value.stopNameOverrides && index in currentDay.value.stopNameOverrides) {
-      delete currentDay.value.stopNameOverrides[index];
-    }
+    clearStayNameOverrides(state.value.days, [place!.id, matchedStay.place.id]);
     return;
   }
   if (!currentDay.value.stopNameOverrides) {
@@ -2360,45 +2358,63 @@ function dismissRouteSuggestion() {
   previewOptimizedOnMap.value = false;
 }
 
+// 這天還沒定位的站：座標是假的（暫放前一站或 0,0），順路分數與推薦都算不準。
+// 佔位飯店暫用市中心是刻意的估算起點，不算在內。
+const unlocatedStopIndices = computed(() =>
+  currentDayPlaces.value
+    .map((_, i) => i)
+    .filter((i) => isStopUnlocated(i) && !isPlaceholderHotelPlace(currentDayPlaces.value[i])),
+);
+function locateFirstUnlocatedStop() {
+  const idx = unlocatedStopIndices.value[0];
+  if (idx === undefined) return;
+  jumpToAlertStop(idx);
+  if (relocatePanelIdx.value !== idx) openRelocatePanel(idx);
+}
+
 const routeSuggestion = computed(() => {
-  const raw = suggestOptimizedDayOrder(
-    currentDayPlaces.value,
-    currentDay.value?.transportMode || state.value.transportMode,
-    {
-      dayNumber: currentDay.value?.dayNumber || 1,
-      flight: state.value.flight,
-      stayOverrides: currentDay.value?.stayOverrides,
-      startTime: currentDay.value?.startTime,
-      lockedIndices: new Set(lockedStopIndices.value),
-      mealOverrides: currentDay.value?.stopMealOverrides,
-    },
-  );
-  if (!raw.hasImprovement) return raw;
-  // 1) 實際順路分數不能比原本低（杜絕 93 分按「套用更順順序」反而掉成 89 分）
-  const origRawScore = evaluateDayEfficiency(currentDayPlaces.value).score;
-  const optRawScore = evaluateDayEfficiency(raw.optimizedPlaces).score;
-  if (optRawScore < origRawScore) {
-    return { ...raw, hasImprovement: false };
+  const day = currentDay.value;
+  const places = currentDayPlaces.value;
+  const mode = day?.transportMode || state.value.transportMode;
+  const timeIssueInput = (optimizedPlaces: Place[]) => ({
+    day: day!,
+    places,
+    optimizedPlaces,
+    transportMode: mode,
+    flight: state.value.flight,
+    lockedStopIndices: lockedStopIndices.value,
+    month: currentDayDateInfo.value?.month,
+  });
+  const unlocatedCount = unlocatedStopIndices.value.length;
+  const raw = suggestOptimizedDayOrder(places, mode, {
+    dayNumber: day?.dayNumber || 1,
+    flight: state.value.flight,
+    stayOverrides: day?.stayOverrides,
+    startTime: day?.startTime,
+    lockedIndices: new Set(lockedStopIndices.value),
+    mealOverrides: day?.stopMealOverrides,
+    // 挑順序時就避開會多出打烊、時段或「你寫早上／晚上」衝突的走法
+    // （跟真的套用一樣，停留、指定時間、交通段設定跟著站搬，見 utils/stopTimeIssues.ts）
+    acceptOrder: day && unlocatedCount === 0 ? (ordered) => !reorderAddsTimeIssues(timeIssueInput(ordered)) : undefined,
+  });
+  const blocked = (block: RouteSuggestionBlock) => ({ ...raw, hasImprovement: false, block });
+  // 0) 有站還沒定位：假座標算出的順序不可信，先請使用者補定位
+  if (unlocatedCount > 0) return blocked({ kind: "unlocated", count: unlocatedCount });
+  if (!raw.hasImprovement) {
+    // 有更短的走法但會多出時間衝突：點名是哪幾站，「只重排」時講得出原因
+    if (raw.rejectedPlaces && day) {
+      const diff = reorderTimeIssueDiff(timeIssueInput(raw.rejectedPlaces));
+      return blocked({ kind: "time", names: (diff?.newlyAffected || []).map((p) => p.name) });
+    }
+    return raw;
   }
+  // 1) 實際順路分數不能比原本低（杜絕 93 分按「套用更順順序」反而掉成 89 分）
+  const origRawScore = evaluateDayEfficiency(places).score;
+  const optRawScore = evaluateDayEfficiency(raw.optimizedPlaces).score;
+  if (optRawScore < origRawScore) return blocked({ kind: "worse" });
   // 2) 原本就已經 90 分以上且省不到 10 分鐘時，不要跳推薦卡打擾
   if (origRawScore >= 90 && raw.savedMinutes < 10) {
-    return { ...raw, hasImprovement: false };
-  }
-  // 3) 套用後若會多出新的打烊、時段或「你寫早上／晚上」衝突，就不推薦
-  //    （跟真的套用一樣，停留、指定時間、交通段設定跟著站搬，見 utils/stopTimeIssues.ts）
-  if (
-    currentDay.value &&
-    reorderAddsTimeIssues({
-      day: currentDay.value,
-      places: currentDayPlaces.value,
-      optimizedPlaces: raw.optimizedPlaces,
-      transportMode: currentDay.value.transportMode || state.value.transportMode,
-      flight: state.value.flight,
-      lockedStopIndices: lockedStopIndices.value,
-      month: currentDayDateInfo.value?.month,
-    })
-  ) {
-    return { ...raw, hasImprovement: false };
+    return blocked({ kind: "small", savedMinutes: raw.savedMinutes, savedKm: raw.savedKm });
   }
   return raw;
 });
@@ -3668,7 +3684,8 @@ const showDaySummaryDetail = ref(false);
 const dayTravelWarning = computed(() => {
   if (currentDayPlaces.value.length < 2) return "";
   if (dayTimeSummary.value.avoidableTravelMinutes >= DAY_TRAVEL_WARNING_MINUTES) return "拉車偏久";
-  if (efficiency.value.score < 65) return efficiency.value.detourDetail || "可能繞路";
+  // 有站沒定位時分數是假座標算的，不說繞路（摘要條改提示先補定位）
+  if (unlocatedStopIndices.value.length === 0 && efficiency.value.score < 65) return efficiency.value.detourDetail || "可能繞路";
   return "";
 });
 
@@ -4271,7 +4288,9 @@ function onAlertAction(key: "rain-swap") {
           :day-cost="currentDayCost"
           :trip-cost-twd="tripCostTwd"
           :has-route-suggestion="routeSuggestion.hasImprovement && !routeSuggestionDismissed && !isReadonly"
+          :unlocated-count="unlocatedStopIndices.length"
           @adjust="showAdjustDaySheet = true"
+          @locate="locateFirstUnlocatedStop"
         >
           <template #alerts>
             <PlannerSanityAlerts
