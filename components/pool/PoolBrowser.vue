@@ -579,7 +579,7 @@ onBeforeUnmount(() => {
         <span class="font-mono-num text-label text-[#736862]">{{ weeklyPicks.length }} 個</span>
       </div>
 
-      <div class="mt-2.5 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+      <div class="mt-2.5 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
         <PoolFeaturedCard
           v-for="p in visibleWeeklyPicks"
           :key="`weekly-${p.id}`"
