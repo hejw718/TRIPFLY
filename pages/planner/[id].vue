@@ -3786,6 +3786,12 @@ const weatherAlert = computed(() =>
 const allDayAlerts = computed<SanityAlert[]>(() =>
   weatherAlert.value ? [...daySanityAlerts.value, weatherAlert.value] : daySanityAlerts.value,
 );
+// 摘要條下的健檢警告：排太滿時只留收班的「太晚」；摘要條已放「先補定位」時不再重複「尚未取得真實座標」
+const summaryBarAlerts = computed(() => {
+  if (dayOverfull.value) return allDayAlerts.value.filter((a) => a.id !== "too-late" || a.detail.includes("收班"));
+  if (unlocatedStopIndices.value.length > 0) return allDayAlerts.value.filter((a) => a.id !== "unlocated");
+  return allDayAlerts.value;
+});
 function onAlertAction(key: "rain-swap") {
   if (key === "rain-swap") applyRainSwap();
 }
@@ -4323,7 +4329,7 @@ function onAlertAction(key: "rain-swap") {
           <template #alerts>
             <PlannerSanityAlerts
               embedded
-              :alerts="dayOverfull ? allDayAlerts.filter((a) => a.id !== 'too-late' || a.detail.includes('收班')) : allDayAlerts"
+              :alerts="summaryBarAlerts"
               @jump-stop="jumpToAlertStop"
               @action="onAlertAction"
               @remove-stop="removePlaceAt"

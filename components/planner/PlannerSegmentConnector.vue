@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
@@ -7,7 +8,7 @@ import { formatDurationShortZh } from "~/utils/routeMath";
 import type { SegmentOverride } from "~/types/travel";
 import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
 
-defineProps<{
+const props = defineProps<{
   idx: number;
   segment: ResolvedSegmentDisplay | null;
   roughEstimate?: boolean;
@@ -17,6 +18,9 @@ defineProps<{
   ticketLabel?: string | null;
   naverUrl?: string | null;
 }>();
+// 這段本身就沒定位（兩站座標重疊）：方式名已寫「尚未定位」，
+// 不再顯示假的「0 分 · 0.0km」與括號裡的補貼說明（站卡上已寫怎麼補定位）
+const unlocatedSegment = computed(() => /^尚未定位/.test(props.segment?.modeShort || ""));
 defineEmits<{
   open: [idx: number];
   /** mode 為 undefined 時代表「恢復自動」 */
@@ -61,15 +65,15 @@ defineEmits<{
       >
         <span>{{ segment?.modeShort }}</span>
       </span>
-      <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#736862] sm:order-none sm:w-auto sm:min-w-[140px] sm:flex-[1_1_140px]">
-        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="roughEstimate">（尚未定位，車程粗估）</template><template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
+      <span v-if="!unlocatedSegment" class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#736862] sm:order-none sm:w-auto sm:min-w-[140px] sm:flex-[1_1_140px]">
+        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="roughEstimate">（車程粗估）</template><template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
       </span>
       <span
         v-if="ticketLabel"
         class="text-mini order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium sm:order-none"
         :class="ticketLabel === '單程票' ? 'bg-[#F2EDE4] text-[#736862]' : 'bg-[#DCEFE0] text-[#385347]'"
       >{{ ticketLabel }}</span>
-      <span v-if="segment?.routeNote" class="text-desc order-4 w-full min-w-0 break-words text-[#736862]" data-testid="segment-route-note">{{ segment.routeNote }}</span>
+      <span v-if="segment?.routeNote && !unlocatedSegment" class="text-desc order-4 w-full min-w-0 break-words text-[#736862]" data-testid="segment-route-note">{{ segment.routeNote }}</span>
       <span v-if="!readonly" aria-hidden="true" class="order-2 ml-auto shrink-0 px-1 text-[#A89C90] sm:order-none">✎</span>
       <a
         v-else-if="naverUrl"

@@ -57,7 +57,7 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
             class="inline-flex items-center rounded-full border border-[#3D2C24]/35 bg-[#F5E6C4] px-2 py-0.5 text-mini font-bold text-[#3D2C24] hover:border-[#3D2C24]"
             @click="emit('locate')"
           >先補定位</button>
-          <span aria-hidden="true">・</span>{{ unlocatedCount }} 站還沒定位，順路分數先不算
+          <span aria-hidden="true">・</span>{{ unlocatedCount }} 站還沒定位
         </template>
         <template v-else>
           <span
