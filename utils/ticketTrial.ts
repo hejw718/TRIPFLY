@@ -312,19 +312,20 @@ function buildVerdict(draft: {
   }
   if (kind === 'rental-car') {
     return {
-      verdict: `涵蓋 ${coveredCount} 段自駕移動，油錢、過路費與停車費另計。`,
+      // 段數由下方「涵蓋 N 段移動」展開鈕顯示，這句不再重複寫
+      verdict: '自駕路段都用這台車，油錢、過路費與停車費另計。',
       verdictTone: 'worth',
     }
   }
   if (kind === 'airport-transfer') {
     return {
-      verdict: `涵蓋 ${coveredCount} 段機場往返，多人同行或紅眼班機比較省事。`,
+      verdict: '機場往返用得到，多人同行或紅眼班機比較省事。',
       verdictTone: 'close',
     }
   }
   if (isStoredValueCard(pass)) {
     return {
-      verdict: `這趟有 ${coveredCount} 段會用到，先儲值逐段扣款就好，不用先算回本。`,
+      verdict: '先儲值逐段扣款就好，不用先算回本。',
       verdictTone: 'worth',
     }
   }

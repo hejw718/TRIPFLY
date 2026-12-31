@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PencilIcon from "~/components/ui/PencilIcon.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import { formatDurationZh } from "~/utils/routeMath";
@@ -242,8 +243,8 @@ const noteLines = computed(() => toNoteLines(props.note))
         <slot />
       </div>
     </div>
-    <!-- 編輯一律用「✎」（跟交通段同一個符號），不再寫「✏️ 調整」 -->
-    <button v-if="!readonly" type="button" aria-label="調整" class="btn-icon-sm absolute right-1 top-1 z-10 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]" @click="$emit('open', idx)"><span aria-hidden="true">✎</span></button>
+    <!-- 編輯一律用 PencilIcon（跟交通段同一個圖示），不再寫「✏️ 調整」 -->
+    <button v-if="!readonly" type="button" aria-label="調整" class="btn-icon-sm absolute right-1 top-1 z-10 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]" @click="$emit('open', idx)"><PencilIcon :size="16" /></button>
   </div>
 </div>
 </template>

@@ -1,8 +1,8 @@
 import type { Place } from '~/types/travel'
-import { calculateDistanceKm } from '~/utils/routeMath'
+import { calculateDistanceKm, UNLOCATED_SUMMARY_RE } from '~/utils/routeMath'
 
-/** 簡介裡標記「還沒定位」的寫法（匯入、手動新增的站） */
-export const UNLOCATED_SUMMARY_RE = /座標暫設|尚未定位|還沒定位/
+// 規則放在 routeMath（路程估算也要用），這裡轉出去給規劃器、出門手冊
+export { UNLOCATED_SUMMARY_RE }
 
 /**
  * 這站還沒有真的座標：簡介標記暫設，或跟前一站座標重疊（暫套前一站座標；

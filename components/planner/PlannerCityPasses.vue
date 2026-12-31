@@ -4,7 +4,7 @@
 import type { ItineraryPassItem } from "~/types/travel";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { normalizeTicketUrl } from "~/utils/sharedLinks";
-import { classifyPass } from "~/utils/ticketBinding";
+import { classifyPass, passOwnedLabel } from "~/utils/ticketBinding";
 
 export interface CityPassRow {
   pass: ItineraryPassItem;
@@ -35,13 +35,11 @@ const { trackEvent } = useAnalytics();
 
 <template>
   <div class="doodle-card-sm p-5 space-y-3.5">
-      <div class="border-b border-[#EDE6DA] pb-2.5 space-y-1">
+      <!-- 按鈕已寫「已買」「在 D1 標出…」，不再加一句教學 -->
+      <div class="border-b border-[#EDE6DA] pb-2.5">
         <h2 class="text-mini font-semibold text-[#736862]">
           {{ cityLabel }}常用票券
         </h2>
-        <p class="text-desc text-[#736862]">
-          買好就按「已買」，再標出用在哪天。
-        </p>
       </div>
 
       <ul class="divide-y divide-[#EDE6DA]">
@@ -119,8 +117,7 @@ const { trackEvent } = useAnalytics();
               :aria-pressed="owned"
               @click="emit('toggleOwned', pass.id)"
             >
-              <!-- 租車不是「套票」：寫「已訂好」 -->
-              {{ classifyPass(pass) === "rental-car" ? (owned ? "✓ 已訂好" : "已訂好") : (owned ? "✓ 已買" : "已買") }}
+              {{ passOwnedLabel(classifyPass(pass), owned) }}
             </button>
             <button
               v-if="!readonly"

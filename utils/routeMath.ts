@@ -263,11 +263,26 @@ export function specificTransitLabel(from: Place, to: Place, storedLabel: string
   return est.isVerified && est.modeLabel !== '大眾運輸' ? est.modeLabel : storedLabel
 }
 
+/** 簡介裡標記「還沒定位」的寫法（匯入、手動新增的站）；unlocatedStop.ts 轉出去共用 */
+export const UNLOCATED_SUMMARY_RE = /座標暫設|尚未定位|還沒定位/
+
+const UNLOCATED_ESTIMATE: TravelEstimate = {
+  distanceKm: 0,
+  minutes: 0,
+  modeLabel: '尚未定位（可補貼 Google Maps 連結）',
+  isVerified: false,
+  isCapped: false
+}
+
 export function estimateTravelMinutes(
   from: Place,
   to: Place,
   mode: 'transit' | 'car' | 'taxi' = 'transit'
 ): TravelEstimate {
+  // 任一端還沒定位（座標是借前一站的）：進站、出站兩段都算不出來，不拿借來的座標編路程
+  if (from.id !== to.id && (UNLOCATED_SUMMARY_RE.test(from.summary || '') || UNLOCATED_SUMMARY_RE.test(to.summary || ''))) {
+    return { ...UNLOCATED_ESTIMATE }
+  }
   // 座標異常（經緯度互換、0,0、超出範圍，常見於地圖搜尋回傳錯誤座標）：
   // 不做任何距離推算，直接回傳待確認的上限估算。
   if (!isValidCoords(from.lat, from.lng) || !isValidCoords(to.lat, to.lng)) {
@@ -398,13 +413,7 @@ export function estimateTravelMinutes(
 
   // 兩站座標幾乎重疊（多半是手動自訂地點尚未定位，暫套了前一站座標）：不假裝步行 5 分鐘，也不多扣移動時間
   if (straightKm < 0.01 && from.id !== to.id) {
-    return {
-      distanceKm: 0,
-      minutes: 0,
-      modeLabel: '尚未定位（可補貼 Google Maps 連結）',
-      isVerified: false,
-      isCapped: false
-    }
+    return { ...UNLOCATED_ESTIMATE }
   }
 
   // 實際道路迂迴已含在 roadKm（直線 × 1.35），以下分鐘估算沿用 roadKm；

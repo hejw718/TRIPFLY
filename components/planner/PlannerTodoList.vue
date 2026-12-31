@@ -92,10 +92,9 @@ function applyTemplate() {
 <template>
   <div id="trip-todos" class="paper-panel p-5 sm:p-6 space-y-3" data-testid="trip-todos">
     <div class="flex items-baseline justify-between gap-2">
-      <h3 class="text-card font-bold text-[#3D2C24]">🔒 代辦清單</h3>
+      <h3 class="text-card font-bold text-[#3D2C24]">代辦清單</h3>
       <span v-if="todos.length" class="text-desc font-mono-num text-[#736862]">完成 {{ doneCount }}／{{ todos.length }}</span>
     </div>
-    <p class="text-desc text-[#736862]">出發前要辦的事。跟私人備註一樣，只有你和共編旅伴看得到。</p>
 
     <ul v-if="todos.length" class="divide-y divide-[#EDE6DA]">
       <li v-for="t in todos" :key="t.id" class="flex items-center gap-2 py-1.5">
@@ -128,7 +127,7 @@ function applyTemplate() {
         :maxlength="TODO_MAX_CHARS"
         enterkeyhint="done"
         aria-label="新增代辦"
-        placeholder="例如：換日圓、預約 USJ 快速通關"
+        placeholder="例如：換外幣、買網卡、訂餐廳"
         @keydown.enter="onEnter"
       />
       <button

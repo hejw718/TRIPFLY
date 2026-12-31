@@ -9,7 +9,7 @@ import {
   scheduledDayNumbersByName,
   scheduledDaysOf,
 } from '~/utils/stopPlacement'
-import { flightSummaryLabel, tripReadinessIssues } from '~/utils/tripReadiness'
+import { tripReadinessIssues } from '~/utils/tripReadiness'
 import { makePlace, makeState } from './fixtures'
 
 // 釜山由東到西：海雲台 → 廣安里 → 西面 → 南浦洞 → 甘川洞
@@ -208,7 +208,7 @@ describe('tripReadinessIssues：STEP 4 出發前檢查', () => {
     expect(issues.map((i) => i.title)).toEqual([
       '「甘川洞文化村」排了 2 次',
       'D2 排到 23:20',
-      '第 2 晚還沒有住宿',
+      'D2 晚上還沒住宿',
     ])
     expect(issues[0].goTo).toEqual({ step: 3, dayIndex: 1 })
     expect(issues[2].goTo).toEqual({ step: 2 })
@@ -223,11 +223,5 @@ describe('tripReadinessIssues：STEP 4 出發前檢查', () => {
       hotels: [],
     })
     expect(issues.map((i) => i.title)).toEqual(['D1 排到 隔天 01:10', '還沒填住宿'])
-  })
-
-  it('有填班號才算「航班已填」', () => {
-    expect(flightSummaryLabel({ arrivalTime: '14:00', departureTime: '14:00' })).toBe('航班時間預估')
-    expect(flightSummaryLabel({ arrivalTime: '14:00', departureTime: '14:00', returnFlightNo: 'BR169' })).toBe('航班已填')
-    expect(flightSummaryLabel(undefined)).toBe('')
   })
 })

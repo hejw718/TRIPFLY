@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { makePlace } from './fixtures'
 import { firstUnlocatedStopIndex, isUnlocatedStopAt } from '~/utils/unlocatedStop'
 import { buildPlaceSearchLink } from '~/utils/placeMapLink'
+import { estimateTravelMinutes } from '~/utils/routeMath'
+import { isUnlocatedSegmentLabel } from '~/utils/segmentDisplay'
+import { collectPendingLiveSegments } from '~/utils/liveTransit'
 
 describe('還沒定位的站', () => {
   const shuri = makePlace('shuri', 26.217, 127.7195, { name: '首里城', summary: '' })
@@ -48,5 +51,29 @@ describe('第一個沒定位的站', () => {
     const isPh = (p: { id: string }) => p.id.startsWith('hotel-placeholder')
     expect(firstUnlocatedStopIndex([hotel, a, b], isPh)).toBe(2)
     expect(firstUnlocatedStopIndex([hotel, a], isPh)).toBe(-1)
+  })
+})
+
+describe('沒定位的站：進站、出站兩段都不編路程', () => {
+  const shuri = makePlace('shuri', 26.217, 127.7195, { name: '首里城', summary: '' })
+  const noodle = makePlace('noodle', 26.217, 127.7195, {
+    name: '巷弄裡的沖繩麵',
+    summary: '從貼上的行程匯入（尚未定位，可補貼 Google Maps 連結取得精準路線）。',
+  })
+  const hotel = makePlace('hotel', 26.2146, 127.6792, { name: '沖繩飯店', summary: '' })
+
+  it('從沒定位的站出發那段也是 0 分、路程待確認（以前會拿借來的座標算出 15 分）', () => {
+    const out = estimateTravelMinutes(noodle, hotel, 'car')
+    expect(out.minutes).toBe(0)
+    expect(out.distanceKm).toBe(0)
+    expect(isUnlocatedSegmentLabel(out.modeLabel)).toBe(true)
+    expect(isUnlocatedSegmentLabel(estimateTravelMinutes(shuri, noodle, 'car').modeLabel)).toBe(true)
+    expect(isUnlocatedSegmentLabel(estimateTravelMinutes(shuri, hotel, 'car').modeLabel)).toBe(false)
+  })
+
+  it('即時路況不拿借來的座標去查', () => {
+    const pending = collectPendingLiveSegments([shuri, noodle, hotel], undefined, 'car', {})
+    expect(pending.car).toHaveLength(0)
+    expect(collectPendingLiveSegments([shuri, hotel], undefined, 'car', {}).car).toHaveLength(1)
   })
 })

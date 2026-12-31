@@ -11,6 +11,8 @@ defineProps<{
   swapBatchCount: number;
   rainSwapCount: number;
   hasRouteImprovement: boolean;
+  /** 這天還沒定位的站數：有的話順不順還不知道，不說「已經很順」 */
+  unlocatedCount?: number;
   /** 可以整天對調的其他天（早上出發、晚上住宿都一樣） */
   daySwapTargets: Array<{ dayNumber: number; title: string }>;
   /** 自動排的行程：手機版在最下面放「整趟重排」（桌機在底部天數列，手機那裡要滑才看得到） */
@@ -98,7 +100,8 @@ defineEmits<{
           </button>
         </div>
       </div>
-      <p v-if="!overfull && !hasRouteImprovement && swapBatchCount > 0" class="text-desc text-[#736862]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
+      <!-- 只說狀態；「換一批」上面就有按鈕，不再寫一次 -->
+      <p v-if="!overfull && !hasRouteImprovement && !unlocatedCount && swapBatchCount > 0" class="text-desc text-[#736862]">今天順序已經很順、時間也走得完。</p>
       <!-- 整趟的動作跟上面「今天」的分開：隔一條線、標題寫明換掉每一天 -->
       <div v-if="canRegenerate" class="border-t border-[#EDE6DA] pt-3 sm:hidden">
         <button

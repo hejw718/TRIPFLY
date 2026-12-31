@@ -30,7 +30,7 @@ defineProps<{ event: FlightTimelineEvent }>()
           <span v-if="event.detail" class="ml-1.5 font-normal text-[#3D2C24]">・{{ event.detail }}</span>
         </p>
       </div>
-      <p v-if="event.note" class="text-mini text-[#736862]">
+      <p v-if="event.note" class="text-desc text-[#736862]">
         {{ event.note }}
       </p>
     </div>

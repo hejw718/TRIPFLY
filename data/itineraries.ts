@@ -448,7 +448,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       {
         id: 'pass-shikoku-car',
         kind: 'rental-car',
-        name: '高松機場自駕租車比價（含中文導航）',
+        name: '高松機場自駕租車（含中文導航）',
         provider: 'Trip.com',
         tag: '4 人以上家族推薦',
         useDays: '全程彈性',
@@ -690,7 +690,7 @@ export const PUBLIC_ITINERARIES: PublicItinerary[] = [
       {
         id: 'pass-okinawa-car',
         kind: 'rental-car',
-        name: '沖繩那霸機場租車比價（含中文導航）',
+        name: '沖繩那霸機場租車（含中文導航）',
         provider: 'Trip.com',
         tag: '家族親子首選',
         useDays: 'Day 1 – Day 4',

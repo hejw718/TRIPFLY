@@ -204,7 +204,7 @@ const BASE_CITY_PASSES: Record<BaseCityId, ItineraryPassItem[]> = {
     {
       id: 'pass-okinawa-car',
       kind: 'rental-car',
-      name: '沖繩那霸機場租車比價（含中文導航）',
+      name: '沖繩那霸機場租車（含中文導航）',
       provider: 'Trip.com',
       tag: '家族親子首選',
       useDays: '全程通用',
@@ -237,7 +237,7 @@ const BASE_CITY_PASSES: Record<BaseCityId, ItineraryPassItem[]> = {
     {
       id: 'pass-shikoku-car',
       kind: 'rental-car',
-      name: '高松機場自駕租車比價（含中文導航）',
+      name: '高松機場自駕租車（含中文導航）',
       provider: 'Trip.com',
       tag: '4 人以上家族推薦',
       useDays: '全程彈性',
@@ -280,7 +280,7 @@ const BASE_CITY_PASSES: Record<BaseCityId, ItineraryPassItem[]> = {
     {
       id: 'pass-hokkaido-car',
       kind: 'rental-car',
-      name: '北海道租車比價（含中文導航）',
+      name: '北海道租車（含中文導航）',
       provider: 'Trip.com',
       tag: '自駕首選',
       useDays: '全程彈性',
@@ -293,7 +293,7 @@ const BASE_CITY_PASSES: Record<BaseCityId, ItineraryPassItem[]> = {
     {
       id: 'pass-jeju-car',
       kind: 'rental-car',
-      name: '濟州島自駕租車比價',
+      name: '濟州島自駕租車',
       provider: 'Trip.com',
       tag: '環島推薦',
       useDays: '全程彈性',
@@ -355,7 +355,7 @@ function rentalCar(id: string, place: string, price: string, reason: string): It
   return {
     id,
     kind: 'rental-car',
-    name: `${place}租車比價（含中文導航）`,
+    name: `${place}租車（含中文導航）`,
     provider: 'Trip.com',
     tag: '自駕首選',
     useDays: '全程通用',

@@ -2,6 +2,7 @@
 import LoadingSpinner from '~/components/ui/LoadingSpinner.vue'
 import { decodePlannerSharePayload, formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
 import { buildTripExportModel } from '~/utils/tripExportModel'
+import { carRentalTimesText } from '~/utils/carRentalText'
 import type { PlannerState } from '~/types/travel'
 
 definePageMeta({
@@ -224,7 +225,7 @@ onMounted(async () => {
               {{ model.carRental.company || '自駕租車' }}・{{ model.carRental.pickupLocation }}
             </p>
             <p class="text-[#525252]">
-              取還車：{{ model.carRental.pickupTime }} – {{ model.carRental.returnTime }}
+              {{ carRentalTimesText(model.carRental) }}
               <span v-if="model.carRental.note">・{{ model.carRental.note }}</span>
             </p>
           </div>

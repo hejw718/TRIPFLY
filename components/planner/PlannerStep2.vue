@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { carRentalTimesText } from "~/utils/carRentalText";
+import { uncoveredHotelNights, uncoveredNightsText } from "~/utils/tripReadiness";
+import PencilIcon from "~/components/ui/PencilIcon.vue";
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 // STEP 2：同行成員、去回程航班、住宿與租車／機場交通（自規劃器主檔拆出）
 // 只負責畫面；改資料的動作（清除航班、加飯店、清除租車…）由規劃器處理，透過事件呼叫。
@@ -104,23 +107,10 @@ function saveEditHotelStay() {
 }
 
 // 哪幾晚還沒有住宿（最後一天回程不算）：只在已經填了至少一間時提醒，連續的晚上合成一段
+// 算法與文字跟第 4 步待確認清單共用（utils/tripReadiness.ts）
 const unbookedNightsText = computed(() => {
   if (props.allHotels.length === 0) return "";
-  const nights = Math.max(0, props.state.days.length - 1);
-  const gaps: number[] = [];
-  for (let n = 1; n <= nights; n++) {
-    if (!props.allHotels.some((h) => h.checkInDay <= n && n < h.checkOutDay)) gaps.push(n);
-  }
-  if (gaps.length === 0) return "";
-  const ranges: string[] = [];
-  let from = gaps[0];
-  for (let i = 1; i <= gaps.length; i++) {
-    if (gaps[i] === gaps[i - 1] + 1) continue;
-    const to = gaps[i - 1];
-    ranges.push(from === to ? `D${from}` : `D${from}–D${to}`);
-    from = gaps[i];
-  }
-  return `${ranges.join("、")} 晚上還沒住宿`;
+  return uncoveredNightsText(uncoveredHotelNights(props.state.days.length, props.allHotels));
 });
 
 const { trackEvent } = useAnalytics();
@@ -381,7 +371,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               : 'btn-subtle btn-h-sm'"
             @click="toggleFlightDetails"
           >
-            <span v-if="hasBookedFlight" aria-hidden="true">✎</span>
+            <PencilIcon v-if="hasBookedFlight" :size="16" />
             <template v-else>＋ 填班號</template>
           </button>
         </div>
@@ -589,7 +579,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 :aria-label="`調整 ${stay.place.name}`"
                 class="btn-icon-sm shrink-0 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]"
                 @click="startEditHotelStay(stay)"
-              ><span aria-hidden="true">✎</span></button>
+              ><PencilIcon :size="16" /></button>
             </div>
 
             <!-- 編輯：飯店本身、入住退房、備註、訂房資料、移除，都收在同一塊 -->
@@ -788,7 +778,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                   {{ state.carRental.company || "自駕租車" }}
                 </p>
                 <p class="min-w-0 break-words font-mono-num text-desc text-[#736862]">
-                  {{ state.carRental.pickupLocation }} · {{ state.carRental.pickupTime }}–{{ state.carRental.returnTime }}
+                  {{ [state.carRental.pickupLocation, carRentalTimesText(state.carRental, ' · ')].filter(Boolean).join(' · ') }}
                 </p>
                 <p v-if="state.carRental.note" class="min-w-0 break-words text-desc text-[#736862]">
                   {{ state.carRental.note }}
@@ -812,7 +802,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 aria-label="調整租車"
                 class="btn-icon-sm shrink-0 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]"
                 @click="showCarEditor = true"
-              ><span aria-hidden="true">✎</span></button>
+              ><PencilIcon :size="16" /></button>
             </template>
           </div>
 

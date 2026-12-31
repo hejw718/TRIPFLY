@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
-// 第 4 步票券區：「主力跨城交通（擇一）」與「票券與行前準備」（補漏票券、單點門票、
+// 第 4 步票券區：「主力跨城交通（擇一）」與「票券與 eSIM」（補漏票券、單點門票、
 // eSIM、租車等必備工具、未回本票券）。從 pages/planner/[id].vue 拆出，畫面與行為不變；
 // 哪張券放哪一區由頁面算好傳入，已購買／來源／憑證網址的修改透過事件交回頁面。
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
@@ -106,14 +106,15 @@ function track(offerId: string, provider: string) {
   </template>
 </section>
 
-<!-- 票券與行前準備：主力交通沒涵蓋的單日／補漏票券，加上 eSIM、租車等出發前要備好的；未回本收合在底部 -->
+<!-- 票券與 eSIM：主力交通沒涵蓋的單日／補漏票券，加上 eSIM、租車等出發前要備好的；未回本收合在底部 -->
 <section
   v-if="supplementRows.length > 0 || singleTickets.length > 0 || notWorthRows.length > 0 || esimGroups.length > 0 || essentialRows.length > 0"
   class="paper-panel p-5 sm:p-6 space-y-3"
 >
+  <!-- 分頁已經寫「票券與 eSIM」：上面沒有主力交通卡時不再重複標題，只留說明 -->
   <div class="border-b border-[#DDD3C4] pb-3">
-    <h3 class="text-section font-bold text-[#3D2C24]">票券與行前準備</h3>
-    <p class="text-desc text-[#736862] mt-1">主力交通沒涵蓋到的門票、車票，加上出發前要先備好的</p>
+    <h3 v-if="primaryRows.length > 0 || alternativeRows.length > 0" class="text-section font-bold text-[#3D2C24] mb-1">其他票券與 eSIM</h3>
+    <p class="text-desc text-[#736862]">主力交通沒涵蓋的門票、車票，還有 eSIM、租車這類出發前要先訂的</p>
   </div>
   <div class="divide-y divide-[#DDD3C4]">
     <Step4PassCard
@@ -167,7 +168,7 @@ function track(offerId: string, provider: string) {
           <span class="font-mono-num rounded-full bg-[#DCEFE0] px-2.5 py-0.5 font-bold text-[#3D2C24]">eSIM</span>
           <span class="text-[#B84A27] font-semibold">出發前先買</span>
         </div>
-        <h4 class="text-card font-bold text-[#3D2C24]">{{ group.country }} eSIM 先買好</h4>
+        <h4 class="text-card font-bold text-[#3D2C24]">{{ group.country }} eSIM</h4>
         <p class="text-desc text-[#736862]">手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。</p>
       </div>
       <AffiliateCompareButtons

@@ -555,7 +555,15 @@ export function usePlannerPasses(options: {
           : `依行程試算，建議再購買 ${recommendedCount} 張票券`,
       );
     } else if (ownedCount === 0) {
-      parts.push("依行程試算，這趟單買車票／門票就好，不用先買周遊券");
+      // 自駕行程下面會列「建議買」的租車：摘要要對得上，不能寫成「單買車票就好」
+      const needsRentalCar = ticketTrial.value.rows.some(
+        (row) => row.kind === "rental-car" && row.coveredCount > 0 && row.status !== "owned",
+      );
+      parts.push(
+        needsRentalCar
+          ? "依行程試算，這趟先訂好租車，不用另買周遊券"
+          : "依行程試算，這趟不用先買周遊券，車票、門票單買就好",
+      );
     }
     return parts.join("；") + "。";
   });

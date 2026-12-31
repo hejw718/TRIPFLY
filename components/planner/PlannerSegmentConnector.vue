@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PencilIcon from "~/components/ui/PencilIcon.vue";
 import { computed } from "vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
@@ -9,7 +10,8 @@ import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
 const props = defineProps<{
   idx: number;
   segment: ResolvedSegmentDisplay | null;
-  roughEstimate?: boolean;
+  /** 只能粗估的原因，例如「住宿還沒填」 */
+  roughReason?: string | null;
   hasPass: boolean;
   readonly: boolean;
   accountingSuffix?: string;
@@ -62,7 +64,7 @@ defineEmits<{
         <span>{{ segment?.modeShort }}</span>
       </span>
       <span v-if="!unlocatedSegment" class="text-desc min-w-0 flex-1 break-words font-mono-num text-[#736862]">
-        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="roughEstimate">（車程粗估）</template><template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
+        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="roughReason">（{{ roughReason }}）</template><template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
       </span>
       <span v-else class="text-desc min-w-0 flex-1 text-[#736862]">沒算進時間</span>
       <span
@@ -71,7 +73,7 @@ defineEmits<{
         :class="ticketLabel === '單程票' ? 'bg-[#F2EDE4] text-[#736862]' : 'bg-[#DCEFE0] text-[#4A6B5D]'"
       >{{ ticketLabel }}</span>
       <span v-if="segment?.routeNote && !unlocatedSegment" class="text-desc order-4 w-full min-w-0 break-words text-[#736862]" data-testid="segment-route-note">{{ segment.routeNote }}</span>
-      <span v-if="!readonly" aria-hidden="true" class="ml-auto shrink-0 px-1 text-[#736862]">✎</span>
+      <span v-if="!readonly" aria-hidden="true" class="ml-auto inline-flex shrink-0 px-1 text-[#736862]"><PencilIcon /></span>
       <a
         v-else-if="naverUrl"
         :href="naverUrl"

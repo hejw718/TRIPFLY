@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// 規劃器 Step 4「分享複製連結」獨立元件：
+// 規劃器 Step 4「送一份讓他自己改」獨立元件：
 // 產生 30 天有效唯讀快照短網址（/s/8碼），可自動附帶「原本 vs 調順後」差異對照與整理者一句話。
 import { computed, onMounted, ref, watch } from 'vue'
 import type { PlannerState } from '~/types/travel'
+import ChevronIcon from '~/components/ui/ChevronIcon.vue'
 import { copyText } from '~/utils/clipboard'
 import { formatDurationZh } from '~/utils/routeMath'
 import {
@@ -17,6 +18,8 @@ const props = defineProps<{
 }>()
 
 const { trackEvent } = useAnalytics()
+// Threads 來源標記是站方追 GA 用的，一般使用者看不懂，只給管理員
+const { isAdmin } = useAuth()
 const expanded = ref(false)
 const includeDiff = ref(true)
 const appendThreadsRef = ref(false)
@@ -125,38 +128,54 @@ async function copyExisting() {
 
 <template>
   <div class="border-b border-dashed border-[#D9CFC0] py-3.5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- 手機說明在上、按鈕在下，不把說明擠成窄窄一欄 -->
+    <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       <div class="min-w-0 flex-1">
-        <p class="text-card font-bold text-[#3D2C24]">分享複製連結</p>
+        <p class="text-card font-bold text-[#3D2C24]">送一份讓他自己改</p>
         <p class="mt-0.5 text-desc text-[#736862]">
-          產生 30 天有效短網址給對方複製成自己的行程，不影響這份原稿、也不會公開到首頁。
+          對方拿到自己的一份，怎麼改都不會動到你的行程。連結 30 天有效，不會公開。
         </p>
       </div>
-      <div class="flex shrink-0 items-center gap-2">
+      <div class="flex shrink-0 flex-wrap items-center gap-2">
         <button
           type="button"
-          class="text-mini h-9 rounded-full border border-[#3D2C24]/20 bg-[#FAF8F3] px-3 font-semibold text-[#54473F] transition-colors hover:border-[#3D2C24]/50"
-          :disabled="disabled || totalStops === 0"
-          @click="expanded = !expanded"
-        >
-          {{ expanded ? '收合選項' : '附差異與備註' }}
-        </button>
-        <button
-          type="button"
-          class="text-desc h-9 shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-4 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24] disabled:cursor-not-allowed disabled:opacity-50"
+          class="btn-subtle btn-h-sm"
           :disabled="creating || disabled || totalStops === 0"
           @click="createAndCopyLink"
         >
-          {{ creating ? '產生中…' : copied ? '✓ 已複製短網址' : '產生複製連結' }}
+          {{ creating ? '產生中…' : copied ? '✓ 已複製' : '複製副本連結' }}
+        </button>
+        <button
+          type="button"
+          class="btn-h-sm px-2 font-semibold text-[#4A6B5D] hover:underline underline-offset-2 disabled:opacity-50"
+          :aria-expanded="expanded"
+          :disabled="disabled || totalStops === 0"
+          @click="expanded = !expanded"
+        >
+          附上一句話<ChevronIcon :open="expanded" />
         </button>
       </div>
     </div>
 
-    <!-- 展開選項：差異對照開關、給對方的一句話、Threads 追蹤短參數 -->
+    <!-- 展開：給對方的一句話、改了哪裡的對照（有調過才出現）；Threads 標記只給管理員 -->
     <div
       v-if="expanded"
       class="mt-3 space-y-2.5 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5"
     >
+      <div>
+        <label for="share-copy-note" class="block text-desc font-semibold text-[#3D2C24]">
+          給對方的一句話（選填）
+        </label>
+        <textarea
+          id="share-copy-note"
+          v-model="shareNote"
+          rows="2"
+          maxlength="200"
+          placeholder="例如：我把第 2 天改順路了，你再看看。"
+          class="mt-1 w-full rounded-xl border border-[#D9CFC0] bg-white px-3 py-2 text-[16px] leading-snug text-[#3D2C24] placeholder:text-[#9A8F86] focus:border-[#4A6B5D] focus:outline-none sm:text-desc"
+        />
+      </div>
+
       <label
         v-if="autoDiff"
         class="flex cursor-pointer items-start gap-2.5 text-desc text-[#3D2C24]"
@@ -167,45 +186,29 @@ async function copyExisting() {
           class="mt-1 h-4 w-4 shrink-0 accent-[#4A6B5D]"
         />
         <span>
-          <strong class="font-bold">附上「原本 vs 調順後」差異對照</strong>
+          附上改了哪裡
           <span class="ml-1.5 inline-block rounded-full bg-[#DCEFE0] px-2 py-px font-mono-num text-mini font-semibold text-[#3D2C24]">
             {{ diffSummaryText }}
           </span>
         </span>
       </label>
-      <p v-else class="text-mini text-[#736862]">
-        目前行程與剛打開時站序相同；若有在步驟三調順或增減站點，分享時會自動附上前後差異對照。
-      </p>
 
-      <div>
-        <label class="block text-mini font-semibold text-[#54473F]">
-          給對方的一句話（選填，最多 200 字）
-        </label>
-        <textarea
-          v-model="shareNote"
-          rows="2"
-          maxlength="200"
-          placeholder="例如：幫你把 D2 折返拉直，廣安里排到傍晚看夕陽比較順。"
-          class="mt-1 w-full rounded-xl border border-[#D9CFC0] bg-white px-3 py-2 text-[16px] leading-snug text-[#3D2C24] placeholder:text-[#9A8F86] focus:border-[#4A6B5D] focus:outline-none sm:text-desc"
-        />
-      </div>
-
-      <label class="flex cursor-pointer items-center gap-2 text-mini text-[#54473F]">
+      <label v-if="isAdmin" class="flex cursor-pointer items-center gap-2 text-desc text-[#736862]">
         <input
           v-model="appendThreadsRef"
           type="checkbox"
           class="h-4 w-4 shrink-0 accent-[#4A6B5D]"
         />
-        <span>網址尾端附上 Threads 來源標記（<code class="font-mono-num">?r=th</code>，方便 GA 追蹤）</span>
+        <span>管理員：網址加 Threads 來源標記（<code class="font-mono-num">?r=th</code>）</span>
       </label>
     </div>
 
-    <p v-if="shareUrl" class="mt-2 flex flex-wrap items-center gap-2 text-mini">
+    <p v-if="shareUrl" class="mt-2 flex flex-wrap items-center gap-2 text-desc">
       <a
         :href="shareUrl"
         target="_blank"
         rel="noopener noreferrer"
-        class="font-mono-num font-semibold text-[#4A6B5D] underline underline-offset-2"
+        class="min-w-0 break-all font-mono-num font-semibold text-[#4A6B5D] underline underline-offset-2"
       >
         {{ shareUrl }}
       </a>
@@ -217,6 +220,6 @@ async function copyExisting() {
         {{ copied ? '✓ 已複製' : '再複製一次' }}
       </button>
     </p>
-    <p v-if="errorText" class="mt-1.5 text-mini text-[#B84A27]">{{ errorText }}</p>
+    <p v-if="errorText" class="mt-1.5 text-desc text-[#B84A27]">{{ errorText }}</p>
   </div>
 </template>

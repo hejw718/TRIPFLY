@@ -31,6 +31,15 @@ export function classifyPass(
   return 'transport-pass'
 }
 
+// 「已買」按鈕文字：租車不是買票，寫「已訂好」。第 3 步票券抽屜與第 4 步票券卡共用，兩邊才會一致。
+export function passOwnedWord(kind: ItineraryPassKind): string {
+  return kind === 'rental-car' ? '已訂好' : '已買'
+}
+
+export function passOwnedLabel(kind: ItineraryPassKind, owned: boolean): string {
+  return owned ? `✓ ${passOwnedWord(kind)}` : passOwnedWord(kind)
+}
+
 export function shortPassName(pass: Pick<ItineraryPassItem, 'id' | 'name'>): string {
   // 先看實際顯示名稱再看 id：id 可能留著舊產品名，先比 id 會讓時間軸跟票券卡寫不一樣。
   const patterns: Array<[RegExp, string]> = [

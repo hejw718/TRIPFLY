@@ -6,6 +6,7 @@ const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/plan
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import type { buildTicketTrial } from "~/utils/ticketTrial";
 import type { DirectTicketLink } from "~/config/affiliates";
+import { passOwnedLabel, passOwnedWord } from "~/utils/ticketBinding";
 
 type TicketTrial = ReturnType<typeof buildTicketTrial>;
 type TicketTrialRow = TicketTrial["rows"][number];
@@ -63,7 +64,7 @@ defineEmits<{
           <span
             class="text-mini shrink-0 rounded-full px-2 py-0.5 font-semibold"
             :class="row.verdictTone === 'worth' && row.status !== 'overlap' ? 'bg-[#4A6B5D] text-white' : row.verdictTone === 'close' ? 'bg-[#FDF6F3] border border-[#C97355]/50 text-[#9A3E20]' : 'bg-[#F2EDE4] text-[#736862]'"
-          >{{ isPassOwned(row.pass.id) ? '已購買' : row.status === 'overlap' ? '與已購重疊' : row.status === 'alternative' ? '替代方案' : row.verdictTone === 'worth' ? '建議買' : row.verdictTone === 'close' ? '接近回本' : row.verdictTone === 'single' ? '單買就好' : '這趟用不到' }}</span>
+          >{{ isPassOwned(row.pass.id) ? passOwnedWord(row.kind) : row.status === 'overlap' ? '與已購重疊' : row.status === 'alternative' ? '替代方案' : row.verdictTone === 'worth' ? '建議買' : row.verdictTone === 'close' ? '接近回本' : row.verdictTone === 'single' ? '單買就好' : '這趟用不到' }}</span>
         </div>
         <div v-if="row.suggestedDaysLabel || row.versionLabel" class="text-desc flex flex-wrap items-center gap-1.5">
           <span v-if="row.suggestedDaysLabel" class="bg-[#4A6B5D] px-2 py-0.5 font-semibold text-white">{{ row.suggestedDaysLabel }}</span>
@@ -95,7 +96,8 @@ defineEmits<{
             class="text-desc rounded-full border px-3 font-medium transition-colors btn-h-sm"
             :class="isPassOwned(row.pass.id) ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347]' : 'border-[#CFC3B1] bg-white text-[#3D2C24] hover:border-[#4A6B5D]'"
             @click="$emit('toggle-owned', row.pass.id)"
-          >{{ isPassOwned(row.pass.id) ? '✓ 已購買' : '我已購買' }}</button>
+            :aria-pressed="isPassOwned(row.pass.id)"
+          >{{ passOwnedLabel(row.kind, isPassOwned(row.pass.id)) }}</button>
         </div>
         <OwnedPassSourceForm
           v-if="isPassOwned(row.pass.id) && !readonly"

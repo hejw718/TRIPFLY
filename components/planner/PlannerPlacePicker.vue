@@ -156,7 +156,8 @@ function clearExtraFilters() {
 
       <!-- 單排橫滑分類膠囊 + 精簡「條件篩選」切換鈕（不再折成 4 排擠掉景點列表） -->
       <div class="flex items-center gap-2">
-        <div class="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5">
+        <!-- 右緣漸淡：看得出還能往右滑，不像被硬切掉 -->
+        <div class="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5 pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]">
           <button
             v-for="cat in categories"
             :key="`cat-${cat}`"

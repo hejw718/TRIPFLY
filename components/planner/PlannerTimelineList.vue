@@ -36,8 +36,8 @@ export interface TimelineRow {
   timeUncertain?: boolean;
   /** 往下一站的交通段（最後一站為 null） */
   segment: ResolvedSegmentDisplay | null;
-  /** 起終點任一站尚未定位或為佔位飯店，車程屬粗估 */
-  segmentRoughEstimate?: boolean;
+  /** 這段只能粗估的原因（住宿還沒填、站還沒定位）；寫在分鐘後面的括號裡，前面已有「約」不再寫「粗估」 */
+  segmentRoughReason?: string | null;
   segmentHasPass: boolean;
   segmentAccountingSuffix?: string;
   segmentTicketLabel: string | null;
@@ -166,7 +166,7 @@ const emit = defineEmits<{
       <PlannerSegmentConnector
         :idx="idx"
         :segment="row.segment"
-        :rough-estimate="row.segmentRoughEstimate"
+        :rough-reason="row.segmentRoughReason"
         :has-pass="row.segmentHasPass"
         :readonly="readonly"
         :accounting-suffix="row.segmentAccountingSuffix"

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import CloseIcon from '~/components/ui/CloseIcon.vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import SeasonDecor from '~/components/planner/SeasonDecor.vue'
@@ -194,7 +193,6 @@ const sharedLinkMessage = ref('')
 const exportingExcel = ref(false)
 const exportedExcelDone = ref(false)
 const actionError = ref('')
-const previewExpanded = ref(false)
 const zoomPreviewOpen = ref(false)
 const showOtherFormats = ref(false)
 
@@ -522,7 +520,7 @@ function handleOpenPrintPage() {
         @click="($event.target as HTMLTextAreaElement).select()"
       />
 
-      <!-- 精簡四層：① 挑個樣子・存成圖片 → ② 傳連結給旅伴（看／共編並排）→ ③ 公開到精選行程（外露）→ ④ 其他格式一排 -->
+      <!-- 精簡四層：① 挑個樣子・存成圖片 → ② 傳連結給旅伴（只能看／一起改並排）→ ③ 送副本、公開到行程靈感 → ④ 其他格式一排 -->
       <div class="divide-y divide-[#EDE6DA]">
         <!-- 1. 挑個樣子・存成圖片：左選（手機1排／桌機2排上下捲動）× 右即時預覽畫面 -->
         <div class="pb-4 space-y-3">
@@ -535,7 +533,7 @@ function handleOpenPrintPage() {
             </div>
             <button
               type="button"
-              class="btn-line doodle-press h-9 shrink-0 px-4 text-desc font-semibold disabled:opacity-60"
+              class="btn-line doodle-press btn-h-sm shrink-0 px-4 font-semibold disabled:opacity-60"
               :disabled="generatingPng || model.days.length === 0"
               @click="handleExportPng"
             >
@@ -551,12 +549,8 @@ function handleOpenPrintPage() {
               type="button"
               role="radio"
               :aria-checked="imageMode === opt.id"
-              class="text-desc h-7 px-3 rounded-full border whitespace-nowrap transition-colors"
-              :class="
-                imageMode === opt.id
-                  ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24] font-semibold'
-                  : 'border-[#DDD3C4] bg-white text-[#736862] hover:border-[#3D2C24]'
-              "
+              class="chip-filter"
+              :class="imageMode === opt.id ? 'chip-filter-active' : ''"
               @click="imageMode = opt.id"
             >
               {{ opt.label }}
@@ -567,12 +561,9 @@ function handleOpenPrintPage() {
                 v-for="day in model.days"
                 :key="`export-day-tab-${day.dayNumber}`"
                 type="button"
-                class="text-desc h-7 px-2.5 rounded-full border whitespace-nowrap transition-colors"
-                :class="
-                  selectedDayNumber === day.dayNumber
-                    ? 'border-[#3D2C24] bg-[#DCEFE0] text-[#3D2C24] font-semibold'
-                    : 'border-[#DDD3C4] bg-white text-[#736862]'
-                "
+                class="chip-filter"
+                :class="selectedDayNumber === day.dayNumber ? 'chip-filter-active' : ''"
+                :aria-pressed="selectedDayNumber === day.dayNumber"
                 @click="selectedDayNumber = day.dayNumber"
               >
                 第 {{ day.dayNumber }} 天
@@ -704,18 +695,11 @@ function handleOpenPrintPage() {
                 role="button"
                 tabindex="0"
                 aria-label="點一下放大預覽行程圖片"
-                class="group relative cursor-zoom-in select-none [-webkit-user-select:none] overflow-hidden rounded-xl border border-[#E6DDD0] bg-white px-2 pt-2 pb-2 transition-colors hover:border-[#3D2C24]"
-                :class="previewExpanded ? '' : 'h-[294px]'"
+                class="group relative cursor-zoom-in select-none [-webkit-user-select:none] overflow-hidden rounded-xl border border-[#E6DDD0] bg-white h-[294px] px-2 pt-2 pb-2 transition-colors hover:border-[#3D2C24]"
                 @click="zoomPreviewOpen = true"
                 @keydown.enter.prevent="zoomPreviewOpen = true"
                 @keydown.space.prevent="zoomPreviewOpen = true"
               >
-                <span
-                  aria-hidden="true"
-                  class="pointer-events-none absolute right-2.5 top-2.5 z-10 rounded-full border border-[#3D2C24]/25 bg-[#FAF8F3]/92 px-2 py-0.5 text-mini font-semibold text-[#3D2C24] shadow-sm backdrop-blur-xs"
-                >
-                  放大看
-                </span>
                 <div
                   class="mx-auto"
                   :style="{
@@ -738,18 +722,15 @@ function handleOpenPrintPage() {
                     />
                   </div>
                 </div>
-                <div
-                  v-if="!previewExpanded"
-                  class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent"
-                />
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white to-transparent" />
               </div>
+              <!-- 預覽只留一個入口：放大檢視（裡面就能儲存），不再另外在窄欄裡展開 -->
               <button
                 type="button"
-                class="mt-2 h-7 w-full rounded-full border border-[#DDD3C4] bg-white text-mini font-semibold text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24]"
-                :aria-expanded="previewExpanded"
-                @click="previewExpanded = !previewExpanded"
+                class="btn-subtle btn-h-sm mt-2 w-full"
+                @click="zoomPreviewOpen = true"
               >
-                {{ previewExpanded ? '收合預覽' : '展開完整預覽' }} <ChevronIcon :open="previewExpanded" />
+                看完整圖片
               </button>
             </div>
           </div>
@@ -777,7 +758,7 @@ function handleOpenPrintPage() {
             />
             <button
               type="button"
-              class="text-desc inline-flex items-center justify-center h-8 px-3.5 rounded-full border border-[#DDD3C4] bg-white font-medium text-[#3D2C24]"
+              class="btn-subtle btn-h-sm"
               @click="triggerPngDownload(previewPngUrl, previewPngFileName)"
             >
               重新下載檔案
@@ -785,21 +766,21 @@ function handleOpenPrintPage() {
           </div>
         </div>
 
-        <!-- 2. 傳連結給旅伴（手冊連結與共編連結並排，一句話看懂差別） -->
+        <!-- 2. 傳連結給旅伴：按鈕直接寫對方能做什麼（只能看／一起改），不用先懂「手冊」「共編」 -->
         <div class="py-4 space-y-2.5">
           <div>
             <p class="text-card font-bold text-[#3D2C24]">傳連結給旅伴</p>
             <p class="text-desc text-[#736862]">
-              {{ sharedLinkMessage || '手冊連結只能看且會自動更新；共編連結可免登入一起改' }}
+              {{ sharedLinkMessage || '旅伴點開不用登入，看到的一直是最新版。' }}
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="btn-ink doodle-press h-10 flex-1 min-w-[140px] px-4 text-label"
+              class="btn-ink doodle-press btn-h-md flex-1 min-w-[140px] px-4"
               @click="handleShareHandbookLink"
             >
-              複製手冊連結
+              複製・只能看
             </button>
             <slot name="share-links" />
           </div>
@@ -813,14 +794,14 @@ function handleOpenPrintPage() {
           <span class="text-mini font-semibold text-[#736862]">其他格式</span>
           <button
             type="button"
-            class="h-8 rounded-full border border-[#DDD3C4] bg-white px-3 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            class="btn-subtle btn-h-sm"
             @click="handleCopyLineText"
           >
             {{ copiedText ? '✓ 已複製純文字' : '複製純文字' }}
           </button>
           <button
             type="button"
-            class="h-8 rounded-full border border-[#DDD3C4] bg-white px-3 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24] disabled:opacity-60"
+            class="btn-subtle btn-h-sm"
             :disabled="exportingExcel"
             @click="handleExportExcel"
           >
@@ -828,7 +809,7 @@ function handleOpenPrintPage() {
           </button>
           <button
             type="button"
-            class="h-8 rounded-full border border-[#DDD3C4] bg-white px-3 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            class="btn-subtle btn-h-sm"
             @click="handleOpenPrintPage"
           >
             列印／PDF

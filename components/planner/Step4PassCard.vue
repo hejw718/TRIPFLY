@@ -3,10 +3,11 @@ import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import type { TicketTrialRow } from "~/utils/ticketTrial";
 import { passBuyWhere } from "~/utils/passBuyWhere";
+import { passOwnedLabel, passOwnedWord } from "~/utils/ticketBinding";
 import OwnedPassSourceForm from "~/components/planner/OwnedPassSourceForm.vue";
 
 // Step 4 票券卡：建議天數與版本標籤在上方，涵蓋明細預設收合，
-// 保留三家比價與「我已購買此券」勾選（與隨身票券夾連動）。
+// 保留三家比價與「已買／已訂好」勾選（與隨身票券夾連動，文字和第 3 步共用）。
 const props = defineProps<{
   row: TicketTrialRow;
   owned: boolean;
@@ -28,7 +29,7 @@ defineEmits<{
 }>();
 
 const statusBadge = computed(() => {
-  if (props.owned) return "已購買";
+  if (props.owned) return passOwnedWord(props.row.kind);
   switch (props.row.status) {
     case "primary":
       return "主力推薦";
@@ -62,7 +63,7 @@ const statusBadge = computed(() => {
         >{{ row.suggestedDaysLabel }}</span>
         <span
           v-if="row.versionLabel"
-          class="rounded-full bg-[#F2EFE9] px-2.5 py-0.5 font-medium text-[#54473F]"
+          class="rounded-full bg-[#F2EFE9] px-2.5 py-0.5 font-medium text-[#736862]"
         >{{ row.versionLabel }}</span>
         <span v-if="statusBadge" class="font-semibold text-[#B84A27]">{{ statusBadge }}</span>
       </div>
@@ -93,14 +94,15 @@ const statusBadge = computed(() => {
       </template>
 
       <div v-if="!readonly" class="pt-1">
-      <button
-        type="button"
-        class="text-desc inline-flex items-center rounded-full border px-3 py-1 font-medium transition-colors"
-        :class="owned ? 'border-[#4A6B5D] bg-[#DCEFE0] text-[#385347]' : 'border-[#CFC3B1] bg-white text-[#3D2C24] hover:border-[#4A6B5D]'"
-        @click="$emit('toggle-owned')"
-      >
-        {{ owned ? "✓ 已購買" : "我已購買" }}
-      </button>
+        <button
+          type="button"
+          class="chip-filter"
+          :class="owned ? 'chip-filter-active' : ''"
+          :aria-pressed="owned"
+          @click="$emit('toggle-owned')"
+        >
+          {{ passOwnedLabel(row.kind, owned) }}
+        </button>
       </div>
       <OwnedPassSourceForm
         v-if="owned && !readonly"

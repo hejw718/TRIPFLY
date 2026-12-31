@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PencilIcon from "~/components/ui/PencilIcon.vue";
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 import { useDayWeather } from "~/composables/useDayWeather";
 import { noteLines } from "~/utils/tipLines";
@@ -1478,9 +1479,17 @@ onBeforeUnmount(() => {
               </div>
 
               <div
-                v-if="getStopStickerUrl(place, idx) || (isFocusStop(idx) && placeMapLink(place))"
+                v-if="getStopStickerUrl(place, idx) || (isFocusStop(idx) && placeMapLink(place)) || (delayedStops[idx] && !isFocusStop(idx))"
                 class="flex shrink-0 flex-col items-end gap-2"
               >
+                <!-- 非目前／下一站：調整鈕放右上角，不另外佔一整列（其餘動作收進抽屜） -->
+                <button
+                  v-if="delayedStops[idx] && !isFocusStop(idx)"
+                  type="button"
+                  aria-label="調整"
+                  class="btn-icon-sm border border-[#D7E1E8] bg-[#F4F7F9] text-body text-[#566C7C]"
+                  @click="stopSheetIdx = idx"
+                ><PencilIcon :size="16" /></button>
                 <img
                   v-if="getStopStickerUrl(place, idx)"
                   :src="getStopStickerUrl(place, idx)!"
@@ -1523,10 +1532,6 @@ onBeforeUnmount(() => {
               </span>
             </div>
 
-            <!-- 非目前／下一站只留一顆調整鈕，其餘收進抽屜 -->
-            <div v-if="delayedStops[idx] && !isFocusStop(idx)" class="flex justify-end pt-1 border-t border-[#F0F4F7]">
-              <button type="button" aria-label="調整" class="btn-icon-sm border border-[#D7E1E8] bg-[#F4F7F9] text-body text-[#566C7C]" @click="stopSheetIdx = idx"><span aria-hidden="true">✎</span></button>
-            </div>
             <!-- 目前／下一站：延誤順延與鎖定快捷鍵 -->
             <div v-if="delayedStops[idx] && isFocusStop(idx)" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F4F7] text-mini">
               <button

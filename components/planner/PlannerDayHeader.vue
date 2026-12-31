@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PencilIcon from "~/components/ui/PencilIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
@@ -101,7 +102,7 @@ const titleWidth = computed(() => `${Math.max((props.dayTitle || "").length || 8
       @input="$emit('update:dayTitle', ($event.target as HTMLInputElement).value)"
       @change="$emit('commit-day-title')"
     >
-    <span v-if="hasDay && !readonly" class="-ml-7 pointer-events-none text-mini text-[#736862]" aria-hidden="true">✎</span>
+    <span v-if="hasDay && !readonly" class="-ml-7 pointer-events-none inline-flex text-[#736862]" aria-hidden="true"><PencilIcon :size="12" /></span>
   </div>
 
   <!-- 第 2 行：這天怎麼走——出發時間、交通方式、票券試算（有填長集合點時改在下方獨立無框行）。

@@ -29,6 +29,29 @@ export interface ReadinessDay {
 /** 最後一站在這之後才結束就算排太晚 */
 export const LATE_END_MIN = 23 * 60
 
+/** 第幾晚沒有住宿（第 n 晚＝Dn 晚上；最後一天回程不算）。第 2 步與第 4 步待確認清單共用 */
+export function uncoveredHotelNights(dayCount: number, hotels: Pick<HotelStayItem, 'checkInDay' | 'checkOutDay'>[]): number[] {
+  const out: number[] = []
+  for (let night = 1; night <= Math.max(0, dayCount - 1); night++) {
+    if (!hotels.some((h) => h.checkInDay <= night && night < h.checkOutDay)) out.push(night)
+  }
+  return out
+}
+
+/** 「D2 晚上還沒住宿」「D2–D4、D6 晚上還沒住宿」：連續的晚上合成一段 */
+export function uncoveredNightsText(nights: number[]): string {
+  if (nights.length === 0) return ''
+  const ranges: string[] = []
+  let from = nights[0]
+  for (let i = 1; i <= nights.length; i++) {
+    if (nights[i] === nights[i - 1] + 1) continue
+    const to = nights[i - 1]
+    ranges.push(from === to ? `D${from}` : `D${from}–D${to}`)
+    from = nights[i]
+  }
+  return `${ranges.join('、')} 晚上還沒住宿`
+}
+
 /** 逐站把繞回午夜的時間接續起來，回傳每站離開時間（分鐘，可超過 1440） */
 function unwrapDepartMinutes(timeline: ReadinessDay['timeline']): number[] {
   // computeDayTimeline 本來就握有未繞回的分鐘，有就直接用。
@@ -109,10 +132,7 @@ export function tripReadinessIssues(input: {
   // 3. 有幾晚還沒住宿（第 n 晚＝D{n} 晚上，退房日當晚不算）
   const nights = input.localRoute ? 0 : days.length - 1
   if (nights > 0) {
-    const uncovered: number[] = []
-    for (let night = 1; night <= nights; night++) {
-      if (!hotels.some((h) => h.checkInDay <= night && night < h.checkOutDay)) uncovered.push(night)
-    }
+    const uncovered = uncoveredHotelNights(nights + 1, hotels)
     if (uncovered.length === nights) {
       issues.push({
         id: 'no-hotel',
@@ -125,7 +145,7 @@ export function tripReadinessIssues(input: {
       issues.push({
         id: 'hotel-gap',
         level: 'fix',
-        title: `第 ${uncovered.join('、')} 晚還沒有住宿`,
+        title: uncoveredNightsText(uncovered),
         detail: '回第二步調整飯店的入住、退房天數，或再加一間。',
         goTo: { step: 2 },
       })
@@ -144,10 +164,4 @@ export function tripReadinessIssues(input: {
   }
 
   return issues
-}
-
-/** 有真的填班號才算「航班已填」，只有預設時段算「航班時間預估」 */
-export function flightSummaryLabel(flight?: FlightSchedule): string {
-  if (!flight) return ''
-  return flight.outboundFlightNo?.trim() || flight.returnFlightNo?.trim() ? '航班已填' : '航班時間預估'
 }

@@ -139,7 +139,7 @@ import { clearStopMetadataAt, clonePlaceIntoPlan } from "~/utils/stopBuilders";
 import { remapDayRecords } from "~/utils/dayEdits";
 import { bestInsertIndex, scheduledDayNumbersByName, scheduledDaysOf } from "~/utils/stopPlacement";
 import { suggestWishDay, wishToPlace } from "~/utils/tripWishes";
-import { flightSummaryLabel, tripReadinessIssues, type ReadinessIssue } from "~/utils/tripReadiness";
+import { tripReadinessIssues, type ReadinessIssue } from "~/utils/tripReadiness";
 import { localPlanRemovals, toLocalPlan } from "~/utils/localPlan";
 import { comboParts } from "~/data/cityCombos";
 import {
@@ -423,8 +423,10 @@ function insertAfterSheetSegment() {
 function relocateNextStopFromSegment() {
   const idx = sheetSegmentIdx.value;
   if (idx === null) return;
-  openStopSheet(idx + 1);
-  openRelocatePanel(idx + 1);
+  // 進站、出站兩段都會算「路程待確認」：補定位要開沒定位的那一站（終點沒定位就開終點，否則是起點）
+  const target = isStopUnlocated(idx + 1) || !isStopUnlocated(idx) ? idx + 1 : idx;
+  openStopSheet(target);
+  openRelocatePanel(target);
 }
 // 加景點搜尋抽屜：站間小膠囊「＋插入景點」與天末大虛線按鈕共用，記住要插入的位置
 const addSheetInsertIdx = ref<number | null>(null);
@@ -3692,12 +3694,14 @@ const timelineRows = computed(() =>
       // 第一個沒定位的站起，進站那段路程是 0 分，之後的時間都只是大概（規則見 utils/unlocatedStop.ts）
       timeUncertain: firstUnlocatedIdx.value >= 0 && idx >= firstUnlocatedIdx.value,
       segment: getSegmentBetween(idx),
-      segmentRoughEstimate:
-        !isLast &&
-        (isStopUnlocated(idx) ||
-          isStopUnlocated(idx + 1) ||
-          isPlaceholderHotelPlace(place) ||
-          Boolean(currentDayPlaces.value[idx + 1] && isPlaceholderHotelPlace(currentDayPlaces.value[idx + 1]))),
+      segmentRoughReason: isLast
+        ? null
+        : isStopUnlocated(idx) || isStopUnlocated(idx + 1)
+          ? "有站還沒定位"
+          : isPlaceholderHotelPlace(place) ||
+              Boolean(currentDayPlaces.value[idx + 1] && isPlaceholderHotelPlace(currentDayPlaces.value[idx + 1]))
+            ? "住宿還沒填"
+            : null,
       segmentHasPass: !!getSegmentPass(idx),
       segmentAccountingSuffix: getSegmentAccounting(idx)?.suffix,
       segmentTicketLabel: getSegmentTicketLabel(idx),
@@ -4064,7 +4068,7 @@ function onAlertAction(key: "rain-swap") {
                 class="w-full px-3.5 py-2 text-left text-[#4A6B5D] hover:bg-[#DCEFE0]/50 border-t border-[#EDE6DA] mt-1 pt-2"
                 @click="showMoreActions = false; togglePublishPanel()"
               >
-                {{ showPublishPanel ? '收合' : '分享到行程靈感' }}
+                {{ showPublishPanel ? '收合' : '公開到行程靈感' }}
               </button>
             </div>
           </div>
@@ -4575,6 +4579,7 @@ function onAlertAction(key: "rain-swap") {
           :swap-batch-count="swapBatchCount"
           :rain-swap-count="rainSwapTargets.length"
           :has-route-improvement="routeSuggestion.hasImprovement"
+          :unlocated-count="unlocatedStopIndices.length"
           :day-swap-targets="daySwapTargets"
           :can-regenerate="canRegenerate && !regenerating"
           @close="showAdjustDaySheet = false"
@@ -4770,15 +4775,13 @@ function onAlertAction(key: "rain-swap") {
               >
                 {{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前 ${readinessFixCount} 件事待確認` : "行程準備完成" }}
               </span>
-              <span class="text-mini text-[#3D2C24]">
-                {{ currentCityLabel }} · {{ state.days.length }} 天 · 共 {{ totalStopsCount }} 站<template v-if="state.flight"> · {{ flightSummaryLabel(state.flight) }}</template><template v-if="allHotels.length > 0"> · 住宿 {{ allHotels.length }} 間</template>
-              </span>
+              <!-- 城市／天數／站數頁首已經寫了，這裡不再重複；缺什麼由下面的待確認清單說 -->
             </div>
             <p v-if="totalStopsCount === 0" class="text-desc text-[#736862]">
               這份行程目前 0 站，先回時間軸加入至少 1 個景點，才能公開分享。
               <button type="button" class="font-semibold text-[#4A6B5D] underline underline-offset-4" @click="goToPlannerStep(3)">去加景點 →</button>
             </p>
-            <p v-else class="text-desc text-[#54473F]">{{ step4SummaryText }}</p>
+            <p v-else class="text-desc text-[#3D2C24]">{{ step4SummaryText }}</p>
           </div>
         </div>
 
@@ -4790,12 +4793,13 @@ function onAlertAction(key: "rain-swap") {
               :class="issue.level === 'fix' ? 'border-[#F0D9B5]' : 'border-[#EDE6DA]'"
               @click="goToReadinessIssue(issue)"
             >
-              <span aria-hidden="true" class="text-desc mt-0.5">{{ issue.level === 'fix' ? '⚠️' : 'ℹ️' }}</span>
+              <!-- 小圓點分輕重（紅＝要處理、綠＝提醒），不用 emoji -->
+              <span aria-hidden="true" class="mt-[7px] h-2 w-2 shrink-0 rounded-full" :class="issue.level === 'fix' ? 'bg-[#B84A27]' : 'bg-[#5E806C]'" />
               <span class="min-w-0 flex-1">
-                <span class="text-label block font-bold text-[#3D2C24]">{{ issue.title }}</span>
-                <span class="text-mini block text-[#736862]">{{ issue.detail }}</span>
+                <span class="text-desc block font-bold text-[#3D2C24]">{{ issue.title }}</span>
+                <span class="text-desc block text-[#736862]">{{ issue.detail }}</span>
               </span>
-              <span class="text-mini shrink-0 self-center font-bold text-[#4A6B5D]">{{ issue.goTo.step === 2 ? '去填' : `看 D${issue.goTo.dayIndex + 1}` }} →</span>
+              <span class="text-desc shrink-0 self-center font-semibold text-[#4A6B5D]">{{ issue.goTo.step === 2 ? '去填' : `看 D${issue.goTo.dayIndex + 1}` }} →</span>
             </button>
           </li>
         </ul>
@@ -4842,9 +4846,9 @@ function onAlertAction(key: "rain-swap") {
         </button>
       </div>
 
-      <!-- 2. 主工作區：桌機左 7 欄主角（傳給旅伴）× 右 5 欄（票券與 eSIM ／ 代辦清單與私人備註） -->
+      <!-- 2. 主工作區：桌機左 7 欄主角（傳給旅伴）× 右 5 欄（票券與 eSIM ／ 代辦與備註） -->
       <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-        <!-- 右欄 5（桌機 order-2）：票券與 eSIM ／ 代辦清單與私人備註 -->
+        <!-- 右欄 5（桌機 order-2）：票券與 eSIM ／ 代辦與備註 -->
         <div
           class="min-w-0 space-y-4 lg:order-2 lg:col-span-5"
           :class="step4MobileTab !== 'share' ? 'block' : 'hidden lg:block'"
@@ -4876,7 +4880,7 @@ function onAlertAction(key: "rain-swap") {
               :class="step4LeftTab === 'prep' ? 'font-black text-[#3D2C24]' : 'font-medium text-[#736862] hover:text-[#3D2C24]'"
               @click="step4LeftTab = 'prep'"
             >
-              <span>代辦清單與私人備註</span>
+              <span>代辦與備註</span>
               <span v-if="step4TodoBadge" class="font-mono-num rounded-full bg-[#F2EFE9] px-1.5 py-0.5 text-mini font-semibold leading-none text-[#736862]">{{ step4TodoBadge }}</span>
               <span v-if="step4LeftTab === 'prep'" class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#3D2C24]" aria-hidden="true" />
             </button>
@@ -4906,8 +4910,10 @@ function onAlertAction(key: "rain-swap") {
             />
           </div>
 
-          <!-- 左分頁 2：代辦清單與私人備註（僅擁有者與共編者可見） -->
+          <!-- 左分頁 2：代辦與備註（僅擁有者與共編者可見） -->
           <div v-if="!isReadonly" :class="step4LeftTab === 'prep' || totalStopsCount === 0 ? 'space-y-4' : 'hidden'">
+            <!-- 隱私說明只寫一次，兩張卡不再各寫一遍 -->
+            <p class="px-1 text-desc text-[#736862]">這一頁只有你和共編旅伴看得到，公開頁、手冊連結和分享圖片都不會出現。</p>
             <PlannerTodoList :state="state" />
             <PlannerPrivateNote :state="state" />
           </div>
@@ -4918,10 +4924,8 @@ function onAlertAction(key: "rain-swap") {
           class="min-w-0 space-y-2.5 lg:order-1 lg:col-span-7"
           :class="step4MobileTab === 'share' ? 'block' : 'hidden lg:block'"
         >
-          <div class="flex items-baseline justify-between px-1">
-            <h3 class="text-section font-bold text-[#3D2C24]">傳給旅伴</h3>
-            <span class="rounded-full bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#2F5241]">免登入可看</span>
-          </div>
+          <!-- 手機上面的分頁已經寫「傳給旅伴」，標題只在桌機（左欄沒有分頁）顯示 -->
+          <h3 class="hidden px-1 text-section font-bold text-[#3D2C24] lg:block">傳給旅伴</h3>
           <TripExportModal
             inline
             hero-card
@@ -4932,17 +4936,17 @@ function onAlertAction(key: "rain-swap") {
             @update:season-style="(s) => { if (!isReadonly) state.handbookSeasonStyle = s ?? 'off'; }"
           >
             <template #share-links>
-              <div v-if="creatingCloudTrip" class="inline-flex h-10 items-center px-2">
+              <div v-if="creatingCloudTrip" class="inline-flex h-11 items-center px-2">
                 <LoadingSpinner size="sm" label="準備共編連結…" />
               </div>
               <button
                 v-else-if="collabEditShareUrl"
                 type="button"
-                class="btn-line doodle-press h-10 flex-1 min-w-[140px] px-4 text-label font-semibold"
-                :aria-label="`複製共編連結 ${collabEditShareUrl}`"
+                class="btn-line doodle-press btn-h-md flex-1 min-w-[140px] px-4 font-semibold"
+                aria-label="複製能一起改的連結（共編）"
                 @click="copyCloudLink('collab')"
               >
-                {{ copiedLinkType === "collab" ? "✓ 已複製共編連結" : "複製共編連結" }}
+                {{ copiedLinkType === "collab" ? "✓ 已複製" : "複製・一起改" }}
               </button>
             </template>
             <template #publish>
@@ -4951,10 +4955,11 @@ function onAlertAction(key: "rain-swap") {
                 :state="state"
                 :disabled="totalStopsCount === 0"
               />
-              <div v-if="!isReadonly" class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+              <!-- 跟「送一份讓他自己改」同一種排法：手機說明在上、按鈕在下 -->
+              <div v-if="!isReadonly" class="flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2">
-                    <p class="text-card font-bold text-[#3D2C24]">分享到行程靈感</p>
+                    <p class="text-card font-bold text-[#3D2C24]">公開到行程靈感</p>
                     <span
                       v-if="ownPublishedSlug"
                       class="rounded-full bg-[#DCEFE0] px-2 py-0.5 text-mini font-semibold text-[#4A6B5D]"
@@ -4964,35 +4969,35 @@ function onAlertAction(key: "rain-swap") {
                   </div>
                   <p class="text-desc text-[#736862] mt-0.5">
                     <template v-if="ownPublishedSlug">
-                      已刊登給其他旅人參考；有改動行程時可同步更新或下架
+                      行程改過可以更新，不想公開了也能下架。
                     </template>
                     <template v-else-if="publishRealStopsCount < 3">
-                      排滿 3 個景點或餐廳，就能公開給其他旅人參考
+                      排滿 3 個景點或餐廳，就能公開給其他旅人參考。
                     </template>
                     <template v-else>
-                      刊登路線給其他旅人參考複製（不公開私人備註與票券）
+                      所有人都能看到、複製這條路線；私人備註和票券不會公開。
                     </template>
                   </p>
                 </div>
-                <div class="flex shrink-0 items-center gap-2">
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    class="btn-subtle btn-h-sm"
+                    :disabled="totalStopsCount === 0 && !ownPublishedSlug"
+                    :aria-expanded="showPublishPanel"
+                    @click="togglePublishPanel"
+                  >
+                    {{ ownPublishedSlug ? "更新／下架" : "公開" }}
+                  </button>
                   <a
                     v-if="ownPublishedSlug"
                     :href="`/itinerary/${ownPublishedSlug}`"
                     target="_blank"
                     rel="noopener"
-                    class="text-desc inline-flex h-9 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 font-medium text-[#4A6B5D] transition-colors hover:border-[#4A6B5D]"
+                    class="btn-h-sm px-2 font-semibold text-[#4A6B5D] underline-offset-2 hover:underline"
                   >
-                    查看公開頁 ↗
+                    看公開頁 <ExternalIcon />
                   </a>
-                  <button
-                    type="button"
-                    class="text-desc h-9 shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-4 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24] disabled:cursor-not-allowed disabled:opacity-50"
-                    :disabled="totalStopsCount === 0 && !ownPublishedSlug"
-                    :aria-expanded="showPublishPanel"
-                    @click="togglePublishPanel"
-                  >
-                    {{ ownPublishedSlug ? "更新／下架" : "公開分享" }}
-                  </button>
                 </div>
               </div>
             </template>
@@ -5072,6 +5077,17 @@ function onAlertAction(key: "rain-swap") {
           >
             {{ isEditingExistingTrip ? '回時間軸 →' : '下一步 →' }}
           </button>
+          <!-- 第 4 步排完了，右下「下一步」的位置接著出門手冊（跟頂部按鈕同一個動作） -->
+          <button
+            v-else-if="totalStopsCount > 0"
+            type="button"
+            class="h-[42px] shrink-0 w-[104px] sm:w-[176px] rounded-full bg-[#233034] hover:bg-[#192428] disabled:opacity-60 text-[#FAF8F3] font-bold transition-colors whitespace-nowrap"
+            :disabled="creatingCloudTrip"
+            :aria-busy="creatingCloudTrip"
+            @click="handleOpenTripGuide"
+          >
+            {{ creatingCloudTrip ? "準備中…" : "出門手冊 →" }}
+          </button>
           <div v-else class="shrink-0 w-[104px] sm:w-[176px]"></div>
         </div>
       </div>
@@ -5098,10 +5114,10 @@ function onAlertAction(key: "rain-swap") {
       <!-- 作者自願公開分享表單 -->
       <Teleport to="body">
        <Transition name="sheet">
-        <BottomSheet :open="showPublishPanel && !isReadonly" label="分享到行程靈感" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
+        <BottomSheet :open="showPublishPanel && !isReadonly" label="公開到行程靈感" panel-id="publish-panel" panel-class="flex max-h-[88dvh] flex-col overflow-hidden sm:max-w-lg" @close="showPublishPanel = false">
             <div class="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-1">
               <div class="min-w-0">
-                <h2 class="text-card font-bold text-[#3D2C24]">分享到行程靈感</h2>
+                <h2 class="text-card font-bold text-[#3D2C24]">公開到行程靈感</h2>
                 <p class="text-mini mt-0.5 text-[#736862]">只公開路線與署名，私人備註、訂房與票券絕不外露</p>
               </div>
               <button type="button" aria-label="關閉" class="btn-icon-md btn-close shrink-0" @click="showPublishPanel = false"><CloseIcon :size="18" /></button>
@@ -5233,7 +5249,7 @@ function onAlertAction(key: "rain-swap") {
             @click="handlePublishPublic"
           >
             <LoadingSpinner v-if="publishing" size="sm" label="" />
-            {{ publishing ? "刊登中…" : ownPublishedSlug ? "更新公開內容" : "分享到行程靈感" }}
+            {{ publishing ? "刊登中…" : ownPublishedSlug ? "更新公開內容" : "公開到行程靈感" }}
           </button>
         </div>
             </div>

@@ -1,7 +1,7 @@
 // 即時路況（/api/transit-route）的純函式：查詢 key、每段實際查詢的方式、結果合理性、待查路段分組。
 // 從 pages/planner/[id].vue 拆出。
 import type { Place, PlannerState, SegmentOverride } from '~/types/travel'
-import { calculateDistanceKm } from '~/utils/routeMath'
+import { calculateDistanceKm, UNLOCATED_SUMMARY_RE } from '~/utils/routeMath'
 
 export interface LiveTransitStep {
   type: 'subway' | 'bus' | 'rail' | 'walk'
@@ -84,10 +84,10 @@ export function isSaneLiveResult(
 
 /**
  * 當天還沒查過的路段，依查詢方式分組（API 一次只吃一種 mode）。
- * 同一點（座標差 < 0.0001）與步行段不查；已在快取裡的不重查。
+ * 同一點（座標差 < 0.0001）、步行段、有站還沒定位（座標是借來的）不查；已在快取裡的不重查。
  */
 export function collectPendingLiveSegments(
-  places: Array<Pick<Place, 'lat' | 'lng'> | undefined>,
+  places: Array<(Pick<Place, 'lat' | 'lng'> & Partial<Pick<Place, 'summary'>>) | undefined>,
   segmentOverrides: Record<number, SegmentOverride> | undefined,
   dayMode: DayTransportMode,
   known: Record<string, unknown>,
@@ -98,6 +98,7 @@ export function collectPendingLiveSegments(
     const b = places[i + 1]
     if (!a || !b) continue
     if (Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001) continue
+    if (UNLOCATED_SUMMARY_RE.test(a.summary || '') || UNLOCATED_SUMMARY_RE.test(b.summary || '')) continue
     const segOv = segmentOverrides?.[i]
     if (segOv?.mode === 'walk') continue
     const mode = liveQueryMode(effectiveSegmentMode(segOv, dayMode))

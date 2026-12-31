@@ -4,6 +4,7 @@ import { buildNaverPlaceUrl, buildPlaceMapLink } from '~/utils/placeMapLink'
 import { isAirportPlace } from '~/utils/routeMath'
 import { buildTripExportModel, type TripExportModel } from '~/utils/tripExportModel'
 import { cleanOpenHours } from '~/utils/openHours'
+import { carRentalTimesText } from '~/utils/carRentalText'
 
 // 依城市判斷當地幣別與預設匯率（使用者下載後可在「航班與匯率」工作表自由修改）
 function getCurrencyConfig(state: PlannerState) {
@@ -601,7 +602,7 @@ export async function exportTripToExcel(
     infoSheet.addRow([
       '租車資訊',
       `${model.carRental.company || '自駕'} · ${model.carRental.pickupLocation}`,
-      `取車 ${model.carRental.pickupTime} / 還車 ${model.carRental.returnTime}${model.carRental.note ? `（${model.carRental.note}）` : ''}`
+      `${carRentalTimesText(model.carRental, ' / ')}${model.carRental.note ? `（${model.carRental.note}）` : ''}`
     ])
   }
 

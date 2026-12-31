@@ -9,6 +9,7 @@ import { cleanImportedSummary } from '~/utils/routeTextImport'
 import { resolvePlaceFromState } from '~/utils/resolvePlanPlace'
 import { buildPlaceMapLink, buildPlaceSearchLink, type PlaceMapLink } from '~/utils/placeMapLink'
 import { isUnlocatedStopAt } from '~/utils/unlocatedStop'
+import { carRentalTimesText } from '~/utils/carRentalText'
 import {
   computeDayTimeline,
   formatDurationShortZh,
@@ -413,7 +414,7 @@ export function formatTripAsLineText(model: TripExportModel, handbookUrl?: strin
 
   if (model.carRental) {
     lines.push(
-      `租車：${model.carRental.company || '自駕'}・${model.carRental.pickupLocation}（${model.carRental.pickupTime}–${model.carRental.returnTime}）`
+      `租車：${model.carRental.company || '自駕'}・${model.carRental.pickupLocation}（${carRentalTimesText(model.carRental)}）`
     )
   }
 

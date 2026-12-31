@@ -4,6 +4,7 @@ import { usePersonalTickets } from '~/composables/usePersonalTickets'
 import { formatDayNumbers, usePlannerPasses, type PlannerPassSegment } from '~/composables/usePlannerPasses'
 import type { Place, PlannerState } from '~/types/travel'
 import type { PersonalTicket } from '~/utils/personalTickets'
+import { passOwnedLabel, passOwnedWord } from '~/utils/ticketBinding'
 import { makePlace, makeState } from './fixtures'
 
 const VBP = 'pass-busan-vbp' // 景點周遊券；起價是 24H 版，所以 validDays=1
@@ -201,6 +202,14 @@ describe('usePlannerPasses', () => {
     state.value.ownedPassIds = [WOW]
     expect(api.step4SummaryText.value).toContain('已購買 1 張票券')
   })
+
+  it('Step 4 摘要：自駕行程要跟下面「建議買」的租車對得上，不寫「單買車票就好」', () => {
+    const drive = { displayMode: 'car', modeLabel: '自駕', distanceKm: 12 } as PlannerPassSegment
+    const { api } = setup({ cityId: 'okinawa', transportMode: 'car' }, [drive, drive])
+    expect(api.ticketTrial.value.rows.some((r) => r.kind === 'rental-car' && r.coveredCount > 0)).toBe(true)
+    expect(api.step4SummaryText.value).toContain('先訂好租車')
+    expect(api.step4SummaryText.value).not.toContain('車票')
+  })
 })
 
 describe('formatDayNumbers', () => {
@@ -266,5 +275,14 @@ describe('usePersonalTickets', () => {
     expect(io.save).toHaveBeenCalledTimes(2)
     expect(io.pushAccount).toHaveBeenCalledTimes(2)
     expect(io.pushAccount.mock.calls[1]).toEqual(['trip-1', { p1: { link: 'https://x', source: 'Klook' } }])
+  })
+})
+
+describe('passOwnedLabel', () => {
+  it('租車寫「已訂好」，其他票券寫「已買」；第 3、4 步共用', () => {
+    expect(passOwnedLabel('rental-car', false)).toBe('已訂好')
+    expect(passOwnedLabel('rental-car', true)).toBe('✓ 已訂好')
+    expect(passOwnedLabel('transport-pass', true)).toBe('✓ 已買')
+    expect(passOwnedWord('attraction-pass')).toBe('已買')
   })
 })
