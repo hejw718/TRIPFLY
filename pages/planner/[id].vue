@@ -4109,7 +4109,7 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
     <!-- ==================== STEP 1：基本設定 ==================== -->
-    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" :is-auto-generated="Boolean(state.autoGenerate?.input)" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" @set-transport-mode="setTripTransportMode" />
+    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" :is-auto-generated="Boolean(state.autoGenerate?.input)" :has-stops="totalStopsCount > 0" :regenerating="regenerating" @regenerate="handleRegenerate" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" @set-transport-mode="setTripTransportMode" />
     <!-- ==================== STEP 2：喜好・班機・住宿 ==================== -->
     <PlannerStep2
       v-if="plannerStep === 2"

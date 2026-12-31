@@ -30,7 +30,8 @@ const rows = computed(() =>
 
 <template>
   <fieldset v-if="partners.length" class="min-w-0" data-testid="second-city-picker">
-    <legend class="text-card font-bold text-[#3D2C24]">再去一個城市</legend>
+    <!-- 規劃器第 1 步（有 nightsHint）跟其他區一樣用 12px 區塊標題；建立問答一題一畫面，維持大標 -->
+    <legend :class="nightsHint ? 'text-mini font-semibold text-[#736862]' : 'text-card font-bold text-[#3D2C24]'">再去一個城市</legend>
     <p class="text-desc mt-0.5 text-[#736862]">
       <template v-if="chosen">{{ cityName }}進、{{ chosen.name }}出，中間搭{{ chosen.transfer }}</template>
       <template v-else>{{ cityName }}進、另一個城市出，中間搭車換城市</template>
@@ -60,7 +61,7 @@ const rows = computed(() =>
         :data-testid="`second-city-${p.cityId}`"
         @click="emit('select', p.cityId)"
       >
-        ＋{{ p.name }}
+        ＋ {{ p.name }}
       </button>
     </div>
 
