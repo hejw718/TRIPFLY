@@ -339,7 +339,6 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
         @click="emit('importBooking')"
       >
         <div class="flex min-w-0 items-center gap-3">
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-lg" aria-hidden="true">📷</span>
           <span class="min-w-0">
             <span class="text-card block font-bold text-[#3D2C24]">已經訂好了？丟訂位截圖一次填完</span>
             <span class="text-desc block text-[#736862]">機票、訂房截圖都行，自動填班機和飯店</span>
@@ -374,35 +373,33 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
 
       <!-- 第 2 列：去回程班機（只排當地時隱藏） -->
       <div v-if="!isLocal" class="space-y-3 p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <p class="text-mini font-semibold text-[#736862]">去回程班機</p>
-              <span
-                v-if="hasBookedFlight"
-                class="rounded-full bg-[#DCEFE0] px-2 py-px text-mini font-bold text-[#3D2C24]"
-              >已填班機</span>
-              <span
-                v-else-if="state.flight?.arrivalTime || state.flight?.departureTime"
-                class="rounded-full bg-[#F2EFE9] px-2 py-px text-mini text-[#736862]"
-              >估算時段</span>
-              <span v-else class="text-mini text-[#A89C90]">選填</span>
-            </div>
-            <p v-if="!state.flight" class="mt-0.5 text-desc text-[#736862]">
-              還沒訂可以先選大概時段，排首尾日時間會更準。
-            </p>
-          </div>
-          <div v-if="!readonly" class="flex flex-wrap items-center gap-2">
-            <button
-              v-if="state.flight && hasFlightData"
-              type="button"
-              class="text-desc text-[#736862] hover:text-[#B84A27]"
-              @click="emit('clearFlight')"
-            >
-              清除
-            </button>
+        <!-- 班機：跟住宿、租車同一個樣子。還沒訂＝兩個「大概時段」下拉；訂好了＝「＋ 填班號」，填完顯示登機證＋✎ -->
+        <div class="flex items-start justify-between gap-3">
+          <p class="text-mini font-semibold text-[#736862]">去回程班機</p>
+          <button
+            v-if="!readonly && !flightDetailsOpen"
+            type="button"
+            data-testid="flight-details-toggle"
+            :aria-label="hasBookedFlight ? '調整班機' : undefined"
+            :class="hasBookedFlight
+              ? 'btn-icon-sm shrink-0 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]'
+              : 'inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]'"
+            @click="toggleFlightDetails"
+          >
+            <span v-if="hasBookedFlight" aria-hidden="true">✎</span>
+            <template v-else>＋ 填班號</template>
+          </button>
+        </div>
+
+        <template v-if="!flightDetailsOpen">
+          <div v-if="!readonly && !hasBookedFlight" class="space-y-2">
+            <FlightPresetPicker
+              unset
+              :arrival="state.flight?.arrivalTime"
+              :departure="state.flight?.departureTime"
+              @pick="(a, d) => { emit('ensureFlightTime', 'arrivalTime', a); emit('ensureFlightTime', 'departureTime', d) }"
+            />
             <a
-              v-if="!state.flight"
               :href="cityFlightAffiliateUrl"
               target="_blank"
               rel="noopener noreferrer sponsored"
@@ -411,37 +408,18 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             >
               查機票 <ExternalIcon />
             </a>
-            <button
-              type="button"
-              class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-              :aria-expanded="flightDetailsOpen"
-              data-testid="flight-details-toggle"
-              @click="toggleFlightDetails"
-            >
-              <span>{{ flightDetailsOpen ? "收合" : hasBookedFlight ? "編輯班機" : "填班號與時間" }}</span>
-              <ChevronIcon :open="flightDetailsOpen" />
-            </button>
           </div>
-        </div>
 
-        <!-- 還沒填真實班號時，提供一排精簡時段快選 -->
-        <div v-if="!readonly && !hasBookedFlight" class="space-y-1.5">
-          <FlightPresetPicker
-            :arrival="state.flight?.arrivalTime"
-            :departure="state.flight?.departureTime"
-            @pick="(a, d) => { emit('ensureFlightTime', 'arrivalTime', a); emit('ensureFlightTime', 'departureTime', d) }"
+          <BoardingPassCards
+            v-if="state.flight && (hasBookedFlight || readonly)"
+            :city-id="state.cityId"
+            :flight="state.flight"
+            :custom-destination="effectiveDestinationText"
+            :start-date="state.startDate"
+            :days-count="state.days.length"
+            compact
           />
-        </div>
-
-        <BoardingPassCards
-          v-if="state.flight"
-          :city-id="state.cityId"
-          :flight="state.flight"
-          :custom-destination="effectiveDestinationText"
-          :start-date="state.startDate"
-          :days-count="state.days.length"
-          compact
-        />
+        </template>
 
         <!-- 原地展開：完整去回程班號、起降時間、機場、行李備註 -->
         <div
@@ -451,9 +429,9 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
         >
           <div class="space-y-2.5">
             <div>
-              <label class="text-label mb-1 block text-[#736862]">航空公司（留空依班號自動帶出，如 7C 濟州航空）</label>
+              <label class="text-label mb-1 block text-[#736862]">航空公司（留空會依班號帶出）</label>
               <input
-                aria-label="航空公司（留空依班號自動帶出，如 7C 濟州航空）"
+                aria-label="航空公司"
                 v-model="state.flight.outboundAirline"
                 type="text"
                 placeholder="例如 濟州航空"
@@ -461,7 +439,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               />
             </div>
             <div>
-              <label class="text-label mb-1 block text-[#736862]">去程（班號 / 台灣起飛 → {{ cityLabel }}抵達）</label>
+              <label class="text-label mb-1 block text-[#736862]">去程：班號・台灣起飛 → 抵達</label>
               <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:grid-cols-[1fr_1fr_auto_1fr]">
                 <input
                   aria-label="去程班號與時間"
@@ -486,14 +464,14 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               </div>
             </div>
             <div>
-              <label class="text-label mb-1 block text-[#736862]">去程抵達機場（不同進出機場時填，如熊本機場）</label>
-              <input aria-label="去程抵達機場" v-model="state.flight.outboundToName" type="text" placeholder="留空依目的地" class="text-body input input-sm w-full" />
+              <label class="text-label mb-1 block text-[#736862]">去程抵達機場（跟目的地不同才填）</label>
+              <input aria-label="去程抵達機場" v-model="state.flight.outboundToName" type="text" placeholder="例如 熊本機場" class="text-body input input-sm w-full" />
             </div>
           </div>
 
           <div class="space-y-2.5">
             <div>
-              <label class="text-label mb-1 block text-[#736862]">回程（班號 / {{ cityLabel }}起飛 → 台灣抵達）</label>
+              <label class="text-label mb-1 block text-[#736862]">回程：班號・起飛 → 台灣抵達</label>
               <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:grid-cols-[1fr_1fr_auto_1fr]">
                 <input
                   aria-label="回程班號與時間"
@@ -518,19 +496,38 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               </div>
             </div>
             <div>
-              <label class="text-label mb-1 block text-[#736862]">回程出發機場（不同進出機場時填，如福岡機場）</label>
-              <input aria-label="回程出發機場" v-model="state.flight.returnFromName" type="text" placeholder="留空依目的地" class="text-body input input-sm w-full" />
+              <label class="text-label mb-1 block text-[#736862]">回程出發機場（跟目的地不同才填）</label>
+              <input aria-label="回程出發機場" v-model="state.flight.returnFromName" type="text" placeholder="例如 福岡機場" class="text-body input input-sm w-full" />
             </div>
             <div>
-              <label class="text-label mb-1 block text-[#736862]">托運行李額度備註（選填）</label>
+              <label class="text-label mb-1 block text-[#736862]">行李額度・訂位代號（選填）</label>
               <textarea
-                aria-label="托運行李額度備註（選填）"
+                aria-label="行李額度・訂位代號（選填）"
                 v-model="state.flight.baggageNote"
                 rows="2"
                 placeholder="例如：托運行李 20 公斤、訂位代號"
                 class="text-body input input-sm w-full resize-y"
               />
             </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 md:col-span-2">
+            <button
+              v-if="hasFlightData"
+              type="button"
+              class="text-desc font-semibold text-[#B84A27] underline-offset-2 hover:underline"
+              @click="flightDetailsOpen = false; emit('clearFlight')"
+            >
+              清除班機
+            </button>
+            <span v-else />
+            <button
+              type="button"
+              data-testid="flight-details-done"
+              class="h-9 rounded-full bg-[#233034] px-4 text-desc font-bold text-white transition-opacity hover:opacity-90"
+              @click="flightDetailsOpen = false"
+            >
+              完成
+            </button>
           </div>
         </div>
       </div>
@@ -613,20 +610,9 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 placeholder="換一家：搜尋或貼連結"
                 @select="applyPickedHotelToEdit"
               />
-              <input
-                v-model="editHotelName"
-                aria-label="飯店名稱"
-                type="text"
-                placeholder="飯店名稱"
-                class="text-body input input-sm w-full"
-              />
-              <input
-                v-model="editHotelAddress"
-                aria-label="地址（選填）"
-                type="text"
-                placeholder="地址（選填）"
-                class="text-body input input-sm w-full"
-              />
+              <p v-if="editHotelName !== stay.place.name" data-testid="hotel-edit-replace" class="text-body text-[#3D2C24]">
+                換成 <span class="font-bold">{{ editHotelName }}</span>
+              </p>
               <div class="text-body grid grid-cols-2 gap-2">
                 <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
                   <span>入住</span>

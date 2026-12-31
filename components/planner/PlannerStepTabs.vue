@@ -9,7 +9,8 @@ defineProps<{
 defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
 </script>
 
-<!-- 手機壓成單行緊湊步進（省高度、不佔半屏）；桌機維持完整兩行標題。
+<!-- 手機短名稱不切字（PLANNER_STEPS 的 short 最多 4 個字）。
+     手機壓成單行緊湊步進（省高度、不佔半屏）；桌機維持完整兩行標題。
      ✓ 只標「填了東西」的步驟：02 有班機或住宿、03 有景點 -->
 <template>
 <button
@@ -34,7 +35,7 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
       <span class="hidden sm:inline">STEP 0{{ item.step }}</span>
     </p>
     <p class="text-mini sm:text-label font-semibold min-w-0 truncate leading-tight sm:whitespace-normal sm:break-words sm:mt-0.5">
-      <span class="sm:hidden">{{ item.short.slice(0, 3) }}</span>
+      <span class="sm:hidden">{{ item.short }}</span>
       <span class="hidden sm:inline">{{ item.title }}</span>
     </p>
   </div>
