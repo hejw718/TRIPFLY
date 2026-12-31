@@ -77,7 +77,8 @@ describe('usePlannerPasses', () => {
     expect(car.api.showTicketTrial.value).toBe(false)
     expect(car.api.ticketTrialCount.value).toBe(0)
     car.state.value.days[1].transportMode = 'transit'
-    expect(car.api.showTicketTrial.value).toBe(true)
+    car.state.value.days[1].passIds = [VBP]
+    expect(car.api.showTicketTrial.value).toBe(false)
     const owned = setup({ transportMode: 'car', ownedPassIds: [WOW] })
     expect(owned.api.showTicketTrial.value).toBe(true)
   })

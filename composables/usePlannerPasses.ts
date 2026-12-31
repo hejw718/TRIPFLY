@@ -498,7 +498,10 @@ export function usePlannerPasses(options: {
   // 已購買或已標記的券是使用者自己的資料，照常顯示。
   const showTicketTrial = computed(() => {
     if ((state.value.ownedPassIds || []).length > 0) return true;
-    if (state.value.days.some((d) => (d.passIds || []).length > 0)) return true;
+    // 整趟自駕／計程車就隱藏：匯入行程可能殘留某天 transit 或舊 passIds，
+    // 不能讓單日殘留值把入口叫回來（rbhpju56te D4 仍顯示票券試算）。
+    if (state.value.transportMode === "car" || state.value.transportMode === "taxi")
+      return false;
     return state.value.days.some(
       (d) => (d.transportMode || state.value.transportMode) === "transit",
     );
