@@ -215,6 +215,12 @@ export const KNOWN_TRANSIT_SEGMENTS: KnownTransitEntry[] = [
   { a: 'tokyo-skytree', b: 'tokyo-ueno', transitMinutes: 25, transitLine: '淺草線押上→淺草換銀座線至上野', carMinutes: 20, nameRadiusKm: 1.5 },
   { a: 'tokyo-ueno', b: 'tokyo-kagari-ginza', transitMinutes: 18, transitLine: '東京 Metro 銀座線直達銀座', carMinutes: 16, nameRadiusKm: 1.5 },
   { a: 'tokyo-kagari-ginza', b: 'tokyo-narita-airport', transitMinutes: 80, transitLine: '銀座線至淺草換京成 Access 特急至成田機場', carMinutes: 70, nameRadiusKm: 1.5 },
+  // 淺草／上野／東京站／大塚補段（2026-12-31 查證 NAVITIME）：
+  // 淺草⇄東京站銀座線到神田轉 JR 山手線約 20 分；上野⇄大塚 JR 山手線直達約 14 分；
+  // 淺草⇄大塚銀座線至上野換 JR 山手線約 28 分
+  { a: 'tokyo-asakusa', b: 'tokyo-mori-koshiro', transitMinutes: 20, transitLine: '東京 Metro 銀座線至神田換 JR 山手線至東京站', carMinutes: 18, nameRadiusKm: 1.5 },
+  { a: 'tokyo-asakusa', b: 'tokyo-sennari-monaka', transitMinutes: 28, transitLine: '東京 Metro 銀座線至上野換 JR 山手線至大塚', carMinutes: 22, nameRadiusKm: 1.5 },
+  { a: 'tokyo-ueno', b: 'tokyo-sennari-monaka', transitMinutes: 14, transitLine: 'JR 山手線直達大塚', carMinutes: 18, nameRadiusKm: 1.5 },
   // 富士山周遊巴士 2026-12-25 查證（富士急巴士周遊線）：河口湖站⇄大石公園紅線約 25–30 分、
   // 大石公園⇄纜車紅線約 15 分、纜車⇄忍野八海先紅線回河口湖站換路線巴士約 45 分、
   // 忍野八海⇄新倉山路線巴士至下吉田約 25 分再步行、河口湖站⇄忍野八海約 30 分

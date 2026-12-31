@@ -2003,12 +2003,31 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
   // 早到等開門自己解：最後校準把住宿停留拉回 15 分後，樂園 09:31 到、10:00 開
   // 會變成營業衝突警告。差 60 分內就順延（第一站延後出門、其他站前一站多留），
   // 順延後超過 22:00 或趕不上去機場就還原，留給使用者看。
-  const openMinOf = (p: Place): number | null => {
-    if (/24\s*小時/.test(p.openHours || '')) return null
-    const ranges = openHoursRanges(p.openHours)
+  const openMinOf = (p: Place, idx?: number): number | null => {
+    const hours = seasonalOpenHours(p.openHours || '', idx !== undefined ? monthOfDay(idx) ?? undefined : undefined)
+    if (/24\s*小時/.test(hours)) return null
+    const ranges = openHoursRanges(hours)
     if (!ranges.length) return null
     const open = Math.min(...ranges.map(([o]) => o))
     return open > 0 ? open : null
+  }
+  const hasClosingClash = (places: Place[], idx: number): boolean => {
+    const month = monthOfDay(idx) ?? undefined
+    const tl = timelineOfDay(places, idx)
+    for (let i = 0; i < places.length; i++) {
+      const p = places[i]
+      if (isBasePlace(p) || !tl[i]) continue
+      const hours = seasonalOpenHours(p.openHours || '', month)
+      if (/24\s*小時/.test(hours)) continue
+      const ranges = openHoursRanges(hours)
+      if (!ranges.length) continue
+      const closeMin = Math.max(...ranges.map(([o, c]) => (c <= o ? c + 24 * 60 : c)))
+      const arr = toMin(tl[i].arrivalTime, 0)
+      const depRaw = toMin(tl[i].departTime, 0)
+      const dep = depRaw < arr ? depRaw + 24 * 60 : depRaw
+      if (dep > closeMin) return true
+    }
+    return false
   }
   const minutesToHhmm = (min: number) =>
     `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
@@ -2041,9 +2060,9 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
         dayStayOverrides[idx] = { ...(dayStayOverrides[idx] || {}), [early - 1]: stay + diff }
       }
       const stats = dayStats(idx)
-      const tooLate = isLast
+      const tooLate = (isLast
         ? stats.end > airportDeadline - 15
-        : stats.endWithReturn > 22 * 60
+        : stats.endWithReturn > 22 * 60) || hasClosingClash(places, idx)
       if (tooLate) {
         dayStartTimes[idx] = prevStart
         dayStayOverrides[idx] = prevOverrides
@@ -2102,6 +2121,7 @@ export function generateDaysFromPool(opts: GeneratePoolOptions): GeneratedDaysRe
       dayStayOverrides[idx] = curOv
       if (stats.labels[pos] !== '午餐' || arr < 11 * 60 || arr > 14 * 60 + 30) continue
       if (!endFits(stats, idx) || (before.hasDinner && !stats.hasDinner) || !opensBy(r, arr)) continue
+      if (hasClosingClash(trial, idx)) continue
       if (stats.labels.filter((l) => l === '晚餐').length > 1) continue
       const score = Math.abs(arr - 12 * 60) + 0.5 * stats.segmentTravel
       if (!best || score < best.score) best = { trial, ov, score }

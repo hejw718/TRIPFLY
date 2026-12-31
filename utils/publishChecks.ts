@@ -122,7 +122,8 @@ export function checkTripBeforePublish(input: PublishCheckInput): PublishCheckIs
         issues.push({ level: 'error', dayNumber, message: `Day ${dayNumber}「${place.name}」${minutesToHhmm(start)} 才到，但 ${minutesToHhmm(clash.closeMin)} 就關了` })
       } else if (clash?.kind === 'early') {
         // 開門前到場排隊是正常排法（迪士尼 08:30 到排 09:00 開園），不警告
-        if (clash.openMin - start > earlyArrivalGraceMin(place)) {
+        // 一般店家早到 15 分內在門口排隊不算異常（2026-12-31 使用者確認）；樂園依專屬早到緩衝
+        if (clash.openMin - start > Math.max(15, earlyArrivalGraceMin(place))) {
           issues.push({ level: 'warn', dayNumber, message: `Day ${dayNumber}「${place.name}」${minutesToHhmm(start)} 就到，但 ${minutesToHhmm(clash.openMin)} 才開` })
         }
       } else {

@@ -57,11 +57,11 @@ function expectPureDayTrip(x: Day, areaId: string) {
   const dinnerIdx = x.places.findIndex((_, i) => x.d.stopMealOverrides?.[i] === 'dinner')
   const dinner = x.places[dinnerIdx]
   expect(calculateDistanceKm(a.lat, a.lng, dinner.lat, dinner.lng), `晚餐 ${dinner.name}`).toBeGreaterThan(a.radiusKm)
-  // 22:00 前回到住宿
+  // 近郊日回市區吃完晚餐，22:30 前回到住宿（仍有大眾運輸，2026-12-31 使用者確認）
   const last = x.places[x.places.length - 1]
   const hotel = x.places[0]
   const end = toMin(x.tl[x.tl.length - 1].departTime) + (last === hotel ? 0 : estimateTravelMinutes(last, hotel).minutes)
-  expect(end, `D${x.d.dayNumber} 回到住宿`).toBeLessThanOrEqual(22 * 60)
+  expect(end, `D${x.d.dayNumber} 回到住宿`).toBeLessThanOrEqual(22 * 60 + 30)
   expect(Object.values(x.d.stopMealOverrides || {})).toContain('dinner')
 }
 
