@@ -107,6 +107,8 @@ import { preferredScrollBehavior } from "~/utils/motion";
 import { recentGenerationSignatures, rememberGeneration } from "~/utils/recentGenerations";
 import { refillEdgeDaysForFlight } from "~/utils/edgeDayRefill";
 import { isSameArrivalAirport } from "~/utils/flightTimeline";
+import { firstUnlocatedStopIndex, isUnlocatedStopAt } from "~/utils/unlocatedStop";
+import { buildPlaceSearchLink } from "~/utils/placeMapLink";
 import { retitleForDestination } from "~/utils/tripTitle";
 import {
   classifyPass,
@@ -1976,24 +1978,9 @@ const relocateAddressFallbackIdx = ref<number | null>(null);
 const relocateAddressInput = ref("");
 const relocateErrorMsg = ref("");
 
-// 判斷該站是否尚未取得真實座標（與前一站座標重疊 0 km，或 summary 標記為暫設座標）
+// 判斷該站是否尚未取得真實座標（規則見 utils/unlocatedStop.ts，出門手冊共用）
 function isStopUnlocated(index: number): boolean {
-  const places = currentDayPlaces.value;
-  const place = places[index];
-  if (!place) return false;
-  if (place.summary.includes("座標暫設") || place.summary.includes("尚未定位")) {
-    return true;
-  }
-  if (index > 0) {
-    const prev = places[index - 1];
-    if (prev && prev.id !== place.id) {
-      const seg = getSegmentBetween(index - 1);
-      if (seg && seg.distanceKm === 0 && seg.minutes === 0) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return isUnlocatedStopAt(currentDayPlaces.value, index);
 }
 
 function openRelocatePanel(index: number) {
@@ -2392,6 +2379,7 @@ const unlocatedStopIndices = computed(() =>
     .map((_, i) => i)
     .filter((i) => isStopUnlocated(i) && !isPlaceholderHotelPlace(currentDayPlaces.value[i])),
 );
+const firstUnlocatedIdx = computed(() => firstUnlocatedStopIndex(currentDayPlaces.value, isPlaceholderHotelPlace));
 function locateStop(idx: number) {
   jumpToAlertStop(idx);
   if (relocatePanelIdx.value !== idx) openRelocatePanel(idx);
@@ -2584,6 +2572,8 @@ const replaceAlternatives = computed(() => {
   if (idx === null || !currentDay.value) return [];
   const current = currentDayPlaces.value[idx];
   if (!current || isAirportPlace(current) || isHotelNode(current)) return [];
+  // 還沒定位的站座標是暫借前一站的，「附近」會算成前一站附近，先不列
+  if (isStopUnlocated(idx)) return [];
   const usedIds = new Set(state.value.days.flatMap((d) => d.placeIds));
   const members = state.value.members;
   const partySize = members
@@ -3699,8 +3689,8 @@ const timelineRows = computed(() =>
       ticketUrl: normalizeTicketUrl(getStopTicket(idx)?.ticketUrl),
       stayLabel: getStopStayLabel(idx),
       unlocated: unlocatedStopIndices.value.includes(idx),
-      // 第一個沒定位的站起，進站那段路程是 0 分，之後的時間都只是大概
-      timeUncertain: unlocatedStopIndices.value.length > 0 && idx >= unlocatedStopIndices.value[0],
+      // 第一個沒定位的站起，進站那段路程是 0 分，之後的時間都只是大概（規則見 utils/unlocatedStop.ts）
+      timeUncertain: firstUnlocatedIdx.value >= 0 && idx >= firstUnlocatedIdx.value,
       segment: getSegmentBetween(idx),
       segmentRoughEstimate:
         !isLast &&
@@ -4654,6 +4644,8 @@ function onAlertAction(key: "rain-swap") {
                 :note-has-maps-link="!!extractGoogleMapsUrlFromText(getStopNote(sheetStopIdx))"
                 :is-meal="isMealNode(currentDayPlaces[sheetStopIdx])"
                 :unlocated="isStopUnlocated(sheetStopIdx)"
+                :time-uncertain="timelineRows[sheetStopIdx]?.timeUncertain"
+                :map-search-link="isStopUnlocated(sheetStopIdx) ? buildPlaceSearchLink(getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx), currentCityLabel, resolveDestinationCountry(state.cityId, state.customDestination)) : null"
                 :open-hours-conflict="getOpenHoursConflict(currentDayPlaces[sheetStopIdx], sheetStopIdx)"
                 :replace-alternatives="replaceAlternatives"
                 :ticket="getStopTicket(sheetStopIdx)"

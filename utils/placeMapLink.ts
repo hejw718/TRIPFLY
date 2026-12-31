@@ -159,3 +159,15 @@ export function buildPlaceMapLink(
     label: 'Google Maps',
   }
 }
+
+/**
+ * 只用站名＋城市搜尋的地圖連結（不帶座標）：還沒定位的站座標是暫借前一站的，
+ * 帶上去會搜到錯的地方。補定位時讓使用者先找到店、複製連結貼回來，出門手冊也用這個。
+ */
+export function buildPlaceSearchLink(name: string, cityLabel?: string | null, countryHint?: string | null): PlaceMapLink | null {
+  const base = (name || '').trim()
+  if (!base) return null
+  const city = (cityLabel || '').trim()
+  const query = city && !base.startsWith(city) ? `${base} ${city}` : base
+  return buildPlaceMapLink({ name: query }, countryHint)
+}

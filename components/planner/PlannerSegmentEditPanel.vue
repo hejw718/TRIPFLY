@@ -61,7 +61,7 @@ const emit = defineEmits<{
         <button type="button" class="btn-icon-sm btn-remove" aria-label="移除此段套票標記" @click="emit('setPass', null)"><CloseIcon /></button>
       </span>
       <button v-else-if="hasCityPasses" type="button" class="text-desc col-span-2 inline-flex items-center justify-center border border-dashed border-[#CFC3B1] bg-white px-3 py-2.5 text-[#736862]" @click="emit('togglePicker')">{{ pickerOpen ? "取消選擇" : "+ 此段使用套票" }}</button>
-      <button v-if="segment?.distanceKm === 0 && segment?.minutes === 0" type="button" class="text-desc col-span-2 inline-flex items-center justify-center border border-[#DDD3C4] bg-white px-3 py-2.5 font-medium text-[#4A6B5D]" @click="emit('relocateNext')">補 Google Maps 連結</button>
+      <button v-if="segment?.distanceKm === 0 && segment?.minutes === 0" type="button" class="text-desc col-span-2 inline-flex items-center justify-center border border-[#DDD3C4] bg-white px-3 py-2.5 font-medium text-[#4A6B5D]" @click="emit('relocateNext')">去補定位</button>
     </div>
     <div v-if="pickerOpen" class="flex flex-wrap gap-1.5 rounded-xl bg-[#FAF8F3] px-3 py-3">
       <span v-if="eligiblePasses.length === 0" class="text-desc text-[#736862]">這段沒有適用的票券，單程買票就好。</span>

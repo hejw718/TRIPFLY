@@ -9,6 +9,8 @@ import Time24Input from "~/components/ui/Time24Input.vue";
 import type { Place, PlaceTicketInfo, StopMealTag } from "~/types/travel";
 import { formatOpenHoursLabel } from "~/utils/openHours";
 import { tipLines } from "~/utils/tipLines";
+import type { PlaceMapLink } from "~/utils/placeMapLink";
+import { stopSummaryForDisplay } from "~/utils/routeTextImport";
 import { minutesToHhmm, type ComputedDelayStop } from "~/utils/scheduleDelay";
 
 export interface HoursCorrectionForm {
@@ -38,6 +40,10 @@ const props = defineProps<{
   noteHasMapsLink: boolean;
   isMeal: boolean;
   unlocated: boolean;
+  /** 前面有沒定位的站：時間只是大概（跟站卡一樣標「約」） */
+  timeUncertain?: boolean;
+  /** 還沒定位時：只用站名＋城市搜尋的地圖連結，讓使用者找到店、複製連結貼回來 */
+  mapSearchLink?: PlaceMapLink | null;
   openHoursConflict: string | null;
   replaceAlternatives: { place: Place; km: number }[];
   ticket?: PlaceTicketInfo;
@@ -109,7 +115,7 @@ const advancedSummary = computed(() => {
     <!-- ① 時間摘要 ＋ 衝突警告置頂（打開第一眼就看到） -->
     <div class="space-y-2">
       <p v-if="delayedStop" class="text-desc font-mono-num text-[#736862]">
-        {{ minutesToHhmm(delayedStop.actualStartMin) }} – {{ minutesToHhmm(delayedStop.actualEndMin) }}・{{ stayLabel }}
+        {{ timeUncertain ? "約 " : "" }}{{ minutesToHhmm(delayedStop.actualStartMin) }} – {{ minutesToHhmm(delayedStop.actualEndMin) }}・{{ stayLabel }}
       </p>
 
       <div v-if="openHoursConflict" class="text-desc rounded-xl bg-[#FFF4EC] border border-[#E26D5C]/50 px-3 py-2 font-medium text-[#9A3412]">
@@ -199,8 +205,9 @@ const advancedSummary = computed(() => {
       </div>
 
       <!-- 簡介與店家提醒 -->
-      <p v-if="place.summary" class="border-t border-[#EDE6DA] pt-2.5 leading-relaxed text-[#736862]">
-        {{ place.summary.includes("座標暫設") || place.summary.includes("手動自訂加入的口袋地點") ? "還沒定位，先用前一站附近估算。補上定位後交通時間會準一點。" : place.summary }}
+      <!-- 沒定位跟站卡、摘要列同一個說法；「位置是大概的」舊存檔也換成新寫法 -->
+      <p v-if="unlocated || place.summary" class="border-t border-[#EDE6DA] pt-2.5 leading-relaxed text-[#736862]">
+        {{ unlocated || place.summary.includes("座標暫設") || place.summary.includes("手動自訂加入的口袋地點") ? "還沒定位，補上後才算得出到這站的路程和時間。" : stopSummaryForDisplay(place.summary) }}
       </p>
       <div v-if="place.tips" class="border-t border-[#EDE6DA] pt-2 text-[#7A4A12] space-y-0.5">
         <p v-for="(line, i) in tipLines(place.tips)" :key="i">💡 {{ line }}</p>
@@ -290,7 +297,7 @@ const advancedSummary = computed(() => {
           {{ editingTicket ? "收合票券" : ticket?.purchased ? "編輯票券／預約" : "＋ 票券／預約" }}
         </button>
         <button v-if="unlocated" type="button" class="text-desc font-semibold text-[#736862] hover:underline" @click="emit('toggleRelocate')">
-          {{ relocateOpen ? "收合定位" : "＋ 補 Google Maps 連結" }}
+          {{ relocateOpen ? "收合定位" : "去補定位" }}
         </button>
       </div>
 
@@ -351,7 +358,16 @@ const advancedSummary = computed(() => {
 
       <!-- 單站補定位面板 -->
       <div v-if="!readonly && relocateOpen" class="space-y-2.5 rounded-xl border border-[#DDD3C4] bg-[#F8FAFB] p-3 text-desc">
-        <!-- 輸入框提示已寫「貼 Google Maps 連結或店名＋城市」，上方按鈕已是「收合定位」：不再另放標題與「關閉」 -->
+        <!-- 輸入框提示已寫「貼 Google Maps 連結或店名＋城市」，上方按鈕已是「收合定位」：不再另放標題與「關閉」。
+             沒有連結的人先點「在 Google Maps 找這家」（只用店名＋城市搜，不帶暫借的座標），找到再複製連結貼回來 -->
+        <a
+          v-if="mapSearchLink"
+          :href="mapSearchLink.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 font-semibold text-[#4A6B5D] underline-offset-4 hover:underline"
+          data-testid="relocate-map-search"
+        >在 {{ mapSearchLink.label }} 找這家 <ExternalIcon /></a>
         <div class="flex flex-col sm:flex-row gap-2">
           <input
             v-model="relocateInputText"

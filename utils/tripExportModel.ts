@@ -7,7 +7,8 @@ import { meetupLabel, sanitizeMeetup } from '~/utils/dayMeetup'
 import { noteLines } from '~/utils/tipLines'
 import { cleanImportedSummary } from '~/utils/routeTextImport'
 import { resolvePlaceFromState } from '~/utils/resolvePlanPlace'
-import { buildPlaceMapLink, type PlaceMapLink } from '~/utils/placeMapLink'
+import { buildPlaceMapLink, buildPlaceSearchLink, type PlaceMapLink } from '~/utils/placeMapLink'
+import { isUnlocatedStopAt } from '~/utils/unlocatedStop'
 import {
   computeDayTimeline,
   formatDurationShortZh,
@@ -183,6 +184,7 @@ function buildDayStops(
 ): TripExportStop[] {
   const placeHint = `${cityLabel} ${state.customDestination || ''}`.trim()
   return places.map((place, idx) => {
+    const unlocated = isUnlocatedStopAt(places, idx)
     const time = timeline[idx] || {
       placeId: place.id,
       arrivalTime: '',
@@ -198,9 +200,12 @@ function buildDayStops(
     const badge = mealLabel || (isHotel ? '住宿' : isAirport ? '機場' : null)
     const note = (day.stopNotes?.[idx] || '').trim()
     const openHoursLabel = formatOpenHoursLabel(place.openHours) || ''
+    // 還沒定位的站座標是暫借前一站的：只用站名＋城市搜，不帶座標（帶了會開到前一站）
     const mapLink = isPlaceholderHotel
       ? null
-      : buildPlaceMapLink({ ...place, name: displayName }, countryHint)
+      : unlocated
+        ? buildPlaceSearchLink(displayName, cityLabel, countryHint)
+        : buildPlaceMapLink({ ...place, name: displayName }, countryHint)
     const localLabel = [place.localName, place.localAddress].filter(Boolean).join(' ').trim()
 
     const next = places[idx + 1]

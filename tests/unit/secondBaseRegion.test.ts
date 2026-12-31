@@ -69,7 +69,7 @@ describe('選住哪一個第二據點', () => {
         }
       }
     }
-  })
+  }, 15_000) // 一次生成十幾份行程，全部測試一起跑時會超過預設 5 秒
 
   it('換飯店卡片文案列出可住的地方', () => {
     const labels = hotelSwitchLabels(kansai, 6, KIX)

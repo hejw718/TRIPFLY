@@ -17,6 +17,8 @@ import HandbookStyleSheet from "~/components/planner/HandbookStyleSheet.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ShoppingCouponHint from "~/components/ui/ShoppingCouponHint.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
+import { firstUnlocatedStopIndex } from "~/utils/unlocatedStop";
+import { UNLOCATED_SEGMENT_LABEL } from "~/utils/segmentDisplay";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
 import TripExportModal from "~/components/planner/TripExportModal.vue";
@@ -612,9 +614,14 @@ function getStopLocalName(place: Place, idx: number): string {
 }
 
 // 站間交通短句：上下卡片已寫站名，只講怎麼走・多久・多遠
+// 第一個沒定位的站起，進站那段路程是 0 分，之後的時間只是大概（跟規劃器一樣標「約」）
+const firstUnlocatedIdx = computed(() => firstUnlocatedStopIndex(currentDayPlaces.value, isPlaceholderHotelPlace));
+
 function getSegmentShortText(idx: number): string {
   const seg = getSegmentBetween(idx);
   if (!seg) return "";
+  // 沒定位的路段跟規劃器同一個說法（手冊不能編輯，不寫「可補貼連結」）
+  if (seg.unlocated) return `${UNLOCATED_SEGMENT_LABEL}・沒算進時間`;
   // 距離不併進來：那一行在 390px 上放不下（方式＋分鐘＋公里＋票券膠囊約 334px，
   // 可用只有約 322px），換行會讓中間那條虛線從兩行之間穿過去。
   // 公里數比分鐘數次要，所以窄螢幕只藏距離。
@@ -1404,7 +1411,7 @@ onBeforeUnmount(() => {
                         : 'bg-[#E6EEF3] border-[#D7E1E8] text-[#1E3240]'
                     "
                   >
-                    {{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
+                    {{ firstUnlocatedIdx >= 0 && idx >= firstUnlocatedIdx ? "約 " : "" }}{{ minutesToHhmm(delayedStops[idx].actualStartMin) }} –
                     {{ idx === currentDayPlaces.length - 1 && lastAirportWait ? state.flight?.departureTime : minutesToHhmm(delayedStops[idx].actualEndMin) }}
                   </span>
                   <span

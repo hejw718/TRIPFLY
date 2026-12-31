@@ -47,7 +47,7 @@ describe('換一組在有路線範本的格子也要能換', () => {
     }
     expect(sigs.size).toBeGreaterThan(1)
     expect(fellBack).toBeLessThan(12)
-  })
+  }, 15_000) // 一次生成十幾份行程，全部測試一起跑時會超過預設 5 秒
 
   it('沒有範本的格子不受影響，照樣換得動', () => {
     const sigs = new Set<string>()
