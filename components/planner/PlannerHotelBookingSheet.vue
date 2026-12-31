@@ -2,6 +2,7 @@
 // 住宿訂房私人資料：只有擁有者與共編者看得到（存在 privateNotes，不進公開頁、分享網址、唯讀手冊）
 import { computed, reactive, watch } from "vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
 import type { HotelBookingPrivate } from "~/types/travel";
 import {
@@ -51,7 +52,7 @@ const timeWithoutDate = computed(() => !!draft.cancelTime && !draft.cancelDate);
 <BottomSheet :open="open" label="訂房資料" panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg" @close="emit('close')">
   <div class="space-y-4" data-scroll-lock-allow data-testid="hotel-booking-sheet">
     <div>
-      <h3 class="text-card font-bold text-[#3D2C24]">🔒 訂房資料</h3>
+      <h3 class="flex items-center gap-1.5 text-card font-bold text-[#3D2C24]"><AppIcon name="lock" :size="18" class="text-[#736862]" />訂房資料</h3>
       <p class="text-desc mt-0.5 break-words text-[#736862]">{{ hotelName }}</p>
       <p class="text-desc mt-1 text-[#4A6B5D]">只有你和共編的人看得到；公開攻略、分享連結、只能看的手冊都不會出現。</p>
     </div>

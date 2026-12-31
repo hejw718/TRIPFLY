@@ -2,6 +2,7 @@
 // 從攻略加一天進來：選放第幾天、取代那天或接在後面，或新增一天放到最後
 import { computed, ref, watch } from "vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import type { RouteDay, RouteInsertMode } from "~/utils/routeDayInsert";
 
 const props = defineProps<{
@@ -59,7 +60,7 @@ const summary = computed(() => {
     </div>
 
     <p v-if="destinationMismatch" role="status" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
-      ⚠️ 這條路線的目的地跟這份行程不同，確認一下是不是選錯行程。
+      <AppIcon name="warning" :size="14" /> 這條路線的目的地跟這份行程不同，確認一下是不是選錯行程。
     </p>
 
     <div class="space-y-1.5">

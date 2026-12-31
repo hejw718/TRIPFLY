@@ -27,10 +27,10 @@ describe("splitStopNote", () => {
 describe("stopCategory", () => {
   it("午餐標籤與圖示", () => {
     expect(stopCategoryLabel({ mealLabel: "午餐", name: "阿美橫丁" })).toBe("午餐");
-    expect(stopCategoryIcon({ mealLabel: "午餐" })).toBe("🍱");
+    expect(stopCategoryIcon({ mealLabel: "午餐" })).toBe("meal");
   });
   it("機場標籤帶代碼", () => {
     expect(stopCategoryLabel({ name: "東京成田國際機場（NRT）" })).toBe("機場 NRT");
-    expect(stopCategoryIcon({ name: "東京成田國際機場（NRT）" })).toBe("✈️");
+    expect(stopCategoryIcon({ name: "東京成田國際機場（NRT）" })).toBe("plane");
   });
 });

@@ -1,3 +1,4 @@
+import type { AppIconName } from "~/utils/appIcons";
 // 站卡筆記拆分：把整段備註依語意拆成「規劃筆記」與「交通移動」條列，
 // 降低手機閱讀壓迫感。只做呈現拆分，不改原文意思；
 // 找不到移動段就全部歸規劃筆記，不硬拆。
@@ -42,29 +43,25 @@ export function splitStopNote(note: string | null | undefined): StopNoteSections
   };
 }
 
-/** 類別標籤小圖示：餐別優先，其次機場／住宿／分類 */
+/** 站點分類圖示（AppIcon 名稱，不再回傳 emoji）：餐別優先，其次機場、住宿、分類 */
 export function stopCategoryIcon(opts: {
   mealLabel?: string | null;
   name?: string;
   category?: string;
-}): string {
-  const meal = opts.mealLabel || "";
-  if (meal.includes("早餐")) return "🥐";
-  if (meal.includes("午餐")) return "🍱";
-  if (meal.includes("晚餐")) return "🍽️";
-  if (meal) return "🍱";
+}): AppIconName {
+  if (opts.mealLabel) return "meal";
   const name = opts.name || "";
-  if (/機場|airport/i.test(name)) return "✈️";
-  if (opts.category === "住宿區域" || /飯店|酒店|旅館|hotel/i.test(name)) return "🏨";
+  if (/機場|airport/i.test(name)) return "plane";
+  if (opts.category === "住宿區域" || /飯店|酒店|旅館|hotel/i.test(name)) return "hotel";
   switch (opts.category) {
-    case "交通樞紐": return "🚉";
+    case "交通樞紐": return "train";
     case "知名餐廳":
-    case "美食商圈": return "🍜";
-    case "海景散步": return "🌊";
-    case "文化古蹟": return "⛩️";
-    case "自然景觀": return "🌿";
-    case "文化體驗": return "🎨";
-    default: return "📍";
+    case "美食商圈": return "meal";
+    case "海景散步": return "wave";
+    case "文化古蹟": return "torii";
+    case "自然景觀": return "leaf";
+    case "文化體驗": return "palette";
+    default: return "pin";
   }
 }
 

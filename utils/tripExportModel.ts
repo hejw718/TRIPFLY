@@ -20,7 +20,7 @@ import {
   tripDayDateString,
   type TimelineItem
 } from '~/utils/routeMath'
-import { resolveSegmentDisplay, type ResolvedSegmentDisplay } from '~/utils/segmentDisplay'
+import { resolveSegmentDisplay, segmentDurationText, type ResolvedSegmentDisplay } from '~/utils/segmentDisplay'
 import type { TripThemeId } from '~/utils/tripTheme'
 import type {
   FlightSchedule,
@@ -443,10 +443,7 @@ export function formatTripAsLineText(model: TripExportModel, handbookUrl?: strin
           const passText = stop.segmentPass
             ? `（套票：${stop.segmentPass.name.split('（')[0]}）`
             : ''
-          const prefix = stop.segmentToNext.isVerified ? '' : '約 '
-          lines.push(
-            `   ↓ ${stop.segmentToNext.modeShort} ${prefix}${formatDurationShortZh(stop.segmentToNext.minutes)}${passText}`
-          )
+          lines.push(`   ↓ ${segmentDurationText(stop.segmentToNext)}${passText}`)
         }
       })
     }
@@ -543,9 +540,11 @@ export function formatTripAsAiImagePrompt(
       ? day.exportStops
           .map((stop) => {
             const tag = stop.badge ? `（${stop.badge}）` : ''
-            const seg = stop.segmentToNext
-              ? `，接著${stop.segmentToNext.modeShort}約 ${formatDurationShortZh(stop.segmentToNext.minutes)}`
-              : ''
+            const seg = !stop.segmentToNext
+              ? ''
+              : stop.segmentToNext.unlocated
+                ? `，下一段${stop.segmentToNext.modeShort}`
+                : `，接著${stop.segmentToNext.modeShort}約 ${formatDurationShortZh(stop.segmentToNext.minutes)}`
             return `${stop.time.arrivalTime ? `${stop.time.arrivalTime} ` : ''}${stop.displayName}${tag}${seg}`
           })
           .join(' → ')

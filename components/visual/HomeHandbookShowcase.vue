@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '~/components/ui/AppIcon.vue'
 import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 首頁第一屏主視覺：深墨青文創展示檯（構圖 A）
 // 橫排展示 5 款原汁原味的出門手冊成品圖（立體手工剪紙、航空明信片、日系電影劇照、雙段登機證、極簡細線折頁），
@@ -311,7 +312,7 @@ function startWithPoster() {
                     <p class="mt-0.5 text-[11px] text-[#64748B]">台北桃園</p>
                   </div>
                   <div class="flex flex-1 flex-col items-center px-2">
-                    <span class="text-sm text-[#E85D2A]">✈</span>
+                    <span class="text-sm text-[#E85D2A]"><AppIcon name="plane" :size="14" /></span>
                     <div class="my-1 w-full border-t border-dashed border-[#94A3B8]" />
                     <span class="font-mono text-[10px] text-[#64748B]">5 天 4 夜</span>
                   </div>

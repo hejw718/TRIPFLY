@@ -194,7 +194,7 @@ describe('usePlannerBookingImport', () => {
     const { privateNotes: _p, ...shared } = state.value
     expect(JSON.stringify(shared)).not.toContain('1234-5678')
     expect(JSON.stringify(shared)).not.toContain('32,000')
-    expect(toast).toHaveBeenCalledWith('已填入出發日期、2 間住宿（含 1 筆🔒訂房資料）', true)
+    expect(toast).toHaveBeenCalledWith('已填入出發日期、2 間住宿（含 1 筆訂房資料）', true)
   })
 
   it('飯店先用名稱＋地址查，查不到再只用名稱', async () => {

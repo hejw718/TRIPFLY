@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 
 const { trackEvent } = useAnalytics();
 
@@ -52,10 +53,10 @@ function dismiss() {
       </div>
       <button
         type="button"
-        class="shrink-0 text-mini font-medium text-[#736862] hover:text-[#3D2C24]"
+        class="inline-flex shrink-0 items-center gap-1 text-mini font-medium text-[#736862] hover:text-[#3D2C24]"
         @click="dismiss"
       >
-        都買好了 ×
+        都買好了<CloseIcon :size="14" />
       </button>
     </div>
 

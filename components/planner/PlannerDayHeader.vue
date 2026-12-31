@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PencilIcon from "~/components/ui/PencilIcon.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
@@ -187,7 +188,7 @@ const titleWidth = computed(() => `${Math.max((props.dayTitle || "").length || 8
     class="text-mini block w-full text-left leading-relaxed text-[#4A6B5D] hover:underline disabled:cursor-default disabled:no-underline break-words"
     @click="$emit('open-meetup')"
   >
-    📍 集合：{{ meetupText }}
+    <AppIcon name="pin" :size="12" /> 集合：{{ meetupText }}
   </button>
 </div>
 </template>

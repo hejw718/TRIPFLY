@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CloseIcon from "~/components/ui/CloseIcon.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { useTripPwaManifest } from "~/composables/usePwaManifest";
 import { normalizeTicketUrl } from "~/utils/sharedLinks";
@@ -3849,7 +3850,7 @@ function onAlertAction(key: "rain-swap") {
     >
       <div class="space-y-1">
         <p class="text-[#9A3E20] font-medium">
-          ⚠ 旅伴剛剛也改了這份行程（v{{ cloudConflictVersion }}），你的修改還沒存上去。
+          <AppIcon name="warning" :size="14" /> 旅伴剛剛也改了這份行程（v{{ cloudConflictVersion }}），你的修改還沒存上去。
         </p>
         <p v-if="conflictDifferences.length" class="text-[#9A3E20]">
           兩邊不一樣的地方：{{ conflictDifferences.join("、") }}
@@ -4261,7 +4262,7 @@ function onAlertAction(key: "rain-swap") {
             <button type="button" class="text-desc shrink-0 text-[#736862] underline underline-offset-4" @click="state.generationNotes = undefined">知道了</button>
           </div>
           <ul class="mt-1 space-y-0.5">
-            <li v-for="(n, i) in state.generationNotes" :key="i" class="text-desc break-words text-[#8A5A00]">⚠️ {{ n }}</li>
+            <li v-for="(n, i) in state.generationNotes" :key="i" class="text-desc break-words text-[#8A5A00]"><AppIcon name="warning" :size="14" /> {{ n }}</li>
           </ul>
         </section>
 
@@ -4278,7 +4279,7 @@ function onAlertAction(key: "rain-swap") {
             <button type="button" class="text-desc shrink-0 text-[#736862] underline underline-offset-4" @click="state.stayAdvices = undefined">知道了</button>
           </div>
           <ul class="mt-1 space-y-0.5">
-            <li v-for="(n, i) in state.stayAdvices" :key="i" class="text-desc break-words text-[#4A6B5D]">💡 {{ n }}</li>
+            <li v-for="(n, i) in state.stayAdvices" :key="i" class="text-desc break-words text-[#4A6B5D]"><AppIcon name="bulb" :size="14" /> {{ n }}</li>
           </ul>
         </section>
 
@@ -4309,7 +4310,7 @@ function onAlertAction(key: "rain-swap") {
                     :class="a.level === 'error' ? 'text-[#9A3E20]' : 'text-[#8A5A00]'"
                     @click="jumpToImportCheck(d.dayIndex, a.stopIdx)"
                   >
-                    {{ a.level === "error" ? "⛔" : "⚠️" }} {{ a.title }}
+                    <AppIcon :name="a.level === 'error' ? 'ban' : 'warning'" :size="14" /> {{ a.title }}
                   </button>
                 </li>
               </ul>
@@ -4332,7 +4333,7 @@ function onAlertAction(key: "rain-swap") {
           @remove-stop="removePlaceAt"
         />
 
-        <!-- 順路／移動摘要＋當日注意事項合併成同一張卡；下方摘要條已顯示「⚠️ 排太滿（至 HH:MM）」時，
+        <!-- 順路／移動摘要＋當日注意事項合併成同一張卡；下方摘要條已顯示「排太滿（至 HH:MM）」時，
              不再重複列純深夜／凌晨提醒（有末班車收班風險或其他問題才在下半部展開） -->
         <PlannerDaySummaryBar
           v-if="currentDayPlaces.length > 0"
@@ -5197,7 +5198,7 @@ function onAlertAction(key: "rain-swap") {
           <p class="text-desc font-medium text-[#8A5A00]">發布前檢查</p>
           <ul class="mt-1.5 space-y-1">
             <li v-for="(issue, i) in publishChecksExpanded ? publishCheckIssues : publishCheckIssues.slice(0, 12)" :key="i" class="text-desc break-words" :class="issue.level === 'error' ? 'text-[#B84A27]' : 'text-[#8A5A00]'">
-              {{ issue.level === 'error' ? '✕' : '⚠️' }} {{ issue.message }}
+              <AppIcon :name="issue.level === 'error' ? 'ban' : 'warning'" :size="14" /> {{ issue.message }}
             </li>
             <li v-if="publishCheckIssues.length > 12">
               <button type="button" class="text-desc font-medium text-[#8A5A00] underline underline-offset-2" @click="publishChecksExpanded = !publishChecksExpanded">

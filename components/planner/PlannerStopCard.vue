@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PencilIcon from "~/components/ui/PencilIcon.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import { formatDurationZh } from "~/utils/routeMath";
@@ -124,9 +125,9 @@ const noteLines = computed(() => toNoteLines(props.note))
           <span v-if="delayedStop && stayLabel" class="text-desc font-mono-num text-[#736862]">{{ stayLabel }}</span>
           <span
             v-if="delayedStop?.isLocked"
-            class="badge badge-success badge-pill badge-sm"
+            class="badge badge-success badge-pill badge-sm inline-flex items-center gap-1"
           >
-            🔒 固定
+            <AppIcon name="lock" :size="12" />固定
           </span>
           <!-- 餐別標籤可點改：手動選的固定不被時間覆蓋 -->
           <span v-if="mealLabel || (!readonly && mealOverrideNone)" class="relative inline-flex">
@@ -138,12 +139,12 @@ const noteLines = computed(() => toNoteLines(props.note))
               :aria-label="`餐別標籤：${mealLabel || '無'}，點按修改`"
               @click.stop="$emit('open', idx)"
             >
-              <span v-if="mealLabel" aria-hidden="true">{{ stopCategoryIcon({ mealLabel }) }} </span>{{ mealLabel || "＋餐別" }}
+              <span class="inline-flex items-center gap-1"><AppIcon v-if="mealLabel" :name="stopCategoryIcon({ mealLabel })" :size="12" />{{ mealLabel || "＋餐別" }}</span>
             </button>
             <span
               v-else
-              class="text-mini rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 font-medium"
-            ><span aria-hidden="true">{{ stopCategoryIcon({ mealLabel }) }} </span>{{ mealLabel }}</span>
+              class="text-mini rounded-full border border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] px-2 py-0.5 font-medium inline-flex items-center gap-1"
+            ><AppIcon :name="stopCategoryIcon({ mealLabel })" :size="12" />{{ mealLabel }}</span>
           </span>
           <span
             v-else-if="isHotel"
@@ -194,7 +195,7 @@ const noteLines = computed(() => toNoteLines(props.note))
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
           <div v-else-if="noteLines.length" class="text-desc w-full text-[#736862]"><p v-for="(line, i) in noteLines" :key="i">{{ line }}</p></div>
           <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#736862]">{{ stopSummaryForDisplay(place.summary) }}</p>
-          <div v-if="place.tips" class="text-desc w-full text-[#7A4A12]"><p v-for="(line, i) in tipLines(place.tips)" :key="i">⚠️ {{ line }}</p></div>
+          <div v-if="place.tips" class="text-desc w-full text-[#7A4A12]"><p v-for="(line, i) in tipLines(place.tips)" :key="i" class="flex items-start gap-1.5"><AppIcon name="warning" :size="14" class="mt-[0.2em]" /><span>{{ line }}</span></p></div>
           <a
             v-if="place.bookingUrl"
             :href="place.bookingUrl"

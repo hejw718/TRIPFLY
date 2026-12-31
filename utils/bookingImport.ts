@@ -127,7 +127,7 @@ function cleanHotel(raw: any): HotelExtract | null {
   return hotel
 }
 
-/** 從截圖讀到的飯店資料取出要存進「🔒 訂房資料」的部分；都沒有回 undefined */
+/** 從截圖讀到的飯店資料取出要存進「訂房資料」的部分；都沒有回 undefined */
 export function hotelBookingFromExtract(h: HotelExtract): HotelBookingPrivate | undefined {
   return sanitizeHotelBooking({
     roomType: h.roomType,

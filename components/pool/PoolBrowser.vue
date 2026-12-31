@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PoolBottomPrepCard from '~/components/pool/PoolBottomPrepCard.vue'
+import AppIcon from '~/components/ui/AppIcon.vue'
 import PoolFeaturedCard from '~/components/pool/PoolFeaturedCard.vue'
 import PoolQuickPlanSheet from '~/components/pool/PoolQuickPlanSheet.vue'
 import PoolSlimCard from '~/components/pool/PoolSlimCard.vue'
@@ -440,7 +441,7 @@ onBeforeUnmount(() => {
           class="btn-line doodle-press h-8 shrink-0 gap-1 px-2.5 text-mini font-semibold sm:ml-auto sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-label"
           @click="submitOpen = true"
         >
-          <span aria-hidden="true">✍️</span>
+          <AppIcon name="pencil" :size="16" />
           <span class="sm:hidden">推愛店</span>
           <span class="hidden sm:inline">推一間私藏愛店</span>
         </button>
@@ -768,7 +769,7 @@ onBeforeUnmount(() => {
           class="btn-line doodle-press inline-flex h-9 shrink-0 items-center gap-1.5 px-4 text-label font-semibold"
           @click="submitOpen = true"
         >
-          <span aria-hidden="true">✍️</span>
+          <AppIcon name="pencil" :size="16" />
           <span>推一間私藏愛店</span>
         </button>
       </div>
@@ -791,7 +792,7 @@ onBeforeUnmount(() => {
         class="btn-line doodle-press mt-3 inline-flex h-9 items-center gap-1.5 px-4 text-label font-semibold"
         @click="submitOpen = true"
       >
-        <span aria-hidden="true">✍️</span>
+        <AppIcon name="pencil" :size="16" />
         <span>沒看到你的愛店？推一間私藏愛店</span>
       </button>
     </div>

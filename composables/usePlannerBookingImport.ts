@@ -151,7 +151,7 @@ export function usePlannerBookingImport(options: {
         }
         added++;
       }
-      if (added) filled.push(`${added} 間住宿${bookingsSaved ? `（含 ${bookingsSaved} 筆🔒訂房資料）` : ""}`);
+      if (added) filled.push(`${added} 間住宿${bookingsSaved ? `（含 ${bookingsSaved} 筆訂房資料）` : ""}`);
 
       const parts: string[] = [];
       if (filled.length) parts.push(`已填入${filled.join("、")}`);

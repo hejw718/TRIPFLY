@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "~/components/ui/AppIcon.vue";
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
 import { noteLines } from "~/utils/tipLines";
@@ -1732,7 +1733,7 @@ const hasSameRegionRelated = computed(() =>
                     v-if="item.stopIdx === day.stops.length - 1 && lastAirportWaitPublic(day)"
                     class="pt-2 border-t border-dashed border-[#EDE6DA] text-mini leading-relaxed"
                   >
-                    <p class="text-[#385347]">✈ {{ lastAirportWaitPublic(day) }}</p>
+                    <p class="text-[#385347]"><AppIcon name="plane" :size="12" /> {{ lastAirportWaitPublic(day) }}</p>
                   </div>
 
                   <!-- 往下一站移動：左側連接線上的小標籤（方式＋分鐘），不占整段文字 -->

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "~/components/ui/AppIcon.vue";
 // 第 3 步左欄時間軸：可拖曳的站點卡片、站與站之間的交通段、去回程航班、
 // 回程機場等待與「補上回程機場」。從 pages/planner/[id].vue 拆出，行為不變；
 // 每一站要顯示的內容由頁面 timelineRows 算好傳入，這裡只負責排版與轉送事件。
@@ -193,7 +194,7 @@ const emit = defineEmits<{
       v-if="lastAirportWait"
       class="text-desc ml-[18px] sm:ml-[20px] pl-3 border-l-2 border-[#4A6B5D] py-1.5"
     >
-      <p class="text-[#4A6B5D]">✈ {{ lastAirportWait.text }}</p>
+      <p class="text-[#4A6B5D]"><AppIcon name="plane" :size="12" /> {{ lastAirportWait.text }}</p>
       <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#736862]'">
         {{ lastAirportWait.suggestionText }}
       </p>

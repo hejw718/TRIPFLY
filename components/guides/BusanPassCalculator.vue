@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from '~/components/ui/ExternalIcon.vue'
+import AppIcon from '~/components/ui/AppIcon.vue'
 import { directTicketLinksFor } from '~/config/affiliates'
 import {
   BIG5_LIMIT_A,
@@ -283,7 +284,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
                 v-if="row.variant.id === 'big5' && row.extraCount > 0"
                 class="mt-1.5 rounded-lg bg-[#FDF3F0] px-2.5 py-1.5 text-mini leading-relaxed text-[#8C3B2B]"
               >
-                ⚠️ 超出 BIG5 額度（A 組上限 {{ BIG5_LIMIT_A }}／B 組上限 {{ BIG5_LIMIT_B }}），超出額度部分（{{ row.extraCount }} 站，約 NT${{ row.extraCostTwd.toLocaleString() }}）須另行單買，已計入上方總計。
+                <AppIcon name="warning" :size="14" /> 超出 BIG5 額度（A 組上限 {{ BIG5_LIMIT_A }}／B 組上限 {{ BIG5_LIMIT_B }}），超出額度部分（{{ row.extraCount }} 站，約 NT${{ row.extraCostTwd.toLocaleString() }}）須另行單買，已計入上方總計。
               </p>
             </div>
           </div>
@@ -293,7 +294,7 @@ onMounted(() => emit('update:selected', [...selected.value]))
             v-if="feasibilityHint"
             class="rounded-xl bg-[#FDF3F0] px-3 py-2 text-mini leading-relaxed text-[#8C3B2B]"
           >
-            ⚠️ {{ feasibilityHint }}
+            <AppIcon name="warning" :size="14" /> {{ feasibilityHint }}
           </p>
 
           <p class="text-mini leading-relaxed text-[#736862]">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '~/components/ui/AppIcon.vue'
 // 季節行程圖卡兩款（匯出圖卡用，固定 390px 設計寬），配色看季節（utils/seasonPalette）：
 //   cozy    繪本風：紙張漸層＋點點、雙層縫線框、白卡＋硬陰影、虛線時間軸
 //   sticker 貼紙手帳風：方格底、虛線白貼紙卡、每天第一站貼紙膠帶
@@ -298,7 +299,7 @@ function pickStorybookSticker(stop: TripExportStop): string {
           </span>
           <span class="font-mono-num text-[10px] font-bold" :style="{ color: storybookSet.dotBorder }">{{ day.exportStops.length }} 站</span>
         </div>
-        <p v-if="flightHint(day)" class="mt-1.5 pl-1 text-[11px] font-bold text-[#4A6B5D]">✈ {{ flightHint(day) }}</p>
+        <p v-if="flightHint(day)" class="mt-1.5 pl-1 text-[11px] font-bold text-[#4A6B5D]"><AppIcon name="plane" :size="12" /> {{ flightHint(day) }}</p>
         <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px] text-[#736862]">這天尚未安排站點</p>
 
         <ol
@@ -431,7 +432,7 @@ function pickStorybookSticker(stop: TripExportStop): string {
           </span>
           <span class="h-px flex-1 border-t border-dashed border-[#3D2C24]/20" />
         </div>
-        <p v-if="flightHint(day)" class="pb-2 text-center text-[11px] font-bold text-[#4A6B5D]">✈ {{ flightHint(day) }}</p>
+        <p v-if="flightHint(day)" class="pb-2 text-center text-[11px] font-bold text-[#4A6B5D]"><AppIcon name="plane" :size="12" /> {{ flightHint(day) }}</p>
         <p v-if="day.exportStops.length === 0" class="py-4 text-center text-[12px] text-[#736862]">這天尚未安排站點</p>
 
         <ol v-else>

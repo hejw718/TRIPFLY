@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '~/components/ui/AppIcon.vue'
 // 自訂目的地輸入：打字即時跳出城市建議，點選帶入；也可以自己打沒列出的城市
 const props = defineProps<{ modelValue: string; inputId?: string; placeholder?: string }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: string): void; (e: 'enter'): void; (e: 'pick', v: string): void }>()
@@ -58,7 +59,7 @@ onBeforeUnmount(() => {
           class="flex h-11 w-full items-center px-4 text-left text-sm text-[#3D2C24] hover:bg-[#FAF8F3]"
           @mousedown.prevent="pick(city)"
         >
-          📍 {{ city }}
+          <AppIcon name="pin" :size="14" class="mr-1.5 text-[#736862]" />{{ city }}
         </button>
       </li>
     </ul>

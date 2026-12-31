@@ -3,7 +3,7 @@ import { makePlace } from './fixtures'
 import { firstUnlocatedStopIndex, isUnlocatedStopAt } from '~/utils/unlocatedStop'
 import { buildPlaceSearchLink } from '~/utils/placeMapLink'
 import { estimateTravelMinutes } from '~/utils/routeMath'
-import { isUnlocatedSegmentLabel } from '~/utils/segmentDisplay'
+import { isUnlocatedSegmentLabel, segmentDurationText, UNLOCATED_SEGMENT_LABEL } from '~/utils/segmentDisplay'
 import { collectPendingLiveSegments } from '~/utils/liveTransit'
 
 describe('還沒定位的站', () => {
@@ -75,5 +75,15 @@ describe('沒定位的站：進站、出站兩段都不編路程', () => {
     const pending = collectPendingLiveSegments([shuri, noodle, hotel], undefined, 'car', {})
     expect(pending.car).toHaveLength(0)
     expect(collectPendingLiveSegments([shuri, hotel], undefined, 'car', {}).car).toHaveLength(1)
+  })
+})
+
+describe('匯出文字：沒定位的段落不寫「約 0分」', () => {
+  it('沒定位只寫路程待確認', () => {
+    expect(segmentDurationText({ modeShort: UNLOCATED_SEGMENT_LABEL, unlocated: true, isVerified: false, minutes: 0 })).toBe('路程待確認')
+  })
+  it('一般段落：估算加「約」，查過的不加', () => {
+    expect(segmentDurationText({ modeShort: '自駕', unlocated: false, isVerified: false, minutes: 13 })).toBe('自駕 約 13分')
+    expect(segmentDurationText({ modeShort: '步行', unlocated: false, isVerified: true, minutes: 13 })).toBe('步行 13分')
   })
 })

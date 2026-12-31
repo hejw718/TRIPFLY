@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '~/components/ui/AppIcon.vue'
 import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 出門手冊「換樣子」面板：5 款主打風格＋季節裝飾收在同一個 Bottom Sheet
 import BottomSheet from '~/components/ui/BottomSheet.vue'
@@ -68,7 +69,7 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
               class="flex flex-col items-center justify-center font-mono-num text-[10px] font-black text-[#142E4C]"
               aria-hidden="true"
             >
-              <span class="text-[#E85D2A]">✈</span>
+              <span class="text-[#E85D2A]"><AppIcon name="plane" :size="14" /></span>
               <span>TPE·KIX</span>
             </span>
           </span>

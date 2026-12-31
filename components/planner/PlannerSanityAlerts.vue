@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "~/components/ui/AppIcon.vue";
 export interface SanityAlertItem {
   id: string;
   level: "error" | "warn";
@@ -41,7 +42,7 @@ const emit = defineEmits<{
     <div class="flex items-center gap-2">
       <button type="button" class="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-2 py-1 text-left leading-snug" :aria-expanded="expanded" @click="expanded = !expanded">
         <span class="text-desc min-w-0 break-words font-semibold text-[#3D2C24]">
-          ⚠ {{ alerts.length > 1 ? `這天有 ${alerts.length} 件事要注意` : headline(alerts[0]) }}
+          <AppIcon name="warning" :size="14" class="text-[#B84A27]" /> {{ alerts.length > 1 ? `這天有 ${alerts.length} 件事要注意` : headline(alerts[0]) }}
         </span>
         <span class="text-desc shrink-0 text-[#736862]">{{ expanded ? "收合" : "查看" }}</span>
       </button>

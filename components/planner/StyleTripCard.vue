@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '~/components/ui/AppIcon.vue'
 // 5 款主打風格行程圖卡（匯出用，固定 390px 設計寬）：
 //   editorial-line 極簡細線（炭棕細線＋淡彩＋無陰影大留白）
 //   kawaii-craft   Q版文創（粗圓線條＋航空明信片）
@@ -52,7 +53,7 @@ const bandDestination = computed(() => `${props.cityLabel} ${props.title}`)
         <span class="font-editorial text-[14px] font-bold">第 {{ day.dayNumber }} 日<template v-if="day.dateLabel">・{{ day.dateLabel }}</template></span>
         <span class="font-mono-num text-[10px] text-[#736862]">{{ day.exportStops.length }} 站</span>
       </h3>
-      <p v-if="flightHint(day)" class="mt-1.5 text-[11px] text-[#4A6B5D]">✈ {{ flightHint(day) }}</p>
+      <p v-if="flightHint(day)" class="mt-1.5 text-[11px] text-[#4A6B5D]"><AppIcon name="plane" :size="12" /> {{ flightHint(day) }}</p>
       <ol v-if="day.exportStops.length" class="mt-1.5 divide-y divide-[#3D2C24]/12">
         <li v-for="(stop, idx) in day.exportStops" :key="`ed-${day.dayNumber}-${idx}`" class="grid grid-cols-[64px_1fr] gap-2.5" :class="rowPad">
           <div class="leading-none">
@@ -104,7 +105,7 @@ const bandDestination = computed(() => `${props.cityLabel} ${props.title}`)
           <span class="text-[#0E8FA8]">第 {{ day.dayNumber }} 天<template v-if="day.dateLabel">・{{ day.dateLabel }}</template></span>
           <span class="font-mono-num text-[10px] text-[#736862]">{{ day.exportStops.length }} 站</span>
         </h3>
-        <p v-if="flightHint(day)" class="text-[11px] font-bold text-[#0E6D80]">✈ {{ flightHint(day) }}</p>
+        <p v-if="flightHint(day)" class="text-[11px] font-bold text-[#0E6D80]"><AppIcon name="plane" :size="12" /> {{ flightHint(day) }}</p>
         <ol v-if="day.exportStops.length" class="divide-y divide-[#3D2C24]/18 border-y border-[#3D2C24]/25">
           <li v-for="(stop, idx) in day.exportStops" :key="`kw-${day.dayNumber}-${idx}`" class="flex items-start gap-2.5" :class="rowPad">
             <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-mono-num font-black text-white" :class="idx % 2 === 0 ? 'bg-[#0E8FA8]' : 'bg-[#F27457]'">{{ idx + 1 }}</span>
@@ -149,7 +150,7 @@ const bandDestination = computed(() => `${props.cityLabel} ${props.title}`)
           <span>第 {{ day.dayNumber }} 天<template v-if="day.dateLabel">・{{ day.dateLabel }}</template></span>
           <span class="font-mono-num text-[10px] text-[#737A74]">{{ day.exportStops.length }} 站</span>
         </h3>
-        <p v-if="flightHint(day)" class="text-[11px] font-bold text-[#B8503C]">✈ {{ flightHint(day) }}</p>
+        <p v-if="flightHint(day)" class="text-[11px] font-bold text-[#B8503C]"><AppIcon name="plane" :size="12" /> {{ flightHint(day) }}</p>
         <ol v-if="day.exportStops.length" class="space-y-1.5">
           <li v-for="(stop, idx) in day.exportStops" :key="`pc-${day.dayNumber}-${idx}`">
             <div class="rounded-xl px-3.5 shadow-sm" :class="[rowPad, idx % 2 === 0 ? 'bg-white -rotate-[0.4deg]' : 'bg-[#FBF4E4] rotate-[0.4deg]']">
@@ -186,7 +187,7 @@ const bandDestination = computed(() => `${props.cityLabel} ${props.title}`)
             <p class="font-mono-num text-[22px] font-black leading-none">TPE</p>
           </div>
           <div class="flex flex-1 flex-col items-center px-2">
-            <span class="text-sm text-[#E85D2A]">✈</span>
+            <span class="text-sm text-[#E85D2A]"><AppIcon name="plane" :size="14" /></span>
             <div class="my-1 w-full border-t border-dashed border-[#94A3B8]" />
             <span class="font-mono-num text-[10px] text-[#64748B]">{{ dateRangeLabel || scopeLabel }}</span>
           </div>
@@ -205,7 +206,7 @@ const bandDestination = computed(() => `${props.cityLabel} ${props.title}`)
             <span class="rounded bg-[#142E4C] px-2 py-0.5 text-white">DAY {{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template></span>
             <span class="text-[#64748B]">{{ day.exportStops.length }} 站</span>
           </h3>
-          <p v-if="flightHint(day)" class="text-[11px] font-semibold text-[#E85D2A]">✈ {{ flightHint(day) }}</p>
+          <p v-if="flightHint(day)" class="text-[11px] font-semibold text-[#E85D2A]"><AppIcon name="plane" :size="12" /> {{ flightHint(day) }}</p>
           <ol v-if="day.exportStops.length" class="divide-y divide-dashed divide-[#CBD5E1]">
             <li v-for="(stop, idx) in day.exportStops" :key="`bp2-${day.dayNumber}-${idx}`" class="flex items-start gap-2.5" :class="rowPad">
               <div class="w-11 shrink-0 pt-0.5 font-mono-num leading-tight">
@@ -259,7 +260,7 @@ const bandDestination = computed(() => `${props.cityLabel} ${props.title}`)
           <span>SCENE 0{{ day.dayNumber }}<template v-if="day.dateLabel"> · {{ day.dateLabel }}</template></span>
           <span class="text-[#8A847C]">{{ day.exportStops.length }} 站</span>
         </h3>
-        <p v-if="flightHint(day)" class="text-[11px] text-[#E59A4B]">✈ {{ flightHint(day) }}</p>
+        <p v-if="flightHint(day)" class="text-[11px] text-[#E59A4B]"><AppIcon name="plane" :size="12" /> {{ flightHint(day) }}</p>
         <ol v-if="day.exportStops.length" class="divide-y divide-white/10 border-y border-white/15">
           <li v-for="(stop, idx) in day.exportStops" :key="`cn-${day.dayNumber}-${idx}`" class="flex items-start gap-3" :class="rowPad">
             <div class="w-11 shrink-0 pt-0.5 font-mono-num leading-tight">

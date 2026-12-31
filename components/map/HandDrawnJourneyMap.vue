@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import { googleNavUrl } from '~/utils/sharedLinks'
 import {
   evaluateJourneyProgressForDate,
@@ -462,9 +463,9 @@ const buildGoogleNavUrl = (stop: ComputedDelayStop) => googleNavUrl(stop.place)
           </span>
           <span
             v-if="selectedStop.isLocked"
-            class="badge badge-success badge-pill badge-sm"
+            class="badge badge-success badge-pill badge-sm inline-flex items-center gap-1"
           >
-            🔒 固定行程
+            <AppIcon name="lock" :size="12" />固定行程
           </span>
         </div>
         <p class="text-sm text-[#1E3240]">

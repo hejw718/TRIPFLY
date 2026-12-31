@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 // 順路／移動單行摘要條：拉車提醒併入同一條，預設收合，詳情點開才看。
 // 從 pages/planner/[id].vue 拆出，行為不變。
 import { computed } from "vue";
@@ -47,7 +48,7 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
     <p class="min-w-0 flex-1 truncate text-[#3D2C24]">
       <template v-if="stopCount >= 2">
         <template v-if="overfull">
-          <span class="font-bold text-[#B84A27]">⚠️ 排太滿（至 {{ dayEndLabel }}）</span>
+          <span class="font-bold text-[#B84A27]"><AppIcon name="warning" :size="14" /> 排太滿（至 {{ dayEndLabel }}）</span>
           <span aria-hidden="true">・</span>移動 {{ formatDurationZh(summary.travelMinutes) }} ({{ summary.totalKm }}km)
         </template>
         <template v-else-if="unlocatedCount">
@@ -63,7 +64,7 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
             class="inline-flex items-center rounded-full px-2 py-0.5 text-mini font-bold"
             :class="score >= 85 ? 'bg-[#DCEFE0] text-[#4A6B5D]' : score >= 65 ? 'bg-[#F5E6C4] text-[#3D2C24]' : 'bg-[#FDE8E6] text-[#B84A27]'"
           >順路 {{ score }} 分</span>
-          <span aria-hidden="true">・</span>移動 {{ formatDurationZh(summary.travelMinutes) }} ({{ summary.totalKm }}km)<template v-if="travelWarning"><span aria-hidden="true">・</span><span class="font-medium text-[#B45309]">⚠️ {{ travelWarning }}</span></template>
+          <span aria-hidden="true">・</span>移動 {{ formatDurationZh(summary.travelMinutes) }} ({{ summary.totalKm }}km)<template v-if="travelWarning"><span aria-hidden="true">・</span><span class="font-medium text-[#B45309]"><AppIcon name="warning" :size="14" /> {{ travelWarning }}</span></template>
         </template>
       </template>
       <template v-else>再加 1 站就能計算順路程度</template>

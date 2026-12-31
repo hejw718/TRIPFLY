@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CloseIcon from '~/components/ui/CloseIcon.vue'
+import AppIcon from '~/components/ui/AppIcon.vue'
 // 景點餐廳頁「我要投稿」抽屜：免登入、預設帶入當下城市，審核通過後顯示在該城市清單頁。
 import { ref, watch } from 'vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
@@ -258,7 +259,7 @@ async function handleSubmit() {
           class="mt-1.5 flex h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-[#CFC3B1] bg-white text-label font-semibold text-[#54473F] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24] disabled:opacity-50"
           @click="fileInputRef?.click()"
         >
-          <span aria-hidden="true">📷</span>
+          <AppIcon name="camera" :size="16" />
           <span>{{ compressingPhoto ? '處理照片中…' : '從相簿選一張食物或店面照' }}</span>
         </button>
       </div>

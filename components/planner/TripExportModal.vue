@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '~/components/ui/AppIcon.vue'
 import CloseIcon from '~/components/ui/CloseIcon.vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import SeasonDecor from '~/components/planner/SeasonDecor.vue'
@@ -615,7 +616,7 @@ function handleOpenPrintPage() {
                       class="flex flex-col items-center justify-center font-mono-num text-[10px] font-black leading-tight text-[#142E4C]"
                       aria-hidden="true"
                     >
-                      <span class="text-[#E85D2A]">✈</span>
+                      <span class="text-[#E85D2A]"><AppIcon name="plane" :size="14" /></span>
                       <span>TPE·KIX</span>
                     </span>
                   </span>

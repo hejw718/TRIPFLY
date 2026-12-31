@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { fetchDayRouteGeometry, type DayRouteGeometry } from '~/utils/mapRouteGeometry'
 import { formatDurationShortZh } from '~/utils/routeMath'
+import { segmentDurationText } from '~/utils/segmentDisplay'
 import type { TripExportDay, TripExportModel, TripExportStop } from '~/utils/tripExportModel'
 import type { TripThemeId } from '~/utils/tripTheme'
 import { loadHuninnFont } from '~/utils/loadHuninnFont'
@@ -108,9 +109,7 @@ function flightHintForDay(day: TripExportDay): string {
 function segmentText(stop: TripExportStop): string {
   const seg = stop.segmentToNext
   if (!seg) return ''
-  const parts = [
-    `${seg.modeShort} ${seg.isVerified ? '' : '約 '}${formatDurationShortZh(seg.minutes)}`
-  ]
+  const parts = [segmentDurationText(seg)]
   if (seg.fareText) parts.push(seg.fareText)
   if (stop.segmentPass) parts.push(`套票：${stop.segmentPass.name.split('（')[0]}`)
   return parts.join('・')

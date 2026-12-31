@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CloseIcon from "~/components/ui/CloseIcon.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import { computed } from "vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import {
@@ -265,7 +266,7 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
           :key="thin.region"
           class="text-desc mt-2 flex gap-1.5 border-t border-[#DCE6E0] pt-2 text-[#8A6D3B]"
         >
-          <span aria-hidden="true">⚠</span>
+          <AppIcon name="warning" :size="14" class="mt-[0.2em]" />
           <span>{{ city.regions[thin.region].label }}附近景點不多，那天會排得比較鬆 —— 泡湯、吃旅館的飯剛好</span>
         </p>
       </div>

@@ -2,6 +2,7 @@
 import { formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
 import { normalizeTicketUrl } from '~/utils/sharedLinks'
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
+import AppIcon from '~/components/ui/AppIcon.vue'
 import { getDestinationCurrency, resolveDestinationCountry } from '~/utils/destination'
 import type { HotelStayItem, ItineraryPassItem, Place, PlaceTicketInfo, PlannerState } from '~/types/travel'
 import { loadHuninnFont } from '~/utils/loadHuninnFont'
@@ -359,7 +360,7 @@ const headerTransportKind = computed(() =>
         <div v-if="showFlightCard" class="rounded-3xl bg-[#B9DAA5]/40 border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2">
           <div class="flex items-center justify-between">
             <span class="inline-block rounded-full bg-[#B9DAA5] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
-              ✈ 航班資訊
+              <AppIcon name="plane" :size="12" /> 航班資訊
             </span>
             <span class="text-xs font-bold">出發前再確認班號與航廈</span>
           </div>
@@ -383,7 +384,7 @@ const headerTransportKind = computed(() =>
         <!-- 住宿資訊卡片 -->
         <div v-if="showHotelCard" class="rounded-3xl bg-[#A8D3E6]/40 border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2.5">
           <span class="inline-block rounded-full bg-[#A8D3E6] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
-            🏠 住宿資訊
+            <AppIcon name="hotel" :size="12" /> 住宿資訊
           </span>
           <div v-if="allHotels.length > 0" class="space-y-2">
             <div
@@ -481,7 +482,7 @@ const headerTransportKind = computed(() =>
                     v-if="isMustVisit(item.place)"
                     class="rounded-full bg-[#F2A497] border-2 border-[#3E3A39] px-2.5 py-0.5 text-mini font-bold"
                   >
-                    ★ 必去
+                    <AppIcon name="star" :size="12" /> 必去
                   </span>
                 </div>
               </div>
@@ -538,7 +539,7 @@ const headerTransportKind = computed(() =>
         <div class="rounded-3xl bg-[#B9DAA5]/35 border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="rounded-full bg-[#B9DAA5] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
-              ✓ 出發前清單
+              <AppIcon name="check" :size="12" /> 出發前清單
             </span>
             <span class="text-xs font-bold">
               {{ preTripList.filter((i) => i.done).length }} / {{ preTripList.length }}
@@ -559,7 +560,7 @@ const headerTransportKind = computed(() =>
         <div class="rounded-3xl bg-[#A8D3E6]/35 border-[3px] border-[#3E3A39] p-4 shadow-[4px_4px_0_#3E3A39] space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="rounded-full bg-[#A8D3E6] border-2 border-[#3E3A39] px-3 py-0.5 text-xs font-bold">
-              🧳 行李清單
+              <AppIcon name="luggage" :size="12" /> 行李清單
             </span>
             <span class="text-xs font-bold">
               {{ packingList.filter((i) => i.done).length }} / {{ packingList.length }}

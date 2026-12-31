@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import LoadingSpinner from '~/components/ui/LoadingSpinner.vue'
+import AppIcon from '~/components/ui/AppIcon.vue'
+import { segmentDurationText } from '~/utils/segmentDisplay'
 import { decodePlannerSharePayload, formatDurationShortZh, formatDurationZh } from '~/utils/routeMath'
 import { buildTripExportModel } from '~/utils/tripExportModel'
 import { carRentalTimesText } from '~/utils/carRentalText'
@@ -256,7 +258,7 @@ onMounted(async () => {
             </span>
           </div>
 
-          <p v-if="day.meetupText" class="text-sm font-semibold text-[#171717]">📍 {{ day.meetupText }}</p>
+          <p v-if="day.meetupText" class="text-sm font-semibold text-[#171717]"><AppIcon name="pin" :size="14" /> {{ day.meetupText }}</p>
           <p v-if="day.exportStops.length === 0" class="text-xs text-[#737373] py-2">
             這天尚未安排站點
           </p>
@@ -311,8 +313,7 @@ onMounted(async () => {
               <div v-if="stop.segmentToNext" class="grid grid-cols-12 gap-2 text-mini text-[#404040]">
                 <div class="col-span-3 sm:col-span-2" />
                 <div class="col-span-9 sm:col-span-10 pl-3 border-l border-[#A3A3A3] py-0.5">
-                  ↓ {{ stop.segmentToNext.modeShort }}
-                  {{ stop.segmentToNext.isVerified ? '' : '約 ' }}{{ formatDurationZh(stop.segmentToNext.minutes) }}（{{ stop.segmentToNext.distanceKm.toFixed(1) }} 公里）
+                  ↓ {{ segmentDurationText(stop.segmentToNext, formatDurationZh) }}<template v-if="!stop.segmentToNext.unlocated">（{{ stop.segmentToNext.distanceKm.toFixed(1) }} 公里）</template>
                   <span v-if="stop.segmentToNext.fareText">・{{ stop.segmentToNext.fareText }}</span>
                   <span v-if="stop.segmentPass" class="font-semibold text-[#171717]">
                     ・套票：{{ stop.segmentPass.name.split('（')[0] }}

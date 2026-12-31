@@ -6,6 +6,7 @@ import {
   calculateDistanceKm,
   describeSegmentPlain,
   estimateTravelMinutes,
+  formatDurationShortZh,
   sanitizeSegmentMinutes,
   type TravelEstimate
 } from '~/utils/routeMath'
@@ -40,6 +41,18 @@ export const UNLOCATED_SEGMENT_LABEL = '路程待確認'
 /** 估算層對兩站座標重疊（沒定位）的段落寫「尚未定位（…）」，分鐘與公里都是 0 */
 export function isUnlocatedSegmentLabel(label?: string): boolean {
   return /^尚未定位/.test(label || '')
+}
+
+/**
+ * 匯出用的一段路程文字，例如「自駕 約 13分」。
+ * 有站沒定位時分鐘是 0，只寫「路程待確認」，不寫「約 0分」。
+ */
+export function segmentDurationText(
+  seg: Pick<ResolvedSegmentDisplay, 'modeShort' | 'unlocated' | 'isVerified' | 'minutes'>,
+  formatMinutes: (minutes: number) => string = formatDurationShortZh
+): string {
+  if (seg.unlocated) return seg.modeShort
+  return `${seg.modeShort} ${seg.isVerified ? '' : '約 '}${formatMinutes(seg.minutes)}`
 }
 
 export interface ResolvedSegmentDisplay extends TravelEstimate {

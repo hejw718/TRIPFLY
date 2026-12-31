@@ -3,6 +3,7 @@
 // 截圖在瀏覽器先縮到長邊 1600px 的 JPEG 再上傳，只用來辨識，伺服器不保存。
 import { compressImageFile } from "~/utils/imageCompress";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import type { BookingImportSelection } from "~/composables/usePlannerBookingImport";
 import {
   flightPatchFromExtract,
@@ -36,15 +37,16 @@ const useReturn = ref(true);
 const useStartDate = ref(true);
 const hotelChecked = ref<boolean[]>([]);
 
-// 讀到的房型、金額、取消期限、飯店電話（套用後存進「🔒 訂房資料」）
-function bookingPreview(h: BookingExtract["hotels"][number]): string {
+// 讀到的房型、金額、取消期限、飯店電話（套用後存進「訂房資料」）
+function bookingPreview(h: BookingExtract["hotels"][number]): { detail: string; cancel: string; phone: string } | null {
   const b = hotelBookingFromExtract(h);
-  if (!b) return "";
+  if (!b) return null;
   const [, m, d] = (b.cancelDate || "").split("-").map(Number);
-  const cancel = b.cancelDate ? `免費取消至 ${m}/${d}${b.cancelTime ? ` ${b.cancelTime}` : ""}` : "";
-  return ["🔒 " + [b.roomType, b.amount].filter(Boolean).join("・"), cancel, b.phone ? `📞 ${b.phone}` : ""]
-    .filter((x) => x && x !== "🔒 ")
-    .join("　");
+  return {
+    detail: [b.roomType, b.amount].filter(Boolean).join("・"),
+    cancel: b.cancelDate ? `免費取消至 ${m}/${d}${b.cancelTime ? ` ${b.cancelTime}` : ""}` : "",
+    phone: b.phone || "",
+  };
 }
 const fileInput = ref<HTMLInputElement | null>(null);
 
@@ -181,14 +183,14 @@ const canApply = computed(
 
       <div v-if="phase === 'pick' || phase === 'error'" class="space-y-3">
         <label class="flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-[#DDD3C4] px-4 py-6 text-center hover:border-[#4A6B5D]">
-          <span class="text-2xl" aria-hidden="true">📷</span>
+          <AppIcon name="camera" :size="24" class="text-[#736862]" />
           <span class="text-card font-semibold text-[#3D2C24]">選擇截圖</span>
           <span class="text-desc text-[#736862]">航空公司 App、訂房網站、確認信的畫面都可以</span>
           <input ref="fileInput" data-testid="booking-import-file" type="file" accept="image/*" multiple class="sr-only" @change="onFiles" />
         </label>
         <p v-if="phase === 'error'" role="alert" class="text-desc rounded-xl bg-[#FDF1EC] px-3 py-2 text-[#B84A27]">{{ errorMessage }}</p>
-        <p class="text-desc text-[#736862]">
-          🔒 截圖只用來辨識，不會保存。姓名、訂位代號、護照號碼等個人資料不會被讀進行程。
+        <p class="text-desc flex items-start gap-1.5 text-[#736862]">
+          <AppIcon name="lock" :size="14" class="mt-[0.2em]" />截圖只用來辨識，不會保存。姓名、訂位代號、護照號碼等個人資料不會被讀進行程。
         </p>
       </div>
 
@@ -227,11 +229,15 @@ const canApply = computed(
         <label v-for="(h, i) in extract.hotels" :key="`${h.name}-${i}`" class="flex items-start gap-2 rounded-xl border border-[#EDE6DA] p-3">
           <input v-model="hotelChecked[i]" type="checkbox" class="mt-0.5 h-4 w-4 accent-[#4A6B5D]" />
           <span class="min-w-0">
-            <span class="block break-words font-semibold text-[#3D2C24]">🏨 {{ h.name }}</span>
+            <span class="block break-words font-semibold text-[#3D2C24]"><AppIcon name="hotel" :size="14" /> {{ h.name }}</span>
             <span class="text-desc block break-words text-[#736862]">{{ stayLabel(i) }}</span>
             <span v-if="bookingPreview(h)" data-testid="import-booking-preview" class="text-desc mt-1 block break-words text-[#385347]">
-              {{ bookingPreview(h) }}
-              <span class="block text-[#736862]">存進「🔒 訂房資料」，只有你和共編的人看得到</span>
+              <span class="flex flex-wrap gap-x-3">
+                <span v-if="bookingPreview(h)!.detail"><AppIcon name="lock" :size="12" /> {{ bookingPreview(h)!.detail }}</span>
+                <span v-if="bookingPreview(h)!.cancel">{{ bookingPreview(h)!.cancel }}</span>
+                <span v-if="bookingPreview(h)!.phone" class="font-mono-num"><AppIcon name="phone" :size="12" /> {{ bookingPreview(h)!.phone }}</span>
+              </span>
+              <span class="block text-[#736862]">存進「訂房資料」，只有你和共編的人看得到</span>
             </span>
           </span>
         </label>

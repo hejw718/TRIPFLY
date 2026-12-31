@@ -2,6 +2,7 @@
 import { carRentalTimesText } from "~/utils/carRentalText";
 import { uncoveredHotelNights, uncoveredNightsText } from "~/utils/tripReadiness";
 import PencilIcon from "~/components/ui/PencilIcon.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 // STEP 2：同行成員、去回程航班、住宿與租車／機場交通（自規劃器主檔拆出）
 // 只負責畫面；改資料的動作（清除航班、加飯店、清除租車…）由規劃器處理，透過事件呼叫。
@@ -550,7 +551,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                   class="mt-0.5 space-y-0.5 text-desc text-[#385347]"
                 >
                   <p v-if="hotelBookingSummary(hotelBooking(stay.id))" class="min-w-0 break-words">
-                    🔒 {{ hotelBookingSummary(hotelBooking(stay.id)) }}
+                    <AppIcon name="lock" :size="14" /> {{ hotelBookingSummary(hotelBooking(stay.id)) }}
                   </p>
                   <p
                     v-if="cancelDeadlineStatus(hotelBooking(stay.id))"
@@ -562,7 +563,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                     {{ cancelDeadlineStatus(hotelBooking(stay.id))?.text }}
                   </p>
                   <p v-if="hotelBooking(stay.id)?.phone" class="font-mono-num">
-                    📞
+                    <AppIcon name="phone" :size="14" class="mr-1" />
                     <a
                       v-if="telHref(hotelBooking(stay.id)?.phone)"
                       :href="telHref(hotelBooking(stay.id)?.phone)"
@@ -629,7 +630,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 class="flex h-11 w-full items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 text-body text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
                 @click="bookingStayId = stay.id"
               >
-                <span>🔒 訂房資料</span>
+                <span class="inline-flex items-center gap-1.5"><AppIcon name="lock" :size="16" class="text-[#736862]" />訂房資料</span>
                 <ChevronIcon class="-rotate-90" />
               </button>
               <div class="flex items-center justify-between gap-2 pt-1">

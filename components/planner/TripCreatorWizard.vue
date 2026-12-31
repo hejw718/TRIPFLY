@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CloseIcon from '~/components/ui/CloseIcon.vue'
+import AppIcon from '~/components/ui/AppIcon.vue'
 // 「依喜好自動排」問答式：一次問一題，像有人在幫你規劃。2026-12-28 取代一整頁的表單。
 // 為什麼改：攤開成一頁十一區，手機要滑很久，第一次用的人一路滑到底直接按產生，
 // 交通、班機還是會被略過。一題一題問，每題都會看到；有預設的點一下就過。
@@ -414,7 +415,7 @@ function shortcut() {
               data-testid="creator-booking-import"
               @click="showBookingImport = true"
             >
-              <span aria-hidden="true">📷</span> 用訂位截圖自動填
+              <AppIcon name="camera" :size="16" />用訂位截圖自動填
             </button>
             <div v-else class="rounded-xl border border-[#4A6B5D]/30 bg-[#F1F6F3] px-3 py-2 text-[#2F4A3E]" data-testid="creator-booking-summary">
               <div class="flex items-start justify-between gap-2">

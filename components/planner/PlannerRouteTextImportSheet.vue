@@ -3,6 +3,7 @@
 // 文字只送去整理，伺服器不保存。定位查不到的站還是可以加，加入後規劃器會提示補 Google Maps 連結。
 // mode="own"：貼自己排好的行程，住宿、航班、巴士／火車段也收（時間照原文），整份建成行程拿去檢查。
 import BottomSheet from "~/components/ui/BottomSheet.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import type { CityId, Place } from "~/types/travel";
 import {
   ROUTE_TEXT_LIMITS,
@@ -433,7 +434,7 @@ function dayOptionLabel(i: number) {
         </div>
 
         <div v-if="extract.flight" class="rounded-2xl border border-[#EDE6DA] p-3" data-testid="route-text-flight">
-          <p class="text-card font-bold text-[#3D2C24]">✈️ 航班</p>
+          <p class="flex items-center gap-1.5 text-card font-bold text-[#3D2C24]"><AppIcon name="plane" :size="18" />航班</p>
           <p v-if="extract.flight.arrivalTime" class="text-body text-[#3D2C24]">
             去程 {{ extract.flight.arrivalTime }} 落地{{ extract.flight.arrivalAirport ? `・${extract.flight.arrivalAirport.name}` : "" }}{{ extract.flight.outboundFlightNo ? `（${extract.flight.outboundFlightNo}）` : "" }}
           </p>
@@ -455,7 +456,7 @@ function dayOptionLabel(i: number) {
                 <span class="min-w-0 flex-1">
                   <template v-if="stop.kind === 'transit'">
                     <span class="text-body break-words font-medium text-[#3D2C24]" data-testid="route-text-transit">
-                      {{ stop.transitMode === "train" ? "🚆" : stop.transitMode === "ferry" ? "⛴️" : "🚌" }}
+                      <AppIcon :name="stop.transitMode === 'train' ? 'train' : stop.transitMode === 'ferry' ? 'ferry' : 'bus'" :size="16" class="mr-1" />
                       <span class="font-mono-num">{{ stop.startTime }}</span>{{ stop.endTime ? `–${stop.endTime}` : "" }}
                       {{ stop.lineName || `${stop.name} → ${stop.to?.name || "?"}` }}
                     </span>
@@ -468,7 +469,7 @@ function dayOptionLabel(i: number) {
                     <span class="text-body break-words font-medium text-[#3D2C24]"><span v-if="stop.startTime" class="font-mono-num">{{ stop.startTime }} </span>{{ stop.name }}</span>
                     <span v-if="stop.optional" class="text-mini ml-1.5 rounded-full bg-[#F1ECFA] px-2 py-0.5 text-[#5B4A86]">{{ stop.group }}</span>
                     <span class="text-desc block break-words" :class="locLabel(locations[di]?.[si]).tone" data-testid="route-text-loc">
-                      📍 {{ locLabel(locations[di]?.[si]).text }}<template v-if="locations[di]?.[si] && !locations[di]![si]!.approximate">・{{ locations[di]![si]!.displayAddress || stop.address || "" }}</template>
+                      <AppIcon name="pin" :size="14" /> {{ locLabel(locations[di]?.[si]).text }}<template v-if="locations[di]?.[si] && !locations[di]![si]!.approximate">・{{ locations[di]![si]!.displayAddress || stop.address || "" }}</template>
                     </span>
                   </template>
                   <span v-if="stop.note" class="text-desc block break-words text-[#736862]">{{ stop.note }}</span>
@@ -477,7 +478,7 @@ function dayOptionLabel(i: number) {
             </li>
           </ul>
           <p v-if="day.hotel" class="text-desc mt-2 break-words rounded-xl bg-[#FAF8F3] px-3 py-2 text-[#3D2C24]" data-testid="route-text-hotel">
-            🏨 今晚住 {{ day.hotel.name }}（<span :class="locLabel(hotelLocation(di)).tone">{{ locLabel(hotelLocation(di)).text }}</span>）
+            <AppIcon name="hotel" :size="14" /> 今晚住 {{ day.hotel.name }}（<span :class="locLabel(hotelLocation(di)).tone">{{ locLabel(hotelLocation(di)).text }}</span>）
           </p>
           <details v-if="day.tips.length" class="mt-2">
             <summary class="text-desc cursor-pointer text-[#736862]">沒有具體地點的內容（{{ day.tips.length }}，不會建成站）</summary>
@@ -512,7 +513,7 @@ function dayOptionLabel(i: number) {
       <template v-else-if="phase === 'preview' && extract">
         <p v-if="extract.title" class="text-desc text-[#736862]">「{{ extract.title }}」{{ extract.destination ? `・${extract.destination}` : "" }}・{{ extract.days.length }} 天</p>
         <p v-if="distanceWarning" role="status" data-testid="route-text-far" class="text-desc rounded-xl bg-[#FFF6E5] px-3 py-2 text-[#8A5A00]">
-          ⚠️ 這篇行程的地點離你這份行程約 {{ distanceWarning }} 公里，確認一下是不是要加進這份行程。
+          <AppIcon name="warning" :size="14" /> 這篇行程的地點離你這份行程約 {{ distanceWarning }} 公里，確認一下是不是要加進這份行程。
         </p>
 
         <div v-for="(day, di) in extract.days" :key="di" class="rounded-2xl border border-[#EDE6DA] p-3" data-testid="route-text-day">
@@ -534,9 +535,9 @@ function dayOptionLabel(i: number) {
                 <span class="min-w-0 flex-1">
                   <span class="text-body break-words font-medium text-[#3D2C24]">{{ stop.name }}</span>
                   <span v-if="stop.optional" class="text-mini ml-1.5 rounded-full bg-[#F1ECFA] px-2 py-0.5 text-[#5B4A86]">{{ stop.group }}</span>
-                  <span v-if="locations[di]?.[si]?.approximate" class="text-desc block text-[#8A5A00]" data-testid="route-text-approx">📍 AI 推估的位置，出發前確認一下</span>
-                  <span v-else-if="locations[di]?.[si]" class="text-desc block break-words text-[#736862]">📍 {{ locations[di][si]!.displayAddress || stop.address || "已找到位置" }}</span>
-                  <span v-else class="text-desc block text-[#9A6A00]" data-testid="route-text-unlocated">⚠️ 找不到位置，加入後可補 Google Maps 連結</span>
+                  <span v-if="locations[di]?.[si]?.approximate" class="text-desc block text-[#8A5A00]" data-testid="route-text-approx"><AppIcon name="pin" :size="14" /> AI 推估的位置，出發前確認一下</span>
+                  <span v-else-if="locations[di]?.[si]" class="text-desc block break-words text-[#736862]"><AppIcon name="pin" :size="14" /> {{ locations[di][si]!.displayAddress || stop.address || "已找到位置" }}</span>
+                  <span v-else class="text-desc block text-[#9A6A00]" data-testid="route-text-unlocated"><AppIcon name="warning" :size="14" /> 找不到位置，加入後可補 Google Maps 連結</span>
                   <span v-if="stop.note" class="text-desc block break-words text-[#736862]">{{ stop.note }}</span>
                 </span>
               </label>

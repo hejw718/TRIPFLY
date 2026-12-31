@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
+import AppIcon from "~/components/ui/AppIcon.vue";
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 「編輯站點」抽屜內容：衝突提醒置頂 → 時間控制 → 單張地點資訊卡 → 換附近清單 →
 // 進階編輯（餐別・備註・改名預設收合）→ 票券／補定位 → 底部無框工具列。
@@ -119,13 +120,13 @@ const advancedSummary = computed(() => {
       </p>
 
       <div v-if="openHoursConflict" class="text-desc rounded-xl bg-[#FFF4EC] border border-[#E26D5C]/50 px-3 py-2 font-medium text-[#9A3412]">
-        ⚠ {{ openHoursConflict }}
+        <AppIcon name="warning" :size="14" /> {{ openHoursConflict }}
       </div>
       <div v-if="(delayedStop?.conflictWithNextMin ?? 0) > 0" class="text-desc rounded-xl bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[#9A3E20]">
-        ⚠ 時間衝突：加上移動會超過下一站固定行程 {{ delayedStop?.conflictWithNextMin }} 分鐘，可縮短停留或調整順序。
+        <AppIcon name="warning" :size="14" /> 時間衝突：加上移動會超過下一站固定行程 {{ delayedStop?.conflictWithNextMin }} 分鐘，可縮短停留或調整順序。
       </div>
       <div v-else-if="(delayedStop?.conflictFromPrevMin ?? 0) > 0" class="text-desc rounded-xl bg-[#FDF2EC] border border-[#C97355] px-3 py-2 text-[#9A3E20]">
-        ⚠ 時間衝突：前一站往後移會重疊 {{ delayedStop?.conflictFromPrevMin }} 分鐘，本站維持 {{ minutesToHhmm(delayedStop?.actualStartMin ?? 0) }}。
+        <AppIcon name="warning" :size="14" /> 時間衝突：前一站往後移會重疊 {{ delayedStop?.conflictFromPrevMin }} 分鐘，本站維持 {{ minutesToHhmm(delayedStop?.actualStartMin ?? 0) }}。
       </div>
       <div v-if="ticket?.movedFromDay" class="flex items-center justify-between gap-2 rounded-xl border border-[#C97355]/40 bg-[#FDF6F3] px-3 py-2" data-testid="ticket-moved-notice">
         <span class="text-desc text-[#9A3E20]">原本排在 D{{ ticket.movedFromDay }}，記得改預約日期</span>
@@ -210,7 +211,7 @@ const advancedSummary = computed(() => {
         {{ unlocated || place.summary.includes("座標暫設") || place.summary.includes("手動自訂加入的口袋地點") ? "還沒定位，補上後才算得出到這站的路程和時間。" : stopSummaryForDisplay(place.summary) }}
       </p>
       <div v-if="place.tips" class="border-t border-[#EDE6DA] pt-2 text-[#7A4A12] space-y-0.5">
-        <p v-for="(line, i) in tipLines(place.tips)" :key="i">💡 {{ line }}</p>
+        <p v-for="(line, i) in tipLines(place.tips)" :key="i" class="flex items-start gap-1.5"><AppIcon name="warning" :size="14" class="mt-[0.2em]" /><span>{{ line }}</span></p>
       </div>
       <div v-if="place.bookingUrl" class="pt-0.5">
         <a :href="place.bookingUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-semibold text-[#B84A27] underline underline-offset-2">
