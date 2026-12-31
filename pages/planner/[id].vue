@@ -1570,7 +1570,6 @@ const {
   setTripHotel,
   updateHotelStay,
   removeHotelStay,
-  addHotelToCurrentDay,
   isHotelNode,
 } = usePlannerHotels({ state, currentDay, isReadonly, askConfirm });
 
@@ -4126,8 +4125,6 @@ function onAlertAction(key: "rain-swap") {
       :travel-style-labels="travelStyleLabels"
       :effective-destination-text="effectiveDestinationText"
       :all-hotels="allHotels"
-      :tonight-hotel-id="tonightHotel?.id"
-      :current-day-number="currentDay?.dayNumber || 1"
       @adjust-member="adjustMember"
       @start-edit-flight="startEditFlight"
       @import-booking="showBookingImport = true"
@@ -4135,7 +4132,6 @@ function onAlertAction(key: "rain-swap") {
       @ensure-flight-time="ensureFlightTime"
       @remove-hotel-stay="removeHotelStay"
       @update-hotel-stay="updateHotelStay"
-      @add-hotel-to-day="addHotelToCurrentDay"
       @select-hotel="setTripHotel"
       @start-edit-car-rental="startEditCarRental"
       @clear-car-rental="clearCarRental"

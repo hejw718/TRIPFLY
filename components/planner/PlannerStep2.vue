@@ -25,8 +25,6 @@ const props = defineProps<{
   travelStyleLabels: string[];
   effectiveDestinationText?: string;
   allHotels: HotelStayItem[];
-  tonightHotelId?: string;
-  currentDayNumber: number;
 }>();
 
 const emit = defineEmits<{
@@ -49,7 +47,6 @@ const emit = defineEmits<{
       note?: string;
     },
   ): void;
-  (e: "addHotelToDay", position: "start" | "end", place: Place): void;
   (e: "selectHotel", place: Place): void;
   (e: "startEditCarRental"): void;
   (e: "clearCarRental"): void;
@@ -106,6 +103,26 @@ function saveEditHotelStay() {
   });
   editingStayId.value = null;
 }
+
+// 哪幾晚還沒有住宿（最後一天回程不算）：只在已經填了至少一間時提醒，連續的晚上合成一段
+const unbookedNightsText = computed(() => {
+  if (props.allHotels.length === 0) return "";
+  const nights = Math.max(0, props.state.days.length - 1);
+  const gaps: number[] = [];
+  for (let n = 1; n <= nights; n++) {
+    if (!props.allHotels.some((h) => h.checkInDay <= n && n < h.checkOutDay)) gaps.push(n);
+  }
+  if (gaps.length === 0) return "";
+  const ranges: string[] = [];
+  let from = gaps[0];
+  for (let i = 1; i <= gaps.length; i++) {
+    if (gaps[i] === gaps[i - 1] + 1) continue;
+    const to = gaps[i - 1];
+    ranges.push(from === to ? `D${from}` : `D${from}–D${to}`);
+    from = gaps[i];
+  }
+  return `${ranges.join("、")} 晚上還沒住宿`;
+});
 
 const { trackEvent } = useAnalytics();
 
@@ -304,7 +321,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
     <!-- 頁面小標：一句講清楚全部選填 -->
     <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
       <h2 class="text-section font-bold text-[#3D2C24]">行前基本資訊</h2>
-      <p class="text-mini text-[#736862]">
+      <p class="text-desc text-[#736862]">
         <template v-if="isLocal">目前已切為「只排當地」，不排班機和住宿。</template>
         <template v-else>全部都可以先略過，有填的話首尾日時間與路線會更準。</template>
         <span v-if="travelStyleLabels.length"> · {{ travelStyleLabels.join('、') }}</span>
@@ -324,11 +341,11 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
         <div class="flex min-w-0 items-center gap-3">
           <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-lg" aria-hidden="true">📷</span>
           <span class="min-w-0">
-            <span class="text-label block font-bold text-[#3D2C24]">已經訂好機票或飯店？丟訂位截圖一次填完</span>
-            <span class="text-mini block text-[#736862]">機票、訂房確認截圖都行，自動辨識班機時間與飯店地址</span>
+            <span class="text-card block font-bold text-[#3D2C24]">已經訂好了？丟訂位截圖一次填完</span>
+            <span class="text-desc block text-[#736862]">機票、訂房截圖都行，自動填班機和飯店</span>
           </span>
         </div>
-        <span aria-hidden="true" class="shrink-0 text-label font-bold text-[#3D2C24]">→</span>
+        <span aria-hidden="true" class="shrink-0 text-card font-bold text-[#3D2C24]">→</span>
       </button>
 
       <!-- 第 1 列：同行成員 -->
@@ -341,7 +358,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           <button
             v-if="!readonly"
             type="button"
-            class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
             :aria-expanded="membersOpen"
             @click="membersOpen = !membersOpen"
           >
@@ -379,7 +396,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             <button
               v-if="state.flight && hasFlightData"
               type="button"
-              class="text-mini text-[#736862] hover:text-[#B84A27]"
+              class="text-desc text-[#736862] hover:text-[#B84A27]"
               @click="emit('clearFlight')"
             >
               清除
@@ -389,14 +406,14 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               :href="cityFlightAffiliateUrl"
               target="_blank"
               rel="noopener noreferrer sponsored"
-              class="inline-flex items-center gap-0.5 text-mini font-semibold text-[#4A6B5D] hover:underline"
+              class="inline-flex items-center gap-0.5 text-desc font-semibold text-[#4A6B5D] hover:underline"
               @click="trackEvent('click_affiliate', { offer_id: `flight_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
             >
               查機票 <ExternalIcon />
             </a>
             <button
               type="button"
-              class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+              class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
               :aria-expanded="flightDetailsOpen"
               data-testid="flight-details-toggle"
               @click="toggleFlightDetails"
@@ -518,77 +535,37 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
         </div>
       </div>
 
-      <!-- 第 3 列：住宿（支援多間飯店，無外框暖米條列；只排當地時隱藏） -->
+      <!-- 第 3 列：住宿（跟「同行成員」同一個樣子：標籤＋狀態＋一顆按鈕；每間飯店一列，✎ 打開編輯；只排當地時隱藏） -->
       <div v-if="!isLocal" class="space-y-3 p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <p class="text-mini font-semibold text-[#736862]">住宿</p>
-            <p v-if="allHotels.length === 0" class="mt-0.5 text-card font-bold text-[#3D2C24]">
-              尚未填寫住宿
-            </p>
-            <p v-else class="mt-0.5 text-card font-bold text-[#3D2C24]">
-              已排 {{ allHotels.length }} 間飯店
-            </p>
+            <p v-if="allHotels.length === 0" class="mt-0.5 text-card text-[#736862]">還沒填</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <a
-              v-if="allHotels.length === 0"
-              :href="cityHotelAffiliateUrl"
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              class="inline-flex items-center gap-0.5 text-mini font-semibold text-[#4A6B5D] hover:underline"
-              @click="trackEvent('click_affiliate', { offer_id: `hotel_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
-            >
-              查附近飯店 <ExternalIcon />
-            </a>
-            <button
-              v-if="!readonly"
-              type="button"
-              class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#3D2C24] bg-white px-3.5 text-mini font-bold text-[#3D2C24] transition-colors hover:bg-[#F6F1E7]"
-              :aria-expanded="showHotelEditor"
-              @click="showHotelEditor = !showHotelEditor"
-            >
-              <span>{{ showHotelEditor ? "收合" : allHotels.length ? "＋ 再加一間" : "＋ 填住宿" }}</span>
-              <ChevronIcon :open="showHotelEditor" />
-            </button>
-          </div>
+          <button
+            v-if="!readonly && !showHotelEditor && allHotels.length === 0"
+            type="button"
+            data-testid="hotel-add-button"
+            class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            @click="showHotelEditor = true"
+          >
+            ＋ 填住宿
+          </button>
         </div>
 
-        <!-- 多間飯店列表（無多餘外框，用暖米／淺鼠尾草底條列區分） -->
-        <ul v-if="allHotels.length > 0" class="space-y-2">
-          <li
-            v-for="stay in allHotels"
-            :key="stay.id"
-            class="space-y-1 rounded-xl px-3.5 py-2.5 transition-colors"
-            :class="tonightHotelId === stay.id ? 'bg-[#DCEFE0]/65' : 'bg-[#FAF8F3]'"
-          >
+        <ul v-if="allHotels.length > 0" class="divide-y divide-[#EFE8DD]">
+          <li v-for="stay in allHotels" :key="stay.id" class="py-2 first:pt-0 last:pb-0">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
-                <p class="min-w-0 break-words text-label font-bold text-[#3D2C24]">
-                  {{ stay.place.name }}
-                </p>
-                <p v-if="stay.place.address" class="min-w-0 break-words text-mini text-[#736862]">
-                  {{ stay.place.address }}
-                </p>
-                <p class="font-mono-num text-mini text-[#736862]">
+                <p class="min-w-0 break-words text-card font-bold text-[#3D2C24]">{{ stay.place.name }}</p>
+                <p class="font-mono-num text-desc text-[#736862]">
                   D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
-                  <span v-if="currentDayNumber === stay.checkOutDay" class="ml-1 font-sans font-semibold text-[#B84A27]">
-                    · 今日退房
-                  </span>
-                  <span
-                    v-else-if="currentDayNumber >= stay.checkInDay && currentDayNumber < stay.checkOutDay"
-                    class="ml-1 font-sans font-semibold text-[#4A6B5D]"
-                  >
-                    · 今晚住這裡
-                  </span>
                 </p>
-                <p v-if="stay.note" class="min-w-0 break-words text-mini text-[#736862]">
-                  {{ stay.note }}
-                </p>
+                <p v-if="stay.note" class="min-w-0 break-words text-desc text-[#736862]">{{ stay.note }}</p>
                 <div
                   v-if="!readonly && hotelBooking(stay.id)"
                   data-testid="hotel-booking-summary"
-                  class="mt-1 space-y-0.5 text-mini text-[#385347]"
+                  class="mt-0.5 space-y-0.5 text-desc text-[#385347]"
                 >
                   <p v-if="hotelBookingSummary(hotelBooking(stay.id))" class="min-w-0 break-words">
                     🔒 {{ hotelBookingSummary(hotelBooking(stay.id)) }}
@@ -614,154 +591,151 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 </div>
               </div>
               <button
-                v-if="!readonly"
-                type="button"
-                class="btn-icon-sm btn-remove shrink-0"
-                aria-label="移除此飯店"
-                @click="emit('removeHotelStay', stay.id)"
-              ><CloseIcon /></button>
-            </div>
-            <div v-if="!readonly && editingStayId !== stay.id" class="flex flex-wrap items-center gap-2 pt-0.5 text-mini">
-              <button
+                v-if="!readonly && editingStayId !== stay.id"
                 type="button"
                 data-testid="hotel-edit-button"
-                class="font-semibold text-[#3D2C24] underline-offset-2 hover:underline"
+                :aria-label="`調整 ${stay.place.name}`"
+                class="btn-icon-sm shrink-0 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]"
                 @click="startEditHotelStay(stay)"
-              >
-                編輯飯店
-              </button>
-              <span class="text-[#CFC3B1]">·</span>
-              <button
-                type="button"
-                data-testid="hotel-booking-button"
-                class="font-semibold text-[#4A6B5D] underline-offset-2 hover:underline"
-                @click="bookingStayId = stay.id"
-              >
-                {{ hotelBooking(stay.id) ? "編輯訂房資料" : "填訂房資料" }}
-              </button>
-              <span class="text-[#CFC3B1]">·</span>
-              <button
-                type="button"
-                class="text-[#54473F] underline-offset-2 hover:underline"
-                @click="emit('addHotelToDay', 'start', stay.place)"
-              >
-                ＋ 排本日開頭
-              </button>
-              <span class="text-[#CFC3B1]">·</span>
-              <button
-                type="button"
-                class="text-[#54473F] underline-offset-2 hover:underline"
-                @click="emit('addHotelToDay', 'end', stay.place)"
-              >
-                ＋ 排本日結尾
-              </button>
+              ><span aria-hidden="true">✎</span></button>
             </div>
 
-            <!-- 原地編輯飯店名稱、地址、入住退房天數與備註 -->
+            <!-- 編輯：飯店本身、入住退房、備註、訂房資料、移除，都收在同一塊 -->
             <div
               v-if="!readonly && editingStayId === stay.id"
               data-testid="hotel-edit-form"
-              class="mt-2 space-y-2.5 rounded-xl border border-[#DDD3C4] bg-white p-3"
+              class="mt-2 space-y-2.5 rounded-xl bg-[#FAF8F3] p-3"
             >
-              <div>
-                <p class="mb-1 text-mini font-semibold text-[#54473F]">快速搜尋帶入新飯店（選填）</p>
-                <PlaceAutocomplete
-                  :city-id="state.cityId"
-                  :city-label="cityLabel"
-                  :custom-city="state.customDestination"
-                  :placeholder="`搜尋${cityLabel}飯店或貼上 Google Maps 連結...`"
-                  @select="applyPickedHotelToEdit"
-                />
-              </div>
-              <div>
-                <label class="block text-mini font-semibold text-[#54473F]">飯店名稱</label>
-                <input
-                  v-model="editHotelName"
-                  type="text"
-                  placeholder="輸入飯店名稱"
-                  class="mt-1 w-full rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-2 text-[16px] text-[#3D2C24] focus:border-[#4A6B5D] focus:bg-white focus:outline-none sm:text-desc"
-                />
-              </div>
-              <div>
-                <label class="block text-mini font-semibold text-[#54473F]">地址（選填）</label>
-                <input
-                  v-model="editHotelAddress"
-                  type="text"
-                  placeholder="輸入飯店地址"
-                  class="mt-1 w-full rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-2 text-[16px] text-[#3D2C24] focus:border-[#4A6B5D] focus:bg-white focus:outline-none sm:text-desc"
-                />
-              </div>
-              <div class="text-desc grid grid-cols-2 gap-2 font-mono-num">
-                <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-1.5 text-[#736862]">
+              <PlaceAutocomplete
+                :city-id="state.cityId"
+                :city-label="cityLabel"
+                :custom-city="state.customDestination"
+                placeholder="換一家：搜尋或貼連結"
+                @select="applyPickedHotelToEdit"
+              />
+              <input
+                v-model="editHotelName"
+                aria-label="飯店名稱"
+                type="text"
+                placeholder="飯店名稱"
+                class="text-body input input-sm w-full"
+              />
+              <input
+                v-model="editHotelAddress"
+                aria-label="地址（選填）"
+                type="text"
+                placeholder="地址（選填）"
+                class="text-body input input-sm w-full"
+              />
+              <div class="text-body grid grid-cols-2 gap-2">
+                <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
                   <span>入住</span>
-                  <select v-model.number="editHotelCheckInDay" class="bg-transparent font-semibold text-[#3D2C24] focus:outline-none">
+                  <select v-model.number="editHotelCheckInDay" class="bg-transparent font-mono-num text-[#3D2C24] focus:outline-none">
                     <option v-for="d in state.days" :key="`eci-${d.dayNumber}`" :value="d.dayNumber">
                       D{{ d.dayNumber }}
                     </option>
                   </select>
                 </label>
-                <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-1.5 text-[#736862]">
+                <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
                   <span>退房</span>
-                  <select v-model.number="editHotelCheckOutDay" class="bg-transparent font-semibold text-[#3D2C24] focus:outline-none">
+                  <select v-model.number="editHotelCheckOutDay" class="bg-transparent font-mono-num text-[#3D2C24] focus:outline-none">
                     <option v-for="n in state.days.length" :key="`eco-${n + 1}`" :value="n + 1">
                       D{{ n + 1 }}
                     </option>
                   </select>
                 </label>
               </div>
-              <div>
-                <label class="block text-mini font-semibold text-[#54473F]">備註（選填，旅伴看得到）</label>
-                <input
-                  v-model="editHotelNote"
-                  type="text"
-                  placeholder="例如：15:00 入住、可免費寄放行李"
-                  class="mt-1 w-full rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-2 text-[16px] text-[#3D2C24] focus:border-[#4A6B5D] focus:bg-white focus:outline-none sm:text-desc"
-                />
-              </div>
-              <div class="flex items-center justify-end gap-2 pt-1">
+              <input
+                v-model="editHotelNote"
+                aria-label="備註（選填，旅伴看得到）"
+                type="text"
+                placeholder="備註（選填，旅伴看得到）"
+                class="text-body input input-sm w-full"
+              />
+              <button
+                type="button"
+                data-testid="hotel-booking-button"
+                class="flex h-11 w-full items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 text-body text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+                @click="bookingStayId = stay.id"
+              >
+                <span>🔒 訂房資料</span>
+                <ChevronIcon class="-rotate-90" />
+              </button>
+              <div class="flex items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  class="h-8 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-mini font-semibold text-[#736862] hover:border-[#3D2C24] hover:text-[#3D2C24]"
-                  @click="editingStayId = null"
+                  class="text-desc font-semibold text-[#B84A27] underline-offset-2 hover:underline"
+                  @click="editingStayId = null; emit('removeHotelStay', stay.id)"
                 >
-                  取消
+                  移除這間
                 </button>
-                <button
-                  type="button"
-                  class="h-8 rounded-full bg-[#233034] px-4 text-mini font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-                  :disabled="!editHotelName.trim()"
-                  @click="saveEditHotelStay"
-                >
-                  儲存變更
-                </button>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    class="h-9 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#736862] hover:border-[#3D2C24] hover:text-[#3D2C24]"
+                    @click="editingStayId = null"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    class="h-9 rounded-full bg-[#233034] px-4 text-desc font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                    :disabled="!editHotelName.trim()"
+                    @click="saveEditHotelStay"
+                  >
+                    儲存
+                  </button>
+                </div>
               </div>
             </div>
           </li>
         </ul>
 
-        <!-- 新增一間飯店表單 -->
-        <div v-if="showHotelEditor && !readonly" class="space-y-2.5 rounded-xl bg-[#FAF8F3] p-3.5">
-          <div class="text-desc grid grid-cols-2 gap-2 font-mono-num">
-            <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
-              <span>入住</span>
-              <select v-model.number="newHotelCheckInDay" class="bg-transparent font-semibold text-[#3D2C24] focus:outline-none">
-                <option v-for="d in state.days" :key="`ci-${d.dayNumber}`" :value="d.dayNumber">
-                  D{{ d.dayNumber }}
-                </option>
-              </select>
-            </label>
-            <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
-              <span>退房</span>
-              <select v-model.number="newHotelCheckOutDay" class="bg-transparent font-semibold text-[#3D2C24] focus:outline-none">
-                <option v-for="n in state.days.length" :key="`co-${n + 1}`" :value="n + 1">
-                  D{{ n + 1 }}
-                </option>
-              </select>
-            </label>
+        <p v-if="unbookedNightsText" data-testid="hotel-gap" class="text-desc font-semibold text-[#B84A27]">
+          {{ unbookedNightsText }}
+        </p>
+
+        <button
+          v-if="!readonly && !showHotelEditor && allHotels.length > 0"
+          type="button"
+          data-testid="hotel-add-button"
+          class="inline-flex h-8 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+          @click="showHotelEditor = true"
+        >
+          ＋ 再加一間
+        </button>
+
+        <!-- 新增一間：先選入住退房，再搜尋，選到就加進去 -->
+        <div v-if="showHotelEditor && !readonly" data-testid="hotel-add-form" class="space-y-2.5 rounded-xl bg-[#FAF8F3] p-3">
+          <div class="flex items-center gap-2">
+            <div class="text-body grid flex-1 grid-cols-2 gap-2">
+              <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
+                <span>入住</span>
+                <select v-model.number="newHotelCheckInDay" class="bg-transparent font-mono-num text-[#3D2C24] focus:outline-none">
+                  <option v-for="d in state.days" :key="`ci-${d.dayNumber}`" :value="d.dayNumber">
+                    D{{ d.dayNumber }}
+                  </option>
+                </select>
+              </label>
+              <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
+                <span>退房</span>
+                <select v-model.number="newHotelCheckOutDay" class="bg-transparent font-mono-num text-[#3D2C24] focus:outline-none">
+                  <option v-for="n in state.days.length" :key="`co-${n + 1}`" :value="n + 1">
+                    D{{ n + 1 }}
+                  </option>
+                </select>
+              </label>
+            </div>
+            <button
+              type="button"
+              class="btn-icon-sm btn-remove shrink-0"
+              aria-label="不加了"
+              @click="showHotelEditor = false"
+            ><CloseIcon /></button>
           </div>
           <input
-            aria-label="飯店備註（旅伴看得到）"
             v-model="newHotelNote"
+            aria-label="飯店備註（旅伴看得到）"
             type="text"
             placeholder="備註（選填，旅伴看得到）"
             class="text-body input input-sm w-full"
@@ -770,9 +744,19 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             :city-id="state.cityId"
             :city-label="cityLabel"
             :custom-city="state.customDestination"
-            :placeholder="`搜尋${cityLabel}飯店或貼上 Google Maps 連結...`"
+            placeholder="搜尋飯店或貼地圖連結"
             @select="(p) => emit('selectHotel', p)"
           />
+          <a
+            v-if="allHotels.length === 0"
+            :href="cityHotelAffiliateUrl"
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            class="inline-flex items-center gap-0.5 text-desc font-semibold text-[#4A6B5D] hover:underline"
+            @click="trackEvent('click_affiliate', { offer_id: `hotel_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
+          >
+            查附近飯店 <ExternalIcon />
+          </a>
         </div>
       </div>
 
@@ -782,10 +766,10 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
               <p class="text-mini font-semibold text-[#736862]">{{ transportLabel }}</p>
-              <p class="mt-0.5 text-label font-bold text-[#3D2C24]">
+              <p class="mt-0.5 text-card font-bold text-[#3D2C24]">
                 {{ CITY_AIRPORT_TRANSIT_OFFER[firstCityOf(state.cityId)]?.title }}
               </p>
-              <p class="text-mini text-[#736862]">
+              <p class="text-desc text-[#736862]">
                 {{ CITY_AIRPORT_TRANSIT_OFFER[firstCityOf(state.cityId)]?.subtitle }}
               </p>
             </div>
@@ -793,7 +777,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               <button
                 v-if="!readonly"
                 type="button"
-                class="text-mini text-[#736862] underline underline-offset-4 hover:text-[#3D2C24]"
+                class="text-desc text-[#736862] underline underline-offset-4 hover:text-[#3D2C24]"
                 @click="emit('startEditCarRental')"
               >
                 改填租車
@@ -803,7 +787,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 :href="cityAirportTransitUrl"
                 target="_blank"
                 rel="noopener noreferrer sponsored"
-                class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+                class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
                 @click="trackEvent('click_affiliate', { offer_id: `airport_transit_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
               >
                 查機場交通 <ExternalIcon />
@@ -812,67 +796,49 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           </div>
         </template>
 
+        <!-- 租車：跟住宿同一個樣子；還沒填＝一顆按鈕，填了＝摘要＋✎ -->
         <template v-else>
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
               <p class="text-mini font-semibold text-[#736862]">{{ transportLabel }}</p>
-              <div v-if="state.carRental && !showCarEditor" class="mt-0.5 space-y-0.5">
-                <p class="min-w-0 break-words text-label font-bold text-[#3D2C24]">
+              <p v-if="!state.carRental" class="mt-0.5 text-card text-[#736862]">還沒填</p>
+              <div v-else-if="!showCarEditor" data-testid="car-rental-summary">
+                <p class="min-w-0 break-words text-card font-bold text-[#3D2C24]">
                   {{ state.carRental.company || "自駕租車" }}
                 </p>
-                <p class="min-w-0 break-words font-mono-num text-mini text-[#736862]">
+                <p class="min-w-0 break-words font-mono-num text-desc text-[#736862]">
                   {{ state.carRental.pickupLocation }} · {{ state.carRental.pickupTime }}–{{ state.carRental.returnTime }}
                 </p>
-                <p v-if="state.carRental.note" class="min-w-0 break-words text-mini text-[#736862]">
+                <p v-if="state.carRental.note" class="min-w-0 break-words text-desc text-[#736862]">
                   {{ state.carRental.note }}
                 </p>
               </div>
-              <!-- 下面就是「查機場租車」「填寫租車」按鈕，這裡只講狀態 -->
-              <p v-else-if="!state.carRental" class="mt-0.5 text-desc text-[#736862]">還沒填</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <template v-if="!state.carRental">
-                <a
-                  :href="cityCarAffiliateUrl"
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  class="inline-flex items-center gap-0.5 text-mini font-semibold text-[#4A6B5D] hover:underline"
-                  @click="trackEvent('click_affiliate', { offer_id: `car_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
-                >
-                  查機場租車 <ExternalIcon />
-                </a>
-                <button
-                  v-if="!readonly"
-                  type="button"
-                  class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-                  @click="emit('startEditCarRental')"
-                >
-                  ＋ 填寫租車
-                </button>
-              </template>
-              <template v-else-if="!readonly">
-                <button
-                  type="button"
-                  class="text-mini text-[#736862] hover:text-[#B84A27]"
-                  @click="emit('clearCarRental')"
-                >
-                  清除
-                </button>
-                <button
-                  type="button"
-                  class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-mini font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
-                  @click="showCarEditor = !showCarEditor"
-                >
-                  {{ showCarEditor ? "完成" : "編輯" }}
-                </button>
-              </template>
-            </div>
+            <template v-if="!readonly">
+              <button
+                v-if="!state.carRental"
+                type="button"
+                data-testid="car-rental-add"
+                class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+                @click="emit('startEditCarRental')"
+              >
+                ＋ 填租車
+              </button>
+              <button
+                v-else-if="!showCarEditor"
+                type="button"
+                data-testid="car-rental-edit"
+                aria-label="調整租車"
+                class="btn-icon-sm shrink-0 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]"
+                @click="showCarEditor = true"
+              ><span aria-hidden="true">✎</span></button>
+            </template>
           </div>
 
-          <div v-if="showCarEditor && state.carRental && !readonly" class="space-y-2 rounded-xl bg-[#FAF8F3] p-3.5">
+          <div v-if="showCarEditor && state.carRental && !readonly" data-testid="car-rental-form" class="space-y-2.5 rounded-xl bg-[#FAF8F3] p-3">
             <input
-              aria-label="租車公司 e.g. Toyota / OTS"
               v-model="state.carRental.company"
+              aria-label="租車公司"
               type="text"
               placeholder="租車公司 e.g. Toyota / OTS"
               class="text-body input input-sm w-full"
@@ -884,25 +850,57 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               placeholder="取還車地點"
               class="text-body input input-sm w-full"
             />
-            <div class="grid grid-cols-2 gap-2">
-              <Time24Input
-                aria-label="取車時間"
-                v-model="state.carRental.pickupTime"
-                class="text-body input input-sm"
-              />
-              <Time24Input
-                v-model="state.carRental.returnTime"
-                aria-label="還車時間"
-                class="text-body input input-sm"
-              />
+            <div class="text-body grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-between gap-2 rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
+                <span class="shrink-0">取車</span>
+                <Time24Input
+                  v-model="state.carRental.pickupTime"
+                  aria-label="取車時間"
+                  class="text-body h-6 w-full min-w-0 bg-transparent text-right font-mono-num leading-6 text-[#3D2C24] focus:outline-none"
+                />
+              </label>
+              <label class="flex items-center justify-between gap-2 rounded-xl border border-[#DDD3C4] bg-white px-3 py-1.5 text-[#736862]">
+                <span class="shrink-0">還車</span>
+                <Time24Input
+                  v-model="state.carRental.returnTime"
+                  aria-label="還車時間"
+                  class="text-body h-6 w-full min-w-0 bg-transparent text-right font-mono-num leading-6 text-[#3D2C24] focus:outline-none"
+                />
+              </label>
             </div>
             <input
-              aria-label="車型／預約編號（選填）"
               v-model="state.carRental.note"
+              aria-label="車型／預約編號（選填）"
               type="text"
               placeholder="車型／預約編號（選填）"
               class="text-body input input-sm w-full"
             />
+            <a
+              v-if="!state.carRental.company"
+              :href="cityCarAffiliateUrl"
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              class="inline-flex items-center gap-0.5 text-desc font-semibold text-[#4A6B5D] hover:underline"
+              @click="trackEvent('click_affiliate', { offer_id: `car_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
+            >
+              查機場租車 <ExternalIcon />
+            </a>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                class="text-desc font-semibold text-[#B84A27] underline-offset-2 hover:underline"
+                @click="emit('clearCarRental')"
+              >
+                清除租車
+              </button>
+              <button
+                type="button"
+                class="h-9 rounded-full bg-[#233034] px-4 text-desc font-bold text-white transition-opacity hover:opacity-90"
+                @click="showCarEditor = false"
+              >
+                完成
+              </button>
+            </div>
           </div>
         </template>
       </div>
@@ -910,14 +908,14 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
 
     <!-- 底部極簡進階切換：「只排當地」收在這裡，不搶最頂部寶貴版位 -->
     <div
-      class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F2EFE9] px-4 py-3 text-mini text-[#54473F]"
+      class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F2EFE9] px-4 py-3 text-desc text-[#54473F]"
       data-testid="trip-kind"
     >
       <span v-if="isLocal" data-testid="local-no-flight-hotel">
         目前已切為「只排當地」，不排去回程航班與住宿。
       </span>
       <span v-else>
-        這趟只是當地一日遊或 Pass 路線，不需要航班和住宿？
+        只是當地一日遊或 Pass 路線？
       </span>
       <button
         v-if="!readonly"
