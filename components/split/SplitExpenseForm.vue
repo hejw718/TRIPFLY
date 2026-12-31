@@ -9,7 +9,7 @@ import { listKnownCurrencies } from "~/utils/destination";
 import { fxFromInput, fxInputValue, fxPerTwd } from "~/utils/fxDisplay";
 import { RECEIPT_MAX_PHOTOS, convertReceiptToTwd, fitReceiptCurrency, receiptTitle, type ReceiptExtract } from "~/utils/receiptImport";
 import { SPLIT_MAX_SHARE, type SplitAction, type SplitBook, type SplitExpense } from "~/utils/splitBill";
-import { expenseDate, localYmd } from "~/utils/splitViews";
+import { expenseDate, localYmd } from "~/utils/splitBill";
 
 const props = defineProps<{
   book: SplitBook;

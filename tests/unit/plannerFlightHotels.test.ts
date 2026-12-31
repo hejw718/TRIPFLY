@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { computed, effectScope, ref } from 'vue'
 import { usePlannerFlight } from '~/composables/usePlannerFlight'
-import { isHotelPlace, usePlannerHotels } from '~/composables/usePlannerHotels'
+import { isTripHotelPlace, usePlannerHotels } from '~/composables/usePlannerHotels'
 import type { HotelStayItem, Place, PlannerState } from '~/types/travel'
 import { isAirportPlace } from '~/utils/routeMath'
 import { makePlace, makeState } from './fixtures'
@@ -127,14 +127,14 @@ describe('usePlannerHotels', () => {
     expect(state.value.days[0].placeIds).toEqual(['h1', 'a', PH, 'h1'])
   })
 
-  it('isHotelPlace：名稱像飯店還要有過夜停留或入住時間才算', () => {
+  it('isTripHotelPlace：名稱像飯店還要有過夜停留或入住時間才算', () => {
     const empty = {}
-    expect(isHotelPlace(makePlace('hotel-x', 0, 0), empty)).toBe(true)
-    expect(isHotelPlace(makePlace('x', 0, 0, { category: '住宿區域' }), empty)).toBe(true)
-    expect(isHotelPlace(makePlace('x', 0, 0, { name: '飯店餐廳', stayMinutes: 60 }), empty)).toBe(false)
-    expect(isHotelPlace(makePlace('x', 0, 0, { name: 'Hilton Hotel', stayMinutes: 600 }), empty)).toBe(true)
-    expect(isHotelPlace(makePlace('x', 0, 0, { name: '民宿', openHours: 'Check-in 15:00' }), empty)).toBe(true)
-    expect(isHotelPlace(makePlace('x', 0, 0), { hotels: [stay('x', 1, 2)] })).toBe(true)
+    expect(isTripHotelPlace(makePlace('hotel-x', 0, 0), empty)).toBe(true)
+    expect(isTripHotelPlace(makePlace('x', 0, 0, { category: '住宿區域' }), empty)).toBe(true)
+    expect(isTripHotelPlace(makePlace('x', 0, 0, { name: '飯店餐廳', stayMinutes: 60 }), empty)).toBe(false)
+    expect(isTripHotelPlace(makePlace('x', 0, 0, { name: 'Hilton Hotel', stayMinutes: 600 }), empty)).toBe(true)
+    expect(isTripHotelPlace(makePlace('x', 0, 0, { name: '民宿', openHours: 'Check-in 15:00' }), empty)).toBe(true)
+    expect(isTripHotelPlace(makePlace('x', 0, 0), { hotels: [stay('x', 1, 2)] })).toBe(true)
   })
 })
 

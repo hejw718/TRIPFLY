@@ -1,5 +1,6 @@
 import type { CityId, FlightSchedule } from '~/types/travel'
 import { withCombos, type BaseCityId } from '~/data/cityCombos'
+import { isHhmm } from '~/utils/flightTimeline'
 
 export interface ResolvedFlightLeg {
   direction: 'outbound' | 'return'
@@ -416,10 +417,6 @@ export function flightTimeNoteForReader(kind?: FlightTimeNoteKind): string | und
   if (kind === 'estimated-arrive') return '抵達時間為估算'
   if (kind === 'missing') return '這段航班沒有時間'
   return undefined
-}
-
-function isHhmm(value?: string): value is string {
-  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim())
 }
 
 /**

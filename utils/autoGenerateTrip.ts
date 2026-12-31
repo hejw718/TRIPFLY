@@ -12,7 +12,6 @@ import { AIRPORT_ARRIVAL_BUFFER_MINUTES, calculateDistanceKm, computeDayTimeline
 import { buildPlaceholderHotel } from '~/data/sampleHotels'
 import { autoDayTitle } from '~/utils/autoDayTitle'
 // 舊的匯入點（測試與其他檔案從這裡拿），實作搬到 utils/autoDayTitle.ts
-export { dayHighlightLabel } from '~/utils/autoDayTitle'
 import { resolveDestinationProfile } from '~/utils/destination'
 import { isClosedOnWeekday, isKoreanMonthlyClosedStore, openHoursRanges, seasonalOpenHours } from '~/utils/openHours'
 import { bestTimeOf, EVENING_FROM_MIN, eveningWaitStarts, MORNING_UNTIL_MIN } from '~/utils/timeSlot'
@@ -63,7 +62,6 @@ export const TRAVEL_STYLES: Array<{ id: string; label: string; keywords: string[
   { id: 'culture', label: '文化歷史', keywords: ['古蹟', '寺', '神社', '博物館', '歷史', '文化'], stopsDelta: 0 },
 ]
 
-export { isTransitHubSight } from '~/utils/transitHub'
 import { isTransitHubSight } from '~/utils/transitHub'
 import { dayTripAreaAt, type DayTripArea } from '~/data/dayTripAreas'
 import { MULTI_BASE_MIN_DAYS, multiBaseCityFor, planBases, regionIndexOfAirport, type HotelSwitchChoice } from '~/data/multiBaseCities'
@@ -93,7 +91,6 @@ import {
   weekdayOfDay as weekdayOfDayOf,
   weightOf as weightOfPlace
 } from '~/utils/generateDaysHelpers'
-export { samePlaceName } from '~/utils/generateDaysHelpers'
 
 /**
  * 建立表單與規劃器 STEP 1 的天數上限（兩邊必須一致，不要再各寫一次 14）。
@@ -101,7 +98,6 @@ export { samePlaceName } from '~/utils/generateDaysHelpers'
  * 前端比較嚴是刻意的；要放寬請兩邊一起看。
  */
 // 天數上限跟日期區間元件同一個數字（utils/tripDateRange.ts）
-export { TRIP_DAYS_MAX }
 
 /** 沒指定時的主要移動方式：多城市換城市靠鐵路，整趟大眾運輸（四國→京阪神不要整趟計程車）；單城照目的地 */
 export function autoTransportModeFor(cityId: CityId, members: FamilyComposition): 'transit' | 'car' | 'taxi' {

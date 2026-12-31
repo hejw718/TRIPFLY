@@ -2,8 +2,6 @@
 import { formatTripDayDate } from '~/utils/routeMath'
 import { expenseDate, expenseShares, expenseTwd, splitBalances, type SplitBook, type SplitExpense } from '~/utils/splitBill'
 
-export { expenseDate, localYmd } from '~/utils/splitBill'
-
 /** 「9/9（二）」；沒日期顯示「沒有日期」 */
 export function splitDateLabel(ymd: string): string {
   const m = ymd.match(/^\d{4}-(\d{2})-(\d{2})$/)

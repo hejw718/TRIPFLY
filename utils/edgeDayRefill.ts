@@ -20,14 +20,9 @@ import {
   isParkLikePlace,
 } from '~/utils/routeMath'
 import { isTransitHubSight } from '~/utils/transitHub'
+import { toMin } from '~/utils/flightTimeline'
 
 type PlannerDay = PlannerState['days'][number]
-
-const toMin = (t?: string) => {
-  if (!t || !/^\d{1,2}:\d{2}$/.test(t)) return NaN
-  const [h, m] = t.split(':').map(Number)
-  return h * 60 + m
-}
 
 function openRange(p: Place): { open: number; close: number } | null {
   if (/24\s*小時/.test(p.openHours || '')) return null

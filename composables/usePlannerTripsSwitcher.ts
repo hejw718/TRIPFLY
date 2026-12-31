@@ -12,7 +12,6 @@ import {
   type SavedTripSummary,
 } from '~/utils/savedTrips'
 
-export type { SavedTripSummary } from '~/utils/savedTrips'
 
 type AskConfirm = (
   title: string,

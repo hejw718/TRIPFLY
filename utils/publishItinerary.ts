@@ -1,4 +1,5 @@
 import { carryEditorialFields, DEFAULT_COMMUNITY_FAQS } from '~/utils/editorialItinerary'
+import { isHhmm } from '~/utils/flightTimeline'
 import { isValidItineraryCoverUrl } from '~/utils/itineraryCover'
 // 公開投稿轉換：把規劃器行程原樣快照成公開行程。
 //
@@ -86,10 +87,6 @@ function clampNumber(value: unknown, min: number, max: number, fallback: number)
   const n = Number(value)
   if (!Number.isFinite(n)) return fallback
   return Math.min(max, Math.max(min, n))
-}
-
-function isHhmm(value: unknown): value is string {
-  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
 }
 
 // 公開快照不帶私人費用：站點備註只要出現訂房金額、訂房者、電話、

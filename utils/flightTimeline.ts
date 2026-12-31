@@ -21,12 +21,13 @@ export interface FlightTimelineEvent {
   deadlineText?: string
 }
 
-function isHhmm(value?: string): value is string {
-  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+export function isHhmm(value: unknown): value is string {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.trim())
 }
 
-function toMin(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number)
+export function toMin(hhmm?: string): number {
+  if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm.trim())) return NaN
+  const [h, m] = hhmm.trim().split(':').map(Number)
   return h * 60 + m
 }
 

@@ -6,6 +6,7 @@
 //   中間那段用原文的車程（不被系統估算蓋掉），前面的站拖太久會跳「趕不上」
 // 匯入是整份取代（不是加在後面），同一段文字重複匯入結果一樣，不會變兩份。
 import type { CityId, FlightSchedule, HotelStayItem, Place, PlannerState, SegmentOverride } from '~/types/travel'
+import { toMin } from '~/utils/flightTimeline'
 import {
   APPROX_SUMMARY,
   CATEGORY_TO_PLACE,
@@ -67,11 +68,6 @@ const TRANSIT_LABEL: Record<NonNullable<RouteTextStop['transitMode']>, string> =
 
 /** 這幾個字會被規劃器當成「把交通誤建成景點」提醒刪掉（isTransitPlaceholderPlace），站名不能有 */
 const PLACEHOLDER_WORDS = /(前往|移動至|搭車至|坐車去|搭地鐵去)/g
-
-function toMin(t: string): number {
-  const [h, m] = t.split(':').map(Number)
-  return h * 60 + m
-}
 
 function toHhmm(min: number): string {
   const v = ((Math.round(min) % 1440) + 1440) % 1440

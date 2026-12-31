@@ -14,7 +14,6 @@ import {
   type PendingLiveSegment,
 } from '~/utils/liveTransit'
 
-export type { LiveTransitResult, LiveTransitStep } from '~/utils/liveTransit'
 
 export interface TransitRouteResponse {
   configured: boolean

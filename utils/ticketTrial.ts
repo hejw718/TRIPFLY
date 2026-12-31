@@ -726,4 +726,3 @@ export function buildTicketTrial(input: {
   }
 }
 
-export { shortPassName }

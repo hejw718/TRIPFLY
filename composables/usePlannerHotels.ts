@@ -7,7 +7,7 @@ type PlannerDay = PlannerState["days"][number];
 
 /** 站點是不是住宿：通用規則（id／分類／標籤／名稱＋過夜停留，見 routeMath），
  * 再加上行程登記為飯店的站點 */
-export function isHotelPlace(place: Place, state: Pick<PlannerState, "hotel" | "hotels">): boolean {
+export function isTripHotelPlace(place: Place, state: Pick<PlannerState, "hotel" | "hotels">): boolean {
   if (isHotelLikePlace(place)) return true;
   if (state.hotel?.id === place.id) return true;
   return Boolean(state.hotels?.some((h) => h.place.id === place.id));
@@ -190,7 +190,7 @@ export function usePlannerHotels(options: {
   }
 
   function isHotelNode(place: Place): boolean {
-    return isHotelPlace(place, state.value);
+    return isTripHotelPlace(place, state.value);
   }
 
   return {

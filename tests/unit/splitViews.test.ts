@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applySplitAction, emptySplitBook, type SplitBook } from '~/utils/splitBill'
-import { expenseDate, groupExpensesByDate, memberDetail, splitDateLabel } from '~/utils/splitViews'
+import { expenseDate } from '~/utils/splitBill'
+import { groupExpensesByDate, memberDetail, splitDateLabel } from '~/utils/splitViews'
 
 function setup() {
   let book: SplitBook = emptySplitBook({ title: 't', localCode: 'KRW', localLabel: '韓元', rateToTwd: 0.025 })

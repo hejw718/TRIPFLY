@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // STEP 1：目的地、日期與移動方式（自規劃器主檔拆出）
-import { AUTO_TRIP_CITIES, TRAVEL_STYLES, TRIP_DAYS_MAX } from '~/utils/autoGenerateTrip'
+import { AUTO_TRIP_CITIES, TRAVEL_STYLES } from '~/utils/autoGenerateTrip'
+import { TRIP_DAYS_MAX } from '~/utils/tripDateRange'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
 import TripDateRangeField from '~/components/ui/TripDateRangeField.vue'
