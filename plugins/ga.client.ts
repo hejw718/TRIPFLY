@@ -6,6 +6,8 @@
 //   歐洲經濟區＋英國＋瑞士訪客預設 denied，自動降級、不存分析 cookie。
 //   若全域 denied 又沒有彈窗讓人同意，GA 只剩無 cookie 的模糊訊號、
 //   幾乎看不到可用數據，所以用地區分級而不是全域關掉。
+import { expandShortUtmInUrl } from '~/utils/shortUtm'
+
 const CONSENT_DENIED_REGIONS = [
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
   'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK',
@@ -13,6 +15,14 @@ const CONSENT_DENIED_REGIONS = [
 ]
 
 export default defineNuxtPlugin(() => {
+  // 在 GTM / GA4 載入前，把超短來源參數（?r=th、?r=th_busan）靜默展開成標準 UTM
+  try {
+    const expanded = expandShortUtmInUrl(window.location.href)
+    if (expanded) {
+      window.history.replaceState(window.history.state, '', expanded)
+    }
+  } catch {}
+
   const config = useRuntimeConfig()
   const measurementId = String(config.public.gaMeasurementId || '').trim()
   const gtmId = String(config.public.gtmId || '').trim()

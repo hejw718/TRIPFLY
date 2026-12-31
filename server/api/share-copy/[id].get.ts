@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
     id: res.record.id,
     createdAt: res.record.createdAt,
     expiresAt: res.record.expiresAt,
-    plan: res.record.plan
+    plan: res.record.plan,
+    ...(res.record.note ? { note: res.record.note } : {}),
+    ...(res.record.diff ? { diff: res.record.diff } : {})
   }
 })

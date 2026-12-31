@@ -3,12 +3,17 @@ import { getCloudflareKv } from '~/server/utils/cloudflareKv'
 import { secureRandomToken, stripPersonalTicketFields } from '~/server/utils/tripStore'
 import type { PlannerState } from '~/types/travel'
 import { withoutPrivateNotes } from '~/utils/privateNotes'
+import { sanitizeShareCopyDiff, type ShareCopyDiffSummary } from '~/utils/shareCopyDiff'
 
 export interface ShareCopyRecord {
   id: string
   createdAt: string
   expiresAt: string
   plan: PlannerState
+  /** 整理者給對方的一句話（選填） */
+  note?: string
+  /** 原本 vs 調整後路線差異摘要（選填） */
+  diff?: ShareCopyDiffSummary
 }
 
 export type ShareCopyLookupResult =
@@ -72,18 +77,22 @@ export function validateShareCopyPlan(plan: unknown): { ok: true; plan: PlannerS
 export async function createShareCopySnapshot(
   rawPlan: PlannerState,
   event?: H3Event,
-  options?: { ttlSeconds?: number; nowMs?: number }
+  options?: { ttlSeconds?: number; nowMs?: number; note?: string; diff?: ShareCopyDiffSummary }
 ): Promise<{ id: string; createdAt: string; expiresAt: string; storageMode: 'cloudflare-kv' | 'memory' }> {
   const nowMs = options?.nowMs ?? Date.now()
   const ttlSeconds = Math.max(60, Math.round(options?.ttlSeconds ?? SHARE_COPY_TTL_SECONDS))
   const id = secureRandomToken(8)
   const createdAt = new Date(nowMs).toISOString()
   const expiresAt = new Date(nowMs + ttlSeconds * 1000).toISOString()
+  const cleanNote = typeof options?.note === 'string' ? options.note.trim().slice(0, 200) : ''
+  const cleanDiff = sanitizeShareCopyDiff(options?.diff)
   const record: ShareCopyRecord = {
     id,
     createdAt,
     expiresAt,
-    plan: sanitizeShareCopyPlan(rawPlan)
+    plan: sanitizeShareCopyPlan(rawPlan),
+    ...(cleanNote ? { note: cleanNote } : {}),
+    ...(cleanDiff ? { diff: cleanDiff } : {})
   }
   const serialized = JSON.stringify(record)
   const key = `${STORAGE_PREFIX}${id}`

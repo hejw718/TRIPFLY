@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // 限時複製分享唯讀預覽頁（/s/:id）：
 // 不進攻略列表、不被搜尋引擎收錄（noindex, nofollow）；
-// 訪客與登入者皆可預覽完整行程並一鍵「複製到我的行程」（重複按不產生兩份）。
+// 訪客與登入者皆可預覽完整行程與「原本 vs 調順後」差異對照（樣式 A），一鍵「複製到我的行程」（重複按不產生兩份）。
 import { computed, onMounted, ref } from 'vue'
 import { getPlaceById } from '~/data/places'
 import type { Place, PlannerState } from '~/types/travel'
 import { cloneShareCopyToStorage } from '~/utils/shareCopyClone'
+import type { ShareCopyDayDiff, ShareCopyDiffSummary } from '~/utils/shareCopyDiff'
 import { computeDayTimeline, formatDurationZh } from '~/utils/routeMath'
 
 const route = useRoute()
@@ -22,6 +23,8 @@ interface ShareCopyApiResponse {
   createdAt: string
   expiresAt: string
   plan: PlannerState
+  note?: string
+  diff?: ShareCopyDiffSummary
 }
 
 const { data, error, pending } = await useFetch<ShareCopyApiResponse>(
@@ -30,7 +33,10 @@ const { data, error, pending } = await useFetch<ShareCopyApiResponse>(
 )
 
 const plan = computed(() => data.value?.plan || null)
+const shareNote = computed(() => (data.value?.note || '').trim())
+const shareDiff = computed(() => data.value?.diff || null)
 const expired = computed(() => Boolean(error.value) || (!pending.value && !plan.value))
+const showOrderDetails = ref(false)
 
 useSeoMeta({
   title: () => (plan.value?.title ? `${plan.value.title}（分享行程）` : '分享行程連結'),
@@ -65,6 +71,14 @@ const expiresLabel = computed(() => {
   return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
 })
 
+const diffByDay = computed(() => {
+  const map = new Map<number, ShareCopyDayDiff>()
+  for (const d of shareDiff.value?.days || []) {
+    map.set(d.dayNumber, d)
+  }
+  return map
+})
+
 const dayViews = computed(() => {
   if (!plan.value) return []
   return plan.value.days.map((day) => {
@@ -81,7 +95,21 @@ const dayViews = computed(() => {
       day.stopStartOverrides,
       day.segmentOverrides
     )
-    return { day, places, timeline }
+    const segmentMinutes = timeline.map((_, idx) => {
+      if (idx >= timeline.length - 1) return 0
+      const seg =
+        timeline[idx + 1].arrivalMin -
+        timeline[idx].departMin -
+        (timeline[idx + 1].gapMinutesBefore || 0)
+      return seg > 0 ? Math.round(seg) : 0
+    })
+    return {
+      day,
+      places,
+      timeline,
+      segmentMinutes,
+      dayDiff: diffByDay.value.get(day.dayNumber) || null
+    }
   })
 })
 
@@ -96,7 +124,8 @@ async function handleCopyToMyTrips() {
       city: plan.value.cityId,
       days: plan.value.days.length,
       reused: result.reused,
-      logged_in: Boolean(authUser.value)
+      logged_in: Boolean(authUser.value),
+      has_diff: Boolean(shareDiff.value)
     })
 
     // 若使用者已登入，同步把新副本登記進帳號行程清單
@@ -128,7 +157,8 @@ onMounted(() => {
     trackEvent('share_copy_link_open', {
       share_id: shareId.value,
       city: plan.value.cityId,
-      days: plan.value.days.length
+      days: plan.value.days.length,
+      has_diff: Boolean(shareDiff.value)
     })
   }
 })
@@ -178,6 +208,17 @@ onMounted(() => {
           共 {{ plan.days.length }} 天・{{ totalStops }} 個站點。複製後會變成你自己的副本，隨意改動都不會影響原稿。
         </p>
 
+        <!-- 整理者的一句話 -->
+        <div
+          v-if="shareNote"
+          class="mt-3.5 rounded-xl border border-[#E5DEC9] bg-[#F6F1E7] px-3.5 py-2.5"
+        >
+          <p class="text-mini font-bold text-[#4A6B5D]">整理備註</p>
+          <p class="mt-0.5 whitespace-pre-line text-desc leading-relaxed text-[#3D2C24]">
+            {{ shareNote }}
+          </p>
+        </div>
+
         <div class="mt-4 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
@@ -194,20 +235,146 @@ onMounted(() => {
         </div>
       </header>
 
+      <!-- 樣式 A：原本 vs 調順後差異對照卡 -->
+      <section
+        v-if="shareDiff && shareDiff.days.length"
+        data-testid="share-copy-diff-card"
+        class="doodle-card-sm mt-5 p-5 sm:p-6"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-section font-bold text-[#3D2C24]">幫你調順了這些地方</h2>
+          <span class="rounded-full bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]">
+            原本 vs 調順後
+          </span>
+        </div>
+
+        <!-- 3 顆核心指標卡 -->
+        <div class="mt-4 grid grid-cols-3 gap-2.5">
+          <div class="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] px-3 py-2.5 text-center">
+            <p class="text-mini text-[#736862]">少走路程</p>
+            <p class="mt-0.5 font-mono-num text-card font-bold text-[#4A6B5D]">
+              {{ shareDiff.savedKm > 0 ? `${shareDiff.savedKm} km` : '更順路' }}
+            </p>
+            <p
+              v-if="shareDiff.totalBeforeKm > 0 || shareDiff.totalAfterKm > 0"
+              class="mt-0.5 font-mono-num text-mini text-[#736862]"
+            >
+              {{ shareDiff.totalBeforeKm }} → {{ shareDiff.totalAfterKm }} km
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] px-3 py-2.5 text-center">
+            <p class="text-mini text-[#736862]">估計省下</p>
+            <p class="mt-0.5 font-mono-num text-card font-bold text-[#4A6B5D]">
+              {{ shareDiff.savedMinutes > 0 ? formatDurationZh(shareDiff.savedMinutes) : '免折返' }}
+            </p>
+            <p class="mt-0.5 text-mini text-[#736862]">移動時間</p>
+          </div>
+
+          <div class="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] px-3 py-2.5 text-center">
+            <p class="text-mini text-[#736862]">調整天數</p>
+            <p class="mt-0.5 font-mono-num text-card font-bold text-[#3D2C24]">
+              {{ shareDiff.changedDaysCount }} 天
+            </p>
+            <p class="mt-0.5 text-mini text-[#736862]">共 {{ plan.days.length }} 天行程</p>
+          </div>
+        </div>
+
+        <!-- 每日白話改動條列 -->
+        <ul class="mt-4 space-y-2">
+          <li
+            v-for="d in shareDiff.days"
+            :key="`diff-summary-${d.dayNumber}`"
+            class="flex items-start gap-2.5 rounded-xl bg-[#F6F1E7]/75 px-3.5 py-2.5"
+          >
+            <span class="mt-0.5 shrink-0 rounded-full bg-[#233034] px-2 py-px font-mono-num text-mini font-bold text-white">
+              D{{ d.dayNumber }}
+            </span>
+            <p class="text-desc leading-snug text-[#3D2C24]">
+              {{ d.summary || '重新整理了當日站點順序。' }}
+            </p>
+          </li>
+        </ul>
+
+        <!-- 可展開看原本 vs 調順後站序 -->
+        <div class="mt-3.5 border-t border-dashed border-[#D9CFC0] pt-3">
+          <button
+            type="button"
+            class="text-mini flex w-full items-center justify-between font-bold text-[#4A6B5D] hover:underline"
+            @click="showOrderDetails = !showOrderDetails"
+          >
+            <span>{{ showOrderDetails ? '收合每日站序對照' : '展開看每日原本 vs 調順後站序' }}</span>
+            <span>{{ showOrderDetails ? '▴' : '▾' }}</span>
+          </button>
+
+          <div v-if="showOrderDetails" class="mt-3 space-y-3">
+            <div
+              v-for="d in shareDiff.days"
+              :key="`diff-order-${d.dayNumber}`"
+              class="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-label font-bold text-[#3D2C24]">Day {{ d.dayNumber }} 站序對照</span>
+                <span
+                  v-if="d.savedKm > 0 || d.savedMinutes > 0"
+                  class="font-mono-num text-mini font-semibold text-[#4A6B5D]"
+                >
+                  {{ d.savedKm > 0 ? `少走 ${d.savedKm} km` : '' }}{{ d.savedKm > 0 && d.savedMinutes > 0 ? '・' : '' }}{{ d.savedMinutes > 0 ? `省約 ${formatDurationZh(d.savedMinutes)}` : '' }}
+                </span>
+              </div>
+
+              <div class="mt-2.5 space-y-2">
+                <div>
+                  <p class="text-mini font-semibold text-[#736862]">原本順序</p>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                    <template v-for="(name, idx) in d.beforeNames" :key="`b-${d.dayNumber}-${idx}`">
+                      <span class="rounded-full border border-[#D9CFC0] bg-white px-2.5 py-0.5 text-mini text-[#736862]">
+                        {{ name }}
+                      </span>
+                      <span v-if="idx < d.beforeNames.length - 1" class="text-mini text-[#9A8F86]">→</span>
+                    </template>
+                  </div>
+                </div>
+
+                <div>
+                  <p class="text-mini font-semibold text-[#4A6B5D]">調順後順序</p>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                    <template v-for="(name, idx) in d.afterNames" :key="`a-${d.dayNumber}-${idx}`">
+                      <span class="rounded-full border border-[#5E806C]/50 bg-[#DCEFE0]/70 px-2.5 py-0.5 text-mini font-semibold text-[#3D2C24]">
+                        {{ name }}
+                      </span>
+                      <span v-if="idx < d.afterNames.length - 1" class="text-mini text-[#4A6B5D]">→</span>
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div class="mt-6 space-y-5">
         <section
           v-for="view in dayViews"
           :key="view.day.dayNumber"
           class="doodle-card-sm overflow-hidden"
         >
-          <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-dashed border-[#D9CFC0] bg-[#F6F1E7]/70 px-5 py-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#D9CFC0] bg-[#F6F1E7]/70 px-5 py-3.5">
             <h2 class="text-card font-bold text-[#3D2C24]">
               Day {{ view.day.dayNumber }}
               <span v-if="view.day.title" class="ml-1.5 font-semibold text-[#54473F]">{{ view.day.title }}</span>
             </h2>
-            <span class="font-mono-num text-mini text-[#736862]">
-              {{ view.places.length }} 站
-            </span>
+            <div class="flex items-center gap-2">
+              <span
+                v-if="view.dayDiff"
+                class="rounded-full bg-[#DCEFE0] px-2.5 py-0.5 font-mono-num text-mini font-bold text-[#3D2C24]"
+              >
+                {{ view.dayDiff.savedMinutes >= 5 ? `已調順・省 ${formatDurationZh(view.dayDiff.savedMinutes)}` : '已調順' }}
+              </span>
+              <span class="font-mono-num text-mini text-[#736862]">
+                {{ view.places.length }} 站
+              </span>
+            </div>
           </div>
 
           <ol v-if="view.places.length" class="divide-y divide-[#EDE6DA] px-5 py-2">
@@ -252,10 +419,10 @@ onMounted(() => {
                 </span>
               </div>
               <p
-                v-if="idx < view.places.length - 1 && view.timeline[idx + 1]?.travelMinutesFromPrev"
+                v-if="idx < view.places.length - 1 && view.segmentMinutes[idx] > 0"
                 class="mt-2 font-mono-num text-mini text-[#736862]"
               >
-                ↓ 移動約 {{ formatDurationZh(view.timeline[idx + 1].travelMinutesFromPrev) }}
+                ↓ 移動約 {{ formatDurationZh(view.segmentMinutes[idx]) }}
               </p>
             </li>
           </ol>

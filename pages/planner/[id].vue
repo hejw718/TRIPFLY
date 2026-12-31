@@ -56,6 +56,7 @@ const PlannerStep4Tickets = defineAsyncComponent(() => import("~/components/plan
 import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerShareCopyButton from "~/components/planner/PlannerShareCopyButton.vue";
+import { ensureShareBaseline } from "~/utils/shareCopyDiff";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import PlannerTripSwitcherSheet from "~/components/planner/PlannerTripSwitcherSheet.vue";
@@ -1257,6 +1258,8 @@ onMounted(async () => {
   window.addEventListener("keydown", handleGlobalUndoKeydown);
   refreshSavedTripsList();
   const source = await loadInitialTrip();
+  // 記下開啟行程當下的初始版本，供 Step 4「分享複製連結」自動算出前後差異對照
+  ensureShareBaseline(state.value);
   if (source === "local" && route.query.publish === "1" && !isReadonly.value) {
     showPublishPanel.value = true;
   }

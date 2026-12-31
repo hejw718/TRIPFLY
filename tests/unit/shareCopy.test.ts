@@ -6,6 +6,8 @@ import {
   validateShareCopyPlan
 } from '~/server/utils/shareCopyStore'
 import { cloneShareCopyToStorage } from '~/utils/shareCopyClone'
+import { computeShareCopyDiff } from '~/utils/shareCopyDiff'
+import { expandShortUtmInUrl, parseShortUtmCode } from '~/utils/shortUtm'
 import type { PlannerState } from '~/types/travel'
 import { makePlace, makeState } from './fixtures'
 
@@ -102,5 +104,106 @@ describe('限時複製分享快照（/s/:id）', () => {
   it('空行程不能建立分享快照', () => {
     const empty = makeState({ days: [{ dayNumber: 1, title: 'D1', placeIds: [] }] })
     expect(validateShareCopyPlan(empty).ok).toBe(false)
+  })
+
+  it('折返路線調順後會算出省下的公里數、時間與前後站序，完全相同回 null', () => {
+    // 釜山三點：南浦(西) -> 海雲台(東) -> 札嘎其(西)（折返），調順成 南浦 -> 札嘎其 -> 海雲台
+    const nampo = makePlace('p-nampo', 35.0979, 129.0303, { name: '南浦洞' })
+    const jagalchi = makePlace('p-jagalchi', 35.0966, 129.0306, { name: '札嘎其市場' })
+    const haeundae = makePlace('p-haeundae', 35.1587, 129.1604, { name: '海雲台' })
+    const before = makeState({
+      cityId: 'busan',
+      customPlaces: [nampo, jagalchi, haeundae],
+      days: [{ dayNumber: 1, title: 'D1', placeIds: [nampo.id, haeundae.id, jagalchi.id] }]
+    })
+    const after = makeState({
+      cityId: 'busan',
+      customPlaces: [nampo, jagalchi, haeundae],
+      days: [{ dayNumber: 1, title: 'D1', placeIds: [nampo.id, jagalchi.id, haeundae.id] }]
+    })
+
+    expect(computeShareCopyDiff(before, before)).toBeNull()
+
+    const diff = computeShareCopyDiff(before, after)
+    expect(diff).not.toBeNull()
+    expect(diff!.changedDaysCount).toBe(1)
+    expect(diff!.savedKm).toBeGreaterThan(5)
+    expect(diff!.savedMinutes).toBeGreaterThan(0)
+    expect(diff!.days[0].beforeNames).toEqual(['南浦洞', '海雲台', '札嘎其市場'])
+    expect(diff!.days[0].afterNames).toEqual(['南浦洞', '札嘎其市場', '海雲台'])
+  })
+
+  it('建立快照時可一併保存整理備註與差異對照，過期後不回傳', async () => {
+    const plan = makeSamplePlan()
+    const startMs = 1_700_000_000_000
+    const created = await createShareCopySnapshot(plan, undefined, {
+      nowMs: startMs,
+      note: '  幫你把海雲台順路排好了  ',
+      diff: {
+        totalBeforeKm: 24.5,
+        totalAfterKm: 12.1,
+        savedKm: 12.4,
+        savedMinutes: 35,
+        changedDaysCount: 1,
+        days: [
+          {
+            dayNumber: 1,
+            beforeKm: 24.5,
+            afterKm: 12.1,
+            savedKm: 12.4,
+            beforeTravelMin: 70,
+            afterTravelMin: 35,
+            savedMinutes: 35,
+            beforeNames: ['A', 'C', 'B'],
+            afterNames: ['A', 'B', 'C'],
+            summary: '調整站點順序後，省約 35 分、少走 12.4 km。'
+          }
+        ]
+      }
+    })
+
+    const okRes = await getShareCopySnapshot(created.id, undefined, startMs + 1000)
+    expect(okRes.status).toBe('ok')
+    if (okRes.status === 'ok') {
+      expect(okRes.record.note).toBe('幫你把海雲台順路排好了')
+      expect(okRes.record.diff?.savedKm).toBe(12.4)
+      expect(okRes.record.diff?.days[0].afterNames).toEqual(['A', 'B', 'C'])
+    }
+
+    const expiredRes = await getShareCopySnapshot(
+      created.id,
+      undefined,
+      startMs + (SHARE_COPY_TTL_SECONDS + 1) * 1000
+    )
+    expect(expiredRes).toEqual({ status: 'expired' })
+  })
+})
+
+describe('超短來源參數自動轉標準 UTM（?r=...）', () => {
+  it('將常見社群短碼展開為標準 utm_source / utm_medium / utm_campaign', () => {
+    expect(parseShortUtmCode('th')).toEqual({
+      utm_source: 'threads',
+      utm_medium: 'social'
+    })
+    expect(parseShortUtmCode('th_busan')).toEqual({
+      utm_source: 'threads',
+      utm_medium: 'social',
+      utm_campaign: 'busan'
+    })
+    expect(parseShortUtmCode('ig-tokyo2026')).toEqual({
+      utm_source: 'instagram',
+      utm_medium: 'social',
+      utm_campaign: 'tokyo2026'
+    })
+  })
+
+  it('只展開 ?r= 並保留其他參數與 hash，已有 utm_source 時不覆蓋', () => {
+    expect(expandShortUtmInUrl('https://tripfly.pages.dev/pool/busan?r=th_bbq#top')).toBe(
+      '/pool/busan?utm_source=threads&utm_medium=social&utm_campaign=bbq#top'
+    )
+    expect(
+      expandShortUtmInUrl('https://tripfly.pages.dev/pool/busan?r=th&utm_source=newsletter')
+    ).toBeNull()
+    expect(expandShortUtmInUrl('https://tripfly.pages.dev/pool/busan')).toBeNull()
   })
 })
