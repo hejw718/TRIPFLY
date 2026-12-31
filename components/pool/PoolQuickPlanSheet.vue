@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 景點餐廳清單「口袋一鍵排行程」極簡彈窗：
 // 只問「玩幾天」，10 秒直接生出順路行程或 Q 版出門手冊；老用戶也可切換加進既有行程。
@@ -147,7 +148,7 @@ const sortedExistingTrips = computed(() =>
             @click="showExisting = !showExisting"
           >
             <span>或把這些店加進我既有的行程（{{ sortedExistingTrips.length }} 份）</span>
-            <span aria-hidden="true">{{ showExisting ? '▴' : '▾' }}</span>
+            <ChevronIcon :open="showExisting" />
           </button>
           <div v-if="showExisting" class="mt-2.5 space-y-2">
             <button

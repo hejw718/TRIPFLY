@@ -150,6 +150,8 @@ export function usePlannerFlight(options: {
       currentDay.value?.dayNumber || 1,
       state.value.days.length,
       currentCityLabel.value,
+      // 自己設了出發時間就不寫出關緩衝（時間軸也不會自動加）
+      currentDay.value?.startTime ? undefined : currentDayPlaces.value[0],
     ),
   );
   const outboundFlightEvent = computed(() =>

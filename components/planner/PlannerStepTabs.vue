@@ -29,7 +29,7 @@ defineEmits<{ select: [step: 1 | 2 | 3 | 4] }>();
   <div class="flex items-center gap-1 min-w-0 sm:block sm:w-auto">
     <p
       class="text-mini font-mono-num shrink-0"
-      :class="plannerStep === item.step ? 'font-bold text-[#4A6B5D]' : 'text-[#A89C90]'"
+      :class="plannerStep === item.step ? 'font-bold text-[#4A6B5D]' : 'text-[#736862]'"
     >
       <span class="sm:hidden">{{ item.step }}</span>
       <span class="hidden sm:inline">STEP 0{{ item.step }}</span>

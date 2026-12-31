@@ -200,7 +200,7 @@ const customDestinationInfo = computed(() => {
               v-if="!readonly && !destinationOpen"
               type="button"
               data-testid="step1-change-destination"
-              class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+              class="btn-subtle btn-h-sm"
               @click="userOpenedDestination = true"
             >
               換目的地
@@ -296,7 +296,7 @@ const customDestinationInfo = computed(() => {
               v-if="!readonly && !datesOpen"
               type="button"
               data-testid="step1-change-dates"
-              class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+              class="btn-subtle btn-h-sm"
               @click="userOpenedDates = true"
             >
               改日期
@@ -331,7 +331,7 @@ const customDestinationInfo = computed(() => {
               v-if="!readonly && !prefsOpen"
               type="button"
               data-testid="step1-prefs-edit"
-              class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+              class="btn-subtle btn-h-sm"
               @click="userOpenedPrefs = true"
             >
               改喜好
@@ -376,7 +376,7 @@ const customDestinationInfo = computed(() => {
           <div>
             <p class="text-mini font-semibold text-[#736862]">主要移動方式</p>
             <p v-if="readonly" class="mt-0.5 text-card font-bold text-[#3D2C24]">{{ TRANSPORT_LABEL[state.transportMode || 'transit'] }}</p>
-            <p v-else class="text-desc mt-0.5 text-[#736862]">某天不同，到時間軸那天的「⋯」改</p>
+            <p v-else class="text-desc mt-0.5 text-[#736862]">某天不同，到時間軸那天標題右邊改</p>
           </div>
           <TransportModePicker v-if="!readonly" :model-value="state.transportMode" @update:model-value="(m) => emit('setTransportMode', m)" />
         </div>

@@ -3,6 +3,7 @@ import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import PlaceMapLink from "~/components/ui/PlaceMapLink.vue";
 import { formatDurationZh } from "~/utils/routeMath";
 import { stopCategoryIcon } from "~/utils/stopNoteSections";
+import { stopSummaryForDisplay } from "~/utils/routeTextImport";
 import { noteLines as toNoteLines, tipLines } from "~/utils/tipLines";
 import type { Place, PlaceTicketInfo } from "~/types/travel";
 
@@ -29,6 +30,10 @@ const props = defineProps<{
   closedDayWarning?: string | null;
   ticketUrl?: string | null;
   stayLabel: string;
+  /** 這站還沒定位（座標是假的） */
+  unlocated?: boolean;
+  /** 前面有沒定位的站：那段路程沒算進時間，這站的時間只是大概 */
+  timeUncertain?: boolean;
 }>();
 defineEmits<{
   open: [idx: number];
@@ -38,6 +43,7 @@ defineEmits<{
   dragover: [idx: number, event: DragEvent];
   drop: [idx: number];
   dragend: [];
+  relocate: [idx: number];
 }>();
 // 備註顯示：交通段已寫移動方式，備註裡重複的「移動：…」拿掉；一句一行
 const noteLines = computed(() => toNoteLines(props.note))
@@ -103,15 +109,18 @@ const noteLines = computed(() => toNoteLines(props.note))
           <span
             v-if="delayedStop"
             class="text-desc font-mono-num font-semibold rounded-lg px-2 py-0.5 border"
-            :class="
+            :class="[
               delayedStop.delayAddedMin > 0
                 ? 'bg-[#FDF2EC] border-[#C97355]/60 text-[#B85D3B]'
-                : 'bg-[#F6F1E7] border-[#E5DDD0] text-[#3D2C24]'
-            "
+                : 'bg-[#F6F1E7] border-[#E5DDD0] text-[#3D2C24]',
+              timeUncertain ? 'border-dashed' : '',
+            ]"
           >
-            {{ startLabel }} –
+            {{ timeUncertain ? "約 " : "" }}{{ startLabel }} –
             {{ endLabel }}
           </span>
+          <!-- 停留時間緊跟在時間區間旁邊：不用自己減，也看得出這段時間是待在這裡 -->
+          <span v-if="delayedStop && stayLabel" class="text-desc font-mono-num text-[#736862]">{{ stayLabel }}</span>
           <span
             v-if="delayedStop?.isLocked"
             class="badge badge-success badge-pill badge-sm"
@@ -137,13 +146,13 @@ const noteLines = computed(() => toNoteLines(props.note))
           </span>
           <span
             v-else-if="isHotel"
-            class="text-mini font-mono-num rounded-full bg-[#DCEFE0] text-[#2F5241] px-2.5 py-0.5 font-bold"
+            class="text-mini font-mono-num rounded-full bg-[#DCEFE0] text-[#4A6B5D] px-2.5 py-0.5 font-bold"
           >
             住宿
           </span>
           <span
             v-if="ticket?.purchased"
-            class="text-mini font-mono-num rounded-full bg-[#DCEFE0] text-[#2F5241] px-2.5 py-0.5 font-bold"
+            class="text-mini font-mono-num rounded-full bg-[#DCEFE0] text-[#4A6B5D] px-2.5 py-0.5 font-bold"
           >
             ✓ {{ ticket?.entryTime ? `已預約 ${ticket?.entryTime}` : "已購票" }}
           </span>
@@ -160,7 +169,7 @@ const noteLines = computed(() => toNoteLines(props.note))
             v-if="ticketTag"
             type="button"
             class="text-mini rounded-full border px-2 py-0.5 font-medium transition-colors"
-            :class="ticketTag?.startsWith('已含於') ? 'border-[#4A6B5D]/40 bg-[#DCEFE0] text-[#385347] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
+            :class="ticketTag?.startsWith('已含於') ? 'border-[#4A6B5D]/40 bg-[#DCEFE0] text-[#4A6B5D] hover:bg-[#D5E4DA]' : 'border-[#C97355]/50 bg-[#FDF6F3] text-[#9A3E20] hover:bg-[#FBE9E1]'"
             @click.stop="$emit('open-ticket', ticketPassId)"
           >
             {{ ticketTag }}
@@ -177,9 +186,13 @@ const noteLines = computed(() => toNoteLines(props.note))
           <template v-if="isPlaceholder">
             <button v-if="!readonly" type="button" class="btn-line btn-h-sm px-3.5" data-testid="placeholder-hotel-fill" @click="$emit('open-placeholder')">填入飯店</button>
           </template>
+          <!-- 沒定位：跟摘要條同一個說法、同一個按鈕，不再顯示另一套「尚未定位，補貼…」 -->
+          <p v-else-if="unlocated" class="text-desc w-full text-[#736862]" data-testid="stop-unlocated">
+            還沒定位<template v-if="!readonly">・<button type="button" class="font-semibold text-[#4A6B5D] underline underline-offset-4" @click.stop="$emit('relocate', idx)">去補定位</button></template>
+          </p>
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
           <div v-else-if="noteLines.length" class="text-desc w-full text-[#736862]"><p v-for="(line, i) in noteLines" :key="i">{{ line }}</p></div>
-          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#736862]">{{ place.summary }}</p>
+          <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#736862]">{{ stopSummaryForDisplay(place.summary) }}</p>
           <div v-if="place.tips" class="text-desc w-full text-[#7A4A12]"><p v-for="(line, i) in tipLines(place.tips)" :key="i">⚠️ {{ line }}</p></div>
           <a
             v-if="place.bookingUrl"
@@ -217,18 +230,11 @@ const noteLines = computed(() => toNoteLines(props.note))
           </a>
         </div>
 
-        <!-- 停留時間小字（開始／離開時間已在上方區間，不重複寫） -->
         <p
-          v-if="delayedStop"
-          class="text-desc mt-0.5 font-mono-num text-[#736862] flex flex-wrap items-center gap-x-2 gap-y-0.5"
+          v-if="delayedStop && delayedStop.delayAddedMin > 0"
+          class="text-desc mt-0.5 font-mono-num font-semibold text-[#B85D3B]"
         >
-          <span>{{ stayLabel }}</span>
-          <span
-            v-if="delayedStop.delayAddedMin > 0"
-            class="text-[#B85D3B] font-semibold"
-          >
-            比原訂晚 {{ formatDurationZh(delayedStop.delayAddedMin) }}
-          </span>
+          比原訂晚 {{ formatDurationZh(delayedStop.delayAddedMin) }}
         </p>
 
         <!-- 站點附加資訊（例：近郊一日遊的跟團比價），由時間軸外層決定放哪一站 -->
@@ -236,7 +242,7 @@ const noteLines = computed(() => toNoteLines(props.note))
       </div>
     </div>
     <!-- 編輯一律用「✎」（跟交通段同一個符號），不再寫「✏️ 調整」 -->
-    <button v-if="!readonly" type="button" aria-label="調整" class="btn-icon-sm absolute right-1 top-1 z-10 text-card text-[#A89C90] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]" @click="$emit('open', idx)"><span aria-hidden="true">✎</span></button>
+    <button v-if="!readonly" type="button" aria-label="調整" class="btn-icon-sm absolute right-1 top-1 z-10 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]" @click="$emit('open', idx)"><span aria-hidden="true">✎</span></button>
   </div>
 </div>
 </template>

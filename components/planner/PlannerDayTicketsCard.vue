@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 第 3 步左欄「DAY XX 使用票券」卡：當天標記的票券（已購顯示憑證、未購顯示票價）
 // 與右上角收合的整趟「全部票券夾」。從 pages/planner/[id].vue 拆出；每列狀態由頁面算好傳入。
@@ -56,7 +57,7 @@ const showAll = defineModel<boolean>("showAll", { required: true });
           :aria-expanded="showAll"
           @click="showAll = !showAll"
         >
-          全部票券夾 ({{ ownedCount }}) {{ showAll ? "▴" : "▾" }}
+          全部票券夾 ({{ ownedCount }}) <ChevronIcon :open="showAll" />
         </button>
       </div>
 

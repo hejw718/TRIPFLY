@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 // 第 4 步票券區：「主力跨城交通（擇一）」與「票券與行前準備」（補漏票券、單點門票、
 // eSIM、租車等必備工具、未回本票券）。從 pages/planner/[id].vue 拆出，畫面與行為不變；
 // 哪張券放哪一區由頁面算好傳入，已購買／來源／憑證網址的修改透過事件交回頁面。
@@ -82,7 +83,7 @@ function track(offerId: string, provider: string) {
       :aria-expanded="showAlternativePasses"
       @click="showAlternativePasses = !showAlternativePasses"
     >
-      改搭另一種？查看{{ alternativeRows.map((row) => shortPassName(row.pass)).join("、") }}比較 {{ showAlternativePasses ? "▴" : "▾" }}
+      改搭另一種？查看{{ alternativeRows.map((row) => shortPassName(row.pass)).join("、") }}比較 <ChevronIcon :open="showAlternativePasses" />
     </button>
     <div v-if="showAlternativePasses" class="divide-y divide-[#DDD3C4]">
       <Step4PassCard
@@ -201,7 +202,7 @@ function track(offerId: string, provider: string) {
       :aria-expanded="showNotWorthPasses"
       @click="showNotWorthPasses = !showNotWorthPasses"
     >
-      其他未回本票券（{{ notWorthRows.length }} 張，單買就好）{{ showNotWorthPasses ? "▴" : "▾" }}
+      其他未回本票券（{{ notWorthRows.length }} 張，單買就好）<ChevronIcon :open="showNotWorthPasses" />
     </button>
     <div v-if="showNotWorthPasses" class="divide-y divide-[#DDD3C4]">
       <Step4PassCard

@@ -685,6 +685,19 @@ input[type="date"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* 次要小按鈕（2026-12-31：規劃器 STEP 1–3 統一）：白底淺框、14px 半粗深褐。
+ * 尺寸另外配 .btn-h-sm（36px），跟篩選 chip 同高；不要再用 h-8／h-9 自己湊。 */
+.btn-subtle {
+  border: 1.5px solid #ddd3c4;
+  background-color: #ffffff;
+  color: #3d2c24;
+  font-weight: 600;
+  padding-inline: 0.875rem;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+.btn-subtle:hover:not(:disabled) { border-color: #3d2c24; }
+.btn-subtle:disabled { opacity: 0.5; cursor: not-allowed; }
+
 /* 全站篩選膠囊統一（2026-12-28：攻略頁／頂部導覽風，36px 高、選中綠框淺綠底＋深褐粗字） */
 .chip-filter {
   display: inline-flex;
@@ -697,7 +710,7 @@ input[type="date"] {
   border-radius: 9999px;
   border: 1.5px solid #ddd3c4;
   background-color: #ffffff;
-  color: #54473f;
+  color: #3d2c24;
   font-size: var(--type-desc);
   font-weight: 500;
   white-space: nowrap;

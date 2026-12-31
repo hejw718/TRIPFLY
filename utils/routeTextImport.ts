@@ -506,7 +506,14 @@ export const CATEGORY_TO_PLACE: Record<RouteTextCategory, PlaceCategory> = {
 // 匯入站的簡介：每站都寫「從貼上的行程匯入」只是雜訊，有地址就只放地址；
 // 只在位置不可靠時講一句短的。UNLOCATED 要含「尚未定位」（規劃器靠它判斷沒定位的站）。
 export const UNLOCATED_SUMMARY = '尚未定位，補貼 Google Maps 連結就能算準路線。'
-export const APPROX_SUMMARY = '位置是推估的，出發前確認一下。'
+// 「推估」跟「還沒定位」看起來像同一件事；改說「大概」，一看就知道有位置、只是不一定準
+export const APPROX_SUMMARY = '位置是大概的，出發前再確認一下。'
+const LEGACY_APPROX_SUMMARY = '位置是推估的，出發前確認一下。'
+
+/** 站卡顯示用：舊存檔裡的「推估」說法換成現在的寫法（存檔不改） */
+export function stopSummaryForDisplay(summary: string): string {
+  return summary === LEGACY_APPROX_SUMMARY ? APPROX_SUMMARY : summary
+}
 
 /** 匯入站的簡介：沒定位、推估位置各一句短提醒；定位到的只放地址（沒有地址就留白，不重複站名） */
 export function importedStopSummary(location: Pick<StopLocation, 'approximate' | 'displayAddress'> | null, address?: string): string {

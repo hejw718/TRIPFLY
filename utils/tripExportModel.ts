@@ -1,4 +1,3 @@
-import { getPlaceById } from '~/data/places'
 import { isPlaceholderHotelPlace } from '~/data/sampleHotels'
 import { BUILTIN_DESTINATION_PROFILES, getRecommendedPassesFor, resolveDestinationCountry } from '~/utils/destination'
 import { formatOpenHoursLabel } from '~/utils/openHours'
@@ -7,6 +6,7 @@ import { countTripStops } from '~/utils/myTrips'
 import { meetupLabel, sanitizeMeetup } from '~/utils/dayMeetup'
 import { noteLines } from '~/utils/tipLines'
 import { cleanImportedSummary } from '~/utils/routeTextImport'
+import { resolvePlaceFromState } from '~/utils/resolvePlanPlace'
 import { buildPlaceMapLink, type PlaceMapLink } from '~/utils/placeMapLink'
 import {
   computeDayTimeline,
@@ -114,14 +114,6 @@ export function resolveTripCityLabel(state: PlannerState, explicitLabel?: string
   if (explicitLabel?.trim()) return explicitLabel.trim()
   if (state.customDestination?.trim()) return state.customDestination.trim()
   return BUILTIN_DESTINATION_PROFILES[state.cityId]?.label || '自由行'
-}
-
-function resolvePlaceFromState(state: PlannerState, id: string): Place | undefined {
-  if (state.hotel?.id === id) return state.hotel
-  const stay = state.hotels?.find((h) => h.place.id === id)
-  if (stay) return stay.place
-  // 與規劃器一致：自訂站優先（同 id 時自訂資料才是使用者改過的版本）
-  return state.customPlaces?.find((p) => p.id === id) || getPlaceById(id)
 }
 
 function fallbackUnknownPlace(state: PlannerState, id: string, nameOverride?: string): Place {

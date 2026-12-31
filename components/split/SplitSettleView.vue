@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 // 結算：怎麼還錢（最少轉帳筆數）→ 結算圖 → 每個人的明細 → 匯率。
 import { computed, ref, watch } from "vue";
 import SplitAvatar from "~/components/split/SplitAvatar.vue";
@@ -118,7 +119,7 @@ async function saveRate() {
           </span>
           <span class="shrink-0 text-right">
             <span class="text-body font-mono-num block font-semibold text-[#3D2C24]">{{ twd(row.detail.shareTwd) }}</span>
-            <span class="text-desc block text-[#736862]">該分 {{ openMemberId === row.member.id ? "▴" : "▾" }}</span>
+            <span class="text-desc block text-[#736862]">該分 <ChevronIcon :open="openMemberId === row.member.id" /></span>
           </span>
         </button>
         <div v-if="openMemberId === row.member.id" class="space-y-2.5 bg-[#FBF9F5] px-3.5 py-3" data-testid="split-person-detail">

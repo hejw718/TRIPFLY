@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 // 第 3 步右欄「加景點」面板：雙分頁（找景點加入｜貼文／行程匯入），
 // 合併重複入口、收起次要場景篩選，讓首屏直接看得到景點清單。
 import { computed, defineAsyncComponent, ref } from "vue";
@@ -82,7 +83,7 @@ function clearExtraFilters() {
     <!-- 頂部標題 + 雙無框底線分頁（對齊全站風格） -->
     <div class="border-b border-[#EDE6DA]">
       <div class="flex items-baseline justify-between gap-2 pb-2.5">
-        <h2 class="text-card font-bold text-[#3D2C24]">
+        <h2 class="text-mini font-semibold text-[#736862]">
           加{{ cityLabel }}景點或餐廳
         </h2>
         <span class="text-mini font-mono-num text-[#736862]">
@@ -96,7 +97,7 @@ function clearExtraFilters() {
           role="tab"
           data-testid="picker-tab-browse"
           :aria-selected="activeTab === 'browse'"
-          class="-mb-px border-b-2 pb-2 text-label font-bold transition-colors"
+          class="-mb-px border-b-2 pb-2 text-desc font-bold transition-colors"
           :class="activeTab === 'browse' ? 'border-[#3D2C24] text-[#3D2C24]' : 'border-transparent text-[#736862] hover:text-[#3D2C24]'"
           @click="activeTab = 'browse'"
         >
@@ -107,7 +108,7 @@ function clearExtraFilters() {
           role="tab"
           data-testid="picker-tab-import"
           :aria-selected="activeTab === 'import'"
-          class="-mb-px border-b-2 pb-2 text-label font-bold transition-colors"
+          class="-mb-px border-b-2 pb-2 text-desc font-bold transition-colors"
           :class="activeTab === 'import' ? 'border-[#3D2C24] text-[#3D2C24]' : 'border-transparent text-[#736862] hover:text-[#3D2C24]'"
           @click="activeTab = 'import'"
         >
@@ -184,13 +185,13 @@ function clearExtraFilters() {
           type="button"
           data-testid="picker-more-filters-btn"
           :aria-expanded="showMoreFilters"
-          class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border-[1.5px] px-2.5 text-mini font-semibold transition-colors"
-          :class="showMoreFilters || activeExtraFilterCount > 0 ? 'border-[#3D2C24] bg-[#F5E6C4] text-[#3D2C24]' : 'border-[#DDD3C4] bg-white text-[#54473F] hover:border-[#3D2C24]'"
+          class="chip-filter gap-1"
+          :class="showMoreFilters || activeExtraFilterCount > 0 ? 'chip-filter-active' : ''"
           @click="showMoreFilters = !showMoreFilters"
         >
           <span>篩選</span>
           <span v-if="activeExtraFilterCount > 0" class="font-mono-num">({{ activeExtraFilterCount }})</span>
-          <span aria-hidden="true">{{ showMoreFilters ? "▴" : "▾" }}</span>
+          <ChevronIcon :open="showMoreFilters" />
         </button>
       </div>
 
@@ -243,7 +244,7 @@ function clearExtraFilters() {
         <button
           type="button"
           :disabled="geocodingCustom"
-          class="btn-ink doodle-press h-10 w-full px-5 text-label"
+          class="btn-ink doodle-press btn-h-md w-full px-5"
           @click="emit('searchAndAdd')"
         >
           {{
@@ -262,7 +263,7 @@ function clearExtraFilters() {
           class="flex items-center justify-between gap-3 py-2.5"
         >
           <div class="min-w-0">
-            <p class="min-w-0 break-words text-label font-bold text-[#3D2C24]">
+            <p class="min-w-0 break-words text-card font-semibold text-[#3D2C24]">
               {{ place.name }}
               <span
                 v-if="placeCoveringPassLabel(place)"
@@ -273,18 +274,18 @@ function clearExtraFilters() {
                 class="ml-1 inline-block rounded-full border border-[#3D2C24] bg-[#F5E6C4] px-2 py-px align-middle text-mini font-bold text-[#3D2C24]"
               >{{ scheduledLabel(place) }}</span>
             </p>
-            <p class="mt-0.5 font-mono-num text-mini text-[#736862]">
+            <p class="mt-0.5 font-mono-num text-desc text-[#736862]">
               <template v-if="displayCategoryLabel(place.category)">{{ displayCategoryLabel(place.category) }} · </template>建議待 {{ formatDurationZh(place.stayMinutes) }}<template v-if="sceneTagsOf(place).length"> · {{ sceneTagsOf(place).join("・") }}</template>
             </p>
           </div>
           <button
             type="button"
-            class="h-9 shrink-0 px-3.5 text-label"
-            :class="scheduledLabel(place) ? 'rounded-full border-[1.5px] border-[#DDD3C4] bg-white font-medium text-[#736862] hover:border-[#3D2C24] hover:text-[#3D2C24]' : 'btn-line font-semibold'"
+            class="btn-subtle btn-h-sm"
+            :class="scheduledLabel(place) ? 'font-medium text-[#736862] hover:text-[#3D2C24]' : ''"
             :aria-label="scheduledLabel(place) ? `${place.name}${scheduledLabel(place)}，再加一次` : `加入${place.name}`"
             @click="emit('addPlace', place.id)"
           >
-            {{ scheduledLabel(place) ? "再加一次" : "+ 加入" }}
+            {{ scheduledLabel(place) ? "再加一次" : "＋ 加入" }}
           </button>
         </li>
       </ul>
@@ -303,10 +304,10 @@ function clearExtraFilters() {
         @click="emit('importRouteText')"
       >
         <div class="min-w-0">
-          <p class="text-label font-bold text-[#3D2C24]">📋 貼上整篇多天行程</p>
-          <p class="mt-0.5 text-mini text-[#736862]">部落格、旅遊筆記或多天路線，自動分天並找位置</p>
+          <p class="text-card font-bold text-[#3D2C24]">貼上整篇多天行程</p>
+          <p class="mt-0.5 text-desc text-[#736862]">部落格、旅遊筆記或多天路線，自動分天並找位置</p>
         </div>
-        <span aria-hidden="true" class="shrink-0 text-label font-bold text-[#3D2C24]">→</span>
+        <span aria-hidden="true" class="shrink-0 text-card font-bold text-[#3D2C24]">→</span>
       </button>
 
       <PlannerIgImportPanel

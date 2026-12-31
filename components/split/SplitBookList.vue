@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 我的帳本列表（分帳首頁）：每本一眼看到「我要給／收多少」，已結清的收進最下面。
 import { computed, onMounted, ref } from "vue";
@@ -58,7 +59,7 @@ const toneClass = { pay: "text-[#9A3E20]", receive: "text-[#4A6B5D]", done: "tex
       :data-testid="`my-split-books-${group.key}`"
     >
       <summary v-if="group.key === 'settled'" class="text-desc cursor-pointer list-none px-1 py-1 text-[#736862] hover:text-[#3D2C24]">
-        已結清 {{ group.list.length }} 本 <span class="inline-block transition-transform group-open:rotate-180">▾</span>
+        已結清 {{ group.list.length }} 本 <span class="inline-block transition-transform group-open:rotate-180"><ChevronIcon /></span>
       </summary>
       <ul class="divide-y divide-[#EDE6DA] overflow-hidden rounded-[20px] border-[1.5px] border-[#3D2C24] bg-white shadow-[0_3px_0_#3D2C24]" :class="gi ? 'mt-2' : ''">
         <li v-for="b in group.list" :key="b.id" class="flex items-center">

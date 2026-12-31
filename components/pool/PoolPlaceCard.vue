@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 // 景點餐廳清單的一張卡。市區段與近郊段共用，所以抽出來，不要兩邊各寫一份 markup。
 //
 // 版面取捨：
@@ -192,9 +193,9 @@ const hoursLine = computed(() => {
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-[#D9CFC0] px-5 py-3">
-      <details v-if="hasDetails" class="contents text-label text-[#736862]">
+      <details v-if="hasDetails" class="group contents text-label text-[#736862]">
         <summary class="cursor-pointer list-none font-semibold text-[#3D2C24] underline-offset-2 hover:underline">
-          營業時間與花費
+          營業時間與花費 <span class="inline-block transition-transform group-open:rotate-180"><ChevronIcon /></span>
         </summary>
         <dl class="order-3 w-full space-y-1.5 rounded-xl bg-[#FAF8F3] px-4 py-3">
           <div v-if="place.openHours" class="flex gap-3">
@@ -236,6 +237,4 @@ const hoursLine = computed(() => {
 <style scoped>
 /* Safari 的 details 三角形 */
 summary::-webkit-details-marker { display: none; }
-summary::before { content: '▸ '; }
-details[open] summary::before { content: '▾ '; }
 </style>

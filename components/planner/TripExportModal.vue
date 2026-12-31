@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import CloseIcon from '~/components/ui/CloseIcon.vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import SeasonDecor from '~/components/planner/SeasonDecor.vue'
@@ -748,7 +749,7 @@ function handleOpenPrintPage() {
                 :aria-expanded="previewExpanded"
                 @click="previewExpanded = !previewExpanded"
               >
-                {{ previewExpanded ? '收合預覽 ▴' : '展開完整預覽 ▾' }}
+                {{ previewExpanded ? '收合預覽' : '展開完整預覽' }} <ChevronIcon :open="previewExpanded" />
               </button>
             </div>
           </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 // 順路／移動單行摘要條：拉車提醒併入同一條，預設收合，詳情點開才看。
 // 從 pages/planner/[id].vue 拆出，行為不變。
 import { computed } from "vue";
@@ -43,24 +44,24 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
 <template>
 <div class="text-desc rounded-2xl bg-[#F2EFE9] px-4 py-2.5">
   <div class="flex items-center gap-2">
-    <p class="min-w-0 flex-1 truncate text-[#5C4A3E]">
+    <p class="min-w-0 flex-1 truncate text-[#3D2C24]">
       <template v-if="stopCount >= 2">
         <template v-if="overfull">
           <span class="font-bold text-[#B84A27]">⚠️ 排太滿（至 {{ dayEndLabel }}）</span>
           <span aria-hidden="true">・</span>移動 {{ formatDurationZh(summary.travelMinutes) }} ({{ summary.totalKm }}km)
         </template>
         <template v-else-if="unlocatedCount">
-          <button
+          <!-- 先說狀況、再給動作：以前「先補定位」做成標籤樣子，看不出能點 -->
+          {{ unlocatedCount }} 站還沒定位<span class="hidden sm:inline">，順路分數先不算</span><span aria-hidden="true">・</span><button
             type="button"
-            class="inline-flex items-center rounded-full border border-[#3D2C24]/35 bg-[#F5E6C4] px-2 py-0.5 text-mini font-bold text-[#3D2C24] hover:border-[#3D2C24]"
+            class="font-semibold text-[#4A6B5D] underline underline-offset-2 hover:text-[#3D2C24]"
             @click="emit('locate')"
-          >先補定位</button>
-          <span aria-hidden="true">・</span>{{ unlocatedCount }} 站還沒定位
+          >去補定位</button>
         </template>
         <template v-else>
           <span
             class="inline-flex items-center rounded-full px-2 py-0.5 text-mini font-bold"
-            :class="score >= 85 ? 'bg-[#DCEFE0] text-[#2F5241]' : score >= 65 ? 'bg-[#F5E6C4] text-[#3D2C24]' : 'bg-[#FDE8E6] text-[#B84A27]'"
+            :class="score >= 85 ? 'bg-[#DCEFE0] text-[#4A6B5D]' : score >= 65 ? 'bg-[#F5E6C4] text-[#3D2C24]' : 'bg-[#FDE8E6] text-[#B84A27]'"
           >順路 {{ score }} 分</span>
           <span aria-hidden="true">・</span>移動 {{ formatDurationZh(summary.travelMinutes) }} ({{ summary.totalKm }}km)<template v-if="travelWarning"><span aria-hidden="true">・</span><span class="font-medium text-[#B45309]">⚠️ {{ travelWarning }}</span></template>
         </template>
@@ -70,18 +71,20 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
     <button
       v-if="canAdjust"
       type="button"
-      class="text-mini sm:text-desc shrink-0 rounded-full border border-[#3D2C24]/25 bg-white px-3 py-1 font-bold text-[#3D2C24] transition-colors hover:border-[#3D2C24] hover:bg-[#FAF8F3]"
+      class="btn-subtle btn-h-sm"
       @click="emit('adjust')"
     >
       調整今日
     </button>
+    <!-- 展開今天的移動、停留與花費：跟全站一樣只用下拉箭頭，不寫「詳情」 -->
     <button
       type="button"
-      class="text-mini sm:text-desc shrink-0 font-medium text-[#5C4A3E] underline-offset-2 hover:text-[#3D2C24] hover:underline"
+      class="btn-icon-sm shrink-0 text-[#736862] transition-colors hover:bg-white hover:text-[#3D2C24]"
       :aria-expanded="showDetail"
+      :aria-label="showDetail ? '收起今天的移動、停留與花費' : '看今天的移動、停留與花費'"
       @click="showDetail = !showDetail"
     >
-      詳情 {{ showDetail ? "▴" : "▾" }}
+      <ChevronIcon :open="showDetail" />
     </button>
   </div>
   <!-- 合併顯示的當日注意事項（打烊、趕飛機、末班車等） -->
@@ -110,7 +113,8 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
         </li>
       </ul>
       <div class="mt-1.5 space-y-0.5 border-t border-dashed border-[#CFC3B1] pt-1.5 text-[#3D2C24]">
-        <p class="flex justify-between gap-4 font-semibold"><span>今天合計</span><span class="font-mono-num">約 {{ twd(dayCost.totalTwd) }}</span></p>
+        <!-- 一筆價格都沒有時不寫「約 NT$ 0」：看起來像今天免費 -->
+        <p class="flex justify-between gap-4 font-semibold"><span>今天合計</span><span v-if="dayCost.totalTwd > 0" class="font-mono-num">約 {{ twd(dayCost.totalTwd) }}</span><span v-else class="font-normal text-[#736862]">還算不出來</span></p>
         <p v-if="tripCostTwd && tripCostTwd > dayCost.totalTwd" class="flex justify-between gap-4"><span>整趟目前</span><span class="font-mono-num">約 {{ twd(tripCostTwd) }}</span></p>
       </div>
       <p class="mt-1.5">{{ dayCost.transport ? "門票、餐廳加上車資粗估，不含住宿、機票" : "只算門票和餐廳，不含交通、住宿、機票" }}</p>

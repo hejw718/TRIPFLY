@@ -32,9 +32,21 @@ export interface ResolveSegmentDisplayOptions {
   plainIncludeTotals?: boolean
 }
 
+/**
+ * 有站沒定位、算不出這段路程時，交通列統一寫這個（規劃器、出門手冊、公開攻略頁同一個說法）。
+ * 不寫「尚未定位」：放在交通方式的位置，看起來像一種交通方式。
+ */
+export const UNLOCATED_SEGMENT_LABEL = '路程待確認'
+/** 估算層對兩站座標重疊（沒定位）的段落寫「尚未定位（…）」，分鐘與公里都是 0 */
+export function isUnlocatedSegmentLabel(label?: string): boolean {
+  return /^尚未定位/.test(label || '')
+}
+
 export interface ResolvedSegmentDisplay extends TravelEstimate {
   effectiveMode: 'transit' | 'car' | 'taxi'
   modeShort: string
+  /** 這段有站沒定位，算不出路程（modeShort 已換成 UNLOCATED_SEGMENT_LABEL） */
+  unlocated: boolean
   displayMode: SegmentDisplayMode
   overrideMode?: SegmentOverride['mode']
   liveMinutes?: number
@@ -166,7 +178,10 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
 
   // 主線只放短方式名；即時路況括號裡的車資等細節拆到 liveDetail
   const parenMatch = modeLabel.match(/（([^）]*)）/)
-  const modeShort = parenMatch ? modeLabel.slice(0, parenMatch.index).trim() : modeLabel
+  const unlocated = isUnlocatedSegmentLabel(modeLabel)
+  const modeShort = unlocated
+    ? UNLOCATED_SEGMENT_LABEL
+    : parenMatch ? modeLabel.slice(0, parenMatch.index).trim() : modeLabel
   const rawLiveDetail = live && parenMatch ? parenMatch[1] : undefined
   // 非即時段：結尾括號是路線補充（下車步行、替代班次、估算說明），主線截掉了就另行顯示
   const routeNote =
@@ -269,6 +284,7 @@ export function resolveSegmentDisplay(opts: ResolveSegmentDisplayOptions): Resol
     showLiveDiff,
     modeLabel,
     modeShort,
+    unlocated,
     routeNote,
     displayMode,
     overrideMode: segOv?.mode,

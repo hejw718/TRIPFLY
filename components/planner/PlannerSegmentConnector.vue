@@ -2,10 +2,8 @@
 import { computed } from "vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
-import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { formatDurationShortZh } from "~/utils/routeMath";
-import type { SegmentOverride } from "~/types/travel";
 import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
 
 const props = defineProps<{
@@ -18,13 +16,13 @@ const props = defineProps<{
   ticketLabel?: string | null;
   naverUrl?: string | null;
 }>();
-// 這段本身就沒定位（兩站座標重疊）：方式名已寫「尚未定位」，
+// 這段本身就沒定位（兩站座標重疊）：方式名已換成「路程待確認」，
 // 不再顯示假的「0 分 · 0.0km」與括號裡的補貼說明（站卡上已寫怎麼補定位）
-const unlocatedSegment = computed(() => /^尚未定位/.test(props.segment?.modeShort || ""));
+const unlocatedSegment = computed(() => Boolean(props.segment?.unlocated));
 defineEmits<{
   open: [idx: number];
-  /** mode 為 undefined 時代表「恢復自動」 */
-  "select-mode": [idx: number, mode: SegmentOverride["mode"] | undefined];
+  /** 在這段中間插一站 */
+  insert: [];
 }>();
 </script>
 
@@ -38,12 +36,13 @@ defineEmits<{
   class="flex min-w-0 max-w-full items-stretch overflow-x-clip"
 >
   <TimelineConnector :strong="hasPass">
-    <SegmentModeIcon :mode="segment?.displayMode || 'transit'" />
+    <SegmentModeIcon :mode="segment?.displayMode || 'transit'" :unknown="unlocatedSegment" />
   </TimelineConnector>
   <div class="min-w-0 flex-1 overflow-x-clip">
+    <div class="flex min-w-0 items-start gap-1">
     <!-- 主線：一行看完——方式 · 分鐘 · 空檔（有才寫）· 路程 · 車資（有才寫） -->
     <div
-      class="flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg py-1"
+      class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg py-1"
       :class="!readonly ? 'cursor-pointer' : ''"
       :role="!readonly ? 'button' : undefined"
       :tabindex="!readonly ? 0 : undefined"
@@ -51,30 +50,28 @@ defineEmits<{
       @click="!readonly && $emit('open', idx)"
       @keydown.enter="!readonly && $emit('open', idx)"
     >
-      <SegmentModePicker
-        v-if="!readonly"
-        :label="segment?.modeShort || ''"
-        :override-mode="segment?.overrideMode"
-        :effective-mode="segment?.displayMode || 'transit'"
-        @select="$emit('select-mode', idx, $event)"
-      />
+      <!-- 換交通方式只有一個入口：點這一列（或 ✎）開調整面板，面板裡就有交通方式。
+           以前這裡另有一個下拉，跟 ✎ 兩個入口不知道差在哪 -->
       <span
-        v-else
-        class="text-label inline-flex min-h-[44px] max-w-full items-center font-semibold leading-snug text-[#385347] sm:min-h-[36px]"
-        :class="(segment?.modeShort || '').length <= 6 ? 'shrink-0 whitespace-nowrap' : 'min-w-0 break-words'"
+        class="text-desc inline-flex min-h-[44px] max-w-full items-center font-semibold leading-snug sm:min-h-[36px]"
+        :class="[
+          unlocatedSegment ? 'text-[#736862]' : 'text-[#4A6B5D]',
+          (segment?.modeShort || '').length <= 6 ? 'shrink-0 whitespace-nowrap' : 'min-w-0 break-words',
+        ]"
       >
         <span>{{ segment?.modeShort }}</span>
       </span>
-      <span v-if="!unlocatedSegment" class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#736862] sm:order-none sm:w-auto sm:min-w-[140px] sm:flex-[1_1_140px]">
+      <span v-if="!unlocatedSegment" class="text-desc min-w-0 flex-1 break-words font-mono-num text-[#736862]">
         {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="roughEstimate">（車程粗估）</template><template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
       </span>
+      <span v-else class="text-desc min-w-0 flex-1 text-[#736862]">沒算進時間</span>
       <span
         v-if="ticketLabel"
-        class="text-mini order-2 shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium sm:order-none"
-        :class="ticketLabel === '單程票' ? 'bg-[#F2EDE4] text-[#736862]' : 'bg-[#DCEFE0] text-[#385347]'"
+        class="text-mini shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium"
+        :class="ticketLabel === '單程票' ? 'bg-[#F2EDE4] text-[#736862]' : 'bg-[#DCEFE0] text-[#4A6B5D]'"
       >{{ ticketLabel }}</span>
       <span v-if="segment?.routeNote && !unlocatedSegment" class="text-desc order-4 w-full min-w-0 break-words text-[#736862]" data-testid="segment-route-note">{{ segment.routeNote }}</span>
-      <span v-if="!readonly" aria-hidden="true" class="order-2 ml-auto shrink-0 px-1 text-[#A89C90] sm:order-none">✎</span>
+      <span v-if="!readonly" aria-hidden="true" class="ml-auto shrink-0 px-1 text-[#736862]">✎</span>
       <a
         v-else-if="naverUrl"
         :href="naverUrl"
@@ -84,6 +81,17 @@ defineEmits<{
       >
         Naver Map 導航 <ExternalIcon />
       </a>
+    </div>
+    <!-- 插入景點：以前每兩站中間一整顆「＋ 插入景點」，時間軸每站多一行；改成這一行右邊的 ＋ -->
+    <button
+      v-if="!readonly"
+      type="button"
+      class="btn-icon-sm mt-1 shrink-0 rounded-full border border-[#DDD3C4] bg-white text-card text-[#736862] transition-colors hover:border-[#3D2C24] hover:text-[#3D2C24] sm:mt-0"
+      :aria-label="`在第 ${idx + 1} 站和第 ${idx + 2} 站之間插入景點`"
+      title="在這裡插入景點"
+      data-testid="segment-insert"
+      @click="$emit('insert')"
+    ><span aria-hidden="true">＋</span></button>
     </div>
 
     <!-- 這段交通的替代選項（例：近郊一日遊的跟團比價），放在可點的交通列外面，點連結不會打開調整面板 -->

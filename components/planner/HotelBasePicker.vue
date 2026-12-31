@@ -236,7 +236,7 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
               :aria-label="`${row.label}往前排`"
               :data-testid="`base-move-up-${city.regions[row.region].key}`"
               @click="moveStay(row.region, -1)"
-            >▲</button>
+            >↑</button>
             <button
               type="button"
               class="flex h-[15px] w-[22px] items-center justify-center text-mini text-[#A89C90] disabled:opacity-25"
@@ -244,7 +244,7 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
               :aria-label="`${row.label}往後排`"
               :data-testid="`base-move-down-${city.regions[row.region].key}`"
               @click="moveStay(row.region, 1)"
-            >▼</button>
+            >↓</button>
           </span>
           <button
             type="button"

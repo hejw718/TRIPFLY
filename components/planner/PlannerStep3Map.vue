@@ -3,6 +3,7 @@
 // 從 pages/planner/[id].vue 拆出，行為不變。
 import type { Place, PlannerState } from "~/types/travel";
 import type { ComputedDelayStop } from "~/utils/scheduleDelay";
+import { dayRouteMapTitle } from "~/utils/autoDayTitle";
 
 const props = defineProps<{
   dayNumber: number;
@@ -12,13 +13,15 @@ const props = defineProps<{
   showOptimized: boolean;
   optimizedPlaces: Place[];
   transportMode: PlannerState["transportMode"];
+  /** 還沒定位的站（地圖不畫） */
+  unlocatedIndices?: number[];
 }>();
 
 const emit = defineEmits<{
   selectPlace: [place: Place, index: number];
 }>();
 
-const dayLabel = computed(() => `DAY ${String(props.dayNumber).padStart(2, "0")}`);
+const routeTitle = computed(() => dayRouteMapTitle(props.dayNumber));
 </script>
 
 <template>
@@ -27,8 +30,9 @@ const dayLabel = computed(() => `DAY ${String(props.dayNumber).padStart(2, "0")}
       :places="showOptimized ? optimizedPlaces : places"
       :compare-places="showOptimized ? places : undefined"
       :stay-minutes-by-index="showOptimized ? undefined : delayedStops.map((s) => s.stayMinutes)"
-      :title="showOptimized ? `${dayLabel} 動線差異對比` : `${dayLabel} 即時動線`"
+      :title="showOptimized ? `${routeTitle}：原本 vs 建議順序` : routeTitle"
       :travel-mode="transportMode"
+      :unlocated-indices="showOptimized ? undefined : unlocatedIndices"
       compact-links
       hero-card
       @select-place="(place, index) => emit('selectPlace', place, index)"

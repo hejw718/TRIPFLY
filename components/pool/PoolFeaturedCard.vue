@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 // 本週脆友推薦大卡：16:10 實景照（沒圖才用貼紙）、徽章「種類・細項・脆友推薦」、
 // 店名、一句定位、車站・建議停留・場景標籤一行、加進行程主按鈕。
 import { computed, ref } from 'vue'
@@ -186,7 +187,7 @@ const hasDetails = computed(
         @click.stop="expanded = !expanded"
       >
         <span>{{ expanded ? '收起詳情' : '營業與詳情' }}</span>
-        <span aria-hidden="true" class="text-mini text-[#736862]">{{ expanded ? '▴' : '▾' }}</span>
+        <span class="text-[#736862]"><ChevronIcon :open="expanded" /></span>
       </button>
       <span v-else />
 

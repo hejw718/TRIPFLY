@@ -3,9 +3,10 @@
 // 回程機場等待與「補上回程機場」。從 pages/planner/[id].vue 拆出，行為不變；
 // 每一站要顯示的內容由頁面 timelineRows 算好傳入，這裡只負責排版與轉送事件。
 import FlightTimelineEvent from "~/components/planner/FlightTimelineEvent.vue";
+import PlannerAirportPrompt from "~/components/planner/PlannerAirportPrompt.vue";
 import PlannerSegmentConnector from "~/components/planner/PlannerSegmentConnector.vue";
 import PlannerStopCard from "~/components/planner/PlannerStopCard.vue";
-import type { Place, PlaceTicketInfo, SegmentOverride } from "~/types/travel";
+import type { Place, PlaceTicketInfo } from "~/types/travel";
 import type { FlightTimelineEvent as FlightEvent } from "~/utils/flightTimeline";
 import type { AirportWaitSummary } from "~/utils/routeMath";
 import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
@@ -29,6 +30,10 @@ export interface TimelineRow {
   closedDayWarning: string | null;
   ticketUrl: string;
   stayLabel: string;
+  /** 這站還沒定位 */
+  unlocated?: boolean;
+  /** 前面有沒定位的站，這站時間只是大概 */
+  timeUncertain?: boolean;
   /** 往下一站的交通段（最後一站為 null） */
   segment: ResolvedSegmentDisplay | null;
   /** 起終點任一站尚未定位或為佔位飯店，車程屬粗估 */
@@ -52,6 +57,8 @@ defineProps<{
   lastAirportWait: AirportWaitSummary | null;
   /** 最後一天缺回程機場時要補的機場名稱；不缺就是 null */
   missingAirportName: string | null;
+  /** 抵達日第一站不是機場、又有內建機場可補：機場名稱；否則 null */
+  missingArrivalAirportName?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -64,14 +71,24 @@ const emit = defineEmits<{
   drop: [idx: number];
   dragend: [];
   openSegment: [idx: number];
-  selectSegmentMode: [idx: number, mode: SegmentOverride["mode"] | undefined];
   appendAirport: [];
+  prependAirport: [];
+  relocate: [idx: number];
 }>();
 </script>
 
 <template>
   <div class="space-y-1.5">
     <FlightTimelineEvent v-if="outboundFlight" :event="outboundFlight" />
+
+    <!-- 抵達日第一站不是機場：機場過去的路程沒算，給一鍵把機場排成第一站（用內建機場座標算車程，不自己編分鐘） -->
+    <PlannerAirportPrompt
+      v-if="!readonly && missingArrivalAirportName && rows.length > 0"
+      :text="`從${missingArrivalAirportName}到第一站的路程還沒算進時間`"
+      button-label="＋ 從機場出發"
+      data-testid="prepend-arrival-airport"
+      @add="emit('prependAirport')"
+    />
 
     <div
       v-for="(row, idx) in rows"
@@ -88,10 +105,11 @@ const emit = defineEmits<{
         <span class="h-0.5 flex-1 bg-[#4A6B5D]" />
       </div>
 
+      <!-- 插入景點平常是交通段那一行右邊的「＋」；前一站沒有交通段（算不出來）才退回整顆按鈕 -->
       <button
-        v-if="idx > 0 && !readonly"
+        v-if="idx > 0 && !readonly && !rows[idx - 1].segment"
         type="button"
-        class="text-desc mx-auto flex items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-2.5 py-0.5 font-medium text-[#736862] transition-colors hover:border-[#4A6B5D] hover:text-[#385347]"
+        class="btn-subtle btn-h-sm mx-auto font-medium text-[#736862] hover:text-[#3D2C24]"
         :aria-label="`在第 ${idx} 站和第 ${idx + 1} 站之間加一站`"
         @click="emit('openAdd', idx)"
       >
@@ -121,7 +139,10 @@ const emit = defineEmits<{
         :closed-day-warning="row.closedDayWarning"
         :ticket-url="row.ticketUrl"
         :stay-label="row.stayLabel"
+        :unlocated="row.unlocated"
+        :time-uncertain="row.timeUncertain"
         @open="emit('openStop', $event)"
+        @relocate="emit('relocate', $event)"
         @open-placeholder="emit('openPlaceholder')"
         @open-ticket="emit('openTicket', $event)"
         @dragstart="(i, e) => emit('dragstart', i, e)"
@@ -152,7 +173,7 @@ const emit = defineEmits<{
         :ticket-label="row.segmentTicketLabel"
         :naver-url="row.naverUrl"
         @open="emit('openSegment', $event)"
-        @select-mode="(i, mode) => emit('selectSegmentMode', i, mode)"
+        @insert="emit('openAdd', idx + 1)"
       >
         <slot name="segment-extra" :row="row" :idx="idx" />
       </PlannerSegmentConnector>
@@ -161,7 +182,7 @@ const emit = defineEmits<{
     <button
       v-if="!readonly"
       type="button"
-      class="text-desc flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#DCEFE0]/50 px-4 py-3.5 font-semibold text-[#385347] transition-colors hover:border-[#4A6B5D] hover:bg-[#DCEFE0]"
+      class="text-desc flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#9DB8A8] bg-[#DCEFE0]/50 px-4 py-3.5 font-semibold text-[#4A6B5D] transition-colors hover:border-[#4A6B5D] hover:bg-[#DCEFE0]"
       @click="emit('openAdd', rows.length)"
     >
       ＋ 加景點
@@ -172,7 +193,7 @@ const emit = defineEmits<{
       v-if="lastAirportWait"
       class="text-desc ml-[18px] sm:ml-[20px] pl-3 border-l-2 border-[#4A6B5D] py-1.5"
     >
-      <p class="text-[#385347]">✈ {{ lastAirportWait.text }}</p>
+      <p class="text-[#4A6B5D]">✈ {{ lastAirportWait.text }}</p>
       <p v-if="lastAirportWait.suggestionText" :class="lastAirportWait.risky ? 'font-semibold text-[#B84A27]' : 'text-[#736862]'">
         {{ lastAirportWait.suggestionText }}
       </p>
@@ -181,20 +202,11 @@ const emit = defineEmits<{
     <FlightTimelineEvent v-if="returnFlight" :event="returnFlight" />
 
     <!-- 最後一天若缺少回程機場，提供一鍵補上返程機場按鈕 -->
-    <div
+    <PlannerAirportPrompt
       v-if="!readonly && missingAirportName"
-      class="text-desc border border-dashed border-[#CFC3B1] bg-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-3"
-    >
-      <span class="text-[#736862]">
-        最後一天尚未安排前往 <strong>{{ missingAirportName }}</strong>
-      </span>
-      <button
-        type="button"
-        class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-[#FAF8F3] font-medium px-3 transition-colors btn-h-sm"
-        @click="emit('appendAirport')"
-      >
-        ＋ 補上回程機場
-      </button>
-    </div>
+      :text="`最後一天還沒排去${missingAirportName}`"
+      button-label="＋ 補上回程機場"
+      @add="emit('appendAirport')"
+    />
   </div>
 </template>

@@ -2,6 +2,8 @@
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
 import { noteLines } from "~/utils/tipLines";
+import { UNLOCATED_SEGMENT_LABEL } from "~/utils/segmentDisplay";
+import { dayRouteMapTitle } from "~/utils/autoDayTitle";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import Time24Input from "~/components/ui/Time24Input.vue";
@@ -761,7 +763,7 @@ function segmentConnectorLabel(
     transportHint ||
     `${hint?.plainText || ""}${gapMinutes ? `，中間空出 ${gapMinutes} 分鐘` : ""}`;
   if (/待確認|尚未定位/.test(mode)) {
-    return { label: "移動待確認", gapMinutes, title, ticketLabel: null };
+    return { label: UNLOCATED_SEGMENT_LABEL, gapMinutes, title, ticketLabel: null };
   }
   // 舊快照合併標籤依實際 mode 還原：car 自駕、taxi 計程車；無 mode 資料才退回計程車
   const actualMode = stops[index].transportToNext?.mode;
@@ -1545,7 +1547,7 @@ const hasSameRegionRelated = computed(() =>
             :title="
               selectedMapDay === 'all'
                 ? '行程路線總覽'
-                : `DAY ${String(selectedMapDay).padStart(2, '0')} 路線`
+                : dayRouteMapTitle(selectedMapDay)
             "
             @select-place="handleSelectMapPlace"
           />

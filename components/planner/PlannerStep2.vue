@@ -352,7 +352,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           <button
             v-if="!readonly"
             type="button"
-            class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            class="btn-subtle btn-h-sm"
             :aria-expanded="membersOpen"
             @click="membersOpen = !membersOpen"
           >
@@ -378,7 +378,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             :aria-label="hasBookedFlight ? '調整班機' : undefined"
             :class="hasBookedFlight
               ? 'btn-icon-sm shrink-0 text-card text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]'
-              : 'inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]'"
+              : 'btn-subtle btn-h-sm'"
             @click="toggleFlightDetails"
           >
             <span v-if="hasBookedFlight" aria-hidden="true">✎</span>
@@ -518,7 +518,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             <button
               type="button"
               data-testid="flight-details-done"
-              class="h-9 rounded-full bg-[#233034] px-4 text-desc font-bold text-white transition-opacity hover:opacity-90"
+              class="btn-ink btn-h-sm px-4"
               @click="flightDetailsOpen = false"
             >
               完成
@@ -538,7 +538,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             v-if="!readonly && !showHotelEditor && allHotels.length === 0"
             type="button"
             data-testid="hotel-add-button"
-            class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+            class="btn-subtle btn-h-sm"
             @click="showHotelEditor = true"
           >
             ＋ 填住宿
@@ -653,14 +653,14 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 <div class="flex items-center gap-2">
                   <button
                     type="button"
-                    class="h-9 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#736862] hover:border-[#3D2C24] hover:text-[#3D2C24]"
+                    class="btn-subtle btn-h-sm text-[#736862]"
                     @click="editingStayId = null"
                   >
                     取消
                   </button>
                   <button
                     type="button"
-                    class="h-9 rounded-full bg-[#233034] px-4 text-desc font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                    class="btn-ink btn-h-sm px-4"
                     :disabled="!editHotelName.trim()"
                     @click="saveEditHotelStay"
                   >
@@ -680,7 +680,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
           v-if="!readonly && !showHotelEditor && allHotels.length > 0"
           type="button"
           data-testid="hotel-add-button"
-          class="inline-flex h-8 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+          class="btn-subtle btn-h-sm"
           @click="showHotelEditor = true"
         >
           ＋ 再加一間
@@ -768,7 +768,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 :href="cityAirportTransitUrl"
                 target="_blank"
                 rel="noopener noreferrer sponsored"
-                class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+                class="btn-subtle btn-h-sm"
                 @click="trackEvent('click_affiliate', { offer_id: `airport_transit_${state.cityId}`, provider: 'Trip.com', source_page: `planner:${state.cityId}` })"
               >
                 查機場交通 <ExternalIcon />
@@ -800,7 +800,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 v-if="!state.carRental"
                 type="button"
                 data-testid="car-rental-add"
-                class="inline-flex h-8 shrink-0 items-center rounded-full border border-[#DDD3C4] bg-white px-3.5 text-desc font-semibold text-[#3D2C24] transition-colors hover:border-[#3D2C24]"
+                class="btn-subtle btn-h-sm"
                 @click="emit('startEditCarRental')"
               >
                 ＋ 填租車
@@ -876,7 +876,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               </button>
               <button
                 type="button"
-                class="h-9 rounded-full bg-[#233034] px-4 text-desc font-bold text-white transition-opacity hover:opacity-90"
+                class="btn-ink btn-h-sm px-4"
                 @click="showCarEditor = false"
               >
                 完成

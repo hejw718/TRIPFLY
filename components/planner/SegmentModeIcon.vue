@@ -6,6 +6,8 @@ import type { SegmentDisplayMode } from "~/utils/segmentDisplay";
 // 計程車與自駕共用車子圖示
 defineProps<{
   mode: SegmentDisplayMode;
+  /** 路程待確認（有站沒定位）：畫問號，不畫車子／人，免得看起來像已經決定怎麼去 */
+  unknown?: boolean;
 }>();
 </script>
 
@@ -20,8 +22,13 @@ defineProps<{
     aria-hidden="true"
     class="h-[15px] w-[15px]"
   >
+    <!-- 路程待確認 -->
+    <template v-if="unknown">
+      <path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.3-1.2 1-1.2 1.8v.6" />
+      <circle cx="12" cy="17.6" r="1" fill="currentColor" stroke="none" />
+    </template>
     <!-- 步行 -->
-    <template v-if="mode === 'walk'">
+    <template v-else-if="mode === 'walk'">
       <circle cx="13" cy="4" r="1.8" fill="currentColor" stroke="none" />
       <path d="M12.5 7.5 10 11l2 2.5.8 4.5" />
       <path d="M10 11l-2.2 2.3L6 18" />

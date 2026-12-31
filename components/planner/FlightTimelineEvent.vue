@@ -11,7 +11,7 @@ defineProps<{ event: FlightTimelineEvent }>()
     :aria-label="`${event.title} ${event.airline || ''} ${event.flightNo || ''} ${event.detail}`"
   >
     <span
-      class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#385347]"
+      class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#4A6B5D]"
       aria-hidden="true"
     >
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -20,20 +20,18 @@ defineProps<{ event: FlightTimelineEvent }>()
     </span>
 
     <div class="min-w-0 flex-1 space-y-0.5">
-      <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+      <!-- 時間已寫在說明裡（08:40 桃園 出發 → 11:10 抵達），右邊不再重複一次「08:40–11:10」 -->
+      <div>
         <p class="text-desc font-bold text-[#3D2C24]">
           <span>{{ event.title }}</span>
-          <span v-if="event.airline || event.flightNo" class="ml-1.5 font-medium text-[#385347]">
+          <span v-if="event.airline || event.flightNo" class="ml-1.5 font-medium text-[#4A6B5D]">
             {{ [event.airline, event.flightNo].filter(Boolean).join(' ') }}
           </span>
-          <span v-if="event.detail" class="ml-1.5 font-normal text-[#54473F]">・{{ event.detail }}</span>
-        </p>
-        <p v-if="event.departTime && event.arriveTime" class="text-mini font-mono-num font-bold text-[#3D2C24]">
-          {{ event.departTime }}–{{ event.arriveTime }}
+          <span v-if="event.detail" class="ml-1.5 font-normal text-[#3D2C24]">・{{ event.detail }}</span>
         </p>
       </div>
-      <p v-if="event.deadlineText" class="text-mini text-[#736862]">
-        {{ event.deadlineText }}
+      <p v-if="event.note" class="text-mini text-[#736862]">
+        {{ event.note }}
       </p>
     </div>
   </div>

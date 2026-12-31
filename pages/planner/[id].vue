@@ -69,7 +69,6 @@ import { rainAlert } from "~/utils/dayWeather";
 const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/planner/OwnedPassSourceForm.vue"));
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 import ConfirmDialog from "~/components/ui/ConfirmDialog.vue";
-import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
@@ -107,6 +106,7 @@ import {
 import { preferredScrollBehavior } from "~/utils/motion";
 import { recentGenerationSignatures, rememberGeneration } from "~/utils/recentGenerations";
 import { refillEdgeDaysForFlight } from "~/utils/edgeDayRefill";
+import { isSameArrivalAirport } from "~/utils/flightTimeline";
 import { retitleForDestination } from "~/utils/tripTitle";
 import {
   classifyPass,
@@ -144,6 +144,7 @@ import {
   DAY_TRAVEL_WARNING_MINUTES,
   calculateDistanceKm,
   computeDayTimeline,
+  defaultDayStartMin,
   buildNaverMapDirectionsUrl,
   decodePlannerSharePayload,
   describeSegmentPlain,
@@ -1060,9 +1061,9 @@ function handleRegenerate() {
   // 排完之後改過：先說清楚會蓋掉（可以復原）；沒動過就直接換
   if (meta.sig && meta.sig !== plannerDaysSignature(state.value)) {
     askConfirm(
-      "換一組新的排法？",
-      "你在這份自動排的行程上改過的景點和順序會被換掉。換完不喜歡，按「復原」可以回到現在這組。",
-      "換一組",
+      "整趟重排？",
+      "D1 到最後一天都會換成新的排法，你改過的景點和順序會被換掉。換完不喜歡，按「復原」可以回到現在這組。",
+      "整趟重排",
       () => doRegenerate(),
       { tone: "primary" },
     );
@@ -1102,7 +1103,7 @@ async function doRegenerate() {
     rememberGeneration(next);
     activeDayIndex.value = 0;
     trackEvent("auto_generate_variant", { city: input.customDestination ? "custom" : String(input.cityId), days: state.value.days.length });
-    showActionToast(next.autoGenerate?.seed ? "已換一組新的排法" : "已換回最順的那組", true);
+    showActionToast(next.autoGenerate?.seed ? "已整趟重排" : "已換回最順的那組", true);
   } finally {
     regenerating.value = false;
   }
@@ -1573,15 +1574,13 @@ const {
   isHotelNode,
 } = usePlannerHotels({ state, currentDay, isReadonly, askConfirm });
 
-// 當日開跑時間預設值：D1 有填去程抵達時間時自動帶入落地時間（如 06:10），其餘天數預設 09:30
+// 當日開跑時間預設值：跟時間軸同一套（defaultDayStartMin）。D1 有班機時，第一站是機場＝落地時間，
+// 不是機場＝落地後出關領行李再出發；其餘天數 09:30
 const effectiveCurrentDayStartTime = computed<string>({
   get() {
     if (!currentDay.value) return "09:30";
     if (currentDay.value.startTime) return currentDay.value.startTime;
-    if (currentDay.value.dayNumber === 1 && state.value.flight?.arrivalTime) {
-      return state.value.flight.arrivalTime;
-    }
-    return "09:30";
+    return minutesToHhmm(defaultDayStartMin(currentDay.value.dayNumber, state.value.flight, currentDayPlaces.value[0]));
   },
   set(val: string) {
     if (isReadonly.value || !currentDay.value) return;
@@ -2393,11 +2392,14 @@ const unlocatedStopIndices = computed(() =>
     .map((_, i) => i)
     .filter((i) => isStopUnlocated(i) && !isPlaceholderHotelPlace(currentDayPlaces.value[i])),
 );
+function locateStop(idx: number) {
+  jumpToAlertStop(idx);
+  if (relocatePanelIdx.value !== idx) openRelocatePanel(idx);
+}
 function locateFirstUnlocatedStop() {
   const idx = unlocatedStopIndices.value[0];
   if (idx === undefined) return;
-  jumpToAlertStop(idx);
-  if (relocatePanelIdx.value !== idx) openRelocatePanel(idx);
+  locateStop(idx);
 }
 
 const routeSuggestion = computed(() => {
@@ -2728,6 +2730,7 @@ const {
   geocodingCustom,
   geocodeFeedback,
   searchAndAddCustomPlace,
+  insertPlaceIdAt,
 } = usePlannerStopInsert({
   state,
   currentDay,
@@ -2963,19 +2966,37 @@ const {
 // 改班機後補排首尾日：行程常先用預設班機生成，之後才填真的起降時間，
 // 回程日只剩上午、下午整段空白。使用者改完時間（停 1.2 秒）就補午餐和附近景點，
 // 只加不刪、可復原。載入、復原、旅伴同步換掉整份行程時不觸發。
+// 機場站只在「第一次填」落地／起飛時間時自動補：之後再改時間，不把使用者自己刪掉的機場塞回去
+// （抵達日缺機場時時間軸另有「＋ 從機場出發」）。這份行程打開時就有的時間不算第一次。
 let flightRefillTimer: ReturnType<typeof setTimeout> | null = null;
+const flightTimesSeen = new WeakMap<object, { arr: boolean; dep: boolean }>();
+let pendingFirstFill = { arr: false, dep: false };
 watch(
   () => [state.value, state.value.flight?.arrivalTime, state.value.flight?.departureTime] as const,
   ([plan, arr, dep], [prevPlan, prevArr, prevDep]) => {
-    if (plan !== prevPlan || isInitialLoading.value || isReadonly.value) return;
+    if (plan !== prevPlan || isInitialLoading.value || isReadonly.value) {
+      flightTimesSeen.set(plan, { arr: Boolean(arr), dep: Boolean(dep) });
+      return;
+    }
     if (arr === prevArr && dep === prevDep) return;
+    const seen = flightTimesSeen.get(plan) || { arr: Boolean(prevArr), dep: Boolean(prevDep) };
+    pendingFirstFill = {
+      arr: pendingFirstFill.arr || (!seen.arr && Boolean(arr)),
+      dep: pendingFirstFill.dep || (!seen.dep && Boolean(dep)),
+    };
+    flightTimesSeen.set(plan, { arr: seen.arr || Boolean(arr), dep: seen.dep || Boolean(dep) });
     if (flightRefillTimer) clearTimeout(flightRefillTimer);
     flightRefillTimer = setTimeout(() => {
       flightRefillTimer = null;
+      const firstFill = pendingFirstFill;
+      pendingFirstFill = { arr: false, dep: false };
       if (state.value !== plan || isReadonly.value) return;
       let result: ReturnType<typeof refillEdgeDaysForFlight>;
       try {
-        result = refillEdgeDaysForFlight(state.value);
+        result = refillEdgeDaysForFlight(state.value, {
+          addArrivalAirport: firstFill.arr,
+          addDepartureAirport: firstFill.dep,
+        });
       } catch {
         return; // 補排失敗就維持使用者改的樣子，不影響編輯
       }
@@ -2995,7 +3016,7 @@ watch(
         else if (a.extended?.length) out.push(`${label} 延長「${a.extended.join("、")}」的停留`);
         return out;
       });
-      showActionToast(`班機時間改了，${parts.join("；")}`, true);
+      showActionToast(`${firstFill.arr || firstFill.dep ? "填好班機" : "班機時間改了"}，${parts.join("；")}`, true);
       trackEvent("flight_edge_refill", { days: added.length, stops: added.reduce((n, a) => n + a.names.length, 0) });
     }, 1200);
   },
@@ -3677,6 +3698,9 @@ const timelineRows = computed(() =>
       closedDayWarning: getClosedDayWarning(place),
       ticketUrl: normalizeTicketUrl(getStopTicket(idx)?.ticketUrl),
       stayLabel: getStopStayLabel(idx),
+      unlocated: unlocatedStopIndices.value.includes(idx),
+      // 第一個沒定位的站起，進站那段路程是 0 分，之後的時間都只是大概
+      timeUncertain: unlocatedStopIndices.value.length > 0 && idx >= unlocatedStopIndices.value[0],
       segment: getSegmentBetween(idx),
       segmentRoughEstimate:
         !isLast &&
@@ -3691,6 +3715,24 @@ const timelineRows = computed(() =>
     };
   }),
 );
+
+// 抵達日第一站不是機場：時間軸提示「機場過去的路程沒算」，可一鍵把內建機場排成第一站
+// （之後的車程用機場座標算，入境時間用機場的建議停留，不自己編分鐘）
+const missingArrivalAirportName = computed(() => {
+  if (!outboundFlightEvent.value || !cityAirportPlace.value) return null;
+  // 飛別的機場進來（使用者填的落地機場不是城市內建機場）就不提示補內建機場
+  if (!isSameArrivalAirport(state.value.flight, cityAirportPlace.value)) return null;
+  const first = currentDayPlaces.value[0];
+  if (!first || isAirportPlace(first)) return null;
+  return cityAirportPlace.value.name;
+});
+function prependArrivalAirport() {
+  if (isReadonly.value || !cityAirportPlace.value || !currentDay.value) return;
+  pushUndoSnapshot();
+  const cloned = clonePlaceAsIndependentStop(cityAirportPlace.value);
+  insertPlaceIdAt(0, cloned.id);
+  showActionToast(`已從「${cloned.name}」出發`, true);
+}
 
 // 左欄「DAY XX 使用票券」卡每列的狀態（PlannerDayTicketsCard 用）
 const dayTicketRows = computed(() =>
@@ -3884,7 +3926,7 @@ function onAlertAction(key: "rain-swap") {
             <div v-if="!isReadonly" class="shrink-0 pt-0.5 sm:pt-0">
               <button
                 type="button"
-                class="text-mini sm:text-desc inline-flex items-center gap-1 rounded-full bg-[#F2EFE9] hover:bg-[#E7E1D6] px-3 py-1 font-semibold text-[#5C4A3E] hover:text-[#3D2C24] transition-colors whitespace-nowrap"
+                class="text-mini sm:text-desc inline-flex items-center gap-1 rounded-full bg-[#F2EFE9] hover:bg-[#E7E1D6] px-3 py-1 font-semibold text-[#3D2C24] hover:text-[#3D2C24] transition-colors whitespace-nowrap"
                 :aria-expanded="showTripsSwitcher"
                 @click="toggleTripsSwitcher"
               >
@@ -4162,10 +4204,6 @@ function onAlertAction(key: "rain-swap") {
           @commit-day-title="resetDayTitleIfEmpty"
           @open-meetup="showMeetupSheet = true"
           @duplicate-day="duplicateCurrentDay"
-          @add-day="addDay"
-          :can-regenerate="canRegenerate"
-          :regenerating="regenerating"
-          @regenerate="handleRegenerate"
         />
         <PlannerMeetupSheet
           :open="showMeetupSheet"
@@ -4432,6 +4470,7 @@ function onAlertAction(key: "rain-swap") {
           :return-flight="returnFlightEvent"
           :last-airport-wait="lastAirportWait"
           :missing-airport-name="isLastDayMissingAirport && cityAirportPlace ? cityAirportPlace.name : null"
+          :missing-arrival-airport-name="missingArrivalAirportName"
           @open-add="openAddSheet"
           @open-stop="openStopSheet"
           @open-placeholder="openPlaceholderHotelSheet"
@@ -4441,8 +4480,9 @@ function onAlertAction(key: "rain-swap") {
           @drop="onDrop"
           @dragend="onDragEnd"
           @open-segment="openSegmentSheet"
-          @select-segment-mode="setSegmentMode"
           @append-airport="appendReturnAirport"
+          @prepend-airport="prependArrivalAirport"
+          @relocate="locateStop"
         >
           <!-- 近郊日跟團比價：掛在「往近郊區」那段交通底下，跟自己轉車擺在同一個決定點；
                第一站就在近郊區（前面沒有交通段）才退回放進站卡 -->
@@ -4483,6 +4523,7 @@ function onAlertAction(key: "rain-swap") {
           :show-optimized="previewOptimizedOnMap && routeSuggestion.hasImprovement && !routeSuggestionDismissed"
           :optimized-places="routeSuggestion.optimizedPlaces"
           :transport-mode="currentDay?.transportMode || state.transportMode"
+          :unlocated-indices="unlocatedStopIndices"
           @select-place="handleSelectMapPlace"
         />
 
@@ -4545,7 +4586,9 @@ function onAlertAction(key: "rain-swap") {
           :rain-swap-count="rainSwapTargets.length"
           :has-route-improvement="routeSuggestion.hasImprovement"
           :day-swap-targets="daySwapTargets"
+          :can-regenerate="canRegenerate && !regenerating"
           @close="showAdjustDaySheet = false"
+          @regenerate="showAdjustDaySheet = false; handleRegenerate()"
           @day-swap="applyDaySwap"
           @slim-move="applySlimMove"
           @slim-remove="applySlimRemove"
@@ -4735,7 +4778,7 @@ function onAlertAction(key: "rain-swap") {
               >
                 {{ totalStopsCount === 0 ? "還沒排景點" : readinessFixCount > 0 ? `出發前 ${readinessFixCount} 件事待確認` : "行程準備完成" }}
               </span>
-              <span class="text-mini text-[#5C4A3E]">
+              <span class="text-mini text-[#3D2C24]">
                 {{ currentCityLabel }} · {{ state.days.length }} 天 · 共 {{ totalStopsCount }} 站<template v-if="state.flight"> · {{ flightSummaryLabel(state.flight) }}</template><template v-if="allHotels.length > 0"> · 住宿 {{ allHotels.length }} 間</template>
               </span>
             </div>
@@ -4972,7 +5015,7 @@ function onAlertAction(key: "rain-swap") {
           <button
             v-if="plannerStep > 1 && plannerStep !== 3"
             type="button"
-            class="shrink-0 w-[104px] sm:w-[176px] rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#5C4A3E] hover:text-[#3D2C24] font-semibold transition-colors btn-h-md whitespace-nowrap"
+            class="shrink-0 w-[104px] sm:w-[176px] rounded-full border border-[#3D2C24]/25 bg-white hover:border-[#3D2C24] text-[#3D2C24] hover:text-[#3D2C24] font-semibold transition-colors btn-h-md whitespace-nowrap"
             :title="plannerStep === 4 ? '上一步：時間軸' : '上一步：目的地與日期'"
             @click="goToPlannerStep((plannerStep - 1) as PlannerStep)"
           >
@@ -4994,7 +5037,7 @@ function onAlertAction(key: "rain-swap") {
               :class="
                 activeDayIndex === idx
                   ? 'bg-[#233034] text-[#FAF8F3] border-[#233034]'
-                  : 'bg-white text-[#5C4A3E] border-[#3D2C24]/20 hover:border-[#3D2C24] hover:bg-[#F2EFE9]'
+                  : 'bg-white text-[#3D2C24] border-[#3D2C24]/20 hover:border-[#3D2C24] hover:bg-[#F2EFE9]'
               "
               :aria-current="activeDayIndex === idx ? 'true' : undefined"
               :aria-label="formatTripDayDate(state.startDate, day.dayNumber) ? `D${day.dayNumber} ${formatTripDayDate(state.startDate, day.dayNumber)?.shortLabel}` : `D${day.dayNumber}`"
@@ -5010,6 +5053,20 @@ function onAlertAction(key: "rain-swap") {
               @click="addDay"
             >
               ＋ 一天
+            </button>
+            <!-- 整趟重排會換掉每一天：放在天數列（整趟的地方），不放在單日標題下，免得看起來只改今天。
+                 手機天數列要滑才看得到，改放在「調整今日」選單最下面（隔線分開） -->
+            <button
+              v-if="canRegenerate && !isReadonly"
+              type="button"
+              class="hidden sm:inline-block text-label h-[36px] shrink-0 whitespace-nowrap rounded-full px-3 border border-[#3D2C24]/20 bg-white text-[#3D2C24] hover:border-[#3D2C24] hover:bg-[#F2EFE9] transition-colors disabled:opacity-60"
+              :disabled="regenerating"
+              :aria-busy="regenerating"
+              title="D1 到最後一天全部換一組新的排法"
+              data-testid="regenerate-trip"
+              @click="handleRegenerate"
+            >
+              {{ regenerating ? "排行程中…" : "↻ 整趟重排" }}
             </button>
           </nav>
           <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#FAF8F3] to-transparent"></div>

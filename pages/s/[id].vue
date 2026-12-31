@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 // 限時複製分享唯讀預覽頁（/s/:id）：
 // 不進攻略列表、不被搜尋引擎收錄（noindex, nofollow）；
 // 訪客與登入者皆可預覽完整行程與「原本 vs 調順後」差異對照（樣式 A），一鍵「複製到我的行程」（重複按不產生兩份）。
@@ -304,7 +305,7 @@ onMounted(() => {
             @click="showOrderDetails = !showOrderDetails"
           >
             <span>{{ showOrderDetails ? '收合每日站序對照' : '展開看每日原本 vs 調順後站序' }}</span>
-            <span>{{ showOrderDetails ? '▴' : '▾' }}</span>
+            <ChevronIcon :open="showOrderDetails" />
           </button>
 
           <div v-if="showOrderDetails" class="mt-3 space-y-3">

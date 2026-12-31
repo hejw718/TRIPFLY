@@ -4,7 +4,7 @@
 // 班機改早時反過來：回程日排過頭（站排到起飛後）要修剪到趕得上飛機，
 // 移除了哪些站回報給呼叫端講明（規劃頁有復原快照）。補了會趕不上飛機、
 // 過 22:00、或撞營業時間的就不補。規劃頁改班機後呼叫，可復原。
-import { getPlaceById, getPlacesByCity } from '~/data/places'
+import { getPlacesByCity } from '~/data/places'
 import { customDestinationAirportPlace } from '~/utils/autoGenerateTrip'
 import { openHoursRanges } from '~/utils/openHours'
 import type { FlightSchedule, Place, PlannerState } from '~/types/travel'
@@ -20,7 +20,8 @@ import {
   isParkLikePlace,
 } from '~/utils/routeMath'
 import { isTransitHubSight } from '~/utils/transitHub'
-import { toMin } from '~/utils/flightTimeline'
+import { isSameArrivalAirport, toMin } from '~/utils/flightTimeline'
+import { resolvePlaceFromState } from '~/utils/resolvePlanPlace'
 
 type PlannerDay = PlannerState['days'][number]
 
@@ -56,14 +57,21 @@ function candidatePool(plan: PlannerState): Place[] {
 
 export function refillEdgeDaysForFlight(
   plan: PlannerState,
-  options: { mode?: 'transit' | 'car' | 'taxi' } = {},
+  options: {
+    mode?: 'transit' | 'car' | 'taxi'
+    /** 補抵達日機場（預設補）。規劃器只在第一次填落地時間時補，之後使用者刪掉的機場不再塞回去 */
+    addArrivalAirport?: boolean
+    /** 補回程日機場（預設補）。同上，只在第一次填起飛時間時補 */
+    addDepartureAirport?: boolean
+  } = {},
 ): EdgeRefillResult {
   const flight = plan.flight
   const days = plan.days
   if (!flight || days.length < 2 || plan.tripKind === 'local') return { plan, added: [] }
   const mode = options.mode || (plan.transportMode === 'car' ? 'car' : plan.transportMode === 'taxi' ? 'taxi' : 'transit')
   const customPlaces = [...(plan.customPlaces || [])]
-  const resolve = (id: string) => customPlaces.find((p) => p.id === id) || getPlaceById(id)
+  // 住宿存在 hotels 裡：只查自訂站和資料庫會讀不到抵達日第一站的住宿，機場就補不上
+  const resolve = (id: string) => resolvePlaceFromState({ ...plan, customPlaces }, id)
   const scheduledNames = new Set(
     days.flatMap((d) => d.placeIds.map((id) => resolve(id)).filter((p): p is Place => Boolean(p)).map((p) => looseName(p.name))),
   )
@@ -113,13 +121,14 @@ export function refillEdgeDaysForFlight(
     }
     // 天數已引用機場、站點資料卻沒有（舊版只寫回 days）：先補回資料，免得後面讀到空站
     if (nextDays.some((d) => d.placeIds.includes(airport.id)) && !resolve(airport.id)) ensureAirportPlace()
-    // 抵達日：第一站是住宿（入境緩衝全塞在住宿卡）→ 前面補機場、住宿改回寄放行李 30 分
+    // 抵達日：第一站不是機場 → 前面補機場；第一站是住宿（入境緩衝全塞在住宿卡）時住宿改回寄放行李 30 分。
+    // 使用者填的落地機場跟內建機場不同（飛別的機場進來）就不補
     const first = nextDays[0]
     const firstPlaces = placesOf(first)
-    if (toMin(flight.arrivalTime) >= 0 && firstPlaces[0] && isHotelPlace(firstPlaces[0]) && !firstPlaces.some((p) => isAirportPlace(p)) && !first.placeIds.includes(airport.id)) {
+    if (options.addArrivalAirport !== false && toMin(flight.arrivalTime) >= 0 && firstPlaces[0] && isSameArrivalAirport(flight, airport) && !firstPlaces.some((p) => isAirportPlace(p)) && !first.placeIds.includes(airport.id)) {
       ensureAirportPlace()
       const stops = dayToStops(first)
-      stops[0] = { ...stops[0], stay: 30, note: '先到住宿寄放行李（多數飯店 15:00 後才能入住），再出門' }
+      if (isHotelPlace(firstPlaces[0])) stops[0] = { ...stops[0], stay: 30, note: '先到住宿寄放行李（多數飯店 15:00 後才能入住），再出門' }
       stops.unshift({ placeId: airport.id, stay: 60, note: '入境／通關＋領行李約 60 分鐘（估算，依現場排隊為準）' })
       nextDays[0] = stopsToDay(first, stops)
       airportAdded[0] = [airport.name]
@@ -128,7 +137,7 @@ export function refillEdgeDaysForFlight(
     const lastI = nextDays.length - 1
     const lastDay = nextDays[lastI]
     const lastPlaces = placesOf(lastDay)
-    if (toMin(flight.departureTime) >= 0 && lastPlaces.length && !lastPlaces.some((p) => isAirportPlace(p)) && !lastDay.placeIds.includes(airport.id)) {
+    if (options.addDepartureAirport !== false && toMin(flight.departureTime) >= 0 && lastPlaces.length && !lastPlaces.some((p) => isAirportPlace(p)) && !lastDay.placeIds.includes(airport.id)) {
       ensureAirportPlace()
       const stops = dayToStops(lastDay)
       stops.push({ placeId: airport.id, note: '提早到機場報到、托運行李，過安檢後候機' })

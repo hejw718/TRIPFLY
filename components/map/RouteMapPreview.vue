@@ -23,6 +23,8 @@ const props = defineProps<{
   compactLinks?: boolean
   /** 規劃器右側主角框：套用炭褐實線框＋微偏移陰影（doodle-card） */
   heroCard?: boolean
+  /** 還沒定位的站（座標是暫放的）：不畫在地圖上，免得疊在別站上看起來像同一個地方；清單照列 */
+  unlocatedIndices?: number[]
 }>()
 
 // 地圖上顯示的停留分鐘：優先用當日實際排定的，否則用地點預設值
@@ -66,7 +68,12 @@ function hasValidCoords(place: Place): boolean {
 const mapPlaces = computed(() =>
   props.places
     .map((place, index) => ({ place, index }))
-    .filter(({ place }) => hasValidCoords(place))
+    .filter(({ place, index }) => hasValidCoords(place) && !props.unlocatedIndices?.includes(index))
+)
+const listPlaces = computed(() =>
+  props.places
+    .map((place, index) => ({ place, index }))
+    .filter(({ place, index }) => hasValidCoords(place) || props.unlocatedIndices?.includes(index))
 )
 const compareMapPlaces = computed(() =>
   (props.comparePlaces || []).filter(hasValidCoords)
@@ -174,32 +181,44 @@ async function renderMarkersAndRoute() {
 
   if (latLngs.length > 1) {
     mainPolyline = L.polyline(latLngs, {
-      color: '#1E4D40',
+      color: '#4A6B5D',
       weight: 3,
       opacity: 0.55,
       dashArray: '6, 6'
     }).addTo(routeLayer)
   }
 
+  // 同一個位置的站（例如飯店出發又回飯店）合成一顆「1・6」：分開畫會整顆疊住，看不到 1 號
+  const pinGroups = new Map<string, { place: Place; indices: number[] }>()
   mapPlaces.value.forEach(({ place, index: idx }) => {
+    const key = `${place.lat.toFixed(4)},${place.lng.toFixed(4)}`
+    const group = pinGroups.get(key)
+    if (group) group.indices.push(idx)
+    else pinGroups.set(key, { place, indices: [idx] })
+  })
+
+  pinGroups.forEach(({ place, indices }) => {
+    const idx = indices[0]
     const coords: [number, number] = [place.lat, place.lng]
-    const isLast = idx === props.places.length - 1 && props.places.length > 1
-    const bgColor = isLast ? '#B84A27' : '#1E4D40'
+    const isLast = indices.includes(props.places.length - 1) && props.places.length > 1
+    const bgColor = isLast ? '#B84A27' : '#4A6B5D'
+    const label = indices.map((i) => i + 1).join('・')
+    const width = indices.length > 1 ? 16 + label.length * 7 : 24
 
     const icon = L.divIcon({
       className: 'tripfly-map-pin',
-      html: `<div style="width:24px;height:24px;border-radius:9999px;background:${bgColor};color:#FAF8F5;border:2px solid #FAF8F5;box-shadow:0 2px 6px rgba(28,25,23,0.28);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;">${idx + 1}</div>`,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
+      html: `<div style="width:${width}px;height:24px;border-radius:9999px;background:${bgColor};color:#FAF8F3;border:2px solid #FAF8F3;box-shadow:0 2px 6px rgba(28,25,23,0.28);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;white-space:nowrap;">${label}</div>`,
+      iconSize: [width, 24],
+      iconAnchor: [width / 2, 12],
       popupAnchor: [0, -14]
     })
 
     const marker = L.marker(coords, { icon }).addTo(routeLayer!)
     marker.bindPopup(
       `<div style="font-family:'Noto Sans TC',sans-serif;min-width:140px;">
-        <div style="font-size:11px;color:#78716C;margin-bottom:2px;">#${idx + 1} · ${place.category}</div>
-        <div style="font-size:13px;font-weight:700;color:#1C1917;">${place.name}</div>
-        <div style="font-size:11px;color:#57534E;margin-top:3px;">建議停留 ${formatDurationZh(getDisplayStayMinutes(place, idx))}</div>
+        <div style="font-size:11px;color:#736862;margin-bottom:2px;">${indices.map((i) => `#${i + 1}`).join('・')} · ${place.category}</div>
+        <div style="font-size:13px;font-weight:700;color:#3D2C24;">${place.name}</div>
+        <div style="font-size:11px;color:#736862;margin-top:3px;">建議停留 ${formatDurationZh(getDisplayStayMinutes(place, idx))}</div>
       </div>`
     )
 
@@ -208,7 +227,7 @@ async function renderMarkersAndRoute() {
       emit('select-place', place, idx)
     })
 
-    markersByIndex.set(idx, marker)
+    indices.forEach((i) => markersByIndex.set(i, marker))
   })
 
   if (latLngs.length === 1) {
@@ -366,7 +385,7 @@ onMounted(() => {
 
 watch(
   () =>
-    `${props.places.map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.comparePlaces || []).map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.stayMinutesByIndex || []).join(',')}`,
+    `${props.places.map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.comparePlaces || []).map((p) => `${p.id}:${p.lat},${p.lng}`).join('|')}__${(props.stayMinutesByIndex || []).join(',')}__${(props.unlocatedIndices || []).join(',')}`,
   () => {
     nextTick(() => {
       if (mapInstance) scheduleMapRefresh()
@@ -393,7 +412,7 @@ onBeforeUnmount(() => {
 <template>
   <div :class="heroCard ? 'doodle-card p-4 space-y-3' : 'paper-panel p-4 space-y-3'">
     <div class="flex items-baseline justify-between gap-2">
-      <h3 class="text-label font-black tracking-wide text-[#3D2C24]">
+      <h3 class="text-mini font-semibold text-[#736862]">
         {{ title || '街道動線地圖' }}
       </h3>
       <span class="font-mono-num text-mini font-semibold text-[#736862]">
@@ -417,12 +436,12 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 真實街道地圖畫布（固定高度避免畫面位移） -->
-    <div class="relative rounded-2xl border border-[#3D2C24]/15 bg-[#F4F0E8] overflow-hidden">
+    <div class="relative rounded-2xl border border-[#3D2C24]/15 bg-[#F2EFE9] overflow-hidden">
       <div
         v-if="mapPlaces.length === 0"
-        class="h-[248px] flex items-center justify-center px-4 text-center text-xs text-[#78716C]"
+        class="h-[248px] flex items-center justify-center px-4 text-center text-desc text-[#736862]"
       >
-        {{ places.length === 0 ? '加入景點後將即時繪製真實街道動線' : '站點尚未定位，補上座標後將即時繪製真實街道動線' }}
+        {{ places.length === 0 ? '加入景點後會畫出路線' : '站點還沒定位，補上後會畫出路線' }}
       </div>
       <div
         ref="mapContainer"
@@ -434,22 +453,24 @@ onBeforeUnmount(() => {
     <!-- 站點快速定位清單 -->
     <ol v-if="mapPlaces.length > 0 && !hideList" class="divide-y divide-[#F0ECE4] max-h-40 overflow-y-auto">
       <li
-        v-for="{ place, index: idx } in mapPlaces"
+        v-for="{ place, index: idx } in listPlaces"
         :key="`${place.id}-legend-${idx}`"
-        class="flex items-center justify-between text-xs py-1.5 px-1 cursor-pointer transition-colors"
-        :class="activeIndex === idx + 1 ? 'bg-[#F4F0E8] text-[#1C1917] font-medium' : 'text-[#57534E] hover:bg-[#FAF8F5]'"
+        class="text-desc flex items-center justify-between py-1.5 px-1 cursor-pointer transition-colors"
+        :class="activeIndex === idx + 1 ? 'bg-[#F2EFE9] text-[#3D2C24] font-medium' : 'text-[#736862] hover:bg-[#FAF8F3]'"
         @mouseenter="activeIndex = idx + 1"
         @mouseleave="activeIndex = null"
         @click="focusPlaceFromList(place, idx)"
       >
         <span class="min-w-0 break-words">
-          <span class="font-mono-num inline-block w-5 text-[#1E4D40] font-semibold">
+          <span class="font-mono-num inline-block w-5 text-[#4A6B5D] font-semibold">
             {{ String(idx + 1).padStart(2, '0') }}
           </span>
           {{ place.name }}
         </span>
-        <span class="font-mono-num text-mini text-[#A8A29E] shrink-0 ml-2">
-          {{ formatDurationZh(getDisplayStayMinutes(place, idx)) }}
+        <!-- 跟時間軸站卡同一個說法「待 X」：只寫數字會被看成車程 -->
+        <span class="font-mono-num text-[#736862] shrink-0 ml-2">
+          <template v-if="unlocatedIndices?.includes(idx)">還沒定位</template>
+          <template v-else>待 {{ formatDurationZh(getDisplayStayMinutes(place, idx)) }}</template>
         </span>
       </li>
     </ol>
@@ -463,7 +484,7 @@ onBeforeUnmount(() => {
         title="在 Naver Map 開啟韓國路線（推薦）"
         target="_blank"
         rel="noopener noreferrer"
-        class="btn-h-md btn-h-rect w-full lg:min-w-0 lg:flex-1 bg-[#1E4D40] hover:bg-[#163A30] text-[#FAF8F5] font-medium transition-colors"
+        class="btn-h-md btn-h-rect w-full lg:min-w-0 lg:flex-1 bg-[#233034] hover:bg-[#3D2C24] text-[#FAF8F3] font-medium transition-colors"
       >
         <!-- 窄欄（compactLinks）桌機並排時用短標籤；完整說明放 title -->
         <span :class="{ 'lg:hidden': compactLinks }">在 Naver Map 開啟韓國路線（推薦）</span>
@@ -477,7 +498,7 @@ onBeforeUnmount(() => {
         :title="isKoreaRoute ? '改用 Google Maps 檢視相對位置' : '在 Google Maps 開啟完整多點路線'"
         target="_blank"
         rel="noopener noreferrer"
-        class="btn-h-md btn-h-rect w-full lg:min-w-0 lg:flex-1 border border-[#1C1917] bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-[#FAF8F5] font-medium transition-colors"
+        class="btn-h-md btn-h-rect w-full lg:min-w-0 lg:flex-1 border border-[#3D2C24] bg-white hover:bg-[#3D2C24] text-[#3D2C24] hover:text-[#FAF8F3] font-medium transition-colors"
       >
         <span v-if="isKoreaRoute" :class="{ 'lg:hidden': compactLinks }">改用 Google Maps 檢視相對位置</span>
         <span v-if="isKoreaRoute && compactLinks" class="hidden lg:inline">Google Maps</span>

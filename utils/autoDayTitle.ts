@@ -50,3 +50,8 @@ export function dayTitleBody(title: string | undefined): string {
     .trim()
     .replace(/^（(.*)）$/, '$1')
 }
+
+/** 地圖卡標題（規劃器、公開攻略頁共用）：跟全站的 D1／D2 天數標籤同一個寫法，不用「DAY 01」 */
+export function dayRouteMapTitle(dayNumber: number): string {
+  return `D${dayNumber} 路線`
+}

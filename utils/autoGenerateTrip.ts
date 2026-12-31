@@ -8,7 +8,7 @@ import {
   recommendByFamily,
   type FamilyComposition
 } from '~/utils/familyRecommender'
-import { AIRPORT_ARRIVAL_BUFFER_MINUTES, calculateDistanceKm, computeDayTimeline, DAY_TRAVEL_WARNING_MINUTES, estimateTravelMinutes, inferStopMealLabel, isMealPlace, meanLatLng, isParkLikePlace, isStairsHeavyPlace, isThemeParkPlace, arriveEarlyMinOf, earlyArrivalGraceMin, suggestOptimizedDayOrder } from '~/utils/routeMath'
+import { AIRPORT_ARRIVAL_BUFFER_MINUTES, ARRIVAL_CLEARANCE_MINUTES, calculateDistanceKm, computeDayTimeline, DAY_TRAVEL_WARNING_MINUTES, estimateTravelMinutes, inferStopMealLabel, isMealPlace, meanLatLng, isParkLikePlace, isStairsHeavyPlace, isThemeParkPlace, arriveEarlyMinOf, earlyArrivalGraceMin, suggestOptimizedDayOrder } from '~/utils/routeMath'
 import { buildPlaceholderHotel } from '~/data/sampleHotels'
 import { autoDayTitle } from '~/utils/autoDayTitle'
 // 舊的匯入點（測試與其他檔案從這裡拿），實作搬到 utils/autoDayTitle.ts
@@ -577,7 +577,7 @@ export interface GeneratedDaysResult {
   extraPlaces: Place[]
 }
 
-const IMMIGRATION_MIN = 60
+const IMMIGRATION_MIN = ARRIVAL_CLEARANCE_MINUTES
 const LUGGAGE_DROP_MIN = 30
 const MORNING_PREP_MIN = 15
 export const DAY_TRIP_NOTE = '近郊一日遊：早上出發、傍晚回市區吃晚餐，交通時間是參考值，出發前查一下班次'

@@ -13,6 +13,8 @@ defineProps<{
   hasRouteImprovement: boolean;
   /** 可以整天對調的其他天（早上出發、晚上住宿都一樣） */
   daySwapTargets: Array<{ dayNumber: number; title: string }>;
+  /** 自動排的行程：手機版在最下面放「整趟重排」（桌機在底部天數列，手機那裡要滑才看得到） */
+  canRegenerate?: boolean;
 }>();
 defineEmits<{
   close: [];
@@ -22,6 +24,7 @@ defineEmits<{
   "rain-swap": [];
   reorder: [];
   "day-swap": [dayNumber: number];
+  regenerate: [];
 }>();
 </script>
 
@@ -41,7 +44,7 @@ defineEmits<{
         <div v-for="c in slimCandidates" :key="c.idx" class="rounded-xl border border-[#EDE6DA] p-3 space-y-2">
           <p class="text-desc font-medium text-[#3D2C24]">{{ c.name }}</p>
           <div class="flex flex-wrap gap-2">
-            <button v-if="emptiestOtherDay" type="button" class="text-desc rounded-full border border-[#4A6B5D]/40 px-3 py-1.5 font-medium text-[#385347]" @click="$emit('slim-move', c.idx)">
+            <button v-if="emptiestOtherDay" type="button" class="text-desc rounded-full border border-[#4A6B5D]/40 px-3 py-1.5 font-medium text-[#4A6B5D]" @click="$emit('slim-move', c.idx)">
               移到 D{{ emptiestOtherDay.dayNumber }}・預計結束縮短至 {{ c.endAfterLabel }}
             </button>
             <button type="button" class="text-desc rounded-full border border-[#DDD3C4] px-3 py-1.5 font-medium text-[#B84A27]" @click="$emit('slim-remove', c.idx)">
@@ -91,11 +94,23 @@ defineEmits<{
           >
             <span class="shrink-0 font-semibold text-[#3D2C24]">D{{ d.dayNumber }}</span>
             <span class="min-w-0 flex-1 truncate text-[#736862]">{{ d.title }}</span>
-            <span class="shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-0.5 font-medium text-[#385347]">對調</span>
+            <span class="shrink-0 rounded-full border border-[#4A6B5D]/40 px-2.5 py-0.5 font-medium text-[#4A6B5D]">對調</span>
           </button>
         </div>
       </div>
       <p v-if="!overfull && !hasRouteImprovement && swapBatchCount > 0" class="text-desc text-[#736862]">今天順序已經很順、時間也走得完，不想去的站可以換一批。</p>
+      <!-- 整趟的動作跟上面「今天」的分開：隔一條線、標題寫明換掉每一天 -->
+      <div v-if="canRegenerate" class="border-t border-[#EDE6DA] pt-3 sm:hidden">
+        <button
+          type="button"
+          class="w-full rounded-xl border border-[#DDD3C4] p-3 text-left hover:border-[#4A6B5D]/50"
+          data-testid="regenerate-trip-sheet"
+          @click="$emit('regenerate')"
+        >
+          <span class="text-desc block font-medium text-[#3D2C24]">↻ 整趟重排</span>
+          <span class="text-desc mt-0.5 block text-[#736862]">D1 到最後一天全部換一組新的排法</span>
+        </button>
+      </div>
     </div>
     </div>
 </BottomSheet>

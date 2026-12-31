@@ -19,6 +19,8 @@ import type { FlightSchedule, Place, PlannerState, SegmentOverride, StopMealTag 
 
 /** 預設規則：回程務必在起飛前 2.5 小時抵達機場（最晚到機場時間 = 起飛時間 − 150 分鐘） */
 export const AIRPORT_ARRIVAL_BUFFER_MINUTES = 150
+/** 落地後入境／通關＋領行李（自動排與時間軸共用同一個數字） */
+export const ARRIVAL_CLEARANCE_MINUTES = 60
 /**
  * 到機場緩衝分級（橫幅與警告列共用同一把尺）：
  * 剩不到 2 小時＝紅色警告；2–2.5 小時＝中性提醒（比建議晚一點，路上別耽擱）；
@@ -1223,6 +1225,21 @@ export interface TimelineItem {
 }
 
 // 依據每日出發時間、各站停留時間（支援自訂覆寫）、各站指定開始時間與站間交通／空檔覆寫，即時計算每一站的預估抵達與離開時刻
+/**
+ * 當天沒自訂出發時間時從幾點開始排：
+ * - Day 1 有班機：第一站是機場＝落地就到（機場站自己的停留就是通關）；
+ *   第一站不是機場（手動排、匯入的行程）＝落地後先出關領行李才出發，
+ *   不能讓第一站從落地那一分鐘就開始。
+ * - 其餘 09:30。規劃器標題列的「幾點出發」也用這個，兩邊才會一致。
+ */
+export function defaultDayStartMin(dayNumber: number, flight?: FlightSchedule, firstPlace?: Place): number {
+  if (dayNumber === 1 && flight) {
+    const landing = parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
+    return firstPlace && !isAirportPlace(firstPlace) ? landing + ARRIVAL_CLEARANCE_MINUTES : landing
+  }
+  return 9 * 60 + 30
+}
+
 export function computeDayTimeline(
   places: Place[],
   dayNumber: number,
@@ -1236,12 +1253,10 @@ export function computeDayTimeline(
 ): TimelineItem[] {
   if (places.length === 0) return []
 
-  // 若當日有自訂出發時間則優先採用；否則 Day 1 依班機落地時間、其餘預設 09:30
+  // 若當日有自訂出發時間則優先採用；否則 Day 1 依班機落地時間（見 defaultDayStartMin）、其餘預設 09:30
   let cursorMin = customStartTime
     ? parseTimeToMinutes(customStartTime, 9 * 60 + 30)
-    : dayNumber === 1 && flight
-      ? parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
-      : 9 * 60 + 30
+    : defaultDayStartMin(dayNumber, flight, places[0])
 
   // 回程日只有「住宿 → 機場」且有回程航班：依起飛時間回推出發，
   // 不要固定 09:30 太早到機場、再自己跳「可以多玩」提示

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import CloseIcon from "~/components/ui/CloseIcon.vue";
 import { reactive } from "vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
@@ -121,7 +122,7 @@ const kmText = (km: number) => (km < 1 ? `${Math.round(km * 1000)} 公尺` : `${
                     排進 D{{ dayFor(wish) + 1 }}
                   </button>
                   <label class="text-desc relative inline-flex cursor-pointer items-center gap-0.5 text-[#4A6B5D]">
-                    換一天<span aria-hidden="true">▾</span>
+                    換一天<ChevronIcon />
                     <select
                       class="absolute inset-0 cursor-pointer opacity-0"
                       :value="dayFor(wish)"

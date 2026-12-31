@@ -35,17 +35,12 @@ const { trackEvent } = useAnalytics();
 
 <template>
   <div class="doodle-card-sm p-5 space-y-3.5">
-      <div class="border-b border-[#DDD3C4] pb-2.5 space-y-1">
-        <p
-          class="text-mini font-mono-num uppercase tracking-[0.14em] text-[#4A6B5D] font-semibold"
-        >
-          票券整理 · {{ cityLabel }}
-        </p>
-        <h2 class="text-card font-bold text-[#3D2C24]">
-          本路線常用票券
+      <div class="border-b border-[#EDE6DA] pb-2.5 space-y-1">
+        <h2 class="text-mini font-semibold text-[#736862]">
+          {{ cityLabel }}常用票券
         </h2>
         <p class="text-desc text-[#736862]">
-          買好的標起來，套用到哪天也一起標。
+          買好就按「已買」，再標出用在哪天。
         </p>
       </div>
 
@@ -90,22 +85,22 @@ const { trackEvent } = useAnalytics();
               :href="normalizeTicketUrl(ownedLink)"
               target="_blank"
               rel="noopener noreferrer"
-              class="btn-ink doodle-press h-9 px-4 text-label"
+              class="btn-ink doodle-press btn-h-sm px-4"
             >
               開啟票券 <ExternalIcon />
             </a>
             <span
-              v-else-if="owned"
+              v-else-if="owned && readonly"
               class="inline-flex items-center rounded-full border border-[#5E806C] bg-[#DCEFE0] px-2.5 py-0.5 text-mini font-bold text-[#3D2C24]"
             >
               ✓ 已持有
             </span>
             <a
-              v-else-if="buyUrl"
+              v-else-if="buyUrl && !owned"
               :href="buyUrl!"
               target="_blank"
               rel="noopener noreferrer sponsored"
-              class="btn-ink doodle-press h-9 px-4 text-label"
+              class="btn-ink doodle-press btn-h-sm px-4"
               @click="
                 trackEvent('click_affiliate', {
                   offer_id: pass.id,
@@ -124,7 +119,8 @@ const { trackEvent } = useAnalytics();
               :aria-pressed="owned"
               @click="emit('toggleOwned', pass.id)"
             >
-              {{ owned ? "✓ 我已購買" : "我已購買此套票" }}
+              <!-- 租車不是「套票」：寫「已訂好」 -->
+              {{ classifyPass(pass) === "rental-car" ? (owned ? "✓ 已訂好" : "已訂好") : (owned ? "✓ 已買" : "已買") }}
             </button>
             <button
               v-if="!readonly"
@@ -138,10 +134,10 @@ const { trackEvent } = useAnalytics();
                 markedToday
                   ? `取消 D${dayNumber} 標記`
                   : classifyPass(pass) === "attraction-pass" || classifyPass(pass) === "single-ticket"
-                    ? `標記 D${dayNumber} 適用站點`
+                    ? `在 D${dayNumber} 標出可用的站`
                     : classifyPass(pass) === "rental-car"
                       ? `套用到 D${dayNumber} 自駕路段`
-                      : `套用到 D${dayNumber} 適用路段`
+                      : `在 D${dayNumber} 標出可用的交通`
               }}
             </button>
           </div>

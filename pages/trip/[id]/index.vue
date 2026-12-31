@@ -282,6 +282,7 @@ const currentFlightEvents = computed(() =>
         currentDay.value?.dayNumber || 1,
         state.value.days.length,
         cityLabel.value,
+        currentDay.value?.startTime ? undefined : currentDayPlaces.value[0],
       )
     : [],
 );
@@ -1589,7 +1590,7 @@ onBeforeUnmount(() => {
             class="flex items-stretch"
           >
             <TimelineConnector>
-              <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" />
+              <SegmentModeIcon :mode="getSegmentBetween(idx)?.displayMode || 'transit'" :unknown="getSegmentBetween(idx)?.unlocated" />
             </TimelineConnector>
             <div class="relative flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-2 font-mono-num text-mini leading-relaxed text-[#566C7C]">
               <span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-1/2 -z-0 border-t border-dashed border-[#C9D6DF]" />
