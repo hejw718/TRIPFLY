@@ -16,6 +16,7 @@ const navItems = computed(() => {
     { to: '/admin/settings', label: '網站設定', match: '/admin/settings' },
     { to: '/admin/itineraries', label: '行程靈感', match: '/admin/itineraries' },
     { to: '/admin/places', label: '景點餐廳', match: '/admin/places' },
+    { to: '/admin/links', label: '短網址工具', match: '/admin/links' },
     { to: '/admin/blocked', label: '封鎖名單', match: '/admin/blocked' }
   ]
   if (isAdminRole.value) {

@@ -154,12 +154,31 @@ export function computeShareCopyDiff(
   }
 }
 
-/** 記下這份行程剛開啟時的初始基線，供分享複製連結時自動比對前後差異 */
-export function ensureShareBaseline(plan: PlannerState): void {
+function countPlanStops(plan: PlannerState | null | undefined): number {
+  return (plan?.days || []).reduce((sum, d) => sum + (d?.placeIds?.length || 0), 0)
+}
+
+/** 強制寫入「原本行程」基線（例如貼文匯入完成、還沒開始排順前） */
+export function setShareBaseline(plan: PlannerState): void {
   if (typeof sessionStorage === 'undefined' || !plan?.id) return
+  if (countPlanStops(plan) === 0) return
   const key = `${BASELINE_STORAGE_PREFIX}${plan.id}`
   try {
-    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, JSON.stringify(plan))
+  } catch {}
+}
+
+/** 記下這份行程剛開啟時的初始基線（若既有基線為空行程則以有站點的版本取代） */
+export function ensureShareBaseline(plan: PlannerState): void {
+  if (typeof sessionStorage === 'undefined' || !plan?.id) return
+  if (countPlanStops(plan) === 0) return
+  const key = `${BASELINE_STORAGE_PREFIX}${plan.id}`
+  try {
+    const existingRaw = sessionStorage.getItem(key)
+    if (existingRaw) {
+      const existing = JSON.parse(existingRaw) as PlannerState
+      if (countPlanStops(existing) > 0) return
+    }
     sessionStorage.setItem(key, JSON.stringify(plan))
   } catch {}
 }

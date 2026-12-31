@@ -56,7 +56,7 @@ const PlannerStep4Tickets = defineAsyncComponent(() => import("~/components/plan
 import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
 import PlannerShareCopyButton from "~/components/planner/PlannerShareCopyButton.vue";
-import { ensureShareBaseline } from "~/utils/shareCopyDiff";
+import { ensureShareBaseline, setShareBaseline } from "~/utils/shareCopyDiff";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import PlannerTripSwitcherSheet from "~/components/planner/PlannerTripSwitcherSheet.vue";
@@ -1440,6 +1440,8 @@ function applyRouteTextImport(sel: RouteTextImportSelection) {
   });
   showRouteTextImport.value = false;
   if (!touched.length) return;
+  // 匯入貼文行程後記下此刻作為「原本順序」基線，方便後續一鍵排順後分享差異對照
+  setShareBaseline(state.value);
   activeDayIndex.value = touched[0];
   if (plannerStep.value !== 3) plannerStep.value = 3;
   syncPlannerStepQuery(3, "replace");
@@ -1518,6 +1520,8 @@ function applyOwnTripImport(sel: OwnTripSelection & { destination?: string; star
   if (f && !f.departureTime) notes.push("回程航班：原文沒寫起飛時間，先空著（待填），最後一天的行程沒辦法檢查趕不趕得上飛機");
   importFlightNotes.value = notes;
   state.value.draftTouched = true;
+  // 貼上自己／網友排好的行程後，立刻記下「排順前」基線，供分享複製連結自動比對差異
+  setShareBaseline(state.value);
   showRouteTextImport.value = false;
   activeDayIndex.value = 0;
   if (plannerStep.value !== 3) plannerStep.value = 3;
