@@ -96,7 +96,7 @@ describe('utils/stopBuilders', () => {
   it('IG 匯入：有定位用自己的座標，沒定位借參考點並註明；備註接上來源連結', () => {
     const base = { cityId: 'busan' as const, cityLabel: '釜山', country: '韓國', anchor: { lat: 1, lng: 2 }, now: NOW }
     const located = buildIgImportPlace({ ...base, index: 0, item: { name: ' 咖啡廳 ', located: true, lat: 35, lng: 129, displayAddress: '海雲台' } })
-    expect(located).toMatchObject({ id: `ig-busan-${stamp}-0`, name: '咖啡廳', lat: 35, lng: 129, summary: '從 IG 靈感匯入：海雲台' })
+    expect(located).toMatchObject({ id: `ig-busan-${stamp}-0`, name: '咖啡廳', lat: 35, lng: 129, summary: '海雲台' })
     const unlocated = buildIgImportPlace({ ...base, index: 1, item: { name: '秘境', located: false } })
     expect(unlocated).toMatchObject({ lat: 1, lng: 2 })
     expect(unlocated.summary).toContain('尚未定位')

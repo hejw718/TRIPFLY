@@ -119,7 +119,7 @@ import { usePlannerStopLocks, type StopLockSnapshot } from "~/composables/usePla
 import { useAiCityPlacesLoader, usePlannerPlaceCatalog } from "~/composables/usePlannerPlaces";
 import { usePersonalTickets } from "~/composables/usePersonalTickets";
 import { usePlannerPasses } from "~/composables/usePlannerPasses";
-import { clearStayNameOverrides, findStayForPlace, usePlannerHotels } from "~/composables/usePlannerHotels";
+import { clearStayNameOverrides, findStayForPlace, sameNameOtherStays, usePlannerHotels } from "~/composables/usePlannerHotels";
 import { usePlannerFlight } from "~/composables/usePlannerFlight";
 import { usePlannerBookingImport } from "~/composables/usePlannerBookingImport";
 import { takePendingBookingImport } from "~/utils/pendingBookingImport";
@@ -1905,6 +1905,30 @@ function getStopDisplayName(place: Place, index: number): string {
   return currentDay.value?.stopNameOverrides?.[index]?.trim() || place.name;
 }
 
+const pendingHotelRename = ref<{ placeId: string; fromName: string } | null>(null);
+// 飯店改名輸入完成：舊行程裡不連續住同一間（A→B→A）可能存成兩間，名字一樣就問要不要一起改。
+// 可能是同品牌不同分店（東橫INN 博多口／天神），所以不自動改。
+function commitStopDisplayName() {
+  const pending = pendingHotelRename.value;
+  pendingHotelRename.value = null;
+  if (!pending || isReadonly.value) return;
+  const stay = allHotels.value.find((h) => h.place.id === pending.placeId);
+  if (!stay) return;
+  const toName = stay.place.name;
+  const others = sameNameOtherStays(allHotels.value, pending.placeId, pending.fromName, toName);
+  if (others.length === 0) return;
+  const days = others.map((h) => `第 ${h.checkInDay} 天`).join("、");
+  askConfirm(
+    `${days}也住「${pending.fromName}」`,
+    `要一起改成「${toName}」嗎？如果是同品牌的不同分店，就不用改。`,
+    "一起改",
+    () => {
+      for (const h of others) updateHotelStay(h.id, { name: toName });
+      clearStayNameOverrides(state.value.days, others.map((h) => h.place.id));
+    },
+  );
+}
+
 function updateStopDisplayName(index: number, value: string) {
   if (isReadonly.value || !currentDay.value) return;
   const place = currentDayPlaces.value[index];
@@ -1912,6 +1936,10 @@ function updateStopDisplayName(index: number, value: string) {
   // 若修改的是行程中已登記的飯店，直接同步更新回 Step 2 住宿與整趟各天，避免兩邊不同步
   const matchedStay = place ? findStayForPlace(allHotels.value, place.id) : undefined;
   if (matchedStay && trimmed) {
+    // 記下改名前的名字（每打一字就會進來一次，只記第一次），輸入完成時問同名的另一段住宿
+    if (pendingHotelRename.value?.placeId !== matchedStay.place.id) {
+      pendingHotelRename.value = { placeId: matchedStay.place.id, fromName: matchedStay.place.name };
+    }
     updateHotelStay(matchedStay.id, { name: trimmed });
     clearStayNameOverrides(state.value.days, [place!.id, matchedStay.place.id]);
     return;
@@ -4599,6 +4627,7 @@ function onAlertAction(key: "rain-swap") {
                 @set-stay-exact="setStopStayExact(sheetStopIdx!, $event)"
                 @set-meal="setStopMealOverride(sheetStopIdx!, $event)"
                 @update-display-name="updateStopDisplayName(sheetStopIdx!, $event)"
+                @commit-display-name="commitStopDisplayName()"
                 @update-note="updateStopNote(sheetStopIdx!, $event)"
                 @update-private-note="updateStopPrivateNote(sheetStopIdx!, $event)"
                 @update-custom-name="updateCustomPlaceName"

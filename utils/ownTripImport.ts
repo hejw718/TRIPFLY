@@ -7,11 +7,11 @@
 // 匯入是整份取代（不是加在後面），同一段文字重複匯入結果一樣，不會變兩份。
 import type { CityId, FlightSchedule, HotelStayItem, Place, PlannerState, SegmentOverride } from '~/types/travel'
 import { toMin } from '~/utils/flightTimeline'
+import { calculateDistanceKm } from '~/utils/routeMath'
 import {
-  APPROX_SUMMARY,
   CATEGORY_TO_PLACE,
+  importedStopSummary,
   TIME_OF_DAY_RULES,
-  UNLOCATED_SUMMARY,
   type RouteTextFlight,
   type RouteTextTransportMode,
   type RouteTextSpot,
@@ -85,11 +85,6 @@ export function rideMinutes(start: string, end: string): number {
   return d > 0 ? d : d + 1440
 }
 
-function summaryFor(location: StopLocation | null, fallbackText: string): string {
-  if (!location) return UNLOCATED_SUMMARY
-  if (location.approximate) return APPROX_SUMMARY
-  return `從貼上的行程匯入：${location.displayAddress || fallbackText}`
-}
 
 /** 同一間住宿：名稱去掉空白、大小寫一致就算同一間 */
 function sameHotel(a?: RouteTextSpot, b?: RouteTextSpot): boolean {
@@ -131,7 +126,7 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
       lng: pos.lng,
       stayMinutes: 90,
       openHours: '',
-      summary: summaryFor(location, name),
+      summary: importedStopSummary(location, extra.localAddress),
       estimatedCostTwd: 0,
       tags: ['文字匯入'],
       aiUnverified: true,
@@ -147,8 +142,11 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
     return place
   }
 
-  // 住宿：連續幾晚同一間合併成一筆（入住那天～退房那天）
+  // 住宿：連續幾晚同一間合併成一筆（入住那天～退房那天）。
+  // 不連續住同一間（A→B→A）另開一筆住宿，但共用同一個飯店站點，改名、補定位整趟同步；
+  // 兩段都定位到、卻相距超過 300 公尺就當成同名的不同分店。
   const hotels: HotelStayItem[] = []
+  const stayInfo = new Map<string, { spot: RouteTextSpot; location: StopLocation | null }>()
   const nightHotelId: Array<string | undefined> = []
   sel.days.forEach((day, di) => {
     const spot = day.hotel?.spot
@@ -159,6 +157,20 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
       nightHotelId[di] = prev.id
       return
     }
+    const location = day.hotel!.location
+    const earlier = hotels.find((h) => {
+      const info = stayInfo.get(h.id)
+      if (!info || !sameHotel(info.spot, spot)) return false
+      if (!info.location || !location) return true
+      return calculateDistanceKm(info.location.lat, info.location.lng, location.lat, location.lng) <= 0.3
+    })
+    if (earlier) {
+      const stay: HotelStayItem = { id: nextId('stay'), place: earlier.place, checkInDay: di + 1, checkOutDay: di + 2 }
+      hotels.push(stay)
+      stayInfo.set(stay.id, { spot, location })
+      nightHotelId[di] = stay.id
+      return
+    }
     const place = makePlace(nextId('hotel'), spot.name, day.hotel!.location, null, {
       category: '住宿區域',
       stayMinutes: 45,
@@ -167,6 +179,7 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
       ...(spot.address ? { localAddress: spot.address } : {}),
     })
     hotels.push({ id: place.id, place, checkInDay: di + 1, checkOutDay: di + 2 })
+    stayInfo.set(place.id, { spot, location })
     nightHotelId[di] = place.id
   })
 

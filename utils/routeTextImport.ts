@@ -503,8 +503,27 @@ export const CATEGORY_TO_PLACE: Record<RouteTextCategory, PlaceCategory> = {
   culture: '文化古蹟',
 }
 
-export const UNLOCATED_SUMMARY = '從貼上的行程匯入（尚未定位，可補貼 Google Maps 連結取得精準路線）。'
-export const APPROX_SUMMARY = '從貼上的行程匯入（位置是 AI 推估的，出發前建議確認，或補貼 Google Maps 連結）。'
+// 匯入站的簡介：每站都寫「從貼上的行程匯入」只是雜訊，有地址就只放地址；
+// 只在位置不可靠時講一句短的。UNLOCATED 要含「尚未定位」（規劃器靠它判斷沒定位的站）。
+export const UNLOCATED_SUMMARY = '尚未定位，補貼 Google Maps 連結就能算準路線。'
+export const APPROX_SUMMARY = '位置是推估的，出發前確認一下。'
+
+/** 匯入站的簡介：沒定位、推估位置各一句短提醒；定位到的只放地址（沒有地址就留白，不重複站名） */
+export function importedStopSummary(location: Pick<StopLocation, 'approximate' | 'displayAddress'> | null, address?: string): string {
+  if (!location) return UNLOCATED_SUMMARY
+  if (location.approximate) return APPROX_SUMMARY
+  return location.displayAddress || address || ''
+}
+
+/** 舊資料的匯入簡介（「從貼上的行程匯入：…」「從 IG 靈感匯入（尚未定位…）」）轉成現在的寫法 */
+export function cleanImportedSummary(summary: string, placeName?: string): string {
+  const s = (summary || '').trim()
+  if (!/^從(貼上的行程| ?IG 靈感)匯入/.test(s)) return summary
+  if (s.includes('尚未定位')) return UNLOCATED_SUMMARY
+  if (s.includes('推估')) return APPROX_SUMMARY
+  const rest = s.replace(/^從(貼上的行程| ?IG 靈感)匯入[：:]\s*/, '')
+  return rest === s || rest === placeName ? '' : rest
+}
 
 export interface RouteTextBuildContext {
   cityId: CityId
@@ -549,11 +568,7 @@ export function buildRouteDaysFromText(
           lng: pos.lng,
           stayMinutes: stop.stayMinutes || (stop.category === 'food' ? 60 : 90),
           openHours: '',
-          summary: !location
-            ? UNLOCATED_SUMMARY
-            : location.approximate
-              ? APPROX_SUMMARY
-              : `從貼上的行程匯入：${location.displayAddress || stop.address || stop.name}`,
+          summary: importedStopSummary(location, stop.address),
           estimatedCostTwd: stop.category === 'food' ? 400 : 300,
           tags: ['文字匯入'],
           ...(stop.localName ? { localName: stop.localName } : {}),

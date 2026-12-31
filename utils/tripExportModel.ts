@@ -6,6 +6,7 @@ import { isLocalPlan } from '~/utils/tripKind'
 import { countTripStops } from '~/utils/myTrips'
 import { meetupLabel, sanitizeMeetup } from '~/utils/dayMeetup'
 import { noteLines } from '~/utils/tipLines'
+import { cleanImportedSummary } from '~/utils/routeTextImport'
 import { buildPlaceMapLink, type PlaceMapLink } from '~/utils/placeMapLink'
 import {
   computeDayTimeline,
@@ -311,7 +312,14 @@ export function buildTripExportModel(
     const dayNumber = day.dayNumber || dayIdx + 1
     const rawPlaces = (day.placeIds || []).map((pid, idx) => {
       const customName = day.stopNameOverrides?.[idx]?.trim()
-      const base = resolvePlaceFromState(state, pid) || fallbackUnknownPlace(state, pid, customName)
+      const resolved = resolvePlaceFromState(state, pid)
+      // 舊行程的匯入站簡介換成短寫法（手冊、列印、Excel 不再每站重複「從貼上的行程匯入」）
+      const cleanSummary = resolved ? cleanImportedSummary(resolved.summary, resolved.name) : ''
+      const base = !resolved
+        ? fallbackUnknownPlace(state, pid, customName)
+        : cleanSummary === resolved.summary
+          ? resolved
+          : { ...resolved, summary: cleanSummary }
       return customName ? { ...base, name: customName } : base
     })
     const rawTimeline = computeDayTimeline(

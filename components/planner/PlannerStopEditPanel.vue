@@ -53,6 +53,8 @@ const emit = defineEmits<{
   setStayExact: [value: string];
   setMeal: [value: StopMealTag | "auto"];
   updateDisplayName: [value: string];
+  /** 改名輸入完成（離開輸入框）：飯店改名時用來問同名的另一段住宿要不要一起改 */
+  commitDisplayName: [];
   updateNote: [value: string];
   updatePrivateNote: [value: string];
   updateCustomName: [placeId: string, value: string];
@@ -259,7 +261,7 @@ const advancedSummary = computed(() => {
 
         <label class="block">
           <span class="text-mini mb-1 block text-[#736862]">顯示名稱</span>
-          <input :value="nameOverride" type="text" :placeholder="place.name" class="input input-sm w-full" @input="emit('updateDisplayName', ($event.target as HTMLInputElement).value)" />
+          <input :value="nameOverride" type="text" :placeholder="place.name" class="input input-sm w-full" @input="emit('updateDisplayName', ($event.target as HTMLInputElement).value)" @change="emit('commitDisplayName')" />
         </label>
         <label class="block">
           <span class="text-mini mb-1 block text-[#736862]">公開備註（攻略看得到）</span>

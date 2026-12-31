@@ -34,6 +34,28 @@ export function clearStayNameOverrides(days: PlannerDay[], placeIds: Iterable<st
   }
 }
 
+const normHotelName = (name: string) => name.replace(/\s+/g, "").toLowerCase();
+
+/**
+ * 飯店改名後，名稱跟改名前一樣、但不是同一個站點的其他住宿（舊行程的 A→B→A 存成兩間）。
+ * 可能是同品牌不同分店，所以只拿來問使用者，不自動改。
+ */
+export function sameNameOtherStays(
+  stays: HotelStayItem[],
+  placeId: string,
+  fromName: string,
+  toName: string,
+): HotelStayItem[] {
+  if (!fromName.trim() || normHotelName(fromName) === normHotelName(toName)) return [];
+  const seen = new Set<string>();
+  return stays.filter((h) => {
+    if (h.place.id === placeId || seen.has(h.place.id)) return false;
+    if (normHotelName(h.place.name) !== normHotelName(fromName)) return false;
+    seen.add(h.place.id);
+    return true;
+  });
+}
+
 // 住宿：多間飯店清單（相容舊版單一 hotel 欄位）、今晚下榻、新增／移除飯店、
 // 範例佔位飯店替換（行程編輯頁用）
 export function usePlannerHotels(options: {
@@ -227,6 +249,13 @@ export function usePlannerHotels(options: {
       address: nextAddress,
       ...(hasCoords ? { lat: patch.lat!, lng: patch.lng! } : {}),
     };
+    // 不連續住同一間（A→B→A）是兩筆住宿共用同一個飯店站點：站點資料（名稱、地址、座標）整份同步，
+    // 入住／退房天數與備註在住宿上，各自留著
+    for (const other of state.value.hotels) {
+      if (other !== target && other.place.id === target.place.id) {
+        other.place = { ...target.place };
+      }
+    }
     if (typeof patch.checkInDay === "number") {
       target.checkInDay = Math.max(1, Math.min(state.value.days.length, patch.checkInDay));
     }

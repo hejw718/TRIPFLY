@@ -2,6 +2,7 @@
 // 清掉插入位置的殘留逐站資料、算插入後的新順序。實際改行程見 composables/usePlannerStopInsert.ts。
 import { CITY_MEAL_SUGGESTIONS } from '~/data/cityMealSuggestions'
 import type { CityId, Place, PlannerState } from '~/types/travel'
+import { UNLOCATED_SUMMARY } from '~/utils/routeTextImport'
 
 type PlannerDay = PlannerState['days'][number]
 export type MealType = 'breakfast' | 'lunch' | 'dinner'
@@ -141,9 +142,7 @@ export function buildIgImportPlace(input: {
     lng: item.located && typeof item.lng === 'number' ? item.lng : input.anchor?.lng || 128.9382,
     stayMinutes: 75,
     openHours: '',
-    summary: item.located
-      ? `從 IG 靈感匯入：${item.displayAddress || item.name}`
-      : '從 IG 靈感匯入（尚未定位，可補貼 Google Maps 連結取得精準路線）。',
+    summary: item.located ? item.displayAddress || '' : UNLOCATED_SUMMARY,
     estimatedCostTwd: 500,
     tags: ['IG 匯入'],
   }
