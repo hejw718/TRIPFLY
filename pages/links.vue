@@ -4,6 +4,18 @@ import { buildAffiliateUrl } from '~/config/affiliates'
 const runtimeConfig = useRuntimeConfig()
 const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.dev').replace(/\/+$/, '')
 
+/** 台北時區今日 YYYY-MM-DD，用於自動隱藏過期活動連結 */
+function taipeiTodayYmd(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date())
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || ''
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
+
 useSeoMeta({
   title: '連結 — 直直走 SmoothWay',
   description: '直直走 SmoothWay 所有連結都在這裡：開始排行程、景點餐廳清單、Taiwan PASS 與社群帳號。',
@@ -17,7 +29,18 @@ useHead({
   link: [{ rel: 'canonical', href: `${siteUrl}/links` }]
 })
 
-const links = [
+interface BioLinkItem {
+  title: string
+  desc: string
+  href: string
+  external: boolean
+  sponsored: boolean
+  primary: boolean
+  /** 選填 YYYY-MM-DD；過期隔天自動從頁面隱藏，不留過期活動 */
+  expiresAt?: string
+}
+
+const ALL_LINKS: BioLinkItem[] = [
   {
     title: '開始排行程',
     desc: '把想去的地方丟進來，幫你排順不繞路',
@@ -40,7 +63,8 @@ const links = [
     href: buildAffiliateUrl('Klook', 'https://www.klook.com/zh-TW/activity/122041', 'links_taiwan_pass'),
     external: true,
     sponsored: true,
-    primary: false
+    primary: false,
+    expiresAt: '2026-12-31'
   },
   {
     title: 'Instagram',
@@ -59,6 +83,11 @@ const links = [
     primary: false
   }
 ]
+
+const links = computed(() => {
+  const today = taipeiTodayYmd()
+  return ALL_LINKS.filter((item) => !item.expiresAt || item.expiresAt >= today)
+})
 </script>
 
 <template>
