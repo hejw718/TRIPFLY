@@ -771,5 +771,6 @@ export function buildHotelSearchUrl(
  */
 export function ticketPurchaseNoteFor(name: string): string {
   if (/麵包超人|合味道紀念館/.test(name)) return '需購票・先上官網買日期票'
+  if (/由布院之森/.test(name)) return '需購票・先上官網訂位'
   return '需購票・現場購票'
 }
