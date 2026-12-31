@@ -645,10 +645,33 @@ const DIRECT_TICKET_PRODUCTS: Array<{
   P(/蒂普亞|te puia/i, [['Klook','https://www.klook.com/zh-TW/activity/2216-te-puia-night-cultural-experience-rotorua/'],['KKday','https://www.kkday.com/zh-tw/product/123256-te-puia-tour-maori-culture-experience-pohutu-geyser-haka-dance-rotorua']]),
   P(/波利尼西亞溫泉/, [['Klook','https://www.klook.com/zh-TW/activity/87842-polynesian-spa-geothermal-hot-springs-rotorua-new-zealand/'],['KKday','https://www.kkday.com/en/product/123722-polynesian-spa-rotorua-new-zealand']]),
 
-  // ---- 熱門名店線上訂位（2026-12-30 查證直達商品頁，只放有確認商品 ID 的餐廳）----
+  // ---- 熱門名店線上訂位（2026-12-30 / 12-31 逐店查證直達商品頁，只放有確認商品 ID 的餐廳）----
   P(/淺草今半/, [
     ['Klook', 'https://www.klook.com/zh-TW/activity/99123-asakusa-imahan-kokusai-street-head-restaurant-reservation-asakusa/'],
     ['KKday', 'https://www.kkday.com/zh-tw/product/149414']
+  ]),
+  P(/敘敘苑.*晴空塔|敘敘苑.*solamachi/i, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/278509']
+  ]),
+  P(/bazooka\s*f/i, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/207456']
+  ]),
+  P(/牛たん\s*荒/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/199368']
+  ]),
+  P(/湯豆腐\s*嵯峨野/, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/125156-yudoufu-sagano-japanese-wasyoku-meal-in-kyoto/'],
+    ['KKday', 'https://www.kkday.com/zh-tw/product/165433']
+  ]),
+  P(/wassia/i, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/220615']
+  ]),
+  P(/王妃家.*明洞/, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/94600-wangbijip-myeongdong-main-store/']
+  ]),
+  P(/目利銀次/, [
+    ['Klook', 'https://www.klook.com/zh-TW/activity/81361-mekikinogenjishintoshin-okinawa/'],
+    ['KKday', 'https://www.kkday.com/zh-tw/product/138667']
   ]),
   P(/札幌螃蟹本家/, [
     ['Klook', 'https://www.klook.com/zh-TW/activity/15668-kani-honke-sapporo-hokkaido/'],
@@ -657,11 +680,26 @@ const DIRECT_TICKET_PRODUCTS: Array<{
   P(/札幌啤酒園/, [
     ['Klook', 'https://www.klook.com/zh-TW/activity/5012-sapporo-beer-garden-hokkaido/']
   ]),
+  P(/成吉思汗だるま/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/238947']
+  ]),
+  P(/阿佐利本店/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/238077']
+  ]),
+  P(/やきとり番長/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/237889']
+  ]),
   P(/燒肉本部牧場.*國際通/, [
     ['KKday', 'https://www.kkday.com/zh-tw/product/141237']
   ]),
   P(/燒肉本部牧場.*本部/, [
     ['KKday', 'https://www.kkday.com/zh-tw/product/213404']
+  ]),
+  P(/炭燒鰻富士/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/227699']
+  ]),
+  P(/かわ屋祇園/, [
+    ['KKday', 'https://www.kkday.com/zh-tw/product/278275']
   ])
 ]
 

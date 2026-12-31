@@ -54,4 +54,15 @@ describe('清單卡的購票連結', () => {
       expect(withOwn).toEqual(withoutOwn)
     }
   })
+  it('熱門名店線上訂位覆蓋多城市，且每條都是繁中直達商品頁', () => {
+    const restaurants = ALL.filter((p) => p.category === '知名餐廳')
+    const bookable = restaurants.filter((p) => directTicketLinksFor(p.name, `pool_dining_${p.poolSlug}`).length > 0)
+    expect(bookable.length).toBeGreaterThanOrEqual(15)
+    for (const p of bookable) {
+      for (const link of directTicketLinksFor(p.name, `pool_dining_${p.poolSlug}`)) {
+        expect(link.url).toMatch(/^https:\/\/www\.(klook|kkday)\.com\/(zh-TW\/activity|zh-tw\/product)\/\d+/)
+        expect(link.url).not.toContain('s.klook.com')
+      }
+    }
+  })
 })
