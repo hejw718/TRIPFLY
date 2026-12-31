@@ -24,6 +24,8 @@ const props = defineProps<{
   place: PoolPlace
   /** 本週精選標示（精選下方顯示「本週精選」、分類頁置頂時顯示「脆友推薦」） */
   weeklyBadge?: string
+  /** 是否已放進本頁口袋名單 */
+  picked?: boolean
 }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
 const { trackEvent } = useAnalytics()
@@ -186,14 +188,20 @@ function onAffiliateClick(provider: string, kind: 'ticket' | 'dining') {
         </div>
       </div>
 
-      <!-- 右側「＋ 加入」按鈕（讓新訪客一眼看懂不是展開，而是加進行程） -->
+      <!-- 右側「放口袋」切換按鈕：不跳轉不打斷，勾幾家直接一鍵排順路行程 -->
       <button
         type="button"
-        class="btn-ink doodle-press h-8 shrink-0 px-2.5 text-mini font-bold whitespace-nowrap"
-        :aria-label="`把「${displayName}」加進行程`"
+        class="doodle-press h-8 shrink-0 rounded-full px-2.5 text-mini font-bold whitespace-nowrap transition-colors"
+        :class="
+          picked
+            ? 'border-[1.5px] border-[#5E806C] bg-[#DCEFE0] text-[#3D2C24]'
+            : 'btn-ink'
+        "
+        :aria-pressed="Boolean(picked)"
+        :aria-label="picked ? `把「${displayName}」移出口袋` : `把「${displayName}」放進口袋`"
         @click="emit('add', place)"
       >
-        ＋ 加入
+        {{ picked ? '✓ 已選' : '＋ 放口袋' }}
       </button>
     </div>
 

@@ -21,7 +21,7 @@ import { POOL_FOOD_ILLUSTRATIONS } from '~/data/cityIllustrations'
 import { hasFreeAdmissionSignal, isPaidAttractionStop } from '~/utils/ticketBinding'
 import { tipLines } from '~/utils/tipLines'
 
-const props = defineProps<{ place: PoolPlace }>()
+const props = defineProps<{ place: PoolPlace; picked?: boolean }>()
 const emit = defineEmits<{ add: [place: PoolPlace] }>()
 const { trackEvent } = useAnalytics()
 
@@ -192,10 +192,16 @@ const hasDetails = computed(
 
       <button
         type="button"
-        class="btn-ink doodle-press h-10 px-4 text-label"
+        class="doodle-press h-10 rounded-full px-4 text-label font-bold transition-colors"
+        :class="
+          picked
+            ? 'border-[1.5px] border-[#5E806C] bg-[#DCEFE0] text-[#3D2C24]'
+            : 'btn-ink'
+        "
+        :aria-pressed="Boolean(picked)"
         @click.stop="emit('add', place)"
       >
-        ＋ 加進行程
+        {{ picked ? '✓ 已放口袋' : '＋ 放口袋' }}
       </button>
     </div>
 

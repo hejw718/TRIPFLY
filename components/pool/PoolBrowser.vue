@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import PoolAddToTripSheet from '~/components/pool/PoolAddToTripSheet.vue'
 import PoolBottomPrepCard from '~/components/pool/PoolBottomPrepCard.vue'
 import PoolFeaturedCard from '~/components/pool/PoolFeaturedCard.vue'
+import PoolQuickPlanSheet from '~/components/pool/PoolQuickPlanSheet.vue'
 import PoolSlimCard from '~/components/pool/PoolSlimCard.vue'
 import PoolSubmitSheet from '~/components/pool/PoolSubmitSheet.vue'
 import {
@@ -13,6 +13,7 @@ import {
   parsePoolSceneTag,
   parsePoolSubKind,
   poolCities,
+  poolDisplayName,
   poolKindCounts,
   poolRegionCounts,
   poolRegionsFor,
@@ -24,6 +25,9 @@ import {
   type PoolSceneTagSlug,
   type PoolSubKind
 } from '~/utils/poolBrowse'
+import { generateTripFromPoolPocket } from '~/utils/poolQuickPlan'
+import { rememberGeneration } from '~/utils/recentGenerations'
+import { encodePlannerSharePayload } from '~/utils/routeMath'
 import { getTaipeiWeekTuesday, selectWeeklyPicks } from '~/utils/poolWeeklyPicks'
 import { resolveAuthorThreadsUrl } from '~/utils/authorLink'
 import { buildAsciiSearchQuery, readSearchQuery } from '~/utils/asciiQuery'
@@ -50,28 +54,118 @@ const visibleWeeklyPicks = computed(() =>
   weeklyExpanded.value ? weeklyPicks.value : weeklyPicks.value.slice(0, INITIAL_FEATURED_COUNT)
 )
 
-// 「加進我的行程」：區分精選大卡／瘦卡來源進 GA
-const addingPlace = ref<{ id: string; name: string; cityId: string; cardType: 'featured' | 'slim' } | null>(null)
-function startAdd(place: PoolPlace, cardType: 'featured' | 'slim') {
-  addingPlace.value = {
-    id: place.id,
-    name: place.name,
-    cityId: String(place.cityId || ''),
-    cardType
+// 放口袋快速排程：點卡片零打斷收進口袋，底部口袋列一鍵排成順路行程或 Q 版手冊
+const cityPlacesById = computed(() => {
+  const map = new Map<string, PoolPlace>()
+  for (const p of ALL_PLACES) {
+    if (p.poolSlug === props.slug) map.set(p.id, p)
+  }
+  return map
+})
+const pickedIds = ref<string[]>([])
+const pickedIdSet = computed(() => new Set(pickedIds.value))
+const pickedPlaces = computed(() =>
+  pickedIds.value.map((id) => cityPlacesById.value.get(id)).filter((p): p is PoolPlace => Boolean(p))
+)
+const quickPlanOpen = ref(false)
+const quickGenerating = ref(false)
+
+function pocketStorageKey(slug: string) {
+  return `sw_pool_pocket_${slug}`
+}
+function loadPocket(slug: string) {
+  if (!import.meta.client) return
+  try {
+    const raw = sessionStorage.getItem(pocketStorageKey(slug))
+    const parsed = raw ? JSON.parse(raw) : []
+    pickedIds.value = Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string' && cityPlacesById.value.has(id))
+      : []
+  } catch {
+    pickedIds.value = []
   }
 }
-function pickTripForPlace(tripId: string) {
-  const place = addingPlace.value
-  addingPlace.value = null
-  if (!place) return
-  trackEvent('pool_add_to_trip', {
-    city: props.slug,
-    place_city: place.cityId,
-    card_type: place.cardType,
-    is_weekly: weeklyPickIds.value.has(place.id)
-  })
-  void navigateTo(`/planner/${tripId}?addPlace=${encodeURIComponent(place.id)}&step=3`)
+function savePocket() {
+  if (!import.meta.client) return
+  try {
+    sessionStorage.setItem(pocketStorageKey(props.slug), JSON.stringify(pickedIds.value))
+  } catch {}
 }
+
+function togglePocket(place: PoolPlace, cardType: 'featured' | 'slim') {
+  const exists = pickedIdSet.value.has(place.id)
+  if (exists) {
+    pickedIds.value = pickedIds.value.filter((id) => id !== place.id)
+  } else {
+    pickedIds.value = [...pickedIds.value, place.id]
+    trackEvent('pool_add_to_trip', {
+      city: props.slug,
+      place_city: String(place.poolSlug || ''),
+      card_type: cardType,
+      is_weekly: weeklyPickIds.value.has(place.id)
+    })
+  }
+  savePocket()
+}
+function removeFromPocket(placeId: string) {
+  pickedIds.value = pickedIds.value.filter((id) => id !== placeId)
+  savePocket()
+  if (pickedIds.value.length === 0) quickPlanOpen.value = false
+}
+function clearPocket() {
+  pickedIds.value = []
+  savePocket()
+  quickPlanOpen.value = false
+}
+
+const pocketPreviewNames = computed(() => {
+  const names = pickedPlaces.value.slice(0, 2).map((p) => poolDisplayName(p))
+  if (pickedPlaces.value.length > 2) return `${names.join('、')} 等 ${pickedPlaces.value.length} 家`
+  return names.join('、')
+})
+
+function handleQuickGenerate(payload: { days: number; target: 'planner' | 'handbook' }) {
+  if (quickGenerating.value || !pickedPlaces.value.length) return
+  quickGenerating.value = true
+  try {
+    const state = generateTripFromPoolPocket({
+      slug: props.slug,
+      cityName: city.value?.cityName || props.slug,
+      pickedPlaces: pickedPlaces.value,
+      days: payload.days
+    })
+    rememberGeneration(state)
+    const token = encodePlannerSharePayload(state)
+    trackEvent('quick_generate_trip', {
+      mode: 'pool_pocket',
+      city: props.slug,
+      days: payload.days,
+      wishlist_count: pickedPlaces.value.length,
+      target: payload.target
+    })
+    quickPlanOpen.value = false
+    const dest = payload.target === 'handbook'
+      ? `/trip/${state.id}?data=${token}`
+      : `/planner/${state.id}?data=${token}&step=3`
+    void navigateTo(dest)
+  } finally {
+    quickGenerating.value = false
+  }
+}
+
+function addPocketToExistingTrip(tripId: string) {
+  const first = pickedPlaces.value[0]
+  quickPlanOpen.value = false
+  if (!first) return
+  void navigateTo(`/planner/${tripId}?addPlace=${encodeURIComponent(first.id)}&step=3`)
+}
+
+watch(
+  () => props.slug,
+  (slug) => {
+    loadPocket(slug)
+  }
+)
 
 // 篩選狀態進網址（kind／sub／tag／area／q／sort），分享連結與既有海巡連結完全相容
 const kind = ref<PoolKind>(parsePoolKind(route.query.kind))
@@ -297,6 +391,7 @@ function onBottomCtaClick() {
 }
 
 onMounted(() => {
+  loadPocket(props.slug)
   document.documentElement.style.setProperty('--floating-copy-h', '64px')
   if (isFeaturedLanding.value && weeklyPicks.value.length > 0) {
     trackEvent('pool_weekly_view', {
@@ -489,7 +584,8 @@ onBeforeUnmount(() => {
           v-for="p in visibleWeeklyPicks"
           :key="`weekly-${p.id}`"
           :place="p"
-          @add="(pl) => startAdd(pl, 'featured')"
+          :picked="pickedIdSet.has(p.id)"
+          @add="(pl) => togglePocket(pl, 'featured')"
         />
       </div>
 
@@ -632,7 +728,8 @@ onBeforeUnmount(() => {
               :key="p.id"
               :place="p"
               :weekly-badge="slimBadgeFor(p)"
-              @add="(pl) => startAdd(pl, 'slim')"
+              :picked="pickedIdSet.has(p.id)"
+              @add="(pl) => togglePocket(pl, 'slim')"
             />
           </div>
         </section>
@@ -650,7 +747,8 @@ onBeforeUnmount(() => {
             :key="p.id"
             :place="p"
             :weekly-badge="slimBadgeFor(p)"
-            @add="(pl) => startAdd(pl, 'slim')"
+            :picked="pickedIdSet.has(p.id)"
+            @add="(pl) => togglePocket(pl, 'slim')"
           />
         </div>
       </section>
@@ -698,9 +796,34 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <!-- 底部導流列：改為 sticky bottom-0，滑到底自然隨容器結束露出頁尾，不蓋住最後一張卡與頁尾連結 -->
+    <!-- 底部互動口袋列：已勾選店家時一鍵排順路行程；未勾選時保留原本導流按鈕 -->
     <div class="sticky bottom-0 z-20 -mx-5 mt-8 border-t border-[#3D2C24]/20 bg-[#FAF8F3]/95 px-5 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:px-8">
-      <div class="mx-auto flex max-w-5xl justify-center">
+      <div v-if="pickedPlaces.length > 0" class="mx-auto flex max-w-5xl items-center justify-between gap-3">
+        <button
+          type="button"
+          class="min-w-0 flex-1 text-left"
+          @click="quickPlanOpen = true"
+        >
+          <span class="inline-flex items-center gap-1.5 text-label font-bold text-[#3D2C24]">
+            <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#5E806C] px-1.5 font-mono-num text-mini font-bold text-white">
+              {{ pickedPlaces.length }}
+            </span>
+            <span>已放口袋</span>
+          </span>
+          <span class="block truncate text-mini text-[#736862]">
+            {{ pocketPreviewNames }}
+          </span>
+        </button>
+        <button
+          type="button"
+          data-testid="pool-pocket-generate"
+          class="btn-ink doodle-press h-10 shrink-0 px-4 text-label"
+          @click="quickPlanOpen = true"
+        >
+          排成順路行程 →
+        </button>
+      </div>
+      <div v-else class="mx-auto flex max-w-5xl justify-center">
         <NuxtLink
           :to="bottomCtaHref"
           data-testid="pool-bottom-cta"
@@ -712,12 +835,17 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <PoolAddToTripSheet
-      :open="Boolean(addingPlace)"
-      :place-name="addingPlace?.name || ''"
-      :place-city-id="addingPlace?.cityId || ''"
-      @close="addingPlace = null"
-      @pick="pickTripForPlace"
+    <PoolQuickPlanSheet
+      :open="quickPlanOpen"
+      :slug="props.slug"
+      :city-name="city?.cityName || props.slug"
+      :picked-places="pickedPlaces"
+      :generating="quickGenerating"
+      @close="quickPlanOpen = false"
+      @remove="removeFromPocket"
+      @clear="clearPocket"
+      @generate="handleQuickGenerate"
+      @add-to-existing="addPocketToExistingTrip"
     />
 
     <PoolSubmitSheet
