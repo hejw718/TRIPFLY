@@ -124,6 +124,10 @@ const TICKET_ESTIMATE_TWD: Record<string, number> = {
   'busan-running-man': 440,
   'busan-songdo-laser-arena': 350,
   'busan-samjeong-laser-arena': 350,
+  // Spa Land 成人 ₩26,000、ibgogage 韓服 ₩12,000、Flipbook 1 本 ₩15,000（2 張 Pass 換 1 本）
+  'busan-spa-land': 600,
+  'busan-ibgogage': 280,
+  'busan-flipbook-studio': 350,
   'seoul-gyeongbokgung': 70,
   'seoul-namsan-tower': 480,
   'seoul-lotte-world': 1350,

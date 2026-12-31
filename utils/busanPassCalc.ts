@@ -45,7 +45,7 @@ const BIG5_GROUP_A = new Set([
   'busan-club-d-oasis',
   'busan-lotte-world',
   'busan-skyline-luge',
-  'busan-shinsegae',
+  'busan-spa-land',
 ])
 
 /** 試算可勾的站：Pass 涵蓋清單扣掉天空膠囊列車（Pass 只含地面海岸列車） */

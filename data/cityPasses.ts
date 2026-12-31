@@ -11,7 +11,9 @@ const BASE_CITY_PASSES: Record<BaseCityId, ItineraryPassItem[]> = {
       coveredPlaceIds: [
         'busan-songdo-cable',
         'busan-blueline-mipo',
-        'busan-shinsegae',
+        'busan-spa-land',
+        'busan-ibgogage',
+        'busan-flipbook-studio',
         'busan-songdo-laser-arena',
         'busan-arte-museum',
         'busan-cheongsapo-beach-train',

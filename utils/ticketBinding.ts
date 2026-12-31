@@ -142,9 +142,12 @@ const ATTRACTION_COVERAGE: Array<{
       'busan-skyline-luge',
       'busan-songdo-laser-arena',
       'busan-x-the-sky',
+      'busan-spa-land',
+      'busan-ibgogage',
+      'busan-flipbook-studio',
     ],
     namePattern:
-      /松島.*纜車|龍宮雲橋|海岸列車|X the SKY|樂天世界|Spa Land|汗蒸幕|ARTE|Running Man|Skyline Luge|斜坡滑車|雷射/i,
+      /松島.*纜車|龍宮雲橋|海岸列車|X the SKY|樂天世界|Spa Land|汗蒸幕|ARTE|Running Man|Skyline Luge|斜坡滑車|雷射|ibgogage|韓服體驗|Flipbook|手翻書/i,
   },
   {
     passPattern: /discover seoul/i,
