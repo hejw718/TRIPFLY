@@ -186,7 +186,7 @@ const nonDefaultModeLabel = () =>
       class="text-mini sm:text-desc hidden h-8 shrink-0 whitespace-nowrap rounded-full px-2.5 text-[#736862] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24] sm:inline-flex sm:items-center"
       @click="$emit('add-day')"
     >
-      + 新增一天
+      ＋ 新增一天
     </button>
   </div>
 

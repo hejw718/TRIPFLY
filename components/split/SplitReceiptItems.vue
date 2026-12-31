@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 收據逐項分：每一項點選是誰的（預設大家分），稅／服務費／折扣（總額跟各項合計的差）按比例攤。
 // 品名顯示中文、下面小字留原文，看得懂外文的人對得上收據。
 import { computed, ref } from "vue";
@@ -114,7 +115,7 @@ const fmtShare = (n: number) => (wholeOnly.value ? Math.round(n) : fmt(n)).toLoc
           :aria-label="`第 ${i + 1} 項金額`"
           @input="patch(i, { amount: ($event.target as HTMLInputElement).value })"
         />
-        <button type="button" class="text-desc shrink-0 rounded-full px-1.5 py-1 text-[#736862] hover:text-[#9A3E20]" :aria-label="`刪除第 ${i + 1} 項`" @click="removeItem(i)">×</button>
+        <button type="button" class="btn-icon-sm btn-remove shrink-0" :aria-label="`刪除第 ${i + 1} 項`" @click="removeItem(i)"><CloseIcon /></button>
       </div>
       <p v-if="it.original" class="text-desc truncate text-[#736862]">收據上：{{ it.original }}</p>
       <div class="flex flex-wrap gap-1">

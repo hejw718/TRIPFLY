@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 「依喜好自動排」問答式：一次問一題，像有人在幫你規劃。2026-12-28 取代一整頁的表單。
 // 為什麼改：攤開成一頁十一區，手機要滑很久，第一次用的人一路滑到底直接按產生，
 // 交通、班機還是會被略過。一題一題問，每題都會看到；有預設的點一下就過。
@@ -616,7 +617,7 @@ function shortcut() {
               <div v-if="selectedWishlist.length > 0" class="flex flex-wrap gap-1.5 pt-2">
                 <span v-for="item in selectedWishlist" :key="`wish-${item.place.id}`" class="chip chip-sm">
                   <span class="chip-label">{{ item.place.name.replace(/（.*?）/g, '') }}</span>
-                  <button type="button" class="chip-remove" :aria-label="`移除${item.place.name}`" @click="removeWishlistPlace(item.place.id)">×</button>
+                  <button type="button" class="chip-remove" :aria-label="`移除${item.place.name}`" @click="removeWishlistPlace(item.place.id)"><CloseIcon :size="14" /></button>
                 </span>
               </div>
             </div>

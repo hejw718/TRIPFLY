@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 第 3 步左欄「DAY XX 使用票券」卡：當天標記的票券（已購顯示憑證、未購顯示票價）
 // 與右上角收合的整趟「全部票券夾」。從 pages/planner/[id].vue 拆出；每列狀態由頁面算好傳入。
 import type { ItineraryPassItem } from "~/types/travel";
@@ -105,12 +106,10 @@ const showAll = defineModel<boolean>("showAll", { required: true });
             <button
               v-if="!readonly"
               type="button"
-              class="shrink-0 text-[#736862] hover:text-[#B84A27] btn-h-sm btn-icon-sm"
+              class="btn-icon-sm btn-remove shrink-0"
               aria-label="取消標記此套票"
               @click.prevent="emit('unmark', pass.id)"
-            >
-              ×
-            </button>
+            ><CloseIcon /></button>
           </div>
         </template>
       </div>

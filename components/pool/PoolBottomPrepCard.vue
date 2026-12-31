@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 景點餐廳清單頁最底部的輕量行前準備卡：
 // 全頁只出現這 1 張、不插在餐廳清單中間，視覺與上方投稿提示卡同級低調。
 import { computed, ref } from 'vue'
@@ -73,12 +74,10 @@ function onTrack(provider: AffiliateProvider, kind: 'esim' | 'hotel') {
       </div>
       <button
         type="button"
-        class="shrink-0 rounded-full px-2 py-0.5 text-mini text-[#A89C90] hover:bg-[#F2EFE9] hover:text-[#3D2C24]"
+        class="btn-icon-sm btn-remove shrink-0"
         aria-label="收起行前準備提示"
         @click="dismissed = true"
-      >
-        ✕
-      </button>
+      ><CloseIcon /></button>
     </div>
 
     <div

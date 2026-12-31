@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import { computed } from "vue";
 import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import {
@@ -247,14 +248,12 @@ const isChecked = (index: number) => props.stays.some((s) => s.region === index)
           </span>
           <button
             type="button"
-            class="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[#A89C90]"
+            class="btn-icon-sm btn-remove shrink-0"
             :class="row.isOutRegion ? 'opacity-25' : 'hover:text-[#736862]'"
             :disabled="row.isOutRegion"
             :aria-label="`移除${row.label}`"
             @click="removeStay(row.region)"
-          >
-            ✕
-          </button>
+          ><CloseIcon /></button>
         </div>
       </div>
 

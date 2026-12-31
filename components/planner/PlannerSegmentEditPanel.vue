@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 「編輯交通段」抽屜內容：交通方式、移動分鐘、空檔、導航、插入、套票標記。
 // 從 pages/planner/[id].vue 拆出；資料修改都透過事件交回頁面處理。
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
@@ -57,7 +58,7 @@ const emit = defineEmits<{
       <span v-if="pass" class="text-desc col-span-2 flex min-h-[44px] items-center gap-2 rounded-lg border border-[#4A6B5D]/40 bg-[#DCEFE0] px-3 font-medium text-[#4A6B5D]">
         <span class="min-w-0 flex-1 break-words">套票：{{ pass?.name.split("（")[0] }}</span>
         <a v-if="passUrl" :href="passUrl!" target="_blank" rel="noopener noreferrer sponsored" class="shrink-0 underline underline-offset-2">購票 <ExternalIcon /></a>
-        <button type="button" class="btn-h-sm btn-icon-sm text-[#736862]" aria-label="移除此段套票標記" @click="emit('setPass', null)">×</button>
+        <button type="button" class="btn-icon-sm btn-remove" aria-label="移除此段套票標記" @click="emit('setPass', null)"><CloseIcon /></button>
       </span>
       <button v-else-if="hasCityPasses" type="button" class="text-desc col-span-2 inline-flex items-center justify-center border border-dashed border-[#CFC3B1] bg-white px-3 py-2.5 text-[#736862]" @click="emit('togglePicker')">{{ pickerOpen ? "取消選擇" : "+ 此段使用套票" }}</button>
       <button v-if="segment?.distanceKm === 0 && segment?.minutes === 0" type="button" class="text-desc col-span-2 inline-flex items-center justify-center border border-[#DDD3C4] bg-white px-3 py-2.5 font-medium text-[#4A6B5D]" @click="emit('relocateNext')">補 Google Maps 連結</button>

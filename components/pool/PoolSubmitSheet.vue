@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 景點餐廳頁「我要投稿」抽屜：免登入、預設帶入當下城市，審核通過後顯示在該城市清單頁。
 import { ref, watch } from 'vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
@@ -121,11 +122,9 @@ async function handleSubmit() {
       <button
         type="button"
         aria-label="關閉投稿視窗"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9CFC0] bg-white text-label font-bold text-[#3D2C24] hover:border-[#3D2C24]"
+        class="btn-icon-md btn-close shrink-0"
         @click="emit('close')"
-      >
-        ✕
-      </button>
+      ><CloseIcon :size="18" /></button>
     </div>
 
     <div

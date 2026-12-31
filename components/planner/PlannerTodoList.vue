@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 代辦清單：出發前要辦的事。跟私人備註放在同一份 privateNotes，
 // 雲端另存、只給擁有者與共編者；公開頁、手冊連結、分享網址都拿不到。
 import { computed, onBeforeUnmount, ref } from "vue";
@@ -112,12 +113,10 @@ function applyTemplate() {
         </label>
         <button
           type="button"
-          class="btn-icon-sm text-desc text-[#736862] hover:bg-[#FAF8F3] hover:text-[#B84A27]"
+          class="btn-icon-sm btn-remove"
           :aria-label="`刪除「${t.text}」`"
           @click="remove(t.id)"
-        >
-          ✕
-        </button>
+        ><CloseIcon /></button>
       </li>
     </ul>
 

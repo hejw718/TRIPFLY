@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import LoadingSpinner from "~/components/ui/LoadingSpinner.vue";
 const props = defineProps<{
@@ -50,12 +51,10 @@ watch(
       <button
         ref="closeButtonRef"
         type="button"
-        class="btn-line btn-icon-sm text-body"
+        class="btn-icon-md btn-close"
         aria-label="關閉視窗"
         @click="emit('close')"
-      >
-        ×
-      </button>
+      ><CloseIcon :size="18" /></button>
     </div>
 
     <div class="text-desc flex-1 space-y-4 overflow-y-auto overscroll-contain p-5" data-scroll-lock-allow>

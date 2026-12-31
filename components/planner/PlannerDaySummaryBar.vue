@@ -15,8 +15,6 @@ const props = defineProps<{
   summary: { travelMinutes: number; totalKm: number | string; gapMinutes: number; stayHours: number | string };
   /** 可以開「調整今日」選單 */
   canAdjust: boolean;
-  /** 下方有更順順序建議卡 */
-  hasRouteSuggestion: boolean;
   /** 這天還沒定位的站數：大於 0 時不打順路分數，改提示先補定位 */
   unlocatedCount?: number;
   /** 已排站點的花費估算（每人） */
@@ -117,10 +115,8 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
       </div>
       <p class="mt-1.5">{{ dayCost.transport ? "門票、餐廳加上車資粗估，不含住宿、機票" : "只算門票和餐廳，不含交通、住宿、機票" }}</p>
     </div>
-    <p v-if="hasRouteSuggestion">
-      下方有更順的順序建議，可點「套用更順順序」一鍵調整。
-    </p>
-    <p v-else-if="summary.travelMinutes >= 180">
+    <!-- 有更順順序時推薦卡就在正下方、按鈕在卡上，這裡不再寫「可點套用」 -->
+    <p v-if="summary.travelMinutes >= 180">
       本日拉車時間較長，可考慮把遠距離景點移到不同天。
     </p>
   </div>

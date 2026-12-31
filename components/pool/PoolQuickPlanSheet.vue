@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 景點餐廳清單「口袋一鍵排行程」極簡彈窗：
 // 只問「玩幾天」，10 秒直接生出順路行程或 Q 版出門手冊；老用戶也可切換加進既有行程。
 import { computed, ref, watch } from 'vue'
@@ -74,11 +75,9 @@ const sortedExistingTrips = computed(() =>
         <button
           type="button"
           aria-label="關閉"
-          class="btn-line btn-icon-sm text-body"
+          class="btn-icon-md btn-close"
           @click="emit('close')"
-        >
-          ×
-        </button>
+        ><CloseIcon :size="18" /></button>
       </div>
 
       <div
@@ -107,12 +106,10 @@ const sortedExistingTrips = computed(() =>
               <span class="truncate">{{ poolDisplayName(place) }}</span>
               <button
                 type="button"
-                class="shrink-0 text-[#54473F] hover:text-[#3D2C24]"
+                class="btn-icon-sm btn-remove shrink-0"
                 :aria-label="`移出「${poolDisplayName(place)}」`"
                 @click="emit('remove', place.id)"
-              >
-                ×
-              </button>
+              ><CloseIcon /></button>
             </span>
           </div>
         </div>

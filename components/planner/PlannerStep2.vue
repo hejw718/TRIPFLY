@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // STEP 2：同行成員、去回程航班、住宿與租車／機場交通（自規劃器主檔拆出）
 // 只負責畫面；改資料的動作（清除航班、加飯店、清除租車…）由規劃器處理，透過事件呼叫。
 // 編輯中的開關與新增飯店暫存值留在規劃器（佔位住宿彈窗也會用），這裡用 v-model 雙向綁定。
@@ -615,12 +616,10 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               <button
                 v-if="!readonly"
                 type="button"
-                class="btn-h-sm btn-icon-sm shrink-0 text-[#736862] hover:text-[#B84A27]"
+                class="btn-icon-sm btn-remove shrink-0"
                 aria-label="移除此飯店"
                 @click="emit('removeHotelStay', stay.id)"
-              >
-                ×
-              </button>
+              ><CloseIcon /></button>
             </div>
             <div v-if="!readonly && editingStayId !== stay.id" class="flex flex-wrap items-center gap-2 pt-0.5 text-mini">
               <button
@@ -629,7 +628,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 class="font-semibold text-[#3D2C24] underline-offset-2 hover:underline"
                 @click="startEditHotelStay(stay)"
               >
-                ✏️ 編輯飯店
+                編輯飯店
               </button>
               <span class="text-[#CFC3B1]">·</span>
               <button
@@ -638,7 +637,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 class="font-semibold text-[#4A6B5D] underline-offset-2 hover:underline"
                 @click="bookingStayId = stay.id"
               >
-                🔒 {{ hotelBooking(stay.id) ? "編輯訂房資料" : "填訂房資料" }}
+                {{ hotelBooking(stay.id) ? "編輯訂房資料" : "填訂房資料" }}
               </button>
               <span class="text-[#CFC3B1]">·</span>
               <button
@@ -646,7 +645,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 class="text-[#54473F] underline-offset-2 hover:underline"
                 @click="emit('addHotelToDay', 'start', stay.place)"
               >
-                + 排本日開頭
+                ＋ 排本日開頭
               </button>
               <span class="text-[#CFC3B1]">·</span>
               <button
@@ -654,7 +653,7 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 class="text-[#54473F] underline-offset-2 hover:underline"
                 @click="emit('addHotelToDay', 'end', stay.place)"
               >
-                + 排本日結尾
+                ＋ 排本日結尾
               </button>
             </div>
 
@@ -828,9 +827,8 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                   {{ state.carRental.note }}
                 </p>
               </div>
-              <p v-else-if="!state.carRental" class="mt-0.5 text-desc text-[#736862]">
-                尚未填寫租車資訊，可查詢機場取車或填入已預訂資料。
-              </p>
+              <!-- 下面就是「查機場租車」「填寫租車」按鈕，這裡只講狀態 -->
+              <p v-else-if="!state.carRental" class="mt-0.5 text-desc text-[#736862]">還沒填</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <template v-if="!state.carRental">

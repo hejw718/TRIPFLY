@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
             {{ parsedDirectCoords.lat.toFixed(5) }}, {{ parsedDirectCoords.lng.toFixed(5) }}
           </p>
         </div>
-        <span class="font-mono-num text-mini text-[#4A6B5D] font-semibold">+ 加入</span>
+        <span class="font-mono-num text-mini text-[#4A6B5D] font-semibold">＋ 加入</span>
       </button>
       <!-- 本地精選地點 -->
       <div v-if="localMatches.length > 0">
@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
             >
               {{ item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)}m` : `${item.distanceKm.toFixed(1)} km` }}
             </span>
-            <span class="font-mono-num text-mini text-[#736862]">+ 加入</span>
+            <span class="font-mono-num text-mini text-[#736862]">＋ 加入</span>
           </div>
         </button>
       </div>
@@ -394,7 +394,7 @@ onBeforeUnmount(() => {
             >
               {{ item.distanceKm < 1 ? `${Math.round(item.distanceKm * 1000)}m` : `${item.distanceKm.toFixed(1)} km` }}
             </span>
-            <span class="font-mono-num text-mini text-[#736862]">+ 選取</span>
+            <span class="font-mono-num text-mini text-[#736862]">＋ 選取</span>
           </div>
         </button>
       </div>

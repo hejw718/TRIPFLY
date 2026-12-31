@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 
 defineProps<{
@@ -32,7 +33,7 @@ defineEmits<{
     <div data-scroll-lock-allow>
     <div class="flex items-center justify-between">
       <p class="text-card font-bold text-[#3D2C24]">調整今日</p>
-      <button type="button" class="text-[#A89C90]" aria-label="關閉" @click="$emit('close')">×</button>
+      <button type="button" class="btn-icon-md btn-close" aria-label="關閉" @click="$emit('close')"><CloseIcon :size="18" /></button>
     </div>
     <div class="mt-3 space-y-2">
       <template v-if="overfull && slimCandidates.length">

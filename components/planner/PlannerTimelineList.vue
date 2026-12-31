@@ -193,7 +193,7 @@ const emit = defineEmits<{
         class="shrink-0 border border-[#4A6B5D] bg-white hover:bg-[#4A6B5D] text-[#4A6B5D] hover:text-[#FAF8F3] font-medium px-3 transition-colors btn-h-sm"
         @click="emit('appendAirport')"
       >
-        + 補上回程機場
+        ＋ 補上回程機場
       </button>
     </div>
   </div>

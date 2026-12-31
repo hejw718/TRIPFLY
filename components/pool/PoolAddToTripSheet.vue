@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 站點總覽「加進我的行程」：選要加到哪一份行程。
 // 行程清單只在這台裝置的 localStorage（listMyTrips 與 /my-trips 同一份掃描），
 // 所以整個面板是 client-only，SSR 階段不渲染任何行程。
@@ -55,7 +56,7 @@ const sorted = computed(() =>
           <h2 class="text-card font-bold text-[#3D2C24]">加進我的行程</h2>
           <p class="mt-0.5 text-desc text-[#736862]">把「{{ placeName }}」加到哪一份？</p>
         </div>
-        <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="emit('close')">×</button>
+        <button type="button" aria-label="關閉" class="btn-icon-md btn-close" @click="emit('close')"><CloseIcon :size="18" /></button>
       </div>
 
       <p v-if="loaded && !sorted.length" class="text-desc rounded-xl bg-[#FAF8F3] px-4 py-3 text-[#736862]">

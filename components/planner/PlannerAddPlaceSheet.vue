@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
 import type { CityId, Place } from "~/types/travel";
@@ -30,7 +31,7 @@ defineEmits<{
 <BottomSheet  :open="open" label="新增地點" panel-class="flex h-[88dvh] flex-col overflow-hidden sm:h-[min(88dvh,46rem)] sm:max-w-lg" @close="$emit('close')">
     <div class="flex shrink-0 items-center justify-between px-5 py-4">
       <h3 class="text-card font-bold text-[#3D2C24]">加景點{{ insertIdx > 0 && insertIdx < dayPlacesCount ? `（第 ${insertIdx} 站之後）` : '' }}</h3>
-      <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="$emit('close')">×</button>
+      <button type="button" aria-label="關閉" class="btn-icon-md btn-close" @click="$emit('close')"><CloseIcon :size="18" /></button>
     </div>
     <div class="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-6">
       <div class="flex shrink-0 flex-wrap gap-2">

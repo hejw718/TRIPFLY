@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 const OwnedPassSourceForm = defineAsyncComponent(() => import("~/components/planner/OwnedPassSourceForm.vue"));
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
@@ -40,7 +42,7 @@ defineEmits<{
         <h2 class="text-section font-editorial font-bold text-[#3D2C24]">票券試算</h2>
         <p class="text-desc text-[#736862] mt-0.5">依你排好的行程交通試算，看看哪張券划算。</p>
       </div>
-      <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-[#54473F]" @click="$emit('close')">×</button>
+      <button type="button" aria-label="關閉" class="btn-icon-md btn-close shrink-0" @click="$emit('close')"><CloseIcon :size="18" /></button>
     </div>
     <div data-scroll-lock-allow class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-6">
       <p v-if="trial.rows.length === 0" class="text-desc text-[#736862]">
@@ -71,10 +73,10 @@ defineEmits<{
         <button
           v-if="row.coveredCount > 0"
           type="button"
-          class="text-desc font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+          class="text-desc inline-flex items-center gap-1 font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
           :aria-expanded="expandedPassDetailIds.has(row.pass.id)"
           @click="$emit('toggle-detail', row.pass.id)"
-        >涵蓋 {{ row.coveredCount }} {{ row.coveredStops.length > 0 ? '站' : '段移動' }}・{{ expandedPassDetailIds.has(row.pass.id) ? '收合明細 ▴' : '點擊查看明細 ▾' }}</button>
+        >涵蓋 {{ row.coveredCount }} {{ row.coveredStops.length > 0 ? '站' : '段移動' }}<ChevronIcon :open="expandedPassDetailIds.has(row.pass.id)" /></button>
         <div v-if="expandedPassDetailIds.has(row.pass.id) && row.coveredStops.length > 0" class="text-desc rounded-xl bg-[#FAF8F3] px-3 py-2 text-[#736862]">
           <p>{{ row.coveredStops.map((stop) => `D${stop.dayNumber} ${stop.name}`).join('・') }}</p>
         </div>

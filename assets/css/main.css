@@ -177,6 +177,23 @@ textarea::placeholder {
 .btn-icon-sm { width: 36px; height: 36px; min-width: 36px; max-width: 36px; min-height: 36px; max-height: 36px; }
 .btn-icon-md { width: 44px; height: 44px; min-width: 44px; max-width: 44px; min-height: 44px; max-height: 44px; }
 
+/* 關閉／移除按鈕全站兩種（2026-12-31），圖示一律用 components/ui/CloseIcon.vue：
+ *   .btn-close  關掉整個面板／視窗：44px 正圓白底細框，圖示 18px
+ *   .btn-remove 刪掉清單一項、關掉一則提示：36px 正圓無框，圖示 16px
+ * 尺寸沿用 .btn-icon-md / .btn-icon-sm，這裡只管顏色與框。 */
+.btn-close {
+  border: 1px solid rgb(61 44 36 / 0.25);
+  background-color: #ffffff;
+  color: #3d2c24;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.btn-close:hover { background-color: #f2efe9; border-color: rgb(61 44 36 / 0.5); }
+.btn-remove {
+  color: #736862;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+.btn-remove:hover { background-color: #f2efe9; color: #3d2c24; }
+
 /* chip 內的移除 ×：巢狀在 36px chip 裡，用小正圓（例外尺寸） */
 .chip-remove {
   display: inline-flex;

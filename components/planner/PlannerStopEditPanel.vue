@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 「編輯站點」抽屜內容：衝突提醒置頂 → 時間控制 → 單張地點資訊卡 → 換附近清單 →
 // 進階編輯（餐別・備註・改名預設收合）→ 票券／補定位 → 底部無框工具列。
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
@@ -67,7 +69,6 @@ const emit = defineEmits<{
   clearTicket: [];
   updateTicket: [patch: Partial<PlaceTicketInfo>];
   toggleRelocate: [];
-  closeRelocate: [];
   relocateQuery: [text: string, mode: "auto" | "address"];
   toggleLock: [];
   move: [direction: -1 | 1];
@@ -132,7 +133,7 @@ const advancedSummary = computed(() => {
         <span class="text-mini mb-1 block text-[#736862]">指定開始時間（留空自動）</span>
         <span class="flex items-center gap-1">
           <Time24Input :model-value="startOverride" placeholder="自動計算" class="input input-sm w-full" aria-label="指定開始時間" @update:model-value="emit('setStartOverride', $event)" />
-          <button v-if="startOverride" type="button" class="shrink-0 px-1 text-[#A89C90]" aria-label="清除指定開始時間" @click="emit('setStartOverride', '')">×</button>
+          <button v-if="startOverride" type="button" class="btn-icon-sm btn-remove shrink-0" aria-label="清除指定開始時間" @click="emit('setStartOverride', '')"><CloseIcon /></button>
         </span>
       </label>
       <label class="block">
@@ -223,7 +224,8 @@ const advancedSummary = computed(() => {
           @click="emit('replaceWith', alt.place.id)"
         >
           <span class="text-desc min-w-0 truncate font-medium text-[#3D2C24]">{{ alt.place.name }}</span>
-          <span class="text-mini shrink-0 font-mono-num text-[#4A6B5D]">{{ alt.km.toFixed(1) }}km · 換這家</span>
+          <!-- 標題已寫「換附近的」，每列只留距離，不再每列重複「換這家」 -->
+          <span class="text-mini shrink-0 font-mono-num text-[#4A6B5D]">{{ alt.km.toFixed(1) }}km</span>
         </button>
       </div>
     </section>
@@ -237,8 +239,9 @@ const advancedSummary = computed(() => {
         @click="showAdvancedEdit = !showAdvancedEdit"
       >
         <span class="text-desc font-semibold text-[#3D2C24]">備註・餐別・改站名</span>
-        <span class="text-mini text-[#736862]">
-          <template v-if="advancedSummary">{{ advancedSummary }} · </template>{{ showAdvancedEdit ? "收起 ▴" : "展開 ▾" }}
+        <span class="text-mini inline-flex items-center gap-1.5 text-[#736862]">
+          <template v-if="advancedSummary">{{ advancedSummary }}</template>
+          <ChevronIcon :open="showAdvancedEdit" />
         </span>
       </button>
 
@@ -348,16 +351,13 @@ const advancedSummary = computed(() => {
 
       <!-- 單站補定位面板 -->
       <div v-if="!readonly && relocateOpen" class="space-y-2.5 rounded-xl border border-[#DDD3C4] bg-[#F8FAFB] p-3 text-desc">
-        <div class="flex items-start justify-between gap-3">
-          <span class="min-w-0 font-medium text-[#3D2C24]">補定位：貼上 Google Maps 連結或輸入「店名＋城市」</span>
-          <button type="button" class="shrink-0 text-[#736862] hover:text-[#3D2C24]" @click="emit('closeRelocate')">關閉</button>
-        </div>
+        <!-- 輸入框提示已寫「貼 Google Maps 連結或店名＋城市」，上方按鈕已是「收合定位」：不再另放標題與「關閉」 -->
         <div class="flex flex-col sm:flex-row gap-2">
           <input
             v-model="relocateInputText"
             type="text"
             aria-label="Google Maps 連結或店名加城市"
-            placeholder="貼上 Google Maps 連結，或輸入店名＋城市"
+            placeholder="貼 Google Maps 連結或店名＋城市"
             class="text-body input input-sm flex-1"
             @keydown.enter.prevent="emit('relocateQuery', relocateInputText, 'auto')"
           />
@@ -399,11 +399,11 @@ const advancedSummary = computed(() => {
       <button type="button" class="text-desc py-1.5 font-medium text-[#736862] hover:text-[#3D2C24]" @click="emit('toggleLock')">
         {{ delayedStop?.isLocked ? '解鎖' : '鎖定' }}
       </button>
-      <button type="button" :disabled="isFirst" class="text-desc py-1.5 font-medium text-[#736862] hover:text-[#3D2C24] disabled:opacity-30" @click="emit('move', -1)">
-        ↑ 上移
+      <button type="button" :disabled="isFirst" class="text-desc py-1.5 font-medium text-[#736862] hover:text-[#3D2C24] disabled:opacity-30" aria-label="上移" @click="emit('move', -1)">
+        <span class="text-card" aria-hidden="true">↑</span>
       </button>
-      <button type="button" :disabled="isLast" class="text-desc py-1.5 font-medium text-[#736862] hover:text-[#3D2C24] disabled:opacity-30" @click="emit('move', 1)">
-        ↓ 下移
+      <button type="button" :disabled="isLast" class="text-desc py-1.5 font-medium text-[#736862] hover:text-[#3D2C24] disabled:opacity-30" aria-label="下移" @click="emit('move', 1)">
+        <span class="text-card" aria-hidden="true">↓</span>
       </button>
       <button type="button" class="text-desc py-1.5 font-semibold text-[#B84A27] hover:opacity-80" @click="emit('remove')">
         移除

@@ -376,7 +376,7 @@ const headerTransportKind = computed(() =>
             </div>
           </div>
           <p v-else class="text-xs text-[#3E3A39]/75 pt-1">
-            尚未填寫班機資訊，可回到工作台上方「FLIGHT · 機票」卡片補充。
+            還沒填班機資訊
           </p>
         </div>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 攻略頁「把這天加到我的行程」：選一份自己的行程（同目的地排前面），
 // 到規劃器裡再選放第幾天、取代或接在後面；也可以只用這天開新行程。
 import { computed, ref, watch } from "vue";
@@ -66,7 +67,7 @@ watch(() => props.open, () => (showOther.value = false));
         <p class="text-desc mt-0.5 break-words text-[#736862]">{{ day?.title }}・{{ day?.stops.length || 0 }} 站</p>
         <p class="text-desc mt-1 text-[#736862]">選一份行程，下一步再選放第幾天、取代或接在後面。</p>
       </div>
-      <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="emit('close')">×</button>
+      <button type="button" aria-label="關閉" class="btn-icon-md btn-close" @click="emit('close')"><CloseIcon :size="18" /></button>
     </div>
 
     <div v-if="grouped.same.length" class="space-y-2">

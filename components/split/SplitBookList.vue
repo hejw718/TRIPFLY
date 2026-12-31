@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 我的帳本列表（分帳首頁）：每本一眼看到「我要給／收多少」，已結清的收進最下面。
 import { computed, onMounted, ref } from "vue";
 import type { MySplitBookWithSummary } from "~/utils/mySplitBooks";
@@ -74,7 +75,7 @@ const toneClass = { pay: "text-[#9A3E20]", receive: "text-[#4A6B5D]", done: "tex
               <span v-if="status(b)!.amount" class="text-body font-mono-num block font-bold" :class="toneClass[status(b)!.tone]">{{ status(b)!.amount }}</span>
             </span>
           </NuxtLink>
-          <button type="button" class="text-desc mr-1 shrink-0 rounded-full px-2 py-2 text-[#736862] hover:text-[#9A3E20]" :aria-label="`從我的帳本移除 ${b.title}`" @click="emit('remove', b.id)">×</button>
+          <button type="button" class="btn-icon-sm btn-remove mr-1 shrink-0" :aria-label="`從我的帳本移除 ${b.title}`" @click="emit('remove', b.id)"><CloseIcon /></button>
         </li>
       </ul>
     </component>

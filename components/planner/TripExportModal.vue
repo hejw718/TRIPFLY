@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import SeasonDecor from '~/components/planner/SeasonDecor.vue'
 import TripFullImageCard, { type ImageCardTheme } from '~/components/planner/TripFullImageCard.vue'
@@ -486,12 +487,10 @@ function handleOpenPrintPage() {
       </div>
       <button
         type="button"
-        class="text-desc h-[34px] px-3 rounded-full border border-[#DDD3C4] font-medium text-[#736862] hover:text-[#3D2C24] shrink-0"
+        class="btn-icon-md btn-close shrink-0"
         aria-label="關閉"
         @click="emit('close')"
-      >
-        關閉
-      </button>
+      ><CloseIcon :size="18" /></button>
     </div>
 
     <!-- 可捲動內容區：上方選風格；左邊動作清單（一列一件事＋小按鈕），寬螢幕右邊放圖片預覽 -->
@@ -868,11 +867,9 @@ function handleOpenPrintPage() {
           <button
             type="button"
             aria-label="關閉放大預覽"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#3D2C24]/25 bg-white text-body text-[#3D2C24] hover:bg-[#F2EFE9]"
+            class="btn-icon-md btn-close shrink-0"
             @click="zoomPreviewOpen = false"
-          >
-            ×
-          </button>
+          ><CloseIcon :size="18" /></button>
         </div>
         <div data-scroll-lock-allow class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
           <div class="mx-auto w-full max-w-[390px] overflow-hidden rounded-[22px] border-[1.5px] border-[#3D2C24] shadow-[0_4px_0_#3D2C24]">

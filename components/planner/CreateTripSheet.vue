@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 建立新行程先選方式：依喜好自動排（依同行成員＋想玩的類型＋目的地，
 // 自動產出順路行程，不是複製範本）、我已經有行程（貼上來檢查）或空白開始。
 // 手機底部彈窗、桌機置中視窗；首頁選目的地＋日期的流程不經過這裡，不多一道手續。
@@ -106,12 +107,10 @@ async function generateAutoTrip() {
       <button
         ref="closeButtonRef"
         type="button"
-        class="btn-line btn-icon-sm text-body"
+        class="btn-icon-md btn-close"
         aria-label="關閉"
         @click="close"
-      >
-        ×
-      </button>
+      ><CloseIcon :size="18" /></button>
     </div>
 
     <!-- 第一步：選建立方式 -->

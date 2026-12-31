@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 開帳本時「一起分帳的人」：一次加一位，加好的變成名字標籤（點 × 拿掉）。
 // 開新帳本頁、規劃器分帳面板共用。貼上「小明 阿花」也會自動拆開。
 import { computed, ref } from "vue";
@@ -36,7 +37,7 @@ const remove = (name: string) => { names.value = names.value.filter((n) => n !==
     <li v-for="(n, i) in names" :key="n" class="text-desc inline-flex items-center gap-1.5 rounded-full bg-[#F2EDE4] py-1 pl-1 pr-1 text-[#3D2C24]">
       <SplitAvatar :name="n" :index="i" size="sm" />
       <span>{{ n }}<span v-if="meName && n === meName" class="text-[#736862]">（我）</span></span>
-      <button type="button" class="flex h-6 w-6 items-center justify-center rounded-full text-[#736862] hover:bg-white hover:text-[#9A3E20]" :aria-label="`拿掉 ${n}`" @click="remove(n)">×</button>
+      <button type="button" class="flex h-6 w-6 items-center justify-center rounded-full text-[#736862] hover:bg-white hover:text-[#9A3E20]" :aria-label="`拿掉 ${n}`" @click="remove(n)"><CloseIcon :size="14" /></button>
     </li>
   </ul>
   <div v-if="!full" class="flex items-center gap-2">

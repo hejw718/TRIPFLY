@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 一鍵重排的提示：有指定開始時間的站先確認；已經最順（或排太滿）時直接告知。
 // 從 pages/planner/[id].vue 拆出，行為不變。
 defineProps<{
@@ -31,7 +32,7 @@ const emit = defineEmits<{
       class="text-desc bg-[#DCEFE0] border border-[#4A6B5D]/25 px-4 py-2.5 flex items-center justify-between gap-3"
     >
       <span class="text-[#4A6B5D] font-medium">{{ notice }}</span>
-      <button type="button" class="text-[#736862]" aria-label="關閉提示" @click="emit('dismissNotice')">×</button>
+      <button type="button" class="btn-icon-sm btn-remove" aria-label="關閉提示" @click="emit('dismissNotice')"><CloseIcon /></button>
     </div>
   </div>
 </template>

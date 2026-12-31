@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChevronIcon from "~/components/ui/ChevronIcon.vue";
 import AffiliateCompareButtons from "~/components/ui/AffiliateCompareButtons.vue";
 import type { TicketTrialRow } from "~/utils/ticketTrial";
 import { passBuyWhere } from "~/utils/passBuyWhere";
@@ -72,11 +73,11 @@ const statusBadge = computed(() => {
       <template v-if="row.coveredCount > 0">
         <button
           type="button"
-          class="text-desc block text-left font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
+          class="text-desc inline-flex items-center gap-1 text-left font-medium text-[#4A6B5D] underline-offset-2 hover:underline"
           :aria-expanded="expanded"
           @click="$emit('toggle-detail')"
         >
-          涵蓋 {{ row.coveredCount }} {{ row.coveredStops.length > 0 ? "站" : "段移動" }}・{{ expanded ? "收合明細 ▴" : "點擊查看明細 ▾" }}
+          涵蓋 {{ row.coveredCount }} {{ row.coveredStops.length > 0 ? "站" : "段移動" }}<ChevronIcon :open="expanded" />
         </button>
         <div
           v-if="expanded"

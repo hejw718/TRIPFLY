@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 出門手冊「換樣子」面板：5 款主打風格＋季節裝飾收在同一個 Bottom Sheet
 import BottomSheet from '~/components/ui/BottomSheet.vue'
 import SeasonDecor from '~/components/planner/SeasonDecor.vue'
@@ -34,7 +35,7 @@ const THEME_THUMB_IMAGE: Partial<Record<TripThemeId, string>> = {
     <div class="px-5 pt-1" data-testid="handbook-style-sheet">
       <div class="flex items-center justify-between gap-3">
         <h2 class="text-card font-bold text-[#3D2C24]">換樣子</h2>
-        <button type="button" aria-label="關閉" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-[#54473F]" @click="emit('close')">×</button>
+        <button type="button" aria-label="關閉" class="btn-icon-md btn-close shrink-0" @click="emit('close')"><CloseIcon :size="18" /></button>
       </div>
 
       <p class="mt-3 text-label font-semibold text-[#54473F]">手冊風格</p>

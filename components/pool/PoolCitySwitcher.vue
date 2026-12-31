@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 換城市是導覽不是篩選：麵包屑與大標已經寫了現在在哪，所以做成大標旁的一個下拉，
 // 21 個城市放抽屜裡挑，頁面不會被推下去。以前攤成 8 個 chip ＋「顯示全部」
 // 佔掉四分之一屏，第一張卡片被擠到摺線以下。
@@ -38,7 +39,7 @@ const keepQuery = computed(() => {
             <h2 class="text-card font-bold text-[#3D2C24]">換一個城市</h2>
             <p class="mt-0.5 text-desc text-[#736862]">數字是那個城市收錄的地點數。</p>
           </div>
-          <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="open = false">×</button>
+          <button type="button" aria-label="關閉" class="btn-icon-md btn-close" @click="open = false"><CloseIcon :size="18" /></button>
         </div>
         <nav
           aria-label="城市"

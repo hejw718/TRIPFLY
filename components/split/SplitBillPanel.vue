@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 分帳本畫面（模組）：獨立頁 /split/[id] 與規劃器的「分帳」面板共用。
 // 版面：總覽卡（總花費＋我要給／收多少）→ 帳目｜結算 兩個分頁 → 底部固定「拍收據／記一筆」。
 // 記帳表單、成員都開在 Bottom Sheet，主畫面只放看的東西。
@@ -192,7 +193,7 @@ watch(() => [props.bookId, props.editKey], () => {
         <span class="h-2 w-2 shrink-0 rounded-full bg-[#4A6B5D]" aria-hidden="true"></span>
         <span class="min-w-0 flex-1">{{ notice }}</span>
         <button v-if="tab !== 'list'" type="button" class="shrink-0 font-medium underline-offset-2 hover:underline" @click="tab = 'list'">看帳目</button>
-        <button type="button" class="-my-1 -mr-1 shrink-0 rounded-full px-2 py-1 text-[#736862] hover:text-[#3D2C24]" aria-label="關掉提醒" @click="notice = ''">×</button>
+        <button type="button" class="btn-icon-sm btn-remove -my-1 -mr-1 shrink-0" aria-label="關掉提醒" @click="notice = ''"><CloseIcon /></button>
       </div>
 
       <!-- 分頁 -->

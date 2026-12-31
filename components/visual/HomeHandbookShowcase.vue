@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from '~/components/ui/CloseIcon.vue'
 // 首頁第一屏主視覺：深墨青文創展示檯（構圖 A）
 // 橫排展示 5 款原汁原味的出門手冊成品圖（立體手工剪紙、航空明信片、日系電影劇照、雙段登機證、極簡細線折頁），
 // 點任一張透過 BottomSheet 放大檢視原尺寸成品，並可直接帶入建立行程。
@@ -437,11 +438,9 @@ function startWithPoster() {
           <button
             type="button"
             aria-label="關閉預覽"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#3D2C24]/25 bg-white text-body text-[#3D2C24] hover:bg-[#F2EFE9]"
+            class="btn-icon-md btn-close shrink-0"
             @click="previewPoster = null"
-          >
-            ×
-          </button>
+          ><CloseIcon :size="18" /></button>
         </div>
         <div data-scroll-lock-allow class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
           <!-- 直接以站內真實精選行程渲染完整多天出門手冊成品（上下可滑看完整行程） -->

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 // 規劃器「切換行程」彈窗：以全站統一的 BottomSheet 取代舊浮動下拉，
 // 行程多時附即時搜尋框，底部雙按鈕並排，讓清單一次能看更多筆且不遮擋頁面。
 import { computed, ref, watch } from "vue";
@@ -67,11 +68,9 @@ function handleDelete(id: string) {
       <button
         type="button"
         aria-label="關閉行程切換"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#D9CFC0] bg-white text-label font-bold text-[#3D2C24] hover:border-[#3D2C24]"
+        class="btn-icon-md btn-close shrink-0"
         @click="emit('close')"
-      >
-        ✕
-      </button>
+      ><CloseIcon :size="18" /></button>
     </div>
 
     <!-- 行程 5 份以上時顯示即時搜尋框 -->

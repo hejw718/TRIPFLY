@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import { reactive } from "vue";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
 import PlaceAutocomplete from "~/components/place/PlaceAutocomplete.vue";
@@ -54,7 +55,7 @@ const kmText = (km: number) => (km < 1 ? `${Math.round(km * 1000)} 公尺` : `${
         <h3 class="text-card font-bold text-[#3D2C24]">許願池</h3>
         <p class="text-desc mt-0.5 text-[#736862]">大家把想去的地方丟進來，看到喜歡的按「我也想去」。最多人想去的，再一鍵排進行程。</p>
       </div>
-      <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#DDD3C4] text-[#736862]" @click="emit('close')">×</button>
+      <button type="button" aria-label="關閉" class="btn-icon-md btn-close shrink-0" @click="emit('close')"><CloseIcon :size="18" /></button>
     </div>
 
     <!-- 還沒存到雲端：許願池要共編連結才能多人一起用 -->

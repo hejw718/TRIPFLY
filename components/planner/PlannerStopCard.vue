@@ -173,7 +173,10 @@ const noteLines = computed(() => toNoteLines(props.note))
           </h3>
           <!-- 暫定住宿也要露出備註：抵達日的「先到住宿寄放行李」說明這 30 分鐘在做什麼 -->
           <div v-if="isPlaceholder && noteLines.length" class="text-desc w-full text-[#736862]"><p v-for="(line, i) in noteLines" :key="i">{{ line }}</p></div>
-          <p v-if="isPlaceholder" class="text-desc w-full text-[#736862]">點此填入你的飯店，路線與時間會更準</p>
+          <!-- 佔位飯店：直接給「填入飯店」按鈕，不再寫「點此填入」叫人去點站名 -->
+          <template v-if="isPlaceholder">
+            <button v-if="!readonly" type="button" class="btn-line btn-h-sm px-3.5" data-testid="placeholder-hotel-fill" @click="$emit('open-placeholder')">填入飯店</button>
+          </template>
           <!-- 備註優先於簡介：回程機場卡要講報到、樂園卡講午餐園內，不要沿用去程入境文案 -->
           <div v-else-if="noteLines.length" class="text-desc w-full text-[#736862]"><p v-for="(line, i) in noteLines" :key="i">{{ line }}</p></div>
           <p v-else-if="place.summary && !place.summary.includes('座標暫設') && !place.summary.includes('口袋地點')" class="text-desc w-full text-[#736862]">{{ place.summary }}</p>
@@ -232,7 +235,8 @@ const noteLines = computed(() => toNoteLines(props.note))
         <slot />
       </div>
     </div>
-    <button v-if="!readonly" type="button" class="absolute right-2 top-1.5 z-10 inline-flex min-h-[32px] items-center px-1.5 text-label font-medium text-[#A89C90] transition-colors hover:text-[#3D2C24]" @click="$emit('open', idx)">✏️ 調整</button>
+    <!-- 編輯一律用「✎」（跟交通段同一個符號），不再寫「✏️ 調整」 -->
+    <button v-if="!readonly" type="button" aria-label="調整" class="btn-icon-sm absolute right-1 top-1 z-10 text-card text-[#A89C90] transition-colors hover:bg-[#F2EFE9] hover:text-[#3D2C24]" @click="$emit('open', idx)"><span aria-hidden="true">✎</span></button>
   </div>
 </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import ExternalIcon from "~/components/ui/ExternalIcon.vue";
 import { useTripPwaManifest } from "~/composables/usePwaManifest";
 import { normalizeTicketUrl } from "~/utils/sharedLinks";
@@ -4055,11 +4056,9 @@ function onAlertAction(key: "rain-swap") {
         <button
           type="button"
           aria-label="關閉提示"
-          class="-mr-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#A89C90] transition-colors hover:text-[#3D2C24]"
+          class="btn-icon-sm btn-remove -mr-1.5 shrink-0"
           @click="guestSavePromptDismissed = true"
-        >
-          ✕
-        </button>
+        ><CloseIcon /></button>
       </div>
 
       <!-- 公開分享投稿成功通知 -->
@@ -4321,7 +4320,6 @@ function onAlertAction(key: "rain-swap") {
           :can-adjust="!isReadonly && (currentDayPlaces.length >= 3 || daySwapTargets.length > 0)"
           :day-cost="currentDayCost"
           :trip-cost-twd="tripCostTwd"
-          :has-route-suggestion="routeSuggestion.hasImprovement && !routeSuggestionDismissed && !isReadonly"
           :unlocated-count="unlocatedStopIndices.length"
           @adjust="showAdjustDaySheet = true"
           @locate="locateFirstUnlocatedStop"
@@ -4593,7 +4591,7 @@ function onAlertAction(key: "rain-swap") {
                 <template v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]">{{ getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx) }}</template>
                 <template v-else-if="sheetSegmentIdx !== null">交通：{{ currentDayPlaces[sheetSegmentIdx] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx], sheetSegmentIdx) : '' }} → {{ currentDayPlaces[sheetSegmentIdx + 1] ? getStopDisplayName(currentDayPlaces[sheetSegmentIdx + 1], sheetSegmentIdx + 1) : '' }}</template>
               </h2>
-              <button type="button" aria-label="關閉" class="btn-icon-sm inline-flex shrink-0 items-center justify-center rounded-full border border-[#DDD3C4] bg-white text-[#54473F]" @click="closeEditSheet">×</button>
+              <button type="button" aria-label="關閉" class="btn-icon-md btn-close shrink-0" @click="closeEditSheet"><CloseIcon :size="18" /></button>
             </div>
 
             <div v-if="sheetStopIdx !== null && currentDayPlaces[sheetStopIdx]" data-scroll-lock-allow class="flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
@@ -5017,7 +5015,7 @@ function onAlertAction(key: "rain-swap") {
               class="text-label h-[36px] shrink-0 whitespace-nowrap rounded-full px-3 border border-dashed border-[#3D2C24]/30 text-[#736862] hover:border-[#3D2C24] hover:bg-[#F2EFE9] hover:text-[#3D2C24] transition-colors"
               @click="addDay"
             >
-              + 一天
+              ＋ 一天
             </button>
           </nav>
           <div aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#FAF8F3] to-transparent"></div>
@@ -5063,7 +5061,7 @@ function onAlertAction(key: "rain-swap") {
                 <h2 class="text-card font-bold text-[#3D2C24]">分享到行程靈感</h2>
                 <p class="text-mini mt-0.5 text-[#736862]">只公開路線與署名，私人備註、訂房與票券絕不外露</p>
               </div>
-              <button type="button" aria-label="關閉" class="btn-h-sm btn-icon-sm shrink-0 rounded-full border border-[#DDD3C4] text-[#736862]" @click="showPublishPanel = false">×</button>
+              <button type="button" aria-label="關閉" class="btn-icon-md btn-close shrink-0" @click="showPublishPanel = false"><CloseIcon :size="18" /></button>
             </div>
             <div data-scroll-lock-allow class="flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-5 pt-2.5 pb-6">
 

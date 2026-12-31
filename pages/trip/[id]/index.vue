@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import { useDayWeather } from "~/composables/useDayWeather";
 import { noteLines } from "~/utils/tipLines";
 import { WEATHER_SOURCE, isRainyDay, rainAmountText } from "~/utils/dayWeather";
@@ -1516,7 +1517,7 @@ onBeforeUnmount(() => {
 
             <!-- 非目前／下一站只留一顆調整鈕，其餘收進抽屜 -->
             <div v-if="delayedStops[idx] && !isFocusStop(idx)" class="flex justify-end pt-1 border-t border-[#F0F4F7]">
-              <button type="button" class="rounded-full border border-[#D7E1E8] bg-[#F4F7F9] px-3 text-mini text-[#566C7C] h-9" @click="stopSheetIdx = idx">✏️ 調整</button>
+              <button type="button" aria-label="調整" class="btn-icon-sm border border-[#D7E1E8] bg-[#F4F7F9] text-body text-[#566C7C]" @click="stopSheetIdx = idx"><span aria-hidden="true">✎</span></button>
             </div>
             <!-- 目前／下一站：延誤順延與鎖定快捷鍵 -->
             <div v-if="delayedStops[idx] && isFocusStop(idx)" class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0F4F7] text-mini">
@@ -1528,9 +1529,10 @@ onBeforeUnmount(() => {
                     ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]'
                     : 'border-[#D7E1E8] bg-[#F4F7F9] text-[#566C7C]'
                 "
+                :aria-pressed="delayedStops[idx].isLocked"
                 @click="toggleStopLock(idx)"
               >
-                {{ delayedStops[idx].isLocked ? "🔒 已固定時間・點此取消" : "設為固定時間" }}
+                {{ delayedStops[idx].isLocked ? "✓ 固定時間" : "設為固定時間" }}
               </button>
               <template v-if="!delayedStops[idx].isLocked">
                 <button
@@ -1637,11 +1639,9 @@ onBeforeUnmount(() => {
             <button
               type="button"
               aria-label="關閉加入主畫面提示"
-              class="btn-icon-sm shrink-0 text-[#566C7C] hover:text-[#1E3240]"
+              class="btn-icon-sm btn-remove shrink-0"
               @click="dismissInstallCard"
-            >
-              ×
-            </button>
+            ><CloseIcon /></button>
           </div>
           <div
             v-if="showInstallGuide"
@@ -1686,7 +1686,7 @@ onBeforeUnmount(() => {
             <p class="mt-0.5 text-mini text-[#566C7C]">{{ delayedStops[stopSheetIdx]?.isLocked ? "已固定時間，延誤不會順延這一站" : "時間可調整，延誤會順延後續行程" }}</p>
             <p class="mt-1 text-mini text-[#385347]" data-testid="delay-local-note">只改這支手機上的時間，不會動到原本的行程</p>
           </div>
-          <button type="button" aria-label="關閉" class="h-9 w-9 inline-flex shrink-0 items-center justify-center rounded-full border border-[#D7E1E8] bg-white text-[#3C5464]" @click="stopSheetIdx = null">×</button>
+          <button type="button" aria-label="關閉" class="btn-icon-md btn-close shrink-0" @click="stopSheetIdx = null"><CloseIcon :size="18" /></button>
         </div>
         <div class="mt-4 flex flex-col gap-2">
           <template v-if="!delayedStops[stopSheetIdx]?.isLocked">
@@ -1719,7 +1719,7 @@ onBeforeUnmount(() => {
       <template v-if="state">
         <div class="flex shrink-0 items-center gap-3 px-5 pt-2 pb-3">
           <h2 class="flex-1 text-card font-bold text-[#3D2C24]">登機證與住宿</h2>
-          <button type="button" aria-label="關閉" class="btn-line btn-icon-sm text-body" @click="showLogisticsSheet = false">×</button>
+          <button type="button" aria-label="關閉" class="btn-icon-md btn-close" @click="showLogisticsSheet = false"><CloseIcon :size="18" /></button>
         </div>
         <div class="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-2" data-scroll-lock-allow>
           <BoardingPassCards
@@ -1805,11 +1805,9 @@ onBeforeUnmount(() => {
           <button
             type="button"
             aria-label="關閉"
-            class="btn-line btn-icon-sm text-body"
+            class="btn-icon-md btn-close"
             @click="ticketSheet = null"
-          >
-            ×
-          </button>
+          ><CloseIcon :size="18" /></button>
         </div>
         <div class="mt-4 space-y-3 text-desc leading-relaxed text-[#54473F]">
           <p>

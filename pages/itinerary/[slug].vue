@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CloseIcon from "~/components/ui/CloseIcon.vue";
 import { lockBodyScroll, unlockBodyScroll } from "~/composables/useBodyScrollLock";
 import { noteLines } from "~/utils/tipLines";
 import BottomSheet from "~/components/ui/BottomSheet.vue";
@@ -2130,12 +2131,10 @@ const hasSameRegionRelated = computed(() =>
         </h2>
         <button
           type="button"
-          class="btn-line btn-icon-sm text-body"
+          class="btn-icon-md btn-close"
           aria-label="關閉視窗"
           @click="showCopyModal = false"
-        >
-          ×
-        </button>
+        ><CloseIcon :size="18" /></button>
       </div>
 
       <div class="flex-1 space-y-4 overflow-y-auto overscroll-contain p-5 text-desc" data-scroll-lock-allow>
