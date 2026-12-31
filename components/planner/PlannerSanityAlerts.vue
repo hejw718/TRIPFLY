@@ -14,6 +14,8 @@ export interface SanityAlertItem {
 
 const props = defineProps<{
   alerts: SanityAlertItem[];
+  /** 嵌在當日摘要卡內時，不另外套獨立白卡外框 */
+  embedded?: boolean;
 }>();
 
 import { computed, ref } from "vue";
@@ -31,7 +33,8 @@ const emit = defineEmits<{
 <template>
   <div
     v-if="alerts.length > 0"
-    class="text-desc paper-panel scroll-mt-20 px-4 py-2"
+    class="text-desc scroll-mt-20"
+    :class="embedded ? 'mt-2 border-t border-dashed border-[#D9CFC0] pt-1.5' : 'paper-panel px-4 py-2'"
     role="alert"
     aria-live="polite"
   >

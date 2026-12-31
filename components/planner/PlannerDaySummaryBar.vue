@@ -74,6 +74,8 @@ const showDetail = defineModel<boolean>("showDetail", { required: true });
       詳情 {{ showDetail ? "▴" : "▾" }}
     </button>
   </div>
+  <!-- 合併顯示的當日注意事項（打烊、趕飛機、末班車等） -->
+  <slot name="alerts" />
   <!-- 詳情：像收據一樣一行一項，左邊項目、右邊數值靠右對齊，全部同一個字級 -->
   <div v-if="showDetail" class="text-desc mt-2 space-y-2 border-t border-[#EDE6DA] pt-2 text-[#736862]">
     <dl class="space-y-1">

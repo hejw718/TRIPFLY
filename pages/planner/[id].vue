@@ -4196,16 +4196,17 @@ function onAlertAction(key: "rain-swap") {
           </div>
         </section>
 
-        <!-- 行程合理性檢查（抽離至 PlannerSanityAlerts.vue）：
-             下方摘要條已顯示「⚠️ 排太滿（至 HH:MM）」時，不再重複跳出純深夜／凌晨白卡（除非有末班車收班風險） -->
+        <!-- 當日 0 站時若仍有提醒（例如完整天過空），單獨顯示；有站點時與下方摘要條合併成一張卡 -->
         <PlannerSanityAlerts
-          :alerts="dayOverfull ? allDayAlerts.filter((a) => a.id !== 'too-late' || a.detail.includes('收班')) : allDayAlerts"
+          v-if="currentDayPlaces.length === 0"
+          :alerts="allDayAlerts"
           @jump-stop="jumpToAlertStop"
           @action="onAlertAction"
           @remove-stop="removePlaceAt"
         />
 
-        <!-- 順路／移動單行摘要條：拉車提醒併入同一條，預設收合，詳情點開才看 -->
+        <!-- 順路／移動摘要＋當日注意事項合併成同一張卡；下方摘要條已顯示「⚠️ 排太滿（至 HH:MM）」時，
+             不再重複列純深夜／凌晨提醒（有末班車收班風險或其他問題才在下半部展開） -->
         <PlannerDaySummaryBar
           v-if="currentDayPlaces.length > 0"
           v-model:show-detail="showDaySummaryDetail"
@@ -4220,7 +4221,17 @@ function onAlertAction(key: "rain-swap") {
           :trip-cost-twd="tripCostTwd"
           :has-route-suggestion="routeSuggestion.hasImprovement && !routeSuggestionDismissed && !isReadonly"
           @adjust="showAdjustDaySheet = true"
-        />
+        >
+          <template #alerts>
+            <PlannerSanityAlerts
+              embedded
+              :alerts="dayOverfull ? allDayAlerts.filter((a) => a.id !== 'too-late' || a.detail.includes('收班')) : allDayAlerts"
+              @jump-stop="jumpToAlertStop"
+              @action="onAlertAction"
+              @remove-stop="removePlaceAt"
+            />
+          </template>
+        </PlannerDaySummaryBar>
 
         <!-- 一鍵重排：已有指定時間先提示；已是最順則直接告知 -->
         <PlannerReorderNotice
