@@ -20,6 +20,7 @@ import PlaceAutocomplete from '~/components/place/PlaceAutocomplete.vue'
 import Time24Input from '~/components/ui/Time24Input.vue'
 import CitySuggestInput from '~/components/ui/CitySuggestInput.vue'
 import FlightPresetPicker from '~/components/ui/FlightPresetPicker.vue'
+import { interestTagsWithoutStyleDuplicates, isMergedStyleChecked } from '~/data/interestTags'
 import DateRangeCalendar from '~/components/ui/DateRangeCalendar.vue'
 import TransportModePicker from '~/components/ui/TransportModePicker.vue'
 import { TRIP_CREATOR_KEY } from '~/composables/useTripCreator'
@@ -205,8 +206,10 @@ const MODE_LABEL = { transit: '大眾運輸', car: '自駕', taxi: '計程車' }
 const answers = computed<Record<StepId, string>>(() => {
   const wants: string[] = []
   if (selectedMustDoIds.value.length) wants.push(`最想做 ${selectedMustDoIds.value.length} 項`)
-  if (!mustDoOptions.value.length && !isCustomDestination.value && selectedInterestIds.value.length) wants.push(`類型 ${selectedInterestIds.value.length} 項`)
-  if (selectedStyleIds.value.length) wants.push(TRAVEL_STYLES.filter((s) => selectedStyleIds.value.includes(s.id)).map((s) => s.label).join('、'))
+  const extraTypeCount = interestTagsWithoutStyleDuplicates(cityAvailableTags.value).filter((t) => selectedInterestIds.value.includes(t.id)).length
+  if (!mustDoOptions.value.length && !isCustomDestination.value && extraTypeCount) wants.push(`類型 ${extraTypeCount} 項`)
+  const styleLabels = TRAVEL_STYLES.filter((s) => isMergedStyleChecked(s.id, selectedStyleIds.value, selectedInterestIds.value)).map((s) => s.label)
+  if (styleLabels.length) wants.push(styleLabels.join('、'))
   if (selectedWishlist.value.length) wants.push(`必去 ${selectedWishlist.value.length} 處`)
   return {
     dest: selectedCityMeta.value.shortName,
@@ -550,25 +553,23 @@ function shortcut() {
           </div>
 
           <div class="mt-4 rounded-2xl border border-[#E3DACB] bg-[#FFFDF9] p-4">
-            <!-- 上：風格偏好，影響整趟怎麼排 -->
-            <p class="text-label font-bold text-[#4A6B5D]">風格偏好 <span class="font-normal text-[#736862]">可複選</span></p>
-            <div class="-mx-4 mt-1 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-4 py-1.5 no-scrollbar">
-              <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip shrink-0 [height:32px] [min-height:32px]">
-                <input type="checkbox" :checked="selectedStyleIds.includes(style.id)" class="chip-input" @change="toggleStyle(style.id)" />
-                <span>{{ selectedStyleIds.includes(style.id) ? '✓' : '+' }}</span>
+            <!-- 上：想多排什麼（偏好，影響整趟怎麼排）。風格跟類型重複的三組只顯示風格，規則見 data/interestTags.ts；
+                 有勾選清單的城市（東京、京阪神、首爾）不另列類型，避免跟下面「一定排進去」重複 -->
+            <p class="text-label font-bold text-[#4A6B5D]">想多排什麼 <span class="font-normal text-[#736862]">可複選</span></p>
+            <div class="mt-2 flex flex-wrap gap-1.5" data-testid="wizard-prefs">
+              <label v-for="style in TRAVEL_STYLES" :key="`style-${style.id}`" class="chip [height:36px] [min-height:36px]">
+                <input type="checkbox" :checked="isMergedStyleChecked(style.id, selectedStyleIds, selectedInterestIds)" class="chip-input" @change="toggleStyle(style.id)" />
+                <span aria-hidden="true">{{ isMergedStyleChecked(style.id, selectedStyleIds, selectedInterestIds) ? '✓' : '＋' }}</span>
                 <span class="chip-label">{{ style.label }}</span>
               </label>
-            </div>
-            <div v-if="!mustDoOptions.length && !isCustomDestination" class="mt-3">
-              <p class="text-desc text-[#736862]">{{ travelMonth }} 月想玩的類型</p>
-              <div class="-mx-4 mt-1 flex flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden px-4 py-1.5 no-scrollbar">
-                <label v-for="tag in cityAvailableTags" :key="`tag-${tag.id}`" class="chip shrink-0 [height:32px] [min-height:32px]">
+              <template v-if="!mustDoOptions.length && !isCustomDestination">
+                <label v-for="tag in interestTagsWithoutStyleDuplicates(cityAvailableTags)" :key="`tag-${tag.id}`" class="chip [height:36px] [min-height:36px]">
                   <input type="checkbox" :checked="selectedInterestIds.includes(tag.id)" class="chip-input" @change="toggleInterestTag(tag.id)" />
-                  <span>{{ selectedInterestIds.includes(tag.id) ? '✓' : '+' }}</span>
+                  <span aria-hidden="true">{{ selectedInterestIds.includes(tag.id) ? '✓' : '＋' }}</span>
                   <span class="chip-label">{{ tag.label }}</span>
                   <span v-if="tag.seasonalBadge" class="badge badge-success badge-pill badge-sm">{{ tag.seasonalBadge }}</span>
                 </label>
-              </div>
+              </template>
             </div>
 
             <div class="my-4 border-t border-dashed border-[#E3DACB]" />

@@ -8,7 +8,7 @@ import SecondCityPicker from '~/components/planner/SecondCityPicker.vue'
 import TripDateRangeField from '~/components/ui/TripDateRangeField.vue'
 import TransportModePicker from '~/components/ui/TransportModePicker.vue'
 import { MULTI_CITY_MIN_DAYS, comboIdFor, comboParts, comboPartners } from '~/data/cityCombos'
-import { getAvailableInterestTags } from '~/data/interestTags'
+import { getAvailableInterestTags, interestTagsWithoutStyleDuplicates, isMergedStyleChecked, toggleMergedStyle } from '~/data/interestTags'
 import type { Place, PlannerState } from '~/types/travel'
 import {
   getDestinationTimezoneInfo,
@@ -127,21 +127,22 @@ watch(
 )
 const prefsChanged = computed(() => prefsKey() !== prefsBaseline.value)
 
-// 風格跟想玩的類型有三組其實是同一件事（購物、美食、寺廟古蹟）：這裡只顯示風格那一顆，
-// 勾風格時把對應的類型一起勾／取消，兩邊資料保持一致，排行程照舊兩邊都讀
-const STYLE_FOR_INTEREST: Record<string, string> = { shopping: 'shopping', 'local-food': 'food', 'temple-heritage': 'culture' }
-const extraInterestTags = computed(() => interestTags.value.filter((t) => !STYLE_FOR_INTEREST[t.id]))
+// 風格跟想玩的類型有三組是同一件事：只顯示風格那顆，判斷與同步規則見 data/interestTags.ts
+const extraInterestTags = computed(() => interestTagsWithoutStyleDuplicates(interestTags.value))
+const styleChecked = (styleId: string) =>
+  isMergedStyleChecked(styleId, props.state.travelStyles || [], props.state.interestIds || [])
 function toggleStyle(styleId: string) {
-  const willSelect = !props.state.travelStyles?.includes(styleId)
-  emit('toggleStyle', styleId)
-  for (const tag of interestTags.value) {
-    if (STYLE_FOR_INTEREST[tag.id] !== styleId) continue
-    if (Boolean(props.state.interestIds?.includes(tag.id)) !== willSelect) emit('toggleInterest', tag.id)
-  }
+  const styles = props.state.travelStyles || []
+  const interests = props.state.interestIds || []
+  const next = toggleMergedStyle(styleId, styles, interests, interestTags.value.map((t) => t.id))
+  const flipped = (before: readonly string[], after: readonly string[]) =>
+    [...new Set([...before, ...after])].filter((id) => before.includes(id) !== after.includes(id))
+  for (const id of flipped(styles, next.styleIds)) emit('toggleStyle', id)
+  for (const id of flipped(interests, next.interestIds)) emit('toggleInterest', id)
 }
 const prefsSummary = computed(() => {
   const labels = [
-    ...TRAVEL_STYLES.filter((st) => props.state.travelStyles?.includes(st.id)).map((st) => st.label),
+    ...TRAVEL_STYLES.filter((st) => styleChecked(st.id)).map((st) => st.label),
     ...extraInterestTags.value.filter((t) => props.state.interestIds?.includes(t.id)).map((t) => t.label),
   ]
   return labels.length ? labels.join('、') : '沒有特別偏好'
@@ -306,8 +307,8 @@ const customDestinationInfo = computed(() => {
           <template v-if="prefsOpen">
             <div class="flex flex-wrap gap-1.5">
               <label v-for="style in TRAVEL_STYLES" :key="style.id" class="chip [height:36px] [min-height:36px]">
-                <input type="checkbox" :checked="state.travelStyles?.includes(style.id)" :disabled="readonly" class="chip-input" @change="toggleStyle(style.id)" />
-                <span aria-hidden="true">{{ state.travelStyles?.includes(style.id) ? '✓' : '＋' }}</span>
+                <input type="checkbox" :checked="styleChecked(style.id)" :disabled="readonly" class="chip-input" @change="toggleStyle(style.id)" />
+                <span aria-hidden="true">{{ styleChecked(style.id) ? '✓' : '＋' }}</span>
                 <span class="chip-label">{{ style.label }}</span>
               </label>
               <label v-for="tag in extraInterestTags" :key="`interest-${tag.id}`" class="chip [height:36px] [min-height:36px]">

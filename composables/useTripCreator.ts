@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue'
-import { getAvailableInterestTags } from '~/data/interestTags'
+import { getAvailableInterestTags, toggleMergedStyle } from '~/data/interestTags'
 import { getPlaceById, getPlacesByCity } from '~/data/places'
 import { mustDoOptionsFor } from '~/data/mustDoOptions'
 import { baseAirportOptions, hotelSwitchLabels, multiBaseCityFor, regionIndexOfAirport, secondNightsRange, showsHotelSwitchOption, type BaseStay, type HotelSwitchChoice } from '~/data/multiBaseCities'
@@ -447,10 +447,16 @@ export function useTripCreator(options: UseTripCreatorOptions = {}) {
     }
   }
 
+  // 風格跟對應的類型一起勾／取消（重複的三組只顯示風格，見 data/interestTags.ts）
   function toggleStyle(id: string) {
-    selectedStyleIds.value = selectedStyleIds.value.includes(id)
-      ? selectedStyleIds.value.filter((x) => x !== id)
-      : [...selectedStyleIds.value, id]
+    const next = toggleMergedStyle(
+      id,
+      selectedStyleIds.value,
+      selectedInterestIds.value,
+      cityAvailableTags.value.map((t) => t.id),
+    )
+    selectedStyleIds.value = next.styleIds
+    selectedInterestIds.value = next.interestIds
   }
 
   function resetForm() {

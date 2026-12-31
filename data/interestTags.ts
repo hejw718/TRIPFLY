@@ -152,3 +152,42 @@ export function getAvailableInterestTags(
 export function getInterestTagById(id: string): InterestTagOption | undefined {
   return ALL_INTEREST_TAGS.find((t) => t.id === id)
 }
+
+// 「想玩的類型」裡有三個其實跟「風格」同一件事：畫面上只顯示風格那一顆，
+// 兩邊資料照舊都存、排行程照舊都讀（風格管關鍵字與步調，類型管景點標籤排序）。
+// 規劃器第 1 步與建立行程問答共用，判斷只有這一份。
+export const STYLE_FOR_INTEREST: Readonly<Record<string, string>> = {
+  shopping: 'shopping',
+  'local-food': 'food',
+  'temple-heritage': 'culture',
+}
+
+/** 類型清單扣掉跟風格重複的那幾個 */
+export function interestTagsWithoutStyleDuplicates(tags: InterestTagOption[]): InterestTagOption[] {
+  return tags.filter((t) => !STYLE_FOR_INTEREST[t.id])
+}
+
+/** 風格那顆算不算勾著：風格本身或對應的類型任一個勾了就算（建立問答預設會勾類型） */
+export function isMergedStyleChecked(styleId: string, styleIds: readonly string[], interestIds: readonly string[]): boolean {
+  if (styleIds.includes(styleId)) return true
+  return interestIds.some((id) => STYLE_FOR_INTEREST[id] === styleId)
+}
+
+/**
+ * 按一下風格：風格跟對應的類型一起勾或一起取消。
+ * availableInterestIds：這個城市、這個月份有的類型，勾的時候只補有的。
+ */
+export function toggleMergedStyle(
+  styleId: string,
+  styleIds: readonly string[],
+  interestIds: readonly string[],
+  availableInterestIds: readonly string[],
+): { styleIds: string[]; interestIds: string[] } {
+  const next = !isMergedStyleChecked(styleId, styleIds, interestIds)
+  const paired = Object.keys(STYLE_FOR_INTEREST).filter((id) => STYLE_FOR_INTEREST[id] === styleId)
+  const nextStyles = next ? [...new Set([...styleIds, styleId])] : styleIds.filter((id) => id !== styleId)
+  const nextInterests = next
+    ? [...new Set([...interestIds, ...paired.filter((id) => availableInterestIds.includes(id))])]
+    : interestIds.filter((id) => !paired.includes(id))
+  return { styleIds: nextStyles, interestIds: nextInterests }
+}
