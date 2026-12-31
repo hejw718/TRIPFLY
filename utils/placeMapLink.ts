@@ -144,10 +144,16 @@ export function buildPlaceMapLink(
   const localName = (place.localName || '').trim()
   const localAddress = (place.localAddress || '').trim()
   const cleanName = name.replace(/[（(【\[][^）)】\]]*[）)】\]]/g, '').replace(/\s+/g, ' ').trim() || name
+  // 有當地名沒地址時也要用當地名查：中文名＋座標常查不到
+  // （使用者 2026-12-31 實測「小雞布丁 Piyorin 35.1702,136.883」找不到ぴよりんshop）
   const query =
     localName && localAddress
       ? `${localName} ${localAddress}`
-      : localAddress || (hasCoords(place) ? `${cleanName} ${place.lat},${place.lng}` : cleanName)
+      : localName
+        ? hasCoords(place)
+          ? `${localName} ${place.lat},${place.lng}`
+          : localName
+        : localAddress || (hasCoords(place) ? `${cleanName} ${place.lat},${place.lng}` : cleanName)
   return {
     url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
     label: 'Google Maps',

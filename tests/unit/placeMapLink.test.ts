@@ -90,6 +90,23 @@ describe('韓國站點 Naver 連結（座標定位，不用中文名搜尋）', 
     expect(noCoords?.url).not.toContain(encodeURIComponent('手沖'))
   })
 
+  it('日本站有當地名沒地址：用當地名＋座標查，不用中文名', () => {
+    // 使用者 2026-12-31 實測：「小雞布丁 Piyorin 35.1702,136.883」Google Maps 找不到
+    const link = buildPlaceMapLink({
+      name: '小雞布丁 Piyorin', country: '日本', lat: 35.1702, lng: 136.883,
+      localName: 'ぴよりんshop',
+    })
+    expect(link?.url).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('ぴよりんshop 35.1702,136.883')}`,
+    )
+    const withAddress = buildPlaceMapLink({
+      name: '小雞布丁 Piyorin', country: '日本', lat: 35.1702, lng: 136.883,
+      localName: 'ぴよりんshop',
+      localAddress: '愛知県名古屋市中村区名駅1-1-4 JR名古屋駅 名古屋うまいもん通り広小路口',
+    })
+    expect(withAddress?.url).toContain(encodeURIComponent('ぴよりんshop 愛知県名古屋市中村区名駅1-1-4'))
+  })
+
   it('沒座標不給 App 連結，退回網頁搜尋', () => {
     expect(buildNaverAppUrl({ name: '南浦參雞湯', country: '韓國' })).toBeNull()
     expect(buildNaverAndroidIntentUrl({ name: '南浦參雞湯', country: '韓國' })).toBeNull()
