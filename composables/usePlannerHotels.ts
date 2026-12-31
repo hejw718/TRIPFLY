@@ -13,6 +13,11 @@ export function isTripHotelPlace(place: Place, state: Pick<PlannerState, "hotel"
   return Boolean(state.hotels?.some((h) => h.place.id === place.id));
 }
 
+/** 時間軸上這一站是不是 Step 2 登記的某間飯店（用住宿 id 或飯店站點 id 都認得） */
+export function findStayForPlace(stays: HotelStayItem[], placeId: string): HotelStayItem | undefined {
+  return stays.find((h) => h.id === placeId || h.place.id === placeId);
+}
+
 // 住宿：多間飯店清單（相容舊版單一 hotel 欄位）、今晚下榻、新增／移除飯店、
 // 範例佔位飯店替換（行程編輯頁用）
 export function usePlannerHotels(options: {

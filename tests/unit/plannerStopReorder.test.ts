@@ -31,6 +31,8 @@ function setup(opts: { ids?: string[]; optimized?: string[]; readonly?: boolean;
   const remaps: number[][] = []
   const showActionToast = vi.fn()
   const askConfirm = vi.fn()
+  // 還原時記下當下的站序（頁面用它把這組順序記成「已略過」）
+  const undoneAt: string[][] = []
   const api = usePlannerStopReorder({
     state,
     currentDay,
@@ -46,8 +48,9 @@ function setup(opts: { ids?: string[]; optimized?: string[]; readonly?: boolean;
     },
     showActionToast,
     askConfirm,
+    onUndoOptimized: () => undoneAt.push([...state.value.days[0].placeIds]),
   })
-  return { api, state, readonly, optimized, pushUndoSnapshot, remaps, showActionToast, askConfirm }
+  return { undoneAt, api, state, readonly, optimized, pushUndoSnapshot, remaps, showActionToast, askConfirm }
 }
 
 const notes = (s: PlannerState) => s.days[0].placeIds.map((_, i) => (s.days[0] as any).stopNotes?.[i])
@@ -118,6 +121,8 @@ describe('usePlannerStopReorder', () => {
     expect(t.state.value.days[0].placeIds).toEqual(['a', 'b', 'c', 'd'])
     expect(notes(t.state.value)).toEqual(['note-a', 'note-b', 'note-c', 'note-d'])
     expect(t.api.canUndoOptimizedOrder.value).toBe(false)
+    // 還原後才通知，記下的是原本順序：同一張推薦卡不會立刻彈回來
+    expect(t.undoneAt).toEqual([['a', 'b', 'c', 'd']])
   })
 
   it('套用後又手動改順序，就不再提供還原', () => {

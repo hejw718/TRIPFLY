@@ -12,8 +12,7 @@ import {
   isTransitPlaceholderPlace,
 } from '~/utils/routeMath'
 import { minutesToHhmm } from '~/utils/scheduleDelay'
-import { TIME_OF_DAY_RULES } from '~/utils/routeTextImport'
-import { TIME_HINT_TAG } from '~/utils/ownTripImport'
+import { timeHintMiss } from '~/utils/stopTimeIssues'
 
 export interface SanityAlert {
   id: string
@@ -309,14 +308,12 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
 
   // 3d. 原文寫的時段（早上、晚上）跟排出來的時間差太多（貼上排好的行程才有）
   places.forEach((p, idx) => {
-    const tag = (p.tags || []).find((t) => t.startsWith(TIME_HINT_TAG))
     const s = stops[idx]
-    if (!tag || !s) return
-    const label = tag.slice(TIME_HINT_TAG.length)
-    const rule = Object.values(TIME_OF_DAY_RULES).find((r) => r.label === label)
-    if (!rule) return
+    if (!s) return
     const start = s.actualStartMin
-    if (start >= rule.from && start <= rule.to) return
+    const rule = timeHintMiss(p, start)
+    if (!rule) return
+    const label = rule.label
     alerts.push({
       id: `time-hint-${idx}`,
       level: 'warn',

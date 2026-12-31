@@ -30,8 +30,8 @@ import {
   type RouteDay,
   type RouteInsertMode,
 } from "~/utils/routeDayInsert";
-import { buildRouteDaysFromText, defaultRouteTextTargets, TIME_OF_DAY_RULES } from "~/utils/routeTextImport";
-import { applyOwnTripToPlan, buildOwnTripFromText, defaultStartDateNote, resolveImportedStartDate, TIME_HINT_TAG, type OwnTripSelection } from "~/utils/ownTripImport";
+import { buildRouteDaysFromText, defaultRouteTextTargets } from "~/utils/routeTextImport";
+import { applyOwnTripToPlan, buildOwnTripFromText, defaultStartDateNote, resolveImportedStartDate, type OwnTripSelection } from "~/utils/ownTripImport";
 import { meetupLabel, meetupPlaceSuggestions, sanitizeMeetup } from "~/utils/dayMeetup";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
@@ -72,8 +72,9 @@ import SegmentModePicker from "~/components/planner/SegmentModePicker.vue";
 import SegmentModeIcon from "~/components/planner/SegmentModeIcon.vue";
 import TimelineConnector from "~/components/planner/TimelineConnector.vue";
 import { FLIGHT_TIME_PRESETS } from "~/utils/flightPresets";
-import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore, openHoursClash, parseClosedWeekdays, isClosedOnWeekday } from "~/utils/openHours";
+import { cleanOpenHours, formatOpenHoursLabel, isKoreanMonthlyClosedStore, parseClosedWeekdays, isClosedOnWeekday } from "~/utils/openHours";
 import { timeSlotWarning } from "~/utils/timeSlot";
+import { effectiveHoursClash, reorderAddsTimeIssues } from "~/utils/stopTimeIssues";
 import { displayCategoryLabel } from "~/utils/categoryLabel";
 import { countTripStops, countDayStops } from "~/utils/myTrips";
 import {
@@ -118,7 +119,7 @@ import { usePlannerStopLocks, type StopLockSnapshot } from "~/composables/usePla
 import { useAiCityPlacesLoader, usePlannerPlaceCatalog } from "~/composables/usePlannerPlaces";
 import { usePersonalTickets } from "~/composables/usePersonalTickets";
 import { usePlannerPasses } from "~/composables/usePlannerPasses";
-import { usePlannerHotels } from "~/composables/usePlannerHotels";
+import { findStayForPlace, usePlannerHotels } from "~/composables/usePlannerHotels";
 import { usePlannerFlight } from "~/composables/usePlannerFlight";
 import { usePlannerBookingImport } from "~/composables/usePlannerBookingImport";
 import { takePendingBookingImport } from "~/utils/pendingBookingImport";
@@ -153,7 +154,6 @@ import {
   inferStopMealLabel,
   isAirportPlace,
   isHotelPlace,
-  earlyArrivalGraceMin,
   returnBaseLegLabel,
   isTransitPlaceholderPlace,
   segmentTimeAccounting,
@@ -1690,11 +1690,8 @@ function getClosedDayWarning(place: Place): string | null {
 function getOpenHoursConflict(place: Place, idx: number): string | null {
   const stop = delayedStops.value[idx];
   if (!stop) return null;
-  const clash = openHoursClash(place.openHours, stop.actualStartMin, stop.actualEndMin, currentDayDateInfo.value?.month);
-  // 開門前到場排隊是正常排法（樂園、要領整理券的店），不跳「尚未開門」黃字
-  if (clash?.kind === "early" && clash.openMin - stop.actualStartMin <= earlyArrivalGraceMin(place)) {
-    return timeSlotWarning(place, stop.actualStartMin);
-  }
+  // 開門前到場排隊是正常排法（樂園、要領整理券的店），不跳「尚未開門」黃字（見 effectiveHoursClash）
+  const clash = effectiveHoursClash(place, stop.actualStartMin, stop.actualEndMin, currentDayDateInfo.value?.month);
   if (!clash) return timeSlotWarning(place, stop.actualStartMin);
   if (clash.kind === "early") {
     // 分段營業卡在中間：講「剛結束」而不是「尚未開門」（自由軒午餐 14:00 收、14:15 到）
@@ -1750,11 +1747,7 @@ function hoursClashesIfInserted(trial: Place[], insertedAt: number, day = curren
     const start = t.arrivalMin;
     const end = t.departMin;
     if (!Number.isFinite(start) || !Number.isFinite(end)) return;
-    const rawClash = openHoursClash(place.openHours, start, end, month);
-    const clash =
-      rawClash?.kind === "early" && rawClash.openMin - start <= earlyArrivalGraceMin(place)
-        ? null
-        : rawClash;
+    const clash = effectiveHoursClash(place, start, end, month);
     const slot = clash ? null : timeSlotWarning(place, start);
     if (!clash && !slot) return;
     seen[place.id] = (seen[place.id] || 0) + 1;
@@ -1917,9 +1910,7 @@ function updateStopDisplayName(index: number, value: string) {
   const place = currentDayPlaces.value[index];
   const trimmed = value.trim();
   // 若修改的是行程中已登記的飯店，直接同步更新回 Step 2 住宿與整趟各天，避免兩邊不同步
-  const matchedStay = place
-    ? allHotels.value.find((h) => h.id === place.id || h.place.id === place.id)
-    : undefined;
+  const matchedStay = place ? findStayForPlace(allHotels.value, place.id) : undefined;
   if (matchedStay && trimmed) {
     updateHotelStay(matchedStay.id, { name: trimmed });
     if (currentDay.value.stopNameOverrides && index in currentDay.value.stopNameOverrides) {
@@ -2047,9 +2038,7 @@ async function relocateStopFromQuery(
         state.value.customPlaces = [];
       }
       // 若該站是已登記的飯店，補定位時不拆副本，直接同步更新整趟該飯店的座標與 Step 2 住宿
-      const matchedHotelStay = allHotels.value.find(
-        (h) => h.id === place.id || h.place.id === place.id,
-      );
+      const matchedHotelStay = findStayForPlace(allHotels.value, place.id);
       // 若該站是內建共用 ID，或在整趟行程出現超過 1 次，先拆成這一站專屬的獨立複本再改座標，絕不影響其他站
       const isSharedOrBuiltin =
         !matchedHotelStay &&
@@ -2395,41 +2384,20 @@ const routeSuggestion = computed(() => {
   if (origRawScore >= 90 && raw.savedMinutes < 10) {
     return { ...raw, hasImprovement: false };
   }
-  // 3) 套用後若會多出新的打烊衝突或「你寫早上／晚上」時段違規，就不推薦
-  const countTimeConflicts = (list: Place[]) => {
-    const mode = currentDay.value?.transportMode || state.value.transportMode || "transit";
-    const tl = computeDayTimeline(
-      list,
-      currentDay.value?.dayNumber || 1,
-      mode,
-      state.value.flight,
-      undefined,
-      currentDay.value?.startTime,
-    );
-    let count = 0;
-    const month = currentDayDateInfo.value?.month;
-    list.forEach((p, idx) => {
-      const item = tl[idx];
-      if (!item) return;
-      const clash = openHoursClash(p.openHours, item.arrivalMin, item.departMin, month);
-      const hasOpenClash =
-        Boolean(clash) &&
-        !(clash!.kind === "early" && clash!.openMin - item.arrivalMin <= earlyArrivalGraceMin(p));
-      if (hasOpenClash || timeSlotWarning(p, item.arrivalMin)) {
-        count += 1;
-      }
-      const tag = (p.tags || []).find((t) => t.startsWith(TIME_HINT_TAG));
-      if (tag) {
-        const label = tag.slice(TIME_HINT_TAG.length);
-        const rule = Object.values(TIME_OF_DAY_RULES).find((r) => r.label === label);
-        if (rule && (item.arrivalMin < rule.from || item.arrivalMin > rule.to)) {
-          count += 1;
-        }
-      }
-    });
-    return count;
-  };
-  if (countTimeConflicts(raw.optimizedPlaces) > countTimeConflicts(currentDayPlaces.value)) {
+  // 3) 套用後若會多出新的打烊、時段或「你寫早上／晚上」衝突，就不推薦
+  //    （跟真的套用一樣，停留、指定時間、交通段設定跟著站搬，見 utils/stopTimeIssues.ts）
+  if (
+    currentDay.value &&
+    reorderAddsTimeIssues({
+      day: currentDay.value,
+      places: currentDayPlaces.value,
+      optimizedPlaces: raw.optimizedPlaces,
+      transportMode: currentDay.value.transportMode || state.value.transportMode,
+      flight: state.value.flight,
+      lockedStopIndices: lockedStopIndices.value,
+      month: currentDayDateInfo.value?.month,
+    })
+  ) {
     return { ...raw, hasImprovement: false };
   }
   return raw;
