@@ -10,6 +10,7 @@ import type { ResolvedSegmentDisplay } from "~/utils/segmentDisplay";
 defineProps<{
   idx: number;
   segment: ResolvedSegmentDisplay | null;
+  roughEstimate?: boolean;
   hasPass: boolean;
   readonly: boolean;
   accountingSuffix?: string;
@@ -61,7 +62,7 @@ defineEmits<{
         <span>{{ segment?.modeShort }}</span>
       </span>
       <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#736862] sm:order-none sm:w-auto sm:min-w-[140px] sm:flex-[1_1_140px]">
-        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
+        {{ segment?.isVerified ? "" : "約" }}{{ formatDurationShortZh(segment?.minutes || 0) }} · {{ segment?.distanceKm.toFixed(1) }}km<template v-if="roughEstimate">（尚未定位，車程粗估）</template><template v-if="segment?.stationText"> · {{ segment.stationText }}</template><template v-if="accountingSuffix">{{ accountingSuffix }}</template><template v-if="segment?.fareText"> · {{ segment?.fareText }}</template>
       </span>
       <span
         v-if="ticketLabel"

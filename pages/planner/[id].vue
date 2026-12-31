@@ -30,8 +30,8 @@ import {
   type RouteDay,
   type RouteInsertMode,
 } from "~/utils/routeDayInsert";
-import { buildRouteDaysFromText, defaultRouteTextTargets } from "~/utils/routeTextImport";
-import { applyOwnTripToPlan, buildOwnTripFromText, defaultStartDateNote, resolveImportedStartDate, type OwnTripSelection } from "~/utils/ownTripImport";
+import { buildRouteDaysFromText, defaultRouteTextTargets, TIME_OF_DAY_RULES } from "~/utils/routeTextImport";
+import { applyOwnTripToPlan, buildOwnTripFromText, defaultStartDateNote, resolveImportedStartDate, TIME_HINT_TAG, type OwnTripSelection } from "~/utils/ownTripImport";
 import { meetupLabel, meetupPlaceSuggestions, sanitizeMeetup } from "~/utils/dayMeetup";
 import PlannerAddPlaceSheet from "~/components/planner/PlannerAddPlaceSheet.vue";
 const PlannerTicketSheet = defineAsyncComponent(() => import("~/components/planner/PlannerTicketSheet.vue"));
@@ -1914,10 +1914,22 @@ function getStopDisplayName(place: Place, index: number): string {
 
 function updateStopDisplayName(index: number, value: string) {
   if (isReadonly.value || !currentDay.value) return;
+  const place = currentDayPlaces.value[index];
+  const trimmed = value.trim();
+  // 若修改的是行程中已登記的飯店，直接同步更新回 Step 2 住宿與整趟各天，避免兩邊不同步
+  const matchedStay = place
+    ? allHotels.value.find((h) => h.id === place.id || h.place.id === place.id)
+    : undefined;
+  if (matchedStay && trimmed) {
+    updateHotelStay(matchedStay.id, { name: trimmed });
+    if (currentDay.value.stopNameOverrides && index in currentDay.value.stopNameOverrides) {
+      delete currentDay.value.stopNameOverrides[index];
+    }
+    return;
+  }
   if (!currentDay.value.stopNameOverrides) {
     currentDay.value.stopNameOverrides = {};
   }
-  const trimmed = value.trim();
   if (!trimmed) {
     delete currentDay.value.stopNameOverrides[index];
   } else {
@@ -2034,9 +2046,14 @@ async function relocateStopFromQuery(
       if (!state.value.customPlaces) {
         state.value.customPlaces = [];
       }
+      // 若該站是已登記的飯店，補定位時不拆副本，直接同步更新整趟該飯店的座標與 Step 2 住宿
+      const matchedHotelStay = allHotels.value.find(
+        (h) => h.id === place.id || h.place.id === place.id,
+      );
       // 若該站是內建共用 ID，或在整趟行程出現超過 1 次，先拆成這一站專屬的獨立複本再改座標，絕不影響其他站
       const isSharedOrBuiltin =
-        Boolean(getPlaceById(place.id)) || countPlaceIdUsages(place.id) > 1;
+        !matchedHotelStay &&
+        (Boolean(getPlaceById(place.id)) || countPlaceIdUsages(place.id) > 1);
       let targetId = place.id;
       if (isSharedOrBuiltin) {
         const isolated = clonePlaceAsIndependentStop(place);
@@ -2064,6 +2081,12 @@ async function relocateStopFromQuery(
         state.value.customPlaces.splice(existingIdx, 1, updatedPlace);
       } else {
         state.value.customPlaces.push(updatedPlace);
+      }
+      if (matchedHotelStay) {
+        updateHotelStay(matchedHotelStay.id, {
+          lat: res.lat,
+          lng: res.lng,
+        });
       }
       lastRelocatedUrlByStop.set(`${currentDay.value.dayNumber}:${index}:${targetId}`, queryValue);
       // 若備註裡只是為了補定位而貼的 Google Maps 連結，定位成功後自動清掉該網址，保持卡片乾淨
@@ -2372,6 +2395,43 @@ const routeSuggestion = computed(() => {
   if (origRawScore >= 90 && raw.savedMinutes < 10) {
     return { ...raw, hasImprovement: false };
   }
+  // 3) 套用後若會多出新的打烊衝突或「你寫早上／晚上」時段違規，就不推薦
+  const countTimeConflicts = (list: Place[]) => {
+    const mode = currentDay.value?.transportMode || state.value.transportMode || "transit";
+    const tl = computeDayTimeline(
+      list,
+      currentDay.value?.dayNumber || 1,
+      mode,
+      state.value.flight,
+      undefined,
+      currentDay.value?.startTime,
+    );
+    let count = 0;
+    const month = currentDayDateInfo.value?.month;
+    list.forEach((p, idx) => {
+      const item = tl[idx];
+      if (!item) return;
+      const clash = openHoursClash(p.openHours, item.arrivalMin, item.departMin, month);
+      const hasOpenClash =
+        Boolean(clash) &&
+        !(clash!.kind === "early" && clash!.openMin - item.arrivalMin <= earlyArrivalGraceMin(p));
+      if (hasOpenClash || timeSlotWarning(p, item.arrivalMin)) {
+        count += 1;
+      }
+      const tag = (p.tags || []).find((t) => t.startsWith(TIME_HINT_TAG));
+      if (tag) {
+        const label = tag.slice(TIME_HINT_TAG.length);
+        const rule = Object.values(TIME_OF_DAY_RULES).find((r) => r.label === label);
+        if (rule && (item.arrivalMin < rule.from || item.arrivalMin > rule.to)) {
+          count += 1;
+        }
+      }
+    });
+    return count;
+  };
+  if (countTimeConflicts(raw.optimizedPlaces) > countTimeConflicts(currentDayPlaces.value)) {
+    return { ...raw, hasImprovement: false };
+  }
   return raw;
 });
 
@@ -2429,6 +2489,7 @@ const {
   remapDayIndexMaps,
   showActionToast,
   askConfirm,
+  onUndoOptimized: dismissRouteSuggestion,
 });
 
 // 計算「原本路線」每一站與往下一站的距離，並標出造成回頭折返的那一段
@@ -3605,6 +3666,12 @@ const timelineRows = computed(() =>
       ticketUrl: normalizeTicketUrl(getStopTicket(idx)?.ticketUrl),
       stayLabel: getStopStayLabel(idx),
       segment: getSegmentBetween(idx),
+      segmentRoughEstimate:
+        !isLast &&
+        (isStopUnlocated(idx) ||
+          isStopUnlocated(idx + 1) ||
+          isPlaceholderHotelPlace(place) ||
+          Boolean(currentDayPlaces.value[idx + 1] && isPlaceholderHotelPlace(currentDayPlaces.value[idx + 1]))),
       segmentHasPass: !!getSegmentPass(idx),
       segmentAccountingSuffix: getSegmentAccounting(idx)?.suffix,
       segmentTicketLabel: getSegmentTicketLabel(idx),

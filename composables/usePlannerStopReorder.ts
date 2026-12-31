@@ -21,6 +21,8 @@ export interface PlannerStopReorderOptions {
   remapDayIndexMaps: (day: PlannerDay, newOrderOldIndices: number[]) => void
   showActionToast: (message: string, canUndo?: boolean) => void
   askConfirm: (title: string, message: string, confirmLabel: string, action: () => void) => void
+  /** 使用者按「還原原本順序」後的回呼（用來略過這組不喜歡的推薦順序） */
+  onUndoOptimized?: () => void
 }
 
 export function usePlannerStopReorder(opts: PlannerStopReorderOptions) {
@@ -114,6 +116,7 @@ export function usePlannerStopReorder(opts: PlannerStopReorderOptions) {
     day.segmentOverrides = restoreMissing(day.segmentOverrides, backup.savedSegments.overrides)
     day.segmentPasses = restoreMissing(day.segmentPasses, backup.savedSegments.passes)
     optimizedUndo.value = null
+    opts.onUndoOptimized?.()
   }
 
   // 一鍵重排這一天：隨時可按，不用等建議卡出現。

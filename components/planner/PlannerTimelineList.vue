@@ -31,6 +31,8 @@ export interface TimelineRow {
   stayLabel: string;
   /** 往下一站的交通段（最後一站為 null） */
   segment: ResolvedSegmentDisplay | null;
+  /** 起終點任一站尚未定位或為佔位飯店，車程屬粗估 */
+  segmentRoughEstimate?: boolean;
   segmentHasPass: boolean;
   segmentAccountingSuffix?: string;
   segmentTicketLabel: string | null;
@@ -143,6 +145,7 @@ const emit = defineEmits<{
       <PlannerSegmentConnector
         :idx="idx"
         :segment="row.segment"
+        :rough-estimate="row.segmentRoughEstimate"
         :has-pass="row.segmentHasPass"
         :readonly="readonly"
         :accounting-suffix="row.segmentAccountingSuffix"
