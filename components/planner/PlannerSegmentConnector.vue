@@ -53,7 +53,11 @@ defineEmits<{
         :effective-mode="segment?.displayMode || 'transit'"
         @select="$emit('select-mode', idx, $event)"
       />
-      <span v-else class="text-label inline-flex min-h-[44px] min-w-0 max-w-full items-center font-semibold leading-snug text-[#385347] break-words [overflow-wrap:anywhere] sm:min-h-[36px]">
+      <span
+        v-else
+        class="text-label inline-flex min-h-[44px] max-w-full items-center font-semibold leading-snug text-[#385347] sm:min-h-[36px]"
+        :class="(segment?.modeShort || '').length <= 6 ? 'shrink-0 whitespace-nowrap' : 'min-w-0 break-words'"
+      >
         <span>{{ segment?.modeShort }}</span>
       </span>
       <span class="text-desc order-3 w-full min-w-0 break-words font-mono-num text-[#736862] sm:order-none sm:w-auto sm:min-w-[140px] sm:flex-[1_1_140px]">

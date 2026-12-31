@@ -181,12 +181,15 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
   // 2. 行程排到深夜（23:30 後）或跨午夜
   if (lastStop.actualEndMin >= 23 * 60 + 30) {
     const overMidnight = lastStop.actualEndMin >= 24 * 60
+    const startsAtAirport = Boolean(places[0] && isAirportPlace(places[0]))
+    const adjustHint = startsAtAirport ? '減少 1–2 站或縮短停留' : '減少 1–2 站或提早出發'
+    const shortTip = startsAtAirport ? '減 1–2 站或縮短停留' : '減 1–2 站或提早出發'
     alerts.push({
       id: 'too-late',
       level: 'error',
       title: overMidnight ? '排到隔天凌晨' : '排到深夜',
       detail:
-        `最後一站「${getStopDisplayName(lastPlace, places.length - 1)}」結束時間為 ${minutesToHhmm(lastStop.actualEndMin)}，建議減少 1–2 站或提早出發。` +
+        `最後一站「${getStopDisplayName(lastPlace, places.length - 1)}」結束時間為 ${minutesToHhmm(lastStop.actualEndMin)}，建議${adjustHint}。` +
         // 已經在叫你減站了，末班車併在同一則講，不另外再跳一則
         (lastTrainRisk ? `回住宿搭車約 ${formatDurationZh(returnLeg!.minutes)}，這個時間部分路線可能已收班。` : ''),
       stopIdx: stops.length - 1,
@@ -194,7 +197,7 @@ export function buildDaySanityAlerts(input: DaySanityInput): SanityAlert[] {
         { label: getStopDisplayName(lastPlace, places.length - 1), text: `${minutesToHhmm(lastStop.actualEndMin)} 才結束`, stopIdx: stops.length - 1 },
         ...(lastTrainRisk ? [{ label: '回住宿', text: `搭車約 ${formatDurationZh(returnLeg!.minutes)}，可能已收班` }] : []),
       ],
-      tip: '減 1–2 站或提早出發',
+      tip: shortTip,
     })
   } else if (lastTrainRisk && returnLeg) {
     alerts.push({

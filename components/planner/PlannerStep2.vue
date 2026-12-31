@@ -35,6 +35,19 @@ const emit = defineEmits<{
   (e: "clearFlight"): void;
   (e: "ensureFlightTime", field: "arrivalTime" | "departureTime", value: string): void;
   (e: "removeHotelStay", stayId: string): void;
+  (
+    e: "updateHotelStay",
+    stayId: string,
+    patch: {
+      name?: string;
+      address?: string;
+      lat?: number;
+      lng?: number;
+      checkInDay?: number;
+      checkOutDay?: number;
+      note?: string;
+    },
+  ): void;
   (e: "addHotelToDay", position: "start" | "end", place: Place): void;
   (e: "selectHotel", place: Place): void;
   (e: "startEditCarRental"): void;
@@ -49,6 +62,49 @@ const showCarEditor = defineModel<boolean>("showCarEditor", { default: false });
 const newHotelCheckInDay = defineModel<number>("newHotelCheckInDay", { default: 1 });
 const newHotelCheckOutDay = defineModel<number>("newHotelCheckOutDay", { default: 2 });
 const newHotelNote = defineModel<string>("newHotelNote", { default: "" });
+
+// 既有飯店原地編輯狀態（改名稱、地址、入住退房天數、備註，或重搜帶入座標）
+const editingStayId = ref<string | null>(null);
+const editHotelName = ref("");
+const editHotelAddress = ref("");
+const editHotelLat = ref<number | undefined>(undefined);
+const editHotelLng = ref<number | undefined>(undefined);
+const editHotelCheckInDay = ref(1);
+const editHotelCheckOutDay = ref(2);
+const editHotelNote = ref("");
+
+function startEditHotelStay(stay: HotelStayItem) {
+  editingStayId.value = stay.id;
+  editHotelName.value = stay.place.name || "";
+  editHotelAddress.value = stay.place.address || "";
+  editHotelLat.value = undefined;
+  editHotelLng.value = undefined;
+  editHotelCheckInDay.value = stay.checkInDay;
+  editHotelCheckOutDay.value = stay.checkOutDay;
+  editHotelNote.value = stay.note || "";
+}
+
+function applyPickedHotelToEdit(place: Place) {
+  editHotelName.value = place.name || editHotelName.value;
+  editHotelAddress.value = place.address || editHotelAddress.value;
+  editHotelLat.value = place.lat;
+  editHotelLng.value = place.lng;
+}
+
+function saveEditHotelStay() {
+  if (!editingStayId.value || !editHotelName.value.trim()) return;
+  emit("updateHotelStay", editingStayId.value, {
+    name: editHotelName.value.trim(),
+    address: editHotelAddress.value.trim(),
+    ...(typeof editHotelLat.value === "number" && typeof editHotelLng.value === "number"
+      ? { lat: editHotelLat.value, lng: editHotelLng.value }
+      : {}),
+    checkInDay: editHotelCheckInDay.value,
+    checkOutDay: editHotelCheckOutDay.value,
+    note: editHotelNote.value.trim(),
+  });
+  editingStayId.value = null;
+}
 
 const { trackEvent } = useAnalytics();
 
@@ -510,6 +566,9 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 <p class="min-w-0 break-words text-label font-bold text-[#3D2C24]">
                   {{ stay.place.name }}
                 </p>
+                <p v-if="stay.place.address" class="min-w-0 break-words text-mini text-[#736862]">
+                  {{ stay.place.address }}
+                </p>
                 <p class="font-mono-num text-mini text-[#736862]">
                   D{{ stay.checkInDay }} 入住 → D{{ stay.checkOutDay }} 退房
                   <span v-if="currentDayNumber === stay.checkOutDay" class="ml-1 font-sans font-semibold text-[#B84A27]">
@@ -563,7 +622,16 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
                 ×
               </button>
             </div>
-            <div v-if="!readonly" class="flex flex-wrap items-center gap-2 pt-0.5 text-mini">
+            <div v-if="!readonly && editingStayId !== stay.id" class="flex flex-wrap items-center gap-2 pt-0.5 text-mini">
+              <button
+                type="button"
+                data-testid="hotel-edit-button"
+                class="font-semibold text-[#3D2C24] underline-offset-2 hover:underline"
+                @click="startEditHotelStay(stay)"
+              >
+                ✏️ 編輯飯店
+              </button>
+              <span class="text-[#CFC3B1]">·</span>
               <button
                 type="button"
                 data-testid="hotel-booking-button"
@@ -588,6 +656,86 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
               >
                 + 排本日結尾
               </button>
+            </div>
+
+            <!-- 原地編輯飯店名稱、地址、入住退房天數與備註 -->
+            <div
+              v-if="!readonly && editingStayId === stay.id"
+              data-testid="hotel-edit-form"
+              class="mt-2 space-y-2.5 rounded-xl border border-[#DDD3C4] bg-white p-3"
+            >
+              <div>
+                <p class="mb-1 text-mini font-semibold text-[#54473F]">快速搜尋帶入新飯店（選填）</p>
+                <PlaceAutocomplete
+                  :city-id="state.cityId"
+                  :city-label="cityLabel"
+                  :custom-city="state.customDestination"
+                  :placeholder="`搜尋${cityLabel}飯店或貼上 Google Maps 連結...`"
+                  @select="applyPickedHotelToEdit"
+                />
+              </div>
+              <div>
+                <label class="block text-mini font-semibold text-[#54473F]">飯店名稱</label>
+                <input
+                  v-model="editHotelName"
+                  type="text"
+                  placeholder="輸入飯店名稱"
+                  class="mt-1 w-full rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-2 text-[16px] text-[#3D2C24] focus:border-[#4A6B5D] focus:bg-white focus:outline-none sm:text-desc"
+                />
+              </div>
+              <div>
+                <label class="block text-mini font-semibold text-[#54473F]">地址（選填）</label>
+                <input
+                  v-model="editHotelAddress"
+                  type="text"
+                  placeholder="輸入飯店地址"
+                  class="mt-1 w-full rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-2 text-[16px] text-[#3D2C24] focus:border-[#4A6B5D] focus:bg-white focus:outline-none sm:text-desc"
+                />
+              </div>
+              <div class="text-desc grid grid-cols-2 gap-2 font-mono-num">
+                <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-1.5 text-[#736862]">
+                  <span>入住</span>
+                  <select v-model.number="editHotelCheckInDay" class="bg-transparent font-semibold text-[#3D2C24] focus:outline-none">
+                    <option v-for="d in state.days" :key="`eci-${d.dayNumber}`" :value="d.dayNumber">
+                      D{{ d.dayNumber }}
+                    </option>
+                  </select>
+                </label>
+                <label class="flex items-center justify-between rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-1.5 text-[#736862]">
+                  <span>退房</span>
+                  <select v-model.number="editHotelCheckOutDay" class="bg-transparent font-semibold text-[#3D2C24] focus:outline-none">
+                    <option v-for="n in state.days.length" :key="`eco-${n + 1}`" :value="n + 1">
+                      D{{ n + 1 }}
+                    </option>
+                  </select>
+                </label>
+              </div>
+              <div>
+                <label class="block text-mini font-semibold text-[#54473F]">備註（選填，旅伴看得到）</label>
+                <input
+                  v-model="editHotelNote"
+                  type="text"
+                  placeholder="例如：15:00 入住、可免費寄放行李"
+                  class="mt-1 w-full rounded-xl border border-[#DDD3C4] bg-[#FAF8F3] px-3 py-2 text-[16px] text-[#3D2C24] focus:border-[#4A6B5D] focus:bg-white focus:outline-none sm:text-desc"
+                />
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  class="h-8 rounded-full border border-[#DDD3C4] bg-white px-3.5 text-mini font-semibold text-[#736862] hover:border-[#3D2C24] hover:text-[#3D2C24]"
+                  @click="editingStayId = null"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  class="h-8 rounded-full bg-[#233034] px-4 text-mini font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                  :disabled="!editHotelName.trim()"
+                  @click="saveEditHotelStay"
+                >
+                  儲存變更
+                </button>
+              </div>
             </div>
           </li>
         </ul>

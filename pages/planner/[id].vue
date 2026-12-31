@@ -1567,6 +1567,7 @@ const {
   openPlaceholderHotelSheet,
   removePlaceholderFromCurrentDay,
   setTripHotel,
+  updateHotelStay,
   removeHotelStay,
   addHotelToCurrentDay,
   isHotelNode,
@@ -4032,6 +4033,7 @@ function onAlertAction(key: "rain-swap") {
       @clear-flight="clearFlight"
       @ensure-flight-time="ensureFlightTime"
       @remove-hotel-stay="removeHotelStay"
+      @update-hotel-stay="updateHotelStay"
       @add-hotel-to-day="addHotelToCurrentDay"
       @select-hotel="setTripHotel"
       @start-edit-car-rental="startEditCarRental"
@@ -4194,9 +4196,10 @@ function onAlertAction(key: "rain-swap") {
           </div>
         </section>
 
-        <!-- 行程合理性檢查（抽離至 PlannerSanityAlerts.vue） -->
+        <!-- 行程合理性檢查（抽離至 PlannerSanityAlerts.vue）：
+             下方摘要條已顯示「⚠️ 排太滿（至 HH:MM）」時，不再重複跳出純深夜／凌晨白卡（除非有末班車收班風險） -->
         <PlannerSanityAlerts
-          :alerts="allDayAlerts"
+          :alerts="dayOverfull ? allDayAlerts.filter((a) => a.id !== 'too-late' || a.detail.includes('收班')) : allDayAlerts"
           @jump-stop="jumpToAlertStop"
           @action="onAlertAction"
           @remove-stop="removePlaceAt"

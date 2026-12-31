@@ -167,6 +167,72 @@ export function usePlannerHotels(options: {
     }
   }
 
+  function updateHotelStay(
+    stayId: string,
+    patch: {
+      name?: string;
+      address?: string;
+      lat?: number;
+      lng?: number;
+      checkInDay?: number;
+      checkOutDay?: number;
+      note?: string;
+    },
+  ) {
+    if (isReadonly.value) return;
+    if (!Array.isArray(state.value.hotels) || state.value.hotels.length === 0) {
+      if (state.value.hotel && state.value.hotel.id === stayId) {
+        state.value.hotels = [...allHotels.value];
+        state.value.hotel = undefined;
+        state.value.hotelNote = undefined;
+      } else {
+        return;
+      }
+    }
+    const target = state.value.hotels.find((h) => h.id === stayId);
+    if (!target) return;
+
+    const nextName = patch.name?.trim() || target.place.name;
+    const nextAddress = patch.address !== undefined ? patch.address.trim() || undefined : target.place.address;
+    const hasCoords =
+      typeof patch.lat === "number" &&
+      typeof patch.lng === "number" &&
+      Number.isFinite(patch.lat) &&
+      Number.isFinite(patch.lng);
+
+    target.place = {
+      ...target.place,
+      name: nextName,
+      address: nextAddress,
+      ...(hasCoords ? { lat: patch.lat!, lng: patch.lng! } : {}),
+    };
+    if (typeof patch.checkInDay === "number") {
+      target.checkInDay = Math.max(1, Math.min(state.value.days.length, patch.checkInDay));
+    }
+    if (typeof patch.checkOutDay === "number") {
+      target.checkOutDay = Math.max(target.checkInDay + 1, patch.checkOutDay);
+    }
+    if (patch.note !== undefined) {
+      target.note = patch.note.trim() || undefined;
+    }
+
+    // 同步更新 customPlaces 裡同 id 的站點，讓時間軸與地圖座標即時反映
+    if (Array.isArray(state.value.customPlaces)) {
+      const idx = state.value.customPlaces.findIndex((cp) => cp.id === target.place.id);
+      if (idx >= 0) {
+        state.value.customPlaces[idx] = {
+          ...state.value.customPlaces[idx],
+          name: target.place.name,
+          address: target.place.address,
+          lat: target.place.lat,
+          lng: target.place.lng,
+        };
+      } else {
+        state.value.customPlaces.push(target.place);
+      }
+    }
+  }
+
   function removeHotelStay(stayId: string) {
     if (isReadonly.value) return;
     const stayName =
@@ -205,6 +271,7 @@ export function usePlannerHotels(options: {
     openPlaceholderHotelSheet,
     removePlaceholderFromCurrentDay,
     setTripHotel,
+    updateHotelStay,
     removeHotelStay,
     addHotelToCurrentDay,
     isHotelNode,
