@@ -1103,7 +1103,7 @@ onBeforeUnmount(() => {
 
     <!-- 找不到行程 -->
     <div v-else-if="loadError || !state" class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-      <p class="text-base font-bold text-[#1E3240]">{{ loadError }}</p>
+      <p class="text-card font-bold text-[#1E3240]">{{ loadError }}</p>
       <NuxtLink
         to="/"
         class="btn btn-brand btn-pill font-medium btn-h-md"
@@ -1239,7 +1239,7 @@ onBeforeUnmount(() => {
       <!-- 雲端同步即時提示 -->
       <div
         v-if="syncToast"
-        class="mx-4 mt-3 rounded-xl bg-[#E3ECE6] border border-[#4A6B5D]/30 px-3.5 py-2 text-xs text-[#385347] text-center"
+        class="mx-4 mt-3 rounded-xl bg-[#E3ECE6] border border-[#4A6B5D]/30 px-3.5 py-2 text-mini text-[#385347] text-center"
       >
         {{ syncToast }}
       </div>
@@ -1370,7 +1370,7 @@ onBeforeUnmount(() => {
 
           <div
             v-if="currentDayPlaces.length === 0"
-            class="rounded-2xl bg-white border border-dashed border-[#C9D6DF] p-8 text-center text-xs text-[#566C7C]"
+            class="rounded-2xl bg-white border border-dashed border-[#C9D6DF] p-8 text-center text-desc text-[#566C7C]"
           >
             這一天尚未安排景點。
           </div>
@@ -1427,14 +1427,14 @@ onBeforeUnmount(() => {
                     {{ getStopTicketTag(place, idx) }}
                   </button>
                 </div>
-                <h3 class="min-w-0 max-w-full break-words leading-snug text-base font-bold text-[#1E3240]">
+                <h3 class="min-w-0 max-w-full break-words leading-snug text-card font-bold text-[#1E3240]">
                   {{ getStopDisplayName(place, idx) }}
                 </h3>
                 <!-- 當地語言名稱（給司機看）：站名裡已經有就不重複；地址用小一號字 -->
-                <p v-if="getStopLocalName(place, idx)" class="break-words text-base font-semibold leading-snug text-[#1E3240]">
+                <p v-if="getStopLocalName(place, idx)" class="break-words text-body font-semibold leading-snug text-[#1E3240]">
                   {{ getStopLocalName(place, idx) }}
                 </p>
-                <p v-if="place.localAddress" class="break-words text-sm leading-snug text-[#385347]">
+                <p v-if="place.localAddress" class="break-words text-desc leading-snug text-[#385347]">
                   {{ place.localAddress }}
                 </p>
                 <ShoppingCouponHint
@@ -1609,7 +1609,7 @@ onBeforeUnmount(() => {
         <!-- 存成手機 App 橫幅移到頁尾 -->
         <section
           v-if="!isStandalonePwa && !installDismissed"
-          class="rounded-full bg-[#E3ECE6] border border-[#4A6B5D]/25 pl-3 pr-1.5 py-1.5 text-xs"
+          class="rounded-full bg-[#E3ECE6] border border-[#4A6B5D]/25 pl-3 pr-1.5 py-1.5 text-mini"
           :class="showInstallGuide ? 'rounded-2xl' : ''"
         >
           <div class="flex items-center gap-2">
@@ -1682,7 +1682,7 @@ onBeforeUnmount(() => {
       <div v-if="stopSheetIdx !== null && currentDayPlaces[stopSheetIdx]" class="px-5 pt-1">
         <div class="flex items-start gap-3">
           <div class="flex-1 min-w-0">
-            <h2 class="break-words text-base font-bold text-[#1E3240]">{{ getStopDisplayName(currentDayPlaces[stopSheetIdx], stopSheetIdx) }}</h2>
+            <h2 class="break-words text-card font-bold text-[#1E3240]">{{ getStopDisplayName(currentDayPlaces[stopSheetIdx], stopSheetIdx) }}</h2>
             <p class="mt-0.5 text-mini text-[#566C7C]">{{ delayedStops[stopSheetIdx]?.isLocked ? "已固定時間，延誤不會順延這一站" : "時間可調整，延誤會順延後續行程" }}</p>
             <p class="mt-1 text-mini text-[#385347]" data-testid="delay-local-note">只改這支手機上的時間，不會動到原本的行程</p>
           </div>
@@ -1690,20 +1690,20 @@ onBeforeUnmount(() => {
         </div>
         <div class="mt-4 flex flex-col gap-2">
           <template v-if="!delayedStops[stopSheetIdx]?.isLocked">
-            <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 text-left text-sm text-[#1E3240] active:bg-[#FDF2EC]" @click="addStopDelay(stopSheetIdx, 15)">
-              <span aria-hidden="true">🕐</span>延誤 15 分鐘<span class="text-xs text-[#566C7C]">後續行程順延</span>
+            <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 text-left text-label text-[#1E3240] active:bg-[#FDF2EC]" @click="addStopDelay(stopSheetIdx, 15)">
+              <span aria-hidden="true">🕐</span>延誤 15 分鐘<span class="text-mini text-[#566C7C]">後續行程順延</span>
             </button>
-            <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 text-left text-sm text-[#1E3240] active:bg-[#FDF2EC]" @click="addStopDelay(stopSheetIdx, 30)">
-              <span aria-hidden="true">🕐</span>延誤 30 分鐘<span class="text-xs text-[#566C7C]">後續行程順延</span>
+            <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-white px-4 text-left text-label text-[#1E3240] active:bg-[#FDF2EC]" @click="addStopDelay(stopSheetIdx, 30)">
+              <span aria-hidden="true">🕐</span>延誤 30 分鐘<span class="text-mini text-[#566C7C]">後續行程順延</span>
             </button>
           </template>
-          <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border px-4 text-left text-sm" :class="delayedStops[stopSheetIdx]?.isLocked ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#1E3240]'" @click="toggleStopLock(stopSheetIdx)">
-            <span aria-hidden="true">🔒</span>{{ delayedStops[stopSheetIdx]?.isLocked ? "取消固定時間" : "設為固定時間" }}<span class="text-xs text-[#566C7C]">{{ delayedStops[stopSheetIdx]?.isLocked ? "恢復可順延" : "訂位／航班建議固定" }}</span>
+          <button type="button" class="flex h-12 w-full items-center gap-3 rounded-2xl border px-4 text-left text-label" :class="delayedStops[stopSheetIdx]?.isLocked ? 'border-[#4A6B5D] bg-[#E3ECE6] text-[#385347]' : 'border-[#D7E1E8] bg-white text-[#1E3240]'" @click="toggleStopLock(stopSheetIdx)">
+            <span aria-hidden="true">🔒</span>{{ delayedStops[stopSheetIdx]?.isLocked ? "取消固定時間" : "設為固定時間" }}<span class="text-mini text-[#566C7C]">{{ delayedStops[stopSheetIdx]?.isLocked ? "恢復可順延" : "訂位／航班建議固定" }}</span>
           </button>
-          <a v-if="isPlaceholderHotelId(currentDayPlaces[stopSheetIdx].id)" :href="`/planner/${route.params.id}?step=2`" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-sm font-medium text-[#1E3240]">
+          <a v-if="isPlaceholderHotelId(currentDayPlaces[stopSheetIdx].id)" :href="`/planner/${route.params.id}?step=2`" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-label font-medium text-[#1E3240]">
             <span aria-hidden="true">🏨</span>填入我的飯店
           </a>
-          <a v-else-if="placeMapLink(currentDayPlaces[stopSheetIdx])" :href="placeMapLink(currentDayPlaces[stopSheetIdx])?.url" target="_blank" @click="onPlaceMapClick($event, currentDayPlaces[stopSheetIdx])" rel="noopener noreferrer" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-sm font-medium text-[#1E3240]">
+          <a v-else-if="placeMapLink(currentDayPlaces[stopSheetIdx])" :href="placeMapLink(currentDayPlaces[stopSheetIdx])?.url" target="_blank" @click="onPlaceMapClick($event, currentDayPlaces[stopSheetIdx])" rel="noopener noreferrer" class="flex h-12 w-full items-center gap-3 rounded-2xl border border-[#D7E1E8] bg-[#F4F7F9] px-4 text-left text-label font-medium text-[#1E3240]">
             <span aria-hidden="true">🧭</span>在 {{ placeMapLink(currentDayPlaces[stopSheetIdx])?.label || "地圖" }} 開啟 <ExternalIcon />
           </a>
         </div>

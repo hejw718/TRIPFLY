@@ -1288,7 +1288,7 @@ const hasSameRegionRelated = computed(() =>
             {{ itinerary.travelStyle }}<template v-if="partyLabelForItinerary(itinerary)"> · {{ partyLabelForItinerary(itinerary) }}</template>
           </p>
           <h1
-            class="text-page sm:text-3xl font-black text-[#3D2C24] leading-snug tracking-tight"
+            class="text-page font-black text-[#3D2C24] leading-snug tracking-tight"
           >
             {{ itinerary.title }}
           </h1>
@@ -1374,7 +1374,7 @@ const hasSameRegionRelated = computed(() =>
       aria-label="作者筆記"
     >
       <div
-        class="shrink-0 h-10 w-10 rounded-full bg-[#233034] text-white flex items-center justify-center text-sm font-semibold"
+        class="shrink-0 h-10 w-10 rounded-full bg-[#233034] text-white flex items-center justify-center text-label font-semibold"
         aria-hidden="true"
       >
         {{ resolveAuthorInitial(itinerary.authorName) }}
@@ -1402,7 +1402,7 @@ const hasSameRegionRelated = computed(() =>
           <span v-else-if="itinerary.editorial" class="badge badge-pill badge-sm">站方整理</span>
           <span v-else class="badge badge-pill badge-sm">作者筆記</span>
         </div>
-        <p class="text-xs sm:text-label text-[#385347] leading-relaxed whitespace-pre-line">
+        <p class="text-desc text-[#385347] leading-relaxed whitespace-pre-line">
           「{{ itinerary.authorBio }}」
         </p>
       </div>
@@ -1415,7 +1415,7 @@ const hasSameRegionRelated = computed(() =>
 
     <!-- 作者航班已併入下方逐日時間序；登機證區塊社群行程有填航班也顯示 -->
     <details v-if="showBoardingPass" open class="my-6 rounded-2xl bg-white border border-[#DDD3C4] px-5 py-3.5 group">
-      <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#3D2C24]">
+      <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-label text-[#3D2C24]">
         <div class="flex items-center gap-2">
           <span class="badge badge-pill badge-sm">
             航班
@@ -1571,7 +1571,7 @@ const hasSameRegionRelated = computed(() =>
             >
               <div>
                 <span
-                  class="font-mono-num text-xs font-semibold tracking-[0.18em] text-[#4A6B5D]"
+                  class="font-mono-num text-mini font-semibold tracking-[0.18em] text-[#4A6B5D]"
                 >
                   DAY {{ String(day.dayNumber).padStart(2, "0") }}
                 </span>
@@ -1581,7 +1581,7 @@ const hasSameRegionRelated = computed(() =>
                   {{ day.title }}
                 </h2>
                 <p
-                  class="text-xs sm:text-sm text-[#736862] mt-1.5 leading-relaxed"
+                  class="text-desc text-[#736862] mt-1.5 leading-relaxed"
                 >
                   {{ day.summary }}
                 </p>
@@ -1627,7 +1627,7 @@ const hasSameRegionRelated = computed(() =>
                     {{ String(item.stopIdx + 1).padStart(2, "0") }}
                   </span>
                   <span
-                    class="font-mono-num text-sm font-semibold text-[#3D2C24] whitespace-nowrap"
+                    class="font-mono-num text-label font-semibold text-[#3D2C24] whitespace-nowrap"
                   >
                     {{ item.stop.startTime }}<template v-if="stopEndTimeLabel(day, item.stopIdx)">–{{ stopEndTimeLabel(day, item.stopIdx) }}</template>
                   </span>
@@ -1646,7 +1646,7 @@ const hasSameRegionRelated = computed(() =>
                 >
                   <div class="space-y-1.5">
                     <div class="flex items-baseline gap-2.5 flex-wrap">
-                      <h3 class="min-w-0 max-w-full break-words leading-snug text-base font-bold text-[#3D2C24]">
+                      <h3 class="min-w-0 max-w-full break-words leading-snug text-card font-bold text-[#3D2C24]">
                         {{ item.stop.name || resolveStopPlace(item.stop.placeId)?.name || "自訂站點" }}
                       </h3>
                       <PlaceMapLink
@@ -1689,12 +1689,12 @@ const hasSameRegionRelated = computed(() =>
                     <ShoppingCouponHint
                       :name="`${item.stop.name || ''} ${resolveStopPlace(item.stop.placeId)?.name || ''}`"
                     />
-                    <div v-if="noteLines(item.stop.note).length" class="text-sm text-[#54473F] leading-relaxed">
+                    <div v-if="noteLines(item.stop.note).length" class="text-desc text-[#54473F] leading-relaxed">
                       <p v-for="(line, li) in noteLines(item.stop.note)" :key="li">{{ line }}</p>
                     </div>
                     <p
                       v-if="item.stop.insiderTip"
-                      class="text-xs text-[#736862] leading-relaxed"
+                      class="text-mini text-[#736862] leading-relaxed"
                     >
                       {{ item.stop.insiderTip }}
                     </p>
@@ -1770,7 +1770,7 @@ const hasSameRegionRelated = computed(() =>
             <!-- 當日小結與住宿建議（讓每一天都有清楚收尾） -->
             <div
               v-if="(day.estimatedTransportTwd !== undefined && day.estimatedFoodTicketTwd !== undefined) || day.stayHotel || !itinerary.isCommunity"
-              class="mt-6 pt-4 border-t border-dashed border-[#DDD3C4] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"
+              class="mt-6 pt-4 border-t border-dashed border-[#DDD3C4] grid grid-cols-1 sm:grid-cols-2 gap-3 text-mini"
             >
               <div
                 v-if="day.estimatedTransportTwd !== undefined && day.estimatedFoodTicketTwd !== undefined"
@@ -1882,14 +1882,14 @@ const hasSameRegionRelated = computed(() =>
               <h2 class="text-section font-black text-[#3D2C24]">
                 行前票券與網卡
               </h2>
-              <p class="text-xs text-[#736862] mt-1">
+              <p class="text-desc text-[#736862] mt-1">
                 只列這趟實際會用到的交通、門票與上網
               </p>
             </div>
             <NuxtLink
               v-if="itinerary.recommendedPasses.length > 0"
               :to="relatedGuideHref"
-              class="text-xs font-medium text-[#736862] hover:text-[#3D2C24] underline underline-offset-4"
+              class="text-mini font-medium text-[#736862] hover:text-[#3D2C24] underline underline-offset-4"
             >
               {{ relatedGuide ? "完整票券比較表 →" : "交通懶人包列表 →" }}
             </NuxtLink>
@@ -1912,10 +1912,10 @@ const hasSameRegionRelated = computed(() =>
                   </span>
                   <span class="text-[#B84A27] font-semibold">出發前先買</span>
                 </div>
-                <h3 class="text-sm sm:text-base font-bold text-[#3D2C24]">
+                <h3 class="text-card font-bold text-[#3D2C24]">
                   {{ group.country }} eSIM 先買好
                 </h3>
-                <p class="text-xs text-[#736862] leading-relaxed">
+                <p class="text-desc text-[#736862] leading-relaxed">>
                   手機掃 QR Code 就能開通，不用換實體卡；買之前先確認手機支援 eSIM。
                 </p>
               </div>
@@ -1951,10 +1951,10 @@ const hasSameRegionRelated = computed(() =>
                     rawPass.tag
                   }}</span>
                 </div>
-                <h3 class="text-sm sm:text-base font-bold text-[#3D2C24]">
+                <h3 class="text-card font-bold text-[#3D2C24]">
                   {{ rawPass.name }}
                 </h3>
-                <p class="text-xs text-[#736862] leading-relaxed">
+                <p class="text-desc text-[#736862] leading-relaxed">>
                   {{ rawPass.reason }}
                 </p>
                 <div
@@ -1972,7 +1972,7 @@ const hasSameRegionRelated = computed(() =>
 
               <div class="flex w-full flex-col items-start gap-2 sm:max-w-sm">
                 <span
-                  class="font-mono-num text-sm font-semibold text-[#3D2C24]"
+                  class="font-mono-num text-label font-semibold text-[#3D2C24]"
                 >
                   {{ rawPass.priceText }}
                 </span>
@@ -2024,7 +2024,7 @@ const hasSameRegionRelated = computed(() =>
         <section id="faq" class="paper-panel overflow-hidden scroll-mt-32">
           <!-- FAQ：預設收合，只佔一行，點了才展開答案 -->
           <div class="px-4 sm:px-5">
-            <h2 class="pt-3 text-xs font-bold tracking-wide text-[#736862]">
+            <h2 class="pt-3 text-mini font-bold tracking-wide text-[#736862]">
               常見問題
             </h2>
             <div class="divide-y divide-[#DDD3C4]">
@@ -2034,13 +2034,13 @@ const hasSameRegionRelated = computed(() =>
                 class="group"
               >
                 <summary
-                  class="cursor-pointer min-h-[44px] py-2 font-semibold text-sm text-[#3D2C24] flex items-center justify-between gap-3 list-none"
+                  class="cursor-pointer min-h-[44px] py-2 font-semibold text-body text-[#3D2C24] flex items-center justify-between gap-3 list-none"
                 >
                   <span>{{ faq.question }}</span>
                   <ChevronIcon class="shrink-0 text-[#736862] group-open:rotate-180" />
                 </summary>
                 <div class="pb-3 space-y-2">
-                  <p class="text-sm text-[#736862] leading-relaxed">
+                  <p class="text-desc text-[#736862] leading-relaxed">
                     {{ faq.answer }}
                   </p>
                   <AffiliateCompareButtons
@@ -2076,7 +2076,7 @@ const hasSameRegionRelated = computed(() =>
                 {{ other.country }} · {{ other.cityName }} {{ other.daysCount }}D
               </span>
               <span class="mt-2.5 flex items-start gap-2">
-                <span class="min-w-0 flex-1 text-sm font-semibold leading-snug text-[#3D2C24]">{{ other.title }}</span>
+                <span class="min-w-0 flex-1 text-label font-semibold leading-snug text-[#3D2C24]">{{ other.title }}</span>
                 <span aria-hidden="true" class="shrink-0 text-[#736862]">→</span>
               </span>
             </NuxtLink>

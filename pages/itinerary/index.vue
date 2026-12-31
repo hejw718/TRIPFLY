@@ -113,7 +113,7 @@ useHead(() => ({
       />
     </div>
     <div v-else class="py-16 text-center">
-      <p class="text-sm text-[#736862]">
+      <p class="text-desc text-[#736862]">
         目前沒有符合這個篩選組合的行程，換個地區或天數看看。
       </p>
       <button

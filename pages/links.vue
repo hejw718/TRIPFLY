@@ -6,7 +6,7 @@ const siteUrl = String(runtimeConfig.public.siteUrl || 'https://tripfly.pages.de
 
 useSeoMeta({
   title: '連結 — 直直走 SmoothWay',
-  description: '直直走 SmoothWay 所有連結都在這裡：開始排行程、Taiwan PASS 購買、IG 與 Threads。',
+  description: '直直走 SmoothWay 所有連結都在這裡：開始排行程、景點餐廳清單、Taiwan PASS 與社群帳號。',
   ogTitle: '連結 — 直直走 SmoothWay',
   ogDescription: '把你的行程丟進來排順，不走回頭路。',
   ogUrl: `${siteUrl}/links`,
@@ -20,14 +20,23 @@ useHead({
 const links = [
   {
     title: '開始排行程',
-    desc: '把想去的地方丟進來，幫你排順',
+    desc: '把想去的地方丟進來，幫你排順不繞路',
     href: '/',
     external: false,
+    sponsored: false,
     primary: true
   },
   {
-    title: 'Taiwan PASS 台鐵版 5 折',
-    desc: '台鐵 3 日＋捷運＋景區接駁，只賣到 12 月底',
+    title: '日韓景點餐廳清單',
+    desc: '正餐、甜點咖啡、一人友善一次找齊',
+    href: '/pool',
+    external: false,
+    sponsored: false,
+    primary: false
+  },
+  {
+    title: 'Taiwan PASS 台鐵版',
+    desc: '台鐵 3 日＋都會捷運＋景區接駁套票',
     href: buildAffiliateUrl('Klook', 'https://www.klook.com/zh-TW/activity/122041', 'links_taiwan_pass'),
     external: true,
     sponsored: true,
@@ -38,6 +47,7 @@ const links = [
     desc: '@smoothwaytw',
     href: 'https://www.instagram.com/smoothwaytw',
     external: true,
+    sponsored: false,
     primary: false
   },
   {
@@ -45,22 +55,33 @@ const links = [
     desc: '@smoothwaytw',
     href: 'https://www.threads.net/@smoothwaytw',
     external: true,
+    sponsored: false,
     primary: false
   }
 ]
 </script>
 
 <template>
-  <div class="mx-auto w-full min-w-0 max-w-md px-5 py-12 sm:px-8">
+  <div class="mx-auto w-full min-w-0 max-w-md px-5 py-10 sm:px-8 sm:py-12">
     <div class="text-center">
-      <p class="text-xs font-medium tracking-[0.2em] text-[#4A6B5D]">SmoothWay</p>
-      <h1 class="mt-1 text-3xl font-bold text-[#3D2C24]">直直走</h1>
-      <p class="mt-3 text-sm leading-relaxed text-[#736862]">
+      <img
+        src="/illustrations/home/suitcase.webp"
+        alt=""
+        aria-hidden="true"
+        width="128"
+        height="128"
+        class="mx-auto mb-3 h-24 w-24 object-contain sm:h-28 sm:w-28"
+      >
+      <p class="font-mono-num text-mini font-semibold tracking-[0.22em] text-[#4A6B5D]">
+        SMOOTHWAY
+      </p>
+      <h1 class="mt-1 text-page font-bold text-[#3D2C24]">直直走</h1>
+      <p class="mt-2 text-desc leading-relaxed text-[#736862]">
         把你的行程丟進來排順，不走回頭路
       </p>
     </div>
 
-    <div class="mt-10 space-y-3">
+    <div class="mt-8 space-y-3">
       <component
         :is="link.external ? 'a' : 'NuxtLink'"
         v-for="link in links"
@@ -69,15 +90,15 @@ const links = [
         :to="link.external ? undefined : link.href"
         :target="link.external ? '_blank' : undefined"
         :rel="link.external ? (link.sponsored ? 'noopener noreferrer sponsored' : 'noopener noreferrer') : undefined"
-        class="block rounded-2xl border px-5 py-4 text-center transition"
+        class="block px-5 py-4 text-center transition"
         :class="link.primary
-          ? 'border-[#3D2C24] bg-[#233034] text-white hover:bg-[#2A4356]'
-          : 'border-[#D8E2E8] bg-white text-[#3D2C24] hover:border-[#4A6B5D]'"
+          ? 'btn-ink doodle-press !block !rounded-[20px] !py-4'
+          : 'doodle-card-sm doodle-press !rounded-[20px] text-[#3D2C24] hover:border-[#4A6B5D]'"
       >
-        <span class="block text-base font-semibold">{{ link.title }}</span>
+        <span class="block text-body font-bold">{{ link.title }}</span>
         <span
-          class="mt-1 block text-xs"
-          :class="link.primary ? 'text-white/70' : 'text-[#736862]'"
+          class="mt-1 block text-mini"
+          :class="link.primary ? 'text-white/80' : 'text-[#736862]'"
         >{{ link.desc }}</span>
       </component>
     </div>

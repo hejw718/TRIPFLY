@@ -18,15 +18,15 @@ useHead({
 
 <template>
   <div class="mx-auto w-full min-w-0 max-w-3xl px-5 py-12 sm:px-8">
-    <p class="text-xs font-medium text-[#4A6B5D]">直直走 SmoothWay</p>
-    <h1 class="mt-1 break-words text-2xl font-bold text-[#3D2C24] sm:text-3xl">隱私權政策</h1>
-    <p class="mt-3 text-sm leading-relaxed text-[#736862]">
+    <p class="text-mini font-semibold text-[#4A6B5D]">直直走 SmoothWay</p>
+    <h1 class="mt-1 break-words text-page font-bold text-[#3D2C24]">隱私權政策</h1>
+    <p class="mt-3 text-desc leading-relaxed text-[#736862]">
       最後更新：2026 年 12 月 18 日
     </p>
 
-    <div class="mt-8 space-y-8 text-justify text-sm leading-[1.9] text-[#54473F]">
+    <div class="mt-8 space-y-8 text-justify text-body leading-[1.9] text-[#54473F]">
       <section class="space-y-2">
-        <h2 class="text-base font-semibold text-[#3D2C24]">不登入，也能好好排</h2>
+        <h2 class="text-card font-bold text-[#3D2C24]">不登入，也能好好排</h2>
         <p>
           排行程不用登入，行程先存在你自己的手機或電腦裡。只有你想換裝置同步、邀旅伴一起編、或公開分享時，我們才會幫你存到伺服器上，免得換支手機就找不回來。
         </p>
@@ -36,14 +36,14 @@ useHead({
       </section>
 
       <section class="space-y-2">
-        <h2 class="text-base font-semibold text-[#3D2C24]">分享出去，別人看得到什麼</h2>
+        <h2 class="text-card font-bold text-[#3D2C24]">分享出去，別人看得到什麼</h2>
         <p>
           公開發布的行程大家都看得到，頁面上只會出現你的暱稱，不會有信箱。共編連結拿到的人能跟你一起改，記得只傳給信任的旅伴；手冊連結只能看、不能改。行程裡也別填護照或卡號，沒必要，安心一點。
         </p>
       </section>
 
       <section class="space-y-2">
-        <h2 class="text-base font-semibold text-[#3D2C24]">小小的統計，陪我們把網站做好</h2>
+        <h2 class="text-card font-bold text-[#3D2C24]">小小的統計，陪我們把網站做好</h2>
         <p>
           我們用 Google Analytics 看加總統計，像多少人來、哪個城市最熱門，幫我們知道該先把哪裡做好。它會留一個 cookie 分辨是不是同一個瀏覽器回來逛，但不認人、也不會跟你的帳號或行程綁在一起。不想留的話，封鎖 cookie 或用私密瀏覽，網站照樣能排。
         </p>
@@ -56,7 +56,7 @@ useHead({
       </section>
 
       <section class="space-y-2">
-        <h2 class="text-base font-semibold text-[#3D2C24]">想刪掉，隨時都可以</h2>
+        <h2 class="text-card font-bold text-[#3D2C24]">想刪掉，隨時都可以</h2>
         <p>
           行程在「我的行程」刪掉就好，取消公開發布別人就看不到了。想把帳號資料一起清乾淨，寫信到
           <a href="mailto:smoothwaytw@gmail.com?subject=直直走%20刪除帳號資料" class="break-words text-[#4A6B5D] underline underline-offset-4 hover:text-[#3D2C24]">smoothwaytw@gmail.com</a>

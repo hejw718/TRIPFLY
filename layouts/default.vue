@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
           <button
             v-if="!hideHeaderCreateTrip"
             type="button"
-            class="btn-line h-9 whitespace-nowrap text-mini sm:text-sm"
+            class="btn-line h-9 whitespace-nowrap text-label"
             :class="authUser ? 'px-4' : 'w-full px-2'"
             @click="showCreateTrip = true"
           >
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
               />
               <span
                 v-else
-                class="w-9 h-9 aspect-square shrink-0 rounded-full bg-[#4A6B5D] text-white text-sm font-semibold inline-flex items-center justify-center"
+                class="w-9 h-9 aspect-square shrink-0 rounded-full bg-[#4A6B5D] text-white text-label font-semibold inline-flex items-center justify-center"
               >
                 {{ authUser.name.slice(0, 1).toUpperCase() }}
               </span>
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
 
             <div
               v-if="showAccountMenu"
-              class="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#DDD3C4] shadow-xl p-3 z-40 text-xs space-y-2.5"
+              class="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#DDD3C4] shadow-xl p-3 z-40 text-mini space-y-2.5"
             >
               <div class="pb-2 border-b border-[#EDE6DA] space-y-0.5">
                 <p class="font-semibold text-[#3D2C24] min-w-0 break-words">{{ authUser.name }}</p>
@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
           <button
             v-else
             type="button"
-            class="btn-line h-9 whitespace-nowrap px-2 text-label sm:text-sm"
+            class="btn-line h-9 whitespace-nowrap px-2 text-label"
             :class="isHomePage ? 'px-4' : 'w-full'"
             title="使用 Google 帳號登入，換手機也能同步所有行程"
             @click="loginWithGoogle()"
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
           v-for="item in navItems"
           :key="`mobile-${item.label}`"
           :to="item.to"
-          class="flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] text-xs transition-colors"
+          class="flex h-8 items-center justify-center gap-1 rounded-full border-[1.5px] text-mini transition-colors"
           :class="
             isNavActive(item)
               ? 'border-[#5E806C] bg-[#DCEFE0] text-[#3D2C24] font-bold'
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
         <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div class="space-y-1.5">
             <div class="flex items-baseline gap-2">
-              <span class="text-lg font-bold tracking-[0.06em] text-[#3D2C24]">直直走</span>
+              <span class="text-card font-bold tracking-[0.06em] text-[#3D2C24]">直直走</span>
               <span class="font-mono-num text-mini tracking-[0.2em] text-[#736862]">SMOOTHWAY</span>
             </div>
             <p class="max-w-sm text-mini leading-relaxed text-[#736862]">
