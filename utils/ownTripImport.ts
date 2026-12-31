@@ -13,6 +13,7 @@ import {
   TIME_OF_DAY_RULES,
   UNLOCATED_SUMMARY,
   type RouteTextFlight,
+  type RouteTextTransportMode,
   type RouteTextSpot,
   type RouteTextStop,
   type StopLocation,
@@ -22,8 +23,11 @@ type PlannerDay = PlannerState['days'][number]
 
 export interface OwnTripSelection {
   title?: string
+  /** 原文寫租車／自駕＝car，套用時整趟移動方式跟著改，不要用大眾運輸算 */
+  transportMode?: RouteTextTransportMode
   days: Array<{
     title: string
+    transportMode?: RouteTextTransportMode
     stops: Array<{ stop: RouteTextStop; location: StopLocation | null; toLocation?: StopLocation | null }>
     hotel?: { spot: RouteTextSpot; location: StopLocation | null }
   }>
@@ -50,6 +54,7 @@ export interface OwnTripBuildContext {
 
 export interface OwnTripResult {
   days: PlannerDay[]
+  transportMode?: RouteTextTransportMode
   /** 新建的站點（含住宿、機場），放進 customPlaces */
   places: Place[]
   hotels: HotelStayItem[]
@@ -277,6 +282,8 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
     }
 
     const out: PlannerDay = { dayNumber: di + 1, title: day.title || `第 ${di + 1} 天`, placeIds }
+    // 這天跟整趟不同才寫（例如第一天計程車、之後租車）；一樣就跟整趟預設
+    if (day.transportMode && day.transportMode !== sel.transportMode) out.transportMode = day.transportMode
     // 一早就有固定時間（例如 07:20 的巴士）：從住宿出發的時間往前推，不要用預設 09:30 出發再說趕不上
     const firstFixedIdx = Object.keys(stopStartOverrides).map(Number).sort((a, b) => a - b)[0]
     if (startHotel && firstFixedIdx === 1) {
@@ -290,7 +297,7 @@ export function buildOwnTripFromText(sel: OwnTripSelection, ctx: OwnTripBuildCon
     return out
   })
 
-  const result: OwnTripResult = { days, places, hotels }
+  const result: OwnTripResult = { days, places, hotels, ...(sel.transportMode ? { transportMode: sel.transportMode } : {}) }
   if (flight && (flight.arrivalTime || flight.departureTime)) {
     result.flight = {
       arrivalTime: flight.arrivalTime || '',
@@ -333,6 +340,8 @@ export function applyOwnTripToPlan(plan: PlannerState, result: OwnTripResult, op
     ...(plan.customPlaces || []).filter((p) => used.has(p.id)),
     ...result.places.filter((p) => !(plan.customPlaces || []).some((c) => c.id === p.id)),
   ]
+  // 原文寫租車／自駕就把整趟移動方式改成自駕：移動時間與票券試算才不會用大眾運輸算
+  if (result.transportMode) plan.transportMode = result.transportMode
   plan.hotels = result.hotels
   plan.hotel = undefined
   plan.hotelNote = undefined

@@ -250,3 +250,51 @@ describe('組成路線加進行程', () => {
     expect(plan.days[2].title).toBe('機張 → 西面 → 龍湖灣')
   })
 })
+
+describe('原文寫租車／自駕：移動方式判自駕', () => {
+  it('租車、取車還車、自駕都判 car；只寫計程車或開車不判', async () => {
+    const { detectImportedTransportMode } = await import('~/utils/routeTextImport')
+    expect(detectImportedTransportMode('第二天 租車→玉泉洞→Costco')).toBe('car')
+    expect(detectImportedTransportMode('第五天 17:00 還車 → 飛機')).toBe('car')
+    expect(detectImportedTransportMode('沖繩自駕五天')).toBe('car')
+    expect(detectImportedTransportMode('第一天計程車到飯店，之後搭單軌')).toBeUndefined()
+    expect(detectImportedTransportMode('朋友開車載我們去')).toBeUndefined()
+  })
+  it('own 模式保留整趟與每天的移動方式；攻略模式不收', () => {
+    const raw = {
+      title: '沖繩五天', destination: '沖繩', transportMode: 'car',
+      days: [
+        { title: '抵達', transportMode: 'taxi', stops: [{ name: '國際通', category: 'shopping', optional: false }], tips: [] },
+        { title: '南部', transportMode: 'car', stops: [{ name: '玉泉洞', category: 'sight', optional: false }], tips: [] },
+      ],
+    }
+    const own = sanitizeRouteTextExtract(raw, 'own')!
+    expect(own.transportMode).toBe('car')
+    expect(own.days[0].transportMode).toBe('taxi')
+    expect(own.days[1].transportMode).toBe('car')
+    const guide = sanitizeRouteTextExtract(raw, 'guide')!
+    expect(guide.transportMode).toBeUndefined()
+    expect(guide.days[0].transportMode).toBeUndefined()
+  })
+})
+
+describe('清單已知地點先比對，不去地圖搜同名地標', () => {
+  it('沖繩「美國村」命中清單的北谷美國村，不是大宜味村顕彰碑', async () => {
+    const { matchPoolPlaceLocation } = await import('~/utils/routeTextImport')
+    const { allPoolPlaces } = await import('~/utils/poolBrowse')
+    const pool = allPoolPlaces().filter((p) => p.poolSlug === 'okinawa')
+    const hit = matchPoolPlaceLocation({ name: '美國村', localName: 'アメリカ村' }, pool)
+    expect(hit).not.toBeNull()
+    expect(hit!.lat).toBeCloseTo(26.3163, 3)
+    expect(hit!.lng).toBeCloseTo(127.7577, 3)
+  })
+  it('清單沒有的泛稱不誤中；太短的名稱不做包含比對', async () => {
+    const { matchPoolPlaceLocation } = await import('~/utils/routeTextImport')
+    const { allPoolPlaces } = await import('~/utils/poolBrowse')
+    const pool = allPoolPlaces().filter((p) => p.poolSlug === 'okinawa')
+    expect(matchPoolPlaceLocation({ name: '早餐' }, pool)).toBeNull()
+    // 潛水員牛排清單裡有（名護 Flipper），命中是對的
+    expect(matchPoolPlaceLocation({ name: '潛水員牛排' }, pool)?.lat).toBeCloseTo(26.594768, 5)
+    expect(matchPoolPlaceLocation({ name: '思夢樂豐見店' }, pool)).toBeNull()
+  })
+})

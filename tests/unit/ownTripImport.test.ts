@@ -175,6 +175,25 @@ describe('貼上自己排好的行程：建成整份行程', () => {
     expect(once.days).toBe(6)
   })
 
+  it('原文寫租車：整趟移動方式改自駕，第一天計程車保留每天覆寫', () => {
+    const plan = makeState({ transportMode: 'transit' })
+    const sel = selectionFrom(sanitizeRouteTextExtract(aiRaw, 'own')!)
+    sel.transportMode = 'car'
+    sel.days[0].transportMode = 'taxi'
+    sel.days[1].transportMode = 'car'
+    applyOwnTripToPlan(plan, buildOwnTripFromText(sel, ctx))
+    expect(plan.transportMode).toBe('car')
+    expect(plan.days[0].transportMode).toBe('taxi')
+    // 跟整趟一樣就不寫每天覆寫
+    expect(plan.days[1].transportMode).toBeUndefined()
+  })
+
+  it('原文沒寫移動方式就不動原本的', () => {
+    const plan = makeState({ transportMode: 'taxi' })
+    applyOwnTripToPlan(plan, build().result)
+    expect(plan.transportMode).toBe('taxi')
+  })
+
   it('原文沒寫航班就不動原本的航班', () => {
     const plan = makeState({ flight: { arrivalTime: '10:00', departureTime: '18:00' } })
     const raw = { ...aiRaw, flight: null }

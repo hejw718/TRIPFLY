@@ -7,7 +7,9 @@ import type { CityId, Place } from "~/types/travel";
 import {
   ROUTE_TEXT_LIMITS,
   agreesWithApprox,
+  detectImportedTransportMode,
   importDistanceKm,
+  matchPoolPlaceLocation,
   keepPlausibleLocations,
   stopGeocodeQueries,
   type RouteTextExtract,
@@ -19,6 +21,7 @@ import {
 } from "~/utils/routeTextImport";
 import type { OwnTripSelection } from "~/utils/ownTripImport";
 import { findSimilarTrip, listMyTrips, type MyTripSummary } from "~/utils/myTrips";
+import { allPoolPlaces } from "~/utils/poolBrowse";
 
 export interface RouteTextImportSelection {
   sourceTitle: string;
@@ -136,7 +139,11 @@ async function parse() {
   }
 }
 
-async function locateOne(stop: Pick<RouteTextStop, "name" | "localName" | "address" | "approx">, geo: { city: string; customCity: string }): Promise<StopLocation | null> {
+async function locateOne(stop: Pick<RouteTextStop, "name" | "localName" | "address" | "approx">, geo: { city: string; customCity: string }, pool: ReturnType<typeof allPoolPlaces>): Promise<StopLocation | null> {
+  // 站內清單有的地點先用查證過的座標，不要去地圖搜尋同名地標
+  // （沖繩「美國村」會搜到大宜味村的顕彰碑，清單裡的北谷美國村才是對的）
+  const poolHit = matchPoolPlaceLocation(stop, pool);
+  if (poolHit) return poolHit;
   for (const q of stopGeocodeQueries(stop)) {
     try {
       const res = await $fetch<{ found?: boolean; candidates?: Array<{ lat: number; lng: number; displayName?: string }> }>(
@@ -180,13 +187,14 @@ async function locateAll(ex: RouteTextExtract, id: number) {
     extraJob("airport-in", ex.flight?.arrivalAirport);
     extraJob("airport-out", ex.flight?.departureAirport);
   }
+  const pool = allPoolPlaces().filter((pl) => pl.poolSlug === geo.city || pl.cityId === geo.city);
   locateDone.value = 0;
   locateTotal.value = jobs.length;
   let next = 0;
   const worker = async () => {
     while (next < jobs.length) {
       const job = jobs[next++];
-      const loc = await locateOne(job.spot, geo);
+      const loc = await locateOne(job.spot, geo, pool);
       if (id !== runId) return;
       job.set(loc);
       locateDone.value++;
@@ -284,12 +292,16 @@ function hotelLocation(di: number): StopLocation | null {
 const ownSelection = computed<(OwnTripSelection & { destination?: string; startDate?: string }) | null>(() => {
   const ex = extract.value;
   if (!ex || !isOwn.value) return null;
+  // 原文明寫租車／自駕就判自駕，不靠 AI 有沒有填對
+  const transportMode = detectImportedTransportMode(text.value) || ex.transportMode;
   return {
     title: ex.title,
     destination: ex.destination,
     ...(ex.startDate ? { startDate: ex.startDate } : {}),
+    ...(transportMode ? { transportMode } : {}),
     days: ex.days.map((d, di) => ({
       title: d.title,
+      ...(d.transportMode ? { transportMode: d.transportMode } : {}),
       stops: d.stops
         .map((stop, si) => ({
           stop,
@@ -476,7 +488,7 @@ function dayOptionLabel(i: number) {
         </div>
 
         <p class="text-desc text-[#385347]" data-testid="route-text-summary">
-          會建立 {{ ownSummary.days }} 天、{{ ownSummary.stops }} 站<template v-if="ownSummary.transit">、{{ ownSummary.transit }} 段固定時間交通</template><template v-if="ownSummary.hotels">、{{ ownSummary.hotels }} 間住宿</template><template v-if="extract.flight">和航班</template>，建好馬上幫你檢查。
+          會建立 {{ ownSummary.days }} 天、{{ ownSummary.stops }} 站<template v-if="ownSummary.transit">、{{ ownSummary.transit }} 段固定時間交通</template><template v-if="ownSummary.hotels">、{{ ownSummary.hotels }} 間住宿</template><template v-if="extract.flight">和航班</template><template v-if="ownSelection?.transportMode === 'car'">，移動方式照原文用自駕算</template>，建好馬上幫你檢查。
         </p>
         <p class="text-desc text-[#736862]">貼的是別人的攻略、只想挑景點？改用規劃器「加景點 → 貼上整篇網路行程」。</p>
 

@@ -69,8 +69,12 @@ export const TIME_OF_DAY_RULES: Record<RouteTextTimeOfDay, { label: string; from
   night: { label: '晚上', from: 17 * 60, to: 23 * 60 + 30 },
 }
 
+export type RouteTextTransportMode = 'transit' | 'car' | 'taxi'
+
 export interface RouteTextDay {
   title: string
+  /** 只有 own 模式：這天主要移動方式（原文寫租車／自駕＝car、計程車＝taxi） */
+  transportMode?: RouteTextTransportMode
   stops: RouteTextStop[]
   /** 沒有具體地點的建議（必吃清單、購物區域），不會變成站點 */
   tips: string[]
@@ -98,6 +102,17 @@ export interface RouteTextExtract {
   flight?: RouteTextFlight
   /** 只有 own 模式：原文有寫的出發日期（YYYY-MM-DD） */
   startDate?: string
+  /** 只有 own 模式：整趟主要移動方式（原文寫租車／自駕＝car） */
+  transportMode?: RouteTextTransportMode
+}
+
+/**
+ * 原文明寫租車／自駕就判自駕（不靠 AI 猜）：貼上檢查的移動時間與票券試算
+ * 都看移動方式，原文寫了租車卻用大眾運輸算，整份健檢都會失真。
+ * 只認明確的租車／自駕字眼；只寫「開車去」可能是別人載，不判。
+ */
+export function detectImportedTransportMode(text: string): 'car' | undefined {
+  return /租車|自駕|取車|還車|レンタカー|rental car|rent a car/i.test(text || '') ? 'car' : undefined
 }
 
 export const ROUTE_TEXT_LIMITS = { maxChars: 8000, maxDays: 10, maxStopsPerDay: 15, maxStops: 60 }
@@ -136,6 +151,7 @@ export const ROUTE_TEXT_PROMPT = `你是旅遊行程整理助手。下面「原�
 5. 「晚餐吃御好燒」「本通商店街或百貨」這種沒有特定店家的建議，放 tips，不要當站點；但有明確商店街名稱且原文建議去逛的，可以當站點（category 用 shopping）。
 6. 文章最後的通用補充（服裝、伴手禮清單、交通查詢）不要收。
 7. 順序照原文。最多 10 天，每天最多 15 站。
+8. 原文寫租車、取車、還車、自駕，那幾天 transportMode 填 car；只寫計程車的那天填 taxi。
 
 原文：
 `
@@ -146,6 +162,7 @@ export const ROUTE_TEXT_OWN_PROMPT = `你是旅遊行程整理助手。下面「
   "title": "行程標題，20 字內",
   "destination": "主要目的地城市，繁體中文，例如 名古屋、釜山",
   "startDate": "原文有寫第一天的日期才填 YYYY-MM-DD（沒寫年份就填最近一個還沒過的那天），沒寫填 null",
+  "transportMode": "整趟主要移動方式：原文寫租車／自駕填 car、主要搭計程車填 taxi、搭地鐵公車火車填 transit；看不出來填 null",
   "flight": {
     "arrivalTime": "去程班機落地時間 HH:MM（當地時間），原文沒寫填 null",
     "departureTime": "回程班機起飛時間 HH:MM（當地時間），原文沒寫填 null",
@@ -157,6 +174,7 @@ export const ROUTE_TEXT_OWN_PROMPT = `你是旅遊行程整理助手。下面「
   "days": [
     {
       "title": "這天的主題，例如 名古屋 → 高山",
+      "transportMode": "這天主要移動方式 car / taxi / transit（例如第一天計程車到飯店、第二天起租車，第一天填 taxi、之後填 car）；跟整趟一樣或看不出來填 null",
       "stops": [
         {
           "kind": "place 或 transit",
@@ -194,6 +212,7 @@ export const ROUTE_TEXT_OWN_PROMPT = `你是旅遊行程整理助手。下面「
 5. 住宿不要當站點，放那天的 hotel。原文寫「連住」「住 N 晚」或隔天一早從同一個地方出發，可以推知那晚住同一間就填同一間；推不出來填 null；最後一天搭機回國填 null。
 6. 一行寫了好幾個地點要拆成好幾站。原文寫要去待的地方都要建站：就算只寫區域（例如「名古屋市區」「高山老街一帶」）也建一站 kind=place，name 照原文寫法，不要放 tips。只有「必吃 XX」這種沒有地點的建議才放 tips。
 7. 順序照原文。最多 10 天，每天最多 15 站。
+8. 原文寫租車、取車、還車、自駕，那幾天 transportMode 填 car；只寫計程車的那天填 taxi。
 
 原文：
 `
@@ -332,9 +351,12 @@ export function sanitizeRouteTextExtract(raw: unknown, mode: RouteTextMode = 'gu
       .filter((t): t is string => !!t)
       .slice(0, 6)
     const hotel = mode === 'own' ? sanitizeSpot(dr.hotel) : undefined
+    const dayTransport = mode === 'own' && ['transit', 'car', 'taxi'].includes(dr.transportMode as string)
+      ? (dr.transportMode as RouteTextTransportMode)
+      : undefined
     // 自己的行程：空的天也保留（例如只寫「自由活動」），天數才對得上原文
     if (!stops.length && mode !== 'own') continue
-    days.push({ title: clean(dr.title, 40) || '', stops, tips, ...(hotel ? { hotel } : {}) })
+    days.push({ title: clean(dr.title, 40) || '', stops, tips, ...(hotel ? { hotel } : {}), ...(dayTransport ? { transportMode: dayTransport } : {}) })
   }
   if (!days.length) return null
   if (mode === 'own' && !days.some((d) => d.stops.length || d.hotel)) return null
@@ -342,6 +364,9 @@ export function sanitizeRouteTextExtract(raw: unknown, mode: RouteTextMode = 'gu
   if (mode === 'own') {
     const flight = sanitizeFlight(r.flight)
     if (flight) out.flight = flight
+    if (['transit', 'car', 'taxi'].includes(r.transportMode as string)) {
+      out.transportMode = r.transportMode as RouteTextTransportMode
+    }
     if (typeof r.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.startDate) && !Number.isNaN(Date.parse(r.startDate))) {
       out.startDate = r.startDate
     }
@@ -351,6 +376,47 @@ export function sanitizeRouteTextExtract(raw: unknown, mode: RouteTextMode = 'gu
   const destination = clean(r.destination, 20)
   if (destination) out.destination = destination
   return out
+}
+
+/**
+ * 先跟站內清單比對：清單裡有的地點座標是查證過的，不要再去地圖搜尋同名地標。
+ * 例如沖繩「美國村」地圖搜尋會找到大宜味村的アメリカ村顕彰碑，清單裡的
+ * 北谷美國村才是大家要去的那個。名稱正規化後完全相同、或一方包含另一方
+ * （美國村 ⊂ 北谷美國村與日落海灘）就算命中；多個命中挑名稱最接近的，
+ * 有 AI 推估座標時再用距離打破平手。太短的名稱（2 字內）不做包含比對，避免誤中。
+ */
+export function matchPoolPlaceLocation(
+  stop: Pick<RouteTextStop, 'name' | 'localName' | 'approx'>,
+  places: Array<Pick<Place, 'name' | 'localName' | 'localAddress' | 'lat' | 'lng'>>,
+): StopLocation | null {
+  const norm = (v?: string) => (v || '').toLowerCase().replace(/[\s・·\-—_()（）【】\[\]]+/g, '')
+  const queries = [norm(stop.name), norm(stop.localName)].filter((q) => q.length >= 2)
+  if (!queries.length) return null
+  let best: { place: (typeof places)[number]; score: number } | null = null
+  for (const place of places) {
+    const names = [norm(place.name), norm(place.localName)].filter(Boolean)
+    let score = -1
+    for (const q of queries) {
+      for (const n of names) {
+        if (q === n) score = Math.max(score, 100)
+        else if (q.length >= 3 && n.includes(q)) score = Math.max(score, 80 - (n.length - q.length))
+        else if (n.length >= 3 && q.includes(n)) score = Math.max(score, 70 - (q.length - n.length))
+      }
+    }
+    if (score < 0) continue
+    if (stop.approx) {
+      const km = calculateDistanceKm(place.lat, place.lng, stop.approx.lat, stop.approx.lng)
+      if (km > 60) continue
+      score -= Math.min(20, km / 3)
+    }
+    if (!best || score > best.score) best = { place, score }
+  }
+  if (!best) return null
+  return {
+    lat: best.place.lat,
+    lng: best.place.lng,
+    displayAddress: best.place.localAddress || best.place.name,
+  }
 }
 
 /** 定位查法：原文地址最準，再來當地語言名稱，最後中文名稱 */
