@@ -55,6 +55,7 @@ import PlannerReorderNotice from "~/components/planner/PlannerReorderNotice.vue"
 const PlannerStep4Tickets = defineAsyncComponent(() => import("~/components/planner/PlannerStep4Tickets.vue"));
 import PlannerStep3Map from "~/components/planner/PlannerStep3Map.vue";
 import PlannerSanityAlerts from "~/components/planner/PlannerSanityAlerts.vue";
+import PlannerShareCopyButton from "~/components/planner/PlannerShareCopyButton.vue";
 import PlannerRouteComparisonCard from "~/components/planner/PlannerRouteComparisonCard.vue";
 import PlannerShareCollabModal from "~/components/planner/PlannerShareCollabModal.vue";
 import PlannerTripSwitcherSheet from "~/components/planner/PlannerTripSwitcherSheet.vue";
@@ -4789,6 +4790,11 @@ function onAlertAction(key: "rain-swap") {
               </button>
             </template>
             <template #publish>
+              <PlannerShareCopyButton
+                v-if="!isReadonly"
+                :state="state"
+                :disabled="totalStopsCount === 0"
+              />
               <div v-if="!isReadonly" class="flex flex-wrap items-center justify-between gap-3 py-3.5">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2">
