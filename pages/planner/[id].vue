@@ -3911,15 +3911,14 @@ function onAlertAction(key: "rain-swap") {
         </div>
 
         <!-- 動作列：桌機靠右對齊標題列，手機維持「出門手冊」＋「更多 ▾」精簡版 -->
-        <div class="flex shrink-0 items-center gap-1.5 sm:flex-wrap sm:gap-2">
+        <div class="flex shrink-0 items-center justify-end gap-1.5 sm:flex-wrap sm:gap-2">
+          <!-- 還沒有站時手冊沒有內容，不佔最大的位置 -->
           <button
+            v-if="totalStopsCount > 0"
             type="button"
             class="min-w-0 flex-1 sm:flex-none max-sm:text-desc inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full bg-[#233034] hover:bg-[#192428] disabled:opacity-60 text-[#FAF8F3] font-bold px-3.5 sm:px-5 transition-colors h-9 sm:btn-h-sm whitespace-nowrap"
-            :class="totalStopsCount === 0 ? 'opacity-60' : ''"
             :disabled="creatingCloudTrip"
             :aria-busy="creatingCloudTrip"
-            :aria-disabled="totalStopsCount === 0 ? 'true' : undefined"
-            :title="totalStopsCount === 0 ? '先加入至少 1 個景點，出門手冊才有內容' : undefined"
             @click="handleOpenTripGuide"
           >
             <LoadingSpinner v-if="creatingCloudTrip" size="sm" label="" />
@@ -4109,7 +4108,7 @@ function onAlertAction(key: "rain-swap") {
     </section>
 
     <!-- ==================== STEP 1：基本設定 ==================== -->
-    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" :is-auto-generated="Boolean(state.autoGenerate?.input)" :has-stops="totalStopsCount > 0" :regenerating="regenerating" @regenerate="handleRegenerate" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" @set-transport-mode="setTripTransportMode" />
+    <PlannerStep1 v-if="plannerStep === 1" :state="state" :readonly="isReadonly" :is-custom-destination="isCustomDestination" :destination-lookup-status="destinationLookupStatus" :is-auto-generated="Boolean(state.autoGenerate?.input)" :stop-count="totalStopsCount" :regenerating="regenerating" @regenerate="handleRegenerate" @toggle-style="toggleTravelStyle" @toggle-interest="toggleInterest" @switch-city="switchCity" @enable-custom="enableCustomDestination" @change-custom-destination="changeCustomDestination" @set-days="setDayCount" @set-transport-mode="setTripTransportMode" />
     <!-- ==================== STEP 2：喜好・班機・住宿 ==================== -->
     <PlannerStep2
       v-if="plannerStep === 2"

@@ -34,7 +34,7 @@ const rows = computed(() =>
     <legend :class="nightsHint ? 'text-mini font-semibold text-[#736862]' : 'text-card font-bold text-[#3D2C24]'">再去一個城市</legend>
     <p class="text-desc mt-0.5 text-[#736862]">
       <template v-if="chosen">{{ cityName }}進、{{ chosen.name }}出，中間搭{{ chosen.transfer }}</template>
-      <template v-else>{{ cityName }}進、另一個城市出，中間搭車換城市</template>
+      <template v-else>一趟玩兩個城市：{{ cityName }}入境，另一個城市回國</template>
     </p>
 
     <!-- 單選用跟目的地一樣的方塊，兩格對齊目的地的四欄格線 -->
