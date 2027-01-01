@@ -48,6 +48,7 @@ import PlannerCityPasses from "~/components/planner/PlannerCityPasses.vue";
 import PlannerDayTicketsCard from "~/components/planner/PlannerDayTicketsCard.vue";
 import PlannerTimelineList from "~/components/planner/PlannerTimelineList.vue";
 import PlannerStopEditPanel from "~/components/planner/PlannerStopEditPanel.vue";
+import PlannerReorderSheet from "~/components/planner/PlannerReorderSheet.vue";
 import PlannerSegmentEditPanel from "~/components/planner/PlannerSegmentEditPanel.vue";
 import PlannerStep3MobileTabs from "~/components/planner/PlannerStep3MobileTabs.vue";
 import PlannerFlightWindowBar from "~/components/planner/PlannerFlightWindowBar.vue";
@@ -402,13 +403,6 @@ function closeEditSheet() { sheetStopIdx.value = null; sheetSegmentIdx.value = n
 // 抽屜按鈕不可在模板 inline handler 裡宣告 const 再引用：Vue 模板編譯器
 // 不認得該區域變數，會把 i 編譯成元件屬性（undefined），刪站就靜默失敗。
 // 一律先在這裡把 index 取出來再呼叫。
-// 編輯抽屜裡的上移／下移：抽屜跟著那一站走
-function moveSheetStop(direction: -1 | 1) {
-  const idx = sheetStopIdx.value;
-  if (idx === null) return;
-  movePlace(idx, direction);
-  sheetStopIdx.value = idx + direction;
-}
 function removeSheetStop() {
   const idx = sheetStopIdx.value;
   if (idx === null) return;
@@ -2474,7 +2468,7 @@ const {
   requestReorderDay,
   confirmReorderDay,
   removePlaceAt,
-  movePlace,
+  applyOrderIndices,
   draggingIndex,
   dragOverIndex,
   dragOverPosition,
@@ -3663,6 +3657,21 @@ function getSegmentBetween(index: number) {
   };
 }
 
+// 排順序面板：整天縮成一列一站，搬完按完成才套用
+const reorderSheetOpen = ref(false);
+const reorderStops = computed(() =>
+  currentDayPlaces.value.map((place, idx) => ({
+    id: currentDayStopKeys.value[idx] || place.id,
+    name: getStopDisplayName(place, idx),
+    timeLabel: delayedStops.value[idx]
+      ? minutesToHhmm(delayedStops.value[idx]!.actualStartMin)
+      : undefined,
+  })),
+);
+function applyReorder(order: number[]) {
+  applyOrderIndices(order);
+}
+
 // 左欄時間軸每一站要顯示的內容（PlannerTimelineList 用）：站點卡片＋往下一站的交通段
 const timelineRows = computed(() =>
   currentDayPlaces.value.map((place, idx) => {
@@ -4451,6 +4460,20 @@ function onAlertAction(key: "rain-swap") {
           </p>
         </div>
 
+        <!-- 排順序入口（手機）：站卡太高滑不完，三站以上才出現；桌機用拖曳 -->
+        <div
+          v-if="!isReadonly && currentDayPlaces.length >= 3"
+          class="flex justify-end sm:hidden"
+        >
+          <button
+            type="button"
+            class="text-desc inline-flex items-center gap-1.5 rounded-full border border-[#E8E0D2] bg-[#FFFDF8] px-3 py-1.5 font-medium text-[#4A6B5D]"
+            @click="reorderSheetOpen = true"
+          >
+            <span aria-hidden="true">⇅</span>排順序
+          </button>
+        </div>
+
         <!-- 可拖曳景點卡片清單 -->
         <PlannerTimelineList
           v-else
@@ -4571,6 +4594,14 @@ function onAlertAction(key: "rain-swap") {
       <!-- 編輯底部抽屜：點概覽站點／交通段開啟，風格同新增行程 sheet -->
       <Teleport to="body">
        <Transition name="sheet">
+        <!-- 排順序：整天縮成一列一站，拖曳或 ↑↓，按完成才一次套用 -->
+        <PlannerReorderSheet
+          :open="reorderSheetOpen"
+          :stops="reorderStops"
+          @close="reorderSheetOpen = false"
+          @apply="applyReorder"
+        />
+
         <PlannerAdjustDaySheet
           :open="showAdjustDaySheet"
           :overfull="dayOverfull"
@@ -4636,8 +4667,6 @@ function onAlertAction(key: "rain-swap") {
                 :place="currentDayPlaces[sheetStopIdx]"
                 :display-name="getStopDisplayName(currentDayPlaces[sheetStopIdx], sheetStopIdx)"
                 :readonly="isReadonly"
-                :is-first="sheetStopIdx === 0"
-                :is-last="sheetStopIdx >= currentDayPlaces.length - 1"
                 :delayed-stop="delayedStops[sheetStopIdx]"
                 :stay-label="getStopStayLabel(sheetStopIdx)"
                 :stay-minutes="getStopStayMinutes(sheetStopIdx)"
@@ -4682,7 +4711,6 @@ function onAlertAction(key: "rain-swap") {
                 @close-relocate="relocatePanelIdx = null"
                 @relocate-query="(text, mode) => relocateStopFromQuery(sheetStopIdx!, text, mode)"
                 @toggle-lock="toggleStopLock(sheetStopIdx!)"
-                @move="moveSheetStop"
                 @remove="removeSheetStop"
               />
             </div>

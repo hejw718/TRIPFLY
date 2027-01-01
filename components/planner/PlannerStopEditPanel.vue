@@ -26,8 +26,6 @@ const props = defineProps<{
   place: Place;
   displayName: string;
   readonly: boolean;
-  isFirst: boolean;
-  isLast: boolean;
   delayedStop?: ComputedDelayStop;
   stayLabel: string;
   stayMinutes: number;
@@ -78,7 +76,6 @@ const emit = defineEmits<{
   toggleRelocate: [];
   relocateQuery: [text: string, mode: "auto" | "address"];
   toggleLock: [];
-  move: [direction: -1 | 1];
   remove: [];
 }>();
 
@@ -412,15 +409,9 @@ const advancedSummary = computed(() => {
     </div>
 
     <!-- ⑦ 底部無框工具列（與出門手冊一致的細線設計，不再畫 4 顆膠囊） -->
-    <div class="grid grid-cols-4 divide-x divide-[#EDE6DA] border-t border-[#EDE6DA] pt-3 text-center">
+    <div class="grid grid-cols-2 divide-x divide-[#EDE6DA] border-t border-[#EDE6DA] pt-3 text-center">
       <button type="button" class="text-desc py-1.5 font-medium text-[#736862] hover:text-[#3D2C24]" @click="emit('toggleLock')">
         {{ delayedStop?.isLocked ? '解鎖' : '鎖定' }}
-      </button>
-      <button type="button" :disabled="isFirst" class="text-desc py-1.5 font-medium text-[#736862] hover:text-[#3D2C24] disabled:opacity-30" aria-label="上移" @click="emit('move', -1)">
-        <span class="text-card" aria-hidden="true">↑</span>
-      </button>
-      <button type="button" :disabled="isLast" class="text-desc py-1.5 font-medium text-[#736862] hover:text-[#3D2C24] disabled:opacity-30" aria-label="下移" @click="emit('move', 1)">
-        <span class="text-card" aria-hidden="true">↓</span>
       </button>
       <button type="button" class="text-desc py-1.5 font-semibold text-[#B84A27] hover:opacity-80" @click="emit('remove')">
         移除

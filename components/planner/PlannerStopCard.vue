@@ -37,6 +37,9 @@ const props = defineProps<{
   /** 前面有沒定位的站：那段路程沒算進時間，這站的時間只是大概 */
   timeUncertain?: boolean;
 }>();
+
+// 拖曳只給桌機：手機改走「排順序」面板，同一件事只留一種做法。
+const isWide = useIsWide();
 defineEmits<{
   open: [idx: number];
   "open-placeholder": [];
@@ -54,7 +57,7 @@ const noteLines = computed(() => toNoteLines(props.note))
 <template>
 <div
   :id="`planner-stop-${idx}`"
-  :draggable="!readonly"
+  :draggable="!readonly && isWide"
   class="paper-panel relative px-3 py-2 sm:px-4 transition-all duration-150 scroll-mt-28"
   :class="[
     !readonly

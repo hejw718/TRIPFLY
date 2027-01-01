@@ -233,6 +233,26 @@ export function usePlannerStopReorder(opts: PlannerStopReorderOptions) {
     showActionToast(`已調整順序 · 順路程度 ${efficiency.value.score} 分`, true)
   }
 
+  /**
+   * 一次套用整串新順序（排序面板按「完成」時用）。收原索引不是 id：
+   * 同一間飯店頭尾各出現一次，用 id 對照有歧義。排列不合法整個不套用。
+   * 不寫 optimizedUndo，手動搬走一般復原堆疊。
+   */
+  function applyOrderIndices(order: number[]): boolean {
+    const day = currentDay.value
+    if (isReadonly.value || !day) return false
+    const oldIds = [...day.placeIds]
+    if (order.length !== oldIds.length) return false
+    const seen = new Set(order)
+    if (seen.size !== oldIds.length || order.some((i) => i < 0 || i >= oldIds.length)) return false
+    if (order.every((oldIdx, i) => oldIdx === i)) return false
+    pushUndoSnapshot()
+    day.placeIds = order.map((i) => oldIds[i])
+    remapDayIndexMaps(day, order)
+    showActionToast(`已調整順序 · 順路程度 ${efficiency.value.score} 分`, true)
+    return true
+  }
+
   function movePlace(index: number, direction: -1 | 1) {
     if (isReadonly.value || !currentDay.value) return
     const target = index + direction
@@ -310,6 +330,7 @@ export function usePlannerStopReorder(opts: PlannerStopReorderOptions) {
     removePlaceAt,
     doRemovePlaceAt,
     movePlace,
+    applyOrderIndices,
     draggingIndex,
     dragOverIndex,
     dragOverPosition,
