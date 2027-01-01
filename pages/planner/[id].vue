@@ -4460,71 +4460,72 @@ function onAlertAction(key: "rain-swap") {
           </p>
         </div>
 
-        <!-- 排順序入口（手機）：站卡太高滑不完，三站以上才出現；桌機用拖曳 -->
-        <div
-          v-if="!isReadonly && currentDayPlaces.length >= 3"
-          class="flex justify-end sm:hidden"
-        >
-          <button
-            type="button"
-            class="text-desc inline-flex items-center gap-1.5 rounded-full border border-[#E8E0D2] bg-[#FFFDF8] px-3 py-1.5 font-medium text-[#4A6B5D]"
-            @click="reorderSheetOpen = true"
+        <template v-else>
+          <!-- 排順序入口（手機）：站卡太高滑不完，三站以上才出現；桌機用拖曳 -->
+          <div
+            v-if="!isReadonly && currentDayPlaces.length >= 3"
+            class="flex justify-end sm:hidden"
           >
-            <span aria-hidden="true">⇅</span>排順序
-          </button>
-        </div>
+            <button
+              type="button"
+              class="text-desc inline-flex items-center gap-1.5 rounded-full border border-[#E8E0D2] bg-[#FFFDF8] px-3 py-1.5 font-medium text-[#4A6B5D]"
+              @click="reorderSheetOpen = true"
+            >
+              <span aria-hidden="true">⇅</span>排順序
+            </button>
+          </div>
 
-        <!-- 可拖曳景點卡片清單 -->
-        <PlannerTimelineList
-          v-else
-          :rows="timelineRows"
-          :readonly="isReadonly"
-          :country-hint="resolveDestinationCountry(state.cityId, state.customDestination)"
-          :dragging-index="draggingIndex"
-          :highlighted-index="highlightedStopIndex"
-          :drag-over-index="dragOverIndex"
-          :drag-over-position="dragOverPosition"
-          :outbound-flight="outboundFlightEvent"
-          :return-flight="returnFlightEvent"
-          :last-airport-wait="lastAirportWait"
-          :missing-airport-name="isLastDayMissingAirport && cityAirportPlace ? cityAirportPlace.name : null"
-          :missing-arrival-airport-name="missingArrivalAirportName"
-          @open-add="openAddSheet"
-          @open-stop="openStopSheet"
-          @open-placeholder="openPlaceholderHotelSheet"
-          @open-ticket="openTicketSheet"
-          @dragstart="onDragStart"
-          @dragover="onDragOver"
-          @drop="onDrop"
-          @dragend="onDragEnd"
-          @open-segment="openSegmentSheet"
-          @append-airport="appendReturnAirport"
-          @prepend-airport="prependArrivalAirport"
-          @relocate="locateStop"
-        >
-          <!-- 近郊日跟團比價：掛在「往近郊區」那段交通底下，跟自己轉車擺在同一個決定點；
-               第一站就在近郊區（前面沒有交通段）才退回放進站卡 -->
-          <template #segment-extra="{ idx }">
-            <div v-if="currentDayTour && currentDayTour.stopIdx === idx + 1" class="pb-1" data-testid="day-tour-links">
-              <AffiliateCompareButtons
-                inline
-                :label="DAY_TOUR_LABEL"
-                :links="ticketCompareLinks(currentDayTour.hint.searchKeyword)"
-                @click="trackDayTourClick"
-              />
-            </div>
-          </template>
-          <template #stop-extra="{ idx }">
-            <div v-if="currentDayTour && currentDayTour.stopIdx === 0 && idx === 0" class="mt-1.5" data-testid="day-tour-links">
-              <AffiliateCompareButtons
-                inline
-                :label="DAY_TOUR_LABEL"
-                :links="ticketCompareLinks(currentDayTour.hint.searchKeyword)"
-                @click="trackDayTourClick"
-              />
-            </div>
-          </template>
-        </PlannerTimelineList>
+          <!-- 可拖曳景點卡片清單 -->
+          <PlannerTimelineList
+            :rows="timelineRows"
+            :readonly="isReadonly"
+            :country-hint="resolveDestinationCountry(state.cityId, state.customDestination)"
+            :dragging-index="draggingIndex"
+            :highlighted-index="highlightedStopIndex"
+            :drag-over-index="dragOverIndex"
+            :drag-over-position="dragOverPosition"
+            :outbound-flight="outboundFlightEvent"
+            :return-flight="returnFlightEvent"
+            :last-airport-wait="lastAirportWait"
+            :missing-airport-name="isLastDayMissingAirport && cityAirportPlace ? cityAirportPlace.name : null"
+            :missing-arrival-airport-name="missingArrivalAirportName"
+            @open-add="openAddSheet"
+            @open-stop="openStopSheet"
+            @open-placeholder="openPlaceholderHotelSheet"
+            @open-ticket="openTicketSheet"
+            @dragstart="onDragStart"
+            @dragover="onDragOver"
+            @drop="onDrop"
+            @dragend="onDragEnd"
+            @open-segment="openSegmentSheet"
+            @append-airport="appendReturnAirport"
+            @prepend-airport="prependArrivalAirport"
+            @relocate="locateStop"
+          >
+            <!-- 近郊日跟團比價：掛在「往近郊區」那段交通底下，跟自己轉車擺在同一個決定點；
+                 第一站就在近郊區（前面沒有交通段）才退回放進站卡 -->
+            <template #segment-extra="{ idx }">
+              <div v-if="currentDayTour && currentDayTour.stopIdx === idx + 1" class="pb-1" data-testid="day-tour-links">
+                <AffiliateCompareButtons
+                  inline
+                  :label="DAY_TOUR_LABEL"
+                  :links="ticketCompareLinks(currentDayTour.hint.searchKeyword)"
+                  @click="trackDayTourClick"
+                />
+              </div>
+            </template>
+            <template #stop-extra="{ idx }">
+              <div v-if="currentDayTour && currentDayTour.stopIdx === 0 && idx === 0" class="mt-1.5" data-testid="day-tour-links">
+                <AffiliateCompareButtons
+                  inline
+                  :label="DAY_TOUR_LABEL"
+                  :links="ticketCompareLinks(currentDayTour.hint.searchKeyword)"
+                  @click="trackDayTourClick"
+                />
+              </div>
+            </template>
+          </PlannerTimelineList>
+        </template>
       </section>
 
       <!-- 右側：真實街道地圖與景點資料庫 -->
@@ -4591,17 +4592,17 @@ function onAlertAction(key: "rain-swap") {
 
     </div>
 
+      <!-- 排順序：整天縮成一列一站，按完成才一次套用（內含 BottomSheet 自帶 Teleport 與 Transition） -->
+      <PlannerReorderSheet
+        :open="reorderSheetOpen"
+        :stops="reorderStops"
+        @close="reorderSheetOpen = false"
+        @apply="applyReorder"
+      />
+
       <!-- 編輯底部抽屜：點概覽站點／交通段開啟，風格同新增行程 sheet -->
       <Teleport to="body">
        <Transition name="sheet">
-        <!-- 排順序：整天縮成一列一站，拖曳或 ↑↓，按完成才一次套用 -->
-        <PlannerReorderSheet
-          :open="reorderSheetOpen"
-          :stops="reorderStops"
-          @close="reorderSheetOpen = false"
-          @apply="applyReorder"
-        />
-
         <PlannerAdjustDaySheet
           :open="showAdjustDaySheet"
           :overfull="dayOverfull"

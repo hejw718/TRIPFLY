@@ -66,11 +66,11 @@ function done() {
   <BottomSheet
     :open="open"
     label="排順序"
-    panel-class="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-lg"
+    panel-class="max-h-[92dvh] p-5 sm:max-w-lg"
     @close="$emit('close')"
   >
-    <div data-scroll-lock-allow>
-      <div class="flex items-center justify-between">
+    <div class="flex min-h-0 flex-1 flex-col">
+      <div class="flex shrink-0 items-center justify-between">
         <p class="text-card font-bold text-[#3D2C24]">排順序</p>
         <button
           type="button"
@@ -81,11 +81,15 @@ function done() {
           <CloseIcon :size="18" />
         </button>
       </div>
-      <p class="text-desc mt-1 text-[#736862]">
-        拖曳或用 ↑↓ 調整。按「完成」才重算時間。
+      <p class="text-desc mt-1 shrink-0 text-[#736862]">
+        用 ↑↓ 調整順序，按「完成」才重算時間。
       </p>
 
-      <ul data-testid="reorder-list" class="mt-3 space-y-1.5">
+      <ul
+        data-testid="reorder-list"
+        data-scroll-lock-allow
+        class="mt-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pb-1"
+      >
         <li
           v-for="(s, i) in draft"
           :key="s.origIndex"
@@ -105,7 +109,6 @@ function done() {
             dragOver = null;
           "
         >
-          <span class="text-mini shrink-0 leading-none text-[#A89C90]" aria-hidden="true">⠿</span>
           <span class="text-mini font-mono-num w-5 shrink-0 font-semibold text-[#4A6B5D]">{{ String(i + 1).padStart(2, "0") }}</span>
           <span class="text-body min-w-0 flex-1 truncate font-medium text-[#3D2C24]">{{ s.name }}</span>
           <span v-if="s.timeLabel" class="text-mini font-mono-num shrink-0 text-[#9A8F86]">{{ s.timeLabel }}</span>
@@ -132,17 +135,17 @@ function done() {
         </li>
       </ul>
 
-      <div class="mt-4 flex gap-2">
+      <div class="mt-4 flex shrink-0 gap-2">
         <button
           type="button"
-          class="text-body flex-1 rounded-xl border border-[#E8E0D2] py-3 font-medium text-[#736862]"
+          class="btn-line h-11 flex-1 text-body font-medium"
           @click="$emit('close')"
         >
           取消
         </button>
         <button
           type="button"
-          class="text-body flex-1 rounded-xl bg-[#3D2C24] py-3 font-semibold text-white"
+          class="btn-ink doodle-press h-11 flex-1 text-body font-semibold"
           @click="done"
         >
           {{ changed ? "完成" : "沒有改動" }}
