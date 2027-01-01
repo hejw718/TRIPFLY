@@ -34,10 +34,13 @@ export default defineNuxtPlugin(() => {
   }
 
   win.dataLayer = win.dataLayer || []
-  // gtag stub 必須在 GTM 載入前就定義好，consent default 才會被 GTM 讀到
-  win.gtag = function gtag(...args: unknown[]) {
-    win.dataLayer?.push(args)
-  }
+  // gtag stub 必須在 GTM 載入前就定義好，consent default 才會被 GTM 讀到。
+  // 用官方 arguments 物件推入：gtag.js 只認 arguments 形式的指令，
+  // 推一般陣列會被當成普通 dataLayer 資料、自訂事件全部被丟掉。
+  win.gtag = function gtag() {
+    // eslint-disable-next-line prefer-rest-params
+    win.dataLayer?.push(arguments)
+  } as (...args: unknown[]) => void
   win.gtag('consent', 'default', {
     ad_storage: 'denied',
     ad_user_data: 'denied',
@@ -56,6 +59,16 @@ export default defineNuxtPlugin(() => {
     wait_for_update: 500
   })
 
+  // js/config 立刻排入佇列（腳本本身仍延後載入）：gtag.js 依佇列順序處理，
+  // 排在 config 之前的 event 會被丟掉。使用者在 idle 載入前就點建立行程時，
+  // 事件若先進佇列就永遠進不了 GA，所以 config 必須先於任何事件。
+  if (measurementId) {
+    win.gtag('js', new Date())
+    // page_view 由 GTM 容器送（一直有在進 GA）；gtag 直送只負責自訂事件，
+    // send_page_view 開著會跟 GTM 重複計。沒有 GTM 時才由 gtag 送 page_view。
+    win.gtag('config', measurementId, { send_page_view: !gtmId })
+  }
+
   function loadTrackingScripts() {
     if (gtmId) {
       win.dataLayer?.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' })
@@ -70,10 +83,6 @@ export default defineNuxtPlugin(() => {
       gaScript.async = true
       gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
       document.head.appendChild(gaScript)
-      win.gtag?.('js', new Date())
-      // page_view 由 GTM 容器送（一直有在進 GA）；gtag 直送只負責自訂事件，
-      // send_page_view 開著會跟 GTM 重複計。沒有 GTM 時才由 gtag 送 page_view。
-      win.gtag?.('config', measurementId, { send_page_view: !gtmId })
     }
   }
 
