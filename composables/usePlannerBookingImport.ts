@@ -1,6 +1,6 @@
 // 訂位截圖匯入：把使用者在預覽裡勾選的航班、出發日期、飯店套進行程。
 // 飯店要先查到地圖位置才能當起終點；查不到的不亂放，回報名字讓使用者手動加。
-import { ref, type Ref } from "vue";
+import { ref, watch, type Ref } from "vue";
 import type { FlightSchedule, Place, PlannerState } from "~/types/travel";
 import { hotelBookingFromExtract, hotelStayDays, type HotelExtract } from "~/utils/bookingImport";
 import { resolveDestinationCountry } from "~/utils/destination";
@@ -21,6 +21,11 @@ export interface BookingImportSelection {
   /** 建立新行程時才有：截圖的旅程天數（規劃器裡天數到第 1 步改） */
   days?: number;
   hotels: HotelExtract[];
+}
+
+export interface MissingHotelHint {
+  name: string;
+  mapsSearchUrl: string;
 }
 
 export function usePlannerBookingImport(options: {
@@ -46,6 +51,12 @@ export function usePlannerBookingImport(options: {
 
   const showBookingImport = ref(false);
   const applyingBookingImport = ref(false);
+  const missingHotelHint = ref<MissingHotelHint | null>(null);
+  if (showHotelEditor) {
+    watch(showHotelEditor, (open) => {
+      if (!open) missingHotelHint.value = null;
+    });
+  }
 
   async function locateHotel(hotel: HotelExtract): Promise<GeocodeCandidate | null> {
     // 名稱＋地址最準；連鎖飯店只用名稱可能找到別間分店，所以名稱單獨查放第二
@@ -127,12 +138,12 @@ export function usePlannerBookingImport(options: {
       }
 
       const daysCount = state.value.days.length;
-      const missingHotels: string[] = [];
+      const missingHotelItems: HotelExtract[] = [];
       let added = 0;
       let bookingsSaved = 0;
       for (const { hotel, cand } of located) {
         if (!cand) {
-          missingHotels.push(hotel.name);
+          missingHotelItems.push(hotel);
           continue;
         }
         // 日期對不上行程（或截圖沒寫日期）就當整趟都住這間
@@ -153,6 +164,7 @@ export function usePlannerBookingImport(options: {
         }
         added++;
       }
+      const missingHotels = missingHotelItems.map((h) => h.name);
       if (added) filled.push(`${added} 間住宿${bookingsSaved ? `（含 ${bookingsSaved} 筆訂房資料）` : ""}`);
 
       const parts: string[] = [];
@@ -162,13 +174,26 @@ export function usePlannerBookingImport(options: {
       // 一定要關。原本「沒填到東西又有查不到的住宿」時面板會留在原地，
       // 按「填入行程」只會再查一次、再失敗一次，除了關掉面板沒有出路。
       showBookingImport.value = false;
-      // 查不到位置的住宿：直接把手動新增住宿的表單打開，接著手動選位置
-      if (missingHotels.length && showHotelEditor) showHotelEditor.value = true;
+      // 查不到位置的住宿：把入住退房天數帶過來、直接開手動新增表單，附上 Google Maps 搜尋連結方便貼連結定位
+      const firstMissing = missingHotelItems[0];
+      if (firstMissing) {
+        const stay = hotelStayDays(firstMissing, state.value.startDate, daysCount);
+        newHotelCheckInDay.value = stay?.checkInDay ?? 1;
+        newHotelCheckOutDay.value = Math.min(daysCount + 1, stay?.checkOutDay ?? Math.max(2, daysCount));
+        const mapQuery = firstMissing.address ? `${firstMissing.name} ${firstMissing.address}` : firstMissing.name;
+        missingHotelHint.value = {
+          name: firstMissing.name,
+          mapsSearchUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`,
+        };
+        if (showHotelEditor) showHotelEditor.value = true;
+      } else {
+        missingHotelHint.value = null;
+      }
       return { missingHotels };
     } finally {
       applyingBookingImport.value = false;
     }
   }
 
-  return { showBookingImport, applyingBookingImport, applyBookingImport };
+  return { showBookingImport, applyingBookingImport, missingHotelHint, applyBookingImport };
 }

@@ -210,24 +210,37 @@ describe('usePlannerBookingImport', () => {
 
   // 原本這裡斷言「只有它時抽屜不關」。實際用起來那是死路：面板裡沒有任何
   // 能修正位置的操作，再按一次「填入行程」只會再查一次、再失敗一次。
-  // 現在改成關掉面板、直接把手動新增住宿的表單打開，讓人落在能動手的地方。
-  it('查不到位置的飯店不加，關掉抽屜並打開手動新增住宿', async () => {
-    const { api, state, toast, hotels } = setup(() => Promise.reject(new Error('offline')))
+  // 現在改成關掉面板、直接把手動新增住宿的表單打開，並帶入入住退房天與 Google Maps 連結。
+  it('查不到位置的飯店不加，關掉抽屜、帶入日期並打開手動新增住宿與地圖連結', async () => {
+    const { api, state, toast, hotels } = setup(() => Promise.reject(new Error('offline')), { startDate: '2027-03-01' })
     api.showBookingImport.value = true
-    const res = await api.applyBookingImport({ hotels: [{ name: '神秘旅館' }] })
+    const res = await api.applyBookingImport({
+      hotels: [{ name: '神秘旅館', checkInDate: '2027-03-02', checkOutDate: '2027-03-04' }],
+    })
     expect(res.missingHotels).toEqual(['神秘旅館'])
     expect(state.value.hotels || []).toEqual([])
     expect(toast).toHaveBeenCalledWith('找不到「神秘旅館」的位置，請手動加入住宿', false)
     expect(api.showBookingImport.value).toBe(false)
     expect(hotels.showHotelEditor.value).toBe(true)
+    expect(hotels.newHotelCheckInDay.value).toBe(2)
+    expect(hotels.newHotelCheckOutDay.value).toBe(4)
+    expect(api.missingHotelHint.value).toEqual({
+      name: '神秘旅館',
+      mapsSearchUrl: 'https://www.google.com/maps/search/?api=1&query=%E7%A5%9E%E7%A7%98%E6%97%85%E9%A4%A8',
+    })
+    // 關掉表單後提示自動清掉
+    hotels.showHotelEditor.value = false
+    await Promise.resolve()
+    expect(api.missingHotelHint.value).toBeNull()
   })
 
-  it('查得到位置時不會多開手動新增住宿的表單', async () => {
+  it('查得到位置時不會多開手動新增住宿的表單，也不會留提示', async () => {
     const { api, hotels } = setup((q) => found(q.q))
     api.showBookingImport.value = true
     await api.applyBookingImport({ hotels: [{ name: '新宿華盛頓' }] })
     expect(api.showBookingImport.value).toBe(false)
     expect(hotels.showHotelEditor.value).toBe(false)
+    expect(api.missingHotelHint.value).toBeNull()
   })
 
   it('沒寫日期的飯店當整趟都住；保留原本航班的其他欄位', async () => {

@@ -41,7 +41,7 @@ interface RemoteCandidate {
   website?: string
   mapsUrl?: string
   googlePlaceId?: string
-  source: 'nominatim' | 'google_places' | 'google_maps_link'
+  source: 'nominatim' | 'photon' | 'google_places' | 'google_maps_link' | 'gsi'
 }
 
 const keyword = ref('')

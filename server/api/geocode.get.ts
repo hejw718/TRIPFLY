@@ -15,7 +15,7 @@ export interface GeocodeCandidate {
   website?: string
   mapsUrl?: string
   googlePlaceId?: string
-  source: 'nominatim' | 'photon' | 'google_places' | 'google_maps_link'
+  source: 'nominatim' | 'photon' | 'google_places' | 'google_maps_link' | 'gsi'
 }
 
 interface GeocodeCacheRecord {
@@ -198,6 +198,13 @@ export function buildGeocodeQueryVariants(raw: string, context = ''): string[] {
   }
 
   push(plain)
+  // 訂房網站常見「中文名 (English Name)」雙語寫法（例：大和Roynet飯店 - 松山 (Daiwa Roynet Hotel Matsuyama)），
+  // 整串丟給 OSM 幾乎必敗；把括號內的英文／原文名稱與括號外名稱拆成獨立查詢變體。
+  const parenMatch = plain.match(/^(.+?)\s*\(([^()]{3,})\)\s*$/)
+  const parenInner = parenMatch?.[2]?.trim() || ''
+  const parenOuter = parenMatch?.[1]?.replace(/\s*[-–—|·]\s*/g, ' ').trim() || ''
+  if (parenInner) push(parenInner)
+  if (parenOuter) push(parenOuter)
   push(withoutPostcode)
   push(normalized)
 
@@ -217,15 +224,42 @@ export function buildGeocodeQueryVariants(raw: string, context = ''): string[] {
   }
 
   const normalizedContext = normalizeGeocodeQuery(context)
-  if (
-    normalizedContext &&
-    !plain.toLowerCase().includes(normalizedContext.toLowerCase())
-  ) {
-    push(`${plain} ${normalizedContext}`)
-    push(`${stripDiacritics(normalized)} ${stripDiacritics(normalizedContext)}`)
+  if (normalizedContext) {
+    if (parenInner && !parenInner.toLowerCase().includes(normalizedContext.toLowerCase())) {
+      push(`${parenInner} ${normalizedContext}`)
+    }
+    if (!plain.toLowerCase().includes(normalizedContext.toLowerCase())) {
+      push(`${plain} ${normalizedContext}`)
+      push(`${stripDiacritics(normalized)} ${stripDiacritics(normalizedContext)}`)
+    }
   }
 
   return variants.slice(0, 8)
+}
+
+const ZH_TO_JP_ADDR_CHARS: Record<string, string> = {
+  縣: '県',
+  區: '区',
+  廣: '広',
+  濱: '浜',
+  澀: '渋',
+  澤: '沢',
+  臺: '台',
+  驛: '駅',
+}
+
+/** 清理日本地址供國土地理院（GSI）免費地址查詢：繁中漢字轉日文常用字、去郵遞區號與國名 */
+export function normalizeJapanGsiAddress(raw: string): string {
+  const converted = raw
+    .normalize('NFKC')
+    .replace(/[縣區廣濱澀澤臺驛]/g, (ch) => ZH_TO_JP_ADDR_CHARS[ch] || ch)
+    .replace(/〒\s*\d{3}-?\d{4}/g, '')
+    .replace(/(?:^|[\s,，])(日本|Japan)(?:$|[\s,，])/gi, ' ')
+  return cleanAddressQuery(converted).replace(/[,，]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+export function isJapaneseAddressLike(addr: string): boolean {
+  return /[都道府県市区町村]/.test(addr) && /(\d|丁目|番)/.test(addr)
 }
 
 // 允許 Google Maps 各地區官方網域（含 .com.tw / .co.jp / .co.kr 與 maps.app.goo.gl），同時杜絕任意外站 SSRF
@@ -688,7 +722,7 @@ function geocodeTokens(value: string): string[] {
 
 // 避免只對到城市就誤判成功（例如不存在的店名只回 Rotorua 市中心），
 // 也讓帶門牌號／建築物的結果排在整條路前面。
-function scoreGeocodeMatch(
+export function scoreGeocodeMatch(
   query: string,
   context: string,
   candidateText: string,
@@ -736,7 +770,7 @@ export default defineEventHandler(async (event) => {
     return { found: false, candidates: [] }
   }
 
-  const cacheKey = `v9__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
+  const cacheKey = `v10__${customCity ? `custom:${customCity.toLowerCase()}` : cityId}__${q.toLowerCase()}__${limit}`
   const cached = await readCacheItem(cacheKey)
   if (cached) {
     const first = cached.candidates[0]
@@ -816,7 +850,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // 免 Key 免費方案：OpenStreetMap Nominatim（開啟 extratags=1 抓取營業時間、官網與維基百科簡介）
+  // 免 Key 免費方案：OpenStreetMap Nominatim（開啟 extratags=1 與 namedetails=1 抓取多語名稱、營業時間、官網與維基百科簡介）
   if (candidates.length === 0) {
     try {
       const buildNominatimUrl = (searchQuery: string, bounded: boolean) => {
@@ -824,6 +858,7 @@ export default defineEventHandler(async (event) => {
         u.searchParams.set('format', 'json')
         u.searchParams.set('limit', String(Math.max(limit, 5)))
         u.searchParams.set('extratags', '1')
+        u.searchParams.set('namedetails', '1')
         u.searchParams.set('addressdetails', '1')
         u.searchParams.set('accept-language', 'zh-TW,zh,en')
         if (bounded) {
@@ -841,12 +876,13 @@ export default defineEventHandler(async (event) => {
         lat: string
         lon: string
         display_name: string
+        namedetails?: Record<string, string>
         extratags?: Record<string, string>
         address?: Record<string, string | undefined>
       }
 
       // 自訂其他國家／城市時不鎖定日韓 viewbox，改以全球搜尋＋城市名稱輔助。
-      // 地址依序試完整地址、去郵遞區號、去變音符號、街道＋城市等變體。
+      // 地址依序試完整地址、括號拆解英文名、去郵遞區號、去變音符號、街道＋城市等變體。
       const queryVariants = buildGeocodeQueryVariants(
         q,
         customCity || ctx.suffix.split(' ')[0],
@@ -867,17 +903,19 @@ export default defineEventHandler(async (event) => {
         }
         const scored = (results || [])
           .filter((item) => item.lat && item.lon)
-          .map((item) => ({
-            item,
-            score: scoreGeocodeMatch(
-              q,
-              contextForScoring,
-              `${item.name || ''} ${item.display_name}`,
-              item.class,
-              item.type,
-              item.address?.house_number || '',
-            ),
-          }))
+          .map((item) => {
+            // namedetails 含 name:en / name:ja / name:zh，避免查英文店名但回中文 display_name 時被誤殺
+            const allNames = item.namedetails ? Object.values(item.namedetails).join(' ') : ''
+            const candidateText = `${item.name || ''} ${allNames} ${item.display_name}`
+            const houseNo = item.address?.house_number || ''
+            return {
+              item,
+              score: Math.max(
+                scoreGeocodeMatch(q, contextForScoring, candidateText, item.class, item.type, houseNo),
+                scoreGeocodeMatch(variant, contextForScoring, candidateText, item.class, item.type, houseNo),
+              ),
+            }
+          })
           .filter((entry) => entry.score >= 0)
         if (scored.length > 0) {
           const bestScore = Math.max(...scored.map((entry) => entry.score))
@@ -964,49 +1002,34 @@ export default defineEventHandler(async (event) => {
         }>(u.toString(), {
           headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
         })
-        const features = (res?.features || [])
+        const scoreFeature = (props: Record<string, string | undefined>) => {
+          const text = [props.name, props.housenumber, props.street, props.city, props.county, props.state, props.country]
+            .filter(Boolean)
+            .join(' ')
+          const ctxText = customCity || ctx.suffix
+          const houseNo = props.housenumber || ''
+          return Math.max(
+            scoreGeocodeMatch(q, ctxText, text, props.osm_key, props.osm_value, houseNo),
+            scoreGeocodeMatch(variant, ctxText, text, props.osm_key, props.osm_value, houseNo),
+          )
+        }
+        const scoredFeatures = (res?.features || [])
           .filter(
             (feature) =>
               Array.isArray(feature.geometry?.coordinates) &&
               feature.geometry.coordinates.length >= 2,
           )
-          .map((feature) => {
-            const props = feature.properties || {}
-            return {
-              feature,
-              score: scoreGeocodeMatch(
-                q,
-                customCity || ctx.suffix,
-                [props.name, props.housenumber, props.street, props.city, props.county, props.state, props.country]
-                  .filter(Boolean)
-                  .join(' '),
-                props.osm_key,
-                props.osm_value,
-                props.housenumber || '',
-              ),
-            }
-          })
+          .map((feature) => ({
+            feature,
+            score: scoreFeature(feature.properties || {}),
+          }))
           .filter((entry) => entry.score >= 0)
           .sort((a, b) => b.score - a.score)
           .slice(0, limit)
-          .map((entry) => entry.feature)
-        const bestPhotonScore = features.length
-          ? Math.max(
-              ...features.map((feature) => {
-                const props = feature.properties || {}
-                return scoreGeocodeMatch(
-                  q,
-                  customCity || ctx.suffix,
-                  [props.name, props.housenumber, props.street, props.city, props.county, props.state, props.country]
-                    .filter(Boolean)
-                    .join(' '),
-                  props.osm_key,
-                  props.osm_value,
-                  props.housenumber || '',
-                )
-              }),
-            )
+        const bestPhotonScore = scoredFeatures.length
+          ? Math.max(...scoredFeatures.map((entry) => entry.score))
           : -1
+        const features = scoredFeatures.map((entry) => entry.feature)
         if (features.length > 0 && (candidates.length === 0 || bestPhotonScore >= 40)) {
           candidates = features.map((feature) => {
             const [lng, lat] = feature.geometry!.coordinates!
@@ -1041,6 +1064,56 @@ export default defineEventHandler(async (event) => {
         }
       } catch {
         // 單一變體失敗就試下一個，全部失敗才回報查不到
+      }
+    }
+  }
+
+  // 日本地址免費官方備援：國土地理院（GSI）地址搜尋（OSM 常查不到日本「丁目-番-号」地址）
+  if (candidates.length === 0) {
+    const gsiQuery = normalizeJapanGsiAddress(q)
+    const isJapanContext = ctx.suffix.includes('Japan') || /[都道府県]|日本/.test(gsiQuery)
+    if (isJapanContext && isJapaneseAddressLike(gsiQuery)) {
+      try {
+        const u = new URL('https://msearch.gsi.go.jp/address-search/AddressSearch')
+        u.searchParams.set('q', gsiQuery)
+        const res = await $fetch<Array<{
+          geometry?: { coordinates?: [number, number] }
+          properties?: { title?: string }
+        }>>(u.toString(), {
+          timeout: 4000,
+          headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0' }
+        })
+        // 確認回傳標題至少對中查詢裡的一個行政區／町名，避免誤中別縣市
+        const areaTokens = gsiQuery.match(/[\u3400-\u9fff\u3040-\u30ff]{2,}(?:[都道府県市区町村])/g) || []
+        const matched = (res || []).filter((item) => {
+          const coords = item.geometry?.coordinates
+          const title = item.properties?.title || ''
+          if (!Array.isArray(coords) || coords.length < 2) return false
+          const [lng, lat] = coords
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 24 || lat > 46 || lng < 122 || lng > 146) {
+            return false
+          }
+          return areaTokens.length === 0 || areaTokens.some((tok) => title.includes(tok))
+        })
+        if (matched.length > 0) {
+          candidates = matched.slice(0, limit).map((item) => {
+            const [lng, lat] = item.geometry!.coordinates!
+            const title = item.properties?.title || gsiQuery
+            return {
+              name: title,
+              displayName: title,
+              lat: Number(Number(lat).toFixed(5)),
+              lng: Number(Number(lng).toFixed(5)),
+              category: '景點' as const,
+              stayMinutes: 60,
+              openHours: '',
+              summary: `地址：${title}`,
+              source: 'gsi' as const,
+            }
+          })
+        }
+      } catch {
+        // 忽略 GSI 逾時或失敗
       }
     }
   }

@@ -28,6 +28,7 @@ const props = defineProps<{
   cityLabel: string;
   effectiveDestinationText?: string;
   allHotels: HotelStayItem[];
+  missingHotelHint?: { name: string; mapsSearchUrl: string } | null;
 }>();
 
 const emit = defineEmits<{
@@ -712,6 +713,22 @@ const transportLabel = computed(() => (showAirportTransit.value ? "機場進城"
             placeholder="備註（選填，旅伴看得到）"
             class="text-body input input-sm w-full"
           />
+          <div
+            v-if="missingHotelHint"
+            data-testid="missing-hotel-hint"
+            class="text-desc space-y-1.5 rounded-xl border border-[#E6C596] bg-[#FFF8EC] px-3 py-2.5 text-[#7A4F15]"
+          >
+            <p class="font-semibold text-[#3D2C24]">地圖找不到「{{ missingHotelHint.name }}」</p>
+            <p>點開 Google Maps 複製分享連結，貼到下方搜尋框就能定位。</p>
+            <a
+              :href="missingHotelHint.mapsSearchUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 font-semibold text-[#4A6B5D] hover:underline"
+            >
+              在 Google Maps 找這間 <ExternalIcon />
+            </a>
+          </div>
           <PlaceAutocomplete
             :city-id="state.cityId"
             :city-label="cityLabel"

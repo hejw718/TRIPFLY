@@ -3013,7 +3013,7 @@ onBeforeUnmount(() => {
 });
 
 // 訂位截圖匯入（STEP 2 航班區的按鈕開啟）
-const { showBookingImport, applyingBookingImport, applyBookingImport } = usePlannerBookingImport({
+const { showBookingImport, applyingBookingImport, missingHotelHint, applyBookingImport } = usePlannerBookingImport({
   state,
   isReadonly,
   currentCityLabel,
@@ -4170,6 +4170,7 @@ function onAlertAction(key: "rain-swap") {
       :city-label="currentCityLabel"
       :effective-destination-text="effectiveDestinationText"
       :all-hotels="allHotels"
+      :missing-hotel-hint="missingHotelHint"
       @adjust-member="adjustMember"
       @start-edit-flight="startEditFlight"
       @import-booking="showBookingImport = true"
