@@ -8,6 +8,7 @@ import {
   buildGeocodeQueryVariants,
   isJapaneseAddressLike,
   normalizeJapanGsiAddress,
+  parseGeminiAddressLookup,
   scoreGeocodeMatch,
 } from '~/server/api/geocode.get'
 
@@ -56,5 +57,33 @@ describe('geocode 雙語飯店名拆解、跨語言比對與日本地址正規�
     expect(addr).toBe('愛媛県松山市一番町2-6-5')
     expect(isJapaneseAddressLike(addr)).toBe(true)
     expect(isJapaneseAddressLike('Daiwa Roynet Hotel Matsuyama')).toBe(false)
+  })
+
+  it('parseGeminiAddressLookup 只收有效官方名稱與地址（含英文地址），拒絕 found:false 與未知字樣', () => {
+    expect(
+      parseGeminiAddressLookup({
+        found: true,
+        localName: 'ダイワロイネットホテル松山',
+        address: '愛媛県松山市一番町2-6-5',
+        englishAddress: '2-6-5 Ichibancho, Matsuyama, Ehime, Japan',
+      }),
+    ).toEqual({
+      localName: 'ダイワロイネットホテル松山',
+      address: '愛媛県松山市一番町2-6-5',
+      englishAddress: '2-6-5 Ichibancho, Matsuyama, Ehime, Japan',
+    })
+    expect(
+      parseGeminiAddressLookup({
+        found: true,
+        englishAddress: '266 Haeundaehaebyeon-ro, Haeundae-gu, Busan, South Korea',
+      }),
+    ).toEqual({
+      localName: undefined,
+      address: undefined,
+      englishAddress: '266 Haeundaehaebyeon-ro, Haeundae-gu, Busan, South Korea',
+    })
+    expect(parseGeminiAddressLookup({ found: false, address: '不確定' })).toBeNull()
+    expect(parseGeminiAddressLookup({ found: true, localName: '未知', address: 'N/A' })).toBeNull()
+    expect(parseGeminiAddressLookup(null)).toBeNull()
   })
 })

@@ -198,14 +198,30 @@ describe('usePlannerBookingImport', () => {
     expect(toast).toHaveBeenCalledWith('已填入出發日期、2 間住宿（含 1 筆訂房資料）', true)
   })
 
-  it('飯店先用名稱＋地址查，查不到再只用名稱', async () => {
-    const queries: string[] = []
+  it('飯店先用名稱＋地址查，查不到再只用名稱；全部免費圖資都查不到才帶 aiFallback=1', async () => {
+    const calls: Array<{ q: string; aiFallback?: string }> = []
     const { api } = setup((q) => {
-      queries.push(q.q)
+      calls.push({ q: q.q, aiFallback: q.aiFallback })
       return q.q === 'A 飯店' ? found('A') : Promise.resolve({ found: false, candidates: [] })
     })
     await api.applyBookingImport({ hotels: [{ name: 'A 飯店', address: '新宿1-1' }] })
-    expect(queries).toEqual(['A 飯店 新宿1-1', 'A 飯店'])
+    expect(calls).toEqual([
+      { q: 'A 飯店 新宿1-1', aiFallback: undefined },
+      { q: 'A 飯店', aiFallback: undefined },
+    ])
+
+    const fallbackCalls: Array<{ q: string; aiFallback?: string }> = []
+    const { api: api2, state: state2 } = setup((q) => {
+      fallbackCalls.push({ q: q.q, aiFallback: q.aiFallback })
+      return q.aiFallback === '1' ? found('大和Roynet飯店 - 松山') : Promise.resolve({ found: false, candidates: [] })
+    })
+    const res = await api2.applyBookingImport({ hotels: [{ name: '大和Roynet飯店 - 松山' }] })
+    expect(res.missingHotels).toEqual([])
+    expect(state2.value.hotels).toHaveLength(1)
+    expect(fallbackCalls).toEqual([
+      { q: '大和Roynet飯店 - 松山', aiFallback: undefined },
+      { q: '大和Roynet飯店 - 松山', aiFallback: '1' },
+    ])
   })
 
   // 原本這裡斷言「只有它時抽屜不關」。實際用起來那是死路：面板裡沒有任何

@@ -41,12 +41,14 @@ interface RemoteCandidate {
   website?: string
   mapsUrl?: string
   googlePlaceId?: string
-  source: 'nominatim' | 'photon' | 'google_places' | 'google_maps_link' | 'gsi'
+  source: 'nominatim' | 'photon' | 'google_places' | 'google_maps_link' | 'gsi' | 'gemini_address'
 }
 
 const keyword = ref('')
 const isOpen = ref(false)
 const loadingRemote = ref(false)
+const loadingAiFallback = ref(false)
+const aiFallbackTried = ref(false)
 const remoteCandidates = ref<RemoteCandidate[]>([])
 const rootEl = ref<HTMLElement | null>(null)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -105,9 +107,11 @@ const localMatches = computed(() => {
   return withDist.slice(0, props.fill ? (kw ? 10 : 12) : kw ? 4 : 6)
 })
 
-// 線上候選同樣依距離由近到遠排序
+// 線上候選同樣依距離由近到遠排序（貼地圖連結、日本地址或 AI 補查結果不因分類 tab 被過濾掉）
 const sortedRemoteCandidates = computed(() => {
-  const list = remoteCandidates.value.filter((cand) => matchesKind(cand.category)).map((cand) => ({
+  const list = remoteCandidates.value
+    .filter((cand) => ['google_maps_link', 'gsi', 'gemini_address'].includes(cand.source) || matchesKind(cand.category))
+    .map((cand) => ({
     cand,
     distanceKm: getDistFromAnchor(cand.lat, cand.lng)
   }))
@@ -137,6 +141,8 @@ const parsedDirectCoords = computed<{ lat: number; lng: number } | null>(() => {
 // 停止輸入 350ms 後自動呼叫免費 /api/geocode 取得真實地圖多筆候選
 watch([keyword, () => props.cityId], () => {
   if (debounceTimer) clearTimeout(debounceTimer)
+  aiFallbackTried.value = false
+  loadingAiFallback.value = false
   const kw = keyword.value.trim()
   if (kw.length < 2 || parsedDirectCoords.value) {
     remoteCandidates.value = []
@@ -171,6 +177,29 @@ watch([keyword, () => props.cityId], () => {
     }
   }, 350)
 })
+
+async function searchWithAiFallback() {
+  const kw = keyword.value.trim()
+  if (kw.length < 3 || loadingAiFallback.value) return
+  loadingAiFallback.value = true
+  try {
+    const res = await $fetch<{ found: boolean; candidates?: RemoteCandidate[] }>('/api/geocode', {
+      query: {
+        q: kw,
+        city: props.cityId,
+        ...(props.customCity?.trim() ? { customCity: props.customCity.trim() } : {}),
+        limit: 3,
+        aiFallback: '1'
+      }
+    })
+    remoteCandidates.value = res?.candidates || []
+  } catch {
+    remoteCandidates.value = []
+  } finally {
+    loadingAiFallback.value = false
+    aiFallbackTried.value = true
+  }
+}
 
 function pickLocalPlace(place: Place) {
   emit('select', place, false)
@@ -399,7 +428,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <!-- 保底選項：搜不到冷門小店或暱稱時，依然可 1 秒直接手動加入不卡關 -->
+      <!-- 保底選項：搜不到冷門小店或暱稱時，先提供 AI 查地址定位，依然找不到可 1 秒直接手動加入 -->
       <div
         v-if="keyword.trim().length >= 1 && !parsedDirectCoords"
         class="p-2.5 bg-[#FAF8F3] space-y-1.5"
@@ -408,8 +437,31 @@ onBeforeUnmount(() => {
           v-if="!loadingRemote && localMatches.length === 0 && sortedRemoteCandidates.length === 0"
           class="text-label text-[#736862] px-1"
         >
-          地圖暫無「{{ keyword.trim() }}」的精準資料，可直接手動加入或貼上 Google Maps 網址定位：
+          {{
+            aiFallbackTried
+              ? `還是找不到「${keyword.trim()}」的位置，建議貼上 Google Maps 分享連結或直接手動加入：`
+              : `地圖暫無「${keyword.trim()}」的精準資料，可試用 AI 查地址，或貼上 Google Maps 連結定位：`
+          }}
         </p>
+        <button
+          v-if="
+            !loadingRemote &&
+            localMatches.length === 0 &&
+            sortedRemoteCandidates.length === 0 &&
+            keyword.trim().length >= 3 &&
+            !isGoogleMapsLinkInput &&
+            !aiFallbackTried
+          "
+          type="button"
+          :disabled="loadingAiFallback"
+          class="w-full rounded-xl text-left border border-[#5E806C]/40 bg-[#DCEFE0]/50 hover:bg-[#DCEFE0] px-3 py-2 text-desc font-semibold text-[#385347] flex items-center justify-between gap-2 transition-colors disabled:opacity-60"
+          @click="searchWithAiFallback"
+        >
+          <span class="min-w-0 break-words">
+            {{ loadingAiFallback ? '正在查詢地址定位…' : `用 AI 找「${keyword.trim()}」的地址定位` }}
+          </span>
+          <span class="shrink-0 font-mono-num text-mini text-[#4A6B5D]">定位</span>
+        </button>
         <button
           type="button"
           class="w-full rounded-xl text-left border border-dashed border-[#CFC3B1] bg-white hover:border-[#4A6B5D] hover:text-[#4A6B5D] px-3 py-2 text-desc font-medium text-[#3D2C24] flex items-center justify-between gap-2 transition-colors"

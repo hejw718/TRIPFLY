@@ -1,6 +1,8 @@
 import type { CityId, PlaceCategory } from '~/types/travel'
 import { cleanOpenHours, summarizeWeekdayDescriptions } from '~/utils/openHours'
-import { enforceRateLimit } from '~/server/utils/rateLimit'
+import { geminiResponseText, stripCodeFence } from '~/utils/aiJson'
+import { enforceRateLimit, releaseAiQuota, reserveAiQuota } from '~/server/utils/rateLimit'
+import { GEMINI_IMAGE_FALLBACK_MODELS } from '~/server/utils/geminiImage'
 import { withCombos, type BaseCityId } from '~/data/cityCombos'
 
 export interface GeocodeCandidate {
@@ -15,7 +17,7 @@ export interface GeocodeCandidate {
   website?: string
   mapsUrl?: string
   googlePlaceId?: string
-  source: 'nominatim' | 'photon' | 'google_places' | 'google_maps_link' | 'gsi'
+  source: 'nominatim' | 'photon' | 'google_places' | 'google_maps_link' | 'gsi' | 'gemini_address'
 }
 
 interface GeocodeCacheRecord {
@@ -260,6 +262,26 @@ export function normalizeJapanGsiAddress(raw: string): string {
 
 export function isJapaneseAddressLike(addr: string): boolean {
   return /[都道府県市区町村]/.test(addr) && /(\d|丁目|番)/.test(addr)
+}
+
+/** 驗證 Gemini 回傳的官方名稱與街道地址（不收經緯度，座標一律再交給真實圖資定位） */
+export function parseGeminiAddressLookup(
+  raw: unknown,
+): { localName?: string; address?: string; englishAddress?: string } | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  if (r.found === false) return null
+  const cleanField = (v: unknown) => {
+    if (typeof v !== 'string') return undefined
+    const s = v.replace(/\s+/g, ' ').trim().slice(0, 120)
+    if (!s || /^(不確定|未知|查無|無|沒有|n\/a|none|unknown|null)$/i.test(s)) return undefined
+    return s
+  }
+  const localName = cleanField(r.localName)
+  const address = cleanField(r.address)
+  const englishAddress = cleanField(r.englishAddress)
+  if (!localName && !address && !englishAddress) return null
+  return { localName, address, englishAddress }
 }
 
 // 允許 Google Maps 各地區官方網域（含 .com.tw / .co.jp / .co.kr 與 maps.app.goo.gl），同時杜絕任意外站 SSRF
@@ -1069,51 +1091,263 @@ export default defineEventHandler(async (event) => {
   }
 
   // 日本地址免費官方備援：國土地理院（GSI）地址搜尋（OSM 常查不到日本「丁目-番-号」地址）
-  if (candidates.length === 0) {
-    const gsiQuery = normalizeJapanGsiAddress(q)
+  const lookupViaGsi = async (rawAddress: string): Promise<GeocodeCandidate[]> => {
+    const gsiQuery = normalizeJapanGsiAddress(rawAddress)
     const isJapanContext = ctx.suffix.includes('Japan') || /[都道府県]|日本/.test(gsiQuery)
-    if (isJapanContext && isJapaneseAddressLike(gsiQuery)) {
-      try {
-        const u = new URL('https://msearch.gsi.go.jp/address-search/AddressSearch')
-        u.searchParams.set('q', gsiQuery)
-        const res = await $fetch<Array<{
-          geometry?: { coordinates?: [number, number] }
-          properties?: { title?: string }
-        }>>(u.toString(), {
-          timeout: 4000,
-          headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0' }
-        })
-        // 確認回傳標題至少對中查詢裡的一個行政區／町名，避免誤中別縣市
-        const areaTokens = gsiQuery.match(/[\u3400-\u9fff\u3040-\u30ff]{2,}(?:[都道府県市区町村])/g) || []
-        const matched = (res || []).filter((item) => {
-          const coords = item.geometry?.coordinates
-          const title = item.properties?.title || ''
-          if (!Array.isArray(coords) || coords.length < 2) return false
-          const [lng, lat] = coords
-          if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 24 || lat > 46 || lng < 122 || lng > 146) {
-            return false
-          }
-          return areaTokens.length === 0 || areaTokens.some((tok) => title.includes(tok))
-        })
-        if (matched.length > 0) {
-          candidates = matched.slice(0, limit).map((item) => {
-            const [lng, lat] = item.geometry!.coordinates!
-            const title = item.properties?.title || gsiQuery
-            return {
-              name: title,
-              displayName: title,
-              lat: Number(Number(lat).toFixed(5)),
-              lng: Number(Number(lng).toFixed(5)),
-              category: '景點' as const,
-              stayMinutes: 60,
-              openHours: '',
-              summary: `地址：${title}`,
-              source: 'gsi' as const,
-            }
-          })
+    if (!isJapanContext || !isJapaneseAddressLike(gsiQuery)) return []
+    try {
+      const u = new URL('https://msearch.gsi.go.jp/address-search/AddressSearch')
+      u.searchParams.set('q', gsiQuery)
+      const res = await $fetch<Array<{
+        geometry?: { coordinates?: [number, number] }
+        properties?: { title?: string }
+      }>>(u.toString(), {
+        timeout: 4000,
+        headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0' }
+      })
+      // 確認回傳標題至少對中查詢裡的一個行政區／町名，避免誤中別縣市
+      const areaTokens = gsiQuery.match(/[\u3400-\u9fff\u3040-\u30ff]{2,}(?:[都道府県市区町村])/g) || []
+      const matched = (res || []).filter((item) => {
+        const coords = item.geometry?.coordinates
+        const title = item.properties?.title || ''
+        if (!Array.isArray(coords) || coords.length < 2) return false
+        const [lng, lat] = coords
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 24 || lat > 46 || lng < 122 || lng > 146) {
+          return false
         }
-      } catch {
-        // 忽略 GSI 逾時或失敗
+        return areaTokens.length === 0 || areaTokens.some((tok) => title.includes(tok))
+      })
+      return matched.slice(0, limit).map((item) => {
+        const [lng, lat] = item.geometry!.coordinates!
+        const title = item.properties?.title || gsiQuery
+        return {
+          name: title,
+          displayName: title,
+          lat: Number(Number(lat).toFixed(5)),
+          lng: Number(Number(lng).toFixed(5)),
+          category: '景點' as const,
+          stayMinutes: 60,
+          openHours: '',
+          summary: `地址：${title}`,
+          source: 'gsi' as const,
+        }
+      })
+    } catch {
+      return []
+    }
+  }
+
+  if (candidates.length === 0) {
+    candidates = await lookupViaGsi(q)
+  }
+
+  // 最後備援（需明確帶 aiFallback=1）：OSM／Photon／GSI 都找不到時，請 Gemini 查官方當地名與街道地址，
+  // 再拿地址回真實圖資（GSI／Nominatim／Photon）取得真實座標——絕不直接採用 AI 猜的經緯度。
+  const allowAiFallback = String(query.aiFallback || '') === '1'
+  if (candidates.length === 0 && allowAiFallback && q.length >= 3 && !/^https?:\/\//i.test(q)) {
+    const geminiKey = String(cfEnv.GEMINI_API_KEY || (globalThis as any).process?.env?.GEMINI_API_KEY || '').trim()
+    if (geminiKey && (await reserveAiQuota(event, 'geocode-ai'))) {
+      const primaryModel = String(cfEnv.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim()
+      const candidateModels = [...new Set([primaryModel, ...GEMINI_IMAGE_FALLBACK_MODELS])]
+      const regionLabel = customCity || ctx.suffix
+      const prompt = `使用者在規劃「${regionLabel}」行程時要定位這個地點：「${q}」。
+如果你確定這個地點真實存在，請回傳它的官方當地語言名稱、當地語言街道地址與英文／羅馬拼音街道地址（供全球地圖系統定位），只回 JSON 物件：
+{"found":true,"localName":"官方當地語言名稱（例如日文、韓文或英文）","address":"完整街道地址（含縣市與門牌號碼，用當地語言）","englishAddress":"英文或羅馬拼音街道地址（含街名、城市與國家，例如 266 Haeundaehaebyeon-ro, Haeundae-gu, Busan, South Korea）"}
+規則：
+- 只填你確定真實存在的官方名稱與街道地址，不確定或查無此地就回 {"found":false}，絕對不要猜測或編造。
+- 不要回傳經緯度。`
+      let lookup: { localName?: string; address?: string; englishAddress?: string } | null = null
+      let anyModelSucceeded = false
+
+      for (let i = 0; i < candidateModels.length; i++) {
+        const model = candidateModels[i]
+        if (i > 0) await new Promise((r) => setTimeout(r, 300))
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 12000)
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: 'application/json', temperature: 0 }
+              }),
+              signal: controller.signal
+            }
+          )
+          if (!res.ok) {
+            await res.text().catch(() => '')
+            if (res.status === 400 || res.status === 401 || res.status === 403) break
+            continue
+          }
+          anyModelSucceeded = true
+          const text = stripCodeFence(geminiResponseText(await res.json()))
+          lookup = parseGeminiAddressLookup(JSON.parse(text || 'null'))
+          break
+        } catch {
+          // 試下一個備援模型
+        } finally {
+          clearTimeout(timer)
+        }
+      }
+
+      if (!anyModelSucceeded) {
+        await releaseAiQuota(event, 'geocode-ai')
+      }
+
+      if (lookup) {
+        const inExpectedCountry = (lat: number, lng: number) => {
+          if (customCity) return true
+          if (ctx.suffix.includes('Japan')) return lat >= 24 && lat <= 46 && lng >= 122 && lng <= 146
+          if (ctx.suffix.includes('South Korea')) return lat >= 33 && lat <= 39 && lng >= 124 && lng <= 132
+          return true
+        }
+
+        // 1. 若是日本地址，優先交給日本國土地理院（GSI）精準定位到街廓
+        let verified: GeocodeCandidate | null = null
+        if (lookup.address) {
+          const gsiHits = await lookupViaGsi(lookup.address)
+          if (gsiHits[0] && inExpectedCountry(gsiHits[0].lat, gsiHits[0].lng)) {
+            verified = gsiHits[0]
+          }
+        }
+
+        // 2. 全球通用（韓國、東南亞、歐美、紐澳、台灣等）：用查到的英文地址／當地地址／官方名回 Nominatim 與 Photon 取得真實座標
+        if (!verified) {
+          const ctxText = customCity || ctx.suffix
+          const rawFollowUps = [lookup.englishAddress, lookup.address, lookup.localName].filter(Boolean) as string[]
+          const followUps: string[] = []
+          for (const rawItem of rawFollowUps) {
+            for (const v of buildGeocodeQueryVariants(rawItem, '').slice(0, 2)) {
+              if (!followUps.some((x) => x.toLowerCase() === v.toLowerCase())) followUps.push(v)
+            }
+          }
+
+          for (const fq of followUps.slice(0, 5)) {
+            try {
+              const u = new URL('https://nominatim.openstreetmap.org/search')
+              u.searchParams.set('format', 'json')
+              u.searchParams.set('limit', '3')
+              u.searchParams.set('namedetails', '1')
+              u.searchParams.set('addressdetails', '1')
+              u.searchParams.set('accept-language', 'zh-TW,zh,en')
+              u.searchParams.set('q', fq)
+              const res = await $fetch<Array<{
+                name?: string
+                class?: string
+                type?: string
+                lat: string
+                lon: string
+                display_name: string
+                namedetails?: Record<string, string>
+                address?: Record<string, string | undefined>
+              }>>(u.toString(), {
+                timeout: 4500,
+                headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
+              })
+              const hit = (res || [])
+                .filter((item) => item.lat && item.lon && inExpectedCountry(Number(item.lat), Number(item.lon)))
+                .map((item) => {
+                  const allNames = item.namedetails ? Object.values(item.namedetails).join(' ') : ''
+                  const candidateText = `${item.name || ''} ${allNames} ${item.display_name}`
+                  return {
+                    item,
+                    score: scoreGeocodeMatch(fq, ctxText, candidateText, item.class, item.type, item.address?.house_number || ''),
+                  }
+                })
+                .filter((e) => e.score >= 0)
+                .sort((a, b) => b.score - a.score)[0]?.item
+              if (hit) {
+                const { category, stayMinutes } = inferCategoryAndStay(hit.class, hit.type)
+                verified = {
+                  name: q,
+                  displayName: lookup.address || lookup.englishAddress || hit.display_name,
+                  lat: Number(Number(hit.lat).toFixed(5)),
+                  lng: Number(Number(hit.lon).toFixed(5)),
+                  category,
+                  stayMinutes,
+                  openHours: '',
+                  summary: `地址：${lookup.address || lookup.englishAddress || hit.display_name}`,
+                  source: 'gemini_address',
+                }
+                break
+              }
+            } catch {
+              // 試下一個
+            }
+          }
+
+          // Nominatim 仍查不到時，改試 Photon（對韓國／歐美／紐澳／東南亞英文街道地址與變音符號寬容度高）
+          if (!verified) {
+            for (const fq of followUps.slice(0, 3)) {
+              try {
+                const u = new URL('https://photon.komoot.io/api/')
+                u.searchParams.set('q', fq)
+                u.searchParams.set('limit', '3')
+                u.searchParams.set('lang', 'en')
+                const res = await $fetch<{
+                  features?: Array<{
+                    geometry?: { coordinates?: [number, number] }
+                    properties?: Record<string, string | undefined>
+                  }>
+                }>(u.toString(), {
+                  timeout: 4500,
+                  headers: { 'User-Agent': 'SmoothWay-SEO-Planner/1.0 (local-dev)' }
+                })
+                const hit = (res?.features || [])
+                  .filter(
+                    (f) =>
+                      Array.isArray(f.geometry?.coordinates) &&
+                      f.geometry.coordinates.length >= 2 &&
+                      inExpectedCountry(Number(f.geometry.coordinates[1]), Number(f.geometry.coordinates[0])),
+                  )
+                  .map((f) => {
+                    const p = f.properties || {}
+                    const text = [p.name, p.housenumber, p.street, p.city, p.county, p.state, p.country].filter(Boolean).join(' ')
+                    return {
+                      feature: f,
+                      score: scoreGeocodeMatch(fq, ctxText, text, p.osm_key, p.osm_value, p.housenumber || ''),
+                    }
+                  })
+                  .filter((e) => e.score >= 0)
+                  .sort((a, b) => b.score - a.score)[0]?.feature
+                if (hit) {
+                  const [lng, lat] = hit.geometry!.coordinates!
+                  const p = hit.properties || {}
+                  const { category, stayMinutes } = inferCategoryAndStay(p.osm_key, p.osm_value)
+                  verified = {
+                    name: q,
+                    displayName: lookup.address || lookup.englishAddress || [p.name, p.street, p.city, p.country].filter(Boolean).join(', '),
+                    lat: Number(Number(lat).toFixed(5)),
+                    lng: Number(Number(lng).toFixed(5)),
+                    category,
+                    stayMinutes,
+                    openHours: '',
+                    summary: `地址：${lookup.address || lookup.englishAddress || [p.street, p.city, p.country].filter(Boolean).join(', ')}`,
+                    source: 'gemini_address',
+                  }
+                  break
+                }
+              } catch {
+                // 試下一個
+              }
+            }
+          }
+        }
+
+        if (verified) {
+          candidates = [
+            {
+              ...verified,
+              name: q,
+              displayName: lookup.address || lookup.englishAddress || verified.displayName,
+              summary: `地址：${lookup.address || lookup.englishAddress || verified.displayName}`,
+              source: 'gemini_address',
+            },
+          ]
+        }
       }
     }
   }

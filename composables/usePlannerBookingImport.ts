@@ -65,21 +65,28 @@ export function usePlannerBookingImport(options: {
       hotel.name,
       hotel.address || "",
     ].filter((q, i, arr) => q && arr.indexOf(q) === i);
-    for (const q of queries) {
+    const tryQuery = async (q: string, aiFallback?: boolean): Promise<GeocodeCandidate | null> => {
       try {
         const res = await geocode({
           q,
           city: state.value.cityId,
           customCity: state.value.customDestination?.trim() || "",
           limit: "1",
+          ...(aiFallback ? { aiFallback: "1" } : {}),
         });
         const c = res?.candidates?.[0];
         if (res?.found && c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) return c;
       } catch {
         // 換下一種查法
       }
+      return null;
+    };
+    for (const q of queries) {
+      const hit = await tryQuery(q);
+      if (hit) return hit;
     }
-    return null;
+    // 免費圖資（OSM／Photon／GSI）都查不到時，請後端透過 Gemini 查官方地址再回圖資定位
+    return hotel.name ? tryQuery(hotel.name, true) : null;
   }
 
   function hotelPlace(hotel: HotelExtract, c: GeocodeCandidate): Place {
