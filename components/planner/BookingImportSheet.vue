@@ -72,6 +72,7 @@ function reset() {
 const ERROR_TEXT: Record<string, string> = {
   "no-key": "截圖辨識暫時無法使用，請手動填寫。",
   "rate-limited": "辨識次數太多了，請過一小時再試，或先手動填寫。",
+  "ai-busy": "辨識服務目前人比較多，請等幾秒再試一次，或先手動填寫。",
   "too-many": `一次最多 ${MAX_FILES} 張截圖。`,
   "bad-image": "有截圖讀不出來，請換成 JPG 或 PNG 再試。",
 };
@@ -100,12 +101,18 @@ async function onFiles(ev: Event, appending = false) {
     } catch {
       throw new Error("bad-image");
     }
-    const res = await $fetch<{ extract: BookingExtract | null; source: string }>("/api/parse-booking", {
+    const res = await $fetch<{ extract: BookingExtract | null; source: string; status?: number }>("/api/parse-booking", {
       method: "POST",
       body: { images },
     });
     if (!props.open) return;
-    if (!res?.extract) throw new Error(res?.source || "gemini-error");
+    if (!res?.extract) {
+      const code =
+        res?.source === "gemini-error" && (res?.status === 503 || res?.status === 429)
+          ? "ai-busy"
+          : res?.source || "gemini-error";
+      throw new Error(code);
+    }
     const ex = res.extract;
     if (!ex.flights.length && !ex.hotels.length) {
       // 補加時辨識不到就留著原本讀到的，只說這幾張沒讀到東西
