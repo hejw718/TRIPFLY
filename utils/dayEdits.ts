@@ -317,3 +317,48 @@ export function swapDismissedRouteSigs(
   const rest = list.filter((s) => s !== before.a && s !== before.b)
   return [...rest, ...(hadB ? [after.a] : []), ...(hadA ? [after.b] : [])]
 }
+
+/**
+ * 填入一間飯店時，哪幾天的佔位卡該換成它。
+ *
+ * 原本是「套用全部天數」就換掉每一天的佔位卡，不看入住範圍。
+ * 多間飯店時第一間會吃光所有佔位卡，第二間進來已經沒得換——
+ * 實際症狀是「只上傳頭尾飯店，中間那幾天也變成頭尾的飯店」，
+ * 即使訂房截圖上的日期是對的、state.hotels 也記對了。
+ *
+ * 入住區間用閉區間：退房當天早上人還在飯店，那天的時間軸也要有它。
+ * 截圖沒寫日期時呼叫端會給 checkIn=1、checkOut=天數，等於整趟，行為跟以前一樣。
+ */
+export function hotelDayNumbers(
+  dayNumbers: number[],
+  checkInDay: number,
+  checkOutDay: number,
+): number[] {
+  return dayNumbers.filter((d) => d >= checkInDay && d <= checkOutDay)
+}
+
+/**
+ * 替換單一天的住宿佔位卡時，依入住／退房交接決定要換哪幾個位置：
+ * - 退房當天（dayNumber === checkOutDay）：只換開頭（早上從這間退房出發），不蓋掉晚上要住的下一間。
+ * - 非第 1 天的入住當天（dayNumber === checkInDay && dayNumber > 1）：只換後面（晚上入住這間），
+ *   不蓋掉早上從前一間出發的佔位卡。
+ * - 中間完整住的幾天與第 1 天入住：頭尾佔位卡都屬於這間，全部替換。
+ */
+export function replaceHotelPlaceholdersOnDay(
+  placeIds: string[],
+  dayNumber: number,
+  checkInDay: number,
+  checkOutDay: number,
+  isPlaceholder: (id: string) => boolean,
+  hotelId: string,
+): string[] {
+  if (dayNumber < checkInDay || dayNumber > checkOutDay) return placeIds
+  const onlyMorning = dayNumber === checkOutDay
+  const onlyEvening = dayNumber === checkInDay && dayNumber > 1
+  return placeIds.map((id, idx) => {
+    if (!isPlaceholder(id)) return id
+    if (onlyMorning && idx !== 0) return id
+    if (onlyEvening && idx === 0) return id
+    return hotelId
+  })
+}

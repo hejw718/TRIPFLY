@@ -151,12 +151,13 @@ describe('usePlannerBookingImport', () => {
       newHotelCheckInDay: hotels.newHotelCheckInDay,
       newHotelCheckOutDay: hotels.newHotelCheckOutDay,
       setTripHotel: hotels.setTripHotel,
+      showHotelEditor: hotels.showHotelEditor,
       pushUndoSnapshot: undo,
       showActionToast: toast,
       geocode: vi.fn(geocode),
       now: () => 1_000_000,
     })
-    return { api, state, readonly, toast, undo }
+    return { api, state, readonly, toast, undo, hotels }
   }
   const found = (name: string) => Promise.resolve({ found: true, candidates: [{ name, lat: 35.69, lng: 139.7, displayName: `${name}, 新宿, 東京` }] })
 
@@ -207,14 +208,26 @@ describe('usePlannerBookingImport', () => {
     expect(queries).toEqual(['A 飯店 新宿1-1', 'A 飯店'])
   })
 
-  it('查不到位置的飯店不加，提示手動加；只有它時抽屜不關', async () => {
-    const { api, state, toast } = setup(() => Promise.reject(new Error('offline')))
+  // 原本這裡斷言「只有它時抽屜不關」。實際用起來那是死路：面板裡沒有任何
+  // 能修正位置的操作，再按一次「填入行程」只會再查一次、再失敗一次。
+  // 現在改成關掉面板、直接把手動新增住宿的表單打開，讓人落在能動手的地方。
+  it('查不到位置的飯店不加，關掉抽屜並打開手動新增住宿', async () => {
+    const { api, state, toast, hotels } = setup(() => Promise.reject(new Error('offline')))
     api.showBookingImport.value = true
     const res = await api.applyBookingImport({ hotels: [{ name: '神秘旅館' }] })
     expect(res.missingHotels).toEqual(['神秘旅館'])
     expect(state.value.hotels || []).toEqual([])
     expect(toast).toHaveBeenCalledWith('找不到「神秘旅館」的位置，請手動加入住宿', false)
-    expect(api.showBookingImport.value).toBe(true)
+    expect(api.showBookingImport.value).toBe(false)
+    expect(hotels.showHotelEditor.value).toBe(true)
+  })
+
+  it('查得到位置時不會多開手動新增住宿的表單', async () => {
+    const { api, hotels } = setup((q) => found(q.q))
+    api.showBookingImport.value = true
+    await api.applyBookingImport({ hotels: [{ name: '新宿華盛頓' }] })
+    expect(api.showBookingImport.value).toBe(false)
+    expect(hotels.showHotelEditor.value).toBe(false)
   })
 
   it('沒寫日期的飯店當整趟都住；保留原本航班的其他欄位', async () => {

@@ -3020,6 +3020,7 @@ const { showBookingImport, applyingBookingImport, applyBookingImport } = usePlan
   newHotelCheckInDay,
   newHotelCheckOutDay,
   setTripHotel,
+  showHotelEditor,
   pushUndoSnapshot,
   showActionToast,
 });

@@ -1182,8 +1182,10 @@ export function isParkLikePlace(place: Place): boolean {
 }
 
 // 時間字串 "HH:MM" 與分鐘數互轉工具
-function parseTimeToMinutes(timeStr: string, fallbackMinutes: number): number {
-  const parts = timeStr.split(':')
+function parseTimeToMinutes(timeStr: string | null | undefined, fallbackMinutes: number): number {
+  // 有 fallbackMinutes 就代表「時間不能用的時候走預設」，所以連 undefined 也要吃得下。
+  // 原本第一行就 .split()，表單填了班號但時間留「還沒決定」時整個規劃器會 500。
+  const parts = typeof timeStr === 'string' ? timeStr.split(':') : []
   if (parts.length !== 2) return fallbackMinutes
   const h = Number(parts[0])
   const m = Number(parts[1])
@@ -1242,7 +1244,9 @@ export interface TimelineItem {
  * - 其餘 09:30。規劃器標題列的「幾點出發」也用這個，兩邊才會一致。
  */
 export function defaultDayStartMin(dayNumber: number, flight?: FlightSchedule, firstPlace?: Place): number {
-  if (dayNumber === 1 && flight) {
+  // 要有落地時間才按落地算。只填班號、時間選「還沒決定」時不要假裝 13:30 落地，
+  // 照一般的 09:30 出發比較誠實。
+  if (dayNumber === 1 && flight?.arrivalTime) {
     const landing = parseTimeToMinutes(flight.arrivalTime, 13 * 60 + 30)
     return firstPlace && !isAirportPlace(firstPlace) ? landing + ARRIVAL_CLEARANCE_MINUTES : landing
   }
@@ -1535,6 +1539,22 @@ export function evaluateDayFlightWindow(
     return { active: false, roleLabel: '', timelineText: '', status: 'ok', message: '' }
   }
 
+  const hasArrival = parseTimeToMinutes(flight.arrivalTime, -1) >= 0
+  const hasDeparture = parseTimeToMinutes(flight.departureTime, -1) >= 0
+
+  // 只有班號、時間留「還沒決定」時不要硬算落地／起飛檢核，否則會印出 undefined 或假時間
+  if (dayNumber === 1 && totalDays === 1) {
+    if (!hasArrival && !hasDeparture) {
+      return { active: false, roleLabel: '', timelineText: '', status: 'ok', message: '' }
+    }
+  } else if (dayNumber === 1) {
+    if (!hasArrival) {
+      return { active: false, roleLabel: '', timelineText: '', status: 'ok', message: '' }
+    }
+  } else if (!hasDeparture) {
+    return { active: false, roleLabel: '', timelineText: '', status: 'ok', message: '' }
+  }
+
   const timeline = computeDayTimeline(
     places,
     dayNumber,
@@ -1551,8 +1571,8 @@ export function evaluateDayFlightWindow(
   const firstItem = timeline[0]
   const lastItem = timeline[timeline.length - 1]
 
-  // 單日快閃（同一天入境又出境）：以真實時間軸同時呈現離開機場、抵達返程機場與回程報到檢核
-  if (dayNumber === 1 && totalDays === 1 && flight.departureTime) {
+  // 單日快閃（同一天入境又出境）：有落地也有起飛時，同時呈現離開機場與回程報到檢核
+  if (dayNumber === 1 && totalDays === 1 && hasArrival && hasDeparture) {
     const leaveAirportText =
       firstItem && isAirportPlace(firstPlace)
         ? firstItem.departTime
@@ -1582,7 +1602,7 @@ export function evaluateDayFlightWindow(
     }
   }
 
-  if (dayNumber === 1) {
+  if (dayNumber === 1 && hasArrival) {
     const leaveAirportText =
       firstItem && isAirportPlace(firstPlace)
         ? firstItem.departTime
@@ -1602,7 +1622,7 @@ export function evaluateDayFlightWindow(
     }
   }
 
-  // 最後一天：回程班機檢核
+  // 最後一天（或單日只填回程時間）：回程班機檢核
   const departMin = parseTimeToMinutes(flight.departureTime, 16 * 60)
   const airportDeadlineMin = departMin - AIRPORT_ARRIVAL_BUFFER_MINUTES // 預設規則：起飛前 2.5 小時務必要到機場
   const isEndAirport = lastPlace && isAirportPlace(lastPlace)

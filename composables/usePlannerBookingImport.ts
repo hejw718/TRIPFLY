@@ -30,13 +30,15 @@ export function usePlannerBookingImport(options: {
   newHotelCheckInDay: Ref<number>;
   newHotelCheckOutDay: Ref<number>;
   setTripHotel: (place: Place) => string | undefined;
+  /** 查不到位置的住宿：關掉匯入面板後直接把手動新增住宿的表單打開 */
+  showHotelEditor?: Ref<boolean>;
   pushUndoSnapshot: () => void;
   showActionToast: (message: string, canUndo?: boolean) => void;
   /** 測試用：geocode 查詢（預設呼叫 /api/geocode） */
   geocode?: (query: Record<string, string>) => Promise<GeocodeResult>;
   now?: () => number;
 }) {
-  const { state, isReadonly, currentCityLabel, newHotelCheckInDay, newHotelCheckOutDay, setTripHotel, pushUndoSnapshot, showActionToast } = options;
+  const { state, isReadonly, currentCityLabel, newHotelCheckInDay, newHotelCheckOutDay, setTripHotel, pushUndoSnapshot, showActionToast, showHotelEditor } = options;
   const now = options.now || Date.now;
   const geocode =
     options.geocode ||
@@ -157,7 +159,11 @@ export function usePlannerBookingImport(options: {
       if (filled.length) parts.push(`已填入${filled.join("、")}`);
       if (missingHotels.length) parts.push(`找不到「${missingHotels.join("」「")}」的位置，請手動加入住宿`);
       if (parts.length) showActionToast(parts.join("；"), filled.length > 0);
-      if (filled.length || !missingHotels.length) showBookingImport.value = false;
+      // 一定要關。原本「沒填到東西又有查不到的住宿」時面板會留在原地，
+      // 按「填入行程」只會再查一次、再失敗一次，除了關掉面板沒有出路。
+      showBookingImport.value = false;
+      // 查不到位置的住宿：直接把手動新增住宿的表單打開，接著手動選位置
+      if (missingHotels.length && showHotelEditor) showHotelEditor.value = true;
       return { missingHotels };
     } finally {
       applyingBookingImport.value = false;

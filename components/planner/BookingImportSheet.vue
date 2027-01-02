@@ -13,6 +13,7 @@ import {
   tripDatesFromExtract,
   type BookingExtract,
   type FlightSegment,
+  mergeBookingExtracts,
 } from "~/utils/bookingImport";
 
 const props = defineProps<{
@@ -31,6 +32,9 @@ const emit = defineEmits<{
 const MAX_FILES = 3;
 const phase = ref<"pick" | "reading" | "result" | "error">("pick");
 const errorMessage = ref("");
+// 「再加截圖」那一次的訊息：只講這幾張的結果，不影響已經讀到的內容
+const addMessage = ref("");
+const addInput = ref<HTMLInputElement | null>(null);
 const extract = ref<BookingExtract | null>(null);
 const useOutbound = ref(true);
 const useReturn = ref(true);
@@ -60,6 +64,7 @@ watch(
 function reset() {
   phase.value = "pick";
   errorMessage.value = "";
+  addMessage.value = "";
   extract.value = null;
   if (fileInput.value) fileInput.value.value = "";
 }
@@ -71,14 +76,22 @@ const ERROR_TEXT: Record<string, string> = {
   "bad-image": "有截圖讀不出來，請換成 JPG 或 PNG 再試。",
 };
 
-async function onFiles(ev: Event) {
+// appending=true 代表「再加幾張」：跟已經讀到的合併，不是整批換掉。
+// 一批最多 3 張，先丟訂房截圖的人本來沒辦法再補機票——只有「重新選截圖」
+// 會把辨識結果全丟掉，看起來就像沒有地方可以繼續上傳。
+async function onFiles(ev: Event, appending = false) {
   const files = Array.from((ev.target as HTMLInputElement).files || []).filter((f) => f.type.startsWith("image/"));
+  const input = ev.target as HTMLInputElement;
   if (!files.length) return;
+  const prev = appending ? extract.value : null;
   if (files.length > MAX_FILES) {
-    phase.value = "error";
+    phase.value = prev ? "result" : "error";
     errorMessage.value = ERROR_TEXT["too-many"];
+    addMessage.value = prev ? ERROR_TEXT["too-many"] : "";
+    input.value = "";
     return;
   }
+  addMessage.value = "";
   phase.value = "reading";
   try {
     let images: string[];
@@ -95,21 +108,37 @@ async function onFiles(ev: Event) {
     if (!res?.extract) throw new Error(res?.source || "gemini-error");
     const ex = res.extract;
     if (!ex.flights.length && !ex.hotels.length) {
-      phase.value = "error";
-      errorMessage.value = "沒在截圖裡找到航班或住宿。請用顯示班號、時間或飯店名稱與日期的畫面再試一次。";
+      // 補加時辨識不到就留著原本讀到的，只說這幾張沒讀到東西
+      phase.value = prev ? "result" : "error";
+      const msg = "沒在截圖裡找到航班或住宿。請用顯示班號、時間或飯店名稱與日期的畫面再試一次。";
+      if (prev) addMessage.value = msg;
+      else errorMessage.value = msg;
+      input.value = "";
       return;
     }
-    extract.value = ex;
-    useOutbound.value = true;
-    useReturn.value = true;
-    hotelChecked.value = ex.hotels.map(() => true);
-    useStartDate.value = Boolean(suggestedStartDate.value);
+    const hadSuggestedStart = Boolean(suggestedStartDate.value);
+    const merged = prev ? mergeBookingExtracts([prev, ex]) : ex;
+    // 已經勾好的住宿保持原樣，新讀到的預設打勾
+    const wasChecked = new Map<string, boolean>();
+    if (prev) prev.hotels.forEach((h, i) => wasChecked.set(h.name, hotelChecked.value[i] ?? true));
+    extract.value = merged;
+    if (!prev) {
+      useOutbound.value = true;
+      useReturn.value = true;
+    }
+    hotelChecked.value = merged.hotels.map((h) => wasChecked.get(h.name) ?? true);
+    // 補加後才第一次出現建議出發日（例如先丟沒日期的訂房、後補機票）也要預設打勾
+    if (!prev || !hadSuggestedStart) useStartDate.value = Boolean(suggestedStartDate.value);
     phase.value = "result";
+    input.value = "";
   } catch (err: any) {
     if (!props.open) return;
-    phase.value = "error";
+    phase.value = prev ? "result" : "error";
     const code = err?.statusCode === 429 ? "rate-limited" : String(err?.message || "");
-    errorMessage.value = ERROR_TEXT[code] || "辨識失敗了，請再試一次，或換一張更清楚的截圖。";
+    const msg = ERROR_TEXT[code] || "辨識失敗了，請再試一次，或換一張更清楚的截圖。";
+    if (prev) addMessage.value = msg;
+    else errorMessage.value = msg;
+    input.value = "";
   }
 }
 
@@ -247,7 +276,25 @@ const canApply = computed(
           <template v-else>截圖的旅程是 {{ daysMismatch }} 天，行程目前是 {{ daysCount }} 天；需要的話到第一步調整天數。</template>
         </p>
 
-        <div class="flex flex-wrap justify-end gap-2 border-t border-[#EDE6DA] pt-3">
+        <p v-if="addMessage" role="status" class="text-desc rounded-xl bg-[#FFF7E6] px-3 py-2 text-[#8A5A00]">{{ addMessage }}</p>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-[#EDE6DA] pt-3">
+          <label
+            class="btn btn-quiet btn-sm btn-pill mr-auto cursor-pointer"
+            :class="applying ? 'pointer-events-none opacity-50' : ''"
+          >
+            <AppIcon name="camera" :size="14" />再加截圖
+            <input
+              ref="addInput"
+              data-testid="booking-import-add-file"
+              type="file"
+              accept="image/*"
+              multiple
+              class="sr-only"
+              :disabled="applying"
+              @change="onFiles($event, true)"
+            />
+          </label>
           <button type="button" class="btn btn-quiet btn-sm btn-pill" :disabled="applying" @click="reset">重新選截圖</button>
           <button
             type="button"
